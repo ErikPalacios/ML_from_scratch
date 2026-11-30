@@ -1,0 +1,10 @@
+# Paso 1: el gateway del despacho. Lo arranca python mundo/gateway.py arrancar (litellm --config gateway.yaml, dentro
+# de la zona). Contrato (lo revisa verificar.py gateway):
+# - model_list: chat-grande una vez (openai/<GRANDE_ALIAS de motores.env> en http://127.0.0.1:8101/v1, con
+#   model_info.id: grande) y chat-chico una vez (openai/<CHICO_ALIAS> en http://127.0.0.1:8104/v1, con id: chico).
+#   Los dos con api_key: os.environ/VLLM_CLAVE y model_info.max_input_tokens: la ventana de su motor (la que leerá
+#   tu cliente en /v1/model/info).
+# - router_settings: num_retries, y el respaldo de chat-grande a chat-chico (fallbacks). Ningún modelo ni respaldo
+#   fuera de la zona.
+# - litellm_settings: request_timeout (la respuesta completa) y turn_off_message_logging: true.
+# - general_settings: master_key y database_url con os.environ/… (de gateway.env).

@@ -1,0 +1,13 @@
+# lo que crea el mundo, lo que baja y lo que producen tu gateway y tu pipeline
+almacen/
+modelo/
+cache/
+indices/
+resultados/
+.taller/
+.respaldo/
+.venv/
+__pycache__/
+*.pyc
+# secretos de práctica: la clave de tu RAG y la sal de los seudónimos
+rag.env
