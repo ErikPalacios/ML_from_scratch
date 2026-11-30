@@ -335,7 +335,7 @@
       "id": "cuota_persona",
       "dato": "Cuota por persona",
       "valor": "≈ 936 tokens totales/min (72 de salida), cubeta de 3 a 5 preguntas (19,500 a 32,500 tokens), 4 requests por minuto, 2 a la vez",
-      "nota": "7,200 tokens de salida/min ÷ 100 personas activas (supuesto: la mitad de las 200) = 72; × 6,500 ÷ 500 = 936. Por abogada, con un presupuesto de cliente final (customer) de LiteLLM (por probar en el piloto)."
+      "nota": "7,200 tokens de salida/min ÷ 100 personas activas (supuesto: la mitad de las 200) = 72; × 6,500 ÷ 500 = 936. Por abogada, con un presupuesto de cliente final (customer) de LiteLLM (por probar en el piloto). Probado en el Dojo (estación 4, LiteLLM 1.111.0, 2026-11-30): el tpm_limit es una ventana de 1 minuto que revisa la pregunta antes de mandarla, así que 936 no deja pasar ninguna; se escribe tpm_limit 19,500 (la cubeta) más un presupuesto de 56,160 tokens por hora (max_budget con budget_duration 1h y un precio ficticio por token), aplicado a cada persona con max_end_user_budget_id y el Id que manda Open WebUI en un encabezado."
     },
     {
       "id": "retencion_registro",

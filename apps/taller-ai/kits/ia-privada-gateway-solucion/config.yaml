@@ -1,0 +1,43 @@
+# Paso 2: el gateway del despacho. Las apps piden un nombre (model_name); el gateway decide a qué motor va.
+# Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.
+
+model_list:
+  # chat-grande: 3 copias de Qwen3 32B, una por L40S. El mismo model_name tres veces = tres copias del mismo modelo.
+  - model_name: chat-grande
+    litellm_params:
+      model: hosted_vllm/qwen3-32b              # hosted_vllm/ = del otro lado hay un vLLM; qwen3-32b = su --served-model-name
+      api_base: http://127.0.0.1:8101/v1
+      api_key: os.environ/VLLM_CLAVE
+    model_info:
+      id: copia-1                               # el nombre de esta copia en el registro y en x-litellm-model-id
+      input_cost_per_token: 0.000001            # un «precio» de US$1 por millón de tokens: el presupuesto cuenta tokens
+      output_cost_per_token: 0.000001
+  - model_name: chat-grande
+    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8102/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: copia-2, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}
+  - model_name: chat-grande
+    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8103/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: copia-3, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}
+  # chat-chico: el respaldo, también dentro de la red (en el dojo, Qwen3 8B en una L4).
+  - model_name: chat-chico
+    litellm_params: {model: hosted_vllm/qwen3-8b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chico, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}
+
+router_settings:
+  routing_strategy: least-busy                  # a la copia con menos llamadas en curso (paso 5: medido contra simple-shuffle)
+  num_retries: 2                                # si una copia no contesta, otra (escrito: la documentación no es consistente)
+  allowed_fails: 3                              # más de 3 fallas en poco tiempo...
+  cooldown_time: 30                             # ...y esa copia sale de la rotación 30 s
+  fallbacks: [{"chat-grande": ["chat-chico"]}]  # el respaldo, siempre dentro del despacho
+
+litellm_settings:
+  request_timeout: 300                          # la respuesta completa: varias veces la más larga (≈ 27 s, un resumen ≈ 75 s)
+  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro
+  max_end_user_budget_id: abogada               # la cuota de cada persona (paso 4): el presupuesto «abogada» de la base
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  user_header_mappings:                         # quién es cada persona (paso 4): el Id que Open WebUI manda en cada pregunta
+    - header_name: X-OpenWebUI-User-Id
+      litellm_user_role: customer

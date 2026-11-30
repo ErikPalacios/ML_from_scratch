@@ -240,7 +240,8 @@
           "id": "gateway",
           "titulo": "Gateway de modelos",
           "etapa": "orquestacion",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/gateway/"
         },
         {
           "num": 5,

@@ -1,0 +1,11 @@
+# Paso 2: el gateway del despacho. Lo arranca python mundo/gateway.py arrancar (litellm --config config.yaml).
+# Contrato (lo revisa verificar.py config):
+# - model_list: chat-grande tres veces (una por copia: 127.0.0.1:8101, 8102 y 8103, cada una con model_info.id
+#   copia-1, copia-2 y copia-3) y chat-chico una vez (127.0.0.1:8104). Todos hosted_vllm/<el nombre que sirve el
+#   motor> (qwen3-32b y qwen3-8b), con api_key: os.environ/VLLM_CLAVE.
+# - router_settings: routing_strategy, num_retries, allowed_fails, cooldown_time y el respaldo de chat-grande a
+#   chat-chico. Ningún modelo ni respaldo fuera del despacho.
+# - litellm_settings: request_timeout (la respuesta completa) y turn_off_message_logging: true.
+# - general_settings: master_key y database_url con os.environ/… (de gateway.env).
+# En el paso 4 se agregan el precio por token de cada despliegue, la cuota por persona (max_end_user_budget_id) y
+# quién es cada persona (user_header_mappings: el encabezado que manda Open WebUI, con el rol customer).

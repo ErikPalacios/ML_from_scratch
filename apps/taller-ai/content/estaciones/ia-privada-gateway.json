@@ -1,0 +1,1120 @@
+{
+  "id": "gateway",
+  "patron": "llm",
+  "rama": "ia-privada",
+  "etapa": "orquestacion",
+  "num": 4,
+  "titulo": "Gateway de modelos",
+  "nav": "Gateway de modelos",
+  "pregunta": "¿Cómo pones una sola puerta delante de varios modelos y sus copias, que sepa qué app y qué persona pide, cuánto le toca a cada quien, qué hacer si una copia se cae, y que nunca mande un expediente fuera del despacho?",
+  "version": "2026-11-30",
+  "mapa": {
+    "resumen": "En la estación 3 una copia de vLLM atendía a quien tuviera su clave. El despacho tiene <b>3 copias</b> de Qwen3 32B (una por L40S), un <b>modelo chico de respaldo</b> y <b>200 personas</b> que entran por Open WebUI. Delante va un <b>gateway</b>: un solo punto de entrada que recibe cada pregunta, revisa <b>quién</b> la manda (la clave de la app y la persona), le aplica su <b>cuota</b>, elige a qué <b>copia</b> va, la <b>reintenta</b> o la manda al <b>respaldo</b> si algo falla, y anota una fila en su <b>registro</b> sin guardar el texto. El del despacho es <b>LiteLLM</b> 1.111.0. Aquí lo configuras de verdad: el gateway es LiteLLM real, con su base en Postgres; detrás, los motores son el <b>vLLM del dojo</b> de la estación 3 (un simulador que contesta como vLLM y tarda lo que diría la cuenta de servilleta de una L40S). Vas a descubrir algo que la ficha no sabía: <b>la cuota de 936 tokens por minuto no se puede escribir así en LiteLLM</b>, porque una sola pregunta del despacho pesa 6,500. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> todo en tu Mac, sin GPU (Python, Docker para Postgres y ≈ 600 MB de LiteLLM).",
+    "entra": [
+      "las 3 copias de chat-grande (Qwen3 32B en AWQ, una por L40S) y el chat-chico de respaldo: en tu Mac, 4 motores del vLLM del dojo en 127.0.0.1:8101–8104",
+      "LiteLLM proxy 1.111.0 (25-nov-2026, licencia MIT salvo su carpeta enterprise) y su base en Postgres 17 (Docker)",
+      "la ficha del despacho: 200 personas, 750 preguntas en la hora pico (0.21 por segundo), preguntas de ≈ 6,000 tokens de entrada y 500 de salida, 7,200 tokens de salida por minuto de capacidad y una cuota de ≈ 936 tokens por minuto por persona"
+    ],
+    "sale": [
+      "<code>gateway.env</code> y <code>config.yaml</code>: chat-grande con sus 3 copias y chat-chico, todo dentro de la red, con reintentos, pausa, respaldo, timeouts y el registro sin texto",
+      "<code>pipeline/claves.py</code>: una clave virtual por app (Open WebUI, la sonda y las pruebas), cada una con solo sus modelos y sus límites, y el presupuesto «abogada» que se aplica a cada persona",
+      "<code>cuota.env</code>: la cuota de la ficha traducida a lo que LiteLLM sabe hacer: una ventana de 1 minuto con lugar para 3 preguntas y un presupuesto por hora con los 936 de la ficha",
+      "<code>pipeline/reparto.py</code> y <code>pipeline/respaldo.py</code>: la hora pico medida con dos formas de repartir, y un simulacro de copias caídas"
+    ],
+    "escala": [
+      {
+        "que": "El gateway",
+        "ref": "LiteLLM 1.111.0 en la zona de servicio (otra máquina), puerto 4000, detrás de Open WebUI",
+        "taller": "LiteLLM 1.111.0 en tu Mac, en 127.0.0.1:4000"
+      },
+      {
+        "que": "Los motores",
+        "ref": "3 vLLM 0.34.0 en 3 L40S y un modelo chico, en la zona de modelos",
+        "taller": "4 motores del vLLM del dojo (simulados) en 127.0.0.1:8101–8104"
+      },
+      {
+        "que": "La base",
+        "ref": "Postgres con claves, presupuestos y 90 días de registro, con respaldo cifrado",
+        "taller": "Postgres 17 en un contenedor de Docker, que se borra cuando quieras"
+      },
+      {
+        "que": "Las personas",
+        "ref": "200 abogados y asistentes por Open WebUI con SSO de Entra; su Id viaja en cada pregunta",
+        "taller": "personas de prueba (ana, beto, carla) en el encabezado X-OpenWebUI-User-Id, con la clave de Open WebUI"
+      },
+      {
+        "que": "La hora pico",
+        "ref": "0.21 preguntas por segundo durante una hora",
+        "taller": "0.21 por segundo durante ≈ 5 minutos (60 preguntas): la misma tasa, más corta"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta del gateway: cuánto le toca a cada persona y cómo se escribe eso en LiteLLM, cuántas preguntas a la vez ve cada copia, qué tan mal puede repartir el azar, cuánto aguanta el despacho con una copia caída, cuánto pesa el registro y cuánto tarda el gateway mismo. Cada una en el despacho (con su ficha) y en el dojo. Aquí el dojo trabaja a la escala del despacho: la misma tasa de la hora pico y los mismos números de cuota, porque el gateway es el de verdad.",
+    "cuentas": [
+      {
+        "id": "cuota",
+        "pregunta": "¿Cuántos tokens por minuto le tocan a cada abogada, y cómo se escribe eso en LiteLLM?",
+        "formula": "cuota de salida = capacidad de salida ÷ personas activas; en tokens totales = cuota de salida ÷ salida por pregunta × (entrada + salida). La ventana de LiteLLM es de 1 minuto y revisa la pregunta antes de mandarla: tiene que caber por lo menos una entera",
+        "ref": {
+          "cuenta": "7,200 tokens de salida por minuto ÷ 100 personas activas = 72; × 6,500 ÷ 500 = 936 tokens por minuto",
+          "valor": "936 no cabe ni una pregunta (6,500). Se escribe como ventana de 19,500 (la cubeta de 3 preguntas) y presupuesto de 56,160 tokens por hora (936 × 60)"
+        },
+        "taller": {
+          "cuenta": "los mismos números, en el gateway de verdad",
+          "valor": "con la cubeta, pasan 2 preguntas seguidas y la 3.ª recibe 429; con 936, la primera ya recibe 429"
+        },
+        "decide": "La cuota de la ficha es un promedio sostenido; LiteLLM la cuenta en una ventana de un minuto. Lo que se promete por minuto va en la ventana (lo que cabe de golpe) y lo sostenido va en un presupuesto más largo.",
+        "conceptos": [
+          "ventana",
+          "cubeta",
+          "presupuesto"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nsalida_min, activas, t_in, t_out = 7200, 100, 6000, 500          # capacidad de salida de 3 L40S · la mitad de 200 personas · una pregunta\nq = salida_min / activas                                          # tokens de salida por minuto por persona\nprint(f'salida por persona: {salida_min:,} ÷ {activas} = {q:.0f} tokens/min · en tokens totales: {q:.0f} ÷ {t_out} × {t_in + t_out:,} = {q / t_out * (t_in + t_out):,.0f} tokens/min')\nprint(f'una pregunta pesa {t_in + t_out:,}: con una ventana de 1 minuto de {q / t_out * (t_in + t_out):,.0f}, no cabe ni una ({(t_in + t_out) / (q / t_out * (t_in + t_out)):.1f} veces la ventana)')\nfor cub in (3, 5):\n    print(f'cubeta de {cub}: tpm_limit = {cub} × {t_in + t_out:,} = {cub * (t_in + t_out):,}')\nprint(f'la cuota sostenida, por hora: {q / t_out * (t_in + t_out):,.0f} × 60 = {q / t_out * (t_in + t_out) * 60:,.0f} tokens = {q / t_out * (t_in + t_out) * 60 / (t_in + t_out):.2f} preguntas/h (típico en el pico: 3.75)')\"",
+          "nota": "La cuenta de la ficha. Que «no cabe ni una» lo confirma el gateway de verdad en el paso 4.",
+          "donde": "mac",
+          "salida": "salida por persona: 7,200 ÷ 100 = 72 tokens/min · en tokens totales: 72 ÷ 500 × 6,500 = 936 tokens/min\nuna pregunta pesa 6,500: con una ventana de 1 minuto de 936, no cabe ni una (6.9 veces la ventana)\ncubeta de 3: tpm_limit = 3 × 6,500 = 19,500\ncubeta de 5: tpm_limit = 5 × 6,500 = 32,500\nla cuota sostenida, por hora: 936 × 60 = 56,160 tokens = 8.64 preguntas/h (típico en el pico: 3.75)"
+        }
+      },
+      {
+        "id": "pico",
+        "pregunta": "¿Cuántas preguntas a la vez ve cada copia en la hora pico?",
+        "formula": "ley de Little: a la vez = llegadas por segundo × segundos que dura cada una; repartidas entre las copias",
+        "ref": {
+          "cuenta": "750 por hora = 0.208/s × 27 s",
+          "valor": "≈ 5.6 a la vez, ≈ 1.9 por copia: pocas, así que el primer token lo marca el prefill de cada pregunta (≈ 2.4 s) más lo que espere detrás de otro prefill en su copia"
+        },
+        "taller": {
+          "cuenta": "la misma tasa contra las 3 copias simuladas (paso 5)",
+          "valor": "≈ 1.9 por copia en promedio; el pico por copia lo dice la prueba"
+        },
+        "decide": "Con ≈ 2 por copia, el gateway no reparte una fila larga: reparte prefills de 6,000 tokens. Si dos caen juntos en una copia mientras otra está libre, el segundo espera el prefill del primero. Por eso importa cómo elige la copia.",
+        "conceptos": [
+          "enrutamiento"
+        ],
+        "comprueba": {
+          "code": "python -c \"\npico_h, t, capacidad = 750, 27, 7200                               # preguntas en la hora pico · segundos por respuesta · tokens de salida/min de 3 L40S\nprint(f'hora pico: {pico_h} preguntas/h = {pico_h / 3600:.3f}/s; a la vez en promedio (Little): {pico_h / 3600:.3f} × {t} = {pico_h / 3600 * t:.1f}, ≈ {pico_h / 3600 * t / 3:.1f} por copia')\nprint(f'salida pedida: {pico_h} × 500 ÷ 60 = {pico_h * 500 / 60:,.0f} tokens/min de {capacidad:,} = {pico_h * 500 / 60 / capacidad:.1%}')\nprint(f'con una copia fuera: 2 copias × 2 lugares a 20 tokens/s × 3,600 ÷ {t} s = {2 * 2 * 3600 / t:.0f} preguntas/h, contra {pico_h} en el pico')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "hora pico: 750 preguntas/h = 0.208/s; a la vez en promedio (Little): 0.208 × 27 = 5.6, ≈ 1.9 por copia\nsalida pedida: 750 × 500 ÷ 60 = 6,250 tokens/min de 7,200 = 86.8%\ncon una copia fuera: 2 copias × 2 lugares a 20 tokens/s × 3,600 ÷ 27 s = 533 preguntas/h, contra 750 en el pico"
+        }
+      },
+      {
+        "id": "azar",
+        "pregunta": "¿Qué tanto sube el primer token si el gateway reparte al azar?",
+        "formula": "TTFT p95 con fila = prefill + la espera detrás de otros prefills en la misma copia; depende de cómo se elige la copia",
+        "ref": {
+          "cuenta": "la simulación de la lección «De requisitos a hardware» con 3 L40S a 0.208/s",
+          "valor": "≈ 4.2 s al azar, ≈ 3.3 s contando las abiertas (least-busy) y 2.38 s (el prefill solo) por turno o viendo la fila"
+        },
+        "taller": {
+          "cuenta": "60 preguntas a 0.21/s por el gateway, con cada estrategia (motores simulados)",
+          "valor": "al azar: p95 3.87 s, máx 5.05 s; least-busy: p95 4.09 s, máx 4.38 s"
+        },
+        "decide": "El azar no se nota en el promedio: se nota en la cola. Con 60 preguntas el p95 casi no separa las dos estrategias (su intervalo llega hasta la más lenta), pero el máximo y el pico por copia sí. El despacho elige least-busy.",
+        "conceptos": [
+          "enrutamiento"
+        ],
+        "confirma": "Paso 5 (<code>python pipeline/reparto.py --comparar</code>)."
+      },
+      {
+        "id": "una-fuera",
+        "pregunta": "¿Cuánto aguanta el despacho con una copia caída?",
+        "formula": "capacidad = copias × lugares rápidos × 3,600 ÷ segundos por respuesta",
+        "ref": {
+          "cuenta": "2 copias × 2 lugares a 20 tokens/s × 3,600 ÷ 27 s",
+          "valor": "≈ 533 preguntas por hora contra 750 en el pico: el gateway sigue contestando, pero más lento"
+        },
+        "taller": {
+          "cuenta": "el simulacro del paso 6: copia-2 caída y luego las tres",
+          "valor": "con una caída, todas contestan (1 reintentos); sin ninguna, contesta chat-chico"
+        },
+        "decide": "Que el gateway esconda una copia caída es bueno para el abogado y malo si nadie lo ve: en la hora pico se nota como lentitud, no como error. Por eso /health del gateway va en el tablero, y la reparación se hace fuera del pico.",
+        "conceptos": [
+          "reintentos",
+          "respaldo"
+        ],
+        "comprueba": {
+          "code": "python -c \"\npico_h, t, capacidad = 750, 27, 7200                               # preguntas en la hora pico · segundos por respuesta · tokens de salida/min de 3 L40S\nprint(f'hora pico: {pico_h} preguntas/h = {pico_h / 3600:.3f}/s; a la vez en promedio (Little): {pico_h / 3600:.3f} × {t} = {pico_h / 3600 * t:.1f}, ≈ {pico_h / 3600 * t / 3:.1f} por copia')\nprint(f'salida pedida: {pico_h} × 500 ÷ 60 = {pico_h * 500 / 60:,.0f} tokens/min de {capacidad:,} = {pico_h * 500 / 60 / capacidad:.1%}')\nprint(f'con una copia fuera: 2 copias × 2 lugares a 20 tokens/s × 3,600 ÷ {t} s = {2 * 2 * 3600 / t:.0f} preguntas/h, contra {pico_h} en el pico')\"",
+          "nota": "La última línea de la cuenta anterior.",
+          "donde": "mac",
+          "salida": "con una copia fuera: 2 copias × 2 lugares a 20 tokens/s × 3,600 ÷ 27 s = 533 preguntas/h, contra 750 en el pico"
+        },
+        "confirma": "Paso 6 (<code>python pipeline/respaldo.py</code>)."
+      },
+      {
+        "id": "registro",
+        "pregunta": "¿Cuánto pesa el registro del gateway en 90 días?",
+        "formula": "filas = preguntas por día × días de retención; tamaño = filas × lo que pesa una fila",
+        "ref": {
+          "cuenta": "3,000 preguntas al día × 90 días, a ≈ 1 KB por fila (supuesto)",
+          "valor": "270,000 filas, ≈ 276 MB: nada para Postgres, siempre que no lleve el texto"
+        },
+        "taller": {
+          "cuenta": "una pregunta de prueba con una marca, y su fila",
+          "valor": "una fila por pregunta: quién, cuántos tokens, qué copia y cuánto tardó; la marca no aparece"
+        },
+        "decide": "El registro sirve para cobrar, cuidar la cuota y depurar sin leer expedientes. Con el texto, cada fila se vuelve una copia del secreto profesional en una base pensada para números.",
+        "conceptos": [
+          "registro"
+        ],
+        "comprueba": {
+          "code": "python -c \"\ndia, dias, kb = 3000, 90, 1.0                                     # preguntas al día · días de retención · KB por fila (supuesto)\nprint(f'{dia:,} preguntas/día × {dias} días = {dia * dias:,} filas · a {kb} KB por fila ≈ {dia * dias * kb * 1024 / 1e6:.0f} MB')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "3,000 preguntas/día × 90 días = 270,000 filas · a 1.0 KB por fila ≈ 276 MB"
+        }
+      },
+      {
+        "id": "latencia",
+        "pregunta": "¿Cuánto tarda el gateway mismo?",
+        "formula": "lo que agrega el gateway = tiempo total de la respuesta − tiempo del motor (LiteLLM lo dice en x-litellm-overhead-duration-ms)",
+        "ref": {
+          "cuenta": "el presupuesto de latencia del despacho",
+          "valor": "≈ 20 ms para la red y el gateway, de 2,000 (un supuesto de la lección «De requisitos a hardware»)"
+        },
+        "taller": {
+          "cuenta": "20 preguntas cortas por el gateway, en tu Mac",
+          "valor": "p50 ≈ 7.4 ms, máx 10.3 ms (LiteLLM de verdad en una Mac: este sí es un número medido)"
+        },
+        "decide": "Junto a un prefill de ≈ 2.4 s, lo del gateway es chico; contra un presupuesto de 20 ms, no. Se mide en el servidor del despacho antes de prometerlo, y la primera pregunta después de arrancar es más lenta (en el dojo, 80 ms).",
+        "conceptos": [
+          "gateway"
+        ],
+        "confirma": "Paso 2 (los encabezados <code>x-litellm-…</code> de una respuesta)."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "gateway",
+      "termino": "Gateway de LLMs",
+      "en": "LLM gateway, AI gateway",
+      "def": "Un servidor que se pone delante de los modelos: recibe cada petición, revisa quién la manda, le aplica su cuota, elige el modelo y la copia, reintenta si falla y la anota.",
+      "analogia": "Como la recepción de un edificio de oficinas: nadie sube directo; ahí revisan tu gafete, te dicen a qué piso ir y anotan que entraste, sin leer lo que llevas.",
+      "importa": "Las apps piden «chat-grande», no «la L40S 2». Si el despacho cambia de modelo, de copias o de política, cambia una línea del gateway y ninguna app.",
+      "trampa": "Creer que la clave de vLLM ya es un gateway. Es una sola llave para todos: no sabe quién pidió, no limita a nadie y no reparte entre copias."
+    },
+    {
+      "id": "litellm",
+      "termino": "LiteLLM proxy y su config.yaml",
+      "en": "LiteLLM proxy, model_list, hosted_vllm",
+      "def": "El gateway del despacho. Su config.yaml dice qué nombres ven las apps (model_name) y a qué motor va cada uno; hosted_vllm/ dice que del otro lado hay un vLLM.",
+      "analogia": "Como el directorio del edificio: «Contabilidad: piso 3, oficinas A, B y C». Las apps solo saben «Contabilidad».",
+      "importa": "El mismo model_name tres veces son tres copias del mismo modelo: así se escriben las 3 L40S. Cada copia lleva su model_info.id, que aparece en el registro y en los encabezados.",
+      "trampa": "Escribir la clave de los motores en el YAML. Va como os.environ/VLLM_CLAVE: el archivo se puede leer, compartir o subir sin regalar nada."
+    },
+    {
+      "id": "clave-maestra",
+      "termino": "Clave maestra",
+      "en": "master key",
+      "def": "La clave de administrar LiteLLM: crea y borra claves, cambia presupuestos y lee el registro. Empieza con sk- y vive en una variable de entorno.",
+      "analogia": "Como la llave maestra de un hotel: abre todos los cuartos. No se le da a ningún huésped, aunque «solo quiera entrar al suyo».",
+      "importa": "Solo la usan los scripts de administración. Si se filtra, se cambia y se revisa el registro.",
+      "trampa": "Dársela a una app porque «así funciona»: cualquiera que lea su configuración administra el gateway entero."
+    },
+    {
+      "id": "clave-virtual",
+      "termino": "Clave virtual",
+      "en": "virtual key",
+      "def": "Una clave que crea el gateway (/key/generate) y guarda en su base, con alias, los modelos que puede usar y sus límites. Una por app: Open WebUI, la sonda, las pruebas.",
+      "analogia": "Como las tarjetas de acceso de un edificio: cada empleado tiene la suya, abre solo sus pisos y se puede dar de baja sin cambiar la cerradura.",
+      "importa": "Si una app se descompone o se filtra su clave, se corta solo esa. Y el registro dice qué app pidió cada cosa.",
+      "trampa": "Una clave sin límites puestos no tiene límites: en LiteLLM, lo que no escribes vale null y no se revisa."
+    },
+    {
+      "id": "cliente-final",
+      "termino": "La persona detrás de la app",
+      "en": "end user, customer, user_header_mappings",
+      "def": "Las 200 personas entran con la misma clave de Open WebUI; las distingue su Id, que Open WebUI manda en un encabezado y LiteLLM lee como customer, con su presupuesto.",
+      "analogia": "Como la recepción que no conoce a cada visitante, pero anota el nombre en el gafete de invitado y le cobra su consumo a cada uno.",
+      "importa": "Así la cuota es por persona y no por app: una abogada que se pasa no deja sin servicio a las otras 199. La ficha decía «por probar en el piloto»: el paso 4 lo prueba.",
+      "trampa": "Confiar en un Id que manda cualquiera. Solo vale si quien lo manda es una app con su clave, que sacó el Id del SSO; por eso la clave de Open WebUI no se comparte."
+    },
+    {
+      "id": "ventana",
+      "termino": "La ventana de tpm_limit",
+      "en": "tpm_limit, fixed window, 429",
+      "def": "En LiteLLM, tpm_limit cuenta tokens en una ventana de 1 minuto y revisa la pregunta antes de mandarla: si no cabe en lo que queda, 429 con Retry-After.",
+      "analogia": "Como un cajero con tope por día que revisa el retiro antes de dar el dinero: si pides 6,500 y tu tope es 936, no te da ni un peso, aunque no hayas sacado nada.",
+      "importa": "Es la defensa rápida: corta a quien manda muchas preguntas de golpe. Pero su número tiene que ser por lo menos una pregunta entera.",
+      "trampa": "Copiar a tpm_limit el promedio sostenido de la ficha (936). Con preguntas de 6,500 tokens, nadie pasa nunca, y el mensaje dice «Remaining: 936»."
+    },
+    {
+      "id": "cubeta",
+      "termino": "La cubeta de tokens",
+      "en": "token bucket, burst",
+      "def": "Una cuota con dos números: cuánto cabe de golpe (la cubeta) y a qué ritmo se rellena. La ficha: 3 a 5 preguntas de golpe, rellenándose a 936 tokens por minuto.",
+      "analogia": "Como una garrafa con una llave abierta: puedes servir varios vasos seguidos, pero se rellena despacio; si la vacías, esperas.",
+      "importa": "Deja que una abogada haga 3 preguntas seguidas sin esperar, sin que pueda sostener ese ritmo toda la hora.",
+      "trampa": "Buscar en LiteLLM «la cubeta» con ese nombre: no la tiene. Se arma con dos piezas: la ventana de un minuto (lo de golpe) y un presupuesto por hora (lo sostenido)."
+    },
+    {
+      "id": "presupuesto",
+      "termino": "Presupuesto con periodo",
+      "en": "max_budget, budget_duration",
+      "def": "Un tope de gasto que se reinicia cada periodo (budget_duration: 1h). Se revisa después de cada pregunta: la que lo cruza pasa, y la siguiente recibe un error de presupuesto.",
+      "analogia": "Como la tarjeta del comedor que se recarga cada hora: con el último saldo te dan el plato completo aunque cueste más; el siguiente ya no.",
+      "importa": "Con un «precio» de US$1 por millón de tokens en cada motor (input_cost_per_token), el presupuesto cuenta tokens: 56,160 por hora son los 936 por minuto de la ficha.",
+      "trampa": "Esperar un 429. El presupuesto vencido contesta con su propio error (ExceededBudget), y se cobra después: el que lo cruza ya pasó."
+    },
+    {
+      "id": "enrutamiento",
+      "termino": "Cómo elige la copia",
+      "en": "routing_strategy: simple-shuffle, least-busy",
+      "def": "simple-shuffle reparte al azar (lo que la documentación recomienda en producción); least-busy manda a la copia con menos llamadas en curso en ese gateway.",
+      "analogia": "Como asignar cajas en un súper: al azar, a veces dos carritos llenos caen en la misma caja con otra vacía; viendo cuál tiene menos gente, casi nunca.",
+      "importa": "Con ≈ 2 preguntas por copia, el azar junta dos prefills de 6,000 tokens en una L40S: el segundo espera ≈ 2 s más. Se ve en la cola, no en el promedio.",
+      "trampa": "Medir con pocas peticiones y concluir «da igual»: el p95 de 60 tiene un intervalo ancho. Mira también el máximo y el pico por copia. Y con varios gateways sin Redis, least-busy cuenta solo lo suyo."
+    },
+    {
+      "id": "reintentos",
+      "termino": "Reintentos y pausa",
+      "en": "num_retries, allowed_fails, cooldown_time",
+      "def": "Si una copia falla, el gateway reintenta en otra (num_retries). Si falla más de allowed_fails veces en poco tiempo, la saca de la rotación cooldown_time segundos.",
+      "analogia": "Como un mesero que, si la cocina 2 no contesta, lleva la orden a la 1; y si la 2 falla tres veces, deja de mandarle órdenes un rato.",
+      "importa": "Una L40S que se reinicia no se come las preguntas de todos: nadie ve un error. Se ve en x-litellm-attempted-retries y en /health.",
+      "trampa": "No escribirlos: según la documentación, en varios casos el router no reintenta por omisión (0), y no lo dice igual en todas sus páginas. Lo que importa se escribe."
+    },
+    {
+      "id": "respaldo",
+      "termino": "Respaldo dentro de la red",
+      "en": "fallbacks",
+      "def": "Si un modelo falla tras sus reintentos, el gateway manda la pregunta a otro (fallbacks). En el despacho, chat-grande → chat-chico, los dos en su red.",
+      "analogia": "Como la planta de luz de un hospital: si se va la luz, entra la planta del sótano, no un cable al edificio de enfrente.",
+      "importa": "El día que se caen las 3 copias, los abogados reciben respuestas más simples en vez de un error. Ojo: solo si la clave de quien pregunta también puede usar el modelo de respaldo.",
+      "trampa": "Un respaldo a una API pública «por si acaso»: el día que algo falla, los expedientes salen a internet sin que nadie lo decida. Y olvidar que el respaldo respeta la clave: si quien pregunta no puede usar chat-chico, LiteLLM se lo salta (enforce_fallback_model_access)."
+    },
+    {
+      "id": "timeout",
+      "termino": "Timeout de un LLM",
+      "en": "request_timeout, stream_timeout",
+      "def": "El máximo que el gateway espera una respuesta (request_timeout; en algunos streams cuenta por pedazo). Una del despacho dura ≈ 27 s y un resumen ≈ 75 s: el despacho usa 300.",
+      "analogia": "Como colgarle a alguien que dicta una carta larga porque «una llamada normal dura 20 segundos».",
+      "importa": "Si es corto, el gateway corta respuestas sanas, las reintenta y las manda al respaldo: tardan más y salen peores, sin error a la vista.",
+      "trampa": "Copiar el timeout de una API web (20–30 s). El de un LLM es varias veces la respuesta más larga que esperas."
+    },
+    {
+      "id": "registro",
+      "termino": "El registro sin texto",
+      "en": "spend logs, turn_off_message_logging",
+      "def": "LiteLLM guarda una fila por pregunta (/spend/logs): quién, qué modelo y copia, tokens y tiempo. turn_off_message_logging: true deja fuera el texto.",
+      "analogia": "Como la bitácora de la caseta: placas, hora de entrada y de salida. No anota lo que trae cada coche en la cajuela.",
+      "importa": "Sirve para cobrar, cuidar cuotas y depurar. En el despacho vive 90 días: 270,000 filas que no deben contener un solo expediente.",
+      "trampa": "Prender store_prompts_in_spend_logs «para depurar esta semana»: desde ese momento la base guarda fragmentos de expedientes, y sus respaldos también."
+    },
+    {
+      "id": "sin-internet",
+      "termino": "LiteLLM sin internet",
+      "en": "LITELLM_OFFLINE_MODE, LITELLM_LOCAL_MODEL_COST_MAP",
+      "def": "LITELLM_OFFLINE_MODE=true apaga lo que LiteLLM buscaría solo en internet; LITELLM_LOCAL_MODEL_COST_MAP=True usa la tabla de precios del paquete y no la de GitHub.",
+      "analogia": "Como desconectar del wifi la impresora de la oficina: sigue imprimiendo, solo deja de «buscar actualizaciones».",
+      "importa": "El gateway vive en una zona sin salida a internet; si al arrancar intenta bajar algo, espera, falla o, peor, sale.",
+      "trampa": "Creer que con dos variables ya no sale nada. Siempre hay una llamada que nadie documentó: lo que lo prueba es el firewall en «negar y registrar»."
+    },
+    {
+      "id": "health",
+      "termino": "/health contra /health/liveliness",
+      "en": "liveness vs. health of the deployments",
+      "def": "/health/liveliness dice si el proceso del gateway vive. /health (con la maestra) llama a cada motor y dice cuáles están sanos y cuáles no.",
+      "analogia": "Como preguntar «¿hay alguien en la recepción?» contra «¿funcionan los tres elevadores?».",
+      "importa": "Las preguntas siguen contestando con una copia caída (reintentos), así que solo /health lo delata. Es lo que va en el tablero.",
+      "trampa": "Vigilar solo liveliness: el gateway vive aunque la mitad de los motores estén muertos. Y al revés: /health manda una pregunta de prueba a cada motor cada vez que lo llamas; el tablero lo lee cada minuto, no cada segundo (o prende los chequeos en segundo plano)."
+    },
+    {
+      "id": "base",
+      "termino": "La base de LiteLLM",
+      "en": "PostgreSQL, Prisma, DATABASE_URL",
+      "def": "Sin base, LiteLLM solo tiene la clave maestra. Las claves virtuales, los presupuestos y el registro viven en Postgres; Prisma es la pieza con la que LiteLLM la usa.",
+      "analogia": "Como el archivero de la recepción: sin él, solo existe la llave maestra y nadie recuerda a quién se le dio qué tarjeta.",
+      "importa": "Es una pieza más que respaldar (va en el plan de respaldos del despacho) y la razón de que el primer arranque tarde: LiteLLM crea sus tablas.",
+      "trampa": "Instalar LiteLLM con pip y que no arranque: en la 1.111.0 hay que fijar prisma==0.11.0 y generar su cliente una vez (mundo/preparar.py)."
+    },
+    {
+      "id": "simulador",
+      "termino": "El vLLM del dojo",
+      "en": "simulator",
+      "def": "El simulador de la estación 3: contesta como vLLM 0.34.0 y tarda lo que diría la cuenta de servilleta de una L40S. Aquí son 4: tres copias y el chico.",
+      "analogia": "Como los muñecos de prueba de choque: no son personas, pero se mueven como una y dejan ver qué hace el cinturón.",
+      "importa": "Permite ver lo que hace el gateway (reparto, reintentos, respaldo) con tiempos parecidos a los del despacho, sin 4 GPUs.",
+      "trampa": "Tomar sus tiempos como medidos. El gateway es real; lo que tardan los motores es la cuenta."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el despacho en miniatura para que el gateway sea lo único que escribes. <code>mundo/motores.py</code> levanta <b>4 motores</b> con el vLLM del dojo de la estación 3 (3 copias de Qwen3 32B en AWQ, cada una «en una L40S», en 127.0.0.1:8101–8103, y el chico, Qwen3 8B en AWQ «en una L4», en 8104), con la misma clave que la estación 3, y la <b>base de LiteLLM</b>: un Postgres 17 en Docker. <b>El gateway es LiteLLM 1.111.0 de verdad</b> (pip, con Prisma fijado en 0.11.0); <code>mundo/gateway.py</code> lo arranca con tu <code>config.yaml</code> y tu <code>gateway.env</code>, como lo haría systemd en el despacho. Los tiempos de los motores son la cuenta de servilleta (simulados); todo lo demás (401, 403, 429, reintentos, respaldo, registro) es lo que hace LiteLLM.",
+    "trae": [
+      {
+        "que": "mundo/motores.py",
+        "detalle": "<code>arrancar</code> levanta los 4 motores y Postgres y espera a que contesten; <code>parar</code> (todo o uno: <code>parar copia-2</code>), <code>estado</code> y <code>log &lt;motor&gt;</code>. Es el despacho: no se toca."
+      },
+      {
+        "que": "mundo/gateway.py",
+        "detalle": "<code>arrancar</code> corre <code>litellm --config config.yaml</code> en segundo plano con las variables de <code>gateway.env</code> y espera a <code>/health/liveliness</code> (≈ 1 min; la primera vez ≈ 1.5, crea sus tablas); <code>parar</code>, <code>estado</code> y <code>log</code>, con el log en <code>.taller/gateway.log</code>."
+      },
+      {
+        "que": "mundo/vllm_dojo.py, modelos.json y gpus.json",
+        "detalle": "El vLLM del dojo de la estación 3 y los números del modelo grande, del chico, de la L40S y de la L4."
+      },
+      {
+        "que": "mundo/dataset.py",
+        "detalle": "<code>preguntas(n, semilla)</code>: las preguntas del despacho (≈ 6,000 tokens, ficticias), las mismas de la estación 3."
+      },
+      {
+        "que": "mundo/preparar.py",
+        "detalle": "Después de <code>pip install</code>: genera el cliente de Prisma con el esquema de LiteLLM 1.111.0. Una sola vez."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 10 checks (de <code>mundo</code> a <code>registro</code>) y las 6 fallas: la cuota de la ficha, el respaldo a internet, la maestra en Open WebUI, la copia caída, el registro con texto y el timeout corto."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "gateway.env",
+        "hace": "Paso 1: la clave maestra, la base, la clave de los motores, dónde escucha el gateway y el modo sin internet."
+      },
+      {
+        "archivo": "config.yaml",
+        "hace": "Pasos 2, 4 y 5: los modelos y sus copias, reintentos, pausa, respaldo, timeout, el registro sin texto; luego los precios y la cuota por persona, y la forma de repartir."
+      },
+      {
+        "archivo": "pipeline/claves.py",
+        "hace": "Pasos 3 y 4: una clave virtual por app y el presupuesto «abogada»; escribe <code>claves.local.json</code> y <code>webui.env</code>."
+      },
+      {
+        "archivo": "cuota.env",
+        "hace": "Paso 4: la cuota de cada persona, en tokens."
+      },
+      {
+        "archivo": "pipeline/reparto.py",
+        "hace": "Paso 5: la hora pico contra el gateway, con cada forma de repartir."
+      },
+      {
+        "archivo": "pipeline/respaldo.py",
+        "hace": "Paso 6: el simulacro de copias caídas."
+      }
+    ],
+    "requisitos": [
+      "Una Mac (o Linux) con Python 3.10 a 3.15 (lo que pide LiteLLM 1.111.0); se probó con 3.14.3 en un MacBook Air M4. Sin GPU",
+      "Docker Desktop abierto, para el Postgres del gateway (postgres:17-alpine, ≈ 100 MB)",
+      "≈ 600 MB para el entorno de LiteLLM, e internet solo para instalarlo y para que Prisma baje sus binarios la primera vez",
+      "Los puertos 4000, 5433 y 8101–8104 libres"
+    ],
+    "sustituciones": [
+      {
+        "nube": "3 vLLM 0.34.0 en 3 L40S y un modelo chico",
+        "local": "4 motores del vLLM del dojo en tu Mac",
+        "diferencia": "La misma API y los mismos errores: el gateway no nota la diferencia. Los tiempos son la cuenta de servilleta; la GPU de verdad tiene cuellos que la cuenta no ve."
+      },
+      {
+        "nube": "Open WebUI con SSO de Entra, que manda el Id de cada persona",
+        "local": "mundo/preguntar.py, con la clave de Open WebUI y un nombre de prueba en X-OpenWebUI-User-Id",
+        "diferencia": "Lo mismo que vería LiteLLM. En Open WebUI ese encabezado se prende con ENABLE_FORWARD_USER_INFO_HEADERS; aquí Open WebUI no se instala."
+      },
+      {
+        "nube": "LiteLLM en la zona de servicio, con Postgres respaldado y cifrado",
+        "local": "LiteLLM y Postgres en tu Mac, en 127.0.0.1",
+        "diferencia": "Nadie más llega al puerto. En el despacho, solo Open WebUI, la sonda y la máquina del examen llegan a :4000, y la base va en el plan de respaldos."
+      },
+      {
+        "nube": "Una hora pico de una hora entera",
+        "local": "60 preguntas a la misma tasa (≈ 5 min)",
+        "diferencia": "La misma tasa y las mismas preguntas, pero con 60 el p95 tiene un intervalo ancho: sirve para ver la forma (el máximo, el pico por copia), no para firmar."
+      }
+    ],
+    "arranque": "unzip ia-privada-gateway.zip && cd ia-privada-gateway\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/preparar.py\npython mundo/motores.py arrancar\npython verificar.py mundo",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el mundo",
+      "objetivo": "El entorno con LiteLLM 1.111.0, el cliente de su base generado, y los 4 motores y Postgres contestando.",
+      "conceptos": [
+        "simulador",
+        "base"
+      ],
+      "explica": "El entorno de Python lleva LiteLLM con su parte de proxy y Prisma fijado (<code>requirements.txt</code>); <code>mundo/preparar.py</code> genera el cliente de la base. <code>mundo/motores.py arrancar</code> levanta lo que en el despacho ya existe: las 3 copias, el chico y Postgres. <code>verificar.py mundo</code> revisa todo eso.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python --version\npip show litellm prisma | grep -E \"^(Name|Version)\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nName: litellm\nVersion: 1.111.0\nName: prisma\nVersion: 0.11.0"
+        },
+        {
+          "code": "python mundo/preparar.py",
+          "nota": "La primera vez Prisma baja sus binarios (≈ 30 s). Con la prisma 0.15.0 que pip elige solo, la 1.111.0 no arranca: por eso va fija.",
+          "donde": "mac",
+          "salida": "✓ LiteLLM 1.111.0 listo: Generated Prisma Client Python (v0.11.0) to ..venv/lib/python3.14/site-packages/prisma in 381ms"
+        },
+        {
+          "code": "python mundo/motores.py arrancar",
+          "nota": "Los 4 motores son el vLLM del dojo: dicen «simulado» en su primera línea de log.",
+          "donde": "mac",
+          "salida": "▶ copia-1  qwen3-32b  127.0.0.1:8101  Qwen/Qwen3-32B-AWQ en una L40S (simulado)\n▶ copia-2  qwen3-32b  127.0.0.1:8102  Qwen/Qwen3-32B-AWQ en una L40S (simulado)\n▶ copia-3  qwen3-32b  127.0.0.1:8103  Qwen/Qwen3-32B-AWQ en una L40S (simulado)\n▶ chico    qwen3-8b   127.0.0.1:8104  Qwen/Qwen3-8B-AWQ en una L4 (simulado)\n▶ postgres 127.0.0.1:5433  la base de LiteLLM (postgres:17-alpine, contenedor dojo-gateway-pg)"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · LiteLLM 1.111.0 · Postgres en :5433 · 4 motores (vLLM del dojo, SIMULADO) en :8101–8104\n\n1/1 en verde"
+        },
+        {
+          "code": "python verificar.py entorno config",
+          "nota": "Es lo esperado: <code>gateway.env</code> viene vacío y <code>config.yaml</code> solo trae su contrato.",
+          "donde": "mac",
+          "salida": "✗ entorno   gateway.env: faltan LITELLM_MASTER_KEY, DATABASE_URL, VLLM_CLAVE, GATEWAY_URL (paso 1)\n✗ config    config.yaml todavía es el esqueleto: falta model_list (paso 2)\n\n0/2 en verde · falta: entorno, config\n[código 1]"
+        },
+        {
+          "code": "curl -s -H \"Authorization: Bearer dojo-vllm-5c1e9a\" http://127.0.0.1:8101/v1/models | python -c \"import json, sys; d = json.load(sys.stdin)[\\\"data\\\"][0]; print(d[\\\"id\\\"], \\\"·\\\", d[\\\"root\\\"], \\\"· max_model_len\\\", d[\\\"max_model_len\\\"])\"; curl -s -H \"Authorization: Bearer dojo-vllm-5c1e9a\" http://127.0.0.1:8104/v1/models | python -c \"import json, sys; d = json.load(sys.stdin)[\\\"data\\\"][0]; print(d[\\\"id\\\"], \\\"·\\\", d[\\\"root\\\"], \\\"· max_model_len\\\", d[\\\"max_model_len\\\"])\"",
+          "nota": "Directo a dos motores, sin gateway: así hablaba tu código con vLLM en la estación 3. Después de hoy, ninguna app hace esto.",
+          "donde": "mac",
+          "salida": "qwen3-32b · Qwen/Qwen3-32B-AWQ · max_model_len 8192\nqwen3-8b · Qwen/Qwen3-8B-AWQ · max_model_len 8192"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: Python 3.10 a 3.15, LiteLLM 1.111.0, el cliente de Prisma, Postgres y los 4 motores.",
+      "ojo": "Si <code>motores.py</code> dice que Docker no contesta, abre Docker Desktop y espera a que diga «running». Y si algo ya usa el puerto 4000 o 5433, páralo antes."
+    },
+    {
+      "n": 1,
+      "id": "entorno",
+      "titulo": "Las variables del gateway",
+      "objetivo": "<code>gateway.env</code>: la clave maestra, la base, la clave de los motores, dónde escucha el gateway y el modo sin internet.",
+      "conceptos": [
+        "clave-maestra",
+        "sin-internet",
+        "base"
+      ],
+      "explica": "Cada línea es una decisión. <b>LITELLM_MASTER_KEY</b>: la clave de administrar (empieza con <code>sk-</code>, larga); nunca sale de este archivo. <b>DATABASE_URL</b>: el Postgres del dojo. <b>VLLM_CLAVE</b>: la de <code>--api-key</code> de los motores; solo la conoce el gateway. <b>GATEWAY_URL</b>: 127.0.0.1:4000, el puerto de LiteLLM; en el despacho, la IP de la zona de servicio. <b>LITELLM_OFFLINE_MODE=true</b> y <b>LITELLM_LOCAL_MODEL_COST_MAP=True</b>: que no busque nada en internet. <code>config.yaml</code> lee estas variables con <code>os.environ/NOMBRE</code>: así ningún secreto queda escrito en el YAML.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "gateway.env",
+          "code": "# Paso 1: las variables del gateway. mundo/gateway.py se las pasa a LiteLLM tal cual; config.yaml las lee con\n# os.environ/NOMBRE, así ningún secreto queda escrito en el YAML. En el despacho viven en el servicio (systemd o el\n# contenedor), con permisos solo para quien opera el gateway.\n\n# La clave maestra: administra todo (crea claves, presupuestos, ve el registro). Empieza con sk-. Nunca sale del TI.\nLITELLM_MASTER_KEY=sk-dojo-maestra-9d41c7e2b8\n# La base donde LiteLLM guarda claves, presupuestos y el registro: el Postgres del dojo (mundo/motores.py).\nDATABASE_URL=postgresql://litellm:dojo-pg-7f3a@127.0.0.1:5433/litellm\n# La clave de los motores vLLM (la de --api-key de cada copia): solo la conoce el gateway.\nVLLM_CLAVE=dojo-vllm-5c1e9a\n# Dónde escucha el gateway: en tu Mac, solo 127.0.0.1. En el despacho, la IP de la zona de servicio, puerto 4000.\nGATEWAY_URL=http://127.0.0.1:4000\n\n# Sin internet: la tabla de precios de modelos, la del paquete (no la baja de GitHub al arrancar), y lo demás que\n# LiteLLM buscaría por su cuenta, apagado.\nLITELLM_LOCAL_MODEL_COST_MAP=True\nLITELLM_OFFLINE_MODE=true",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python verificar.py entorno",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ entorno   clave maestra sk-… de 26 caracteres · Postgres del dojo · gateway en http://127.0.0.1:4000 · sin internet (OFFLINE_MODE y COST_MAP local)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py entorno</code> en verde: una clave maestra <code>sk-</code> larga, el Postgres del dojo, la clave de los motores, el gateway en 127.0.0.1:4000 y sin internet.",
+      "ojo": "<code>LITELLM_OFFLINE_MODE</code> ya implica la tabla de precios local (lo dice el código de la 1.111.0); van las dos, como en la ficha. Y ninguna de las dos garantiza que no sale nada: eso lo prueba el firewall.",
+      "en_pagina": {
+        "conceptos": [
+          "clave-maestra",
+          "sin-internet"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 2,
+      "id": "config",
+      "titulo": "El gateway: modelos, copias y qué hacer si fallan",
+      "objetivo": "<code>config.yaml</code>: chat-grande con sus 3 copias y chat-chico, reintentos, pausa, respaldo, timeout y el registro sin texto; arrancarlo y leer lo que contesta.",
+      "conceptos": [
+        "gateway",
+        "litellm",
+        "reintentos",
+        "respaldo",
+        "timeout",
+        "health",
+        "base",
+        "simulador"
+      ],
+      "explica": "<code>model_list</code>: <b>chat-grande</b> tres veces, cada una con su <code>api_base</code> (8101, 8102, 8103) y su <code>model_info.id</code> (copia-1 a copia-3); <b>chat-chico</b> una vez (8104). <code>model: hosted_vllm/qwen3-32b</code> dice «del otro lado hay un vLLM que sirve qwen3-32b». <code>router_settings</code>: <code>num_retries: 2</code>, <code>allowed_fails: 3</code> y <code>cooldown_time: 30</code> (más de 3 fallas en poco tiempo y la copia descansa 30 s), y el respaldo <code>chat-grande → chat-chico</code>. Por ahora el reparto es <code>simple-shuffle</code>, el que recomienda la documentación (el paso 5 lo mide). <code>litellm_settings</code>: <code>request_timeout: 300</code> y <code>turn_off_message_logging: true</code>. <code>general_settings</code>: la maestra y la base, de <code>gateway.env</code>. Al arrancar, LiteLLM crea sus tablas (la primera vez) y anuncia los nombres, no los motores.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "config.yaml",
+          "code": "# Paso 2: el gateway del despacho. Las apps piden un nombre (model_name); el gateway decide a qué motor va.\n# Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.\n\nmodel_list:\n  # chat-grande: 3 copias de Qwen3 32B, una por L40S. El mismo model_name tres veces = tres copias del mismo modelo.\n  - model_name: chat-grande\n    litellm_params:\n      model: hosted_vllm/qwen3-32b              # hosted_vllm/ = del otro lado hay un vLLM; qwen3-32b = su --served-model-name\n      api_base: http://127.0.0.1:8101/v1\n      api_key: os.environ/VLLM_CLAVE\n    model_info:\n      id: copia-1                               # el nombre de esta copia en el registro y en x-litellm-model-id\n  - model_name: chat-grande\n    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8102/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: copia-2}\n  - model_name: chat-grande\n    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8103/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: copia-3}\n  # chat-chico: el respaldo, también dentro de la red (en el dojo, Qwen3 8B en una L4).\n  - model_name: chat-chico\n    litellm_params: {model: hosted_vllm/qwen3-8b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: chico}\n\nrouter_settings:\n  routing_strategy: simple-shuffle              # al azar: la que la documentación recomienda (el paso 5 la mide)\n  num_retries: 2                                # si una copia no contesta, otra (escrito: la documentación no es consistente)\n  allowed_fails: 3                              # más de 3 fallas en poco tiempo...\n  cooldown_time: 30                             # ...y esa copia sale de la rotación 30 s\n  fallbacks: [{\"chat-grande\": [\"chat-chico\"]}]  # el respaldo, siempre dentro del despacho\n\nlitellm_settings:\n  request_timeout: 300                          # la respuesta completa: varias veces la más larga (≈ 27 s, un resumen ≈ 75 s)\n  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro\n\ngeneral_settings:\n  master_key: os.environ/LITELLM_MASTER_KEY\n  database_url: os.environ/DATABASE_URL",
+          "nota": "La versión del paso 2: sin los precios ni la cuota por persona (paso 4) y con el reparto por omisión (paso 5)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python verificar.py config",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ config    chat-grande ×3 (copia-1, copia-2, copia-3) y chat-chico, todos hosted_vllm en 127.0.0.1 · reintentos 2, pausa 3 fallas → 30 s · respaldo chat-grande → chat-chico · timeout 300 s · sin texto en el registro\n\n1/1 en verde"
+        },
+        {
+          "code": "python mundo/gateway.py arrancar",
+          "nota": "La primera vez tarda más: crea sus tablas en Postgres. Después, ≈ 1 minuto (LiteLLM importa mucho).",
+          "donde": "mac",
+          "salida": "▶ gateway arriba (pid 37130) en http://127.0.0.1:4000 en 80 s · LiteLLM 1.111.0 · log en .taller/gateway.log"
+        },
+        {
+          "code": "grep -E \"LiteLLM: Proxy initialized|Started server|Application startup complete|Uvicorn running|migrat|Found [0-9]+ migrations\" .taller/gateway.log | sed -E \"s/^[0-9-]+ [0-9:,]+ - //\" | head -8",
+          "nota": "Las primeras de 252 migraciones: el esquema de la base de la 1.111.0.",
+          "donde": "mac",
+          "salida": "litellm_proxy_extras - INFO - Using v2 migration resolver (--use_v2_migration_resolver)\nlitellm_proxy_extras - INFO - Found 252 migrations at .venv/lib/python3.14/site-packages/litellm_proxy_extras\nlitellm_proxy_extras - INFO - Waiting for the Prisma migration lock (up to 600.0s)\nlitellm_proxy_extras - INFO - Acquired the Prisma migration lock\nlitellm_proxy_extras - INFO - prisma migrate deploy stdout: Prisma schema loaded from schema.prisma\n252 migrations found in prisma/migrations\nApplying migration `20250326162113_baseline`\nApplying migration `20250326171002_add_daily_user_table`"
+        },
+        {
+          "code": "curl -s http://127.0.0.1:4000/v1/models",
+          "nota": "Sin clave, nada. Ni siquiera la lista de modelos.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"Authentication Error, No api key passed in.\",\"type\":\"auth_error\",\"param\":null,\"code\":\"401\"}}\n[HTTP 401]"
+        },
+        {
+          "code": "curl -s -H \"Authorization: Bearer sk-dojo-maestra-9d41c7e2b8\" http://127.0.0.1:4000/v1/models",
+          "nota": "El gateway anuncia los <b>nombres</b> (chat-grande, chat-chico), no los motores: las apps no saben cuántas copias hay.",
+          "donde": "mac",
+          "salida": "            \"id\": \"chat-grande\",\n            \"id\": \"chat-chico\","
+        },
+        {
+          "code": "curl -s -D - -o /dev/null http://127.0.0.1:4000/v1/chat/completions -H \"Authorization: Bearer sk-dojo-maestra-9d41c7e2b8\" -H \"Content-Type: application/json\" -d \"{\\\"model\\\": \\\"chat-grande\\\", \\\"messages\\\": [{\\\"role\\\": \\\"user\\\", \\\"content\\\": \\\"¿Qué es una pena convencional?\\\"}], \\\"max_tokens\\\": 8}\" | grep -iE \"^(HTTP|x-litellm-(model-id|model-group|model-api-base|version|response-duration-ms|overhead-duration-ms|attempted-retries))\" | tr -d \"\\r\"",
+          "nota": "Los encabezados dicen qué copia contestó (<code>x-litellm-model-id</code>), cuánto tardó todo (<code>response-duration-ms</code>) y cuánto puso el gateway (<code>overhead-duration-ms</code>). Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+          "donde": "mac",
+          "salida": "HTTP/1.1 200 OK\nx-litellm-model-id: copia-1\nx-litellm-model-api-base: http://127.0.0.1:8101/v1\nx-litellm-version: 1.111.0\nx-litellm-response-duration-ms: 425.1730442047119\nx-litellm-overhead-duration-ms: 80.271\nx-litellm-model-group: chat-grande\nx-litellm-attempted-retries: 0"
+        },
+        {
+          "code": "python -c \"\nimport sys; sys.path.insert(0, '.')\nfrom mundo.comun import gw, maestra\nxs = []\nfor i in range(20):                                                # 20 preguntas cortas: lo que agrega el gateway en cada una\n    st, d, h = gw('/v1/chat/completions', {'model': 'chat-grande', 'messages': [{'role': 'user', 'content': f'Hola {i}'}], 'max_tokens': 4}, maestra())\n    xs.append(float(h['x-litellm-overhead-duration-ms']))\ns = sorted(xs)\nprint(f'overhead del gateway en 20 preguntas: p50 {s[9]:.1f} ms · máx {s[-1]:.1f} ms · la primera {xs[0]:.1f} ms')\"",
+          "nota": "20 preguntas cortas por el gateway: lo que agrega LiteLLM en una Mac, medido de verdad (los motores son simulados, el gateway no). La pregunta del comando anterior, la primera después de arrancar, llevó 80 ms.",
+          "donde": "mac",
+          "salida": "overhead del gateway en 20 preguntas: p50 7.4 ms · máx 10.3 ms · la primera 6.3 ms"
+        },
+        {
+          "code": "python verificar.py gateway copias",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ gateway   /health/liveliness 200 · sin clave 401 · clave inventada rechazada · anuncia chat-chico, chat-grande · chat-grande → copia-2 · LiteLLM 1.111.0\n✓ copias    /health del gateway: 4 sanas (chico, copia-1, copia-2, copia-3), 0 enfermas · cada api_base sirve el modelo que dice su nombre\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py config gateway copias</code> en verde: 3 copias y el chico, todo en 127.0.0.1 con <code>hosted_vllm/</code>, reintentos, pausa, respaldo local, timeout de 300 s y sin texto en el registro; el gateway pide clave, anuncia los dos nombres y su <code>/health</code> ve las 4 sanas.",
+      "ojo": "Usar la clave maestra para probar está bien en este paso; para todo lo demás, desde el paso 3, cada app con su clave virtual.",
+      "en_pagina": {
+        "conceptos": [
+          "gateway",
+          "litellm",
+          "base",
+          "simulador",
+          "reintentos",
+          "respaldo",
+          "timeout",
+          "health"
+        ],
+        "precalculos": [
+          "latencia"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "claves",
+      "titulo": "Una clave por app",
+      "objetivo": "<code>pipeline/claves.py</code>: una clave virtual para Open WebUI, la sonda y las pruebas, cada una con solo sus modelos y sus límites; y <code>webui.env</code> con la de Open WebUI.",
+      "conceptos": [
+        "clave-virtual",
+        "clave-maestra"
+      ],
+      "explica": "<code>clave()</code> crea la clave con <code>POST /key/generate</code> (con la maestra) o, si ya existe, la actualiza con <code>/key/update</code>: el script se puede correr las veces que quieras. <b>open-webui</b>: chat-grande y chat-chico (sin chat-chico, el respaldo no podría contestarle), sin límites por clave (los límites son por persona, paso 4). <b>sonda</b>: solo chat-grande, 2 por minuto, 3,000 tokens, 1 a la vez: si se descompone, no le quita a nadie, y sin chat-chico a propósito: si chat-grande se cae, la sonda tiene que enterarse (paso 6). <b>pruebas</b>: su propia cuota, para que la prueba del paso 5 no cuente como abogadas. Las claves completas solo viven en <code>claves.local.json</code> y <code>webui.env</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/claves.py",
+          "code": "\"\"\"Las claves virtuales de cada app y la cuota de cada abogada, en el gateway (pasos 3 y 4).\n\n    python pipeline/claves.py            # crea o actualiza todo; se puede correr las veces que quieras\n    python pipeline/claves.py --listar   # qué claves hay en el gateway y sus límites (sin mostrar las claves)\n\nContrato (lo revisa verificar.py claves cuota):\n- Habla con el gateway de gateway.env (GATEWAY_URL) con la clave maestra. Ninguna app usa la maestra.\n- APPS: una clave virtual por app, con alias, solo los modelos que necesita y sus límites. Si el alias ya existe en\n  claves.local.json y el gateway lo reconoce, la actualiza (/key/update); si no, la crea (/key/generate).\n- Guarda las claves en claves.local.json ({alias: clave}) y la de Open WebUI en webui.env (OPENAI_API_BASE_URL y\n  OPENAI_API_KEY), que es como Open WebUI se conecta a un servidor compatible con OpenAI.\n- La cuota de cada persona (paso 4) es el presupuesto «abogada» (/budget/new o /budget/update) con los números de\n  cuota.env: tpm_limit, rpm_limit, max_parallel_requests y max_budget = TOKENS_HORA × PRECIO_TOKEN con\n  budget_duration de 1h. config.yaml lo aplica a cada persona que llega con su Id en el campo «user».\nSolo usa la biblioteca estándar.\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CLAVES, CUOTA_ENV, WEBUI_ENV, escribir_json, gateway_url, gw, leer_env, leer_json, maestra, mensaje  # noqa: E402\n\nPRESUPUESTO = \"abogada\"\nAPPS = {\n    # Open WebUI: la interfaz de los abogados. Solo inferencia, los dos modelos de chat. Sin límites por clave: los\n    # límites son por persona (el presupuesto «abogada»), porque todas las personas llegan con esta misma clave.\n    \"open-webui\": {\"models\": [\"chat-grande\", \"chat-chico\"]},\n    # La sonda del SLA: una pregunta por minuto (≈ 1,500 tokens). Cuota mínima: si se enloquece, no le quita a nadie.\n    \"sonda\": {\"models\": [\"chat-grande\"], \"rpm_limit\": 2, \"tpm_limit\": 3000, \"max_parallel_requests\": 1},\n    # Las pruebas de carga (paso 5): su propia clave y su propia cuota, para que no se cuenten como abogadas.\n    \"pruebas\": {\"models\": [\"chat-grande\"], \"rpm_limit\": 60, \"tpm_limit\": 600000},\n}\n\n\ndef maestra_o_sal() -> str:\n    m = maestra()\n    if not m:\n        sys.exit(\"✗ gateway.env: falta LITELLM_MASTER_KEY (paso 1)\")\n    return m\n\n\ndef presupuesto() -> dict:\n    \"\"\"El presupuesto «abogada» con los números de cuota.env: lo crea, o lo actualiza si ya existe.\"\"\"\n    c = leer_env(CUOTA_ENV)\n    faltan = [k for k in (\"TPM_PERSONA\", \"RPM_PERSONA\", \"A_LA_VEZ_PERSONA\", \"TOKENS_HORA\", \"PRECIO_TOKEN\") if not c.get(k)]\n    if faltan:\n        sys.exit(f\"✗ cuota.env: faltan {', '.join(faltan)} (paso 4)\")\n    cuerpo = {\"budget_id\": PRESUPUESTO, \"tpm_limit\": int(c[\"TPM_PERSONA\"]), \"rpm_limit\": int(c[\"RPM_PERSONA\"]),\n              \"max_parallel_requests\": int(c[\"A_LA_VEZ_PERSONA\"]),\n              \"max_budget\": round(int(c[\"TOKENS_HORA\"]) * float(c[\"PRECIO_TOKEN\"]), 6), \"budget_duration\": \"1h\"}\n    st, d, _ = gw(\"/budget/info\", {\"budgets\": [PRESUPUESTO]}, maestra_o_sal())\n    ruta = \"/budget/update\" if st == 200 and d else \"/budget/new\"   # si no existe, /budget/info contesta 200 con []\n    st, d, _ = gw(ruta, cuerpo, maestra_o_sal())\n    if st != 200:\n        sys.exit(f\"✗ {ruta} contestó {st}: {mensaje(d)}\")\n    return cuerpo\n\n\ndef clave(alias: str, reglas: dict, guardadas: dict) -> str:\n    \"\"\"La clave virtual de una app: la actualiza si ya existe, o la crea.\"\"\"\n    m = maestra_o_sal()\n    vieja = guardadas.get(alias)\n    if vieja:\n        st, _, _ = gw(f\"/key/info?key={vieja}\", clave=m)\n        if st == 200:\n            st, d, _ = gw(\"/key/update\", {\"key\": vieja, \"key_alias\": alias, **reglas}, m)\n            if st != 200:\n                sys.exit(f\"✗ /key/update de {alias} contestó {st}: {mensaje(d)}\")\n            return vieja\n    st, d, _ = gw(\"/key/generate\", {\"key_alias\": alias, **reglas}, m)\n    if st != 200:\n        sys.exit(f\"✗ /key/generate de {alias} contestó {st}: {mensaje(d)}\")\n    return d[\"key\"]\n\n\ndef listar() -> None:\n    st, d, _ = gw(\"/key/list?return_full_object=true&size=50\", clave=maestra_o_sal())\n    if st != 200:\n        sys.exit(f\"✗ /key/list contestó {st}: {mensaje(d)}\")\n    for k in d.get(\"keys\", []):\n        if isinstance(k, dict) and k.get(\"key_alias\"):\n            print(f\"  {k['key_alias']:<11} modelos {k.get('models')} · tpm {k.get('tpm_limit')} · rpm {k.get('rpm_limit')} · a la vez {k.get('max_parallel_requests')}\")\n\n\ndef main() -> None:\n    if \"--listar\" in sys.argv:\n        return listar()\n    if leer_env(CUOTA_ENV).get(\"TPM_PERSONA\"):\n        p = presupuesto()\n        print(f\"✓ presupuesto «{PRESUPUESTO}»: tpm {p['tpm_limit']:,} · rpm {p['rpm_limit']} · {p['max_parallel_requests']} a la vez · \"\n              f\"US${p['max_budget']} cada {p['budget_duration']} (= {p['max_budget'] / float(leer_env(CUOTA_ENV)['PRECIO_TOKEN']):,.0f} tokens)\")\n    else:\n        print(\"  cuota.env vacío: la cuota de cada persona es el paso 4\")\n    guardadas = leer_json(CLAVES, {}) or {}\n    for alias, reglas in APPS.items():\n        guardadas[alias] = clave(alias, reglas, guardadas)\n        print(f\"✓ clave «{alias}»: {guardadas[alias][:6]}… · modelos {reglas['models']}\"\n              + \"\".join(f\" · {k.replace('_limit', '').replace('max_parallel_requests', 'a la vez')} {v:,}\" for k, v in reglas.items() if k != \"models\"))\n    escribir_json(CLAVES, guardadas)\n    WEBUI_ENV.write_text(\"# Cómo se conecta Open WebUI al gateway (lo escribe pipeline/claves.py). Nunca la clave maestra.\\n\"\n                         f\"OPENAI_API_BASE_URL={gateway_url()}/v1\\nOPENAI_API_KEY={guardadas['open-webui']}\\n\")\n    print(\"✓ claves.local.json y webui.env escritos (las claves completas solo viven ahí)\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Escribes <code>clave()</code> en este paso y <code>presupuesto()</code> en el siguiente. <code>APPS</code>, <code>main()</code> y <code>listar()</code> vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/claves.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "  cuota.env vacío: la cuota de cada persona es el paso 4\n✓ clave «open-webui»: sk-4HS… · modelos ['chat-grande', 'chat-chico']\n✓ clave «sonda»: sk-S5i… · modelos ['chat-grande'] · rpm 2 · tpm 3,000 · a la vez 1\n✓ clave «pruebas»: sk-yBi… · modelos ['chat-grande'] · rpm 60 · tpm 600,000\n✓ claves.local.json y webui.env escritos (las claves completas solo viven ahí)"
+        },
+        {
+          "code": "python pipeline/claves.py --listar",
+          "nota": "None es «sin límite»: lo que no escribes, LiteLLM no lo revisa.",
+          "donde": "mac",
+          "salida": "  pruebas     modelos ['chat-grande'] · tpm 600000 · rpm 60 · a la vez None\n  sonda       modelos ['chat-grande'] · tpm 3000 · rpm 2 · a la vez 1\n  open-webui  modelos ['chat-grande', 'chat-chico'] · tpm None · rpm None · a la vez None"
+        },
+        {
+          "code": "cat webui.env",
+          "nota": "Así se conecta Open WebUI a cualquier servidor compatible con OpenAI. (La clave, recortada.)",
+          "donde": "mac",
+          "salida": "# Cómo se conecta Open WebUI al gateway (lo escribe pipeline/claves.py). Nunca la clave maestra.\nOPENAI_API_BASE_URL=http://127.0.0.1:4000/v1\nOPENAI_API_KEY=sk-4HS…"
+        },
+        {
+          "code": "K=$(grep OPENAI_API_KEY webui.env | cut -d= -f2)\ncurl -s http://127.0.0.1:4000/key/generate -H \"Authorization: Bearer $K\" \\\n  -H \"Content-Type: application/json\" -d '{}'",
+          "nota": "Con la clave de Open WebUI no se administra nada.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"Authentication Error, Only proxy admin can be used to generate, delete, update info for new keys/users/teams. Route=/key/generate. Your role=unknown. Your user_id=*******\",\"type\":\"auth_error\",\"param\":null,\"code\":\"401\"}}\n[HTTP 401]"
+        },
+        {
+          "code": "K=$(python -c 'import json; print(json.load(open(\"claves.local.json\"))[\"sonda\"])')\ncurl -s http://127.0.0.1:4000/v1/chat/completions -H \"Authorization: Bearer $K\" \\\n  -H \"Content-Type: application/json\" -d '{\"model\": \"chat-chico\", \"messages\": [{\"role\": \"user\", \"content\": \"Hola\"}], \"max_tokens\": 4}'",
+          "nota": "La sonda solo puede chat-grande: 403.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"The requested model 'chat-chico' is not available for this API key, or the model name is invalid. Check the models available to you and try again.\",\"type\":\"key_model_access_denied\",\"param\":\"model\",\"code\":\"403\"}}\n[HTTP 403]"
+        },
+        {
+          "code": "python verificar.py claves",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ claves    open-webui (chat-grande y chat-chico, no es la maestra, no crea claves) · sonda (chat-grande, rpm 2, tpm 3,000) · pruebas (chat-grande, cuota propia) · webui.env apunta al gateway\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py claves</code> en verde: las tres claves existen con solo sus modelos y sus límites, la de Open WebUI no es la maestra y no crea claves, y la sonda no puede usar chat-chico.",
+      "ojo": "«Para que funcione» no se pega la maestra en ningún lado. Si una app recibe 401 o 403, se le da el modelo que le falta a su clave, no la llave de todo.",
+      "en_pagina": {
+        "conceptos": [
+          "clave-virtual"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 4,
+      "id": "cuota",
+      "titulo": "La cuota de cada abogada, en tokens",
+      "objetivo": "<code>cuota.env</code> y <code>presupuesto()</code>: la cuota de la ficha escrita como LiteLLM la sabe aplicar, a cada persona que llega con su Id, y comprobar que una abogada que se pasa no deja sin servicio a otra.",
+      "conceptos": [
+        "cliente-final",
+        "ventana",
+        "cubeta",
+        "presupuesto"
+      ],
+      "explica": "Sin cuota, una persona hace las preguntas que quiera (la primera prueba). La ficha dice ≈ 936 tokens por minuto, con una cubeta de 3 a 5 preguntas. En LiteLLM eso son <b>dos piezas</b> de un mismo presupuesto, «abogada»: <code>tpm_limit: 19500</code> (la ventana de 1 minuto con lugar para 3 preguntas de 6,500), <code>rpm_limit: 4</code>, <code>max_parallel_requests: 2</code>, y <code>max_budget</code> con <code>budget_duration: 1h</code> por los 936 × 60 = 56,160 tokens sostenidos. Para que el presupuesto cuente tokens, cada motor lleva un «precio» de US$1 por millón (<code>input_cost_per_token</code> y <code>output_cost_per_token</code>: 0.000001). Para saber quién es cada persona, <code>user_header_mappings</code> lee el encabezado <code>X-OpenWebUI-User-Id</code> (el que manda Open WebUI con <code>ENABLE_FORWARD_USER_INFO_HEADERS</code>) con el rol <code>customer</code>; y para aplicarle la cuota sin darla de alta una por una, <code>max_end_user_budget_id: abogada</code>.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "cuota.env",
+          "code": "# Paso 4: la cuota de cada abogada, en tokens. pipeline/claves.py la escribe en el presupuesto «abogada» de LiteLLM,\n# que config.yaml aplica a toda persona que llegue con su Id en el campo user (max_end_user_budget_id).\n\n# Lo que pesa una pregunta típica del despacho: ≈ 6,000 de entrada + 500 de salida (la ficha).\nTOKENS_PREGUNTA=6500\n# La cubeta: cuántas preguntas seguidas puede hacer una persona (la ficha: de 3 a 5).\nCUBETA_PREGUNTAS=3\n# tpm_limit: la ventana de LiteLLM es de 1 minuto y revisa la pregunta ANTES de mandarla, así que tiene que caber\n# por lo menos una pregunta entera. Va la cubeta: 3 × 6,500.\nTPM_PERSONA=19500\n# rpm_limit: frena los ciclos de un script antes de que el tpm lo note.\nRPM_PERSONA=4\n# max_parallel_requests: a lo más 2 a la vez por persona.\nA_LA_VEZ_PERSONA=2\n# La cuota sostenida de la ficha, 936 tokens por minuto, por hora: 936 × 60. Va como presupuesto (max_budget con\n# budget_duration 1h), contado en «dólares» de mentira: cada token vale PRECIO_TOKEN (el mismo de config.yaml).\nTOKENS_HORA=56160\nPRECIO_TOKEN=0.000001",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "config.yaml",
+          "code": "# Paso 2: el gateway del despacho. Las apps piden un nombre (model_name); el gateway decide a qué motor va.\n# Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.\n\nmodel_list:\n  # chat-grande: 3 copias de Qwen3 32B, una por L40S. El mismo model_name tres veces = tres copias del mismo modelo.\n  - model_name: chat-grande\n    litellm_params:\n      model: hosted_vllm/qwen3-32b              # hosted_vllm/ = del otro lado hay un vLLM; qwen3-32b = su --served-model-name\n      api_base: http://127.0.0.1:8101/v1\n      api_key: os.environ/VLLM_CLAVE\n    model_info:\n      id: copia-1                               # el nombre de esta copia en el registro y en x-litellm-model-id\n      input_cost_per_token: 0.000001            # un «precio» de US$1 por millón de tokens: el presupuesto cuenta tokens\n      output_cost_per_token: 0.000001\n  - model_name: chat-grande\n    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8102/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: copia-2, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}\n  - model_name: chat-grande\n    litellm_params: {model: hosted_vllm/qwen3-32b, api_base: http://127.0.0.1:8103/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: copia-3, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}\n  # chat-chico: el respaldo, también dentro de la red (en el dojo, Qwen3 8B en una L4).\n  - model_name: chat-chico\n    litellm_params: {model: hosted_vllm/qwen3-8b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: chico, input_cost_per_token: 0.000001, output_cost_per_token: 0.000001}\n\nrouter_settings:\n  routing_strategy: least-busy                  # a la copia con menos llamadas en curso (paso 5: medido contra simple-shuffle)\n  num_retries: 2                                # si una copia no contesta, otra (escrito: la documentación no es consistente)\n  allowed_fails: 3                              # más de 3 fallas en poco tiempo...\n  cooldown_time: 30                             # ...y esa copia sale de la rotación 30 s\n  fallbacks: [{\"chat-grande\": [\"chat-chico\"]}]  # el respaldo, siempre dentro del despacho\n\nlitellm_settings:\n  request_timeout: 300                          # la respuesta completa: varias veces la más larga (≈ 27 s, un resumen ≈ 75 s)\n  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro\n  max_end_user_budget_id: abogada               # la cuota de cada persona (paso 4): el presupuesto «abogada» de la base\n\ngeneral_settings:\n  master_key: os.environ/LITELLM_MASTER_KEY\n  database_url: os.environ/DATABASE_URL\n  user_header_mappings:                         # quién es cada persona (paso 4): el Id que Open WebUI manda en cada pregunta\n    - header_name: X-OpenWebUI-User-Id\n      litellm_user_role: customer",
+          "nota": "Lo nuevo de este paso: el precio por token de cada despliegue, <code>max_end_user_budget_id</code> y <code>user_header_mappings</code>. (Con <code>least-busy</code>, del paso 5.)"
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/preguntar.py ana      # 5 preguntas del despacho seguidas, como «ana», desde Open WebUI",
+          "nota": "Antes del paso 4: nadie la frena. Los tokens son los que dice el motor (el tokenizer del vLLM del dojo es aproximado).",
+          "donde": "mac",
+          "salida": "#1 200 · 6,384 tokens · copia-1\n#2 200 · 6,953 tokens · copia-3\n#3 200 · 6,365 tokens · copia-1\n#4 200 · 4,579 tokens · copia-2\n#5 200 · 5,541 tokens · copia-2"
+        },
+        {
+          "code": "python pipeline/claves.py",
+          "nota": "Crea (o actualiza) el presupuesto «abogada» y vuelve a pasar por las claves.",
+          "donde": "mac",
+          "salida": "✓ presupuesto «abogada»: tpm 19,500 · rpm 4 · 2 a la vez · US$0.05616 cada 1h (= 56,160 tokens)\n✓ clave «open-webui»: sk-4HS… · modelos ['chat-grande', 'chat-chico']\n✓ clave «sonda»: sk-S5i… · modelos ['chat-grande'] · rpm 2 · tpm 3,000 · a la vez 1\n✓ clave «pruebas»: sk-yBi… · modelos ['chat-grande'] · rpm 60 · tpm 600,000\n✓ claves.local.json y webui.env escritos (las claves completas solo viven ahí)"
+        },
+        {
+          "code": "python mundo/gateway.py arrancar",
+          "nota": "Para que lea los precios y <code>max_end_user_budget_id</code>.",
+          "donde": "mac",
+          "salida": "■ gateway parado (pid 37130)\n▶ gateway arriba (pid 37484) en http://127.0.0.1:4000 en 53 s · LiteLLM 1.111.0 · log en .taller/gateway.log"
+        },
+        {
+          "code": "python mundo/preguntar.py beto",
+          "nota": "La ventana revisa cada pregunta antes de mandarla: con 6163 tokens libres, la siguiente (de ≈ 6,000) ya no cabe. Las preguntas de esta prueba pesan de ≈ 4,600 a ≈ 7,000 tokens, así que caben 2 y no 3. La 4.ª y la 5.ª ya chocan con el rpm de 4 (Remaining: 0). Cada 429 trae Retry-After: 60, la ventana de un minuto.",
+          "donde": "mac",
+          "salida": "#1 200 · 6,384 tokens · copia-2\n#2 200 · 6,953 tokens · copia-3\n#3 429 · Rate limit exceeded for end_user: beto. Limit type: tokens. Current limit: 19500, Remaining: 6163. Limit resets at: 2026-11-30 20:50:58 UTC · Retry-After: 60\n#4 429 · Rate limit exceeded for end_user: beto. Limit type: requests. Current limit: 4, Remaining: 0. Limit resets at: 2026-11-30 20:50:58 UTC · Retry-After: 60\n#5 429 · Rate limit exceeded for end_user: beto. Limit type: requests. Current limit: 4, Remaining: 0. Limit resets at: 2026-11-30 20:50:58 UTC · Retry-After: 60"
+        },
+        {
+          "code": "python mundo/preguntar.py carla",
+          "nota": "Otra persona, la misma clave de Open WebUI, su propia cuota: beto no le quitó nada.",
+          "donde": "mac",
+          "salida": "#1 200 · 6,384 tokens · copia-3\n#2 200 · 6,953 tokens · copia-1\n#3 429 · Rate limit exceeded for end_user: carla. Limit type: tokens. Current limit: 19500, Remaining: 6163. Limit resets at: 2026-11-30 20:51:03 UTC · Retry-After: 60\n#4 429 · Rate limit exceeded for end_user: carla. Limit type: requests. Current limit: 4, Remaining: 0. Limit resets at: 2026-11-30 20:51:03 UTC · Retry-After: 60\n#5 429 · Rate limit exceeded for end_user: carla. Limit type: requests. Current limit: 4, Remaining: 0. Limit resets at: 2026-11-30 20:51:03 UTC · Retry-After: 60"
+        },
+        {
+          "code": "python mundo/preguntar.py ficha-936 1 --tpm 936   # una persona con los 936 de la ficha como ventana",
+          "nota": "Con los 936 de la ficha como ventana, la primera pregunta ya no cabe: «Remaining: 936», y aun así 429.",
+          "donde": "mac",
+          "salida": "  ficha-936: tpm_limit propio de 936 (200)\n#1 429 · Rate limit exceeded for end_user: ficha-936. Limit type: tokens. Current limit: 936, Remaining: 936. Limit resets at: 2026-11-30 20:51:03 UTC · Retry-After: 60"
+        },
+        {
+          "code": "python verificar.py config cuota",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ config    chat-grande ×3 (copia-1, copia-2, copia-3) y chat-chico, todos hosted_vllm en 127.0.0.1 · reintentos 2, pausa 3 fallas → 30 s · respaldo chat-grande → chat-chico · timeout 300 s · sin texto en el registro\n✓ cuota     presupuesto «abogada»: tpm 19,500 (cubeta de 3) · rpm 4 · 2 a la vez · 56,160 tokens por hora · verificar-e2a76f: 2 pasaron (13,337 tokens) y la 3.ª recibió 429 · otra persona, 200\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cuota</code> en verde: la ventana es la cubeta (3 × 6,500, nunca menos de una pregunta), 4 por minuto, 2 a la vez, 56,160 tokens por hora, el precio en cada motor, el presupuesto aplicado a cada persona; una persona de prueba recibe 429 a las pocas preguntas y otra sigue con 200.",
+      "ojo": "Copiar el número de la ficha al campo que se llama igual. La ficha dice «por minuto» como promedio; la ventana de LiteLLM es un tope duro que se revisa antes de mandar. Lo que sostiene el promedio es el presupuesto por hora, que se revisa después: el que lo cruza ya pasó, y el siguiente recibe un error de presupuesto, no un 429.",
+      "en_pagina": {
+        "conceptos": [
+          "cliente-final",
+          "ventana",
+          "cubeta",
+          "presupuesto"
+        ],
+        "precalculos": [
+          "cuota"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "reparto",
+      "titulo": "Cómo reparte entre las 3 copias",
+      "objetivo": "<code>pipeline/reparto.py</code>: la hora pico del despacho (0.21 preguntas por segundo) contra el gateway, una vez al azar y otra con least-busy; y quedarse con la que deja la cola más corta.",
+      "conceptos": [
+        "enrutamiento"
+      ],
+      "explica": "<code>una()</code> manda una pregunta en streaming con la clave «pruebas», lee la copia del encabezado <code>x-litellm-model-id</code> y mide el TTFT (hasta el primer pedazo con texto, como en la estación 3). <code>prueba()</code> manda 60 preguntas del despacho a su hora de Poisson (semilla 11), sin esperar a que contesten las anteriores. <code>resumen()</code> da el TTFT p50, p95 y máximo, cuántas contestó cada copia y el pico de preguntas a la vez en cada una. Se corre con <code>simple-shuffle</code>; se cambia <code>routing_strategy</code> a <code>least-busy</code>, se reinicia el gateway y se corre otra vez.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/reparto.py",
+          "code": "\"\"\"El reparto entre las 3 copias, medido (paso 5): la hora pico del despacho completo contra el gateway.\n\n    python pipeline/reparto.py             # la prueba con la routing_strategy que tiene config.yaml ahora (≈ 5 min)\n    python pipeline/reparto.py --comparar  # la tabla de las estrategias que ya mediste\n\nContrato (lo revisa verificar.py reparto):\n- La hora pico del despacho, entera: TASA = 0.21 preguntas por segundo al gateway (que reparte entre 3 copias),\n  N = 60 llegadas de Poisson con SEMILLA, preguntas del despacho (mundo/dataset.py) con MAX_TOKENS = 500, con la\n  clave «pruebas» de claves.local.json. Sin tope en el cliente: cada pregunta sale a su hora.\n- una(q) manda una pregunta en streaming a chat-grande y devuelve un Medida: la copia que contestó (el encabezado\n  x-litellm-model-id), el TTFT (hasta el primer pedazo con texto) y el total, en segundos, y el código HTTP.\n- prueba() corre las N y escribe resultados/reparto-<estrategia>.json: {\"meta\": {...}, \"medidas\": [...]}, con la\n  estrategia leída de config.yaml (router_settings.routing_strategy).\n- resumen(medidas) da el TTFT p50, p95 y máximo, cuántas contestó cada copia y cuántas tuvo a la vez cada una\n  (el pico, contando las que estaban entre su inicio y su fin).\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport math\nimport random\nimport sys\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\nfrom dataclasses import asdict, dataclass\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CLAVES, CONFIG, RESULTADOS, escribir_json, gateway_url, leer_json  # noqa: E402\nfrom mundo.dataset import preguntas  # noqa: E402\n\nTASA = 0.21        # la hora pico del despacho: 750 preguntas por hora ÷ 3,600\nN = 60             # ≈ 5 min de llegadas\nSEMILLA = 11\nMAX_TOKENS = 500   # el tope de salida del plan\n\n\n@dataclass\nclass Medida:\n    id: int\n    programada: float          # segundos desde el arranque en que le tocaba salir\n    inicio: float              # cuándo salió de verdad\n    copia: str | None          # x-litellm-model-id\n    status: int\n    ttft_s: float | None\n    e2e_s: float | None\n    tokens_salida: int = 0\n    error: str = \"\"\n\n\ndef estrategia() -> str:\n    import yaml\n\n    return (yaml.safe_load(CONFIG.read_text()).get(\"router_settings\") or {}).get(\"routing_strategy\") or \"simple-shuffle\"\n\n\ndef llegadas(n: int, tasa: float, semilla: int) -> list[float]:\n    \"\"\"Las horas de llegada de un proceso de Poisson: sumas de tiempos exponenciales de media 1 ÷ tasa (de la estación 3).\"\"\"\n    r, t, out = random.Random(semilla), 0.0, []\n    for _ in range(n):\n        t += r.expovariate(tasa)\n        out.append(t)\n    return out\n\n\ndef una(q: dict, clave: str, i: int = 0, programada: float = 0.0, t0: float | None = None) -> Medida:\n    cuerpo = {\"model\": \"chat-grande\", \"messages\": q[\"messages\"], \"max_tokens\": MAX_TOKENS, \"stream\": True,\n              \"stream_options\": {\"include_usage\": True}}\n    req = urllib.request.Request(gateway_url() + \"/v1/chat/completions\", json.dumps(cuerpo).encode(),\n                                 {\"Authorization\": f\"Bearer {clave}\", \"Content-Type\": \"application/json\"})\n    t0 = time.monotonic() if t0 is None else t0\n    inicio = time.monotonic()\n    ttft, tokens = None, 0\n    try:\n        with urllib.request.urlopen(req, timeout=600) as r:\n            copia = r.headers.get(\"x-litellm-model-id\")\n            for linea in r:\n                if not linea.startswith(b\"data: \") or linea.strip() == b\"data: [DONE]\":\n                    continue\n                d = json.loads(linea[6:])\n                if ttft is None and d.get(\"choices\") and d[\"choices\"][0].get(\"delta\", {}).get(\"content\"):\n                    ttft = time.monotonic() - inicio\n                if d.get(\"usage\"):\n                    tokens = d[\"usage\"].get(\"completion_tokens\", 0)\n            return Medida(i, programada, inicio - t0, copia, r.status, ttft, time.monotonic() - inicio, tokens)\n    except urllib.error.HTTPError as e:\n        return Medida(i, programada, inicio - t0, e.headers.get(\"x-litellm-model-id\"), e.code, None, None, 0, e.read()[:200].decode(errors=\"replace\"))\n    except OSError as e:\n        return Medida(i, programada, inicio - t0, None, 0, None, None, 0, str(e)[:200])\n\n\ndef p_rango(xs: list[float], q: float) -> float:\n    s = sorted(xs)\n    return s[max(1, math.ceil(q / 100 * len(s))) - 1]\n\n\ndef resumen(medidas: list[dict]) -> dict:\n    buenas = [m for m in medidas if m[\"status\"] == 200 and m[\"ttft_s\"] is not None]\n    ttft = [m[\"ttft_s\"] for m in buenas]\n    por_copia, pico = {}, {}\n    for m in buenas:\n        por_copia[m[\"copia\"]] = por_copia.get(m[\"copia\"], 0) + 1\n    for c in por_copia:   # a la vez en cada copia: el máximo de intervalos [inicio, inicio + e2e] encimados\n        eventos = sorted([(m[\"inicio\"], 1) for m in buenas if m[\"copia\"] == c] + [(m[\"inicio\"] + m[\"e2e_s\"], -1) for m in buenas if m[\"copia\"] == c])\n        ahora = pico[c] = 0\n        for _, d in eventos:\n            ahora += d\n            pico[c] = max(pico[c], ahora)\n    return {\"bien\": len(buenas), \"errores\": len(medidas) - len(buenas), \"ttft_p50\": p_rango(ttft, 50), \"ttft_p95\": p_rango(ttft, 95),\n            \"ttft_max\": max(ttft), \"por_copia\": dict(sorted(por_copia.items())), \"pico_por_copia\": dict(sorted(pico.items()))}\n\n\ndef prueba() -> dict:\n    clave = (leer_json(CLAVES, {}) or {}).get(\"pruebas\")\n    if not clave:\n        sys.exit(\"✗ falta la clave «pruebas» en claves.local.json: python pipeline/claves.py (paso 3)\")\n    est = estrategia()\n    qs, horas = preguntas(N, SEMILLA), llegadas(N, TASA, SEMILLA)\n    print(f\"  {N} preguntas a {TASA}/s (Poisson, semilla {SEMILLA}) contra chat-grande con routing_strategy={est} (≈ {horas[-1] / 60:.1f} min)…\", flush=True)\n    medidas: list[Medida] = []\n    candado, hilos = threading.Lock(), []\n    t0 = time.monotonic()\n\n    def correr(i, q, h):\n        m = una(q, clave, i, h, t0)\n        with candado:\n            medidas.append(m)\n\n    for i, (q, h) in enumerate(zip(qs, horas)):\n        time.sleep(max(0.0, t0 + h - time.monotonic()))\n        hilo = threading.Thread(target=correr, args=(i, q, h))\n        hilo.start()\n        hilos.append(hilo)\n    for hilo in hilos:\n        hilo.join()\n    ms = [asdict(m) for m in sorted(medidas, key=lambda m: m.id)]\n    d = {\"meta\": {\"estrategia\": est, \"tasa\": TASA, \"n\": N, \"semilla\": SEMILLA, \"max_tokens\": MAX_TOKENS,\n                  \"duracion_s\": round(time.monotonic() - t0, 1)}, \"medidas\": ms}\n    d[\"resumen\"] = resumen(ms)\n    escribir_json(RESULTADOS / f\"reparto-{est}.json\", d)\n    return d\n\n\ndef tabla() -> None:\n    filas = [leer_json(p) for p in sorted(RESULTADOS.glob(\"reparto-*.json\"))]\n    if not filas:\n        sys.exit(\"✗ todavía no hay pruebas: python pipeline/reparto.py\")\n    print(f\"{'estrategia':<16}{'bien':>6}{'TTFT p50':>10}{'p95':>8}{'máx':>8}   por copia (a la vez, pico)\")\n    for d in filas:\n        r = d[\"resumen\"]\n        copias = \" · \".join(f\"{c} {n} ({r['pico_por_copia'][c]})\" for c, n in r[\"por_copia\"].items())\n        print(f\"{d['meta']['estrategia']:<16}{r['bien']:>6}{r['ttft_p50']:>9.2f}s{r['ttft_p95']:>7.2f}s{r['ttft_max']:>7.2f}s   {copias}\")\n\n\nif __name__ == \"__main__\":\n    if \"--comparar\" in sys.argv:\n        tabla()\n    else:\n        d = prueba()\n        r = d[\"resumen\"]\n        print(f\"✓ resultados/reparto-{d['meta']['estrategia']}.json · {r['bien']} bien, {r['errores']} con error · TTFT p50 {r['ttft_p50']:.2f} s · \"\n              f\"p95 {r['ttft_p95']:.2f} s · máx {r['ttft_max']:.2f} s\")\n        print(\"  por copia: \" + \" · \".join(f\"{c} {n} (hasta {r['pico_por_copia'][c]} a la vez)\" for c, n in r[\"por_copia\"].items()))",
+          "nota": "Escribes <code>una()</code>, <code>resumen()</code> y <code>prueba()</code>. <code>llegadas()</code> (de la estación 3), <code>estrategia()</code> y <code>tabla()</code> vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/reparto.py        # con routing_strategy: simple-shuffle",
+          "nota": "Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+          "donde": "mac",
+          "salida": "  60 preguntas a 0.21/s (Poisson, semilla 11) contra chat-grande con routing_strategy=simple-shuffle (≈ 5.3 min)…\n✓ resultados/reparto-simple-shuffle.json · 60 bien, 0 con error · TTFT p50 2.28 s · p95 3.87 s · máx 5.05 s\n  por copia: copia-1 21 (hasta 3 a la vez) · copia-2 19 (hasta 5 a la vez) · copia-3 20 (hasta 5 a la vez)"
+        },
+        {
+          "code": "# config.yaml: routing_strategy: least-busy\npython mundo/gateway.py arrancar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "■ gateway parado (pid 37484)\n▶ gateway arriba (pid 37953) en http://127.0.0.1:4000 en 53 s · LiteLLM 1.111.0 · log en .taller/gateway.log"
+        },
+        {
+          "code": "python pipeline/reparto.py        # con least-busy",
+          "nota": "Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+          "donde": "mac",
+          "salida": "  60 preguntas a 0.21/s (Poisson, semilla 11) contra chat-grande con routing_strategy=least-busy (≈ 5.3 min)…\n✓ resultados/reparto-least-busy.json · 60 bien, 0 con error · TTFT p50 2.08 s · p95 4.09 s · máx 4.38 s\n  por copia: copia-1 25 (hasta 4 a la vez) · copia-2 22 (hasta 3 a la vez) · copia-3 13 (hasta 3 a la vez)"
+        },
+        {
+          "code": "python pipeline/reparto.py --comparar",
+          "nota": "Entre paréntesis, el pico de preguntas a la vez en cada copia. Mira cuál gana en cada columna: el p95 de 60 preguntas no separa las dos (en las tres corridas que se hicieron al armar esta estación, al azar salió de 3.87 a 4.32 s y con least-busy de 4.05 a 4.09 s); el máximo y el pico por copia sí: al azar una copia llegó a tener 5 o 6 a la vez y su peor primer token pasó de 5 s. Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+          "donde": "mac",
+          "salida": "estrategia        bien  TTFT p50     p95     máx   por copia (a la vez, pico)\nleast-busy          60     2.08s   4.09s   4.38s   copia-1 25 (4) · copia-2 22 (3) · copia-3 13 (3)\nsimple-shuffle      60     2.28s   3.87s   5.05s   copia-1 21 (3) · copia-2 19 (5) · copia-3 20 (5)"
+        },
+        {
+          "code": "python verificar.py reparto",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ reparto   simple-shuffle: TTFT p95 3.87 s, máx 5.05 s, hasta 5 a la vez en una copia · least-busy: TTFT p95 4.09 s, máx 4.38 s, hasta 4 a la vez en una copia · config.yaml usa least-busy (motores SIMULADOS)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py reparto</code> en verde: las dos pruebas a 0.21/s con 60 preguntas y salida de 500, todas bien, las 3 copias trabajando, el resumen igual a la cuenta de verificar, y <code>config.yaml</code> con least-busy.",
+      "ojo": "Con 60 preguntas, el p95 casi no separa las dos: su intervalo llega hasta la más lenta (estación 3). Lo que sí se ve es la cola: el máximo y el pico por copia. Y least-busy cuenta las llamadas en curso de <b>ese</b> gateway: con dos gateways, cada uno ve la mitad (LiteLLM usa Redis para compartirlo).",
+      "en_pagina": {
+        "conceptos": [
+          "enrutamiento"
+        ],
+        "precalculos": [
+          "pico",
+          "azar"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "respaldo",
+      "titulo": "Copias caídas, respaldo y registro",
+      "objetivo": "<code>pipeline/respaldo.py</code>: se cae una copia y luego las tres, y el gateway sigue contestando dentro de la red; y el registro guarda quién y cuánto, nunca el texto.",
+      "conceptos": [
+        "reintentos",
+        "respaldo",
+        "registro",
+        "health"
+      ],
+      "explica": "<code>pregunta()</code> manda una pregunta corta y guarda los encabezados: qué copia contestó, de qué grupo (<code>x-litellm-model-group</code>), cuántos reintentos y cuántos respaldos. <code>simulacro()</code>, con la clave de Open WebUI: para copia-2 y manda 9, de 3 en 3 a la vez (así el reparto también elige la caída); para las otras dos y manda 2 (no queda ninguna copia de chat-grande), y 1 más con la clave de la sonda; arranca todo y espera a que <code>/health</code> vea las 4 sanas. Después, una pregunta con una marca (GIRASOL-7) y su fila en <code>/spend/logs</code>: tiene que decir quién, cuánto y qué copia, sin la marca.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/respaldo.py",
+          "code": "\"\"\"El simulacro de fallas (paso 6): se cae una copia, luego las tres, y el gateway tiene que seguir contestando.\n\n    python pipeline/respaldo.py      # ≈ 2 min; para y vuelve a arrancar motores del dojo\n\nContrato (lo revisa verificar.py respaldo):\n- pregunta(clave, n) manda una pregunta corta a chat-grande (sin streaming, max_tokens 16) y devuelve {\"n\", \"status\",\n  \"copia\" (x-litellm-model-id), \"grupo\" (x-litellm-model-group), \"reintentos\" (x-litellm-attempted-retries),\n  \"respaldos\" (x-litellm-attempted-fallbacks), \"error\" (la última línea del mensaje del gateway, si no fue 200)}.\n- simulacro(), con la clave «open-webui» (como pregunta una abogada): 1) para copia-2 y manda 9 preguntas, de 3 en 3 a\n  la vez (como 3 abogadas: así el reparto también elige la copia caída); 2) para copia-1 y copia-3 (ninguna copia viva) y manda 2 preguntas, y 1 más con la clave «sonda» (la del SLA,\n  que solo puede chat-grande); 3) arranca todo otra vez y espera a que el gateway diga que las 4 están sanas (/health).\n  Escribe resultados/respaldo.json con las fases. Pase lo que pase, al final deja los motores arriba.\n\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport time\nfrom concurrent.futures import ThreadPoolExecutor\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CLAVES, RESULTADOS, escribir_json, gw, leer_json, maestra  # noqa: E402\n\nCORTA = [{\"role\": \"user\", \"content\": \"¿Qué es una pena convencional? Contesta en una frase.\"}]\n\n\ndef motores(*args: str) -> None:\n    subprocess.run([sys.executable, str(RAIZ / \"mundo\" / \"motores.py\"), *args], check=True, capture_output=True, text=True)\n\n\ndef pregunta(clave: str, n: int) -> dict:\n    st, d, h = gw(\"/v1/chat/completions\", {\"model\": \"chat-grande\", \"messages\": CORTA, \"max_tokens\": 16}, clave, timeout=300)\n    return {\"n\": n, \"status\": st, \"copia\": h.get(\"x-litellm-model-id\"), \"grupo\": h.get(\"x-litellm-model-group\"),\n            \"reintentos\": int(h.get(\"x-litellm-attempted-retries\") or 0), \"respaldos\": int(h.get(\"x-litellm-attempted-fallbacks\") or 0),\n            \"error\": \"\" if st == 200 else str((d.get(\"error\") or {}).get(\"message\", d)).strip().splitlines()[-1][:220]}\n\n\ndef sanas(espera: float = 90) -> dict:\n    \"\"\"Lo que dice /health del gateway (llama de verdad a cada motor), hasta que las 4 estén sanas o se acabe la espera.\"\"\"\n    t0, d = time.monotonic(), {}\n    while time.monotonic() - t0 < espera:\n        st, d, _ = gw(\"/health\", clave=maestra(), timeout=60)\n        if st == 200 and d.get(\"healthy_count\") == 4:\n            break\n        time.sleep(3)\n    return {\"sanas\": d.get(\"healthy_count\"), \"enfermas\": d.get(\"unhealthy_count\"),\n            \"ids\": sorted(x.get(\"model_id\", \"?\") for x in d.get(\"healthy_endpoints\", []))}\n\n\ndef simulacro() -> dict:\n    claves = leer_json(CLAVES, {}) or {}\n    clave, sonda = claves.get(\"open-webui\"), claves.get(\"sonda\")\n    if not clave or not sonda:\n        sys.exit(\"✗ faltan las claves «open-webui» y «sonda» en claves.local.json: python pipeline/claves.py (paso 3)\")\n    fases = {}\n    try:\n        print(\"  1) se cae copia-2: python mundo/motores.py parar copia-2\", flush=True)\n        motores(\"parar\", \"copia-2\")\n        with ThreadPoolExecutor(3) as tres:\n            fases[\"una_caida\"] = [r for ronda in range(3) for r in tres.map(lambda i: pregunta(clave, i), range(3 * ronda + 1, 3 * ronda + 4))]\n        print(\"  2) se caen las tres copias de chat-grande\", flush=True)\n        motores(\"parar\", \"copia-1\")\n        motores(\"parar\", \"copia-3\")\n        fases[\"todas_caidas\"] = [pregunta(clave, i) for i in range(1, 3)]\n        fases[\"sonda\"] = pregunta(sonda, 1)\n    finally:\n        print(\"  3) todo de vuelta: python mundo/motores.py arrancar\", flush=True)\n        motores(\"arrancar\")\n    fases[\"de_vuelta\"] = sanas()\n    d = {\"fases\": fases, \"fecha\": time.strftime(\"%Y-%m-%dT%H:%M:%S%z\")}\n    escribir_json(RESULTADOS / \"respaldo.json\", d)\n    return d\n\n\nif __name__ == \"__main__\":\n    d = simulacro()\n    for nombre, filas in d[\"fases\"].items():\n        if nombre == \"de_vuelta\":\n            continue\n        print(f\"\\n{nombre}:\")\n        for f in filas if isinstance(filas, list) else [filas]:\n            print(f\"  #{f['n']} {f['status']} · \" + (f\"contestó {f['copia']} ({f['grupo']}) · reintentos {f['reintentos']} · respaldos {f['respaldos']}\" if f[\"status\"] == 200 else f[\"error\"]))\n    v = d[\"fases\"][\"de_vuelta\"]\n    print(f\"\\nde vuelta: {v['sanas']} sanas, {v['enfermas']} enfermas en /health · {', '.join(v['ids'])}\")\n    print(\"✓ resultados/respaldo.json\")",
+          "nota": "Escribes <code>pregunta()</code> y <code>simulacro()</code>. <code>motores()</code> y <code>sanas()</code> vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/respaldo.py",
+          "nota": "Con copia-2 caída, todas contestan y ninguna de la caída: cuando el gateway la elige, falla y reintenta en otra copia (1 reintentos) o salta directo al respaldo (1 de 9 contestó chat-chico aunque había 2 copias vivas: la 1.111.0 no siempre reintenta antes de ir al respaldo). Sin ninguna copia, chat-chico contesta (respaldos 1). La sonda recibe 500: <b>el respaldo solo se usa si la clave también puede usar chat-chico</b>, y la de la sonda no puede, a propósito: su trabajo es avisar que chat-grande está caído. Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+          "donde": "mac",
+          "salida": "  1) se cae copia-2: python mundo/motores.py parar copia-2\n  2) se caen las tres copias de chat-grande\n  3) todo de vuelta: python mundo/motores.py arrancar\n\nuna_caida:\n  #1 200 · contestó copia-1 (chat-grande) · reintentos 0 · respaldos 0\n  #2 200 · contestó chico (chat-chico) · reintentos 0 · respaldos 1\n  #3 200 · contestó copia-3 (chat-grande) · reintentos 0 · respaldos 0\n  #4 200 · contestó copia-3 (chat-grande) · reintentos 0 · respaldos 0\n  #5 200 · contestó copia-1 (chat-grande) · reintentos 1 · respaldos 0\n  #6 200 · contestó copia-1 (chat-grande) · reintentos 0 · respaldos 0\n  #7 200 · contestó copia-1 (chat-grande) · reintentos 0 · respaldos 0\n  #8 200 · contestó copia-1 (chat-grande) · reintentos 0 · respaldos 0\n  #9 200 · contestó copia-3 (chat-grande) · reintentos 0 · respaldos 0\n\ntodas_caidas:\n  #1 200 · contestó chico (chat-chico) · reintentos 0 · respaldos 1\n  #2 200 · contestó chico (chat-chico) · reintentos 0 · respaldos 1\n\nsonda:\n  #1 500 · LiteLLM: model group 'chat-grande' failed with the error above. Fallback to chat-chico was skipped because the caller is not authorized to call it.\n\nde vuelta: 4 sanas, 0 enfermas en /health · chico, copia-1, copia-2, copia-3\n✓ resultados/respaldo.json"
+        },
+        {
+          "code": "grep -E \"cooldown|Retrying|fallback\" .taller/gateway.log | sed -E \"s/^[0-9:]+ - //\" | cut -c1-220 | head -6",
+          "nota": "Lo que el gateway anotó mientras tanto.",
+          "donde": "mac",
+          "salida": "LiteLLM Router:ERROR: walk.py:359 - litellm.router.py::async_function_with_fallbacks() - Error occurred while trying to do fallbacks - litellm.InternalServerError: InternalServerError: Hosted_vllmException - Cannot conne\nCooldown Deployments=[('copia-1', {'exception_received': 'litellm.InternalServerError: InternalServerError: ****************************************************************************************************************"
+        },
+        {
+          "code": "K=$(grep OPENAI_API_KEY webui.env | cut -d= -f2); ID=$(curl -s http://127.0.0.1:4000/v1/chat/completions -H \"Authorization: Bearer $K\" -H \"Content-Type: application/json\" -H \"X-OpenWebUI-User-Id: ana\" -d \"{\\\"model\\\": \\\"chat-grande\\\", \\\"max_tokens\\\": 8, \\\"messages\\\": [{\\\"role\\\": \\\"user\\\", \\\"content\\\": \\\"¿Qué dice el expediente GIRASOL-7 sobre la renta?\\\"}]}\" | python -c \"import json, sys; print(json.load(sys.stdin)[\\\"id\\\"])\"); sleep 15; curl -s \"http://127.0.0.1:4000/spend/logs?request_id=$ID\" -H \"Authorization: Bearer sk-dojo-maestra-9d41c7e2b8\" | python -c \"import json, sys; f = json.load(sys.stdin)[0]; print({k: f.get(k) for k in (\\\"end_user\\\", \\\"model_group\\\", \\\"model_id\\\", \\\"prompt_tokens\\\", \\\"completion_tokens\\\", \\\"spend\\\", \\\"request_duration_ms\\\", \\\"messages\\\", \\\"response\\\")}); print(\\\"¿GIRASOL-7 en la fila?\\\", \\\"GIRASOL-7\\\" in json.dumps(f))\"",
+          "nota": "Una fila por pregunta: quién (<code>end_user</code>), qué copia, tokens y tiempo. <code>messages</code> y <code>response</code> vacíos. Y contestó <code>chico</code>: la pregunta llegó segundos después del simulacro, con las copias de vuelta pero todavía en su pausa de 30 s. El registro también sirve para ver eso.",
+          "donde": "mac",
+          "salida": "{'end_user': 'ana', 'model_group': 'chat-chico', 'model_id': 'chico', 'prompt_tokens': 26, 'completion_tokens': 8, 'spend': 3.4e-05, 'request_duration_ms': 287, 'messages': {}, 'response': {}}\n¿GIRASOL-7 en la fila? False"
+        },
+        {
+          "code": "python verificar.py respaldo registro",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ respaldo  copia-2 caída: 9/9 contestaron (reintentos: 1, al respaldo: 1) · sin copias: chat-chico contestó 2/2 y la sonda recibió 500 · de vuelta: 4 sanas\n✓ registro  una fila por pregunta: quién (verificar-registro-613c), 34 tokens, chico, 281 ms · el texto (GIRASOL-B08778) no aparece\n\n2/2 en verde"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · LiteLLM 1.111.0 · Postgres en :5433 · 4 motores (vLLM del dojo, SIMULADO) en :8101–8104\n✓ entorno   clave maestra sk-… de 26 caracteres · Postgres del dojo · gateway en http://127.0.0.1:4000 · sin internet (OFFLINE_MODE y COST_MAP local)\n✓ config    chat-grande ×3 (copia-1, copia-2, copia-3) y chat-chico, todos hosted_vllm en 127.0.0.1 · reintentos 2, pausa 3 fallas → 30 s · respaldo chat-grande → chat-chico · timeout 300 s · sin texto en el registro\n✓ gateway   /health/liveliness 200 · sin clave 401 · clave inventada rechazada · anuncia chat-chico, chat-grande · chat-grande → copia-2 · LiteLLM 1.111.0\n✓ copias    /health del gateway: 4 sanas (chico, copia-1, copia-2, copia-3), 0 enfermas · cada api_base sirve el modelo que dice su nombre\n✓ claves    open-webui (chat-grande y chat-chico, no es la maestra, no crea claves) · sonda (chat-grande, rpm 2, tpm 3,000) · pruebas (chat-grande, cuota propia) · webui.env apunta al gateway\n✓ cuota     presupuesto «abogada»: tpm 19,500 (cubeta de 3) · rpm 4 · 2 a la vez · 56,160 tokens por hora · verificar-2b4327: 2 pasaron (13,337 tokens) y la 3.ª recibió 429 · otra persona, 200\n✓ reparto   simple-shuffle: TTFT p95 3.87 s, máx 5.05 s, hasta 5 a la vez en una copia · least-busy: TTFT p95 4.09 s, máx 4.38 s, hasta 4 a la vez en una copia · config.yaml usa least-busy (motores SIMULADOS)\n✓ respaldo  copia-2 caída: 9/9 contestaron (reintentos: 1, al respaldo: 1) · sin copias: chat-chico contestó 2/2 y la sonda recibió 500 · de vuelta: 4 sanas\n✓ registro  una fila por pregunta: quién (verificar-registro-8d54), 34 tokens, copia-1, 312 ms · el texto (GIRASOL-6D52DF) no aparece\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py respaldo registro</code> en verde: con una copia caída todas contestaron y ninguna de la caída, sin copias contestó chat-chico y la sonda falló (como debe), todo quedó arriba; y el registro trae a la persona, los tokens y la copia, sin el texto.",
+      "ojo": "Nadie vio un error en todo el simulacro: eso es lo que se quería para el abogado, y es justo por qué una copia caída puede pasar días sin que nadie la note. Lo que la delata es <code>/health</code> del gateway en el tablero.",
+      "en_pagina": {
+        "conceptos": [
+          "registro"
+        ],
+        "precalculos": [
+          "una-fuera",
+          "registro"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python mundo/reiniciar.py</code>: para el gateway, respalda tus archivos y tus resultados en <code>.respaldo/</code>, deja el esqueleto y borra la base del gateway. Después, <code>python mundo/motores.py arrancar</code>.",
+      "Sin GUION.md: solo los contratos de arriba de cada archivo y estos objetivos. Claude corre <code>verificar.py</code> y te dice qué falla; no te da código.",
+      "Las pruebas de reparto tardan ≈ 5 min cada una: córrelas cuando todo lo demás pase."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El entorno con LiteLLM 1.111.0, su base y los 4 motores.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Las variables del gateway: una clave maestra que no se adivina, la base del dojo, la clave de los motores, el gateway solo en esta Mac y sin internet.",
+        "check": "entorno"
+      },
+      {
+        "n": 3,
+        "objetivo": "Un config.yaml con chat-grande en sus 3 copias y chat-chico, todo dentro del despacho, sin secretos escritos, con reintentos, pausa, respaldo local, un timeout para un LLM y sin texto en el registro.",
+        "check": "config",
+        "pista": "¿Cuánto dura una respuesta del despacho, y cuánto un resumen?"
+      },
+      {
+        "n": 4,
+        "objetivo": "El gateway arriba: pide clave y anuncia los nombres, no los motores.",
+        "check": "gateway"
+      },
+      {
+        "n": 5,
+        "objetivo": "El gateway ve las 4 copias sanas, y cada api_base sirve el modelo que dice su nombre.",
+        "check": "copias"
+      },
+      {
+        "n": 6,
+        "objetivo": "Una clave por app con solo sus modelos y sus límites; Open WebUI sin la maestra.",
+        "check": "claves"
+      },
+      {
+        "n": 7,
+        "objetivo": "La cuota de cada persona: lo de golpe, lo sostenido, y que una no le quite a otra.",
+        "check": "cuota",
+        "pista": "¿Cuántos tokens pesa una pregunta, y cuándo revisa LiteLLM la ventana?"
+      },
+      {
+        "n": 8,
+        "objetivo": "La hora pico medida con las dos formas de repartir, y el gateway con la que deja la cola más corta.",
+        "check": "reparto"
+      },
+      {
+        "n": 9,
+        "objetivo": "El simulacro: una copia caída y luego las tres, sin que nadie vea un error y sin salir de la red.",
+        "check": "respaldo"
+      },
+      {
+        "n": 10,
+        "objetivo": "Una fila por pregunta con quién y cuánto, sin el texto.",
+        "check": "registro"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "cuota-de-la-ficha",
+      "titulo": "Ninguna abogada puede preguntar nada: todo recibe 429",
+      "tipo": "config",
+      "historia": "Alguien comparó cuota.env con la ficha del despacho, vio que la ficha dice «≈ 936 tokens/min por persona», lo corrigió («19,500 está 20 veces más alto») y corrió pipeline/claves.py.",
+      "sintoma": "<code>verificar.py cuota</code> falla: TPM_PERSONA no alcanza ni para una pregunta. El gateway está sano, las claves también; cada abogada recibe 429 desde la primera pregunta, con «Remaining: 936».",
+      "hipotesis": [
+        "El gateway está caído.",
+        "La ventana de la cuota es más chica que una pregunta.",
+        "La clave de Open WebUI perdió sus modelos."
+      ],
+      "confirma": {
+        "code": "grep TPM_PERSONA cuota.env\nMAESTRA=$(grep LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\ncurl -s http://127.0.0.1:4000/budget/info -H \"Authorization: Bearer $MAESTRA\" \\\n  -H \"Content-Type: application/json\" -d '{\"budgets\": [\"abogada\"]}'\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "El presupuesto «abogada» quedó con tpm_limit 936.",
+        "donde": "mac",
+        "salida": "TPM_PERSONA=936\n{'budget_id': 'abogada', 'tpm_limit': 936, 'rpm_limit': 4, 'max_budget': 0.05616, 'budget_duration': '1h'}\n\n✗ cuota     TPM_PERSONA=936: la ventana de LiteLLM es de 1 minuto y revisa la pregunta antes de mandarla; con menos de 6,500 no pasa ni una pregunta\n9/10 en verde · falta: cuota"
+      },
+      "arreglo": "<code>TPM_PERSONA=19500</code> de vuelta en <code>cuota.env</code> y <code>python pipeline/claves.py</code>. Los 936 de la ficha son el promedio sostenido: van en el presupuesto por hora (<code>TOKENS_HORA=56160</code>). La ventana de un minuto se revisa antes de mandar: tiene que caber por lo menos una pregunta entera.",
+      "concepto": "ventana",
+      "check": "cuota"
+    },
+    {
+      "id": "respaldo-a-internet",
+      "titulo": "Todo funciona, y el gateway ya sabe cómo mandar expedientes a internet",
+      "tipo": "config",
+      "historia": "Después de un susto (se cayeron las 3 copias un viernes), alguien agregó a config.yaml «un respaldo en la nube, por si se cae todo» y reinició el gateway. Nadie lo notó: todo contesta igual.",
+      "sintoma": "<code>verificar.py config</code> falla: un modelo del gateway va a <code>openai/gpt-4.1-mini</code>, fuera del despacho, y el respaldo de chat-grande lo incluye. También <code>gateway</code> (anuncia chat-nube), <code>copias</code> y <code>cuota</code> (el modelo nuevo no tiene motor local ni precio). Las preguntas siguen contestando igual: hoy nadie llega a ese respaldo.",
+      "hipotesis": [
+        "Alguien cambió el reparto.",
+        "Hay un modelo nuevo en el gateway que vive fuera de la red.",
+        "La clave de los motores cambió."
+      ],
+      "confirma": {
+        "code": "grep -nE \"chat-nube|openai/|fallbacks\" config.yaml\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Ni siquiera hay llave de OpenAI: el día que fallen las copias y el chico, la pregunta intenta salir (y si alguien «arregla» la llave, sale).",
+        "donde": "mac",
+        "salida": "26:  - model_name: chat-nube                      # «por si se cae todo»\n27:    litellm_params: {model: openai/gpt-4.1-mini, api_key: os.environ/OPENAI_API_KEY}\n34:  fallbacks: [{\"chat-grande\": [\"chat-chico\", \"chat-nube\"]}]  # el respaldo, siempre dentro del despacho\n\n✗ config    «chat-nube» va a openai/gpt-4.1-mini en el servidor de su proveedor (sin api_base): todo modelo del gateway corre dentro del despacho (hosted_vllm/ en 127.0.0.1)\n✗ gateway   el gateway anuncia ['chat-chico', 'chat-grande', 'chat-nube']: tienen que ser chat-chico y chat-grande (los nombres, no los motores)\n✗ copias    «chat-nube» no tiene un motor en el despacho (openai/gpt-4.1-mini en internet): no hay /health que revisar ahí\n✗ cuota     config.yaml: chat-nube necesita input_cost_per_token y output_cost_per_token = 1e-06 (si no, el presupuesto no cuenta sus tokens)\n6/10 en verde · falta: config, gateway, copias, cuota"
+      },
+      "arreglo": "Quitar <code>chat-nube</code> del <code>model_list</code> y del respaldo y <code>python mundo/gateway.py arrancar</code>. El respaldo es otro modelo local; si no hay, un 503 con un mensaje claro. Salir a internet «solo cuando todo falla» es salir justo cuando nadie está mirando.",
+      "concepto": "respaldo",
+      "check": "config"
+    },
+    {
+      "id": "maestra-en-webui",
+      "titulo": "Open WebUI funciona perfecto… con la llave de todo",
+      "tipo": "config",
+      "historia": "Open WebUI mostraba «no autorizado» al elegir un modelo nuevo; para salir del paso, alguien pegó en webui.env «la clave que sí funciona», la de gateway.env.",
+      "sintoma": "<code>verificar.py claves</code> falla: Open WebUI se conecta con la clave maestra. Todo lo demás pasa, y las abogadas no notan nada.",
+      "hipotesis": [
+        "La clave de Open WebUI expiró.",
+        "Open WebUI tiene más permisos de los que necesita.",
+        "El gateway perdió la base."
+      ],
+      "confirma": {
+        "code": "K=$(grep OPENAI_API_KEY webui.env | cut -d= -f2)\ncurl -s http://127.0.0.1:4000/key/generate -H \"Authorization: Bearer $K\" \\\n  -H \"Content-Type: application/json\" -d '{\"key_alias\": \"cualquiera\"}'",
+        "nota": "Con la clave de Open WebUI se crean claves: quien lea su configuración administra el gateway.",
+        "donde": "mac",
+        "salida": "{\"key_alias\":\"cualquiera\",\"duration\":null,\"models\":[],\"spend\":0.0,\"max_budget\":null,\"user_id\":null,\"team_id\":null,\"agent_id\":null,\"max_parallel_requests\":null,\"metadata\":{},\"tpm_limit\":null,\"rpm_limit\n[HTTP 200]"
+      },
+      "arreglo": "<code>python pipeline/claves.py</code> (vuelve a escribir <code>webui.env</code> con la clave «open-webui»). Si una maestra se filtró de verdad, se cambia <code>LITELLM_MASTER_KEY</code> y se revisa el registro. A una app que recibe 401 o 403 se le da el modelo que le falta a su clave, no la llave de todo.",
+      "concepto": "clave-maestra",
+      "check": "claves"
+    },
+    {
+      "id": "copia-caida",
+      "titulo": "Nadie se queja, y el despacho tiene una L40S menos",
+      "tipo": "infra",
+      "historia": "El TI reinició la L40S de copia-3 para actualizar el driver y se fue a comer. El servicio de vLLM de esa tarjeta no volvió a arrancar.",
+      "sintoma": "<code>verificar.py copias</code> falla: <code>/health</code> del gateway ve una enferma (y <code>mundo</code>, que revisa los 4 motores). Todo lo demás pasa: cada pregunta contesta.",
+      "hipotesis": [
+        "El gateway reparte mal.",
+        "Una copia no contesta y el gateway la esquiva.",
+        "La cuota de alguien se acabó."
+      ],
+      "confirma": {
+        "code": "python mundo/motores.py estado\n# y 6 preguntas cortas con la clave de Open WebUI, mirando x-litellm-model-id y x-litellm-attempted-retries\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Desde fuera no se ve nada: las 6 contestan (una por una, least-busy elige la primera libre). Cuando a copia-3 le toca una, falla, se reintenta en otra y, tras varias fallas, copia-3 sale de la rotación 30 s, una y otra vez.",
+        "donde": "mac",
+        "salida": "▶ copia-1  qwen3-32b  127.0.0.1:8101  Qwen/Qwen3-32B-AWQ en una L40S (simulado)\n▶ copia-2  qwen3-32b  127.0.0.1:8102  Qwen/Qwen3-32B-AWQ en una L40S (simulado)\n■ copia-3  qwen3-32b  127.0.0.1:8103  Qwen/Qwen3-32B-AWQ en una L40S (simulado)  · parado\n▶ chico    qwen3-8b   127.0.0.1:8104  Qwen/Qwen3-8B-AWQ en una L4 (simulado)\n▶ postgres 127.0.0.1:5433  la base de LiteLLM (postgres:17-alpine, contenedor dojo-gateway-pg)\nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0 \nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0 \nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0 \nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0 \nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0 \nHTTP/1.1 200 OK x-litellm-model-id: copia-1 x-litellm-attempted-retries: 0\n\n✗ mundo     motores sin contestar: copia-3: python mundo/motores.py arrancar\n✗ copias    copia-3 (http://127.0.0.1:8103/v1) no contesta: python mundo/motores.py estado\n8/10 en verde · falta: mundo, copias"
+      },
+      "arreglo": "<code>python mundo/motores.py arrancar</code>. En la hora pico, 2 copias sostienen ≈ 533 preguntas por hora contra 750: se nota como lentitud, no como error. Que el gateway esconda la falla es bueno para el abogado y malo si nadie mira <code>/health</code>: va en el tablero.",
+      "concepto": "health",
+      "check": "copias"
+    },
+    {
+      "id": "registro-con-texto",
+      "titulo": "El registro del gateway ahora es una copia de los expedientes",
+      "tipo": "config",
+      "historia": "Para depurar una queja («el asistente contestó cualquier cosa»), alguien prendió en config.yaml que el registro guarde las preguntas, «solo esta semana», y quitó la línea que apagaba los mensajes. Reinició el gateway.",
+      "sintoma": "<code>verificar.py registro</code> falla: la marca de la pregunta aparece en <code>/spend/logs</code>. <code>config</code> también: falta <code>turn_off_message_logging</code> y está <code>store_prompts_in_spend_logs</code>.",
+      "hipotesis": [
+        "La base se llenó.",
+        "El registro ahora guarda el texto de cada pregunta.",
+        "El gateway perdió la cuenta de tokens."
+      ],
+      "confirma": {
+        "code": "grep -nE \"store_prompts|turn_off_message_logging\" config.yaml\n# una pregunta con «GIRASOL-7» y su fila en /spend/logs\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "El texto de la pregunta, en una fila que vive 90 días en Postgres y en sus respaldos.",
+        "donde": "mac",
+        "salida": "38:  store_prompts_in_spend_logs: true             # para depurar «solo esta semana»\n¿GIRASOL-7 en la fila? True\n…ull, \"proxy_server_request\": {\"model\": \"chat-grande\", \"messages\": [{\"role\": \"user\", \"content\": \"¿Qué dice el expediente GIRASOL-7 sobre la renta?\"}], \"metadata\": {\"headers\": {\"host…\n\n✗ config    litellm_settings.turn_off_message_logging: true (ni preguntas ni respuestas en ningún registro)\n✗ registro  el registro guardó el texto de la pregunta (GIRASOL-F3DFAF aparece en /spend/logs): un expediente en la base del gateway\n8/10 en verde · falta: config, registro"
+      },
+      "arreglo": "Quitar <code>store_prompts_in_spend_logs</code>, <code>turn_off_message_logging: true</code> de vuelta y <code>python mundo/gateway.py arrancar</code>. Para depurar una queja: el call id, la copia, los tokens y los tiempos de su fila, no el texto. Las filas que ya se guardaron con texto hay que borrarlas.",
+      "concepto": "registro",
+      "check": "registro"
+    },
+    {
+      "id": "timeout-corto",
+      "titulo": "Las respuestas cortas salen bien y las largas fallan después de un minuto",
+      "tipo": "config",
+      "historia": "Leyendo config.yaml, alguien vio «request_timeout: 300» y pensó que 5 minutos es absurdo para una API web. Lo bajó a 10 s y reinició el gateway.",
+      "sintoma": "<code>verificar.py config</code> falla: <code>request_timeout</code> de 10 s. Lo demás pasa, porque las preguntas de los checks son cortas.",
+      "hipotesis": [
+        "Una copia se cayó.",
+        "El gateway corta las respuestas largas antes de que terminen.",
+        "La cuota corta las respuestas."
+      ],
+      "confirma": {
+        "code": "grep -n request_timeout config.yaml\npython mundo/preguntar.py ana 1 --salida 100\npython mundo/preguntar.py ana 1 --salida 500\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "La de 100 tokens sale bien. La de 500 se corta a los 10 s, se reintenta 2 veces, va al respaldo (que también se corta) y termina en 408. Los tiempos son del vLLM del dojo (simulado) pasando por un LiteLLM de verdad: la cuenta de servilleta, no una medición en una GPU.",
+        "donde": "mac",
+        "salida": "34:  request_timeout: 10                          # la respuesta completa: varias veces la más larga (≈ 27 s, un resumen ≈ 75 s)\n#1 200 · 6,479 tokens · copia-1 · 4.1 s · respaldos 0\n#1 408 · 64.8 s · litellm.Timeout: Timeout Error: Hosted_vllmException - litellm.Timeout: Read timed out. Timeout passed=10.0, time taken=10.003 seconds · stream_timeout: None LiteLLM Retried: 2 times, LiteLLM Max Retries: 2\n\n✗ config    litellm_settings.request_timeout=10: una respuesta normal dura ≈ 27 s y un resumen ≈ 75 s; pon ≥ 120 (el despacho usa 300)\n9/10 en verde · falta: config"
+      },
+      "arreglo": "<code>request_timeout: 300</code> de vuelta y <code>python mundo/gateway.py arrancar</code>. El timeout de un LLM es varias veces la respuesta más larga que esperas (un resumen de expediente, ≈ 75 s), no el de una API web.",
+      "concepto": "timeout",
+      "check": "config"
+    }
+  ],
+  "listo": [
+    "Un gateway (LiteLLM 1.111.0) con los nombres que ven las apps, las 3 copias y el respaldo, todo dentro de la red y sin secretos escritos en el YAML.",
+    "Una clave virtual por app con solo sus modelos y sus límites; la maestra, solo para administrar.",
+    "La cuota de cada persona en tokens: una ventana de un minuto con lugar para la cubeta y un presupuesto por hora con lo sostenido.",
+    "El reparto entre copias elegido con una prueba a la tasa de la hora pico, mirando la cola y no solo el promedio.",
+    "Un simulacro de copias caídas en el que nadie ve un error y nada sale de la red, y /health para enterarse.",
+    "Un registro con una fila por pregunta (quién, cuánto, qué copia) sin el texto."
+  ],
+  "repaso": {
+    "memo": "<b>Una sola puerta delante de los modelos: nombres en vez de motores, una clave por app, la cuota por persona en tokens, un reparto elegido con datos, reintentos y respaldo dentro de la red, y un registro sin texto.</b> En el dojo (LiteLLM de verdad, motores simulados): la cuota de la ficha (936 tokens por minuto) no deja pasar ni una pregunta si se escribe como ventana; como cubeta de 19,500 pasan 2 seguidas y luego 429, y lo sostenido va en un presupuesto de 56,160 tokens por hora. En la hora pico, al azar el TTFT p95 salió 3.87 s (máx 5.05 s) y con least-busy 4.09 s (máx 4.38 s). El gateway agrega ≈ 7.4 ms en una Mac.",
+    "trampa": "Lo que funciona sin dar error y está mal: la maestra en una app, un respaldo a internet que nadie usa todavía, una copia caída que los reintentos esconden, un registro que guarda el texto «solo esta semana», un timeout de API web que manda las respuestas largas al modelo chico, y copiar el número de la ficha al campo que se llama igual. Lo que los atrapa: probar del lado de «sin permiso», leer /health y no solo liveliness, y mirar los encabezados x-litellm-… de cada respuesta.",
+    "entrevista": [
+      {
+        "q": "¿Para qué pones un gateway delante de vLLM, si vLLM ya pide clave?",
+        "a": "Porque la clave de vLLM es una sola para todos: no sabe qué app ni qué persona pide, no limita a nadie y no reparte entre copias. El gateway da nombres estables a las apps (chat-grande en vez de una IP), una clave por app, cuotas por persona, reparto entre copias, reintentos y respaldo, y un registro de quién usó qué. Si cambio de modelo, cambio una línea del gateway y ninguna app."
+      },
+      {
+        "q": "¿Cómo limitas a 200 personas que entran todas por la misma app?",
+        "a": "La app tiene su clave virtual, solo con sus modelos y sin la maestra. Cada pregunta lleva el Id de la persona, que la app saca del SSO (Open WebUI lo manda en un encabezado y LiteLLM lo lee como customer), y el gateway le aplica a cada Id un presupuesto: en tokens, no en requests, porque una pregunta de 8,000 tokens y una de 500 no pesan lo mismo. Y pruebo que la cuota de una no afecta a otra."
+      },
+      {
+        "q": "La ficha dice 936 tokens por minuto por persona. ¿Qué pones en tpm_limit?",
+        "a": "No 936. En LiteLLM tpm_limit es una ventana de un minuto que revisa la pregunta antes de mandarla, y una pregunta pesa ≈ 6,500 tokens: con 936 nadie pasa nunca. Pongo la cubeta (3 preguntas, 19,500) en la ventana, y lo sostenido (936 × 60 = 56,160 por hora) en un presupuesto con periodo de una hora, contado en tokens con un precio ficticio por token."
+      },
+      {
+        "q": "Simple-shuffle o least-busy, ¿cuál y por qué?",
+        "a": "Depende de la carga. Con pocas preguntas por copia y prompts largos, el azar a veces junta dos prefills en una copia mientras otra está libre, y eso se ve en la cola del TTFT. Lo mido a la tasa de la hora pico y miro el máximo y el pico por copia, no solo el p95 (con 60 peticiones no separa). Con varios gateways, least-busy necesita un estado compartido (Redis); sin él, cada uno cuenta solo sus llamadas."
+      },
+      {
+        "q": "Se cae una copia y nadie se queja. ¿Está bien?",
+        "a": "Está bien que el abogado no vea un error: el gateway reintenta en otra y saca a la caída de la rotación un rato. Está mal si nadie se entera: en la hora pico, 2 copias no alcanzan y se nota como lentitud. Por eso /health del gateway (que llama a cada motor) va en el tablero, y no solo el liveliness del proceso."
+      },
+      {
+        "q": "¿Qué guardas en el registro del gateway en un despacho de abogados?",
+        "a": "Una fila por pregunta: quién, qué app, qué modelo y copia, tokens, tiempos y el resultado. Nunca el texto: apago el logging de mensajes y no prendo guardar prompts, aunque sea para depurar. Para depurar uso el call id y los números de la fila. Lo pruebo con una pregunta marcada y buscando la marca en el registro."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/ia-privada-gateway/CLAUDE.md",
+    "guiado": "content/estaciones/ia-privada-gateway/prompts/guiado.md",
+    "solo": "content/estaciones/ia-privada-gateway/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/ia-privada-gateway/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/ia-privada-gateway/prompts/romper-solo.md"
+  }
+}

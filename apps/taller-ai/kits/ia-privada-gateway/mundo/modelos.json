@@ -1,0 +1,25 @@
+{
+  "nota": "Los modelos que sirven los motores del dojo (mundo/motores.py). Qwen3 32B en AWQ es el del despacho (chat-grande, 3 copias); Qwen3 8B en AWQ es el chat-chico de respaldo del dojo, un ejemplo: la ficha del despacho dice «un modelo chico local, por elegir». El vLLM del dojo no baja nada: solo usa estos números para hacer sus cuentas.",
+  "Qwen/Qwen3-32B-AWQ": {
+    "familia": "Qwen3 32B en INT4 de AWQ",
+    "licencia": "Apache-2.0",
+    "parametros": 32760000000,
+    "bytes_pesos": 19320000000,
+    "capas": 64,
+    "cabezas_kv": 8,
+    "dim_cabeza": 128,
+    "bytes_kv": 2,
+    "contexto_max": 40960
+  },
+  "Qwen/Qwen3-8B-AWQ": {
+    "familia": "Qwen3 8B en INT4 de AWQ",
+    "licencia": "Apache-2.0",
+    "parametros": 8190000000,
+    "bytes_pesos": 6100000000,
+    "capas": 36,
+    "cabezas_kv": 8,
+    "dim_cabeza": 128,
+    "bytes_kv": 2,
+    "contexto_max": 40960
+  }
+}

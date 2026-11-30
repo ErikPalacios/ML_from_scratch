@@ -50,11 +50,11 @@
       "num": 4,
       "id": "gateway",
       "titulo": "Gateway de modelos",
-      "sale": "un gateway con llaves, límites y ruteo entre modelos",
+      "sale": "LiteLLM delante de 3 copias y un respaldo: una clave por app, la cuota por persona en tokens, el reparto medido y un registro sin texto",
       "etapa": "orquestacion",
       "donde": "mac",
-      "lista": false,
-      "url": null
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/gateway/"
     },
     {
       "num": 5,

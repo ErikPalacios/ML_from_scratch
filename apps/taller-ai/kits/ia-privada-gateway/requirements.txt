@@ -1,0 +1,6 @@
+# El gateway del despacho: LiteLLM proxy 1.111.0, fijo: la que se probó (saca varias versiones por semana; ya hay
+# 1.111.1, y no se sube sin volver a correr verificar.py).
+# extra_proxy trae Prisma, el cliente de la base. Va fijo en 0.11.0: con la 0.15.0 que pip elige solo, LiteLLM 1.111.0
+# no arranca (importa prisma.builder, que la 0.15 ya no trae). Probado en el dojo el 2026-11-30.
+litellm[proxy,extra_proxy]==1.111.0
+prisma==0.11.0
