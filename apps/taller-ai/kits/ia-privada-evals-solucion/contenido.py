@@ -126,7 +126,13 @@ RECALL = num(r"recall\s+([\d.]+%) →", EXA)
 MOD_OK = num(r"modelo\s+(\d+ respuestas del modelo: grande \d+ · con respaldo \d+)", EXA)
 T50 = (num(r"primer token p50 (\d+) →", EXA), num(r"primer token p50 \d+ → (\d+) ms", EXA))
 T95 = (num(r"p95 (\d+) →", EXA), num(r"p95 \d+ → (\d+) ms", EXA))
-EXA_S = num(r"tope 10%\); en el despacho, personas leen lo que el juez aprueba · (\d+) s", EXA)
+EXA_S = num(r"(?m)^BLOQUEA: .* · (\d+) s$", EXA)
+# lo que la pared cortó al final (registro del sistema): proceso por proceso, con qué pieza es por su pid
+INV = L("fin inventario")
+_pieza = {pid: q.strip() for q, pid in re.findall(r"✓ \d+\s+(.+?)\s{2,}\S.*?pid (\d+)", INV)}
+CORTES = [(n, d, _pieza.get(pid, f"pid {pid}")) for pid, n, d in re.findall(r"Python\((\d+)\) (\d+) \(([^)]+)\)", num(r"sin los curl de la prueba\): (.*)", INV))]
+CORTES_N = sum(int(n) for n, _, _ in CORTES)
+CORTES_TXT = "; ".join(f"{n} de {q} ({d})" for n, d, q in CORTES)
 RED_OK = num(r"(0 intentos de salir entre [\d:]+ y [\d:]+)", EXA)
 CIT = L("p5 citas")
 C06_CONT, C06_CON, C06_SIN = (num(r"0\.6B \(rag9\)\s+contestó (\d+)", CIT), num(r"0\.6B \(rag9\).*?válida (\d+)", CIT), num(r"0\.6B \(rag9\).*?sin cita (\d+)", CIT))
@@ -472,7 +478,7 @@ G.append(dict(n=2, id="calibrar", titulo="El juez del despacho, calibrado", obje
         cmd(ZONA + "python pipeline/juez_despacho.py recalificar rag9", REC, f"La base, con el juez del despacho: ningún cambio, y en {REC_S} s, porque {R9_EN_CAL} de sus {R9_JUEZ} respuestas que van al juez ya estaban calificadas (son las mismas respuestas del 0.6B de la calibración)."),
         cmd(ZONA + "python pipeline/juez_despacho.py recalificar rag9      # otra vez", L("p2 otra vez recalificar"), "El juicio de antes se guarda una vez (<code>juicio-anterior.jsonl</code>): recalificar otra vez no lo pisa."),
         cmd(f"{V} juez calibracion", L("p2 sin excepcion"), "Sin excepción, el gate bloquearía cualquier examen por juez sin calibrar. Está bien que lo haga."),
-        cmd("sed -n \"/^juez:/,/^gate:/p\" config.yaml      # después de escribir la excepción", L("p2 excepcion"), "El tope del kit sigue en 0.10; la excepción es aparte, con su propio tope y su motivo. (En esta salida, de la corrida de prueba, el comentario y el motivo todavía dicen «tope del despacho» y «personas leen»; el config.yaml de arriba es el vigente.)"),
+        cmd("sed -n \"/^juez:/,/^gate:/p\" config.yaml      # después de escribir la excepción", L("p2 excepcion"), "El tope del kit sigue en 0.10; la excepción es aparte, con su propio tope y su motivo."),
         cmd(f"{V} juez calibracion", L("p2 verificar")),
     ],
     verifica="<code>verificar.py juez calibracion</code> en verde: <code>exigir()</code> rechaza respaldos y otros modelos, <code>identidad_de()</code> pide la huella del catálogo y un veredicto de prueba por el gateway lo dio el juez sin respaldo; la calibración es del juez del gateway, rag9 está recalificada con él, y como no llega al 10 %, hay una excepción escrita con tope ≤ 20 % y su motivo.",
@@ -521,12 +527,12 @@ G.append(dict(n=5, id="examen", titulo="El examen de verdad", objetivo="El exame
     comandos=[
         cmd(ZONA + "python pipeline/gate.py examen grande-1", EXA,
             f"<b>Bloquea, y es el resultado real, no un error del kit.</b> El 1.7B contesta mejor según el juez ({EX_B} → {EX_C}, pierde {PIERDE} y gana {GANA}) con el mismo retrieval (recall {RECALL} en las dos), y deja sin cita [n] {SIN_C} de {CONT} respuestas contestables (la base, {SIN_B}). "
-            f"La regla juez pasa <b>con la excepción del dojo</b>, y la decisión lo dice (su texto, «en el despacho, personas leen lo que el juez aprueba», es una de las opciones; la ficha del despacho dice otra: calibrar por κ y, si el juez no llega, cambiarlo). Red: {RED_OK}; modelo: {MOD_OK}. El primer token pasa de {T50[0]} a {T50[1]} ms en el p50: se muestra, no decide. Lee las {CAMB.split(' de ')[0]} que cambiaron: G-040 y G-042 empiezan repitiendo la etiqueta <code>&lt;documento n=…&gt;</code> del prompt. {EXA_S} s en total. " + MAC),
+            f"La regla juez pasa <b>con la excepción del dojo</b>, y la decisión lo dice. Red: {RED_OK}; modelo: {MOD_OK}. El primer token pasa de {T50[0]} a {T50[1]} ms en el p50: se muestra, no decide. Lee las {CAMB.split(' de ')[0]} que cambiaron: G-040 y G-042 empiezan repitiendo la etiqueta <code>&lt;documento n=…&gt;</code> del prompt. {EXA_S} s en total. " + MAC),
         cmd("for c in rag9 grande-1; do printf \"%-9s \" $c; python pipeline/metricas.py $c; done", L("p5 metricas"), f"Lado a lado. Las citas a una fuente esperada bajan de {ESP_B} a {ESP_C}: el 1.7B cita menos, y cuando cita, suele ser una fuente esperada. El «no sé» mejora un poco."),
         cmd("python pipeline/gate.py promover grande-1", L("p5 promover"), "La base no se mueve: rag9 sigue vigente."),
         cmd(f"{V} examen", L("p5 verificar")),
         cmd(V, L("fin verificar")),
-        cmd("python pipeline/inventario.py", L("fin inventario"), "El inventario de la estación 5, ahora con el motor del juez. Todo escucha en 127.0.0.1 y el registro de Python está vacío. Aun así, la pared cortó 4 intentos «sin destino visible» de dos procesos de Python (por los pid, el gateway antes y después de reiniciarse), como los de la estación 5: quedan como evidencia, sin explicar."),
+        cmd("python pipeline/inventario.py", INV, f"El inventario de la estación 5, ahora con el motor del juez. Todo escucha en 127.0.0.1, el gateway no intentó bajar nada y el registro de Python está vacío. Aun así, según el registro del sistema, la pared cortó {CORTES_N} intento(s) de salir: {CORTES_TXT}. El registro de Python no los vio, así que no pasaron por el módulo socket de Python; lo más probable es código nativo dentro de alguna biblioteca, pero no se identificó, como los «sin identificar» de la estación 5. <b>Quedan como evidencia en inventario.json, sin veredicto</b>: la pared los cortó y nadie sabe todavía qué querían."),
     ],
     verifica="<code>verificar.py examen</code> en verde: hay un examen de chat-grande contra rag9 con las 9 reglas (las del despacho incluidas), juzgado por el juez calibrado, y su decisión dice si usó la excepción. Que el examen bloquee no es un error: el check pide que el examen exista y diga la verdad.",
     ojo=f"Sin las reglas del despacho, este examen pasaba: exactitud y recall en verde. Lo que lo detiene es lo que el juez no ve: de las {C17_CONT} que contestó, {C17_SIN} sin la cita [n] que tu API reconoce ({C17_SEGUN} con «según el documento n=…»). Arreglarlo es un cambio de prompt o de parser, con su propio examen; aflojar la regla no.",
