@@ -14,7 +14,7 @@ export const TRONCO = leer('tronco.json');
 export const RAMAS = leer('ramas.json').ramas;
 // Las filas de «¿Cuál elijo?» en la portada: cada entrenamiento (el tronco y cada rama con `compara`) llena las mismas.
 export const COMPARA = ['construyes', 'entrena', 'dificil', 'request', 'gate', 'corre'];
-export const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU rentada' };
+export const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)' };
 
 // En el tronco, la etapa sale del número con los rangos del C01; en una rama, cada estación la trae escrita.
 const etapaC01 = (num) => RANGOS_C01.findIndex(([a, b]) => num >= a && num <= b);

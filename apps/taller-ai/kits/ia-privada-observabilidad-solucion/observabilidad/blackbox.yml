@@ -1,0 +1,19 @@
+# Paso 5: la pregunta de prueba. blackbox hace la pregunta por el mismo camino que un abogado (servicio → gateway →
+# modelo) y la da por buena solo si la respuesta trae lo que se sabe de antemano: GIRASOL-7, citando PRUEBA-0001.
+# Un 200 con cualquier texto no basta: eso pasaría aunque el índice hubiera perdido el documento.
+
+modules:
+  pregunta_prueba:
+    prober: http
+    timeout: 10s                   # menos que el scrape_timeout del job (15 s)
+    http:
+      method: POST
+      preferred_ip_protocol: ip4
+      headers:
+        Content-Type: application/json
+        X-Persona: sonda           # solo la sonda ve PRUEBA-0001
+      body: '{"pregunta": "¿Cuál es el código de verificación del documento PRUEBA-0001?", "modelo": "chat-chico", "max_tokens": 32, "temperature": 0}'
+      authorization:
+        credentials_file: /etc/blackbox/secretos/sonda.llave   # su propia clave del gateway, con cuota mínima
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ["GIRASOL-7", "PRUEBA-0001"]

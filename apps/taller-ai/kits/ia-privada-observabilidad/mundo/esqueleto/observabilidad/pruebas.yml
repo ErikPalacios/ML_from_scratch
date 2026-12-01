@@ -1,0 +1,12 @@
+# Paso 4 (lo tuyo): las pruebas de tus reglas con promtool test rules: series inventadas y lo que tiene que pasar.
+# promtool simula el tiempo: 20 min de una réplica caída se prueban en un segundo.
+#
+# Contrato (lo revisa verificar.py pruebas):
+# - rule_files: [reglas.yml] y evaluation_interval de 15 s
+# - por lo menos: una réplica caída (avisa a los 2 min, no antes), las tres caídas (también avisa), la sonda fallando
+#   en horario (avisa) y fuera de horario (calla), y SigoVivo siempre prendida.
+# Después: python mundo/promtool.py prueba
+
+rule_files: [reglas.yml]
+evaluation_interval: 15s
+tests: []

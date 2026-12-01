@@ -1,0 +1,12 @@
+# Paso 5 (lo tuyo): a quién le llega cada alerta. En el despacho, el correo de Microsoft 365; en el dojo, el buzón de
+# tu Mac (mundo/buzon.py) por webhook: http://host.docker.internal:9975/ahora, /manana y /latido.
+#
+# Contrato (lo revisa verificar.py avisos y latido):
+# - nivel="ahora" → /ahora (rápido: group_wait corto); nivel="latido" → /latido, repetido cada minuto (en el despacho,
+#   un correo diario); lo demás → /manana. Con send_resolved, salvo el latido.
+# Después: python mundo/recargar.py alertmanager
+
+route:
+  receiver: nadie
+receivers:
+  - name: nadie

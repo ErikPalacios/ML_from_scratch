@@ -1,0 +1,14 @@
+{
+  "nota": "El modelo que sirven las 3 réplicas de chat-grande del dojo (el vLLM del dojo, simulado): Qwen3 32B en AWQ en una L40S cada una, como el despacho. No se baja nada: el simulador solo usa estos números para sus cuentas.",
+  "Qwen/Qwen3-32B-AWQ": {
+    "familia": "Qwen3 32B en INT4 de AWQ",
+    "licencia": "Apache-2.0",
+    "parametros": 32760000000,
+    "bytes_pesos": 19320000000,
+    "capas": 64,
+    "cabezas_kv": 8,
+    "dim_cabeza": 128,
+    "bytes_kv": 2,
+    "contexto_max": 40960
+  }
+}

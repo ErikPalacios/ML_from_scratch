@@ -1,0 +1,63 @@
+# Paso 2: qué lee Prometheus, cada cuánto y a quién le avisa. Prometheus vive en la máquina de gestión (en el dojo, un
+# contenedor) y llega a todo lo demás por la red: host.docker.internal es tu Mac vista desde el contenedor. Las rutas
+# de archivos son relativas a este archivo (las llaves, en secretos/, nunca escritas aquí).
+
+global:
+  scrape_interval: 15s            # cada cuánto lee cada /metrics (el despacho: 15 s)
+  evaluation_interval: 15s        # cada cuánto evalúa las reglas
+  external_labels: {despacho: dojo}
+
+rule_files: [reglas.yml]          # paso 3
+
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]   # por el nombre del servicio en compose.yaml
+
+scrape_configs:
+  # Las 3 réplicas de chat-grande, en un solo job: la alerta de réplica caída las cuenta juntas. La etiqueta replica
+  # dice cuál es cuál sin depender del puerto.
+  - job_name: vllm-chat
+    static_configs:
+      - targets: ["host.docker.internal:8201"]
+        labels: {replica: r1}
+      - targets: ["host.docker.internal:8202"]
+        labels: {replica: r2}
+      - targets: ["host.docker.internal:8203"]
+        labels: {replica: r3}
+
+  # chat-chico: llama-server pide la llave del motor también en /metrics (vLLM no). La llave, de un archivo.
+  - job_name: llama-chico
+    authorization: {credentials_file: secretos/motores.llave}
+    static_configs: [{targets: ["host.docker.internal:8104"]}]
+
+  # El gateway: /metrics redirige a /metrics/ (307) y pide llave; la de Prometheus no llama a ningún modelo.
+  - job_name: litellm
+    metrics_path: /metrics/
+    authorization: {credentials_file: secretos/prometheus.llave}
+    static_configs: [{targets: ["host.docker.internal:4000"]}]
+
+  # El servicio de preguntas: el horario hábil y cuántos documentos tiene su índice.
+  - job_name: servicio
+    static_configs: [{targets: ["host.docker.internal:9976"]}]
+
+  # La sonda: Prometheus le pide a blackbox que haga la pregunta de prueba (módulo pregunta_prueba de blackbox.yml)
+  # al servicio, cada 60 s. El target es la URL a probar; el relabel la pasa como ?target= y le habla a blackbox.
+  - job_name: sonda-despacho
+    scrape_interval: 60s
+    scrape_timeout: 15s
+    metrics_path: /probe
+    params: {module: [pregunta_prueba]}
+    static_configs: [{targets: ["http://host.docker.internal:9976/preguntar"]}]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Los de la máquina de gestión, que también se cuidan.
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]
+  - job_name: alertmanager
+    static_configs: [{targets: ["alertmanager:9093"]}]

@@ -1,0 +1,9 @@
+.taller/
+.venv/
+.docker/
+.respaldo/
+modelo/
+resultados/
+observabilidad/secretos/
+__pycache__/
+*.pyc

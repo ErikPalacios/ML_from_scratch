@@ -456,7 +456,7 @@ function portada() {
     ? `<li><a class="card card--caso" href="${c.url}"><span class="lbl">Caso ${k + 1} · listo</span><b>${esc(c.titulo)}</b><span class="txt">${esc(c.resumen)}</span></a></li>`
     : `<li><div class="card card--pronto"><span class="lbl">Caso ${k + 1} · ${pronto(c.fase)}</span><b>${esc(c.titulo)}</b><span class="txt">${esc(c.resumen)}</span></div></li>`)).join('');
   const sinGpu = new Set(DOJO.sin_gpu?.estaciones || []);
-  const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU rentada' };
+  const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)' };
   const estaciones = DOJO.estaciones.map((e) => {
     const tag = e.lista && e.url ? 'a' : 'span';
     return `<li><${tag} class="tl${e.lista ? '' : ' is-soon'}"${e.lista ? ` href="${e.url}"` : ''}><span class="tl__n">${String(e.num).padStart(2, '0')}</span><span>${esc(e.titulo)} <small>${esc(e.sale)} · ${esc(DONDE[e.donde] || e.donde)}${sinGpu.has(e.num) ? ' · sin GPU' : ''}${e.lista ? '' : ' · próximamente'}</small></span><span>${e.lista ? '→' : ''}</span></${tag}></li>`;

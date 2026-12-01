@@ -1,0 +1,50 @@
+# La máquina de gestión del despacho, en tu Mac: Prometheus, Alertmanager y blackbox_exporter (la sonda), más la base
+# de LiteLLM. `python mundo/despacho.py arrancar` la levanta. En el despacho, Prometheus, Alertmanager y blackbox
+# viven en otra máquina, en la zona de gestión: no en el servidor del modelo, para que una caída del servidor no se
+# lleve también a quien la tiene que avisar. Aquí la «otra máquina» son contenedores: llegan a los motores, al gateway,
+# al servicio de preguntas y al buzón de tu Mac por host.docker.internal, como llegarían por la red.
+# Las versiones son las de la ficha del despacho (noviembre de 2026). Todo escucha solo en 127.0.0.1.
+name: dojo-observabilidad
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    ports: ["127.0.0.1:9972:9090"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml     # tu prometheus.yml (paso 2): qué lee, cada cuánto, y tus reglas
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d                 # el despacho guarda 90 días; el dojo, 2
+      - --web.enable-lifecycle                           # POST /-/reload vuelve a leer tu configuración (mundo/recargar.py)
+    volumes:
+      - ./observabilidad:/etc/prometheus:ro              # prometheus.yml, reglas.yml y las llaves de secretos/
+      - prom-datos:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    ports: ["127.0.0.1:9973:9093"]
+    command:
+      - --config.file=/etc/alertmanager/dojo/alertmanager.yml   # tu alertmanager.yml (paso 5)
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=                               # una sola copia, sin cluster
+    volumes:
+      - ./observabilidad:/etc/alertmanager/dojo:ro
+      - am-datos:/alertmanager
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1
+    ports: ["127.0.0.1:9974:9115"]
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]   # tu blackbox.yml (paso 5): cómo se hace la pregunta de prueba
+    volumes:
+      - ./observabilidad:/etc/blackbox:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  postgres:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:5436:5432"]
+    environment:                                          # credenciales de práctica: solo existen en tu Mac
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: dojo-pg-obs-7c41
+      POSTGRES_DB: litellm
+    volumes: ["pg-datos:/var/lib/postgresql/data"]
+volumes:
+  prom-datos: {}
+  am-datos: {}
+  pg-datos: {}

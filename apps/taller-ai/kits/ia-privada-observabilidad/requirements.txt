@@ -1,0 +1,7 @@
+# El gateway del despacho: LiteLLM proxy 1.111.0, fijo (el de la estación 4). extra_proxy trae Prisma, el cliente de
+# su base; Prisma va fijo en 0.11.0 (con la 0.15.0, LiteLLM 1.111.0 no arranca).
+litellm[proxy,extra_proxy]==1.111.0
+prisma==0.11.0
+# Lo que LiteLLM necesita para publicar /metrics con callbacks: ["prometheus"]. No viene con litellm[proxy]: sin él,
+# el gateway no arranca (ModuleNotFoundError: No module named 'prometheus_client'). Probado el 2026-12-01.
+prometheus_client==0.26.0

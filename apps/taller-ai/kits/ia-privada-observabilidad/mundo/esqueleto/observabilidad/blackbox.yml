@@ -1,0 +1,13 @@
+# Paso 5 (lo tuyo): la pregunta de prueba (el módulo pregunta_prueba). blackbox la hace por el mismo camino que un
+# abogado: POST http://host.docker.internal:9976/preguntar (el servicio) → el gateway → el modelo.
+#
+# Contrato (lo revisa verificar.py sonda):
+# - prober http, POST, timeout menor que el scrape_timeout del job (15 s), IPv4
+# - cabeceras Content-Type: application/json y X-Persona: sonda; la clave de la sonda desde
+#   /etc/blackbox/secretos/sonda.llave (authorization.credentials_file)
+# - el cuerpo: {"pregunta": "¿Cuál es el código de verificación del documento PRUEBA-0001?", "modelo": "chat-chico",
+#   "max_tokens": 32, "temperature": 0}
+# - pasa solo con 200 y si la respuesta trae GIRASOL-7 y PRUEBA-0001
+# Después: python mundo/recargar.py blackbox
+
+modules: {}

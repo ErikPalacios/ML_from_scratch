@@ -264,7 +264,8 @@
           "id": "observabilidad",
           "titulo": "Observabilidad y fallas",
           "etapa": "monitoreo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/observabilidad/"
         },
         {
           "num": 8,

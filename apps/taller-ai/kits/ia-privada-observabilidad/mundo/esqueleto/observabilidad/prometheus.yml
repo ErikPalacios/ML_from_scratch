@@ -1,0 +1,19 @@
+# Paso 2 (lo tuyo): qué lee Prometheus, cada cuánto y a quién le avisa.
+# Prometheus vive en la máquina de gestión (en el dojo, un contenedor) y llega a lo demás por la red:
+# host.docker.internal es tu Mac vista desde el contenedor; alertmanager y blackbox, por su nombre en compose.yaml.
+# Las rutas de archivos son relativas a este archivo; las llaves están en secretos/ (nunca las escribas aquí).
+#
+# Contrato (lo revisa verificar.py scrape):
+# - global: scrape_interval y evaluation_interval de 15 s, como el despacho; rule_files con reglas.yml (paso 3);
+#   alerting que apunte a alertmanager:9093.
+# - job «vllm-chat»: las 3 réplicas (host.docker.internal:8201, 8202 y 8203), cada una con su etiqueta replica (r1, r2, r3).
+# - job «llama-chico»: chat-chico en :8104 (llama-server pide la llave de los motores también en /metrics).
+# - job «litellm»: el gateway en :4000 (su /metrics redirige a /metrics/ y pide una llave: la de Prometheus).
+# - job «servicio»: el servicio de preguntas en :9976 (el horario hábil).
+# - job «sonda-despacho»: la pregunta de prueba cada 60 s, por blackbox:9115 con el módulo pregunta_prueba, contra
+#   http://host.docker.internal:9976/preguntar (con scrape_timeout de 15 s).
+# - y los de la máquina de gestión: prometheus (localhost:9090) y alertmanager (alertmanager:9093).
+# Después: python mundo/recargar.py prometheus
+
+global:
+  scrape_interval: 15s

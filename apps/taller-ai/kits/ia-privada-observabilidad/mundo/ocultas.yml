@@ -1,0 +1,172 @@
+# Las pruebas de verificar.py ocultas: escenarios que tus reglas tienen que atrapar (y callar), contra tu reglas.yml.
+# Solo miran si la alerta está prendida y con qué nivel (la serie ALERTS), no tus textos. No las leas para adivinar
+# una falla: romper.py cuenta con que no sabes cuáles son.
+rule_files: [/o/reglas.yml]
+evaluation_interval: 15s
+tests:
+  - name: 'una réplica caída avisa a los 2 min, no antes'
+    interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1", instance="host.docker.internal:8201"}', values: '1+0x30'}
+      - {series: 'up{job="vllm-chat", replica="r2", instance="host.docker.internal:8202"}', values: '1 1 1 1 0+0x26'}
+      - {series: 'up{job="vllm-chat", replica="r3", instance="host.docker.internal:8203"}', values: '1+0x30'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReplicaCaida", alertstate="firing"})
+        eval_time: 2m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="ReplicaCaida", alertstate="firing", nivel="ahora"})
+        eval_time: 4m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'las tres réplicas caídas también avisan'
+    interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1", instance="host.docker.internal:8201"}', values: '1 0+0x30'}
+      - {series: 'up{job="vllm-chat", replica="r2", instance="host.docker.internal:8202"}', values: '1 0+0x30'}
+      - {series: 'up{job="vllm-chat", replica="r3", instance="host.docker.internal:8203"}', values: '1 0+0x30'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReplicaCaida", alertstate="firing", nivel="ahora"})
+        eval_time: 3m30s
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'una réplica que desaparece de la lista también avisa'
+    interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1", instance="host.docker.internal:8201"}', values: '1+0x30'}
+      - {series: 'up{job="vllm-chat", replica="r2", instance="host.docker.internal:8202"}', values: '1+0x30'}
+      - {series: 'up{job="vllm-chat", replica="r3", instance="host.docker.internal:8203"}', values: '1 1 1 1 stale'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReplicaCaida", alertstate="firing", nivel="ahora"})
+        eval_time: 4m15s
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'con las tres vivas no avisa'
+    interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1", instance="host.docker.internal:8201"}', values: '1+0x40'}
+      - {series: 'up{job="vllm-chat", replica="r2", instance="host.docker.internal:8202"}', values: '1+0x40'}
+      - {series: 'up{job="vllm-chat", replica="r3", instance="host.docker.internal:8203"}', values: '1+0x40'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReplicaCaida", alertstate="firing"})
+        eval_time: 9m
+        exp_samples: []
+  - name: 'la fila del motor avisa a los 2 min'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:num_requests_waiting{job="vllm-chat", replica="r1"}', values: '0 0 0 0 3+0x20'}
+      - {series: 'vllm:num_requests_waiting{job="vllm-chat", replica="r2"}', values: '0+0x24'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FilaDelMotor", alertstate="firing"})
+        eval_time: 2m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FilaDelMotor", alertstate="firing", nivel="ahora"})
+        eval_time: 4m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'preemptions en una réplica avisan para mañana'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:num_preemptions_total{job="vllm-chat", replica="r2"}', values: '0 0 0 0 1+1x40'}
+      - {series: 'vllm:kv_cache_usage_perc{job="vllm-chat", replica="r2"}', values: '0.5+0x44'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="MemoriaDelMotor", alertstate="firing"})
+        eval_time: 3m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="MemoriaDelMotor", alertstate="firing", nivel="manana"})
+        eval_time: 8m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'el KV cache arriba de 90 % avisa para mañana'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:num_preemptions_total{job="vllm-chat", replica="r1"}', values: '0+0x44'}
+      - {series: 'vllm:kv_cache_usage_perc{job="vllm-chat", replica="r1"}', values: '0.95+0x44'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="MemoriaDelMotor", alertstate="firing", nivel="manana"})
+        eval_time: 7m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'TTFT p95 arriba de 2 s con tráfico avisa a los 10 min'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="1.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.5"}', values: '0+6x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="+Inf"}', values: '0+6x120'}
+      - {series: 'vllm:time_to_first_token_seconds_count{job="vllm-chat", replica="r1"}', values: '0+6x120'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="TTFTAlto", alertstate="firing"})
+        eval_time: 8m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="TTFTAlto", alertstate="firing", nivel="manana"})
+        eval_time: 14m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'de noche (sin preguntas) el TTFT no avisa'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="1.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.5"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="+Inf"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_count{job="vllm-chat", replica="r1"}', values: '0+0x120'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="TTFTAlto", alertstate="firing"})
+        eval_time: 28m
+        exp_samples: []
+  - name: 'TTFT lento con muy poco tráfico (menos de 0.05/s) no avisa'
+    interval: 15s
+    input_series:
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="1.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.0"}', values: '0+0x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="2.5"}', values: '0+0.3x120'}
+      - {series: 'vllm:time_to_first_token_seconds_bucket{job="vllm-chat", replica="r1", le="+Inf"}', values: '0+0.3x120'}
+      - {series: 'vllm:time_to_first_token_seconds_count{job="vllm-chat", replica="r1"}', values: '0+0.3x120'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="TTFTAlto", alertstate="firing"})
+        eval_time: 28m
+        exp_samples: []
+  - name: 'la sonda que falla 2 de 5 min en horario avisa'
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho", instance="http://host.docker.internal:9976/preguntar"}', values: '1 1 1 0 0 1 0 0 1 0 0 1'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '1+0x11'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SondaPreguntaCaida", alertstate="firing"})
+        eval_time: 2m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="SondaPreguntaCaida", alertstate="firing", nivel="ahora"})
+        eval_time: 8m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'la sonda que falla fuera de horario calla'
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho", instance="http://host.docker.internal:9976/preguntar"}', values: '1 1 1 0 0 1 0 0 1 0 0 1'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '0+0x11'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SondaPreguntaCaida", alertstate="firing"})
+        eval_time: 8m
+        exp_samples: []
+  - name: 'una sola falla de la sonda (1 de 5) no avisa'
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho", instance="http://host.docker.internal:9976/preguntar"}', values: '1 1 1 1 0 1 1 1 1 1 1'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '1+0x10'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SondaPreguntaCaida", alertstate="firing"})
+        eval_time: 7m
+        exp_samples: []
+  - name: 'si la sonda deja de reportar, SondaSinDatos avisa'
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho", instance="http://host.docker.internal:9976/preguntar"}', values: '1 1 1 stale'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '1+0x10'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SondaSinDatos", alertstate="firing"})
+        eval_time: 2m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="SondaSinDatos", alertstate="firing", nivel="ahora"})
+        eval_time: 7m
+        exp_samples: [{labels: '{}', value: 1}]
+  - name: 'SigoVivo siempre prendida, con nivel latido'
+    interval: 1m
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SigoVivo", alertstate="firing", nivel="latido"})
+        eval_time: 1m
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: count(ALERTS{alertname="SigoVivo", alertstate="firing", nivel="latido"})
+        eval_time: 30m
+        exp_samples: [{labels: '{}', value: 1}]

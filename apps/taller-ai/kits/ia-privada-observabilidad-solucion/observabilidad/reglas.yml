@@ -1,0 +1,73 @@
+# Paso 3: las alertas del despacho (la lección de observabilidad), con los nombres reales de las métricas. Cada una
+# lleva su nivel: «ahora» (correo urgente a quien está de turno) o «mañana» (un correo que se lee al llegar), y la
+# instrucción de tres líneas para el TI. La alerta 5 (la GPU, con DCGM) y la 6 (el disco) son del servidor de verdad:
+# en el dojo no hay GPU ni node_exporter.
+
+groups:
+  - name: despacho
+    rules:
+      # 4 · La más importante. up vale 1 o 0 por réplica: la suma cuenta las vivas y da 0 si caen las tres.
+      # (absent(up) no sirve: con la réplica caída, up sigue existiendo, en 0. count(up == 1) tampoco: con las tres
+      # caídas no queda ninguna serie y la alerta calla justo en el peor caso.)
+      - alert: ReplicaCaida
+        expr: sum(up{job="vllm-chat"}) < 3
+        for: 2m
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto"
+          runbook: "1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay"
+
+      # 2 · La fila del motor: alguien espera lugar en alguna réplica.
+      - alert: FilaDelMotor
+        expr: sum(vllm:num_requests_waiting{job="vllm-chat"}) > 0
+        for: 2m
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "Hay preguntas esperando lugar en el motor"
+          runbook: "1) cuántas réplicas están up 2) ¿una persona manda mucho? (el registro del gateway) 3) si están todas y es la hora pico, es capacidad: anotarlo y reportarlo"
+
+      # 3 · La memoria del motor: preemptions en 10 min o el KV cache arriba de 90 %.
+      - alert: MemoriaDelMotor
+        expr: sum by (replica) (increase(vllm:num_preemptions_total{job="vllm-chat"}[10m])) > 0 or max by (replica) (vllm:kv_cache_usage_perc{job="vllm-chat"}) > 0.9
+        for: 5m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "Una réplica se quedó sin KV cache (preemptions o más de 90 % usado)"
+          runbook: "1) el largo de los prompts 2) anotar la hora 3) cambiar --max-num-seqs o el contexto lo decide el responsable"
+
+      # 1 · El TTFT p95 de 10 min arriba del objetivo, solo con tráfico (≥ 0.05 preguntas/s): de noche el p95 es NaN.
+      - alert: TTFTAlto
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{job="vllm-chat"}[10m]))) > 2
+          and on() sum(rate(vllm:time_to_first_token_seconds_count{job="vllm-chat"}[10m])) >= 0.05
+        for: 10m
+        keep_firing_for: 10m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "El TTFT p95 de 10 min pasó el objetivo firmado"
+          runbook: "1) la fila y las conversaciones por réplica 2) si hay fila, réplicas y GPU 3) si no, ¿crecieron los prompts? avisar al responsable técnico"
+
+      # 7 · La pregunta de prueba falla 2 de 5 minutos, dentro del horario hábil.
+      - alert: SondaPreguntaCaida
+        expr: avg_over_time(probe_success{job="sonda-despacho"}[5m]) < 0.8 and on() despacho_horario_habil == 1
+        for: 1m
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "La pregunta de prueba no recibe su respuesta: un abogado tampoco"
+          runbook: "1) ¿qué falla: el servicio, el gateway o el modelo? (probe_http_status_code y el log) 2) up de cada pieza 3) si todo está up, el índice: ¿está PRUEBA-0001?"
+
+      # 8 · La sonda dejó de medir (blackbox caído o el job borrado): sin datos, la 7 no puede avisar.
+      - alert: SondaSinDatos
+        expr: absent_over_time(probe_success{job="sonda-despacho"}[3m])
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "La sonda no reporta: nadie está midiendo el SLA"
+          runbook: "1) blackbox arriba 2) el job sonda-despacho en prometheus.yml 3) recargar"
+
+      # El «sigo vivo»: siempre prendida. Si deja de llegar, el caído es Prometheus o Alertmanager.
+      - alert: SigoVivo
+        expr: vector(1)
+        labels: {nivel: latido}
+        annotations:
+          resumen: "Prometheus y Alertmanager funcionan"
+          runbook: "si este aviso no llega, revisar la máquina de gestión"

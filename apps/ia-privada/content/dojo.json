@@ -80,11 +80,11 @@
       "num": 7,
       "id": "observabilidad",
       "titulo": "Observabilidad y fallas",
-      "sale": "tableros y alertas de GPU e inferencia, con su runbook",
+      "sale": "Prometheus, alertas probadas con promtool, la pregunta de prueba del SLA y un simulacro que mide cuánto tarda cada aviso",
       "etapa": "monitoreo",
-      "donde": "gpu",
-      "lista": false,
-      "url": null
+      "donde": "mac-gpu",
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/observabilidad/"
     },
     {
       "num": 8,

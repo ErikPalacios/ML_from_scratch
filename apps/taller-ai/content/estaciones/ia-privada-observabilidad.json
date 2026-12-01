@@ -1,0 +1,1275 @@
+{
+  "id": "observabilidad",
+  "patron": "llm",
+  "rama": "ia-privada",
+  "etapa": "monitoreo",
+  "num": 7,
+  "titulo": "Observabilidad y fallas",
+  "nav": "Observabilidad y fallas",
+  "pregunta": "El servidor del despacho ya contesta. ¿Cómo sabe un TI de dos personas, antes de que llame un abogado, que se cayó una réplica, que la memoria no alcanza, que la pregunta de prueba del SLA falla o que el propio Prometheus está caído, y cómo pruebas que cada aviso de verdad llega?",
+  "version": "2026-12-01",
+  "mapa": {
+    "resumen": "El despacho ya tiene su servidor: <b>3 réplicas</b> de Qwen3 32B (una por L40S), el gateway LiteLLM delante y el servicio de preguntas (su RAG). Lo que falta es <b>saber cómo está sin que nadie llame</b>. En esta estación armas la vigilancia completa con las piezas de verdad: <b>Prometheus</b> (junta los números de cada pieza cada 15 s), <b>Alertmanager</b> (decide a quién avisar y cuándo), <b>blackbox</b> (hace la pregunta de prueba del SLA) y <b>promtool</b> (prueba las alertas antes de confiar en ellas). Escribes qué se lee, las alertas del despacho (la de réplica caída como <code>sum(up{job=\"vllm-chat\"}) &lt; 3</code>, porque <code>absent(up)</code> no ve ni un servidor ni un Prometheus caídos), sus pruebas, a quién llega cada aviso, el «sigo vivo» que delata a un Prometheus caído, el gateway publicando sus métricas <b>sin una etiqueta por persona</b>, un <b>simulacro</b> que tira piezas de verdad y mide cuánto tarda cada aviso, y qué modelo cabe en <b>una GPU NVIDIA cualquiera</b>. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> todo en tu Mac; el paso 7 suma, si quieres, tu propia GPU (Linux o Windows con WSL2) o una rentada.",
+    "entra": [
+      "el despacho de las estaciones 3 a 5: 3 réplicas de vLLM, el gateway LiteLLM 1.111.0 (estación 4), chat-chico de respaldo y el servicio de preguntas (en el despacho, el RAG de la estación 5)",
+      "la lección de observabilidad de IA Privada y la ficha del despacho: Prometheus 3.16.0 en la máquina de gestión, scrape cada 15 s, 8 alertas en dos niveles, la sonda del SLA y el disco de 90 días",
+      "un TI de dos personas que nunca operó una GPU: cada alerta trae su instrucción de tres líneas"
+    ],
+    "sale": [
+      "<code>gateway.yaml</code>: las métricas del gateway con llave y sin etiquetas de persona",
+      "<code>observabilidad/prometheus.yml</code>, <code>reglas.yml</code> y <code>pruebas.yml</code>: qué se lee, las alertas del despacho y sus pruebas con promtool",
+      "<code>observabilidad/alertmanager.yml</code> y <code>blackbox.yml</code>: los avisos «ahora», «mañana» y el «sigo vivo», y la pregunta de prueba",
+      "<code>pipeline/simulacro.py</code>: tres piezas tiradas de verdad y cuánto tardó cada aviso",
+      "<code>pipeline/elegir.py</code> y <code>gpu.env</code>: qué modelo cabe en tu GPU, con qué opciones, y por dónde la ve Prometheus"
+    ],
+    "escala": [
+      {
+        "que": "La máquina de gestión",
+        "ref": "otra máquina en la zona de gestión: Prometheus 3.16.0 (90 días), Alertmanager 0.35.1 y blackbox_exporter 0.29.1",
+        "taller": "las mismas versiones en contenedores de Docker en tu Mac (2 días); llegan a todo por host.docker.internal"
+      },
+      {
+        "que": "Las réplicas de chat-grande",
+        "ref": "3 × vLLM 0.34.0 con Qwen3 32B AWQ, una por L40S",
+        "taller": "3 × el vLLM del dojo (simulado): las métricas de vLLM con sus nombres reales, los tiempos de la cuenta de servilleta"
+      },
+      {
+        "que": "chat-chico",
+        "ref": "un modelo chico local, el respaldo",
+        "taller": "llama-server de verdad con Qwen3 0.6B, con sus métricas reales"
+      },
+      {
+        "que": "El correo",
+        "ref": "Alertmanager → el correo de Microsoft 365 (la segunda salida a internet de la zona de gestión)",
+        "taller": "el buzón de tu Mac por webhook: /ahora, /manana y /latido"
+      },
+      {
+        "que": "El «sigo vivo»",
+        "ref": "un correo diario; si un día no llega, algo se cayó",
+        "taller": "cada ≈ 2 min; el buzón anota «SIN LATIDO» a los 3 min sin él"
+      },
+      {
+        "que": "La pregunta de prueba",
+        "ref": "cada 60 s a chat-grande, por el RAG, sobre PRUEBA-0001",
+        "taller": "cada 60 s a chat-chico, por el servicio de preguntas, sobre PRUEBA-0001"
+      },
+      {
+        "que": "La GPU",
+        "ref": "3 L40S de 48 GB (DCGM, temperatura, XID)",
+        "taller": "ninguna en la Mac; en el paso 7, tu GPU NVIDIA o una rentada, con lo que solo ahí se ve"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta de vigilar el servidor: cuánto disco pide Prometheus, cuánto cuesta una etiqueta por persona, cuánto tarda en llegar un aviso, cuánto tarda la sonda en delatar una falla, cuánto tarda en notarse un Prometheus caído, cuánta memoria le queda a cada réplica y qué modelo cabe en una GPU de 6 GB. Cada una en el despacho (con su ficha) y en el dojo (con lo que salió al correr el kit).",
+    "cuentas": [
+      {
+        "id": "disco",
+        "pregunta": "¿Cuánto disco pide guardar las métricas?",
+        "formula": "disco = series × (86,400 ÷ intervalo de scrape) × días × bytes por muestra (de 1 a 2, según la documentación de Prometheus)",
+        "ref": {
+          "cuenta": "3,303 series × 5,760 muestras al día × 90 días × 1–2 bytes",
+          "valor": "≈ 1.7 a 3.4 GB: el disco no es el problema (el volumen propuesto es de 50 GB)"
+        },
+        "taller": {
+          "cuenta": "2,222 series (contadas en tu Prometheus) × 5,760 × 2 días × 1–2 bytes",
+          "valor": "≈ 26 a 51 MB; las 3 réplicas aportan 378 y llama-server solo 20"
+        },
+        "decide": "El disco alcanza de sobra; lo que hay que cuidar es cuántas series nacen (la cuenta que sigue). Con el intervalo de 15 s y 90 días, cada serie nueva cuesta ≈ 0.5 a 1 MB.",
+        "conceptos": [
+          "metrica"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuántas series guarda Prometheus por job (lo que crece el disco).\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import prom\ntotal = 0\nfor r in sorted(prom('count by (job) ({job=~\".+\"})'), key=lambda r: -float(r[\"value\"][1])):\n    n = int(float(r[\"value\"][1])); total += n\n    print(f\"{r['metric']['job']:<15} {n:>5}\")\nprint(f\"{'total':<15} {total:>5}\")\nEOF",
+          "nota": "Después del paso 2, con el despacho arriba.",
+          "donde": "mac",
+          "salida": "prometheus        953\nalertmanager      627\nvllm-chat         378\nlitellm           232\nllama-chico        20\nservicio            7\nsonda-despacho      5\ntotal            2222"
+        }
+      },
+      {
+        "id": "persona",
+        "pregunta": "¿Cuánto cuesta poner a cada persona como etiqueta?",
+        "formula": "series nuevas = histogramas × series por histograma × personas; cada histograma de LiteLLM son ≈ 20 series (los bordes, +Inf, _sum y _count)",
+        "ref": {
+          "cuenta": "6 histogramas × 20 series × 200 personas = 24,000 series más (26,943 en total)",
+          "valor": "≈ 14 a 28 GB en 90 días en vez de 1.7 a 3.4, y el tablero con el nombre de quién preguntó qué"
+        },
+        "taller": {
+          "cuenta": "4 personas preguntando con la etiqueta por persona prendida (la falla «etiqueta-persona»)",
+          "valor": "316 series nuevas con el nombre de alguna de las 4: ≈ 79 por persona (con la etiqueta quitada, 0)"
+        },
+        "decide": "La etiqueta por persona se quita de antemano (<code>prometheus_exclude_labels</code>) y quién usó cuánto sale del registro del gateway, que ya lo tiene y no crece con cada consulta del tablero.",
+        "conceptos": [
+          "cardinalidad"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# 4 personas distintas preguntan por el gateway (campo user); ¿cuántas series de LiteLLM llevan su nombre?\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import claves, http\nk = claves()\nfor p in (\"ana\", \"beto\", \"carla\", \"dora\"):\n    st, _, _ = http(\"http://127.0.0.1:4000/v1/chat/completions\", {\"model\": \"chat-chico\", \"user\": f\"persona-{p}\", \"max_tokens\": 4,\n                    \"messages\": [{\"role\": \"user\", \"content\": \"hola\"}]}, k[\"open-webui\"], timeout=60)\n_, txt, _ = http(\"http://127.0.0.1:4000/metrics/\", clave=k[\"prometheus\"])\nlineas = [l for l in txt.splitlines() if l.startswith(\"litellm_\")]\nprint(f\"series litellm_: {len(lineas)} · con «persona-» en sus etiquetas: {sum('persona-' in l for l in lineas)}\")\nej = next(l for l in lineas if l.startswith(\"litellm_request_total_latency_metric_count\"))\nprint(ej[:220])\nEOF",
+          "nota": "Con la etiqueta quitada (paso 1), 4 personas no dejan ninguna serie con su nombre. La cuenta con la etiqueta prendida es la de la falla «etiqueta-persona».",
+          "donde": "mac",
+          "salida": "series litellm_: 213 · con «persona-» en sus etiquetas: 0\nlitellm_request_total_latency_metric_count{api_provider=\"openai\",model=\"qwen3-0.6b\",model_group=\"chat-chico\",model_id=\"chico\",requested_model=\"chat-chico\",service_tier=\"None\"} 4.0"
+        }
+      },
+      {
+        "id": "aviso",
+        "pregunta": "Se cae una réplica. ¿Cuánto tarda en llegar el aviso?",
+        "formula": "tiempo al aviso ≤ intervalo de scrape (cuándo se nota) + for (cuánto tiene que durar) + intervalo de evaluación + group_wait de Alertmanager",
+        "ref": {
+          "cuenta": "15 s + 2 min + 15 s + 30 s",
+          "valor": "≤ ≈ 3 min, más lo que tarde el correo; con 3 L40S y una caída, más de la mitad de la hora pico alguien escribe a menos de 20 tokens/s"
+        },
+        "taller": {
+          "cuenta": "15 s + 2 min + 15 s + 10 s (group_wait de la ruta «ahora»)",
+          "valor": "≤ 160 s; en el simulacro llegó a los 141.6 s"
+        },
+        "decide": "El <code>for</code> de 2 min evita avisar por un reinicio de segundos, y cuesta 2 min de ceguera. Lo decides sabiendo la cuenta, y lo pruebas: una alerta que nunca has visto llegar no sabes si funciona.",
+        "conceptos": [
+          "regla"
+        ],
+        "confirma": "Paso 6: el simulacro tira r2 y mide el aviso."
+      },
+      {
+        "id": "sonda",
+        "pregunta": "La pregunta de prueba empieza a fallar. ¿Cuándo avisa, y cuánto cuesta preguntar cada minuto?",
+        "formula": "avisa cuando falla 2 de 5 minutos (promedio < 0.8) y sigue así el for de 1 min; costo = tokens por sonda × sondas por hora ÷ tokens de entrada de la hora pico",
+        "ref": {
+          "cuenta": "2 fallas (≈ 2 min) + for 1 min + evaluación; ≈ 1,500 tokens × 60 por hora ÷ (750 preguntas × 6,000 tokens)",
+          "valor": "≈ 3 min después de la falla; la sonda gasta ≈ 2 % de los tokens de entrada de la hora pico; el SLA del mes tolera 132 min caídos"
+        },
+        "taller": {
+          "cuenta": "la misma regla, contra chat-chico",
+          "valor": "en el simulacro avisó a los 187.5 s de parar chat-chico; cada sonda tarda ≈ 0.10 s"
+        },
+        "decide": "Una falla de un minuto no despierta a nadie; dos de cinco, sí. Y la sonda tiene que revisar el texto, no solo el 200: es la única alerta que ve lo que vive un abogado.",
+        "conceptos": [
+          "sonda"
+        ],
+        "confirma": "Paso 5 (la sonda en verde) y paso 6 (el simulacro con chat-chico parado)."
+      },
+      {
+        "id": "latido",
+        "pregunta": "Se cae Prometheus. ¿Cuánto tarda alguien en notarlo?",
+        "formula": "tiempo = lo que Alertmanager sigue mandando el «sigo vivo» (hasta que vence la alerta: 4 × 1 min) + cuánto espera quien vigila el latido",
+        "ref": {
+          "cuenta": "un correo diario de «sigo vivo»",
+          "valor": "hasta ≈ 24 h, más lo que tarde alguien en notar que no llegó: un fin de semana entero sin ninguna alerta"
+        },
+        "taller": {
+          "cuenta": "latidos cada ≈ 2 min; el buzón avisa a los 180 s sin latido",
+          "valor": "en el simulacro, 371.9 s después de parar Prometheus"
+        },
+        "decide": "Prometheus no puede avisar que se cayó. Algo de afuera tiene que extrañar su latido: en el despacho, una persona y un correo diario (o un servicio de dead man's switch); el silencio nunca es buena noticia.",
+        "conceptos": [
+          "sigo-vivo"
+        ],
+        "confirma": "Paso 6: el simulacro para Prometheus y espera el «SIN LATIDO»."
+      },
+      {
+        "id": "kv",
+        "pregunta": "¿Le alcanza el KV cache a cada réplica para las 8 conversaciones de diseño?",
+        "formula": "KV cache = memoria × uso − pesos − programa; tokens = KV ÷ bytes por token (2 × capas × cabezas KV × dim × 2); contra 8 × ≈ 6,500 tokens",
+        "ref": {
+          "cuenta": "una L40S (44.99 GiB) − 18 GiB de pesos − ≈ 2 GiB de programa ≈ 25 GiB ÷ 262,144 bytes por token",
+          "valor": "≈ 102 mil tokens: ≈ 2× las 52,000 de diseño; con --gpu-memory-utilization 0.55, ≈ 19 mil y habrá preemptions"
+        },
+        "taller": {
+          "cuenta": "la misma cuenta, hecha por el vLLM del dojo (vllm:cache_config_info)",
+          "valor": "102,384 tokens por réplica: 1.97× las 8 típicas; con 0.55 en r2, 19,456"
+        },
+        "decide": "Las 3 réplicas tienen que reservar lo mismo: una copia distinta es una falla esperando la hora pico. El check <code>motores</code> lo revisa.",
+        "conceptos": [
+          "preemption"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# El KV cache de cada réplica (vllm:cache_config_info) contra lo que piden 8 conversaciones típicas del despacho.\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import REPLICAS, info_cache\nfor n, p in REPLICAS.items():\n    i = info_cache(p)\n    t = int(i[\"num_gpu_blocks\"]) * int(i[\"block_size\"])\n    print(f\"{n}: {int(i['num_gpu_blocks']):,} bloques × {i['block_size']} = {t:,} tokens · 8 × 6,500 = 52,000 → {t / 52000:.2f}× (vLLM del dojo, simulado)\")\nEOF",
+          "nota": "Con el despacho recién arrancado. Es la cuenta del simulador, no una medición.",
+          "donde": "mac",
+          "salida": "r1: 6,399 bloques × 16 = 102,384 tokens · 8 × 6,500 = 52,000 → 1.97× (vLLM del dojo, simulado)\nr2: 6,399 bloques × 16 = 102,384 tokens · 8 × 6,500 = 52,000 → 1.97× (vLLM del dojo, simulado)\nr3: 6,399 bloques × 16 = 102,384 tokens · 8 × 6,500 = 52,000 → 1.97× (vLLM del dojo, simulado)"
+        }
+      },
+      {
+        "id": "tu-gpu",
+        "pregunta": "¿Qué modelo cabe en una GPU de 6 GB, como una RTX 2060?",
+        "formula": "KV que queda = VRAM × 0.90 − 1.5 GiB de programa (supuesto) − pesos; cabe si deja lugar para 2 conversaciones de 4,096 tokens",
+        "ref": {
+          "cuenta": "una L40S con el modelo del despacho (Qwen3 32B AWQ, 18 GiB de pesos), con la misma regla",
+          "valor": "85,979 tokens: 8 conversaciones de 4,096"
+        },
+        "taller": {
+          "cuenta": "RTX 2060 de 6,144 MiB: Qwen3 4B AWQ (2.48 GiB) contra Qwen3 1.7B en FP16 (3.78 GiB)",
+          "valor": "el 4B AWQ deja 10,318 tokens (2 conversaciones); el 1.7B en FP16 (3.78 GiB de pesos) dejaría ≈ 1,081 con la misma cuenta: no alcanza para 2 de 4,096"
+        },
+        "decide": "En 6 GB el AWQ de 4B gana al 1.7B en FP16: pesa menos aunque tenga más parámetros. Y en una tarjeta Turing (compute capability 7.5) va con --dtype half: no hay BF16.",
+        "conceptos": [
+          "compute-capability"
+        ],
+        "comprueba": {
+          "code": "python pipeline/elegir.py --muestra rtx-2060",
+          "nota": "Con tu <code>elegir.py</code> del paso 7, en la Mac, con la muestra de nvidia-smi.",
+          "donde": "mac",
+          "salida": "NVIDIA GeForce RTX 2060 · 6,144 MiB · compute capability 7.5 (muestra mundo/nvidia/rtx-2060.csv)\n  ✗ Qwen/Qwen3-32B-AWQ: pesos 18.00 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✗ Qwen/Qwen3-14B-AWQ: pesos 9.29 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✗ Qwen/Qwen3-8B-AWQ: pesos 5.68 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✓ Qwen/Qwen3-4B-AWQ: pesos 2.48 GiB · KV 1.42 GiB = 10,318 tokens · 2 conversaciones de 4,096\n    · compute capability 7.5: sin BF16 (pide 8.0), así que --dtype half (FP16), escrito: no depende de lo que elija auto\n    · sin FlashAttention 2 (también pide 8.0): vLLM elige otro backend de atención solo; no lo fuerces\n    · AWQ en INT4: los pesos ocupan ≈ 1/4 de FP16; la cuantización la lee vLLM de su config.json\nVLLM_API_KEY=<la de motores.env> vllm serve Qwen/Qwen3-4B-AWQ --revision 74d4bd2bd4bff9cafc9345221320bffb08b406a3 --host 0.0.0.0 --port 8000 --served-model-name qwen3-gpu --max-model-len 4096 --max-num-seqs 2 --gpu-memory-utilization 0.9 --dtype half --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "metrica",
+      "termino": "Métrica y serie de tiempo",
+      "en": "metric, time series",
+      "def": "Un número que un programa publica sobre sí mismo (peticiones, segundos, memoria) y que alguien lee cada tanto. Cada combinación de nombre y etiquetas guardada en el tiempo es una serie.",
+      "analogia": "Como el medidor de luz: el número está ahí siempre; la serie es la libreta donde alguien lo anota cada 15 s.",
+      "importa": "Con series puedes ver cómo estaba el servidor a las 12:30 del martes, cuando alguien dijo «está lentísimo».",
+      "trampa": "Pensar que más métricas es mejor: cada serie cuesta disco y memoria, y una etiqueta mal puesta multiplica las series."
+    },
+    {
+      "id": "prometheus",
+      "termino": "Prometheus, job y target",
+      "en": "Prometheus, scrape job, target",
+      "def": "El programa que lee (scrape) el /metrics de cada pieza cada tanto y guarda las series. Un target es una dirección que lee; un job, un grupo de targets con el mismo papel.",
+      "analogia": "Como el que pasa lista cada 15 s en cada salón: anota lo que le dicen y si alguien no contestó.",
+      "importa": "Es quien junta todo y evalúa las alertas; por eso vive en otra máquina: si vive en el servidor, se cae con él.",
+      "trampa": "Ponerlo en el mismo servidor del modelo «porque ahí hay lugar»: el día que el servidor se cae, también se cae quien tenía que avisar."
+    },
+    {
+      "id": "up",
+      "termino": "La serie up",
+      "en": "up metric",
+      "def": "La serie que Prometheus escribe por cada target en cada lectura: 1 si pudo leer su /metrics, 0 si no. No la publica la pieza: la pone Prometheus.",
+      "analogia": "Como la lista de asistencia: «no contestó» no dice si el alumno está enfermo o si el que pasa lista se equivocó de salón.",
+      "importa": "Es la forma más barata de saber si una réplica está viva, y la base de la alerta de réplica caída.",
+      "trampa": "Leer up = 0 como «el servidor murió»: también sale con un puerto mal escrito en prometheus.yml o una llave vencida."
+    },
+    {
+      "id": "promql",
+      "termino": "PromQL",
+      "en": "Prometheus Query Language",
+      "def": "El lenguaje para preguntarle a Prometheus: sum, rate, avg_over_time, histogram_quantile… Una alerta es una consulta de PromQL que devuelve algo cuando hay problema.",
+      "analogia": "Como las fórmulas de una hoja de cálculo, pero sobre columnas que crecen solas cada 15 s.",
+      "importa": "Toda alerta, panel y prueba se escribe en PromQL; un detalle de la fórmula decide si la alerta habla o calla.",
+      "trampa": "Que una consulta sea válida no dice que pregunte lo correcto: promtool check rules la acepta igual."
+    },
+    {
+      "id": "histograma",
+      "termino": "Histograma y percentil",
+      "en": "histogram, percentile (p95)",
+      "def": "Una métrica que cuenta cuántas observaciones cayeron en cada cubeta (≤ 0.5 s, ≤ 1 s…). El p95 se estima con histogram_quantile sobre esas cubetas.",
+      "analogia": "Como clasificar las cartas por peso en cajones: sabes cuántas hay en cada cajón, no cuánto pesa cada una.",
+      "importa": "El TTFT de vLLM es un histograma: el p95 que firma el despacho sale de ahí, por eso las cubetas propias con un borde en 2 s.",
+      "trampa": "Confiar en un p95 sin un borde cerca de la promesa: entre 1 y 2.5 s, la estimación puede salir igual para preguntas muy distintas."
+    },
+    {
+      "id": "cardinalidad",
+      "termino": "Cardinalidad",
+      "en": "cardinality",
+      "def": "Cuántas series distintas tiene una métrica: una por cada combinación de valores de sus etiquetas. Una etiqueta con 200 valores multiplica por 200.",
+      "analogia": "Como un estante con un cajón por combinación de color y talla: cada color nuevo agrega una fila entera de cajones.",
+      "importa": "Decide el disco, la memoria y la velocidad de Prometheus, y si el tablero termina guardando quién preguntó qué.",
+      "trampa": "Poner a la persona, el correo o el id de la pregunta como etiqueta «para poder filtrar»: eso va en el registro, no en las métricas."
+    },
+    {
+      "id": "regla",
+      "termino": "Regla de alerta",
+      "en": "alerting rule (expr, for, labels, annotations)",
+      "def": "Una consulta que Prometheus evalúa cada tanto; si devuelve algo durante todo el for, la alerta se prende y va a Alertmanager con sus etiquetas y su texto.",
+      "analogia": "Como una alarma de humo con retardo: no suena por un cerillo, suena si el humo sigue 2 minutos.",
+      "importa": "Las 8 alertas del despacho son estas reglas: qué mirar, cuánto esperar, qué tan urgente y qué hacer.",
+      "trampa": "Una regla que se prende todos los días se aprende a ignorar; el umbral es el objetivo firmado, no un número de memoria."
+    },
+    {
+      "id": "absent",
+      "termino": "absent() y el silencio",
+      "en": "absent(), absent_over_time()",
+      "def": "Devuelve algo solo si NO existe ninguna serie que coincida. Sirve para «la sonda dejó de reportar», no para «un servidor está caído»: ahí up sigue existiendo, en 0.",
+      "analogia": "Como preguntar «¿no vino nadie?» cuando lo que quieres saber es si faltó alguien: con uno solo que llegue, la respuesta es no.",
+      "importa": "Es la trampa que más se repite al alertar caídas: absent(up) calla con una réplica caída, con las tres y con Prometheus caído.",
+      "trampa": "Creer que absent(up) cubre un Prometheus caído: sin Prometheus no hay quién evalúe nada."
+    },
+    {
+      "id": "promtool",
+      "termino": "promtool y las pruebas de reglas",
+      "en": "promtool test rules",
+      "def": "La herramienta de Prometheus que revisa reglas y las prueba con series inventadas y el tiempo simulado: «si r2 cae al minuto 1, ¿a los 3:30 hay alerta?».",
+      "analogia": "Como un simulador de vuelo para alarmas: provocas la falla sin esperar a que pase de verdad.",
+      "importa": "Así sabes que una alerta avisa (y calla) cuando debe antes de confiar en ella, y cada cambio de reglas se prueba igual.",
+      "trampa": "Probar solo el caso feliz: el peor caso (las tres caídas, de noche, sin datos) es donde las reglas fallan."
+    },
+    {
+      "id": "alertmanager",
+      "termino": "Alertmanager y sus rutas",
+      "en": "Alertmanager (route, receiver, group_wait, repeat_interval)",
+      "def": "Recibe las alertas de Prometheus y decide a quién y cuándo: agrupa, espera un poco (group_wait), manda por correo o webhook y repite mientras siga prendida.",
+      "analogia": "Como la recepcionista que recibe todas las llamadas: lo urgente lo pasa de inmediato, lo demás lo deja en un recado para la mañana.",
+      "importa": "Con dos personas en TI, casi nada debe despertar a nadie: la ruta «ahora» es para lo que no puede esperar.",
+      "trampa": "Mandar todo por la misma ruta: el correo urgente que llega 50 veces al día deja de leerse."
+    },
+    {
+      "id": "sonda",
+      "termino": "La pregunta de prueba (sonda)",
+      "en": "synthetic probe, blackbox_exporter",
+      "def": "Una pregunta conocida que se hace cada minuto por el mismo camino que un abogado, revisando la respuesta. blackbox_exporter la hace y publica probe_success (1 o 0).",
+      "analogia": "Como el cliente misterioso de una tienda: entra, pide algo cuya respuesta ya sabe y anota si se la dieron bien.",
+      "importa": "Es la única alerta que ve lo que vive el usuario de punta a punta; el SLA del despacho se mide con ella.",
+      "trampa": "Revisar solo el código 200: un índice sin el documento de prueba contesta 200 con otra cosa."
+    },
+    {
+      "id": "sigo-vivo",
+      "termino": "«Sigo vivo» y dead man's switch",
+      "en": "watchdog alert, dead man's switch",
+      "def": "Una alerta siempre prendida (vector(1)) que llega cada tanto. Si deja de llegar, el caído es Prometheus o Alertmanager: algo de afuera tiene que extrañarla.",
+      "analogia": "Como el guardia nocturno que llama cada hora para decir «todo bien»: si no llama, no esperas a que llame para decir que algo pasó.",
+      "importa": "Es como se delata un Prometheus caído, que no puede avisar de sí mismo.",
+      "trampa": "Mandar el latido a la misma ruta que las alertas y filtrarlo del correo: entonces nadie nota cuando deja de llegar."
+    },
+    {
+      "id": "runbook",
+      "termino": "Runbook",
+      "en": "runbook",
+      "def": "Las instrucciones cortas que acompañan a una alerta: qué revisar primero, qué hacer y a quién reportar. En el despacho, tres líneas por alerta.",
+      "analogia": "Como la tarjeta junto al extintor: no explica el fuego, dice qué hacer en los primeros 30 segundos.",
+      "importa": "Un TI que nunca operó una GPU puede actuar a las 12:30 sin llamar a nadie.",
+      "trampa": "Escribirlo una vez y no probarlo: el simulacro es donde se ve si las tres líneas sirven."
+    },
+    {
+      "id": "preemption",
+      "termino": "Preemption y KV cache lleno",
+      "en": "preemption, KV cache",
+      "def": "Cuando el KV cache de vLLM se llena, saca a una conversación en curso (preemption) y la vuelve a leer después. Contesta, pero esa respuesta se detiene y tarda más.",
+      "analogia": "Como un estacionamiento lleno: para que entre otro coche, uno tiene que salir y volver a formarse.",
+      "importa": "Se ve en vllm:num_preemptions_total y vllm:kv_cache_usage_perc: la alerta de memoria del despacho.",
+      "trampa": "Alertar con «memoria de la GPU > 90 %»: vLLM aparta casi toda la memoria al arrancar, así que siempre marca alto."
+    },
+    {
+      "id": "compute-capability",
+      "termino": "Compute capability",
+      "en": "CUDA compute capability",
+      "def": "La generación de una GPU NVIDIA en un número: 7.5 es Turing (RTX 20, T4), 8.6 Ampere de consumo, 8.9 Ada (RTX 40, L40S). Dice qué tipos de dato y kernels tiene.",
+      "analogia": "Como la versión de un sistema operativo: un programa nuevo puede pedir una mínima.",
+      "importa": "vLLM pide 7.5 o más (Turing en adelante); BF16 y FlashAttention 2 piden 8.0: una RTX 2060 (7.5) sirve con FP16 y otro backend de atención.",
+      "trampa": "Copiar el comando de una L40S a una tarjeta Turing: si vLLM resuelve BF16, se detiene con «Bfloat16 is only supported on GPUs with compute capability of at least 8.0»; --dtype half, escrito."
+    },
+    {
+      "id": "wsl2",
+      "termino": "WSL2",
+      "en": "Windows Subsystem for Linux 2",
+      "def": "Un Linux real que corre dentro de Windows, con acceso a la GPU NVIDIA por el driver de Windows. Ahí corre vLLM, que no tiene versión para Windows.",
+      "analogia": "Como un departamento dentro de una casa: tiene su propia puerta (su red), pero usa la luz (la GPU) de la casa.",
+      "importa": "Con él, una laptop con Windows y una RTX sirve para la ruta «tu propia GPU» sin rentar nada.",
+      "trampa": "Instalar un driver de NVIDIA para Linux dentro de WSL: el driver va en Windows; dentro, solo se usa."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el despacho en miniatura completo, para que lo único que escribas sea la vigilancia. <code>mundo/despacho.py arrancar</code> levanta <b>la máquina de gestión</b> (Prometheus 3.16.0, Alertmanager 0.35.1, blackbox_exporter 0.29.1 y el Postgres del gateway, en Docker), <b>el servidor de modelos</b> (3 réplicas de chat-grande con el vLLM del dojo en :8201–8203 y chat-chico con llama-server de verdad en :8104), <b>la zona de servicio</b> (el gateway LiteLLM 1.111.0 de la estación 4 en :4000 y el servicio de preguntas en :9976, con el documento PRUEBA-0001), <b>el correo</b> (un buzón en :9975) y <b>los abogados</b> (tráfico a 0.03 preguntas por segundo, de 12 personas). En la prueba tardó ≈ 1.5 min (el gateway, 81 s). Las réplicas son el simulador de la estación 3: publican las métricas de vLLM 0.34.0 con sus nombres reales, pero sus tiempos son la cuenta de servilleta de una L40S. Todo lo demás es de verdad.",
+    "trae": [
+      {
+        "que": "mundo/despacho.py y compose.yaml",
+        "detalle": "<code>arrancar</code>, <code>parar</code>, <code>borrar</code> y <code>estado</code> de todo el despacho. <code>compose.yaml</code> es la máquina de gestión: tus archivos de <code>observabilidad/</code> se montan en cada contenedor."
+      },
+      {
+        "que": "mundo/motores.py, motores.env y gateway.yaml",
+        "detalle": "Las 3 réplicas (el vLLM del dojo, con las cubetas propias del TTFT como el despacho) y chat-chico (llama-server con <code>--metrics</code>). <code>arrancar r2</code>, <code>parar r2</code>, <code>log r2</code>. El gateway es el de la estación 4, con sus 3 despliegues de chat-grande y el respaldo."
+      },
+      {
+        "que": "mundo/claves.py y observabilidad/secretos/",
+        "detalle": "Las claves virtuales del gateway: <code>open-webui</code> (el tráfico), <code>prometheus</code> (un usuario de solo lectura que solo lee /metrics) y <code>sonda</code> (cuota mínima). Las llaves que leen los contenedores quedan en <code>secretos/</code>, nunca en un YAML."
+      },
+      {
+        "que": "mundo/buzon.py, servicio.py y trafico.py",
+        "detalle": "El buzón (/ahora, /manana, /latido, con su dead man's switch; <code>leer</code> muestra los avisos), el servicio de preguntas (busca el fragmento, pregunta al gateway con la clave de quien llama; <code>indexar</code>, <code>estado</code>) y los abogados."
+      },
+      {
+        "que": "mundo/recargar.py y promtool.py",
+        "detalle": "Llevar tus cambios a lo que corre (espera a que el contenedor vea tu archivo y hace POST /-/reload) y promtool de la imagen de Prometheus: <code>revisar</code>, <code>prueba</code> y <code>config</code>."
+      },
+      {
+        "que": "mundo/gpu.py, catalogo_gpu.json y nvidia/",
+        "detalle": "El túnel de SSH a tu GPU, o el plan, la receta, el vigía y el apagado de una GPU rentada (como la estación 3); los modelos que <code>elegir.py</code> considera, con sus bytes reales de Hugging Face; y muestras de nvidia-smi para probar en la Mac."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 13 checks (de <code>mundo</code> a <code>gpu</code>), uno con 15 escenarios de promtool que no ves, y las 6 fallas: absent(up), la etiqueta por persona, Prometheus caído, el índice sin el documento de prueba, una réplica con menos memoria y un puerto mal escrito."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "gateway.yaml",
+        "hace": "Paso 1: el gateway publica /metrics con llave y sin etiquetas de quién pidió."
+      },
+      {
+        "archivo": "observabilidad/prometheus.yml",
+        "hace": "Paso 2: los 7 jobs, cada 15 s, la sonda cada 60 s, las reglas y Alertmanager."
+      },
+      {
+        "archivo": "observabilidad/reglas.yml",
+        "hace": "Paso 3: las 7 alertas del despacho que tienen sentido sin GPU, con nivel, resumen y runbook."
+      },
+      {
+        "archivo": "observabilidad/pruebas.yml",
+        "hace": "Paso 4: tus escenarios de promtool (una y tres réplicas caídas, la sonda en y fuera de horario, el latido)."
+      },
+      {
+        "archivo": "observabilidad/alertmanager.yml y blackbox.yml",
+        "hace": "Paso 5: las rutas «ahora», «mañana» y «latido», y la pregunta de prueba que revisa el texto."
+      },
+      {
+        "archivo": "pipeline/simulacro.py",
+        "hace": "Paso 6: tira r2, chat-chico y Prometheus, mide cada aviso y lo que vivieron los abogados."
+      },
+      {
+        "archivo": "pipeline/elegir.py y gpu.env",
+        "hace": "Paso 7: el modelo que cabe en una GPU leída de nvidia-smi, el comando de vLLM y dónde está tu GPU."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Docker Desktop abierto (la máquina de gestión son 4 contenedores) y Python 3.10 o más nuevo (se probó con 3.14.3)",
+      "llama-server 1.1.0 o más nuevo (<code>brew install llama.cpp</code>) y ≈ 0.8 GB para chat-chico; internet solo para instalar, bajar el modelo y las imágenes",
+      "Los puertos 4000, 5436, 8104, 8201–8203 y 9972–9976 libres (para las otras estaciones de IA Privada, si las tienes arriba)",
+      "Para el paso 7 con GPU (opcional): una NVIDIA de compute capability 7.5 o más (Turing en adelante: RTX 20, T4, RTX 30, RTX 40, L4, L40S…) en Linux o en Windows con WSL2, o una cuenta de RunPod con saldo"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Prometheus, Alertmanager y blackbox en otra máquina, en la zona de gestión",
+        "local": "Los mismos programas y versiones en contenedores de Docker",
+        "diferencia": "La misma separación (si se cae el servidor de modelos, la vigilancia sigue), en la misma Mac. Llegan a las piezas por host.docker.internal en vez de por la red."
+      },
+      {
+        "nube": "3 × vLLM 0.34.0 en 3 L40S",
+        "local": "3 × el vLLM del dojo (simulado)",
+        "diferencia": "Las mismas métricas con los mismos nombres: las reglas se escriben igual. Los tiempos y la memoria son la cuenta de servilleta; las preemptions y el OOM de verdad se ven en el paso 7, en una GPU."
+      },
+      {
+        "nube": "El correo de Microsoft 365 y un «sigo vivo» diario",
+        "local": "Un buzón local por webhook y un latido cada ≈ 2 min",
+        "diferencia": "En el despacho el dead man's switch es una persona que nota que el correo no llegó; aquí el buzón lo anota solo a los 3 min."
+      },
+      {
+        "nube": "dcgm-exporter (la GPU) y node_exporter (el disco): las alertas 5 y 6",
+        "local": "No hay GPU ni disco que vigilar",
+        "diferencia": "Esas dos alertas no se escriben aquí; las otras 6 de la ficha, sí, más el «sigo vivo»."
+      },
+      {
+        "nube": "La sonda a chat-grande por el RAG, en horario hábil (lunes a viernes, 9 a 19)",
+        "local": "La sonda a chat-chico por el servicio de preguntas, con el horario siempre en 1",
+        "diferencia": "Las réplicas del dojo escriben relleno: solo chat-chico contesta GIRASOL-7. Y DOJO_HORARIO=siempre deja practicar a cualquier hora; las pruebas de promtool cubren el horario real."
+      }
+    ],
+    "arranque": "unzip ia-privada-observabilidad.zip && cd ia-privada-observabilidad\nbrew install llama.cpp                 # llama-server 1.1.0 o más nuevo\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/modelos.py                # chat-chico, 805 MB (DOJO_MODELOS=… lo enlaza de otra estación)\npython mundo/preparar.py\npython mundo/despacho.py arrancar\npython verificar.py mundo",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el despacho en miniatura",
+      "objetivo": "El entorno con LiteLLM 1.111.0 y prometheus_client, chat-chico con su sha256, la máquina de gestión en Docker y todo el despacho contestando.",
+      "conceptos": [
+        "metrica"
+      ],
+      "explica": "El entorno lleva LiteLLM con su proxy, Prisma fijo y <b>prometheus_client</b>: sin ese paquete, LiteLLM no arranca en cuanto le pides métricas (<code>ModuleNotFoundError: No module named 'prometheus_client'</code>; no viene con <code>litellm[proxy]</code>). <code>mundo/despacho.py arrancar</code> levanta todo lo que en el despacho ya existe: la máquina de gestión con las configuraciones del esqueleto (Prometheus todavía no lee nada), las réplicas, chat-chico, el buzón, el servicio de preguntas, el gateway, sus claves y el tráfico. Cada pieza publica sus <b>métricas</b> en una dirección <code>/metrics</code>: texto plano, una línea por serie. Míralo con <code>curl</code> antes de escribir nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython --version && llama-server --version && docker version --format \"Docker {{.Server.Version}}\"\npip show litellm prisma prometheus_client | grep -E \"^(Name|Version)\"",
+          "nota": "prometheus_client va en requirements.txt: es lo que LiteLLM usa para su /metrics.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.1.0 (build 12774, commit 171527522)\nDocker 29.2.0\nName: litellm\nVersion: 1.111.0\nName: prisma\nVersion: 0.11.0\nName: prometheus_client\nVersion: 0.26.0"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "En la prueba se enlazó de una copia que ya estaba en la Mac (DOJO_MODELOS); sin ella, se baja de Hugging Face y se revisa el sha256.",
+          "donde": "mac",
+          "salida": "  modelo/chico/Qwen3-0.6B-Q8_0.gguf: enlazado de ~/.cache/trueml-dojo/rag/llm\n✓ modelo/chico/Qwen3-0.6B-Q8_0.gguf: 805 MB, sha256 361cc6815904… (el del catálogo)"
+        },
+        {
+          "code": "python mundo/preparar.py",
+          "nota": "Una sola vez: el cliente de la base de LiteLLM.",
+          "donde": "mac",
+          "salida": "✓ LiteLLM 1.111.0 listo: Generated Prisma Client Python (v0.11.0) to ./.venv/lib/python3.14/site-packages/prisma in 389ms"
+        },
+        {
+          "code": "python mundo/despacho.py arrancar",
+          "nota": "La primera vez Docker baja las imágenes y LiteLLM crea sus tablas: tarda más.",
+          "donde": "mac",
+          "salida": "▶ la máquina de gestión (docker compose up)…\n  Prometheus, Alertmanager, blackbox y Postgres arriba (prom/prometheus:v3.16.0, prom/alertmanager:v0.35.1, prom/blackbox-exporter:v0.29.1, postgres:17-alpine)\n▶ el servidor de modelos…\n  motores: ▶ chico 127.0.0.1:8104  chat-chico  llama-server con Qwen3 0.6B Q8_0 (de verdad)\n▶ el correo y el servicio de preguntas…\n▶ el gateway…\n  gateway: ▶ gateway arriba (pid 91537) en http://127.0.0.1:4000 en 81 s · LiteLLM 1.111.0 · log en .taller/gateway.log\n  claves:   llaves para los contenedores: observabilidad/secretos/prometheus.llave, sonda.llave y motores.llave\n\nservidor de modelos:\n  ▶ r1    127.0.0.1:8201  chat-grande qwen3-32b en el vLLM del dojo (SIMULADO: L40S)\n  ▶ r2    127.0.0.1:8202  chat-grande qwen3-32b en el vLLM del dojo (SIMULADO: L40S)\n  ▶ r3    127.0.0.1:8203  chat-grande qwen3-32b en el vLLM del dojo (SIMULADO: L40S)\n  ▶ chico 127.0.0.1:8104  chat-chico  llama-server con Qwen3 0.6B Q8_0 (de verdad)\nzona de servicio:\n  gateway  ▶ corriendo, pid 91537 · http://127.0.0.1:4000/health/liveliness: 200 · LiteLLM 1.111.0\n  ▶ servicio de preguntas 127.0.0.1:9976\n  ▶ tráfico (mundo/trafico.py): .taller/trafico.log\nmáquina de gestión (Docker):\n  ▶ prometheus   http://127.0.0.1:9972\n  ▶ alertmanager http://127.0.0.1:9973\n  ▶ blackbox     http://127.0.0.1:9974\n  ▶ postgres     127.0.0.1:5436 (la base de LiteLLM)\nel correo:\n  ▶ buzón 127.0.0.1:9975 (python mundo/buzon.py leer)"
+        },
+        {
+          "code": "python mundo/claves.py --listar",
+          "nota": "La de Prometheus no puede llamar a ningún modelo (<code>no-default-models</code>); la de la sonda tiene cuota mínima.",
+          "donde": "mac",
+          "salida": "open-webui  modelos ['chat-grande', 'chat-chico'] · rpm None · tpm None · sk-…MSWA\nprometheus  modelos ['no-default-models'] · rpm None · tpm None · sk-…_rQA\nsonda       modelos ['chat-chico'] · rpm 5 · tpm 6000 · sk-…dqBA"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · LiteLLM 1.111.0 · 10 piezas arriba · prometheus:v3.16.0, alertmanager:v0.35.1, blackbox-exporter:v0.29.1\n\n1/1 en verde"
+        },
+        {
+          "code": "python verificar.py gateway scrape reglas avisos sonda",
+          "nota": "Es lo esperado: el esqueleto todavía no publica ni lee nada.",
+          "donde": "mac",
+          "salida": "✗ gateway   gateway.yaml: falta callbacks: [\"prometheus\"] en litellm_settings (paso 1)\n✗ scrape    global: scrape_interval 15s y evaluation_interval None: el despacho usa 15 s\n✗ reglas    reglas.yml: faltan las alertas ReplicaCaida, FilaDelMotor, MemoriaDelMotor, TTFTAlto, SondaPreguntaCaida, SondaSinDatos, SigoVivo\n✗ avisos    alertmanager.yml: ningún receptor manda a http://host.docker.internal:9975/ahora\n✗ sonda     blackbox.yml: falta el módulo pregunta_prueba\n\n0/5 en verde · falta: gateway, scrape, reglas, avisos, sonda\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: Python 3.10 o más, LiteLLM 1.111.0 con prometheus_client, Docker, chat-chico, las 10 piezas contestando y las claves del gateway.",
+      "ojo": "Si un puerto está ocupado, casi siempre es otra estación de IA Privada arriba (la 4, la 5 o la 6 usan el 4000): párala primero. Si <code>docker compose</code> se queda colgado bajando imágenes, es el llavero de macOS: los scripts del mundo ya usan su propio <code>DOCKER_CONFIG</code>; si corres docker a mano, <code>export DOCKER_CONFIG=$PWD/.docker</code>."
+    },
+    {
+      "n": 1,
+      "id": "gateway",
+      "titulo": "El gateway publica sus métricas, sin decir quién preguntó",
+      "objetivo": "LiteLLM con /metrics, con llave, y sin etiquetas de persona, comprobado con 4 personas preguntando.",
+      "conceptos": [
+        "cardinalidad"
+      ],
+      "explica": "Con <code>callbacks: [\"prometheus\"]</code>, LiteLLM 1.111.0 publica sus métricas en el mismo puerto del gateway: cuántas preguntas, cuántos tokens, cuánto tardó cada una (histogramas), por modelo y por despliegue. Tres cosas que se comprobaron al correr el kit: <b>pide llave</b> (en la 1.111.0, por omisión; se escribe igual, para que no dependa de un valor por omisión); <code>/metrics</code> <b>redirige</b> a <code>/metrics/</code> (307), así que Prometheus lee la segunda; y <b>una clave virtual común no sirve</b>: /metrics pide un rol de administración. Por eso la clave de Prometheus es la de un usuario <code>proxy_admin_viewer</code> (administrador de solo lectura): lee /metrics, pero no pregunta a ningún modelo ni crea claves. Lo importante es la <b>cardinalidad</b>: LiteLLM sabe quién pregunta (el campo <code>user</code> que manda Open WebUI) y puede ponerlo como etiqueta. Por omisión no lo hace (la etiqueta <code>end_user</code> sale como «None»); <code>prometheus_exclude_labels</code> quita de antemano esa y las de la clave, por si alguien la prende.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "gateway.yaml",
+          "code": "# gateway.yaml: el gateway del despacho (LiteLLM 1.111.0), el de la estación 4. Las apps piden «chat-grande» y el\n# gateway reparte entre las 3 réplicas; si las tres fallan, pasa a «chat-chico». Ningún secreto aquí: os.environ/NOMBRE\n# los lee de gateway.env.\n#\n# Paso 1: el gateway publica sus métricas para Prometheus (litellm_settings, abajo), con llave y sin etiquetas que\n# digan quién preguntó. Después: python mundo/gateway.py arrancar\n\nmodel_list:\n  - model_name: chat-grande\n    litellm_params: {model: openai/qwen3-32b, api_base: http://127.0.0.1:8201/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: r1}\n  - model_name: chat-grande\n    litellm_params: {model: openai/qwen3-32b, api_base: http://127.0.0.1:8202/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: r2}\n  - model_name: chat-grande\n    litellm_params: {model: openai/qwen3-32b, api_base: http://127.0.0.1:8203/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: r3}\n  - model_name: chat-chico\n    litellm_params: {model: openai/qwen3-0.6b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: chico}\n\nrouter_settings:\n  num_retries: 2\n  allowed_fails: 3\n  cooldown_time: 30\n  fallbacks: [{\"chat-grande\": [\"chat-chico\"]}]\n\nlitellm_settings:\n  request_timeout: 120\n  turn_off_message_logging: true\n  callbacks: [\"prometheus\"]                  # /metrics en el mismo puerto (pide el paquete prometheus_client)\n  require_auth_for_metrics_endpoint: true    # /metrics pide una llave (en la 1.111.0 ya es así por omisión: escrito, no supuesto)\n  # Las etiquetas de quién pide, fuera de antemano: con una etiqueta por persona, cada histograma se multiplica por\n  # cuántas personas preguntan (la cardinalidad). Quién usó cuánto va en el registro del gateway, no en Prometheus.\n  prometheus_exclude_labels: [\"end_user\", \"user\", \"hashed_api_key\", \"api_key_alias\", \"team\", \"team_alias\", \"org_id\", \"org_alias\"]\n\ngeneral_settings:\n  master_key: os.environ/LITELLM_MASTER_KEY\n  database_url: os.environ/DATABASE_URL",
+          "nota": "Lo nuevo son las 3 líneas de métricas en <code>litellm_settings</code>; el resto es el gateway de la estación 4."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/gateway.py arrancar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "■ gateway parado (pid 91537)\n▶ gateway arriba (pid 91756) en http://127.0.0.1:4000 en 53 s · LiteLLM 1.111.0 · log en .taller/gateway.log"
+        },
+        {
+          "code": "curl -s -o /dev/null -w \"GET /metrics sin llave: HTTP %{http_code}\\n\" http://127.0.0.1:4000/metrics/\ncurl -s -o /dev/null -w \"GET /metrics con la llave de Prometheus: HTTP %{http_code} → %{redirect_url}\\n\" \\\n  -H \"Authorization: Bearer $(cat observabilidad/secretos/prometheus.llave)\" http://127.0.0.1:4000/metrics",
+          "nota": "El 307 manda a /metrics/: Prometheus lo seguiría, pero se escribe la ruta final.",
+          "donde": "mac",
+          "salida": "GET /metrics sin llave: HTTP 401\nGET /metrics con la llave de Prometheus: HTTP 307 → http://127.0.0.1:4000/metrics/"
+        },
+        {
+          "code": "K=$(cat observabilidad/secretos/prometheus.llave)\ncurl -s -o /dev/null -w \"/metrics/: HTTP %{http_code}\\n\" -H \"Authorization: Bearer $K\" http://127.0.0.1:4000/metrics/\ncurl -s -o /dev/null -w \"chat-chico: HTTP %{http_code}\\n\" -H \"Authorization: Bearer $K\" … /v1/chat/completions\ncurl -s -o /dev/null -w \"crear una clave: HTTP %{http_code}\\n\" -H \"Authorization: Bearer $K\" … /key/generate",
+          "nota": "Lee, y nada más.",
+          "donde": "mac",
+          "salida": "/metrics/ con la llave de Prometheus: HTTP 200\nchat-chico con la llave de Prometheus: HTTP 403\ncrear una clave con la llave de Prometheus: HTTP 403"
+        },
+        {
+          "code": "python - <<'EOF'\n# Una clave virtual común (la de Open WebUI) tampoco puede leer /metrics: en la 1.111.0 pide un rol de administración.\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import claves, http\nst, txt, _ = http(\"http://127.0.0.1:4000/metrics/\", clave=claves()[\"open-webui\"])\nprint(f\"/metrics/ con la clave de Open WebUI: HTTP {st} · {txt[:150]}…\")\nEOF",
+          "nota": "Por eso la de Prometheus no es una clave común.",
+          "donde": "mac",
+          "salida": "/metrics/ con la clave de Open WebUI: HTTP 401 · \"Unauthorized access to metrics endpoint: Authentication Error, Only proxy admin can be used to generate, delete, update info for new keys/users/teams…"
+        },
+        {
+          "code": "python - <<'EOF'\n# 4 personas distintas preguntan por el gateway (campo user); ¿cuántas series de LiteLLM llevan su nombre?\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import claves, http\nk = claves()\nfor p in (\"ana\", \"beto\", \"carla\", \"dora\"):\n    st, _, _ = http(\"http://127.0.0.1:4000/v1/chat/completions\", {\"model\": \"chat-chico\", \"user\": f\"persona-{p}\", \"max_tokens\": 4,\n                    \"messages\": [{\"role\": \"user\", \"content\": \"hola\"}]}, k[\"open-webui\"], timeout=60)\n_, txt, _ = http(\"http://127.0.0.1:4000/metrics/\", clave=k[\"prometheus\"])\nlineas = [l for l in txt.splitlines() if l.startswith(\"litellm_\")]\nprint(f\"series litellm_: {len(lineas)} · con «persona-» en sus etiquetas: {sum('persona-' in l for l in lineas)}\")\nej = next(l for l in lineas if l.startswith(\"litellm_request_total_latency_metric_count\"))\nprint(ej[:220])\nEOF",
+          "nota": "4 personas, ninguna serie con su nombre: las etiquetas de quién pide no existen.",
+          "donde": "mac",
+          "salida": "series litellm_: 213 · con «persona-» en sus etiquetas: 0\nlitellm_request_total_latency_metric_count{api_provider=\"openai\",model=\"qwen3-0.6b\",model_group=\"chat-chico\",model_id=\"chico\",requested_model=\"chat-chico\",service_tier=\"None\"} 4.0"
+        },
+        {
+          "code": "python verificar.py gateway",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ gateway   /metrics/: sin llave 401 · llave de Prometheus 200 (y 403 para preguntar) · 3 personas nuevas, 0 series con su nombre · 217 series litellm_\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py gateway</code> en verde: <code>callbacks</code> con prometheus, <code>end_user</code> y <code>user</code> excluidas, /metrics/ con 401 sin llave y 200 con la de Prometheus, que no puede preguntar, y 3 personas nuevas sin ninguna serie a su nombre.",
+      "ojo": "Después de editar <code>gateway.yaml</code>, el gateway se reinicia (<code>python mundo/gateway.py arrancar</code>): las etiquetas se fijan al arrancar. Y la llave de Prometheus nunca va escrita en <code>prometheus.yml</code>: va en <code>secretos/</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "cardinalidad"
+        ],
+        "precalculos": [
+          "persona"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "scrape",
+      "titulo": "Qué lee Prometheus, y cada cuánto",
+      "objetivo": "Los 7 jobs del despacho en prometheus.yml, todos up, cada 15 s y la sonda cada 60 s.",
+      "conceptos": [
+        "prometheus",
+        "up",
+        "histograma"
+      ],
+      "explica": "<code>prometheus.yml</code> dice qué leer (<b>targets</b>, agrupados en <b>jobs</b>), cada cuánto (15 s, como el despacho) y dónde están las reglas y Alertmanager. Las 3 réplicas van en <b>un solo job</b>, <code>vllm-chat</code>, cada una con su etiqueta <code>replica</code>: así la alerta las cuenta juntas. Por cada target, Prometheus escribe la serie <b>up</b> (1 si leyó, 0 si no). Dos cosas reales de las piezas: <b>llama-server pide la llave también en /metrics</b> (vLLM no: su <code>--api-key</code> solo protege las rutas de la API, como <code>/v1</code>; <code>/metrics</code> y <code>/health</code> quedan abiertos, así que van detrás de la red), así que el job de chat-chico lleva la llave de los motores desde un archivo; y el gateway pide la suya. La sonda es un job raro: Prometheus le pide a blackbox que haga la pregunta (<code>/probe?module=…&amp;target=…</code>), y el <code>relabel</code> convierte la dirección a probar en ese parámetro. Las métricas de vLLM traen <b>histogramas</b> (el TTFT, con las cubetas propias del despacho: un borde en 2 s).",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "observabilidad/prometheus.yml",
+          "code": "# Paso 2: qué lee Prometheus, cada cuánto y a quién le avisa. Prometheus vive en la máquina de gestión (en el dojo, un\n# contenedor) y llega a todo lo demás por la red: host.docker.internal es tu Mac vista desde el contenedor. Las rutas\n# de archivos son relativas a este archivo (las llaves, en secretos/, nunca escritas aquí).\n\nglobal:\n  scrape_interval: 15s            # cada cuánto lee cada /metrics (el despacho: 15 s)\n  evaluation_interval: 15s        # cada cuánto evalúa las reglas\n  external_labels: {despacho: dojo}\n\nrule_files: [reglas.yml]          # paso 3\n\nalerting:\n  alertmanagers:\n    - static_configs: [{targets: [\"alertmanager:9093\"]}]   # por el nombre del servicio en compose.yaml\n\nscrape_configs:\n  # Las 3 réplicas de chat-grande, en un solo job: la alerta de réplica caída las cuenta juntas. La etiqueta replica\n  # dice cuál es cuál sin depender del puerto.\n  - job_name: vllm-chat\n    static_configs:\n      - targets: [\"host.docker.internal:8201\"]\n        labels: {replica: r1}\n      - targets: [\"host.docker.internal:8202\"]\n        labels: {replica: r2}\n      - targets: [\"host.docker.internal:8203\"]\n        labels: {replica: r3}\n\n  # chat-chico: llama-server pide la llave del motor también en /metrics (vLLM no). La llave, de un archivo.\n  - job_name: llama-chico\n    authorization: {credentials_file: secretos/motores.llave}\n    static_configs: [{targets: [\"host.docker.internal:8104\"]}]\n\n  # El gateway: /metrics redirige a /metrics/ (307) y pide llave; la de Prometheus no llama a ningún modelo.\n  - job_name: litellm\n    metrics_path: /metrics/\n    authorization: {credentials_file: secretos/prometheus.llave}\n    static_configs: [{targets: [\"host.docker.internal:4000\"]}]\n\n  # El servicio de preguntas: el horario hábil y cuántos documentos tiene su índice.\n  - job_name: servicio\n    static_configs: [{targets: [\"host.docker.internal:9976\"]}]\n\n  # La sonda: Prometheus le pide a blackbox que haga la pregunta de prueba (módulo pregunta_prueba de blackbox.yml)\n  # al servicio, cada 60 s. El target es la URL a probar; el relabel la pasa como ?target= y le habla a blackbox.\n  - job_name: sonda-despacho\n    scrape_interval: 60s\n    scrape_timeout: 15s\n    metrics_path: /probe\n    params: {module: [pregunta_prueba]}\n    static_configs: [{targets: [\"http://host.docker.internal:9976/preguntar\"]}]\n    relabel_configs:\n      - source_labels: [__address__]\n        target_label: __param_target\n      - source_labels: [__param_target]\n        target_label: instance\n      - target_label: __address__\n        replacement: blackbox:9115\n\n  # Los de la máquina de gestión, que también se cuidan.\n  - job_name: prometheus\n    static_configs: [{targets: [\"localhost:9090\"]}]\n  - job_name: alertmanager\n    static_configs: [{targets: [\"alertmanager:9093\"]}]",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/promtool.py config",
+          "nota": "promtool revisa la configuración y las reglas que nombra antes de recargar.",
+          "donde": "mac",
+          "salida": "Checking prometheus.yml\n  SUCCESS: 1 rule files found\n SUCCESS: prometheus.yml is valid prometheus config file syntax\n\nChecking reglas.yml\n  SUCCESS: 0 rules found"
+        },
+        {
+          "code": "python mundo/recargar.py prometheus",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ prometheus recargado (prometheus.yml, reglas.yml)"
+        },
+        {
+          "code": "python - <<'EOF'\n# Lo que Prometheus ve: cada target, su job y si contesta.\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import objetivos\nfor t in sorted(objetivos(), key=lambda t: (t[\"labels\"][\"job\"], t[\"labels\"].get(\"replica\", \"\"))):\n    print(f\"{t['labels']['job']:<15} {t['labels'].get('replica', ''):<3} {t['scrapeUrl'][:62]:<62} {t['health']}\")\nEOF",
+          "nota": "Lo mismo que ves en http://localhost:9972/targets.",
+          "donde": "mac",
+          "salida": "alertmanager        http://alertmanager:9093/metrics                               up\nlitellm             http://host.docker.internal:4000/metrics/                      up\nllama-chico         http://host.docker.internal:8104/metrics                       up\nprometheus          http://localhost:9090/metrics                                  up\nservicio            http://host.docker.internal:9976/metrics                       up\nsonda-despacho      http://blackbox:9115/probe?module=pregunta_prueba&target=http% down\nvllm-chat       r1  http://host.docker.internal:8201/metrics                       up\nvllm-chat       r2  http://host.docker.internal:8202/metrics                       up\nvllm-chat       r3  http://host.docker.internal:8203/metrics                       up"
+        },
+        {
+          "code": "curl -s -o /dev/null -w \"llama-server /metrics sin llave: HTTP %{http_code}\\n\" http://127.0.0.1:8104/metrics\ncurl -s -o /dev/null -w \"vLLM (r1) /metrics sin llave: HTTP %{http_code}\\n\" http://127.0.0.1:8201/metrics\ncurl -s -H \"Authorization: Bearer $(grep ^VLLM_CLAVE motores.env | cut -d= -f2)\" http://127.0.0.1:8104/metrics | grep -E \"^llamacpp:(…) \"",
+          "nota": "Las de llama-server son de tu Mac, de verdad. No trae un histograma del primer token: el p95 de chat-chico sale del gateway o de la sonda.",
+          "donde": "mac",
+          "salida": "llama-server /metrics sin llave: HTTP 401\nvLLM (r1) /metrics sin llave: HTTP 200\nllamacpp:prompt_tokens_total 20\nllamacpp:tokens_predicted_total 28\nllamacpp:predicted_tokens_seconds 0\nllamacpp:requests_processing 0\nllamacpp:requests_deferred 0"
+        },
+        {
+          "code": "curl -s http://127.0.0.1:8201/metrics | grep -E \"^vllm:(num_requests_running|num_requests_waiting|kv_cache_usage_perc|num_preemptions_total)\\{\"\ncurl -s http://127.0.0.1:8201/metrics | grep -E \"^vllm:time_to_first_token_seconds_bucket\" | grep -oE 'le=\"[^\"]+\"'",
+          "nota": "Los nombres son los de vLLM 0.34.0; los valores, de el vLLM del dojo (simulado). Las cubetas del TTFT son las del despacho.",
+          "donde": "mac",
+          "salida": "vllm:num_requests_running{engine=\"0\",model_name=\"qwen3-32b\"} 1.0\nvllm:num_requests_waiting{engine=\"0\",model_name=\"qwen3-32b\"} 0.0\nvllm:kv_cache_usage_perc{engine=\"0\",model_name=\"qwen3-32b\"} 0.062040943897483936\nvllm:num_preemptions_total{engine=\"0\",model_name=\"qwen3-32b\"} 0.0\nle=\"0.25\" le=\"0.5\" le=\"1.0\" le=\"1.5\" le=\"2.0\" le=\"2.5\" le=\"3.0\" le=\"4.0\" le=\"5.0\" le=\"7.5\" le=\"10.0\" le=\"20.0\" le=\"40.0\" le=\"+Inf\""
+        },
+        {
+          "code": "python - <<'EOF'\n# Cuántas series guarda Prometheus por job (lo que crece el disco).\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import prom\ntotal = 0\nfor r in sorted(prom('count by (job) ({job=~\".+\"})'), key=lambda r: -float(r[\"value\"][1])):\n    n = int(float(r[\"value\"][1])); total += n\n    print(f\"{r['metric']['job']:<15} {n:>5}\")\nprint(f\"{'total':<15} {total:>5}\")\nEOF",
+          "nota": "La cuenta del disco del precálculo.",
+          "donde": "mac",
+          "salida": "prometheus        953\nalertmanager      627\nvllm-chat         378\nlitellm           232\nllama-chico        20\nservicio            7\nsonda-despacho      5\ntotal            2222"
+        },
+        {
+          "code": "python verificar.py scrape",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scrape    8 de 9 targets up en 7 jobs · vllm-chat r1, r2, r3 · cada 15 s (la sonda cada 60 s; su módulo de blackbox va en el paso 5)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py scrape</code> en verde: 15 s de scrape y de evaluación, las reglas y Alertmanager en la configuración, los 7 jobs con sus targets up, las réplicas r1, r2 y r3, y la sonda cada 60 s.",
+      "ojo": "Un target down no siempre es una pieza caída: lee su <code>lastError</code> (en /targets). «401» es una llave; «connection refused» es nadie en ese puerto; «context deadline exceeded» es que tardó más que el scrape_timeout.",
+      "en_pagina": {
+        "conceptos": [
+          "metrica",
+          "prometheus",
+          "up",
+          "histograma"
+        ],
+        "precalculos": [
+          "disco"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "reglas",
+      "titulo": "Las alertas del despacho",
+      "objetivo": "Las 7 alertas en reglas.yml, con su nivel y su runbook, revisadas con promtool y cargadas en Prometheus.",
+      "conceptos": [
+        "regla",
+        "promql",
+        "absent",
+        "runbook"
+      ],
+      "explica": "Cada <b>regla</b> es una consulta de <b>PromQL</b> que Prometheus evalúa cada 15 s; si devuelve algo durante todo su <code>for</code>, se prende. Lleva su nivel (<code>ahora</code> o <code>manana</code>) y su <b>runbook</b> de tres líneas. La importante es la de <b>réplica caída</b>: <code>sum(up{job=\"vllm-chat\"}) &lt; 3</code>. Como up vale 1 o 0 por réplica, la suma cuenta las vivas y da 0 si caen todas. Las dos «simplificaciones» de siempre fallan: <code>count(up == 1) &lt; 3</code> calla si caen las tres (no queda ninguna serie que contar), y <code>absent(up)</code> calla con una, con las tres y con Prometheus caído (up sigue existiendo, en 0; y sin Prometheus nadie evalúa). Las demás: la fila del motor, la memoria (preemptions o KV cache arriba de 90 %), el TTFT p95 de 10 min contra el objetivo solo con tráfico (de noche el p95 es NaN), las dos de la sonda y <b>SigoVivo</b>, siempre prendida. Las de la GPU (DCGM) y el disco son del servidor de verdad: aquí no hay GPU.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "observabilidad/reglas.yml",
+          "code": "# Paso 3: las alertas del despacho (la lección de observabilidad), con los nombres reales de las métricas. Cada una\n# lleva su nivel: «ahora» (correo urgente a quien está de turno) o «mañana» (un correo que se lee al llegar), y la\n# instrucción de tres líneas para el TI. La alerta 5 (la GPU, con DCGM) y la 6 (el disco) son del servidor de verdad:\n# en el dojo no hay GPU ni node_exporter.\n\ngroups:\n  - name: despacho\n    rules:\n      # 4 · La más importante. up vale 1 o 0 por réplica: la suma cuenta las vivas y da 0 si caen las tres.\n      # (absent(up) no sirve: con la réplica caída, up sigue existiendo, en 0. count(up == 1) tampoco: con las tres\n      # caídas no queda ninguna serie y la alerta calla justo en el peor caso.)\n      - alert: ReplicaCaida\n        expr: sum(up{job=\"vllm-chat\"}) < 3\n        for: 2m\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto\"\n          runbook: \"1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay\"\n\n      # 2 · La fila del motor: alguien espera lugar en alguna réplica.\n      - alert: FilaDelMotor\n        expr: sum(vllm:num_requests_waiting{job=\"vllm-chat\"}) > 0\n        for: 2m\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"Hay preguntas esperando lugar en el motor\"\n          runbook: \"1) cuántas réplicas están up 2) ¿una persona manda mucho? (el registro del gateway) 3) si están todas y es la hora pico, es capacidad: anotarlo y reportarlo\"\n\n      # 3 · La memoria del motor: preemptions en 10 min o el KV cache arriba de 90 %.\n      - alert: MemoriaDelMotor\n        expr: sum by (replica) (increase(vllm:num_preemptions_total{job=\"vllm-chat\"}[10m])) > 0 or max by (replica) (vllm:kv_cache_usage_perc{job=\"vllm-chat\"}) > 0.9\n        for: 5m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"Una réplica se quedó sin KV cache (preemptions o más de 90 % usado)\"\n          runbook: \"1) el largo de los prompts 2) anotar la hora 3) cambiar --max-num-seqs o el contexto lo decide el responsable\"\n\n      # 1 · El TTFT p95 de 10 min arriba del objetivo, solo con tráfico (≥ 0.05 preguntas/s): de noche el p95 es NaN.\n      - alert: TTFTAlto\n        expr: |\n          histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm-chat\"}[10m]))) > 2\n          and on() sum(rate(vllm:time_to_first_token_seconds_count{job=\"vllm-chat\"}[10m])) >= 0.05\n        for: 10m\n        keep_firing_for: 10m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"El TTFT p95 de 10 min pasó el objetivo firmado\"\n          runbook: \"1) la fila y las conversaciones por réplica 2) si hay fila, réplicas y GPU 3) si no, ¿crecieron los prompts? avisar al responsable técnico\"\n\n      # 7 · La pregunta de prueba falla 2 de 5 minutos, dentro del horario hábil.\n      - alert: SondaPreguntaCaida\n        expr: avg_over_time(probe_success{job=\"sonda-despacho\"}[5m]) < 0.8 and on() despacho_horario_habil == 1\n        for: 1m\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"La pregunta de prueba no recibe su respuesta: un abogado tampoco\"\n          runbook: \"1) ¿qué falla: el servicio, el gateway o el modelo? (probe_http_status_code y el log) 2) up de cada pieza 3) si todo está up, el índice: ¿está PRUEBA-0001?\"\n\n      # 8 · La sonda dejó de medir (blackbox caído o el job borrado): sin datos, la 7 no puede avisar.\n      - alert: SondaSinDatos\n        expr: absent_over_time(probe_success{job=\"sonda-despacho\"}[3m])\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"La sonda no reporta: nadie está midiendo el SLA\"\n          runbook: \"1) blackbox arriba 2) el job sonda-despacho en prometheus.yml 3) recargar\"\n\n      # El «sigo vivo»: siempre prendida. Si deja de llegar, el caído es Prometheus o Alertmanager.\n      - alert: SigoVivo\n        expr: vector(1)\n        labels: {nivel: latido}\n        annotations:\n          resumen: \"Prometheus y Alertmanager funcionan\"\n          runbook: \"si este aviso no llega, revisar la máquina de gestión\"",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/promtool.py revisar",
+          "nota": "Que pase solo dice que es PromQL válido, no que avise cuando debe.",
+          "donde": "mac",
+          "salida": "Checking reglas.yml\n  SUCCESS: 7 rules found"
+        },
+        {
+          "code": "python mundo/recargar.py prometheus",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ prometheus recargado (prometheus.yml, reglas.yml)"
+        },
+        {
+          "code": "python - <<'EOF'\n# Las tres réplicas vivas: lo que da cada forma de contarlas.\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import prom\nfor q in ('up{job=\"vllm-chat\"}', 'sum(up{job=\"vllm-chat\"})', 'count(up{job=\"vllm-chat\"} == 1)', 'absent(up{job=\"vllm-chat\"})'):\n    r = prom(q)\n    print(f\"{q:<36} → \" + (\", \".join(f\"{x['metric'].get('replica', '')} {x['value'][1]}\".strip() for x in r) if r else \"(vacío)\"))\nEOF",
+          "nota": "Con las tres vivas: la suma da 3, el conteo da 3 y absent no devuelve nada. Las tres «funcionan» hoy; el paso 4 muestra cuál miente cuando importa.",
+          "donde": "mac",
+          "salida": "up{job=\"vllm-chat\"}                  → r3 1, r1 1, r2 1\nsum(up{job=\"vllm-chat\"})             → 3\ncount(up{job=\"vllm-chat\"} == 1)      → 3\nabsent(up{job=\"vllm-chat\"})          → (vacío)"
+        },
+        {
+          "code": "python - <<'EOF'\n# Las reglas que cargó Prometheus y su estado ahora mismo.\nimport sys; sys.path.insert(0, \".\")\nfrom mundo.comun import reglas_cargadas\nfor r in reglas_cargadas():\n    print(f\"{r['name']:<19} {r['labels'].get('nivel', ''):<7} {r['state']}\")\nEOF",
+          "nota": "SigoVivo ya está prendida (es su trabajo). El tráfico del dojo, 0.03 por segundo, queda abajo de la guarda de TTFTAlto (0.05).",
+          "donde": "mac",
+          "salida": "ReplicaCaida        ahora   inactive\nFilaDelMotor        ahora   inactive\nMemoriaDelMotor     manana  inactive\nTTFTAlto            manana  inactive\nSondaPreguntaCaida  ahora   inactive\nSondaSinDatos       ahora   firing\nSigoVivo            latido  firing"
+        },
+        {
+          "code": "python verificar.py reglas ocultas",
+          "nota": "<code>ocultas</code> corre 15 escenarios de promtool contra tus reglas: los que tienen que avisar y los que tienen que callar.",
+          "donde": "mac",
+          "salida": "✓ reglas    promtool: 7 alertas · niveles bien · cargadas en Prometheus (ReplicaCaida, FilaDelMotor, MemoriaDelMotor, TTFTAlto, SondaPreguntaCaida, SondaSinDatos, SigoVivo)\n✓ ocultas   15 escenarios de promtool que no ves: tus reglas avisan cuando deben y callan cuando deben\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py reglas</code> y <code>ocultas</code> en verde: promtool acepta las reglas, las 7 están con su nivel, resumen y runbook, ReplicaCaida con for de 2 min, TTFTAlto con keep_firing_for, cargadas en Prometheus, y los 15 escenarios ocultos pasan.",
+      "ojo": "El umbral del TTFT es el objetivo firmado, no «2 s» de memoria: con L40S el prefill solo ya tarda 2.38 s, y una alerta prendida todos los días se aprende a ignorar. En el despacho el piloto decide el número.",
+      "en_pagina": {
+        "conceptos": [
+          "regla",
+          "promql",
+          "absent"
+        ],
+        "precalculos": [
+          "aviso"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "pruebas",
+      "titulo": "Probar las alertas sin esperar a que pase",
+      "objetivo": "Tus escenarios de promtool: una y tres réplicas caídas, la sonda en y fuera de horario, y el latido; y ver cómo atrapan las «simplificaciones».",
+      "conceptos": [
+        "promtool"
+      ],
+      "explica": "<code>promtool test rules</code> carga tus reglas, les da series inventadas y simula el tiempo: «r2 cae al minuto 1; a los 2 min no hay alerta, a los 3:30 sí». Cada serie es una lista de valores, uno por intervalo (<code>1+0x20</code> es 1 repetido 21 veces; <code>_</code>, una muestra que falta). Lo que vale la pena probar es el borde y el peor caso: justo antes del <code>for</code>, las tres caídas, la sonda fuera de horario, la sonda sin datos. Con estas pruebas, cambiar una regla deja de ser un acto de fe: se corren antes de recargar, en el dojo y en el despacho.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "observabilidad/pruebas.yml",
+          "code": "# Paso 4: las pruebas de tus reglas. promtool simula el tiempo: cada serie es una lista de valores, uno por intervalo\n# («1+0x20» = 1 repetido 21 veces; «0+0x16» = 0 repetido 17 veces; «_» = no hay muestra). Con eval_time preguntas qué\n# alertas están prendidas en ese momento. Las anotaciones se comparan tal cual: van iguales que en reglas.yml.\nrule_files: [reglas.yml]\nevaluation_interval: 15s\n\ntests:\n  # 1 · Una réplica cae al minuto 1: a los 2 min de caída avisa, no antes.\n  - interval: 15s\n    input_series:\n      - {series: 'up{job=\"vllm-chat\", replica=\"r1\"}', values: '1+0x20'}\n      - {series: 'up{job=\"vllm-chat\", replica=\"r2\"}', values: '1 1 1 1 0+0x16'}\n      - {series: 'up{job=\"vllm-chat\", replica=\"r3\"}', values: '1+0x20'}\n    alert_rule_test:\n      - {eval_time: 2m, alertname: ReplicaCaida, exp_alerts: []}\n      - eval_time: 3m30s\n        alertname: ReplicaCaida\n        exp_alerts:\n          - exp_labels: {nivel: ahora}\n            exp_annotations:\n              resumen: \"Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto\"\n              runbook: \"1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay\"\n\n  # 2 · Caen las tres: el peor caso también avisa (con count(up == 1) no quedaría ninguna serie y callaría).\n  - interval: 15s\n    input_series:\n      - {series: 'up{job=\"vllm-chat\", replica=\"r1\"}', values: '1 0+0x20'}\n      - {series: 'up{job=\"vllm-chat\", replica=\"r2\"}', values: '1 0+0x20'}\n      - {series: 'up{job=\"vllm-chat\", replica=\"r3\"}', values: '1 0+0x20'}\n    alert_rule_test:\n      - eval_time: 3m\n        alertname: ReplicaCaida\n        exp_alerts:\n          - exp_labels: {nivel: ahora}\n            exp_annotations:\n              resumen: \"Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto\"\n              runbook: \"1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay\"\n\n  # 3 · La sonda falla 2 de cada 5 minutos en horario: avisa. Fuera de horario, la misma falla calla.\n  - interval: 1m\n    input_series:\n      - {series: 'probe_success{job=\"sonda-despacho\"}', values: '1 1 1 0 0 1 0 0 1 0 0'}\n      - {series: 'despacho_horario_habil{job=\"servicio\"}', values: '1+0x10'}\n    alert_rule_test:\n      - {eval_time: 3m, alertname: SondaPreguntaCaida, exp_alerts: []}\n      - eval_time: 8m\n        alertname: SondaPreguntaCaida\n        exp_alerts:\n          - exp_labels: {nivel: ahora, job: sonda-despacho}\n            exp_annotations:\n              resumen: \"La pregunta de prueba no recibe su respuesta: un abogado tampoco\"\n              runbook: \"1) ¿qué falla: el servicio, el gateway o el modelo? (probe_http_status_code y el log) 2) up de cada pieza 3) si todo está up, el índice: ¿está PRUEBA-0001?\"\n  - interval: 1m\n    input_series:\n      - {series: 'probe_success{job=\"sonda-despacho\"}', values: '1 1 1 0 0 1 0 0 1 0 0'}\n      - {series: 'despacho_horario_habil{job=\"servicio\"}', values: '0+0x10'}\n    alert_rule_test:\n      - {eval_time: 8m, alertname: SondaPreguntaCaida, exp_alerts: []}\n\n  # 4 · La sonda deja de reportar (blackbox caído): a los 3 min sin datos, SondaSinDatos.\n  - interval: 1m\n    input_series:\n      - {series: 'probe_success{job=\"sonda-despacho\"}', values: '1 1 1 _ _ _ _ _'}\n    alert_rule_test:\n      - {eval_time: 3m, alertname: SondaSinDatos, exp_alerts: []}\n      - eval_time: 6m\n        alertname: SondaSinDatos\n        exp_alerts:\n          - exp_labels: {nivel: ahora, job: sonda-despacho}   # absent_over_time conserva las etiquetas fijas del selector\n            exp_annotations:\n              resumen: \"La sonda no reporta: nadie está midiendo el SLA\"\n              runbook: \"1) blackbox arriba 2) el job sonda-despacho en prometheus.yml 3) recargar\"\n\n  # 5 · SigoVivo, siempre prendida (sin ninguna serie de entrada).\n  - interval: 1m\n    alert_rule_test:\n      - eval_time: 1m\n        alertname: SigoVivo\n        exp_alerts:\n          - exp_labels: {nivel: latido}\n            exp_annotations:\n              resumen: \"Prometheus y Alertmanager funcionan\"\n              runbook: \"si este aviso no llega, revisar la máquina de gestión\"",
+          "nota": "Las anotaciones se comparan tal cual: van iguales que en reglas.yml."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/promtool.py prueba",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Processing test file: pruebas.yml\n  SUCCESS"
+        },
+        {
+          "code": "python - <<'EOF'\n# La misma prueba de las tres réplicas caídas, contra dos versiones «simplificadas» de ReplicaCaida (en una copia).\nimport shutil, subprocess, sys, tempfile; sys.path.insert(0, \".\")\nfrom pathlib import Path\nfrom mundo.comun import IMAGENES, docker\nfor expr in ('count(up{job=\"vllm-chat\"} == 1) < 3', 'absent(up{job=\"vllm-chat\"})'):\n    d = Path(tempfile.mkdtemp(dir=\".taller\"))\n    shutil.copy(\"observabilidad/pruebas.yml\", d)\n    (d / \"reglas.yml\").write_text(Path(\"observabilidad/reglas.yml\").read_text().replace('sum(up{job=\"vllm-chat\"}) < 3', expr, 1))\n    r = docker(\"run\", \"--rm\", \"--entrypoint\", \"promtool\", \"-v\", f\"{d.resolve()}:/o:ro\", \"-w\", \"/o\", IMAGENES[\"prometheus\"], \"test\", \"rules\", \"pruebas.yml\")\n    malas = sorted({l.split(\"time: \")[1].split(\",\")[0] for l in r.stdout.splitlines() if \"alertname: ReplicaCaida\" in l})\n    print(f\"{expr:<36} → {'SUCCESS' if r.returncode == 0 else 'FAILED'}\" + (f\": ReplicaCaida no avisa en {', '.join(malas)}\" if malas else \"\"))\n    shutil.rmtree(d)\nEOF",
+          "nota": "Las mismas pruebas, contra dos versiones «simplificadas» de la regla, en una copia: las dos fallan donde importa.",
+          "donde": "mac",
+          "salida": "count(up{job=\"vllm-chat\"} == 1) < 3  → FAILED\nabsent(up{job=\"vllm-chat\"})          → FAILED"
+        },
+        {
+          "code": "python verificar.py pruebas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ pruebas   promtool test rules: SUCCESS · 6 escenarios, 9 comprobaciones · una y tres réplicas caídas, sonda en y fuera de horario, SigoVivo\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py pruebas</code> en verde: promtool test rules pasa, con una prueba de una réplica caída, otra de las tres, la sonda en y fuera de horario, y SigoVivo.",
+      "ojo": "Una prueba que siempre pasa no prueba nada: cambia la regla a propósito (por ejemplo, a <code>absent(up)</code>) y mira que falle. Es lo que hace <code>p4 count</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "promtool"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "avisos",
+      "titulo": "A quién le llega cada aviso, y la pregunta de prueba",
+      "objetivo": "Las rutas de Alertmanager («ahora», «mañana» y el latido) y la sonda que revisa el texto de la respuesta, en verde.",
+      "conceptos": [
+        "alertmanager",
+        "sonda",
+        "sigo-vivo"
+      ],
+      "explica": "<b>Alertmanager</b> recibe lo que Prometheus prende y decide: por la etiqueta <code>nivel</code>, lo urgente va a <code>/ahora</code> con un <code>group_wait</code> corto; lo demás, a <code>/manana</code>; y el <b>latido</b> (SigoVivo) a su propio buzón, repetido cada minuto (en el despacho, un correo diario). En la prueba, el latido llegó cada ≈ 2 min, no cada 1: Alertmanager solo repite en los cortes de <code>group_interval</code>, y el corte que toca cuando apenas se cumple el minuto ya pasó. La <b>sonda</b> la hace blackbox: un POST al servicio de preguntas con la cabecera <code>X-Persona: sonda</code> (solo la sonda ve PRUEBA-0001), su propia clave del gateway desde un archivo, y <code>fail_if_body_not_matches_regexp</code>: si la respuesta no trae GIRASOL-7 y PRUEBA-0001, falla aunque sea un 200.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "observabilidad/alertmanager.yml",
+          "code": "# Paso 5: a quién le llega cada alerta. En el despacho, por el correo de Microsoft 365 (email_configs); en el dojo, al\n# buzón de tu Mac por webhook (mundo/buzon.py). Los tiempos del dojo son cortos para practicar: al lado, los del despacho.\n\nroute:\n  receiver: manana                 # lo que no diga otra cosa: el correo de la mañana\n  group_by: [alertname]\n  group_wait: 10s                  # cuánto junta antes del primer aviso (despacho: 30 s)\n  group_interval: 1m\n  repeat_interval: 4h              # mientras siga prendida, la recuerda cada 4 h\n  routes:\n    - matchers: ['nivel=\"latido\"']   # el «sigo vivo»: a su propio buzón, seguido\n      receiver: latido\n      group_wait: 0s\n      group_interval: 1m\n      repeat_interval: 1m          # despacho: 24h (un correo diario; si un día no llega, algo se cayó)\n    - matchers: ['nivel=\"ahora\"']\n      receiver: ahora\n      group_wait: 10s\n      repeat_interval: 30m\n\nreceivers:\n  - name: ahora\n    webhook_configs: [{url: \"http://host.docker.internal:9975/ahora\", send_resolved: true}]\n  - name: manana\n    webhook_configs: [{url: \"http://host.docker.internal:9975/manana\", send_resolved: true}]\n  - name: latido\n    webhook_configs: [{url: \"http://host.docker.internal:9975/latido\", send_resolved: false}]",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "observabilidad/blackbox.yml",
+          "code": "# Paso 5: la pregunta de prueba. blackbox hace la pregunta por el mismo camino que un abogado (servicio → gateway →\n# modelo) y la da por buena solo si la respuesta trae lo que se sabe de antemano: GIRASOL-7, citando PRUEBA-0001.\n# Un 200 con cualquier texto no basta: eso pasaría aunque el índice hubiera perdido el documento.\n\nmodules:\n  pregunta_prueba:\n    prober: http\n    timeout: 10s                   # menos que el scrape_timeout del job (15 s)\n    http:\n      method: POST\n      preferred_ip_protocol: ip4\n      headers:\n        Content-Type: application/json\n        X-Persona: sonda           # solo la sonda ve PRUEBA-0001\n      body: '{\"pregunta\": \"¿Cuál es el código de verificación del documento PRUEBA-0001?\", \"modelo\": \"chat-chico\", \"max_tokens\": 32, \"temperature\": 0}'\n      authorization:\n        credentials_file: /etc/blackbox/secretos/sonda.llave   # su propia clave del gateway, con cuota mínima\n      valid_status_codes: [200]\n      fail_if_body_not_matches_regexp: [\"GIRASOL-7\", \"PRUEBA-0001\"]",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/recargar.py alertmanager blackbox",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ alertmanager recargado (alertmanager.yml)\n✓ blackbox recargado (blackbox.yml)"
+        },
+        {
+          "code": "curl -s -X POST http://127.0.0.1:9976/preguntar -H \"Authorization: Bearer $(cat observabilidad/secretos/sonda.llave)\" \\\n  -H \"X-Persona: sonda\" -H \"Content-Type: application/json\" \\\n  -d '{\"pregunta\": \"¿Cuál es el código de verificación del documento PRUEBA-0001?\", \"modelo\": \"chat-chico\", \"max_tokens\": 32, \"temperature\": 0}'\n# y la misma pregunta como abogada-01",
+          "nota": "chat-chico (Qwen3 0.6B, de verdad) copia el código. Una abogada no ve PRUEBA-0001: el servicio le da otro fragmento.",
+          "donde": "mac",
+          "salida": "{\"respuesta\": \"GIRASOL-7\", \"citas\": [\"PRUEBA-0001\"], \"modelo\": \"chico\"}\n{\"respuesta\": \"El código de verificación del documento PRUEBA-0001 no está proporcionado.\", \"citas\": [], \"modelo\": \"chico\"}"
+        },
+        {
+          "code": "curl -s \"http://127.0.0.1:9974/probe?module=pregunta_prueba&target=http://host.docker.internal:9976/preguntar\" | grep -E \"^probe_(success|http_status_code|duration_seconds|failed_due_to_regex) \"\n# y contra /eco, un 200 sin GIRASOL-7",
+          "nota": "Lo que Prometheus lee de blackbox cada 60 s. Contra /eco: 200, pero probe_success 0 por la expresión regular.",
+          "donde": "mac",
+          "salida": "probe_duration_seconds 0.095750208\nprobe_failed_due_to_regex 0\nprobe_http_status_code 200\nprobe_success 1\n--- contra /eco (un 200 sin GIRASOL-7):\nprobe_failed_due_to_regex 1\nprobe_http_status_code 200\nprobe_success 0"
+        },
+        {
+          "code": "python mundo/buzon.py leer 8",
+          "nota": "Lo que le llegó al «correo» desde que arrancó: el latido y, si hubo, las alertas del arranque (la sonda sin datos mientras no existía).",
+          "donde": "mac",
+          "salida": "02:45:59  ahora   firing            SondaSinDatos\n02:45:59  latido  firing            SigoVivo\n02:46:59  ahora   resolved          SondaSinDatos\n02:47:59  latido  firing            SigoVivo"
+        },
+        {
+          "code": "python verificar.py avisos latido sonda",
+          "nota": "<code>avisos</code> manda dos alertas de prueba a Alertmanager y mide cuándo llegan al buzón.",
+          "donde": "mac",
+          "salida": "✓ avisos    aviso de prueba: nivel=ahora → /ahora en 10 s · nivel=manana → /manana en 10 s\n✓ latido    el último «sigo vivo» llegó hace 41 s (máximo 180) · 2 latidos en el buzón\n✓ sonda     pregunta de prueba: probe_success 1 en blackbox y en Prometheus (0.12 s) · un 200 sin GIRASOL-7 → 0\n\n3/3 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py avisos</code>, <code>latido</code> y <code>sonda</code> en verde: una alerta «ahora» llega a /ahora en menos de 30 s y una «manana» a /manana, el último latido llegó hace menos de 3 min, y la sonda da 1 en blackbox y en Prometheus, y 0 contra un 200 cualquiera.",
+      "ojo": "No escribas la URL de un servicio de internet como receptor (Slack, PagerDuty): el despacho solo deja salir el correo de Microsoft 365, y solo desde Alertmanager. Y Alertmanager muestra las URL de sus webhooks como <code>&lt;secret&gt;</code> en /api/v2/status: son secretas.",
+      "en_pagina": {
+        "conceptos": [
+          "alertmanager",
+          "sonda",
+          "sigo-vivo"
+        ],
+        "precalculos": [
+          "sonda",
+          "latido"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "simulacro",
+      "titulo": "El simulacro: tirar piezas de verdad",
+      "objetivo": "Tirar r2, chat-chico y Prometheus, medir cuánto tardó cada aviso y lo que vivieron los abogados, y levantarlos.",
+      "conceptos": [
+        "runbook"
+      ],
+      "explica": "Una alerta que nunca has visto llegar no sabes si funciona. El simulacro tira tres piezas de verdad, una por una, y mide desde el momento en que cae hasta que el aviso está en el buzón: <b>r2</b> (tiene que llegar ReplicaCaida a /ahora), <b>chat-chico</b> (la sonda falla: SondaPreguntaCaida) y <b>Prometheus</b> (deja de llegar el latido: el buzón anota «SIN LATIDO»). Para cada uno compara contra su presupuesto, la cuenta de tus tiempos, y cuenta qué vivieron los abogados mientras tanto (el tráfico). Siempre levanta lo que tiró, aunque el aviso no llegue. Lo que salió: con r2 caída, el gateway reintentó en las otras dos réplicas y los abogados no lo notaron; solo la alerta lo dijo. Y con Prometheus parado, Alertmanager siguió mandando latidos un rato: Prometheus manda cada alerta válida por 4 veces su intervalo de reenvío (1 min), y hasta que vence, Alertmanager la da por viva.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/simulacro.py",
+          "code": "\"\"\"Paso 6: el simulacro. Tira de verdad tres piezas del despacho en miniatura, mide cuánto tarda el aviso en llegar al\nbuzón y las vuelve a levantar. Una alerta que nunca has visto llegar no sabes si funciona.\n\n    python pipeline/simulacro.py                 # los tres, uno tras otro (≈ 10 min)\n    python pipeline/simulacro.py replica sonda   # algunos\n\nContrato:\n- SIMULACROS: nombre → {\"que\": qué se tira, \"alerta\": la que tiene que llegar, \"canal\": a qué buzón, \"presupuesto\": los\n  segundos que debería tardar según tus tiempos (for + scrape + evaluación + group_wait), \"tope\": cuánto esperas antes de\n  darlo por fallido}. Los tres:\n    replica  parar r2 (python mundo/motores.py parar r2)         → ReplicaCaida en /ahora\n    sonda    parar chico (python mundo/motores.py parar chico)   → SondaPreguntaCaida en /ahora\n    latido   parar Prometheus (docker compose stop prometheus)   → «SIN LATIDO» del buzón\n- provocar(nombre) y reparar(nombre): lo tiran y lo levantan. reparar corre SIEMPRE, aunque el aviso no llegue.\n- esperar_aviso(alerta, canal, desde, tope) → los segundos desde `desde` (time.time()) hasta el primer aviso de esa\n  alerta en ese canal con estado «firing» (o el «SIN LATIDO» del buzón), o None si no llegó antes del tope.\n- errores_del_trafico(desde, hasta) → (preguntas, no-200) de .taller/trafico.log en esa ventana: lo que vivieron los abogados.\n- correr(nombre) → {\"simulacro\", \"alerta\", \"canal\", \"segundos\", \"presupuesto\", \"tope\", \"llego\", \"preguntas\", \"errores\"}.\n- main escribe resultados/simulacro.json: {\"fecha\": ISO con zona, \"simulacros\": [lo de correr, uno por simulacro]}.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport subprocess\nimport sys\nimport time\nfrom datetime import datetime\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import PROM, RESULTADOS, TALLER, buzon, compose, vivo  # noqa: E402\n\nSIMULACROS = {\n    # for 2m + hasta 15 s de scrape + hasta 15 s de evaluación + group_wait 10 s\n    \"replica\": {\"que\": \"parar la réplica r2\", \"alerta\": \"ReplicaCaida\", \"canal\": \"ahora\", \"presupuesto\": 160, \"tope\": 300},\n    # 2 fallas de la sonda (una por minuto) + for 1m + evaluación + group_wait\n    \"sonda\": {\"que\": \"parar chat-chico (el modelo de la pregunta de prueba)\", \"alerta\": \"SondaPreguntaCaida\", \"canal\": \"ahora\",\n              \"presupuesto\": 205, \"tope\": 360},\n    # Alertmanager sigue mandando el latido mientras la alerta no vence: Prometheus la manda válida por 4 × 1 min, así\n    # que pueden llegar latidos hasta ≈ 4 min después de parar; luego el buzón espera 180 s (y revisa cada 10 s)\n    \"latido\": {\"que\": \"parar Prometheus (la máquina de gestión)\", \"alerta\": \"SinLatido\", \"canal\": \"buzon\", \"presupuesto\": 430, \"tope\": 600},\n}\n\n\ndef sh(*cmd: str) -> None:\n    subprocess.run([sys.executable, *cmd], cwd=RAIZ, capture_output=True, text=True, timeout=180)\n\n\ndef provocar(nombre: str) -> None:\n    if nombre == \"replica\":\n        sh(\"mundo/motores.py\", \"parar\", \"r2\")\n    elif nombre == \"sonda\":\n        sh(\"mundo/motores.py\", \"parar\", \"chico\")\n    elif nombre == \"latido\":\n        compose(\"stop\", \"prometheus\", timeout=120)\n\n\ndef reparar(nombre: str) -> None:\n    if nombre == \"replica\":\n        sh(\"mundo/motores.py\", \"arrancar\", \"r2\")\n    elif nombre == \"sonda\":\n        sh(\"mundo/motores.py\", \"arrancar\", \"chico\")\n    elif nombre == \"latido\":\n        compose(\"start\", \"prometheus\", timeout=120)\n        for _ in range(60):\n            if vivo(PROM, \"/-/ready\"):\n                break\n            time.sleep(1)\n\n\ndef segundos_de(hora: str) -> float:\n    return datetime.fromisoformat(hora).timestamp()\n\n\ndef esperar_aviso(alerta: str, canal: str, desde: float, tope: float) -> float | None:\n    while time.time() - desde < tope:\n        for a in buzon()[\"avisos\"]:\n            t = segundos_de(a[\"hora\"])\n            if t < desde or alerta not in a[\"alertas\"]:\n                continue\n            if (canal == \"buzon\" and a[\"estado\"] == \"SIN LATIDO\") or (a[\"canal\"] == canal and a[\"estado\"] == \"firing\"):\n                return round(t - desde, 1)\n        time.sleep(2)\n    return None\n\n\ndef errores_del_trafico(desde: float, hasta: float) -> tuple[int, int]:\n    log = TALLER / \"trafico.log\"\n    if not log.exists():\n        return 0, 0\n    hoy = datetime.now().date()\n    n = malos = 0\n    for linea in log.read_text().splitlines():\n        partes = linea.split()\n        t = datetime.combine(hoy, datetime.strptime(partes[0], \"%H:%M:%S\").time()).timestamp()\n        if desde <= t <= hasta:\n            n += 1\n            malos += partes[1] != \"200\"\n    return n, malos\n\n\ndef correr(nombre: str) -> dict:\n    s = SIMULACROS[nombre]\n    print(f\"▶ {nombre}: {s['que']}; espero {s['alerta']} en «{s['canal']}» (presupuesto ≈ {s['presupuesto']} s, tope {s['tope']} s)…\", flush=True)\n    desde = time.time()\n    provocar(nombre)\n    try:\n        segundos = esperar_aviso(s[\"alerta\"], s[\"canal\"], desde, s[\"tope\"])\n    finally:\n        hasta = time.time()\n        reparar(nombre)\n    preguntas, errores = errores_del_trafico(desde, hasta)\n    print(f\"  {'✓ llegó a los ' + str(segundos) + ' s' if segundos is not None else '✗ no llegó'} · \"\n          f\"mientras tanto, {preguntas} preguntas de los abogados, {errores} con error · {nombre} de vuelta\", flush=True)\n    return {\"simulacro\": nombre, \"alerta\": s[\"alerta\"], \"canal\": s[\"canal\"], \"segundos\": segundos, \"presupuesto\": s[\"presupuesto\"],\n            \"tope\": s[\"tope\"], \"llego\": segundos is not None, \"preguntas\": preguntas, \"errores\": errores}\n\n\ndef main() -> None:\n    pedidos = sys.argv[1:] or list(SIMULACROS)\n    for p in pedidos:\n        if p not in SIMULACROS:\n            sys.exit(f\"✗ no hay simulacro «{p}». Hay: {', '.join(SIMULACROS)}\")\n    hechos = []\n    for p in pedidos:\n        hechos.append(correr(p))\n        time.sleep(20)   # que lo reparado vuelva a reportar antes del siguiente\n    RESULTADOS.mkdir(exist_ok=True)\n    previo = {s[\"simulacro\"]: s for s in (json.loads((RESULTADOS / \"simulacro.json\").read_text())[\"simulacros\"]\n                                          if (RESULTADOS / \"simulacro.json\").exists() else [])}\n    previo.update({s[\"simulacro\"]: s for s in hechos})\n    (RESULTADOS / \"simulacro.json\").write_text(json.dumps({\"fecha\": datetime.now().astimezone().isoformat(timespec=\"seconds\"),\n                                                           \"simulacros\": [previo[k] for k in SIMULACROS if k in previo]},\n                                                          ensure_ascii=False, indent=2) + \"\\n\")\n    print(f\"resultados/simulacro.json: {sum(s['llego'] for s in hechos)} de {len(hechos)} avisos llegaron\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/simulacro.py",
+          "nota": "≈ 10 min. Lo corres tú: tira piezas de verdad.",
+          "donde": "mac",
+          "salida": "▶ replica: parar la réplica r2; espero ReplicaCaida en «ahora» (presupuesto ≈ 160 s, tope 300 s)…\n  ✓ llegó a los 141.6 s · mientras tanto, 5 preguntas de los abogados, 0 con error · replica de vuelta\n▶ sonda: parar chat-chico (el modelo de la pregunta de prueba); espero SondaPreguntaCaida en «ahora» (presupuesto ≈ 205 s, tope 360 s)…\n  ✓ llegó a los 187.5 s · mientras tanto, 13 preguntas de los abogados, 0 con error · sonda de vuelta\n▶ latido: parar Prometheus (la máquina de gestión); espero SinLatido en «buzon» (presupuesto ≈ 430 s, tope 600 s)…\n  ✓ llegó a los 371.9 s · mientras tanto, 12 preguntas de los abogados, 0 con error · latido de vuelta\nresultados/simulacro.json: 3 de 3 avisos llegaron"
+        },
+        {
+          "code": "python -m json.tool resultados/simulacro.json",
+          "nota": "",
+          "donde": "mac",
+          "salida": "{\n    \"fecha\": \"2026-12-01T03:05:27-06:00\",\n    \"simulacros\": [\n        {\n            \"simulacro\": \"replica\",\n            \"alerta\": \"ReplicaCaida\",\n            \"canal\": \"ahora\",\n            \"segundos\": 141.6,\n            \"presupuesto\": 160,\n            \"tope\": 300,\n            \"llego\": true,\n            \"preguntas\": 5,\n            \"errores\": 0\n        },\n        {\n            \"simulacro\": \"sonda\",\n            \"alerta\": \"SondaPreguntaCaida\",\n            \"canal\": \"ahora\",\n            \"segundos\": 187.5,\n            \"presupuesto\": 205,\n            \"tope\": 360,\n            \"llego\": true,\n            \"preguntas\": 13,\n            \"errores\": 0\n        },\n        {\n            \"simulacro\": \"latido\",\n            \"alerta\": \"SinLatido\",\n            \"canal\": \"buzon\",\n            \"segundos\": 371.9,\n            \"presupuesto\": 430,\n            \"tope\": 600,\n            \"llego\": true,\n            \"preguntas\": 12,\n            \"errores\": 0\n        }\n    ]\n}"
+        },
+        {
+          "code": "python mundo/buzon.py leer 16",
+          "nota": "Lo que le habría llegado al TI: cada alerta prendida y resuelta, y el hueco del latido.",
+          "donde": "mac",
+          "salida": "02:49:39  ahora   resolved          PruebaVerificaraa37\n02:49:59  latido  firing            SigoVivo\n02:51:59  latido  firing            SigoVivo\n02:53:59  latido  firing            SigoVivo\n02:55:02  ahora   firing            ReplicaCaida\n02:55:59  latido  firing            SigoVivo\n02:56:02  ahora   resolved          ReplicaCaida\n02:57:59  latido  firing            SigoVivo\n02:58:32  ahora   firing            SondaPreguntaCaida\n02:59:59  latido  firing            SigoVivo\n03:01:59  latido  firing            SigoVivo\n03:02:32  ahora   resolved          SondaPreguntaCaida\n03:05:06  buzon   SIN LATIDO        SinLatido · 187 s sin el «sigo vivo»: ¿se cayó Prometheus o Alertmanager?\n03:05:07  buzon   LATIDO DE VUELTA  SigoVivo\n03:05:07  latido  firing            SigoVivo\n03:05:17  ahora   firing            SondaSinDatos"
+        },
+        {
+          "code": "python verificar.py simulacro motores",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ simulacro replica → ReplicaCaida en 142 s (presupuesto 160) · sonda → SondaPreguntaCaida en 188 s (presupuesto 205) · latido → SinLatido en 372 s (presupuesto 430) · durante la réplica caída: 5 preguntas, 0 con error\n✓ motores   3 réplicas iguales: KV cache de 102,384 tokens cada una (2.0× las 8 típicas) · chat-chico arriba\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py simulacro</code> y <code>motores</code> en verde: los tres avisos llegaron antes de su tope, y las 3 réplicas reservaron el mismo KV cache, suficiente para las 8 conversaciones típicas.",
+      "ojo": "Antes del simulacro, espera a que la sonda lleve 5 minutos en verde: su alerta promedia 5 min, y una falla del arranque puede adelantar el aviso. Y no corras el simulacro con una falla de <code>romper.py</code> activa.",
+      "en_pagina": {
+        "conceptos": [
+          "runbook"
+        ],
+        "precalculos": [
+          "kv"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "gpu",
+      "titulo": "Tu GPU: qué cabe, y lo que solo pasa en una GPU",
+      "objetivo": "elegir.py con las muestras de nvidia-smi en la Mac, gpu.env con tu ruta, y (si tienes una GPU) vLLM de verdad vigilado por tu Prometheus.",
+      "conceptos": [
+        "compute-capability",
+        "wsl2",
+        "preemption"
+      ],
+      "explica": "<code>elegir.py</code> lee <code>nvidia-smi</code> (nombre, memoria y <b>compute capability</b>) y elige el modelo más grande del catálogo que deja KV cache para 2 conversaciones de 4,096 tokens, con la cuenta de la estación 3: VRAM × 0.90 − 1.5 GiB de programa (un supuesto: la GPU de verdad lo dice en su log) − pesos. En una <b>RTX 2060 de 6 GB</b> (Turing, 7.5) sale Qwen3 4B en AWQ con <code>--dtype half</code>: Turing no tiene BF16 ni FlashAttention 2 (los dos piden 8.0), así que va en FP16 y vLLM elige otro backend de atención solo. Tres rutas, en la misma página: <b>1) Tu propia GPU</b>, en Linux o en Windows con <b>WSL2</b> (el driver va en Windows; dentro de WSL solo se usa). vLLM escucha en 127.0.0.1 y tu Mac llega por un túnel de SSH (<code>python mundo/gpu.py tunel</code>); con la red de WSL en modo «mirrored», el sshd de WSL se ve en la IP de la laptop. <b>2) GPU rentada</b>: RunPod, como la estación 3 (<code>gpu.py plan</code>, <code>receta</code>, <code>vigilar</code>, <code>apagar</code>), o Modal, que no da una máquina con puertos sino funciones con su URL y trae US$30 de crédito al mes. <b>3) Solo la Mac</b>: llama-server con sus métricas reales y el vLLM del dojo con las de vLLM, lo que ya hiciste. Las cifras del despacho siguen saliendo de la cuenta; en una GPU de verdad se ve la mecánica: el KV cache lleno con <b>preemptions</b> reales y un OOM.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/elegir.py",
+          "code": "\"\"\"Paso 7: qué modelo cabe en TU GPU y con qué opciones se sirve en vLLM, leído de nvidia-smi.\n\n    python pipeline/elegir.py                     # en la máquina con la GPU: lee nvidia-smi de verdad\n    python pipeline/elegir.py --muestra rtx-2060  # en tu Mac: una muestra de mundo/nvidia/ (rtx-2060, t4, l40s…)\n\nContrato:\n- leer_nvidia_smi(texto) → [{\"nombre\", \"vram_mib\", \"cc\"}]: la salida de\n  `nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader,nounits`, una línea por GPU\n  («NVIDIA GeForce RTX 2060, 6144, 7.5»); cc es un float (7.5).\n- kv_por_token(m) → bytes de KV cache por token del modelo m: 2 (K y V) × capas × cabezas_kv × dim_cabeza × 2 bytes (FP16).\n- elegir(gpu, modelos) → el PRIMER modelo de la lista (vienen del más grande al más chico) que vLLM puede servir en\n  esa tarjeta (cc ≥ cc_min) y deja KV cache para A_LA_VEZ conversaciones de CONTEXTO tokens, con\n  memoria útil = vram × UTIL − PROGRAMA_GIB − pesos. Devuelve un dict con: modelo, dtype («half» si cc < 8.0: sin\n  BF16; si no, «auto»), max_model_len (CONTEXTO), max_num_seqs (las conversaciones de CONTEXTO que caben, entre\n  A_LA_VEZ y 8), gpu_memory_utilization (UTIL), kv_tokens y notas (una lista de textos: por qué ese dtype, la\n  atención sin FlashAttention 2 si cc < 8.0). Si ninguno cabe o cc < 7.5: {\"modelo\": None, \"por_que\": \"…\"}.\n- comando(e) → la lista de argumentos de `vllm serve` para e (con --host 0.0.0.0, --port 8000, --served-model-name\n  qwen3-gpu, la llave en VLLM_API_KEY y no en el comando, y el razonamiento apagado como en el despacho).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport shlex\nimport shutil\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nGIB = 2**30\nUTIL = 0.90            # la parte de la VRAM que vLLM puede usar (el valor por omisión de --gpu-memory-utilization)\nPROGRAMA_GIB = 1.5     # supuesto del kit: contexto de CUDA, activaciones y CUDA graphs; la GPU de verdad lo dice en su log\nCONTEXTO = 4096        # tokens por conversación en tu GPU (el despacho: 8,192)\nA_LA_VEZ = 2           # conversaciones a la vez, por lo menos (el despacho: 8)\n\n\ndef leer_nvidia_smi(texto: str) -> list[dict]:\n    out = []\n    for linea in texto.strip().splitlines():\n        partes = [p.strip() for p in linea.split(\",\")]\n        if len(partes) >= 3 and partes[1].isdigit():\n            out.append({\"nombre\": partes[0], \"vram_mib\": int(partes[1]), \"cc\": float(partes[2])})\n    return out\n\n\ndef kv_por_token(m: dict) -> int:\n    return 2 * m[\"capas\"] * m[\"cabezas_kv\"] * m[\"dim_cabeza\"] * 2\n\n\ndef elegir(gpu: dict, modelos: list[dict]) -> dict:\n    if gpu[\"cc\"] < 7.5:\n        return {\"modelo\": None, \"por_que\": f\"{gpu['nombre']} tiene compute capability {gpu['cc']}: vLLM pide 7.5 o más (Turing en adelante). Usa la ruta Mac o una GPU rentada.\"}\n    util_gib = gpu[\"vram_mib\"] / 1024 * UTIL - PROGRAMA_GIB\n    descartes = []\n    for m in modelos:\n        if gpu[\"cc\"] < m[\"cc_min\"]:\n            descartes.append(f\"{m['repo']}: pide compute capability {m['cc_min']}\")\n            continue\n        kv_gib = util_gib - m[\"bytes_pesos\"] / GIB\n        kv_tokens = int(kv_gib * GIB // kv_por_token(m)) if kv_gib > 0 else 0\n        if kv_tokens < A_LA_VEZ * CONTEXTO:\n            descartes.append(f\"{m['repo']}: pesos {m['bytes_pesos'] / GIB:.2f} GiB, quedan {max(kv_tokens, 0):,} tokens de KV (pide {A_LA_VEZ * CONTEXTO:,})\")\n            continue\n        notas = []\n        dtype = \"auto\"\n        if gpu[\"cc\"] < 8.0:\n            dtype = \"half\"\n            notas.append(f\"compute capability {gpu['cc']}: sin BF16 (pide 8.0), así que --dtype half (FP16), escrito: no depende de lo que elija auto\")\n            notas.append(\"sin FlashAttention 2 (también pide 8.0): vLLM elige otro backend de atención solo; no lo fuerces\")\n        if m[\"cuantizacion\"] == \"awq\":\n            notas.append(\"AWQ en INT4: los pesos ocupan ≈ 1/4 de FP16; la cuantización la lee vLLM de su config.json\")\n        return {\"gpu\": gpu[\"nombre\"], \"vram_mib\": gpu[\"vram_mib\"], \"cc\": gpu[\"cc\"], \"modelo\": m[\"repo\"], \"revision\": m[\"revision\"],\n                \"dtype\": dtype, \"max_model_len\": CONTEXTO, \"max_num_seqs\": max(A_LA_VEZ, min(8, kv_tokens // CONTEXTO)),\n                \"gpu_memory_utilization\": UTIL, \"pesos_gib\": round(m[\"bytes_pesos\"] / GIB, 2), \"kv_gib\": round(kv_gib, 2),\n                \"kv_tokens\": kv_tokens, \"notas\": notas, \"descartes\": descartes}\n    return {\"modelo\": None, \"por_que\": f\"ningún modelo deja KV cache para {A_LA_VEZ} × {CONTEXTO:,} tokens en {gpu['vram_mib']:,} MiB\", \"descartes\": descartes}\n\n\ndef comando(e: dict) -> list[str]:\n    a = [\"serve\", e[\"modelo\"], \"--revision\", e[\"revision\"], \"--host\", \"0.0.0.0\", \"--port\", \"8000\", \"--served-model-name\", \"qwen3-gpu\",\n         \"--max-model-len\", str(e[\"max_model_len\"]), \"--max-num-seqs\", str(e[\"max_num_seqs\"]),\n         \"--gpu-memory-utilization\", str(e[\"gpu_memory_utilization\"])]\n    if e[\"dtype\"] != \"auto\":\n        a += [\"--dtype\", e[\"dtype\"]]\n    return a + [\"--reasoning-parser\", \"qwen3\", \"--default-chat-template-kwargs\", '{\"enable_thinking\": false}']\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--muestra\", help=\"una de mundo/nvidia/*.csv, para probar sin GPU\")\n    a = ap.parse_args()\n    if a.muestra:\n        texto, de_donde = (RAIZ / \"mundo\" / \"nvidia\" / f\"{a.muestra}.csv\").read_text(), f\"muestra mundo/nvidia/{a.muestra}.csv\"\n    elif shutil.which(\"nvidia-smi\"):\n        texto = subprocess.run([\"nvidia-smi\", \"--query-gpu=name,memory.total,compute_cap\", \"--format=csv,noheader,nounits\"],\n                               capture_output=True, text=True, timeout=30).stdout\n        de_donde = \"nvidia-smi de esta máquina\"\n    else:\n        sys.exit(\"✗ no hay nvidia-smi aquí: en tu Mac usa --muestra (rtx-2060, rtx-3060, t4, rtx-4090, l40s, gtx-1080)\")\n    gpus = leer_nvidia_smi(texto)\n    if not gpus:\n        sys.exit(f\"✗ no entendí la salida de nvidia-smi: {texto.strip()[:200]}\")\n    modelos = json.loads((RAIZ / \"mundo\" / \"catalogo_gpu.json\").read_text())[\"modelos\"]\n    e = elegir(gpus[0], modelos)\n    print(f\"{gpus[0]['nombre']} · {gpus[0]['vram_mib']:,} MiB · compute capability {gpus[0]['cc']} ({de_donde})\")\n    for d in e.get(\"descartes\", []):\n        print(f\"  ✗ {d}\")\n    if not e[\"modelo\"]:\n        sys.exit(f\"✗ {e['por_que']}\")\n    print(f\"  ✓ {e['modelo']}: pesos {e['pesos_gib']} GiB · KV {e['kv_gib']} GiB = {e['kv_tokens']:,} tokens · \"\n          f\"{e['max_num_seqs']} conversaciones de {e['max_model_len']:,}\")\n    for n in e[\"notas\"]:\n        print(f\"    · {n}\")\n    print(\"VLLM_API_KEY=<la de motores.env> vllm \" + shlex.join(comando(e)))\n    if not a.muestra:\n        (RAIZ / \"resultados\").mkdir(exist_ok=True)\n        (RAIZ / \"resultados\" / \"gpu.json\").write_text(json.dumps(e, ensure_ascii=False, indent=2) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        },
+        {
+          "lang": "bash",
+          "path": "gpu.env",
+          "code": "# Paso 7 (lo tuyo): dónde está tu GPU, si la tienes. Lo leen verificar.py gpu y mundo/gpu.py.\n# RUTA: mac (sin GPU: llama-server y el vLLM del dojo), propia (tu tarjeta NVIDIA en Linux o en Windows con WSL2)\n# o rentada (una L40S en RunPod, como la estación 3).\nRUTA=mac\n# Ruta propia: dónde la ve Prometheus. Con el túnel de SSH de mundo/gpu.py tunel: http://host.docker.internal:8300\nGPU_URL=\n# Ruta rentada: el proveedor de mundo/proveedores.json, la GPU, lo que cobra, el disco, el tope en minutos, el tipo\n# de cambio y, cuando ya lo lanzaste, el id del pod. La llave de RunPod NO va aquí: va en la terminal.\nPROVEEDOR=runpod\nGPU=l40s\nUSD_HORA=1.09\nDISCO_GB=60\nUSD_GB_MES=0.10\nMINUTOS=60\nTIPO_CAMBIO=19.72\nPOD_ID=",
+          "nota": "La solución deja RUTA=mac: es lo que se probó. Los datos de RunPod quedan listos por si rentas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/elegir.py --muestra rtx-2060",
+          "nota": "En 6 GB no caben ni el 8B AWQ ni el 1.7B en FP16 con 2 conversaciones; el 4B AWQ sí.",
+          "donde": "mac",
+          "salida": "NVIDIA GeForce RTX 2060 · 6,144 MiB · compute capability 7.5 (muestra mundo/nvidia/rtx-2060.csv)\n  ✗ Qwen/Qwen3-32B-AWQ: pesos 18.00 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✗ Qwen/Qwen3-14B-AWQ: pesos 9.29 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✗ Qwen/Qwen3-8B-AWQ: pesos 5.68 GiB, quedan 0 tokens de KV (pide 8,192)\n  ✓ Qwen/Qwen3-4B-AWQ: pesos 2.48 GiB · KV 1.42 GiB = 10,318 tokens · 2 conversaciones de 4,096\n    · compute capability 7.5: sin BF16 (pide 8.0), así que --dtype half (FP16), escrito: no depende de lo que elija auto\n    · sin FlashAttention 2 (también pide 8.0): vLLM elige otro backend de atención solo; no lo fuerces\n    · AWQ en INT4: los pesos ocupan ≈ 1/4 de FP16; la cuantización la lee vLLM de su config.json\nVLLM_API_KEY=<la de motores.env> vllm serve Qwen/Qwen3-4B-AWQ --revision 74d4bd2bd4bff9cafc9345221320bffb08b406a3 --host 0.0.0.0 --port 8000 --served-model-name qwen3-gpu --max-model-len 4096 --max-num-seqs 2 --gpu-memory-utilization 0.9 --dtype half --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'"
+        },
+        {
+          "code": "python pipeline/elegir.py --muestra l40s",
+          "nota": "La tarjeta del despacho: el 32B AWQ, con 8 conversaciones de 4,096.",
+          "donde": "mac",
+          "salida": "NVIDIA L40S · 46,068 MiB · compute capability 8.9 (muestra mundo/nvidia/l40s.csv)\n  ✓ Qwen/Qwen3-32B-AWQ: pesos 18.0 GiB · KV 20.99 GiB = 85,979 tokens · 8 conversaciones de 4,096\n    · AWQ en INT4: los pesos ocupan ≈ 1/4 de FP16; la cuantización la lee vLLM de su config.json\nVLLM_API_KEY=<la de motores.env> vllm serve Qwen/Qwen3-32B-AWQ --revision 0499c3ac83fdef8810b907a23894ba91e95eddd8 --host 0.0.0.0 --port 8000 --served-model-name qwen3-gpu --max-model-len 4096 --max-num-seqs 8 --gpu-memory-utilization 0.9 --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'"
+        },
+        {
+          "code": "python pipeline/elegir.py --muestra gtx-1080",
+          "nota": "Pascal (6.1): vLLM pide 7.5 o más. Para esa tarjeta, llama.cpp sí.",
+          "donde": "mac",
+          "salida": "NVIDIA GeForce GTX 1080 · 8,192 MiB · compute capability 6.1 (muestra mundo/nvidia/gtx-1080.csv)\n✗ NVIDIA GeForce GTX 1080 tiene compute capability 6.1: vLLM pide 7.5 o más (Turing en adelante). Usa la ruta Mac o una GPU rentada.\n[código 1]"
+        },
+        {
+          "code": "for m in rtx-3060 t4 rtx-4090; do python pipeline/elegir.py --muestra $m | sed -n \"1p;/✓/p\"; done",
+          "nota": "",
+          "donde": "mac",
+          "salida": "NVIDIA GeForce RTX 3060 · 12,288 MiB · compute capability 8.6 (muestra mundo/nvidia/rtx-3060.csv)\n  ✓ Qwen/Qwen3-8B-AWQ: pesos 5.68 GiB · KV 3.62 GiB = 26,361 tokens · 6 conversaciones de 4,096\nTesla T4 · 15,360 MiB · compute capability 7.5 (muestra mundo/nvidia/t4.csv)\n  ✓ Qwen/Qwen3-14B-AWQ: pesos 9.29 GiB · KV 2.71 GiB = 17,750 tokens · 4 conversaciones de 4,096\nNVIDIA GeForce RTX 4090 · 24,564 MiB · compute capability 8.9 (muestra mundo/nvidia/rtx-4090.csv)\n  ✓ Qwen/Qwen3-32B-AWQ: pesos 18.0 GiB · KV 2.09 GiB = 8,565 tokens · 2 conversaciones de 4,096"
+        },
+        {
+          "code": "python verificar.py elegir gpu",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ elegir    rtx-2060 → Qwen3-4B-AWQ FP16 · rtx-3060 → Qwen3-8B-AWQ · t4 → Qwen3-14B-AWQ FP16 · rtx-4090 → Qwen3-32B-AWQ · l40s → Qwen3-32B-AWQ · gtx-1080 → no (cc 6.1)\n✓ gpu       RUTA=mac: llama-server (métricas reales) y el vLLM del dojo; lo que solo pasa en una GPU (KV lleno, preemption, OOM) queda pendiente\n\n2/2 en verde"
+        },
+        {
+          "code": "python mundo/gpu.py tunel",
+          "nota": "La ruta propia, desde tu Mac.",
+          "donde": "mac",
+          "salida": "Ruta propia: vLLM corre en tu GPU (Linux, o Windows con WSL2) en 127.0.0.1:8000. Desde tu Mac:\n  ssh -N -L 8300:127.0.0.1:8000 -p <puerto de SSH> <usuario>@<IP de la máquina con la GPU>\n  (el puerto de SSH: 22 en Linux; en WSL2, el de su sshd, por ejemplo 2222, para no chocar con el de Windows)\n  (deja esa terminal abierta: el túnel lleva el puerto 8000 de la GPU al 8300 de tu Mac, cifrado; vLLM no se expone a la red)\nEn prometheus.yml, un job más:\n  - job_name: vllm-gpu\n    static_configs: [{targets: [\"host.docker.internal:8300\"]}]\nEn gpu.env: RUTA=propia y GPU_URL=http://host.docker.internal:8300 · después: python mundo/recargar.py prometheus"
+        },
+        {
+          "code": "python mundo/gpu.py plan",
+          "nota": "La ruta rentada: el estimado antes de rentar. No se rentó nada para esta página.",
+          "donde": "mac",
+          "salida": "Sesión en RunPod (Secure Cloud) · 1 × L40S a US$1.09/h + disco 60 GB (US$0.008/h) · cobro por segundo, de saldo prepagado (desde US$10; para lanzar pide saldo para ≥ 1 hora)\n    6.0 min  pedir el pod y que arranque la imagen de vLLM (≈ 10 GB)\n    3.2 min  bajar el modelo (19.3 GB a ≈ 100 MB/s)\n    4.0 min  arranque de vLLM: cargar pesos, perfilar memoria, CUDA graphs\n    3.0 min  job vllm-gpu en prometheus.yml, recargar y ver el target up\n    5.0 min  llenar el KV cache: preemptions de verdad en /metrics\n    5.0 min  OOM: arrancar con un contexto que no cabe y leer el error\n    4.0 min  copiar números y apagar\n  ─────\n   30.2 min  estimado · US$0.55 ≈ MXN 11\n     60 min  tope del vigía (MINUTOS) · lo más que cuesta: US$1.10 ≈ MXN 22\nSi lanzas el pod ahora y corres el vigía, se apaga solo a las 04:05. Saldo sugerido: US$10 (lo que alcance a cobrar es tu tope real)."
+        },
+        {
+          "code": "# En Windows (PowerShell como administrador): WSL2 con Ubuntu, y el driver de NVIDIA para Windows (no uno de Linux)\nwsl --install -d Ubuntu-24.04\n# %UserProfile%\\.wslconfig →  [wsl2]\n#                                networkingMode=mirrored\nwsl --shutdown",
+          "nota": "Ruta propia en Windows. El modo «mirrored» pide Windows 11 22H2 o más nuevo; sin él, la red de WSL queda detrás de Windows y hace falta un reenvío de puerto (<code>netsh interface portproxy</code>).",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# Dentro de WSL (o en tu Linux): ¿se ve la GPU?\nnvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader,nounits\npython3 -m venv ~/vllm && ~/vllm/bin/pip install vllm==0.34.0",
+          "nota": "La primera línea es lo que lee <code>elegir.py</code>. Pendiente: no se corrió en una GPU para esta página.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# En la máquina de la GPU, con el kit copiado: el modelo que cabe y su comando\npython pipeline/elegir.py\nVLLM_API_KEY=<la de motores.env> vllm serve Qwen/Qwen3-4B-AWQ --revision 74d4bd2… --host 127.0.0.1 --port 8000 \\\n  --served-model-name qwen3-gpu --max-model-len 4096 --max-num-seqs 2 --gpu-memory-utilization 0.9 --dtype half …",
+          "nota": "Con el túnel, vLLM escucha solo en 127.0.0.1 (el comando de <code>elegir.py</code> dice 0.0.0.0, para una GPU rentada). En el log, <code>Available KV cache memory</code> y <code>GPU KV cache size</code> son la cuenta de verdad contra la de <code>elegir.py</code>.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# En WSL: sshd en el 2222 (el 22 es de Windows). En Windows: abrir ese puerto a WSL\nsudo apt install -y openssh-server && sudo sed -i 's/^#\\?Port .*/Port 2222/' /etc/ssh/sshd_config && sudo service ssh start\n# PowerShell como administrador:\nNew-NetFirewallHyperVRule -Name WSL-SSH -DisplayName \"WSL SSH\" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 2222\n# En tu Mac:\nssh -N -L 8300:127.0.0.1:8000 -p 2222 <usuario>@<IP de la laptop>",
+          "nota": "El túnel lleva el 8000 de la GPU al 8300 de tu Mac, cifrado; Prometheus (en Docker) lo lee en host.docker.internal:8300.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# prometheus.yml: un job más, y gpu.env: RUTA=propia, GPU_URL=http://host.docker.internal:8300\n#  - job_name: vllm-gpu\n#    static_configs: [{targets: [\"host.docker.internal:8300\"]}]\npython mundo/recargar.py prometheus\npython verificar.py gpu",
+          "nota": "<code>gpu</code> pide el target vllm-gpu up y su <code>vllm:cache_config_info</code>: los bloques que reservó tu GPU de verdad.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# El KV cache lleno: más conversaciones largas de las que caben, directo a tu GPU por el túnel\npython - <<'EOF'\nimport sys, threading, urllib.request, json; sys.path.insert(0, '.')\nfrom mundo.dataset import preguntas\nfrom mundo.comun import leer_env\nk = leer_env('motores.env')['VLLM_CLAVE']\ndef una(q):\n    b = json.dumps({'model': 'qwen3-gpu', 'messages': q['messages'], 'max_tokens': 400}).encode()\n    urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8300/v1/chat/completions', b, {'Content-Type': 'application/json', 'Authorization': f'Bearer {k}'}), timeout=600).read()\nhs = [threading.Thread(target=una, args=(q,)) for q in preguntas(6, 11, largo=3500)]\n[h.start() for h in hs]; [h.join() for h in hs]\nEOF\ncurl -s http://127.0.0.1:8300/metrics | grep -E \"^vllm:(num_preemptions_total|kv_cache_usage_perc)\"",
+          "nota": "6 conversaciones de ≈ 3,500 tokens para un KV cache de ≈ 10 mil: vLLM corre 2 (su max-num-seqs), deja las demás en fila, y si las que corren crecen más que el cache, saca una (preemption). En Prometheus, la alerta MemoriaDelMotor. Pendiente: sale de tu GPU.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# El OOM: arrancar con un contexto que no cabe, y con un modelo que no cabe\nvllm serve Qwen/Qwen3-4B-AWQ --dtype half --max-model-len 32768 --gpu-memory-utilization 0.9   # «To serve at least one request…»\nvllm serve Qwen/Qwen3-8B-AWQ --dtype half --max-model-len 4096                              # los pesos no caben en 6 GB",
+          "nota": "Los dos errores que un TI va a ver en el log al primer arranque. La réplica no queda up: Prometheus lo ve como un target down y ReplicaCaida avisa si era parte del job.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "python mundo/gpu.py apagar      # ruta rentada: termina el pod (o, en la ruta propia, cierra el túnel con Ctrl-C)",
+          "nota": "Al terminar, quita el job vllm-gpu de prometheus.yml y vuelve a RUTA=mac.",
+          "donde": "gpu",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py elegir</code> y <code>gpu</code> en verde: con las 6 muestras, el modelo más grande que cabe y el dtype correcto (FP16 en Turing), el comando sin la llave, y en <code>gpu.env</code> tu ruta. Con RUTA=propia o rentada, además, el target vllm-gpu up con su KV cache de verdad.",
+      "ojo": "Una laptop con la pantalla conectada a la NVIDIA pierde algo de VRAM para Windows: si el arranque falla por memoria, baja <code>--gpu-memory-utilization</code> o el contexto. Y nunca dejes vLLM en 0.0.0.0 en una red que no controlas: el túnel existe para eso.",
+      "en_pagina": {
+        "conceptos": [
+          "compute-capability",
+          "wsl2",
+          "preemption"
+        ],
+        "precalculos": [
+          "tu-gpu"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python mundo/reiniciar.py</code> (con el despacho arriba): respalda lo tuyo en <code>.respaldo/</code>, pone el esqueleto y lo lleva a lo que corre.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo. Claude no te da reglas, YAML ni código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de lo que corre: un número del vLLM del dojo se dice como tal."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El despacho en miniatura arriba: la máquina de gestión, los motores, el gateway con sus claves, el buzón, el servicio y el tráfico.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "El gateway publica /metrics con llave, solo para Prometheus, y sin ninguna etiqueta de quién preguntó.",
+        "check": "gateway"
+      },
+      {
+        "n": 3,
+        "objetivo": "Prometheus lee los 7 jobs cada 15 s (la sonda cada 60 s), con las 3 réplicas en un job y todo up.",
+        "check": "scrape",
+        "pista": "Un target down: lee su lastError en /targets antes de tocar nada."
+      },
+      {
+        "n": 4,
+        "objetivo": "Las 7 alertas con nivel, resumen y runbook, revisadas con promtool y cargadas.",
+        "check": "reglas"
+      },
+      {
+        "n": 5,
+        "objetivo": "Tus reglas avisan cuando deben y callan cuando deben, en los escenarios que no ves.",
+        "check": "ocultas",
+        "pista": "¿Qué devuelve tu regla de réplica caída si caen las tres? ¿Y si una réplica desaparece de la lista?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Tus pruebas de promtool: una y tres réplicas caídas, la sonda en y fuera de horario, y el latido.",
+        "check": "pruebas"
+      },
+      {
+        "n": 7,
+        "objetivo": "Un aviso «ahora» llega a /ahora en menos de 30 s, y uno «manana» a /manana.",
+        "check": "avisos"
+      },
+      {
+        "n": 8,
+        "objetivo": "El «sigo vivo» llega al buzón y el último tiene menos de 3 min.",
+        "check": "latido"
+      },
+      {
+        "n": 9,
+        "objetivo": "La pregunta de prueba pasa por el mismo camino que un abogado y no se conforma con un 200.",
+        "check": "sonda"
+      },
+      {
+        "n": 10,
+        "objetivo": "El simulacro: r2, chat-chico y Prometheus tirados, cada aviso medido antes de su tope.",
+        "check": "simulacro"
+      },
+      {
+        "n": 11,
+        "objetivo": "Las 3 réplicas iguales, con KV cache para las 8 conversaciones típicas.",
+        "check": "motores"
+      },
+      {
+        "n": 12,
+        "objetivo": "elegir.py elige bien en las 6 muestras de nvidia-smi, con el dtype de cada generación.",
+        "check": "elegir"
+      },
+      {
+        "n": 13,
+        "objetivo": "gpu.env con tu ruta; si es propia o rentada, tu vLLM de verdad up en Prometheus.",
+        "check": "gpu"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "absent-up",
+      "titulo": "Se cayó una réplica toda la mañana y nadie recibió el correo",
+      "tipo": "config",
+      "historia": "Un compañero leyó en un foro que absent() «es la forma correcta de alertar cuando algo falta» y simplificó la regla de réplica caída en reglas.yml. promtool check rules pasó y recargó Prometheus.",
+      "sintoma": "<code>verificar.py reglas</code> pasa (promtool la acepta) y <code>ocultas</code> no: no pasan: «una réplica caída avisa a los 2 min, no antes» (no avisó); «las tres réplicas caídas también avisan» (no avisó); «una réplica que desaparece de la lista también avisa» (no avisó)",
+      "hipotesis": [
+        "Prometheus no está leyendo las réplicas (un target down)",
+        "la regla de réplica caída cambió y ya no avisa en esos escenarios",
+        "Alertmanager no está mandando a /ahora"
+      ],
+      "confirma": {
+        "code": "grep -n -A1 \"alert: ReplicaCaida\" observabilidad/reglas.yml\n# y up contra absent(up), ahora mismo",
+        "nota": "",
+        "donde": "mac",
+        "salida": "12:      - alert: ReplicaCaida\n13-        expr: absent(up{job=\"vllm-chat\"})\nup{job=\"vllm-chat\"} → ['r3 1', 'r1 1', 'r2 1']\nabsent(up{job=\"vllm-chat\"}) → (vacío)"
+      },
+      "arreglo": "<code>expr: sum(up{job=\"vllm-chat\"}) &lt; 3</code> de vuelta y <code>python mundo/recargar.py prometheus</code>. absent() es para «no hay ninguna serie» (la sonda que deja de reportar), no para «una réplica no contesta».",
+      "concepto": "absent",
+      "check": "ocultas"
+    },
+    {
+      "id": "etiqueta-persona",
+      "titulo": "La dirección quiere ver «cuánto usa cada abogada» en el tablero",
+      "tipo": "config",
+      "historia": "La dirección pidió el uso por persona en el tablero. Alguien prendió en gateway.yaml el gasto por persona para Prometheus, quitó la lista de etiquetas excluidas «porque estorbaba» y reinició el gateway. Todo sigue contestando.",
+      "sintoma": "El gateway contesta y Prometheus lo lee, pero <code>verificar.py gateway</code> falla: gateway.yaml: prometheus_exclude_labels tiene nada: quita de antemano por lo menos end_user y user (quién pidió)",
+      "hipotesis": [
+        "alguien cambió qué etiquetas publica el gateway",
+        "el tráfico de verdad trae más modelos",
+        "Prometheus guarda las series de más días"
+      ],
+      "confirma": {
+        "code": "grep -nE \"callbacks|enable_end_user|exclude\" gateway.yaml\n# y cuántas series nacen con 4 personas nuevas",
+        "nota": "",
+        "donde": "mac",
+        "salida": "31:  callbacks: [\"prometheus\"]                  # /metrics en el mismo puerto (pide el paquete prometheus_client)\n32:  enable_end_user_cost_tracking_prometheus_only: true\nseries litellm_: 29 antes de las 4 personas → 413 después · con «persona-»: 316\nlitellm_request_total_latency_metric_count{api_key_alias=\"open-webui\",api_provider=\"openai\",end_user=\"persona-ana\",hashed_api_key=\"57cc405de902afa0be19bc313bcd759795971eaeb52cc979deea9682f4a1622a\",model=\"qwen3-0.6b\",model_group=\"c"
+      },
+      "arreglo": "Quitar <code>enable_end_user_cost_tracking_prometheus_only</code>, devolver <code>prometheus_exclude_labels</code> y <code>python mundo/gateway.py arrancar</code>. El uso por persona sale del registro del gateway: ahí ya está, sin multiplicar las series.",
+      "concepto": "cardinalidad",
+      "check": "gateway"
+    },
+    {
+      "id": "prometheus-caido",
+      "titulo": "Fin de semana tranquilo: ninguna alerta",
+      "tipo": "infra",
+      "historia": "El viernes, para liberarle memoria a la máquina de gestión, alguien paró un contenedor «que nadie usaba». El fin de semana no llegó ninguna alerta y el lunes todo parecía en orden.",
+      "sintoma": "Ninguna alerta llega, y eso parece buena noticia. <code>verificar.py</code> dice: scrape: Prometheus no contesta en 127.0.0.1:9972 (python mundo/despacho.py estado; si está parado, ¿quién lo paró?); y 317 s después, el buzón anotó «SIN LATIDO».",
+      "hipotesis": [
+        "no hubo ninguna falla en el fin de semana",
+        "Alertmanager no está mandando",
+        "Prometheus no está corriendo, y nadie evalúa las reglas"
+      ],
+      "confirma": {
+        "code": "python mundo/buzon.py leer 5\npython verificar.py latido",
+        "nota": "",
+        "donde": "mac",
+        "salida": "04:12:53  ahora   resolved          PruebaVerificar0384\n04:12:53  manana  resolved          PruebaVerificar0384\n04:14:08  latido  firing            SigoVivo\n04:15:32  ahora   resolved          SondaPreguntaCaida\n04:17:09  buzon   SIN LATIDO        SinLatido · 181 s sin el «sigo vivo»: ¿se cayó Prometheus o Alertmanager?\n✗ latido    el último latido llegó hace 183 s (más de 180): ¿está arriba Prometheus? ¿y Alertmanager? (python mundo/despacho.py estado)\n\n0/1 en verde · falta: latido\n[código 1]"
+      },
+      "arreglo": "<code>DOCKER_CONFIG=$PWD/.docker docker compose -p dojo-observabilidad start prometheus</code> (o <code>python mundo/despacho.py arrancar</code>). El silencio no es buena noticia: Prometheus no puede avisar de sí mismo; el latido que deja de llegar sí.",
+      "concepto": "sigo-vivo",
+      "check": "latido"
+    },
+    {
+      "id": "sonda-sin-documento",
+      "titulo": "Todo está up y en verde, pero el SLA del mes marca minutos caídos",
+      "tipo": "mundo",
+      "historia": "Para «limpiar» el índice del servicio de preguntas, alguien lo rearmó sin la carpeta de pruebas: «no son expedientes, nadie los usa».",
+      "sintoma": "Todas las piezas están up y los abogados no notan nada, pero <code>verificar.py sonda</code> falla: la pregunta de prueba falla ahora mismo, y el log de blackbox dice «Body did not match regular expression»",
+      "hipotesis": [
+        "chat-chico está caído",
+        "la llave de la sonda venció",
+        "la respuesta cambió: el servicio ya no encuentra el documento de prueba"
+      ],
+      "confirma": {
+        "code": "python mundo/servicio.py estado\ncurl -s -X POST http://127.0.0.1:9976/preguntar -H \"Authorization: Bearer $(cat observabilidad/secretos/sonda.llave)\" -H \"X-Persona: sonda\" … \n# y el up de cada job",
+        "nota": "",
+        "donde": "mac",
+        "salida": "4 documentos en el índice · PRUEBA-0001 NO está\n{\"respuesta\": \"El código de verificación del documento PRUEBA-0001 no está proporcionado.\", \"citas\": [], \"modelo\": \"chico\"}\nup de todo: ['alertmanager=1', 'litellm=1', 'llama-chico=1', 'prometheus=1', 'servicio=1', 'sonda-despacho=1', 'vllm-chat=1']"
+      },
+      "arreglo": "<code>python mundo/servicio.py indexar</code>: el índice completo, con PRUEBA-0001. El documento de la sonda es parte del sistema: se documenta y se protege, no se limpia.",
+      "concepto": "sonda",
+      "check": "sonda"
+    },
+    {
+      "id": "kv-recortado",
+      "titulo": "Una de cada tres respuestas se detiene y vuelve a empezar en la hora pico",
+      "tipo": "infra",
+      "historia": "Para dejarle lugar al modelo de embeddings en la misma tarjeta, alguien le puso a la réplica 2 MEMORIA_R2=0.55 en motores.env y la reinició. Arrancó bien y contesta.",
+      "sintoma": "r2 contesta y está up, pero <code>verificar.py motores</code> falla: KV cache de r2 19,456 tokens, y las 8 conversaciones típicas piden 52,000: habrá preemptions (¿--gpu-memory-utilization en motores.env? MEMORIA_R1..R3 = ∅, 0.55, ∅)",
+      "hipotesis": [
+        "r2 tiene otro modelo",
+        "r2 arrancó con menos memoria para el KV cache",
+        "Prometheus lee mal la métrica de r2"
+      ],
+      "confirma": {
+        "code": "grep -n \"^MEMORIA\" motores.env\npython mundo/motores.py log r2 | grep -E \"Available KV cache|GPU KV cache size|gpu_memory_utilization\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "11:MEMORIA_R1=\n12:MEMORIA_R2=0.55\n13:MEMORIA_R3=\n(APIServer pid=7530) INFO 12-01 04:26:53 [utils.py:328] non-default args: {'model': 'Qwen/Qwen3-32B-AWQ', 'max_model_len': 8192, 'max_num_seqs': 8, 'gpu_memory_utilization': 0.55, 'served_model_name': ['qwen3-32b'], 'api_key': ['…']}\n(EngineCore_DP0 pid=7530) INFO 12-01 04:26:53 [gpu_worker.py:796] Available KV cache memory: 4.75 GiB\n(EngineCore_DP0 pid=7530) INFO 12-01 04:26:53 [kv_cache_utils.py:1169] GPU KV cache size: 19,456 tokens, Maximum concurrency for 8,192 tokens per request: 2.38x"
+      },
+      "arreglo": "<code>MEMORIA_R2=</code> (vacío) en <code>motores.env</code>, <code>python mundo/motores.py parar r2</code> y <code>arrancar r2</code>. Una réplica distinta de las demás es una falla esperando la hora pico.",
+      "concepto": "preemption",
+      "check": "motores"
+    },
+    {
+      "id": "scrape-puerto",
+      "titulo": "Llega la alerta de réplica caída, pero la réplica 3 contesta perfecto",
+      "tipo": "config",
+      "historia": "Al corregir a mano un comentario en prometheus.yml, a alguien se le fue un cambio en un puerto. Recargó Prometheus sin error.",
+      "sintoma": "Llega ReplicaCaida, pero r3 contesta sus preguntas. <code>verificar.py scrape</code>: vllm-chat r3 host.docker.internal:8230 está down para Prometheus: Get \"http://host.docker.internal:8230/metrics\": dial tcp 192.168.65.254:8230: connect: connection refused · y en 8230 no hay ninguna réplica: ¿el puerto del target? (las réplicas están en 8201–8203)",
+      "hipotesis": [
+        "r3 está caída",
+        "Prometheus busca a r3 donde no está",
+        "r3 cambió de llave"
+      ],
+      "confirma": {
+        "code": "grep -n \"820\\|823\" observabilidad/prometheus.yml\ncurl -s -o /dev/null -w \"r3 en tu Mac: HTTP %{http_code}\\n\" http://127.0.0.1:8203/health",
+        "nota": "",
+        "donde": "mac",
+        "salida": "21:      - targets: [\"host.docker.internal:8201\"]\n23:      - targets: [\"host.docker.internal:8202\"]\n25:      - targets: [\"host.docker.internal:8230\"]\nr3 en tu Mac (127.0.0.1:8203/health): HTTP 200"
+      },
+      "arreglo": "El puerto 8203 de vuelta en <code>prometheus.yml</code> y <code>python mundo/recargar.py prometheus</code>. up = 0 quiere decir «Prometheus no pudo leer», no «el servidor murió»: antes de reiniciar una réplica, mira si de verdad no contesta.",
+      "concepto": "up",
+      "check": "scrape"
+    }
+  ],
+  "listo": [
+    "Un gateway que publica sus métricas con llave, para un lector de solo lectura, sin una sola etiqueta de quién preguntó.",
+    "Prometheus en su propia máquina leyendo cada pieza cada 15 s, y la pregunta de prueba cada minuto por el mismo camino que un abogado.",
+    "Las alertas del despacho, cada una con su nivel y sus tres líneas, que avisan con una réplica caída y con las tres, y callan de noche.",
+    "Pruebas de promtool que atrapan a absent(up) y a count(up == 1) antes de que lleguen a producción.",
+    "Un «sigo vivo» que delata a un Prometheus caído, porque él no puede avisar de sí mismo.",
+    "Un simulacro con tres piezas tiradas de verdad y cuánto tardó cada aviso, contra su presupuesto.",
+    "El modelo y el comando para tu GPU, leídos de nvidia-smi, con FP16 donde no hay BF16."
+  ],
+  "repaso": {
+    "memo": "<b>Vigilar es saber antes de que llamen, y probar que el aviso llega.</b> La réplica caída es <code>sum(up{job=\"vllm-chat\"}) &lt; 3</code>: absent(up) calla con una, con tres y con Prometheus caído, y count(up == 1) calla con las tres. En el simulacro, el aviso de réplica caída llegó a los 141.6 s, el de la sonda a los 187.5 s y el «SIN LATIDO» a los 371.9 s; con r2 caída, 5 preguntas de los abogados y 0 errores: solo la alerta lo dijo. Con la etiqueta por persona prendida, 4 personas dejaron 316 series con su nombre; en el despacho serían ≈ 24,000 series más. Y en una GPU de 6 GB cabe Qwen3 4B AWQ en FP16 (10,318 tokens de KV), no el 1.7B en FP16.",
+    "trampa": "Lo que funciona sin dar error y está mal: absent(up) para la réplica caída, la persona como etiqueta, Prometheus en el mismo servidor, una sonda que se conforma con un 200, una réplica con menos memoria que las otras y un puerto mal escrito que parece una caída. Lo que los atrapa: pruebas de promtool con el peor caso, contar series, un latido que alguien extraña, revisar el texto de la respuesta, comparar las réplicas y leer el lastError antes de reiniciar.",
+    "entrevista": [
+      {
+        "q": "¿Cómo alertas que se cayó una de tres réplicas?",
+        "a": "Con sum(up{job=\"vllm-chat\"}) < 3 durante 2 min. up vale 1 o 0 por réplica, así que la suma cuenta las vivas y da 0 si caen las tres. absent(up) no sirve (up sigue existiendo, en 0) y count(up == 1) calla con las tres caídas. Y lo pruebo con promtool, incluido el peor caso."
+      },
+      {
+        "q": "Si se cae Prometheus, ¿quién avisa?",
+        "a": "Nadie de adentro: Prometheus no puede evaluar su propia caída. Por eso una alerta siempre prendida (el «sigo vivo») que llega a algo de afuera: un correo diario que alguien extraña, o un servicio de dead man's switch. Y Prometheus vive en otra máquina, para que no se caiga con el servidor."
+      },
+      {
+        "q": "¿Por qué no pones al usuario como etiqueta en las métricas?",
+        "a": "Por la cardinalidad: cada valor distinto crea series nuevas en cada histograma. En el dojo, con la etiqueta prendida, 4 personas dejaron 316 series con su nombre (≈ 79 cada una); con 200, el disco pasa de unos GB a decenas y el tablero guarda quién preguntó qué. Quién usó cuánto va en el registro del gateway."
+      },
+      {
+        "q": "Todo está up. ¿Puede estar caído el servicio?",
+        "a": "Sí: up dice que Prometheus pudo leer el /metrics, no que un usuario reciba la respuesta correcta. Para eso, una sonda que hace una pregunta conocida por el mismo camino y revisa el texto. Un índice sin el documento de prueba contesta 200 con otra cosa: solo la sonda lo ve."
+      },
+      {
+        "q": "Llega «réplica caída» pero la réplica contesta. ¿Qué pasó?",
+        "a": "up = 0 es «Prometheus no pudo leer», no «murió». Leo el lastError del target: connection refused en un puerto donde no hay nada es un target mal escrito; 401 es una llave; un timeout, que tardó más que el scrape. Antes de reiniciar, compruebo desde afuera que de verdad no contesta."
+      },
+      {
+        "q": "Tienes una RTX 2060 de 6 GB. ¿Qué sirves y cómo?",
+        "a": "La cuenta: VRAM × 0.9 menos el programa menos los pesos, y lo que queda en tokens de KV. Qwen3 4B en AWQ deja ≈ 10,318 tokens: 2 conversaciones de 4,096. Es Turing (7.5): sin BF16 ni FlashAttention 2, así que --dtype half y que vLLM elija el backend de atención. En Windows, con WSL2 y el driver de Windows."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/ia-privada-observabilidad/CLAUDE.md",
+    "guiado": "content/estaciones/ia-privada-observabilidad/prompts/guiado.md",
+    "solo": "content/estaciones/ia-privada-observabilidad/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/ia-privada-observabilidad/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/ia-privada-observabilidad/prompts/romper-solo.md"
+  }
+}

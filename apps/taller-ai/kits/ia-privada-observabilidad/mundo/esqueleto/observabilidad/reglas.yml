@@ -1,0 +1,15 @@
+# Paso 3 (lo tuyo): las alertas del despacho, con los nombres reales de las métricas.
+#
+# Contrato (lo revisan verificar.py reglas y ocultas, con pruebas de promtool que no ves):
+# - un grupo con estas alertas, cada una con labels.nivel («ahora», «manana» o «latido») y annotations.resumen y .runbook:
+#   ReplicaCaida        (ahora)   alguna de las 3 réplicas de vllm-chat no contesta a Prometheus durante 2 min;
+#                                 tiene que avisar también si caen las tres a la vez
+#   FilaDelMotor        (ahora)   alguien espera lugar en el motor durante 2 min
+#   MemoriaDelMotor     (manana)  preemptions en 10 min, o el KV cache de una réplica arriba de 0.9, durante 5 min
+#   TTFTAlto            (manana)  TTFT p95 de 10 min > 2 s, solo con ≥ 0.05 preguntas/s; 10 min, y sigue 10 min más
+#   SondaPreguntaCaida  (ahora)   la pregunta de prueba falla 2 de 5 minutos, dentro del horario hábil, durante 1 min
+#   SondaSinDatos       (ahora)   la sonda no reporta en 3 min
+#   SigoVivo            (latido)  siempre prendida
+# Después: python mundo/promtool.py revisar && python mundo/recargar.py prometheus
+
+groups: []

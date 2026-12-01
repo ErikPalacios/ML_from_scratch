@@ -77,8 +77,8 @@ function salida(s, lbl = 'Salida real') {
 }
 
 // En la GPU rentada (donde: gpu) la salida puede faltar: se dice que falta, nunca se inventa.
-const PENDIENTE_GPU = '<p class="d-pendiente"><b>Salida pendiente.</b> Este comando corre contra la GPU rentada y todavía no se corre en una: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>';
-const comando = (c, lbl = 'terminal') => (c.donde === 'gpu' ? codigo(c.code, 'contra la GPU rentada', 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (c.donde === 'gpu' && c.salida == null ? PENDIENTE_GPU : salida(c.salida));
+const PENDIENTE_GPU = '<p class="d-pendiente"><b>Salida pendiente.</b> Este comando corre en una GPU NVIDIA (la tuya o una rentada) y todavía no se corre en una: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>';
+const comando = (c, lbl = 'terminal') => (c.donde === 'gpu' ? codigo(c.code, 'en la GPU', 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (c.donde === 'gpu' && c.salida == null ? PENDIENTE_GPU : salida(c.salida));
 
 // El prompt para pegar en Claude Code: el botón del resumen lo copia entero sin abrir el bloque (mismo botón que el código).
 const ICO_COPIAR = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>';
@@ -552,7 +552,7 @@ function metroVertical(estaciones, enlace, lista, o_ = MAPA_C01) {
 // El Dojo se divide en entrenamientos: el tronco C01 (clasificación de imágenes) y cada rama de content/ramas.json que
 // trae `compara` (hoy RAG, con el caso C11). La portada es el selector; cada entrenamiento tiene su página
 // (/c01/, /<rama>/) con su caso, su mapa y sus estaciones. Las ramas sin `compara` (IA Privada) van en «Lo que viene».
-const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU rentada' };
+const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)' };
 const dos = (n) => String(n).padStart(2, '0');
 
 // «1 · 2 · 3 · 5» → «1–3, 5»: para las etiquetas de la T, donde no cabe la lista entera

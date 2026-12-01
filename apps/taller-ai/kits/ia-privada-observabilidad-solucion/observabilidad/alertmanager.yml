@@ -1,0 +1,27 @@
+# Paso 5: a quién le llega cada alerta. En el despacho, por el correo de Microsoft 365 (email_configs); en el dojo, al
+# buzón de tu Mac por webhook (mundo/buzon.py). Los tiempos del dojo son cortos para practicar: al lado, los del despacho.
+
+route:
+  receiver: manana                 # lo que no diga otra cosa: el correo de la mañana
+  group_by: [alertname]
+  group_wait: 10s                  # cuánto junta antes del primer aviso (despacho: 30 s)
+  group_interval: 1m
+  repeat_interval: 4h              # mientras siga prendida, la recuerda cada 4 h
+  routes:
+    - matchers: ['nivel="latido"']   # el «sigo vivo»: a su propio buzón, seguido
+      receiver: latido
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m          # despacho: 24h (un correo diario; si un día no llega, algo se cayó)
+    - matchers: ['nivel="ahora"']
+      receiver: ahora
+      group_wait: 10s
+      repeat_interval: 30m
+
+receivers:
+  - name: ahora
+    webhook_configs: [{url: "http://host.docker.internal:9975/ahora", send_resolved: true}]
+  - name: manana
+    webhook_configs: [{url: "http://host.docker.internal:9975/manana", send_resolved: true}]
+  - name: latido
+    webhook_configs: [{url: "http://host.docker.internal:9975/latido", send_resolved: false}]

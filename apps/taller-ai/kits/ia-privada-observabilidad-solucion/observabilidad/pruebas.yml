@@ -1,0 +1,83 @@
+# Paso 4: las pruebas de tus reglas. promtool simula el tiempo: cada serie es una lista de valores, uno por intervalo
+# («1+0x20» = 1 repetido 21 veces; «0+0x16» = 0 repetido 17 veces; «_» = no hay muestra). Con eval_time preguntas qué
+# alertas están prendidas en ese momento. Las anotaciones se comparan tal cual: van iguales que en reglas.yml.
+rule_files: [reglas.yml]
+evaluation_interval: 15s
+
+tests:
+  # 1 · Una réplica cae al minuto 1: a los 2 min de caída avisa, no antes.
+  - interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1"}', values: '1+0x20'}
+      - {series: 'up{job="vllm-chat", replica="r2"}', values: '1 1 1 1 0+0x16'}
+      - {series: 'up{job="vllm-chat", replica="r3"}', values: '1+0x20'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: ReplicaCaida, exp_alerts: []}
+      - eval_time: 3m30s
+        alertname: ReplicaCaida
+        exp_alerts:
+          - exp_labels: {nivel: ahora}
+            exp_annotations:
+              resumen: "Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto"
+              runbook: "1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay"
+
+  # 2 · Caen las tres: el peor caso también avisa (con count(up == 1) no quedaría ninguna serie y callaría).
+  - interval: 15s
+    input_series:
+      - {series: 'up{job="vllm-chat", replica="r1"}', values: '1 0+0x20'}
+      - {series: 'up{job="vllm-chat", replica="r2"}', values: '1 0+0x20'}
+      - {series: 'up{job="vllm-chat", replica="r3"}', values: '1 0+0x20'}
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ReplicaCaida
+        exp_alerts:
+          - exp_labels: {nivel: ahora}
+            exp_annotations:
+              resumen: "Una réplica de chat-grande no contesta a Prometheus: se perdió el repuesto"
+              runbook: "1) estado y log de la réplica 2) reiniciarla una vez; si vuelve a caer, sacarla del gateway 3) reportar con el XID si hay"
+
+  # 3 · La sonda falla 2 de cada 5 minutos en horario: avisa. Fuera de horario, la misma falla calla.
+  - interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho"}', values: '1 1 1 0 0 1 0 0 1 0 0'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '1+0x10'}
+    alert_rule_test:
+      - {eval_time: 3m, alertname: SondaPreguntaCaida, exp_alerts: []}
+      - eval_time: 8m
+        alertname: SondaPreguntaCaida
+        exp_alerts:
+          - exp_labels: {nivel: ahora, job: sonda-despacho}
+            exp_annotations:
+              resumen: "La pregunta de prueba no recibe su respuesta: un abogado tampoco"
+              runbook: "1) ¿qué falla: el servicio, el gateway o el modelo? (probe_http_status_code y el log) 2) up de cada pieza 3) si todo está up, el índice: ¿está PRUEBA-0001?"
+  - interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho"}', values: '1 1 1 0 0 1 0 0 1 0 0'}
+      - {series: 'despacho_horario_habil{job="servicio"}', values: '0+0x10'}
+    alert_rule_test:
+      - {eval_time: 8m, alertname: SondaPreguntaCaida, exp_alerts: []}
+
+  # 4 · La sonda deja de reportar (blackbox caído): a los 3 min sin datos, SondaSinDatos.
+  - interval: 1m
+    input_series:
+      - {series: 'probe_success{job="sonda-despacho"}', values: '1 1 1 _ _ _ _ _'}
+    alert_rule_test:
+      - {eval_time: 3m, alertname: SondaSinDatos, exp_alerts: []}
+      - eval_time: 6m
+        alertname: SondaSinDatos
+        exp_alerts:
+          - exp_labels: {nivel: ahora, job: sonda-despacho}   # absent_over_time conserva las etiquetas fijas del selector
+            exp_annotations:
+              resumen: "La sonda no reporta: nadie está midiendo el SLA"
+              runbook: "1) blackbox arriba 2) el job sonda-despacho en prometheus.yml 3) recargar"
+
+  # 5 · SigoVivo, siempre prendida (sin ninguna serie de entrada).
+  - interval: 1m
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SigoVivo
+        exp_alerts:
+          - exp_labels: {nivel: latido}
+            exp_annotations:
+              resumen: "Prometheus y Alertmanager funcionan"
+              runbook: "si este aviso no llega, revisar la máquina de gestión"

@@ -1,0 +1,19 @@
+{
+  "nota": "El único modelo que baja el kit: chat-chico, Qwen3 0.6B en Q8_0 para llama-server (el de la estación 5), de un commit fijo y con su sha256. Las réplicas de chat-grande son el vLLM del dojo: no bajan nada.",
+  "chico": {
+    "repo": "ggml-org/Qwen3-0.6B-GGUF",
+    "revision": "afe8ad3577aa22500b3cd1c880f153b3b0e1cae8",
+    "licencia": "Apache-2.0",
+    "archivos": {
+      "Qwen3-0.6B-Q8_0.gguf": {
+        "ruta": "Qwen3-0.6B-Q8_0.gguf",
+        "bytes": 804753632,
+        "sha256": "361cc68159042c36ebff7715dc5a2e4612153e88f3e9c9c234820849d6dc9e1d"
+      }
+    },
+    "tipo": "llm (GGUF para llama-server)",
+    "max_tokens": 32768,
+    "cuantizado": "Q8_0",
+    "nota": "chat-chico del despacho en miniatura: llama-server de verdad en 127.0.0.1:8104, con --metrics. Es el respaldo de chat-grande y el que contesta la pregunta de prueba (la sonda)."
+  }
+}
