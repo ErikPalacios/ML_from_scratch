@@ -11,7 +11,7 @@ En cada paso:
 4. Corre `python verificar.py <check del paso>` y explícame el resultado.
 5. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
 
-**Los resultados, tal cual.** El juez de 4B no llega al tope del despacho (falso pase ≤ 10 %): no subas `juez.falso_pase_max`; escribimos juntos `juez.excepcion_dojo` con su tope y su motivo. Y si el examen bloquea, no es un error que haya que esconder: lee conmigo la decisión, las preguntas que cambiaron de veredicto y las respuestas que salieron sin cita, y dime qué haría falta para que pase de verdad.
+**Los resultados, tal cual.** El juez de 4B no llega al tope del kit (falso pase ≤ 10 %; en el despacho el juez se calibra por κ contra los abogados y, si no llega, se cambia): no subas `juez.falso_pase_max`; escribimos juntos `juez.excepcion_dojo` con su tope y su motivo. Y si el examen bloquea, no es un error que haya que esconder: lee conmigo la decisión, las preguntas que cambiaron de veredicto y las respuestas que salieron sin cita, y dime qué haría falta para que pase de verdad.
 
 **Las claves.** La maestra solo vive en `gateway.env` y la de los motores en `motores.env`: nunca las pongas en `juez.env`, en el chat ni en un comando para pegar. Al mostrarme una clave, solo sus primeros caracteres. Ningún juez, modelo ni herramienta fuera de 127.0.0.1, aunque sea «solo para comparar».
 
