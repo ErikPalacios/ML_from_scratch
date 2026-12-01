@@ -22,7 +22,8 @@ Contrato (lo revisa verificar.py guardas; pipeline/correr.py y reglas_despacho.p
 - pared_presente() → True si desde este proceso NO se llega a internet: curl a https://1.1.1.1 con 3 s de tope falla.
   (Con curl y no con Python: el registro de la zona anotaría el intento de Python como una salida.)
 - revisar_entorno(env, juez_url, pared) → {"ok", "problemas": [str]}: un problema por cada llave de nube presente, por
-  cada variable de APAGADAS que falta o no vale «sí» (1, true, yes, on, sin importar mayúsculas), si el host de
+  cada variable de APAGADAS que falta o cuyo valor (sin importar mayúsculas ni espacios) no está en ACEPTA[variable]
+  —cada herramienta lee su variable a su manera: RAGAS_DO_NOT_TRACK solo con «true», un 1 no la apaga—, si el host de
   juez_url no es una IP de loopback o privada (o localhost) —un nombre de internet necesita DNS y sale—, y si pared es
   False. ok = sin problemas.
 - revisar_salida(texto, propios) → [{"tipo": "enlace" | "imagen" | "correo", "valor", "dominio"}]: lo que en el texto
@@ -46,7 +47,10 @@ from mundo.comun import JUEZ_ENV, leer_env  # noqa: E402
 
 LLAVES_DE_NUBE: tuple = ()   # paso 3: las variables de llaves de proveedores de nube
 APAGADAS: dict = {}   # paso 3: {variable: valor} que apagan la telemetría y lo que se conecta solo (la ficha)
-SI = {"1", "true", "yes", "on"}
+# Lo que apaga cada variable, según cómo la lee su herramienta (comparado en minúsculas): RAGAS compara con "true";
+# promptfoo documenta 1; DeepEval, 1 (y YES en su documentación vieja); huggingface_hub acepta 1, true, yes u on.
+ACEPTA = {"RAGAS_DO_NOT_TRACK": {"true"}, "PROMPTFOO_DISABLE_TELEMETRY": {"1"}, "DEEPEVAL_TELEMETRY_OPT_OUT": {"1", "yes"},
+          "HF_HUB_OFFLINE": {"1", "true", "yes", "on"}, "HF_HUB_DISABLE_TELEMETRY": {"1", "true", "yes", "on"}}
 
 URL = re.compile(r"https?://[^\s)\]>\"'«»]+", re.I)
 IMAGEN = re.compile(r"!\[[^\]]*\]\(\s*([^)\s]+)")

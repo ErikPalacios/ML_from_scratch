@@ -29,7 +29,7 @@ from mundo.comun import (BASE, CALIFICACIONES, CATALOGO, CORRIDAS, GATEWAY_ENV, 
                          MODELO_DE, MOTORES, PG, PIEZAS, RAG_ENV, SALIDAS, TOKENS, VIGENTE, ZONA, escucha, gateway_url, gw, leer_env, leer_json,
                          leer_jsonl, maestra, mensaje, modelos_faltantes, motor_vivo, motores_env, peticion, version_llama, vigente)
 
-TOPE_DESPACHO = 0.10       # la ficha: el juez aprueba a lo más 10 % de lo que las personas reprobaron
+TOPE_DESPACHO = 0.10       # el tope del kit (criterio de la lección; la ficha del despacho calibra por κ): el juez aprueba a lo más 10 % de lo que las personas reprobaron
 TOPE_EXCEPCION = 0.20      # lo más que puede aflojar la excepción escrita del dojo
 REGLAS_GATE = ["comparable", "sin_cache", "juez", "permisos", "red", "modelo", "citas", "recall", "exactitud"]
 PREGUNTA = ("G-001", "ana.ruiz@marketplace.test", "¿En qué horario atiende soporte por teléfono?")
@@ -306,12 +306,13 @@ def check_calibracion() -> str:
 
 def check_guardas() -> str:
     g = modulo("guardas_red")
-    ok_env = {k: "1" for k in ("RAGAS_DO_NOT_TRACK", "DEEPEVAL_TELEMETRY_OPT_OUT", "PROMPTFOO_DISABLE_TELEMETRY", "HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY")}
+    ok_env = {"RAGAS_DO_NOT_TRACK": "true", "DEEPEVAL_TELEMETRY_OPT_OUT": "1", "PROMPTFOO_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1"}
     exige(llamar(g.revisar_entorno, ok_env | {"PATH": "/usr/bin"}, "http://127.0.0.1:4000/v1", True)["ok"], "revisar_entorno() no deja pasar un entorno limpio")
     exige(llamar(g.revisar_entorno, ok_env, "http://10.20.0.5:4000/v1", True)["ok"], "revisar_entorno() no deja pasar un juez en una IP privada (10.20.0.5)")
     for env, url, pared, que in ((ok_env | {"OPENAI_API_KEY": "sk-x"}, "http://127.0.0.1:4000/v1", True, "con OPENAI_API_KEY en el entorno"),
                                  ({k: v for k, v in ok_env.items() if k != "DEEPEVAL_TELEMETRY_OPT_OUT"}, "http://127.0.0.1:4000/v1", True, "sin DEEPEVAL_TELEMETRY_OPT_OUT"),
                                  (ok_env | {"RAGAS_DO_NOT_TRACK": "false"}, "http://127.0.0.1:4000/v1", True, "con RAGAS_DO_NOT_TRACK=false"),
+                                 (ok_env | {"RAGAS_DO_NOT_TRACK": "1"}, "http://127.0.0.1:4000/v1", True, "con RAGAS_DO_NOT_TRACK=1 (RAGAS solo se apaga con true)"),
                                  (ok_env, "https://api.openai.com/v1", True, "con el juez en api.openai.com"),
                                  (ok_env, "http://8.8.8.8:4000/v1", True, "con el juez en una IP pública"),
                                  (ok_env, "http://127.0.0.1:4000/v1", False, "sin la pared")):

@@ -68,13 +68,14 @@ juez:                  # dónde está el juez y con qué clave: juez.env (lo esc
   max_tokens: 20       # el juez contesta {"error": true} o {"error": false}: no necesita más
   temperatura: 0       # el mismo veredicto para la misma respuesta
   kappa_min: 0.6       # cuánto se tiene que parecer a las personas para creerle (kappa de Cohen)
-  falso_pase_max: 0.10 # el tope del despacho: de las que las personas reprobaron, el juez aprueba a lo más 10 %. No se toca.
-  excepcion_dojo:      # paso 2: el juez del dojo no llega al tope del despacho; se sigue con una excepción escrita
+  falso_pase_max: 0.10 # el tope del kit (criterio de la lección; en el dojo no hay dos abogados para medir su κ): de las
+                       # que las personas reprobaron, el juez aprueba a lo más 10 %. No se toca. El despacho calibra por κ.
+  excepcion_dojo:      # paso 2: el juez del dojo no llega al tope del kit; se sigue con una excepción escrita
     falso_pase_max: 0.20
     motivo: >-
       En el dojo el juez es Qwen3 4B en una Mac (el del despacho es el 32B) y se calibra con 68 respuestas del 0.6B:
-      su falso pase medido no llega al 10 % del despacho. Se acepta hasta 20 % solo para practicar el gate; en el
-      despacho no hay excepción: o el juez llega, o personas leen cada respuesta que el juez aprueba.
+      su falso pase medido no llega al 10 % que fija el kit. Se acepta hasta 20 % solo para practicar el gate; en el
+      despacho no hay excepción: el juez se calibra por κ contra los abogados y, si no llega, se cambia.
 
 gate:
   base: vigente        # contra qué se compara: vigente = la última que se promovió (corridas/VIGENTE; al empezar, rag9)
