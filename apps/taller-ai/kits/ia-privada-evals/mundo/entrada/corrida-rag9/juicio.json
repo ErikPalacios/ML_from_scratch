@@ -1,0 +1,7 @@
+{
+ "juez": {
+  "modelo": "Qwen3-4B-Q4_K_M.gguf",
+  "parametros": 4022468096
+ },
+ "rubrica": "00b7e48ea3a4c9ed084f279bb38c2ac2d018f7b406c9d6ad0f0a0abb676c1c2b"
+}

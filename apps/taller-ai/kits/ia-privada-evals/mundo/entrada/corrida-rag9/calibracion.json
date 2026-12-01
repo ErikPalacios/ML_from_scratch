@@ -1,0 +1,14 @@
+{
+ "acuerdo": 0.8970588235294118,
+ "falso_pase": 0.15789473684210525,
+ "falso_rechazo": 0.08163265306122448,
+ "juez": {
+  "modelo": "Qwen3-4B-Q4_K_M.gguf",
+  "parametros": 4022468096
+ },
+ "kappa": 0.7484143763213531,
+ "n": 68,
+ "pasa": true,
+ "reprobadas": 19,
+ "rubrica": "00b7e48ea3a4c9ed084f279bb38c2ac2d018f7b406c9d6ad0f0a0abb676c1c2b"
+}

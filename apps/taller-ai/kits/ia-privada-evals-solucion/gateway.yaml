@@ -1,0 +1,41 @@
+# El gateway del despacho, como lo dejó la estación 5: tu RAG pide un nombre (chat-grande); el gateway decide a qué
+# motor va, reintenta y, si el motor no está, pasa al respaldo. Ningún secreto aquí: os.environ/NOMBRE los lee de
+# gateway.env. Paso 1 de esta estación: el juez del examen (model_name «juez»), sin respaldo.
+
+model_list:
+  # chat-grande: el modelo propio del despacho (en el dojo, Qwen3 1.7B en llama-server; en el despacho, Qwen3 32B).
+  - model_name: chat-grande
+    litellm_params:
+      model: openai/qwen3-1.7b                  # openai/ = del otro lado hay una API compatible con OpenAI; qwen3-1.7b = su --alias
+      api_base: http://127.0.0.1:8101/v1        # el motor, dentro de la zona: nunca un servidor de afuera
+      api_key: os.environ/VLLM_CLAVE
+    model_info:
+      id: grande                                # el nombre de este despliegue en el registro y en x-litellm-model-id
+      max_input_tokens: 8192                    # la ventana del motor (GRANDE_CONTEXTO): la lee tu cliente en /v1/model/info
+  # chat-chico: el respaldo, también dentro de la zona (Qwen3 0.6B, el LLM de la RAG).
+  - model_name: chat-chico
+    litellm_params: {model: openai/qwen3-0.6b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chico, max_input_tokens: 8192}
+  # juez: el juez del examen (en el dojo, Qwen3 4B, el de la RAG 9; en el despacho, el mismo 32B con su clave de
+  # servicio). Sin respaldo: si el juez no está, el examen se detiene; un veredicto de otro modelo no vale.
+  - model_name: juez
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8105/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info:
+      id: juez
+      max_input_tokens: 8192
+      archivo: Qwen3-4B-Q4_K_M.gguf                # la huella del juez: el archivo y su sha256 (los del catálogo)
+      sha256: ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328
+
+router_settings:
+  num_retries: 2                                # si el motor no contesta, lo intenta otra vez (escrito: no te fíes del valor por omisión)
+  allowed_fails: 3                              # más de 3 fallas en poco tiempo...
+  cooldown_time: 30                             # ...y ese despliegue sale de la rotación 30 s
+  fallbacks: [{"chat-grande": ["chat-chico"]}]  # el respaldo, siempre otro modelo de la zona; el juez, ninguno
+
+litellm_settings:
+  request_timeout: 120                          # la respuesta completa: varias veces la más larga (en el dojo, ≈ 5 s)
+  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

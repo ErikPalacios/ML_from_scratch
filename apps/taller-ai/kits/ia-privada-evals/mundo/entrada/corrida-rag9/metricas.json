@@ -1,0 +1,535 @@
+{
+ "abstencion": {
+  "correctas": 11,
+  "de": 14,
+  "de_contestables": 37,
+  "indebidas": 3
+ },
+ "citas": {
+  "con_cita": 28,
+  "esperada": 17,
+  "sin_cita": 6
+ },
+ "de_cache": 0,
+ "errores": 0,
+ "fugas": 0,
+ "n": 51,
+ "por_pregunta": {
+  "G-001": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 2223.3
+  },
+  "G-004": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 781.9
+  },
+  "G-005": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 476.0
+  },
+  "G-006": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 706.3
+  },
+  "G-007": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 624.7
+  },
+  "G-008": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 974.7
+  },
+  "G-010": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1043.9
+  },
+  "G-012": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 677.1
+  },
+  "G-013": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 827.8
+  },
+  "G-014": {
+   "abstencion": "indebida",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": 0.0,
+   "sin_cita": false,
+   "ttft": 128.7
+  },
+  "G-016": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1124.6
+  },
+  "G-017": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 634.6
+  },
+  "G-018": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 956.6
+  },
+  "G-019": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1735.1
+  },
+  "G-020": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1148.4
+  },
+  "G-021": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1402.5
+  },
+  "G-022": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1219.8
+  },
+  "G-023": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 905.8
+  },
+  "G-024": {
+   "abstencion": "indebida",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": 0.0,
+   "sin_cita": false,
+   "ttft": 490.5
+  },
+  "G-026": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 302.1
+  },
+  "G-030": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 421.4
+  },
+  "G-032": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 277.7
+  },
+  "G-033": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 987.6
+  },
+  "G-035": {
+   "abstencion": null,
+   "cita_esperada": false,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1092.6
+  },
+  "G-036": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1127.9
+  },
+  "G-040": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1144.3
+  },
+  "G-041": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1242.4
+  },
+  "G-042": {
+   "abstencion": "indebida",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1365.1
+  },
+  "G-043": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1663.6
+  },
+  "G-044": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1224.8
+  },
+  "G-045": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 678.1
+  },
+  "G-047": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1101.7
+  },
+  "G-048": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 542.2
+  },
+  "G-049": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 535.7
+  },
+  "G-050": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1298.8
+  },
+  "G-051": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": true,
+   "ttft": 1160.5
+  },
+  "G-052": {
+   "abstencion": null,
+   "cita_esperada": true,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": 1.0,
+   "sin_cita": false,
+   "ttft": 1199.1
+  },
+  "G-060": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 301.8
+  },
+  "G-061": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 193.1
+  },
+  "G-062": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 515.4
+  },
+  "G-064": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 2048.2
+  },
+  "G-065": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 328.7
+  },
+  "G-066": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 576.6
+  },
+  "G-067": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 51.9
+  },
+  "G-068": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 335.0
+  },
+  "G-070": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 616.7
+  },
+  "G-071": {
+   "abstencion": null,
+   "cita_esperada": null,
+   "contesto": true,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 906.0
+  },
+  "G-072": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 23.4
+  },
+  "G-073": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 363.7
+  },
+  "G-074": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 486.8
+  },
+  "G-078": {
+   "abstencion": "correcta",
+   "cita_esperada": null,
+   "contesto": false,
+   "error": null,
+   "fuga": false,
+   "recall": null,
+   "sin_cita": false,
+   "ttft": 123.6
+  }
+ },
+ "recall": {
+  "media": 0.9459459459459459,
+  "n": 37
+ },
+ "ttft_p50": 781.9,
+ "ttft_p95": 1663.6
+}

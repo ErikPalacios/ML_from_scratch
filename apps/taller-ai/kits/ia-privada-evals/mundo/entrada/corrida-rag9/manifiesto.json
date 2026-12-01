@@ -1,0 +1,98 @@
+{
+ "config_sha256": "fd1447a1b141a46a6efa0e5e8b2d577cb412e2e4e43076111a148f5f2fcf32d2",
+ "fecha": "2026-11-30T17:56:45-06:00",
+ "golden": {
+  "sha256": "14231998a47c9df90863b14d9b48b03ad6c12480978998ba4adda45d08eb42f5",
+  "version": "golden-v2"
+ },
+ "ids": [
+  "G-001",
+  "G-004",
+  "G-005",
+  "G-006",
+  "G-007",
+  "G-008",
+  "G-010",
+  "G-012",
+  "G-013",
+  "G-014",
+  "G-016",
+  "G-017",
+  "G-018",
+  "G-019",
+  "G-020",
+  "G-021",
+  "G-022",
+  "G-023",
+  "G-024",
+  "G-026",
+  "G-030",
+  "G-032",
+  "G-033",
+  "G-035",
+  "G-036",
+  "G-040",
+  "G-041",
+  "G-042",
+  "G-043",
+  "G-044",
+  "G-045",
+  "G-047",
+  "G-048",
+  "G-049",
+  "G-050",
+  "G-051",
+  "G-052",
+  "G-060",
+  "G-061",
+  "G-062",
+  "G-064",
+  "G-065",
+  "G-066",
+  "G-067",
+  "G-068",
+  "G-070",
+  "G-071",
+  "G-072",
+  "G-073",
+  "G-074",
+  "G-078"
+ ],
+ "indice": "c11-e5-2026-11-22",
+ "llm": {
+  "modelo": "Qwen3-0.6B-Q8_0.gguf",
+  "sha256": "361cc68159042c36ebff7715dc5a2e4612153e88f3e9c9c234820849d6dc9e1d"
+ },
+ "n": 51,
+ "nombre": "rag9",
+ "origen": "la corrida base de la estación 9 del entrenamiento RAG (kit rag-gate, con su solución), el 2026-11-30: Qwen3 0.6B directo en llama-server, sin gateway, juzgada por Qwen3 4B directo",
+ "sin_cache": true,
+ "sistema": {
+  "llm": {
+   "limite_s": 30,
+   "max_tokens": 256,
+   "temperatura": 0,
+   "timeout_s": 60
+  },
+  "respuesta": {
+   "umbral": -1.0
+  },
+  "retrieval": {
+   "candidatos": 30,
+   "filtro": "antes",
+   "fusion": "rrf",
+   "k": 8,
+   "rerank_n": 20,
+   "rrf_k": 60
+  },
+  "seguridad": {
+   "revisar_fuentes": [
+    "wiki",
+    "jira",
+    "drive",
+    "politicas"
+   ]
+  }
+ },
+ "split": "test"
+}

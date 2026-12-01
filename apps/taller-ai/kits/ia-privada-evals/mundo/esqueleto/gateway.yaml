@@ -1,0 +1,31 @@
+# Paso 1: el gateway del despacho. Tu RAG pide un nombre (chat-grande); el gateway decide a qué motor va, reintenta
+# y, si el motor no está, pasa al respaldo. Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.
+
+model_list:
+  # chat-grande: el modelo propio del despacho (en el dojo, Qwen3 1.7B en llama-server; en el despacho, Qwen3 32B).
+  - model_name: chat-grande
+    litellm_params:
+      model: openai/qwen3-1.7b                  # openai/ = del otro lado hay una API compatible con OpenAI; qwen3-1.7b = su --alias
+      api_base: http://127.0.0.1:8101/v1        # el motor, dentro de la zona: nunca un servidor de afuera
+      api_key: os.environ/VLLM_CLAVE
+    model_info:
+      id: grande                                # el nombre de este despliegue en el registro y en x-litellm-model-id
+      max_input_tokens: 8192                    # la ventana del motor (GRANDE_CONTEXTO): la lee tu cliente en /v1/model/info
+  # chat-chico: el respaldo, también dentro de la zona (Qwen3 0.6B, el LLM de la RAG).
+  - model_name: chat-chico
+    litellm_params: {model: openai/qwen3-0.6b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chico, max_input_tokens: 8192}
+
+router_settings:
+  num_retries: 2                                # si el motor no contesta, lo intenta otra vez (escrito: no te fíes del valor por omisión)
+  allowed_fails: 3                              # más de 3 fallas en poco tiempo...
+  cooldown_time: 30                             # ...y ese despliegue sale de la rotación 30 s
+  fallbacks: [{"chat-grande": ["chat-chico"]}]  # el respaldo, siempre otro modelo de la zona
+
+litellm_settings:
+  request_timeout: 120                          # la respuesta completa: varias veces la más larga (en el dojo, ≈ 5 s)
+  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

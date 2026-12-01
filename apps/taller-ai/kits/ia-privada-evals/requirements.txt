@@ -1,0 +1,14 @@
+# Versiones fijadas: así el kit corre igual en tu Mac hoy y dentro de seis meses. Probado juntas el 2026-11-30.
+# El gateway del despacho: LiteLLM proxy 1.111.0, fijo (saca varias versiones por semana; no se sube sin volver a
+# correr verificar.py). extra_proxy trae Prisma, el cliente de su base; va fijo en 0.11.0 porque con la 0.15.0 que
+# pip elige solo, LiteLLM 1.111.0 no arranca (importa prisma.builder, que la 0.15 ya no trae).
+litellm[proxy,extra_proxy]==1.111.0
+prisma==0.11.0
+# Tu RAG: onnxruntime corre e5 y el reranker; tokenizers parte el texto en tokens (y cuenta los de Qwen3); numpy
+# guarda y compara los vectores; FastAPI y uvicorn son la API.
+onnxruntime==1.32.0
+numpy==2.5.5
+tokenizers==0.23.3
+pyyaml==6.0.4
+fastapi==0.165.0
+uvicorn==0.54.0
