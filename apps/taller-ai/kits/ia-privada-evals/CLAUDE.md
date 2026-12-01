@@ -1,41 +1,42 @@
-# Dojo de entrenamiento ML engineer's · IA Privada · Estación 5: Tu RAG, al despacho
+# Dojo de entrenamiento ML engineer's · IA Privada · Estación 6: El gate, con el modelo propio
 
-Este es un mini-proyecto de práctica. El despacho de abogados ya tiene su gateway (LiteLLM 1.111.0), su modelo propio y una zona de servicio sin salida a internet; aquí se lleva **el RAG del entrenamiento RAG** (el asistente interno del marketplace: su corpus, su índice, su retrieval, su API con citas y su golden set) a esa zona. **No se reconstruye el RAG**: lo que cambia es dónde y con qué corre. Se escriben la configuración del gateway, la **clave virtual** de tu RAG, el **cliente del despacho** (cuenta tokens con el tokenizer de Qwen3, lee la ventana del gateway, manda un seudónimo), la **medida** de cuánto agrega el gateway, el **inventario de la zona** y un **simulacro** con el motor grande caído. La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
+Este es un mini-proyecto de práctica. El despacho de abogados ya tiene su gateway (LiteLLM 1.111.0), su modelo propio, una zona sin salida a internet y, desde la estación 5, **el RAG del entrenamiento RAG** corriendo ahí. Aquí se lleva **el examen de la RAG 9** (el golden set, las métricas, el juez calibrado contra personas y la comparación pareada contra la base) a ese despacho: el juez pasa a ser un modelo **detrás del gateway**, con su clave de servicio y **sin respaldo**; el examen corre en la zona y **no arranca si su entorno podría salir**; y el gate gana tres reglas del despacho (**red**, **modelo** y **citas**). La base es `rag9`, la corrida vigente de la RAG 9 (Qwen3 0.6B directo, juzgado por el 4B directo); el candidato, tu RAG con chat-grande (Qwen3 1.7B). La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
 
-**Qué es de verdad y qué es distinto del despacho.** Todo lo que corre es de verdad: llama-server con Qwen3 1.7B (chat-grande) y Qwen3 0.6B (chat-chico, el respaldo), LiteLLM 1.111.0 con su base en Postgres (Docker), tu API con e5 y el reranker. Lo distinto: en el despacho chat-grande es Qwen3 32B en vLLM con 3 copias; la zona es una VLAN sin puerta de enlace con su firewall, y aquí es **sandbox-exec** de macOS (mundo/red/zona.sb); el corpus es el del marketplace (152 chunks), no los 30,000 expedientes. Dilo en una línea cada vez que muestres un número.
+**Qué es de verdad y qué es distinto del despacho.** Todo lo que corre es de verdad: llama-server con Qwen3 1.7B (chat-grande), 0.6B (chat-chico) y 4B (el juez), LiteLLM 1.111.0 con Postgres, tu API con e5 y el reranker, la zona (sandbox-exec). Lo distinto: en el despacho el juez es el mismo Qwen3 32B que contesta (con el razonamiento apagado y su clave de servicio), el examen son 200 preguntas de los abogados (aquí, 51 de test del marketplace), el gate usa un margen de −6 puntos (aquí −10: con 51 preguntas el ruido no deja proteger menos), y al juez lo calibran 100 respuestas de su propio modelo (aquí, 68 del 0.6B: no cubren al 1.7B). Dilo en una línea cada vez que muestres un número.
 
 ## Qué es cada cosa
 
 | Carpeta o archivo | Qué es | ¿Se toca? |
 |---|---|---|
-| `mundo/` | `motores.py` (los dos llama-server en la zona, 8101 y 8104, y Postgres en 5434), `red.py` (correr algo en la zona, probar la pared, ver el registro de salidas), `red/zona.sb` (el perfil de sandbox-exec), `red/sitecustomize.py` (el registro: anota en `.taller/salidas.log` cada intento de un Python de la zona de salir y lo corta), `gateway.py` (arranca tu gateway en la zona, log en `.taller/gateway.log`), `api.py` (arranca tu API en la zona, log en `.taller/api.log`), `entrada/` (corpus, directorio y golden set del RAG), `modelos.json`, `modelos.py`, `crear.py`, `preparar.py`, `reiniciar.py`, `comun.py` y el esqueleto. | **No.** |
-| `motores.env` | Cómo se sirve cada motor: modelo, HOST, puerto, contexto, razonamiento y la clave de los motores. | Solo si un arreglo lo pide. |
-| `config.yaml` | Tu RAG (retrieval, prompt, citas, la API). | No. |
-| `pipeline/api.py`, `llm.py` y lo demás del RAG | Tu RAG ya hecho. `api.py` es la versión del despacho: crea su cliente con `despacho.cliente_para(persona)` y su evento `fin` dice qué modelo contestó (`modelo`) y si hubo respaldo (`respaldos`). `llm.py` guarda las cabeceras de cada respuesta. | No. |
-| `gateway.env`, `gateway.yaml` | El gateway: sus variables y su configuración. | **Sí** (paso 1). |
-| `pipeline/claves.py` | La clave «rag» en el gateway y `rag.env`. | **Sí** (paso 2). |
-| `pipeline/despacho.py` | El cliente del despacho. | **Sí** (paso 3). |
-| `pipeline/medir.py` | Directo al motor contra por el gateway. | **Sí** (paso 4). |
-| `pipeline/inventario.py` | El inventario de la zona. | **Sí** (paso 5). |
-| `pipeline/respaldo.py` | El simulacro: se cae el grande. | **Sí** (paso 6). |
-| `rag.env` | La clave de tu RAG y la sal de los seudónimos. Secretos de práctica: no los pegues en el chat ni en otro lado. | Lo escribe `claves.py`. |
-| `resultados/` | `medir.json`, `inventario.json`, `respaldo.json`. | Lo escribe tu código. |
+| `mundo/` | `motores.py` (los tres llama-server en la zona: 8101, 8104 y el juez en 8105; y Postgres en 5434), `red.py` (correr algo en la zona, probar la pared, ver el registro de salidas), `red/` (la zona y su registro), `gateway.py`, `api.py`, `entrada/` (corpus, directorio, golden set, `calificaciones.jsonl` y `corrida-rag9/`), `modelos.json`, `modelos.py`, `crear.py`, `preparar.py`, `reiniciar.py`, `comun.py` y el esqueleto. | **No.** |
+| `motores.env`, `gateway.env` | Los motores y las variables del gateway. | Solo si un arreglo lo pide. |
+| `gateway.yaml` | El gateway de la estación 5. | **Sí** (paso 1: el juez). |
+| `config.yaml` | Tu RAG y, desde `evals`, el examen: split, umbrales del juez y reglas del gate. | Solo `juez.excepcion_dojo` (paso 2) o si un arreglo lo pide. **Nunca** `juez.falso_pase_max` (el tope del despacho, 0.10) ni los umbrales del gate. |
+| `pipeline/` del RAG y de la estación 5 (`api.py`, `llm.py`, `claves.py`, `despacho.py`, `inventario.py`, …) | Tu RAG en el despacho, ya hecho. | No. |
+| `pipeline/correr.py`, `metricas.py`, `juez.py`, `gate.py` | El examen de la RAG 9 en versión despacho, dado: `correr.py` revisa el entorno antes de la primera pregunta y anota qué modelo contestó; `juez.py` trae `Juez` (directo a un motor) y `calibrar`/`juzgar`; `gate.py` agrega las reglas de `reglas_despacho.py` y la excepción escrita del juez. | No. |
+| `pipeline/clave_juez.py` | La clave «juez» y `juez.env`. | **Sí** (paso 1). |
+| `pipeline/juez_despacho.py` | El juez por el gateway: su identidad con huella, la prueba de cada veredicto, calibrar, recalificar la base. | **Sí** (paso 2). |
+| `pipeline/guardas_red.py` | El entorno del examen y la guarda de salida. | **Sí** (paso 3). |
+| `pipeline/reglas_despacho.py` | Las reglas red, modelo y citas del gate. | **Sí** (paso 4). |
+| `corridas/` | `rag9/` (la base), tus exámenes, `calibracion.json`, `VIGENTE`, `historial.jsonl`. | Lo escribe el código. A mano, nunca: una corrida no se edita. |
+| `juez.env`, `rag.env` | Las claves del juez y de tu RAG. Secretos de práctica: no los pegues en el chat. | Los escriben `clave_juez.py` y `claves.py`. |
 | `verificar.py` | Los 10 checks de «listo». | No. |
-| `romper.py` | Mete fallas en `gateway.env`, `motores.env`, `rag.env` o en la clave «rag» del gateway. Nunca en `pipeline/` ni en `gateway.yaml`. | No. Y no leas su código para adivinar una falla escondida. |
+| `romper.py` | Mete fallas en `gateway.yaml`, `juez.env`, `motores.env`, `config.yaml`, la clave «juez» o un motor. Nunca en `pipeline/` ni en `corridas/`. | No. Y no leas su código para adivinar una falla escondida. |
 | `GUION.md` / `OBJETIVOS.md` | El paso a paso (Construir con ayuda) y solo los objetivos (Construir solo). | No. |
 | `taller/progreso.json`, `BITACORA.md` | El registro de las rondas. | Sí, tú los mantienes (ver abajo). |
 
 ## Cómo se trabaja
 
 - Responde en español neutro, de tú, directo y sin relleno. Términos técnicos en inglés la primera vez, con su explicación y una analogía.
-- Explica siempre el **por qué**. Cuando algo en el dojo es distinto del despacho (un 1.7B en vez de un 32B, sandbox-exec en vez de una VLAN, 14 preguntas de dev en vez de un examen de 200), dilo en una línea.
-- Nunca inventes salidas: si no corriste algo, di que no lo corriste. Un tiempo medido en la Mac nunca se presenta como el del despacho.
+- Explica siempre el **por qué**. Cuando algo en el dojo es distinto del despacho, dilo en una línea.
+- Nunca inventes salidas ni veredictos: si no corriste algo, di que no lo corriste. El 1.7B y el juez de 4B se equivocan: dilo tal cual y lee con la persona las preguntas que cambiaron de veredicto y las que salieron sin cita.
 - Todo corre con el Python del entorno: `source .venv/bin/activate` y después `python …`.
-- **Lo del despacho corre en la zona.** Los motores, el gateway y la API ya se lanzan dentro (`mundo/motores.py`, `mundo/gateway.py`, `mundo/api.py`). Lo que mide o habla con el despacho también: `python mundo/red.py correr -- python pipeline/medir.py` (y `respaldo.py`). El inventario se corre desde afuera, como quien audita: `python pipeline/inventario.py`.
-- Antes de correr algo que cambia el estado (`python mundo/motores.py arrancar|parar`, `python mundo/gateway.py arrancar|parar`, `python mundo/api.py arrancar|parar`, `python pipeline/claves.py`, `pipeline/medir.py`, `pipeline/respaldo.py`, `python mundo/reiniciar.py`, `python romper.py`), dilo. Lo que solo lee (`python verificar.py`, `python mundo/motores.py estado|log`, `python mundo/gateway.py estado|log`, `python mundo/red.py probar|salidas`, `python pipeline/claves.py --ver`, `python pipeline/inventario.py`, `python pipeline/preguntar.py …`, `curl` al gateway) se puede correr directo.
-- **Las claves.** La maestra solo vive en `gateway.env` y solo la usan los scripts de administración; la de los motores, en `motores.env` y `gateway.env`. Nunca escribas ninguna de las dos en `rag.env`, en el chat ni en un comando que se vaya a pegar en la página. Al mostrar una clave, solo sus primeros caracteres.
-- **Nada sale del despacho.** Ningún modelo, respaldo ni herramienta que apunte fuera de 127.0.0.1, aunque «sea solo por si acaso». Si algo intenta salir, se busca por qué, no se abre la pared.
-- El gateway tarda ≈ 1 minuto en arrancar (LiteLLM importa mucho); la primera vez, ≈ 2 (crea sus tablas). No es un error.
+- **Lo que habla con el juez o examina corre en la zona**: `python mundo/red.py correr -- python pipeline/juez_despacho.py calibrar`, `… recalificar rag9`, `… python pipeline/gate.py examen <nombre>`. Lo que solo lee corridas (`python pipeline/gate.py <corrida>`, `pipeline/metricas.py`, `pipeline/reglas_despacho.py`) corre afuera.
+- Antes de correr algo que cambia el estado (`mundo/motores.py`, `mundo/gateway.py`, `mundo/api.py arrancar|parar`, `pipeline/clave_juez.py`, `pipeline/claves.py`, calibrar, recalificar, un examen, `pipeline/gate.py promover`, `mundo/reiniciar.py`, `romper.py`), dilo. Lo que solo lee (`verificar.py`, `pipeline/gate.py <corrida>`, `pipeline/metricas.py`, `pipeline/reglas_despacho.py`, `pipeline/clave_juez.py --ver`, `mundo/red.py probar|salidas`, `pipeline/preguntar.py`) se puede correr directo.
+- **Los umbrales se fijan antes de ver el resultado.** Si el juez no llega al tope del despacho (falso pase ≤ 10 %), no se sube el tope: se escribe `juez.excepcion_dojo` con su tope (a lo más 0.20) y su motivo, y la decisión del gate lo dice. Un gate que bloquea es una respuesta, no un error.
+- **Las claves.** La maestra solo la usan los scripts de administración; la de los motores, nadie más que el gateway. Al mostrar una clave, solo sus primeros caracteres.
+- **Nada sale del despacho.** Ningún juez, modelo, respaldo ni herramienta que apunte fuera de 127.0.0.1, aunque «sea solo para comparar». Si algo intenta salir, se busca por qué, no se abre la pared.
+- El gateway tarda ≈ 1 a 2 minutos en arrancar. Un examen completo, ≈ 3 minutos. No es un error.
 - Al terminar la sesión: `python mundo/api.py parar`, `python mundo/gateway.py parar` y `python mundo/motores.py parar`.
 - Sigue el prompt de la ronda que te pegaron: en Construir solo y en Romper solo **no das código ni pistas** salvo que la persona se rinda.
 
@@ -46,7 +47,7 @@ Al terminar cada paso, objetivo o falla, agrega una entrada en los dos archivos:
 `BITACORA.md`, legible en el celular:
 
 ```markdown
-## 2026-12-01 10:42 · Construir con ayuda · paso 4 (medir)
+## 2026-12-01 10:42 · Construir con ayuda · paso 5 (el examen)
 - **Hice:** …
 - **Medí:** … (números reales que salieron, medidos en tu Mac)
 - **Sigue:** …
@@ -56,7 +57,7 @@ Al terminar cada paso, objetivo o falla, agrega una entrada en los dos archivos:
 
 ```json
 {
-  "estacion": "ia-privada-rag",
+  "estacion": "ia-privada-evals",
   "rondas": {
     "guiado":       { "estado": "en_curso", "inicio": "2026-12-01T10:05:12-06:00", "fin": null },
     "solo":         { "estado": "pendiente", "inicio": null, "fin": null, "pistas": 0 },
@@ -64,10 +65,10 @@ Al terminar cada paso, objetivo o falla, agrega una entrada en los dos archivos:
     "romper_solo":  { "estado": "pendiente", "fallas": [] }
   },
   "bitacora": [
-    { "fecha": "2026-12-01T10:42:30-06:00", "ronda": "guiado", "paso": "medir", "hice": "…", "medi": "…", "sigue": "…" }
+    { "fecha": "2026-12-01T10:42:30-06:00", "ronda": "guiado", "paso": "examen", "hice": "…", "medi": "…", "sigue": "…" }
   ],
   "verificaciones": [
-    { "fecha": "2026-12-01T10:41:02-06:00", "pasan": ["mundo", "entorno"], "fallan": [] }
+    { "fecha": "2026-12-01T10:41:02-06:00", "pasan": ["mundo", "despacho"], "fallan": [] }
   ]
 }
 ```

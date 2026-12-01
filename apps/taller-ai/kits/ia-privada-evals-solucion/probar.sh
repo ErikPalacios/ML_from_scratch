@@ -169,17 +169,24 @@ for n, d, que in ((51, 0.10, "dojo (51)"), (51, len(j) / 51, "dojo, con lo que c
     se = math.sqrt(d / n); print(f"{que:<28} se ≈ {se * 100:.1f} puntos · margen mínimo (1.645 + 0.842) × se ≈ {2.487 * se * 100:.1f} puntos")
 EOF
 py "pc ram" <<'EOF'
-# La memoria (RSS) de cada pieza del despacho en tu Mac, con todo arriba y después del examen.
-import subprocess
+# La memoria de cada pieza del despacho en tu Mac, con todo arriba y después del examen: RSS (lo residente, con los
+# pesos que el motor mapeó del disco) y footprint (lo propio del proceso, sin las páginas que se pueden volver a leer
+# del archivo). macOS saca de la memoria los pesos de un motor que no se usa: su RSS baja sin que el motor se caiga.
+import re, subprocess
 from pathlib import Path
-total = 0
+def foot(pid):
+    t = subprocess.run(["footprint", "-p", pid], capture_output=True, text=True).stdout
+    m = re.search(r"Footprint: ([\d.]+) (KB|MB|GB)", t)
+    return float(m.group(1)) * {"KB": 1 / 1024, "MB": 1, "GB": 1024}[m.group(2)] if m else 0.0
+total = tf = 0
 for n, que in (("grande", "motor grande (Qwen3 1.7B Q4_K_M)"), ("chico", "motor chico (Qwen3 0.6B Q8_0)"), ("juez", "motor del juez (Qwen3 4B Q4_K_M)"),
                ("gateway", "gateway (LiteLLM 1.111.0)"), ("api", "API del RAG (uvicorn, con e5 y el reranker)")):
     pid = Path(f".taller/{n}.pid").read_text().strip()
     kb = int(subprocess.run(["ps", "-o", "rss=", "-p", pid], capture_output=True, text=True).stdout.strip() or 0)
-    total += kb
-    print(f"{que:<46} {kb / 1024:7.0f} MB")
-print(f"{'total (sin Postgres, que vive en Docker)':<46} {total / 1024:7.0f} MB")
+    f = foot(pid)
+    total, tf = total + kb, tf + f
+    print(f"{que:<46} RSS {kb / 1024:6.0f} MB · footprint {f:6.0f} MB")
+print(f"{'total (sin Postgres, que vive en Docker)':<46} RSS {total / 1024:6.0f} MB · footprint {tf:6.0f} MB")
 EOF
 
 # todo

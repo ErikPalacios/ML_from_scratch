@@ -119,8 +119,8 @@ def decidir(candidata: str, base: str | None = None) -> dict:
         if not calibrado and exc.get("motivo") and cal["kappa"] >= cj["kappa_min"] and cal["falso_pase"] <= float(exc.get("falso_pase_max", -1)):
             excepcion = {"falso_pase_max": float(exc["falso_pase_max"]), "motivo": str(exc["motivo"]).strip(), "falso_pase": cal["falso_pase"], "tope": tope}
         ok_juez = regla("juez", (calibrado or excepcion is not None) and mismo,
-                        f"{cal['juez']['modelo']} (por {cal['juez'].get('gateway', 'el motor directo')}): kappa {cal['kappa']:.2f} (≥ {cj['kappa_min']}), "
-                        f"falso pase {cal['falso_pase']:.1%} (≤ {tope:.0%})"
+                        f"{cal['juez']['modelo']} ({'por el gateway' if cal['juez'].get('gateway') else 'directo al motor'}): kappa {cal['kappa']:.2f} "
+                        f"(mínimo {cj['kappa_min']}), falso pase {cal['falso_pase']:.1%} (tope {tope:.0%})"
                         + ("" if calibrado else (f" · sin calibrar para el despacho: sigue con la EXCEPCIÓN del dojo (≤ {excepcion['falso_pase_max']:.0%}): "
                                                  f"«{excepcion['motivo'][:140]}»" if excepcion else " · no está calibrado: no se le cree"))
                         + ("" if mismo else " · las corridas no las calificó este juez con esta rúbrica: vuelve a juzgarlas (juez_despacho.py recalificar)"))
