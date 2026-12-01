@@ -68,7 +68,7 @@
         "formula": "error = (tokens según tiktoken − tokens según el tokenizer del modelo) ÷ tokens según el tokenizer del modelo; en el total y chunk por chunk",
         "ref": {
           "cuenta": "≈ 1.34 M chunks de 1,000 tokens; la ficha dice que los 1.33–1.61 tokens por palabra salieron de tokenizers de OpenAI, no del de Qwen3",
-          "valor": "si el español legal se porta como el del marketplace (no medido), un chunk que tiktoken cuenta como 1,000 puede ser de ≈ 1,220 tokens de Qwen3: el chunker y el prompt tienen que contar con el tokenizer del modelo"
+          "valor": "si el español legal se porta como el del marketplace (no medido): en el total, tiktoken se equivoca poco (-3.2%); en el peor chunk del marketplace (-18%), uno que tiktoken cuenta como 1,000 sería de ≈ 1,220 tokens de Qwen3: el chunker y el prompt tienen que contar con el tokenizer del modelo"
         },
         "taller": {
           "cuenta": "los 152 chunks del corpus, contados con el tokenizer de Qwen3 (local) y con /utils/token_counter del gateway (tiktoken)",
@@ -167,7 +167,7 @@
           "cuenta": "las 14 preguntas de dev, directo al motor grande y por el gateway, en la zona",
           "valor": "+69.9 ms de mediana (de +19 a +170), el 4.3% del TTFT directo (1,607 ms). La cabecera <code>x-litellm-overhead-duration-ms</code> dice 4.4 ms"
         },
-        "decide": "En la Mac el gateway se lleva ≈ 70 ms, arriba de los 20 del presupuesto, y su propia cabecera dice 4.4: la cabecera no cuenta todo. No se ajusta nada a mano: el número del despacho se mide en su servidor con esta misma prueba, y si pasa de 20 se corrige el presupuesto o se busca a dónde se va.",
+        "decide": "En la Mac el gateway se lleva ≈ 70 ms, arriba de los 20 del presupuesto, y su propia cabecera dice 4.4. La cabecera mide el trabajo propio de LiteLLM alrededor de la llamada al motor, hasta el primer pedazo de la respuesta; no el resto del streaming, porque las cabeceras salen antes del cuerpo. Lo demás no se desglosó. No se ajusta nada a mano: el número del despacho se mide en su servidor con esta misma prueba, y si pasa de 20 se corrige el presupuesto o se busca a dónde se va.",
         "conceptos": [
           "gateway",
           "ttft",
@@ -286,7 +286,7 @@
       "id": "pausa",
       "termino": "Reintentos y pausa",
       "en": "num_retries, allowed_fails, cooldown_time",
-      "def": "Si un motor falla, el gateway lo reintenta (num_retries); si falla varias veces, lo saca de la rotación unos segundos (cooldown_time) antes de volver a probarlo.",
+      "def": "Si un motor falla, el gateway lo reintenta (num_retries); si falla más de allowed_fails veces en un minuto, lo saca de la rotación unos segundos (cooldown_time) antes de volver a probarlo.",
       "analogia": "Como el mesero que, si la cocina no contesta, insiste un par de veces y luego lleva las órdenes a la otra cocina un rato antes de volver a probar.",
       "importa": "La primera pregunta con el grande caído paga los reintentos (en el dojo, 5.3 s al primer token); las siguientes van directo al chico. Al volver, el grande espera su pausa (28.3 s).",
       "trampa": "Creer que con el motor de vuelta todo vuelve al instante: durante la pausa sigue contestando el chico. Un simulacro espera a que conteste el grande antes de darse por terminado."
@@ -378,17 +378,17 @@
       "en": "telemetry, phone home, LITELLM_OFFLINE_MODE",
       "def": "Lo que un programa manda solo a sus autores, o baja de internet sin que se lo pidas: estadísticas de uso, avisos de versión, tablas de precios.",
       "analogia": "Como la app del celular que «busca actualizaciones» cada vez que la abres, aunque no le pidas nada.",
-      "importa": "LiteLLM 1.111.0 sin LITELLM_LOCAL_MODEL_COST_MAP ni LITELLM_OFFLINE_MODE intenta bajar de GitHub su tabla de precios cada vez que arranca: 3 intentos. Con las dos, ninguno.",
+      "importa": "LiteLLM 1.111.0 sin LITELLM_LOCAL_MODEL_COST_MAP ni LITELLM_OFFLINE_MODE intenta bajar de GitHub su tabla de precios cada vez que arranca: 3 intentos. Con cualquiera de las dos, ninguno; en el despacho van las dos, porque LITELLM_OFFLINE_MODE además cubre otros catálogos.",
       "trampa": "Borrarlas porque «no hacen nada» (en una laptop todo contesta igual). Y creer que con unas variables ya no sale nada: lo prueba la pared con su registro."
     },
     {
       "id": "seudonimo",
-      "termino": "Seudónimo con sal",
-      "en": "pseudonymization, salted hash, user",
-      "def": "Un nombre falso fijo para cada persona: u- más 16 caracteres del sha256 de (sal + correo). La sal es un secreto que solo tiene tu RAG, en rag.env.",
+      "termino": "Seudónimo con un secreto",
+      "en": "pseudonymization, pepper, keyed hash (HMAC), user",
+      "def": "Un nombre falso fijo para cada persona: u- más 16 caracteres del sha256 de (secreto + correo). El secreto solo lo tiene tu RAG; en rag.env se llama SAL.",
       "analogia": "Como el número de muestra de un laboratorio: el laboratorio sabe que dos muestras son de la misma persona, no sabe de quién.",
       "importa": "El gateway lo recibe en el campo user y lo anota en su registro: se puede contar cuánto pregunta cada persona y cuidar su cuota sin guardar correos.",
-      "trampa": "Un hash sin sal: con la lista de correos del despacho, cualquiera calcula el hash de cada uno y deshace el seudónimo. Y cambiar la sal: el registro deja de juntar a la misma persona."
+      "trampa": "Llamarlo «sal» y tratarlo como tal. Una sal de contraseñas no es secreta; esto sí lo es: en rigor es un «pepper», o la clave de un HMAC (la guía de OWASP para guardar contraseñas lo explica en «Peppering»). El archivo lo sigue llamando SAL, y el nombre se queda. Sin el secreto, con la lista de correos del despacho cualquiera calcula el hash de cada uno y deshace el seudónimo. Con el secreto también se deshace: por eso un seudónimo sigue siendo dato personal, y el secreto se guarda como una clave. Y si cambia, el registro deja de juntar a la misma persona."
     },
     {
       "id": "registro",
@@ -444,7 +444,7 @@
       },
       {
         "archivo": "pipeline/claves.py",
-        "hace": "Paso 2: la clave virtual «rag» con el modelo y su respaldo y su cuota, y <code>rag.env</code> (con la sal de los seudónimos)."
+        "hace": "Paso 2: la clave virtual «rag» con el modelo y su respaldo y su cuota, y <code>rag.env</code> (con el secreto de los seudónimos, <code>SAL</code>)."
       },
       {
         "archivo": "pipeline/despacho.py",
@@ -593,7 +593,7 @@
         "tokenizer",
         "ventana"
       ],
-      "explica": "<b>gateway.env</b>: la clave maestra (<code>sk-</code>, larga), la base (el Postgres del despacho en :5434), la clave de los motores y dónde escucha el gateway (127.0.0.1:4000). Y tres variables para trabajar sin internet: <code>LITELLM_LOCAL_MODEL_COST_MAP=True</code> (la tabla de precios del paquete, no la de GitHub), <code>LITELLM_OFFLINE_MODE=true</code> (lo demás que buscaría solo) y <code>LITELLM_TELEMETRY_DISABLED=true</code>, un veto: en la 1.111.0 la telemetría viene apagada, y esta variable la deja apagada aunque alguien la prenda desde la interfaz. <b>gateway.yaml</b>: <code>chat-grande</code> va a <code>openai/qwen3-1.7b</code> en <code>http://127.0.0.1:8101/v1</code> (<code>openai/</code> dice «del otro lado hay una API compatible con OpenAI», que es lo que habla llama-server), con <code>model_info.id: grande</code> y <code>max_input_tokens: 8192</code>, la ventana que leerá tu cliente; <code>chat-chico</code>, lo mismo en :8104. <code>router_settings</code>: 2 reintentos, pausa de 30 s y el respaldo <code>chat-grande → chat-chico</code>. <code>litellm_settings</code>: timeout de 120 s y el registro sin texto. Ningún secreto escrito: <code>os.environ/NOMBRE</code> los lee de <code>gateway.env</code>. <code>python mundo/gateway.py arrancar</code> lo lanza dentro de la zona (≈ 82 s la primera vez: crea sus tablas). Después, dos cosas que va a necesitar tu cliente: el gateway <b>no</b> tiene <code>/tokenize</code> ni <code>/props</code> (los de llama-server con los que tu RAG contaba tokens y leía la ventana), y su <code>/utils/token_counter</code> cuenta con tiktoken.",
+      "explica": "<b>gateway.env</b>: la clave maestra (<code>sk-</code>, larga), la base (el Postgres del despacho en :5434), la clave de los motores y dónde escucha el gateway (127.0.0.1:4000). Y tres variables para trabajar sin internet: <code>LITELLM_LOCAL_MODEL_COST_MAP=True</code> (la tabla de precios del paquete, no la de GitHub) y <code>LITELLM_OFFLINE_MODE=true</code> (cualquiera de las dos basta para que no intente bajar esa tabla; la segunda además cubre otros catálogos que buscaría solo: por eso van las dos) y <code>LITELLM_TELEMETRY_DISABLED=true</code>, el seguro: en la 1.111.0 la telemetría ya viene apagada por omisión, y esta variable fuerza el consentimiento a «apagado». <b>gateway.yaml</b>: <code>chat-grande</code> va a <code>openai/qwen3-1.7b</code> en <code>http://127.0.0.1:8101/v1</code> (<code>openai/</code> dice «del otro lado hay una API compatible con OpenAI», que es lo que habla llama-server), con <code>model_info.id: grande</code> y <code>max_input_tokens: 8192</code>, la ventana que leerá tu cliente; <code>chat-chico</code>, lo mismo en :8104. <code>router_settings</code>: 2 reintentos, pausa de 30 s y el respaldo <code>chat-grande → chat-chico</code>. <code>litellm_settings</code>: timeout de 120 s y el registro sin texto. Ningún secreto escrito: <code>os.environ/NOMBRE</code> los lee de <code>gateway.env</code>. <code>python mundo/gateway.py arrancar</code> lo lanza dentro de la zona (≈ 82 s la primera vez: crea sus tablas). Después, dos cosas que va a necesitar tu cliente: el gateway <b>no</b> tiene <code>/tokenize</code> ni <code>/props</code> (los de llama-server con los que tu RAG contaba tokens y leía la ventana), y su <code>/utils/token_counter</code> cuenta con tiktoken.",
       "codigo": [
         {
           "lang": "bash",
@@ -641,7 +641,7 @@
         },
         {
           "code": "MAESTRA=$(grep ^LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\ncurl -s -D - -o /dev/null http://127.0.0.1:4000/v1/chat/completions -H \"Authorization: Bearer $MAESTRA\" \\\n  -H \"Content-Type: application/json\" -d '{\"model\": \"chat-grande\", \"messages\": [{\"role\": \"user\", \"content\": \"¿Qué es un reembolso?\"}], \"max_tokens\": 8}' \\\n  | grep -iE \"^(HTTP|x-litellm-)\"",
-          "nota": "Las cabeceras <code>x-litellm-…</code> dicen qué despliegue contestó (<code>model-id: grande</code>), cuántos reintentos y respaldos hubo, y cuánto dice el gateway que agregó (aquí 28 ms, la primera pregunta después de arrancar). Tu cliente las va a leer en el paso 3.",
+          "nota": "Las cabeceras <code>x-litellm-…</code> dicen qué despliegue contestó (<code>model-id: grande</code>), cuántos reintentos y respaldos hubo, y cuánto dice el gateway que agregó (aquí 28 ms, la primera pregunta después de arrancar): su trabajo propio alrededor de la llamada al motor, hasta el primer pedazo de la respuesta. Tu cliente las va a leer en el paso 3.",
           "donde": "mac",
           "salida": "HTTP/1.1 200 OK\nx-litellm-model-id: grande\nx-litellm-model-api-base: http://127.0.0.1:8101/v1\nx-litellm-version: 1.111.0\nx-litellm-overhead-duration-ms: 28.1279\nx-litellm-model-group: chat-grande\nx-litellm-attempted-retries: 0\nx-litellm-attempted-fallbacks: 0"
         },
@@ -698,7 +698,7 @@
         "respaldo",
         "seudonimo"
       ],
-      "explica": "<code>REGLAS</code>: lo que puede la clave «rag»: <code>chat-grande</code> <b>y</b> <code>chat-chico</code> (sin el respaldo, el gateway se lo salta), 60 peticiones y 200,000 tokens por minuto. <code>clave()</code> habla con el gateway con la maestra (es una tarea de administración): si la clave de <code>rag.env</code> existe, la actualiza (<code>/key/update</code>); si no, la crea (<code>/key/generate</code>). Si ya hay una «rag» que <code>rag.env</code> no tiene, la borra y crea otra: LiteLLM no deja dos claves con el mismo alias, y del gateway no se recupera una clave (guarda su hash). Eso es rotarla. <code>escribir_rag_env()</code> deja <code>LLM_URL</code> (el gateway), <code>CLAVE</code> (la virtual), <code>ALIAS</code> (chat-grande: el nombre, no el motor) y <code>SAL</code>, la sal de los seudónimos del paso 3: se crea una vez y se conserva. Ni la maestra ni la clave de los motores salen de sus archivos.",
+      "explica": "<code>REGLAS</code>: lo que puede la clave «rag»: <code>chat-grande</code> <b>y</b> <code>chat-chico</code> (sin el respaldo, el gateway se lo salta), 60 peticiones y 200,000 tokens por minuto. <code>clave()</code> habla con el gateway con la maestra (es una tarea de administración): si la clave de <code>rag.env</code> existe, la actualiza (<code>/key/update</code>); si no, la crea (<code>/key/generate</code>). Si ya hay una «rag» que <code>rag.env</code> no tiene, la borra y crea otra: LiteLLM no deja dos claves con el mismo alias, y del gateway no se recupera una clave (guarda su hash). Eso es rotarla. <code>escribir_rag_env()</code> deja <code>LLM_URL</code> (el gateway), <code>CLAVE</code> (la virtual), <code>ALIAS</code> (chat-grande: el nombre, no el motor) y <code>SAL</code>, el secreto de los seudónimos del paso 3 (se llama sal, pero es secreto: el paso 3 explica la diferencia): se crea una vez y se conserva. Ni la maestra ni la clave de los motores salen de sus archivos.",
       "codigo": [
         {
           "lang": "python",
@@ -716,7 +716,7 @@
         },
         {
           "code": "python pipeline/claves.py      # otra vez",
-          "nota": "Se puede correr las veces que quieras: actualiza la misma clave y conserva la sal.",
+          "nota": "Se puede correr las veces que quieras: actualiza la misma clave y conserva el secreto de los seudónimos.",
           "donde": "mac",
           "salida": "✓ clave «rag»: sk-OjA… · modelos ['chat-grande', 'chat-chico'] · rpm 60 · tpm 200,000\n✓ rag.env escrito: LLM_URL=http://127.0.0.1:4000/v1 · ALIAS=chat-grande · SAL conservada (la clave completa solo vive ahí)"
         },
@@ -728,7 +728,7 @@
         },
         {
           "code": "cat rag.env      # recortado",
-          "nota": "La clave completa y la sal solo viven en este archivo.",
+          "nota": "La clave completa y el secreto de los seudónimos solo viven en este archivo.",
           "donde": "mac",
           "salida": "# Cómo se conecta tu RAG al gateway (lo escribe pipeline/claves.py). Nunca la maestra ni la de los motores.\nLLM_URL=http://127.0.0.1:4000/v1\nCLAVE=sk-OjA…\nALIAS=chat-grande\n# La sal del seudónimo de cada persona (el «user» que ve el gateway): secreta y fija\nSAL=ea29…"
         },
@@ -751,7 +751,7 @@
           "salida": "✓ claves    «rag» sk-OjA… · modelos chat-grande y chat-chico · rpm 60 · tpm 200,000 · no es la maestra ni la de los motores · no crea claves · el motor la rechaza (401)\n\n1/1 en verde"
         }
       ],
-      "verifica": "<code>verificar.py claves</code> en verde: <code>rag.env</code> apunta al gateway con la clave «rag» (no la maestra ni la de los motores) y una sal; la clave puede usar chat-grande y chat-chico, tiene su cuota, no crea claves y el motor la rechaza.",
+      "verifica": "<code>verificar.py claves</code> en verde: <code>rag.env</code> apunta al gateway con la clave «rag» (no la maestra ni la de los motores) y el secreto de los seudónimos; la clave puede usar chat-grande y chat-chico, tiene su cuota, no crea claves y el motor la rechaza.",
       "ojo": "«Mínimo privilegio» incluye el respaldo. Una clave solo con chat-grande pasa todas las pruebas mientras el grande esté arriba, y falla el día que se cae.",
       "en_pagina": {
         "conceptos": [
@@ -773,7 +773,7 @@
         "razonamiento",
         "ttft"
       ],
-      "explica": "<code>contador()</code> carga el <code>tokenizer.json</code> de Qwen3 una sola vez por proceso (con la biblioteca tokenizers): es el mismo de toda la familia Qwen3, así que cuenta igual que el motor sin preguntarle. <code>seudonimo(persona)</code> = <code>u-</code> + los primeros 16 caracteres hexadecimales de sha256(SAL + correo). <code>ventana_de(modelos)</code> recibe lo que contesta <code>/v1/model/info</code> <b>con la clave de tu RAG</b>, que solo trae los modelos que esa clave puede usar (el que pide y su respaldo), y devuelve el <b>menor</b> <code>max_input_tokens</code>; si alguno no lo dice, error: una ventana no se adivina. <code>ClienteDespacho</code> hereda el cliente de tu RAG (<code>llm.Cliente</code>, que lee <code>rag.env</code>) y cambia lo que el gateway no tiene: <code>contar_tokens()</code>, <code>ventana()</code> (se pide una vez), el campo <code>user</code> con el seudónimo en cada petición, y <code>modelo_real</code> y <code>respaldos</code>, leídos de las cabeceras <code>x-litellm-model-id</code> y <code>x-litellm-attempted-fallbacks</code>. <code>pipeline/api.py</code> (dado) crea uno por pregunta con <code>cliente_para(persona)</code>, y <code>python mundo/api.py arrancar</code> la sube dentro de la zona.",
+      "explica": "<code>contador()</code> carga el <code>tokenizer.json</code> de Qwen3 una sola vez por proceso (con la biblioteca tokenizers): es el mismo de toda la familia Qwen3, así que cuenta igual que el motor sin preguntarle. <code>seudonimo(persona)</code> = <code>u-</code> + los primeros 16 caracteres hexadecimales de sha256(SAL + correo), con el secreto de <code>rag.env</code>. <code>ventana_de(modelos)</code> recibe lo que contesta <code>/v1/model/info</code> <b>con la clave de tu RAG</b>, que solo trae los modelos que esa clave puede usar (el que pide y su respaldo), y devuelve el <b>menor</b> <code>max_input_tokens</code>; si alguno no lo dice, error: una ventana no se adivina. <code>ClienteDespacho</code> hereda el cliente de tu RAG (<code>llm.Cliente</code>, que lee <code>rag.env</code>) y cambia lo que el gateway no tiene: <code>contar_tokens()</code>, <code>ventana()</code> (se pide una vez), el campo <code>user</code> con el seudónimo en cada petición, y <code>modelo_real</code> y <code>respaldos</code>, leídos de las cabeceras <code>x-litellm-model-id</code> y <code>x-litellm-attempted-fallbacks</code>. <code>pipeline/api.py</code> (dado) crea uno por pregunta con <code>cliente_para(persona)</code>, y <code>python mundo/api.py arrancar</code> la sube dentro de la zona.",
       "codigo": [
         {
           "lang": "python",
@@ -871,7 +871,7 @@
         }
       ],
       "verifica": "<code>verificar.py medir</code> en verde: <code>resultados/medir.json</code> con ≥ 10 preguntas en los dos caminos, todas por el gateway contestadas por grande, los p50 bien calculados y la cabecera del gateway en cada fila.",
-      "ojo": "La cabecera del gateway dice 4.4 ms y la medida dice +69.9. Las cabeceras salen antes que el primer pedazo de la respuesta: no pueden contar lo que el gateway hace mientras la respuesta pasa por él, ni la vuelta HTTP de más. En el dojo no se desglosó a dónde se van los otros ≈ 66 ms; lo que sí se sabe es que el número que vale es el de afuera.",
+      "ojo": "La cabecera del gateway dice 4.4 ms y la medida dice +69.9. La cabecera mide el trabajo propio de LiteLLM alrededor de la llamada al motor, hasta el primer pedazo de la respuesta; no el resto del streaming, porque las cabeceras salen antes del cuerpo. De qué se componen los otros ≈ 66 ms no se desglosó en el dojo; lo que sí se sabe es que el número que vale es el que se mide desde afuera.",
       "en_pagina": {
         "conceptos": [
           "ttft",
@@ -1205,7 +1205,7 @@
     "Un simulacro con el grande caído en el que tu RAG sigue citando, y un registro que lo cuenta sin el texto."
   ],
   "repaso": {
-    "memo": "<b>Llevar un RAG al despacho no es reconstruirlo: es cambiar dónde y con qué corre, y demostrarlo.</b> El tokenizer del modelo, no tiktoken (en el corpus, de -18% a +5% chunk por chunk). La ventana más chica de las que tu clave puede usar. Un seudónimo con sal en vez del correo. En la Mac el gateway costó +69.9 ms al primer token (mediana pregunta por pregunta) contra ≈ 20 de presupuesto, y su cabecera decía 4.4. Con la caché prendida, la segunda vuelta del mismo prompt bajó de 1,428 a 18 ms. Con el grande caído, el chico contestó 5 de 5 con citas; la primera pregunta tardó 5.3 s y el grande volvió a los 28.3 s. La pared cortó 6 intentos de salir que ni el gateway ni la cámara vieron.",
+    "memo": "<b>Llevar un RAG al despacho no es reconstruirlo: es cambiar dónde y con qué corre, y demostrarlo.</b> El tokenizer del modelo, no tiktoken (en el corpus, de -18% a +5% chunk por chunk). La ventana más chica de las que tu clave puede usar. Un seudónimo con un secreto en vez del correo. En la Mac el gateway costó +69.9 ms al primer token (mediana pregunta por pregunta) contra ≈ 20 de presupuesto, y su cabecera decía 4.4. Con la caché prendida, la segunda vuelta del mismo prompt bajó de 1,428 a 18 ms. Con el grande caído, el chico contestó 5 de 5 con citas; la primera pregunta tardó 5.3 s y el grande volvió a los 28.3 s. La pared cortó 6 intentos de salir que ni el gateway ni la cámara vieron.",
     "trampa": "Lo que funciona y está mal: un gateway sin las variables sin internet, un motor escuchando en 0.0.0.0, la maestra en la app, una clave sin su respaldo, un respaldo con menos ventana y el razonamiento prendido. Todo contesta. Lo que los atrapa: medir desde afuera, probar del lado del día malo (el grande caído) y leer los registros del sistema, no solo los de tu programa.",
     "entrevista": [
       {
@@ -1222,7 +1222,7 @@
       },
       {
         "q": "El gateway dice que agrega 4 ms. ¿Le crees?",
-        "a": "Lo mido desde afuera: las mismas preguntas directo al motor y por el gateway, con la caché apagada y temperatura 0, y la mediana de la diferencia pregunta por pregunta. En una Mac salió +69.9 ms con la cabecera diciendo 4.4: las cabeceras salen antes que la respuesta y no ven lo que pasa mientras pasa. El número que va al presupuesto es el de afuera, medido en el servidor real."
+        "a": "Lo mido desde afuera: las mismas preguntas directo al motor y por el gateway, con la caché apagada y temperatura 0, y la mediana de la diferencia pregunta por pregunta. En una Mac salió +69.9 ms con la cabecera diciendo 4.4: la cabecera mide el trabajo propio del gateway alrededor de la llamada al motor, hasta el primer pedazo, y no el resto del streaming (sale antes del cuerpo). El resto no lo desglosé. El número que va al presupuesto es el de afuera, medido en el servidor real."
       },
       {
         "q": "Se cae el modelo grande. ¿Qué tiene que estar bien para que el respaldo funcione?",
@@ -1230,7 +1230,7 @@
       },
       {
         "q": "¿Qué mandas en el campo user al gateway?",
-        "a": "Un seudónimo: un hash con sal del correo, fijo para cada persona. Así el registro y la cuota pueden contar por persona sin guardar quién es. Sin sal, con la lista de correos se deshace; y la sal no cambia, o el registro deja de juntar a la misma persona."
+        "a": "Un seudónimo: un hash del correo con un secreto (un pepper, o un HMAC con su clave), fijo para cada persona. Así el registro y la cuota pueden contar por persona sin guardar el correo. Sin secreto, con la lista de correos se deshace; con el secreto también, así que sigue siendo dato personal y el secreto se guarda como una clave. Y no cambia, o el registro deja de juntar a la misma persona."
       }
     ]
   },
