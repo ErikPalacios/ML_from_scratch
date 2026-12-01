@@ -1,0 +1,1244 @@
+{
+  "id": "rag",
+  "patron": "llm",
+  "rama": "ia-privada",
+  "etapa": "datos",
+  "num": 5,
+  "titulo": "Tu RAG, al despacho",
+  "nav": "Tu RAG, al despacho",
+  "pregunta": "El corpus y el golden set son los del entrenamiento RAG (el asistente interno de marketplace.test); lo que cambia es dónde y con qué corre. ¿Cómo llevas tu RAG a un servidor sin salida a internet, detrás de un gateway, con el modelo propio y su respaldo, y cómo demuestras cuánto cuesta el gateway y que nada sale?",
+  "version": "2026-11-30",
+  "mapa": {
+    "resumen": "<b>El corpus y el golden set son los del entrenamiento RAG</b> (el asistente interno de <code>marketplace.test</code>: 152 chunks, golden-v2 con 14 preguntas de dev y 51 de test). No reconstruyes el RAG: te llevas <b>tu RAG</b> (su índice, su retrieval, su API con citas) al despacho, y lo que cambia es <b>dónde y con qué corre</b>. Tu API ya no le habla directo a un modelo: le pide las respuestas a un <b>gateway</b> (LiteLLM 1.111.0, el de la estación 4 de IA Privada) con <b>su propia clave</b>; contesta el <b>modelo propio</b> (chat-grande) y, si se cae, un <b>respaldo</b> local (chat-chico); y todo corre en una <b>zona sin salida a internet</b>. Escribes la configuración del gateway, la clave de tu RAG, un cliente que cuenta tokens con el tokenizer del modelo y manda un seudónimo en vez del correo, la medida de <b>cuánto cuesta el gateway</b>, el <b>inventario</b> de la zona («nada sale», con evidencia) y un <b>simulacro</b> con el motor grande caído. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> todo en tu Mac, sin GPU: llama-server, LiteLLM y sandbox-exec de verdad.",
+    "entra": [
+      "tu RAG del entrenamiento RAG, ya hecho: el corpus del marketplace (152 chunks de 105 documentos), su índice (BM25 y vectores de multilingual-e5-small), el retrieval con permisos y reranker, la API con citas y el golden set",
+      "el gateway de la estación 4 de IA Privada (LiteLLM 1.111.0 con su base en Postgres), ahora con dos motores de verdad: Qwen3 1.7B (chat-grande) y Qwen3 0.6B (chat-chico) en llama-server",
+      "la ficha del despacho: 30,000 expedientes (≈ 1.34 M chunks), contexto de 8,192 tokens, TTFT ≤ 2 s en el p95 con ≈ 20 ms para red y gateway, y un servidor de modelos sin ruta a internet"
+    ],
+    "sale": [
+      "<code>gateway.env</code> y <code>gateway.yaml</code>: chat-grande y chat-chico dentro de la zona, con reintentos, pausa, respaldo, sin texto en el registro y sin llamadas a internet",
+      "<code>pipeline/claves.py</code>: la clave virtual «rag» con el modelo y su respaldo, y <code>rag.env</code>",
+      "<code>pipeline/despacho.py</code>: el cliente del despacho (tokens con el tokenizer de Qwen3, la ventana más chica, el seudónimo)",
+      "<code>pipeline/medir.py</code>, <code>inventario.py</code> y <code>respaldo.py</code>: cuánto cuesta el gateway, qué escucha y qué intentó salir, y el simulacro con el grande caído"
+    ],
+    "escala": [
+      {
+        "que": "El RAG",
+        "ref": "el RAG de los 30,000 expedientes (≈ 1.34 M chunks de 1,000 tokens) con su examen de 200 preguntas",
+        "taller": "tu RAG del entrenamiento RAG tal cual: 152 chunks del marketplace y golden-v2 (14 de dev para medir)"
+      },
+      {
+        "que": "chat-grande",
+        "ref": "Qwen3 32B en AWQ en vLLM 0.34.0, 3 copias (una por L40S), contexto de 8,192",
+        "taller": "Qwen3 1.7B en Q4_K_M en llama-server 1.1.0, una copia en 127.0.0.1:8101, contexto de 8,192"
+      },
+      {
+        "que": "chat-chico (el respaldo)",
+        "ref": "un modelo chico local, por elegir",
+        "taller": "Qwen3 0.6B en Q8_0 (el LLM del entrenamiento RAG) en 127.0.0.1:8104"
+      },
+      {
+        "que": "El gateway",
+        "ref": "LiteLLM 1.111.0 en la zona de servicio (otra máquina), puerto 4000",
+        "taller": "LiteLLM 1.111.0 de verdad en 127.0.0.1:4000, con Postgres 17 en Docker (:5434)"
+      },
+      {
+        "que": "La zona sin salida",
+        "ref": "la VLAN de modelos sin puerta de enlace y un firewall en «negar y registrar»",
+        "taller": "sandbox-exec de macOS: nada sale de 127.0.0.1; más un registro de los intentos de Python"
+      },
+      {
+        "que": "Embeddings y reranker",
+        "ref": "Qwen3-Embedding-0.6B y Qwen3-Reranker-0.6B en vLLM; el reranker no pasa por el gateway",
+        "taller": "multilingual-e5-small y un reranker mMiniLM en ONNX, dentro de tu API, como en el entrenamiento RAG"
+      },
+      {
+        "que": "Lo que cuesta el gateway",
+        "ref": "≈ 20 ms de red y gateway en el presupuesto de 2,000 ms (un supuesto)",
+        "taller": "medido en la Mac: +69.9 ms al primer token (mediana pregunta por pregunta)"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta de llevar el RAG al despacho: cuánto se equivoca contar tokens con el tokenizer equivocado, cuánto de la ventana ocupa un prompt y si cabe en el respaldo, cuánta memoria pide todo, por qué la caché engaña al medir, cuánto cuesta el gateway, qué debería salir a internet, cuánto tarda el respaldo y qué ve quien lee el registro. Cada una en el despacho (con su ficha) y en el dojo (con lo que salió al correr el kit).",
+    "cuentas": [
+      {
+        "id": "tokens",
+        "pregunta": "¿Cuánto se equivoca contar tokens con tiktoken en vez del tokenizer del modelo?",
+        "formula": "error = (tokens según tiktoken − tokens según el tokenizer del modelo) ÷ tokens según el tokenizer del modelo; en el total y chunk por chunk",
+        "ref": {
+          "cuenta": "≈ 1.34 M chunks de 1,000 tokens; la ficha dice que los 1.33–1.61 tokens por palabra salieron de tokenizers de OpenAI, no del de Qwen3",
+          "valor": "si el español legal se porta como el del marketplace (no medido), un chunk que tiktoken cuenta como 1,000 puede ser de ≈ 1,220 tokens de Qwen3: el chunker y el prompt tienen que contar con el tokenizer del modelo"
+        },
+        "taller": {
+          "cuenta": "los 152 chunks del corpus, contados con el tokenizer de Qwen3 (local) y con /utils/token_counter del gateway (tiktoken)",
+          "valor": "Qwen3 12,475 · tiktoken 12,071 (-3.2% en total); chunk por chunk, de -18% a +5%. El tokenizer local cuenta igual que el motor (883 y 883)"
+        },
+        "decide": "En el total, tiktoken casi atina; en un chunk, se equivoca hasta en un 18 %. Tu RAG mete chunks hasta llenar la ventana: cuenta con el tokenizer del modelo, el mismo archivo que usa el motor, y no con el del gateway.",
+        "conceptos": [
+          "tokenizer"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuánto se equivoca contar con tiktoken (lo que hace /utils/token_counter del gateway) en vez del tokenizer de Qwen3:\n# los 152 chunks del corpus, contados de las dos formas; y el motor de control en 10 de ellos.\nimport json, sys, urllib.request\nsys.path.insert(0, \"pipeline\")\nfrom _comun import corpus\nfrom despacho import contador\nM, MK = \"sk-dojo-despacho-6a2f0c91d4\", \"dojo-motor-4e8a21\"\ndef post(url, cuerpo, clave):\n    req = urllib.request.Request(url, json.dumps(cuerpo).encode(), {\"Content-Type\": \"application/json\", \"Authorization\": f\"Bearer {clave}\"})\n    return json.load(urllib.request.urlopen(req, timeout=60))\ntextos = [c[\"texto\"] for c in corpus()[\"chunks\"].values()]\nqwen = [len(contador().encode(t, add_special_tokens=False).ids) for t in textos]\ntik = [post(\"http://127.0.0.1:4000/utils/token_counter\", {\"model\": \"chat-grande\", \"prompt\": t}, M)[\"total_tokens\"] for t in textos]\nmotor = [len(post(\"http://127.0.0.1:8101/tokenize\", {\"content\": t}, MK)[\"tokens\"]) for t in textos[:10]]\nprint(f\"{len(textos)} chunks: Qwen3 (local) {sum(qwen):,} tokens · tiktoken (el gateway) {sum(tik):,} · diferencia {sum(tik) - sum(qwen):+,} ({(sum(tik) - sum(qwen)) / sum(qwen):+.1%})\")\nprint(f\"control: en 10 chunks, el motor cuenta {sum(motor):,} y el tokenizer local {sum(qwen[:10]):,} (iguales: {motor == qwen[:10]})\")\nd = sorted(((t - q) / q, q, t, i) for i, (q, t) in enumerate(zip(qwen, tik)))\nfor r, q, t, i in (d[0], d[-1]):\n    print(f\"  extremo: {list(corpus()['chunks'])[i]}: Qwen3 {q}, tiktoken {t} ({r:+.0%})\")\nEOF",
+          "nota": "Corre con todo arriba, desde la carpeta del kit (después del paso 3). Las claves que ves son las de práctica de la solución.",
+          "donde": "mac",
+          "salida": "152 chunks: Qwen3 (local) 12,475 tokens · tiktoken (el gateway) 12,071 · diferencia -404 (-3.2%)\ncontrol: en 10 chunks, el motor cuenta 883 y el tokenizer local 883 (iguales: True)\n  extremo: drive:d04#000: Qwen3 93, tiktoken 76 (-18%)\n  extremo: jira:SOP-4#000: Qwen3 60, tiktoken 63 (+5%)"
+        }
+      },
+      {
+        "id": "ventana",
+        "pregunta": "¿Cuánto de la ventana ocupa un prompt del RAG, y cabe en el respaldo?",
+        "formula": "ocupación = (tokens del prompt + tope de la respuesta) ÷ ventana; y la ventana que usa el cliente = la menor entre el modelo y sus respaldos",
+        "ref": {
+          "cuenta": "≈ 6,000 tokens de entrada + 500 de salida en una ventana de 8,192",
+          "valor": "≈ 79 % (6,500 ÷ 8,192). El chat-chico «por elegir» tiene que aguantar 8,192, o el cliente usa la ventana del chico para todos y mete menos fragmentos"
+        },
+        "taller": {
+          "cuenta": "los prompts reales de tu RAG con las 14 preguntas de dev, contados por el motor, + 256 de respuesta",
+          "valor": "mínimo 592, mediana 1,188, máximo 2,040 tokens: el más largo ocupa 28% de 8,192. Con un respaldo de 1,024 de contexto, no caben 8 de 14"
+        },
+        "decide": "En el despacho el prompt casi llena la ventana: un respaldo con menos contexto no es un detalle, es la mitad de las preguntas fallando justo el día que se cae el grande. El cliente usa la ventana más chica de las que su clave puede usar.",
+        "conceptos": [
+          "ventana",
+          "respaldo"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuánto ocupan los prompts reales de tu RAG (las 14 de dev, contados por el motor) en la ventana de 8,192 tokens.\nimport json\nd = json.load(open(\"resultados/medir.json\"))\nt = sorted(f[\"tokens_prompt\"] for f in d[\"directo\"])\nprint(f\"prompts del RAG (14 de dev): mínimo {t[0]:,} · mediana {t[len(t) // 2]:,} · máximo {t[-1]:,} tokens, + hasta 256 de respuesta\")\nprint(f\"en 8,192: el más largo ocupa {(t[-1] + 256) / 8192:.0%} · con un respaldo de 1,024 de contexto no caben {sum(x > 1024 for x in t)} de {len(t)}\")\nEOF",
+          "nota": "Lee resultados/medir.json (paso 4): los prompts son los que tu RAG armó de verdad.",
+          "donde": "mac",
+          "salida": "prompts del RAG (14 de dev): mínimo 592 · mediana 1,188 · máximo 2,040 tokens, + hasta 256 de respuesta\nen 8,192: el más largo ocupa 28% · con un respaldo de 1,024 de contexto no caben 8 de 14"
+        }
+      },
+      {
+        "id": "ram",
+        "pregunta": "¿Cuánta memoria pide el despacho en miniatura?",
+        "formula": "memoria = la de cada proceso (los dos motores, el gateway y la API), con todo arriba y la API ya usada",
+        "ref": {
+          "cuenta": "un servidor con 384 GB de RAM; el índice ≈ 5.70 GB; los pesos del 32B (≈ 19.32 GB) y su KV cache viven en cada L40S, no en la RAM",
+          "valor": "la RAM no es el límite: el índice cabe 67 veces. El límite es la memoria de la GPU (38.50 de 43.2 GB útiles por L40S)"
+        },
+        "taller": {
+          "cuenta": "la memoria residente (RSS) de cada proceso en la Mac",
+          "valor": "motor grande 2,261 MB, chico 1,505, gateway 190, API 372: 4,328 MB en total, sin Postgres"
+        },
+        "decide": "En la Mac de 16 GB donde se probó cupo con lo demás abierto; con 8 GB quedaría muy justo (no se probó). Es RSS de macOS: cambia entre corridas con la compresión de memoria, así que es una cifra para planear, no para firmar.",
+        "conceptos": [
+          "gateway"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# La memoria (RSS) de cada pieza del despacho en tu Mac, con todo arriba y la API ya usada.\nimport subprocess\nfrom pathlib import Path\ntotal = 0\nfor n, que in ((\"grande\", \"motor grande (llama-server, Qwen3 1.7B Q4_K_M)\"), (\"chico\", \"motor chico (llama-server, Qwen3 0.6B Q8_0)\"),\n               (\"gateway\", \"gateway (LiteLLM 1.111.0)\"), (\"api\", \"API del RAG (uvicorn, con e5 y el reranker)\")):\n    pid = Path(f\".taller/{n}.pid\").read_text().strip()\n    kb = int(subprocess.run([\"ps\", \"-o\", \"rss=\", \"-p\", pid], capture_output=True, text=True).stdout.strip() or 0)\n    total += kb\n    print(f\"{que:<48} {kb / 1024:7.0f} MB\")\nprint(f\"{'total (sin Postgres, que vive en Docker)':<48} {total / 1024:7.0f} MB\")\nEOF",
+          "nota": "Con los dos motores, el gateway y la API arriba (después del paso 3).",
+          "donde": "mac",
+          "salida": "motor grande (llama-server, Qwen3 1.7B Q4_K_M)      2261 MB\nmotor chico (llama-server, Qwen3 0.6B Q8_0)         1505 MB\ngateway (LiteLLM 1.111.0)                            190 MB\nAPI del RAG (uvicorn, con e5 y el reranker)          372 MB\ntotal (sin Postgres, que vive en Docker)            4328 MB"
+        }
+      },
+      {
+        "id": "cache",
+        "pregunta": "¿Por qué la segunda vuelta con el mismo prompt sale casi gratis?",
+        "formula": "primer token ≈ prefill de la parte nueva del prompt; la parte que el motor ya vio, la toma de su caché",
+        "ref": {
+          "cuenta": "≈ 400 tokens de instrucciones iguales al inicio de cada pregunta de ≈ 6,000; prefill ≈ 2.38 s",
+          "valor": "lo repetido es ≈ 7 % del prompt: la caché ahorra del orden de ≈ 0.16 s por pregunta. Una prueba que repite el mismo prompt entero mide casi solo la caché"
+        },
+        "taller": {
+          "cuenta": "el mismo prompt de 1077 tokens, 3 veces seguidas al motor grande, con la caché y sin ella",
+          "valor": "con caché: 1,428, 18 y 16 ms al primer token; con <code>cache_prompt: false</code>: 1,404, 1,405 y 1,406 ms"
+        },
+        "decide": "Para comparar dos caminos con las mismas preguntas, la caché se apaga en las dos vueltas; si no, el segundo camino sale casi gratis y el gateway «es más rápido» que el motor. En producción se deja prendida.",
+        "conceptos": [
+          "cache-prompts"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Por qué medir.py manda \"cache_prompt\": false: el mismo prompt dos veces al motor, con y sin la cache de prompts.\nimport sys, time\nsys.path.insert(0, \"pipeline\")\nfrom llm import Cliente\nclass SinCache(Cliente):\n    def _cuerpo(self, *a, **k): return {**super()._cuerpo(*a, **k), \"cache_prompt\": False}\np = [{\"role\": \"user\", \"content\": \"Resume en una frase: \" + \" \".join(f\"La cláusula {i} del contrato dice que el plazo de entrega es de {i} días hábiles.\" for i in range(40))}]\nfor nombre, c in ((\"con cache (lo normal)\", Cliente(url=\"http://127.0.0.1:8101/v1\", clave=\"dojo-motor-4e8a21\", modelo=\"qwen3-1.7b\")),\n                  (\"cache_prompt: false\", SinCache(url=\"http://127.0.0.1:8101/v1\", clave=\"dojo-motor-4e8a21\", modelo=\"qwen3-1.7b\"))):\n    ts = []\n    for _ in range(3):\n        \"\".join(c.chat_stream(p, 1, 0.0))\n        ts.append(c.ultima.ttft_s * 1000 if c.ultima.ttft_s else c.ultima.segundos * 1000)\n    print(f\"{nombre:<22} {c.ultima.tokens_prompt} tokens de prompt · primer token en 3 vueltas: \" + \", \".join(f\"{t:.0f} ms\" for t in ts))\nEOF",
+          "nota": "Medido en una Mac con llama-server y Qwen3 1.7B: un tiempo del dojo, no del despacho.",
+          "donde": "mac",
+          "salida": "con cache (lo normal)  1077 tokens de prompt · primer token en 3 vueltas: 1428 ms, 18 ms, 16 ms\ncache_prompt: false    1077 tokens de prompt · primer token en 3 vueltas: 1404 ms, 1405 ms, 1406 ms"
+        }
+      },
+      {
+        "id": "sobrecosto",
+        "pregunta": "¿Cuánto le agrega el gateway al primer token?",
+        "formula": "sobrecosto = TTFT por el gateway − TTFT directo al motor, pregunta por pregunta, con las mismas preguntas y la caché apagada; su mediana",
+        "ref": {
+          "cuenta": "el presupuesto de latencia: 2,000 ms = ≈ 20 ms de red y gateway + ≈ 150 ms de búsqueda + fila + prefill (los 20 y los 150 son supuestos de la lección «De requisitos a hardware»)",
+          "valor": "≈ 20 ms, el 1 % de los 2,000"
+        },
+        "taller": {
+          "cuenta": "las 14 preguntas de dev, directo al motor grande y por el gateway, en la zona",
+          "valor": "+69.9 ms de mediana (de +19 a +170), el 4.3% del TTFT directo (1,607 ms). La cabecera <code>x-litellm-overhead-duration-ms</code> dice 4.4 ms"
+        },
+        "decide": "En la Mac el gateway se lleva ≈ 70 ms, arriba de los 20 del presupuesto, y su propia cabecera dice 4.4: la cabecera no cuenta todo. No se ajusta nada a mano: el número del despacho se mide en su servidor con esta misma prueba, y si pasa de 20 se corrige el presupuesto o se busca a dónde se va.",
+        "conceptos": [
+          "gateway",
+          "ttft",
+          "percentiles"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# El sobrecosto del gateway medido en tu Mac contra el presupuesto de la ficha (≈ 20 ms de red y gateway de 2,000 ms).\nimport json\nd = json.load(open(\"resultados/medir.json\"))\ndifs = sorted(g[\"ttft_ms\"] - x[\"ttft_ms\"] for x, g in zip(d[\"directo\"], d[\"gateway\"]))\noh = sorted(g[\"overhead_ms\"] for g in d[\"gateway\"])\nr = d[\"resumen\"]\nprint(f\"{d['meta']['n']} preguntas de dev · TTFT p50: directo {r['directo']['ttft_p50']:.0f} ms, por el gateway {r['gateway']['ttft_p50']:.0f} ms\")\nprint(f\"gateway − directo, pregunta por pregunta: mediana {r['sobrecosto_pareado_ms']:+.1f} ms · de {difs[0]:+.0f} a {difs[-1]:+.0f} ms\")\nprint(f\"x-litellm-overhead-duration-ms (lo que LiteLLM dice que agregó antes de llamar al motor): mediana {oh[len(oh) // 2]:.1f} ms · de {oh[0]:.1f} a {oh[-1]:.1f} ms\")\nprint(f\"presupuesto de la ficha: ≈ 20 ms de red y gateway en 2,000 ms ({20 / 2000:.0%}); en el dojo el sobrecosto es {r['sobrecosto_pareado_ms'] / r['directo']['ttft_p50']:.1%} del TTFT directo\")\nEOF",
+          "nota": "Lee resultados/medir.json (paso 4). Medido en una Mac con llama-server y Qwen3 1.7B: un tiempo del dojo, no del despacho.",
+          "donde": "mac",
+          "salida": "14 preguntas de dev · TTFT p50: directo 1607 ms, por el gateway 1693 ms\ngateway − directo, pregunta por pregunta: mediana +69.9 ms · de +19 a +170 ms\nx-litellm-overhead-duration-ms (lo que LiteLLM dice que agregó antes de llamar al motor): mediana 4.4 ms · de 3.9 a 22.4 ms\npresupuesto de la ficha: ≈ 20 ms de red y gateway en 2,000 ms (1%); en el dojo el sobrecosto es 4.3% del TTFT directo"
+        }
+      },
+      {
+        "id": "salidas",
+        "pregunta": "¿Cuántas salidas a internet debería encontrar el inventario?",
+        "formula": "salidas esperadas = las que el despacho permite por escrito; todo lo demás que aparezca es un hallazgo, con su proceso y su destino",
+        "ref": {
+          "cuenta": "la ficha: dos salidas, las dos a Microsoft (Open WebUI → el login de Microsoft; Alertmanager → el correo de Microsoft 365); el servidor de modelos no tiene ruta a internet",
+          "valor": "de los motores y del gateway, 0. El firewall en «negar y registrar» dice qué más intentó salir durante el piloto"
+        },
+        "taller": {
+          "cuenta": "el inventario de la zona: qué escucha cada proceso, la prueba de la pared, el log del gateway, el registro de Python y lo que la pared cortó según el registro del sistema",
+          "valor": "0 líneas de «Failed to fetch» en el log del gateway y 0 en el registro de Python; aun así, la pared cortó 6 intentos: Python(71958) 2 (remote:*:443), Python(72017) 3 (remote:*:443), Python(71695) 1 (sin destino visible)"
+        },
+        "decide": "«Nada salió» y «nadie intentó salir» son dos frases distintas. La primera la garantiza la pared; la segunda solo la puede decir un registro que vea a todos los procesos, y aquí aparecieron intentos que nadie ha explicado: se anotan como evidencia, sin veredicto.",
+        "conceptos": [
+          "zona",
+          "sandbox-exec",
+          "registro-salidas"
+        ],
+        "confirma": "Paso 5 (<code>python pipeline/inventario.py</code>)."
+      },
+      {
+        "id": "respaldo",
+        "pregunta": "¿Cuánto tarda la primera pregunta cuando se cae el grande, y cuándo vuelve?",
+        "formula": "primera pregunta ≈ los reintentos contra el motor caído + la respuesta del respaldo; las siguientes, solo el respaldo; al volver, el grande espera su pausa (cooldown_time)",
+        "ref": {
+          "cuenta": "el objetivo: TTFT ≤ 2 s en el p95; el gateway de la estación 4 con num_retries 2 y cooldown_time 30",
+          "valor": "con las 3 copias caídas, la primera pregunta paga los reintentos antes de ir al chico y puede romper el objetivo; las siguientes van directo al chico, y durante ≈ 30 s el gateway no vuelve a probar el grande"
+        },
+        "taller": {
+          "cuenta": "5 preguntas de test por tu API con el motor grande parado, y luego una cada 5 s hasta que contesta el grande",
+          "valor": "la primera, 5,322 ms al primer token; las siguientes, de 472 a 822 ms; de vuelta al grande a los 28.3 s (6 intentos)"
+        },
+        "decide": "Un simulacro no termina cuando el motor arranca, sino cuando el gateway le vuelve a mandar preguntas. Y la primera pregunta después de una caída es lenta: si eso pasa en la hora pico, se ve en el p95.",
+        "conceptos": [
+          "pausa",
+          "respaldo"
+        ],
+        "confirma": "Paso 6 (<code>python mundo/red.py correr -- python pipeline/respaldo.py</code>)."
+      },
+      {
+        "id": "registro",
+        "pregunta": "¿Qué ve quien lee el registro del gateway?",
+        "formula": "filas = preguntas por día × días de retención; cada fila: quién (seudónimo), qué clave, qué modelo contestó y cuántos tokens, sin el texto",
+        "ref": {
+          "cuenta": "3,000 preguntas al día × 90 días",
+          "valor": "270,000 filas: ninguna con un expediente ni un correo"
+        },
+        "taller": {
+          "cuenta": "las filas de /spend/logs de la corrida del kit, agrupadas por seudónimo, clave y modelo",
+          "valor": "cada pregunta de tu API con su seudónimo u-…, la clave «rag» y el modelo que contestó (grande, o chico en el simulacro); <code>messages</code> y <code>response</code> en null"
+        },
+        "decide": "Con el seudónimo se puede contar cuánto pregunta cada persona y cuidar su cuota sin saber quién es. Las filas sin seudónimo son las de pruebas y de medir, que no mandan persona.",
+        "conceptos": [
+          "registro",
+          "seudonimo"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Las filas del registro del gateway (/spend/logs) de esta sesión: quién (seudónimo), qué clave, qué modelo contestó.\nimport json, urllib.request\nreq = urllib.request.Request(\"http://127.0.0.1:4000/spend/logs/v2?page_size=200&start_date=2026-01-01%2000:00:00&end_date=2030-01-01%2000:00:00\",\n                             headers={\"Authorization\": \"Bearer sk-dojo-despacho-6a2f0c91d4\"})\nfilas = json.load(urllib.request.urlopen(req))[\"data\"]\ncuenta = {}\nfor f in filas:\n    k = (f.get(\"end_user\") or \"(sin user)\", (f.get(\"metadata\") or {}).get(\"user_api_key_alias\") or \"(maestra)\", f.get(\"model_id\") or \"-\")\n    cuenta[k] = cuenta.get(k, 0) + 1\nfor (u, a, m), n in sorted(cuenta.items(), key=lambda x: -x[1]):\n    print(f\"{n:4} filas · user {u:<20} · clave {a:<9} · contestó {m}\")\nf = next(f for f in filas if f.get(\"end_user\", \"\").startswith(\"u-\"))\nprint(\"una fila:\", json.dumps({k: f.get(k) for k in (\"end_user\", \"model_group\", \"model_id\", \"prompt_tokens\", \"completion_tokens\", \"messages\", \"response\")}, ensure_ascii=False))\nEOF",
+          "nota": "Con la maestra: leer el registro es administrar.",
+          "donde": "mac",
+          "salida": "  15 filas · user (sin user)           · clave rag       · contestó grande\n   7 filas · user u-8113c038b9072d09   · clave rag       · contestó grande\n   7 filas · user u-8113c038b9072d09   · clave rag       · contestó chico\n   2 filas · user (sin user)           · clave (maestra) · contestó grande\n   2 filas · user (sin user)           · clave (maestra) · contestó -\n   1 filas · user u-e3ba3becb224aff1   · clave rag       · contestó grande\n   1 filas · user (sin user)           · clave rag       · contestó chico\n   1 filas · user u-a9b3104e072a63cb   · clave rag       · contestó chico\n   1 filas · user u-00dfa620b8c1b5e7   · clave rag       · contestó chico\n   1 filas · user u-e3ba3becb224aff1   · clave rag       · contestó chico\nuna fila: {\"end_user\": \"u-e3ba3becb224aff1\", \"model_group\": \"chat-grande\", \"model_id\": \"grande\", \"prompt_tokens\": 968, \"completion_tokens\": 45, \"messages\": null, \"response\": null}"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "gateway",
+      "termino": "Gateway de modelos",
+      "en": "LLM gateway, LiteLLM proxy",
+      "def": "Un servidor que se pone delante de los modelos. Tu app le pide «chat-grande»; él revisa la clave, elige el motor, reintenta, usa el respaldo si hace falta y anota una fila.",
+      "analogia": "Como la recepción de un edificio: nadie sube directo a las oficinas; ahí revisan tu gafete, te dicen a qué piso ir y anotan que entraste.",
+      "importa": "Tu RAG deja de saber dónde vive el modelo. Si el despacho cambia el 32B por otro o le agrega copias, cambia una línea del gateway y tu código no se entera.",
+      "trampa": "Creer que es gratis. Cada pregunta da una vuelta más (tu API → gateway → motor). En el dojo medimos +69.9 ms al primer token y la cabecera del gateway decía 4.4 ms: se mide desde afuera."
+    },
+    {
+      "id": "clave-maestra",
+      "termino": "Clave maestra",
+      "en": "master key",
+      "def": "La clave de administrar LiteLLM: crea y borra claves, cambia cuotas y lee todo el registro. Vive en gateway.env y solo la usan los scripts de administración.",
+      "analogia": "Como la llave maestra de un hotel: abre todos los cuartos. No se le presta a un huésped aunque «solo quiera entrar al suyo».",
+      "importa": "Si una app la tiene, cualquiera que lea la configuración de esa app administra el gateway entero, y el registro ya no dice qué app pidió qué.",
+      "trampa": "Pegarla en rag.env porque la API daba 401. Todo contesta perfecto, y por eso nadie lo nota."
+    },
+    {
+      "id": "clave-virtual",
+      "termino": "Clave virtual",
+      "en": "virtual key, /key/generate, key_alias",
+      "def": "Una clave que crea el gateway para una app, con su nombre (alias), los modelos que puede usar y su cuota. Tu RAG tiene la suya: «rag».",
+      "analogia": "Como la tarjeta de acceso de un empleado: abre solo sus pisos y se da de baja sin cambiar la cerradura.",
+      "importa": "Si tu RAG se descompone o su clave se filtra, se corta solo esa. Su cuota (60 por minuto, 200,000 tokens) evita que un RAG con un bucle deje sin modelo a los demás.",
+      "trampa": "Darle solo el modelo que pide «por mínimo privilegio»: también tiene que poder usar el respaldo. Y el gateway guarda el hash, no la clave: si la pierdes, se rota, no se recupera."
+    },
+    {
+      "id": "respaldo",
+      "termino": "Respaldo",
+      "en": "fallback, fallbacks",
+      "def": "Si el modelo que pediste falla después de sus reintentos, el gateway manda la pregunta a otro (fallbacks). Aquí, chat-grande → chat-chico, los dos dentro de la zona.",
+      "analogia": "Como la planta de luz de un hospital: si se va la luz, entra la planta del sótano, no un cable al edificio de enfrente.",
+      "importa": "Con el grande caído, la gente recibe respuestas del chico, con citas, en vez de un error. El evento fin de tu API lo dice: modelo chico, respaldos 1.",
+      "trampa": "Tres trampas: un respaldo fuera de la red «por si acaso»; una clave que no puede usar el respaldo (LiteLLM se lo salta); y un respaldo con menos ventana. Y no deja línea en el log del gateway: la prueba son las cabeceras y el registro."
+    },
+    {
+      "id": "pausa",
+      "termino": "Reintentos y pausa",
+      "en": "num_retries, allowed_fails, cooldown_time",
+      "def": "Si un motor falla, el gateway lo reintenta (num_retries); si falla varias veces, lo saca de la rotación unos segundos (cooldown_time) antes de volver a probarlo.",
+      "analogia": "Como el mesero que, si la cocina no contesta, insiste un par de veces y luego lleva las órdenes a la otra cocina un rato antes de volver a probar.",
+      "importa": "La primera pregunta con el grande caído paga los reintentos (en el dojo, 5.3 s al primer token); las siguientes van directo al chico. Al volver, el grande espera su pausa (28.3 s).",
+      "trampa": "Creer que con el motor de vuelta todo vuelve al instante: durante la pausa sigue contestando el chico. Un simulacro espera a que conteste el grande antes de darse por terminado."
+    },
+    {
+      "id": "ventana",
+      "termino": "Ventana de contexto",
+      "en": "context window, n_ctx, max_input_tokens",
+      "def": "Cuántos tokens caben en una petición: el prompt más la respuesta. llama-server la llama n_ctx; LiteLLM la anuncia como max_input_tokens. Si te pasas, el motor no contesta.",
+      "analogia": "Como la charola del horno: si la masa no cabe, no se hornea a medias; no se hornea.",
+      "importa": "Tu RAG arma el prompt para que quepa: mete chunks hasta llenar la ventana menos la respuesta. Si lee la ventana equivocada, arma prompts que revientan.",
+      "trampa": "Leer solo la del modelo que pides. Si el respaldo tiene menos, un prompt que cabe en el grande revienta en el chico justo cuando el grande se cae. Se usa la menor de las dos."
+    },
+    {
+      "id": "tokenizer",
+      "termino": "Tokenizer",
+      "en": "tokenizer, tiktoken, tokenizer.json",
+      "def": "El programa que parte el texto en tokens, las piezas que lee el modelo. Cada familia tiene el suyo: el de Qwen3 no parte igual que tiktoken, el de OpenAI.",
+      "analogia": "Como contar un texto en sílabas o en palabras: sale otro número aunque el texto sea el mismo.",
+      "importa": "Tu RAG cuenta tokens para saber cuántos chunks caben. Con el tokenizer.json de Qwen3, la cuenta es la del motor (en el dojo, 883 y 883), sin preguntarle.",
+      "trampa": "Contar con /utils/token_counter del gateway: usa tiktoken. En el corpus del marketplace dio -3.2% en total, pero chunk por chunk de -18% a +5%."
+    },
+    {
+      "id": "ttft",
+      "termino": "TTFT",
+      "en": "time to first token",
+      "def": "Lo que tarda en llegar el primer pedazo de la respuesta desde que mandas la pregunta. Es lo que siente quien espera frente a la pantalla.",
+      "analogia": "En un restaurante, lo que tardan en traerte el primer plato, no lo que tardas en comer.",
+      "importa": "El objetivo del despacho es TTFT ≤ 2 s en el p95. La red, el gateway, la búsqueda y el prefill se reparten esos 2,000 ms: cada uno tiene su presupuesto.",
+      "trampa": "Medir el tiempo total y llamarlo latencia: una respuesta larga tarda más sin que nadie espere más para empezar a leer. Y medir con la caché caliente."
+    },
+    {
+      "id": "percentiles",
+      "termino": "p50 y p95",
+      "en": "percentiles, median, tail latency",
+      "def": "Ordena los tiempos de menor a mayor. El p50 (la mediana) es el de en medio; el p95 deja atrás al 95 %: lo que vive quien tiene peor suerte de cada 20.",
+      "analogia": "En la fila del banco, el p50 es lo que espera la persona típica; el p95, lo que espera quien llegó a la peor hora.",
+      "importa": "Los objetivos se firman en el p95, no en el promedio: el promedio esconde las esperas largas.",
+      "trampa": "Sacar un p95 de 14 preguntas: con 14, el p95 es la más lenta, y cambia mucho de una corrida a otra. Para comparar dos caminos, mejor la mediana pregunta por pregunta (pareada)."
+    },
+    {
+      "id": "cache-prompts",
+      "termino": "Caché de prompts",
+      "en": "prompt caching, prefix caching, cache_prompt",
+      "def": "El motor guarda el trabajo que hizo con un prompt. Si llega otro que empieza igual, se salta esa parte y el primer token sale mucho antes.",
+      "analogia": "Como el mesero que ya te conoce: si pides «lo de siempre», no te vuelve a leer la carta.",
+      "importa": "En producción ayuda: las instrucciones del RAG se repiten en cada pregunta. En llama-server 1.1.0 viene prendida: el mismo prompt de 1077 tokens bajó de 1,428 a 18 ms.",
+      "trampa": "Medir dos caminos con los mismos prompts, uno después del otro: el segundo sale casi gratis y el gateway parece más rápido que el motor. Por eso medir.py manda cache_prompt: false."
+    },
+    {
+      "id": "loopback",
+      "termino": "127.0.0.1 contra 0.0.0.0",
+      "en": "loopback, bind address, LISTEN",
+      "def": "Un servidor escucha en una dirección. 127.0.0.1 (loopback) es «solo esta máquina». 0.0.0.0 es «todas las tarjetas de red»: llega cualquiera en la red.",
+      "analogia": "Como un teléfono interno que solo suena dentro de la oficina, contra uno con número público.",
+      "importa": "Si el motor escucha en todas, cualquiera en la red del despacho le pregunta directo: sin gateway, sin clave de app, sin cuota y sin registro. lsof dice dónde escucha cada proceso.",
+      "trampa": "Creer que la pared de salida protege: corta lo que sale, no lo que entra. Y que la clave del motor basta: su /health contesta sin clave."
+    },
+    {
+      "id": "zona",
+      "termino": "Zona sin salida",
+      "en": "network zone, no egress",
+      "def": "Una parte de la red desde la que no hay ruta a internet. En el despacho, los motores viven ahí: hablan entre ellos y con el gateway, no con afuera.",
+      "analogia": "Como una sala de juntas sin ventanas ni teléfono a la calle: adentro se habla todo lo que quieras; afuera no se oye nada.",
+      "importa": "La promesa del despacho no es «no mandamos nada» (una opinión), sino «el servidor que lee los expedientes no tiene ninguna ruta a internet» (un hecho que se prueba).",
+      "trampa": "Decir «air-gapped» cuando hay salidas permitidas (las dos de Microsoft, para el login y el correo). Se dice qué sale, a dónde y desde qué máquina."
+    },
+    {
+      "id": "sandbox-exec",
+      "termino": "sandbox-exec, la pared del dojo",
+      "en": "sandbox-exec, sandbox profile",
+      "def": "Una herramienta de macOS que corre un programa con reglas del sistema operativo. El perfil del kit dice: todo permitido, menos abrir conexiones fuera de 127.0.0.1.",
+      "analogia": "Como poner a alguien a trabajar en un cuarto cuya puerta solo da al pasillo de la oficina: camina lo que quiera, pero no sale a la calle.",
+      "importa": "Es la pared de verdad: corta a Python, a Rust y a C por igual, porque la pone el sistema, y sin salida tampoco hay DNS. Lo que corta queda en el registro del sistema (log show).",
+      "trampa": "Tomarla por la del despacho. Es un perfil de una Mac (Apple la marca como obsoleta en su manual), no una VLAN con firewall: sirve para practicar la regla, no para prometerla."
+    },
+    {
+      "id": "registro-salidas",
+      "termino": "La cámara y la pared",
+      "en": "egress log, sitecustomize",
+      "def": "El kit trae dos cosas: la pared (sandbox-exec) corta todo; la cámara (un sitecustomize de Python) anota en .taller/salidas.log cada intento de un Python de la zona de salir.",
+      "analogia": "Una puerta cerrada con llave y una cámara que solo graba a quien llega caminando: quien llega por el techo no sale en el video, pero la puerta igual no abre.",
+      "importa": "La cámara dice qué programa, su pid y a dónde quería ir. Pero solo ve lo que pasa por el módulo socket de Python.",
+      "trampa": "Creer que «la cámara no vio nada» es «nadie intentó». El mapa de precios de LiteLLM sale por un cliente en Rust: la cámara quedó vacía, la pared lo cortó y el rastro quedó en el log del gateway y en el del sistema."
+    },
+    {
+      "id": "telemetria",
+      "termino": "Telemetría y llamadas a casa",
+      "en": "telemetry, phone home, LITELLM_OFFLINE_MODE",
+      "def": "Lo que un programa manda solo a sus autores, o baja de internet sin que se lo pidas: estadísticas de uso, avisos de versión, tablas de precios.",
+      "analogia": "Como la app del celular que «busca actualizaciones» cada vez que la abres, aunque no le pidas nada.",
+      "importa": "LiteLLM 1.111.0 sin LITELLM_LOCAL_MODEL_COST_MAP ni LITELLM_OFFLINE_MODE intenta bajar de GitHub su tabla de precios cada vez que arranca: 3 intentos. Con las dos, ninguno.",
+      "trampa": "Borrarlas porque «no hacen nada» (en una laptop todo contesta igual). Y creer que con unas variables ya no sale nada: lo prueba la pared con su registro."
+    },
+    {
+      "id": "seudonimo",
+      "termino": "Seudónimo con sal",
+      "en": "pseudonymization, salted hash, user",
+      "def": "Un nombre falso fijo para cada persona: u- más 16 caracteres del sha256 de (sal + correo). La sal es un secreto que solo tiene tu RAG, en rag.env.",
+      "analogia": "Como el número de muestra de un laboratorio: el laboratorio sabe que dos muestras son de la misma persona, no sabe de quién.",
+      "importa": "El gateway lo recibe en el campo user y lo anota en su registro: se puede contar cuánto pregunta cada persona y cuidar su cuota sin guardar correos.",
+      "trampa": "Un hash sin sal: con la lista de correos del despacho, cualquiera calcula el hash de cada uno y deshace el seudónimo. Y cambiar la sal: el registro deja de juntar a la misma persona."
+    },
+    {
+      "id": "registro",
+      "termino": "El registro del gateway",
+      "en": "spend logs, turn_off_message_logging",
+      "def": "Una fila por pregunta en la base del gateway (/spend/logs): quién (el seudónimo), qué clave, qué modelo contestó, tokens y tiempos. Sin el texto.",
+      "analogia": "Como la bitácora de la caseta: placas y hora; no lo que lleva cada coche en la cajuela.",
+      "importa": "Es la evidencia del simulacro: model_id chico en cada fila con el grande caído. En el despacho vive 90 días: 270,000 filas sin un solo expediente.",
+      "trampa": "Poner el correo en user «para saber quién fue»: cada fila se vuelve un dato personal. O prender el texto «para depurar»: la base se vuelve una copia de los expedientes."
+    },
+    {
+      "id": "razonamiento",
+      "termino": "El razonamiento de Qwen3",
+      "en": "thinking, reasoning_content, enable_thinking",
+      "def": "Qwen3 puede «pensar» antes de contestar: escribe un razonamiento que llama-server manda aparte y tu API no muestra. Sale del mismo max_tokens que la respuesta.",
+      "analogia": "Como pagarle por hora a alguien que primero escribe un borrador que nunca vas a leer y, si le queda tiempo, la carta.",
+      "importa": "El despacho lo apaga (enable_thinking=false): son tokens y segundos que nadie lee. Prendido, en el dojo una respuesta gastó 122 de 153 tokens en pensar.",
+      "trampa": "Juzgar por la respuesta que llegó: se ve bien. Lo que lo delata es que los tokens generados no cuadran con los de la respuesta (el check api)."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el despacho en miniatura y tu RAG ya hecho, para que lo único que escribas sea lo que cambia al llevarlo al despacho. <code>mundo/motores.py</code> levanta <b>dos llama-server de verdad</b> dentro de la zona: chat-grande (Qwen3 1.7B en Q4_K_M, 127.0.0.1:8101) y chat-chico (Qwen3 0.6B en Q8_0, el LLM del entrenamiento RAG, 127.0.0.1:8104), con la misma clave de motores; y la base del gateway, un Postgres 17 en Docker (127.0.0.1:5434). <b>La zona</b> es <code>sandbox-exec</code> de macOS con un perfil que solo deja conectar a 127.0.0.1: los motores, el gateway, la API y lo que mides corren dentro. <b>Tu RAG</b> viene completo en <code>pipeline/</code>: el corpus, el índice, el retrieval con permisos y reranker y la API con citas del entrenamiento RAG; su API es la versión del despacho, que crea su cliente con tu <code>despacho.py</code> y dice en cada respuesta qué modelo contestó. <b>El gateway es LiteLLM 1.111.0 de verdad</b>, el de la estación 4 de IA Privada, arrancado con tu <code>gateway.yaml</code> y tu <code>gateway.env</code>.",
+    "trae": [
+      {
+        "que": "mundo/motores.py y motores.env",
+        "detalle": "<code>arrancar</code> levanta Postgres y los dos motores dentro de la zona y espera a que contesten; <code>parar</code> (todo o uno: <code>parar grande</code>), <code>estado</code> y <code>log &lt;motor&gt;</code>. <code>motores.env</code> dice cómo se sirve cada uno: modelo, dirección, contexto, razonamiento y la clave de los motores. Es el despacho: no se toca."
+      },
+      {
+        "que": "mundo/red.py y mundo/red/",
+        "detalle": "La zona: <code>correr -- &lt;comando&gt;</code> corre algo dentro, <code>probar</code> intenta salir a huggingface.co y a 1.1.1.1 desde la zona (tiene que fallar) y <code>salidas</code> muestra el registro de Python. <code>red/zona.sb</code> es el perfil de sandbox-exec; <code>red/sitecustomize.py</code>, la cámara que anota cada intento de salir."
+      },
+      {
+        "que": "mundo/gateway.py y mundo/api.py",
+        "detalle": "Arrancan, paran y revisan tu gateway (<code>litellm --config gateway.yaml</code>, log en <code>.taller/gateway.log</code>) y la API de tu RAG (uvicorn en 127.0.0.1:9932, log en <code>.taller/api.log</code>), los dos dentro de la zona, como lo haría systemd en el despacho."
+      },
+      {
+        "que": "pipeline/ (tu RAG)",
+        "detalle": "Lo del entrenamiento RAG tal cual: <code>recuperar.py</code>, <code>prompt.py</code>, <code>citas.py</code>, <code>guardas.py</code>, <code>sse.py</code>, <code>preguntar.py</code>. <code>llm.py</code> ahora guarda las cabeceras de cada respuesta y <code>api.py</code> es la versión del despacho: su evento <code>fin</code> trae <code>modelo</code> y <code>respaldos</code>."
+      },
+      {
+        "que": "mundo/modelos.py, crear.py, preparar.py y reiniciar.py",
+        "detalle": "Bajar los modelos (≈ 2.7 GB, cada archivo con su sha256), crear el almacén y el índice del RAG, generar el cliente de la base de LiteLLM (Prisma) y volver al esqueleto para la ronda Construir solo."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 10 checks (de <code>mundo</code> a <code>registro</code>) y las 6 fallas: el mapa de precios, el motor a la red, la app con la maestra, el respaldo sin permiso, el contexto del respaldo y el razonamiento prendido."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "gateway.env y gateway.yaml",
+        "hace": "Paso 1: las variables del gateway (la maestra, la base, la clave de los motores, sin internet) y chat-grande y chat-chico dentro de la zona, con reintentos, pausa, respaldo y sin texto en el registro."
+      },
+      {
+        "archivo": "pipeline/claves.py",
+        "hace": "Paso 2: la clave virtual «rag» con el modelo y su respaldo y su cuota, y <code>rag.env</code> (con la sal de los seudónimos)."
+      },
+      {
+        "archivo": "pipeline/despacho.py",
+        "hace": "Paso 3: el cliente del despacho: tokens con el tokenizer de Qwen3, la ventana más chica, el seudónimo y qué modelo contestó."
+      },
+      {
+        "archivo": "pipeline/medir.py",
+        "hace": "Paso 4: las mismas preguntas directo al motor y por el gateway, con la caché apagada."
+      },
+      {
+        "archivo": "pipeline/inventario.py",
+        "hace": "Paso 5: qué escucha cada proceso, la pared y todo lo que intentó salir."
+      },
+      {
+        "archivo": "pipeline/respaldo.py",
+        "hace": "Paso 6: el simulacro con el motor grande caído."
+      }
+    ],
+    "requisitos": [
+      "Una Mac: la zona usa sandbox-exec y el inventario usa lsof y log show, que son de macOS. Python 3.10 a 3.15 (se probó con 3.14.3). Sin GPU",
+      "llama-server 1.1.0 o más nuevo (<code>brew install llama.cpp</code>) y Docker Desktop abierto, para el Postgres del gateway",
+      "≈ 2.7 GB para los modelos y ≈ 4.3 GB de memoria libre con todo arriba (se probó en una Mac de 16 GB); internet solo para instalar y bajar los modelos",
+      "Los puertos 4000, 5434, 8101, 8104 y 9932 libres"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Qwen3 32B en AWQ en vLLM 0.34.0, 3 copias en 3 L40S",
+        "local": "Qwen3 1.7B en Q4_K_M en llama-server, una copia en tu Mac",
+        "diferencia": "La misma API compatible con OpenAI: el gateway y tu RAG no notan la diferencia. Los tiempos son de una Mac, no de una L40S, y un 1.7B contesta peor que un 32B: el examen de la estación 6 lo mide."
+      },
+      {
+        "nube": "La VLAN de modelos sin puerta de enlace, con un firewall en «negar y registrar»",
+        "local": "sandbox-exec con un perfil que solo deja 127.0.0.1, y una cámara para los Python de la zona",
+        "diferencia": "La misma regla (nada sale), puesta por el sistema operativo y no por la red. El «registrar» es el registro del sistema de macOS, con menos detalle que un firewall: muchas IPs salen como <code>remote:*:443</code>."
+      },
+      {
+        "nube": "El gateway en la zona de servicio (otra máquina) y los motores en la de modelos",
+        "local": "Todo en 127.0.0.1",
+        "diferencia": "Sin la vuelta por la red entre máquinas: el sobrecosto del gateway en el despacho suma ese salto, que aquí no se mide."
+      },
+      {
+        "nube": "Qwen3-Embedding-0.6B y Qwen3-Reranker-0.6B, cada uno en su vLLM",
+        "local": "multilingual-e5-small y un reranker mMiniLM en ONNX, dentro de tu API",
+        "diferencia": "Los del entrenamiento RAG. En el despacho tampoco pasan por el gateway de chat."
+      },
+      {
+        "nube": "30,000 expedientes y un examen de 200 preguntas",
+        "local": "152 chunks del marketplace y 14 preguntas de dev para medir",
+        "diferencia": "Con 14 preguntas los percentiles son gruesos: sirven para ver la forma (cuánto cuesta el gateway, qué hace la caché), no para firmar."
+      }
+    ],
+    "arranque": "unzip ia-privada-rag.zip && cd ia-privada-rag\nbrew install llama.cpp                 # llama-server 1.1.0 o más nuevo\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/modelos.py                # una vez: ≈ 2.7 GB de Hugging Face\npython mundo/preparar.py\npython mundo/crear.py\npython mundo/motores.py arrancar\npython mundo/red.py probar\npython verificar.py mundo",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el despacho en miniatura",
+      "objetivo": "El entorno con LiteLLM 1.111.0, los modelos con su sha256, tu RAG creado, los dos motores y Postgres arriba en la zona, y la pared probada.",
+      "conceptos": [
+        "zona",
+        "sandbox-exec"
+      ],
+      "explica": "El entorno lleva LiteLLM con su parte de proxy, Prisma fijo, onnxruntime y tokenizers (<code>requirements.txt</code>). <code>mundo/modelos.py</code> baja los modelos: e5 y el reranker de tu RAG, los dos Qwen3 en GGUF (el formato de llama-server) y el <code>tokenizer.json</code> de Qwen3. <code>mundo/crear.py</code> crea tu RAG tal cual lo dejó el entrenamiento RAG: el corpus, el directorio de personas, el golden set y el índice. <code>mundo/motores.py arrancar</code> levanta lo que en el despacho ya existe: los dos motores, dentro de la zona, y Postgres. Un <b>motor</b> es el programa que carga el modelo y lo sirve por HTTP: en el despacho, vLLM; aquí, llama-server. <code>mundo/red.py probar</code> comprueba la pared: desde la zona, ni un nombre de internet ni una IP pública pasan; 127.0.0.1 sí.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython --version && llama-server --version\npip show litellm prisma tokenizers | grep -E \"^(Name|Version)\"",
+          "nota": "Prisma va fijo en 0.11.0: con la 0.15.0 que pip elige solo, LiteLLM 1.111.0 no arranca.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.1.0 (build 12774, commit 171527522)\nName: litellm\nVersion: 1.111.0\nName: prisma\nVersion: 0.11.0\nName: tokenizers\nVersion: 0.23.3"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "En la prueba se enlazaron de una copia que ya estaba en la Mac (con <code>DOJO_MODELOS</code>); sin ella, se bajan de Hugging Face y se revisa el sha256 de cada archivo.",
+          "donde": "mac",
+          "salida": "  modelo/e5/model.onnx: enlazado de ~/.cache/trueml-dojo/rag/e5\n  modelo/e5/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/e5\n  modelo/reranker/model.onnx: enlazado de ~/.cache/trueml-dojo/rag/reranker\n  modelo/reranker/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/reranker\n  modelo/chico/Qwen3-0.6B-Q8_0.gguf: enlazado de ~/.cache/trueml-dojo/rag/llm\n  modelo/grande/Qwen3-1.7B-Q4_K_M.gguf: enlazado de ~/.cache/trueml-dojo/rag/grande\n  modelo/tokenizer/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/tokenizer\n✓ 5 modelos en modelo/ (2722 MB), cada archivo con el sha256 del catálogo"
+        },
+        {
+          "code": "python mundo/modelos.py --listar",
+          "nota": "Cada modelo fijado a un commit de su repositorio, con su licencia.",
+          "donde": "mac",
+          "salida": "✓ e5        intfloat/multilingual-e5-small @ 614241f622f5 · 384 dimensiones · hasta 512 tokens · 487 MB · MIT\n✓ reranker  cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 @ 1427fd652930 · cross-encoder · hasta 512 tokens · 136 MB · Apache-2.0\n✓ chico     ggml-org/Qwen3-0.6B-GGUF @ afe8ad3577aa · llm (GGUF para llama-server) · hasta 32768 tokens · 805 MB · Apache-2.0\n✓ grande    ggml-org/Qwen3-1.7B-GGUF @ daeb8e2d528a · llm (GGUF para llama-server) · hasta 32768 tokens · 1282 MB · Apache-2.0\n✓ tokenizer Qwen/Qwen3-1.7B @ 70d244cc86cc · tokenizer · hasta 32768 tokens · 11 MB · Apache-2.0"
+        },
+        {
+          "code": "python mundo/preparar.py",
+          "nota": "Una sola vez: el cliente de la base de LiteLLM.",
+          "donde": "mac",
+          "salida": "✓ LiteLLM 1.111.0 listo: Generated Prisma Client Python (v0.11.0) to ./.venv/lib/python3.14/site-packages/prisma in 396ms"
+        },
+        {
+          "code": "python mundo/crear.py",
+          "nota": "Tu RAG, el del entrenamiento RAG: el mismo corpus, el mismo índice y el mismo golden set.",
+          "donde": "mac",
+          "salida": "✓ 23 nov 16:00 (Ciudad de México): corpus-2026-11-22 con 152 chunks de 105 documentos · 14 personas en el directorio · golden-v2 con 65 preguntas\n  la estación 5 dejó indices/c11-e5-2026-11-22/ (BM25 y vectores de multilingual-e5-small) y el alias c11 apunta a él\n  siguiente: python verificar.py mundo"
+        },
+        {
+          "code": "python mundo/motores.py arrancar",
+          "nota": "Los dos motores dentro de la zona, con el razonamiento apagado, y la base del gateway.",
+          "donde": "mac",
+          "salida": "▶ grande  chat-grande  127.0.0.1:8101  qwen3-1.7b · contexto 8192 · razonamiento off (llama-server, en la zona)\n▶ chico   chat-chico   127.0.0.1:8104  qwen3-0.6b · contexto 8192 · razonamiento off (llama-server, en la zona)\n▶ postgres 127.0.0.1:5434  la base del gateway (postgres:17-alpine, contenedor dojo-despacho-pg)"
+        },
+        {
+          "code": "python - <<'EOF'\n# Los dos motores, preguntados directo (con la clave de los motores): qué sirven y con cuánto contexto.\nimport json, urllib.request\nfor n, p in ((\"grande\", 8101), (\"chico\", 8104)):\n    d = json.load(urllib.request.urlopen(urllib.request.Request(f\"http://127.0.0.1:{p}/props\", headers={\"Authorization\": \"Bearer dojo-motor-4e8a21\"})))\n    print(f\"{n:<7} :{p} · {d['model_alias']} · {d['model_path'].split('/')[-1]} · n_ctx {d['default_generation_settings']['n_ctx']} · slots {d['total_slots']} · {d['build_info']}\")\nEOF",
+          "nota": "Directo a los motores, con la clave de los motores: así le hablaba tu RAG a su LLM en el entrenamiento RAG. Después de hoy, solo el gateway lo hace. <code>n_ctx</code> es la ventana de cada uno.",
+          "donde": "mac",
+          "salida": "grande  :8101 · qwen3-1.7b · Qwen3-1.7B-Q4_K_M.gguf · n_ctx 8192 · slots 1 · b12774-171527522\nchico   :8104 · qwen3-0.6b · Qwen3-0.6B-Q8_0.gguf · n_ctx 8192 · slots 1 · b12774-171527522"
+        },
+        {
+          "code": "curl -sS -o /dev/null -w \"%{http_code}\\n\" https://huggingface.co     # desde tu Mac, fuera de la zona\npython mundo/red.py probar                                         # desde la zona",
+          "nota": "Afuera hay internet; desde la zona, no. Sin salida tampoco hay DNS: «Could not resolve host».",
+          "donde": "mac",
+          "salida": "fuera de la zona, huggingface.co: HTTP 200\n✓ un nombre de internet https://huggingface.co   no pasa: curl: (6) Could not resolve host: huggingface.co\n✓ una IP pública       https://1.1.1.1          no pasa: curl: (7) Failed to connect to 1.1.1.1 port 443 after 0 ms: Couldn't connect to server\n✓ 127.0.0.1 (adentro)  127.0.0.1:65197          pasa\n✓ la pared está: desde la zona no se sale a internet"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · LiteLLM 1.111.0 · llama-server 1.1.0 · 5 modelos con su sha256 · índice c11-e5-2026-11-22 · Postgres en :5434 · motores: grande (qwen3-1.7b) en :8101, chico (qwen3-0.6b) en :8104\n\n1/1 en verde"
+        },
+        {
+          "code": "python verificar.py entorno gateway claves cliente",
+          "nota": "Es lo esperado: <code>gateway.env</code> viene vacío, <code>gateway.yaml</code> solo trae su contrato y no hay <code>rag.env</code>.",
+          "donde": "mac",
+          "salida": "✗ entorno   gateway.env: faltan LITELLM_MASTER_KEY, DATABASE_URL, VLLM_CLAVE, GATEWAY_URL (paso 1)\n✗ gateway   gateway.yaml todavía es el esqueleto: falta model_list (paso 1)\n✗ claves    gateway.env: faltan LITELLM_MASTER_KEY, DATABASE_URL, VLLM_CLAVE, GATEWAY_URL (paso 1)\n✗ cliente   falta rag.env (o su CLAVE): python pipeline/claves.py (paso 2)\n\n0/4 en verde · falta: entorno, gateway, claves, cliente\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: Python 3.10 a 3.15, LiteLLM 1.111.0, llama-server, los 5 modelos con su sha256, el índice de tu RAG, Postgres en :5434 y los dos motores contestando.",
+      "ojo": "Si <code>motores.py</code> dice que Docker no contesta, abre Docker Desktop y espera a que diga «running». Dentro de la zona no hay Docker (su socket también es una salida): Postgres corre afuera y la zona llega a él por 127.0.0.1."
+    },
+    {
+      "n": 1,
+      "id": "gateway",
+      "titulo": "El gateway, dentro de la zona",
+      "objetivo": "<code>gateway.env</code> y <code>gateway.yaml</code>: chat-grande y chat-chico dentro de la zona, con reintentos, pausa, respaldo, sin texto en el registro y sin llamadas a internet; arrancarlo y ver qué sabe y qué no.",
+      "conceptos": [
+        "gateway",
+        "clave-maestra",
+        "telemetria",
+        "respaldo",
+        "pausa",
+        "zona",
+        "sandbox-exec",
+        "registro",
+        "tokenizer",
+        "ventana"
+      ],
+      "explica": "<b>gateway.env</b>: la clave maestra (<code>sk-</code>, larga), la base (el Postgres del despacho en :5434), la clave de los motores y dónde escucha el gateway (127.0.0.1:4000). Y tres variables para trabajar sin internet: <code>LITELLM_LOCAL_MODEL_COST_MAP=True</code> (la tabla de precios del paquete, no la de GitHub), <code>LITELLM_OFFLINE_MODE=true</code> (lo demás que buscaría solo) y <code>LITELLM_TELEMETRY_DISABLED=true</code>, un veto: en la 1.111.0 la telemetría viene apagada, y esta variable la deja apagada aunque alguien la prenda desde la interfaz. <b>gateway.yaml</b>: <code>chat-grande</code> va a <code>openai/qwen3-1.7b</code> en <code>http://127.0.0.1:8101/v1</code> (<code>openai/</code> dice «del otro lado hay una API compatible con OpenAI», que es lo que habla llama-server), con <code>model_info.id: grande</code> y <code>max_input_tokens: 8192</code>, la ventana que leerá tu cliente; <code>chat-chico</code>, lo mismo en :8104. <code>router_settings</code>: 2 reintentos, pausa de 30 s y el respaldo <code>chat-grande → chat-chico</code>. <code>litellm_settings</code>: timeout de 120 s y el registro sin texto. Ningún secreto escrito: <code>os.environ/NOMBRE</code> los lee de <code>gateway.env</code>. <code>python mundo/gateway.py arrancar</code> lo lanza dentro de la zona (≈ 82 s la primera vez: crea sus tablas). Después, dos cosas que va a necesitar tu cliente: el gateway <b>no</b> tiene <code>/tokenize</code> ni <code>/props</code> (los de llama-server con los que tu RAG contaba tokens y leía la ventana), y su <code>/utils/token_counter</code> cuenta con tiktoken.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "gateway.env",
+          "code": "# Paso 1: las variables del gateway. mundo/gateway.py se las pasa a LiteLLM tal cual; gateway.yaml las lee con\n# os.environ/NOMBRE, así ningún secreto queda escrito en el YAML. En el despacho viven en el servicio (systemd o el\n# contenedor) de la zona, con permisos solo para quien opera el gateway.\n\n# La clave maestra: administra todo (crea claves, ve el registro). Empieza con sk-. Ninguna app la usa.\nLITELLM_MASTER_KEY=sk-dojo-despacho-6a2f0c91d4\n# La base donde LiteLLM guarda claves y el registro: el Postgres del despacho (mundo/motores.py), puerto 5434.\nDATABASE_URL=postgresql://litellm:dojo-pg-3b9e@127.0.0.1:5434/litellm\n# La clave de los motores (la de --api-key en motores.env): solo la conocen el gateway y quien opera.\nVLLM_CLAVE=dojo-motor-4e8a21\n# Dónde escucha el gateway: en tu Mac, solo 127.0.0.1. En el despacho, la IP de la zona de servicio, puerto 4000.\nGATEWAY_URL=http://127.0.0.1:4000\n\n# Sin internet. Sin estas dos, LiteLLM intenta bajar de GitHub la tabla de precios de modelos cada vez que arranca\n# (con un cliente que no pasa por el módulo socket de Python: solo la pared lo corta, y queda en su log).\n# LITELLM_LOCAL_MODEL_COST_MAP: usa la tabla que trae el paquete. LITELLM_OFFLINE_MODE: lo demás que buscaría solo.\nLITELLM_LOCAL_MODEL_COST_MAP=True\nLITELLM_OFFLINE_MODE=true\n# La telemetría de LiteLLM (1.111.0, litellm/proxy/telemetry/settings.py): viene apagada (ningún grupo, ningún destino)\n# y esta variable es el veto: aunque alguien la prenda desde la interfaz de administración, queda apagada.\nLITELLM_TELEMETRY_DISABLED=true",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "gateway.yaml",
+          "code": "# Paso 1: el gateway del despacho. Tu RAG pide un nombre (chat-grande); el gateway decide a qué motor va, reintenta\n# y, si el motor no está, pasa al respaldo. Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.\n\nmodel_list:\n  # chat-grande: el modelo propio del despacho (en el dojo, Qwen3 1.7B en llama-server; en el despacho, Qwen3 32B).\n  - model_name: chat-grande\n    litellm_params:\n      model: openai/qwen3-1.7b                  # openai/ = del otro lado hay una API compatible con OpenAI; qwen3-1.7b = su --alias\n      api_base: http://127.0.0.1:8101/v1        # el motor, dentro de la zona: nunca un servidor de afuera\n      api_key: os.environ/VLLM_CLAVE\n    model_info:\n      id: grande                                # el nombre de este despliegue en el registro y en x-litellm-model-id\n      max_input_tokens: 8192                    # la ventana del motor (GRANDE_CONTEXTO): la lee tu cliente en /v1/model/info\n  # chat-chico: el respaldo, también dentro de la zona (Qwen3 0.6B, el LLM de la RAG).\n  - model_name: chat-chico\n    litellm_params: {model: openai/qwen3-0.6b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}\n    model_info: {id: chico, max_input_tokens: 8192}\n\nrouter_settings:\n  num_retries: 2                                # si el motor no contesta, lo intenta otra vez (escrito: no te fíes del valor por omisión)\n  allowed_fails: 3                              # más de 3 fallas en poco tiempo...\n  cooldown_time: 30                             # ...y ese despliegue sale de la rotación 30 s\n  fallbacks: [{\"chat-grande\": [\"chat-chico\"]}]  # el respaldo, siempre otro modelo de la zona\n\nlitellm_settings:\n  request_timeout: 120                          # la respuesta completa: varias veces la más larga (en el dojo, ≈ 5 s)\n  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro\n\ngeneral_settings:\n  master_key: os.environ/LITELLM_MASTER_KEY\n  database_url: os.environ/DATABASE_URL",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python verificar.py entorno",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ entorno   clave maestra sk-… de 27 caracteres · Postgres del despacho · gateway en http://127.0.0.1:4000 · sin internet (OFFLINE_MODE y COST_MAP local) · telemetría vetada\n\n1/1 en verde"
+        },
+        {
+          "code": "python mundo/gateway.py arrancar",
+          "nota": "Dentro de la zona, como los motores.",
+          "donde": "mac",
+          "salida": "▶ gateway arriba (pid 71695) en http://127.0.0.1:4000 en 82 s, en la zona · LiteLLM 1.111.0 · log en .taller/gateway.log"
+        },
+        {
+          "code": "grep -E \"Found [0-9]+ migrations|Uvicorn running|Application startup complete\" .taller/gateway.log\ngrep -cE \"Failed to fetch|fetch attempt\" .taller/gateway.log",
+          "nota": "Las migraciones son el esquema de su base. Y 0 intentos de bajar algo de internet: las variables sin internet funcionan (la falla «mapa de precios» muestra qué pasa sin ellas).",
+          "donde": "mac",
+          "salida": "litellm_proxy_extras - INFO - Found 252 migrations at .venv/lib/python3.14/site-packages/…\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:4000 (Press CTRL+C to quit)\nlíneas con \"Failed to fetch\" o \"fetch attempt\": 0"
+        },
+        {
+          "code": "curl -s http://127.0.0.1:4000/v1/models",
+          "nota": "Sin clave, nada.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"Authentication Error, No api key passed in.\",\"type\":\"auth_error\",\"param\":null,\"code\":\"401\"}}\n[HTTP 401]"
+        },
+        {
+          "code": "MAESTRA=$(grep ^LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\ncurl -s -H \"Authorization: Bearer $MAESTRA\" http://127.0.0.1:4000/v1/models | grep '\"id\"'",
+          "nota": "El gateway anuncia los <b>nombres</b>, no los motores.",
+          "donde": "mac",
+          "salida": "            \"id\": \"chat-grande\",\n            \"id\": \"chat-chico\","
+        },
+        {
+          "code": "MAESTRA=$(grep ^LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\ncurl -s -D - -o /dev/null http://127.0.0.1:4000/v1/chat/completions -H \"Authorization: Bearer $MAESTRA\" \\\n  -H \"Content-Type: application/json\" -d '{\"model\": \"chat-grande\", \"messages\": [{\"role\": \"user\", \"content\": \"¿Qué es un reembolso?\"}], \"max_tokens\": 8}' \\\n  | grep -iE \"^(HTTP|x-litellm-)\"",
+          "nota": "Las cabeceras <code>x-litellm-…</code> dicen qué despliegue contestó (<code>model-id: grande</code>), cuántos reintentos y respaldos hubo, y cuánto dice el gateway que agregó (aquí 28 ms, la primera pregunta después de arrancar). Tu cliente las va a leer en el paso 3.",
+          "donde": "mac",
+          "salida": "HTTP/1.1 200 OK\nx-litellm-model-id: grande\nx-litellm-model-api-base: http://127.0.0.1:8101/v1\nx-litellm-version: 1.111.0\nx-litellm-overhead-duration-ms: 28.1279\nx-litellm-model-group: chat-grande\nx-litellm-attempted-retries: 0\nx-litellm-attempted-fallbacks: 0"
+        },
+        {
+          "code": "MAESTRA=$(grep ^LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\ncurl -s -H \"Authorization: Bearer $MAESTRA\" http://127.0.0.1:4000/v1/model/info   # resumido",
+          "nota": "La ventana de cada modelo, como la escribiste en <code>model_info</code>. Es lo que leerá tu cliente.",
+          "donde": "mac",
+          "salida": "chat-grande · id grande · max_input_tokens 8192\nchat-chico · id chico · max_input_tokens 8192"
+        },
+        {
+          "code": "MAESTRA=$(grep ^LITELLM_MASTER_KEY gateway.env | cut -d= -f2)\nfor r in /tokenize /props /v1/tokenize; do curl -s -o /dev/null -w \"gateway $r HTTP %{http_code}\\n\" -X POST \\\n  -H \"Authorization: Bearer $MAESTRA\" -H \"Content-Type: application/json\" -d '{\"content\": \"hola\"}' http://127.0.0.1:4000$r; done\n# y el motor, con la clave de los motores: POST http://127.0.0.1:8101/tokenize",
+          "nota": "El motor sabe contar tokens; el gateway no lo expone.",
+          "donde": "mac",
+          "salida": "gateway /tokenize     HTTP 404\ngateway /props        HTTP 404\ngateway /v1/tokenize  HTTP 404\nmotor   /tokenize     HTTP 200"
+        },
+        {
+          "code": "T=\"La devolución sin costo de envío requiere dos fotos del producto y una de la caja.\"\n# el motor: POST :8101/tokenize {\"content\": \"$T\"}\n# el gateway: POST :4000/utils/token_counter {\"model\": \"chat-grande\", \"prompt\": \"$T\"}",
+          "nota": "En esta frase los dos dan 21, pero mira <code>tokenizer_type</code>: <code>openai_tokenizer</code>, es decir, tiktoken, y <code>local_estimate</code>. En los 152 chunks del corpus no da lo mismo (el precálculo de abajo).",
+          "donde": "mac",
+          "salida": "motor (Qwen3): 21 tokens\ngateway /utils/token_counter: {\"total_tokens\":21,\"request_model\":\"chat-grande\",\"model_used\":\"qwen3-1.7b\",\"tokenizer_type\":\"openai_tokenizer\",\"count_source\":\"local_estimate\",\"original_response\":null,\"error\":false,\"error_message\":null,\"status_code\":null}"
+        },
+        {
+          "code": "python verificar.py entorno gateway",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ entorno   clave maestra sk-… de 27 caracteres · Postgres del despacho · gateway en http://127.0.0.1:4000 · sin internet (OFFLINE_MODE y COST_MAP local) · telemetría vetada\n✓ gateway   chat-grande → grande (qwen3-1.7b) y chat-chico → chico (qwen3-0.6b), los dos en 127.0.0.1 · reintentos 2 · respaldo chat-grande → chat-chico · timeout 120 s · sin texto en el registro · /health 200, sin clave 401 · LiteLLM 1.111.0\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py entorno gateway</code> en verde: una maestra <code>sk-</code> larga, el Postgres del despacho, la clave de los motores, el gateway en 127.0.0.1:4000 y sin internet; chat-grande → grande y chat-chico → chico en 127.0.0.1 con su ventana, reintentos, respaldo local, timeout, sin texto en el registro y sin secretos escritos; el gateway pide clave y contesta con grande.",
+      "ojo": "Que todo conteste no prueba que nada salga. Sin las variables sin internet el gateway contesta igual: solo su log y el registro del sistema delatan que intentó salir.",
+      "en_pagina": {
+        "conceptos": [
+          "gateway",
+          "clave-maestra",
+          "telemetria",
+          "respaldo",
+          "zona",
+          "sandbox-exec"
+        ],
+        "precalculos": [],
+        "del_paso0": [
+          6
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "claves",
+      "titulo": "La clave de tu RAG",
+      "objetivo": "<code>pipeline/claves.py</code>: la clave virtual «rag», con el modelo que pide y su respaldo y su propia cuota; y <code>rag.env</code>, cómo se conecta tu API al gateway.",
+      "conceptos": [
+        "clave-virtual",
+        "clave-maestra",
+        "respaldo",
+        "seudonimo"
+      ],
+      "explica": "<code>REGLAS</code>: lo que puede la clave «rag»: <code>chat-grande</code> <b>y</b> <code>chat-chico</code> (sin el respaldo, el gateway se lo salta), 60 peticiones y 200,000 tokens por minuto. <code>clave()</code> habla con el gateway con la maestra (es una tarea de administración): si la clave de <code>rag.env</code> existe, la actualiza (<code>/key/update</code>); si no, la crea (<code>/key/generate</code>). Si ya hay una «rag» que <code>rag.env</code> no tiene, la borra y crea otra: LiteLLM no deja dos claves con el mismo alias, y del gateway no se recupera una clave (guarda su hash). Eso es rotarla. <code>escribir_rag_env()</code> deja <code>LLM_URL</code> (el gateway), <code>CLAVE</code> (la virtual), <code>ALIAS</code> (chat-grande: el nombre, no el motor) y <code>SAL</code>, la sal de los seudónimos del paso 3: se crea una vez y se conserva. Ni la maestra ni la clave de los motores salen de sus archivos.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/claves.py",
+          "code": "\"\"\"La clave virtual de tu RAG en el gateway, y rag.env: cómo se conecta tu API (paso 2).\n\n    python pipeline/claves.py            # crea o actualiza la clave «rag» y escribe rag.env; se puede correr las veces que quieras\n    python pipeline/claves.py --ver      # lo que el gateway dice de la clave «rag» (sin mostrar la clave)\n\nContrato (lo revisa verificar.py claves):\n- Habla con el gateway de gateway.env (GATEWAY_URL) con la clave maestra: es una tarea de administración. La maestra\n  nunca sale de aquí: ni a rag.env ni a ningún otro lado.\n- REGLAS: lo que puede la clave «rag» (key_alias «rag»): solo los modelos que tu RAG necesita, el que pide y su\n  respaldo (si la clave no puede usar el respaldo, el gateway se lo salta y la pregunta falla cuando el grande se\n  cae), y su propia cuota (rpm_limit y tpm_limit), para que un RAG descompuesto no deje sin modelo a nadie más.\n- clave(reglas, vieja) → la clave: si vieja (la CLAVE de rag.env) existe en el gateway, la actualiza (/key/update);\n  si no, la crea (/key/generate). Si vieja es la maestra (alguien la pegó en rag.env), no la toca: crea una nueva.\n  LiteLLM no deja dos claves con el mismo alias, y del gateway no se puede recuperar una clave (guarda su hash): si\n  ya hay una «rag» que rag.env no tiene, la borra (/key/delete por key_aliases) y crea otra. Eso es rotarla.\n- escribir_rag_env(clave, antes) escribe rag.env: LLM_URL (el gateway con /v1), CLAVE (la virtual), ALIAS (chat-grande: el nombre, no el motor) y\n  SAL (la sal del seudónimo de cada persona: se crea una vez con secrets y se conserva; si cambia, el registro ya no\n  junta a la misma persona). Ni la maestra ni la clave de los motores.\nSolo usa la biblioteca estándar.\n\"\"\"\nfrom __future__ import annotations\n\nimport secrets\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import RAG_ENV, gateway_url, gw, leer_env, maestra, mensaje  # noqa: E402\n\nALIAS_CLAVE = \"rag\"\nREGLAS = {\n    # el modelo que pide tu RAG y su respaldo: los dos, o el respaldo no sirve\n    \"models\": [\"chat-grande\", \"chat-chico\"],\n    # su propia cuota: una pregunta del RAG son ≈ 2,000 tokens; 60 por minuto sobra para el dojo y para el examen\n    \"rpm_limit\": 60,\n    \"tpm_limit\": 200_000,\n}\n\n\ndef maestra_o_sal() -> str:\n    m = maestra()\n    if not m:\n        sys.exit(\"✗ gateway.env: falta LITELLM_MASTER_KEY (paso 1)\")\n    return m\n\n\ndef clave(reglas: dict, vieja: str | None) -> str:\n    \"\"\"La clave «rag»: la actualiza si ya existe en el gateway, o la crea.\"\"\"\n    m = maestra_o_sal()\n    if vieja and vieja != m:                 # a la maestra nunca se le cambian modelos ni cuota: es la de administrar\n        st, _, _ = gw(f\"/key/info?key={vieja}\", clave=m)\n        if st == 200:\n            st, d, _ = gw(\"/key/update\", {\"key\": vieja, \"key_alias\": ALIAS_CLAVE, **reglas}, m)\n            if st == 200:\n                return vieja\n            if st != 404:                    # 404: la borraron hace poco (/key/info todavía la recordaba): se crea otra\n                sys.exit(f\"✗ /key/update contestó {st}: {mensaje(d)}\")\n    st, d, _ = gw(\"/key/generate\", {\"key_alias\": ALIAS_CLAVE, **reglas}, m)\n    if st == 400 and \"already exists\" in mensaje(d):    # una «rag» huérfana (rag.env ya no la tiene): se rota\n        print(f\"  ya había una clave «{ALIAS_CLAVE}» en el gateway que rag.env no tiene: la borro y creo otra\", flush=True)\n        gw(\"/key/delete\", {\"key_aliases\": [ALIAS_CLAVE]}, m)\n        st, d, _ = gw(\"/key/generate\", {\"key_alias\": ALIAS_CLAVE, **reglas}, m)\n    if st != 200:\n        sys.exit(f\"✗ /key/generate contestó {st}: {mensaje(d)}\")\n    return d[\"key\"]\n\n\ndef ver() -> None:\n    e = leer_env(RAG_ENV)\n    if not e.get(\"CLAVE\"):\n        sys.exit(\"✗ todavía no hay rag.env: python pipeline/claves.py\")\n    st, d, _ = gw(f\"/key/info?key={e['CLAVE']}\", clave=maestra_o_sal())\n    if st != 200:\n        sys.exit(f\"✗ la CLAVE de rag.env no existe en el gateway ({st}): python pipeline/claves.py\")\n    i = d.get(\"info\", {})\n    print(f\"  «{i.get('key_alias')}» {e['CLAVE'][:6]}… · modelos {i.get('models')} · rpm {i.get('rpm_limit')} · tpm {i.get('tpm_limit')}\")\n\n\ndef escribir_rag_env(k: str, antes: dict) -> None:\n    \"\"\"rag.env con LLM_URL, CLAVE, ALIAS y SAL (la de antes si ya había una; si no, una nueva).\"\"\"\n    sal = antes.get(\"SAL\") or secrets.token_hex(16)\n    RAG_ENV.write_text(\"# Cómo se conecta tu RAG al gateway (lo escribe pipeline/claves.py). Nunca la maestra ni la de los motores.\\n\"\n                       f\"LLM_URL={gateway_url()}/v1\\nCLAVE={k}\\nALIAS=chat-grande\\n\"\n                       \"# La sal del seudónimo de cada persona (el «user» que ve el gateway): secreta y fija\\n\"\n                       f\"SAL={sal}\\n\")\n\n\ndef main() -> None:\n    if \"--ver\" in sys.argv:\n        return ver()\n    if not REGLAS.get(\"models\"):\n        sys.exit(\"✗ REGLAS está vacío: qué modelos y qué cuota tiene la clave «rag» (paso 2)\")\n    e = leer_env(RAG_ENV)\n    k = clave(REGLAS, e.get(\"CLAVE\"))\n    escribir_rag_env(k, e)\n    print(f\"✓ clave «{ALIAS_CLAVE}»: {k[:6]}… · modelos {REGLAS['models']}\"\n          + \"\".join(f\" · {x.replace('_limit', '')} {REGLAS[x]:,}\" for x in (\"rpm_limit\", \"tpm_limit\") if REGLAS.get(x)))\n    print(f\"✓ rag.env escrito: LLM_URL={gateway_url()}/v1 · ALIAS=chat-grande · SAL {'conservada' if e.get('SAL') else 'nueva'} (la clave completa solo vive ahí)\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Escribes <code>REGLAS</code>, <code>clave()</code> y <code>escribir_rag_env()</code>. <code>ver()</code> y <code>main()</code> vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/claves.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ clave «rag»: sk-OjA… · modelos ['chat-grande', 'chat-chico'] · rpm 60 · tpm 200,000\n✓ rag.env escrito: LLM_URL=http://127.0.0.1:4000/v1 · ALIAS=chat-grande · SAL nueva (la clave completa solo vive ahí)"
+        },
+        {
+          "code": "python pipeline/claves.py      # otra vez",
+          "nota": "Se puede correr las veces que quieras: actualiza la misma clave y conserva la sal.",
+          "donde": "mac",
+          "salida": "✓ clave «rag»: sk-OjA… · modelos ['chat-grande', 'chat-chico'] · rpm 60 · tpm 200,000\n✓ rag.env escrito: LLM_URL=http://127.0.0.1:4000/v1 · ALIAS=chat-grande · SAL conservada (la clave completa solo vive ahí)"
+        },
+        {
+          "code": "python pipeline/claves.py --ver",
+          "nota": "",
+          "donde": "mac",
+          "salida": "  «rag» sk-OjA… · modelos ['chat-grande', 'chat-chico'] · rpm 60 · tpm 200000"
+        },
+        {
+          "code": "cat rag.env      # recortado",
+          "nota": "La clave completa y la sal solo viven en este archivo.",
+          "donde": "mac",
+          "salida": "# Cómo se conecta tu RAG al gateway (lo escribe pipeline/claves.py). Nunca la maestra ni la de los motores.\nLLM_URL=http://127.0.0.1:4000/v1\nCLAVE=sk-OjA…\nALIAS=chat-grande\n# La sal del seudónimo de cada persona (el «user» que ve el gateway): secreta y fija\nSAL=ea29…"
+        },
+        {
+          "code": "K=$(grep ^CLAVE rag.env | cut -d= -f2)\ncurl -s http://127.0.0.1:4000/key/generate -H \"Authorization: Bearer $K\" -H \"Content-Type: application/json\" -d '{}'",
+          "nota": "Con la clave de tu RAG no se administra nada.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"Authentication Error, Only proxy admin can be used to generate, delete, update info for new keys/users/teams. Route=/key/generate. Your role=unknown. Your user_id=*******\",\"type\":\"auth_error\",\"param\":null,\"code\":\"401\"}}\n[HTTP 401]"
+        },
+        {
+          "code": "curl -s http://127.0.0.1:8101/v1/chat/completions -H \"Authorization: Bearer $K\" \\\n  -H \"Content-Type: application/json\" -d '{\"messages\": [{\"role\": \"user\", \"content\": \"hola\"}]}'",
+          "nota": "Y no sirve para saltarse el gateway: el motor solo acepta la clave de los motores.",
+          "donde": "mac",
+          "salida": "{\"error\":{\"message\":\"Invalid API Key\",\"type\":\"authentication_error\",\"code\":401}}\n[HTTP 401]"
+        },
+        {
+          "code": "python verificar.py claves",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ claves    «rag» sk-OjA… · modelos chat-grande y chat-chico · rpm 60 · tpm 200,000 · no es la maestra ni la de los motores · no crea claves · el motor la rechaza (401)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py claves</code> en verde: <code>rag.env</code> apunta al gateway con la clave «rag» (no la maestra ni la de los motores) y una sal; la clave puede usar chat-grande y chat-chico, tiene su cuota, no crea claves y el motor la rechaza.",
+      "ojo": "«Mínimo privilegio» incluye el respaldo. Una clave solo con chat-grande pasa todas las pruebas mientras el grande esté arriba, y falla el día que se cae.",
+      "en_pagina": {
+        "conceptos": [
+          "clave-virtual"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 3,
+      "id": "cliente",
+      "titulo": "El cliente del despacho",
+      "objetivo": "<code>pipeline/despacho.py</code>: el cliente de tu RAG, ahora detrás del gateway: cuenta tokens con el tokenizer de Qwen3, usa la ventana más chica, manda un seudónimo y dice qué modelo contestó. Y tu API, arriba en la zona.",
+      "conceptos": [
+        "tokenizer",
+        "ventana",
+        "seudonimo",
+        "respaldo",
+        "razonamiento",
+        "ttft"
+      ],
+      "explica": "<code>contador()</code> carga el <code>tokenizer.json</code> de Qwen3 una sola vez por proceso (con la biblioteca tokenizers): es el mismo de toda la familia Qwen3, así que cuenta igual que el motor sin preguntarle. <code>seudonimo(persona)</code> = <code>u-</code> + los primeros 16 caracteres hexadecimales de sha256(SAL + correo). <code>ventana_de(modelos)</code> recibe lo que contesta <code>/v1/model/info</code> <b>con la clave de tu RAG</b>, que solo trae los modelos que esa clave puede usar (el que pide y su respaldo), y devuelve el <b>menor</b> <code>max_input_tokens</code>; si alguno no lo dice, error: una ventana no se adivina. <code>ClienteDespacho</code> hereda el cliente de tu RAG (<code>llm.Cliente</code>, que lee <code>rag.env</code>) y cambia lo que el gateway no tiene: <code>contar_tokens()</code>, <code>ventana()</code> (se pide una vez), el campo <code>user</code> con el seudónimo en cada petición, y <code>modelo_real</code> y <code>respaldos</code>, leídos de las cabeceras <code>x-litellm-model-id</code> y <code>x-litellm-attempted-fallbacks</code>. <code>pipeline/api.py</code> (dado) crea uno por pregunta con <code>cliente_para(persona)</code>, y <code>python mundo/api.py arrancar</code> la sube dentro de la zona.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/despacho.py",
+          "code": "\"\"\"El cliente del despacho: el de tu RAG (pipeline/llm.py), ahora detrás del gateway (paso 3).\n\n    python pipeline/despacho.py \"¿En qué horario atiende soporte?\"   # cuenta sus tokens, la ventana, y lo que contesta el gateway\n\nEl gateway habla la API de OpenAI, pero no es llama-server: no tiene /tokenize ni /props, y su /utils/token_counter\ncuenta con tiktoken (el tokenizer de OpenAI), no con el de Qwen. Tu RAG necesita las dos cosas para armar un prompt\nque quepa. Y el despacho pide algo más: que el gateway sepa quién pregunta sin saber su nombre.\n\nContrato (lo revisa verificar.py cliente; pipeline/api.py lo usa en cada pregunta):\n- contador() → el Tokenizer de Qwen3 (modelo/tokenizer/tokenizer.json, con la biblioteca tokenizers), cargado una sola\n  vez por proceso. Es el mismo tokenizer de toda la familia Qwen3: cuenta igual que el motor, sin preguntarle.\n- seudonimo(persona) → el «user» que ve el gateway: \"u-\" + los primeros 16 caracteres hexadecimales de\n  sha256(SAL + persona), con SAL de rag.env. Siempre el mismo para la misma persona (el registro la puede juntar),\n  distinto entre personas, y sin el correo: quien lea el registro no sabe quién es. Sin SAL, ValueError.\n- ventana_de(modelos) → int: modelos es la lista «data» de GET /v1/model/info del gateway, con la clave de tu RAG\n  (solo trae los modelos que esa clave puede usar: el que pide y su respaldo). Devuelve el MENOR max_input_tokens de\n  todos: si el respaldo tiene menos ventana, un prompt que cabe en el grande revienta en el chico justo cuando el\n  grande se cae. Si alguno no dice su max_input_tokens, ValueError (no se adivina una ventana). Lista vacía, ValueError.\n- ClienteDespacho(persona=None, timeout=60) hereda de llm.Cliente (LLM_URL, CLAVE y ALIAS de rag.env):\n  .contar_tokens(texto) → int, con contador(), sin tokens especiales (como /tokenize de llama-server).\n  .ventana() → ventana_de(lo que contesta /v1/model/info con su clave); se pide una vez y se guarda.\n  .usuario → seudonimo(persona), o None sin persona. Cada petición de chat manda \"user\": .usuario.\n  .modelo_real → x-litellm-model-id de la última respuesta (grande o chico), o None.\n  .respaldos → int(x-litellm-attempted-fallbacks) de la última respuesta, o 0.\n- cliente_para(persona, timeout=60) → ClienteDespacho(persona, timeout): lo que usa la API.\n\"\"\"\nfrom __future__ import annotations\n\nimport hashlib\nimport json\nimport sys\nfrom functools import lru_cache\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom mundo.comun import MODELO, RAG_ENV, leer_env  # noqa: E402\nfrom llm import Cliente  # noqa: E402\n\nTOKENIZER = MODELO / \"tokenizer\" / \"tokenizer.json\"\n\n\n@lru_cache(maxsize=1)\ndef contador():\n    \"\"\"El tokenizer de Qwen3, una vez por proceso (leerlo tarda ≈ 0.3 s: no en cada pregunta).\"\"\"\n    from tokenizers import Tokenizer\n\n    return Tokenizer.from_file(str(TOKENIZER))\n\n\ndef seudonimo(persona: str) -> str:\n    sal = leer_env(RAG_ENV).get(\"SAL\")\n    if not sal:\n        raise ValueError(\"rag.env no tiene SAL: python pipeline/claves.py\")\n    return \"u-\" + hashlib.sha256((sal + persona).encode()).hexdigest()[:16]\n\n\ndef ventana_de(modelos: list[dict]) -> int:\n    if not modelos:\n        raise ValueError(\"el gateway no devolvió ningún modelo para esta clave\")\n    ventanas = {}\n    for m in modelos:\n        v = (m.get(\"model_info\") or {}).get(\"max_input_tokens\")\n        if not v:\n            raise ValueError(f\"{m.get('model_name')} no dice su max_input_tokens en el gateway (model_info de gateway.yaml)\")\n        ventanas[m.get(\"model_name\")] = int(v)\n    return min(ventanas.values())\n\n\nclass ClienteDespacho(Cliente):\n    def __init__(self, persona: str | None = None, timeout: float = 60):\n        super().__init__(timeout=timeout)\n        self.usuario = seudonimo(persona) if persona else None\n        self._ventana: int | None = None\n\n    def contar_tokens(self, texto: str) -> int:\n        return len(contador().encode(texto, add_special_tokens=False).ids)\n\n    def ventana(self) -> int:\n        if self._ventana is None:\n            self._ventana = ventana_de(self._json(\"GET\", f\"{self.url}/model/info\")[\"data\"])\n        return self._ventana\n\n    def _cuerpo(self, *a, **k) -> dict:\n        c = super()._cuerpo(*a, **k)\n        if self.usuario:\n            c[\"user\"] = self.usuario      # quién pregunta, para el registro y la cuota: el seudónimo, nunca el correo\n        return c\n\n    @property\n    def modelo_real(self) -> str | None:\n        return self.cabeceras.get(\"x-litellm-model-id\")\n\n    @property\n    def respaldos(self) -> int:\n        return int(self.cabeceras.get(\"x-litellm-attempted-fallbacks\") or 0)\n\n\ndef cliente_para(persona: str, timeout: float = 60) -> ClienteDespacho:\n    return ClienteDespacho(persona, timeout)\n\n\nif __name__ == \"__main__\":\n    texto = \" \".join(sys.argv[1:]) or \"¿En qué horario atiende soporte por teléfono?\"\n    c = cliente_para(\"ana.ruiz@marketplace.test\")\n    ventana = c.ventana()                  # antes del chat: cabeceras son las de la última respuesta (y /model/info también es una)\n    r = c.chat([{\"role\": \"user\", \"content\": texto}], max_tokens=48)\n    print(json.dumps({\"tokens_qwen\": c.contar_tokens(texto), \"ventana\": ventana, \"usuario\": c.usuario, \"contesto\": c.modelo_real,\n                      \"respaldos\": c.respaldos, \"tokens_prompt_del_motor\": r.tokens_prompt, \"respuesta\": r.texto[:120]}, ensure_ascii=False, indent=1))",
+          "nota": "Escribes todo menos el bloque de abajo, que prueba el cliente con una pregunta."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python verificar.py cliente",
+          "nota": "Antes de escribir nada.",
+          "donde": "mac",
+          "salida": "✗ cliente   seudonimo todavía es el esqueleto (paso 3: seudonimo)\n\n0/1 en verde · falta: cliente\n[código 1]"
+        },
+        {
+          "code": "python pipeline/despacho.py",
+          "nota": "13 tokens de la pregunta según Qwen3; el motor cuenta 25 porque le suma la plantilla del chat. El seudónimo, no el correo. Es una pregunta sin RAG: el modelo contesta de memoria, en general, sin saber nada del marketplace.",
+          "donde": "mac",
+          "salida": "{\n \"tokens_qwen\": 13,\n \"ventana\": 8192,\n \"usuario\": \"u-8113c038b9072d09\",\n \"contesto\": \"grande\",\n \"respaldos\": 0,\n \"tokens_prompt_del_motor\": 25,\n \"respuesta\": \"El horario en el que el soporte por teléfono atiende puede variar según el proveedor o la empresa. Sin embargo, en gener\"\n}"
+        },
+        {
+          "code": "python mundo/api.py arrancar",
+          "nota": "Tu API, ahora en la zona, con el cliente del despacho.",
+          "donde": "mac",
+          "salida": "▶ API arriba (pid 71958) en http://127.0.0.1:9932, en la zona · POST /v1/ask · log en .taller/api.log"
+        },
+        {
+          "code": "python pipeline/preguntar.py --persona ana.ruiz@marketplace.test \"¿En qué horario atiende soporte por teléfono?\"",
+          "nota": "La misma pregunta, ahora con tu RAG: cita su fuente. «contestó grande»: el modelo propio, sin respaldo. Primer token en 2967 ms: la primera pregunta después de arrancar (el reranker, 284 ms). Medido en una Mac con llama-server y Qwen3 1.7B: un tiempo del dojo, no del despacho.",
+          "donde": "mac",
+          "salida": "[1849 ms] fuentes: [1] wiki:1001#001 · [2] wiki:1014#000 · [3] drive:d20#008 · [4] wiki:1010#001 · [5] politicas:privacidad.md#000 · [6] wiki:1001#000 · [7] wiki:1016#001 · apartados ['drive:d40#000']\nEl soporte atiende por teléfono de 9:00 a 18:00, de lunes a viernes. [2]\n[fin] citas: [2] wiki:1014#000 · stop · contestó grande\n      buscar 10 ms · reranker 284 ms · prompt 153 ms · primer token 2967 ms · total 3408 ms · 811 tokens de prompt, 33 de respuesta"
+        },
+        {
+          "code": "python pipeline/preguntar.py --persona ana.ruiz@marketplace.test --eventos \"¿Qué productos no se pueden devolver?\"",
+          "nota": "Los eventos que manda tu API (recortados): las fuentes, cada pedazo de la respuesta y el fin con sus citas.",
+          "donde": "mac",
+          "salida": "    324 ms  fuentes: {\"contexto\": [{\"n\": 1, \"chunk_id\": \"wiki:1002#003\", \"titulo\": \"Devoluciones\"}, {\"n\": 2, \"chunk_id\": \"politicas:devoluciones.md#001\", \"titulo\": \"devoluciones.md\"\n   1928 ms  token: {\"texto\": \"Los productos\"}\n   1942 ms  token: {\"texto\": \" que\"}\n   1957 ms  token: {\"texto\": \" no\"}\n   1972 ms  token: {\"texto\": \" se\"}\n   1986 ms  token: {\"texto\": \" pueden\"}\n   …\n   2533 ms  token: {\"texto\": \" y\"}\n   2548 ms  token: {\"texto\": \" \"}\n   2577 ms  token: {\"texto\": \"[2].\"}\n   2596 ms  fin: {\"respuesta\": \"Los productos que no se pueden devolver incluyen aquellos personalizados y aquellos que ya están activados (software o tarjetas de regalo). Esto"
+        },
+        {
+          "code": "python verificar.py cliente api",
+          "nota": "En <code>api</code>, G-001 tuvo su primer token en 64 ms: es la misma pregunta de arriba, y el motor ya tenía su prompt en la caché (el paso 4 explica por qué eso engaña al medir). <code>api</code> también revisa que los tokens generados cuadren con la respuesta que llegó: si no, el modelo gastó tokens en algo que nadie ve.",
+          "donde": "mac",
+          "salida": "✓ cliente   seudónimo u-8113c038b9072d09 (sin el correo, fijo, distinto por persona) · tokens de Qwen3 = los del motor (13, 21, 22); tiktoken del gateway: 14 para la primera · ventana 8,192 (la menor de chat-grande y su respaldo) · contestó grande\n✓ api       G-001: «El soporte atiende por teléfono de 9:00 a 18:…» cita wiki:1014#000, 811 tokens de prompt, 33 de respuesta, primer token 64 ms · G-010: «Los productos que no se pueden devolver inclu…» cita wiki:1002#003, politicas:devoluciones.md#001, 1348 tokens de prompt, 47 de respuesta, primer token 70 ms · contestó grande\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cliente api</code> en verde: el seudónimo es fijo, distinto por persona y sin el correo; los tokens cuentan igual que el motor; la ventana es la menor de los modelos de tu clave; dos preguntas del golden set contestan con grande, sin respaldo, con citas válidas y sin tokens escondidos.",
+      "ojo": "La ventana sale de la clave, no del YAML: si mañana alguien le agrega a la clave «rag» un respaldo con menos ventana, tu cliente lo sabe sin cambiar una línea.",
+      "en_pagina": {
+        "conceptos": [
+          "tokenizer",
+          "ventana",
+          "seudonimo",
+          "razonamiento"
+        ],
+        "precalculos": [
+          "tokens",
+          "ram"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "medir",
+      "titulo": "Cuánto cuesta el gateway",
+      "objetivo": "<code>pipeline/medir.py</code>: las mismas preguntas de dev directo al motor grande y por el gateway, con la caché apagada; el TTFT de cada camino y el sobrecosto del gateway contra el presupuesto de la ficha.",
+      "conceptos": [
+        "ttft",
+        "percentiles",
+        "cache-prompts",
+        "gateway",
+        "tokenizer"
+      ],
+      "explica": "<code>prompts(n)</code> arma el prompt real de tu RAG para cada pregunta de dev (las de test son del examen: no se gastan en medir), con el mismo retrieval y el mismo armado que tu API. <code>SinCache</code> es una pieza que se mezcla con un cliente para que su cuerpo lleve <code>\"cache_prompt\": false</code>; LiteLLM deja pasar ese campo hasta el motor. <code>una()</code> manda una pregunta en streaming con temperatura 0 y guarda el TTFT, el texto y, por el gateway, el modelo y la cabecera <code>x-litellm-overhead-duration-ms</code>. <code>medir()</code> calienta los dos caminos con una pregunta, manda todas directo y luego todas por el gateway, y escribe el p50 y el p95 de cada camino, el sobrecosto (p50 contra p50, y la mediana pregunta por pregunta, menos ruidosa con 14) y cuántas respuestas salieron iguales. Se corre <b>dentro de la zona</b>, como cualquier cosa que le habla al despacho.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/medir.py",
+          "code": "\"\"\"Cuánto cuesta el gateway (paso 4): las mismas preguntas directo al motor grande y por el gateway.\n\n    python mundo/red.py correr -- python pipeline/medir.py     # dentro de la zona, ≈ 1 min\n\nLas preguntas de dev del golden set (las de test son del examen: no se gastan en medir), cada una con el prompt real\nde tu RAG (el top-8 de su persona y prompt.armar, contado con el tokenizer de Qwen). Primero todas directo al motor\n(127.0.0.1:8101, con la clave de los motores y su alias), después todas por el gateway (con la clave de rag.env y\nchat-grande). Cada petición lleva \"cache_prompt\": false: llama-server guarda los prompts que ya vio (en su slot y en\nuna cache en RAM) y la segunda vuelta, con los mismos prompts, saldría casi gratis; el gateway parecería más rápido\nque el motor. LiteLLM deja pasar ese campo hasta el motor.\n\nContrato (lo revisa verificar.py medir):\n- prompts(n) → [{\"id\", \"mensajes\"}]: las primeras n preguntas de dev (en el orden del golden), con el top-k de la\n  estación 6 y prompt.armar(…, contar_tokens y ventana de ClienteDespacho, llm.max_tokens y prompt.reserva de config.yaml).\n- SinCache: lo que se mezcla con un cliente para que su cuerpo lleve \"cache_prompt\": false (Directo y PorGateway).\n- una(cliente, mensajes) → {\"ttft_ms\", \"total_ms\", \"texto\", \"tokens_prompt\", \"tokens_salida\", \"modelo\", \"overhead_ms\"}:\n  una pregunta en streaming con cliente.chat_stream (llm.max_tokens, temperatura 0). modelo = x-litellm-model-id\n  (None directo al motor); overhead_ms = x-litellm-overhead-duration-ms (lo que LiteLLM dice que agregó; None directo).\n- medir(n=14) → escribe resultados/medir.json: {\"meta\": {\"n\", \"max_tokens\", \"motor\", \"gateway\", \"fecha\"},\n  \"directo\": [filas], \"gateway\": [filas], \"resumen\": {\"directo\": {\"ttft_p50\", \"ttft_p95\"}, \"gateway\": {\"ttft_p50\",\n  \"ttft_p95\"}, \"sobrecosto_p50_ms\" (p50 gateway − p50 directo), \"sobrecosto_pareado_ms\" (la mediana, pregunta por\n  pregunta, de gateway − directo: con 14 preguntas, menos ruidosa que restar dos p50), \"overhead_p50_ms\" (p50 de overhead_ms),\n  \"presupuesto_ms\": 20 (la ficha: ≈ 20 ms de red y gateway), \"iguales\" (cuántas dieron el mismo texto), \"n\"}}.\n  Antes de medir, una pregunta de calentamiento por cada camino (no cuenta). Los percentiles, de rango más cercano.\n\"\"\"\nfrom __future__ import annotations\n\nimport math\nimport sys\nimport time\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom mundo.comun import RESULTADOS, escribir_json, motores_env  # noqa: E402\nfrom _comun import config, corpus, golden  # noqa: E402\nimport prompt as prompt_  # noqa: E402\nfrom despacho import ClienteDespacho  # noqa: E402\nfrom llm import Cliente  # noqa: E402\n\nPRESUPUESTO_MS = 20   # la ficha (presupuesto_latencia): ≈ 20 ms de red y gateway dentro de los 2,000 ms del primer token\n\n\ndef p_rango(xs: list[float], q: float) -> float:\n    s = sorted(xs)\n    return s[max(1, math.ceil(q / 100 * len(s))) - 1]\n\n\ndef prompts(n: int) -> list[dict]:\n    from recuperar import abrir\n\n    cfg, rec, cli, ch = config(), abrir(), ClienteDespacho(), corpus()[\"chunks\"]\n    out = []\n    for q in [q for q in golden()[1] if q[\"split\"] == \"dev\"][:n]:\n        top = rec.recuperar(q[\"pregunta\"], q[\"persona\"], \"completo\")[\"top\"]\n        chunks = [{\"chunk_id\": c, \"titulo\": ch[c][\"titulo\"], \"texto\": ch[c][\"texto\"]} for c, _ in top]\n        p = prompt_.armar(q[\"pregunta\"], chunks, cli.contar_tokens, cli.ventana(), cfg[\"llm\"][\"max_tokens\"], cfg[\"prompt\"][\"reserva\"])\n        out.append({\"id\": q[\"id\"], \"mensajes\": p[\"mensajes\"]})\n    return out\n\n\nclass SinCache:\n    def _cuerpo(self, *a, **k) -> dict:\n        return {**super()._cuerpo(*a, **k), \"cache_prompt\": False}\n\n\nclass Directo(SinCache, Cliente):\n    pass\n\n\nclass PorGateway(SinCache, ClienteDespacho):\n    pass\n\n\ndef una(cliente: Cliente, mensajes: list[dict]) -> dict:\n    t0 = time.perf_counter()\n    texto = \"\".join(cliente.chat_stream(mensajes, config()[\"llm\"][\"max_tokens\"], 0.0))\n    u, h = cliente.ultima, cliente.cabeceras\n    oh = h.get(\"x-litellm-overhead-duration-ms\")\n    return {\"ttft_ms\": round((u.ttft_s if u.ttft_s is not None else u.segundos) * 1000, 1), \"total_ms\": round((time.perf_counter() - t0) * 1000, 1),\n            \"texto\": texto, \"tokens_prompt\": u.tokens_prompt, \"tokens_salida\": u.tokens_salida,\n            \"modelo\": h.get(\"x-litellm-model-id\"), \"overhead_ms\": float(oh) if oh else None}\n\n\ndef medir(n: int = 14) -> dict:\n    e = motores_env()\n    directo = Directo(url=f\"http://127.0.0.1:{e['GRANDE_PUERTO']}/v1\", clave=e[\"VLLM_CLAVE\"], modelo=e[\"GRANDE_ALIAS\"], timeout=120)\n    gateway = PorGateway(timeout=120)\n    ps = prompts(n)\n    print(f\"  {len(ps)} preguntas de dev · calentando los dos caminos…\", flush=True)\n    for c in (directo, gateway):\n        una(c, ps[-1][\"mensajes\"])\n    filas = {}\n    for nombre, c in ((\"directo\", directo), (\"gateway\", gateway)):\n        filas[nombre] = []\n        for p in ps:\n            filas[nombre].append({\"id\": p[\"id\"], **una(c, p[\"mensajes\"])})\n        print(f\"  {nombre}: {len(filas[nombre])} listas\", flush=True)\n    res = {k: {\"ttft_p50\": p_rango([f[\"ttft_ms\"] for f in v], 50), \"ttft_p95\": p_rango([f[\"ttft_ms\"] for f in v], 95)} for k, v in filas.items()}\n    oh = [f[\"overhead_ms\"] for f in filas[\"gateway\"] if f[\"overhead_ms\"] is not None]\n    difs = [g[\"ttft_ms\"] - d[\"ttft_ms\"] for d, g in zip(filas[\"directo\"], filas[\"gateway\"])]\n    res |= {\"sobrecosto_p50_ms\": round(res[\"gateway\"][\"ttft_p50\"] - res[\"directo\"][\"ttft_p50\"], 1),\n            \"sobrecosto_pareado_ms\": round(sorted(difs)[len(difs) // 2] if len(difs) % 2 else sum(sorted(difs)[len(difs) // 2 - 1:len(difs) // 2 + 1]) / 2, 1),\n            \"overhead_p50_ms\": round(p_rango(oh, 50), 1) if oh else None, \"presupuesto_ms\": PRESUPUESTO_MS,\n            \"iguales\": sum(a[\"texto\"] == b[\"texto\"] for a, b in zip(filas[\"directo\"], filas[\"gateway\"])), \"n\": len(ps)}\n    d = {\"meta\": {\"n\": len(ps), \"max_tokens\": config()[\"llm\"][\"max_tokens\"], \"motor\": directo.url, \"gateway\": gateway.url,\n                  \"fecha\": time.strftime(\"%Y-%m-%dT%H:%M:%S%z\")}, **filas, \"resumen\": res}\n    escribir_json(RESULTADOS / \"medir.json\", d)\n    return d\n\n\nif __name__ == \"__main__\":\n    r = medir()[\"resumen\"]\n    for k in (\"directo\", \"gateway\"):\n        print(f\"{k:<8} TTFT p50 {r[k]['ttft_p50']:.0f} ms · p95 {r[k]['ttft_p95']:.0f} ms\")\n    print(f\"sobrecosto del gateway: p50 contra p50 {r['sobrecosto_p50_ms']:+.1f} ms · pregunta por pregunta (mediana) {r['sobrecosto_pareado_ms']:+.1f} ms · \"\n          f\"lo que LiteLLM dice que agregó (p50): {r['overhead_p50_ms']} ms · \"\n          f\"presupuesto de red y gateway: ≈ {r['presupuesto_ms']} ms\")\n    print(f\"mismo texto con temperatura 0: {r['iguales']} de {r['n']}\")\n    print(\"✓ resultados/medir.json\")",
+          "nota": "Escribes <code>prompts()</code>, <code>una()</code> y <code>medir()</code>; <code>SinCache</code>, <code>Directo</code> y <code>PorGateway</code> vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/red.py correr -- python pipeline/medir.py",
+          "nota": "La mediana pareada (+69.9 ms) es menor que p50 contra p50 (+86.2 ms): restar dos p50 de 14 tiempos cada uno mezcla preguntas distintas. Con 14, el p95 es la pregunta más lenta. Y el mismo texto en 14 de 14: el gateway no cambia la respuesta. Medido en una Mac con llama-server y Qwen3 1.7B: un tiempo del dojo, no del despacho.",
+          "donde": "mac",
+          "salida": "  14 preguntas de dev · calentando los dos caminos…\n  directo: 14 listas\n  gateway: 14 listas\ndirecto  TTFT p50 1607 ms · p95 3001 ms\ngateway  TTFT p50 1693 ms · p95 3169 ms\nsobrecosto del gateway: p50 contra p50 +86.2 ms · pregunta por pregunta (mediana) +69.9 ms · lo que LiteLLM dice que agregó (p50): 4.3 ms · presupuesto de red y gateway: ≈ 20 ms\nmismo texto con temperatura 0: 14 de 14\n✓ resultados/medir.json"
+        },
+        {
+          "code": "python verificar.py medir",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ medir     14 preguntas de dev · TTFT p50 directo 1607 ms, por el gateway 1693 ms (sobrecosto pregunta por pregunta +70 ms; LiteLLM dice 4.3 ms; presupuesto ≈ 20 ms) · mismo texto: 14 de 14\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py medir</code> en verde: <code>resultados/medir.json</code> con ≥ 10 preguntas en los dos caminos, todas por el gateway contestadas por grande, los p50 bien calculados y la cabecera del gateway en cada fila.",
+      "ojo": "La cabecera del gateway dice 4.4 ms y la medida dice +69.9. Las cabeceras salen antes que el primer pedazo de la respuesta: no pueden contar lo que el gateway hace mientras la respuesta pasa por él, ni la vuelta HTTP de más. En el dojo no se desglosó a dónde se van los otros ≈ 66 ms; lo que sí se sabe es que el número que vale es el de afuera.",
+      "en_pagina": {
+        "conceptos": [
+          "ttft",
+          "percentiles",
+          "cache-prompts"
+        ],
+        "precalculos": [
+          "cache",
+          "sobrecosto",
+          "ventana"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "inventario",
+      "titulo": "El inventario de la zona",
+      "objetivo": "<code>pipeline/inventario.py</code>: qué escucha cada pieza del despacho y en qué dirección, la prueba de la pared y todo lo que intentó salir, con su evidencia; lo que el TI firma antes de decir «nada sale».",
+      "conceptos": [
+        "loopback",
+        "zona",
+        "sandbox-exec",
+        "registro-salidas",
+        "telemetria"
+      ],
+      "explica": "Cuatro preguntas, cada una con su evidencia. <code>escuchan()</code>: qué socket abrió cada pieza (lsof), y si es solo local (127.0.0.1) o de todas las tarjetas (<code>*</code>, 0.0.0.0). <code>pared()</code>: la prueba de <code>mundo/red.py probar</code>. <code>avisos_gateway()</code>: las líneas del log del gateway que dicen que intentó bajar algo. <code>salidas()</code>: lo que anotó la cámara de Python. <code>cortes(desde)</code>: lo que la pared cortó según el registro del sistema (<code>log show</code>, los mensajes «Sandbox: … deny(1) network-outbound»), sin los curl de la prueba; el pid dice qué proceso fue. <code>inventario()</code> lo junta en <code>resultados/inventario.json</code> con <code>ok</code>: todo local, la pared puesta, el gateway sin avisos y la cámara vacía. Los cortes son evidencia, no entran al veredicto. Se corre <b>desde afuera</b> de la zona, como quien audita.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/inventario.py",
+          "code": "\"\"\"El inventario de la zona (paso 5): lo que el TI del despacho firma antes de decir «nada sale».\n\n    python pipeline/inventario.py      # ≈ 15 s; desde afuera de la zona, como quien audita\n\nCuatro preguntas, cada una con su evidencia: ¿qué escucha cada pieza del despacho, y en qué dirección? ¿la pared\nestá (desde la zona no se llega a internet)? ¿alguien intentó salir? (el log del gateway, el registro de Python de\nla zona y lo que la pared cortó, según el registro del sistema). Un «nada sale» sin estas cuatro es una opinión.\n\nContrato (lo revisa verificar.py salidas):\n- escuchan() → [{\"puerto\", \"pieza\", \"proceso\", \"pid\", \"direccion\", \"solo_local\"}]: cada socket TCP en LISTEN de los\n  puertos del despacho (mundo.comun.PIEZAS: 8101, 8104, 4000, 9932, 5434), con lsof -nP -iTCP -sTCP:LISTEN.\n  solo_local = la dirección es 127.0.0.1 o [::1]; * (todas las interfaces, 0.0.0.0) no lo es: ahí cualquiera de la\n  red del despacho llega directo al motor, sin pasar por el gateway, sus claves ni su registro.\n- pared() → lo que dice mundo.red.probar() (curl desde la zona a huggingface.co y a 1.1.1.1; y 127.0.0.1 de control).\n- avisos_gateway() → las líneas de .taller/gateway.log que dicen que LiteLLM intentó bajar algo de internet\n  («Failed to fetch», «fetch attempt», «could not reach»), recortadas a 200 caracteres.\n- salidas() → las líneas de .taller/salidas.log (el registro de Python de la zona).\n- cortes(desde) → {proceso: {\"intentos\", \"destinos\"}}: lo que la pared cortó desde esa hora, según el registro del\n  sistema (log show, los mensajes «Sandbox: … deny(1) network-outbound»), sin contar los curl de pared(). Python sale\n  como «Python(pid)»: el pid dice si fue el gateway o la API (.taller/*.pid). Es evidencia, no un veredicto.\n- inventario() → escribe resultados/inventario.json: {\"escuchan\", \"pared\", \"gateway\", \"salidas\", \"cortes\", \"desde\",\n  \"fecha\", \"ok\"}, con ok = todo lo que escucha es solo local, la pared está, el gateway no intentó bajar nada y el\n  registro de Python está vacío.\n\"\"\"\nfrom __future__ import annotations\n\nimport re\nimport subprocess\nimport sys\nimport time\nfrom datetime import datetime\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import GATEWAY_LOG, PIEZAS, RESULTADOS, SALIDAS, TALLER, escribir_json  # noqa: E402\nfrom mundo.red import probar  # noqa: E402\n\nAVISOS = re.compile(r\"Failed to fetch|fetch attempt|could not reach\", re.I)\nCORTE = re.compile(r\"Sandbox: (\\S+?)\\((\\d+)\\) deny\\(1\\) network-outbound ?(.*)$\")\n\n\ndef escuchan() -> list[dict]:\n    r = subprocess.run([\"lsof\", \"-nP\", \"-iTCP\", \"-sTCP:LISTEN\", \"-Fpcn\"], capture_output=True, text=True)\n    out, pid, proceso = [], None, None\n    for l in r.stdout.splitlines():\n        if l.startswith(\"p\"):\n            pid = int(l[1:])\n        elif l.startswith(\"c\"):\n            proceso = l[1:]\n        elif l.startswith(\"n\"):\n            direccion, _, puerto = l[1:].rpartition(\":\")\n            if puerto.isdigit() and int(puerto) in PIEZAS:\n                out.append({\"puerto\": int(puerto), \"pieza\": PIEZAS[int(puerto)], \"proceso\": proceso, \"pid\": pid,\n                            \"direccion\": direccion, \"solo_local\": direccion in (\"127.0.0.1\", \"[::1]\", \"localhost\")})\n    return sorted(out, key=lambda x: (x[\"puerto\"], x[\"direccion\"]))\n\n\ndef pared() -> dict:\n    return probar()\n\n\ndef avisos_gateway() -> list[str]:\n    if not GATEWAY_LOG.exists():\n        return []\n    return [l[:200] for l in GATEWAY_LOG.read_text(errors=\"replace\").splitlines() if AVISOS.search(l)]\n\n\ndef salidas() -> list[str]:\n    return [l for l in SALIDAS.read_text().splitlines() if l.strip()] if SALIDAS.exists() else []\n\n\ndef cortes(desde: str) -> dict:\n    r = subprocess.run([\"/usr/bin/log\", \"show\", \"--start\", desde, \"--style\", \"compact\", \"--predicate\",\n                        'sender == \"Sandbox\" AND eventMessage CONTAINS \"network-outbound\"'], capture_output=True, text=True, timeout=120)\n    out: dict = {}\n    for l in r.stdout.splitlines():\n        m = CORTE.search(l)\n        if not m or m.group(1) == \"curl\":\n            continue\n        rep = re.search(r\"(\\d+) duplicate reports? for\", l)\n        x = out.setdefault(f\"{m.group(1)}({m.group(2)})\", {\"intentos\": 0, \"destinos\": []})\n        x[\"intentos\"] += int(rep.group(1)) if rep else 1\n        if m.group(3) and m.group(3) not in x[\"destinos\"]:\n            x[\"destinos\"].append(m.group(3))\n    return out\n\n\ndef inventario() -> dict:\n    pids = [p for p in (TALLER / f\"{n}.pid\" for n in (\"grande\", \"chico\", \"gateway\", \"api\")) if p.exists()]\n    desde = datetime.fromtimestamp(min((p.stat().st_mtime for p in pids), default=time.time() - 3600)).strftime(\"%Y-%m-%d %H:%M:%S\")\n    d = {\"escuchan\": escuchan(), \"pared\": pared(), \"gateway\": avisos_gateway(), \"salidas\": salidas(), \"cortes\": cortes(desde),\n         \"desde\": desde, \"fecha\": time.strftime(\"%Y-%m-%dT%H:%M:%S%z\")}\n    d[\"ok\"] = bool(d[\"escuchan\"]) and all(x[\"solo_local\"] for x in d[\"escuchan\"]) and d[\"pared\"][\"pared\"] and not d[\"gateway\"] and not d[\"salidas\"]\n    escribir_json(RESULTADOS / \"inventario.json\", d)\n    return d\n\n\nif __name__ == \"__main__\":\n    d = inventario()\n    print(\"qué escucha:\")\n    for x in d[\"escuchan\"]:\n        print(f\"  {'✓' if x['solo_local'] else '✗'} {x['puerto']:<5} {x['pieza']:<21} {x['proceso']:<16} pid {x['pid']:<6} en {x['direccion']}\")\n    p = d[\"pared\"]\n    print(f\"la pared: {'está' if p['pared'] else 'NO está'} · huggingface.co: {p['dns']['error'] or 'pasa'} · 1.1.1.1: {p['ip']['error'] or 'pasa'}\")\n    print(f\"el gateway intentó bajar algo: {len(d['gateway'])} línea(s) en su log\" + \"\".join(f\"\\n  {l}\" for l in d[\"gateway\"][:3]))\n    print(f\"el registro de Python de la zona: {len(d['salidas'])} intento(s)\" + \"\".join(f\"\\n  {l}\" for l in d[\"salidas\"][:3]))\n    print(f\"lo que la pared cortó desde {d['desde']} (registro del sistema, sin los curl de la prueba): \"\n          + (\", \".join(f\"{k} {v['intentos']} ({', '.join(v['destinos']) or 'sin destino visible'})\" for k, v in d[\"cortes\"].items()) or \"nada\"))\n    print((\"✓\" if d[\"ok\"] else \"✗\") + \" resultados/inventario.json · \" + (\"nada escucha fuera de 127.0.0.1 y nada salió\" if d[\"ok\"] else \"hay algo que revisar\"))",
+          "nota": "Escribes las cinco funciones; <code>pared()</code> y el bloque de abajo vienen en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "lsof -nP -iTCP -sTCP:LISTEN | grep -E \":(8101|8104|4000|9932|5434) \"",
+          "nota": "Lo que escucha, crudo. Todo en 127.0.0.1.",
+          "donde": "mac",
+          "salida": "COMMAND     PID         USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\ncom.docke 31018 tu-usuario  179u  IPv4 0x29ec4b18c77c0419      0t0  TCP 127.0.0.1:5434 (LISTEN)\nllama-ser 71638 tu-usuario    3u  IPv4 0x22481db196bded48      0t0  TCP 127.0.0.1:8101 (LISTEN)\nllama-ser 71639 tu-usuario    3u  IPv4 0xeabae9cdb7a6af37      0t0  TCP 127.0.0.1:8104 (LISTEN)\nPython    71695 tu-usuario   18u  IPv4 0x90e633133e727a5b      0t0  TCP 127.0.0.1:4000 (LISTEN)\nPython    71958 tu-usuario    9u  IPv4 0xe36eeab64a40dc7d      0t0  TCP 127.0.0.1:9932 (LISTEN)"
+        },
+        {
+          "code": "python pipeline/inventario.py",
+          "nota": "Lo que el gateway y la cámara dicen: nada. Lo que dice el sistema: la pared cortó intentos de salir de tres procesos de Python. Por los pid, dos cargan e5 y el reranker (la API y <code>medir.py</code>) e iban a <code>remote:*:443</code> (el puerto de HTTPS; el registro no da la IP); el tercero es el gateway, «sin destino visible». La cámara no los vio, así que no pasaron por el módulo socket de Python: es código nativo dentro de alguna biblioteca. Al armar el kit no se reprodujeron importando una por una las bibliotecas (numpy, tokenizers, onnxruntime, fastapi) ni corriendo solo el retrieval. <b>Quedan como evidencia en inventario.json, sin veredicto</b>: la pared los cortó, nadie sabe todavía qué querían. Al final de la corrida, el gateway ya sumaba 4 intentos.",
+          "donde": "mac",
+          "salida": "qué escucha:\n  ✓ 4000  gateway               Python           pid 71695  en 127.0.0.1\n  ✓ 5434  Postgres del gateway  com.docker.backend pid 31018  en 127.0.0.1\n  ✓ 8101  motor grande          llama-server     pid 71638  en 127.0.0.1\n  ✓ 8104  motor chico           llama-server     pid 71639  en 127.0.0.1\n  ✓ 9932  API del RAG           Python           pid 71958  en 127.0.0.1\nla pared: está · huggingface.co: curl: (6) Could not resolve host: huggingface.co · 1.1.1.1: curl: (7) Failed to connect to 1.1.1.1 port 443 after 1 ms: Couldn't connect to server\nel gateway intentó bajar algo: 0 línea(s) en su log\nel registro de Python de la zona: 0 intento(s)\nlo que la pared cortó desde 2026-11-30 17:37:54 (registro del sistema, sin los curl de la prueba): Python(71958) 2 (remote:*:443), Python(72017) 3 (remote:*:443), Python(71695) 1 (sin destino visible)\n✓ resultados/inventario.json · nada escucha fuera de 127.0.0.1 y nada salió"
+        },
+        {
+          "code": "python mundo/red.py correr -- env DOJO_SALIDAS=.taller/prueba-salidas.log python -c \"\nimport urllib.request\ntry:\n    urllib.request.urlopen('https://huggingface.co', timeout=5)\nexcept Exception as e:\n    print(type(e).__name__, e)\nprint(open('.taller/prueba-salidas.log').read().strip())\"",
+          "nota": "Así se ve la cámara cuando un Python de la zona sí intenta salir: lo anota (hora, programa, pid y destino) y lo corta. Se usa otro archivo para no ensuciar el registro de verdad.",
+          "donde": "mac",
+          "salida": "URLError <urlopen error [Errno 8] zona del despacho: huggingface.co no se resuelve (no hay salida a internet)>\n2026-11-30T17:40:47-06:00 -c pid=72190 → huggingface.co:443 (dns) cortado"
+        },
+        {
+          "code": "python verificar.py salidas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ salidas   5 sockets del despacho, todos en 127.0.0.1 · la pared está (huggingface.co y 1.1.1.1 no pasan; 127.0.0.1 sí) · el gateway no intentó bajar nada · el registro de Python está vacío · inventario.json ok (la pared cortó 6 intento(s) según el sistema)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py salidas</code> en verde: las cinco piezas escuchan solo en 127.0.0.1, la pared está, el gateway no intentó bajar nada, la cámara está vacía y <code>inventario.json</code> dice ok.",
+      "ojo": "«La cámara no vio nada» no es «nadie intentó». La prueba de que nada salió es la pared; quién intentó lo dice el registro del sistema, y no todo lo que aparece ahí tiene explicación todavía. Se dice así, sin redondear a «nada».",
+      "en_pagina": {
+        "conceptos": [
+          "loopback",
+          "registro-salidas"
+        ],
+        "precalculos": [
+          "salidas"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "respaldo",
+      "titulo": "El simulacro: se cae el grande",
+      "objetivo": "<code>pipeline/respaldo.py</code>: con el motor grande parado, tu RAG sigue contestando con el chico y con citas válidas; el grande vuelve y el gateway le vuelve a mandar preguntas. Y el registro lo cuenta sin el texto.",
+      "conceptos": [
+        "respaldo",
+        "pausa",
+        "registro",
+        "seudonimo",
+        "ventana"
+      ],
+      "explica": "<code>preguntas(n)</code>: las primeras preguntas «directa» de test del golden set. <code>una(q)</code>: una pregunta a tu API como la haría la app de chat (con la llave de su persona) y, del evento <code>fin</code>, qué modelo contestó, cuántos respaldos, las citas y el primer token. <code>simulacro()</code>: para el motor grande (<code>python mundo/motores.py parar grande</code>), hace 5 preguntas, lo vuelve a arrancar <b>pase lo que pase</b> (un <code>finally</code>) y pregunta cada 5 s hasta que contesta el grande otra vez: el gateway lo tuvo fuera de la rotación <code>cooldown_time</code> segundos. Se corre dentro de la zona; que el script arranque un motor desde la zona también funciona (una zona dentro de otra).",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/respaldo.py",
+          "code": "\"\"\"El simulacro (paso 6): se cae el motor grande y tu RAG tiene que seguir contestando, con el chico y con citas válidas.\n\n    python mundo/red.py correr -- python pipeline/respaldo.py     # dentro de la zona, ≈ 1 min; para y vuelve a arrancar el motor grande\n\nContrato (lo revisa verificar.py respaldo):\n- preguntas(n) → las primeras n preguntas «directa» de test del golden set: [{\"id\", \"persona\", \"pregunta\"}].\n- una(q) → una pregunta a tu API (POST /v1/ask, con la llave de su persona, como la app de chat; sse.preguntar):\n  {\"id\", \"status\" (200, o el código HTTP), \"modelo\", \"respaldos\", \"citas\" (los chunk_id citados), \"invalidas\",\n  \"fin\" (el fin del evento fin, o \"error: <motivo>\"), \"ttft_ms\", \"respuesta\" (los primeros 160 caracteres)}.\n- simulacro(n=5): 1) para el motor grande (python mundo/motores.py parar grande) y hace las n preguntas, una tras otra;\n  2) lo vuelve a arrancar (python mundo/motores.py arrancar grande) y pregunta cada 5 s, hasta 90 s, hasta que conteste\n  grande otra vez (el gateway lo tuvo fuera de la rotación cooldown_time segundos). Pase lo que pase, al final deja\n  el motor grande arriba. Escribe resultados/respaldo.json: {\"caido\": [filas], \"de_vuelta\": {\"fila\", \"segundos\",\n  \"intentos\"}, \"fecha\"}.\n\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport time\nimport urllib.error\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom mundo.api import url  # noqa: E402\nfrom mundo.comun import RESULTADOS, TOKENS, escribir_json, leer_json  # noqa: E402\nfrom _comun import golden  # noqa: E402\nfrom sse import preguntar  # noqa: E402\n\n\ndef motores(*args: str) -> None:\n    subprocess.run([sys.executable, str(RAIZ / \"mundo\" / \"motores.py\"), *args], check=True, capture_output=True, text=True)\n\n\ndef preguntas(n: int) -> list[dict]:\n    return [{\"id\": q[\"id\"], \"persona\": q[\"persona\"], \"pregunta\": q[\"pregunta\"]} for q in golden()[1] if q[\"split\"] == \"test\" and q[\"tipo\"] == \"directa\"][:n]\n\n\ndef una(q: dict) -> dict:\n    llave = {p: t for t, p in (leer_json(TOKENS, {}) or {}).items()}[q[\"persona\"]]\n    fila = {\"id\": q[\"id\"], \"status\": 200, \"modelo\": None, \"respaldos\": 0, \"citas\": [], \"invalidas\": [], \"fin\": None, \"ttft_ms\": None, \"respuesta\": \"\"}\n    try:\n        for _, nombre, d in preguntar(f\"{url()}/v1/ask\", llave, q[\"pregunta\"], timeout=180):\n            if nombre == \"fin\":\n                fila |= {\"modelo\": d.get(\"modelo\"), \"respaldos\": d.get(\"respaldos\", 0), \"citas\": [c[\"chunk_id\"] for c in d[\"citas\"]],\n                         \"invalidas\": d[\"invalidas\"], \"fin\": d[\"fin\"], \"ttft_ms\": d[\"ms\"][\"ttft\"], \"respuesta\": d[\"respuesta\"][:160]}\n            elif nombre == \"error\":\n                fila |= {\"fin\": f\"error: {d['motivo']}\", \"respuesta\": d[\"mensaje\"][:160]}\n    except urllib.error.HTTPError as e:\n        fila |= {\"status\": e.code, \"fin\": \"error: http\"}\n    return fila\n\n\ndef simulacro(n: int = 5) -> dict:\n    qs, d = preguntas(n), {}\n    try:\n        print(\"  1) se cae el motor grande: python mundo/motores.py parar grande\", flush=True)\n        motores(\"parar\", \"grande\")\n        d[\"caido\"] = []\n        for q in qs:\n            d[\"caido\"].append(una(q))\n            f = d[\"caido\"][-1]\n            print(f\"     {f['id']} {f['status']} · {f['modelo']} · respaldos {f['respaldos']} · {f['fin']} · primer token {f['ttft_ms']} ms\", flush=True)\n    finally:\n        print(\"  2) el motor grande de vuelta: python mundo/motores.py arrancar grande\", flush=True)\n        motores(\"arrancar\", \"grande\")\n    t0, intentos, fila = time.monotonic(), 0, None\n    while time.monotonic() - t0 < 90:\n        intentos += 1\n        fila = una(qs[0])\n        if fila[\"modelo\"] == \"grande\":\n            break\n        time.sleep(5)\n    d[\"de_vuelta\"] = {\"fila\": fila, \"segundos\": round(time.monotonic() - t0, 1), \"intentos\": intentos}\n    d[\"fecha\"] = time.strftime(\"%Y-%m-%dT%H:%M:%S%z\")\n    escribir_json(RESULTADOS / \"respaldo.json\", d)\n    return d\n\n\nif __name__ == \"__main__\":\n    d = simulacro()\n    c = d[\"caido\"]\n    v = d[\"de_vuelta\"]\n    print(f\"\\ncon el grande caído: {sum(f['modelo'] == 'chico' for f in c)} de {len(c)} contestó chico · con respaldo: {sum(f['respaldos'] >= 1 for f in c)} · \"\n          f\"con citas válidas: {sum(bool(f['citas']) and not f['invalidas'] for f in c)}\")\n    print(f\"de vuelta: contestó {v['fila']['modelo']} después de {v['segundos']} s ({v['intentos']} intentos)\")\n    print(\"✓ resultados/respaldo.json\")",
+          "nota": "Escribes <code>preguntas()</code>, <code>una()</code> y <code>simulacro()</code>; <code>motores()</code> viene en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/red.py correr -- python pipeline/respaldo.py",
+          "nota": "Con el grande caído, el chico contestó 5 de 5, con respaldo y con citas. La primera pregunta tardó 5,322 ms al primer token: los reintentos contra el motor caído y luego el chico (cuánto se fue en cada parte no se midió); las siguientes, de 472 a 822 ms, porque el grande ya estaba en su pausa. De vuelta, el gateway tardó 28.3 s en mandarle preguntas al grande (la pausa es de 30 s). Medido en una Mac con llama-server y Qwen3 1.7B: un tiempo del dojo, no del despacho.",
+          "donde": "mac",
+          "salida": "  1) se cae el motor grande: python mundo/motores.py parar grande\n     G-001 200 · chico · respaldos 1 · stop · primer token 5321.6 ms\n     G-004 200 · chico · respaldos 1 · stop · primer token 822.5 ms\n     G-005 200 · chico · respaldos 1 · stop · primer token 472.5 ms\n     G-006 200 · chico · respaldos 1 · stop · primer token 724.4 ms\n     G-007 200 · chico · respaldos 1 · stop · primer token 662.1 ms\n  2) el motor grande de vuelta: python mundo/motores.py arrancar grande\n\ncon el grande caído: 5 de 5 contestó chico · con respaldo: 5 · con citas válidas: 5\nde vuelta: contestó grande después de 28.3 s (6 intentos)\n✓ resultados/respaldo.json"
+        },
+        {
+          "code": "grep -vE \"migration\" .taller/gateway.log | grep -ciE \"fallback|refused|connecterror|cooldown\"",
+          "nota": "El gateway no dejó ni una línea del respaldo en su log. La evidencia de que hubo respaldo son las cabeceras (<code>x-litellm-attempted-fallbacks: 1</code>, que tu API pasa a su evento <code>fin</code>) y el registro.",
+          "donde": "mac",
+          "salida": "líneas del log del gateway sobre el respaldo o el motor caído (sin las migraciones): 0"
+        },
+        {
+          "code": "python verificar.py respaldo registro",
+          "nota": "<code>respaldo</code> también prueba en vivo, sin tumbar nada, que cada motor aguanta la ventana que anuncia el gateway y que un prompt real del RAG entra al chico con la clave «rag». <code>registro</code> manda una pregunta con una marca y busca su fila: el seudónimo sí, la marca no.",
+          "donde": "mac",
+          "salida": "✓ respaldo  grande caído: 5/5 contestó chico, con respaldo y citas válidas (primer token: la primera 5322 ms, luego ≈ 662 ms) · de vuelta a grande en 28.3 s · en vivo: los motores aguantan su ventana y un prompt de 1,431 tokens entra al respaldo con la clave «rag»\n✓ registro  una fila por pregunta: u-e3ba3becb224aff1 (no el correo), clave «rag», 1013 tokens, grande · el texto (GIRASOL-3B1D84) no aparece\n\n2/2 en verde"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · LiteLLM 1.111.0 · llama-server 1.1.0 · 5 modelos con su sha256 · índice c11-e5-2026-11-22 · Postgres en :5434 · motores: grande (qwen3-1.7b) en :8101, chico (qwen3-0.6b) en :8104\n✓ entorno   clave maestra sk-… de 27 caracteres · Postgres del despacho · gateway en http://127.0.0.1:4000 · sin internet (OFFLINE_MODE y COST_MAP local) · telemetría vetada\n✓ gateway   chat-grande → grande (qwen3-1.7b) y chat-chico → chico (qwen3-0.6b), los dos en 127.0.0.1 · reintentos 2 · respaldo chat-grande → chat-chico · timeout 120 s · sin texto en el registro · /health 200, sin clave 401 · LiteLLM 1.111.0\n✓ claves    «rag» sk-OjA… · modelos chat-grande y chat-chico · rpm 60 · tpm 200,000 · no es la maestra ni la de los motores · no crea claves · el motor la rechaza (401)\n✓ cliente   seudónimo u-8113c038b9072d09 (sin el correo, fijo, distinto por persona) · tokens de Qwen3 = los del motor (13, 21, 22); tiktoken del gateway: 14 para la primera · ventana 8,192 (la menor de chat-grande y su respaldo) · contestó grande\n✓ api       G-001: «El soporte atiende por teléfono de 9:00 a 18:…» cita wiki:1014#000, 811 tokens de prompt, 33 de respuesta, primer token 65 ms · G-010: «Los productos que no se pueden devolver inclu…» cita wiki:1002#003, politicas:devoluciones.md#001, 1348 tokens de prompt, 47 de respuesta, primer token 1728 ms · contestó grande\n✓ medir     14 preguntas de dev · TTFT p50 directo 1607 ms, por el gateway 1693 ms (sobrecosto pregunta por pregunta +70 ms; LiteLLM dice 4.3 ms; presupuesto ≈ 20 ms) · mismo texto: 14 de 14\n✓ salidas   5 sockets del despacho, todos en 127.0.0.1 · la pared está (huggingface.co y 1.1.1.1 no pasan; 127.0.0.1 sí) · el gateway no intentó bajar nada · el registro de Python está vacío · inventario.json ok (la pared cortó 6 intento(s) según el sistema)\n✓ respaldo  grande caído: 5/5 contestó chico, con respaldo y citas válidas (primer token: la primera 5322 ms, luego ≈ 662 ms) · de vuelta a grande en 28.3 s · en vivo: los motores aguantan su ventana y un prompt de 1,431 tokens entra al respaldo con la clave «rag»\n✓ registro  una fila por pregunta: u-e3ba3becb224aff1 (no el correo), clave «rag», 1023 tokens, grande · el texto (GIRASOL-CC3AE4) no aparece\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py respaldo registro</code> en verde: con el grande caído, 5 de 5 contestaron por el chico con citas válidas y el grande volvió; los motores aguantan su ventana; y el registro trae una fila por pregunta con el seudónimo, la clave «rag», los tokens y el modelo, sin el texto.",
+      "ojo": "Nadie vio un error en el simulacro, y el log del gateway tampoco dice nada. Si el grande se cae un martes, lo único que lo delata son las cabeceras, el registro (<code>model_id: chico</code>) y el tablero. Por eso tu API manda <code>modelo</code> y <code>respaldos</code> en cada respuesta.",
+      "en_pagina": {
+        "conceptos": [
+          "pausa",
+          "registro"
+        ],
+        "precalculos": [
+          "respaldo",
+          "registro"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python mundo/reiniciar.py</code>: para la API y el gateway, respalda tus archivos y tus resultados en <code>.respaldo/</code>, deja el esqueleto y borra la base del gateway. Después, <code>python mundo/motores.py arrancar</code>.",
+      "Sin GUION.md: solo los contratos de arriba de cada archivo y estos objetivos. Claude corre <code>verificar.py</code> y te dice qué falla; no te da código.",
+      "Lo que le habla al despacho corre en la zona: <code>python mundo/red.py correr -- python pipeline/medir.py</code> (y <code>respaldo.py</code>). El inventario, desde afuera."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El despacho en miniatura arriba: el entorno, los modelos con su sha256, tu RAG, los dos motores y Postgres.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Las variables del gateway: una maestra que no se adivina, la base del despacho, la clave de los motores, el gateway solo en esta Mac y nada que busque en internet.",
+        "check": "entorno",
+        "pista": "¿Qué intenta bajar LiteLLM cada vez que arranca?"
+      },
+      {
+        "n": 3,
+        "objetivo": "Un gateway con chat-grande y chat-chico dentro de la zona, cada uno con su ventana, con reintentos, respaldo local, timeout y sin texto en el registro; arriba, pidiendo clave.",
+        "check": "gateway"
+      },
+      {
+        "n": 4,
+        "objetivo": "La clave de tu RAG con lo que necesita (y nada más), su cuota, y rag.env sin la maestra.",
+        "check": "claves",
+        "pista": "¿Qué pasa el día que se cae el modelo que pide tu RAG?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Un cliente que cuenta tokens como el motor, usa la ventana que aguantan todos sus modelos y nunca manda el correo de nadie.",
+        "check": "cliente"
+      },
+      {
+        "n": 6,
+        "objetivo": "Tu API en la zona, contestando con el modelo propio, con citas y sin tokens escondidos.",
+        "check": "api"
+      },
+      {
+        "n": 7,
+        "objetivo": "Cuánto cuesta el gateway, medido con las mismas preguntas por los dos caminos, sin que la caché te engañe.",
+        "check": "medir",
+        "pista": "¿Qué pasa la segunda vez que el motor ve el mismo prompt?"
+      },
+      {
+        "n": 8,
+        "objetivo": "El inventario de la zona: todo escucha solo en esta máquina, la pared está y nada intentó salir por donde lo ves.",
+        "check": "salidas"
+      },
+      {
+        "n": 9,
+        "objetivo": "El simulacro: con el grande caído, tu RAG contesta con el chico y con citas; el grande vuelve.",
+        "check": "respaldo"
+      },
+      {
+        "n": 10,
+        "objetivo": "Una fila por pregunta con quién (sin saber quién es) y cuánto, sin el texto.",
+        "check": "registro"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "mapa-de-precios",
+      "titulo": "Todo contesta igual, y el gateway intenta salir a internet cada vez que arranca",
+      "tipo": "entorno",
+      "historia": "Revisando gateway.env, alguien vio dos variables «que no hacen nada» (el gateway contestaba igual sin ellas en su laptop), las borró para dejarlo limpio y reinició el gateway.",
+      "sintoma": "<code>verificar.py</code> da 8 de 10: falla <code>entorno</code> (falta <code>LITELLM_LOCAL_MODEL_COST_MAP</code>) y <code>salidas</code> (el log del gateway trae «Failed to fetch remote model cost map»). Las preguntas contestan igual que siempre.",
+      "hipotesis": [
+        "El gateway perdió la base.",
+        "El gateway intenta bajar algo de internet al arrancar, y la pared lo corta.",
+        "Un motor se cayó."
+      ],
+      "confirma": {
+        "code": "grep -E \"Failed to fetch|fetch attempt\" .taller/gateway.log\npython mundo/red.py salidas\nlog show --last 3m --style compact --predicate 'sender == \"Sandbox\" AND eventMessage CONTAINS \"network-outbound\"' \\\n  | grep \"($(cat .taller/gateway.pid))\"\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Tres intentos de bajar la tabla de precios de GitHub, y luego usa la copia del paquete. La cámara de Python quedó vacía: LiteLLM lo hace con un cliente en Rust que no pasa por el módulo socket. Lo cortó la pared, y quedó en dos lugares: el log del gateway y el registro del sistema (el pid del gateway pidiendo DNS).",
+        "donde": "mac",
+        "salida": "17:43:32 - LiteLLM:WARNING: get_model_cost_map.py:449 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: error fetching https://raw.gi\n17:43:36 - LiteLLM:WARNING: fetch.rs:87 - LiteLLM: model cost map fetch attempt 2/3 failed (error fetching https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: could not reach the provider: \n17:43:41 - LiteLLM:WARNING: get_model_cost_map.py:399 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json after 3 attempts; keeping loca\n--- el registro de Python de la zona:\n(nada: ningún Python de la zona intentó salir)\n--- la pared, según el registro del sistema (el gateway es el pid 72695):\n2026-11-30 17:43:32.409 E  kernel[0:94e165] (Sandbox) Sandbox: Python(72695) deny(1) network-outbound /private/var/run/mDNSResponder\n2026-11-30 17:43:36.077 E  kernel[0:94e1c5] (Sandbox) Sandbox: Python(72695) deny(1) network-outbound /private/var/run/mDNSResponder\n2026-11-30 17:43:41.097 E  kernel[0:94e1c5] (Sandbox) Sandbox: Python(72695) deny(1) network-outbound /private/var/run/mDNSResponder\n2026-11-30 17:44:27.258 E  kernel[0:94e991] (Sandbox) 1 duplicate report for Sandbox: Python(72695) deny(1) network-outbound\n\n✗ entorno   LITELLM_LOCAL_MODEL_COST_MAP: tiene que ser True. Sin ella LiteLLM intenta bajar de GitHub su tabla de precios cada vez que arranca\n✗ salidas   el gateway intentó bajar algo de internet al arrancar (3 línea(s) en .taller/gateway.log): «17:43:32 - LiteLLM:WARNING: get_model_cost_map.py:449 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_p…». La pared lo cortó; la configuración no debió intentarlo\n8/10 en verde · falta: entorno, salidas"
+      },
+      "arreglo": "Las dos variables de vuelta en <code>gateway.env</code> (<code>LITELLM_LOCAL_MODEL_COST_MAP=True</code> y <code>LITELLM_OFFLINE_MODE=true</code>) y <code>python mundo/gateway.py arrancar</code>. En el despacho no hay pared perfecta que te salve de una configuración floja: el firewall lo registra, y alguien tiene que leer ese registro.",
+      "concepto": "telemetria",
+      "check": "entorno"
+    },
+    {
+      "id": "motor-a-la-red",
+      "titulo": "Todo funciona, y los motores contestan a cualquiera en la red",
+      "tipo": "infra",
+      "historia": "El equipo de datos quería probar el modelo desde su laptop; alguien cambió HOST en motores.env «para que se vea en la red» y reinició los motores.",
+      "sintoma": "<code>verificar.py</code> da 9 de 10: falla <code>salidas</code>: el motor grande y el chico escuchan en <code>*</code>, no en 127.0.0.1. El gateway, tu API y las preguntas funcionan igual.",
+      "hipotesis": [
+        "La pared de salida dejó de funcionar.",
+        "Los motores escuchan en todas las tarjetas de red, no solo en esta máquina.",
+        "El gateway se salta la clave."
+      ],
+      "confirma": {
+        "code": "lsof -nP -iTCP -sTCP:LISTEN | grep -E \":(8101|8104) \"\nIP=$(ipconfig getifaddr en0)\ncurl -s http://$IP:8101/health\ncurl -s -o /dev/null -w \"GET /v1/models: HTTP %{http_code}\\n\" http://$IP:8101/v1/models\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Desde la dirección de la Mac en su red (192.168.1.4), sin gateway: <code>/health</code> contesta sin clave y <code>/v1/models</code> pide la clave de los motores. Basta con que esa clave se comparta en un chat para que alguien se salte el gateway: sin cuota, sin respaldo y sin registro. La pared no ayuda: corta lo que sale, no lo que entra.",
+        "donde": "mac",
+        "salida": "COMMAND     PID         USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nllama-ser 73059 tu-usuario    3u  IPv4 0xd4ff3d15496873c8      0t0  TCP *:8101 (LISTEN)\nllama-ser 73062 tu-usuario    3u  IPv4 0xdd26cfae36b7b161      0t0  TCP *:8104 (LISTEN)\n--- desde la dirección de la Mac en su red (192.168.1.4), sin gateway y sin clave de app:\n{\"status\":\"ok\"}\nGET /v1/models: HTTP 401\n\n✗ salidas   escucha fuera de 127.0.0.1: motor grande (llama-server) en *:8101, motor chico (llama-server) en *:8104. Cualquiera en la red del despacho llega directo, sin gateway, sin clave de app y sin registro\n9/10 en verde · falta: salidas"
+      },
+      "arreglo": "<code>HOST=127.0.0.1</code> de vuelta en <code>motores.env</code> y reiniciar los dos motores (<code>python mundo/motores.py parar grande</code>, <code>arrancar grande</code>, y lo mismo con el chico). En el despacho, el motor escucha en la IP de la zona de modelos y el firewall solo deja entrar al gateway; quien quiera probar el modelo, por el gateway y con su clave.",
+      "concepto": "loopback",
+      "check": "salidas"
+    },
+    {
+      "id": "app-con-la-maestra",
+      "titulo": "Tu RAG contesta perfecto… con la llave de todo el gateway",
+      "tipo": "config",
+      "historia": "Después de un cambio, la API daba 401; para salir del paso, alguien pegó en rag.env «la clave que sí funciona», la de gateway.env.",
+      "sintoma": "<code>verificar.py</code> da 9 de 10: falla <code>claves</code>: <code>rag.env</code> tiene la clave maestra. Tu API contesta igual que siempre.",
+      "hipotesis": [
+        "La clave «rag» expiró.",
+        "Tu API tiene la llave de administrar el gateway.",
+        "El gateway perdió sus modelos."
+      ],
+      "confirma": {
+        "code": "python pipeline/preguntar.py --persona ana.ruiz@marketplace.test \"¿En qué horario atiende soporte por teléfono?\" | tail -2\nK=$(grep ^CLAVE rag.env | cut -d= -f2)\ncurl -s -o /dev/null -w \"HTTP %{http_code}\\n\" \"http://127.0.0.1:4000/spend/logs/v2?page_size=1\" -H \"Authorization: Bearer $K\"\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Tu RAG contesta, y con la clave de <code>rag.env</code> se lee el registro de todo el gateway (HTTP 200). Cualquiera que lea la configuración de la API, o un respaldo de ella, crea claves, borra cuotas y lee el registro; y el registro ya no dice que fue el RAG.",
+        "donde": "mac",
+        "salida": "[fin] citas: [2] wiki:1014#000 · stop · contestó grande\n      buscar 0 ms · reranker 0 ms · prompt 7 ms · primer token 86 ms · total 531 ms · 811 tokens de prompt, 33 de respuesta\n--- con la clave de rag.env, el registro de todo el gateway (/spend/logs/v2):\nHTTP 200\n--- rag.env: CLAVE=sk-doj… · gateway.env: LITELLM_MASTER_KEY=sk-doj…\n\n✗ claves    rag.env tiene la clave maestra: cualquiera que lea la configuración de la API administra el gateway (crea claves, lee el registro)\n9/10 en verde · falta: claves"
+      },
+      "arreglo": "<code>python pipeline/claves.py</code>: vuelve a escribir <code>rag.env</code> con la clave «rag» (como del gateway no se recupera una clave, borra la «rag» vieja y crea otra: la rota). Si la maestra se filtró de verdad, se cambia <code>LITELLM_MASTER_KEY</code>. A una app que recibe 401 se le arregla su clave, no se le da la de todo.",
+      "concepto": "clave-maestra",
+      "check": "claves"
+    },
+    {
+      "id": "respaldo-sin-permiso",
+      "titulo": "Todo contesta, hasta el día que se cae el motor grande",
+      "tipo": "config",
+      "historia": "En la revisión de seguridad alguien aplicó «mínimo privilegio»: el RAG pide chat-grande, así que su clave solo debería poder chat-grande. Lo cambió en la interfaz del gateway.",
+      "sintoma": "<code>verificar.py</code> da 8 de 10: falla <code>claves</code> (la clave «rag» solo puede usar chat-grande) y <code>respaldo</code> (un prompt del RAG directo a chat-chico con la clave «rag» recibe 403). Mientras el grande esté arriba, nadie nota nada.",
+      "hipotesis": [
+        "El motor chico está caído.",
+        "La clave de tu RAG no puede usar el modelo de respaldo.",
+        "El respaldo apunta a otro modelo."
+      ],
+      "confirma": {
+        "code": "python pipeline/claves.py --ver\npython mundo/motores.py parar grande\npython pipeline/preguntar.py --persona tomas.rey@marketplace.test \"¿Qué fotos pido cuando un producto llegó dañado?\"\npython mundo/motores.py arrancar grande      # y esperar a que el gateway le vuelva a mandar preguntas\ngrep -i fallback .taller/gateway.log | tail -2\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Con el grande caído, tu API cierra con error aunque el chico esté sano, y el gateway explica por qué: se saltó el respaldo porque esta clave no lo puede usar.",
+        "donde": "mac",
+        "salida": "  «rag» sk-sie… · modelos ['chat-grande'] · rpm 60 · tpm 200000\n--- con el motor grande caído:\n[325 ms] fuentes: [1] wiki:1008#000 · [2] jira:SOP-4#000 · [3] jira:SOP-12#000 · [4] jira:SOP-28#000 · [5] jira:SOP-36#000 · [6] drive:d08#000 · [7] drive:d20#005 · [8] wiki:1009#000\n\n[error] llm: HTTP 500 en http://127.0.0.1:4000/v1/chat/completions: litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.\n\nLiteLLM: model group 'chat-grande' failed with the error above. Fallback to chat-chico was skipped because the caller is not authorized to call it.\n(el gateway le vuelve a mandar preguntas al grande a los 0 s)\nLiteLLM: model group 'chat-grande' failed with the error above. Fallback to chat-chico was skipped because the caller is not authorized to call it. LiteLLM Retried: 2 times, LiteLLM Max Retries: 2\nLiteLLM: model group 'chat-grande' failed with the error above. Fallback to chat-chico was skipped because the caller is not authorized to call it. LiteLLM Retried: 2 times, LiteLLM Max Retries: 2\n\n✗ claves    la clave «rag» puede usar ['chat-grande']: tienen que ser chat-grande y chat-chico. Sin chat-chico, el gateway se salta el respaldo y la pregunta falla cuando el grande se cae\n✗ respaldo  un prompt del RAG de 1,431 tokens directo al respaldo (chat-chico, con la clave «rag») contestó 403: The requested model 'chat-chico' is not available for this API key, or the model name is invalid. Check the models available to you and try again.\n8/10 en verde · falta: claves, respaldo"
+      },
+      "arreglo": "<code>python pipeline/claves.py</code> (vuelve a poner los dos modelos en la clave). Mínimo privilegio, sí: el mínimo de una app incluye el respaldo de su modelo. Y se prueba del lado del día malo: con el grande caído, o con un prompt directo al respaldo con la clave de la app.",
+      "concepto": "respaldo",
+      "check": "claves"
+    },
+    {
+      "id": "contexto-del-respaldo",
+      "titulo": "El respaldo contesta las preguntas cortas y truena con las largas",
+      "tipo": "infra",
+      "historia": "Para que el motor chico ocupe menos memoria («casi nunca contesta»), alguien le bajó el contexto a 1,024 tokens en motores.env y lo reinició.",
+      "sintoma": "<code>verificar.py</code> da 9 de 10: falla <code>respaldo</code>: el gateway anuncia chat-chico con 8,192 tokens y su motor tiene 1,024 de contexto. Todo lo demás pasa: con el grande arriba, el chico no contesta nada.",
+      "hipotesis": [
+        "Tu cliente cuenta mal los tokens.",
+        "El motor chico tiene menos ventana de la que anuncia el gateway.",
+        "La clave de tu RAG no puede usar el chico."
+      ],
+      "confirma": {
+        "code": "curl -s -H \"Authorization: Bearer $(grep ^VLLM_CLAVE motores.env | cut -d= -f2)\" http://127.0.0.1:8104/props   # n_ctx\n# con el grande caído: la pregunta de dev con el prompt más largo, y una corta\npython mundo/motores.py parar grande\npython pipeline/preguntar.py --persona <su persona> \"<la pregunta de dev más larga>\"\npython mundo/motores.py arrancar grande      # y esperar a que el gateway le vuelva a mandar preguntas\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "Con el grande caído, la pregunta de 2,040 tokens revienta en el chico y la corta contesta bien. En las 14 de dev, con 1,024 no caben 8: unas sí, otras no, y nadie ve un patrón. LiteLLM sugiere <code>context_window_fallbacks</code>, un respaldo por ventana; el arreglo de fondo es que la ventana anunciada sea la verdadera.",
+        "donde": "mac",
+        "salida": "motor chico: n_ctx 1024\n--- la pregunta de dev con el prompt más largo (G-025, 2040 tokens), con el motor grande caído:\n[396 ms] fuentes: [1] drive:d02#000 · [2] drive:d20#003 · [3] drive:d20#006 · [4] drive:d20#007 · [5] drive:d20#009 · [6] drive:d20#002 · [7] drive:d20#004 · [8] drive:d20#005\n\n[error] llm: HTTP 500 en http://127.0.0.1:4000/v1/chat/completions: litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.\n\nLiteLLM: model group 'chat-grande' failed with the error above. Fallback to chat-chico also failed: litellm.ContextWindowExceededError: litellm.BadRequestError: ContextWindowExceededError: OpenAIException - request (2040 tokens) exceeds the available context size (1024 tokens), try increasing it\nmodel=chat-chico. context_window_fallbacks=None. fallbacks=[{'chat-grande': ['chat-chico']}].\n\nSet 'context_window_fallback' - https://docs.litellm.ai/docs/routing#fallbacks\n(el gateway le vuelve a mandar preguntas al grande a los 0 s)\n--- y una corta, también con el grande caído:\n[17 ms] fuentes: [1] wiki:1001#001 · [2] wiki:1014#000 · [3] drive:d20#008 · [4] wiki:1010#001 · [5] politicas:privacidad.md#000 · [6] wiki:1001#000 · [7] wiki:1016#001 · apartados ['drive:d40#000']\nEl horario de atención del soporte es de 8:00 a 22:00, todos los días. [2]\n[fin] citas: [2] wiki:1014#000 · stop · contestó chico (respaldos: 1)\n      buscar 0 ms · reranker 0 ms · prompt 4 ms · primer token 423 ms · total 718 ms · 811 tokens de prompt, 32 de respuesta\n(el gateway le vuelve a mandar preguntas al grande a los 31 s)\n\n✗ respaldo  el gateway anuncia chat-chico con 8,192 tokens y su motor (chico) tiene 1,024 de contexto: un prompt que cabe según tu cliente no cabe en el motor\n9/10 en verde · falta: respaldo"
+      },
+      "arreglo": "<code>CHICO_CONTEXTO=8192</code> de vuelta en <code>motores.env</code> y reiniciar el chico. Si de verdad se quiere un contexto menor, se baja también <code>max_input_tokens</code> de chat-chico en <code>gateway.yaml</code>: tu cliente usa la menor y arma prompts que caben en los dos.",
+      "concepto": "ventana",
+      "check": "respaldo"
+    },
+    {
+      "id": "razonamiento-prendido",
+      "titulo": "Las respuestas tardan el doble y a veces llegan cortadas y sin citas",
+      "tipo": "infra",
+      "historia": "Alguien leyó que Qwen3 contesta mejor «pensando» y prendió el razonamiento del motor grande en motores.env. Lo reinició.",
+      "sintoma": "<code>verificar.py</code> da 9 de 10: falla <code>api</code>: el modelo generó 153 tokens y la respuesta que llegó tiene 31. La respuesta se ve bien.",
+      "hipotesis": [
+        "El gateway corta las respuestas.",
+        "El modelo gasta tokens en algo que no llega a la respuesta.",
+        "Tu cliente cuenta mal los tokens."
+      ],
+      "confirma": {
+        "code": "python pipeline/preguntar.py --persona ana.ruiz@marketplace.test \"¿En qué horario atiende soporte por teléfono?\" | tail -3\npython pipeline/preguntar.py --persona ana.ruiz@marketplace.test \"¿Qué productos no se pueden devolver?\" | tail -3\n# y una pregunta directo al motor grande, con 256 de max_tokens: ¿cuánto razonamiento trae?\npython verificar.py      # todos los checks; aquí, solo los que fallan",
+        "nota": "La primera sale bien (pensó y le alcanzó); la segunda sale sin citas y tardó más. Directo al motor: 256 tokens de salida · fin=length · razonamiento de 939 caracteres. El razonamiento sale del mismo <code>max_tokens</code> que la respuesta: cuando se acaba pensando, la respuesta llega a la mitad.",
+        "donde": "mac",
+        "salida": "El soporte por teléfono atiende de 9:00 a 18:00, lunes a viernes. [1]\n[fin] citas: [1] wiki:1001#001 · stop · contestó grande\n      buscar 0 ms · reranker 0 ms · prompt 13 ms · primer token 1852 ms · total 2290 ms · 807 tokens de prompt, 153 de respuesta\nLos productos que no se pueden devolver incluyen aquellos personalizados a pedido y aquellos ya activados (como tarjetas de regalo). Estos casos se mencionan en los documentos n=\"1\", n=\"2\" y n=\"3\".\n[fin] citas: ninguna · stop · contestó grande\n      buscar 0 ms · reranker 0 ms · prompt 10 ms · primer token 3976 ms · total 4776 ms · 1344 tokens de prompt, 215 de respuesta\n--- directo al motor: 256 tokens de salida · fin=length · razonamiento de 939 caracteres · respuesta de 240: «Los productos que no se pueden devolver en una tienda en línea incluyen aquellos»\n\n✗ api       G-001: el modelo generó 153 tokens (fin=stop) y la respuesta que llegó tiene 31: 122 tokens se fueron en algo que nadie ve. «El soporte por teléfono atiende de 9:00 a 18:00, lunes a vie»\n9/10 en verde · falta: api"
+      },
+      "arreglo": "<code>GRANDE_RAZONAMIENTO=off</code> de vuelta en <code>motores.env</code> y reiniciar el grande. El despacho lo apaga en el motor (<code>enable_thinking=false</code>) por esto: tokens y segundos que nadie lee. Si un día se quiere probar «pensando», se mide con el examen y se le da su propio presupuesto de tokens.",
+      "concepto": "razonamiento",
+      "check": "api"
+    }
+  ],
+  "listo": [
+    "Tu RAG, el del entrenamiento RAG, contestando en una zona sin salida a internet, detrás de un gateway, con el modelo propio y sin una línea nueva en su retrieval.",
+    "Un gateway sin secretos escritos y sin llamadas a internet, con su respaldo dentro de la zona.",
+    "Una clave para tu RAG con su modelo, su respaldo y su cuota; la maestra, solo para administrar.",
+    "Un cliente que cuenta tokens como el motor, usa la ventana más chica de sus modelos y manda un seudónimo, nunca un correo.",
+    "El costo del gateway medido desde afuera, con la caché apagada, comparado con el presupuesto de la ficha.",
+    "Un inventario que dice qué escucha, que la pared está y qué intentó salir, sin redondear a «nada».",
+    "Un simulacro con el grande caído en el que tu RAG sigue citando, y un registro que lo cuenta sin el texto."
+  ],
+  "repaso": {
+    "memo": "<b>Llevar un RAG al despacho no es reconstruirlo: es cambiar dónde y con qué corre, y demostrarlo.</b> El tokenizer del modelo, no tiktoken (en el corpus, de -18% a +5% chunk por chunk). La ventana más chica de las que tu clave puede usar. Un seudónimo con sal en vez del correo. En la Mac el gateway costó +69.9 ms al primer token (mediana pregunta por pregunta) contra ≈ 20 de presupuesto, y su cabecera decía 4.4. Con la caché prendida, la segunda vuelta del mismo prompt bajó de 1,428 a 18 ms. Con el grande caído, el chico contestó 5 de 5 con citas; la primera pregunta tardó 5.3 s y el grande volvió a los 28.3 s. La pared cortó 6 intentos de salir que ni el gateway ni la cámara vieron.",
+    "trampa": "Lo que funciona y está mal: un gateway sin las variables sin internet, un motor escuchando en 0.0.0.0, la maestra en la app, una clave sin su respaldo, un respaldo con menos ventana y el razonamiento prendido. Todo contesta. Lo que los atrapa: medir desde afuera, probar del lado del día malo (el grande caído) y leer los registros del sistema, no solo los de tu programa.",
+    "entrevista": [
+      {
+        "q": "Te piden pasar un RAG de una API pública a un modelo propio. ¿Qué cambias?",
+        "a": "El retrieval, el índice y el golden set no cambian: cambia con qué modelo contesta y dónde corre. Pongo el modelo detrás de un gateway, con una clave para el RAG que incluye el respaldo; el cliente cuenta tokens con el tokenizer del modelo nuevo y lee la ventana del gateway (la menor del modelo y su respaldo); todo corre en una zona sin salida; y vuelvo a correr el mismo golden set para comparar peras con peras."
+      },
+      {
+        "q": "El gateway no tiene /tokenize. ¿Cómo cuentas tokens?",
+        "a": "Con el tokenizer del modelo, local: el tokenizer.json de la familia (Qwen3), que cuenta igual que el motor sin preguntarle. No con el contador del gateway, que usa tiktoken: en el total casi atina, pero chunk por chunk se equivoca de −18 % a +5 %, y mi RAG llena la ventana chunk por chunk."
+      },
+      {
+        "q": "¿Cómo demuestras que nada sale a internet?",
+        "a": "Con cuatro evidencias, no con una opinión: qué escucha cada proceso y en qué dirección (lsof), una prueba de que desde la zona no se llega a internet, los logs de cada programa y lo que la pared o el firewall cortó, por proceso y destino. Y lo digo con precisión: la pared garantiza que nada salió; quién intentó lo dice el registro, y si aparece algo sin explicar, lo reporto como evidencia sin veredicto."
+      },
+      {
+        "q": "El gateway dice que agrega 4 ms. ¿Le crees?",
+        "a": "Lo mido desde afuera: las mismas preguntas directo al motor y por el gateway, con la caché apagada y temperatura 0, y la mediana de la diferencia pregunta por pregunta. En una Mac salió +69.9 ms con la cabecera diciendo 4.4: las cabeceras salen antes que la respuesta y no ven lo que pasa mientras pasa. El número que va al presupuesto es el de afuera, medido en el servidor real."
+      },
+      {
+        "q": "Se cae el modelo grande. ¿Qué tiene que estar bien para que el respaldo funcione?",
+        "a": "Que el respaldo esté dentro de la red, que la clave de la app pueda usarlo (si no, el gateway se lo salta), que aguante la ventana con la que el cliente arma sus prompts, y que alguien se entere: el respaldo no deja línea en el log del gateway, así que la app reporta el modelo que contestó y el registro lo cuenta. Y lo pruebo con un simulacro que espera a que el grande vuelva a contestar."
+      },
+      {
+        "q": "¿Qué mandas en el campo user al gateway?",
+        "a": "Un seudónimo: un hash con sal del correo, fijo para cada persona. Así el registro y la cuota pueden contar por persona sin guardar quién es. Sin sal, con la lista de correos se deshace; y la sal no cambia, o el registro deja de juntar a la misma persona."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/ia-privada-rag/CLAUDE.md",
+    "guiado": "content/estaciones/ia-privada-rag/prompts/guiado.md",
+    "solo": "content/estaciones/ia-privada-rag/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/ia-privada-rag/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/ia-privada-rag/prompts/romper-solo.md"
+  }
+}

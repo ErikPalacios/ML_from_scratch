@@ -17,10 +17,12 @@ const est = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) => f.end
 // como en el build: cada estación en su línea (slug, url, etapa de la T); kitUrl = url basta para la plantilla
 const enSuLinea = (e) => { const x = enLinea(normalizar(JSON.parse(JSON.stringify(e)))); x.kitUrl = x.url; return x; };
 const P = plantillaTablero(est.map(enSuLinea), LINEAS);
-// Una estación de rama de prueba (todavía no hay ninguna con taller): la 5 de IA Privada, «RAG privado», hecha con
+// Una estación de rama de prueba: la primera de IA Privada que todavía no tiene taller (era la 5; desde que la 5 tiene
+// su JSON, la siguiente sin JSON), hecha con
 // el contenido de una del tronco. Lo que importa aquí es su línea, su número y su etapa, no su contenido.
 const IA = RAMAS.find((r) => r.id === 'ia-privada');
-const RAG = IA.estaciones.find((s) => s.num === 5);
+const RAG = IA.estaciones.find((s) => !s.misma && !est.some((e) => e.rama === IA.id && e.id === s.id));
+const SLUG = `${IA.id}-${RAG.id}`, URL_RAG = `/${IA.id}/${RAG.id}/`;
 const deRama = (() => { const x = JSON.parse(JSON.stringify(est.find((e) => e.id === 'versionado'))); delete x.caso; return { ...x, rama: IA.id, id: RAG.id, num: RAG.num, titulo: RAG.titulo, etapa: RAG.etapa }; })();
 const PR = plantillaTablero([...est, deRama].map(enSuLinea), LINEAS);
 
@@ -224,10 +226,10 @@ test('la etapa de la T: en el tronco sale del número; en una rama, de la estaci
   assert.equal(etapaDe({ caso: 'c01', id: 'empaquetado', num: 7 }), 3);   // contenedor
   assert.equal(etapaDe({ rama: 'ia-privada', id: 'rag', num: 5 }), 0);     // datos, aunque la 5 del C01 sea modelo
   assert.equal(etapaDe({ rama: 'ia-privada', id: 'rag', num: 5, etapa: 'datos' }), 0);
-  assert.equal(enSuLinea(deRama).url, '/ia-privada/rag/');
-  assert.equal(enSuLinea(deRama).slug, 'ia-privada-rag');
+  assert.equal(enSuLinea(deRama).url, URL_RAG);
+  assert.equal(enSuLinea(deRama).slug, SLUG);
   assert.deepEqual(cruzadasLinea(deRama), []);
-  assert.match(cruzadasLinea({ ...deRama, num: 4 }).join(), /en su línea es la 5/);
+  assert.match(cruzadasLinea({ ...deRama, num: RAG.num - 1 }).join(), new RegExp(`en su línea es la ${RAG.num}`));
   assert.match(cruzadasLinea({ ...deRama, rama: 'no-existe' }).join(), /no está en content\/ramas.json/);
 });
 
@@ -254,15 +256,15 @@ test('el molde: caso o rama (uno de los dos), y c01 es el nombre viejo de ref', 
 
 test('la plantilla agrupa por línea: el tronco primero y después cada rama', () => {
   assert.deepEqual(PR.grupos.map((g) => [g.id, g.tipo]), [['c01', 'tronco'], ...RAMAS.map((r) => [r.id, 'rama'])]);
-  assert.deepEqual(PR.estaciones.map((e) => e.id), [...CON_TALLER, 'ia-privada-rag']);
-  const rag = PR.estaciones.find((e) => e.id === 'ia-privada-rag');
+  assert.deepEqual(PR.estaciones.map((e) => e.id), [...CON_TALLER, SLUG]);
+  const rag = PR.estaciones.find((e) => e.id === SLUG);
   assert.equal(rag.grupo, 'ia-privada');
   assert.equal(rag.rama, 'IA Privada');
-  assert.equal(rag.ref, 'estación 5 de IA Privada');
-  assert.equal(rag.etapa, 'datos');
-  assert.equal(rag.url, '/ia-privada/rag/');
+  assert.equal(rag.ref, `estación ${RAG.num} de IA Privada`);
+  assert.equal(rag.etapa, RAG.etapa);
+  assert.equal(rag.url, URL_RAG);
   assert.equal(PR.estaciones.find((e) => e.id === 'c01-datos').ref, 'estación 1');
-  assert.ok(!PR.proximas.some((s) => s.grupo === 'ia-privada' && s.num === 5), 'la 5 ya tiene taller');
+  assert.ok(!PR.proximas.some((s) => s.grupo === 'ia-privada' && s.num === RAG.num), `la ${RAG.num} ya tiene taller`);
   assert.equal(PR.proximas.length, PROXIMAS - 1);
 });
 
@@ -286,17 +288,17 @@ test('un tablero del tronco C01 se migra a la plantilla con ramas sin perder nad
   for (const k of ['id', 'rev', 'createdAt', 'updatedAt', 'lastActivity', 'app']) assert.equal(m[k], antes[k], k);
   // y entra la estación de la rama, vacía, al final
   assert.equal(m.estaciones.length, antes.estaciones.length + 1);
-  assert.equal(m.estaciones.at(-1).id, 'ia-privada-rag');
+  assert.equal(m.estaciones.at(-1).id, SLUG);
   assert.deepEqual(m.estaciones.at(-1).rondas.map((r) => r.estado), ['pendiente', 'pendiente', 'pendiente', 'pendiente']);
   // migrar dos veces no cambia nada; un tablero sin la rama sigue leyéndose con la plantilla de antes
   assert.deepEqual(migrar(m, PR), m);
   assert.deepEqual(migrar(antes, P), antes);
 
   // el progreso.json de un kit de rama entra a su estación y no toca las del tronco
-  const p = { estacion: 'ia-privada-rag', rondas: { guiado: { estado: 'en_curso', inicio: '2026-11-20T10:00:00-06:00' } }, bitacora: [] };
+  const p = { estacion: SLUG, rondas: { guiado: { estado: 'en_curso', inicio: '2026-11-20T10:00:00-06:00' } }, bitacora: [] };
   const r = opsDeProgreso(m, p, PR);
   const { project } = aplicar(m, r.ops);
-  assert.equal(de(project, 'ia-privada-rag').rondas[0].estado, 'en_curso');
+  assert.equal(de(project, SLUG).rondas[0].estado, 'en_curso');
   for (const e of antes.estaciones) assert.deepEqual(de(project, e.id), e);
   assert.throws(() => opsDeProgreso(m, p, P), /no tiene taller/, 'con la plantilla de antes, la rama no existe');
 });
@@ -309,5 +311,5 @@ test('el almacén migra al leer: un tablero guardado antes de las ramas abre con
   const b = crearAlmacen(PR, s).leer();
   assert.deepEqual(validar(b), []);
   for (const e of antes.estaciones) assert.deepEqual(de(b, e.id), e);
-  assert.ok(de(b, 'ia-privada-rag'));
+  assert.ok(de(b, SLUG));
 });
