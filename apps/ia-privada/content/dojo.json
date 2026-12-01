@@ -90,11 +90,11 @@
       "num": 8,
       "id": "entrega",
       "titulo": "Entrega sin internet",
-      "sale": "un paquete que se instala sin internet, con su prueba de humo",
+      "sale": "un paquete firmado (imágenes por digest, pesos con su sha256) que se instala sin internet, se prueba y regresa solo a la versión anterior",
       "etapa": "contenedor",
       "donde": "mac-gpu",
-      "lista": false,
-      "url": null
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/entrega/"
     }
   ]
 }

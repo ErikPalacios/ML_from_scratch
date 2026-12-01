@@ -20,10 +20,13 @@ const P = plantillaTablero(est.map(enSuLinea), LINEAS);
 // Una estación de rama de prueba: la primera de IA Privada que todavía no tiene taller (era la 5; desde que la 5 tiene
 // su JSON, la siguiente sin JSON), hecha con
 // el contenido de una del tronco. Lo que importa aquí es su línea, su número y su etapa, no su contenido.
+// Desde que IA Privada tiene sus 8 estaciones con taller (2026-12-01), se toma la primera rama que aún tenga una sin él.
 const IA = RAMAS.find((r) => r.id === 'ia-privada');
-const RAG = IA.estaciones.find((s) => !s.misma && !est.some((e) => e.rama === IA.id && e.id === s.id));
-const SLUG = `${IA.id}-${RAG.id}`, URL_RAG = `/${IA.id}/${RAG.id}/`;
-const deRama = (() => { const x = JSON.parse(JSON.stringify(est.find((e) => e.id === 'versionado'))); delete x.caso; return { ...x, rama: IA.id, id: RAG.id, num: RAG.num, titulo: RAG.titulo, etapa: RAG.etapa }; })();
+const sinJson = (r) => r.estaciones.find((s) => !s.misma && !est.some((e) => e.rama === r.id && e.id === s.id));
+const RAMA = RAMAS.find((r) => sinJson(r));
+const RAG = sinJson(RAMA);
+const SLUG = `${RAMA.id}-${RAG.id}`, URL_RAG = `/${RAMA.id}/${RAG.id}/`;
+const deRama = (() => { const x = JSON.parse(JSON.stringify(est.find((e) => e.id === 'versionado'))); delete x.caso; return { ...x, rama: RAMA.id, id: RAG.id, num: RAG.num, titulo: RAG.titulo, etapa: RAG.etapa }; })();
 const PR = plantillaTablero([...est, deRama].map(enSuLinea), LINEAS);
 
 // las estaciones con taller, en el orden del tronco; los casos de prueba las buscan por id, no por posición
@@ -121,7 +124,7 @@ test('errores claros: archivo ajeno o estación sin taller', () => {
   const d = nuevoTablero(P);
   assert.throws(() => opsDeProgreso(d, [], P), /no es un progreso.json/);
   assert.throws(() => opsDeProgreso(d, { foo: 1 }, P), /falta «estacion»/);
-  const sinTaller = IA.estaciones.map((x) => `ia-privada-${x.id}`).find((id) => !CON_TALLER.includes(id));
+  const sinTaller = RAMA.estaciones.filter((x) => !x.misma).map((x) => `${RAMA.id}-${x.id}`).find((id) => !CON_TALLER.includes(id));
   assert.throws(() => opsDeProgreso(d, { estacion: sinTaller }, P), /no tiene taller/);
   assert.equal(queEs(PROGRESO), 'progreso');
   assert.equal(queEs({ app: 'dojo-tablero', tablero: d }), 'respaldo');
@@ -256,15 +259,16 @@ test('el molde: caso o rama (uno de los dos), y c01 es el nombre viejo de ref', 
 
 test('la plantilla agrupa por línea: el tronco primero y después cada rama', () => {
   assert.deepEqual(PR.grupos.map((g) => [g.id, g.tipo]), [['c01', 'tronco'], ...RAMAS.map((r) => [r.id, 'rama'])]);
-  assert.deepEqual(PR.estaciones.map((e) => e.id), [...CON_TALLER, SLUG]);
+  const tras = CON_TALLER.findLastIndex((id) => id.startsWith(`${RAMA.id}-`));   // la de prueba va al final de su rama
+  assert.deepEqual(PR.estaciones.map((e) => e.id), [...CON_TALLER.slice(0, tras + 1), SLUG, ...CON_TALLER.slice(tras + 1)]);
   const rag = PR.estaciones.find((e) => e.id === SLUG);
-  assert.equal(rag.grupo, 'ia-privada');
-  assert.equal(rag.rama, 'IA Privada');
-  assert.equal(rag.ref, `estación ${RAG.num} de IA Privada`);
+  assert.equal(rag.grupo, RAMA.id);
+  assert.equal(rag.rama, RAMA.nombre);
+  assert.match(rag.ref, new RegExp(`^estación ${RAG.num} de `));
   assert.equal(rag.etapa, RAG.etapa);
   assert.equal(rag.url, URL_RAG);
   assert.equal(PR.estaciones.find((e) => e.id === 'c01-datos').ref, 'estación 1');
-  assert.ok(!PR.proximas.some((s) => s.grupo === 'ia-privada' && s.num === RAG.num), `la ${RAG.num} ya tiene taller`);
+  assert.ok(!PR.proximas.some((s) => s.grupo === RAMA.id && s.num === RAG.num), `la ${RAG.num} ya tiene taller`);
   assert.equal(PR.proximas.length, PROXIMAS - 1);
 });
 

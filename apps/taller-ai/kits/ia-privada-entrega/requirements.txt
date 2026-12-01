@@ -1,0 +1,3 @@
+# La fábrica y lo que revisa verificar.py. Lo demás corre en contenedores: el gateway (LiteLLM 1.111.0), el motor
+# (llama.cpp), tu RAG, Prometheus y Alertmanager viajan como imágenes en el paquete; en tu Mac no se instalan.
+pyyaml==6.0.4

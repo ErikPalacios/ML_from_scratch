@@ -1,0 +1,12 @@
+.taller/
+.venv/
+.docker/
+.respaldo/
+modelo/
+resultados/
+fabrica/
+servidor/
+pila-gpu/
+__pycache__/
+*.pyc
+pila-rota/

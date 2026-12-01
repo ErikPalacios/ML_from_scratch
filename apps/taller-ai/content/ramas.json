@@ -80,7 +80,7 @@
         { "num": 5, "id": "rag", "titulo": "Tu RAG, al despacho", "sale": "el RAG del entrenamiento RAG en el servidor del despacho, sin internet, con el modelo propio", "etapa": "datos", "donde": "mac" },
         { "num": 6, "id": "evals", "titulo": "El gate, con el modelo propio", "sale": "el mismo golden set contra el modelo del despacho, y guardrails para que nada salga de su red", "etapa": "modelo", "donde": "mac" },
         { "num": 7, "id": "observabilidad", "titulo": "Observabilidad y fallas", "sale": "Prometheus, alertas probadas con promtool, la pregunta de prueba del SLA y un simulacro que mide cuánto tarda cada aviso", "etapa": "monitoreo", "donde": "mac-gpu" },
-        { "num": 8, "id": "entrega", "titulo": "Entrega sin internet", "sale": "un paquete que se instala sin internet, con su prueba de humo", "etapa": "contenedor", "donde": "mac-gpu" }
+        { "num": 8, "id": "entrega", "titulo": "Entrega sin internet", "sale": "un paquete firmado (imágenes por digest, pesos con su sha256) que se instala sin internet, se prueba y regresa solo a la versión anterior", "etapa": "contenedor", "donde": "mac-gpu" }
       ],
       "entrenamiento": "IA Privada"
     }

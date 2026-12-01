@@ -1,0 +1,7 @@
+# Lo que necesita tu RAG para correr (la estación 5), y nada más: sin LiteLLM (el gateway es otro contenedor).
+onnxruntime==1.32.0
+numpy==2.5.5
+tokenizers==0.23.3
+pyyaml==6.0.4
+fastapi==0.165.0
+uvicorn==0.54.0

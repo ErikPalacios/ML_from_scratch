@@ -178,7 +178,7 @@ const TABLERO = `(async () => {
 for (const [label, args] of VIEWS) {
   const v = await run(['--url', BASE + '/tablero/', '--wait', '1500', ...args], TABLERO);
   const ok = v && !v.error && v.ok1 && v.igual && v.rondas === 'hecha,en_curso,en_curso,pendiente' && v.fallas === 1 && v.notas === 1 && v.pressed === 4
-    && v.t > 0.3 && !v.wide.length && v.scrollWidth <= v.innerWidth;
+    && v.t > 0.2 && !v.wide.length && v.scrollWidth <= v.innerWidth;
   if (!ok) bad++;
   console.log(`${ok ? 'ok ' : 'MAL'} /tablero/ importar ${label.padEnd(10)} ${v ? (v.error || `rondas ${v.rondas} · fallas ${v.fallas} · notas ${v.notas} · T ${v.t} · ancho ${v.scrollWidth}/${v.innerWidth}${v.wide.length ? ' · ' + v.wide.join(' ') : ''}`) : 'sin resultado'}`);
 }

@@ -1,0 +1,14 @@
+# Qué imágenes lleva la pila del despacho, por su etiqueta (lo que una persona lee). Viene dado.
+# La etiqueta es un nombre que el dueño puede mover mañana; el digest (sha256 del manifiesto) no: tu empacar.py
+# resuelve cada etiqueta a su digest UNA vez, en la fábrica, y desde ahí todo va por digest.
+# plataforma: el sistema y el procesador del servidor. El dojo es linux/arm64 (tu Mac); el despacho, linux/amd64.
+plataforma: linux/arm64
+imagenes:
+  motor: ghcr.io/ggml-org/llama.cpp:server-b12767        # llama-server, el motor del dojo (en el despacho: vLLM 0.34.0)
+  gateway: docker.io/litellm/litellm:v1.111.0             # LiteLLM, el de las estaciones 4 a 7
+  postgres: docker.io/library/postgres:17-alpine          # la base del gateway (sus claves y su registro)
+  prometheus: docker.io/prom/prometheus:v3.16.0           # la vigilancia de la estación 7
+  alertmanager: docker.io/prom/alertmanager:v0.35.1
+  rag:                                                    # tu RAG: esta no se baja, se construye en la fábrica
+    construir: rag                                        # la carpeta con su Dockerfile
+    etiqueta: dojo-entrega/rag:c11-1

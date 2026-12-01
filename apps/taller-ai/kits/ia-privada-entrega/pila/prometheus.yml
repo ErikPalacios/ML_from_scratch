@@ -1,0 +1,16 @@
+# Prometheus dentro de la pila (viene dado; la vigilancia completa es la de la estación 7). Lee al motor por la red
+# interna de la pila, con la clave del motor (llama-server la pide también en /metrics).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files: [/etc/prometheus/reglas.yml]
+alerting:
+  alertmanagers: [{static_configs: [{targets: ["alertmanager:9093"]}]}]
+scrape_configs:
+  - job_name: motor
+    authorization: {credentials_file: /etc/prometheus/motor.clave}
+    static_configs: [{targets: ["motor:8080"]}]
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]
+  - job_name: alertmanager
+    static_configs: [{targets: ["alertmanager:9093"]}]

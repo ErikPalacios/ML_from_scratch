@@ -1,0 +1,25 @@
+# El gateway del despacho dentro de la pila (viene dado: es el de la estación 5, con un solo motor). Ningún secreto
+# aquí: os.environ/NOMBRE los lee de servidor/secretos/gateway.env, que el instalador crea en el servidor.
+
+model_list:
+  # chat-grande: el modelo propio del despacho. En el dojo, Qwen3 0.6B en llama-server; en el despacho, Qwen3 32B AWQ
+  # en vLLM. El motor vive en la red interna de la pila: el gateway lo encuentra por su nombre de servicio.
+  - model_name: chat-grande
+    litellm_params:
+      model: openai/chat-grande               # openai/ = del otro lado hay una API compatible con OpenAI
+      api_base: http://motor:8080/v1          # el servicio «motor» del compose, puerto 8080
+      api_key: os.environ/MOTOR_CLAVE
+    model_info:
+      id: grande                              # el nombre del despliegue en el registro y en x-litellm-model-id
+      max_input_tokens: 8192                  # la ventana del motor (-c 8192): tu RAG la lee en /v1/model/info
+
+router_settings:
+  num_retries: 2
+
+litellm_settings:
+  request_timeout: 180                        # en el dojo el motor corre en CPU dentro del servidor: más lento que en tu Mac
+  turn_off_message_logging: true              # ni el texto de las preguntas ni el de las respuestas va al registro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

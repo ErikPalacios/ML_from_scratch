@@ -1,0 +1,7 @@
+# A quién le llegan las alertas (viene dado). En el despacho: al correo del TI por el relevo de correo interno de la
+# oficina (nunca un servicio de afuera). En el dojo no hay a quién mandarlas: se quedan en Alertmanager.
+route:
+  receiver: ti
+  group_by: [alertname]
+receivers:
+  - name: ti

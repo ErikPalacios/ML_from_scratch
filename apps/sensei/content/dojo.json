@@ -272,7 +272,8 @@
           "id": "entrega",
           "titulo": "Entrega sin internet",
           "etapa": "contenedor",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/entrega/"
         }
       ]
     }

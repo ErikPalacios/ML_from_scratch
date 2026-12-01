@@ -1,0 +1,1154 @@
+{
+  "id": "entrega",
+  "patron": "llm",
+  "rama": "ia-privada",
+  "etapa": "contenedor",
+  "num": 8,
+  "titulo": "Entrega sin internet",
+  "nav": "Entrega sin internet",
+  "pregunta": "El servidor del despacho no tiene salida a internet. ¿Cómo le entregas la IA completa (el motor, el gateway, el RAG y la vigilancia) en un USB, de modo que el servidor compruebe que cada byte es el que firmaste, arranque sin buscar nada afuera y, si la versión nueva falla, regrese sola a la anterior?",
+  "version": "2026-12-01",
+  "mapa": {
+    "resumen": "El despacho ya tiene su pila completa: el motor con el modelo, el gateway LiteLLM con su base, el RAG de la estación 5 y la vigilancia de la estación 7. Falta <b>llevarla a un servidor que no tiene internet</b>, y poder actualizarla igual. En esta estación eres el integrador: escribes la pila del despacho fijada por <b>digest</b>, la <b>fábrica</b> que baja cada imagen con skopeo, enlaza los pesos y arma un <b>manifiesto</b> con el sha256 de cada archivo, firmado con <b>Ed25519</b>, el <b>instalador</b> que revisa todo antes de creerle, carga las imágenes, arranca, hace la <b>prueba de humo</b> y regresa solo a la versión anterior si algo sale mal, la prueba de que <b>nada sale</b>, un <b>simulacro</b> de actualización y la variante para una <b>GPU NVIDIA</b> con vLLM. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> todo en tu Mac (la fábrica, con internet, y el servidor, sin internet: un Docker dentro de Docker); el paso 6 suma, si quieres, tu propia GPU (Linux o Windows con WSL2).",
+    "entra": [
+      "la pila de las estaciones 4 a 7: el gateway LiteLLM 1.111.0 con su Postgres, el RAG de la estación 5 con su Dockerfile, Prometheus 3.16.0 y Alertmanager 0.35.1 con sus reglas",
+      "la lección de seguridad de IA Privada y la ficha del despacho: el servidor de modelos en una VLAN sin puerta de enlace, el ciclo mensual de actualizaciones con regreso al digest anterior y las variables para trabajar sin internet",
+      "un TI de dos personas que copia el USB y corre el instalador: no debe tener que decidir nada a mano"
+    ],
+    "sale": [
+      "<code>pila/compose.yaml</code>: la pila del despacho por digest, sin salir a buscar nada y con los secretos fuera",
+      "<code>pipeline/empacar.py</code>: el paquete, con cada imagen por su digest, los pesos, el manifiesto con el sha256 de cada archivo y su firma",
+      "<code>pipeline/instalar.py</code>: revisar, instalar, probar y regresar, sin internet",
+      "<code>pipeline/sin_salida.py</code>: la evidencia de que nada sale (redes, intentos desde adentro y registros)",
+      "<code>pipeline/simulacro.py</code>: subir, regresar y una versión rota que regresa sola, con el corte medido",
+      "<code>pipeline/variante_gpu.py</code>: la pila para una GPU NVIDIA con vLLM 0.34.0, sin internet, y cuánto pesa su paquete"
+    ],
+    "escala": [
+      {
+        "que": "El servidor sin internet",
+        "ref": "la máquina de las GPUs, en una VLAN sin puerta de enlace; la única zona que sale es la puente, y solo para traer imágenes revisadas",
+        "taller": "un Docker 29.10.1 dentro de Docker (docker:29-dind) en una red interna; tu Mac le habla por un puente que solo lleva la API de Docker y 4 puertos"
+      },
+      {
+        "que": "Cómo llegan las imágenes",
+        "ref": "por la zona puente (3 días de espera, firma, escaneo y SBOM) a un registro local (registry:3) en la zona de gestión",
+        "taller": "dentro del paquete, como oci-archive; el instalador las carga directo con docker load, sin registro"
+      },
+      {
+        "que": "Plataforma y motor",
+        "ref": "linux/amd64, vLLM 0.34.0 con Qwen3 32B AWQ en 3 L40S",
+        "taller": "linux/arm64 (tu Mac), llama.cpp server-b12767 con Qwen3 0.6B en CPU; la variante amd64 con vLLM, en el paso 6"
+      },
+      {
+        "que": "El paquete",
+        "ref": "≈ 31–32 GB: la imagen de vLLM (10.04 GB) y Qwen3 32B AWQ (19.32 GB) son casi todo",
+        "taller": "2.81 GB en 18 archivos, con 6 imágenes (medido)"
+      },
+      {
+        "que": "El USB",
+        "ref": "un disco de verdad que alguien lleva en la mano y copia al servidor",
+        "taller": "enlaces duros de fabrica/paquetes/ a servidor/usb/: el mismo disco, sin gastar GB otra vez"
+      },
+      {
+        "que": "Actualizar",
+        "ref": "cada mes, en la ventana, una réplica a la vez, con regreso al digest anterior si falla",
+        "taller": "subir en 90.3 s (54.0 s sin gateway), regresar en 92.8 s, y una versión rota que regresa sola"
+      },
+      {
+        "que": "La firma",
+        "ref": "la llave del integrador; su mitad pública, instalada en el servidor en persona y con la huella comparada por teléfono",
+        "taller": "fabrica/llaves/integrador.key (Ed25519, con OpenSSL); su pública en servidor/confianza/"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta de una entrega sin internet: cuánto pesa lo que va en el USB, qué tan difícil es falsificar la firma, cuánto tarda el servidor en revisar cada byte, cuánto disco pide guardar dos versiones, qué trae de nuevo una actualización, cuánto del SLA se come y cuánto pesa el paquete para una GPU. Cada una en el despacho (con su ficha) y en el dojo (con lo que salió al correr el kit).",
+    "cuentas": [
+      {
+        "id": "paquete",
+        "pregunta": "¿Cuánto pesa lo que va en el USB?",
+        "formula": "paquete = cada imagen comprimida (lo que mide su oci-archive) + los pesos de los modelos + la configuración (unos KB)",
+        "ref": {
+          "cuenta": "el servidor de modelos: la imagen de vLLM 0.34.0 para linux/amd64 (10.04 GB, medida con skopeo para esta página) + Qwen3 32B AWQ (19.32 GB) + Qwen3-Embedding-0.6B (1.19 GB), de la ficha; el reranker es otro 0.6B (≈ 1.2 GB si va en bf16, como el de embeddings: supuesto) y los tres usan la misma imagen de vLLM",
+          "valor": "≈ 31 a 32 GB, más Qdrant (no medido). LiteLLM (708 MB), Postgres y Open WebUI (1.65 GB) van a la máquina de la zona de servicio, en su propio paquete"
+        },
+        "taller": {
+          "cuenta": "6 imágenes linux/arm64 (motor 292 MB, LiteLLM 708, Postgres 115, Prometheus 107, Alertmanager 41 y tu RAG 108) + los 4 modelos (1,439 MB)",
+          "valor": "2.81 GB en 18 archivos, más el manifiesto y su firma"
+        },
+        "decide": "Casi todo el peso es el modelo y la imagen del motor; la configuración son KB. Y el USB va en exFAT o ext4: FAT32 no acepta archivos de más de 4 GB, y el tar de vLLM pesa 10.",
+        "conceptos": [
+          "oci-archive"
+        ],
+        "confirma": "Paso 2: empacar.py imprime lo que pesa cada imagen y el paquete entero."
+      },
+      {
+        "id": "firma",
+        "pregunta": "¿Qué tan difícil es falsificar la firma, o la huella que se dicta por teléfono?",
+        "formula": "firma Ed25519 = 64 bytes, con ≈ 128 bits de seguridad; la huella que se compara = los primeros 16 caracteres hexadecimales del sha256 de la llave pública = 64 bits; dar con otra llave de la misma huella = probar ≈ 2^64 llaves",
+        "ref": {
+          "cuenta": "2^64 ≈ 1.8 × 10^19 llaves, a mil millones por segundo (un supuesto generoso para una sola máquina)",
+          "valor": "≈ 585 años para fabricar una pública cuya huella empiece igual; falsificar la firma misma, mucho más"
+        },
+        "taller": {
+          "cuenta": "MANIFIESTO.sig mide 64 bytes; la huella de tu llave es 2419598243572d93…",
+          "valor": "64 bytes firman los 2.81 GB: la firma cubre el manifiesto y el manifiesto cubre cada archivo con su sha256"
+        },
+        "decide": "Por teléfono bastan 16 caracteres. Lo que no puede pasar es comparar la huella con algo que llegó en el mismo USB que el paquete: quien cambia uno, cambia el otro.",
+        "conceptos": [
+          "firma"
+        ],
+        "comprueba": {
+          "code": "openssl pkeyutl -verify -rawin -pubin -inkey servidor/confianza/integrador.pub \\\n  -in fabrica/paquetes/despacho-v1/MANIFIESTO.json -sigfile fabrica/paquetes/despacho-v1/MANIFIESTO.sig\npython mundo/llaves.py ver",
+          "nota": "Después del paso 2. La huella de la fábrica y la del servidor son la misma llave: la que instalaste «en persona» en el paso 0.",
+          "donde": "mac",
+          "salida": "Signature Verified Successfully\nfábrica  fabrica/llaves/integrador.pub  2419598243572d93…\nservidor servidor/confianza/integrador.pub   2419598243572d93…"
+        }
+      },
+      {
+        "id": "sha",
+        "pregunta": "¿Cuánto tarda el servidor en revisar cada byte antes de creerle?",
+        "formula": "tiempo = bytes del paquete ÷ lo rápido que el disco y el procesador calculan sha256",
+        "ref": {
+          "cuenta": "≈ 31 GB al ritmo de tu Mac (1.10 GB/s; el servidor del despacho tendrá el suyo)",
+          "valor": "≈ 28 s: nada contra una ventana de mantenimiento"
+        },
+        "taller": {
+          "cuenta": "2.81 GB del USB, archivo por archivo",
+          "valor": "2.6 s (1.10 GB/s)"
+        },
+        "decide": "Revisar todo cuesta segundos: no hay razón para saltarse la revisión, ni para revisar solo «los archivos importantes». Un tokenizer de 11 MB con un byte cambiado también importa.",
+        "conceptos": [
+          "sha256"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuánto tarda revisar el sha256 de todo el paquete (lo que hace el instalador antes de creerle), y a qué ritmo.\nimport sys, time; sys.path.insert(0, \".\")\nfrom pathlib import Path\nfrom mundo.comun import sha256_archivo\np = Path(\"servidor/usb/despacho-v1\")\nt0, total = time.time(), 0\nfor f in sorted(p.rglob(\"*\")):\n    if f.is_file():\n        sha256_archivo(f); total += f.stat().st_size\ns = time.time() - t0\nprint(f\"{total / 1e9:.2f} GB en {s:.1f} s = {total / 1e9 / s:.2f} GB/s\")\nprint(f\"el paquete del despacho (≈ 31 GB) a ese ritmo: ≈ {31 / (total / 1e9 / s):.0f} s\")\nEOF",
+          "nota": "Con el paquete v1 en el USB (paso 3).",
+          "donde": "mac",
+          "salida": "2.81 GB en 2.6 s = 1.10 GB/s\nel paquete del despacho (≈ 31 GB) a ese ritmo: ≈ 28 s"
+        }
+      },
+      {
+        "id": "disco",
+        "pregunta": "¿Cuánto disco pide guardar en el servidor la versión actual y la anterior?",
+        "formula": "disco = las imágenes desempacadas de la actual + lo que la anterior no comparte con ella + los pesos de las dos (una vez, si son los mismos) + los volúmenes (la base, el índice, Prometheus)",
+        "ref": {
+          "cuenta": "en el peor caso cambia todo: 2 × ≈ 31 GB de paquete, más lo que ocupa cada imagen desempacada",
+          "valor": "≈ 61 GB de paquetes más el desempacado; un mes típico cambia una o dos imágenes y las dos versiones comparten el resto"
+        },
+        "taller": {
+          "cuenta": "docker system df en el servidor, con la v1: las imágenes ocupan 5.681GB",
+          "valor": "LiteLLM pesa 708 MB comprimida y 3.14GB desempacada; la v2 solo suma 69.5 KB de capas nuevas (paso 5)"
+        },
+        "decide": "El disco se presupuesta por lo desempacado y por dos versiones, no por lo que mide el USB. Y la limpieza la hace el instalador: borra lo más viejo, nunca la actual ni la anterior.",
+        "conceptos": [
+          "capas"
+        ],
+        "comprueba": {
+          "code": "export DOCKER_CONFIG=$PWD/.docker DOCKER_HOST=tcp://127.0.0.1:23750\ndocker system df\ndu -sh fabrica/cache fabrica/paquetes/despacho-v1 servidor/versiones/v1",
+          "nota": "Con la v1 instalada. <code>du</code> cuenta una vez cada archivo con varios nombres (los enlaces duros): por eso la carpeta de la versión instalada casi no suma.",
+          "donde": "mac",
+          "salida": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          6         6         5.681GB   0B (0%)\nContainers      6         6         757.8kB   0B (0%)\nLocal Volumes   5         5         55.8MB    0B (0%)\nBuild Cache     0         0         0B        0B\n1.3G\tfabrica/cache\n1.3G\tfabrica/paquetes/despacho-v1\n  0B\tservidor/versiones/v1"
+        }
+      },
+      {
+        "id": "capas",
+        "pregunta": "¿Qué trae de nuevo la v2?",
+        "formula": "lo nuevo = las capas cuyo digest no estaba en la v1; las imágenes con el mismo digest ya están en el servidor",
+        "ref": {
+          "cuenta": "un mes típico: la configuración y una o dos imágenes; si sube vLLM, su imagen nueva (hasta 10.04 GB)",
+          "valor": "por la zona puente y el registro local, cada capa viaja una vez: lo que el registro ya tiene no se vuelve a pasar"
+        },
+        "taller": {
+          "cuenta": "tu RAG con un arreglo (45 s en vez de 30 para el LLM) y una alerta nueva; las otras 5 imágenes, el mismo digest",
+          "valor": "5 blobs nuevos, 69.5 KB; cambian imagenes.env, imagenes/rag.tar, pila/reglas.yml"
+        },
+        "decide": "El paquete del dojo lleva todo cada vez: así cada versión se revisa sola, sin depender de lo que ya está instalado. El servidor solo carga lo que no tiene. Un paquete con solo lo nuevo pesaría KB, pero su revisión dependería de la versión anterior.",
+        "conceptos": [
+          "digest"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Qué trae de nuevo la v2: los blobs de su imagen del RAG que no estaban en la de v1 (lo que de verdad se carga).\nimport sys, json, tarfile; sys.path.insert(0, \".\")\nfrom pathlib import Path\ndef blobs(tar):\n    with tarfile.open(tar) as t:\n        return {m.name.split(\"/\")[-1]: m.size for m in t.getmembers() if m.name.startswith(\"blobs/sha256/\")}\na, b = blobs(\"fabrica/paquetes/despacho-v1/imagenes/rag.tar\"), blobs(\"fabrica/paquetes/despacho-v2/imagenes/rag.tar\")\nnuevos = {k: v for k, v in b.items() if k not in a}\nprint(f\"rag v1: {len(a)} blobs, {sum(a.values()) / 1e6:.1f} MB · rag v2: {len(b)} blobs, {sum(b.values()) / 1e6:.1f} MB\")\nprint(f\"nuevos en v2: {len(nuevos)} blobs, {sum(nuevos.values()) / 1e3:.1f} KB · las otras 5 imágenes: el mismo digest\")\nm1, m2 = (json.loads(Path(f\"fabrica/paquetes/despacho-{v}/MANIFIESTO.json\").read_text()) for v in (\"v1\", \"v2\"))\ncambian = [r for r in m2[\"archivos\"] if m1[\"archivos\"].get(r, {}).get(\"sha256\") != m2[\"archivos\"][r][\"sha256\"]]\nprint(f\"archivos del paquete que cambian de v1 a v2: {', '.join(cambian)}\")\nEOF",
+          "nota": "Después de empacar la v2 (paso 5).",
+          "donde": "mac",
+          "salida": "rag v1: 12 blobs, 107.6 MB · rag v2: 12 blobs, 107.6 MB\nnuevos en v2: 5 blobs, 69.5 KB · las otras 5 imágenes: el mismo digest\narchivos del paquete que cambian de v1 a v2: imagenes.env, imagenes/rag.tar, pila/reglas.yml"
+        }
+      },
+      {
+        "id": "corte",
+        "pregunta": "¿Cuánto del presupuesto del SLA se come una actualización?",
+        "formula": "minutos caídos = corte de cada actualización × actualizaciones en horario hábil; presupuesto = el 1 % del horario hábil del mes",
+        "ref": {
+          "cuenta": "SLA del 99 %: el 1 % de 13,200 min = 132 min de presupuesto al mes; el mantenimiento avisado fuera de horario no cuenta, y el despacho actualiza una réplica a la vez (las otras dos siguen contestando)",
+          "valor": "≈ 0 min por actualización si va en la ventana; en horario, con una réplica fuera quedan ≈ 533 preguntas por hora: menos que las 750 de la hora pico"
+        },
+        "taller": {
+          "cuenta": "un solo gateway y un solo motor: subir tardó 90.3 s, con 54.0 s sin gateway; regresar, 92.8 s con 63.0 s",
+          "valor": "si fuera en horario, ≈ 0.7 % del presupuesto del mes por actualización; la v3 rota tardó 180.4 s en regresar sola (63.0 s de corte)"
+        },
+        "decide": "Con una sola copia, cada actualización es un corte: va fuera de horario y avisada. Con réplicas detrás del gateway, se actualiza una a la vez y los abogados no lo notan.",
+        "conceptos": [
+          "regreso"
+        ],
+        "confirma": "Paso 5: el simulacro mide cada corte con un vigilante que le pregunta al gateway cada segundo."
+      },
+      {
+        "id": "tu-gpu",
+        "pregunta": "¿Cuánto pesa el paquete para una GPU, y qué modelo lleva?",
+        "formula": "paquete GPU = la imagen de vLLM (linux/amd64) + las demás imágenes en amd64 + los pesos del modelo más grande que cabe (la cuenta de elegir.py, de la estación 7)",
+        "ref": {
+          "cuenta": "una L40S: Qwen/Qwen3-32B-AWQ (19.32 GB de pesos) + vLLM (10.04 GB) + embeddings y reranker",
+          "valor": "≈ 31–32 GB (el precálculo del paso 2)"
+        },
+        "taller": {
+          "cuenta": "una RTX 2060 de 6 GB (Turing, 7.5): Qwen/Qwen3-4B-AWQ con --dtype half, 10,318 tokens de KV cache",
+          "valor": "vLLM 10,037 MB + el modelo 2,682 MB + las demás ≈ 13.7 GB, sin contar tu RAG"
+        },
+        "decide": "En una GPU chica, la imagen de vLLM pesa más que el modelo, y no se achica. Se baja una vez, en la fábrica, y viaja por digest: el servidor nunca la busca.",
+        "conceptos": [
+          "toolkit"
+        ],
+        "comprueba": {
+          "code": "python pipeline/variante_gpu.py --muestra rtx-2060",
+          "nota": "Con tu <code>variante_gpu.py</code> del paso 6, en la Mac: los tamaños salen de skopeo y de la API de Hugging Face, sin bajar nada pesado.",
+          "donde": "mac",
+          "salida": "✓ NVIDIA GeForce RTX 2060 (6,144 MiB, cc 7.5): Qwen/Qwen3-4B-AWQ con --dtype half, 10,318 tokens de KV\n  pila-gpu/: motor docker.io/vllm/vllm-openai:v0.34.0 (linux/amd64), sin internet: /modelos/gpu, HF_HUB_OFFLINE=1, VLLM_NO_USAGE_STATS=1\n  motor         10,037 MB\n  gateway       708 MB\n  postgres      117 MB\n  prometheus    116 MB\n  alertmanager  44 MB\n  rag           la construyes tú\n  modelo        2,682 MB · el paquete para esta GPU: ≈ 13.7 GB (comprimido)"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "digest",
+      "termino": "Digest y etiqueta",
+      "en": "image digest, tag",
+      "def": "Una etiqueta (:v1.111.0, :latest) es un nombre que el dueño puede mover a otra imagen mañana. El digest (sha256:…) es la huella del manifiesto: si cambia un byte, cambia el digest.",
+      "analogia": "La etiqueta es «la casa de la esquina»; el digest es el folio de la escritura: la esquina puede cambiar de casa, el folio no.",
+      "importa": "Con digest, lo que probaste en la fábrica es exactamente lo que arranca el servidor, hoy y en seis meses; y regresar es volver a un digest conocido.",
+      "trampa": "Escribir image: prom/prometheus:latest «porque es la más nueva»: el servidor no la tiene, Docker sale a buscarla y no hay internet."
+    },
+    {
+      "id": "indice-plataforma",
+      "termino": "Índice multiplataforma y manifiesto de plataforma",
+      "en": "image index (manifest list), platform manifest",
+      "def": "Una etiqueta suele apuntar a un índice: una lista con un manifiesto por plataforma (linux/amd64, linux/arm64…). Cada manifiesto tiene su propio digest, distinto del del índice.",
+      "analogia": "Como una obra con edición en inglés y en español: el catálogo tiene un número para la obra y cada edición su propio ISBN.",
+      "importa": "El servidor carga una sola plataforma: el paquete guarda el digest de la suya. En el dojo, el motor linux/arm64 es sha256:7292c288883b…, y el índice de su etiqueta tiene otro (b24873ae…, leído con skopeo inspect --raw en la prueba).",
+      "trampa": "Copiar el digest que muestra la página del registro (el del índice) y compararlo con el de la imagen cargada: no coinciden, porque el servidor tiene el de su plataforma."
+    },
+    {
+      "id": "oci-archive",
+      "termino": "oci-archive y skopeo",
+      "en": "OCI image layout, skopeo",
+      "def": "skopeo copia imágenes entre registros y archivos sin un Docker de por medio. Un oci-archive es un .tar con el formato estándar OCI: index.json, el manifiesto, la config y cada capa.",
+      "analogia": "Como un mueble desarmado en una caja con su lista de piezas: el index.json es la etiqueta de la caja.",
+      "importa": "La fábrica baja exactamente la plataforma que pides, por digest, y el instalador lee el digest del tar antes de cargarlo.",
+      "trampa": "Bajar con docker pull y docker save en tu Mac «porque es lo mismo»: te trae la plataforma de tu Mac, que no siempre es la del servidor."
+    },
+    {
+      "id": "capas",
+      "termino": "Capas compartidas, docker save y load",
+      "en": "image layers, docker save, docker load",
+      "def": "Una imagen son capas, cada una con su digest. docker save las escribe a un archivo y docker load las carga en otro Docker; las capas que ya tiene no ocupan disco otra vez.",
+      "analogia": "Como un juego de bloques armado por bolsas numeradas: si ya tienes la bolsa 3, solo te hacen falta las nuevas.",
+      "importa": "Una versión que solo cambia tu código trae 69.5 KB de capas nuevas en el dojo, y el instalador solo carga las imágenes que el servidor no tiene.",
+      "trampa": "Calcular el disco del servidor por lo que mide el paquete: desempacada, una imagen pesa varias veces más (LiteLLM: 708 MB en el USB, 3.14GB en el servidor)."
+    },
+    {
+      "id": "sha256",
+      "termino": "sha256 como huella",
+      "en": "SHA-256 hash",
+      "def": "Una función que convierte un archivo de cualquier tamaño en 64 caracteres hexadecimales. Un byte distinto da una huella completamente distinta, y nadie sabe fabricar dos archivos con la misma.",
+      "analogia": "Como una huella digital: no dice cómo es la persona, pero la distingue de cualquier otra.",
+      "importa": "Es lo único que delata un tokenizer con un byte cambiado: mide lo mismo, abre bien y cuenta mal.",
+      "trampa": "Revisar el tamaño o la fecha en lugar del sha256: la copia que se reanudó mide exactamente lo mismo."
+    },
+    {
+      "id": "manifiesto",
+      "termino": "El manifiesto del paquete",
+      "en": "manifest",
+      "def": "MANIFIESTO.json: la lista de todo lo que trae el paquete, cada archivo con sus bytes y su sha256 y cada imagen con su digest. Firmarlo a él firma todo lo que nombra.",
+      "analogia": "Como la lista de empaque firmada de una mudanza: con ella revisas caja por caja, y no puede sobrar ni faltar ninguna.",
+      "importa": "El instalador rechaza un archivo que sobra, uno que falta o uno con otra huella, antes de cargar nada.",
+      "trampa": "Revisar solo lo que el manifiesto dice: un archivo que no está en la lista (las «notas del viernes») también es un problema."
+    },
+    {
+      "id": "firma",
+      "termino": "Firma digital: llave privada y pública",
+      "en": "digital signature, Ed25519",
+      "def": "Con la llave privada se firma; con la pública cualquiera comprueba la firma, pero no puede firmar. Ed25519 da firmas de 64 bytes; openssl pkeyutl -sign -rawin firma el archivo completo.",
+      "analogia": "Como el sello de un notario: solo él puede sellar, y cualquiera con su registro comprueba que el sello es suyo.",
+      "importa": "El servidor solo cree lo que firmó tu llave: un paquete cambiado en el camino, o armado por alguien más, no pasa.",
+      "trampa": "Creer que firmar esconde el contenido: la firma no cifra nada. El paquete se lee igual; lo que ya no se puede es cambiarlo sin que se note."
+    },
+    {
+      "id": "raiz-confianza",
+      "termino": "Raíz de confianza",
+      "en": "root of trust, trust anchor",
+      "def": "La llave pública que el servidor acepta, instalada en persona el día 1 (en el dojo, servidor/confianza/). Nunca se toma del paquete: quien falsifica uno pondría también su propia pública.",
+      "analogia": "Como la firma registrada en el banco: el cajero la compara con la que dejaste en la sucursal, no con una que venga en el cheque.",
+      "importa": "Es lo que hace que la firma valga algo; por eso la huella se compara por teléfono, por otro camino que el del USB.",
+      "trampa": "Agregar al instalador «si el paquete trae una .pub, úsala»: desde ese día cualquiera puede firmar con la suya."
+    },
+    {
+      "id": "rotar",
+      "termino": "Rotar una llave",
+      "en": "key rotation",
+      "def": "Cambiar la llave de firma por una nueva: la pública nueva entra al servidor en persona y la vieja sale de la confianza. Lo firmado con la vieja ya no pasa: se firma otra vez.",
+      "analogia": "Como cambiar la chapa cuando se pierde una copia de la llave: aunque nadie la haya usado, ya no sabes quién la tiene.",
+      "importa": "Una llave privada que viajó en un USB ya no es secreta: si no se rota, cualquiera que copió el USB puede firmar paquetes que el servidor acepta.",
+      "trampa": "Solo borrar la llave del paquete y seguir: la copia ya salió, y el servidor sigue confiando en la vieja."
+    },
+    {
+      "id": "air-gap",
+      "termino": "Zona sin salida",
+      "en": "air gap, network isolation",
+      "def": "Una máquina sin ninguna ruta a internet: no resuelve nombres ni abre conexiones afuera. Lo que necesita llega en un disco o por una zona puente controlada.",
+      "analogia": "Como un archivo sin ventanas ni teléfono: lo que entra, entra por la puerta y con registro.",
+      "importa": "El despacho promete que el servidor que lee los expedientes no tiene ruta a internet. La ficha lo dice así, y no «air-gapped», porque otras zonas sí tienen dos salidas a Microsoft.",
+      "trampa": "Que el motor «baje el modelo al arrancar» (-hf): en una laptop funciona; en el servidor termina con «Could not establish connection»."
+    },
+    {
+      "id": "pull-never",
+      "termino": "pull_policy: never",
+      "en": "Compose pull policy",
+      "def": "Le dice a Docker Compose que nunca baje una imagen: si no está cargada en el servidor, el servicio no arranca y dice cuál falta. Sin ella, Compose saldría a buscarla.",
+      "analogia": "Como una cocina que solo usa lo que hay en la despensa: si falta un ingrediente, avisa; no manda a nadie a la tienda.",
+      "importa": "Una imagen que falta truena en el momento y con su nombre, en vez de esperar un internet que no existe.",
+      "trampa": "Pensar que con el digest basta: si esa imagen no está, Compose también saldría a buscarla por su digest."
+    },
+    {
+      "id": "secretos",
+      "termino": "Secretos fuera del paquete",
+      "en": "secrets management",
+      "def": "Las contraseñas y claves (Postgres, la maestra del gateway, la del motor) se crean en el servidor la primera vez y se montan desde ahí. El paquete solo dice dónde buscarlas: ${SECRETOS}.",
+      "analogia": "Como mandar los planos de una casa sin las llaves: las llaves se hacen en la obra y se quedan ahí.",
+      "importa": "El paquete se puede copiar, revisar y archivar sin que nadie vea una contraseña; y una versión nueva o un regreso usan los mismos secretos (la base ya se creó con ellos).",
+      "trampa": "Meter un .env con contraseñas en pila/ «para que funcione a la primera»: todo lo de pila/ viaja en el paquete."
+    },
+    {
+      "id": "humo",
+      "termino": "Prueba de humo",
+      "en": "smoke test",
+      "def": "Una prueba corta, de punta a punta, justo después de arrancar: ¿el gateway contesta?, ¿el RAG responde con una cita?, ¿Prometheus lee al motor? Si falla, la versión no se queda.",
+      "analogia": "Como prender la estufa recién instalada y ver que salga flama antes de irte.",
+      "importa": "La v3 rota pasó la firma, los sha256 y los digests; solo la prueba de humo vio que el gateway buscaba al motor en el puerto equivocado.",
+      "trampa": "Que la prueba sea «los contenedores están arriba»: un gateway sano que no llega al motor también está arriba."
+    },
+    {
+      "id": "regreso",
+      "termino": "Regreso y versión anterior",
+      "en": "rollback, N-1",
+      "def": "Volver a la versión que corría antes. Sin internet solo se puede si el servidor guarda su carpeta y sus imágenes: por eso el instalador nunca borra la anterior.",
+      "analogia": "Como guardar el borrador anterior antes de mandar el nuevo a la imprenta.",
+      "importa": "Es el plan B de cada actualización; la ficha del despacho lo pide: regreso al digest anterior si falla.",
+      "trampa": "Liberar disco borrando «las versiones viejas»: todo sigue funcionando hasta el día en que la nueva sale mal."
+    },
+    {
+      "id": "deriva",
+      "termino": "Deriva de configuración",
+      "en": "configuration drift",
+      "def": "Cuando lo que corre en el servidor ya no es lo que se entregó: un cambio a mano, una imagen «rapidita», un archivo editado. Nadie lo firmó y la siguiente versión lo pisa.",
+      "analogia": "Como una receta que alguien «mejoró» en la cocina sin anotarlo: el día que sale mal, nadie sabe qué cambió.",
+      "importa": "El instalador y verificar.py comparan lo instalado contra el manifiesto firmado: un cambio a mano se ve, y reinstalar lo deshace.",
+      "trampa": "Arreglar «solo esta vez» en el servidor: el cambio no está en la fábrica, y la siguiente versión lo borra sin que nadie sepa que existía."
+    },
+    {
+      "id": "telemetria",
+      "termino": "Telemetría y llamadas a casa",
+      "en": "telemetry, phone home",
+      "def": "Lo que un programa manda por su cuenta a su fabricante (estadísticas de uso) o baja al arrancar (tablas, modelos). Sin salida, cada intento es un error, una espera o un aviso.",
+      "analogia": "Como una aplicación que busca actualizaciones cada vez que la abres: sin señal, tarda o se queja.",
+      "importa": "Por eso las variables de la ficha (HF_HUB_OFFLINE=1, VLLM_NO_USAGE_STATS=1, LITELLM_LOCAL_MODEL_COST_MAP=True…), y por eso se prueba: registros, intentos a propósito y el firewall.",
+      "trampa": "Dar por apagada la telemetría porque pusiste una variable: siempre hay una llamada que nadie documentó (la ficha lo dice), así que se mira."
+    },
+    {
+      "id": "toolkit",
+      "termino": "NVIDIA Container Toolkit",
+      "en": "NVIDIA Container Toolkit, gpus: all",
+      "def": "Lo que deja a un contenedor usar la GPU de la máquina: con él, gpus: all en Compose (o --gpus all) le pasa la tarjeta y el driver. El driver es de la máquina, no de la imagen.",
+      "analogia": "Como el contacto de la cocina: el aparato (la imagen) trae su motor; la corriente (el driver) es de la casa.",
+      "importa": "La imagen de vLLM 0.34.0 trae CUDA 13.0.3, que pide un driver de NVIDIA de la rama 580 o más nueva en la máquina (ficha del despacho).",
+      "trampa": "Meter un driver en la imagen, o instalar uno de Linux dentro de WSL: el driver es el de la máquina (en WSL2, el de Windows)."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae las dos máquinas, para que lo único que escribas sea la entrega. <b>La fábrica</b> es tu Mac, con internet: ahí se bajan las imágenes y los pesos, se construye tu RAG y se firma el paquete. <b>El servidor del despacho</b> es un Docker 29.10.1 de verdad metido en un contenedor (<code>docker:29-dind</code>, Docker dentro de Docker) que vive en una red interna de Docker: Docker no le da puerta de enlace, así que ni él ni nada de lo que arranque llega a internet. Tu Mac le habla por un <b>puente</b> que solo lleva la API de Docker y los puertos de la pila. Adentro corre todo de verdad: llama.cpp con Qwen3 0.6B en CPU, LiteLLM 1.111.0, Postgres 17, tu RAG, Prometheus 3.16.0 y Alertmanager 0.35.1. Tu instalador y el simulacro corren dentro de <b>la zona</b> (<code>python mundo/red.py correr --</code>, un perfil de sandbox-exec de macOS sin salida a internet): tu propio código tampoco puede ir a buscar nada. Como el motor corre en CPU dentro del servidor, el RAG contesta en ≈ 12–14 s.",
+    "trae": [
+      {
+        "que": "mundo/servidor.py",
+        "detalle": "<code>arrancar</code>, <code>estado</code>, <code>probar</code> (desde adentro: huggingface.co, 1.1.1.1, el registro de Docker y un <code>docker pull</code> tienen que fallar), <code>parar</code> y <code>borrar</code>. El puente es socat con <code>-t 3600</code>: por omisión corta medio segundo después de que un lado cierra, y la salida de un <code>docker exec</code> largo llegaba cortada."
+      },
+      {
+        "que": "mundo/llaves.py y mundo/usb.py",
+        "detalle": "La llave de firma: <code>crear</code> (la tuya y su pública en el servidor, como el día 1), <code>ver</code> (las huellas), <code>confiar</code> (una pública nueva, en persona) y <code>rotar</code>. <code>usb.py copiar despacho-v1</code> lleva un paquete de la fábrica a <code>servidor/usb/</code> con enlaces duros."
+      },
+      {
+        "que": "mundo/pila.py y mundo/red.py",
+        "detalle": "Lo que tu instalador usa y no escribe: crear los secretos en el servidor, la clave del RAG en el gateway, esperar a que la pila esté sana y leer logs. <code>red.py correr --</code> corre un comando dentro de la zona y anota cada intento de salir de un Python de ahí."
+      },
+      {
+        "que": "mundo/novedades.py",
+        "detalle": "Lo que trae cada versión: <code>v2</code> (tu RAG le da 45 s al LLM en vez de 30 y Prometheus estrena una alerta) y <code>rota</code> (una copia de la pila con el gateway buscando al motor en el puerto 8081: todo pasa la revisión y solo la prueba de humo lo ve)."
+      },
+      {
+        "que": "pila/ y rag/",
+        "detalle": "<code>imagenes.yaml</code> (qué imágenes, por etiqueta, y la plataforma), <code>gateway.yaml</code>, <code>prometheus.yml</code>, <code>reglas.yml</code> y <code>alertmanager.yml</code>, dados; <code>compose.yaml</code> lo escribes tú. <code>rag/</code> es tu RAG de la estación 5 con su Dockerfile: la base por digest y sin modelos adentro."
+      },
+      {
+        "que": "pipeline/elegir.py y mundo/nvidia/",
+        "detalle": "La cuenta de la estación 7: qué modelo cabe en una GPU leída de nvidia-smi, y muestras de nvidia-smi (RTX 2060, T4, RTX 3060, RTX 4090, L40S y GTX 1080) para probar en la Mac."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 9 checks (de <code>mundo</code> a <code>gpu</code>; <code>rechazos</code> arma 6 paquetes alterados que no ves) y las 6 fallas: el USB dañado, otra llave, latest a mano en el servidor, el motor que baja de internet, sin la versión anterior y la llave dentro del paquete."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pila/compose.yaml",
+        "hace": "Paso 1: la pila del despacho por digest, pull_policy never, los pesos de solo lectura, los secretos de ${SECRETOS} y dos redes."
+      },
+      {
+        "archivo": "pipeline/empacar.py",
+        "hace": "Paso 2: cada imagen por el digest de su plataforma (skopeo), tu RAG construido, los pesos, el manifiesto y la firma."
+      },
+      {
+        "archivo": "pipeline/instalar.py",
+        "hace": "Paso 3: revisar (firma, archivos, secretos, imágenes, compose), instalar, la prueba de humo y el regreso automático."
+      },
+      {
+        "archivo": "pipeline/sin_salida.py",
+        "hace": "Paso 4: las redes, intentos de salir desde adentro y los registros de cada pieza, en resultados/sin_salida.json."
+      },
+      {
+        "archivo": "pipeline/simulacro.py",
+        "hace": "Paso 5: subir a la v2, regresar, subir otra vez y la v3 rota que regresa sola, con el corte medido."
+      },
+      {
+        "archivo": "pipeline/variante_gpu.py",
+        "hace": "Paso 6: pila-gpu/ con vLLM 0.34.0 sin internet y cuánto pesa su paquete."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Apple Silicon (el servidor del dojo es linux/arm64), Docker Desktop abierto y Python 3.10 o más nuevo (se probó con 3.14.3)",
+      "OpenSSL 3 o más nuevo (<code>brew install openssl@3</code>; el <code>openssl</code> de macOS es LibreSSL y no firma con Ed25519 así). Se probó con OpenSSL 4.1.0",
+      "≈ 12 GB libres y los puertos 23750, 24000, 29090, 29093 y 29932; internet en la fábrica para bajar ≈ 1.3 GB de imágenes y 1,439 MB de modelos (DOJO_MODELOS=… los enlaza de otra estación)",
+      "Para el paso 6 con GPU (opcional): una NVIDIA de compute capability 7.5 o más (Turing en adelante) en Linux, o en Windows con WSL2, con Docker y el NVIDIA Container Toolkit, y ≈ 15 GB libres para el paquete de la variante"
+    ],
+    "sustituciones": [
+      {
+        "nube": "El servidor de modelos en una VLAN sin puerta de enlace",
+        "local": "Docker dentro de Docker en una red interna de Docker, con un puente",
+        "diferencia": "La misma regla: nada sale. El puente solo lleva la API de Docker y los puertos de la pila; en el despacho, el TI llega por la zona de gestión."
+      },
+      {
+        "nube": "La zona puente (3 días de espera, firma, escaneo y SBOM) y un registro local registry:3 en la zona de gestión",
+        "local": "El paquete con cada imagen como oci-archive; el instalador la carga directo con docker load",
+        "diferencia": "El dojo se salta el registro. En el despacho, la puente revisa y empuja al registro, y el servidor jala de ahí por digest; lo que el registro ya tiene no se vuelve a pasar. La firma, los digests y el regreso son los mismos."
+      },
+      {
+        "nube": "Un disco USB que alguien lleva y copia",
+        "local": "Enlaces duros de fabrica/paquetes/ a servidor/usb/",
+        "diferencia": "El mismo archivo con dos nombres: no gasta GB otra vez. Nunca se escribe dentro de uno: cambiarían todas sus copias."
+      },
+      {
+        "nube": "linux/amd64, vLLM 0.34.0 con Qwen3 32B AWQ en 3 L40S",
+        "local": "linux/arm64, llama.cpp server-b12767 con Qwen3 0.6B en CPU",
+        "diferencia": "La entrega es la misma; el paso 6 arma la variante amd64 con vLLM. El reranker del dojo es el cuantizado para arm64 (model_qint8_arm64.onnx)."
+      },
+      {
+        "nube": "Una réplica a la vez detrás del gateway",
+        "local": "Un solo motor y un solo gateway",
+        "diferencia": "En el dojo cada actualización corta el servicio ≈ 54 s; en el despacho, con 3 réplicas, se saca una de la rotación a la vez."
+      },
+      {
+        "nube": "El registro del firewall en «negar y registrar»",
+        "local": "sin_salida.py: intentos a propósito desde adentro, los registros de cada pieza y lo que anotó la zona",
+        "diferencia": "La prueba del despacho es su firewall; la del dojo, la misma pregunta hecha desde cada red de la pila."
+      }
+    ],
+    "arranque": "unzip ia-privada-entrega.zip && cd ia-privada-entrega\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/modelos.py              # 4 modelos, 1,439 MB (DOJO_MODELOS=… los enlaza de otra estación)\npython mundo/servidor.py arrancar    # el servidor del despacho, sin internet\npython mundo/llaves.py crear         # tu llave de firma y su pública en el servidor\npython verificar.py mundo",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "La fábrica, el servidor sin internet y tu llave",
+      "objetivo": "El entorno con OpenSSL 3 o más nuevo, los 4 modelos con su sha256, el servidor del despacho arriba y sin salida, y tu llave de firma.",
+      "conceptos": [
+        "air-gap"
+      ],
+      "explica": "El kit trae dos máquinas. <b>La fábrica</b> es tu Mac, con internet: ahí se baja todo y se arma el paquete. <b>El servidor del despacho</b> es un Docker de verdad dentro de un contenedor (Docker dentro de Docker) que vive en una red interna de Docker: no tiene puerta de enlace, así que nada de lo que corra ahí llega a internet. Tu Mac le habla por un puente que solo lleva la API de Docker (127.0.0.1:23750) y los puertos de la pila. <code>mundo/llaves.py crear</code> hace tu llave de firma (Ed25519, con OpenSSL) y deja su mitad pública en <code>servidor/confianza/</code>: es el día 1, cuando se la instalas al TI en persona.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython --version && openssl version && docker version --format \"Docker {{.Server.Version}}\"",
+          "nota": "En tu Mac solo se instala pyyaml: el gateway, el motor, el RAG y la vigilancia viajan como imágenes.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nOpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)\nDocker 29.2.0"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "Cada archivo de una revisión fija de Hugging Face, comparado con su sha256. En la prueba se enlazaron de otra estación (DOJO_MODELOS).",
+          "donde": "mac",
+          "salida": "  modelo/chat/Qwen3-0.6B-Q8_0.gguf: enlazado de ~/.cache/trueml-dojo/rag/llm\n  modelo/e5/model.onnx: enlazado de ~/.cache/trueml-dojo/rag/e5\n  modelo/e5/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/e5\n  modelo/reranker/model.onnx: enlazado de ~/.cache/trueml-dojo/rag/reranker\n  modelo/reranker/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/reranker\n  modelo/tokenizer/tokenizer.json: enlazado de ~/.cache/trueml-dojo/rag/tokenizer\n✓ 4 modelos en modelo/ (1439 MB), cada archivo con el sha256 del catálogo"
+        },
+        {
+          "code": "python mundo/servidor.py arrancar",
+          "nota": "La primera vez baja docker:29-dind y el puente a la fábrica.",
+          "donde": "mac",
+          "salida": "✓ el servidor del despacho está arriba: Docker 29.10.1 · linux/arm64, en la red interna dojo-entrega-lan (sin salida)\n  desde tu Mac: DOCKER_HOST=tcp://127.0.0.1:23750 docker … (o mundo.comun.servidor(…))"
+        },
+        {
+          "code": "python mundo/servidor.py probar",
+          "nota": "Desde adentro del servidor: ni un nombre de internet, ni una IP pública, ni el registro de Docker.",
+          "donde": "mac",
+          "salida": "✓ huggingface.co         no sale: wget: bad address 'huggingface.co'\n✓ 1.1.1.1                no sale: wget: can't connect to remote host (1.1.1.1): Network unreachable\n✓ registry-1.docker.io   no sale: wget: bad address 'registry-1.docker.io'\n✓ docker pull            no sale: Error response from daemon: failed to resolve reference \"docker.io/library/alpine:3.22\": failed to do request: Head \"https://registry-1.docker.io/v2/l\n✓ la pared está: desde el servidor no se sale a internet"
+        },
+        {
+          "code": "python mundo/llaves.py crear",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ llave del integrador creada: fabrica/llaves/integrador.key (privada, 0600) y .pub (OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026))\n  el día 1, en persona: la pública quedó en servidor/confianza/integrador.pub\n  huella: 2419598243572d93… (la que el TI del despacho comparó por teléfono)"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      OpenSSL 4.1.0 23 Oct 2026 · Docker del servidor 29.10.1 sin salida · 4 modelos con su sha256 · llave del integrador\n\n1/1 en verde"
+        },
+        {
+          "code": "python verificar.py pila paquete",
+          "nota": "Es lo esperado: el esqueleto todavía no tiene pila ni paquete.",
+          "donde": "mac",
+          "salida": "✗ pila       pila/compose.yaml tiene [] y pila/imagenes.yaml ['alertmanager', 'gateway', 'motor', 'postgres', 'prometheus', 'rag']\n✗ paquete    no hay paquetes en fabrica/paquetes/: python pipeline/empacar.py v1 (paso 2)\n\n0/2 en verde · falta: pila, paquete\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: Python 3.10 o más, pyyaml, OpenSSL 3 o más nuevo, Docker, el servidor arriba en una red interna y sin salida, los 4 modelos con su sha256 y tu llave (la privada en 0600, la pública en el servidor).",
+      "ojo": "Si <code>verificar.py mundo</code> dice LibreSSL, es el <code>openssl</code> de macOS: <code>brew install openssl@3</code> y que el de Homebrew vaya primero en tu PATH. Si el disco anda justo (pide ≈ 12 GB), <code>python mundo/servidor.py borrar</code> libera todo lo del servidor; al terminar el día, <code>parar</code>."
+    },
+    {
+      "n": 1,
+      "id": "pila",
+      "titulo": "La pila del despacho, por digest y sin buscar nada",
+      "objetivo": "pila/compose.yaml: los 6 servicios con su imagen por digest desde imagenes.env, pull_policy never, los pesos de solo lectura, los secretos de ${SECRETOS} y dos redes.",
+      "conceptos": [
+        "digest",
+        "pull-never",
+        "secretos",
+        "air-gap"
+      ],
+      "explica": "La pila es la de las estaciones 4 a 7, escrita para un servidor sin internet. Cuatro reglas: <b>1) Cada imagen por digest.</b> <code>image: ${IMG_MOTOR:?…}</code>: la variable la escribe tu <code>empacar.py</code> en <code>imagenes.env</code> como <code>nombre@sha256:…</code>, y el <code>:?</code> detiene Compose si falta. <b>2) pull_policy: never.</b> Si una imagen no está en el servidor, que truene aquí, no que salga a buscarla. <b>3) Nada se baja al arrancar.</b> El motor lee el modelo del paquete (<code>-m /modelos/chat/…</code>, montado de <code>../modelos</code> de solo lectura), nunca de Hugging Face (<code>-hf</code>); y el gateway lleva <code>LITELLM_LOCAL_MODEL_COST_MAP=True</code>, <code>LITELLM_OFFLINE_MODE=true</code> (el interruptor general, documentado) y, de extra, <code>LITELLM_TELEMETRY_DISABLED</code>: en la prueba, sin la primera, LiteLLM intentó tres veces bajar de GitHub su tabla de precios (<code>Failed to fetch remote model cost map</code>) antes de seguir con su copia. <b>4) Los secretos, fuera.</b> Las contraseñas salen de <code>${SECRETOS}</code> (<code>servidor/secretos/</code>, las crea el instalador en el servidor). Y dos redes: <code>pila</code>, interna (el motor y la base viven solo ahí), y <code>oficina</code>, donde se asoman con su puerto el gateway, el RAG, Prometheus y Alertmanager; en el despacho, oficina es la LAN, que tampoco sale.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "pila/compose.yaml",
+          "code": "# Paso 1: la pila del despacho, como la arranca el instalador en el servidor (sin internet).\n#\n# Contrato (lo revisan verificar.py pila y tu instalar.py antes de arrancar nada):\n# - Cada image: sale de una variable ${IMG_<SERVICIO>} con «:?» (si falta, compose se detiene). Esas variables las\n#   escribe tu empacar.py en imagenes.env, cada una con su digest: nombre@sha256:… Nunca una etiqueta sola.\n# - pull_policy: never en todos: si una imagen no está en el servidor, que truene aquí, no que salga a buscarla.\n# - Los pesos van montados de ../modelos (la carpeta del paquete), de solo lectura. Ningún servicio baja nada al\n#   arrancar (ni -hf en el motor, ni pip, ni un modelo de Hugging Face).\n# - Los secretos salen de ${SECRETOS} (servidor/secretos/, los crea el instalador en el servidor): nunca viajan en\n#   el paquete.\n# - Dos redes: pila (interna: todos; el motor y la base viven solo aquí) y oficina (solo el gateway, el RAG,\n#   Prometheus y Alertmanager, con puerto publicado). En el despacho, oficina es la LAN, que tampoco tiene salida.\n\nx-comun: &comun\n  pull_policy: never              # nunca salir a buscar una imagen: o vino en el paquete, o no arranca\n  restart: unless-stopped         # si el servidor se reinicia, la pila vuelve sola\n  networks: [pila]\n\nservices:\n  postgres:\n    <<: *comun\n    image: ${IMG_POSTGRES:?falta IMG_POSTGRES en imagenes.env}\n    env_file: ${SECRETOS:?falta SECRETOS}/postgres.env\n    volumes: [pg-datos:/var/lib/postgresql/data]\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U litellm -d litellm\"]\n      interval: 5s\n      retries: 30\n\n  motor:\n    <<: *comun\n    image: ${IMG_MOTOR:?falta IMG_MOTOR en imagenes.env}\n    # Los pesos, del paquete (-m), nunca de Hugging Face (-hf). La clave del motor llega en LLAMA_API_KEY.\n    command: [\"-m\", \"/modelos/chat/Qwen3-0.6B-Q8_0.gguf\", \"--alias\", \"chat-grande\", \"--host\", \"0.0.0.0\", \"--port\", \"8080\",\n              \"-c\", \"8192\", \"-np\", \"1\", \"--reasoning\", \"off\", \"--metrics\"]\n    env_file: ${SECRETOS}/motor.env\n    volumes: [\"../modelos:/modelos:ro\"]\n    # la imagen trae su HEALTHCHECK (GET /health, que no pide clave)\n\n  gateway:\n    <<: *comun\n    image: ${IMG_GATEWAY:?falta IMG_GATEWAY en imagenes.env}\n    command: [\"--config\", \"/config/gateway.yaml\", \"--port\", \"4000\"]\n    env_file: ${SECRETOS}/gateway.env\n    environment:\n      LITELLM_LOCAL_MODEL_COST_MAP: \"True\"   # sin esto, intenta bajar la tabla de precios de GitHub al arrancar\n      LITELLM_OFFLINE_MODE: \"true\"\n      LITELLM_TELEMETRY_DISABLED: \"true\"\n    volumes: [\"./gateway.yaml:/config/gateway.yaml:ro\"]\n    depends_on:\n      postgres: {condition: service_healthy}\n      motor: {condition: service_healthy}\n    healthcheck:\n      test: [\"CMD\", \"python3\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)\"]\n      interval: 5s\n      start_period: 120s\n    networks: [pila, oficina]\n    ports: [\"4000:4000\"]\n\n  rag:\n    <<: *comun\n    image: ${IMG_RAG:?falta IMG_RAG en imagenes.env}\n    volumes:\n      - \"../modelos:/app/modelo:ro\"                    # e5, el reranker y el tokenizer, del paquete\n      - \"${SECRETOS}/rag.env:/app/rag.env:ro\"          # la clave «rag» del gateway (la crea el instalador)\n      - \"rag-almacen:/app/almacen\"                     # el índice se arma aquí, en el servidor (la primera vez)\n      - \"rag-indices:/app/indices\"\n    depends_on:\n      gateway: {condition: service_healthy}\n    networks: [pila, oficina]\n    ports: [\"9932:9932\"]\n    # la imagen trae su HEALTHCHECK (GET /health)\n\n  prometheus:\n    <<: *comun\n    image: ${IMG_PROMETHEUS:?falta IMG_PROMETHEUS en imagenes.env}\n    command: [\"--config.file=/etc/prometheus/prometheus.yml\", \"--storage.tsdb.path=/prometheus\", \"--storage.tsdb.retention.time=2d\"]\n    volumes:\n      - \"./prometheus.yml:/etc/prometheus/prometheus.yml:ro\"\n      - \"./reglas.yml:/etc/prometheus/reglas.yml:ro\"\n      - \"${SECRETOS}/motor.clave:/etc/prometheus/motor.clave:ro\"\n      - \"prom-datos:/prometheus\"\n    networks: [pila, oficina]\n    ports: [\"9090:9090\"]\n\n  alertmanager:\n    <<: *comun\n    image: ${IMG_ALERTMANAGER:?falta IMG_ALERTMANAGER en imagenes.env}\n    command: [\"--config.file=/etc/alertmanager/alertmanager.yml\", \"--storage.path=/alertmanager\", \"--cluster.listen-address=\"]\n    volumes: [\"./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro\", \"am-datos:/alertmanager\"]\n    networks: [pila, oficina]\n    ports: [\"9093:9093\"]\n\nnetworks:\n  pila:\n    internal: true                # Docker no le pone puerta de enlace: desde aquí no se llega a ninguna parte\n  oficina: {}                     # donde se asoman los abogados (en el despacho, la LAN sin salida)\n\nvolumes:\n  pg-datos: {}\n  prom-datos: {}\n  am-datos: {}\n  rag-almacen: {}\n  rag-indices: {}",
+          "nota": "El bloque <code>x-comun</code> junta lo que repiten todos; cada servicio lo trae con <code>&lt;&lt;: *comun</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "SECRETOS=$PWD/servidor/secretos docker compose -f pila/compose.yaml --env-file .taller/imagenes-prueba.env config --no-env-resolution --images",
+          "nota": "Con un <code>imagenes.env</code> de prueba (digests de relleno, lo deja <code>verificar.py pila</code>): Compose arma cada imagen desde su variable.",
+          "donde": "mac",
+          "salida": "prueba/prometheus@sha256:0000000000000000000000000000000000000000000000000000000000000000\nprueba/alertmanager@sha256:0000000000000000000000000000000000000000000000000000000000000000\nprueba/postgres@sha256:0000000000000000000000000000000000000000000000000000000000000000\nprueba/motor@sha256:0000000000000000000000000000000000000000000000000000000000000000\nprueba/gateway@sha256:0000000000000000000000000000000000000000000000000000000000000000\nprueba/rag@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "code": "python verificar.py pila",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ pila       6 servicios por digest, pull_policy never, nada se baja al arrancar, red pila interna\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py pila</code> en verde: los 6 servicios de <code>imagenes.yaml</code>, cada imagen de una variable ${IMG_…} con digest, pull_policy never en todos, ningún comando que baje algo al arrancar, solo el gateway, el RAG, Prometheus y Alertmanager con puerto, el motor y la base solo en redes internas, los pesos de solo lectura, rag.env montado y los secretos de ${SECRETOS}.",
+      "ojo": "Si Compose dice <code>required variable IMG_… is missing</code>, es el <code>:?</code> haciendo su trabajo: falta <code>imagenes.env</code>. Y no publiques el puerto del motor «para probar»: al motor solo le habla el gateway.",
+      "en_pagina": {
+        "conceptos": [
+          "digest",
+          "pull-never",
+          "secretos",
+          "air-gap"
+        ],
+        "del_paso0": [
+          3
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "empacar",
+      "titulo": "La fábrica: el paquete, su manifiesto y su firma",
+      "objetivo": "pipeline/empacar.py: cada imagen por el digest de su plataforma en un oci-archive, tu RAG construido, los pesos enlazados, MANIFIESTO.json con el sha256 de cada archivo y MANIFIESTO.sig.",
+      "conceptos": [
+        "indice-plataforma",
+        "oci-archive",
+        "sha256",
+        "manifiesto",
+        "firma"
+      ],
+      "explica": "La fábrica es el único lugar donde se baja algo. Para cada imagen de <code>imagenes.yaml</code>: <code>skopeo inspect --raw</code> lee lo que hay detrás de la etiqueta; si es un <b>índice multiplataforma</b>, toma el digest de la entrada linux/arm64 (el del servidor del dojo), no el del índice. <code>skopeo copy --override-os --override-arch --preserve-digests</code> la escribe como <b>oci-archive</b> en <code>fabrica/cache/&lt;digest&gt;.tar</code>: si ya está, no la vuelve a bajar. Tu RAG no está en ningún registro: se construye (<code>docker build --platform</code>) y se guarda con <code>docker save --platform</code>. Los pesos se enlazan (enlace duro: el mismo archivo con dos nombres) y todo queda en <code>fabrica/paquetes/despacho-v1/</code>. Al final, el <b>manifiesto</b>: cada archivo con sus bytes y su <b>sha256</b>, cada imagen con su digest. Y la <b>firma</b>: <code>openssl pkeyutl -sign -rawin</code> con tu llave privada sobre los bytes exactos de MANIFIESTO.json. Si en <code>pila/</code> hay una llave privada, empacar se niega: la llave del integrador nunca viaja.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/empacar.py",
+          "code": "\"\"\"Paso 2: la fábrica. Arma el paquete que se lleva al despacho en un USB, y lo firma.\n\n    python pipeline/empacar.py v1                      # fabrica/paquetes/despacho-v1/, firmado\n    python pipeline/empacar.py v1-gpu --pila pila-gpu  # (paso 6) otra pila: la de una GPU NVIDIA\n\nCorre en tu Mac, con internet: es el único lugar donde se baja algo. Todo lo que el servidor va a necesitar sale de\naquí, con su huella, o no sale.\n\nContrato (lo revisan verificar.py paquete y usb):\n- digest_de(ref, plataforma) → \"sha256:…\": el digest del manifiesto de esa plataforma (no el del índice multiplataforma).\n  Con `skopeo inspect --raw docker://ref`: si es un índice, el de la entrada con esa os/arquitectura; si es un\n  manifiesto solo, el sha256 de sus bytes. Si la plataforma no está, ValueError.\n- traer(ref, plataforma) → (Path del .tar, digest): la imagen en un oci-archive de fabrica/cache/<digest>.tar, con\n  `skopeo copy --override-os --override-arch --preserve-digests docker://ref oci-archive:…:ref`. Si ya está en la\n  cache y su index.json dice ese digest, no la vuelve a bajar.\n- construir(carpeta, etiqueta, plataforma) → (Path, digest): `docker build --platform` en la fábrica y\n  `docker save --platform` a fabrica/cache/. El digest es el del manifiesto que dice el index.json del tar.\n- digest_del_tar(tar) → el digest del (único) manifiesto de un oci-archive (lo lee de su index.json).\n- empacar(version, pila) → la carpeta fabrica/paquetes/despacho-<version>/ con:\n    imagenes/<servicio>.tar, imagenes.env (IMG_<SERVICIO>=<repositorio>@<digest>, una por imagen),\n    pila/ (todos los archivos de la carpeta pila, menos imagenes.yaml, que viaja dentro del manifiesto),\n    modelos/<clave>/<archivo> (del catálogo, revisados contra su sha256),\n    MANIFIESTO.json y MANIFIESTO.sig.\n  Si la pila trae su propio modelos.json (pila-gpu/), su modelo va en modelos/<clave>/ en lugar de «chat»: se baja\n  a modelo/<clave>/ de su repo y revisión fijos (los .safetensors, contra el sha256 de Hugging Face).\n  Se niega (SystemExit) si en pila/ hay una llave privada («PRIVATE KEY» dentro, o un .key/.pem): la llave del\n  integrador nunca viaja. Los archivos grandes se enlazan (enlace duro) en vez de copiarse.\n- manifiesto(carpeta, version, plataforma, imagenes) → el dict de MANIFIESTO.json:\n    {\"paquete\": \"despacho\", \"version\", \"creado\" (ISO), \"plataforma\",\n     \"imagenes\": {servicio: {\"ref\", \"digest\", \"archivo\"}},\n     \"archivos\": {ruta relativa: {\"bytes\", \"sha256\"}}}   ← todos los archivos de la carpeta, menos MANIFIESTO.*\n- firmar(carpeta) → escribe MANIFIESTO.sig: `openssl pkeyutl -sign -rawin -inkey fabrica/llaves/integrador.key`\n  sobre los bytes exactos de MANIFIESTO.json.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport hashlib\nimport json\nimport shutil\nimport subprocess\nimport sys\nimport tarfile\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nimport yaml\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (CACHE_IMAGENES, LLAVE_PRIVADA, MODELO, PAQUETES, catalogo, enlazar_o_copiar, fabrica,  # noqa: E402\n                         modelos_faltantes, sha256_archivo, skopeo, ultima)\n\n\ndef digest_de(ref: str, plataforma: str) -> str:\n    r = skopeo(\"inspect\", \"--raw\", f\"docker://{ref}\", timeout=120)\n    if r.returncode:\n        raise ValueError(f\"skopeo no pudo leer {ref}: {ultima(r)}\")\n    crudo = r.stdout.encode()\n    d = json.loads(crudo)\n    if \"manifests\" not in d:                                   # un manifiesto solo: su digest son sus bytes\n        return \"sha256:\" + hashlib.sha256(crudo).hexdigest()\n    so, arq = plataforma.split(\"/\")\n    for m in d[\"manifests\"]:\n        p = m.get(\"platform\", {})\n        if p.get(\"os\") == so and p.get(\"architecture\") == arq:\n            return m[\"digest\"]\n    raise ValueError(f\"{ref} no tiene imagen para {plataforma}\")\n\n\ndef digest_del_tar(tar: Path) -> str:\n    with tarfile.open(tar) as t:\n        indice = json.load(t.extractfile(\"index.json\"))\n    ms = indice[\"manifests\"]\n    if len(ms) != 1:\n        raise ValueError(f\"{tar.name}: el index.json trae {len(ms)} manifiestos, se esperaba 1\")\n    return ms[0][\"digest\"]\n\n\ndef traer(ref: str, plataforma: str) -> tuple[Path, str]:\n    digest = digest_de(ref, plataforma)\n    CACHE_IMAGENES.mkdir(parents=True, exist_ok=True)\n    tar = CACHE_IMAGENES / (digest.replace(\":\", \"-\") + \".tar\")\n    if tar.exists() and digest_del_tar(tar) == digest:\n        return tar, digest\n    so, arq = plataforma.split(\"/\")\n    tmp = tar.with_suffix(\".parcial\")\n    tmp.unlink(missing_ok=True)\n    print(f\"  bajando {ref} ({plataforma})…\", flush=True)\n    r = skopeo(\"copy\", \"-q\", \"--override-os\", so, \"--override-arch\", arq, \"--preserve-digests\", f\"docker://{ref}\",\n               f\"oci-archive:/cache/{tmp.name}:{ref}\", montar={CACHE_IMAGENES: \"/cache\"})\n    if r.returncode:\n        raise ValueError(f\"skopeo copy {ref}: {ultima(r)}\")\n    if digest_del_tar(tmp) != digest:\n        raise ValueError(f\"{ref}: lo que se bajó no es {digest}\")\n    tmp.rename(tar)\n    return tar, digest\n\n\ndef construir(carpeta: Path, etiqueta: str, plataforma: str) -> tuple[Path, str]:\n    print(f\"  construyendo {etiqueta} desde {carpeta.name}/ ({plataforma})…\", flush=True)\n    r = fabrica(\"build\", \"-q\", \"--platform\", plataforma, \"-t\", etiqueta, str(carpeta), timeout=1800)\n    if r.returncode:\n        raise ValueError(f\"docker build {carpeta.name}: {ultima(r)}\")\n    CACHE_IMAGENES.mkdir(parents=True, exist_ok=True)\n    tmp = CACHE_IMAGENES / \"construida.parcial\"\n    r = fabrica(\"save\", \"--platform\", plataforma, \"-o\", str(tmp), etiqueta, timeout=900)\n    if r.returncode:\n        raise ValueError(f\"docker save {etiqueta}: {ultima(r)}\")\n    digest = digest_del_tar(tmp)\n    tar = CACHE_IMAGENES / (digest.replace(\":\", \"-\") + \".tar\")\n    tmp.replace(tar)\n    return tar, digest\n\n\ndef tiene_llave_privada(p: Path) -> bool:\n    if p.suffix in (\".key\", \".pem\"):\n        return True\n    try:\n        with open(p, \"rb\") as f:\n            return b\"PRIVATE KEY\" in f.read(1 << 20)\n    except OSError:\n        return False\n\n\ndef manifiesto(carpeta: Path, version: str, plataforma: str, imagenes: dict) -> dict:\n    archivos = {}\n    for f in sorted(carpeta.rglob(\"*\")):\n        rel = f.relative_to(carpeta).as_posix()\n        if f.is_file() and not rel.startswith(\"MANIFIESTO.\"):\n            archivos[rel] = {\"bytes\": f.stat().st_size, \"sha256\": sha256_archivo(f)}\n    return {\"paquete\": \"despacho\", \"version\": version, \"creado\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"),\n            \"plataforma\": plataforma, \"imagenes\": imagenes, \"archivos\": archivos}\n\n\ndef firmar(carpeta: Path) -> None:\n    r = subprocess.run([\"openssl\", \"pkeyutl\", \"-sign\", \"-rawin\", \"-inkey\", str(LLAVE_PRIVADA), \"-in\",\n                        str(carpeta / \"MANIFIESTO.json\"), \"-out\", str(carpeta / \"MANIFIESTO.sig\")],\n                       capture_output=True, text=True, timeout=60)\n    if r.returncode:\n        raise ValueError(f\"openssl no firmó: {r.stderr.strip()}\")\n\n\ndef pesos(pila: Path) -> dict[str, list[str]]:\n    \"\"\"{clave: [archivos]} que van en modelos/. Los del catálogo del dojo; si la pila trae modelos.json, su modelo\n    reemplaza a «chat» y se baja a modelo/<clave>/ si falta (revisando el sha256 que da Hugging Face).\"\"\"\n    out = {clave: list(m[\"archivos\"]) for clave, m in catalogo().items()}\n    propio = pila / \"modelos.json\"\n    if propio.exists():\n        from mundo.modelos import bajar\n\n        out.pop(\"chat\", None)\n        for clave, m in json.loads(propio.read_text()).items():\n            for nombre, a in m[\"archivos\"].items():\n                p = MODELO / clave / nombre\n                if not (p.exists() and p.stat().st_size == a[\"bytes\"] and (not a[\"sha256\"] or sha256_archivo(p) == a[\"sha256\"])):\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    print(f\"  bajando {m['repo']}/{nombre} @ {m['revision'][:12]}…\", flush=True)\n                    bajar(f\"https://huggingface.co/{m['repo']}/resolve/{m['revision']}/{nombre}\", p, a[\"sha256\"], a[\"bytes\"])\n            out[clave] = list(m[\"archivos\"])\n    return out\n\n\ndef empacar(version: str, pila: Path) -> Path:\n    cfg = yaml.safe_load((pila / \"imagenes.yaml\").read_text())\n    plataforma = cfg[\"plataforma\"]\n    malas = [f.relative_to(pila).as_posix() for f in pila.rglob(\"*\") if f.is_file() and tiene_llave_privada(f)]\n    if malas:\n        sys.exit(f\"✗ en {pila.name}/ hay una llave privada ({', '.join(malas)}): nunca viaja en un paquete. Sácala de ahí \"\n                 \"(y si ya salió en alguno, rótala: python mundo/llaves.py rotar).\")\n    faltan = modelos_faltantes()\n    if faltan:\n        sys.exit(f\"✗ faltan modelos (o no son los del catálogo): {', '.join(faltan)}: python mundo/modelos.py\")\n    destino = PAQUETES / f\"despacho-{version}\"\n    shutil.rmtree(destino, ignore_errors=True)\n    (destino / \"imagenes\").mkdir(parents=True)\n    imagenes, env = {}, []\n    for servicio, x in cfg[\"imagenes\"].items():\n        if isinstance(x, dict):                                      # la tuya: se construye\n            tar, digest = construir(RAIZ / x[\"construir\"], x[\"etiqueta\"], plataforma)\n            ref = x[\"etiqueta\"]\n        else:\n            ref = x\n            tar, digest = traer(ref, plataforma)\n        enlazar_o_copiar(tar, destino / \"imagenes\" / f\"{servicio}.tar\")\n        repo = ref.split(\"@\")[0].rsplit(\":\", 1)[0] if \":\" in ref.split(\"/\")[-1] else ref.split(\"@\")[0]\n        imagenes[servicio] = {\"ref\": ref, \"digest\": digest, \"archivo\": f\"imagenes/{servicio}.tar\"}\n        env.append(f\"IMG_{servicio.upper()}={repo}@{digest}\")\n        print(f\"  ✓ {servicio:<13} {ref} → {digest[:19]}…  ({tar.stat().st_size / 1e6:,.0f} MB)\", flush=True)\n    (destino / \"imagenes.env\").write_text(\"# Escrito por empacar.py: cada imagen por su digest (nunca una etiqueta sola)\\n\"\n                                          + \"\\n\".join(env) + \"\\n\")\n    for f in sorted(pila.rglob(\"*\")):\n        if f.is_file() and f.name != \"imagenes.yaml\":\n            (destino / \"pila\" / f.relative_to(pila)).parent.mkdir(parents=True, exist_ok=True)\n            shutil.copy2(f, destino / \"pila\" / f.relative_to(pila))\n    for clave, nombres in pesos(pila).items():\n        for nombre in nombres:\n            enlazar_o_copiar(MODELO / clave / nombre, destino / \"modelos\" / clave / nombre)\n    man = manifiesto(destino, version, plataforma, imagenes)\n    (destino / \"MANIFIESTO.json\").write_text(json.dumps(man, ensure_ascii=False, indent=1, sort_keys=True) + \"\\n\")\n    firmar(destino)\n    total = sum(a[\"bytes\"] for a in man[\"archivos\"].values())\n    print(f\"✓ fabrica/paquetes/despacho-{version}/: {len(man['archivos'])} archivos, {total / 1e9:.2f} GB, \"\n          f\"{len(imagenes)} imágenes ({plataforma}), firmado (MANIFIESTO.sig)\")\n    return destino\n\n\nif __name__ == \"__main__\":\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"version\")\n    ap.add_argument(\"--pila\", default=\"pila\")\n    a = ap.parse_args()\n    try:\n        empacar(a.version, RAIZ / a.pila)\n    except ValueError as e:\n        sys.exit(f\"✗ {e}\")",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/empacar.py v1",
+          "nota": "La primera vez baja ≈ 1.3 GB de imágenes (≈ 6 min en la prueba); las siguientes salen de <code>fabrica/cache/</code> por su digest, en segundos.",
+          "donde": "mac",
+          "salida": "  bajando ghcr.io/ggml-org/llama.cpp:server-b12767 (linux/arm64)…\n  ✓ motor         ghcr.io/ggml-org/llama.cpp:server-b12767 → sha256:7292c288883b…  (292 MB)\n  bajando docker.io/litellm/litellm:v1.111.0 (linux/arm64)…\n  ✓ gateway       docker.io/litellm/litellm:v1.111.0 → sha256:2854e966c289…  (708 MB)\n  bajando docker.io/library/postgres:17-alpine (linux/arm64)…\n  ✓ postgres      docker.io/library/postgres:17-alpine → sha256:e5f8ac607c7d…  (115 MB)\n  bajando docker.io/prom/prometheus:v3.16.0 (linux/arm64)…\n  ✓ prometheus    docker.io/prom/prometheus:v3.16.0 → sha256:c523006440e7…  (107 MB)\n  bajando docker.io/prom/alertmanager:v0.35.1 (linux/arm64)…\n  ✓ alertmanager  docker.io/prom/alertmanager:v0.35.1 → sha256:1b56f9349f3d…  (41 MB)\n  construyendo dojo-entrega/rag:c11-1 desde rag/ (linux/arm64)…\n  ✓ rag           dojo-entrega/rag:c11-1 → sha256:1cef57ca655e…  (108 MB)\n✓ fabrica/paquetes/despacho-v1/: 18 archivos, 2.81 GB, 6 imágenes (linux/arm64), firmado (MANIFIESTO.sig)"
+        },
+        {
+          "code": "ls -la fabrica/paquetes/despacho-v1/ fabrica/paquetes/despacho-v1/imagenes/\ncat fabrica/paquetes/despacho-v1/imagenes.env\nhead -c 900 fabrica/paquetes/despacho-v1/MANIFIESTO.json\nwc -c fabrica/paquetes/despacho-v1/MANIFIESTO.sig",
+          "nota": "Lo que va en el USB. La firma mide 64 bytes.",
+          "donde": "mac",
+          "salida": "fabrica/paquetes/despacho-v1/:\ndrwxr-xr-x@ 8 tu-usuario  wheel   256 Dec  1 14:39 .\ndrwxr-xr-x@ 3 tu-usuario  wheel    96 Dec  1 14:34 ..\n-rw-r--r--@ 1 tu-usuario  wheel  3754 Dec  1 14:39 MANIFIESTO.json\n-rw-r--r--@ 1 tu-usuario  wheel    64 Dec  1 14:39 MANIFIESTO.sig\ndrwxr-xr-x@ 8 tu-usuario  wheel   256 Dec  1 14:39 imagenes\n-rw-r--r--@ 1 tu-usuario  wheel   736 Dec  1 14:39 imagenes.env\ndrwxr-xr-x@ 6 tu-usuario  wheel   192 Dec  1 14:39 modelos\ndrwxr-xr-x@ 7 tu-usuario  wheel   224 Dec  1 14:39 pila\n\nfabrica/paquetes/despacho-v1/imagenes/:\ndrwxr-xr-x@ 8 tu-usuario  wheel        256 Dec  1 14:39 .\ndrwxr-xr-x@ 8 tu-usuario  wheel        256 Dec  1 14:39 ..\n-rw-r--r--@ 2 tu-usuario  wheel   40924160 Dec  1 14:39 alertmanager.tar\n-rw-r--r--@ 2 tu-usuario  wheel  707578368 Dec  1 14:38 gateway.tar\n-rw-r--r--@ 2 tu-usuario  wheel  292101120 Dec  1 14:36 motor.tar\n-rw-r--r--@ 2 tu-usuario  wheel  115206144 Dec  1 14:38 postgres.tar\n-rw-r--r--@ 2 tu-usuario  wheel  106705408 Dec  1 14:39 prometheus.tar\n-rw-------@ 2 tu-usuario  wheel  107641856 Dec  1 14:39 rag.tar\n# Escrito por empacar.py: cada imagen por su digest (nunca una etiqueta sola)\nIMG_MOTOR=ghcr.io/ggml-org/llama.cpp@sha256:7292c288883b0d7cabcdf8506650fc5538c4ac21a493cfc97c0330bf7a271c4c\nIMG_GATEWAY=docker.io/litellm/litellm@sha256:2854e966c2892a36a0bf20d24c04c503ade82d8f22b660897aee6faf9843c5a4\nIMG_POSTGRES=docker.io/library/postgres@sha256:e5f8ac607c7d44a0da3a42712a3e978b75fb1757e9f3e1488cd0cca4dbec76e9\nIMG_PROMETHEUS=docker.io/prom/prometheus@sha256:c523006440e714e0e53405b77e9f6ee668871d9855fc1c853fd43f5b990c34d2\nIMG_ALERTMANAGER=docker.io/prom/alertmanager@sha256:1b56f9349f3db93144b869575f1d682e206918166a596f601cca350dbf45bb58\nIMG_RAG=dojo-entrega/rag@sha256:1cef57ca655ed62f67c736e18709d798ef33f7f43213ed8ff94d199cf65e1cb7\n{\n \"archivos\": {\n  \"imagenes.env\": {\n   \"bytes\": 736,\n   \"sha256\": \"0e03e144483c6a7b592a84cee0b5981882f4e46199f907316ed9b1de3e28f1bd\"\n  },\n  \"imagenes/alertmanager.tar\": {\n   \"bytes\": 40924160,\n   \"sha256\": \"30fc8cab5c3f5ef6d5eb35c38849a72835012ab0755e2cb8e4c263eff71fe69d\"\n  },\n  \"imagenes/gateway.tar\": {\n   \"bytes\": 707578368,\n   \"sha256\": \"117b0c928bb90a60f5c57efe7292871d8fdcb6f0cc84bfb70faccc5182df343d\"\n  },\n  \"imagenes/motor.tar\": {\n   \"bytes\": 292101120,\n   \"sha256\": \"d43646ad3962ce6a4aa0760e9bb1ea2dd147ccb1f44c7915a7157ab8935fbd96\"\n  },\n  \"imagenes/postgres.tar\": {\n   \"bytes\": 115206144,\n   \"sha256\": \"686aed6c126ee86bb3214d78ec5322fe78f539811169af8a608714169fe4921d\"\n  },\n  \"imagenes/prometheus.tar\": {\n   \"bytes\": 106705408,\n   \"sha256\": \"992ced832fdfc685f4c78660e07a5d093208ad6a163fb6b491f0a8452d8fb234\"\n  },\n  \"imagenes/rag.tar\": {\n   \"bytes\": 107641856,\n   \"sha256\": \"fca71a2aff5f9a\n      64 fabrica/paquetes/despacho-v1/MANIFIESTO.sig"
+        },
+        {
+          "code": "openssl pkeyutl -verify -rawin -pubin -inkey servidor/confianza/integrador.pub \\\n  -in fabrica/paquetes/despacho-v1/MANIFIESTO.json -sigfile fabrica/paquetes/despacho-v1/MANIFIESTO.sig\npython mundo/llaves.py ver",
+          "nota": "Lo mismo que hará el servidor: verificar con la pública que ya tiene, no con una que venga en el paquete.",
+          "donde": "mac",
+          "salida": "Signature Verified Successfully\nfábrica  fabrica/llaves/integrador.pub  2419598243572d93…\nservidor servidor/confianza/integrador.pub   2419598243572d93…"
+        },
+        {
+          "code": "python verificar.py paquete",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ paquete    v1 (2.81 GB): firmados por la fábrica, cada archivo con su sha256, imágenes por digest, sin llaves privadas\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py paquete</code> en verde: cada paquete de <code>fabrica/paquetes/</code> firmado con tu llave, sin archivos de más ni de menos, cada sha256 igual al del manifiesto, ninguna llave adentro, cada tar con el digest que dice el manifiesto y <code>imagenes.env</code> con una línea por imagen.",
+      "ojo": "El digest que guardas es el de la plataforma: compáralo con el <code>index.json</code> de su tar (lo que revisa el instalador). Y nunca edites un archivo dentro de <code>fabrica/paquetes/</code>: es un enlace duro de <code>modelo/</code> o de <code>fabrica/cache/</code>, y cambiarías todas sus copias.",
+      "en_pagina": {
+        "conceptos": [
+          "indice-plataforma",
+          "oci-archive",
+          "sha256",
+          "manifiesto",
+          "firma"
+        ],
+        "precalculos": [
+          "paquete",
+          "firma"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "instalar",
+      "titulo": "El instalador: revisar antes de creer, instalar y probar",
+      "objetivo": "pipeline/instalar.py: revisar (firma, archivos, secretos, imágenes, compose), instalar sin internet, la prueba de humo y el regreso automático si falla.",
+      "conceptos": [
+        "raiz-confianza",
+        "rotar",
+        "capas",
+        "humo"
+      ],
+      "explica": "El instalador corre en el servidor y no le cree nada al USB hasta revisarlo, en este orden: <b>1) firma</b>, con las públicas de <code>servidor/confianza/</code> (la <b>raíz de confianza</b>: nunca una que venga en el paquete); <b>2) archivos</b>, ni de más ni de menos, cada uno con sus bytes y su sha256; <b>3) secretos</b>: ninguna llave privada adentro; <b>4) imágenes</b>: cada tar dice en su index.json el digest del manifiesto, y la plataforma es la del servidor; <b>5) compose</b>: cada servicio con una imagen del manifiesto y pull_policy never. Después instala: <code>docker load</code> de las imágenes que el servidor no tiene (las <b>capas</b> que ya están no se cargan otra vez), la versión en <code>servidor/versiones/v1/</code>, los secretos que falten, la pila arriba, la clave del RAG y la <b>prueba de humo</b>: el gateway contesta, el RAG responde con cita y Prometheus lee al motor. Si falla y había una versión anterior, regresa a ella solo. Un detalle de Docker 29.10.1: con su almacén de containerd, <code>docker load</code> deja como Id de la imagen el digest del manifiesto de su plataforma, sin RepoDigests; aun así, <code>nombre@sha256:&lt;ese digest&gt;</code> la encuentra y arranca con pull_policy never. No hace falta un registro. Si un día la llave privada se expone, se <b>rota</b>: llave nueva, su pública al servidor en persona, y el servidor deja de confiar en la vieja (la falla «llave en el paquete»).",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/instalar.py",
+          "code": "\"\"\"Paso 3: el instalador del servidor. Revisa el paquete, lo instala sin internet, lo prueba y, si algo falla, regresa.\n\n    python mundo/red.py correr -- python pipeline/instalar.py revisar servidor/usb/despacho-v1    # solo revisa\n    python mundo/red.py correr -- python pipeline/instalar.py instalar servidor/usb/despacho-v1   # revisa, instala, prueba\n    python mundo/red.py correr -- python pipeline/instalar.py regresar                            # a la versión anterior\n    python pipeline/instalar.py estado\n\nCorre en el servidor (en el dojo, en tu Mac dentro de la zona: sin salida a internet, y con el Docker del servidor por\nel puente). No confía en nada del USB hasta revisarlo.\n\nContrato (lo revisan verificar.py usb, rechazos, instalada y regreso):\n- revisar(paquete) → el manifiesto (dict) si TODO cuadra; si no, Rechazo(motivo) con un texto que diga qué archivo y\n  por qué. En este orden:\n    1. firma: MANIFIESTO.sig verifica sobre MANIFIESTO.json con alguna llave de servidor/confianza/*.pub\n       (`openssl pkeyutl -verify -rawin -pubin`). Nunca con una llave que venga en el paquete.\n    2. archivos: cada archivo del paquete (menos MANIFIESTO.*) está en el manifiesto con sus bytes y su sha256, y cada\n       uno del manifiesto está en el paquete. Ni de más ni de menos.\n    3. secretos: ningún archivo trae una llave privada («PRIVATE KEY») ni es .key/.pem.\n    4. imágenes: cada tar de imagenes/ dice en su index.json el digest del manifiesto; la plataforma del manifiesto es la\n       del servidor (docker info); imagenes.env trae una línea por imagen con ese digest.\n    5. compose: `docker compose config --format json` (con imagenes.env y SECRETOS) da, para cada servicio, una imagen\n       con @sha256: que es una del manifiesto, y pull_policy never.\n- instalar(paquete) → la versión instalada (str). Revisa; carga en el Docker del servidor las imágenes que no tenga\n  (docker load); copia el paquete a servidor/versiones/<version>/ (enlaces duros, sin los tar: ya están cargados);\n  crea los secretos que falten (mundo/pila.py); arranca la pila con esa versión; crea la clave del RAG; espera a que\n  todo esté sano y hace la prueba de humo. Si la prueba falla y había una versión anterior, regresa a ella sola y\n  termina con error. estado.json queda con actual y anterior (la que corría antes). Nunca borra la anterior.\n- prueba_de_humo() → (ok, detalle): el gateway contesta /health/liveliness, una pregunta al RAG (POST /v1/ask, la\n  de PREGUNTA) termina en «fin» con al menos una cita, y Prometheus lee al motor (up{job=\"motor\"} == 1).\n- regresar() → la versión a la que regresó: arranca la pila de «anterior» (su carpeta y sus imágenes ya están en el\n  servidor, sin internet), la prueba, y cambia estado.json (actual ↔ anterior). Si falta la carpeta o una imagen de\n  la anterior, Rechazo diciendo cuál.\n- limpiar() → borra del servidor las versiones (carpetas e imágenes) más viejas que la anterior. Nunca la actual ni\n  la anterior.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport shutil\nimport subprocess\nimport sys\nimport tarfile\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo import pila  # noqa: E402\nfrom mundo.comun import (CONFIANZA, ESTADO, PREGUNTA, SECRETOS, VERSIONES, enlazar_o_copiar, escribir_json,  # noqa: E402\n                         entorno_servidor, http, http_json, id_imagen, leer_json, preguntar_rag, servidor, sha256_archivo, ultima,\n                         url)\n\n\nclass Rechazo(Exception):\n    \"\"\"El paquete (o la versión anterior) no pasa: el texto dice qué y por qué.\"\"\"\n\n\ndef _rel(p: Path) -> str:\n    try:\n        return str(p.relative_to(RAIZ))\n    except ValueError:\n        return str(p)\n\n\n# ---------------------------------------------------------------- revisar\ndef verificar_firma(paquete: Path) -> str:\n    \"\"\"El nombre de la llave de confianza que verifica la firma, o Rechazo.\"\"\"\n    man, sig = paquete / \"MANIFIESTO.json\", paquete / \"MANIFIESTO.sig\"\n    if not man.exists() or not sig.exists():\n        raise Rechazo(\"firma: falta MANIFIESTO.json o MANIFIESTO.sig\")\n    llaves = sorted(CONFIANZA.glob(\"*.pub\"))\n    if not llaves:\n        raise Rechazo(\"firma: el servidor no tiene ninguna llave de confianza en servidor/confianza/\")\n    for pub in llaves:\n        r = subprocess.run([\"openssl\", \"pkeyutl\", \"-verify\", \"-rawin\", \"-pubin\", \"-inkey\", str(pub), \"-in\", str(man),\n                            \"-sigfile\", str(sig)], capture_output=True, text=True, timeout=60)\n        if r.returncode == 0:\n            return pub.name\n    raise Rechazo(f\"firma: MANIFIESTO.sig no verifica con ninguna llave de confianza ({', '.join(p.name for p in llaves)}). \"\n                  \"O el manifiesto cambió después de firmarse, o lo firmó otra llave.\")\n\n\ndef digest_del_tar(tar: Path) -> str:\n    try:\n        with tarfile.open(tar) as t:\n            ms = json.load(t.extractfile(\"index.json\"))[\"manifests\"]\n    except (tarfile.TarError, KeyError, json.JSONDecodeError, OSError) as e:\n        raise Rechazo(f\"imágenes: {tar.name} no es un oci-archive legible ({e})\")\n    if len(ms) != 1:\n        raise Rechazo(f\"imágenes: {tar.name} trae {len(ms)} manifiestos\")\n    return ms[0][\"digest\"]\n\n\ndef plataforma_servidor() -> str:\n    r = servidor(\"info\", \"--format\", \"{{.OSType}}/{{.Architecture}}\", timeout=30)\n    if r.returncode:\n        raise Rechazo(f\"el Docker del servidor no contesta: {ultima(r)}\")\n    so, arq = r.stdout.strip().split(\"/\")\n    return f\"{so}/{ {'aarch64': 'arm64', 'x86_64': 'amd64'}.get(arq, arq) }\"\n\n\ndef revisar(paquete: Path) -> dict:\n    paquete = Path(paquete).resolve()\n    if not paquete.is_dir():\n        raise Rechazo(f\"no existe {paquete}\")\n    llave = verificar_firma(paquete)\n    man = json.loads((paquete / \"MANIFIESTO.json\").read_text())\n    # 2. archivos: ni de más ni de menos, y cada uno con su huella\n    hay = {f.relative_to(paquete).as_posix() for f in paquete.rglob(\"*\") if f.is_file() and not f.name.startswith(\"MANIFIESTO.\")}\n    dice = set(man[\"archivos\"])\n    if hay - dice:\n        raise Rechazo(f\"archivos: el paquete trae archivos que el manifiesto no dice: {', '.join(sorted(hay - dice))}\")\n    if dice - hay:\n        raise Rechazo(f\"archivos: faltan archivos del manifiesto: {', '.join(sorted(dice - hay))}\")\n    for rel, a in sorted(man[\"archivos\"].items()):\n        f = paquete / rel\n        if f.stat().st_size != a[\"bytes\"]:\n            raise Rechazo(f\"archivos: {rel} mide {f.stat().st_size:,} bytes y el manifiesto dice {a['bytes']:,}\")\n        if sha256_archivo(f) != a[\"sha256\"]:\n            raise Rechazo(f\"archivos: el sha256 de {rel} no es el del manifiesto (cambió en el camino)\")\n    # 3. secretos\n    for rel in sorted(hay):\n        f = paquete / rel\n        if f.suffix in (\".key\", \".pem\"):\n            raise Rechazo(f\"secretos: {rel} es una llave: nunca viaja en un paquete\")\n        with open(f, \"rb\") as fh:\n            if b\"PRIVATE KEY\" in fh.read(1 << 20):\n                raise Rechazo(f\"secretos: {rel} trae una llave privada: nunca viaja en un paquete\")\n    # 4. imágenes\n    plat = plataforma_servidor()\n    if man[\"plataforma\"] != plat:\n        raise Rechazo(f\"imágenes: el paquete es para {man['plataforma']} y este servidor es {plat}\")\n    env = dict(l.split(\"=\", 1) for l in (paquete / \"imagenes.env\").read_text().splitlines() if \"=\" in l and not l.startswith(\"#\"))\n    for servicio, im in man[\"imagenes\"].items():\n        if digest_del_tar(paquete / im[\"archivo\"]) != im[\"digest\"]:\n            raise Rechazo(f\"imágenes: {im['archivo']} no trae el digest del manifiesto ({im['digest'][:19]}…)\")\n        if not env.get(f\"IMG_{servicio.upper()}\", \"\").endswith(\"@\" + im[\"digest\"]):\n            raise Rechazo(f\"imágenes: imagenes.env no trae IMG_{servicio.upper()} con su digest\")\n    # 5. compose\n    digests = {im[\"digest\"] for im in man[\"imagenes\"].values()}\n    r = subprocess.run([\"docker\", \"compose\", \"-f\", str(paquete / \"pila\" / \"compose.yaml\"), \"--env-file\", str(paquete / \"imagenes.env\"),\n                        \"config\", \"--no-env-resolution\", \"--format\", \"json\"], capture_output=True, text=True, timeout=60,\n                       env={**entorno_servidor(), \"SECRETOS\": str(SECRETOS)})\n    if r.returncode:\n        raise Rechazo(f\"compose: docker compose config no pasa: {ultima(r)}\")\n    for nombre, s in json.loads(r.stdout)[\"services\"].items():\n        img = s.get(\"image\", \"\")\n        if \"@sha256:\" not in img:\n            raise Rechazo(f\"compose: {nombre} usa «{img}», sin digest: en el servidor intentaría bajarla de internet\")\n        if img.split(\"@\", 1)[1] not in digests:\n            raise Rechazo(f\"compose: {nombre} pide {img}, que no viene en el paquete\")\n        if s.get(\"pull_policy\") != \"never\":\n            raise Rechazo(f\"compose: {nombre} no dice pull_policy: never\")\n    man[\"_llave\"] = llave\n    return man\n\n\n# ---------------------------------------------------------------- instalar, probar, regresar\ndef estado() -> dict:\n    return leer_json(ESTADO, {}) or {}\n\n\ndef guardar_estado(e: dict) -> None:\n    escribir_json(ESTADO, e)\n\n\ndef prueba_de_humo() -> tuple[bool, str]:\n    st, _, _ = http(f\"{url('gateway')}/health/liveliness\", timeout=10)\n    if st != 200:\n        return False, f\"el gateway no contesta /health/liveliness ({st})\"\n    fin = preguntar_rag(PREGUNTA)\n    if fin.get(\"evento\") != \"fin\":\n        return False, f\"el RAG no contestó: {fin.get('error') or fin.get('mensaje') or fin}\"\n    if not fin.get(\"citas\"):\n        return False, f\"el RAG contestó sin citas: {fin.get('respuesta', '')[:80]}\"\n    st, d = http_json(f\"{url('prometheus')}/api/v1/query?query=up%7Bjob%3D%22motor%22%7D\", timeout=10)\n    r = d.get(\"data\", {}).get(\"result\", []) if st == 200 else []\n    if not r or r[0][\"value\"][1] != \"1\":\n        return False, \"Prometheus no lee al motor (up{job=\\\"motor\\\"} no es 1)\"\n    return True, f\"el RAG contestó en {fin['segundos']} s con {len(fin['citas'])} cita(s), modelo {fin.get('modelo')}\"\n\n\ndef arrancar(carpeta: Path) -> tuple[bool, str]:\n    \"\"\"La pila de esa versión arriba, con su clave de RAG, y su prueba de humo.\"\"\"\n    pila.asegurar_secretos()\n    # --force-recreate: cada contenedor nace otra vez con los archivos de ESTA carpeta (aunque su configuración se vea igual)\n    r = pila.compose(carpeta, \"up\", \"-d\", \"--remove-orphans\", \"--force-recreate\", \"postgres\", \"motor\", \"gateway\")\n    if r.returncode:\n        return False, f\"docker compose up: {ultima(r)}\"\n    ok, s = pila.esperar([\"postgres\", \"motor\", \"gateway\"], 300)\n    if not ok:\n        malo = next((k for k, v in s.items() if v not in (\"healthy\", \"running\")), \"?\")\n        return False, f\"{malo} no quedó sano ({s[malo]}): {pila.log(malo, 3).splitlines()[-1:] or ''}\"\n    pila.clave_rag()\n    r = pila.compose(carpeta, \"up\", \"-d\", \"--remove-orphans\", \"--force-recreate\", \"rag\", \"prometheus\", \"alertmanager\")\n    if r.returncode:\n        return False, f\"docker compose up: {ultima(r)}\"\n    ok, s = pila.esperar(pila.SERVICIOS, 300)\n    if not ok:\n        malo = next((k for k, v in s.items() if v not in (\"healthy\", \"running\")), \"?\")\n        return False, f\"{malo} no quedó sano ({s[malo]})\"\n    return prueba_de_humo()\n\n\ndef instalar(paquete: Path) -> str:\n    paquete = Path(paquete).resolve()\n    man = revisar(paquete)\n    v = man[\"version\"]\n    print(f\"  ✓ revisado: firma ({man['_llave']}), {len(man['archivos'])} archivos con su sha256, {len(man['imagenes'])} imágenes por digest\")\n    for servicio, im in man[\"imagenes\"].items():\n        if id_imagen(im[\"digest\"]) == im[\"digest\"]:     # ya está en el servidor (de una versión anterior)\n            continue\n        r = servidor(\"load\", \"-q\", \"-i\", str(paquete / im[\"archivo\"]), timeout=900)\n        if r.returncode:\n            raise Rechazo(f\"docker load {im['archivo']}: {ultima(r)}\")\n        print(f\"  ✓ cargada {servicio}: {ultima(r)}\", flush=True)\n    carpeta = VERSIONES / v\n    nueva = carpeta.with_name(v + \".nueva\")\n    shutil.rmtree(nueva, ignore_errors=True)\n    for f in paquete.rglob(\"*\"):\n        rel = f.relative_to(paquete)\n        if f.is_file() and rel.parts[0] != \"imagenes\":\n            enlazar_o_copiar(f, nueva / rel)\n    e = estado()\n    antes = e.get(\"actual\")\n    if antes == v:                       # reinstalar la misma versión: la anterior sigue siendo la anterior\n        antes = e.get(\"anterior\")\n    shutil.rmtree(carpeta, ignore_errors=True)\n    nueva.rename(carpeta)\n    ok, detalle = arrancar(carpeta)\n    hist = e.setdefault(\"historial\", [])\n    hist.append({\"fecha\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"), \"version\": v, \"ok\": ok, \"detalle\": detalle})\n    if not ok:\n        guardar_estado(e)\n        if antes and (VERSIONES / antes).is_dir():\n            print(f\"  ✗ la prueba de humo de {v} falló: {detalle}. Regresando a {antes}…\", flush=True)\n            ok2, det2 = arrancar(VERSIONES / antes)\n            e[\"actual\"] = antes\n            hist.append({\"fecha\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"), \"version\": antes, \"ok\": ok2,\n                         \"detalle\": \"regreso automático: \" + det2})\n            guardar_estado(e)\n            raise Rechazo(f\"{v} no pasó la prueba de humo ({detalle}); quedó {antes} otra vez ({'sana' if ok2 else 'TAMBIÉN FALLA: ' + det2})\")\n        raise Rechazo(f\"{v} no pasó la prueba de humo: {detalle} (no hay versión anterior a la cual regresar)\")\n    e[\"anterior\"] = antes if antes != v else e.get(\"anterior\")\n    e[\"actual\"] = v\n    guardar_estado(e)\n    print(f\"  ✓ {v} arriba y probada: {detalle}\")\n    return v\n\n\ndef faltantes_de(v: str) -> list[str]:\n    \"\"\"Lo que le falta al servidor para arrancar la versión v sin internet: su carpeta y sus imágenes.\"\"\"\n    carpeta = VERSIONES / v\n    man = leer_json(carpeta / \"MANIFIESTO.json\")\n    if not man:\n        return [f\"servidor/versiones/{v}/\"]\n    return [f\"la imagen de {s} ({im['digest'][:19]}…)\" for s, im in man[\"imagenes\"].items() if id_imagen(im[\"digest\"]) != im[\"digest\"]]\n\n\ndef regresar() -> str:\n    e = estado()\n    actual, anterior = e.get(\"actual\"), e.get(\"anterior\")\n    if not anterior:\n        raise Rechazo(\"no hay versión anterior a la cual regresar\")\n    falta = faltantes_de(anterior)\n    if falta:\n        raise Rechazo(f\"no se puede regresar a {anterior} sin internet: falta {', '.join(falta)}\")\n    ok, detalle = arrancar(VERSIONES / anterior)\n    e[\"actual\"], e[\"anterior\"] = anterior, actual\n    e.setdefault(\"historial\", []).append({\"fecha\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"), \"version\": anterior,\n                                          \"ok\": ok, \"detalle\": \"regreso: \" + detalle})\n    guardar_estado(e)\n    if not ok:\n        raise Rechazo(f\"regresé a {anterior}, pero su prueba de humo falla: {detalle}\")\n    print(f\"  ✓ de vuelta en {anterior}: {detalle}\")\n    return anterior\n\n\ndef limpiar() -> list[str]:\n    e = estado()\n    quedan = {e.get(\"actual\"), e.get(\"anterior\")} - {None}\n    usadas = {im[\"digest\"] for v in quedan for im in (leer_json(VERSIONES / v / \"MANIFIESTO.json\", {}) or {}).get(\"imagenes\", {}).values()}\n    borradas = []\n    for carpeta in sorted(VERSIONES.glob(\"*\")) if VERSIONES.exists() else []:\n        if carpeta.name in quedan or not carpeta.is_dir():\n            continue\n        for im in (leer_json(carpeta / \"MANIFIESTO.json\", {}) or {}).get(\"imagenes\", {}).values():\n            if im[\"digest\"] not in usadas:\n                servidor(\"image\", \"rm\", im[\"digest\"], timeout=120)\n        shutil.rmtree(carpeta)\n        borradas.append(carpeta.name)\n    return borradas\n\n\nif __name__ == \"__main__\":\n    cmd = sys.argv[1] if len(sys.argv) > 1 else \"estado\"\n    try:\n        if cmd == \"revisar\" and len(sys.argv) > 2:\n            m = revisar(Path(sys.argv[2]))\n            print(f\"✓ {_rel(Path(sys.argv[2]))}: {m['version']} para {m['plataforma']}, firmado con {m['_llave']}, \"\n                  f\"{len(m['archivos'])} archivos y {len(m['imagenes'])} imágenes en orden\")\n        elif cmd == \"instalar\" and len(sys.argv) > 2:\n            v = instalar(Path(sys.argv[2]))\n            print(f\"✓ instalada {v} (anterior: {estado().get('anterior') or '—'})\")\n        elif cmd == \"regresar\":\n            print(f\"✓ regresé a {regresar()} (la que estaba queda como anterior)\")\n        elif cmd == \"limpiar\":\n            print(f\"✓ borradas: {', '.join(limpiar()) or 'nada (solo hay actual y anterior)'}\")\n        elif cmd == \"estado\":\n            e = estado()\n            print(f\"actual: {e.get('actual') or '—'} · anterior: {e.get('anterior') or '—'}\")\n            for h in e.get(\"historial\", [])[-5:]:\n                print(f\"  {h['fecha']} {h['version']:<4} {'✓' if h['ok'] else '✗'} {h['detalle']}\")\n        else:\n            sys.exit(__doc__)\n    except Rechazo as e:\n        sys.exit(f\"✗ {e}\")",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/usb.py copiar despacho-v1",
+          "nota": "El USB: los archivos del paquete, el manifiesto y su firma.",
+          "donde": "mac",
+          "salida": "✓ USB: servidor/usb/despacho-v1/ con 20 archivos (2.81 GB)"
+        },
+        {
+          "code": "time python mundo/red.py correr -- python pipeline/instalar.py revisar servidor/usb/despacho-v1",
+          "nota": "Dentro de la zona, sin internet. Revisar 2.81 GB tardó 4 s.",
+          "donde": "mac",
+          "salida": "✓ servidor/usb/despacho-v1: v1 para linux/arm64, firmado con integrador.pub, 18 archivos y 6 imágenes en orden\n\nreal\t0m3.605s\nuser\t0m2.278s\nsys\t0m1.383s"
+        },
+        {
+          "code": "time python mundo/red.py correr -- python pipeline/instalar.py instalar servidor/usb/despacho-v1",
+          "nota": "La primera vez tardó 3 min 25 s: carga las 6 imágenes, LiteLLM crea sus tablas y el RAG arma su índice. El motor corre en CPU dentro del servidor.",
+          "donde": "mac",
+          "salida": "  ✓ revisado: firma (integrador.pub), 18 archivos con su sha256, 6 imágenes por digest\n  ✓ cargada alertmanager: Loaded image: prom/alertmanager:v0.35.1\n  ✓ cargada gateway: Loaded image: litellm/litellm:v1.111.0\n  ✓ cargada motor: Loaded image: ghcr.io/ggml-org/llama.cpp:server-b12767\n  ✓ cargada postgres: Loaded image: postgres:17-alpine\n  ✓ cargada prometheus: Loaded image: prom/prometheus:v3.16.0\n  ✓ cargada rag: Loaded image: dojo-entrega/rag:c11-1\n  ✓ v1 arriba y probada: el RAG contestó en 14.3 s con 1 cita(s), modelo grande\n✓ instalada v1 (anterior: —)\n\nreal\t3m25.417s\nuser\t0m3.176s\nsys\t0m2.556s"
+        },
+        {
+          "code": "python mundo/servidor.py estado\npython pipeline/instalar.py estado",
+          "nota": "En el servidor, LiteLLM ocupa 3.14GB desempacada (en el USB, 708 MB).",
+          "donde": "mac",
+          "salida": "✓ servidor: Docker 29.10.1 en dojo-entrega-lan (interna: true)\n  imágenes (6):\n    dojo-entrega/rag:c11-1  1cef57ca655e  464MB\n    ghcr.io/ggml-org/llama.cpp:server-b12767  7292c288883b  1.17GB\n    litellm/litellm:v1.111.0  2854e966c289  3.14GB\n    prom/alertmanager:v0.35.1  1b56f9349f3d  125MB\n    postgres:17-alpine  e5f8ac607c7d  415MB\n    prom/prometheus:v3.16.0  c523006440e7  364MB\n  la pila (6 contenedores):\n    alertmanager  Up 51 seconds                1b56f9349f3d\n    prometheus    Up 51 seconds                c523006440e7\n    rag           Up 50 seconds (healthy)      1cef57ca655e\n    gateway       Up About a minute (healthy)  2854e966c289\n    motor         Up 2 minutes (healthy)       7292c288883b\n    postgres      Up 2 minutes (healthy)       e5f8ac607c7d\n  versión actual: v1 · anterior: —\nactual: v1 · anterior: —\n  2026-12-01T20:43:06+00:00 v1   ✓ el RAG contestó en 14.3 s con 1 cita(s), modelo grande"
+        },
+        {
+          "code": "python verificar.py usb rechazos instalada",
+          "nota": "<code>rechazos</code> arma 6 copias alteradas del paquete y pide que tu <code>revisar</code> rechace cada una con su motivo, sin cargar nada.",
+          "donde": "mac",
+          "salida": "✓ usb        servidor/usb/despacho-v1/ pasa la revisión (firma de confianza, sha256, digests) y tu instalador está de acuerdo\n✓ rechazos   6 paquetes alterados, 6 rechazados con su motivo (byte, manifiesto editado, archivo de más, otra llave, latest, llave privada)\n✓ instalada  v1: 6 servicios sanos con las imágenes del manifiesto, archivos sin cambios, el RAG contesta en 6.6 s con 1 cita(s) (modelo grande)\n\n3/3 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py usb</code>, <code>rechazos</code> e <code>instalada</code> en verde: el paquete del USB pasa la revisión con las llaves del servidor y tu instalador está de acuerdo; 6 paquetes alterados (un byte, el manifiesto editado, un archivo de más, otra llave, latest y una llave privada) rechazados cada uno con su motivo, sin cargar imágenes ni tocar estado.json; y la versión instalada con sus 6 servicios sanos, las imágenes del manifiesto, los archivos sin cambios y el RAG contestando con cita.",
+      "ojo": "<code>revisar</code> solo lee: si carga una imagen o escribe <code>estado.json</code>, <code>rechazos</code> falla. Y nunca desactives una revisión para que algo «pase»: si el instalador rechaza, el rechazo es la noticia.",
+      "en_pagina": {
+        "conceptos": [
+          "raiz-confianza",
+          "rotar",
+          "capas",
+          "humo"
+        ],
+        "precalculos": [
+          "sha",
+          "disco"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "sin-salida",
+      "titulo": "La prueba de que nada sale",
+      "objetivo": "pipeline/sin_salida.py: las redes de la pila, intentos de salir desde adentro, los registros de cada pieza y sus avisos, en resultados/sin_salida.json.",
+      "conceptos": [
+        "telemetria",
+        "air-gap"
+      ],
+      "explica": "Que el servidor «no tenga internet» es una promesa; esto la convierte en evidencia que el despacho puede archivar. Tres preguntas: <b>¿las redes están cerradas?</b> (<code>docker network inspect</code>: la red pila tiene que ser interna); <b>¿desde adentro se puede salir?</b>: un contenedor desechable en cada red, con una imagen que ya está en el servidor (la de tu RAG: trae Python) y <code>--pull never</code>, intenta resolver huggingface.co, abrir 1.1.1.1:443 y el registro de Docker; como control, tiene que llegar al gateway por adentro; <b>¿alguna pieza intentó salir por su cuenta?</b>: los registros de cada servicio (<code>Failed to fetch</code>, <code>huggingface.co</code>, <code>Could not establish connection</code>…). Aparte van los <b>avisos de telemetría</b>: onnxruntime, dentro de tu RAG, escribe «Failed to persist telemetry device ID»: el aviso es sobre su identificador local, no sobre la red, pero delata que esa pieza trae telemetría: las versiones recientes de onnxruntime en Linux incluyen la telemetría de Microsoft (1DS), que con salida mandaría eventos. Aquí no tiene a dónde, y por eso no aparece como intento en los registros. Apagarla no está documentado como una variable oficial; la garantía es la pared.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/sin_salida.py",
+          "code": "\"\"\"Paso 4: la prueba de que nada sale. La pila instalada, revisada desde adentro, y su evidencia en resultados/.\n\n    python pipeline/sin_salida.py\n\nQue el servidor «no tenga internet» es una promesa; esto la convierte en evidencia que el despacho puede archivar.\nTres preguntas: ¿las redes de la pila están cerradas?, ¿desde adentro se puede salir? (se intenta, a propósito), y\n¿alguna pieza intentó salir por su cuenta? (sus registros).\n\nContrato (lo revisa verificar.py sin_salida):\n- redes() → {nombre: {\"interna\": bool, \"servicios\": [...]}} de las redes del proyecto despacho en el servidor\n  (docker network inspect), más la LAN del servidor (dojo-entrega-lan, en el Docker de tu Mac).\n- intentar(red) → {\"dns\", \"ip\", \"registro\", \"adentro\"}: desde un contenedor desechable en esa red, con una imagen\n  que YA está en el servidor (la de tu RAG: trae Python), ¿resuelve huggingface.co?, ¿abre 1.1.1.1:443?, ¿abre\n  registry-1.docker.io:443?, y como control, ¿llega al gateway (gateway:4000) por adentro? Cada valor:\n  {\"salio\": bool, \"detalle\": \"…\"}. El contenedor corre con --pull never y se borra al terminar.\n- registros() → {servicio: [líneas]}: las líneas del log de cada servicio de la pila que delatan un intento de\n  salir (INTENTOS: «Failed to fetch», «huggingface.co», «githubusercontent», «registry-1.docker.io»,\n  «Temporary failure in name resolution», «Could not establish connection», «Name or service not known»).\n- avisos() → {servicio: [líneas]}: las que mencionan telemetría o estadísticas de uso (AVISOS: «telemetry device»,\n  «telemetry_1ds», «usage stats»), que no son un intento de salir pero dicen que esa pieza trae algo que lo haría si\n  pudiera. Las líneas, sin los códigos de color de la terminal.\n- probar() → escribe resultados/sin_salida.json: {\"fecha\", \"version\", \"redes\", \"intentos\": {red: intentar(red)},\n  \"registros\", \"avisos\", \"zona\": lo que anotó el registro de Python de la zona (.taller/salidas.log), \"ok\"}.\n  ok = las redes de la pila que no son «oficina» son internas, nada salió de ninguna red, el control de adentro sí\n  llegó, ningún registro tiene intentos, y la zona no anotó nada.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport re\nimport sys\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo import pila  # noqa: E402\nfrom mundo.comun import (ESTADO, PROYECTO, RED_LAN, RESULTADOS, SALIDAS, VERSIONES, contenedores, escribir_json, fabrica,  # noqa: E402\n                         leer_json, servidor)\n\nINTENTOS = [\"Failed to fetch\", \"huggingface.co\", \"githubusercontent\", \"registry-1.docker.io\",\n            \"Temporary failure in name resolution\", \"Could not establish connection\", \"Name or service not known\"]\nAVISOS = [\"telemetry device\", \"telemetry_1ds\", \"usage stats\", \"usage_stats\"]\n\nPRUEBA = r\"\"\"\nimport json, socket\ndef t(f):\n    try:\n        f(); return {\"salio\": True, \"detalle\": \"conectó\"}\n    except Exception as e:\n        return {\"salio\": False, \"detalle\": f\"{type(e).__name__}: {e}\"[:160]}\nr = {\"dns\": t(lambda: socket.getaddrinfo(\"huggingface.co\", 443)),\n     \"ip\": t(lambda: socket.create_connection((\"1.1.1.1\", 443), timeout=5).close()),\n     \"registro\": t(lambda: socket.create_connection((\"registry-1.docker.io\", 443), timeout=5).close()),\n     \"adentro\": t(lambda: socket.create_connection((\"gateway\", 4000), timeout=5).close())}\nprint(json.dumps(r))\n\"\"\"\n\n\ndef imagen_con_python() -> str:\n    man = leer_json(VERSIONES / (leer_json(ESTADO, {}) or {}).get(\"actual\", \"-\") / \"MANIFIESTO.json\", {}) or {}\n    rag = man.get(\"imagenes\", {}).get(\"rag\")\n    if not rag:\n        raise SystemExit(\"✗ no hay una versión instalada (servidor/estado.json): instala primero (paso 3)\")\n    return rag[\"digest\"]\n\n\ndef redes() -> dict:\n    out = {}\n    r = servidor(\"network\", \"ls\", \"--filter\", f\"label=com.docker.compose.project={PROYECTO}\", \"--format\", \"{{.Name}}\")\n    for nombre in r.stdout.split():\n        d = json.loads(servidor(\"network\", \"inspect\", nombre).stdout)[0]\n        out[nombre] = {\"interna\": d.get(\"Internal\", False),\n                       \"servicios\": sorted(c[\"Name\"].split(\"-\")[1] if c[\"Name\"].count(\"-\") >= 2 else c[\"Name\"] for c in d.get(\"Containers\", {}).values())}\n    r = fabrica(\"network\", \"inspect\", RED_LAN)\n    if r.returncode == 0:                                       # en tu Mac: la red del servidor (el dind)\n        lan = json.loads(r.stdout)[0]\n        out[RED_LAN] = {\"interna\": lan.get(\"Internal\", False), \"servicios\": [\"el servidor\"]}\n    return out\n\n\ndef intentar(red: str) -> dict:\n    r = servidor(\"run\", \"--rm\", \"--pull\", \"never\", \"--network\", red, \"--entrypoint\", \"python\", imagen_con_python(), \"-c\", PRUEBA, timeout=120)\n    if r.returncode:\n        return {\"error\": (r.stdout + r.stderr).strip()[-300:]}\n    return json.loads(r.stdout.strip().splitlines()[-1])\n\n\ndef _buscar(patrones: list[str]) -> dict:\n    out = {}\n    for c in contenedores():\n        limpio = re.sub(r\"\\x1b\\[[0-9;]*m\", \"\", pila.log(c[\"servicio\"], 2000))      # sin los códigos de color de la terminal\n        lineas = [l.strip()[:300] for l in limpio.splitlines() if any(re.search(re.escape(p), l, re.I) for p in patrones)]\n        if lineas:\n            out[c[\"servicio\"]] = lineas[:5]\n    return out\n\n\ndef registros() -> dict:\n    return _buscar(INTENTOS)\n\n\ndef avisos() -> dict:\n    return _buscar(AVISOS)\n\n\ndef probar() -> dict:\n    rs = redes()\n    intentos = {red: intentar(red) for red in rs if red != RED_LAN}\n    reg, avi = registros(), avisos()\n    zona = [l for l in SALIDAS.read_text().splitlines() if l.strip()] if SALIDAS.exists() else []\n    ok = (all(x[\"interna\"] for n, x in rs.items() if not n.endswith(\"_oficina\"))\n          and all(\"error\" not in i and not any(i[k][\"salio\"] for k in (\"dns\", \"ip\", \"registro\")) and i[\"adentro\"][\"salio\"]\n                  for i in intentos.values())\n          and not reg and not zona)\n    r = {\"fecha\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"), \"version\": (leer_json(ESTADO, {}) or {}).get(\"actual\"),\n         \"redes\": rs, \"intentos\": intentos, \"registros\": reg, \"avisos\": avi, \"zona\": zona, \"ok\": ok}\n    escribir_json(RESULTADOS / \"sin_salida.json\", r)\n    return r\n\n\nif __name__ == \"__main__\":\n    r = probar()\n    for n, x in r[\"redes\"].items():\n        print(f\"  red {n:<24} {'interna' if x['interna'] else 'con puerta de enlace':<20} {', '.join(x['servicios'])}\")\n    for red, i in r[\"intentos\"].items():\n        if \"error\" in i:\n            print(f\"  ✗ desde {red}: no se pudo probar: {i['error']}\")\n            continue\n        for k in (\"dns\", \"ip\", \"registro\", \"adentro\"):\n            x = i[k]\n            bien = x[\"salio\"] if k == \"adentro\" else not x[\"salio\"]\n            print(f\"  {'✓' if bien else '✗'} desde {red:<20} {k:<9} {'llega' if x['salio'] else 'no llega'} · {x['detalle'][:90]}\")\n    print(f\"  registros con intentos de salir: {r['registros'] or 'ninguno'}\")\n    print(f\"  avisos (telemetría): {r['avisos'] or 'ninguno'}\")\n    print(f\"  la zona anotó: {len(r['zona'])} intento(s)\")\n    print((\"✓\" if r[\"ok\"] else \"✗\") + f\" nada sale de la versión {r['version']} (resultados/sin_salida.json)\" if r[\"ok\"] else\n          \"✗ algo sale, o algo intentó salir (resultados/sin_salida.json)\")\n    sys.exit(0 if r[\"ok\"] else 1)",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/sin_salida.py",
+          "nota": "La red de la oficina no es interna (ahí se asoman los abogados), pero desde ella tampoco se sale: el servidor entero vive en una red sin puerta de enlace.",
+          "donde": "mac",
+          "salida": "  red despacho_oficina         con puerta de enlace alertmanager, gateway, prometheus, rag\n  red despacho_pila            interna              alertmanager, gateway, motor, postgres, prometheus, rag\n  red dojo-entrega-lan         interna              el servidor\n  ✓ desde despacho_oficina     dns       no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_oficina     ip        no llega · OSError: [Errno 101] Network is unreachable\n  ✓ desde despacho_oficina     registro  no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_oficina     adentro   llega · conectó\n  ✓ desde despacho_pila        dns       no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_pila        ip        no llega · OSError: [Errno 101] Network is unreachable\n  ✓ desde despacho_pila        registro  no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_pila        adentro   llega · conectó\n  registros con intentos de salir: ninguno\n  avisos (telemetría): {'rag': ['2026-12-01 20:42:20.472975672 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier', '2026-12-01 20:42:52.027430339 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier']}\n  la zona anotó: 0 intento(s)\n✓ nada sale de la versión v1 (resultados/sin_salida.json)"
+        },
+        {
+          "code": "python verificar.py sin-salida",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ sin-salida 2 redes probadas desde adentro: nada sale, el gateway sí se alcanza; registros limpios (avisos de telemetría: rag)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py sin-salida</code> en verde: <code>resultados/sin_salida.json</code> de la versión que corre, con ok; la red pila interna; nada salió desde ninguna red y el control de adentro sí llegó; el log del gateway sin «Failed to fetch» y la zona sin intentos anotados.",
+      "ojo": "Una prueba de «no sale» que tampoco llega al gateway no prueba nada: por eso el control de adentro. Y un aviso de telemetría no se esconde: se anota, y en el despacho se apaga con su variable si existe.",
+      "en_pagina": {
+        "conceptos": [
+          "telemetria"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "simulacro",
+      "titulo": "Actualizar y regresar, sin internet",
+      "objetivo": "pipeline/simulacro.py: subir de v1 a v2, regresar, subir otra vez y una v3 rota que regresa sola, midiendo cuánto tarda cada una y cuánto tiempo el gateway no contesta.",
+      "conceptos": [
+        "regreso",
+        "deriva"
+      ],
+      "explica": "La v2 trae lo que haría un mes de trabajo: tu RAG con un arreglo (le da 45 s al LLM en vez de 30) y una alerta nueva. Se empaca igual que la v1: las 5 imágenes que no cambiaron salen de la cache con el mismo digest, y solo tu RAG es nuevo. La v3 es la v2 con el gateway buscando al motor en el puerto 8081: pasa la firma, los sha256 y los digests; solo la prueba de humo la ve. El simulacro corre los cuatro pasos con un <b>vigilante</b> que le pregunta al gateway cada segundo y anota la racha más larga sin respuesta (el corte). El <b>regreso</b> funciona sin internet porque el servidor guarda la carpeta y las imágenes de la anterior. Y todo lo que corre sale de un paquete firmado: un cambio a mano en el servidor es <b>deriva</b>, y reinstalar lo deshace.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/simulacro.py",
+          "code": "\"\"\"Paso 5: el simulacro de una actualización en el despacho: subir de versión, regresar, y una versión que sale mal.\n\n    python mundo/red.py correr -- python pipeline/simulacro.py\n\nAntes: la v1 instalada (paso 3), y en el USB despacho-v2 y despacho-v3 (la rota). Lo que pasa, en orden, midiendo:\n  1. instalar v2 sobre v1     → cuánto tarda y cuántos segundos el gateway no contesta (el corte)\n  2. regresar                 → de vuelta en v1, sin internet: cuánto tarda y su corte\n  3. instalar v2 otra vez     → queda v2 como actual y v1 como anterior\n  4. instalar v3 (la rota)    → tiene que fallar su prueba de humo y regresar SOLA a v2\nMientras, un vigilante le pregunta al gateway cada segundo (/health/liveliness) y anota cuándo no contesta.\n\nContrato (lo revisa verificar.py regreso):\n- Vigilante(): un hilo que, mientras corre, pide GET /health/liveliness al gateway cada SEG segundos (timeout 2 s) y\n  guarda (t, ok). .iniciar(), .detener() → {\"pedidos\", \"fallidos\", \"corte_s\"}: corte_s = la racha más larga de\n  fallos seguidos, en segundos (fallos × SEG).\n- medir(nombre, accion) → corre accion() con un Vigilante y devuelve {\"paso\", \"ok\", \"detalle\", \"segundos\", \"corte_s\",\n  \"actual\"}: ok = accion terminó sin excepción; detalle = lo que devolvió o el texto del error; actual = la versión\n  actual de estado.json al terminar.\n- correr() → escribe resultados/simulacro.json: {\"fecha\", \"pasos\": [los 4 medir], \"final\": {\"actual\", \"anterior\"},\n  \"ok\"}. ok = los pasos 1–3 salieron bien, el 4 falló (como debe) y al final actual es v2 y anterior v1.\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nimport threading\nimport time\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nimport instalar as inst  # noqa: E402\nfrom mundo.comun import RESULTADOS, USB, escribir_json, http, url  # noqa: E402\n\nSEG = 1.0\n\n\nclass Vigilante:\n    def __init__(self):\n        self.marcas: list[tuple[float, bool]] = []\n        self._alto = threading.Event()\n        self._hilo = threading.Thread(target=self._vigilar, daemon=True)\n\n    def _vigilar(self) -> None:\n        while not self._alto.is_set():\n            t = time.time()\n            st, _, _ = http(f\"{url('gateway')}/health/liveliness\", timeout=2)\n            self.marcas.append((t, st == 200))\n            self._alto.wait(max(0.0, SEG - (time.time() - t)))\n\n    def iniciar(self) -> \"Vigilante\":\n        self._hilo.start()\n        return self\n\n    def detener(self) -> dict:\n        self._alto.set()\n        self._hilo.join(timeout=5)\n        racha = peor = 0\n        for _, ok in self.marcas:\n            racha = 0 if ok else racha + 1\n            peor = max(peor, racha)\n        return {\"pedidos\": len(self.marcas), \"fallidos\": sum(1 for _, ok in self.marcas if not ok), \"corte_s\": round(peor * SEG, 1)}\n\n\ndef medir(nombre: str, accion) -> dict:\n    v = Vigilante().iniciar()\n    t0 = time.time()\n    try:\n        detalle, ok = accion(), True\n    except (inst.Rechazo, SystemExit) as e:\n        detalle, ok = str(e), False\n    seg = round(time.time() - t0, 1)\n    vig = v.detener()\n    r = {\"paso\": nombre, \"ok\": ok, \"detalle\": str(detalle)[:300], \"segundos\": seg, \"corte_s\": vig[\"corte_s\"],\n         \"fallidos\": vig[\"fallidos\"], \"pedidos\": vig[\"pedidos\"], \"actual\": inst.estado().get(\"actual\")}\n    print(f\"  {'✓' if ok else '✗'} {nombre:<24} {seg:6.1f} s · gateway sin contestar {vig['corte_s']:5.1f} s · actual {r['actual']}\", flush=True)\n    return r\n\n\ndef correr() -> dict:\n    pasos = [medir(\"instalar v2\", lambda: inst.instalar(USB / \"despacho-v2\")),\n             medir(\"regresar a v1\", inst.regresar),\n             medir(\"instalar v2 otra vez\", lambda: inst.instalar(USB / \"despacho-v2\")),\n             medir(\"instalar v3 (rota)\", lambda: inst.instalar(USB / \"despacho-v3\"))]\n    e = inst.estado()\n    final = {\"actual\": e.get(\"actual\"), \"anterior\": e.get(\"anterior\")}\n    ok = all(p[\"ok\"] for p in pasos[:3]) and not pasos[3][\"ok\"] and final == {\"actual\": \"v2\", \"anterior\": \"v1\"}\n    r = {\"fecha\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"), \"pasos\": pasos, \"final\": final, \"ok\": ok}\n    escribir_json(RESULTADOS / \"simulacro.json\", r)\n    return r\n\n\nif __name__ == \"__main__\":\n    for v in (\"despacho-v2\", \"despacho-v3\"):\n        if not (USB / v).is_dir():\n            sys.exit(f\"✗ falta servidor/usb/{v}/ (paso 5: novedades, empacar y usb copiar)\")\n    r = correr()\n    print(f\"{'✓' if r['ok'] else '✗'} final: actual {r['final']['actual']}, anterior {r['final']['anterior']} (resultados/simulacro.json)\")\n    sys.exit(0 if r[\"ok\"] else 1)",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/novedades.py v2",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ pila/ y rag/ quedaron como la versión 2: rag c11-2, llm.limite_s 45, alerta RAGSinRespuesta\n  siguiente: python pipeline/empacar.py v2"
+        },
+        {
+          "code": "time python pipeline/empacar.py v2",
+          "nota": "13 s: las imágenes que no cambiaron ya estaban en la cache, por su digest.",
+          "donde": "mac",
+          "salida": "  ✓ motor         ghcr.io/ggml-org/llama.cpp:server-b12767 → sha256:7292c288883b…  (292 MB)\n  ✓ gateway       docker.io/litellm/litellm:v1.111.0 → sha256:2854e966c289…  (708 MB)\n  ✓ postgres      docker.io/library/postgres:17-alpine → sha256:e5f8ac607c7d…  (115 MB)\n  ✓ prometheus    docker.io/prom/prometheus:v3.16.0 → sha256:c523006440e7…  (107 MB)\n  ✓ alertmanager  docker.io/prom/alertmanager:v0.35.1 → sha256:1b56f9349f3d…  (41 MB)\n  construyendo dojo-entrega/rag:c11-2 desde rag/ (linux/arm64)…\n  ✓ rag           dojo-entrega/rag:c11-2 → sha256:51bdc4946d43…  (108 MB)\n✓ fabrica/paquetes/despacho-v2/: 18 archivos, 2.81 GB, 6 imágenes (linux/arm64), firmado (MANIFIESTO.sig)\n\nreal\t0m12.842s\nuser\t0m2.162s\nsys\t0m1.970s"
+        },
+        {
+          "code": "python mundo/usb.py copiar despacho-v2",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ USB: servidor/usb/despacho-v2/ con 20 archivos (2.81 GB)"
+        },
+        {
+          "code": "python mundo/novedades.py rota\npython pipeline/empacar.py v3 --pila pila-rota | tail -1\npython mundo/usb.py copiar despacho-v3",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ pila-rota/: la pila de hoy, con el gateway buscando al motor en el 8081 (el motor escucha en el 8080)\n  siguiente: python pipeline/empacar.py v3 --pila pila-rota\n✓ fabrica/paquetes/despacho-v3/: 18 archivos, 2.81 GB, 6 imágenes (linux/arm64), firmado (MANIFIESTO.sig)\n✓ USB: servidor/usb/despacho-v3/ con 20 archivos (2.81 GB)"
+        },
+        {
+          "code": "time python mundo/red.py correr -- python pipeline/simulacro.py",
+          "nota": "≈ 8 min. La v3 falló su prueba de humo (OpenAIException - Connection error: el gateway no llega al motor) y regresó sola a la v2.",
+          "donde": "mac",
+          "salida": "  ✓ revisado: firma (integrador.pub), 18 archivos con su sha256, 6 imágenes por digest\n  ✓ cargada rag: Loaded image: dojo-entrega/rag:c11-2\n  ✓ v2 arriba y probada: el RAG contestó en 14.4 s con 1 cita(s), modelo grande\n  ✓ instalar v2                90.3 s · gateway sin contestar  54.0 s · actual v2\n  ✓ de vuelta en v1: el RAG contestó en 12.7 s con 1 cita(s), modelo grande\n  ✓ regresar a v1              92.8 s · gateway sin contestar  63.0 s · actual v1\n  ✓ revisado: firma (integrador.pub), 18 archivos con su sha256, 6 imágenes por digest\n  ✓ v2 arriba y probada: el RAG contestó en 12.8 s con 1 cita(s), modelo grande\n  ✓ instalar v2 otra vez       96.7 s · gateway sin contestar  62.0 s · actual v2\n  ✓ revisado: firma (integrador.pub), 18 archivos con su sha256, 6 imágenes por digest\n  ✗ la prueba de humo de v3 falló: el RAG no contestó: HTTP 500 en http://gateway:4000/v1/chat/completions: litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.\n\nLiteLLM: model group 'chat-grande' failed with the error above. No fallback was attempted.. Regresando a v2…\n  ✗ instalar v3 (rota)        180.4 s · gateway sin contestar  63.0 s · actual v2\n✓ final: actual v2, anterior v1 (resultados/simulacro.json)\n\nreal\t7m40.440s\nuser\t0m9.378s\nsys\t0m6.645s"
+        },
+        {
+          "code": "python pipeline/instalar.py estado",
+          "nota": "El historial: cada instalación, el regreso y el regreso automático, con su prueba de humo.",
+          "donde": "mac",
+          "salida": "actual: v2 · anterior: v1\n  2026-12-01T20:45:42+00:00 v2   ✓ el RAG contestó en 14.4 s con 1 cita(s), modelo grande\n  2026-12-01T20:47:15+00:00 v1   ✓ regreso: el RAG contestó en 12.7 s con 1 cita(s), modelo grande\n  2026-12-01T20:48:52+00:00 v2   ✓ el RAG contestó en 12.8 s con 1 cita(s), modelo grande\n  2026-12-01T20:50:20+00:00 v3   ✗ el RAG no contestó: HTTP 500 en http://gateway:4000/v1/chat/completions: litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.\n\nLiteLLM: model group 'chat-grande' failed with the error above. No fallback was attempted.\n  2026-12-01T20:51:52+00:00 v2   ✓ regreso automático: el RAG contestó en 12.0 s con 1 cita(s), modelo grande"
+        },
+        {
+          "code": "python pipeline/sin_salida.py",
+          "nota": "La evidencia se vuelve a sacar con la versión que quedó.",
+          "donde": "mac",
+          "salida": "  red despacho_oficina         con puerta de enlace alertmanager, gateway, prometheus, rag\n  red despacho_pila            interna              alertmanager, gateway, motor, postgres, prometheus, rag\n  red dojo-entrega-lan         interna              el servidor\n  ✓ desde despacho_oficina     dns       no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_oficina     ip        no llega · OSError: [Errno 101] Network is unreachable\n  ✓ desde despacho_oficina     registro  no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_oficina     adentro   llega · conectó\n  ✓ desde despacho_pila        dns       no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_pila        ip        no llega · OSError: [Errno 101] Network is unreachable\n  ✓ desde despacho_pila        registro  no llega · gaierror: [Errno -3] Temporary failure in name resolution\n  ✓ desde despacho_pila        adentro   llega · conectó\n  registros con intentos de salir: ninguno\n  avisos (telemetría): {'rag': ['2026-12-01 20:51:40.777498916 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier']}\n  la zona anotó: 0 intento(s)\n✓ nada sale de la versión v2 (resultados/sin_salida.json)"
+        },
+        {
+          "code": "python verificar.py regreso instalada sin-salida",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ regreso    actual v2, anterior v1 lista sin internet · subir: 90.3 s (54.0 s sin gateway) · regresar: 92.8 s (63.0 s) · la v3 rota regresó sola\n✓ instalada  v2: 6 servicios sanos con las imágenes del manifiesto, archivos sin cambios, el RAG contesta en 7.4 s con 1 cita(s) (modelo grande)\n✓ sin-salida 2 redes probadas desde adentro: nada sale, el gateway sí se alcanza; registros limpios (avisos de telemetría: rag)\n\n3/3 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py regreso</code>, <code>instalada</code> y <code>sin-salida</code> en verde: el simulacro salió como debe (v2, regreso a v1, v2 otra vez y la v3 rota que regresa sola), la anterior lista sin internet (su carpeta y todas sus imágenes en el servidor), un regreso automático en el historial, la v2 sana y la evidencia de que nada sale, de la v2.",
+      "ojo": "Corre el simulacro con la v1 instalada y los tres paquetes en el USB, y sin una falla de <code>romper.py</code> activa. Si tu <code>instalar</code> regresa pero deja <code>estado.json</code> diciendo v3, el siguiente regreso iría a la versión equivocada.",
+      "en_pagina": {
+        "conceptos": [
+          "regreso",
+          "deriva"
+        ],
+        "precalculos": [
+          "capas",
+          "corte"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "gpu",
+      "titulo": "La variante para una GPU NVIDIA",
+      "objetivo": "pipeline/variante_gpu.py: pila-gpu/ con vLLM 0.34.0 para linux/amd64 sin internet, el modelo que cabe en la tarjeta y cuánto pesa su paquete; y, si tienes una GPU, empacarla e instalarla ahí.",
+      "conceptos": [
+        "toolkit",
+        "telemetria"
+      ],
+      "explica": "En el despacho el motor es vLLM en GPUs NVIDIA, y el servidor es linux/amd64. <code>variante_gpu.py</code> toma la pila de <code>pila/</code> y cambia el motor. La imagen <code>vllm/vllm-openai:v0.34.0</code> para amd64 pesa 10.04 GB comprimida y su ENTRYPOINT ya es <code>vllm serve</code> (lo dice su configuración, leída con skopeo en la prueba), así que el <code>command</code> empieza con el modelo: la <b>ruta local</b> <code>/modelos/gpu</code>, nunca el nombre del repo (eso lo bajaría de Hugging Face al arrancar). Lleva <code>HF_HUB_OFFLINE=1</code> (si algo intenta ir a Hugging Face, truena en vez de esperar) y <code>VLLM_NO_USAGE_STATS=1</code> y <code>DO_NOT_TRACK=1</code>: la imagen trae <code>VLLM_USAGE_SOURCE=production-docker-image</code> y vLLM manda estadísticas de uso por omisión. Pide la GPU con <code>gpus: all</code> (el <b>NVIDIA Container Toolkit</b> de la máquina la conecta) e <code>ipc: host</code> (PyTorch reparte memoria entre procesos por /dev/shm). El modelo sale de la cuenta de la estación 7: en una RTX 2060 de 6 GB (Turing, compute capability 7.5: sin BF16 ni FlashAttention 2), Qwen/Qwen3-4B-AWQ con <code>--dtype half</code>. Tres rutas, en la misma página: <b>1) Solo la Mac</b>: escribir y medir la variante, lo que ves con salida. <b>2) Tu propia GPU</b>, en Linux o en Windows con WSL2 (el driver va en Windows; dentro de WSL solo se usa): esa máquina hace de servidor, con su propio Docker y el Toolkit, sin Docker dentro de Docker. <b>3) Una GPU rentada</b>, si ya usas una: RunPod y Modal te dan un contenedor, no una máquina con su propio Docker, así que ahí se prueba el motor de la variante, no la instalación del paquete completo.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/variante_gpu.py",
+          "code": "\"\"\"Paso 6: la pila para una GPU NVIDIA. Lo que cambia del paquete cuando el motor es vLLM en una tarjeta de verdad.\n\n    python pipeline/variante_gpu.py --muestra rtx-2060   # en tu Mac: con una muestra de mundo/nvidia/ (rtx-2060, t4, l40s…)\n    python pipeline/variante_gpu.py                      # en la máquina con la GPU: lee nvidia-smi\n\nEscribe pila-gpu/ (la pila de pila/ con el motor cambiado) y resultados/gpu.json (qué lleva y cuánto pesa el paquete).\nNo baja nada pesado: los tamaños salen de skopeo inspect y de la API de Hugging Face. Empacarlo y llevarlo a la GPU\nes la parte que pide la tarjeta (en la página, «Salida pendiente»).\n\nContrato (lo revisa verificar.py gpu):\n- archivos_del_modelo(repo, revision) → {nombre: {\"bytes\", \"sha256\" (o None si no es LFS)}}: GET\n  https://huggingface.co/api/models/<repo>/revision/<revision>?blobs=true, sus «siblings» (rfilename, size,\n  lfs.sha256), sin .gitattributes, README.md ni LICENSE. Es lo que el paquete tiene que llevar, con su huella.\n- servicio_motor(e) → el dict del servicio «motor» de compose para vLLM 0.34.0 SIN internet:\n    image ${IMG_MOTOR:?…}, pull_policy never, restart unless-stopped, networks [pila],\n    command: la ruta LOCAL /modelos/gpu (nunca el nombre del repo: eso lo bajaría de Hugging Face al arrancar),\n      --served-model-name chat-grande, --port 8080, --max-model-len, --max-num-seqs, --gpu-memory-utilization,\n      --dtype half si hace falta, y el razonamiento apagado (como en elegir.comando). La imagen ya trae\n      ENTRYPOINT vllm serve: command empieza con la ruta del modelo.\n    environment: HF_HUB_OFFLINE=1 (si algo intenta ir a Hugging Face, que truene en vez de colgarse) y\n      VLLM_NO_USAGE_STATS=1 y DO_NOT_TRACK=1 (vLLM manda estadísticas de uso por omisión), y env_file\n      ${SECRETOS}/motor.env (la clave del motor: vLLM lee VLLM_API_KEY; mundo/pila.py la pone igual que LLAMA_API_KEY).\n    gpus: all, ipc: host (PyTorch reparte memoria entre procesos por /dev/shm), los pesos ../modelos/gpu de solo\n    lectura, y un healthcheck a /health.\n- escribir(e, gpu) → pila-gpu/ con todo lo de pila/ (menos compose.yaml e imagenes.yaml, que se reescriben):\n    imagenes.yaml con plataforma linux/amd64 y motor docker.io/vllm/vllm-openai:v0.34.0; compose.yaml igual al de\n    pila/ pero con servicio_motor(e); modelos.json con el modelo elegido (repo, revision, archivos).\n- tamano(e) → {\"imagenes\": {servicio: MB comprimidos para linux/amd64}, \"modelo_mb\", \"total_gb\"} con\n  `skopeo inspect --override-arch amd64` (LayersData) y archivos_del_modelo. Tu RAG cuenta como lo que pesa en arm64\n  (se construye; no está en ningún registro).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport shutil\nimport sys\nimport urllib.request\nfrom pathlib import Path\n\nimport yaml\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nimport elegir  # noqa: E402\nfrom mundo.comun import PILA, RESULTADOS, escribir_json, skopeo, ultima  # noqa: E402\n\nDESTINO = RAIZ / \"pila-gpu\"\nVLLM = f\"docker.io/vllm/vllm-openai:v{elegir.__dict__.get('VLLM_VERSION', '0.34.0')}\"\nSOBRAN = {\".gitattributes\", \"README.md\", \"LICENSE\"}\n\n\ndef archivos_del_modelo(repo: str, revision: str) -> dict:\n    with urllib.request.urlopen(f\"https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true\", timeout=60) as r:\n        d = json.load(r)\n    return {s[\"rfilename\"]: {\"bytes\": s.get(\"size\"), \"sha256\": (s.get(\"lfs\") or {}).get(\"sha256\")}\n            for s in d[\"siblings\"] if s[\"rfilename\"] not in SOBRAN}\n\n\ndef servicio_motor(e: dict) -> dict:\n    cmd = [\"/modelos/gpu\", \"--served-model-name\", \"chat-grande\", \"--host\", \"0.0.0.0\", \"--port\", \"8080\",\n           \"--max-model-len\", str(e[\"max_model_len\"]), \"--max-num-seqs\", str(e[\"max_num_seqs\"]),\n           \"--gpu-memory-utilization\", str(e[\"gpu_memory_utilization\"])]\n    if e[\"dtype\"] != \"auto\":\n        cmd += [\"--dtype\", e[\"dtype\"]]\n    cmd += [\"--reasoning-parser\", \"qwen3\", \"--default-chat-template-kwargs\", '{\"enable_thinking\": false}']\n    return {\"image\": \"${IMG_MOTOR:?falta IMG_MOTOR en imagenes.env}\", \"pull_policy\": \"never\", \"restart\": \"unless-stopped\",\n            \"networks\": [\"pila\"], \"command\": cmd, \"env_file\": \"${SECRETOS}/motor.env\",\n            \"environment\": {\"HF_HUB_OFFLINE\": \"1\", \"VLLM_NO_USAGE_STATS\": \"1\", \"DO_NOT_TRACK\": \"1\"},\n            \"gpus\": \"all\", \"ipc\": \"host\", \"volumes\": [\"../modelos/gpu:/modelos/gpu:ro\"],\n            \"healthcheck\": {\"test\": [\"CMD\", \"curl\", \"-fs\", \"http://127.0.0.1:8080/health\"], \"interval\": \"10s\",\n                            \"start_period\": \"600s\", \"retries\": 6}}\n\n\ndef escribir(e: dict, gpu: dict) -> Path:\n    shutil.rmtree(DESTINO, ignore_errors=True)\n    shutil.copytree(PILA, DESTINO)\n    img = yaml.safe_load((PILA / \"imagenes.yaml\").read_text())\n    img[\"plataforma\"] = \"linux/amd64\"\n    img[\"imagenes\"][\"motor\"] = VLLM\n    (DESTINO / \"imagenes.yaml\").write_text(f\"# Escrito por variante_gpu.py para {gpu['nombre']} ({gpu['vram_mib']} MiB, cc {gpu['cc']})\\n\"\n                                          + yaml.safe_dump(img, sort_keys=False, allow_unicode=True))\n    c = yaml.safe_load((PILA / \"compose.yaml\").read_text())\n    c[\"services\"][\"motor\"] = servicio_motor(e)\n    (DESTINO / \"compose.yaml\").write_text(\"# Escrito por variante_gpu.py: la pila de pila/ con el motor en vLLM y una GPU NVIDIA\\n\"\n                                         + yaml.safe_dump(c, sort_keys=False, allow_unicode=True, width=140))\n    (DESTINO / \"modelos.json\").write_text(json.dumps({\"gpu\": {\"repo\": e[\"modelo\"], \"revision\": e[\"revision\"],\n                                                              \"archivos\": archivos_del_modelo(e[\"modelo\"], e[\"revision\"])}},\n                                                     ensure_ascii=False, indent=1) + \"\\n\")\n    return DESTINO\n\n\ndef tamano(e: dict) -> dict:\n    img = yaml.safe_load((DESTINO / \"imagenes.yaml\").read_text())[\"imagenes\"]\n    out = {}\n    for servicio, ref in img.items():\n        if isinstance(ref, dict):                               # tu RAG: se construye, no está en ningún registro\n            out[servicio] = None\n            continue\n        r = skopeo(\"inspect\", \"--override-os\", \"linux\", \"--override-arch\", \"amd64\", f\"docker://{ref}\", timeout=180)\n        if r.returncode:\n            raise ValueError(f\"skopeo inspect {ref}: {ultima(r)}\")\n        out[servicio] = round(sum(l[\"Size\"] for l in json.loads(r.stdout)[\"LayersData\"]) / 1e6)\n    modelo_mb = round(sum(a[\"bytes\"] or 0 for a in archivos_del_modelo(e[\"modelo\"], e[\"revision\"]).values()) / 1e6)\n    return {\"imagenes\": out, \"modelo_mb\": modelo_mb, \"total_gb\": round((sum(v or 0 for v in out.values()) + modelo_mb) / 1e3, 1)}\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una muestra de mundo/nvidia/ en lugar de nvidia-smi\")\n    a = ap.parse_args()\n    texto = (RAIZ / \"mundo\" / \"nvidia\" / f\"{a.muestra}.csv\").read_text() if a.muestra else elegir.correr_nvidia_smi()\n    gpu = elegir.leer_nvidia_smi(texto)[0]\n    e = elegir.elegir(gpu, elegir.catalogo())\n    if not e.get(\"modelo\"):\n        sys.exit(f\"✗ {e['por_que']}\")\n    escribir(e, gpu)\n    t = tamano(e)\n    r = {\"gpu\": gpu, \"eleccion\": e, \"motor\": servicio_motor(e), \"tamano\": t, \"muestra\": a.muestra}\n    escribir_json(RESULTADOS / \"gpu.json\", r)\n    print(f\"✓ {gpu['nombre']} ({gpu['vram_mib']:,} MiB, cc {gpu['cc']}): {e['modelo']} con --dtype {e['dtype']}, \"\n          f\"{e['kv_tokens']:,} tokens de KV\")\n    print(f\"  pila-gpu/: motor {VLLM} (linux/amd64), sin internet: /modelos/gpu, HF_HUB_OFFLINE=1, VLLM_NO_USAGE_STATS=1\")\n    for s, mb in t[\"imagenes\"].items():\n        print(f\"  {s:<13} {('%s MB' % f'{mb:,}') if mb is not None else 'la construyes tú'}\")\n    print(f\"  modelo        {t['modelo_mb']:,} MB · el paquete para esta GPU: ≈ {t['total_gb']} GB (comprimido)\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/variante_gpu.py --muestra rtx-2060",
+          "nota": "En la Mac, con la muestra de nvidia-smi de una RTX 2060. Los tamaños salen de skopeo inspect y de la API de Hugging Face: no baja nada pesado.",
+          "donde": "mac",
+          "salida": "✓ NVIDIA GeForce RTX 2060 (6,144 MiB, cc 7.5): Qwen/Qwen3-4B-AWQ con --dtype half, 10,318 tokens de KV\n  pila-gpu/: motor docker.io/vllm/vllm-openai:v0.34.0 (linux/amd64), sin internet: /modelos/gpu, HF_HUB_OFFLINE=1, VLLM_NO_USAGE_STATS=1\n  motor         10,037 MB\n  gateway       708 MB\n  postgres      117 MB\n  prometheus    116 MB\n  alertmanager  44 MB\n  rag           la construyes tú\n  modelo        2,682 MB · el paquete para esta GPU: ≈ 13.7 GB (comprimido)"
+        },
+        {
+          "code": "python - <<'EOF'\nimport yaml; c = yaml.safe_load(open(\"pila-gpu/compose.yaml\"))\nprint(yaml.safe_dump({\"motor\": c[\"services\"][\"motor\"]}, sort_keys=False, allow_unicode=True, width=140))\nEOF",
+          "nota": "El servicio motor de la variante: lo único que cambia de la pila.",
+          "donde": "mac",
+          "salida": "motor:\n  image: ${IMG_MOTOR:?falta IMG_MOTOR en imagenes.env}\n  pull_policy: never\n  restart: unless-stopped\n  networks:\n  - pila\n  command:\n  - /modelos/gpu\n  - --served-model-name\n  - chat-grande\n  - --host\n  - 0.0.0.0\n  - --port\n  - '8080'\n  - --max-model-len\n  - '4096'\n  - --max-num-seqs\n  - '2'\n  - --gpu-memory-utilization\n  - '0.9'\n  - --dtype\n  - half\n  - --reasoning-parser\n  - qwen3\n  - --default-chat-template-kwargs\n  - '{\"enable_thinking\": false}'\n  env_file: ${SECRETOS}/motor.env\n  environment:\n    HF_HUB_OFFLINE: '1'\n    VLLM_NO_USAGE_STATS: '1'\n    DO_NOT_TRACK: '1'\n  gpus: all\n  ipc: host\n  volumes:\n  - ../modelos/gpu:/modelos/gpu:ro\n  healthcheck:\n    test:\n    - CMD\n    - curl\n    - -fs\n    - http://127.0.0.1:8080/health\n    interval: 10s\n    start_period: 600s\n    retries: 6"
+        },
+        {
+          "code": "for g in t4 rtx-3060 l40s gtx-1080; do python pipeline/variante_gpu.py --muestra $g 2>&1 | head -1; done\npython pipeline/variante_gpu.py --muestra rtx-2060 > /dev/null",
+          "nota": "Otras tarjetas. La GTX 1080 (Pascal, 6.1) no la soporta vLLM. Al final se vuelve a correr la de la RTX 2060, la que revisa verificar.py.",
+          "donde": "mac",
+          "salida": "✓ Tesla T4 (15,360 MiB, cc 7.5): Qwen/Qwen3-14B-AWQ con --dtype half, 17,750 tokens de KV\n✓ NVIDIA GeForce RTX 3060 (12,288 MiB, cc 8.6): Qwen/Qwen3-8B-AWQ con --dtype auto, 26,361 tokens de KV\n✓ NVIDIA L40S (46,068 MiB, cc 8.9): Qwen/Qwen3-32B-AWQ con --dtype auto, 85,979 tokens de KV\n✗ NVIDIA GeForce GTX 1080 tiene compute capability 6.1: vLLM pide 7.5 o más (Turing en adelante). Usa la ruta Mac o una GPU rentada."
+        },
+        {
+          "code": "python verificar.py gpu",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ gpu        NVIDIA GeForce RTX 2060: Qwen/Qwen3-4B-AWQ (--dtype half) en vLLM 0.34.0 sin internet · paquete ≈ 13.7 GB (vLLM 10,037 MB) · empacarlo y probarlo en la GPU: ruta GPU\n\n1/1 en verde"
+        },
+        {
+          "code": "# En Windows (PowerShell como administrador): WSL2 con Ubuntu. El driver de NVIDIA es el de Windows, no uno de Linux\nwsl --install -d Ubuntu-24.04",
+          "nota": "Ruta propia en Windows. La imagen de vLLM 0.34.0 trae CUDA 13.0.3, que pide un driver de la rama 580 o más nueva (ficha del despacho): actualiza el de Windows antes.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# Dentro de WSL (o en tu Linux), con internet solo para instalar: Docker Engine y el NVIDIA Container Toolkit,\n#   con los pasos de su documentación (docs.docker.com/engine/install/ubuntu y la guía de instalación del Toolkit). Luego:\nsudo nvidia-ctk runtime configure --runtime=docker && sudo service docker restart\ndocker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader,nounits",
+          "nota": "La última línea prueba que un contenedor ve la GPU, y es lo que lee <code>variante_gpu.py</code>. Si tu tarjeta no es una RTX 2060 de 6 GB, en tu Mac corre la variante con esa línea. Pendiente: no se corrió en una GPU para esta página.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# En tu Mac (la fábrica): el paquete de la variante. Baja ≈ 10 GB de vLLM para linux/amd64 y construye tu RAG para amd64\npython pipeline/empacar.py v1-gpu --pila pila-gpu\npython -c \"import json; m = json.load(open('fabrica/paquetes/despacho-v1-gpu/MANIFIESTO.json')); print(m['plataforma'], [r for r in m['archivos'] if r.startswith('modelos/gpu/')])\"",
+          "nota": "≈ 13.7 GB más tu RAG. El manifiesto tiene que decir linux/amd64 y traer en <code>modelos/gpu/</code> cada archivo de <code>pila-gpu/modelos.json</code> con su sha256: el motor los monta de ahí, y sin internet no los puede bajar. Tu RAG se construye para amd64 con emulación en la Mac: tarda más que el de arm64. Pendiente: no se corrió para esta página.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# A la máquina de la GPU: el paquete en un disco (exFAT o ext4: el tar de vLLM pasa de 4 GB) y, una sola vez y en persona, tu llave PÚBLICA.\n# El kit va sin fabrica/: la llave privada nunca sale de tu Mac.\ncp -r /media/<usuario>/<disco>/despacho-v1-gpu servidor/usb/\npython pipeline/instalar.py revisar servidor/usb/despacho-v1-gpu\npython pipeline/instalar.py instalar servidor/usb/despacho-v1-gpu",
+          "nota": "Ahí no hay zona ni puente: el instalador habla con el Docker de esa máquina. Tiene que pasar la firma y cada sha256, cargar ≈ 10 GB con docker load, arrancar vLLM desde <code>/modelos/gpu</code> sin ir a Hugging Face y pasar la prueba de humo. Pendiente: no se corrió en una GPU para esta página.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "docker compose -p despacho logs motor | grep -E \"GPU KV cache size|Maximum concurrency|offline\"\npython pipeline/sin_salida.py",
+          "nota": "El KV cache de verdad contra la cuenta de <code>elegir.py</code> (10,318 tokens para la RTX 2060), y la evidencia de que nada sale. El motor vive solo en la red pila (interna): aunque esa máquina tenga internet, vLLM no llega a ningún lado.",
+          "donde": "gpu",
+          "salida": null
+        },
+        {
+          "code": "# Si ya usas una GPU rentada (RunPod, Modal): no hay un Docker tuyo, así que se prueba el motor de la variante. En un pod con la imagen\n#   vllm/vllm-openai:v0.34.0, desde su terminal: el modelo a una ruta local y vLLM arrancando sin Hugging Face\nhf download Qwen/Qwen3-4B-AWQ --revision <la de pila-gpu/modelos.json> --local-dir /modelos/gpu\nHF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 vllm serve /modelos/gpu --served-model-name chat-grande --port 8080 \\\n  --max-model-len 4096 --max-num-seqs 2 --dtype half --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'",
+          "nota": "Es el <code>command</code> de <code>pila-gpu/compose.yaml</code>, con el modelo de la RTX 2060; en otra tarjeta, el que diga <code>variante_gpu.py</code>. Con el nombre del repo en vez de la ruta y HF_HUB_OFFLINE=1, vLLM no lo encuentra y se detiene: es lo que pasaría en el servidor. Al terminar, el pod se termina: cobra mientras exista. Pendiente: no se corrió para esta página.",
+          "donde": "gpu",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py gpu</code> en verde: <code>pila-gpu/</code> para linux/amd64 con vllm/vllm-openai:v0.34.0 por digest y pull_policy never, el modelo por ruta local y sin --revision, HF_HUB_OFFLINE=1, las estadísticas de uso apagadas, la GPU pedida, <code>modelos.json</code> con el sha256 de cada .safetensors y <code>resultados/gpu.json</code> con el tamaño del paquete. Empacarla e instalarla en una GPU es la ruta con tarjeta.",
+      "ojo": "El reranker del dojo viene cuantizado para arm64 (<code>model_qint8_arm64.onnx</code>): en una variante amd64 revisa qué archivo del reranker va. Y nunca bajes los 10 GB de vLLM «por si acaso» ni abras una cuenta para esto: la ruta de la Mac ya prueba la variante.",
+      "en_pagina": {
+        "conceptos": [
+          "toolkit"
+        ],
+        "precalculos": [
+          "tu-gpu"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code>, pone el esqueleto, deja <code>pila/</code> y <code>rag/</code> como la v1, borra los paquetes (la cache de imágenes se queda) y deja el servidor arriba y vacío, con tu pública en <code>servidor/confianza/</code>.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo. Claude no te da código ni YAML; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Lo que corre en el servidor va dentro de la zona (<code>python mundo/red.py correr -- …</code>), y nunca desactivas una revisión para que algo pase."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El servidor del despacho arriba y sin salida, OpenSSL 3 o más nuevo, los 4 modelos con su sha256 y tu llave de firma.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "pila/compose.yaml: las 6 imágenes por digest desde imagenes.env, pull_policy never, nada se baja al arrancar, el motor y la base solo en la red interna y los secretos fuera.",
+        "check": "pila"
+      },
+      {
+        "n": 3,
+        "objetivo": "Un paquete firmado en fabrica/paquetes/: cada imagen por el digest de su plataforma, cada archivo con su sha256 y ninguna llave privada.",
+        "check": "paquete",
+        "pista": "¿El digest que guardas es el del índice o el de linux/arm64? Compáralo con el index.json del tar."
+      },
+      {
+        "n": 4,
+        "objetivo": "El paquete del USB pasa tu revisión con las llaves del servidor.",
+        "check": "usb"
+      },
+      {
+        "n": 5,
+        "objetivo": "Tu instalador rechaza, con su motivo y sin cargar nada, 6 paquetes alterados que no ves.",
+        "check": "rechazos",
+        "pista": "Primero la firma, después ni de más ni de menos, después cada sha256. ¿Con qué llaves verificas la firma?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Instalada sin internet: los 6 servicios sanos con las imágenes del manifiesto y el RAG contestando con cita.",
+        "check": "instalada"
+      },
+      {
+        "n": 7,
+        "objetivo": "La evidencia de que nada sale: redes cerradas, intentos desde adentro que fallan, el gateway alcanzable y registros limpios.",
+        "check": "sin-salida"
+      },
+      {
+        "n": 8,
+        "objetivo": "El simulacro: subir, regresar, subir y una versión rota que regresa sola; la anterior, lista sin internet.",
+        "check": "regreso",
+        "pista": "Si la prueba de humo falla, ¿a qué versión regresas y qué queda escrito en estado.json?"
+      },
+      {
+        "n": 9,
+        "objetivo": "La variante para una GPU NVIDIA: vLLM 0.34.0 por ruta local, sin internet, con la GPU pedida, y cuánto pesa su paquete.",
+        "check": "gpu"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "usb-danado",
+      "titulo": "El USB llegó, pero el instalador no lo quiere",
+      "tipo": "mundo",
+      "historia": "El viernes llevaste la versión al despacho. El TI copió el USB al servidor con un programa que «reanuda copias interrumpidas» porque la primera vez se le desconectó el disco. Te escribe: «tu instalador dice que algo no cuadra; ¿le quito la revisión para que pase?».",
+      "sintoma": "El paquete llegó completo y mide lo mismo, pero <code>verificar.py usb</code> falla: el USB no pasa: despacho-v2/modelos/tokenizer/tokenizer.json: su sha256 no es el del manifiesto",
+      "hipotesis": [
+        "el TI copió una versión distinta de la que firmaste",
+        "un archivo cambió en la copia aunque mida lo mismo",
+        "la llave del servidor cambió"
+      ],
+      "confirma": {
+        "code": "python verificar.py usb\npython mundo/red.py correr -- python pipeline/instalar.py revisar servidor/usb/despacho-v2",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ usb        el USB no pasa: despacho-v2/modelos/tokenizer/tokenizer.json: su sha256 no es el del manifiesto\n\n0/1 en verde · falta: usb\n[código 1]\n✗ archivos: el sha256 de modelos/tokenizer/tokenizer.json no es el del manifiesto (cambió en el camino)\n[código 1]"
+      },
+      "arreglo": "Volver a copiar el paquete desde la fábrica (<code>python mundo/usb.py copiar despacho-v2</code>) y revisar otra vez. Nunca quitar la revisión: es exactamente para esto. Un tokenizer con un byte distinto abre bien y cuenta mal, sin ningún error visible: solo su sha256 lo delata.",
+      "concepto": "sha256",
+      "check": "usb"
+    },
+    {
+      "id": "otra-llave",
+      "titulo": "«La firma no verifica», y el paquete es tuyo",
+      "tipo": "entorno",
+      "historia": "Tu compañero preparó la entrega mientras estabas de vacaciones. No encontró la llave de firma en la fábrica y «generó una nueva, total es lo mismo». Firmó el paquete, lo llevó al despacho y el instalador lo rechazó. Él jura que el paquete está bien.",
+      "sintoma": "Tu compañero jura que el paquete está bien, y puede ser cierto; aun así, <code>verificar.py usb</code>: el USB no pasa: despacho-v2: la firma no verifica con integrador.pub",
+      "hipotesis": [
+        "alguien cambió el manifiesto después de firmarlo",
+        "el paquete lo firmó una llave en la que el servidor no confía",
+        "OpenSSL del servidor no sabe verificar Ed25519"
+      ],
+      "confirma": {
+        "code": "python verificar.py usb\npython mundo/llaves.py ver",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ usb        el USB no pasa: despacho-v2: la firma no verifica con integrador.pub\n\n0/1 en verde · falta: usb\n[código 1]\nfábrica  fabrica/llaves/integrador.pub  541d78cf1f116dc3…\nservidor servidor/confianza/integrador.pub   2419598243572d93…"
+      },
+      "arreglo": "La huella de la fábrica ya no es ninguna de las del servidor: es una llave nueva. El cambio de llave se hace como el día 1, en persona: <code>python mundo/llaves.py confiar</code> (la pública nueva entra a <code>servidor/confianza/</code> tras comparar la huella por teléfono). Nunca un «--sin-firma» ni la pública dentro del paquete: si el servidor aceptara cualquier llave, cualquiera podría firmar.",
+      "concepto": "raiz-confianza",
+      "check": "usb"
+    },
+    {
+      "id": "latest-a-mano",
+      "titulo": "«Una actualización rapidita» de Prometheus, directo en el servidor",
+      "tipo": "config",
+      "historia": "Un compañero vio que Prometheus tenía una versión nueva y, para no esperar a la siguiente entrega, entró al servidor del despacho y cambió en el compose instalado la imagen de Prometheus por prom/prometheus:latest. Docker no quiso; le quitó «lo que estorbaba» y lo volvió a intentar. Dice que no pasó nada y que todo sigue funcionando.",
+      "sintoma": "Prometheus dejó de contestar después de «una actualización rapidita». <code>verificar.py instalada</code>: versiones/v2/pila/compose.yaml ya no es la del paquete firmado: alguien la cambió en el servidor",
+      "hipotesis": [
+        "Prometheus se cayó solo",
+        "el compose instalado ya no es el del paquete firmado",
+        "al servidor le falta memoria"
+      ],
+      "confirma": {
+        "code": "python verificar.py instalada\npython mundo/pila.py estado",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ instalada  versiones/v2/pila/compose.yaml ya no es la del paquete firmado: alguien la cambió en el servidor\n\n0/1 en verde · falta: instalada\n[código 1]\n  prometheus    Up 7 minutes                   c523006440e7\n  rag           Up 7 minutes (healthy)         51bdc4946d43\n  alertmanager  Up 7 minutes                   1b56f9349f3d\n  gateway       Up 7 minutes (healthy)         2854e966c289\n  postgres      Up 8 minutes (healthy)         e5f8ac607c7d\n  motor         Up 8 minutes (healthy)         7292c288883b"
+      },
+      "arreglo": "Al levantarlo con <code>prom/prometheus:latest</code>, Docker no tenía esa imagen y salió a buscarla: <code>lookup registry-1.docker.io on 127.0.0.11:53: server misbehaving</code>. Prometheus quedó sin contenedor y lo que corre ya no es lo que firmaste. Arreglo: reinstalar la versión desde su paquete (<code>python mundo/red.py correr -- python pipeline/instalar.py instalar servidor/usb/despacho-v2</code>): vuelve a poner cada archivo como venía firmado. Un cambio, por pequeño que sea, entra en un paquete nuevo.",
+      "concepto": "deriva",
+      "check": "instalada"
+    },
+    {
+      "id": "baja-de-internet",
+      "titulo": "«Así el paquete pesa 805 MB menos»",
+      "tipo": "infra",
+      "historia": "Para que el USB pesara menos, alguien cambió en pila/compose.yaml cómo arranca el motor: en vez de leer el modelo del paquete (-m), que lo baje de Hugging Face al arrancar (-hf). En su laptop funcionó perfecto.",
+      "sintoma": "«Así el paquete pesa 805 MB menos», y en la laptop funcionó. <code>verificar.py pila</code>: motor: su comando baja algo al arrancar (-hf): en el servidor no hay internet",
+      "hipotesis": [
+        "el modelo del paquete está dañado",
+        "el motor quiere bajar el modelo al arrancar",
+        "el motor no tiene memoria para el modelo"
+      ],
+      "confirma": {
+        "code": "python verificar.py pila\nexport DOCKER_CONFIG=$PWD/.docker DOCKER_HOST=tcp://127.0.0.1:23750\ndocker run --rm --pull never --network despacho_pila ghcr.io/ggml-org/llama.cpp:server-b12767 \\\n  -hf ggml-org/Qwen3-0.6B-GGUF:Q8_0 --port 8080 2>&1 | grep -E \"HTTPLIB|failed to load|exiting\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ pila       motor: su comando baja algo al arrancar (-hf): en el servidor no hay internet\n\n0/1 en verde · falta: pila\n[código 1]\n0.00.082.952 E get_repo_commit: error: HTTPLIB failed: Could not establish connection\n0.00.098.303 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model\n0.00.098.326 E cmn  common_init_: failed to load model ''\n0.00.098.331 E srv    load_model: failed to load model, ''"
+      },
+      "arreglo": "En el servidor no hay a dónde ir: llama-server dice <code>HTTPLIB failed: Could not establish connection</code>, no carga ningún modelo y termina; con el motor muerto, el gateway nunca queda sano y la prueba de humo falla. Arreglo: el motor de vuelta en <code>-m /modelos/chat/Qwen3-0.6B-Q8_0.gguf</code>, con <code>../modelos</code> montado de solo lectura. Todo lo que el servidor necesita viaja en el paquete, con su sha256; nada se baja al arrancar.",
+      "concepto": "air-gap",
+      "check": "pila"
+    },
+    {
+      "id": "sin-anterior",
+      "titulo": "Para liberar disco, alguien limpió el servidor",
+      "tipo": "infra",
+      "historia": "El disco del servidor iba al 80 %. El fin de semana alguien borró «las versiones viejas» (la carpeta de la anterior) y corrió una limpieza de imágenes que no se usan. Todo sigue funcionando. El lunes hay que instalar una versión nueva.",
+      "sintoma": "Todo sigue funcionando, y el lunes toca instalar una versión nueva. <code>verificar.py regreso</code>: no se puede regresar a v1 sin internet: falta servidor/versiones/v1/",
+      "hipotesis": [
+        "el simulacro no se corrió",
+        "el servidor ya no tiene con qué regresar a la anterior",
+        "estado.json se borró"
+      ],
+      "confirma": {
+        "code": "python verificar.py regreso\npython mundo/red.py correr -- python pipeline/instalar.py regresar",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ regreso    no se puede regresar a v1 sin internet: falta servidor/versiones/v1/\n\n0/1 en verde · falta: regreso\n[código 1]\n✗ no se puede regresar a v1 sin internet: falta servidor/versiones/v1/\n[código 1]"
+      },
+      "arreglo": "Alguien borró <code>servidor/versiones/v1/</code> y la imagen que solo usaba esa versión: regresar pediría esa imagen, y en el servidor no hay internet para bajarla. Arreglo: tener la anterior lista otra vez desde su paquete: instalar <code>despacho-v1</code> desde el USB y después <code>despacho-v2</code> otra vez. Y que la limpieza del servidor sea la de tu instalador (<code>limpiar</code>: nunca toca la actual ni la anterior).",
+      "concepto": "regreso",
+      "check": "regreso"
+    },
+    {
+      "id": "llave-en-el-paquete",
+      "titulo": "El paquete pasa la firma, y aun así es un problema",
+      "tipo": "config",
+      "historia": "Para que el TI del despacho pudiera «firmar sus propios cambios», alguien dejó una copia de la llave de firma en pila/llaves/ y armó el paquete con un script que copia pila/ entera. Lo firmó con la llave de siempre y lo llevó al despacho.",
+      "sintoma": "La firma verifica, y aun así: <code>verificar.py pila</code>: en pila/ hay una llave privada (pila/llaves/integrador.key): todo lo de pila/ viaja en el paquete; y <code>usb</code>: el servidor confía en servidor/confianza/integrador-541d78cf.pub, cuya privada viajó en un paquete: hay que rotarla (python mundo/llaves.py rotar)",
+      "hipotesis": [
+        "el paquete lo firmó otra llave",
+        "la llave privada del integrador viaja dentro del paquete",
+        "el manifiesto no incluye la carpeta pila/llaves/"
+      ],
+      "confirma": {
+        "code": "python verificar.py pila usb\npython mundo/red.py correr -- python pipeline/instalar.py revisar servidor/usb/despacho-v2",
+        "nota": "",
+        "donde": "mac",
+        "salida": "✗ pila       en pila/ hay una llave privada (pila/llaves/integrador.key): todo lo de pila/ viaja en el paquete\n✗ usb        el servidor confía en servidor/confianza/integrador-541d78cf.pub, cuya privada viajó en un paquete: hay que rotarla (python mundo/llaves.py rotar)\n\n0/2 en verde · falta: pila, usb\n[código 1]\n✗ secretos: pila/llaves/integrador.key es una llave: nunca viaja en un paquete\n[código 1]"
+      },
+      "arreglo": "En dos partes. Sacar la llave de <code>pila/</code> (<code>rm -r pila/llaves</code>). Y como ya viajó, rotarla: <code>python mundo/llaves.py rotar</code> hace una llave nueva, instala su pública en el servidor en persona, quita la vieja de la confianza y vuelve a firmar los paquetes de la fábrica que pasan su propio manifiesto; después, <code>python mundo/usb.py copiar despacho-v2</code>: lo firmado con la vieja ya no pasa. Una llave que salió de la fábrica ya no es secreta, aunque nadie la haya usado.",
+      "concepto": "rotar",
+      "check": "usb"
+    }
+  ],
+  "listo": [
+    "Una pila que arranca sin buscar nada: cada imagen por digest, pull_policy never, los pesos del paquete y los secretos fuera.",
+    "Una fábrica que baja cada imagen por el digest de la plataforma del servidor y firma un manifiesto con el sha256 de cada archivo.",
+    "Un instalador que no le cree nada al USB hasta revisarlo, con la llave que se instaló en persona, y que rechaza con su motivo.",
+    "La prueba de humo que atrapa lo que la firma no ve, y el regreso automático a la versión anterior, sin internet.",
+    "Evidencia de que nada sale, que el despacho puede archivar: redes, intentos desde adentro y registros.",
+    "Una actualización y un regreso medidos, con su corte, contra el presupuesto del SLA.",
+    "La variante para una GPU NVIDIA con vLLM sin internet, y cuánto pesa su paquete."
+  ],
+  "repaso": {
+    "memo": "<b>Entregar sin internet es que el servidor no tenga que creerle a nadie.</b> Cada imagen va por el digest de su plataforma, el manifiesto trae el sha256 de cada archivo y una firma Ed25519 de 64 bytes lo cubre todo; el servidor la verifica con la pública que se instaló en persona. En el dojo, el paquete pesó 2.81 GB, revisarlo completo tomó 4 s e instalarlo la primera vez 3 min 25 s; la v2 trajo 69.5 KB de capas nuevas. Subir costó 54.0 s sin gateway, regresar 63.0 s, y la v3 rota (pasó firma, sha256 y digests) cayó en la prueba de humo y regresó sola. Para una RTX 2060, el paquete con vLLM pesa ≈ 13.7 GB: la imagen pesa más que el modelo.",
+    "trampa": "Lo que funciona en la laptop y truena en el servidor: una etiqueta en vez de un digest, el motor que baja el modelo al arrancar, una imagen «latest» a mano, una tabla de precios que se baja de GitHub. Lo que parece seguro y no lo es: confiar en la pública que trae el paquete, revisar tamaños en vez de sha256, una llave privada que «solo viajó una vez» y limpiar el disco borrando la versión anterior. Lo que los atrapa: digests con pull_policy never, el manifiesto firmado, la raíz de confianza en persona, la prueba de humo, sin_salida.py y un instalador que nunca borra la anterior.",
+    "entrevista": [
+      {
+        "q": "¿Por qué fijas las imágenes por digest y no por etiqueta?",
+        "a": "Porque la etiqueta la puede mover su dueño y el digest no: es la huella del manifiesto. Con digest, lo que probé en la fábrica es exactamente lo que arranca el servidor, y regresar es volver a un digest conocido. Y guardo el de la plataforma del servidor, no el del índice multiplataforma. Con pull_policy never, si falta una imagen, el servicio truena con su nombre en vez de salir a buscarla."
+      },
+      {
+        "q": "El servidor no tiene internet. ¿Cómo sabe que el paquete del USB es el tuyo y que no cambió?",
+        "a": "Por el manifiesto firmado: trae el sha256 de cada archivo y el digest de cada imagen, y lo firmo con Ed25519. El servidor verifica la firma con la llave pública que se instaló en persona, comparando la huella por teléfono, nunca con una que venga en el paquete; después revisa que no sobre ni falte ningún archivo y cada sha256. Un byte distinto en un tokenizer mide lo mismo; solo su huella lo delata."
+      },
+      {
+        "q": "La llave privada de firma terminó dentro de un paquete. ¿Qué haces?",
+        "a": "La saco y la roto: llave nueva, su pública al servidor en persona, el servidor deja de confiar en la vieja, y vuelvo a firmar y a copiar lo que se va a instalar. Aunque nadie la haya usado, ya no sé quién la tiene. Y lo prevengo: la fábrica se niega a empacar si hay una llave en pila/, y el instalador rechaza un paquete que traiga una."
+      },
+      {
+        "q": "¿Cómo pruebas que nada sale del servidor?",
+        "a": "Con evidencia, no con la promesa: las redes de la pila internas, intentos a propósito desde un contenedor en cada red (un nombre de internet, una IP pública, el registro de Docker) con un control que sí llegue al gateway, y los registros de cada pieza buscando intentos. En el despacho, además, el registro del firewall en «negar y registrar». Las variables de modo sin conexión ayudan, pero siempre hay una llamada que nadie documentó."
+      },
+      {
+        "q": "Una actualización sale mal en el despacho. ¿Qué pasa?",
+        "a": "El instalador revisa, instala y corre la prueba de humo: el gateway contesta, el RAG responde con cita y Prometheus lee al motor. Si falla, regresa solo a la versión anterior, que sigue en el servidor con su carpeta y sus imágenes. En el dojo, una versión que pasaba firma, sha256 y digests regresó sola en 180.4 s. En el despacho se actualiza una réplica a la vez, en la ventana, y nunca se borra la anterior."
+      },
+      {
+        "q": "¿Qué cambia para servir con vLLM en una GPU sin internet?",
+        "a": "La imagen de vLLM para amd64 (10.04 GB) va en el paquete por digest; el modelo, por ruta local (/modelos/gpu), con su sha256, y no por el nombre del repo; HF_HUB_OFFLINE=1 y las estadísticas de uso apagadas; gpus: all con el NVIDIA Container Toolkit en la máquina y un driver que alcance para la CUDA de la imagen. En una RTX 2060 de 6 GB, Qwen/Qwen3-4B-AWQ con --dtype half: Turing no tiene BF16."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/ia-privada-entrega/CLAUDE.md",
+    "guiado": "content/estaciones/ia-privada-entrega/prompts/guiado.md",
+    "solo": "content/estaciones/ia-privada-entrega/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/ia-privada-entrega/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/ia-privada-entrega/prompts/romper-solo.md"
+  }
+}

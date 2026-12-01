@@ -1,0 +1,13 @@
+# Las alertas de la pila (vienen dadas; las del despacho completas son las de la estación 7).
+groups:
+  - name: despacho
+    rules:
+      - alert: MotorCaido
+        expr: up{job="motor"} == 0
+        for: 1m
+        labels: {nivel: ahora}
+        annotations: {resumen: "El motor no contesta a Prometheus"}
+      - alert: SigoVivo
+        expr: vector(1)
+        labels: {nivel: latido}
+        annotations: {resumen: "Prometheus y Alertmanager están vivos"}

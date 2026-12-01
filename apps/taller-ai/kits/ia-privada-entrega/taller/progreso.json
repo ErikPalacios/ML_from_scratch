@@ -1,0 +1,202 @@
+{
+  "estacion": "ia-privada-entrega",
+  "rondas": {
+    "guiado": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null
+    },
+    "solo": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null,
+      "pistas": 0
+    },
+    "romper_ayuda": {
+      "estado": "en_curso",
+      "fallas": [
+        {
+          "id": "usb-danado",
+          "inicio": "2026-12-01T14:10:11-06:00",
+          "fin": "2026-12-01T14:10:56-06:00",
+          "minutos": 0.7,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        },
+        {
+          "id": "otra-llave",
+          "inicio": "2026-12-01T14:12:12-06:00",
+          "fin": "2026-12-01T14:12:53-06:00",
+          "minutos": 0.7,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        },
+        {
+          "id": "latest-a-mano",
+          "inicio": "2026-12-01T14:14:08-06:00",
+          "fin": "2026-12-01T14:16:26-06:00",
+          "minutos": 2.3,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        },
+        {
+          "id": "baja-de-internet",
+          "inicio": "2026-12-01T14:17:41-06:00",
+          "fin": "2026-12-01T14:18:23-06:00",
+          "minutos": 0.7,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        },
+        {
+          "id": "sin-anterior",
+          "inicio": "2026-12-01T14:19:35-06:00",
+          "fin": "2026-12-01T14:23:24-06:00",
+          "minutos": 3.8,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        },
+        {
+          "id": "llave-en-el-paquete",
+          "inicio": "2026-12-01T14:24:33-06:00",
+          "fin": "2026-12-01T14:25:24-06:00",
+          "minutos": 0.8,
+          "pistas": 0,
+          "rendido": false,
+          "aprendi": ""
+        }
+      ]
+    },
+    "romper_solo": {
+      "estado": "pendiente",
+      "fallas": []
+    }
+  },
+  "bitacora": [],
+  "verificaciones": [
+    {
+      "fecha": "2026-12-01T13:58:37-06:00",
+      "pasan": [
+        "mundo",
+        "paquete",
+        "usb",
+        "instalada",
+        "sin_salida"
+      ],
+      "fallan": [
+        "pila"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T13:59:10-06:00",
+      "pasan": [
+        "pila",
+        "rechazos"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-01T14:08:30-06:00",
+      "pasan": [
+        "mundo",
+        "pila",
+        "paquete",
+        "usb",
+        "rechazos",
+        "instalada",
+        "regreso",
+        "gpu"
+      ],
+      "fallan": [
+        "sin_salida"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:09:31-06:00",
+      "pasan": [
+        "mundo",
+        "pila",
+        "paquete",
+        "usb",
+        "rechazos",
+        "instalada",
+        "sin_salida",
+        "regreso",
+        "gpu"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-01T14:10:14-06:00",
+      "pasan": [],
+      "fallan": [
+        "usb"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:12:12-06:00",
+      "pasan": [],
+      "fallan": [
+        "usb"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:14:09-06:00",
+      "pasan": [],
+      "fallan": [
+        "instalada"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:17:42-06:00",
+      "pasan": [],
+      "fallan": [
+        "pila"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:19:35-06:00",
+      "pasan": [],
+      "fallan": [
+        "regreso"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:24:36-06:00",
+      "pasan": [],
+      "fallan": [
+        "pila",
+        "usb"
+      ]
+    },
+    {
+      "fecha": "2026-12-01T14:26:49-06:00",
+      "pasan": [
+        "mundo",
+        "pila",
+        "paquete",
+        "usb",
+        "rechazos",
+        "instalada",
+        "sin_salida",
+        "regreso",
+        "gpu"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-01T14:33:30-06:00",
+      "pasan": [
+        "sin-salida",
+        "gpu",
+        "instalada",
+        "pila"
+      ],
+      "fallan": []
+    }
+  ]
+}

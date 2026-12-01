@@ -1,0 +1,28 @@
+# Paso 1: la pila del despacho, como la arranca el instalador en el servidor (sin internet). La escribes tú.
+#
+# Contrato (lo revisan verificar.py pila y tu instalar.py antes de arrancar nada):
+# - Seis servicios, los de pila/imagenes.yaml: postgres, motor, gateway, rag, prometheus y alertmanager.
+# - Cada image: sale de una variable ${IMG_<SERVICIO>:?mensaje} (si falta, compose se detiene). Esas variables las
+#   escribe tu empacar.py en imagenes.env, cada una con su digest: nombre@sha256:… Nunca una etiqueta sola.
+# - pull_policy: never en todos: si una imagen no está en el servidor, que truene aquí, no que salga a buscarla.
+# - Los pesos van montados de ../modelos (la carpeta del paquete), de solo lectura: el motor en /modelos y el RAG en
+#   /app/modelo. Ningún servicio baja nada al arrancar (ni -hf en el motor, ni pip, ni un modelo de Hugging Face).
+#   El motor: -m /modelos/chat/Qwen3-0.6B-Q8_0.gguf --alias chat-grande --host 0.0.0.0 --port 8080 -c 8192 -np 1
+#   --reasoning off --metrics (su clave llega en LLAMA_API_KEY, de ${SECRETOS}/motor.env).
+# - Los secretos salen de ${SECRETOS} (servidor/secretos/, los crea el instalador en el servidor; nunca viajan):
+#   postgres.env (postgres), motor.env (motor), gateway.env (gateway), rag.env montado en /app/rag.env (rag) y
+#   motor.clave montada en /etc/prometheus/motor.clave (Prometheus la usa para leer /metrics del motor).
+# - El gateway: --config /config/gateway.yaml --port 4000, con ./gateway.yaml montado; y las variables para que no
+#   salga a buscar nada: LITELLM_LOCAL_MODEL_COST_MAP=True, LITELLM_OFFLINE_MODE=true, LITELLM_TELEMETRY_DISABLED=true.
+#   Espera a postgres y al motor sanos (depends_on con condition: service_healthy); el RAG espera al gateway sano.
+# - Volúmenes con nombre para lo que guarda datos: la base (/var/lib/postgresql/data), el índice del RAG
+#   (/app/almacen y /app/indices), Prometheus (/prometheus) y Alertmanager (/alertmanager).
+# - Dos redes: pila (internal: true; el motor y la base viven solo aquí) y oficina (normal; ahí se asoman, con su
+#   puerto publicado, el gateway 4000, el RAG 9932, Prometheus 9090 y Alertmanager 9093). En el despacho, oficina es
+#   la LAN, que tampoco tiene salida a internet.
+# - Healthchecks: el motor y el RAG traen el suyo en la imagen; postgres (pg_isready) y el gateway (GET
+#   /health/liveliness con python3) los pones tú.
+#
+# Pista: un bloque x-comun con lo que repiten todos (pull_policy, restart, networks) y <<: *comun en cada servicio.
+
+services: {}
