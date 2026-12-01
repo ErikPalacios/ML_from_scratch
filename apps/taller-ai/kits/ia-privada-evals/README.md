@@ -24,7 +24,7 @@ python mundo/api.py arrancar           # tu API, en la zona
 python verificar.py mundo despacho
 ```
 
-Necesitas Python 3.10 a 3.15, Docker Desktop abierto (para Postgres) e internet solo para instalar y bajar los modelos. Los tres motores, el gateway y la API juntos usan ≈ 7 GB de memoria (medido en una Mac con 16 GB). Después abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
+Necesitas Python 3.10 a 3.15, Docker Desktop abierto (para Postgres) e internet solo para instalar y bajar los modelos. Los pesos de los tres motores son 4.6 GB; con el gateway y la API, el RSS medido fue ≈ 5.1 GB en una Mac con 16 GB (macOS comprime y saca de la memoria los pesos del motor que no se usa). Cierra lo que no uses. Después abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
 
 ## Qué hay aquí
 
