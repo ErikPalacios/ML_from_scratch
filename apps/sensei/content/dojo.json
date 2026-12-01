@@ -248,14 +248,16 @@
           "id": "rag",
           "titulo": "Tu RAG, al despacho",
           "etapa": "datos",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/rag/"
         },
         {
           "num": 6,
           "id": "evals",
           "titulo": "El gate, con el modelo propio",
           "etapa": "modelo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/evals/"
         },
         {
           "num": 7,

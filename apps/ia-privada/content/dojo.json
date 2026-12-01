@@ -63,8 +63,8 @@
       "sale": "el RAG del entrenamiento RAG en el servidor del despacho, sin internet, con el modelo propio",
       "etapa": "datos",
       "donde": "mac",
-      "lista": false,
-      "url": null
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/rag/"
     },
     {
       "num": 6,
@@ -73,8 +73,8 @@
       "sale": "el mismo golden set contra el modelo del despacho, y guardrails para que nada salga de su red",
       "etapa": "modelo",
       "donde": "mac",
-      "lista": false,
-      "url": null
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/evals/"
     },
     {
       "num": 7,
