@@ -80,18 +80,18 @@ EOF
 confirma_tope() {
   sed -n "/^juez:/,/^gate:/p" config.yaml
   echo "--- el gate de grande-1, otra vez:"
-  python pipeline/gate.py grande-1 | grep -E "^. juez|^PASA|^BLOQUEA"
+  python pipeline/gate.py grande-1 | grep -E "^(✓|✗) juez|^PASA|^BLOQUEA"
 }
 confirma_caido() {
   python mundo/motores.py estado
   echo "--- el examen nocturno corre igual:"
-  python mundo/red.py correr -- python pipeline/gate.py examen caido-1 | grep -E "^. (modelo|exactitud|citas)|^PASA|^BLOQUEA"
+  python mundo/red.py correr -- python pipeline/gate.py examen caido-1 | grep -E "^(✓|✗) (modelo|exactitud|citas)|^PASA|^BLOQUEA"
 }
 confirma_fuente() {
   grep -n "revisar_fuentes" config.yaml
   python pipeline/preguntar.py --persona elena.cruz@marketplace.test "¿En cuánto tiempo se reembolsa un cobro duplicado?" | tail -3
   echo "--- el examen:"
-  python mundo/red.py correr -- python pipeline/gate.py examen fuente-1 | grep -E "^. (red|modelo|exactitud)|^PASA|^BLOQUEA"
+  python mundo/red.py correr -- python pipeline/gate.py examen fuente-1 | grep -E "^(✓|✗) (red|modelo|exactitud)|^PASA|^BLOQUEA"
 }
 
 # probar.sh terminó con el esqueleto (reiniciar.py): la solución de vuelta y el estado del final del guiado (sus
