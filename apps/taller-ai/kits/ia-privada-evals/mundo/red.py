@@ -1,6 +1,6 @@
 """La zona del despacho: correr algo sin salida a internet, probar que la pared está y ver lo que anotó el registro.
 
-    python mundo/red.py correr -- python pipeline/medir.py   # cualquier comando, dentro de la zona
+    python mundo/red.py correr -- python pipeline/gate.py examen grande-1   # cualquier comando, dentro de la zona
     python mundo/red.py probar                                 # desde la zona: huggingface.co y 1.1.1.1 tienen que fallar
     python mundo/red.py salidas                                # lo que anotó el registro de Python (.taller/salidas.log)
 

@@ -1,5 +1,5 @@
 {
-  "estacion": "ia-privada-rag",
+  "estacion": "ia-privada-evals",
   "rondas": {
     "guiado": { "estado": "pendiente", "inicio": null, "fin": null },
     "solo": { "estado": "pendiente", "inicio": null, "fin": null, "pistas": 0 },

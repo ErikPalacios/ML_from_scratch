@@ -25,7 +25,7 @@ Contrato (todo sale de la sección gate de config.yaml):
                 EXCEPCIÓN: d["excepcion"] la guarda y la decisión lo dice. El tope del despacho (juez.falso_pase_max)
                 no se toca: la excepción es otra línea, escrita, con su porqué.
     permisos    fugas de la candidata ≤ gate.fugas_max (0: una sola bloquea)
-    red, modelo las de reglas_despacho.evaluar(candidata, base) (paso 4), en su orden
+    red, modelo, citas  las de reglas_despacho.evaluar(candidata, base) (paso 4), en su orden
     recall      recall de la candidata ≥ gate.recall_min, y no inferior a la base con gate.margen
     exactitud   las correctas (juicio.jsonl) no inferiores a la base con gate.margen, y la caída observada ≤ gate.caida_max
   pasa = todas pasan. d["info"] trae el primer token (p50 y p95) de la base y de la candidata: se muestra, pero no

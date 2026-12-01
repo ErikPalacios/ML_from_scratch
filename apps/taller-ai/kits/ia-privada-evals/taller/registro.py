@@ -12,7 +12,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-ESTACION = "ia-privada-rag"
+ESTACION = "ia-privada-evals"
 PROGRESO = Path(__file__).resolve().parent / "progreso.json"
 MAX_VERIFICACIONES = 30   # el tablero solo necesita las últimas
 RONDA_DE_ROMPER = {True: "romper_ayuda", False: "romper_solo"}   # romper.py --mostrar es la ronda con ayuda

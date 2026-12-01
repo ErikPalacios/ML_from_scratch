@@ -1,5 +1,10 @@
-# Paso 1: el gateway del despacho. Tu RAG pide un nombre (chat-grande); el gateway decide a qué motor va, reintenta
-# y, si el motor no está, pasa al respaldo. Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.
+# El gateway del despacho, como lo dejó la estación 5: tu RAG pide un nombre (chat-grande); el gateway decide a qué
+# motor va, reintenta y, si el motor no está, pasa al respaldo. Ningún secreto aquí: os.environ/NOMBRE los lee de
+# gateway.env.
+# Paso 1 de esta estación (lo revisa verificar.py gateway): agrega a model_list el juez del examen, una vez:
+#   model_name juez → openai/<JUEZ_ALIAS de motores.env> en http://127.0.0.1:8105/v1, api_key: os.environ/VLLM_CLAVE,
+#   model_info con id: juez, max_input_tokens y su huella: archivo y sha256 (los del juez en mundo/modelos.json).
+#   Sin respaldo: ni en fallbacks ni en ningún default_fallbacks. Después: python mundo/gateway.py arrancar.
 
 model_list:
   # chat-grande: el modelo propio del despacho (en el dojo, Qwen3 1.7B en llama-server; en el despacho, Qwen3 32B).
@@ -15,7 +20,6 @@ model_list:
   - model_name: chat-chico
     litellm_params: {model: openai/qwen3-0.6b, api_base: http://127.0.0.1:8104/v1, api_key: os.environ/VLLM_CLAVE}
     model_info: {id: chico, max_input_tokens: 8192}
-
 router_settings:
   num_retries: 2                                # si el motor no contesta, lo intenta otra vez (escrito: no te fíes del valor por omisión)
   allowed_fails: 3                              # más de 3 fallas en poco tiempo...

@@ -4,10 +4,12 @@ modelo/
 cache/
 indices/
 resultados/
+corridas/
 .taller/
 .respaldo/
 .venv/
 __pycache__/
 *.pyc
-# secretos de práctica: la clave de tu RAG y la sal de los seudónimos
+# secretos de práctica: la clave de tu RAG (y la sal de los seudónimos) y la del juez
 rag.env
+juez.env
