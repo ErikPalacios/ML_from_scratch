@@ -3,10 +3,7 @@
   "terminos": [
     {
       "id": "tpot",
-      "termino": "TPOT (tiempo por token de salida)",
-      "en": "time per output token",
-      "corto": "El tiempo promedio entre token y token de una respuesta, sin contar el primero: (latencia total − TTFT) ÷ (tokens de salida − 1).",
-      "largo": "Se calcula una vez por respuesta y después se juntan las de todas las preguntas (así lo hace `vllm bench serve`). Su inverso son los tokens por segundo que recibe cada persona. Sube cuando hay más conversaciones a la vez, porque cada paso de [[decode|decode]] tiene que leer el KV cache de todas.",
+      "de_sensei": "tpot",
       "ejemplo": "Una respuesta del despacho de 500 tokens que termina a los 27 s con [[ttft|TTFT]] de 2 s: (27 − 2) ÷ 499 ≈ 50 ms, o sea 20 tokens por segundo.",
       "ver": [
         "itl"
@@ -57,10 +54,7 @@
     },
     {
       "id": "slo",
-      "termino": "SLO (objetivo de nivel de servicio)",
-      "en": "service level objective",
-      "corto": "La promesa de servicio escrita en números medibles, con su percentil: por ejemplo, TTFT ≤ 2 s en el p95.",
-      "largo": "En un LLM que conversa hay dos promesas por respuesta: qué tan pronto empieza ([[ttft|TTFT]]) y qué tan rápido escribe ([[tpot|TPOT]]). Se escriben en percentiles altos (p95, p99) porque el promedio esconde a quien le fue mal. Un SLO es interno; el contrato con penalizaciones es otra cosa (un SLA), que se ve en una lección posterior.",
+      "de_sensei": "slo",
       "ejemplo": "El despacho: [[ttft|TTFT]] ≤ 2 s en el p95 y ≥ 20 tokens por segundo por persona, o sea TPOT ≤ 50 ms.",
       "ver": [
         "goodput"
@@ -70,11 +64,7 @@
     },
     {
       "id": "goodput",
-      "termino": "Goodput",
-      "en": "goodput",
-      "corto": "El throughput que sí cuenta: las peticiones por segundo que terminan cumpliendo **todas** sus promesas de latencia.",
-      "largo": "Hay dos versiones. En una prueba, `vllm bench serve --goodput` cuenta una petición como buena solo si cumple cada SLO que le das y reporta las buenas por segundo. Como medida de capacidad, DistServe (OSDI 2024) lo define como la tasa de llegada más alta, por GPU, a la que una fracción pedida de las peticiones (por ejemplo, 90 %) cumple sus objetivos de [[ttft|TTFT]] y de TPOT. Un servidor puede tener mucho throughput y casi cero goodput.",
-      "analogia": "Las pizzas por hora que llegan calientes y a tiempo, no las que salen del horno. **Dónde se rompe:** una pizza fría todavía se come; una respuesta que tarda 60 s en empezar, muchas veces ya nadie la lee.",
+      "de_sensei": "goodput",
       "ejemplo": "L40S con Llama 3.1 8B en BF16 y 200 conversaciones a la vez: 1,619 tokens/s de throughput, pero con [[ttft|TTFT]] de 64 s su goodput contra una promesa de 2 s es casi cero.",
       "ver": [
         "slo",
@@ -82,6 +72,21 @@
       ],
       "leccion": "concurrencia",
       "sensei": "latencia"
+    },
+    {
+      "id": "percentil",
+      "de_sensei": "percentil",
+      "ejemplo": "La promesa del despacho se escribe en el p95: TTFT ≤ 2 s para 95 de cada 100 preguntas de la hora pico.",
+      "leccion": "concurrencia"
+    },
+    {
+      "id": "throughput",
+      "de_sensei": "throughput",
+      "ejemplo": "Una L40S con Llama 3.1 8B en FP8 y 100 conversaciones a la vez escribe 2,869 tokens por segundo en total, 29 para cada persona.",
+      "ver": [
+        "throughput-de-tokens"
+      ],
+      "leccion": "concurrencia"
     }
   ]
 }

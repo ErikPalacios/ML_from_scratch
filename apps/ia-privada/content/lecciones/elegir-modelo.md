@@ -4,13 +4,14 @@ en: Choosing a model for the task
 subtitulo: Cómo leer el nombre de un modelo abierto, qué compra cada tamaño, qué cuesta pensar, qué mide de verdad un benchmark y cómo un despacho llega de decenas de candidatos a uno solo con filtros duros y su propio examen.
 pregunta: Hay decenas de modelos abiertos y cada uno dice ser el mejor en su tabla. ¿Cómo elijo el que conviene para mi tarea, mi GPU y mi idioma?
 sensei: llms, ruido
+atlas: llm-decoder, llm-inferencia
 ---
 
 :::idea
-No existe «el mejor modelo»: existe el mejor para tu tarea, tu licencia, tu GPU y tu idioma. Primero se descarta lo que no puede servir (filtros duros que se contestan con sí o no), después se ordena lo que queda con benchmarks leídos con su ruido, y al final decide un examen con preguntas de tu propia tarea. La lista de modelos cambia cada pocos meses; el método no.
+No existe «el mejor modelo»: existe el mejor para tu tarea, tu licencia, tu [[gpu|GPU]] y tu idioma. Primero se descarta lo que no puede servir (filtros duros que se contestan con sí o no), después se ordena lo que queda con benchmarks leídos con su ruido, y al final decide un examen con preguntas de tu propia tarea. La lista de modelos cambia cada pocos meses; el método no.
 :::
 
-Esta lección sigue a **el despacho**, un ejemplo ficticio que usamos en toda la app: un despacho de abogados en la Ciudad de México con 200 abogados y asistentes que quiere preguntarle a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Trabaja en español (con algunos contratos en inglés), y cada pregunta lleva ≈ 6,000 tokens de entrada y ≈ 500 de respuesta. Diseña para 8 conversaciones a la vez de hasta 8,192 tokens cada una, y quiere que el modelo [[ttft|empiece a contestar en ≤ 2 s]] y escriba al menos a 20 tokens por segundo para cada persona. Su candidato de hoy es **Qwen3 32B en INT4 de AWQ**. Por memoria, las 8 conversaciones caben en una GPU NVIDIA L40S de 48 GB: 38.50 GB de los 43.2 útiles, como calcula la [herramienta de VRAM](/herramientas/vram/). Pero caber no es atenderlas bien: leer los 6,000 tokens de una pregunta ya le toma a la L40S ≈ 2.2–2.4 s, y la cuenta completa de velocidad pide **3 L40S**. Esa diferencia entre «cabe» y «se atiende bien» va a pesar al elegir modelo.
+Esta lección sigue a **el despacho**, un ejemplo ficticio que usamos en toda la app: un despacho de abogados en la Ciudad de México con 200 abogados y asistentes que quiere preguntarle a sus 30,000 expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Trabaja en español (con algunos contratos en inglés), y cada pregunta lleva ≈ 6,000 [[token|tokens]] de entrada y ≈ 500 de respuesta. Diseña para 8 [[concurrencia|conversaciones a la vez]] de hasta 8,192 tokens cada una, y quiere que el modelo [[ttft|empiece a contestar en ≤ 2 s]] y escriba al menos a 20 tokens por segundo para cada persona. Su candidato de hoy es **Qwen3 32B en INT4 de AWQ**. Por memoria, las 8 conversaciones caben en una GPU NVIDIA L40S de 48 GB: 38.50 GB de los 43.2 útiles, como calcula la [herramienta de VRAM](/herramientas/vram/). Pero caber no es atenderlas bien: leer los 6,000 tokens de una pregunta ya le toma a la L40S ≈ 2.2–2.4 s, y la cuenta completa de velocidad pide **3 L40S**. Esa diferencia entre «cabe» y «se atiende bien» va a pesar al elegir modelo.
 
 Ya sabes, de [Transformers y LLMs](https://sensei.trueml.app/llms/), qué es un token, qué son los [[pesos]], qué es una mezcla de expertos y cómo un modelo base se vuelve asistente. Aquí no se repite: se usa para **elegir**. Y de [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/) basta recordar una idea: un porcentaje medido con pocas muestras se mueve mucho.
 
@@ -22,7 +23,7 @@ Cada semana alguien publica «el mejor modelo abierto». Cada ficha trae una tab
 
 Elegir un modelo se parece más a contratar a una persona que a comprar el coche más rápido. Importa que sepa hacer el trabajo, que el contrato sea legal, que quepa en tu nómina y que hable tu idioma. Un currículum brillante en otra especialidad dice poco.
 
-Para el despacho, «la tarea» es concreta: leer 5 fragmentos de expediente, contestar en español jurídico y **citar el documento y la página** de donde sale cada dato. Eso no es resolver problemas de olimpiada de matemáticas, que es lo que miden varios de los benchmarks más citados de 2026.
+Para el despacho, «la tarea» es concreta: leer 5 [[chunk|fragmentos]] de expediente, contestar en español jurídico y **citar el documento y la página** de donde sale cada dato. Eso no es resolver problemas de olimpiada de matemáticas, que es lo que miden varios de los benchmarks más citados de 2026.
 
 Hay cuatro restricciones que ningún puntaje compensa:
 
@@ -78,10 +79,10 @@ Cada pieza del nombre contesta una pregunta distinta: de qué familia y generaci
 - **Cómo se ajustó: Instruct.** «Base» es el modelo sin ajustar; «Instruct» (o «-it» en Gemma) sigue instrucciones; «Thinking» piensa antes de contestar. Si no dice nada, lee la ficha: Qwen3 32B es un solo modelo que hace las dos cosas con un interruptor.
 - **Revisión: 2507.** Año y mes: julio de 2025. El mismo modelo puede tener varias revisiones con comportamiento distinto; la de julio separó en dos archivos lo que en abril era uno solo.
 
-A veces el nombre trae un sufijo más, como «-AWQ», «-FP8» o «-GGUF»: es un formato de cuantización, el mismo modelo guardado con menos bits. Lo ves a fondo en la lección «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)».
+A veces el nombre trae un sufijo más, como «-AWQ», «-FP8» o «-GGUF»: es un formato de [[cuantizacion|cuantización]], el mismo modelo guardado con menos bits. Lo ves a fondo en la lección «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)».
 
 :::ojo
-El nombre no es una ficha técnica. «20b» en gpt-oss-20b son 20.9 mil millones; «Qwen3-32B» son 32.76. Para las cuentas de memoria usa el número exacto de la API de Hugging Face o del config.json, como hace la herramienta de VRAM.
+El nombre no es una ficha técnica. «20b» en gpt-oss-20b son 20.9 mil millones; «Qwen3-32B» son 32.76. Para las cuentas de memoria usa el número exacto de la API de Hugging Face o del config.json, como hace la herramienta de [[vram|VRAM]].
 :::
 
 ## Tamaños: qué compra cada escalón {Sizes: what each step buys}
@@ -90,7 +91,7 @@ Más parámetros compran, en general, más conocimiento y mejor razonamiento. Ta
 
 ### Lo que cuesta en memoria
 
-La cuenta corta de los pesos es parámetros por bytes por parámetro. Con 4 bits de AWQ hay que sumar la escala de cada grupo y las [[tablas-de-tokens|tablas de tokens]] en 16 bits; la [herramienta de VRAM](/herramientas/vram/) hace la cuenta exacta. Para comparar tamaños basta la corta:
+La cuenta corta de los pesos es parámetros por bytes por parámetro. Con 4 bits de [[awq|AWQ]] hay que sumar la escala de cada grupo y las [[tablas-de-tokens|tablas de tokens]] en 16 bits; la [herramienta de VRAM](/herramientas/vram/) hace la cuenta exacta. Para comparar tamaños basta la corta:
 
 :::formula Memoria de los pesos, cuenta corta
 W ≈ P × frac{bits}{8}
@@ -99,7 +100,7 @@ W ≈ P × frac{bits}{8}
 - W: lo que ocupan los pesos, en GB; la cuenta exacta suma de 1 a 3 GB por las tablas de tokens en 16 bits
 :::
 
-| Escalón | Ejemplo | BF16 | FP8 | 4 bits (corta) |
+| Escalón | Ejemplo | [[bf16\|BF16]] | [[fp8\|FP8]] | 4 bits (corta) |
 |---|---|---|---|---|
 | ≈ 8 mil millones | Llama 3.1 8B | 16.1 GB | 8.0 GB | ≈ 4.2 GB |
 | ≈ 24 mil millones | Mistral Small 3.2 24B | 48.0 GB | 24.0 GB | ≈ 12.5 GB |
@@ -367,7 +368,7 @@ Pon dos puntajes y el tamaño de cada examen. La última fila dice cuántas preg
 :::
 
 :::nota Si los dos modelos contestan las mismas preguntas
-La fórmula de arriba trata los dos exámenes como independientes. Cuando los dos modelos contestan exactamente las mismas preguntas, se puede comparar pregunta por pregunta (una prueba pareada) y se distingue un poco mejor. Lo ves en la sección «¿Es real una mejora de 0.2 puntos?» de [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/).
+La fórmula de arriba trata los dos exámenes como independientes. Cuando los dos modelos contestan exactamente las mismas preguntas, se puede comparar pregunta por pregunta (una [[prueba-pareada|prueba pareada]]) y se distingue un poco mejor. Lo ves en la sección «¿Es real una mejora de 0.2 puntos?» de [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/).
 :::
 
 ## Contaminación y saturación {Contamination and saturation} [extra]
@@ -390,7 +391,7 @@ La defensa son los benchmarks **con fecha** o **renovados**: LiveCodeBench usa p
 
 Un [[saturacion|benchmark saturado]] ya no separa a los buenos. MMLU es el caso clásico: gpt-oss-120b saca 90.0 (su paper), y la revisión a mano de MMLU-Redux encontró errores en ≈ 6.5 % de las preguntas de MMLU, y en 57 % de las de virología. Sobre ≈ 90 % ya se compite contra etiquetas mal puestas.
 
-En MMLU-Redux, Qwen3.6 27B saca 93.5 y Gemma 4 31B 93.7 (tabla de Qwen). Esa diferencia de 0.2 no dice nada. Por eso las fichas de 2026 casi no reportan MMLU clásico y se movieron a MMLU-Pro, GPQA y pruebas de agentes (el modelo usa herramientas por su cuenta para terminar una tarea), que también se saturarán.
+En MMLU-Redux, Qwen3.6 27B saca 93.5 y Gemma 4 31B 93.7 (tabla de Qwen). Esa diferencia de 0.2 no dice nada. Por eso las fichas de 2026 casi no reportan MMLU clásico y se movieron a MMLU-Pro, GPQA y pruebas de [[agente|agentes]] (el modelo usa herramientas por su cuenta para terminar una tarea), que también se saturarán.
 
 :::analogia El examen que circula
 Un examen de admisión que lleva años circulando en fotocopias: los alumnos sacan cada vez más, pero no saben más. La universidad lo cambia (un benchmark nuevo), y el ciclo vuelve a empezar.
@@ -445,11 +446,11 @@ Lo que tu examen ve y un benchmark no:
 
 Y lo que no ve: con 200 preguntas, un puntaje de 85 % trae ±4.9 puntos de ruido, y dos modelos tienen que estar a ≈ 7 puntos para distinguirse. Por eso el examen propio sirve para **descartar los que fallan** en tu tarea y para encontrar diferencias grandes, no para decidir entre dos que empatan. Cuando empatan, decide otra cosa: la velocidad, la memoria, lo que ya funciona.
 
-Cómo armar ese examen sin que te engañe (cuántas preguntas, cómo calificar respuestas abiertas, cómo usar otro LLM como calificador y cómo evitar que el examen se cuele al prompt) lo ves a fondo en la lección «[Demostrar que el modelo abierto sirve](/evals/)», del módulo de evals.
+Cómo armar ese examen sin que te engañe (cuántas preguntas, cómo calificar respuestas abiertas, cómo usar otro LLM como calificador y cómo evitar que el examen se cuele al prompt) lo ves a fondo en la lección «[Demostrar que el modelo abierto sirve](/evals/)», del módulo de [[eval|evals]].
 
 ## Elegir para el despacho, paso a paso {Choosing for the law firm, step by step}
 
-Ahora sí, el método completo con los números del despacho: 8 conversaciones de 8,192 tokens, 2 GB de programa, español, y su modelo de referencia, Qwen3 32B en INT4 de AWQ. El filtro de memoria se hace contra una L40S de 48 GB (43.2 GB útiles con 10 % de margen): es la pregunta «¿cabe en una GPU?». Cuántas GPUs hacen falta para atender bien a todos es otra cuenta, la de velocidad, que con Qwen3 32B da 3 L40S.
+Ahora sí, el método completo con los números del despacho: 8 conversaciones de 8,192 tokens, 2 GB de programa, español, y su modelo de referencia, Qwen3 32B en [[int4|INT4]] de AWQ. El filtro de memoria se hace contra una L40S de 48 GB (43.2 GB útiles con 10 % de margen): es la pregunta «¿cabe en una GPU?». Cuántas GPUs hacen falta para atender bien a todos es otra cuenta, la de velocidad, que con Qwen3 32B da 3 L40S.
 
 :::diagrama elegir-modelo-embudo
 Toca cada caja para ver qué pregunta hace, o usa «Recorrer» para seguir al despacho de los cientos de modelos al elegido.

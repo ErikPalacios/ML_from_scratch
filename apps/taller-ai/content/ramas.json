@@ -82,7 +82,8 @@
         { "num": 7, "id": "observabilidad", "titulo": "Observabilidad y fallas", "sale": "Prometheus, alertas probadas con promtool, la pregunta de prueba del SLA y un simulacro que mide cuánto tarda cada aviso", "etapa": "monitoreo", "donde": "mac-gpu" },
         { "num": 8, "id": "entrega", "titulo": "Entrega sin internet", "sale": "un paquete firmado (imágenes por digest, pesos con su sha256) que se instala sin internet, se prueba y regresa solo a la versión anterior", "etapa": "contenedor", "donde": "mac-gpu" }
       ],
-      "entrenamiento": "IA Privada"
+      "entrenamiento": "IA Privada",
+      "teoria": { "nombre": "IA Privada", "url": "https://ia.trueml.app", "texto": "La teoría de esta rama vive en IA Privada, la app de TrueML para llevar modelos abiertos al hardware de una empresa: 21 lecciones, calculadoras de VRAM, velocidad, sizing y costo, y 6 casos resueltos (el despacho es el primero). Cada estación dice al final qué lecciones son su teoría." }
     }
   ]
 }

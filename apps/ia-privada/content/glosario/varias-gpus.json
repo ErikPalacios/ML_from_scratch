@@ -1,6 +1,6 @@
 { "terminos": [
-  { "id": "paralelismo", "termino": "Paralelismo (con varias GPUs)", "en": "parallelism",
-    "corto": "Hacer que varias GPUs trabajen a la vez para servir un modelo: con copias completas, o partiendo el modelo por matrices, por capas o por expertos.",
+  { "id": "paralelismo", "distinto_de_sensei": "paralelismo", "termino": "Paralelismo (con varias GPUs)", "en": "parallelism",
+    "corto": "Con varias GPUs, no entre los núcleos de un programa: hacer que varias GPUs trabajen a la vez para servir un modelo, con copias completas o partiendo el modelo por matrices, por capas o por expertos.",
     "largo": "Para LLMs hay cuatro formas: [[replica|réplicas]] ([[data-parallel|data parallel]]), [[tensor-parallel|tensor parallel]], [[pipeline-parallel|pipeline parallel]] y [[expert-parallel|expert parallel]]. Se combinan. Lo que las distingue es qué viaja entre las GPUs y cuántas veces por token: nada en las réplicas, dos [[all-reduce|all-reduce]] por capa en tensor parallel, un vector por frontera en pipeline parallel y un [[all-to-all|all-to-all]] por capa MoE en expert parallel.",
     "ejemplo": "El despacho sirve Qwen3 32B en 3 L40S como 3 réplicas; Llama 3.3 70B, que no cabe en una, iría en tensor parallel de 2.",
     "ver": ["replica", "tensor-parallel", "pipeline-parallel", "expert-parallel"],
@@ -79,5 +79,6 @@
     "largo": "En entrenamiento, un lote fijo se parte en micro-batches a voluntad. Al servir un LLM, son grupos de conversaciones en vuelo a la vez, que el [[batching-continuo|batching continuo]] va metiendo a la tubería. Cuantos más hay, más chica la [[burbuja-de-pipeline|burbuja]].",
     "ejemplo": "Con 3 etapas y 4 micro-batches, la burbuja es 2 ÷ 6 ≈ 33 %.",
     "ver": ["burbuja-de-pipeline", "pipeline-parallel", "batch"],
-    "leccion": "varias-gpus" }
+    "leccion": "varias-gpus" },
+  { "id": "nvlink", "de_sensei": "nvlink", "ejemplo": "Las L40S no tienen NVLink: en tensor parallel de 2, sus resultados de cada capa viajan por PCIe.", "ver": ["tensor-parallel", "pcie"],"leccion": "varias-gpus" }
 ]}

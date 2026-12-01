@@ -176,7 +176,7 @@
         },
         "taller": {
           "cuenta": "20 preguntas cortas por el gateway, en tu Mac",
-          "valor": "p50 ≈ 7.4 ms, máx 10.3 ms (LiteLLM de verdad en una Mac: este sí es un número medido)"
+          "valor": "p50 ≈ 7.4 ms, máx 10.3 ms según su propio encabezado (LiteLLM de verdad en una Mac: este sí es un número medido; medido desde afuera, en la estación 5, el gateway agregó ≈ 70 ms al primer token)"
         },
         "decide": "Junto a un prefill de ≈ 2.4 s, lo del gateway es chico; contra un presupuesto de 20 ms, no. Se mide en el servidor del despacho antes de prometerlo, y la primera pregunta después de arrancar es más lenta (en el dojo, 80 ms).",
         "conceptos": [
@@ -1081,7 +1081,7 @@
     "Un registro con una fila por pregunta (quién, cuánto, qué copia) sin el texto."
   ],
   "repaso": {
-    "memo": "<b>Una sola puerta delante de los modelos: nombres en vez de motores, una clave por app, la cuota por persona en tokens, un reparto elegido con datos, reintentos y respaldo dentro de la red, y un registro sin texto.</b> En el dojo (LiteLLM de verdad, motores simulados): la cuota de la ficha (936 tokens por minuto) no deja pasar ni una pregunta si se escribe como ventana; como cubeta de 19,500 pasan 2 seguidas y luego 429, y lo sostenido va en un presupuesto de 56,160 tokens por hora. En la hora pico, al azar el TTFT p95 salió 3.87 s (máx 5.05 s) y con least-busy 4.09 s (máx 4.38 s). El gateway agrega ≈ 7.4 ms en una Mac.",
+    "memo": "<b>Una sola puerta delante de los modelos: nombres en vez de motores, una clave por app, la cuota por persona en tokens, un reparto elegido con datos, reintentos y respaldo dentro de la red, y un registro sin texto.</b> En el dojo (LiteLLM de verdad, motores simulados): la cuota de la ficha (936 tokens por minuto) no deja pasar ni una pregunta si se escribe como ventana; como cubeta de 19,500 pasan 2 seguidas y luego 429, y lo sostenido va en un presupuesto de 56,160 tokens por hora. En la hora pico, al azar el TTFT p95 salió 3.87 s (máx 5.05 s) y con least-busy 4.09 s (máx 4.38 s). El encabezado del gateway dice que agrega ≈ 7.4 ms en una Mac; medido desde afuera (estación 5), fueron ≈ 70 ms.",
     "trampa": "Lo que funciona sin dar error y está mal: la maestra en una app, un respaldo a internet que nadie usa todavía, una copia caída que los reintentos esconden, un registro que guarda el texto «solo esta semana», un timeout de API web que manda las respuestas largas al modelo chico, y copiar el número de la ficha al campo que se llama igual. Lo que los atrapa: probar del lado de «sin permiso», leer /health y no solo liveliness, y mirar los encabezados x-litellm-… de cada respuesta.",
     "entrevista": [
       {

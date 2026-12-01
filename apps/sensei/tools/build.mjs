@@ -5,7 +5,7 @@
 //   glosario/index.html   todos los conceptos, con buscador
 //   repaso/index.html     tarjetas del glosario con repetición espaciada (Leitner, 5 cajas); sus datos en
 //                         repaso/tarjetas.json y su lógica en site/repaso.js. Funciona sin conexión.
-//   que-sigue/index.html  «¿Qué sigue después de Sensei?»: el Dojo y la Ronda de Diseño. Es el único lugar del sitio que
+//   que-sigue/index.html  «¿Qué sigue después de Sensei?»: el Dojo, la Ronda de Diseño e IA Privada. Es el único lugar del sitio que
 //                         los nombra (y el cierre de una lección, con su estación del Dojo); las lecciones no.
 //   indice.json           lo que busca el buscador de la barra lateral (lecciones y conceptos)
 //   sw.js, sensei.css…    modo sin conexión, estilos y el motor de diagramas de la Ronda
@@ -310,7 +310,7 @@ function paginaLeccion(l) {
     <button type="button" class="btn c-leida" data-leida="${l.id}" aria-pressed="false"><span class="no">Marcar como leída</span><span class="si">Leída ✓</span></button>
     ${l.conceptos.length ? `<a class="c-repaso" href="/repaso/?l=${l.id}">${ICO.tarjetas}<span>${l.conceptos.length === 1 ? 'Repasar el concepto de esta lección con tarjetas' : `Repasar los ${l.conceptos.length} conceptos de esta lección con tarjetas`}</span></a>` : ''}
     ${siguiente ? `<a class="card${siguiente.lista ? '' : ' card--pronto'}" href="${siguiente.lista ? siguiente.url : '/#temario'}"><span class="lbl">Sigue · ${siguiente.n}</span><b>${esc(siguiente.titulo)}</b><span class="txt">${siguiente.lista ? esc(siguiente.modulo.titulo) : `Próximamente · ${esc(siguiente.modulo.titulo)} (fase ${siguiente.modulo.fase})`}</span></a>` : ''}
-    ${siguiente ? '' : `<a class="card card--ronda" href="/que-sigue/"><span class="lbl">Terminaste el curso</span><b>¿Qué sigue después de Sensei?</b><span class="txt">Practicar con código y defender el diseño en una entrevista.</span></a>`}
+    ${siguiente ? '' : `<a class="card card--ronda" href="/que-sigue/"><span class="lbl">Terminaste el curso</span><b>¿Qué sigue después de Sensei?</b><span class="txt">Practicar con código, defender el diseño en una entrevista y llevar los LLMs a hardware propio.</span></a>`}
     ${est ? `<a class="card card--dojo" href="${est.url || SITIO.dojo}"><span class="lbl">Practícalo con código</span><b>Estación ${est.num} del Dojo: ${esc(est.titulo)}</b><span class="txt">${est.lista ? 'El Dojo es la parte de TrueML donde construyes, rehaces y rompes cada pieza del sistema de Alba con Claude Code.' : 'El Dojo es la parte de TrueML donde practicas con código. Esta estación todavía no está lista.'}</span></a>` : ''}
     ${anterior ? `<a class="c-ant" href="${anterior.url}">← ${anterior.n} · ${esc(anterior.titulo)}</a>` : ''}
   </section>
@@ -376,7 +376,7 @@ ${seccionVideo()}
   <h2 id="h-temario">Temario</h2>
   <p>Primero el mapa. Luego los cimientos de verdad: lo básico de ML, los números, la computadora, la red, los datos, las herramientas, la nube y la seguridad. Al final, una lección por cada una de las 12 estaciones del sistema de Alba, la empresa que seguimos en todo el curso. Las que todavía no están dicen en qué fase llegan.</p>
   <ol class="mods">${mods}</ol>
-  <a class="card card--ronda" href="/que-sigue/"><span class="lbl">Al terminar</span><b>¿Qué sigue después de Sensei?</b><span class="txt">Las dos herramientas de TrueML para practicar lo que aprendiste y defenderlo en una entrevista.</span></a>
+  <a class="card card--ronda" href="/que-sigue/"><span class="lbl">Al terminar</span><b>¿Qué sigue después de Sensei?</b><span class="txt">Las herramientas de TrueML para practicar lo que aprendiste, defenderlo en una entrevista y llevarlo al hardware de una empresa.</span></a>
 </section>
 <section class="home-sec" aria-labelledby="h-como">
   <h2 id="h-como">Cómo se lee</h2>
@@ -441,7 +441,7 @@ function paginaQueSigue() {
   <p class="eyebrow">Después del curso</p>
   <h1 class="phead__title" id="titulo">¿Qué sigue después de ${esc(SITIO.nombre)}?</h1>
   <p class="phead__en">What comes after ${esc(SITIO.nombre)}</p>
-  <p class="phead__summary">${esc(SITIO.nombre)} es la teoría: qué es cada pieza, por qué existe y cómo se calcula. TrueML tiene dos herramientas más para lo que sigue: el Dojo, para practicarlo con código, y la Ronda de Diseño, para defender el diseño completo en una entrevista.</p>
+  <p class="phead__summary">${esc(SITIO.nombre)} es la teoría: qué es cada pieza, por qué existe y cómo se calcula. TrueML tiene tres herramientas más para lo que sigue: el Dojo, para practicarlo con código, la Ronda de Diseño, para defender el diseño completo en una entrevista, e IA Privada, para llevar los modelos de lenguaje al hardware de una empresa.</p>
 </header>
 <section class="home-sec" aria-labelledby="h-dojo">
   <h2 id="h-dojo">Practicar: el Dojo</h2>
@@ -456,8 +456,13 @@ function paginaQueSigue() {
   <p>Cada tarjeta lista las lecciones que conviene repasar antes de ese módulo, en orden de lectura. Las que ya leíste se marcan con ✓.</p>
   <ol class="rmods">${mods}</ol>
   <div class="conecta"><a class="btn btn--2" href="${RONDA.url}">Abrir la Ronda de Diseño →</a></div>
+</section>
+<section class="home-sec" aria-labelledby="h-ia">
+  <h2 id="h-ia">Llevarlo al hardware de una empresa: IA Privada</h2>
+  <p>IA Privada es la app de TrueML para lo que sigue con los modelos de lenguaje: llevar un modelo abierto al hardware propio de una empresa, sin que sus datos salgan de su red. Parte de lo que viste aquí (la GPU y su memoria, el KV cache, la cuantización, la latencia, la nube y la ley de datos personales) y va más a fondo: qué GPU comprar y cuántas, cómo servir el modelo a muchas personas a la vez, cómo demostrar que contesta bien y cuánto cuesta contra una API. Trae lecciones, calculadoras, seis empresas resueltas de principio a fin y su propia rama del Dojo.</p>
+  <div class="conecta"><a class="btn btn--2" href="${SITIO.ia_privada}">Abrir IA Privada →</a></div>
 </section>`;
-  return pagina({ path: '/que-sigue/', title: `¿Qué sigue después de ${SITIO.nombre}? · TrueML`, desc: 'Después del curso de teoría: practicar con código en el Dojo y defender el diseño en la Ronda de Diseño ML.', actual: 'que-sigue', contenido, ancho: true });
+  return pagina({ path: '/que-sigue/', title: `¿Qué sigue después de ${SITIO.nombre}? · TrueML`, desc: 'Después del curso de teoría: practicar con código en el Dojo, defender el diseño en la Ronda de Diseño ML y llevar los LLMs al hardware de una empresa en IA Privada.', actual: 'que-sigue', contenido, ancho: true });
 }
 
 // ================================================================ repaso: tarjetas del glosario

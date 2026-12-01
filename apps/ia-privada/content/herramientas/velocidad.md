@@ -7,7 +7,7 @@ sensei: flops, llms, latencia, cpu-gpu
 ---
 
 :::idea
-Un LLM contesta en dos tiempos. Primero lee todo tu mensaje de golpe, el [[prefill]]; eso decide cuánto esperas a ver la primera palabra, el [[ttft|TTFT]]. Luego escribe la respuesta token por token, el [[decode]]; eso decide qué tan rápido corre el texto. El prefill lo frena el **cálculo** de la GPU; el decode, casi siempre, la **memoria**: en cada token hay que leer todos los pesos. Esta página saca los dos tiempos de las hojas de datos de la GPU, explica de dónde sale cada número y compara la cuenta contra mediciones publicadas.
+Un [[llm|LLM]] contesta en dos tiempos. Primero lee todo tu mensaje de golpe, el [[prefill]]; eso decide cuánto esperas a ver la primera palabra, el [[ttft|TTFT]]. Luego escribe la respuesta [[token|token]] por token, el [[decode]]; eso decide qué tan rápido corre el texto. El prefill lo frena el **cálculo** de la [[gpu|GPU]]; el decode, casi siempre, la **memoria**: en cada token hay que leer todos los pesos. Esta página saca los dos tiempos de las hojas de datos de la GPU, explica de dónde sale cada número y compara la cuenta contra mediciones publicadas.
 :::
 
 ## Qué responde esta calculadora {What this calculator answers}
@@ -19,13 +19,13 @@ Que un modelo quepa en la GPU no quiere decir que sirva. Si cada respuesta tarda
 
 Piensa en un traductor en una conferencia. Primero escucha la pregunta completa (el prefill) y luego la va diciendo en otro idioma, palabra por palabra (el decode). Si tarda en arrancar, el público se impacienta. Si arranca rápido pero habla muy despacio, también.
 
-Las fórmulas son las de Sensei (lección «Matrices y FLOPs»): ahí se explica por qué el decode depende de los bytes y el prefill de los FLOPs. Esta calculadora las junta, les agrega lo que tiene un modelo de verdad (el KV cache, la atención, los modelos MoE, varias GPUs) y les pone un ajuste medido: la eficiencia.
+Las fórmulas son las de Sensei (lección «Matrices y FLOPs»): ahí se explica por qué el decode depende de los bytes y el prefill de los FLOPs. Esta calculadora las junta, les agrega lo que tiene un modelo de verdad (el KV cache, la atención, los modelos [[moe|MoE]], varias GPUs) y les pone un ajuste medido: la eficiencia.
 
 ## El decode: leer todos los pesos por cada token {Decode}
 
 Para escribir un token, el modelo hace pasar un solo vector por todos sus bloques. En cada bloque multiplica ese vector por sus matrices de [[pesos]]. Para un solo token eso son pocas cuentas, pero exige **traer todos los pesos de la memoria** al lugar donde la GPU calcula. Y el siguiente token necesita traerlos otra vez.
 
-Imagina a un cocinero rapidísimo con la despensa en el sótano. Por cada platillo baja, sube todos los ingredientes, cocina en un segundo y los vuelve a guardar. Lo que tarda no es cocinar: es la escalera. En la GPU, la escalera es el [[ancho-de-banda|ancho de banda de memoria]]: cuántos bytes por segundo pasan de la [[vram|VRAM]] a los núcleos. Una H100 SXM mueve 3,350 GB por segundo; una L4, 300.
+Imagina a un cocinero rapidísimo con la despensa en el sótano. Por cada platillo baja, sube todos los ingredientes, cocina en un segundo y los vuelve a guardar. Lo que tarda no es cocinar: es la escalera. En la GPU, la escalera es el [[ancho-de-banda|ancho de banda de memoria]]: cuántos bytes por segundo pasan de la [[vram|VRAM]] a los núcleos. Una H100 [[sxm|SXM]] mueve 3,350 GB por segundo; una L4, 300.
 
 Además de los pesos, cada paso lee el [[kv-cache|KV cache]] de cada conversación: lo que el modelo recuerda de los tokens anteriores. Mientras más larga la conversación, más hay que leer.
 
@@ -58,7 +58,7 @@ Techo | 1 ÷ 4.85 ms | **≈ 206 tokens por segundo**
 
 Si el cocinero ya subió los ingredientes, puede cocinar diez platillos con el mismo viaje. En la GPU pasa igual: si llegan varias conversaciones, sus tokens viajan juntos y cada peso que se lee se usa para todas. Los pesos se leen una vez por paso, no una vez por conversación; lo que sí crece es el KV cache, porque cada conversación trae el suyo.
 
-Por eso un servidor como vLLM junta las conversaciones en un [[batch]] y entrega muchos más tokens por segundo en total, aunque cada persona reciba un poco menos. Mientras el paso siga limitado por la memoria, \(b\) conversaciones cuestan casi lo mismo que una.
+Por eso un servidor como [[vllm|vLLM]] junta las conversaciones en un [[batch]] y entrega muchos más tokens por segundo en total, aunque cada persona reciba un poco menos. Mientras el paso siga limitado por la memoria, \(b\) conversaciones cuestan casi lo mismo que una.
 
 :::cuenta Llama 3.1 8B en BF16 en una H100 SXM, con 32 conversaciones
 Bytes del paso // pesos una vez + 32 KV caches de 1,500 tokens | 16.06 + 32 × 0.197 | 22.36 GB
@@ -109,7 +109,7 @@ El TTFT de la calculadora es el de un prompt que llega solo, con la GPU libre. E
 Ninguna GPU lee su memoria al 100 % ni calcula a su pico. Siempre hay tiempo que se pierde: lanzar cada operación, sincronizar, partes del modelo que no son multiplicaciones grandes. La calculadora lo resume en dos números:
 
 - **\(η_m\), la [[eficiencia]] de la memoria.** La parte del ancho de banda que se aprovecha en el decode. En los benchmarks de abajo va de 0.31 a 0.85 según el servidor y la GPU. La calculadora arranca en 0.7.
-- **\(η_c\), la eficiencia del cálculo.** La parte del pico que se aprovecha en el prefill. Arranca en 0.5; en los benchmarks de abajo va de ≈ 0.25 (llama.cpp en una RTX 4090) a ≈ 0.6 (NIM en una H100).
+- **\(η_c\), la eficiencia del cálculo.** La parte del pico que se aprovecha en el prefill. Arranca en 0.5; en los benchmarks de abajo va de ≈ 0.25 ([[llama-cpp|llama.cpp]] en una RTX 4090) a ≈ 0.6 (NIM en una H100).
 
 Es como el rendimiento de gasolina de un coche: la agencia publica un número de laboratorio y tú, en el tráfico, logras una parte. Si sabes cuál parte, predices bien. Por eso la calculadora muestra el techo (fila 2, la cuenta de Sensei) y la estimación (fila 3) por separado: el techo es física; la estimación es física más experiencia.
 
@@ -121,20 +121,20 @@ Cada resultado trae su cuenta con los números del momento. Las GPUs salen del a
 
 Tres fuentes públicas, consultadas el 2026-11-25, con la calculadora puesta en las mismas condiciones. En todas va una sola conversación a la vez, que es lo que esas fuentes miden.
 
-**1. NVIDIA NIM, un servidor de producción.** La página de rendimiento de NIM (versión 1.8.0) mide Llama 3.1 8B Instruct con un prompt de 1,000 tokens, una respuesta de 1,000 y una conversación. Su sección de hardware dice que corrió en un DGX H100 con una «H100 80GB HBM3»: es la SXM. Cuadra con lo medido: 153 tokens por segundo, más que el techo de una H100 PCIe, con 2,000 GB/s, ≈ 123.
+**1. NVIDIA NIM, un servidor de producción.** La página de rendimiento de NIM (versión 1.8.0) mide Llama 3.1 8B Instruct con un prompt de 1,000 tokens, una respuesta de 1,000 y una conversación. Su sección de hardware dice que corrió en un DGX H100 con una «H100 80GB HBM3»: es la SXM. Cuadra con lo medido: 153 tokens por segundo, más que el techo de una H100 [[pcie|PCIe]], con 2,000 GB/s, ≈ 123.
 
 | NIM 1.8.0, Llama 3.1 8B | Medido | La calculadora | Desviación |
 |---|---|---|---|
-| H100, BF16, tokens/s | 152.8 | 144.2 | −6 % |
+| H100, [[bf16\|BF16]], tokens/s | 152.8 | 144.2 | −6 % |
 | H100, BF16, TTFT | 27.4 ms | 33.0 ms | +20 % |
-| H100, FP8, tokens/s | 220.1 | 252.8 | +15 % |
+| H100, [[fp8\|FP8]], tokens/s | 220.1 | 252.8 | +15 % |
 | H100, FP8, TTFT | 19.0 ms | 16.5 ms | −13 % |
 | L40S, BF16, tokens/s | 45.2 | 37.2 | −18 % |
 | L40S, BF16, TTFT | 80.8 ms | 90.2 ms | +12 % |
 
 Con las eficiencias de arranque, la calculadora queda dentro de ±20 % de un servidor optimizado. Dividiendo lo medido entre el techo salen las eficiencias reales: 0.74 en la H100 con BF16, 0.61 con FP8 y 0.85 en la L40S. Con FP8 se pierde más porque el paso es tan corto (el techo es de 2.8 ms; NIM mide 4.5) que el tiempo fijo de cada paso pesa más.
 
-**2. llama.cpp en GPUs de NVIDIA.** La discusión «Performance of llama.cpp with CUDA» del repositorio de llama.cpp junta mediciones de la comunidad con el mismo comando: Llama 2 7B en Q4_0 (un archivo de 3.56 GiB), 512 tokens de prompt (pp512) y 128 de respuesta (tg128). En la calculadora: el preajuste de Llama 2 7B, cálculo en INT8 y prompt de 1 para el decode (tg128 empieza sin prompt).
+**2. llama.cpp en GPUs de NVIDIA.** La discusión «Performance of llama.cpp with [[cuda|CUDA]]» del repositorio de llama.cpp junta mediciones de la comunidad con el mismo comando: Llama 2 7B en Q4_0 (un archivo de 3.56 GiB), 512 tokens de prompt (pp512) y 128 de respuesta (tg128). En la calculadora: el preajuste de Llama 2 7B, cálculo en [[int8|INT8]] y prompt de 1 para el decode (tg128 empieza sin prompt).
 
 | llama.cpp, Llama 2 7B Q4_0 | Techo | Medido | Medido ÷ techo |
 |---|---|---|---|
@@ -151,7 +151,7 @@ En la RTX 4090, la estimación con \(η_m\) = 0.7 da 184.5 tokens por segundo: �
 | M2 Ultra (76 núcleos de GPU) | 800 GB/s | 209 tokens/s | 94.3 | 0.45 |
 | M4 Max (40 núcleos de GPU) | 546 GB/s | 143 tokens/s | 83.1 | 0.58 |
 
-En una Mac la regla del ancho de banda también funciona, con una eficiencia más baja: para dimensionar una Mac, usa \(η_m\) ≈ 0.5.
+En una Mac la regla del ancho de banda también funciona, con una eficiencia más baja: para [[sizing|dimensionar]] una Mac, usa \(η_m\) ≈ 0.5.
 
 :::nota De dónde salen los datos
 NIM: la página «Performance» de la documentación de benchmarking de NVIDIA NIM para LLMs, versión 1.8.0, concurrencia 1. llama.cpp: las discusiones 15013 (CUDA) y 4167 (Apple Silicon) del repositorio ggml-org/llama.cpp, con su comando llama-bench, sin flash attention en la de CUDA; las filas son de distintos commits y personas. Las especificaciones de cada GPU, de gpus.json (hoja de datos del fabricante, con su fecha). Todo consultado el 2026-11-25.
@@ -161,7 +161,7 @@ NIM: la página «Performance» de la documentación de benchmarking de NVIDIA N
 
 La cuenta se queda corta o se pasa por razones que se pueden nombrar:
 
-- **El programa que sirve el modelo.** Es la diferencia más grande: 0.31 contra 0.74 en la misma GPU. vLLM, SGLang, TensorRT-LLM y NIM están hechos para servir; llama.cpp, para correr en cualquier lado.
+- **El programa que sirve el modelo.** Es la diferencia más grande: 0.31 contra 0.74 en la misma GPU. vLLM, [[sglang|SGLang]], [[tensorrt-llm|TensorRT-LLM]] y NIM están hechos para servir; llama.cpp, para correr en cualquier lado.
 - **El tamaño del paso.** Un paso corto (modelo chico o GPU muy rápida) pierde más en tiempo fijo. Por eso la eficiencia baja con FP8 y con modelos pequeños.
 - **Lo que la fórmula no cuenta.** La tabla de tokens de entrada no se lee entera en cada paso (solo la fila del token), y la de salida sí. En Llama 3.1 8B la de entrada pesa ≈ 1.05 GB de los 16.06 que la fórmula cuenta: ≈ 6.5 % de sobra en el techo.
 - **El pico de cálculo.** En el prefill, la calculadora usa el pico del formato que eliges. llama.cpp con pesos Q4_0 calcula con enteros; NIM con FP8, en FP8. Si eliges el formato equivocado, el TTFT sale al doble o a la mitad.
@@ -172,8 +172,8 @@ Para cotizar, lo seguro es medir: arranca el servidor que vas a usar, mide los t
 
 - **La fila de espera.** Con muchas personas, el TTFT real es la espera más el prefill. Eso es de la herramienta de sizing.
 - **El prefill y el decode mezclados.** Un servidor real intercala prompts nuevos con pasos de decode de otras conversaciones; cada prompt largo frena un poco a todos los demás.
-- **La red entre GPUs.** Con \(n\) > 1, las GPUs se pasan resultados en cada bloque. Con NVLink casi no se nota; por PCIe, bastante. La calculadora supone que se reparten el trabajo sin perder nada.
-- **Speculative decoding y otros trucos.** Hay técnicas que escriben varios tokens por paso y rompen el techo. Son tema de la lección «Speculative decoding y contexto largo».
+- **La red entre GPUs.** Con \(n\) > 1, las GPUs se pasan resultados en cada bloque. Con [[nvlink|NVLink]] casi no se nota; por PCIe, bastante. La calculadora supone que se reparten el trabajo sin perder nada.
+- **Speculative decoding y otros trucos.** Hay técnicas que escriben varios tokens por paso y rompen el techo. Son tema de la lección «[[speculative-decoding|Speculative decoding]] y contexto largo».
 - **Los MoE con batch grande.** Con una conversación, Qwen3 30B-A3B lee solo los expertos de cada token. Con muchas, distintos tokens piden distintos expertos y el paso termina leyendo casi todos. Ahí \(A ÷ P\) se acerca a 1.
 
 ## Errores comunes {Common mistakes}
@@ -188,7 +188,7 @@ Para cotizar, lo seguro es medir: arranca el servidor que vas a usar, mide los t
 ## Ejercicios {Exercises}
 
 :::ejercicios
-? [facil] Llama 3.1 8B en INT4 de AWQ ocupa ≈ 5.73 GB. ¿Cuál es su techo de decode, con una conversación corta, en una L4 de 300 GB/s?
+? [facil] Llama 3.1 8B en [[int4|INT4]] de [[awq|AWQ]] ocupa ≈ 5.73 GB. ¿Cuál es su techo de decode, con una conversación corta, en una L4 de 300 GB/s?
 \(t_{paso}\) = 5.73 GB ÷ 300 GB/s ≈ 19.1 ms, así que el techo es 1 ÷ 19.1 ms ≈ **52 tokens por segundo**. En BF16 (16.06 GB) sería ≈ 19: cuantizar a 4 bits casi triplica la velocidad, porque hay que leer casi tres veces menos bytes.
 ? [facil] ¿Cuántos FLOPs cuesta el prefill de un prompt de 2,000 tokens en Llama 3.3 70B, sin contar la atención?
 \(F_{pre}\) ≈ 2 × 70.554 × 10⁹ × 2,000 ≈ **2.82 × 10¹⁴ FLOPs**. En una H100 SXM en FP8 (1,979 TFLOPS) con \(η_c\) = 0.5: 2.82 × 10¹⁴ ÷ (1,979 × 10¹² × 0.5) ≈ 0.29 s de TTFT.
@@ -203,5 +203,5 @@ Techo: 546 ÷ 3.82 ≈ 143 tokens/s; \(η_m\) = 83 ÷ 143 ≈ **0.58**. Un 32B e
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-decode prefill ttft ancho-de-banda batch memory-bound roofline pico-de-calculo eficiencia
+decode prefill ttft ancho-de-banda hbm batch memory-bound roofline pico-de-calculo eficiencia
 :::

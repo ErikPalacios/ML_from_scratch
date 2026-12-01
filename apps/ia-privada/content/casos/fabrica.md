@@ -8,7 +8,7 @@ sensei: redes-nube, probabilidad, ataques
 ---
 
 :::idea
-En esta planta la capacidad no es el problema: 30 técnicos usan ≈ 1 % de una sola GPU. Deciden otras tres cosas: **dónde puede vivir el servidor** (una red de planta sin internet y una nave a 35 °C con polvo metálico), **qué modelo lee bien una tabla de torques escaneada** en alemán o en japonés, y **una regla de seguridad**: ningún valor ni ningún paso de bloqueo sale de la memoria del modelo; todo sale del manual, con su página y el recorte de la tabla. El caso cotiza dos servidores, firma antes del examen la regla para elegir entre ellos, y muestra que cada pregunta sale cara y aun así el servidor se paga con diez minutos de línea parada al mes.
+En esta planta la capacidad no es el problema: 30 técnicos usan ≈ 1 % de una sola [[gpu|GPU]]. Deciden otras tres cosas: **dónde puede vivir el servidor** (una red de planta sin internet y una nave a 35 °C con polvo metálico), **qué modelo lee bien una tabla de torques escaneada** en alemán o en japonés, y **una regla de seguridad**: ningún valor ni ningún paso de bloqueo sale de la memoria del modelo; todo sale del manual, con su página y el recorte de la tabla. El caso cotiza dos servidores, firma antes del examen la regla para elegir entre ellos, y muestra que cada pregunta sale cara y aun así el servidor se paga con diez minutos de línea parada al mes.
 :::
 
 ## La llamada de la planta {The plant's call}
@@ -29,12 +29,12 @@ La ficha de la planta (`content/fabrica.json`) junta sus números. Los que más 
 |---|---|
 | Técnicos | 30 (12 + 12 + 6 por turno) |
 | Preguntas | 8 por técnico y turno: 240 al día, 6,240 al mes (26 días) |
-| Manuales | 600,000 páginas, ≈ 540 M de tokens; 40 % escaneadas |
+| Manuales | 600,000 páginas, ≈ 540 M de [[token\|tokens]]; 40 % escaneadas |
 | Red | OT sin internet; el site de TI, con aire, está en oficinas, a ≈ 300 m de la nave |
 | Nave | ≈ 35 °C, picos de 40 °C en verano, polvo metálico y neblina de aceite |
 | Quién opera | 3 personas de TI y 1 ingeniero de automatización; nadie ha operado una GPU |
 
-**Por qué privado.** El despacho de [El recorrido](/recorrido/) quería un modelo propio por el secreto profesional. Aquí la razón es más dura: la red de planta no sale a internet, así que una API pública no es una opción técnica. Se suman la licencia de cada manual y la confidencialidad de los procedimientos y los planos.
+**Por qué privado.** El despacho de [El recorrido](/recorrido/) quería un modelo propio por el [[secreto-profesional|secreto profesional]]. Aquí la razón es más dura: la red de planta no sale a internet, así que una API pública no es una opción técnica. Se suman la licencia de cada manual y la confidencialidad de los procedimientos y los planos.
 
 **La pregunta honesta** de «Cuándo NO conviene», en el recorrido: ¿vale la pena una GPU para ≈ 10 preguntas por hora? Sí, porque la red no deja otra opción y una hora de línea parada cuesta más que el servidor. Pero cambia lo que se compra: **no se compra por carga, sino por disponibilidad y por calidad**.
 
@@ -45,7 +45,7 @@ La hora pico es la primera del turno 1: supuesto de 30 preguntas, un [[factor-de
 ???
 1. Llegadas: 30 en 3,600 s = 0.0083 por segundo (lo mismo que 30 técnicos × 8 ÷ 86,400 s × 3).
 2. Duración: ≈ 0.54 s + 300 ÷ 15 = 20 s ≈ 20.5 s.
-3. Little: 0.0083 × 20.5 ≈ **0.17 conversaciones**. La herramienta de sizing da lo mismo: [ábrela con los números de la planta](/herramientas/sizing/?p1=l40s&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3).
+3. Little: 0.0083 × 20.5 ≈ **0.17 conversaciones**. La herramienta de [[sizing|sizing]] da lo mismo: [ábrela con los números de la planta](/herramientas/sizing/?p1=l40s&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3).
 4. **No alcanza**: es un promedio, y en un paro las preguntas no llegan al azar (abajo).
 :::
 
@@ -57,7 +57,7 @@ La hora pico es la primera del turno 1: supuesto de 30 preguntas, un [[factor-de
 
 ### El perfil de carga
 
-8 preguntas por técnico y turno: 96 + 96 + 48 = **240 al día**, ≈ 10 por hora. Cada pregunta lleva ≈ **3,500 tokens**: instrucciones (≈ 400), la pregunta (≈ 50), 5 fragmentos de ≈ 400 (2,000) y **la imagen de la página de la tabla**, ≈ 1,000. Ese último es un supuesto: cuántos tokens cuesta una página depende del modelo y de la resolución, y nadie lo publica para manuales técnicos. La respuesta, ≈ **300 tokens**; el tope de contexto, **8,192**.
+8 preguntas por técnico y turno: 96 + 96 + 48 = **240 al día**, ≈ 10 por hora. Cada pregunta lleva ≈ **3,500 tokens**: instrucciones (≈ 400), la pregunta (≈ 50), 5 [[chunk|fragmentos]] de ≈ 400 (2,000) y **la imagen de la página de la tabla**, ≈ 1,000. Ese último es un supuesto: cuántos tokens cuesta una página depende del modelo y de la resolución, y nadie lo publica para manuales técnicos. La respuesta, ≈ **300 tokens**; el tope de contexto, **8,192**.
 
 :::formula Conversaciones a la vez (ley de Little)
 c = λ × (T_{ttft} + frac{N_o}{v})
@@ -77,7 +77,7 @@ Si llegaran al azar, ¿qué tan seguido habría 4 a la vez? // Poisson con media
 
 :::profundo El paro rompe el supuesto de las llegadas independientes
 
-**El paro rompe el supuesto.** El «3 de cada 100,000» supone llegadas independientes (Poisson, el de [Probabilidad](https://sensei.trueml.app/probabilidad/)). Cuando la línea 3 se para, los cuatro técnicos de esa celda (el grupo de máquinas que trabajan juntas en un tramo de la línea) preguntan **lo mismo, al mismo tiempo**: las llegadas vienen en ráfaga. Por eso el número de diseño es **4 conversaciones a la vez**, el mismo papel que tuvieron las 8 del despacho.
+**El paro rompe el supuesto.** El «3 de cada 100,000» supone llegadas independientes (Poisson, el de [Probabilidad](https://sensei.trueml.app/probabilidad/)). Cuando la línea 3 se para, los cuatro técnicos de esa celda (el grupo de máquinas que trabajan juntas en un tramo de la línea) preguntan **lo mismo, al mismo tiempo**: las llegadas vienen en ráfaga. Por eso el número de diseño es **4 [[concurrencia|conversaciones a la vez]]**, el mismo papel que tuvieron las 8 del despacho.
 :::
 
 ### Lo nuevo: la seguridad de la persona
@@ -96,22 +96,22 @@ Del [[descubrimiento]] quedan preguntas que cambian el diseño: ¿qué temperatu
 
 ## Cálculos: memoria, velocidad y cuántas GPUs {Calculations: memory, speed and how many GPUs}
 
-En noviembre de 2026 los modelos abiertos de uso general ya leen imágenes: son [[vlm|modelos de visión y lenguaje]]. La lección [Elegir un modelo](/elegir-modelo/) explica cómo se filtra; aquí pasan dos de la misma familia, los dos [[apache-2|Apache 2.0]] (fechas de Hugging Face: 2026-11-07 el grande y 2026-03-02 el chico):
+En noviembre de 2026 los modelos abiertos de uso general ya leen imágenes: son [[vlm|modelos de visión y lenguaje]]. La lección [Elegir un modelo](/elegir-modelo/) explica cómo se filtra; aquí pasan dos de la misma familia, los dos [[apache-2|Apache 2.0]] (publicados en Hugging Face el 2026-08-05 el grande y el 2026-02-27 el chico; archivos al día en 2026-11-07 y 2026-03-02):
 
 | | Qwen3.8-27B (el grande) | Qwen3.5-9B (el chico) |
 |---|---|---|
 | Parámetros | 27.8 mil millones, denso | 9.65 mil millones |
 | Bloques | 64, solo 16 con atención completa | 32, solo 8 con atención completa |
 | K y V por bloque | 4 juegos de 256 números | 4 juegos de 256 |
-| Archivos | 30.87 GB en FP8 (repo oficial) | 19.31 GB en BF16 |
-| Formato en el caso | FP8 oficial | [[fp8-dinamico\|FP8 dinámico]] (vLLM lo cuantiza al cargar) |
+| Archivos | 30.87 GB en [[fp8\|FP8]] (repo oficial) | 19.31 GB en [[bf16\|BF16]] |
+| Formato en el caso | FP8 oficial | [[fp8-dinamico\|FP8 dinámico]] ([[vllm\|vLLM]] lo cuantiza al cargar) |
 
 No hace falta un modelo «industrial»: la regla de seguridad le **prohíbe** usar lo que sabe para los números; tiene que **leer** bien la página. Dos huecos: ninguna tarjeta de Qwen nombra el alemán ni el japonés, y **ningún benchmark público** mide si un modelo copia bien un torque escaneado. Los mide el examen.
 
 **Una arquitectura que ahorra memoria.** Solo 1 de cada 4 bloques tiene atención completa y guarda su [[kv-cache|KV cache]]; los otros guardan un resumen de tamaño fijo (≈ 154 MB por conversación en el de 27B, la cuenta de «Elegir un modelo»). En las herramientas eso se escribe con **L = 16** (los bloques que guardan KV) y **3 GB** de programa (2 del programa + 1 de margen para el resumen). El KV por token: \( 2 × 16 × 4 × 256 × 2 \) bytes = **64 KiB**, la cuarta parte de lo que pide Qwen3 32B en el despacho.
 
 :::intenta ¿Cabe el 27B en FP8 con 4 conversaciones de 8,192 tokens? ¿En qué GPU?
-Con P = 27.78 mil millones, tablas de tokens E = 2.543 mil millones (se quedan en 16 bits), FP8 de 1 byte, 64 KiB por token, 4 conversaciones de 8,192 tokens y 3 GB de programa, calcula la memoria total. ¿Cabe en una L4 de 24 GB? ¿En una L40S de 48 GB, con 10 % de margen?
+Con P = 27.78 mil millones, [[tablas-de-tokens|tablas de tokens]] E = 2.543 mil millones (se quedan en 16 bits), FP8 de 1 byte, 64 KiB por token, 4 conversaciones de 8,192 tokens y 3 GB de programa, calcula la memoria total. ¿Cabe en una L4 de 24 GB? ¿En una L40S de 48 GB, con 10 % de margen?
 ???
 1. Pesos: (27.78 − 2.543) × 1 + 2.543 × 2 = **30.32 GB** (el archivo pesa 30.87: la diferencia es la parte de visión, que la fórmula no separa).
 2. KV: 65,536 bytes × 8,192 × 4 = **2.15 GB**. Total: 30.32 + 2.15 + 3 = **35.47 GB**.
@@ -139,13 +139,13 @@ El 9B en la L4, [en la herramienta](/herramientas/vram/?P=9.65&Et=2.034&bits=8&L
 
 ### La velocidad, con 4 técnicos a la vez
 
-Escribir lo manda leer los pesos en cada paso ([[memory-bound]], como en [Requisitos de hardware](/requisitos-hardware/)). Con las eficiencias de las herramientas (\(η_m\) = 0.7, \(η_c\) = 0.5):
+Escribir lo manda leer los pesos en cada paso ([[memory-bound]], como en [Requisitos de hardware](/requisitos-hardware/)). Con las [[eficiencia|eficiencias]] de las herramientas (\(η_m\) = 0.7, \(η_c\) = 0.5):
 
 | Combinación | Tokens/s por técnico | Primer token | Primer renglón | ¿Pasa? |
 |---|---|---|---|---|
 | 27B FP8 en L40S | ≈ 19.3 | ≈ 0.54 s | ≈ 2.6 s | sí |
 | 9B FP8 en L4 | ≈ 17.3 | ≈ 0.56 s | ≈ 2.9 s | sí |
-| 27B INT4 de AWQ en L4 | ≈ 11.0 | ≈ 3.25 s | ≈ 6.9 s | no (y no cabe) |
+| 27B [[int4\|INT4]] de AWQ en L4 | ≈ 11.0 | ≈ 3.25 s | ≈ 6.9 s | no (y no cabe) |
 
 De la herramienta de velocidad: [27B en L40S](/herramientas/velocidad/?p1=l40s&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&cf=2&Np=3500&No=300&b=4), [9B en L4](/herramientas/velocidad/?p1=l4&P=9.65&A=9.65&Et=2.034&L=8&g=4&d=256&q=16&bits=8&cf=2&Np=3500&No=300&b=4), [27B a 4 bits en L4](/herramientas/velocidad/?p1=l4&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=4.15625&cf=1&Np=3500&No=300&b=4). No cuentan la cola, la red ni el codificador de imagen: por eso el piloto mide.
 
@@ -155,7 +155,7 @@ Las cabezas de atención (24 para el 27B y 16 para el 9B) salen del `config.json
 
 ### Cuántas GPUs
 
-Por carga, **una**: la herramienta de sizing da una copia ([27B en L40S](/herramientas/sizing/?p1=l40s&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3), [9B en L4](/herramientas/sizing/?p1=l4&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=9.65&A=9.65&Et=2.034&L=8&g=4&d=256&q=16&bits=8&prog=3)). A 15 tokens por segundo, la L40S mantiene 7 conversaciones con el 27B y la L4 justo 4 con el 9B: el paro cabe. Pero si la única GPU falla a las 3:00, la línea se queda sin asistente hasta el día siguiente. Por eso son **2 GPUs con una copia completa cada una**, la [[n-mas-1|N+1]]: se dimensiona por disponibilidad, como adelantó [Requisitos de hardware](/requisitos-hardware/). Una L40S atiende ≈ 1,227 preguntas por hora (7 × 3,600 ÷ 20.54 s) y la planta hace 240 al día: una GPU trabaja **≈ 0.8 % del día**, la [[utilizacion-del-servidor|utilización]] más baja de la app, y la correcta.
+Por carga, **una**: la herramienta de sizing da una copia ([27B en L40S](/herramientas/sizing/?p1=l40s&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3), [9B en L4](/herramientas/sizing/?p1=l4&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=9.65&A=9.65&Et=2.034&L=8&g=4&d=256&q=16&bits=8&prog=3)). A 15 tokens por segundo, la L40S mantiene 7 conversaciones con el 27B y la L4 justo 4 con el 9B: el paro cabe. Pero si la única GPU falla a las 3:00, la línea se queda sin asistente hasta el día siguiente. Por eso son **2 GPUs con una copia completa cada una**, la [[n-mas-1|N+1]]: se dimensiona por [[disponibilidad|disponibilidad]], como adelantó [Requisitos de hardware](/requisitos-hardware/). Una L40S atiende ≈ 1,227 preguntas por hora (7 × 3,600 ÷ 20.54 s) y la planta hace 240 al día: una GPU trabaja **≈ 0.8 % del día**, la [[utilizacion-del-servidor|utilización]] más baja de la app, y la correcta.
 
 ## Dónde vive: la red de planta y el lugar {Where it lives: the plant network and the place}
 
@@ -180,7 +180,7 @@ El asistente lee manuales y contesta a tablets en la WiFi de planta; no controla
 ???
 1. **Nivel**: no es 0, 1 ni 2, porque no controla nada. Va en una **zona propia pegada a la DMZ industrial**.
 2. **Conducto 1, las tablets**: de la WiFi de planta al gateway, solo HTTPS al 443.
-3. **Conducto 2, los manuales**: ingeniería deja el PDF en una carpeta revisada de la DMZ y la ingesta lo recoge **desde la zona** del asistente: la conexión la abre la zona, nunca la oficina.
+3. **Conducto 2, los manuales**: ingeniería deja el PDF en una carpeta revisada de la DMZ y la [[ingesta|ingesta]] lo recoge **desde la zona** del asistente: la conexión la abre la zona, nunca la oficina.
 4. **Conducto 3, la gestión**: el ingeniero de automatización entra desde OT por la DMZ; las actualizaciones llegan como los manuales, por la [[maquina-puente|máquina puente]] de la DMZ.
 5. **Lo que no se abre**: nada hacia los PLCs, los robots ni el MES, y ninguna ruta a internet.
 :::
@@ -192,13 +192,13 @@ La planta por niveles y la zona del asistente. Los tres conductos están numerad
 **Lo que no se promete**: que el servidor «cumple IEC 62443». Lo defendible es «la zona está diseñada para un **SL-T 2** con estas contramedidas».
 
 :::profundo Las partes de IEC 62443, el diodo y quién entra
-La certificación es de productos y procesos, por organismos acreditados, y un servidor armado con piezas comerciales no declara su capacidad (SL-C): por eso no se promete. El SL-T 2 es un supuesto de diseño que la planta revisa con su integrador.
+La certificación es de productos y procesos, por organismos acreditados, y un servidor armado con piezas comerciales no declara su capacidad (SL-C): por eso no se promete. El SL-T 2 es un supuesto de diseño que la planta revisa con su [[integrador|integrador]].
 
 La serie no es una norma sino varias partes, y a cada quien le toca la suya (ediciones según ISA, consultado el 2026-11-26): la 2-1 (2024; la de 2010 se retiró el 7 de agosto de 2024) es el programa de seguridad del dueño de la planta; la 3-2 (2020), cómo el dueño y su integrador evalúan el riesgo y parten en zonas y conductos; la 3-3 (2013, estable hasta 2027) y la 4-2 (2018), los requisitos que el dueño exige a lo que compra; la 2-4 y la 4-1 (2018), las del integrador y del fabricante. Un nivel de seguridad es en realidad un vector de siete valores, uno por requisito fundamental (identificación, control de uso, integridad, confidencialidad, flujo restringido de datos, respuesta a eventos y disponibilidad), con tres sabores: objetivo (SL-T), capacidad del componente (SL-C) y logrado (SL-A).
 
 La guía del NIST (§5.2.3.1) pide además caracterizar, segmentar y aislar IT y OT, que nada del nivel 4 hable directo con el 2, el 1 o el 0, considerar una DMZ como frontera y reglas de salida tan estrictas como las de entrada. Menciona como alternativa al firewall el **[[diodo-de-datos|diodo de datos]]**, que deja pasar en un solo sentido por construcción. Los manuales podrían entrar por uno; el caso no lo exige (su precio no está en los datos): la carpeta revisada con firewall basta para un SL-T 2. Y un dato de calendario: el NIST tiene en consulta el borrador de la **Rev. 4** de la SP 800-82, con comentarios hasta el 30 de noviembre de 2026.
 
-**Quién entra.** En el despacho, cada abogada entraba con su cuenta de Microsoft (SSO con [[entra-id|Entra ID]]), que necesita hablar con `login.microsoftonline.com`. En una zona sin internet eso no existe: las cuentas son **locales**, con el número de empleado, y las da de alta el supervisor de mantenimiento; las tablets, compartidas por celda, cierran la sesión a los 15 minutos sin uso. Si la planta tiene un directorio de usuarios propio en la DMZ, el asistente lo consulta por LDAP (el protocolo estándar de esos directorios). Lo que no cambia: cada pregunta queda en el [[registro-de-auditoria|registro]] con quién la hizo.
+**Quién entra.** En el despacho, cada abogada entraba con su cuenta de Microsoft ([[sso|SSO]] con [[entra-id|Entra ID]]), que necesita hablar con `login.microsoftonline.com`. En una zona sin internet eso no existe: las cuentas son **locales**, con el número de empleado, y las da de alta el supervisor de mantenimiento; las tablets, compartidas por celda, cierran la sesión a los 15 minutos sin uso. Si la planta tiene un directorio de usuarios propio en la DMZ, el asistente lo consulta por LDAP (el protocolo estándar de esos directorios). Lo que no cambia: cada pregunta queda en el [[registro-de-auditoria|registro]] con quién la hizo.
 :::
 
 ### El lugar: el servidor no tiene que estar junto a la línea
@@ -220,7 +220,7 @@ Con el 27B (L40S), el site de TI es el único lugar; con el 9B (L4), también es
 
 **El polvo combustible cambia el lugar, no el grado.** Si la planta maquina aluminio o magnesio, esos polvos están en la clasificación de áreas peligrosas de la NOM-001-SEDE-2012 (Artículo 500 y siguientes): ningún equipo eléctrico va ahí sin la envolvente adecuada.
 
-**El site como sala de TI.** La misma NOM-001-SEDE-2012 (vigente; la viste en [El cuarto](/el-cuarto/)) tiene un Artículo 645 para las salas de equipos de TI: si el site se declara así, pide desconectar de una vez todo el equipo y su aire, aire dedicado, acceso solo del personal necesario y paredes resistentes al fuego; los UPS de adentro también se desconectan. Un gabinete en la línea no es una sala: ahí el 645 no aplica y valen las reglas generales.
+**El site como sala de TI.** La misma NOM-001-SEDE-2012 (vigente; la viste en [El cuarto](/el-cuarto/)) tiene un Artículo 645 para las salas de equipos de TI: si el site se declara así, pide desconectar de una vez todo el equipo y su aire, aire dedicado, acceso solo del personal necesario y paredes resistentes al fuego; los [[ups|UPS]] de adentro también se desconectan. Un gabinete en la línea no es una sala: ahí el 645 no aplica y valen las reglas generales.
 :::
 
 ### Las opciones de hardware
@@ -242,7 +242,7 @@ Entran cuatro candidatas y dos se descartan rápido (abajo, por qué). Quedan **
 | Riesgo | que el chico lea mal las tablas escaneadas | pagar de más si el chico bastaba |
 
 :::profundo De dónde salen los precios
-El de A es un supuesto: ≈ US$8,000 por un servidor de entrada (la cifra que trae la herramienta de TCO) más 2 L4 a US$3,624 (los datos de la app, mercado secundario). El Supermicro SYS-111E-FDWTR (1U, hasta 2 L4) aparece a US$3,279 sin GPU en una tienda (fuente secundaria), pero trae **fuentes de corriente continua**, que una planta con 127/220 V de alterna no tiene; el SE455 V3 no publica precio. El de B sale del configurador de Exxact: base de US$40,461.30 más US$8,910 por L40S. Está sobrado (10 ranuras, dos procesadores), pero es el único servidor con precio publicado en los datos de la app; un 2U de un integrador local probablemente sale más barato.
+El de A es un supuesto: ≈ US$8,000 por un servidor de entrada (la cifra que trae la herramienta de [[tco|TCO]]) más 2 L4 a US$3,624 (los datos de la app, mercado secundario). El Supermicro SYS-111E-FDWTR (1U, hasta 2 L4) aparece a US$3,279 sin GPU en una tienda (fuente secundaria), pero trae **fuentes de corriente continua**, que una planta con 127/220 V de alterna no tiene; el SE455 V3 no publica precio. El de B sale del configurador de Exxact: base de US$40,461.30 más US$8,910 por L40S. Está sobrado (10 ranuras, dos procesadores), pero es el único servidor con precio publicado en los datos de la app; un 2U de un integrador local probablemente sale más barato.
 :::
 
 **La decisión: se presupuesta B y se celebra A.** Se cotizan las dos y la regla se firma **antes** del examen: si el 9B pasa los tres criterios de aceptación en el examen y en la prueba en sitio, se compra A; si no, B. Al gerente se le presupuesta B: un cliente nunca debe llevarse una sorpresa hacia arriba. Las dos van **en el site de TI, en la zona del asistente**: una fibra propia hasta el firewall de la DMZ industrial y ningún cable al switch de oficina.
@@ -266,7 +266,7 @@ Como avisó [RAG privado](/rag-privado/): «la RAM sobra; el problema es leer».
 El parser es **Docling 2.154.0** (26 de noviembre de 2026, MIT); en el estrato de tablas del examen se compara con **MinerU 4.2.3**.
 
 :::profundo Por qué comparar MinerU, y sus licencias
-En las tablas de OmniDocBench v1.6, un parser especializado de ≈ 1.2 mil millones de parámetros (MinerU-2.5) saca más que un modelo de visión general de 235 mil millones (fuente secundaria). Orienta, no decide: ese benchmark tiene ≈ 12 % de errores de anotación, y ninguna de sus páginas es un manual escaneado con tablas de torque.
+En las tablas de OmniDocBench v1.6, un parser especializado de ≈ 1.2 mil millones de parámetros (MinerU-2.5) saca más que un modelo de visión general de 235 mil millones (fuente secundaria). Orienta, no decide: ese [[benchmark|benchmark]] tiene ≈ 12 % de errores de anotación, y ninguna de sus páginas es un manual escaneado con tablas de torque.
 
 Sus licencias no son una sola. El código es Apache 2.0 con términos adicionales: licencia comercial arriba de 100 millones de usuarios al mes o US$20 millones de ingreso mensual, y atribución si se ofrece como servicio a terceros. El umbral de ingreso se cuenta **con todas sus filiales**: la planta sola (≈ US$8 M al mes con el supuesto de US$100 M al año) queda abajo, pero si es parte de un grupo que factura más de US$240 M al año, necesita la licencia comercial o se queda con Docling. Lo confirma su área jurídica con el texto vigente de la licencia (consultado el 2026-11-27). Los pesos de la versión 4 son Apache 2.0, pero los del modelo anterior, MinerU2.5-2509, son **AGPL-3.0**. Se fija la versión y la huella de los pesos que baja, como cualquier pieza en [Seguridad](/seguridad/). Docling es MIT, sin esas condiciones.
 :::
@@ -292,7 +292,7 @@ El error más caro es contestar con **el torque correcto de otra variante**: la 
 
 :::profundo Por qué BM25 pesa más en una planta
 
-La búsqueda es la del despacho (Qwen3-Embedding-0.6B, [[bm25|BM25]] y vectores con [[rrf|RRF]] en Qdrant 1.20.2), pero **BM25 pesa más**: un código de falla («E-1042») se escribe igual en cualquier idioma, y un vector puede confundirlo con E-1024. El vector une la pregunta en español con el manual en inglés; si cruza bien al alemán y al japonés, lo dice el examen.
+La búsqueda es la del despacho (Qwen3-Embedding-0.6B, [[bm25|BM25]] y vectores con [[rrf|RRF]] en [[qdrant|Qdrant]] 1.20.2), pero **BM25 pesa más**: un código de falla («E-1042») se escribe igual en cualquier idioma, y un vector puede confundirlo con E-1024. El vector une la pregunta en español con el manual en inglés; si cruza bien al alemán y al japonés, lo dice el examen.
 :::
 
 :::diagrama caso-fabrica-pregunta
@@ -318,7 +318,7 @@ Las piezas son las del despacho, con cuentas locales, la temperatura en el table
 
 :::profundo Las piezas, una por una
 - **Motor**: vLLM 0.34.0 (16 de noviembre de 2026, Apache 2.0), una copia por GPU, desde una carpeta local: `--max-model-len 8192 --max-num-seqs 4` (el 4 del paro) y el razonamiento apagado, como en el despacho. El 9B lleva además `--quantization fp8`.
-- **Gateway e interfaz**: LiteLLM 1.111.0 y Open WebUI 0.13.5 (25 de noviembre de 2026), con cuentas locales. Para producción, la planta decide con los técnicos si hace falta una pantalla propia con botones grandes para guantes.
+- **Gateway e interfaz**: [[litellm|LiteLLM]] 1.111.0 y [[open-webui|Open WebUI]] 0.13.5 (25 de noviembre de 2026), con cuentas locales. Para producción, la planta decide con los técnicos si hace falta una pantalla propia con botones grandes para guantes.
 - **Si todo cae**: la biblioteca de archivos que la planta ya tiene en la DMZ, por el camino que la WiFi de planta ya usa para llegar a ella; no pasa por la zona del asistente.
 - **Lo que se vigila**: lo de [Observabilidad](/observabilidad/) más la temperatura de la GPU, el margen hasta el freno y los segundos de [[throttling]] por calor. Sin salida a internet, las alertas van a una pantalla de la oficina de mantenimiento y al correo interno.
 - **Actualizaciones**: mensuales, por la máquina puente de la DMZ, con el ciclo de [Seguridad](/seguridad/) y la firma del ingeniero de automatización. Con 2 GPUs, una copia a la vez.
@@ -409,7 +409,7 @@ Escribe los tres riesgos que más te preocuparían si fueras el gerente de mante
 |---|---|---|---|
 | Valor equivocado | un torque mal copiado; una máquina dañada o una persona lastimada | solo con cita; el número debe estar en el fragmento; recorte a la vista; 0 de 60 en cada cambio | supervisor de mantenimiento |
 | Bloqueo inventado | alguien mete las manos con energía | no escribe pasos: muestra la hoja de la planta o dice que no la encontró | responsable de seguridad e higiene |
-| Sesgo de automatización | el técnico deja de verificar porque «la tablet nunca falla» | el recorte obliga a mirar la tabla; «verifica en el manual»; capacitación | supervisor de mantenimiento |
+| [[sesgo-de-automatizacion\|Sesgo de automatización]] | el técnico deja de verificar porque «la tablet nunca falla» | el recorte obliga a mirar la tabla; «verifica en el manual»; capacitación | supervisor de mantenimiento |
 | Otra variante | el torque correcto de la máquina hermana | filtro por máquina con el QR; tabla de números de serie; 10 preguntas trampa | ingeniería de mantenimiento |
 | Falla de noche | a las 3:00 cae una GPU o el servidor | N+1; el gateway manda todo a la otra copia; la biblioteca de PDFs | TI de la planta |
 | Camino nuevo a OT | el servidor se vuelve la puerta de un atacante | zona propia, tres conductos, nada a los PLCs ni a internet, actualizaciones firmadas | ingeniero de automatización |
@@ -430,7 +430,7 @@ El tercer riesgo es el más difícil, porque crece cuando el sistema funciona bi
 :::intenta ¿Cuánto cuesta al mes la opción B, y cuántos minutos de paro la pagan?
 B cuesta US$58,281.30, se deprecia en 36 meses con 20 % de reventa y al mes suma ≈ US$67 de luz, US$200 de espacio y red y US$450 de personas. La planta hace 6,240 preguntas al mes y una hora de línea parada le cuesta US$12,000 (supuesto). ¿Cuánto cuesta al mes? ¿Por pregunta? ¿Cuántos minutos de paro al mes la pagan?
 ???
-1. Depreciación: 58,281.30 × (1 − 0.20) ÷ 36 ≈ **US$1,295**.
+1. [[depreciacion|Depreciación]]: 58,281.30 × (1 − 0.20) ÷ 36 ≈ **US$1,295**.
 2. Al mes: 1,295 + 67 + 200 + 450 ≈ **US$2,012** (≈ MXN 39,683 a 19.7203). [Ábrelo en la herramienta de TCO](/herramientas/tco/?p1=l40s&U=30&r=8&Np=3500&No=300&D=26&G=2&K=8910&gs=4&S=40461.3&V=36&res=0.2&Wg=350&Wb=400&u=0.25&pue=2&kwh=0.08&oe=200&op=450&tc=19.7203&hr=730).
 3. Por pregunta: 39,683 ÷ 6,240 ≈ **MXN 6.36**.
 4. Paro: 2,012 ÷ 12,000 × 60 ≈ **10 minutos al mes**.
@@ -446,10 +446,10 @@ La herramienta [API, nube o servidor propio](/herramientas/tco/) hace las dos co
 | Por pregunta | ≈ MXN 3.23 | ≈ MXN 6.36 |
 | Minutos de paro que lo pagan | ≈ 5 al mes | ≈ 10 al mes |
 
-No incluyen impuestos, flete ni importación ([Cotizar](/cotizar/)), ni las horas del integrador.
+No incluyen impuestos, flete ni [[importacion|importación]] ([Cotizar](/cotizar/)), ni las horas del integrador.
 
 :::profundo Los supuestos, y lo que cuesta decidir
-36 meses con 20 % de reventa; las GPUs al 25 % de su consumo en promedio (casi siempre esperan); PUE de 2.0 en el site; la luz a US$0.08 por kWh (la energía de media tensión de la ficha del despacho: la tarifa horaria del Bajío no está verificada, y con menos de 1 kW no mueve nada); US$200 al mes de espacio y red; y US$450 al mes de personas, ≈ 41 horas de TI a MXN 218.1, por las actualizaciones a mano y la vigilancia 24/7.
+36 meses con 20 % de reventa; las GPUs al 25 % de su consumo en promedio (casi siempre esperan); [[pue|PUE]] de 2.0 en el site; la luz a US$0.08 por kWh (la energía de media tensión de la ficha del despacho: la tarifa horaria del Bajío no está verificada, y con menos de 1 kW no mueve nada); US$200 al mes de espacio y red; y US$450 al mes de personas, ≈ 41 horas de TI a MXN 218.1, por las actualizaciones a mano y la vigilancia 24/7.
 
 **Decidir** cuesta poco aquí: ≈ 70 horas de técnicos (≈ US$470, con un sueldo supuesto de MXN 17,000 al mes, el punto medio de un anuncio de Silao) más las GPUs rentadas del piloto (≈ US$290): **≈ US$760**. En el despacho, solo el examen costaba ≈ US$16,700, porque una hora de abogado vale mucho más.
 :::

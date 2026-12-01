@@ -1,0 +1,98 @@
+{
+  "nota": "Los enlaces de IA Privada con las otras apps de TrueML. «atlas»: las páginas del Atlas de Arquitecturas que una lección puede citar en su encabezado (atlas: <id>, …), con su título. «hojas»: las cheat sheets que /que-sigue/ recomienda tener a la mano. «ronda»: por módulo o caso de la Ronda de Diseño, las páginas de IA Privada que lo llevan a hardware propio (ids de lección o casos/<id>); apps/trueml/sync.mjs lo copia a la Ronda (js/content/sensei.js) y el build lo pinta en /que-sigue/. Las estaciones del Dojo salen del encabezado dojo: de cada lección.",
+  "atlas": {
+    "url": "https://atlas.trueml.app",
+    "paginas": {
+      "repaso-atencion": "Repaso de atención",
+      "llm-decoder": "LLM decoder por dentro",
+      "llm-inferencia": "Inferencia de LLMs: KV cache, MoE y cuantización",
+      "retrieval": "Embeddings y retrieval: bi-encoder vs cross-encoder",
+      "lora": "LoRA y QLoRA"
+    }
+  },
+  "ronda": {
+    "url": "https://ronda.trueml.app",
+    "titulos": {
+      "m03": "Latencia, throughput y capacidad",
+      "m04": "Hardware para inferencia",
+      "m07": "Servidores de modelos",
+      "m08": "Optimización de modelos para inferencia",
+      "m12": "Monitoreo",
+      "m13": "Nube",
+      "m14": "Sistemas con LLMs",
+      "m15": "Seguridad, privacidad y confiabilidad",
+      "c05": "Procesamiento de documentos / OCR",
+      "c10": "Servir un LLM propio a escala",
+      "c11": "RAG empresarial",
+      "c12": "Agente con herramientas",
+      "c13": "Speech-to-text en tiempo real"
+    },
+    "paginas": {
+      "m03": [
+        "concurrencia",
+        "requisitos-hardware",
+        "pruebas-carga"
+      ],
+      "m04": [
+        "comprar-hardware",
+        "el-cuarto",
+        "varias-gpus"
+      ],
+      "m07": [
+        "stack-serving",
+        "batching",
+        "gateway"
+      ],
+      "m08": [
+        "formatos-cuantizacion",
+        "speculative"
+      ],
+      "m12": [
+        "observabilidad"
+      ],
+      "m13": [
+        "costo-total"
+      ],
+      "m14": [
+        "rag-privado",
+        "agentes",
+        "evals"
+      ],
+      "m15": [
+        "seguridad",
+        "licencias"
+      ],
+      "c05": [
+        "rag-privado"
+      ],
+      "c10": [
+        "requisitos-hardware",
+        "stack-serving",
+        "gateway",
+        "costo-total",
+        "casos/saas"
+      ],
+      "c11": [
+        "rag-privado",
+        "evals",
+        "casos/despacho"
+      ],
+      "c12": [
+        "agentes"
+      ],
+      "c13": [
+        "casos/financiera"
+      ]
+    }
+  },
+  "hojas": {
+    "url": "https://hojas.trueml.app",
+    "paginas": {
+      "vllm": "Serving de LLMs con vLLM",
+      "prometheus": "Prometheus y Grafana",
+      "docker": "Cheat sheet de Docker",
+      "kubernetes": "Cheat sheet de Kubernetes",
+      "gateway": "El gateway: FastAPI en producción"
+    }
+  }
+}

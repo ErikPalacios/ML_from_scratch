@@ -8,7 +8,7 @@ sensei: privacidad, colas, ataques, identidad
 ---
 
 :::idea
-En los otros casos el servidor era de una sola empresa. Aquí lo comparten **45 clientes**, y la capacidad es lo fácil: una sola tarjeta aguanta el pico. Lo difícil son tres cosas que los otros casos no tenían. Que ningún despacho reciba nada de otro (un fragmento, un bloque del caché, una línea del registro) en **ninguna** capa. Que el despacho que sube 5,000 documentos a las 8:30 no haga esperar a los demás. Y que la economía cuadre: la misma carga por API cuesta ≈ 60 veces menos, así que el servidor propio **es** el producto, y el SLA que se vende decide cuándo llega el segundo servidor.
+En los otros casos el servidor era de una sola empresa. Aquí lo comparten **45 clientes**, y la capacidad es lo fácil: una sola tarjeta aguanta el pico. Lo difícil son tres cosas que los otros casos no tenían. Que ningún despacho reciba nada de otro (un fragmento, un bloque del caché, una línea del registro) en **ninguna** capa. Que el despacho que sube 5,000 documentos a las 8:30 no haga esperar a los demás. Y que la economía cuadre: la misma carga por API cuesta ≈ 60 veces menos, así que el servidor propio **es** el producto, y el [[sla|SLA]] que se vende decide cuándo llega el segundo servidor.
 :::
 
 ## La startup y lo que pide {The startup and what it asks for}
@@ -39,7 +39,7 @@ El DENUE (el directorio de negocios del INEGI) de mayo de 2026 cuenta **16,924**
 Un sistema **[[multi-tenant]]** atiende a varios clientes con el mismo servidor, el mismo modelo y la misma base, y le promete a cada uno que sus datos solo los ve él. A cada cliente se le dice *tenant*, «inquilino» (no el de Microsoft Entra de la lección [Gateway](/gateway/), que es el directorio de una empresa).
 
 :::analogia Un edificio de departamentos
-El elevador, la cisterna y el cuarto de máquinas son de todos; cada departamento tiene su llave y su medidor. Así se reparte un servidor: la GPU, el modelo y la base son de todos; cada despacho tiene su llave en el gateway, su filtro en la base y su parte del caché.
+El elevador, la cisterna y el cuarto de máquinas son de todos; cada departamento tiene su llave y su medidor. Así se reparte un servidor: la [[gpu|GPU]], el modelo y la base son de todos; cada despacho tiene su llave en el gateway, su filtro en la base y su parte del caché.
 
 Dónde se rompe: en un edificio ves la puerta forzada. Una fuga entre clientes de un servidor no deja marca: el despacho B recibe un fragmento de A y nadie se entera. Por eso se prueba a propósito, con un examen que solo acepta cero.
 :::
@@ -51,7 +51,7 @@ Con los precios de `apis.json` (25-nov-2026), las 111,100 preguntas al mes cuest
 ## Requisitos y perfil de carga {Requirements and load profile}
 
 :::intenta ¿Cuántas preguntas a la vez en el pico?
-De la tabla de arriba: 25 despachos Básico de 3 usuarios con 10 preguntas al día, 15 Pro de 8 con 15, 5 Empresa de 25 con 20; 22 días al mes, 10 horas al día y un pico de 2.5 veces el promedio. Cada pregunta lee ≈ 6,000 tokens (el prefill tarda ≈ 0.68 s en una RTX PRO 6000 Server Edition) y escribe ≈ 500 a 20 tokens por segundo. ¿Cuántas preguntas hay al mes y al día? ¿Cuántas abiertas a la vez en el pico, con la [[ley-de-little|ley de Little]]?
+De la tabla de arriba: 25 despachos Básico de 3 usuarios con 10 preguntas al día, 15 Pro de 8 con 15, 5 Empresa de 25 con 20; 22 días al mes, 10 horas al día y un pico de 2.5 veces el promedio. Cada pregunta lee ≈ 6,000 [[token|tokens]] (el prefill tarda ≈ 0.68 s en una RTX PRO 6000 Server Edition) y escribe ≈ 500 a 20 tokens por segundo. ¿Cuántas preguntas hay al mes y al día? ¿Cuántas abiertas a la vez en el pico, con la [[ley-de-little|ley de Little]]?
 ???
 1. Al mes: 25 × 3 × 10 × 22 = 16,500; 15 × 8 × 15 × 22 = 39,600; 5 × 25 × 20 × 22 = 55,000. Suman **111,100**: **5,050 al día**.
 2. Llegadas en el pico: 5,050 ÷ (10 × 3,600) × 2.5 ≈ **0.351 por segundo**.
@@ -72,7 +72,7 @@ Funcionales: contestar sobre los documentos de **su** despacho, con cita; cargar
 | Velocidad | ≥ 20 tokens/s | El criterio de [De requisitos a hardware](/requisitos-hardware/) |
 | Fugas entre clientes | **0**, en cada versión | Es la promesa que se vende |
 | Un lote de 5,000 documentos | No sube el p95 de los demás | El cierre de uno no es problema de los otros 44 |
-| Disponibilidad | Básico sin SLA; Pro 99.5 %; Empresa 99.5 %, y 99.9 % con dos servidores | La sección de hardware |
+| [[disponibilidad\|Disponibilidad]] | Básico sin SLA; Pro 99.5 %; Empresa 99.5 %, y 99.9 % con dos servidores | La sección de hardware |
 | Al terminar un contrato | Respaldo al despacho y borrado en 30 días | La sección de la ley |
 
 :::nota Lo que falta preguntar
@@ -82,14 +82,14 @@ Cuántos tokens pesa un CFDI en XML (se mide con documentos sintéticos); cuánd
 ## Memoria, velocidad y cuántas GPUs {Memory, speed and how many GPUs}
 
 :::intenta ¿Cabe el pico en una sola tarjeta?
-La herramienta de sizing dice que, con preguntas de 6,000 tokens de entrada y 500 de salida, cada **RTX PRO 6000 Server Edition** sostiene **13 conversaciones** a ≥ 20 tokens por segundo (con los 12,000 tokens de la clínica eran 7). En el pico hay 9.0 a la vez. ¿Cuántas tarjetas pide el pico? Si el servidor trae dos y una falla, ¿sigue el servicio? Y con la misma mezcla de planes, ¿hasta cuántos despachos aguanta una sola?
+La herramienta de [[sizing|sizing]] dice que, con preguntas de 6,000 tokens de entrada y 500 de salida, cada **RTX PRO 6000 Server Edition** sostiene **13 conversaciones** a ≥ 20 tokens por segundo (con los 12,000 tokens de la clínica eran 7). En el pico hay 9.0 a la vez. ¿Cuántas tarjetas pide el pico? Si el servidor trae dos y una falla, ¿sigue el servicio? Y con la misma mezcla de planes, ¿hasta cuántos despachos aguanta una sola?
 ???
 1. 9.0 ≤ 13: **una tarjeta** aguanta el pico.
 2. Con dos, si falla una, la otra tiene 13 lugares para 9.0: el servicio sigue (más lento en la fila: la sección del vecino lo mide). Es un [[n-mas-1|N+1]] de capacidad dentro del servidor.
 3. Cada usuario aporta 9.0 ÷ 320 ≈ 0.0281 conversaciones en el pico. 13 ÷ 0.0281 ≈ 462 usuarios, ≈ **65 despachos** con la misma mezcla. La herramienta da 12.81 con 455 usuarios (64 despachos) y 13.00 con 462: desde el 65, el pico pide las dos tarjetas.
 :::
 
-El modelo es el de la clínica: **Qwen3.8 27B** (5-ago-2026, [[apache-2|Apache 2.0]], 27.78 mil millones de parámetros) en FP8 y sin razonamiento, con **Qwen3-Embedding-0.6B** (Apache 2.0) para los vectores. Por qué ese modelo lo cuenta el [caso de la clínica](/casos/clinica/); aquí importa que su licencia deja venderlo como servicio sin condiciones.
+El modelo es el de la clínica: **Qwen3.8 27B** (5-ago-2026, [[apache-2|Apache 2.0]], 27.78 mil millones de parámetros) en [[fp8|FP8]] y sin razonamiento, con **Qwen3-Embedding-0.6B** (Apache 2.0) para los vectores. Por qué ese modelo lo cuenta el [caso de la clínica](/casos/clinica/); aquí importa que su licencia deja venderlo como servicio sin condiciones.
 
 ### Memoria y velocidad
 
@@ -111,7 +111,7 @@ La [herramienta de velocidad](/herramientas/velocidad/?p1=rtx-pro-6000-blackwell
 | Opción | Lugares por tarjeta a ≥ 20 tokens/s | Tarjetas para el pico | Con N+1 |
 |---|---|---|---|
 | L40S, FP8 | 0 | ninguna llega | — |
-| L40S, INT4 de AWQ | 4 | 3 (pico de 9.4: su prefill tarda 1.88 s) | 4 |
+| L40S, [[int4\|INT4]] de [[awq\|AWQ]] | 4 | 3 (pico de 9.4: su prefill tarda 1.88 s) | 4 |
 | RTX PRO 6000 Server Edition, FP8 | **13** | **1** | **2** |
 
 :::profundo Por qué 13 lugares y no 7
@@ -140,7 +140,7 @@ Pero la mezcla no crece pareja: 5 despachos Empresa **más** (10 en total) ya po
 ## La propuesta de hardware {The hardware proposal}
 
 :::intenta ¿Uno o dos servidores?
-Un servidor con dos Server Edition aguanta el pico con una tarjeta caída. Pero tiene **un** chasis, **una** red y **una** alimentación del rack: si falla cualquiera, se caen los 45 despachos. En un mes de 30 días ([Cotizar](/cotizar/)), 99.5 % permite 216 minutos de caída; 99.9 %, **43.2**. Cambiar una pieza en colocation pide que alguien llegue con ella. Un servidor más cuesta ≈ US$2,237 al mes; una tercera tarjeta en el chasis, ≈ US$531 (depreciación y 0.6 kW de rack). ¿Qué SLA se promete con uno? ¿Cuándo se compra el segundo, y qué se compra cuando la startup pase de 65 despachos?
+Un servidor con dos Server Edition aguanta el pico con una tarjeta caída. Pero tiene **un** chasis, **una** red y **una** alimentación del rack: si falla cualquiera, se caen los 45 despachos. En un mes de 30 días ([Cotizar](/cotizar/)), 99.5 % permite 216 minutos de caída; 99.9 %, **43.2**. Cambiar una pieza en colocation pide que alguien llegue con ella. Un servidor más cuesta ≈ US$2,237 al mes; una tercera tarjeta en el chasis, ≈ US$531 ([[depreciacion|depreciación]] y 0.6 kW de rack). ¿Qué SLA se promete con uno? ¿Cuándo se compra el segundo, y qué se compra cuando la startup pase de 65 despachos?
 ???
 1. Una sola falla de la máquina (reiniciar, revisar, confirmar) se come buena parte de 43.2 minutos; una pieza que tarda un día, varios meses. **99.9 % no se sostiene con uno**; 99.5 % sí.
 2. El segundo servidor lo pide **el SLA**, no la GPU: cuando un despacho compre 99.9 % o cuando un cliente pague su propia copia.
@@ -157,11 +157,11 @@ Un servidor con dos Server Edition aguanta el pico con una tarjeta caída. Pero 
 | SLA que se puede prometer | 99.5 % | 99.5 % | 99.9 % |
 | Formato | FP8 | INT4 | FP8 |
 | Compra (US$) | 74,779.28 | 76,101.30 | 149,558.56 |
-| Al mes, herramienta de TCO (US$) | 4,120 | 4,199 | 6,357 |
+| Al mes, herramienta de [[tco\|TCO]] (US$) | 4,120 | 4,199 | 6,357 |
 | Margen bruto con los 45 de hoy | 57.4 % | 56.6 % | 34.3 % |
 
 :::profundo De dónde salen los precios
-Precios de `equipos.json`: la Server Edition a **US$17,158.99** (CDW, 26-nov-2026, sin existencias) y el chasis Exxact a **US$40,461.30** (25-nov-2026), sin impuestos ni importación; las L40S, a US$8,910 cada una. Que el chasis acepte la Server Edition, y una tercera, se confirma con Exxact (su configurador lista 10 ranuras).
+Precios de `equipos.json`: la Server Edition a **US$17,158.99** (CDW, 26-nov-2026, sin existencias) y el chasis Exxact a **US$40,461.30** (25-nov-2026), sin impuestos ni [[importacion|importación]]; las L40S, a US$8,910 cada una. Que el chasis acepte la Server Edition, y una tercera, se confirma con Exxact (su configurador lista 10 ranuras).
 :::
 
 **La decisión: A ahora, una tercera tarjeta cuando falten lugares, C cuando lo pida el SLA.** El N+1 de tarjeta alcanza (13 lugares contra 9.0); FP8 y no INT4, porque la falla grave de este examen es un RFC o un monto cambiado ([Formatos de cuantización](/formatos-cuantizacion/)); 10 lugares más que B por US$79 menos al mes. Y el segundo servidor cuesta **23 puntos de margen**: comprarlo «por si acaso», sin nadie que pague 99.9 %, deja a la startup en 34 %.
@@ -186,7 +186,7 @@ El [caso del despacho](/casos/despacho/) comparó cuarto propio y [[colocation]]
 ## Aislamiento, capa por capa {Isolation, layer by layer}
 
 :::intenta ¿Por dónde se puede filtrar un despacho a otro?
-La pila: la app con la sesión, el gateway (LiteLLM), la búsqueda (una base de vectores con los fragmentos de los 45 despachos), el motor (vLLM, que reusa los bloques de KV de un prefijo que ya calculó) y los registros. Para cada capa, ¿cómo podría un despacho recibir algo de otro, y qué lo impide?
+La pila: la app con la sesión, el gateway ([[litellm|LiteLLM]]), la búsqueda (una [[vector-db|base de vectores]] con los [[chunk|fragmentos]] de los 45 despachos), el motor ([[vllm|vLLM]], que reusa los bloques de KV de un prefijo que ya calculó) y los registros. Para cada capa, ¿cómo podría un despacho recibir algo de otro, y qué lo impide?
 ???
 1. **App**: un id que manda el navegador se cambia. Sale de la **sesión**.
 2. **Gateway**: una clave compartida mezcla cuotas y gasto. **Un equipo por despacho**.
@@ -196,14 +196,14 @@ La pila: la app con la sesión, el gateway (LiteLLM), la búsqueda (una base de 
 6. Y **un examen** que intenta todo lo anterior en cada versión.
 :::
 
-La regla que las une: **una sola fuente de verdad**. El id sale de la sesión y **un solo servicio** lo convierte en el equipo del gateway, la sal, el filtro y la etiqueta del registro. Ninguna pieza confía en un id de la petición (lo piden las guías de vLLM y de Qdrant, 27-nov-2026).
+La regla que las une: **una sola fuente de verdad**. El id sale de la sesión y **un solo servicio** lo convierte en el equipo del gateway, la sal, el filtro y la etiqueta del registro. Ninguna pieza confía en un id de la petición (lo piden las guías de vLLM y de [[qdrant|Qdrant]], 27-nov-2026).
 
 :::diagrama caso-saas-camino
 Toca cada caja para ver qué hace con el id del despacho. «Una pregunta del despacho A» sigue el camino normal; «El lote de 5,000 documentos», al vecino ruidoso; «Un intento de fuga», a alguien que cambia el id.
 :::
 
 :::profundo La app es propia, no Open WebUI
-Open WebUI, la interfaz del despacho de abogados, no sirve: la licencia de su versión 0.13.5 (25-nov-2026) prohíbe quitar su marca con más de **50 usuarios finales** en 30 días, salvo permiso o licencia enterprise, y la startup tiene 320 y su propia marca.
+[[open-webui|Open WebUI]], la interfaz del despacho de abogados, no sirve: la licencia de su versión 0.13.5 (25-nov-2026) prohíbe quitar su marca con más de **50 usuarios finales** en 30 días, salvo permiso o licencia enterprise, y la startup tiene 320 y su propia marca.
 :::
 
 ### El gateway: un equipo por despacho
@@ -278,11 +278,11 @@ class SalPorDespacho(CustomLogger):
 
 Que LiteLLM **reenvíe** ese campo a vLLM tampoco está verificado: es la primera prueba del piloto (se manda una petición con sal y se revisa en vLLM que llegó).
 
-**Los avisos de vLLM.** En 2026, cinco avisos de seguridad tocaron el aislamiento entre clientes: una sal sin largo máximo (una de 100 MB traba el planificador para todos), una validación laxa de la sal que tumbaba el motor con LMCache, una ruta de herramientas que perdía la sal, un DoS entre clientes con `prompt_logprobs` (pedir las probabilidades de los tokens del prompt; severidad alta) y una fuga de tokens entre usuarios con planificación asíncrona y paralelismo de pipeline (de la 0.16.0 a la 0.20.2). La 0.34.0 es posterior a todos (avisos de GitHub, 27-nov-2026). La regla de [Seguridad](/seguridad/) se queda: lo alcanzable y explotado se parcha ese día. Y se le suma una: un aviso de **aislamiento entre clientes** se parcha a más tardar **esa semana** aunque nadie lo esté explotando, porque cualquier despacho alcanza el motor, y el examen de fugas corre antes de subir la versión.
+**Los avisos de vLLM.** En 2026, cinco avisos de seguridad tocaron el aislamiento entre clientes: una sal sin largo máximo (una de 100 MB traba el [[scheduler|planificador]] para todos), una validación laxa de la sal que tumbaba el motor con LMCache, una ruta de herramientas que perdía la sal, un DoS entre clientes con `prompt_logprobs` (pedir las probabilidades de los tokens del prompt; severidad alta) y una fuga de tokens entre usuarios con planificación asíncrona y [[paralelismo|paralelismo]] de pipeline (de la 0.16.0 a la 0.20.2). La 0.34.0 es posterior a todos (avisos de GitHub, 27-nov-2026). La regla de [Seguridad](/seguridad/) se queda: lo alcanzable y explotado se parcha ese día. Y se le suma una: un aviso de **aislamiento entre clientes** se parcha a más tardar **esa semana** aunque nadie lo esté explotando, porque cualquier despacho alcanza el motor, y el examen de fugas corre antes de subir la versión.
 :::
 
 :::profundo Registros por despacho
-Las métricas de vLLM no traen etiqueta de cliente: el gasto, los tiempos y los errores **por despacho** los anota el gateway, **sin el texto** ([Gateway](/gateway/)). De ahí salen la factura y el SLA de cada uno.
+Las [[metrica|métricas]] de vLLM no traen etiqueta de cliente: el gasto, los tiempos y los errores **por despacho** los anota el gateway, **sin el texto** ([Gateway](/gateway/)). De ahí salen la factura y el SLA de cada uno.
 :::
 
 :::profundo Un adaptador LoRA por despacho
@@ -475,7 +475,7 @@ Por lo que cuestan: **una fuga entre clientes** (termina con la confianza, que e
 | Vecino ruidoso | El p95 de todos sube con el lote de uno | Tope por despacho; llave y fila de lotes; lote en 0 con una tarjeta caída; prueba de carga con vecino | SRE |
 | El grande que crece | Un Empresa más (o cinco) deja sin N+1 | Calculadora de margen y capacidad al firmar cada Empresa; disparador escrito de la 3.ª tarjeta | Dirección |
 | El costo no cuadra | Empresa con 99.9 % al precio de hoy | Precio o cuota base que pague el 2.º servidor (sección de costo) | Dirección |
-| Aviso de seguridad | Un CVE de aislamiento en vLLM o LiteLLM | Parche esa semana; el examen de fugas antes de subir la versión | CTO |
+| Aviso de seguridad | Un [[cve\|CVE]] de aislamiento en vLLM o LiteLLM | [[parche\|Parche]] esa semana; el examen de fugas antes de subir la versión | CTO |
 | El adaptador de otro | Una llave pide el LoRA de otro despacho | Modelos permitidos por equipo en el gateway; prueba en el examen | CTO |
 | El despacho se va | Pide borrar y que le entreguen todo | Respaldo y borrado en 30 días, con constancia | Operación |
 | La promesa en el papel | El contrato dice «no sale a un tercero» y un respaldo va a una nube | Lista de subencargados al día; revisión antes de cada proveedor nuevo | Jurídico |
@@ -488,7 +488,7 @@ Que la startup crezca bien y se le olvide por qué existe: un día, para ahorrar
 ## Costo: margen por plan y el segundo servidor {Cost: margin per plan and the second server}
 
 :::intenta ¿Cuánto cuesta al mes y cuánto margen deja?
-De la ficha: el servidor cuesta **US$74,779.28** y se deprecia en **36 meses** con **20 %** de reventa. El rack: 2.3 kW a **US$250 por kW** con la energía incluida. Media persona de SRE: **MXN 37,125** al mes (≈ US$1,883). Tipo de cambio **19.7203**. El ingreso es **MXN 190,805** al mes y se hacen 111,100 preguntas. ¿Cuánto cuesta el mes, qué margen deja y cuánto cuesta cada pregunta? ¿Y con dos servidores?
+De la ficha: el servidor cuesta **US$74,779.28** y se deprecia en **36 meses** con **20 %** de reventa. El rack: 2.3 kW a **US$250 por kW** con la energía incluida. Media persona de SRE: **MXN 37,125** al mes (≈ US$1,883). [[tipo-de-cambio|Tipo de cambio]] **19.7203**. El ingreso es **MXN 190,805** al mes y se hacen 111,100 preguntas. ¿Cuánto cuesta el mes, qué margen deja y cuánto cuesta cada pregunta? ¿Y con dos servidores?
 ???
 1. Depreciación: 74,779.28 × 0.8 ÷ 36 = **US$1,661.76**. Rack: 2.3 × 250 = **US$575**.
 2. Mes: 1,661.76 + 575 + 1,883 ≈ **US$4,120 ≈ MXN 81,243**. La [herramienta de TCO con los números de la startup](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=320&r=15.78125&Np=6000&No=500&D=22&G=2&gs=4&S=40461.3&V=36&res=0.2&kwh=0&oe=575&op=1883&tc=19.7203) da lo mismo (la luz en 0 porque va en el rack).

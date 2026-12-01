@@ -115,8 +115,9 @@
       "id": "batch",
       "termino": "Batch",
       "en": "batch · mini-batch · lote",
-      "corto": "Un grupo de ejemplos que el modelo procesa junto. Al entrenar, la pérdida y el gradiente se calculan promediando el batch, y con eso se da un paso.",
-      "largo": "Es un punto medio: el dataset completo no cabe de una vez en la GPU, y un ejemplo solo da un gradiente demasiado ruidoso y desperdicia la GPU. En [[inferencia]] la palabra también se usa: el servidor junta varias peticiones para calcularlas juntas, pero ahí no hay gradientes.",
+      "corto": "Un grupo de ejemplos que el modelo procesa junto, en una sola pasada. Al entrenar, la pérdida y el gradiente se calculan promediando el batch; al servir, una sola lectura de los pesos sirve para todo el grupo.",
+      "largo": "Es un punto medio: el dataset completo no cabe de una vez en la GPU, y un ejemplo solo da un gradiente demasiado ruidoso y desperdicia la GPU. En [[inferencia]] la palabra también se usa: el servidor junta varias peticiones para calcularlas juntas, pero ahí no hay gradientes. En un LLM que conversa, el batch son las conversaciones que avanzan en el mismo paso de [[decode]]: los pesos se leen una vez para todas, pero cada una lee aparte su [[kv-cache|KV cache]]. Servidores como vLLM arman ese batch solos y meten y sacan conversaciones en cada paso.",
+      "analogia": "El cocinero que sube los ingredientes de la bodega una vez y cocina diez platillos con el mismo viaje. Dónde se rompe: al entrenar, el batch no es solo para ahorrar viajes: promediar varios ejemplos también hace el gradiente menos ruidoso.",
       "ejemplo": "Alba, el marketplace que sigue el curso, entrena su modelo con batches de 64 fotos.",
       "ver": ["paso", "epoch"],
       "leccion": "aprender"
@@ -276,8 +277,9 @@
       "id": "vram",
       "termino": "VRAM",
       "en": "VRAM · memoria de la GPU",
-      "corto": "La memoria propia de la [[gpu|GPU]], el chip que hace las cuentas de los modelos. Todo con lo que la GPU calcula tiene que estar ahí: al entrenar, las perillas, sus gradientes, el estado del optimizador y las activaciones.",
-      "largo": "Su tamaño decide qué cabe: 16 GB en una T4, 24 GB en una L4 o una A10G, 80 GB en una H100. Entrenar con Adam en precisión mixta ocupa ≈ 16 bytes por parámetro (la cuenta del artículo de ZeRO, 2020), más las activaciones, que crecen con el tamaño del batch. Servir en [[fp16|FP16]] ocupa ≈ 2 bytes por parámetro, más el programa que corre el modelo (el *runtime*).",
+      "corto": "La memoria propia de la [[gpu|GPU]], el chip que hace las cuentas de los modelos. Todo con lo que la GPU calcula tiene que estar ahí: al entrenar, las perillas, sus gradientes, el estado del optimizador y las activaciones; al servir un [[llm|LLM]], los pesos y el [[kv-cache|KV cache]].",
+      "largo": "Su tamaño decide qué cabe: 16 GB en una T4, 24 GB en una L4 o una A10G, 80 GB en una H100. Entrenar con Adam en precisión mixta ocupa ≈ 16 bytes por parámetro (la cuenta del artículo de ZeRO, 2020), más las activaciones, que crecen con el tamaño del batch. Servir en [[fp16|FP16]] ocupa ≈ 2 bytes por parámetro, más el programa que corre el modelo (el *runtime*). Es mucho más rápida que la RAM de la computadora, pero más chica y cara: de 16 GB en una T4 a 192 GB en una MI300X de AMD. Si lo que necesitas no cabe, el servidor no arranca o atiende a menos personas a la vez.",
+      "analogia": "La mesa de trabajo de un carpintero: solo trabaja con lo que está sobre la mesa; lo que está en la bodega (el disco o la RAM) primero hay que traerlo, y eso es lento. Dónde se rompe: el carpintero puede ir y venir a la bodega; un LLM que no cabe en la VRAM, en la práctica, no sirve.",
       "ejemplo": "Alba, el marketplace que sigue el curso: 24.5 M × 16 B ≈ 392 MB de lo fijo para entrenar, más ≈ 3 GB de activaciones con batch 64 (estimación). Para servir en FP16: ≈ 49 MB de pesos. Un [[llm|LLM]] (un modelo grande de lenguaje, como el de un chatbot) de 8,000 millones de parámetros: 128 GB solo de lo fijo.",
       "ver": ["gpu", "optimizador", "checkpoint"],
       "leccion": "aprender"

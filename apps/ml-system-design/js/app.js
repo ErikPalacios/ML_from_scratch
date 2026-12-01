@@ -806,12 +806,27 @@
         h('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.titulo, h('span', { class: 'sensei-pre__ext', 'aria-hidden': 'true' }, ' ↗'))))));
   }
 
+  // «En hardware propio»: las páginas de IA Privada (la app de TrueML para llevar modelos abiertos al hardware de una
+  // empresa) que llevan este módulo o caso a un servidor propio. Datos: MSD.iaPrivada, generado por apps/trueml/sync.mjs.
+  function iaPrivadaBlock(id, kind) {
+    const ls = safe(() => MSD.iaPrivada.paginas[id], null);
+    if (!Array.isArray(ls) || !ls.length) return null;
+    return h('aside', { class: 'sensei-pre sensei-pre--ia', 'aria-label': 'En hardware propio, en IA Privada' },
+      h('p', { class: 'sensei-pre__k' }, h('span', { class: 'sensei-pre__ico', html: icon('link') }),
+        h('b', null, 'Para ir más a fondo: en hardware propio, en IA Privada')),
+      h('p', { class: 'sensei-pre__txt' }, 'IA Privada es la app de TrueML para llevar modelos abiertos al hardware de una empresa: qué GPU comprar, cómo servir el modelo, cuánto cuesta y cómo demostrar que funciona. Estas páginas llevan ' + (kind === 'case' ? 'este caso' : 'este módulo') + ' a un servidor propio. Se abren en otra pestaña.'),
+      h('ul', { class: 'sensei-pre__list' }, ls.map((l) => h('li', null,
+        h('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.titulo, h('span', { class: 'sensei-pre__ext', 'aria-hidden': 'true' }, ' ↗'))))));
+  }
+
   function renderModule(c, p) {
     const m = Object.assign({}, meta(p.id), p);
     S.page = { id: p.id, kind: 'module', sections: p.sections };
     c.appendChild(pageHeader(m, { eyebrow: ['Parte 1', 'Módulo ' + pad2(m.num || +p.id.slice(1))], stages: stagesOf(p.id), after: progressLine() }));
     const sensei = senseiBlock(p.id);
     if (sensei) c.appendChild(sensei);
+    const ia = iaPrivadaBlock(p.id, 'module');
+    if (ia) c.appendChild(ia);
     const drill = MSD.Drill && safe(() => MSD.Drill.hasDrill(p.id), false);
     const drillCta = () => h('div', { class: 'drill-cta' },
       h('span', { class: 'drill-cta__ico', html: icon('practice') }),
@@ -904,6 +919,8 @@
           h('span', null, s.title || s.id),
           h('span', { class: 'tnav__tick', html: icon('check') })))))));
     p.sections.forEach((s, i) => c.appendChild(buildSection(p, s, s.num || i + 1)));
+    const ia = iaPrivadaBlock(p.id, 'case');
+    if (ia) c.appendChild(ia);
     c.appendChild(pageFoot(p));
     buildToc(p, true);
     return 'toc';

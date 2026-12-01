@@ -124,7 +124,7 @@
       "dato": "Conversaciones a la vez, de diseño",
       "valor": "8",
       "unidad": "conversaciones",
-      "nota": "Ley de Little en la hora pico: 0.21/s × 27 s ≈ 5.6 en promedio. Con llegadas al azar (Poisson, media 5.6), 8 a la vez cubren ≈ 88 % del tiempo de la hora pico; en el peor momento típico llegan a ≈ 14 y las demás esperan en fila. 8 es el número de diseño de la memoria, no un tope de lo que llega."
+      "nota": "Ley de Little en la hora pico: 0.21/s × 27 s ≈ 5.6 en promedio (el caso y «Cotizar» usan 27.4 s, el prefill de 2.38 s más los 25 s de escritura, y dan ≈ 5.7: es la misma cuenta con un decimal más). Con llegadas al azar (Poisson, media 5.6), 8 a la vez cubren ≈ 88 % del tiempo de la hora pico; en el peor momento típico llegan a ≈ 14 y las demás esperan en fila. 8 es el número de diseño de la memoria, no un tope de lo que llega."
     },
     {
       "id": "modelo",
@@ -266,7 +266,7 @@
       "id": "presupuesto_latencia",
       "dato": "Presupuesto de latencia",
       "valor": "2,000 ms = ≈ 20 ms de red y gateway + ≈ 150 ms de búsqueda + fila + prefill",
-      "nota": "Los 20 y los 150 ms son supuestos de la lección «De requisitos a hardware», no datos de la ficha: quedan ≈ 1,830 ms para la fila y el prefill. El reranker (≈ 97–232 ms en una L40S) no cabe en los ≈ 150 ms de búsqueda; solo se paga si baja el prompt de 5 a 3 fragmentos (≈ 0.72 s menos de prefill) y el examen lo acepta."
+      "nota": "Los 20 y los 150 ms son supuestos de la lección «De requisitos a hardware», no datos de la ficha: quedan ≈ 1,830 ms para la fila y el prefill. El reranker (≈ 97–232 ms en una L40S) no cabe en los ≈ 150 ms de búsqueda; solo se paga si baja el prompt de 5 a 3 fragmentos (≈ 0.72 s menos de prefill) y el examen lo acepta. Medido en el Dojo (estación 5, LiteLLM 1.111.0 en una Mac con un modelo chico): el gateway costó +69.9 ms al primer token (mediana), no ≈ 20; con ≈ 70 ms de red y gateway, la Server Edition por turno queda en ≈ 1.99 s. Se mide en el piloto con el hardware real."
     },
     {
       "id": "holgura",
@@ -303,7 +303,7 @@
       "id": "motor",
       "dato": "Motor de inferencia",
       "valor": "vLLM 0.34.0 (noviembre de 2026), una copia por L40S (3), en Linux; vllm serve Qwen/Qwen3-32B-AWQ --max-model-len 8192 --max-num-seqs 8 --served-model-name qwen3-32b --api-key \"$VLLM_CLAVE\" --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'",
-      "nota": "Sin --gpu-memory-utilization: la 0.34.0 dimensiona el KV cache extensible con la memoria libre y recomienda quitar el flag. El 8 del --max-num-seqs es el «a_la_vez» de diseño (con 0.90 caben 10 al tope de 8,192; con el modo extensible el motor imprime cuánto KV cache quedó), no la capacidad a ≥ 20 tokens/s (≈ 2 por L40S), que es por lo que son 3 copias. Con tope 2, las demás esperarían hasta ≈ 27 s. Por omisión, --max-num-seqs vale 256 en GPUs de menos de 70 GiB. Para el primer agente (lección «Agentes, tools y guardrails») se suman --enable-auto-tool-choice --tool-call-parser hermes, propuesta que falta probar en el piloto con el AWQ; con la 0.34.0, sin --enable-auto-tool-choice, un tool_choice «auto», «required» o con nombre da HTTP 400 (solo pasan sin tools o con «none»). Los modelos de embeddings y del reranker son otros procesos de vLLM, no este."
+      "nota": "Sin --gpu-memory-utilization: la 0.34.0 dimensiona el KV cache extensible con la memoria libre y recomienda quitar el flag. El 8 del --max-num-seqs es el «a_la_vez» de diseño (con 0.90 caben 10 al tope de 8,192; con el modo extensible el motor imprime cuánto KV cache quedó), no la capacidad a ≥ 20 tokens/s (≈ 2 por L40S), que es por lo que son 3 copias. Con tope 2, las demás esperarían hasta ≈ 27 s. Por omisión, --max-num-seqs vale 256 en GPUs de menos de 70 GiB. Para el primer agente (lección «Agentes, tools y guardrails») se suman --enable-auto-tool-choice --tool-call-parser hermes, propuesta que falta probar en el piloto con el AWQ; con la 0.34.0, sin --enable-auto-tool-choice, un tool_choice «auto», «required» o con nombre da HTTP 400 (solo pasan sin tools o con «none»). Los modelos de embeddings y del reranker son otros procesos de vLLM, no este. Con la decisión D del caso (2 Server Edition) son 2 copias, una por tarjeta, con el mismo comando."
     },
     {
       "id": "identidad",
@@ -318,11 +318,17 @@
       "nota": "Lección «Gateway, API compatible con OpenAI, autenticación y varios modelos». LiteLLM saca varias versiones por semana: se fija la versión."
     },
     {
+      "id": "open_webui_marca",
+      "dato": "Marca de Open WebUI",
+      "valor": "con 200 personas (más de 50 usuarios en 30 días), Open WebUI 0.13.5 conserva su nombre y su logo: no se rebautiza «Asistente del despacho» sin permiso por escrito o licencia empresarial",
+      "nota": "Open WebUI License: BSD-3 con una cláusula de marca desde la 0.6.6; prohíbe quitar o cambiar el nombre y el logo salvo con 50 o menos usuarios en 30 días, permiso escrito del titular o licencia empresarial (LICENSE del repositorio en la etiqueta v0.13.5, leída 2026-12-01). El tablero y el aviso pueden decir «el asistente del despacho»; la pantalla de entrada lleva «Open WebUI». Es orientación, no asesoría legal."
+    },
+    {
       "id": "capacidad_salida",
       "dato": "Capacidad de salida del servidor",
       "valor": "7,200",
       "unidad": "tokens de salida/min",
-      "nota": "3 L40S × 2 conversaciones × 20 tokens/s × 60. En la hora pico los abogados piden 6,250 tokens/min de salida."
+      "nota": "3 L40S × 2 conversaciones × 20 tokens/s × 60. En la hora pico los abogados piden 6,250 tokens/min de salida. Es la base de 3 L40S (la de las lecciones y del Dojo). Con la decisión D (2 Server Edition, 12 lugares): 2 × 6 × 20 × 60 = 14,400 tokens de salida/min, la hora pico usa ≈ 43 % y la cuota por persona se recalcula con ese número."
     },
     {
       "id": "uso_pico_salida",
@@ -570,7 +576,7 @@
     {
       "id": "costo_pregunta",
       "dato": "Costo por pregunta",
-      "valor": "≈ MXN 0.82 con 3 L40S (54,153 ÷ 66,000 preguntas al mes) y ≈ 0.88 con 4; lleno en horario (≈ 190,080 preguntas al mes) ≈ 0.28; la API del mismo modelo, ≈ 67 veces menos; por pregunta que cumple, ≈ MXN 2.87 (cota pesimista)",
+      "valor": "≈ MXN 0.82 con 3 L40S (54,153 ÷ 66,000 preguntas al mes) y ≈ 0.88 con 4; lleno en horario (≈ 190,080 preguntas al mes, cota alta que solo cuenta la escritura; con el prefill, ≈ 176,000 y ≈ 0.31) ≈ 0.28; la API del mismo modelo, ≈ 67 veces menos; por pregunta que cumple, ≈ MXN 2.87 (cota pesimista)",
       "unidad": "MXN por pregunta",
       "nota": "Solo la luz del propio son ≈ 7 centavos por pregunta. Los 2.87 salen de 0.82 ÷ (0.06 ÷ 0.21), con el goodput ilustrativo de la lección «Pruebas de carga»; fuera de la hora pico cumplen más. El número que va a la propuesta sale de la prueba medida del piloto, no de esta cuenta."
     },

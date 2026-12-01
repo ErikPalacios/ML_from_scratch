@@ -55,5 +55,5 @@
     ],
     "nota": "Ordenada por US$ por GB, de la más barata a la más cara. Los precios son de referencia, con fecha y fuente en gpus.json, y no son todos lo mismo: en las SXM (H100 SXM, H200, B200) es un servidor de 8 entre 8; en las Mac y la DGX Spark, el equipo completo. «—» en el prefill: el fabricante no publica el pico de cálculo."
   },
-  "nota": "Prueba: con 144 GB, la Mac Studio de 256 GB sale más barata por GB que cualquier tarjeta, pero no tiene cifra de cálculo publicada. La Radeon AI PRO R9700 es la tarjeta más barata por GB y por GB/s, y su prefill es de ≈ 4 s. La RTX PRO 6000 de la lista es la Workstation Edition, la de torre; la Server Edition, la de rack, no tiene precio en gpus.json y trae menos ancho de banda (1,597 GB/s). Ninguna columna sola decide: la que manda es la cifra que te limita."
+  "nota": "Prueba: con 144 GB, la Mac Studio de 256 GB sale más barata por GB que cualquier tarjeta, pero no tiene cifra de cálculo publicada. La Radeon AI PRO R9700 es la tarjeta más barata por GB y por GB/s, y su prefill es de ≈ 4 s. La fila «RTX PRO 6000 Blackwell» de la lista es la Workstation Edition, la de torre; la Server Edition, la de rack, es otra fila, con un precio de reventa de CDW (sin existencias) y menos ancho de banda (1,597 GB/s). Ninguna columna sola decide: la que manda es la cifra que te limita."
 }

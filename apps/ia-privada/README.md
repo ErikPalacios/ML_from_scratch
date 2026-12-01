@@ -21,8 +21,10 @@ node tools/check.mjs        # anchos (375, 768, 1024 y oscuro), tema, globos, ca
 | `content/casos.json` | Los 6 casos de dimensionamiento |
 | `content/casos/<id>.md` · `content/<id>.json` | Los casos (una página por caso en `/casos/<id>/`) y la ficha de cada empresa: `despacho.json`, `clinica.json`, `fabrica.json`. Cada número de un caso sale de su ficha. El bloque `:::intenta` (pregunta, `???`, solución) es el «inténtalo antes de ver la solución»; los enlaces `/herramientas/<id>/?entrada=valor&p1=<gpu>` abren la herramienta con los valores del caso (el build revisa cada nombre) |
 | `content/calculadoras/<id>.json` | Las calculadoras (formato de Sensei más listas, preajustes, cuenta paso a paso y veredicto: ver `tools/calculadora.mjs`) |
-| `content/glosario/<id>.json` | Los conceptos que presenta cada página; `sensei` enlaza su lección a fondo |
-| `content/datos/gpus.json` · `content/datos/sensei.json` · `content/dojo.json` | **Generados** por `apps/trueml/sync.mjs`: las GPUs de Sensei (la única fuente), los títulos de Sensei y la rama del Dojo. No se editan a mano |
+| `content/glosario/<id>.json` | Los conceptos que presenta cada página; `sensei` enlaza su lección a fondo. **Glosario compartido:** una palabra que también está en Sensei se define una sola vez, allá: el término lleva `"de_sensei": "<id en Sensei>"` y solo conserva aquí su id, su ejemplo, sus `ver` y su lección. Si es otra cosa con la misma palabra, `"distinto_de_sensei"` y un nombre que la distinga. El build rechaza un término que repita uno de Sensei sin ninguno de los dos |
+| Encabezado de una lección | `sensei:` las lecciones de Sensei que da por leídas · `dojo:` las estaciones de la rama que la practican (su tarjeta al final, y la estación la lista como su teoría) · `atlas:` las páginas del Atlas con la arquitectura por dentro |
+| `content/enlaces.json` | Los enlaces con las otras apps: páginas del Atlas, módulos y casos de la Ronda (sync.mjs los copia a la Ronda) y cheat sheets. Los pinta `/que-sigue/` |
+| `content/datos/gpus.json` · `equipos.json` · `sensei.json` · `glosario-sensei.json` · `content/dojo.json` | **Generados** por `apps/trueml/sync.mjs`: las GPUs y servidores de Sensei (la única fuente), los títulos y el glosario de Sensei y la rama del Dojo. No se editan a mano |
 
 Una calculadora toma las GPUs con `"opciones": "gpus"` y `"inicial": "<id de gpus.json>"`: ningún número de una GPU se escribe a mano.
 

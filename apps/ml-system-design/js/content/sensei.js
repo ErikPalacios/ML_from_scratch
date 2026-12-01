@@ -707,4 +707,181 @@
       ]
     }
   };
+  // Por módulo o caso, las páginas de IA Privada que lo llevan al hardware propio de una empresa.
+  MSD.iaPrivada = {
+    "url": "https://ia.trueml.app",
+    "paginas": {
+      "m03": [
+        {
+          "id": "concurrencia",
+          "titulo": "Concurrencia: la curva de usuarios contra latencia",
+          "url": "https://ia.trueml.app/concurrencia/"
+        },
+        {
+          "id": "requisitos-hardware",
+          "titulo": "De requisitos a hardware",
+          "url": "https://ia.trueml.app/requisitos-hardware/"
+        },
+        {
+          "id": "pruebas-carga",
+          "titulo": "Pruebas de carga y benchmarks honestos",
+          "url": "https://ia.trueml.app/pruebas-carga/"
+        }
+      ],
+      "m04": [
+        {
+          "id": "comprar-hardware",
+          "titulo": "Comprar hardware: de la workstation al rack",
+          "url": "https://ia.trueml.app/comprar-hardware/"
+        },
+        {
+          "id": "el-cuarto",
+          "titulo": "El cuarto: energía, enfriamiento y red",
+          "url": "https://ia.trueml.app/el-cuarto/"
+        },
+        {
+          "id": "varias-gpus",
+          "titulo": "Varias GPUs: tensor y pipeline parallel",
+          "url": "https://ia.trueml.app/varias-gpus/"
+        }
+      ],
+      "m07": [
+        {
+          "id": "stack-serving",
+          "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+          "url": "https://ia.trueml.app/stack-serving/"
+        },
+        {
+          "id": "batching",
+          "titulo": "Batching continuo y PagedAttention",
+          "url": "https://ia.trueml.app/batching/"
+        },
+        {
+          "id": "gateway",
+          "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+          "url": "https://ia.trueml.app/gateway/"
+        }
+      ],
+      "m08": [
+        {
+          "id": "formatos-cuantizacion",
+          "titulo": "Formatos de cuantización en la práctica",
+          "url": "https://ia.trueml.app/formatos-cuantizacion/"
+        },
+        {
+          "id": "speculative",
+          "titulo": "Speculative decoding y contexto largo",
+          "url": "https://ia.trueml.app/speculative/"
+        }
+      ],
+      "m12": [
+        {
+          "id": "observabilidad",
+          "titulo": "Observabilidad de GPUs e inferencia",
+          "url": "https://ia.trueml.app/observabilidad/"
+        }
+      ],
+      "m13": [
+        {
+          "id": "costo-total",
+          "titulo": "TCO: API, nube o servidor propio",
+          "url": "https://ia.trueml.app/costo-total/"
+        }
+      ],
+      "m14": [
+        {
+          "id": "rag-privado",
+          "titulo": "RAG privado: embeddings y vector DB locales",
+          "url": "https://ia.trueml.app/rag-privado/"
+        },
+        {
+          "id": "agentes",
+          "titulo": "Agentes, tools y guardrails",
+          "url": "https://ia.trueml.app/agentes/"
+        },
+        {
+          "id": "evals",
+          "titulo": "Demostrar que el modelo abierto sirve",
+          "url": "https://ia.trueml.app/evals/"
+        }
+      ],
+      "m15": [
+        {
+          "id": "seguridad",
+          "titulo": "Seguridad: aislamiento, sin internet y actualizaciones",
+          "url": "https://ia.trueml.app/seguridad/"
+        },
+        {
+          "id": "licencias",
+          "titulo": "Open weight, open source y licencias",
+          "url": "https://ia.trueml.app/licencias/"
+        }
+      ],
+      "c05": [
+        {
+          "id": "rag-privado",
+          "titulo": "RAG privado: embeddings y vector DB locales",
+          "url": "https://ia.trueml.app/rag-privado/"
+        }
+      ],
+      "c10": [
+        {
+          "id": "requisitos-hardware",
+          "titulo": "De requisitos a hardware",
+          "url": "https://ia.trueml.app/requisitos-hardware/"
+        },
+        {
+          "id": "stack-serving",
+          "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+          "url": "https://ia.trueml.app/stack-serving/"
+        },
+        {
+          "id": "gateway",
+          "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+          "url": "https://ia.trueml.app/gateway/"
+        },
+        {
+          "id": "costo-total",
+          "titulo": "TCO: API, nube o servidor propio",
+          "url": "https://ia.trueml.app/costo-total/"
+        },
+        {
+          "id": "casos/saas",
+          "titulo": "Caso: Startup SaaS",
+          "url": "https://ia.trueml.app/casos/saas/"
+        }
+      ],
+      "c11": [
+        {
+          "id": "rag-privado",
+          "titulo": "RAG privado: embeddings y vector DB locales",
+          "url": "https://ia.trueml.app/rag-privado/"
+        },
+        {
+          "id": "evals",
+          "titulo": "Demostrar que el modelo abierto sirve",
+          "url": "https://ia.trueml.app/evals/"
+        },
+        {
+          "id": "casos/despacho",
+          "titulo": "Caso: Despacho de abogados",
+          "url": "https://ia.trueml.app/casos/despacho/"
+        }
+      ],
+      "c12": [
+        {
+          "id": "agentes",
+          "titulo": "Agentes, tools y guardrails",
+          "url": "https://ia.trueml.app/agentes/"
+        }
+      ],
+      "c13": [
+        {
+          "id": "casos/financiera",
+          "titulo": "Caso: Financiera",
+          "url": "https://ia.trueml.app/casos/financiera/"
+        }
+      ]
+    }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

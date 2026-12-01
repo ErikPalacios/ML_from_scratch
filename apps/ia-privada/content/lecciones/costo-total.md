@@ -12,7 +12,7 @@ El [[tco|costo total]] de una opción es **todo** lo que se paga por ella mientr
 
 ## «¿No nos saldría más barato pagarle a OpenAI?» {“Wouldn't it be cheaper to just pay OpenAI?”}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**, ≈ **15 preguntas al día** cada una, 22 días al mes: **66,000 preguntas al mes**. Cada pregunta lleva ≈ **6,000 tokens** de entrada y la respuesta ≈ **500**. El modelo es Qwen3 32B en INT4 de AWQ; el servidor, un Exxact de 4U con **3 L40S** (US$67,191.30 en el configurador, el 25 de noviembre de 2026), en el cuarto de TI del despacho. El equipo de TI son **2 personas** que saben de redes y Windows y nunca han operado una GPU.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usarían **200 personas**, ≈ **15 preguntas al día** cada una, 22 días al mes: **66,000 preguntas al mes**. Cada pregunta lleva ≈ **6,000 [[token|tokens]]** de entrada y la respuesta ≈ **500**. El modelo es Qwen3 32B en [[int4|INT4]] de [[awq|AWQ]]; el servidor, un Exxact de 4U con **3 L40S** (US$67,191.30 en el configurador, el 25 de noviembre de 2026), en el cuarto de TI del despacho. El equipo de TI son **2 personas** que saben de redes y Windows y nunca han operado una [[gpu|GPU]].
 
 Las lecciones anteriores dejaron cada pieza con su precio: [Comprar hardware](/comprar-hardware/), la caja; [El cuarto](/el-cuarto/), la luz (≈ MXN 4,825 al mes) y el plan del UPS y del aire; [Pruebas de carga](/pruebas-carga/), lo que cuesta medir. Falta juntarlas. El socio director no pregunta por piezas: pregunta **cuánto al año** y **contra qué**.
 
@@ -35,7 +35,7 @@ Para el servidor propio del despacho la lista tiene siete piezas, en tres grupos
 
 - **Lo que se paga al comprar.** El servidor con sus GPUs; el [[ups|UPS]] de 6 kVA; la obra del cuarto (los dos circuitos de 220 V y los dos minisplits de 2 toneladas del plan del cuarto).
 - **Lo que se paga cada mes.** La luz y las personas que lo operan.
-- **Lo que pasa una vez, al principio o al final.** Lo que cuesta decidir (el piloto, la prueba de carga, el examen) y lo que se recupera al vender el servidor.
+- **Lo que pasa una vez, al principio o al final.** Lo que cuesta decidir (el piloto, la [[prueba-de-carga|prueba de carga]], el examen) y lo que se recupera al vender el servidor.
 
 :::diagrama costo-total-piezas
 De dónde sale el TCO de 3 años del despacho, con el peso de cada pieza sobre la suma bruta (antes de restar la reventa). Toca cada caja para ver de dónde sale su número, o sigue el recorrido.
@@ -86,10 +86,10 @@ La ficha pide cotizar dos cajas, y la promesa de velocidad pide pensar en una te
 | 4 L40S ([[n-mas-1\|N+1]], las 8 de diseño) | US$76,101 | US$2,944 | US$124,289 | MXN 2.45 M |
 | 2 RTX PRO 6000 Server Edition (hipótesis; con la tarjeta a precio de CDW, abajo) | ≈ US$68,621 | ≈ US$2,778 | ≈ US$118,305 | ≈ MXN 2.33 M |
 
-La Server Edition **no tiene precio de lista** ni de NVIDIA ni en el configurador de Exxact: el número es una hipótesis (la base del Exxact más ≈ US$14,080 por tarjeta) hasta que llegue la cotización. Para ubicarla: a noviembre de 2026, CDW la lista en US$17,158.99 y sin existencias (26 de noviembre, un revendedor, fuente secundaria), y con ese precio las 2 Server Edition salen en ≈ US$74,779 de compra y ≈ US$2,943 al mes, no los ≈ US$2,778 de la hipótesis: [el caso del despacho](/casos/despacho/) hace la cuenta. Y una advertencia que viene de la ficha: con 3 L40S, el [[ttft|TTFT]] p95 simulado en la hora pico es ≈ 4.2 s, contra la promesa de 2 s. **El propio que cumple la promesa puede ser el de 4 L40S o el de 2 Server Edition, no el de 3.** La cuarta L40S también deja actualizar una réplica a cualquier hora sin quedarse corto ([Seguridad](/seguridad/)). Por eso la propuesta se da como rango (≈ US$2,746 a 2,944 al mes), y el piloto lo cierra.
+La Server Edition **no tiene precio de lista** ni de NVIDIA ni en el configurador de Exxact: el número es una hipótesis (la base del Exxact más ≈ US$14,080 por tarjeta) hasta que llegue la cotización. Para ubicarla: a noviembre de 2026, CDW la lista en US$17,158.99 y sin existencias (26 de noviembre, un revendedor, fuente secundaria), y con ese precio las 2 Server Edition salen en ≈ US$74,779 de compra y ≈ US$2,943 al mes, no los ≈ US$2,778 de la hipótesis: [el caso del despacho](/casos/despacho/) hace la cuenta. Y una advertencia que viene de la ficha: con 3 L40S, el [[ttft|TTFT]] p95 simulado en la hora pico es ≈ 4.2 s, contra la promesa de 2 s. **El propio que cumple la promesa puede ser el de 4 L40S o el de 2 Server Edition, no el de 3.** La cuarta L40S también deja actualizar una [[replica|réplica]] a cualquier hora sin quedarse corto ([Seguridad](/seguridad/)). Por eso la propuesta se da como rango (≈ US$2,746 a 2,944 al mes), y el piloto lo cierra.
 
 :::nota Lo que esta cuenta no trae
-La compra está en precio de EE. UU., sin impuestos ni [[importacion|importación]]: el flete, el [[arancel|arancel]] y el [[agente-aduanal|agente aduanal]] los cuenta [Cotizar, proponer y dar soporte](/cotizar/). La licencia de NVIDIA AI Enterprise (US$18,000 por GPU por 5 años) es opcional y no entra. Y el cálculo supone que la garantía del integrador cubre las piezas en los 36 meses, así que no hay renglón de refacciones: Exxact publica una garantía limitada de 3 años para su hardware de marca, y si cubre las tarjetas de NVIDIA y cómo funciona fuera de EE. UU. está por confirmar.
+La compra está en precio de EE. UU., sin impuestos ni [[importacion|importación]]: el flete, el [[arancel|arancel]] y el [[agente-aduanal|agente aduanal]] los cuenta [Cotizar, proponer y dar soporte](/cotizar/). La licencia de NVIDIA AI Enterprise (US$18,000 por GPU por 5 años) es opcional y no entra. Y el cálculo supone que la garantía del [[integrador|integrador]] cubre las piezas en los 36 meses, así que no hay renglón de refacciones: Exxact publica una garantía limitada de 3 años para su hardware de marca, y si cubre las tarjetas de NVIDIA y cómo funciona fuera de EE. UU. está por confirmar.
 :::
 
 ## La depreciación a fondo: vida útil y reventa {Depreciation in depth: useful life and resale}
@@ -271,7 +271,7 @@ Para una cotización eso tiene dos consecuencias. La primera: **cada precio en d
 
 ## Las opciones de verdad: no hay API pública {The real options: no public API}
 
-La herramienta compara contra la API, y en dinero la API gana. Pero para el despacho **la API pública no es una opción**: tiene secreto profesional con sus clientes, datos personales protegidos por la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y clientes que lo prohíben por contrato. Hoy algunos abogados pegan contratos en chatbots públicos, y ese riesgo es el que dispara el proyecto. La comparación honesta no es «servidor contra OpenAI»: es contra lo que sí cumple, o casi.
+La herramienta compara contra la API, y en dinero la API gana. Pero para el despacho **la API pública no es una opción**: tiene [[secreto-profesional|secreto profesional]] con sus clientes, datos personales protegidos por la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y clientes que lo prohíben por contrato. Hoy algunos abogados pegan contratos en chatbots públicos, y ese riesgo es el que dispara el proyecto. La comparación honesta no es «servidor contra OpenAI»: es contra lo que sí cumple, o casi.
 
 ### a) Un modelo abierto en una nube con región en México
 
@@ -293,7 +293,7 @@ Rentar las mismas 3 L40S, dedicadas, en un *neocloud* (una nube que casi solo re
 
 ### c) El servidor propio
 
-≈ US$2,746 al mes con 3 L40S. Los datos no salen de la red del despacho, que es lo que pidió.
+≈ US$2,746 al mes con 3 L40S. Los datos no salen de la red del despacho, que es lo que pidió. (El [caso del despacho](/casos/despacho/) termina proponiendo 2 RTX PRO 6000 Server Edition, ≈ US$2,943 al mes; esta lección usa la base del [[sizing|sizing]].)
 
 | Opción | Al mes (US$) | Al mes (MXN) | ¿Los datos se quedan? |
 |---|---|---|---|
@@ -305,7 +305,7 @@ Rentar las mismas 3 L40S, dedicadas, en un *neocloud* (una nube que casi solo re
 | **Propio, 3 L40S** | **2,746** | **≈ 54,153** | **Sí, en su red** |
 | 8 H200 en Azure México, reserva de 3 años | 33,904 | ≈ 668,600 | En México, en la nube |
 
-Las APIs no incluyen sus 8 horas de TI ni las rentas sin TI salvo donde se dice; la tabla es para ver órdenes de magnitud. Todas cuentan los mismos tokens de Qwen3; los modelos de Claude cuentan ≈ 30 % más tokens para el mismo texto (documentación de precios de Anthropic, noviembre de 2026), así que Sonnet costaría algo más y cruzaría un poco antes. Las rentas tampoco traen el servidor de CPU donde corren la base de vectores, el gateway y la interfaz: en el propio vienen en los 384 GB de RAM del mismo Exxact.
+Las APIs no incluyen sus 8 horas de TI ni las rentas sin TI salvo donde se dice; la tabla es para ver órdenes de magnitud. Todas cuentan los mismos tokens de Qwen3; los modelos de Claude cuentan ≈ 30 % más tokens para el mismo texto (documentación de precios de Anthropic, noviembre de 2026), así que Sonnet costaría algo más y cruzaría un poco antes. Las rentas tampoco traen el servidor de CPU donde corren la [[vector-db|base de vectores]], el gateway y la interfaz: en el propio vienen en los 384 GB de RAM del mismo Exxact.
 
 :::ojo
 El «precio regional» de Bedrock y la reserva de Azure **no** garantizan lo que el despacho necesita. Que los datos se procesen en México no es lo mismo que no salgan de su red: siguen en máquinas de un tercero, bajo un contrato. Para algunos clientes del despacho eso basta; para los que lo prohíben por contrato, no. Es una pregunta legal antes que de precio ([[soberania-de-datos|soberanía de datos]]).
@@ -339,7 +339,9 @@ Propio lleno, \(C ÷ Q_{max}\) | 54,153 ÷ 190,080 | ≈ MXN 0.28
 = Cada pregunta del propio cuesta ≈ 82 centavos, ≈ 67 veces la API del mismo modelo. Lleno en horario costaría ≈ 28 centavos: todavía 23 veces la API. El propio cuesta casi lo mismo con cualquier uso; lo que baja con el uso es lo que cuesta cada pregunta.
 :::
 
-Dos notas sobre esa cuenta.
+Tres notas sobre esa cuenta.
+
+**190,080 es una cota alta.** \(Q_{max}\) solo cuenta los 25 s de escritura de cada respuesta (500 ÷ 20). Si se suma el [[prefill|prefill]] de ≈ 2.4 s, cada lugar tarda ≈ 27 s por pregunta y caben ≈ 176,000 al mes: la utilización sube a ≈ 38 % y el propio lleno a ≈ MXN 0.31. Las conclusiones no cambian.
 
 **La utilización baja no es un error de diseño.** El servidor se dimensiona para la **hora pico** (2.5 veces el promedio), no para el promedio del día; fuera de la pico sobra. Y el 35 % es contra el horario de oficina: contra las 730 horas del mes, sería ≈ 10 %. Una GPU propia prendida de noche sin trabajo no cuesta casi nada de más (algo de luz); una rentada prendida de noche, sí.
 
@@ -608,8 +610,8 @@ vida-util valor-de-reventa depreciacion-acelerada deduccion-fiscal escudo-fiscal
 ## Chequeo {Check}
 
 :::chequeo
-? ¿Por qué el servidor del despacho cuesta ≈ US$2,746 al mes y no los ≈ US$2,303 de la herramienta?
-Porque la herramienta usa un servidor supuesto de US$15,000 y esta lección la cotización real del Exxact (US$67,191.30 con 3 L40S), y además suma el UPS, la obra del cuarto, la luz con la tarifa de CFE y 52 horas de TI en pesos.
+? ¿Por qué el servidor del despacho cuesta ≈ US$2,746 al mes y no los ≈ US$2,869 de la herramienta?
+Porque la herramienta arma la compra con la base del Exxact más las tarjetas sueltas (US$67,476) y deja las personas en US$1,000 y el espacio y la red en US$200, como números sueltos; esta lección usa la cotización real del Exxact (US$67,191.30 con 3 L40S) y suma el UPS, la obra del cuarto, la luz con la tarifa de CFE y 52 horas de TI en pesos (≈ US$575).
 ? ¿Cuáles son las tres vidas de un servidor y cuál usa la cuenta?
 La contable (36 meses en los libros, la de la cuenta), la fiscal (30 % al año por la LISR, ≈ 3.33 años, para el escudo) y la económica (cuándo conviene reemplazarlo, que va al análisis de sensibilidad).
 ? ¿Por qué los impuestos casi no cambian qué opción gana?

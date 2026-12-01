@@ -7,7 +7,7 @@ sensei: llms, numeros-maquina, cpu-gpu
 ---
 
 :::idea
-Una GPU solo puede usar lo que tiene en su propia memoria, la [[vram|VRAM]]. Para servir un LLM ahí tienen que caber tres cosas: los **pesos** del modelo (lo que sabe), el **KV cache** de cada conversación (lo que recuerda de ella) y el **overhead** (el programa que lo sirve y un margen de seguridad). Si la suma pasa de lo que tiene la GPU, no cabe. Esta página explica cada pieza desde cero y la calculadora hace la suma por ti, con cada paso a la vista.
+Una [[gpu|GPU]] solo puede usar lo que tiene en su propia memoria, la [[vram|VRAM]]. Para servir un [[llm|LLM]] ahí tienen que caber tres cosas: los **pesos** del modelo (lo que sabe), el **KV cache** de cada conversación (lo que recuerda de ella) y el **overhead** (el programa que lo sirve y un margen de seguridad). Si la suma pasa de lo que tiene la GPU, no cabe. Esta página explica cada pieza desde cero y la calculadora hace la suma por ti, con cada paso a la vista.
 :::
 
 ## Qué responde esta calculadora {What this calculator answers}
@@ -19,7 +19,7 @@ Piensa en la [[vram|VRAM]] como la mesa de trabajo de la GPU. La GPU calcula muy
 ¿Qué hay sobre esa mesa?
 
 - **Los pesos.** Los números que el modelo aprendió. Son fijos y los comparten todas las conversaciones.
-- **El KV cache.** Lo que el modelo guarda de cada conversación mientras la atiende. Crece con cada token y con cada conversación nueva.
+- **El KV cache.** Lo que el modelo guarda de cada conversación mientras la atiende. Crece con cada [[token|token]] y con cada conversación nueva.
 - **El overhead.** El programa que sirve el modelo y un margen que se deja libre a propósito.
 
 La calculadora suma las tres y las compara con la VRAM de una GPU real. Las especificaciones de las GPUs salen de un solo archivo con fecha y fuente para cada número, el mismo que usa Sensei. Las fórmulas también son las de Sensei (lecciones «Transformers y LLMs» y «Cómo guarda números una computadora»); aquí se juntan en una sola cuenta y se les agrega lo que cambia cuando el modelo es de verdad.
@@ -28,14 +28,14 @@ La calculadora suma las tres y las compara con la VRAM de una GPU real. Las espe
 
 Un LLM es, por dentro, una montaña de números: sus [[pesos|pesos o parámetros]]. Un modelo de «8B» tiene unos 8 mil millones (la B es de *billion*, mil millones en inglés). Imagina las perillas de una consola de sonido gigante: entrenar es girarlas hasta que la música suene bien; servir es usarlas tal como quedaron. Cada token que el modelo escribe pasa por todas, así que tienen que estar todas en la VRAM.
 
-Lo que ocupan depende de cuántos bytes usa cada número. En el formato normal para servir, BF16 o FP16, cada peso son 16 bits, o sea 2 bytes. La cuenta corta de Sensei es parámetros × bytes por parámetro.
+Lo que ocupan depende de cuántos bytes usa cada número. En el formato normal para servir, [[bf16|BF16]] o FP16, cada peso son 16 bits, o sea 2 bytes. La cuenta corta de Sensei es parámetros × bytes por parámetro.
 
-Para que ocupen menos se usa la [[cuantizacion|cuantización]]: guardar cada peso con 8 o 4 bits en vez de 16. Es como pasar una foto de millones de colores a una paleta de 16: pesa mucho menos y casi no se nota, pero con muy pocos colores los saltos se empiezan a ver. En un modelo no se ve a ojo: se mide con evals.
+Para que ocupen menos se usa la [[cuantizacion|cuantización]]: guardar cada peso con 8 o 4 bits en vez de 16. Es como pasar una foto de millones de colores a una paleta de 16: pesa mucho menos y casi no se nota, pero con muy pocos colores los saltos se empiezan a ver. En un modelo no se ve a ojo: se mide con [[eval|evals]].
 
 Con 4 bits hay dos detalles que la cuenta corta no ve, y que esta calculadora sí cuenta:
 
-1. **La escala de cada grupo.** Un número de 4 bits solo puede tomar 16 valores. Para saber cuánto vale cada escalón, los pesos se agrupan (de 128 en 128, en AWQ) y cada grupo guarda su propia [[escala-por-grupo|escala]] en 16 bits, más un punto cero de 4 bits. Es como si cada cajón de un taller trajera su propia regla: el de tornillos mide en milímetros, el de vigas en metros. Eso suma (16 + 4) ÷ 128 ≈ 0.16 bits a cada peso: en vez de 4 bits, ≈ 4.16. (Un GPTQ simétrico no guarda punto cero: ≈ 4.13.)
-2. **Las tablas de tokens.** Un LLM tiene dos [[tablas-de-tokens|tablas]] que traducen entre tokens y números, una de entrada y una de salida, con vocabulario × tamaño del vector parámetros cada una. Son grandes, y AWQ, GPTQ y FP8 normalmente cuantizan solo las capas lineales y las dejan fuera: en los modelos de ejemplo de esta página se quedan en 16 bits. En un modelo chico pesan mucho: en Llama 3.1 8B son el 13 % de los parámetros.
+1. **La escala de cada grupo.** Un número de 4 bits solo puede tomar 16 valores. Para saber cuánto vale cada escalón, los pesos se agrupan (de 128 en 128, en [[awq|AWQ]]) y cada grupo guarda su propia [[escala-por-grupo|escala]] en 16 bits, más un punto cero de 4 bits. Es como si cada cajón de un taller trajera su propia regla: el de tornillos mide en milímetros, el de vigas en metros. Eso suma (16 + 4) ÷ 128 ≈ 0.16 bits a cada peso: en vez de 4 bits, ≈ 4.16. (Un [[gptq|GPTQ]] simétrico no guarda punto cero: ≈ 4.13.)
+2. **Las tablas de tokens.** Un LLM tiene dos [[tablas-de-tokens|tablas]] que traducen entre tokens y números, una de entrada y una de salida, con vocabulario × tamaño del vector parámetros cada una. Son grandes, y AWQ, GPTQ y [[fp8|FP8]] normalmente cuantizan solo las capas lineales y las dejan fuera: en los modelos de ejemplo de esta página se quedan en 16 bits. En un modelo chico pesan mucho: en Llama 3.1 8B son el 13 % de los parámetros.
 
 :::formula Los pesos, \(W\)
 W = (P − E) × bits ÷ 8 + E × 2
@@ -91,8 +91,8 @@ Un KiB son 1,024 bytes. Las cuentas de memoria mezclan potencias de 2 (KiB, GiB)
 
 Si llenas un camión de mudanza con muebles hasta el techo, la puerta no cierra: también van las cobijas, las cuerdas y algo de espacio libre. En la GPU pasa lo mismo. El [[overhead]] tiene dos partes:
 
-- **El programa, \(M_{prog}\).** El contexto de CUDA, las librerías, la memoria de trabajo de cada paso (las activaciones) y los buffers del servidor. Del orden de 1 a 5 GB, según el servidor, el modelo y cuántas GPUs. La calculadora arranca en 2 GB, como el ejemplo de Sensei con una L4.
-- **El margen, \(f\).** Una parte de la VRAM que el servidor deja libre a propósito, para que un pico no lo tumbe. vLLM, uno de los servidores de LLMs más usados, por omisión usaba el 90 % de la memoria (\(f\) = 0.1) en su versión 0.10.2; en versiones más nuevas ese valor cambió. Revisa la documentación de la versión que uses.
+- **El programa, \(M_{prog}\).** El contexto de [[cuda|CUDA]], las librerías, la memoria de trabajo de cada paso (las activaciones) y los buffers del servidor. Del orden de 1 a 5 GB, según el servidor, el modelo y cuántas GPUs. La calculadora arranca en 2 GB, como el ejemplo de Sensei con una L4.
+- **El margen, \(f\).** Una parte de la VRAM que el servidor deja libre a propósito, para que un pico no lo tumbe. [[vllm|vLLM]], uno de los servidores de LLMs más usados, por omisión usaba el 90 % de la memoria (\(f\) = 0.1) en su versión 0.10.2; en versiones más nuevas ese valor cambió. Revisa la documentación de la versión que uses.
 
 :::ojo
 La mejor medida del overhead no es una fórmula: es lo que imprime el servidor al arrancar. vLLM dice cuánta memoria ocupan los pesos y cuántos tokens de KV cache le caben. Usa la calculadora para decidir qué comprar o rentar, y el arranque del servidor para confirmar.
@@ -132,12 +132,12 @@ Con pesos en INT4 de AWQ | 5.73 + 4.29 + 2 = 12.02 GB, contra 21.6 | **sí cabe,
 
 ## Varias GPUs {Several GPUs} [extra]
 
-Cuando un modelo no cabe en una GPU, se reparte entre varias que trabajan como una sola copia del servidor. La calculadora lo modela de la forma más simple: suma la VRAM de las \(n\) GPUs. Es una buena primera aproximación, porque los pesos y el KV cache se reparten entre ellas.
+Cuando un modelo no cabe en una GPU, se reparte entre varias que trabajan como una sola [[copia-del-servidor|copia del servidor]]. La calculadora lo modela de la forma más simple: suma la VRAM de las \(n\) GPUs. Es una buena primera aproximación, porque los pesos y el KV cache se reparten entre ellas.
 
 Lo que esa suma no ve:
 
 - **Cada GPU tiene su propio programa.** Con más GPUs, sube \(M_{prog}\). En el ejemplo de Sensei, una copia con 2 H100 usa ≈ 5 GB de programa.
-- **El reparto no siempre es parejo.** La forma de partir el modelo (tensor parallel o pipeline parallel) y la red entre GPUs deciden qué tan bien se aprovecha la memoria y qué tan rápido va. Eso es tema de la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)».
+- **El reparto no siempre es parejo.** La forma de partir el modelo ([[tensor-parallel|tensor parallel]] o [[pipeline-parallel|pipeline parallel]]) y la red entre GPUs deciden qué tan bien se aprovecha la memoria y qué tan rápido va. Eso es tema de la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)».
 - **Un [[moe|modelo MoE]] no se salva.** Aunque cada token use pocos expertos, en memoria van todos. Qwen3 30B-A3B pesa como un modelo de 30B, no como uno de 3B.
 
 :::cuenta Llama 3.3 70B en FP8, en 2 H100 SXM
@@ -152,13 +152,13 @@ Caben, \(c\) // con \(M_{prog}\) = 5 GB; justo en el borde | ⌊(144 − 72.655 
 
 Una calculadora sirve si se parece a lo que pasa de verdad. Estas son tres comparaciones con números publicados, consultados el 2026-11-25. En las dos primeras la calculadora va sin programa ni margen (\(M_{prog}\) = 0, \(f\) = 0), porque lo que se publica es la memoria de los pesos y del KV cache.
 
-**1. El tamaño de los archivos.** Los pesos de un modelo en BF16 se publican en archivos .safetensors, y Hugging Face dice cuántos bytes suman. Es la prueba más directa de la fórmula de los pesos.
+**1. El tamaño de los archivos.** Los pesos de un modelo en BF16 se publican en archivos .[[safetensors|safetensors]], y Hugging Face dice cuántos bytes suman. Es la prueba más directa de la fórmula de los pesos.
 
 | Modelo | Archivos publicados | La calculadora | Desviación |
 |---|---|---|---|
 | Llama 3.3 70B, BF16 | 141,107,497,872 bytes | 141.11 GB | < 0.01 % |
 | Qwen3 32B, BF16 | 65,524,328,560 bytes | 65.52 GB | < 0.01 % |
-| Qwen3 8B, INT4 de AWQ | 6,098,581,864 bytes | 6.10 GB | < 0.05 % |
+| Qwen3 8B, [[int4\|INT4]] de AWQ | 6,098,581,864 bytes | 6.10 GB | < 0.05 % |
 
 El tercero confirma las dos correcciones de los 4 bits: la escala de cada grupo y las tablas de tokens en 16 bits. Con el INT4 ideal la calculadora daría 4.10 GB, un 33 % menos que el archivo real.
 
@@ -173,7 +173,7 @@ El tercero confirma las dos correcciones de los 4 bits: la escala de cada grupo 
 
 Con prompts largos la calculadora se queda un poco corta: no cuenta la memoria de trabajo de leer 30,720 tokens de golpe, y con AWQ esa memoria pesa más en proporción. Para eso está el programa, \(M_{prog}\), en la cuenta completa.
 
-**3. Un formato que no es AWQ: GGUF.** llama.cpp y Ollama usan archivos GGUF. El de Llama 3.1 8B en Q4_K_M pesa 4,920,739,232 bytes; con la opción INT4 de AWQ la calculadora da 5.73 GB: **+16 %**. No es un error de la fórmula, es otro formato: GGUF también cuantiza las tablas de tokens y mezcla bloques de 4 y 6 bits. Dividido entre los parámetros, ese archivo sale a ≈ 4.9 bits por peso; el de Qwen3 32B en Q4_K_M, a ≈ 4.8. Para un GGUF, la cuenta que se acerca es \(E\) = 0 con ≈ 4.9 bits: 8.030 × 4.9 ÷ 8 ≈ 4.92 GB.
+**3. Un formato que no es AWQ: [[gguf|GGUF]].** [[llama-cpp|llama.cpp]] y [[ollama|Ollama]] usan archivos GGUF. El de Llama 3.1 8B en Q4_K_M pesa 4,920,739,232 bytes; con la opción INT4 de AWQ la calculadora da 5.73 GB: **+16 %**. No es un error de la fórmula, es otro formato: GGUF también cuantiza las tablas de tokens y mezcla bloques de 4 y 6 bits. Dividido entre los parámetros, ese archivo sale a ≈ 4.9 bits por peso; el de Qwen3 32B en Q4_K_M, a ≈ 4.8. Para un GGUF, la cuenta que se acerca es \(E\) = 0 con ≈ 4.9 bits: 8.030 × 4.9 ÷ 8 ≈ 4.92 GB.
 
 :::nota De dónde salen los datos
 Los parámetros exactos y los tamaños de archivo, de la API de Hugging Face de cada modelo. La arquitectura (bloques, juegos de K y V, tamaño de cada vector, vocabulario), del config.json oficial; el de Meta pide aceptar su licencia, así que se leyó de una copia pública idéntica (la de unsloth). La memoria medida, de la página «Speed Benchmark» de la documentación de Qwen. El margen de vLLM, de su documentación de argumentos del motor (versión 0.10.2 y la más reciente).
@@ -184,7 +184,7 @@ Los parámetros exactos y los tamaños de archivo, de la API de Hugging Face de 
 Ninguna calculadora reemplaza arrancar el servidor. Lo que esta deja fuera, a propósito:
 
 - **La memoria de trabajo de un prompt largo.** Leer decenas de miles de tokens de golpe necesita memoria temporal. Lo viste arriba: −4 % con 30,720 tokens.
-- **Cómo reparte la memoria el servidor.** vLLM guarda el KV cache en bloques de tamaño fijo; siempre se desperdicia un poco al final de cada conversación. Es tema de la lección «Batching continuo y PagedAttention».
+- **Cómo reparte la memoria el servidor.** vLLM guarda el KV cache en bloques de tamaño fijo; siempre se desperdicia un poco al final de cada conversación. Es tema de la lección «[[batching-continuo|Batching continuo]] y [[pagedattention|PagedAttention]]».
 - **Atención con ventana deslizante.** Algunos modelos solo recuerdan los últimos miles de tokens en parte de sus bloques. Para ellos la fórmula del KV cache da de más. Los modelos de ejemplo de esta página no la usan (su config.json lo dice).
 - **Arquitecturas que comprimen el KV cache de otra forma.** Algunos modelos guardan una versión comprimida de K y V en vez de los vectores completos; su KV cache sigue otra fórmula. Revisa el config.json antes de confiar en la cuenta.
 - **La calidad.** Que un modelo quepa en INT4 no dice si contesta bien en INT4. Eso se mide con evals, en las lecciones del módulo «Evals».
@@ -193,7 +193,7 @@ Ninguna calculadora reemplaza arrancar el servidor. Lo que esta deja fuera, a pr
 
 1. **Contar solo los pesos.** «El modelo pesa 16 GB y la GPU tiene 24: cabe». Arranca, pero con 4 conversaciones de 8,192 tokens ya no. **Cómo evitarlo:** pesos + KV cache × conversaciones a la vez + programa, contra la VRAM menos el margen.
 2. **Usar el INT4 ideal.** 8 mil millones × 0.5 bytes = 4 GB es lo que nunca vas a ver en disco. **Cómo evitarlo:** suma la escala de cada grupo y las tablas de tokens en 16 bits; con AWQ, ≈ 4.16 bits y \(E\) en 2 bytes.
-3. **Confundir usuarios con conversaciones a la vez.** 200 usuarios no son 200 conversaciones simultáneas. **Cómo evitarlo:** estima cuántas llegan en el mismo momento; las herramientas de sizing lo hacen con el tráfico.
+3. **Confundir usuarios con conversaciones a la vez.** 200 usuarios no son 200 conversaciones simultáneas. **Cómo evitarlo:** estima cuántas llegan en el mismo momento; las herramientas de [[sizing|sizing]] lo hacen con el tráfico.
 4. **Contar cabezas en vez de juegos de K y V.** Con 32 cabezas en vez de 8 juegos, el KV cache sale 4 veces más grande. **Cómo evitarlo:** usa num_key_value_heads del config.json.
 5. **Creer que un MoE ocupa lo que calcula.** Qwen3 30B-A3B calcula como uno de 3.3B, pero pesa como uno de 30B. **Cómo evitarlo:** para la memoria, los parámetros totales.
 6. **Mezclar GB con GiB.** Una GPU «de 24 GB» tiene 24 × 10⁹ bytes, que son ≈ 22.4 GiB. **Cómo evitarlo:** pasa todo a bytes antes de comparar, como hace la calculadora.
@@ -217,5 +217,5 @@ Lo libre para KV cache, con los números de la calculadora (\(P\) = 8.030, \(E\)
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-open-weight vram pesos cuantizacion escala-por-grupo tablas-de-tokens kv-cache gqa contexto concurrencia overhead moe
+llm token gpu open-weight vram pesos bf16 fp8 int8 int4 cuantizacion escala-por-grupo tablas-de-tokens kv-cache gqa contexto concurrencia overhead moe
 :::

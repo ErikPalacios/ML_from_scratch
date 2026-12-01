@@ -77,7 +77,7 @@
       "termino": "Valor atípico",
       "en": "outlier",
       "corto": "Un valor que queda muy lejos de los demás. Puede ser un error de medición o un caso real y raro; antes de hacer algo con él, hay que saber cuál es.",
-      "largo": "Jala mucho al [[promedio]] y casi nada a la [[mediana]]. Una regla común para marcarlos es la de Tukey: más de 1.5 rangos intercuartílicos arriba del tercer cuartil, o abajo del primero (el primer cuartil es el p25; el tercero, el p75, y el rango intercuartílico, la distancia entre los dos). En latencia, los atípicos reales no se borran: son la [[cola-distribucion|cola]] que la promesa del servicio quiere controlar, y se investigan. En los datos de entrenamiento, los errores de captura sí se corrigen o se quitan.",
+      "largo": "Jala mucho al [[promedio]] y casi nada a la [[mediana]]. Una regla común para marcarlos es la de Tukey: más de 1.5 rangos intercuartílicos arriba del tercer cuartil, o abajo del primero (el primer cuartil es el p25; el tercero, el p75, y el rango intercuartílico, la distancia entre los dos). En latencia, los atípicos reales no se borran: son la [[cola-distribucion|cola]] que la promesa del servicio quiere controlar, y se investigan. En los datos de entrenamiento, los errores de captura sí se corrigen o se quitan. Al guardar números con pocos bits ([[cuantizacion|cuantizar]]), un atípico estira la escala de todo su grupo y les quita resolución a los demás; por eso se usan escalas por grupos chicos. En los LLMs hay pocos pesos atípicos y, sobre todo, unos cuantos canales de activación enormes.",
       "ejemplo": "En 20 requests con cuartiles de 34 y 50 ms, el límite de Tukey es 50 + 1.5 × 16 = 74 ms: las de 160 y 900 ms quedan marcadas.",
       "ver": ["mediana", "cola-distribucion"],
       "leccion": "percentiles"
@@ -94,10 +94,10 @@
     },
     {
       "id": "slo",
-      "termino": "SLO",
+      "termino": "SLO (objetivo de nivel de servicio)",
       "en": "SLO · service level objective",
       "corto": "La meta que un número medido del servicio tiene que cumplir, en una ventana de tiempo. En Alba, el marketplace que sigue el curso: [[p99]] ≤ 200 ms, medido del lado del servidor.",
-      "largo": "Un SLO completo dice qué se mide, dónde, cuánto y en qué ventana. Se revisa con su [[sli|SLI]]: cada pocos minutos para avisar, y cada 30 días para llevar la cuenta. «p99 ≤ 200 ms» es lo mismo que «al menos el 99 % de las requests en 200 ms o menos», y ese 1 % que sobra es un presupuesto que se puede gastar ([[error-budget]]). Si además hay un contrato con multas, se llama [[sla|SLA]] (acuerdo de nivel de servicio).",
+      "largo": "Un SLO completo dice qué se mide, dónde, cuánto y en qué ventana. Se revisa con su [[sli|SLI]]: cada pocos minutos para avisar, y cada 30 días para llevar la cuenta. «p99 ≤ 200 ms» es lo mismo que «al menos el 99 % de las requests en 200 ms o menos», y ese 1 % que sobra es un presupuesto que se puede gastar ([[error-budget]]). Si además hay un contrato con multas, se llama [[sla|SLA]] (acuerdo de nivel de servicio). Se escribe en un [[percentil]] alto (p95, p99) porque el promedio esconde a quien le fue mal. Un LLM que conversa suele tener dos por respuesta: qué tan pronto empieza ([[ttft|TTFT]]) y qué tan rápido escribe ([[tpot|TPOT]]).",
       "ejemplo": "Alba tiene dos: el de latencia, p99 ≤ 200 ms; y el de disponibilidad, 99.9 % al mes de requests sin error del servidor y dentro de 300 ms.",
       "ver": ["sli", "p99", "error-budget"],
       "leccion": "percentiles"

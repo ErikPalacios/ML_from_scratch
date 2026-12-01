@@ -8,7 +8,7 @@ sensei: privacidad, cifrado, aprendio, colas
 ---
 
 :::idea
-Los tres casos anteriores atendían a una persona que espera. Aquí no espera nadie: hay un **lote** de 800 horas de audio y una **ventana** de 22:00 a 06:00. La medida deja de ser el primer token y pasa a ser el **throughput**: horas de audio por hora de GPU. Y hay dos modelos en cadena, no uno: el famoso (el LLM que resume y clasifica) gasta ≈ 18 % de la GPU de la noche; el que manda es el de **voz a texto**. Lo demás lo deciden tres reglas que ningún caso tenía: el **secreto bancario**, las reglas de la CNBV (la Comisión Nacional Bancaria y de Valores, que supervisa a los bancos) para contratar a un tercero y las de las tarjetas, que no dejan guardar el código de seguridad ni en un audio.
+Los tres casos anteriores atendían a una persona que espera. Aquí no espera nadie: hay un **lote** de 800 horas de audio y una **ventana** de 22:00 a 06:00. La medida deja de ser el primer [[token|token]] y pasa a ser el **throughput**: horas de audio por hora de [[gpu|GPU]]. Y hay dos modelos en cadena, no uno: el famoso (el [[llm|LLM]] que resume y clasifica) gasta ≈ 18 % de la GPU de la noche; el que manda es el de **voz a texto**. Lo demás lo deciden tres reglas que ningún caso tenía: el **secreto bancario**, las reglas de la CNBV (la Comisión Nacional Bancaria y de Valores, que supervisa a los bancos) para contratar a un tercero y las de las tarjetas, que no dejan guardar el código de seguridad ni en un audio.
 :::
 
 ## La financiera y lo que pide {The bank and what it asks for}
@@ -110,7 +110,7 @@ El resumen y la causa que escribe el modelo **no sustituyen** la respuesta de 30
 :::profundo Lo que dicen el suplemento telefónico y la FAQ 1210
 El suplemento del PCI SSC «Protecting Telephone-Based Payment Card Data» (v3.0, 2018) dice que cifrar el código en una grabación no basta: no debe poder buscarse ni escucharse con las funciones de consulta del grabador. Su sección 7.2.5, «Voice Analytics», avisa justo de este proyecto: las herramientas que combinan transcripción y almacenamiento se diseñan para localizar tipos de datos, y su uso donde hay datos de tarjeta se controla y se vigila con cuidado.
 
-La FAQ 1210 del PCI SSC (actualizada en junio de 2025) dice el orden: evitar que se grabe o redactar el audio al capturarlo; si no se puede, borrarlo de inmediato; si tampoco, controles compensatorios (evaluación de riesgo anual, acceso restringido a las grabaciones y a sus búsquedas), que valida la evaluación anual. Y aclara que PCI DSS no reemplaza las leyes locales de retención de audio.
+La FAQ 1210 del PCI SSC (actualizada en junio de 2025) dice el orden: evitar que se grabe o redactar el audio al capturarlo; si no se puede, borrarlo de inmediato; si tampoco, controles compensatorios (evaluación de riesgo anual, acceso restringido a las grabaciones y a sus búsquedas), que valida la evaluación anual. Y aclara que PCI DSS no reemplaza las leyes locales de [[retencion-de-registros|retención]] de audio.
 :::
 
 ### Grabar la llamada y la ley de datos
@@ -142,7 +142,7 @@ Los [[requisito-no-funcional|no funcionales]] cambian de naturaleza:
 
 | Requisito | Valor | Por qué |
 |---|---|---|
-| Throughput | 800 h de audio y 8,000 llamadas en ≤ 6.8 h | La ventana con 15 % de margen |
+| [[throughput\|Throughput]] | 800 h de audio y 8,000 llamadas en ≤ 6.8 h | La ventana con 15 % de margen |
 | Día pico | El doble, también en ≤ 6.8 h | Quincena y cierre de mes (supuesto) |
 | [[ttft\|TTFT]] | **No aplica** | Nadie espera cada llamada |
 | Si falla una GPU | El lote termina antes de las 7:00, aunque sea sin margen | Un lote no se cae: se atrasa |
@@ -189,9 +189,9 @@ Las horas de GPU de una noche normal. Con la cota baja de la voz a texto, el LLM
 
 ### La voz a texto: Whisper, faster-whisper y una velocidad que no está medida
 
-El modelo de [[voz-a-texto|voz a texto]] es **Whisper large-v3-turbo** (OpenAI, [[licencia-mit|MIT]], 808,878,080 parámetros: large-v3 con 4 capas de decodificador en vez de 32). Corre en **faster-whisper 1.2.1** (MIT), sobre CTranslate2 4.9.1 (el motor de inferencia que la ejecuta), con transcripción por lotes y un [[vad|VAD]] que salta los silencios (consultados el 27-nov-2026). Sus pesos ocupan ≈ 1.6 GB en 16 bits (≈ 6 GB de VRAM con todo, según OpenAI): el problema no es la memoria, es la velocidad.
+El modelo de [[voz-a-texto|voz a texto]] es **Whisper large-v3-turbo** (OpenAI, [[licencia-mit|MIT]], 808,878,080 parámetros: large-v3 con 4 capas de decodificador en vez de 32). Corre en **faster-whisper 1.2.1** (MIT), sobre CTranslate2 4.9.1 (el [[motor-de-inferencia|motor de inferencia]] que la ejecuta), con transcripción por lotes y un [[vad|VAD]] que salta los silencios (consultados el 27-nov-2026). Sus pesos ocupan ≈ 1.6 GB en 16 bits (≈ 6 GB de [[vram|VRAM]] con todo, según OpenAI): el problema no es la memoria, es la velocidad.
 
-El Open ASR Leaderboard (una tabla pública que compara modelos de voz a texto; arXiv 2510.06961 v4, 30-mar-2026) mide turbo a **200×** en una **A100 de 80 GB** con lote de 64, en inglés, y avisa que el RTFx no se transfiere a otro hardware. Para la L40S hay una **banda**:
+El Open ASR [[leaderboard|Leaderboard]] (una tabla pública que compara modelos de voz a texto; arXiv 2510.06961 v4, 30-mar-2026) mide turbo a **200×** en una **A100 de 80 GB** con lote de 64, en inglés, y avisa que el RTFx no se transfiere a otro hardware. Para la L40S hay una **banda**:
 
 :::formula La banda del RTFx en otra GPU
 R_{baja} = R_{A100} × frac{B}{B_{A100}} ,   R_{alta} = R_{A100} × frac{F}{F_{A100}}
@@ -219,7 +219,7 @@ En **estéreo con VAD** (el supuesto), cada canal es un hablante y el VAD salta 
 
 ### El LLM: el mismo modelo de la clínica, otra promesa
 
-El LLM es **Qwen3.8 27B en FP8**, sin razonamiento, el modelo base de la [clínica](/casos/clinica/) (Apache 2.0; 30.32 GB de pesos, 64 KiB de KV por token y ≈ 154 MB de estado fijo por conversación: la memoria de sus 48 bloques lineales, que no crece con el largo). Aquí la velocidad por conversación no importa: una llamada puede tardar 20 segundos si salen 32 a la vez.
+El LLM es **Qwen3.8 27B en FP8**, sin razonamiento, el modelo base de la [clínica](/casos/clinica/) ([[apache-2|Apache 2.0]]; 30.32 GB de pesos, 64 KiB de KV por token y ≈ 154 MB de estado fijo por conversación: la memoria de sus 48 bloques lineales, que no crece con el largo). Aquí la velocidad por conversación no importa: una llamada puede tardar 20 segundos si salen 32 a la vez.
 
 ¿Cuántas a la vez? La [herramienta de VRAM con 32 llamadas de 2,354 tokens en una L40S](/herramientas/vram/?V=l40s&P=27.78&Et=2.543&bits=8&L=16&g=4&d=256&bkv=2&N=2354&u=32) pide 37.26 GB de 43.2 útiles y deja **5.94 GB** libres. El estado fijo de los bloques lineales de Qwen3.8, que la herramienta no cuenta, ocupa 32 × 0.154 ≈ 4.93 GB: cabe. Con 36 ya no. Por eso el lote es de **32**, no de los 70 que la herramienta diría sin el estado.
 
@@ -243,7 +243,7 @@ Por llamada, \(s_L\) | 2.08 × 3,600 ÷ 8,000 | 0.937 s
 :::
 
 :::profundo Lo que se ahorraría con prefix caching (casi nada)
-Las 600 instrucciones son iguales en las 8,000 llamadas: el [[prefix-caching|prefix caching]] ([Batching](/batching/)) se podría ahorrar leerlas. Son ≈ 30 % del prefill: 8,000 × 600 ÷ 6,550 ≈ 0.20 h. El LLM bajaría de 2.08 a ≈ 1.88 h, y la noche de 4 GPUs, de 2.87 a 2.82 h. Con los bloques lineales de Qwen3.8, además, es experimental en vLLM (lo dijo la clínica). Optimizar la parte barata casi no mueve la noche: el esfuerzo va a la voz.
+Las 600 instrucciones son iguales en las 8,000 llamadas: el [[prefix-caching|prefix caching]] ([Batching](/batching/)) se podría ahorrar leerlas. Son ≈ 30 % del prefill: 8,000 × 600 ÷ 6,550 ≈ 0.20 h. El LLM bajaría de 2.08 a ≈ 1.88 h, y la noche de 4 GPUs, de 2.87 a 2.82 h. Con los bloques lineales de Qwen3.8, además, es experimental en [[vllm|vLLM]] (lo dijo la clínica). Optimizar la parte barata casi no mueve la noche: el esfuerzo va a la voz.
 :::
 
 ### ¿Cabe en la ventana?
@@ -279,7 +279,7 @@ Con la calculadora de arriba y la cota baja de cada GPU (85× la L40S, 157× la 
 5. Si falla una: B queda con 3 L40S (3.83 h normal, 7.66 h el pico: termina a las 5:40, sin margen pero antes de las 7:00); D queda con una Server Edition, como C (12.04 h el pico: el tablero no llega).
 :::
 
-En un lote, **una falla no apaga nada: lo atrasa**. La pregunta del N+1 cambia de «¿sigue arriba?» a «¿todavía cabe?».
+En un lote, **una falla no apaga nada: lo atrasa**. La pregunta del [[n-mas-1|N+1]] cambia de «¿sigue arriba?» a «¿todavía cabe?».
 
 :::figura caso-financiera-noche
 La noche con la cota baja. Repartir el trabajo entre las 4 tarjetas es lo que hace caber el día pico; partir el servidor fijo en 2 para la voz y 2 para el LLM lo rompe.
@@ -294,7 +294,7 @@ La noche con la cota baja. Repartir el trabajo entre las 4 tarjetas es lo que ha
 | Si falla una tarjeta (pico) | 22.98 h | 7.66 h | — (no queda nada) | 12.04 h |
 | Con la cota alta, el pico | 5.53 h | 2.76 h | 6.85 h | 3.42 h |
 | Compra (US$) | 58,281.30 | 76,101.30 | ≈ 57,620 | ≈ 74,779 |
-| Al mes, herramienta de TCO (US$) | 2,691 | 3,121 | 2,672 | 3,082 |
+| Al mes, herramienta de [[tco\|TCO]] (US$) | 2,691 | 3,121 | 2,672 | 3,082 |
 
 Precios: Exxact, base de US$40,461.30 + US$8,910 por L40S (2026-11-25, `equipos.json`); la Server Edition, sin precio de lista, a los US$17,159 de CDW (26-nov-2026, «backordered»: sin existencias, con entrega pendiente), como en la clínica.
 
@@ -318,7 +318,7 @@ La opción A es la trampa: con la cota alta, 2 tarjetas cierran el pico (5.53 h)
 :::
 
 :::nota Dónde va el servidor
-En el centro de datos de la financiera en Monterrey (con UPS, planta y aire, supuesto), en la red interna sin salida a internet. Pico de ≈ 2,500 W (`equipos.json`); en promedio, ≈ 870 W: las tarjetas trabajan a fondo ≈ 3 h por noche.
+En el centro de datos de la financiera en Monterrey (con [[ups|UPS]], planta y aire, supuesto), en la red interna sin salida a internet. Pico de ≈ 2,500 W (`equipos.json`); en promedio, ≈ 870 W: las tarjetas trabajan a fondo ≈ 3 h por noche.
 :::
 
 ## El stack {The stack}
@@ -433,7 +433,7 @@ La receta de [Seguridad](/seguridad/) casi no cambia: una [[vlan|VLAN]] sin sali
 
 :::profundo Lo que cambia en un banco
 - **Los registros no guardan texto.** vLLM sin `--enable-log-requests` (apagado por omisión); el programa del lote no escribe transcripciones a sus logs, y el piloto revisa qué escribe cada pieza; el registro del lote guarda el folio de la llamada, la tanda, los tiempos y las marcas del validador. Una transcripción en un log de errores es un PAN fuera de su almacén.
-- **pyannote** (si se usara) tiene telemetría opcional: se apaga. Su modelo `community-1` es [[modelo-gated|gated]]: se acepta su licencia y se baja con un token una vez, por la máquina puente; después corre sin internet.
+- **pyannote** (si se usara) tiene [[telemetria|telemetría]] opcional: se apaga. Su modelo `community-1` es [[modelo-gated|gated]]: se acepta su licencia y se baja con un token una vez, por la máquina puente; después corre sin internet.
 - **El acceso al tablero** es por rol: los supervisores ven resúmenes y causas; las transcripciones las abre la UNE y Calidad; nadie ve audio desde el tablero.
 - **Observabilidad de un lote** ([Observabilidad](/observabilidad/)): no hay p95 que vigilar. Se vigila el **avance**: llamadas que entraron, transcritas, clasificadas y enviadas a revisión. La alerta es «a las 4:30 falta más de la mitad». Y cada semana, una **auditoría del redactor**: se buscan dígitos sueltos en una muestra de transcripciones.
 :::
@@ -519,7 +519,7 @@ Llega el doble, 1,600 h de audio. El servidor tiene 4 L40S, nadie de TI despiert
 :::profundo La tabla de riesgos completa
 | Riesgo | Qué pasa | Cómo se reduce | Quién lo vigila |
 |---|---|---|---|
-| El día pico no cabe | El tablero llega tarde; las quejas se ven a mediodía | Dimensionar con la cota baja y el doble; medir el RTFx en la semana 1; procesar por tandas desde el mediodía; alerta a las 4:30 | TI |
+| El día pico no cabe | El tablero llega tarde; las quejas se ven a mediodía | [[sizing\|Dimensionar]] con la cota baja y el doble; medir el RTFx en la semana 1; procesar por tandas desde el mediodía; alerta a las 4:30 | TI |
 | Un PAN o un CVV se cuela a un registro | Un dato de tarjeta fuera de su almacén; alcance de PCI | Pausa en la central; redactor antes del disco, sin Luhn; logs sin texto; auditoría semanal; examen de 1,000 | Seguridad de la información |
 | Una queja no detectada | Un plazo de 30 días corre sin respuesta; la reclamación llega a la CONDUSEF | Recall de «queja» como métrica principal; red de palabras; auditoría de 100 al mes; la UNE sigue recibiendo por sus canales | UNE |
 | Sesgo por acento o región | La voz falla más con el sur o con el campo; el clasificador hereda el error | WER por región en el examen; criterio de no más del doble; muestra mensual por región | Cumplimiento |
@@ -536,9 +536,9 @@ El más probable: que el tablero funcione y se vuelva **el ranking de los agente
 ## Costo {Cost}
 
 :::intenta ¿Cuánto cuesta cada llamada, aquí y por API?
-De la ficha: el servidor B cuesta **US$76,101.30** y se deprecia en 36 meses con 20 % de reventa; al mes se suman la luz (≈ **US$139.7**), la obra (**US$90**) y la operación (**US$1,200**). Son **240,000** llamadas al mes; tipo de cambio **19.7203**. Por API: la transcripción a **US$0.006 por minuto** y un LLM a **US$0.10 / 0.50** por millón de tokens de entrada / salida (Claude Haiku 5.5). ¿Cuánto cuesta cada llamada en los dos lados?
+De la ficha: el servidor B cuesta **US$76,101.30** y se deprecia en 36 meses con 20 % de reventa; al mes se suman la luz (≈ **US$139.7**), la obra (**US$90**) y la operación (**US$1,200**). Son **240,000** llamadas al mes; [[tipo-de-cambio|tipo de cambio]] **19.7203**. Por API: la transcripción a **US$0.006 por minuto** y un LLM a **US$0.10 / 0.50** por millón de tokens de entrada / salida (Claude Haiku 5.5). ¿Cuánto cuesta cada llamada en los dos lados?
 ???
-1. Depreciación: 76,101.30 × 0.8 ÷ 36 ≈ **US$1,691.1**.
+1. [[depreciacion|Depreciación]]: 76,101.30 × 0.8 ÷ 36 ≈ **US$1,691.1**.
 2. Propio: 1,691.1 + 139.7 + 90 + 1,200 ≈ **US$3,121** al mes ≈ MXN 61,544; por llamada, 61,544 ÷ 240,000 ≈ **MXN 0.26**. La [herramienta de TCO con los números de la financiera](/herramientas/tco/?p1=l40s&p0=anthropic-haiku-5-5&U=8000&r=1&Np=2004&No=350&D=30&G=4&K=8910&S=40461.3&gs=4&V=36&res=0.2&Wg=350&Wb=450&u=0.3&pue=2&kwh=0.11&oe=90&op=1200&tc=19.7203&hr=730) da lo mismo.
 3. API, transcripción: 240,000 × 6 = 1,440,000 minutos × 0.006 = **US$8,640**.
 4. API, LLM: 240,000 × (2,004 × 0.10 + 350 × 0.50) ÷ 10⁶ ≈ **US$90**.
@@ -563,6 +563,8 @@ Total, \(P\) | 1,691.1 + 139.7 + 90 + 1,200 | **US$3,121 ≈ MXN 61,544**
 Arranca con la transcripción de US$0.006 por minuto y Claude Haiku 5.5, uno de los LLM baratos de la lista. Prueba gpt-4o-mini-transcribe con Claude Sonnet 5.5, y baja las llamadas a 2,000.
 :::
 
+Nota de vigencia: OpenAI avisó el 26-ago-2026 que `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` y `whisper-1` se apagan el 26-feb-2027; el reemplazo, `gpt-transcribe`, cuesta US$0.0045 por minuto (páginas de precios y de deprecaciones de OpenAI, 2026-12-01). La cuenta cambia de monto, no de forma: con él la API sería ≈ US$6,570 al mes y el propio, ≈ 48 % de ella.
+
 Con 2,000 llamadas al día, la API sale **más barata** en dinero (MXN 0.72 contra MXN 1.03 por llamada). El empate está en ≈ **85,800 llamadas al mes** (≈ 2,860 al día). Arriba, el propio gana; abajo, gana la API, y la razón para no usarla ya no es el dinero: es el trámite de terceros (con la autorización de la CNBV si el proveedor está fuera de México), el secreto que se le extiende al proveedor y PCI. Eso se dice así, sin disfrazarlo de ahorro.
 :::
 
@@ -575,14 +577,14 @@ La nube por horas sería **la más barata** (≈ US$2,144 al mes) y es la que la
 
 **El trámite tiene precio.** El informe con la ubicación de los servidores, la aprobación del Consejo, el aviso o la autorización de la CNBV, las cláusulas de visita de la CNBV, la eliminación segura y la evaluación de PCI del proveedor no están en ninguna calculadora. El caso no le pone número; dice que existe y que se paga en meses.
 
-**No incluye** impuestos, flete ni importación (≈ 7 % más si se importa, lección [Cotizar](/cotizar/)), las horas de las supervisoras que etiquetan el examen, las 40 llamadas transcritas a mano ni el piloto.
+**No incluye** impuestos, flete ni [[importacion|importación]] (≈ 7 % más si se importa, lección [Cotizar](/cotizar/)), las horas de las supervisoras que etiquetan el examen, las 40 llamadas transcritas a mano ni el piloto.
 :::
 
 ## La propuesta en una página {The proposal on one page} [extra]
 
 **Lo que hace.** Cada noche, las llamadas del día se transcriben, se les tachan los datos de tarjeta, se resumen y se clasifican: motivo, queja y su causa del catálogo del REUNE, promesa de pago y banderas. A las 7:00, un tablero con las quejas primero. **No** responde quejas, no las reporta, no califica agentes ni escucha en vivo: el modelo propone y una persona confirma.
 
-**Dónde corre.** Un servidor 4U con **4 L40S** en el centro de datos de la financiera, sin salida a internet: **Whisper large-v3-turbo** (MIT) con faster-whisper y **Qwen3.8 27B** (Apache 2.0) en FP8 con vLLM 0.34.0 y salida estructurada. Las cuatro tarjetas transcriben y después resumen.
+**Dónde corre.** Un servidor 4U con **4 L40S** en el centro de datos de la financiera, sin salida a internet: **Whisper large-v3-turbo** (MIT) con faster-whisper y **Qwen3.8 27B** (Apache 2.0) en [[fp8|FP8]] con vLLM 0.34.0 y salida estructurada. Las cuatro tarjetas transcriben y después resumen.
 
 **Qué promete.** Un día normal en ≈ 2.87 h y el día pico (el doble) en ≈ 5.75 h, contra 6.8 h útiles de una ventana de 22:00 a 06:00, con la cota baja de velocidad. Si falla una tarjeta, el pico termina antes de las 7:00.
 

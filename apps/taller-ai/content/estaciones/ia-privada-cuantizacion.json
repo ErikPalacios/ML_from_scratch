@@ -239,7 +239,7 @@
       "en": "memory-bandwidth bound",
       "def": "Al escribir, cada token lee todos los pesos: el máximo es el ancho de banda de memoria entre los bytes de pesos. Con menos bits, el techo sube.",
       "analogia": "Como vaciar una alberca con una manguera: el tiempo lo pone el grosor de la manguera, no la fuerza de quien la sostiene.",
-      "importa": "Explica por qué INT4 escribe casi 4 veces más rápido que FP16 en la L40S del despacho, y por qué en la Mac Q4_K_M le gana a Q8_0.",
+      "importa": "Explica por qué INT4 escribe más de 3 veces más rápido que FP16 en la L40S del despacho (31.3 contra 9.2 tokens/s), y por qué en la Mac Q4_K_M le gana a Q8_0.",
       "trampa": "Esperar que siga subiendo para siempre: en un modelo de 0.6B, Q2_K no escribe más rápido que Q4_K_M; desempacar bloques también cuesta."
     },
     {
@@ -249,7 +249,7 @@
       "def": "Cuantizar los pesos no cambia el KV cache: su tamaño depende de capas, cabezas K/V, tokens y su propio tipo (f16 por omisión), no de los pesos.",
       "analogia": "Como cambiar a muebles más chicos: la casa se desahoga, pero la gente que viene a la fiesta ocupa lo mismo.",
       "importa": "En el despacho, los 17.18 GB de KV de 8 conversaciones quedan igual con FP16 o con INT4. Por eso la cuenta de memoria va con las dos partes.",
-      "trampa": "Calcular «cabe» solo con los pesos: INT8 pesa 34.8 GB y en una GPU de 48 parece que cabe, hasta que llega la quinta conversación."
+      "trampa": "Calcular «cabe» solo con los pesos: INT8 pesa 34.8 GB y en una GPU de 48 parece que cabe, hasta que llega la tercera conversación larga."
     },
     {
       "id": "comparable",

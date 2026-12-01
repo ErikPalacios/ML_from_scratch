@@ -149,7 +149,7 @@
         "formula": "prefill ≈ 2 × parámetros × tokens del prompt ÷ FLOPs que la máquina hace de verdad",
         "ref": {
           "cuenta": "2 × 32.76 mil millones × 6,000 tokens ÷ (0.5 × 362 TFLOPS de la L40S)",
-          "valor": "≈ 2.17 s: ya pasa el objetivo de TTFT ≤ 2 s con una sola pregunta"
+          "valor": "≈ 2.17 s: ya se pasa del objetivo de TTFT ≤ 2 s con una sola pregunta"
         },
         "taller": {
           "cuenta": "un prompt de 6,013 tokens en tu Mac, medido por llama-server",

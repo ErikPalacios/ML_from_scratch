@@ -4,17 +4,18 @@ en: Concurrency: the users-versus-latency curve
 subtitulo: Por qué una GPU produce más tokens en total cuando atiende a más gente a la vez y, al mismo tiempo, cada persona recibe menos; cómo leer la curva que lo muestra, cómo estimarla para tu GPU con una cuenta de servilleta y dónde se rompe la promesa que le hiciste al cliente.
 pregunta: Si la memoria dice que en mi GPU caben 8 conversaciones a la vez, ¿quiere decir que puedo atender bien a 8 personas al mismo tiempo?
 sensei: latencia, percentiles, llms
+dojo: vllm
 ---
 
 :::idea
-Cuando una GPU atiende a más personas a la vez, produce más tokens en total, pero cada persona recibe menos y espera más su primer token. La memoria dice cuántas conversaciones **caben**; el [[ancho-de-banda|ancho de banda]], el cómputo y la fila dicen cuántas se **atienden bien**. El trabajo es encontrar el punto donde se rompe tu promesa, antes de comprar.
+Cuando una [[gpu|GPU]] atiende a más personas a la vez, produce más [[token|tokens]] en total, pero cada persona recibe menos y espera más su primer token. La memoria dice cuántas conversaciones **caben**; el [[ancho-de-banda|ancho de banda]], el cómputo y la fila dicen cuántas se **atienden bien**. El trabajo es encontrar el punto donde se rompe tu promesa, antes de comprar.
 :::
 
-En esta lección seguimos a **el despacho**, un ejemplo ficticio: un despacho de abogados de la Ciudad de México con 200 personas que hacen 15 preguntas al día cada una sobre sus expedientes, sin que un documento salga de su red. Cada pregunta lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y 5 fragmentos de expediente) y su respuesta ≈ 500 de salida. El despacho promete dos cosas: el primer token en ≤ 2 s en el p95 (95 de cada 100 preguntas lo reciben en 2 s o menos) y al menos 20 tokens por segundo para cada persona. El candidato es Qwen3 32B en [[cuantizacion|INT4 de AWQ]] (pesos guardados en 4 bits) en una NVIDIA L40S de 48 GB, donde, por memoria, caben 8 [[concurrencia|conversaciones a la vez]].
+En esta lección seguimos a **el despacho**, un ejemplo ficticio: un despacho de abogados de la Ciudad de México con 200 personas que hacen 15 preguntas al día cada una sobre sus expedientes, sin que un documento salga de su red. Cada pregunta lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y 5 [[chunk|fragmentos]] de expediente) y su respuesta ≈ 500 de salida. El despacho promete dos cosas: el primer token en ≤ 2 s en el p95 (95 de cada 100 preguntas lo reciben en 2 s o menos) y al menos 20 tokens por segundo para cada persona. El candidato es Qwen3 32B en [[cuantizacion|INT4 de AWQ]] (pesos guardados en 4 bits) en una NVIDIA L40S de 48 GB, donde, por memoria, caben 8 [[concurrencia|conversaciones a la vez]].
 
 Esa última frase es la trampa de esta lección. Al final vas a ver por qué una sola L40S no alcanza, aunque las 8 conversaciones quepan de sobra.
 
-Das por leídas tres lecciones de Sensei. De [Qué tan rápido y cuánto: latencia y throughput](https://sensei.trueml.app/latencia/) necesitas cuatro ideas: la latencia es viajar, esperar y trabajar; la espera explota cuando un servidor se acerca al 100 % de ocupación; la [[ley-de-little|ley de Little]] dice cuántas peticiones hay adentro a la vez, y una [[prueba-de-carga|prueba de carga]] sube el tráfico hasta encontrar el codo, donde el throughput se aplana y la latencia se dispara. De [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/), que una promesa se escribe en un percentil alto. Y de [Transformers y LLMs](https://sensei.trueml.app/llms/), que una respuesta tiene dos fases: el **[[prefill|prefill]]**, que lee todo el prompt de una pasada, y el **[[decode|decode]]**, que escribe un token por paso; y que cada fase tiene su reloj, el [[ttft|TTFT]] y el TPOT. Aquí vamos a lo que es propio de servir LLMs a mucha gente, con números de una GPU real.
+Das por leídas tres lecciones de Sensei. De [Qué tan rápido y cuánto: latencia y throughput](https://sensei.trueml.app/latencia/) necesitas cuatro ideas: la latencia es viajar, esperar y trabajar; la espera explota cuando un servidor se acerca al 100 % de ocupación; la [[ley-de-little|ley de Little]] dice cuántas peticiones hay adentro a la vez, y una [[prueba-de-carga|prueba de carga]] sube el tráfico hasta encontrar el codo, donde el [[throughput|throughput]] se aplana y la latencia se dispara. De [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/), que una promesa se escribe en un [[percentil|percentil]] alto. Y de [Transformers y LLMs](https://sensei.trueml.app/llms/), que una respuesta tiene dos fases: el **[[prefill|prefill]]**, que lee todo el prompt de una pasada, y el **[[decode|decode]]**, que escribe un token por paso; y que cada fase tiene su reloj, el [[ttft|TTFT]] y el TPOT. Aquí vamos a lo que es propio de servir [[llm|LLMs]] a mucha gente, con números de una GPU real.
 
 ## Más gente, más tokens, menos para cada quien {More people, more tokens, less for each}
 
@@ -42,7 +43,7 @@ La persona y el dueño del servidor miran números distintos. La persona siente 
 
 **[[ttft|TTFT]]** (*time to first token*, tiempo al primer token): desde que la persona manda la pregunta hasta que recibe el primer token. La respuesta llega en *streaming*: el texto va apareciendo token por token, sin esperar a que esté completo. Según la documentación de NVIDIA, el TTFT en general incluye la espera en la fila, el [[prefill|prefill]] y la red. Es lo que la persona siente como «¿me hizo caso?».
 
-El [[tpot|TPOT]] (*time per output token*, tiempo por token de salida) es el tiempo promedio entre tokens de **una** respuesta, sin contar el primero. La herramienta de benchmark de vLLM, uno de los servidores de LLMs más usados (`vllm bench serve`), lo calcula una vez por petición, así:
+El [[tpot|TPOT]] (*time per output token*, tiempo por token de salida) es el tiempo promedio entre tokens de **una** respuesta, sin contar el primero. La herramienta de benchmark de [[vllm|vLLM]], uno de los servidores de LLMs más usados (`vllm bench serve`), lo calcula una vez por petición, así:
 
 :::formula El TPOT de una respuesta
 TPOT = frac{E2E − TTFT}{n − 1}
@@ -122,7 +123,7 @@ El throughput por persona de esa misma prueba sale de \(X_{per} = n ÷ E2E\) = 1
 
 ## La curva publicada: lo que NVIDIA midió en una L40S {The published curve: what NVIDIA measured on an L40S}
 
-NVIDIA publica las curvas de NIM, su servidor empaquetado, medidas con su herramienta AIPerf. Hay una con justo la GPU del despacho: **una L40S de 48 GB**, NIM 1.8.0, modelo Llama 3.1 8B Instruct, 1,000 tokens de entrada y 1,000 de salida por petición, en dos formatos de pesos: FP8 (1 byte por peso, ≈ 8 a 9 GB) y BF16 (2 bytes, ≈ 16 GB). La concurrencia es fija: la herramienta mantiene siempre ese número de peticiones adentro. La página no dice cuándo se publicó; la consultamos en noviembre de 2026.
+NVIDIA publica las curvas de NIM, su servidor empaquetado, medidas con su herramienta AIPerf. Hay una con justo la GPU del despacho: **una L40S de 48 GB**, NIM 1.8.0, modelo Llama 3.1 8B Instruct, 1,000 tokens de entrada y 1,000 de salida por petición, en dos formatos de pesos: [[fp8|FP8]] (1 byte por peso, ≈ 8 a 9 GB) y [[bf16|BF16]] (2 bytes, ≈ 16 GB). La concurrencia es fija: la herramienta mantiene siempre ese número de peticiones adentro. La página no dice cuándo se publicó; la consultamos en noviembre de 2026.
 
 | A la vez | FP8: [[ttft\|TTFT]] | FP8: ITL | FP8: total | FP8: por persona | BF16: TTFT | BF16: total |
 |---|---|---|---|---|---|---|
@@ -193,7 +194,7 @@ Total, \(X\) | 8 × 18.4 | ≈ 147 tokens/s
 :::
 
 :::profundo ¿Qué tan bueno es el juguete?
-Ponlo contra los puntos reales de NVIDIA. Para Llama 3.1 8B en FP8 usa pesos de 9.08 GB (las tablas de tokens en 16 bits, como en la herramienta de VRAM), KV cache de 128 KiB por token (suponiendo que NIM lo guarda en BF16: la página no lo dice) y 1,500 tokens promedio en el KV (1,000 de prompt más la mitad de los 1,000 de salida, en promedio a lo largo de la respuesta). Con \(η_m\) = 1, el juguete puro:
+Ponlo contra los puntos reales de NVIDIA. Para Llama 3.1 8B en FP8 usa pesos de 9.08 GB (las [[tablas-de-tokens|tablas de tokens]] en 16 bits, como en la herramienta de VRAM), KV cache de 128 KiB por token (suponiendo que NIM lo guarda en BF16: la página no lo dice) y 1,500 tokens promedio en el KV (1,000 de prompt más la mitad de los 1,000 de salida, en promedio a lo largo de la respuesta). Con \(η_m\) = 1, el juguete puro:
 
 ```python
 # El modelo de juguete contra lo que midió NVIDIA (L40S, Llama 3.1 8B en FP8, 1000/1000)
@@ -255,7 +256,7 @@ Con \(η_c\) = 0.5 // el supuesto de esta app | 3.93e14 ÷ (0.5 × 362.05e12) | 
 = Una pregunta sola, con la GPU libre, tarda ≈ 2.2 s en dar su primer token. La promesa era ≤ 2 s en el p95. **No se cumple ni sin fila.** La [herramienta de sizing](/herramientas/sizing/), que cuenta más cosas, da 2.38 s.
 :::
 
-¿Por qué 2 FLOPs por parámetro? Los pesos en INT4 de AWQ se guardan en 4 bits, pero para multiplicar se convierten de vuelta a 16 bits: las cuentas se hacen en FP16, así que cuenta el cómputo de FP16 de la GPU. La atención agrega algo más que crece con el cuadrado de la longitud; con 6,000 tokens es del orden de 10 % extra, y la cuenta de arriba no la incluye.
+¿Por qué 2 FLOPs por parámetro? Los pesos en [[int4|INT4]] de [[awq|AWQ]] se guardan en 4 bits, pero para multiplicar se convierten de vuelta a 16 bits: las cuentas se hacen en FP16, así que cuenta el cómputo de FP16 de la GPU. La atención agrega algo más que crece con el cuadrado de la longitud; con 6,000 tokens es del orden de 10 % extra, y la cuenta de arriba no la incluye.
 
 ¿El 0.5 es pesimista? Las tablas de NVIDIA dejan ver algo: con 1 conversación y 1,000 tokens de entrada, Llama 3.1 8B en BF16 da su primer token en 80.75 ms. Son 2 × 8.03 mil millones × 1,000 ≈ 1.6 × 10¹³ operaciones en 0.081 s: ≈ 199 TFLOPS, el 55 % de los 362 de la L40S, y eso incluyendo la red. El 0.5 está en el rango de lo que se mide.
 
@@ -298,7 +299,7 @@ for tokens, gpus in ((6000, 1), (6000, 3), (4000, 3), (3000, 3)):
 
 Es una simulación simple: una fila por GPU en orden de llegada, sin contar que el decode de las demás también ocupa tiempo, ni que el servidor puede [[chunked-prefill|partir un prefill en trozos]] para que los demás no se detengan (lo ves en «[Batching continuo y PagedAttention](/batching/)»). Partirlo reparte el tirón, pero no reduce el trabajo: las ≈ 3.93 × 10¹⁴ operaciones se hacen igual.
 
-Lo que dice: con una L40S, el p95 del TTFT es de ≈ 6 s, tres veces la promesa. Repartiendo en 3 L40S baja a ≈ 3.8 s, todavía fuera. Lo que más mueve el TTFT no es la cantidad de GPUs, es el tamaño del prompt: con 3,000 tokens (≈ 2 fragmentos de expediente en vez de 5) entra en 1.5 s.
+Lo que dice: con una L40S, el p95 del TTFT es de ≈ 6 s, tres veces la promesa. Repartiendo en 3 L40S baja a ≈ 3.8 s, todavía fuera. Lo que más mueve el TTFT no es la cantidad de GPUs, es el tamaño del prompt: con 3,000 tokens (≈ 2.5 fragmentos de expediente en vez de 5) entra en 1.5 s.
 
 ### El prefill también le roba tiempo al decode
 
@@ -327,7 +328,7 @@ Ese es el clímax de la lección. Por memoria, en una L40S caben 8 conversacione
 
 ¿Qué puede hacer el despacho? Tres caminos, y la decisión va en [el caso del despacho](/casos/despacho/), no aquí:
 
-- **Una GPU con más cómputo.** Una H100 SXM tiene ≈ 989.5 TFLOPS densos en FP16 (la mitad de los 1,979 «con sparsity» de su hoja de datos): el mismo prefill, con \(η_c\) = 0.5, tardaría ≈ 0.8 s. Cuesta más.
+- **Una GPU con más cómputo.** Una H100 [[sxm|SXM]] tiene ≈ 989.5 TFLOPS densos en FP16 (la mitad de los 1,979 «con [[sparsity|sparsity]]» de su hoja de datos): el mismo prefill, con \(η_c\) = 0.5, tardaría ≈ 0.8 s. Cuesta más.
 - **Menos tokens de entrada.** Mandar 3 fragmentos en vez de 5, o fragmentos más cortos. Baja el TTFT casi en proporción, pero hay que medir si las respuestas siguen igual de buenas.
 - **Aflojar la promesa.** Un TTFT de 4 s en el p95 quizá sea aceptable para una pregunta sobre expedientes que antes tardaba horas. Es una conversación con el cliente, no una cuenta.
 
@@ -427,7 +428,7 @@ Por velocidad, 3 L40S, el juguete // ≈ 3 por GPU: \(c\) = 9 | 9 ÷ 27 × 36,00
 
 **¿Y si el despacho duplica su gente?** Con 400 personas, \(λ\) ≈ 0.417 por segundo y el promedio sube a ≈ 11.25 conversaciones a la vez. En 3 L40S, cada una recibe ≈ 0.139 preguntas por segundo: 30 % de su tiempo en prefills, y ya con 1 conversación cada persona recibe ≈ 20.1 tokens por segundo, con 3.75 en promedio en cada GPU. No alcanza. En 6 L40S, cada una vuelve al 15 % de prefills y a ≈ 1.9 conversaciones en promedio, como hoy con 3. Duplicar la gente duplica las GPUs: no hay economía de escala cuando el cuello es el cómputo de los prefills.
 
-¿Y la memoria? Con 400 personas, las ≈ 11 conversaciones del promedio todavía cabrían en una sola L40S si cada una usa su largo típico de 6,500 tokens (caben 12). Por eso dimensionar solo por memoria engaña dos veces: dice que una GPU basta hoy y que seguirá bastando con el doble de gente.
+¿Y la memoria? Con 400 personas, las ≈ 11 conversaciones del promedio todavía cabrían en una sola L40S si cada una usa su largo típico de 6,500 tokens (caben 12). Por eso [[sizing|dimensionar]] solo por memoria engaña dos veces: dice que una GPU basta hoy y que seguirá bastando con el doble de gente.
 :::
 
 ## Los tres techos y la promesa {The three ceilings and the promise}
@@ -528,7 +529,7 @@ Todos los fabricantes y blogs publican tablas de tokens por segundo. Casi todas 
 
 **2. La cuantización y el modelo exacto.** FP8 contra BF16 en la misma GPU: 2,869 contra 1,613 tokens/s a 100 a la vez. Un 8B no es un 32B. Y el KV cache puede ir en otro formato que los pesos, y casi nunca se dice.
 
-**3. Concurrencia fija contra tasa de llegada.** Es la carga cerrada contra la carga abierta que viste en [Qué tan rápido y cuánto](https://sensei.trueml.app/latencia/). Las tablas de NVIDIA mantienen un número fijo de peticiones adentro: cuando una termina, entra otra. Tus usuarios llegan al azar, a veces juntos. Una prueba con concurrencia fija se frena cuando el servidor se frena, así que mide menos espera de la que tendrás. Para la latencia que sentirán tus usuarios, prueba con una tasa de llegada (en vLLM, `--request-rate`, que reparte las llegadas al azar); para encontrar el máximo, sirve la concurrencia fija.
+**3. Concurrencia fija contra tasa de llegada.** Es la [[carga-cerrada|carga cerrada]] contra la [[carga-abierta|carga abierta]] que viste en [Qué tan rápido y cuánto](https://sensei.trueml.app/latencia/). Las tablas de NVIDIA mantienen un número fijo de peticiones adentro: cuando una termina, entra otra. Tus usuarios llegan al azar, a veces juntos. Una prueba con concurrencia fija se frena cuando el servidor se frena, así que mide menos espera de la que tendrás. Para la latencia que sentirán tus usuarios, prueba con una tasa de llegada (en vLLM, `--request-rate`, que reparte las llegadas al azar); para encontrar el máximo, sirve la concurrencia fija.
 
 **4. El «máximo throughput» con latencias inaceptables.** El número grande de una tabla casi siempre está pasado el codo. La fila BF16 a 200 a la vez hace 1,619 tokens/s con un [[ttft|TTFT]] de 64 s: nadie en su sano juicio espera un minuto el primer token. Busca el throughput **a tu SLO**, no el máximo.
 
@@ -582,7 +583,7 @@ Leer: 300 ÷ 6.4 ≈ **47 s**. Escribir: 300 ÷ 20 = **15 s**. El modelo termina
 ? [medio] Con el juguete y \(η_m\) = 0.7, ¿cuántos tokens por segundo recibe cada persona del despacho con 4 conversaciones a la vez en una L40S, sin contar los prefills? ¿Y el total?
 KV de las 4: 4 × 6,500 × 262,144 ≈ 6.82 GB. Bytes por paso: 19.32 + 6.82 = 26.14 GB. \(t_{paso}\) = 26.14 ÷ (0.7 × 864) ≈ 43.2 ms. Por persona, 1 ÷ 0.0432 ≈ **23.1 tokens/s**; total, 4 × 23.1 ≈ **93 tokens/s**. Con 4 sí se cumpliría la velocidad, si no hubiera prefills.
 
-? [medio] Si el despacho manda 3 fragmentos de expediente en vez de 5, cada pregunta baja a ≈ 4,000 tokens de entrada. ¿Cuánto tarda su [[prefill|prefill]] en una L40S con \(η_c\) = 0.5? ¿Ya cumple la promesa de TTFT sin fila?
+? [medio] Si el despacho manda 3 fragmentos de expediente en vez de 5, cada pregunta baja a ≈ 3,500 tokens de entrada (400 + 100 + 3 × 1,000; aquí se redondea a 4,000, como los 6,000 de la ficha). ¿Cuánto tarda su [[prefill|prefill]] en una L40S con \(η_c\) = 0.5? ¿Ya cumple la promesa de TTFT sin fila?
 \(C_{pre}\) = 2 × 32.76e9 × 4,000 ≈ 2.62 × 10¹⁴ FLOPs. \(t_{pre}\) = 2.62e14 ÷ (0.5 × 362.05e12) ≈ **1.45 s**. Sin fila sí cumple los 2 s. Pero en la hora pico, con 3 L40S, la simulación da un p95 de ≈ 2.2 s: todavía un poco fuera. Y falta medir si las respuestas con 3 fragmentos son igual de buenas.
 
 ? [medio] En la misma tabla de NVIDIA, a 25 a la vez el TTFT es 617.75 ms y el ITL 18.59 ms. Con la ley de Little, estima el throughput de salida y compáralo con el de la tabla (1,302.3).
@@ -609,7 +610,7 @@ Los 3,676 son a 250 a la vez, con TTFT de 5 s: no cumple. A 200, el ITL es 55.33
 ## Palabras que vas a oír {Words you will hear}
 
 :::conceptos
-tpot itl throughput-de-tokens codo slo goodput
+tpot itl throughput throughput-de-tokens codo percentil slo goodput
 :::
 
 ## Chequeo {Check}

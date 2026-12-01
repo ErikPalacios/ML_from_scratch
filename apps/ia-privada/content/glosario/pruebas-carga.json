@@ -1,11 +1,7 @@
 { "terminos": [
   {
     "id": "prueba-de-carga",
-    "termino": "Prueba de carga",
-    "en": "load test",
-    "corto": "Un experimento en el que un programa le manda a un servicio peticiones sintéticas a un ritmo controlado y anota cuánto tarda cada una, para saber cómo se comporta con el tráfico de verdad antes de que llegue.",
-    "largo": "El programa que manda las peticiones es el generador de carga. En un LLM anota de cada petición la hora de envío, la del primer token, la de cada token y la del final; con eso salen [[ttft|TTFT]], [[tpot|TPOT]], [[itl|ITL]] y la latencia total, en p50, p95 y p99, más los tokens por segundo y los errores. Para que diga la verdad necesita el [[dataset-de-carga|dataset]] del caso, la forma de llegada correcta ([[carga-abierta|abierta]] o [[carga-cerrada|cerrada]]), [[calentamiento]], suficientes peticiones para que el percentil sea estable y un generador que no sea el cuello. Hay varias: la [[rampa]], la [[prueba-de-resistencia|de resistencia]], la de picos y la de fallas.",
-    "analogia": "Un simulacro de evacuación: no esperas al incendio para saber cuánto tarda el edificio en vaciarse; lo ensayas con gente real y un cronómetro. Dónde se rompe: en el simulacro la gente sabe que es un ensayo y camina tranquila; el generador de carga no se cansa ni se distrae, y por eso su tráfico se tiene que diseñar para parecerse al de verdad.",
+    "de_sensei": "prueba-carga",
     "ejemplo": "La prueba del despacho manda 1,000 preguntas sintéticas de ≈ 6,000 tokens al gateway, a 0.21 por segundo, y compara el TTFT p95 con la promesa de 2 s.",
     "ver": ["carga-abierta", "dataset-de-carga", "omision-coordinada", "benchmark-honesto"],
     "leccion": "pruebas-carga",
@@ -13,12 +9,8 @@
   },
   {
     "id": "carga-abierta",
-    "termino": "Carga abierta",
-    "en": "open-loop load",
-    "corto": "Una forma de generar tráfico en la que cada petición sale a su hora, según un calendario decidido antes, pase lo que pase con las respuestas anteriores. Lo que se fija es cuántas llegan por segundo.",
-    "largo": "Se parece a la gente de verdad: nadie espera a que termine la pregunta de otro para hacer la suya. El calendario suele ser un proceso de Poisson (huecos al azar con una media fija), que trae ráfagas. Es la carga para medir la latencia que se sentirá a una tasa dada. Su riesgo: si la tasa pasa de lo que el servidor aguanta, la fila crece sin tope y la prueba mide la fila. En `vllm bench serve` es `--request-rate`; ponerle `--max-concurrency` la vuelve en parte cerrada.",
-    "analogia": "Los clientes de una taquería un domingo: llegan cuando les da hambre, no cuando el taquero se desocupa. Dónde se rompe: los clientes de verdad se van si la fila es enorme; el calendario de una prueba abierta no se va nunca.",
-    "ejemplo": "El despacho prueba su hora pico con llegadas de Poisson a 0.21 por segundo: en promedio una cada 4.8 s, a veces dos casi juntas.",
+    "de_sensei": "carga-abierta",
+    "ejemplo": "El despacho prueba su hora pico con llegadas de Poisson a 0.21 por segundo: en promedio una cada 4.8 s, a veces dos casi juntas. En `vllm bench serve` es `--request-rate`; ponerle `--max-concurrency` la vuelve en parte cerrada.",
     "ver": ["carga-cerrada", "omision-coordinada", "rampa"],
     "leccion": "pruebas-carga",
     "sensei": "latencia"
@@ -59,9 +51,10 @@
   },
   {
     "id": "calentamiento",
-    "termino": "Calentamiento",
+    "distinto_de_sensei": "warmup",
+    "termino": "Calentamiento (de una prueba de carga)",
     "en": "warm-up",
-    "corto": "Las primeras peticiones de una prueba de carga, que se mandan pero no se cuentan, porque un servidor recién arrancado es más lento por razones que no tienen que ver con la carga.",
+    "corto": "En una prueba de carga, no al entrenar: las primeras peticiones, que se mandan pero no se cuentan, porque un servidor recién arrancado es más lento por razones que no tienen que ver con la carga.",
     "largo": "Al arrancar se abren conexiones por primera vez, los caches están vacíos y el motor hace trabajo de preparación. Si esas peticiones entran al reporte, el p99 refleja el arranque y no el servicio. En `vllm bench serve` se fija con `--num-warmups`; en GuideLLM, con `warmup=` en el perfil (y `cooldown=` descarta el final, cuando el servidor se vacía). Se repite después de cada reinicio.",
     "ejemplo": "El despacho descarta las primeras 20 peticiones de cada corrida.",
     "ver": ["prueba-de-carga"],

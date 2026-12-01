@@ -4,16 +4,17 @@ en: Private RAG: local embeddings and vector databases
 subtitulo: Todas las piezas que hay entre 30,000 expedientes y una respuesta con la página exacta, cuáles corren en el servidor del despacho, qué modelo de embeddings, qué base de vectores y qué reranker elegir, y cuánta memoria, cuántas noches y cuántos milisegundos piden.
 pregunta: Un abogado pregunta «¿qué plazo de penalización firmamos con el proveedor X?» y quiere la respuesta con la página exacta, sin que un solo expediente salga de la red. ¿Qué piezas hay entre los expedientes y esa respuesta, dónde corre cada una y cuánto hardware y tiempo piden?
 sensei: embeddings, bases-de-datos, identidad
+atlas: retrieval
 dojo: rag
 ---
 
 :::idea
-Un [[rag|RAG]] privado son dos máquinas de trabajo distinto. **De noche**, la [[ingesta]] convierte los expedientes en texto limpio, los parte en [[chunk|chunks]] que recuerdan su página y sus permisos, los vuelve vectores con un [[modelo-de-embeddings|modelo de embeddings]] local y los guarda en una [[vector-db|base de vectores]] local. **En vivo**, cada pregunta busca por palabras y por significado al mismo tiempo, **solo entre lo que esa persona puede ver**, reordena los mejores candidatos y se los da al LLM, que contesta citando la página que viajó en el chunk. En el despacho lo caro no es lo que se cree. El índice cabe 67 veces en la RAM y los embeddings se hacen en una noche. Lo que se come las noches es leer los PDFs; lo que se come los milisegundos es el [[reranker]].
+Un [[rag|RAG]] privado son dos máquinas de trabajo distinto. **De noche**, la [[ingesta]] convierte los expedientes en texto limpio, los parte en [[chunk|chunks]] que recuerdan su página y sus permisos, los vuelve vectores con un [[modelo-de-embeddings|modelo de embeddings]] local y los guarda en una [[vector-db|base de vectores]] local. **En vivo**, cada pregunta busca por palabras y por significado al mismo tiempo, **solo entre lo que esa persona puede ver**, reordena los mejores candidatos y se los da al [[llm|LLM]], que contesta citando la página que viajó en el chunk. En el despacho lo caro no es lo que se cree. El índice cabe 67 veces en la RAM y los [[embedding|embeddings]] se hacen en una noche. Lo que se come las noches es leer los PDFs; lo que se come los milisegundos es el [[reranker]].
 :::
 
 ## De la pregunta a la página: el mapa {From the question to the page: the map}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con **30,000 expedientes** (≈ 1.5 millones de páginas, ≈ 50 por expediente) que quiere preguntarles con un LLM sin que un solo documento salga de su red. Lo usarían 200 personas, ≈ 3,000 preguntas al día, 750 en la hora pico (≈ 0.21 por segundo). El LLM ya está decidido: **Qwen3 32B en INT4 de [[awq|AWQ]]**, servido con [[vllm|vLLM]] en **3 GPUs L40S** dentro de un servidor con 384 GB de RAM. Cada pregunta le llega al modelo con ≈ 6,000 tokens: ≈ 400 de instrucciones, ≈ 100 de la pregunta y **5 fragmentos de expediente de ≈ 1,000 tokens**. De dónde salen esos 5 fragmentos es esta lección.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con **30,000 expedientes** (≈ 1.5 millones de páginas, ≈ 50 por expediente) que quiere preguntarles con un LLM sin que un solo documento salga de su red. Lo usarían 200 personas, ≈ 3,000 preguntas al día, 750 en la hora pico (≈ 0.21 por segundo). El LLM ya está decidido: **Qwen3 32B en INT4 de [[awq|AWQ]]**, servido con [[vllm|vLLM]] en **3 [[gpu|GPUs]] L40S** dentro de un servidor con 384 GB de RAM. Cada pregunta le llega al modelo con ≈ 6,000 [[token|tokens]]: ≈ 400 de instrucciones, ≈ 100 de la pregunta y **5 fragmentos de expediente de ≈ 1,000 tokens**. De dónde salen esos 5 fragmentos es esta lección.
 
 Una abogada escribe: «¿Qué plazo de penalización firmamos con el proveedor X?». Entre esa frase y la respuesta «30 días naturales, cláusula 14.3, expediente 4127, página 12» hay nueve piezas:
 
@@ -83,7 +84,7 @@ Marker es la trampa de la tabla. Su código es Apache 2.0, pero los pesos de los
 
 ### Cuánto tarda leer 1.5 millones de páginas
 
-Nadie publica cuánto tarda cada herramienta con escaneos de contratos mexicanos. Lo que hay son cifras de un proveedor (Datalab, el que hace Marker, con su propio benchmark, en un solo equipo que no describe: Docling y los modos de Marker con modelo, en una GPU; Tesseract y el modo sin OCR, en CPU) y un informe técnico de IBM de 2024 sobre Docling. Úsalas para el orden de magnitud, no como veredicto.
+Nadie publica cuánto tarda cada herramienta con escaneos de contratos mexicanos. Lo que hay son cifras de un proveedor (Datalab, el que hace Marker, con su propio [[benchmark|benchmark]], en un solo equipo que no describe: Docling y los modos de Marker con modelo, en una GPU; Tesseract y el modo sin OCR, en CPU) y un informe técnico de IBM de 2024 sobre Docling. Úsalas para el orden de magnitud, no como veredicto.
 
 :::formula Noches de parsing
 h_p = frac{P}{v × 3,600}
@@ -183,7 +184,7 @@ En un despacho no todos pueden ver todo. La [[muralla-etica|muralla ética]] es 
 Cada chunk lleva la [[acl-por-chunk|ACL]] (*access control list*, lista de control de acceso) de su documento, copiada tal cual. Tres reglas:
 
 - **En grupos, no en personas.** «equipo-cliente-A, socios» en vez de 40 nombres. Las personas entran y salen de los grupos todos los días; los grupos de un expediente casi no cambian. Los grupos de cada persona se resuelven **al preguntar**, con su identidad del [[sso|SSO]] de [[entra-id|Entra ID]].
-- **Sin ACL, no se indexa.** Si un documento llega sin permisos o con permisos rotos, nadie lo ve (*fail-closed*, cerrado por omisión). Un documento que nadie encuentra es una molestia; uno que todos encuentran es un incidente. Con varios clientes en la misma colección el permiso es el cliente, y que el índice lo pida (en Qdrant, `is_tenant`) no autoriza a nadie: el filtro lo pone el servidor, como en [la startup SaaS](/casos/saas/).
+- **Sin ACL, no se indexa.** Si un documento llega sin permisos o con permisos rotos, nadie lo ve (*fail-closed*, cerrado por omisión). Un documento que nadie encuentra es una molestia; uno que todos encuentran es un incidente. Con varios clientes en la misma colección el permiso es el cliente, y que el índice lo pida (en [[qdrant|Qdrant]], `is_tenant`) no autoriza a nadie: el filtro lo pone el servidor, como en [la startup SaaS](/casos/saas/).
 - **El permiso nunca está en el prompt.** Escribirle al LLM «no uses los fragmentos del cliente B» no sirve: el fragmento ya llegó y el modelo lo puede repetir. El filtro va **dentro de la búsqueda**, y se revisa otra vez justo antes de armar el prompt.
 
 ### Filtrar antes o después de buscar
@@ -257,7 +258,7 @@ El [[modelo-de-embeddings|modelo de embeddings]] es el que convierte cada chunk 
 
 ### Los candidatos
 
-Model cards de Hugging Face consultadas el 26 de noviembre de 2026; los pesos son parámetros × 2 bytes (bf16). Los puntajes son del [[leaderboard]] público MTEB, consultado el mismo día: «MMTEB» es su benchmark multilingüe v2 (131 tareas) y «Legal» la media de recuperación de su benchmark legal (8 tareas, en chino, inglés y alemán).
+[[model-card|Model cards]] de Hugging Face consultadas el 26 de noviembre de 2026; los pesos son parámetros × 2 bytes (bf16). Los puntajes son del [[leaderboard]] público MTEB, consultado el mismo día: «MMTEB» es su benchmark multilingüe v2 (131 tareas) y «Legal» la media de recuperación de su benchmark legal (8 tareas, en chino, inglés y alemán).
 
 | Modelo | Licencia | Parámetros | Dimensiones | Contexto | Pesos | MMTEB media · recuperación | Legal |
 |---|---|---|---|---|---|---|---|
@@ -280,7 +281,7 @@ Cómo se lee, sin engañarse:
 
 ### La decisión del despacho
 
-**Qwen3-Embedding-0.6B para el piloto.** Razones: Apache 2.0; 1,024 dimensiones; 32 K de contexto (sobra para chunks de 1,000); 1.19 GB de pesos, que deberían caber en la memoria que le sobra a una L40S (se comprueba en el piloto); el mejor puntaje legal de su tamaño entre los de licencia permisiva; y soporte de primera en vLLM, el motor que el TI ya está aprendiendo. **Se compara en el piloto con Qwen3-Embedding-4B**: +5 puntos en las tareas legales, pero ≈ 8 veces el cómputo por token y 2.5 veces el índice. Se sube solo si el examen lo pide.
+**Qwen3-Embedding-0.6B para el piloto.** Razones: Apache 2.0; 1,024 dimensiones; 32 K de contexto (sobra para chunks de 1,000); 1.19 GB de pesos, que deberían caber en la memoria que le sobra a una L40S (se comprueba en el piloto); el mejor puntaje legal de su tamaño entre los de [[licencia-permisiva|licencia permisiva]]; y soporte de primera en vLLM, el motor que el TI ya está aprendiendo. **Se compara en el piloto con Qwen3-Embedding-4B**: +5 puntos en las tareas legales, pero ≈ 8 veces el cómputo por token y 2.5 veces el índice. Se sube solo si el examen lo pide.
 
 Un detalle de uso que cambia los resultados: Qwen3-Embedding pide una **instrucción solo en la pregunta** (`Instruct: <la tarea>\nQuery: <la pregunta>`), escrita en inglés aun si la pregunta es en español; los chunks van sin nada. Su model card dice que sin instrucción se pierde entre 1 % y 5 %. Y como el modelo fija el tokenizador, el contexto, las dimensiones y el índice, **cambiarlo después obliga a reindexar todo** (tiene su sección más abajo).
 
@@ -352,7 +353,7 @@ Así se ve el filtro de una asociada en Qdrant (ilustrativo; la forma de las con
 `must` con `any`: el chunk tiene al menos uno de los grupos de la persona. `must_not`: nunca un chunk del cliente en conflicto, aunque un grupo lo deje pasar. Los grupos salen del directorio en el momento de preguntar; el servicio de búsqueda los arma, nunca la persona.
 
 :::ojo
-Qdrant abierto **no trae autenticación activada**: contesta a cualquiera que lo alcance en la red. Desde el primer día: llave de API (Qdrant tiene llaves de solo lectura para el servicio de búsqueda), TLS (la conexión cifrada, el mismo candado de un sitio `https`), y su puerto alcanzable solo desde el servicio de búsqueda y la ingesta. Una base de vectores abierta en la red interna es una copia de los expedientes al alcance de cualquier laptop infectada.
+Qdrant abierto **no trae autenticación activada**: contesta a cualquiera que lo alcance en la red. Desde el primer día: [[clave-de-api|llave de API]] (Qdrant tiene llaves de solo lectura para el servicio de búsqueda), TLS (la conexión cifrada, el mismo candado de un sitio `https`), y su puerto alcanzable solo desde el servicio de búsqueda y la ingesta. Una base de vectores abierta en la red interna es una copia de los expedientes al alcance de cualquier laptop infectada.
 :::
 
 ## Cuánta memoria y disco pide el índice {How much memory and disk the index needs}
@@ -513,13 +514,13 @@ Presupuesto de búsqueda // un supuesto de la lección «De requisitos a hardwar
 = El reranker solo, de 100 a 230 ms, puede comerse todo el presupuesto de búsqueda. Y con el modelo 4B serían de 0.8 a 1.9 s: no cabe.
 :::
 
-Esa es la tensión, dicha completa. El presupuesto del despacho reparte 2,000 ms en ≈ 20 de red y gateway, ≈ 150 de búsqueda, y el resto para la fila y el prefill. Embeber la pregunta cuesta ≈ 2 ms (leer 1.19 GB de pesos a 0.7 × 864 GB/s), y la búsqueda en un índice de este tamaño se espera en milisegundos (no hay cifra publicada para Qdrant con 1.3 M de vectores y filtro: se mide). El reranker no cabe en los 150 ms. Pero puede **pagarse solo**: si ordena tan bien que el prompt baja de 5 a 3 fragmentos, son 2,000 tokens menos de prefill.
+Esa es la tensión, dicha completa. El presupuesto del despacho reparte 2,000 ms en ≈ 20 de red y gateway (un supuesto: en el Dojo, en una Mac sin GPU, el gateway sumó ≈ 70 ms medidos en una estación y ≈ 7 en otra; el piloto mide el real), ≈ 150 de búsqueda, y el resto para la fila y el prefill. Embeber la pregunta cuesta ≈ 2 ms (leer 1.19 GB de pesos a 0.7 × 864 GB/s), y la búsqueda en un índice de este tamaño se espera en milisegundos (no hay cifra publicada para Qdrant con 1.3 M de vectores y filtro: se mide). El reranker no cabe en los 150 ms. Pero puede **pagarse solo**: si ordena tan bien que el prompt baja de 5 a 3 fragmentos, son 2,000 tokens menos de prefill.
 
 :::figura rag-privado-presupuesto
 El TTFT de una pregunta sin fila, en dos versiones: 5 fragmentos sin reranker, y 3 fragmentos con reranker. La raya marca los 2 s del objetivo.
 :::
 
-Con la fórmula del prefill (2 × 32.76 mil millones de parámetros × tokens ÷ (0.5 × 362 TFLOPS)), 6,000 tokens son ≈ 2.17 s y 4,000 son ≈ 1.45 s: **≈ 0.72 s menos**, más que los 0.1–0.23 s del reranker. Sin fila, la pregunta pasaría de ≈ 2.34 s a ≈ 1.72–1.85 s (con los 2.38 s de la herramienta de sizing en vez de la fórmula: de ≈ 2.55 s a ≈ 1.85–1.99 s, la misma conclusión sin margen). Tres honestidades. Con la fila de la hora pico y el reparto al azar que usa el gateway, el p95 de las L40S sigue arriba de 2 s también con 3 fragmentos: la misma simulación de «De requisitos a hardware», con el prefill más corto, da ≈ 2.5 s de fila y prefill antes de sumar búsqueda y reranker. Solo con un reparto por turno, que en esa simulación deja la fila casi en cero, quedaría en ≈ 1.85–1.99 s: en la raya. Y nada de esto vale si con 3 fragmentos la calidad baja. Se decide con el examen: si con reranker y 3 fragmentos se sigue contestando bien y con cita correcta al menos el 85 % de las 200 preguntas, se queda; si no, no.
+Con la fórmula del prefill (2 × 32.76 mil millones de parámetros × tokens ÷ (0.5 × 362 [[pico-de-calculo|TFLOPS]])), 6,000 tokens son ≈ 2.17 s y 4,000 son ≈ 1.45 s: **≈ 0.72 s menos**, más que los 0.1–0.23 s del reranker. (Los 4,000 siguen el redondeo de la ficha: 400 + 100 + 5 × 1,000 = 5,500 se redondea a 6,000, y 400 + 100 + 3 × 1,000 = 3,500 a 4,000. Sin redondear, 5,500 → 3,500 tokens son ≈ 1.99 s → ≈ 1.27 s: la misma baja de ≈ 0.72 s.) Sin fila, la pregunta pasaría de ≈ 2.34 s a ≈ 1.72–1.85 s (con los 2.38 s de la herramienta de [[sizing|sizing]] en vez de la fórmula: de ≈ 2.55 s a ≈ 1.85–1.99 s, la misma conclusión sin margen). Tres honestidades. Con la fila de la hora pico y el reparto al azar que usa el gateway, el p95 de las L40S sigue arriba de 2 s también con 3 fragmentos: la misma simulación de «De requisitos a hardware», con el prefill más corto, da ≈ 2.5 s de fila y prefill antes de sumar búsqueda y reranker. Solo con un reparto por turno, que en esa simulación deja la fila casi en cero, quedaría en ≈ 1.85–1.99 s: en la raya. Y nada de esto vale si con 3 fragmentos la calidad baja. Se decide con el examen: si con reranker y 3 fragmentos se sigue contestando bien y con cita correcta al menos el 85 % de las 200 preguntas, se queda; si no, no.
 
 ### El examen empieza aquí
 
@@ -606,7 +607,7 @@ Condición: activar el escaneo iterativo (`hnsw.iterative_scan`) para que el fil
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-rag ingesta ocr chunk acl-por-chunk muralla-etica prefiltro modelo-de-embeddings vector-db indice-hnsw busqueda-hibrida bm25 rrf reranker top-k cita reindexar
+rag ingesta ocr chunk acl-por-chunk muralla-etica prefiltro embedding modelo-de-embeddings vector-db qdrant indice-hnsw busqueda-hibrida bm25 rrf reranker top-k cita reindexar
 :::
 
 ## Chequeo {Check}

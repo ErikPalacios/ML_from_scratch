@@ -13,13 +13,13 @@ dojo: entrega
 
 ## Una promesa que se cumple con la red {A promise kept by the network}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Lo usan **200 personas**, sobre **30,000 expedientes**. El modelo es Qwen3 32B en INT4 de [[awq|AWQ]], servido con [[vllm|vLLM]] 0.34.0 en **3 L40S**, una [[replica|réplica]] en cada una, dentro de un servidor Exxact 4U con la cuarta ranura libre. Delante va un [[gateway-de-llm|gateway]]: LiteLLM 1.111.0 y Open WebUI 0.13.5, con el inicio de sesión único de Microsoft ([[sso|SSO]] con [[entra-id|Entra ID]]). La búsqueda usa Qdrant 1.20.2 y un modelo de embeddings local. Su equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una GPU.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usan **200 personas**, sobre **30,000 expedientes**. El modelo es Qwen3 32B en [[int4|INT4]] de [[awq|AWQ]], servido con [[vllm|vLLM]] 0.34.0 en **3 L40S**, una [[replica|réplica]] en cada una, dentro de un servidor Exxact 4U con la cuarta ranura libre. Delante va un [[gateway-de-llm|gateway]]: [[litellm|LiteLLM]] 1.111.0 y [[open-webui|Open WebUI]] 0.13.5, con el inicio de sesión único de Microsoft ([[sso|SSO]] con [[entra-id|Entra ID]]). La búsqueda usa [[qdrant|Qdrant]] 1.20.2 y un [[modelo-de-embeddings|modelo de embeddings]] local. Su equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una [[gpu|GPU]].
 
 La razón del proyecto está en su ficha: **secreto profesional**, datos personales protegidos por la ley, y clientes que **prohíben por contrato** mandar sus documentos a servicios de fuera. Hoy algunos abogados pegan contratos en chatbots públicos (el [[shadow-ai|shadow AI]] de [El recorrido](/recorrido/)). Si el servidor propio también deja salir cosas, el proyecto no sirvió.
 
 ### Lo que ya sabes de Sensei
 
-- [Ataques y cadena de suministro](https://sensei.trueml.app/ataques/): la **superficie de ataque** (todo lo que un atacante puede tocar), la **defensa en profundidad** (varias capas, para que una sola falla no baste), que un archivo pickle puede correr código y safetensors no, y la cadena de suministro: fijar con hash, SBOM, escaneo y firma con cosign.
+- [Ataques y cadena de suministro](https://sensei.trueml.app/ataques/): la **superficie de ataque** (todo lo que un atacante puede tocar), la **defensa en profundidad** (varias capas, para que una sola falla no baste), que un archivo pickle puede correr código y [[safetensors|safetensors]] no, y la cadena de suministro: fijar con hash, SBOM, escaneo y firma con cosign.
 - [Cifrado, llaves y certificados](https://sensei.trueml.app/cifrado/), [Autenticación y permisos](https://sensei.trueml.app/identidad/) y [Datos personales y la ley](https://sensei.trueml.app/privacidad/): TLS, cifrado en reposo en la nube, quién eres contra qué puedes hacer, y la ley mexicana de 2025.
 - [Redes en la nube: VPC, subredes y egress](https://sensei.trueml.app/redes-nube/): redes privadas, grupos de seguridad y lo que sale a internet, en una nube.
 
@@ -43,8 +43,8 @@ Dónde se rompe: los ladrones de joyas no se multiplican. Una falla de software 
 |---|---|---|---|
 | **Alguien de fuera** | Los expedientes, o cifrarlos y pedir rescate | Un puerto expuesto (el BMC, un puerto que Docker abrió sin avisar), una falla del inicio de sesión, una laptop con malware dentro de la oficina | Nada publicado a internet; zonas; firewall de entrada **y de salida**; parches |
 | **Un empleado curioso** | El expediente de un cliente que no le toca | Su propia cuenta en Open WebUI; su laptop, que está en la red | La [[acl-por-chunk\|ACL de cada chunk]] y la [[muralla-etica\|muralla ética]]; su laptop no alcanza ni vLLM ni Qdrant; el [[registro-de-auditoria\|registro]] |
-| **Un proveedor** | Nada malo, en principio: el integrador, el soporte remoto, el colocation, Microsoft, y los autores del software | Acceso remoto, el rack, **una actualización comprometida** | Acceso que abre el cliente cada vez; imágenes fijadas, con espera y probadas; servidor sin salida |
-| **Un contrato envenenado** | Que el modelo copie datos hacia afuera | Texto escondido en un documento ([[inyeccion-indirecta\|inyección indirecta]]) | Tools de solo lectura ([Agentes](/agentes/)) y, sobre todo, **ninguna ruta a internet** desde los modelos: no hay a dónde mandar nada |
+| **Un proveedor** | Nada malo, en principio: el [[integrador\|integrador]], el soporte remoto, el colocation, Microsoft, y los autores del software | Acceso remoto, el rack, **una actualización comprometida** | Acceso que abre el cliente cada vez; imágenes fijadas, con espera y probadas; servidor sin salida |
+| **Un contrato envenenado** | Que el modelo copie datos hacia afuera | Texto escondido en un documento ([[inyeccion-indirecta\|inyección indirecta]]) | [[tool\|Tools]] de solo lectura ([Agentes](/agentes/)) y, sobre todo, **ninguna ruta a internet** desde los modelos: no hay a dónde mandar nada |
 | **Un robo o un disco devuelto** | El disco | Físico: el cuarto, una garantía, el colocation | Cifrado en reposo |
 
 La fila del proveedor no es exagerada. En 2026, LiteLLM, el gateway del despacho, publicó **dos veces** versiones con código malicioso en sus canales oficiales (marzo y octubre; los ves en la sección de firmas). Nadie tuvo que entrar a la red: la red bajó el paquete sola.
@@ -70,7 +70,7 @@ Dónde se rompe: **un equipo con dos cables**, uno en cada VLAN, es una escalera
 
 ### Las zonas del despacho
 
-El despacho reparte sus máquinas en cinco zonas. La decisión que más simplifica: el **servidor de GPUs solo corre modelos y Qdrant**, y lo que habla con personas o con Microsoft (Open WebUI, LiteLLM, la búsqueda, el servidor del agente, la máquina del examen) va en **otra máquina**, de CPU, o una máquina virtual en un equipo que ya tienen. Así, «el servidor de modelos no sale a internet» es una regla del firewall que el TI puede leer.
+El despacho reparte sus máquinas en cinco zonas. La decisión que más simplifica: el **servidor de GPUs solo corre modelos y Qdrant**, y lo que habla con personas o con Microsoft (Open WebUI, LiteLLM, la búsqueda, el servidor del [[agente|agente]], la máquina del examen) va en **otra máquina**, de CPU, o una máquina virtual en un equipo que ya tienen. Así, «el servidor de modelos no sale a internet» es una regla del firewall que el TI puede leer.
 
 :::diagrama seguridad-zonas
 Las cinco zonas del despacho y lo único que puede hablar con qué. Toca cada caja para ver su regla, o sigue los recorridos: una pregunta, un inicio de sesión, una noche de mantenimiento y lo que no debe pasar nunca.
@@ -82,9 +82,9 @@ Las cinco zonas del despacho y lo único que puede hablar con qué. Toca cada ca
 | Open WebUI | LiteLLM | 4000 | Las rutas `/v1` del gateway |
 | Open WebUI | `login.microsoftonline.com` (y `graph.microsoft.com` si pide foto o grupos) | 443 | El SSO: una de las dos salidas a internet |
 | Alertmanager (gestión, el que manda las [[alerta\|alertas]]) | El correo de Microsoft 365 | 587 (o 25, según el método) | Las alertas al TI: la otra salida |
-| Servicio de búsqueda | Qdrant; LiteLLM (embeddings); el reranker | 6333; 4000; el del reranker | Buscar con la identidad de quien pregunta |
+| Servicio de búsqueda | Qdrant; LiteLLM (embeddings); el [[reranker\|reranker]] | 6333; 4000; el del reranker | Buscar con la identidad de quien pregunta |
 | LiteLLM | Las 3 copias de vLLM y el de embeddings | 8000…; 8001 | Solo desde la IP del gateway |
-| [[prometheus\|Prometheus]] (gestión) | El `/metrics` de cada pieza | El de cada una | Leer métricas |
+| [[prometheus\|Prometheus]] (gestión) | El `/metrics` de cada pieza | El de cada una | Leer [[metrica\|métricas]] |
 | Admin (gestión, por VPN) | BMC, SSH de cada servidor | 22 y el del BMC | Administrar |
 | Puente | Registro local (gestión) | 443 | Empujar imágenes **ya verificadas** |
 | Zona de modelos | Registro local | 443 | Bajar las imágenes fijadas |
@@ -124,7 +124,7 @@ Una [[cve|CVE]] (*Common Vulnerabilities and Exposures*) es el número público 
 
 ### Las demás
 
-- **Qdrant 1.20.2**: en `0.0.0.0`, en el 6333 (HTTP) y el 6334 (gRPC), **sin llave** (viene comentada), con CORS abierto (cualquier página web abierta en un navegador de la oficina puede llamarlo) y telemetría prendida; su documentación admite que no es seguro por omisión. El despacho ya decidió en [RAG privado](/rag-privado/): llave de administración, **llave de solo lectura** para la búsqueda, TLS y el puerto 6333 solo para la búsqueda y la ingesta; el 6334, cerrado si nadie lo usa. Y prende su registro de auditoría (desde la 1.17, apagado por omisión).
+- **Qdrant 1.20.2**: en `0.0.0.0`, en el 6333 (HTTP) y el 6334 (gRPC), **sin llave** (viene comentada), con CORS abierto (cualquier página web abierta en un navegador de la oficina puede llamarlo) y telemetría prendida; su documentación admite que no es seguro por omisión. El despacho ya decidió en [RAG privado](/rag-privado/): llave de administración, **llave de solo lectura** para la búsqueda, TLS y el puerto 6333 solo para la búsqueda y la [[ingesta|ingesta]]; el 6334, cerrado si nadie lo usa. Y prende su registro de auditoría (desde la 1.17, apagado por omisión).
 - **[[prometheus|Prometheus]]**: sin `--web.config.file` no tiene **ninguna** autenticación (y la que se prende con él, su documentación la llama experimental). Va en gestión, donde la oficina no llega ([Observabilidad](/observabilidad/) dice qué mide).
 - **Open WebUI 0.13.5**: telemetría apagada de fábrica, pero su imagen **corre como root** (el usuario con todos los permisos): su Dockerfile trae `UID=0`. Para que no, la imagen se arma en la puente con `--build-arg UID=… --build-arg GID=…` distintos de 0. La tocan las 200 laptops: es la pieza más expuesta.
 - **LiteLLM 1.111.0**: al arrancar **baja un archivo de GitHub** (su catálogo de precios de modelos) si no le dices que no. Se apaga en la siguiente sección.
@@ -217,12 +217,12 @@ Por esa definición, **el despacho no es air-gapped**, y no debe decirlo. Lo que
 
 1. **El SSO.** Sin Microsoft no hay inicio de sesión con la cuenta del correo: 200 contraseñas locales más que administrar.
 2. **El reloj de los parches.** Cada actualización cruzaría en un disco: un parche que en el despacho queda en ≈ 4.5 horas (la cuenta va más adelante) tardaría días.
-3. **El equipo.** Dos personas de TI no sostienen una bitácora de medios con dos firmas por cambio.
+3. **El equipo.** Dos personas de TI no sostienen una [[bitacora-de-medios|bitácora de medios]] con dos firmas por cambio.
 
 Y ganaría poco: el riesgo grande del despacho es que los expedientes **salgan por la red**, y eso ya lo corta «sin salida». El aire total es para cuando el riesgo es que **entre** algo, o cuando una norma lo exige.
 
 :::profundo Lo que cambia con aire de verdad
-En una red air-gapped no hay puente conectada: hay **medios** (un disco, una USB) que una persona cruza, revisa y registra, a menudo con dos presentes. Para sacar datos (un reporte, una métrica) se usa un **diodo de datos** (*data diode*): un aparato que deja pasar los datos **en un solo sentido** (definición de NIST SP 800-82). Al conjunto de controles para mover información entre redes de distinto nivel se le llama *cross-domain solution*. Lo lleva al detalle [la dependencia de gobierno](/casos/gobierno/): estación de entrada, bitácora de medios y firmas.
+En una red air-gapped no hay puente conectada: hay **medios** (un disco, una USB) que una persona cruza, revisa y registra, a menudo con dos presentes. Para sacar datos (un reporte, una métrica) se usa un **diodo de datos** (*data diode*): un aparato que deja pasar los datos **en un solo sentido** (definición de NIST SP 800-82). Al conjunto de controles para mover información entre redes de distinto nivel se le llama *cross-domain solution*. Lo lleva al detalle [la dependencia de gobierno](/casos/gobierno/): [[estacion-de-entrada|estación de entrada]], bitácora de medios y firmas.
 :::
 
 ## Instalar sin internet: la máquina puente {Installing without internet: the bridge machine}
@@ -268,7 +268,7 @@ Con 10 GbE // supuesto: ≈ 1,100 MB/s reales | 34,300 ÷ 1,100 | ≈ 31 s
 
 Las imágenes se guardan en un [[registro-de-contenedores|registro de contenedores]] local: un servidor que guarda imágenes y las entrega a quien las pide, como Docker Hub pero propio. Opciones activas a noviembre de 2026: `distribution` 3.1.2 (el `registry:3`, un solo programa) y Harbor 2.16.0 (con interfaz, escaneo y firmas). El despacho elige el simple: verificar y escanear ya se hizo en la puente.
 
-Cada imagen se fija por su [[digest]], nunca por su etiqueta. Una etiqueta (`v0.34.0`, `latest`) es un nombre que el autor puede mover a otra imagen. El digest es la huella SHA-256 del contenido (`sha256:20fdb089…`): si cambia un byte, cambia el digest. Ese digest va al inventario, y como el anterior sigue en el registro, regresar de versión toma un minuto.
+Cada imagen se fija por su [[digest]], nunca por su etiqueta. Una etiqueta (`v0.34.0`, `latest`) es un nombre que el autor puede mover a otra imagen. El digest es la huella SHA-256 del contenido (`sha256:20fdb089…`): si cambia un byte, cambia el digest. Ojo: en una imagen para varias plataformas, el digest que muestra el registro es el del **índice**, no el de la imagen `linux/amd64`; al cargarla en el servidor, Docker deja como identificador el de la plataforma (se midió en el Dojo). El compose lleva `pull_policy: never`: si la imagen no está cargada, Docker se niega en vez de buscarla en internet. El digest de la plataforma va al inventario, y como el anterior sigue en el registro, regresar de versión toma un minuto.
 
 ### Los pesos: la huella de cada archivo
 
@@ -327,7 +327,7 @@ El archivo cambiado tiene el **mismo tamaño** (7 bytes) y aun así lo delata la
 
 ### Paquetes de Python y del sistema
 
-Para lo que no va en contenedores (las herramientas del examen y de la ingesta) se arma un [[mirror-local|mirror local]]: una copia, dentro del despacho, de los paquetes que se usan. Lo más simple es una carpeta de *wheels* (paquetes de Python ya armados): `pip download` en la puente, y en el despacho `pip install --no-index --find-links /wheels --require-hashes -r requirements.txt`, que instala solo de esa carpeta y solo si cada huella coincide. Los paquetes de Ubuntu y el driver de NVIDIA entran igual: NVIDIA tiene un repositorio para Ubuntu 26.04 (a noviembre de 2026, drivers de la rama 595 a la 620) y la puente guarda copia de lo aprobado. La imagen de vLLM 0.34.0 trae CUDA 13.0.3, que pide driver 580 o más nuevo: cualquiera de esas ramas sirve. Cuál recomienda NVIDIA para la L40S en producción se confirma en su matriz de soporte.
+Para lo que no va en contenedores (las herramientas del examen y de la ingesta) se arma un [[mirror-local|mirror local]]: una copia, dentro del despacho, de los paquetes que se usan. Lo más simple es una carpeta de *wheels* (paquetes de Python ya armados): `pip download` en la puente, y en el despacho `pip install --no-index --find-links /wheels --require-hashes -r requirements.txt`, que instala solo de esa carpeta y solo si cada huella coincide. Los paquetes de Ubuntu y el driver de NVIDIA entran igual: NVIDIA tiene un repositorio para Ubuntu 26.04 (a noviembre de 2026, drivers de la rama 595 a la 620) y la puente guarda copia de lo aprobado. La imagen de vLLM 0.34.0 trae [[cuda|CUDA]] 13.0.3, que pide driver 580 o más nuevo: cualquiera de esas ramas sirve. Cuál recomienda NVIDIA para la L40S en producción se confirma en su matriz de soporte.
 
 ## Firmas, SBOM y el día en que la firma era válida {Signatures, SBOMs and the day the signature was valid} [extra]
 
@@ -341,7 +341,7 @@ Sensei explica la firma de imágenes con cosign, el SBOM y el escaneo ([Ataques 
 
 ### Todo eso se hace en la puente
 
-La verificación *keyless* de cosign (la que no usa una llave guardada, sino un certificado de corta vida) se apoya en la infraestructura pública de Sigstore: por omisión baja su raíz de confianza y puede consultar su registro público. Se puede verificar sin red copiando antes esa raíz (`--trusted-root`), pero es un paso más que mantener. Y los escáneres necesitan su base de CVEs al día. Por eso la verificación y el escaneo ocurren **en la puente**, que tiene internet, y hacia adentro viaja solo el digest ya verificado más el manifiesto firmado por el despacho. Por ejemplo, LiteLLM firma sus imágenes así desde `v1.111.0-dev.3` (15 de noviembre de 2026), y se verifica con la identidad del flujo que la publicó:
+La verificación *keyless* de cosign (la que no usa una llave guardada, sino un certificado de corta vida) se apoya en la infraestructura pública de Sigstore: por omisión baja su [[raiz-de-confianza|raíz de confianza]] y puede consultar su registro público. Se puede verificar sin red copiando antes esa raíz (`--trusted-root`), pero es un paso más que mantener. Y los escáneres necesitan su base de CVEs al día. Por eso la verificación y el escaneo ocurren **en la puente**, que tiene internet, y hacia adentro viaja solo el digest ya verificado más el manifiesto firmado por el despacho. Por ejemplo, LiteLLM firma sus imágenes así desde `v1.111.0-dev.3` (15 de noviembre de 2026), y se verifica con la identidad del flujo que la publicó:
 
 ```bash
 # En la puente: ¿la firmó el flujo de publicación de LiteLLM y nadie más?
@@ -352,7 +352,7 @@ cosign verify ghcr.io/berriai/litellm:v1.111.0 \
 
 ### Octubre de 2026: malware con firma válida
 
-El 21 de octubre de 2026, LiteLLM publicó la versión **1.107.0** con código malicioso, desde **su propio** flujo de publicación, que alguien había comprometido. Estuvo en PyPI (el índice público de paquetes de Python) ≈ **1 h 44 min** (de 11:39 a 13:23 UTC), y las imágenes de Docker `v1.107.0`, `latest`, `main-latest` y `main-stable` de 11:46 a 14:20. La causa, según su informe del 30 de octubre: la llave de administración de un servicio interno experimental, subida por error a un repositorio público en mayo y nunca revocada; ese servicio guardaba el token de GitHub de uno de los dos dueños de la organización. El dato que importa: **el artefacto malicioso tenía una firma cosign válida y una procedencia válida** (la procedencia es el registro firmado de qué flujo lo armó y desde qué código), porque lo firmó el sistema legítimo.
+El 21 de octubre de 2026, LiteLLM publicó la versión **1.107.0** con código malicioso, desde **su propio** flujo de publicación, que alguien había comprometido. Estuvo en PyPI (el índice público de paquetes de Python) ≈ **1 h 44 min** (de 11:39 a 13:23 UTC), y las imágenes de Docker `v1.107.0`, `latest`, `main-latest` y `main-stable` de 11:46 a 14:20. La causa, según su informe del 23 de octubre: la llave de administración de un servicio interno experimental, subida por error a un repositorio público en mayo y nunca revocada; ese servicio guardaba el token de GitHub de uno de los dos dueños de la organización. El dato que importa: **el artefacto malicioso tenía una firma cosign válida y una procedencia válida** (la procedencia es el registro firmado de qué flujo lo armó y desde qué código), porque lo firmó el sistema legítimo.
 
 Siete meses antes, en marzo, `litellm` 1.82.7 y 1.82.8 estuvieron en PyPI con un ladrón de credenciales durante ≈ **40 minutos**. El origen sospechado fue otro: Trivy, un escáner de seguridad que el propio sistema de publicación de LiteLLM usaba sin fijar su versión. Esa vez los paquetes iban sin firma y se subieron por fuera del flujo oficial; la imagen oficial del proxy no se vio afectada.
 
@@ -396,7 +396,7 @@ En la puente: por digest o hash, con la espera de tres días salvo urgencia, fir
 5. Staging
 La versión nueva corre primero en una copia de prueba (*staging*), con la configuración de producción. La GPU rentada del piloto ya se devolvió: el staging es la cuarta L40S si se compró, o una de las tres réplicas sacada de la rotación fuera de la hora pico (la sección siguiente cuenta por qué alcanza).
 6. El gate
-El examen de 200 con su juez y el [[gate-de-calidad|gate de calidad]] de [Evals](/evals/) (0 fugas, 0 citas inventadas nuevas, la prueba pareada y se leen los flips), más una prueba de humo con carga. Examen y juez: ≈ 25 min.
+El examen de 200 con su juez y el [[gate-de-calidad|gate de calidad]] de [Evals](/evals/) (0 fugas, 0 citas inventadas nuevas, la [[prueba-pareada|prueba pareada]] y se leen los [[flips|flips]]), más una prueba de humo con carga. Examen y juez: ≈ 25 min.
 7. La ventana y el regreso
 Se instala en la ventana, una réplica a la vez. Si algo falla, se regresa (*rollback*) al digest anterior.
 :::
@@ -435,7 +435,7 @@ Mueve la hora del aviso y lo que tarda cada paso: la calculadora suma el camino,
 
 El despacho tiene 3 réplicas, una por L40S ([[data-parallel|data parallel]]). Para actualizar vLLM se saca una de la rotación del gateway, se reinicia con la versión nueva, se prueba y se regresa. Mientras, las otras dos atienden todo. ¿Alcanzan?
 
-Cada L40S atiende ≈ **2 conversaciones** a ≥ 20 tokens/s, y una respuesta tarda ≈ **27 s** (2 s al primer token y 500 tokens a 20 por segundo). La [[ley-de-little|ley de Little]] (conversaciones a la vez = tasa × duración) lo convierte en preguntas por hora.
+Cada L40S atiende ≈ **2 conversaciones** a ≥ 20 tokens/s, y una respuesta tarda ≈ **27 s** (2 s al primer token y 500 tokens a 20 por segundo). La [[ley-de-little|ley de Little]] ([[concurrencia|conversaciones a la vez]] = tasa × duración) lo convierte en preguntas por hora.
 
 :::formula Lo que sostienen las réplicas que quedan
 Q_k = frac{(n − k) × c × 3600}{W}
@@ -491,7 +491,7 @@ Algunos avisos reales de 2025–2026 pasados por esa pregunta:
 | Open WebUI CVE-2026-70482 y otras del verano: tomas de cuenta por OAuth, usuarios revocados que siguen entrando | Altas (8.1) | **Sí, varias**: Open WebUI es lo que tocan las 200 laptops, y el despacho usa SSO (la 70482, de la 0.8.0 a la 0.10, solo con `ENABLE_OAUTH_TOKEN_EXCHANGE` prendido) | Ciclo corto para Open WebUI; ya cerradas en 0.13.5 |
 | NVIDIA Container Toolkit CVE-2025-23266: un contenedor hostil corre código con privilegios en el servidor | Crítica 9.0 | Solo si corre una imagen hostil: por eso solo imágenes fijadas por digest | Inventariar el toolkit y parcharlo en su ciclo (se arregló en la 1.17.8; el despacho va en la 1.20.2) |
 
-Los críticos son de tres clases: **una autenticación que se rompe**, **código que corre por una entrada rara** (un video, una imagen EPS, un pickle, `trust_remote_code`) o **un escape de contenedor**. Casi todos los cortó la arquitectura: puertos que la oficina no alcanza, modelos sin salida, `trust_remote_code` apagado, servir solo lo que se usa y versiones al día. La llave de API **no** cortó el primero de la tabla.
+Los críticos son de tres clases: **una autenticación que se rompe**, **código que corre por una entrada rara** (un video, una imagen EPS, un pickle, `trust_remote_code`) o **un escape de contenedor**. Casi todos los cortó la arquitectura: puertos que la oficina no alcanza, modelos sin salida, `trust_remote_code` apagado, servir solo lo que se usa y versiones al día. La [[clave-de-api|llave de API]] **no** cortó el primero de la tabla.
 
 :::nota Qué tan rápido pasa de «publicado» a «explotado»
 Para las cuatro CVEs de LiteLLM en el catálogo KEV, los días entre su publicación en la base de NIST y su entrada al catálogo fueron 0, 31, 56 y 222. A veces el mismo día; a veces siete meses después. «Nadie la está usando todavía» no es un plan.
@@ -589,7 +589,7 @@ Tang es un servidor chico que ayuda a reconstruir la llave sin guardarla; Clevis
 
 El despacho elige Clevis con Tang en la zona de gestión, en una máquina fuera del rack, con una frase de respaldo en un sobre cerrado que guarda un socio. Un disco devuelto por garantía o un servidor robado no abren fuera del despacho.
 
-Lo que **no** hace: no protege a un servidor **encendido** y comprometido (el disco ya está abierto), ni cifra la memoria de la GPU, donde viven el [[kv-cache|KV cache]] y los prompts. Contra eso están las zonas y los parches.
+Lo que **no** hace: no protege a un servidor **encendido** y comprometido (el disco ya está abierto), ni cifra la [[vram|memoria de la GPU]], donde viven el [[kv-cache|KV cache]] y los prompts. Contra eso están las zonas y los parches.
 
 :::profundo Si el servidor se va a colocation
 [El cuarto](/el-cuarto/) dejó abierta la opción de rentar espacio en un centro de datos ([el caso del despacho](/casos/despacho/) la compara con el cuarto propio). En seguridad cambian cuatro cosas. Los expedientes salen **físicamente** de la oficina, aunque no de máquinas del despacho: hay que revisar que los contratos con los clientes lo permitan. El único camino entre la oficina y el servidor es el **enlace privado**, que se vuelve parte de la zona de servicio (un túnel cifrado de sitio a sitio, sin salida a internet en el lado del servidor). Las **manos remotas** del sitio pueden tocar el rack: se registra quién entra y para qué, y el cifrado del disco pasa de «por si acaso» a indispensable. Y Tang no puede vivir en el mismo rack: se queda en la oficina, al otro lado del enlace, así que si el enlace cae, el servidor que reinicie espera a que vuelva.
@@ -600,7 +600,7 @@ Lo que **no** hace: no protege a un servidor **encendido** y comprometido (el di
 Un [[respaldo]] (*backup*) es una copia para recuperar algo que se perdió. La pregunta útil es «¿qué cuesta **volver a tener** cada cosa?»:
 
 - **La configuración** (Compose, LiteLLM, Qdrant, reglas del firewall, inventario, manifiestos firmados): pesa poco y son horas de alguien. Siempre.
-- **La base de LiteLLM** (PostgreSQL: claves, cuotas y el registro de 90 días) y **la de Open WebUI** (SQLite). Ojo: la de Open WebUI guarda **los chats**, con el texto de preguntas y respuestas. Su respaldo es otra copia del secreto profesional: se cifra y se borra con la misma regla.
+- **La base de LiteLLM** (PostgreSQL: claves, cuotas y el registro de 90 días) y **la de Open WebUI** (SQLite). Ojo: la de Open WebUI guarda **los chats**, con el texto de preguntas y respuestas. Su respaldo es otra copia del [[secreto-profesional|secreto profesional]]: se cifra y se borra con la misma regla.
 - **El índice de Qdrant**, con sus *snapshots* (fotos de una colección). Pero «el índice se reconstruye» es verdad a medias, como muestra la cuenta.
 - **Los pesos y las imágenes** no: se vuelven a traer **de la puente**, que guarda cada versión con su manifiesto.
 
@@ -667,7 +667,7 @@ Lo bueno: casi todo ya lo produjo esta lección. El análisis de riesgos es la t
 
 **El despacho.** Dos cajas en cinco zonas: el servidor de GPUs con vLLM, los modelos de búsqueda y Qdrant en una VLAN sin puerta de enlace; Open WebUI, LiteLLM, la búsqueda, el agente y el examen en otra máquina; gestión aparte con el BMC, [[prometheus|Prometheus]], el registro local y Tang. Dos salidas a internet, las dos a Microsoft: Open WebUI para el inicio de sesión y Alertmanager para el correo de las [[alerta|alertas]]. Todo entra por la puente, fijado por digest o hash, con tres días de espera, verificado y escaneado. Ciclo mensual de actualizaciones con el gate, una réplica a la vez fuera de la hora pico (o a cualquier hora, con la cuarta L40S), ≈ 16 horas de TI al mes, y discos con LUKS que solo abren dentro de su red.
 
-**Una dependencia de gobierno con información reservada.** Supuesto del ejemplo: quiere el mismo asistente sobre sus expedientes, sin ninguna conexión con otra red. Aquí sí es air-gapped: no hay SSO de Microsoft (usuarios locales o un directorio propio), no hay puente conectada, y cada actualización cruza en un disco que dos personas revisan, firman y registran. El reloj cambia: el parche que en el despacho queda en 4.5 horas tarda días, porque cada pieza viaja físicamente; la espera de tres días se vuelve natural. Si hay que sacar métricas, van por un diodo de datos. Y la ley es otra: los sujetos obligados públicos se rigen por la Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados, expedida el mismo día que la de particulares; sus lineamientos de seguridad no los verificamos aquí. Lo resuelve [el caso de la dependencia de gobierno](/casos/gobierno/): estación de entrada, bitácora de medios, identidad local y la compra pública.
+**Una dependencia de gobierno con información reservada.** Supuesto del ejemplo: quiere el mismo asistente sobre sus expedientes, sin ninguna conexión con otra red. Aquí sí es air-gapped: no hay SSO de Microsoft (usuarios locales o un directorio propio), no hay puente conectada, y cada actualización cruza en un disco que dos personas revisan, firman y registran. El reloj cambia: el parche que en el despacho queda en 4.5 horas tarda días, porque cada pieza viaja físicamente; la espera de tres días se vuelve natural. Si hay que sacar métricas, van por un [[diodo-de-datos|diodo de datos]]. Y la ley es otra: los sujetos obligados públicos se rigen por la Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados, expedida el mismo día que la de particulares; sus lineamientos de seguridad no los verificamos aquí. Lo resuelve [el caso de la dependencia de gobierno](/casos/gobierno/): estación de entrada, bitácora de medios, identidad local y la compra pública.
 
 **Una clínica con el equipo médico en la misma red.** Supuesto del ejemplo: un hospital chico quiere un asistente para resumir notas clínicas, y en su red plana conviven las computadoras de recepción, el servidor nuevo y equipos médicos con sistemas viejos que no se pueden parchar. Lo primero no es el modelo: es separar. Los equipos médicos van en su propia VLAN, sin ruta al servidor de modelos ni a internet; el servidor, en la suya, como en el despacho. Y los datos son de otra clase: los de salud son **datos sensibles**, que la ley de 2025 trata con consentimiento expreso y por escrito (art. 8) y con multas que pueden duplicarse. Las normas sanitarias de expediente clínico electrónico aplican también; no las verificamos y no se citan por número sin leerlas; [la clínica](/casos/clinica/) sí las lee.
 
@@ -691,7 +691,7 @@ Con el texto: solo los embeddings, ≈ 1.8 a 4.3 h en una L40S: una noche. Sin e
 ? [reto] Diseña la regla de salida de la máquina del examen. Corre DeepEval y promptfoo, su juez es `chat-grande` del gateway, y alguien de TI tiene `OPENAI_API_KEY` en su perfil. ¿Qué puede salir, qué se niega, y qué pasa si la variable se cuela?
 Salida: **ninguna** a internet; solo hacia LiteLLM (zona de servicio, puerto 4000). Todo lo demás, negado y registrado. Si la variable se cuela y promptfoo intenta llamar a OpenAI, la conexión falla y queda en el registro del firewall: se descubre el error sin que salga un solo fragmento. Además: telemetría apagada con sus variables, el juez fijado en la configuración (no por credenciales del entorno) y las variables de nubes borradas.
 ? [reto] El socio pregunta: «¿por qué no compramos la cuarta L40S solo para parchar?». Arma el argumento con números de esta lección.
-Con 3 L40S, una réplica fuera sostiene ≈ 533 preguntas/h contra 750 del pico: los parches de vLLM (≈ 14 versiones en 180 días) solo se pueden instalar fuera de la hora pico o de noche, y una falla de hardware en el pico deja al despacho corto. Con la cuarta, una fuera deja 800 ≥ 750: se parcha a cualquier hora, la ventana del viernes no obliga a nadie a quedarse, y si una GPU falla mientras otra se actualiza todavía quedan dos (533/h, suficiente fuera del pico). Además, es la que pide la ficha para que las 8 conversaciones de diseño vayan a ≥ 20 tokens/s y la que permite probar tensor parallel de 2. El costo: con 4 L40S el servidor pasa de US$67,191.30 a US$76,101.30 (configurador de Exxact, 25 de noviembre de 2026).
+Con 3 L40S, una réplica fuera sostiene ≈ 533 preguntas/h contra 750 del pico: los parches de vLLM (≈ 14 versiones en 180 días) solo se pueden instalar fuera de la hora pico o de noche, y una falla de hardware en el pico deja al despacho corto. Con la cuarta, una fuera deja 800 ≥ 750: se parcha a cualquier hora, la ventana del viernes no obliga a nadie a quedarse, y si una GPU falla mientras otra se actualiza todavía quedan dos (533/h, suficiente fuera del pico). Además, es la que pide la ficha para que las 8 conversaciones de diseño vayan a ≥ 20 tokens/s y la que permite probar [[tensor-parallel|tensor parallel]] de 2. El costo: con 4 L40S el servidor pasa de US$67,191.30 a US$76,101.30 (configurador de Exxact, 25 de noviembre de 2026).
 :::
 
 ## Lo que sigue {What comes next} [extra]

@@ -7,7 +7,7 @@ sensei: camino-completo, llms, nube, privacidad, maquinas
 ---
 
 :::idea
-Un proyecto de IA privada no es «instalar un modelo». Es un recorrido de seis etapas (descubrimiento, sizing, compra, despliegue, evals y operación), y cada una responde una pregunta cuyo resultado alimenta a la siguiente. Lo barato va primero: hablar, calcular y probar en una GPU rentada. Lo caro, comprar, va solo cuando los números dicen que sí.
+Un proyecto de IA privada no es «instalar un modelo». Es un recorrido de seis etapas (descubrimiento, sizing, compra, despliegue, [[eval|evals]] y operación), y cada una responde una pregunta cuyo resultado alimenta a la siguiente. Lo barato va primero: hablar, calcular y probar en una [[gpu|GPU]] rentada. Lo caro, comprar, va solo cuando los números dicen que sí.
 :::
 
 Imagina que te llama el socio de un despacho de abogados. Te dice: «Queremos usar IA con nuestros expedientes, pero nada puede salir de la oficina. ¿Cuánto cuesta un servidor?». Es la pregunta equivocada en el orden equivocado, y es la que casi todos hacen primero. Para contestar «cuánto cuesta un servidor» necesitas saber qué tarea va a hacer, para cuántas personas, cuántas a la vez, con qué modelo, qué tan rápido debe contestar y quién lo va a mantener vivo. Cada una de esas respuestas sale de una etapa distinta.
@@ -17,7 +17,7 @@ Esta lección es el mapa de la app. Vas a ver las seis etapas con un mismo caso 
 Cuatro palabras antes de empezar, que se usan en toda la app:
 
 - Un **LLM** (*large language model*, modelo grande de lenguaje) es un programa que lee texto y escribe texto. Es lo que hay detrás de cualquier chatbot. Lo viste a fondo en [Transformers y LLMs](https://sensei.trueml.app/llms/).
-- Un **token** es el pedacito de texto con que trabaja un LLM: una palabra corta, un trozo de palabra o un signo. El modelo lee la pregunta en tokens y escribe la respuesta un token a la vez.
+- Un **token** es el pedacito de texto con que trabaja un LLM: una palabra corta, un trozo de palabra o un signo. El modelo lee la pregunta en [[token|tokens]] y escribe la respuesta un token a la vez.
 - Una **GPU** es el chip que hace las cuentas del modelo, millones de operaciones en paralelo. Es la pieza cara del hardware.
 - Un modelo **[[open-weight|open weight]]** es uno cuyo archivo de [[pesos]] (los números que aprendió) se puede descargar y correr en tu propia máquina. Eso es lo que hace posible la IA privada: el modelo vive en la red de la empresa y nadie de fuera ve lo que se le pregunta.
 
@@ -143,7 +143,7 @@ Un [[caso-de-uso|caso de uso]] es una tarea concreta para alguien concreto: qui�
 2. Resumir un expediente.
 3. Encontrar cláusulas parecidas en otros contratos.
 
-Se empieza por **uno**, el 1, porque cumple las tres condiciones de un buen primer caso: es **frecuente** (es lo que más piden), se puede **medir** (una respuesta con cita se revisa: la cita existe y dice eso, o no) y **no es el más riesgoso** (un abogado revisa la respuesta antes de usarla; nadie firma un contrato que escribió la máquina). Técnicamente es un [[rag|RAG]] (*retrieval-augmented generation*): el sistema primero busca los fragmentos de expediente que hablan del tema y después le pide al modelo que conteste solo con ellos y diga de dónde los sacó. Lo ves a fondo en la lección «[RAG privado: embeddings y vector DB locales](/rag-privado/)».
+Se empieza por **uno**, el 1, porque cumple las tres condiciones de un buen primer caso: es **frecuente** (es lo que más piden), se puede **medir** (una respuesta con cita se revisa: la cita existe y dice eso, o no) y **no es el más riesgoso** (un abogado revisa la respuesta antes de usarla; nadie firma un contrato que escribió la máquina). Técnicamente es un [[rag|RAG]] (*retrieval-augmented generation*): el sistema primero busca los [[chunk|fragmentos]] de expediente que hablan del tema y después le pide al modelo que conteste solo con ellos y diga de dónde los sacó. Lo ves a fondo en la lección «[RAG privado: embeddings y vector DB locales](/rag-privado/)».
 
 Hacer los tres a la vez es la forma más común de no terminar ninguno.
 
@@ -154,7 +154,7 @@ El [[criterio-de-aceptacion|criterio de aceptación]] es la regla con números, 
 **La calidad.** Se mide con un examen de preguntas reales del despacho con su respuesta correcta, escritas por sus abogados. El del despacho:
 
 - **≥ 85 %** de **200 preguntas** reales contestadas bien y con la cita correcta (documento y página): 170 o más.
-- **A lo más 2 %** con una cita inventada (un documento o una página que no existe o no dice eso): 4 o menos. En un despacho, citar algo que no existe es peor que no contestar, y por eso tiene su propio límite.
+- **A lo más 2 %** con una [[cita-inventada|cita inventada]] (un documento o una página que no existe o no dice eso): 4 o menos. En un despacho, citar algo que no existe es peor que no contestar, y por eso tiene su propio límite.
 
 **El servicio.** Con la carga de diseño (8 conversaciones a la vez, como verás en la siguiente sección):
 
@@ -262,7 +262,7 @@ Todo crece en proporción: 5 veces más personas, 5 veces más conversaciones a 
 
 Con el 8 ya se puede hacer la cuenta de memoria. Una GPU solo trabaja con lo que tiene en su [[vram|VRAM]], su memoria propia, separada de la RAM de la computadora, y ahí deben caber los [[pesos]] del modelo, el [[kv-cache|KV cache]] de cada conversación (lo que el modelo recuerda de ella mientras contesta) y el [[overhead]] del programa. La herramienta [¿Cabe en la GPU?](/herramientas/vram/) explica cada pieza desde cero; aquí va el resultado para el despacho.
 
-El modelo candidato es Qwen3 32B: 32 mil millones de parámetros (los números que aprendió). Se guarda en INT4 de AWQ, es decir, con cada número comprimido a ≈ 4 bits en vez de 16: una forma de [[cuantizacion|cuantización]] que la herramienta de VRAM explica paso a paso.
+El modelo candidato es Qwen3 32B: 32 mil millones de parámetros (los números que aprendió). Se guarda en [[int4|INT4]] de [[awq|AWQ]], es decir, con cada número comprimido a ≈ 4 bits en vez de 16: una forma de [[cuantizacion|cuantización]] que la herramienta de VRAM explica paso a paso.
 
 Antes, un dato de la ficha: cada pregunta lleva ≈ 6,000 tokens de entrada (≈ 400 de instrucciones, ≈ 100 de la pregunta y 5 fragmentos de expediente de ≈ 1,000 tokens cada uno, redondeado) y ≈ 500 de salida. Por eso cada conversación se diseña con un tope de [[contexto]] (todo el texto que el modelo tiene a la vista en una conversación) de 8,192 tokens: cabe la primera pregunta (≈ 6,500) y una repregunta corta.
 
@@ -331,7 +331,7 @@ El [[tiempo-de-entrega|tiempo de entrega]] (*lead time*) es lo que pasa entre pe
 No hay una cifra oficial única. Circulan números de muchas semanas para las GPUs más nuevas que ningún fabricante ha confirmado. Lo honesto con un cliente es esto: **pueden ser semanas o meses; pregunta al proveedor y pide la fecha por escrito.** Y planear para eso: si el piloto termina y el equipo no ha llegado, la GPU rentada sigue mientras tanto.
 
 :::nota Lo que viene después
-La compra de verdad tiene más decisiones: workstation o servidor de rack, NVIDIA, AMD o Apple, dónde se pone, cuánta luz y aire acondicionado pide, cómo se importa a México. Son las lecciones «[Comprar hardware: de la workstation al rack](/comprar-hardware/)», «[El cuarto: energía, enfriamiento y red](/el-cuarto/)», «[TCO: API, nube o servidor propio](/costo-total/)» y «[Cotizar, proponer y dar soporte](/cotizar/)».
+La compra de verdad tiene más decisiones: [[workstation|workstation]] o servidor de rack, NVIDIA, AMD o Apple, dónde se pone, cuánta luz y aire acondicionado pide, cómo se importa a México. Son las lecciones «[Comprar hardware: de la workstation al rack](/comprar-hardware/)», «[El cuarto: energía, enfriamiento y red](/el-cuarto/)», «[TCO: API, nube o servidor propio](/costo-total/)» y «[Cotizar, proponer y dar soporte](/cotizar/)».
 :::
 
 ## Despliegue: el stack en capas {Deployment: the layered stack}
@@ -344,7 +344,7 @@ Las seis capas del despacho, con la lección donde se ve cada una a fondo.
 
 **1 · Hardware.** El servidor con sus GPUs (el candidato de hoy: L40S de 48 GB, 3 según el sizing completo), su CPU, su RAM, su disco y su red. Si el cuarto se calienta o falla la luz, todo lo de arriba se cae. Lecciones: «[Comprar hardware: de la workstation al rack](/comprar-hardware/)» y «[El cuarto: energía, enfriamiento y red](/el-cuarto/)».
 
-**2 · Sistema y drivers.** Linux, el driver de NVIDIA (el programa que deja al sistema operativo hablar con la GPU) y CUDA (la plataforma con que los programas usan la GPU), y casi siempre contenedores: paquetes que llevan un programa con todo lo que necesita, para que corra igual en cualquier máquina. Es la capa más frágil en actualizaciones: basta un driver que no corresponda con la versión de CUDA que espera el servidor de inferencia para que no arranque nada. Para el TI del despacho, que sabe de Windows, es la capa más nueva. Lección: «[Seguridad: aislamiento, sin internet y actualizaciones](/seguridad/)».
+**2 · Sistema y drivers.** Linux, el driver de NVIDIA (el programa que deja al sistema operativo hablar con la GPU) y [[cuda|CUDA]] (la plataforma con que los programas usan la GPU), y casi siempre contenedores: paquetes que llevan un programa con todo lo que necesita, para que corra igual en cualquier máquina. Es la capa más frágil en actualizaciones: basta un driver que no corresponda con la versión de CUDA que espera el servidor de inferencia para que no arranque nada. Para el TI del despacho, que sabe de Windows, es la capa más nueva. Lección: «[Seguridad: aislamiento, sin internet y actualizaciones](/seguridad/)».
 
 **3 · Servidor de inferencia.** *Inferencia* es usar un modelo ya entrenado para contestar. El servidor de inferencia es el programa que carga el modelo en la GPU y atiende a muchas conversaciones a la vez, [[batch|juntándolas]] para aprovechar la GPU. Es el corazón técnico: decide cuántas caben y qué tan rápido va cada una. Lecciones: «[Batching continuo y PagedAttention](/batching/)» y «[Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM](/stack-serving/)».
 
@@ -381,7 +381,7 @@ Un modelo que contesta perfecto a una persona puede ser lento con ocho. La **[[p
 - el **[[ttft|tiempo al primer token]]** de cada pregunta, contra **≤ 2 s en el p95**;
 - la **velocidad de escritura** de cada persona, contra **≥ 20 tokens/s**.
 
-Esto ya da una pista de cuánto trabaja la GPU: 8 personas a 20 tokens/s son 160 tokens por segundo de salida que debe sostener a la vez, mientras además lee los 6,000 tokens de cada pregunta nueva. Cómo se diseña una prueba de carga honesta (con prompts reales, sin trampas de calentamiento) es la lección «[Pruebas de carga y benchmarks honestos](/pruebas-carga/)».
+Esto ya da una pista de cuánto trabaja la GPU: 8 personas a 20 tokens/s son 160 tokens por segundo de salida que debe sostener a la vez, mientras además lee los 6,000 tokens de cada pregunta nueva. Cómo se diseña una prueba de carga honesta (con prompts reales, sin trampas de [[calentamiento|calentamiento]]) es la lección «[Pruebas de carga y benchmarks honestos](/pruebas-carga/)».
 
 :::ojo
 Las dos pruebas se hacen **en el hardware de verdad**, o en uno igual. Una prueba de carga en una GPU distinta a la que vas a comprar no dice nada de la que vas a comprar. Por eso el piloto renta el mismo modelo de GPU que se piensa comprar (una sola basta para medir cuántas atiende cada una), y la prueba se repite cuando llega el equipo propio.
@@ -537,7 +537,7 @@ Necesita números, la muestra con que se mide y la carga: «Con un examen de 200
 
 ? [medio] Para ahorrar, alguien propone rentar la GPU del piloto en el Community Cloud de RunPod, a US$0.79 por hora (máquinas de terceros), solo en horario de oficina las 6 semanas. ¿Cuánto cuesta y qué objeción le harías?
 - \(H\) = 10 h × 5 días × 6 semanas = 300 h; \(C\) = 300 × 0.79 = **US$237**, contra US$327 en Secure Cloud y US$558 en AWS por las mismas horas.
-- La objeción: «máquinas de terceros» quiere decir que los documentos del piloto se procesan en computadoras de personas o empresas que no conoces. Para expedientes con secreto profesional y datos personales eso casi seguro no se vale; solo serviría con documentos públicos o sin datos personales, y lo decide el abogado del despacho. Ahorrar US$90 no compensa el riesgo.
+- La objeción: «máquinas de terceros» quiere decir que los documentos del piloto se procesan en computadoras de personas o empresas que no conoces. Para expedientes con [[secreto-profesional|secreto profesional]] y datos personales eso casi seguro no se vale; solo serviría con documentos públicos o sin datos personales, y lo decide el abogado del despacho. Ahorrar US$90 no compensa el riesgo.
 
 ? [medio] El despacho quiere conversaciones de 16,384 tokens en vez de 8,192, con las mismas 8 a la vez, en la misma L40S y con Qwen3 32B en INT4 de AWQ (256 KiB de KV cache por token). ¿Cabe?
 - Por conversación: 262,144 bytes × 16,384 ≈ 4.29 GB.

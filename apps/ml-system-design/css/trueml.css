@@ -222,6 +222,7 @@ kbd { border-radius: 6px; border-color: var(--rule-strong); }
 .sensei-pre__list a:hover { box-shadow: 0 0 0 2px var(--yt); }
 .sensei-pre__list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sensei-pre__ext { color: var(--muted); }
+.sensei-pre--ia { box-shadow: inset 4px 0 0 var(--b, var(--accent)); margin-top: 22px; }
 .home-hero__sensei { margin-top: 10px; font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 60ch; }
 .home-hero__sensei a { font-weight: 700; }
 .home-hero__play { margin-top: 16px; }

@@ -93,6 +93,7 @@
       "en": "TensorRT engine (.plan)",
       "corto": "El modelo compilado por TensorRT para una GPU y una versión concretas, guardado en un archivo `.plan`. Corre mucho más rápido que el modelo original, pero no carga en otra GPU ni con otra versión de TensorRT.",
       "largo": "Un engine es el resultado del builder de [[tensorrt|TensorRT]]: el grafo ya fusionado, la precisión de cada capa, los [[kernel-gpu|kernels]] elegidos cronometrando en la GPU y los pesos (en FP16 si se pidió). Acepta las formas de su [[perfil-optimizacion|perfil]]. Por omisión no es portable: depende de la [[compute-capability|compute capability]] de la GPU y del formato de esa versión de TensorRT ([[release-ngc|release]]). Por eso se construye en [[ci|CI]], en la GPU de destino, y se verifica con su huella antes de servirlo. Como sus números cambian un poco, pasa una [[paridad-engine|paridad]] contra el modelo original.",
+      "analogia": "Un traje a la medida: perfecto para una persona. Dónde se rompe: un traje se ajusta un poco; un engine no carga en otra GPU ni con otra versión de TensorRT.",
       "ejemplo": "El `model.plan` de Alba se construye en una T4 con TensorRT 10.3, en FP16, con perfil 1/16/32; pesa de ≈ 50 a 150 MB y vive en `classifier/1/model.plan`, [[pesos-horneados|horneado]] en la imagen de Triton. En una L4 no carga.",
       "ver": [
         "tensorrt",

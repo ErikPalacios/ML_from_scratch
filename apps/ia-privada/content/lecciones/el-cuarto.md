@@ -12,7 +12,7 @@ Un [[servidor-gpu|servidor con GPUs]] es, para el edificio, una **plancha prendi
 
 ## El cuarto del despacho {The despacho's room}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usarían 200 abogados y asistentes, de 9:00 a 19:00. Su modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** y su sizing pide **3 × NVIDIA L40S**, y 4 si quiere que las 8 conversaciones de diseño vayan todas a 20 tokens por segundo o más. Su equipo de TI son 2 personas que saben de redes y Windows y nunca han operado una GPU.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usarían 200 abogados y asistentes, de 9:00 a 19:00. Su modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** y su [[sizing|sizing]] pide **3 × NVIDIA L40S**, y 4 si quiere que las 8 conversaciones de diseño vayan todas a 20 [[token|tokens]] por segundo o más. Su equipo de TI son 2 personas que saben de redes y Windows y nunca han operado una [[gpu|GPU]].
 
 Esas GPUs viven en un servidor de 4U, la altura de cuatro [[unidad-de-rack|unidades de rack]] (un rack es el mueble estándar donde se atornillan los servidores; cada unidad mide 1.75 pulgadas). El de referencia es el Exxact de 4 L40S de `equipos.json`, que cuesta ≈ US$76,101 sin impuestos a noviembre de 2026. Qué servidor se compra y por qué lo ve la lección «[Comprar hardware: de la workstation al rack](/comprar-hardware/)». Aquí la pregunta es otra: **¿dónde se pone?**
 
@@ -196,7 +196,7 @@ La holgura del 25 % es un criterio de diseño, no una cifra del fabricante. APC 
 
 El voltaje también tiene que coincidir: un UPS de 230 V no sirve en un contacto de 127 V sin transformador. El del despacho va en el circuito de 220 V.
 
-Los precios, como referencia y en tiendas de EE. UU., sin impuestos, a noviembre de 2026: el SMT3000RMI2U de 3 kVA, interactivo, ≈ **US$3,510** en PC Nation (sin existencias ese día). Uno de 6 kVA de doble conversión, el SRT6KRMXLI, aparece entre ≈ US$7,800 y 9,600 en distintas tiendas. En México no se encontró un precio publicado con fecha: se cotiza.
+Los precios, como referencia y en tiendas de EE. UU., sin impuestos, a noviembre de 2026: el SMT3000RMI2U de 3 kVA, interactivo, ≈ **US$3,510** en PC Nation (sin existencias ese día; otras tiendas, sin fecha, la listan entre ≈ US$4,470 y 4,500). Uno de 6 kVA de doble conversión, el SRT6KRMXLI, aparece entre ≈ US$7,800 y 9,600 en distintas tiendas. En México no se encontró un precio publicado con fecha: se cotiza.
 
 ### Lo que el UPS no hace
 
@@ -289,7 +289,7 @@ El tamaño con margen // 1.5 t daría 3,165 W útiles: 165 W de sobra | redondea
 
 ### Uno no basta: N+1
 
-Un minisplit se descompone, se le acaba el gas o necesita mantenimiento. Si es el único, ese día el servidor se apaga por calor. La regla es la misma que en la [[redundancia|redundancia]] de las GPUs: si hace falta N, se ponen N+1. Para el despacho, dos equipos de 2 toneladas, cada uno capaz de cargar el cuarto solo, que se turnan para que los dos tengan horas parejas.
+Un minisplit se descompone, se le acaba el gas o necesita mantenimiento. Si es el único, ese día el servidor se apaga por calor. La regla es la misma que en la [[redundancia|redundancia]] de las GPUs: si hace falta N, se ponen [[n-mas-1|N+1]]. Para el despacho, dos equipos de 2 toneladas, cada uno capaz de cargar el cuarto solo, que se turnan para que los dos tengan horas parejas.
 
 La configuración importa tanto como el tamaño (son criterios de diseño, no cifras de un fabricante de minisplits):
 
@@ -361,7 +361,7 @@ La guía de diseño de NVIDIA para sus DGX H100 pide como mínimo 4.445 m³ por 
 
 El despacho tiene un problema de cuarto, no de densidad. Su servidor de 2.5 kW es un rack de muy baja densidad comparado con lo que se ve en un centro de datos. La **densidad** es cuántos kW se meten en un rack, y es la cifra que decide si el aire alcanza.
 
-Las encuestas de Uptime Institute, que sigue la industria de centros de datos, dan el contexto: el rack promedio estaba por debajo de 8 kW en 2024; en 2025, ≈ 7.5 kW; en 2026, ≈ **7.8 kW**, con 11 kW como el valor más común. Más del 80 % de los operadores dice que su rack más denso queda abajo de 30 kW.
+Las encuestas de Uptime Institute, que sigue la industria de centros de datos, dan el contexto: el rack promedio estaba por debajo de 8 kW en 2024; en 2025, ≈ 7.5 kW; en 2026, ≈ **7.8 kW** sin contar las instalaciones de más de 30 kW; con ellas, la densidad típica pasó de 11 kW por primera vez. Más del 80 % de los operadores dice que su rack más denso queda abajo de 30 kW.
 
 Ahora mira los equipos de IA grandes, con cifras de NVIDIA:
 
@@ -381,7 +381,7 @@ El aire tiene un techo porque mover calor con aire es caro: el aire carga poco c
 Corriente a 220 V // \(P\) = 14.3 kW, \(f_p\) = 0.95 | 14,300 ÷ (220 × 0.95) | ≈ 68 A
 Interruptor, \(1.25 × I\) | 1.25 × 68 | ≈ 86 A
 Calor, \(Q_{t}\) | 14,300 ÷ 3,516.853 | ≈ 4.1 t
-= Más de 4 veces el servidor del despacho. Un equipo así pide alimentación trifásica, varios aires de precisión y casi seguro otro edificio: es el caso para un centro de datos.
+= Casi 6 veces la potencia del servidor del despacho (14.3 ÷ 2.5 ≈ 5.7). Un equipo así pide alimentación trifásica, varios aires de precisión y casi seguro otro edificio: es el caso para un centro de datos.
 :::
 
 ([[hgx|HGX]] es la placa con 8 GPUs SXM que NVIDIA vende a los fabricantes para sus propios servidores; la cuenta supone los 14.3 kW del DGX B200.) Para el despacho, el enfriamiento líquido no es su problema. Pero si algún día quisiera un modelo de cientos de miles de millones de parámetros en 8 GPUs SXM, el cuarto de la oficina deja de ser opción.
@@ -414,7 +414,7 @@ Una oficina de 200 personas, con sus luces, computadoras y aire, razonablemente 
 
 Para la luz no se usa el pico. Se usan las horas. El despacho trabaja 10 horas al día; con 22 días hábiles al mes (supuesto del ejemplo) son **220 horas de uso** de las 730 que tiene un mes, y **510 horas de reposo**. En uso, las GPUs al 60 % de su [[tdp|TDP]] (supuesto, entre el decode y el prefill de la medición de arriba) y el resto del servidor en ≈ 800 W. En reposo, las GPUs al 20 % y el resto en ≈ 550 W.
 
-Y aquí entra la **[[pue|PUE]]**: lo que gasta el cuarto entero ÷ lo que gastan solo los equipos. Cada watt del servidor pide más watts del minisplit para sacarlo. Para un clóset de servidores sin enfriamiento dedicado, el Laboratorio Nacional Lawrence Berkeley supuso, en su informe de 2016, una PUE de **2.0**; para un cuarto de servidores más grande, 2.5. El promedio de los centros de datos del mundo, según Uptime, era **1.56** en 2024, y los nuevos andan en ≈ 1.3 o menos. Para el cuarto del despacho se usa 2.0: un watt para el servidor, otro para sacarlo.
+Y aquí entra la **[[pue|PUE]]**: lo que gasta el cuarto entero ÷ lo que gastan solo los equipos. Cada watt del servidor pide más watts del minisplit para sacarlo. Para un clóset de servidores sin enfriamiento dedicado, el Laboratorio Nacional Lawrence Berkeley supuso, en su informe de 2016, una PUE de **2.0**; para un cuarto de servidores más grande, 2.5. El promedio de los centros de datos del mundo, según Uptime, era **1.56** en 2024 (1.52 en la encuesta de 2026), y los nuevos andan en ≈ 1.3 o menos. Para el cuarto del despacho se usa 2.0: un watt para el servidor, otro para sacarlo.
 
 :::formula Lo que cuesta al mes
 E = (P_{uso} × h_{uso} + P_{rep} × h_{rep}) × PUE
@@ -440,7 +440,7 @@ Por pregunta // 3,000 al día × 22 días = 66,000 | 4,825 ÷ 66,000 | ≈ 7 cen
 = Con tarifa PDBT serían ≈ $5,591 al mes. Y en el peor caso, el servidor al pico las 730 horas con PDBT y PUE 2.0, ≈ $13,066 con el cargo fijo.
 :::
 
-Al lado del servidor, ≈ US$76,101, la luz de un año es una fracción chica de la compra con cualquier tipo de cambio razonable. No decide si conviene tener servidor propio; sí muestra que el cuarto con PUE 2.0 gasta casi el doble que un centro de datos eficiente. La comparación completa contra rentar GPUs o pagar una API es del [costo total](/herramientas/tco/): ahí la luz es un renglón más.
+Al lado del servidor, ≈ US$76,101, la luz de un año es una fracción chica de la compra con cualquier [[tipo-de-cambio|tipo de cambio]] razonable. No decide si conviene tener servidor propio; sí muestra que el cuarto con PUE 2.0 gasta casi el doble que un centro de datos eficiente. La comparación completa contra rentar GPUs o pagar una API es del [costo total](/herramientas/tco/): ahí la luz es un renglón más.
 
 ```python
 h_uso, h_rep = 10 * 22, 730 - 10 * 22        # horas de uso y de reposo al mes
@@ -484,7 +484,7 @@ Contra un enlace de 1 GbE // 10⁹ bits por segundo | 17,333 ÷ 10⁹ | ≈ 0.00
 = Los abogados no se notan en la red. Un enlace de 1 gigabit los llevaría con el 99.998 % libre.
 :::
 
-(En el despacho, los fragmentos de expediente que acompañan cada pregunta salen de su base de vectores. Si vive en el mismo servidor, ni siquiera cruzan la red.)
+(En el despacho, los [[chunk|fragmentos]] de expediente que acompañan cada pregunta salen de su [[vector-db|base de vectores]]. Si vive en el mismo servidor, ni siquiera cruzan la red.)
 
 Lo que sí mueve bytes en serio son las tareas de vez en cuando. Bajar los pesos del modelo, 19.32 GB, tarda ≈ 2.6 minutos a 1 Gb/s y ≈ 15 segundos a 10 Gb/s, en el mejor caso. Copiar los 30,000 expedientes para indexarlos, o un respaldo, pesa más. Por eso un servidor como el del despacho trae puertos de **10 o 25 GbE** (Ethernet de 10 o 25 gigabits por segundo): no por los usuarios, sino por esas tareas. Para el despacho, un puerto de 10 GbE hacia el switch de la oficina sobra. Cómo viaja un mensaje por IP y puertos lo ves en [Cómo viaja un mensaje](https://sensei.trueml.app/red/).
 
@@ -492,7 +492,7 @@ Lo que sí mueve bytes en serio son las tareas de vez en cuando. Bajar los pesos
 
 Las 4 L40S se conectan a las CPUs por **PCIe Gen4 x16**, que da 64 GB/s sumando los dos sentidos. La L40S **no tiene NVLink**, la conexión directa entre GPUs que tienen las [[sxm|SXM]]. Qué es cada uno y cuánto da lo ves en [CPU y GPU](https://sensei.trueml.app/cpu-gpu/).
 
-Para el despacho eso no importa: el modelo **cabe en la memoria de una L40S** (pesos de 19.32 GB más el KV cache de sus conversaciones, en 48 GB). Cada GPU tiene su propia [[copia-del-servidor|copia del modelo]] y atiende sus conversaciones sola; un balanceador (un programa que manda cada pregunta a la GPU menos ocupada) las reparte. Cuando un modelo no cabe en una GPU y hay que partirlo entre varias, que se pasan resultados en cada capa, la conexión entre GPUs sí manda. Eso es el *tensor parallel*, el tema de la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)».
+Para el despacho eso no importa: el modelo **cabe en la memoria de una L40S** (pesos de 19.32 GB más el [[kv-cache|KV cache]] de sus conversaciones, en 48 GB). Cada GPU tiene su propia [[copia-del-servidor|copia del modelo]] y atiende sus conversaciones sola; un balanceador (un programa que manda cada pregunta a la GPU menos ocupada) las reparte. Cuando un modelo no cabe en una GPU y hay que partirlo entre varias, que se pasan resultados en cada capa, la conexión entre GPUs sí manda. Eso es el *tensor parallel*, el tema de la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)».
 
 ### Entre servidores: RDMA e InfiniBand
 
@@ -511,9 +511,9 @@ Aquí sí hay que poner atención. Cada servidor trae un **[[bmc|BMC]]** (*baseb
 
 Para 2 personas de TI que no viven junto al servidor, el BMC es una maravilla. También es la puerta más peligrosa del equipo. Un BMC da control **por debajo** del sistema operativo: quien entra ahí puede apagar el servidor, montar un disco falso o reinstalar todo, y ningún antivirus del sistema operativo lo ve. La agencia de ciberseguridad de EE. UU. (CISA) lo advirtió desde 2013: IPMI guarda contraseñas sin cifrar, muchos BMC vienen con contraseñas de fábrica o sin ninguna, y hay que encerrarlos en una red de gestión aparte. En 2023, CISA y la NSA publicaron juntas una guía para endurecer BMCs. Y no es teoría. Desde junio de 2025 hay una falla de BMC (la [[cve|CVE]]-2024-54085, en el firmware MegaRAC de AMI) en el catálogo de vulnerabilidades que CISA sabe explotadas. Y en julio de 2026 una investigación contó ≈ 24,650 BMCs expuestos en internet que entregan, antes de pedir contraseña, datos derivados de ella con los que se puede adivinar la contraseña probando, fuera de línea.
 
-Para el despacho, cuyos expedientes son secreto profesional, un BMC expuesto equivale a regalar la consola del servidor. Las reglas:
+Para el despacho, cuyos expedientes son [[secreto-profesional|secreto profesional]], un BMC expuesto equivale a regalar la consola del servidor. Las reglas:
 
-1. **El puerto del BMC va en una red de gestión aparte** (una VLAN de gestión: una red separada dentro del mismo switch), sin salida a internet.
+1. **El puerto del BMC va en una red de gestión aparte** (una [[vlan|VLAN]] de gestión: una red separada dentro del mismo switch), sin salida a internet.
 2. **Se entra solo por VPN** (una conexión cifrada que mete a una máquina de fuera en esa red) o desde una máquina de administración dentro de ella.
 3. **Contraseña propia, larga y distinta** a todas, cambiada el primer día. Nada de la de fábrica.
 4. **Firmware al día** y los accesos anónimos apagados.
@@ -533,7 +533,7 @@ En México, **Querétaro** concentra la mayor parte de la capacidad de centros d
 
 ### Los niveles Tier
 
-Uptime Institute clasifica los centros de datos por **Tier**, según la redundancia de su luz y su enfriamiento. Cada nivel trae un objetivo de disponibilidad:
+Uptime Institute clasifica los centros de datos por **Tier**, según la redundancia de su luz y su enfriamiento. Cada nivel trae un objetivo de [[disponibilidad|disponibilidad]]:
 
 | Tier | Disponibilidad | Paro al año | Lo que significa |
 |---|---|---|---|
@@ -597,12 +597,12 @@ Corriente: 14,300 ÷ (220 × 0.95) ≈ **68 A**; × 1.25 ≈ **86 A**: fuera de 
 ## Lo que sigue {What comes next}
 
 - **«[Comprar hardware: de la workstation al rack](/comprar-hardware/)»** decide qué servidor entra al cuarto; su [[tdp|TDP]] y sus fuentes son los números de entrada de esta lección.
-- **«[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)»**: cuándo un modelo se parte entre GPUs, y por qué ahí sí importan NVLink, RDMA e InfiniBand.
+- **«[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)»**: cuándo un modelo se parte entre GPUs, y por qué ahí sí importan [[nvlink|NVLink]], RDMA e InfiniBand.
 - **«[Observabilidad de GPUs e inferencia](/observabilidad/)»** vigila lo que aquí se pide medir: potencia, temperatura y reloj.
 - **«[Seguridad: aislamiento, sin internet y actualizaciones](/seguridad/)»** sigue con la red de gestión, el BMC y lo que cambia si el servidor se va a colocation.
 - **«[TCO: API, nube o servidor propio](/costo-total/)»** mete la luz, el UPS y el aire en la comparación completa; mientras, usa la [herramienta de costo total](/herramientas/tco/).
-- **«[Cotizar, proponer y dar soporte](/cotizar/)»** ve cómo se cotiza todo esto en México, incluida la importación del hardware.
-- En Sensei: [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) tiene PCIe, NVLink y el throttling; [Máquinas, GPUs y cómo se cobran](https://sensei.trueml.app/maquinas/), lo que cuesta rentar en vez de tener cuarto.
+- **«[Cotizar, proponer y dar soporte](/cotizar/)»** ve cómo se cotiza todo esto en México, incluida la [[importacion|importación]] del hardware.
+- En Sensei: [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) tiene [[pcie|PCIe]], NVLink y el [[throttling|throttling]]; [Máquinas, GPUs y cómo se cobran](https://sensei.trueml.app/maquinas/), lo que cuesta rentar en vez de tener cuarto.
 
 ## Palabras que vas a oír {Words you'll hear}
 

@@ -448,13 +448,13 @@
       "id": "precio_transcripcion",
       "dato": "Transcripción por API",
       "valor": "US$0.006 por minuto (gpt-4o-transcribe y Whisper de OpenAI); US$0.003 (gpt-4o-mini-transcribe)",
-      "nota": "Página de precios de OpenAI, consultada 2026-11-27. AWS Transcribe por lotes usa US$0.006 por minuto en el ejemplo de su página (Virginia); su tabla de tramos no se pudo leer."
+      "nota": "Página de precios de OpenAI, consultada 2026-11-27 (precios reconfirmados el 2026-12-01). Ojo: OpenAI avisó el 26-ago-2026 que whisper-1, gpt-4o-transcribe y gpt-4o-mini-transcribe se apagan el 26-feb-2027; su reemplazo, gpt-transcribe, cuesta US$0.0045 por minuto (página de deprecaciones y de precios, 2026-12-01): con él la API sería ≈ US$6,570 al mes y el propio, ≈ 48 % de ella. AWS Transcribe por lotes usa US$0.006 por minuto en el ejemplo de su página (Virginia); su tabla de tramos no se pudo leer."
     },
     {
       "id": "costo_api",
       "dato": "Lo mismo por API",
       "valor": "≈ US$8,730 al mes: transcripción US$8,640 + LLM US$90 (Claude Haiku 5.5); ≈ MXN 0.72 por llamada",
-      "nota": "Calculadora «Servidor propio o API»: 1,440,000 minutos × US$0.006 + 576 M de tokens de entrada × US$0.10 y 84 M de salida × US$0.50 por millón (apis.json, 2026-11-25). El propio cuesta ≈ 36 % de eso. Con gpt-4o-mini-transcribe (US$0.003), la API baja a ≈ US$4,410 y el propio es ≈ 71 % de ella; Haiku 5.5 no es el LLM más barato de apis.json, pero el LLM es ≈ 1 % de la cuenta. La transcripción es el 99 % de la cuenta de la API."
+      "nota": "Calculadora «Servidor propio o API»: 1,440,000 minutos × US$0.006 + 481 M de tokens de entrada × US$0.10 y 84 M de salida × US$0.50 por millón (apis.json, 2026-11-25). El propio cuesta ≈ 36 % de eso. Con gpt-4o-mini-transcribe (US$0.003), la API baja a ≈ US$4,410 y el propio es ≈ 71 % de ella; Haiku 5.5 no es el LLM más barato de apis.json, pero el LLM es ≈ 1 % de la cuenta. La transcripción es el 99 % de la cuenta de la API."
     },
     {
       "id": "equilibrio",

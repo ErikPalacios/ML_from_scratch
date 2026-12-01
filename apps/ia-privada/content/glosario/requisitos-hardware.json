@@ -39,7 +39,7 @@
    "corto": "Repartir el tiempo de la promesa (por ejemplo, 2 s al primer token) entre las piezas del camino: red, gateway, búsqueda, fila y prefill. Si lo comprometido ya pasa del total, no hay GPU que lo arregle.",
    "largo": "El [[ttft|TTFT]] que siente la persona es \\(t_{red} + t_{rec} + t_{cola} + t_{pre}\\). El presupuesto dice cuánto le queda a la GPU (fila + prefill) después de lo demás. La segunda mitad es la velocidad de escritura: ≥ 20 tokens por segundo es ≤ 50 ms por token ([[tpot|TPOT]]). Sumar los p95 de cada tramo da una cota pesimista, útil para presupuestar; el número real se mide de punta a punta.",
    "analogia": "El dinero de un viaje: tanto para el avión, tanto para el hotel, y lo que sobra para comer. Si el avión ya cuesta más que todo el presupuesto, no se arregla con un hotel más barato.",
-   "ejemplo": "El despacho: 2,000 ms − 20 de red y [[gateway-de-llm|gateway]] − 150 de búsqueda (supuestos de la lección, no datos de la ficha) = 1,830 ms para fila y prefill. El prefill de una L40S son 2,380 ms: roto antes de la fila. El de una RTX PRO 6000 Server Edition, ≈ 1,724: le deja ≈ 106 ms a la fila.",
+   "ejemplo": "El despacho: 2,000 ms − 20 de red y [[gateway-de-llm|gateway]] − 150 de búsqueda (supuestos de la lección, no datos de la ficha) = 1,830 ms para fila y prefill. El prefill de una L40S son 2,380 ms: roto antes de la fila. El de una RTX PRO 6000 Server Edition, ≈ 1,724: le deja ≈ 106 ms a la fila. Medido en el Dojo, el [[gateway-de-llm|gateway]] costó +69.9 ms al primer token, no ≈ 20: con ≈ 70 ms de red y gateway, la Server Edition por turno queda en ≈ 1.99 s.",
    "ver": ["ttft-con-cola", "slo"],
    "leccion": "requisitos-hardware",
    "sensei": "latencia"
@@ -56,11 +56,7 @@
   },
   {
    "id": "cuello-de-botella",
-   "termino": "Cuello de botella",
-   "en": "bottleneck",
-   "corto": "El recurso que se acaba primero: si lo agrandas, la capacidad sube; si agrandas cualquier otro, no cambia nada.",
-   "largo": "En una GPU que sirve un LLM los recursos son la memoria, el [[ancho-de-banda|ancho de banda]] y el cómputo, y a veces el cuello es el **tiempo** que comparten el [[prefill]] y el [[decode]]. Nombrarlo dice qué palanca mover: más ancho de banda, más cómputo, menos tokens de entrada… y descarta las que no sirven.",
-   "analogia": "Una cadena de tubos: el agua que sale la decide el más angosto. Dentro de la GPU, además, dos tubos los abre y cierra el mismo cocinero.",
+   "de_sensei": "cuello-botella",
    "ejemplo": "El despacho en una L40S: la memoria sobra (10 lugares, se usan 2); el cuello es el tiempo de la GPU entre leer los pesos (64 % de cada segundo) y leer prompts de 6,000 tokens. Una L40S con el doble de memoria atendería las mismas 2.",
    "ver": ["capacidad-por-gpu", "roofline"],
    "leccion": "requisitos-hardware",
@@ -68,10 +64,7 @@
   },
   {
    "id": "holgura",
-   "termino": "Holgura",
-   "en": "headroom",
-   "corto": "La capacidad que se deja sin usar a propósito, para absorber picos, errores del cálculo y fallas. Se mide como capacidad ÷ demanda.",
-   "largo": "Se fija con una utilización máxima en la hora pico: \\(k = ⌈c ÷ (b × u_{máx})⌉\\). No hay un porcentaje oficial; la regla práctica para un servicio en línea es planear a ≈ 50–70 % de la capacidad medida. En un LLM hay una razón más para no apretarla: la capacidad suele estar calculada con [[eficiencia|eficiencias]] supuestas, no medida.",
+   "de_sensei": "headroom",
    "ejemplo": "3 L40S para el despacho: 6 lugares contra 5.70 conversaciones, holgura de 1.05× (casi nada). Con \\(u_{máx}\\) = 0.7, ⌈5.70 ÷ 1.4⌉ = 5 L40S.",
    "ver": ["n-mas-1", "plan-de-capacidad"],
    "leccion": "requisitos-hardware",
@@ -79,10 +72,7 @@
   },
   {
    "id": "n-mas-1",
-   "termino": "N+1",
-   "en": "N+1 redundancy",
-   "corto": "Si el pico pide N unidades, tener N + 1, para que si una falla las demás todavía aguanten el pico.",
-   "largo": "Es la forma concreta de la [[redundancia]] en un grupo de copias iguales detrás de un balanceador (a diferencia de un par activo y pasivo, 1 + 1, donde una espera sin hacer nada). Se elige por servicio: algunos piden N + 2. Ojo con qué protege: el pico promedio, o el peor momento de diseño.",
+   "de_sensei": "n-mas-uno",
    "ejemplo": "El despacho con L40S: el pico pide 3; con 3, si una falla quedan 4 lugares para 5.7 conversaciones, no alcanza. N+1 son 4 L40S. Con 2 RTX PRO 6000 Server Edition, si una falla la otra atiende el promedio (6 ≥ 5.57), pero no las 8 de diseño.",
    "ver": ["redundancia", "holgura"],
    "leccion": "requisitos-hardware"

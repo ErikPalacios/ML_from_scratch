@@ -110,7 +110,7 @@
    "y": 40,
    "w": 20,
    "h": 9,
-   "note": "El [[registro-de-contenedores|registro]] local, el [[mirror-local|mirror]] de wheels y el repositorio local del driver. `skopeo copy --all --preserve-digests oci-archive:… docker://registro.interno/…` sube cada imagen; el digest debe salir igual al que anotó la estación de entrada."
+   "note": "El [[registro-de-contenedores|registro]] local, el [[mirror-local|mirror]] de wheels y el repositorio local del driver. `skopeo copy --preserve-digests oci-archive:… docker://registro.interno/…` sube cada imagen; el digest de la plataforma debe salir igual al que anotó la estación de entrada."
   },
   {
    "id": "staging",

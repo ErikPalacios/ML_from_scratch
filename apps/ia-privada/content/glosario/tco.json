@@ -8,7 +8,7 @@
       "corto": "El costo total de tener algo funcionando, no solo lo que cuesta comprarlo: la compra repartida en su vida útil, más luz, espacio, mantenimiento y las personas que lo operan.",
       "largo": "Sirve para comparar opciones que cobran distinto: una API cobra por token, la nube por hora y un servidor propio casi todo al principio. Sumando todo al mes para el mismo trabajo, se comparan en la misma unidad.",
       "analogia": "Un coche no cuesta su precio de agencia: cuesta eso más gasolina, seguro, servicio y estacionamiento, menos lo que te den al venderlo.",
-      "ejemplo": "Tres L40S propias para el despacho de los casos: US$42,015 de compra, pero ≈ US$2,303 al mes de TCO.",
+      "ejemplo": "Tres L40S propias para el despacho de los casos: US$67,191 de compra (cotización de Exxact), pero ≈ US$2,746 al mes de TCO, con el UPS, la obra, la luz y 52 h de TI al mes.",
       "sensei": "nube"
     },
     {
@@ -18,7 +18,7 @@
       "corto": "Repartir lo que costó un equipo en los meses que va a servir, descontando lo que valdrá al final. Es la parte de la compra que «gastas» cada mes.",
       "largo": "Con depreciación en línea recta: compra × (1 − valor de reventa) ÷ meses de vida útil. En GPUs se usa una vida corta, unos 3 años, porque cada generación nueva rinde mucho más por el mismo dinero.",
       "analogia": "Si compras un coche de US$30,000 y lo vendes en US$12,000 a los 3 años, cada mes te costó US$500 de coche, aunque lo hayas pagado todo el primer día.",
-      "ejemplo": "US$42,015 × (1 − 0.2) ÷ 36 meses ≈ US$934 al mes.",
+      "ejemplo": "US$67,191 × (1 − 0.2) ÷ 36 meses ≈ US$1,493 al mes (solo el servidor).",
       "sensei": "nube"
     },
     {
@@ -37,7 +37,7 @@
       "corto": "El volumen de uso en que dos opciones cuestan lo mismo. De un lado gana una; del otro, la otra.",
       "largo": "Entre pagar por uso (una API, horas de nube) y pagar fijo (un servidor propio), el fijo gana a partir de cierto volumen. Se puede expresar en horas al mes, en tokens al mes o en meses para recuperar la compra.",
       "analogia": "El taxi contra comprar coche: hay un número de kilómetros al mes a partir del cual el coche sale más barato.",
-      "ejemplo": "Tres L40S propias contra rentarlas a US$1.09 la hora: comprar gana a partir de ≈ 398 horas al mes.",
+      "ejemplo": "Tres L40S propias contra rentarlas a US$1.09 la hora: comprar gana a partir de ≈ 664 horas al mes (91 % del mes).",
       "sensei": "nube"
     }
   ]

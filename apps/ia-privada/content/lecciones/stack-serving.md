@@ -4,22 +4,24 @@ en: From laptop to server: llama.cpp, Ollama, vLLM, SGLang and TensorRT-LLM
 subtitulo: Qué hace por dentro el programa que sirve un LLM, en qué se parecen y en qué no los cinco que más vas a oír, y cómo se elige el del servidor de una empresa sin confundirlo con el de la laptop.
 pregunta: El de TI probó Qwen3 en su laptop con Ollama y «ya funciona». ¿Por qué eso no sirve a 200 abogados, qué programa se pone en el servidor, y cómo se elige entre los cinco?
 sensei: apis, balanceo, e07-empaquetado
+atlas: llm-inferencia
+dojo: modelo-local, vllm
 ---
 
 :::idea
-Un LLM no se sirve solo: lo sirve un **[[motor-de-inferencia|motor de inferencia]]**, el programa que carga los pesos en la GPU, arma los batches, guarda el KV cache y contesta por HTTP. Los cinco que más vas a oír hacen lo mismo con prioridades distintas: **llama.cpp** y **Ollama**, que el modelo corra en cualquier máquina, casi siempre para una persona; **vLLM**, **SGLang** y **TensorRT-LLM**, exprimir una GPU de servidor con muchas personas a la vez. Que algo «funcione en la laptop» prueba que el modelo contesta, no que el servidor aguante. Y en 2026 cambiaron tanto sus valores por omisión que un tutorial de hace un año ya te engaña.
+Un [[llm|LLM]] no se sirve solo: lo sirve un **[[motor-de-inferencia|motor de inferencia]]**, el programa que carga los pesos en la [[gpu|GPU]], arma los batches, guarda el KV cache y contesta por HTTP. Los cinco que más vas a oír hacen lo mismo con prioridades distintas: **llama.cpp** y **Ollama**, que el modelo corra en cualquier máquina, casi siempre para una persona; **vLLM**, **SGLang** y **TensorRT-LLM**, exprimir una GPU de servidor con muchas personas a la vez. Que algo «funcione en la laptop» prueba que el modelo contesta, no que el servidor aguante. Y en 2026 cambiaron tanto sus valores por omisión que un tutorial de hace un año ya te engaña.
 :::
 
 ## «Ya funciona en mi laptop» {"It already works on my laptop"}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**, ≈ 15 preguntas cada una al día, de 9:00 a 19:00, con una hora pico de 2.5 veces el promedio: **750 preguntas en esa hora**, ≈ 0.21 por segundo. Cada pregunta trae ≈ **6,000 tokens** de entrada (instrucciones, la pregunta y cinco fragmentos de expediente) y la respuesta, ≈ **500**; el tope por conversación es de **8,192 tokens**. Se pide el primer token en **≤ 2 s** (en el p95) y al menos **20 tokens por segundo** por persona. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** (≈ 19.32 GB de pesos), con el razonamiento apagado, y el sizing dio **3 NVIDIA L40S** de 48 GB. Su equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una GPU.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**, ≈ 15 preguntas cada una al día, de 9:00 a 19:00, con una hora pico de 2.5 veces el promedio: **750 preguntas en esa hora**, ≈ 0.21 por segundo. Cada pregunta trae ≈ **6,000 [[token|tokens]]** de entrada (instrucciones, la pregunta y cinco [[chunk|fragmentos]] de expediente) y la respuesta, ≈ **500**; el tope por conversación es de **8,192 tokens**. Se pide el primer token en **≤ 2 s** (en el p95) y al menos **20 tokens por segundo** por persona. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** (≈ 19.32 GB de pesos), con el razonamiento apagado, y el [[sizing|sizing]] dio **3 NVIDIA L40S** de 48 GB. Su equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una GPU.
 
 Uno de ellos hizo lo que haría cualquiera: instaló Ollama en su laptop, escribió `ollama run qwen3:32b`, esperó a que bajaran ≈ 20 GB y le pegó un contrato. La respuesta salió bien. «Ya funciona; nada más hay que ponerlo en el servidor».
 
 La prueba demostró algo valioso: que el modelo entiende español jurídico y que el TI sabe correr un modelo. **No** demostró casi todo lo demás:
 
 - **Una persona no son 750 en una hora.** Ollama, por omisión, atiende **una petición a la vez por modelo** en GPUs de NVIDIA y AMD; las demás esperan en fila. Lo cuentas en la sección de Ollama.
-- **No es el mismo archivo.** `qwen3:32b` de Ollama es un [[gguf|GGUF]] con su propia cuantización (su página no dice cuál); el del servidor es el AWQ de Qwen. Son dos versiones de 4 bits del mismo modelo, y la calidad de una no prueba la de la otra: el examen se repite con el archivo que se va a servir (lo ves en [Formatos de cuantización en la práctica](/formatos-cuantizacion/)).
+- **No es el mismo archivo.** `qwen3:32b` de Ollama es un [[gguf|GGUF]] con su propia [[cuantizacion|cuantización]] (su página no dice cuál); el del servidor es el AWQ de Qwen. Son dos versiones de 4 bits del mismo modelo, y la calidad de una no prueba la de la otra: el examen se repite con el archivo que se va a servir (lo ves en [Formatos de cuantización en la práctica](/formatos-cuantizacion/)).
 - **El contexto puede ser otro.** Ollama elige el contexto según la memoria de la GPU; en una laptop con poca VRAM son 4,096 tokens, y un prompt de 6,000 no cabe.
 - **Nadie pidió contraseña.** El servidor de Ollama no tiene autenticación: quien llegue a su puerto usa el modelo.
 - **Se descarga solo.** Tras 5 minutos sin preguntas, Ollama saca el modelo de la memoria, y la siguiente pregunta paga la carga.
@@ -88,7 +90,7 @@ Los cinco hacen los pasos de arriba. Lo que cambia es para qué los optimizaron.
 | Versión estable | v1.1.0 (26 nov.) | v0.40.18 (24 nov.) | v0.34.0 (16 nov.) | v0.5.23 (2 nov.) | v1.3.0 (20 nov.) |
 | Escrito en | C++ | Go (y llama.cpp adentro) | Python, kernels en C++/CUDA | Python, kernels en C++/CUDA | Python, núcleo en C++/CUDA |
 | Dónde corre | CPU, NVIDIA, AMD, Apple, Vulkan y más | Windows, macOS, Linux; NVIDIA, AMD, Apple | Linux; NVIDIA, AMD, Intel, CPU, TPU | Linux; NVIDIA, AMD, TPU, Intel, Apple | Linux, solo NVIDIA |
-| Formato de pesos (safetensors: el de Hugging Face) | [[gguf\|GGUF]] | GGUF (y safetensors con [[mlx\|MLX]] en Mac) | safetensors: AWQ, [[gptq\|GPTQ]], FP8, [[fp4\|FP4]]… | safetensors: AWQ, GPTQ, FP8, FP4… | safetensors: FP8, NVFP4, AWQ, GPTQ… |
+| Formato de pesos ([[safetensors\|safetensors]]: el de Hugging Face) | [[gguf\|GGUF]] | GGUF (y safetensors con [[mlx\|MLX]] en Mac) | safetensors: AWQ, [[gptq\|GPTQ]], [[fp8\|FP8]], [[fp4\|FP4]]… | safetensors: AWQ, GPTQ, FP8, FP4… | safetensors: FP8, NVFP4, AWQ, GPTQ… |
 | Servidor y puerto por omisión | `llama-server`, 9931 | `ollama serve`, 11434 | `vllm serve`, 8000 | `sglang serve`, 30000 | `trtllm-serve` (8000 en su guía) |
 | ¿Sirve el Qwen3-32B-AWQ del despacho en una L40S? | No: usa GGUF | No: usa GGUF | Sí (leído en su código) | Probablemente | Su documentación dice que sí |
 
@@ -138,7 +140,7 @@ Los flags que importan, con sus valores por omisión en la documentación del 26
 | `-m` | El archivo GGUF | — |
 | `-c`, `--ctx-size` | El contexto | 0 = el del modelo |
 | `-ngl`, `--n-gpu-layers` | Cuántas capas van a la VRAM: un número, `auto` o `all` | `auto` |
-| `-np`, `--parallel` | Cuántas conversaciones a la vez («slots») | −1 = automático |
+| `-np`, `--parallel` | Cuántas [[concurrencia\|conversaciones a la vez]] («slots») | −1 = automático |
 | `-cb` | [[batching-continuo\|Batching continuo]] | prendido |
 | `--fit` | Ajusta lo que no especificaste para que quepa en la memoria | prendido |
 | `--host`, `--port` | Dónde escucha | `127.0.0.1`, **9931** |
@@ -283,7 +285,7 @@ Para una persona en su laptop, 3 tokens por segundo pueden ser aceptables para p
 
 ## vLLM y el comando del despacho {vLLM and the firm's command}
 
-**[[vllm|vLLM]]** es el motor de servidor abierto más popular: de los tres de servidor, el de más estrellas en GitHub (≈ 98 mil a fines de noviembre de 2026). Nació en Berkeley con el paper de **PagedAttention** (Kwon y otros, presentado en SOSP 2023, un congreso de sistemas), que reportó de 2 a 4 veces más throughput que los sistemas de entonces a igual latencia. Hoy es un proyecto comunitario con licencia Apache 2.0, escrito en Python con kernels en C++ y [[cuda|CUDA]]. La versión al 26 de noviembre de 2026 es la **v0.34.0** (16 de noviembre), con 1,061 cambios de 412 personas. Sale una versión cada 2 a 4 semanas: la 0.31 fue el 5 de octubre y la 0.32 el 18.
+**[[vllm|vLLM]]** es el motor de servidor abierto más popular: de los tres de servidor, el de más estrellas en GitHub (≈ 98 mil a fines de noviembre de 2026). Nació en Berkeley con el paper de **PagedAttention** (Kwon y otros, presentado en SOSP 2023, un congreso de sistemas), que reportó de 2 a 4 veces más [[throughput|throughput]] que los sistemas de entonces a igual latencia. Hoy es un proyecto comunitario con licencia Apache 2.0, escrito en Python con kernels en C++ y [[cuda|CUDA]]. La versión al 26 de noviembre de 2026 es la **v0.34.0** (16 de noviembre), con 1,061 cambios de 412 personas. Sale una versión cada 2 a 4 semanas: la 0.31 fue el 5 de octubre y la 0.32 el 18.
 
 Dónde corre, según su documentación de la 0.34.0: GPUs de NVIDIA con *compute capability* 7.5 o más (el número de generación de la arquitectura: la L40S es 8.9), AMD con [[rocm|ROCm]] (la plataforma de AMD que hace el papel de CUDA), Intel, CPU, TPU, y Mac con un complemento. Pide **Linux** y Python 3.11 a 3.14. Se instala con `uv`, y la guía de la 0.34.0 agrega un paso que baja kernels ya compilados (sin él, vLLM los compila al arrancar y tarda minutos más):
 
@@ -298,7 +300,7 @@ Lo de adentro ya lo conoces de [Batching continuo y PagedAttention](/batching/),
 - **Kernels para cada formato.** Un checkpoint [[awq|AWQ]] como el del despacho se reconoce solo (por su `config.json`) y, con capability 7.5 o más, va al kernel Marlin. Eso dice su código de la 0.34.0; que arranque en la L40S y a qué velocidad, se confirma al probar.
 - **CUDA graphs** por omisión, como viste arriba.
 - **[[salida-estructurada|Salida estructurada]]**: obligar a que la respuesta siga un esquema JSON, con los motores `xgrammar` o `guidance`. Lo ves con SGLang.
-- **[[speculative-decoding|Speculative decoding]]** (lo ves en [Speculative decoding y contexto largo](/speculative/)), varias GPUs (lo ves en [Varias GPUs: tensor y pipeline parallel](/varias-gpus/)) y métricas para el monitoreo.
+- **[[speculative-decoding|Speculative decoding]]** (lo ves en [Speculative decoding y contexto largo](/speculative/)), varias GPUs (lo ves en [Varias GPUs: tensor y pipeline parallel](/varias-gpus/)) y [[metrica|métricas]] para el monitoreo.
 
 **En qué es bueno:** muchas personas a la vez en una GPU de servidor; casi cualquier modelo abierto el día que sale; el formato del despacho; una comunidad enorme que ya se topó con tu error. **En qué no:** Windows; arrancar rápido; flags estables entre versiones.
 
@@ -372,7 +374,7 @@ Con el largo típico // ≈ 6,500 tokens por conversación | 83,456 ÷ 6,500 | �
 Cada 0.05 de fracción son 2.4 GB en una L40S: ≈ 1.1 conversaciones de 8,192 tokens. Por eso bajar «por si acaso» de 0.90 a 0.80 cuesta 3 conversaciones.
 
 :::calculadora stack-serving-kv
-Empieza con el despacho: L40S, 0.90, pesos de 19.32 GB y 2 GB de overhead. Baja a 0.80 y mira cómo las 8 de diseño dejan de caber. Cambia a la RTX PRO 6000 (el catálogo trae la Workstation Edition; la Server Edition que se cotiza también tiene 96 GB). La última fila hace la cuenta como TensorRT-LLM, con la fracción de la memoria **libre**.
+Empieza con el despacho: L40S, 0.90, pesos de 19.32 GB y 2 GB de overhead. Baja a 0.80 y mira cómo las 8 de diseño dejan de caber. Cambia a la RTX PRO 6000 (el catálogo trae la Workstation Edition y la Server Edition, la que se cotiza; las dos tienen 96 GB). La última fila hace la cuenta como TensorRT-LLM, con la fracción de la memoria **libre**.
 :::
 
 La misma cuenta, para varias fracciones a la vez:
@@ -418,7 +420,7 @@ Para el despacho, con una copia por GPU y nada más en ella, se recomienda no po
 
 ### Tres copias y una prueba
 
-El despacho tiene 3 L40S y el modelo cabe en una: lo natural son **3 [[replica|copias]] independientes**, una por GPU, cada una en su puerto, con un balanceador delante (por qué copias y no repartir un modelo entre las tres es tema de [Varias GPUs: tensor y pipeline parallel](/varias-gpus/)). Para arrancarlas, a cada proceso se le dice qué GPU ve con la variable `CUDA_VISIBLE_DEVICES`, como en la guía de vLLM:
+El sizing del despacho da 3 L40S (la base del sizing; el [caso del despacho](/casos/despacho/) termina proponiendo 2 RTX PRO 6000 Server Edition si el piloto lo confirma) y el modelo cabe en una: lo natural son **3 [[replica|copias]] independientes**, una por GPU, cada una en su puerto, con un balanceador delante (por qué copias y no repartir un modelo entre las tres es tema de [Varias GPUs: tensor y pipeline parallel](/varias-gpus/)). Para arrancarlas, a cada proceso se le dice qué GPU ve con la variable `CUDA_VISIBLE_DEVICES`, como en la guía de vLLM:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 vllm serve Qwen/Qwen3-32B-AWQ --port 8000 ...   # el resto de los flags, igual
@@ -440,7 +442,7 @@ Los dos de servidor que el despacho no eligió, pero que vas a oír siempre. Cad
 
 ### SGLang: RadixAttention y salida estructurada
 
-**[[sglang|SGLang]]** es el otro gran motor de servidor abierto. Nació con el paper «SGLang: Efficient Execution of Structured Language Model Programs» (Zheng y otros, 2023) y lo hospeda LMSYS, una organización sin fines de lucro que incuba proyectos abiertos (Chatbot Arena fue otro de ellos); el código vive en `sgl-project`, con licencia Apache 2.0. Su README dice que está optimizado para agentes, servicio a gran escala y entrenamiento con refuerzo. La versión al 26 de noviembre de 2026 es la **v0.5.23** (2 de noviembre).
+**[[sglang|SGLang]]** es el otro gran motor de servidor abierto. Nació con el paper «SGLang: Efficient Execution of Structured Language Model Programs» (Zheng y otros, 2023) y lo hospeda LMSYS, una organización sin fines de lucro que incuba proyectos abiertos (Chatbot Arena fue otro de ellos); el código vive en `sgl-project`, con licencia Apache 2.0. Su README dice que está optimizado para [[agente|agentes]], servicio a gran escala y entrenamiento con refuerzo. La versión al 26 de noviembre de 2026 es la **v0.5.23** (2 de noviembre).
 
 Corre en mucho hardware: NVIDIA desde las RTX 30 hasta las B300, AMD Instinct, TPU, Intel, Apple. La L40S aparece en su guía de instalación entre las GPUs que soporta FlashInfer, su kernel de atención por omisión.
 
@@ -526,7 +528,7 @@ Cada proyecto publica números. Juntos en una tabla parecen una competencia; no 
 | Quién lo publicó | Fecha | GPU | Modelo y formato | Carga | Lo que dice |
 |---|---|---|---|---|---|
 | vLLM (blog) | 2023-06 | A10G y A100 de 40 GB | LLaMA 7B y 13B, 16 bits | Largos de ShareGPT (chats reales compartidos) | hasta 24× sobre Hugging Face y 3.5× sobre TGI |
-| SGLang (blog de LMSYS) | 2024-07 | A100 y H100 | Llama 3 8B y 70B, BF16 y FP8 | Sintética y ShareGPT, prefix caching apagado | hasta 3.1× sobre vLLM 0.5.2 en 70B |
+| SGLang (blog de LMSYS) | 2024-07 | A100 y H100 | Llama 3 8B y 70B, [[bf16\|BF16]] y FP8 | Sintética y ShareGPT, prefix caching apagado | hasta 3.1× sobre vLLM 0.5.2 en 70B |
 | TensorRT-LLM (página de rendimiento) | 2026-11 | H100, H200, B200 | Llama 3.3 70B, GPT-OSS, Qwen3 MoE; FP8 y [[fp4\|FP4]] | Todo de golpe, largos fijos | tokens de salida/s por GPU |
 | llama.cpp (hilo de GitHub) | 2026-11 | RTX, H100, A100, L40 | Llama 2 7B, Q4_0 | **Una** conversación | tokens/s al leer 512 y al escribir 128 |
 
@@ -616,7 +618,7 @@ El primero **separa** el razonamiento en el campo `reasoning`; el modelo sigue p
 Cada copia atiende 3,600 ÷ 20.1 ≈ 179 por hora; tres, ≈ **537**. Llegan 750: \(ρ\) = 750 ÷ 537 ≈ **1.4**, todavía arriba de 1. La fila crece toda la hora y la espera llega a minutos. Copiar el servidor no arregla atender una a la vez: hace falta batching de verdad (o subir `OLLAMA_NUM_PARALLEL`, con su costo de memoria).
 ? [medio] Qwen3 32B en Q4_K_M pesa ≈ 20 GB en 64 capas. En una RTX 4090 (24 GB, 1,008 GB/s) caben 56 capas con su KV cache; las otras 8 van a una RAM de 89.6 GB/s (supuesto). Con \(η_m\) = 0.7, ¿cuántos tokens por segundo da, y cuántos daría con todo en la GPU?
 Por capa: 20.0 ÷ 64 ≈ 0.313 GB. GPU: 56 × 0.313 ≈ 17.5 GB ÷ (0.7 × 1,008) ≈ **24.8 ms**. CPU: 8 × 0.313 ≈ 2.5 GB ÷ (0.7 × 89.6) ≈ **39.9 ms**. \(t_{token}\) ≈ 64.7 ms → **≈ 15.4 tokens/s**. Todo en la GPU: 20.0 ÷ 705.6 ≈ 28.4 ms → **≈ 35 tokens/s**. Solo 1 de cada 8 capas en la RAM, y la velocidad baja a menos de la mitad.
-? [medio] El despacho cotiza la RTX PRO 6000 (96 GB; el catálogo trae la Workstation Edition y la Server Edition tiene la misma memoria). Con el mismo modelo y overhead, compara el KV cache con 0.90 en vLLM y con 0.90 en TensorRT-LLM, y cuántas conversaciones de 8,192 caben en cada uno.
+? [medio] El despacho cotiza la RTX PRO 6000 (96 GB; el catálogo trae la Workstation Edition y la Server Edition, con la misma memoria). Con el mismo modelo y overhead, compara el KV cache con 0.90 en vLLM y con 0.90 en TensorRT-LLM, y cuántas conversaciones de 8,192 caben en cada uno.
 vLLM, fracción del total: 0.90 × 96 − 19.32 − 2 = **65.08 GB** → 65.08 × 10⁹ ÷ 262,144 ≈ 248,260 → 248,256 tokens en bloques de 64 → **30** conversaciones. TensorRT-LLM, fracción de lo libre: 0.90 × (96 − 21.32) = 0.90 × 74.68 ≈ **67.21 GB** → ≈ 256,393 tokens → **31**. El mismo «0.9» da ≈ 2.1 GB de diferencia, igual que en la L40S: la resta es siempre 0.1 × (19.32 + 2) ≈ 2.1 GB, así que depende del modelo y del overhead, no de la GPU.
 ? [reto] Un compañero de TI propone: «Ollama con `OLLAMA_NUM_PARALLEL=8` y `OLLAMA_CONTEXT_LENGTH=8192` en cada L40S, y listo». ¿Cabe en memoria? ¿Qué problemas resuelve y cuáles no?
 Memoria: la documentación dice que el contexto se multiplica por las peticiones en paralelo: 8 × 8,192 = 65,536 tokens × 256 KiB ≈ **17.2 GB** de KV, más ≈ 20 GB de pesos ≈ 37.2 GB de 48: **cabe**. Resuelve: la fila de una a la vez (llama-server por dentro hace batching continuo) y el contexto. **No resuelve:** (1) el archivo es GGUF, no el AWQ aprobado: el examen se repite; (2) sigue sin autenticación; (3) el keep-alive de 5 minutos, salvo que también fije `OLLAMA_KEEP_ALIVE=-1`; (4) no hay mediciones publicadas de Ollama con muchas personas en esta GPU: la velocidad por persona hay que medirla; (5) es una capa más encima de llama.cpp, con su propia versión fijada. Puede servir para un piloto chico; para 200 personas, la apuesta con más camino recorrido es vLLM.

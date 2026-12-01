@@ -63,6 +63,33 @@ const SENSEI = { carpeta: 'sensei', url: 'https://sensei.trueml.app' };
   salidas.push([join(APPS_DIR, 'portada', 'data', 'sensei.json'), JSON.stringify({ nota: `Generado por apps/trueml/sync.mjs desde apps/${SENSEI.carpeta}/content. No se edita a mano.`, url: SENSEI.url, total: ls.length, lecciones: ls }, null, 2) + '\n']);
 }
 
+// IA Privada como teoría de otras apps: sus lecciones (encabezado dojo: de cada .md) para las estaciones de su rama del
+// Dojo, y sus páginas por módulo o caso de la Ronda (content/enlaces.json, campo ronda).
+const IA_TEORIA = (() => {
+  const IAP = { carpeta: 'ia-privada', url: 'https://ia.trueml.app' };
+  const c = join(APPS_DIR, IAP.carpeta, 'content');
+  const temario = JSON.parse(readFileSync(join(c, 'temario.json'), 'utf8'));
+  const casos = JSON.parse(readFileSync(join(c, 'casos.json'), 'utf8')).casos;
+  const enlaces = JSON.parse(readFileSync(join(c, 'enlaces.json'), 'utf8'));
+  const frente = (rel) => {
+    const p = join(c, `${rel}.md`);
+    if (!existsSync(p)) return null;
+    const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(p, 'utf8'));
+    const campo = (k) => { const m = fm && new RegExp(`^${k}:\\s*(.*)$`, 'm').exec(fm[1]); return m ? m[1].split(',').map((x) => x.trim()).filter(Boolean) : []; };
+    return { dojo: campo('dojo'), sensei: campo('sensei') };
+  };
+  const lecciones = temario.modulos.flatMap((m) => m.lecciones).map((l) => ({ id: l.id, titulo: l.titulo, url: `${IAP.url}/${l.id}/`, ...frente(`lecciones/${l.id}`) })).filter((l) => l.dojo);
+  const pagina = (ref) => {
+    const caso = /^casos\/(.+)$/.exec(ref);
+    if (caso) { const k = casos.find((x) => x.id === caso[1]); if (!k) throw new Error(`ia-privada/content/enlaces.json: no existe el caso «${caso[1]}»`); return { id: ref, titulo: `Caso: ${k.titulo}`, url: `${IAP.url}/casos/${k.id}/` }; }
+    const l = lecciones.find((x) => x.id === ref);
+    if (!l) throw new Error(`ia-privada/content/enlaces.json: la lección «${ref}» no existe`);
+    return { id: l.id, titulo: l.titulo, url: l.url };
+  };
+  const ronda = Object.fromEntries(Object.entries(enlaces.ronda.paginas).map(([id, refs]) => [id, refs.map(pagina)]));
+  return { url: IAP.url, lecciones, ronda };
+})();
+
 // La Ronda y el Dojo enlazan a su teoría en Sensei: solo lecciones que ya tienen su archivo.
 //   Ronda: por módulo m01…m15, las lecciones que conviene repasar antes (sensei/content/ronda.json, campo lecciones),
 //          como js/content/sensei.js (un script más, para que abra también con doble clic, file://).
@@ -91,6 +118,8 @@ const SENSEI = { carpeta: 'sensei', url: 'https://sensei.trueml.app' };
   'use strict';
   const MSD = (root.MSD = root.MSD || {});
   MSD.sensei = ${JSON.stringify(datosRonda, null, 2).replace(/\n/g, '\n  ')};
+  // Por módulo o caso, las páginas de IA Privada que lo llevan al hardware propio de una empresa.
+  MSD.iaPrivada = ${JSON.stringify({ url: IA_TEORIA.url, paginas: IA_TEORIA.ronda }, null, 2).replace(/\n/g, '\n  ')};
 })(typeof window !== 'undefined' ? window : globalThis);
 `]);
   const requisitos = (id) => {
@@ -102,7 +131,18 @@ const SENSEI = { carpeta: 'sensei', url: 'https://sensei.trueml.app' };
   const estaciones = temario.modulos.flatMap((m) => m.lecciones).filter((l) => l.estacion).sort((a, b) => a.estacion - b.estacion)
     .map((l) => existe(l.id) ? { linea: tronco.caso, num: l.estacion, leccion: leccion(l.id), requisitos: requisitos(l.id).filter((id) => valida(id, `${l.id}.md requisitos`)).map(leccion) } : null)
     .filter(Boolean);
-  salidas.push([join(APPS_DIR, DOJO.carpeta, 'content', 'sensei.json'), JSON.stringify({ nota: datosRonda.nota, url: SENSEI.url, estaciones }, null, 2) + '\n']);
+  // La rama IA Privada toma su teoría de IA Privada: las lecciones cuyo encabezado dojo: nombra la estación (en el orden del
+  // temario) y, como base, las lecciones de Sensei que esas lecciones dan por leídas.
+  const iaRama = ramas.find((r) => r.id === 'ia-privada');
+  const iaEst = iaRama ? iaRama.estaciones.map((s) => {
+    const ls = IA_TEORIA.lecciones.filter((l) => l.dojo.includes(s.id));
+    if (!ls.length) return null;
+    const base = [...new Set(ls.flatMap((l) => l.sensei))].filter((id) => titulos.has(id) && existe(id)).slice(0, 5).map(leccion);
+    return { linea: 'ia-privada', num: s.num, app: 'IA Privada', leccion: { id: ls[0].id, titulo: ls[0].titulo, url: ls[0].url },
+      mas: ls.slice(1).map((l) => ({ id: l.id, titulo: l.titulo, url: l.url })), requisitos: base };
+  }).filter(Boolean) : [];
+  for (const l of IA_TEORIA.lecciones) for (const d of l.dojo) if (!iaRama || !iaRama.estaciones.some((s) => s.id === d)) throw new Error(`ia-privada/content/lecciones/${l.id}.md: dojo: «${d}» no es una estación de la rama ia-privada`);
+  salidas.push([join(APPS_DIR, DOJO.carpeta, 'content', 'sensei.json'), JSON.stringify({ nota: datosRonda.nota, url: SENSEI.url, estaciones: [...estaciones, ...iaEst] }, null, 2) + '\n']);
 }
 
 // Sensei dibuja sus diagramas con el mismo motor de la Ronda (carriles, recorridos, «por qué está aquí»):
@@ -134,6 +174,13 @@ salidas.push([join(APPS_DIR, 'sensei', 'content', 'dojo.json'), JSON.stringify(d
   const lecciones = Object.fromEntries(temario.modulos.flatMap((m) => m.lecciones).map((l) => [l.id, { titulo: l.titulo,
     url: existsSync(join(c, 'lecciones', `${l.id}.md`)) ? `${SENSEI.url}/${l.id}/` : null }]));
   salidas.push([join(APPS_DIR, IAP, 'content', 'datos', 'sensei.json'), JSON.stringify({ nota: `${gen} Fuente: apps/${SENSEI.carpeta}/content/temario.json.`, url: SENSEI.url, lecciones }, null, 2) + '\n']);
+  // El glosario compartido: una palabra que existe en los dos glosarios se define una sola vez, en Sensei. Un término de
+  // IA Privada con «de_sensei» toma de aquí su nombre y su definición (y conserva su propio ejemplo); el build de IA Privada
+  // rechaza un término que repita uno de Sensei sin «de_sensei» ni «distinto_de_sensei».
+  const glos = Object.fromEntries(readdirSync(join(c, 'glosario')).filter((f) => f.endsWith('.json')).sort()
+    .flatMap((f) => JSON.parse(readFileSync(join(c, 'glosario', f), 'utf8')).terminos)
+    .map((g) => [g.id, Object.fromEntries(['termino', 'en', 'corto', 'largo', 'analogia', 'leccion'].filter((k) => g[k]).map((k) => [k, g[k]]))]));
+  salidas.push([join(APPS_DIR, IAP, 'content', 'datos', 'glosario-sensei.json'), JSON.stringify({ nota: `${gen} Fuente: apps/${SENSEI.carpeta}/content/glosario/.`, terminos: glos }, null, 1) + '\n']);
   const rama = ramas.find((r) => r.id === IAP);
   if (!rama) throw new Error(`taller-ai/content/ramas.json no tiene la rama «${IAP}»`);
   const ls = listasDe(IAP);

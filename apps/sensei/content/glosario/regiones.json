@@ -36,7 +36,7 @@
    "termino": "SLA (acuerdo de nivel de servicio)",
    "en": "SLA · service level agreement",
    "corto": "Un contrato: lo que un proveedor promete a su cliente sobre un servicio (por ejemplo, 99.99 % de disponibilidad al mes) y lo que le debe si no cumple, casi siempre créditos en la factura.",
-   "largo": "Tiene cuatro partes: qué se mide, el umbral, las exclusiones y la compensación. No es tu disponibilidad, por tres razones: promete créditos y no minutos; cubre una pieza del proveedor y no tu cadena completa, y muchas veces solo aplica si repartiste en dos o más zonas. Se distingue del [[sli|SLI]], lo que mides, y del [[slo|SLO]], la meta interna. Quien firma un SLA con sus clientes lo pone más flojo que su SLO, para tener margen.",
+   "largo": "Tiene cuatro partes: qué se mide, el umbral, las exclusiones y la compensación. No es tu disponibilidad, por tres razones: promete créditos y no minutos; cubre una pieza del proveedor y no tu cadena completa, y muchas veces solo aplica si repartiste en dos o más zonas. Se distingue del [[sli|SLI]], lo que mides, y del [[slo|SLO]], la meta interna. Quien firma un SLA con sus clientes lo pone más flojo que su SLO, para tener margen. Un SLA de soporte suma el horario que cubre y los tiempos de respuesta por severidad. Sin una consecuencia escrita no es un SLA: es un SLO.",
    "ejemplo": "El SLA de 99.95 % del Kubernetes gestionado de AWS cubre el endpoint de la API de Kubernetes, no tus pods. Si un balanceador de ≈ US$500 al mes se cae 2 horas (99.72 % en el mes), un crédito de 10 % son US$50, y tú gastaste 2.8 presupuestos de error.",
    "ver": [
     "slo",
@@ -97,7 +97,7 @@
    "termino": "N+1",
    "en": "N+1 redundancy",
    "corto": "Tener una réplica más de las N que pide el tráfico, para que perder una no se note. Contado por zona: si cae una zona, las que quedan aguantan el pico completo.",
-   "largo": "El «+1» tiene que estar en otro [[dominio-falla|dominio de falla]] y tiene que estar encendido: una GPU nueva tarda de 5 a 13 minutos en servir, y el día que cae una zona puede no haber. Por zona, con Z zonas se paga Z ÷ (Z − 1) veces lo que pide el tráfico: el doble con dos zonas, 1.5 veces con tres. Con pocas réplicas el redondeo manda. Es la forma práctica de la [[redundancia]].",
+   "largo": "El «+1» tiene que estar en otro [[dominio-falla|dominio de falla]] y tiene que estar encendido: una GPU nueva tarda de 5 a 13 minutos en servir, y el día que cae una zona puede no haber. Por zona, con Z zonas se paga Z ÷ (Z − 1) veces lo que pide el tráfico: el doble con dos zonas, 1.5 veces con tres. Con pocas réplicas el redondeo manda. Es la forma práctica de la [[redundancia]]. A diferencia de un par activo y pasivo (1 + 1), donde una copia espera sin hacer nada, aquí todas trabajan. Se elige por servicio (algunos piden N + 2) y hay que decir contra qué pico protege: el de la hora promedio o el del peor momento de diseño.",
    "ejemplo": "Alba, el marketplace que sigue el curso, necesita 1 T4 (aguanta ≈ 1,200 fotos por segundo) para su pico de 500 y tiene 2, una por zona: si cae una zona, la otra queda al 500 ÷ 1,200 ≈ 42 %. En una campaña sostenida hipotética, con el tráfico × 5 (2,500 por segundo), serían 3 por zona, 6 en total, y con una zona caída quedarían al 2,500 ÷ (3 × 1,200) ≈ 69 %; habría que subir el máximo del autoscaler (hoy 4) y la cuota.",
    "ver": [
     "redundancia",

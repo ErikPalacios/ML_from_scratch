@@ -111,7 +111,7 @@
    "termino": "Regla de alerta",
    "en": "alerting rule",
    "corto": "Una condición que el sistema de monitoreo evalúa cada cierto tiempo y que, si se cumple el tiempo suficiente, avisa a alguien. Lleva nombre, condición, cuánto tiene que durar (`for`), severidad, dueño y runbook (la receta de qué hacer).",
-   "largo": "Se alerta por síntomas (lo que siente el usuario), no por causas. El `for` pide que la condición dure antes de disparar, para que un pico de un deploy no despierte a nadie. Hay que protegerla del tráfico bajo (un error en 20 requests es 5 %) y de las series ausentes: si el servicio muere, sus métricas desaparecen y la regla no da nada, así que se alerta también con `up == 0`, `absent()` o desde quien espera la señal. Si no hay acción posible, no es un page (una alerta que despierta a alguien).",
+   "largo": "Se alerta por síntomas (lo que siente el usuario), no por causas. El `for` pide que la condición dure antes de disparar, para que un pico de un deploy no despierte a nadie. Hay que protegerla del tráfico bajo (un error en 20 requests es 5 %) y de las series ausentes: si el servicio muere, sus métricas desaparecen y la regla no da nada, así que se alerta también con `up == 0`, `absent()` o desde quien espera la señal. Si no hay acción posible, no es un page (una alerta que despierta a alguien). Prometheus acepta además `keep_firing_for`, cuánto se queda prendida después de que la condición deja de cumplirse, para que no parpadee; Alertmanager la manda por correo, chat o teléfono. Una alerta buena es rara: una que se prende todos los días se aprende a ignorar.",
    "ejemplo": "`ClassifierHighP99Latency` de Alba: p99 > 200 ms durante 10 minutos, severidad page, para la guardia, con el runbook del p99 enlazado.",
    "ver": [
     "severidad-alerta",
@@ -197,7 +197,7 @@
    "termino": "Dashboard",
    "en": "dashboard",
    "corto": "Una página de gráficas en vivo que muestra las métricas de un sistema. En Alba se arman en Grafana, un programa de gráficas que consulta a [[prometheus|Prometheus]].",
-   "largo": "Un dashboard sirve si contesta rápido la pregunta de quien lo mira, así que se hace uno por audiencia: la guardia necesita ver en segundos si el SLO está en peligro; el equipo de ML, cómo se comporta el modelo por versión; producto, el negocio día a día. Uno que sirve a los tres no le sirve a ninguno. Un dashboard no avisa: para eso están las [[alerta|alertas]].",
+   "largo": "Un dashboard sirve si contesta rápido la pregunta de quien lo mira, así que se hace uno por audiencia: la guardia necesita ver en segundos si el SLO está en peligro; el equipo de ML, cómo se comporta el modelo por versión; producto, el negocio día a día. Uno que sirve a los tres no le sirve a ninguno. Un dashboard no avisa: para eso están las [[alerta|alertas]]. Uno bueno tiene pocos paneles y un orden de lectura: arriba lo que siente el usuario (tráfico, latencia, errores), en medio lo que hace el servicio y abajo lo que lo explica (hardware, dependencias), cada panel con su línea de umbral.",
    "ejemplo": "Los cuatro de Alba: servicio (el SLO y el presupuesto arriba, con marcas de deploy), Triton y GPU, modelo (todo por `model_version`) y negocio (diario).",
    "ver": [
     "alerta",

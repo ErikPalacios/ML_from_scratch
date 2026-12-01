@@ -44,7 +44,7 @@
   {
    "id": "llama-cpp",
    "termino": "llama.cpp",
-   "en": "llama.cpp",
+   "en": "llama.cpp · llama-server",
    "corto": "Un motor de inferencia en C/C++, con licencia MIT, que corre LLMs en casi cualquier máquina (CPU, Mac, GPUs de NVIDIA y AMD) con archivos GGUF. Su servidor es llama-server.",
    "largo": "Lo empezó Georgi Gerganov en 2023 y hoy lo mantiene ggml-org. Su fuerte es correr donde sea: cuantización agresiva en [[gguf|GGUF]], [[offload-a-cpu|offload]] de capas a la RAM, Metal en Mac. `llama-server` hace [[batching-continuo|batching continuo]] y trae [[api-compatible-openai|API compatible con OpenAI]]. En noviembre de 2026 empezó versiones semánticas (v1.0.0 el día 13, v1.1.0 el 26), que conviven con builds por hora (`bNNNNN`). Su `llama-server` escucha por omisión en `127.0.0.1:9931`. No lee [[awq|AWQ]] ni [[gptq|GPTQ]].",
    "ejemplo": "`llama-server -m ./Qwen3-32B-Q4_K_M.gguf -c 8192 --reasoning off` sirve el GGUF de Qwen3 32B con contexto de 8,192 y sin razonamiento.",
@@ -96,9 +96,10 @@
   },
   {
    "id": "keep-alive",
+   "distinto_de_sensei": "keep-alive",
    "termino": "Keep-alive (de un modelo)",
    "en": "keep-alive",
-   "corto": "Cuánto tiempo se queda un modelo cargado en la memoria después de la última petición. En Ollama son 5 minutos por omisión; después lo descarga y la siguiente pregunta paga la carga.",
+   "corto": "De un modelo, no de una conexión HTTP: cuánto tiempo se queda cargado en la memoria después de la última petición. En Ollama son 5 minutos por omisión; después lo descarga y la siguiente pregunta paga la carga.",
    "largo": "Liberar la VRAM tiene sentido en una laptop donde corren otras cosas; en un servidor dedicado, no. En Ollama se cambia con la variable `OLLAMA_KEEP_ALIVE` o con `keep_alive` en la petición: `-1` lo deja siempre, `0` lo descarga en cuanto termina. Los motores de servidor como vLLM cargan el modelo al arrancar y no lo sueltan.",
    "ejemplo": "Si nadie pregunta entre las 14:00 y las 14:06, la pregunta de las 14:06 espera a que vuelvan a la VRAM ≈ 20 GB de pesos antes de su primer token.",
    "ver": [
@@ -175,12 +176,8 @@
   },
   {
    "id": "engine-compilado",
-   "termino": "Engine compilado",
-   "en": "compiled engine (TensorRT engine)",
-   "corto": "Un modelo convertido y compilado a un programa a la medida de una GPU, una versión de software y una configuración fija (batch y largos máximos). Era el flujo histórico de TensorRT-LLM.",
-   "largo": "El flujo era convertir el checkpoint, compilarlo con `trtllm-build` y servir el engine. Era muy rápido y frágil: cambiar de GPU, de versión o de contexto máximo obligaba a recompilar. La documentación de TensorRT-LLM 1.3.0 dice que el backend de TensorRT se quitó; hoy se sirve sobre PyTorch sin ese paso.",
-   "analogia": "Un traje a la medida: perfecto hoy y para ti. Se rompe en que un traje se ajusta un poco; un engine no aceptaba ni un token más del contexto con que se compiló.",
-   "ejemplo": "Un engine compilado en 2024 para una H100 con contexto de 4,096 no servía en una L40S ni con contexto de 8,192: había que volver a compilar.",
+   "de_sensei": "engine-tensorrt",
+   "ejemplo": "Un engine compilado en 2024 para una H100 con contexto de 4,096 no servía en una L40S ni con contexto de 8,192: había que volver a compilar. TensorRT-LLM seguía ese flujo (`trtllm-build`); su documentación 1.3.0 dice que el backend de TensorRT se quitó y hoy sirve sobre PyTorch sin ese paso.",
    "ver": [
     "tensorrt-llm"
    ],

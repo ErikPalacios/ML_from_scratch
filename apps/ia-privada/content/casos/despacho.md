@@ -25,17 +25,17 @@ El despacho y sus números son ficticios, **supuestos del ejemplo** que comparte
 | Expedientes | 30,000 (≈ 1.5 millones de páginas), en español y algunos contratos en inglés |
 | Lo que piden | 1) preguntar con cita del documento y la página ([[rag\|RAG]]), 2) resumir un expediente, 3) encontrar cláusulas parecidas; la 1 primero |
 | Uso | 15 preguntas por persona al día, de 9:00 a 19:00; la hora pico trae 2.5 veces el promedio |
-| Cada pregunta | ≈ 6,000 tokens de entrada (instrucciones, pregunta y 5 fragmentos de ≈ 1,000) y ≈ 500 de salida |
+| Cada pregunta | ≈ 6,000 [[token\|tokens]] de entrada (instrucciones, pregunta y 5 [[chunk\|fragmentos]] de ≈ 1,000) y ≈ 500 de salida |
 | La promesa | primer token en ≤ 2 s en el p95 y ≥ 20 tokens por segundo por persona |
-| TI | 2 personas: saben de redes y Windows, nunca han operado una GPU |
-| Modelo | Qwen3 32B en INT4 de [[awq\|AWQ]] (Apache 2.0), con el razonamiento apagado |
+| TI | 2 personas: saben de redes y Windows, nunca han operado una [[gpu\|GPU]] |
+| Modelo | Qwen3 32B en [[int4\|INT4]] de [[awq\|AWQ]] ([[apache-2\|Apache 2.0]]), con el razonamiento apagado |
 
 ### Por qué privado
 
 Hoy algunos abogados pegan contratos en chatbots públicos: es el [[shadow-ai|uso a escondidas]] que dispara el proyecto. Una API de afuera sería más barata (la [[tco|TCO]] lo midió), pero el despacho tiene dos razones para no usarla. Una es la [ley de datos personales de 2025](https://sensei.trueml.app/privacidad/), que Sensei explica completa. La otra es propia de este cliente y pesa más: el [[secreto-profesional|secreto profesional]].
 
 :::analogia El secreto profesional, como el de un médico
-Un abogado sabe de su cliente lo que nadie más debe saber, como un médico. El Código Penal Federal castiga a quien, sin justa causa, con perjuicio de alguien y sin su consentimiento, revela un secreto que conoció por su empleo o cargo (art. 210), y sube la sanción a **1 a 5 años**, con multa y suspensión de la profesión, si lo revela quien presta servicios profesionales o técnicos (art. 211; texto vigente del Código, cuya última reforma es del 13 de noviembre de 2026, consultado el 2026-11-27). Eso alcanza al TI y al integrador. Y algunos clientes lo prohíben por contrato. Es orientación, no consejo legal: el alcance lo confirma el abogado del despacho.
+Un abogado sabe de su cliente lo que nadie más debe saber, como un médico. El Código Penal Federal castiga a quien, sin justa causa, con perjuicio de alguien y sin su consentimiento, revela un secreto que conoció por su empleo o cargo (art. 210), y sube la sanción a **1 a 5 años**, con multa y suspensión de la profesión, si lo revela quien presta servicios profesionales o técnicos (art. 211; texto vigente del Código, cuya última reforma es del 13 de noviembre de 2026, consultado el 2026-11-27). Eso alcanza al TI y al [[integrador|integrador]]. Y algunos clientes lo prohíben por contrato. Es orientación, no consejo legal: el alcance lo confirma el abogado del despacho.
 
 Dónde se rompe: el secreto del médico se rompe hablando; el del despacho, sin que nadie hable, con un archivo que viaja solo a un servidor de otro. Por eso el requisito no es «que nadie lo cuente» sino **«que el servidor que lee los expedientes no tenga ruta a internet»**: una propiedad de la red, que se puede revisar.
 :::
@@ -50,7 +50,7 @@ Las lecciones dejaron tres preguntas abiertas para resolverlas aquí:
 
 ## Requisitos y perfil de carga {Requirements and load profile}
 
-Los requisitos funcionales salen de la llamada: contestar **citando documento y página**, sin mostrarle a nadie lo que no le toca (la [[muralla-etica|muralla ética]] entre equipos del despacho) y decir «no está» cuando no está. Los [[requisito-no-funcional|no funcionales]] deciden el hardware: TTFT ≤ 2 s en el p95 de la hora pico, ≥ 20 tokens por segundo, días hábiles de 9:00 a 19:00 (de noche se puede apagar y parchar), el servidor sin ruta a internet y 99 % de disponibilidad en horario.
+Los requisitos funcionales salen de la llamada: contestar **citando documento y página**, sin mostrarle a nadie lo que no le toca (la [[muralla-etica|muralla ética]] entre equipos del despacho) y decir «no está» cuando no está. Los [[requisito-no-funcional|no funcionales]] deciden el hardware: [[ttft|TTFT]] ≤ 2 s en el p95 de la hora pico, ≥ 20 tokens por segundo, días hábiles de 9:00 a 19:00 (de noche se puede apagar y parchar), el servidor sin ruta a internet y 99 % de [[disponibilidad|disponibilidad]] en horario.
 
 El [[perfil-de-carga|perfil de carga]] traduce «200 personas» a lo que llega al servidor por segundo, con la [[ley-de-little|ley de Little]] de «De requisitos a hardware».
 
@@ -90,7 +90,7 @@ La hoja de [[descubrimiento]] necesita cinco respuestas que el socio no dio:
 
 - **¿El pico es de 2.5 o más?** Un día de cierre puede traer 3.5 (lo ves en «Qué cambiaría si…»).
 - **¿Cuántos fragmentos necesita una buena respuesta?** Con 3 en vez de 5, el prompt baja a ≈ 3,500 tokens. Lo decide el examen.
-- **¿Cuántas páginas son escaneos?** Decide las noches de ingesta.
+- **¿Cuántas páginas son escaneos?** Decide las noches de [[ingesta|ingesta]].
 - **¿Qué dicen los contratos con los clientes?** Si alguno exige que sus documentos no salgan de la oficina física, colocation queda fuera.
 - **¿El edificio deja hacer obras en el cuarto?** Sin permiso, no hay cuarto propio.
 
@@ -103,7 +103,7 @@ La [herramienta de VRAM](/herramientas/vram/?p0=4&bits=4.15625&N=8192&u=8&V=l40s
 La [herramienta de velocidad](/herramientas/velocidad/?p0=3&p1=l40s&bits=4.15625&Np=6000&No=500&b=8) da en la L40S ≈ **18.6 tokens por segundo** a cada una de 8 conversaciones en [[decode]], y **2.38 s** para leer el prompt con la GPU libre. Pero en la hora pico cada pregunta nueva **interrumpe** a las que escriben.
 
 :::intenta ¿Cuántas L40S hacen falta, y cuántas Server Edition?
-La herramienta de sizing cuenta lo que aguanta **una** GPU a ≥ 20 tokens por segundo con el tiempo de los prefills: **2** conversaciones por L40S y **6** por Server Edition (1,597 GB/s, ≈ 500 TFLOPS densos en FP16, derivados). Con ≈ 5.7 conversaciones en el pico, ¿cuántas tarjetas pide el promedio? ¿Y si una puede fallar?
+La herramienta de sizing cuenta lo que aguanta **una** GPU a ≥ 20 tokens por segundo con el tiempo de los prefills: **2** conversaciones por L40S y **6** por Server Edition (1,597 GB/s, ≈ 500 [[pico-de-calculo|TFLOPS]] densos en FP16, derivados). Con ≈ 5.7 conversaciones en el pico, ¿cuántas tarjetas pide el promedio? ¿Y si una puede fallar?
 ???
 1. L40S: ⌈5.70 ÷ 2⌉ = **3** ([sizing con la L40S](/herramientas/sizing/?p1=l40s)): 6 lugares para 5.7, [[holgura]] de 1.05×. Si una falla quedan 4: para el [[n-mas-1|N+1]], **4 L40S**.
 2. Server Edition: ⌈5.57 ÷ 6⌉ = **1** ([sizing con la Server Edition](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server)): 1.08×. Si falla no queda nada; con **2**, una sola sostiene el promedio, en el filo.
@@ -163,9 +163,9 @@ D · 2 Server Edition   azar 3.13 s · por turno 1.77 s
 
 La sorpresa es **C**: lee un prompt en 1.72 s y su p95 es ≈ 4.1 s con cualquier reparto. Está leyendo prompts \(ρ = λ × t_{pre}\) = 0.208 × 1.724 ≈ **36 %** del tiempo, y con una sola GPU hay una sola fila: si dos preguntas llegan con menos de 1.72 s de diferencia, la segunda espera completa a la primera. Con 2 tarjetas, cada una lee ≈ 18 % del tiempo y dos preguntas casi juntas caen en GPUs distintas. **El prefill sin fila no es el p95.**
 
-- **Ninguna cumple al azar**, que es lo que hace LiteLLM por omisión (`simple-shuffle`); su `least-busy` da ≈ 3.3 s con 3 L40S y ≈ 2.7 s con 2 Server Edition (la ficha). La palanca más barata es el **reparto**.
+- **Ninguna cumple al azar**, que es lo que hace [[litellm|LiteLLM]] por omisión (`simple-shuffle`); su `least-busy` da ≈ 3.3 s con 3 L40S y ≈ 2.7 s con 2 Server Edition (la ficha). La palanca más barata es el **reparto**.
 - **La L40S tiene un piso de 2.38 s**: con 5 fragmentos, ninguna cantidad de L40S cumple.
-- **D es la única que cumple**: 1.77 s por turno o [[menos-pendientes|viendo la fila]], ≈ 1.94 s con los ≈ 170 ms de red y búsqueda del [[presupuesto-de-latencia|presupuesto]]. En el filo, y con un prefill que es una cuenta.
+- **D es la única que cumple**: 1.77 s por turno o [[menos-pendientes|viendo la fila]], ≈ 1.94 s con los ≈ 170 ms de red y búsqueda del [[presupuesto-de-latencia|presupuesto]]. En el filo, y con un prefill que es una cuenta. Y los ≈ 20 ms de red y gateway son un supuesto: el Dojo midió +69.9 ms de sobrecosto del gateway (LiteLLM 1.111.0 en una Mac, con un modelo chico); con ≈ 70 ms, D queda en ≈ 1.99 s, sin margen.
 
 :::figura caso-despacho-p95
 El TTFT p95 simulado de cada opción en la hora pico, al azar y por turno, contra la promesa de 2 s. Solo D por turno queda abajo; la L40S no baja de su prefill de 2.38 s.
@@ -193,7 +193,7 @@ La compra sale del configurador de Exxact (TensorEX 4U con 2 EPYC 9124: US$40,46
 | Al mes | [US$2,753](/herramientas/tco/?p1=l40s&G=3&K=8910&Wg=350&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.6&pue=2&kwh=0.16&oe=433&op=575&tc=19.7203) | [US$3,000](/herramientas/tco/?p1=l40s&G=4&K=8910&Wg=350&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.6&pue=2&kwh=0.16&oe=433&op=575&tc=19.7203) | [US$2,478](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&G=1&K=17159&Wg=600&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.6&pue=2&kwh=0.16&oe=433&op=575&tc=19.7203) | [US$2,943](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&G=2&K=17159&Wg=600&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.6&pue=2&kwh=0.16&oe=433&op=575&tc=19.7203) |
 | Por pregunta | MXN 0.82 | MXN 0.90 | MXN 0.74 | MXN 0.88 |
 
-La herramienta da US$2,753 para A y US$3,000 para B; la ficha, ≈ 2,746 y ≈ 2,944. La diferencia es la luz: la herramienta la sube con cada tarjeta y la ficha usó la misma para A y B. C y D suponen el mismo chasis con tarjetas PCIe Gen5, **sin verificar**: lo confirma el integrador.
+La herramienta da US$2,753 para A y US$3,000 para B; la ficha, ≈ 2,746 y ≈ 2,944. La diferencia es la luz: la herramienta la sube con cada tarjeta y la ficha usó la misma para A y B. C y D suponen el mismo chasis con tarjetas [[pcie|PCIe]] Gen5, **sin verificar**: lo confirma el integrador.
 
 :::intenta ¿Cuál compras?
 Con la tabla: la promesa firmada es TTFT ≤ 2 s en el p95 y 20 tokens por segundo, y el TI son 2 personas sin guardia de noche. Elige una opción y defiéndela en tres frases: qué gana, qué arriesga y qué la haría cambiar.
@@ -211,7 +211,7 @@ Se recomienda **D**, por cuatro razones:
 1. **Es la única que cumple lo que el despacho pidió** sin cambiar la pregunta: ≈ 1.77 s por turno, ≈ 1.94 s con red y búsqueda.
 2. **Cuesta lo mismo que la alternativa con repuesto**: contra B, ≈ US$1,300 menos de compra y ≈ US$57 menos al mes. Contra A, ≈ US$7,600 más de compra y ≈ US$190 más al mes, ≈ MXN 0.06 por pregunta.
 3. **Crece sin comprar**: 2.15× de holgura contra 1.40× de B.
-4. **Le sobra memoria**: 30 conversaciones por tarjeta; el [[reranker]] y los embeddings caben sin tocar el KV cache del chat.
+4. **Le sobra memoria**: 30 conversaciones por tarjeta; el [[reranker]] y los [[embedding|embeddings]] caben sin tocar el KV cache del chat.
 
 No es una compra a ciegas: entra con tres condiciones, y si una falla, cambia la opción.
 
@@ -224,7 +224,7 @@ No es una compra a ciegas: entra con tres condiciones, y si una falla, cambia la
 :::profundo Por qué 1.75 s, y en qué tarjeta se mide
 El 1.75 s es el **límite**, no una meta: es el prefill más lento con el que D todavía llega a la promesa. Con 1.72 s (la herramienta), la simulación da un p95 por turno de 1.77 s; con 1.75 s, de ≈ 1.83 s, porque la fila crece más rápido que el prefill. Con los ≈ 0.17 s de red y búsqueda: ≈ 1.94 s y ≈ 2.00 s. Arriba de 1.75 s, D ya no cumple. Y lo que se firma no es esta cuenta: es el p95 medido en la prueba de carga.
 
-Lo mejor es medir en la Server Edition misma: Google Cloud la renta desde octubre de 2025 (sus máquinas G4; g4-standard-48 trae una, ≈ US$4.50 por hora en us-central1, consultado el 2026-11-27; `gpus.json` aún no la tiene). La Workstation en RunPod es más barata y sirve de aproximación: misma memoria y ≈ el mismo cómputo, con más ancho de banda (1,792 contra 1,597 GB/s), que en el prefill importa poco.
+Lo mejor es medir en la Server Edition misma: Google Cloud la renta desde octubre de 2025 (sus máquinas G4; g4-standard-48 trae una, ≈ US$4.50 por hora en us-central1, consultado el 2026-11-27; `gpus.json` ya la trae con ese precio de renta). La Workstation en RunPod es más barata y sirve de aproximación: misma memoria y ≈ el mismo cómputo, con más ancho de banda (1,792 contra 1,597 GB/s), que en el prefill importa poco.
 :::
 
 **Si el examen acepta 3 fragmentos, la cuenta da la vuelta.** Con ≈ 3,500 tokens, la L40S lee en **1.34 s** y atiende 4 conversaciones ([sizing con 3,500 tokens](/herramientas/sizing/?p1=l40s&Np=3500)). Con **3 L40S** hay 12 lugares, N+1, y ≈ 1.74 s con el reranker de 232 ms, la red y la búsqueda: la más barata que cumple, se entrega hoy y no depende de una tarjeta escasa. Un matiz: los 6,000 tokens son 5,500 redondeados hacia arriba; con el mismo redondeo, 3 fragmentos son ≈ 4,000 tokens, la L40S lee en [≈ 1.54 s](/herramientas/sizing/?p1=l40s&Np=4000) y el total queda en ≈ 1.94 s: también en el filo. El piloto mide el prompt real. Por eso la [[prueba-pareada|prueba pareada]] de 3 contra 5 fragmentos corre primero.
@@ -237,7 +237,7 @@ La decisión de hardware como un árbol: qué mide el piloto y qué opción sale
 
 ## Dónde vive el servidor: cuarto propio o colocation {Where the server lives: own room or colocation}
 
-[[colocation|Colocation]] es rentar espacio, luz, enfriamiento y conexión en un centro de datos para **tu propio** hardware. El otro lado es el plan de la ficha para el cuarto de 9 m²: 2 [[circuito-dedicado|circuitos dedicados]] de 20 A a 220 V, un [[ups|UPS]] de 5–6 kVA de doble conversión, 2 minisplits de 2 toneladas (N+1), 10 GbE y el [[bmc|BMC]] en una VLAN de gestión. D no cambia el plan: su pico es ≈ **2,300 W** (2 × 600 W de tarjetas + 400 W de CPUs + 700 W del resto, la cuenta que dio 2,500 W con 4 L40S), ≈ 13.8 A con el 125 % de la norma en un circuito de 20 A a 220 V.
+[[colocation|Colocation]] es rentar espacio, luz, enfriamiento y conexión en un centro de datos para **tu propio** hardware. El otro lado es el plan de la ficha para el cuarto de 9 m²: 2 [[circuito-dedicado|circuitos dedicados]] de 20 A a 220 V, un [[ups|UPS]] de 5–6 kVA de doble conversión, 2 minisplits de 2 toneladas (N+1), 10 GbE y el [[bmc|BMC]] en una [[vlan|VLAN]] de gestión. D no cambia el plan: su pico es ≈ **2,300 W** (2 × 600 W de tarjetas + 400 W de CPUs + 700 W del resto, la cuenta que dio 2,500 W con 4 L40S), ≈ 13.8 A con el 125 % de la norma en un circuito de 20 A a 220 V.
 
 ### Lo que hay, y lo que cuesta
 
@@ -250,7 +250,7 @@ PeeringDB es un registro que llenan los operadores: dice **dónde** está cada s
 - **Zona metropolitana:** KIO MEX4 (Interlomas) y MEX5 (Tultitlán), Scala (Tepotzotlán).
 - **Querétaro:** Equinix MX1 y MX2 están en **El Marqués, Querétaro**, a ≈ 200 km, aunque Equinix los agrupa como «Mexico City».
 
-Un listado secundario describe KIO MEX2 como diseño Tier IV (la clase de redundancia más alta que certifica el Uptime Institute); no se confirmó. El Tier se revisa en el directorio de Uptime antes de firmar.
+Un listado secundario describe KIO MEX2 como diseño Tier IV (la clase de [[redundancia|redundancia]] más alta que certifica el Uptime Institute); no se confirmó. El Tier se revisa en el directorio de Uptime antes de firmar.
 :::
 
 El único dato con fuente primaria es **mayorista y de Querétaro**: CBRE reporta **US$250–270 por kW al mes** en bloques de 250 a 500 kW (1T 2026). Es una cota baja: un cliente de 2.5 kW paga más por kW. El único precio público de rack en México es de Guadalajara (HostDime: 4U en US$300 al mes, con 1 A a 208 V, que no alcanza para este servidor).
@@ -327,7 +327,7 @@ kW garantizados con dos alimentaciones (A y B); si la energía va incluida o apa
 
 ### Lo que cambia con D
 
-El stack es el de las lecciones (vLLM 0.34.0, LiteLLM 1.111.0, Open WebUI 0.13.5, Qdrant 1.20.2, en las zonas de «Seguridad»). Con D cambian cuatro cosas:
+El stack es el de las lecciones (vLLM 0.34.0, LiteLLM 1.111.0, [[open-webui|Open WebUI]] 0.13.5, [[qdrant|Qdrant]] 1.20.2, en las zonas de «Seguridad»). Con D cambian cuatro cosas:
 
 :::profundo Las cuatro cosas que cambian con D
 
@@ -352,7 +352,7 @@ Dónde se rompe: el cliente fantasma pide un platillo real; la sonda no puede pr
 ### El diseño
 
 - **Qué pregunta.** En el índice vive un documento sintético, `PRUEBA-0001`, con la frase «El código de verificación de la sonda es GIRASOL-7» y una ACL propia, `sonda`: la cuenta de la sonda solo ve ese documento. Pregunta por el código; si la respuesta trae `GIRASOL-7` **y** `PRUEBA-0001`, funcionaron la búsqueda con su filtro de permisos, el gateway, el motor y la cita.
-- **Con qué.** [[blackbox-exporter|blackbox_exporter]] (v0.29.1, 2026-10-21, Apache 2.0), el [[exporter]] de Prometheus para sondear desde afuera: hace un POST, revisa el código HTTP y la respuesta con expresiones regulares y expone `probe_success` (1 o 0). Con `stream: false`, hasta 32 tokens y un plazo de 10 s.
+- **Con qué.** [[blackbox-exporter|blackbox_exporter]] (v0.29.1, 2026-10-21, Apache 2.0), el [[exporter]] de [[prometheus|Prometheus]] para sondear desde afuera: hace un POST, revisa el código HTTP y la respuesta con expresiones regulares y expone `probe_success` (1 o 0). Con `stream: false`, hasta 32 tokens y un plazo de 10 s.
 - **Desde dónde.** En la zona de gestión, junto a Prometheus, contra el mismo servicio que arma las preguntas de los abogados; nunca dentro del servidor de modelos, que no vería el gateway ni la búsqueda. No cruza la red de la oficina, igual que el SLA, que la excluye. Open WebUI lleva un sondeo aparte de su página de entrada, solo para el tablero.
 - **Cuánto pesa.** Supuesto: ≈ 1,500 tokens por sonda, ≈ 0.97 s la respuesta en la Server Edition ([herramienta de velocidad](/herramientas/velocidad/?p0=3&p1=rtx-pro-6000-blackwell-server&bits=4.15625&Np=1500&No=32&b=1)) y ≈ 2 % de los tokens de entrada de la hora pico (60 × 1,500 contra 750 × 6,000). Con su propia [[clave-de-api|clave]] se filtra del registro (si no, ≈ 130 mil filas más en 90 días) y de los conteos de calidad.
 
@@ -522,7 +522,7 @@ Lo que **no** mide (el chasis con dos tarjetas, su potencia real) lo responde el
 | El precio sube antes de comprar | B sale más barata | Cotización con vigencia de 10 días; regla «D si cuesta ≤ B» | Quien cotiza |
 | El gateway reparte al azar | El p95 de D sube a ≈ 3.1 s | Reparto por turno o viendo la fila, probado en la semana 4 | TI, con el tablero |
 | Falla una Server Edition | Una sola: p95 ≈ 4.1 s | Garantía con reposición; alerta 4 en `< 2` | TI y proveedor |
-| El examen no pasa ni con 5 fragmentos | Ninguna GPU lo arregla | Revisar chunks, reranker y OCR antes de comprar | Responsable técnico y abogado enlace |
+| El examen no pasa ni con 5 fragmentos | Ninguna GPU lo arregla | Revisar chunks, reranker y [[ocr\|OCR]] antes de comprar | Responsable técnico y abogado enlace |
 | La sonda se cae y nadie se entera | El SLA se cuenta mal | Alerta 8 y el correo de «sigo vivo» | TI |
 | El edificio no deja hacer las obras | No hay cuarto propio | Pedir el permiso en la semana 1; plan B de colocation | Socio y TI |
 
@@ -575,13 +575,13 @@ Todo lo de arriba, en lo que el socio lee y firma.
 
 ## Qué cambiaría si… {What would change if…} [extra]
 
-**…el pico fuera de 3.5** (un día de cierre). Llegan ≈ 0.29 preguntas por segundo, ≈ 8 conversaciones a la vez. La [sizing con pico de 3.5](/herramientas/sizing/?p1=l40s&pk=3.5) pide 4 L40S, y [con la Server Edition](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server&pk=3.5), 2: D lo aguanta, sin repuesto ese día.
+**…el pico fuera de 3.5** (un día de cierre). Llegan ≈ 0.29 preguntas por segundo, ≈ 8 [[concurrencia|conversaciones a la vez]]. La [sizing con pico de 3.5](/herramientas/sizing/?p1=l40s&pk=3.5) pide 4 L40S, y [con la Server Edition](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server&pk=3.5), 2: D lo aguanta, sin repuesto ese día.
 
 **…fueran 300 personas.** ≈ 8.6 conversaciones con L40S y ≈ 8.4 con Server Edition: 5 L40S o 2 Server Edition ([L40S](/herramientas/sizing/?p1=l40s&U=300), [Server Edition](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server&U=300)). Con 400, 6 L40S (no caben en un chasis de 4 ranuras) o todavía 2 Server Edition, ya sin repuesto. La holgura de D compra ese crecimiento.
 
 **…el despacho firmara 3 s de TTFT.** Firmado por el despacho, no bajado por quien vende. A cumple por turno (≈ 2.55 s con red y búsqueda) y es la más barata, pero sin repuesto: con una tarjeta menos, el p95 sube a ≈ 3.2 s y la escritura baja de 20 tokens por segundo. B lo arregla por ≈ US$250 más al mes.
 
-**…se usara tensor parallel en pares de L40S.** Con una cuarta L40S, 2 copias de 2 tarjetas: [Varias GPUs](/varias-gpus/) calcula ≈ 1.34 s de prefill (1.09 de cálculo y 0.25 de PCIe 4.0, con una latencia supuesta). Cumpliría, pero sin NVLink la comunicación es una estimación: se mide si D no llega.
+**…se usara [[tensor-parallel|tensor parallel]] en pares de L40S.** Con una cuarta L40S, 2 copias de 2 tarjetas: [Varias GPUs](/varias-gpus/) calcula ≈ 1.34 s de prefill (1.09 de cálculo y 0.25 de PCIe 4.0, con una latencia supuesta). Cumpliría, pero sin [[nvlink|NVLink]] la comunicación es una estimación: se mide si D no llega.
 
 **…fuera una sola Server Edition con 3 fragmentos.** Con ≈ 3,500 tokens, la [Server Edition sola](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server&Np=3500) lee en ≈ 0.97 s, atiende 11 conversaciones y su p95 simulado baja a ≈ 1.8 s, con una sola fila. Pero 3 fragmentos piden el reranker: con sus 232 ms, la red y la búsqueda, ≈ 2.2 s (≈ 2.07 con el reranker de 97 ms). **No cumple**, y además no tiene repuesto: con 2 personas de TI y un SLA de 99 %, no se recomienda.
 

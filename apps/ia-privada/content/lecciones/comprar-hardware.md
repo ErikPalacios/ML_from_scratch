@@ -7,12 +7,12 @@ sensei: cpu-gpu, maquinas
 ---
 
 :::idea
-Una GPU no se compra sola: se compra **metida en una caja** que le da corriente, aire y una CPU que le mande trabajo. Esa caja decide casi todo lo demás: dónde vive el equipo (una oficina o un rack), qué tarjetas acepta (con ventilador propio o sin él), cuántas caben, quién te lo arma y quién te lo repara. Elegir hardware es leer la hoja de datos en orden (memoria, ancho de banda, cálculo, potencia, formato y software), poner precio por lo que de verdad necesitas, y recordar que el equipo más barato en papel puede ser el que no cabe, no se enfría o no corre tu programa.
+Una [[gpu|GPU]] no se compra sola: se compra **metida en una caja** que le da corriente, aire y una CPU que le mande trabajo. Esa caja decide casi todo lo demás: dónde vive el equipo (una oficina o un rack), qué tarjetas acepta (con ventilador propio o sin él), cuántas caben, quién te lo arma y quién te lo repara. Elegir hardware es leer la hoja de datos en orden (memoria, ancho de banda, cálculo, potencia, formato y software), poner precio por lo que de verdad necesitas, y recordar que el equipo más barato en papel puede ser el que no cabe, no se enfría o no corre tu programa.
 :::
 
 ## Del sizing a una orden de compra {From the sizing to a purchase order}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 personas que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Su modelo candidato es **Qwen3 32B en [[cuantizacion|INT4 de AWQ]]** (≈ 19.32 GB de [[pesos]]). Cada pregunta trae ≈ 6,000 tokens de entrada y la respuesta ≈ 500; el despacho quiere el primer token en **2 s o menos** ([[ttft|TTFT]]) y al menos **20 tokens por segundo** por persona. Su equipo de TI son **2 personas** que saben de redes y Windows y nunca han operado una GPU.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 personas que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Su modelo candidato es **Qwen3 32B en [[cuantizacion|INT4 de AWQ]]** (≈ 19.32 GB de [[pesos]]). Cada pregunta trae ≈ 6,000 [[token|tokens]] de entrada y la respuesta ≈ 500; el despacho quiere el primer token en **2 s o menos** ([[ttft|TTFT]]) y al menos **20 tokens por segundo** por persona. Su equipo de TI son **2 personas** que saben de redes y Windows y nunca han operado una GPU.
 
 El [[sizing]] ya está hecho, con la [herramienta de sizing](/herramientas/sizing/): pide **3 GPUs NVIDIA L40S**. Una sola no basta: leer una pregunta de 6,000 tokens, el [[prefill]], le toma ≈ 2.2–2.4 s, más que el objetivo. Con tres se atienden las ≈ 5.6 conversaciones que hay a la vez en promedio en la hora pico; para que las 8 de diseño vayan todas a 20 tokens por segundo harían falta 4. Ese es el punto de partida.
 
@@ -24,7 +24,7 @@ Y aquí empieza un problema que el sizing no contesta. «3 L40S» no es algo que
 - **Una CPU, RAM y discos** que carguen el modelo, corran el servidor de inferencia y hablen con la red.
 - **Alguien que responda** cuando algo se descomponga.
 
-Antes de seguir, dos cosas que Sensei explica a fondo y aquí solo se recuerdan. Una GPU tiene su propia memoria, la [[vram|VRAM]], y la lee a un [[ancho-de-banda|ancho de banda]] que decide qué tan rápido escribe tokens el [[decode]]; la memoria de las GPUs grandes es HBM, apilada junto al chip. Y una GPU habla con la CPU por **PCIe**, el bus de las ranuras de la tarjeta madre, y con otras GPUs por PCIe o por **NVLink**, un cable propio de NVIDIA mucho más rápido. Lo ves en [CPU y GPU](https://sensei.trueml.app/cpu-gpu/). Qué GPUs se rentan en la nube y a cuánto está en [Máquinas, GPUs y cómo se cobran](https://sensei.trueml.app/maquinas/). Aquí la pregunta es otra: **qué se compra, para tenerlo en casa**.
+Antes de seguir, dos cosas que Sensei explica a fondo y aquí solo se recuerdan. Una GPU tiene su propia memoria, la [[vram|VRAM]], y la lee a un [[ancho-de-banda|ancho de banda]] que decide qué tan rápido escribe tokens el [[decode]]; la memoria de las GPUs grandes es [[hbm|HBM]], apilada junto al chip. Y una GPU habla con la CPU por **PCIe**, el bus de las ranuras de la tarjeta madre, y con otras GPUs por [[pcie|PCIe]] o por **NVLink**, un cable propio de NVIDIA mucho más rápido. Lo ves en [CPU y GPU](https://sensei.trueml.app/cpu-gpu/). Qué GPUs se rentan en la nube y a cuánto está en [Máquinas, GPUs y cómo se cobran](https://sensei.trueml.app/maquinas/). Aquí la pregunta es otra: **qué se compra, para tenerlo en casa**.
 
 :::analogia Comprar un motor no es comprar un coche
 Pedir «3 L40S» es como ir a una agencia y pedir «tres motores V8». Un motor no anda solo: necesita chasis, transmisión, radiador, tanque y alguien que te lo arregle en garantía. Puedes comprar los motores en una refaccionaria y armar el coche en tu cochera, o comprar el coche hecho. Casi nadie arma su coche, y casi nadie debería armar su servidor.
@@ -43,8 +43,8 @@ Una hoja de datos (*datasheet*) de GPU trae decenas de cifras. Para servir un LL
 3. **Cálculo denso en FP16 y FP8, en TFLOPS.** Decide el prefill, y con él el TTFT. Ojo con la cifra de la portada: casi siempre es **con *[[sparsity]]***, el doble de la útil. La densa es la mitad.
 4. **Potencia máxima (TDP), en watts.** Decide la fuente, el enfriamiento y la luz. Va en la siguiente sección.
 5. **Formato.** Tarjeta PCIe de una o dos ranuras, con o sin ventilador, o módulo [[sxm|SXM]] que no se vende suelto.
-6. **Interconexión.** Si la tarjeta tiene NVLink o solo PCIe. Importa cuando un modelo se reparte entre varias GPUs (la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)» lo ve a fondo).
-7. **Formatos de número.** Si calcula en FP8 o en [[fp4|FP4]] con hardware propio. Una GPU sin FP8 no acelera un modelo guardado en FP8.
+6. **Interconexión.** Si la tarjeta tiene [[nvlink|NVLink]] o solo PCIe. Importa cuando un modelo se reparte entre varias GPUs (la lección «[Varias GPUs: tensor y pipeline parallel](/varias-gpus/)» lo ve a fondo).
+7. **Formatos de número.** Si calcula en [[fp8|FP8]] o en [[fp4|FP4]] con hardware propio. Una GPU sin FP8 no acelera un modelo guardado en FP8.
 8. **Software.** CUDA, ROCm o Metal. Tiene su propia sección: puede decidir más que todo lo de arriba.
 
 El [catálogo de hardware](/herramientas/catalogo/) pone las cinco primeras columnas lado a lado para 26 equipos de NVIDIA, AMD y Apple, cada número con su fuente y su fecha. Úsalo como hoja de datos de todas las tarjetas a la vez; aquí no se repite la tabla.
@@ -82,7 +82,7 @@ Dólares por GB de VRAM de ocho opciones, con su ancho de banda al lado. Las má
 Dos advertencias antes de usar estos números. Primero, **son precios de referencia con fecha**, de revendedores y agregadores, no de lista: las GPUs cambian de precio cada pocas semanas (la RTX PRO 6000 salió a ≈ US$8,500 y hoy ronda los US$16,000). Segundo, **no todos son lo mismo**: el precio de una H100 SXM es el de un servidor de 8 entre 8 (incluye CPUs, RAM y chasis), el de una Mac Studio es un equipo entero, y el de una L40S es solo la tarjeta. Comparar la tarjeta sola contra un equipo completo engaña a favor del equipo.
 
 :::calculadora comprar-hardware-precio
-Empieza con la L40S y 144 GB, lo que dan las 3 del despacho: 3 tarjetas, ≈ US$27,015. Cambia a la RTX PRO 6000 (precio y cifras de la Workstation Edition, la de gpus.json): bastan 2 tarjetas para 192 GB, ≈ US$5,783 más que las 3 L40S, y el prefill del despacho baja de 2 s. La tabla de abajo ordena todas las GPUs de gpus.json que tienen precio, de la más barata a la más cara por GB.
+Empieza con la L40S y 144 GB, lo que dan las 3 del despacho: 3 tarjetas, ≈ US$27,015. Cambia a la RTX PRO 6000 (precio y cifras de la Workstation Edition; la Server Edition es otra fila de la tabla): bastan 2 tarjetas para 192 GB, ≈ US$5,783 más que las 3 L40S, y el prefill del despacho baja de 2 s. La tabla de abajo ordena todas las GPUs de gpus.json que tienen precio, de la más barata a la más cara por GB.
 :::
 
 La calculadora también da el prefill de una pregunta del despacho en cada tarjeta, con la cuenta que verás en la sección de alternativas. Fíjate en que la columna más barata por GB casi nunca es la más rápida: son dos compras distintas.
@@ -118,7 +118,7 @@ Carga, \(u\) | 950 ÷ 1,600 | ≈ 0.59
 = Con dos tarjetas de 600 W la fuente queda al 97 %: un pico de consumo puede dispararla y apagar el equipo. Por eso existe la Max-Q de 300 W, pensada para meter varias en una torre.
 :::
 
-La Max-Q tiene la misma memoria (96 GB) y el mismo ancho de banda; pierde algo de cálculo: 438.9 TFLOPS densos en FP16 contra 503.8 de la Workstation Edition, según el whitepaper de NVIDIA (los dos en gpus.json). Para un decode que espera a la memoria, casi no se nota; en el prefill, ≈ 13 % menos.
+La Max-Q tiene la misma memoria (96 GB) y el mismo ancho de banda; pierde algo de cálculo: 438.9 [[pico-de-calculo|TFLOPS]] densos en FP16 contra 503.8 de la Workstation Edition, según el whitepaper de NVIDIA (los dos en gpus.json). Para un decode que espera a la memoria, casi no se nota; en el prefill, ≈ 13 % menos.
 
 ### Quién mueve el aire
 
@@ -139,7 +139,7 @@ La L40S es pasiva: su hoja de NVIDIA lo dice con esa palabra. Una L40S en una to
 Las tres traen 96 GB (fichas de NVIDIA, noviembre de 2026). Pedir «una RTX PRO 6000» sin decir cuál es pedir mal: la Server Edition en una torre se sobrecalienta, y la Workstation Edition no está hecha para el flujo de aire de un chasis de rack.
 
 :::ojo
-La tarjeta que va en el servidor del despacho es la **Server Edition**, pero el precio de gpus.json y del catálogo es el de la **Workstation Edition**, la tarjeta de torre; la Server Edition tiene su propia ficha, sin precio. La página de NVIDIA de la Server Edition (noviembre de 2026) da **1,597 GB/s**, ≈ 11 % menos ancho de banda que la Workstation, y «1 PFLOP» en FP16 sin decir si es con *sparsity*; como coincide con la cifra con *sparsity* de la Workstation (1,007.6 TFLOPS), su cálculo denso sería el mismo, ≈ 500 TFLOPS. Su potencia se configura entre 400 y 600 W, y existe una variante con [[enfriamiento-liquido|enfriamiento líquido]] de una sola ranura. En esta lección, cuando una cuenta usa «la PRO 6000», dice cuál.
+La tarjeta que va en el servidor del despacho es la **Server Edition**, pero el precio de la fila «RTX PRO 6000 Blackwell» de gpus.json y del catálogo es el de la **Workstation Edition**, la tarjeta de torre; la Server Edition tiene su propia ficha, con un precio de reventa de US$17,158.99 por tarjeta (CDW, sin existencias, 2026-11-26) que no es de lista de NVIDIA. La página de NVIDIA de la Server Edition (noviembre de 2026) da **1,597 GB/s**, ≈ 11 % menos ancho de banda que la Workstation, y «1 PFLOP» en FP16 sin decir si es con *sparsity*; como coincide con la cifra con *sparsity* de la Workstation (1,007.6 TFLOPS), su cálculo denso sería el mismo, ≈ 500 TFLOPS. Su potencia se configura entre 400 y 600 W, y existe una variante con [[enfriamiento-liquido|enfriamiento líquido]] de una sola ranura. En esta lección, cuando una cuenta usa «la PRO 6000», dice cuál.
 :::
 
 ## La escalera: workstation y servidor de rack {The ladder: workstation and rack server}
@@ -169,7 +169,7 @@ Ejemplos con sus fichas oficiales:
 - **Supermicro SYS-221GE-NR** (2U, 2 CPUs Xeon de Intel): hasta 4 GPUs de doble ancho, entre ellas L40S, H100 y H100 NVL; 3 fuentes de 2,000 W redundantes; insignia de sistema certificado por NVIDIA.
 - **Dell PowerEdge R760xa** (2U, 2 Xeon): hasta 4 GPUs de doble ancho; fuentes de 2,400 o 2,800 W; sin precio publicado.
 - **Supermicro SYS-421GE-TNRT** (4U): hasta 10 GPUs de doble ancho, entre ellas la L40S; 4 fuentes de 2,700 W redundantes.
-- **Exxact TensorEX 4U con 4 L40S** (2 CPUs AMD EPYC 9124, 384 GB de RAM): US$76,101.30, el único servidor de L40S con precio verificado en el catálogo (lo calculas en la sección de tarjetas sueltas).
+- **Exxact TensorEX 4U con 4 L40S** (2 CPUs AMD EPYC 9124, 384 GB de RAM): US$76,101.30, uno de los dos servidores de L40S con precio en el catálogo, calculado a partir del configurador (lo ves en la sección de tarjetas sueltas).
 - **HPE ProLiant DL380a Gen12** (4U, Xeon 6): hasta 8 RTX PRO 6000 Server Edition, con aire o con [[enfriamiento-liquido|enfriamiento líquido]] directo.
 
 Un servidor de rack trae cosas que una torre no: **[[fuente-redundante|fuentes redundantes]]** (dos o más fuentes, de modo que si una falla las otras cargan con todo y el equipo sigue), ventiladores fuertes para las tarjetas pasivas, y una **[[bmc|tarjeta de gestión remota]]**, un pequeño computador propio que deja prender, apagar y ver el equipo por la red aunque el sistema operativo esté colgado. Las dos ideas se ven a fondo en la lección «[El cuarto: energía, enfriamiento y red](/el-cuarto/)».
@@ -241,7 +241,7 @@ NVIDIA vende aparte un paquete de software con soporte, **NVIDIA AI Enterprise**
 
 Tres detalles. La prueba gratis de 90 días **exige un servidor certificado**. La H100 NVL (y la H100 PCIe, la H200 NVL y la A800 PCIe, según la página de precios) **trae la suscripción de 5 años incluida**, que se activa con el número de serie de la GPU. Y para la L40S y la RTX PRO 6000 no se encontró que venga incluida.
 
-Para el despacho, la cuenta asusta: 3 L40S × US$18,000 = **US$54,000 en 5 años**, casi lo mismo que el servidor. Pero no es obligatoria: el driver de NVIDIA y CUDA se descargan sin costo, y un servidor de inferencia de código abierto como vLLM corre sin esa licencia. Lo que compras con ella es soporte y software mantenido, no el permiso de usar la GPU.
+Para el despacho, la cuenta asusta: 3 L40S × US$18,000 = **US$54,000 en 5 años**, casi lo mismo que el servidor. Pero no es obligatoria: el driver de NVIDIA y CUDA se descargan sin costo, y un servidor de inferencia de código abierto como [[vllm|vLLM]] corre sin esa licencia. Lo que compras con ella es soporte y software mantenido, no el permiso de usar la GPU.
 :::
 
 ## Tarjetas sueltas o servidor armado: la cuenta {Loose cards or a built server: the math}
@@ -288,7 +288,7 @@ Las fichas de los servidores de 2U y 4U aceptan 4 o más tarjetas, y el despacho
 
 Una GPU sin el software que la sabe usar es un calentador caro. Este es el punto donde más se equivocan las compras guiadas por la tabla de precios.
 
-[[cuda|CUDA]] es la plataforma de NVIDIA para programar sus GPUs, desde 2007: compilador, *runtime* y bibliotecas (cuBLAS, cuDNN, NCCL, TensorRT). Lo ves a fondo en [CPU y GPU](https://sensei.trueml.app/cpu-gpu/). Lo que importa para comprar: **casi todo el software de inferencia se escribe primero para CUDA**. vLLM, SGLang y TensorRT-LLM tienen sus mejores *kernels* (las rutinas que corren en la GPU) en CUDA; un formato nuevo de cuantización suele llegar primero a CUDA; los ejemplos, los errores resueltos en internet y la gente que sabe operar una GPU, también. Comprar NVIDIA es comprar el camino más transitado.
+[[cuda|CUDA]] es la plataforma de NVIDIA para programar sus GPUs, desde 2007: compilador, *runtime* y bibliotecas (cuBLAS, cuDNN, [[nccl|NCCL]], TensorRT). Lo ves a fondo en [CPU y GPU](https://sensei.trueml.app/cpu-gpu/). Lo que importa para comprar: **casi todo el software de inferencia se escribe primero para CUDA**. vLLM, [[sglang|SGLang]] y [[tensorrt-llm|TensorRT-LLM]] tienen sus mejores *kernels* (las rutinas que corren en la GPU) en CUDA; un formato nuevo de cuantización suele llegar primero a CUDA; los ejemplos, los errores resueltos en internet y la gente que sabe operar una GPU, también. Comprar NVIDIA es comprar el camino más transitado.
 
 [[rocm|ROCm]] es la plataforma equivalente de AMD, de código abierto. Funciona, y con las Instinct grandes (MI300X y sucesoras) hay despliegues serios. Pero el camino es más estrecho, y hay que mirarlo antes de comprar:
 
@@ -298,7 +298,7 @@ Una GPU sin el software que la sabe usar es un calentador caro. Este es el punto
 
 ROCm cambia de versión cada pocos meses, y sus páginas no siempre se actualizan juntas: el 25 de noviembre de 2026 la página de requisitos del sistema todavía hablaba de la 7.14.0 mientras las notas de versión y la matriz ya iban en la 10.2.0. La regla no es aprenderse un número: **antes de comprar una GPU de AMD, abre la matriz de compatibilidad de la versión que vas a instalar y busca tu tarjeta, tu sistema operativo y tu servidor de inferencia en la misma fila**.
 
-[[mlx|MLX]] es el marco de Apple para sus chips: una biblioteca de arreglos con una API de Python parecida a NumPy, que aprovecha que en una Mac la CPU y la GPU comparten la memoria (sin copiar datos de una a otra). Junto con llama.cpp, que usa Metal (la interfaz gráfica de Apple), es como se corren LLMs en una Mac. Lo que **no** hay en una Mac: CUDA, ni el vLLM oficial de GPU. vLLM tiene un soporte experimental para macOS que solo usa la CPU; para la GPU existe un complemento de la comunidad («vllm-metal») sobre MLX.
+[[mlx|MLX]] es el marco de Apple para sus chips: una biblioteca de arreglos con una API de Python parecida a NumPy, que aprovecha que en una Mac la CPU y la GPU comparten la memoria (sin copiar datos de una a otra). Junto con [[llama-cpp|llama.cpp]], que usa Metal (la interfaz gráfica de Apple), es como se corren LLMs en una Mac. Lo que **no** hay en una Mac: CUDA, ni el vLLM oficial de GPU. vLLM tiene un soporte experimental para macOS que solo usa la CPU; para la GPU existe un complemento de la comunidad («vllm-metal») sobre MLX.
 
 :::analogia Comprar un coche eléctrico antes de que haya cargadores
 Un coche eléctrico puede ser mejor que uno de gasolina en todo, y aun así no servirte si en tu carretera no hay dónde cargarlo. CUDA son las gasolineras de cada esquina; ROCm, una red de cargadores que crece y que ya cubre las autopistas principales; MLX, el cargador de tu casa: perfecto para ti, inútil para una flotilla.
@@ -307,7 +307,7 @@ Dónde se rompe: los cargadores no dependen de ti, pero el software sí puedes p
 :::
 
 :::ojo
-La pregunta no es «¿corre en AMD?», es «¿corre **mi** modelo, en **mi** formato de cuantización, con **mi** servidor de inferencia, a la velocidad que necesito, en esta tarjeta?». El despacho usa INT4 de [[awq|AWQ]] en vLLM: hay que comprobar esa combinación exacta en la GPU que se vaya a comprar.
+La pregunta no es «¿corre en AMD?», es «¿corre **mi** modelo, en **mi** formato de cuantización, con **mi** servidor de inferencia, a la velocidad que necesito, en esta tarjeta?». El despacho usa [[int4|INT4]] de [[awq|AWQ]] en vLLM: hay que comprobar esa combinación exacta en la GPU que se vaya a comprar.
 :::
 
 ## Las alternativas, una por una {The alternatives, one by one}
@@ -336,7 +336,7 @@ H100 PCIe, \(t_{pre}\) // \(F\) = 756.5 TFLOPS | 3.93 × 10¹⁴ ÷ (0.5 × 756.
 
 Es la tarjeta que más cambia la decisión del despacho. La Workstation Edition, la de gpus.json, trae 96 GB, 1,792 GB/s, 503.8 TFLOPS en FP16 y [[fp4|FP4]] con hardware propio, a ≈ US$16,399. Con la herramienta de sizing y los números del despacho, **una sola** aguanta ≈ 7 conversaciones a 20 tokens por segundo con un TTFT de ≈ 1.7 s, y el despacho tiene ≈ 5.6 a la vez: la herramienta pide 1 GPU, donde con L40S pide 3. La que va en el rack es la Server Edition: con sus 1,597 GB/s y ≈ 500 TFLOPS, la misma herramienta da ≈ 6 conversaciones por tarjeta y el mismo TTFT, ≈ 1.7 s, y sigue pidiendo 1. Para las 8 de diseño, y para tener una de repuesto, serían 2 de cualquiera de las dos.
 
-Las cautelas son tres. La Server Edition no tiene precio publicado en el catálogo: el de US$16,399 es de la Workstation, y la de rack hay que cotizarla. Las cifras de cálculo salen de NVIDIA (el whitepaper de la Workstation y la página de la Server Edition), no de una medición con el modelo del despacho. Y la arquitectura es más nueva que la de la L40S: hay que comprobar que el formato y el servidor de inferencia del despacho le saquen todo. Por eso es **una alternativa para el piloto**, no una compra a ciegas: gpus.json trae una renta de ≈ US$2.69 por hora en RunPod, así que el despacho puede medirla una semana antes de decidir.
+Las cautelas son tres. La Server Edition solo tiene un precio de reventa en el catálogo (US$17,158.99 en CDW, sin existencias, 2026-11-26): el de US$16,399 es de la Workstation, y la de rack hay que cotizarla. Las cifras de cálculo salen de NVIDIA (el whitepaper de la Workstation y la página de la Server Edition), no de una medición con el modelo del despacho. Y la arquitectura es más nueva que la de la L40S: hay que comprobar que el formato y el servidor de inferencia del despacho le saquen todo. Por eso es **una alternativa para el piloto**, no una compra a ciegas: gpus.json trae una renta de ≈ US$2.69 por hora en RunPod, así que el despacho puede medirla una semana antes de decidir.
 
 ### H100 PCIe, H100 NVL y H200
 
@@ -402,13 +402,13 @@ Las preguntas que el despacho debe hacer, por escrito, antes de comprar:
 2. ¿Las GPUs las cubre el integrador o hay que reclamarle al fabricante?
 3. ¿Mandan la pieza antes (*cross-ship*) o hay que enviar la descompuesta primero?
 4. ¿Hay técnico en sitio en la Ciudad de México, o el equipo viaja?
-5. ¿La garantía sigue vigente si el equipo se importa? (La importación y la aduana las ve la lección «[Cotizar, proponer y dar soporte](/cotizar/)».)
+5. ¿La garantía sigue vigente si el equipo se importa? (La [[importacion|importación]] y la aduana las ve la lección «[Cotizar, proponer y dar soporte](/cotizar/)».)
 
 ### El tiempo de entrega
 
 El [[tiempo-de-entrega|tiempo de entrega]] de una GPU depende de cuál. Para los sistemas más grandes de 2026 ha sido de muchos meses: un artículo que cita el reporte trimestral de NVIDIA de abril de 2026 dice que la empresa «ha experimentado» plazos extendidos de más de 12 meses, y que la capacidad de sistemas Blackwell grandes estaba reservada hasta mediados de año. En el otro extremo, el 25 de noviembre de 2026 la tienda de Supermicro mostraba un servidor de 4U con 4 RTX PRO 6000 «en stock» y con envío en 24 horas. Las tarjetas PCIe de un escalón abajo se consiguen; las placas HGX de la generación más nueva se esperan.
 
-Para el despacho, el tiempo de entrega no frena el proyecto: la prueba piloto corre en una GPU rentada, y puede seguir rentada mientras llega el equipo. Tres L40S rentadas a US$1.09 la hora cada una (la más barata de gpus.json) cuestan ≈ US$2,387 al mes las 730 horas: un puente caro si dura un año, barato si dura seis semanas.
+Para el despacho, el tiempo de entrega no frena el proyecto: la [[prueba-piloto|prueba piloto]] corre en una GPU rentada, y puede seguir rentada mientras llega el equipo. Tres L40S rentadas a US$1.09 la hora cada una (la más barata de gpus.json) cuestan ≈ US$2,387 al mes las 730 horas: un puente caro si dura un año, barato si dura seis semanas.
 
 :::profundo Refacciones y segunda mano
 Además de las GPUs, en un servidor fallan las piezas que se mueven o se desgastan: ventiladores, fuentes y discos. Con [[fuente-redundante|fuentes redundantes]] y un par de discos en espejo, una falla no tumba el servicio, pero hay que reponer la pieza. Un equipo de TI chico debería tener **en el cuarto** una fuente y un ventilador de repuesto, o un contrato que los traiga al día siguiente.
@@ -433,11 +433,11 @@ La decisión, con sus razones:
 1. **Un servidor de rack, no una torre.** El servicio es para 200 personas, todos los días, en un cuarto de TI: necesita [[fuente-redundante|fuentes redundantes]], gestión remota y el flujo de aire que piden las tarjetas pasivas. Una torre es para un equipo de desarrollo, no para un servicio.
 2. **Un servidor de 2U o 4U con al menos 4 ranuras de doble ancho, certificado por NVIDIA y armado por un integrador.** Las 2 personas de TI no han operado una GPU: el equipo debe llegar probado, con una sola garantía y alguien que conteste. Comprar las tarjetas sueltas no ahorra.
 3. **NVIDIA, por el software.** El despacho sirve Qwen3 32B en INT4 de [[awq|AWQ]] con vLLM; el camino más transitado para esa combinación es CUDA. AMD tendría sentido con un modelo mucho más grande y alguien en el equipo que ya opere ROCm.
-4. **Dos cotizaciones para las tarjetas, y que decida el piloto.** Una con 3 L40S y la cuarta ranura libre (≈ US$67,191 en el configurador de Exxact; el sizing de la ficha). Otra con 2 RTX PRO 6000 Server Edition, la variante pasiva para rack, que en la cuenta cumple el TTFT de 2 s que la L40S no cumple y trae 192 GB en vez de 144 (su precio no está en el catálogo: se cotiza). La PRO 6000 se renta: una semana del piloto en ella dice si la cuenta se cumple con el modelo y el examen del despacho.
+4. **Dos cotizaciones para las tarjetas, y que decida el piloto.** Una con 3 L40S y la cuarta ranura libre (≈ US$67,191 en el configurador de Exxact; el sizing de la ficha). Otra con 2 RTX PRO 6000 Server Edition, la variante pasiva para rack, que en la cuenta cumple el TTFT de 2 s que la L40S no cumple y trae 192 GB en vez de 144 (US$17,158.99 por tarjeta en CDW, sin existencias, y ≈ US$74,779 estimados para el servidor con 2 en el catálogo: se cotiza). La PRO 6000 se renta: una semana del piloto en ella dice si la cuenta se cumple con el modelo y el examen del despacho.
 5. **Garantía de piezas por escrito.** Al menos 3 años de piezas en las GPUs y las fuentes, o un contrato que lo cubra, y una fuente y un ventilador de repuesto en el cuarto.
 6. **La licencia de software, opcional.** NVIDIA AI Enterprise cuesta US$18,000 por GPU por 5 años; el despacho puede empezar con el software de código abierto y comprarla si necesita soporte del fabricante.
 
-Lo que falta para cerrar la compra ya no es de esta lección: si el cuarto de TI aguanta la potencia y el calor del servidor (lección «[El cuarto: energía, enfriamiento y red](/el-cuarto/)»), cuánto cuesta al año con luz, personas y depreciación ([[tco|TCO]], en la herramienta [API, nube o servidor propio](/herramientas/tco/)), y cómo se cotiza, se importa y se le da soporte («[Cotizar, proponer y dar soporte](/cotizar/)»).
+Lo que falta para cerrar la compra ya no es de esta lección: si el cuarto de TI aguanta la potencia y el calor del servidor (lección «[El cuarto: energía, enfriamiento y red](/el-cuarto/)»), cuánto cuesta al año con luz, personas y [[depreciacion|depreciación]] ([[tco|TCO]], en la herramienta [API, nube o servidor propio](/herramientas/tco/)), y cómo se cotiza, se importa y se le da soporte («[Cotizar, proponer y dar soporte](/cotizar/)»).
 
 ## Errores comunes {Common mistakes}
 
@@ -485,7 +485,7 @@ FLOPs: 2 × 32.762 × 10⁹ × 6,000 ≈ 3.93 × 10¹⁴. RTX 5090: 3.93 × 10¹
 ? [reto] El servidor del despacho tarda 12 semanas en llegar. El piloto terminó y los abogados ya lo usan en 3 L40S rentadas a US$1.09 la hora cada una. ¿Cuánto cuesta el puente, y qué fracción del servidor de US$67,191.30 es? ¿Y si tardara 12 meses?
 12 semanas ≈ 12 × 7 × 24 = 2,016 horas; 3 × 1.09 × 2,016 ≈ **US$6,592**, ≈ **9.8 %** del servidor. 12 meses: 3 × 1.09 × 730 × 12 ≈ **US$28,646**, ≈ 43 % del servidor. Con plazos cortos, rentar mientras llega es barato; con plazos de un año, el tiempo de entrega pesa en la decisión y conviene elegir un equipo que esté en stock.
 ? [reto] Con la herramienta de sizing, una RTX PRO 6000 Workstation atiende ≈ 7 conversaciones del despacho a 20 tokens por segundo, una Server Edition ≈ 6 y una L40S ≈ 2. Compara el costo de las tarjetas para cubrir las 8 conversaciones de diseño, con los precios de gpus.json (US$16,399 la PRO 6000 Workstation, US$9,005 la L40S). ¿Qué falta en la cuenta para decidir?
-PRO 6000: ⌈8 ÷ 7⌉ = **2 tarjetas**, y con la Server Edition ⌈8 ÷ 6⌉ = 2 también; 2 × 16,399 = **US$32,798**. L40S: ⌈8 ÷ 2⌉ = **4 tarjetas** = 4 × 9,005 = **US$36,020**. La PRO 6000 sale ≈ US$3,222 más barata en tarjetas, con TTFT bajo 2 s y la misma memoria (192 GB en los dos casos). Falta: el precio real de la **Server Edition** (el de gpus.json es de la Workstation), el del servidor que la acepte, que el formato y el servidor de inferencia del despacho le saquen su cálculo (se mide en el piloto), la garantía y el tiempo de entrega. La cuenta dice qué cotizar, no qué comprar.
+PRO 6000: ⌈8 ÷ 7⌉ = **2 tarjetas**, y con la Server Edition ⌈8 ÷ 6⌉ = 2 también; 2 × 16,399 = **US$32,798**. L40S: ⌈8 ÷ 2⌉ = **4 tarjetas** = 4 × 9,005 = **US$36,020**. La PRO 6000 sale ≈ US$3,222 más barata en tarjetas, con TTFT bajo 2 s y la misma memoria (192 GB en los dos casos). Falta: el precio real de la **Server Edition** (la cuenta usó el de la Workstation; el de reventa de la Server Edition en gpus.json es US$17,158.99), el del servidor que la acepte, que el formato y el servidor de inferencia del despacho le saquen su cálculo (se mide en el piloto), la garantía y el tiempo de entrega. La cuenta dice qué cotizar, no qué comprar.
 :::
 
 ## Lo que sigue {What comes next}
@@ -500,7 +500,7 @@ PRO 6000: ⌈8 ÷ 7⌉ = **2 tarjetas**, y con la Server Edition ⌈8 ÷ 6⌉ = 
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-workstation servidor-gpu unidad-de-rack tdp tarjeta-pasiva hgx oam integrador oem sistema-certificado cuda rocm mlx garantia-de-hardware
+workstation servidor-gpu unidad-de-rack tdp tarjeta-pasiva pcie hgx oam integrador oem sistema-certificado cuda rocm mlx garantia-de-hardware
 :::
 
 ## Chequeo {Check}

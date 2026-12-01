@@ -210,7 +210,7 @@
       "id": "pesos",
       "dato": "Pesos del modelo base",
       "valor": "≈ 30.32 GB en FP8; ≈ 18.20 GB en INT4 de AWQ",
-      "unidad": "GB",
+      "unidad": "",
       "nota": "Herramienta de VRAM con P = 27.78, E = 2.543 (las tablas se quedan en 16 bits)."
     },
     {
@@ -236,7 +236,7 @@
       "id": "prefill",
       "dato": "Prefill de un resumen, sin fila",
       "valor": "12,000 tokens: 1.39 s en una Server Edition (FP8) y 3.84 s en una L40S (INT4 de AWQ); 30,000 tokens: 3.69 s y 10.19 s",
-      "unidad": "s",
+      "unidad": "",
       "nota": "Herramienta de velocidad. Con AWQ el prefill corre en FP16 (362 TFLOPS densos en la L40S); en FP8, en los tensores de FP8 (≈ 1,000 TFLOPS derivados en la Server Edition, gpus.json)."
     },
     {
@@ -274,7 +274,7 @@
       "id": "compra",
       "dato": "Compra del servidor",
       "valor": "≈ US$74,779 con 2 Server Edition; US$76,101.30 con 4 L40S (en INT4 o en 2 pares)",
-      "unidad": "US$, sin impuestos",
+      "unidad": "",
       "nota": "Base del Exxact TensorEX 4U de equipos.json, US$40,461.30 (2026-11-25), + 2 × US$17,159 (la Server Edition en CDW, EE. UU., 2026-11-26, «backordered»: el precio que encontró el caso del despacho; no tiene precio de lista) o + 4 × US$8,910 (el adicional de Exxact por L40S). Que el chasis base acepte la Server Edition sin otra placa se confirma con el integrador."
     },
     {
@@ -437,7 +437,7 @@
       "id": "costo_resumen",
       "dato": "Costo por resumen",
       "valor": "≈ MXN 1.96",
-      "unidad": "MXN por resumen",
+      "unidad": "",
       "nota": "61,155 ÷ 31,200 resúmenes al mes (1,200 × 26 días). La API de Qwen3 32B de DeepInfra (apis.json, 2026-11-25) haría el mismo trabajo (≈ 393 millones de tokens al mes) por ≈ US$35 al mes, ≈ 88 veces menos, pero los datos saldrían de la red: no es opción."
     },
     {

@@ -5,7 +5,8 @@
     { "label": "LLM por API (precios con fecha y fuente)", "datos": "apis", "inicial": "anthropic-haiku-5-5", "campos": { "pi": "usd_millon_entrada", "po": "usd_millon_salida" } },
     { "label": "Transcripción por API (consultado 2026-11-27)", "inicial": 0, "opciones": [
       { "label": "OpenAI gpt-4o-transcribe · US$0.006 por minuto", "valores": { "pa": 0.006 }, "nota": "Página de precios de OpenAI, consultada 2026-11-27. El mismo precio que su Whisper." },
-      { "label": "OpenAI gpt-4o-mini-transcribe · US$0.003 por minuto", "valores": { "pa": 0.003 }, "nota": "Página de precios de OpenAI, consultada 2026-11-27." },
+      { "label": "OpenAI gpt-4o-mini-transcribe · US$0.003 por minuto", "valores": { "pa": 0.003 }, "nota": "Página de precios de OpenAI, consultada 2026-11-27. Este y el de arriba se apagan el 26-feb-2027 (página de deprecaciones de OpenAI, 2026-12-01)." },
+      { "label": "OpenAI gpt-transcribe (el reemplazo) · US$0.0045 por minuto", "valores": { "pa": 0.0045 }, "nota": "Páginas de precios y de deprecaciones de OpenAI, consultadas 2026-12-01." },
       { "label": "AWS Transcribe por lotes · US$0.006 por minuto (ejemplo de su página)", "valores": { "pa": 0.006 }, "nota": "El ejemplo de la página de precios de AWS (Virginia), consultada 2026-11-27; la tabla de tramos no se pudo leer." }
     ] }
   ],

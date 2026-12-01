@@ -4,15 +4,16 @@ en: Multiple GPUs: tensor and pipeline parallel
 subtitulo: Las cuatro formas de usar varias GPUs para servir un LLM (réplicas, tensor parallel, pipeline parallel y expert parallel), qué se pasan las GPUs en cada una y cuánto tarda, y cómo se decide entre ellas cuando el enlace entre tarjetas es PCIe y no NVLink.
 pregunta: El despacho tiene 3 L40S. ¿Pone una copia del modelo en cada una o reparte un solo modelo entre las tres? ¿Y si mañana quiere Llama 3.3 70B, que no cabe en una sola?
 sensei: cpu-gpu, flops, llms, percentiles, unidades
+atlas: llm-decoder
 ---
 
 :::idea
-Hay dos maneras de usar varias GPUs. Si el modelo **cabe** en una, se pone una copia completa en cada GPU y un balanceador reparte las preguntas: las GPUs no se hablan y la capacidad crece en línea recta. Si **no cabe**, o si una sola pregunta tiene que ir más rápido, el modelo se parte: por matrices (*tensor parallel*), por capas (*pipeline parallel*) o por expertos (*expert parallel*). Partirlo obliga a las GPUs a pasarse resultados en cada token, y entonces el cable entre ellas, PCIe o NVLink, entra en la cuenta. La pregunta que decide no es «¿cuántas GPUs tengo?», sino «¿qué tiene que viajar entre ellas, cuántas veces por token y por qué cable?».
+Hay dos maneras de usar varias [[gpu|GPUs]]. Si el modelo **cabe** en una, se pone una copia completa en cada GPU y un balanceador reparte las preguntas: las GPUs no se hablan y la capacidad crece en línea recta. Si **no cabe**, o si una sola pregunta tiene que ir más rápido, el modelo se parte: por matrices (*tensor parallel*), por capas (*pipeline parallel*) o por expertos (*expert parallel*). Partirlo obliga a las GPUs a pasarse resultados en cada [[token|token]], y entonces el cable entre ellas, [[pcie|PCIe]] o [[nvlink|NVLink]], entra en la cuenta. La pregunta que decide no es «¿cuántas GPUs tengo?», sino «¿qué tiene que viajar entre ellas, cuántas veces por token y por qué cable?».
 :::
 
 ## Por qué repartir un modelo entre GPUs {Why split a model across GPUs}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un documento salga de su red. Lo usarían **200 abogados y asistentes**. Su modelo es **Qwen3 32B en [[cuantizacion|INT4 de AWQ]]**, con [[pesos]] de ≈ **19.32 GB**. Cada pregunta trae ≈ **6,000 tokens** de entrada y la respuesta ≈ 500, en un [[contexto]] de hasta **8,192**. Pide el primer token en **2 s o menos** (en el p95) y al menos **20 tokens por segundo** por persona. El cálculo de capacidad (la [herramienta de sizing](/herramientas/sizing/)) dio **3 NVIDIA L40S** de 48 GB. Todos los números del despacho son supuestos del ejemplo.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un documento salga de su red. Lo usarían **200 abogados y asistentes**. Su modelo es **Qwen3 32B en [[cuantizacion|INT4 de AWQ]]**, con [[pesos]] de ≈ **19.32 GB**. Cada pregunta trae ≈ **6,000 tokens** de entrada y la respuesta ≈ 500, en un [[contexto]] de hasta **8,192**. Pide el primer token en **2 s o menos** (en el p95) y al menos **20 tokens por segundo** por persona. El cálculo de capacidad (la [herramienta de sizing](/herramientas/sizing/)) dio **3 NVIDIA L40S** de 48 GB. Todos los números del despacho son supuestos del ejemplo.
 
 ¿Se pone una copia del modelo en cada L40S, o se reparte un solo modelo entre las tres? ¿Y si mañana el despacho quiere Llama 3.3 70B, que no cabe en una sola tarjeta?
 
@@ -23,8 +24,8 @@ Antes de seguir, dos cosas que Sensei explica a fondo y aquí solo se recuerdan:
 
 ### Tres razones para usar más de una GPU
 
-1. **El modelo no cabe.** Llama 3.3 70B en INT4 pesa ≈ 39.77 GB. Una L40S tiene 48 GB; con el margen de 10 % le quedan 43.2 útiles, y 2 se van en el programa que sirve el modelo. Los pesos entran, pero sobran 1.43 GB: no alcanza ni para una conversación de 8,192 tokens (2.68 GB). No hay forma de servirlo en una sola.
-2. **Se quiere atender a más gente.** Una L40S atiende bien a unas pocas conversaciones a la vez; el despacho tiene en promedio ≈ 5.6 en la hora pico. Hacen falta más GPUs para más conversaciones.
+1. **El modelo no cabe.** Llama 3.3 70B en [[int4|INT4]] pesa ≈ 39.77 GB. Una L40S tiene 48 GB; con el margen de 10 % le quedan 43.2 útiles, y 2 se van en el programa que sirve el modelo. Los pesos entran, pero sobran 1.43 GB: no alcanza ni para una conversación de 8,192 tokens (2.68 GB). No hay forma de servirlo en una sola.
+2. **Se quiere atender a más gente.** Una L40S atiende bien a unas pocas [[concurrencia|conversaciones a la vez]]; el despacho tiene en promedio ≈ 5.6 en la hora pico. Hacen falta más GPUs para más conversaciones.
 3. **Se quiere que cada pregunta vaya más rápido.** Una sola L40S tarda ≈ 2.2 s en el prefill de 6,000 tokens. Si dos GPUs se reparten ese trabajo, cada pregunta tardaría menos.
 
 Cada razón pide una forma distinta de repartir. Al tema se le llama [[paralelismo]] (*parallelism*): varias GPUs trabajando a la vez para servir un modelo.
@@ -211,7 +212,7 @@ Para \(α\) **no hay una medición publicada** con L40S por PCIe que se pueda ci
 
 ## Cuántos bytes viajan por token {How many bytes travel per token}
 
-Ya se puede contar. En el decode, cada all-reduce suma el *hidden state* de cada conversación del batch: \(h\) números en 16 bits (2 bytes cada uno). La cuantización de [[awq|AWQ]] solo cambia cómo se guardan los pesos: lo que viaja entre GPUs, las activaciones, sigue en 16 bits.
+Ya se puede contar. En el decode, cada all-reduce suma el *hidden state* de cada conversación del [[batch|batch]]: \(h\) números en 16 bits (2 bytes cada uno). La cuantización de [[awq|AWQ]] solo cambia cómo se guardan los pesos: lo que viaja entre GPUs, las activaciones, sigue en 16 bits.
 
 :::formula La comunicación de tensor parallel en un paso de decode
 N_{AR} = b × h × 2
@@ -293,7 +294,7 @@ La forma de la curva de NVIDIA coincide con la cuenta de la sección anterior: c
 
 La documentación de vLLM (consultada el 2026-11-26) da una regla general: si el modelo cabe en una GPU, probablemente no hace falta repartir; si no cabe pero cabe en un servidor, tensor parallel con todas sus GPUs; si no cabe en un servidor, tensor parallel dentro de cada servidor y pipeline parallel entre servidores.
 
-Y tiene una nota que nombra justo a la L40S. Está dentro del caso en que el número de GPUs no divide bien el modelo: ahí sugiere pipeline parallel, que admite repartos disparejos, y agrega que si las GPUs del servidor no tienen NVLink (pone de ejemplo la L40S), conviene pipeline parallel en vez de tensor parallel, «para más [[throughput-de-tokens|throughput]] (tokens por segundo en total) y menos sobrecarga de comunicación». Dos matices: la nota **no trae una medición**, y habla de throughput, no de lo que tarda una pregunta. Úsala como lo que es, una recomendación del equipo de vLLM, y no la estires a «tensor parallel por PCIe siempre pierde». La prueba del foro, con todas sus limitaciones, encontró lo contrario con dos L40S.
+Y tiene una nota que nombra justo a la L40S. Está dentro del caso en que el número de GPUs no divide bien el modelo: ahí sugiere pipeline parallel, que admite repartos disparejos, y agrega que si las GPUs del servidor no tienen NVLink (pone de ejemplo la L40S), conviene pipeline parallel en vez de tensor parallel, «para más [[throughput-de-tokens|throughput]] (tokens por segundo en total) y menos sobrecarga de comunicación». Dos matices: la nota **no trae una medición**, y habla de [[throughput|throughput]], no de lo que tarda una pregunta. Úsala como lo que es, una recomendación del equipo de vLLM, y no la estires a «tensor parallel por PCIe siempre pierde». La prueba del foro, con todas sus limitaciones, encontró lo contrario con dos L40S.
 
 ### La cuenta, para 1, 2 y 4 GPUs
 
@@ -487,7 +488,7 @@ Qwen3 32B en INT4 de [[awq|AWQ]] **cabe** en una L40S, con lugar para 10 convers
 - **Pipeline parallel de 3** reparte la memoria, que no hace falta, y no hace más rápida ninguna pregunta.
 - **Tres réplicas** no se hablan, aguantan que una GPU falle, y son lo más simple para un equipo de TI de 2 personas que nunca ha operado una GPU.
 
-La decisión es **3 réplicas**, una por L40S, con un balanceador delante que mande cada conversación siempre a la misma réplica. Es lo que ya suponía la herramienta de sizing al pedir 3.
+La decisión es **3 réplicas**, una por L40S, con un balanceador delante que mande cada conversación siempre a la misma réplica. Es lo que ya suponía la herramienta de [[sizing|sizing]] al pedir 3.
 
 ```bash
 # Tres réplicas, una por GPU (ilustrativo; los demás flags los ve la lección del stack de serving)
@@ -627,12 +628,12 @@ Memoria: el par, **15**; la PRO 6000, (0.9 × 96 − 39.77 − 2) ÷ 2.684 = 44.
 - **«[Gateway, API compatible con OpenAI, autenticación y varios modelos](/gateway/)»** es lo que va delante de las réplicas: el balanceador que reparte las conversaciones entre las 3 L40S y las manda siempre a la misma.
 - **«[De requisitos a hardware](/requisitos-hardware/)»** hace la cuenta completa de cuántas GPUs pide el despacho, con la cola de la hora pico que esta lección dejó fuera de sus primeros tokens «sin cola».
 - **«[Pruebas de carga y benchmarks honestos](/pruebas-carga/)»**, más adelante, mide lo que aquí se supuso: el primer token en el p95 con cada configuración.
-- En Sensei: [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) tiene PCIe, NVLink y la HBM por dentro; [Matrices y FLOPs](https://sensei.trueml.app/flops/), por qué el decode espera a la memoria y el prefill al cálculo; [Números grandes, unidades y estimaciones](https://sensei.trueml.app/unidades/), cómo no perderse entre µs, ms y GB/s; y [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/), por qué el objetivo del despacho es el p95 y no el promedio.
+- En Sensei: [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) tiene PCIe, NVLink y la [[hbm|HBM]] por dentro; [Matrices y FLOPs](https://sensei.trueml.app/flops/), por qué el decode espera a la memoria y el prefill al cálculo; [Números grandes, unidades y estimaciones](https://sensei.trueml.app/unidades/), cómo no perderse entre µs, ms y GB/s; y [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/), por qué el objetivo del despacho es el p95 y no el promedio.
 
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-paralelismo replica data-parallel tensor-parallel pipeline-parallel expert-parallel all-reduce all-reduce-en-anillo all-to-all colectiva nccl burbuja-de-pipeline micro-batch
+paralelismo replica data-parallel tensor-parallel pipeline-parallel expert-parallel all-reduce all-reduce-en-anillo all-to-all colectiva nccl nvlink burbuja-de-pipeline micro-batch
 :::
 
 ## Chequeo {Check}

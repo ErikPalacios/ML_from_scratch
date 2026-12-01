@@ -114,7 +114,8 @@
       "termino": "Factor de pico",
       "en": "peak factor · peak-to-average ratio",
       "corto": "Cuántas veces el promedio llega en el momento de más tráfico. Con él se pasa del promedio al pico, que es para lo que se compran las máquinas.",
-      "largo": "Si la hora pico lleva una fracción \\(f\\) del tráfico del día, el factor es \\(k = 24 × f\\): con 1/8, 3. Suele estar entre 2 y 5 en apps que usan personas en una zona horaria, y cerca de 1 en un proceso que trabaja parejo las 24 horas. Al pico se le suma un margen (× 1.3 a 1.5) para picos raros y crecimiento, y se redondea hacia arriba: el **pico de diseño**.",
+      "largo": "Si la hora pico lleva una fracción \\(f\\) del tráfico del día, el factor es \\(k = 24 × f\\): con 1/8, 3. Suele estar entre 2 y 5 en apps que usan personas en una zona horaria, y cerca de 1 en un proceso que trabaja parejo las 24 horas. Al pico se le suma un margen (× 1.3 a 1.5) para picos raros y crecimiento, y se redondea hacia arriba: el **pico de diseño**. Si el sistema ya existe, se mide con sus registros: las requests de la peor hora entre el promedio de las horas de trabajo.",
+      "analogia": "La hora de la comida en una fonda: el mismo número de clientes al día, pero la mitad llega entre la 1 y las 3. Dónde se rompe: dentro de la hora pico todavía hay minutos peores.",
       "ejemplo": "Alba supone 3 (su hora pico lleva 1/8 del día: 24 × 1/8): 116 × 3 ≈ 350 req/s; con un margen de ≈ 1.4 diseña para 500. Una notificación del Hot Sale podría llevarlo a ≈ 1,670 durante un minuto.",
       "ver": [
         "qps",

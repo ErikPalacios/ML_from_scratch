@@ -17,8 +17,8 @@
       "id": "empleados",
       "dato": "Personas en la planta",
       "valor": "900",
-      "unidad": "Supuesto: el promedio real por planta no está publicado.",
-      "nota": "personas en 3 turnos"
+      "unidad": "personas en 3 turnos",
+      "nota": "Supuesto: el promedio real por planta no está publicado."
     },
     {
       "id": "turnos",
@@ -30,8 +30,8 @@
       "id": "tecnicos",
       "dato": "Técnicos de mantenimiento con acceso",
       "valor": "30",
-      "unidad": "Supuesto. Es la cifra que adelantó la lección «Comprar hardware» (l. 460).",
-      "nota": "técnicos (12 + 12 + 6 por turno)"
+      "unidad": "técnicos (12 + 12 + 6 por turno)",
+      "nota": "Supuesto. Es la cifra que adelantó la lección «Comprar hardware» (l. 460)."
     },
     {
       "id": "maquinas",
@@ -97,85 +97,85 @@
       "id": "preguntas_tecnico",
       "dato": "Preguntas por técnico y turno",
       "valor": "8",
-      "unidad": "Supuesto.",
-      "nota": "preguntas"
+      "unidad": "preguntas",
+      "nota": "Supuesto."
     },
     {
       "id": "preguntas_dia",
       "dato": "Preguntas al día",
       "valor": "240",
-      "unidad": "96 en el turno 1 (12 × 8), 96 en el 2 y 48 en el 3 (6 × 8). Promedio de 10 por hora en 24 h.",
-      "nota": "preguntas/día"
+      "unidad": "preguntas/día",
+      "nota": "96 en el turno 1 (12 × 8), 96 en el 2 y 48 en el 3 (6 × 8). Promedio de 10 por hora en 24 h."
     },
     {
       "id": "dias_mes",
       "dato": "Días de uso al mes",
       "valor": "26",
-      "unidad": "Supuesto.",
-      "nota": "días (lunes a sábado)"
+      "unidad": "días (lunes a sábado)",
+      "nota": "Supuesto."
     },
     {
       "id": "preguntas_mes",
       "dato": "Preguntas al mes",
       "valor": "6,240",
-      "unidad": "240 × 26.",
-      "nota": "preguntas/mes"
+      "unidad": "preguntas/mes",
+      "nota": "240 × 26."
     },
     {
       "id": "pico",
       "dato": "Factor de pico",
       "valor": "3",
-      "unidad": "30 preguntas en la primera hora del turno 1 (supuesto): 0.0083 preguntas por segundo.",
-      "nota": "veces el promedio por hora"
+      "unidad": "veces el promedio por hora",
+      "nota": "30 preguntas en la primera hora del turno 1 (supuesto): 0.0083 preguntas por segundo."
     },
     {
       "id": "a_la_vez",
       "dato": "Conversaciones a la vez, de diseño",
       "valor": "4",
-      "unidad": "Un paro de línea: los técnicos de una celda preguntan lo mismo al mismo tiempo. Con llegadas al azar (Poisson, media 0.17) habría 4 a la vez en ≈ 3 de cada 100,000 instantes; en un paro las llegadas no son independientes y pasa. Es el número de diseño de la memoria y de la velocidad, no el promedio.",
-      "nota": "conversaciones"
+      "unidad": "conversaciones",
+      "nota": "Un paro de línea: los técnicos de una celda preguntan lo mismo al mismo tiempo. Con llegadas al azar (Poisson, media 0.17) habría 4 a la vez en ≈ 3 de cada 100,000 instantes; en un paro las llegadas no son independientes y pasa. Es el número de diseño de la memoria y de la velocidad, no el promedio."
     },
     {
       "id": "tokens_entrada",
       "dato": "Tokens de entrada por pregunta",
       "valor": "≈ 3,500",
-      "unidad": "Instrucciones ≈ 400 + pregunta ≈ 50 + 5 fragmentos de ≈ 400 = 2,000 + la imagen de la página de la tabla ≈ 1,000 (supuesto: los tokens de imagen de cada modelo no están medidos).",
-      "nota": "tokens"
+      "unidad": "tokens",
+      "nota": "Instrucciones ≈ 400 + pregunta ≈ 50 + 5 fragmentos de ≈ 400 = 2,000 + la imagen de la página de la tabla ≈ 1,000 (supuesto: los tokens de imagen de cada modelo no están medidos)."
     },
     {
       "id": "tokens_salida",
       "dato": "Tokens de salida por respuesta",
       "valor": "≈ 300",
-      "unidad": "Respuestas cortas: el valor, su unidad, la cita y lo que hay que verificar.",
-      "nota": "tokens"
+      "unidad": "tokens",
+      "nota": "Respuestas cortas: el valor, su unidad, la cita y lo que hay que verificar."
     },
     {
       "id": "contexto",
       "dato": "Contexto por conversación (tope)",
       "valor": "8,192",
-      "unidad": "Cabe la primera pregunta (≈ 3,800) y una repregunta con otra página.",
-      "nota": "tokens"
+      "unidad": "tokens",
+      "nota": "Cabe la primera pregunta (≈ 3,800) y una repregunta con otra página."
     },
     {
       "id": "ttft_objetivo",
       "dato": "Tiempo al primer token, objetivo",
       "valor": "≤ 3",
-      "unidad": "Con la imagen de la página adentro.",
-      "nota": "s, en el p95"
+      "unidad": "s, en el p95",
+      "nota": "Con la imagen de la página adentro."
     },
     {
       "id": "primer_renglon",
       "dato": "El primer renglón útil (el valor y su cita)",
       "valor": "≤ 5",
-      "unidad": "≈ 40 tokens. Lo que el técnico necesita antes de bajar la vista a la máquina.",
-      "nota": "s, en el p95"
+      "unidad": "s, en el p95",
+      "nota": "≈ 40 tokens. Lo que el técnico necesita antes de bajar la vista a la máquina."
     },
     {
       "id": "velocidad_objetivo",
       "dato": "Velocidad de escritura, objetivo",
       "valor": "≥ 15",
-      "unidad": "Criterio del caso: respuestas de 300 tokens con el valor al principio; una respuesta completa tarda ≤ 3 + 300 ÷ 15 = 23 s. El despacho pide 20 para leer respuestas de 500 en un escritorio.",
-      "nota": "tokens/s por técnico"
+      "unidad": "tokens/s por técnico",
+      "nota": "Criterio del caso: respuestas de 300 tokens con el valor al principio; una respuesta completa tarda ≤ 3 + 300 ÷ 15 = 23 s. El despacho pide 20 para leer respuestas de 500 en un escritorio."
     },
     {
       "id": "modelo_grande",
@@ -199,8 +199,8 @@
       "id": "kv_token",
       "dato": "KV cache por token",
       "valor": "64 KiB (27B) y 32 KiB (9B)",
-      "unidad": "Una cuarta parte de lo que pide Qwen3 32B (256 KiB): solo 1 de cada 4 bloques tiene atención completa. 4 conversaciones de 8,192 tokens: 2.15 GB con el 27B.",
-      "nota": "en 16 bits"
+      "unidad": "en 16 bits",
+      "nota": "Una cuarta parte de lo que pide Qwen3 32B (256 KiB): solo 1 de cada 4 bloques tiene atención completa. 4 conversaciones de 8,192 tokens: 2.15 GB con el 27B."
     },
     {
       "id": "vram",
@@ -344,8 +344,8 @@
       "id": "costo_paro_hora",
       "dato": "Costo de una hora de línea parada",
       "valor": "US$12,000",
-      "unidad": "Supuesto: ingreso anual supuesto de US$100 M ÷ 8,000 h productivas = US$12,500, redondeado. No se usa la cifra de Siemens (US$2.3 M por hora, True Cost of Downtime 2024), que es de una planta automotriz grande (encuesta a plantas grandes; Siemens extrapola sus totales a las empresas del Fortune Global 500; PDF leído el 2026-11-27): sería ≈ 192 veces más.",
-      "nota": "por hora"
+      "unidad": "por hora",
+      "nota": "Supuesto: ingreso anual supuesto de US$100 M ÷ 8,000 h productivas = US$12,500, redondeado. No se usa la cifra de Siemens (US$2.3 M por hora, True Cost of Downtime 2024), que es de una planta automotriz grande (encuesta a plantas grandes; Siemens extrapola sus totales a las empresas del Fortune Global 500; PDF leído el 2026-11-27): sería ≈ 192 veces más."
     },
     {
       "id": "paros",

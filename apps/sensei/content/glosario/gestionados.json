@@ -234,8 +234,8 @@
    "id": "minimo-privilegio",
    "termino": "Mínimo privilegio",
    "en": "least privilege",
-   "corto": "Dar a cada componente solo los permisos que necesita, sobre solo los recursos que necesita. No evita un ataque: limita el daño cuando pasa.",
-   "largo": "La regla práctica: un [[rol-iam|rol]] por componente, acotado por prefijo, escrito como infraestructura como código para revisarlo como cualquier cambio. Lo contrario, un rol para todo o `s3:*` sobre `*`, hace que un pod comprometido herede todos los buckets.",
+   "corto": "Dar a cada componente (un programa, una cuenta, una herramienta que usa un modelo) solo los permisos que necesita, sobre solo los recursos que necesita. No evita un ataque: limita el daño cuando pasa.",
+   "largo": "La regla práctica: un [[rol-iam|rol]] por componente, acotado por prefijo, escrito como infraestructura como código para revisarlo como cualquier cambio. Lo contrario, un rol para todo o `s3:*` sobre `*`, hace que un pod comprometido herede todos los buckets. Con un LLM que usa herramientas (un agente), cada herramienta corre con los permisos de la persona que pregunta y hace solo lo que dice su nombre: una que lee no borra. La identidad la pone el programa, nunca el modelo, porque al modelo se le puede engañar ([[inyeccion-prompt|inyección de prompt]]).",
    "ejemplo": "Si el gateway de Alba no tiene permisos de S3, un atacante que entra a su pod no lee nada de S3; con `s3:*` sobre `*`, leería pesos, logs y fotos.",
    "ver": [
     "rol-iam",

@@ -4,15 +4,16 @@ en: From requirements to hardware
 subtitulo: El método completo, de punta a punta, para convertir «somos 200 y queremos que sea rápido» en un número de GPUs que se puede defender: preguntas que dan números, perfil de carga, presupuesto de latencia, los tres techos de una GPU, holgura, N+1, crecimiento y la cola que casi nadie cuenta.
 pregunta: El cliente dice «somos 200 y queremos que sea rápido». ¿Cómo se vuelve eso, paso a paso, en «3 L40S» o «2 RTX PRO 6000», y cómo se defiende ese número ante el cliente?
 sensei: percentiles, unidades
+dojo: vllm
 ---
 
 :::idea
-Dimensionar no es adivinar una GPU: es una receta de siete pasos que cualquiera puede repetir y revisar. Las palabras del cliente se vuelven números (personas, preguntas, tokens, segundos); los números se vuelven una carga por segundo; la carga se compara con lo que aguanta **una** GPU, que es el menor de tres techos (memoria, ancho de banda y cómputo); y de ahí salen las GPUs, con holgura, con una de repuesto y con espacio para crecer. El paso que casi todos se saltan es la **cola**: el tiempo al primer token que da una cuenta con la GPU libre no es el que siente la persona número 95 de cada 100 en la hora pico.
+[[sizing|Dimensionar]] no es adivinar una [[gpu|GPU]]: es una receta de siete pasos que cualquiera puede repetir y revisar. Las palabras del cliente se vuelven números (personas, preguntas, [[token|tokens]], segundos); los números se vuelven una carga por segundo; la carga se compara con lo que aguanta **una** GPU, que es el menor de tres techos (memoria, ancho de banda y cómputo); y de ahí salen las GPUs, con holgura, con una de repuesto y con espacio para crecer. El paso que casi todos se saltan es la **cola**: el tiempo al primer token que da una cuenta con la GPU libre no es el que siente la persona número 95 de cada 100 en la hora pico.
 :::
 
 ## «Somos 200 y queremos que sea rápido» {“We are 200 and we want it fast”}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**, cada una haría ≈ **15 preguntas al día** entre las 9:00 y las 19:00, y en la hora más cargada llega **2.5 veces** el promedio. Cada pregunta lleva ≈ **6,000 tokens** de entrada (instrucciones, la pregunta y cinco fragmentos de expediente) y la respuesta, ≈ **500**. Quieren el primer token en **2 s o menos en el p95** y al menos **20 tokens por segundo** por persona. El modelo candidato es **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado. Todos esos números son supuestos del ejemplo; viven en una sola ficha y se usan tal cual.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usarían **200 personas**, cada una haría ≈ **15 preguntas al día** entre las 9:00 y las 19:00, y en la hora más cargada llega **2.5 veces** el promedio. Cada pregunta lleva ≈ **6,000 tokens** de entrada (instrucciones, la pregunta y cinco [[chunk|fragmentos]] de expediente) y la respuesta, ≈ **500**. Quieren el primer token en **2 s o menos en el p95** y al menos **20 tokens por segundo** por persona. El modelo candidato es **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado. Todos esos números son supuestos del ejemplo; viven en una sola ficha y se usan tal cual.
 
 En la primera reunión nadie dice esas cifras: el socio director dice «somos 200 y queremos que sea rápido». Esta lección es el camino de esa frase a una cotización, y abre por dentro la [herramienta de sizing](/herramientas/sizing/): al final vas a reproducir su resultado, **3 L40S**, y explicar cada número.
 
@@ -35,7 +36,7 @@ Dónde se rompe: el puente se calcula con leyes físicas que no cambian. Aquí l
 Personas, preguntas al día, horario, hora pico y tokens por tarea: la etapa de [[descubrimiento]], con cada respuesta en número o en supuesto escrito.
 
 2. Perfil de carga
-Lo que llega al servidor por segundo en la hora pico: preguntas, tokens de entrada y de salida, conversaciones a la vez.
+Lo que llega al servidor por segundo en la hora pico: preguntas, tokens de entrada y de salida, [[concurrencia|conversaciones a la vez]].
 
 3. Presupuesto de latencia
 El «rápido» en milisegundos: cuánto se come la red, la búsqueda, la fila y el prefill.
@@ -179,12 +180,12 @@ Prefill medio por pregunta | 2.14 + 1.20 + 0.12 | **≈ 3.46 s**
 = Un 5 % de resúmenes sube el prefill medio ≈ 45 %. Y además no caben: con el tope de 8,192 tokens por conversación, un resumen de 40,250 tokens ni siquiera entra al servidor configurado para preguntar.
 :::
 
-La conclusión: el perfil se escribe **por tarea**, y las de lote (resúmenes, extracción masiva) se separan de las interactivas. Las interactivas se dimensionan por latencia; las de lote, por throughput y por su ventana de tiempo, como la financiera del final.
+La conclusión: el perfil se escribe **por tarea**, y las de lote (resúmenes, extracción masiva) se separan de las interactivas. Las interactivas se dimensionan por latencia; las de lote, por [[throughput|throughput]] y por su ventana de tiempo, como la financiera del final.
 :::
 
 ### Paso 3: el presupuesto de latencia
 
-«TTFT ≤ 2 s» no es un número del modelo: es de **todo el camino** hasta que aparece la primera palabra en la pantalla. La documentación de métricas de NVIDIA NIM lo dice explícito: el TTFT incluye la cola, el prefill y la red. Con RAG hay una pieza más: buscar los cinco fragmentos antes de mandarle nada al modelo. [Latencia y throughput](https://sensei.trueml.app/latencia/) reparte así la latencia de punta a punta; aquí se hace con los tramos de un LLM.
+«TTFT ≤ 2 s» no es un número del modelo: es de **todo el camino** hasta que aparece la primera palabra en la pantalla. La documentación de [[metrica|métricas]] de NVIDIA NIM lo dice explícito: el TTFT incluye la cola, el prefill y la red. Con RAG hay una pieza más: buscar los cinco fragmentos antes de mandarle nada al modelo. [Latencia y throughput](https://sensei.trueml.app/latencia/) reparte así la latencia de punta a punta; aquí se hace con los tramos de un LLM.
 
 El [[presupuesto-de-latencia|presupuesto de latencia]] (*latency budget*) es repartir esos 2 s entre las piezas del camino, como el dinero de un viaje: tanto para el avión, tanto para el hotel, y lo que sobra. Si lo comprometido ya pasa del total, no hay GPU que lo arregle: hay que cambiar el objetivo o el camino.
 
@@ -219,12 +220,12 @@ El camino de una pregunta del despacho hasta su primera palabra, con lo que cues
 **La otra mitad: la velocidad al escribir.** El presupuesto tiene una segunda parte, más fácil: «≥ 20 tokens por segundo» quiere decir que entre un token y el siguiente no pueden pasar más de 1 ÷ 20 = **50 ms**. Ese es el [[tpot|TPOT]] (*time per output token*) del objetivo. Un paso de decode tiene que caber en 50 ms con todas las conversaciones que lleve, y dejar tiempo para los prefills de las que llegan: lo cuida el paso 5.
 
 :::ojo
-Los percentiles no se suman ([Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/)): sumar los p95 de cada tramo da una cota **pesimista**. Para un presupuesto está bien (si cabe así, cabe); el número real se mide de punta a punta, como lo siente la persona.
+Los [[percentil|percentiles]] no se suman ([Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/)): sumar los p95 de cada tramo da una cota **pesimista**. Para un presupuesto está bien (si cabe así, cabe); el número real se mide de punta a punta, como lo siente la persona.
 :::
 
 ## Paso 4: los tres techos de una GPU {Step 4: the three ceilings of a GPU}
 
-Ahora se cambia de lado: lo que aguanta **una** GPU. Lo aguanta con tres recursos, y cada uno pone su techo. Los viste por partes: la memoria en [¿Cabe en la GPU?](/herramientas/vram/), el ancho de banda y el prefill en [batching](/batching/) y [concurrencia](/concurrencia/). Aquí van lado a lado para dos GPUs: la **L40S** de 48 GB (864 GB/s, 362.05 TFLOPS densos en FP16, del [catálogo](/herramientas/catalogo/)) y la **RTX PRO 6000 Blackwell Server Edition** de 96 GB, la [[tarjeta-pasiva|variante pasiva]] de rack que [Comprar hardware](/comprar-hardware/) propone como alternativa. NVIDIA publica para ella 1,597 GB/s y «1 PFLOP» en FP16 sin decir si cuenta la [[sparsity]] (página consultada en noviembre de 2026); comparada con la Workstation Edition, del mismo chip, el pico denso es ≈ **500 TFLOPS**, un valor derivado. El catálogo trae la Workstation Edition, de torre (1,792 GB/s): no las confundas.
+Ahora se cambia de lado: lo que aguanta **una** GPU. Lo aguanta con tres recursos, y cada uno pone su techo. Los viste por partes: la memoria en [¿Cabe en la GPU?](/herramientas/vram/), el ancho de banda y el prefill en [batching](/batching/) y [concurrencia](/concurrencia/). Aquí van lado a lado para dos GPUs: la **L40S** de 48 GB (864 GB/s, 362.05 TFLOPS densos en FP16, del [catálogo](/herramientas/catalogo/)) y la **RTX PRO 6000 Blackwell Server Edition** de 96 GB, la [[tarjeta-pasiva|variante pasiva]] de rack que [Comprar hardware](/comprar-hardware/) propone como alternativa. NVIDIA publica para ella 1,597 GB/s y «1 PFLOP» en FP16 sin decir si cuenta la [[sparsity]] (página consultada en noviembre de 2026); comparada con la Workstation Edition, del mismo chip, el pico denso es ≈ **500 TFLOPS**, un valor derivado. El catálogo trae las dos: la Workstation Edition, de torre (1,792 GB/s), y la Server Edition, de rack (1,597 GB/s, con el pico de cálculo derivado): no las confundas.
 
 **Techo 1, la memoria: cuántas conversaciones caben.** Lo que queda de la [[vram|VRAM]] después de los [[pesos]] y del programa, entre el [[kv-cache|KV cache]] de una conversación.
 
@@ -288,7 +289,7 @@ Los tres techos de cada GPU con el despacho, en conversaciones. La línea puntea
 :::
 
 :::calculadora requisitos-hardware-techos
-Empieza con la L40S y el despacho: 10, 6 y 2, y 3 GPUs. Cambia a la RTX PRO 6000 (la de gpus.json es la Workstation Edition; para la Server Edition elige «Otro» y escribe 1,597 GB/s y 500 TFLOPS). Después prueba la H100 SXM y mira cómo el techo de ancho de banda deja de mandar.
+Empieza con la L40S y el despacho: 10, 6 y 2, y 3 GPUs. Cambia a la RTX PRO 6000 (gpus.json trae las dos: la «Workstation Edition» y la «Server Edition», la del rack; esta última con 1,597 GB/s y 500 TFLOPS derivados). Después prueba la H100 SXM y mira cómo el techo de ancho de banda deja de mandar.
 :::
 
 ## Paso 5: la capacidad por GPU y el cuello de botella {Step 5: capacity per GPU and the bottleneck}
@@ -332,7 +333,7 @@ En el despacho con la L40S, el cuello es el **tiempo de la GPU**, repartido entr
 
 - **Comprar la misma GPU con más memoria no sirve.** Una L40S de 96 GB (si existiera) atendería las mismas 2.
 - **Bajar el KV cache a FP8 ayuda poco.** Duplica el techo de memoria, que no manda, y recorta \(a_1\) a la mitad, que es solo un tercio del costo por conversación.
-- **Lo que mueve el cuello:** más ancho de banda (baja \(a_0\)), más cómputo (baja \(t_{pre}\)) o menos tokens de entrada (baja \(t_{pre}\) y \(a_1\)). Con 3 fragmentos en vez de 5, el prompt baja a ≈ 3,500 tokens y la L40S pasa de 2 a 4 conversaciones.
+- **Lo que mueve el cuello:** más ancho de banda (baja \(a_0\)), más cómputo (baja \(t_{pre}\)) o menos tokens de entrada (baja \(t_{pre}\) y \(a_1\)). Con 3 fragmentos en vez de 5, el prompt baja a ≈ 3,500 tokens (≈ 4,000 si se redondea hacia arriba, como los 6,000 de la ficha) y la L40S pasa de 2 a 4 conversaciones (a 3 con los 4,000).
 
 :::analogia La cocina con un solo horno
 Una cocina tiene refrigerador grande (la memoria), un pasillo para traer ingredientes (el ancho de banda) y un horno (el cómputo). Si el pasillo y el horno los usa **el mismo cocinero**, el que se acaba primero no es ni el pasillo ni el horno: es el tiempo del cocinero. Un refrigerador más grande no cocina más platillos.
@@ -408,8 +409,8 @@ El último paso repite los pasos 4 a 6 con cada GPU candidata. Las especificacio
 | L40S | 2.38 s | 10 | 6 | 2 | 3 | 4 | 4 |
 | RTX PRO 6000 Server Edition (cómputo derivado) | 1.72 s | 30 | 22 | 6 | 1 | 2 | 2 |
 | RTX PRO 6000 Workstation Edition | 1.71 s | 30 | 26 | 7 | 1 | 2 | 2 |
-| H100 PCIe | 1.14 s | 23 | 30 | 10 | 1 | 1 | 2 |
-| H100 SXM | 0.87 s | 23 | 59 | 17 | 1 | 1 | 2 |
+| H100 [[pcie\|PCIe]] | 1.14 s | 23 | 30 | 10 | 1 | 1 | 2 |
+| H100 [[sxm\|SXM]] | 0.87 s | 23 | 59 | 17 | 1 | 1 | 2 |
 
 Cómo leerla:
 
@@ -506,7 +507,7 @@ for nombre, prefill, copias in (("3 L40S", 2.38, 3), ("4 L40S", 2.38, 4),
 
 **Al azar, ninguna opción cumple.** 3 L40S: ≈ 4.2 s, más del doble de la promesa; una cuarta apenas lo baja a ≈ 3.9 s. 2 Server Edition: ≈ 3.1 s. Las GPUs pasan solo 16–18 % del tiempo en prefills, y aun así la mala suerte de las llegadas le pega a 1 de cada 20.
 
-**Lo que importa es qué mira el balanceador.** Por turno o viendo la fila, el p95 de 3 L40S queda en 2.38 s: el prefill solo. Contar las peticiones abiertas ayuda menos (≈ 3.3 s): de las ≈ 2 abiertas de cada GPU, casi siempre todas están escribiendo, que apenas estorba a un prompt nuevo, y el conteo no distingue un prompt a medio leer. Por turno funciona aquí porque las preguntas pesan casi igual y las GPUs son iguales; fuera de eso, no hay garantía. Viendo la fila lo puede hacer un [[gateway-de-llm|gateway]], que ve cuándo sale el primer token. Ojo con lo de fábrica: LiteLLM, el gateway de [esa lección](/gateway/), reparte al azar si no se le dice otra cosa (`simple-shuffle`), y su `least-busy` es «menos abiertas» (su documentación, a noviembre de 2026). Es la palanca más barata, y no es del hardware.
+**Lo que importa es qué mira el balanceador.** Por turno o viendo la fila, el p95 de 3 L40S queda en 2.38 s: el prefill solo. Contar las peticiones abiertas ayuda menos (≈ 3.3 s): de las ≈ 2 abiertas de cada GPU, casi siempre todas están escribiendo, que apenas estorba a un prompt nuevo, y el conteo no distingue un prompt a medio leer. Por turno funciona aquí porque las preguntas pesan casi igual y las GPUs son iguales; fuera de eso, no hay garantía. Viendo la fila lo puede hacer un [[gateway-de-llm|gateway]], que ve cuándo sale el primer token. Ojo con lo de fábrica: [[litellm|LiteLLM]], el gateway de [esa lección](/gateway/), reparte al azar si no se le dice otra cosa (`simple-shuffle`), y su `least-busy` es «menos abiertas» (su documentación, a noviembre de 2026). Es la palanca más barata, y no es del hardware.
 
 **Con la L40S, el piso es el prefill.** Ningún reparto baja de 2.38 s: con L40S y prompts de 6,000 tokens la promesa no se cumple, como ya dice la ficha del despacho. Con 2 Server Edition bien repartidas, 1.77 s; con los 170 ms supuestos de red y búsqueda, ≈ 1.94 s: en el filo, y en un modelo que deja cosas fuera. Es una razón para cotizarla, no una garantía.
 
@@ -576,7 +577,7 @@ Los cambios que el despacho va a preguntar, con las fórmulas de la herramienta:
 
 **Subir la velocidad a 30 tokens por segundo.** En la L40S, leer los pesos 30 veces ya se come el 96 % de cada segundo: no queda lugar ni para una conversación. La Server Edition atiende 3, y hacen falta 2. Pedir más velocidad de escritura castiga mucho más a las GPUs de poco ancho de banda.
 
-**Qwen3 30B-A3B, un MoE.** Un modelo de mezcla de expertos ([[moe|MoE]]): de sus ≈ 30.5 mil millones de parámetros, cada token usa ≈ 3.3 mil millones (sus [[parametros-activos|parámetros activos]]). En INT4 de [[awq|AWQ]] pesa ≈ 16.8 GB y su prefill en la L40S baja a ≈ 0.3 s. La capacidad por L40S es incierta: ≈ 29 si cada paso lee solo los expertos que usa (lo que supone la herramienta) y ≈ 13 si, con muchas conversaciones, termina leyendo casi todos. Con cualquiera de las dos, la cuenta cabría en una sola L40S. **Eso no quiere decir que al despacho le baste una L40S**: el despacho eligió Qwen3 32B, y con él son 3. Cambiar de modelo no es una decisión de hardware. Primero el modelo nuevo tiene que pasar el examen de 200 preguntas (≥ 85 % bien y con la cita correcta, como pide la ficha); solo entonces se rehace el sizing con él y se mide en el piloto. Cómo se compara, en [Elegir un modelo para la tarea](/elegir-modelo/).
+**Qwen3 30B-A3B, un MoE.** Un modelo de mezcla de expertos ([[moe|MoE]]): de sus ≈ 30.5 mil millones de parámetros, cada token usa ≈ 3.3 mil millones (sus [[parametros-activos|parámetros activos]]). En [[int4|INT4]] de [[awq|AWQ]] pesa ≈ 16.8 GB y su prefill en la L40S baja a ≈ 0.3 s. La capacidad por L40S es incierta: ≈ 29 si cada paso lee solo los expertos que usa (lo que supone la herramienta) y ≈ 13 si, con muchas conversaciones, termina leyendo casi todos. Con cualquiera de las dos, la cuenta cabría en una sola L40S. **Eso no quiere decir que al despacho le baste una L40S**: el despacho eligió Qwen3 32B, y con él son 3. Cambiar de modelo no es una decisión de hardware. Primero el modelo nuevo tiene que pasar el examen de 200 preguntas (≥ 85 % bien y con la cita correcta, como pide la ficha); solo entonces se rehace el sizing con él y se mide en el piloto. Cómo se compara, en [Elegir un modelo para la tarea](/elegir-modelo/).
 
 **Llama 3.3 70B.** En [[fp8-dinamico|FP8]] pesa ≈ 72.7 GB: no cabe en una L40S y hacen falta 2 por [[replica|copia]] ([Varias GPUs: tensor y pipeline parallel](/varias-gpus/)). Aun así, leer 72.7 GB por paso con el ancho de banda de las dos tarda ≈ 60 ms, más de los 50 ms de la promesa: **ni una conversación** llega a 20 tokens por segundo. En una Server Edition sola, ≈ 65 ms: tampoco. En INT4 de AWQ (≈ 39.8 GB) sí: **6 L40S** (3 copias de 2), 6 Server Edition (capacidad de 1, por un prefill de ≈ 3.6 s) o **1 H100 SXM**. Las cuentas con 2 GPUs por copia suponen que repartir el modelo no cuesta; con PCIe sí, y la lección de varias GPUs lo mide.
 
@@ -598,10 +599,10 @@ Al socio director no se le enseñan fórmulas, sino una página que aguante que 
 
 - **NVIDIA** («LLM Inference Benchmarking: How Much Does Your LLM Inference Cost?») sigue el mismo camino: medir la curva de rendimiento contra latencia de una unidad de despliegue, quedarse con el mejor punto que cumple la latencia, estimar el pico de peticiones por segundo (usuarios no es concurrencia) y dividir. Ahí la capacidad por instancia **se mide**; aquí se calcula como primera estimación.
 - **Databricks** («LLM Inference Performance Engineering: Best Practices») explica que el decode a lotes chicos lo predice el ancho de banda de memoria, y define su utilización (*MBU*) igual que \(η_m\). En su ejemplo de 7 mil millones de parámetros sale ≈ 50 %: el 0.7 de la herramienta es un supuesto, no esa medición.
-- **Red Hat** publicó en MLPerf Inference v4.1 un servidor con **4 L40S** sirviendo Llama 2 70B en FP8 con [[vllm|vLLM]] 0.5.1, como dos [[replica|réplicas]] de 2 L40S: 1,469 tokens por segundo a 4.97 peticiones por segundo con TTFT ≤ 2 s y 200 ms por token. La herramienta con ese modelo da el mismo orden de magnitud, pero la fuente no da el largo de los prompts, y sin él no se puede validar a ±20 %: no la contradice ni la confirma.
+- **Red Hat** publicó en [[mlperf|MLPerf Inference]] v4.1 un servidor con **4 L40S** sirviendo Llama 2 70B en [[fp8|FP8]] con [[vllm|vLLM]] 0.5.1, como dos [[replica|réplicas]] de 2 L40S: 1,469 tokens por segundo a 4.97 peticiones por segundo con TTFT ≤ 2 s y 200 ms por token. La herramienta con ese modelo da el mismo orden de magnitud, pero la fuente no da el largo de los prompts, y sin él no se puede validar a ±20 %: no la contradice ni la confirma.
 - **Un blog de Hugging Face** (junio de 2026, de un tercero) midió Gemma-4 31B en FP8 con vLLM 0.20 en una RTX PRO 6000 de 96 GB (sin decir cuál variante): con 12 a 24 peticiones a la vez, TTFT de 0.73 s en el p50 y **2.82 s en el p95**. El p95 casi cuatro veces el p50: la misma lección de la cola, medida.
 
-Ninguno es el número del despacho (otro modelo, otra cuantización, otros prompts): sirven para decir «el método es el estándar y el orden de magnitud cuadra», no para sustituir la medición con el perfil propio (por ejemplo, con `vllm bench serve`), tema de la lección «[Pruebas de carga y benchmarks honestos](/pruebas-carga/)».
+Ninguno es el número del despacho (otro modelo, otra [[cuantizacion|cuantización]], otros prompts): sirven para decir «el método es el estándar y el orden de magnitud cuadra», no para sustituir la medición con el perfil propio (por ejemplo, con `vllm bench serve`), tema de la lección «[Pruebas de carga y benchmarks honestos](/pruebas-carga/)».
 
 ## Errores comunes {Common mistakes}
 
@@ -619,9 +620,9 @@ Ninguno es el número del despacho (otro modelo, otra cuantización, otros promp
 
 **Una clínica con picos al abrir consultas.** Supuestos del ejemplo: 60 médicos que dictan 20 notas al día en 8 horas, con prompts de ≈ 2,000 tokens y notas de ≈ 300; Qwen3 32B en INT4 en una L40S. Lo que cambia es el pico: a las 8:00, cuando abren las consultas, llega **4 veces** el promedio. Con eso, \(λ\) ≈ 0.17 por segundo y ≈ 2.6 conversaciones a la vez; con prompts cortos el prefill baja a ≈ 0.75 s y una L40S aguanta 5. A la clínica le basta **1 L40S**, y una segunda como repuesto. Si el descubrimiento hubiera usado un pico de 2, el resultado sería el mismo: aquí el supuesto no mueve la decisión, y eso también hay que saberlo. Una clínica que resume **expedientes** completos (12,000 tokens por pregunta, no 2,000) cambia de hardware: [la clínica](/casos/clinica/) lo calcula.
 
-**Una fábrica con turnos de 24 horas.** Supuestos del ejemplo: 300 operarios que consultan manuales 6 veces al día, repartidos en las 24 horas, con un pico de 1.5 en los cambios de turno, prompts de ≈ 3,000 tokens y respuestas de ≈ 300. Son ≈ 0.03 preguntas por segundo y **media conversación** a la vez: la capacidad sobra con una sola GPU. Lo que manda es el N+1: a las 3 de la mañana no hay nadie de TI, y si la única GPU falla, la línea se queda sin manuales hasta el día siguiente. Aquí se dimensiona por disponibilidad, no por carga; [la fábrica](/casos/fabrica/) lo hace con los números de una planta.
+**Una fábrica con turnos de 24 horas.** Supuestos del ejemplo: 300 operarios que consultan manuales 6 veces al día, repartidos en las 24 horas, con un pico de 1.5 en los cambios de turno, prompts de ≈ 3,000 tokens y respuestas de ≈ 300. Son ≈ 0.03 preguntas por segundo y **media conversación** a la vez: la capacidad sobra con una sola GPU. Lo que manda es el N+1: a las 3 de la mañana no hay nadie de TI, y si la única GPU falla, la línea se queda sin manuales hasta el día siguiente. Aquí se dimensiona por [[disponibilidad|disponibilidad]], no por carga; [la fábrica](/casos/fabrica/) lo hace con los números de una planta.
 
-**Una financiera con un trabajo por lotes de noche.** Supuestos del ejemplo: cada noche hay que extraer datos de 50,000 documentos de ≈ 3,000 tokens, con respuestas de ≈ 200, en una ventana de 6 horas. Nadie espera el primer token: solo hay que terminar antes de las 6:00, y manda el **throughput**. En una L40S, cada documento cuesta ≈ 1.14 s de prefill y, en decode con 26 a la vez (lo que cabe en la memoria), ≈ 0.51 s más: ≈ 1.65 s de GPU por documento, sin contar que el prefill y el decode se pueden traslapar. Son ≈ 23 horas de GPU por noche: **4 L40S** para la ventana de 6 horas. La misma GPU que en el despacho atiende 2 conversaciones, aquí procesa ≈ 2,200 documentos por hora. El caso de [la financiera](/casos/financiera/) lleva esta idea a llamadas de voz: ahí el que manda es el modelo de voz a texto, no el LLM.
+**Una financiera con un trabajo por lotes de noche.** Supuestos del ejemplo: cada noche hay que extraer datos de 50,000 documentos de ≈ 3,000 tokens, con respuestas de ≈ 200, en una ventana de 6 horas. Nadie espera el primer token: solo hay que terminar antes de las 6:00, y manda el **throughput**. En una L40S, cada documento cuesta ≈ 1.14 s de prefill y, en decode con 26 a la vez (lo que cabe en la memoria), ≈ 0.51 s más: ≈ 1.65 s de GPU por documento, sin contar que el prefill y el decode se pueden traslapar. Son ≈ 23 horas de GPU por noche: **4 L40S** para la ventana de 6 horas. La misma GPU que en el despacho atiende 2 conversaciones, aquí procesa ≈ 2,200 documentos por hora. El caso de [la financiera](/casos/financiera/) lleva esta idea a llamadas de voz: ahí el que manda es el modelo de [[voz-a-texto|voz a texto]], no el LLM.
 
 ## Ejercicios {Exercises}
 

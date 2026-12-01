@@ -131,7 +131,8 @@
       "termino": "Prefill",
       "en": "prefill",
       "corto": "La primera fase de cada [[request]] (petición) a un modelo de lenguaje ([[llm|LLM]]): leer todo el prompt de una sola pasada, en paralelo, y guardar lo que calculó de cada token en el [[kv-cache|KV cache]], su memoria de lo ya leído. Termina con el primer token de la respuesta.",
-      "largo": "Como todos los tokens del prompt ya existen, se procesan juntos: cada peso que llega de la memoria se usa para miles de tokens a la vez, así que lo que manda es la velocidad de cálculo de la GPU ([[compute-bound]]). Su duración crece con el largo del prompt y, junto con la espera en la cola, forma el [[ttft|TTFT]]. El [[prefix-caching|prefix caching]] se salta la parte del prompt que ya se calculó antes.",
+      "largo": "Como todos los tokens del prompt ya existen, se procesan juntos: cada peso que llega de la memoria se usa para miles de tokens a la vez, así que lo que manda es la velocidad de cálculo de la GPU ([[compute-bound]]). Su duración crece con el largo del prompt y, junto con la espera en la cola, forma el [[ttft|TTFT]]. El [[prefix-caching|prefix caching]] se salta la parte del prompt que ya se calculó antes. Cuesta ≈ 2 × parámetros × tokens del prompt FLOPs, más la atención, que crece con el cuadrado del largo del prompt.",
+      "analogia": "El traductor que escucha la pregunta completa antes de empezar a traducir. Dónde se rompe: el traductor escucha palabra por palabra; el modelo lee todo el prompt de golpe.",
       "ejemplo": "En el LLM que sirve Alba (el marketplace del curso), el prefill de un prompt de 2,000 tokens ocupa ≈ 150 ms de una réplica (una copia del servidor) con 2 GPUs H100.",
       "ver": [
         "decode",
@@ -147,6 +148,7 @@
       "en": "decode",
       "corto": "La segunda fase de cada [[request]] (petición) a un modelo de lenguaje ([[llm|LLM]]): escribir la respuesta de un token por paso. Cada paso lee todos los pesos del modelo y su memoria de lo ya leído ([[kv-cache|KV cache]]), y agrega un token.",
       "largo": "Es la [[generacion-autorregresiva|generación autorregresiva]] vista como trabajo de la GPU. Como cada paso produce un solo token por conversación, casi no hay cálculo por cada byte leído: manda la velocidad de la memoria ([[memory-bound]]). Lo que tarda un paso es el [[tpot|TPOT]]. Por eso los servidores juntan muchas conversaciones en cada paso: una sola lectura de los pesos les sirve a todas.",
+      "analogia": "El cocinero con la despensa en el sótano: por cada platillo sube todos los ingredientes. Lo lento es la escalera, no cocinar. Dónde se rompe: el cocinero puede subir los ingredientes de diez platillos en un viaje, y eso es justo lo que hace el batching.",
       "ejemplo": "Llama 3 8B (una familia de LLMs públicos de Meta) en BF16 (2 bytes por número) pesa ≈ 16.1 GB y una GPU L4 lee ≈ 300 GB por segundo: cada paso tarda al menos ≈ 54 ms, así que una conversación sola no pasa de ≈ 19 tokens por segundo.",
       "ver": [
         "prefill",
@@ -162,6 +164,7 @@
       "en": "time to first token",
       "corto": "Lo que tarda un modelo de lenguaje ([[llm|LLM]]), desde que llega la [[request]] (petición), en mandar el primer token de la respuesta. Es lo que la persona siente como «tardó en contestar».",
       "largo": "Suma la espera en la cola del servidor y el [[prefill]] del prompt. Crece con prompts más largos y, sobre todo, cuando el servidor está saturado: con mucha carga, la cola rompe el TTFT antes que cualquier otra cosa. Con *streaming* (mandar la respuesta en pedazos mientras se escribe), es el número que decide si la app se siente rápida.",
+      "analogia": "Lo que tarda el traductor en abrir la boca después de que terminas de hablar.",
       "ejemplo": "En el LLM que sirve Alba (el marketplace del curso), la meta es que 95 de cada 100 requests vean su primer token en 1 s o menos; una típica lo ve a los ≈ 0.6 s.",
       "ver": [
         "tpot",
@@ -175,7 +178,7 @@
       "termino": "TPOT (tiempo por token de salida)",
       "en": "time per output token",
       "corto": "Lo que tarda un modelo de lenguaje ([[llm|LLM]]) en escribir cada token de la respuesta después del primero, en promedio. Es el ritmo al que aparece el texto.",
-      "largo": "Es la duración de un paso de [[decode]]. La respuesta completa tarda [[ttft|TTFT]] + (tokens de salida − 1) × TPOT. Sube un poco con cada conversación que el servidor junta en el mismo paso. Mientras el texto salga más rápido de lo que una persona lee (≈ 4 a 7 tokens por segundo), nadie lo nota.",
+      "largo": "Es la duración de un paso de [[decode]]. La respuesta completa tarda [[ttft|TTFT]] + (tokens de salida − 1) × TPOT. Sube un poco con cada conversación que el servidor junta en el mismo paso. Mientras el texto salga más rápido de lo que una persona lee (≈ 4 a 7 tokens por segundo), nadie lo nota. Se mide por respuesta como (latencia total − TTFT) ÷ (tokens de salida − 1) y después se promedia entre respuestas; su inverso son los tokens por segundo que ve cada persona.",
       "ejemplo": "En el LLM que sirve Alba (el marketplace del curso), el TPOT típico es 40 ms (1 ÷ 0.04 = 25 tokens por segundo): una respuesta de 250 tokens tarda \\(TTFT + (text{tokens} − 1) × TPOT\\) = 0.6 + 249 × 0.04 ≈ 10.6 s, pero se empieza a leer a los 0.6 s.",
       "ver": [
         "ttft",
@@ -247,7 +250,8 @@
       "termino": "GQA (atención con consultas agrupadas)",
       "en": "grouped-query attention",
       "corto": "Un truco para ahorrar memoria en la atención: varias cabezas de atención (sus copias en paralelo) comparten los mismos vectores K y V (los que se guardan de cada token ya leído), así que el [[kv-cache|KV cache]] guarda menos por token.",
-      "largo": "Con atención [[multi-head|multi-cabeza]] completa, cada cabeza de Q tiene su K y su V. Con GQA (Ainslie y otros, 2023), las cabezas de Q se agrupan y cada grupo comparte una sola K y una sola V. Casi no cambia la calidad y divide el [[kv-cache|KV cache]] entre el tamaño del grupo.",
+      "largo": "Con atención [[multi-head|multi-cabeza]] completa, cada cabeza de Q tiene su K y su V. Con GQA (Ainslie y otros, 2023), las cabezas de Q se agrupan y cada grupo comparte una sola K y una sola V. Casi no cambia la calidad y divide el [[kv-cache|KV cache]] entre el tamaño del grupo. En el `config.json` de un modelo, el número de juegos es `num_key_value_heads`.",
+      "analogia": "Cuatro estudiantes que comparten un mismo juego de apuntes en vez de copiar cada quien el suyo: el librero se llena cuatro veces más despacio.",
       "ejemplo": "Llama 3 8B (una familia de LLMs públicos de Meta) tiene 32 cabezas de Q y 8 juegos de K y V (grupos de 4): 128 KiB de KV cache por token. Sin GQA serían 512 KiB.",
       "ver": [
         "multi-head",
@@ -372,9 +376,9 @@
     {
       "id": "prefix-caching",
       "termino": "Prefix caching",
-      "en": "prefix caching",
+      "en": "prefix caching · automatic prefix caching (APC)",
       "corto": "Reutilizar lo que un modelo de lenguaje ([[llm|LLM]]) ya calculó para el inicio de un prompt (su [[kv-cache|KV cache]]) en una petición anterior, para no volver a leer esa parte. Solo sirve si los tokens son idénticos desde el principio.",
-      "largo": "Muchas requests de un producto empiezan igual: el [[system-prompt|system prompt]], los ejemplos [[few-shot]], las políticas. El servidor guarda el [[kv-cache|KV cache]] de esos tokens y, si el siguiente prompt empieza exactamente igual, se salta esa parte del [[prefill]]: baja el [[ttft|TTFT]] y el cómputo. Basta un token distinto al principio (la fecha, el nombre de la persona) para que ya no sirva: lo fijo va primero y lo variable al final.",
+      "largo": "Muchas requests de un producto empiezan igual: el [[system-prompt|system prompt]], los ejemplos [[few-shot]], las políticas. El servidor guarda el [[kv-cache|KV cache]] de esos tokens y, si el siguiente prompt empieza exactamente igual, se salta esa parte del [[prefill]]: baja el [[ttft|TTFT]] y el cómputo. Basta un token distinto al principio (la fecha, el nombre de la persona) para que ya no sirva: lo fijo va primero y lo variable al final. Por dentro, el servidor guarda el KV cache en bloques de pocos tokens (16, por ejemplo) y le pone a cada bloque lleno una huella ([[funcion-hash|hash]]) de sus tokens y de todos los anteriores: si una request nueva da la misma huella, usa ese bloque en vez de calcularlo. vLLM lo trae prendido por omisión; SGLang lo hace con un árbol de prefijos (RadixAttention).",
       "ejemplo": "En el LLM que sirve Alba (el marketplace del curso), la mitad de un prompt de 2,000 tokens es el prefijo fijo del producto: con prefix caching, el prefill solo calcula los ≈ 1,000 tokens restantes.",
       "ver": [
         "kv-cache",
@@ -388,7 +392,8 @@
       "termino": "KV cache",
       "en": "KV cache",
       "corto": "La memoria donde un modelo grande de lenguaje ([[llm|LLM]]) guarda la K y la V (dos vectores que la atención calcula para cada token) de los tokens que ya procesó, para no recalcularlas en cada token nuevo. Crece con cada token y vive en la memoria de la [[gpu|GPU]].",
-      "largo": "Sin él, cada token nuevo obligaría a recalcular todo lo anterior. Con él, solo se calcula lo del token nuevo. El precio es memoria: por cada token de cada conversación activa se guardan dos vectores (K y V) por cada juego de K y V de cada bloque del modelo. Por eso suele ser lo que limita cuántas conversaciones atiende una GPU a la vez, y por eso existen trucos como [[gqa|GQA]]. El [[prefix-caching|prefix caching]] lo reutiliza entre requests que empiezan igual.",
+      "largo": "Sin él, cada token nuevo obligaría a recalcular todo lo anterior. Con él, solo se calcula lo del token nuevo. El precio es memoria: por cada token de cada conversación activa se guardan dos vectores (K y V) por cada juego de K y V de cada bloque del modelo. Por eso suele ser lo que limita cuántas conversaciones atiende una GPU a la vez, y por eso existen trucos como [[gqa|GQA]]. El [[prefix-caching|prefix caching]] lo reutiliza entre requests que empiezan igual. Por token ocupa 2 × bloques × juegos de K y V × números por vector × bytes por número.",
+      "analogia": "Las notas que toma un mesero de cada mesa: no vuelve a preguntar lo que ya le dijeron. Cada mesa nueva y cada platillo más ocupan otra línea de su libreta, y la libreta tiene hojas contadas.",
       "ejemplo": "Llama 3 8B (una familia de LLMs públicos de Meta): 2 (K y V) × 32 bloques × 8 juegos × 128 números × 2 bytes = 131,072 bytes = 128 KiB por token. Una conversación de 8,192 tokens: 1 GiB.",
       "ver": [
         "qkv",
@@ -403,7 +408,7 @@
       "termino": "LoRA",
       "en": "low-rank adaptation",
       "corto": "Una forma barata de seguir entrenando un modelo ya entrenado ([[fine-tuning]]): en vez de cambiar todos los pesos del modelo, se congelan y se entrenan unas tablas chiquitas que se suman a algunos de ellos.",
-      "largo": "La propuso un artículo de Microsoft de 2021 (Hu y otros). Lo que se entrena y se guarda es un adaptador de unos pocos MB a unos cientos de MB, según el rango (el ancho de esas tablas chiquitas) y cuántas tablas toque, no una copia del modelo. Un mismo modelo base puede servir varios adaptadores, uno por producto o cliente.",
+      "largo": "La propuso un artículo de Microsoft de 2021 (Hu y otros). Lo que se entrena y se guarda es un adaptador de unos pocos MB a unos cientos de MB, según el rango (el ancho de esas tablas chiquitas) y cuántas tablas toque, no una copia del modelo. Un mismo modelo base puede servir varios adaptadores, uno por producto o cliente. Un servidor como vLLM puede tener cargados varios adaptadores a la vez y elegir uno por request, como si cada uno fuera otro modelo. Ojo: un adaptador entrenado con los textos de un cliente lleva algo de ellos adentro, así que también es dato de ese cliente.",
       "ejemplo": "Una tabla de 4,096 × 4,096 tiene 16,777,216 números. Con LoRA de rango 8 se entrenan dos tablas de 4,096 × 8 y 8 × 4,096: 65,536 números, 256 veces menos. En Llama 3 8B (una familia de LLMs públicos de Meta), rango 8 sobre las tablas de Q y V de sus 32 bloques: ≈ 3.4 millones de números, ≈ 7 MB.",
       "ver": [
         "llm",
@@ -417,7 +422,8 @@
       "termino": "RAG",
       "en": "retrieval-augmented generation",
       "corto": "Primero buscar los documentos que sirven para la pregunta y después pedirle al modelo de lenguaje ([[llm|LLM]]) que conteste usándolos. «Buscar y luego responder.»",
-      "largo": "La búsqueda es un [[retrieval]] sobre [[embedding|embeddings]] de los documentos, a veces con [[re-ranking]]. Los pedazos encontrados se pegan en el [[prompt]]. Así el modelo puede contestar con información que no vio al entrenar (la política de devoluciones de esta semana) y citar de dónde la sacó. No elimina las [[alucinacion|alucinaciones]], pero las reduce y las hace verificables.",
+      "largo": "La búsqueda es un [[retrieval]] sobre [[embedding|embeddings]] de los documentos, a veces con [[re-ranking]]. Los pedazos encontrados se pegan en el [[prompt]]. Así el modelo puede contestar con información que no vio al entrenar (la política de devoluciones de esta semana) y citar de dónde la sacó. No elimina las [[alucinacion|alucinaciones]], pero las reduce y las hace verificables. El modelo no aprende los documentos: los lee en cada pregunta, dentro de su contexto. Por eso la calidad depende primero de la búsqueda: si el pedazo correcto no llega al prompt, el modelo no lo puede citar.",
+      "analogia": "Alguien que, antes de contestar, pide al archivo las 5 fichas que tocan el tema y redacta con ellas en la mano. Dónde se rompe: una persona nota cuando una ficha no tiene sentido; el LLM usa lo que le den.",
       "ejemplo": "Pregunta: «¿cuántos días tengo para devolver unos tenis?». El sistema busca la política de devoluciones del marketplace, la pone en el prompt y el modelo responde con lo que dice el documento.",
       "ver": [
         "retrieval",

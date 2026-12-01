@@ -7,12 +7,12 @@ sensei: latencia, llms, flops
 ---
 
 :::idea
-Dimensionar es contestar tres preguntas en orden. **¿Cuántas conversaciones hay a la vez en la hora pico?** Sale del tráfico: personas, preguntas al día y lo que dura cada respuesta. **¿Cuántas aguanta una copia del servidor?** Sale de la GPU: cuántas caben en su memoria y cuántas puede atender sin bajar de la velocidad que prometiste. **¿Cuántas copias?** La primera entre la segunda, hacia arriba. Esta página explica cada paso desde cero y la calculadora lo repite para cada GPU del catálogo, para que veas cuál conviene.
+[[sizing|Dimensionar]] es contestar tres preguntas en orden. **¿Cuántas conversaciones hay a la vez en la hora pico?** Sale del tráfico: personas, preguntas al día y lo que dura cada respuesta. **¿Cuántas aguanta una [[copia-del-servidor|copia del servidor]]?** Sale de la [[gpu|GPU]]: cuántas caben en su memoria y cuántas puede atender sin bajar de la velocidad que prometiste. **¿Cuántas copias?** La primera entre la segunda, hacia arriba. Esta página explica cada paso desde cero y la calculadora lo repite para cada GPU del catálogo, para que veas cuál conviene.
 :::
 
 ## Qué responde esta calculadora {What this calculator answers}
 
-Cuando un cliente pregunta «¿cuántas GPUs necesito?», casi nunca sabe contestar «¿cuántas conversaciones a la vez?». Sabe otras cosas: cuántas personas lo van a usar, más o menos cuánto, en qué horario y qué tan rápido lo quiere. Esta calculadora traduce eso a GPUs.
+Cuando un cliente pregunta «¿cuántas GPUs necesito?», casi nunca sabe contestar «¿cuántas [[concurrencia|conversaciones a la vez]]?». Sabe otras cosas: cuántas personas lo van a usar, más o menos cuánto, en qué horario y qué tan rápido lo quiere. Esta calculadora traduce eso a GPUs.
 
 Piensa en un restaurante que va a abrir. El dueño no sabe cuántas mesas necesita, pero sí cuántos clientes espera al día, a qué hora llegan y cuánto tarda cada uno en comer. Con eso, y sabiendo cuántas mesas atiende cada mesero, se calcula cuántos meseros contratar. Aquí los clientes son preguntas, las mesas son conversaciones abiertas y los meseros son copias del servidor.
 
@@ -41,7 +41,7 @@ Se dimensiona para el pico, no para el promedio: un sistema que aguanta el prome
 
 ### La ley de Little {Little's law}
 
-Ya sabes cuántas preguntas llegan por segundo. ¿Cuántas están abiertas al mismo tiempo? Depende de cuánto dura cada una. Si en una fila llegan 2 personas por minuto y cada una tarda 5 minutos en ser atendida, en promedio hay 10 personas dentro. Eso es la [[ley-de-little|ley de Little]], de la lección «Latencia y throughput» de Sensei:
+Ya sabes cuántas preguntas llegan por segundo. ¿Cuántas están abiertas al mismo tiempo? Depende de cuánto dura cada una. Si en una fila llegan 2 personas por minuto y cada una tarda 5 minutos en ser atendida, en promedio hay 10 personas dentro. Eso es la [[ley-de-little|ley de Little]], de la lección «Latencia y [[throughput|throughput]]» de Sensei:
 
 :::formula Conversaciones a la vez
 c = λ × (TTFT + N_o ÷ v)
@@ -72,7 +72,7 @@ Es la cuenta de «¿Cabe en la GPU?»: lo que queda de la [[vram|VRAM]] después
 
 ### El límite de la velocidad {The speed limit}
 
-Este es el que casi siempre manda. De «Qué tan rápido contesta»: cada paso de decode lee los pesos una vez y el KV cache de cada conversación. Con más conversaciones, el paso tarda más y cada una recibe menos tokens por segundo. Prometer 20 tokens por segundo quiere decir que el paso no puede pasar de 1 ÷ 20 = 50 ms.
+Este es el que casi siempre manda. De «Qué tan rápido contesta»: cada paso de [[decode|decode]] lee los pesos una vez y el KV cache de cada conversación. Con más conversaciones, el paso tarda más y cada una recibe menos [[token|tokens]] por segundo. Prometer 20 tokens por segundo quiere decir que el paso no puede pasar de 1 ÷ 20 = 50 ms.
 
 Pero hay un detalle: la copia también tiene que leer los prompts nuevos (el [[prefill]]), y mientras lo hace, no escribe. Es como un mesero que, además de servir, tiene que tomar las órdenes de las mesas que llegan. Cada conversación nueva le roba un rato.
 
@@ -116,7 +116,7 @@ G = k × n
 - G: las GPUs en total
 :::
 
-En el despacho: ⌈5.7 ÷ 2⌉ = 3 copias de una L40S cada una, **3 GPUs**. Y hay algo que más GPUs no arreglan: el TTFT de un prompt de 6,000 tokens en una L40S es de 2.38 s aunque la GPU esté libre, y la ficha pide 2 s o menos. Con L40S, ese requisito no se cumple; la decisión queda para [el caso del despacho](/casos/despacho/). Y si el sistema no se puede caer, una copia más: si una GPU falla, las demás tienen que aguantar el pico solas. Eso se llama redundancia N+1, y en un cliente real casi siempre se pide.
+En el despacho: ⌈5.7 ÷ 2⌉ = 3 copias de una L40S cada una, **3 GPUs**. Y hay algo que más GPUs no arreglan: el [[ttft|TTFT]] de un prompt de 6,000 tokens en una L40S es de 2.38 s aunque la GPU esté libre, y la ficha pide 2 s o menos. Con L40S, ese requisito no se cumple; la decisión queda para [el caso del despacho](/casos/despacho/). Y si el sistema no se puede caer, una copia más: si una GPU falla, las demás tienen que aguantar el pico solas. Eso se llama [[redundancia|redundancia]] [[n-mas-1|N+1]], y en un cliente real casi siempre se pide.
 
 :::calculadora sizing
 La tabla de abajo repite tu tráfico en cada GPU de gpus.json, ordenada de menos a más GPUs: así contestas «de cuál tipo». Las columnas de dinero usan el precio de compra de referencia y la renta más barata de gpus.json, cada una con su fecha y fuente en el catálogo.
@@ -126,7 +126,7 @@ La tabla de abajo repite tu tráfico en cada GPU de gpus.json, ordenada de menos
 
 La tabla de la calculadora contesta una pregunta que el cliente casi nunca hace bien: «¿me conviene una GPU grande o varias chicas?». Con el despacho se ve el patrón:
 
-- **Las GPUs con mucho ancho de banda y cálculo piden menos.** Una H100 SXM aguanta las 5.7 conversaciones sola (le caben 17 a 20 tokens por segundo) y lee el prompt en 0.87 s; una RTX PRO 6000 Blackwell también basta sola, con 1.71 s. Una L4, con 300 GB/s, necesita dos para que quepa el modelo y aun así no llega a 20 tokens por segundo ni con una conversación.
+- **Las GPUs con mucho ancho de banda y cálculo piden menos.** Una H100 [[sxm|SXM]] aguanta las 5.7 conversaciones sola (le caben 17 a 20 tokens por segundo) y lee el prompt en 0.87 s; una RTX PRO 6000 Blackwell también basta sola, con 1.71 s. Una L4, con 300 GB/s, necesita dos para que quepa el modelo y aun así no llega a 20 tokens por segundo ni con una conversación.
 - **La memoria rara vez manda en tráfico de oficina.** Casi siempre sobra VRAM y falta velocidad. Por eso comprar la GPU con más memoria «por si acaso» no es la mejor regla: mira primero los GB/s.
 - **El precio por GPU no es el precio por conversación.** Dos GPUs baratas pueden salir más caras que una cara, y al revés. Compara la columna de dinero, no el precio de cada tarjeta.
 
@@ -136,9 +136,9 @@ Elegir la GPU también depende de cosas que la tabla no ve: si se consigue, si c
 
 - **La fila del TTFT.** La calculadora asegura la velocidad del texto, pero en el pico un prompt puede esperar a que la copia termine otro. Con prompts largos como los del despacho, cada conversación nueva ocupa la copia ≈ 10 % del tiempo de su respuesta, y la espera ya se nota. Si el TTFT importa mucho, deja holgura: usa una velocidad objetivo un poco más alta.
 - **Conversaciones de largo distinto.** Supone que todas tienen el mismo prompt y la misma respuesta. Con mezclas (unas de 500 tokens, otras de 30,000), las largas mandan sobre la memoria.
-- **El batching real.** vLLM y los demás servidores arman el batch solos y no siempre llegan al óptimo; la eficiencia \(η_m\) ya absorbe una parte.
+- **El batching real.** [[vllm|vLLM]] y los demás servidores arman el [[batch|batch]] solos y no siempre llegan al óptimo; la [[eficiencia|eficiencia]] \(η_m\) ya absorbe una parte.
 - **Las ráfagas.** El factor de pico promedia la hora más cargada. Dentro de esa hora hay minutos peores. Para eso es la copia de sobra.
-- **Modelos MoE con muchas conversaciones.** Con un batch grande, Qwen3 30B-A3B termina leyendo casi todos sus expertos en cada paso: la calculadora le da una velocidad optimista. Para un MoE, pon \(A\) más cerca de \(P\) conforme crezca \(b\).
+- **Modelos MoE con muchas conversaciones.** Con un batch grande, Qwen3 30B-A3B termina leyendo casi todos sus expertos en cada paso: la calculadora le da una velocidad optimista. Para un [[moe|MoE]], pon \(A\) más cerca de \(P\) conforme crezca \(b\).
 
 ## Errores comunes {Common mistakes}
 
@@ -161,7 +161,7 @@ Cada respuesta dura 400 ÷ 20 = 20 s. Con Little: \(c\) = 0.042 × 20 ≈ **0.83
 ? [medio] Con una velocidad objetivo de 20 tokens por segundo, el paso de decode no puede pasar de 50 ms. Si el paso fijo de una copia es de 32 ms y cada conversación le suma 2.7 ms, sin contar el prefill, ¿cuántas conversaciones caben?
 32 + 2.7 × \(b\) ≤ 50 → \(b\) ≤ 18 ÷ 2.7 ≈ 6.7, o sea **6**. Con el prefill de prompts de 6,000 tokens, la calculadora da 2: con 6 conversaciones, leer sus prompts nuevos ocuparía 6 × 20 × 2.38 ÷ 500 ≈ 57 % de cada segundo, y no quedaría tiempo para los pasos de decode.
 ? [reto] En el despacho con la L40S, ¿qué pasa si subes la velocidad objetivo de 20 a 30 tokens por segundo? ¿Hacen falta 1.5 veces más GPUs?
-Con \(v\) = 30, el paso no puede pasar de 33 ms, y solo leer los pesos ya toma 31.9 ms: queda ≈ 1.4 ms para todo lo demás. En la fórmula, \(1 − v × a_0\) = 1 − 30 × 0.0319 ≈ 0.04, casi cero, y con el prefill la cuenta da 0.18: **ninguna conversación** llega a 30 tokens por segundo y la calculadora dice «No llega», aunque la ley de Little ahora pida la mitad de conversaciones (cada respuesta dura la mitad). El costo no crece poco a poco: se dispara cuando te acercas al techo de la GPU. La salida es una GPU con más ancho de banda o pesos más chicos, no más L40S.
+Con \(v\) = 30, el paso no puede pasar de 33 ms, y solo leer los pesos ya toma 31.9 ms: queda ≈ 1.4 ms para todo lo demás. En la fórmula, \(1 − v × a_0\) = 1 − 30 × 0.0319 ≈ 0.04, casi cero, y con el prefill la cuenta da 0.18: **ninguna conversación** llega a 30 tokens por segundo y la calculadora dice «No llega», aunque la ley de Little ahora pida menos conversaciones (cada respuesta dura 19 s en vez de 27: ≈ 4 a la vez en vez de 5.7). El costo no crece poco a poco: se dispara cuando te acercas al techo de la GPU. La salida es una GPU con más ancho de banda o pesos más chicos, no más L40S.
 :::
 
 ## Palabras que vas a oír {Words you'll hear}

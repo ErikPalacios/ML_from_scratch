@@ -293,6 +293,7 @@
         titleEn: 'Inference',
         priority: 'core',
         blocks: [
+          { t: 'callout', kind: 'connect', html: R`<p>Un RAG completo con estos dos encoders corriendo en el servidor de una empresa, sin que un documento salga de su red (qué modelo de embeddings, qué base de vectores, qué reranker y cuánto hardware piden), está en <a href="https://ia.trueml.app/rag-privado/" target="_blank" rel="noopener">IA Privada: RAG privado</a>.</p>` },
           { t: 'steps', items: [
             { title: 'Offline: indexar', html: R`<p>Trocear los documentos (${est('≈ 200–500 tokens')} por trozo, con solapamiento), codificar cada trozo (${met('dEnc')} con DPR), guardar el vector y los metadatos (id, fuente, fecha, permisos) y construir el índice ANN. DPR tardó 8.8 horas en codificar 21M pasajes con 8 GPUs y 8.5 horas en construir el índice FAISS (§5.4).</p>` },
             { title: 'Online: codificar la consulta', html: R`<p>Un forward de ${cf('Tq')} tokens (${met('qEnc')}). Si usas un modelo con prefijos (E5: "query: "), el mismo prefijo que en el entrenamiento.</p>` },

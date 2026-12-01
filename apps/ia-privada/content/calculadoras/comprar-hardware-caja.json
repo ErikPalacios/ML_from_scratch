@@ -18,7 +18,7 @@
       "label": "Tarjeta (datos de gpus.json)",
       "datos": "gpus",
       "inicial": "l40s",
-      "ids": ["l40s", "rtx-pro-6000-blackwell", "rtx-6000-ada", "h100-pcie", "h100-nvl", "radeon-pro-w7900", "radeon-ai-pro-r9700", "rtx-5090", "rtx-4090", "l4"],
+      "ids": ["l40s", "rtx-pro-6000-blackwell", "rtx-pro-6000-blackwell-server", "rtx-6000-ada", "h100-pcie", "h100-nvl", "radeon-pro-w7900", "radeon-ai-pro-r9700", "rtx-5090", "rtx-4090", "l4"],
       "campos": { "K": "compra_usd", "Wg": "potencia_w", "M": "vram_gb" }
     }
   ],

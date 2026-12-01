@@ -272,7 +272,7 @@
       "en": "alerting rule (expr, for, labels, annotations)",
       "def": "Una consulta que Prometheus evalúa cada tanto; si devuelve algo durante todo el for, la alerta se prende y va a Alertmanager con sus etiquetas y su texto.",
       "analogia": "Como una alarma de humo con retardo: no suena por un cerillo, suena si el humo sigue 2 minutos.",
-      "importa": "Las 8 alertas del despacho son estas reglas: qué mirar, cuánto esperar, qué tan urgente y qué hacer.",
+      "importa": "Las alertas del despacho (8 en la ficha; el dojo escribe 7: sin las de GPU y disco, y con el «sigo vivo») son estas reglas: qué mirar, cuánto esperar, qué tan urgente y qué hacer.",
       "trampa": "Una regla que se prende todos los días se aprende a ignorar; el umbral es el objetivo firmado, no un número de memoria."
     },
     {

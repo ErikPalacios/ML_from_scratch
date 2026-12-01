@@ -8,14 +8,14 @@ sensei: privacidad, identidad, cifrado, ataques, tiempo-hash
 ---
 
 :::idea
-Aquí la capacidad casi no pesa: 40 personas usan ≈ 2 conversaciones a la vez y una sola tarjeta sobra. Pesan otras tres cosas. **Todo entra a mano**: modelo, imágenes, paquetes, driver y cada parche cruzan en una USB nueva que llevan dos personas, y un ciclo tarda ≈ 9 días hábiles aunque copiar sea cosa de minutos. **El asistente solo propone**: la ley pone la clasificación en manos de personas y prohíbe clasificar antes de que llegue la solicitud, así que el diseño no guarda ninguna lista de «lo reservado». Y **el servidor se compra con la Ley de Adquisiciones**: el monto del contrato decide el procedimiento, el calendario va de 6 a 9 meses y lo que no se compre ahora espera otra vuelta. Cada paso abre con un ejercicio: inténtalo antes de ver la solución.
+Aquí la capacidad casi no pesa: 40 personas usan ≈ 2 [[concurrencia|conversaciones a la vez]] y una sola tarjeta sobra. Pesan otras tres cosas. **Todo entra a mano**: modelo, imágenes, paquetes, driver y cada [[parche|parche]] cruzan en una USB nueva que llevan dos personas, y un ciclo tarda ≈ 9 días hábiles aunque copiar sea cosa de minutos. **El asistente solo propone**: la ley pone la clasificación en manos de personas y prohíbe clasificar antes de que llegue la solicitud, así que el diseño no guarda ninguna lista de «lo reservado». Y **el servidor se compra con la Ley de Adquisiciones**: el monto del contrato decide el procedimiento, el calendario va de 6 a 9 meses y lo que no se compre ahora espera otra vuelta. Cada paso abre con un ejercicio: inténtalo antes de ver la solución.
 :::
 
 ## La dependencia y lo que pide {The agency and what it asks for}
 
 ### La llamada
 
-Un jueves llama la titular de la Unidad de Transparencia de un órgano federal con sede en Pachuca, Hidalgo: «Tenemos 20 días hábiles por solicitud y cada una trae decenas de oficios que hay que revisar renglón por renglón. Queremos un asistente que busque la norma y nos diga qué partes podrían ser reservadas. Pero nuestra red de expedientes no toca internet, y así se queda».
+Un jueves llama la titular de la [[unidad-de-transparencia|Unidad de Transparencia]] de un órgano federal con sede en Pachuca, Hidalgo: «Tenemos 20 días hábiles por solicitud y cada una trae decenas de oficios que hay que revisar renglón por renglón. Queremos un asistente que busque la norma y nos diga qué partes podrían ser reservadas. Pero nuestra red de expedientes no toca internet, y así se queda».
 
 La dependencia y sus números son ficticios, **supuestos del ejemplo** de una ficha: un órgano desconcentrado de una Secretaría de Estado (depende de ella, con autonomía técnica) que inspecciona a las empresas de un sector y lleva sus procedimientos de sanción. Leyes, montos, versiones y precios van con su fecha y su fuente (las leyes, en su texto vigente del 2026-11-27; DOF es el Diario Oficial de la Federación). Es orientación, no consejo legal: lo confirma el área jurídica.
 
@@ -26,12 +26,12 @@ La dependencia y sus números son ficticios, **supuestos del ejemplo** de una fi
 | Solicitudes | ≈ 1,200 al año, ≈ 4.8 por día hábil; cada una trae ≈ 25 documentos de ≈ 8 páginas |
 | Uso | 20 preguntas por persona al día y 120 revisiones de documento, de 9:00 a 18:00; pico de 2.5 veces el promedio |
 | La red | aislada de verdad: ningún cable a internet ni a la red de oficina |
-| TI | 3 personas (2 de redes, 1 de seguridad), nunca han operado una GPU |
-| Modelo | Qwen3.8-27B en FP8 ([[apache-2\|Apache 2.0]]), con el razonamiento apagado |
+| TI | 3 personas (2 de redes, 1 de seguridad), nunca han operado una [[gpu\|GPU]] |
+| Modelo | Qwen3.8-27B en [[fp8\|FP8]] ([[apache-2\|Apache 2.0]]), con el razonamiento apagado |
 
 ### Por qué sin internet, y de verdad
 
-En los otros casos el servidor «no sale a internet», pero la red sí: el despacho habla con Microsoft para el inicio de sesión y [la fábrica](/casos/fabrica/) actualiza por una [[maquina-puente|máquina puente]] conectada a su DMZ industrial. Aquí la red de expedientes ya está **aislada por regla interna** y el asistente vive dentro de ella. Es [[air-gapped|air-gapped]] en el sentido de [Seguridad](/seguridad/): **ningún cable** y **ninguna conexión lógica automática** (RFC 4949 y NIST), el cuarto grado de su figura, porque los expedientes traen procedimientos en forma de juicio, investigaciones y datos de terceros.
+En los otros casos el servidor «no sale a internet», pero la red sí: el despacho habla con Microsoft para el inicio de sesión y [la fábrica](/casos/fabrica/) actualiza por una [[maquina-puente|máquina puente]] conectada a su [[dmz-industrial|DMZ industrial]]. Aquí la red de expedientes ya está **aislada por regla interna** y el asistente vive dentro de ella. Es [[air-gapped|air-gapped]] en el sentido de [Seguridad](/seguridad/): **ningún cable** y **ninguna conexión lógica automática** (RFC 4949 y NIST), el cuarto grado de su figura, porque los expedientes traen procedimientos en forma de juicio, investigaciones y datos de terceros.
 
 :::ojo La ley de datos no prohíbe la nube
 La Ley General de Datos Personales en Posesión de Sujetos Obligados (DOF 20-mar-2025) deja contratar nube con protección equivalente (arts. 57–58). La red aislada es una **decisión de seguridad** de la dependencia; decir «la ley lo prohíbe» se cae con el primer abogado.
@@ -60,7 +60,7 @@ De la ley salen dos reglas de diseño que ningún otro caso tiene:
 
 ## Requisitos y perfil de carga {Requirements and load profile}
 
-Los requisitos funcionales salen de la llamada: contestar sobre la normativa **citando norma y artículo**, revisar los documentos de una solicitud uno por uno proponiendo cada parte que podría testarse con su causal, y **no mostrar nunca lo testado**. Los [[requisito-no-funcional|no funcionales]]: primer token en ≤ 3 s en el p95, ≥ 20 tokens por segundo, 16,384 tokens de contexto, días hábiles de 9:00 a 18:00 y ninguna conexión fuera de la red aislada.
+Los requisitos funcionales salen de la llamada: contestar sobre la normativa **citando norma y artículo**, revisar los documentos de una solicitud uno por uno proponiendo cada parte que podría testarse con su causal, y **no mostrar nunca lo testado**. Los [[requisito-no-funcional|no funcionales]]: primer [[token|token]] en ≤ 3 s en el p95, ≥ 20 tokens por segundo, 16,384 tokens de contexto, días hábiles de 9:00 a 18:00 y ninguna conexión fuera de la red aislada.
 
 :::nota Por qué 3 s y no 2
 El despacho firmó 2 s para 200 abogados al vuelo; aquí son 40 personas contra un plazo de días (supuesto). Los 20 tokens por segundo son los de leer cómodo.
@@ -155,7 +155,7 @@ La hoja de [[descubrimiento]] necesita cinco respuestas que la titular no dio:
 
 ## Cálculos: memoria, velocidad y cuántas GPUs {Calculations: memory, speed and how many GPUs}
 
-El modelo es el de [la fábrica](/casos/fabrica/): Qwen3.8-27B, en el repositorio FP8 oficial (30.88 GB). En las herramientas se escribe con los números de su `config.json` que ya usó esa ficha: 27.78 mil millones de parámetros, 2.543 de tablas de tokens, **16 bloques que guardan [[kv-cache|KV cache]]** (de 64: los demás son capas Gated DeltaNet de estado fijo), 4 juegos de K y V de 256 y 24 cabezas, con 3 GB para el programa.
+El modelo es el de [la fábrica](/casos/fabrica/): Qwen3.8-27B, en el repositorio FP8 oficial (30.88 GB). En las herramientas se escribe con los números de su `config.json` que ya usó esa ficha: 27.78 mil millones de parámetros, 2.543 de [[tablas-de-tokens|tablas de tokens]], **16 bloques que guardan [[kv-cache|KV cache]]** (de 64: los demás son capas Gated DeltaNet de estado fijo), 4 juegos de K y V de 256 y 24 cabezas, con 3 GB para el programa.
 
 ### ¿Cabe?
 
@@ -166,14 +166,14 @@ La [herramienta de VRAM en una L40S](/herramientas/vram/?P=27.78&Et=2.543&bits=8
 La [herramienta de velocidad](/herramientas/velocidad/?p1=l40s&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&cf=2&Np=6000&No=500&b=4) da en la L40S ≈ **18.9 tokens por segundo** a cada una de 4 conversaciones y un prefill de ≈ 0.93 s. En la [Server Edition](/herramientas/velocidad/?p1=rtx-pro-6000-blackwell-server&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&cf=2&Np=6000&No=500&b=4), ≈ **35.0** y ≈ 0.68 s.
 
 :::intenta ¿Sirve la L40S?
-Con esas dos velocidades y la promesa de ≥ 20 tokens por segundo, ¿la L40S cumple? La herramienta de sizing descuenta además el tiempo que cada prefill nuevo le quita al [[decode]] de los demás. ¿Cuántas conversaciones atiende cada tarjeta a 20, y cuántas tarjetas pide el pico de 1.82?
+Con esas dos velocidades y la promesa de ≥ 20 tokens por segundo, ¿la L40S cumple? La herramienta de [[sizing|sizing]] descuenta además el tiempo que cada prefill nuevo le quita al [[decode]] de los demás. ¿Cuántas conversaciones atiende cada tarjeta a 20, y cuántas tarjetas pide el pico de 1.82?
 ???
 1. La L40S ya da menos de 20 **sin** contar los prefills: 18.9 con 4 a la vez. La [sizing con la L40S](/herramientas/sizing/?p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3) da **0 conversaciones** a 20 tokens por segundo: no llega, con ninguna cantidad de tarjetas.
 2. La [sizing con la Server Edition](/herramientas/sizing/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3) da **13** por tarjeta: ⌈1.82 ÷ 13⌉ = **1 tarjeta**, con [[holgura]] de ≈ 7.1×.
 3. Con la promesa en 15 tokens por segundo, la [L40S atiende 6](/herramientas/sizing/?p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3) y también bastaría una. La promesa decide la tarjeta, no la carga.
 :::
 
-Con ρ = λ × t_{pre} = 0.071 × 0.68 ≈ **5 %**, la Server Edition pasa leyendo prompts una vigésima parte del tiempo: la fila casi no existe y el p95 del TTFT queda cerca del prefill, muy debajo de los 3 s. Para la clínica o el despacho la fila decidía la compra; aquí no.
+Con ρ = λ × t_{pre} = 0.071 × 0.68 ≈ **5 %**, la Server Edition pasa leyendo prompts una vigésima parte del tiempo: la fila casi no existe y el p95 del [[ttft|TTFT]] queda cerca del prefill, muy debajo de los 3 s. Para la clínica o el despacho la fila decidía la compra; aquí no.
 
 ### Un documento a la vez
 
@@ -244,18 +244,18 @@ El camino de una pieza, de internet a la tarjeta de producción. Toca cada caja 
 
 ### Qué cruza la primera vez
 
-La primera vez cruzan **≈ 45.8 GB**: el modelo en FP8 (30.88 GB), cuatro imágenes (≈ 12.5 GB), los embeddings y el reranker (2.4 GB). Caben en una USB de 64 GB: **un medio por ciclo**, nuevo y cifrado, que no regresa.
+La primera vez cruzan **≈ 45.8 GB**: el modelo en FP8 (30.88 GB), cuatro imágenes (≈ 12.5 GB), los [[embedding|embeddings]] y el [[reranker|reranker]] (2.4 GB). Caben en una USB de 64 GB: **un medio por ciclo**, nuevo y cifrado, que no regresa.
 
 :::profundo La lista, pieza por pieza
 | Pieza | Tamaño |
 |---|---|
 | Pesos de Qwen3.8-27B en FP8 (repositorio oficial) | 30.88 GB |
 | Imagen de vLLM 0.34.0 | 10.04 GB |
-| Imagen de Open WebUI 0.13.5 (completa) | 1.65 GB |
-| Imagen de LiteLLM 1.111.0 | 0.71 GB |
-| Imagen de Qdrant 1.20.2 | 0.074 GB |
+| Imagen de [[open-webui\|Open WebUI]] 0.13.5 (completa) | 1.65 GB |
+| Imagen de [[litellm\|LiteLLM]] 1.111.0 | 0.71 GB |
+| Imagen de [[qdrant\|Qdrant]] 1.20.2 | 0.074 GB |
 | Qwen3-Embedding-0.6B y Qwen3-Reranker-0.6B | 1.21 GB cada uno |
-| **Total**, más lo chico (Keycloak, Prometheus, Grafana, chrony, wheels, driver) | **≈ 45.8 GB** |
+| **Total**, más lo chico (Keycloak, [[prometheus\|Prometheus]], Grafana, chrony, wheels, driver) | **≈ 45.8 GB** |
 
 Los tamaños de las imágenes son los de [Seguridad](/seguridad/) (noviembre de 2026); el del modelo, el de Hugging Face (2026-11-27).
 :::
@@ -313,13 +313,14 @@ Procedimiento, \(T\) // solicitud, bajar, grabar, cruzar, staging, ventana | 2 +
 Las versiones son las del 2026-11-27: cosign 3.1.6, skopeo 1.25.2 (copia imágenes de contenedor entre registros y archivos, sin Docker), `huggingface_hub` 2.5.0. En la estación de entrada:
 
 ```bash
-# Imágenes: todas las arquitecturas y el mismo digest, a un archivo
-skopeo copy --all --preserve-digests docker://docker.io/vllm/vllm-openai@sha256:<digest> oci-archive:/medio/vllm-0.34.0.tar
+# Imágenes: solo linux/amd64, por su digest de plataforma (no el del índice), a un archivo
+skopeo copy --preserve-digests docker://docker.io/vllm/vllm-openai@sha256:<digest-amd64> oci-archive:/medio/vllm-0.34.0.tar
 
 # Pesos: fijando el commit; con --local-dir crea .cache/huggingface/ con sus metadatos
 hf download Qwen/Qwen3.8-27B-FP8 --revision <commit> --local-dir /medio/qwen3.8-27b-fp8
 
 # El manifiesto, firmado con la llave de la dependencia: sin red y sin ningún registro público
+# (llave RSA o ECDSA; con una llave Ed25519 no sirve `dgst`: se usa `openssl pkeyutl -sign -rawin`)
 openssl dgst -sha256 -sign gobierno.key -out /medio/manifiesto.sig /medio/manifiesto.txt
 ```
 
@@ -329,15 +330,15 @@ En la estación de cuarentena:
 # ¿Es el manifiesto que firmó la dependencia? Solo la llave pública vive aquí
 openssl dgst -sha256 -verify gobierno.pub -signature manifiesto.sig manifiesto.txt   # «Verified OK»
 sha256sum -c manifiesto.txt              # cada archivo contra su huella
-# --all y --preserve-digests otra vez: sin ellos copia solo la arquitectura de esta máquina y el digest cambia
-skopeo copy --all --preserve-digests oci-archive:vllm-0.34.0.tar docker://registro.interno/vllm:0.34.0
+# --preserve-digests otra vez: sin él, el digest puede cambiar al subirla
+skopeo copy --preserve-digests oci-archive:vllm-0.34.0.tar docker://registro.interno/vllm:0.34.0
 ```
 
-El digest que reporte el registro interno tiene que ser el mismo que anotó la estación de entrada. La firma y su verificación con `openssl` se probaron con un manifiesto de juguete; los comandos de `skopeo` y `hf` salen de su documentación, sin ejecutar, y se prueban en el piloto.
+El digest que reporte el registro interno tiene que ser el mismo que anotó la estación de entrada: el de la plataforma. Se baja la de amd64 porque con `--all` el medio traería también la de arm64 (en vLLM 0.34.0, 11.3 GB más sobre los 10.04 GB de la amd64: la lista de arriba sumaría ≈ 57 GB). La firma y su verificación con `openssl` se probaron con un manifiesto de juguete; los comandos de `skopeo` y `hf` salen de su documentación, sin ejecutar, y se prueban en el piloto.
 
 Por qué el manifiesto no se firma con cosign: cosign 3 usa por omisión la configuración de firma de Sigstore, que registra la firma en su log público (Rekor), y `cosign verify-blob` revisa esa entrada salvo con `--insecure-ignore-tlog` (documentación de cosign 3.1.6 y anuncio de la versión 3, consultados el 2026-11-27). Del lado aislado eso pide una raíz de confianza copiada o apagar la revisión. Para una firma que nunca sale de la dependencia, una llave propia con OpenSSL es más simple.
 
-Hugging Face publica el SHA-256 de cada archivo grande en su API: en el repositorio BF16, en el commit `37561816…` (7-nov-2026), son 32 archivos y 55,586,107,015 bytes; el primero, `model-00001-of-00018.safetensors`, pesa 3,966,730,552 bytes. Los archivos chicos (`config.json`) no traen huella y se leen y se hashean en la estación, como en el despacho. El script que delata un archivo cambiado o un `.py` que nadie pidió es el de [Seguridad](/seguridad/).
+Hugging Face publica el SHA-256 de cada archivo grande en su API: en el repositorio [[bf16|BF16]], en el commit `37561816…` (7-nov-2026), son 32 archivos y 55,586,107,015 bytes; el primero, `model-00001-of-00018.safetensors`, pesa 3,966,730,552 bytes. Los archivos chicos (`config.json`) no traen huella y se leen y se hashean en la estación, como en el despacho. El script que delata un archivo cambiado o un `.py` que nadie pidió es el de [Seguridad](/seguridad/).
 :::
 
 Sobre las firmas: sin red, cosign 3.1.6 verifica *keyless* con `--trusted-root`, una [[raiz-de-confianza|raíz de confianza]] copiada de antemano que caduca. Más simple: la firma del autor se verifica **en la estación de entrada**, que tiene red, y adentro solo **la firma propia** del manifiesto.
@@ -382,7 +383,7 @@ En el despacho la prueba de que nada sale era el firewall en «negar y registrar
 Open WebUI 0.13.5 tiene licencia propia («Open WebUI License»: las tres cláusulas de BSD-3 y una cuarta): **no se puede quitar ni cambiar su marca** salvo con ≤ 50 usuarios en 30 días, permiso escrito o licencia enterprise (`LICENSE`, 2026-11-27; la tabla de licencias de [Gateway](/gateway/) ya la señala). Con 40 personas, la dependencia puede poner su imagen institucional; con más de 50, no.
 :::
 
-Las métricas se quedan adentro: Prometheus y Grafana viven **dentro** de la red aislada, con una pantalla en el cuarto de TI. Un [[diodo-de-datos|diodo de datos]] mandaría las métricas afuera en un solo sentido, pero es una conexión física automática: ya no sería air gap en sentido estricto (NIST SP 800-82r3). En la primera fase, no.
+Las [[metrica|métricas]] se quedan adentro: Prometheus y Grafana viven **dentro** de la red aislada, con una pantalla en el cuarto de TI. Un [[diodo-de-datos|diodo de datos]] mandaría las métricas afuera en un solo sentido, pero es una conexión física automática: ya no sería air gap en sentido estricto (NIST SP 800-82r3). En la primera fase, no.
 
 ### El RAG: qué entra al índice y qué no
 
@@ -457,7 +458,7 @@ El calendario de la compra, del requerimiento al pago: los tramos de la ley son 
 **Del requerimiento al pago: ≈ 6 a 9 meses** (estimación del caso, no un dato). Tres consecuencias para la propuesta:
 
 1. **Lo que se compra, se compra ahora**: una tarjeta «después» es otra vuelta de meses; el repuesto se decide en la primera compra.
-2. **El precio en dólares no aguanta 9 meses**: el proveedor cotiza con su riesgo de tipo de cambio.
+2. **El precio en dólares no aguanta 9 meses**: el proveedor cotiza con su riesgo de [[tipo-de-cambio|tipo de cambio]].
 3. **El piloto con datos reales espera al servidor.**
 
 :::profundo Anticipo, garantías y el dictamen de TIC
@@ -507,7 +508,7 @@ El riesgo de fondo es el [[sesgo-de-automatizacion|sesgo de automatización]]: c
 
 ### El juez, sin la nube
 
-Sin internet no hay juez en la nube. Con **código** se califica que la cita exista, que la propuesta señale un renglón real y que la respuesta no contenga ninguna cadena de lo testado. Lo que pide criterio (¿la causal es la correcta?) lo califica un [[llm-as-judge|juez]] local con rúbrica de sí o no, el mismo Qwen3.8-27B con otro prompt, **calibrado** contra 2 abogados en 50 respuestas con la [[kappa-de-cohen|kappa de Cohen]] de [Evals](/evals/). Corre en la tarjeta 2 en cada ciclo de entrada: es el [[gate-de-calidad|gate]] de cada cambio.
+Sin internet no hay juez en la nube. Con **código** se califica que la cita exista, que la propuesta señale un renglón real y que la respuesta no contenga ninguna cadena de lo testado. Lo que pide criterio (¿la causal es la correcta?) lo califica un [[llm-as-judge|juez]] local con [[rubrica|rúbrica]] de sí o no, el mismo Qwen3.8-27B con otro prompt, **calibrado** contra 2 abogados en 50 respuestas con la [[kappa-de-cohen|kappa de Cohen]] de [Evals](/evals/). Corre en la tarjeta 2 en cada ciclo de entrada: es el [[gate-de-calidad|gate]] de cada cambio.
 
 ### El piloto, en dos fases
 
@@ -561,9 +562,9 @@ Total, \(H\) | 6 + 8 + 5 + 2 + 2.7 + 36 | ≈ 60 h ≈ MXN 13,086 ≈ US$664
 :::
 
 :::intenta ¿Cuánto cuesta B al mes y cada llamada?
-Con la compra de B (US$74,779.28), sin reventa, a 36 meses; luz de 2 tarjetas de 600 W al 30 % y 450 W del resto, PUE 2, US$0.08 por kWh; US$823 de espacio y soporte (200 + 623) y US$664 de TI: ¿cuánto al mes, en dólares y en pesos, y cuánto cada una de las 19,320 llamadas del mes?
+Con la compra de B (US$74,779.28), sin reventa, a 36 meses; luz de 2 tarjetas de 600 W al 30 % y 450 W del resto, [[pue|PUE]] 2, US$0.08 por kWh; US$823 de espacio y soporte (200 + 623) y US$664 de TI: ¿cuánto al mes, en dólares y en pesos, y cuánto cada una de las 19,320 llamadas del mes?
 ???
-1. Depreciación: 74,779.28 ÷ 36 ≈ **US$2,077**.
+1. [[depreciacion|Depreciación]]: 74,779.28 ÷ 36 ≈ **US$2,077**.
 2. Luz: (2 × 600 × 0.3 + 450) W = 0.81 kW × 2 × 730 h × 0.08 ≈ **US$95**.
 3. Al mes: 2,077 + 95 + 823 + 664 ≈ **US$3,659** ≈ **MXN 72,153**; ÷ 19,320 ≈ **MXN 3.73 por llamada**. Ábrelo en la [herramienta de TCO con B](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&D=21&G=2&K=17158.99&gs=4&S=40461.3&V=36&res=0&Wg=600&Wb=450&u=0.3&pue=2&kwh=0.08&oe=823&op=664&tc=19.7203&hr=730).
 :::
@@ -583,7 +584,7 @@ Decidir y comprar // piloto público 720 + examen ≈ 75 h (829) + licitación �
 
 | | A · 2 L40S | B · 2 Server Edition | C · 2 servidores |
 |---|---|---|---|
-| Al mes (herramienta de TCO) | [US$3,183](/herramientas/tco/?p1=l40s&U=40&r=23&Np=6000&No=500&D=21&G=2&K=8910&gs=4&S=40461.3&V=36&res=0&Wg=350&Wb=450&u=0.3&pue=2&kwh=0.08&oe=823&op=664&tc=19.7203&hr=730) | [US$3,659](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&D=21&G=2&K=17158.99&gs=4&S=40461.3&V=36&res=0&Wg=600&Wb=450&u=0.3&pue=2&kwh=0.08&oe=823&op=664&tc=19.7203&hr=730) | [US$6,454](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&D=21&G=4&K=17158.99&gs=2&S=40461.3&V=36&res=0&Wg=600&Wb=450&u=0.3&pue=2&kwh=0.08&oe=1446&op=664&tc=19.7203&hr=730) |
+| Al mes (herramienta de [[tco\|TCO]]) | [US$3,183](/herramientas/tco/?p1=l40s&U=40&r=23&Np=6000&No=500&D=21&G=2&K=8910&gs=4&S=40461.3&V=36&res=0&Wg=350&Wb=450&u=0.3&pue=2&kwh=0.08&oe=823&op=664&tc=19.7203&hr=730) | [US$3,659](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&D=21&G=2&K=17158.99&gs=4&S=40461.3&V=36&res=0&Wg=600&Wb=450&u=0.3&pue=2&kwh=0.08&oe=823&op=664&tc=19.7203&hr=730) | [US$6,454](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=40&r=23&Np=6000&No=500&D=21&G=4&K=17158.99&gs=2&S=40461.3&V=36&res=0&Wg=600&Wb=450&u=0.3&pue=2&kwh=0.08&oe=1446&op=664&tc=19.7203&hr=730) |
 | Por llamada | MXN 3.25 | MXN 3.73 | MXN 6.59 |
 | ¿Cumple 20 tokens/s? | No | Sí | Sí |
 
@@ -633,14 +634,14 @@ Con 70 usuarios, la licencia de Open WebUI 0.13.5 ya no deja cambiar la marca si
 ? [reto] Un aviso grave de vLLM sale un lunes a las 9:00. Con el procedimiento de la ficha y una vía urgente (solicitud aprobada el mismo día, sin la espera de 3 días, staging de 1 día y ventana esa noche), ¿cuándo queda instalado? ¿Qué arriesgas al saltar la espera?
 Solicitud, bajar, grabar y cruzar, medio día cada uno (lunes y martes), staging el miércoles y ventana esa noche: **miércoles en la noche**, ≈ 3 días hábiles contra 9. Sin la espera pierdes la protección contra una versión comprometida por horas (las de LiteLLM de 2026); si el aviso no es alcanzable desde la red aislada, se espera al ciclo normal.
 ? [reto] El comité de TIC pide evitar un modelo de origen chino. Con gpt-oss-120b (116.8 mil millones de parámetros totales, siempre razona), ¿qué cambia en la propuesta? Di qué tendrías que calcular, sin calcularlo.
-1) Memoria: a 4 bits exactos, 116.8 × 4 ÷ 8 ≈ 58 GB de pesos: no cabe en una L40S y en la Server Edition deja menos KV cache (herramienta de VRAM con su `config.json`). 2) Velocidad: es una mezcla de expertos, y cada token lee sus parámetros activos (herramienta de velocidad). 3) Razonar siempre alarga \(N_o\), y con él \(c\) y el costo por llamada. 4) El examen se repite. La licencia no cambia.
+1) Memoria: a 4 bits exactos, 116.8 × 4 ÷ 8 ≈ 58 GB de pesos: no cabe en una L40S y en la Server Edition deja menos KV cache (herramienta de [[vram|VRAM]] con su `config.json`). 2) Velocidad: es una [[moe|mezcla de expertos]], y cada token lee sus [[parametros-activos|parámetros activos]] (herramienta de velocidad). 3) Razonar siempre alarga \(N_o\), y con él \(c\) y el costo por llamada. 4) El examen se repite. La licencia no cambia.
 :::
 
 ## Qué cambiaría si… {What would change if…} [extra]
 
 **…la dependencia aceptara 15 tokens por segundo.** La [L40S atiende 6 conversaciones](/herramientas/sizing/?p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3) y A cumple: ≈ US$16,500 menos de compra y ≈ US$476 menos al mes. Pero las lecturas largas quedan en 1 por tarjeta. Si el área jurídica nunca lee oficios de 60 páginas enteros, es una buena opción.
 
-**…quisieran indexar el acervo de 600,000 oficios.** Ya no sería un índice de versiones públicas: sería una copia buscable de todo el archivo, con sus partes reservadas. Pediría permisos por expediente, una revisión jurídica de si buscar en todo sirve para la búsqueda «exhaustiva y razonable» que pide la ley sin volverse clasificación previa, y ≈ 11 veces más ingesta. Es una segunda fase con su propia evaluación de impacto.
+**…quisieran indexar el acervo de 600,000 oficios.** Ya no sería un índice de versiones públicas: sería una copia buscable de todo el archivo, con sus partes reservadas. Pediría permisos por expediente, una revisión jurídica de si buscar en todo sirve para la búsqueda «exhaustiva y razonable» que pide la ley sin volverse clasificación previa, y ≈ 11 veces más [[ingesta|ingesta]]. Es una segunda fase con su propia evaluación de impacto.
 
 **…pudieran poner un diodo de datos.** Las métricas llegarían al centro de monitoreo de la oficina sin abrir un camino de regreso. Pero la red ya no sería air-gapped en sentido estricto: tendría una conexión física automática. Se compra con su propio procedimiento y su precio no está verificado.
 

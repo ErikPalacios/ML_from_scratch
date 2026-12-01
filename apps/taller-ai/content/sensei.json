@@ -503,6 +503,313 @@
           "url": "https://sensei.trueml.app/e10-rollout/"
         }
       ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 1,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "stack-serving",
+        "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+        "url": "https://ia.trueml.app/stack-serving/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "balanceo",
+          "titulo": "Balanceadores, proxies y gateways",
+          "url": "https://sensei.trueml.app/balanceo/"
+        },
+        {
+          "id": "e07-empaquetado",
+          "titulo": "Empaquetado con Docker",
+          "url": "https://sensei.trueml.app/e07-empaquetado/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 2,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "formatos-cuantizacion",
+        "titulo": "Formatos de cuantización en la práctica",
+        "url": "https://ia.trueml.app/formatos-cuantizacion/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "numeros-maquina",
+          "titulo": "Cómo guarda números una computadora",
+          "url": "https://sensei.trueml.app/numeros-maquina/"
+        },
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        },
+        {
+          "id": "ruido",
+          "titulo": "Ruido, muestras y pruebas A/B",
+          "url": "https://sensei.trueml.app/ruido/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 3,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "batching",
+        "titulo": "Batching continuo y PagedAttention",
+        "url": "https://ia.trueml.app/batching/"
+      },
+      "mas": [
+        {
+          "id": "concurrencia",
+          "titulo": "Concurrencia: la curva de usuarios contra latencia",
+          "url": "https://ia.trueml.app/concurrencia/"
+        },
+        {
+          "id": "requisitos-hardware",
+          "titulo": "De requisitos a hardware",
+          "url": "https://ia.trueml.app/requisitos-hardware/"
+        },
+        {
+          "id": "stack-serving",
+          "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+          "url": "https://ia.trueml.app/stack-serving/"
+        },
+        {
+          "id": "pruebas-carga",
+          "titulo": "Pruebas de carga y benchmarks honestos",
+          "url": "https://ia.trueml.app/pruebas-carga/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        },
+        {
+          "id": "flops",
+          "titulo": "Matrices, FLOPs y qué tan rápido calcula una GPU",
+          "url": "https://sensei.trueml.app/flops/"
+        },
+        {
+          "id": "latencia",
+          "titulo": "Qué tan rápido y cuánto: latencia y throughput",
+          "url": "https://sensei.trueml.app/latencia/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        },
+        {
+          "id": "unidades",
+          "titulo": "Números grandes, unidades y estimaciones",
+          "url": "https://sensei.trueml.app/unidades/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 4,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "gateway",
+        "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+        "url": "https://ia.trueml.app/gateway/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "balanceo",
+          "titulo": "Balanceadores, proxies y gateways",
+          "url": "https://sensei.trueml.app/balanceo/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "privacidad",
+          "titulo": "Datos personales y la ley",
+          "url": "https://sensei.trueml.app/privacidad/"
+        },
+        {
+          "id": "fallas-red",
+          "titulo": "Timeouts, reintentos e idempotencia",
+          "url": "https://sensei.trueml.app/fallas-red/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 5,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "rag-privado",
+        "titulo": "RAG privado: embeddings y vector DB locales",
+        "url": "https://ia.trueml.app/rag-privado/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "embeddings",
+          "titulo": "Embeddings: el significado como coordenadas",
+          "url": "https://sensei.trueml.app/embeddings/"
+        },
+        {
+          "id": "bases-de-datos",
+          "titulo": "Bases de datos: tablas, SQL y llave-valor",
+          "url": "https://sensei.trueml.app/bases-de-datos/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 6,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "evals",
+          "titulo": "Demostrar que el modelo abierto sirve",
+          "url": "https://ia.trueml.app/evals/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        },
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        },
+        {
+          "id": "aprendio",
+          "titulo": "¿Aprendió de verdad?",
+          "url": "https://sensei.trueml.app/aprendio/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 7,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "observabilidad",
+        "titulo": "Observabilidad de GPUs e inferencia",
+        "url": "https://ia.trueml.app/observabilidad/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "e12-monitoreo",
+          "titulo": "Monitoreo, drift y reentrenamiento",
+          "url": "https://sensei.trueml.app/e12-monitoreo/"
+        },
+        {
+          "id": "e11-request",
+          "titulo": "La request en vivo",
+          "url": "https://sensei.trueml.app/e11-request/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        },
+        {
+          "id": "latencia",
+          "titulo": "Qué tan rápido y cuánto: latencia y throughput",
+          "url": "https://sensei.trueml.app/latencia/"
+        },
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 8,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "seguridad",
+        "titulo": "Seguridad: aislamiento, sin internet y actualizaciones",
+        "url": "https://ia.trueml.app/seguridad/"
+      },
+      "mas": [
+        {
+          "id": "cotizar",
+          "titulo": "Cotizar, proponer y dar soporte",
+          "url": "https://ia.trueml.app/cotizar/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        },
+        {
+          "id": "cifrado",
+          "titulo": "Cifrado, llaves y certificados",
+          "url": "https://sensei.trueml.app/cifrado/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "privacidad",
+          "titulo": "Datos personales y la ley",
+          "url": "https://sensei.trueml.app/privacidad/"
+        },
+        {
+          "id": "redes-nube",
+          "titulo": "Redes en la nube: VPC, subredes y egress",
+          "url": "https://sensei.trueml.app/redes-nube/"
+        }
+      ]
     }
   ]
 }

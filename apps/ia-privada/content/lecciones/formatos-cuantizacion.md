@@ -4,17 +4,19 @@ en: Quantization formats in practice
 subtitulo: Qué trae de verdad un archivo «AWQ», «GPTQ», «GGUF» o «FP8», cómo lo fabrica cada algoritmo, en qué GPU corre rápido cada uno y cómo se mide, con tu propio examen, cuánto de calidad se perdió.
 pregunta: El despacho eligió «INT4 de AWQ». ¿Qué es exactamente ese archivo, qué otras opciones había, en qué hardware corre cada una y cuánto de calidad se pierde, medido de verdad?
 sensei: numeros-maquina, llms, ruido
+atlas: llm-inferencia
+dojo: cuantizacion
 ---
 
 :::idea
-«Cuantizar a 4 bits» no es una sola cosa. Son tres decisiones apiladas: un **formato de archivo** (cómo se guardan los números y sus escalas), un **algoritmo** (cómo se eligen esos números para que el modelo se equivoque lo menos posible) y un **kernel** (el programa de la GPU que los lee y multiplica rápido). AWQ, GPTQ, los k-quants de GGUF y FP8 son respuestas distintas a esas tres preguntas. Ninguna es gratis: cada una cambia un poco las respuestas del modelo, y la única forma honesta de saber cuánto es medirlo con tu propio examen, mirando qué preguntas cambiaron y si el cambio es más grande que el ruido.
+«Cuantizar a 4 bits» no es una sola cosa. Son tres decisiones apiladas: un **formato de archivo** (cómo se guardan los números y sus escalas), un **algoritmo** (cómo se eligen esos números para que el modelo se equivoque lo menos posible) y un **kernel** (el programa de la [[gpu|GPU]] que los lee y multiplica rápido). AWQ, GPTQ, los k-quants de GGUF y [[fp8|FP8]] son respuestas distintas a esas tres preguntas. Ninguna es gratis: cada una cambia un poco las respuestas del modelo, y la única forma honesta de saber cuánto es medirlo con tu propio examen, mirando qué preguntas cambiaron y si el cambio es más grande que el ruido.
 :::
 
 ## Lo que hay dentro de «Qwen3-32B-AWQ» {What is inside «Qwen3-32B-AWQ»}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 abogados y asistentes que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Su modelo candidato es **Qwen3 32B en INT4 de AWQ**, con pesos de ≈ **19.32 GB**. Cada pregunta trae ≈ 6,000 tokens de entrada y la respuesta ≈ 500; quiere el primer token en ≤ 2 s y al menos 20 tokens por segundo para cada persona. El sizing completo pide **3 GPUs NVIDIA L40S** de 48 GB. Y para aceptar el modelo tiene un examen propio: **200 preguntas reales** escritas por sus abogados, con un criterio de ≥ 85 % bien contestadas (170 o más).
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 abogados y asistentes que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Su modelo candidato es **Qwen3 32B en INT4 de AWQ**, con pesos de ≈ **19.32 GB**. Cada pregunta trae ≈ 6,000 [[token|tokens]] de entrada y la respuesta ≈ 500; quiere el primer token en ≤ 2 s y al menos 20 tokens por segundo para cada persona. El [[sizing|sizing]] completo pide **3 GPUs NVIDIA L40S** de 48 GB. Y para aceptar el modelo tiene un examen propio: **200 preguntas reales** escritas por sus abogados, con un criterio de ≥ 85 % bien contestadas (170 o más).
 
-Antes de seguir, lo que Sensei ya explica y aquí solo se recuerda. En [Cómo guarda números una computadora](https://sensei.trueml.app/numeros-maquina/) ves que [[cuantizacion|cuantizar]] es guardar cada número con menos bits, como un entero más una **escala** que dice cuánto vale cada escalón; que INT4 solo tiene 16 enteros y por eso necesita una [[escala-por-grupo|escala por grupo]] de pesos; que el **punto cero** deja usar todos los enteros cuando el rango no está centrado, y que FP8 es un punto flotante de 1 byte. También ves que ningún modelo convertido sale sin un examen.
+Antes de seguir, lo que Sensei ya explica y aquí solo se recuerda. En [Cómo guarda números una computadora](https://sensei.trueml.app/numeros-maquina/) ves que [[cuantizacion|cuantizar]] es guardar cada número con menos bits, como un entero más una **escala** que dice cuánto vale cada escalón; que [[int4|INT4]] solo tiene 16 enteros y por eso necesita una [[escala-por-grupo|escala por grupo]] de pesos; que el **punto cero** deja usar todos los enteros cuando el rango no está centrado, y que FP8 es un punto flotante de 1 byte. También ves que ningún modelo convertido sale sin un examen.
 
 ### El archivo, abierto
 
@@ -65,11 +67,11 @@ Un detalle que confunde a mucha gente: los 4 bits son **solo de los pesos**. Las
 
 Cuando alguien dice «lo bajé en AWQ» o «uso un Q4_K_M», mezcla tres cosas distintas. Separarlas es la mitad de entender este tema.
 
-1. **El formato de archivo.** Cómo se guardan los enteros, las escalas y los puntos cero, en qué orden y con qué metadatos. En Hugging Face es *safetensors* con su `config.json`, que leen vLLM y SGLang; **[[gguf|GGUF]]** es el de llama.cpp: un solo archivo con todo adentro.
-2. **El algoritmo.** Cómo se eligen los enteros y las escalas a partir de los pesos originales en BF16. El más simple redondea cada peso al escalón más cercano. Los buenos, como **[[gptq|GPTQ]]** y **[[awq|AWQ]]**, miran cómo se usa cada peso con datos reales y deciden mejor.
+1. **El formato de archivo.** Cómo se guardan los enteros, las escalas y los puntos cero, en qué orden y con qué metadatos. En Hugging Face es *safetensors* con su `config.json`, que leen [[vllm|vLLM]] y [[sglang|SGLang]]; **[[gguf|GGUF]]** es el de [[llama-cpp|llama.cpp]]: un solo archivo con todo adentro.
+2. **El algoritmo.** Cómo se eligen los enteros y las escalas a partir de los pesos originales en [[bf16|BF16]]. El más simple redondea cada peso al escalón más cercano. Los buenos, como **[[gptq|GPTQ]]** y **[[awq|AWQ]]**, miran cómo se usa cada peso con datos reales y deciden mejor.
 3. **El [[kernel-de-cuantizacion|kernel]].** El programa que corre en la GPU, lee esos enteros y hace la multiplicación. Un formato sin un kernel rápido para tu GPU ocupa poca memoria, pero puede correr más lento que el original.
 
-Las tres capas se combinan, pero no de cualquier forma. Un archivo AWQ lo puede leer el kernel de AWQ o un kernel más rápido llamado Marlin; un GGUF lo lee bien el código de llama.cpp (y los programas que lo usan por dentro, como Ollama); vLLM también lo carga, pero su documentación dice que ese soporte es «muy experimental». Un FP8 necesita una GPU que calcule en FP8 para ir rápido.
+Las tres capas se combinan, pero no de cualquier forma. Un archivo AWQ lo puede leer el kernel de AWQ o un kernel más rápido llamado Marlin; un GGUF lo lee bien el código de llama.cpp (y los programas que lo usan por dentro, como [[ollama|Ollama]]); vLLM también lo carga, pero su documentación dice que ese soporte es «muy experimental» y, en la 0.34.0, ya no viene dentro: hay que instalar el complemento `vllm-gguf-plugin`. Un FP8 necesita una GPU que calcule en FP8 para ir rápido.
 
 :::analogia Una mudanza en cajas
 El **formato** es el tipo de caja: de cartón o de plástico, con etiquetas de un color o de otro. El **algoritmo** es cómo acomodas las cosas adentro: aventarlas o envolver las frágiles. El **kernel** es la cuadrilla que descarga: unos traen carrito y vacían las cajas en segundos; otros, a mano, una por una.
@@ -85,8 +87,8 @@ Toca cada caja para ver qué hace. El primer recorrido es el del despacho: de lo
 
 | Formato | Algoritmo típico | Bits efectivos | Dónde corre bien | Servidor típico |
 |---|---|---|---|---|
-| AWQ (safetensors) | AWQ | ≈ 4.16 | GPUs NVIDIA desde Turing | vLLM, SGLang |
-| GPTQ (safetensors) | GPTQ | 4.125 sin punto cero, 4.156 con él | GPUs NVIDIA desde Volta | vLLM, SGLang |
+| AWQ ([[safetensors\|safetensors]]) | AWQ | ≈ 4.16 | GPUs NVIDIA desde Turing | vLLM, SGLang |
+| GPTQ (safetensors) | GPTQ | 4.125 sin punto cero, 4.156 con él | GPUs NVIDIA desde Volta (en vLLM 0.34.0, desde Turing) | vLLM, SGLang |
 | GGUF | k-quants, i-quants, con o sin imatrix | de ≈ 2 a 8.5 | CPU, Mac, GPUs NVIDIA y AMD | llama.cpp, Ollama |
 | FP8 (safetensors) | redondeo simple, con escalas | ≈ 8 | GPUs con FP8: Ada, Hopper, Blackwell | vLLM, SGLang |
 | NVFP4 y MXFP4 | redondeo con escalas por bloque | ≈ 4.5 y ≈ 4.25 | nativo en Blackwell | vLLM y otros |
@@ -424,7 +426,7 @@ La documentación de vLLM (a noviembre de 2026) resume qué método corre en qu�
 | FP8 W8A8 de llm-compressor | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | GGUF | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-(*Turing no soporta Marlin en MXFP4. La tabla no tiene columna para Blackwell.)
+(*Turing no soporta Marlin en MXFP4. La tabla no tiene columna para Blackwell.) Ojo con la columna Volta: la propia documentación de vLLM 0.34.0 pide, para correr cualquier modelo, una GPU con *compute capability* 7.5 o más (Turing en adelante); en una Volta (7.0), un GPTQ solo sirve con otras herramientas.
 
 La fila que más decide es la de FP8: de las columnas de la tabla, **solo Ada, Hopper y AMD calculan en FP8** (Blackwell también, según la misma documentación, aunque la tabla no tenga su columna). En una A100 (Ampere), vLLM corre un checkpoint FP8 como «solo pesos» con Marlin: lee 1 byte por peso, pero multiplica en FP16, sin los núcleos de FP8. El [catálogo de GPUs](/herramientas/catalogo/) marca cuáles tienen FP8 y FP4: a noviembre de 2026, la L40S tiene FP8 y no FP4; la A100, ninguno.
 
@@ -434,7 +436,7 @@ Toca cada caja. El recorrido parte de la GPU que tienes y llega al formato que t
 
 ### El despacho: ¿INT4 o FP8 en la L40S?
 
-La L40S es Ada: corre AWQ, GPTQ y FP8 de verdad, con 733 TFLOPS densos en FP8 contra 362.05 en FP16 (del archivo de GPUs, a noviembre de 2026). En el código de vLLM a esa fecha, un AWQ de 4 bits con grupos de 128 se manda solo a Marlin cuando la GPU lo soporta, y la L40S lo soporta. Aun así, conviene confirmarlo en el registro del servidor: al arrancar dice qué método de cuantización usa y, con el registro en modo detallado (*debug*), qué kernel. Con eso, la pregunta es qué formato. Las dos fases de una respuesta tiran para lados distintos. Con las eficiencias supuestas del despacho, \(η_m\) = 0.7 del [[ancho-de-banda|ancho de banda]] y \(η_c\) = 0.5 del [[pico-de-calculo|pico de cálculo]]:
+La L40S es Ada: corre AWQ, GPTQ y FP8 de verdad, con 733 TFLOPS densos en FP8 contra 362.05 en FP16 (del archivo de GPUs, a noviembre de 2026). En el código de vLLM a esa fecha, un AWQ de 4 bits con grupos de 128 se manda solo a Marlin cuando la GPU lo soporta, y la L40S lo soporta. Aun así, conviene confirmarlo en el registro del servidor: al arrancar dice qué método de cuantización usa y, con el registro en modo detallado (*debug*), qué kernel. Con eso, la pregunta es qué formato. Las dos fases de una respuesta tiran para lados distintos. Con las [[eficiencia|eficiencias]] supuestas del despacho, \(η_m\) = 0.7 del [[ancho-de-banda|ancho de banda]] y \(η_c\) = 0.5 del [[pico-de-calculo|pico de cálculo]]:
 
 :::formula Las dos fases, con el formato de los pesos
 t_{token} = frac{W + K}{η_m × B_W}
@@ -460,9 +462,9 @@ Lugar para KV con FP8 // 0.9 × 48 − 2 GB de programa − 34.33 | 43.2 − 2 �
 = FP8 lee la pregunta el doble de rápido, pero escribe más lento que los 20 tokens por segundo **aun con una sola persona**, y casi no deja memoria. En la L40S, para un modelo de 32B, el INT4 gana.
 :::
 
-Esta cuenta enseña lo más importante de la sección: **el formato se elige con las dos fases y con tu GPU, no con el tamaño del archivo**. En una H100 SXM, con casi cuatro veces el ancho de banda de la L40S (3,350 GB/s), la misma cuenta da ≈ 65 tokens/s para el FP8: ahí FP8 se vuelve un buen candidato. En la L40S, la memoria lenta castiga los 34 GB de FP8 en cada token.
+Esta cuenta enseña lo más importante de la sección: **el formato se elige con las dos fases y con tu GPU, no con el tamaño del archivo**. En una H100 [[sxm|SXM]], con casi cuatro veces el ancho de banda de la L40S (3,350 GB/s), la misma cuenta da ≈ 65 tokens/s para el FP8: ahí FP8 se vuelve un buen candidato. En la L40S, la memoria lenta castiga los 34 GB de FP8 en cada token.
 
-Dos avisos. Estos números son derivados, con eficiencias supuestas: sirven para comparar, no son mediciones; el de 1.07 s supone además que FP8 rinde tan eficiente como FP16. Y el prefill del AWQ, 2.17 s, ya pasa el objetivo de 2 s con una sola pregunta: W4A16 multiplica en FP16 y no lo arregla. El sizing del despacho pide 3 L40S y aun así deja el TTFT en ≈ 2.4 s; esa decisión se toma en el caso del despacho.
+Dos avisos. Estos números son derivados, con eficiencias supuestas: sirven para comparar, no son mediciones; el de 1.07 s supone además que FP8 rinde tan eficiente como FP16. Y el prefill del AWQ, 2.17 s, ya pasa el objetivo de 2 s con una sola pregunta: W4A16 multiplica en FP16 y no lo arregla. El sizing del despacho pide 3 L40S y aun así deja el [[ttft|TTFT]] en ≈ 2.4 s; esa decisión se toma en el caso del despacho.
 
 ## Cuantizar el KV cache {Quantizing the KV cache} [extra]
 
@@ -588,7 +590,7 @@ Ahí AWQ pierde **3.2 puntos** de MMLU y GPTQ solo 0.6: al revés de lo que vist
 
 ### El examen, pareado
 
-El despacho corre sus 200 preguntas dos veces: con el modelo en BF16 (en una GPU rentada durante la prueba piloto) y con el AWQ. El [[error-estandar|error estándar]] de una exactitud de 85 % con 200 preguntas es \(sqrt{0.85 × 0.15 ÷ 200}\) ≈ 2.5 puntos: si comparara los dos puntajes como si fueran exámenes independientes, una diferencia de 1 o 2 puntos sería puro ruido. Pero no son independientes: son **las mismas** preguntas. Eso permite una comparación pareada mucho más fina, que Sensei presenta en [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/): solo cuentan las preguntas que cambiaron.
+El despacho corre sus 200 preguntas dos veces: con el modelo en BF16 (en una GPU rentada durante la [[prueba-piloto|prueba piloto]]) y con el AWQ. El [[error-estandar|error estándar]] de una exactitud de 85 % con 200 preguntas es \(sqrt{0.85 × 0.15 ÷ 200}\) ≈ 2.5 puntos: si comparara los dos puntajes como si fueran exámenes independientes, una diferencia de 1 o 2 puntos sería puro ruido. Pero no son independientes: son **las mismas** preguntas. Eso permite una comparación pareada mucho más fina, que Sensei presenta en [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/): solo cuentan las preguntas que cambiaron.
 
 :::formula Pérdida y ruido, con las mismas preguntas
 Δ = frac{c − b}{N}
@@ -634,7 +636,7 @@ Con la tabla de kernels: W4A16 (GPTQ o AWQ) en casi cualquier NVIDIA desde Turin
 3. Junta los datos de calibración
 Unas decenas o cientos de textos parecidos a lo que el modelo va a leer: GPTQ en llm-compressor recomienda 512 muestras; AWQ funciona con mucho menos. El texto genérico funciona sorprendentemente bien; uno demasiado estrecho puede afinar el modelo para lo que no es.
 4. Cuantiza y guarda la receta
-llm-compressor (GPTQ, AWQ, FP8, INT8) para vLLM; GPTQModel para GPTQ y AWQ; `llama-quantize` (con `--imatrix` si bajas de 4 bits) para GGUF. Guarda la versión de la herramienta, la receta y los datos: es la única forma de repetirlo.
+llm-compressor (GPTQ, AWQ, FP8, [[int8|INT8]]) para vLLM; GPTQModel para GPTQ y AWQ; `llama-quantize` (con `--imatrix` si bajas de 4 bits) para GGUF. Guarda la versión de la herramienta, la receta y los datos: es la única forma de repetirlo.
 5. Corre el examen pareado
 Las mismas preguntas con el original y con el cuantizado: exactitud, flips, y si puedes, la KL en unos textos tuyos. Lee los flips a mal.
 :::
@@ -654,7 +656,7 @@ GPTQ cuantizó 175 mil millones de parámetros en ≈ 4 horas de una A100, y AWQ
 3. **Elegir FP8 «porque es casi sin pérdida» sin mirar la GPU.** En una A100 corre como solo pesos; en una L40S, con un 32B, la cuenta da menos de 20 tokens por segundo con una persona. **Cómo evitarlo:** haz la cuenta de las dos fases con tu GPU: \(t_{token}\) con los bytes del formato y \(t_{prefill}\) con los TFLOPS del formato en que multiplica.
 4. **Medir solo la perplejidad.** Sube 2.8 % con q4_K_M y parece nada, pero 8 de cada 100 tokens cambian de favorito. **Cómo evitarlo:** mira la KL y el «mismo favorito» para comparar versiones del mismo modelo, y tu examen para decidir.
 5. **Comparar dos puntajes del examen como si fueran independientes.** Con 200 preguntas, el ruido así es de ±6.5 puntos y nada se distingue. **Cómo evitarlo:** corre las mismas preguntas con los dos modelos, cuenta los flips y usa el ruido pareado, \(1.96 × sqrt{b + c} ÷ N\).
-6. **Confiar en el benchmark de otro.** La ficha de Qwen dice −0.1 en MMLU-Redux para el AWQ; un estudio independiente dice −3.2 en MMLU. **Cómo evitarlo:** esos números son pistas para la shortlist; el criterio de aceptación se mide con tu examen, en tu configuración.
+6. **Confiar en el benchmark de otro.** La ficha de Qwen dice −0.1 en MMLU-Redux para el AWQ; un estudio independiente dice −3.2 en MMLU. **Cómo evitarlo:** esos números son pistas para la shortlist; el [[criterio-de-aceptacion|criterio de aceptación]] se mide con tu examen, en tu configuración.
 7. **Prender el KV cache en FP8 sin probar.** Con `fp8` a secas en vLLM todas las escalas valen 1.0, y nadie publica cuánto pierde. **Cómo evitarlo:** calibra las escalas, prueba con conversaciones tan largas como las tuyas y mídelo en el examen como cualquier otro cambio.
 
 ## En la vida real {In real life}
@@ -705,7 +707,7 @@ Miden cosas distintas: MMLU contra MMLU-Redux (otro conjunto de preguntas, corre
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-gguf k-quant imatrix gptq awq fp8-dinamico fp4 calibracion solo-pesos kernel-de-cuantizacion outlier perplejidad divergencia-kl flips cuantizar-kv-cache
+safetensors gguf k-quant imatrix gptq awq fp8-dinamico fp4 calibracion solo-pesos kernel-de-cuantizacion outlier perplejidad divergencia-kl flips cuantizar-kv-cache
 :::
 
 ## Chequeo {Check}

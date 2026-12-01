@@ -8,12 +8,12 @@ dojo: evals
 ---
 
 :::idea
-Una [[eval]] de un LLM con [[rag|RAG]] no es un número: es un examen **por capas** (¿llegó la página?, ¿la respuesta es fiel?, ¿es correcta?, ¿la cita existe?), calificado con **código** donde se puede y con un [[llm-as-judge|LLM juez]] local, medido contra abogados, donde no. Con 200 preguntas el examen es ruidoso: sirve para descartar lo que falla y para detener cambios que pierden mucho, si se compara **pareado** contra lo que ya funciona y se leen las respuestas que cambiaron.
+Una [[eval]] de un [[llm|LLM]] con [[rag|RAG]] no es un número: es un examen **por capas** (¿llegó la página?, ¿la respuesta es fiel?, ¿es correcta?, ¿la cita existe?), calificado con **código** donde se puede y con un [[llm-as-judge|LLM juez]] local, medido contra abogados, donde no. Con 200 preguntas el examen es ruidoso: sirve para descartar lo que falla y para detener cambios que pierden mucho, si se compara **pareado** contra lo que ya funciona y se leen las respuestas que cambiaron.
 :::
 
 ## La pregunta del socio {The partner's question}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 personas y 30,000 expedientes, que quiere preguntarle a sus documentos con un LLM sin que un solo documento salga de su red. Corre **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado, en **3 GPUs L40S** con [[vllm|vLLM]] 0.34.0, detrás de un [[gateway-de-llm|gateway]] (LiteLLM). Cada pregunta lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y cinco [[chunk|fragmentos]] de expediente) y la respuesta ≈ 500. En la hora pico, los abogados ya usan ≈ 86.8 % de la capacidad de salida del servidor (6,250 de 7,200 tokens por minuto).
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México con 200 personas y 30,000 expedientes, que quiere preguntarle a sus documentos con un LLM sin que un solo documento salga de su red. Corre **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado, en **3 [[gpu|GPUs]] L40S** con [[vllm|vLLM]] 0.34.0, detrás de un [[gateway-de-llm|gateway]] ([[litellm|LiteLLM]]). Cada pregunta lleva ≈ 6,000 [[token|tokens]] de entrada (instrucciones, la pregunta y cinco [[chunk|fragmentos]] de expediente) y la respuesta ≈ 500. En la hora pico, los abogados ya usan ≈ 86.8 % de la capacidad de salida del servidor (6,250 de 7,200 tokens por minuto).
 
 El criterio de calidad que el despacho firmó antes del piloto dice: con un examen de **200 preguntas reales** escritas por sus abogados, cada una con su respuesta y su cita, **≥ 85 % bien y con la cita correcta (170 o más)** y **a lo más 2 % con una cita inventada (4 o menos)**. La [[prueba-piloto|prueba piloto]] dura 8 semanas con 20 abogados, con una GPU rentada de la semana 2 a la 7; en la semana 3 los abogados escriben las preguntas.
 
@@ -336,13 +336,13 @@ El juez lee la pregunta, los [[chunk|fragmentos]] de expediente y la respuesta: 
 
 | Juez | A favor | En contra |
 |---|---|---|
-| **El mismo Qwen3 32B**, en las mismas L40S | ya está cargado y servido; licencia Apache 2.0; cero piezas nuevas | se juzga a sí mismo: riesgo de auto-preferencia, no medido en Qwen |
+| **El mismo Qwen3 32B**, en las mismas L40S | ya está cargado y servido; licencia [[apache-2\|Apache 2.0]]; cero piezas nuevas | se juzga a sí mismo: riesgo de auto-preferencia, no medido en Qwen |
 | **Otro modelo abierto de otra familia** (Mistral Small 3.2 24B, Apache 2.0; o Llama 3.3 70B, con la licencia Llama 3.3) | evita la auto-preferencia | otro modelo en memoria: en una L40S ya van 38.5 de 43.2 GB útiles con Qwen3 32B y 8 conversaciones; correría de noche con el servidor cambiado de modelo, o en la cuarta ranura libre (ninguna probada) |
 | **Uno más grande rentado** en el piloto | más capacidad de juicio | la GPU rentada del piloto está en `us-east-1` (Virginia): los fragmentos salen de México. Solo con documentos que el despacho autorice; y al terminar el piloto ya no existe |
 
 Ojo con un camino por el que el juez sale de la red **sin que nadie lo decida**: varias herramientas de evals lo mandan a la nube por omisión. A noviembre de 2026, DeepEval usa un modelo de OpenAI si no se le configura otro, promptfoo elige al juez por las credenciales que encuentre en el entorno, y RAGAS, DeepEval y promptfoo traen telemetría prendida. En el despacho eso se configura antes de la primera corrida: el juez apunta al gateway local, la telemetría se apaga y la máquina del examen no tiene salida a internet. Los detalles, con los comandos, en la sección de herramientas.
 
-Los jueces abiertos especializados (Prometheus) están estancados desde 2024 (sección extra del final): lo práctico es un modelo instruct generalista con rúbrica y referencia.
+Los jueces abiertos especializados (Prometheus) están estancados desde 2024 (sección extra del final): lo práctico es un [[modelo-instruct|modelo instruct]] generalista con rúbrica y referencia.
 
 ### Lo que cuesta en el servidor
 
@@ -370,7 +370,7 @@ Contestar el examen // 200 × (6,000 de entrada, 500 de salida) | 100,000 ÷ 7,2
 = Examen completo + juez: ≈ 25 minutos del servidor entero. Poco, si no compite con nadie.
 :::
 
-Ese «si no compite con nadie» es la trampa. En la hora pico sobran 7,200 − 6,250 = **950 tokens de salida por minuto**: las 40,000 del juez tardarían ≈ 42 minutos peleándose con los abogados y subiéndoles el tiempo al primer token. Y si el examen corriera con la [[cuota-de-tokens|cuota]] de una persona (72 tokens de salida por minuto), el juez solo tardaría ≈ 9.3 horas. Por eso el examen corre **fuera de horario**, con una [[clave-de-api|clave de servicio]] con cuota propia en el gateway.
+Ese «si no compite con nadie» es la trampa. En la hora pico sobran 7,200 − 6,250 = **950 tokens de salida por minuto**: las 40,000 del juez tardarían ≈ 42 minutos peleándose con los abogados y subiéndoles el [[ttft|tiempo al primer token]]. Y si el examen corriera con la [[cuota-de-tokens|cuota]] de una persona (72 tokens de salida por minuto), el juez solo tardaría ≈ 9.3 horas. Por eso el examen corre **fuera de horario**, con una [[clave-de-api|clave de servicio]] con cuota propia en el gateway.
 
 :::profundo Lo que cambia el costo del juez
 Dos decisiones del juez cambian mucho el costo. Con el razonamiento de Qwen3 **encendido** (supuesto: ≈ 1,500 tokens de salida por llamada), el juez pasa a 42–44 minutos. Con tres votos independientes por respuesta (para medir qué tanto cambia el juez consigo mismo), a 17–25. Y el estilo de RAGAS (primero extraer afirmaciones, luego verificar cada una) cuesta ≈ 21–24 minutos. De noche, cualquiera cabe.
@@ -390,7 +390,7 @@ No hace falta escribir todo desde cero. Hay herramientas abiertas que corren un 
 | DeepEval | 4.3.6, 25-nov-2026 | Apache 2.0 | métricas de RAG y G-Eval, con modelo local documentado (su página de integración se llama «vLLM») | si no se configura juez, usa **un modelo GPT de OpenAI**; telemetría prendida (incluye la IP pública) |
 | promptfoo | 0.126.0, 18-nov-2026 | MIT | aserciones (`llm-rubric`, `context-faithfulness`…) y pruebas en integración continua (CI: correr las pruebas solas en cada cambio) | el juez **se elige por las credenciales que haya en el entorno**; telemetría prendida; desde 2026 su README dice que forma parte de OpenAI (sigue siendo MIT) |
 | lm-evaluation-harness | 0.4.13, 31-ago-2026 | MIT | benchmarks públicos (MMLU y otros), no RAG con citas | corre contra un servidor local con `local-completions` |
-| Inspect AI | 0.3.292, 23-nov-2026 | MIT | evals con calificadores por modelo (`model_graded_qa`), varios jueces que votan, `stderr()` | proveedores propios para vLLM, Ollama y SGLang |
+| Inspect AI | 0.3.292, 23-nov-2026 | MIT | evals con calificadores por modelo (`model_graded_qa`), varios jueces que votan, `stderr()` | proveedores propios para vLLM, [[ollama\|Ollama]] y [[sglang\|SGLang]] |
 
 Tres de las cinco **asumen nube** si no se configuran, y las tres traen [[telemetria|telemetría]] activa: datos de uso que el programa manda solo a sus autores. En el despacho eso es un riesgo doble. Primero, el juez: una sola corrida con una variable `OPENAI_API_KEY` olvidada en la máquina de alguien de TI manda 200 respuestas con [[chunk|fragmentos]] de expediente a un servidor en Estados Unidos, sin que nadie lo decida. Segundo, la telemetría: aunque no mande textos, es un canal de salida que nadie autorizó.
 
@@ -546,7 +546,7 @@ Los tres casos de la calculadora, con números plausibles del despacho (supuesto
 Los casos 1 y 2 tienen las mismas 22 discrepancias. Lo que cambia es **cómo se reparten**: 8 contra 14 puede ser azar; 5 contra 17 casi no.
 
 :::profundo Bootstrap pareado, y todo en un programa
-El *bootstrap* (remuestrear con reemplazo, que viste en Sensei) también se puede hacer pareado: se sortean 200 preguntas de las 200 con reemplazo, **cada una con sus dos resultados juntos**, se calcula \(Δ\) y se repite 10,000 veces. El intervalo son los percentiles 2.5 y 97.5. No supone ninguna forma de la distribución y sirve igual para métricas que no son porcentajes (un promedio de fidelidad, un recall@5). Este programa hace todo: Wilson, las tres versiones de McNemar y el bootstrap, con datos simulados del segundo caso.
+El *bootstrap* (remuestrear con reemplazo, que viste en Sensei) también se puede hacer pareado: se sortean 200 preguntas de las 200 con reemplazo, **cada una con sus dos resultados juntos**, se calcula \(Δ\) y se repite 10,000 veces. El intervalo son los [[percentil|percentiles]] 2.5 y 97.5. No supone ninguna forma de la distribución y sirve igual para métricas que no son porcentajes (un promedio de fidelidad, un recall@5). Este programa hace todo: Wilson, las tres versiones de McNemar y el bootstrap, con datos simulados del segundo caso.
 
 ```python
 import math, random
@@ -618,7 +618,7 @@ Arranca con el segundo caso: B gana 6 puntos y se distingue. Cambia al primero (
 
 ## Regresiones y el gate {Regressions and the gate}
 
-Una [[regresion|regresión]] es que algo que funcionaba deje de funcionar después de un cambio. En un LLM con [[rag|RAG]], casi todo puede causarla: el modelo, su cuantización, la versión de [[vllm|vLLM]] (hoy 0.34.0), el prompt, cómo se parten los documentos, el [[modelo-de-embeddings|modelo de embeddings]], [[top-k|cuántos fragmentos se pasan]]. Y, como viste, a veces nada: el motor no repite exacto por omisión. El examen completo corre **con cada uno de esos cambios**. Es la flecha de regreso a evals que pintó [El recorrido de un proyecto de IA privada](/recorrido/).
+Una [[regresion|regresión]] es que algo que funcionaba deje de funcionar después de un cambio. En un LLM con [[rag|RAG]], casi todo puede causarla: el modelo, su [[cuantizacion|cuantización]], la versión de [[vllm|vLLM]] (hoy 0.34.0), el prompt, cómo se parten los documentos, el [[modelo-de-embeddings|modelo de embeddings]], [[top-k|cuántos fragmentos se pasan]]. Y, como viste, a veces nada: el motor no repite exacto por omisión. El examen completo corre **con cada uno de esos cambios**. Es la flecha de regreso a evals que pintó [El recorrido de un proyecto de IA privada](/recorrido/).
 
 El [[gate-de-calidad|gate de calidad]] es el candado: un proceso que corre el examen, aplica reglas escritas antes y, si alguna falla, el cambio no llega a los abogados. Nadie tiene que discutirlo en la junta del lunes.
 
@@ -715,7 +715,7 @@ Que el κ de 0.72 es parecido al de Legal Research Bench (0.708–0.726), medido
 
 ## Lo que sigue {What comes next} [extra]
 
-- **[Pruebas de carga y benchmarks honestos](/pruebas-carga/)** es la otra mitad de las evals: esta lección pregunta «¿contesta bien?»; aquella, «¿aguanta 8 conversaciones a la vez en la hora pico?». Las dos se firman en el mismo criterio de aceptación.
+- **[Pruebas de carga y benchmarks honestos](/pruebas-carga/)** es la otra mitad de las evals: esta lección pregunta «¿contesta bien?»; aquella, «¿aguanta 8 [[concurrencia|conversaciones a la vez]] en la hora pico?». Las dos se firman en el mismo [[criterio-de-aceptacion|criterio de aceptación]].
 - **[RAG privado: embeddings y vector DB locales](/rag-privado/)** construye la búsqueda que aquí se califica en la capa de retrieval, y la muralla de permisos que prueban las 20 preguntas de permisos.
 - **[Agentes, tools y guardrails](/agentes/)** usa este mismo examen para aceptar un [[agente|agente]]: con más pasos, más formas de fallar y la misma regla de cero fugas.
 - **[Formatos de cuantización en la práctica](/formatos-cuantizacion/)** tiene el caso del gate que más se repite: el modelo cuantizado contra el original, con sus flips.

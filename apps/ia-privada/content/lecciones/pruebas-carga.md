@@ -4,6 +4,7 @@ en: Load tests and honest benchmarks
 subtitulo: Cómo se diseña una prueba que diga la verdad sobre un servidor de LLMs (qué se mide, con qué tráfico, cuántas peticiones, con qué herramienta) y cómo se lee una gráfica de «3,000 tokens/s» sin dejarse engañar.
 pregunta: El criterio del piloto dice «8 conversaciones a la vez a ≥ 20 tokens/s y TTFT ≤ 2 s en el p95». El proveedor manda una gráfica con «3,000 tokens/s» y un blog dice que la RTX PRO 6000 es 2× la L40S. ¿Cómo se diseña una prueba de carga que diga la verdad sobre el servidor, y cómo se lee un benchmark publicado sin dejarse engañar?
 sensei: latencia, percentiles, ruido
+dojo: vllm
 ---
 
 :::idea
@@ -12,9 +13,9 @@ Una [[prueba-de-carga|prueba de carga]] es un experimento: se le manda al servid
 
 ## «3,000 tokens/s» y una promesa {“3,000 tokens/s” and a promise}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**; en la hora pico llegan ≈ **0.21 preguntas por segundo** (750 en una hora). Cada pregunta lleva ≈ **6,000 tokens de entrada** (≈ 400 de instrucciones, iguales para todas, ≈ 100 de la pregunta y cinco [[chunk|fragmentos]] de expediente de ≈ 1,000) y la respuesta ≈ **500**. El modelo es Qwen3 32B en INT4 de [[awq|AWQ]], con el razonamiento apagado, servido con [[vllm|vLLM]] 0.34.0 en **3 L40S**, una copia en cada una, detrás de un [[gateway-de-llm|gateway]] (LiteLLM). La alternativa a cotizar son 2 RTX PRO 6000 Blackwell Server Edition. La prueba piloto dura 8 semanas, con 20 abogados y una GPU rentada de la semana 2 a la 7.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usarían **200 personas**; en la hora pico llegan ≈ **0.21 preguntas por segundo** (750 en una hora). Cada pregunta lleva ≈ **6,000 [[token|tokens]] de entrada** (≈ 400 de instrucciones, iguales para todas, ≈ 100 de la pregunta y cinco [[chunk|fragmentos]] de expediente de ≈ 1,000) y la respuesta ≈ **500**. El modelo es Qwen3 32B en [[int4|INT4]] de [[awq|AWQ]], con el razonamiento apagado, servido con [[vllm|vLLM]] 0.34.0 en **3 L40S**, una copia en cada una, detrás de un [[gateway-de-llm|gateway]] ([[litellm|LiteLLM]]). La alternativa a cotizar son 2 RTX PRO 6000 Blackwell Server Edition. La [[prueba-piloto|prueba piloto]] dura 8 semanas, con 20 abogados y una [[gpu|GPU]] rentada de la semana 2 a la 7.
 
-El contrato del piloto tiene un [[criterio-de-aceptacion|criterio de aceptación]] de velocidad: **8 conversaciones a la vez, cada una a ≥ 20 tokens/s, y [[ttft|TTFT]] ≤ 2 s en el p95**. En la misma semana llegan dos papeles:
+El contrato del piloto tiene un [[criterio-de-aceptacion|criterio de aceptación]] de velocidad: **8 [[concurrencia|conversaciones a la vez]], cada una a ≥ 20 tokens/s, y [[ttft|TTFT]] ≤ 2 s en el p95**. En la misma semana llegan dos papeles:
 
 - El proveedor de hardware manda una gráfica: «hasta **3,000 tokens/s** con Qwen3 32B».
 - Un abogado reenvía un blog: «la RTX PRO 6000 es **2×** la L40S».
@@ -23,7 +24,7 @@ Las dos cifras pueden ser verdad y ninguna responde la pregunta del contrato. La
 
 Tres cosas que Sensei explica a fondo y aquí solo se recuerdan:
 
-- Un percentil se calcula ordenando y contando desde abajo: el p95 de 200 tiempos es el del lugar 190. Lo ves en [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/).
+- Un [[percentil|percentil]] se calcula ordenando y contando desde abajo: el p95 de 200 tiempos es el del lugar 190. Lo ves en [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/).
 - Una prueba de carga sube la carga por escalones y busca el codo; la carga **cerrada** (N usuarios que esperan su respuesta) y la **abierta** (una tasa que no espera a nadie) no miden lo mismo, y la cerrada esconde los peores momentos. Lo ves en [Qué tan rápido y cuánto: latencia y throughput](https://sensei.trueml.app/latencia/).
 - Una medición tiene ruido: dos corridas iguales no dan el mismo número, y hace falta un tamaño de muestra para distinguir. Lo ves en [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/).
 
@@ -64,7 +65,7 @@ Lee **cómo define cada herramienta** cada número. A noviembre de 2026, lo que 
 
 ### Dónde se pone el cronómetro
 
-El cronómetro va donde está la persona. El abogado habla con Open WebUI, que habla con el gateway, que reparte entre las tres copias. Directo a una copia de vLLM, la prueba se salta la autenticación, la cuota y el reparto, y mide **una** GPU. Por eso va **contra el gateway**, con su propia clave de pruebas.
+El cronómetro va donde está la persona. El abogado habla con [[open-webui|Open WebUI]], que habla con el gateway, que reparte entre las tres copias. Directo a una copia de vLLM, la prueba se salta la autenticación, la cuota y el reparto, y mide **una** GPU. Por eso va **contra el gateway**, con su propia clave de pruebas.
 
 :::diagrama pruebas-carga-banco
 La prueba de carga del despacho. El generador, en otra máquina, le manda al gateway las preguntas del dataset de carga; el gateway las reparte entre las tres copias. Toca cada caja para ver qué se mide ahí, o sigue el recorrido de una petición.
@@ -87,7 +88,7 @@ El dataset del despacho copia su [[perfil-de-carga|perfil de carga]]:
 
 ### El prefix caching: lo que infla los números
 
-[[prefix-caching|Prefix caching]] es reutilizar el trabajo del [[prefill]] cuando el inicio de un prompt ya se calculó antes: el servidor guarda los bloques de KV cache de ese inicio y, si llega otro prompt que empieza igual, se salta esa parte. En vLLM 0.34.0 viene **prendido por omisión** (lo dice el código de esa versión, aunque una página de su documentación todavía diga que hay que prenderlo). Cómo funciona por dentro lo ves en [Batching continuo y PagedAttention](/batching/).
+[[prefix-caching|Prefix caching]] es reutilizar el trabajo del [[prefill]] cuando el inicio de un prompt ya se calculó antes: el servidor guarda los bloques de [[kv-cache|KV cache]] de ese inicio y, si llega otro prompt que empieza igual, se salta esa parte. En vLLM 0.34.0 viene **prendido por omisión** (lo dice el código de esa versión, aunque una página de su documentación todavía diga que hay que prenderlo). Cómo funciona por dentro lo ves en [Batching continuo y PagedAttention](/batching/).
 
 Para la prueba importa una sola cosa: **un prompt repetido es un prompt casi gratis**. Si el dataset manda 1,000 veces la misma pregunta de 6,000 tokens, desde la segunda el servidor casi no hace prefill: el TTFT se desploma y los tokens/s suben. La documentación de vLLM 0.34.0 lo advierte con todas sus letras: repetir `vllm bench serve` contra el mismo servidor puede reutilizar prompts que quedaron en el cache e **inflar el throughput**, y el dataset sintético se repite igual si no cambias la semilla.
 
@@ -389,7 +390,7 @@ vllm bench serve \
 :::profundo Lo que hace cada flag
 - `--backend openai-chat --endpoint /v1/chat/completions --base-url …`: le habla al **gateway** con la [[api-compatible-openai|API compatible con OpenAI]], igual que Open WebUI. La clave se lee de la variable `OPENAI_API_KEY` y viaja como `Authorization: Bearer`.
 - `--model chat-grande`: el nombre que publica el gateway, no el de vLLM. `--tokenizer` hace falta para contar tokens del lado del cliente.
-- `--dataset-name custom --dataset-path …`: el dataset de carga en JSONL, una línea por petición con su campo `prompt`. `--skip-chat-template` evita que el cliente le aplique la plantilla de chat al texto y luego el servidor otra vez. `--custom-output-len 500` sube el tope de 256.
+- `--dataset-name custom --dataset-path …`: el dataset de carga en JSONL, una línea por petición con su campo `prompt`. `--skip-chat-template` evita que el cliente le aplique la [[plantilla-de-chat|plantilla de chat]] al texto y luego el servidor otra vez. `--custom-output-len 500` sube el tope de 256.
 - `--request-rate 0.21 --burstiness 1`: abierta, Poisson, a la tasa pico. **Sin** `--max-concurrency`: así la tasa no se frena sola.
 - `--num-warmups 20 --num-prompts 1000`: calentamiento y las 1,000 que se miden (≈ 79 min).
 - `--extra-body`: el razonamiento apagado por si acaso; el vLLM del despacho ya arranca con él apagado por omisión (lo ves en [Del laptop al servidor](/stack-serving/)).
@@ -479,11 +480,11 @@ Pon la cifra publicada, a cuántos atendía y si era de salida o total, y mira c
 |---|---|---|---|
 | Memoria | 96 GB | 48 GB | 2.0× |
 | Ancho de banda | 1,597 GB/s | 864 GB/s | 1.85× |
-| Cómputo FP16 denso | 500 TFLOPS | 362.05 TFLOPS | 1.38× |
-| Cómputo FP8 denso | 1,000 TFLOPS | 733 TFLOPS | 1.36× |
+| Cómputo FP16 denso | 500 [[pico-de-calculo\|TFLOPS]] | 362.05 TFLOPS | 1.38× |
+| Cómputo [[fp8\|FP8]] denso | 1,000 TFLOPS | 733 TFLOPS | 1.36× |
 | Potencia | 600 W | 350 W | 1.71× |
 
-El «2×» es exacto en memoria. En velocidad depende de qué parte del trabajo domina: el decode sigue al [[ancho-de-banda|ancho de banda]] (1.85×), pero el prefill sigue al cómputo (≈ 1.38×). Y en el despacho el TTFT lo decide el prefill de 6,000 tokens: por eso la herramienta de sizing le da a la Server Edition un prefill de ≈ 1.7 s, no la mitad de los 2.38 s. Además, el blog pudo comparar otro modelo, otra cuantización (FP8 en una, FP16 en la otra) u otra potencia. Un «2×» sin condiciones es una pregunta para el piloto: ¿2× en qué reloj, con qué carga?
+El «2×» es exacto en memoria. En velocidad depende de qué parte del trabajo domina: el decode sigue al [[ancho-de-banda|ancho de banda]] (1.85×), pero el prefill sigue al cómputo (≈ 1.38×). Y en el despacho el TTFT lo decide el prefill de 6,000 tokens: por eso la herramienta de [[sizing|sizing]] le da a la Server Edition un prefill de ≈ 1.7 s, no la mitad de los 2.38 s. Además, el blog pudo comparar otro modelo, otra [[cuantizacion|cuantización]] (FP8 en una, FP16 en la otra) u otra potencia. Un «2×» sin condiciones es una pregunta para el piloto: ¿2× en qué reloj, con qué carga?
 :::
 
 ## Un benchmark honesto: las condiciones que debe declarar {An honest benchmark: the conditions it must declare}
@@ -492,9 +493,9 @@ Un [[benchmark]] publicado es la medición de alguien más. Un [[benchmark-hones
 
 :::pasos
 1. El hardware
-Qué GPU, cuántas, conectadas cómo (PCIe o NVLink) y a qué potencia. La misma RTX PRO 6000 viene en variantes de menos potencia: según el [catálogo](/herramientas/catalogo/), la Workstation Max-Q es de 300 W y la Server Edition se configura de 400 a 600 W. A menos watts, menos velocidad: un «RTX PRO 6000» sin su potencia no es un número.
+Qué GPU, cuántas, conectadas cómo ([[pcie|PCIe]] o [[nvlink|NVLink]]) y a qué potencia. La misma RTX PRO 6000 viene en variantes de menos potencia: según el [catálogo](/herramientas/catalogo/), la Workstation Max-Q es de 300 W y la Server Edition se configura de 400 a 600 W. A menos watts, menos velocidad: un «RTX PRO 6000» sin su potencia no es un número.
 2. El modelo exacto
-Nombre, tamaño y revisión. Un 8B no es un 32B; un MoE con 3 mil millones activos no es un denso de 32.
+Nombre, tamaño y revisión. Un 8B no es un 32B; un [[moe|MoE]] con 3 mil millones activos no es un denso de 32.
 3. La cuantización
 De los pesos (FP16, FP8, INT4 de AWQ…) y del KV cache ([[cuantizar-kv-cache|cuantizarlo]] cambia cuántas conversaciones caben). FP8 contra FP16 en la misma GPU es casi otra máquina.
 4. El motor, su versión y sus flags
@@ -510,7 +511,7 @@ TTFT, TPOT o ITL según **qué** herramienta, en qué percentil y con cuántas p
 9. Qué tokens cuenta
 De salida o totales.
 10. Quién midió, quién pagó y cómo repetirlo
-El fabricante, un integrador, un blog, un benchmark auditado. Con repositorio, semilla y comando, o sin nada.
+El fabricante, un [[integrador|integrador]], un blog, un benchmark auditado. Con repositorio, semilla y comando, o sin nada.
 :::
 
 ### De gráfica a pregunta
@@ -541,7 +542,7 @@ Sus escenarios dicen **cómo** llegan las consultas:
 | Single stream | Una, y la siguiente al terminar | Latencia p90 |
 | Multistream | Grupos de 8 muestras, y el siguiente al terminar | Latencia p99 |
 | **Server** | Llegadas de **Poisson** | La mayor tasa de Poisson a la que se cumple la restricción de latencia en el **p99** |
-| **Offline** | Todas juntas al inicio (≥ 24,576 muestras) | Throughput, sin restricción de latencia |
+| **Offline** | Todas juntas al inicio (≥ 24,576 muestras) | [[throughput\|Throughput]], sin restricción de latencia |
 
 «Interactive» es Server con límites más estrictos. Server es una carga **abierta** y su métrica es, de hecho, un goodput: el máximo **cumpliendo**. Y exige calidad: en casi todas las cargas de LLM, el 99 % de la exactitud del modelo de referencia, y en algunas el 99.9 % (Llama 2 70B solo tiene la de 99.9 %). No se vale ganar velocidad cuantizando hasta que conteste mal.
 
@@ -564,7 +565,7 @@ Sus reglas traen una tabla orientativa del mínimo de consultas para que un perc
 
 ### InferenceX (antes InferenceMAX)
 
-InferenceX, de la firma de análisis SemiAnalysis, es una plataforma abierta (Apache-2.0) que corre benchmarks **continuos**: los repite con cada versión nueva de los motores (SGLang, vLLM, TensorRT-LLM) en aceleradores de varios fabricantes, y los publica en un panel. Antes se llamaba InferenceMAX (la v1 salió en octubre de 2025). A noviembre de 2026 su hardware oficial incluye la RTX PRO 6000 Server Edition (desde septiembre de 2026), pero **no** la L40S, y sus modelos son de cientos de miles de millones de parámetros o más.
+InferenceX, de la firma de análisis SemiAnalysis, es una plataforma abierta (Apache-2.0) que corre benchmarks **continuos**: los repite con cada versión nueva de los motores ([[sglang|SGLang]], vLLM, [[tensorrt-llm|TensorRT-LLM]]) en aceleradores de varios fabricantes, y los publica en un panel. Antes se llamaba InferenceMAX (la v1 salió en octubre de 2025). A noviembre de 2026 su hardware oficial incluye la RTX PRO 6000 Server Edition (desde septiembre de 2026), pero **no** la L40S, y sus modelos son de cientos de miles de millones de parámetros o más.
 
 Mide con barridos de **concurrencia** (cerrada) y entradas y salidas de 1,024/1,024 y 8,192/1,024 tokens; su meta declarada es comparar **aceleradores**, no motores. Para el despacho es contexto, no respuesta.
 
@@ -593,7 +594,7 @@ La misma abierta a 0.21/s con el reparto al azar y con el de menos peticiones ab
 
 **El criterio, con sus números.** Pasa si: en la prueba 2, **TTFT p95 ≤ 2 s**; en la prueba 4, con 8 a la vez, **TPOT p95 ≤ 50 ms** (≥ 20 tokens/s por persona); en las dos, **errores ≈ 0** (ningún 5xx ni 429) y la tasa que salió es la pedida. Ojo con la 4: la ficha calcula ≈ 2 conversaciones por L40S a ≥ 20 tokens/s, así que 3 L40S dan 6 lugares y las 8 de diseño piden 4. Por eso la prueba 4 se corre con 3 copias y con 4 (la máquina rentada tiene la cuarta): dirá si la cuenta era pesimista u optimista. Cada percentil se reporta con su intervalo y sus peticiones detrás. La calidad (el examen de 200 preguntas) es aparte: una prueba de carga mide segundos, no si la cita es correcta.
 
-**Qué número cambia en la ficha.** Hoy la ficha tiene un TTFT p95 con cola **simulado**: ≈ 4.2 s en 3 L40S repartiendo al azar, ≈ 3.3 s a la de menos peticiones abiertas y 2.38 s (el prefill solo) viendo la fila; con los mismos tres repartos, ≈ 3.1 / 2.7 / 1.77 s en 2 Server Edition. La prueba 2 lo reemplaza por el p95 **medido**, con su banda y su fecha. Si pasa de 2 s, como predicen las cuentas para la L40S, las palancas ya están escritas en la ficha: una cuarta L40S, tensor parallel en pares, o la Server Edition.
+**Qué número cambia en la ficha.** Hoy la ficha tiene un TTFT p95 con cola **simulado**: ≈ 4.2 s en 3 L40S repartiendo al azar, ≈ 3.3 s a la de menos peticiones abiertas y 2.38 s (el prefill solo) viendo la fila; con los mismos tres repartos, ≈ 3.1 / 2.7 / 1.77 s en 2 Server Edition. La prueba 2 lo reemplaza por el p95 **medido**, con su banda y su fecha. Si pasa de 2 s, como predicen las cuentas para la L40S, las palancas ya están escritas en la ficha: una cuarta L40S, [[tensor-parallel|tensor parallel]] en pares, o la Server Edition.
 
 ### L40S contra Server Edition, en las mismas condiciones
 
@@ -620,7 +621,7 @@ La comparación que decide la compra se hace con **las mismas condiciones** en l
 
 **Una startup que elige motor.** Supuesto del ejemplo: una empresa con un asistente propio duda entre vLLM y SGLang en su mismo servidor. Un blog dice que uno es 30 % más rápido, con otro modelo y entradas de 1,024. Lo honesto es medir con **su** tráfico: graba un día de peticiones reales (sin el texto de sus clientes, solo los largos y las horas de llegada) y lo reproduce en los dos motores (vLLM trae el dataset `timed_trace`, que repite cada petición a su hora grabada, y GuideLLM un perfil `replay`), con la misma tasa abierta, el mismo hardware, versiones fijas y el motor reiniciado entre corridas. Compara goodput y p95, no el máximo. InferenceX no le sirve para esto: su meta, por diseño, es comparar aceleradores, no motores.
 
-**Una financiera con un lote nocturno.** Supuesto del ejemplo: cada noche clasifica 40,000 documentos de ≈ 3,000 tokens de entrada y ≈ 300 de salida. Nadie espera el primer token: lo que importa es que el lote termine antes de las 7:00. Es el escenario **Offline** de MLPerf: todo junto al inicio, sin restricción de latencia, y la métrica es el throughput. En `vllm bench serve` se parece a la tasa infinita (el valor por omisión) con un tope de concurrencia; aquí el tope no engaña a nadie, porque no hay calendario que respetar. Si la prueba mide 1,800 tokens/s de salida, el lote tarda 40,000 × 300 ÷ 1,800 ≈ 6,667 s ≈ 1.9 h. [La financiera](/casos/financiera/) dimensiona un lote así con dos modelos en cadena, voz a texto y LLM.
+**Una financiera con un lote nocturno.** Supuesto del ejemplo: cada noche clasifica 40,000 documentos de ≈ 3,000 tokens de entrada y ≈ 300 de salida. Nadie espera el primer token: lo que importa es que el lote termine antes de las 7:00. Es el escenario **Offline** de MLPerf: todo junto al inicio, sin restricción de latencia, y la métrica es el throughput. En `vllm bench serve` se parece a la tasa infinita (el valor por omisión) con un tope de concurrencia; aquí el tope no engaña a nadie, porque no hay calendario que respetar. Si la prueba mide 1,800 tokens/s de salida, el lote tarda 40,000 × 300 ÷ 1,800 ≈ 6,667 s ≈ 1.9 h. [La financiera](/casos/financiera/) dimensiona un lote así con dos modelos en cadena, [[voz-a-texto|voz a texto]] y LLM.
 
 **Fuera de las computadoras: la prueba de manejo.** Un coche que «da 20 km por litro» lo midió el fabricante en un ciclo de laboratorio, con su velocidad, su temperatura y sin aire acondicionado. En el Periférico a las 8:00 da otra cosa. Nadie dice que el fabricante mintió; dice que el ciclo no es tu ruta. Dónde se rompe: tu ruta cambia todos los días y no la puedes repetir; una prueba de carga sí se repite igual, con la misma semilla, tantas veces como quieras.
 
@@ -653,7 +654,7 @@ Mínimo: ⌈log(0.025) ÷ log(0.99)⌉ = **368** (la misma cifra de GuideLLM). C
 - **[RAG privado: embeddings y vector DB locales](/rag-privado/)** y **[Agentes, tools y guardrails](/agentes/)** cambian el perfil de carga: la búsqueda agrega su tiempo antes del prefill, y un [[agente|agente]] hace varias llamadas al modelo por pregunta. Cada cambio del perfil pide rehacer el dataset de carga.
 - **«[Observabilidad de GPUs e inferencia](/observabilidad/)»** convierte las métricas de esta prueba en tableros que corren todo el día: los mismos relojes, medidos en producción, y la temperatura y la memoria que la prueba de resistencia vigila.
 - **«[TCO: API, nube o servidor propio](/costo-total/)»** y **«[Cotizar, proponer y dar soporte](/cotizar/)»** usan el goodput medido y el costo por petición que cumple para decidir y escribir la propuesta.
-- De esta app: [Concurrencia](/concurrencia/) tiene la curva y el codo; [De requisitos a hardware](/requisitos-hardware/), la simulación del TTFT con cola que esta prueba reemplaza; [Gateway, API compatible con OpenAI, autenticación y varios modelos](/gateway/), la cuota y el reparto que la prueba atraviesa.
+- De esta app: [Concurrencia](/concurrencia/) tiene la curva y el codo; [De requisitos a hardware](/requisitos-hardware/), la simulación del [[ttft-con-cola|TTFT con cola]] que esta prueba reemplaza; [Gateway, API compatible con OpenAI, autenticación y varios modelos](/gateway/), la cuota y el reparto que la prueba atraviesa.
 - En Sensei: [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/), [Qué tan rápido y cuánto: latencia y throughput](https://sensei.trueml.app/latencia/) y [Ruido, muestras y pruebas A/B](https://sensei.trueml.app/ruido/).
 
 ## Palabras que vas a oír {Words you'll hear}

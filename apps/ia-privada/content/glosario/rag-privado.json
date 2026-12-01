@@ -2,11 +2,7 @@
   "terminos": [
     {
       "id": "rag",
-      "termino": "RAG",
-      "en": "retrieval-augmented generation",
-      "corto": "Contestar con documentos: primero se buscan los fragmentos que hablan de la pregunta y después se le pide al LLM que conteste solo con ellos y diga de dónde los sacó.",
-      "largo": "Un RAG junta dos sistemas: uno de búsqueda (la [[ingesta]] de noche, los [[chunk|chunks]], el [[modelo-de-embeddings|modelo de embeddings]], la [[vector-db|base de vectores]], la [[busqueda-hibrida|búsqueda híbrida]] y el [[reranker]]) y un LLM que redacta. El modelo no aprende los documentos: los lee en cada pregunta, dentro de su contexto. Por eso la calidad depende primero de la búsqueda: si la página correcta no llega al prompt, el modelo no la puede citar. En un RAG privado todas las piezas corren dentro de la red.",
-      "analogia": "Un abogado que, antes de contestar, pide al archivo las 5 fichas que tocan el tema y redacta con ellas en la mano. Dónde se rompe: el abogado nota cuando una ficha no tiene sentido; el LLM usa lo que le den.",
+      "de_sensei": "rag",
       "ejemplo": "En el despacho, cada pregunta busca entre ≈ 1.34 M de chunks de 30,000 expedientes y le da a Qwen3 32B los 5 mejores, ≈ 5,000 de sus ≈ 6,000 tokens de entrada.",
       "ver": ["ingesta", "chunk", "busqueda-hibrida", "cita"],
       "leccion": "rag-privado",
@@ -24,10 +20,7 @@
     },
     {
       "id": "ocr",
-      "termino": "OCR",
-      "en": "optical character recognition",
-      "corto": "Reconocer las letras de una imagen: convertir la foto de una página escaneada en texto que se puede buscar.",
-      "largo": "Un PDF hecho en un procesador de texto ya trae su texto; uno escaneado es una imagen por página y necesita OCR. Es la parte más lenta y más frágil de la [[ingesta]]: sellos, firmas, tablas, columnas y escaneos chuecos generan errores que después nadie ve. Herramientas abiertas a noviembre de 2026: Tesseract (Apache 2.0), OCRmyPDF (MPL 2.0, agrega la capa de texto al PDF conservando las páginas), PaddleOCR y los motores dentro de Docling. Cada página conserva su número para poder citarla.",
+      "de_sensei": "ocr",
       "ejemplo": "Si el 20 % de las 1.5 M de páginas del despacho fueran escaneos (supuesto), serían 300,000 páginas de OCR: ≈ 29 horas con Tesseract a 2.9 páginas por segundo.",
       "ver": ["ingesta"],
       "leccion": "rag-privado"
@@ -100,21 +93,15 @@
     },
     {
       "id": "indice-hnsw",
-      "termino": "Índice HNSW",
-      "en": "HNSW index",
-      "corto": "Un grafo con atajos entre vectores parecidos que permite encontrar los más cercanos sin compararlos todos; es el índice que usan casi todas las bases de vectores.",
-      "largo": "Cada vector se conecta con unos m vecinos (16 por omisión) en varias capas; la búsqueda salta de vecino en vecino hacia la pregunta. Su memoria es la de los vectores más la del grafo; Qdrant la calcula como N × d × bytes + N × m × 2 × 4 × 1.2. El grafo pesa ≈ 4 % de un vector float32 de 1,024 dimensiones, y deja de ser despreciable al cuantizar. Sensei lo explica por dentro.",
-      "ejemplo": "El índice del despacho: 1.34 M × 1,024 × 4 ≈ 5.50 GB de vectores + ≈ 0.21 GB de grafo ≈ 5.70 GB, que cabe 67 veces en los 384 GB del servidor.",
+      "de_sensei": "hnsw",
+      "ejemplo": "El índice del despacho: 1.34 M × 1,024 × 4 ≈ 5.50 GB de vectores + ≈ 0.21 GB de grafo ≈ 5.70 GB, que cabe 67 veces en los 384 GB del servidor. Qdrant calcula su memoria como N × d × bytes + N × m × 2 × 4 × 1.2, con m = 16 por omisión.",
       "ver": ["vector-db"],
       "leccion": "rag-privado",
       "sensei": "embeddings"
     },
     {
       "id": "busqueda-hibrida",
-      "termino": "Búsqueda híbrida",
-      "en": "hybrid search",
-      "corto": "Buscar por palabras (BM25) y por significado (vectores) al mismo tiempo, y juntar las dos listas.",
-      "largo": "Cada búsqueda tapa los huecos de la otra: [[bm25|BM25]] encuentra números de cláusula, nombres y siglas exactos; los vectores, sinónimos y paráfrasis. Las listas se juntan por posiciones con [[rrf|RRF]] o normalizando puntajes. En contratos no es opcional. Las dos búsquedas llevan el mismo filtro de permisos.",
+      "de_sensei": "busqueda-hibrida",
       "ejemplo": "«Cláusula 14.3» la encuentra BM25; «penalización por retraso» cuando el contrato dice «pena convencional por mora», el vector.",
       "ver": ["bm25", "rrf", "reranker"],
       "leccion": "rag-privado",
@@ -122,10 +109,7 @@
     },
     {
       "id": "bm25",
-      "termino": "BM25",
-      "en": "BM25",
-      "corto": "La fórmula clásica de búsqueda por palabras: premia los documentos que tienen las palabras de la pregunta, sobre todo las raras.",
-      "largo": "Usa un índice invertido (qué documentos tienen cada palabra) y pesa cada palabra por lo rara que es en la colección. Es nativa en OpenSearch y Elasticsearch, está en Qdrant desde la 1.20.0, en Milvus y en Weaviate; pgvector no la tiene (el texto completo de PostgreSQL ordena con otra fórmula). Sensei la explica por dentro.",
+      "de_sensei": "bm25",
       "ejemplo": "Un RFC o un número de expediente en la pregunta casi siempre pone primero, por BM25, al chunk que lo contiene.",
       "ver": ["busqueda-hibrida", "rrf"],
       "leccion": "rag-privado",
@@ -144,21 +128,15 @@
     },
     {
       "id": "reranker",
-      "termino": "Reranker",
-      "en": "reranker",
-      "corto": "Un modelo que lee la pregunta junto con cada candidato y les pone una calificación nueva, para ordenar mejor los primeros resultados de la búsqueda.",
-      "largo": "Es un *cross-encoder*: más preciso que comparar vectores, porque lee las dos cosas a la vez, y más caro, porque cada candidato es otra lectura completa. Su tiempo es ≈ 2 × parámetros × candidatos × tokens ÷ (η_c × FLOPs de la GPU). Por eso solo reordena decenas de candidatos. En un RAG privado corre dentro, en la misma GPU o en otra; nada de rerankers por API.",
-      "ejemplo": "Qwen3-Reranker-0.6B con 20 candidatos de 1,000 tokens en una L40S: ≈ 97–232 ms, más que los ≈ 150 ms de búsqueda del presupuesto; se paga solo si permite dar 3 fragmentos en vez de 5 (≈ 0.72 s menos de prefill).",
+      "de_sensei": "re-ranking",
+      "ejemplo": "Qwen3-Reranker-0.6B con 20 candidatos de 1,000 tokens en una L40S: ≈ 97–232 ms, más que los ≈ 150 ms de búsqueda del presupuesto; se paga solo si permite dar 3 fragmentos en vez de 5 (≈ 0.72 s menos de prefill). En un RAG privado corre dentro, en la misma GPU o en otra: nada de rerankers por API.",
       "ver": ["busqueda-hibrida", "top-k"],
       "leccion": "rag-privado",
       "sensei": "embeddings"
     },
     {
       "id": "top-k",
-      "termino": "Top-k",
-      "en": "top-k",
-      "corto": "Los k primeros resultados de una búsqueda: cuántos candidatos se traen o cuántos fragmentos se le dan al LLM.",
-      "largo": "Hay varios k en un RAG: cuántos trae cada búsqueda, cuántos reordena el [[reranker]] y cuántos llegan al prompt. Más fragmentos dan más probabilidad de que llegue la página correcta, pero más tokens de prefill y más ruido para el modelo. El [[metrica-de-retrieval|recall@k]] (en cuántas preguntas la página correcta llegó entre los k) se mide con el examen.",
+      "de_sensei": "top-k",
       "ejemplo": "El despacho reordena 20 candidatos y le da al LLM 5 (o 3, si el examen lo permite).",
       "ver": ["reranker", "chunk"],
       "leccion": "rag-privado",
@@ -182,6 +160,32 @@
       "largo": "Los vectores de dos modelos viven en espacios distintos y no se mezclan. Si el texto limpio se guardó por su huella, no se repite el parsing ni el OCR; si el tokenizador y el límite no cambian, tampoco los chunks. Se hace al lado (una colección nueva), se corre el examen y solo entonces se cambia el nombre al que apunta la búsqueda: el cambio azul-verde. Cada chunk guarda con qué modelo se calculó su vector.",
       "ejemplo": "Pasar del Qwen3-Embedding-0.6B al 4B en el despacho: de 15 a 36 horas de una L40S, sin repetir el OCR, con ≈ 11 GB de RAM mientras conviven los dos índices de 1,024 dimensiones (o ≈ 20 GB con el de 2,560).",
       "ver": ["modelo-de-embeddings", "ingesta"],
+      "leccion": "rag-privado",
+      "sensei": "embeddings"
+    },
+    {
+      "id": "embedding",
+      "de_sensei": "embedding",
+      "ejemplo": "Cada chunk de los expedientes del despacho se vuelve un vector de 1,024 números con Qwen3-Embedding-0.6B.",
+      "ver": [
+        "modelo-de-embeddings",
+        "vector-db"
+      ],
+      "leccion": "rag-privado",
+      "sensei": "embeddings"
+    },
+    {
+      "id": "qdrant",
+      "termino": "Qdrant",
+      "en": "Qdrant",
+      "corto": "Una [[vector-db|base de vectores]] de código abierto, escrita en Rust y con licencia Apache 2.0: guarda los vectores de los chunks con sus metadatos y encuentra los más parecidos a una pregunta, respetando filtros.",
+      "largo": "Usa un [[indice-hnsw|índice HNSW]] que toma en cuenta los campos que filtras, así que el filtro de permisos se aplica durante la búsqueda ([[prefiltro]]) y no después. Desde la versión 1.20.0 también hace la búsqueda por palabras ([[bm25|BM25]]) y junta las dos listas en la misma consulta ([[busqueda-hibrida|búsqueda híbrida]]). Es un solo programa, fácil de correr en un contenedor. Por omisión **no trae autenticación**: contesta a cualquiera que lo alcance en la red, así que desde el primer día lleva llave de API, TLS y un puerto que solo alcanzan quienes lo usan.",
+      "ejemplo": "El despacho usa Qdrant 1.20.2 (16 de noviembre de 2026) en un contenedor del mismo servidor, con ≈ 1.34 M de chunks y su puerto 6333 abierto solo para la búsqueda y la ingesta.",
+      "ver": [
+        "vector-db",
+        "indice-hnsw",
+        "prefiltro"
+      ],
       "leccion": "rag-privado",
       "sensei": "embeddings"
     }

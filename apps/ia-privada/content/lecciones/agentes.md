@@ -4,15 +4,16 @@ en: Agents, tools and guardrails
 subtitulo: Qué es un agente por dentro, cuánto le cuesta al servidor del despacho, qué sale mal cuando un modelo decide qué herramientas usar y cómo se pone uno que no saca nada de la red ni le muestra a nadie lo que no debe ver.
 pregunta: Con el RAG funcionando, un socio pide más: «que encuentre todas las cláusulas de penalización parecidas en los contratos del cliente, las compare y me arme una tabla». ¿Qué es un agente, qué puede salir mal cuando un modelo decide qué herramientas usar, y cómo se pone uno en el servidor del despacho sin que nada salga de la red ni nadie vea lo que no debe?
 sensei: apis, identidad, ataques, llms
+dojo: evals
 ---
 
 :::idea
-Un [[agente]] es un programa que pone a un LLM en un ciclo: el modelo **pide** una herramienta (una [[tool]]) con sus datos, el programa la ejecuta y le devuelve el resultado, y así hasta que el modelo contesta. El modelo nunca ejecuta nada: por eso el permiso se revisa en la tool, con la identidad de quien pregunta, y no en el prompt. Cada paso es otra llamada completa al LLM con todo lo anterior adentro, así que un agente cuesta varias preguntas y no cabe en la cuota ni en el contexto del chat. Y como lee textos que escribió otra gente, se le puede ordenar algo desde un documento: la defensa de verdad es el diseño (solo lectura, sin salida a internet, una persona que aprueba), no un filtro.
+Un [[agente]] es un programa que pone a un [[llm|LLM]] en un ciclo: el modelo **pide** una herramienta (una [[tool]]) con sus datos, el programa la ejecuta y le devuelve el resultado, y así hasta que el modelo contesta. El modelo nunca ejecuta nada: por eso el permiso se revisa en la tool, con la identidad de quien pregunta, y no en el prompt. Cada paso es otra llamada completa al LLM con todo lo anterior adentro, así que un agente cuesta varias preguntas y no cabe en la cuota ni en el contexto del chat. Y como lee textos que escribió otra gente, se le puede ordenar algo desde un documento: la defensa de verdad es el diseño (solo lectura, sin salida a internet, una persona que aprueba), no un filtro.
 :::
 
 ## Del RAG al agente {From RAG to an agent}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que le pregunta a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usan **200 personas**, ≈ 15 preguntas cada una al día. Cada pregunta lleva ≈ 6,000 tokens de entrada (≈ 400 de instrucciones, ≈ 100 de la pregunta y 5 [[chunk|fragmentos]] de expediente de ≈ 1,000) y la respuesta ≈ 500, con un tope de **8,192 tokens** por conversación. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado, servido con [[vllm|vLLM]] 0.34.0 en **3 GPUs L40S**, una copia en cada una. Delante hay un [[gateway-de-llm|gateway]] (LiteLLM 1.111.0) y una página de chat (Open WebUI 0.13.5). En la hora pico, las 3 L40S ya van al **≈ 86.8 %** de lo que pueden escribir.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que le pregunta a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usan **200 personas**, ≈ 15 preguntas cada una al día. Cada pregunta lleva ≈ 6,000 [[token|tokens]] de entrada (≈ 400 de instrucciones, ≈ 100 de la pregunta y 5 [[chunk|fragmentos]] de expediente de ≈ 1,000) y la respuesta ≈ 500, con un tope de **8,192 tokens** por conversación. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]**, con el razonamiento apagado, servido con [[vllm|vLLM]] 0.34.0 en **3 [[gpu|GPUs]] L40S**, una copia en cada una. Delante hay un [[gateway-de-llm|gateway]] ([[litellm|LiteLLM]] 1.111.0) y una página de chat ([[open-webui|Open WebUI]] 0.13.5). En la hora pico, las 3 L40S ya van al **≈ 86.8 %** de lo que pueden escribir.
 
 Hoy el despacho tiene [[rag|RAG]]: la abogada pregunta, un programa busca los 5 fragmentos que más se parecen a la pregunta, los pega en el prompt y el modelo contesta con la cita. El camino es **fijo**: lo decidió quien escribió el programa. Una búsqueda, un prompt, una respuesta.
 
@@ -125,7 +126,7 @@ Tres detalles de la plantilla de Qwen3 que valen una frase cada uno:
 
 ### El parser: de texto a `tool_calls`
 
-El modelo escribe la llamada como texto: `<tool_call>{"name": "leer_pagina", "arguments": {...}}</tool_call>`. El [[tool-call-parser|parser de tool calls]] es la pieza de vLLM que busca esas etiquetas en lo que el modelo escribió, saca el JSON y lo entrega como `tool_calls` en la respuesta de la API. Cada familia de modelos escribe sus llamadas a su manera, así que cada una necesita su parser.
+El modelo escribe la llamada como texto: `<tool_call>{"name": "leer_pagina", "arguments": {...}}</tool_call>`. El [[tool-call-parser|parser de tool calls]] es la pieza de vLLM que busca esas etiquetas en lo que el modelo escribió, saca el JSON y lo entrega como `tool_calls` en la respuesta de la API. Cada [[familia-de-modelos|familia de modelos]] escribe sus llamadas a su manera, así que cada una necesita su parser.
 
 En vLLM 0.34.0 (publicada el 16 de noviembre de 2026), dos banderas lo prenden:
 
@@ -145,7 +146,7 @@ vllm serve Qwen/Qwen3-32B-AWQ --max-model-len 8192 --max-num-seqs 8 \
 
 Con `tool_choice: "auto"`, **nada restringe lo que escribe el modelo**: escribe texto libre y vLLM lo parsea después. Si el JSON sale mal (una comilla de más, una llave sin cerrar), el parser `hermes` de la 0.34.0 registra el error y devuelve **el texto crudo como `content`**, sin `tool_calls`. El programa del agente no recibe una llamada rota: recibe una «respuesta» que dice `<tool_call>{"name": "leer_pag…`. Si nadie lo revisa, eso le llega a la abogada como si fuera la respuesta. La documentación de Qwen avisa lo mismo con otras palabras: habrá casos raros de llamadas que no se pueden parsear, y en producción conviene parsear uno mismo.
 
-El remedio ya lo conoces: la [[salida-estructurada|salida estructurada]], que la lección [Del laptop al servidor](/stack-serving/) explica con SGLang (el motor tacha, antes de cada token, los que romperían el formato). vLLM la usa para tools en dos casos:
+El remedio ya lo conoces: la [[salida-estructurada|salida estructurada]], que la lección [Del laptop al servidor](/stack-serving/) explica con [[sglang|SGLang]] (el motor tacha, antes de cada token, los que romperían el formato). vLLM la usa para tools en dos casos:
 
 - Con `tool_choice: "required"` o con una función nombrada, la decodificación queda restringida. La documentación de vLLM lo resume así: la llamada queda garantizada como parseable, no como buena. La primera vez que aparece un esquema nuevo hay **segundos** de espera mientras se compila su gramática; luego queda en caché.
 - **Nuevo en la 0.34.0:** con `"strict": true` en una tool, vLLM fuerza el sobre (`<tool_call>` y el nombre) y los argumentos aun con `"auto"`. Y el operador puede subir el piso para todas las peticiones con `--tool-strict-level`: `function` fuerza el sobre y el nombre; `parameter`, además, el esquema de todos los argumentos, como si cada tool trajera `strict`. Por omisión vale `auto`, que con `tool_choice: "auto"` no fuerza nada si ninguna tool trae `strict`. Que funcione bien con Qwen3 32B en AWQ **no está verificado**: es una de las pruebas del piloto.
@@ -311,7 +312,7 @@ Duración de la pregunta de RAG | 2.17 + 25.0 | ≈ 27.2 s
 = Sin caché, el agente ocupa la GPU 3.6 veces lo que una pregunta en prefill; con caché, ≈ 1.1. En duración, 1.67 y 1.47 veces. Y la abogada espera ≈ 20 s (sin caché) o ≈ 15 s (con caché) antes de ver la primera palabra de la tabla: los cinco prefills y las cinco llamadas cortas se suman antes.
 :::
 
-(La cifra de 6,480 es conservadora: solo cuenta el principio común real entre un prompt y el siguiente, en bloques llenos. La herramienta de sizing, que cuenta más cosas, da 2.38 s para la pregunta de RAG en vez de 2.17; la proporción no cambia. El tiempo de ejecutar las tools, ≈ 150 ms por búsqueda en el presupuesto del despacho, va aparte.)
+(La cifra de 6,480 es conservadora: solo cuenta el principio común real entre un prompt y el siguiente, en bloques llenos. La herramienta de [[sizing|sizing]], que cuenta más cosas, da 2.38 s para la pregunta de RAG en vez de 2.17; la proporción no cambia. El tiempo de ejecutar las tools, ≈ 150 ms por búsqueda en el presupuesto del despacho, va aparte.)
 
 El caché funciona solo si se cumplen tres cosas, y las tres son de diseño:
 
@@ -369,7 +370,7 @@ El gateway del despacho le da a cada persona ≈ **936 tokens totales por minuto
 
 ### La hora pico: casi no sobra
 
-En la hora pico las 3 L40S escriben 6,250 de los 7,200 tokens por minuto que pueden: el 86.8 %. Lo que sobra se puede medir en preguntas de RAG.
+En la hora pico las 3 L40S escriben 6,250 de los 7,200 tokens por minuto que pueden: el 86.8 %. (Con las 2 RTX PRO 6000 Server Edition que propone el [caso del despacho](/casos/despacho/) serían 14,400 por minuto y ≈ 43 %.) Lo que sobra se puede medir en preguntas de RAG.
 
 :::formula Cuántos agentes caben en la sobra de la hora pico
 H = Q × (frac{1}{u} − 1)
@@ -413,7 +414,7 @@ Dónde se rompe: un enchufe no decide qué pasa por el cable. Un servidor MCP es
 Lo que hay que saber de la especificación vigente, la **2026-07-28** (publicada ese día y marcada como *Current*, a noviembre de 2026; las anteriores son 2025-11-25, 2025-06-18, 2025-03-26 y 2024-11-05; cada versión se nombra con la fecha de su último cambio incompatible):
 
 - **Tres cosas que ofrece un servidor:** *tools* (funciones que el modelo decide llamar), *resources* (datos que la app adjunta como contexto) y *prompts* (plantillas que elige la persona, como un comando «/»).
-- **Dos transportes:** `stdio` (la app arranca el servidor como un programa hijo y hablan por su entrada y salida) y *Streamable HTTP* (cada mensaje es un `POST` a una sola dirección; la respuesta llega como JSON o como un stream SSE). El transporte viejo, HTTP+SSE, quedó deprecado.
+- **Dos transportes:** `stdio` (la app arranca el servidor como un programa hijo y hablan por su entrada y salida) y *Streamable HTTP* (cada mensaje es un `POST` a una sola dirección; la respuesta llega como JSON o como un stream [[streaming-sse|SSE]]). El transporte viejo, HTTP+SSE, quedó deprecado.
 - **Cambió mucho respecto de 2025.** La 2026-07-28 quitó las sesiones y el saludo inicial (`initialize`): **cada petición** lleva su versión y sus capacidades, y el estado entre llamadas viaja como argumentos normales. Dejó deprecados *sampling*, *roots* y *logging*. Casi todo lo que se ha escrito de MCP describe las versiones de 2025.
 - **Seguridad, en la propia especificación:** las tools son ejecución de código arbitrario; las anotaciones de una tool (como «solo lectura») no son confiables si el servidor no lo es; y debería haber siempre una persona que pueda negar una llamada. Por HTTP, el servidor MCP se protege como un recurso de OAuth 2.1 (el estándar de tokens de acceso que Sensei explica en [Autenticación y permisos](https://sensei.trueml.app/identidad/)), y está **prohibido** reenviar el token de la persona a otra API (*token passthrough*). Lo que ve cada quien sí puede cambiar con su autorización: `tools/list` puede devolver solo las tools que esa persona puede usar.
 
@@ -471,7 +472,7 @@ La inyección no es lo único. Otras tres fallas, con su nombre en el OWASP de 2
 :::
 
 :::profundo El OWASP Top 10 para LLMs, versión 2026
-OWASP publicó en 2026 la versión **2026** de su Top 10 para aplicaciones con LLM (ya se comentaba en agosto; la página oficial actual es del 27 de octubre). Casi todo lo que circula todavía cita la de 2025. La lista 2026: LLM01 Prompt Injection · LLM02 Sensitive Information Disclosure · LLM03 Excessive Agency · LLM04 Supply Chain · LLM05 Data and Model Poisoning · LLM06 Unbounded Consumption · LLM07 Misinformation · LLM08 Hidden Context Exposure · LLM09 Vector and Embedding Weaknesses · LLM10 Improper Output Handling.
+OWASP publicó el 4 de agosto de 2026 la versión **2026** de su Top 10 para aplicaciones con LLM. Casi todo lo que circula todavía cita la de 2025. La lista 2026: LLM01 Prompt Injection · LLM02 Sensitive Information Disclosure · LLM03 Excessive Agency · LLM04 Supply Chain · LLM05 Data and Model Poisoning · LLM06 Unbounded Consumption · LLM07 Misinformation · LLM08 Hidden Context Exposure · LLM09 Vector and Embedding Weaknesses · LLM10 Improper Output Handling.
 
 Contra la de 2025: la agencia excesiva **sube del 6 al 3**, el manejo inseguro de la salida baja del 5 al 10, y «System Prompt Leakage» se vuelve «Hidden Context Exposure». Aparte, desde el 9 de diciembre de 2025 hay un Top 10 **para aplicaciones con agentes** (ASI01 a ASI10), que empieza con el secuestro del objetivo del agente (ASI01), el mal uso de tools (ASI02) y el abuso de identidad y privilegios (ASI03).
 :::
@@ -525,13 +526,13 @@ Lo que dice la tabla, leída con cuidado:
 
 - Qwen3Guard viene en dos sabores: **Gen** lee el texto completo y escribe su etiqueta; **Stream** vigila token por token mientras el modelo principal escribe.
 - Llama Guard y Qwen3Guard son de **seguridad de contenido** (violencia, odio, datos personales). Al despacho le sirven sobre todo para datos personales, no para detectar «ignora tus instrucciones» escondido en un contrato.
-- Lo más cercano a un detector de inyección es Prompt Guard 2 (y el criterio de jailbreak de Qwen3Guard). Meta reporta que, con su protocolo en el banco de ETH Zurich, previene **81.2 %** de los ataques con el de 86 M, a cambio de perder 3 % de utilidad. Es una cifra **del propio fabricante**; y en ese mismo banco, un detector de inyección bajó el ataque a 7.95 % pero la utilidad cayó de 69 % a **41.5 %**: bloqueaba también lo legítimo.
+- Lo más cercano a un detector de inyección es Prompt Guard 2 (y el criterio de jailbreak de Qwen3Guard). Meta reporta, en la tarjeta del modelo de 86 M, que detecta **81.2 %** de los ataques de su propio conjunto de prueba aceptando perder 3 % de utilidad; en el banco de ETH Zurich, su artículo de LlamaFirewall mide que ese mismo detector baja el éxito del ataque de 17.6 % a 7.5 % (≈ 57 % menos) con la utilidad casi igual (47.7 % a 47.0 %). Son cifras **del propio fabricante**; y en ese mismo banco, un detector de inyección bajó el ataque a 7.95 % pero la utilidad cayó de 69 % a **41.5 %**: bloqueaba también lo legítimo.
 - Granite Guardian es el único con un criterio de «la respuesta está respaldada» y de «llamada inventada», que encajan con las citas del examen; pero se entrenó y probó solo en inglés. Para contratos en español, no se usa como filtro principal sin evaluarlo antes.
 - Entre los que tienen idiomas verificados, el único con licencia Apache 2.0 y español declarado es **Qwen3Guard**.
 
 ### Lo que cuesta un guardián en el servidor
 
-Con la misma fórmula de prefill, un guardián de 8 B revisando una pregunta de 6,000 tokens cuesta 2 × 8.19 × 10⁹ × 6,000 ÷ (0.5 × 362 × 10¹²) ≈ **0.54 s** en una L40S, y ocupa ≈ 16 GB en BF16: le quitaría [[kv-cache|KV cache]] a las 3 L40S, que ya van justas. Qwen3Guard de 0.6 B cuesta ≈ 0.05 s. Por eso, si el despacho usa uno, va en la cuarta ranura del servidor, en CPU o junto al modelo `chat-chico`, nunca robándole a `chat-grande`.
+Con la misma fórmula de prefill, un guardián de 8 B revisando una pregunta de 6,000 tokens cuesta 2 × 8.19 × 10⁹ × 6,000 ÷ (0.5 × 362 × 10¹²) ≈ **0.54 s** en una L40S, y ocupa ≈ 16 GB en [[bf16|BF16]]: le quitaría [[kv-cache|KV cache]] a las 3 L40S, que ya van justas. Qwen3Guard de 0.6 B cuesta ≈ 0.05 s. Por eso, si el despacho usa uno, va en la cuarta ranura del servidor, en CPU o junto al modelo `chat-chico`, nunca robándole a `chat-grande`.
 
 ¿Cómo se conecta? LiteLLM 1.111.0 tiene `guardrails:` en su `config.yaml`, que corren antes de la llamada, después o durante, y uno genérico (`generic_guardrail_api`) que llama a un servicio HTTP propio, como un Qwen3Guard local. Ojo: fijar un guardrail por clave o por modelo aparece como función de pago en su documentación; en la versión abierta, el programa del agente lo pide en cada request (el campo `guardrails`). NVIDIA NeMo Guardrails 0.25.0 (19 de noviembre de 2026, Apache 2.0) tiene *tool rails*: revisa la llamada antes de ejecutarla y el resultado antes de dárselo al modelo. La recomendación para el despacho: **opcional y en segundo plano**, primero evaluado con el examen (falsos positivos incluidos), sobre los [[chunk|fragmentos]] recuperados antes de dárselos al agente.
 

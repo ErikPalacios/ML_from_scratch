@@ -125,7 +125,7 @@
       { "label": "Capacidad, \\(b\\)", "formula": "pico > 0 ? b : 1 / 0", "formato": "int" },
       { "label": "GPUs", "formula": "k * n", "formato": "int" }
     ],
-    "nota": "Ordenada por GPUs. «—»: el fabricante no publica el pico de cálculo de esa GPU (escríbelo arriba con «Otro»), o no llega ni a una conversación a la velocidad objetivo. La RTX PRO 6000 de gpus.json es la Workstation Edition (de torre, 1,792 GB/s); para la Server Edition del despacho elige «Otro» y escribe 96 GB, 1,597 GB/s, ≈ 500 TFLOPS en FP16 y ≈ 1,000 en FP8 (estos dos, derivados)."
+    "nota": "Ordenada por GPUs. «—»: el fabricante no publica el pico de cálculo de esa GPU (escríbelo arriba con «Otro»), o no llega ni a una conversación a la velocidad objetivo. gpus.json trae las dos RTX PRO 6000: la Workstation Edition (de torre, 1,792 GB/s) y la Server Edition del despacho (de rack, 96 GB, 1,597 GB/s, ≈ 500 TFLOPS en FP16 y ≈ 1,000 en FP8: estos dos, derivados)."
   },
   "nota": "Prueba: con la L40S, sube las conversaciones posibles bajando \\(N_p\\) a 3,500 (tres fragmentos en vez de cinco): la capacidad pasa de 2 a 4. Luego regresa a 6,000, pon el repuesto en N+1 y el crecimiento en 2: son 7 L40S. Las eficiencias \\(η_m\\) y \\(η_c\\) son supuestos: muévelas y mira cuánto depende el resultado de ellas."
 }

@@ -8,7 +8,7 @@ sensei: privacidad, identidad, cifrado, percentiles
 ---
 
 :::idea
-En el despacho, lo difícil era la velocidad de una pregunta. En la clínica, lo difícil está alrededor del hardware: los datos son de salud, el expediente tiene dos normas oficiales, un asistente que sugiere una dosis se vuelve dispositivo médico, y el servicio tiene que seguir arriba a las 3:00 sin nadie despierto. Y el hardware lo deciden dos cosas que el despacho no tenía: el **expediente largo** (30,000 tokens en el p95) decide qué tarjeta lee a tiempo, y la **noche** decide que haya dos aunque una sola aguante el pico.
+En el despacho, lo difícil era la velocidad de una pregunta. En la clínica, lo difícil está alrededor del hardware: los datos son de salud, el expediente tiene dos normas oficiales, un asistente que sugiere una dosis se vuelve dispositivo médico, y el servicio tiene que seguir arriba a las 3:00 sin nadie despierto. Y el hardware lo deciden dos cosas que el despacho no tenía: el **expediente largo** (30,000 [[token|tokens]] en el p95) decide qué tarjeta lee a tiempo, y la **noche** decide que haya dos aunque una sola aguante el pico.
 :::
 
 ## La clínica y lo que pide {The hospital and what it asks for}
@@ -34,7 +34,7 @@ Dos datos del INEGI cambian el caso antes de hacer una cuenta. **Un hospital de 
 Con las razones nacionales por cama, un hospital de 60 camas tendría ≈ 64 consultas externas al día; con un resumen por paciente en cada pase de turno y uno por egreso, son **≈ 190 resúmenes al día**, no 1,200. La diferencia es la **torre**: 60 médicos que preparan 20 consultas cada uno. El caso conserva los 1,200 y lo dice; en «Qué cambiaría si…» se ve el caso sin torre.
 :::
 
-**Por qué no puede salir de su red.** La salud es un [[dato-sensible|dato personal sensible]], con consentimiento expreso y medidas a su altura; el Reglamento de la ley pone condiciones a la nube que un servicio por API difícilmente cumple; la norma del expediente dice que los datos del paciente «no deberán ser divulgados»; y las multas pueden llegar al doble con sensibles. Por eso la API, ≈ 88 veces más barata en la herramienta de TCO, aquí no es opción. El caso no pregunta *si* conviene el servidor propio: pregunta **cuál** y **cómo**.
+**Por qué no puede salir de su red.** La salud es un [[dato-sensible|dato personal sensible]], con consentimiento expreso y medidas a su altura; el Reglamento de la ley pone condiciones a la nube que un servicio por API difícilmente cumple; la norma del expediente dice que los datos del paciente «no deberán ser divulgados»; y las multas pueden llegar al doble con sensibles. Por eso la API, ≈ 88 veces más barata en la herramienta de [[tco|TCO]], aquí no es opción. El caso no pregunta *si* conviene el servidor propio: pregunta **cuál** y **cómo**.
 
 ## Datos de salud: la ley, dos normas y el uso previsto {Health data: the law, two standards and the intended use}
 
@@ -65,7 +65,7 @@ La LFPDPPP vigente se publicó el **20 de marzo de 2025**; su última reforma es
 | 11 | Otra finalidad pide **nuevo consentimiento** | Nada de entrenar ni afinar con expedientes reales |
 | 15 | El aviso dice qué datos (identificando los sensibles) y para qué | El aviso nombra el asistente |
 | 18–19 | Medidas según «la sensibilidad de los datos»; una vulneración que afecte de forma significativa se informa de inmediato al titular | Red, cifrado, roles; plan de incidentes escrito antes de arrancar |
-| 20 | Confidencialidad de todos los que intervienen, aun después de terminar su relación | La firman cada médico externo y el integrador |
+| 20 | Confidencialidad de todos los que intervienen, aun después de terminar su relación | La firman cada médico externo y el [[integrador\|integrador]] |
 | 26-II | Oposición a decisiones automatizadas que evalúen la salud **sin intervención humana** | El médico revisa y firma todo |
 
 :::profundo El Reglamento de 2011 y lo que cuesta no cumplir
@@ -187,13 +187,13 @@ La lección [De requisitos a hardware](/requisitos-hardware/) pide [[holgura]], 
 **El TTFT: 8 segundos, no 2.** El abogado conversa; el médico aprieta el botón al abrir el expediente y lee cuando aparece la primera línea. La ficha fija **≤ 8 s en el p95, con la fila**: un supuesto que se valida con los médicos en el piloto y se firma antes de medir. La velocidad se queda en 20 tokens por segundo: ≈ 9.5 palabras por segundo, más de lo que alguien lee.
 
 :::nota Lo que falta preguntar
-Si el expediente electrónico tiene una API para leer las notas de un paciente con la sesión del médico (si no, el proyecto se detiene ahí); cuántas notas son PDFs escaneados, que la fase 1 no lee; cuántos de los 60 lo usarían de verdad; la tarifa de luz del hospital, y si su cuarto tiene dos circuitos libres en el UPS.
+Si el expediente electrónico tiene una API para leer las notas de un paciente con la sesión del médico (si no, el proyecto se detiene ahí); cuántas notas son PDFs escaneados, que la fase 1 no lee; cuántos de los 60 lo usarían de verdad; la tarifa de luz del hospital, y si su cuarto tiene dos circuitos libres en el [[ups|UPS]].
 :::
 
 ## Memoria, velocidad y cuántas GPUs {Memory, speed and how many GPUs}
 
 :::intenta ¿Qwen3.8 27B en FP8 llega a 20 tokens por segundo en una L40S?
-En el [[decode]], cada token nuevo obliga a leer todos los pesos. En FP8, los de Qwen3.8 27B ocupan **≈ 30.32 GB** (la herramienta de VRAM). La L40S tiene **864 GB/s** de [[ancho-de-banda|ancho de banda]] y se logra **η_m = 0.7** de eso. Sin contar el KV cache, ¿cuántos tokens por segundo escribe una sola conversación?
+En el [[decode]], cada token nuevo obliga a leer todos los pesos. En [[fp8|FP8]], los de Qwen3.8 27B ocupan **≈ 30.32 GB** (la herramienta de [[vram|VRAM]]). La L40S tiene **864 GB/s** de [[ancho-de-banda|ancho de banda]] y se logra **η_m = 0.7** de eso. Sin contar el KV cache, ¿cuántos tokens por segundo escribe una sola conversación?
 ???
 1. Ancho de banda que se logra: 864 × 0.7 ≈ **605 GB/s**.
 2. Un paso, solo con los pesos: 30.32 ÷ 605 ≈ **0.050 s**.
@@ -237,11 +237,11 @@ Estado fijo de los 48 bloques lineales // ≈ 154 MB cada una, fuera de la herra
 = Sobran ≈ 38 GB: al tope entrarían 25 (23 contando el estado fijo). En la Server Edition, la memoria no limita.
 :::
 
-En una L40S de 48 GB, el mismo modelo en FP8 deja 2.29 GB libres con 4 al tope; en INT4 de [[awq|AWQ]] (18.20 GB de pesos) caben 10. Por memoria, la L40S pasa. El problema es otro.
+En una L40S de 48 GB, el mismo modelo en FP8 deja 2.29 GB libres con 4 al tope; en [[int4|INT4]] de [[awq|AWQ]] (18.20 GB de pesos) caben 10. Por memoria, la L40S pasa. El problema es otro.
 
 ### Velocidad y lectura
 
-En FP8 la L40S no llega a 20 tokens por segundo. En INT4 sí (**31.8** con una conversación), pero con dos costos: la **calidad** (la lección [Formatos de cuantización](/formatos-cuantizacion/) mide que INT4 pierde más que FP8, y aquí el examen pide **cero** dosis cambiadas) y el **[[prefill]]**: AWQ guarda los pesos en 4 bits pero calcula en 16, con los 362 TFLOPS de FP16 de la L40S. La Server Edition (96 GB, 1,597 GB/s, ≈ 1,000 TFLOPS de FP8 derivados en `gpus.json`) escribe a **35.9 tokens por segundo** en FP8 y lee rápido.
+En FP8 la L40S no llega a 20 tokens por segundo. En INT4 sí (**31.8** con una conversación), pero con dos costos: la **calidad** (la lección [Formatos de cuantización](/formatos-cuantizacion/) mide que INT4 pierde más que FP8, y aquí el examen pide **cero** dosis cambiadas) y el **[[prefill]]**: AWQ guarda los pesos en 4 bits pero calcula en 16, con los 362 [[pico-de-calculo|TFLOPS]] de FP16 de la L40S. La Server Edition (96 GB, 1,597 GB/s, ≈ 1,000 TFLOPS de FP8 derivados en `gpus.json`) escribe a **35.9 tokens por segundo** en FP8 y lee rápido.
 
 :::formula El prefill de un resumen
 t_{pre} = frac{2 × A × N + 2 × L × h × d × N^2}{F × η_c}
@@ -280,14 +280,14 @@ De la sección anterior: un expediente típico de 12,000 tokens se lee en 1.39 s
 ???
 1. El p95 del TTFT no puede bajar del tiempo de leer los expedientes del p95, aunque no haya fila: ≈ 10 s.
 2. Más copias quitan **fila**, pero no hacen más rápida la lectura de **un** expediente. Con una copia por L40S, **ninguna** cantidad cumple.
-3. Habría que **partir el modelo** entre dos tarjetas con [[tensor-parallel|tensor parallel]]: cada una hace la mitad del cálculo y se pasan resultados por PCIe en cada bloque ([Varias GPUs](/varias-gpus/)). Y cada una lee la mitad de los pesos: FP8 vuelve a ser posible.
+3. Habría que **partir el modelo** entre dos tarjetas con [[tensor-parallel|tensor parallel]]: cada una hace la mitad del cálculo y se pasan resultados por [[pcie|PCIe]] en cada bloque ([Varias GPUs](/varias-gpus/)). Y cada una lee la mitad de los pesos: FP8 vuelve a ser posible.
 :::
 
 En el despacho, la pregunta normal era la que no cabía en el objetivo. En la clínica la normal cabe en cualquier tarjeta; **lo que no cabe es la cola de la distribución**, y la cola es justo lo que mide el p95.
 
 ### Dos L40S que leen como una
 
-Con la [herramienta de sizing con dos L40S por copia](/herramientas/sizing/?p1=l40s&U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2&n0=2), un par en FP8 atiende **11 a la vez** y lee 12,000 tokens en **0.95 s**. Pero la herramienta no cuenta el cable; la lección «Varias GPUs» sí:
+Con la [herramienta de sizing con dos L40S por copia](/herramientas/sizing/?p1=l40s&U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2&n0=2), un par en FP8 atiende **11 a la vez** y lee 12,000 tokens en **0.95 s**. Pero la herramienta no cuenta el cable; la lección «Varias [[gpu|GPUs]]» sí:
 
 :::profundo La cuenta del cable entre las dos L40S
 
@@ -380,7 +380,7 @@ Lo que llega a las 8:00 en 20 minutos | 0.167 × 1,200 | ≈ 200
 
 Como en el despacho, se **cotizan dos configuraciones**: D y E. Si la Server Edition no llega en el plazo, el plan B es **E**, que se consigue hoy al mismo precio, con una condición: en la semana 2 del piloto se mide el prefill de 30,000 tokens en un par, y si pasa de ≈ 6 s (el cable salió peor que el supuesto) se pasa al plan C: **4 L40S en INT4** con un tope de 20,000 tokens y lo más largo resumido por partes ([[map-reduce]]). Ese plan da un p95 de ≈ 6.6 s con 3 tarjetas en servicio, pero ≈ 18 % de los resúmenes iría por partes, y el examen tendría que probar que no pierde lo importante.
 
-Lo que haría cambiar la decisión, y que el piloto mide: **el p95 real de los tamaños** (con expedientes más cortos, las L40S vuelven a competir); **que el FP8 dinámico de vLLM 0.34.0 salga bien con Qwen3.8 27B** (la arquitectura es la de Qwen3.5, que vLLM ya corre; si falla, el checkpoint FP8 oficial `Qwen/Qwen3.8-27B-FP8`, del 13-ago-2026, o, en último caso, BF16: ≈ 55.6 GB de pesos, que caben en una Server Edition y no en una L40S); **el precio y el plazo** de la Server Edition; y **el crecimiento**: con 80 médicos una tarjeta todavía aguanta el pico (6.98 contra 7); con 81 ya no, y el N+1 pide una tercera, que cabe en el chasis de 4 ranuras.
+Lo que haría cambiar la decisión, y que el piloto mide: **el p95 real de los tamaños** (con expedientes más cortos, las L40S vuelven a competir); **que el FP8 dinámico de vLLM 0.34.0 salga bien con Qwen3.8 27B** (la arquitectura es la de Qwen3.5, que [[vllm|vLLM]] ya corre; si falla, el checkpoint FP8 oficial `Qwen/Qwen3.8-27B-FP8`, del 13-ago-2026, o, en último caso, [[bf16|BF16]]: ≈ 55.6 GB de pesos, que caben en una Server Edition y no en una L40S); **el precio y el plazo** de la Server Edition; y **el crecimiento**: con 80 médicos una tarjeta todavía aguanta el pico (6.98 contra 7); con 81 ya no, y el N+1 pide una tercera, que cabe en el chasis de 4 ranuras.
 
 :::profundo Dónde va el servidor
 
@@ -447,10 +447,10 @@ La lección [Observabilidad](/observabilidad/) ya anticipaba a una clínica: de 
 
 :::profundo Las cuatro reglas de la noche
 
-1. **Una [[sonda-sintetica|sonda]] cada minuto**, con el blackbox_exporter como la del despacho, pide el resumen de un **paciente sintético de prueba**, con notas inventadas, y revisa que conteste, que tarde menos de 8 s y que traiga una cita válida. Publica `probe_success` (1 o 0). De noche es la única señal de que el servicio está arriba.
+1. **Una [[sonda-sintetica|sonda]] cada minuto**, con el [[blackbox-exporter|blackbox_exporter]] como la del despacho, pide el resumen de un **paciente sintético de prueba**, con notas inventadas, y revisa que conteste, que tarde menos de 8 s y que traiga una cita válida. Publica `probe_success` (1 o 0). De noche es la única señal de que el servicio está arriba.
 2. **Dos niveles para las copias.** Una caída es nivel «mañana» (`sum(up{job="vllm"}) < 2` durante 2 minutos): la otra aguanta. Las dos caídas, o la sonda fallando 5 minutos (`max_over_time(probe_success{job="sonda-clinica"}[5m]) == 0`), es nivel «ahora»: despierta a la guardia. Y una más, porque una sonda muerta parece un servicio sano: si deja de medir (`absent_over_time(probe_success{job="sonda-clinica"}[3m])`), también es «ahora».
 3. **El TTFT, solo con tráfico**: su alerta se evalúa con al menos un resumen por minuto; de noche manda la sonda.
-4. **Un correo diario de «sigo vivo»**: el día que no llega, el caído es Prometheus.
+4. **Un correo diario de «sigo vivo»**: el día que no llega, el caído es [[prometheus|Prometheus]].
 :::
 
 Y un panel que el despacho no tenía: **las marcas del verificador por día**. Si suben de un día a otro, algo cambió (el modelo, el formato de las notas) aunque el servicio esté «arriba».
@@ -516,7 +516,7 @@ Cada caso trae su **rúbrica de sí o no** del médico que lo armó: «¿mencion
 | Resúmenes con una omisión grave | 0 en 300 (≤ 1 % demostrado) |
 | Afirmaciones con [[cita-inventada\|cita inventada]] o sin cita | 0 en las de seguridad; ≤ 2 % en las demás |
 | Borradores con todos los apartados | ≥ 95 % |
-| TTFT p95 en una prueba de carga abierta a 0.167 por segundo | ≤ 8 s **con una tarjeta apagada** |
+| TTFT p95 en una prueba de [[carga-abierta\|carga abierta]] a 0.167 por segundo | ≤ 8 s **con una tarjeta apagada** |
 
 La última fila es la que más se olvida: el N+1 es una promesa sobre el día en que algo falla, así que la aceptación se prueba **sacando una tarjeta**.
 
@@ -543,7 +543,7 @@ De noche hay un médico de guardia, ≈ 50 resúmenes en 10 horas, nadie de TI d
 | [[sesgo-de-automatizacion\|Sesgo de automatización]] | El médico deja de abrir las notas y firma un error | Cita en cada frase; rojo del verificador; «borrador de IA» visible; auditoría de 100 al mes; capacitación con errores reales del examen | Dirección médica |
 | Dosis cambiada | Una indicación equivocada pasa al siguiente turno | Verificador; 0 en el examen; nada de sugerir dosis | Comité de calidad |
 | Omisión grave | El resumen calla una alergia o un problema activo | Estrato de trampas; 0 en 300; auditoría; aviso de lo no leído | Médico revisor |
-| El dato se escapa por los registros | Un resumen queda en un log de vLLM o de LiteLLM, o en un respaldo | Registro sin texto; revisar en el piloto qué escribe cada pieza; respaldos cifrados | TI, en la revisión anual |
+| El dato se escapa por los registros | Un resumen queda en un log de vLLM o de [[litellm\|LiteLLM]], o en un respaldo | Registro sin texto; revisar en el piloto qué escribe cada pieza; respaldos cifrados | TI, en la revisión anual |
 | Médico dado de baja que sigue entrando | Ve expedientes de un hospital donde ya no atiende | El asistente hereda la cuenta del expediente; baja el mismo día | TI y dirección médica |
 | Uso fuera de alcance | El asistente se vuelve consejero de diagnóstico | Dos botones; uso previsto escrito; el prompt prohíbe inferir | Dirección médica |
 | Caída total de noche | Sin asistente en la guardia | N+1; sonda; guardia en espera; el expediente sigue | Guardia del integrador |
@@ -559,9 +559,9 @@ El más probable no es técnico: que el asistente funcione bien y se use para al
 ## Costo {Cost}
 
 :::intenta ¿Cuánto cuesta cada resumen?
-De la ficha: el servidor de la opción D cuesta **US$74,779.30** y se deprecia en **36 meses** con **20 %** de reventa. Al mes se suman la luz (≈ **US$149.4**), la obra repartida (**US$90**) y la operación (**US$1,200**: el TI del hospital y una guardia remota en espera). Tipo de cambio: **19.7203**. La clínica hace **31,200** resúmenes al mes (1,200 × 26 días de consulta). ¿Cuánto cuesta al mes en pesos y cuánto cada resumen?
+De la ficha: el servidor de la opción D cuesta **US$74,779.30** y se deprecia en **36 meses** con **20 %** de reventa. Al mes se suman la luz (≈ **US$149.4**), la obra repartida (**US$90**) y la operación (**US$1,200**: el TI del hospital y una guardia remota en espera). [[tipo-de-cambio|Tipo de cambio]]: **19.7203**. La clínica hace **31,200** resúmenes al mes (1,200 × 26 días de consulta). ¿Cuánto cuesta al mes en pesos y cuánto cada resumen?
 ???
-1. Depreciación: 74,779.30 × (1 − 0.2) ÷ 36 ≈ **US$1,661.8**.
+1. [[depreciacion|Depreciación]]: 74,779.30 × (1 − 0.2) ÷ 36 ≈ **US$1,661.8**.
 2. Total: 1,661.8 + 149.4 + 90 + 1,200 ≈ **US$3,101** al mes ≈ **MXN 61,155**.
 3. Por resumen: 61,155 ÷ 31,200 ≈ **MXN 1.96**.
 4. La [herramienta de TCO con los números de la clínica](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=60&r=20&Np=12000&No=600&D=26&G=2&K=17159&Wg=600&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.4&pue=2&kwh=0.11&oe=90&op=1200&tc=19.7203&hr=730) da lo mismo.
@@ -604,7 +604,7 @@ Entre D y C (sin repuesto) hay **≈ MXN 8,280 al mes**: eso cuesta que el asist
 
 **Lo que cuesta la privacidad.** Con el precio de Qwen3 32B en DeepInfra (`apis.json`, 2026-11-25), los ≈ 393 millones de tokens al mes costarían **≈ US$35**: ≈ 88 veces menos. No es opción, pero sirve en la reunión: **la clínica paga ≈ MXN 60,000 al mes por que sus datos no salgan**.
 
-**Lo que mueve el número.** Sin la guardia en espera, solo con las 52 h de TI (≈ US$575), el mes baja a ≈ US$2,476; con una persona despierta 24 × 7, la cuenta de [Cotizar](/cotizar/) da ≈ 4.1 personas y ≈ $483,183 al mes, ocho veces todo el servidor: por eso la disponibilidad la pone el N+1 y las personas quedan en espera. Con la Server Edition a US$13,000, el mes baja a ≈ US$2,916. **No incluye** impuestos, flete ni importación (≈ 7 % más si la clínica importa, lección «Cotizar»), las ≈ 300 horas de médico del examen ni el piloto.
+**Lo que mueve el número.** Sin la guardia en espera, solo con las 52 h de TI (≈ US$575), el mes baja a ≈ US$2,476; con una persona despierta 24 × 7, la cuenta de [Cotizar](/cotizar/) da ≈ 4.1 personas y ≈ $483,183 al mes, ocho veces todo el servidor: por eso la [[disponibilidad|disponibilidad]] la pone el N+1 y las personas quedan en espera. Con la Server Edition a US$13,000, el mes baja a ≈ US$2,916. **No incluye** impuestos, flete ni [[importacion|importación]] (≈ 7 % más si la clínica importa, lección «Cotizar»), las ≈ 300 horas de médico del examen ni el piloto.
 
 Y un número para el director médico que no es dinero: si cada resumen le ahorra **3 minutos** a un médico (supuesto que el piloto tiene que medir), 1,200 resúmenes son **60 horas de médico al día**.
 
@@ -649,7 +649,7 @@ Con 1 en 300, la cota exacta de una cola al 95 % es ≈ **1.57 %**: **no pasa**.
 ? [medio] Sin torre, la clínica haría ≈ 190 resúmenes al día. Con el servidor de la opción D, ¿cuánto cuesta cada uno?
 Al mes, 190 × 26 = **4,940**. El costo es casi todo fijo (≈ MXN 61,155): 61,155 ÷ 4,940 ≈ **MXN 12.38**, ≈ 6 veces más. La [herramienta de TCO](/herramientas/tco/?p1=rtx-pro-6000-blackwell-server&U=10&r=19&Np=12000&No=600&D=26&G=2&K=17159&Wg=600&S=40461.3&gs=4&V=36&res=0.2&Wb=450&u=0.4&pue=2&kwh=0.11&oe=90&op=1200&tc=19.7203&hr=730) lo da con 10 «personas» de 19.
 ? [reto] ¿Con cuántos médicos deja de bastar una sola Server Edition para el pico, y qué pasa con el N+1?
-A la vez en el pico: \(c\) = \(U\) × 20 ÷ (8 × 3,600) × 4 × 31.39 ≈ 0.0872 × \(U\). Con 80, ≈ 6.98 ≤ 7; con 81, ≈ 7.06 > 7 (la herramienta de sizing da lo mismo). Desde **81 médicos**, el pico pide dos tarjetas y el N+1 una **tercera**, que cabe en el chasis de 4 ranuras. Conviene dejar escrito hoy en qué número se compra.
+A la vez en el pico: \(c\) = \(U\) × 20 ÷ (8 × 3,600) × 4 × 31.39 ≈ 0.0872 × \(U\). Con 80, ≈ 6.98 ≤ 7; con 81, ≈ 7.06 > 7 (la herramienta de [[sizing|sizing]] da lo mismo). Desde **81 médicos**, el pico pide dos tarjetas y el N+1 una **tercera**, que cabe en el chasis de 4 ranuras. Conviene dejar escrito hoy en qué número se compra.
 ? [reto] El director pide el primer token en 2 s en el p95. Con la Server Edition, ¿cuántos tokens de entrada se leen en ≈ 1.8 s (dejando ≈ 0.2 s a la fila y la red)? ¿Qué harías con los expedientes más largos?
 Con la fórmula del prefill (27.78 mil millones, 16 bloques, 24 cabezas de 256, 1,000 TFLOPS, \(η_c\) = 0.5), 1.8 s alcanzan para ≈ **15,400 tokens**. Con el supuesto de tamaños, ≈ 30 % de los expedientes pasa de 16,000: no se puede prometer con un solo prompt. Opciones: mostrar primero el resumen de la **estancia actual** y después el del historial; resumir por partes lo largo ([[map-reduce]]) avisando que tarda; o negociar los 2 s solo para el pase de turno. Lo que **no** se hace es prometer 2 s y medirlo con expedientes típicos.
 :::

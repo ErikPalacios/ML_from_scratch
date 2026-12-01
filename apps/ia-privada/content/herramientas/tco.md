@@ -7,20 +7,20 @@ sensei: nube, maquinas
 ---
 
 :::idea
-Hay tres formas de darle un LLM a una empresa. **Pagar una API por token:** no compras nada, pagas lo que usas y los datos salen de tu red. **Rentar GPUs en la nube:** pagas cada hora que están prendidas, uses o no el modelo. **Comprar el servidor:** pagas mucho al principio y luego solo luz, espacio y personas. Cuál sale más barata depende casi solo de **cuánto se usa**. El [[tco|costo total]] de cada una se suma con la misma lista, y el [[punto-de-equilibrio|punto de equilibrio]] dice a partir de qué volumen cambia la respuesta.
+Hay tres formas de darle un [[llm|LLM]] a una empresa. **Pagar una API por token:** no compras nada, pagas lo que usas y los datos salen de tu red. **Rentar GPUs en la nube:** pagas cada hora que están prendidas, uses o no el modelo. **Comprar el servidor:** pagas mucho al principio y luego solo luz, espacio y personas. Cuál sale más barata depende casi solo de **cuánto se usa**. El [[tco|costo total]] de cada una se suma con la misma lista, y el [[punto-de-equilibrio|punto de equilibrio]] dice a partir de qué volumen cambia la respuesta.
 :::
 
 ## Qué responde esta calculadora {What this calculator answers}
 
-En Sensei (lección «Qué es la nube») está la cuenta de comprar o rentar un servidor: el propio cuesta lo mismo cada mes, lo uses o no, y la renta cuesta por hora. Aquí se le suma la tercera opción, la que casi todo cliente compara primero: pagarle a un proveedor por cada token, como OpenAI, Anthropic, Google o los que sirven modelos abiertos (DeepInfra, Fireworks, Together, Groq).
+En Sensei (lección «Qué es la nube») está la cuenta de comprar o rentar un servidor: el propio cuesta lo mismo cada mes, lo uses o no, y la renta cuesta por hora. Aquí se le suma la tercera opción, la que casi todo cliente compara primero: pagarle a un proveedor por cada [[token|token]], como OpenAI, Anthropic, Google o los que sirven modelos abiertos (DeepInfra, Fireworks, Together, Groq).
 
 Piensa en cómo se mueve una persona en la ciudad. Puede pedir taxi por viaje (la API), rentar un coche por mes (la nube) o comprarse uno (el propio). Si sale dos veces por semana, el taxi gana. Si maneja todo el día, comprar gana. Y en medio hay un número de kilómetros a partir del cual cambia la respuesta. La calculadora encuentra ese número para tu caso.
 
-Las tres opciones atienden **el mismo trabajo**: los tokens al mes de la empresa. El tráfico es el de la herramienta «Cuántas GPUs hacen falta», y las GPUs, las que ella pidió.
+Las tres opciones atienden **el mismo trabajo**: los tokens al mes de la empresa. El tráfico es el de la herramienta «Cuántas [[gpu|GPUs]] hacen falta», y las GPUs, las que ella pidió.
 
 ## La API: pagar por token {Paying per token}
 
-Una API cobra por millón de tokens, con dos precios: uno por los de **entrada** (el prompt, con todo el contexto que le mandes) y otro, más caro, por los de **salida** (la respuesta). Escribir cuesta más que leer, por lo que viste en «Qué tan rápido contesta»: cada token de salida es un paso de decode entero.
+Una API cobra por millón de tokens, con dos precios: uno por los de **entrada** (el prompt, con todo el contexto que le mandes) y otro, más caro, por los de **salida** (la respuesta). Escribir cuesta más que leer, por lo que viste en «Qué tan rápido contesta»: cada token de salida es un paso de [[decode|decode]] entero.
 
 :::formula La API al mes
 M_e = U × r × N_p × D ÷ 10^6
@@ -66,7 +66,7 @@ Una ventaja de rentar: se puede apagar. Si la oficina trabaja 10 horas al día, 
 
 El propio es la cuenta de Sensei, \(P = K ÷ V + O\), con tres cosas que aquí se desglosan.
 
-**La [[depreciacion|depreciación]].** Lo que pagas al comprar, \(K\), se reparte en los meses que va a servir, \(V\). Como un coche: vale menos cada año, y al final lo vendes por una parte de lo que costó. Esa parte es el valor de reventa. Las GPUs envejecen rápido: en 3 años hay modelos mucho mejores por el mismo dinero, así que 36 meses es una [[vida-util|vida útil]] común y el valor de reventa, un supuesto que hay que revisar.
+**La [[depreciacion|depreciación]].** Lo que pagas al comprar, \(K\), se reparte en los meses que va a servir, \(V\). Como un coche: vale menos cada año, y al final lo vendes por una parte de lo que costó. Esa parte es el [[valor-de-reventa|valor de reventa]]. Las GPUs envejecen rápido: en 3 años hay modelos mucho mejores por el mismo dinero, así que 36 meses es una [[vida-util|vida útil]] común y el valor de reventa, un supuesto que hay que revisar.
 
 **La luz.** Una GPU no consume siempre su máximo: depende de cuánto trabaja. Y el cuarto entero gasta más que los equipos, porque hay que enfriarlos. Esa relación se llama [[pue|PUE]]: lo que gasta todo el cuarto entre lo que gastan los equipos. Los centros de datos más nuevos presumen 1.1 a 1.2, pero el promedio de la industria sigue en ≈ 1.5 (1.54 en la encuesta 2025 del Uptime Institute); un cuarto de servidores de oficina con aire acondicionado normal suele andar arriba de eso.
 
@@ -101,7 +101,7 @@ Rentadas // 3 L40S a US$1.09 por hora (RunPod, 2026-11-13), todo el mes, + perso
 
 Fíjate dónde se va el dinero del propio: ≈ 35 % son personas. Si la empresa ya tiene a alguien que opera sus servidores y le dedica un rato, ese costo baja mucho. Si hay que contratar, sube.
 
-Y el resto del servidor no es poca cosa: la cuenta usa el de verdad, la base del servidor de 4U de Exxact del catálogo, US$40,461 antes de ponerle GPUs. Con un servidor de entrada para 2 a 4 tarjetas, de ≈ US$8,000 (el supuesto de Sensei), el propio del despacho bajaría a ≈ US$2,147 al mes. Pide la cotización del servidor completo antes de cerrar la cuenta. Con la cotización de Exxact (US$67,191.30 con 3 L40S) y lo que esta herramienta deja fuera (el UPS y la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos), la lección [TCO: API, nube o servidor propio](/costo-total/) llega a ≈ US$2,746 al mes.
+Y el resto del servidor no es poca cosa: la cuenta usa el de verdad, la base del servidor de 4U de Exxact del catálogo, US$40,461 antes de ponerle GPUs. Con un servidor de entrada para 2 a 4 tarjetas, de ≈ US$8,000 (el supuesto de Sensei), el propio del despacho bajaría a ≈ US$2,147 al mes. Pide la cotización del servidor completo antes de cerrar la cuenta. Con la cotización de Exxact (US$67,191.30 con 3 L40S) y lo que esta herramienta deja fuera (el [[ups|UPS]] y la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos), la lección [TCO: API, nube o servidor propio](/costo-total/) llega a ≈ US$2,746 al mes.
 
 ## El punto de equilibrio {The break-even point}
 
@@ -118,7 +118,7 @@ m^{*} = K ÷ (A − E − O_{esp} − O_{pers})
 - m^{*}: los meses en que lo que te ahorras frente a la API paga la compra; si el ahorro no cubre ni los gastos fijos, nunca
 :::
 
-\(x^{*}\) tiene una trampa: si el volumen sube 70 veces, también suben las GPUs que hacen falta. Úsalo como señal («estamos lejísimos» o «estamos cerca»), y para el número de verdad vuelve a la herramienta de sizing con el tráfico nuevo.
+\(x^{*}\) tiene una trampa: si el volumen sube 70 veces, también suben las GPUs que hacen falta. Úsalo como señal («estamos lejísimos» o «estamos cerca»), y para el número de verdad vuelve a la herramienta de [[sizing|sizing]] con el tráfico nuevo.
 
 :::cuenta El mismo despacho, 10 veces más grande y con un modelo cerrado
 GPUs // la herramienta de sizing con 2,000 personas: 55.6 conversaciones a la vez, 7 por RTX PRO 6000 Blackwell (con L40S serían 29) | ⌈55.6 ÷ 7⌉ | 8 RTX PRO 6000
@@ -135,12 +135,12 @@ La tabla de abajo repite tu trabajo con cada API del archivo de datos, de la má
 ## Lo que la calculadora no cuenta {What it leaves out} [extra]
 
 - **La privacidad y la ley.** Si los datos no pueden salir de la red, la API no es opción, cueste lo que cueste. En Sensei, «Datos personales y la ley».
-- **La calidad del modelo.** Una API cerrada de primera puede contestar mejor que un modelo abierto en tu servidor. Eso cambia cuánto vale cada respuesta, y se mide con evals.
+- **La calidad del modelo.** Una API cerrada de primera puede contestar mejor que un modelo abierto en tu servidor. Eso cambia cuánto vale cada respuesta, y se mide con [[eval|evals]].
 - **Los descuentos.** Las APIs dan ≈ 50 % de descuento por lote y mucho más por caché de prompts repetidos; la nube da descuentos por comprometerte 1 a 3 años. Pueden mover el equilibrio bastante.
 - **Lo que cuesta tener el hardware parado.** Si el tráfico baja a la mitad, el propio cuesta lo mismo y la API, la mitad.
 - **Los impuestos y la deducción.** En muchos países la compra se deduce en varios años y la renta en el mes. En México, el IVA de la compra es acreditable (solo mueve el flujo de caja), y la deducción de la compra, igual que la de la renta y la de la API, casi nunca cambia cuál opción gana. Eso es cuenta del contador del cliente; la lección [TCO: API, nube o servidor propio](/costo-total/) la hace con números.
 - **El cuarto y el valor del dinero en el tiempo.** El UPS y la obra del cuarto (circuitos y aire) se pagan de golpe y aquí solo entran en el número suelto de espacio y mantenimiento; y un peso de hoy vale más que uno de dentro de tres años, cosa que esta herramienta no descuenta. La lección los cuenta aparte, con la [[tasa-de-descuento|tasa de descuento]].
-- **El tipo de cambio.** El cálculo es en dólares; la línea en pesos de los resultados usa el tipo de cambio que pongas, y es solo una conversión. En México, un servidor se paga en dólares o al tipo de cambio del día de la compra; la luz y las personas, en pesos, y ahí el dólar mueve poco (≈ ± 6 % del total con ± 10 % de tipo de cambio en la lección de TCO).
+- **El tipo de cambio.** El cálculo es en dólares; la línea en pesos de los resultados usa el [[tipo-de-cambio|tipo de cambio]] que pongas, y es solo una conversión. En México, un servidor se paga en dólares o al tipo de cambio del día de la compra; la luz y las personas, en pesos, y ahí el dólar mueve poco (≈ ± 6 % del total con ± 10 % de tipo de cambio en la lección de TCO).
 
 ## Errores comunes {Common mistakes}
 

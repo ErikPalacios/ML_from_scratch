@@ -1,6 +1,6 @@
 {
   "titulo": "Cuántas GPUs hacen falta",
-  "intro": "Junta las otras dos calculadoras: la memoria de «¿Cabe en la GPU?» y la velocidad de «Qué tan rápido contesta». Del tráfico saca cuántas conversaciones hay a la vez en el pico, \\(c = λ × N_o ÷ v\\), y de la GPU cuántas aguanta cada copia del servidor sin pasarse de memoria ni bajar de la velocidad objetivo. Arranca con el despacho de abogados de los casos (200 personas, 15 preguntas al día de 9 a 19 h, prompts de 6,000 tokens, al menos 20 tokens por segundo) y Qwen3 32B en INT4 de AWQ en una L40S.",
+  "intro": "Junta las otras dos calculadoras: la memoria de «¿Cabe en la GPU?» y la velocidad de «Qué tan rápido contesta». Del tráfico saca cuántas conversaciones hay a la vez en el pico, \\(c = λ × (t_{pre} + N_o ÷ v)\\), y de la GPU cuántas aguanta cada copia del servidor sin pasarse de memoria ni bajar de la velocidad objetivo. Arranca con el despacho de abogados de los casos (200 personas, 15 preguntas al día de 9 a 19 h, prompts de 6,000 tokens, al menos 20 tokens por segundo) y Qwen3 32B en INT4 de AWQ en una L40S.",
   "preajustes": [
     {
       "label": "Modelo de ejemplo (arquitectura del config.json oficial)",

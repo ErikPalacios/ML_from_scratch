@@ -7,6 +7,7 @@
 //   <leccion>/index.html       una página por cada content/lecciones/<id>.md que exista
 //   casos/<id>/index.html      una página por cada content/casos/<id>.md que exista (los casos de content/casos.json)
 //   glosario/index.html        todos los conceptos, con buscador
+//   que-sigue/index.html       ¿qué sigue?: el Dojo, la Ronda de Diseño, el Atlas, Sensei y las cheat sheets (content/enlaces.json)
 //   indice.json                lo que busca el buscador de la barra lateral
 //   sw.js, ia-privada.css…     modo sin conexión y estilos
 //
@@ -50,6 +51,7 @@ const SENSEI = json(join(C, 'datos', 'sensei.json'));
 const GPUS = json(join(C, 'datos', 'gpus.json'));
 const APIS = json(join(C, 'datos', 'apis.json'));
 const EQUIPOS = json(join(C, 'datos', 'equipos.json'));
+const ENLACES = json(join(C, 'enlaces.json'));   // Atlas y Ronda (el Dojo sale de dojo.json)
 errores.push(...validarDatos(GPUS, EQUIPOS));
 for (const a of APIS.apis) if (!a.fuente?.url || !a.fuente?.consultado || typeof a.usd_millon_entrada !== 'number' || typeof a.usd_millon_salida !== 'number') errores.push(`apis.json ${a.id}: necesita precios y fuente con url y fecha`);
 const CLAVE = SITIO.clave;
@@ -60,6 +62,37 @@ const TERMINOS = readdirSync(join(C, 'glosario')).filter((f) => f.endsWith('.jso
   try { return json(join(C, 'glosario', f)).terminos.map((g) => ({ ...g, archivo: f })); }
   catch (e) { throw new Error(`glosario/${f}: ${e.message}`); }
 });
+// El glosario compartido con Sensei (content/datos/glosario-sensei.json, generado por apps/trueml/sync.mjs): una palabra que
+// los dos glosarios usan se define una sola vez, en Sensei. Un término con «de_sensei»: «<id en Sensei>» toma de ahí su
+// nombre, su definición y su analogía, y conserva aquí su id, su ejemplo, sus «ver» y su lección; los [[enlaces]] de la
+// definición de Sensei se traducen a los ids de aquí (o quedan como texto si el concepto no está en este glosario).
+// Un término que repite uno de Sensei (mismo id, nombre o nombre en inglés) necesita «de_sensei» o, si es otra cosa
+// con la misma palabra, «distinto_de_sensei»: «<id en Sensei>».
+const GSENSEI = json(join(C, 'datos', 'glosario-sensei.json')).terminos;
+{
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+  const porNombre = new Map();
+  for (const [sid, s] of Object.entries(GSENSEI)) for (const k of [s.termino, s.en]) if (norm(k)) porNombre.set(norm(k), porNombre.get(norm(k)) || sid);
+  const deSensei = new Map(TERMINOS.filter((g) => g.de_sensei).map((g) => [g.de_sensei, g.id]));
+  const traducir = (txt) => txt && txt.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, sid, t) => {
+    const id = deSensei.get(sid);
+    const texto = t || (GSENSEI[sid] ? GSENSEI[sid].termino.toLowerCase() : sid);
+    return id ? `[[${id}|${texto}]]` : texto;
+  });
+  for (const g of TERMINOS) {
+    if (g.de_sensei) {
+      const s = GSENSEI[g.de_sensei];
+      if (!s) { errores.push(`glosario ${g.id}: «de_sensei» = «${g.de_sensei}», que no está en el glosario de Sensei`); continue; }
+      for (const k of ['termino', 'en', 'corto', 'largo', 'analogia']) if (g[k]) errores.push(`glosario ${g.id}: tiene «de_sensei» y también su propio «${k}»: la definición vive solo en Sensei`);
+      Object.assign(g, { termino: s.termino, en: s.en, corto: traducir(s.corto), largo: traducir(s.largo), analogia: traducir(s.analogia), sensei: g.sensei || s.leccion });
+      for (const k of ['en', 'largo', 'analogia']) if (!g[k]) delete g[k];
+      continue;
+    }
+    const choca = GSENSEI[g.id] ? g.id : porNombre.get(norm(g.termino)) || (g.en && porNombre.get(norm(g.en)));
+    if (choca && g.distinto_de_sensei !== choca) errores.push(`glosario ${g.id}: Sensei ya define «${GSENSEI[choca].termino}» (${choca}). Usa «de_sensei»: «${choca}» o, si es otro concepto, «distinto_de_sensei»: «${choca}» y un nombre que lo distinga`);
+    if (g.distinto_de_sensei && !GSENSEI[g.distinto_de_sensei]) errores.push(`glosario ${g.id}: «distinto_de_sensei» = «${g.distinto_de_sensei}», que no está en el glosario de Sensei`);
+  }
+}
 for (const g of TERMINOS) {
   if (!/^[a-z0-9-]+$/.test(g.id || '')) errores.push(`glosario: id inválido «${g.id}»`);
   if (GLOS.has(g.id)) errores.push(`glosario: «${g.id}» está dos veces (${GLOS.get(g.id).archivo} y ${g.archivo})`);
@@ -120,6 +153,10 @@ function frente(texto, archivo) {
   const lista = (k) => (meta[k] ? meta[k].split(',').map((s) => s.trim()).filter(Boolean) : []);
   meta.requisitos = lista('requisitos');
   meta.sensei = lista('sensei');   // lecciones de Sensei que esta página da por leídas
+  meta.dojo = lista('dojo');       // estaciones de la rama del Dojo que practican esta lección (ids de content/dojo.json)
+  meta.atlas = lista('atlas');     // páginas del Atlas con la arquitectura por dentro (ids de content/enlaces.json)
+  for (const d of meta.dojo) if (!DOJO.estaciones.some((e) => e.id === d)) errores.push(`${archivo}: «dojo» menciona «${d}», que no es una estación de la rama`);
+  for (const a of meta.atlas) if (!ENLACES.atlas.paginas[a]) errores.push(`${archivo}: «atlas» menciona «${a}», que no está en content/enlaces.json`);
   return { meta, cuerpo: texto.slice(m[0].length) };
 }
 
@@ -302,7 +339,7 @@ function sidebar(actual) {
   return `<aside class="sidebar" id="sidebar" aria-label="Índice">
   <div class="sidebar__head">${marcaLink(`TrueML · ${SITIO.subtitulo}`)}<button type="button" class="btn-ico sidebar__close" aria-label="Cerrar el índice" data-cajon="cerrar">${ICO.x}</button></div>
   <div class="side-search" role="search"><input type="search" placeholder="Buscar herramientas y conceptos…" aria-label="Buscar herramientas y conceptos" autocomplete="off" data-buscar-nav><kbd aria-hidden="true">/</kbd><ul class="side-res" hidden></ul></div>
-  <nav class="nav"><div class="nav__top">${top}</div>${grupos}<div class="nav__top nav__fin"><a class="nav__item" href="${DOJO.url}">${ICO.dojo}<span>Dojo · rama ${esc(DOJO.nombre)}</span><span></span></a></div></nav>
+  <nav class="nav"><div class="nav__top">${top}</div>${grupos}<div class="nav__top nav__fin"><a class="nav__item" href="${DOJO.url}">${ICO.dojo}<span>Dojo · rama ${esc(DOJO.nombre)}</span><span></span></a><a class="nav__item" href="/que-sigue/"${actual === 'que-sigue' ? ' aria-current="page"' : ''}>${ICO.libro}<span>¿Qué sigue después de ${esc(SITIO.nombre)}?</span><span></span></a></div></nav>
   <div class="sidebar__foot">
     <div class="tema-row"><span class="lbl">Tema</span>${TEMA}</div>
     <span>Lo que eliges se guarda solo en este navegador.</span>
@@ -311,7 +348,7 @@ function sidebar(actual) {
 }
 
 const pie = `<footer class="pie">
-  <p>© ${new Date().getFullYear()} Erik Palacios · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a> · <a href="${SITIO.portada}">TrueML</a> · <a href="${SITIO.sensei}">Sensei</a> · <a href="${SITIO.issues}">Reportar un error</a></p>
+  <p>© ${new Date().getFullYear()} Erik Palacios · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a> · <a href="${SITIO.portada}">TrueML</a> · <a href="${SITIO.sensei}">Sensei</a> · <a href="/que-sigue/">Qué sigue</a> · <a href="${SITIO.issues}">Reportar un error</a></p>
   <p>Después de la primera visita, ${esc(SITIO.nombre)} abre sin conexión, calculadoras incluidas.</p>
   <p>${esc(SITIO.nombre)} es gratis y sin anuncios. ¿Te sirvió? ${donar()}</p>
 </footer>`;
@@ -402,13 +439,15 @@ function paginaLeccion(l) {
   const requisitos = [
     req.length ? `Antes de esta página: ${req.map((r) => (r.lista ? `<a href="${r.url}">${esc(r.titulo)}</a>` : `${esc(r.titulo)} (próximamente)`)).join(', ')}.` : '',
     leido.length ? `Si un concepto se te hace nuevo, está explicado desde cero en Sensei: ${leido.map(aSensei).join(', ')}. Aquí se repasa lo justo para usarlo.` : '',
+    m.atlas.length ? `La arquitectura por dentro, en el Atlas: ${m.atlas.map((a) => `<a href="${ENLACES.atlas.url}/#${a}">${esc(ENLACES.atlas.paginas[a])}</a>`).join(', ')}.` : '',
   ].filter(Boolean).join(' ') || 'No necesitas saber nada antes. Empieza aquí.';
   const secciones = l.secciones.map((x, k) => `<li><a class="toc__link${x.extra ? ' is-extra' : ''}" href="#${x.id}"><span class="toc__n">${String(k + 1).padStart(2, '0')}</span><span>${esc(x.t)}${x.extra ? ' <small>extra</small>' : ''}</span></a></li>`).join('');
   const ceja = l.herramienta
     ? `<a href="/#herramientas">Herramientas</a><span aria-hidden="true">·</span><span>${i + 1} de ${HERR.length}</span>`
     : l.caso ? `<a href="/casos/">Casos</a><span aria-hidden="true">·</span><span>Caso ${l.num} de ${CASOS.casos.length}</span>`
     : `<a href="/#m-${mod.id}">${mod.num} · ${esc(mod.titulo)}</a><span aria-hidden="true">·</span><span>Lección ${mod.lecciones.indexOf(l) + 1} de ${mod.lecciones.length}</span>`;
-  const est = DOJO.estaciones.find((e) => (m.dojo || '') === e.id);
+  const ests = m.dojo.map((d) => DOJO.estaciones.find((e) => e.id === d));
+  const tarjetaDojo = (est) => `<a class="card card--dojo" href="${est && est.url ? est.url : DOJO.url}"><span class="lbl">Practícalo con código</span><b>${est ? `Estación ${est.num} del Dojo: ${esc(est.titulo)}` : `Dojo · rama ${esc(DOJO.nombre)}`}</b><span class="txt">${est && est.lista ? 'Constrúyelo, rómpelo y arréglalo con Claude Code.' : `En el Dojo levantas un modelo en tu Mac, lo mides, lo cuantizas y lo sirves. ${DOJO.estaciones.filter((e) => e.lista).length ? '' : 'Sus estaciones todavía están en camino.'}`}</span></a>`;
   const contenido = `<article class="page">
   <header class="phead">
     <p class="eyebrow">${ceja}</p>
@@ -425,7 +464,8 @@ function paginaLeccion(l) {
   <section class="cierre" aria-label="Al terminar">
     ${l.herramienta || l.caso ? '' : `<button type="button" class="btn c-leida" data-leida="${l.id}" aria-pressed="false"><span class="no">Marcar como leída</span><span class="si">Leída ✓</span></button>`}
     ${siguiente ? `<a class="card${siguiente.lista ? '' : ' card--pronto'}" href="${siguiente.lista ? siguiente.url : (l.herramienta ? '/#herramientas' : l.caso ? '/casos/' : '/#lecciones')}"><span class="lbl">Sigue · ${siguiente.caso ? `Caso ${siguiente.num}` : siguiente.n}</span><b>${esc(siguiente.titulo)}</b><span class="txt">${siguiente.lista ? esc(siguiente.resumen || siguiente.modulo?.titulo || '') : `Próximamente (fase ${siguiente.fase || siguiente.modulo?.fase}). ${esc(siguiente.resumen || '')}`}</span></a>` : ''}
-    <a class="card card--dojo" href="${est && est.url ? est.url : DOJO.url}"><span class="lbl">Practícalo con código</span><b>${est ? `Estación ${est.num} del Dojo: ${esc(est.titulo)}` : `Dojo · rama ${esc(DOJO.nombre)}`}</b><span class="txt">${est && est.lista ? 'Constrúyelo, rómpelo y arréglalo con Claude Code.' : `En el Dojo levantas un modelo en tu Mac, lo mides, lo cuantizas y lo sirves. ${DOJO.estaciones.filter((e) => e.lista).length ? '' : 'Sus estaciones todavía están en camino.'}`}</span></a>
+    ${ests.length ? ests.map(tarjetaDojo).join('\n    ') : tarjetaDojo(null)}
+    ${siguiente ? '' : `<a class="card card--sigue" href="/que-sigue/"><span class="lbl">${l.caso ? 'Terminaste los casos' : l.herramienta ? 'Al terminar' : 'Terminaste las lecciones'}</span><b>¿Qué sigue después de ${esc(SITIO.nombre)}?</b><span class="txt">El Dojo para construirlo, la Ronda de Diseño para defenderlo en una entrevista y el Atlas para ver cada modelo por dentro.</span></a>`}
     ${anterior ? `<a class="c-ant" href="${anterior.url}">← ${anterior.caso ? `Caso ${anterior.num}` : anterior.n} · ${esc(anterior.titulo)}</a>` : ''}
   </section>
 </article>`;
@@ -485,7 +525,7 @@ function portada() {
 </section>
 <section class="home-sec" id="lecciones" aria-labelledby="h-lec">
   <h2 id="h-lec">Lecciones</h2>
-  <p>Cada concepto explicado desde cero, con el estándar de Sensei: diagramas, figuras, calculadoras y ejercicios con solución. No repiten lo que Sensei ya explica: cada módulo dice qué lecciones de Sensei da por leídas y desde ahí va más a fondo. ${LECCIONES.length ? `Van ${LECCIONES.length} de ${ORDEN.length}; los módulos que faltan dicen en qué fase llegan.` : 'Todavía no hay ninguna publicada; cada módulo dice en qué fase llega.'}</p>
+  <p>Cada concepto explicado desde cero, con el estándar de Sensei: diagramas, figuras, calculadoras y ejercicios con solución. No repiten lo que Sensei ya explica: cada módulo dice qué lecciones de Sensei da por leídas y desde ahí va más a fondo. ${LECCIONES.length === ORDEN.length ? `Son ${ORDEN.length}, en orden de lectura; al terminar, <a href="/que-sigue/">qué sigue</a>.` : LECCIONES.length ? `Van ${LECCIONES.length} de ${ORDEN.length}; los módulos que faltan dicen en qué fase llegan.` : 'Todavía no hay ninguna publicada; cada módulo dice en qué fase llega.'}</p>
   <ol class="mods">${mods}</ol>
 </section>
 <section class="home-sec" id="casos" aria-labelledby="h-casos">
@@ -500,9 +540,66 @@ function portada() {
   <p><b>El caso de la rama: ${esc(DOJO.caso.nombre.toLowerCase())}.</b> ${esc(DOJO.caso.resumen)}</p>
   <ol class="tls tls--dojo">${estaciones}</ol>
   ${DOJO.sin_gpu ? `<p class="c-req">${esc(DOJO.sin_gpu.texto)}</p>` : ''}
-  <div class="conecta"><a class="btn btn--2" href="${DOJO.url}">Abrir la rama en el Dojo →</a></div>
+  <div class="conecta"><a class="btn btn--2" href="${DOJO.url}">Abrir la rama en el Dojo →</a><a class="btn btn--2" href="/que-sigue/">¿Qué sigue? Ronda, Atlas y Sensei →</a></div>
 </section>`;
   return pagina({ path: '/', title: `${SITIO.nombre} · ${SITIO.subtitulo} · TrueML`, desc: SITIO.descripcion, actual: 'inicio', contenido, ancho: true });
+}
+
+// ================================================================ ¿qué sigue después de IA Privada?
+// Las otras apps de TrueML desde aquí: el Dojo (construir), la Ronda de Diseño (defender el diseño en una entrevista),
+// el Atlas (cada modelo por dentro), Sensei (la base) y las cheat sheets. Datos: content/dojo.json y content/enlaces.json.
+function paginaQueSigue() {
+  const aPag = (l) => (l.lista ? `<a href="${l.url}">${esc(l.caso ? `Caso: ${l.titulo}` : l.titulo)}</a>` : esc(l.titulo));
+  const leccionesDe = (filtro) => ORDEN.filter((l) => l.lista && filtro(l));
+  const estaciones = DOJO.estaciones.map((e) => {
+    const ls = leccionesDe((l) => l.meta.dojo.includes(e.id));
+    const cab = `<span class="tl__n">${String(e.num).padStart(2, '0')}</span><span>${esc(e.titulo)}${ls.length ? ` <small>Teoría: ${ls.map((l) => esc(l.titulo)).join(' · ')}</small>` : ''}</span>`;
+    return e.lista && e.url ? `<li><a class="tl" href="${e.url}">${cab}<span>→</span></a></li>` : `<li><span class="tl is-soon">${cab}<span></span></span></li>`;
+  }).join('');
+  const ronda = Object.entries(ENLACES.ronda.paginas).map(([id, refs]) => {
+    const ps = refs.map((r) => POR_ID.get(r.replace(/^casos\//, ''))).filter(Boolean);
+    return `<li class="rmod"><div class="rmod__h"><a href="${ENLACES.ronda.url}/#${id}"><b>${id.toUpperCase()}</b> ${esc(ENLACES.ronda.titulos[id])}</a></div><p class="rmod__ps">Aquí: ${ps.map(aPag).join(' · ')}</p></li>`;
+  }).join('\n');
+  const atlas = Object.entries(ENLACES.atlas.paginas).map(([id, t]) => {
+    const ls = leccionesDe((l) => l.meta.atlas.includes(id));
+    return ls.length ? `<li class="rmod"><div class="rmod__h"><a href="${ENLACES.atlas.url}/#${id}">${esc(t)}</a></div><p class="rmod__ps">Lo usan: ${ls.map(aPag).join(' · ')}</p></li>` : '';
+  }).join('');
+  const base = [...new Set(TEMARIO.modulos.flatMap((m) => m.sensei || []))].map(aSensei).join(' · ');
+  const hojas = Object.entries(ENLACES.hojas.paginas).map(([id, t]) => `<a class="chip" href="${ENLACES.hojas.url}/${id}/">${esc(t)}</a>`).join('');
+  const contenido = `<header class="phead">
+  <p class="eyebrow">Al terminar</p>
+  <h1 class="phead__title" id="titulo">¿Qué sigue después de ${esc(SITIO.nombre)}?</h1>
+  <p class="phead__en">What comes after ${esc(SITIO.nombre)}</p>
+  <p class="phead__summary">${esc(SITIO.nombre)} cuenta cómo llevar un modelo abierto al hardware de una empresa. Lo que sigue está en las otras apps de TrueML: el Dojo para construirlo con tus manos, la Ronda de Diseño para defender el diseño en una entrevista, el Atlas para ver cada modelo por dentro y Sensei para la base.</p>
+</header>
+<section class="home-sec" aria-labelledby="h-dojo">
+  <h2 id="h-dojo">Construirlo: el Dojo</h2>
+  <p>En la rama ${esc(DOJO.nombre)} del Dojo levantas el stack del despacho en tu Mac, estación por estación, y lo rompes y arreglas con Claude Code. Cada estación dice qué lecciones de aquí son su teoría; cada lección tiene al final la tarjeta de su estación. ${DOJO.sin_gpu ? esc(DOJO.sin_gpu.texto) : ''}</p>
+  <ol class="tls tls--dojo">${estaciones}</ol>
+  <div class="conecta"><a class="btn btn--2" href="${DOJO.url}">Abrir la rama en el Dojo →</a></div>
+</section>
+<section class="home-sec" aria-labelledby="h-ronda">
+  <h2 id="h-ronda">Defenderlo: la Ronda de Diseño</h2>
+  <p>La Ronda de Diseño ML enseña a diseñar un sistema completo como en una entrevista de ML System Design: 15 módulos (M01 a M15) y 15 casos (C01 a C15). Estos son los que tocan lo que viste aquí, con las páginas de ${esc(SITIO.nombre)} que los llevan al hardware propio.</p>
+  <ol class="rmods">${ronda}</ol>
+  <div class="conecta"><a class="btn btn--2" href="${ENLACES.ronda.url}/">Abrir la Ronda de Diseño →</a></div>
+</section>
+<section class="home-sec" aria-labelledby="h-atlas">
+  <h2 id="h-atlas">Por dentro: el Atlas de Arquitecturas</h2>
+  <p>Las lecciones de aquí dan por sabido cómo es un LLM por dentro: la atención, las cabezas, el KV cache, los expertos. El Atlas lo dibuja capa por capa, con las formas de cada tensor.</p>
+  <ol class="rmods">${atlas}</ol>
+</section>
+<section class="home-sec" aria-labelledby="h-sensei">
+  <h2 id="h-sensei">La base: Sensei</h2>
+  <p>Si algo de lo que leíste se apoyaba en un concepto que no tenías firme, Sensei lo explica desde cero. Estas son las lecciones que ${esc(SITIO.nombre)} da por leídas: ${base}.</p>
+  <div class="conecta"><a class="btn btn--2" href="${SITIO.sensei}">Abrir Sensei →</a></div>
+</section>
+<section class="home-sec" aria-labelledby="h-hojas">
+  <h2 id="h-hojas">A la mano: las cheat sheets</h2>
+  <p>Para el día que montes el servidor de verdad, con la documentación abierta al lado.</p>
+  <div class="chips">${hojas}</div>
+</section>`;
+  return pagina({ path: '/que-sigue/', title: `¿Qué sigue después de ${SITIO.nombre}? · TrueML`, desc: `Después de ${SITIO.nombre}: construirlo en el Dojo, defenderlo en la Ronda de Diseño, ver cada modelo por dentro en el Atlas y repasar la base en Sensei.`, actual: 'que-sigue', contenido, ancho: true });
 }
 
 // ================================================================ casos: el índice de los casos
@@ -561,7 +658,7 @@ ${letras.map((x) => `<section class="letra" id="l-${x}"><h2>${x}</h2><div class=
 // ================================================================ escribir
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const pages = SOLO ? {} : { '/': portada(), '/glosario/': paginaGlosario(), '/casos/': paginaCasos() };
+const pages = SOLO ? {} : { '/': portada(), '/glosario/': paginaGlosario(), '/casos/': paginaCasos(), '/que-sigue/': paginaQueSigue() };
 for (const l of LISTAS) pages[l.url] = paginaLeccion(l);
 for (const [path, html] of Object.entries(pages)) {
   mkdirSync(join(OUT, path), { recursive: true });

@@ -76,9 +76,10 @@
   },
   {
    "id": "calibracion",
+   "distinto_de_sensei": "calibracion",
    "termino": "Datos de calibración",
    "en": "calibration data",
-   "corto": "Unos cuantos textos que se pasan por el modelo antes de cuantizarlo para medir cómo llegan las activaciones a cada capa y elegir mejor los números. No es la calibración de probabilidades.",
+   "corto": "Para cuantizar, no la calibración de probabilidades: unos cuantos textos que se pasan por el modelo antes de cuantizarlo para medir cómo llegan las activaciones a cada capa y elegir mejor los números.",
    "largo": "[[gptq|GPTQ]] los usa para saber cómo se mueven juntas las entradas de cada capa; [[awq|AWQ]], para medir el tamaño de cada canal; la [[imatrix|imatrix]] de llama.cpp, para pesar cada peso; el FP8 estático, para fijar escalas. No se aprende nada nuevo: solo se miden rangos y promedios. Texto genérico suele funcionar bien. En Sensei la misma palabra nombra otra cosa: que una confianza de 90 % acierte 90 de cada 100.",
    "ejemplo": "GPTQ en su paper: 128 pedazos de 2,048 tokens de un texto genérico (C4). llm-compressor recomienda 512 muestras; AWQ funciona con 16 secuencias.",
    "ver": ["gptq", "awq", "imatrix"],
@@ -107,11 +108,8 @@
   },
   {
    "id": "outlier",
-   "termino": "Valor atípico (outlier)",
-   "en": "outlier",
-   "corto": "Un peso o una activación mucho más grande que sus vecinos. Al cuantizar estira la escala del grupo y les quita resolución a todos los demás.",
-   "largo": "En los LLMs hay pocos pesos atípicos y, sobre todo, unos pocos canales de activación enormes. Las defensas: escalas por grupo chico (un atípico solo daña a su grupo), algoritmos que miran los datos ([[gptq|GPTQ]], [[awq|AWQ]]) y formatos con exponente, como FP8, que aguantan mejor el rango.",
-   "ejemplo": "Una fila de 1,024 pesos chicos con dos atípicos, en INT4: con una escala para toda la fila el error es 48 % del tamaño de los pesos; con grupos de 128, 16 %.",
+   "de_sensei": "valor-atipico",
+   "ejemplo": "Una fila de 1,024 pesos chicos con dos atípicos, en INT4: con una escala para toda la fila el error es 48 % del tamaño de los pesos; con grupos de 128, 16 %. Las defensas: escalas por grupo chico (un atípico solo daña a su grupo), algoritmos que miran los datos ([[gptq|GPTQ]], [[awq|AWQ]]) y formatos con exponente, como FP8, que aguantan mejor el rango.",
    "ver": ["escala-por-grupo", "awq"],
    "leccion": "formatos-cuantizacion",
    "sensei": "numeros-maquina"
@@ -128,10 +126,7 @@
   },
   {
    "id": "divergencia-kl",
-   "termino": "Divergencia KL",
-   "en": "Kullback-Leibler divergence",
-   "corto": "Una medida de qué tan distinta es la distribución de probabilidades del modelo cuantizado de la del original, token por token. Vale 0 si son idénticas.",
-   "largo": "\\(KL(p ‖ q) = sum p_k × ln(p_k ÷ q_k)\\), promediada sobre las posiciones de un texto. A diferencia de la [[perplejidad|perplejidad]], mira todos los tokens, no solo el correcto, y no necesita saber cuál era. Cuesta guardar las probabilidades del original (37 GiB para LLaMA 3 sobre WikiText-2). llama.cpp la reporta junto con el «mismo favorito» (*same top p*).",
+   "de_sensei": "divergencia-kl",
    "ejemplo": "LLaMA 3 8B: KL media de 0.0014 en q8_0, 0.031 en q4_K_M y 0.445 en q2_K.",
    "ver": ["perplejidad", "flips"],
    "leccion": "formatos-cuantizacion"
@@ -155,6 +150,15 @@
    "ejemplo": "Qwen3 32B: 256 KiB por token en BF16; 8 conversaciones de 8,192 tokens ocupan 17.18 GB, y 8.59 GB en FP8.",
    "ver": ["kv-cache"],
    "leccion": "formatos-cuantizacion"
-  }
+  },
+ {
+   "id": "safetensors",
+   "de_sensei": "safetensors",
+   "ejemplo": "Qwen3 32B en AWQ se baja como archivos `.safetensors` con su `config.json`, que leen vLLM y SGLang; llama.cpp usa GGUF.",
+   "ver": [
+     "gguf"
+   ],
+   "leccion": "formatos-cuantizacion"
+ }
  ]
 }

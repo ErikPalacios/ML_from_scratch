@@ -119,7 +119,7 @@
       "termino": "HNSW",
       "en": "Hierarchical Navigable Small World",
       "corto": "Un índice de vecinos aproximados muy usado: conecta cada vector con unos cuantos vecinos y busca saltando de vecino en vecino hacia la consulta, con niveles de atajos para llegar rápido.",
-      "largo": "Arriba hay pocos puntos unidos por saltos largos; abajo, todos los puntos con caminos cortos. La búsqueda empieza arriba, baja de nivel y termina con pasos finos, así que el trabajo crece muy despacio con el tamaño del catálogo (como log N). Sus perillas: M, cuántos vecinos guarda cada punto (más recall y más memoria), y ef_search, cuántos candidatos mantiene mientras busca (más recall y más latencia). Vive en memoria y borrar de él es caro. Lo propusieron Malkov y Yashunin en 2016.",
+      "largo": "Arriba hay pocos puntos unidos por saltos largos; abajo, todos los puntos con caminos cortos. La búsqueda empieza arriba, baja de nivel y termina con pasos finos, así que el trabajo crece muy despacio con el tamaño del catálogo (como log N). Sus perillas: M, cuántos vecinos guarda cada punto (más recall y más memoria), y ef_search, cuántos candidatos mantiene mientras busca (más recall y más latencia). Vive en memoria y borrar de él es caro. Lo propusieron Malkov y Yashunin en 2016. Es el índice que usan casi todas las bases de vectores. Su memoria es la de los vectores más la del grafo.",
       "analogia": "Manejar a otra ciudad: autopista hasta la ciudad correcta y luego calles hasta la puerta. Se rompe en que HNSW no lleva mapa: en cada punto solo ve a sus vecinos, y por eso a veces se queda con uno que no es el más cercano de todos.",
       "ejemplo": "En la búsqueda de Alba, el marketplace del curso, con M = 32 el grafo guarda hasta \\(2M\\) = 64 vecinos por vector en el nivel de abajo: \\(2M × 4\\) = 64 × 4 bytes = 256 bytes; para \\(N\\) = 100 M vectores, \\(N × 2M × 4\\) ≈ 25.6 GB además de los vectores.",
       "ver": ["ann", "indice-vectorial", "vecinos-cercanos"],
@@ -140,7 +140,7 @@
       "termino": "BM25",
       "en": "BM25 · Okapi BM25",
       "corto": "La fórmula clásica para ordenar documentos por las palabras de la búsqueda: premia las palabras que coinciden, más si son raras, sin premiar de más la repetición ni los textos largos.",
-      "largo": "Funciona sobre un índice invertido: para cada palabra, la lista de documentos que la contienen. El peso de una palabra (su IDF, *inverse document frequency*) crece mientras más rara es: en 1,000,000 de documentos, una palabra que está en 500 pesa ≈ ln 2,000 ≈ 7.6 y una que está en 100,000, ≈ ln 10 ≈ 2.3. Repetir una palabra se satura: con k1 = 1.2, diez repeticiones valen menos del doble que una. Es la búsqueda por defecto de los motores de búsqueda Lucene, Elasticsearch y OpenSearch. Es muy buena con marcas, modelos, tallas y códigos, y mala con sinónimos y descripciones vagas; por eso se combina con embeddings en la [[busqueda-hibrida|búsqueda híbrida]].",
+      "largo": "Funciona sobre un índice invertido: para cada palabra, la lista de documentos que la contienen. El peso de una palabra (su IDF, *inverse document frequency*) crece mientras más rara es: en 1,000,000 de documentos, una palabra que está en 500 pesa ≈ ln 2,000 ≈ 7.6 y una que está en 100,000, ≈ ln 10 ≈ 2.3. Repetir una palabra se satura: con k1 = 1.2, diez repeticiones valen menos del doble que una. Es la búsqueda por defecto de los motores de búsqueda Lucene, Elasticsearch y OpenSearch. Es muy buena con marcas, modelos, tallas y códigos, y mala con sinónimos y descripciones vagas; por eso se combina con embeddings en la [[busqueda-hibrida|búsqueda híbrida]]. Varias bases de vectores también la traen (Qdrant, Milvus, Weaviate); pgvector no, y el texto completo de PostgreSQL ordena con otra fórmula.",
       "ejemplo": "En Alba, el marketplace del curso, BM25 en OpenSearch es la búsqueda de hoy: falla con «chamarra» contra «chaqueta» (≈ 8 % de las búsquedas no dan resultados), pero encuentra «iPhone 13 Pro 128» exacto. Se queda como parte del híbrido y como respaldo.",
       "ver": ["busqueda-hibrida", "busqueda-semantica", "retrieval"],
       "leccion": "embeddings"
@@ -150,7 +150,7 @@
       "termino": "Búsqueda híbrida",
       "en": "hybrid search",
       "corto": "Correr una búsqueda por palabras (BM25) y una por significado (embeddings) en paralelo sobre el mismo catálogo y juntar sus listas. Cada una tapa los huecos de la otra.",
-      "largo": "Las listas se juntan casi siempre con RRF (*Reciprocal Rank Fusion*, Cormack y otros, 2009): cada lista le da a cada documento 1 ÷ (k + su posición), con k = 60, y se suman. Usa solo posiciones, así que no hay que comparar puntajes de escalas distintas. Si la parte semántica falla, la de palabras sigue respondiendo sola.",
+      "largo": "Las listas se juntan casi siempre con RRF (*Reciprocal Rank Fusion*, Cormack y otros, 2009): cada lista le da a cada documento 1 ÷ (k + su posición), con k = 60, y se suman. Usa solo posiciones, así que no hay que comparar puntajes de escalas distintas. Si la parte semántica falla, la de palabras sigue respondiendo sola. Si hay permisos, las dos búsquedas llevan el mismo filtro. Es casi obligatoria cuando importan números, nombres y siglas exactos, como en contratos o códigos de producto.",
       "ejemplo": "Con RRF (k = 60), una publicación 1.ª en la lista semántica y 3.ª en la de BM25 suma 1/61 + 1/63 ≈ 0.0323; una 1.ª solo en BM25, 1/61 ≈ 0.0164. La búsqueda de Alba y su asistente interno con documentos la usan.",
       "ver": ["bm25", "busqueda-semantica", "retrieval"],
       "leccion": "embeddings"
@@ -170,7 +170,7 @@
       "termino": "Re-ranking (reordenar)",
       "en": "re-ranking · reranker",
       "corto": "La segunda etapa de una búsqueda: después de una primera búsqueda rápida, un modelo más caro y más preciso vuelve a calificar solo los primeros candidatos y los reordena.",
-      "largo": "Puede darse el lujo de ser lento por candidato porque mira pocos (decenas, no millones). Un re-ranker típico (un *cross-encoder*) lee la consulta y el candidato juntos, en vez de comparar dos vectores calculados por separado, como hace un modelo de [[dos-torres|dos torres]]. Cuántos candidatos reordenar es una decisión de costo.",
+      "largo": "Puede darse el lujo de ser lento por candidato porque mira pocos (decenas, no millones). Un re-ranker típico (un *cross-encoder*) lee la consulta y el candidato juntos, en vez de comparar dos vectores calculados por separado, como hace un modelo de [[dos-torres|dos torres]]. Cuántos candidatos reordenar es una decisión de costo. Su costo crece con los candidatos y su largo: ≈ 2 × parámetros × candidatos × tokens FLOPs por búsqueda.",
       "ejemplo": "En la búsqueda de Alba, el marketplace del curso, reordenar los 100 primeros de cada búsqueda de texto pediría ≈ 24 GPUs; los 30 primeros, ≈ 8 (estimación del equipo de Alba).",
       "ver": ["retrieval", "dos-torres"],
       "leccion": "embeddings"

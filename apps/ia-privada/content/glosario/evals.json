@@ -16,11 +16,7 @@
   },
   {
    "id": "golden-set",
-   "termino": "Golden set",
-   "en": "golden set",
-   "corto": "El conjunto fijo de preguntas con su respuesta correcta que se guarda y se usa para medir cada versión del sistema, siempre igual.",
-   "largo": "Lo escriben personas que saben la tarea, con casos reales, y no se toca entre versiones: así dos resultados se pueden comparar. Para un LLM con [[rag|RAG]], cada caso trae la pregunta, quién la hace, la [[respuesta-de-referencia|respuesta de referencia]] y dónde está la respuesta (documento y página). Se mantiene fuera del prompt, de los ejemplos y de cualquier ajuste fino: si se cuela, mide memoria y no calidad (la [[contaminacion|contaminación]]).",
-   "analogia": "El examen final que el profesor guarda bajo llave y aplica igual a cada generación. Dónde se rompe: los alumnos cambian cada año; aquí el que cambia es el sistema y el examen se queda, así que con el tiempo deja de parecerse a lo que la gente pregunta y hay que renovarlo con cuidado.",
+   "de_sensei": "golden-set",
    "ejemplo": "Las 200 preguntas del despacho, repartidas en 5 estratos: 110 con respuesta, 30 sin respuesta, 20 de permisos, 20 de resumir y 20 de cláusulas parecidas (propuesta del ejemplo).",
    "ver": [
     "estratificar",
@@ -136,10 +132,7 @@
   },
   {
    "id": "kappa-de-cohen",
-   "termino": "Kappa de Cohen",
-   "en": "Cohen's kappa",
-   "corto": "Un número de −1 a 1 que mide el acuerdo entre dos calificadores descontando el acuerdo que tendrían por puro azar: 0 es azar, 1 es acuerdo perfecto.",
-   "largo": "Se calcula como \\(κ = (p_o − p_e) ÷ (1 − p_e)\\): \\(p_o\\) es la fracción de casos donde coinciden y \\(p_e\\) la que coincidirían si cada uno calificara al azar con sus propias proporciones. Viene de Cohen (1960). La escala de Landis y Koch (1977) llama «sustancial» a 0.61–0.80, una convención discutida. Cuando casi todo está bien, κ baja aunque el acuerdo crudo sea alto: por eso se reporta junto con él.",
+   "de_sensei": "kappa",
    "ejemplo": "Con 140 y 36 coincidencias en 200, \\(p_o\\) = 0.880; la abogada aprueba 75 % y el juez 77 %, \\(p_e\\) = 0.75 × 0.77 + 0.25 × 0.23 = 0.635; κ = (0.880 − 0.635) ÷ 0.365 = 0.671.",
    "ver": [
     "acuerdo-entre-jueces"
@@ -148,10 +141,7 @@
   },
   {
    "id": "prueba-pareada",
-   "termino": "Prueba pareada",
-   "en": "paired test",
-   "corto": "Comparar dos sistemas con las mismas preguntas y contar solo las que contestan distinto, en vez de comparar sus dos porcentajes como si fueran exámenes independientes.",
-   "largo": "Si A y B aciertan 165 preguntas en común, esas no dicen nada de cuál es mejor; solo cuentan \\(b\\) (solo A acierta) y \\(c\\) (solo B acierta). La prueba de McNemar (1947) pregunta si \\(b\\) y \\(c\\) son tan distintos que no parecen volados: \\(χ^2 = (|b − c| − 1)^2 ÷ (b + c)\\) con corrección, o la versión exacta con la binomial. El bootstrap pareado remuestrea las preguntas con sus dos resultados. Es mucho más fina cuando los dos sistemas se parecen.",
+   "de_sensei": "prueba-pareada",
    "ejemplo": "A: 170 de 200; B: 182. Con 5 y 17 discrepancias, McNemar da p ≈ 0.02 (se distingue); comparando 85 % y 91 % sueltos, p ≈ 0.064 (no).",
    "ver": [
     "no-inferioridad",
@@ -162,10 +152,7 @@
   },
   {
    "id": "no-inferioridad",
-   "termino": "No inferioridad",
-   "en": "non-inferiority",
-   "corto": "Una regla que no pide demostrar que lo nuevo es mejor, sino que no es peor que lo actual por más de un margen fijado de antemano.",
-   "largo": "Sirve para cambios que se hacen por otra razón (ahorrar memoria, actualizar el motor, un prompt más corto): basta con que no se pierda calidad. Se calcula la cota de abajo de una cola (95 %) de la diferencia pareada y se compara con el margen. Con pocas preguntas, el margen que se puede proteger es grande: con 200 y 10 % de discrepancias, ≈ 5.6 puntos.",
+   "de_sensei": "no-inferioridad",
    "ejemplo": "Un cambio con Δ = +1 punto y \\(SE_Δ\\) = 2.34: cota de abajo 1 − 1.645 × 2.34 = −2.9, dentro de un margen de −6: pasa.",
    "ver": [
     "prueba-pareada",
@@ -175,9 +162,10 @@
   },
   {
    "id": "regresion",
-   "termino": "Regresión",
+   "distinto_de_sensei": "regresion",
+   "termino": "Regresión (de calidad)",
    "en": "regression",
-   "corto": "Que algo que funcionaba deje de funcionar después de un cambio: en un LLM, preguntas que antes salían bien y ahora salen mal.",
+   "corto": "No la tarea de predecir un número, sino que algo que funcionaba deje de funcionar después de un cambio: en un LLM, preguntas que antes salían bien y ahora salen mal.",
    "largo": "En un sistema con LLM casi todo puede causar una: el modelo, la cuantización, la versión del motor, el prompt, cómo se parten los documentos, el [[modelo-de-embeddings|modelo de embeddings]], [[top-k|cuántos fragmentos se pasan]] al modelo. Y a veces nada: [[vllm|vLLM]] no garantiza resultados idénticos entre corridas por omisión, así que hay un piso de ruido propio. Se detecta corriendo el examen completo con cada cambio y comparando pareado contra la versión en producción, además de leer los [[flips]].",
    "ejemplo": "Una versión nueva del motor deja el total igual, pero 9 preguntas de contratos en inglés pasan de bien a mal y 9 de otros tipos de mal a bien: el total no la ve; leer los flips sí.",
    "ver": [
@@ -188,11 +176,7 @@
   },
   {
    "id": "gate-de-calidad",
-   "termino": "Gate de calidad",
-   "en": "quality gate",
-   "corto": "El candado automático por el que pasa cada cambio antes de llegar a los usuarios: corre el examen y lo detiene si rompe una regla escrita antes.",
-   "largo": "Las reglas se escriben antes de ver resultados, para que no haya excusas para aprobar. Una propuesta en dos capas: **invariantes** sin estadística (cero fugas de permisos, ninguna [[cita-inventada|cita inventada]] nueva, formato válido) y **calidad pareada** contra producción con un margen de [[no-inferioridad|no inferioridad]]. Lo que la estadística no ve con pocas preguntas se cubre leyendo las que cambiaron.",
-   "analogia": "La inspección de un avión después de cada reparación, con una lista que no se negocia en la pista. Dónde se rompe: la inspección revisa piezas que se pueden ver; el gate revisa una muestra de 200 preguntas, y lo que no está en la muestra no lo ve.",
+   "de_sensei": "quality-gate",
    "ejemplo": "En el despacho: el cambio se detiene si hay una fuga, una cita inventada nueva, si la cota de abajo de Δ pierde más de 6 puntos o si el valor observado cae 3 o más.",
    "ver": [
     "regresion",

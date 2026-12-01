@@ -7,14 +7,14 @@ sensei: llms, privacidad
 ---
 
 :::idea
-Descargar un modelo no es lo mismo que poder usarlo para lo que quieras. Los pesos vienen con una **licencia**: un permiso con condiciones, que puede cambiar con el número de usuarios, con el negocio que hagas o con a quién se lo entregas. Por eso la licencia es parte del *[[sizing|sizing]]* (la cuenta de qué necesita el proyecto para funcionar), igual que la VRAM: un modelo que cabe en la GPU pero que la licencia no te deja usar no sirve.
+Descargar un modelo no es lo mismo que poder usarlo para lo que quieras. Los pesos vienen con una **licencia**: un permiso con condiciones, que puede cambiar con el número de usuarios, con el negocio que hagas o con a quién se lo entregas. Por eso la licencia es parte del *[[sizing|sizing]]* (la cuenta de qué necesita el proyecto para funcionar), igual que la [[vram|VRAM]]: un modelo que cabe en la [[gpu|GPU]] pero que la licencia no te deja usar no sirve.
 :::
 
 ## La idea: la licencia también se dimensiona {The idea: the license is part of sizing}
 
 En la herramienta de VRAM ya viste qué es un [[open-weight|modelo open weight]]: uno cuyos [[pesos]] puedes descargar y correr en tu hardware. Esta lección se mete con la otra mitad de esa definición, la que casi nadie lee: la licencia que viene con ellos.
 
-Vamos a seguir un caso. **El despacho** es un ejemplo ficticio: un despacho de abogados en la Ciudad de México donde 200 abogados y asistentes quieren preguntarle a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. El modelo candidato es **Qwen3 32B**, con licencia Apache 2.0, y hay tres alternativas por evaluar: **Mistral Small 24B**, **Qwen3 30B-A3B** y **Llama 3.3 70B**.
+Vamos a seguir un caso. **El despacho** es un ejemplo ficticio: un despacho de abogados en la Ciudad de México donde 200 abogados y asistentes quieren preguntarle a sus 30,000 expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. El modelo candidato es **Qwen3 32B**, con licencia Apache 2.0, y hay tres alternativas por evaluar: **Mistral Small 24B**, **Qwen3 30B-A3B** y **Llama 3.3 70B**.
 
 Cuando el equipo hace el [[sizing|sizing]], pregunta «¿cuántas GPUs L40S hacen falta para atender a todos?». Esta lección agrega otra pregunta con el mismo peso: «¿nos deja la licencia usarlo así?». Las dos se contestan con el texto en la mano y con números.
 
@@ -29,7 +29,7 @@ Dónde se rompe: una receta casi nunca se puede proteger, y un modelo sí trae u
 Una empresa que corre un modelo en su red ya evitó un riesgo: que sus datos viajen a un tercero. Le quedan otros dos que vienen del modelo mismo:
 
 - **Usarlo fuera del permiso.** Si el despacho usa un modelo cuya licencia no permite uso comercial, su proyecto tiene un problema legal desde el primer día, aunque nadie se entere hasta una auditoría o una venta de la empresa.
-- **Entregarlo mal.** Si un integrador instala el modelo en las oficinas de 20 clientes, está **distribuyendo** el modelo, y muchas licencias piden cosas concretas al distribuir.
+- **Entregarlo mal.** Si un [[integrador|integrador]] instala el modelo en las oficinas de 20 clientes, está **distribuyendo** el modelo, y muchas licencias piden cosas concretas al distribuir.
 
 Las dos se evitan en la etapa de elegir modelo, cuando cambiar de candidato todavía es barato. Después de comprar el hardware, armar las pruebas de calidad y capacitar a la gente, cambiar de modelo por la licencia cuesta semanas.
 
@@ -49,7 +49,7 @@ Cada grupo tiene un trabajo:
 
 - **Los pesos** (`*.safetensors`). Los números que el modelo aprendió, partidos en archivos de unos 4 GB para que se descarguen por partes: Qwen3 32B trae 17, ≈ 65 GB en total. *safetensors* es un formato de archivo para guardar tensores (tablas de números) que solo guarda datos, sin código que se ejecute al abrirlo. El índice dice qué parte guarda cada tensor.
 - **La configuración** (`config.json`). La arquitectura: cuántos bloques, cuántas cabezas de atención, el tamaño del vocabulario. De aquí salen los números de la calculadora de VRAM.
-- **El tokenizer.** Cómo el texto se vuelve tokens y la **plantilla de chat**, el formato con que se marcan los turnos de una conversación. Lo ves a fondo en [Transformers y LLMs](https://sensei.trueml.app/llms/).
+- **El tokenizer.** Cómo el texto se vuelve [[token|tokens]] y la **plantilla de chat**, el formato con que se marcan los turnos de una conversación. Lo ves a fondo en [Transformers y LLMs](https://sensei.trueml.app/llms/).
 - **Lo legal**: `LICENSE` y `README.md`.
 
 ### LICENSE: el texto que manda
@@ -270,7 +270,7 @@ Varios modelos grandes de 2026 trajeron un tipo nuevo de condición. Su licencia
 | Kimi K3 (Moonshot AI) | MaaS con más de US$20 millones en 12 meses | Exento |
 | Muse Spark Open (Meta) | MaaS con más de US$20 millones de ingresos brutos en 12 meses | Exento |
 
-La columna de la derecha es la clave. Estas licencias dicen, en su propio texto, que el **uso interno** de la empresa queda fuera de la cláusula. Tiene lógica: el autor quiere cobrarle a quien le hace competencia vendiendo su modelo como servicio, no al despacho que lo usa para sus propios expedientes.
+La columna de la derecha es la clave. Estas licencias dicen, en su propio texto, que el **uso interno** de la empresa queda fuera de la cláusula. Tiene lógica: el autor quiere cobrarle a quien le hace competencia vendiendo su modelo como servicio, no al despacho que lo usa para sus propios expedientes. Dos detalles de lectura (textos de Kimi K3, Mistral Large 4 y Qwen3.8-Flash-Next, revisados el 1 de diciembre de 2026): el «uso interno» se define como el que no pone a disposición de terceros el modelo ni, en Kimi K3 y Qwen3.8-Flash-Next, sus salidas, y un portal donde los clientes le preguntan al modelo es zona gris; y en Kimi K3 el umbral de ingresos cuenta los ingresos totales de quien lo usa y de sus afiliadas, no solo los del negocio de MaaS.
 
 :::calculadora licencias-umbral
 Elige una licencia y mueve tus usuarios y tu tipo de negocio. Mira qué tan lejos queda el umbral de usuarios y cómo la cláusula de MaaS solo despierta cuando vendes acceso al modelo a terceros.
@@ -317,7 +317,7 @@ La aprobación puede ser:
 
 El autor puede revocar el acceso en cualquier momento, sin aviso. Para descargar desde un script necesitas una clave de acceso de tu cuenta, que Hugging Face llama *token* (no tiene nada que ver con los tokens del texto).
 
-Estado al 25 de noviembre de 2026: Llama 3.1, 3.3 y 4, Gemma 3 y Muse Spark Open son gated con aprobación manual; Qwen3.8-Flash-Next y Cohere Command A, gated automáticos; y Qwen3, Mistral, DeepSeek, gpt-oss, Phi-4, OLMo y Gemma 4, sin puerta.
+Estado al 25 de noviembre de 2026: Llama 3.1, 3.3 y 4, Gemma 3 y Muse Spark Open son gated con aprobación manual; Cohere Command A, gated automático; y Qwen3, Qwen3.8-Flash-Next, Mistral, DeepSeek, gpt-oss, Phi-4, OLMo y Gemma 4, sin puerta (revisado en la API de Hugging Face el 1 de diciembre de 2026).
 
 :::ojo La puerta no es la licencia
 Que un modelo no tenga puerta no quiere decir que su licencia sea libre, y que la tenga no quiere decir que sea restrictiva. Gemma 3 y Llama tienen puerta manual y permiten uso comercial. Y al revés: Qwen2.5 3B, que es de investigación, y Codestral 22B, de no producción, se descargan sin puerta (revisado el 25 de noviembre de 2026). La puerta es un control de acceso; la licencia sigue valiendo con o sin ella.
@@ -339,7 +339,7 @@ Hugging Face tiene una opción para que el autor bloquee las solicitudes que vie
 Un [[modelo-derivado]] es uno que sale de otro modelo. Casi todo lo que descargas en Hugging Face es un derivado: la página de un modelo popular tiene cientos de versiones de otras personas. Hay cuatro tipos:
 
 - **Fine-tune** (ajuste fino): alguien siguió entrenando el modelo con sus ejemplos. Los pesos cambian. Lo ves en [Transformers y LLMs](https://sensei.trueml.app/llms/), en la sección de cómo se adapta un modelo.
-- **Cuantizado**: los mismos pesos guardados con menos bits ([[cuantizacion]]). Los formatos (GGUF, AWQ, GPTQ, FP8) los ves en la lección «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)».
+- **Cuantizado**: los mismos pesos guardados con menos bits ([[cuantizacion]]). Los formatos ([[gguf|GGUF]], [[awq|AWQ]], [[gptq|GPTQ]], [[fp8|FP8]]) los ves en la lección «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)».
 - **[[destilacion|Destilado]]**: un modelo más chico entrenado para imitar las salidas de uno grande.
 - **Merge** (fusión): los pesos de dos o más modelos combinados en uno, sin volver a entrenar.
 
@@ -415,7 +415,7 @@ Con lo anterior se arma una lista. No reemplaza al abogado, pero hace que llegue
 
 :::pasos
 1. ¿De dónde viene?
-Confirma que es el repo del autor o, si es un derivado, de qué modelo base sale (la model card lo dice). Si es derivado, junta las dos licencias.
+Confirma que es el repo del autor o, si es un derivado, de qué [[modelo-base|modelo base]] sale (la model card lo dice). Si es derivado, junta las dos licencias.
 2. ¿Qué licencia es, exactamente?
 Abre el LICENSE. Anota el nombre y la versión. Si la etiqueta dice `other` o `modified-mit`, lee el texto completo.
 3. ¿Permite uso comercial y en producción?
@@ -495,7 +495,7 @@ El despacho descarga Qwen3 32B, lo corre en su servidor y sus 200 personas le pr
 
 - Con Apache 2.0 o MIT, las condiciones de entrega no se activan: no le entrega copias a nadie.
 - Con Llama 3.3, «Built with Llama» y la copia del acuerdo aplican al distribuir o poner a disposición el modelo o un producto que lo contenga; la política de uso y el umbral aplican siempre. Si una herramienta interna cuenta como «poner a disposición» es pregunta para el abogado; mostrar «Built with Llama» en la documentación interna cuesta poco y la cierra.
-- Con las MIT modificadas de 2026, el uso interno queda fuera de la cláusula de MaaS por texto expreso.
+- Con las MIT modificadas de 2026, el uso interno queda fuera de la cláusula de MaaS por texto expreso, siempre que no ponga el modelo (ni, en Kimi K3 y Qwen3.8-Flash-Next, sus salidas) a disposición de terceros.
 
 ### El integrador que instala en 20 despachos
 
@@ -613,14 +613,14 @@ Con \(C_n = C_0 + sum a_i\): la base es Llama 3.3 (\(C_0\) = 5). El primer fine-
 ? [reto] El despacho quiere abrir un portal para que sus 500 clientes (un supuesto del ejercicio) le hagan preguntas al modelo sobre sus propios expedientes, con Qwen3 32B. Un socio propone cambiar a Mistral Large 4 «porque es más grande». ¿Qué revisas en cada licencia y qué preguntas llevas al abogado?
 **Qwen3 32B** (Apache 2.0): no tiene umbrales ni cláusula de MaaS. Que los clientes usen el modelo desde un portal no cambia nada en la licencia; el despacho no entrega pesos. Lo que sí cambia: la LFPDPPP (los clientes ven datos y el portal es una nueva finalidad) y la responsabilidad por las respuestas.
 
-**Mistral Large 4** (MIT modificada): cualquier negocio de Model as a Service necesita licencia aparte, y el uso interno está exento. La pregunta para el abogado: un portal donde los clientes le preguntan al modelo sobre sus asuntos, ¿es uso interno del despacho, o es darle a terceros acceso al modelo con control sobre las entradas? Si fuera lo segundo, necesitaría un acuerdo con Mistral. (Aparte: un modelo de 1 billón de parámetros no cabe ni en las 3 L40S que pide el [[sizing|sizing]] del despacho, que suman 144 GB; solo sus pesos en INT4 serían ≈ 500 GB. Ese es otro problema, de sizing.)
+**Mistral Large 4** (MIT modificada): cualquier negocio de Model as a Service necesita licencia aparte, y el uso interno está exento. La pregunta para el abogado: un portal donde los clientes le preguntan al modelo sobre sus asuntos, ¿es uso interno del despacho, o es darle a terceros acceso al modelo con control sobre las entradas? Si fuera lo segundo, necesitaría un acuerdo con Mistral. (Aparte: un modelo de 1 billón de parámetros no cabe ni en las 3 L40S que pide el [[sizing|sizing]] del despacho, que suman 144 GB; solo sus pesos en [[int4|INT4]] serían ≈ 500 GB. Ese es otro problema, de sizing.)
 
 La hoja para el abogado: el texto de las dos licencias con la fecha de lectura, la sección de MaaS de Mistral, la descripción exacta del portal (quién entra, qué ve, si se cobra aparte) y los 500 usuarios.
 :::
 
 ## Lo que sigue {What comes next}
 
-La lección «[Elegir un modelo para la tarea](/elegir-modelo/)» toma los candidatos que pasaron esta revisión y los compara por familia, tamaño y [[benchmark|benchmarks]]: la licencia filtra, la calidad decide. En «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)» verás cómo se hacen los GGUF y AWQ de los que aquí solo importaba que heredan la licencia. Y si quieres repasar cómo se adapta un modelo (fine-tuning, LoRA, RAG), está en [Transformers y LLMs](https://sensei.trueml.app/llms/); la ley de datos que rige lo que le metes, en [Datos personales y la ley](https://sensei.trueml.app/privacidad/).
+La lección «[Elegir un modelo para la tarea](/elegir-modelo/)» toma los candidatos que pasaron esta revisión y los compara por familia, tamaño y [[benchmark|benchmarks]]: la licencia filtra, la calidad decide. En «[Formatos de cuantización en la práctica](/formatos-cuantizacion/)» verás cómo se hacen los GGUF y AWQ de los que aquí solo importaba que heredan la licencia. Y si quieres repasar cómo se adapta un modelo (fine-tuning, [[adaptador-lora|LoRA]], [[rag|RAG]]), está en [Transformers y LLMs](https://sensei.trueml.app/llms/); la ley de datos que rige lo que le metes, en [Datos personales y la ley](https://sensei.trueml.app/privacidad/).
 
 ## Palabras que vas a oír {Words you will hear}
 

@@ -8,14 +8,14 @@ dojo: observabilidad
 ---
 
 :::idea
-La [[observabilidad]] de un servidor de LLMs propio es tener, **antes** de que alguien se queje, los números que dicen dónde se va el tiempo de cada pregunta: la GPU (calor, reloj, errores), el motor (la fila y su memoria), la búsqueda, el gateway y la carga. Casi todos esos números ya los publica cada pieza; el trabajo es juntarlos, saber cuáles engañan («GPU al 100 %», «memoria al 95 %») y convertir los pocos que importan en un tablero y seis alertas con su instrucción de tres líneas.
+La [[observabilidad]] de un servidor de [[llm|LLMs]] propio es tener, **antes** de que alguien se queje, los números que dicen dónde se va el tiempo de cada pregunta: la [[gpu|GPU]] (calor, reloj, errores), el motor (la fila y su memoria), la búsqueda, el gateway y la carga. Casi todos esos números ya los publica cada pieza; el trabajo es juntarlos, saber cuáles engañan («GPU al 100 %», «memoria al 95 %») y convertir los pocos que importan en un tablero y seis alertas con su instrucción de tres líneas.
 :::
 
 ## «Está lentísimo» {“It's so slow”}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que le pregunta a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usan **200 personas**, ≈ **3,000 preguntas al día** en 10 horas, con una hora pico de 2.5 veces el promedio: **750 preguntas en esa hora**, ≈ 0.21 por segundo. Cada pregunta lleva ≈ **6,000 tokens de entrada** y la respuesta ≈ **500**. La promesa: [[ttft|tiempo al primer token]] ≤ 2 s en el p95 y ≥ 20 tokens/s por persona.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que le pregunta a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usan **200 personas**, ≈ **3,000 preguntas al día** en 10 horas, con una hora pico de 2.5 veces el promedio: **750 preguntas en esa hora**, ≈ 0.21 por segundo. Cada pregunta lleva ≈ **6,000 [[token|tokens]] de entrada** y la respuesta ≈ **500**. La promesa: [[ttft|tiempo al primer token]] ≤ 2 s en el p95 y ≥ 20 tokens/s por persona.
 
-Detrás corre Qwen3 32B en INT4 de [[awq|AWQ]], con el razonamiento apagado, en **3 L40S** dentro de un servidor de rack: tres [[replica|réplicas]], cada una un proceso de [[vllm|vLLM]] 0.34.0 con `--max-num-seqs 8`. Delante, el [[gateway-de-llm|gateway]] LiteLLM 1.111.0 y la interfaz Open WebUI 0.13.5, con el inicio de sesión de Microsoft. La búsqueda en los expedientes ([[rag|RAG]]) usa Qwen3-Embedding-0.6B y la [[vector-db|base de vectores]] Qdrant 1.20.2, en el mismo servidor. El equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una GPU.
+Detrás corre Qwen3 32B en [[int4|INT4]] de [[awq|AWQ]], con el razonamiento apagado, en **3 L40S** dentro de un servidor de rack (la base del sizing; el [caso del despacho](/casos/despacho/) termina proponiendo 2 RTX PRO 6000 Server Edition si el piloto lo confirma): tres [[replica|réplicas]], cada una un proceso de [[vllm|vLLM]] 0.34.0 con `--max-num-seqs 8`. Delante, el [[gateway-de-llm|gateway]] [[litellm|LiteLLM]] 1.111.0 y la interfaz [[open-webui|Open WebUI]] 0.13.5, con el inicio de sesión de Microsoft. La búsqueda en los expedientes ([[rag|RAG]]) usa Qwen3-Embedding-0.6B y la [[vector-db|base de vectores]] [[qdrant|Qdrant]] 1.20.2, en el mismo servidor. El equipo de TI son **2 personas** que saben de redes y de Windows y nunca han operado una GPU.
 
 Un martes, a las 12:30, llega un mensaje: «está lentísimo». Hay cinco sospechosos, y cada uno pide algo distinto:
 
@@ -33,9 +33,9 @@ Esto ya lo explica Sensei; aquí solo se recuerda:
 
 - [Monitoreo](https://sensei.trueml.app/e12-monitoreo/): las capas que se vigilan, las señales de un servicio (latencia, tráfico, errores, saturación), que una alerta buena se mantiene un rato antes de avisar (`for: 10m`) y dice qué hacer, el *burn rate*, los tableros, los *runbooks* y la guardia.
 - [La request en vivo](https://sensei.trueml.app/e11-request/): métricas, logs y trazas como tres maneras de mirar; contadores, gauges e histogramas; Prometheus y su lenguaje de consultas; y por qué no todo puede ser etiqueta.
-- [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/) (percentiles desde *buckets*), [Latencia y throughput](https://sensei.trueml.app/latencia/) (la fila cerca del 100 %) y [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) (qué mide el «GPU-Util»).
+- [Promedios, medianas y percentiles](https://sensei.trueml.app/percentiles/) ([[percentil|percentiles]] desde *buckets*), [Latencia y throughput](https://sensei.trueml.app/latencia/) (la fila cerca del 100 %) y [CPU y GPU](https://sensei.trueml.app/cpu-gpu/) (qué mide el «GPU-Util»).
 
-Lo nuevo aquí es lo que cambia con el modelo **en tu hardware**: nadie más vigila la tarjeta; el motor tiene su propia fila y su propia memoria; una pregunta cruza cuatro programas; el texto es secreto profesional y no se guarda para depurar; y vigilan dos personas.
+Lo nuevo aquí es lo que cambia con el modelo **en tu hardware**: nadie más vigila la tarjeta; el motor tiene su propia fila y su propia memoria; una pregunta cruza cuatro programas; el texto es [[secreto-profesional|secreto profesional]] y no se guarda para depurar; y vigilan dos personas.
 
 :::analogia El tablero del coche y el escáner del taller
 El tablero de un coche trae pocas cosas (velocidad, gasolina, temperatura, una luz de «revisar motor») y bastan para manejar. Cuando la luz prende, el mecánico conecta un escáner que lee cientos de números y dice qué falló. La observabilidad es tener **las dos cosas**: un tablero de 8 paneles que el TI mira cada mañana y, detrás, todos los números guardados 90 días.
@@ -70,7 +70,7 @@ Cada pieza publica sus métricas en una dirección web, casi siempre `/metrics`,
 
 ### Quién los junta: Prometheus
 
-[[prometheus|Prometheus]] (3.16.0, del 5 de noviembre de 2026, licencia Apache 2.0) es una base de datos de series de tiempo que **va a pedir** los números: cada cierto intervalo, el *scrape interval*, visita el `/metrics` de cada pieza de su lista, lee el texto y guarda cada valor con su hora. Eso se llama *scrape* (raspar). Datos de su documentación:
+[[prometheus|Prometheus]] (3.16.0, del 5 de noviembre de 2026, licencia [[apache-2|Apache 2.0]]) es una base de datos de series de tiempo que **va a pedir** los números: cada cierto intervalo, el *scrape interval*, visita el `/metrics` de cada pieza de su lista, lee el texto y guarda cada valor con su hora. Eso se llama *scrape* (raspar). Datos de su documentación:
 
 - El intervalo por omisión es de **1 minuto**, y se espera hasta 10 s cada respuesta. El ejemplo oficial de vLLM usa 5 s. El despacho propone **15 s**: suficiente para ver una fila que dura un minuto, sin llenar el disco. `dcgm-exporter` lee la GPU cada **30 s** por omisión, así que pedirle más seguido no da datos nuevos.
 - Guarda en el disco local. Si no se le dice otra cosa, **borra lo de más de 15 días**. El despacho fija 90 días (`--storage.tsdb.retention.time=90d`), como su registro: así un «¿por qué el martes pasado…?» todavía tiene respuesta.
@@ -268,7 +268,7 @@ NVRM: Xid (PCI:0000:5a:00): 79, GPU has fallen off the bus.
 DCGM 4.9.0 publica el último código en `DCGM_FI_DEV_XID_ERROR` (prendido de fábrica) y, si se prende en el CSV, un contador de XID en `DCGM_EXP_XID_ERRORS_TOTAL` (vuelve a cero cuando el exporter recarga su configuración o la GPU se recupera). Hay decenas de códigos; nadie los memoriza. NVIDIA publica un catálogo con la acción que corresponde a cada uno (reiniciar la aplicación, reiniciar la GPU, llamar a soporte). La instrucción para el TI son tres líneas: copiar la línea completa del log con la hora, buscar el código en el catálogo oficial y hacer lo que dice, y abrir caso con el proveedor del servidor con ese mensaje y la versión del driver.
 
 :::profundo Una tarjeta que se gasta, y nvidia-smi a mano
-Dos familias más, para ver una tarjeta que se está gastando: los errores de memoria corregidos y no corregidos (ECC) y las **filas remapeadas** (`DCGM_FI_DEV_ROW_REMAP_CORRECTABLE_TOTAL`, `…_UNCORRECTABLE_TOTAL` y `DCGM_FI_DEV_ROW_REMAP_FAILED`), con las que la L40S aparta las filas de memoria que dieron error; y los reintentos del bus PCIe (`DCGM_FI_DEV_PCIE_REPLAY_TOTAL`). En el CSV de la 4.9.0, las filas remapeadas y los reintentos vienen prendidos; los contadores de ECC (`DCGM_FI_DEV_ECC_…_TOTAL`), apagados. Un contador que sube poco a poco es para revisar en la semana; uno que no corrige es para el proveedor.
+Dos familias más, para ver una tarjeta que se está gastando: los errores de memoria corregidos y no corregidos (ECC) y las **filas remapeadas** (`DCGM_FI_DEV_ROW_REMAP_CORRECTABLE_TOTAL`, `…_UNCORRECTABLE_TOTAL` y `DCGM_FI_DEV_ROW_REMAP_FAILED`), con las que la L40S aparta las filas de memoria que dieron error; y los reintentos del bus [[pcie|PCIe]] (`DCGM_FI_DEV_PCIE_REPLAY_TOTAL`). En el CSV de la 4.9.0, las filas remapeadas y los reintentos vienen prendidos; los contadores de ECC (`DCGM_FI_DEV_ECC_…_TOTAL`), apagados. Un contador que sube poco a poco es para revisar en la semana; uno que no corrige es para el proveedor.
 
 **`nvidia-smi`, para mirar a mano.** Para diagnosticar en el momento, con la terminal del servidor, `nvidia-smi` viene con el driver. Lo que el TI necesita:
 
@@ -308,7 +308,7 @@ El despacho tiene dos líneas en el mismo panel de «conversaciones por réplica
 - **2**: el número que, según el [[sizing]], una L40S atiende a ≥ 20 tokens/s con prefills de 6,000 tokens. Pasando de 2, la réplica sigue contestando, pero alguien escribe más lento que la promesa.
 - **8**: el tope del motor. Hasta 8, vLLM mete cada pregunta nueva al lote y `vllm:num_requests_waiting` sigue en 0. Del 9 en adelante, la pregunta espera.
 
-Con la [[ley-de-little|ley de Little]], en la hora pico hay en promedio 0.2083 × 27 ≈ 5.6 conversaciones a la vez en todo el servidor: ≈ 1.9 por réplica. Si se supone que llegan al azar y se reparten parejo (un modelo, no una medición), cada réplica tiene **3 o más** el ≈ 29 % del tiempo de la hora pico, y **9 o más** (fila del motor) el ≈ 0.02 %. Con una réplica caída, cada una de las otras dos tiene 3 o más el ≈ 53 % del tiempo, y 9 o más el ≈ 0.25 %. Dos lecturas:
+Con la [[ley-de-little|ley de Little]], en la hora pico hay en promedio 0.2083 × 27 ≈ 5.6 [[concurrencia|conversaciones a la vez]] en todo el servidor: ≈ 1.9 por réplica. Si se supone que llegan al azar y se reparten parejo (un modelo, no una medición), cada réplica tiene **3 o más** el ≈ 29 % del tiempo de la hora pico, y **9 o más** (fila del motor) el ≈ 0.02 %. Con una réplica caída, cada una de las otras dos tiene 3 o más el ≈ 53 % del tiempo, y 9 o más el ≈ 0.25 %. Dos lecturas:
 
 - **`num_requests_waiting > 0` es raro y es grave**: con el tope en 8 y 1.9 de promedio, solo aparece si faltan réplicas o si la carga se disparó. Por eso es buena alerta.
 - **La calidad se pierde mucho antes**: con una réplica caída, la mitad de la hora pico alguien escribe a menos de 20 tokens/s con la fila en 0. Eso se ve en la latencia entre tokens y en `num_requests_running` arriba de 2.
@@ -340,7 +340,7 @@ Con el KV cache extensible de la 0.34.0, el pool real es más grande (usa toda l
 **Nombres que ya no existen.** Los tutoriales viejos usan `vllm:gpu_cache_usage_perc` (hoy es `vllm:kv_cache_usage_perc`), `vllm:num_requests_swapped` y `vllm:cpu_cache_usage_perc` (el modo que las usaba ya no existe en la versión 1 del motor). Y el tablero de ejemplo de vLLM dibuja el p99; el despacho promete en el p95, así que en cada consulta se cambia `0.99` por `0.95`.
 :::
 
-Los otros dos procesos de vLLM del despacho, el de embeddings y el del reranker, publican el mismo `/metrics` con su propio `model_name`. Para ellos las métricas de TTFT y de tokens entre tokens no tienen mucho sentido (no escriben respuestas); lo seguro es su latencia completa (`vllm:e2e_request_latency_seconds`), su fila y sus preguntas en curso.
+Los otros dos procesos de vLLM del despacho, el de [[embedding|embeddings]] y el del reranker, publican el mismo `/metrics` con su propio `model_name`. Para ellos las métricas de TTFT y de tokens entre tokens no tienen mucho sentido (no escriben respuestas); lo seguro es su latencia completa (`vllm:e2e_request_latency_seconds`), su fila y sus preguntas en curso.
 
 ## El gateway, la búsqueda y la interfaz {The gateway, the search and the UI} [extra]
 
@@ -348,8 +348,9 @@ Los otros dos procesos de vLLM del despacho, el de embeddings y el del reranker,
 
 LiteLLM 1.111.0 publica métricas de Prometheus si se prende su *callback*: `litellm_settings: callbacks: ["prometheus"]`. Tres datos de su código y su documentación, a noviembre de 2026:
 
-- **No es de pago.** El código está fuera de la carpeta `enterprise/`, con licencia MIT. (Lo que sí es de pago, según [Gateway](/gateway/), son los *audit logs* de cambios de administración.)
-- **Pide llave desde la 1.85.0.** `/metrics` exige una clave de LiteLLM por omisión. Prometheus la manda en su configuración (`authorization` en la lista de esa pieza), o se abre un puerto de métricas aparte (desde la 1.101.0). Una clave propia de Prometheus, sin cuota de modelos, es lo limpio.
+- **No es de pago.** El código está fuera de la carpeta `enterprise/`, con [[licencia-mit|licencia MIT]]. (Lo que sí es de pago, según [Gateway](/gateway/), son los *audit logs* de cambios de administración.)
+- **Pide llave desde la 1.85.0.** `/metrics` exige una clave de LiteLLM por omisión. Prometheus la manda en su configuración (`authorization` en la lista de esa pieza), o se abre un puerto de métricas aparte (desde la 1.101.0), que no usa clave y va solo a la red de Prometheus. En la 1.111.0 la clave tiene que ser de **administración**: una clave virtual común recibe 401 (se midió en el Dojo). Lo limpio es un usuario propio de Prometheus con el rol de solo lectura `proxy_admin_viewer`, que lee `/metrics` pero no le pregunta a ningún modelo.
+- **El paquete.** La imagen de Docker de LiteLLM ya trae `prometheus_client`; si se instala con `pip`, sin él no arranca en cuanto se prende el *callback* (se midió en el Dojo).
 - **Con varios procesos de trabajo** hay que darle una carpeta compartida (`PROMETHEUS_MULTIPROC_DIR`), o cada proceso cuenta lo suyo y el total sale mal.
 
 Las métricas que contestan «¿es el gateway?»:
@@ -367,7 +368,7 @@ La [[cardinalidad]] de una métrica es cuántas series distintas produce: una po
 A noviembre de 2026, los histogramas de latencia de LiteLLM 1.111.0 traen etiquetas de **quién pide**: `hashed_api_key` y `api_key_alias` (la clave), `user` (el dueño de la clave), `team` y `end_user` (la persona final), además del modelo. En el despacho casi no pesan: todo entra con la clave de Open WebUI, y `end_user` viene vacío a propósito, «para no subir la cardinalidad», dice su código. Pero explotan con dos decisiones razonables: una clave por abogada, o el gasto por persona prendido en Prometheus (`enable_end_user_cost_tracking_prometheus_only: true`). Entonces cada histograma de latencia (17 bordes más `+Inf`, `_sum` y `_count`: 20 series) se multiplica por 200: **4,000 series** por histograma en vez de 20 por modelo. Seis así son 24,000 series que no dicen nada que el registro no diga mejor (su disco, en la sección del disco). Por eso el despacho las quita de antemano con `prometheus_exclude_labels` (y `prometheus_exclude_metrics` para lo que no use), dejando el modelo y la copia. Quién usó cuánto va en la fila del [[registro-de-auditoria|registro]], que ya tiene a la persona, no en Prometheus.
 
 :::profundo Qdrant, el reranker, Open WebUI y el agente
-**Qdrant y el reranker.** Qdrant 1.20.2 publica `/metrics` en su puerto 6333, en el mismo formato. Las que importan: `rest_responses_duration_seconds` (cuánto tardan sus respuestas, por ruta y código), `rest_responses_total`, `collection_points` (cuántos [[chunk|chunks]] tiene la colección: si después de la ingesta de la noche bajó, algo se borró) y `collection_update_queue_length` (lo que falta por indexar). Si su duración es un histograma o un promedio, y con qué bordes, no está confirmado; se revisa en el piloto. El presupuesto de la búsqueda es ≈ 150 ms (un supuesto de [De requisitos a hardware](/requisitos-hardware/)); no hay cifra publicada de Qdrant con 1.3 M de vectores y un filtro de permisos, así que la línea base sale del piloto.
+**Qdrant y el reranker.** Qdrant 1.20.2 publica `/metrics` en su puerto 6333, en el mismo formato. Las que importan: `rest_responses_duration_seconds` (cuánto tardan sus respuestas, por ruta y código), `rest_responses_total`, `collection_points` (cuántos [[chunk|chunks]] tiene la colección: si después de la [[ingesta|ingesta]] de la noche bajó, algo se borró) y `collection_update_queue_length` (lo que falta por indexar). Si su duración es un histograma o un promedio, y con qué bordes, no está confirmado; se revisa en el piloto. El presupuesto de la búsqueda es ≈ 150 ms (un supuesto de [De requisitos a hardware](/requisitos-hardware/)); no hay cifra publicada de Qdrant con 1.3 M de vectores y un filtro de permisos, así que la línea base sale del piloto.
 
 **Ojo:** Qdrant 1.20.2 trae `telemetry_disabled: false` en su archivo de configuración: por omisión **manda estadísticas de uso** a sus desarrolladores. En un despacho donde nada sale, se pone en `true` (o la variable de entorno `QDRANT__TELEMETRY_DISABLED=true`, según su documentación).
 
@@ -375,7 +376,7 @@ El [[reranker]] es otro proceso de vLLM, que se llama directo y no pasa por el g
 
 **Open WebUI.** Open WebUI 0.13.5 **no publica** `/metrics` de Prometheus. Trae OpenTelemetry, apagado (`ENABLE_OTEL=False`); su imagen oficial ya apaga sus avisos de uso, y `OFFLINE_MODE=true` apaga la búsqueda de versiones. Basta con el gateway: todo lo que pide al modelo pasa por LiteLLM. Sí guarda los pulgares de los abogados (sección de calidad).
 
-**El agente.** [Agentes](/agentes/) dejó dos cosas para medir en producción: cuántos pasos y cuántos tokens gasta cada [[agente]]. Los tokens salen solos: el agente usa su propio nombre de modelo en LiteLLM («agente»), y cada métrica del gateway lleva ese modelo como etiqueta. Los pasos salen del registro de tool calls que ya diseñó esa lección (quién, qué tool, qué expediente, cuánto devolvió, sin el texto): de ahí se cuenta cuántas tareas llegaron al tope de 6 llamadas o de 60 s. Si una semana el 20 % de las tareas toca el tope, el presupuesto es corto o el agente se está perdiendo; las dos cosas se investigan con el examen, no en producción.
+**El agente.** [Agentes](/agentes/) dejó dos cosas para medir en producción: cuántos pasos y cuántos tokens gasta cada [[agente]]. Los tokens salen solos: el agente usa su propio nombre de modelo en LiteLLM («agente»), y cada métrica del gateway lleva ese modelo como etiqueta. Los pasos salen del registro de [[tool|tool]] calls que ya diseñó esa lección (quién, qué tool, qué expediente, cuánto devolvió, sin el texto): de ahí se cuenta cuántas tareas llegaron al tope de 6 llamadas o de 60 s. Si una semana el 20 % de las tareas toca el tope, el presupuesto es corto o el agente se está perdiendo; las dos cosas se investigan con el examen, no en producción.
 :::
 
 ## Las trazas: dónde se fue el tiempo de una pregunta {Traces: where a question's time went}
@@ -410,7 +411,7 @@ Lo que se pasó del presupuesto // \(T − 2\) | 4.43 − 2 | 2.43 s
 = De 4.43 s, la búsqueda y el gateway son 0.17 s. El resto se fue dentro de vLLM, esperando a la GPU y calculando. No se rompió nada: es el problema que la ficha ya conoce de la L40S.
 :::
 
-La cuenta supone que la GPU hace un prefill y luego el otro. vLLM mezcla los dos en sus pasos (el *chunked prefill*); si los repartiera mitad y mitad, la tuya terminaría también 4.26 s después de llegar, la misma cuenta por otro camino. Cuánto de ese tiempo vLLM anota como fila (`request_queue_time_seconds`) y cuánto como prefill depende de cómo su scheduler parta el trabajo; para el TI basta con saber que se fue adentro del motor.
+La cuenta supone que la GPU hace un prefill y luego el otro. vLLM mezcla los dos en sus pasos (el *chunked prefill*); si los repartiera mitad y mitad, la tuya terminaría también 4.26 s después de llegar, la misma cuenta por otro camino. Cuánto de ese tiempo vLLM anota como fila (`request_queue_time_seconds`) y cuánto como prefill depende de cómo su [[scheduler|scheduler]] parta el trabajo; para el TI basta con saber que se fue adentro del motor.
 
 :::diagrama observabilidad-traza
 La traza de esa pregunta de las 12:30. Cada pieza deja un tramo con su duración; el colector los junta por el identificador de traza. Sigue el recorrido para ver dónde se fueron los 4.43 s.
@@ -514,7 +515,7 @@ Cada [[alerta]] lleva su condición, cuánto tiene que durar (`for`), su nivel y
 | 3 | Memoria del motor | `increase(vllm:num_preemptions_total[10m]) > 0` o KV cache > 0.9 | 5 min | Mañana | Mira el largo de los prompts. Anota la hora. Cambiar `--max-num-seqs` o el contexto lo decide el responsable |
 | 4 | Una réplica caída: se perdió el N+1 | `sum(up{job="vllm-chat"}) < 3` | 2 min | Ahora | Revisa el estado y el log de esa réplica. Reiníciala una vez; si vuelve a caer, sácala del reparto del gateway. Reporta al proveedor con el error y el XID si hay |
 | 5 | GPU: calor, throttling o XID | margen de temperatura bajando, segundos de throttling por calor subiendo, o un XID nuevo | 5 min (XID sin espera) | Ahora, también de noche | Copia la línea del XID del log con su hora. Busca el código en el catálogo de NVIDIA y haz lo que dice. Si es calor, revisa el minisplit y el sensor del frente del rack |
-| 6 | Disco del registro o de Prometheus | menos de 20 % libre | 15 min | Mañana | ¿Corrió la limpieza de 90 días del registro? Revisa el tamaño de los datos de Prometheus. Subir el disco o bajar la retención lo aprueba el responsable |
+| 6 | Disco del registro o de Prometheus | menos de 20 % libre | 15 min | Mañana | ¿Corrió la limpieza de 90 días del registro? Revisa el tamaño de los datos de Prometheus. Subir el disco o bajar la [[retencion-de-registros\|retención]] lo aprueba el responsable |
 
 Tres decisiones detrás de la tabla:
 
@@ -522,7 +523,7 @@ Tres decisiones detrás de la tabla:
 - **La 4 es la más importante.** Con 3 L40S no hay repuesto: con una caída, la mitad de la hora pico alguien escribe a menos de 20 tokens/s. Con la cuarta tarjeta del [[n-mas-1|N+1]], la condición pasa a `< 4` y la urgencia baja.
 - **`keep_firing_for`.** Además de `for`, Prometheus tiene `keep_firing_for`: deja la alerta prendida un rato después de que deja de cumplirse. En las 1 a 3, `10m` evita que parpadee en el borde de la hora pico.
 
-**Una pieza más: la pregunta de prueba.** El SLA de [Cotizar](/cotizar/) cuenta como «caído» el minuto en que una pregunta de prueba no recibe respuesta. Esa pregunta no sale de vLLM: la hace `blackbox_exporter` cada minuto, desde la zona de gestión, por el mismo camino que un abogado y contra un documento falso del índice. Suma un panel (el 9, con los minutos caídos del mes) y dos alertas: la 7, `avg_over_time(probe_success{job="sonda-despacho"}[5m]) < 0.8` dentro del horario hábil (falla 2 de 5 minutos), y la 8, `absent_over_time(probe_success{job="sonda-despacho"}[3m])`, si la sonda deja de medir. El diseño completo, con sus reglas, está en [el caso del despacho](/casos/despacho/).
+**Una pieza más: la pregunta de prueba.** El [[sla|SLA]] de [Cotizar](/cotizar/) cuenta como «caído» el minuto en que una [[sonda-sintetica|pregunta de prueba]] no recibe respuesta. Esa pregunta no sale de vLLM: la hace `blackbox_exporter` cada minuto, desde la zona de gestión, por el mismo camino que un abogado y contra un documento falso del índice. Suma un panel (el 9, con los minutos caídos del mes) y dos alertas: la 7, `avg_over_time(probe_success{job="sonda-despacho"}[5m]) < 0.8` dentro del horario hábil (falla 2 de 5 minutos), y la 8, `absent_over_time(probe_success{job="sonda-despacho"}[3m])`, si la sonda deja de medir. El diseño completo, con sus reglas, está en [el caso del despacho](/casos/despacho/).
 
 :::profundo La regla escrita, y por dónde sale el aviso
 La regla 4, escrita como la lee Prometheus. `vllm-chat` es el nombre (*job*) que el despacho le pone, en la configuración de Prometheus, a la lista de sus tres réplicas:
@@ -606,7 +607,7 @@ Dos detalles. Prometheus escribe primero un diario de cambios (el *WAL*, en peda
 :::ejercicios
 ? [facil] En una ventana de 10 minutos llegaron 200 preguntas. ¿Qué lugar busca `histogram_quantile` para el p95? Si el bucket ≤ 2.0 s tiene 180 y el ≤ 2.5 s tiene 196, ¿cuánto da el p95?
 \(r = q × N\) = 0.95 × 200 = **190**. Cae en (2.0, 2.5], porque 180 < 190 ≤ 196. \(p = 2.0 + 0.5 × (190 − 180) ÷ (196 − 180)\) = 2.0 + 0.5 × 0.625 = **2.3125 s**. Lo que el histograma sabe de verdad: entre 2.0 y 2.5 s.
-? [facil] Alguien propone la alerta «memoria de la GPU > 90 % durante 5 minutos». ¿Qué pasa en el despacho y qué alerta pondrías en su lugar?
+? [facil] Alguien propone la alerta «[[vram|memoria de la GPU]] > 90 % durante 5 minutos». ¿Qué pasa en el despacho y qué alerta pondrías en su lugar?
 vLLM 0.34.0 aparta toda la memoria libre para el KV cache al arrancar, así que la tarjeta marca casi llena desde el primer minuto: la alerta estaría **prendida siempre**. En su lugar: `increase(vllm:num_preemptions_total[10m]) > 0` (falta memoria de verdad) y, como aviso, `vllm:kv_cache_usage_perc > 0.9`.
 ? [facil] Un tablero bajado de internet tiene un panel «GPU-Util» con la consulta `DCGM_FI_DEV_GPU_UTIL > 90`. Con `dcgm-exporter` 4.9.0, ¿qué muestra y cómo lo arreglas?
 **Nada**: en la 4.9.0 esa métrica se llama `DCGM_FI_DEV_GPU_UTIL_RATIO` y es una razón de 0 a 1. Arreglo: el nombre nuevo y el umbral en razón (`> 0.9`). Y de todos modos, en un servidor de LLMs ese panel marca ≈ 1 con una sola conversación: sirve para ver si vale 0, no para ver carga.

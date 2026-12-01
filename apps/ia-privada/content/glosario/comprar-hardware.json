@@ -140,11 +140,7 @@
     },
     {
       "id": "cuda",
-      "termino": "CUDA",
-      "en": "Compute Unified Device Architecture",
-      "corto": "La plataforma de NVIDIA para programar sus GPUs: compilador, runtime y bibliotecas. Casi todo el software de inferencia se escribe primero para ella.",
-      "largo": "Existe desde 2007 y solo corre en GPUs de NVIDIA. Sus bibliotecas (cuBLAS para matrices, cuDNN, NCCL para varias GPUs, TensorRT) son las que usan por dentro PyTorch, vLLM y compañía. Para comprar hardware importa por el ecosistema: los formatos nuevos, los kernels más rápidos y la gente que sabe operarlo llegan primero a CUDA.",
-      "analogia": "Las gasolineras de cada esquina: no son la única forma de mover un coche, pero son la que siempre encuentras.",
+      "de_sensei": "cuda",
       "ejemplo": "Qwen3 32B en INT4 de AWQ con vLLM en una L40S usa kernels de CUDA hechos para ese formato.",
       "ver": [
         "rocm",
@@ -192,6 +188,12 @@
         "integrador",
         "oem"
       ],
+      "leccion": "comprar-hardware"
+    },
+    {
+      "id": "pcie",
+      "de_sensei": "pcie",
+      "ejemplo": "Una L40S se conecta por PCIe 4.0 x16: ≈ 32 GB/s por sentido, contra 864 GB/s de su propia memoria.",
       "leccion": "comprar-hardware"
     }
   ]

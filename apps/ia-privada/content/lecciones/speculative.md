@@ -4,15 +4,16 @@ en: Speculative decoding and long context
 subtitulo: Cómo un modelo grande escribe varios tokens por cada lectura de sus pesos sin cambiar la respuesta, cuándo ese truco ayuda y cuándo estorba, y qué cuesta de verdad meterle a un LLM un expediente de 50 páginas.
 pregunta: Si el decode se la pasa esperando a la memoria, ¿puedo sacar varios tokens de cada lectura de los pesos sin que la respuesta cambie? ¿Y qué hago cuando el despacho quiere resumir un expediente que no cabe en 8,192 tokens?
 sensei: llms, latencia, numeros-maquina
+atlas: llm-inferencia
 ---
 
 :::idea
-En el [[decode|decode]] la GPU tiene cálculo de sobra: lee todos los pesos para escribir **un** token. El [[speculative-decoding|speculative decoding]] aprovecha ese sobrante: algo barato propone los siguientes tokens y el modelo grande los revisa todos en una sola pasada, con una regla que deja la respuesta **igual** que sin el truco. Rinde con pocas conversaciones a la vez y se desvanece cuando el batch ya ocupa el cálculo. La otra mitad de la lección es el contexto largo: un expediente de 50 páginas son del orden de 33–40 mil tokens (una estimación gruesa), cuesta memoria que crece en línea recta y un prefill que crece al cuadrado, y que el modelo lo acepte no quiere decir que lo use bien.
+En el [[decode|decode]] la [[gpu|GPU]] tiene cálculo de sobra: lee todos los pesos para escribir **un** [[token|token]]. El [[speculative-decoding|speculative decoding]] aprovecha ese sobrante: algo barato propone los siguientes tokens y el modelo grande los revisa todos en una sola pasada, con una regla que deja la respuesta **igual** que sin el truco. Rinde con pocas [[concurrencia|conversaciones a la vez]] y se desvanece cuando el batch ya ocupa el cálculo. La otra mitad de la lección es el contexto largo: un expediente de 50 páginas son del orden de 33–40 mil tokens (una estimación gruesa), cuesta memoria que crece en línea recta y un prefill que crece al cuadrado, y que el modelo lo acepte no quiere decir que lo use bien.
 :::
 
 ## Varios tokens por cada lectura de los pesos {Several tokens per read of the weights}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México, con 200 abogados y asistentes, que quiere preguntarle a sus expedientes con un LLM sin que un documento salga de su red. Su modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** (sus pesos guardados en 4 bits ocupan ≈ 19.32 GB) y lo sirve en **3 GPUs NVIDIA L40S** de 48 GB. Cada pregunta trae ≈ 6,000 tokens de entrada, la respuesta tiene ≈ 500, y cada conversación tiene un tope de 8,192 tokens. Se pide que cada persona vea al menos **20 tokens por segundo** y su primer token en **2 segundos** o menos. Además, el despacho quiere **resumir expedientes completos**, de ≈ 50 páginas cada uno.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México, con 200 abogados y asistentes, que quiere preguntarle a sus expedientes con un [[llm|LLM]] sin que un documento salga de su red. Su modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]** (sus pesos guardados en 4 bits ocupan ≈ 19.32 GB) y lo sirve en **3 GPUs NVIDIA L40S** de 48 GB. Cada pregunta trae ≈ 6,000 tokens de entrada, la respuesta tiene ≈ 500, y cada conversación tiene un tope de 8,192 tokens. Se pide que cada persona vea al menos **20 tokens por segundo** y su primer token en **2 segundos** o menos. Además, el despacho quiere **resumir expedientes completos**, de ≈ 50 páginas cada uno.
 
 Tres cosas que se explican a fondo en otro lado y aquí solo se recuerdan:
 
@@ -58,7 +59,7 @@ Paso con 4 tokens, \(t_{paso}(4)\) | max(34.7, 1.45) | **≈ 34.7 ms**
 
 El método tiene dos piezas y una regla:
 
-- El **[[modelo-borrador|borrador]]** (*draft model*) propone los siguientes \(γ\) tokens (la letra griega gamma; vLLM llama a ese número `num_speculative_tokens`). Tiene que ser mucho más barato que el modelo grande: un modelo chico, unas cabezas extra o, como vas a ver, ni siquiera un modelo.
+- El **[[modelo-borrador|borrador]]** (*draft model*) propone los siguientes \(γ\) tokens (la letra griega gamma; [[vllm|vLLM]] llama a ese número `num_speculative_tokens`). Tiene que ser mucho más barato que el modelo grande: un modelo chico, unas cabezas extra o, como vas a ver, ni siquiera un modelo.
 - El **modelo grande** hace una [[verificacion-en-paralelo|verificación en paralelo]]: una pasada sobre las \(γ\) propuestas que le da, para cada posición, la distribución de probabilidad del siguiente token. Salen \(γ + 1\) distribuciones: una por cada propuesta y una más, de regalo, para la posición que sigue a la última.
 - La **regla de aceptación** recorre las propuestas en orden. Acepta mientras el grande esté de acuerdo; en el primer desacuerdo, tira esa propuesta y todas las que siguen, y en su lugar pone un token que sale del grande. Si acepta todas, agrega el token de regalo.
 
@@ -143,7 +144,7 @@ aceptados: 0.750   suma de min(p, q): 0.75
 Lo que sale sigue a \(p\), aunque las propuestas vinieron de \(q\), que estaba bastante lejos (70 % contra 50 % en «la»). El borrador malo no ensucia la respuesta: solo baja la aceptación. Aquí se acepta el 75 % de las veces, justo \(sum min(p, q)\) = 0.50 + 0.10 + 0.10 + 0.05.
 
 :::profundo «Dentro de la numérica del hardware»: cuándo sí cambia algo
-La igualdad es matemática. En una GPU, la pasada que verifica 4 tokens no hace las sumas en el mismo orden que 4 pasadas de un token, y con números de punto flotante el orden cambia los últimos dígitos. La documentación de vLLM lo dice: con tamaños de lote distintos puede haber variaciones en los *logprobs* (las probabilidades que el modelo le da a cada token). La de llama.cpp agrega que, con muestreo al azar, los resultados pueden diferir entre CPU, bibliotecas de cálculo (*backends*) y dispositivos aunque fijes la semilla; para igualdad exacta recomienda *greedy*. En la práctica, para el examen del despacho esto pesa lo mismo que cambiar de versión del servidor: nada que se note en la calidad, pero sí en una prueba que compare textos carácter por carácter.
+La igualdad es matemática. En una GPU, la pasada que verifica 4 tokens no hace las sumas en el mismo orden que 4 pasadas de un token, y con números de punto flotante el orden cambia los últimos dígitos. La documentación de vLLM lo dice: con tamaños de lote distintos puede haber variaciones en los *logprobs* (las probabilidades que el modelo le da a cada token). La de [[llama-cpp|llama.cpp]] agrega que, con muestreo al azar, los resultados pueden diferir entre CPU, bibliotecas de cálculo (*backends*) y dispositivos aunque fijes la semilla; para igualdad exacta recomienda *greedy*. En la práctica, para el examen del despacho esto pesa lo mismo que cambiar de versión del servidor: nada que se note en la calidad, pero sí en una prueba que compare textos carácter por carácter.
 
 Ojo con una excepción que sí cambia la distribución: vLLM ofrece variantes de verificación que **aceptan de más** a cambio de velocidad (la documentación marca su método `fly` como con pérdida). Si las usas, ya no es el mismo modelo y el examen se vuelve a correr.
 :::
@@ -254,11 +255,11 @@ En vez de un modelo aparte, se le agregan al grande unas piezas chicas que miran
 - **Medusa** (2024) le pone varias cabezas de decodificación, cada una adivina un token más adelante, y verifica las combinaciones como un árbol. Sus autores reportan más de 2.2× con las cabezas entrenadas sobre el modelo congelado.
 - **[[eagle|EAGLE]]** (Li y otros, 2024) entrena una capa chica que predice sobre las representaciones internas de la penúltima capa (*features*), no sobre tokens, y le pasa al borrador el token del paso siguiente para quitarle dudas. EAGLE-2 arma un árbol de candidatos que cambia según el contexto, usando la confianza del borrador. EAGLE-3 (2025) vuelve a predecir tokens directamente, junta features de varias capas y se entrena simulando cómo se va a usar.
 
-Las dos tienen el mismo precio: hay que **entrenarlas para cada modelo**. Un EAGLE de Llama no sirve para Qwen. Para Qwen3 32B hay al menos dos publicados: el de Red Hat (`RedHatAI/Qwen3-32B-speculator.eagle3`, Apache 2.0, entrenado con conversaciones generales de ShareGPT y UltraChat) y el de AngelSlim de Tencent (`AngelSlim/Qwen3-32B_eagle3`), los dos con mediciones publicadas. En Hugging Face hay otros de la comunidad, pero a noviembre de 2026 ni Qwen ni NVIDIA publican uno para Qwen3 32B.
+Las dos tienen el mismo precio: hay que **entrenarlas para cada modelo**. Un EAGLE de Llama no sirve para Qwen. Para Qwen3 32B hay al menos dos publicados: el de Red Hat (`RedHatAI/Qwen3-32B-speculator.eagle3`, [[apache-2|Apache 2.0]], entrenado con conversaciones generales de ShareGPT y UltraChat) y el de AngelSlim de Tencent (`AngelSlim/Qwen3-32B_eagle3`), los dos con mediciones publicadas. En Hugging Face hay otros de la comunidad, pero a noviembre de 2026 ni Qwen ni NVIDIA publican uno para Qwen3 32B.
 
 ### MTP: el modelo ya trae su borrador
 
-La predicción de varios tokens ([[mtp|MTP]], *multi-token prediction*) es primero una forma de **entrenar**: además del siguiente token, unos módulos extra aprenden a predecir los que siguen. DeepSeek-V3 la usa así, y al servir puede tirar esos módulos o usarlos de borrador. DeepSeek reporta que su segundo token predicho se acepta entre 85 % y 90 % de las veces, y que eso da ≈ 1.8 veces los tokens por segundo. Atina tanto porque viene del mismo entrenamiento que el modelo. Pero solo existe si el modelo lo trae: la model card de Qwen3 32B no menciona módulos MTP.
+La predicción de varios tokens ([[mtp|MTP]], *multi-token prediction*) es primero una forma de **entrenar**: además del siguiente token, unos módulos extra aprenden a predecir los que siguen. DeepSeek-V3 la usa así, y al servir puede tirar esos módulos o usarlos de borrador. DeepSeek reporta que su segundo token predicho se acepta entre 85 % y 90 % de las veces, y que eso da ≈ 1.8 veces los tokens por segundo. Atina tanto porque viene del mismo entrenamiento que el modelo. Pero solo existe si el modelo lo trae: la [[model-card|model card]] de Qwen3 32B no menciona módulos MTP.
 
 ### Prompt lookup: el borrador es tu propio prompt
 
@@ -287,7 +288,7 @@ La documentación de vLLM resume la diferencia: los métodos con modelo (EAGLE, 
 :::
 
 :::ojo
-Dos cosas que nadie ha medido para el despacho y que hay que medir antes de prometer: (1) los EAGLE-3 de Qwen3 32B se entrenaron sobre los pesos en BF16, y el despacho sirve el modelo en INT4 de [[awq|AWQ]]; si su tasa de aceptación se sostiene con el modelo cuantizado no está publicado. (2) Se entrenaron con conversaciones generales, no con escritos jurídicos en español. Las dos cosas pueden bajar \(α\). Se mide con el examen y con los registros del servidor, que reportan la aceptación.
+Dos cosas que nadie ha medido para el despacho y que hay que medir antes de prometer: (1) los EAGLE-3 de Qwen3 32B se entrenaron sobre los pesos en [[bf16|BF16]], y el despacho sirve el modelo en [[int4|INT4]] de [[awq|AWQ]]; si su tasa de aceptación se sostiene con el modelo cuantizado no está publicado. (2) Se entrenaron con conversaciones generales, no con escritos jurídicos en español. Las dos cosas pueden bajar \(α\). Se mide con el examen y con los registros del servidor, que reportan la aceptación.
 :::
 
 ## Cuándo deja de ayudar: el batch {When it stops helping: the batch}
@@ -333,7 +334,7 @@ Aceleración, \(S_{b}\) // \(E\) = 2.18, \(c\) = 0.05 | 2.18 × 40.3 ÷ (92.7 + 
 
 :::profundo Lo que se ha medido: la misma historia
 - **vLLM**, en su blog de octubre de 2024: mejoras grandes con pocas peticiones por segundo; con muchas, el cálculo extra frena a un sistema ya limitado por cálculo. Sus gráficas muestran respuestas **1.4×** y **1.8× más lentas** con Llama 3 70B en 4 H100 con carga alta. Su documentación actual lo resume: ayuda con cargas bajas a medianas, limitadas por memoria, y la ganancia depende del modelo, el tráfico, el hardware y el muestreo.
-- **EAGLE-3**, en SGLang: con un batch de 64 todavía da **1.38×** de [[throughput-de-tokens|throughput]] (tokens por segundo de toda la GPU). Menos que con una conversación, pero positivo.
+- **EAGLE-3**, en [[sglang|SGLang]]: con un batch de 64 todavía da **1.38×** de [[throughput-de-tokens|throughput]] (tokens por segundo de toda la GPU). Menos que con una conversación, pero positivo.
 - **MagicDec** (ICLR 2025) contradice la idea de que solo sirve con batches chicos, con el argumento de la cuenta del despacho: con secuencias largas el cuello es el KV cache, no los pesos, y un borrador que lee un KV cache recortado da hasta 2.51× con batches de 32 a 256 (con Llama 3.1 8B). El matiz es importante: es un borrador especial, para secuencias largas.
 - **TurboSpec** muestra que agregado sin cuidado puede empeorar el servicio, y propone ajustar cuánto se especula según el [[goodput|goodput]]. vLLM ya tiene una opción parecida: la especulación dinámica, que ajusta según la carga.
 :::
@@ -342,7 +343,7 @@ Aceleración, \(S_{b}\) // \(E\) = 2.18, \(c\) = 0.05 | 2.18 × 40.3 ÷ (92.7 + 
 El despacho tiene dos cosas a su favor: prompts largos (el KV cache pesa ≈ 13 GB por paso con 8 conversaciones, dos tercios de los pesos) y poca gente a la vez casi todo el día. 3,000 preguntas en 10 horas son 300 por hora, ≈ 0.083 por segundo; con ≈ 27 s por respuesta, la [[ley-de-little|ley de Little]] da 0.083 × 27 ≈ **2.25 conversaciones a la vez en promedio** en todo el despacho, menos de una por GPU. Solo en la hora pico llegan a ≈ 5.6. La mayor parte del día cada GPU atiende a una conversación o a ninguna: el escenario donde el truco rinde más.
 :::
 
-Una última cosa que el speculative decoding no arregla: el sizing del despacho. Su problema de fondo es el [[prefill|prefill]] de 6,000 tokens, que en una L40S tarda ≈ 2.2–2.4 s y ya rompe el objetivo de 2 s al primer token. Ese tiempo no cambia con ningún borrador. Por eso siguen siendo **3 L40S**, y el borrador, si se mide bien, es una mejora de la velocidad de escritura, no un ahorro de GPUs.
+Una última cosa que el speculative decoding no arregla: el [[sizing|sizing]] del despacho. Su problema de fondo es el [[prefill|prefill]] de 6,000 tokens, que en una L40S tarda ≈ 2.2–2.4 s y ya rompe el objetivo de 2 s al primer token. Ese tiempo no cambia con ningún borrador. Por eso siguen siendo **3 L40S**, y el borrador, si se mide bien, es una mejora de la velocidad de escritura, no un ahorro de GPUs.
 
 ## El expediente que no cabe {The case file that doesn't fit}
 
@@ -504,10 +505,10 @@ Cuatro de los 64 pares de RoPE en Qwen3 32B, con lo que les hace YaRN con factor
 
 ### Qwen3 32B: cómo se activa y cuándo no
 
-La model card de Qwen3 32B da la receta: en el `config.json`, o como opción del servidor, agregar `"rope_scaling": {"rope_type": "yarn", "factor": 4.0, "original_max_position_embeddings": 32768}`. En vLLM:
+La model card de Qwen3 32B da la receta: en el `config.json`, o como opción del servidor, agregar `"rope_scaling": {"rope_type": "yarn", "factor": 4.0, "original_max_position_embeddings": 32768}`. En vLLM 0.34.0, la opción `--rope-scaling` que todavía trae la card **ya no existe**: la documentación de vLLM manda usar `--hf-overrides` con `rope_parameters`, que además lleva el `rope_theta` del modelo:
 
 ```text
---rope-scaling '{"rope_type":"yarn","factor":4.0,"original_max_position_embeddings":32768}' --max-model-len 131072
+--hf-overrides '{"rope_parameters":{"rope_type":"yarn","factor":4.0,"original_max_position_embeddings":32768,"rope_theta":1000000}}' --max-model-len 131072
 ```
 
 Y da tres advertencias que vale la pena tomarse en serio:
@@ -593,7 +594,7 @@ Los resúmenes intermedios de 400 tokens son un supuesto del ejemplo; el decode 
 
 Y lo que pierde: **la vista de conjunto**. Si la cláusula de la página 3 dice que la penalización de la página 40 no aplica, ningún trozo ve las dos. El resumen final solo ve lo que cada resumen intermedio decidió contar.
 
-Para **preguntar** algo del expediente (no resumirlo entero) hay una tercera vía, la que el despacho ya usa en sus preguntas diarias: buscar los fragmentos que importan y dárselos al modelo, como sus 5 fragmentos de ≈ 1,000 tokens. Eso es [[rag|RAG]], y lo ve la lección «[RAG privado: embeddings y vector DB locales](/rag-privado/)».
+Para **preguntar** algo del expediente (no resumirlo entero) hay una tercera vía, la que el despacho ya usa en sus preguntas diarias: buscar los [[chunk|fragmentos]] que importan y dárselos al modelo, como sus 5 fragmentos de ≈ 1,000 tokens. Eso es [[rag|RAG]], y lo ve la lección «[RAG privado: embeddings y vector DB locales](/rag-privado/)».
 
 ## Errores comunes {Common mistakes}
 
@@ -607,7 +608,7 @@ Para **preguntar** algo del expediente (no resumirlo entero) hay una tercera ví
 
 ## En la vida real {In real life}
 
-**El despacho.** Qwen3 32B en INT4 de [[awq|AWQ]] en 3 L40S, con preguntas de ≈ 6,000 tokens y respuestas de ≈ 500. Casi todo el día hay ≈ 2.25 conversaciones a la vez en todo el despacho, menos de una por GPU: es el escenario donde el speculative decoding rinde. Con un EAGLE-3 de Qwen3 32B y una aceptación como la medida en resumen (\(α\) ≈ 0.6), la cuenta de techo da ≈ 1.9×: de ≈ 29 a ≈ 55 tokens por segundo con una conversación, y en el modelo simplificado sobrevive aun con las 8 conversaciones de diseño juntas en una GPU, porque sus prompts son largos. Las tres decisiones que salen de aquí: (1) **probar** el EAGLE-3 y el n-gram con el modelo en INT4 y con su examen, midiendo la aceptación y la velocidad con el tráfico real, antes de dejarlo prendido; (2) **no contar** con él para el TTFT ni para ahorrar GPUs: siguen siendo 3 L40S; (3) los **resúmenes de expedientes completos** (≈ 33–40 mil tokens) van en un servidor aparte, con YaRN factor 2 y tope de 65,536, en una fila de trabajos fuera de la hora pico, y se comparan contra map-reduce con preguntas de distintas páginas antes de elegir uno.
+**El despacho.** Qwen3 32B en INT4 de [[awq|AWQ]] en 3 L40S (la base del sizing; el [caso del despacho](/casos/despacho/) termina proponiendo 2 RTX PRO 6000 Server Edition si el piloto lo confirma), con preguntas de ≈ 6,000 tokens y respuestas de ≈ 500. Casi todo el día hay ≈ 2.25 conversaciones a la vez en todo el despacho, menos de una por GPU: es el escenario donde el speculative decoding rinde. Con un EAGLE-3 de Qwen3 32B y una aceptación como la medida en resumen (\(α\) ≈ 0.6), la cuenta de techo da ≈ 1.9×: de ≈ 29 a ≈ 55 tokens por segundo con una conversación, y en el modelo simplificado sobrevive aun con las 8 conversaciones de diseño juntas en una GPU, porque sus prompts son largos. Las tres decisiones que salen de aquí: (1) **probar** el EAGLE-3 y el n-gram con el modelo en INT4 y con su examen, midiendo la aceptación y la velocidad con el tráfico real, antes de dejarlo prendido; (2) **no contar** con él para el TTFT ni para ahorrar GPUs: siguen siendo 3 L40S; (3) los **resúmenes de expedientes completos** (≈ 33–40 mil tokens) van en un servidor aparte, con YaRN factor 2 y tope de 65,536, en una fila de trabajos fuera de la hora pico, y se comparan contra map-reduce con preguntas de distintas páginas antes de elegir uno.
 
 **Un asistente de código para un equipo de desarrollo.** Supuesto del ejemplo: los programadores piden cambios a un archivo que ya está en el prompt, y la respuesta es el archivo casi igual con unas líneas cambiadas. Es el caso ideal del [[prompt-lookup|prompt lookup]]: casi todo lo que el modelo escribe ya está en la entrada, así que las propuestas por n-gram se aceptan en tramos largos sin entrenar ningún borrador. Aquí conviene una \(γ\) más alta, porque cuando atina, atina en serie.
 
@@ -623,7 +624,7 @@ Para **preguntar** algo del expediente (no resumirlo entero) hay una tercera ví
 \(E = (1 − α^{γ+1}) ÷ (1 − α)\) = (1 − 0.7³) ÷ 0.3 = (1 − 0.343) ÷ 0.3 = 0.657 ÷ 0.3 ≈ **2.19 tokens**. El ciclo dura \(γ × c + 1\) = 2 × 0.05 + 1 = 1.1 pasos. \(S\) = 2.19 ÷ 1.1 ≈ **1.99×**.
 ? [facil] Un expediente corto tiene 30 páginas de 500 palabras. Con \(τ\) = 1.61, ¿cuántos tokens son? ¿Cabe en el tope de 8,192 del despacho? ¿Y en los 32,768 nativos de Qwen3 32B?
 \(n\) = 30 × 500 × 1.61 = **24,150 tokens**. Contra 8,192: 24,150 ÷ 8,192 ≈ 2.9 veces, **no cabe**. Contra 32,768 **sí cabe**, con ≈ 8,600 tokens de sobra para instrucciones y resumen: se puede resumir en una llamada subiendo el tope del servidor, sin YaRN.
-? [facil] ¿Cuánto KV cache ocupa ese expediente de 24,150 tokens en Qwen3 32B, con KV en BF16 y con KV en FP8?
+? [facil] ¿Cuánto KV cache ocupa ese expediente de 24,150 tokens en Qwen3 32B, con KV en BF16 y con KV en [[fp8|FP8]]?
 BF16: 24,150 × 262,144 bytes ≈ **6.33 GB**. FP8 (la mitad, 128 KiB por token): ≈ **3.17 GB**. Con los 21.88 GB libres de una L40S, en BF16 deja ≈ 15.5 GB para las demás, ≈ 9 conversaciones normales de 1.64 GB.
 ? [facil] ¿En cuál de estas tareas esperarías que el prompt lookup ayude más, y en cuál menos? (a) Resumir un contrato. (b) Escribir un correo de felicitación a un cliente. (c) Contestar «¿qué dice la cláusula 7?» con el contrato en el prompt.
 Más en **(c)**: la respuesta copia la cláusula casi palabra por palabra, así que los n-gramas del prompt atinan en tramos largos. Luego **(a)**: un resumen copia nombres, fechas, montos y citas, pero también parafrasea. Menos en **(b)**: el texto es nuevo y casi nada está en el prompt; las propuestas se rechazan y el truco no gana, aunque tampoco cuesta casi nada porque \(c\) ≈ 0.

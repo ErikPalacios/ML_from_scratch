@@ -20,7 +20,8 @@
       "termino": "Parámetro",
       "en": "parameter · weight",
       "corto": "Cada uno de los números internos de un modelo que el entrenamiento ajusta. Son sus «perillas».",
-      "largo": "Una combinación de valores de los parámetros hace que el modelo responda de una forma, y otra combinación, de otra. Entrenar es buscar la combinación con la que el modelo se equivoca menos. En inglés también se les dice *weights* (pesos).",
+      "largo": "Una combinación de valores de los parámetros hace que el modelo responda de una forma, y otra combinación, de otra. Entrenar es buscar la combinación con la que el modelo se equivoca menos. En inglés también se les dice *weights* (pesos). Un modelo de «8B» tiene ≈ 8 mil millones. En memoria ocupan parámetros × bytes por parámetro: 2 bytes cada uno en 16 bits. Al servir no cambian: se cargan una vez y cada token pasa por todos.",
+      "analogia": "Las perillas de una consola de sonido gigante: entrenar es girarlas hasta que la música suene bien; servir es usarlas así, ya acomodadas. Dónde se rompe: para tocar necesitas la consola entera, aunque una canción use unas perillas más que otras.",
       "ejemplo": "La ResNet-50 de Alba tiene unos 24.5 millones de parámetros con sus 500 categorías (25.6 millones en la versión original, de 1000).",
       "ver": [
         "modelo",
@@ -348,8 +349,8 @@
       "id": "fallback",
       "termino": "Fallback",
       "en": "fallback · plan B",
-      "corto": "Lo que hace el sistema cuando el modelo no responde a tiempo o falla: una respuesta más simple que no depende de él, para que la persona pueda seguir.",
-      "largo": "Todo lo que está en el [[camino-online]] falla alguna vez. El fallback convierte esa falla en una molestia chica en vez de una pantalla trabada: el sistema se degrada, pero no se cae. Va junto con un tiempo máximo de espera (*timeout*): pasado ese tiempo, se deja de esperar y se usa el plan B.",
+      "corto": "Lo que hace el sistema cuando el modelo no responde a tiempo o falla: un plan B que no depende de él (una respuesta más simple u otro modelo), para que la persona pueda seguir.",
+      "largo": "Todo lo que está en el [[camino-online]] falla alguna vez. El fallback convierte esa falla en una molestia chica en vez de una pantalla trabada: el sistema se degrada, pero no se cae. Va junto con un tiempo máximo de espera (*timeout*): pasado ese tiempo, se deja de esperar y se usa el plan B. Con modelos de lenguaje, el plan B suele ser otro modelo: si el pedido falla después de sus reintentos, el gateway manda la request a uno configurado como respaldo. Ese respaldo tiene que tener permiso de ver los datos; si no hay uno sano y permitido, un error honesto (503) es mejor que mandar la request a donde no debía ir.",
       "ejemplo": "En Alba, si la API no contesta en 300 ms, el marketplace le muestra a Ana el selector de categorías para elegirla a mano. En un sistema que detecta fraude en pagos con tarjeta, si el modelo no responde, deciden reglas fijas.",
       "ver": [
         "camino-online",

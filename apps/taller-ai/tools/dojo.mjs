@@ -148,15 +148,22 @@ function indiceConceptos(e, aqui) {
     ...e.practicas.flatMap((q) => q.conceptos.map((c) => [c.id, { termino: c.termino, url: `${aqui === q.url ? '' : q.url}#k-${c.id}` }]))]);
 }
 
-// «La teoría, en Sensei»: la lección de la estación y las que conviene leer antes (abren en otra pestaña).
+// «La teoría, en Sensei» (tronco) o «en IA Privada» (su rama): la lección de la estación, otras que la cubren y las que
+// conviene leer antes (abren en otra pestaña). Datos: content/sensei.json, generado por apps/trueml/sync.mjs.
 const fuera = (url) => `href="${esc(url)}" target="_blank" rel="noopener"`;
 function tarjetaSensei(x, num) {
   if (!x) return '';
+  const app = x.app || 'Sensei';
+  const intro = app === 'Sensei'
+    ? 'Sensei es el curso de teoría desde cero de TrueML. Su lección de esta estación explica el porqué de lo que aquí construyes; léela antes o vuelve a ella cuando algo no cierre.'
+    : `${esc(app)} es la app de TrueML para llevar modelos abiertos al hardware de una empresa. Sus lecciones explican el porqué de lo que aquí construyes, con los números del despacho; léelas antes o vuelve a ellas cuando algo no cierre.`;
   return `<div class="d-card d-sensei">
-    <h3>La teoría, en Sensei</h3>
-    <p class="d-txt">Sensei es el curso de teoría desde cero de TrueML. Su lección de esta estación explica el porqué de lo que aquí construyes; léela antes o vuelve a ella cuando algo no cierre.</p>
-    <a class="d-sensei-l" ${fuera(x.leccion.url)}><span class="d-lbl">Lección de la estación ${num}</span><b>${esc(x.leccion.titulo)}</b><span class="d-ir">Leer en Sensei ↗</span></a>
-    ${x.requisitos.length ? `<span class="d-lbl">Si te falta base, lee antes</span>
+    <h3>La teoría, en ${esc(app)}</h3>
+    <p class="d-txt">${intro}</p>
+    <a class="d-sensei-l" ${fuera(x.leccion.url)}><span class="d-lbl">Lección de la estación ${num}</span><b>${esc(x.leccion.titulo)}</b><span class="d-ir">Leer en ${esc(app)} ↗</span></a>
+    ${x.mas && x.mas.length ? `<span class="d-lbl">También en ${esc(app)}</span>
+    <div class="d-chips">${x.mas.map((r) => `<a ${fuera(r.url)}>${esc(r.titulo)} ↗</a>`).join('')}</div>` : ''}
+    ${x.requisitos.length ? `<span class="d-lbl">Si te falta base, lee antes${app === 'Sensei' ? '' : ' en Sensei'}</span>
     <div class="d-chips">${x.requisitos.map((r) => `<a ${fuera(r.url)}>${esc(r.titulo)} ↗</a>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -820,6 +827,7 @@ ${bloqueT(LB, `rama-${r.id}`)}
   ${titulo(`Qué es ${x.codigo || 'el caso'}`, 'el caso de referencia')}
   <p class="d-p"><strong>${esc(r.caso.nombre)}.</strong> ${esc(r.caso.resumen)}</p>
   ${r.cifras ? cifras(r.cifras) : ''}
+  ${r.teoria ? `<a class="d-card d-viene" href="${esc(r.teoria.url)}" target="_blank" rel="noopener"><span class="d-lbl">La teoría</span><h3>${esc(r.teoria.nombre)}</h3><p class="d-txt">${esc(r.teoria.texto)}</p><span class="d-ir">Abrir ${esc(r.teoria.nombre)} ↗</span></a>` : ''}
   ${r.cambia ? `<div class="d-card d-cambia"><h3>Lo que cambia contra clasificación de imágenes</h3><ul>${r.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
   ${r.sin_gpu ? `<div class="d-rama-sin"><span class="d-lbl">Sin rentar GPU</span><div class="d-rama-ruta">${r.sin_gpu.estaciones.map((n) => `<b>${n}</b>`).join('<i aria-hidden="true">→</i>')}</div><p class="d-txt">${esc(r.sin_gpu.texto)}</p></div>` : ''}
   <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «En el dojo».</p>

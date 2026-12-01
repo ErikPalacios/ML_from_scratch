@@ -4,22 +4,23 @@ en: Gateway, OpenAI-compatible API, authentication and multiple models
 subtitulo: Qué se pone delante de los servidores de modelos para que cada persona entre con su cuenta, nadie se coma la GPU de todos, haya varios modelos detrás y quede registro de quién preguntó qué, sin que el registro mismo se vuelva un riesgo.
 pregunta: vLLM ya corre en las 3 L40S. ¿Qué se pone delante para que 200 abogados (y las apps que vengan) entren con su cuenta del despacho, no se coma uno la GPU de todos, haya varios modelos detrás y quede registro de quién preguntó qué?
 sensei: apis, balanceo, identidad, privacidad, fallas-red
+dojo: gateway
 ---
 
 :::idea
-Un servidor de modelos sabe generar tokens, pero no sabe **quién** pide, **cuánto** le toca ni **a dónde** mandar cada pregunta. Eso lo hace un [[gateway-de-llm|gateway de LLMs]]: una sola puerta que habla la [[api-compatible-openai|API compatible con OpenAI]] por los dos lados, deja entrar a las personas con su cuenta de la organización ([[sso|SSO]]) y a las apps con su [[clave-de-api|clave]], les cobra **tokens** (no peticiones) de una [[cuota-de-tokens|cuota]] calculada con lo que de verdad da el servidor, reparte entre modelos y copias, y anota una fila por pregunta sin guardar el texto.
+Un servidor de modelos sabe generar [[token|tokens]], pero no sabe **quién** pide, **cuánto** le toca ni **a dónde** mandar cada pregunta. Eso lo hace un [[gateway-de-llm|gateway de LLMs]]: una sola puerta que habla la [[api-compatible-openai|API compatible con OpenAI]] por los dos lados, deja entrar a las personas con su cuenta de la organización ([[sso|SSO]]) y a las apps con su [[clave-de-api|clave]], les cobra **tokens** (no peticiones) de una [[cuota-de-tokens|cuota]] calculada con lo que de verdad da el servidor, reparte entre modelos y copias, y anota una fila por pregunta sin guardar el texto.
 :::
 
 ## Lo que falta delante de vLLM {What is missing in front of vLLM}
 
-Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un LLM sin que un solo documento salga de su red. Lo usarían **200 personas**, cada una ≈ 15 preguntas al día en un horario de 10 horas, con una hora pico de 2.5 veces el promedio. Cada pregunta lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y cinco fragmentos de expediente) y la respuesta ≈ 500. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]**, servido con [[vllm|vLLM]] en **3 GPUs L40S**, una copia del modelo en cada una. Su equipo de TI son 2 personas que saben de redes y de Windows. Y el despacho ya usa cuentas de Microsoft para el correo.
+Esta lección sigue a un ejemplo ficticio, **el despacho**: un despacho de abogados en la Ciudad de México que quiere preguntarle a sus 30,000 expedientes con un [[llm|LLM]] sin que un solo documento salga de su red. Lo usarían **200 personas**, cada una ≈ 15 preguntas al día en un horario de 10 horas, con una hora pico de 2.5 veces el promedio. Cada pregunta lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y cinco [[chunk|fragmentos]] de expediente) y la respuesta ≈ 500. El modelo es **Qwen3 32B en INT4 de [[awq|AWQ]]**, servido con [[vllm|vLLM]] en **3 [[gpu|GPUs]] L40S**, una copia del modelo en cada una. Su equipo de TI son 2 personas que saben de redes y de Windows. Y el despacho ya usa cuentas de Microsoft para el correo.
 
 Supón que vLLM ya arrancó en las tres GPUs. Cada una contesta en su puerto `8000`. ¿Qué pasa si el TI le da a cada abogado la dirección de una de ellas?
 
 - **Nadie sabe quién preguntó.** vLLM acepta una sola llave compartida (`--api-key`) o ninguna. Si un expediente aparece donde no debía, no hay forma de saber quién lo pegó.
 - **Uno se come la GPU de todos.** Un asociado con un script que manda la misma pregunta en un ciclo llena las conversaciones de una L40S; a los demás les toca fila.
 - **Hay que elegir a mano.** Cada persona apunta a una de las tres. Si esa se reinicia, se queda sin servicio aunque las otras dos estén libres.
-- **No hay un solo lugar para cambiar algo.** Si mañana se agrega un modelo chico para tareas rápidas, o uno de embeddings para buscar, hay que avisarle a cada app la dirección nueva.
+- **No hay un solo lugar para cambiar algo.** Si mañana se agrega un modelo chico para tareas rápidas, o uno de [[embedding|embeddings]] para buscar, hay que avisarle a cada app la dirección nueva.
 
 Lo que falta es una **puerta**. Antes de construirla, tres cosas que Sensei explica a fondo y aquí solo se recuerdan:
 
@@ -35,7 +36,7 @@ El camino de una pregunta del despacho. Toca cada caja para ver por qué está a
 
 ## La API compatible con OpenAI, de verdad {The OpenAI-compatible API, for real}
 
-Todo en el diagrama habla el mismo idioma: Open WebUI (la página de chat que usan los abogados, la ves a fondo más abajo) le habla al gateway como si el gateway fuera OpenAI, y el gateway le habla a cada [[vllm|vLLM]] igual. Ese idioma es la [[api-compatible-openai|API compatible con OpenAI]]: un conjunto de rutas HTTP con un JSON conocido. Las que importan son cuatro:
+Todo en el diagrama habla el mismo idioma: [[open-webui|Open WebUI]] (la página de chat que usan los abogados, la ves a fondo más abajo) le habla al gateway como si el gateway fuera OpenAI, y el gateway le habla a cada [[vllm|vLLM]] igual. Ese idioma es la [[api-compatible-openai|API compatible con OpenAI]]: un conjunto de rutas HTTP con un JSON conocido. Las que importan son cuatro:
 
 | Ruta | Para qué | En el despacho |
 |---|---|---|
@@ -230,7 +231,7 @@ Los 200 abogados no deberían tener otra contraseña. Ya tienen una cuenta de Mi
 ### Quién hace qué
 
 - **Microsoft [[entra-id|Entra ID]]** (antes Azure AD) es el directorio de cuentas del despacho en la nube de Microsoft. Cada organización tiene su *tenant*. Entra hace OIDC: comprueba contraseña y segundo factor y entrega ID tokens firmados.
-- **Open WebUI** es la interfaz de chat que usan los abogados (versión 0.13.5, del 25 de noviembre de 2026). Es la que recibe el ID token. Se conecta a cualquier servidor con la API compatible con OpenAI: en el despacho, a LiteLLM.
+- **Open WebUI** es la interfaz de chat que usan los abogados (versión 0.13.5, del 25 de noviembre de 2026). Es la que recibe el ID token. Se conecta a cualquier servidor con la API compatible con OpenAI: en el despacho, a [[litellm|LiteLLM]].
 - **LiteLLM** no ve a los abogados directamente: ve a Open WebUI, que entra con su propia clave y le dice qué persona pide (lo ves en la siguiente sección).
 
 :::profundo El SSO de LiteLLM es otro
@@ -362,7 +363,7 @@ La del tope contra la corta, en prefill // el prefill crece con \(t_{in}\) | 7,6
 = Con un límite de «4 requests por minuto», las tres pesan lo mismo. En tokens, la del tope cuesta 16 veces la corta y ocupa la GPU ≈ 26 veces más tiempo antes de su primer token.
 :::
 
-(La herramienta de sizing, que cuenta más cosas, da 2.38 s para la típica en vez de 2.17; la proporción es la misma.)
+(La herramienta de [[sizing|sizing]], que cuenta más cosas, da 2.38 s para la típica en vez de 2.17; la proporción es la misma.)
 
 :::profundo Los requests mienten sobre la carga
 Una segunda razón para contar tokens. Un script que manda 4 requests por minuto al tope pide 4 × 8,192 = 32,768 tokens por minuto. Una abogada que pregunta normal en la hora pico pide ≈ 406. Los dos «respetan» el mismo límite de 4 requests por minuto; uno pide 80 veces más.
@@ -397,7 +398,7 @@ Uso en la hora pico, \(u\) | 6,250 ÷ 7,200 | ≈ 86.8 %
 Las 3 L40S cubren el promedio de la hora pico, pero las 8 conversaciones de diseño a 20 tokens por segundo pedirían 4. La alternativa que el despacho cotiza, 2 RTX PRO 6000 Blackwell Server Edition, cambia \(n\) y \(c\) pero no el método ([Comprar hardware](/comprar-hardware/)).
 
 :::profundo Dos comprobaciones: Little, y por qué la salida
-La cuenta coincide con la [ley de Little](/concurrencia/) por otro camino: 0.21 preguntas por segundo × 25 s escribiendo ≈ 5.2 conversaciones a la vez, contra las 6 que sostienen las tres GPUs (la ficha cuenta los 27 s con el primer token y da 5.6: igual caben).
+La cuenta coincide con la [ley de Little](/concurrencia/) por otro camino: 0.21 preguntas por segundo × 25 s escribiendo ≈ 5.2 [[concurrencia|conversaciones a la vez]], contra las 6 que sostienen las tres GPUs (la ficha cuenta los 27 s con el primer token y da 5.6: igual caben).
 
 ¿Por qué repartir los tokens de **salida** y no los de entrada? Porque el decode es lo que se agota primero aquí: la entrada de la hora pico (75,000 tokens por minuto) usa ≈ 15 % de lo que el prefill de las 3 GPUs podría leer en un minuto (3 × 60 s ÷ 2.17 s × 6,000 ≈ 497,000 tokens, con la cuenta de arriba). El cuello del despacho son las conversaciones que se escriben a 20 tokens por segundo. LiteLLM cuenta por omisión tokens **totales** (entrada + salida); se puede cambiar con `token_rate_limit_type` a `output`. Si dejas el total, convierte la cuota de salida a total con la proporción de tus preguntas, como en la siguiente sección.
 :::
@@ -586,9 +587,9 @@ El prefijo `hosted_vllm/` le dice a LiteLLM que del otro lado hay un servidor [[
 Cada request va a una de las tres; cómo se elige importa más de lo que parece, por el prefix caching de cada copia.
 
 :::profundo Cómo elige la copia, y la afinidad
-**Cómo elige la copia.** LiteLLM tiene varias estrategias (`routing_strategy`). La que su documentación recomienda para producción es `simple-shuffle`: al azar, o con pesos si se le dan. `least-busy` manda a la copia con menos llamadas en curso. El reparto al azar es justo el peor caso de la simulación de [De requisitos a hardware](/requisitos-hardware/) (sección «La cola»): con 3 L40S, el p95 del primer token sale ≈ 4.2 s al azar y ≈ 3.3 s contando las peticiones abiertas (lo que hace `least-busy`), contra 2.38 s, el prefill solo, si el reparto va por turno o viendo la fila. Es una simulación y no una medición: el piloto mide el real. La basada en uso (`usage-based-routing`) la propia documentación la desaconseja en producción por su costo.
+**Cómo elige la copia.** LiteLLM tiene varias estrategias (`routing_strategy`). La que su documentación recomienda para producción es `simple-shuffle`: al azar, o con pesos si se le dan. `least-busy` manda a la copia con menos llamadas en curso (con más de un gateway, cada uno cuenta solo las suyas, salvo que compartan estado con Redis). El reparto al azar es justo el peor caso de la simulación de [De requisitos a hardware](/requisitos-hardware/) (sección «La cola»): con 3 L40S, el p95 del primer token sale ≈ 4.2 s al azar y ≈ 3.3 s contando las peticiones abiertas (lo que hace `least-busy`), contra 2.38 s, el prefill solo, si el reparto va por turno o viendo la fila. Es una simulación y no una medición: el piloto mide el real. La basada en uso (`usage-based-routing`) la propia documentación la desaconseja en producción por su costo.
 
-**Afinidad y prefix caching.** Cada copia de vLLM tiene su propio KV cache y su propio [[prefix-caching|prefix caching]]. La repregunta de una abogada empieza con los ≈ 6,000 tokens de su primera pregunta: si cae en la **misma** copia, esos bloques ya están calculados; si cae en otra, se recalculan (≈ 2.4 s). LiteLLM documenta una afinidad de sesión que manda una conversación a la copia que atendió su primera request. Para el despacho tiene sentido probarla; cuánto ahorra no está medido y lo dirá el piloto.
+**Afinidad y prefix caching.** Cada copia de vLLM tiene su propio [[kv-cache|KV cache]] y su propio [[prefix-caching|prefix caching]]. La repregunta de una abogada empieza con los ≈ 6,000 tokens de su primera pregunta: si cae en la **misma** copia, esos bloques ya están calculados; si cae en otra, se recalculan (≈ 2.4 s). LiteLLM documenta una afinidad de sesión que manda una conversación a la copia que atendió su primera request. Para el despacho tiene sentido probarla; cuánto ahorra no está medido y lo dirá el piloto.
 :::
 
 ### Reintentos, pausa y respaldo
@@ -650,7 +651,7 @@ Para un proyecto de IA privada, la licencia de cada pieza importa tanto como la 
 | LiteLLM proxy | 1.111.0 (25-nov-2026) | MIT, **menos** la carpeta `litellm/enterprise/`, que es propietaria | Gratis: claves virtuales, presupuestos y límites, panel, balanceo, spend logs. De pago: SSO del panel para más de 5 personas, audit logs, administradores por organización y por equipo, gestores de secretos, apagar logging por equipo. Saca varias versiones por semana: fija la versión |
 | Open WebUI | 0.13.5 (25-nov-2026) | BSD de 3 cláusulas **más** una cláusula de marca | Gratis de usar y desplegar; con más de 50 usuarios finales en 30 días no se puede quitar ni cambiar la marca «Open WebUI» sin permiso o licencia de pago. El despacho (200) la conserva |
 | nginx | 1.30.8, la estable (23-nov-2026) | BSD de 2 cláusulas | Candado HTTPS, filtro de rutas, límite por IP. No cuenta tokens ni conoce personas |
-| Envoy AI Gateway, hoy **Agent Router** | 1.3.0 (18-nov-2026) | Apache 2.0 | Sobre Kubernetes, con sus propios recursos; pesado para un TI de 2 sin Kubernetes |
+| Envoy AI Gateway, hoy **Agent Router** | 1.3.0 (18-nov-2026) | [[apache-2\|Apache 2.0]] | Sobre Kubernetes, con sus propios recursos; pesado para un TI de 2 sin Kubernetes |
 | Kong Gateway | 3.9.5 (19-nov-2026) | Apache 2.0 | Su repositorio abierto trae `ai-proxy`, con [[vllm\|vLLM]] como proveedor; el límite en tokens (*AI Rate Limiting Advanced*) es de su oferta de pago, «AI Gateway Enterprise» |
 | Portkey AI Gateway | 1.15.2 (12-ene-2026) | MIT | Ligero; avisa que su versión 2.0 junta lo «enterprise» en lo abierto |
 
@@ -718,7 +719,7 @@ Salida de la app: 30 × 50 = **1,500 tokens/min**, el 1,500 ÷ 7,200 ≈ **20.8 
 ? [reto] La startup del ejemplo tiene 4 clientes sobre un servidor con 7,200 tokens de salida por minuto. El cliente A paga el doble que los otros tres. Sus preguntas son de 2,000 tokens de entrada y 250 de salida; las de los demás, como las del despacho (6,000 y 500). ¿Qué `tpm_limit` en tokens totales le pones a cada cliente?
 Pesos 2 + 1 + 1 + 1 = 5. Salida: A = 7,200 × 2 ÷ 5 = **2,880 tokens/min**; B, C y D = 7,200 ÷ 5 = **1,440** cada uno. En tokens totales, cada uno con su proporción: A: 2,880 ÷ 250 × 2,250 = **25,920**; los otros: 1,440 ÷ 500 × 6,500 = **18,720** cada uno. A tiene más tokens totales sin tener «más servidor» de lo que paga: sus preguntas son más cortas de entrada. Si el gateway contara solo salida (`token_rate_limit_type: output`), bastaría poner 2,880 y 1,440.
 ? [reto] Un auditor pide al despacho «guardar todas las preguntas un año, por si acaso». Con lo que viste de la ley y del registro, ¿qué le contestas y qué propones en su lugar?
-Que «por si acaso» no es una finalidad: la ley pide que el tratamiento sea el necesario, adecuado y relevante para la finalidad avisada (art. 12), que no se reutilice para otra sin nuevo consentimiento (art. 11) y que se suprima cuando deje de ser necesario (art. 10). Además, un año de preguntas con fragmentos de expediente sería la copia más completa del secreto profesional del despacho, en un solo lugar. Propuesta: la fila sin texto (quién, cuándo, modelo, tokens, tiempos, cómo terminó, Id de request) durante 90 días, suficiente para cuotas, fallas y abusos; los chats de Open WebUI con su propia regla de acceso y plazo en el aviso de privacidad; y, si alguna finalidad concreta pidiera texto (por ejemplo, investigar una queja), guardarlo solo para esa conversación, con acceso limitado y fecha de borrado.
+Que «por si acaso» no es una finalidad: la ley pide que el tratamiento sea el necesario, adecuado y relevante para la finalidad avisada (art. 12), que no se reutilice para otra sin nuevo consentimiento (art. 11) y que se suprima cuando deje de ser necesario (art. 10). Además, un año de preguntas con fragmentos de expediente sería la copia más completa del [[secreto-profesional|secreto profesional]] del despacho, en un solo lugar. Propuesta: la fila sin texto (quién, cuándo, modelo, tokens, tiempos, cómo terminó, Id de request) durante 90 días, suficiente para cuotas, fallas y abusos; los chats de Open WebUI con su propia regla de acceso y plazo en el aviso de privacidad; y, si alguna finalidad concreta pidiera texto (por ejemplo, investigar una queja), guardarlo solo para esa conversación, con acceso limitado y fecha de borrado.
 :::
 
 ## Lo que sigue {What comes next} [extra]
@@ -733,7 +734,7 @@ Que «por si acaso» no es una finalidad: la ley pide que el tratamiento sea el 
 ## Palabras que vas a oír {Words you'll hear}
 
 :::conceptos
-gateway-de-llm api-compatible-openai chat-completions streaming-sse clave-de-api sso oidc entra-id rol-de-aplicacion limite-de-tasa cuota-de-tokens enrutamiento-de-modelos fallback registro-de-auditoria retencion-de-registros
+gateway-de-llm litellm open-webui api-compatible-openai chat-completions streaming-sse clave-de-api sso oidc entra-id rol-de-aplicacion limite-de-tasa cuota-de-tokens enrutamiento-de-modelos fallback registro-de-auditoria retencion-de-registros
 :::
 
 ## Chequeo {Check}

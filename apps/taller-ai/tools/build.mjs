@@ -35,7 +35,7 @@ const MAPA = JSON.parse(readFileSync(join(ROOT, 'content', 'mapa-c01.json'), 'ut
 const HOJA_RECORRIDO = 'https://hojas.trueml.app/recorrido/';
 // La teoría de cada estación en Sensei (lección y requisitos), generada por apps/trueml/sync.mjs.
 const SENSEI = JSON.parse(readFileSync(join(ROOT, 'content', 'sensei.json'), 'utf8'));
-// por línea y número («c01:7»): hoy Sensei enlaza solo las del tronco
+// por línea y número («c01:7»): Sensei enlaza las del tronco e IA Privada las de su rama («ia-privada:3»)
 const SENSEI_POR_EST = new Map(SENSEI.estaciones.map((x) => [`${x.linea || TRONCO.caso}:${x.num}`, x]));
 const SENSEI_TRONCO = new Map(SENSEI.estaciones.filter((x) => (x.linea || TRONCO.caso) === TRONCO.caso).map((x) => [x.num, x]));
 const ESTACIONES = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) => f.endsWith('.json')).sort().map((f) => {

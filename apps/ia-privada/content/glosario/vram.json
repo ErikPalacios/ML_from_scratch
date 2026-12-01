@@ -12,31 +12,19 @@
     },
     {
       "id": "vram",
-      "termino": "VRAM",
-      "en": "VRAM · GPU memory",
-      "corto": "La memoria que vive dentro de la tarjeta de la GPU. Todo lo que la GPU usa para calcular (los [[pesos]], el [[kv-cache|KV cache]] y lo que necesita el programa) tiene que caber ahí.",
-      "largo": "Es mucho más rápida que la RAM de la computadora, pero más chica y cara: de 16 GB en una T4 a 192 GB en una MI300X. Si lo que necesitas no cabe, el servidor no arranca o tiene que atender a menos personas a la vez. Por eso la primera pregunta al dimensionar es cuánta VRAM hace falta.",
-      "analogia": "La mesa de trabajo de un carpintero. Por rápido que sea, solo trabaja con lo que está sobre la mesa; lo que está en la bodega (el disco o la RAM) primero hay que traerlo, y eso es lento. **Dónde se rompe:** el carpintero puede ir y venir a la bodega; un LLM que no cabe en la VRAM, en la práctica, no sirve.",
+      "de_sensei": "vram",
       "ejemplo": "Una NVIDIA L4 tiene 24 GB; una H100 SXM, 80 GB.",
       "sensei": "cpu-gpu"
     },
     {
       "id": "pesos",
-      "termino": "Pesos (parámetros)",
-      "en": "weights · parameters",
-      "corto": "Los números que el modelo aprendió al entrenarse. Son lo que el modelo «sabe»; se cargan una vez en la [[vram|VRAM]] y no cambian mientras sirve.",
-      "largo": "Un modelo de «8B» tiene ≈ 8 mil millones de ellos. Lo que ocupan es parámetros × bytes por parámetro: en 16 bits, 2 bytes cada uno. Cada token que el modelo escribe pasa por todos, así que tienen que estar completos en la memoria de la GPU.",
-      "analogia": "Las perillas de una consola de sonido gigante, ya acomodadas. Entrenar es girarlas hasta que la música suene bien; servir es solo usarlas así. Para tocar necesitas la consola entera, aunque una canción use unas perillas más que otras.",
+      "de_sensei": "parametro",
       "ejemplo": "Llama 3.1 8B tiene 8,030,261,248 parámetros: en BF16 ocupan 8,030,261,248 × 2 ≈ 16.06 GB.",
       "sensei": "modelo"
     },
     {
       "id": "cuantizacion",
-      "termino": "Cuantización",
-      "en": "quantization",
-      "corto": "Guardar los [[pesos]] con menos bits (8 o 4 en vez de 16) para que ocupen menos memoria, a cambio de un poco de precisión.",
-      "largo": "Cada peso se redondea a uno de pocos valores posibles y se guarda como un entero chico más una [[escala-por-grupo|escala]] que dice cuánto vale cada escalón. Con 4 bits los pesos ocupan ≈ la cuarta parte que en 16. Cuánto se pierde en calidad depende del modelo y del método, y se mide con evals.",
-      "analogia": "Pasar una foto de millones de colores a una paleta de 16. Se ve casi igual y pesa mucho menos; con muy pocos colores, empiezas a notar los saltos. **Dónde se rompe:** en una foto lo juzgas a ojo; en un modelo, solo midiendo sus respuestas.",
+      "de_sensei": "cuantizacion",
       "ejemplo": "Qwen3 8B: ≈ 16.4 GB en BF16, ≈ 9.4 GB en FP8 y ≈ 6.1 GB en INT4 de AWQ.",
       "sensei": "numeros-maquina"
     },
@@ -62,21 +50,13 @@
     },
     {
       "id": "kv-cache",
-      "termino": "KV cache",
-      "en": "KV cache",
-      "corto": "La memoria donde el modelo guarda, para cada token de cada conversación activa, dos vectores ya calculados (la K y la V de la atención), para no recalcularlos en cada token nuevo.",
-      "largo": "Crece con cada token y con cada conversación, y vive en la [[vram|VRAM]] junto a los pesos. Por token ocupa \\(2 × L × g × d × b_{kv}\\) bytes: K y V, por cada bloque, por cada [[gqa|juego de K y V]], por los números de cada vector y sus bytes. Suele ser lo que decide cuántas personas atiende una GPU a la vez.",
-      "analogia": "Las notas que toma un mesero de cada mesa: no vuelve a preguntar todo lo que ya le dijeron. Cada mesa nueva y cada platillo más ocupan otra línea de su libreta, y la libreta tiene hojas contadas.",
+      "de_sensei": "kv-cache",
       "ejemplo": "Llama 3.1 8B: 2 × 32 × 8 × 128 × 2 bytes = 131,072 bytes = 128 KiB por token; una conversación de 8,192 tokens, 1 GiB.",
       "sensei": "llms"
     },
     {
       "id": "gqa",
-      "termino": "Juegos de K y V (GQA)",
-      "en": "grouped-query attention · KV heads",
-      "corto": "En cada bloque, la atención trabaja en varias cabezas a la vez. Con GQA, varias cabezas comparten un mismo juego de K y V, así que el [[kv-cache|KV cache]] guarda menos juegos (\\(g\\)) que cabezas.",
-      "largo": "Llama 3.1 8B tiene 32 cabezas pero solo 8 juegos de K y V: cada juego lo comparten 4 cabezas y el KV cache ocupa la cuarta parte. En el config.json del modelo el número de juegos es num_key_value_heads.",
-      "analogia": "Cuatro estudiantes que comparten un mismo juego de apuntes en vez de copiar cada quien el suyo: el librero se llena cuatro veces más despacio.",
+      "de_sensei": "gqa",
       "ejemplo": "Qwen3 30B-A3B usa solo 4 juegos por bloque: su KV cache por token (96 KiB) es más chico que el de Qwen3 8B (144 KiB), aunque el modelo es casi 4 veces más grande.",
       "sensei": "llms"
     },
@@ -92,6 +72,7 @@
     },
     {
       "id": "concurrencia",
+      "distinto_de_sensei": "concurrencia",
       "termino": "Conversaciones a la vez",
       "en": "concurrency · concurrent requests",
       "corto": "Cuántas conversaciones atiende el servidor en el mismo momento. Cada una tiene su propio [[kv-cache|KV cache]], así que la memoria crece con cada una; los [[pesos]] se comparten.",
@@ -111,13 +92,44 @@
     },
     {
       "id": "moe",
-      "termino": "Mixture of Experts (MoE)",
-      "en": "mixture of experts",
-      "corto": "Un modelo donde cada bloque tiene muchas redes chicas («expertos») y cada token usa solo unas pocas. Calcula como un modelo chico, pero en memoria tienen que estar **todos** los expertos.",
-      "largo": "Qwen3 30B-A3B tiene 128 expertos por bloque y cada token usa 8: según su ficha, 3.3 mil millones de parámetros activos por token, de 30.5 mil millones en total. Para la memoria cuenta el total; para la velocidad, más bien los activos. Esa diferencia la ves en la calculadora de velocidad.",
-      "analogia": "Un hospital con 128 especialistas en el edificio: a cada paciente lo ven solo 8, pero el edificio tiene que tener consultorio para los 128.",
+      "de_sensei": "moe",
       "ejemplo": "Qwen3 30B-A3B en BF16 ocupa ≈ 61 GB de pesos, como un modelo denso de 30B, aunque cada token haga las cuentas de uno de ≈ 3.3B.",
       "sensei": "llms"
+    },
+    {
+      "id": "llm",
+      "de_sensei": "llm",
+      "ejemplo": "Qwen3 32B, el modelo del despacho, es un LLM de ≈ 32 mil millones de parámetros."
+    },
+    {
+      "id": "token",
+      "de_sensei": "token",
+      "ejemplo": "Cada pregunta del despacho lleva ≈ 6,000 tokens de entrada (instrucciones, la pregunta y cinco fragmentos de expediente) y la respuesta ≈ 500."
+    },
+    {
+      "id": "gpu",
+      "de_sensei": "gpu",
+      "ejemplo": "El despacho sirve su modelo en 3 NVIDIA L40S de 48 GB de VRAM cada una."
+    },
+    {
+      "id": "bf16",
+      "de_sensei": "bf16",
+      "ejemplo": "Llama 3.1 8B en BF16: 8,030,261,248 parámetros × 2 bytes ≈ 16.06 GB de pesos."
+    },
+    {
+      "id": "fp8",
+      "de_sensei": "fp8",
+      "ejemplo": "Qwen3 8B ocupa ≈ 16.4 GB en BF16 y ≈ 9.4 GB en FP8."
+    },
+    {
+      "id": "int8",
+      "de_sensei": "int8",
+      "ejemplo": "Un modelo de 8 mil millones de parámetros en INT8 ocupa ≈ 8 GB de pesos, la mitad que en 16 bits."
+    },
+    {
+      "id": "int4",
+      "de_sensei": "int4",
+      "ejemplo": "Qwen3 32B en INT4 de AWQ, el modelo del despacho, pesa ≈ 19.3 GB: cabe en una L40S de 48 GB con lugar para el KV cache."
     }
   ]
 }

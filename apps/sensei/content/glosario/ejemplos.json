@@ -262,7 +262,7 @@
       "termino": "Kappa de Cohen",
       "en": "Cohen's kappa · κ",
       "corto": "Un número que mide qué tanto coinciden dos personas al etiquetar, descontando lo que coincidirían por puro azar. 1 es acuerdo perfecto; 0, lo mismo que el azar.",
-      "largo": "κ = (pₒ − pₑ) ÷ (1 − pₑ), donde pₒ es la fracción de ejemplos en que coincidieron y pₑ la que esperarías si cada quien etiquetara al azar con sus propias proporciones. Importa cuando una clase domina: dos personas que casi siempre dicen «bueno» coinciden mucho sin ponerse de acuerdo en lo difícil. Una escala muy citada (Landis y Koch, 1977) llama «moderado» a 0.41–0.60, «sustancial» a 0.61–0.80 y «casi perfecto» a más de 0.80. Con más de dos personas se usan parientes suyos, como la kappa de Fleiss.",
+      "largo": "κ = (pₒ − pₑ) ÷ (1 − pₑ), donde pₒ es la fracción de ejemplos en que coincidieron y pₑ la que esperarías si cada quien etiquetara al azar con sus propias proporciones. Importa cuando una clase domina: dos personas que casi siempre dicen «bueno» coinciden mucho sin ponerse de acuerdo en lo difícil. Una escala muy citada (Landis y Koch, 1977) llama «moderado» a 0.41–0.60, «sustancial» a 0.61–0.80 y «casi perfecto» a más de 0.80. Con más de dos personas se usan parientes suyos, como la kappa de Fleiss. Puede bajar de 0 (va de −1 a 1) si coinciden menos que el azar. La propuso Jacob Cohen en 1960. Como baja cuando casi todo es de una clase aunque el acuerdo crudo sea alto, se reporta junto con el porcentaje de acuerdo.",
       "ejemplo": "Dos inspectores de piezas en una fábrica coinciden en 970 de 1,000 piezas (97 %), pero casi todas son buenas y el azar ya daba 95.125 %: κ = (0.97 − 0.95125) ÷ (1 − 0.95125) ≈ 0.38.",
       "ver": [
         "etiquetado",
@@ -313,8 +313,9 @@
       "id": "golden-set",
       "termino": "Golden set",
       "en": "golden set",
-      "corto": "Un conjunto de evaluación de la mejor calidad: etiquetado con cuidado por personas, congelado y que jamás se usa para entrenar. Es la regla fija con la que se comparan los modelos.",
-      "largo": "Congelado quiere decir que no cambia: dos modelos de meses distintos se examinan con exactamente las mismas fotos, así que la diferencia es del modelo y no del examen. Si hay que cambiarlo (porque llegaron categorías nuevas), se hace una versión nueva y se vuelve a examinar ahí al modelo que está en producción. Cada dataset nuevo se revisa por [[funcion-hash|hash]] (una huella de cada foto) contra él, para que ninguna de sus fotos se cuele al entrenamiento.",
+      "corto": "Un conjunto de evaluación de la mejor calidad: ejemplos con su respuesta correcta, revisados con cuidado por personas que conocen la tarea, congelado y que jamás se usa para entrenar. Es la regla fija con la que se comparan los modelos y las versiones de un sistema.",
+      "largo": "Congelado quiere decir que no cambia: dos modelos de meses distintos se examinan con exactamente las mismas fotos, así que la diferencia es del modelo y no del examen. Si hay que cambiarlo (porque llegaron categorías nuevas), se hace una versión nueva y se vuelve a examinar ahí al modelo que está en producción. Cada dataset nuevo se revisa por [[funcion-hash|hash]] (una huella de cada foto) contra él, para que ninguna de sus fotos se cuele al entrenamiento. Para un sistema que contesta preguntas con documentos, cada caso trae la pregunta, la respuesta de referencia y dónde está la respuesta (documento y página). Tampoco va en el prompt ni en los ejemplos: si se cuela, el examen mide memoria y no calidad.",
+      "analogia": "El examen final que el profesor guarda bajo llave y aplica igual a cada generación. Dónde se rompe: los alumnos cambian cada año; aquí el que cambia es el sistema y el examen se queda, así que con el tiempo deja de parecerse a lo que la gente pregunta y hay que renovarlo con cuidado.",
       "ejemplo": "En Alba, el marketplace del curso: ≈ 50 mil imágenes, cada una etiquetada por dos personas, con al menos ≈ 50 por categoría y repartidas entre fotos de celular y de web. Cuesta ≈ US$5–10 mil, una sola vez.",
       "ver": [
         "test-set",

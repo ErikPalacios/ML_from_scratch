@@ -1,6 +1,6 @@
 {
   "nota": "Precios por token de APIs de LLMs para la calculadora de TCO. US$ por millón de tokens, precio estándar (sin lote ni caché), del nivel más bajo cuando el precio sube con el contexto. Cada precio trae su fecha y su fuente: cambian seguido, revísalos antes de cotizar. Es un archivo de IA Privada: no son especificaciones de GPU (esas solo van en gpus.json de Sensei).",
-  "actualizado": "2026-11-25",
+  "actualizado": "2026-12-01",
   "moneda": "USD",
   "apis": [
     {
@@ -108,10 +108,10 @@
       "tipo": "open-weight-hospedado",
       "usd_millon_entrada": 0.15,
       "usd_millon_salida": 0.6,
-      "nota": "La página muestra 0.15 como entrada (marcada «cached»), ambigua; la documentación de Together también lista 0.15/0.60. Sin valores de lote visibles.",
+      "nota": "La página de precios de Together (www.together.ai/pricing, vista el 2026-12-01) lista gpt-oss-120B en 0.15 de entrada y 0.60 de salida; la página de modelos serverless de la documentación que se citaba antes ya no lo lista. Sin valores de lote visibles.",
       "fuente": {
-        "url": "https://docs.together.ai/docs/serverless-models",
-        "consultado": "2026-11-25",
+        "url": "https://www.together.ai/pricing",
+        "consultado": "2026-12-01",
         "fuente_tipo": "oficial"
       }
     },
@@ -134,12 +134,12 @@
       "proveedor": "Groq",
       "modelo": "gpt-oss-120b",
       "tipo": "open-weight-hospedado",
-      "usd_millon_entrada": 0.15,
-      "usd_millon_salida": 0.6,
-      "nota": "Página de modelos de Groq; descuentos de lote/caché en páginas aparte, no verificados aquí.",
+      "usd_millon_entrada": 0.33,
+      "usd_millon_salida": 0.71,
+      "nota": "Página de modelos de Groq (0.33 de entrada y 0.71 de salida, vistos el 2026-12-01; el archivo traía 0.15/0.60, que no coincide con esa página); descuentos de lote/caché en páginas aparte, no verificados aquí.",
       "fuente": {
         "url": "https://console.groq.com/docs/models",
-        "consultado": "2026-11-25",
+        "consultado": "2026-12-01",
         "fuente_tipo": "oficial"
       }
     },
@@ -148,12 +148,12 @@
       "proveedor": "Groq",
       "modelo": "gpt-oss-20b",
       "tipo": "open-weight-hospedado",
-      "usd_millon_entrada": 0.075,
-      "usd_millon_salida": 0.3,
-      "nota": "Descuentos de lote/caché en páginas aparte, no verificados aquí.",
+      "usd_millon_entrada": 0.17,
+      "usd_millon_salida": 0.36,
+      "nota": "Página de modelos de Groq (0.17 de entrada y 0.36 de salida, vistos el 2026-12-01; el archivo traía 0.075/0.30, que no coincide con esa página); descuentos de lote/caché en páginas aparte, no verificados aquí.",
       "fuente": {
         "url": "https://console.groq.com/docs/models",
-        "consultado": "2026-11-25",
+        "consultado": "2026-12-01",
         "fuente_tipo": "oficial"
       }
     },

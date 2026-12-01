@@ -2,10 +2,7 @@
  "terminos": [
   {
    "id": "intensidad-aritmetica",
-   "termino": "Intensidad aritmética",
-   "en": "arithmetic intensity",
-   "corto": "Cuántas operaciones (FLOPs) hace un cálculo por cada byte que lee o escribe en la memoria.",
-   "largo": "Es propiedad del cálculo, no de la máquina. Se compara con el punto de quiebre de la GPU (pico de FLOPS ÷ [[ancho-de-banda|ancho de banda]]): si es menor, el cálculo está [[memory-bound|limitado por memoria]] (*memory-bound*). En el [[decode|decode]], cada peso leído da 2 FLOPs por conversación del [[batch|batch]], así que la intensidad crece con el batch; el [[kv-cache|KV cache]] de cada conversación, que no se comparte, la frena.",
+   "de_sensei": "intensidad-aritmetica",
    "ejemplo": "Qwen3 32B en INT4 con 1 conversación: 65.5 GFLOPs ÷ 20.96 GB ≈ 3.1 FLOPs por byte. El quiebre de la L40S es ≈ 419.",
    "ver": [
     "batching-continuo",
@@ -111,10 +108,7 @@
   },
   {
    "id": "prefix-caching",
-   "termino": "Prefix caching",
-   "en": "prefix caching, automatic prefix caching (APC)",
-   "corto": "Reutilizar los bloques de KV cache de un inicio de prompt que ya se calculó, en vez de volver a calcularlo y guardarlo para cada petición.",
-   "largo": "Cada bloque lleno se identifica con un hash de sus tokens y de todos los anteriores; si una petición nueva empieza igual, apunta a esos bloques y se salta su [[prefill|prefill]]. vLLM lo trae prendido por omisión y solo guarda bloques llenos. SGLang lo hace con un árbol (RadixAttention).",
+   "de_sensei": "prefix-caching",
    "ejemplo": "Las ≈ 400 tokens de instrucciones del despacho son 25 bloques de 16: cada pregunta nueva se ahorra su [[prefill|prefill]] y ≈ 105 MB de KV cache.",
    "ver": [
     "pagedattention",
