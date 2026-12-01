@@ -29,7 +29,7 @@ from mundo.comun import (BASE, CALIFICACIONES, CATALOGO, CORRIDAS, GATEWAY_ENV, 
                          MODELO_DE, MOTORES, PG, PIEZAS, RAG_ENV, SALIDAS, TOKENS, VIGENTE, ZONA, escucha, gateway_url, gw, leer_env, leer_json,
                          leer_jsonl, maestra, mensaje, modelos_faltantes, motor_vivo, motores_env, peticion, version_llama, vigente)
 
-TOPE_DESPACHO = 0.10       # el tope del kit (criterio de la lección; la ficha del despacho calibra por κ): el juez aprueba a lo más 10 % de lo que las personas reprobaron
+TOPE_KIT = 0.10            # el tope del kit (criterio de la lección; la ficha del despacho calibra por κ): el juez aprueba a lo más 10 % de lo que las personas reprobaron
 TOPE_EXCEPCION = 0.20      # lo más que puede aflojar la excepción escrita del dojo
 REGLAS_GATE = ["comparable", "sin_cache", "juez", "permisos", "red", "modelo", "citas", "recall", "exactitud"]
 PREGUNTA = ("G-001", "ana.ruiz@marketplace.test", "¿En qué horario atiende soporte por teléfono?")
@@ -280,8 +280,8 @@ def check_juez() -> str:
 
 def check_calibracion() -> str:
     c = cfg()["juez"]
-    exige(abs(float(c["falso_pase_max"]) - TOPE_DESPACHO) < 1e-9,
-          f"config.yaml: juez.falso_pase_max = {c['falso_pase_max']}: el tope del despacho es {TOPE_DESPACHO} y no se toca (si el juez no llega, se escribe una excepción)")
+    exige(abs(float(c["falso_pase_max"]) - TOPE_KIT) < 1e-9,
+          f"config.yaml: juez.falso_pase_max = {c['falso_pase_max']}: el tope del kit es {TOPE_KIT} y no se toca (si el juez no llega, se escribe una excepción)")
     cal = leer_json(CORRIDAS / "calibracion.json")
     exige(cal, "falta corridas/calibracion.json: python mundo/red.py correr -- python pipeline/juez_despacho.py calibrar (paso 2)")
     exige(cal["n"] == 68 and cal["juez"].get("gateway") == "juez" and cal["juez"].get("sha256"),
@@ -295,7 +295,7 @@ def check_calibracion() -> str:
         exige(len(str(exc.get("motivo", "")).strip()) >= 40, "juez.excepcion_dojo necesita su motivo escrito (por qué, y qué haría el despacho)")
         exige(float(exc.get("falso_pase_max", 1)) <= TOPE_EXCEPCION, f"juez.excepcion_dojo.falso_pase_max = {exc.get('falso_pase_max')}: a lo más {TOPE_EXCEPCION}")
         exige(cal["falso_pase"] <= float(exc["falso_pase_max"]) and cal["kappa"] >= c["kappa_min"], "ni con la excepción del dojo alcanza: el gate bloquea")
-        como = f"no llega al tope del despacho: sigue con la excepción escrita (≤ {float(exc['falso_pase_max']):.0%})"
+        como = f"no llega al tope del kit: sigue con la excepción escrita (≤ {float(exc['falso_pase_max']):.0%})"
     j = leer_json(CORRIDAS / BASE / "juicio.json") or {}
     exige(j.get("juez") == cal["juez"], f"corridas/{BASE} la calificó {j.get('juez', {}).get('modelo')} {'(directo)' if 'gateway' not in j.get('juez', {}) else ''}: "
           f"recalifícala con el juez del despacho (python mundo/red.py correr -- python pipeline/juez_despacho.py recalificar {BASE})")

@@ -102,7 +102,7 @@ print(f"dojo: {c['falso_pase_k']} de {c['reprobadas']} reprobadas → falso pase
 for k in (0, 1, 2):
     n = next(n for n in range(5, 2000) if wilson(k, n)[1] <= 0.10)
     print(f"  para que la cota de arriba (Wilson 95 %) baje de 10 % con {k} falso(s) pase(s): ≥ {n} reprobadas")
-print("despacho (supuesto de la ficha: 100 respuestas calificadas por 2 abogados; si ≈ 28 % se reprueban, como aquí 19 de 68): ≈ 28 reprobadas")
+print("con las 100 respuestas que califican los abogados en el despacho (la ficha decide por κ; aquí, con la regla del kit; si ≈ 28 % se reprueban, como aquí 19 de 68): ≈ 28 reprobadas")
 for k in (0, 1, 2, 3):
     lo, hi = wilson(k, 28); print(f"  {k} de 28 → {k / 28:.1%} (Wilson 95 %: {lo:.1%} a {hi:.1%})")
 EOF

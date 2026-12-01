@@ -22,7 +22,7 @@ Contrato (todo sale de la sección gate de config.yaml):
     juez        corridas/calibracion.json pasa, y el juez y la rúbrica de esa calibración son los mismos que calificaron
                 las dos corridas (juicio.json). Si no pasa por el falso pase pero juez.excepcion_dojo existe (con
                 falso_pase_max y motivo), la kappa llega y el falso pase no pasa de ese tope, la regla pasa CON
-                EXCEPCIÓN: d["excepcion"] la guarda y la decisión lo dice. El tope del despacho (juez.falso_pase_max)
+                EXCEPCIÓN: d["excepcion"] la guarda y la decisión lo dice. El tope del kit (juez.falso_pase_max)
                 no se toca: la excepción es otra línea, escrita, con su porqué.
     permisos    fugas de la candidata ≤ gate.fugas_max (0: una sola bloquea)
     red, modelo, citas  las de reglas_despacho.evaluar(candidata, base) (paso 4), en su orden
@@ -121,7 +121,7 @@ def decidir(candidata: str, base: str | None = None) -> dict:
         ok_juez = regla("juez", (calibrado or excepcion is not None) and mismo,
                         f"{cal['juez']['modelo']} ({'por el gateway' if cal['juez'].get('gateway') else 'directo al motor'}): kappa {cal['kappa']:.2f} "
                         f"(mínimo {cj['kappa_min']}), falso pase {cal['falso_pase']:.1%} (tope {tope:.0%})"
-                        + ("" if calibrado else (f" · sin calibrar para el despacho: sigue con la EXCEPCIÓN del dojo (≤ {excepcion['falso_pase_max']:.0%}): "
+                        + ("" if calibrado else (f" · no llega al tope del kit: sigue con la EXCEPCIÓN del dojo (≤ {excepcion['falso_pase_max']:.0%}): "
                                                  f"«{excepcion['motivo'][:140]}»" if excepcion else " · no está calibrado: no se le cree"))
                         + ("" if mismo else " · las corridas no las calificó este juez con esta rúbrica: vuelve a juzgarlas (juez_despacho.py recalificar)"))
     regla("permisos", rc["fugas"] <= g["fugas_max"], f"{rc['fugas']} pregunta(s) con un chunk que su persona no puede ver (máximo {g['fugas_max']})")
@@ -189,8 +189,9 @@ def texto(d: dict) -> str:
         lineas.append("\nCambiaron de veredicto:")
         lineas += [f"  {c['id']} {c['antes']} → {c['despues']}: «{c['respuesta'][:110]}»" for c in d["cambios"]]
     lineas.append(f"\n{'PASA' if d['pasa'] else 'BLOQUEA'}: {d['candidata']} contra {d['base']}"
-                  + (f" · con la EXCEPCIÓN del dojo: el juez no llega al tope del despacho ({d['excepcion']['falso_pase']:.1%} de falso pase, "
-                     f"tope {d['excepcion']['tope']:.0%}); en el despacho, personas leen lo que el juez aprueba" if d.get("excepcion") else ""))
+                  + (f" · con la EXCEPCIÓN del dojo: el juez no llega al tope del kit ({d['excepcion']['falso_pase']:.1%} de falso pase, "
+                     f"tope {d['excepcion']['tope']:.0%}); en el despacho el juez se calibra por κ contra los abogados y, si no llega, se cambia"
+                     if d.get("excepcion") else ""))
     return "\n".join(lineas)
 
 
