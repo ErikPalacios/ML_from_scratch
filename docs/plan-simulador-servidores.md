@@ -1,6 +1,6 @@
 # Plan: simulador de servidores de IA
 
-Versión 2 del 2026-12-02. Junta el borrador con la crítica que le hizo Fable 5.2 ese mismo día, aplicada completa a pedido del usuario. Las decisiones abiertas están en la sección 10.
+Versión 2 del 2026-12-02. Junta el borrador con la crítica que le hizo Fable 5.2 ese mismo día, aplicada completa a pedido del usuario, y las decisiones que el usuario tomó después (sección 11): se llama **«Arma tu servidor»**, es una **app aparte que cobra** como How Its Wired (sección 6), lleva inglés al final y la Ronda espera a que termine el simulador.
 
 Marcas en las cifras: **[web]** verificado en la web el 2026-12-02 · **[repo]** sale de la app · **[cuenta]** calculado con las fórmulas de la app · **[por verificar]** todavía no se confirma.
 
@@ -25,6 +25,8 @@ Cada unidad es un **reto** (no «lección»: esa palabra ya es otra cosa en IA P
 
 **Por qué funciona aquí:** lo difícil de How Its Wired es la física. Nosotros ya tenemos buena parte hecha y revisada, en las calculadoras de IA Privada (VRAM, velocidad, sizing, offload, circuito, comunicación entre GPUs, TCO), en `gpus.json` y `equipos.json`, y en las fichas de los 6 casos. Lo que falta (el tiempo, el calor, el breaker, el UPS) se modela aparte y se dice (sección 4).
 
+**Dónde vive:** una app aparte con su subdominio (por ejemplo `arma.trueml.app`, decisión 11.1), no una sección de IA Privada. IA Privada es gratis y se queda gratis; mezclar retos de pago dentro de un curso gratuito confunde, y el cobro necesita cuentas y un servidor que las apps estáticas no tienen. Los datos y las fórmulas no se copian a mano: `apps/trueml/sync.mjs` ya copia `gpus.json` y `equipos.json` a cada app, y se extiende para copiar también las calculadoras y las fichas de los casos. Cada reto enlaza su lección en IA Privada, y cada lección enlaza su reto.
+
 ## 2. Lo que aprendimos de How Its Wired
 
 Revisado en el navegador el 2026-12-02 **[web]**:
@@ -35,7 +37,11 @@ Revisado en el navegador el 2026-12-02 **[web]**:
 - En celular el canvas mide **375 × 260 px** y nada queda fijo al deslizar. Ahí caben 5–7 piezas gordas, no un rack completo. Con viewport de celular, el banco tardó más de 4 s en pintar (era emulación; hay que medirlo en un teléfono real).
 - Antecedente parecido: PC Anatomy (three.js, septiembre de 2026). Lo primero que le pidieron fue un modo de armado **[web]**.
 
-**Lo que no copiamos:** el cobro (TrueML es gratis, con Ko-fi), el framework (seguimos con JS sin framework) ni su contenido.
+- El cobro: las lecciones 1 y 2 son gratis y sin cuenta; las 37 se desbloquean con un pago único de US$5, o US$10 con el pase que incluye su otro curso. La compra queda ligada a una cuenta de Google y sirve en cualquier dispositivo; el progreso se guarda en el navegador.
+
+**Lo que copiamos además de la forma:** el modelo de cobro (sección 6).
+
+**Lo que no copiamos:** el framework (seguimos con JS sin framework) ni su contenido.
 
 **Nuestra experiencia en 3D interactivo es cero.** `apps/video-portada/personaje/hamster-3d.html` es un cuadro fijo cargado desde CDN, sin bucle, clics ni cámara. El plan cuenta con eso: el 3D llega en la fase 2, después de que el motor y el flujo ya valen solos.
 
@@ -106,7 +112,7 @@ Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/ba
 | Jetson Orin Nano Super | 8 GB, 102 GB/s, modos de 7, 15 y 25 W, 67 TOPS INT8 con sparsity (33 densos), 17 TFLOPS FP16, US$249, microSD por omisión y dos M.2. Medido por NVIDIA con MLC en INT4: Llama 3.2 3B 43.07 tok/s, Llama 3.1 8B 19.14, Gemma 2 9B 9.21. El kit original tenía 68 GB/s: los modos de energía cambian relojes, no solo watts. | **[web]** |
 | Jetson AGX Orin 64 GB | 204.8 GB/s, 15–60 W, 275 TOPS (INT8 con sparsity, GPU más DLA), kit ≈ US$1,999 (listado sin fecha). Generación anterior. | **[web]**; FP16 denso **[por verificar]** |
 | Jetson AGX Thor | 128 GB, 273 GB/s, 40–130 W, 2,070 TFLOPS FP4 con sparsity, US$3,499. La T4000: 64 GB, 40–70 W. | **[web]**; disponibilidad de la T4000 **[por verificar]** |
-| RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W. | **[web]**; la de laptop **[por verificar]**; cuál tiene el usuario, decisión 10.3 |
+| RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W. | **[web]**; la de laptop **[por verificar]**; cuál tiene el usuario, decisión 11.6 |
 | RTX 3060 12 GB | — | **[por verificar]** |
 | Rack NVL72 | «NVL72» nombra tres generaciones: GB200 (≈ 120 kW), GB300 y Vera Rubin (antes NVL144; NVIDIA no publica la potencia del rack, terceros dicen 120–230 kW). Se nombra siempre la generación. | **[web]** |
 
@@ -162,7 +168,7 @@ El simulador no inventa un cuarto. Porta la cola de la lección y el paso de `vl
 
 - **three empaquetado y fijado.** La 0.170.0 trae `three.module.min.js` de 692 KB; la 0.187.0 ya no trae minificados (`three.core.js` 1.47 MB + `three.module.js` 0.66 MB) **[web, jsDelivr]**. IA Privada se despliega con `installCommand: ""` **[repo]**. Así que se empaqueta y minifica una vez en local, solo con lo que se usa, y se guarda en `vendor/` con versión y hash.
 - **Service worker:** hoy `addAll(CORE)` guarda todo al instalar y lo vuelve a bajar en cada deploy **[repo]**. three va en su propia caché, con la versión como llave, y se guarda al primer uso del simulador.
-- **Una página estática por reto**, no `?leccion=`. El estado va en la URL, validado por el build como ya se validan los enlaces a herramientas.
+- **Una página estática por reto**, no `?leccion=`. El estado va en la URL, validado por el build como ya se validan los enlaces a herramientas. En los retos de pago, la página trae la portada, el objetivo y el SVG inicial (para que se vea qué hay y para los buscadores); los datos del reto llegan del servidor después de revisar la compra (sección 6).
 - **Bancos contra retos:** el banco es una plantilla de escena en código (≈ 6 en total); el reto son datos (cámara, piezas visibles, controles, metas, fallas, textos).
 - **Celular:** el límite es la legibilidad, no los fps.
   - Cámara fija por reto, con botones frente / atrás / arriba.
@@ -175,17 +181,53 @@ El simulador no inventa un cuarto. Porta la cola de la lección y el paso de `vl
 - **Español e inglés desde los datos.** Es la pieza de TrueML con menos texto y más alcance; 120 V y 15 A en Estados Unidos es el mismo problema.
 - **Extras:** «mide tu máquina» (escribes tus tok/s y el simulador calcula tu eficiencia) y el sonido de los ventiladores, opcional.
 
-## 6. Fases
+## 6. Cobro
+
+El usuario quiere cobrar como How Its Wired. El diseño lo prevé desde la fase 1, pero el cobro se prende hasta la fase 5, cuando ya hay algo que vender (el servidor del despacho, el cuarto y los retos de los 6 casos).
+
+### El modelo
+
+- **Gratis y sin cuenta:** los dos primeros retos, «Hazle una pregunta» y «Enchúfalo». Son la demo, y se publican en cuanto existen (fases 1–2).
+- **De pago:** el resto, con un **pago único** que desbloquea todo para siempre, sin suscripción. How Its Wired cobra US$5; el precio y si hay precio en pesos son la decisión 11.2.
+- **Curso de la universidad:** códigos de acceso para los alumnos (decisión 11.4).
+- La teoría sigue gratis en IA Privada. Lo que se vende es la práctica interactiva.
+
+### Cómo funciona por dentro
+
+- **Cuenta con Google** (como How Its Wired): la compra queda ligada a la cuenta y sirve en cualquier dispositivo. El progreso se guarda en el navegador.
+- **Una Vercel Function** revisa la sesión y entrega los datos de los retos de pago. Hay precedente en el tablero: Upstash Redis, una sola función y una cookie de sesión firmada con HMAC.
+- **El procesador de pago** avisa por webhook cuando alguien paga, y la función marca la compra.
+- **Sin conexión:** después de desbloquear, el service worker guarda los retos comprados.
+- **Es un candado de cortesía**, como en cualquier curso web: quien paga no pierde nada, y quien quiera copiar los datos podrá. No se gasta en DRM.
+
+### Lo que le toca al usuario antes de la fase 5
+
+Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace falta:
+
+1. **Procesador de pago** (decisión 11.3). Dos caminos, ya anotados en `docs/plan-lanzamiento.md`:
+   - **Stripe México**: tarjetas, OXXO y SPEI; conviene si casi todo el público es de México.
+   - **Un merchant of record** (Lemon Squeezy, Paddle u otro): vende a tu nombre y cobra los impuestos del comprador extranjero; conviene si el inglés va a traer compradores de otros países.
+
+   Comisiones y condiciones **[por verificar]** antes de elegir.
+2. **Contador:** los ingresos se declaran ante el SAT (por ejemplo, RESICO o actividad empresarial), y conviene saber si hay que facturar.
+3. **Aviso de privacidad y términos** (LFPDPPP): Claude escribe el borrador; lo revisa el contador o un abogado.
+4. **Vercel Pro** (≈ US$20 al mes **[por verificar]**): el plan Hobby es solo para uso no comercial.
+5. **La marca:** una empresa estadounidense de cobranza tiene registrada TRUEML en EE. UU. Vender software con ese nombre, y más en inglés, sube el riesgo. Por eso el producto se llama «Arma tu servidor» y TrueML aparece como el sello educativo. Antes de vender en inglés, conviene una opinión de un abogado de marcas.
+
+**Nota:** `docs/plan-lanzamiento.md` puso condiciones para empezar a cobrar (500 visitantes semanales y 20 personas pidiendo algo de pago). Aquí el cobro va desde el diseño, pero las visitas de los retos gratis de las fases 1–4 sirven para revisar esas condiciones antes de prenderlo.
+
+## 7. Fases
 
 | Fase | Qué | Termina con |
 |---|---|---|
 | 1 | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D |
 | 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
-| 3 | El servidor del despacho completo | Sus retos en vivo |
+| 3 | El servidor del despacho completo | Sus retos en vivo (todavía gratis) |
 | 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
-| 5 | Tu compu y la memoria unificada, junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
-| 6 | La workstation y la visita a la escala | La escalera completa |
-| 7 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas |
+| 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
+| 6 | Tu compu y la memoria unificada, junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
+| 7 | La workstation y la visita a la escala | La escalera completa |
+| 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda |
 
 Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
@@ -207,7 +249,7 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
 **Estimación** (opinión de la crítica, sin medir): las fases de código anteriores costaron 16–20 % del límite de 5 horas y 1–2 puntos semanales; con investigación, ≈ 46 % y hasta 6 **[repo]**. Las fases 1–2 juntas, 4–8 puntos semanales; cada escalón, 3–6.
 
-## 7. Ronda de Diseño: diagrama vivo, no isométrico
+## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
 
@@ -218,9 +260,9 @@ Lo que la haría útil para entrevistas:
 - **El cuello de botella tiene que moverse.** Hace falta la capacidad por tramo, sacada de los bloques `calc` del caso: la CPU del gateway, el tensor de 602 KB en la red, el batch en la GPU.
 - **Fenómenos dinámicos que el texto explica mal:** la espera del batching contra el p99, el retraso del autoscaler y el arranque en frío, los reintentos que amplifican la carga, el canary con rollback.
 
-**Cuándo:** el prototipo de C01 puede ir en cuanto exista el motor (después de la fase 1), antes de cualquier escalón 3D, calibrado con las mediciones del tronco C01 del Dojo. Si funciona, un plan aparte para los 15 casos, y el motor se mueve a `apps/trueml/` para que ambas apps lo compartan.
+**Cuándo (decidido el 2026-12-02):** al terminar el simulador, después de la fase 8. El prototipo es el C01, calibrado con las mediciones del tronco C01 del Dojo. Si funciona, un plan aparte para los 15 casos, y el motor se mueve a `apps/trueml/` para que las dos apps lo compartan.
 
-## 8. Riesgos
+## 9. Riesgos
 
 - **La legibilidad a 375 px**: un rack con UPS, PDU, switch y NAS no cabe en 375 × 260. Cámara por reto y una sola capa a la vez.
 - **Modelos que enseñan algo falso**: los nuevos (calor, breaker, UPS, carga de pesos) se dicen como simplificación, con banda, y se calibran contra datos publicados.
@@ -229,7 +271,7 @@ Lo que la haría útil para entrevistas:
 - **Seguridad**: cada reto eléctrico avisa que la instalación la hace un electricista certificado.
 - **Experiencia cero en 3D interactivo**: por eso el 3D llega en la fase 2 y con criterios para pararlo.
 
-## 9. Qué se reutiliza
+## 10. Qué se reutiliza
 
 - Las calculadoras de IA Privada (como specs, evaluadas por el motor), `gpus.json`, `equipos.json` y las fichas de los 6 casos.
 - `vllm_dojo.py`, la simulación de `requisitos-hardware.md` y los `romper.py` del Dojo.
@@ -238,12 +280,21 @@ Lo que la haría útil para entrevistas:
 - El glosario compartido: cada término enlaza el de IA Privada o Sensei, sin repetir definiciones.
 - El build, el `check.mjs` y el `browser-check.mjs --shot`.
 
-## 10. Decisiones abiertas (del usuario)
+## 11. Decisiones
 
-1. **Dónde vive:** una sección dentro de IA Privada (`ia.trueml.app/<nombre>/`, recomendado: comparte datos, fórmulas, glosario y build) o una app aparte con su subdominio.
-2. **Nombre:** evitar «Banco» solo, que junto al caso de la financiera se lee como institución. Ideas: «El Rack», «Taller de fierros», «Arma tu servidor».
-3. **Tu RTX 2060:** ¿es la de laptop o la de escritorio, cuánta VRAM tiene, y harás la sesión de medición en la fase 5? Sirve también para las estaciones 3, 7 y 8 del Dojo que siguen pendientes.
-4. **Público e idioma:** ¿el inglés entra (fase 7) o se queda en español?
-5. **Curso de la universidad:** ¿se usa en el curso, y tus alumnos pueden ser los probadores de la fase 2?
-6. **Alcance:** la escalera completa o parar en el primer corte (fase 4).
-7. **La Ronda:** el prototipo de C01 después de la fase 1, o hasta terminar el simulador.
+### Tomadas por el usuario (2026-12-02)
+
+- Se aplica completa la crítica de Fable 5.2.
+- **Nombre:** «Arma tu servidor».
+- **Dónde vive:** el usuario quiere cobrar como How Its Wired y dejó la elección a lo que más convenga. Se eligió una app aparte (sección 1).
+- **Inglés:** sí, al final (fase 8). Los textos van separados en datos desde la fase 1.
+- **La Ronda:** al terminar el simulador.
+
+### Abiertas
+
+1. **Subdominio:** por ejemplo `arma.trueml.app` o `servidor.trueml.app`. No bloquea la fase 1.
+2. **Precio y qué es gratis:** US$5 como How Its Wired, un precio en pesos para México, o los dos. No bloquea hasta la fase 5.
+3. **Procesador de pago:** Stripe México o un merchant of record (sección 6). No bloquea hasta la fase 5.
+4. **Curso de la universidad:** ¿se usa en el curso, los alumnos entran con códigos gratis y pueden ser los probadores de la fase 2?
+5. **Alcance:** la escalera completa o parar en el primer corte (fase 4, más el cobro de la fase 5).
+6. **Tu RTX 2060:** ¿es la de laptop o la de escritorio, cuánta VRAM tiene, y harás la sesión de medición en la fase 6? Sirve también para las estaciones 3, 7 y 8 del Dojo que siguen pendientes.
