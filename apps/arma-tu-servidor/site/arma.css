@@ -361,3 +361,22 @@ details.tarjeta:not([open]) { gap: 0; }
 .etq--parte { font: 700 10px/1 var(--mono); letter-spacing: .03em; padding: 3px 6px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--ink-2); box-shadow: 0 0 0 1px var(--rule-strong); }
 .escena3d.is-arrastra { cursor: grabbing; }
 .btn--lenta { width: 100%; min-height: 46px; font-size: 15px; background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 3px 0 color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* ================================================================ ajustes 3: casos, cámara lenta regulable, detalle */
+.casos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.caso { text-align: left; border: 0; cursor: pointer; border-radius: 14px; padding: 10px 11px; background: var(--surface-2); color: var(--ink); display: flex; flex-direction: column; gap: 3px; min-width: 0; box-shadow: inset 0 0 0 1px var(--rule); }
+.caso b { font: 800 14px/1.2 var(--sans); display: flex; align-items: center; gap: 6px; }
+.caso b::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.caso--una b::before { background: var(--o); } .caso--normal b::before { background: var(--g); } .caso--saturado b::before { background: var(--bad); }
+.caso span { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.caso[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.caso:disabled { cursor: default; opacity: .6; }
+@media (max-width: 420px) { .caso span { display: none; } .caso { padding: 10px 8px; } }
+.campo--lenta { padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); }
+.campo--lenta[hidden] { display: none; }
+.gpu-t__l { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.gpu-t__l:hover { color: var(--accent-ink); }
+.globito__mas { border: 0; background: var(--accent-soft); color: var(--accent-ink); font: 700 13px var(--sans); padding: 7px 11px; border-radius: 999px; cursor: pointer; margin-top: 4px; }
+.etq--gente { background: var(--p); color: #fff; }
+.detalle-pop { max-width: min(520px, calc(100vw - 32px)); }
+.detalle-pop section p + p { margin-top: 8px; }

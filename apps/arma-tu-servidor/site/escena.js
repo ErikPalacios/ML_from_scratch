@@ -23,6 +23,11 @@ const RACK = { x: 3.3, z: -1.75, w: 1.3, h: 2.3, d: 1.2 };
 const CHASIS = { y: 1.0, h: 0.42, z0: -1.75, z1: 0.1, w: 1.22 };
 const GPU_X = [2.9, 3.3, 3.7];
 const BAL = { y: 1.78 };
+// el cuarto del servidor en grande: el rack, el chasis y los paneles se dibujan a escala SALA.s, con el servidor abierto
+// llenando su cuarto; la parte de abajo del rack queda bajo el piso elevado (como en un centro de datos). Las medidas de
+// RACK, CHASIS, GPU_X y BAL son las de antes de escalar: W() lleva un punto de esas medidas a las del cuarto.
+const SALA = { s: 2.2, x: 2.4, y: -1.94, z: -2.6 };      // dónde queda la base del rack (x, z) y cuánto se hunde (y)
+const W = (x, y, z) => (typeof x === 'object' ? W(x.x, x.y, x.z) : V3(SALA.x + (x - 3.3) * SALA.s, SALA.y + y * SALA.s, SALA.z + (z + 1.75) * SALA.s));
 
 export function crearEscena(contenedor, D, { alTocar } = {}) {
   const canvas = document.createElement('canvas');
@@ -215,7 +220,10 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   }
 
   // ---------------------------------------------------------------- el rack, el balanceador y el servidor 4U
-  const rack = new THREE.Group(); scene.add(rack);
+  const sala = new THREE.Group();
+  sala.position.set(SALA.x - 3.3 * SALA.s, SALA.y, SALA.z + 1.75 * SALA.s); sala.scale.setScalar(SALA.s);
+  scene.add(sala);
+  const rack = new THREE.Group(); sala.add(rack);
   {
     const { x, z, w, h, d } = RACK, m = mat('metal');
     for (const [dx, dz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) caja(0.06, h, 0.06, m, x + dx, h / 2, z + dz, rack);
@@ -236,7 +244,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   caja(0.1, 0.06, 0.01, mat('tinta', { basico: true }), RACK.x - 0.42, BAL.y, RACK.z + RACK.d / 2 - 0.04, rack);
   // el servidor, sacado del rack sobre sus rieles y sin tapa, para ver lo que tiene adentro. Del frente hacia atrás:
   // los discos NVMe, la pared de ventiladores, las GPUs, las CPUs con su RAM, y atrás la tarjeta de red y las fuentes.
-  const chasis = new THREE.Group(); scene.add(chasis);
+  const chasis = new THREE.Group(); sala.add(chasis);
   const C0 = CHASIS, xc = RACK.x, zc = (C0.z0 + C0.z1) / 2, largo = C0.z1 - C0.z0, xi = xc - C0.w / 2, xd = xc + C0.w / 2;
   const PARTES = {};       // nombre de la pieza → dónde va su etiqueta (las que se ven de cerca)
   caja(C0.w, 0.03, largo, mat('metal'), xc, C0.y, zc, chasis);                                          // fondo
@@ -305,8 +313,8 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // las pistas PCIe: de la tarjeta de red, por la tarjeta madre, a cada GPU (por donde la pregunta llega a su GPU)
   const pistaMat = new THREE.MeshBasicMaterial({ color: 0xD8B24A });
   const pistas = gpus.map((gp) => {
-    const curva = new THREE.CatmullRomCurve3([puertoNic.clone().setY(C0.y + 0.04), V3(xi + 0.2, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, gp.zg0 - 0.04), gp.puerta], false, 'catmullrom', 0.05);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 40, 0.007, 4, false), pistaMat));
+    const curva = new THREE.CatmullRomCurve3([puertoNic.clone(), puertoNic.clone().setY(C0.y + 0.04), V3(xi + 0.2, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, gp.zg0 - 0.04), gp.puerta].map((v) => W(v)), false, 'catmullrom', 0.05);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 40, 0.007 * SALA.s, 4, false), pistaMat));
     return curva;
   });
 
@@ -319,7 +327,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     m.position.set(RACK.x + (k - (N - 1) / 2) * 0.55, RACK.h + 0.5, -0.55 - Math.abs(k - (N - 1) / 2) * 0.12);
     m.rotation.y = -(k - (N - 1) / 2) * 0.22;
     m.renderOrder = 3;
-    scene.add(m);
+    sala.add(m);
     tocable(m, 'panel');
     return { c, g: c.getContext('2d'), t, m, firma: '', k };
   });
@@ -374,8 +382,10 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   const zFila = (f) => FILAS_Z[f] - 0.25;
   const XC = -0.45, ZT = -0.85;          // el tronco cruza la mampara por debajo, a la altura del escritorio de en medio
   const cablesFila = FILAS_Z.map((_, f) => tubo([V3(DESK_X + 1.4, 0.76, zFila(f)), V3(DESK_X + 1.5, 0.5, zFila(f)), V3(DESK_X + 1.5, 0.04, zFila(f)), V3(XC, 0.04, zFila(f)), V3(XC, 0.04, (zFila(f) + ZT) / 2), V3(XC + 0.02, 0.04, ZT)]));
-  const tronco = tubo([V3(XC, 0.04, ZT), V3(0.8, 0.04, ZT + 0.1), V3(2.3, 0.04, -0.75), V3(2.45, 0.3, -0.92), V3(2.5, 1.5, -1.05), V3(2.62, BAL.y, -1.12), V3(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02)], 0.026);
-  const parche = tubo([V3(RACK.x - 0.12, BAL.y - 0.03, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.3, BAL.y - 0.1, -1.05), V3(puertoNic.x + 0.05, 1.55, -1.3), V3(puertoNic.x, puertoNic.y + 0.04, puertoNic.z + 0.02), puertoNic], 0.016);
+  // el tronco cruza el piso del cuarto del servidor por un lado del rack y sube al puerto del balanceador
+  const puertoBal = W(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02), ladoRack = W(RACK.x - RACK.w / 2, 0, 0).x - 0.18;
+  const tronco = tubo([V3(XC, 0.04, ZT), V3(0.3, 0.04, ZT - 0.1), V3(ladoRack, 0.04, puertoBal.z + 0.25), V3(ladoRack, puertoBal.y - 0.35, puertoBal.z + 0.2), V3(ladoRack + 0.25, puertoBal.y, puertoBal.z + 0.08), puertoBal], 0.026);
+  const parche = tubo([V3(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.3, BAL.y - 0.1, -1.05), V3(puertoNic.x + 0.05, 1.55, -1.3), V3(puertoNic.x, puertoNic.y + 0.04, puertoNic.z + 0.02), puertoNic].map((v) => W(v)), 0.016 * SALA.s);
   // una ruta por lugar y por GPU: del monitor al borde del escritorio, el cable de su fila, el tronco, el parche a la
   // tarjeta de red y la pista PCIe hasta la GPU. «tramos» dice en qué fracción de la ruta empieza cada parte.
   const rutas = lugares.map((l) => pistas.map((pista) => {
@@ -412,6 +422,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   }
   function moverPaquetes(ahora) {
     const etiquetar = vivos.length <= 6;
+    // de tus tokens, solo el más reciente lleva etiqueta (si no, se amontonan)
+    let ultimoTuyo = null;
+    for (const v of vivos) if (v.vuelta && v.tuyo && (!ultimoTuyo || v.t0 > ultimoTuyo.t0)) ultimoTuyo = v;
     for (let i = vivos.length - 1; i >= 0; i--) {
       const v = vivos[i], u = (ahora - v.t0) / v.dur;
       if (u >= 1) {
@@ -422,7 +435,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
       const f = v.vuelta ? 1 - facil(u) : facil(u);
       v.m.position.copy(v.ruta.getPointAt(f));
       if (!v.vuelta && !v.pasoBal && f >= v.ruta.tramos.balanceador) { v.pasoBal = true; const l = ledsBal[v.gpu]; if (l) l.userData.brillo = 1; }
-      const conEtq = v.tuyo || (etiquetar && !v.vuelta);
+      const conEtq = (v.tuyo && (!v.vuelta || v === ultimoTuyo)) || (etiquetar && !v.vuelta);
       if (conEtq && !v.etq) { v.etq = etqLibres.pop() || etiqueta('', 'etq--senal'); }
       if (!conEtq && v.etq) { v.etq.hidden = true; etqLibres.push(v.etq); v.etq = null; }
       if (v.etq) {
@@ -439,6 +452,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   const etqTu = etiqueta(TX.tu, 'etq--tu');
   const etqBal = etiqueta('', 'etq--bal');
   const etqTuGpu = etiqueta('', 'etq--tugpu'); etqTuGpu.hidden = true;
+  const etqGente = etiqueta('', 'etq--gente'); etqGente.hidden = true;
   const etqPartes = Object.fromEntries(Object.entries(PARTES).map(([k, v]) => [k, { el: etiqueta(TX.partes[k] || k, 'etq--parte'), v }]));
   const marcador = document.createElement('span'); marcador.className = 'escena3d__marca'; marcador.hidden = true; capaHtml.appendChild(marcador);
   const proyectar = (v) => { const p = v.clone().project(camara); return { x: (p.x * 0.5 + 0.5) * ancho, y: (-p.y * 0.5 + 0.5) * alto, dentro: p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 }; };
@@ -447,9 +461,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // ---------------------------------------------------------------- la cámara: tres vistas fijas
   // cada vista: la caja que tiene que caber completa y de dónde se mira; la distancia se busca para el tamaño del lienzo
   const VISTAS = {
-    todo: { caja: [[-7.6, 0, -4.3], [4.1, 3.25, 2.1]], dir: V3(0.22, 0.6, 1) },
+    todo: { caja: [[-7.6, 0, -4.3], [4.6, 5.0, 2.2]], dir: V3(0.22, 0.55, 1) },
     oficina: { caja: [[-5.2, 0.7, -0.6], [-2.8, 1.45, 1.9]], dir: V3(0.15, 0.62, 1) },
-    servidor: { caja: [[2.45, 0.95, -1.8], [4.15, 3.2, 0.4]], dir: V3(-0.34, 0.42, 1) },
+    servidor: { caja: [W(2.45, 0.95, -1.8).toArray(), W(4.15, 3.2, 0.4).toArray()], dir: V3(-0.34, 0.42, 1) },
   };
   let vista = 'todo', ancho = 1, alto = 1;
   const mira = V3(-1.5, 0.75, -0.6);
@@ -556,13 +570,13 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     personas: { v: () => lugares[3].p.getWorldPosition(V3()).add(V3(0, 1.2, 0)), vista: 'oficina' },
     tu: { v: () => lugares[0].monitor, vista: 'oficina' },
     cable: { v: () => tronco.getPointAt(0.35), vista: 'todo' },
-    balanceador: { v: () => V3(RACK.x, BAL.y + 0.08, RACK.z + RACK.d / 2), vista: 'servidor' },
-    fila: { v: () => V3(gpus[0].x, gpus[0].ytop + 0.12, CHASIS.z1 + 0.12), vista: 'servidor' },
-    prefill: { v: () => V3(gpus[0].x, gpus[0].ytop + 0.03, gpus[0].zm), vista: 'servidor' },
-    tokens: { v: () => paneles[1].m.position.clone().add(V3(0, -0.08, 0)), vista: 'servidor' },
-    memoria: { v: () => paneles[0].m.position.clone().add(V3(0, -0.2, 0)), vista: 'servidor' },
-    gpu: { v: () => V3(gpus[1].x, gpus[1].ytop, gpus[1].zm), vista: 'servidor' },
-    ...Object.fromEntries(['cpu', 'ram', 'discos', 'red', 'ventiladores', 'fuentes'].map((k) => [k, { v: () => PARTES[k], vista: 'servidor' }])),
+    balanceador: { v: () => W(RACK.x, BAL.y + 0.08, RACK.z + RACK.d / 2), vista: 'servidor' },
+    fila: { v: () => W(gpus[0].x, gpus[0].ytop + 0.12, CHASIS.z1 + 0.12), vista: 'servidor' },
+    prefill: { v: () => W(gpus[0].x, gpus[0].ytop + 0.03, gpus[0].zm), vista: 'servidor' },
+    tokens: { v: () => paneles[1].m.getWorldPosition(V3()).add(V3(0, -0.12, 0)), vista: 'servidor' },
+    memoria: { v: () => paneles[0].m.getWorldPosition(V3()).add(V3(0, -0.34, 0)), vista: 'servidor' },
+    gpu: { v: () => W(gpus[1].x, gpus[1].ytop, gpus[1].zm), vista: 'servidor' },
+    ...Object.fromEntries(['cpu', 'ram', 'discos', 'red', 'ventiladores', 'fuentes'].map((k) => [k, { v: () => W(PARTES[k]), vista: 'servidor' }])),
   };
   let marcado = null;
   function marcar(info, { cambiarVista = true } = {}) {
@@ -590,13 +604,14 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // ---------------------------------------------------------------- cada cuadro: leer el motor y mover lo que cambió
   let antes = performance.now(), ultimoPanel = 0;
   const escritosVistos = new Map();
-  const lugarDe = (persona) => Math.min(persona, lugares.length - 1);
+  // hay 9 lugares: con más conversaciones, las personas de más comparten los lugares 2 a 9 (y una etiqueta lo dice)
+  const lugarDe = (persona) => (persona < lugares.length ? persona : 1 + ((persona - 1) % (lugares.length - 1)));
 
   function cuadro(e, eventos, ahora, ctx) {
     const dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     const corre = ctx.velocidad > 0;
     // lo que tarda un paquete en recorrer el cable (en segundos reales): en cámara lenta, despacio para seguirlo
-    const viaje = ctx.velocidad < 1 ? 3.4 : ctx.velocidad >= 10 ? 0.55 : 1.1;
+    const viaje = ctx.velocidad < 1 ? Math.min(12, Math.max(1.6, 0.34 / ctx.velocidad)) : ctx.velocidad >= 10 ? 0.55 : 1.1;
     const pocos = ctx.velocidad >= 600;
 
     // quién pregunta qué: persona → su pregunta en curso
@@ -705,7 +720,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     ponerEtq(etqTu, lugares[0].p.getWorldPosition(V3()).add(V3(0, 1.5, 0.05)));
     etqTu.hidden = etqTu.hidden || lugares[0].escala < 0.5 || vista === 'oficina';
     etqBal.textContent = ctx.reparto === 'azar' ? TX.balanceador_azar : TX.balanceador_ocupada;
-    ponerEtq(etqBal, V3(RACK.x - RACK.w / 2 - 0.05, BAL.y + 0.15, RACK.z + RACK.d / 2));
+    ponerEtq(etqBal, W(RACK.x - RACK.w / 2 - 0.05, BAL.y + 0.15, RACK.z + RACK.d / 2));
+    const demas = ctx.conversaciones - lugares.length;
+    if (demas > 0) { etqGente.textContent = TX.gente.replace('{n}', demas); ponerEtq(etqGente, V3(DESK_X, 1.85, FILAS_Z[0] - 0.4)); } else etqGente.hidden = true;
     if (marcado) ponerEtq(marcador, PUNTOS[marcado].v());
     ponerEtqPaquetes();
     // dónde va tu pregunta: una etiqueta sobre su GPU mientras está en fila, se lee o se escribe
@@ -714,11 +731,11 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     if (l && l.estado !== 'listo' && gpus[l.replica] && !tuViaja) {
       const gp = gpus[l.replica];
       etqTuGpu.textContent = l.estado === 'fila' ? S.tu_fila : l.estado === 'lee' ? S.tu_lee.replace('{pct}', `${Math.round(l.leido * 100)} %`) : S.tu_escribe;
-      ponerEtq(etqTuGpu, V3(gp.x, gp.ytop + 0.12, gp.zm), -120);
+      ponerEtq(etqTuGpu, W(gp.x, gp.ytop + 0.12, gp.zm), -120);
     } else etqTuGpu.hidden = true;
     // los nombres de las piezas del servidor: solo de cerca
-    const cerca = vista === 'servidor' || camara.position.distanceTo(V3(RACK.x, 1.3, -0.7)) < 4.2;
-    for (const { el, v } of Object.values(etqPartes)) { if (cerca) ponerEtq(el, v, -100); else el.hidden = true; }
+    const cerca = vista === 'servidor' || camara.position.distanceTo(W(RACK.x, 1.3, -0.7)) < 4.2 * SALA.s;
+    for (const { el, v } of Object.values(etqPartes)) { if (cerca) ponerEtq(el, W(v), -100); else el.hidden = true; }
   }
 
   // para las pruebas (tools/check.mjs): dibuja un cuadro y cuenta los pixeles pintados

@@ -36,10 +36,22 @@
     "honesto_titulo": "Lo que no es",
     "honesto": "No es una medición: los números salen de cuentas con eficiencias supuestas y de un modelo de la fila. Sirven para entender por qué pasa cada cosa y para hacer las preguntas correctas antes de comprar; el número real lo da una prueba de carga con tu hardware.",
     "pronto": {
-      "jetson": { "titulo": "Tu primera IA en una Jetson", "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir." },
-      "enchufalo": { "titulo": "Enchúfalo", "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan." },
-      "servidor-despacho": { "titulo": "El servidor del despacho", "linea": "Memoria, conversaciones a la vez y una réplica que se cae en la hora pico." },
-      "el-cuarto": { "titulo": "El cuarto", "linea": "UPS, aire acondicionado y red: lo que el edificio necesita para que el servidor no se apague." }
+      "jetson": {
+        "titulo": "Tu primera IA en una Jetson",
+        "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir."
+      },
+      "enchufalo": {
+        "titulo": "Enchúfalo",
+        "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan."
+      },
+      "servidor-despacho": {
+        "titulo": "El servidor del despacho",
+        "linea": "Memoria, conversaciones a la vez y una réplica que se cae en la hora pico."
+      },
+      "el-cuarto": {
+        "titulo": "El cuarto",
+        "linea": "UPS, aire acondicionado y red: lo que el edificio necesita para que el servidor no se apague."
+      }
     }
   },
   "simuladores": {
@@ -60,40 +72,150 @@
         "aria": "Escena en 3D: la oficina con sus escritorios, el cable, el balanceador y el servidor de rack con {replicas} GPUs. Lo mismo, en texto, está en «Las piezas, en texto».",
         "cargando": "Armando la escena…",
         "vistas_titulo": "Vista",
-        "vistas": { "todo": "Todo", "oficina": "Oficina", "servidor": "Servidor" },
+        "vistas": {
+          "todo": "Todo",
+          "oficina": "Oficina",
+          "servidor": "Servidor"
+        },
         "toca": "Toca una pieza para saber qué hace",
         "toca_mouse": "Arrastra para girar, rueda para acercar, doble clic para volver",
         "gpus_titulo": "Las GPUs, en vivo",
-        "senales": { "pregunta": "Tu pregunta · {prompt} tokens", "pregunta_otra": "Pregunta", "respuesta": "Respuesta · {n} tokens", "respuesta_otra": "Respuesta", "tu_fila": "Tu prompt espera en fila", "tu_lee": "Leyendo tu prompt · {pct}", "tu_escribe": "Escribiendo tu respuesta" },
-        "partes": { "cpu": "CPU", "ram": "RAM", "discos": "Discos NVMe", "red": "Red (NIC)", "ventiladores": "Ventiladores", "fuentes": "Fuentes (PSU)", "rieles": "Rieles", "madre": "Tarjeta madre" },
+        "senales": {
+          "pregunta": "Tu pregunta · {prompt} tokens",
+          "pregunta_otra": "Pregunta",
+          "respuesta": "Respuesta · {n} tokens",
+          "respuesta_otra": "Respuesta",
+          "tu_fila": "Tu prompt espera en fila",
+          "tu_lee": "Leyendo tu prompt · {pct}",
+          "tu_escribe": "Escribiendo tu respuesta"
+        },
+        "partes": {
+          "cpu": "CPU",
+          "ram": "RAM",
+          "discos": "Discos NVMe",
+          "red": "Red (NIC)",
+          "ventiladores": "Ventiladores",
+          "fuentes": "Fuentes (PSU)",
+          "rieles": "Rieles",
+          "madre": "Tarjeta madre"
+        },
         "procesos_titulo": "Qué pasa aquí",
         "balanceador_azar": "reparte al azar",
         "balanceador_ocupada": "a la menos ocupada",
         "gpu": "GPU {n}",
         "tu": "Tú",
-        "panel": { "fila": "fila", "lee": "lee", "escriben": "escriben", "memoria": "memoria", "libre": "libre", "nadie": "—" },
+        "panel": {
+          "fila": "fila",
+          "lee": "lee",
+          "escriben": "escriben",
+          "memoria": "memoria",
+          "libre": "libre",
+          "nadie": "—"
+        },
         "pie": "Azul: preguntas que viajan. Verde: tokens de respuesta que regresan. Naranja: la tuya. El viaje no cuenta en el tiempo: la red se supone instantánea.",
         "info": {
-          "personas": { "titulo": "Las personas", "texto": "Cada una pregunta, lee la respuesta y vuelve a preguntar tras una pausa. Teclea mientras escribe su pregunta; «Conversaciones» sienta a más." },
-          "tu": { "titulo": "Tu escritorio", "texto": "Tu pregunta sale en naranja. La respuesta se escribe en tu monitor a la velocidad que daría este servidor." },
-          "cable": { "titulo": "La red (*network*)", "texto": "Las preguntas viajan como luz azul y los tokens de respuesta regresan en verde. Aquí la red se supone instantánea: el viaje no suma tiempo." },
-          "balanceador": { "titulo": "El balanceador (*load balancer*)", "texto": "Como la recepcionista de un banco: decide a qué ventanilla va cada pregunta. Al azar, sin mirar, o a la GPU con menos prompts por leer." },
-          "fila": { "titulo": "La fila (*queue*)", "texto": "Prompts que esperan a que su GPU termine de leer otro. Cada uno delante del tuyo suma ≈ {ttft_vacio} a tu primera palabra." },
-          "prefill": { "titulo": "El prefill: leer el prompt", "texto": "La barra amarilla es la GPU leyendo los {prompt} tokens del prompt. Ni con el servidor vacío baja de {ttft_vacio}: es el abogado leyendo cinco expedientes antes de contestar." },
-          "tokens": { "titulo": "Los tokens que salen (*decode*)", "texto": "La GPU escribe un token por paso para todas sus conversaciones a la vez ([[batching-continuo|batching continuo]]). Una sola va a ≈ {tok_s_sola} tokens/s." },
-          "memoria": { "titulo": "La memoria (*VRAM*)", "texto": "Azul: {pesos} de [[pesos|pesos]] del modelo. Verde: la [[kv-cache|KV cache]], lo que ya leyó cada conversación. Caben {caben} conversaciones por GPU." },
-          "gpu": { "titulo": "Una réplica", "texto": "Una {gpu} con su propia copia del modelo {modelo}; el servidor de rack (4U) tiene {replicas}. No trae ventilador: la enfrían los del chasis, que aquí giran más rápido con la carga." },
-          "cpu": { "titulo": "Los procesadores (*CPU*)", "texto": "Reciben cada pregunta por la red, la convierten en tokens y le pasan el trabajo a las GPUs. Aquí casi no se cansan: lo pesado lo hacen las GPUs." },
-          "ram": { "titulo": "La memoria del sistema (*RAM*)", "texto": "La memoria de la computadora, aparte de la VRAM de cada GPU. Por ahí pasan los pesos del modelo al cargarlo y vive el resto del programa." },
-          "discos": { "titulo": "Los discos (*NVMe*)", "texto": "Al frente, de donde se cargan los pesos del modelo ({pesos}) al arrancar. Después todo corre desde la VRAM: el disco ya no se toca." },
-          "red": { "titulo": "La tarjeta de red (*NIC*)", "texto": "La puerta del servidor: por aquí entran las preguntas que manda el balanceador y salen las respuestas." },
-          "ventiladores": { "titulo": "Los ventiladores", "texto": "Empujan aire del frente hacia atrás por todo el chasis. Las {gpu} no traen ventilador propio: dependen de este aire." },
-          "fuentes": { "titulo": "Las fuentes de poder (*PSU*)", "texto": "Atrás, una de respaldo de la otra: si una falla, la otra sigue. El simulador «Enchúfalo» cuenta cuándo esa redundancia es de mentira." }
+          "personas": {
+            "titulo": "Las personas",
+            "texto": "Cada una pregunta, lee la respuesta y vuelve a preguntar tras una pausa. Teclea mientras escribe su pregunta; «Conversaciones» sienta a más."
+          },
+          "tu": {
+            "titulo": "Tu escritorio",
+            "texto": "Tu pregunta sale en naranja. La respuesta se escribe en tu monitor a la velocidad que daría este servidor."
+          },
+          "cable": {
+            "titulo": "La red (*network*)",
+            "texto": "Las preguntas viajan como luz azul y los tokens de respuesta regresan en verde. Aquí la red se supone instantánea: el viaje no suma tiempo."
+          },
+          "balanceador": {
+            "titulo": "El balanceador (*load balancer*)",
+            "texto": "Como la recepcionista de un banco: decide a qué ventanilla va cada pregunta. Al azar, sin mirar, o a la GPU con menos prompts por leer."
+          },
+          "fila": {
+            "titulo": "La fila (*queue*)",
+            "texto": "Prompts que esperan a que su GPU termine de leer otro. Cada uno delante del tuyo suma ≈ {ttft_vacio} a tu primera palabra."
+          },
+          "prefill": {
+            "titulo": "El prefill: leer el prompt",
+            "texto": "La barra amarilla es la GPU leyendo los {prompt} tokens del prompt. Ni con el servidor vacío baja de {ttft_vacio}: es el abogado leyendo cinco expedientes antes de contestar."
+          },
+          "tokens": {
+            "titulo": "Los tokens que salen (*decode*)",
+            "texto": "La GPU escribe un token por paso para todas sus conversaciones a la vez ([[batching-continuo|batching continuo]]). Una sola va a ≈ {tok_s_sola} tokens/s."
+          },
+          "memoria": {
+            "titulo": "La memoria (*VRAM*)",
+            "texto": "Azul: {pesos} de [[pesos|pesos]] del modelo. Verde: la [[kv-cache|KV cache]], lo que ya leyó cada conversación. Caben {caben} conversaciones por GPU."
+          },
+          "gpu": {
+            "titulo": "Una réplica",
+            "texto": "Una {gpu} con su propia copia del modelo {modelo}; el servidor de rack (4U) tiene {replicas}. No trae ventilador: la enfrían los del chasis, que aquí giran más rápido con la carga."
+          },
+          "cpu": {
+            "titulo": "Los procesadores (*CPU*)",
+            "texto": "Reciben cada pregunta por la red, la convierten en tokens y le pasan el trabajo a las GPUs. Aquí casi no se cansan: lo pesado lo hacen las GPUs."
+          },
+          "ram": {
+            "titulo": "La memoria del sistema (*RAM*)",
+            "texto": "La memoria de la computadora, aparte de la VRAM de cada GPU. Por ahí pasan los pesos del modelo al cargarlo y vive el resto del programa."
+          },
+          "discos": {
+            "titulo": "Los discos (*NVMe*)",
+            "texto": "Al frente, de donde se cargan los pesos del modelo ({pesos}) al arrancar. Después todo corre desde la VRAM: el disco ya no se toca."
+          },
+          "red": {
+            "titulo": "La tarjeta de red (*NIC*)",
+            "texto": "La puerta del servidor: por aquí entran las preguntas que manda el balanceador y salen las respuestas."
+          },
+          "ventiladores": {
+            "titulo": "Los ventiladores",
+            "texto": "Empujan aire del frente hacia atrás por todo el chasis. Las {gpu} no traen ventilador propio: dependen de este aire."
+          },
+          "fuentes": {
+            "titulo": "Las fuentes de poder (*PSU*)",
+            "texto": "Atrás, una de respaldo de la otra: si una falla, la otra sigue. El simulador «Enchúfalo» cuenta cuándo esa redundancia es de mentira."
+          }
         },
         "lista_titulo": "Las piezas, en texto",
         "replica_texto": "Réplica {n}: {fila} en fila, {lee} y {escriben} escribiendo.",
         "replica_lee": "leyendo un prompt ({pct})",
-        "replica_no_lee": "sin prompt por leer"
+        "replica_no_lee": "sin prompt por leer",
+        "gente": "+{n} personas más",
+        "detalle_ver": "Ver a detalle",
+        "detalle": {
+          "fila": {
+            "titulo": "La fila (*queue*)",
+            "parrafos": [
+              "Son los prompts que ya llegaron a esta GPU pero todavía no empiezan a leerse. La GPU lee los prompts por pedazos de {presupuesto} tokens en cada paso y le da el pedazo al primero; los demás esperan su turno.",
+              "Cada prompt delante del tuyo suma ≈ {ttft_vacio} a tu primera palabra. Es la fila del banco: no importa qué tan rápida sea la ventanilla si hay tres antes que tú.",
+              "También esperan aquí las conversaciones que no tienen lugar: cada GPU atiende hasta {max_seqs} a la vez (`--max-num-seqs`), así que con más de {lugares} en todo el servidor la fila crece aunque nadie esté leyendo. Pruébalo con el caso «Saturado».",
+              "Con el reparto «a la menos ocupada», el balanceador manda cada pregunta a la GPU con menos prompts por leer; al azar, a veces cae en la de la fila larga aunque haya otra libre."
+            ]
+          },
+          "lee": {
+            "titulo": "Leer el prompt (*prefill*)",
+            "parrafos": [
+              "Antes de escribir la primera palabra, la GPU lee los {prompt} tokens de la pregunta y de los fragmentos del expediente. Leer es puro cálculo: el modelo de {params} mil millones de parámetros pasa por cada token, con la mitad de los {tflops} TFLOPS de la {gpu}. Por eso tarda {ttft_vacio} aunque el servidor esté vacío.",
+              "La barra avanza por pedazos de {presupuesto} tokens (*chunked prefill*): en cada paso, la GPU escribe un token para cada conversación y además lee un pedazo de prompt. Así nadie se queda congelado, pero mientras lee, las conversaciones de esa GPU van más lento.",
+              "En naranja, cuando el prompt que se lee es el tuyo."
+            ]
+          },
+          "escriben": {
+            "titulo": "Las que escriben (*decode*)",
+            "parrafos": [
+              "Cada punto verde es una conversación que ya escribe su respuesta. En cada paso la GPU saca un token para todas a la vez ([[batching-continuo|batching continuo]]): leer los {pesos} de pesos de la memoria cuesta casi lo mismo para una que para ocho, por eso conviene juntarlas.",
+              "Una sola va a ≈ {tok_s_sola} tokens/s. El número de tok/s es lo que saca la GPU entre todas en el paso de ahora; si en ese paso también lee un prompt, el paso tarda más y baja.",
+              "Caben hasta {max_seqs} por GPU. Si caben más en la memoria ({caben}) pero se limitan a {max_seqs}, es para que cada una siga yendo rápido."
+            ]
+          },
+          "memoria": {
+            "titulo": "La memoria de la GPU (*VRAM*)",
+            "parrafos": [
+              "La {gpu} tiene {vram} de memoria. En azul, los [[pesos|pesos]] del modelo: {pesos}, que se cargan una vez al arrancar. En morado, el programa (vLLM y CUDA): ≈ {programa}.",
+              "En verde fuerte, la [[kv-cache|KV cache]] en uso: lo que cada conversación ya leyó y escribió, ≈ {kv_token} por token. Una conversación completa de {tokens_conv} tokens ocupa ≈ {kv_conv}.",
+              "En verde claro, la reserva: vLLM aparta la memoria de la KV al arrancar y la reparte en bloques, así que no se llena poco a poco hasta tronar. Aquí alcanza para {caben} conversaciones por GPU."
+            ]
+          }
+        }
       },
       "pantalla": {
         "titulo": "Tu monitor",
@@ -103,7 +225,8 @@
         "lee": "La GPU {n} lee tu prompt: {pct} · {t}",
         "listo": "{tokens} tokens · primera palabra en {ttft} · {tok_s} tokens/s",
         "sin_js": "Con JavaScript, aquí se escribe la respuesta a la velocidad simulada: con el servidor vacío, la primera palabra sale a los {ttft_vacio} y luego ≈ {tok_s_sola} tokens por segundo (herramienta).",
-        "respuesta": "Sí. Según el contrato de arrendamiento del expediente 2024-118 (cláusula novena, página 7), si el arrendatario no paga la renta dentro de los primeros cinco días naturales de cada mes, pagará una pena convencional del 3 % mensual sobre la renta vencida, calculada por día de atraso hasta el pago total. La misma cláusula aclara que la pena no puede superar el monto de la obligación principal, lo que coincide con el límite del artículo 1843 del Código Civil para el Distrito Federal, aplicable por el lugar de celebración. Además, la cláusula décima segunda (página 9) permite al arrendador rescindir el contrato si se acumulan dos meses de renta sin pagar, previo aviso por escrito con quince días de anticipación. En el expediente hay un antecedente útil: en marzo de 2024 el inquilino pagó con nueve días de atraso y el despacho calculó la pena en el escrito del 2 de abril (página 3 del anexo B), que la contraparte aceptó sin objeciones. Si lo que buscas es reclamar la pena, conviene revisar primero si hubo algún convenio posterior que la modifique: en el expediente aparece un correo del 15 de junio de 2024 donde las partes hablan de «reestructurar los pagos», pero no hay un convenio firmado. Sin ese documento, la cláusula novena sigue vigente tal como está escrita. Fuentes: contrato de arrendamiento, cláusulas novena y décima segunda; escrito del 2 de abril de 2024; correo del 15 de junio de 2024. Te sugiero confirmar en el expediente físico que no exista un convenio firmado después de esa fecha antes de enviar la reclamación. Para el cálculo, toma la renta vigente que marca el anexo A (la del último ajuste anual por inflación, no la original), cuenta los días de atraso desde el sexto día natural del mes y aplica la pena solo sobre la renta vencida, sin intereses sobre la pena misma. Si el inquilino ya pagó la renta pero no la pena, la cláusula novena no dice que el pago se aplique primero a la pena, así que conviene reclamarla por separado y por escrito, con copia del cálculo. Y si lo que se quiere es terminar el contrato, recuerda que la rescisión de la cláusula décima segunda pide los dos meses completos sin pagar: un pago tardío, aunque sea con pena, no cuenta para ese plazo."
+        "respuesta": "Sí. Según el contrato de arrendamiento del expediente 2024-118 (cláusula novena, página 7), si el arrendatario no paga la renta dentro de los primeros cinco días naturales de cada mes, pagará una pena convencional del 3 % mensual sobre la renta vencida, calculada por día de atraso hasta el pago total. La misma cláusula aclara que la pena no puede superar el monto de la obligación principal, lo que coincide con el límite del artículo 1843 del Código Civil para el Distrito Federal, aplicable por el lugar de celebración. Además, la cláusula décima segunda (página 9) permite al arrendador rescindir el contrato si se acumulan dos meses de renta sin pagar, previo aviso por escrito con quince días de anticipación. En el expediente hay un antecedente útil: en marzo de 2024 el inquilino pagó con nueve días de atraso y el despacho calculó la pena en el escrito del 2 de abril (página 3 del anexo B), que la contraparte aceptó sin objeciones. Si lo que buscas es reclamar la pena, conviene revisar primero si hubo algún convenio posterior que la modifique: en el expediente aparece un correo del 15 de junio de 2024 donde las partes hablan de «reestructurar los pagos», pero no hay un convenio firmado. Sin ese documento, la cláusula novena sigue vigente tal como está escrita. Fuentes: contrato de arrendamiento, cláusulas novena y décima segunda; escrito del 2 de abril de 2024; correo del 15 de junio de 2024. Te sugiero confirmar en el expediente físico que no exista un convenio firmado después de esa fecha antes de enviar la reclamación. Para el cálculo, toma la renta vigente que marca el anexo A (la del último ajuste anual por inflación, no la original), cuenta los días de atraso desde el sexto día natural del mes y aplica la pena solo sobre la renta vencida, sin intereses sobre la pena misma. Si el inquilino ya pagó la renta pero no la pena, la cláusula novena no dice que el pago se aplique primero a la pena, así que conviene reclamarla por separado y por escrito, con copia del cálculo. Y si lo que se quiere es terminar el contrato, recuerda que la rescisión de la cláusula décima segunda pide los dos meses completos sin pagar: un pago tardío, aunque sea con pena, no cuenta para ese plazo.",
+        "respuesta_corta": "Sí. La cláusula novena del contrato (página 7) pone una pena del 3 % mensual sobre la renta vencida si el pago llega después del quinto día natural, sin pasar del monto adeudado. Revisa que no haya un convenio firmado que la cambie."
       },
       "controles": {
         "titulo": "Lo que mueves",
@@ -117,11 +240,26 @@
         "preguntar": "Preguntar",
         "otra": "Otra suerte",
         "otra_ayuda": "Las mismas condiciones con otra semilla del azar: otras llegadas.",
-        "lenta": "Una pregunta en cámara lenta",
-        "lenta_ayuda": "Una sola conversación con el reloj a ×0.1: sigue tu pregunta por el cable, la fila, la lectura del prompt y la respuesta.",
         "reloj": "Reloj",
         "pausa": "Pausa",
-        "sin_js": "Los controles necesitan JavaScript. Sin él, abajo están las cuentas y la tabla del p95."
+        "sin_js": "Los controles necesitan JavaScript. Sin él, abajo están las cuentas y la tabla del p95.",
+        "casos_titulo": "Casos",
+        "casos": {
+          "una": {
+            "titulo": "Una pregunta",
+            "linea": "Lo mínimo: tu pregunta sola, con respuesta corta, en cámara lenta."
+          },
+          "normal": {
+            "titulo": "Operación normal",
+            "linea": "La hora pico del despacho: ≈ {a_la_vez} conversaciones a la vez."
+          },
+          "saturado": {
+            "titulo": "Saturado",
+            "linea": "{sat_n} conversaciones, más que los {lugares} lugares de las GPUs: la fila crece."
+          }
+        },
+        "lenta_vel": "Velocidad de la cámara lenta",
+        "lenta_vel_ayuda": "Más a la izquierda, más despacio: ×0.02 es un segundo simulado en cincuenta reales."
       },
       "telemetria": {
         "titulo": "Lecturas",
@@ -170,9 +308,21 @@
         "metas": {
           "titulo": "Metas",
           "lista": "{n} de {total}",
-          "vacio": { "titulo": "El servidor vacío", "como": "Con 1 conversación, pregunta y mide tu primera palabra.", "logro": "Primera palabra en {ttft} sin nadie más: es el piso de este servidor." },
-          "fila": { "titulo": "La fila", "como": "Al azar y con varias conversaciones, ve una pregunta esperar más de 1 s en fila.", "logro": "Una pregunta esperó {espera} en fila." },
-          "reparto": { "titulo": "Arreglarlo sin comprar nada", "como": "Con 8 conversaciones, corre {minutos} minutos simulados (×10 o ×600) con menos del {max_pct} en fila.", "logro": "{minutos} minutos con 8 conversaciones y solo {pct} en fila: mismas GPUs, otro reparto." }
+          "vacio": {
+            "titulo": "El servidor vacío",
+            "como": "Con 1 conversación, pregunta y mide tu primera palabra.",
+            "logro": "Primera palabra en {ttft} sin nadie más: es el piso de este servidor."
+          },
+          "fila": {
+            "titulo": "La fila",
+            "como": "Al azar y con varias conversaciones, ve una pregunta esperar más de 1 s en fila.",
+            "logro": "Una pregunta esperó {espera} en fila."
+          },
+          "reparto": {
+            "titulo": "Arreglarlo sin comprar nada",
+            "como": "Con 8 conversaciones, corre {minutos} minutos simulados (×10 o ×600) con menos del {max_pct} en fila.",
+            "logro": "{minutos} minutos con 8 conversaciones y solo {pct} en fila: mismas GPUs, otro reparto."
+          }
         },
         "transferencia": {
           "titulo": "Pregunta para otro caso",
@@ -206,7 +356,12 @@
         "titulo": "El p95: una tanda aparte",
         "bajada": "La promesa del despacho es la primera palabra en ≤ {meta_ttft} s para 95 de cada 100 preguntas: el [[percentil|p95]]. Unas cuantas preguntas en la animación no bastan para medirlo, así que el motor corre aparte una tanda de {n_llegadas} llegadas al azar, a {llegadas} preguntas por segundo (la hora pico del despacho), con la cola de la lección «De requisitos a hardware».",
         "servidor": "Servidor",
-        "repartos": { "al azar": "Al azar", "menos abiertas": "Menos abiertas", "por turno": "Por turno", "viendo la fila": "Viendo la fila" },
+        "repartos": {
+          "al azar": "Al azar",
+          "menos abiertas": "Menos abiertas",
+          "por turno": "Por turno",
+          "viendo la fila": "Viendo la fila"
+        },
         "nota": "{n_llegadas} llegadas, semilla {semilla}, sin red ni búsqueda. **Menos abiertas**: a la réplica con menos conversaciones abiertas (el `least-busy` de LiteLLM). **Por turno**: una a cada réplica, en orden. **Viendo la fila**: a la de menos prompts por leer, la «menos ocupada» del simulador. El motor reproduce la tabla de la lección número por número: usa el mismo generador de azar que Python.",
         "conclusion": "Con {gpu} el piso es la lectura del prompt: ningún reparto baja de {ttft_vacio}, así que la promesa de {meta_ttft} s no se cumple con estos prompts. Pero entre repartir al azar y viendo la fila hay ≈ {diferencia}, más de lo que se gana comprando una cuarta GPU (≈ {cuarta})."
       },

@@ -126,6 +126,10 @@ function cifrasDe(sim) {
     n_llegadas: int(sim.tanda.n), semilla: String(sim.tanda.semilla),
     minutos: String(sim.metas.find((m) => m.id === 'reparto').cuando.minutos),
     max_pct: `${Math.round(sim.metas.find((m) => m.id === 'reparto').cuando.max_fila * 100)} %`,
+    // para las ventanitas de detalle y los casos
+    presupuesto: int(sim.motor.presupuesto), max_seqs: String(sim.motor.max_seqs), vram: `${fmt(sz.M, 0)} GB`, programa: `${fmt(sz.prog, 0)} GB`,
+    kv_token: `${fmt(sz.mtok / 1e6, 2)} MB`, tokens_conv: int(sz.Nmax), kv_conv: `${fmt((sz.Nmax * sz.mtok) / 1e9, 1)} GB`,
+    lugares: String(sim.estado.replicas * sim.motor.max_seqs), sat_n: String(sim.casos.saturado.conversaciones),
   };
   const p = (i, r) => filas[i].p95[r];
   V.p95_3_azar = `${fmt(p(0, 'al azar'), 1)} s`; V.p95_4_azar = `${fmt(p(1, 'al azar'), 1)} s`; V.p95_3_fila = `${fmt(p(0, 'viendo la fila'))} s`;
@@ -203,6 +207,7 @@ function paginaSimulador(sim) {
   const ctl = t.controles, cc = sim.controles.conversaciones;
   const controles = `<section class="mando" aria-labelledby="ctl-t">
   <h2 id="ctl-t" class="vh">${esc(ctl.titulo)}</h2>
+  <div class="casos" role="group" aria-label="${esc(ctl.casos_titulo)}">${['una', 'normal', 'saturado'].map((k) => `<button type="button" class="caso caso--${k}" data-caso="${k}" aria-pressed="false" disabled><b>${esc(ctl.casos[k].titulo)}</b><span>${inline(ctl.casos[k].linea)}</span></button>`).join('')}</div>
   <div class="mando__fila">
     <div class="campo campo--conv"><span class="campo__l" id="conv-l">${esc(ctl.conversaciones)}</span>
       <div class="paso-n"><button type="button" class="paso-n__b" data-conv="-1" aria-label="${esc(ctl.menos)}" disabled>−</button><output data-out="conversaciones" aria-labelledby="conv-l">${cc.valor}</output><button type="button" class="paso-n__b" data-conv="1" aria-label="${esc(ctl.mas)}" disabled>+</button></div>
@@ -211,8 +216,10 @@ function paginaSimulador(sim) {
     <fieldset class="campo"><legend class="campo__l">${esc(ctl.reparto)}</legend>
       <div class="seg">${sim.controles.reparto.opciones.map((o) => `<button type="button" data-reparto="${o}" aria-pressed="${o === sim.controles.reparto.valor}" disabled>${esc(o === 'azar' ? ctl.reparto_azar : ctl.reparto_ocupada)}</button>`).join('')}</div></fieldset>
   </div>
+  <div class="campo campo--lenta" data-lenta hidden><span class="campo__l" id="lenta-l">${esc(ctl.lenta_vel)} <output data-out="lenta"></output></span>
+    <input type="range" data-control="lenta" aria-labelledby="lenta-l" min="0" max="${sim.controles.lentas.length - 1}" step="1" value="${sim.controles.lentas.indexOf(sim.casos.una.reloj)}" disabled>
+    <small>${inline(ctl.lenta_vel_ayuda)}</small></div>
   <div class="acciones"><button type="button" class="btn btn--primario btn--grande" data-accion="preguntar" disabled>${esc(ctl.preguntar)}</button><button type="button" class="btn" data-accion="otra" title="${esc(ctl.otra_ayuda)}" disabled>${esc(ctl.otra)}</button></div>
-  <button type="button" class="btn btn--lenta" data-accion="lenta" title="${esc(ctl.lenta_ayuda)}" disabled>🐢 ${esc(ctl.lenta)}</button>
   <fieldset class="campo campo--reloj"><legend class="campo__l">${esc(ctl.reloj)} <output data-out="reloj"></output></legend>
     <div class="seg seg--reloj">${sim.controles.reloj.map((v) => `<button type="button" data-reloj="${v}" aria-pressed="${v === sim.controles.reloj_valor}" disabled>${v === 0 ? esc(ctl.pausa) : `×${v}`}</button>`).join('')}</div></fieldset>
   <p class="sinjs">${esc(ctl.sin_js)}</p>
@@ -308,6 +315,7 @@ ${escenario}
   ${pantalla}
 </div>
 ${retosHtml}
+<div class="glo-pop detalle-pop" popover id="detalle" data-detalle-pop>${Object.entries(E.detalle).map(([k, d]) => `<section data-detalle-k="${k}" hidden><p class="glo-pop__t">${inline(d.titulo)}</p>${d.parrafos.map((x) => `<p>${inline(x)}</p>`).join('')}</section>`).join('')}<p class="glo-pop__pie"><span></span><button type="button" popovertarget="detalle" popovertargetaction="hide">${esc(T.sitio.glosario_cerrar)}</button></p></div>
 ${queEs}
 ${procesosTxt}
 ${piezas}
@@ -322,13 +330,18 @@ ${globos(usados)}`;
   const vivo = crearTexto(V, usados, `simuladores.${sim.id} (en vivo)`, false).inline;
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? vivo(v) : v));
   const respuesta = t.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
+  const respuestaCorta = t.pantalla.respuesta_corta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
+  if (sim.casos.normal.conversaciones !== 'a_la_vez') fail(`${sim.id}: casos.normal.conversaciones tiene que ser «a_la_vez» (sale de la herramienta)`);
   const cajas = Object.fromEntries(flujo.nodes.map((n) => [n.id, { x: n.x * 10, y: n.y * 10, w: n.w * 10, h: n.h * 10 }]));
   const payload = {
     reto: { id: sim.id, estado: sim.estado, motor: sim.motor, controles: sim.controles, apuesta: sim.apuesta, metas: sim.metas, lento_tok_s: sim.lento_tok_s, transferencia: R.transferencia.correcta },
     coef: est.coef, ttftVacio: c.ttft_vacio_s, meta: { ttft: Number(V.meta_ttft), tokS: Number(V.meta_tok_s) }, flujo, cajas,
     // la memoria de una GPU, para las barras de la escena: todo de la herramienta de sizing (GB y bytes por token)
     memoria: { total_gb: sz.M, pesos_gb: c.pesos_gb, programa_gb: sz.prog, kv_token_b: sz.mtok, caben: sz.bmem, tokens_conv: sz.Nmax },
-    textos: vivos({ apuesta: R.apuesta, escena: { gpu: E.gpu, tu: E.tu, panel: E.panel, senales: E.senales, partes: E.partes, prompt: V.prompt, balanceador_azar: E.balanceador_azar, balanceador_ocupada: E.balanceador_ocupada, replica_texto: E.replica_texto, replica_lee: E.replica_lee, replica_no_lee: E.replica_no_lee, vistas: E.vistas }, pantalla: { ...t.pantalla, respuesta: undefined, sin_js: undefined }, telemetria: t.telemetria, frases: t.frases, metas: R.metas, controles: { reparto_azar: ctl.reparto_azar, reparto_ocupada: ctl.reparto_ocupada } }),
+    // los casos: «normal» toma las conversaciones de la hora pico de la herramienta; «una» usa la respuesta corta
+    casos: { una: { ...sim.casos.una, respuesta: respuestaCorta.length }, normal: { ...sim.casos.normal, conversaciones: Math.round(c.a_la_vez) }, saturado: sim.casos.saturado },
+    respuestaCorta,
+    textos: vivos({ apuesta: R.apuesta, escena: { gpu: E.gpu, tu: E.tu, panel: E.panel, senales: E.senales, partes: E.partes, prompt: V.prompt, gente: E.gente, detalle_ver: E.detalle_ver, balanceador_azar: E.balanceador_azar, balanceador_ocupada: E.balanceador_ocupada, replica_texto: E.replica_texto, replica_lee: E.replica_lee, replica_no_lee: E.replica_no_lee, vistas: E.vistas }, pantalla: { ...t.pantalla, respuesta: undefined, sin_js: undefined }, telemetria: t.telemetria, frases: t.frases, metas: R.metas, controles: { reparto_azar: ctl.reparto_azar, reparto_ocupada: ctl.reparto_ocupada } }),
     vista: vistaT,
     pregunta: t.pantalla.pregunta,
     respuesta,

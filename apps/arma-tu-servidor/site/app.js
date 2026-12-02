@@ -26,11 +26,14 @@ let reparto = R.controles.reparto.valor;
 const reloj = crearReloj(R.controles.reloj_valor);
 let rng, e, med, apuesta = recordar('apuesta', null), apuestaJuzgada = false;
 const logros = recordar('metas', {});
-let escritosMostrados = 0, textoResp = '';
+let escritosMostrados = 0, textoResp = '', caso = null;
+// con el caso «una pregunta», la respuesta es la corta (sus tokens salen del texto de la pantalla)
+const coefActual = () => (caso === 'una' ? { ...D.coef, No: D.casos.una.respuesta } : D.coef);
+const textoRespuesta = () => (caso === 'una' ? D.respuestaCorta : D.respuesta);
 
 function armar() {
   rng = azar(semilla);
-  e = nuevoEstado({ coef: D.coef, replicas: R.estado.replicas, conversaciones, reparto, presupuesto: R.motor.presupuesto, maxSeqs: R.motor.max_seqs, pausa: R.motor.pausa });
+  e = nuevoEstado({ coef: coefActual(), replicas: R.estado.replicas, conversaciones, reparto, presupuesto: R.motor.presupuesto, maxSeqs: R.motor.max_seqs, pausa: R.motor.pausa });
   calentar(e, rng, conversaciones > 1 ? R.motor.calentar_s : 0);
   nuevoMedidor();
   limpiarPantalla();
@@ -117,7 +120,8 @@ function mostrarInfo(info, { desdeEscena = false } = {}) {
   const fuente = $(`[data-info-texto="${info}"]`);
   if (!fuente) return;
   infoAbierta = info;
-  globitoCuerpo.innerHTML = `<p class="globito__t">${$('dt', fuente).innerHTML}</p><p>${$('dd', fuente).innerHTML}</p>`;
+  const det = { fila: 'fila', prefill: 'lee', tokens: 'escriben', memoria: 'memoria' }[info];
+  globitoCuerpo.innerHTML = `<p class="globito__t">${$('dt', fuente).innerHTML}</p><p>${$('dd', fuente).innerHTML}</p>${det ? `<p><button type="button" class="globito__mas" data-detalle="${det}">${TX.escena.detalle_ver} →</button></p>` : ''}`;
   globito.hidden = false;
   $$('[data-info]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.info === info)));
   if (escena) marcarVista(escena.marcar(info, { cambiarVista: !desdeEscena }));
@@ -171,10 +175,10 @@ function htmlGpu(g) {
   }).join('');
   const lee = g.lee === null ? 0 : Math.max(3, g.lee * 100);
   return [
-    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.fila}</span><span class="gpu-t__fichas gpu-t__fichas--fila">${fila}</span></div>`,
-    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.lee}</span><span class="gpu-t__barra"><i class="${g.tuya === 'lee' ? 'is-tu' : ''}" style="width:${lee}%"></i></span><b class="gpu-t__v">${g.lee === null ? P.nadie : `${Math.round(g.lee * 100)} %`}</b></div>`,
-    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.escriben}</span><span class="gpu-t__fichas">${escriben}</span><b class="gpu-t__v">${g.tokS ? `${g.tokS} tok/s` : P.nadie}</b></div>`,
-    `<div class="gpu-t__fila gpu-t__fila--mem"><span class="gpu-t__l">${P.memoria}</span><span class="gpu-t__mem"><i class="m-pesos" style="width:${pctMem(MEM.pesos_gb)}"></i><i class="m-prog" style="width:${pctMem(MEM.programa_gb)}"></i><i class="m-kv" style="width:${pctMem(g.kvGb)}"></i><i class="m-res" style="width:${pctMem(Math.max(0, reservaKv - g.kvGb))}"></i></span><b class="gpu-t__v">${(MEM.pesos_gb + MEM.programa_gb + g.kvGb).toFixed(1)} / ${MEM.total_gb} GB</b></div>`,
+    `<div class="gpu-t__fila"><button type="button" class="gpu-t__l" data-detalle="fila">${P.fila}</button><span class="gpu-t__fichas gpu-t__fichas--fila">${fila}</span></div>`,
+    `<div class="gpu-t__fila"><button type="button" class="gpu-t__l" data-detalle="lee">${P.lee}</button><span class="gpu-t__barra"><i class="${g.tuya === 'lee' ? 'is-tu' : ''}" style="width:${lee}%"></i></span><b class="gpu-t__v">${g.lee === null ? P.nadie : `${Math.round(g.lee * 100)} %`}</b></div>`,
+    `<div class="gpu-t__fila"><button type="button" class="gpu-t__l" data-detalle="escriben">${P.escriben}</button><span class="gpu-t__fichas">${escriben}</span><b class="gpu-t__v">${g.tokS ? `${g.tokS} tok/s` : P.nadie}</b></div>`,
+    `<div class="gpu-t__fila gpu-t__fila--mem"><button type="button" class="gpu-t__l" data-detalle="memoria">${P.memoria}</button><span class="gpu-t__mem"><i class="m-pesos" style="width:${pctMem(MEM.pesos_gb)}"></i><i class="m-prog" style="width:${pctMem(MEM.programa_gb)}"></i><i class="m-kv" style="width:${pctMem(g.kvGb)}"></i><i class="m-res" style="width:${pctMem(Math.max(0, reservaKv - g.kvGb))}"></i></span><b class="gpu-t__v">${(MEM.pesos_gb + MEM.programa_gb + g.kvGb).toFixed(1)} / ${MEM.total_gb} GB</b></div>`,
   ].join('');
 }
 function pintarGpus(gs) {
@@ -186,6 +190,15 @@ function pintarGpus(gs) {
     t.el.classList.toggle('is-tuya', !!g.tuya);
   });
 }
+
+// la ventanita de detalle de un parámetro (fila, lectura, las que escriben, memoria): al tocarlo en una tarjeta de GPU
+// o desde el globito de la escena
+const detallePop = $('[data-detalle-pop]');
+function mostrarDetalle(k) {
+  $$('[data-detalle-k]', detallePop).forEach((s) => { s.hidden = s.dataset.detalleK !== k; });
+  try { detallePop.showPopover(); } catch (err) { /* ya abierta */ }
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-detalle]'); if (b) mostrarDetalle(b.dataset.detalle); });
 
 // ------------------------------------------------------------ tu monitor
 const respEl = $('[data-pantalla-resp]'), estadoPan = $('[data-pantalla-estado]'), cuerpoPan = $('[data-pantalla-cuerpo]');
@@ -201,7 +214,8 @@ function pintarPantalla(l) {
   if (l.escritos > escritosMostrados) {
     if (escritosMostrados === 0) { respEl.textContent = ''; respEl.classList.add('is-escribe'); }
     let txt = '';
-    for (let k = escritosMostrados; k < l.escritos; k++) txt += D.respuesta[k % D.respuesta.length];
+    const resp = textoRespuesta();
+    for (let k = escritosMostrados; k < l.escritos; k++) txt += resp[k % resp.length];
     respEl.appendChild(document.createTextNode(txt));
     textoResp += txt;
     escritosMostrados = l.escritos;
@@ -295,7 +309,8 @@ function juzgarApuesta(l) {
 $$('[disabled]').forEach((b) => { b.disabled = false; });
 document.documentElement.classList.add('con-js');
 const rango = $('[data-control="conversaciones"]');
-function ponerConversaciones(n) {
+function ponerConversaciones(n, deCaso = false) {
+  if (!deCaso) marcarCaso(null);
   conversaciones = Math.max(R.controles.conversaciones.min, Math.min(R.controles.conversaciones.max, n));
   rango.value = String(conversaciones);
   $('[data-out="conversaciones"]').textContent = conversaciones;
@@ -309,7 +324,13 @@ $$('[data-reparto]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-reparto]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   $('[data-reparto-texto]').textContent = sinEtiquetas(reparto === 'azar' ? TX.escena.balanceador_azar : TX.escena.balanceador_ocupada);
 }));
-const ponerReloj = (v) => { reloj.poner(v); $$('[data-reloj]').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.reloj) === v))); };
+function ponerReloj(v) {
+  reloj.poner(v);
+  const lento = v > 0 && v < 1;
+  $$('[data-reloj]').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.reloj) === v || (lento && Number(x.dataset.reloj) > 0 && Number(x.dataset.reloj) < 1))));
+  $('[data-lenta]').hidden = !lento;
+  if (lento) { rangoLenta.value = String(lentas.indexOf(v)); $('[data-out="lenta"]').textContent = `×${v}`; }
+}
 $$('[data-reloj]').forEach((b) => b.addEventListener('click', () => ponerReloj(Number(b.dataset.reloj))));
 $('[data-accion="preguntar"]').addEventListener('click', () => {
   if (e.tu && e.tu.fin === null) return;
@@ -320,15 +341,21 @@ $('[data-accion="preguntar"]').addEventListener('click', () => {
   if (dosD) { dosD.lanzar({ replica: ev.replica, tu: true }); e.eventos = e.eventos.filter((x) => !(x.tipo === 'llega' && x.tu)); }
   pintarApuesta(); pintarPreguntar();
 });
-// una sola pregunta en cámara lenta: 1 conversación, reloj ×0.1, la vista de todo, y pregunta
-$('[data-accion="lenta"]').addEventListener('click', () => {
-  ponerConversaciones(1);
-  ponerReloj(0.1);
+// los casos: una pregunta (lo mínimo, corta y en cámara lenta), la operación normal (la hora pico) y saturado
+function marcarCaso(k) { caso = k; $$('[data-caso]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.caso === k))); }
+$$('[data-caso]').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.caso, c = D.casos[k];
+  marcarCaso(k);
+  ponerConversaciones(c.conversaciones, true);
+  ponerReloj(c.reloj);
   cerrarInfo();
   if (escena) { escena.vista('todo'); marcarVista('todo'); }
   $('[data-escenario]').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
   $('[data-accion="preguntar"]').click();
-});
+}));
+// la velocidad de la cámara lenta: aparece cuando el reloj va a menos de ×1
+const lentas = R.controles.lentas, rangoLenta = $('[data-control="lenta"]');
+rangoLenta.addEventListener('input', () => ponerReloj(lentas[Number(rangoLenta.value)]));
 $('[data-accion="otra"]').addEventListener('click', () => { semilla += 1; guardar('semilla', semilla); armar(); pintarPreguntar(); });
 $$('[data-apuesta]').forEach((b) => b.addEventListener('click', () => { apuesta = b.dataset.apuesta; apuestaJuzgada = false; guardar('apuesta', apuesta); $('.apuesta').classList.remove('is-acierto', 'is-fallo'); pintarApuesta(); }));
 $$('[data-transfer]').forEach((b) => b.addEventListener('click', () => {
@@ -342,7 +369,7 @@ function cuadro(ahora) {
   const dt = (ahora - antes) / 1000; antes = ahora;
   const dtSim = reloj.avanzar(dt);
   if (dtSim > 0) paso(e, dtSim, rng);
-  const nuevos = medir(med, e.eventos, D.coef.No);
+  const nuevos = medir(med, e.eventos, e.coef.No);
   const res = resumenReplicas(e);
   suavizar(res);
   const l = lecturaTu(e);

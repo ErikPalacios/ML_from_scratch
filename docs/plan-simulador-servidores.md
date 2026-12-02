@@ -302,6 +302,14 @@ Lo pidió el usuario al ver la fase 1: «es un montón de texto en la portada»,
 - **Las GPUs en grande:** tres tarjetas HTML junto a la escena (columna a la derecha en pantallas anchas, fila deslizable en el celular) con fila, lectura, conversaciones que escriben con tokens/s, y memoria (pesos, programa, KV en uso y reserva). También en 2D.
 - **La barra del prefill ya no salta:** el motor suma la lectura por pedazos de 2,048 tokens; la vista dibuja también la parte del pedazo en curso según cuánto lleva el paso (solo lee `inicio`, `fin` y el plan del motor).
 
+**Segunda ronda de ajustes** (mismo día):
+
+- **Tres casos** arriba de los controles, cada uno manda tu pregunta: **«Una pregunta»** (1 conversación, en cámara lenta, con una respuesta corta de 3 líneas: sus tokens salen del texto `respuesta_corta` de `es.json`); **«Operación normal»** (las conversaciones a la vez de la hora pico según la herramienta de sizing, ≈ 6); **«Saturado»** (32 conversaciones, más que los 24 lugares de las GPUs: 3 × `--max-num-seqs` 8). Medido en el motor (3 semillas, 10 min): con 6 a la menos ocupada nadie espera más de 1 s; con 32, el 88 % espera y el 100 % de las respuestas va a menos de 20 tokens/s (al azar, 77 % y 98 %). El deslizador de conversaciones llega a 32; hay 9 lugares en la oficina y las personas de más se reparten en ellos, con una etiqueta «+n personas más».
+- **La cámara lenta se regula** de ×0.02 a ×0.5 (`motor/reloj.mjs` suma esas velocidades); el viaje del paquete se alarga con ella.
+- **La fila sí se mueve**: con 1 a 6 conversaciones casi nunca hay fila (por eso no se veía); en «Saturado» crece en las tres GPUs.
+- **Ventanita de detalle** al tocar un parámetro de las tarjetas de las GPUs (fila, lectura, las que escriben, memoria) o «Ver a detalle» en el globito de la escena: 3–4 párrafos con las cifras de la herramienta (pedazos de 2,048 tokens, `--max-num-seqs`, la VRAM, la KV por token y por conversación, la reserva).
+- **El servidor del tamaño de su cuarto**: rack, chasis y paneles a escala 2.2; la parte baja del rack queda bajo el piso elevado y el servidor abierto llena el cuarto. El tronco sube por un lado del rack al balanceador.
+
 **Lo que no se hizo:** el simulador de la Jetson queda «próximamente», primero en la galería, y es la fase siguiente (1c), en una sesión nueva: esta ya llevaba el contexto grande y la regla es que cada fase quepa en una ventana de 5 horas.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico

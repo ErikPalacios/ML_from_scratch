@@ -26,40 +26,134 @@
   "motor": {
     "presupuesto": 2048,
     "max_seqs": 8,
-    "pausa": [ 2, 8],
+    "pausa": [
+      2,
+      8
+    ],
     "calentar_s": 60
   },
   "controles": {
-    "conversaciones": { "min": 1, "max": 8, "valor": 1
+    "conversaciones": {
+      "min": 1,
+      "max": 32,
+      "valor": 1
     },
-    "reparto": { "opciones": [ "azar", "menos-ocupada" ], "valor": "azar"
+    "reparto": {
+      "opciones": [
+        "azar",
+        "menos-ocupada"
+      ],
+      "valor": "azar"
     },
-    "reloj": [ 0, 0.1, 1, 10, 600],
-    "reloj_valor": 1
+    "reloj": [
+      0,
+      0.1,
+      1,
+      10,
+      600
+    ],
+    "reloj_valor": 1,
+    "lentas": [
+      0.02,
+      0.05,
+      0.1,
+      0.25,
+      0.5
+    ]
   },
   "apuesta": {
-    "opciones": [ "rapido", "prefill", "lento"],
+    "opciones": [
+      "rapido",
+      "prefill",
+      "lento"
+    ],
     "correcta": "prefill",
-    "limites": { "rapido": [ 0, 0.5 ], "prefill": [ 0.5, 5 ], "lento": [ 5, 1000000000 ]
+    "limites": {
+      "rapido": [
+        0,
+        0.5
+      ],
+      "prefill": [
+        0.5,
+        5
+      ],
+      "lento": [
+        5,
+        1000000000
+      ]
     }
   },
-  "metas": [{ "id": "vacio", "tipo": "evento", "cuando": { "conversaciones": 1, "tu_ttft": true }
+  "metas": [
+    {
+      "id": "vacio",
+      "tipo": "evento",
+      "cuando": {
+        "conversaciones": 1,
+        "tu_ttft": true
+      }
     },
-    { "id": "fila", "tipo": "evento", "cuando": { "reparto": "azar", "espera_s": 1 }
+    {
+      "id": "fila",
+      "tipo": "evento",
+      "cuando": {
+        "reparto": "azar",
+        "espera_s": 1
+      }
     },
-    { "id": "reparto", "tipo": "ventana", "cuando": { "conversaciones": 8, "minutos": 10, "max_fila": 0.05, "espera_s": 1 }
-    }],
+    {
+      "id": "reparto",
+      "tipo": "ventana",
+      "cuando": {
+        "conversaciones": 8,
+        "minutos": 10,
+        "max_fila": 0.05,
+        "espera_s": 1
+      }
+    }
+  ],
   "lento_tok_s": 20,
   "tanda": {
     "n": 200000,
     "semilla": 7,
     "escribe_s": 25,
-    "filas": [ { "gpu": "l40s", "copias": 3, "etiqueta": "3 × L40S (el despacho)" }, { "gpu": "l40s", "copias": 4, "etiqueta": "4 × L40S" }, { "gpu": "rtx-pro-6000-blackwell-server", "copias": 2, "etiqueta": "2 × RTX PRO 6000 Server Edition" }]
+    "filas": [
+      {
+        "gpu": "l40s",
+        "copias": 3,
+        "etiqueta": "3 × L40S (el despacho)"
+      },
+      {
+        "gpu": "l40s",
+        "copias": 4,
+        "etiqueta": "4 × L40S"
+      },
+      {
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2,
+        "etiqueta": "2 × RTX PRO 6000 Server Edition"
+      }
+    ]
   },
   "enlaces": {
     "leccion": "https://ia.trueml.app/requisitos-hardware/",
     "sizing": "https://ia.trueml.app/herramientas/sizing/",
     "dojo": "https://dojo.trueml.app/ia-privada/vllm/",
     "sensei": "https://sensei.trueml.app/balanceo/"
+  },
+  "casos": {
+    "nota": "Los tres casos de arriba de los controles. «una»: 1 conversación, en cámara lenta, con la respuesta corta de la pantalla (sus tokens salen del texto respuesta_corta de es.json, no de aquí). «normal»: las conversaciones a la vez de la hora pico según la herramienta de sizing (a_la_vez, redondeado). «saturado»: más conversaciones que lugares en las GPUs (réplicas × max_seqs = 24); medido en el motor el 2026-12-02 (3 semillas, 10 min): a la menos ocupada, 88 % de las preguntas esperan más de 1 s en fila y el 100 % de las respuestas va a menos de 20 tokens/s; al azar, 77 % y 98 %.",
+    "una": {
+      "conversaciones": 1,
+      "reloj": 0.1,
+      "respuesta": "corta"
+    },
+    "normal": {
+      "conversaciones": "a_la_vez",
+      "reloj": 1
+    },
+    "saturado": {
+      "conversaciones": 32,
+      "reloj": 10
+    }
   }
 }
