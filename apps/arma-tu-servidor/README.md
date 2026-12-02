@@ -1,6 +1,6 @@
 # Arma tu servidor
 
-Un simulador de TrueML para montar servidores de IA propios: ves llegar las preguntas, la fila de cada GPU y la respuesta escribiéndose a la velocidad simulada. El plan completo (escalera de retos, cobro, 3D) está en [docs/plan-simulador-servidores.md](../../docs/plan-simulador-servidores.md). La fase 1 trae el motor y el primer reto gratis, «Hazle una pregunta», en 2D. Todavía no se publica: el subdominio está por decidir.
+Un simulador de TrueML para montar servidores de IA propios: ves llegar las preguntas, la fila de cada GPU y la respuesta escribiéndose a la velocidad simulada. El plan completo (escalera de retos, cobro, 3D) está en [docs/plan-simulador-servidores.md](../../docs/plan-simulador-servidores.md). La fase 1 trae el motor y el primer reto gratis, «Hazle una pregunta», en 2D; está en vivo en https://armaservidor.trueml.app.
 
 JS sin framework y sin dependencias. La página se ve completa sin JavaScript (texto, SVG del estado inicial, cuentas y tabla del p95) y abre sin conexión después de la primera visita.
 
@@ -38,4 +38,4 @@ Dos capas, las mismas en Node y en el navegador:
 
 ## Despliegue
 
-Vive en **https://armaservidor.trueml.app** (el host `arma-tu-servidor.vercel.app` redirige ahí con un 301, en `vercel.json`). Proyecto de Vercel `arma-tu-servidor` (equipo erikpalacios-projects) conectado a GitHub `ErikPalacios/ML_from_scratch`, Root Directory `apps/arma-tu-servidor`, rama de producción `main`, y «saltar el deploy si la carpeta no cambió» (`enableAffectedProjectsDeployments`) como `ia-privada`: se publica con merge a `main` + push, y el último commit tiene que tocar esta carpeta. Para verificar, el BUILD de `/sw.js` en producción tiene que ser el de `dist/sw.js`. Estado al 2026-12-02: el proyecto todavía no existe (ver el plan, fase 1).
+Vive en **https://armaservidor.trueml.app** (el host `arma-tu-servidor.vercel.app` redirige ahí con una redirección permanente de `vercel.json`, que Vercel sirve como 308, igual que `ia-privada`). Proyecto de Vercel `arma-tu-servidor` (equipo erikpalacios-projects) conectado a GitHub `ErikPalacios/ML_from_scratch`, Root Directory `apps/arma-tu-servidor`, rama de producción `main`, y «saltar el deploy si la carpeta no cambió» (`enableAffectedProjectsDeployments`) como `ia-privada`: se publica con merge a `main` + push, y el último commit tiene que tocar esta carpeta. Para verificar, el BUILD de `/sw.js` en producción tiene que ser el de `dist/sw.js`. Publicada el 2026-12-02 (fase 1, BUILD `38a1b0e6e84a` verificado en vivo).

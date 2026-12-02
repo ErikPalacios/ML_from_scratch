@@ -220,7 +220,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 
 | Fase | Qué | Termina con |
 |---|---|---|
-| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha el 2026-12-02** (ver «Fase 1: lo que quedó»); falta publicarla en armaservidor.trueml.app |
+| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha y publicada el 2026-12-02** en armaservidor.trueml.app (ver «Fase 1: lo que quedó») |
 | 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus retos en vivo (todavía gratis) |
 | 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
@@ -263,7 +263,7 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 - **Medido en el motor para elegir las metas** (8 conversaciones, 10 minutos simulados, 10 semillas): al azar, entre 11.6 % y ≈ 20 % de las preguntas esperan más de 1 s en fila y ≈ 30 % de las respuestas van a menos de 20 tokens/s; a la menos ocupada, a lo más 2.8 % en fila y ≈ 1 % lentas. Por eso la meta «Arreglarlo sin comprar nada» pide menos del 5 %: imposible al azar, segura a la menos ocupada (las pruebas lo revisan).
 - **Revisión en el navegador:** `tools/check.mjs` en Chrome sin ventana (el usuario seguía por Remote Control y la vista previa de la app pedía aprobación en la computadora): sin desbordes a 375, 768 y 1024 px en claro y oscuro, tema, globo del glosario, el reto en vivo (TTFT 2.38 s, metas), el HTML sin JavaScript y el reto corriendo sin conexión. Capturas revisadas a mano.
 
-**Lo que falta de la fase:** publicarla. El usuario eligió el subdominio **armaservidor.trueml.app** (rechazó «arma.» porque suena a arma de fuego); la app ya lo usa en el canonical, el OG y el sitemap, trae el botón de Ko-fi y `vercel.json` tiene el 301 de `arma-tu-servidor.vercel.app`. Falta crear el proyecto de Vercel `arma-tu-servidor` con la configuración de `ia-privada` (README de la app, «Despliegue»): la sesión de la fase 1 no tuvo permiso para crearlo. Después, merge a main + push y verificar el BUILD de `/sw.js` en vivo.
+**Publicada el 2026-12-02** en **https://armaservidor.trueml.app** (el usuario eligió ese subdominio; rechazó «arma.» porque suena a arma de fuego). Proyecto de Vercel `arma-tu-servidor` con la configuración de `ia-privada` (Root Directory `apps/arma-tu-servidor`, rama `main`, salto de build si la carpeta no cambia), publicado con push a main. Verificado en vivo: el BUILD de `/sw.js` es el de `dist/sw.js` (`38a1b0e6e84a`), la portada, el reto y el motor responden 200, el reto corre en Chrome (TTFT 2.38 s, meta cumplida) y `arma-tu-servidor.vercel.app` redirige al subdominio (308, como `ia-privada`). Lleva el botón de Ko-fi como las otras apps.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
