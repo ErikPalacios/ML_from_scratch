@@ -1,20 +1,26 @@
-/* Service worker de «Arma tu servidor»: la portada y los retos, con su motor, abren sin conexión después de la primera
-   visita. Es el de IA Privada: tools/build.mjs reemplaza __BUILD__ por el hash del contenido y __PAGES__ por la lista de
+/* Service worker de «Arma tu servidor»: la portada y los simuladores, con su motor, abren sin conexión después de la
+   primera visita. three.js (la escena 3D) va aparte, en su propia caché con la versión como llave: se guarda al instalar
+   si esa caché no lo tiene y no se vuelve a bajar en cada deploy, solo cuando cambia la versión. Es el de IA Privada: tools/build.mjs reemplaza __BUILD__ por el hash del contenido y __PAGES__ por la lista de
    archivos; cada deploy nuevo instala un service worker nuevo, guarda lo nuevo y suelta la caché anterior. */
 'use strict';
 const BUILD = '__BUILD__';
 const CACHE = 'arma-' + BUILD;
 const CORE = __PAGES__;
+const THREE = 'arma-three-' + '__THREE__';
+const THREE_URL = '__THREE_URL__';
 const NAV_TIMEOUT_MS = 4000; // con mala señal, después de 4 s se usa la copia guardada
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  // three.js solo se baja si su caché (la de esta versión) todavía no lo tiene: así abre sin conexión desde la primera
+  // visita y no se vuelve a bajar en cada deploy
+  const three = caches.open(THREE).then((c) => c.match(THREE_URL).then((hit) => hit || c.add(THREE_URL))).catch(() => {});
+  event.waitUntil(Promise.all([caches.open(CACHE).then((c) => c.addAll(CORE)), three]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arma-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('arma-') && k !== CACHE && k !== THREE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -41,6 +47,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') { event.respondWith(networkFirst(req)); return; }
+  // three.js: de su caché; si no está, de la red, y se guarda para la próxima (también sin conexión)
+  if (url.pathname.startsWith('/vendor/three/')) {
+    event.respondWith(caches.open(THREE).then((c) => c.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
   // solo en la caché de esta app: si el mismo origen tuvo otra app (localhost), sus archivos no se cuelan
   event.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req)));
 });

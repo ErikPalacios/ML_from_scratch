@@ -3,10 +3,13 @@
 //   1. ninguna página se sale de ancho en 375, 768 y 1024 px, en claro y en oscuro, con todo lo plegable abierto;
 //   2. el selector de tema funciona y se recuerda;
 //   3. un término del glosario abre su globo (popover, sin JavaScript propio);
-//   4. el reto anda: apostar, preguntar con el servidor vacío y ver la primera palabra en el TTFT de la herramienta,
-//      la respuesta escribiéndose y la meta «El servidor vacío» cumplida; con 8 conversaciones y ×600 corre la carga;
-//   5. sin JavaScript la página trae el SVG del flujo, las cuentas y la tabla del p95;
-//   6. el service worker guarda todo y el reto abre y corre sin conexión.
+//   4. el simulador anda en 2D (Chrome sin WebGL: el respaldo): apostar, preguntar con el servidor vacío y ver la
+//      primera palabra en el TTFT de la herramienta, la respuesta escribiéndose y la meta «El servidor vacío» cumplida;
+//      con 8 conversaciones y ×600 corre la carga;
+//   5. la escena 3D (Chrome con WebGL por software): el lienzo se ve, dibuja un cuadro con color, cambia de vista, el
+//      globito de un proceso abre, y preguntar da el mismo TTFT; sin errores en la consola;
+//   6. sin JavaScript la página trae el SVG del flujo, las cuentas y la tabla del p95;
+//   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -19,7 +22,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-const RETO = '/retos/hazle-una-pregunta/';
+const RETO = '/simuladores/hazle-una-pregunta/';
 const PAGES = ['/', RETO];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
@@ -87,7 +90,8 @@ const RETO_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const q = (s) => document.querySelector(s);
   const D = JSON.parse(q('#datos-reto').textContent);
-  const antesPreguntar = q('[data-accion="preguntar"]').disabled;
+  const antesPreguntar = !q('[data-accion="preguntar"]').disabled;   // los retos son opcionales: se puede preguntar sin apostar
+  const dosD = !q('[data-lienzo]').classList.contains('con-3d') && !!q('[data-flujo-svg] svg');
   q('[data-apuesta="prefill"]').click(); await wait(250);
   const habilitado = !q('[data-accion="preguntar"]').disabled;
   q('[data-accion="preguntar"]').click();
@@ -103,9 +107,32 @@ const RETO_JS = `(async () => {
   await wait(2200);
   const fila = q('[data-lectura="fila"] [data-valor]').textContent, metaReparto = q('[data-meta="reparto"]').classList.contains('is-hecha');
   const fichas = document.querySelectorAll('.fv-esc').length;
-  const malo = /undefined|NaN|\\{[a-z_]+\\}/.test(document.querySelector('.banco').textContent);
-  return JSON.stringify({ ok: antesPreguntar && habilitado && Math.abs(ttftNum - D.ttftVacio) < 0.02 && texto.length > 40 && meta && metaReparto && !malo,
-    antesPreguntar, habilitado, enLectura, ttft, esperado: D.ttftVacio.toFixed(2), texto: texto.slice(0, 60), meta, apuesta: apuesta.slice(0, 80), fila, metaReparto, fichas, malo });
+  const malo = /undefined|NaN|\\{[a-z_]+\\}/.test(document.querySelector('.sim').textContent);
+  return JSON.stringify({ ok: antesPreguntar && habilitado && dosD && Math.abs(ttftNum - D.ttftVacio) < 0.02 && texto.length > 40 && meta && metaReparto && !malo,
+    antesPreguntar, habilitado, dosD, enLectura, ttft, esperado: D.ttftVacio.toFixed(2), texto: texto.slice(0, 60), meta, apuesta: apuesta.slice(0, 80), fila, metaReparto, fichas, malo });
+})()`;
+
+// La escena 3D: lienzo visible, un cuadro con color, las vistas, el globito y el mismo TTFT que en 2D.
+const ESCENA = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const q = (s) => document.querySelector(s);
+  for (let i = 0; i < 40 && !window.__arma3d; i++) await wait(100);
+  const E = window.__arma3d;
+  if (!E) return JSON.stringify({ ok: false, error: 'sin escena 3D' });
+  const D = JSON.parse(q('#datos-reto').textContent);
+  const cv = q('canvas.escena3d'), r = cv.getBoundingClientRect();
+  const visible = r.width > 200 && r.height > 200 && getComputedStyle(cv).display !== 'none' && q('[data-lienzo]').classList.contains('con-3d') && getComputedStyle(q('[data-flujo-svg]')).display === 'none';
+  const m0 = E.muestra();
+  q('[data-accion="preguntar"]').click(); await wait(4200);
+  const ttft = parseFloat(q('[data-lectura="ttft"] [data-valor]').textContent);
+  const vistas = [];
+  for (const v of ['servidor', 'oficina', 'todo']) { q('[data-vista="' + v + '"]').click(); await wait(900); vistas.push(E.vistaActual === v && q('[data-vista="' + v + '"]').getAttribute('aria-pressed') === 'true'); }
+  q('[data-info="prefill"]').click(); await wait(900);
+  const globo = !q('[data-globito]').hidden && /prefill/i.test(q('[data-globito]').textContent) && E.vistaActual === 'servidor';
+  q('[data-globito-cerrar]').click(); await wait(100);
+  const m1 = E.muestra();
+  return JSON.stringify({ ok: visible && m0.pintados > 0.3 && m0.colores > 12 && m1.cuadros > 5 && Math.abs(ttft - D.ttftVacio) < 0.02 && vistas.every(Boolean) && globo && q('[data-globito]').hidden,
+    visible, lienzo: Math.round(r.width) + 'x' + Math.round(r.height), pintados: +m0.pintados.toFixed(2), colores: m0.colores, cuadros: m1.cuadros, ttft, vistas, globo });
 })()`;
 
 const SINJS = `(() => { const svg = document.querySelector('[data-flujo-svg] svg'); return JSON.stringify({ ok: !!svg && svg.querySelectorAll('.dg-node').length === 5 && !!svg.querySelector('.fv') && document.querySelectorAll('#tanda td').length === 12 && document.querySelectorAll('#cuentas tr').length >= 6, nodos: svg ? svg.querySelectorAll('.dg-node').length : 0, tanda: document.querySelectorAll('#tanda td').length }); })()`;
@@ -115,7 +142,7 @@ const SW = `(async () => {
   const reg = await Promise.race([navigator.serviceWorker.ready, wait(10000).then(() => null)]);
   if (!reg) return JSON.stringify({ error: 'el service worker no quedó listo' });
   for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await wait(100);
-  const name = (await caches.keys()).find((k) => k.startsWith('arma-'));
+  const name = (await caches.keys()).find((k) => k.startsWith('arma-') && !k.startsWith('arma-three-'));
   const cached = name ? (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname) : [];
   await fetch('/__offline');
   const f = document.createElement('iframe');
@@ -123,14 +150,18 @@ const SW = `(async () => {
   f.src = '${RETO}'; document.body.appendChild(f);
   await Promise.race([loaded, wait(8000)]);
   await wait(800);
-  let corre = false, titulo = null;
+  let corre = false, titulo = null, tres = null;
   try {
     const d = f.contentDocument; titulo = d.title;
+    for (let i = 0; i < 30 && !f.contentWindow.__arma3d; i++) await wait(100);
+    tres = f.contentWindow.__arma3d ? f.contentWindow.__arma3d.muestra().pintados > 0.3 : false;
     d.querySelector('[data-apuesta="lento"]').click(); await wait(100);
     d.querySelector('[data-accion="preguntar"]').click(); await wait(3000);
     corre = d.querySelector('[data-pantalla-resp]').textContent.length > 20;
   } catch (e) { titulo = 'error: ' + e.message; }
-  return JSON.stringify({ controller: !!navigator.serviceWorker.controller, cache: name, cached, titulo, corre });
+  const three = (await caches.keys()).find((k) => k.startsWith('arma-three-'));
+  const threeOk = three ? (await (await caches.open(three)).keys()).length === 1 : false;
+  return JSON.stringify({ controller: !!navigator.serviceWorker.controller, cache: name, cached, three, threeOk, titulo, corre, tres });
 })()`;
 
 function run(args, js) {
@@ -156,12 +187,12 @@ function run(args, js) {
 let bad = 0;
 const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
-  ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]];
+  ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
 for (const p of PAGES) for (const [label, args] of VIEWS) {
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
-  if (SHOT) await run(['--url', BASE + p, '--wait', '1500', ...args, '--shot', join(SHOT, `${p === '/' ? 'portada' : 'reto'}-${label.replace(' ', '-')}.png`), '--full']);
+  if (SHOT) await run(['--url', BASE + p, '--wait', '1500', ...args, '--shot', join(SHOT, `${p === '/' ? 'portada' : 'simulador'}-${label.replace(' ', '-')}.png`), '--full']);
 }
 for (const p of PAGES) {
   const v = await run(['--url', BASE + p, '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--dark'], THEME);
@@ -170,8 +201,12 @@ for (const p of PAGES) {
   console.log(`${marca(g && g.ok)} ${p.padEnd(28)} globo       ${JSON.stringify(g)}`);
 }
 for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']]]) {
-  const v = await run(['--url', BASE + RETO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `reto-en-vivo-${label.replace(' ', '-')}.png`)] : [])], RETO_JS);
-  console.log(`${marca(v && v.ok)} ${RETO.padEnd(28)} en vivo ${label.padEnd(11)} ${JSON.stringify(v)}`);
+  const v = await run(['--url', BASE + RETO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `simulador-2d-${label.replace(' ', '-')}.png`)] : [])], RETO_JS);
+  console.log(`${marca(v && v.ok)} ${RETO.padEnd(28)} en vivo 2D ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024', ['--width', '1024', '--height', '900', '--light']]]) {
+  const v = await run(['--url', BASE + RETO, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `simulador-3d-${label.replace(' ', '-')}.png`)] : [])], ESCENA);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RETO.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
 {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
@@ -180,8 +215,8 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const ok = /<svg[^>]*class="dg__svg"/.test(sinScripts) && (sinScripts.match(/class="dg-node /g) || []).length === 5 && /class="fv"/.test(sinScripts) && (sinScripts.match(/<td class="(no-)?cumple"/g) || []).length === 12;
   console.log(`${marca(ok)} ${RETO.padEnd(28)} sin JS      SVG del flujo con 5 piezas, la capa de réplicas y la tabla del p95 (12 celdas) en el HTML`);
 }
-const s = await run(['--url', BASE + '/', '--wait', '2500', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre;
+const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 server.close();
 console.log(bad ? `\n✗ ${bad} problema(s)` : '\n✓ todo bien');

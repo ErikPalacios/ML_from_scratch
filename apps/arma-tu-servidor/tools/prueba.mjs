@@ -4,7 +4,7 @@
 //   - la capa con tiempo (paso) da el TTFT y la velocidad de la herramienta con el servidor vacío, separa los repartos
 //     como dice la meta, es determinista y respeta el reloj;
 //   - la tanda reproduce la tabla del p95 de la lección.
-// Además revisa que el reto y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
+// Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
 import { cargar, numeroDe } from './datos.mjs';
 import { estatico } from '../motor/estatico.mjs';
@@ -13,7 +13,7 @@ import { tabla } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
 
-const { datos, despacho, retos, esperados: E } = cargar();
+const { datos, despacho, simuladores, esperados: E } = cargar();
 let fallas = 0, bien = 0;
 const ok = (cond, msg) => { if (cond) { bien++; console.log(`  ✓ ${msg}`); } else { fallas++; console.error(`  ✗ ${msg}`); } };
 const cerca = (x, v, tol) => Math.abs(x - v) <= tol + 1e-12;
@@ -63,8 +63,8 @@ for (const fila of tabla(T.filas, lam, { n: T.n, semilla: T.semilla, escribe: T.
   for (const [rep, v] of Object.entries(fila.p95)) ok(cerca(fila.p95[rep], T.filas.find((x) => x.servidor === fila.servidor).p95[rep], T.tol), `${fila.servidor}, ${rep}: ${f(v)} s (lección ${T.filas.find((x) => x.servidor === fila.servidor).p95[rep]})`);
 }
 
-console.log('El reto contra la ficha del despacho');
-for (const reto of retos) {
+console.log('El simulador contra la ficha del despacho');
+for (const reto of simuladores) {
   for (const [k, hecho] of Object.entries(reto.despacho || {})) {
     if (!despacho[hecho]) { ok(false, `${reto.id}: la ficha no tiene «${hecho}»`); continue; }
     if (k === 'modelo') { ok(despacho[hecho].valor.startsWith(reto.estado.modelo), `${reto.id}: modelo «${reto.estado.modelo}» = ficha «${despacho[hecho].valor}»`); continue; }

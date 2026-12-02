@@ -1,0 +1,2 @@
+// three.js 0.170.0, solo lo que usa site/escena.js de «Arma tu servidor».
+export { BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, CurvePath, CylinderGeometry, DirectionalLight, Group, HemisphereLight, LineCurve3, MathUtils, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer } from 'three';

@@ -1,14 +1,15 @@
 # Arma tu servidor
 
-Un simulador de TrueML para montar servidores de IA propios: ves llegar las preguntas, la fila de cada GPU y la respuesta escribiéndose a la velocidad simulada. El plan completo (escalera de retos, cobro, 3D) está en [docs/plan-simulador-servidores.md](../../docs/plan-simulador-servidores.md). La fase 1 trae el motor y el primer reto gratis, «Hazle una pregunta», en 2D; está en vivo en https://armaservidor.trueml.app.
+Simuladores de TrueML para montar servidores de IA propios: ves llegar las preguntas, la fila de cada GPU y la respuesta escribiéndose a la velocidad simulada. El plan completo (la escalera de simuladores, el cobro, el 3D) está en [docs/plan-simulador-servidores.md](../../docs/plan-simulador-servidores.md). Hoy hay un simulador gratis, «Hazle una pregunta» (el 2 de la galería), en una escena 3D: el despacho con sus escritorios, el cable, el balanceador y el servidor 4U con sus GPUs. Cada simulador trae sus **retos** (apuesta, metas, pregunta para otro caso) opcionales y plegados. En vivo en https://armaservidor.trueml.app.
 
-JS sin framework y sin dependencias. La página se ve completa sin JavaScript (texto, SVG del estado inicial, cuentas y tabla del p95) y abre sin conexión después de la primera visita.
+JS sin framework; la única dependencia es three.js, empaquetado y fijado en `vendor/three/` (ver su `LEEME.md`). La página se ve completa sin JavaScript (texto, SVG del estado inicial, cuentas y tabla del p95) y abre sin conexión después de la primera visita. Sin WebGL o con movimiento reducido, el escenario se queda en 2D (el SVG de `diagram.js` con fichas que viajan).
 
 ```bash
 node ../trueml/sync.mjs     # copia el diseño, las calculadoras de IA Privada, gpus.json, equipos.json y la ficha del despacho
 node tools/build.mjs        # arma dist/
 node tools/prueba.mjs       # el motor contra content/banco/esperados.json (33 pruebas)
-node tools/check.mjs        # en Chrome: anchos 375/768/1024 en claro y oscuro, tema, globo, el reto en vivo, sin JS y sin conexión
+node tools/check.mjs        # en Chrome: anchos 375/768/1024 en claro y oscuro, tema, globo, el simulador en 2D y en 3D, sin JS y sin conexión
+node tools/ilustraciones.mjs  # vuelve a dibujar las ilustraciones isométricas de la portada
 ```
 
 ## El motor (`motor/`)
@@ -22,19 +23,23 @@ Dos capas, las mismas en Node y en el navegador:
 | `tanda.mjs` | **El p95**, siempre de una tanda aparte de 200,000 llegadas, nunca de la animación: la simulación de la lección «De requisitos a hardware», portada línea por línea. |
 | `azar.mjs` | El Mersenne Twister de Python (`random.Random(semilla)`), portado: misma semilla, misma secuencia. Por eso la tanda reproduce la tabla de la lección a 6 decimales y no hace falta tolerancia. |
 | `reloj.mjs` | Pausa, ×1, ×10 y ×600; recorta los saltos grandes (pestaña oculta). |
-| `vista.mjs` | La capa que se dibuja debajo de cada réplica (fila, prompt que lee, conversaciones que escriben), en SVG de texto: la usan el build (estado inicial) y el navegador. |
+| `vista.mjs` | La capa que se dibuja debajo de cada réplica (fila, prompt que lee, conversaciones que escriben), en SVG de texto: la usan el build (estado inicial) y el escenario 2D. |
 
 ## El contenido (`content/`)
 
 | Archivo | Qué hay |
 |---|---|
-| `retos/<id>.json` | La estructura de un reto: estado (con qué hechos de la ficha del despacho tiene que coincidir), controles, apuesta, metas, tanda y enlaces. Sin textos. |
+| `simuladores/<id>.json` | La estructura de un simulador: estado (con qué hechos de la ficha del despacho tiene que coincidir), controles, retos (apuesta y metas), tanda y enlaces. Sin textos. |
+| `galeria.json` | El orden de la portada (la Jetson primero) y cuáles ya están hechos; los demás salen como «próximamente». |
+| `ilustraciones/<id>.svg` | **Generado** por `tools/ilustraciones.mjs`: la ilustración isométrica de cada tarjeta, con clases que `arma.css` pinta con los tokens del tema. |
 | `textos/es.json` | **Todos los textos**, por llave. El inglés llega en la fase 8 como `en.json`. Ningún número escrito a mano: cada cifra es un `{marcador}` que el build llena con el motor y dice su fuente (medido, herramienta o simulación). `[[id\|texto]]` abre el globo de un término del glosario de IA Privada. |
 | `flujos/<id>.json` | El diagrama del flujo para `vendor/ronda/diagram.js` (el motor de diagramas de la Ronda). El build lo dibuja en Node con un DOM mínimo (`tools/dom-min.mjs`) para el SVG inicial; el navegador lo vuelve a dibujar y le suma las fichas que viajan por las aristas. |
 | `banco/esperados.json` | Los valores que el motor tiene que dar, con tolerancia y fuente: 19.32 GB, 2.38 s, 1.724 s, la tabla del p95 de la lección… |
 | `datos/` | **Generado** por `apps/trueml/sync.mjs`: las calculadoras de IA Privada, `gpus.json` y `equipos.json` de Sensei, `despacho.json` y `glosario.json` (los términos de IA Privada ya resueltos, con la definición de Sensei cuando la toman de ahí). No se edita a mano. |
 
-`site/` trae `app.js` (el reto en el navegador), `tema.js`, `arma.css` (diseño Dojo con los `--tm-*`), `sw.js` y el manifest.
+`site/` trae `app.js` (el simulador en el navegador: motor, controles, lecturas, retos y el escenario 2D de respaldo), `escena.js` (la escena 3D: solo **lee** el estado del motor; dibuja solo cuando algo cambia y nunca fuera de pantalla; cámara fija por vista, Todo / Oficina / Servidor, sin órbita libre), `tema.js`, `arma.css` (diseño Dojo con los `--tm-*`), `sw.js` (three.js va en su propia caché, con la versión como llave) y el manifest.
+
+Las rutas viejas `/retos/…` redirigen a `/simuladores/…` (`vercel.json`, permanente).
 
 ## Despliegue
 

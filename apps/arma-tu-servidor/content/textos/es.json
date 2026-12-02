@@ -1,24 +1,24 @@
 {
-  "nota": "Todos los textos de «Arma tu servidor» en español. El inglés llega en la fase 8 como en.json con las mismas llaves. Reglas: ningún número escrito a mano; cada cifra es un {marcador} que el build llena con los datos (las calculadoras de IA Privada, la ficha del despacho o el motor) y dice de dónde sale. [[id|texto]] es un término del glosario de IA Privada (content/datos/glosario.json): abre su globo. **negritas** y `código` como en Markdown.",
+  "nota": "Todos los textos de «Arma tu servidor» en español. El inglés llega en la fase 8 como en.json con las mismas llaves. Reglas: ningún número escrito a mano; cada cifra es un {marcador} que el build llena con los datos (las calculadoras de IA Privada, la ficha del despacho o el motor) y dice de dónde sale. [[id|texto]] es un término del glosario de IA Privada (content/datos/glosario.json): abre su globo. **negritas** y `código` como en Markdown. Cada unidad es un simulador; las metas, la apuesta y la pregunta para otro caso son sus retos, opcionales.",
   "sitio": {
     "nombre": "Arma tu servidor",
     "url": "https://armaservidor.trueml.app",
     "sello": "TrueML",
-    "lema": "Monta servidores de IA propios y rómpelos a propósito, sin gastar en hardware.",
-    "descripcion": "Un simulador para montar servidores de IA propios: ves llegar las preguntas, la fila y la respuesta escribiéndose a la velocidad del hardware, con los números de las calculadoras de IA Privada.",
+    "lema": "Simuladores para montar servidores de IA propios y verlos trabajar por dentro.",
+    "descripcion": "Simuladores interactivos para montar servidores de IA propios: ves llegar las preguntas, la fila de cada GPU y la respuesta escribiéndose a la velocidad del hardware, con los números de las calculadoras de IA Privada.",
     "tema": "Tema",
     "tema_auto": "Sistema",
     "tema_claro": "Claro",
     "tema_oscuro": "Oscuro",
     "saltar": "Saltar al contenido",
     "pie_hecho": "Hecho por Erik Palacios con los datos y las calculadoras de IA Privada.",
-    "pie_sinconexion": "Después de la primera visita, el simulador abre sin conexión.",
-    "pie_donar": "Este reto es gratis y sin anuncios. ¿Te sirvió?",
+    "pie_sinconexion": "Después de la primera visita, los simuladores abren sin conexión.",
+    "pie_donar": "Este simulador es gratis y sin anuncios. ¿Te sirvió?",
     "donar": "Invítame un café",
     "pie_fuentes": "Cada cifra dice de dónde sale: **medido** (una medición real), **herramienta** (una calculadora de IA Privada) o **simulación** (este motor). Ninguna es una medición de tu hardware.",
     "pie_ia": "La teoría está en IA Privada",
     "pie_error": "Reportar un error",
-    "volver_retos": "Todos los retos",
+    "volver": "Simuladores",
     "fuente_medido": "medido",
     "fuente_herramienta": "herramienta",
     "fuente_simulacion": "simulación",
@@ -27,85 +27,89 @@
   },
   "portada": {
     "titulo": "Arma tu servidor",
-    "bajada": "Un simulador para montar servidores de IA propios: desde la computadora que ya tienes hasta el rack de una empresa. Cada reto es una pieza del servidor que puedes mover, ver funcionar y romper a propósito.",
-    "como_titulo": "Cómo funciona un reto",
-    "como": [
-      "**Apuestas antes de tocar.** Primero dices qué crees que va a pasar. Equivocarse aquí es gratis y es como más se aprende.",
-      "**Mueves una cosa y la ves.** Las preguntas viajan por el diagrama, se forman en fila y la respuesta se escribe en «la pantalla» a la velocidad que daría ese hardware.",
-      "**Lees 3 o 4 números.** Verde si cumplen la meta, ámbar si no, con una frase que dice qué está pasando.",
-      "**Cierras con una pregunta de otro caso.** Para saber si lo entendiste o solo lo viste."
-    ],
-    "retos_titulo": "Retos",
+    "bajada": "Simuladores de servidores de IA: mueves una pieza y ves qué pasa por dentro.",
+    "galeria_titulo": "Simuladores",
+    "abrir": "Abrir",
     "gratis": "Gratis",
     "proximamente": "Próximamente",
-    "entrar": "Entrar al reto",
-    "siguientes": [
-      { "titulo": "Enchúfalo", "resumen": "127 o 220 V, dos circuitos y la redundancia de mentira: por qué el servidor del despacho se apaga el día que todos preguntan." },
-      { "titulo": "El servidor del despacho", "resumen": "Memoria, conversaciones a la vez y qué pasa cuando se cae una réplica en la hora pico." },
-      { "titulo": "El cuarto", "resumen": "Circuitos, UPS, aire acondicionado y la red de administración: lo que el edificio necesita para que el servidor no se apague." }
-    ],
+    "como": "Cada simulador corre con los números de las calculadoras de IA Privada, y trae retos opcionales por si quieres ponerte a prueba.",
     "honesto_titulo": "Lo que no es",
-    "honesto": "No es una medición: los números salen de cuentas con eficiencias supuestas y de un modelo de la fila. Sirven para entender por qué pasa cada cosa y para hacer las preguntas correctas antes de comprar; el número real lo da una prueba de carga con tu hardware."
+    "honesto": "No es una medición: los números salen de cuentas con eficiencias supuestas y de un modelo de la fila. Sirven para entender por qué pasa cada cosa y para hacer las preguntas correctas antes de comprar; el número real lo da una prueba de carga con tu hardware.",
+    "pronto": {
+      "jetson": { "titulo": "Tu primera IA en una Jetson", "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir." },
+      "enchufalo": { "titulo": "Enchúfalo", "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan." },
+      "servidor-despacho": { "titulo": "El servidor del despacho", "linea": "Memoria, conversaciones a la vez y una réplica que se cae en la hora pico." },
+      "el-cuarto": { "titulo": "El cuarto", "linea": "UPS, aire acondicionado y red: lo que el edificio necesita para que el servidor no se apague." }
+    }
   },
-  "retos": {
+  "simuladores": {
     "hazle-una-pregunta": {
       "titulo": "Hazle una pregunta",
-      "eyebrow": "Reto 1 · El servidor del despacho",
+      "eyebrow": "Simulador {num} · El servidor del despacho",
+      "linea": "Manda una pregunta por el cable y mira a la GPU leerla, formarla en fila y escribir la respuesta.",
       "resumen": "Una pregunta de {prompt} tokens a un servidor con {replicas} GPUs: por qué la primera palabra tarda {ttft_vacio} aunque nadie más esté preguntando, y por qué a veces tarda el doble.",
-      "intro": [
-        "Un despacho de abogados de la Ciudad de México montó su propio servidor de IA para preguntarle a sus expedientes sin que un documento salga de la oficina. Tiene {replicas} [[gpu|GPUs]] {gpu}, y en cada una corre una copia del modelo {modelo}: cada copia es una [[replica|réplica]]. Delante hay un **balanceador** (*load balancer*): el programa que recibe cada pregunta y decide a qué réplica mandarla.",
-        "Cada pregunta lleva ≈ {prompt} [[token|tokens]]: la pregunta y cinco fragmentos de expediente que el sistema encontró para contestarla. Antes de escribir la primera palabra, el modelo tiene que leer todo eso. Esa lectura se llama [[prefill|prefill]] y el tiempo hasta la primera palabra, [[ttft|TTFT]] (*time to first token*). Es como un abogado al que le pasas cinco expedientes: no te contesta hasta leerlos, aunque luego hable rápido."
-      ],
-      "objetivo_titulo": "Objetivo",
-      "objetivo": "Ver de dónde sale el tiempo de espera de una pregunta: cuánto es leer el prompt, cuánto es la fila y cuánto depende de cómo reparte el balanceador.",
-      "apuesta": {
-        "titulo": "Tu apuesta, antes de tocar nada",
-        "pregunta": "El servidor está vacío: nadie más pregunta. Mandas una pregunta de {prompt} tokens. ¿Cuánto tarda en salir la primera palabra?",
-        "opciones": {
-          "rapido": "Casi nada, menos de medio segundo: el servidor está libre",
-          "prefill": "Un par de segundos",
-          "lento": "Más de 5 segundos"
-        },
-        "elegiste": "Apostaste: «{opcion}». Ahora pregúntale al servidor vacío y compara.",
-        "acerto": "Le atinaste: con el servidor vacío salió en {ttft}. Todo ese tiempo es leer el prompt, no la fila.",
-        "fallo": "Salió en {ttft}. Aunque el servidor esté libre, la GPU tiene que leer los {prompt} tokens antes de escribir: esa lectura no se salta.",
-        "sin_js": "Con JavaScript, el simulador te deja apostar y luego medirlo."
+      "que_es": {
+        "titulo": "¿Qué estoy viendo?",
+        "parrafos": [
+          "Un despacho de abogados de la Ciudad de México montó su propio servidor de IA para preguntarle a sus expedientes sin que un documento salga de la oficina. Tiene {replicas} [[gpu|GPUs]] {gpu}, y en cada una corre una copia del modelo {modelo}: cada copia es una [[replica|réplica]]. Delante hay un **balanceador** (*load balancer*): el programa que recibe cada pregunta y decide a qué réplica mandarla.",
+          "Cada pregunta lleva ≈ {prompt} [[token|tokens]]: la pregunta y cinco fragmentos de expediente que el sistema encontró para contestarla. Antes de escribir la primera palabra, el modelo tiene que leer todo eso. Esa lectura se llama [[prefill|prefill]] y el tiempo hasta la primera palabra, [[ttft|TTFT]] (*time to first token*). Es como un abogado al que le pasas cinco expedientes: no te contesta hasta leerlos, aunque luego hable rápido."
+        ]
       },
-      "escenario": {
-        "titulo": "El servidor",
-        "pie": "Las fichas son preguntas que llegan. Debajo de cada réplica: ○ prompts en fila, ◐ el prompt que está leyendo, ● conversaciones que ya escriben. El viaje dibujado no cuenta en el tiempo: la red se supone instantánea.",
+      "escena": {
+        "titulo": "El despacho y su servidor",
+        "aria": "Escena en 3D: la oficina con sus escritorios, el cable, el balanceador y el servidor de rack con {replicas} GPUs. Lo mismo, en texto, está en «Las piezas, en texto».",
+        "cargando": "Armando la escena…",
+        "vistas_titulo": "Vista",
+        "vistas": { "todo": "Todo", "oficina": "Oficina", "servidor": "Servidor" },
+        "toca": "Toca una pieza para saber qué hace",
+        "procesos_titulo": "Qué pasa aquí",
         "balanceador_azar": "reparte al azar",
         "balanceador_ocupada": "a la menos ocupada",
-        "replica_libre": "libre",
+        "gpu": "GPU {n}",
+        "tu": "Tú",
+        "panel": { "fila": "fila", "lee": "lee", "escriben": "escriben", "memoria": "memoria", "libre": "libre", "nadie": "—" },
+        "pie": "Azul: preguntas que viajan. Verde: tokens de respuesta que regresan. Naranja: la tuya. El viaje no cuenta en el tiempo: la red se supone instantánea.",
+        "info": {
+          "personas": { "titulo": "Las personas", "texto": "Cada una pregunta, lee la respuesta y vuelve a preguntar tras una pausa. Teclea mientras escribe su pregunta; «Conversaciones» sienta a más." },
+          "tu": { "titulo": "Tu escritorio", "texto": "Tu pregunta sale en naranja. La respuesta se escribe en tu monitor a la velocidad que daría este servidor." },
+          "cable": { "titulo": "La red (*network*)", "texto": "Las preguntas viajan como luz azul y los tokens de respuesta regresan en verde. Aquí la red se supone instantánea: el viaje no suma tiempo." },
+          "balanceador": { "titulo": "El balanceador (*load balancer*)", "texto": "Como la recepcionista de un banco: decide a qué ventanilla va cada pregunta. Al azar, sin mirar, o a la GPU con menos prompts por leer." },
+          "fila": { "titulo": "La fila (*queue*)", "texto": "Prompts que esperan a que su GPU termine de leer otro. Cada uno delante del tuyo suma ≈ {ttft_vacio} a tu primera palabra." },
+          "prefill": { "titulo": "El prefill: leer el prompt", "texto": "La barra amarilla es la GPU leyendo los {prompt} tokens del prompt. Ni con el servidor vacío baja de {ttft_vacio}: es el abogado leyendo cinco expedientes antes de contestar." },
+          "tokens": { "titulo": "Los tokens que salen (*decode*)", "texto": "La GPU escribe un token por paso para todas sus conversaciones a la vez ([[batching-continuo|batching continuo]]). Una sola va a ≈ {tok_s_sola} tokens/s." },
+          "memoria": { "titulo": "La memoria (*VRAM*)", "texto": "Azul: {pesos} de [[pesos|pesos]] del modelo. Verde: la [[kv-cache|KV cache]], lo que ya leyó cada conversación. Caben {caben} conversaciones por GPU." },
+          "gpu": { "titulo": "Una réplica", "texto": "Una {gpu} con su propia copia del modelo {modelo}; el servidor de rack (4U) tiene {replicas}. No trae ventilador: la enfrían los del chasis, que aquí giran más rápido con la carga." }
+        },
         "lista_titulo": "Las piezas, en texto",
         "replica_texto": "Réplica {n}: {fila} en fila, {lee} y {escriben} escribiendo.",
         "replica_lee": "leyendo un prompt ({pct})",
         "replica_no_lee": "sin prompt por leer"
       },
       "pantalla": {
-        "titulo": "La pantalla",
+        "titulo": "Tu monitor",
         "pregunta": "¿Qué pasa si el inquilino del expediente 2024-118 paga la renta tarde? ¿Hay penalización?",
-        "esperando": "Sin respuesta todavía. Elige cuántas conversaciones hay y pulsa «Preguntar».",
-        "fila": "En fila en la réplica {n}: {delante} prompt{s} antes que el tuyo · {t}",
-        "lee": "La réplica {n} lee tu prompt: {pct} · {t}",
-        "listo": "Terminó: {tokens} tokens · primera palabra en {ttft} · {tok_s} tokens por segundo",
+        "esperando": "Pulsa «Preguntar» y mira tu pregunta viajar.",
+        "fila": "En fila en la GPU {n}: {delante} prompt{s} antes · {t}",
+        "lee": "La GPU {n} lee tu prompt: {pct} · {t}",
+        "listo": "{tokens} tokens · primera palabra en {ttft} · {tok_s} tokens/s",
         "sin_js": "Con JavaScript, aquí se escribe la respuesta a la velocidad simulada: con el servidor vacío, la primera palabra sale a los {ttft_vacio} y luego ≈ {tok_s_sola} tokens por segundo (herramienta).",
         "respuesta": "Sí. Según el contrato de arrendamiento del expediente 2024-118 (cláusula novena, página 7), si el arrendatario no paga la renta dentro de los primeros cinco días naturales de cada mes, pagará una pena convencional del 3 % mensual sobre la renta vencida, calculada por día de atraso hasta el pago total. La misma cláusula aclara que la pena no puede superar el monto de la obligación principal, lo que coincide con el límite del artículo 1843 del Código Civil para el Distrito Federal, aplicable por el lugar de celebración. Además, la cláusula décima segunda (página 9) permite al arrendador rescindir el contrato si se acumulan dos meses de renta sin pagar, previo aviso por escrito con quince días de anticipación. En el expediente hay un antecedente útil: en marzo de 2024 el inquilino pagó con nueve días de atraso y el despacho calculó la pena en el escrito del 2 de abril (página 3 del anexo B), que la contraparte aceptó sin objeciones. Si lo que buscas es reclamar la pena, conviene revisar primero si hubo algún convenio posterior que la modifique: en el expediente aparece un correo del 15 de junio de 2024 donde las partes hablan de «reestructurar los pagos», pero no hay un convenio firmado. Sin ese documento, la cláusula novena sigue vigente tal como está escrita. Fuentes: contrato de arrendamiento, cláusulas novena y décima segunda; escrito del 2 de abril de 2024; correo del 15 de junio de 2024. Te sugiero confirmar en el expediente físico que no exista un convenio firmado después de esa fecha antes de enviar la reclamación. Para el cálculo, toma la renta vigente que marca el anexo A (la del último ajuste anual por inflación, no la original), cuenta los días de atraso desde el sexto día natural del mes y aplica la pena solo sobre la renta vencida, sin intereses sobre la pena misma. Si el inquilino ya pagó la renta pero no la pena, la cláusula novena no dice que el pago se aplique primero a la pena, así que conviene reclamarla por separado y por escrito, con copia del cálculo. Y si lo que se quiere es terminar el contrato, recuerda que la rescisión de la cláusula décima segunda pide los dos meses completos sin pagar: un pago tardío, aunque sea con pena, no cuenta para ese plazo."
       },
       "controles": {
         "titulo": "Lo que mueves",
-        "conversaciones": "Conversaciones a la vez",
-        "conversaciones_ayuda": "Tú y las demás personas que preguntan al mismo tiempo. Cada una pregunta, lee la respuesta, hace una pausa de unos segundos y vuelve a preguntar.",
-        "reparto": "Cómo reparte el balanceador",
+        "conversaciones": "Conversaciones",
+        "conversaciones_ayuda": "Personas preguntando a la vez, tú incluido.",
+        "menos": "Una menos",
+        "mas": "Una más",
+        "reparto": "Reparto",
         "reparto_azar": "Al azar",
         "reparto_ocupada": "A la menos ocupada",
-        "reparto_ayuda": "**Al azar**: manda cada pregunta a una réplica cualquiera, sin mirar. **A la menos ocupada**: a la réplica con menos prompts por leer (el [[menos-pendientes|reparto viendo la fila]]).",
         "preguntar": "Preguntar",
         "otra": "Otra suerte",
         "otra_ayuda": "Las mismas condiciones con otra semilla del azar: otras llegadas.",
         "reloj": "Reloj",
         "pausa": "Pausa",
-        "sin_js": "Los controles necesitan JavaScript. Sin él, abajo están las cuentas y la tabla de la tanda, que no lo necesitan."
+        "sin_js": "Los controles necesitan JavaScript. Sin él, abajo están las cuentas y la tabla del p95."
       },
       "telemetria": {
         "titulo": "Lecturas",
@@ -113,33 +117,63 @@
         "ttft_meta": "meta ≤ {meta_ttft} s",
         "tok_s": "Tu velocidad",
         "tok_s_meta": "meta ≥ {meta_tok_s} tokens/s",
-        "fila": "Preguntas que esperaron en fila",
-        "fila_meta": "más de 1 s, desde el último cambio",
+        "fila": "Esperaron en fila",
+        "fila_meta": "más de 1 s",
         "lentas": "Respuestas lentas",
-        "lentas_meta": "menos de {meta_tok_s} tokens/s, desde el último cambio",
+        "lentas_meta": "menos de {meta_tok_s} tokens/s",
         "de": "{a} de {b}",
         "reloj": "{min} min simulados",
         "sin_dato": "—"
       },
       "frases": {
-        "inicio": "El servidor está quieto. Pregunta para verlo trabajar.",
-        "vacio_lee": "Tu prompt es el único: la réplica lo lee sin esperar a nadie. Ni así baja de {ttft_vacio}: leer {prompt} tokens cuesta eso en una {gpu}.",
-        "fila": "Tu pregunta espera: la réplica {n} todavía lee otro prompt. Cada prompt delante del tuyo suma ≈ {ttft_vacio}.",
-        "fila_azar": "Al azar, tu pregunta cayó en una réplica ocupada aunque había otra libre.",
-        "lee": "La réplica {n} lee tu prompt. Mientras lee, las conversaciones de esa réplica casi no avanzan.",
-        "escribe_rapido": "Tu respuesta se escribe a {tok_s} tokens por segundo: más rápido de lo que se lee.",
-        "escribe_lento": "Tu respuesta va a {tok_s} tokens por segundo: los prompts nuevos de tu réplica la frenan, porque la GPU los lee en los mismos pasos en que escribe.",
-        "listo_bien": "Listo. Primera palabra en {ttft}: solo la lectura del prompt, sin fila.",
-        "listo_fila": "Listo, pero la primera palabra tardó {ttft}: {espera} de fila más la lectura.",
-        "carga_azar": "{fila} de {total} preguntas esperaron en fila con el reparto al azar. Prueba «a la menos ocupada» con la misma carga.",
-        "carga_ocupada": "Repartiendo a la menos ocupada, {fila} de {total} preguntas esperaron en fila. Mismas GPUs, otra regla."
+        "inicio": "El servidor espera. Pulsa «Preguntar».",
+        "vacio_lee": "Tu prompt es el único y aun así tarda {ttft_vacio}: leer {prompt} tokens cuesta eso en una {gpu}.",
+        "fila": "Tu pregunta espera: la GPU {n} todavía lee otro prompt.",
+        "fila_azar": "Al azar cayó en una GPU ocupada aunque había otra libre.",
+        "lee": "La GPU {n} lee tu prompt; sus conversaciones casi no avanzan mientras.",
+        "escribe_rapido": "Se escribe a {tok_s} tokens/s: más rápido de lo que lees.",
+        "escribe_lento": "Va a {tok_s} tokens/s: los prompts nuevos de tu GPU la frenan.",
+        "listo_bien": "Primera palabra en {ttft}: solo la lectura del prompt, sin fila.",
+        "listo_fila": "Primera palabra en {ttft}: {espera} de fila más la lectura.",
+        "carga_azar": "Al azar, {fila} de {total} preguntas esperaron en fila. Prueba «a la menos ocupada».",
+        "carga_ocupada": "A la menos ocupada, {fila} de {total} esperaron en fila. Mismas GPUs, otra regla."
       },
-      "metas": {
-        "titulo": "Metas",
-        "lista": "{n} de {total}",
-        "vacio": { "titulo": "El servidor vacío", "como": "Con 1 conversación, pregunta y mide tu primera palabra.", "logro": "Primera palabra en {ttft} sin nadie más: es el piso de este servidor." },
-        "fila": { "titulo": "La fila", "como": "Con el reparto al azar y varias conversaciones, ve una pregunta esperar más de 1 s a que su réplica termine de leer otra.", "logro": "Una pregunta esperó {espera} en fila." },
-        "reparto": { "titulo": "Arreglarlo sin comprar nada", "como": "Con 8 conversaciones, corre {minutos} minutos simulados (usa ×10 o ×600) con menos del {max_pct} de las preguntas en fila.", "logro": "{minutos} minutos con 8 conversaciones y solo {pct} en fila: mismas GPUs, otro reparto." }
+      "retos": {
+        "titulo": "Retos",
+        "opcional": "opcionales",
+        "bajada": "Por si quieres ponerte a prueba. El simulador funciona igual sin ellos.",
+        "apuesta": {
+          "titulo": "Apuesta antes de preguntar",
+          "pregunta": "El servidor está vacío: nadie más pregunta. Mandas una pregunta de {prompt} tokens. ¿Cuánto tarda en salir la primera palabra?",
+          "opciones": {
+            "rapido": "Casi nada, menos de medio segundo",
+            "prefill": "Un par de segundos",
+            "lento": "Más de 5 segundos"
+          },
+          "elegiste": "Apostaste: «{opcion}». Ahora pregunta con 1 conversación y compara.",
+          "acerto": "Le atinaste: salió en {ttft}. Todo ese tiempo es leer el prompt, no la fila.",
+          "fallo": "Salió en {ttft}. Aunque el servidor esté libre, la GPU tiene que leer los {prompt} tokens antes de escribir.",
+          "sin_js": "Con JavaScript, el simulador te deja apostar y luego medirlo."
+        },
+        "metas": {
+          "titulo": "Metas",
+          "lista": "{n} de {total}",
+          "vacio": { "titulo": "El servidor vacío", "como": "Con 1 conversación, pregunta y mide tu primera palabra.", "logro": "Primera palabra en {ttft} sin nadie más: es el piso de este servidor." },
+          "fila": { "titulo": "La fila", "como": "Al azar y con varias conversaciones, ve una pregunta esperar más de 1 s en fila.", "logro": "Una pregunta esperó {espera} en fila." },
+          "reparto": { "titulo": "Arreglarlo sin comprar nada", "como": "Con 8 conversaciones, corre {minutos} minutos simulados (×10 o ×600) con menos del {max_pct} en fila.", "logro": "{minutos} minutos con 8 conversaciones y solo {pct} en fila: mismas GPUs, otro reparto." }
+        },
+        "transferencia": {
+          "titulo": "Pregunta para otro caso",
+          "pregunta": "Una clínica tiene 2 GPUs con una copia del modelo en cada una, detrás de LiteLLM tal como viene de fábrica. El personal se queja de que «a veces la respuesta tarda el doble en empezar», aunque casi nunca hay más de 3 personas preguntando. ¿Qué cambias primero?",
+          "opciones": {
+            "comprar": "Comprar una tercera GPU",
+            "reparto": "Cambiar el reparto del gateway para que mire la fila de cada copia",
+            "seqs": "Bajar el máximo de conversaciones por copia (--max-num-seqs)"
+          },
+          "correcta": "reparto",
+          "explica": "LiteLLM reparte al azar si no se le dice otra cosa (`simple-shuffle`). Con pocas personas, la mala suerte de que dos preguntas caigan en la misma copia es justo lo de «a veces el doble»: la segunda espera la lectura de la primera. Cambiar el reparto no cuesta nada; en la tanda del despacho, una GPU más al azar apenas baja el p95 de {p95_3_azar} a {p95_4_azar}, y repartir viendo la fila lo lleva a {p95_3_fila}. Bajar `--max-num-seqs` no toca la fila de lectura: solo pone a esperar a más gente.",
+          "ver": "Ver la respuesta"
+        }
       },
       "cuentas": {
         "titulo": "Las cuentas",
@@ -163,18 +197,6 @@
         "repartos": { "al azar": "Al azar", "menos abiertas": "Menos abiertas", "por turno": "Por turno", "viendo la fila": "Viendo la fila" },
         "nota": "{n_llegadas} llegadas, semilla {semilla}, sin red ni búsqueda. **Menos abiertas**: a la réplica con menos conversaciones abiertas (el `least-busy` de LiteLLM). **Por turno**: una a cada réplica, en orden. **Viendo la fila**: a la de menos prompts por leer, la «menos ocupada» del simulador. El motor reproduce la tabla de la lección número por número: usa el mismo generador de azar que Python.",
         "conclusion": "Con {gpu} el piso es la lectura del prompt: ningún reparto baja de {ttft_vacio}, así que la promesa de {meta_ttft} s no se cumple con estos prompts. Pero entre repartir al azar y viendo la fila hay ≈ {diferencia}, más de lo que se gana comprando una cuarta GPU (≈ {cuarta})."
-      },
-      "transferencia": {
-        "titulo": "Pregunta para otro caso",
-        "pregunta": "Una clínica tiene 2 GPUs con una copia del modelo en cada una, detrás de LiteLLM tal como viene de fábrica. El personal se queja de que «a veces la respuesta tarda el doble en empezar», aunque casi nunca hay más de 3 personas preguntando. ¿Qué cambias primero?",
-        "opciones": {
-          "comprar": "Comprar una tercera GPU",
-          "reparto": "Cambiar el reparto del gateway para que mire la fila de cada copia",
-          "seqs": "Bajar el máximo de conversaciones por copia (--max-num-seqs)"
-        },
-        "correcta": "reparto",
-        "explica": "LiteLLM reparte al azar si no se le dice otra cosa (`simple-shuffle`). Con pocas personas, la mala suerte de que dos preguntas caigan en la misma copia es justo lo de «a veces el doble»: la segunda espera la lectura de la primera. Cambiar el reparto no cuesta nada; en la tanda del despacho, una GPU más al azar apenas baja el p95 de {p95_3_azar} a {p95_4_azar}, y repartir viendo la fila lo lleva a {p95_3_fila}. Bajar `--max-num-seqs` no toca la fila de lectura: solo pone a esperar a más gente.",
-        "ver": "Ver la respuesta"
       },
       "sigue": {
         "titulo": "Para ir más a fondo",

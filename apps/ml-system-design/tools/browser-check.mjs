@@ -3,7 +3,7 @@
 //
 // Uso:
 //   node tools/browser-check.mjs --url index.html [--width 1440 --height 900] [--dark | --light] [--mobile]
-//        [--wait 2500] [--eval "js"]... [--eval-file script.js] [--shot out.png] [--full] [--timeout ms]
+//        [--wait 2500] [--eval "js"]... [--eval-file script.js] [--shot out.png] [--full] [--timeout ms] [--webgl]
 //
 // - Imprime todos los console.* y excepciones de la página.
 // - Cada --eval se evalúa en orden (se espera si devuelve una Promise) y se imprime su valor (JSON).
@@ -31,6 +31,7 @@ function parseArgs(argv) {
     else if (a === '--dark') o.dark = true;
     else if (a === '--light') o.light = true;   // fuerza claro aunque el sistema esté en modo oscuro
     else if (a === '--mobile') o.mobile = true;
+    else if (a === '--webgl') o.webgl = true;   // WebGL por software (SwiftShader), para escenas 3D
     else if (a === '--timeout') o.timeout = +n();
     else { console.error('Argumento desconocido: ' + a); process.exit(2); }
   }
@@ -42,7 +43,7 @@ function parseArgs(argv) {
 const opts = parseArgs(process.argv.slice(2));
 const userDir = mkdtempSync(join(tmpdir(), 'tl-chrome-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  '--headless=new', ...(opts.webgl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu']), '--no-first-run', '--no-default-browser-check',
   '--remote-debugging-port=0', `--user-data-dir=${userDir}`, '--allow-file-access-from-files', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 

@@ -1,0 +1,65 @@
+{
+  "nota": "Simulador 2, gratis. Solo estructura y números de diseño: los textos están en content/textos/<idioma>.json bajo simuladores.hazle-una-pregunta. El estado viene de la ficha del despacho (content/datos/despacho.json): gpu y paralelismo (3 L40S, una réplica cada una), modelo (Qwen3 32B en INT4 de AWQ), tokens_entrada (6,000) y tokens_salida (500), ttft_objetivo (2 s) y velocidad_objetivo (20 tokens/s). La pausa entre preguntas de cada persona (2 a 8 s) es un supuesto del reto, no un dato. Las metas y la apuesta son los retos del simulador: opcionales, plegados debajo de los controles.",
+  "id": "hazle-una-pregunta",
+  "num": 2,
+  "gratis": true,
+  "escenario": "despacho3d",
+  "flujo": "despacho",
+  "estado": {
+    "gpu": "l40s",
+    "modelo": "Qwen3 32B",
+    "bits_peso": 4.15625,
+    "formato_calculo": 1,
+    "gpus_por_copia": 1,
+    "prompt": 6000,
+    "respuesta": 500,
+    "replicas": 3
+  },
+  "despacho": {
+    "replicas": "paralelismo",
+    "prompt": "tokens_entrada",
+    "respuesta": "tokens_salida",
+    "meta_ttft": "ttft_objetivo",
+    "meta_tok_s": "velocidad_objetivo",
+    "modelo": "modelo"
+  },
+  "motor": {
+    "presupuesto": 2048,
+    "max_seqs": 8,
+    "pausa": [ 2, 8],
+    "calentar_s": 60
+  },
+  "controles": {
+    "conversaciones": { "min": 1, "max": 8, "valor": 1
+    },
+    "reparto": { "opciones": [ "azar", "menos-ocupada" ], "valor": "azar"
+    },
+    "reloj": [ 0, 1, 10, 600],
+    "reloj_valor": 1
+  },
+  "apuesta": {
+    "opciones": [ "rapido", "prefill", "lento"],
+    "correcta": "prefill",
+    "limites": { "rapido": [ 0, 0.5 ], "prefill": [ 0.5, 5 ], "lento": [ 5, 1000000000 ]
+    }
+  },
+  "metas": [{ "id": "vacio", "tipo": "evento", "cuando": { "conversaciones": 1, "tu_ttft": true }
+    },
+    { "id": "fila", "tipo": "evento", "cuando": { "reparto": "azar", "espera_s": 1 }
+    },
+    { "id": "reparto", "tipo": "ventana", "cuando": { "conversaciones": 8, "minutos": 10, "max_fila": 0.05, "espera_s": 1 }
+    }],
+  "lento_tok_s": 20,
+  "tanda": {
+    "n": 200000,
+    "semilla": 7,
+    "escribe_s": 25,
+    "filas": [ { "gpu": "l40s", "copias": 3, "etiqueta": "3 × L40S (el despacho)" }, { "gpu": "l40s", "copias": 4, "etiqueta": "4 × L40S" }, { "gpu": "rtx-pro-6000-blackwell-server", "copias": 2, "etiqueta": "2 × RTX PRO 6000 Server Edition" }]
+  },
+  "enlaces": {
+    "leccion": "https://ia.trueml.app/requisitos-hardware/",
+    "sizing": "https://ia.trueml.app/herramientas/sizing/",
+    "dojo": "https://dojo.trueml.app/ia-privada/vllm/",
+    "sensei": "https://sensei.trueml.app/balanceo/"
+  }
+}

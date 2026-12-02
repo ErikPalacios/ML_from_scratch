@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// Las ilustraciones de la portada (content/ilustraciones/<id>.svg), dibujadas en isométrico con cajas.
+//   node tools/ilustraciones.mjs
+// Cada cara lleva una clase de color (il-a, il-g, il-y, il-o, il-n…) que arma.css pinta con los tokens del tema, así
+// que se ven bien en claro y en oscuro. Son decoración: el build las pone en línea con aria-hidden.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './datos.mjs';
+
+const OUT = join(ROOT, 'content', 'ilustraciones');
+mkdirSync(OUT, { recursive: true });
+const S = 9;                      // pixeles por unidad
+const r1 = (v) => Math.round(v * 10) / 10;
+
+function lienzo(ox, oy) {
+  const partes = [];
+  const caja0 = [Infinity, Infinity, -Infinity, -Infinity];
+  const crecer = ([a, b], r = 0) => { caja0[0] = Math.min(caja0[0], a - r); caja0[1] = Math.min(caja0[1], b - r); caja0[2] = Math.max(caja0[2], a + r); caja0[3] = Math.max(caja0[3], b + r); };
+  const P = (x, y, z) => { const q = [r1(ox + (x - z) * 0.866 * S), r1(oy + (x + z) * 0.5 * S - y * S)]; crecer(q); return q; };
+  const pts = (a) => a.map((p) => p.join(',')).join(' ');
+  const poly = (a, cls, extra = '') => partes.push(`<polygon class="${cls}" points="${pts(a)}"${extra}/>`);
+  const api = {
+    P,
+    // una caja de (x, y, z) a (x+w, y+h, z+d): tapa, cara izquierda (z+d) y cara derecha (x+w), con sombra en las caras
+    caja(x, y, z, w, h, d, cls, { tapa = cls } = {}) {
+      poly([P(x, y + h, z), P(x + w, y + h, z), P(x + w, y + h, z + d), P(x, y + h, z + d)], `${tapa} f-t`);
+      poly([P(x, y, z + d), P(x + w, y, z + d), P(x + w, y + h, z + d), P(x, y + h, z + d)], `${cls} f-l`);
+      poly([P(x + w, y, z), P(x + w, y + h, z), P(x + w, y + h, z + d), P(x + w, y, z + d)], `${cls} f-r`);
+    },
+    // un rectángulo sobre la cara izquierda (plano z = cte), por ejemplo una pantalla
+    caraZ(x, y, z, w, h, cls) { poly([P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)], cls); },
+    caraX(x, y, z, d, h, cls) { poly([P(x, y, z), P(x, y + h, z), P(x, y + h, z + d), P(x, y, z + d)], cls); },
+    tapa(x, y, z, w, d, cls) { poly([P(x, y, z), P(x + w, y, z), P(x + w, y, z + d), P(x, y, z + d)], cls); },
+    linea(a, cls) { partes.push(`<polyline class="${cls}" points="${pts(a.map((p) => P(...p)))}"/>`); },
+    punto(x, y, z, r, cls) { const [a, b] = P(x, y, z); crecer([a, b], r); partes.push(`<circle class="${cls}" cx="${a}" cy="${b}" r="${r}"/>`); },
+    elipse(x, y, z, rx, cls) { const [a, b] = P(x, y, z); crecer([a, b], rx * S * 1.22); partes.push(`<ellipse class="${cls}" cx="${a}" cy="${b}" rx="${r1(rx * S * 1.22)}" ry="${r1(rx * S * 0.7)}"/>`); },
+    raw(s) { partes.push(s); },
+    // el viewBox sale del dibujo: la caja de todo lo dibujado con un margen, abierta a 16:9 para centrarla en la tarjeta
+    svg(titulo) {
+      let [x0, y0, x1, y1] = caja0; const m = 14; x0 -= m; y0 -= m; x1 += m; y1 += m;
+      let w = x1 - x0, h = y1 - y0;
+      if (w / h < 16 / 9) { const w2 = (h * 16) / 9; x0 -= (w2 - w) / 2; w = w2; } else { const h2 = (w * 9) / 16; y0 -= (h2 - h) / 2; h = h2; }
+      return `<svg viewBox="${r1(x0)} ${r1(y0)} ${r1(w)} ${r1(h)}" xmlns="http://www.w3.org/2000/svg" role="img" class="il"><title>${titulo}</title>${partes.join('')}</svg>\n`;
+    },
+  };
+  return api;
+}
+
+// una persona sentada vista de espaldas: silla, cuerpo y cabeza
+function persona(c, x, z, cls) {
+  c.caja(x - 0.4, 0, z - 0.4, 0.8, 1.6, 0.8, 'il-s2');
+  c.caja(x - 0.45, 1.6, z + 0.25, 0.9, 1.6, 0.15, 'il-s2');
+  c.caja(x - 0.35, 1.6, z - 0.3, 0.7, 1.7, 0.55, cls);
+  c.punto(x, 4.0, z, 6.5, 'il-piel');
+}
+
+// un escritorio con su monitor encendido
+function escritorio(c, x, z, pantalla = 'il-pant') {
+  c.caja(x, 0, z, 3.2, 2.6, 1.6, 'il-s1');
+  c.caja(x + 1.3, 2.6, z + 0.3, 0.6, 0.6, 0.4, 'il-n');
+  c.caja(x + 0.4, 3.2, z + 0.4, 2.4, 1.6, 0.2, 'il-n');
+  c.caraZ(x + 0.55, 3.35, z + 0.61, 2.1, 1.3, pantalla);
+  c.caja(x + 0.8, 2.6, z + 1.0, 1.4, 0.1, 0.4, 'il-s2');
+}
+
+// un rack con un servidor 4U abierto y sus tarjetas
+function rack(c, x, z, { tarjetas = 3, alto = 11, color = 'il-g' } = {}) {
+  c.caja(x, 0, z, 4.2, alto, 3.6, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(x + 0.3, 0.4, z + 3.61, 3.6, alto - 0.8, 'il-hueco');
+  for (let k = 0; k < 5; k++) c.caraZ(x + 0.5, 1 + k * 0.9, z + 3.62, 3.2, 0.5, 'il-n2');
+  c.caraZ(x + 0.5, alto - 3.4, z + 3.62, 3.2, 2.2, 'il-s2');
+  for (let k = 0; k < tarjetas; k++) c.caraZ(x + 0.8 + k * 0.95, alto - 3.1, z + 3.63, 0.6, 1.6, color);
+  for (let k = 0; k < 4; k++) c.punto(x + 0.7 + k * 0.4, alto - 0.8, z + 3.62, 1.4, k % 2 ? 'il-led2' : 'il-led');
+}
+
+function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
+
+// ---------------------------------------------------------------- 1. la Jetson
+{
+  const c = lienzo(150, 46);
+  c.caja(-6, -0.4, -4, 16, 0.4, 12, 'il-mesa');
+  // la tarjeta portadora y el módulo con su disipador y ventilador
+  c.caja(-2, 0, -1, 9, 0.5, 7, 'il-n2');
+  for (let k = 0; k < 4; k++) c.caja(-1.6 + k * 2.1, 0.5, 5.3, 1.3, 0.8, 0.6, 'il-s2');
+  c.caja(0, 0.5, 0, 5.5, 2.4, 5, 'il-n');
+  for (let k = 0; k < 6; k++) c.caraZ(0.4 + k * 0.85, 0.9, 5.01, 0.35, 1.6, 'il-n2');
+  c.elipse(2.75, 2.92, 2.5, 1.9, 'il-ventila');
+  c.elipse(2.75, 2.93, 2.5, 0.6, 'il-n');
+  c.punto(6.6, 0.8, 6.2, 2.4, 'il-led');
+  // el cable y la pantallita con el modelo escribiendo
+  cable(c, [[7, 0.3, 3], [9.5, 0.1, 3], [9.5, 0.1, -2.5], [10.5, 0.1, -2.5]], 'il-cable');
+  c.caja(10.5, 0, -4, 1.2, 0.4, 3, 'il-n');
+  c.caja(11, 0.4, -3.7, 0.4, 5.2, 2.4, 'il-n');
+  c.caraX(11.41, 1.0, -3.5, 2, 4.1, 'il-pant');
+  for (let k = 0; k < 4; k++) c.caraX(11.42, 4.3 - k * 0.8, -3.2, 1.4 - (k === 3 ? 0.7 : 0), 0.3, 'il-texto');
+  // tokens que salen
+  [[8, 4.5, 1], [9, 6, 0.4], [7.2, 6.8, 1.6]].forEach(([x, y, z], i) => c.punto(x, y, z, 2.6 - i * 0.5, 'il-token'));
+  writeFileSync(join(OUT, 'jetson.svg'), c.svg('Una Jetson sobre la mesa, con una pantallita donde el modelo escribe'));
+}
+
+// ---------------------------------------------------------------- 2. Hazle una pregunta
+{
+  const c = lienzo(118, 44);
+  c.tapa(-9, 0, -6, 26, 14, 'il-piso');
+  cable(c, [[-5, 0.05, 2.6], [-5, 0.05, 6.2], [7, 0.05, 6.2], [9.5, 0.05, 6.2], [9.5, 0.05, 3.6]], 'il-cable il-cable--a');
+  cable(c, [[-5, 0.05, -1.4], [-6.2, 0.05, -1.4], [-6.2, 0.05, 6.2]], 'il-cable il-cable--a');
+  escritorio(c, -8, -3.4, 'il-pant');
+  persona(c, -6.4, -0.6, 'il-ropa2');
+  escritorio(c, -8, 0.6, 'il-pant il-pant--tu');
+  persona(c, -6.4, 3.4, 'il-ropa-tu');
+  rack(c, 9, -1, { tarjetas: 3 });
+  // las preguntas que viajan y la respuesta que regresa
+  [[-1, 0.4, 6.2, 'il-token-a'], [3, 0.4, 6.2, 'il-token-a'], [6.5, 0.4, 6.2, 'il-token-o']].forEach(([x, y, z, k]) => c.punto(x, y, z, 3, k));
+  writeFileSync(join(OUT, 'hazle-una-pregunta.svg'), c.svg('Dos escritorios con sus monitores y un cable que lleva las preguntas a un rack con tres GPUs'));
+}
+
+// ---------------------------------------------------------------- 3. Enchúfalo
+{
+  const c = lienzo(170, 30);
+  c.caja(-9, 0, -9, 1, 14, 16, 'il-s1');
+  c.caraX(-7.99, 5, -2, 3, 4.5, 'il-s2');
+  c.punto(-8, 7.6, -0.6, 2.2, 'il-n');
+  c.punto(-8, 6.4, -0.6, 2.2, 'il-n');
+  // la clavija y el cable hasta el servidor
+  c.caja(-7.8, 6, -1.6, 1.6, 1.6, 2, 'il-n');
+  cable(c, [[-6.2, 6.8, -0.6], [-3, 4, -0.6], [-2, 0.1, 2], [4, 0.1, 2]], 'il-cable il-cable--grueso');
+  c.caja(3, 0, -1, 8, 4.2, 6, 'il-n', { tapa: 'il-n2' });
+  for (let k = 0; k < 4; k++) c.elipse(4.5 + k * 1.7, 4.21, 2, 0.6, 'il-ventila');
+  // el interruptor (breaker) con su chispa
+  c.caja(-8, 10, 3, 0.8, 3.4, 2.4, 'il-s2');
+  c.caraX(-7.19, 10.6, 3.6, 1.1, 2.1, 'il-o');
+  c.raw(`<path class="il-rayo" d="M${c.P(-4, 14, 4).join(',')} l-9,14 h8 l-6,13 l16,-18 h-8 l6,-9 z"/>`);
+  writeFileSync(join(OUT, 'enchufalo.svg'), c.svg('Una clavija en la pared que alimenta un servidor, con un interruptor a punto de saltar'));
+}
+
+// ---------------------------------------------------------------- 4. El servidor del despacho
+{
+  const c = lienzo(160, 22);
+  c.tapa(-7, 0, -6, 16, 14, 'il-piso');
+  rack(c, -2, -2, { tarjetas: 3, alto: 13 });
+  // la memoria de cada GPU: pesos y KV cache
+  for (let k = 0; k < 3; k++) {
+    const x = 5.5 + k * 1.6;
+    c.caja(x, 0, 5, 1, 4.2, 1, 'il-s2');
+    c.caja(x, 0, 5, 1, 1.7, 1, 'il-a');
+    c.caja(x, 1.7, 5, 1, 0.6 + k * 0.7, 1, 'il-g');
+  }
+  writeFileSync(join(OUT, 'servidor-despacho.svg'), c.svg('Un rack con un servidor de tres GPUs y la memoria de cada una'));
+}
+
+// ---------------------------------------------------------------- 5. El cuarto
+{
+  const c = lienzo(150, 40);
+  c.tapa(-9, 0, -7, 20, 14, 'il-piso');
+  c.caja(-9, 0, -8, 20, 12, 1, 'il-s1');
+  c.caja(-10, 0, -8, 1, 12, 15, 'il-s1');
+  // el aire acondicionado con su aire frío
+  c.caja(-4, 8.6, -7, 7, 2.2, 1.6, 'il-s2');
+  for (let k = 0; k < 3; k++) cable(c, [[-3 + k * 2, 8.2, -5.2], [-2.5 + k * 2, 6.8, -3.8], [-3 + k * 2, 5.4, -2.4]], 'il-aire');
+  rack(c, 2, -5, { tarjetas: 3, alto: 11 });
+  // el UPS con su batería
+  c.caja(-7.5, 0, 1, 3.4, 4.6, 4, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(-7, 1.2, 5.01, 2.4, 2.4, 'il-s2');
+  for (let k = 0; k < 3; k++) c.caraZ(-6.7 + k * 0.7, 1.6, 5.02, 0.5, 1.6, 'il-g');
+  cable(c, [[-4.1, 1, 3], [2, 0.1, 3], [2, 0.1, -1.4]], 'il-cable il-cable--grueso');
+  writeFileSync(join(OUT, 'el-cuarto.svg'), c.svg('El cuarto del servidor: el aire acondicionado, el UPS y el rack'));
+}
+console.log('[ilustraciones] listas en content/ilustraciones/');

@@ -8,7 +8,7 @@ Marcas en las cifras: **[web]** verificado en la web el 2026-12-02 · **[repo]**
 
 Es un simulador interactivo para **montar servidores de IA propios**, desde la computadora que ya tienes hasta la gran escala de las noticias. La idea viene de How Its Wired (howitswired.org), que enseña la electricidad de una casa con 37 lecciones en 3D. Aquí se toma su forma, no su contenido.
 
-Cada unidad es un **reto** (no «lección»: esa palabra ya es otra cosa en IA Privada) y tiene:
+Cada unidad es un **simulador** (no «lección»: esa palabra ya es otra cosa en IA Privada; hasta la fase 1 se llamaban «retos», y el usuario pidió el cambio el 2026-12-02: «llámalos simuladores, que sea atractivo»). Lo principal es la escena y lo interactivo; las metas, la apuesta y la pregunta de transferencia son **retos opcionales dentro del simulador**, plegados, nunca lo primero que se ve. Cada simulador tiene:
 
 - **Un escenario principal**, de dos tipos:
   - `banco`: la escena 3D, cuando el tema es físico (energía, aire, montaje: qué cabe, qué se conecta, por dónde sale el calor).
@@ -16,16 +16,17 @@ Cada unidad es un **reto** (no «lección»: esa palabra ya es otra cosa en IA P
 
   En celular, solo el principal va arriba.
 - **La pantalla**: una ventanita donde la respuesta se escribe a los tok/s simulados, después del TTFT simulado. Es el equivalente del foco que prende en How Its Wired: 3 contra 47 tok/s se siente, un número no.
-- **Telemetría por reto**: 3–4 lecturas con color (verde o ámbar), no siete fijas, y una **frase de estado** en vivo («Circuito al 91 %: aguanta, pero sin margen»).
+- **Telemetría por simulador**: 3–4 lecturas con color (verde o ámbar), no siete fijas, y una **frase de estado** en vivo («Circuito al 91 %: aguanta, pero sin margen»).
 - **Capas** Datos / Energía / Calor, con un solo flujo animado a la vez. En la capa Datos, las fichas que corren son peticiones de entrada; los tokens de salida se ven en la pantalla.
 - **Un panel** con Objetivo, Piezas (el estado de cada pieza como texto vivo, que también es el equivalente accesible de la escena), Flujo y Cuentas.
-- **Apuesta antes de tocar** («¿se bota o no?»), **fallas a propósito** con su **precio** (tarjetas equivocadas, minutos de SLA perdidos) y una **pregunta de transferencia** al final.
+- **Retos opcionales**, en un panel plegable: la **apuesta** («¿se bota o no?»), las **metas**, **fallas a propósito** con su **precio** (tarjetas equivocadas, minutos de SLA perdidos) y una **pregunta de transferencia**.
+- **Explicaciones de una o dos líneas** por proceso: al tocar la pieza en la escena o su botón debajo («Qué pasa aquí»). Lo largo (cuentas, tabla del p95, qué estoy viendo) se pliega al final.
 
-**Para quién:** lectores de IA Privada que quieren ver lo que las lecciones explican con números, y gente nueva que llega por el simulador. Cada término lleva su globo del glosario, así nadie necesita haber leído antes. La teoría se queda en las lecciones; el reto enlaza la suya.
+**Para quién:** lectores de IA Privada que quieren ver lo que las lecciones explican con números, y gente nueva que llega por el simulador. Cada término lleva su globo del glosario, así nadie necesita haber leído antes. La teoría se queda en las lecciones; el simulador enlaza la suya.
 
 **Por qué funciona aquí:** lo difícil de How Its Wired es la física. Nosotros ya tenemos buena parte hecha y revisada, en las calculadoras de IA Privada (VRAM, velocidad, sizing, offload, circuito, comunicación entre GPUs, TCO), en `gpus.json` y `equipos.json`, y en las fichas de los 6 casos. Lo que falta (el tiempo, el calor, el breaker, el UPS) se modela aparte y se dice (sección 4).
 
-**Dónde vive:** una app aparte con su subdominio (por ejemplo `arma.trueml.app`, decisión 11.1), no una sección de IA Privada. IA Privada es gratis y se queda gratis; mezclar retos de pago dentro de un curso gratuito confunde, y el cobro necesita cuentas y un servidor que las apps estáticas no tienen. Los datos y las fórmulas no se copian a mano: `apps/trueml/sync.mjs` ya copia `gpus.json` y `equipos.json` a cada app, y se extiende para copiar también las calculadoras y las fichas de los casos. Cada reto enlaza su lección en IA Privada, y cada lección enlaza su reto.
+**Dónde vive:** una app aparte con su subdominio (por ejemplo `arma.trueml.app`, decisión 11.1), no una sección de IA Privada. IA Privada es gratis y se queda gratis; mezclar simuladores de pago dentro de un curso gratuito confunde, y el cobro necesita cuentas y un servidor que las apps estáticas no tienen. Los datos y las fórmulas no se copian a mano: `apps/trueml/sync.mjs` ya copia `gpus.json` y `equipos.json` a cada app, y se extiende para copiar también las calculadoras y las fichas de los casos. Cada simulador enlaza su lección en IA Privada, y cada lección enlaza su simulador.
 
 ## 2. Lo que aprendimos de How Its Wired
 
@@ -49,6 +50,8 @@ Revisado en el navegador el 2026-12-02 **[web]**:
 
 ### Orden de lectura: de lo chico a lo grande
 
+**La portada empieza con la Jetson** (decidido el 2026-12-02): como How Its Wired empieza con un foco, el simulador 1 es «Tu primera IA en una Jetson» (cargar un modelo chico y verlo escribir) y «Hazle una pregunta» es el 2. La galería de la portada sigue este orden (`content/galeria.json`); lo que no está construido sale como «próximamente».
+
 | Escalón | Hardware | La pregunta que contesta |
 |---|---|---|
 | 1. Tu compu | Lo que ya tienes: RTX 2060, RTX 3060 12 GB, RTX 4090/5090 | ¿Qué corre en lo que ya tengo, y cuándo deja de valer la pena? |
@@ -56,7 +59,7 @@ Revisado en el navegador el 2026-12-02 **[web]**:
 | 3. La workstation | 1–2 GPUs en una torre | ¿Réplicas o tensor parallel? ¿Cuándo hay que llamar al electricista? |
 | 4. El servidor del despacho | 4U con 3–4 L40S o 2 RTX PRO 6000 Server Edition | ¿Cuántas personas atiende bien, y qué pasa si se cae una réplica? |
 | 5. El cuarto | Circuitos, UPS, aire, rack, red, BMC | ¿Qué necesita el edificio para que el servidor no se apague? |
-| 6. La escala (visita, 1–2 retos) | HGX B200, rack NVL72 | ¿Por qué esto no cabe en una oficina? |
+| 6. La escala (visita, 1–2 simuladores) | HGX B200, rack NVL72 | ¿Por qué esto no cabe en una oficina? |
 
 Cada escalón cierra con las mismas tres preguntas: **a cuántas personas atiende, cuánto cuesta por persona al mes, y qué pasa si lo rentas o lo mandas a colocation**. La lección de TCO ya concluye que el servidor propio se justifica por privacidad, no por precio, y el simulador lo debe mostrar.
 
@@ -90,16 +93,16 @@ Las roturas que más enseñan cumplen tres cosas: funcionan en la demo y fallan 
 
 ### Regla de los números
 
-Ningún número se escribe a mano en el texto de un reto. Todo sale de datos con fecha y con origen, y en pantalla cada número dice de dónde viene: **medido > herramienta > simulación**.
+Ningún número se escribe a mano en el texto de un simulador. Todo sale de datos con fecha y con origen, y en pantalla cada número dice de dónde viene: **medido > herramienta > simulación**.
 
 Dos casos donde la fórmula no basta:
 
 - **La eficiencia fija de 0.7** no aguanta fuera de los centros de datos. En la Orin Nano Super, con 4.5 bits por peso supuestos, los 7 modelos que mide NVIDIA dan de 0.47 a 0.91 **[cuenta sobre datos web]**. En los escalones 1–2 se usan mediciones publicadas o propias.
 - **La calidad no tiene fórmula.** «Q2 contesta basura» sale de una tabla medida, la del Dojo: Q8 12/12, Q4_K_M 12/12, Q2_K 0/12, y Q2 a 161 contra 164 tok/s de Q4 **[repo]**.
 
-### Retos de los 6 casos (en lugar de un modo libre)
+### Simuladores de los 6 casos (en lugar de un modo libre)
 
-Un modo libre abierto sería un configurador con reglas de compatibilidad sin fondo, y alguien tomaría sus veredictos como consejo de compra. En su lugar: un reto por caso (despacho, clínica, fábrica, financiera, gobierno, SaaS) sobre el banco del servidor. Todos usan el mismo chasis y sus fichas ya traen las metas: TTFT, tok/s, N+1 y presupuesto.
+Un modo libre abierto sería un configurador con reglas de compatibilidad sin fondo, y alguien tomaría sus veredictos como consejo de compra. En su lugar: un simulador por caso (despacho, clínica, fábrica, financiera, gobierno, SaaS) sobre el banco del servidor. Todos usan el mismo chasis y sus fichas ya traen las metas: TTFT, tok/s, N+1 y presupuesto.
 
 ### Datos que faltan
 
@@ -160,34 +163,34 @@ El simulador no inventa un cuarto. Porta la cola de la lección y el paso de `vl
 
 **Valores esperados:** `content/banco/esperados.json`, con valor y tolerancia, probado en node contra las calculadoras y contra el motor. Ejemplos: 19.32 GB, 2.38 s, 1.724 s, 20.7 A, 3,290 VA, 10,236 BTU/h, la tabla del p95. Hoy IA Privada no tiene ninguna prueba numérica: `check.mjs` revisa el navegador (anchos, tema, sin conexión), no valores **[repo]**.
 
-**Reparto con el Dojo:** el simulador rompe hardware que no tienes; el Dojo rompe software de verdad. Las 8 estaciones de IA Privada traen 6 fallas cada una en su `romper.py`, con síntoma, historia y explicación **[repo]**. Cada reto enlaza su estación en vez de repetir sus fallas.
+**Reparto con el Dojo:** el simulador rompe hardware que no tienes; el Dojo rompe software de verdad. Las 8 estaciones de IA Privada traen 6 fallas cada una en su `romper.py`, con síntoma, historia y explicación **[repo]**. Cada simulador enlaza su estación en vez de repetir sus fallas.
 
 **Primero el 2D.** La regla de la casa es que «la página se ve completa sin JavaScript» **[repo, `apps/trueml/README.md`]**. El build deja el texto, las metas, las cuentas iniciales y un **SVG del estado inicial**. Ese SVG sirve también sin WebGL, con movimiento reducido y como imagen para compartir. La vista de flujo vivo parte de `apps/ml-system-design/js/ui/diagram.js` (1,069 líneas, IA Privada ya lo copia), que trae recorridos, tema, lista accesible y movimiento reducido; le faltan fichas que viajen por las aristas y estado vivo por nodo.
 
 ## 5. Decisiones técnicas
 
 - **three empaquetado y fijado.** La 0.170.0 trae `three.module.min.js` de 692 KB; la 0.187.0 ya no trae minificados (`three.core.js` 1.47 MB + `three.module.js` 0.66 MB) **[web, jsDelivr]**. IA Privada se despliega con `installCommand: ""` **[repo]**. Así que se empaqueta y minifica una vez en local, solo con lo que se usa, y se guarda en `vendor/` con versión y hash.
-- **Service worker:** hoy `addAll(CORE)` guarda todo al instalar y lo vuelve a bajar en cada deploy **[repo]**. three va en su propia caché, con la versión como llave, y se guarda al primer uso del simulador.
-- **Una página estática por reto**, no `?leccion=`. El estado va en la URL, validado por el build como ya se validan los enlaces a herramientas. En los retos de pago, la página trae la portada, el objetivo y el SVG inicial (para que se vea qué hay y para los buscadores); los datos del reto llegan del servidor después de revisar la compra (sección 6).
-- **Bancos contra retos:** el banco es una plantilla de escena en código (≈ 6 en total); el reto son datos (cámara, piezas visibles, controles, metas, fallas, textos).
+- **Service worker:** hoy `addAll(CORE)` guarda todo al instalar y lo vuelve a bajar en cada deploy **[repo]**. three va en su propia caché, con la versión como llave. *Hecho en el rediseño:* se guarda al instalar solo si esa caché no lo tiene (así abre sin conexión desde la primera visita y no se baja en cada deploy).
+- **Una página estática por simulador**, no `?leccion=`. El estado va en la URL, validado por el build como ya se validan los enlaces a herramientas. En los simuladores de pago, la página trae la portada, el objetivo y el SVG inicial (para que se vea qué hay y para los buscadores); los datos del simulador llegan del servidor después de revisar la compra (sección 6).
+- **Bancos contra simuladores:** el banco es una plantilla de escena en código (≈ 6 en total); el simulador son datos (cámara, piezas visibles, controles, metas, fallas, textos).
 - **Celular:** el límite es la legibilidad, no los fps.
-  - Cámara fija por reto, con botones frente / atrás / arriba.
+  - Cámara fija por simulador, con botones frente / atrás / arriba.
   - Sin órbita libre al tacto, que roba el scroll de la página.
   - Dibujar solo cuando algo cambia y pausar fuera de pantalla.
   - Piezas repetidas con instancias; sin sombras suaves en tiempo real.
 - **Accesibilidad:** la pestaña Piezas como texto vivo, botones reales, nunca solo color, todo con teclado.
-- **Pruebas:** el motor en node contra `esperados.json`. La escena con fotos automáticas: hay precedente en `apps/video-portada/personaje/foto.mjs` y en `browser-check.mjs --shot`. Una hoja con 6–8 estados por reto ahorra capturas.
+- **Pruebas:** el motor en node contra `esperados.json`. La escena con fotos automáticas: hay precedente en `apps/video-portada/personaje/foto.mjs` y en `browser-check.mjs --shot`. Una hoja con 6–8 estados por simulador ahorra capturas.
 - **Bloques `:::banco` dentro de las lecciones y los casos**, donde hoy hay un diagrama estático, más una galería en orden de escalera. Así no nace un segundo temario paralelo.
 - **Español e inglés desde los datos.** Es la pieza de TrueML con menos texto y más alcance; 120 V y 15 A en Estados Unidos es el mismo problema.
 - **Extras:** «mide tu máquina» (escribes tus tok/s y el simulador calcula tu eficiencia) y el sonido de los ventiladores, opcional.
 
 ## 6. Cobro
 
-El usuario quiere cobrar como How Its Wired. El diseño lo prevé desde la fase 1, pero el cobro se prende hasta la fase 5, cuando ya hay algo que vender (el servidor del despacho, el cuarto y los retos de los 6 casos).
+El usuario quiere cobrar como How Its Wired. El diseño lo prevé desde la fase 1, pero el cobro se prende hasta la fase 5, cuando ya hay algo que vender (el servidor del despacho, el cuarto y los simuladores de los 6 casos).
 
 ### El modelo
 
-- **Gratis y sin cuenta:** los dos primeros retos, «Hazle una pregunta» y «Enchúfalo». Son la demo, y se publican en cuanto existen (fases 1–2).
+- **Gratis y sin cuenta:** los dos primeros simuladores, «Hazle una pregunta» y «Enchúfalo». Son la demo, y se publican en cuanto existen (fases 1–2).
 - **De pago:** el resto, con un **pago único** que desbloquea todo para siempre, sin suscripción. How Its Wired cobra US$5; el precio y si hay precio en pesos son la decisión 11.2.
 - **Curso de la universidad:** códigos de acceso para los alumnos (decisión 11.4).
 - La teoría sigue gratis en IA Privada. Lo que se vende es la práctica interactiva.
@@ -195,9 +198,9 @@ El usuario quiere cobrar como How Its Wired. El diseño lo prevé desde la fase 
 ### Cómo funciona por dentro
 
 - **Cuenta con Google** (como How Its Wired): la compra queda ligada a la cuenta y sirve en cualquier dispositivo. El progreso se guarda en el navegador.
-- **Una Vercel Function** revisa la sesión y entrega los datos de los retos de pago. Hay precedente en el tablero: Upstash Redis, una sola función y una cookie de sesión firmada con HMAC.
+- **Una Vercel Function** revisa la sesión y entrega los datos de los simuladores de pago. Hay precedente en el tablero: Upstash Redis, una sola función y una cookie de sesión firmada con HMAC.
 - **El procesador de pago** avisa por webhook cuando alguien paga, y la función marca la compra.
-- **Sin conexión:** después de desbloquear, el service worker guarda los retos comprados.
+- **Sin conexión:** después de desbloquear, el service worker guarda los simuladores comprados.
 - **Es un candado de cortesía**, como en cualquier curso web: quien paga no pierde nada, y quien quiera copiar los datos podrá. No se gasta en DRM.
 
 ### Lo que le toca al usuario antes de la fase 5
@@ -214,18 +217,20 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 4. **Vercel Pro** (≈ US$20 al mes **[por verificar]**): el plan Hobby es solo para uso no comercial.
 5. **La marca:** una empresa estadounidense de cobranza tiene registrada TRUEML en EE. UU. Vender software con ese nombre, y más en inglés, sube el riesgo. Por eso el producto se llama «Arma tu servidor» y TrueML aparece como el sello educativo. Antes de vender en inglés, conviene una opinión de un abogado de marcas.
 
-**Nota:** `docs/plan-lanzamiento.md` puso condiciones para empezar a cobrar (500 visitantes semanales y 20 personas pidiendo algo de pago). Aquí el cobro va desde el diseño, pero las visitas de los retos gratis de las fases 1–4 sirven para revisar esas condiciones antes de prenderlo.
+**Nota:** `docs/plan-lanzamiento.md` puso condiciones para empezar a cobrar (500 visitantes semanales y 20 personas pidiendo algo de pago). Aquí el cobro va desde el diseño, pero las visitas de los simuladores gratis de las fases 1–4 sirven para revisar esas condiciones antes de prenderlo.
 
 ## 7. Fases
 
 | Fase | Qué | Termina con |
 |---|---|---|
-| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha y publicada el 2026-12-02** en armaservidor.trueml.app (ver «Fase 1: lo que quedó») |
-| 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
-| 3 | El servidor del despacho completo | Sus retos en vivo (todavía gratis) |
-| 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
+| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el simulador **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el simulador ya vale solo en 2D. **Hecha y publicada el 2026-12-02** en armaservidor.trueml.app (ver «Fase 1: lo que quedó») |
+| 1b ✓ | **Rediseño** que pidió el usuario al ver la fase 1: «retos» pasan a ser **simuladores** (con los retos opcionales y plegados dentro), la portada como galería con una ilustración por tarjeta y poco texto, y la escena 3D de «Hazle una pregunta» con three.js empaquetado (adelanta el 3D de la fase 2). La Jetson pasa a ser el simulador 1, «próximamente». | **Hecha y publicada el 2026-12-02** (ver «Rediseño: lo que quedó») |
+| 1c (sigue) | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | El simulador 1 en vivo, primero en la galería |
+| 2 | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
+| 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
+| 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
-| 6 | Tu compu y la memoria unificada, junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
+| 6 | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
 | 7 | La workstation y la visita a la escala | La escalera completa |
 | 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda |
 
@@ -235,9 +240,11 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
 - Los valores esperados coinciden, de forma automática.
 - En un Android de gama media (no el iPhone): primer cuadro en < 3 s, ≥ 30 fps, y banco, controles y telemetría visibles sin deslizar a 375 × 667.
-- Tres personas que no leyeron la lección contestan después, sin el simulador, tres preguntas: por qué 220 V, por qué falla la redundancia, por qué 2.38 s con el servidor vacío. Se compara con tres que usaron solo la versión 2D. Si el 3D no gana, el 3D se queda solo en los retos físicos. Los alumnos del curso de la universidad pueden ser estos probadores.
-- El segundo reto cuesta menos de la cuarta parte del primero. Eso prueba que los retos son datos.
+- Tres personas que no leyeron la lección contestan después, sin el simulador, tres preguntas: por qué 220 V, por qué falla la redundancia, por qué 2.38 s con el servidor vacío. Se compara con tres que usaron solo la versión 2D. Si el 3D no gana, el 3D se queda solo en los simuladores físicos. Los alumnos del curso de la universidad pueden ser estos probadores.
+- El segundo simulador cuesta menos de la cuarta parte del primero. Eso prueba que los simuladores son datos.
 - Se anota el costo medido de las dos fases y se replanea.
+
+Con el rediseño (1b) el 3D llegó antes, en un simulador de flujo y no de banco; la comparación contra el 2D sigue posible porque el 2D se quedó como respaldo (sin WebGL o con movimiento reducido).
 
 **Proceso por fase:** no es el de las lecciones de IA Privada, porque aquí el texto es corto y lo caro es el código y las vueltas de captura.
 
@@ -265,6 +272,29 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
 **Publicada el 2026-12-02** en **https://armaservidor.trueml.app** (el usuario eligió ese subdominio; rechazó «arma.» porque suena a arma de fuego). Proyecto de Vercel `arma-tu-servidor` con la configuración de `ia-privada` (Root Directory `apps/arma-tu-servidor`, rama `main`, salto de build si la carpeta no cambia), publicado con push a main. Verificado en vivo: el BUILD de `/sw.js` es el de `dist/sw.js` (`38a1b0e6e84a`), la portada, el reto y el motor responden 200, el reto corre en Chrome (TTFT 2.38 s, meta cumplida) y `arma-tu-servidor.vercel.app` redirige al subdominio (308, como `ia-privada`). Lleva el botón de Ko-fi como las otras apps.
 
+### Rediseño: lo que quedó (2026-12-02)
+
+Lo pidió el usuario al ver la fase 1: «es un montón de texto en la portada», «no me gusta que se llamen retos, llámalos simuladores», «los retos adentro de cada simulador y opcionales», «lo principal es el simulador y lo interactivo», «explicaciones simples y rápidas», «entre más procesos se representen, mejor».
+
+**Costo medido** (get_usage al inicio y al final, una sesión de Claude Code con Opus): límite de 5 horas de **30 → 35 %** (+5 puntos) y semanal de todos los modelos **70 → 70 %** (menos de 1 punto); Fable sin cambio (5 %), medido al cerrar el código, antes de publicar. Son lecturas de la cuenta entera: si otra sesión corría a la vez, cuenta también.
+
+**Lo que cambió** en `apps/arma-tu-servidor/` (detalles en su README):
+
+- **Simuladores, no retos.** `content/retos/` → `content/simuladores/`, las rutas `/retos/<id>/` → `/simuladores/<id>/` (redirección permanente en `vercel.json`), los textos en `es.json` bajo `simuladores.<id>`, con la apuesta, las metas y la pregunta para otro caso agrupadas en `retos`: un panel plegable con la marca «opcionales» y su contador de metas. Ya no hace falta apostar para preguntar.
+- **La portada es una galería**: una ilustración isométrica por tarjeta (`tools/ilustraciones.mjs` → `content/ilustraciones/`, pintadas con los tokens del tema), número, título y una línea. «Cómo funciona» quedó en una línea y «Lo que no es», plegado en el pie. El orden sale de `content/galeria.json`: **la Jetson primero** («próximamente»), «Hazle una pregunta» segundo, luego Enchúfalo, el servidor del despacho y el cuarto.
+- **La escena 3D de «Hazle una pregunta»** (`site/escena.js`, three.js 0.170.0 empaquetado con esbuild solo con las 26 clases que usa: ≈ 494 KB contra 692 del completo, con versión y sha256 en `vendor/three/version.json`, que el build revisa). Solo lee el estado del motor:
+  - el cuarto: 3 escritorios con 9 lugares; las personas aparecen con «Conversaciones», teclean mientras escriben su pregunta, y su monitor se pone ámbar mientras esperan y verde con líneas mientras reciben; tu monitor escribe la respuesta de verdad (una textura que se redibuja solo cuando cambia el texto); el reloj de la pared marca el tiempo simulado;
+  - el cable: la pregunta viaja como luz azul (la tuya, naranja) del monitor por el cable de su escritorio y el tronco hasta el balanceador, que parpadea, y de ahí a su GPU; los tokens regresan en verde al escritorio de quien preguntó;
+  - el servidor 4U sacado del rack sobre sus rieles y sin tapa: las 3 L40S con la barra del prefill encima (naranja si es tu prompt), la fila como cubos delante de cada una, los ventiladores del chasis que giran con la carga y un panel por GPU con fila, lectura, conversaciones que escriben, tokens/s del paso en curso y la memoria (pesos, programa, KV cache en uso y la reserva de KV, todo de la herramienta de sizing);
+  - tres vistas fijas (Todo, Oficina, Servidor) con una cámara que encuadra una caja por vista para el tamaño del lienzo; sin órbita libre, `touch-action: pan-y` para no robar el scroll; se dibuja solo cuando algo cambia o se mueve y nunca fuera de pantalla;
+  - cada proceso (personas, tu escritorio, red, balanceador, fila, prefill, tokens, memoria, GPU) tiene una explicación de una o dos líneas que abre al tocar la pieza o su botón: un globito con un marcador que late sobre la pieza; la lista completa está plegada en «Qué pasa aquí».
+- **Debajo de la escena**, pocos controles grandes (conversaciones con − y +, reparto, «Preguntar», reloj), 4 lecturas y tu monitor; lo largo (qué estoy viendo, piezas en texto, cuentas, p95) se pliega al final.
+- **Respaldo 2D**: sin WebGL o con movimiento reducido, se queda el SVG de `diagram.js` con sus fichas, como en la fase 1.
+- **Sin conexión**: el service worker guarda three.js en su propia caché (`arma-three-0.170.0`) al instalar si no lo tiene; no se vuelve a bajar en cada deploy.
+- **Pruebas**: las 33 de `tools/prueba.mjs` siguen pasando sin cambiar el motor. `tools/check.mjs` corre ahora con WebGL por software (`--webgl` nuevo en `browser-check.mjs` de la Ronda: SwiftShader) y revisa la escena: lienzo visible, un cuadro con color (lee los pixeles), las tres vistas, el globito, el mismo TTFT de 2.38 s, sin errores en la consola; el 2D de respaldo se prueba en Chrome sin WebGL; y sin conexión, el simulador abre y dibuja en 3D.
+
+**Lo que no se hizo:** el simulador de la Jetson queda «próximamente», primero en la galería, y es la fase siguiente (1c), en una sesión nueva: esta ya llevaba el contexto grande y la regla es que cada fase quepa en una ventana de 5 horas.
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
@@ -280,11 +310,11 @@ Lo que la haría útil para entrevistas:
 
 ## 9. Riesgos
 
-- **La legibilidad a 375 px**: un rack con UPS, PDU, switch y NAS no cabe en 375 × 260. Cámara por reto y una sola capa a la vez.
+- **La legibilidad a 375 px**: un rack con UPS, PDU, switch y NAS no cabe en 375 × 260. Cámara por simulador y una sola capa a la vez.
 - **Modelos que enseñan algo falso**: los nuevos (calor, breaker, UPS, carga de pesos) se dicen como simplificación, con banda, y se calibran contra datos publicados.
 - **Datos que envejecen**: precios y generaciones de GPU cambian cada pocos meses. Todo dato lleva fecha y se nombra la generación.
-- **Que se vuelva un juguete**: cada reto termina en una cuenta y en una conclusión que sirve para decidir hardware.
-- **Seguridad**: cada reto eléctrico avisa que la instalación la hace un electricista certificado.
+- **Que se vuelva un juguete**: cada simulador termina en una cuenta y en una conclusión que sirve para decidir hardware.
+- **Seguridad**: cada simulador eléctrico avisa que la instalación la hace un electricista certificado.
 - **Experiencia cero en 3D interactivo**: por eso el 3D llega en la fase 2 y con criterios para pararlo.
 
 ## 10. Qué se reutiliza

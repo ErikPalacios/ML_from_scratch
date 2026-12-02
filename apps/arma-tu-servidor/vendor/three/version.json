@@ -1,0 +1,9 @@
+{
+  "nota": "three.js empaquetado y fijado (plan §5). tools/build.mjs revisa el sha256 y que site/escena.js importe este archivo; el service worker lo guarda en su propia caché con la versión como llave. Cómo se rehace: vendor/three/LEEME.md.",
+  "version": "0.170.0",
+  "archivo": "three-0.170.0.min.js",
+  "sha256": "9400695fd9a67ad162ca305a5451ed89ac33df183ed61544325078ebf9b3bff7",
+  "paquete_npm_sha256": "4a608a355dcaba72e0e5383cdc814303f5b6060b43c238cdf6932dceb699238d",
+  "empaquetador": "esbuild 0.24.0",
+  "fecha": "2026-12-02"
+}

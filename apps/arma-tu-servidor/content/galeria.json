@@ -1,0 +1,10 @@
+{
+  "nota": "El orden de la portada: de lo chico a lo grande, como How Its Wired empieza con un foco. Solo estructura: los títulos y la línea de cada tarjeta están en content/textos/<idioma>.json (los construidos, en simuladores.<id>; los que faltan, en portada.pronto.<id>). La ilustración de cada tarjeta es content/ilustraciones/<id>.svg. «hecho» = tiene página en /simuladores/<id>/.",
+  "orden": [
+    { "id": "jetson", "hecho": false },
+    { "id": "hazle-una-pregunta", "hecho": true },
+    { "id": "enchufalo", "hecho": false },
+    { "id": "servidor-despacho", "hecho": false },
+    { "id": "el-cuarto", "hecho": false }
+  ]
+}

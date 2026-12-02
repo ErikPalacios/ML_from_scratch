@@ -11,7 +11,9 @@
       "has": [{ "type": "host", "value": "arma-tu-servidor.vercel.app" }],
       "destination": "https://armaservidor.trueml.app/$1",
       "permanent": true
-    }
+    },
+    { "source": "/retos/:id/", "destination": "/simuladores/:id/", "permanent": true },
+    { "source": "/retos/", "destination": "/", "permanent": true }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

@@ -1,6 +1,8 @@
-// «Arma tu servidor» en el navegador: anima un reto con el mismo motor que prueban las pruebas de node.
+// «Arma tu servidor» en el navegador: anima un simulador con el mismo motor que prueban las pruebas de node.
 // La página ya trae todo dibujado (texto, SVG inicial, cuentas, tabla del p95); esto prende los controles, corre el
-// motor con su reloj y actualiza el flujo, la pantalla, las lecturas, la frase de estado, las metas y la apuesta.
+// motor con su reloj y actualiza el escenario, tu monitor, las lecturas, la frase de estado y los retos (opcionales).
+// El escenario es la escena 3D (escena.js, con three.js empaquetado) si hay WebGL y no se pidió menos movimiento; si
+// no, se queda el SVG 2D del build (diagram.js) con sus fichas que viajan por las aristas.
 import { azar } from './motor/azar.mjs';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, pendientes } from './motor/servidor.mjs';
 import { crearReloj } from './motor/reloj.mjs';
@@ -12,6 +14,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const fmt = (x, d = 2) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const llenar = (html, v) => html.replace(/\{([a-z_]+)\}/g, (m, k) => (k in v ? v[k] : m));
+const sinEtiquetas = (s) => s.replace(/<[^>]+>/g, '');
 const quieto = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const guardar = (k, v) => { try { localStorage.setItem(`arma-${R.id}-${k}`, JSON.stringify(v)); } catch (e) { /* sin almacenamiento: no pasa nada */ } };
 const recordar = (k, d) => { try { const v = localStorage.getItem(`arma-${R.id}-${k}`); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -23,7 +26,7 @@ let reparto = R.controles.reparto.valor;
 const reloj = crearReloj(R.controles.reloj_valor);
 let rng, e, med, apuesta = recordar('apuesta', null), apuestaJuzgada = false;
 const logros = recordar('metas', {});
-let escritosMostrados = 0;
+let escritosMostrados = 0, textoResp = '';
 
 function armar() {
   rng = azar(semilla);
@@ -31,52 +34,106 @@ function armar() {
   calentar(e, rng, conversaciones > 1 ? R.motor.calentar_s : 0);
   nuevoMedidor();
   limpiarPantalla();
-  fichas.replaceChildren();
+  if (dosD) dosD.limpiar();
 }
 function nuevoMedidor() { med = crearMedidor({ ttftVacio: D.ttftVacio, espera_s: R.metas.find((m) => m.id === 'fila').cuando.espera_s, lento_tok_s: R.lento_tok_s, desde: e ? e.t : 0 }); }
 
-// ------------------------------------------------------------ el flujo: el SVG de diagram.js, la capa de réplicas y las fichas
-const holder = $('[data-flujo-svg]');
-let svg = $('svg', holder);
-try {
-  const fig = window.MSD && window.MSD.Diagram.render(D.flujo, { id: 'flujo' });
-  const vivo = fig && fig.querySelector('svg.dg__svg');
-  if (vivo) { holder.replaceChildren(vivo); svg = vivo; }
-} catch (err) { /* se queda el SVG del build */ }
-holder.classList.add('dg');
-let capa = $('g.fv', svg);
-if (!capa) { capa = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.appendChild(capa); }
-const fichas = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-fichas.setAttribute('class', 'fichas');
-fichas.setAttribute('aria-hidden', 'true');
-svg.appendChild(fichas);
-const ruta = (k) => $(`g.dg-edge[data-key="${k}"] path.dg-edge__line`, svg);
-const enVuelo = [];
+// ------------------------------------------------------------ el escenario 2D (sin WebGL o con movimiento reducido)
+const lienzo = $('[data-lienzo]');
+let dosD = null, escena = null;
 
-function lanzarFicha(ev) {
-  if (quieto || reloj.velocidad >= 600 || enVuelo.length > 24) return;
-  const a = ruta('personas>balanceador'), b = ruta(`balanceador>r${ev.replica}`);
-  if (!a || !b) return;
-  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  c.setAttribute('r', ev.tu ? 6 : 4.5);
-  c.setAttribute('class', `ficha${ev.tu ? ' is-tu' : ''}`);
-  fichas.appendChild(c);
-  enVuelo.push({ c, a, b, la: a.getTotalLength(), lb: b.getTotalLength(), t0: performance.now(), dur: reloj.velocidad >= 10 ? 450 : 900 });
+function iniciar2D() {
+  const holder = $('[data-flujo-svg]');
+  let svg = $('svg', holder);
+  try {
+    const fig = window.MSD && window.MSD.Diagram.render(D.flujo, { id: 'flujo' });
+    const vivo = fig && fig.querySelector('svg.dg__svg');
+    if (vivo) { holder.replaceChildren(vivo); svg = vivo; }
+  } catch (err) { /* se queda el SVG del build */ }
+  holder.classList.add('dg');
+  let capa = $('g.fv', svg);
+  if (!capa) { capa = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.appendChild(capa); }
+  const fichas = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  fichas.setAttribute('class', 'fichas');
+  fichas.setAttribute('aria-hidden', 'true');
+  svg.appendChild(fichas);
+  const ruta = (k) => $(`g.dg-edge[data-key="${k}"] path.dg-edge__line`, svg);
+  const enVuelo = [];
+  return {
+    lanzar(ev) {
+      if (quieto || reloj.velocidad >= 600 || enVuelo.length > 24) return;
+      const a = ruta('personas>balanceador'), b = ruta(`balanceador>r${ev.replica}`);
+      if (!a || !b) return;
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('r', ev.tu ? 6 : 4.5);
+      c.setAttribute('class', `ficha${ev.tu ? ' is-tu' : ''}`);
+      fichas.appendChild(c);
+      enVuelo.push({ c, a, b, la: a.getTotalLength(), lb: b.getTotalLength(), t0: performance.now(), dur: reloj.velocidad >= 10 ? 450 : 900 });
+    },
+    cuadro(ahora, res) {
+      for (let i = enVuelo.length - 1; i >= 0; i--) {
+        const f = enVuelo[i], u = (ahora - f.t0) / f.dur;
+        if (u >= 1) { f.c.remove(); enVuelo.splice(i, 1); continue; }
+        const d = u * (f.la + f.lb);
+        const p = d <= f.la ? f.a.getPointAtLength(d) : f.b.getPointAtLength(d - f.la);
+        f.c.setAttribute('cx', p.x.toFixed(1)); f.c.setAttribute('cy', p.y.toFixed(1));
+      }
+      const nuevo = capaReplicas(D.cajas, res, D.vista);
+      if (capa.outerHTML !== nuevo) { const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = nuevo; const g = tmp.firstChild; capa.replaceWith(g); capa = g; svg.appendChild(fichas); }
+    },
+    limpiar() { fichas.replaceChildren(); enVuelo.length = 0; },
+  };
 }
-function moverFichas(ahora) {
-  for (let i = enVuelo.length - 1; i >= 0; i--) {
-    const f = enVuelo[i], u = (ahora - f.t0) / f.dur;
-    if (u >= 1) { f.c.remove(); enVuelo.splice(i, 1); continue; }
-    const tot = f.la + f.lb, d = u * tot;
-    const p = d <= f.la ? f.a.getPointAtLength(d) : f.b.getPointAtLength(d - f.la);
-    f.c.setAttribute('cx', p.x.toFixed(1)); f.c.setAttribute('cy', p.y.toFixed(1));
+
+// ------------------------------------------------------------ el escenario 3D
+function hayWebgl() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (err) { return false; } }
+const vistasEl = $('[data-vistas]'), cargando = $('[data-cargando]');
+function marcarVista(v) { $$('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v))); }
+
+async function iniciar3D() {
+  cargando.hidden = false;
+  try {
+    const { crearEscena } = await import('./escena.js');
+    escena = crearEscena(lienzo, D, { alTocar: (info) => mostrarInfo(info, { desdeEscena: true }) });
+    lienzo.classList.add('con-3d');
+    vistasEl.hidden = false;
+    $('[data-toca]').hidden = false;
+    window.__arma3d = escena;          // para tools/check.mjs
+  } catch (err) {
+    console.warn('[arma] sin escena 3D, se queda el 2D:', err && err.message);
+    escena = null;
+    dosD = iniciar2D();
+  } finally {
+    cargando.hidden = true;
   }
 }
+$$('[data-vista]').forEach((b) => b.addEventListener('click', () => { if (!escena) return; escena.vista(b.dataset.vista); marcarVista(b.dataset.vista); }));
 
-// ------------------------------------------------------------ la pantalla
-const respEl = $('[data-pantalla-resp]'), estadoPan = $('[data-pantalla-estado]');
+// ------------------------------------------------------------ el globito: la explicación corta de cada proceso
+const globito = $('[data-globito]'), globitoCuerpo = $('[data-globito-cuerpo]');
+let infoAbierta = null;
+function mostrarInfo(info, { desdeEscena = false } = {}) {
+  const fuente = $(`[data-info-texto="${info}"]`);
+  if (!fuente) return;
+  infoAbierta = info;
+  globitoCuerpo.innerHTML = `<p class="globito__t">${$('dt', fuente).innerHTML}</p><p>${$('dd', fuente).innerHTML}</p>`;
+  globito.hidden = false;
+  $$('[data-info]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.info === info)));
+  if (escena) marcarVista(escena.marcar(info, { cambiarVista: !desdeEscena }));
+}
+function cerrarInfo() {
+  infoAbierta = null; globito.hidden = true;
+  $$('[data-info]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  if (escena) escena.marcar(null);
+}
+$('[data-globito-cerrar]').addEventListener('click', cerrarInfo);
+$$('[data-info]').forEach((b) => b.addEventListener('click', () => (infoAbierta === b.dataset.info ? cerrarInfo() : mostrarInfo(b.dataset.info))));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && infoAbierta) cerrarInfo(); });
+
+// ------------------------------------------------------------ tu monitor
+const respEl = $('[data-pantalla-resp]'), estadoPan = $('[data-pantalla-estado]'), cuerpoPan = $('[data-pantalla-cuerpo]');
 function limpiarPantalla() {
-  escritosMostrados = 0;
+  escritosMostrados = 0; textoResp = '';
   respEl.textContent = '';
   respEl.classList.remove('is-escribe');
   const p = document.createElement('span'); p.className = 'pantalla__nada'; p.innerHTML = TX.pantalla.esperando; respEl.appendChild(p);
@@ -89,7 +146,9 @@ function pintarPantalla(l) {
     let txt = '';
     for (let k = escritosMostrados; k < l.escritos; k++) txt += D.respuesta[k % D.respuesta.length];
     respEl.appendChild(document.createTextNode(txt));
+    textoResp += txt;
     escritosMostrados = l.escritos;
+    cuerpoPan.scrollTop = cuerpoPan.scrollHeight;
   }
   const t = `${fmt(l.ttft)} s`;
   if (l.estado === 'fila') estadoPan.innerHTML = llenar(TX.pantalla.fila, { n: l.replica + 1, delante: l.delante, s: l.delante === 1 ? '' : 's', t });
@@ -135,12 +194,12 @@ function pintarFrase(l) {
 
 const piezasEl = $('[data-piezas]');
 function pintarPiezas(res) {
-  const E = TX.escenario;
+  const E = TX.escena;
   const html = res.map((s, i) => `<li>${llenar(E.replica_texto, { n: i + 1, fila: s.fila, lee: s.lee === null ? E.replica_no_lee : llenar(E.replica_lee, { pct: `${Math.round(s.lee * 100)} %` }), escriben: s.escriben })}</li>`).join('');
   if (piezasEl.innerHTML !== html) piezasEl.innerHTML = html;
 }
 
-// ------------------------------------------------------------ metas y apuesta
+// ------------------------------------------------------------ los retos (opcionales): metas y apuesta
 function pintarMetas() {
   let n = 0;
   for (const m of R.metas) {
@@ -163,10 +222,9 @@ function revisarMetas(l, nuevos) {
 const apMsg = $('[data-apuesta-msg]');
 function pintarApuesta() {
   $$('[data-apuesta]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.apuesta === apuesta)));
-  if (apuesta) apMsg.innerHTML = llenar(TX.apuesta.elegiste, { opcion: $(`[data-apuesta="${apuesta}"]`).textContent });
-  else apMsg.textContent = '';
-  $('[data-accion="preguntar"]').disabled = !apuesta || (e && e.tu && e.tu.fin === null);
+  if (!apuestaJuzgada) apMsg.innerHTML = apuesta ? llenar(TX.apuesta.elegiste, { opcion: $(`[data-apuesta="${apuesta}"]`).textContent }) : '';
 }
+function pintarPreguntar() { $('[data-accion="preguntar"]').disabled = !!(e && e.tu && e.tu.fin === null); }
 function juzgarApuesta(l) {
   if (!apuesta || apuestaJuzgada || !l.ttftListo || conversaciones !== 1) return;
   apuestaJuzgada = true;
@@ -180,23 +238,32 @@ function juzgarApuesta(l) {
 $$('[disabled]').forEach((b) => { b.disabled = false; });
 document.documentElement.classList.add('con-js');
 const rango = $('[data-control="conversaciones"]');
-rango.addEventListener('input', () => { conversaciones = Number(rango.value); $('[data-out="conversaciones"]').textContent = conversaciones; armar(); pintarApuesta(); });
+function ponerConversaciones(n) {
+  conversaciones = Math.max(R.controles.conversaciones.min, Math.min(R.controles.conversaciones.max, n));
+  rango.value = String(conversaciones);
+  $('[data-out="conversaciones"]').textContent = conversaciones;
+  $$('[data-conv]').forEach((b) => { b.disabled = (b.dataset.conv === '-1' && conversaciones <= R.controles.conversaciones.min) || (b.dataset.conv === '1' && conversaciones >= R.controles.conversaciones.max); });
+  armar(); pintarPreguntar();
+}
+rango.addEventListener('input', () => ponerConversaciones(Number(rango.value)));
+$$('[data-conv]').forEach((b) => b.addEventListener('click', () => ponerConversaciones(conversaciones + Number(b.dataset.conv))));
 $$('[data-reparto]').forEach((b) => b.addEventListener('click', () => {
   reparto = b.dataset.reparto; e.reparto = reparto; nuevoMedidor();
   $$('[data-reparto]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  $('[data-reparto-texto]').textContent = reparto === 'azar' ? TX.escenario.balanceador_azar.replace(/<[^>]+>/g, '') : TX.escenario.balanceador_ocupada.replace(/<[^>]+>/g, '');
+  $('[data-reparto-texto]').textContent = sinEtiquetas(reparto === 'azar' ? TX.escena.balanceador_azar : TX.escena.balanceador_ocupada);
 }));
-$$('[data-reloj]').forEach((b) => b.addEventListener('click', () => { reloj.poner(Number(b.dataset.reloj)); $$('[data-reloj]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+const ponerReloj = (v) => { reloj.poner(v); $$('[data-reloj]').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.reloj) === v))); };
+$$('[data-reloj]').forEach((b) => b.addEventListener('click', () => ponerReloj(Number(b.dataset.reloj))));
 $('[data-accion="preguntar"]').addEventListener('click', () => {
   if (e.tu && e.tu.fin === null) return;
   limpiarPantalla(); respEl.textContent = '';
-  if (reloj.velocidad === 0) { reloj.poner(1); $$('[data-reloj]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.reloj === '1'))); }
+  if (reloj.velocidad === 0) ponerReloj(1);
+  apuestaJuzgada = false; $('.apuesta').classList.remove('is-acierto', 'is-fallo');
   const ev = preguntar(e, rng);
-  lanzarFicha({ replica: ev.replica, tu: true });
-  e.eventos = e.eventos.filter((x) => !(x.tipo === 'llega' && x.tu));
-  pintarApuesta();
+  if (dosD) { dosD.lanzar({ replica: ev.replica, tu: true }); e.eventos = e.eventos.filter((x) => !(x.tipo === 'llega' && x.tu)); }
+  pintarApuesta(); pintarPreguntar();
 });
-$('[data-accion="otra"]').addEventListener('click', () => { semilla += 1; guardar('semilla', semilla); armar(); pintarApuesta(); });
+$('[data-accion="otra"]').addEventListener('click', () => { semilla += 1; guardar('semilla', semilla); armar(); pintarPreguntar(); });
 $$('[data-apuesta]').forEach((b) => b.addEventListener('click', () => { apuesta = b.dataset.apuesta; apuestaJuzgada = false; guardar('apuesta', apuesta); $('.apuesta').classList.remove('is-acierto', 'is-fallo'); pintarApuesta(); }));
 $$('[data-transfer]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-transfer]').forEach((x) => { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('is-bien', x.dataset.transfer === R.transferencia); x.classList.toggle('is-mal', x === b && x.dataset.transfer !== R.transferencia); });
@@ -210,22 +277,25 @@ function cuadro(ahora) {
   const dtSim = reloj.avanzar(dt);
   if (dtSim > 0) paso(e, dtSim, rng);
   const nuevos = medir(med, e.eventos, D.coef.No);
-  for (const ev of e.eventos) if (ev.tipo === 'llega' && !ev.tu && reloj.velocidad <= 10) lanzarFicha(ev);
-  e.eventos.length = 0;
-  moverFichas(ahora);
   const res = resumenReplicas(e);
-  const nuevoSvg = capaReplicas(D.cajas, res, D.vista);
-  if (capa.outerHTML !== nuevoSvg) { const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = nuevoSvg; const g = tmp.firstChild; capa.replaceWith(g); capa = g; svg.appendChild(fichas); }
   const l = lecturaTu(e);
   pintarPantalla(l);
+  if (escena) escena.cuadro(e, e.eventos, ahora, { velocidad: reloj.velocidad, conversaciones, reparto, resumen: res, respuesta: textoResp, estadoTu: sinEtiquetas(estadoPan.innerHTML) });
+  else if (dosD) {
+    for (const ev of e.eventos) if (ev.tipo === 'llega' && !ev.tu && reloj.velocidad <= 10) dosD.lanzar(ev);
+    dosD.cuadro(ahora, res);
+  }
+  e.eventos.length = 0;
   if (l) juzgarApuesta(l);
   revisarMetas(l, nuevos);
-  if (ahora - ultimoTexto > 200) { ultimoTexto = ahora; pintarLecturas(l); pintarFrase(l); pintarPiezas(res); pintarApuesta(); }
+  if (ahora - ultimoTexto > 200) { ultimoTexto = ahora; pintarLecturas(l); pintarFrase(l); pintarPiezas(res); pintarPreguntar(); }
   requestAnimationFrame(cuadro);
 }
 
 armar();
 pintarMetas();
 pintarApuesta();
-if (apuesta) apMsg.innerHTML = llenar(TX.apuesta.elegiste, { opcion: $(`[data-apuesta="${apuesta}"]`).textContent });
+ponerConversaciones(conversaciones);
+if (!quieto && hayWebgl()) await iniciar3D();
+else dosD = iniciar2D();
 requestAnimationFrame((t) => { antes = t; cuadro(t); });

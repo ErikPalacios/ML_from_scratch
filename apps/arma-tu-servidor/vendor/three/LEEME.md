@@ -1,0 +1,13 @@
+# three.js empaquetado
+
+`three-0.170.0.min.js` es three.js 0.170.0 (licencia MIT) con **solo** las clases que usa `site/escena.js`, empaquetado y minificado con esbuild una vez, en local. Así la escena 3D funciona sin conexión y sin CDN, y Vercel no instala nada (`installCommand: ""`). Pesa ≈ 494 KB contra los 692 KB de `three.module.min.js` completo.
+
+Para rehacerlo (por ejemplo, si `escena.js` usa una clase nueva): agrega la clase a `entrada.mjs` y, en una carpeta vacía fuera del repo:
+
+```bash
+npm pack three@0.170.0 && mkdir -p node_modules/three && tar xzf three-0.170.0.tgz -C node_modules/three --strip-components 1
+npm i esbuild@0.24.0
+npx esbuild entrada.mjs --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=three-0.170.0.min.js
+```
+
+Copia el archivo aquí y pon su `sha256` en `version.json` (`shasum -a 256 three-0.170.0.min.js`); el build falla si no coinciden. Si cambias de versión, cambia el nombre del archivo, `version.json` y el `import` de `escena.js`: el service worker usa la versión como llave de su caché.
