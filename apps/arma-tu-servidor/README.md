@@ -35,3 +35,7 @@ Dos capas, las mismas en Node y en el navegador:
 | `datos/` | **Generado** por `apps/trueml/sync.mjs`: las calculadoras de IA Privada, `gpus.json` y `equipos.json` de Sensei, `despacho.json` y `glosario.json` (los términos de IA Privada ya resueltos, con la definición de Sensei cuando la toman de ahí). No se edita a mano. |
 
 `site/` trae `app.js` (el reto en el navegador), `tema.js`, `arma.css` (diseño Dojo con los `--tm-*`), `sw.js` y el manifest.
+
+## Despliegue
+
+Vive en **https://armaservidor.trueml.app** (el host `arma-tu-servidor.vercel.app` redirige ahí con un 301, en `vercel.json`). Proyecto de Vercel `arma-tu-servidor` (equipo erikpalacios-projects) conectado a GitHub `ErikPalacios/ML_from_scratch`, Root Directory `apps/arma-tu-servidor`, rama de producción `main`, y «saltar el deploy si la carpeta no cambió» (`enableAffectedProjectsDeployments`) como `ia-privada`: se publica con merge a `main` + push, y el último commit tiene que tocar esta carpeta. Para verificar, el BUILD de `/sw.js` en producción tiene que ser el de `dist/sw.js`. Estado al 2026-12-02: el proyecto todavía no existe (ver el plan, fase 1).

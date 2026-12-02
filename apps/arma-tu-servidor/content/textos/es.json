@@ -2,6 +2,7 @@
   "nota": "Todos los textos de «Arma tu servidor» en español. El inglés llega en la fase 8 como en.json con las mismas llaves. Reglas: ningún número escrito a mano; cada cifra es un {marcador} que el build llena con los datos (las calculadoras de IA Privada, la ficha del despacho o el motor) y dice de dónde sale. [[id|texto]] es un término del glosario de IA Privada (content/datos/glosario.json): abre su globo. **negritas** y `código` como en Markdown.",
   "sitio": {
     "nombre": "Arma tu servidor",
+    "url": "https://armaservidor.trueml.app",
     "sello": "TrueML",
     "lema": "Monta servidores de IA propios y rómpelos a propósito, sin gastar en hardware.",
     "descripcion": "Un simulador para montar servidores de IA propios: ves llegar las preguntas, la fila y la respuesta escribiéndose a la velocidad del hardware, con los números de las calculadoras de IA Privada.",
@@ -12,6 +13,8 @@
     "saltar": "Saltar al contenido",
     "pie_hecho": "Hecho por Erik Palacios con los datos y las calculadoras de IA Privada.",
     "pie_sinconexion": "Después de la primera visita, el simulador abre sin conexión.",
+    "pie_donar": "Este reto es gratis y sin anuncios. ¿Te sirvió?",
+    "donar": "Invítame un café",
     "pie_fuentes": "Cada cifra dice de dónde sale: **medido** (una medición real), **herramienta** (una calculadora de IA Privada) o **simulación** (este motor). Ninguna es una medición de tu hardware.",
     "pie_ia": "La teoría está en IA Privada",
     "pie_error": "Reportar un error",

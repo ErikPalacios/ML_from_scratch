@@ -5,6 +5,14 @@
   "buildCommand": "node tools/build.mjs",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "arma-tu-servidor.vercel.app" }],
+      "destination": "https://armaservidor.trueml.app/$1",
+      "permanent": true
+    }
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/manifest.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] },

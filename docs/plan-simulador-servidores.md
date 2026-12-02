@@ -220,7 +220,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 
 | Fase | Qué | Termina con |
 |---|---|---|
-| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha el 2026-12-02** (ver «Fase 1: lo que quedó»); falta publicarla |
+| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha el 2026-12-02** (ver «Fase 1: lo que quedó»); falta publicarla en armaservidor.trueml.app |
 | 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus retos en vivo (todavía gratis) |
 | 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
@@ -263,7 +263,7 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 - **Medido en el motor para elegir las metas** (8 conversaciones, 10 minutos simulados, 10 semillas): al azar, entre 11.6 % y ≈ 20 % de las preguntas esperan más de 1 s en fila y ≈ 30 % de las respuestas van a menos de 20 tokens/s; a la menos ocupada, a lo más 2.8 % en fila y ≈ 1 % lentas. Por eso la meta «Arreglarlo sin comprar nada» pide menos del 5 %: imposible al azar, segura a la menos ocupada (las pruebas lo revisan).
 - **Revisión en el navegador:** `tools/check.mjs` en Chrome sin ventana (el usuario seguía por Remote Control y la vista previa de la app pedía aprobación en la computadora): sin desbordes a 375, 768 y 1024 px en claro y oscuro, tema, globo del glosario, el reto en vivo (TTFT 2.38 s, metas), el HTML sin JavaScript y el reto corriendo sin conexión. Capturas revisadas a mano.
 
-**Lo que falta de la fase:** publicarla. Necesita el subdominio (decisión 11.1) y crear el proyecto de Vercel, con el permiso del usuario. Mientras, `vercel.json` ya está listo y la dirección canónica es provisional.
+**Lo que falta de la fase:** publicarla. El usuario eligió el subdominio **armaservidor.trueml.app** (rechazó «arma.» porque suena a arma de fuego); la app ya lo usa en el canonical, el OG y el sitemap, trae el botón de Ko-fi y `vercel.json` tiene el 301 de `arma-tu-servidor.vercel.app`. Falta crear el proyecto de Vercel `arma-tu-servidor` con la configuración de `ia-privada` (README de la app, «Despliegue»): la sesión de la fase 1 no tuvo permiso para crearlo. Después, merge a main + push y verificar el BUILD de `/sw.js` en vivo.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
@@ -308,7 +308,7 @@ Lo que la haría útil para entrevistas:
 
 ### Abiertas
 
-1. **Subdominio:** por ejemplo `arma.trueml.app` o `servidor.trueml.app`. No bloquea la fase 1.
+1. ~~**Subdominio**~~ **Decidido (2026-12-02): armaservidor.trueml.app.**
 2. **Precio y qué es gratis:** US$5 como How Its Wired, un precio en pesos para México, o los dos. No bloquea hasta la fase 5.
 3. **Procesador de pago:** Stripe México o un merchant of record (sección 6). No bloquea hasta la fase 5.
 4. **Curso de la universidad:** ¿se usa en el curso, los alumnos entran con códigos gratis y pueden ser los probadores de la fase 2?

@@ -13,13 +13,13 @@ import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, REPARTOS } from '../motor/tanda.mjs';
 import { capaReplicas } from '../motor/vista.mjs';
-import { marca } from '../vendor/trueml/lib.mjs';
+import { marca, donar } from '../vendor/trueml/lib.mjs';
 
 const OUT = join(ROOT, 'dist');
-const URL_SITIO = 'https://arma-tu-servidor.vercel.app';   // provisional: el subdominio de trueml.app está por decidir
 const CLAVE = 'arma';
 const { datos, despacho, retos, textos, glosario } = cargar();
 const T = textos.es;
+const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.vercel.app redirige ahí: vercel.json)
 const errores = [];
 const fail = (m) => { console.error(`[build] ✗ ${m}`); process.exit(1); };
 
@@ -66,6 +66,7 @@ function pie(inline) {
   <p>${inline(T.sitio.pie_fuentes)}</p>
   <p>${esc(T.sitio.pie_hecho)} <a href="https://ia.trueml.app">${esc(T.sitio.pie_ia)}</a> · <a href="https://trueml.app">TrueML</a> · <a href="https://github.com/erikpalacios587/ML_from_scratch/issues">${esc(T.sitio.pie_error)}</a></p>
   <p>${esc(T.sitio.pie_sinconexion)}</p>
+  <p>${esc(T.sitio.pie_donar)} ${donar({ texto: T.sitio.donar })}</p>
 </footer>`;
 }
 
@@ -80,7 +81,7 @@ function pagina({ path, title, desc, contenido, datosPagina = '', app = false })
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${URL_SITIO}${path}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_MX"><meta property="og:site_name" content="${esc(T.sitio.nombre)} · TrueML">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${URL_SITIO}${path}">
 <meta name="theme-color" content="#EDEFF7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0F22" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -355,6 +356,7 @@ hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'tema.js')).
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`));
-writeFileSync(join(OUT, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${URL_SITIO}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 if (avisos.length) console.log(`[build] avisos:\n  ${avisos.join('\n  ')}`);
 console.log(`[build] listo: ${urls.length} páginas · ${retos.length} reto(s) · BUILD ${BUILD}`);
