@@ -1,6 +1,7 @@
-// El reloj del simulador: pausa, ×1, ×10 y ×600 (una hora en seis segundos). Convierte el tiempo real entre dos cuadros
+// El reloj del simulador: pausa, cámara lenta ×0.1 (un segundo simulado en diez reales), ×1, ×10 y ×600 (una hora en
+// seis segundos). Convierte el tiempo real entre dos cuadros
 // en tiempo simulado. Un salto real grande (la pestaña estuvo oculta) se recorta, para que la simulación no brinque.
-export const VELOCIDADES = [0, 1, 10, 600];
+export const VELOCIDADES = [0, 0.1, 1, 10, 600];
 export const SALTO_MAX_S = 0.25;
 
 export function crearReloj(velocidad = 1) {

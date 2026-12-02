@@ -321,3 +321,43 @@ details.tarjeta:not([open]) { gap: 0; }
 .tabla td .fuente { display: inline-block; margin-top: 4px; }
 #cuentas .tabla td { text-align: right; }
 @media (max-width: 560px) { .tabla--p95 { font-size: 13px; } .tabla--p95 th, .tabla--p95 td { padding: 8px 5px; } }
+
+/* ================================================================ ajustes 2: GPUs en grande, señales con nombre, piezas */
+.escenario__fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+@media (min-width: 1000px) { .escenario__fila { grid-template-columns: minmax(0, 1fr) 252px; align-items: stretch; } }
+.gpus { display: none; gap: 8px; min-width: 0; }
+.con-js .gpus { display: flex; }
+.gpus__t { display: none; }
+@media (max-width: 999px) { .gpus { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .gpu-t { flex: 0 0 min(250px, 78%); scroll-snap-align: start; } }
+@media (min-width: 640px) and (max-width: 999px) { .gpus { overflow: visible; } .gpu-t { flex: 1 1 0; } }
+@media (min-width: 1000px) { .gpus { flex-direction: column; } .gpus__t { display: block; font: 700 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 4px 0; } .gpu-t { flex: 1 1 0; } }
+.gpu-t { border-radius: 14px; background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0; box-shadow: inset 0 0 0 1px var(--rule); }
+.gpu-t.is-tuya { box-shadow: inset 0 0 0 2px var(--o); }
+.gpu-t__n { font: 800 15px/1.1 var(--sans); display: flex; justify-content: space-between; gap: 6px; }
+.gpu-t__n span { font: 600 11px var(--mono); color: var(--muted); }
+.gpu-t__cuerpo { display: flex; flex-direction: column; gap: 6px; }
+.gpu-t__fila { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 12px; min-height: 16px; }
+.gpu-t__l { font: 700 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gpu-t__v { font: 700 11.5px/1 var(--mono); color: var(--ink); white-space: nowrap; }
+.gpu-t__fichas { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; grid-column: span 1; }
+.gpu-t__fichas--fila { grid-column: 2 / 4; }
+.gpu-t__fichas i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+.gpu-t__fichas i.on { background: var(--g); }
+.gpu-t__fichas--fila i { background: transparent; box-shadow: inset 0 0 0 2.5px var(--b); }
+.gpu-t__fichas i.is-tu { background: var(--o); box-shadow: none; }
+.gpu-t__fichas span, .gpu-t__fichas b { font: 600 11px var(--mono); color: var(--muted); }
+.gpu-t__barra { height: 9px; border-radius: 5px; background: var(--rule); overflow: hidden; }
+.gpu-t__barra i { display: block; height: 100%; background: var(--yt); border-radius: 5px; transition: width .2s linear; }
+.gpu-t__barra i.is-tu { background: var(--o); }
+.gpu-t__fila--mem { grid-template-columns: 62px minmax(0, 1fr); }
+.gpu-t__fila--mem .gpu-t__v { grid-column: 2; font-size: 10.5px; color: var(--muted); }
+.gpu-t__mem { display: flex; height: 10px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.gpu-t__mem i { display: block; height: 100%; transition: width .2s linear; }
+.m-pesos { background: var(--b); } .m-prog { background: var(--p); } .m-kv { background: var(--g); } .m-res { background: color-mix(in srgb, var(--g) 25%, transparent); }
+.etq--senal { font: 700 11px/1 var(--sans); padding: 4px 7px; background: var(--b); color: #fff; box-shadow: 0 2px 8px -2px rgba(14,21,48,.4); }
+.etq--tuya { background: var(--o); }
+.etq--resp { background: var(--g); color: #06281F; }
+.etq--tugpu { background: var(--yt); color: var(--navy); font-size: 11.5px; }
+.etq--parte { font: 700 10px/1 var(--mono); letter-spacing: .03em; padding: 3px 6px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--ink-2); box-shadow: 0 0 0 1px var(--rule-strong); }
+.escena3d.is-arrastra { cursor: grabbing; }
+.btn--lenta { width: 100%; min-height: 46px; font-size: 15px; background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 3px 0 color-mix(in srgb, var(--accent) 30%, transparent); }

@@ -155,6 +155,8 @@ function ilustracion(id) {
 
 // ================================================================ la página de un simulador
 const PROCESOS = ['personas', 'tu', 'cable', 'balanceador', 'fila', 'prefill', 'tokens', 'memoria', 'gpu'];
+// las piezas del servidor que se pueden tocar en la escena (sin botón propio: su texto va en «Qué pasa aquí»)
+const PIEZAS = ['cpu', 'ram', 'discos', 'red', 'ventiladores', 'fuentes'];
 
 function paginaSimulador(sim) {
   const t = T.simuladores[sim.id];
@@ -168,18 +170,22 @@ function paginaSimulador(sim) {
   const E = t.escena, R = t.retos;
   const svg = svgInicial(flujo, E.titulo, vistaT, sim.estado.replicas);
   const fuente = (k) => `<span class="fuente fuente--${k}">${esc(T.sitio[`fuente_${k}`])}</span>`;
-  for (const k of PROCESOS) if (!E.info[k]) fail(`simuladores.${sim.id}.escena.info.${k} no existe`);
+  for (const k of [...PROCESOS, ...PIEZAS]) if (!E.info[k]) fail(`simuladores.${sim.id}.escena.info.${k} no existe`);
 
   // ---------------- el escenario: la escena 3D (la pone app.js) sobre el SVG 2D del build, que se queda sin WebGL
+  const gpusHtml = `<div class="gpus" data-gpus aria-hidden="true"><p class="gpus__t">${esc(E.gpus_titulo)}</p>${Array.from({ length: sim.estado.replicas }, (_, i) => `<div class="gpu-t" data-gpu="${i}"><p class="gpu-t__n">${esc(E.gpu.replace('{n}', i + 1))} <span>${esc(V.gpu)}</span></p><div class="gpu-t__cuerpo"></div></div>`).join('')}</div>`;
   const escenario = `<figure class="escenario" data-escenario>
+  <div class="escenario__fila">
   <div class="escenario__lienzo" data-lienzo role="img" aria-label="${esc(marcar(E.aria))}">
     <div class="escenario__svg" data-flujo-svg>${svg}</div>
     <div class="vistas" role="group" aria-label="${esc(E.vistas_titulo)}" data-vistas hidden>${Object.entries(E.vistas).map(([k, l], i) => `<button type="button" data-vista="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
     <p class="escenario__cargando" data-cargando hidden>${esc(E.cargando)}</p>
     <div class="globito" data-globito hidden><button type="button" class="globito__x" data-globito-cerrar aria-label="${esc(T.sitio.glosario_cerrar)}">×</button><div data-globito-cuerpo></div></div>
   </div>
+  ${gpusHtml}
+  </div>
   <p class="frase" data-frase aria-live="polite">${inline(t.frases.inicio)}</p>
-  <figcaption class="escenario__cap"><b>${esc(E.titulo)}</b> · <span data-reparto-texto>${esc(sim.controles.reparto.valor === 'azar' ? E.balanceador_azar : E.balanceador_ocupada)}</span><span class="escenario__toca" data-toca hidden> · ${esc(E.toca)}</span></figcaption>
+  <figcaption class="escenario__cap"><b>${esc(E.titulo)}</b> · <span data-reparto-texto>${esc(sim.controles.reparto.valor === 'azar' ? E.balanceador_azar : E.balanceador_ocupada)}</span><span class="escenario__toca" data-toca hidden> · ${esc(E.toca)}</span><span class="escenario__toca" data-toca-mouse hidden> · ${esc(E.toca_mouse)}</span></figcaption>
   <div class="procesos" role="group" aria-label="${esc(E.procesos_titulo)}">${PROCESOS.map((k) => `<button type="button" class="proceso proceso--${k}" data-info="${k}" disabled><i aria-hidden="true"></i>${inline(E.info[k].titulo).replace(/<\/?i>/g, '')}</button>`).join('')}</div>
   <p class="escenario__pie">${inline(E.pie)}</p>
 </figure>`;
@@ -206,6 +212,7 @@ function paginaSimulador(sim) {
       <div class="seg">${sim.controles.reparto.opciones.map((o) => `<button type="button" data-reparto="${o}" aria-pressed="${o === sim.controles.reparto.valor}" disabled>${esc(o === 'azar' ? ctl.reparto_azar : ctl.reparto_ocupada)}</button>`).join('')}</div></fieldset>
   </div>
   <div class="acciones"><button type="button" class="btn btn--primario btn--grande" data-accion="preguntar" disabled>${esc(ctl.preguntar)}</button><button type="button" class="btn" data-accion="otra" title="${esc(ctl.otra_ayuda)}" disabled>${esc(ctl.otra)}</button></div>
+  <button type="button" class="btn btn--lenta" data-accion="lenta" title="${esc(ctl.lenta_ayuda)}" disabled>🐢 ${esc(ctl.lenta)}</button>
   <fieldset class="campo campo--reloj"><legend class="campo__l">${esc(ctl.reloj)} <output data-out="reloj"></output></legend>
     <div class="seg seg--reloj">${sim.controles.reloj.map((v) => `<button type="button" data-reloj="${v}" aria-pressed="${v === sim.controles.reloj_valor}" disabled>${v === 0 ? esc(ctl.pausa) : `×${v}`}</button>`).join('')}</div></fieldset>
   <p class="sinjs">${esc(ctl.sin_js)}</p>
@@ -252,7 +259,7 @@ function paginaSimulador(sim) {
 
   // ---------------- lo largo, plegado al final
   const queEs = `<details class="tarjeta plegable"><summary>${esc(t.que_es.titulo)}</summary>${t.que_es.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}</details>`;
-  const procesosTxt = `<details class="tarjeta plegable" id="procesos"><summary>${esc(E.procesos_titulo)}</summary><dl class="procesos-txt">${PROCESOS.map((k) => `<div data-info-texto="${k}"><dt>${inline(E.info[k].titulo)}</dt><dd>${inline(E.info[k].texto)}</dd></div>`).join('')}</dl></details>`;
+  const procesosTxt = `<details class="tarjeta plegable" id="procesos"><summary>${esc(E.procesos_titulo)}</summary><dl class="procesos-txt">${[...PROCESOS, ...PIEZAS].map((k) => `<div data-info-texto="${k}"><dt>${inline(E.info[k].titulo)}</dt><dd>${inline(E.info[k].texto)}</dd></div>`).join('')}</dl></details>`;
   const piezas = `<details class="tarjeta plegable piezas"><summary>${esc(E.lista_titulo)}</summary><ul data-piezas aria-live="polite">${Array.from({ length: sim.estado.replicas }, (_, i) => `<li>${esc(E.replica_texto.replace('{n}', i + 1).replace('{fila}', '0').replace('{lee}', E.replica_no_lee).replace('{escriben}', '0'))}</li>`).join('')}</ul></details>`;
 
   const cu = t.cuentas;
@@ -321,7 +328,7 @@ ${globos(usados)}`;
     coef: est.coef, ttftVacio: c.ttft_vacio_s, meta: { ttft: Number(V.meta_ttft), tokS: Number(V.meta_tok_s) }, flujo, cajas,
     // la memoria de una GPU, para las barras de la escena: todo de la herramienta de sizing (GB y bytes por token)
     memoria: { total_gb: sz.M, pesos_gb: c.pesos_gb, programa_gb: sz.prog, kv_token_b: sz.mtok, caben: sz.bmem, tokens_conv: sz.Nmax },
-    textos: vivos({ apuesta: R.apuesta, escena: { gpu: E.gpu, tu: E.tu, panel: E.panel, balanceador_azar: E.balanceador_azar, balanceador_ocupada: E.balanceador_ocupada, replica_texto: E.replica_texto, replica_lee: E.replica_lee, replica_no_lee: E.replica_no_lee, vistas: E.vistas }, pantalla: { ...t.pantalla, respuesta: undefined, sin_js: undefined }, telemetria: t.telemetria, frases: t.frases, metas: R.metas, controles: { reparto_azar: ctl.reparto_azar, reparto_ocupada: ctl.reparto_ocupada } }),
+    textos: vivos({ apuesta: R.apuesta, escena: { gpu: E.gpu, tu: E.tu, panel: E.panel, senales: E.senales, partes: E.partes, prompt: V.prompt, balanceador_azar: E.balanceador_azar, balanceador_ocupada: E.balanceador_ocupada, replica_texto: E.replica_texto, replica_lee: E.replica_lee, replica_no_lee: E.replica_no_lee, vistas: E.vistas }, pantalla: { ...t.pantalla, respuesta: undefined, sin_js: undefined }, telemetria: t.telemetria, frases: t.frases, metas: R.metas, controles: { reparto_azar: ctl.reparto_azar, reparto_ocupada: ctl.reparto_ocupada } }),
     vista: vistaT,
     pregunta: t.pantalla.pregunta,
     respuesta,

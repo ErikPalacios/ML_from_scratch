@@ -20,7 +20,7 @@ const DESK_X = -4.0, ASIENTOS_X = [-0.9, 0, 0.9];
 // el orden de los lugares: tú al centro del escritorio del frente; luego los demás
 const LUGARES = [[2, 1], [2, 0], [2, 2], [1, 0], [1, 1], [1, 2], [0, 0], [0, 1], [0, 2]];
 const RACK = { x: 3.3, z: -1.75, w: 1.3, h: 2.3, d: 1.2 };
-const CHASIS = { y: 1.0, h: 0.42, z0: -1.55, z1: -0.3, w: 1.22 };
+const CHASIS = { y: 1.0, h: 0.42, z0: -1.75, z1: 0.1, w: 1.22 };
 const GPU_X = [2.9, 3.3, 3.7];
 const BAL = { y: 1.78 };
 
@@ -234,39 +234,80 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   tocable(balanceador, 'balanceador');
   const ledsBal = Array.from({ length: N }, (_, k) => { const l = caja(0.06, 0.035, 0.01, new THREE.MeshBasicMaterial({ color: 0x3D5AFE }), RACK.x - 0.12 + k * 0.18, BAL.y, RACK.z + RACK.d / 2 - 0.04, rack); l.userData.brillo = 0; return l; });
   caja(0.1, 0.06, 0.01, mat('tinta', { basico: true }), RACK.x - 0.42, BAL.y, RACK.z + RACK.d / 2 - 0.04, rack);
-  // el servidor, sacado del rack sobre sus rieles y sin tapa, para ver las GPUs
+  // el servidor, sacado del rack sobre sus rieles y sin tapa, para ver lo que tiene adentro. Del frente hacia atrás:
+  // los discos NVMe, la pared de ventiladores, las GPUs, las CPUs con su RAM, y atrás la tarjeta de red y las fuentes.
   const chasis = new THREE.Group(); scene.add(chasis);
-  const C0 = CHASIS, xc = RACK.x, zc = (C0.z0 + C0.z1) / 2, largo = C0.z1 - C0.z0;
+  const C0 = CHASIS, xc = RACK.x, zc = (C0.z0 + C0.z1) / 2, largo = C0.z1 - C0.z0, xi = xc - C0.w / 2, xd = xc + C0.w / 2;
+  const PARTES = {};       // nombre de la pieza → dónde va su etiqueta (las que se ven de cerca)
   caja(C0.w, 0.03, largo, mat('metal'), xc, C0.y, zc, chasis);                                          // fondo
   for (const s of [-1, 1]) caja(0.03, C0.h, largo, mat('metal2'), xc + s * C0.w / 2, C0.y + C0.h / 2, zc, chasis);   // costados
   caja(C0.w, C0.h, 0.03, mat('metal2'), xc, C0.y + C0.h / 2, C0.z0, chasis);                            // atrás
   caja(C0.w, C0.h, 0.05, mat('metal'), xc, C0.y + C0.h / 2, C0.z1, chasis);                              // frente
-  for (const s of [-1, 1]) caja(0.04, 0.03, 1.5, mat('borde'), xc + s * (C0.w / 2 + 0.03), C0.y - 0.02, C0.z1 - 0.75, chasis); // rieles
-  for (let k = 0; k < 8; k++) caja(0.1, 0.012, 0.01, mat('tenue', { basico: true }), xc - 0.5 + k * 0.14, C0.y + 0.08 + (k % 2) * 0.05, C0.z1 + 0.03, chasis);
-  // la tarjeta madre, la CPU, la RAM y las fuentes
-  caja(C0.w - 0.08, 0.01, largo - 0.1, new THREE.MeshLambertMaterial({ color: 0x1F5E4A }), xc, C0.y + 0.022, zc, chasis);
-  for (let k = 0; k < 2; k++) caja(0.22, 0.09, 0.2, fijo(0xA8AFC4), xc - 0.38 + k * 0.76, C0.y + 0.07, C0.z0 + 0.22, chasis);
-  for (let k = 0; k < 2; k++) caja(0.3, 0.12, 0.14, mat('marino'), xc - 0.42 + k * 0.84, C0.y + 0.08, C0.z0 + 0.5, chasis);
-  // los ventiladores del frente: giran más rápido cuando las GPUs trabajan (las L40S no traen ventilador propio)
+  for (const s of [-1, 1]) { const r = caja(0.04, 0.03, largo + 0.3, mat('borde'), xc + s * (C0.w / 2 + 0.03), C0.y - 0.02, zc - 0.15, chasis); tocable(r, 'gpu'); }  // rieles
+  PARTES.rieles = V3(xd + 0.05, C0.y - 0.02, C0.z1 - 0.15);
+  // la tarjeta madre
+  const madre = caja(C0.w - 0.08, 0.01, largo - 0.1, new THREE.MeshLambertMaterial({ color: 0x1F5E4A }), xc, C0.y + 0.022, zc, chasis);
+  tocable(madre, 'cpu');
+  PARTES.madre = V3(xc + 0.42, C0.y + 0.03, -1.0);
+  // los discos NVMe en el frente, con su luz de actividad
+  const ledsDisco = [];
+  for (let k = 0; k < 8; k++) {
+    const x = xi + 0.1 + k * 0.145;
+    tocable(caja(0.12, 0.1, 0.012, mat('marino'), x, C0.y + 0.29, C0.z1 + 0.03, chasis), 'discos');
+    ledsDisco.push(caja(0.02, 0.012, 0.006, new THREE.MeshBasicMaterial({ color: 0x17B386 }), x + 0.035, C0.y + 0.26, C0.z1 + 0.038, chasis));
+  }
+  for (let k = 0; k < 8; k++) caja(0.1, 0.012, 0.01, mat('tenue', { basico: true }), xi + 0.1 + k * 0.145, C0.y + 0.1 + (k % 2) * 0.05, C0.z1 + 0.03, chasis);
+  PARTES.discos = V3(xc, C0.y + 0.42, C0.z1 + 0.04);
+  // la pared de ventiladores: giran más rápido cuando las GPUs trabajan (las L40S no traen ventilador propio)
   const ventiladores = Array.from({ length: 5 }, (_, k) => {
-    const x = xc - 0.48 + k * 0.24, y = C0.y + 0.2, z = C0.z1 - 0.16;
-    caja(0.22, 0.22, 0.08, mat('metal'), x, y, z, chasis);
-    const rotor = new THREE.Group(); rotor.position.set(x, y, z + 0.045); chasis.add(rotor);
+    const x = xi + 0.13 + k * 0.24, y = C0.y + 0.2, z = C0.z1 - 0.12;
+    tocable(caja(0.22, 0.3, 0.07, mat('metal'), x, y, z, chasis), 'ventiladores');
+    const rotor = new THREE.Group(); rotor.position.set(x, y, z - 0.04); chasis.add(rotor);
     for (let a = 0; a < 3; a++) { const aspa = caja(0.18, 0.04, 0.008, mat('tenue'), 0, 0, 0, rotor); aspa.rotation.z = (a * Math.PI) / 3; }
     return rotor;
   });
+  PARTES.ventiladores = V3(xi + 0.13, C0.y + 0.42, C0.z1 - 0.12);
   // las GPUs: cada una con su barra de prefill encima y su fila de prompts flotando delante
   const gpus = GPU_X.slice(0, N).map((x, k) => {
-    const zg0 = C0.z0 + 0.18, zg1 = C0.z1 - 0.32, lg = zg1 - zg0, zm = (zg0 + zg1) / 2, ytop = C0.y + 0.4;
+    const zg0 = -0.95, zg1 = C0.z1 - 0.26, lg = zg1 - zg0, zm = (zg0 + zg1) / 2, ytop = C0.y + 0.4;
     const cuerpo = caja(0.1, 0.36, lg, fijo(0xC9CDD8), x, C0.y + 0.21, zm, chasis);
     caja(0.104, 0.3, lg * 0.92, fijo(0x2A2F45), x, C0.y + 0.21, zm, chasis);
     caja(0.106, 0.04, lg * 0.3, new THREE.MeshBasicMaterial({ color: 0x76B900 }), x, C0.y + 0.33, zm + lg * 0.25, chasis);   // franja verde de la marca
+    caja(0.03, 0.05, lg * 0.9, fijo(0xB08D2E), x, C0.y + 0.04, zm, chasis);                                                  // conector PCIe
     const riel = caja(0.05, 0.012, lg, mat('marino'), x, ytop + 0.01, zm, chasis);
     const lee = caja(0.056, 0.02, lg, new THREE.MeshBasicMaterial({ color: 0xFFC857 }), x, ytop + 0.016, zm, chasis);
     lee.visible = false;
     tocable(cuerpo, 'gpu'); tocable(riel, 'prefill'); tocable(lee, 'prefill');
-    const fila = Array.from({ length: 6 }, (_, i) => { const f = caja(0.075, 0.05, 0.075, new THREE.MeshLambertMaterial({ color: 0x3D5AFE }), x, ytop + 0.12, C0.z1 + 0.06 + i * 0.1, chasis); f.visible = false; tocable(f, 'fila'); return f; });
-    return { x, zg0, zg1, lg, zm, ytop, cuerpo, lee, fila, puerta: V3(x, ytop + 0.03, zg1) };
+    const fila = Array.from({ length: 6 }, (_, i) => { const f = caja(0.075, 0.05, 0.075, new THREE.MeshLambertMaterial({ color: 0x3D5AFE }), x, ytop + 0.14, C0.z1 + 0.1 + i * 0.1, chasis); f.visible = false; tocable(f, 'fila'); return f; });
+    return { x, zg0, zg1, lg, zm, ytop, cuerpo, lee, fila, puerta: V3(x, C0.y + 0.06, zg0) };
+  });
+  // las dos CPUs con su disipador y sus módulos de RAM a los lados
+  const zcpu = -1.22;
+  for (const [k, x] of [[0, xc - 0.3], [1, xc + 0.3]]) {
+    tocable(caja(0.2, 0.03, 0.2, fijo(0x8C93A8), x, C0.y + 0.04, zcpu, chasis), 'cpu');
+    const dis = caja(0.18, 0.12, 0.18, fijo(0xC2C8D6), x, C0.y + 0.115, zcpu, chasis); tocable(dis, 'cpu');
+    for (let a = 0; a < 6; a++) caja(0.18, 0.1, 0.006, fijo(0x9AA2B8), x, C0.y + 0.18, zcpu - 0.075 + a * 0.03, chasis);
+    for (const s of [-1, 1]) for (let r = 0; r < 4; r++) tocable(caja(0.012, 0.09, 0.26, fijo(r % 2 ? 0x2E7D5B : 0x3D5AFE), x + s * (0.13 + r * 0.022), C0.y + 0.07, zcpu, chasis), 'ram');
+    if (k === 0) { PARTES.cpu = V3(x, C0.y + 0.26, zcpu); PARTES.ram = V3(x - 0.2, C0.y + 0.2, zcpu + 0.12); }
+  }
+  // atrás: la tarjeta de red (donde entra el cable del balanceador) y las dos fuentes de poder
+  const nic = caja(0.02, 0.16, 0.24, fijo(0x1F6E8C), xi + 0.12, C0.y + 0.12, -1.55, chasis); tocable(nic, 'red');
+  const puertoNic = V3(xi + 0.12, C0.y + 0.2, -1.43);
+  PARTES.red = V3(xi + 0.12, C0.y + 0.3, -1.55);
+  const ledsFuente = [];
+  for (let k = 0; k < 2; k++) {
+    const x = xd - 0.12 - k * 0.2;
+    tocable(caja(0.18, 0.16, 0.3, mat('marino'), x, C0.y + 0.1, C0.z0 + 0.17, chasis), 'fuentes');
+    for (let a = 0; a < 5; a++) caja(0.16, 0.006, 0.01, mat('tenue', { basico: true }), x, C0.y + 0.05 + a * 0.025, C0.z0 + 0.325, chasis);
+    ledsFuente.push(caja(0.025, 0.025, 0.01, new THREE.MeshBasicMaterial({ color: 0x17B386 }), x + 0.05, C0.y + 0.15, C0.z0 + 0.326, chasis));
+  }
+  PARTES.fuentes = V3(xd - 0.22, C0.y + 0.3, C0.z0 + 0.17);
+  // las pistas PCIe: de la tarjeta de red, por la tarjeta madre, a cada GPU (por donde la pregunta llega a su GPU)
+  const pistaMat = new THREE.MeshBasicMaterial({ color: 0xD8B24A });
+  const pistas = gpus.map((gp) => {
+    const curva = new THREE.CatmullRomCurve3([puertoNic.clone().setY(C0.y + 0.04), V3(xi + 0.2, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, -1.4), V3(gp.x, C0.y + 0.03, gp.zg0 - 0.04), gp.puerta], false, 'catmullrom', 0.05);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 40, 0.007, 4, false), pistaMat));
+    return curva;
   });
 
   // ---------------------------------------------------------------- los paneles: lo que pasa en cada GPU, en grande
@@ -334,57 +375,81 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   const XC = -0.45, ZT = -0.85;          // el tronco cruza la mampara por debajo, a la altura del escritorio de en medio
   const cablesFila = FILAS_Z.map((_, f) => tubo([V3(DESK_X + 1.4, 0.76, zFila(f)), V3(DESK_X + 1.5, 0.5, zFila(f)), V3(DESK_X + 1.5, 0.04, zFila(f)), V3(XC, 0.04, zFila(f)), V3(XC, 0.04, (zFila(f) + ZT) / 2), V3(XC + 0.02, 0.04, ZT)]));
   const tronco = tubo([V3(XC, 0.04, ZT), V3(0.8, 0.04, ZT + 0.1), V3(2.3, 0.04, -0.75), V3(2.45, 0.3, -0.92), V3(2.5, 1.5, -1.05), V3(2.62, BAL.y, -1.12), V3(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02)], 0.026);
-  const parches = gpus.map((gp, k) => tubo([V3(RACK.x - 0.12 + k * 0.18, BAL.y - 0.03, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.12 + k * 0.18, BAL.y - 0.08, -0.95), V3(gp.x, 1.62, -0.68), V3(gp.x, gp.ytop + 0.06, gp.zg1 + 0.05), gp.puerta], 0.014));
-  // una ruta por lugar y por GPU: del monitor al borde del escritorio, el cable de su fila, el tronco y el parche
-  const rutas = lugares.map((l) => parches.map((pa) => {
+  const parche = tubo([V3(RACK.x - 0.12, BAL.y - 0.03, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.3, BAL.y - 0.1, -1.05), V3(puertoNic.x + 0.05, 1.55, -1.3), V3(puertoNic.x, puertoNic.y + 0.04, puertoNic.z + 0.02), puertoNic], 0.016);
+  // una ruta por lugar y por GPU: del monitor al borde del escritorio, el cable de su fila, el tronco, el parche a la
+  // tarjeta de red y la pista PCIe hasta la GPU. «tramos» dice en qué fracción de la ruta empieza cada parte.
+  const rutas = lugares.map((l) => pistas.map((pista) => {
     const c = new THREE.CurvePath();
     c.add(new THREE.LineCurve3(V3(l.x, 0.8, l.z - 0.05), V3(DESK_X + 1.4, 0.78, zFila(l.fila))));
-    c.add(cablesFila[l.fila]); c.add(tronco); c.add(pa);
-    c.getLengths(200);
+    c.add(cablesFila[l.fila]); c.add(tronco); c.add(parche); c.add(pista);
+    const L = c.getCurveLengths(), tot = L[L.length - 1];
+    c.tramos = { balanceador: L[2] / tot, red: L[3] / tot };
     return c;
   }));
 
-  // los paquetes de luz: un depósito de esferas que se reciclan
+  // los paquetes de luz: un depósito de esferas que se reciclan. Los tuyos (y los de los demás cuando hay pocos) llevan
+  // una etiqueta que los sigue: «Tu pregunta», «→ GPU 2», «Respuesta · 37 tokens».
   const geoPaq = new THREE.SphereGeometry(1, 10, 8);
-  const colPaq = { pregunta: new THREE.MeshBasicMaterial({ color: 0x3D5AFE }), tu: new THREE.MeshBasicMaterial({ color: 0xEC6A3F }), token: new THREE.MeshBasicMaterial({ color: 0x17B386 }) };
+  const colPaq = { pregunta: new THREE.MeshBasicMaterial({ color: 0x3D5AFE }), tu: new THREE.MeshBasicMaterial({ color: 0xEC6A3F }), token: new THREE.MeshBasicMaterial({ color: 0x17B386 }), tutoken: new THREE.MeshBasicMaterial({ color: 0x17B386 }) };
   const halo = new THREE.MeshBasicMaterial({ color: 0x8FA2FF, transparent: true, opacity: 0.35, depthWrite: false });
-  const deposito = [], vivos = [];
-  function lanzar(lugar, gpu, tipo, durS) {
+  const deposito = [], vivos = [], etqLibres = [];
+  const S = TX.senales, gpuNombre = (k) => TX.gpu.replace('{n}', k + 1);
+  function lanzar(lugar, gpu, tipo, durS, { tuyo = false, tokens = 0 } = {}) {
     if (vivos.length > 160) return;
     const m = deposito.pop() || (() => { const x = new THREE.Mesh(geoPaq, colPaq.pregunta); const h = new THREE.Mesh(geoPaq, halo); h.scale.setScalar(1.9); x.add(h); scene.add(x); return x; })();
     m.material = colPaq[tipo];
-    m.scale.setScalar(tipo === 'tu' ? 0.06 : tipo === 'token' ? 0.028 : 0.045);
-    m.children[0].visible = tipo !== 'token';
+    m.scale.setScalar(tipo === 'tu' ? 0.06 : tipo === 'token' ? (tuyo ? 0.036 : 0.028) : 0.045);
+    m.children[0].visible = tipo !== 'token' || tuyo;
     m.visible = true;
-    vivos.push({ m, ruta: rutas[lugar][gpu], t0: performance.now(), dur: durS * 1000, vuelta: tipo === 'token', gpu });
+    const v = { m, ruta: rutas[lugar][gpu], t0: performance.now(), dur: durS * 1000, vuelta: tipo === 'token', gpu, tuyo, tokens, etq: null, pasoBal: false };
+    vivos.push(v);
     sucio = true;
   }
+  function textoPaquete(v, f) {
+    if (v.vuelta) return v.tuyo ? S.respuesta.replace('{n}', v.tokens) : S.respuesta_otra;
+    const base = v.tuyo ? S.pregunta : S.pregunta_otra;
+    return f >= v.ruta.tramos.balanceador ? `${base} → ${gpuNombre(v.gpu)}` : base;
+  }
   function moverPaquetes(ahora) {
+    const etiquetar = vivos.length <= 6;
     for (let i = vivos.length - 1; i >= 0; i--) {
       const v = vivos[i], u = (ahora - v.t0) / v.dur;
       if (u >= 1) {
         v.m.visible = false; deposito.push(v.m); vivos.splice(i, 1);
-        if (!v.vuelta) { const l = ledsBal[v.gpu]; if (l) l.userData.brillo = 1; }
+        if (v.etq) { v.etq.hidden = true; etqLibres.push(v.etq); v.etq = null; }
         continue;
       }
-      v.m.position.copy(v.ruta.getPointAt(v.vuelta ? 1 - facil(u) : facil(u)));
+      const f = v.vuelta ? 1 - facil(u) : facil(u);
+      v.m.position.copy(v.ruta.getPointAt(f));
+      if (!v.vuelta && !v.pasoBal && f >= v.ruta.tramos.balanceador) { v.pasoBal = true; const l = ledsBal[v.gpu]; if (l) l.userData.brillo = 1; }
+      const conEtq = v.tuyo || (etiquetar && !v.vuelta);
+      if (conEtq && !v.etq) { v.etq = etqLibres.pop() || etiqueta('', 'etq--senal'); }
+      if (!conEtq && v.etq) { v.etq.hidden = true; etqLibres.push(v.etq); v.etq = null; }
+      if (v.etq) {
+        const txt = textoPaquete(v, f);
+        if (v.etq.textContent !== txt) v.etq.textContent = txt;
+        v.etq.className = `etq etq--senal${v.vuelta ? ' etq--resp' : v.tuyo ? ' etq--tuya' : ''}`;
+      }
     }
   }
+  function ponerEtqPaquetes() { for (const v of vivos) if (v.etq) ponerEtq(v.etq, v.m.position.clone().add(V3(0, 0.13, 0)), -100); }
 
   // ---------------------------------------------------------------- etiquetas HTML (nítidas a cualquier tamaño)
   const etiqueta = (txt, cls) => { const d = document.createElement('span'); d.className = `etq ${cls || ''}`; d.textContent = txt; capaHtml.appendChild(d); return d; };
   const etqTu = etiqueta(TX.tu, 'etq--tu');
   const etqBal = etiqueta('', 'etq--bal');
+  const etqTuGpu = etiqueta('', 'etq--tugpu'); etqTuGpu.hidden = true;
+  const etqPartes = Object.fromEntries(Object.entries(PARTES).map(([k, v]) => [k, { el: etiqueta(TX.partes[k] || k, 'etq--parte'), v }]));
   const marcador = document.createElement('span'); marcador.className = 'escena3d__marca'; marcador.hidden = true; capaHtml.appendChild(marcador);
   const proyectar = (v) => { const p = v.clone().project(camara); return { x: (p.x * 0.5 + 0.5) * ancho, y: (-p.y * 0.5 + 0.5) * alto, dentro: p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 }; };
-  const ponerEtq = (el, v) => { const p = proyectar(v); el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`; el.hidden = !p.dentro; };
+  const ponerEtq = (el, v, dy = -50) => { const p = proyectar(v); el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, ${dy}%)`; el.hidden = !p.dentro; };
 
   // ---------------------------------------------------------------- la cámara: tres vistas fijas
   // cada vista: la caja que tiene que caber completa y de dónde se mira; la distancia se busca para el tamaño del lienzo
   const VISTAS = {
     todo: { caja: [[-7.6, 0, -4.3], [4.1, 3.25, 2.1]], dir: V3(0.22, 0.6, 1) },
     oficina: { caja: [[-5.2, 0.7, -0.6], [-2.8, 1.45, 1.9]], dir: V3(0.15, 0.62, 1) },
-    servidor: { caja: [[2.45, 1.0, -1.7], [4.15, 3.2, -0.25]], dir: V3(-0.34, 0.38, 1) },
+    servidor: { caja: [[2.45, 0.95, -1.8], [4.15, 3.2, 0.4]], dir: V3(-0.34, 0.42, 1) },
   };
   let vista = 'todo', ancho = 1, alto = 1;
   const mira = V3(-1.5, 0.75, -0.6);
@@ -433,7 +498,48 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // ---------------------------------------------------------------- tocar una pieza: su explicación
   const ray = new THREE.Raycaster(), puntero = new THREE.Vector2();
   let abajo = null;
-  canvas.addEventListener('pointerdown', (ev) => { abajo = { x: ev.clientX, y: ev.clientY }; });
+  canvas.addEventListener('pointerdown', (ev) => {
+    abajo = { x: ev.clientX, y: ev.clientY };
+    // con el mouse: arrastrar gira alrededor de lo que se mira; con el botón derecho o Shift, desplaza
+    if (ev.pointerType === 'mouse') { arrastre = { x: ev.clientX, y: ev.clientY, mover: ev.button === 2 || ev.shiftKey, movio: false }; canvas.setPointerCapture(ev.pointerId); }
+  });
+  // ---------------------------------------------------------------- mover y acercar con el mouse (en el celular no:
+  // un dedo sigue moviendo la página, y las vistas fijas cambian la cámara)
+  let arrastre = null;
+  const ALTURA_MIN = 0.12, ALTURA_MAX = 1.5;
+  function girar(dx, dy) {
+    const o = camara.position.clone().sub(mira), r = o.length();
+    let theta = Math.atan2(o.x, o.z), phi = Math.acos(Math.min(1, Math.max(-1, o.y / r)));
+    theta -= dx * 0.006; phi = Math.min(ALTURA_MAX, Math.max(ALTURA_MIN, phi - dy * 0.006));
+    camara.position.set(mira.x + r * Math.sin(phi) * Math.sin(theta), mira.y + r * Math.cos(phi), mira.z + r * Math.sin(phi) * Math.cos(theta));
+    camara.lookAt(mira);
+  }
+  function desplazar(dx, dy) {
+    const r = camara.position.distanceTo(mira), k = (r * 0.0016);
+    const der = V3().setFromMatrixColumn(camara.matrixWorld, 0), arr = V3().setFromMatrixColumn(camara.matrixWorld, 1);
+    const d = der.multiplyScalar(-dx * k).add(arr.multiplyScalar(dy * k));
+    camara.position.add(d); mira.add(d);
+  }
+  function acercar(factor) {
+    const o = camara.position.clone().sub(mira), r = Math.min(40, Math.max(0.6, o.length() * factor));
+    camara.position.copy(mira).add(o.setLength(r));
+  }
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!arrastre) return;
+    const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
+    if (!arrastre.movio && Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) < 5) return;
+    arrastre.movio = true; arrastre.x = ev.clientX; arrastre.y = ev.clientY;
+    tween = null;
+    if (arrastre.mover || ev.shiftKey) desplazar(dx, dy); else girar(dx, dy);
+    canvas.classList.add('is-arrastra');
+    sucio = true;
+  });
+  const soltar = () => { arrastre = null; canvas.classList.remove('is-arrastra'); };
+  canvas.addEventListener('pointercancel', soltar);
+  canvas.addEventListener('lostpointercapture', soltar);
+  canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  canvas.addEventListener('wheel', (ev) => { ev.preventDefault(); tween = null; acercar(Math.exp(ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015))); sucio = true; }, { passive: false });
+  canvas.addEventListener('dblclick', () => ponerVista(vista));
   canvas.addEventListener('pointerup', (ev) => {
     if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > 8) return;
     const r = canvas.getBoundingClientRect();
@@ -456,6 +562,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     tokens: { v: () => paneles[1].m.position.clone().add(V3(0, -0.08, 0)), vista: 'servidor' },
     memoria: { v: () => paneles[0].m.position.clone().add(V3(0, -0.2, 0)), vista: 'servidor' },
     gpu: { v: () => V3(gpus[1].x, gpus[1].ytop, gpus[1].zm), vista: 'servidor' },
+    ...Object.fromEntries(['cpu', 'ram', 'discos', 'red', 'ventiladores', 'fuentes'].map((k) => [k, { v: () => PARTES[k], vista: 'servidor' }])),
   };
   let marcado = null;
   function marcar(info, { cambiarVista = true } = {}) {
@@ -488,7 +595,8 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   function cuadro(e, eventos, ahora, ctx) {
     const dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     const corre = ctx.velocidad > 0;
-    const viaje = ctx.velocidad >= 10 ? 0.55 : 1.1;
+    // lo que tarda un paquete en recorrer el cable (en segundos reales): en cámara lenta, despacio para seguirlo
+    const viaje = ctx.velocidad < 1 ? 3.4 : ctx.velocidad >= 10 ? 0.55 : 1.1;
     const pocos = ctx.velocidad >= 600;
 
     // quién pregunta qué: persona → su pregunta en curso
@@ -503,16 +611,17 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
       const r = e.replicas[ev.replica];
       const p = r.espera.find((x) => x.id === ev.id) || r.corriendo.find((x) => x.id === ev.id);
       const persona = p ? p.persona : ev.tu ? 0 : 1;
-      lanzar(lugarDe(persona), ev.replica, persona === 0 ? 'tu' : 'pregunta', viaje);
+      lanzar(lugarDe(persona), ev.replica, persona === 0 ? 'tu' : 'pregunta', viaje, { tuyo: persona === 0 });
     }
-    // los tokens que salen: un paquete verde de regreso cada tantos tokens (más espaciados a más velocidad)
-    const cada = Math.max(4, Math.round(5 * Math.max(1, ctx.velocidad)));
+    // los tokens que salen: un paquete verde de regreso cada tantos tokens (más espaciados a más velocidad; en cámara
+    // lenta, uno por token)
+    const cada = ctx.velocidad < 1 ? 1 : Math.max(4, Math.round(5 * Math.max(1, ctx.velocidad)));
     const siguen = new Set();
     for (const r of e.replicas) for (const p of r.corriendo) {
       siguen.add(p.id);
       if (p.primer === null) continue;
       const visto = escritosVistos.get(p.id) ?? 0;
-      if (p.escritos - visto >= cada) { escritosVistos.set(p.id, p.escritos); if (!pocos) lanzar(lugarDe(p.persona), r.id, 'token', viaje * 0.9); }
+      if (p.escritos - visto >= cada) { escritosVistos.set(p.id, p.escritos); if (!pocos) lanzar(lugarDe(p.persona), r.id, 'token', viaje * 0.9, { tuyo: p.persona === 0, tokens: p.escritos }); }
       else if (!escritosVistos.has(p.id)) escritosVistos.set(p.id, p.escritos);
     }
     for (const id of escritosVistos.keys()) if (!siguen.has(id)) escritosVistos.delete(id);
@@ -565,15 +674,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     });
     if (ahora - ultimoPanel > 160) {
       ultimoPanel = ahora;
-      resumen.forEach((s, k) => {
-        const r = e.replicas[k];
-        let kv = 0;
-        for (const p of r.corriendo) kv += (p.computados < p.prompt ? p.computados : p.prompt + p.escritos) * MEM.kv_token_b;
-        const decodes = r.plan ? r.plan.filter(([p]) => p.computados >= p.prompt).length : 0;
-        const dur = r.plan ? r.fin - r.inicio : 0;
-        const tokS = decodes && dur > 0 ? Math.round(decodes / dur) : 0;
-        if (paneles[k]) dibujarPanel(paneles[k], { fila: s.fila, lee: s.lee === null ? null : Math.round(s.lee * 50) / 50, escriben: s.escriben, tuya: s.tuya, tokS, kvGb: Math.round((kv / GB) * 10) / 10 });
-      });
+      ctx.gpus.forEach((g, k) => { if (paneles[k]) dibujarPanel(paneles[k], g); });
       dibujarMonitorTu(ctx.respuesta || '', ctx.estadoTu || '');
     }
 
@@ -606,6 +707,18 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     etqBal.textContent = ctx.reparto === 'azar' ? TX.balanceador_azar : TX.balanceador_ocupada;
     ponerEtq(etqBal, V3(RACK.x - RACK.w / 2 - 0.05, BAL.y + 0.15, RACK.z + RACK.d / 2));
     if (marcado) ponerEtq(marcador, PUNTOS[marcado].v());
+    ponerEtqPaquetes();
+    // dónde va tu pregunta: una etiqueta sobre su GPU mientras está en fila, se lee o se escribe
+    const l = ctx.tu;
+    const tuViaja = vivos.some((v) => v.tuyo && !v.vuelta);
+    if (l && l.estado !== 'listo' && gpus[l.replica] && !tuViaja) {
+      const gp = gpus[l.replica];
+      etqTuGpu.textContent = l.estado === 'fila' ? S.tu_fila : l.estado === 'lee' ? S.tu_lee.replace('{pct}', `${Math.round(l.leido * 100)} %`) : S.tu_escribe;
+      ponerEtq(etqTuGpu, V3(gp.x, gp.ytop + 0.12, gp.zm), -120);
+    } else etqTuGpu.hidden = true;
+    // los nombres de las piezas del servidor: solo de cerca
+    const cerca = vista === 'servidor' || camara.position.distanceTo(V3(RACK.x, 1.3, -0.7)) < 4.2;
+    for (const { el, v } of Object.values(etqPartes)) { if (cerca) ponerEtq(el, v, -100); else el.hidden = true; }
   }
 
   // para las pruebas (tools/check.mjs): dibuja un cuadro y cuenta los pixeles pintados
@@ -624,5 +737,5 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     renderer.dispose(); canvas.remove(); capaHtml.remove();
   }
 
-  return { cuadro, vista: ponerVista, marcar, muestra, destruir, get cuadros() { return cuadros; }, get vistaActual() { return vista; } };
+  return { cuadro, vista: ponerVista, marcar, muestra, destruir, get cuadros() { return cuadros; }, get vistaActual() { return vista; }, get camaraPos() { return camara.position.toArray().map((x) => Math.round(x * 1000) / 1000); } };
 }

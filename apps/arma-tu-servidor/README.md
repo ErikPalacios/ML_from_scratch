@@ -37,7 +37,7 @@ Dos capas, las mismas en Node y en el navegador:
 | `banco/esperados.json` | Los valores que el motor tiene que dar, con tolerancia y fuente: 19.32 GB, 2.38 s, 1.724 s, la tabla del p95 de la lección… |
 | `datos/` | **Generado** por `apps/trueml/sync.mjs`: las calculadoras de IA Privada, `gpus.json` y `equipos.json` de Sensei, `despacho.json` y `glosario.json` (los términos de IA Privada ya resueltos, con la definición de Sensei cuando la toman de ahí). No se edita a mano. |
 
-`site/` trae `app.js` (el simulador en el navegador: motor, controles, lecturas, retos y el escenario 2D de respaldo), `escena.js` (la escena 3D: solo **lee** el estado del motor; dibuja solo cuando algo cambia y nunca fuera de pantalla; cámara fija por vista, Todo / Oficina / Servidor, sin órbita libre), `tema.js`, `arma.css` (diseño Dojo con los `--tm-*`), `sw.js` (three.js va en su propia caché, con la versión como llave) y el manifest.
+`site/` trae `app.js` (el simulador en el navegador: motor, controles, lecturas, retos y el escenario 2D de respaldo), `escena.js` (la escena 3D: solo **lee** el estado del motor; dibuja solo cuando algo cambia y nunca fuera de pantalla; tres vistas, Todo / Oficina / Servidor; con el mouse se gira, se acerca con la rueda y se vuelve con doble clic; en el celular no hay órbita, para no robar el scroll), `tema.js`, `arma.css` (diseño Dojo con los `--tm-*`), `sw.js` (three.js va en su propia caché, con la versión como llave) y el manifest.
 
 Las rutas viejas `/retos/…` redirigen a `/simuladores/…` (`vercel.json`, permanente).
 

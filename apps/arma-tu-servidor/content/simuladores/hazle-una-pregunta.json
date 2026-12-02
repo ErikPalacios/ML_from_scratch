@@ -34,7 +34,7 @@
     },
     "reparto": { "opciones": [ "azar", "menos-ocupada" ], "valor": "azar"
     },
-    "reloj": [ 0, 1, 10, 600],
+    "reloj": [ 0, 0.1, 1, 10, 600],
     "reloj_valor": 1
   },
   "apuesta": {

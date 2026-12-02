@@ -7,7 +7,8 @@
 //      primera palabra en el TTFT de la herramienta, la respuesta escribiéndose y la meta «El servidor vacío» cumplida;
 //      con 8 conversaciones y ×600 corre la carga;
 //   5. la escena 3D (Chrome con WebGL por software): el lienzo se ve, dibuja un cuadro con color, cambia de vista, el
-//      globito de un proceso abre, y preguntar da el mismo TTFT; sin errores en la consola;
+//      globito de un proceso abre, preguntar da el mismo TTFT, el mouse acerca y gira (doble clic vuelve), la cámara
+//      lenta pone 1 conversación a ×0.1 con su señal con nombre, y están las tarjetas de las GPUs; sin errores;
 //   6. sin JavaScript la página trae el SVG del flujo, las cuentas y la tabla del p95;
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
@@ -130,9 +131,24 @@ const ESCENA = `(async () => {
   q('[data-info="prefill"]').click(); await wait(900);
   const globo = !q('[data-globito]').hidden && /prefill/i.test(q('[data-globito]').textContent) && E.vistaActual === 'servidor';
   q('[data-globito-cerrar]').click(); await wait(100);
+  // con el mouse: la rueda acerca, arrastrar gira, doble clic vuelve a la vista
+  const cv2 = q('canvas.escena3d'), b2 = cv2.getBoundingClientRect(), cx = b2.left + b2.width / 2, cy = b2.top + b2.height / 2;
+  const p0 = E.camaraPos;
+  cv2.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, clientX: cx, clientY: cy, bubbles: true, cancelable: true })); await wait(80);
+  const p1 = E.camaraPos;
+  const pe = (t, x, y) => cv2.dispatchEvent(new PointerEvent(t, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: x, clientY: y, bubbles: true }));
+  pe('pointerdown', cx, cy); for (let i = 1; i <= 8; i++) { pe('pointermove', cx - i * 10, cy); await wait(16); } pe('pointerup', cx - 80, cy); await wait(80);
+  const p2 = E.camaraPos;
+  cv2.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(1000);
+  const raton = p1.join() !== p0.join() && p2.join() !== p1.join() && E.camaraPos.join() === p0.join();
+  // una pregunta en cámara lenta: 1 conversación, ×0.1 y su paquete con nombre viajando
+  q('[data-accion="lenta"]').click(); await wait(1200);
+  const lenta = q('[data-out="conversaciones"]').textContent === '1' && q('[data-reloj="0.1"]').getAttribute('aria-pressed') === 'true'
+    && [...document.querySelectorAll('.etq--senal')].some((x) => !x.hidden && x.textContent.length > 3);
+  const tarjetas = document.querySelectorAll('[data-gpu] .gpu-t__mem').length === D.reto.estado.replicas;
   const m1 = E.muestra();
-  return JSON.stringify({ ok: visible && m0.pintados > 0.3 && m0.colores > 12 && m1.cuadros > 5 && Math.abs(ttft - D.ttftVacio) < 0.02 && vistas.every(Boolean) && globo && q('[data-globito]').hidden,
-    visible, lienzo: Math.round(r.width) + 'x' + Math.round(r.height), pintados: +m0.pintados.toFixed(2), colores: m0.colores, cuadros: m1.cuadros, ttft, vistas, globo });
+  return JSON.stringify({ ok: visible && m0.pintados > 0.3 && m0.colores > 12 && m1.cuadros > 5 && Math.abs(ttft - D.ttftVacio) < 0.02 && vistas.every(Boolean) && globo && q('[data-globito]').hidden && raton && lenta && tarjetas,
+    raton, lenta, tarjetas, visible, lienzo: Math.round(r.width) + 'x' + Math.round(r.height), pintados: +m0.pintados.toFixed(2), colores: m0.colores, cuadros: m1.cuadros, ttft, vistas, globo });
 })()`;
 
 const SINJS = `(() => { const svg = document.querySelector('[data-flujo-svg] svg'); return JSON.stringify({ ok: !!svg && svg.querySelectorAll('.dg-node').length === 5 && !!svg.querySelector('.fv') && document.querySelectorAll('#tanda td').length === 12 && document.querySelectorAll('#cuentas tr').length >= 6, nodos: svg ? svg.querySelectorAll('.dg-node').length : 0, tanda: document.querySelectorAll('#tanda td').length }); })()`;

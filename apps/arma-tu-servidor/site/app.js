@@ -98,6 +98,7 @@ async function iniciar3D() {
     lienzo.classList.add('con-3d');
     vistasEl.hidden = false;
     $('[data-toca]').hidden = false;
+    if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; }
     window.__arma3d = escena;          // para tools/check.mjs
   } catch (err) {
     console.warn('[arma] sin escena 3D, se queda el 2D:', err && err.message);
@@ -129,6 +130,62 @@ function cerrarInfo() {
 $('[data-globito-cerrar]').addEventListener('click', cerrarInfo);
 $$('[data-info]').forEach((b) => b.addEventListener('click', () => (infoAbierta === b.dataset.info ? cerrarInfo() : mostrarInfo(b.dataset.info))));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && infoAbierta) cerrarInfo(); });
+
+// ------------------------------------------------------------ las GPUs en vivo: lo mismo que los paneles de la escena,
+// en grande junto a ella. Todo se lee del estado del motor (las cifras de memoria vienen de la herramienta de sizing).
+const MEM = D.memoria, GB = 1e9, P = TX.escena.panel;
+const reservaKv = (MEM.caben * MEM.tokens_conv * MEM.kv_token_b) / GB;
+// La lectura del prompt avanza por pedazos (chunked prefill de 2,048 tokens): el motor suma cada pedazo al terminar
+// su paso. Para que la barra no salte, se dibuja también la parte del pedazo en curso según cuánto lleva el paso
+// (r.inicio, r.fin y el plan del motor; solo se lee).
+function suavizar(res) {
+  res.forEach((s, k) => {
+    const r = e.replicas[k];
+    const p = r.corriendo.find((x) => x.computados < x.prompt);
+    if (!p || !r.plan) return;
+    const enPaso = r.plan.find(([x]) => x === p);
+    const u = r.fin > r.inicio ? Math.min(1, Math.max(0, (e.t - r.inicio) / (r.fin - r.inicio))) : 0;
+    s.lee = (p.computados + (enPaso ? enPaso[1] * u : 0)) / p.prompt;
+  });
+}
+function datosGpus(res) {
+  return res.map((s, k) => {
+    const r = e.replicas[k];
+    let kv = 0;
+    for (const p of r.corriendo) kv += (p.computados < p.prompt ? p.computados : p.prompt + p.escritos) * MEM.kv_token_b;
+    const decodes = r.plan ? r.plan.filter(([p]) => p.computados >= p.prompt).length : 0;
+    const dur = r.plan ? r.fin - r.inicio : 0;
+    return { fila: s.fila, lee: s.lee === null ? null : Math.round(s.lee * 50) / 50, escriben: s.escriben, tuya: s.tuya, tokS: decodes && dur > 0 ? Math.round(decodes / dur) : 0, kvGb: Math.round((kv / GB) * 10) / 10 };
+  });
+}
+const tarjetasGpu = $$('[data-gpu]').map((el) => ({ el, cuerpo: $('.gpu-t__cuerpo', el), html: '' }));
+const pctMem = (gb) => `${((gb / MEM.total_gb) * 100).toFixed(1)}%`;
+function htmlGpu(g) {
+  const nFila = Math.min(g.fila, 8);
+  const fila = g.fila
+    ? Array.from({ length: nFila }, (_, i) => `<i class="${g.tuya === 'fila' && i === nFila - 1 ? 'is-tu' : ''}"></i>`).join('') + (g.fila > 8 ? `<b>+${g.fila - 8}</b>` : '')
+    : `<span>${P.nadie}</span>`;
+  const escriben = Array.from({ length: 8 }, (_, i) => {
+    const cls = i < g.escriben ? (g.tuya === 'escribe' && i === g.escriben - 1 ? 'on is-tu' : 'on') : '';
+    return `<i class="${cls}"></i>`;
+  }).join('');
+  const lee = g.lee === null ? 0 : Math.max(3, g.lee * 100);
+  return [
+    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.fila}</span><span class="gpu-t__fichas gpu-t__fichas--fila">${fila}</span></div>`,
+    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.lee}</span><span class="gpu-t__barra"><i class="${g.tuya === 'lee' ? 'is-tu' : ''}" style="width:${lee}%"></i></span><b class="gpu-t__v">${g.lee === null ? P.nadie : `${Math.round(g.lee * 100)} %`}</b></div>`,
+    `<div class="gpu-t__fila"><span class="gpu-t__l">${P.escriben}</span><span class="gpu-t__fichas">${escriben}</span><b class="gpu-t__v">${g.tokS ? `${g.tokS} tok/s` : P.nadie}</b></div>`,
+    `<div class="gpu-t__fila gpu-t__fila--mem"><span class="gpu-t__l">${P.memoria}</span><span class="gpu-t__mem"><i class="m-pesos" style="width:${pctMem(MEM.pesos_gb)}"></i><i class="m-prog" style="width:${pctMem(MEM.programa_gb)}"></i><i class="m-kv" style="width:${pctMem(g.kvGb)}"></i><i class="m-res" style="width:${pctMem(Math.max(0, reservaKv - g.kvGb))}"></i></span><b class="gpu-t__v">${(MEM.pesos_gb + MEM.programa_gb + g.kvGb).toFixed(1)} / ${MEM.total_gb} GB</b></div>`,
+  ].join('');
+}
+function pintarGpus(gs) {
+  gs.forEach((g, k) => {
+    const t = tarjetasGpu[k];
+    if (!t) return;
+    const html = htmlGpu(g);
+    if (html !== t.html) { t.cuerpo.innerHTML = html; t.html = html; }
+    t.el.classList.toggle('is-tuya', !!g.tuya);
+  });
+}
 
 // ------------------------------------------------------------ tu monitor
 const respEl = $('[data-pantalla-resp]'), estadoPan = $('[data-pantalla-estado]'), cuerpoPan = $('[data-pantalla-cuerpo]');
@@ -263,6 +320,15 @@ $('[data-accion="preguntar"]').addEventListener('click', () => {
   if (dosD) { dosD.lanzar({ replica: ev.replica, tu: true }); e.eventos = e.eventos.filter((x) => !(x.tipo === 'llega' && x.tu)); }
   pintarApuesta(); pintarPreguntar();
 });
+// una sola pregunta en cámara lenta: 1 conversación, reloj ×0.1, la vista de todo, y pregunta
+$('[data-accion="lenta"]').addEventListener('click', () => {
+  ponerConversaciones(1);
+  ponerReloj(0.1);
+  cerrarInfo();
+  if (escena) { escena.vista('todo'); marcarVista('todo'); }
+  $('[data-escenario]').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  $('[data-accion="preguntar"]').click();
+});
 $('[data-accion="otra"]').addEventListener('click', () => { semilla += 1; guardar('semilla', semilla); armar(); pintarPreguntar(); });
 $$('[data-apuesta]').forEach((b) => b.addEventListener('click', () => { apuesta = b.dataset.apuesta; apuestaJuzgada = false; guardar('apuesta', apuesta); $('.apuesta').classList.remove('is-acierto', 'is-fallo'); pintarApuesta(); }));
 $$('[data-transfer]').forEach((b) => b.addEventListener('click', () => {
@@ -278,9 +344,12 @@ function cuadro(ahora) {
   if (dtSim > 0) paso(e, dtSim, rng);
   const nuevos = medir(med, e.eventos, D.coef.No);
   const res = resumenReplicas(e);
+  suavizar(res);
   const l = lecturaTu(e);
+  if (l && l.estado === 'lee') { const s = res[l.replica]; if (s && s.tuya === 'lee' && s.lee !== null) l.leido = s.lee; }
   pintarPantalla(l);
-  if (escena) escena.cuadro(e, e.eventos, ahora, { velocidad: reloj.velocidad, conversaciones, reparto, resumen: res, respuesta: textoResp, estadoTu: sinEtiquetas(estadoPan.innerHTML) });
+  const gs = datosGpus(res);
+  if (escena) escena.cuadro(e, e.eventos, ahora, { velocidad: reloj.velocidad, conversaciones, reparto, resumen: res, gpus: gs, tu: l, respuesta: textoResp, estadoTu: sinEtiquetas(estadoPan.innerHTML) });
   else if (dosD) {
     for (const ev of e.eventos) if (ev.tipo === 'llega' && !ev.tu && reloj.velocidad <= 10) dosD.lanzar(ev);
     dosD.cuadro(ahora, res);
@@ -288,7 +357,7 @@ function cuadro(ahora) {
   e.eventos.length = 0;
   if (l) juzgarApuesta(l);
   revisarMetas(l, nuevos);
-  if (ahora - ultimoTexto > 200) { ultimoTexto = ahora; pintarLecturas(l); pintarFrase(l); pintarPiezas(res); pintarPreguntar(); }
+  if (ahora - ultimoTexto > 200) { ultimoTexto = ahora; pintarLecturas(l); pintarFrase(l); pintarPiezas(res); pintarPreguntar(); pintarGpus(gs); }
   requestAnimationFrame(cuadro);
 }
 

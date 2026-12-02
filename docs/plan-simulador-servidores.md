@@ -293,6 +293,15 @@ Lo pidió el usuario al ver la fase 1: «es un montón de texto en la portada»,
 - **Sin conexión**: el service worker guarda three.js en su propia caché (`arma-three-0.170.0`) al instalar si no lo tiene; no se vuelve a bajar en cada deploy.
 - **Pruebas**: las 33 de `tools/prueba.mjs` siguen pasando sin cambiar el motor. `tools/check.mjs` corre ahora con WebGL por software (`--webgl` nuevo en `browser-check.mjs` de la Ronda: SwiftShader) y revisa la escena: lienzo visible, un cuadro con color (lee los pixeles), las tres vistas, el globito, el mismo TTFT de 2.38 s, sin errores en la consola; el 2D de respaldo se prueba en Chrome sin WebGL; y sin conexión, el simulador abre y dibuja en 3D.
 
+**Ajustes que pidió el usuario al verlo** (el mismo día, misma sesión):
+
+- **Mouse:** arrastrar gira alrededor de lo que se mira, botón derecho o Shift desplaza, la rueda acerca y el doble clic vuelve a la vista. En el celular sigue sin órbita.
+- **Cámara lenta ×0.1** en el reloj (`motor/reloj.mjs`: `VELOCIDADES` suma 0.1; la prueba del reloj lo cubre) y un botón «Una pregunta en cámara lenta»: 1 conversación, ×0.1, la vista de todo y pregunta. En cámara lenta sale un paquete verde por token.
+- **Señales con nombre:** tu pregunta lleva una etiqueta que la sigue por el cable («Tu pregunta · 6,000 tokens», y «→ GPU n» desde que pasa el balanceador); tus tokens regresan con «Respuesta · n tokens»; con pocos paquetes, los de los demás también se nombran. Sobre tu GPU, una etiqueta dice si tu prompt espera, se lee (con su %) o se escribe, y aparece cuando tu paquete llega.
+- **El chasis por dentro, con nombres** (se ven de cerca): discos NVMe al frente, la pared de ventiladores, las GPUs con su conector PCIe, dos CPUs con disipador y RAM, la tarjeta de red y las dos fuentes atrás, la tarjeta madre y los rieles. La pregunta ahora entra por la tarjeta de red y llega a su GPU por una pista PCIe. Cada pieza se toca y tiene su explicación corta.
+- **Las GPUs en grande:** tres tarjetas HTML junto a la escena (columna a la derecha en pantallas anchas, fila deslizable en el celular) con fila, lectura, conversaciones que escriben con tokens/s, y memoria (pesos, programa, KV en uso y reserva). También en 2D.
+- **La barra del prefill ya no salta:** el motor suma la lectura por pedazos de 2,048 tokens; la vista dibuja también la parte del pedazo en curso según cuánto lleva el paso (solo lee `inicio`, `fin` y el plan del motor).
+
 **Lo que no se hizo:** el simulador de la Jetson queda «próximamente», primero en la galería, y es la fase siguiente (1c), en una sesión nueva: esta ya llevaba el contexto grande y la regla es que cada fase quepa en una ventana de 5 horas.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico

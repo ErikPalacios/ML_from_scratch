@@ -51,8 +51,8 @@ ok(huella(3) === huella(3) && huella(3) !== huella(4), 'determinista: la misma s
 const conDt = (dt) => { const rng = azar(5), e = nuevoEstado({ coef: est.coef, replicas: 3, conversaciones: 4, reparto: 'azar' }); const ev = []; for (let t = 0; t < 120 - 1e-9; t += dt) { paso(e, dt, rng); ev.push(...e.eventos.map((x) => `${x.tipo}${x.id}@${x.t.toFixed(6)}`)); e.eventos.length = 0; } return ev.join(','); };
 ok(conDt(0.05) === conDt(2) && conDt(2) === conDt(10), 'el resultado no depende del tamaño del paso de tiempo (×1, ×10 y ×600 ven lo mismo)');
 const r = crearReloj(1);
-const dts = [0, 1, 10, 600].map((v) => { r.poner(v); return r.avanzar(0.1); });
-ok(dts.join() === [0, 0.1, 1, 60].map((x) => x).join() || dts.every((x, i) => cerca(x, [0, 0.1, 1, 60][i], 1e-9)), `reloj: 0.1 s reales = ${dts.map((x) => f(x, 2)).join(' / ')} s simulados con pausa, ×1, ×10 y ×600`);
+const dts = [0, 0.1, 1, 10, 600].map((v) => { r.poner(v); return r.avanzar(0.1); });
+ok(dts.every((x, i) => cerca(x, [0, 0.01, 0.1, 1, 60][i], 1e-9)), `reloj: 0.1 s reales = ${dts.map((x) => f(x, 2)).join(' / ')} s simulados con pausa, ×0.1, ×1, ×10 y ×600`);
 r.poner(600);
 ok(cerca(r.avanzar(5), 150, 1e-9), 'reloj: un salto de 5 s (pestaña oculta) se recorta a 0.25 s reales');
 
