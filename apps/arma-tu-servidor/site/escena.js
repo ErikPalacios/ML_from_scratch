@@ -19,14 +19,15 @@ const FILAS_Z = [-2.75, -0.85, 1.05];           // los 3 escritorios, del fondo 
 const DESK_X = -4.0, ASIENTOS_X = [-0.9, 0, 0.9];
 // el orden de los lugares: tú al centro del escritorio del frente; luego los demás
 const LUGARES = [[2, 1], [2, 0], [2, 2], [1, 0], [1, 1], [1, 2], [0, 0], [0, 1], [0, 2]];
-const RACK = { x: 3.3, z: -1.75, w: 1.3, h: 2.3, d: 1.2 };
-const CHASIS = { y: 1.0, h: 0.42, z0: -1.75, z1: 0.1, w: 1.22 };
+// un rack bajo (sin los equipos de relleno de abajo): el servidor queda al ras del piso y el balanceador encima
+const RACK = { x: 3.3, z: -1.75, w: 1.3, h: 1.45, d: 1.2 };
+const CHASIS = { y: 0.1, h: 0.42, z0: -1.75, z1: 0.1, w: 1.22 };
 const GPU_X = [2.9, 3.3, 3.7];
-const BAL = { y: 1.78 };
+const BAL = { y: 0.88 };
 // el cuarto del servidor en grande: el rack, el chasis y los paneles se dibujan a escala SALA.s, con el servidor abierto
-// llenando su cuarto; la parte de abajo del rack queda bajo el piso elevado (como en un centro de datos). Las medidas de
+// llenando su cuarto, apoyado sobre el piso elevado. Las medidas de
 // RACK, CHASIS, GPU_X y BAL son las de antes de escalar: W() lleva un punto de esas medidas a las del cuarto.
-const SALA = { s: 2.2, x: 2.4, y: -1.94, z: -2.6 };      // dónde queda la base del rack (x, z) y cuánto se hunde (y)
+const SALA = { s: 2.2, x: 2.4, y: 0.03, z: -2.6 };       // dónde queda la base del rack: x, z y la altura del piso elevado
 const W = (x, y, z) => (typeof x === 'object' ? W(x.x, x.y, x.z) : V3(SALA.x + (x - 3.3) * SALA.s, SALA.y + y * SALA.s, SALA.z + (z + 1.75) * SALA.s));
 
 export function crearEscena(contenedor, D, { alTocar } = {}) {
@@ -232,7 +233,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     caja(w, h, 0.02, mat('metal2'), x, h / 2, z - d / 2, rack);                  // fondo
     caja(0.02, h, d, mat('metal2'), x - w / 2, h / 2, z, rack);                  // costado
     // equipos de relleno en el rack (switch, NAS) para que se vea habitado
-    for (const [y, alto] of [[0.25, 0.3], [0.62, 0.18], [2.05, 0.18]]) {
+    for (const [y, alto] of [[1.16, 0.18]]) {
       caja(w - 0.1, alto, d - 0.1, mat('marino'), x, y, z, rack);
       for (let k = 0; k < 6; k++) caja(0.04, 0.02, 0.01, k % 2 ? mat('verde', { basico: true }) : mat('azul', { basico: true }), x - 0.45 + k * 0.12, y + alto / 2 - 0.05, z + d / 2 - 0.04, rack);
     }
@@ -385,7 +386,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // el tronco cruza el piso del cuarto del servidor por un lado del rack y sube al puerto del balanceador
   const puertoBal = W(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02), ladoRack = W(RACK.x - RACK.w / 2, 0, 0).x - 0.18;
   const tronco = tubo([V3(XC, 0.04, ZT), V3(0.3, 0.04, ZT - 0.1), V3(ladoRack, 0.04, puertoBal.z + 0.25), V3(ladoRack, puertoBal.y - 0.35, puertoBal.z + 0.2), V3(ladoRack + 0.25, puertoBal.y, puertoBal.z + 0.08), puertoBal], 0.026);
-  const parche = tubo([V3(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.3, BAL.y - 0.1, -1.05), V3(puertoNic.x + 0.05, 1.55, -1.3), V3(puertoNic.x, puertoNic.y + 0.04, puertoNic.z + 0.02), puertoNic].map((v) => W(v)), 0.016 * SALA.s);
+  const parche = tubo([V3(RACK.x - 0.4, BAL.y, RACK.z + RACK.d / 2 + 0.02), V3(RACK.x - 0.3, BAL.y - 0.1, -1.05), V3(puertoNic.x + 0.05, BAL.y - 0.23, -1.3), V3(puertoNic.x, puertoNic.y + 0.04, puertoNic.z + 0.02), puertoNic].map((v) => W(v)), 0.016 * SALA.s);
   // una ruta por lugar y por GPU: del monitor al borde del escritorio, el cable de su fila, el tronco, el parche a la
   // tarjeta de red y la pista PCIe hasta la GPU. «tramos» dice en qué fracción de la ruta empieza cada parte.
   const rutas = lugares.map((l) => pistas.map((pista) => {
@@ -433,7 +434,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
         continue;
       }
       const f = v.vuelta ? 1 - facil(u) : facil(u);
-      v.m.position.copy(v.ruta.getPointAt(f));
+      // CurvePath.getPointAt puede dar null justo al final (sus dos sumas de longitud redondean distinto)
+      const punto = v.ruta.getPointAt(Math.min(0.999, Math.max(0, f)));
+      if (punto) v.m.position.copy(punto);
       if (!v.vuelta && !v.pasoBal && f >= v.ruta.tramos.balanceador) { v.pasoBal = true; const l = ledsBal[v.gpu]; if (l) l.userData.brillo = 1; }
       const conEtq = (v.tuyo && (!v.vuelta || v === ultimoTuyo)) || (etiquetar && !v.vuelta);
       if (conEtq && !v.etq) { v.etq = etqLibres.pop() || etiqueta('', 'etq--senal'); }
@@ -461,9 +464,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   // ---------------------------------------------------------------- la cámara: tres vistas fijas
   // cada vista: la caja que tiene que caber completa y de dónde se mira; la distancia se busca para el tamaño del lienzo
   const VISTAS = {
-    todo: { caja: [[-7.6, 0, -4.3], [4.6, 5.0, 2.2]], dir: V3(0.22, 0.55, 1) },
+    todo: { caja: [[-7.6, 0, -4.3], [4.6, 5.1, 2.2]], dir: V3(0.22, 0.55, 1) },
     oficina: { caja: [[-5.2, 0.7, -0.6], [-2.8, 1.45, 1.9]], dir: V3(0.15, 0.62, 1) },
-    servidor: { caja: [W(2.45, 0.95, -1.8).toArray(), W(4.15, 3.2, 0.4).toArray()], dir: V3(-0.34, 0.42, 1) },
+    servidor: { caja: [W(2.45, 0.05, -1.8).toArray(), W(4.15, RACK.h + 0.85, 0.4).toArray()], dir: V3(-0.34, 0.5, 1) },
   };
   let vista = 'todo', ancho = 1, alto = 1;
   const mira = V3(-1.5, 0.75, -0.6);
@@ -475,9 +478,13 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     const esquinas = [];
     for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) esquinas.push(V3(x, y, z));
     const prueba = new THREE.PerspectiveCamera(camara.fov, camara.aspect, 0.1, 200);
+    desplazar0(prueba);
+    // el hueco libre entre los paneles flotantes, en coordenadas de pantalla (-1 a 1)
+    const x0 = -1 + (2 * margen.izq) / ancho, x1 = 1 - (2 * margen.der) / ancho, y0 = -1 + (2 * margen.aba) / alto, y1 = 1 - (2 * margen.arr) / alto;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = ((x1 - x0) / 2) * 0.94, hy = ((y1 - y0) / 2) * 0.9;
     const cabe = (d) => {
-      prueba.position.copy(centro).addScaledVector(dir, d); prueba.lookAt(centro); prueba.updateMatrixWorld(); prueba.updateProjectionMatrix();
-      return esquinas.every((q) => { const p = q.clone().project(prueba); return Math.abs(p.x) <= 0.94 && Math.abs(p.y) <= 0.9 && p.z < 1; });
+      prueba.position.copy(centro).addScaledVector(dir, d); prueba.lookAt(centro); prueba.updateMatrixWorld();
+      return esquinas.every((q) => { const p = q.clone().project(prueba); return Math.abs(p.x - cx) <= hx && Math.abs(p.y - cy) <= hy && p.z < 1; });
     };
     let lo = 0.5, hi = 60;
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (cabe(m)) hi = m; else lo = m; }
@@ -500,13 +507,26 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     if (u >= 1) tween = null;
     sucio = true;
   }
-  function medir() {
+  // los paneles que flotan encima (en pixeles desde cada borde): la cámara corre el centro de la imagen al hueco libre
+  let margen = { izq: 0, der: 0, arr: 0, aba: 0 };
+  function desplazar0(cam) {
+    cam.aspect = ancho / alto;
+    const ox = (margen.der - margen.izq) / 2, oy = (margen.aba - margen.arr) / 2;
+    if (ox || oy) cam.setViewOffset(ancho, alto, ox, oy, ancho, alto); else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }
+  function medir(animar = false) {
     const r = contenedor.getBoundingClientRect();
     ancho = Math.max(1, Math.round(r.width)); alto = Math.max(1, Math.round(r.height));
     renderer.setSize(ancho, alto, false);
-    camara.aspect = ancho / alto;
-    camara.updateProjectionMatrix();
-    ponerVista(vista, false);
+    desplazar0(camara);
+    ponerVista(vista, animar);
+  }
+  function margenes(m) {
+    const n = { izq: Math.round(m.izq || 0), der: Math.round(m.der || 0), arr: Math.round(m.arr || 0), aba: Math.round(m.aba || 0) };
+    if (n.izq === margen.izq && n.der === margen.der && n.arr === margen.arr && n.aba === margen.aba) return;
+    margen = n;
+    medir(true);
   }
 
   // ---------------------------------------------------------------- tocar una pieza: su explicación
@@ -597,9 +617,10 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   const mq = matchMedia('(prefers-color-scheme: dark)');
   const alCambiarSistema = () => pintar();
   mq.addEventListener('change', alCambiarSistema);
+  // ¿se ve el lienzo? se mira su posición en cada cuadro (más confiable que un IntersectionObserver con la escena a
+  // pantalla completa); fuera de pantalla no se dibuja, y al volver se dibuja de nuevo
   let enPantalla = true;
-  const io = new IntersectionObserver((es) => { enPantalla = es[0].isIntersecting; if (enPantalla) sucio = true; });
-  io.observe(contenedor);
+  const verSiSeVe = () => { const r = contenedor.getBoundingClientRect(); const v = r.bottom > 0 && r.top < innerHeight && r.width > 0; if (v && !enPantalla) sucio = true; enPantalla = v; };
 
   // ---------------------------------------------------------------- cada cuadro: leer el motor y mover lo que cambió
   let antes = performance.now(), ultimoPanel = 0;
@@ -712,6 +733,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
     moverCamara(ahora);
 
     // dibujar solo si algo cambió y si la escena está en pantalla
+    verSiSeVe();
     if (!sucio || !enPantalla || document.hidden) return;
     renderer.render(scene, camara);
     cuadros++;
@@ -734,7 +756,7 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
       ponerEtq(etqTuGpu, W(gp.x, gp.ytop + 0.12, gp.zm), -120);
     } else etqTuGpu.hidden = true;
     // los nombres de las piezas del servidor: solo de cerca
-    const cerca = vista === 'servidor' || camara.position.distanceTo(W(RACK.x, 1.3, -0.7)) < 4.2 * SALA.s;
+    const cerca = vista === 'servidor' || camara.position.distanceTo(W(RACK.x, 0.6, -0.7)) < 4.2 * SALA.s;
     for (const { el, v } of Object.values(etqPartes)) { if (cerca) ponerEtq(el, W(v), -100); else el.hidden = true; }
   }
 
@@ -750,9 +772,9 @@ export function crearEscena(contenedor, D, { alTocar } = {}) {
   }
 
   function destruir() {
-    ro.disconnect(); mo.disconnect(); io.disconnect(); mq.removeEventListener('change', alCambiarSistema);
+    ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', alCambiarSistema);
     renderer.dispose(); canvas.remove(); capaHtml.remove();
   }
 
-  return { cuadro, vista: ponerVista, marcar, muestra, destruir, get cuadros() { return cuadros; }, get vistaActual() { return vista; }, get camaraPos() { return camara.position.toArray().map((x) => Math.round(x * 1000) / 1000); } };
+  return { cuadro, vista: ponerVista, marcar, muestra, destruir, margenes, get cuadros() { return cuadros; }, get vistaActual() { return vista; }, get camaraPos() { return camara.position.toArray().map((x) => Math.round(x * 1000) / 1000); } };
 }

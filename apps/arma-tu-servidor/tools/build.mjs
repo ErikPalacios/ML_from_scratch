@@ -178,21 +178,32 @@ function paginaSimulador(sim) {
 
   // ---------------- el escenario: la escena 3D (la pone app.js) sobre el SVG 2D del build, que se queda sin WebGL
   const gpusHtml = `<div class="gpus" data-gpus aria-hidden="true"><p class="gpus__t">${esc(E.gpus_titulo)}</p>${Array.from({ length: sim.estado.replicas }, (_, i) => `<div class="gpu-t" data-gpu="${i}"><p class="gpu-t__n">${esc(E.gpu.replace('{n}', i + 1))} <span>${esc(V.gpu)}</span></p><div class="gpu-t__cuerpo"></div></div>`).join('')}</div>`;
-  const escenario = `<figure class="escenario" data-escenario>
-  <div class="escenario__fila">
+  // El simulador a pantalla completa: la escena llena la pantalla y encima flotan la cabecera, los controles con las
+  // lecturas (izquierda), las GPUs con tu monitor (derecha) y la frase con los procesos (abajo). Cada panel lateral se
+  // pliega. En el celular todo va en columna debajo de la escena. Se arma al final porque usa los bloques de abajo.
+  const H = E.hud;
+  const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(H[lado])}</span></button>`;
+  const escenarioDe = () => `<section class="simpant" data-escenario data-simpant aria-label="${esc(E.titulo)}">
   <div class="escenario__lienzo" data-lienzo role="img" aria-label="${esc(marcar(E.aria))}">
     <div class="escenario__svg" data-flujo-svg>${svg}</div>
     <div class="vistas" role="group" aria-label="${esc(E.vistas_titulo)}" data-vistas hidden>${Object.entries(E.vistas).map(([k, l], i) => `<button type="button" data-vista="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
     <p class="escenario__cargando" data-cargando hidden>${esc(E.cargando)}</p>
     <div class="globito" data-globito hidden><button type="button" class="globito__x" data-globito-cerrar aria-label="${esc(T.sitio.glosario_cerrar)}">×</button><div data-globito-cuerpo></div></div>
   </div>
-  ${gpusHtml}
+  <header class="sim__cab hud hud--cab">
+    <p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(marcar(t.eyebrow))}</p>
+    <h1>${esc(t.titulo)}</h1>
+    <p class="sim__linea">${inline(t.linea)}</p>
+  </header>
+  <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(H.izq)}">${plegar('izq')}<div class="hud__cuerpo">${controles}${lecturas}</div></aside>
+  <aside class="hud hud--der" data-hud="der" aria-label="${esc(H.der)}">${plegar('der')}<div class="hud__cuerpo">${gpusHtml}${pantalla}</div></aside>
+  <div class="hud hud--abajo" data-hud="abajo">
+    <p class="frase" data-frase aria-live="polite">${inline(t.frases.inicio)}</p>
+    <div class="procesos" role="group" aria-label="${esc(E.procesos_titulo)}">${PROCESOS.map((k) => `<button type="button" class="proceso proceso--${k}" data-info="${k}" disabled><i aria-hidden="true"></i>${inline(E.info[k].titulo).replace(/<\/?i>/g, '')}</button>`).join('')}</div>
+    <p class="escenario__cap"><b>${esc(E.titulo)}</b> · <span data-reparto-texto>${esc(sim.controles.reparto.valor === 'azar' ? E.balanceador_azar : E.balanceador_ocupada)}</span><span class="escenario__toca" data-toca hidden> · ${esc(E.toca)}</span><span class="escenario__toca" data-toca-mouse hidden> · ${esc(E.toca_mouse)}</span> · <span class="escenario__pie">${inline(E.pie)}</span></p>
   </div>
-  <p class="frase" data-frase aria-live="polite">${inline(t.frases.inicio)}</p>
-  <figcaption class="escenario__cap"><b>${esc(E.titulo)}</b> · <span data-reparto-texto>${esc(sim.controles.reparto.valor === 'azar' ? E.balanceador_azar : E.balanceador_ocupada)}</span><span class="escenario__toca" data-toca hidden> · ${esc(E.toca)}</span><span class="escenario__toca" data-toca-mouse hidden> · ${esc(E.toca_mouse)}</span></figcaption>
-  <div class="procesos" role="group" aria-label="${esc(E.procesos_titulo)}">${PROCESOS.map((k) => `<button type="button" class="proceso proceso--${k}" data-info="${k}" disabled><i aria-hidden="true"></i>${inline(E.info[k].titulo).replace(/<\/?i>/g, '')}</button>`).join('')}</div>
-  <p class="escenario__pie">${inline(E.pie)}</p>
-</figure>`;
+  <a class="simpant__bajar" href="#retos">${esc(H.bajar)}</a>
+</section>`;
 
   // ---------------- la pantalla: tu monitor, con la respuesta escribiéndose
   const pantalla = `<section class="pantalla" aria-labelledby="pan-t">
@@ -303,17 +314,7 @@ function paginaSimulador(sim) {
   <li><a href="${sim.enlaces.sensei}">${inline(sg.sensei)}</a></li></ul></section>`;
 
   const contenido = `<article class="sim">
-<header class="sim__cab">
-  <p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(marcar(t.eyebrow))}</p>
-  <h1>${esc(t.titulo)}</h1>
-  <p class="sim__linea">${inline(t.linea)}</p>
-</header>
-${escenario}
-<div class="tablero">
-  ${controles}
-  ${lecturas}
-  ${pantalla}
-</div>
+${escenarioDe()}
 ${retosHtml}
 <div class="glo-pop detalle-pop" popover id="detalle" data-detalle-pop>${Object.entries(E.detalle).map(([k, d]) => `<section data-detalle-k="${k}" hidden><p class="glo-pop__t">${inline(d.titulo)}</p>${d.parrafos.map((x) => `<p>${inline(x)}</p>`).join('')}</section>`).join('')}<p class="glo-pop__pie"><span></span><button type="button" popovertarget="detalle" popovertargetaction="hide">${esc(T.sitio.glosario_cerrar)}</button></p></div>
 ${queEs}

@@ -93,6 +93,24 @@ function hayWebgl() { try { const c = document.createElement('canvas'); return !
 const vistasEl = $('[data-vistas]'), cargando = $('[data-cargando]');
 function marcarVista(v) { $$('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v))); }
 
+// ------------------------------------------------------------ los paneles flotantes (en pantallas anchas)
+const simpant = $('[data-simpant]');
+const hud = (k) => $(`[data-hud="${k}"]`);
+function medirMargenes() {
+  if (!escena) return;
+  const L = lienzo.getBoundingClientRect();
+  const flota = getComputedStyle(hud('izq')).position === 'relative' && getComputedStyle(simpant).display === 'grid';
+  if (!flota) { escena.margenes({}); return; }
+  const izq = simpant.classList.contains('sin-izq') ? 0 : hud('izq').getBoundingClientRect().right - L.left + 10;
+  const der = simpant.classList.contains('sin-der') ? 0 : L.right - hud('der').getBoundingClientRect().left + 10;
+  escena.margenes({ izq, der, arr: 56, aba: L.bottom - hud('abajo').getBoundingClientRect().top + 10 });
+}
+$$('[data-plegar]').forEach((b) => b.addEventListener('click', () => {
+  const lado = b.dataset.plegar, cerrado = simpant.classList.toggle(`sin-${lado}`);
+  b.setAttribute('aria-expanded', String(!cerrado));
+  medirMargenes();
+}));
+
 async function iniciar3D() {
   cargando.hidden = false;
   try {
@@ -103,8 +121,12 @@ async function iniciar3D() {
     $('[data-toca]').hidden = false;
     if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; }
     window.__arma3d = escena;          // para tools/check.mjs
+    medirMargenes();
+    new ResizeObserver(() => medirMargenes()).observe(lienzo);
   } catch (err) {
     console.warn('[arma] sin escena 3D, se queda el 2D:', err && err.message);
+    window.__arma3dError = String(err && (err.stack || err.message));
+    lienzo.classList.remove('con-3d');
     escena = null;
     dosD = iniciar2D();
   } finally {

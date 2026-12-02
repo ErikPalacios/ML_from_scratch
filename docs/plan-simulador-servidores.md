@@ -310,6 +310,8 @@ Lo pidió el usuario al ver la fase 1: «es un montón de texto en la portada»,
 - **Ventanita de detalle** al tocar un parámetro de las tarjetas de las GPUs (fila, lectura, las que escriben, memoria) o «Ver a detalle» en el globito de la escena: 3–4 párrafos con las cifras de la herramienta (pedazos de 2,048 tokens, `--max-num-seqs`, la VRAM, la KV por token y por conversación, la reserva).
 - **El servidor del tamaño de su cuarto**: rack, chasis y paneles a escala 2.2; la parte baja del rack queda bajo el piso elevado y el servidor abierto llena el cuarto. El tronco sube por un lado del rack al balanceador.
 
+**Tercera ronda** (mismo día): **el simulador a pantalla completa**. En pantallas anchas la escena llena la pantalla (sin ventana) y encima flotan, como paneles de vidrio, la cabecera y los controles con las lecturas a la izquierda, las GPUs con tu monitor a la derecha y la frase con los procesos abajo; cada panel lateral se pliega. La cámara encuadra la escena en el hueco libre entre los paneles (`setViewOffset`) y se vuelve a encuadrar al plegarlos. Al bajar aparece lo demás (retos, cuentas, el p95). En el celular todo va en columna debajo de la escena. El rack ya no atraviesa el suelo: es un rack bajo, con el servidor al ras del piso elevado y el balanceador encima.
+
 **Lo que no se hizo:** el simulador de la Jetson queda «próximamente», primero en la galería, y es la fase siguiente (1c), en una sesión nueva: esta ya llevaba el contexto grande y la regla es que cada fase quepa en una ventana de 5 horas.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico

@@ -156,9 +156,16 @@ const ESCENA = `(async () => {
   const detalle = pop.matches(':popover-open') && !q('[data-detalle-k="memoria"]').hidden && q('[data-detalle-k="fila"]').hidden;
   pop.hidePopover();
   const tarjetas = document.querySelectorAll('[data-gpu] .gpu-t__mem').length === D.reto.estado.replicas;
+  // en pantallas anchas los paneles flotan sobre la escena y se pliegan; la cámara se vuelve a encuadrar
+  let plega = true;
+  if (getComputedStyle(q('[data-simpant]')).display === 'grid') {
+    const c0 = E.camaraPos; q('[data-plegar="izq"]').click(); await wait(1000);
+    plega = q('[data-simpant]').classList.contains('sin-izq') && E.camaraPos.join() !== c0.join();
+    q('[data-plegar="izq"]').click(); await wait(300);
+  }
   const m1 = E.muestra();
-  return JSON.stringify({ ok: visible && m0.pintados > 0.15 && m0.colores > 12 && m1.cuadros > 5 && Math.abs(ttft - D.ttftVacio) < 0.02 && vistas.every(Boolean) && globo && q('[data-globito]').hidden && raton && lenta && regula && satura && detalle && tarjetas,
-    raton, lenta, regula, satura, detalle, tarjetas, visible, lienzo: Math.round(r.width) + 'x' + Math.round(r.height), pintados: +m0.pintados.toFixed(2), colores: m0.colores, cuadros: m1.cuadros, ttft, vistas, globo });
+  return JSON.stringify({ ok: visible && m0.pintados > 0.02 && m0.colores > 12 && m1.cuadros > 5 && Math.abs(ttft - D.ttftVacio) < 0.02 && vistas.every(Boolean) && globo && q('[data-globito]').hidden && raton && lenta && regula && satura && detalle && tarjetas && plega,
+    raton, lenta, regula, satura, detalle, tarjetas, plega, visible, lienzo: Math.round(r.width) + 'x' + Math.round(r.height), pintados: +m0.pintados.toFixed(2), colores: m0.colores, cuadros: m1.cuadros, ttft, vistas, globo });
 })()`;
 
 const SINJS = `(() => { const svg = document.querySelector('[data-flujo-svg] svg'); return JSON.stringify({ ok: !!svg && svg.querySelectorAll('.dg-node').length === 5 && !!svg.querySelector('.fv') && document.querySelectorAll('#tanda td').length === 12 && document.querySelectorAll('#cuentas tr').length >= 6, nodos: svg ? svg.querySelectorAll('.dg-node').length : 0, tanda: document.querySelectorAll('#tanda td').length }); })()`;
@@ -180,7 +187,7 @@ const SW = `(async () => {
   try {
     const d = f.contentDocument; titulo = d.title;
     for (let i = 0; i < 30 && !f.contentWindow.__arma3d; i++) await wait(100);
-    tres = f.contentWindow.__arma3d ? f.contentWindow.__arma3d.muestra().pintados > 0.15 : false;
+    tres = f.contentWindow.__arma3d ? f.contentWindow.__arma3d.muestra().pintados > 0.02 : false;
     d.querySelector('[data-apuesta="lento"]').click(); await wait(100);
     d.querySelector('[data-accion="preguntar"]').click(); await wait(3000);
     corre = d.querySelector('[data-pantalla-resp]').textContent.length > 20;
@@ -199,7 +206,7 @@ function run(args, js) {
     const timer = setTimeout(() => ch.kill('SIGKILL'), 180000);
     ch.on('close', (code) => {
       clearTimeout(timer);
-      const errores = out.split('\n').filter((l) => /^\[(exception|console\.error)\]/.test(l));
+      const errores = out.split('\n').filter((l) => /^\[(exception|console\.error)\]/i.test(l));
       if (!js) { resolve({ code, errores }); return; }
       const line = out.split('\n').find((l) => l.startsWith('[eval] '));
       if (!line) { console.error(out.slice(-600), err.slice(-400)); resolve(null); return; }

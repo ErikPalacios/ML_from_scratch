@@ -215,6 +215,12 @@
               "En verde claro, la reserva: vLLM aparta la memoria de la KV al arrancar y la reparte en bloques, así que no se llena poco a poco hasta tronar. Aquí alcanza para {caben} conversaciones por GPU."
             ]
           }
+        },
+        "hud": {
+          "izq": "Controles",
+          "der": "GPUs",
+          "ocultar": "Ocultar",
+          "bajar": "Retos, cuentas y el p95 ↓"
         }
       },
       "pantalla": {
