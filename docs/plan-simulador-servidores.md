@@ -1,0 +1,249 @@
+# Plan: simulador de servidores de IA
+
+Versión 2 del 2026-12-02. Junta el borrador con la crítica que le hizo Fable 5.2 ese mismo día, aplicada completa a pedido del usuario. Las decisiones abiertas están en la sección 10.
+
+Marcas en las cifras: **[web]** verificado en la web el 2026-12-02 · **[repo]** sale de la app · **[cuenta]** calculado con las fórmulas de la app · **[por verificar]** todavía no se confirma.
+
+## 1. Qué es y para qué
+
+Es un simulador interactivo para **montar servidores de IA propios**, desde la computadora que ya tienes hasta la gran escala de las noticias. La idea viene de How Its Wired (howitswired.org), que enseña la electricidad de una casa con 37 lecciones en 3D. Aquí se toma su forma, no su contenido.
+
+Cada unidad es un **reto** (no «lección»: esa palabra ya es otra cosa en IA Privada) y tiene:
+
+- **Un escenario principal**, de dos tipos:
+  - `banco`: la escena 3D, cuando el tema es físico (energía, aire, montaje: qué cabe, qué se conecta, por dónde sale el calor).
+  - `flujo`: el diagrama vivo de la petición, cuando el tema es VRAM, KV cache, cola, batching o TTFT. Esas cosas no tienen forma en el espacio, y ponerles un banco 3D sería adorno.
+
+  En celular, solo el principal va arriba.
+- **La pantalla**: una ventanita donde la respuesta se escribe a los tok/s simulados, después del TTFT simulado. Es el equivalente del foco que prende en How Its Wired: 3 contra 47 tok/s se siente, un número no.
+- **Telemetría por reto**: 3–4 lecturas con color (verde o ámbar), no siete fijas, y una **frase de estado** en vivo («Circuito al 91 %: aguanta, pero sin margen»).
+- **Capas** Datos / Energía / Calor, con un solo flujo animado a la vez. En la capa Datos, las fichas que corren son peticiones de entrada; los tokens de salida se ven en la pantalla.
+- **Un panel** con Objetivo, Piezas (el estado de cada pieza como texto vivo, que también es el equivalente accesible de la escena), Flujo y Cuentas.
+- **Apuesta antes de tocar** («¿se bota o no?»), **fallas a propósito** con su **precio** (tarjetas equivocadas, minutos de SLA perdidos) y una **pregunta de transferencia** al final.
+
+**Para quién:** lectores de IA Privada que quieren ver lo que las lecciones explican con números, y gente nueva que llega por el simulador. Cada término lleva su globo del glosario, así nadie necesita haber leído antes. La teoría se queda en las lecciones; el reto enlaza la suya.
+
+**Por qué funciona aquí:** lo difícil de How Its Wired es la física. Nosotros ya tenemos buena parte hecha y revisada, en las calculadoras de IA Privada (VRAM, velocidad, sizing, offload, circuito, comunicación entre GPUs, TCO), en `gpus.json` y `equipos.json`, y en las fichas de los 6 casos. Lo que falta (el tiempo, el calor, el breaker, el UPS) se modela aparte y se dice (sección 4).
+
+## 2. Lo que aprendimos de How Its Wired
+
+Revisado en el navegador el 2026-12-02 **[web]**:
+
+- three.js r187 con piezas hechas en código (`RoundedBoxGeometry`), sin modelos importados; ≈ 565 KB de JavaScript empaquetado. Por encima usa React con TanStack Start.
+- La pestaña por omisión es **«Circuit»**: el esquemático vivo, una frase de estado y los controles. No el texto.
+- Controles duplicados: clic en la pieza 3D o botones ON/OFF abajo. Telemetría fija arriba con metas (Goals 0/3).
+- En celular el canvas mide **375 × 260 px** y nada queda fijo al deslizar. Ahí caben 5–7 piezas gordas, no un rack completo. Con viewport de celular, el banco tardó más de 4 s en pintar (era emulación; hay que medirlo en un teléfono real).
+- Antecedente parecido: PC Anatomy (three.js, septiembre de 2026). Lo primero que le pidieron fue un modo de armado **[web]**.
+
+**Lo que no copiamos:** el cobro (TrueML es gratis, con Ko-fi), el framework (seguimos con JS sin framework) ni su contenido.
+
+**Nuestra experiencia en 3D interactivo es cero.** `apps/video-portada/personaje/hamster-3d.html` es un cuadro fijo cargado desde CDN, sin bucle, clics ni cámara. El plan cuenta con eso: el 3D llega en la fase 2, después de que el motor y el flujo ya valen solos.
+
+## 3. La escalera
+
+### Orden de lectura: de lo chico a lo grande
+
+| Escalón | Hardware | La pregunta que contesta |
+|---|---|---|
+| 1. Tu compu | Lo que ya tienes: RTX 2060, RTX 3060 12 GB, RTX 4090/5090 | ¿Qué corre en lo que ya tengo, y cuándo deja de valer la pena? |
+| 2. La caja de memoria unificada | Jetson Orin Nano Super, Mac mini, DGX Spark o Jetson AGX Thor, Mac Studio | Mucha memoria en una caja chica: cabe, escribe bien, pero ¿cuánto tarda en leer? |
+| 3. La workstation | 1–2 GPUs en una torre | ¿Réplicas o tensor parallel? ¿Cuándo hay que llamar al electricista? |
+| 4. El servidor del despacho | 4U con 3–4 L40S o 2 RTX PRO 6000 Server Edition | ¿Cuántas personas atiende bien, y qué pasa si se cae una réplica? |
+| 5. El cuarto | Circuitos, UPS, aire, rack, red, BMC | ¿Qué necesita el edificio para que el servidor no se apague? |
+| 6. La escala (visita, 1–2 retos) | HGX B200, rack NVL72 | ¿Por qué esto no cabe en una oficina? |
+
+Cada escalón cierra con las mismas tres preguntas: **a cuántas personas atiende, cuánto cuesta por persona al mes, y qué pasa si lo rentas o lo mandas a colocation**. La lección de TCO ya concluye que el servidor propio se justifica por privacidad, no por precio, y el simulador lo debe mostrar.
+
+**Sobre la Jetson:** se queda, como pidió el usuario, pero dicha con honestidad. Es la caja más chica que se compra y es hardware de borde (robots, cámaras), no el primer servidor de una oficina. El caso de la fábrica ya descarta una AGX Thor porque «un kit de desarrollo no es un equipo de planta» **[repo]**. La Jetson y el Mac comparten física (memoria unificada), por eso van en el mismo escalón.
+
+### Orden de construcción: primero lo que las empresas compran
+
+Los 6 casos de la app compran lo mismo: un servidor de rack 4U con 2–4 tarjetas PCIe **[repo]**. Por eso se construye primero el servidor del despacho y el cuarto, y después tu compu, la memoria unificada, la workstation y la escala. Si el proyecto se corta en la fase 4, lo de empresa queda completo.
+
+### Metas y fallas por escalón
+
+Las roturas que más enseñan cumplen tres cosas: funcionan en la demo y fallan el día que importa, son silenciosas y tienen precio.
+
+| Escalón | Metas | Fallas para provocar | De dónde salen los números |
+|---|---|---|---|
+| Tu compu | Meter un 8B en Q4 completo en la VRAM. Encontrar cuántas capas en RAM dejan de valer la pena. | Offload: ≈ 47 → 12.5 → 7 tok/s (todo en GPU, mitad, todo en CPU) con un 8B en Q4 en una RTX 2060 con DDR4 de dos canales; los 2–3 tok/s solo salen con un 32B. En Windows el driver derrama a memoria compartida: no truena, se arrastra. `-np 4` reparte el contexto y el prompt largo da HTTP 400. Fuente por debajo de la recomendada (RTX 5090: 1,000 W de sistema **[web]**). La ranura x4, como mito: con una sola GPU casi no cambia los tok/s, solo la carga. | Calculadora de offload **[cuenta]**, corregida con una medición en la máquina del usuario; el derrame **[web, foros]**; `-np` **[repo, Dojo]** |
+| Memoria unificada | Cargar un 3B y verlo escribir a ≈ 43 tok/s. Meter el 32B del despacho en un Mac Studio y darle el prompt de 6,000 tokens. | «8 GB no son 8 GB»: quitar el escritorio libera ≈ 800 MB, y sin él no hay error limpio sino swap. Cargar los pesos desde la microSD: 1–2 min contra ≈ 2 s del NVMe. Q2 contesta basura y no es más rápida que Q4. El prefill largo: ≈ 6 s en M5 Ultra, ≈ 30 s en M4 Max. | NVIDIA y Jetson AI Lab **[web]**; la tabla de calidad del Dojo **[repo]**; el prefill, tabla de llama.cpp escalada por tamaño **[cuenta]** |
+| Workstation | Réplicas contra TP=2. Pasar de 1 a 2 GPUs: de «se enchufa» a «llama al electricista». | Tarjeta pasiva (sin ventilador) en una torre. Tarjetas apiladas donde la de arriba respira el escape de la de abajo. Circuito compartido: alguien prende el microondas. TP=3 no arranca (64 cabezas). Ranura x4 con TP: 7.9 GB cruzan el enlace en un prefill de 6,000 tokens, 0.25 s en Gen4 x16, ≈ 1 s en Gen4 x4, ≈ 2 s en Gen3 x4. | Puget Systems: 3 de 4 con throttling; con blowers, 74 contra 66 °C **[web]**; el enlace **[cuenta]** |
+| Servidor del despacho | TTFT p95 ≤ 2 s a 0.21 preguntas/s. ≥ 20 tok/s con 8 conversaciones a la vez. Aguantar la caída de una réplica. | Prefill de 2.38 s con el servidor vacío. Balanceador al azar: p95 de 4.2 contra 2.38 s. «Caben 8, solo 2 van rápido» por L40S. Se cae una réplica en la hora pico: 533 < 750 preguntas/h. El expediente de 33–40 mil tokens: 8.7–10.6 GB de KV. La novena conversación espera en fila; preemption con la memoria recortada. | Ficha y lecciones **[repo]**; las dos últimas, probadas en el Dojo **[repo]** |
+| El cuarto | Dos circuitos de 20 A a 220 V. Apagar bien con el UPS. Pasar el fin de semana entre 18 y 27 °C. La BMC en su VLAN. | El servidor en un contacto de pared a 127 V: 46 % en reposo, 91 % en oficina, 138 % en el pico; se bota a los minutos, el día que todos preguntan. La redundancia de mentira: a 127 V cada fuente da 1,000 W, y con un circuito caído quedan 2 × 1,000 W para 2,500 W. Viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso. UPS sin cable de señal. BMC expuesta a internet. | `el-cuarto.md` **[repo]**; curva del breaker y autonomía del UPS **[por verificar]** |
+| La escala | Meter un HGX B200 en el cuarto del despacho: 68 A, 4.1 toneladas de aire. | Radio de la falla: con TP=8, un error en una GPU tumba las 8; con 8 réplicas se pierde 1/8. El aire que haría falta para un rack de 120 kW. | `el-cuarto.md` **[repo]** |
+
+**Lo que se quitó del borrador porque enseñaba algo falso:**
+
+- La KV cache «llenándose» hasta el OOM: vLLM y llama.cpp reservan la KV al arrancar **[web]**. En su lugar, tres barras: pesos, reserva de KV y KV en uso.
+- El breaker que se bota con 2–4 GPUs en torre: 2 RTX 5090 + 350 W = 1,500 W = 12.4 A a 127 V, el 83 % de 15 A **[cuenta]**. Un breaker sostiene el 100 % y dispara al 135 % en ≤ 1 h y al 200 % en ≈ 2 min (UL 489, fuentes secundarias **[web]**). Incumplir la regla del 80 % es otra cosa, y se dice así.
+- «TP sin NVLink» como falla: ninguna tarjeta PCIe de la escalera tiene NVLink. Por PCIe 4.0 cuesta ≈ 7 % del paso de decode y ≈ 0.25 s de prefill **[repo]**: es un costo, no una falla. NVLink va al escalón de la escala.
+- «Mucha memoria y poco ancho de banda» para el Mac: el M5 Ultra tiene 1,200 GB/s contra 864 de la L40S **[repo]**. Lo que le falta es cómputo para el prefill: «cabe y escribe bien, pero tarda en leer».
+- «Un nodo lento frena a todos»: es de entrenamiento distribuido; con réplicas de inferencia no pasa. Se cambió por el radio de la falla.
+- «Una fuente muere y no pasa nada»: solo es cierto a 220 V.
+
+### Regla de los números
+
+Ningún número se escribe a mano en el texto de un reto. Todo sale de datos con fecha y con origen, y en pantalla cada número dice de dónde viene: **medido > herramienta > simulación**.
+
+Dos casos donde la fórmula no basta:
+
+- **La eficiencia fija de 0.7** no aguanta fuera de los centros de datos. En la Orin Nano Super, con 4.5 bits por peso supuestos, los 7 modelos que mide NVIDIA dan de 0.47 a 0.91 **[cuenta sobre datos web]**. En los escalones 1–2 se usan mediciones publicadas o propias.
+- **La calidad no tiene fórmula.** «Q2 contesta basura» sale de una tabla medida, la del Dojo: Q8 12/12, Q4_K_M 12/12, Q2_K 0/12, y Q2 a 161 contra 164 tok/s de Q4 **[repo]**.
+
+### Retos de los 6 casos (en lugar de un modo libre)
+
+Un modo libre abierto sería un configurador con reglas de compatibilidad sin fondo, y alguien tomaría sus veredictos como consejo de compra. En su lugar: un reto por caso (despacho, clínica, fábrica, financiera, gobierno, SaaS) sobre el banco del servidor. Todos usan el mismo chasis y sus fichas ya traen las metas: TTFT, tok/s, N+1 y presupuesto.
+
+### Datos que faltan
+
+Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/banco/`, cada uno con fuente y fecha, y pasan por revisión de hechos con web.
+
+**Equipos:**
+
+| Equipo | Cifras | Estado |
+|---|---|---|
+| Jetson Orin Nano Super | 8 GB, 102 GB/s, modos de 7, 15 y 25 W, 67 TOPS INT8 con sparsity (33 densos), 17 TFLOPS FP16, US$249, microSD por omisión y dos M.2. Medido por NVIDIA con MLC en INT4: Llama 3.2 3B 43.07 tok/s, Llama 3.1 8B 19.14, Gemma 2 9B 9.21. El kit original tenía 68 GB/s: los modos de energía cambian relojes, no solo watts. | **[web]** |
+| Jetson AGX Orin 64 GB | 204.8 GB/s, 15–60 W, 275 TOPS (INT8 con sparsity, GPU más DLA), kit ≈ US$1,999 (listado sin fecha). Generación anterior. | **[web]**; FP16 denso **[por verificar]** |
+| Jetson AGX Thor | 128 GB, 273 GB/s, 40–130 W, 2,070 TFLOPS FP4 con sparsity, US$3,499. La T4000: 64 GB, 40–70 W. | **[web]**; disponibilidad de la T4000 **[por verificar]** |
+| RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W. | **[web]**; la de laptop **[por verificar]**; cuál tiene el usuario, decisión 10.3 |
+| RTX 3060 12 GB | — | **[por verificar]** |
+| Rack NVL72 | «NVL72» nombra tres generaciones: GB200 (≈ 120 kW), GB300 y Vera Rubin (antes NVL144; NVIDIA no publica la potencia del rack, terceros dicen 120–230 kW). Se nombra siempre la generación. | **[web]** |
+
+**Datos que no son de GPU:**
+- umbrales térmicos por GPU;
+- ancho de banda de DDR4 y DDR5;
+- velocidades de PCIe, microSD y NVMe;
+- curva de un interruptor de 15 A de fabricante y la norma mexicana equivalente;
+- tabla de autonomía de un UPS de 5–6 kVA a 2.5 kW (la del fabricante, no Wh ÷ W);
+- bits por peso reales de GGUF: Q4_K_M ≈ 4.84–4.89, Q8_0 8.5, Q2_K ≈ 3.35 **[web]** (la fórmula de pesos de la app es la de AWQ, con tablas en 16 bits);
+- tasas de prefill medidas, incluidas las de Apple y la DGX Spark, que hoy no tienen TFLOPS en `gpus.json` (la herramienta contesta «Sin pico publicado»). Referencia, llama.cpp #4167 con Llama 2 7B Q4_0 **[web]**: M5 Ultra 179 tok/s y 4,945 de prefill; M4 Max 83 y 886; RTX 4090 186 y 11,993;
+- potencia de sistema recomendada por NVIDIA para cada tarjeta de consumo.
+
+## 4. El motor
+
+Dos capas, probadas en node:
+
+```
+estado (piezas + controles + carga)
+   ├─ estatico(estado)        → telemetría de estado estable (las calculadoras)
+   └─ paso(estado, dt, rng)   → lo que cambia con el tiempo
+                                        ↓
+              flujo vivo, pantalla, banco 3D, metas, fallas
+```
+
+**La capa estática no reescribe ninguna fórmula.** Hoy las fórmulas son texto dentro de cada JSON de `content/calculadoras/`, y la de los pesos está copiada en 4 calculadoras **[repo]**. El motor evalúa esas mismas specs con `evaluar()` (de `tools/calculadora.mjs`) y un adaptador de nombres. Si una fórmula cambia en la calculadora, cambia en el simulador.
+
+**La capa con tiempo** cubre solo cinco procesos: la cola, la carga de pesos, la temperatura, la batería del UPS y el interruptor. Es determinista, con semilla, y tiene reloj con pausa y ×1, ×10, ×600. Las metas tienen memoria (se cumplen y se quedan) y hay metas por evento («provoca el apagón», «apaga bien antes de que se acabe la batería»).
+
+Tres modelos nuevos que no deben ser lineales:
+
+- **Calor**: la lección del cuarto dice que los 5.5 °C por minuto son la cota de «solo el aire» y que lo real «solo se sabe midiendo» **[repo]**. Se muestra una banda, no un reloj exacto.
+- **UPS**: la tabla de autonomía del fabricante.
+- **Interruptor**: la curva de disparo, no un umbral instantáneo.
+
+**El p95 nunca sale de la animación.** La propia app dice que el p95 de 60 preguntas no separa dos repartos **[repo]**. Se corre aparte una tanda de 200,000 llegadas, como en la lección, y se rotula así.
+
+**Ya hay tres modelos del mismo servidor** con números distintos **[repo]**:
+
+- la herramienta de sizing: TTFT 2.38 s sin cola;
+- la simulación en Python de `requisitos-hardware.md` (`random.Random(7)`): p95 de 4.24, 3.28, 2.38 y 2.38 s según el reparto;
+- `apps/taller-ai/kits/ia-privada-vllm/mundo/vllm_dojo.py` (577 líneas: batching continuo, prefill por pedazos, bloques de KV, preemption): ≈ 2.1 s sola y p95 ≈ 3.9 s.
+
+El simulador no inventa un cuarto. Porta la cola de la lección y el paso de `vllm_dojo.py`. JavaScript no reproduce la secuencia de azar de Python, así que o se porta el generador, o se acepta una tolerancia y se dice.
+
+**Valores esperados:** `content/banco/esperados.json`, con valor y tolerancia, probado en node contra las calculadoras y contra el motor. Ejemplos: 19.32 GB, 2.38 s, 1.724 s, 20.7 A, 3,290 VA, 10,236 BTU/h, la tabla del p95. Hoy IA Privada no tiene ninguna prueba numérica: `check.mjs` revisa el navegador (anchos, tema, sin conexión), no valores **[repo]**.
+
+**Reparto con el Dojo:** el simulador rompe hardware que no tienes; el Dojo rompe software de verdad. Las 8 estaciones de IA Privada traen 6 fallas cada una en su `romper.py`, con síntoma, historia y explicación **[repo]**. Cada reto enlaza su estación en vez de repetir sus fallas.
+
+**Primero el 2D.** La regla de la casa es que «la página se ve completa sin JavaScript» **[repo, `apps/trueml/README.md`]**. El build deja el texto, las metas, las cuentas iniciales y un **SVG del estado inicial**. Ese SVG sirve también sin WebGL, con movimiento reducido y como imagen para compartir. La vista de flujo vivo parte de `apps/ml-system-design/js/ui/diagram.js` (1,069 líneas, IA Privada ya lo copia), que trae recorridos, tema, lista accesible y movimiento reducido; le faltan fichas que viajen por las aristas y estado vivo por nodo.
+
+## 5. Decisiones técnicas
+
+- **three empaquetado y fijado.** La 0.170.0 trae `three.module.min.js` de 692 KB; la 0.187.0 ya no trae minificados (`three.core.js` 1.47 MB + `three.module.js` 0.66 MB) **[web, jsDelivr]**. IA Privada se despliega con `installCommand: ""` **[repo]**. Así que se empaqueta y minifica una vez en local, solo con lo que se usa, y se guarda en `vendor/` con versión y hash.
+- **Service worker:** hoy `addAll(CORE)` guarda todo al instalar y lo vuelve a bajar en cada deploy **[repo]**. three va en su propia caché, con la versión como llave, y se guarda al primer uso del simulador.
+- **Una página estática por reto**, no `?leccion=`. El estado va en la URL, validado por el build como ya se validan los enlaces a herramientas.
+- **Bancos contra retos:** el banco es una plantilla de escena en código (≈ 6 en total); el reto son datos (cámara, piezas visibles, controles, metas, fallas, textos).
+- **Celular:** el límite es la legibilidad, no los fps.
+  - Cámara fija por reto, con botones frente / atrás / arriba.
+  - Sin órbita libre al tacto, que roba el scroll de la página.
+  - Dibujar solo cuando algo cambia y pausar fuera de pantalla.
+  - Piezas repetidas con instancias; sin sombras suaves en tiempo real.
+- **Accesibilidad:** la pestaña Piezas como texto vivo, botones reales, nunca solo color, todo con teclado.
+- **Pruebas:** el motor en node contra `esperados.json`. La escena con fotos automáticas: hay precedente en `apps/video-portada/personaje/foto.mjs` y en `browser-check.mjs --shot`. Una hoja con 6–8 estados por reto ahorra capturas.
+- **Bloques `:::banco` dentro de las lecciones y los casos**, donde hoy hay un diagrama estático, más una galería en orden de escalera. Así no nace un segundo temario paralelo.
+- **Español e inglés desde los datos.** Es la pieza de TrueML con menos texto y más alcance; 120 V y 15 A en Estados Unidos es el mismo problema.
+- **Extras:** «mide tu máquina» (escribes tus tok/s y el simulador calcula tu eficiencia) y el sonido de los ventiladores, opcional.
+
+## 6. Fases
+
+| Fase | Qué | Termina con |
+|---|---|---|
+| 1 | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D |
+| 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
+| 3 | El servidor del despacho completo | Sus retos en vivo |
+| 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
+| 5 | Tu compu y la memoria unificada, junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
+| 6 | La workstation y la visita a la escala | La escalera completa |
+| 7 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas |
+
+Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
+
+**Criterios para seguir después de la fase 2:**
+
+- Los valores esperados coinciden, de forma automática.
+- En un Android de gama media (no el iPhone): primer cuadro en < 3 s, ≥ 30 fps, y banco, controles y telemetría visibles sin deslizar a 375 × 667.
+- Tres personas que no leyeron la lección contestan después, sin el simulador, tres preguntas: por qué 220 V, por qué falla la redundancia, por qué 2.38 s con el servidor vacío. Se compara con tres que usaron solo la versión 2D. Si el 3D no gana, el 3D se queda solo en los retos físicos. Los alumnos del curso de la universidad pueden ser estos probadores.
+- El segundo reto cuesta menos de la cuarta parte del primero. Eso prueba que los retos son datos.
+- Se anota el costo medido de las dos fases y se replanea.
+
+**Proceso por fase:** no es el de las lecciones de IA Privada, porque aquí el texto es corto y lo caro es el código y las vueltas de captura.
+
+- Sesión nueva de Claude Code por fase.
+- Cada pieza 3D se hace con el escalón que la usa, no en una biblioteca previa. Cada pieza lleva una ficha (medidas, estados, colores, anclas) para que subagentes la hagan en paralelo y revisen su propia foto.
+- Tope de iteración visual por pieza.
+- Revisión de hechos con web para todo dato nuevo.
+- Se publica al terminar (merge a main + push, verificado en vivo) y se anota el costo.
+
+**Estimación** (opinión de la crítica, sin medir): las fases de código anteriores costaron 16–20 % del límite de 5 horas y 1–2 puntos semanales; con investigación, ≈ 46 % y hasta 6 **[repo]**. Las fases 1–2 juntas, 4–8 puntos semanales; cada escalón, 3–6.
+
+## 7. Ronda de Diseño: diagrama vivo, no isométrico
+
+El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
+
+Lo que la haría útil para entrevistas:
+
+- **Las preguntas de seguimiento que C01 ya tiene** («El tráfico crece 10×», «El p99 pasó de 80 a 400 ms»). Primero te comprometes con una respuesta, luego ves qué se rompe, y al final aparecen la respuesta junior contra la senior y la frase en inglés.
+- **Simulacro de incidente:** una causa escondida entre los modos de falla del caso. Solo ves las métricas por tramo y la buscas contra reloj. Da la experiencia de guardia que sin trabajo en producción no se tiene.
+- **El cuello de botella tiene que moverse.** Hace falta la capacidad por tramo, sacada de los bloques `calc` del caso: la CPU del gateway, el tensor de 602 KB en la red, el batch en la GPU.
+- **Fenómenos dinámicos que el texto explica mal:** la espera del batching contra el p99, el retraso del autoscaler y el arranque en frío, los reintentos que amplifican la carga, el canary con rollback.
+
+**Cuándo:** el prototipo de C01 puede ir en cuanto exista el motor (después de la fase 1), antes de cualquier escalón 3D, calibrado con las mediciones del tronco C01 del Dojo. Si funciona, un plan aparte para los 15 casos, y el motor se mueve a `apps/trueml/` para que ambas apps lo compartan.
+
+## 8. Riesgos
+
+- **La legibilidad a 375 px**: un rack con UPS, PDU, switch y NAS no cabe en 375 × 260. Cámara por reto y una sola capa a la vez.
+- **Modelos que enseñan algo falso**: los nuevos (calor, breaker, UPS, carga de pesos) se dicen como simplificación, con banda, y se calibran contra datos publicados.
+- **Datos que envejecen**: precios y generaciones de GPU cambian cada pocos meses. Todo dato lleva fecha y se nombra la generación.
+- **Que se vuelva un juguete**: cada reto termina en una cuenta y en una conclusión que sirve para decidir hardware.
+- **Seguridad**: cada reto eléctrico avisa que la instalación la hace un electricista certificado.
+- **Experiencia cero en 3D interactivo**: por eso el 3D llega en la fase 2 y con criterios para pararlo.
+
+## 9. Qué se reutiliza
+
+- Las calculadoras de IA Privada (como specs, evaluadas por el motor), `gpus.json`, `equipos.json` y las fichas de los 6 casos.
+- `vllm_dojo.py`, la simulación de `requisitos-hardware.md` y los `romper.py` del Dojo.
+- `diagram.js` de la Ronda para el flujo vivo.
+- El diseño de la Dojo (`apps/trueml/`: tokens, logo, barra, botones).
+- El glosario compartido: cada término enlaza el de IA Privada o Sensei, sin repetir definiciones.
+- El build, el `check.mjs` y el `browser-check.mjs --shot`.
+
+## 10. Decisiones abiertas (del usuario)
+
+1. **Dónde vive:** una sección dentro de IA Privada (`ia.trueml.app/<nombre>/`, recomendado: comparte datos, fórmulas, glosario y build) o una app aparte con su subdominio.
+2. **Nombre:** evitar «Banco» solo, que junto al caso de la financiera se lee como institución. Ideas: «El Rack», «Taller de fierros», «Arma tu servidor».
+3. **Tu RTX 2060:** ¿es la de laptop o la de escritorio, cuánta VRAM tiene, y harás la sesión de medición en la fase 5? Sirve también para las estaciones 3, 7 y 8 del Dojo que siguen pendientes.
+4. **Público e idioma:** ¿el inglés entra (fase 7) o se queda en español?
+5. **Curso de la universidad:** ¿se usa en el curso, y tus alumnos pueden ser los probadores de la fase 2?
+6. **Alcance:** la escalera completa o parar en el primer corte (fase 4).
+7. **La Ronda:** el prototipo de C01 después de la fase 1, o hasta terminar el simulador.
