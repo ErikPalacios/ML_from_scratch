@@ -1,0 +1,2104 @@
+{
+  "nota": "Datos de GPUs para Sensei (lección maquinas) y las calculadoras de IA Privada. Especificaciones de la hoja de datos del fabricante; precios on-demand por hora, en US$, sin impuestos; 'compra_usd' es un precio de compra de referencia por tarjeta o equipo (detalle, fecha y fuente en 'compra_detalle'; en las SXM es el precio de un servidor de 8 GPUs entre 8, con todo el servidor incluido). Los precios cambian: cada uno trae su fecha y fuente. Cómputo en TFLOPS/TOPS DENSOS (sin sparsity); donde el fabricante publica 'con sparsity' se dividió entre 2 y se dice en notas. GB = 10^9 bytes en VRAM y ancho de banda; las GiB de RAM de AWS/Azure son 2^30. 'anio' = año del anuncio oficial del fabricante (no el de las primeras entregas). Equipos de memoria unificada (Apple, DGX Spark): 'vram_gb' es toda su memoria, compartida con la CPU. Servidores completos con precio: equipos.json, al lado.",
+  "actualizado": "2026-11-25",
+  "moneda": "USD",
+  "horas_mes": 730,
+  "gpus": [
+    {
+      "id": "t4",
+      "nombre": "NVIDIA T4",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Turing",
+      "anio": 2018,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (bajo perfil, 1 ranura)",
+      "vram_gb": 16,
+      "memoria": "GDDR6",
+      "ancho_banda_gbs": 320,
+      "potencia_w": 70,
+      "fp16_tflops_denso": 65,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": 130,
+      "bf16": false,
+      "fp8": false,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen3 x16",
+      "notas": "NVIDIA publica 'Mixed Precision (FP16/FP32) 65 TFLOPS' e INT8 130 TOPS sin sparsity (Turing no tiene sparsity 2:4): ya es denso. Ancho de banda publicado como '320+ GB/s'. Sin BF16 ni FP8 (Turing).",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/tesla-t4/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g4dn.xlarge",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 16,
+          "region": "us-east-1",
+          "usd_hora_instancia": 0.526,
+          "usd_gpu_hora": 0.526,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g4dn.12xlarge",
+          "gpus": 4,
+          "vcpu": 48,
+          "ram_gib": 192,
+          "region": "us-east-1",
+          "usd_hora_instancia": 3.912,
+          "usd_gpu_hora": 0.978,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "NC4as_T4_v3",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 28,
+          "region": "eastus",
+          "usd_hora_instancia": 0.526,
+          "usd_gpu_hora": 0.526,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_NC4as_T4_v3'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Revisado en la API el 2026-11-13: Linux on-demand US$0.526 desde 2021-11-01. Coincide con la g4dn.xlarge de AWS: es real, no un error de copia."
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "GPU T4 adjunta a una VM N1 (la VM se cobra aparte)",
+          "gpus": 1,
+          "vcpu": null,
+          "ram_gib": null,
+          "region": "us-central1",
+          "usd_hora_instancia": null,
+          "usd_gpu_hora": 0.35,
+          "gpu_cobrada_aparte": true,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/gpus-pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Solo el precio de la GPU (US$0.35/h); la VM N1 que la hospeda se suma. No verifiqué el precio de esa VM."
+        }
+      ],
+      "compra_usd": 1920,
+      "compra_detalle": {
+        "descripcion": "Solo reacondicionada (refurbished): IT Creations pide cotización y su dato estructurado dice US$1,920 (modelo PNY/NVIDIA) y US$2,098.50 (versión HP). Newegg y otras tiendas bloquearon la descarga hoy, así que no verifiqué precios nuevos; una búsqueda sugería ≈ US$900 en Newegg, sin confirmar. La T4 es de 2018: ya no se fabrica y casi todo lo que se vende es de segunda mano.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/123397",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://www.itcreations.com/product/125283",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "l4",
+      "nombre": "NVIDIA L4",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ada Lovelace",
+      "anio": 2023,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (bajo perfil, 1 ranura)",
+      "vram_gb": 24,
+      "memoria": "GDDR6",
+      "ancho_banda_gbs": 300,
+      "potencia_w": 72,
+      "fp16_tflops_denso": 121,
+      "fp8_tflops_denso": 242,
+      "int8_tops_denso": 242,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen4 x16, 64 GB/s",
+      "notas": "La página de NVIDIA publica FP16/BF16 242 TFLOPS, FP8 485 y INT8 485 'con sparsity' (asterisco): denso = la mitad (121 / 242.5 / 242.5). Sin MIG ni NVLink.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/l4/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g6.xlarge",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 16,
+          "region": "us-east-1",
+          "usd_hora_instancia": 0.8048,
+          "usd_gpu_hora": 0.8048,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g6.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 768,
+          "region": "us-east-1",
+          "usd_hora_instancia": 13.3504,
+          "usd_gpu_hora": 1.6688,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "g2-standard-4",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 16,
+          "region": "us-central1",
+          "usd_hora_instancia": 0.706832276,
+          "usd_gpu_hora": 0.7068,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "GPU incluida en el precio de la máquina (familia G2)."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod L4 (1 GPU)",
+          "gpus": 1,
+          "vcpu": 12,
+          "ram_gb": 50,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 0.69,
+          "usd_gpu_hora": 0.69,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$0.44/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 0.44
+        }
+      ],
+      "compra_usd": 3624,
+      "compra_detalle": {
+        "descripcion": "Sin listado de tienda grande verificable (CDW y Newegg bloquearon la descarga). Referencia: promedio de los 3 listados más baratos de eBay por día en nov-2026 según GPU Poet = US$3,624 (rango diario 3,189-3,970; mezcla nuevas y usadas); GPU Poet estima un MSRP de ≈ US$7,000 'según listas de OEM' (NVIDIA no publica precio). Precio de mercado secundario, volátil.",
+        "fuente": {
+          "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-l4",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "id": "a10g",
+      "nombre": "NVIDIA A10G (AWS)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ampere",
+      "anio": 2021,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (2 ranuras, variante para AWS)",
+      "vram_gb": 24,
+      "memoria": "GDDR6",
+      "ancho_banda_gbs": 600,
+      "potencia_w": 300,
+      "fp16_tflops_denso": 70,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": 140,
+      "bf16": true,
+      "fp8": false,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen4",
+      "notas": "NVIDIA no publica hoja de datos de la A10G (solo de la A10: 125 TFLOPS FP16 denso, 150 W). Los 24 GB los confirma AWS; ancho de banda, 70 TFLOPS, 140 TOPS y 300 W salen de un blog técnico de Baseten (secundaria, nov-2023). No confundir con la A10: mismo ancho de banda, mucho menos cómputo tensor.",
+      "fuente": {
+        "url": "https://baseten.co/blog/nvidia-a10-vs-a10g-for-ml-model-inference",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "secundaria"
+      },
+      "fuente_vram": {
+        "url": "https://aws.amazon.com/ec2/instance-types/g5/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g5.xlarge",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 16,
+          "region": "us-east-1",
+          "usd_hora_instancia": 1.006,
+          "usd_gpu_hora": 1.006,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g5.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 768,
+          "region": "us-east-1",
+          "usd_hora_instancia": 16.288,
+          "usd_gpu_hora": 2.036,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        }
+      ],
+      "compra_usd": null,
+      "compra_detalle": {
+        "descripcion": "La A10G es una variante exclusiva de AWS (instancias G5): no se vende como tarjeta suelta. Para compra, la GPU comparable es la A10 (no incluida en gpus.json).",
+        "fuente": null
+      }
+    },
+    {
+      "id": "l40s",
+      "nombre": "NVIDIA L40S",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ada Lovelace",
+      "anio": 2023,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (2 ranuras, pasiva)",
+      "vram_gb": 48,
+      "memoria": "GDDR6 con ECC",
+      "ancho_banda_gbs": 864,
+      "potencia_w": 350,
+      "fp16_tflops_denso": 362.05,
+      "fp8_tflops_denso": 733,
+      "int8_tops_denso": 733,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen4 x16, 64 GB/s bidireccional; sin NVLink",
+      "notas": "La página de NVIDIA (revisada 2026-11-13) publica las dos cifras: FP16 y BF16 362.05 | 733 con sparsity; FP8, INT8 e INT4 733 | 1,466 con sparsity. Densos: FP16 362.05 (no 366.5: el denso publicado no es exactamente la mitad), FP8 733, INT8 733. Sin MIG. Nube en México: la lista oficial de precios de EC2 de la región mx-central-1 (publicada 2026-11-24, consultada 2026-11-27) no trae ninguna instancia con GPU; las filas de nube de abajo son de us-east-1 (rentar ahí es procesar fuera de México).",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/l40s/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g6e.xlarge",
+          "gpus": 1,
+          "vcpu": 4,
+          "ram_gib": 32,
+          "region": "us-east-1",
+          "usd_hora_instancia": 1.861,
+          "usd_gpu_hora": 1.861,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g6e.12xlarge",
+          "gpus": 4,
+          "vcpu": 48,
+          "ram_gib": 384,
+          "region": "us-east-1",
+          "usd_hora_instancia": 10.49264,
+          "usd_gpu_hora": 2.6232,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "g6e.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 1536,
+          "region": "us-east-1",
+          "usd_hora_instancia": 30.13118,
+          "usd_gpu_hora": 3.7664,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod L40S (1 GPU)",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gb": 94,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 1.09,
+          "usd_gpu_hora": 1.09,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$0.79/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 0.79
+        }
+      ],
+      "compra_usd": 9005,
+      "compra_detalle": {
+        "descripcion": "Nueva en empaque OEM (new bulk), PCIe 4.0: US$9,005.40 en IT Creations (dato estructurado; la página pide cotización). Otros precios vistos hoy: reacondicionada US$6,420 (HP) y US$11,995; promedio eBay de los 3 más baratos por día US$7,572 (rango 7,082-8,516, GPU Poet); integrador Exxact cobra +US$8,910 por L40S sobre el chasis base 4U (configurador). Rango razonable: US$7,500-12,000.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/161803",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://www.itcreations.com/product/150916",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://www.itcreations.com/product/146130",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-l40s",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://configurator.exxactcorp.com/configure/TS4-115581668",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a100-40gb",
+      "nombre": "NVIDIA A100 40 GB (SXM4)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ampere",
+      "anio": 2020,
+      "segmento": "centro-de-datos",
+      "formato": "SXM4 (también hay PCIe de 40 GB)",
+      "vram_gb": 40,
+      "memoria": "HBM2",
+      "ancho_banda_gbs": 1555,
+      "potencia_w": 400,
+      "fp16_tflops_denso": 312,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": 624,
+      "bf16": true,
+      "fp8": false,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "NVLink 3, 600 GB/s (SXM); PCIe Gen4 64 GB/s",
+      "notas": "Hoja de datos de NVIDIA: FP16/BF16 312 TFLOPS denso (624 con sparsity); TDP 250 W en PCIe y 400 W en SXM; MIG hasta 7 instancias de 5 GB. Sin FP8.",
+      "fuente": {
+        "url": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p4d.24xlarge",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1152,
+          "region": "us-east-1",
+          "usd_hora_instancia": 21.957642,
+          "usd_gpu_hora": 2.7447,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "ND96asr_v4",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 900,
+          "region": "eastus",
+          "usd_hora_instancia": 27.197,
+          "usd_gpu_hora": 3.3996,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_ND96asr_v4'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a2-highgpu-1g",
+          "gpus": 1,
+          "vcpu": 12,
+          "ram_gib": 85,
+          "region": "us-central1",
+          "usd_hora_instancia": 3.673385,
+          "usd_gpu_hora": 3.6734,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Revisado en la página el 2026-11-13: US$3.673385/h en us-central1. Casi idéntico al NC24ads_A100_v4 de Azure (3.673, A100 80 GB PCIe): coincidencia real."
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a2-highgpu-8g",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 680,
+          "region": "us-central1",
+          "usd_hora_instancia": 29.38708,
+          "usd_gpu_hora": 3.6734,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        }
+      ],
+      "compra_usd": 12450,
+      "compra_detalle": {
+        "descripcion": "Solo se encontró la versión PCIe de 40 GB (la SXM4 solo viene en baseboards HGX): US$12,450 en IT Creations, tanto 'new bulk' como reacondicionada (dato estructurado; la página pide cotización). Tarjeta de 2020, ya sin producción: inventario sobrante.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/132515",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://www.itcreations.com/product/132516",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a100-80gb",
+      "nombre": "NVIDIA A100 80 GB (SXM4)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ampere",
+      "anio": 2020,
+      "segmento": "centro-de-datos",
+      "formato": "SXM4 (también hay PCIe de 80 GB, 300 W, 1,935 GB/s)",
+      "vram_gb": 80,
+      "memoria": "HBM2e",
+      "ancho_banda_gbs": 2039,
+      "potencia_w": 400,
+      "fp16_tflops_denso": 312,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": 624,
+      "bf16": true,
+      "fp8": false,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "NVLink 3, 600 GB/s (SXM); PCIe Gen4 64 GB/s",
+      "notas": "Hoja de NVIDIA: igual cómputo que la de 40 GB; la versión SXM sube a 2,039 GB/s y la PCIe es 1,935 GB/s. MIG hasta 7 de 10 GB. TDP 400 W (HGX con refrigeración a medida: hasta 500 W). Azure NC A100 v4 usa la PCIe de 80 GB.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/a100/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p4de.24xlarge",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1152,
+          "region": "us-east-1",
+          "usd_hora_instancia": 27.44705,
+          "usd_gpu_hora": 3.4309,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "ND96amsr_A100_v4",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1900,
+          "region": "eastus",
+          "usd_hora_instancia": 32.77,
+          "usd_gpu_hora": 4.0963,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_ND96amsr_A100_v4'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "NC24ads_A100_v4",
+          "gpus": 1,
+          "vcpu": 24,
+          "ram_gib": 220,
+          "region": "eastus",
+          "usd_hora_instancia": 3.673,
+          "usd_gpu_hora": 3.673,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_NC24ads_A100_v4'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Esta instancia trae la A100 80 GB en formato PCIe. Revisado en la API el 2026-11-13: Linux on-demand US$3.673 desde 2022-06-01. Coincide casi exacto con la a2-highgpu-1g de Google (3.673385, A100 de 40 GB): es real."
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a2-ultragpu-1g",
+          "gpus": 1,
+          "vcpu": 12,
+          "ram_gb": 170,
+          "region": "us-central1",
+          "usd_hora_instancia": 5.06879789,
+          "usd_gpu_hora": 5.0688,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Memoria listada como 170 GB (la página usa GB, no GiB)."
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a2-ultragpu-8g",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gb": 1360,
+          "region": "us-central1",
+          "usd_hora_instancia": 40.550383123,
+          "usd_gpu_hora": 5.0688,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Memoria listada como 1,360 GB."
+        },
+        {
+          "proveedor": "Lambda",
+          "tipo": "neocloud",
+          "instancia": "8x HGX A100 80 GB",
+          "gpus": 8,
+          "vcpu": 240,
+          "ram_gib": 1800,
+          "region": "varias",
+          "usd_hora_instancia": 25.52,
+          "usd_gpu_hora": 3.19,
+          "gpu_cobrada_aparte": false,
+          "vigente_desde": "2026-11-16",
+          "fuente": {
+            "url": "https://lambda.com/instances",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "La página publica estos precios por GPU-hora 'a partir del 16-nov-2026 00:00 UTC'; hasta entonces el precio vigente solo se ve con sesión iniciada. Más impuestos. lambda.ai redirige a lambda.com (revisado 2026-11-13; el aviso de vigencia sigue igual)."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod A100 SXM 80 GB (1 GPU)",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gb": 125,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 2.19,
+          "usd_gpu_hora": 2.19,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$1.39/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 1.39
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod A100 PCIe 80 GB (1 GPU)",
+          "gpus": 1,
+          "vcpu": 8,
+          "ram_gb": 117,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 2.09,
+          "usd_gpu_hora": 2.09,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$1.19/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 1.19
+        }
+      ],
+      "compra_usd": 24990,
+      "compra_detalle": {
+        "descripcion": "Versión PCIe de 80 GB (la SXM4 no se vende suelta). IT Creations: US$24,990 nueva en bulk (699-21001-0230-601), US$29,500 nueva en bulk (otro SKU), US$28,995 reacondicionada, US$25,950 usada (datos estructurados; piden cotización). Rango visto: US$24,990-29,500. Producto descontinuado: el precio de mercado depende del inventario.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/156768",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://www.itcreations.com/product/132309",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://www.itcreations.com/product/132310",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://www.itcreations.com/product/132311",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h100-sxm",
+      "nombre": "NVIDIA H100 SXM",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Hopper",
+      "anio": 2022,
+      "segmento": "centro-de-datos",
+      "formato": "SXM5",
+      "vram_gb": 80,
+      "memoria": "HBM3",
+      "ancho_banda_gbs": 3350,
+      "potencia_w": 700,
+      "fp16_tflops_denso": 989.5,
+      "fp8_tflops_denso": 1979,
+      "int8_tops_denso": 1979,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "NVLink 4, 900 GB/s; PCIe Gen5 128 GB/s",
+      "notas": "La página de NVIDIA publica FP16/BF16 1,979, FP8 3,958 e INT8 3,958 'con sparsity'; denso = la mitad. TDP hasta 700 W (configurable). MIG hasta 7 de 10 GB.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/h100/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p5.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 2048,
+          "region": "us-east-1",
+          "usd_hora_instancia": 55.04,
+          "usd_gpu_hora": 6.88,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p5.4xlarge",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gib": 256,
+          "region": "us-east-1",
+          "usd_hora_instancia": 6.88,
+          "usd_gpu_hora": 6.88,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "ND96isr_H100_v5",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1900,
+          "region": "eastus",
+          "usd_hora_instancia": 98.32,
+          "usd_gpu_hora": 12.29,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_ND96isr_H100_v5'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a3-highgpu-8g",
+          "gpus": 8,
+          "vcpu": 208,
+          "ram_gb": 1871,
+          "region": "us-central1",
+          "usd_hora_instancia": 88.49,
+          "usd_gpu_hora": 11.0612,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Memoria listada como 1,871 GB."
+        },
+        {
+          "proveedor": "Lambda",
+          "tipo": "neocloud",
+          "instancia": "8x HGX H100",
+          "gpus": 8,
+          "vcpu": 208,
+          "ram_gib": 1800,
+          "region": "varias",
+          "usd_hora_instancia": 36.72,
+          "usd_gpu_hora": 4.59,
+          "gpu_cobrada_aparte": false,
+          "vigente_desde": "2026-11-16",
+          "fuente": {
+            "url": "https://lambda.com/instances",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "La página publica estos precios por GPU-hora 'a partir del 16-nov-2026 00:00 UTC'; hasta entonces el precio vigente solo se ve con sesión iniciada. Más impuestos. lambda.ai redirige a lambda.com (revisado 2026-11-13; el aviso de vigencia sigue igual)."
+        },
+        {
+          "proveedor": "Lambda",
+          "tipo": "neocloud",
+          "instancia": "1x H100 SXM",
+          "gpus": 1,
+          "vcpu": 26,
+          "ram_gib": 225,
+          "region": "varias",
+          "usd_hora_instancia": 4.89,
+          "usd_gpu_hora": 4.89,
+          "gpu_cobrada_aparte": false,
+          "vigente_desde": "2026-11-16",
+          "fuente": {
+            "url": "https://lambda.com/instances",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "La página publica estos precios por GPU-hora 'a partir del 16-nov-2026 00:00 UTC'; hasta entonces el precio vigente solo se ve con sesión iniciada. Más impuestos. lambda.ai redirige a lambda.com (revisado 2026-11-13; el aviso de vigencia sigue igual)."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod H100 SXM (1 GPU)",
+          "gpus": 1,
+          "vcpu": 20,
+          "ram_gb": 125,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 4.39,
+          "usd_gpu_hora": 4.39,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$2.69/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 2.69
+        }
+      ],
+      "compra_usd": 38269,
+      "compra_detalle": {
+        "descripcion": "No se vende suelta: la SXM5 viene en la baseboard HGX de 8 GPUs. Precio IMPLÍCITO por GPU = US$306,152 / 8 = US$38,269, tomado del servidor Exxact TensorEX 6U con 8× H100 SXM (configurador, nivel Essential, con 2× Xeon Platinum 8558P y 1.5 TB de RAM). Es un TECHO: incluye CPUs, memoria, NVSwitch, chasis y fuentes. Sin impuestos.",
+        "fuente": {
+          "url": "https://configurator.exxactcorp.com/configure/TS4-155878578",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "id": "h100-nvl",
+      "nombre": "NVIDIA H100 NVL",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Hopper",
+      "anio": 2023,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (2 ranuras), se vende en pares con puente NVLink",
+      "vram_gb": 94,
+      "memoria": "HBM3",
+      "ancho_banda_gbs": 3900,
+      "potencia_w": 400,
+      "fp16_tflops_denso": 835.5,
+      "fp8_tflops_denso": 1670.5,
+      "int8_tops_denso": 1670.5,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "NVLink por puente, 600 GB/s; PCIe Gen5 128 GB/s",
+      "notas": "Es la H100 'PCIe' vigente en la página de NVIDIA (94 GB, 3.9 TB/s); TDP 350-400 W configurable; sparsity: la página publica 1,671 / 3,341 / 3,341 y el denso es la mitad. MIG hasta 7 de 12 GB. Azure NC H100 v5 y RunPod 'H100 NVL' usan esta.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/h100/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "NC40ads_H100_v5",
+          "gpus": 1,
+          "vcpu": 40,
+          "ram_gib": 320,
+          "region": "eastus",
+          "usd_hora_instancia": 6.98,
+          "usd_gpu_hora": 6.98,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_NC40ads_H100_v5'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "NC80adis_H100_v5",
+          "gpus": 2,
+          "vcpu": 80,
+          "ram_gib": 640,
+          "region": "eastus",
+          "usd_hora_instancia": 13.96,
+          "usd_gpu_hora": 6.98,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus' and armSkuName eq 'Standard_NC80adis_H100_v5'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod H100 NVL (1 GPU)",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gb": 94,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 3.19,
+          "usd_gpu_hora": 3.19,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$2.59/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 2.59
+        }
+      ],
+      "compra_usd": 59500,
+      "compra_detalle": {
+        "descripcion": "Una tarjeta H100 NVL de 94 GB 'new bulk' en IT Creations: US$59,500 (dato estructurado; pide cotización); un listado relacionado mostraba US$59,450. Precio de revendedor, probablemente muy por encima de lo que pagaría un cliente OEM; NVIDIA no publica lista.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/146335",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "id": "h100-pcie",
+      "nombre": "NVIDIA H100 PCIe (80 GB)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Hopper",
+      "anio": 2022,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe (2 ranuras)",
+      "vram_gb": 80,
+      "memoria": "HBM2e",
+      "ancho_banda_gbs": 2000,
+      "potencia_w": 350,
+      "fp16_tflops_denso": 756.5,
+      "fp8_tflops_denso": 1513,
+      "int8_tops_denso": 1513,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "PCIe Gen5; puentes NVLink",
+      "notas": "Salió de la página actual de NVIDIA (la reemplazó la NVL). Memoria, ancho de banda 2,000 GB/s, 350 W y MIG vienen del product brief PB-11133-001 (nov-2022); ese documento no trae TFLOPS, así que van en null. Se sigue rentando (Lambda, RunPod). fp16_tflops_denso = 756.5: Hoja de datos de NVIDIA H100 (copia distribuida por PNY, 3 páginas): FP16/BF16 Tensor Core = 1,513 TFLOPS con asterisco (con sparsity). Denso = 1,513 / 2 = 756.5. (fuente: https://www.pny.com/file%20library/company/support/product%20brochures/nvidia%20data%20center%20gpus/nvidia-h100-datasheet.pdf, consultado 2026-11-25). fp8_tflops_denso = 1513: Misma hoja: FP8 Tensor Core = 3,026 TFLOPS con sparsity; denso = 3,026 / 2 = 1,513. (INT8 también 3,026 con sparsity → 1,513 TOPS densos.) (fuente: https://www.pny.com/file%20library/company/support/product%20brochures/nvidia%20data%20center%20gpus/nvidia-h100-datasheet.pdf, consultado 2026-11-25). int8_tops_denso = 1513: Misma hoja: INT8 Tensor Core = 3,026 TOPS con sparsity; denso = 1,513. (fuente: https://www.pny.com/file%20library/company/support/product%20brochures/nvidia%20data%20center%20gpus/nvidia-h100-datasheet.pdf, consultado 2026-11-25).",
+      "fuente": {
+        "url": "https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/data-center/h100/PB-11133-001_v01.pdf",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "Lambda",
+          "tipo": "neocloud",
+          "instancia": "1x H100 PCIe",
+          "gpus": 1,
+          "vcpu": 26,
+          "ram_gib": 225,
+          "region": "varias",
+          "usd_hora_instancia": 3.79,
+          "usd_gpu_hora": 3.79,
+          "gpu_cobrada_aparte": false,
+          "vigente_desde": "2026-11-16",
+          "fuente": {
+            "url": "https://lambda.com/instances",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "La página publica estos precios por GPU-hora 'a partir del 16-nov-2026 00:00 UTC'; hasta entonces el precio vigente solo se ve con sesión iniciada. Más impuestos. lambda.ai redirige a lambda.com (revisado 2026-11-13; el aviso de vigencia sigue igual)."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod H100 PCIe (1 GPU)",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gb": 188,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 2.89,
+          "usd_gpu_hora": 2.89,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$1.99/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 1.99
+        }
+      ],
+      "compra_usd": 28995,
+      "compra_detalle": {
+        "descripcion": "H100 PCIe 80 GB 'new bulk': US$28,995 en IT Creations (dato estructurado; pide cotización). Supermicro Store muestra un precio original de US$27,295.40 con la etiqueta 'agotado'. GPU Poet: promedio de los 3 listados más baratos de eBay US$38,777 (rango 35,545-40,070). Rango visto: US$27,000-39,000.",
+        "fuente": {
+          "url": "https://www.itcreations.com/product/141629",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://store.supermicro.com/us_en/supermicro-nvidia-h100-pcie-gen-5-0-x16-graphics-card-gpu-nvh100-80.html",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-h100-pcie",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h200",
+      "nombre": "NVIDIA H200 SXM",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Hopper",
+      "anio": 2023,
+      "segmento": "centro-de-datos",
+      "formato": "SXM5",
+      "vram_gb": 141,
+      "memoria": "HBM3e",
+      "ancho_banda_gbs": 4800,
+      "potencia_w": 700,
+      "fp16_tflops_denso": 989.5,
+      "fp8_tflops_denso": 1979,
+      "int8_tops_denso": 1979,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 7,
+      "interconexion": "NVLink 4, 900 GB/s; PCIe Gen5 128 GB/s",
+      "notas": "Mismo cómputo que la H100 SXM con más memoria y ancho de banda. La página marca 1,979 / 3,958 'con sparsity'. MIG hasta 7 de 18 GB. Existe la H200 NVL (PCIe, hasta 600 W, 1,671 FP16 con sparsity), no incluida. El cómputo de la H200 se ve igual que el de la H100: el cambio es memoria. Año: NVIDIA la anunció el 13-nov-2023 (SC23); los sistemas con H200 se entregaron desde 2024 (comunicado 'NVIDIA Supercharges Hopper', nasdaq.com/press-release/nvidia-supercharges-hopper-the-worlds-leading-ai-computing-platform-2023-11-13; revisado 2026-11-13).",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p5en.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 2048,
+          "region": "us-east-1",
+          "usd_hora_instancia": 63.296,
+          "usd_gpu_hora": 7.912,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "ND96isr_H200_v5",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1850,
+          "region": "eastus2",
+          "usd_hora_instancia": 84.8,
+          "usd_gpu_hora": 10.6,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus2' and armSkuName eq 'Standard_ND96isr_H200_v5'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "No está en East US en la API; precio de eastus2."
+        },
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "a3-ultragpu-8g",
+          "gpus": 8,
+          "vcpu": 224,
+          "ram_gb": 2952,
+          "region": "us-central1",
+          "usd_hora_instancia": 84.806908493,
+          "usd_gpu_hora": 10.6009,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Memoria listada como 2,952 GB. Cuesta menos por GPU que la a3-highgpu (H100) en la página de hoy."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod H200 (1 GPU)",
+          "gpus": 1,
+          "vcpu": 24,
+          "ram_gb": 276,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 5.29,
+          "usd_gpu_hora": 5.29,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$3.59/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 3.59
+        }
+      ],
+      "compra_usd": 40066,
+      "compra_detalle": {
+        "descripcion": "No se vende suelta en SXM: va en la baseboard HGX de 8 GPUs. Precio IMPLÍCITO por GPU = US$320,528.23 / 8 = US$40,066, del Supermicro SYS-821GE-TNHR (8U, 8× H200 141 GB) con precio 'desde' en la tienda de Supermicro, en stock. Es un TECHO: incluye 2 CPUs Xeon, memoria, almacenamiento y fuentes de 6× 3000 W. Sin impuestos.",
+        "fuente": {
+          "url": "https://store.supermicro.com/us_en/8u-gpu-superserver-sys-821ge-tnhr.html",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      }
+    },
+    {
+      "id": "b200",
+      "nombre": "NVIDIA B200 (HGX, SXM)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Blackwell",
+      "anio": 2024,
+      "segmento": "centro-de-datos",
+      "formato": "SXM (baseboard HGX de 8 GPUs)",
+      "vram_gb": 180,
+      "memoria": "HBM3e",
+      "ancho_banda_gbs": 8000,
+      "potencia_w": 1000,
+      "fp16_tflops_denso": 2250,
+      "fp8_tflops_denso": 4500,
+      "fp4_tflops_denso": 9000,
+      "int8_tops_denso": null,
+      "bf16": true,
+      "fp8": true,
+      "fp4": true,
+      "mig": null,
+      "interconexion": "NVLink 5, 1.8 TB/s por GPU",
+      "notas": "NVIDIA publica cifras del sistema de 8 GPUs: FP4 144 PFLOPS con sparsity | 72 densos; FP8 72 y FP16/BF16 36 PFLOPS 'con sparsity'. Por GPU y denso: FP16/BF16 36/2/8 = 2,250; FP8 4,500; FP4 9,000 TFLOPS. Memoria 1.44 TB por nodo = 180 GB/GPU (AWS la lista como 1,432 GB en total; NVIDIA en la página HGX dice '1.4 TB'); ancho de banda 'hasta 8 TB/s'; TDP configurable hasta 1,000 W. MIG no verificado.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/hgx/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        },
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        },
+        {
+          "url": "https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "nube": [
+        {
+          "proveedor": "AWS",
+          "tipo": "hiperescala",
+          "instancia": "p6-b200.48xlarge",
+          "gpus": 8,
+          "vcpu": 192,
+          "ram_gib": 2048,
+          "region": "us-east-1",
+          "usd_hora_instancia": 113.9328,
+          "usd_gpu_hora": 14.2416,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          }
+        },
+        {
+          "proveedor": "Lambda",
+          "tipo": "neocloud",
+          "instancia": "8x HGX B200",
+          "gpus": 8,
+          "vcpu": 208,
+          "ram_gib": 2900,
+          "region": "varias",
+          "usd_hora_instancia": 61.52,
+          "usd_gpu_hora": 7.69,
+          "gpu_cobrada_aparte": false,
+          "vigente_desde": "2026-11-16",
+          "fuente": {
+            "url": "https://lambda.com/instances",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "La página publica estos precios por GPU-hora 'a partir del 16-nov-2026 00:00 UTC'; hasta entonces el precio vigente solo se ve con sesión iniciada. Más impuestos. lambda.ai redirige a lambda.com (revisado 2026-11-13; el aviso de vigencia sigue igual)."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod B200 (1 GPU)",
+          "gpus": 1,
+          "vcpu": 28,
+          "ram_gb": 283,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 7.99,
+          "usd_gpu_hora": 7.99,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$5.98/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 5.98
+        }
+      ],
+      "compra_usd": 55905,
+      "nota_nube": "Google Cloud (a4-highgpu-8g, 8 x B200) no ofrece precio on-demand en la página de hoy: solo Flex-start (US$64.44/h, 8.06 por GPU), calendario, spot y compromisos. Azure no lista B200 suelta (solo GB200). Por eso no hay fila para ninguno.",
+      "compra_detalle": {
+        "descripcion": "No se vende suelta: va en la baseboard HGX B200 de 8 GPUs (180 GB c/u). Precio IMPLÍCITO por GPU = US$447,238 / 8 = US$55,905, del servidor Exxact TensorEX 8U HGX B200 con 2× AMD EPYC (configurador, nivel Essential; fuentes 12× 3002.4 W). Es un TECHO: incluye CPUs, RAM y chasis. Sin impuestos.",
+        "fuente": {
+          "url": "https://configurator.exxactcorp.com/configure/TS4-142487900",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "id": "mi300x",
+      "nombre": "AMD Instinct MI300X",
+      "fabricante": "AMD",
+      "arquitectura": "CDNA 3",
+      "anio": 2023,
+      "segmento": "centro-de-datos",
+      "formato": "OAM",
+      "vram_gb": 192,
+      "memoria": "HBM3",
+      "ancho_banda_gbs": 5300,
+      "potencia_w": 750,
+      "fp16_tflops_denso": 1300,
+      "fp8_tflops_denso": 2610,
+      "int8_tops_denso": 2600,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": null,
+      "interconexion": "Infinity Fabric: 8 enlaces de 128 GB/s; PCIe 5.0 x16",
+      "notas": "AMD publica por separado las cifras con y sin sparsity: FP16/BF16 1.3 PFLOPS denso (2.61 con sparsity), FP8 2.61 PFLOPS denso (5.22 con sparsity), INT8 2.6 POPS. 750 W es la 'Typical Board Power' pico. No tiene MIG; AMD ofrece particiones de GPU por otro mecanismo (no verificado). Ecosistema ROCm.",
+      "fuente": {
+        "url": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "Azure",
+          "tipo": "hiperescala",
+          "instancia": "ND96isr_MI300X_v5",
+          "gpus": 8,
+          "vcpu": 96,
+          "ram_gib": 1850,
+          "region": "eastus2",
+          "usd_hora_instancia": 48,
+          "usd_gpu_hora": 6,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://prices.azure.com/api/retail/prices?$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'eastus2' and armSkuName eq 'Standard_ND96isr_MI300X_v5'",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "No está en East US en la API; precio de eastus2."
+        }
+      ],
+      "compra_usd": null,
+      "compra_detalle": {
+        "descripcion": "No encontré precio de compra verificable: AMD no publica lista y las tiendas de servidores que podrían tenerlo (servermall) bloquearon la descarga. Se vende en servidores OAM de 8 GPUs por cotización.",
+        "fuente": null
+      }
+    },
+    {
+      "id": "rtx-4090",
+      "nombre": "NVIDIA GeForce RTX 4090",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ada Lovelace",
+      "anio": 2022,
+      "segmento": "workstation",
+      "formato": "PCIe (tarjeta de consumo, 3-4 ranuras)",
+      "vram_gb": 24,
+      "memoria": "GDDR6X",
+      "ancho_banda_gbs": 1008,
+      "potencia_w": 450,
+      "fp16_tflops_denso": 165.2,
+      "fp8_tflops_denso": 330.3,
+      "int8_tops_denso": 660.6,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen4 x16; sin NVLink",
+      "notas": "Whitepaper de Ada: FP16/BF16 tensor con acumulación FP32 = 165.2 TFLOPS denso (330.4 con sparsity); con acumulación FP16 sube al doble (330.3), un modo que no sirve para entrenar. FP8 con acumulación FP32: 330.3 denso (660.6 con sparsity). La página del producto da 1,321 AI TOPS (FP8, sparse). TGP 450 W. Su licencia de GeForce prohíbe el uso en centros de datos. Corregido 2026-11-25: INT8 denso = 660.6 TOPS (1,321.2 con sparsity) según la tabla del whitepaper de Ada (https://images.nvidia.com/aem-dam/Solutions/Data-Center/l4/nvidia-ada-gpu-architecture-whitepaper-v2.1.pdf); antes decía 330.3, que es el FP8 con acumulación FP32.",
+      "fuente": {
+        "url": "https://images.nvidia.com/aem-dam/Solutions/Data-Center/l4/nvidia-ada-gpu-architecture-whitepaper-v2.1.pdf",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "nube": [
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod RTX 4090 (1 GPU)",
+          "gpus": 1,
+          "vcpu": 6,
+          "ram_gb": 41,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 0.89,
+          "usd_gpu_hora": 0.89,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$0.34/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 0.34
+        }
+      ],
+      "compra_usd": 3400,
+      "compra_detalle": {
+        "descripcion": "Re-chequeo: sin cambio material. gpuprix (25-nov-2026): nueva más barata US$4,400 (Gigabyte Aero OC en Amazon), mediana de 12 meses US$3,350 y de 3 meses US$3,450. GPU Poet: promedio de los 3 listados más baratos de eBay US$3,331 (3,133-3,816). Se mantiene ≈ US$3,300-3,400 (mezcla nuevas/usadas; lo nuevo cuesta más). Dejó de fabricarse.",
+        "fuente": {
+          "url": "https://gpuprix.com/us/gpus/geforce-rtx-4090",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-geforce-rtx-4090",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rtx-6000-ada",
+      "nombre": "NVIDIA RTX 6000 Ada Generation",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Ada Lovelace",
+      "anio": 2022,
+      "segmento": "workstation",
+      "formato": "PCIe (2 ranuras, ventilador activo)",
+      "vram_gb": 48,
+      "memoria": "GDDR6 con ECC",
+      "ancho_banda_gbs": 960,
+      "potencia_w": 300,
+      "fp16_tflops_denso": 364,
+      "fp8_tflops_denso": 728.5,
+      "int8_tops_denso": null,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": 0,
+      "interconexion": "PCIe Gen4 x16; sin NVLink",
+      "notas": "La hoja de datos solo publica 'Tensor performance 1,457 TFLOPS' = FP8 con sparsity; denso = 728.5. FP16 tensor no está publicado en la hoja (por el patrón del whitepaper de Ada, con acumulación FP16 sería la mitad del FP8, ≈ 364, y con FP32 la mitad de eso; no verificado). Total board power 300 W. fp16_tflops_denso = 364: Whitepaper 'NVIDIA RTX Blackwell GPU Architecture' v1.1 (2025), Tabla 4 (apéndice A), columna RTX 6000 Ada: Peak FP16 Tensor 364/728 (denso/con sparsity); BF16 364; FP8 728.5/1,457 (coincide con la hoja de la RTX 6000 Ada: 1,457 con sparsity). Valores a boost clock; la tabla se extrajo de un PDF con columnas desordenadas, pero la relación FP8:FP16 = 2:1 y el 728.5 ya usado en gpus.json cuadran. (fuente: https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/pdf/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1_1.pdf, consultado 2026-11-25).",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/design-visualization/rtx-6000/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/rtx-6000/proviz-print-rtx6000-datasheet-web-2504660.pdf",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "nube": [
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod RTX 6000 Ada (1 GPU)",
+          "gpus": 1,
+          "vcpu": 10,
+          "ram_gb": 167,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 1.09,
+          "usd_gpu_hora": 1.09,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$0.74/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 0.74
+        }
+      ],
+      "compra_usd": 9100,
+      "compra_detalle": {
+        "descripcion": "B&H muestra US$7,499 nueva pero AGOTADA (gpuprix, único listado nuevo hoy; MSRP de lanzamiento US$6,800). En el mercado secundario: promedio de los 3 listados más baratos de eBay US$9,103 (rango diario 7,550-10,829; un 'deal' desde US$7,999, GPU Poet). Se usa US$9,100 como precio de mercado alcanzable; CDW/Newegg/Thinkmate bloquearon la descarga.",
+        "fuente": {
+          "url": "https://gpuprix.com/us/gpus/rtx-6000-ada-generation",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-rtx-6000-ada-generation",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rtx-pro-6000-blackwell",
+      "nombre": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Blackwell",
+      "anio": 2025,
+      "segmento": "workstation",
+      "formato": "PCIe Gen5 (2 ranuras)",
+      "vram_gb": 96,
+      "memoria": "GDDR7 con ECC",
+      "ancho_banda_gbs": 1792,
+      "potencia_w": 600,
+      "fp16_tflops_denso": 503.8,
+      "fp8_tflops_denso": 1007.6,
+      "fp4_tflops_denso": 2015.2,
+      "int8_tops_denso": 1007.6,
+      "bf16": true,
+      "fp8": true,
+      "fp4": true,
+      "mig": 4,
+      "interconexion": "PCIe Gen5 x16; sin NVLink",
+      "notas": "La página y la hoja de datos solo publican 4,000 AI TOPS = FP4 con sparsity; denso = 2,000. FP8 y FP16 no están publicados. MIG: hasta 4 instancias de 24 GB (hoja de datos). 600 W; existen variantes Max-Q de menor potencia. fp16_tflops_denso = 503.8: Mismo whitepaper, Tabla 4, columna RTX PRO 6000 Blackwell Workstation Edition (600 W): Peak FP16 Tensor 503.8/1,007.6 (denso/con sparsity), igual para BF16. Con acumulación FP32 (en las tarjetas profesionales corre a toda velocidad). Valores a boost clock 2,617 MHz. Nota: el Max-Q (300 W) publica 438.9 denso. (fuente: https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/pdf/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1_1.pdf, consultado 2026-11-25). fp8_tflops_denso = 1007.6: Mismo whitepaper: Peak FP8 Tensor 1,007.6/2,015.2 (denso/con sparsity). (fuente: https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/pdf/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1_1.pdf, consultado 2026-11-25). int8_tops_denso = 1007.6: Mismo whitepaper: Peak INT8 Tensor 1,007.6/2,015.2 TOPS (denso/con sparsity). (fuente: https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/pdf/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1_1.pdf, consultado 2026-11-25). fp4_tflops_denso: 2,015.2 según la tabla 4 del whitepaper NVIDIA RTX Blackwell PRO v1.1 (la página de producto redondea a 4,000 AI TOPS con sparsity); antes decía 2000.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",
+        "consultado": "2026-11-13",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/rtx-pro-6000-blackwell-workstation-edition/workstation-blackwell-rtx-pro-6000-workstation-edition-nvidia-us-3519208-web.pdf",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "nube": [
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "g4-standard-48",
+          "gpus": 1,
+          "vcpu": 48,
+          "ram_gib": 180,
+          "region": "us-central1",
+          "usd_hora_instancia": 4.49993,
+          "usd_gpu_hora": 4.4999,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/products/compute/pricing/accelerator-optimized",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "GPU incluida; familia G4. Hay fracciones: g4-standard-6 (1/8 de GPU) US$0.64688/h."
+        },
+        {
+          "proveedor": "RunPod",
+          "tipo": "neocloud",
+          "instancia": "Pod RTX PRO 6000 (1 GPU)",
+          "gpus": 1,
+          "vcpu": 16,
+          "ram_gb": 188,
+          "region": "varias (30+ regiones)",
+          "usd_hora_instancia": 2.69,
+          "usd_gpu_hora": 2.69,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://www.runpod.io/pricing",
+            "consultado": "2026-11-13",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio de Secure Cloud (centros de datos certificados), de la página 'Updated November 12, 2026'. En Community Cloud (máquinas de terceros) cuesta US$1.69/h, según los datos estructurados de la misma página.",
+          "usd_gpu_hora_community": 1.69
+        }
+      ],
+      "compra_usd": 16399,
+      "compra_detalle": {
+        "descripcion": "Este precio es de la Workstation Edition (600 W), no de la Server Edition de rack (otra fila, sin precio): Workstation Edition, la de estas especificaciones: US$16,399 en Newegg, 'en stock', visto en el agregador BuildCores el 2026-11-13; la NVIDIA Marketplace la lista en US$16,000 desde el 12-ago-2026 (Tom's Hardware, PCMag). Re-chequeo 2026-11-25: el configurador de Exxact suma +US$14,080 por una Workstation Edition; gpuprix da US$16,290 como la nueva más barata, pero es la versión Max-Q (300 W, 438.9 TFLOPS FP16 densos), otra tarjeta. Subió desde ≈ US$8,500 al lanzamiento.",
+        "fuente": {
+          "url": "https://www.buildcores.com/products/GPU/eblltkoej/NVIDIA-RTX-PRO-6000-Blackwell-Workstation-Edition-96GB-GDDR7",
+          "consultado": "2026-11-13",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": [
+          {
+            "url": "https://configurator.exxactcorp.com/configure/VWS-107355433",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          },
+          {
+            "url": "https://gpuprix.com/us/gpus/rtx-pro-6000-blackwell",
+            "consultado": "2026-11-25",
+            "fuente_tipo": "secundaria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rtx-pro-6000-blackwell-server",
+      "nombre": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Blackwell",
+      "anio": 2025,
+      "segmento": "centro-de-datos",
+      "formato": "PCIe Gen5 (2 ranuras, pasiva, FHFL; también 1 ranura con enfriamiento líquido, FHXL)",
+      "vram_gb": 96,
+      "memoria": "GDDR7 con ECC",
+      "ancho_banda_gbs": 1597,
+      "potencia_w": 600,
+      "fp16_tflops_denso": 500,
+      "fp8_tflops_denso": 1000,
+      "fp4_tflops_denso": 2000,
+      "int8_tops_denso": null,
+      "bf16": true,
+      "fp8": true,
+      "fp4": true,
+      "mig": 4,
+      "interconexion": "PCIe Gen5 x16; la página no menciona NVLink",
+      "notas": "Variante pasiva de rack de la RTX PRO 6000 Blackwell (la de rack; la fila «rtx-pro-6000-blackwell» es la Workstation Edition, con ventilador, y de ella son el precio y el whitepaper). La página de NVIDIA publica: 96 GB GDDR7 con ECC, 1,597 GB/s, potencia máxima hasta 600 W (configurable de 400 a 600 W), pasiva; FP16 y BF16 «1 PFLOP», FP8 «2 PFLOPS», FP4 «4 PFLOPS»; MIG hasta 4 instancias; aire en doble ranura de alto y largo completos (FHFL) o líquido en una ranura (FHXL). La página no dice si esas cifras son densas o con sparsity. fp16_tflops_denso = 500, fp8_tflops_denso = 1000 y fp4_tflops_denso = 2000 son DERIVADOS: se leyeron como cifras con sparsity (como las de la Workstation, 1,007.6 / 2,015.2 / 4,030 con sparsity) y se dividieron entre 2; son aproximados, no publicados como densos. La Workstation da 503.8 / 1,007.6 / 2,015.2 densos a 600 W. Se supone que la Server Edition a 600 W rinde como la Workstation (no verificado; la lección «Comprar hardware» la usa con ≈ 500 TFLOPS). INT8 no se publica en la página: queda vacío. Sin precio de lista de NVIDIA: el de compra es el de CDW (secundaria, sin existencias) y se cotiza con un integrador. La renta de Google Cloud G4 permite medir el prefill en la tarjeta misma.",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/",
+        "consultado": "2026-11-26",
+        "fuente_tipo": "oficial"
+      },
+      "nube": [
+        {
+          "proveedor": "Google Cloud",
+          "tipo": "hiperescala",
+          "instancia": "g4-standard-48",
+          "gpus": 1,
+          "vcpu": 48,
+          "ram_gib": 180,
+          "region": "us-central1",
+          "usd_hora_instancia": 4.49993,
+          "usd_gpu_hora": 4.49993,
+          "gpu_cobrada_aparte": false,
+          "fuente": {
+            "url": "https://cloud.google.com/compute/gpus-pricing",
+            "consultado": "2026-11-27",
+            "fuente_tipo": "oficial"
+          },
+          "nota": "Precio on-demand de la máquina g4-standard-48 (1 RTX PRO 6000 Server Edition) en us-central1, de la página de precios de Google y de gcloud-compute.com (2026-11-22 y 2026-11-27); las máquinas G4 están disponibles desde 2025-10-20. La RAM es la de la ficha de la máquina, a confirmar. Hay máquinas G4 de 2 tarjetas para medir D directo."
+        }
+      ],
+      "compra_usd": 17158.99,
+      "compra_detalle": {
+        "descripcion": "CDW lista la tarjeta en US$17,158.99 y sin existencias (Item Backordered), producto 8426124, 2026-11-26. Un listado de Newegg en US$11,989 no se pudo confirmar (403). NVIDIA subió la Workstation a US$16,000 en agosto de 2026 (prensa). Referencia: el configurador de Exxact suma +US$14,080 por una Workstation Edition (2026-11-25). Precio de un revendedor, no de lista de NVIDIA: se cotiza con un integrador.",
+        "fuente": {
+          "url": "https://www.cdw.com/product/nvidia-rtx-pro-6000-blackwell-server-edition-graphics-card-rtx-pro-60/8426124",
+          "consultado": "2026-11-26",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "rtx-5090",
+      "nombre": "NVIDIA GeForce RTX 5090",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Blackwell",
+      "anio": 2025,
+      "segmento": "workstation",
+      "formato": "PCIe Gen5 (tarjeta de consumo, 32 GB)",
+      "vram_gb": 32,
+      "memoria": "GDDR7",
+      "ancho_banda_gbs": 1792,
+      "potencia_w": 575,
+      "fp16_tflops_denso": 209.5,
+      "fp8_tflops_denso": 419,
+      "fp4_tflops_denso": 1676,
+      "int8_tops_denso": 838,
+      "bf16": true,
+      "fp8": true,
+      "fp4": true,
+      "mig": 0,
+      "interconexion": "PCIe Gen5 x16; el whitepaper no menciona NVLink",
+      "notas": "Whitepaper de GeForce RTX Blackwell, Tabla 3 (boost 2,407 MHz): FP16 tensor con acumulación FP32 = 209.5 TFLOPS denso (419 con sparsity; con acumulación FP16 sube al doble, 419, modo poco útil para entrenar, igual que la 4090); FP8 con acumulación FP32 419 denso; FP4 1,676 denso (3,352 AI TOPS con sparsity, la cifra de la página); INT8 838. 1,792 GB/s = bus de 512 bits a 28 Gbps. TGP 575 W. Los valores a boost clock salen de un PDF con tabla desordenada; la relación 4:2:1 entre FP4:FP8:FP16 cuadra.",
+      "fuente": {
+        "url": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "compra_usd": 7350,
+      "compra_detalle": {
+        "descripcion": "Precio de escasez. Muy volátil y muy por encima del MSRP de US$1,999. gpuprix (25-nov-2026): la tarjeta nueva en stock más barata es una ASUS TUF a US$7,350 (la ROG Astral a US$7,000-7,400; el propio sitio marca la inconsistencia); mediana de 3 meses US$2,000 y de 12 meses US$3,330 (fuera de rango por el salto reciente). GPU Poet: promedio de los 3 listados más baratos de eBay US$6,216 (5,866-6,643). Rango actual ≈ US$6,200-7,400.",
+        "fuente": {
+          "url": "https://gpuprix.com/us/gpus/geforce-rtx-5090",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": {
+          "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-geforce-rtx-5090",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "dgx-spark",
+      "nombre": "NVIDIA DGX Spark (GB10, 128 GB)",
+      "fabricante": "NVIDIA",
+      "arquitectura": "Grace Blackwell (GB10)",
+      "anio": 2025,
+      "segmento": "escritorio",
+      "formato": "Mini PC de escritorio (sistema completo)",
+      "vram_gb": 128,
+      "memoria": "LPDDR5x unificada (compartida con la CPU)",
+      "ancho_banda_gbs": 273,
+      "potencia_w": 240,
+      "fp16_tflops_denso": null,
+      "fp8_tflops_denso": null,
+      "fp4_tflops_denso": 500,
+      "int8_tops_denso": null,
+      "bf16": null,
+      "fp8": null,
+      "fp4": true,
+      "mig": null,
+      "interconexion": "ConnectX-7 (según The Register); sin NVLink",
+      "notas": "128 GB LPDDR5x coherentes y UNIFICADOS: son memoria del sistema compartida entre CPU y GPU (el sistema operativo y los programas también la usan). Ancho de banda 273 GB/s, bus de 256 bits. NVIDIA publica 'hasta 1 PFLOP FP4' con sparsity (nota al pie: 'theoretical FP4 TOPS using the sparsity feature'); denso = 500 TFLOPS. No publica FP16/FP8. 240 W es la FUENTE de poder (240 Watts); el TDP del chip GB10 es 140 W. Existe una versión de 64 GB solo vía socios OEM (≈ US$4,999 anunciado).",
+      "fuente": {
+        "url": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.theregister.com/a/5300622",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      ],
+      "compra_usd": 6950,
+      "compra_detalle": {
+        "descripcion": "US$6,950 por la DGX Spark de 128 GB: NVIDIA subió el precio el 2-oct-2026 según The Register (antes US$3,999 al lanzamiento en oct-2025 y US$4,699 desde feb-2026, según notas de prensa). La página de NVIDIA no muestra precio y NVIDIA Marketplace no abrió hoy. El almacenamiento del modelo a US$6,950 no se especifica en la nota. ASUS Ascent GX10 (mismo chip, 128 GB, 1 TB) US$5,999 el 26-oct-2026 según openclawdc.",
+        "fuente": {
+          "url": "https://www.theregister.com/a/5300622",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": {
+          "url": "https://openclawdc.com/gear/dgx-spark/",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "radeon-pro-w7900",
+      "nombre": "AMD Radeon PRO W7900",
+      "fabricante": "AMD",
+      "arquitectura": "RDNA 3",
+      "anio": null,
+      "segmento": "workstation",
+      "formato": "PCIe (2 ranuras, ventilador activo)",
+      "vram_gb": 48,
+      "memoria": "GDDR6 con ECC",
+      "ancho_banda_gbs": 864,
+      "potencia_w": 295,
+      "fp16_tflops_denso": 123,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": 123,
+      "bf16": null,
+      "fp8": false,
+      "fp4": false,
+      "mig": null,
+      "interconexion": "PCIe 4.0 x16; sin enlace GPU-GPU documentado en la página",
+      "notas": "Página de AMD: FP16 matricial 123 TFLOPS (sin mención de sparsity: se toma como denso), INT8 123 TOPS, INT4 245 TOPS; FP16 vectorial 61.3. TBP 295 W, PSU mínima recomendada 750 W. El año de lanzamiento no figura en la página de AMD, por eso va en null. Ecosistema ROCm.",
+      "fuente": {
+        "url": "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7900.html",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "compra_usd": 3999,
+      "compra_detalle": {
+        "descripcion": "US$3,999 nueva en B&H según gpuprix (25-nov-2026); mediana y mínimo de 12 meses US$3,995. Un solo listado nuevo visible (hay 5 más sin detalle).",
+        "fuente": {
+          "url": "https://gpuprix.com/us/gpus/radeon-pro-w7900",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "radeon-ai-pro-r9700",
+      "nombre": "AMD Radeon AI PRO R9700",
+      "fabricante": "AMD",
+      "arquitectura": "RDNA 4",
+      "anio": null,
+      "segmento": "workstation",
+      "formato": "PCIe Gen5 (2 ranuras, ventilador activo)",
+      "vram_gb": 32,
+      "memoria": "GDDR6 con ECC (solo en Linux)",
+      "ancho_banda_gbs": 640,
+      "potencia_w": 300,
+      "fp16_tflops_denso": 191,
+      "fp8_tflops_denso": 383,
+      "int8_tops_denso": 383,
+      "bf16": null,
+      "fp8": true,
+      "fp4": false,
+      "mig": null,
+      "interconexion": "PCIe 5.0 x16",
+      "notas": "Página de AMD publica por separado denso y con sparsity: FP16 matricial 191 (383 con sparsity), FP8 383 (766), INT8 383 TOPS (766), INT4 766 (1,531). TBP 300 W con conector 12V-2x6, PSU mínima 750 W. El año de lanzamiento no figura en la página, por eso null.",
+      "fuente": {
+        "url": "https://www.amd.com/en/products/graphics/workstations/radeon-ai-pro/ai-9000-series/amd-radeon-ai-pro-r9700.html",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "compra_usd": 1900,
+      "compra_detalle": {
+        "descripcion": "US$1,900 nueva (PowerColor en Amazon) según gpuprix (25-nov-2026); mediana de 12 meses US$1,700; MSRP de lanzamiento US$1,299; usada/open box desde US$1,188.",
+        "fuente": {
+          "url": "https://gpuprix.com/us/gpus/radeon-ai-pro-r9700",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "mi325x",
+      "nombre": "AMD Instinct MI325X",
+      "fabricante": "AMD",
+      "arquitectura": "CDNA 3",
+      "anio": 2024,
+      "segmento": "centro-de-datos",
+      "formato": "OAM",
+      "vram_gb": 256,
+      "memoria": "HBM3E",
+      "ancho_banda_gbs": 6000,
+      "potencia_w": 1000,
+      "fp16_tflops_denso": 1307.4,
+      "fp8_tflops_denso": 2614.9,
+      "int8_tops_denso": 2614.9,
+      "bf16": true,
+      "fp8": true,
+      "fp4": false,
+      "mig": null,
+      "interconexion": "Infinity Fabric: 8 enlaces de 128 GB/s según la página (7 × 128 GB/s según la hoja de datos); PCIe 5.0 x16",
+      "notas": "Hoja de datos y página de AMD: FP16/BF16 1,307.4 TFLOPS denso (2,614.9 con sparsity), FP8 2,614.9 (5,229.8), INT8 2,614.9 TOPS (5,229.8). 1000 W es el 'Typical Board Power' (peak). Lanzada el 10-oct-2024. La página y la hoja difieren en el número de enlaces Infinity Fabric (8 vs 7).",
+      "fuente": {
+        "url": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi325x.html",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/instinct-mi325x-datasheet.pdf",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "compra_usd": null,
+      "compra_detalle": {
+        "descripcion": "Sin precio verificable: AMD no publica lista y se vende en servidores de 8 GPUs por cotización. Una búsqueda mostró servidores de 8× MI325X de reventa entre ≈ US$0.4 y 0.66 millones, pero la página (servermall) bloqueó la descarga y no lo pude confirmar.",
+        "fuente": null
+      }
+    },
+    {
+      "nube": [],
+      "id": "mi355x",
+      "nombre": "AMD Instinct MI355X",
+      "fabricante": "AMD",
+      "arquitectura": "CDNA 4",
+      "anio": 2025,
+      "segmento": "centro-de-datos",
+      "formato": "OAM",
+      "vram_gb": 288,
+      "memoria": "HBM3E",
+      "ancho_banda_gbs": 8000,
+      "potencia_w": 1400,
+      "fp16_tflops_denso": 2500,
+      "fp8_tflops_denso": 5000,
+      "fp4_tflops_denso": 10100,
+      "int8_tops_denso": 5000,
+      "bf16": true,
+      "fp8": true,
+      "fp4": true,
+      "mig": null,
+      "interconexion": "Infinity Fabric: 7 enlaces de 144 GB/s; PCIe 5.0 x16",
+      "notas": "Página de AMD: FP16/BF16 matricial 2.5 PFLOPS denso (5 con sparsity), OCP-FP8 5 PFLOPS (10.1 con sparsity), INT8 5 POPS (10.1), MXFP4/MXFP6 10.1 PFLOPS (sin sparsity listada, se toma como denso). 1400 W es el 'Typical Board Power'. Lanzamiento 12-jun-2025. Refrigeración pasiva o activa (líquida en la práctica).",
+      "fuente": {
+        "url": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "compra_usd": null,
+      "compra_detalle": {
+        "descripcion": "Sin precio de compra publicado ni encontrado: AMD no publica lista y se vende solo en plataformas de 8 GPUs por cotización.",
+        "fuente": null
+      }
+    },
+    {
+      "nube": [],
+      "id": "mac-studio-m5-ultra-256",
+      "nombre": "Apple Mac Studio, M5 Ultra (256 GB de memoria unificada)",
+      "fabricante": "Apple",
+      "arquitectura": "Apple M5 Ultra (dos M5 Max unidos)",
+      "anio": 2026,
+      "segmento": "escritorio",
+      "formato": "Mini PC de escritorio (sistema completo, 7.7 × 7.7 × 3.7 pulgadas)",
+      "vram_gb": 256,
+      "memoria": "Memoria unificada (LPDDR)",
+      "ancho_banda_gbs": 1200,
+      "potencia_w": 480,
+      "fp16_tflops_denso": null,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": null,
+      "bf16": null,
+      "fp8": null,
+      "fp4": null,
+      "mig": null,
+      "interconexion": "Thunderbolt/Ethernet (no revisado); sin NVLink",
+      "notas": "Memoria UNIFICADA: los 256 GB son de todo el sistema, compartidos entre CPU y GPU, y macOS reserva una parte (no se puede dar toda a la GPU). Ancho de banda 1.2 TB/s (página de Apple). Apple no publica TFLOPS, por eso null. 480 W es la 'potencia máxima continua' de la ficha del Mac Studio (una sola cifra para M5 Max y M5 Ultra). 256 GB de memoria disponible en M5 Ultra de 30 y de 36 núcleos de CPU; esta ficha toma la de 36 CPU / 80 GPU (la misma que permite 512 GB).",
+      "fuente": {
+        "url": "https://www.apple.com/mac-studio/specs/",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.apple.com/mac-studio/",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "compra_usd": 10799,
+      "compra_detalle": {
+        "descripcion": "ESTIMADO. US$10,799 = M5 Ultra 36 CPU / 80 GPU con 96 GB y 1 TB (US$6,799, precio de la tienda de Apple EE. UU. visto hoy) + US$4,000 por subir a 256 GB (TweakTown y Notebookcheck). Con el M5 Ultra de 30/64 núcleos (US$5,499 en Apple) sería ≈ US$9,499. Sin impuestos. El precio de la mejora de memoria viene de prensa, no del configurador de Apple (la página no lo mostró al descargarla).",
+        "fuente": {
+          "url": "https://www.apple.com/shop/buy-mac/mac-studio",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        },
+        "fuente_extra": {
+          "url": "https://www.tweaktown.com/news/114370/apple-wants-15-500-for-512gb-of-ram-in-the-m5-ultra-mac-studio-a-maxed-out-unit-costs-29-799/index.html",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "mac-studio-m5-ultra-512",
+      "nombre": "Apple Mac Studio, M5 Ultra (512 GB de memoria unificada)",
+      "fabricante": "Apple",
+      "arquitectura": "Apple M5 Ultra (dos M5 Max unidos)",
+      "anio": 2026,
+      "segmento": "escritorio",
+      "formato": "Mini PC de escritorio (sistema completo, 7.7 × 7.7 × 3.7 pulgadas)",
+      "vram_gb": 512,
+      "memoria": "Memoria unificada (LPDDR)",
+      "ancho_banda_gbs": 1200,
+      "potencia_w": 480,
+      "fp16_tflops_denso": null,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": null,
+      "bf16": null,
+      "fp8": null,
+      "fp4": null,
+      "mig": null,
+      "interconexion": "Thunderbolt/Ethernet (no revisado); sin NVLink",
+      "notas": "Memoria UNIFICADA compartida entre CPU y GPU; macOS reserva una parte. Apple anunció la opción de 512 GB como 'late October' y MacRumors informó el 28-oct-2026 que ya se podía pedir; TweakTown dice que las primeras entregas serían ≈ 3-dic-2026. 1.2 TB/s de ancho de banda; 480 W máx. continua. Apple no publica TFLOPS (null).",
+      "fuente": {
+        "url": "https://www.apple.com/mac-studio/specs/",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://macrumors.com/2026/10/28/mac-studio-m5-ultra-512gb-ram/",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      ],
+      "compra_usd": 22299,
+      "compra_detalle": {
+        "descripcion": "US$22,299 = M5 Ultra 36/80 con 1 TB (US$6,799) + US$15,500 por 512 GB (MacRumors, 28-oct-2026; coincide TweakTown). Con 16 TB de SSD llega a US$29,799. La tienda de Apple descargada hoy mostró los precios base (US$6,799) pero no el costo de la mejora. Sin impuestos.",
+        "fuente": {
+          "url": "https://macrumors.com/2026/10/28/mac-studio-m5-ultra-512gb-ram/",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": {
+          "url": "https://www.apple.com/shop/buy-mac/mac-studio",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "mac-studio-m5-max-128",
+      "nombre": "Apple Mac Studio, M5 Max (128 GB de memoria unificada)",
+      "fabricante": "Apple",
+      "arquitectura": "Apple M5 Max (CPU 18 núcleos, GPU 40 núcleos)",
+      "anio": 2026,
+      "segmento": "escritorio",
+      "formato": "Mini PC de escritorio (sistema completo)",
+      "vram_gb": 128,
+      "memoria": "Memoria unificada (LPDDR)",
+      "ancho_banda_gbs": 614,
+      "potencia_w": 480,
+      "fp16_tflops_denso": null,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": null,
+      "bf16": null,
+      "fp8": null,
+      "fp4": null,
+      "mig": null,
+      "interconexion": "Thunderbolt/Ethernet (no revisado); sin NVLink",
+      "notas": "Memoria UNIFICADA compartida entre CPU y GPU; macOS reserva una parte. Ancho de banda 614 GB/s con GPU de 40 núcleos (460 GB/s con la de 32). 128 GB es el máximo del M5 Max. 480 W es la potencia máxima continua de la ficha. Apple no publica TFLOPS (null). Apple ya no vende el Mac Studio con M3 Ultra ni M4 Max: su página hoy solo lista M5 Max y M5 Ultra.",
+      "fuente": {
+        "url": "https://www.apple.com/mac-studio/specs/",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.apple.com/shop/buy-mac/mac-studio",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "compra_usd": 5099,
+      "compra_detalle": {
+        "descripcion": "ESTIMADO ≈ US$5,099 = M5 Max 40 núcleos GPU desde US$3,099 (Apple, precio base) + US$2,000 por 128 GB (Notebookcheck, que lo cita sobre una base de 48 GB; la ficha de Apple de hoy muestra 64 GB/1 TB para esa variante, así que el total real puede diferir ±US$400). PetaPixel reporta el M5 Max al máximo (128 GB, 8 TB) en US$8,899. Verificar en el configurador de Apple.",
+        "fuente": {
+          "url": "https://www.notebookcheck.net/Apple-releases-new-Mac-Studio-globally-with-256-GB-RAM-16-TB-storage-and-Apple-M5-Ultra.1378049.0.html",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": {
+          "url": "https://www.apple.com/shop/buy-mac/mac-studio",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      }
+    },
+    {
+      "nube": [],
+      "id": "mac-mini-m5-pro-64",
+      "nombre": "Apple Mac mini, M5 Pro (64 GB de memoria unificada)",
+      "fabricante": "Apple",
+      "arquitectura": "Apple M5 Pro (CPU 18 núcleos, GPU 20 núcleos)",
+      "anio": null,
+      "segmento": "escritorio",
+      "formato": "Mini PC de escritorio (sistema completo)",
+      "vram_gb": 64,
+      "memoria": "Memoria unificada (LPDDR)",
+      "ancho_banda_gbs": 307,
+      "potencia_w": 155,
+      "fp16_tflops_denso": null,
+      "fp8_tflops_denso": null,
+      "int8_tops_denso": null,
+      "bf16": null,
+      "fp8": null,
+      "fp4": null,
+      "mig": null,
+      "interconexion": "Thunderbolt/Ethernet (no revisado); sin NVLink",
+      "notas": "Memoria UNIFICADA compartida entre CPU y GPU; macOS reserva una parte. Hoy Apple vende el Mac mini con M6 (hasta 32 GB, 170 GB/s) o M5 Pro (hasta 64 GB, 307 GB/s); el M4 Pro ya no aparece en su página, por eso este es el equivalente. 155 W = potencia máxima continua. Apple no publica TFLOPS (null).",
+      "fuente": {
+        "url": "https://www.apple.com/mac-mini/specs/",
+        "consultado": "2026-11-25",
+        "fuente_tipo": "oficial"
+      },
+      "fuente_extra": [
+        {
+          "url": "https://www.apple.com/shop/buy-mac/mac-mini",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "oficial"
+        }
+      ],
+      "compra_usd": 2899,
+      "compra_detalle": {
+        "descripcion": "ESTIMADO con los precios de Apple que publica Macworld: Mac mini M5 Pro base (15 CPU / 16 GPU, 24 GB, 512 GB) US$1,699, +US$200 por 18 CPU / 20 GPU, +US$1,000 por 64 GB = US$2,899. Abt lista el de 18/20, 64 GB y 1 TB en US$3,299. La tienda de Apple no mostró el precio de esta configuración al consultarla. Sin impuestos.",
+        "fuente": {
+          "url": "https://macworld.com/article/3220063/apple-launches-new-m6-mac-mini-with-another-price-hike.html",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        },
+        "fuente_extra": {
+          "url": "https://www.abt.com/Apple-Mac-mini-Compact-Desktop-M5-Pro-64GB-Unified-Memory-1TB-SSD-in-Silver-Z1UD00082/p/252371.html",
+          "consultado": "2026-11-25",
+          "fuente_tipo": "secundaria"
+        }
+      }
+    }
+  ]
+}

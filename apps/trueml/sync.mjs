@@ -14,7 +14,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const APPS_DIR = join(AQUI, '..');
 const ARCHIVOS = ['trueml-mark.js', 'lib.mjs', 'etapas.json', 'tokens.css', 'cliente.js', 'codigo.js', 'piezas.js', 'piezas.css', 'mudanza.js', 'mudanza.html'];
 // La carpeta de cada app que se despliega (el tablero copia su web/ entera, también al demo).
-const APPS = ['taller-ai', 'portada', 'sensei', 'ml-system-design', 'atlas-arquitecturas', 'transformer-lab', 'tablero-ml/web', 'cheat-sheets', 'ia-privada'];
+const APPS = ['taller-ai', 'portada', 'sensei', 'ml-system-design', 'atlas-arquitecturas', 'transformer-lab', 'tablero-ml/web', 'cheat-sheets', 'ia-privada', 'arma-tu-servidor'];
 const DOJO = { carpeta: 'taller-ai', url: 'https://dojo.trueml.app' };
 const check = process.argv.includes('--check');
 
@@ -187,6 +187,33 @@ salidas.push([join(APPS_DIR, 'sensei', 'content', 'dojo.json'), JSON.stringify(d
   salidas.push([join(APPS_DIR, IAP, 'content', 'dojo.json'), JSON.stringify({ nota: `${gen} Fuente: apps/${DOJO.carpeta}/content/ramas.json.`, url: `${DOJO.url}/${IAP}/`,
     nombre: rama.nombre, resumen: rama.resumen, caso: rama.caso, sin_gpu: rama.sin_gpu,
     estaciones: rama.estaciones.map((s) => ({ ...s, lista: ls.has(s.id), url: ls.has(s.id) ? `${DOJO.url}/${IAP}/${s.id}/` : null })) }, null, 2) + '\n']);
+}
+
+// «Arma tu servidor» (apps/arma-tu-servidor): el simulador no copia fórmulas a mano. Recibe las specs de las
+// calculadoras de IA Privada y la parte pura que las evalúa (tools/evaluar.mjs), los datos de GPUs y servidores de
+// Sensei, la ficha del despacho, el motor de diagramas de la Ronda y un glosario ya resuelto (los términos de IA Privada
+// con su definición, la de Sensei cuando la toman de ahí) que enlaza cada término a su página de IA Privada.
+{
+  const ARMA = 'arma-tu-servidor', IAP = 'ia-privada', IAP_URL = 'https://ia.trueml.app', gen = `Generado por apps/trueml/sync.mjs. No se edita a mano.`;
+  const dIap = join(APPS_DIR, IAP, 'content'), dArma = join(APPS_DIR, ARMA, 'content', 'datos');
+  for (const f of readdirSync(join(dIap, 'calculadoras')).filter((f) => f.endsWith('.json')).sort()) salidas.push([join(dArma, 'calculadoras', f), readFileSync(join(dIap, 'calculadoras', f), 'utf8')]);
+  for (const a of ['gpus.json', 'equipos.json']) salidas.push([join(dArma, a), readFileSync(join(APPS_DIR, SENSEI.carpeta, 'content', 'datos', a), 'utf8')]);
+  salidas.push([join(dArma, 'despacho.json'), readFileSync(join(dIap, 'despacho.json'), 'utf8')]);
+  salidas.push([join(APPS_DIR, ARMA, 'vendor', 'ia-privada', 'evaluar.mjs'), readFileSync(join(APPS_DIR, IAP, 'tools', 'evaluar.mjs'), 'utf8')]);
+  for (const a of ['diagram.js', 'components.css']) salidas.push([join(APPS_DIR, ARMA, 'vendor', 'ronda', a), readFileSync(join(APPS_DIR, 'sensei', 'vendor', 'ronda', a), 'utf8')]);
+  const sen = Object.fromEntries(readdirSync(join(APPS_DIR, SENSEI.carpeta, 'content', 'glosario')).filter((f) => f.endsWith('.json'))
+    .flatMap((f) => JSON.parse(readFileSync(join(APPS_DIR, SENSEI.carpeta, 'content', 'glosario', f), 'utf8')).terminos).map((g) => [g.id, g]));
+  const terminos = {};
+  for (const f of readdirSync(join(dIap, 'glosario')).filter((f) => f.endsWith('.json')).sort()) {
+    for (const g of JSON.parse(readFileSync(join(dIap, 'glosario', f), 'utf8')).terminos) {
+      const s = g.de_sensei ? sen[g.de_sensei] : null;
+      if (g.de_sensei && !s) throw new Error(`ia-privada/content/glosario/${f}: «${g.id}» toma de Sensei «${g.de_sensei}», que no existe`);
+      const t = { termino: g.termino || s?.termino, en: g.en || s?.en || '', corto: g.corto || s?.corto, url: `${IAP_URL}/glosario/#g-${g.id}` };
+      if (!t.termino || !t.corto) throw new Error(`ia-privada/content/glosario/${f}: «${g.id}» sin término o sin definición`);
+      terminos[g.id] = t;
+    }
+  }
+  salidas.push([join(dArma, 'glosario.json'), JSON.stringify({ nota: `${gen} Fuente: apps/${IAP}/content/glosario/ (y apps/${SENSEI.carpeta}/content/glosario/ para los que toman su definición de Sensei).`, terminos }, null, 1) + '\n']);
 }
 
 let malos = 0;

@@ -1,0 +1,18 @@
+{
+  "nota": "El flujo del servidor del despacho para vendor/ronda/diagram.js (unidades de 10 px). Las personas preguntan, el balanceador elige una réplica y cada réplica (una L40S con su copia de vLLM) lee el prompt y escribe la respuesta. Debajo de cada GPU queda el espacio donde el simulador dibuja su fila y sus conversaciones.",
+  "width": 36,
+  "height": 31,
+  "nodes": [
+    { "id": "personas", "label": "Personas del despacho", "sub": "preguntan desde Open WebUI", "kind": "human", "x": 6, "y": 0, "w": 24, "h": 5 },
+    { "id": "balanceador", "label": "Balanceador", "sub": "elige una réplica", "kind": "edge", "x": 8, "y": 9, "w": 20, "h": 5 },
+    { "id": "r0", "label": "Réplica 1", "sub": "L40S · vLLM", "kind": "gpu", "x": 0, "y": 18, "w": 11, "h": 6 },
+    { "id": "r1", "label": "Réplica 2", "sub": "L40S · vLLM", "kind": "gpu", "x": 12.5, "y": 18, "w": 11, "h": 6 },
+    { "id": "r2", "label": "Réplica 3", "sub": "L40S · vLLM", "kind": "gpu", "x": 25, "y": 18, "w": 11, "h": 6 }
+  ],
+  "edges": [
+    { "from": "personas", "to": "balanceador", "kind": "online" },
+    { "from": "balanceador", "to": "r0", "kind": "online", "fromSide": "b", "toSide": "t" },
+    { "from": "balanceador", "to": "r1", "kind": "online", "fromSide": "b", "toSide": "t" },
+    { "from": "balanceador", "to": "r2", "kind": "online", "fromSide": "b", "toSide": "t" }
+  ]
+}

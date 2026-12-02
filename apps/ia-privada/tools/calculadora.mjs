@@ -39,8 +39,9 @@
 //     entrada (en una lista de GPUs, su id o su VRAM). Primero los preajustes, después las entradas. El build revisa cada
 //     enlace (tools/build.mjs, enlacesHerramienta) y app.js los aplica.
 import { esc } from './md.mjs';
+import { MATH, compilar, evaluar } from './evaluar.mjs';
 
-const MATH = ['exp', 'log', 'log2', 'log10', 'sqrt', 'pow', 'min', 'max', 'abs', 'round', 'floor', 'ceil', 'sin', 'cos', 'PI', 'E'];
+export { compilar, evaluar };
 const FORMATOS = new Set(['num', 'int', 'pct', 'sci', 'bytes', 'ms', 'x', 'corto']);
 const ID = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
@@ -49,19 +50,6 @@ export function listasDe(c) {
   if (!c.preajustes) return [];
   if (!Array.isArray(c.preajustes)) c.preajustes = [c.preajustes];
   return c.preajustes;
-}
-
-export function compilar(formula, nombres) {
-  // eslint-disable-next-line no-new-func
-  return new Function(...nombres, `const {${MATH.join(',')}} = Math; return (${formula});`);
-}
-
-// Evalúa calculos y salidas con unos valores de entrada; devuelve { valores, salidas: [número] }.
-export function evaluar(c, valores) {
-  const v = { ...valores };
-  for (const k of c.calculos || []) v[k.id] = compilar(k.formula, Object.keys(v))(...Object.values(v));
-  const salidas = c.salidas.map((s) => compilar(s.formula, Object.keys(v))(...Object.values(v)));
-  return { valores: v, salidas };
 }
 
 export function formatear(x, formato = 'num', dec) {

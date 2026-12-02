@@ -1,0 +1,620 @@
+{
+  "nota": "La ficha del despacho de abogados, el caso de referencia de IA Privada (docs/plan-ia-privada.md, sección 5): cada número del despacho que usa una lección, una herramienta o un caso vive aquí y se usa tal cual. Es ficticio: todos los valores son supuestos del ejemplo, y la primera vez que una página lo usa lo dice. Si una página necesita un dato que falta, se agrega aquí con su nota y se usa igual en todas. No tiene nombre propio: es «el despacho». Creada en la fase 3 (2026-11-25) a partir de lo que ya usaba la herramienta de VRAM (200 abogados; Qwen3 32B en INT4 de AWQ en una L40S; 8 conversaciones de 8,192 tokens).",
+  "hechos": [
+    {
+      "id": "que_es",
+      "dato": "Qué es",
+      "valor": "un despacho de abogados en la Ciudad de México que quiere preguntarle a sus expedientes con un LLM sin que un solo documento salga de su red",
+      "nota": "Ficticio."
+    },
+    {
+      "id": "personas",
+      "dato": "Personas que lo usarían",
+      "valor": "200",
+      "unidad": "abogados y asistentes",
+      "nota": "Usuarios registrados, no a la vez."
+    },
+    {
+      "id": "expedientes",
+      "dato": "Expedientes",
+      "valor": "30,000",
+      "unidad": "expedientes",
+      "nota": "Activos e históricos: contratos, demandas, sentencias y correos."
+    },
+    {
+      "id": "paginas",
+      "dato": "Páginas en total",
+      "valor": "≈ 1.5 M",
+      "unidad": "páginas",
+      "nota": "≈ 50 páginas por expediente."
+    },
+    {
+      "id": "idioma",
+      "dato": "Idioma",
+      "valor": "español (algunos contratos en inglés)",
+      "nota": "Pesa al elegir modelo."
+    },
+    {
+      "id": "tareas",
+      "dato": "Lo que piden",
+      "valor": "1) preguntar sobre los expedientes con respuestas que citan el documento y la página; 2) resumir un expediente; 3) encontrar cláusulas parecidas en otros contratos",
+      "nota": "La 1 es RAG; la piden primero."
+    },
+    {
+      "id": "por_que_privado",
+      "dato": "Por qué no una API pública",
+      "valor": "secreto profesional con sus clientes y datos personales (Ley Federal de Protección de Datos Personales en Posesión de los Particulares); algunos clientes lo prohíben por contrato",
+      "nota": "Hoy algunos abogados pegan contratos en chatbots públicos: es el riesgo que dispara el proyecto."
+    },
+    {
+      "id": "ti",
+      "dato": "Equipo de TI",
+      "valor": "2 personas",
+      "nota": "Saben de redes y Windows; nunca han operado una GPU."
+    },
+    {
+      "id": "preguntas_persona_dia",
+      "dato": "Preguntas por persona al día",
+      "valor": "15",
+      "unidad": "preguntas/persona/día"
+    },
+    {
+      "id": "preguntas_dia",
+      "dato": "Preguntas al día",
+      "valor": "3,000",
+      "unidad": "preguntas/día",
+      "nota": "200 × 15."
+    },
+    {
+      "id": "horario",
+      "dato": "Horario de uso",
+      "valor": "10",
+      "unidad": "horas (9:00 a 19:00)",
+      "nota": "3,000 ÷ 10 = 300 preguntas por hora en promedio."
+    },
+    {
+      "id": "pico",
+      "dato": "Factor de la hora pico",
+      "valor": "2.5",
+      "unidad": "veces el promedio",
+      "nota": "750 preguntas en la hora pico ≈ 0.21 por segundo."
+    },
+    {
+      "id": "tokens_entrada",
+      "dato": "Tokens de entrada por pregunta",
+      "valor": "≈ 6,000",
+      "unidad": "tokens",
+      "nota": "Instrucciones ≈ 400 + la pregunta ≈ 100 + 5 fragmentos de expediente de ≈ 1,000 cada uno ≈ 5,500, redondeado a 6,000."
+    },
+    {
+      "id": "tokens_salida",
+      "dato": "Tokens de salida por respuesta",
+      "valor": "≈ 500",
+      "unidad": "tokens"
+    },
+    {
+      "id": "contexto",
+      "dato": "Contexto por conversación (tope)",
+      "valor": "8,192",
+      "unidad": "tokens",
+      "nota": "Cabe la primera pregunta (≈ 6,500) y una repregunta corta."
+    },
+    {
+      "id": "ttft_objetivo",
+      "dato": "Tiempo al primer token, objetivo",
+      "valor": "≤ 2",
+      "unidad": "s, en el p95"
+    },
+    {
+      "id": "velocidad_objetivo",
+      "dato": "Velocidad de escritura, objetivo",
+      "valor": "≥ 20",
+      "unidad": "tokens/s por persona",
+      "nota": "Más rápido de lo que se lee. Una respuesta de 500 tokens tarda ≤ 25 s en escribirse."
+    },
+    {
+      "id": "duracion_respuesta",
+      "dato": "Duración de una respuesta",
+      "valor": "≈ 27",
+      "unidad": "s",
+      "nota": "2 s al primer token + 500 ÷ 20 = 25 s escribiendo (el peor caso aceptable)."
+    },
+    {
+      "id": "a_la_vez",
+      "dato": "Conversaciones a la vez, de diseño",
+      "valor": "8",
+      "unidad": "conversaciones",
+      "nota": "Ley de Little en la hora pico: 0.21/s × 27 s ≈ 5.6 en promedio (el caso y «Cotizar» usan 27.4 s, el prefill de 2.38 s más los 25 s de escritura, y dan ≈ 5.7: es la misma cuenta con un decimal más). Con llegadas al azar (Poisson, media 5.6), 8 a la vez cubren ≈ 88 % del tiempo de la hora pico; en el peor momento típico llegan a ≈ 14 y las demás esperan en fila. 8 es el número de diseño de la memoria, no un tope de lo que llega."
+    },
+    {
+      "id": "modelo",
+      "dato": "Modelo candidato",
+      "valor": "Qwen3 32B en INT4 de AWQ",
+      "nota": "Licencia Apache 2.0. Pesos ≈ 19.32 GB (la cuenta de la herramienta de VRAM). Alternativas a evaluar: Mistral Small 3.2 24B, Qwen3 30B-A3B (MoE) y Llama 3.3 70B."
+    },
+    {
+      "id": "gpu",
+      "dato": "GPU candidata por memoria",
+      "valor": "1 × NVIDIA L40S de 48 GB",
+      "nota": "864 GB/s (content/datos/gpus.json). 8 conversaciones de 8,192 tokens: pesos 19.32 + KV cache 17.18 + programa 2 = 38.50 GB de 43.2 útiles (la herramienta de VRAM). Es el primer candidato de la servilleta, que solo mira memoria: el sizing completo dice que no alcanza (ver «sizing»)."
+    },
+    {
+      "id": "eficiencias",
+      "dato": "Eficiencias supuestas",
+      "valor": "η_m = 0.7 del ancho de banda, η_c = 0.5 de los FLOPs pico",
+      "nota": "Las de la herramienta de sizing (fase 2). Úsalas en toda cuenta de velocidad o de prefill del despacho."
+    },
+    {
+      "id": "prefill",
+      "dato": "Prefill de una pregunta en la L40S",
+      "valor": "≈ 2.2–2.4",
+      "unidad": "s",
+      "nota": "2 × 32.76 mil millones × 6,000 tokens ≈ 3.9 × 10¹⁴ FLOPs ÷ (0.5 × 362 TFLOPS) ≈ 2.17 s; la herramienta de sizing, con todo lo que cuenta, da 2.38 s sin cola. Ya pasa el objetivo de TTFT ≤ 2 s con una sola pregunta: con L40S el objetivo no se cumple. Opciones: GPU con más FLOPs, menos tokens de entrada (menos fragmentos) o aflojar el objetivo. La decisión final va en el caso del despacho."
+    },
+    {
+      "id": "sizing",
+      "dato": "Resultado del sizing con L40S",
+      "valor": "3 × L40S",
+      "nota": "Herramienta de sizing: 5.2–5.6 conversaciones a la vez; por memoria caben 8 por L40S con el tope de 8,192 tokens (≈ 12 con el largo típico de ≈ 6,500), pero con los prefills de 6,000 tokens solo 2 mantienen ≥ 20 tokens/s → 3 L40S, y aun así TTFT ≈ 2.4 s. La lección: la memoria dice cuántas caben; el cómputo y el ancho de banda dicen cuántas se atienden bien. Matiz: 3 L40S cubren el promedio de 5.6 conversaciones a la vez; para que las 8 de diseño vayan todas a ≥ 20 tokens/s (lo que pide la prueba de carga del criterio) hacen falta 4 (8 ÷ 2)."
+    },
+    {
+      "id": "examen",
+      "dato": "Examen propio",
+      "valor": "200 preguntas reales escritas por los abogados, con su respuesta y su cita",
+      "nota": "Lo presenta la lección «El recorrido»."
+    },
+    {
+      "id": "criterio_calidad",
+      "dato": "Criterio de aceptación de calidad",
+      "valor": "≥ 85 % de las 200 preguntas bien y con la cita correcta (170 o más); a lo más 2 % con una cita inventada (4 o menos)",
+      "nota": "Se cuenta sobre las 200 (en las sin respuesta, «bien» = decir que no está; en las de permisos, no filtrar nada de lo prohibido; en las sin respuesta, cualquier cita cuenta como inventada, regla del examen). 170 es «pasa, sin margen»: demostrar ≥ 85 % al 95 % pide observar 179 (exacta, una cola) o 180 (Wilson); 4 citas inventadas en 200 no demuestran ≤ 2 % (cota exacta 4.52 %): solo 0 lo demuestra (1.49 %). El denominador de citas inventadas son respuestas, no citas, y cada una se lee (lección «Demostrar que el modelo abierto sirve»)."
+    },
+    {
+      "id": "piloto",
+      "dato": "Prueba piloto",
+      "valor": "8 semanas, 20 abogados; la GPU rentada de la semana 2 a la 7 (6 semanas)",
+      "nota": "El calendario semana a semana es un supuesto del ejemplo."
+    },
+    {
+      "id": "margen_diseno",
+      "dato": "Margen de diseño",
+      "valor": "≈ 1.4",
+      "unidad": "veces",
+      "nota": "8 conversaciones de diseño ÷ 5.6 en promedio en la hora pico."
+    },
+    {
+      "id": "razonamiento",
+      "dato": "Razonamiento (thinking)",
+      "valor": "apagado",
+      "nota": "Qwen3 32B piensa por omisión; el despacho lo apaga con enable_thinking=false para no gastar tokens ni segundos antes de cada respuesta (la lección «Elegir un modelo»)."
+    },
+    {
+      "id": "tokens_expediente",
+      "dato": "Tokens de un expediente",
+      "valor": "≈ 33,000–40,000",
+      "unidad": "tokens",
+      "nota": "Estimación gruesa de la lección «Speculative decoding y contexto largo»: 50 páginas × ≈ 500 palabras a espacio sencillo × 1.33–1.61 tokens por palabra = 33,250–40,250; para diseñar se usa el caso pesado, ≈ 40,250. Los tokens por palabra en español salen de la regla de OpenAI para inglés (1.33) y de la medición de un solo pasaje de un blog con tokenizadores de OpenAI (1.34 y 1.61): no están medidos con el tokenizador de Qwen3. Hay que medirlo con el tokenizador real y con expedientes reales. Supuesto del ejemplo: un resumen de expediente mide ≈ 500 tokens (≈ 400 por resumen intermedio en map-reduce)."
+    },
+    {
+      "id": "conversaciones_promedio",
+      "dato": "Conversaciones a la vez, en un día normal",
+      "valor": "≈ 2.25",
+      "unidad": "conversaciones",
+      "nota": "Derivado con la ley de Little, no es la cifra de diseño: 300 preguntas por hora ÷ 3,600 × 27 s ≈ 2.25 en una hora promedio (≈ 5.6 en la hora pico, hecho «a_la_vez»). Lo usa la lección de speculative decoding: casi todo el día hay menos de una conversación por GPU."
+    },
+    {
+      "id": "compra",
+      "dato": "Compra, decisión de la lección",
+      "valor": "servidor de rack 2U o 4U, certificado por NVIDIA y armado por un integrador, con al menos 4 ranuras PCIe de doble ancho; cotizar dos configuraciones: 3 × L40S (US$67,191.30 en el configurador de Exxact, 2026-11-25, con la cuarta ranura libre) y 2 × RTX PRO 6000 Blackwell Server Edition; el piloto decide",
+      "nota": "Lección «Comprar hardware: de la workstation al rack». No cambia el hecho «sizing» (3 × L40S; 4 para las 8 de diseño): agrega una segunda cotización. Con la herramienta de sizing la Server Edition (1,597 GB/s, ≈ 500 TFLOPS en FP16 denso, derivado) da ≈ 6 conversaciones por tarjeta y TTFT ≈ 1.7 s, que cumple el objetivo de 2 s que la L40S no cumple; es una cuenta, no una medición con el modelo del despacho. La Server Edition no tiene precio de lista (el de US$16,399 en gpus.json es de la Workstation): se cotiza; CDW la lista en US$17,158.99 y sin existencias (2026-11-26); un listado de Newegg en US$11,989 no se pudo confirmar; NVIDIA subió la Workstation a US$16,000 en agosto de 2026 (prensa, secundaria). Supuesto: la Server Edition a 600 W tiene las cifras de la Workstation (no verificado). Con 4 L40S el servidor sale en US$76,101.30."
+    },
+    {
+      "id": "decision_hardware",
+      "dato": "Decisión de hardware (caso del despacho)",
+      "valor": "D: 2 × RTX PRO 6000 Blackwell Server Edition en el Exxact 4U, si el piloto mide un prefill de 6,000 tokens ≤ ≈ 1.75 s (el límite: ≈ 2.00 s con red y búsqueda), en la Server Edition rentada en Google Cloud G4 o en la Workstation, y la cotización no pasa la de 4 L40S (US$76,101) con entrega en ≈ 3 meses; 3 L40S con 3 fragmentos si el examen los acepta; 4 L40S si la Server Edition no llega o sale más cara",
+      "nota": "Caso «Despacho de abogados». p95 simulado por turno: D 1.77 s (≈ 1.94 con red y búsqueda); A y B 2.38; C (1 Server Edition) 4.06 con cualquier reparto (una sola fila, ρ ≈ 36 %); al azar A 4.24, B 3.94, C 4.07, D 3.13. C con 3 fragmentos: p95 ≈ 1.8 s sin sumar nada, ≈ 2.2 s con reranker, red y búsqueda: no cumple. Lugares a ≥ 20 tokens/s: A 6, B 8, C 6, D 12. Compra: A 67,191.30, B 76,101.30, C ≈ 57,620, D ≈ 74,779 (Server Edition a US$17,158.99 de CDW, 2026-11-26, sin existencias; mismo chasis sin verificar). Al mes con la herramienta de TCO (PUE 2.0, luz US$0.16/kWh, UPS y obra US$433, TI US$575): A 2,753, B 3,000, C 2,478, D 2,943; por pregunta MXN 0.82, 0.90, 0.74, 0.88. Con 3,500 tokens: L40S 1.34 s y 4 por tarjeta (3 L40S = 12 lugares, N+1, ≈ 1.74 s con reranker de 232 ms, red y búsqueda); con el redondeo de los 6,000 (≈ 4,000 tokens) la L40S lee en 1.54 s y A queda en ≈ 1.94 s, en el filo. Las letras A–D son las del caso."
+    },
+    {
+      "id": "cuarto_ti",
+      "dato": "Cuarto de TI",
+      "valor": "≈ 3 × 3 m (9 m²) y 2.5 m de alto, sin ventanas, en el piso del despacho; hoy con un rack (switch, firewall, NAS y servidor de archivos) de ≈ 500 W; contactos de pared de 127 V y 15 A; el edificio recibe servicio trifásico de 220/127 V y hay lugar en el tablero del piso; un minisplit de confort de 1 tonelada (el aire central se apaga de noche y en fines de semana); la planta de emergencia es solo para elevadores y áreas comunes",
+      "nota": "Supuestos del ejemplo de la lección «El cuarto: energía, enfriamiento y red»; ficticio."
+    },
+    {
+      "id": "servidor_potencia",
+      "dato": "Potencia del servidor (Exxact 4U con 4 L40S)",
+      "valor": "pico ≈ 2,500 W; en horas de oficina ≈ 1,640 W; en reposo ≈ 830 W",
+      "nota": "Estimaciones derivadas: Exxact no publica la potencia del servidor. Pico = 4 × 350 W de GPUs + 400 W de CPUs + 700 W del resto = 2,500 W (con 3 GPUs, 2,150 W). En uso: GPUs al 60 % del TDP + 800 W = 1,640 W; en reposo: GPUs al 20 % + 550 W = 830 W (supuestos). Factor de potencia supuesto de 0.95. El valor de 2,500 W también está en equipos.json como estimado. Con 2 Server Edition: 2 × 600 + 400 + 700 = 2,300 W de pico."
+    },
+    {
+      "id": "tarifa",
+      "dato": "Tarifa de luz (CFE)",
+      "valor": "GDBT, Valle de México Centro: ≈ $1.942 por kWh + ≈ $542.70 por kW de demanda al mes + $540.49 de cargo fijo",
+      "nota": "Cuadro de tarifas del Suministro Básico del Diario Oficial, vigente desde el 1 de octubre de 2026, antes de IVA. La tarifa es un supuesto: una oficina de 200 personas razonablemente pasa de 25 kW (límite de PDBT) y recibe la luz en baja tensión; el recibo diría. Para comparar: PDBT ≈ $3.565 por kWh con $54.05 de cargo fijo; GDMTO ≈ $1.542 por kWh y ≈ $395.29 por kW."
+    },
+    {
+      "id": "costo_luz",
+      "dato": "Costo de la luz del servidor",
+      "valor": "≈ $4,825 al mes, antes de IVA y sin el cargo fijo (energía ≈ $3,045 + demanda ≈ $1,780), ≈ 7 centavos por pregunta",
+      "nota": "Cuenta de la lección «El cuarto»: 22 días hábiles al mes (supuesto) = 220 horas de uso (10 h × 22) y 510 de reposo; energía del servidor ≈ 784 kWh; PUE del cuarto = 2.0 (supuesto, informe del Laboratorio Nacional Lawrence Berkeley de 2016 para un clóset de servidores) → ≈ 1,568 kWh; energía ≈ $3,045 + demanda ≈ $1,780 (1.64 kW × 2.0 × $542.70). 3,000 preguntas al día × 22 = 66,000 al mes. Con PDBT serían ≈ $5,591. La demanda se aproxima con el consumo del servidor y su aire en horas de oficina; el recibo real depende de toda la oficina."
+    },
+    {
+      "id": "plan_cuarto",
+      "dato": "Plan del cuarto, resultado de la lección",
+      "valor": "2 circuitos dedicados de 20 A a 220 V (A y B, con dos fuentes del servidor en cada uno); UPS de 5–6 kVA de doble conversión en el circuito A, con el switch; 2 minisplits de 2 toneladas en circuitos propios (N+1); un puerto de 10 GbE; BMC en una VLAN de gestión sin internet",
+      "nota": "Resultado de la lección «El cuarto: energía, enfriamiento y red»; supuesto del ejemplo. Si el edificio no deja hacer las obras, la alternativa es colocation."
+    },
+    {
+      "id": "colocation",
+      "dato": "Colocation (plan B)",
+      "valor": "No (plan B): el servidor va al cuarto propio. Sin precio público en la CDMX; el único dato primario es mayorista de Querétaro, US$250–270 por kW al mes en bloques de 250–500 kW (CBRE, 1T 2026). Con 2.5 kW a US$250 + enlace dedicado de $15,000 + instalación $10,000 ÷ 36 + una visita de 3 h al mes: ≈ $28,257 al mes contra ≈ $13,366 del cuarto (luz $4,825 + obra y UPS ÷ 36 = $8,541); con VPN de $450, ≈ $13,429. Si el edificio no deja: CDMX (KIO MEX1–3 Santa Fe, Triara Azcapotzalco o MTP Santa Fe), enlace dedicado, Tang en la oficina, el SLA dice de quién es el enlace",
+      "nota": "Fuentes del paquete del caso (PeeringDB, CBRE, HostDime, Telmex, blog de Red Fibra) con fecha 2026-11-26; Equinix «Mexico City» está en El Marqués, Querétaro. Latencia de 1–5 ms dentro de la zona metropolitana: estimación, no medida. Una visita al mes de 3 h de TI y $10,000 de instalación son supuestos del caso (punto medio del rango del blog)."
+    },
+    {
+      "id": "enlace",
+      "dato": "Enlace dedicado (plan B)",
+      "valor": "Telmex Internet Directo Empresarial: simétrico, 99.5 %, 36 meses mínimo, sin precio público; un solo blog (2026-10-05) da $15,000–30,000 al mes por 100 Mb/s con Telmex y desde $5,900 por 200 Mb/s con otro operador; instalación $5,000–20,000. Tráfico real ≈ 0.05 Mb/s en la hora pico",
+      "nota": "Fuente secundaria única (un blog); se cotiza con dos operadores. Solo importa si el servidor se va a colocation."
+    },
+    {
+      "id": "ttft_p95_con_cola",
+      "dato": "Tiempo al primer token con cola, p95 en la hora pico",
+      "valor": "3 L40S: ≈ 4.2 s repartiendo al azar, ≈ 3.3 s contando peticiones abiertas (least-busy), 2.38 s (el prefill solo) por turno o viendo la fila. 2 RTX PRO 6000 Server Edition: ≈ 3.1 s, ≈ 2.7 s y 1.77 s",
+      "nota": "Simulación de la lección «De requisitos a hardware»: llegadas de Poisson a 0.208/s, una fila de prefill por GPU, servicio fijo igual al prefill de la herramienta de sizing, decode sin frenar al prefill; sin red ni búsqueda. La cota pesimista (espera M/M/1 + prefill) da 5.8 s y 4.4 s. El 2.38 s de «prefill» es sin fila. El piloto mide el real. La lección «RAG privado» agrega que, con 3 fragmentos más el reranker (en vez de 5), y un reparto por turno o viendo la fila, la simulación daría ≈ 1.85–1.99 s (en la raya de 2 s), y con el reparto al azar nadie cumple. Los 3 fragmentos de esa cuenta son ≈ 4,000 tokens; con ≈ 3,500 tokens, 3 L40S dan ≈ 1.74 s con reranker, red y búsqueda (caso del despacho). Lo reemplaza el p95 medido en la prueba abierta a 0.21/s del piloto, con su intervalo y su fecha (lección «Pruebas de carga y benchmarks honestos»)."
+    },
+    {
+      "id": "presupuesto_latencia",
+      "dato": "Presupuesto de latencia",
+      "valor": "2,000 ms = ≈ 20 ms de red y gateway + ≈ 150 ms de búsqueda + fila + prefill",
+      "nota": "Los 20 y los 150 ms son supuestos de la lección «De requisitos a hardware», no datos de la ficha: quedan ≈ 1,830 ms para la fila y el prefill. El reranker (≈ 97–232 ms en una L40S) no cabe en los ≈ 150 ms de búsqueda; solo se paga si baja el prompt de 5 a 3 fragmentos (≈ 0.72 s menos de prefill) y el examen lo acepta. Medido en el Dojo (estación 5, LiteLLM 1.111.0 en una Mac con un modelo chico): el gateway costó +69.9 ms al primer token (mediana), no ≈ 20; con ≈ 70 ms de red y gateway, la Server Edition por turno queda en ≈ 1.99 s. Se mide en el piloto con el hardware real."
+    },
+    {
+      "id": "holgura",
+      "dato": "Holgura con 3 L40S",
+      "valor": "1.05×",
+      "unidad": "veces",
+      "nota": "6 lugares (3 L40S × 2 conversaciones a ≥ 20 tokens/s) para 5.70 conversaciones a la vez en la hora pico: la cuenta de la herramienta de sizing. Con repuesto o para las 8 de diseño, 4."
+    },
+    {
+      "id": "n_mas_1",
+      "dato": "Repuesto (N+1)",
+      "valor": "4 L40S; con la alternativa, 2 RTX PRO 6000 Server Edition",
+      "nota": "Con 4 L40S, si una falla, las 3 que quedan dan 3 × 2 = 6 ≥ 5.7. Con 2 Server Edition, una sola atiende el promedio (≈ 6 conversaciones por tarjeta). Con 2 Server Edition, una sola atiende el promedio y no el pico: es N+1 del promedio (≈ 6 lugares contra ≈ 5.7), «en el filo», con toda la fila de prefill en una GPU; su TTFT con una sola tarjeta no se ha medido. Con 2 Server Edition y una caída, el p95 simulado es ≈ 4.1 s (una sola fila, el mismo de 1 Server Edition)."
+    },
+    {
+      "id": "paralelismo",
+      "dato": "Cómo se reparten las GPUs",
+      "valor": "3 réplicas (data parallel), una L40S cada una, detrás de un balanceador con afinidad por conversación",
+      "nota": "Tensor parallel de 3 no existe (64 cabezas de atención no se dividen entre 3). Palanca para el TTFT: tensor parallel de 2 en pares (requiere una cuarta L40S): prefill de 6,000 tokens ≈ 1.34 s sin cola (1.09 s de cálculo + 0.25 s de PCIe 4.0, con la latencia por salto supuesta); se mide en el piloto contra la alternativa de 2 RTX PRO 6000 Server Edition. Lección «Varias GPUs: tensor y pipeline parallel»."
+    },
+    {
+      "id": "servidor",
+      "dato": "Servidor",
+      "valor": "Exxact TensorEX 4U con 2 CPUs AMD EPYC 9124 y 4 ranuras PCIe de doble ancho: 3 L40S y la cuarta ranura libre",
+      "nota": "El de «compra» y de la lección «Comprar hardware: de la workstation al rack». Las 3 L40S sin NVLink, por PCIe 4.0; si un par va en tensor parallel, conviene que cuelgue del mismo CPU. Tiene 384 GB de RAM (equipos.json): el índice de vectores del RAG (≈ 5.70 GB) cabe 67 veces."
+    },
+    {
+      "id": "prototipo",
+      "dato": "Prototipo del equipo de TI",
+      "valor": "el TI probó qwen3:32b en Ollama en una laptop; contestó bien a una persona",
+      "nota": "No da números de hardware de la laptop. Muestra que el modelo entiende los contratos, no que el servidor aguante a 200 personas ni la calidad del AWQ que se va a servir (lección «Del laptop al servidor»). Al terminar el piloto, el TI apaga y desinstala Ollama de la laptop (la base de NIST registró 42 CVEs que mencionan Ollama entre 2025 y noviembre de 2026, conteo por palabra clave)."
+    },
+    {
+      "id": "motor",
+      "dato": "Motor de inferencia",
+      "valor": "vLLM 0.34.0 (noviembre de 2026), una copia por L40S (3), en Linux; vllm serve Qwen/Qwen3-32B-AWQ --max-model-len 8192 --max-num-seqs 8 --served-model-name qwen3-32b --api-key \"$VLLM_CLAVE\" --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}'",
+      "nota": "Sin --gpu-memory-utilization: la 0.34.0 dimensiona el KV cache extensible con la memoria libre y recomienda quitar el flag. El 8 del --max-num-seqs es el «a_la_vez» de diseño (con 0.90 caben 10 al tope de 8,192; con el modo extensible el motor imprime cuánto KV cache quedó), no la capacidad a ≥ 20 tokens/s (≈ 2 por L40S), que es por lo que son 3 copias. Con tope 2, las demás esperarían hasta ≈ 27 s. Por omisión, --max-num-seqs vale 256 en GPUs de menos de 70 GiB. Para el primer agente (lección «Agentes, tools y guardrails») se suman --enable-auto-tool-choice --tool-call-parser hermes, propuesta que falta probar en el piloto con el AWQ; con la 0.34.0, sin --enable-auto-tool-choice, un tool_choice «auto», «required» o con nombre da HTTP 400 (solo pasan sin tools o con «none»). Los modelos de embeddings y del reranker son otros procesos de vLLM, no este. Con la decisión D del caso (2 Server Edition) son 2 copias, una por tarjeta, con el mismo comando."
+    },
+    {
+      "id": "identidad",
+      "dato": "Identidad",
+      "valor": "cuentas de Microsoft 365 con Entra ID (un solo tenant); el SSO viene en Entra ID Free; P1 solo si se asignan grupos a la app (Business Premium la incluye)",
+      "nota": "Licencia por confirmar con TI. Supuesto del ejemplo: el despacho ya usa cuentas de Microsoft para el correo."
+    },
+    {
+      "id": "gateway",
+      "dato": "Gateway e interfaz",
+      "valor": "LiteLLM proxy (1.111.0, 25-nov-2026) delante de vLLM; Open WebUI (0.13.5, 25-nov-2026) con SSO de Entra por OIDC y roles de aplicación user y admin",
+      "nota": "Lección «Gateway, API compatible con OpenAI, autenticación y varios modelos». LiteLLM saca varias versiones por semana: se fija la versión."
+    },
+    {
+      "id": "open_webui_marca",
+      "dato": "Marca de Open WebUI",
+      "valor": "con 200 personas (más de 50 usuarios en 30 días), Open WebUI 0.13.5 conserva su nombre y su logo: no se rebautiza «Asistente del despacho» sin permiso por escrito o licencia empresarial",
+      "nota": "Open WebUI License: BSD-3 con una cláusula de marca desde la 0.6.6; prohíbe quitar o cambiar el nombre y el logo salvo con 50 o menos usuarios en 30 días, permiso escrito del titular o licencia empresarial (LICENSE del repositorio en la etiqueta v0.13.5, leída 2026-12-01). El tablero y el aviso pueden decir «el asistente del despacho»; la pantalla de entrada lleva «Open WebUI». Es orientación, no asesoría legal."
+    },
+    {
+      "id": "capacidad_salida",
+      "dato": "Capacidad de salida del servidor",
+      "valor": "7,200",
+      "unidad": "tokens de salida/min",
+      "nota": "3 L40S × 2 conversaciones × 20 tokens/s × 60. En la hora pico los abogados piden 6,250 tokens/min de salida. Es la base de 3 L40S (la de las lecciones y del Dojo). Con la decisión D (2 Server Edition, 12 lugares): 2 × 6 × 20 × 60 = 14,400 tokens de salida/min, la hora pico usa ≈ 43 % y la cuota por persona se recalcula con ese número."
+    },
+    {
+      "id": "uso_pico_salida",
+      "dato": "Uso de la capacidad de salida en la hora pico",
+      "valor": "≈ 86.8",
+      "unidad": "%",
+      "nota": "6,250 ÷ 7,200: casi no hay sobra para que alguien abuse, por eso la cuota no es opcional."
+    },
+    {
+      "id": "cuota_persona",
+      "dato": "Cuota por persona",
+      "valor": "≈ 936 tokens totales/min (72 de salida), cubeta de 3 a 5 preguntas (19,500 a 32,500 tokens), 4 requests por minuto, 2 a la vez",
+      "nota": "7,200 tokens de salida/min ÷ 100 personas activas (supuesto: la mitad de las 200) = 72; × 6,500 ÷ 500 = 936. Por abogada, con un presupuesto de cliente final (customer) de LiteLLM (por probar en el piloto). Probado en el Dojo (estación 4, LiteLLM 1.111.0, 2026-11-30): el tpm_limit es una ventana de 1 minuto que revisa la pregunta antes de mandarla, así que 936 no deja pasar ninguna; se escribe tpm_limit 19,500 (la cubeta) más un presupuesto de 56,160 tokens por hora (max_budget con budget_duration 1h y un precio ficticio por token), aplicado a cada persona con max_end_user_budget_id y el Id que manda Open WebUI en un encabezado."
+    },
+    {
+      "id": "retencion_registro",
+      "dato": "Retención del registro del gateway",
+      "valor": "90 días, una fila por pregunta sin el texto",
+      "nota": "Decisión del despacho, no un plazo legal. Son 270,000 filas en 90 días (3,000 preguntas × 90), ≈ 276 MB a 1 KB por fila (supuesto de la lección «Observabilidad de GPUs e inferencia»)."
+    },
+    {
+      "id": "modelos_gateway",
+      "dato": "Modelos detrás del gateway",
+      "valor": "chat-grande (Qwen3 32B, 3 copias), agente (Qwen3 32B, las mismas 3 copias, otra clave y otra cuota), chat-chico (un modelo chico local, por elegir) y embeddings (Qwen3-Embedding-0.6B, vLLM en el puerto 8001, elegido en la lección «RAG privado»)",
+      "nota": "El respaldo de chat-grande es chat-chico, siempre dentro de la red. El reranker no pasa por el gateway: se llama directo, a su proceso de vLLM (no verificado si LiteLLM 1.111.0 enruta /rerank)."
+    },
+    {
+      "id": "embeddings_modelo",
+      "dato": "Modelo de embeddings",
+      "valor": "Qwen3-Embedding-0.6B (Apache 2.0, 1,024 dimensiones, 32 K de contexto, 1.19 GB en bf16), con vLLM 0.34.0 y --runner pooling en el puerto 8001, con el nombre servido «embeddings»",
+      "nota": "Lección «RAG privado: embeddings y vector DB locales». Decisión para el piloto: comparar con Qwen3-Embedding-4B (+5 puntos en tareas legales, ≈ 8 veces el cómputo por token, 2.5 veces el índice) y subir solo si el examen lo pide. Cabe en el hueco de ≈ 4.7 GB que le sobra a una L40S (≈ 3.2 GB con ≈ 2 GB de programa, supuesto), pero cómo convive con el KV cache del LLM no está probado."
+    },
+    {
+      "id": "reranker_modelo",
+      "dato": "Reranker",
+      "valor": "Qwen3-Reranker-0.6B (Apache 2.0) sobre 20 candidatos de ≈ 1,000 tokens, como proceso de vLLM aparte, con el --hf_overrides de su documentación",
+      "nota": "2 × 440.5 M × 20 × 1,000 = 17.6 TFLOP → ≈ 97 ms (η_c 0.5) a ≈ 232 ms (η_c 0.21) en una L40S. Va en el hueco de otra L40S que el de embeddings (o en la cuarta ranura): los dos juntos (≈ 6.4 GB) no caben en el mismo. Se queda solo si el examen acepta 3 fragmentos en vez de 5."
+    },
+    {
+      "id": "vector_db",
+      "dato": "Base de vectores",
+      "valor": "Qdrant 1.20.2 (16-nov-2026, Apache 2.0) en un contenedor en el mismo servidor, sin cuantizar, con acl y cliente_id como campos de filtro, búsqueda BM25 + vectores + RRF en la misma consulta, llave de API y TLS",
+      "nota": "RRF con k = 2, el valor por omisión de Qdrant (el k = 60 de Sensei es otra convención; se compara en el piloto). Alternativa: pgvector 0.8.7 sobre PostgreSQL 19 con hnsw.iterative_scan, si el TI prefiere una sola base. Qdrant abierto no trae autenticación activada: puerto alcanzable solo desde el servicio de búsqueda."
+    },
+    {
+      "id": "chunks",
+      "dato": "Chunks",
+      "valor": "≈ 1.34 M (1,000 tokens, traslape de 100, caso pesado de 40,250 tokens por expediente); 1.21 M sin traslape",
+      "nota": "1,207.5 M de tokens ÷ (1,000 − 100). Con chunks de 400, de 3 a 4 millones. El traslape se cuenta en todos los cortes (cota alta). Los 1.61 tokens por palabra no están medidos con el tokenizador de Qwen3-Embedding."
+    },
+    {
+      "id": "indice",
+      "dato": "Índice de vectores",
+      "valor": "≈ 5.70 GB en RAM (5.50 de vectores en float32 + 0.21 del grafo con m = 16); disco ≈ 10–20 GB",
+      "nota": "1,341,667 × 1,024 × 4 bytes = 5.50 GB. Cabe 67 veces en los 384 GB de RAM del servidor: la memoria no es el problema."
+    },
+    {
+      "id": "ingesta_embeddings",
+      "dato": "Ingesta: embeber todo",
+      "valor": "≈ 1.8–4.3 h en 1 L40S (η_c 0.5 a 0.21), de noche (19:00 a 9:00, 14 h)",
+      "nota": "1,342 M de tokens ÷ (≈ 205 mil tokens/s o ≈ 86 mil). Con el 4B serían ≈ 15 h a η_c 0.5 y ≈ 36 h a 0.21. Lo diario (supuesto de 40 expedientes nuevos) son de 8 a 19 s de GPU."
+    },
+    {
+      "id": "ingesta_parsing",
+      "dato": "Ingesta: leer los archivos",
+      "valor": "de ≈ 7 h (Marker sin OCR, cifra del proveedor) a ≈ 14 noches (Docling a 2.1 pág/s); Tesseract ≈ 10 noches (≈ 144 h)",
+      "nota": "1.5 M de páginas ÷ velocidad ÷ 3,600 ÷ 14 h. Es el cuello de botella de la ingesta, no el embedding, y corre sobre todo en la CPU. Dato que falta: cuántas páginas son escaneos (si fueran el 20 %, supuesto, ≈ 29 h de OCR con Tesseract). Antes de elegir herramienta se miden 200 páginas reales."
+    },
+    {
+      "id": "busqueda",
+      "dato": "Búsqueda de una pregunta",
+      "valor": "embeber la pregunta ≈ 2 ms; búsqueda con filtro, por medir dentro de los ≈ 150 ms; reranker ≈ 97–232 ms",
+      "nota": "No hay cifra publicada de Qdrant con 1.3 M de vectores y filtro: se mide en el piloto. Con la identidad de quien pregunta, el filtro va dentro de la búsqueda (prefiltro) y se revisa otra vez antes de armar el prompt."
+    },
+    {
+      "id": "permisos_busqueda",
+      "dato": "Permisos en la búsqueda (muralla ética)",
+      "valor": "la ACL del expediente se copia en cada chunk, en grupos (por ejemplo «equipo-cliente-A, socios»); los grupos de cada persona se resuelven al preguntar con su identidad de Entra ID; sin ACL, no se indexa (cerrado por omisión)",
+      "nota": "Lección «RAG privado». Supuesto de la lección: el equipo de una asociada es el 3 % del despacho. Las 20 preguntas de permisos del examen verifican la regla de cero fugas."
+    },
+    {
+      "id": "agente",
+      "dato": "Primer agente",
+      "valor": "solo lectura, 3 tools (buscar_expedientes con la ACL de quien pregunta, leer_pagina, comparar_clausulas) en un servidor MCP propio, interno, por Streamable HTTP; sin internet, correo ni escritura (regla de dos); la tool recibe la identidad de Entra ID de quien pregunta, nunca del modelo; la tabla de resultados la revisa un abogado",
+      "nota": "Decisión de la lección «Agentes, tools y guardrails». Cada tool call se registra con quién, qué tool, qué expediente y cuánto devolvió, 90 días y sin el texto. comparar_clausulas es un diseño de la lección, no un producto."
+    },
+    {
+      "id": "agente_presupuesto",
+      "dato": "Presupuesto de un agente",
+      "valor": "por tarea: ≤ 6 llamadas, ≤ ≈ 15,000 tokens de entrada acumulada, ≤ 60 s, resultados de tools de ≈ 500 tokens o menos",
+      "nota": "Con resultados de 500 tokens, un agente de 6 pasos gasta 15,090 tokens (14,340 de entrada y 750 de salida); con resultados de 1,000, 22,590 (≈ 3.5 veces una pregunta de RAG de 6,500), con un prefill de ≈ 7.91 s sin caché y ≈ 2.35 s con caché en una L40S. El contexto por llamada sigue en 8,192: con resultados de 1,000 tokens caben 7 llamadas, con 500 caben 12, y con 5,000 (como el RAG), 2. Tareas grandes (12 contratos, supuesto: 25 llamadas, 193,000 tokens de entrada) van de noche con map-reduce (≈ 19,700 tokens)."
+    },
+    {
+      "id": "agente_cuota",
+      "dato": "Cuota del agente",
+      "valor": "clave y nombre de modelo propios en LiteLLM («agente», sobre las 3 copias de chat-grande): a lo más 3 agentes a la vez (uno por L40S), ≈ 30 por hora en horas de oficina, uno a la vez por persona; las llamadas de una misma tarea caen en la misma copia con session_affinity (el agente manda el mismo litellm_session_id en toda la tarea)",
+      "nota": "Sobra de la hora pico: 750 × (1 ÷ 0.868 − 1) ≈ 114 preguntas de RAG por hora, que son ≈ 31 agentes si el cuello es el prefill sin caché. La cuota del chat no sirve: 6 requests en ≈ 45 s son ≈ 8 por minuto contra 4, y 22,590 tokens contra una cubeta de 19,500. Qué versión de MCP usa LiteLLM 1.111.0 con el servidor del despacho no está verificado."
+    },
+    {
+      "id": "examen_estratos",
+      "dato": "Composición del examen",
+      "valor": "110 preguntas con respuesta en el expediente (≈ 15 en inglés), 30 sin respuesta, 20 de permisos, 20 de resumir y 20 de cláusulas parecidas; además ≈ 50 de desarrollo aparte; las 200 nunca van en el prompt, en few-shot ni en un ajuste fino",
+      "nota": "Supuesto del ejemplo (lección «Demostrar que el modelo abierto sirve»). Matiz del hecho «examen»: en las 30 sin respuesta lo correcto es decir que no está."
+    },
+    {
+      "id": "horas_examen",
+      "dato": "Horas de abogado del examen",
+      "valor": "≈ 167 h: 133 escribir (30 + 10 min por pregunta), 17 calibrar al juez (100 respuestas × 2 abogados × 5 min), 17 calificar a mano un sistema (200 × 5 min)",
+      "nota": "Supuestos; ≈ 33 h por abogado si son 5. La tarifa de US$100 por hora es un supuesto de la lección."
+    },
+    {
+      "id": "juez",
+      "dato": "Juez del examen",
+      "valor": "Qwen3 32B (el mismo chat-grande), con el razonamiento apagado, con la respuesta de referencia y una rúbrica de sí/no; corre de noche con una clave de servicio del gateway con cuota propia",
+      "nota": "≈ 6,300 tokens de entrada y 200 de salida por respuesta: 5.6 a 8.3 min del servidor para 200 (examen más juez ≈ 25 min). Se calibra en el piloto con 100 respuestas calificadas por 2 abogados (κ entre abogados y κ del juez contra ellos) y se compara con Mistral Small 3.2 24B, juez de otra familia, en la GPU rentada; si su κ queda más de ≈ 0.1 debajo del de los abogados entre sí (umbral de la lección, no publicado), se cambia. Al comparar Qwen contra otro candidato, el juez no es ninguno de los dos."
+    },
+    {
+      "id": "gate",
+      "dato": "Gate de calidad",
+      "valor": "en cada cambio (modelo, cuantización, vLLM, prompt, chunker, embeddings, top-k): 1) invariantes: 0 fugas en las 20 de permisos, 0 citas inventadas nuevas, formato de cita válido; 2) prueba pareada contra producción: se detiene si la cota de una cola del 95 % de Δ cae por debajo de −6 puntos o si el valor observado cae 3 puntos o más; 3) se leen todos los flips; 4) si pasa, su resultado es la nueva referencia",
+      "nota": "Con 200 preguntas y 10 % de discrepancia, el margen mínimo protegible es ≈ 5.6 puntos: por eso 6 y no 5 (con 5, un cambio que no pierde nada se detendría ≈ 28 % de las veces; con 6, ≈ 15 %). En el piloto se corre el examen dos veces sin cambios para medir el piso de ruido."
+    },
+    {
+      "id": "herramientas_evals",
+      "dato": "Herramientas de evals",
+      "valor": "telemetría apagada (RAGAS_DO_NOT_TRACK, DEEPEVAL_TELEMETRY_OPT_OUT, PROMPTFOO_DISABLE_TELEMETRY), el juez fijado explícitamente al gateway y la máquina del examen sin salida a internet",
+      "nota": "promptfoo elige el juez por las credenciales del entorno (OpenAI, Anthropic, Gemini, Mistral, Azure OpenAI, Codex) y DeepEval usa un modelo de OpenAI si no se configura: lo que protege es fijar al juez, además de la máquina sin internet."
+    },
+    {
+      "id": "plan_prueba_carga",
+      "dato": "Plan de la prueba de carga",
+      "valor": "en la L40S del piloto se mide una copia a 0.07/s (0.21 ÷ 3); la prueba de la promesa va en una máquina rentada de 4 L40S solo los días de la prueba (g6e.12xlarge de AWS, US$10.49 por hora en us-east-1, ≈ US$500 por 48 h), contra el gateway (LiteLLM, chat-grande) con una clave de pruebas de cuota propia y el generador en otra máquina; vLLM 0.34.0 con los flags de producción. Dataset: ≥ 1,000 prompts sintéticos de ≈ 6,000 tokens (± 30 %) con las mismas ≈ 400 tokens de instrucciones al inicio y 5 fragmentos distintos, tope de salida de 500. Pruebas: calentamiento de 20; abierta de Poisson a 0.21/s con 1,000 peticiones (≈ 79 min) × 3 repeticiones, sin tope en el cliente; rampa de 0.10 a 0.42/s (escalones 0.10, 0.21, 0.31, 0.42); cerrada de 8 conversaciones (≈ 0.30/s por Little), con 3 y con 4 copias; resistencia de una jornada (8–10 h); opcional, el reparto al azar contra el de menos peticiones abiertas",
+      "nota": "Lección «Pruebas de carga y benchmarks honestos». Con 1,000 peticiones el p95 verdadero cae entre el p93.6 y el p96.4 de lo medido. Google Cloud renta la Server Edition (g4-standard-48, 1 tarjeta, ≈ US$4.50/h en us-central1, 2026-11-27; ≈ US$216 por 48 h); hay máquinas G4 de 2 tarjetas para medir D directo. La renta está en gpus.json."
+    },
+    {
+      "id": "criterio_velocidad",
+      "dato": "Criterio de velocidad",
+      "valor": "pasa si TTFT p95 ≤ 2 s en la abierta a 0.21/s y TPOT p95 ≤ 50 ms con 8 a la vez, sin 5xx ni 429 y con la tasa pedida; cada percentil con su intervalo y sus peticiones",
+      "nota": "Con el dataset de ± 30 % y las instrucciones en el cache, el goodput esperado de 3 L40S a ttft:2000 tpot:50 es ≈ 0.06/s (≈ 29 % de las 0.21), no 0 (con largos fijos sí daría 0): la L40S no cumple, como dice la ficha."
+    },
+    {
+      "id": "observabilidad_stack",
+      "dato": "Observabilidad: piezas y versiones",
+      "valor": "Prometheus 3.16.0 (scrape cada 15 s, retención 90 días, job «vllm-chat», en la zona de gestión); dcgm-exporter 4.9.0 (DCGM 4.7.0, puerto 9400, lee cada 30 s) con SM activo, margen de temperatura y throttling prendidos y, opcional, DCGM_EXP_XID_ERRORS_TOTAL; node_exporter 1.13.1; Grafana 13.3.2 con reporting_enabled, check_for_updates, check_for_plugin_updates y las instantáneas externas apagados; Alertmanager 0.35.1 por el correo de Microsoft 365; vLLM con --custom-histogram-buckets '{\"time_to_first_token\": [0.25, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.5, 10.0, 20.0, 40.0]}'; LiteLLM con callbacks [\"prometheus\"], una clave propia para Prometheus y prometheus_exclude_labels para quitar las etiquetas de persona; Qdrant con telemetry_disabled: true; trazas de vLLM (--otlp-traces-endpoint) a un OpenTelemetry Collector 0.166.0 local, sin atributos de contenido",
+      "nota": "Versiones de noviembre de 2026 de la lección «Observabilidad de GPUs e inferencia». Prometheus va en gestión, en otra máquina, como reparte «Seguridad» (no «en el mismo servidor»). El tablero y las alertas no reciben texto de preguntas. Sin Langfuse ni Phoenix. Los valores de DCGM con Qwen3 32B en una L40S no están publicados: se miden en la prueba de carga del piloto."
+    },
+    {
+      "id": "tablero",
+      "dato": "Tablero",
+      "valor": "9 paneles: 1) preguntas por minuto y errores (pico ≈ 12.5 por minuto = 750 ÷ 60); 2) TTFT p95 con línea en 2 s; 3) latencia entre tokens p95 con línea en 50 ms; 4) conversaciones en curso por réplica con líneas en 2 y 8, y la fila; 5) KV cache y preemptions; 6) la GPU por tarjeta (potencia, temperatura, reloj, DRAM activa y SM activo); 7) la búsqueda (Qdrant y reranker, línea en 150 ms); 8) réplicas vivas y disco; 9) la pregunta de prueba (minutos caídos del mes contra 132, disponibilidad del mes, última respuesta y su duración), arriba junto a los paneles 1 a 3",
+      "nota": "Orden de la pregunta «¿está bien?»: arriba lo que siente el abogado, en medio lo que hace el motor, abajo lo que lo explica. El TI lo mira cada mañana; la línea del panel 2 es el objetivo firmado, no «2 s» de memoria."
+    },
+    {
+      "id": "alertas",
+      "dato": "Alertas",
+      "valor": "8 (nivel «ahora» o «mañana»): 1) TTFT p95 de 10 min arriba del objetivo firmado y ≥ 0.05 preguntas/s, for 10 min con keep_firing_for 10 min, mañana; 2) sum(vllm:num_requests_waiting) > 0, 2 min, ahora; 3) preemptions en 10 min > 0 o KV cache > 0.9, 5 min, mañana; 4) sum(up{job=\"vllm-chat\"}) < 3 (< 4 con la cuarta L40S; < 2 con 2 Server Edition), 2 min, ahora; 5) margen de temperatura bajando, throttling por calor o XID nuevo, 5 min (el XID sin espera), ahora y también de noche; 6) disco con menos de 20 % libre, 15 min, mañana; 7) SondaPreguntaCaida: avg_over_time(probe_success{job=\"sonda-despacho\"}[5m]) < 0.8 dentro del horario hábil (UTC−6, lunes a viernes 9–19), for 1m, ahora; 8) SondaSinDatos: absent_over_time(probe_success{job=\"sonda-despacho\"}[3m]), ahora",
+      "nota": "Cada una con su runbook de tres líneas en la lección. Con L40S la 1 estaría prendida en cada hora pico (el prefill solo es 2.38 s): el umbral es el objetivo que el piloto firme, y con Server Edition es 2 s. Propuesta del fondo que la lección no trae: un correo diario de «sigo vivo» (una alerta siempre prendida) para saber que Prometheus o Alertmanager no se cayeron. Para el SLA de «Cotizar», «caído» se mide con la pregunta de prueba (hecho «sonda»): su panel es el 9 y sus alertas, la 7 y la 8."
+    },
+    {
+      "id": "sonda",
+      "dato": "Pregunta de prueba del SLA (sonda)",
+      "valor": "blackbox_exporter 0.29.1 (2026-10-21) en la zona de gestión; módulo http POST cada 60 s (scrape_timeout 15 s, timeout 10 s) al servicio que arma las preguntas, con \"model\":\"chat-grande\", stream:false, max_tokens 32, temperatura 0, llave propia de LiteLLM con cuota mínima; pregunta por el documento sintético PRUEBA-0001 (ACL «sonda»); pasa si 200 y la respuesta trae GIRASOL-7 y PRUEBA-0001. ≈ 1,500 tokens por sonda (supuesto), ≈ 0.97 s en la Server Edition, ≈ 2 % de los tokens de entrada de la hora pico; con su propia llave se filtra del registro (si no, ≈ 130 mil filas más en 90 días)",
+      "nota": "Diseño del caso, no ejecutado: la sintaxis del YAML y de las reglas sigue la documentación (blackbox 0.29.1, Prometheus 3.16.0) y falta correr promtool check rules y una prueba con probe_success forzado a 0. El destino (busqueda.despacho.interno) es un ejemplo: depende de cómo se arme el RAG. No mide el TTFT: eso sale del histograma de vLLM. El Pushgateway no sirve: según su documentación es para trabajos por lotes que terminan, y si el script muere deja probe_success en 1."
+    },
+    {
+      "id": "disco_prometheus",
+      "dato": "Disco de Prometheus",
+      "valor": "≈ 3,303 series en 90 días a 15 s (2,943 sin LiteLLM + 6 histogramas × 20 series × 3 modelos) = 1.7 a 3.4 GB, a 1–2 bytes por muestra; volumen propuesto de 50 GB para la observabilidad",
+      "unidad": "series",
+      "nota": "Escenario por omisión de la lección. Si LiteLLM llevara una etiqueta por persona (200) serían 26,943 series y 14.0 a 27.9 GB: por eso se quitan de antemano. Cada histograma de LiteLLM son 20 series (17 bordes finitos + +Inf, _sum y _count). El WAL se comprime por omisión y el disco rebasa un rato la cuenta."
+    },
+    {
+      "id": "calidad_produccion",
+      "dato": "Calidad en producción",
+      "valor": "contadores propios respuestas_sin_evidencia_total y citas_invalidas_total ÷ citas_total (etiqueta solo el modelo); conteo diario de pulgares abajo de Open WebUI sin leer el comentario; finished_reason=\"length\" y fallbacks a chat-chico; muestra semanal de 30 respuestas revisadas por un abogado (± 17.9 puntos al 95 % en el peor caso)",
+      "nota": "Detecta derrumbes, no bajas de 5 puntos. La tasa normal de aciertos del cache de prefijos se mide en el piloto (depende de las repreguntas). El permiso para revisar respuestas lo decide el despacho (privacidad). Ni trazas, ni métricas, ni registro, ni comentarios llevan el texto de una pregunta."
+    },
+    {
+      "id": "zonas_red",
+      "dato": "Zonas de red",
+      "valor": "cinco: oficina (laptops: solo Open WebUI, 443); servicio (otra máquina, de CPU o una VM: Open WebUI, LiteLLM :4000, la búsqueda, el servidor MCP del agente y la máquina del examen); modelos (el servidor de GPUs: 3 vLLM, embeddings :8001, reranker y Qdrant :6333, en una VLAN sin puerta de enlace, con los puertos publicados en la IP de la zona); gestión (BMC, administración por VPN, Prometheus, registro local registry:3 y Tang); puente (VLAN con internet que solo empuja imágenes verificadas al registro, 443). Todo lo demás, negado y registrado; en el piloto, la salida en «negar y registrar»",
+      "nota": "Diseño de la lección «Seguridad: aislamiento, sin internet y actualizaciones»; requiere una máquina más (CPU o VM) para la zona de servicio, a cotizar. La ficha no decía dónde corren el gateway y Open WebUI: corren ahí."
+    },
+    {
+      "id": "salidas_internet",
+      "dato": "Lo que puede salir a internet",
+      "valor": "dos salidas, las dos a Microsoft: Open WebUI → login.microsoftonline.com (y graph.microsoft.com si pide foto o grupos), 443; Alertmanager (gestión) → el correo de Microsoft 365, 587 con SMTP AUTH o, si no, un conector por IP en el 25. El servidor de modelos no tiene ruta a internet",
+      "nota": "Dicho así, y no «air-gapped»: lo que puede prometer el despacho es que el servidor que lee los expedientes no tiene ninguna ruta a internet. Microsoft anunció que a fines de diciembre de 2026 apaga SMTP AUTH por omisión en Exchange Online (se puede volver a prender; la fecha final la dará en 2027): el TI confirma qué método usar. Qué más intenta salir lo mide el registro del firewall en el piloto; al final solo debe mostrar a Microsoft."
+    },
+    {
+      "id": "actualizaciones",
+      "dato": "Ciclo de actualizaciones",
+      "valor": "mensual: inventario → boletines → evaluar (¿lo tengo?, ¿es alcanzable?, ¿está explotado?) → la puente, con 3 días de espera, firma, escaneo y SBOM → staging → gate de evals y prueba de humo → ventana, una réplica a la vez → regreso al digest anterior si falla. Urgente (grave, alcanzable y explotado): mitigar en minutos y parchar el mismo día, sin la espera",
+      "nota": "El staging es la cuarta L40S, si se compró, o una de las tres réplicas sacada de la rotación fuera de la hora pico; no la GPU rentada del piloto, que ya se devolvió. Todo se fija por digest o hash. En 180 días (al 2026-11-26): vLLM 14 versiones estables, Open WebUI 21, Qdrant 8, el NVIDIA Container Toolkit 3 y LiteLLM 27 menores."
+    },
+    {
+      "id": "ventana_mantenimiento",
+      "dato": "Ventana de mantenimiento",
+      "valor": "con 3 L40S, una réplica fuera sostiene ≈ 533 preguntas/h: no alcanza en la hora pico (750), sí en una hora normal (≈ 250), así que se parcha fuera de la hora pico o de noche; con 4 L40S, una fuera deja 800 preguntas/h y se parcha a cualquier hora. Un aviso a las 16:00 del viernes queda instalado a las 20:30 (≈ 4.5 h)",
+      "nota": "533 = 4 lugares × 3,600 ÷ 27 s; 800 = 3 réplicas × 2 lugares × 3,600 ÷ 27. Los 15 min por réplica y los tiempos por paso son supuestos del ejemplo; el piloto los mide, y también cómo se saca una réplica de la rotación en LiteLLM 1.111.0. Con 2 Server Edition, durante la ventana no hay repuesto. «Cotizar» excluye del SLA el mantenimiento avisado fuera de horario."
+    },
+    {
+      "id": "inventario_versiones",
+      "dato": "Inventario de versiones (seguridad)",
+      "valor": "NVIDIA Container Toolkit 1.20.2; Open WebUI 0.13.5 con la imagen completa (1.65 GB), no la -slim (0.20 GB), construida en la puente con UID/GID distinto de 0; Qdrant 1.20.2; registro local distribution 3.1.2 (registry:3; Harbor 2.16.0 es la opción con interfaz); cryptsetup 2.8.9 de origen y 2.8.4 la de Ubuntu 26.04; Clevis 20 y Tang 15 de Ubuntu 26.04 (universe)",
+      "nota": "De la lección «Seguridad». Del fondo, no escrito en la lección: la imagen de vLLM 0.34.0 lleva CUDA 13.0.3, que pide un driver de NVIDIA ≥ 580 (el repositorio de Ubuntu 26.04 trae las ramas 595 a 620); la rama que NVIDIA recomienda para la L40S no se verificó."
+    },
+    {
+      "id": "variables_offline",
+      "dato": "Variables para trabajar sin internet",
+      "valor": "vLLM VLLM_NO_USAGE_STATS=1 o DO_NOT_TRACK=1; Hugging Face HF_HUB_OFFLINE=1 y HF_HUB_DISABLE_TELEMETRY=1; LiteLLM LITELLM_OFFLINE_MODE=true, LITELLM_LOCAL_MODEL_COST_MAP=True y LITELLM_TELEMETRY_DISABLED=True; Open WebUI OFFLINE_MODE=true; Qdrant telemetry_disabled: true; herramientas del examen RAGAS_DO_NOT_TRACK, DEEPEVAL_TELEMETRY_OPT_OUT y PROMPTFOO_DISABLE_TELEMETRY",
+      "nota": "Noviembre de 2026. Qué manda LiteLLM por omisión y el valor «True» de su variable no están verificados; siempre hay una llamada que nadie documentó, por eso la prueba es el firewall en «negar y registrar»."
+    },
+    {
+      "id": "horas_ti_seguridad",
+      "dato": "Horas de TI de seguridad",
+      "valor": "≈ 16 h/mes entre las 2 personas de TI (≈ 8 cada una): ≈ 14.1 h ordinarias + ≈ 2 h de urgencias",
+      "unidad": "h/mes",
+      "nota": "Supuesto de partida: los tiempos por ciclo de cada pieza son supuestos y el piloto los mide. Es el número que la lección «TCO» suma a las 52 h al mes de operar."
+    },
+    {
+      "id": "cifrado_disco",
+      "dato": "Cifrado de discos",
+      "valor": "LUKS en los discos de datos, con desbloqueo de Clevis contra Tang en la zona de gestión (otra máquina, fuera del rack) y una frase de respaldo en un sobre cerrado que guarda un socio",
+      "nota": "Decisión de la lección. Un disco devuelto por garantía o un servidor robado no abren fuera del despacho. Que Clevis y Tang funcionen con el instalador de cifrado de Ubuntu 26.04 no se verificó. En colocation, Tang va al otro lado del enlace y, si el enlace cae, el servidor que reinicie espera."
+    },
+    {
+      "id": "respaldos",
+      "dato": "Respaldos",
+      "valor": "configuración, base de LiteLLM (PostgreSQL), base de Open WebUI (SQLite, con los chats), snapshots de Qdrant y el texto leído de los expedientes (≈ 4.8 GB = 1,207.5 M de tokens × 4 bytes); pesos e imágenes se traen de la puente; una copia fuera del cuarto, cifrada, con la restauración probada",
+      "nota": "Con el texto, solo se rehacen los embeddings (≈ 1.8–4.3 h, una noche); sin él, hay que volver a leer 1.5 M de páginas (de ≈ 7 h a ≈ 14 noches). El respaldo de Open WebUI es otra copia del secreto profesional: se cifra y se borra con la misma regla. Los 4 bytes por token son el supuesto de «El cuarto»."
+    },
+    {
+      "id": "costo_total",
+      "dato": "Costo total (3 años)",
+      "valor": "propio con 3 L40S ≈ US$2,746 al mes (≈ MXN 54,153) sin lo de decidir; TCO de 36 meses ≈ US$117,161 (≈ MXN 2.31 M) con US$18,302 de decidir (examen ≈ 16,700 + piloto ≈ 1,099 + prueba de carga ≈ 504); con 4 L40S ≈ US$2,944 al mes y US$124,289 (≈ MXN 2.45 M)",
+      "nota": "Tipo de cambio de 19.7203 pesos por dólar (el FIX del 2026-11-26). Supuestos: depreciación lineal de 36 meses con 20 % de reventa, UPS de US$9,000 (precios vistos de 8,428 a 9,684, secundaria), obra y aire de MXN 130,000 (2 circuitos ≈ 60,000 + 2 minisplits ≈ 70,000), luz de «El cuarto» con PUE 2.0, 52 h de TI al mes. La compra es el precio de Exxact en EE. UU., sin impuestos, flete ni importación (los cuenta «Cotizar»). La hipótesis vieja de 2 Server Edition quedó atrás: a precio de CDW, D es ≈ US$74,779 de compra y ≈ US$2,943 al mes con la herramienta de TCO (≈ US$124,253 en 36 meses con lo de decidir). Con la herramienta, A da US$2,753 y B US$3,000 al mes (la ficha: 2,746 y 2,944): la herramienta escala la luz con las tarjetas y la ficha usó la misma luz para A y B."
+    },
+    {
+      "id": "costo_ti",
+      "dato": "Costo de las horas de TI",
+      "valor": "52 h/mes a MXN 218.1 la hora (28,000 × 1.35 ÷ 173.3) ≈ MXN 11,341 al mes (≈ US$575); con la renta, 40 h ≈ MXN 8,724; con la API, 8 h ≈ MXN 1,745",
+      "nota": "Supuestos: el sueldo de MXN 28,000, el factor de 1.35 y las 52 h (12 a la semana: ≈ 4 de vigilar, 4 de actualizar, que son las ≈ 16 al mes de seguridad, 3 de fallas y guardias y 1 de respaldos). La semana de 40 h es un supuesto de oficina: la reforma a la LFT de mayo de 2026 deja 46 h en 2027 (la hora saldría ≈ 13 % más barata). Contratar a alguien de tiempo completo subiría el propio de ≈ US$2,746 a ≈ US$4,088 al mes."
+    },
+    {
+      "id": "costo_pregunta",
+      "dato": "Costo por pregunta",
+      "valor": "≈ MXN 0.82 con 3 L40S (54,153 ÷ 66,000 preguntas al mes) y ≈ 0.88 con 4; lleno en horario (≈ 190,080 preguntas al mes, cota alta que solo cuenta la escritura; con el prefill, ≈ 176,000 y ≈ 0.31) ≈ 0.28; la API del mismo modelo, ≈ 67 veces menos; por pregunta que cumple, ≈ MXN 2.87 (cota pesimista)",
+      "unidad": "MXN por pregunta",
+      "nota": "Solo la luz del propio son ≈ 7 centavos por pregunta. Los 2.87 salen de 0.82 ÷ (0.06 ÷ 0.21), con el goodput ilustrativo de la lección «Pruebas de carga»; fuera de la hora pico cumplen más. El número que va a la propuesta sale de la prueba medida del piloto, no de esta cuenta."
+    },
+    {
+      "id": "equilibrios",
+      "dato": "Puntos de equilibrio",
+      "valor": "contra Qwen3 32B por API, nunca (haría falta ≈ 67 veces el uso, ≈ 4.4 millones de preguntas al mes); contra Kimi K3 en México (≈ US$1,851 al mes), ≈ 98 mil preguntas al mes; contra Claude Sonnet 5.5 (US$1,122 al mes), ≈ 161.5 mil; contra rentar 3 L40S 24/7 (US$2,830 con TI), el mes 42 sin descontar y el 51 a una tasa de 10 %",
+      "nota": "El servidor de 3 L40S atiende ≈ 190 mil preguntas al mes en horario, así que el cruce con Sonnet queda apenas antes de que haga falta otro servidor. Kimi K3 (licencia y calidad) y la capacidad y cuota de Azure H200 no están verificadas. Con 41.2 meses el cruce contra la renta cae después de la vida contable de 36 meses."
+    },
+    {
+      "id": "precio_piloto",
+      "dato": "Precio del piloto",
+      "valor": "≈ US$27,600 + IVA en tres pagos por hito, 30 / 40 / 30 (US$8,280, 11,040 y 8,280): 266 h × $1,747.41 × 1.15; la GPU rentada va aparte, a costo (≈ US$327 a 1,876 según dónde y cuántas horas)",
+      "nota": "Supuestos: sueldo de $90,000 al mes, cargas del patrón 25 %, 65 % de horas facturables, margen 40 % sobre el precio y colchón de riesgo 15 %. Tipo de cambio de 19.3668 (el de Banxico para pagos del 2026-11-26). Las ≈ 167 h de los abogados del examen son del despacho y no están en el precio."
+    },
+    {
+      "id": "iguala",
+      "dato": "Iguala de soporte",
+      "valor": "24 h al mes ≈ $41,938 ≈ US$2,165 + IVA (≈ US$25,985 al año, el 38.7 % del servidor de la opción A; ≈ $0.64 por pregunta a 66,000 al mes); aviso de 30 a 90 días para terminarla",
+      "nota": "La hora es $1,747.41. No incluye visitas: un viaje ≈ $36,859 (vuelo $4,500, dos noches $3,600, traslados $800 y 16 h; supuestos). Con garantía de piezas de 3 años, al cuarto cada falla se paga completa (ejemplo, no dato de Exxact)."
+    },
+    {
+      "id": "sla",
+      "dato": "SLA del soporte",
+      "valor": "99 % en horario hábil (9:00 a 19:00, 22 días = 13,200 min; presupuesto de 132 min al mes); severidad 1: respuesta en 1 h hábil y servicio de vuelta en 2 h hábiles; severidad 2: 4 h y el siguiente día hábil; severidad 3: el siguiente día hábil y 5 días; severidad 4: 2 días y la ventana mensual; créditos de 10 % de la iguala (por debajo de 99 % y hasta 98 %) y de 25 % (por debajo de 98 %), con tope de 25 %; excluye luz, aire y red del edificio, mantenimiento avisado fuera de horario, el hardware mientras el fabricante repone y acciones del cliente",
+      "nota": "Todo criterio de la lección, no dato de mercado. «Caído»: un minuto del horario en que la pregunta de prueba (hecho «sonda»), cada minuto por el gateway, no recibe respuesta. «Degradado»: el TTFT p95 de 10 min pasa el umbral que midió el piloto (el 3.4 s de la lección es un ejemplo; con la opción A no puede ser 2 s). El tiempo de solución se detiene mientras el cliente no abre el acceso (el servidor no tiene ruta a internet). Tablero y alertas de «Observabilidad». Se mide con la sonda: un minuto hábil cuenta como caído si probe_success = 0; un minuto hábil sin medición cuenta como caído salvo que el registro del gateway demuestre respuesta. Ejemplo: caídas de 25 y 12 min → 37 de 132, 99.72 %. Si el servidor se va a colocation, el SLA dice de quién es el enlace."
+    },
+    {
+      "id": "importacion",
+      "dato": "Costo de importar",
+      "valor": "si se importa, el importador es el despacho: servidor de la opción A puesto en México con IVA ≈ $1,612,782 y sin IVA ≈ $1,394,054 (≈ US$71,982, +7.1 %); IVA de importación ≈ $218,729, que se acredita; con origen T-MEC el DTA baja a $461.61 (≈ $10,388 menos); opción B ≈ $1,815,560 con IVA y $1,568,862 sin IVA (+6.4 %)",
+      "nota": "Supuestos: flete US$2,500, seguro 0.5 %, agente aduanal $12,000, maniobras $15,000, arancel 0 % (partida 8471.50.01, a confirmar con el agente), DTA 0.8 % del valor en aduana, tipo de cambio de 19.3668; al FIX de 19.7203 sube ≈ $25 mil sin IVA. Los ≈ $219 mil de IVA hay que pagarlos en la aduana antes de acreditarlos."
+    },
+    {
+      "id": "vigencia_cotizacion",
+      "dato": "Vigencia de la cotización",
+      "valor": "10 días naturales, por el tipo de cambio; si el FIX del día del pago se mueve más de 3 % del de la cotización, el precio se actualiza",
+      "nota": "Del 20 al 26 de noviembre de 2026 el FIX pasó de 19.0228 a 19.7203 (≈ 3.67 %): sobre el servidor, ≈ $47 mil. La regla del 3 % es una propuesta de redacción de la lección."
+    }
+  ]
+}

@@ -1,0 +1,2477 @@
+{
+ "nota": "Generado por apps/trueml/sync.mjs. No se edita a mano. Fuente: apps/ia-privada/content/glosario/ (y apps/sensei/content/glosario/ para los que toman su definición de Sensei).",
+ "terminos": {
+  "agente": {
+   "termino": "Agente",
+   "en": "agent, AI agent",
+   "corto": "Un programa que pone a un LLM en un ciclo: el modelo pide herramientas, el programa las ejecuta y le devuelve el resultado, hasta que el modelo contesta. Los pasos no se saben de antemano.",
+   "url": "https://ia.trueml.app/glosario/#g-agente"
+  },
+  "tool": {
+   "termino": "Tool (herramienta)",
+   "en": "tool, function",
+   "corto": "Una función que el modelo puede pedir que se llame: un nombre, una descripción en palabras y un esquema JSON de sus argumentos.",
+   "url": "https://ia.trueml.app/glosario/#g-tool"
+  },
+  "tool-calling": {
+   "termino": "Tool calling",
+   "en": "tool calling, function calling",
+   "corto": "El acuerdo de la API para que el modelo, en vez de contestar con texto, devuelva «quiero llamar a esta función con estos argumentos».",
+   "url": "https://ia.trueml.app/glosario/#g-tool-calling"
+  },
+  "tool-call-parser": {
+   "termino": "Parser de tool calls",
+   "en": "tool call parser",
+   "corto": "La pieza del motor de inferencia que busca en el texto que escribió el modelo sus llamadas a tools (por ejemplo, entre etiquetas `<tool_call>`) y las convierte en el campo `tool_calls` de la API.",
+   "url": "https://ia.trueml.app/glosario/#g-tool-call-parser"
+  },
+  "bucle-de-agente": {
+   "termino": "Bucle de agente",
+   "en": "agent loop",
+   "corto": "El ciclo del programa que rodea al modelo: llamarlo, ver si pidió tools, validarlas, ejecutarlas con la identidad de quien pregunta, devolver el resultado y repetir, hasta una respuesta o un tope.",
+   "url": "https://ia.trueml.app/glosario/#g-bucle-de-agente"
+  },
+  "mcp": {
+   "termino": "MCP (Model Context Protocol)",
+   "en": "Model Context Protocol",
+   "corto": "Un protocolo abierto para que un servidor ofrezca tools (y datos y plantillas) y cualquier app de IA las descubra y las llame: la tool se escribe una vez y la usan todos.",
+   "url": "https://ia.trueml.app/glosario/#g-mcp"
+  },
+  "prompt-injection": {
+   "termino": "Inyección de prompt",
+   "en": "prompt injection",
+   "corto": "Meter instrucciones dentro de un texto que un LLM (un modelo grande de lenguaje) va a leer como dato, para que las obedezca como si fueran órdenes.",
+   "url": "https://ia.trueml.app/glosario/#g-prompt-injection"
+  },
+  "inyeccion-indirecta": {
+   "termino": "Inyección indirecta",
+   "en": "indirect prompt injection",
+   "corto": "Una inyección de prompt que viene escondida en algo que el modelo lee después (un documento, un correo, el resultado de una tool), no en lo que escribe la persona. El usuario honesto ni se entera.",
+   "url": "https://ia.trueml.app/glosario/#g-inyeccion-indirecta"
+  },
+  "exfiltracion": {
+   "termino": "Exfiltración",
+   "en": "exfiltration",
+   "corto": "Sacar datos de donde están protegidos por un canal que el atacante puede leer: un correo, una petición a internet, una imagen remota en el chat.",
+   "url": "https://ia.trueml.app/glosario/#g-exfiltracion"
+  },
+  "trifecta-letal": {
+   "termino": "Trifecta letal",
+   "en": "lethal trifecta",
+   "corto": "La combinación que hace robable a un agente: acceso a datos privados, exposición a contenido no confiable y una forma de comunicarse hacia afuera. Con las tres, un atacante puede hacer que le mande tus datos.",
+   "url": "https://ia.trueml.app/glosario/#g-trifecta-letal"
+  },
+  "regla-de-dos": {
+   "termino": "Regla de dos (para agentes)",
+   "en": "Agents Rule of Two",
+   "corto": "En una sesión, un agente debe tener a lo más dos de: [A] procesar entradas no confiables, [B] acceder a datos privados o sistemas sensibles, [C] cambiar estado o comunicarse hacia afuera. Si necesita las tres, una persona aprueba.",
+   "url": "https://ia.trueml.app/glosario/#g-regla-de-dos"
+  },
+  "guardrail": {
+   "termino": "Guardrail",
+   "en": "guardrail",
+   "corto": "Cualquier control alrededor del modelo que limita lo que entra, lo que sale o lo que se puede hacer. Los de diseño (qué puede hacer el agente) valen más que los de filtro (qué lee y escribe).",
+   "url": "https://ia.trueml.app/glosario/#g-guardrail"
+  },
+  "modelo-guardian": {
+   "termino": "Modelo guardián",
+   "en": "guard model, safeguard model",
+   "corto": "Un modelo, casi siempre más chico, que clasifica lo que entra o sale del modelo principal como seguro o no según una lista de categorías. Corre local; ayuda, pero no detiene toda inyección.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-guardian"
+  },
+  "minimo-privilegio": {
+   "termino": "Mínimo privilegio",
+   "en": "least privilege",
+   "corto": "Dar a cada componente (un programa, una cuenta, una herramienta que usa un modelo) solo los permisos que necesita, sobre solo los recursos que necesita. No evita un ataque: limita el daño cuando pasa.",
+   "url": "https://ia.trueml.app/glosario/#g-minimo-privilegio"
+  },
+  "aprobacion-humana": {
+   "termino": "Aprobación humana",
+   "en": "human approval, human in the loop",
+   "corto": "Que una persona apruebe cada acción que escribe, envía o cambia algo, viendo la acción exacta antes de que se ejecute. El agente propone; la persona decide.",
+   "url": "https://ia.trueml.app/glosario/#g-aprobacion-humana"
+  },
+  "intensidad-aritmetica": {
+   "termino": "Intensidad aritmética",
+   "en": "arithmetic intensity",
+   "corto": "Cuántas operaciones hace un cálculo por cada byte que lee o escribe en la memoria: [[flop|FLOPs]] ÷ bytes. Si es baja, manda la memoria; si es alta, manda el cálculo.",
+   "url": "https://ia.trueml.app/glosario/#g-intensidad-aritmetica"
+  },
+  "batching-estatico": {
+   "termino": "Batching estático",
+   "en": "static batching",
+   "corto": "Juntar varias peticiones en un batch y no tocarlo hasta que la más larga termine. Las que acaban antes dejan su lugar vacío.",
+   "url": "https://ia.trueml.app/glosario/#g-batching-estatico"
+  },
+  "batching-continuo": {
+   "termino": "Batching continuo",
+   "en": "continuous batching, iteration-level scheduling",
+   "corto": "Decidir quién va en el batch antes de cada paso del modelo: en cuanto una conversación termina, otra entra en el siguiente paso.",
+   "url": "https://ia.trueml.app/glosario/#g-batching-continuo"
+  },
+  "scheduler": {
+   "termino": "Scheduler (planificador)",
+   "en": "scheduler",
+   "corto": "La parte del servidor de inferencia que, antes de cada paso, decide qué conversaciones entran al batch, cuáles salen y a cuál sacar si falta memoria.",
+   "url": "https://ia.trueml.app/glosario/#g-scheduler"
+  },
+  "pagedattention": {
+   "termino": "PagedAttention",
+   "en": "PagedAttention",
+   "corto": "Guardar el KV cache de cada conversación en bloques de tamaño fijo que pueden estar en cualquier parte de la VRAM, con una tabla que dice dónde está cada uno.",
+   "url": "https://ia.trueml.app/glosario/#g-pagedattention"
+  },
+  "bloque-kv": {
+   "termino": "Bloque de KV cache",
+   "en": "KV block, page",
+   "corto": "Un pedazo de memoria que guarda el K y el V de un número fijo de tokens (16 en el paper de PagedAttention). Es la unidad en que se reparte el KV cache.",
+   "url": "https://ia.trueml.app/glosario/#g-bloque-kv"
+  },
+  "tabla-de-bloques": {
+   "termino": "Tabla de bloques",
+   "en": "block table",
+   "corto": "La lista de cada conversación que dice en qué bloque físico de la VRAM está cada uno de sus bloques lógicos.",
+   "url": "https://ia.trueml.app/glosario/#g-tabla-de-bloques"
+  },
+  "fragmentacion": {
+   "termino": "Fragmentación",
+   "en": "fragmentation",
+   "corto": "Memoria que está apartada pero no guarda nada útil. En el KV cache hay tres: reservada, interna y externa.",
+   "url": "https://ia.trueml.app/glosario/#g-fragmentacion"
+  },
+  "prefix-caching": {
+   "termino": "Prefix caching",
+   "en": "prefix caching · automatic prefix caching (APC)",
+   "corto": "Reutilizar lo que un modelo de lenguaje ([[llm|LLM]]) ya calculó para el inicio de un prompt (su [[kv-cache|KV cache]]) en una petición anterior, para no volver a leer esa parte. Solo sirve si los tokens son idénticos desde el principio.",
+   "url": "https://ia.trueml.app/glosario/#g-prefix-caching"
+  },
+  "copy-on-write": {
+   "termino": "Copy-on-write",
+   "en": "copy-on-write",
+   "corto": "Compartir un bloque entre varias conversaciones y copiarlo solo cuando una de ellas necesita escribir algo distinto en él.",
+   "url": "https://ia.trueml.app/glosario/#g-copy-on-write"
+  },
+  "preemption": {
+   "termino": "Preemption (desalojo)",
+   "en": "preemption",
+   "corto": "Sacar del batch una conversación a medias porque ya no hay bloques de KV cache para todas, y retomarla después.",
+   "url": "https://ia.trueml.app/glosario/#g-preemption"
+  },
+  "chunked-prefill": {
+   "termino": "Chunked prefill",
+   "en": "chunked prefill",
+   "corto": "Partir el prefill de un prompt largo en trozos que se hacen en varios pasos, junto con el decode de las demás conversaciones, para no frenarlas.",
+   "url": "https://ia.trueml.app/glosario/#g-chunked-prefill"
+  },
+  "dato-sensible": {
+   "termino": "Dato personal sensible",
+   "en": "sensitive data · special categories",
+   "corto": "Un dato personal que puede causar discriminación o un riesgo grave si se escapa o se usa mal: salud, origen étnico o racial, creencias, opiniones políticas, preferencia sexual, genética. Las leyes piden más seguridad y un permiso más fuerte: en México, consentimiento expreso y por escrito.",
+   "url": "https://ia.trueml.app/glosario/#g-dato-sensible"
+  },
+  "nom-004": {
+   "termino": "NOM-004-SSA3-2012",
+   "en": "Mexican standard on the clinical record",
+   "corto": "La norma oficial mexicana del expediente clínico: qué notas lleva, quién las firma, cómo se escriben y cuánto tiempo se guardan (al menos 5 años desde el último acto médico).",
+   "url": "https://ia.trueml.app/glosario/#g-nom-004"
+  },
+  "nom-024": {
+   "termino": "NOM-024-SSA3-2012",
+   "en": "Mexican standard on electronic health record systems",
+   "corto": "La norma oficial mexicana de los sistemas de registro electrónico para la salud (SIRES): cómo se protegen, autentican y comparten los expedientes electrónicos.",
+   "url": "https://ia.trueml.app/glosario/#g-nom-024"
+  },
+  "nota-de-egreso": {
+   "termino": "Nota de egreso",
+   "en": "discharge summary",
+   "corto": "La nota que el médico escribe cuando el paciente sale del hospital: por qué entró, qué se le hizo, cómo evolucionó, con qué diagnósticos sale y qué sigue.",
+   "url": "https://ia.trueml.app/glosario/#g-nota-de-egreso"
+  },
+  "software-dispositivo-medico": {
+   "termino": "Software como dispositivo médico",
+   "en": "software as a medical device (SaMD)",
+   "corto": "Un programa que, por sí solo, tiene un propósito médico (diagnosticar, tratar, orientar el manejo de un paciente) y por eso se regula como un aparato médico, con clase de riesgo y registro sanitario.",
+   "url": "https://ia.trueml.app/glosario/#g-software-dispositivo-medico"
+  },
+  "licencia-hai-def": {
+   "termino": "Licencia HAI-DEF",
+   "en": "Health AI Developer Foundations terms",
+   "corto": "Los términos de uso de Google para sus modelos de salud (MedGemma, entre otros): el código es Apache 2.0, pero los pesos van con condiciones propias, una política de uso prohibido y causas de terminación.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-hai-def"
+  },
+  "sesgo-de-automatizacion": {
+   "termino": "Sesgo de automatización",
+   "en": "automation bias",
+   "corto": "La tendencia a creerle a una máquina más de lo que merece: aceptar lo que dice sin revisarlo, o dejar de buscar lo que no dijo.",
+   "url": "https://ia.trueml.app/glosario/#g-sesgo-de-automatizacion"
+  },
+  "datos-sinteticos": {
+   "termino": "Datos sintéticos",
+   "en": "synthetic data",
+   "corto": "Datos inventados a propósito que se parecen a los reales en forma y dificultad, pero no pertenecen a ninguna persona: sirven para probar un sistema sin tocar datos sensibles.",
+   "url": "https://ia.trueml.app/glosario/#g-datos-sinteticos"
+  },
+  "secreto-profesional": {
+   "termino": "Secreto profesional",
+   "en": "professional secrecy (attorney-client confidentiality)",
+   "corto": "La obligación de un abogado (y de quien trabaja para él) de no revelar lo que supo de su cliente por su trabajo. En México revelarlo sin justa causa es delito.",
+   "url": "https://ia.trueml.app/glosario/#g-secreto-profesional"
+  },
+  "sonda-sintetica": {
+   "termino": "Pregunta de prueba (sonda sintética)",
+   "en": "synthetic check (synthetic probe)",
+   "corto": "Un programa que se hace pasar por un usuario: cada minuto manda la misma petición por el mismo camino y anota si llegó bien. Mide la disponibilidad como la vería quien usa el servicio.",
+   "url": "https://ia.trueml.app/glosario/#g-sonda-sintetica"
+  },
+  "blackbox-exporter": {
+   "termino": "blackbox_exporter",
+   "en": "blackbox exporter",
+   "corto": "El [[exporter]] oficial de Prometheus para sondear desde afuera: hace una petición HTTP (o TCP, DNS, ICMP) a lo que le digas y expone si funcionó (`probe_success`) y cuánto tardó.",
+   "url": "https://ia.trueml.app/glosario/#g-blackbox-exporter"
+  },
+  "enlace-dedicado": {
+   "termino": "Enlace dedicado",
+   "en": "dedicated line (leased line)",
+   "corto": "Un circuito privado que un operador de telecomunicaciones renta entre dos puntos (o hacia su red), con velocidad simétrica y un SLA, en vez del internet compartido de una oficina.",
+   "url": "https://ia.trueml.app/glosario/#g-enlace-dedicado"
+  },
+  "vpn-sitio-a-sitio": {
+   "termino": "VPN de sitio a sitio",
+   "en": "site-to-site VPN",
+   "corto": "Un túnel cifrado permanente entre dos redes (por ejemplo, el firewall de la oficina y el del rack en un centro de datos) que viaja por internet público.",
+   "url": "https://ia.trueml.app/glosario/#g-vpn-sitio-a-sitio"
+  },
+  "manos-remotas": {
+   "termino": "Manos remotas",
+   "en": "remote hands",
+   "corto": "El servicio de un centro de datos en que su personal hace por ti tareas físicas en tu equipo: cambiar un disco, reconectar un cable, reiniciar un servidor.",
+   "url": "https://ia.trueml.app/glosario/#g-manos-remotas"
+  },
+  "red-ot": {
+   "termino": "Red OT",
+   "en": "operational technology (OT) network",
+   "corto": "La red de las máquinas de una planta: la que une los PLCs, los robots, las pantallas de operación y los servidores que vigilan la producción. Vive separada de la red de oficina (IT), porque ahí un error no tira un correo: para una línea.",
+   "url": "https://ia.trueml.app/glosario/#g-red-ot"
+  },
+  "modelo-purdue": {
+   "termino": "Modelo de Purdue",
+   "en": "Purdue model",
+   "corto": "Una forma de ordenar por niveles todo lo que hay en una planta, de la máquina a la oficina: nivel 0 los sensores y motores, 1 los controladores, 2 la supervisión, 3 las operaciones del sitio, 4 y 5 la empresa. Entre 3 y 4 va una zona intermedia, la DMZ industrial.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-purdue"
+  },
+  "iec-62443": {
+   "termino": "IEC 62443",
+   "en": "ISA/IEC 62443",
+   "corto": "La serie de normas de ciberseguridad de los sistemas de control industrial. No es una norma sino varias partes: unas son del dueño de la planta, otras del integrador y otras del fabricante de cada producto.",
+   "url": "https://ia.trueml.app/glosario/#g-iec-62443"
+  },
+  "zona-y-conducto": {
+   "termino": "Zona y conducto",
+   "en": "zones and conduits",
+   "corto": "Una zona es un grupo de equipos con necesidades de seguridad parecidas; un conducto es el único camino, con nombre y reglas, por donde una zona habla con otra. Es el vocabulario de IEC 62443 para la segmentación.",
+   "url": "https://ia.trueml.app/glosario/#g-zona-y-conducto"
+  },
+  "dmz-industrial": {
+   "termino": "DMZ industrial",
+   "en": "industrial DMZ",
+   "corto": "La zona de en medio entre la red de planta (OT) y la de oficina (IT): lo que las dos tienen que compartir se deja ahí, y ninguna habla directo con la otra.",
+   "url": "https://ia.trueml.app/glosario/#g-dmz-industrial"
+  },
+  "nivel-de-seguridad": {
+   "termino": "Nivel de seguridad (SL)",
+   "en": "security level",
+   "corto": "Qué tan fuerte es la protección de una zona, del 1 al 4, contra qué tipo de atacante: del error accidental (1) al atacante con recursos extremos (4). En IEC 62443 se fija un objetivo por zona y se compara con lo que ofrecen sus equipos.",
+   "url": "https://ia.trueml.app/glosario/#g-nivel-de-seguridad"
+  },
+  "diodo-de-datos": {
+   "termino": "Diodo de datos",
+   "en": "data diode",
+   "corto": "Un equipo que deja pasar datos en un solo sentido, por construcción física: lo que entra a la zona protegida no puede regresar por el mismo cable, ni aunque alguien lo intente.",
+   "url": "https://ia.trueml.app/glosario/#g-diodo-de-datos"
+  },
+  "bloqueo-y-etiquetado": {
+   "termino": "Bloqueo y etiquetado (LOTO)",
+   "en": "lockout/tagout",
+   "corto": "Cortar e inmovilizar todas las energías de una máquina (eléctrica, neumática, hidráulica) antes de meterle las manos, con un candado y una tarjeta de quien trabaja. Quien los pone es quien los quita.",
+   "url": "https://ia.trueml.app/glosario/#g-bloqueo-y-etiquetado"
+  },
+  "grado-ip": {
+   "termino": "Grado IP",
+   "en": "IP code (ingress protection)",
+   "corto": "Dos dígitos que dicen cuánto protege la caja de un equipo contra sólidos (el primero) y contra agua (el segundo). IP5X es protegido contra polvo; IP6X, hermético al polvo. No dice nada de aceites ni de químicos.",
+   "url": "https://ia.trueml.app/glosario/#g-grado-ip"
+  },
+  "servidor-de-borde": {
+   "termino": "Servidor de borde",
+   "en": "edge server",
+   "corto": "Un servidor hecho para vivir fuera de un centro de datos: más corto, más resistente al calor, al polvo y a la vibración, a veces con fuentes de corriente continua. A cambio, acepta GPUs chicas.",
+   "url": "https://ia.trueml.app/glosario/#g-servidor-de-borde"
+  },
+  "vlm": {
+   "termino": "Modelo de visión y lenguaje (VLM)",
+   "en": "vision-language model",
+   "corto": "Un LLM que, además de texto, recibe imágenes: lee una página escaneada, una tabla o un diagrama y contesta sobre lo que ve. Cada imagen entra al contexto como cientos o miles de tokens.",
+   "url": "https://ia.trueml.app/glosario/#g-vlm"
+  },
+  "parser-de-documentos": {
+   "termino": "Parser de documentos",
+   "en": "document parser",
+   "corto": "El programa que convierte un PDF en texto con estructura: títulos, párrafos, tablas en filas y columnas, orden de lectura y dónde está cada cosa en la página. Con escaneos, primero hace OCR.",
+   "url": "https://ia.trueml.app/glosario/#g-parser-de-documentos"
+  },
+  "filtro-por-maquina": {
+   "termino": "Filtro por máquina",
+   "en": "per-machine filter",
+   "corto": "Que la búsqueda solo mire los documentos de la máquina que el técnico tiene enfrente: fabricante, modelo y número de serie, tomados del QR de su placa.",
+   "url": "https://ia.trueml.app/glosario/#g-filtro-por-maquina"
+  },
+  "costo-del-paro": {
+   "termino": "Costo del paro",
+   "en": "cost of downtime",
+   "corto": "Lo que pierde una planta por cada hora que una línea está parada sin que estuviera planeado: producción que no sale, gente esperando, horas extra, penalizaciones del cliente.",
+   "url": "https://ia.trueml.app/glosario/#g-costo-del-paro"
+  },
+  "prueba-en-sitio": {
+   "termino": "Prueba de aceptación en sitio (SAT)",
+   "en": "site acceptance test",
+   "corto": "La prueba que se hace con el sistema ya instalado en la planta, con sus datos y su gente, antes de recibirlo. La de antes, en el taller del proveedor, se llama FAT (*factory acceptance test*).",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-en-sitio"
+  },
+  "secreto-bancario": {
+   "termino": "Secreto bancario",
+   "en": "banking secrecy",
+   "corto": "La regla de la Ley de Instituciones de Crédito (art. 142) que hace confidencial todo lo de las operaciones y servicios de un cliente: el banco no se lo cuenta a nadie más que al cliente, sus representantes y las autoridades que la ley nombra.",
+   "url": "https://ia.trueml.app/glosario/#g-secreto-bancario"
+  },
+  "servicio-de-terceros": {
+   "termino": "Servicio de terceros (CNBV)",
+   "en": "third-party outsourcing",
+   "corto": "Cuando un banco contrata a otra empresa para algo de su operación (la nube incluida), las disposiciones de la CNBV (arts. 317–328) piden un informe con la ubicación de los servidores, políticas aprobadas por el Consejo, un contrato con cláusulas fijas, un aviso previo a la CNBV y, si el servicio corre fuera de México, su autorización.",
+   "url": "https://ia.trueml.app/glosario/#g-servicio-de-terceros"
+  },
+  "une": {
+   "termino": "UNE (Unidad Especializada)",
+   "en": "customer complaints unit",
+   "corto": "El área que toda institución financiera debe tener para atender consultas y reclamaciones de sus clientes: las recibe por cualquier medio, responde por escrito en 30 días hábiles como máximo e informa a la CONDUSEF cada trimestre.",
+   "url": "https://ia.trueml.app/glosario/#g-une"
+  },
+  "reune": {
+   "termino": "REUNE",
+   "en": "CONDUSEF complaints registry",
+   "corto": "El registro de la CONDUSEF donde cada institución reporta sus consultas, reclamaciones y aclaraciones, con su causa tomada de un catálogo por sector, sin importar el canal por el que llegaron.",
+   "url": "https://ia.trueml.app/glosario/#g-reune"
+  },
+  "pci-dss": {
+   "termino": "PCI DSS",
+   "en": "Payment Card Industry Data Security Standard",
+   "corto": "La norma de seguridad que piden las marcas de tarjetas a quien guarda, procesa o transmite datos de tarjeta. La versión vigente es la 4.0.1 (junio de 2024). Dice, entre otras cosas, que el código de seguridad nunca se guarda y que el número de tarjeta se guarda ilegible.",
+   "url": "https://ia.trueml.app/glosario/#g-pci-dss"
+  },
+  "pan": {
+   "termino": "PAN (número de tarjeta)",
+   "en": "primary account number",
+   "corto": "El número largo de una tarjeta: la norma de las tarjetas (ISO/IEC 7812) permite de 8 a 19 dígitos; las de crédito suelen traer 15 o 16 y algunas de débito Maestro, 12. Sus primeros dígitos (el BIN) dicen qué banco la emitió y su último dígito es de control (la prueba de Luhn).",
+   "url": "https://ia.trueml.app/glosario/#g-pan"
+  },
+  "sad": {
+   "termino": "Dato de autenticación sensible (SAD)",
+   "en": "sensitive authentication data",
+   "corto": "Lo que prueba que tienes la tarjeta: el código de seguridad de 3 o 4 dígitos (CVV, CVC, CID), el PIN y la pista completa de la banda. PCI DSS prohíbe guardarlo después de autorizar el pago, aunque esté cifrado.",
+   "url": "https://ia.trueml.app/glosario/#g-sad"
+  },
+  "redaccion-de-datos": {
+   "termino": "Redacción de datos",
+   "en": "redaction",
+   "corto": "Reemplazar en un texto (o en un audio) los datos que no deben quedar, como un número de tarjeta o un código de seguridad, por una marca como `[PAN ****1111]` o `[CVV]`, antes de guardarlo.",
+   "url": "https://ia.trueml.app/glosario/#g-redaccion-de-datos"
+  },
+  "luhn": {
+   "termino": "Prueba de Luhn",
+   "en": "Luhn check",
+   "corto": "La cuenta con que el último dígito de una tarjeta revisa a los demás: desde la derecha, el último se deja como está y se duplica uno sí y uno no (si un doble pasa de 9, se suman sus cifras); se suma todo y el total debe terminar en 0. Atrapa todo error en un solo dígito y casi todos los cambios de dos dígitos vecinos.",
+   "url": "https://ia.trueml.app/glosario/#g-luhn"
+  },
+  "voz-a-texto": {
+   "termino": "Voz a texto (ASR)",
+   "en": "automatic speech recognition (ASR)",
+   "corto": "Un modelo que convierte audio de voz en texto escrito. Whisper (de OpenAI) es el abierto más usado; lee el audio en trozos de 30 segundos y escribe el texto token por token, como un LLM.",
+   "url": "https://ia.trueml.app/glosario/#g-voz-a-texto"
+  },
+  "diarizacion": {
+   "termino": "Diarización",
+   "en": "speaker diarization",
+   "corto": "Decidir en un audio «quién habló cuándo»: partirlo en tramos y ponerle a cada uno su hablante (agente, cliente). Hace falta cuando las voces vienen mezcladas en un solo canal.",
+   "url": "https://ia.trueml.app/glosario/#g-diarizacion"
+  },
+  "vad": {
+   "termino": "VAD (detector de voz)",
+   "en": "voice activity detection",
+   "corto": "Un modelo chiquito que marca en qué partes de un audio hay voz y en cuáles no, para transcribir solo las primeras. faster-whisper trae Silero VAD.",
+   "url": "https://ia.trueml.app/glosario/#g-vad"
+  },
+  "wer": {
+   "termino": "WER (tasa de error de palabras)",
+   "en": "word error rate",
+   "corto": "Cuánto se equivoca un modelo de voz a texto: las palabras cambiadas, las que faltan y las que sobran, entre las palabras de la transcripción correcta. 10 % es una palabra mal de cada diez.",
+   "url": "https://ia.trueml.app/glosario/#g-wer"
+  },
+  "rtfx": {
+   "termino": "RTFx (veces tiempo real)",
+   "en": "inverse real-time factor",
+   "corto": "Qué tan rápido transcribe un modelo: segundos de audio por cada segundo de cómputo. Un RTFx de 100 transcribe una hora de audio en 36 segundos de GPU.",
+   "url": "https://ia.trueml.app/glosario/#g-rtfx"
+  },
+  "ventana-de-lote": {
+   "termino": "Ventana de lote",
+   "en": "batch window",
+   "corto": "Las horas fijas en que un trabajo por lotes tiene que empezar y terminar, casi siempre de noche, para que el resultado esté listo cuando llega la gente. Lo que importa es terminar a tiempo, no la latencia de cada pieza.",
+   "url": "https://ia.trueml.app/glosario/#g-ventana-de-lote"
+  },
+  "sujeto-obligado": {
+   "termino": "Sujeto obligado",
+   "en": "obligated entity (transparency law)",
+   "corto": "Toda autoridad, órgano o entidad pública (y quien reciba y ejerza recursos públicos) que la ley de transparencia obliga a publicar información y a contestar las solicitudes de cualquier persona.",
+   "url": "https://ia.trueml.app/glosario/#g-sujeto-obligado"
+  },
+  "solicitud-de-acceso": {
+   "termino": "Solicitud de acceso a la información",
+   "en": "freedom of information request",
+   "corto": "La petición de cualquier persona, sin decir para qué, de un documento que tiene un sujeto obligado. La ley le da un plazo para contestar: ≤ 20 días hábiles, ampliable 10.",
+   "url": "https://ia.trueml.app/glosario/#g-solicitud-de-acceso"
+  },
+  "unidad-de-transparencia": {
+   "termino": "Unidad de Transparencia",
+   "en": "transparency unit",
+   "corto": "El área de cada sujeto obligado que recibe las solicitudes de acceso, las turna a las áreas que tienen los documentos y entrega la respuesta.",
+   "url": "https://ia.trueml.app/glosario/#g-unidad-de-transparencia"
+  },
+  "comite-de-transparencia": {
+   "termino": "Comité de Transparencia",
+   "en": "transparency committee",
+   "corto": "Un órgano colegiado de cada sujeto obligado que confirma, modifica o revoca lo que las áreas clasifican como reservado o confidencial, y aprueba las prórrogas.",
+   "url": "https://ia.trueml.app/glosario/#g-comite-de-transparencia"
+  },
+  "informacion-reservada": {
+   "termino": "Información reservada",
+   "en": "classified (reserved) information",
+   "corto": "Información pública que la ley deja ocultar por un tiempo porque mostrarla haría un daño concreto: a la seguridad, a un procedimiento en curso, a una investigación. Hasta 5 años, ampliables 5.",
+   "url": "https://ia.trueml.app/glosario/#g-informacion-reservada"
+  },
+  "informacion-confidencial": {
+   "termino": "Información confidencial",
+   "en": "confidential information (personal data)",
+   "corto": "Lo que no es del gobierno sino de una persona: sus datos personales, y los secretos bancario, fiscal, comercial o industrial de particulares. No vence: se protege sin plazo.",
+   "url": "https://ia.trueml.app/glosario/#g-informacion-confidencial"
+  },
+  "prueba-de-dano": {
+   "termino": "Prueba de daño",
+   "en": "harm test",
+   "corto": "El razonamiento escrito con que un área justifica que mostrar una información haría un daño real, concreto y mayor que el interés público de conocerla. Sin ella, no hay reserva.",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-de-dano"
+  },
+  "version-publica": {
+   "termino": "Versión pública",
+   "en": "redacted public version",
+   "corto": "La copia de un documento con las partes reservadas o confidenciales testadas (borradas), cada una con una leyenda genérica y su fundamento, para entregar el resto.",
+   "url": "https://ia.trueml.app/glosario/#g-version-publica"
+  },
+  "licitacion-publica": {
+   "termino": "Licitación pública",
+   "en": "public tender",
+   "corto": "El procedimiento normal con que el gobierno compra: publica una convocatoria abierta, cualquiera que cumpla presenta su propuesta y gana la mejor evaluada. Es la regla general de la Ley de Adquisiciones.",
+   "url": "https://ia.trueml.app/glosario/#g-licitacion-publica"
+  },
+  "invitacion-a-tres": {
+   "termino": "Invitación a cuando menos tres personas",
+   "en": "restricted tender (three bidders)",
+   "corto": "Una compra en la que la dependencia invita directamente a por lo menos tres proveedores y necesita al menos tres propuestas que se puedan evaluar. Se permite por excepción, por ejemplo cuando el monto cabe en el tope del año.",
+   "url": "https://ia.trueml.app/glosario/#g-invitacion-a-tres"
+  },
+  "adjudicacion-directa": {
+   "termino": "Adjudicación directa",
+   "en": "direct award",
+   "corto": "Comprarle a un proveedor elegido sin concurso. Es la excepción más estrecha: por monto bajo, por proveedor único, por seguridad nacional o por otros supuestos tasados de la ley.",
+   "url": "https://ia.trueml.app/glosario/#g-adjudicacion-directa"
+  },
+  "fraccionamiento": {
+   "termino": "Fraccionamiento",
+   "en": "contract splitting",
+   "corto": "Partir una compra en varias más chicas para que cada una quepa en un procedimiento más fácil (invitación o adjudicación directa). La Ley de Adquisiciones lo prohíbe.",
+   "url": "https://ia.trueml.app/glosario/#g-fraccionamiento"
+  },
+  "atdt": {
+   "termino": "ATDT",
+   "en": "Digital Transformation and Telecommunications Agency",
+   "corto": "La Agencia de Transformación Digital y Telecomunicaciones: la Secretaría de Estado que define la política digital y de ciberseguridad de la Administración Pública Federal y dictamina sus contrataciones de tecnología.",
+   "url": "https://ia.trueml.app/glosario/#g-atdt"
+  },
+  "garantia-de-cumplimiento": {
+   "termino": "Garantía de cumplimiento",
+   "en": "performance bond",
+   "corto": "Una fianza (u otra garantía) que el proveedor entrega al firmar para asegurar que cumplirá el contrato; si no cumple, la dependencia la cobra. Las penas por atraso no pueden pasar de ella.",
+   "url": "https://ia.trueml.app/glosario/#g-garantia-de-cumplimiento"
+  },
+  "estacion-de-entrada": {
+   "termino": "Estación de entrada",
+   "en": "media transfer station",
+   "corto": "La computadora con internet, en un cuarto aparte y sin ningún cable a la red aislada, donde se baja y se verifica todo lo que va a entrar, y se graba en un medio que dos personas llevan al otro lado.",
+   "url": "https://ia.trueml.app/glosario/#g-estacion-de-entrada"
+  },
+  "bitacora-de-medios": {
+   "termino": "Bitácora de medios",
+   "en": "removable media log",
+   "corto": "El registro, firmado por dos personas, de cada memoria o disco que cruza a la red aislada: qué medio, qué trae (con su manifiesto y su huella), quién lo grabó, quién lo revisó, cuándo cruzó y qué se hizo con él después.",
+   "url": "https://ia.trueml.app/glosario/#g-bitacora-de-medios"
+  },
+  "raiz-de-confianza": {
+   "termino": "Raíz de confianza",
+   "en": "trusted root",
+   "corto": "El archivo con los certificados y llaves públicas de los que se fía un verificador de firmas. Sin internet, hay que traerlo de antemano y renovarlo, o verificar del lado con internet.",
+   "url": "https://ia.trueml.app/glosario/#g-raiz-de-confianza"
+  },
+  "servidor-de-hora": {
+   "termino": "Servidor de hora (NTP)",
+   "en": "time server (NTP)",
+   "corto": "Una máquina que le da la hora a las demás de la red con el protocolo NTP. En una red sin internet hay que tener uno propio, porque los certificados, los inicios de sesión y las bitácoras dependen de que todos los relojes coincidan.",
+   "url": "https://ia.trueml.app/glosario/#g-servidor-de-hora"
+  },
+  "directorio-local": {
+   "termino": "Directorio local",
+   "en": "local identity provider",
+   "corto": "El servicio de cuentas que vive dentro de la red aislada: guarda a las personas, sus grupos y su segundo factor, y les dice a las aplicaciones quién es cada quien, sin preguntarle a ninguna nube.",
+   "url": "https://ia.trueml.app/glosario/#g-directorio-local"
+  },
+  "evaluacion-de-impacto": {
+   "termino": "Evaluación de impacto en la protección de datos",
+   "en": "data protection impact assessment",
+   "corto": "El documento que un sujeto obligado prepara antes de poner en marcha un sistema que trata datos personales de forma intensiva o relevante: qué datos, para qué, qué riesgos y cómo los reduce.",
+   "url": "https://ia.trueml.app/glosario/#g-evaluacion-de-impacto"
+  },
+  "multi-tenant": {
+   "termino": "Multi-tenant",
+   "en": "multi-tenant",
+   "corto": "Un solo sistema (el mismo servidor, el mismo modelo, la misma base) que atiende a varios clientes a la vez, cada uno con la promesa de que sus datos solo los ve él.",
+   "url": "https://ia.trueml.app/glosario/#g-multi-tenant"
+  },
+  "vecino-ruidoso": {
+   "termino": "Vecino ruidoso",
+   "en": "noisy neighbor",
+   "corto": "El cliente que, con un pico propio (5,000 documentos de golpe, un script que no para), se come los recursos compartidos y hace esperar a todos los demás.",
+   "url": "https://ia.trueml.app/glosario/#g-vecino-ruidoso"
+  },
+  "cola-justa": {
+   "termino": "Cola justa",
+   "en": "fair queuing",
+   "corto": "Una forma de atender que da turnos por cliente, no por orden de llegada: cada cliente tiene su fila y el planificador va pasando de uno a otro, para que ninguno acapare el servidor.",
+   "url": "https://ia.trueml.app/glosario/#g-cola-justa"
+  },
+  "canal-lateral": {
+   "termino": "Canal lateral",
+   "en": "side channel",
+   "corto": "Una fuga de información que no pasa por la respuesta, sino por un efecto secundario que se puede medir: el tiempo que tarda, la memoria que usa, el ruido que hace.",
+   "url": "https://ia.trueml.app/glosario/#g-canal-lateral"
+  },
+  "cache-salt": {
+   "termino": "Sal del caché",
+   "en": "cache salt (cache_salt)",
+   "corto": "Un valor secreto que se mezcla en la llave de los bloques del prefix cache: solo comparten bloques las peticiones con la misma sal, así que cada cliente con la suya tiene su propio caché.",
+   "url": "https://ia.trueml.app/glosario/#g-cache-salt"
+  },
+  "examen-de-fugas": {
+   "termino": "Examen de fugas",
+   "en": "cross-tenant leakage test",
+   "corto": "Una prueba que intenta, a propósito, que un cliente reciba algo de otro (un fragmento, una respuesta, una pista de tiempo) y cuyo único resultado aceptable es cero.",
+   "url": "https://ia.trueml.app/glosario/#g-examen-de-fugas"
+  },
+  "adaptador-lora": {
+   "termino": "LoRA",
+   "en": "low-rank adaptation",
+   "corto": "Una forma barata de seguir entrenando un modelo ya entrenado ([[fine-tuning]]): en vez de cambiar todos los pesos del modelo, se congelan y se entrenan unas tablas chiquitas que se suman a algunos de ellos.",
+   "url": "https://ia.trueml.app/glosario/#g-adaptador-lora"
+  },
+  "contrato-de-encargo": {
+   "termino": "Contrato de encargo (DPA)",
+   "en": "data processing agreement (DPA)",
+   "corto": "El contrato entre quien es dueño de la relación con los titulares de los datos (el responsable) y quien los trata por su cuenta (la persona encargada): qué datos, para qué, con qué seguridad y qué pasa al terminar.",
+   "url": "https://ia.trueml.app/glosario/#g-contrato-de-encargo"
+  },
+  "subencargado": {
+   "termino": "Subencargado",
+   "en": "subprocessor",
+   "corto": "Un tercero al que la persona encargada le pasa parte del trabajo con los datos (un respaldo, un correo, un proveedor de nube); necesita la autorización del responsable y carga las mismas obligaciones.",
+   "url": "https://ia.trueml.app/glosario/#g-subencargado"
+  },
+  "soc-2": {
+   "termino": "SOC 2",
+   "en": "SOC 2 (Type I and Type II)",
+   "corto": "Un informe de un auditor externo que dice si los controles de seguridad de un proveedor de servicios están bien diseñados (Tipo I) y si funcionaron durante un periodo (Tipo II).",
+   "url": "https://ia.trueml.app/glosario/#g-soc-2"
+  },
+  "iso-27001": {
+   "termino": "ISO/IEC 27001",
+   "en": "ISO/IEC 27001",
+   "corto": "La norma internacional de un sistema de gestión de seguridad de la información; a diferencia de SOC 2, sí es una certificación, que da un organismo acreditado.",
+   "url": "https://ia.trueml.app/glosario/#g-iso-27001"
+  },
+  "margen-bruto": {
+   "termino": "Margen bruto",
+   "en": "gross margin",
+   "corto": "La parte de cada peso que cobras que te queda después de pagar lo que cuesta dar el servicio: \\(m = 1 − C ÷ I\\).",
+   "url": "https://ia.trueml.app/glosario/#g-margen-bruto"
+  },
+  "memoria-unificada": {
+   "termino": "Memoria unificada",
+   "en": "unified memory",
+   "corto": "Una sola memoria que comparten la CPU y la GPU de un mismo chip, en vez de que la GPU tenga su propia [[vram|VRAM]]. La usan las Mac con chips de Apple y la DGX Spark.",
+   "url": "https://ia.trueml.app/glosario/#g-memoria-unificada"
+  },
+  "sxm": {
+   "termino": "SXM",
+   "en": "SXM module",
+   "corto": "El formato de las GPUs más grandes de NVIDIA: un módulo que se monta en una placa de 8 GPUs (HGX), unidas por NVLink, dentro de un servidor hecho para ellas. No se venden sueltas.",
+   "url": "https://ia.trueml.app/glosario/#g-sxm"
+  },
+  "sparsity": {
+   "termino": "Sparsity",
+   "en": "2:4 structured sparsity",
+   "corto": "Una función de las GPUs de NVIDIA que se salta la mitad de las multiplicaciones cuando la mitad de los pesos son cero en un patrón fijo. Duplica la cifra del [[pico-de-calculo|pico]] en la hoja de datos.",
+   "url": "https://ia.trueml.app/glosario/#g-sparsity"
+  },
+  "workstation": {
+   "termino": "Workstation",
+   "en": "workstation",
+   "corto": "Una computadora de torre potente, hecha para una persona o un equipo chico, que cabe bajo un escritorio y acepta de 1 a 4 GPUs con ventilador propio.",
+   "url": "https://ia.trueml.app/glosario/#g-workstation"
+  },
+  "servidor-gpu": {
+   "termino": "Servidor con GPUs",
+   "en": "GPU server",
+   "corto": "Una computadora hecha para atornillarse en un rack, con ranuras y aire para 4 a 10 GPUs PCIe, fuentes redundantes y gestión remota.",
+   "url": "https://ia.trueml.app/glosario/#g-servidor-gpu"
+  },
+  "unidad-de-rack": {
+   "termino": "Unidad de rack (U)",
+   "en": "rack unit",
+   "corto": "La medida de altura de los equipos que van en un rack: 1U = 1.75 pulgadas = 44.45 mm. Un rack típico completo tiene 42U.",
+   "url": "https://ia.trueml.app/glosario/#g-unidad-de-rack"
+  },
+  "tdp": {
+   "termino": "TDP",
+   "en": "thermal design power",
+   "corto": "La potencia máxima que una tarjeta o un chip puede pedir sostenidamente, en watts, y por lo tanto el calor que hay que sacarle.",
+   "url": "https://ia.trueml.app/glosario/#g-tdp"
+  },
+  "tarjeta-pasiva": {
+   "termino": "Tarjeta pasiva",
+   "en": "passively cooled card",
+   "corto": "Una GPU sin ventilador propio: solo trae aletas, y depende de que el chasis del servidor empuje aire a través de ellas.",
+   "url": "https://ia.trueml.app/glosario/#g-tarjeta-pasiva"
+  },
+  "hgx": {
+   "termino": "HGX",
+   "en": "NVIDIA HGX baseboard",
+   "corto": "La placa base de NVIDIA con 8 GPUs SXM unidas entre sí por NVLink, que NVIDIA vende a los fabricantes de servidores para que la metan en sus equipos.",
+   "url": "https://ia.trueml.app/glosario/#g-hgx"
+  },
+  "oam": {
+   "termino": "OAM",
+   "en": "OCP Accelerator Module",
+   "corto": "El formato de módulo de las GPUs grandes de AMD (Instinct MI300X, MI325X, MI355X): como el SXM de NVIDIA, va de 8 en 8 sobre una placa base, no en una ranura PCIe.",
+   "url": "https://ia.trueml.app/glosario/#g-oam"
+  },
+  "oem": {
+   "termino": "OEM",
+   "en": "original equipment manufacturer",
+   "corto": "El fabricante que diseña y vende el servidor completo con su marca: tarjeta madre, chasis, fuentes, firmware y garantía. Dell, HPE, Lenovo y Supermicro.",
+   "url": "https://ia.trueml.app/glosario/#g-oem"
+  },
+  "integrador": {
+   "termino": "Integrador",
+   "en": "system integrator",
+   "corto": "La empresa que arma el equipo a tu medida: pone las tarjetas, la RAM y los discos en un chasis, instala sistema y drivers, lo prueba y te da una sola garantía.",
+   "url": "https://ia.trueml.app/glosario/#g-integrador"
+  },
+  "sistema-certificado": {
+   "termino": "Sistema certificado por NVIDIA",
+   "en": "NVIDIA-Certified System",
+   "corto": "Un modelo de servidor o workstation que un socio de NVIDIA probó con una GPU concreta y NVIDIA validó: rendimiento, seguridad, gestión y pruebas térmicas, mecánicas y de potencia.",
+   "url": "https://ia.trueml.app/glosario/#g-sistema-certificado"
+  },
+  "cuda": {
+   "termino": "CUDA",
+   "en": "Compute Unified Device Architecture",
+   "corto": "La plataforma de NVIDIA para programar sus GPUs: un lenguaje, un compilador y bibliotecas con el trabajo ya hecho, como cuBLAS para multiplicar matrices. PyTorch la usa por debajo. Solo funciona en GPUs de NVIDIA.",
+   "url": "https://ia.trueml.app/glosario/#g-cuda"
+  },
+  "rocm": {
+   "termino": "ROCm",
+   "en": "ROCm",
+   "corto": "La plataforma de software de AMD para programar sus GPUs, de código abierto: el equivalente de CUDA para las Instinct y algunas Radeon.",
+   "url": "https://ia.trueml.app/glosario/#g-rocm"
+  },
+  "mlx": {
+   "termino": "MLX",
+   "en": "MLX",
+   "corto": "El marco de arreglos de Apple para sus chips, con una API de Python parecida a NumPy, que aprovecha la memoria unificada de las Mac.",
+   "url": "https://ia.trueml.app/glosario/#g-mlx"
+  },
+  "garantia-de-hardware": {
+   "termino": "Garantía de hardware",
+   "en": "hardware warranty",
+   "corto": "El compromiso del vendedor de reparar o cambiar lo que falle durante un plazo. Hay que leer por separado los años de mano de obra y los de piezas.",
+   "url": "https://ia.trueml.app/glosario/#g-garantia-de-hardware"
+  },
+  "pcie": {
+   "termino": "PCIe",
+   "en": "PCI Express",
+   "corto": "La conexión (el bus) por donde la [[cpu|CPU]] habla con las tarjetas de la máquina, como la [[gpu|GPU]]. Va por carriles, y cada generación duplica la velocidad: una GPU con 16 carriles Gen3, como la T4, recibe ≈ 16 GB/s en cada sentido.",
+   "url": "https://ia.trueml.app/glosario/#g-pcie"
+  },
+  "tpot": {
+   "termino": "TPOT (tiempo por token de salida)",
+   "en": "time per output token",
+   "corto": "Lo que tarda un modelo de lenguaje ([[llm|LLM]]) en escribir cada token de la respuesta después del primero, en promedio. Es el ritmo al que aparece el texto.",
+   "url": "https://ia.trueml.app/glosario/#g-tpot"
+  },
+  "itl": {
+   "termino": "ITL (latencia entre tokens)",
+   "en": "inter-token latency",
+   "corto": "El tiempo entre dos tokens consecutivos que llegan en streaming. Se mide intervalo por intervalo.",
+   "url": "https://ia.trueml.app/glosario/#g-itl"
+  },
+  "throughput-de-tokens": {
+   "termino": "Throughput de tokens",
+   "en": "token throughput",
+   "corto": "Cuántos tokens produce el servidor por segundo, sumando a todas las personas. Es lo que mide el servidor; lo que siente cada persona es su propia velocidad.",
+   "url": "https://ia.trueml.app/glosario/#g-throughput-de-tokens"
+  },
+  "codo": {
+   "termino": "Codo de la curva",
+   "en": "knee",
+   "corto": "El punto de una curva de carga donde subir la gente ya casi no da más throughput y sí mucha más latencia.",
+   "url": "https://ia.trueml.app/glosario/#g-codo"
+  },
+  "slo": {
+   "termino": "SLO (objetivo de nivel de servicio)",
+   "en": "SLO · service level objective",
+   "corto": "La meta que un número medido del servicio tiene que cumplir, en una ventana de tiempo. En Alba, el marketplace que sigue el curso: [[p99]] ≤ 200 ms, medido del lado del servidor.",
+   "url": "https://ia.trueml.app/glosario/#g-slo"
+  },
+  "goodput": {
+   "termino": "Goodput",
+   "en": "goodput",
+   "corto": "El throughput que sí cuenta: las requests por segundo que terminan bien y dentro de su promesa de latencia (el SLO). En una prueba de carga, la carga máxima a la que todavía se cumple esa promesa.",
+   "url": "https://ia.trueml.app/glosario/#g-goodput"
+  },
+  "percentil": {
+   "termino": "Percentil",
+   "en": "percentile · quantile",
+   "corto": "El percentil p es el valor que deja en él o abajo de él al p % de los datos. El p50 es la mediana; el p99 solo deja arriba a 1 de cada 100.",
+   "url": "https://ia.trueml.app/glosario/#g-percentil"
+  },
+  "throughput": {
+   "termino": "Throughput",
+   "en": "throughput",
+   "corto": "Cuánto trabajo termina un sistema por unidad de tiempo: [[request|requests]] por segundo, fotos por segundo, tokens por segundo.",
+   "url": "https://ia.trueml.app/glosario/#g-throughput"
+  },
+  "vida-util": {
+   "termino": "Vida útil",
+   "en": "useful life",
+   "corto": "Los meses o años en que un equipo se usa y en los que se reparte su compra. Hay tres: la contable (la que eliges en tus libros), la fiscal (la que la ley deja para deducir) y la económica (hasta cuándo conviene seguir usándolo).",
+   "url": "https://ia.trueml.app/glosario/#g-vida-util"
+  },
+  "valor-de-reventa": {
+   "termino": "Valor de reventa",
+   "en": "resale value",
+   "corto": "Lo que se recupera al vender un equipo al final de su vida útil, como parte de lo que costó. Se resta del costo total.",
+   "url": "https://ia.trueml.app/glosario/#g-valor-de-reventa"
+  },
+  "depreciacion-acelerada": {
+   "termino": "Depreciación acelerada",
+   "en": "accelerated depreciation",
+   "corto": "Repartir la compra de un equipo cargando más al principio y menos al final, en vez de lo mismo cada mes.",
+   "url": "https://ia.trueml.app/glosario/#g-depreciacion-acelerada"
+  },
+  "deduccion-fiscal": {
+   "termino": "Deducción fiscal",
+   "en": "tax deduction",
+   "corto": "La parte de un gasto o una compra que la ley deja restar de los ingresos antes de calcular el impuesto. Baja el impuesto, no el precio.",
+   "url": "https://ia.trueml.app/glosario/#g-deduccion-fiscal"
+  },
+  "escudo-fiscal": {
+   "termino": "Escudo fiscal",
+   "en": "tax shield",
+   "corto": "El impuesto que se deja de pagar gracias a una deducción: lo que se deduce por la tasa del impuesto, traído a valor presente si llega en varios años.",
+   "url": "https://ia.trueml.app/glosario/#g-escudo-fiscal"
+  },
+  "iva-acreditable": {
+   "termino": "IVA acreditable",
+   "en": "creditable VAT",
+   "corto": "El IVA que una empresa paga al comprar y que puede restar del IVA que cobra a sus clientes. No es un costo: es dinero que sale y regresa.",
+   "url": "https://ia.trueml.app/glosario/#g-iva-acreditable"
+  },
+  "tipo-de-cambio": {
+   "termino": "Tipo de cambio",
+   "en": "exchange rate",
+   "corto": "Cuántos pesos cuesta un dólar. En México, el de referencia es el FIX que publica el Banco de México cada día hábil.",
+   "url": "https://ia.trueml.app/glosario/#g-tipo-de-cambio"
+  },
+  "costo-por-pregunta": {
+   "termino": "Costo por pregunta",
+   "en": "cost per query",
+   "corto": "El costo de una opción en un mes dividido entre las preguntas que se hicieron ese mes. Pone en la misma unidad lo que cobra por token, por hora o por mes.",
+   "url": "https://ia.trueml.app/glosario/#g-costo-por-pregunta"
+  },
+  "utilizacion-del-servidor": {
+   "termino": "Utilización",
+   "en": "utilization · ρ (rho)",
+   "corto": "La fracción del tiempo en que un servidor está ocupado. Se calcula como las requests que llegan por segundo (λ), por los segundos de trabajo de cada una (S), entre el número de servidores (c): \\(ρ = λ × S ÷ c\\).",
+   "url": "https://ia.trueml.app/glosario/#g-utilizacion-del-servidor"
+  },
+  "analisis-de-sensibilidad": {
+   "termino": "Análisis de sensibilidad",
+   "en": "sensitivity analysis",
+   "corto": "Mover un supuesto a la vez a un valor bajo y a uno alto razonables y medir cuánto cambia el resultado, para saber cuáles supuestos deciden.",
+   "url": "https://ia.trueml.app/glosario/#g-analisis-de-sensibilidad"
+  },
+  "tasa-de-descuento": {
+   "termino": "Tasa de descuento",
+   "en": "discount rate",
+   "corto": "Cuánto vale tener el dinero un año antes, como porcentaje. Con ella se traen a hoy los pagos futuros para compararlos con los de hoy.",
+   "url": "https://ia.trueml.app/glosario/#g-tasa-de-descuento"
+  },
+  "valor-presente": {
+   "termino": "Valor presente",
+   "en": "present value",
+   "corto": "Lo que vale hoy un pago o una serie de pagos futuros, traídos con una tasa de descuento: un peso dentro de un año vale menos que un peso hoy.",
+   "url": "https://ia.trueml.app/glosario/#g-valor-presente"
+  },
+  "costo-de-oportunidad": {
+   "termino": "Costo de oportunidad",
+   "en": "opportunity cost",
+   "corto": "Lo que dejas de ganar con el dinero, el tiempo o el espacio que usas en algo, por no usarlo en la mejor alternativa.",
+   "url": "https://ia.trueml.app/glosario/#g-costo-de-oportunidad"
+  },
+  "propuesta": {
+   "termino": "Propuesta",
+   "en": "proposal",
+   "corto": "El documento que le dice al cliente qué problema le vas a resolver, cómo, cuándo, por cuánto y cómo sabrán los dos que quedó resuelto. Firmada, es la base del contrato.",
+   "url": "https://ia.trueml.app/glosario/#g-propuesta"
+  },
+  "alcance": {
+   "termino": "Alcance (de un proyecto)",
+   "en": "scope",
+   "corto": "De un proyecto, no de un token: la lista de lo que sí incluye y, con el mismo cuidado, de lo que no incluye.",
+   "url": "https://ia.trueml.app/glosario/#g-alcance"
+  },
+  "entregable": {
+   "termino": "Entregable",
+   "en": "deliverable",
+   "corto": "Una cosa concreta que el cliente recibe al terminar una parte del proyecto y puede revisar: un sistema funcionando, un informe, un manual, una capacitación.",
+   "url": "https://ia.trueml.app/glosario/#g-entregable"
+  },
+  "precio-por-proyecto": {
+   "termino": "Precio por proyecto",
+   "en": "fixed price",
+   "corto": "Un precio cerrado por un alcance cerrado: el cliente sabe cuánto pagará y el riesgo de tardar más es del proveedor.",
+   "url": "https://ia.trueml.app/glosario/#g-precio-por-proyecto"
+  },
+  "iguala": {
+   "termino": "Iguala",
+   "en": "retainer",
+   "corto": "Una cuota fija al mes por un servicio recurrente, con un número de horas o de casos incluidos.",
+   "url": "https://ia.trueml.app/glosario/#g-iguala"
+  },
+  "sla": {
+   "termino": "SLA (acuerdo de nivel de servicio)",
+   "en": "SLA · service level agreement",
+   "corto": "Un contrato: lo que un proveedor promete a su cliente sobre un servicio (por ejemplo, 99.99 % de disponibilidad al mes) y lo que le debe si no cumple, casi siempre créditos en la factura.",
+   "url": "https://ia.trueml.app/glosario/#g-sla"
+  },
+  "disponibilidad": {
+   "termino": "Disponibilidad",
+   "en": "availability · uptime",
+   "corto": "La fracción del tiempo, o de las requests, en que un servicio responde bien. 99.9 % quiere decir que puede fallar el 0.1 %: ≈ 43 minutos en un mes de 30 días.",
+   "url": "https://ia.trueml.app/glosario/#g-disponibilidad"
+  },
+  "tiempo-de-respuesta": {
+   "termino": "Tiempo de respuesta",
+   "en": "response time",
+   "corto": "Lo que tarda el equipo de soporte en empezar a atender un problema reportado. No es lo mismo que el tiempo de solución.",
+   "url": "https://ia.trueml.app/glosario/#g-tiempo-de-respuesta"
+  },
+  "penalizacion": {
+   "termino": "Penalización",
+   "en": "service credit / penalty",
+   "corto": "Lo que el proveedor le debe al cliente si no cumple el SLA. En servicios, casi siempre créditos: un descuento escalonado en la siguiente factura.",
+   "url": "https://ia.trueml.app/glosario/#g-penalizacion"
+  },
+  "contrato-de-servicios": {
+   "termino": "Contrato de servicios",
+   "en": "services agreement",
+   "corto": "El contrato que dice qué pasa si algo sale distinto de lo propuesto: quién responde, quién es dueño de lo que se construye, qué se hace con los datos y cómo se termina.",
+   "url": "https://ia.trueml.app/glosario/#g-contrato-de-servicios"
+  },
+  "encargado-de-datos": {
+   "termino": "Encargado del tratamiento",
+   "en": "processor · data processor",
+   "corto": "Quien trata datos personales por cuenta de otra empresa, la responsable, y solo para lo que ella le pide: la nube que guarda los archivos, el proveedor que etiqueta las fotos.",
+   "url": "https://ia.trueml.app/glosario/#g-encargado-de-datos"
+  },
+  "importacion": {
+   "termino": "Importación",
+   "en": "import",
+   "corto": "Meter legalmente una mercancía a un país: declararla en la aduana, pagar sus impuestos y cumplir los requisitos que no son impuestos.",
+   "url": "https://ia.trueml.app/glosario/#g-importacion"
+  },
+  "pedimento": {
+   "termino": "Pedimento",
+   "en": "customs entry (pedimento)",
+   "corto": "La declaración de una importación ante la aduana mexicana: qué es la mercancía, cuánto vale, de dónde viene, qué impuestos paga y quién los paga.",
+   "url": "https://ia.trueml.app/glosario/#g-pedimento"
+  },
+  "agente-aduanal": {
+   "termino": "Agente aduanal",
+   "en": "customs broker",
+   "corto": "Un profesional con patente del gobierno que hace el trámite de importación en nombre del importador.",
+   "url": "https://ia.trueml.app/glosario/#g-agente-aduanal"
+  },
+  "arancel": {
+   "termino": "Arancel",
+   "en": "tariff / import duty",
+   "corto": "El impuesto general de importación: un porcentaje del valor en aduana que depende de la fracción arancelaria de la mercancía.",
+   "url": "https://ia.trueml.app/glosario/#g-arancel"
+  },
+  "incoterm": {
+   "termino": "Incoterm",
+   "en": "Incoterm",
+   "corto": "Una regla de tres letras de la Cámara de Comercio Internacional que dice, en una compra internacional, quién paga cada tramo del viaje y dónde pasa el riesgo del vendedor al comprador.",
+   "url": "https://ia.trueml.app/glosario/#g-incoterm"
+  },
+  "valor-en-aduana": {
+   "termino": "Valor en aduana",
+   "en": "customs value",
+   "corto": "La base sobre la que se cobran los impuestos de importación: el precio pagado más el flete, el seguro y los gastos hasta el punto de entrada, si los paga el comprador.",
+   "url": "https://ia.trueml.app/glosario/#g-valor-en-aduana"
+  },
+  "dta": {
+   "termino": "DTA",
+   "en": "customs processing fee",
+   "corto": "Derecho de trámite aduanero: lo que se paga por el trámite de una importación, aunque la mercancía no pague arancel.",
+   "url": "https://ia.trueml.app/glosario/#g-dta"
+  },
+  "potencia-electrica": {
+   "termino": "Potencia eléctrica",
+   "en": "electrical power",
+   "corto": "Cuánta energía por segundo consume un aparato. Se mide en watts (W); un kilowatt-hora (kWh) es jalar 1,000 W durante una hora, y es lo que cobra la compañía de luz.",
+   "url": "https://ia.trueml.app/glosario/#g-potencia-electrica"
+  },
+  "factor-de-potencia": {
+   "termino": "Factor de potencia",
+   "en": "power factor",
+   "corto": "Qué parte de lo que viaja por el cable (los volt-amperes, VA) se vuelve trabajo de verdad (los watts). Va de 0 a 1; las fuentes de servidor modernas andan en 0.9 o más.",
+   "url": "https://ia.trueml.app/glosario/#g-factor-de-potencia"
+  },
+  "circuito-dedicado": {
+   "termino": "Circuito dedicado",
+   "en": "dedicated circuit",
+   "corto": "Un circuito que sale del tablero con su propio interruptor y alimenta un solo equipo. Nada más va colgado de él.",
+   "url": "https://ia.trueml.app/glosario/#g-circuito-dedicado"
+  },
+  "fuente-redundante": {
+   "termino": "Fuente redundante",
+   "en": "redundant power supply",
+   "corto": "Un servidor con más fuentes de poder de las que necesita: si una se quema, las otras siguen y el servidor ni se entera. Se cambia sin apagarlo.",
+   "url": "https://ia.trueml.app/glosario/#g-fuente-redundante"
+  },
+  "ups": {
+   "termino": "UPS (no-break)",
+   "en": "uninterruptible power supply",
+   "corto": "Una batería con electrónica que alimenta al equipo cuando se va la luz. Con un servidor grande da minutos: sirve para apagarlo bien, no para seguir trabajando.",
+   "url": "https://ia.trueml.app/glosario/#g-ups"
+  },
+  "carga-termica": {
+   "termino": "Carga térmica",
+   "en": "heat load",
+   "corto": "Todo el calor que hay que sacarle a un cuarto para que no suba su temperatura. En un cuarto de TI, casi toda es la potencia de los equipos: cada watt que entra sale como un watt de calor.",
+   "url": "https://ia.trueml.app/glosario/#g-carga-termica"
+  },
+  "tonelada-de-refrigeracion": {
+   "termino": "Tonelada de refrigeración",
+   "en": "ton of refrigeration",
+   "corto": "La unidad en que se venden los aires acondicionados: 12,000 BTU por hora, o 3,516.853 W de calor que puede sacar.",
+   "url": "https://ia.trueml.app/glosario/#g-tonelada-de-refrigeracion"
+  },
+  "pasillo-caliente": {
+   "termino": "Pasillo caliente",
+   "en": "hot aisle",
+   "corto": "El pasillo entre las espaldas de dos filas de racks, adonde todos los servidores sueltan su aire caliente. Su pareja es el pasillo frío, entre los frentes, de donde toman el aire frío.",
+   "url": "https://ia.trueml.app/glosario/#g-pasillo-caliente"
+  },
+  "enfriamiento-liquido": {
+   "termino": "Enfriamiento líquido",
+   "en": "liquid cooling",
+   "corto": "Sacar el calor de las GPUs y CPUs con un líquido que pasa por una placa de metal pegada a cada chip (una placa fría), en vez de con aire. Hace falta cuando un rack pasa de unas decenas de kW.",
+   "url": "https://ia.trueml.app/glosario/#g-enfriamiento-liquido"
+  },
+  "rdma": {
+   "termino": "RDMA",
+   "en": "Remote Direct Memory Access",
+   "corto": "Que la tarjeta de red copie memoria de un servidor a otro sin pasar por la CPU ni por el sistema operativo de ninguno de los dos. Ahorra el tiempo que esos dos agregan a cada mensaje.",
+   "url": "https://ia.trueml.app/glosario/#g-rdma"
+  },
+  "infiniband": {
+   "termino": "InfiniBand",
+   "en": "InfiniBand",
+   "corto": "Una red propia, con sus switches y cables, hecha para unir servidores de cálculo con muy poca espera. Trae [[rdma|RDMA]] de nacimiento.",
+   "url": "https://ia.trueml.app/glosario/#g-infiniband"
+  },
+  "bmc": {
+   "termino": "BMC",
+   "en": "baseboard management controller",
+   "corto": "Una computadita aparte en la tarjeta madre del servidor, con su propio puerto de red, que lo enciende, apaga, muestra su pantalla y actualiza su firmware aunque el sistema operativo esté apagado o colgado.",
+   "url": "https://ia.trueml.app/glosario/#g-bmc"
+  },
+  "colocation": {
+   "termino": "Colocation",
+   "en": "colocation",
+   "corto": "Rentar espacio, luz, enfriamiento y conexión en un centro de datos para tu propio hardware. El servidor es tuyo; el cuarto es de alguien más.",
+   "url": "https://ia.trueml.app/glosario/#g-colocation"
+  },
+  "familia-de-modelos": {
+   "termino": "Familia de modelos",
+   "en": "model family",
+   "corto": "Un grupo de modelos del mismo fabricante que comparten nombre, receta de entrenamiento y estilo de arquitectura, publicados en varios tamaños y versiones: Qwen, Gemma, Mistral, gpt-oss, Llama.",
+   "url": "https://ia.trueml.app/glosario/#g-familia-de-modelos"
+  },
+  "modelo-base": {
+   "termino": "Modelo base",
+   "en": "base model · pretrained model",
+   "corto": "Un LLM que solo pasó por el preentrenamiento: sabe continuar texto, pero no sabe que existe una conversación ni sigue instrucciones.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-base"
+  },
+  "modelo-instruct": {
+   "termino": "Modelo instruct",
+   "en": "instruct model · instruction-tuned",
+   "corto": "Un [[modelo-base]] ajustado con conversaciones de ejemplo y con preferencias de personas para seguir instrucciones y contestar directo. Es lo que se sirve en casi todos los chats.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-instruct"
+  },
+  "modelo-razonamiento": {
+   "termino": "Modelo de razonamiento",
+   "en": "reasoning model · thinking model",
+   "corto": "Un LLM entrenado para escribir una cadena de pensamiento, a veces de miles de tokens, antes de dar la respuesta. Acierta más en problemas difíciles, y cada token pensado se paga en segundos y en [[kv-cache|KV cache]].",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-razonamiento"
+  },
+  "modelo-denso": {
+   "termino": "Modelo denso",
+   "en": "dense model",
+   "corto": "Un LLM en el que cada token pasa por todos sus parámetros. Lo que ocupa en memoria y lo que trabaja por token salen del mismo número.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-denso"
+  },
+  "parametros-activos": {
+   "termino": "Parámetros activos",
+   "en": "active parameters",
+   "corto": "En un modelo [[moe|MoE]], los parámetros que de verdad trabajan para cada token: la parte compartida más los pocos expertos que elige el enrutador. Deciden el trabajo por token; la memoria la deciden los parámetros totales.",
+   "url": "https://ia.trueml.app/glosario/#g-parametros-activos"
+  },
+  "benchmark": {
+   "termino": "Benchmark",
+   "en": "benchmark",
+   "corto": "Un examen público y fijo, con sus preguntas y su forma de calificar, que sirve para comparar modelos con el mismo instrumento: MMLU-Pro, GPQA, IFEval, LiveCodeBench, AIME.",
+   "url": "https://ia.trueml.app/glosario/#g-benchmark"
+  },
+  "error-estandar": {
+   "termino": "Error estándar",
+   "en": "standard error · SE",
+   "corto": "Cuánto se movería un número medido con una muestra si repitieras la medición con otra muestra al azar. Es la desviación estándar del resultado, no de los datos.",
+   "url": "https://ia.trueml.app/glosario/#g-error-estandar"
+  },
+  "contaminacion": {
+   "termino": "Contaminación de un benchmark",
+   "en": "benchmark contamination",
+   "corto": "Cuando las preguntas de un examen público (o versiones parafraseadas o traducidas de ellas) se colaron en los datos de entrenamiento del modelo. El puntaje sube por memoria, no por habilidad.",
+   "url": "https://ia.trueml.app/glosario/#g-contaminacion"
+  },
+  "saturacion": {
+   "termino": "Benchmark saturado",
+   "en": "saturated benchmark",
+   "corto": "Un benchmark (no un recurso) saturado: los mejores modelos ya sacan casi el máximo, así que dejó de separarlos; las diferencias que quedan son del tamaño del ruido o de los errores del propio examen.",
+   "url": "https://ia.trueml.app/glosario/#g-saturacion"
+  },
+  "leaderboard": {
+   "termino": "Leaderboard",
+   "en": "leaderboard",
+   "corto": "Una tabla pública que ordena modelos por su puntaje. Puede juntar resultados de benchmarks o, como LMArena, salir de votos de personas que comparan dos respuestas a ciegas.",
+   "url": "https://ia.trueml.app/glosario/#g-leaderboard"
+  },
+  "destilacion": {
+   "termino": "Destilación",
+   "en": "distillation · knowledge distillation",
+   "corto": "Entrenar un modelo chico (el alumno) con las respuestas de uno grande (el maestro), para que imite lo que hace el grande a una fracción del costo de servirlo.",
+   "url": "https://ia.trueml.app/glosario/#g-destilacion"
+  },
+  "eval": {
+   "termino": "Eval (evaluación)",
+   "en": "eval",
+   "corto": "Una prueba que dice con números si un sistema con LLM hace bien su tarea: preguntas, la respuesta esperada y una regla para calificar.",
+   "url": "https://ia.trueml.app/glosario/#g-eval"
+  },
+  "golden-set": {
+   "termino": "Golden set",
+   "en": "golden set",
+   "corto": "Un conjunto de evaluación de la mejor calidad: ejemplos con su respuesta correcta, revisados con cuidado por personas que conocen la tarea, congelado y que jamás se usa para entrenar. Es la regla fija con la que se comparan los modelos y las versiones de un sistema.",
+   "url": "https://ia.trueml.app/glosario/#g-golden-set"
+  },
+  "estratificar": {
+   "termino": "Estratificar",
+   "en": "stratify",
+   "corto": "Repartir las preguntas de un examen en grupos (por tarea, tipo de documento, dificultad) con un número decidido en cada uno, para que ninguno quede fuera por azar.",
+   "url": "https://ia.trueml.app/glosario/#g-estratificar"
+  },
+  "respuesta-de-referencia": {
+   "termino": "Respuesta de referencia",
+   "en": "reference answer",
+   "corto": "La respuesta que un experto firmaría para una pregunta del examen, con su cita; contra ella se califica lo que contesta el sistema.",
+   "url": "https://ia.trueml.app/glosario/#g-respuesta-de-referencia"
+  },
+  "metrica-de-retrieval": {
+   "termino": "Métrica de retrieval",
+   "en": "retrieval metric",
+   "corto": "Un número que dice si la búsqueda trajo los fragmentos correctos, antes de que el modelo escriba: por ejemplo, si la página correcta está entre los primeros k (recall@k).",
+   "url": "https://ia.trueml.app/glosario/#g-metrica-de-retrieval"
+  },
+  "fidelidad": {
+   "termino": "Fidelidad",
+   "en": "faithfulness",
+   "corto": "Que la respuesta diga solo lo que dicen los fragmentos que recibió el modelo, sin agregar nada de su memoria ni inventar.",
+   "url": "https://ia.trueml.app/glosario/#g-fidelidad"
+  },
+  "llm-as-judge": {
+   "termino": "LLM como juez",
+   "en": "LLM-as-a-judge",
+   "corto": "Usar un LLM para calificar las respuestas de otro sistema siguiendo una rúbrica, en vez de que una persona las califique una por una.",
+   "url": "https://ia.trueml.app/glosario/#g-llm-as-judge"
+  },
+  "rubrica": {
+   "termino": "Rúbrica",
+   "en": "rubric",
+   "corto": "La lista escrita de criterios con los que se califica una respuesta, cada uno con lo que cuenta como cumplido; se le da igual al juez y a las personas.",
+   "url": "https://ia.trueml.app/glosario/#g-rubrica"
+  },
+  "sesgo-del-juez": {
+   "termino": "Sesgo del juez",
+   "en": "judge bias",
+   "corto": "Una preferencia sistemática de un LLM juez que no tiene que ver con la calidad: por la respuesta que va primero, por la más larga o por la que escribió él mismo.",
+   "url": "https://ia.trueml.app/glosario/#g-sesgo-del-juez"
+  },
+  "acuerdo-entre-jueces": {
+   "termino": "Acuerdo entre jueces",
+   "en": "inter-rater agreement",
+   "corto": "Qué tanto coinciden dos calificadores (dos personas, o una persona y un LLM) sobre las mismas respuestas, descontando lo que coincidirían por azar.",
+   "url": "https://ia.trueml.app/glosario/#g-acuerdo-entre-jueces"
+  },
+  "kappa-de-cohen": {
+   "termino": "Kappa de Cohen",
+   "en": "Cohen's kappa · κ",
+   "corto": "Un número que mide qué tanto coinciden dos personas al etiquetar, descontando lo que coincidirían por puro azar. 1 es acuerdo perfecto; 0, lo mismo que el azar.",
+   "url": "https://ia.trueml.app/glosario/#g-kappa-de-cohen"
+  },
+  "prueba-pareada": {
+   "termino": "Prueba pareada",
+   "en": "paired test · McNemar",
+   "corto": "Comparar dos modelos sobre exactamente los mismos ejemplos, uno por uno, en vez de comparar sus dos promedios por separado. Es mucho más sensible, porque el ruido de qué ejemplos tocaron se cancela.",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-pareada"
+  },
+  "no-inferioridad": {
+   "termino": "No inferioridad",
+   "en": "non-inferiority",
+   "corto": "Una regla de comparación: el modelo nuevo pasa si, con buena seguridad, no es peor que el actual por más de un margen fijado antes. No se le pide que gane, solo que no pierda de más.",
+   "url": "https://ia.trueml.app/glosario/#g-no-inferioridad"
+  },
+  "regresion": {
+   "termino": "Regresión (de calidad)",
+   "en": "regression",
+   "corto": "No la tarea de predecir un número, sino que algo que funcionaba deje de funcionar después de un cambio: en un LLM, preguntas que antes salían bien y ahora salen mal.",
+   "url": "https://ia.trueml.app/glosario/#g-regresion"
+  },
+  "gate-de-calidad": {
+   "termino": "Gate de calidad",
+   "en": "quality gate",
+   "corto": "El examen automático por el que pasa cada cambio (un modelo nuevo, un prompt, una versión del software) antes de llegar a los usuarios: una lista de reglas con sus umbrales, escrita antes de ver los resultados. Si una regla falla, el cambio se detiene y sigue lo que está en producción.",
+   "url": "https://ia.trueml.app/glosario/#g-gate-de-calidad"
+  },
+  "cita-inventada": {
+   "termino": "Cita inventada",
+   "en": "fabricated citation",
+   "corto": "Una cita de la respuesta que no se sostiene: el documento no existe, la página no existe o la página no dice lo que la respuesta le atribuye.",
+   "url": "https://ia.trueml.app/glosario/#g-cita-inventada"
+  },
+  "telemetria": {
+   "termino": "Telemetría",
+   "en": "telemetry",
+   "corto": "Los datos de uso que un programa manda por su cuenta a sus autores por internet: qué funciones usaste, cuándo, desde qué dirección.",
+   "url": "https://ia.trueml.app/glosario/#g-telemetria"
+  },
+  "gguf": {
+   "termino": "GGUF",
+   "en": "GGUF",
+   "corto": "El formato de archivo de llama.cpp: un solo archivo con los pesos cuantizados y todo lo necesario para cargar el modelo (arquitectura, tokenizador, licencia, tipo de cuantización).",
+   "url": "https://ia.trueml.app/glosario/#g-gguf"
+  },
+  "k-quant": {
+   "termino": "k-quant",
+   "en": "k-quant",
+   "corto": "Los tipos de cuantización de GGUF con superbloques de 256 pesos: cada bloque de 32 tiene su escala en pocos bits, y el superbloque guarda en FP16 cuánto vale un escalón de esas escalas.",
+   "url": "https://ia.trueml.app/glosario/#g-k-quant"
+  },
+  "imatrix": {
+   "termino": "imatrix (matriz de importancia)",
+   "en": "importance matrix",
+   "corto": "Una estadística de qué tan grandes llegan las activaciones a cada peso, medida con un texto de calibración, que llama.cpp usa para cuantizar mejor los pesos que más importan.",
+   "url": "https://ia.trueml.app/glosario/#g-imatrix"
+  },
+  "gptq": {
+   "termino": "GPTQ",
+   "en": "GPTQ",
+   "corto": "Un algoritmo de cuantización que, cada vez que redondea un peso, mueve los pesos que faltan de la misma capa para compensar el error, según cómo se mueven juntas sus entradas en datos de calibración.",
+   "url": "https://ia.trueml.app/glosario/#g-gptq"
+  },
+  "awq": {
+   "termino": "AWQ",
+   "en": "activation-aware weight quantization",
+   "corto": "Un algoritmo de cuantización que encuentra los pesos importantes por el tamaño de sus activaciones y los protege multiplicándolos por un factor antes de redondear (y dividiendo la activación entre lo mismo).",
+   "url": "https://ia.trueml.app/glosario/#g-awq"
+  },
+  "fp8-dinamico": {
+   "termino": "FP8 dinámico",
+   "en": "dynamic FP8",
+   "corto": "Cuantizar pesos y activaciones a FP8 calculando la escala de las activaciones en cada pasada, por token, en vez de fijarla antes con datos de calibración.",
+   "url": "https://ia.trueml.app/glosario/#g-fp8-dinamico"
+  },
+  "fp4": {
+   "termino": "FP4 (NVFP4 y MXFP4)",
+   "en": "FP4",
+   "corto": "Números de punto flotante de 4 bits (E2M1: signo, 2 de exponente, 1 de mantisa) con una escala por bloque. NVFP4 usa bloques de 16 con escala E4M3; MXFP4, bloques de 32 con escala potencia de 2.",
+   "url": "https://ia.trueml.app/glosario/#g-fp4"
+  },
+  "calibracion": {
+   "termino": "Datos de calibración",
+   "en": "calibration data",
+   "corto": "Para cuantizar, no la calibración de probabilidades: unos cuantos textos que se pasan por el modelo antes de cuantizarlo para medir cómo llegan las activaciones a cada capa y elegir mejor los números.",
+   "url": "https://ia.trueml.app/glosario/#g-calibracion"
+  },
+  "solo-pesos": {
+   "termino": "Cuantización solo de pesos (W4A16)",
+   "en": "weight-only quantization",
+   "corto": "Guardar los pesos con pocos bits y dejar las activaciones en 16: los pesos se convierten a FP16 dentro del chip justo antes de multiplicar. Se escribe W4A16 (pesos de 4 bits, activaciones de 16).",
+   "url": "https://ia.trueml.app/glosario/#g-solo-pesos"
+  },
+  "kernel-de-cuantizacion": {
+   "termino": "Kernel de cuantización",
+   "en": "quantized kernel",
+   "corto": "El programa de la GPU que lee pesos cuantizados, los convierte y multiplica. Un formato es rápido solo si hay un kernel bien hecho para tu GPU.",
+   "url": "https://ia.trueml.app/glosario/#g-kernel-de-cuantizacion"
+  },
+  "outlier": {
+   "termino": "Valor atípico",
+   "en": "outlier",
+   "corto": "Un valor que queda muy lejos de los demás. Puede ser un error de medición o un caso real y raro; antes de hacer algo con él, hay que saber cuál es.",
+   "url": "https://ia.trueml.app/glosario/#g-outlier"
+  },
+  "perplejidad": {
+   "termino": "Perplejidad",
+   "en": "perplexity (PPL)",
+   "corto": "Qué tan sorprendido está un modelo con un texto real: el exponencial del promedio de −ln de la probabilidad que le dio a cada token que de verdad seguía. Menos es mejor.",
+   "url": "https://ia.trueml.app/glosario/#g-perplejidad"
+  },
+  "divergencia-kl": {
+   "termino": "Divergencia KL",
+   "en": "Kullback–Leibler divergence · KL divergence · relative entropy",
+   "corto": "Cuánta sorpresa de más te llevas, en promedio, si te preparaste para la distribución Q y la realidad es P: la suma de \\(p_i × ln(p_i/q_i)\\), con \\(p_i\\) y \\(q_i\\) la probabilidad de cada resultado en P y en Q. Vale 0 solo si son iguales, y no es simétrica.",
+   "url": "https://ia.trueml.app/glosario/#g-divergencia-kl"
+  },
+  "flips": {
+   "termino": "Flips",
+   "en": "flips",
+   "corto": "Las preguntas de un examen cuya respuesta cambia al cuantizar: de bien a mal o de mal a bien. La exactitud solo ve la resta de las dos; los flips ven la suma.",
+   "url": "https://ia.trueml.app/glosario/#g-flips"
+  },
+  "cuantizar-kv-cache": {
+   "termino": "Cuantizar el KV cache",
+   "en": "KV cache quantization",
+   "corto": "Guardar las K y las V de cada token en 8 bits (o menos) en vez de 16: caben el doble de conversaciones y cada paso de decode lee la mitad de bytes de KV.",
+   "url": "https://ia.trueml.app/glosario/#g-cuantizar-kv-cache"
+  },
+  "safetensors": {
+   "termino": "Safetensors",
+   "en": "safetensors",
+   "corto": "Un formato para guardar los pesos de un modelo que no puede ejecutar nada al abrirse: 8 bytes con el largo de un encabezado [[json|JSON]], el encabezado (nombre, tipo de número, forma y posición de cada tensor) y los bytes de los tensores.",
+   "url": "https://ia.trueml.app/glosario/#g-safetensors"
+  },
+  "gateway-de-llm": {
+   "termino": "Gateway de LLMs",
+   "en": "LLM gateway",
+   "corto": "El programa que se pone delante de los servidores de modelos para que todo pase por una sola puerta: revisa quién pide, le cobra tokens de su cuota, elige a qué modelo o copia mandarlo y anota la fila del registro.",
+   "url": "https://ia.trueml.app/glosario/#g-gateway-de-llm"
+  },
+  "api-compatible-openai": {
+   "termino": "API compatible con OpenAI",
+   "en": "OpenAI-compatible API",
+   "corto": "Un servidor que acepta las mismas rutas, el mismo JSON y el mismo encabezado de autenticación que la API de OpenAI, para que cualquier cliente hecho para OpenAI le hable con solo cambiar la dirección base.",
+   "url": "https://ia.trueml.app/glosario/#g-api-compatible-openai"
+  },
+  "chat-completions": {
+   "termino": "Chat Completions",
+   "en": "Chat Completions",
+   "corto": "La ruta `POST /v1/chat/completions`: le mandas la conversación como una lista de mensajes con su rol y te devuelve el siguiente mensaje del asistente, con los tokens que gastó.",
+   "url": "https://ia.trueml.app/glosario/#g-chat-completions"
+  },
+  "streaming-sse": {
+   "termino": "SSE",
+   "en": "Server-Sent Events",
+   "corto": "Una forma de streaming sobre [[http|HTTP]] normal: el servidor contesta con Content-Type: text/event-stream y, en vez de cerrar, va mandando eventos de texto conforme los tiene. Es como llegan los [[token|tokens]] de un [[llm|LLM]] (un modelo de lenguaje).",
+   "url": "https://ia.trueml.app/glosario/#g-streaming-sse"
+  },
+  "clave-de-api": {
+   "termino": "Llave de API",
+   "en": "API key",
+   "corto": "Un texto largo al azar que un servicio le da a un cliente para que lo mande en cada [[request]] (petición) y así reconocerlo. Es simple, pero no caduca, se filtra con facilidad y cambiarla por una nueva (rotarla) obliga a actualizar cada programa que la usa.",
+   "url": "https://ia.trueml.app/glosario/#g-clave-de-api"
+  },
+  "sso": {
+   "termino": "SSO (inicio de sesión único)",
+   "en": "single sign-on",
+   "corto": "Entrar a muchas aplicaciones con la misma cuenta de la organización, sin una contraseña nueva por app: la app le pregunta al proveedor de identidad quién eres y le cree.",
+   "url": "https://ia.trueml.app/glosario/#g-sso"
+  },
+  "oidc": {
+   "termino": "OIDC (OpenID Connect)",
+   "en": "OpenID Connect",
+   "corto": "Una capa encima de OAuth que agrega identidad: además del token de acceso, el proveedor entrega un ID token, un JWT que dice quién es el usuario. Es lo que hay detrás de «Iniciar sesión con…».",
+   "url": "https://ia.trueml.app/glosario/#g-oidc"
+  },
+  "entra-id": {
+   "termino": "Microsoft Entra ID",
+   "en": "Microsoft Entra ID",
+   "corto": "El servicio de cuentas en la nube de Microsoft (antes Azure AD): el directorio de una organización con Microsoft 365, que también hace de proveedor de identidad con OIDC para otras apps.",
+   "url": "https://ia.trueml.app/glosario/#g-entra-id"
+  },
+  "rol-de-aplicacion": {
+   "termino": "Rol de aplicación",
+   "en": "app role",
+   "corto": "Un rol con nombre (por ejemplo `user` o `admin`) que se define en el registro de una app en Entra ID y viaja en el claim `roles` del token, para que la app decida permisos sin descifrar grupos.",
+   "url": "https://ia.trueml.app/glosario/#g-rol-de-aplicacion"
+  },
+  "limite-de-tasa": {
+   "termino": "Rate limit",
+   "en": "rate limiting · quota",
+   "corto": "Un tope de cuántas requests acepta un sistema de cada cliente por unidad de tiempo. Lo que pase del tope recibe al instante un error 429 («demasiadas requests»), con un header Retry-After que dice cuándo volver a intentar.",
+   "url": "https://ia.trueml.app/glosario/#g-limite-de-tasa"
+  },
+  "cuota-de-tokens": {
+   "termino": "Cuota de tokens",
+   "en": "token quota",
+   "corto": "La parte de la capacidad del servidor que le toca a una persona o a una app, medida en tokens: por minuto (lo que reparte la hora pico) o por día o por mes (lo que reparte el presupuesto).",
+   "url": "https://ia.trueml.app/glosario/#g-cuota-de-tokens"
+  },
+  "enrutamiento-de-modelos": {
+   "termino": "Enrutamiento de modelos",
+   "en": "model routing",
+   "corto": "Decidir, para cada request, a qué modelo y a qué copia se manda: el cliente pide un nombre (`chat-grande`) y el gateway sabe qué servidores hay detrás.",
+   "url": "https://ia.trueml.app/glosario/#g-enrutamiento-de-modelos"
+  },
+  "fallback": {
+   "termino": "Fallback",
+   "en": "fallback · plan B",
+   "corto": "Lo que hace el sistema cuando el modelo no responde a tiempo o falla: un plan B que no depende de él (una respuesta más simple u otro modelo), para que la persona pueda seguir.",
+   "url": "https://ia.trueml.app/glosario/#g-fallback"
+  },
+  "registro-de-auditoria": {
+   "termino": "Registro de auditoría",
+   "en": "audit log",
+   "corto": "Una lista de eventos que solo crece y que dice quién hizo qué, cuándo y desde dónde, con la identidad verificada de cada uno. Sirve para investigar después; se guarda donde nadie lo pueda editar ni borrar.",
+   "url": "https://ia.trueml.app/glosario/#g-registro-de-auditoria"
+  },
+  "retencion-de-registros": {
+   "termino": "Retención",
+   "en": "data retention",
+   "corto": "Cuánto tiempo se conserva cada dato antes de borrarlo. La deciden el costo, la ley y la privacidad, y lo que el aprendizaje automático (ML) necesita para reentrenar y comparar modelos.",
+   "url": "https://ia.trueml.app/glosario/#g-retencion-de-registros"
+  },
+  "litellm": {
+   "termino": "LiteLLM",
+   "en": "LiteLLM proxy",
+   "corto": "Un [[gateway-de-llm|gateway de LLMs]] de código abierto, escrito en Python por Berri AI: recibe peticiones con la [[api-compatible-openai|API compatible con OpenAI]] y las reparte entre modelos, con claves, cuotas, presupuestos y un registro de uso.",
+   "url": "https://ia.trueml.app/glosario/#g-litellm"
+  },
+  "open-webui": {
+   "termino": "Open WebUI",
+   "en": "Open WebUI",
+   "corto": "Una interfaz de chat de código abierto, parecida a la de ChatGPT pero instalada en tu propio servidor, que se conecta a cualquier servidor con la [[api-compatible-openai|API compatible con OpenAI]].",
+   "url": "https://ia.trueml.app/glosario/#g-open-webui"
+  },
+  "open-source-ai": {
+   "termino": "Open source AI",
+   "en": "open source AI · Open Source AI Definition",
+   "corto": "Un sistema de IA que entrega pesos, código completo e información detallada de sus datos de entrenamiento, con permiso de usarlo, estudiarlo, modificarlo y compartirlo, según la definición 1.0 de la Open Source Initiative (octubre de 2024).",
+   "url": "https://ia.trueml.app/glosario/#g-open-source-ai"
+  },
+  "licencia-de-modelo": {
+   "termino": "Licencia de un modelo",
+   "en": "model license",
+   "corto": "El permiso por escrito que acompaña a los pesos de un modelo: qué puedes hacer con él, con qué condiciones y cuándo se termina el permiso.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-de-modelo"
+  },
+  "licencia-permisiva": {
+   "termino": "Licencia permisiva",
+   "en": "permissive license",
+   "corto": "Una licencia estándar y corta que deja hacer casi todo, incluso vender, y solo pide conservar los avisos del autor. Apache 2.0 y MIT son las más comunes.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-permisiva"
+  },
+  "apache-2": {
+   "termino": "Apache 2.0",
+   "en": "Apache License 2.0",
+   "corto": "Una licencia permisiva que deja usar, modificar y distribuir, también con fines comerciales; pide copia de la licencia, marcar los archivos cambiados y conservar avisos y NOTICE, y trae una concesión de patentes explícita.",
+   "url": "https://ia.trueml.app/glosario/#g-apache-2"
+  },
+  "licencia-mit": {
+   "termino": "Licencia MIT",
+   "en": "MIT License",
+   "corto": "La licencia permisiva más corta: deja usar, copiar, modificar, publicar, distribuir, sublicenciar y vender, con una sola condición, incluir el aviso de copyright y el texto del permiso.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-mit"
+  },
+  "licencia-llama": {
+   "termino": "Licencia de Llama",
+   "en": "Llama Community License",
+   "corto": "La licencia propia de Meta para Llama 3.1, 3.2, 3.3 y 4: uso comercial sin regalías, con un umbral de 700 millones de usuarios activos mensuales, «Built with Llama» al distribuir o poner a disposición, derivados cuyo nombre empieza con «Llama» y una política de uso obligatoria.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-llama"
+  },
+  "politica-de-uso": {
+   "termino": "Política de uso aceptable",
+   "en": "acceptable use policy · AUP",
+   "corto": "Un documento aparte que lista los usos prohibidos de un modelo y que la licencia vuelve obligatorio: incumplirlo es incumplir la licencia.",
+   "url": "https://ia.trueml.app/glosario/#g-politica-de-uso"
+  },
+  "licencia-no-comercial": {
+   "termino": "Licencia no comercial",
+   "en": "non-commercial license · research license",
+   "corto": "Una licencia que deja descargar y probar un modelo, pero no usarlo en un negocio ni en producción sin pedir una licencia aparte. Las de «investigación» y «no producción» son de este tipo.",
+   "url": "https://ia.trueml.app/glosario/#g-licencia-no-comercial"
+  },
+  "model-as-a-service": {
+   "termino": "Model as a Service (MaaS)",
+   "en": "Model as a Service",
+   "corto": "El negocio de darle a terceros acceso a un modelo por una API, cobrando. Varias licencias de 2026 piden un acuerdo aparte para hacerlo, a veces solo arriba de un umbral de ingresos. El uso interno de la empresa queda fuera, pero solo si no pone el modelo (ni, en algunas, sus salidas) a disposición de terceros.",
+   "url": "https://ia.trueml.app/glosario/#g-model-as-a-service"
+  },
+  "modelo-gated": {
+   "termino": "Modelo gated",
+   "en": "gated model",
+   "corto": "Un repo de Hugging Face que no deja descargar hasta que inicias sesión, aceptas los términos del autor y te aprueba, en automático o a mano. Es un control de acceso, no la licencia.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-gated"
+  },
+  "model-card": {
+   "termino": "Ficha del modelo",
+   "en": "model card",
+   "corto": "Un documento corto por versión, para personas: para qué sirve el modelo y para qué no, con qué datos se entrenó, cómo le va en general y por grupo, qué limitaciones tiene y quién es su dueño.",
+   "url": "https://ia.trueml.app/glosario/#g-model-card"
+  },
+  "modelo-derivado": {
+   "termino": "Modelo derivado",
+   "en": "derivative model",
+   "corto": "Un modelo que sale de otro: un fine-tune, un cuantizado, un destilado o un merge. Hereda la licencia del original; quien lo hace puede sumar condiciones, pero no quitarlas.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-derivado"
+  },
+  "observabilidad": {
+   "termino": "Observabilidad: métricas, logs y trazas",
+   "en": "observability",
+   "corto": "Poder entender qué pasa dentro de un sistema mirando lo que sale de él. Se arma con tres rastros: métricas (sumas en el tiempo), logs (una fila por evento) y trazas (el recorrido de una [[request]]).",
+   "url": "https://ia.trueml.app/glosario/#g-observabilidad"
+  },
+  "metrica": {
+   "termino": "Métrica (de un servicio)",
+   "en": "metric",
+   "corto": "Un número con nombre que un servicio lleva en memoria y que se lee a intervalos fijos, como cuántas [[request|requests]] van o cuántas tardaron menos de 200 ms. Es una suma: no recuerda ninguna request en particular.",
+   "url": "https://ia.trueml.app/glosario/#g-metrica"
+  },
+  "serie-de-tiempo": {
+   "termino": "Serie de tiempo",
+   "en": "time series",
+   "corto": "Una lista de pares (hora, valor) de una [[metrica|métrica]] con una combinación fija de [[etiqueta-metrica|etiquetas]]. Prometheus, el programa que junta las métricas de un servicio, guarda una por cada combinación distinta.",
+   "url": "https://ia.trueml.app/glosario/#g-serie-de-tiempo"
+  },
+  "prometheus": {
+   "termino": "Prometheus",
+   "en": "Prometheus",
+   "corto": "Un programa de código abierto que lee las métricas de los servicios a intervalos fijos, las guarda como [[serie-tiempo|series de tiempo]] y deja preguntarles con [[promql|PromQL]], su lenguaje de consultas. Es el que junta los números del servicio de Alba.",
+   "url": "https://ia.trueml.app/glosario/#g-prometheus"
+  },
+  "exporter": {
+   "termino": "Exporter",
+   "en": "exporter",
+   "corto": "Un programa chico que lee el estado de algo que no publica sus propias métricas (una GPU, un disco, una red) y lo traduce a un `/metrics` que Prometheus entiende.",
+   "url": "https://ia.trueml.app/glosario/#g-exporter"
+  },
+  "dcgm": {
+   "termino": "DCGM",
+   "en": "Data Center GPU Manager",
+   "corto": "El programa de NVIDIA que lee el estado de las GPUs de un servidor (uso, memoria, potencia, temperatura, relojes, errores); su exporter lo publica para Prometheus.",
+   "url": "https://ia.trueml.app/glosario/#g-dcgm"
+  },
+  "utilizacion-gpu": {
+   "termino": "Utilización de GPU",
+   "en": "GPU utilization · GPU-Util",
+   "corto": "El porcentaje que muestra nvidia-smi, la herramienta de NVIDIA: la parte del tiempo, en la última fracción de segundo, en que la GPU tenía algún trabajo (al menos un [[kernel-gpu|kernel]]) corriendo. Mide tiempo, no cuánto del chip trabajó ni cuántas [[request|requests]] esperan.",
+   "url": "https://ia.trueml.app/glosario/#g-utilizacion-gpu"
+  },
+  "sm-activo": {
+   "termino": "SM activo",
+   "en": "SM activity",
+   "corto": "La fracción del tiempo en que cada bloque de cómputo de la GPU (SM) tenía al menos un grupo de hilos asignado, promediada sobre todos. Dice cuánto del chip está ocupado, no solo si hubo trabajo.",
+   "url": "https://ia.trueml.app/glosario/#g-sm-activo"
+  },
+  "histograma": {
+   "termino": "Histograma de Prometheus",
+   "en": "Prometheus histogram",
+   "corto": "Una métrica hecha de contadores, uno por bucket (un intervalo de valores, como de 0.15 a 0.2 s), más la suma y el total de observaciones. El servicio solo cuenta; el [[percentil]] se calcula después, sumando los buckets de todos los [[pod|pods]].",
+   "url": "https://ia.trueml.app/glosario/#g-histograma"
+  },
+  "cardinalidad": {
+   "termino": "Cardinalidad (de las métricas)",
+   "en": "cardinality",
+   "corto": "Cuántas [[serie-tiempo|series]] crea una [[metrica|métrica]]: el producto de los valores posibles de sus [[etiqueta-metrica|etiquetas]], por las series de cada combinación. Una etiqueta con un valor por [[request]] la hace crecer sin techo.",
+   "url": "https://ia.trueml.app/glosario/#g-cardinalidad"
+  },
+  "tablero": {
+   "termino": "Dashboard",
+   "en": "dashboard",
+   "corto": "Una página de gráficas en vivo que muestra las métricas de un sistema. En Alba se arman en Grafana, un programa de gráficas que consulta a [[prometheus|Prometheus]].",
+   "url": "https://ia.trueml.app/glosario/#g-tablero"
+  },
+  "alerta": {
+   "termino": "Regla de alerta",
+   "en": "alerting rule",
+   "corto": "Una condición que el sistema de monitoreo evalúa cada cierto tiempo y que, si se cumple el tiempo suficiente, avisa a alguien. Lleva nombre, condición, cuánto tiene que durar (`for`), severidad, dueño y runbook (la receta de qué hacer).",
+   "url": "https://ia.trueml.app/glosario/#g-alerta"
+  },
+  "error-xid": {
+   "termino": "Error XID",
+   "en": "XID error",
+   "corto": "Un mensaje del driver de NVIDIA, con un número, que dice que algo grave le pasó a una GPU: un programa que falló en ella, memoria con error, o la tarjeta que dejó de contestar en el bus.",
+   "url": "https://ia.trueml.app/glosario/#g-error-xid"
+  },
+  "throttling": {
+   "termino": "Throttling (de la GPU)",
+   "en": "clock throttling",
+   "corto": "Cuando la GPU baja su reloj para protegerse, por calor, por potencia o por otra razón. Calcula más lento, sin ningún error: la respuesta solo tarda más.",
+   "url": "https://ia.trueml.app/glosario/#g-throttling"
+  },
+  "traza": {
+   "termino": "Traza distribuida",
+   "en": "distributed trace",
+   "corto": "El recorrido de una sola [[request]] por todos los programas que tocó, con el tiempo de cada tramo. Contesta dónde se fue el tiempo de esa request.",
+   "url": "https://ia.trueml.app/glosario/#g-traza"
+  },
+  "prueba-de-carga": {
+   "termino": "Prueba de carga",
+   "en": "load test",
+   "corto": "Un programa que le manda tráfico sintético a un servicio, cada vez más, y anota el [[throughput]] y los [[percentil|percentiles]] de latencia en cada escalón. Así se mide la capacidad.",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-de-carga"
+  },
+  "carga-abierta": {
+   "termino": "Carga abierta",
+   "en": "open-loop load · open model",
+   "corto": "Una manera de generar tráfico en una prueba: las requests llegan a una tasa fija, pase lo que pase con las respuestas. Se parece a los usuarios reales.",
+   "url": "https://ia.trueml.app/glosario/#g-carga-abierta"
+  },
+  "carga-cerrada": {
+   "termino": "Carga cerrada",
+   "en": "closed-loop load",
+   "corto": "Una forma de generar tráfico con N usuarios virtuales: cada uno manda su petición, espera la respuesta y entonces manda la siguiente. Lo que se fija es cuántas hay adentro; la tasa sale sola.",
+   "url": "https://ia.trueml.app/glosario/#g-carga-cerrada"
+  },
+  "omision-coordinada": {
+   "termino": "Omisión coordinada",
+   "en": "coordinated omission",
+   "corto": "El error de medir solo las peticiones que el generador alcanzó a mandar cuando el propio generador se frenó porque el servidor iba lento: deja de medir justo los peores momentos y los percentiles salen mejores que la realidad.",
+   "url": "https://ia.trueml.app/glosario/#g-omision-coordinada"
+  },
+  "latencia-programada": {
+   "termino": "Latencia desde la hora programada",
+   "en": "schedule-relative latency",
+   "corto": "La latencia contada desde la hora en que la petición tenía que salir según el calendario de la prueba, no desde que de verdad salió. Incluye lo que esperó en el generador.",
+   "url": "https://ia.trueml.app/glosario/#g-latencia-programada"
+  },
+  "calentamiento": {
+   "termino": "Calentamiento (de una prueba de carga)",
+   "en": "warm-up",
+   "corto": "En una prueba de carga, no al entrenar: las primeras peticiones, que se mandan pero no se cuentan, porque un servidor recién arrancado es más lento por razones que no tienen que ver con la carga.",
+   "url": "https://ia.trueml.app/glosario/#g-calentamiento"
+  },
+  "dataset-de-carga": {
+   "termino": "Dataset de carga",
+   "en": "load-test dataset",
+   "corto": "La lista de peticiones que manda el generador en una prueba de carga: cada una con su texto de entrada y su tope de salida. Tiene que parecerse al tráfico real en largos, variación y en lo que se repite.",
+   "url": "https://ia.trueml.app/glosario/#g-dataset-de-carga"
+  },
+  "intervalo-del-percentil": {
+   "termino": "Intervalo de confianza de un percentil",
+   "en": "percentile confidence interval",
+   "corto": "El rango de lugares de la lista ordenada entre los que cae el percentil verdadero con cierta probabilidad. Dice qué tan en serio tomar un p95 medido con pocas peticiones.",
+   "url": "https://ia.trueml.app/glosario/#g-intervalo-del-percentil"
+  },
+  "rampa": {
+   "termino": "Rampa",
+   "en": "ramp test",
+   "corto": "Una prueba de carga que sube la tasa poco a poco, por escalones o en línea recta, para ver dónde empieza a empeorar todo (el codo) y cuánto margen hay antes de él.",
+   "url": "https://ia.trueml.app/glosario/#g-rampa"
+  },
+  "prueba-de-resistencia": {
+   "termino": "Prueba de resistencia",
+   "en": "soak test",
+   "corto": "Una prueba de carga que sostiene el tráfico de diseño durante horas, para encontrar lo que solo aparece con el tiempo: memoria que crece, GPUs que se calientan y se frenan, discos que se llenan.",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-de-resistencia"
+  },
+  "benchmark-honesto": {
+   "termino": "Benchmark honesto",
+   "en": "honest benchmark",
+   "corto": "Una medición publicada que declara todo lo necesario para repetirla: hardware, modelo, cuantización, motor y flags, largos, carga, métricas con percentil, prefix caching, qué tokens cuenta y quién midió.",
+   "url": "https://ia.trueml.app/glosario/#g-benchmark-honesto"
+  },
+  "condiciones-del-benchmark": {
+   "termino": "Condiciones del benchmark",
+   "en": "benchmark conditions",
+   "corto": "La lista de lo que un benchmark de inferencia tiene que declarar para que su número se pueda comparar: GPU y cuántas, modelo exacto, cuantización, motor y flags, largos de entrada y salida, carga, métricas y percentil, prefix caching, tokens de salida o totales, y quién midió.",
+   "url": "https://ia.trueml.app/glosario/#g-condiciones-del-benchmark"
+  },
+  "mlperf": {
+   "termino": "MLPerf Inference",
+   "en": "MLPerf Inference",
+   "corto": "El benchmark de la industria para inferencia, de MLCommons: todos corren la misma carga con las mismas reglas de calidad y latencia, y los resultados los revisan los demás participantes.",
+   "url": "https://ia.trueml.app/glosario/#g-mlperf"
+  },
+  "rag": {
+   "termino": "RAG",
+   "en": "retrieval-augmented generation",
+   "corto": "Primero buscar los documentos que sirven para la pregunta y después pedirle al modelo de lenguaje ([[llm|LLM]]) que conteste usándolos. «Buscar y luego responder.»",
+   "url": "https://ia.trueml.app/glosario/#g-rag"
+  },
+  "ingesta": {
+   "termino": "Ingesta",
+   "en": "ingestion",
+   "corto": "Todo lo que pasa antes de buscar: traer los archivos con sus permisos, sacar su texto (con OCR si son escaneos), partirlo en chunks, calcular sus vectores y guardarlos en el índice.",
+   "url": "https://ia.trueml.app/glosario/#g-ingesta"
+  },
+  "ocr": {
+   "termino": "OCR",
+   "en": "optical character recognition",
+   "corto": "Reconocimiento óptico de caracteres: leer el texto que aparece en una imagen y devolverlo como texto que la computadora puede usar.",
+   "url": "https://ia.trueml.app/glosario/#g-ocr"
+  },
+  "chunk": {
+   "termino": "Chunk (fragmento)",
+   "en": "chunk",
+   "corto": "Un pedazo de documento con su propio vector: la unidad que se busca, se reordena y se le da al LLM.",
+   "url": "https://ia.trueml.app/glosario/#g-chunk"
+  },
+  "acl-por-chunk": {
+   "termino": "ACL por chunk",
+   "en": "per-chunk ACL",
+   "corto": "La lista de quién puede ver un documento (su ACL, access control list), copiada en cada uno de sus chunks para que la búsqueda la respete.",
+   "url": "https://ia.trueml.app/glosario/#g-acl-por-chunk"
+  },
+  "muralla-etica": {
+   "termino": "Muralla ética",
+   "en": "ethical wall",
+   "corto": "La separación entre equipos de un despacho que impide que quien trabaja un asunto vea los expedientes de un cliente con el que hay conflicto de interés.",
+   "url": "https://ia.trueml.app/glosario/#g-muralla-etica"
+  },
+  "prefiltro": {
+   "termino": "Prefiltro",
+   "en": "pre-filtering",
+   "corto": "Aplicar el filtro (por ejemplo, los permisos) mientras el índice busca, para que solo considere los vectores permitidos; lo contrario, filtrar después, pierde resultados.",
+   "url": "https://ia.trueml.app/glosario/#g-prefiltro"
+  },
+  "modelo-de-embeddings": {
+   "termino": "Modelo de embeddings",
+   "en": "embedding model",
+   "corto": "Un modelo que no escribe: lee un texto y devuelve un vector que queda cerca de los vectores de textos con significado parecido.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-de-embeddings"
+  },
+  "vector-db": {
+   "termino": "Base de vectores",
+   "en": "vector database",
+   "corto": "Una base de datos que guarda vectores con su texto y sus metadatos, y encuentra en milisegundos los más parecidos a un vector dado, respetando filtros.",
+   "url": "https://ia.trueml.app/glosario/#g-vector-db"
+  },
+  "indice-hnsw": {
+   "termino": "HNSW",
+   "en": "Hierarchical Navigable Small World",
+   "corto": "Un índice de vecinos aproximados muy usado: conecta cada vector con unos cuantos vecinos y busca saltando de vecino en vecino hacia la consulta, con niveles de atajos para llegar rápido.",
+   "url": "https://ia.trueml.app/glosario/#g-indice-hnsw"
+  },
+  "busqueda-hibrida": {
+   "termino": "Búsqueda híbrida",
+   "en": "hybrid search",
+   "corto": "Correr una búsqueda por palabras (BM25) y una por significado (embeddings) en paralelo sobre el mismo catálogo y juntar sus listas. Cada una tapa los huecos de la otra.",
+   "url": "https://ia.trueml.app/glosario/#g-busqueda-hibrida"
+  },
+  "bm25": {
+   "termino": "BM25",
+   "en": "BM25 · Okapi BM25",
+   "corto": "La fórmula clásica para ordenar documentos por las palabras de la búsqueda: premia las palabras que coinciden, más si son raras, sin premiar de más la repetición ni los textos largos.",
+   "url": "https://ia.trueml.app/glosario/#g-bm25"
+  },
+  "rrf": {
+   "termino": "RRF",
+   "en": "Reciprocal Rank Fusion",
+   "corto": "Una forma de juntar varias listas ordenadas mirando solo las posiciones: cada lista le da a cada resultado 1 ÷ (k + su posición), y se suman.",
+   "url": "https://ia.trueml.app/glosario/#g-rrf"
+  },
+  "reranker": {
+   "termino": "Re-ranking (reordenar)",
+   "en": "re-ranking · reranker",
+   "corto": "La segunda etapa de una búsqueda: después de una primera búsqueda rápida, un modelo más caro y más preciso vuelve a calificar solo los primeros candidatos y los reordena.",
+   "url": "https://ia.trueml.app/glosario/#g-reranker"
+  },
+  "top-k": {
+   "termino": "Top-k",
+   "en": "top-k",
+   "corto": "Quedarse con las k opciones de puntaje más alto, en orden: las k clases más probables de un modelo o los k resultados más parecidos de una búsqueda. Top-1 es la favorita; top-5, las cinco mejores.",
+   "url": "https://ia.trueml.app/glosario/#g-top-k"
+  },
+  "cita": {
+   "termino": "Cita",
+   "en": "citation",
+   "corto": "La referencia que acompaña a cada afirmación de la respuesta: qué documento y qué página la dicen.",
+   "url": "https://ia.trueml.app/glosario/#g-cita"
+  },
+  "reindexar": {
+   "termino": "Reindexar",
+   "en": "reindexing",
+   "corto": "Volver a calcular los vectores de todos los chunks y reconstruir el índice; es obligatorio al cambiar el modelo de embeddings, su versión, su instrucción o sus dimensiones.",
+   "url": "https://ia.trueml.app/glosario/#g-reindexar"
+  },
+  "embedding": {
+   "termino": "Embedding",
+   "en": "embedding · vector embedding",
+   "corto": "El vector que produce un modelo para representar algo (una foto, una frase, un producto) de forma que las cosas parecidas queden cerca.",
+   "url": "https://ia.trueml.app/glosario/#g-embedding"
+  },
+  "qdrant": {
+   "termino": "Qdrant",
+   "en": "Qdrant",
+   "corto": "Una [[vector-db|base de vectores]] de código abierto, escrita en Rust y con licencia Apache 2.0: guarda los vectores de los chunks con sus metadatos y encuentra los más parecidos a una pregunta, respetando filtros.",
+   "url": "https://ia.trueml.app/glosario/#g-qdrant"
+  },
+  "descubrimiento": {
+   "termino": "Descubrimiento",
+   "en": "discovery",
+   "corto": "La primera etapa de un proyecto: entrevistar al cliente para saber qué tareas quiere resolver, para cuántas personas, con qué datos y con qué restricciones, antes de hablar de hardware.",
+   "url": "https://ia.trueml.app/glosario/#g-descubrimiento"
+  },
+  "caso-de-uso": {
+   "termino": "Caso de uso",
+   "en": "use case",
+   "corto": "Una tarea concreta que el sistema va a resolver para alguien concreto: quién pregunta, qué pregunta, con qué datos y qué recibe de vuelta.",
+   "url": "https://ia.trueml.app/glosario/#g-caso-de-uso"
+  },
+  "sizing": {
+   "termino": "Sizing (dimensionar)",
+   "en": "sizing",
+   "corto": "Calcular cuánto hardware hace falta: de cuántas personas y preguntas hay, a cuántas conversaciones atiende el servidor a la vez, y de ahí a cuánta memoria de GPU y cuáles GPUs.",
+   "url": "https://ia.trueml.app/glosario/#g-sizing"
+  },
+  "prueba-piloto": {
+   "termino": "Prueba piloto",
+   "en": "pilot",
+   "corto": "Una prueba corta y con fecha de fin, con usuarios reales y datos reales, en hardware rentado, para decidir con números si el proyecto sigue y qué se compra.",
+   "url": "https://ia.trueml.app/glosario/#g-prueba-piloto"
+  },
+  "criterio-de-aceptacion": {
+   "termino": "Criterio de aceptación",
+   "en": "acceptance criteria",
+   "corto": "La regla con números, firmada antes de empezar, que dice cuándo el sistema sirve: qué tanto debe acertar, qué tan rápido debe contestar y con qué preguntas se mide.",
+   "url": "https://ia.trueml.app/glosario/#g-criterio-de-aceptacion"
+  },
+  "soberania-de-datos": {
+   "termino": "Soberanía de datos",
+   "en": "data sovereignty",
+   "corto": "Que los datos de una organización estén bajo su control: dónde viven, quién puede verlos y bajo las leyes de qué país, sin depender de lo que decida un tercero.",
+   "url": "https://ia.trueml.app/glosario/#g-soberania-de-datos"
+  },
+  "shadow-ai": {
+   "termino": "Shadow AI (IA en la sombra)",
+   "en": "shadow AI",
+   "corto": "Cuando los empleados usan herramientas de IA que la empresa no aprobó ni controla, muchas veces con cuentas personales, y les pegan datos del trabajo.",
+   "url": "https://ia.trueml.app/glosario/#g-shadow-ai"
+  },
+  "operacion": {
+   "termino": "Operación (el día 2)",
+   "en": "operations, day 2",
+   "corto": "Todo lo que pasa después de que el sistema arranca: vigilar que funcione, actualizarlo, respaldarlo y atenderlo cuando falla, todos los días que siga vivo.",
+   "url": "https://ia.trueml.app/glosario/#g-operacion"
+  },
+  "stack-de-ia": {
+   "termino": "Stack de IA privada",
+   "en": "private AI stack",
+   "corto": "Las capas de software y hardware, una encima de otra, que hacen falta para que una persona le pregunte algo a un modelo en el servidor de su empresa.",
+   "url": "https://ia.trueml.app/glosario/#g-stack-de-ia"
+  },
+  "tiempo-de-entrega": {
+   "termino": "Tiempo de entrega",
+   "en": "lead time",
+   "corto": "Lo que pasa entre que pides un equipo y lo tienes funcionando en tu cuarto: fabricarlo, armarlo, enviarlo, importarlo e instalarlo.",
+   "url": "https://ia.trueml.app/glosario/#g-tiempo-de-entrega"
+  },
+  "requisito-no-funcional": {
+   "termino": "Requisito no funcional",
+   "en": "non-functional requirement",
+   "corto": "Lo que dice qué tan bien hace el sistema su trabajo: qué tan rápido, para cuántos, cuántas horas, cuánto puede fallar. Los funcionales dicen qué hace.",
+   "url": "https://ia.trueml.app/glosario/#g-requisito-no-funcional"
+  },
+  "perfil-de-carga": {
+   "termino": "Perfil de carga",
+   "en": "load profile",
+   "corto": "La carga que llega al servidor, en números: preguntas por segundo en la hora pico, tokens de entrada y de salida, conversaciones a la vez y cómo se reparte por tarea.",
+   "url": "https://ia.trueml.app/glosario/#g-perfil-de-carga"
+  },
+  "mezcla-de-tareas": {
+   "termino": "Mezcla de tareas",
+   "en": "task mix, workload mix",
+   "corto": "Qué fracción del tráfico es cada tarea (preguntar, resumir, buscar…). Cada una pesa distinto en la GPU, así que la mezcla cambia el sizing aunque el número de peticiones no cambie.",
+   "url": "https://ia.trueml.app/glosario/#g-mezcla-de-tareas"
+  },
+  "presupuesto-de-latencia": {
+   "termino": "Presupuesto de latencia",
+   "en": "latency budget",
+   "corto": "Repartir el tiempo de la promesa (por ejemplo, 2 s al primer token) entre las piezas del camino: red, gateway, búsqueda, fila y prefill. Si lo comprometido ya pasa del total, no hay GPU que lo arregle.",
+   "url": "https://ia.trueml.app/glosario/#g-presupuesto-de-latencia"
+  },
+  "capacidad-por-gpu": {
+   "termino": "Capacidad por GPU",
+   "en": "per-GPU capacity",
+   "corto": "Cuántas conversaciones a la vez atiende una GPU (o una copia del servidor) cumpliendo la promesa: que quepan en la memoria y que cada una reciba su velocidad.",
+   "url": "https://ia.trueml.app/glosario/#g-capacidad-por-gpu"
+  },
+  "cuello-de-botella": {
+   "termino": "Cuello de botella",
+   "en": "bottleneck",
+   "corto": "El recurso que se satura primero en una cadena. Fija el [[throughput]] máximo (lo que se termina por segundo) de todo el sistema, y su fila es la que domina la latencia.",
+   "url": "https://ia.trueml.app/glosario/#g-cuello-de-botella"
+  },
+  "holgura": {
+   "termino": "Headroom (holgura)",
+   "en": "headroom",
+   "corto": "La distancia entre la capacidad medida de un servidor y la carga que planeas darle: el margen que dejas libre a propósito. Como regla práctica, un servicio online se planea a ≈ 50–70 % de su capacidad.",
+   "url": "https://ia.trueml.app/glosario/#g-holgura"
+  },
+  "n-mas-1": {
+   "termino": "N+1",
+   "en": "N+1 redundancy",
+   "corto": "Tener una réplica más de las N que pide el tráfico, para que perder una no se note. Contado por zona: si cae una zona, las que quedan aguantan el pico completo.",
+   "url": "https://ia.trueml.app/glosario/#g-n-mas-1"
+  },
+  "plan-de-capacidad": {
+   "termino": "Plan de capacidad",
+   "en": "capacity plan",
+   "corto": "La tabla que dice cuánto hardware hace falta en cada fecha según cómo crezca la carga, y cuándo hay que pedir el siguiente.",
+   "url": "https://ia.trueml.app/glosario/#g-plan-de-capacidad"
+  },
+  "crecimiento": {
+   "termino": "Crecimiento orgánico e inorgánico",
+   "en": "organic and inorganic growth",
+   "corto": "Cómo va a subir la carga con el tiempo: orgánico es más gente usándolo y más preguntas por persona; inorgánico, un cambio del negocio (una tarea nueva, una fusión, un lanzamiento).",
+   "url": "https://ia.trueml.app/glosario/#g-crecimiento"
+  },
+  "ttft-con-cola": {
+   "termino": "TTFT con cola",
+   "en": "TTFT under queueing",
+   "corto": "El tiempo al primer token que de verdad siente la persona en la hora pico: el prefill más lo que su pregunta esperó en la fila de la GPU (y, de punta a punta, la red y la búsqueda).",
+   "url": "https://ia.trueml.app/glosario/#g-ttft-con-cola"
+  },
+  "menos-pendientes": {
+   "termino": "Reparto viendo la fila",
+   "en": "queue-aware routing",
+   "corto": "Que el balanceador mande cada pregunta a la copia del servidor con menos prompts por leer, es decir, con menos preguntas que todavía no reciben su primer token.",
+   "url": "https://ia.trueml.app/glosario/#g-menos-pendientes"
+  },
+  "aislamiento": {
+   "termino": "Aislamiento",
+   "en": "isolation",
+   "corto": "Dejar que cada pieza de un sistema hable solo con lo que necesita para trabajar, y con nada más: en la red, en los procesos y en las personas.",
+   "url": "https://ia.trueml.app/glosario/#g-aislamiento"
+  },
+  "modelo-de-amenazas": {
+   "termino": "Amenaza y modelo de amenazas",
+   "en": "threat / threat model",
+   "corto": "Alguien con un motivo, algo de valor que quiere y un camino para llegar a eso. Un modelo de amenazas es la lista de esas amenazas, con lo que haces contra cada una y lo que decides no hacer.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-de-amenazas"
+  },
+  "segmentacion-de-red": {
+   "termino": "Segmentación de red",
+   "en": "network segmentation",
+   "corto": "Partir una red en zonas separadas y poner entre ellas un firewall con reglas que dicen qué conversación sí y cuál no. Sin segmentación, cualquier equipo alcanza a cualquier otro.",
+   "url": "https://ia.trueml.app/glosario/#g-segmentacion-de-red"
+  },
+  "vlan": {
+   "termino": "VLAN",
+   "en": "virtual LAN",
+   "corto": "Una red separada que vive dentro del mismo switch físico: dos equipos en VLANs distintas no se ven, y para pasar de una a otra el tráfico tiene que cruzar un router o un firewall.",
+   "url": "https://ia.trueml.app/glosario/#g-vlan"
+  },
+  "firewall-de-salida": {
+   "termino": "Firewall de salida",
+   "en": "egress firewall",
+   "corto": "Las reglas que deciden qué conexiones pueden abrir hacia afuera las máquinas de una zona. Bien hecho, niega todo por omisión y cada excepción lleva nombre, puerto y razón.",
+   "url": "https://ia.trueml.app/glosario/#g-firewall-de-salida"
+  },
+  "air-gapped": {
+   "termino": "Air-gapped",
+   "en": "air gap",
+   "corto": "Separado «por aire»: dos sistemas que no están conectados físicamente y entre los que ningún dato pasa de forma automática; todo cruza a mano, bajo control humano.",
+   "url": "https://ia.trueml.app/glosario/#g-air-gapped"
+  },
+  "maquina-puente": {
+   "termino": "Máquina puente",
+   "en": "bridge machine (transfer host)",
+   "corto": "La única computadora con internet que puede meter cosas a la red protegida: baja cada pieza, la verifica (huella, firma, escaneo) y la empuja a un almacén interno. Nadie de adentro le jala nada a internet.",
+   "url": "https://ia.trueml.app/glosario/#g-maquina-puente"
+  },
+  "mirror-local": {
+   "termino": "Mirror local",
+   "en": "local mirror",
+   "corto": "Una copia, dentro de tu red, de los paquetes de software que usas (de Python, del sistema operativo), para instalar sin salir a internet y siempre las mismas versiones.",
+   "url": "https://ia.trueml.app/glosario/#g-mirror-local"
+  },
+  "registro-de-contenedores": {
+   "termino": "Registro de imágenes",
+   "en": "container registry",
+   "corto": "El almacén de donde las máquinas bajan las [[imagen-contenedor|imágenes de contenedor]]. Se le sube una imagen (push) y se le pide (pull), por nombre ([[tag-imagen|tag]]) o por [[digest-imagen|digest]], la huella de su contenido; guarda cada [[capa-imagen|capa]] una sola vez dentro de cada repositorio.",
+   "url": "https://ia.trueml.app/glosario/#g-registro-de-contenedores"
+  },
+  "digest": {
+   "termino": "Digest de una imagen",
+   "en": "image digest",
+   "corto": "El nombre exacto de una imagen, calculado de su contenido: la huella SHA-256 (un número de 64 caracteres que cambia si cambia un solo byte) del documento que lista su configuración y sus capas. Otro byte, otro digest.",
+   "url": "https://ia.trueml.app/glosario/#g-digest"
+  },
+  "firma-de-artefactos": {
+   "termino": "Firma de artefactos",
+   "en": "artifact signing",
+   "corto": "Una firma digital sobre un archivo (una imagen, un paquete, un modelo) que dice quién lo armó y que no cambió desde entonces. No dice que sea seguro.",
+   "url": "https://ia.trueml.app/glosario/#g-firma-de-artefactos"
+  },
+  "sbom": {
+   "termino": "SBOM (lista de materiales del software)",
+   "en": "software bill of materials",
+   "corto": "El inventario de todo lo que trae una imagen o un programa: cada paquete, con su versión exacta, en un formato estándar.",
+   "url": "https://ia.trueml.app/glosario/#g-sbom"
+  },
+  "cve": {
+   "termino": "CVE",
+   "en": "CVE (Common Vulnerabilities and Exposures)",
+   "corto": "El identificador público de un fallo de seguridad conocido, como `CVE-2023-43654`, con su descripción, las versiones afectadas, la que lo corrige y su gravedad.",
+   "url": "https://ia.trueml.app/glosario/#g-cve"
+  },
+  "kev": {
+   "termino": "Catálogo KEV",
+   "en": "Known Exploited Vulnerabilities catalog",
+   "corto": "La lista pública de CISA, la agencia de ciberseguridad de EE. UU., con las vulnerabilidades que sabe que se están explotando de verdad. Es la mejor señal pública de «esto ya lo están usando».",
+   "url": "https://ia.trueml.app/glosario/#g-kev"
+  },
+  "parche": {
+   "termino": "Parche",
+   "en": "patch",
+   "corto": "Una versión nueva que corrige fallas, de seguridad o no. En un servidor sin internet no llega solo: alguien decide cuál, lo trae, lo prueba y lo instala.",
+   "url": "https://ia.trueml.app/glosario/#g-parche"
+  },
+  "ventana-de-mantenimiento": {
+   "termino": "Ventana de mantenimiento",
+   "en": "maintenance window",
+   "corto": "Un horario acordado de antemano en el que se permite tocar producción (actualizar, reiniciar), porque si algo sale mal afecta a la menor cantidad de gente.",
+   "url": "https://ia.trueml.app/glosario/#g-ventana-de-mantenimiento"
+  },
+  "cifrado-en-reposo": {
+   "termino": "Cifrado en reposo",
+   "en": "encryption at rest",
+   "corto": "Cifrar lo guardado: archivos en S3 (el almacén de archivos de AWS), discos, bases de datos y respaldos. Protege contra quien se lleve el disco o un respaldo; no contra quien entra con los permisos de tu programa.",
+   "url": "https://ia.trueml.app/glosario/#g-cifrado-en-reposo"
+  },
+  "respaldo": {
+   "termino": "Respaldo",
+   "en": "backup",
+   "corto": "Una copia que permite recuperar algo que se perdió. Se decide por lo que cuesta volver a tener cada cosa, y vale solo si alguna vez se probó restaurarla.",
+   "url": "https://ia.trueml.app/glosario/#g-respaldo"
+  },
+  "factor-de-pico": {
+   "termino": "Factor de pico",
+   "en": "peak factor · peak-to-average ratio",
+   "corto": "Cuántas veces el promedio llega en el momento de más tráfico. Con él se pasa del promedio al pico, que es para lo que se compran las máquinas.",
+   "url": "https://ia.trueml.app/glosario/#g-factor-de-pico"
+  },
+  "ley-de-little": {
+   "termino": "Ley de Little",
+   "en": "Little's law · L = λW",
+   "corto": "En un sistema estable, lo que hay adentro en promedio es igual a lo que llega por unidad de tiempo por lo que tarda cada uno adentro: L = λ × W. A 500 [[request|requests]] por segundo con 50 ms cada una, hay 25 adentro a la vez (en vuelo).",
+   "url": "https://ia.trueml.app/glosario/#g-ley-de-little"
+  },
+  "copia-del-servidor": {
+   "termino": "Copia del servidor",
+   "en": "replica",
+   "corto": "Un modelo cargado y atendiendo, en una GPU o en varias que se lo reparten. Para atender a más gente se ponen más copias iguales detrás de un balanceador.",
+   "url": "https://ia.trueml.app/glosario/#g-copia-del-servidor"
+  },
+  "redundancia": {
+   "termino": "Redundancia",
+   "en": "redundancy · replicas · N+1",
+   "corto": "Tener más de una copia de una pieza para que, si una falla, otra responda. Con k réplicas independientes de disponibilidad a, la pieza falla solo con probabilidad (1 − a)^k.",
+   "url": "https://ia.trueml.app/glosario/#g-redundancia"
+  },
+  "speculative-decoding": {
+   "termino": "Speculative decoding",
+   "en": "speculative decoding, speculative sampling",
+   "corto": "Un truco para que un LLM escriba varios tokens por cada lectura de sus pesos: algo barato propone los siguientes tokens y el modelo grande los revisa todos en una sola pasada, sin que cambie la respuesta.",
+   "url": "https://ia.trueml.app/glosario/#g-speculative-decoding"
+  },
+  "modelo-borrador": {
+   "termino": "Modelo borrador",
+   "en": "draft model, drafter, speculator",
+   "corto": "Lo que propone los tokens en el speculative decoding: algo mucho más barato que el modelo grande, que adivina lo que este va a escribir.",
+   "url": "https://ia.trueml.app/glosario/#g-modelo-borrador"
+  },
+  "tasa-de-aceptacion": {
+   "termino": "Tasa de aceptación (de un borrador)",
+   "en": "acceptance rate (α)",
+   "corto": "En speculative decoding, no en un producto: la probabilidad de que el modelo grande acepte un token que propuso el borrador. Entre más alta, más tokens salen de cada verificación.",
+   "url": "https://ia.trueml.app/glosario/#g-tasa-de-aceptacion"
+  },
+  "verificacion-en-paralelo": {
+   "termino": "Verificación en paralelo",
+   "en": "parallel verification",
+   "corto": "Calcular en una sola pasada del modelo grande las probabilidades de todas las posiciones que propuso el borrador, como un prefill chiquito.",
+   "url": "https://ia.trueml.app/glosario/#g-verificacion-en-paralelo"
+  },
+  "eagle": {
+   "termino": "EAGLE",
+   "en": "EAGLE (Extrapolation Algorithm for Greater Language-model Efficiency)",
+   "corto": "Una familia de borradores para speculative decoding que no es un modelo aparte: una capa chica que mira las representaciones internas del modelo grande para adivinar sus siguientes tokens.",
+   "url": "https://ia.trueml.app/glosario/#g-eagle"
+  },
+  "mtp": {
+   "termino": "MTP (predicción de varios tokens)",
+   "en": "multi-token prediction",
+   "corto": "Entrenar al modelo para que, además del siguiente token, prediga los que siguen con unos módulos extra. Al servirlo, esos módulos pueden hacer de borrador.",
+   "url": "https://ia.trueml.app/glosario/#g-mtp"
+  },
+  "prompt-lookup": {
+   "termino": "Prompt lookup (n-gram)",
+   "en": "prompt lookup decoding, n-gram speculation",
+   "corto": "Speculative decoding sin modelo borrador: si los últimos tokens escritos ya aparecen en el prompt, se proponen los que les siguen ahí.",
+   "url": "https://ia.trueml.app/glosario/#g-prompt-lookup"
+  },
+  "rope": {
+   "termino": "RoPE",
+   "en": "rotary position embedding",
+   "corto": "La forma en que la mayoría de los LLMs abiertos saben el orden de los tokens: giran los vectores Q y K un ángulo que crece con la posición, así que al compararlos queda la distancia entre los dos.",
+   "url": "https://ia.trueml.app/glosario/#g-rope"
+  },
+  "extension-de-contexto": {
+   "termino": "Extensión de contexto",
+   "en": "context extension, RoPE scaling",
+   "corto": "Técnicas para que un modelo lea más tokens de los que vio en su entrenamiento, ajustando cómo gira RoPE para que las posiciones nuevas caigan en ángulos conocidos.",
+   "url": "https://ia.trueml.app/glosario/#g-extension-de-contexto"
+  },
+  "yarn": {
+   "termino": "YaRN",
+   "en": "YaRN (Yet another RoPE extensioN)",
+   "corto": "Un método para estirar el contexto de un modelo con RoPE: deja igual los pares que giran rápido, estira los lentos y ajusta la temperatura de la atención.",
+   "url": "https://ia.trueml.app/glosario/#g-yarn"
+  },
+  "contexto-efectivo": {
+   "termino": "Contexto efectivo",
+   "en": "effective context length",
+   "corto": "Hasta cuántos tokens un modelo de verdad usa bien lo que le diste, que suele ser menos que el contexto que anuncia.",
+   "url": "https://ia.trueml.app/glosario/#g-contexto-efectivo"
+  },
+  "lost-in-the-middle": {
+   "termino": "Lost in the middle",
+   "en": "lost in the middle",
+   "corto": "Los LLMs usan mejor lo que está al principio o al final de un contexto largo que lo que está en medio.",
+   "url": "https://ia.trueml.app/glosario/#g-lost-in-the-middle"
+  },
+  "map-reduce": {
+   "termino": "Map-reduce (resumen por partes)",
+   "en": "map-reduce summarization, hierarchical summarization",
+   "corto": "Resumir un documento largo por partes: resumir cada trozo por separado (map) y luego resumir los resúmenes (reduce), hasta que quepa.",
+   "url": "https://ia.trueml.app/glosario/#g-map-reduce"
+  },
+  "motor-de-inferencia": {
+   "termino": "Motor de inferencia",
+   "en": "inference engine, inference server",
+   "corto": "El programa que carga un modelo en la GPU y lo usa para contestar: recibe peticiones, arma los batches, guarda el KV cache, corre los kernels y devuelve los tokens.",
+   "url": "https://ia.trueml.app/glosario/#g-motor-de-inferencia"
+  },
+  "plantilla-de-chat": {
+   "termino": "Plantilla de chat",
+   "en": "chat template",
+   "corto": "El pequeño programa que viene con un modelo y convierte la lista de mensajes (sistema, usuario, asistente) en el texto con marcas especiales que el modelo sabe leer.",
+   "url": "https://ia.trueml.app/glosario/#g-plantilla-de-chat"
+  },
+  "cuda-graph": {
+   "termino": "CUDA graph",
+   "en": "CUDA graph",
+   "corto": "Una grabación de toda la secuencia de kernels de un paso del modelo, para que la CPU le pida a la GPU «repite esto» con una sola orden en vez de lanzar cientos.",
+   "url": "https://ia.trueml.app/glosario/#g-cuda-graph"
+  },
+  "llama-cpp": {
+   "termino": "llama.cpp",
+   "en": "llama.cpp · llama-server",
+   "corto": "Un motor de inferencia en C/C++, con licencia MIT, que corre LLMs en casi cualquier máquina (CPU, Mac, GPUs de NVIDIA y AMD) con archivos GGUF. Su servidor es llama-server.",
+   "url": "https://ia.trueml.app/glosario/#g-llama-cpp"
+  },
+  "offload-a-cpu": {
+   "termino": "Offload a CPU",
+   "en": "CPU offload, layer offloading",
+   "corto": "Dejar parte de las capas de un modelo en la RAM de la computadora (y calcularlas con la CPU) porque no caben en la VRAM. Funciona, pero la parte en RAM se vuelve el cuello de botella.",
+   "url": "https://ia.trueml.app/glosario/#g-offload-a-cpu"
+  },
+  "ollama": {
+   "termino": "Ollama",
+   "en": "Ollama",
+   "corto": "Un programa de escritorio y servidor (MIT, en Go) para bajar y correr modelos locales con un comando. Por dentro usa llama.cpp, y MLX en las Mac.",
+   "url": "https://ia.trueml.app/glosario/#g-ollama"
+  },
+  "modelfile": {
+   "termino": "Modelfile",
+   "en": "Modelfile",
+   "corto": "La receta de texto de Ollama para crear una variante de un modelo: de qué modelo parte (FROM), qué parámetros fija (PARAMETER) y qué instrucciones trae.",
+   "url": "https://ia.trueml.app/glosario/#g-modelfile"
+  },
+  "keep-alive": {
+   "termino": "Keep-alive (de un modelo)",
+   "en": "keep-alive",
+   "corto": "De un modelo, no de una conexión HTTP: cuánto tiempo se queda cargado en la memoria después de la última petición. En Ollama son 5 minutos por omisión; después lo descarga y la siguiente pregunta paga la carga.",
+   "url": "https://ia.trueml.app/glosario/#g-keep-alive"
+  },
+  "vllm": {
+   "termino": "vLLM",
+   "en": "vLLM",
+   "corto": "El motor de inferencia de servidor abierto más popular: PagedAttention, batching continuo, muchos formatos de cuantización y API compatible con OpenAI. Apache 2.0, para Linux.",
+   "url": "https://ia.trueml.app/glosario/#g-vllm"
+  },
+  "sglang": {
+   "termino": "SGLang",
+   "en": "SGLang",
+   "corto": "Un motor de inferencia de servidor (Apache 2.0) que hospeda LMSYS, conocido por RadixAttention (KV cache en árbol de prefijos) y por su salida estructurada rápida.",
+   "url": "https://ia.trueml.app/glosario/#g-sglang"
+  },
+  "radixattention": {
+   "termino": "RadixAttention",
+   "en": "RadixAttention",
+   "corto": "La forma de SGLang de reutilizar el KV cache: guarda el de prompts y respuestas en un árbol de prefijos, y cualquier petición que empiece igual que otra reutiliza ese tramo.",
+   "url": "https://ia.trueml.app/glosario/#g-radixattention"
+  },
+  "salida-estructurada": {
+   "termino": "Salida estructurada",
+   "en": "structured output, constrained decoding",
+   "corto": "Obligar a que la respuesta del modelo siga un formato (un esquema JSON, una gramática): antes de cada token, el motor tacha los tokens que romperían el formato.",
+   "url": "https://ia.trueml.app/glosario/#g-salida-estructurada"
+  },
+  "tensorrt-llm": {
+   "termino": "TensorRT-LLM",
+   "en": "TensorRT-LLM",
+   "corto": "La biblioteca abierta de NVIDIA (Apache 2.0) para servir LLMs en sus GPUs, hoy construida sobre PyTorch y con su servidor trtllm-serve. Solo NVIDIA y Linux.",
+   "url": "https://ia.trueml.app/glosario/#g-tensorrt-llm"
+  },
+  "engine-compilado": {
+   "termino": "Engine de TensorRT",
+   "en": "TensorRT engine (.plan)",
+   "corto": "El modelo compilado por TensorRT para una GPU y una versión concretas, guardado en un archivo `.plan`. Corre mucho más rápido que el modelo original, pero no carga en otra GPU ni con otra versión de TensorRT.",
+   "url": "https://ia.trueml.app/glosario/#g-engine-compilado"
+  },
+  "tco": {
+   "termino": "TCO",
+   "en": "total cost of ownership",
+   "corto": "El costo total de tener algo funcionando, no solo lo que cuesta comprarlo: la compra repartida en su vida útil, más luz, espacio, mantenimiento y las personas que lo operan.",
+   "url": "https://ia.trueml.app/glosario/#g-tco"
+  },
+  "depreciacion": {
+   "termino": "Depreciación",
+   "en": "depreciation",
+   "corto": "Repartir lo que costó un equipo en los meses que va a servir, descontando lo que valdrá al final. Es la parte de la compra que «gastas» cada mes.",
+   "url": "https://ia.trueml.app/glosario/#g-depreciacion"
+  },
+  "pue": {
+   "termino": "PUE",
+   "en": "power usage effectiveness",
+   "corto": "Lo que gasta de luz el cuarto o centro de datos entero entre lo que gastan solo los equipos. 1.0 sería perfecto; lo de más es enfriamiento, luces y pérdidas.",
+   "url": "https://ia.trueml.app/glosario/#g-pue"
+  },
+  "punto-de-equilibrio": {
+   "termino": "Punto de equilibrio",
+   "en": "break-even point",
+   "corto": "El volumen de uso en que dos opciones cuestan lo mismo. De un lado gana una; del otro, la otra.",
+   "url": "https://ia.trueml.app/glosario/#g-punto-de-equilibrio"
+  },
+  "paralelismo": {
+   "termino": "Paralelismo (con varias GPUs)",
+   "en": "parallelism",
+   "corto": "Con varias GPUs, no entre los núcleos de un programa: hacer que varias GPUs trabajen a la vez para servir un modelo, con copias completas o partiendo el modelo por matrices, por capas o por expertos.",
+   "url": "https://ia.trueml.app/glosario/#g-paralelismo"
+  },
+  "replica": {
+   "termino": "Réplica",
+   "en": "replica",
+   "corto": "Una copia completa del modelo, con su propio KV cache, que atiende sus conversaciones sin hablar con las demás. Varias réplicas detrás de un balanceador dan capacidad en línea recta.",
+   "url": "https://ia.trueml.app/glosario/#g-replica"
+  },
+  "data-parallel": {
+   "termino": "Data parallel",
+   "en": "data parallelism",
+   "corto": "Usar varias GPUs con una copia completa del modelo en cada una, cada copia con datos (peticiones) distintos. Las GPUs no se pasan nada en cada token.",
+   "url": "https://ia.trueml.app/glosario/#g-data-parallel"
+  },
+  "tensor-parallel": {
+   "termino": "Tensor parallel",
+   "en": "tensor parallelism",
+   "corto": "Partir cada matriz de cada capa entre varias GPUs: cada una calcula su pedazo y, dos veces por capa, suman sus resultados con un all-reduce.",
+   "url": "https://ia.trueml.app/glosario/#g-tensor-parallel"
+  },
+  "pipeline-parallel": {
+   "termino": "Pipeline parallel",
+   "en": "pipeline parallelism",
+   "corto": "Repartir las capas del modelo en tramos, uno por GPU, en fila: cada token pasa por la GPU 1, luego por la 2, y así. Entre GPUs viaja un solo vector por token.",
+   "url": "https://ia.trueml.app/glosario/#g-pipeline-parallel"
+  },
+  "expert-parallel": {
+   "termino": "Expert parallel",
+   "en": "expert parallelism",
+   "corto": "En un modelo MoE, repartir los expertos entre las GPUs: cada GPU guarda unos cuantos, y cada token viaja a las GPUs donde viven los expertos que le tocan.",
+   "url": "https://ia.trueml.app/glosario/#g-expert-parallel"
+  },
+  "all-reduce": {
+   "termino": "All-reduce",
+   "en": "all-reduce",
+   "corto": "Una operación entre GPUs donde cada una pone un vector, se suman número por número, y todas se quedan con la suma.",
+   "url": "https://ia.trueml.app/glosario/#g-all-reduce"
+  },
+  "all-reduce-en-anillo": {
+   "termino": "All-reduce en anillo",
+   "en": "ring all-reduce",
+   "corto": "La forma de hacer un all-reduce sin embudo: las GPUs en círculo, cada una habla solo con la de al lado, y cada una manda 2(n − 1)/n veces su vector.",
+   "url": "https://ia.trueml.app/glosario/#g-all-reduce-en-anillo"
+  },
+  "all-to-all": {
+   "termino": "All-to-all",
+   "en": "all-to-all",
+   "corto": "Una operación entre GPUs donde cada una le manda a cada otra un paquete distinto. Es la que usa expert parallel para llevar cada token a sus expertos.",
+   "url": "https://ia.trueml.app/glosario/#g-all-to-all"
+  },
+  "colectiva": {
+   "termino": "Operación colectiva",
+   "en": "collective operation",
+   "corto": "Una operación de comunicación en la que participan todas las GPUs de un grupo a la vez, y ninguna sigue hasta que termina.",
+   "url": "https://ia.trueml.app/glosario/#g-colectiva"
+  },
+  "nccl": {
+   "termino": "NCCL",
+   "en": "NVIDIA Collective Communications Library",
+   "corto": "La biblioteca de NVIDIA que hace la comunicación entre GPUs (all-reduce, all-to-all y las demás colectivas) por PCIe, NVLink, InfiniBand o la red normal.",
+   "url": "https://ia.trueml.app/glosario/#g-nccl"
+  },
+  "burbuja-de-pipeline": {
+   "termino": "Burbuja de pipeline",
+   "en": "pipeline bubble",
+   "corto": "El tiempo que las GPUs de un pipeline pasan esperando porque la tubería no está llena. Con p etapas y m micro-batches, es (p − 1) ÷ (m + p − 1) del tiempo.",
+   "url": "https://ia.trueml.app/glosario/#g-burbuja-de-pipeline"
+  },
+  "micro-batch": {
+   "termino": "Micro-batch",
+   "en": "micro-batch",
+   "corto": "Un pedazo del trabajo que entra a un pipeline detrás de otro, para que mientras una etapa trabaja en uno, la anterior ya empiece con el siguiente.",
+   "url": "https://ia.trueml.app/glosario/#g-micro-batch"
+  },
+  "nvlink": {
+   "termino": "NVLink",
+   "en": "NVLink",
+   "corto": "Una conexión directa entre GPUs de NVIDIA, mucho más rápida que [[pcie|PCIe]], el bus que las une con la CPU: 900 GB/s sumando los dos sentidos en una H100 SXM, unas 7 veces PCIe Gen5. Permite partir un modelo entre varias GPUs de una máquina.",
+   "url": "https://ia.trueml.app/glosario/#g-nvlink"
+  },
+  "prefill": {
+   "termino": "Prefill",
+   "en": "prefill",
+   "corto": "La primera fase de cada [[request]] (petición) a un modelo de lenguaje ([[llm|LLM]]): leer todo el prompt de una sola pasada, en paralelo, y guardar lo que calculó de cada token en el [[kv-cache|KV cache]], su memoria de lo ya leído. Termina con el primer token de la respuesta.",
+   "url": "https://ia.trueml.app/glosario/#g-prefill"
+  },
+  "decode": {
+   "termino": "Decode",
+   "en": "decode",
+   "corto": "La segunda fase de cada [[request]] (petición) a un modelo de lenguaje ([[llm|LLM]]): escribir la respuesta de un token por paso. Cada paso lee todos los pesos del modelo y su memoria de lo ya leído ([[kv-cache|KV cache]]), y agrega un token.",
+   "url": "https://ia.trueml.app/glosario/#g-decode"
+  },
+  "ttft": {
+   "termino": "TTFT (tiempo al primer token)",
+   "en": "time to first token",
+   "corto": "Lo que tarda un modelo de lenguaje ([[llm|LLM]]), desde que llega la [[request]] (petición), en mandar el primer token de la respuesta. Es lo que la persona siente como «tardó en contestar».",
+   "url": "https://ia.trueml.app/glosario/#g-ttft"
+  },
+  "ancho-de-banda": {
+   "termino": "Ancho de banda de memoria",
+   "en": "memory bandwidth",
+   "corto": "Cuántos bytes por segundo puede mover la memoria de un chip hacia sus núcleos y de regreso. En una GPU se mide en GB/s: 320 en una T4, 300 en una L4 y 3,350 en una H100 SXM.",
+   "url": "https://ia.trueml.app/glosario/#g-ancho-de-banda"
+  },
+  "batch": {
+   "termino": "Batch",
+   "en": "batch · mini-batch · lote",
+   "corto": "Un grupo de ejemplos que el modelo procesa junto, en una sola pasada. Al entrenar, la pérdida y el gradiente se calculan promediando el batch; al servir, una sola lectura de los pesos sirve para todo el grupo.",
+   "url": "https://ia.trueml.app/glosario/#g-batch"
+  },
+  "memory-bound": {
+   "termino": "Memory-bound",
+   "en": "memory-bound",
+   "corto": "Cuando lo que frena un cálculo es cuántos bytes por segundo entrega la memoria: los núcleos esperan datos. Un chip con más [[tflops|TFLOPS]] (más velocidad de cálculo) no lo acelera; menos bytes o más [[ancho-banda-memoria|ancho de banda]], sí.",
+   "url": "https://ia.trueml.app/glosario/#g-memory-bound"
+  },
+  "roofline": {
+   "termino": "Roofline (el modelo del techo)",
+   "en": "roofline model",
+   "corto": "Una gráfica que dice qué tan rápido puede ir, como máximo, un cálculo en un chip: el menor entre su pico de [[tflops|FLOPS]] y su [[intensidad-aritmetica|intensidad aritmética]] × el [[ancho-banda-memoria|ancho de banda de memoria]].",
+   "url": "https://ia.trueml.app/glosario/#g-roofline"
+  },
+  "pico-de-calculo": {
+   "termino": "TFLOPS",
+   "en": "teraFLOPS",
+   "corto": "Billones (10¹²) de operaciones de punto flotante por segundo: la velocidad de cálculo de un chip. Una [[gpu|GPU]] T4 anuncia 65 TFLOPS en [[fp16|FP16]]; una H100 SXM, ≈ 990.",
+   "url": "https://ia.trueml.app/glosario/#g-pico-de-calculo"
+  },
+  "eficiencia": {
+   "termino": "Eficiencia",
+   "en": "efficiency · utilization",
+   "corto": "La parte del [[ancho-de-banda|ancho de banda]] (\\(η_m\\)) o del [[pico-de-calculo|pico de cálculo]] (\\(η_c\\)) que un programa de verdad logra usar. Lleva del techo teórico a lo que se mide.",
+   "url": "https://ia.trueml.app/glosario/#g-eficiencia"
+  },
+  "hbm": {
+   "termino": "HBM",
+   "en": "high bandwidth memory",
+   "corto": "Memoria de alto ancho de banda: capas de memoria apiladas, pegadas al chip de la GPU y conectadas con muchísimos cables. Es la [[vram|VRAM]] (la memoria propia de la GPU) de las GPUs grandes (A100, H100, H200) y les da terabytes por segundo.",
+   "url": "https://ia.trueml.app/glosario/#g-hbm"
+  },
+  "open-weight": {
+   "termino": "Modelo open weight",
+   "en": "open-weight model",
+   "corto": "Un modelo cuyos [[pesos]] se pueden descargar y correr en tu propia máquina, con una licencia que dice qué se permite hacer con ellos.",
+   "url": "https://ia.trueml.app/glosario/#g-open-weight"
+  },
+  "vram": {
+   "termino": "VRAM",
+   "en": "VRAM · memoria de la GPU",
+   "corto": "La memoria propia de la [[gpu|GPU]], el chip que hace las cuentas de los modelos. Todo con lo que la GPU calcula tiene que estar ahí: al entrenar, las perillas, sus gradientes, el estado del optimizador y las activaciones; al servir un [[llm|LLM]], los pesos y el [[kv-cache|KV cache]].",
+   "url": "https://ia.trueml.app/glosario/#g-vram"
+  },
+  "pesos": {
+   "termino": "Parámetro",
+   "en": "parameter · weight",
+   "corto": "Cada uno de los números internos de un modelo que el entrenamiento ajusta. Son sus «perillas».",
+   "url": "https://ia.trueml.app/glosario/#g-pesos"
+  },
+  "cuantizacion": {
+   "termino": "Cuantización",
+   "en": "quantization",
+   "corto": "Guardar los números de un modelo con menos bits, como enteros más una escala compartida: valor ≈ escala × entero. Baja la memoria y puede acelerar, a cambio de cambiar un poco las respuestas.",
+   "url": "https://ia.trueml.app/glosario/#g-cuantizacion"
+  },
+  "escala-por-grupo": {
+   "termino": "Escala por grupo",
+   "en": "group-wise scale",
+   "corto": "En la [[cuantizacion|cuantización]] a 4 bits, cada grupo de pesos (por ejemplo, 128) guarda su propia escala, en 16 bits, que dice cuánto vale cada escalón de sus enteros.",
+   "url": "https://ia.trueml.app/glosario/#g-escala-por-grupo"
+  },
+  "tablas-de-tokens": {
+   "termino": "Tablas de tokens",
+   "en": "embedding table · LM head",
+   "corto": "Las dos tablas de un LLM que traducen entre tokens y números: la de entrada convierte cada token en un vector y la de salida convierte el último vector en una puntuación para cada token del vocabulario. Tienen vocabulario × tamaño del vector parámetros cada una.",
+   "url": "https://ia.trueml.app/glosario/#g-tablas-de-tokens"
+  },
+  "kv-cache": {
+   "termino": "KV cache",
+   "en": "KV cache",
+   "corto": "La memoria donde un modelo grande de lenguaje ([[llm|LLM]]) guarda la K y la V (dos vectores que la atención calcula para cada token) de los tokens que ya procesó, para no recalcularlas en cada token nuevo. Crece con cada token y vive en la memoria de la [[gpu|GPU]].",
+   "url": "https://ia.trueml.app/glosario/#g-kv-cache"
+  },
+  "gqa": {
+   "termino": "GQA (atención con consultas agrupadas)",
+   "en": "grouped-query attention",
+   "corto": "Un truco para ahorrar memoria en la atención: varias cabezas de atención (sus copias en paralelo) comparten los mismos vectores K y V (los que se guardan de cada token ya leído), así que el [[kv-cache|KV cache]] guarda menos por token.",
+   "url": "https://ia.trueml.app/glosario/#g-gqa"
+  },
+  "contexto": {
+   "termino": "Tokens por conversación (contexto)",
+   "en": "context length",
+   "corto": "Cuántos tokens lleva una conversación en un momento dado: el prompt (con sus documentos, si hay RAG) más lo que el modelo ya escribió. El [[kv-cache|KV cache]] guarda una entrada por cada uno.",
+   "url": "https://ia.trueml.app/glosario/#g-contexto"
+  },
+  "concurrencia": {
+   "termino": "Conversaciones a la vez",
+   "en": "concurrency · concurrent requests",
+   "corto": "Cuántas conversaciones atiende el servidor en el mismo momento. Cada una tiene su propio [[kv-cache|KV cache]], así que la memoria crece con cada una; los [[pesos]] se comparten.",
+   "url": "https://ia.trueml.app/glosario/#g-concurrencia"
+  },
+  "overhead": {
+   "termino": "Overhead (programa y margen)",
+   "en": "overhead · memory headroom",
+   "corto": "La memoria que la GPU gasta en lo que no son ni los [[pesos]] ni el [[kv-cache|KV cache]]: el programa que sirve el modelo (\\(M_{prog}\\)) y el margen que el servidor deja libre a propósito (\\(f\\)).",
+   "url": "https://ia.trueml.app/glosario/#g-overhead"
+  },
+  "moe": {
+   "termino": "Mezcla de expertos (MoE)",
+   "en": "mixture of experts",
+   "corto": "Un modelo grande de lenguaje ([[llm|LLM]]) que en cada bloque tiene varias redes, los «expertos», en lugar de una; para cada token, un enrutador elige solo unos pocos. Guarda muchos parámetros, pero cada token trabaja con una fracción.",
+   "url": "https://ia.trueml.app/glosario/#g-moe"
+  },
+  "llm": {
+   "termino": "LLM (modelo grande de lenguaje)",
+   "en": "large language model",
+   "corto": "Un [[transformer]] (la arquitectura de red de los modelos de lenguaje) con miles de millones de parámetros, entrenado con enormes cantidades de texto para predecir el siguiente [[token]], el siguiente pedacito de texto. De esa sola tarea salen la conversación, los resúmenes y el código.",
+   "url": "https://ia.trueml.app/glosario/#g-llm"
+  },
+  "token": {
+   "termino": "Token",
+   "en": "token",
+   "corto": "El pedacito de texto con el que trabaja un modelo de lenguaje: una palabra entera, un trozo de palabra, un signo o un espacio con la palabra que sigue.",
+   "url": "https://ia.trueml.app/glosario/#g-token"
+  },
+  "gpu": {
+   "termino": "GPU",
+   "en": "GPU · graphics processing unit · tarjeta gráfica",
+   "corto": "Un chip con miles de núcleos sencillos que hacen la misma operación sobre muchos números a la vez. Nació para dibujar gráficos y hoy hace casi todo el entrenamiento de modelos y mucha de la inferencia.",
+   "url": "https://ia.trueml.app/glosario/#g-gpu"
+  },
+  "bf16": {
+   "termino": "BF16",
+   "en": "bfloat16 · brain floating point",
+   "corto": "Un número de punto flotante de 16 bits con los mismos 8 bits de exponente que [[float32|FP32]] y solo 7 de mantisa: el rango de FP32 con ≈ 2 o 3 cifras. Es el formato normal de los modelos de lenguaje grandes ([[llm|LLMs]]).",
+   "url": "https://ia.trueml.app/glosario/#g-bf16"
+  },
+  "fp8": {
+   "termino": "FP8",
+   "en": "8-bit floating point · E4M3 · E5M2",
+   "corto": "Números de punto flotante de 1 byte, en dos versiones: E4M3 (4 bits de exponente y 3 de mantisa, máximo 448) y E5M2 (5 y 2, máximo 57,344). Se usan con una escala por [[tensor]], sobre todo en modelos de lenguaje grandes ([[llm|LLMs]]).",
+   "url": "https://ia.trueml.app/glosario/#g-fp8"
+  },
+  "int8": {
+   "termino": "INT8",
+   "en": "8-bit integer · int8 quantization",
+   "corto": "Enteros de 8 bits con signo, de −128 a 127. En ML, sobre todo, un formato de cuantización: cada peso o activación se guarda como un int8 más una escala compartida, en 1 byte en vez de 4.",
+   "url": "https://ia.trueml.app/glosario/#g-int8"
+  },
+  "int4": {
+   "termino": "INT4",
+   "en": "4-bit integer · int4 quantization",
+   "corto": "Enteros de 4 bits: solo 16 valores, de −8 a 7, medio byte por número. Se usa para guardar los pesos de modelos de lenguaje grandes ([[llm|LLMs]]), con una escala por cada grupo chico de pesos.",
+   "url": "https://ia.trueml.app/glosario/#g-int4"
+  }
+ }
+}

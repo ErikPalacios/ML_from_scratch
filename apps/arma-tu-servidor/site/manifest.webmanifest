@@ -1,0 +1,12 @@
+{
+  "name": "Arma tu servidor · TrueML",
+  "short_name": "Arma tu servidor",
+  "description": "Un simulador para montar servidores de IA propios, con los números de las calculadoras de IA Privada.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EDEFF7",
+  "theme_color": "#0E1530",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

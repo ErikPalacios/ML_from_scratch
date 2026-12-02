@@ -220,7 +220,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 
 | Fase | Qué | Termina con |
 |---|---|---|
-| 1 | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D |
+| 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el reto **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el reto ya vale solo en 2D. **Hecha el 2026-12-02** (ver «Fase 1: lo que quedó»); falta publicarla |
 | 2 | Banco 3D con el reto **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus retos en vivo (todavía gratis) |
 | 4 | El cuarto y los retos de los 6 casos | **Primer corte:** lo de empresa queda completo |
@@ -248,6 +248,22 @@ Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 - Se publica al terminar (merge a main + push, verificado en vivo) y se anota el costo.
 
 **Estimación** (opinión de la crítica, sin medir): las fases de código anteriores costaron 16–20 % del límite de 5 horas y 1–2 puntos semanales; con investigación, ≈ 46 % y hasta 6 **[repo]**. Las fases 1–2 juntas, 4–8 puntos semanales; cada escalón, 3–6.
+
+### Fase 1: lo que quedó (2026-12-02)
+
+**Costo medido** (get_usage al inicio y al final, una sesión de Claude Code con Opus): límite de 5 horas de **23 → 27 %** (+4 puntos) y semanal de todos los modelos **69 → 69 %** (menos de 1 punto); Fable sin cambio (5 %). Son lecturas de la cuenta entera: si otra sesión corría a la vez, cuenta también. Muy por debajo de la estimación (4–8 puntos semanales para las fases 1–2).
+
+**Lo que hay** en `apps/arma-tu-servidor/` (detalles en su README):
+
+- **El motor en dos capas**, el mismo en Node y en el navegador. `estatico()` evalúa las specs de `sizing` y `velocidad` de IA Privada con su `evaluar()`, que se separó a `apps/ia-privada/tools/evaluar.mjs` (calculadora.mjs lo reexporta; IA Privada construye igual) para que el sync lo copie sin arrastrar el resto del build. `paso()` es la cola con las réplicas del paso de `vllm_dojo.py` (batching continuo, chunked prefill de 2,048 tokens); determinista, con semilla y reloj de pausa, ×1, ×10 y ×600.
+- **Sin tolerancia en la tanda:** se portó el Mersenne Twister de Python (`motor/azar.mjs`), así que la tanda de 200,000 llegadas reproduce la tabla de la lección a 6 decimales (4.240651 / 3.275030 / 2.38 / 2.38 s y las otras dos filas). La duda de la sección 4 («o se porta el generador, o se acepta una tolerancia») se resolvió portándolo.
+- **El paso contra la herramienta:** con el servidor vacío, el motor da 2.3803 s de TTFT y 28.85 tokens/s, lo mismo que las calculadoras de sizing y de velocidad. Para lograrlo, el paso cuenta los FLOPs de la atención como la herramienta y no suma los 2 ms fijos de `vllm_dojo.py` (que por eso da ≈ 2.1 s); no modela bloques de KV ni preemption, porque con ≤ 8 conversaciones el KV cache de una L40S no se llena. Está dicho en la cabecera de `motor/servidor.mjs`.
+- **`content/banco/esperados.json`** y `tools/prueba.mjs`: 33 pruebas (9 de calculadora, 8 del motor, 12 de la tanda, 4 del reto contra la ficha del despacho), todas pasan.
+- **El reto «Hazle una pregunta»:** apuesta antes de tocar, flujo vivo sobre `diagram.js` con fichas que viajan por las aristas y la fila de cada réplica dibujada debajo, la pantalla escribiendo a los tokens/s simulados, 4 lecturas con color, la frase de estado, 3 metas con memoria y la pregunta de transferencia (la clínica con LiteLLM de fábrica). El SVG del estado inicial lo dibuja `diagram.js` en Node con un DOM mínimo.
+- **Medido en el motor para elegir las metas** (8 conversaciones, 10 minutos simulados, 10 semillas): al azar, entre 11.6 % y ≈ 20 % de las preguntas esperan más de 1 s en fila y ≈ 30 % de las respuestas van a menos de 20 tokens/s; a la menos ocupada, a lo más 2.8 % en fila y ≈ 1 % lentas. Por eso la meta «Arreglarlo sin comprar nada» pide menos del 5 %: imposible al azar, segura a la menos ocupada (las pruebas lo revisan).
+- **Revisión en el navegador:** `tools/check.mjs` en Chrome sin ventana (el usuario seguía por Remote Control y la vista previa de la app pedía aprobación en la computadora): sin desbordes a 375, 768 y 1024 px en claro y oscuro, tema, globo del glosario, el reto en vivo (TTFT 2.38 s, metas), el HTML sin JavaScript y el reto corriendo sin conexión. Capturas revisadas a mano.
+
+**Lo que falta de la fase:** publicarla. Necesita el subdominio (decisión 11.1) y crear el proyecto de Vercel, con el permiso del usuario. Mientras, `vercel.json` ya está listo y la dirección canónica es provisional.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

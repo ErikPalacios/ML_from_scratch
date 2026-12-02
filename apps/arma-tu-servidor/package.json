@@ -1,0 +1,10 @@
+{
+  "name": "arma-tu-servidor",
+  "private": true,
+  "description": "Arma tu servidor: un simulador para montar servidores de IA propios, con el motor probado contra las calculadoras de IA Privada.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/prueba.mjs",
+    "check": "node tools/build.mjs && node tools/prueba.mjs && node tools/check.mjs"
+  }
+}
