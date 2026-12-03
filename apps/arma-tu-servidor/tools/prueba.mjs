@@ -6,12 +6,12 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, datosCorrer, datosEnchufar } from './datos.mjs';
+import { cargar, json, numeroDe, datosCorrer, datosEnchufar, datosServir } from './datos.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
-import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir } from '../motor/servidor.mjs';
-import { tabla } from '../motor/tanda.mjs';
+import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE } from '../motor/servidor.mjs';
+import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
 import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo } from '../site/armado.js';
@@ -343,6 +343,63 @@ console.log('«Conéctalo»: el banco eléctrico armado paso a paso, sus fallas 
   // los intentos que no entran: el paso sigue pendiente
   ok(A.pasos.find((p) => p.id === 'entrada_a').intentos.includes('l630') && A.pasos.find((p) => p.id === 'corriente_1').intentos.includes('c515') && Object.values(A.intentos).every((it) => it.en === 'contacto_a'), 'la L6-30P y la 5-15P rebotan en el contacto A');
   ok(['nema_distintas', 'nom_400_8', 'nom_400_7', 'nom_210_21_b1', 'nom_240_15', 'multi_modelo', 'multi_a', 'multi_w'].every((id) => H[id] && H[id].fuente && /2026-12-03/.test(H[id].nota || '')), 'los hechos nuevos de «Conéctalo» tienen su fuente y su fecha');
+}
+
+console.log('«El servidor del despacho»: las opciones, la memoria en bloques, la fila, la caída y el expediente');
+{
+  const sim = simuladores.find((x) => x.id === 'servidor-despacho');
+  const D = datosServir(sim, datos, despacho, { estatico, p95, REPARTOS });
+  const X = E.despacho;
+  const int = (x) => Math.round(x).toLocaleString('en-US');
+  // la tabla del p95 del caso del despacho (A–D, al azar y por turno), con el motor de esta app
+  for (const x of X.p95) for (const [r, v] of Object.entries(x.p95)) ok(cerca(D.p95[x.opcion][r][0], v, X.tol_p95), `p95 ${x.opcion} ${r}: ${f(D.p95[x.opcion][r][0], 3)} s (caso del despacho: ${v} s)`);
+  ok(D.p95.C.turno[1] === null && D.p95.P.azar[1] === null, 'con una sola GPU caída no queda servicio (C y el piloto)');
+  // la memoria de cada GPU: la reserva del KV cache de la herramienta y la recortada del Dojo
+  const A = D.opciones.A, C = D.opciones.C;
+  ok(cerca(A.kv_tokens, X.kv_l40s.valor, X.kv_l40s.tol), `reserva del KV cache en una L40S: ${A.kv_tokens} tokens (${X.kv_l40s.fuente})`);
+  ok(cerca(A.kv_tokens_rec, X.kv_l40s_recortada.valor, X.kv_l40s_recortada.tol), `recortada a ${D.util_recortada}: ${A.kv_tokens_rec} tokens (${X.kv_l40s_recortada.fuente})`);
+  ok(A.kv_tokens_rec < D.max_seqs * (D.prompt + D.respuesta) && C.kv_tokens_rec > D.max_seqs * (D.prompt + D.respuesta), `recortada: ${D.max_seqs} conversaciones no caben en una L40S y sí en una Server Edition`);
+  ok(A.kv_tokens_rec < D.contexto.largo && A.kv_tokens >= D.contexto.largo, `con ${D.contexto.largo} de contexto y la memoria recortada, vLLM no arranca en una L40S; con la de la herramienta, sí`);
+  ok(cerca((D.expediente_min * A.kv_token_b) / 1e9, X.exp_kv[0], 0.05) && cerca((D.expediente * A.kv_token_b) / 1e9, X.exp_kv[1], 0.05), `el expediente: ${f((D.expediente_min * A.kv_token_b) / 1e9, 2)}–${f((D.expediente * A.kv_token_b) / 1e9, 2)} GB de KV (${X.exp_kv_fuente})`);
+  // la ley de Little con una GPU caída: lo de la lección de seguridad
+  const cap = (o, n) => (o.rapidas * n * 3600) / D.duracion_s;
+  ok(cerca(cap(A, A.copias - 1), X.cap_caida_a, 0.5) && cerca(cap(D.opciones.B, D.opciones.B.copias - 1), X.cap_caida_b, 0.5) && cerca(D.demanda_h, X.demanda_h, 0.01), `una GPU caída: A ${int(cap(A, 2))} < ${int(D.demanda_h)} preguntas por hora; B ${int(cap(D.opciones.B, 3))} (seguridad.md)`);
+  // solo una combinación cumple la promesa con todas las GPUs
+  const cumplen = Object.keys(D.opciones).flatMap((o) => Object.keys(D.repartos).filter((r) => D.p95[o][r][0] <= D.ttft_meta).map((r) => `${o} ${r}`));
+  ok(cumplen.length && cumplen.every((x) => x.startsWith('D ')) && !cumplen.includes('D azar'), `la meta «La promesa» solo se cumple con D por turno o viendo la fila (${cumplen.join(', ')})`);
+  // el motor: lo que hace cada falla
+  const servidor = (op, { reparto = 'turno', carga = 'ocho', mem = 'ficha', ctx = 'ficha', semilla = 1 } = {}) => {
+    const o = D.opciones[op], rng = azar(semilla);
+    const e = nuevoEstado({ coef: o.coef, replicas: o.copias, conversaciones: carga === 'pico' ? 1 : D.max_seqs + (carga === 'nueve' ? 1 : 0) + 1, reparto, presupuesto: D.presupuesto, maxSeqs: D.max_seqs,
+      pausa: [D.pausa, D.pausa], llegadas: carga === 'pico' ? D.lam : 0, kvTokens: mem === 'ficha' ? o.kv_tokens : o.kv_tokens_rec, maxModelLen: D.contexto[ctx] });
+    return { e, rng, o };
+  };
+  const corre = (S, min) => { const m = { tot: 0, rap: 0, pre: 0, fila: 0, llega: new Map(), primer: new Map(), perdidas: 0, rechazos: [] }; for (let k = 0; k < min * 120; k++) { paso(S.e, 0.5, S.rng); for (const ev of S.e.eventos) {
+    if (ev.tipo === 'llega') { const r = S.e.replicas[ev.replica]; if (r.corriendo.length >= D.max_seqs && r.libres * BLOQUE >= D.prompt + D.respuesta) m.fila++; }
+    if (ev.tipo === 'primer') m.primer.set(ev.id, ev.t);
+    if (ev.tipo === 'fin' && m.primer.has(ev.id)) { m.tot++; if ((D.respuesta - 1) / (ev.t - m.primer.get(ev.id)) >= D.vel_meta) m.rap++; }
+    if (ev.tipo === 'preempt') m.pre++; if (ev.tipo === 'perdida') m.perdidas++; if (ev.tipo === 'rechazo') m.rechazos.push(ev.porque); } S.e.eventos.length = 0; } return m; };
+  const veinte = (op, reparto) => { const S = servidor(op, { reparto }); calentar(S.e, S.rng); const m = corre(S, D.ventana_min); return m.rap / m.tot; };
+  ok(veinte('D', 'turno') >= D.umbral && veinte('B', 'turno') >= D.umbral, `«${D.vel_meta} para cada quien»: con D o B por turno, el ${f(veinte('D', 'turno') * 100, 0)} % va rápido`);
+  ok(veinte('C', 'turno') < D.umbral && veinte('P', 'turno') < D.umbral, `con ${D.max_seqs} a la vez en una sola GPU no se cumple (C: ${f(veinte('C', 'turno') * 100, 0)} %, el piloto: ${f(veinte('P', 'turno') * 100, 0)} %): caben, pero no van rápido`);
+  { const S = servidor('P', { carga: 'nueve' }); calentar(S.e, S.rng); const m = corre(S, 5); ok(m.fila > 0 && m.pre === 0, `«La novena espera»: con ${D.max_seqs + 1} a la vez en una L40S, ${m.fila} preguntas esperan con memoria libre, sin preemption`); }
+  { const S = servidor('P', { mem: 'recortada' }); calentar(S.e, S.rng); const m = corre(S, 5); const S2 = servidor('P'); calentar(S2.e, S2.rng); const m2 = corre(S2, 5);
+    ok(m.pre > 0 && m2.pre === 0, `memoria recortada en una L40S con ${D.max_seqs} a la vez: ${m.pre} preemptions; con la de la herramienta, ${m2.pre}`); }
+  { const S = servidor('A', { reparto: 'turno', carga: 'pico' }); calentar(S.e, S.rng); while (!S.e.replicas[0].corriendo.length) paso(S.e, 0.5, S.rng); S.e.eventos.length = 0;
+    const antes = S.e.replicas[0].corriendo.length + S.e.replicas[0].espera.length;
+    tumbar(S.e, 0, true, S.rng); const ev = S.e.eventos.filter((x) => x.tipo === 'perdida').length; S.e.eventos.length = 0;
+    const m = corre(S, 10);
+    ok(ev === antes && memoria(S.e.replicas[0]).usados === 0 && S.e.replicas[0].corriendo.length === 0 && m.tot > 0, `una GPU caída: se pierden sus ${antes} preguntas a medias y las nuevas van a las otras dos (${m.tot} respuestas en 10 min)`); }
+  { const S = servidor('A', { carga: 'pico' }); calentar(S.e, S.rng); const p = preguntar(S.e, S.rng, D.expediente);
+    ok(p.rechazo === 'contexto' && S.e.eventos.some((x) => x.tipo === 'rechazo'), `el expediente con ${D.contexto.ficha} de contexto: rechazado antes de llegar a una GPU (400)`);
+    const L = servidor('A', { carga: 'pico', ctx: 'largo', reparto: 'turno' }); calentar(L.e, L.rng); const q = preguntar(L.e, L.rng, D.expediente);
+    let maxKv = 0; while (q.primer === null) { paso(L.e, 0.5, L.rng); maxKv = Math.max(maxKv, memoria(L.e.replicas[q.replica]).tokens); }
+    const tpre = estatico({ ...sim.estado, gpu: 'l40s', prompt: D.expediente }, datos).sizing.tpre;
+    ok(q.primer - q.llegada >= tpre * 0.95 && maxKv >= D.expediente, `con ${D.contexto.largo}: entra, tarda ${f(q.primer - q.llegada, 1)} s en leerse (la herramienta: ${f(tpre, 1)} s sola) y su GPU llega a ${maxKv} tokens de KV en uso`); }
+  // determinista también con llegadas abiertas y la caída
+  const huellaS = (s) => { const S = servidor('D', { carga: 'pico', reparto: 'azar', semilla: s }); const out = []; for (let k = 0; k < 400; k++) { if (k === 100) tumbar(S.e, 0, true, S.rng); paso(S.e, 0.5, S.rng); out.push(...S.e.eventos.map((x) => `${x.tipo}${x.id || ''}@${x.t.toFixed(6)}`)); S.e.eventos.length = 0; } return out.join('|'); };
+  ok(huellaS(3) === huellaS(3) && huellaS(3) !== huellaS(4), 'determinista con llegadas abiertas y una GPU caída');
+  ok(['contexto_largo', 'qwen_nativo', 'vllm_util', 'vllm_recompute', 'litellm_omision', 'l40s_ficha', 'server_ficha', 'madre_x8'].every((id) => { const h = sim.hechos.find((x) => x.id === id); return h && h.fuente && /2026-12-03/.test(h.nota || ''); }), 'los hechos nuevos del despacho tienen su fuente y su fecha');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

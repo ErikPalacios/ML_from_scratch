@@ -1,0 +1,169 @@
+{
+  "nota": "Simulador 6, gratis: «El servidor del despacho». El servidor de rack del simulador 4 (el mismo chasis en 3D, content/equipos/rack.json, con sus piezas y sus fichas para recorrerlo) con las GPUs de cada opción de la ficha del despacho (A 3 L40S, B 4 L40S, C 1 Server Edition, D 2 Server Edition, y la L40S sola del piloto), y el panel «Sírvelo»: la hora pico de la ficha o 8 conversaciones a la vez, el balanceador (al azar, por turno o viendo la fila), la memoria de cada GPU en bloques (pesos, reserva de KV y KV en uso), una GPU que se cae, la memoria recortada, el contexto y el expediente completo. Complementa a «Hazle una pregunta» (que sigue TU pregunta en el despacho de 3 L40S): aquí se elige el servidor y se rompe. Todas las cifras salen de las calculadoras de IA Privada (motor/estatico.mjs), del paso de motor/servidor.mjs, de la tanda del p95 (motor/tanda.mjs) y de la ficha del despacho; las propias de este simulador están en «hechos», con su fuente. Los textos, en content/textos/<idioma>.json bajo simuladores.servidor-despacho.",
+  "id": "servidor-despacho",
+  "num": 6,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "estado": {
+    "modelo": "Qwen3 32B",
+    "bits_peso": 4.15625,
+    "formato_calculo": 1,
+    "gpus_por_copia": 1,
+    "prompt": 6000,
+    "respuesta": 500
+  },
+  "despacho": {
+    "prompt": "tokens_entrada",
+    "respuesta": "tokens_salida",
+    "modelo": "modelo"
+  },
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha del despacho (content/datos/despacho.json), de gpus.json y de «hechos» de aquí abajo; tools/datos.mjs (datosServir) los vuelve números. «opciones»: las letras de la ficha del caso (A–D) y la L40S sola del piloto. «cargas»: la hora pico (llegadas al azar a la λ de la herramienta de sizing) y la prueba cerrada del Dojo (8 a la vez, y una más). «ventana_min» y «umbral» son números de diseño del reto (como en «Hazle una pregunta»): cuántos minutos simulados mide la meta de velocidad y qué parte de las respuestas tiene que ir a ≥ 20 tokens/s.",
+    "opciones": [
+      {
+        "id": "P",
+        "gpu": "l40s",
+        "copias": 1
+      },
+      {
+        "id": "A",
+        "gpu": "l40s",
+        "copias": 3
+      },
+      {
+        "id": "B",
+        "gpu": "l40s",
+        "copias": 4
+      },
+      {
+        "id": "C",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 1
+      },
+      {
+        "id": "D",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2
+      }
+    ],
+    "repartos": {
+      "azar": "al azar",
+      "turno": "por turno",
+      "menos-ocupada": "viendo la fila"
+    },
+    "cargas": [
+      "pico",
+      "ocho",
+      "nueve"
+    ],
+    "ficha": {
+      "ttft_meta": "ttft_objetivo",
+      "vel_meta": "velocidad_objetivo",
+      "max_seqs": "a_la_vez",
+      "contexto": "contexto",
+      "duracion": "duracion_respuesta",
+      "expediente": "tokens_expediente"
+    },
+    "hechos": {
+      "presupuesto": "presupuesto",
+      "util_recortada": "util_recortada",
+      "contexto_largo": "contexto_largo",
+      "pausa": "pausa_cerrada"
+    },
+    "inicial": {
+      "opcion": "A",
+      "reparto": "azar",
+      "carga": "pico",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 1
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "hechos": [
+    {
+      "id": "presupuesto",
+      "valor": "2,048",
+      "unidad": "tokens",
+      "fuente": "https://dojo.trueml.app/ia-privada/vllm/",
+      "nota": "--max-num-batched-tokens: lo que una GPU de menos de 70 GiB lee por paso con chunked prefill (el mismo valor que usa «Hazle una pregunta»)."
+    },
+    {
+      "id": "util_recortada",
+      "valor": "0.55",
+      "fuente": "https://dojo.trueml.app/ia-privada/vllm/",
+      "nota": "La falla «memoria-recortada» del Dojo: --gpu-memory-utilization 0.55 copiado de un tutorial viejo para dejarle memoria al modelo de embeddings."
+    },
+    {
+      "id": "contexto_largo",
+      "valor": "40,960",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B-AWQ/raw/main/config.json",
+      "nota": "max_position_embeddings de Qwen3 32B (el mismo en Qwen3-32B y Qwen3-32B-AWQ): el contexto más grande que acepta su configuración. La model card dice que reserva 32,768 tokens para la salida y 8,192 para prompts típicos. Revisado el 2026-12-03."
+    },
+    {
+      "id": "pausa_cerrada",
+      "valor": "0",
+      "unidad": "s",
+      "fuente": "https://dojo.trueml.app/ia-privada/vllm/",
+      "nota": "La prueba cerrada del Dojo: en cuanto termina una respuesta, la misma conversación pregunta otra (siempre 8 a la vez)."
+    },
+    {
+      "id": "qwen_nativo",
+      "valor": "32,768",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B",
+      "nota": "«Context Length: 32,768 natively and 131,072 tokens with YaRN»; la card advierte que YaRN es estático y puede empeorar los textos cortos. Revisado el 2026-12-03."
+    },
+    {
+      "id": "vllm_util",
+      "valor": "1.0",
+      "fuente": "https://docs.vllm.ai/en/latest/configuration/engine_args.html",
+      "nota": "vLLM 0.34: si no se da --gpu-memory-utilization, vale 1.0 con el KV cache extensible (el modo por omisión en CUDA) y 0.92 si no; hasta la 0.20 era 0.9. Revisado el 2026-12-03."
+    },
+    {
+      "id": "vllm_recompute",
+      "valor": "recompute",
+      "fuente": "https://docs.vllm.ai/en/latest/configuration/optimization.html",
+      "nota": "«the default preemption mode is RECOMPUTE rather than SWAP»; los remedios: no recortar gpu_memory_utilization (o subirla), bajar max_num_seqs o max_num_batched_tokens, o repartir entre más GPUs. Revisado el 2026-12-03."
+    },
+    {
+      "id": "litellm_omision",
+      "valor": "simple-shuffle",
+      "fuente": "https://docs.litellm.ai/docs/routing",
+      "nota": "La estrategia por omisión del Router de LiteLLM es simple-shuffle (al azar); least-busy elige la que tiene menos llamadas en curso. Revisado el 2026-12-03."
+    },
+    {
+      "id": "l40s_ficha",
+      "valor": "48 GB, 350 W, pasiva, dos ranuras de 4.4 × 10.5 pulgadas",
+      "fuente": "https://www.nvidia.com/en-us/data-center/l40s/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "server_ficha",
+      "valor": "96 GB, hasta 600 W, pasiva, dos ranuras de 4.4 × 10.5 pulgadas",
+      "fuente": "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/",
+      "nota": "Revisado el 2026-12-03 (y la tabla de la familia RTX PRO 6000)."
+    },
+    {
+      "id": "madre_x8",
+      "valor": "6 ranuras PCIe 5.0 x16 y una de tamaño x16 que trabaja a x8",
+      "fuente": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/",
+      "nota": "ASUS no publica cuántas tarjetas de dos ranuras caben; con las ranuras 1, 3, 5 y 7 caben cuatro (razonamiento propio sobre la tabla del manual, como la torre). Revisado el 2026-12-03."
+    }
+  ],
+  "enlaces": {
+    "leccion": "https://ia.trueml.app/requisitos-hardware/",
+    "caso": "https://ia.trueml.app/casos/despacho/",
+    "batching": "https://ia.trueml.app/batching/",
+    "sizing": "https://ia.trueml.app/herramientas/sizing/",
+    "dojo": "https://dojo.trueml.app/ia-privada/vllm/",
+    "hazle": "/simuladores/hazle-una-pregunta/"
+  }
+}

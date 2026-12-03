@@ -1,40 +1,268 @@
 {
   "nota": "Los valores que el motor tiene que dar, con su tolerancia y de dónde sale cada uno. Los prueba tools/prueba.mjs en node (npm test). «calculadora»: la capa estática (estatico), que evalúa las specs de IA Privada. «motor»: la capa con tiempo (paso). «tanda»: el p95 de 200,000 llegadas. Una tolerancia de 0.005 en algo que la fuente da con 2 decimales es «coincide al redondear».",
-  "base": { "gpu": "l40s", "modelo": "Qwen3 32B", "bits_peso": 4.15625, "formato_calculo": 1, "gpus_por_copia": 1, "prompt": 6000, "respuesta": 500 },
+  "base": {
+    "gpu": "l40s",
+    "modelo": "Qwen3 32B",
+    "bits_peso": 4.15625,
+    "formato_calculo": 1,
+    "gpus_por_copia": 1,
+    "prompt": 6000,
+    "respuesta": 500
+  },
   "calculadora": [
-    { "id": "pesos", "cifra": "pesos_gb", "valor": 19.32, "tol": 0.005, "unidad": "GB", "fuente": "despacho.json, «modelo»: pesos ≈ 19.32 GB (la cuenta de la herramienta de VRAM)" },
-    { "id": "ttft_l40s", "cifra": "ttft_vacio_s", "valor": 2.38, "tol": 0.005, "unidad": "s", "fuente": "despacho.json, «prefill»: la herramienta de sizing da 2.38 s sin cola" },
-    { "id": "ttft_server", "cifra": "ttft_vacio_s", "estado": { "gpu": "rtx-pro-6000-blackwell-server" }, "valor": 1.724, "tol": 0.0005, "unidad": "s", "fuente": "requisitos-hardware.md, «El p95, con una simulación»: 1.724 s la Server Edition" },
-    { "id": "llegadas", "cifra": "llegadas_s", "valor": 0.208, "tol": 0.0005, "unidad": "preguntas/s", "fuente": "requisitos-hardware.md: 0.208 preguntas/s en la hora pico (200 × 15 ÷ 36,000 × 2.5)" },
-    { "id": "a_la_vez", "cifra": "a_la_vez", "valor": 5.70, "tol": 0.005, "unidad": "conversaciones", "fuente": "despacho.json, «holgura»: 5.70 conversaciones a la vez en la hora pico" },
-    { "id": "caben", "cifra": "caben_memoria", "valor": 12, "tol": 0, "unidad": "conversaciones", "fuente": "despacho.json, «sizing»: ≈ 12 por memoria con el largo típico de ≈ 6,500 tokens" },
-    { "id": "rapidas", "cifra": "rapidas", "valor": 2, "tol": 0, "unidad": "conversaciones", "fuente": "despacho.json, «sizing»: solo 2 mantienen ≥ 20 tokens/s por L40S" },
-    { "id": "copias", "cifra": "copias", "valor": 3, "tol": 0, "unidad": "réplicas", "fuente": "despacho.json, «sizing»: 3 × L40S" },
-    { "id": "tok_s_sola", "cifra": "tok_s_sola", "valor": 28.85, "tol": 0.01, "unidad": "tokens/s", "fuente": "la calculadora de velocidad de IA Privada con b = 1 (este valor la congela: si cambia, cambió la fórmula)" }
+    {
+      "id": "pesos",
+      "cifra": "pesos_gb",
+      "valor": 19.32,
+      "tol": 0.005,
+      "unidad": "GB",
+      "fuente": "despacho.json, «modelo»: pesos ≈ 19.32 GB (la cuenta de la herramienta de VRAM)"
+    },
+    {
+      "id": "ttft_l40s",
+      "cifra": "ttft_vacio_s",
+      "valor": 2.38,
+      "tol": 0.005,
+      "unidad": "s",
+      "fuente": "despacho.json, «prefill»: la herramienta de sizing da 2.38 s sin cola"
+    },
+    {
+      "id": "ttft_server",
+      "cifra": "ttft_vacio_s",
+      "estado": {
+        "gpu": "rtx-pro-6000-blackwell-server"
+      },
+      "valor": 1.724,
+      "tol": 0.0005,
+      "unidad": "s",
+      "fuente": "requisitos-hardware.md, «El p95, con una simulación»: 1.724 s la Server Edition"
+    },
+    {
+      "id": "llegadas",
+      "cifra": "llegadas_s",
+      "valor": 0.208,
+      "tol": 0.0005,
+      "unidad": "preguntas/s",
+      "fuente": "requisitos-hardware.md: 0.208 preguntas/s en la hora pico (200 × 15 ÷ 36,000 × 2.5)"
+    },
+    {
+      "id": "a_la_vez",
+      "cifra": "a_la_vez",
+      "valor": 5.7,
+      "tol": 0.005,
+      "unidad": "conversaciones",
+      "fuente": "despacho.json, «holgura»: 5.70 conversaciones a la vez en la hora pico"
+    },
+    {
+      "id": "caben",
+      "cifra": "caben_memoria",
+      "valor": 12,
+      "tol": 0,
+      "unidad": "conversaciones",
+      "fuente": "despacho.json, «sizing»: ≈ 12 por memoria con el largo típico de ≈ 6,500 tokens"
+    },
+    {
+      "id": "rapidas",
+      "cifra": "rapidas",
+      "valor": 2,
+      "tol": 0,
+      "unidad": "conversaciones",
+      "fuente": "despacho.json, «sizing»: solo 2 mantienen ≥ 20 tokens/s por L40S"
+    },
+    {
+      "id": "copias",
+      "cifra": "copias",
+      "valor": 3,
+      "tol": 0,
+      "unidad": "réplicas",
+      "fuente": "despacho.json, «sizing»: 3 × L40S"
+    },
+    {
+      "id": "tok_s_sola",
+      "cifra": "tok_s_sola",
+      "valor": 28.85,
+      "tol": 0.01,
+      "unidad": "tokens/s",
+      "fuente": "la calculadora de velocidad de IA Privada con b = 1 (este valor la congela: si cambia, cambió la fórmula)"
+    }
   ],
   "motor": [
-    { "id": "ttft_vacio_motor", "que": "el TTFT de una pregunta sola con 3 réplicas (1 conversación)", "valor": 2.38, "tol": 0.005, "unidad": "s", "fuente": "la misma cifra de la herramienta de sizing: un prompt solo, partido en pedazos de 2,048 tokens, tarda lo mismo que de una vez" },
-    { "id": "tok_s_motor", "que": "los tokens/s de una respuesta sola, del primer token al último", "valor": 28.85, "tol": 0.3, "unidad": "tokens/s", "fuente": "la calculadora de velocidad con b = 1 y el contexto medio (6,250 tokens); el motor recorre el contexto de 6,000 a 6,500" },
-    { "id": "azar_peor", "que": "8 conversaciones, 10 min simulados, 10 semillas: la menor fracción de preguntas en fila más de 1 s repartiendo al azar", "valor": 0.05, "minimo": true, "unidad": "fracción", "fuente": "la meta «Arreglarlo sin comprar nada» tiene que ser imposible al azar: la peor suerte al azar queda arriba del 5 %" },
-    { "id": "ocupada_mejor", "que": "lo mismo con «a la menos ocupada»: la mayor fracción en fila", "valor": 0.05, "maximo": true, "unidad": "fracción", "fuente": "y posible con el reparto viendo la fila: queda abajo del 5 % con cualquier semilla probada" }
+    {
+      "id": "ttft_vacio_motor",
+      "que": "el TTFT de una pregunta sola con 3 réplicas (1 conversación)",
+      "valor": 2.38,
+      "tol": 0.005,
+      "unidad": "s",
+      "fuente": "la misma cifra de la herramienta de sizing: un prompt solo, partido en pedazos de 2,048 tokens, tarda lo mismo que de una vez"
+    },
+    {
+      "id": "tok_s_motor",
+      "que": "los tokens/s de una respuesta sola, del primer token al último",
+      "valor": 28.85,
+      "tol": 0.3,
+      "unidad": "tokens/s",
+      "fuente": "la calculadora de velocidad con b = 1 y el contexto medio (6,250 tokens); el motor recorre el contexto de 6,000 a 6,500"
+    },
+    {
+      "id": "azar_peor",
+      "que": "8 conversaciones, 10 min simulados, 10 semillas: la menor fracción de preguntas en fila más de 1 s repartiendo al azar",
+      "valor": 0.05,
+      "minimo": true,
+      "unidad": "fracción",
+      "fuente": "la meta «Arreglarlo sin comprar nada» tiene que ser imposible al azar: la peor suerte al azar queda arriba del 5 %"
+    },
+    {
+      "id": "ocupada_mejor",
+      "que": "lo mismo con «a la menos ocupada»: la mayor fracción en fila",
+      "valor": 0.05,
+      "maximo": true,
+      "unidad": "fracción",
+      "fuente": "y posible con el reparto viendo la fila: queda abajo del 5 % con cualquier semilla probada"
+    }
   ],
   "tanda": {
     "fuente": "requisitos-hardware.md, la tabla de salida de la simulación (Python, random.Random(7), 200,000 llegadas a 200 × 15 ÷ (10 × 3,600) × 2.5 por segundo)",
-    "n": 200000, "semilla": 7, "escribe_s": 25,
+    "n": 200000,
+    "semilla": 7,
+    "escribe_s": 25,
     "tol": 0.005,
     "filas": [
-      { "servidor": "3 L40S", "prefill": 2.38, "copias": 3, "p95": { "al azar": 4.24, "menos abiertas": 3.28, "por turno": 2.38, "viendo la fila": 2.38 } },
-      { "servidor": "4 L40S", "prefill": 2.38, "copias": 4, "p95": { "al azar": 3.94, "menos abiertas": 2.45, "por turno": 2.38, "viendo la fila": 2.38 } },
-      { "servidor": "2 PRO 6000 Server", "prefill": 1.724, "copias": 2, "p95": { "al azar": 3.13, "menos abiertas": 2.67, "por turno": 1.77, "viendo la fila": 1.77 } }
+      {
+        "servidor": "3 L40S",
+        "prefill": 2.38,
+        "copias": 3,
+        "p95": {
+          "al azar": 4.24,
+          "menos abiertas": 3.28,
+          "por turno": 2.38,
+          "viendo la fila": 2.38
+        }
+      },
+      {
+        "servidor": "4 L40S",
+        "prefill": 2.38,
+        "copias": 4,
+        "p95": {
+          "al azar": 3.94,
+          "menos abiertas": 2.45,
+          "por turno": 2.38,
+          "viendo la fila": 2.38
+        }
+      },
+      {
+        "servidor": "2 PRO 6000 Server",
+        "prefill": 1.724,
+        "copias": 2,
+        "p95": {
+          "al azar": 3.13,
+          "menos abiertas": 2.67,
+          "por turno": 1.77,
+          "viendo la fila": 1.77
+        }
+      }
     ]
   },
   "enchufalo": [
-    {"id": "leccion_a_pico", "valor": 20.72, "tol": 0.01, "unidad": "A", "fuente": "lección «El cuarto»: 2,500 W ÷ (127 V × 0.95) ≈ 20.7 A"},
-    {"id": "leccion_pct_reposo", "valor": 46, "tol": 0.5, "unidad": "%", "fuente": "plan §3, El cuarto: 46 % en reposo (830 W en un breaker de 15 A a 127 V)"},
-    {"id": "leccion_pct_uso", "valor": 91, "tol": 0.5, "unidad": "%", "fuente": "plan §3: 91 % en oficina (1,640 W)"},
-    {"id": "leccion_pct_pico", "valor": 138, "tol": 0.5, "unidad": "%", "fuente": "plan §3: 138 % en el pico (2,500 W)"},
-    {"id": "servidor_pico_w", "valor": 1794, "tol": 0.5, "unidad": "W", "fuente": "rack.json: 2 × 600 W (Server Edition) + 350 W de CPU + el resto del presupuesto de energía (594 W)"},
-    {"id": "pared_oficina_pct", "valor": 91, "tol": 1, "unidad": "%", "fuente": "(1,152 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A: rompe la regla del 80 % sin botarse"},
-    {"id": "pared_pico_pct", "valor": 127, "tol": 1, "unidad": "%", "fuente": "(1,794 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A"}
-  ]
+    {
+      "id": "leccion_a_pico",
+      "valor": 20.72,
+      "tol": 0.01,
+      "unidad": "A",
+      "fuente": "lección «El cuarto»: 2,500 W ÷ (127 V × 0.95) ≈ 20.7 A"
+    },
+    {
+      "id": "leccion_pct_reposo",
+      "valor": 46,
+      "tol": 0.5,
+      "unidad": "%",
+      "fuente": "plan §3, El cuarto: 46 % en reposo (830 W en un breaker de 15 A a 127 V)"
+    },
+    {
+      "id": "leccion_pct_uso",
+      "valor": 91,
+      "tol": 0.5,
+      "unidad": "%",
+      "fuente": "plan §3: 91 % en oficina (1,640 W)"
+    },
+    {
+      "id": "leccion_pct_pico",
+      "valor": 138,
+      "tol": 0.5,
+      "unidad": "%",
+      "fuente": "plan §3: 138 % en el pico (2,500 W)"
+    },
+    {
+      "id": "servidor_pico_w",
+      "valor": 1794,
+      "tol": 0.5,
+      "unidad": "W",
+      "fuente": "rack.json: 2 × 600 W (Server Edition) + 350 W de CPU + el resto del presupuesto de energía (594 W)"
+    },
+    {
+      "id": "pared_oficina_pct",
+      "valor": 91,
+      "tol": 1,
+      "unidad": "%",
+      "fuente": "(1,152 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A: rompe la regla del 80 % sin botarse"
+    },
+    {
+      "id": "pared_pico_pct",
+      "valor": 127,
+      "tol": 1,
+      "unidad": "%",
+      "fuente": "(1,794 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A"
+    }
+  ],
+  "despacho": {
+    "nota": "«El servidor del despacho» (simulador 6). La tabla del p95 es la del caso del despacho (apps/ia-privada/content/casos/despacho.md, «La fila de la hora pico»): A 3 L40S, B 4 L40S, C 1 Server Edition, D 2 Server Edition; «turno» = por turno, «azar» = al azar. Tolerancia de 0.01 s: el caso corre su simulación con el prefill redondeado (1.724 s, 2.38 s) y el motor con el valor exacto de la herramienta; la C al azar da 4.064 contra 4.07.",
+    "tol_p95": 0.01,
+    "p95": [
+      {
+        "opcion": "A",
+        "p95": {
+          "azar": 4.24,
+          "turno": 2.38
+        }
+      },
+      {
+        "opcion": "B",
+        "p95": {
+          "azar": 3.94,
+          "turno": 2.38
+        }
+      },
+      {
+        "opcion": "C",
+        "p95": {
+          "azar": 4.07,
+          "turno": 4.06
+        }
+      },
+      {
+        "opcion": "D",
+        "p95": {
+          "azar": 3.13,
+          "turno": 1.77
+        }
+      }
+    ],
+    "kv_l40s": {
+      "valor": 83456,
+      "tol": 40,
+      "fuente": "batching.md: «GPU KV cache size: 83,456 tokens» (el ejemplo de la lección); el motor lo cuenta con la herramienta de sizing"
+    },
+    "kv_l40s_recortada": {
+      "valor": 19000,
+      "tol": 600,
+      "fuente": "romper.py del Dojo: con 0.55 quedan «≈ 19 mil tokens»"
+    },
+    "exp_kv": [
+      8.65,
+      10.49
+    ],
+    "cap_caida_a": 533.33,
+    "cap_caida_b": 800,
+    "demanda_h": 750,
+    "exp_kv_fuente": "la ficha, «tokens_expediente»: ≈ 33,000–40,000 tokens × 262,144 bytes por token. El plan decía 8.7–10.6 GB porque usó 33,250–40,250 (la nota de la ficha)."
+  }
 }

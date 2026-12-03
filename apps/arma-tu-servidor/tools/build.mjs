@@ -8,10 +8,10 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, datosCorrer, datosEnchufar } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, datosCorrer, datosEnchufar, datosServir } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
-import { tabla, REPARTOS } from '../motor/tanda.mjs';
+import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { capaReplicas } from '../motor/vista.mjs';
 import * as JM from '../motor/jetson.mjs';
 import * as EL from '../motor/electrico.mjs';
@@ -442,7 +442,7 @@ function htmlEnchufar(D, t, inline, H, fuenteDe, enlaces, V) {
   <h2 id="en-t" class="correr__t">${esc(t.titulo)}</h2>
   ${campo(t.l_instalacion, t.ayuda_instalacion, `<div class="lista__b enchufar__casos">${btns('instalacion', Object.keys(D.instalaciones), (id) => `<b>${inline(t.instalaciones[id].corto)}</b><small>${inline(t.instalaciones[id].linea)}</small>`, I.instalacion)}</div>`)}
   ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', Object.keys(D.gpus), (id) => inline(t.gpus[id]), I.gpus)}</div>`)}
-  ${campo(t.l_carga, t.ayuda_carga, `<div class="seg">${btns('carga', Object.keys(D.cargas), (id) => esc(t.cargas[id]), I.carga)}</div>`)}
+  ${campo(t.l_carga, t.ayuda_carga, `<div class="seg">${btns('carga', Object.keys(D.cargas), (id) => inline(t.cargas[id]), I.carga)}</div>`)}
   <p class="enchufar__acciones"><button type="button" class="btn btn--falla" data-e-accion="tumbar" disabled>${esc(t.tumbar_ini)}</button><button type="button" class="btn" data-e-accion="prender" disabled hidden>${esc(t.prender)}</button></p>
   ${campo(t.l_reloj, t.ayuda_reloj, `<div class="seg enchufar__reloj">${[0, 1, 10, 60, 600].map((v) => `<button type="button" data-e-vel="${v}" aria-pressed="${v === 0}" disabled>${v ? `×${v}` : '⏸'}</button>`).join('')}</div><p class="enchufar__hora">${esc(t.l_hora)} <b data-e-reloj>0:00:00</b></p>`)}
   <p class="sinjs">${esc(t.sin_js)}</p>
@@ -584,16 +584,124 @@ function htmlCorrer(D, t, inline, H, fuenteDe, enlaces) {
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
+// «El servidor del despacho» (simulador 6): la sección «servir» de su JSON en los números de motor/servidor.mjs
+// (datosServir) y, en V, los marcadores que salen de cuentas: la memoria y los lugares de cada opción, la tabla del p95
+// de la tanda (con todas las GPUs y con una caída), la capacidad por la ley de Little y lo del expediente.
+function servirDe(sim, H, V) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosServir(sim, datos, despacho, { estatico, p95, REPARTOS });
+  for (const k of Object.keys(D.opciones)) if (!t.opciones[k]) fail(`simuladores.${sim.id}.correr.opciones.${k} no existe`);
+  for (const k of Object.keys(D.repartos)) if (!t.repartos[k]) fail(`simuladores.${sim.id}.correr.repartos.${k} no existe`);
+  for (const k of D.cargas) if (!t.cargas[k]) fail(`simuladores.${sim.id}.correr.cargas.${k} no existe`);
+  const s = (x) => `${fmt(x, 2)} s`, g = (x) => `${fmt(x, 1)} GB`, h = (x) => `${int(x)} preguntas por hora`;
+  // (los marcadores van en minúsculas: {kv_gb_a}, {p95_b_turno}, {p95_d_menos_ocupada}…)
+  for (const [id0, o] of Object.entries(D.opciones)) {
+    const id = id0.toLowerCase();
+    V[`n_${id}`] = String(o.copias);
+    Object.assign(V, { [`kv_gb_${id}`]: g(o.kv_gb), [`kv_tok_${id}`]: `${int(o.kv_tokens)} tokens`, [`kv_rec_gb_${id}`]: g(o.kv_rec_gb), [`kv_rec_tok_${id}`]: `${int(o.kv_tokens_rec)} tokens`,
+      [`caben_${id}`]: String(o.caben), [`rapidas_${id}`]: String(o.rapidas), [`tpre_${id}`]: s(o.tpre), [`vram_${id}`]: `${int(o.vram_gb)} GB`, [`util_${id}`]: g(o.util_gb), [`util_rec_${id}`]: g(o.util_rec_gb),
+      [`lugares_${id}`]: String(o.rapidas * o.copias), [`lugares_caida_${id}`]: String(o.rapidas * (o.copias - 1)),
+      [`cap_${id}`]: h((o.rapidas * o.copias * 3600) / D.duracion_s), [`cap_caida_${id}`]: h((o.rapidas * (o.copias - 1) * 3600) / D.duracion_s),
+      [`tok_s_sola_${id}`]: `${fmt(o.tok_s_sola, 1)} tokens/s` });
+    for (const r of Object.keys(D.repartos)) { const [a, b] = D.p95[id0][r], rr = r.replace(/-/g, '_'); V[`p95_${id}_${rr}`] = s(a); V[`p95_caida_${id}_${rr}`] = b === null ? t.sin_servicio : s(b); }
+  }
+  const A = D.opciones.A, C = D.opciones.C;
+  const conPrompt = (gpu, prompt) => estatico({ ...sim.estado, gpu, prompt }, datos).sizing.tpre;
+  Object.assign(V, {
+    prompt_tokens: `${int(D.prompt)} tokens`, pesos_gb: g(A.pesos_gb), prog_gb: `${int(A.prog_gb)} GB`, margen_pct: `${int(A.margen * 100)} %`, kv_token_kb: `${int(A.kv_token_b / 1024)} KB`, kv_conv_gb: g(((D.prompt + D.respuesta) * A.kv_token_b) / 1e9),
+    conv_tokens: `${int(D.prompt + D.respuesta)} tokens`, llegadas_s: `${fmt(D.lam, 2)} preguntas por segundo`, demanda_h: h(D.demanda_h), ttft_meta: `${int(D.ttft_meta)} s`, vel_meta: `${int(D.vel_meta)} tokens/s`,
+    max_seqs: String(D.max_seqs), novena: String(D.max_seqs + 1), contexto_ficha: `${int(D.contexto.ficha)} tokens`, contexto_largo_v: `${int(D.contexto.largo)} tokens`, duracion_s: `${int(D.duracion_s)} s`,
+    expediente: `${int(D.expediente)} tokens`, expediente_min: `${int(D.expediente_min)} tokens`, exp_kv: g((D.expediente * A.kv_token_b) / 1e9), exp_kv_min: g((D.expediente_min * A.kv_token_b) / 1e9),
+    exp_tpre_l40s: `${fmt(conPrompt(A.gpu, D.expediente), 1)} s`, exp_tpre_se: `${fmt(conPrompt(C.gpu, D.expediente), 1)} s`, util_recortada_v: String(D.util_recortada), presupuesto_v: int(D.presupuesto),
+    rec_pct: `${int(D.util_recortada * 100)} %`, conv_en_rec_l40s: String(Math.floor(A.kv_tokens_rec / (D.prompt + D.respuesta))), ocho_tokens: `${int(D.max_seqs * (D.prompt + D.respuesta))} tokens`,
+    ventana_min: `${D.ventana_min} minutos`, umbral_pct: `${int(D.umbral * 100)} %`,
+  });
+  // la pregunta de transferencia: el piloto mide una sola L40S a un tercio de la llegada (la ficha: 0.21 ÷ 3)
+  const tercio = D.lam / A.copias;
+  V.piloto_lam = `${fmt(tercio, 2)} preguntas por segundo`;
+  V.piloto_p95 = s(p95({ prefill: A.tpre, copias: 1, reparto: 'al azar', lam: tercio, semilla: D.semilla }));
+  return D;
+}
+
+// El HTML de «Sírvelo»: los controles (izquierda), las lecturas, la frase y cada GPU con su memoria (derecha), la
+// bitácora (abajo), las tablas del p95 y de la memoria (se leen sin JavaScript), lo explicado desde cero y los retos.
+function htmlServir(D, t, inline, fuenteDe, enlaces, V) {
+  const I = D.inicial;
+  const btns = (attr, lista, nombre, sel, clase = '') => lista.map((id) => `<button type="button" class="${clase}" data-s-${attr}="${id}" aria-pressed="${id === sel}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const izq = `<section class="mando correr servir" data-correr aria-labelledby="sv-t">
+  <h2 id="sv-t" class="correr__t">${esc(t.titulo)}</h2>
+  ${campo(t.l_opcion, t.ayuda_opcion, `<div class="lista__b servir__opciones">${btns('opcion', Object.keys(D.opciones), (id) => `<b>${inline(t.opciones[id].corto)}</b><small>${inline(t.opciones[id].linea)}</small>`, I.opcion)}</div>`)}
+  ${campo(t.l_reparto, t.ayuda_reparto, `<div class="seg">${btns('reparto', Object.keys(D.repartos), (id) => inline(t.repartos[id]), I.reparto)}</div>`)}
+  ${campo(t.l_carga, t.ayuda_carga, `<div class="seg">${btns('carga', D.cargas, (id) => inline(t.cargas[id]), I.carga)}</div>`)}
+  ${campo(t.l_romper, t.ayuda_romper, `<p class="enchufar__acciones"><button type="button" class="btn btn--falla" data-s-accion="caer" aria-pressed="false" disabled>${esc(t.caer_ini)}</button><button type="button" class="btn" data-s-accion="expediente" disabled>${esc(t.expediente)}</button></p>
+    <p class="servir__l">${esc(t.l_memoria)}</p><div class="seg">${btns('memoria', ['ficha', 'recortada'], (id) => inline(t.memorias[id]), I.memoria)}</div>
+    <p class="servir__l">${esc(t.l_contexto)}</p><div class="seg">${btns('contexto', ['ficha', 'largo'], (id) => inline(t.contextos[id]), I.contexto)}</div>`)}
+  ${campo(t.l_reloj, t.ayuda_reloj, `<div class="seg enchufar__reloj">${[0, 1, 10, 60].map((v) => `<button type="button" data-s-vel="${v}" aria-pressed="${v === I.vel}" disabled>${v ? `×${v}` : '⏸'}</button>`).join('')}</div><p class="enchufar__hora">${esc(t.l_hora)} <b data-s-reloj>0:00:00</b></p>`)}
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const lectura = (k, l) => `<div class="lectura" data-s-lect="${k}"><span class="lectura__l">${esc(l)}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-meta></span></div>`;
+  const der = `<section class="lecturas correr__lect" aria-labelledby="svl-t">
+  <h2 id="svl-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe" data-s-frase aria-live="polite"></p>
+  <div class="lecturas__grid">${lectura('p95', t.l_p95)}${lectura('cap', t.l_cap)}${lectura('rapidas', t.l_rapidas)}${lectura('fila', t.l_fila)}</div>
+  <div class="servir__gpus" data-s-gpus><p>${inline(t.gpus_sin_js)}</p></div>
+  <p class="servir__ley"><i class="m-pesos"></i>${esc(t.ley.pesos)} <i class="m-prog"></i>${esc(t.ley.prog)} <i class="m-kv"></i>${esc(t.ley.kv)} <i class="m-uso"></i>${esc(t.ley.uso)} <i class="m-libre"></i>${esc(t.ley.libre)}</p>
+</section>`;
+  const abajo = `<section class="pantalla correr__pantalla enchufar__pantalla" aria-labelledby="svp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="svp-t">${esc(t.bitacora.titulo)}</h2></div>
+  <div class="pantalla__cuerpo"><ol class="bitacora" data-s-bitacora aria-live="polite"><li>${inline(t.bitacora.sin_js)}</li></ol></div>
+</section>`;
+  // las tablas (sin JavaScript se leen igual): el p95 de la tanda y la memoria y los lugares de cada opción
+  const ids = Object.keys(D.opciones);
+  const celda = (id, r) => { const [a, b] = D.p95[id][r]; return `<td class="${a <= D.ttft_meta ? 'cumple' : 'no-cumple'}">${fmt(a, 2)} s<br><small>${esc(t.tabla.con_caida)} ${b === null ? esc(t.sin_servicio) : `${fmt(b, 2)} s`}</small></td>`; };
+  const tablaP95 = `<section class="seccion" id="el-p95" aria-labelledby="sp-t">
+  <h2 id="sp-t">${esc(t.tabla.titulo)}</h2>
+  <p>${inline(t.tabla.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th>${Object.keys(D.repartos).map((r) => `<th>${inline(t.repartos[r])}</th>`).join('')}</tr></thead><tbody>${ids.map((id) => `<tr><th scope="row">${inline(t.opciones[id].corto)}</th>${Object.keys(D.repartos).map((r) => celda(id, r)).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.nota)}</p>
+</section>`;
+  const M = t.memoria_tabla;
+  const tablaMem = `<section class="seccion" id="la-memoria" aria-labelledby="sm-t">
+  <h2 id="sm-t">${esc(M.titulo)}</h2>
+  <p>${inline(M.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th><th>${esc(M.reserva)}</th><th>${esc(M.caben)}</th><th>${esc(M.rapidas)}</th><th>${esc(M.cap)}</th><th>${esc(M.cap_caida)}</th></tr></thead><tbody>${ids.map((id) => { const o = D.opciones[id], cap = (o.rapidas * o.copias * 3600) / D.duracion_s, capC = (o.rapidas * (o.copias - 1) * 3600) / D.duracion_s; return `<tr><th scope="row">${inline(t.opciones[id].corto)}</th><td>${fmt(o.kv_gb, 1)} GB<br><small>${int(o.kv_tokens)} tokens</small></td><td>${o.caben}</td><td>${o.rapidas} × ${o.copias} = ${o.rapidas * o.copias}</td><td class="${cap >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(cap)}</td><td class="${capC >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(capC)}</td></tr>`; }).join('')}</tbody></table></div>
+  <p class="nota">${inline(M.nota)}</p>
+  ${enlaces(fuenteDe(M.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-s-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  <div class="retos__grid retos__grid--2">
+  <section class="reto apuesta" aria-labelledby="sva-t"><h3 id="sva-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p>
+    <p class="seg">${Object.entries(R.apuesta.opciones).map(([k, l]) => `<button type="button" data-s-apuesta="${k}" aria-pressed="false" disabled>${esc(l)}</button>`).join('')}</p>
+    <div data-s-apuesta-res hidden><p data-s-apuesta-v></p><p>${inline(R.apuesta.explica)}</p></div></section>
+  <section class="reto metas" aria-labelledby="svm-t"><h3 id="svm-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-s-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  <section class="reto transferencia" aria-labelledby="svt-t"><h3 id="svt-t">${esc(R.otro.titulo)}</h3><p>${inline(R.otro.pregunta)}</p>
+    <details class="transferencia__resp"><summary>${esc(R.otro.ver)}</summary>${R.otro.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}${enlaces(fuenteDe(R.otro.hechos || []))}</details></section>
+  </div>
+</details>`;
+  return { izq, der, abajo, tabla: `${tablaP95}\n${tablaMem}`, cero, retos };
+}
+
 function paginaEquipo(sim) {
-  const t = T.simuladores[sim.id];
-  if (!t) fail(`content/textos/es.json no tiene simuladores.${sim.id}`);
+  if (!T.simuladores[sim.id]) fail(`content/textos/es.json no tiene simuladores.${sim.id}`);
+  // un simulador sobre el equipo de otro («El servidor del despacho» sobre el rack) toma de aquel los textos de las
+  // piezas, los cables y la ficha; lo suyo (títulos, «correr», avisos…) lo pone encima
+  const t = sim.textos_de ? { ...T.simuladores[sim.textos_de], ...T.simuladores[sim.id] } : T.simuladores[sim.id];
   const eq = equipos[sim.equipo];
   if (!eq) fail(`${sim.id}: no existe content/equipos/${sim.equipo}.json`);
   // cada hecho de la ficha del equipo es un {marcador}: su valor con su unidad, tal cual
-  const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
-  const V = Object.fromEntries(eq.hechos.map((h) => [h.id, h.unidad ? `${h.valor} ${h.unidad}` : h.valor]));
+  // (y los hechos propios del simulador, si trae: los del despacho)
+  const todos = [...eq.hechos, ...(sim.hechos || [])];
+  const H = Object.fromEntries(todos.map((h) => [h.id, h]));
+  const V = Object.fromEntries(todos.map((h) => [h.id, h.unidad ? `${h.valor} ${h.unidad}` : h.valor]));
   // y el valor solo, sin su unidad ({id_v}), para las frases cortas
-  for (const h of eq.hechos) V[`${h.id}_v`] = String(h.valor);
+  for (const h of todos) V[`${h.id}_v`] = String(h.valor);
   // el presupuesto de energía: la suma de lo que pide cada pieza contra lo que da la fuente
   const watts = (id) => numeroDe(H[id]);
   const filasE = eq.energia.map((e) => ({ ...e, w: watts(e.hecho) * (e.cuantas || 1) }));
@@ -605,7 +713,7 @@ function paginaEquipo(sim) {
   if (eq.fuente_w) V.carga_una = int((100 * sumaW) / watts(eq.fuente_w));
   for (const id of eq.comparar_w || []) V[`carga_${id}`] = int((100 * sumaW) / watts(id));
   // lo que calcula «Ármala» (los canales de RAM y la carga de la fuente), de los mismos hechos
-  const A = eq.armado, tA = t.armado;
+  const A = sim.sin_armado ? null : eq.armado, tA = t.armado;
   // el rack: lo que pide con las GPUs pasivas en vez de las Max-Q, y la carga de cada fuente con las dos trabajando
   const numRack = () => {
     const sumaPasiva = sumaW + 2 * (watts('gpu_server_w') - watts('gpu_w'));
@@ -622,7 +730,7 @@ function paginaEquipo(sim) {
     return n;
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
-  const CR = eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  const CR = sim.servir ? servirDe(sim, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
   // «Conéctalo» («Enchúfalo» armado): el encendido cuenta con los mismos números del banco eléctrico (motor/electrico.mjs)
   if (A && sim.equipo === 'enchufalo') {
     if (!tA || !tA.nombres || !tA.linea) fail(`simuladores.${sim.id}.armado necesita nombres y linea`);
@@ -697,7 +805,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
-  const HC = CR ? (eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
+  const HC = CR ? (sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
@@ -778,9 +886,10 @@ ${globos(usados)}`;
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
-  const correr = !CR ? null : eq.enchufar ? { ...CR, textoBanda: undefined, modulo: 'enchufar', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+  const correr = !CR ? null : sim.servir ? { ...CR, modulo: 'servir', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+    : eq.enchufar ? { ...CR, textoBanda: undefined, modulo: 'enchufar', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : { ...CR, textos: vivos(t.correr.vivo), respuesta: t.correr.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador };
-  const payload = { id: sim.id, escena: sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, correr, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  const payload = { id: sim.id, escena: sim.escena || sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, correr, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
@@ -826,11 +935,11 @@ if (errores.length) fail('\n  ' + [...new Set(errores)].join('\n  '));
 for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), { recursive: true }); writeFileSync(join(OUT, path, 'index.html'), html); console.log(`[build] ${path}`); }
 
 // la escena de cada equipo: site/<equipo>.js (sobre motor3d.js)
-const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').map((s) => `${s.equipo}.js`))];
+const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').map((s) => `${s.escena || s.equipo}.js`))];
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'enchufar.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'enchufar.js', 'servir.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -850,11 +959,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/enchufar.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/enchufar.js', '/servir.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

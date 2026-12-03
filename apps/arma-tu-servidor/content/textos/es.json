@@ -40,10 +40,6 @@
         "titulo": "Tu primera IA en una Jetson",
         "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir."
       },
-      "servidor-despacho": {
-        "titulo": "El servidor del despacho",
-        "linea": "Memoria, conversaciones a la vez y una réplica que se cae en la hora pico."
-      },
       "el-cuarto": {
         "titulo": "El cuarto",
         "linea": "UPS, aire acondicionado y red: lo que el edificio necesita para que el servidor no se apague."
@@ -2880,6 +2876,319 @@
             "titulo": "La fuente 2 a la pared",
             "que": "La segunda fuente, al mismo contacto (o al mismo multicontacto): las dos cuelgan del mismo circuito de {breaker_pared}, junto con lo que ya había ({otros_w})."
           }
+        }
+      }
+    },
+    "servidor-despacho": {
+      "titulo": "El servidor del despacho",
+      "eyebrow": "Simulador 6 · Sírvelo en la hora pico",
+      "linea": "Elige con cuántas GPUs atiende el despacho, reparte las preguntas y rómpelo: una GPU que se cae, la memoria recortada, un expediente completo.",
+      "resumen": "El servidor de rack con las GPUs de cada opción del despacho, sirviendo a Qwen3 32B en la hora pico: quién escribe, quién espera, la memoria de cada GPU por bloques, el p95 de una simulación aparte y lo que pasa si se cae una GPU.",
+      "aria": "El servidor de rack del despacho, abierto y visto desde arriba: sus GPUs paradas en sus ranuras, cada una con un brillo y una etiqueta de lo que está haciendo.",
+      "vistas": {
+        "gpus": "Las GPUs",
+        "adentro": "Por dentro",
+        "rack": "El rack",
+        "frente": "Frente",
+        "madre": "Tarjeta madre",
+        "atras": "Atrás"
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Este simulador junta piezas de varios lados. Esto es lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**No es el servidor que cotizó el despacho.** El despacho eligió un Exxact TensorEX de 4U con dos CPUs EPYC; aquí se usan el chasis y la tarjeta madre del simulador 4 para ver dónde van las GPUs. Para lo que mide este simulador (la fila, la memoria y la velocidad) solo cuentan las GPUs.",
+          "**Las ranuras.** La tarjeta madre trae {madre_x8}. ASUS no publica cuántas tarjetas de dos ranuras caben; el chasis tiene {chasis_ranuras}. Aquí van en las ranuras impares, y las dos tarjetas que se agregan al rack no llevan su cable de corriente en la escena: cómo se alimentan es tema de «El servidor de rack» y de «Enchúfalo».",
+          "**Las tarjetas se ven iguales.** La L40S ({l40s_ficha}) y la Server Edition ({server_ficha}) tienen la misma forma que la Max-Q del rack, pero sin turbina: son pasivas y las enfrían los ventiladores del chasis.",
+          "**La memoria es la de la herramienta.** vLLM 0.34, si no le dices `--gpu-memory-utilization`, usa {vllm_util_v} de la memoria libre (el KV cache extensible). La herramienta de sizing deja {margen_pct} de margen, y aquí se usa esa: con vLLM real, la reserva sale un poco más grande.",
+          "**Cada paso es una cuenta, no una medición.** Lo que tarda cada paso sale de los FLOPs y el ancho de banda de la ficha, como en el vLLM del Dojo. La herramienta de sizing cuenta {rapidas_a} conversaciones rápidas por L40S; el motor, paso a paso, deja ir un poco más rápido (no suma los milisegundos fijos de cada paso), así que la meta de velocidad se puede cumplir con más conversaciones por GPU de las que dice la herramienta.",
+          "**Una GPU que se cae pierde lo que tenía a medias.** Aquí el balanceador no reintenta; [[litellm|LiteLLM]] puede reintentar en otra réplica si se le configura.",
+          "**El expediente pasa del contexto nativo.** Qwen3 32B acepta {contexto_largo} en su configuración, pero su contexto nativo es de {qwen_nativo}; para más hace falta [[yarn|YaRN]], que puede empeorar los textos cortos. Aquí solo se cuentan la memoria y el tiempo.",
+          "**El p95 es el de la lección.** Cada GPU lee un prompt a la vez en un tiempo fijo y las preguntas llegan al azar; sin la red ni la búsqueda, que la ficha suma aparte."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Arriba, en **«Recorrerlo»**, el mismo servidor pieza por pieza. Para seguir **tu** pregunta por el cable hasta su GPU, está «Hazle una pregunta». Después viene el cuarto: el UPS, el aire y la red que necesita este servidor para no apagarse."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Sírvelo",
+          "recorrer": "Recorrerlo"
+        },
+        "titulo": "Sírvelo",
+        "l_opcion": "El servidor",
+        "ayuda_opcion": "Las opciones de la ficha del despacho, con Qwen3 32B en INT4: una [[replica|réplica]] completa del modelo en cada GPU.",
+        "opciones": {
+          "P": {
+            "corto": "{n_p} L40S · el piloto",
+            "linea": "La que se renta para probar"
+          },
+          "A": {
+            "corto": "A · {n_a} L40S",
+            "linea": "La del sizing"
+          },
+          "B": {
+            "corto": "B · {n_b} L40S",
+            "linea": "Con una de repuesto (N+1)"
+          },
+          "C": {
+            "corto": "C · {n_c} Server Edition",
+            "linea": "La más barata"
+          },
+          "D": {
+            "corto": "D · {n_d} Server Edition",
+            "linea": "La que eligió el despacho"
+          }
+        },
+        "l_reparto": "El balanceador",
+        "ayuda_reparto": "Decide a qué GPU va cada pregunta. [[litellm|LiteLLM]], el del despacho, reparte **al azar** si no le dices otra cosa (`{litellm_omision_v}`).",
+        "repartos": {
+          "azar": "Al azar",
+          "turno": "Por turno",
+          "menos-ocupada": "Viendo la fila"
+        },
+        "l_carga": "La carga",
+        "ayuda_carga": "**Hora pico:** {llegadas_s}, al azar, como en la ficha. **{max_seqs} a la vez:** la prueba cerrada del Dojo: en cuanto alguien recibe su respuesta, pregunta otra. **{novena} a la vez:** una más.",
+        "cargas": {
+          "pico": "Hora pico",
+          "ocho": "{max_seqs} a la vez",
+          "nueve": "{novena} a la vez"
+        },
+        "l_romper": "Rómpelo",
+        "ayuda_romper": "Cada botón es una falla real del despacho o del Dojo. Lo que pasa se anota en la bitácora.",
+        "caer_ini": "Se cae la GPU 1",
+        "expediente": "Manda un expediente completo",
+        "l_memoria": "Memoria para vLLM",
+        "memorias": {
+          "ficha": "La de la herramienta",
+          "recortada": "Recortada a {util_recortada}"
+        },
+        "l_contexto": "Contexto máximo",
+        "contextos": {
+          "ficha": "{contexto_ficha}",
+          "largo": "{contexto_largo}"
+        },
+        "l_reloj": "Reloj",
+        "ayuda_reloj": "Tiempo simulado. Con ×60, un minuto por cada segundo.",
+        "l_hora": "Corriendo:",
+        "sin_js": "Sin JavaScript no corre, pero las tablas de abajo dicen lo mismo.",
+        "lecturas": "Lo que pasa",
+        "l_p95": "TTFT p95",
+        "l_cap": "Aguanta",
+        "l_rapidas": "Respuestas rápidas",
+        "l_fila": "En fila",
+        "gpus_sin_js": "Con JavaScript, aquí aparece cada GPU con lo que hace y su memoria.",
+        "ley": {
+          "pesos": "Pesos",
+          "prog": "Programa",
+          "kv": "Reserva del KV cache",
+          "uso": "En uso",
+          "libre": "Margen"
+        },
+        "bitacora": {
+          "titulo": "Bitácora del servidor",
+          "sin_js": "Con JavaScript, aquí se anota lo que pasa: quién espera, qué se cae, qué se rechaza."
+        },
+        "sin_servicio": "sin servicio",
+        "tabla": {
+          "titulo": "El p95 de cada opción",
+          "intro": "El [[ttft|tiempo al primer token]] que siente el abogado número 95 de cada 100 ([[percentil|el p95]]) en la hora pico, a {llegadas_s}, con cada balanceador. Sale de la simulación de la lección «De requisitos a hardware», con muchísimas llegadas, no de la animación: con unas decenas de preguntas el p95 no separa dos repartos.",
+          "opcion": "Opción",
+          "con_caida": "con una GPU caída:",
+          "nota": "En verde, las que cumplen la promesa de {ttft_meta}. Sin contar la red ni la búsqueda, que la ficha suma aparte. Es la misma tabla del caso del despacho, y la calcula el motor de esta app."
+        },
+        "memoria_tabla": {
+          "titulo": "Memoria y lugares",
+          "intro": "Cuántas conversaciones caben en la memoria de una GPU no es lo mismo que cuántas van rápido. La reserva y las que caben salen de la [[sizing|herramienta de sizing]], con conversaciones de {conv_tokens}; las rápidas, también (cada una a {vel_meta} o más). Lo que aguanta por hora sale de la [[ley-de-little|ley de Little]]: los lugares rápidos entre los {duracion_s} que dura una respuesta.",
+          "reserva": "Reserva de KV por GPU",
+          "caben": "Caben por memoria",
+          "rapidas": "Rápidas × GPUs",
+          "cap": "Preguntas por hora",
+          "cap_caida": "Con una GPU caída",
+          "nota": "La hora pico trae {demanda_h}. En verde, lo que alcanza.",
+          "hechos": [
+            "vllm_util"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero: réplicas, el balanceador, la memoria y la fila",
+          "hechos": [
+            "litellm_omision",
+            "vllm_util",
+            "vllm_recompute",
+            "util_recortada",
+            "presupuesto",
+            "contexto_largo",
+            "qwen_nativo"
+          ],
+          "bloques": [
+            {
+              "titulo": "Una réplica en cada GPU, y el balanceador: las cajas del súper",
+              "parrafos": [
+                "Cada GPU del despacho tiene **una copia completa** del modelo: es una [[replica|réplica]]. Ninguna le ayuda a otra con una pregunta; cada una atiende las suyas. Es como un súper con varias cajas: más cajas no cobran más rápido a cada cliente, pero atienden a más a la vez.",
+                "El **balanceador** es quien manda a cada cliente a una caja. **Al azar** es como tirar un dado: a veces mandas a dos a la misma caja mientras otra está vacía. **Por turno** es mandarlos en orden: uno a cada caja. **Viendo la fila** es ver cuál tiene menos gente esperando (la idea de [[menos-pendientes|menos pendientes]]).",
+                "Dónde se rompe la analogía: en el súper cada caja cobra a una persona a la vez. Una GPU escribe para varias conversaciones al mismo tiempo ([[batching-continuo|batching continuo]]), pero **lee** los prompts nuevos uno tras otro, y esa lectura es lo que hace esperar."
+              ]
+            },
+            {
+              "titulo": "El p95 y el piso de la L40S",
+              "parrafos": [
+                "La promesa del despacho es el [[ttft|primer token]] en {ttft_meta} o menos para 95 de cada 100 preguntas: el [[percentil|p95]]. El promedio no sirve, porque esconde a los que esperan mucho.",
+                "Antes de escribir, la GPU tiene que leer las {prompt_tokens} del prompt (el [[prefill|prefill]]). Una L40S tarda {tpre_a} aunque esté libre, y una Server Edition {tpre_c}. Ese es **el piso**: ningún reparto ni ninguna cantidad de L40S baja de ahí.",
+                "Encima del piso está la fila: si dos preguntas caen en la misma GPU casi juntas, la segunda espera a que la primera termine de leer. Más GPUs y un mejor reparto achican la fila; el piso no se mueve."
+              ]
+            },
+            {
+              "titulo": "La memoria: los pesos, el programa y el estacionamiento apartado",
+              "parrafos": [
+                "La memoria de cada GPU tiene tres partes. Los **[[pesos|pesos]]** del modelo ({pesos_gb}), el **programa** ({prog_gb}) y el **[[kv-cache|KV cache]]**: lo que el modelo recuerda de cada conversación, ≈ {kv_token_kb} por token, ≈ {kv_conv_gb} por conversación de {conv_tokens}.",
+                "vLLM **aparta el KV cache al arrancar**, todo de una vez, como un estacionamiento que se reserva entero para el evento aunque todavía no llegue nadie. Por eso la memoria de la GPU se ve llena desde el primer minuto, y eso no es un error. Lo que se llena con las conversaciones es la **reserva**: la barra «en uso» dentro de ella.",
+                "En una L40S la reserva es de {kv_gb_a} ({kv_tok_a}); en una Server Edition, {kv_gb_c}. vLLM 0.34 toma {vllm_util_v} de la memoria libre si no le dices otra cosa; aquí se usa el margen de la herramienta ({margen_pct})."
+              ]
+            },
+            {
+              "titulo": "Caben no es lo mismo que van rápido",
+              "parrafos": [
+                "En la reserva de una L40S caben {caben_a} conversaciones, pero la herramienta dice que solo {rapidas_a} van a {vel_meta} o más: cada paso tiene que leer **todos** los pesos de la memoria, y entre más conversaciones, más KV cache que leer y más prompts que interrumpen. Es la diferencia entre los asientos de un camión y cuántos llegan a tiempo.",
+                "Además, vLLM pone un tope: `--max-num-seqs` = {max_seqs} en el despacho. La que sigue (la {novena}.ª en una GPU) **espera en la fila aunque haya memoria**. Pruébalo con «{novena} a la vez» y una sola GPU."
+              ]
+            },
+            {
+              "titulo": "Bloques y preemption: sacar a alguien de la mesa",
+              "parrafos": [
+                "vLLM no aparta el lugar de cada conversación completo: le da **bloques** pequeños conforme escribe ([[pagedattention|PagedAttention]]). Así caben más, pero a veces se acaban a media respuesta.",
+                "Entonces saca a la última que entró ([[preemption|preemption]]) y, cuando haya lugar, **vuelve a leer** su prompt con lo que ya había escrito ({vllm_recompute_v}). Quien la sufre ve su respuesta congelarse unos segundos.",
+                "La falla del Dojo: alguien deja `--gpu-memory-utilization {util_recortada}` para dejarle memoria a otro modelo. En una L40S quedan {kv_rec_gb_a} ({kv_rec_tok_a}), y {max_seqs} conversaciones piden {ocho_tokens}. En la Server Edition sobran: quedan {kv_rec_gb_c}."
+              ]
+            },
+            {
+              "titulo": "Una GPU que se cae: la ley de Little",
+              "parrafos": [
+                "La [[ley-de-little|ley de Little]] dice cuántas preguntas por hora aguanta un servidor: los lugares rápidos entre lo que dura una respuesta ({duracion_s}). La hora pico pide {demanda_h}.",
+                "Con la opción A, si se cae una GPU quedan {lugares_caida_a} lugares: {cap_caida_a}, menos de lo que pide el pico. Con la B, la de repuesto, quedan {lugares_caida_b}: {cap_caida_b}. Con la D, la Server Edition que queda tiene {lugares_caida_d} lugares: {cap_caida_d}, aunque su p95 sube a {p95_caida_d_turno}. Con la C no queda nadie."
+              ]
+            },
+            {
+              "titulo": "El expediente completo",
+              "parrafos": [
+                "El despacho no le manda al modelo el expediente entero: le manda unos fragmentos ([[rag|RAG]]). Un expediente completo son {expediente_min} a {expediente}, y su KV cache, {exp_kv_min} a {exp_kv}: casi la mitad de la reserva de una L40S para una sola pregunta.",
+                "Con el contexto de la ficha ({contexto_ficha}) vLLM lo rechaza antes de empezar (un error 400). Si subes el contexto a {contexto_largo}, el máximo de Qwen3 32B, entra, pero una L40S tarda {exp_tpre_l40s} en leerlo (la Server Edition, {exp_tpre_se}) y lo que llega detrás a esa GPU espera.",
+                "Y si además recortaste la memoria, vLLM **no arranca**: revisa al arrancar que quepa una conversación del contexto máximo, y es mejor que falle ahí que a media hora pico."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué el despacho compró lo que compró, aquí están.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "promesa": {
+              "titulo": "La promesa",
+              "como": "Encuentra el servidor y el balanceador con los que el TTFT p95 de la hora pico queda en {ttft_meta} o menos, con todas sus GPUs."
+            },
+            "veinte": {
+              "titulo": "{vel_meta} para cada quien",
+              "como": "Con {max_seqs} a la vez y la memoria de la herramienta, que el {umbral_pct} de las respuestas vaya a {vel_meta} o más durante {ventana_min} simulados."
+            },
+            "caida": {
+              "titulo": "Que aguante la caída",
+              "como": "En la hora pico, tira la GPU 1 de un servidor que todavía aguante las {demanda_h}."
+            },
+            "novena": {
+              "titulo": "La novena espera",
+              "como": "Haz que una pregunta espere en la fila aunque en la memoria de su GPU haya lugar: más de {max_seqs} en una misma GPU."
+            },
+            "preempt": {
+              "titulo": "Una preemption",
+              "como": "Recorta la memoria a {util_recortada} y pon a trabajar unas L40S hasta que vLLM saque una conversación a media respuesta."
+            },
+            "expediente": {
+              "titulo": "El expediente",
+              "como": "Manda un expediente completo y logra que lo lea. Primero te lo va a rechazar."
+            }
+          },
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "La opción B tiene {n_b} L40S, una de repuesto. Si el balanceador reparte por turno, ¿cumple el TTFT p95 de {ttft_meta} en la hora pico?",
+            "opciones": {
+              "si": "Sí",
+              "no": "No"
+            },
+            "respuesta": "no",
+            "explica": "Su p95 por turno es de {p95_b_turno}: lo que tarda una L40S en leer el prompt sola ({tpre_a}). Ninguna cantidad de L40S baja de ese piso con prompts de {prompt_tokens}. Por eso el despacho eligió la Server Edition, que lo lee en {tpre_c}."
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "En el piloto, el Dojo prueba **una sola** L40S, y no a la llegada del pico: a un tercio, {piloto_lam}. ¿Por qué a un tercio? Y si ahí el p95 sale arriba de {ttft_meta}, ¿quiere decir que las {n_a} L40S de la opción A no van a cumplir?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "A un tercio porque la opción A tiene {n_a} réplicas: si el balanceador reparte por turno, a cada una le toca un tercio de las preguntas. Con una sola GPU rentada se prueba lo que vivirá cada réplica, sin pagar tres.",
+              "Pero no es lo mismo que el servidor completo. A una GPU sola las preguntas le llegan al azar, y en la simulación su p95 a {piloto_lam} es de {piloto_p95}: lo mismo que las {n_a} juntas repartiendo **al azar** ({p95_a_azar}), porque repartir al azar le deja a cada GPU justo eso, llegadas al azar a un tercio. Por turno, a cada réplica le llegan más parejas, y las {n_a} juntas dan {p95_a_turno}. Así que la prueba de una réplica mide el servidor con el peor reparto: si pasa, pasa con cualquiera; si no, todavía puede pasar por turno."
+            ]
+          }
+        },
+        "vivo": {
+          "caer": "Se cae la GPU 1",
+          "regresa": "Regresa la GPU 1",
+          "no_arranca_v": "no arranca",
+          "no_arranca_m": "vLLM se niega a arrancar",
+          "sin_servicio": "sin servicio",
+          "l_p95_m": "de la simulación · promesa {meta} s · {reparto}",
+          "l_p95_m_sin": "no queda ninguna GPU",
+          "por_hora": "por hora",
+          "l_cap_m": "{lugares} lugares rápidos · el pico pide {demanda}",
+          "l_rapidas_m": "de {n} respuestas, a {v} tokens/s o más",
+          "l_fila_m": "{pre} preemptions",
+          "repartos": {
+            "azar": "al azar",
+            "turno": "por turno",
+            "menos-ocupada": "viendo la fila"
+          },
+          "frases": {
+            "bien": "**Cumple.** El p95 es de {p95} s, abajo de {meta} s, y aguanta {cap} preguntas por hora contra {demanda} del pico.",
+            "azar": "**El p95 es de {p95} s: no cumple, y es por el reparto.** Al azar, a veces caen dos preguntas en la misma GPU mientras otra está libre. Prueba «Por turno».",
+            "piso": "**El p95 es de {p95} s: no cumple, y ningún reparto lo arregla.** Esta GPU tarda {piso} s en leer el prompt aunque esté libre: ese es su piso.",
+            "p95": "**El p95 es de {p95} s: no cumple.** Con tan pocas GPUs, si dos preguntas llegan casi juntas la segunda espera a la primera.",
+            "capacidad": "**El p95 cumple, pero no alcanza:** aguanta {cap} preguntas por hora y el pico trae {demanda}.",
+            "lentas": "**Solo el {pct} % de las respuestas va a {v} tokens/s o más.** Hay más conversaciones por GPU de las que van rápido.",
+            "preempt": "**Preemption:** se acabaron los bloques del KV cache y vLLM saca conversaciones a media respuesta. Quien la sufre ve su respuesta congelarse.",
+            "sin_servicio": "**Sin servicio:** era la única GPU. Si se cae, nadie contesta.",
+            "no_arranca": "**vLLM no arranca:** una sola conversación de {contexto} tokens no cabe en los {tokens} tokens de su reserva."
+          },
+          "gpu": {
+            "titulo": "GPU {n}",
+            "no_arranca": "no arranca",
+            "caida": "caída",
+            "quieta": "sin trabajo",
+            "trabaja": "{escriben} escriben · {leen} leen · {fila} en fila",
+            "tok_s": "tokens/s cada una en este paso",
+            "preempts": "{n} preemptions",
+            "aria": "Memoria: pesos {pesos}, reserva del KV cache {reserva}, en uso {uso}, de {vram}",
+            "leyenda": "Pesos {pesos} · reserva {reserva} · en uso {uso} ({pct} %)"
+          },
+          "etiqueta": "{escriben} escriben · fila {fila} · KV {kv} %",
+          "etq_caida": "caída",
+          "etq_no": "no arranca",
+          "eventos": {
+            "inicio": "Arranca vLLM en {n} GPU(s). Cada una aparta {kv} para el KV cache ({tokens} tokens), aunque nadie pregunte todavía.",
+            "caida_ini": "La GPU 1 está caída desde el principio.",
+            "caida": "**Se cae la GPU {gpu}.** Se pierden {n} respuestas a medias; el balanceador sigue con las demás.",
+            "regresa": "Regresa la GPU {gpu}.",
+            "fila_llena": "Una pregunta espera en la fila de la GPU {gpu}: ya escriben {max} (`--max-num-seqs`), aunque en su memoria caben {caben}.",
+            "preempt": "**Preemption en la GPU {gpu}:** se acabaron los bloques del KV cache y sale la última conversación que entró. Volverá a leer su prompt desde el principio.",
+            "rechazo_contexto": "**Error 400:** «This model's maximum context length is {max} tokens. However, your prompt contains {tokens}…». El expediente ni llega a una GPU.",
+            "rechazo_caidas": "Nadie contesta: no queda ninguna GPU.",
+            "expediente_entra": "El expediente entra a la GPU {gpu}: {tokens} tokens de prompt y {kv} de KV cache para él solo.",
+            "expediente_listo": "El expediente terminó de leerse en la GPU {gpu}: {s} s hasta su primer token. Lo que llegó detrás a esa GPU esperó.",
+            "no_arranca": "**vLLM no arranca:** pide lugar para una conversación de {contexto} tokens y su reserva solo tiene {tokens}. Así falla de verdad: al arrancar, no a media hora pico."
+          },
+          "apuesta_bien": "**¡Bien!**",
+          "apuesta_mal": "**No.**"
         }
       }
     }

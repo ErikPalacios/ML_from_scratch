@@ -229,7 +229,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1e ✓ | **«El servidor de rack»** (pedido del usuario el 2026-12-03): las mismas piezas de la torre en un chasis de 4U sobre rieles, en un rack con dos PDU. Fase A (verlo); la B lo vuelve armable. | **Fases A y B hechas el 2026-12-03** (ver «El rack: lo que quedó») |
 | 1c ✓ | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | **Fases A y B hechas el 2026-12-03** (ver «La Jetson: lo que quedó»): «Córrele un modelo» y «Ármala» |
 | 2 ✓ | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | **Fases A y B hechas y publicadas el 2026-12-03** (ver «Enchúfalo: lo que quedó» y «Conéctalo: lo que quedó»). La decisión de seguir, con los criterios de abajo, queda para el usuario |
-| 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
+| 3 ✓ | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis). **Hecha y publicada el 2026-12-03** como el simulador 6 (ver «El despacho: lo que quedó») |
 | 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
 | 6 | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
@@ -491,6 +491,71 @@ La fase B de «Enchúfalo», en la misma página: un tercer botón, **«Conécta
 - **Código:** `armado.js` acepta `si` con una lista de valores y `vistaDe` ya no muestra lo de un camino que dejó de hacer falta; `equipo.js` cuenta los pasos del camino, oculta los de otros caminos, carga el motor de `armado.motor`, pasa las cifras de cada fase (`r.cifras`, `r.porFase`) a los textos y a la escena; `motor3d.js` ganó `mirar` en los intentos; el build revisa `si` con listas, acepta `ya_estan` y lista sin JavaScript solo el camino bueno. `enchufalo.js` juntó los dos cuerpos de cada breaker en una pieza y comparte con el banco los colores, las etiquetas y las chispitas. 20 pruebas nuevas en `prueba.mjs` (145) y «Conéctalo» en `check.mjs` a 375 y 1440. Llamadas de dibujo, conectado y encendido: ≈ 90.
 
 **Publicada el 2026-12-03** (main ac9619d, BUILD `3a3b584ded4d` verificado en vivo; «Conéctalo» probado en armaservidor.trueml.app a 375 y en escritorio; `check.mjs` completo: 83 de 83).
+
+### El despacho: lo que quedó (2026-12-03)
+
+La sesión que coordina las fases arrancó la fase 3. Quedó como el **simulador 6** de la galería (`/simuladores/servidor-despacho/`), en una sola parte.
+
+**La forma: uno solo, sobre el rack.** El plan pedía «el servidor del despacho completo» y «Hazle una pregunta» ya cubría la pregunta que viaja, los 2.38 s, de 1 a 8 conversaciones y el reparto, con 3 L40S fijas. Para complementar sin repetir, este simulador **elige el servidor y lo rompe**:
+
+- **El equipo es el rack del simulador 4** (las mismas piezas, fichas y vistas para «Recorrerlo»), con las GPUs de cada opción de la ficha del caso: la L40S sola del piloto, A 3 L40S, B 4 L40S, C 1 Server Edition y D 2 Server Edition. Las dos tarjetas que faltaban son copias en las ranuras 3 y 7; sin turbina, porque las dos son pasivas. Cada GPU brilla según lo que hace y lleva una etiqueta viva.
+- **«Sírvelo»**:
+  - la carga: la hora pico (llegadas al azar a la λ de la herramienta) o 8 a la vez como la prueba cerrada del Dojo, y una más;
+  - el balanceador: al azar, por turno o viendo la fila;
+  - cada GPU con quién escribe, quién lee, la fila y la memoria en tres barras (pesos, reserva del KV cache y lo que está en uso), como pidió §3;
+  - el TTFT p95 de la tanda (nunca de la animación) y lo que aguanta por hora por la ley de Little;
+  - una bitácora de lo que pasa.
+- **Las fallas de §3, todas:**
+  - el balanceador al azar (A: 4.24 contra 2.38 s);
+  - «caben, pero no van rápido» (8 a la vez en una sola GPU: 0 % a ≥ 20 tokens/s);
+  - la caída de la GPU 1 en la hora pico (A: 533 < 750 preguntas por hora; B y D: 800);
+  - el expediente completo (rechazado con 8,192 de contexto; con 40,960 entra, ≈ 10.5 GB de KV y ≈ 24 s de lectura en una L40S, y lo de atrás espera);
+  - la novena que espera con memoria libre;
+  - la preemption con la memoria recortada del Dojo (0.55);
+  - y una que salió al revisar: con la memoria recortada y el contexto de 40,960, **vLLM no arranca** (lo revisa al arrancar, como `vllm_dojo.py`).
+- **Retos**:
+  - 6 metas: «La promesa», «20 para cada quien», «Que aguante la caída», «La novena espera», «Una preemption» y «El expediente»;
+  - la apuesta: ¿B por turno cumple? No, su piso es de 2.38 s;
+  - la pregunta para otra prueba: por qué el Dojo mide una sola L40S a un tercio de la llegada, y por qué su p95 sale peor que el de las 3 por turno.
+
+**El motor (`motor/servidor.mjs`), extendido sin cambiar «Hazle una pregunta»** (sus 33 pruebas pasan igual). Lo nuevo, todo opcional:
+
+- el reparto por turno;
+- las llegadas abiertas (Poisson);
+- `tumbar`, una réplica que cae y pierde lo que tenía a medias;
+- el KV cache en bloques de 16 con `kvTokens`, portado de `vllm_dojo.py`: entra si hay bloques, y si se acaban a media respuesta sale la última que entró y vuelve a leer su prompt;
+- `maxModelLen`, que rechaza con un 400;
+- un prompt de otro largo.
+
+`datosServir()` en `tools/datos.mjs` lo saca todo de la herramienta de sizing, la ficha del despacho y los hechos del simulador. La tabla del p95 reproduce la del caso del despacho; la C al azar da 4.064 contra 4.07, porque el caso usa el prefill redondeado a 1.724 s.
+
+**Datos nuevos**, revisados en la web el 2026-12-03 (`hechos` en `content/simuladores/servidor-despacho.json`):
+
+- **Qwen3 32B**: `max_position_embeddings` 40,960 (en Qwen3-32B y en el AWQ), con 32,768 de contexto nativo y YaRN hasta 131,072, que puede empeorar los textos cortos.
+- **Las tarjetas**: la L40S (48 GB, 350 W, pasiva, dos ranuras de 4.4 × 10.5 pulgadas) y la Server Edition (96 GB, hasta 600 W, pasiva, el mismo tamaño).
+- **La tarjeta madre**: la WRX90E tiene 6 ranuras x16 y una que trabaja a x8; ASUS no dice cuántas tarjetas de dos ranuras caben. El chasis sí: 11 ranuras «pensadas para 4 GPUs de dos ranuras».
+- **vLLM 0.34**: `gpu_memory_utilization` vale **1.0** por omisión con el KV cache extensible (0.92 sin él; era 0.9 hasta la 0.20), y la preemption es por recompute.
+- **LiteLLM**: `simple-shuffle` es su reparto por omisión.
+
+**Lo que no cuadra, y la página lo dice** («Lo que es aproximado»):
+
+- No es el servidor que cotizó el despacho (un Exxact TensorEX con dos EPYC). Para la fila y la memoria solo cuentan las GPUs.
+- Las tarjetas copiadas no llevan cable de corriente en la escena.
+- La reserva de KV es la de la herramienta, con 10 % de margen; con vLLM 0.34 real sale un poco más grande.
+- El paso del motor deja ir un poco más rápido que la herramienta de sizing, que cuenta 2 rápidas por L40S. Con 8 a la vez por turno, el motor deja pasar la meta de velocidad hasta con A (3 por GPU). Por eso esa meta no separa A de B: lo que las separa son el piso de 2.38 s y la caída.
+- El expediente: la ficha dice 33,000–40,000 tokens, así que su KV da 8.65–10.49 GB; el 8.7–10.6 de §3 salía de 33,250–40,250, la nota de la ficha.
+- Una GPU caída pierde lo que tenía a medias, porque aquí el balanceador no reintenta.
+
+**Código:**
+
+- `site/servir.js` (el panel) y `site/despacho.js` (la escena). `rack.js` exporta `construir`.
+- El build acepta simuladores sobre el equipo de otro, con `escena`, `sin_armado`, `textos_de` y `hechos` propios, y agrega `servirDe()` y `htmlServir()`; sin JavaScript se leen la tabla del p95 y la de memoria y lugares.
+- 28 pruebas nuevas en `prueba.mjs` (173 en total) y «Sírvelo» en `check.mjs` a 375, 1024 oscuro, 1440, sin WebGL y sin JS.
+- Llamadas de dibujo: ≈ 190–230 (meta ≤ 250).
+
+**Costo medido** (`get_usage` al empezar el código y al cerrarlo, una sesión de Claude Code con Opus): límite de 5 horas de **31 → 38 %** antes de publicar, y semanal de todos los modelos **9 → 10 %**. Son lecturas de la cuenta entera.
+
+**Sigue:** la fase 4 (el cuarto y los simuladores de los 6 casos), en otra sesión.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

@@ -16,7 +16,7 @@ import { tarjetaWRX90 } from './wrx90.js';
 
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
-function construir(K) {
+export function construir(K) {
   const { THREE, V3, MT, std, raiz, M, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas, piezaDe, haz, cordon, cables, CONN } = K;
   const R = M.rack, C = M.chasis, U = R.u;
 

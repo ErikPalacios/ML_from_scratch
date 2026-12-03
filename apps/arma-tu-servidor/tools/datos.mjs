@@ -80,3 +80,48 @@ export function datosEnchufar(eq) {
     leccion: { pico: n(L.pico, 'leccion'), uso: n(L.uso, 'leccion'), reposo: n(L.reposo, 'leccion'), fuente_baja: n(L.fuente_baja, 'leccion'), fuente_alta: n(L.fuente_alta, 'leccion'), activas: n(L.activas, 'leccion'), breaker: n(L.breaker, 'leccion'), v: n(L.v, 'leccion') },
   };
 }
+
+// «El servidor del despacho» (simulador 6): la sección «servir» de content/simuladores/servidor-despacho.json solo
+// nombra hechos (de la ficha del despacho y los suyos) y GPUs; esto los vuelve los números que usan motor/servidor.mjs
+// y el panel (site/servir.js): por cada opción, los coeficientes del paso y la memoria de cada GPU (de la herramienta de
+// sizing de IA Privada, con su margen del 10 % o con la memoria recortada del Dojo), y la tabla del p95 de la tanda (con
+// todas las GPUs y con una caída). Lo usan el build y las pruebas. Falla si un hecho no existe.
+export function datosServir(sim, datos, despacho, { estatico, p95, REPARTOS }) {
+  const S = sim.servir;
+  const H = Object.fromEntries((sim.hechos || []).map((h) => [h.id, h]));
+  const ficha = (k) => { const id = S.ficha[k]; if (!despacho[id]) throw new Error(`servir.ficha.${k}: la ficha del despacho no tiene «${id}»`); return despacho[id]; };
+  const propio = (k) => { const id = S.hechos[k]; if (!H[id]) throw new Error(`servir.hechos.${k}: no existe el hecho «${id}»`); return numeroDe(H[id]); };
+  const exp = String(ficha('expediente').valor).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+/g).map(Number);
+  const util = propio('util_recortada');
+  const opciones = {}, tabla = {};
+  for (const o of S.opciones) {
+    const g = datos.gpus.gpus.find((x) => x.id === o.gpu);
+    if (!g) throw new Error(`servir: la GPU «${o.gpu}» no está en gpus.json`);
+    const st = (margen) => estatico({ ...sim.estado, gpu: o.gpu, ...(margen === undefined ? {} : { margen }) }, datos);
+    const e = st(), v = e.sizing;
+    const rec = st(1 - util).sizing;
+    const kv = (x) => Math.max(0, x.util - x.W - x.prog * 1e9);              // la reserva del KV cache, en bytes
+    opciones[o.id] = {
+      id: o.id, gpu: o.gpu, nombre: g.nombre, copias: o.copias, coef: e.coef,
+      vram_gb: v.M, util_gb: v.util / 1e9, util_rec_gb: rec.util / 1e9, margen: v.f,
+      pesos_gb: v.W / 1e9, prog_gb: v.prog, kv_gb: kv(v) / 1e9, kv_rec_gb: kv(rec) / 1e9,
+      kv_tokens: Math.floor(kv(v) / v.mtok), kv_tokens_rec: Math.floor(kv(rec) / v.mtok), kv_token_b: v.mtok,
+      caben: v.bmem, rapidas: v.blat, tpre: v.tpre, tok_s_sola: e.cifras.tok_s_sola,
+    };
+  }
+  const lam = estatico({ ...sim.estado, gpu: S.opciones[0].gpu }, datos).sizing.lam;
+  for (const o of S.opciones) {
+    tabla[o.id] = {};
+    for (const [r, nombre] of Object.entries(S.repartos)) {
+      if (!REPARTOS.includes(nombre)) throw new Error(`servir.repartos: «${nombre}» no es un reparto de la tanda`);
+      tabla[o.id][r] = [o.copias, o.copias - 1].map((c) => (c > 0 ? p95({ prefill: opciones[o.id].tpre, copias: c, reparto: nombre, lam, semilla: S.semilla }) : null));
+    }
+  }
+  return {
+    opciones, p95: tabla, repartos: S.repartos, cargas: S.cargas, lam, demanda_h: lam * 3600,
+    ttft_meta: numeroDe(ficha('ttft_meta')), vel_meta: numeroDe(ficha('vel_meta')), max_seqs: numeroDe(ficha('max_seqs')),
+    contexto: { ficha: numeroDe(ficha('contexto')), largo: propio('contexto_largo') }, duracion_s: numeroDe(ficha('duracion')),
+    expediente: exp[exp.length - 1], expediente_min: exp[0], presupuesto: propio('presupuesto'), util_recortada: util, pausa: propio('pausa'),
+    inicial: S.inicial, ventana_min: S.ventana_min, umbral: S.umbral, semilla: S.semilla, respuesta: sim.estado.respuesta, prompt: sim.estado.prompt,
+  };
+}

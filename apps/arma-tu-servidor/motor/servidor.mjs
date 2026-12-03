@@ -15,20 +15,34 @@
 // Diferencias con vllm_dojo.py, a propósito y dichas: (1) los FLOPs suman la atención como la herramienta de sizing
 // (2·L·h·d por token y por token de contexto en el prefill, 4·L·h·d·contexto en cada token que se escribe), así que un
 // prompt solo tarda exactamente el TTFT de la herramienta (2.38 s en una L40S), no ≈ 2.1 s; (2) sin los 2 ms fijos por
-// paso, por la misma razón; (3) sin bloques de KV ni preemption: aquí no hacen falta, porque con ≤ 8 conversaciones de
-// 6,500 tokens el KV cache de una L40S nunca se llena (caben 12 por memoria, según la herramienta de sizing); (4) sin
+// paso, por la misma razón; (3) sin bloques de KV ni preemption, salvo que se le dé «kvTokens» (abajo): en «Hazle una
+// pregunta» no hacen falta, porque con ≤ 8 conversaciones de 6,500 tokens el KV cache de una L40S nunca se llena (caben
+// 12 por memoria, según la herramienta de sizing); (4) sin
 // prefix caching. La cola entre réplicas es la de la lección «De requisitos a hardware»: el balanceador elige una
 // réplica al llegar cada pregunta y ahí espera su turno.
 //
 // La carga: «conversaciones» personas a la vez (tú y las demás). Cada una de las demás pregunta, lee la respuesta
 // completa, hace una pausa (de 2 a 8 s al azar, supuesto del reto) y vuelve a preguntar.
-export const REPARTOS_VIVO = ['azar', 'menos-ocupada'];
+//
+// Lo que agregó «El servidor del despacho» (simulador 6); sin estas opciones todo queda exactamente como arriba:
+//   - reparto «turno» (una pregunta a cada réplica, en orden), además de al azar y a la menos ocupada;
+//   - llegadas abiertas: con «llegadas» (λ, preguntas por segundo) las preguntas llegan al azar (Poisson), como en la
+//     hora pico de la ficha, en vez de personas que esperan su respuesta;
+//   - réplicas caídas (tumbar): el balanceador ya no les manda nada y lo que tenían a medias se pierde;
+//   - la memoria del KV cache en bloques de 16 tokens, como vllm_dojo.py: con «kvTokens» (los tokens que caben en la
+//     reserva de cada réplica) una conversación entra solo si hay bloques libres, y si a media respuesta se acaban, sale
+//     la última que entró (preemption) y después vuelve a leer su prompt con lo que ya había escrito (recompute);
+//   - el contexto máximo (--max-model-len): un prompt que ya no cabe se rechaza (HTTP 400), como vLLM 0.34;
+//   - un prompt de otro tamaño para una pregunta (el expediente completo).
+export const REPARTOS_VIVO = ['azar', 'menos-ocupada', 'turno'];
+export const BLOQUE = 16;              // tokens por bloque del KV cache (los de vllm_dojo.py)
 
-export function nuevoEstado({ coef, replicas = 3, conversaciones = 1, reparto = 'menos-ocupada', presupuesto = 2048, maxSeqs = 8, pausa = [2, 8] }) {
+export function nuevoEstado({ coef, replicas = 3, conversaciones = 1, reparto = 'menos-ocupada', presupuesto = 2048, maxSeqs = 8, pausa = [2, 8], llegadas = 0, kvTokens = null, maxModelLen = null }) {
   if (!REPARTOS_VIVO.includes(reparto)) throw new Error(`reparto «${reparto}»`);
+  const bloques = kvTokens === null ? Infinity : Math.floor(kvTokens / BLOQUE);
   return {
-    t: 0, coef, reparto, presupuesto, maxSeqs, pausa, sig: 1, eventos: [], tu: null,
-    replicas: Array.from({ length: replicas }, (_, i) => ({ id: i, espera: [], corriendo: [], plan: null, fin: Infinity, ocupada: 0 })),
+    t: 0, coef, reparto, presupuesto, maxSeqs, pausa, sig: 1, eventos: [], tu: null, turno: 0, llegadas, proxLlegada: null, maxModelLen,
+    replicas: Array.from({ length: replicas }, (_, i) => ({ id: i, espera: [], corriendo: [], plan: null, fin: Infinity, ocupada: 0, caida: false, bloques, libres: bloques, preempciones: 0 })),
     // las demás personas: la primera pregunta de cada una cae al azar en el primer medio minuto
     personas: Array.from({ length: Math.max(0, conversaciones - 1) }, (_, i) => ({ id: i + 1, proxima: null })),
   };
@@ -36,43 +50,90 @@ export function nuevoEstado({ coef, replicas = 3, conversaciones = 1, reparto = 
 
 const prefillPendiente = (p) => p.computados < p.prompt;
 export const pendientes = (r) => r.espera.length + r.corriendo.filter(prefillPendiente).length;
-const contexto = (p) => (prefillPendiente(p) ? p.computados : p.prompt + p.escritos);
+// lo que hay en el KV cache: lo leído mientras lee; después, el prompt y lo escrito (lo escrito antes de una preemption
+// ya va dentro del prompt que se volvió a leer)
+const contexto = (p) => (prefillPendiente(p) ? p.computados : p.prompt + p.escritos - (p.reescritos || 0));
+const bloquesPara = (tokens) => Math.ceil(tokens / BLOQUE);
 
 function elegir(e, rng) {
-  if (e.reparto === 'azar') return e.replicas[rng.randrange(e.replicas.length)];
+  const vivas = e.replicas.filter((r) => !r.caida);
+  if (!vivas.length) return null;
+  if (e.reparto === 'azar') return vivas[rng.randrange(vivas.length)];
+  if (e.reparto === 'turno') { const r = vivas[e.turno % vivas.length]; e.turno++; return r; }
   // la menos ocupada: la que tiene menos prompts por leer; en empate, la que tiene menos conversaciones; luego la primera
-  let mejor = e.replicas[0];
-  for (const r of e.replicas.slice(1)) {
+  let mejor = vivas[0];
+  for (const r of vivas.slice(1)) {
     const a = [pendientes(r), r.corriendo.length], b = [pendientes(mejor), mejor.corriendo.length];
     if (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) mejor = r;
   }
   return mejor;
 }
 
-function llega(e, rng, persona) {
-  const r = elegir(e, rng);
-  const p = { id: e.sig++, persona, replica: r.id, llegada: e.t, prompt: e.coef.Np, computados: 0, escritos: 0, objetivo: e.coef.No, admitida: null, primer: null, fin: null };
+function terminoPersona(e, rng, p) {
+  const per = e.personas.find((x) => x.id === p.persona);
+  if (per) per.proxima = e.t + rng.uniform(e.pausa[0], e.pausa[1]);
+}
+
+function llega(e, rng, persona, prompt = e.coef.Np) {
+  const nueva = (extra) => ({ id: e.sig++, persona, replica: null, llegada: e.t, prompt, base: prompt, computados: 0, escritos: 0, objetivo: e.coef.No, admitida: null, primer: null, fin: null, ...extra });
+  // un prompt que ya no cabe en el contexto se rechaza antes de llegar a una réplica (vLLM contesta 400); sin réplicas
+  // vivas, nadie contesta
+  const porque = e.maxModelLen && prompt >= e.maxModelLen ? 'contexto' : null;
+  const r = porque ? null : elegir(e, rng);
+  if (!r) {
+    const p = nueva({ fin: e.t, rechazo: porque || 'caidas' });
+    e.eventos.push({ tipo: 'rechazo', t: e.t, id: p.id, porque: p.rechazo, prompt, tu: persona === 0 });
+    terminoPersona(e, rng, p);
+    return p;
+  }
+  const p = nueva({ replica: r.id });
   r.espera.push(p);
   e.eventos.push({ tipo: 'llega', t: e.t, id: p.id, replica: r.id, tu: persona === 0 });
   programar(e, r);
   return p;
 }
 
+// Sale una conversación del batch por falta de bloques (preemption con recompute, como vLLM): suelta su memoria, vuelve
+// al principio de la fila y, cuando entre otra vez, lee de nuevo su prompt con lo que ya había escrito.
+function desalojar(e, r, p) {
+  r.libres += p.bloques || 0; p.bloques = 0;
+  p.prompt = p.base + p.escritos; p.reescritos = p.escritos; p.computados = 0;
+  p.preempciones = (p.preempciones || 0) + 1; r.preempciones++;
+  r.espera.unshift(p);
+  e.eventos.push({ tipo: 'preempt', t: e.t, id: p.id, replica: r.id, tu: p.persona === 0 });
+}
+
 function planear(e, r) {
   let presupuesto = e.presupuesto;
   const plan = [];
-  for (const p of r.corriendo) {
-    if (presupuesto <= 0) break;
+  for (let i = 0; i < r.corriendo.length && presupuesto > 0;) {
+    const p = r.corriendo[i];
     const falta = p.prompt - p.computados;
     const n = falta <= 0 ? 1 : Math.min(falta, presupuesto);
+    // los bloques que le faltan para este paso; si no hay, sale la última que entró (puede ser ella misma)
+    const necesita = bloquesPara(contexto(p) + n) - (p.bloques || 0);
+    let fuera = false;
+    while (necesita > r.libres) {
+      const v = r.corriendo.pop();
+      plan.splice(0, plan.length, ...plan.filter(([q]) => q !== v));
+      desalojar(e, r, v);
+      if (v === p) { fuera = true; break; }
+    }
+    if (fuera) continue;
+    if (necesita > 0) { r.libres -= necesita; p.bloques = (p.bloques || 0) + necesita; }
     plan.push([p, n]);
     presupuesto -= n;
+    i++;
   }
   while (r.espera.length && presupuesto > 0 && r.corriendo.length < e.maxSeqs) {
-    const p = r.espera.shift();
-    p.admitida = e.t;
-    r.corriendo.push(p);
+    const p = r.espera[0];
     const n = Math.min(p.prompt - p.computados, presupuesto);
+    const necesita = bloquesPara(p.computados + n);
+    if (necesita > r.libres) break;                       // no hay memoria: espera en la fila aunque haya lugar
+    r.espera.shift();
+    if (p.admitida === null) p.admitida = e.t;
+    r.libres -= necesita; p.bloques = necesita;
+    r.corriendo.push(p);
     plan.push([p, n]);
     presupuesto -= n;
   }
@@ -92,8 +153,9 @@ export function duracion(coef, plan) {
 }
 
 function programar(e, r) {
-  if (r.plan || (!r.espera.length && !r.corriendo.length)) return;
+  if (r.caida || r.plan || (!r.espera.length && !r.corriendo.length)) return;
   r.plan = planear(e, r);
+  if (!r.plan.length) { r.plan = null; return; }
   r.inicio = e.t;
   r.fin = e.t + duracion(e.coef, r.plan);
 }
@@ -112,9 +174,9 @@ function aplicar(e, r, rng) {
     if (p.escritos >= p.objetivo) {
       p.fin = e.t;
       r.corriendo.splice(r.corriendo.indexOf(p), 1);
+      r.libres += p.bloques || 0; p.bloques = 0;
       e.eventos.push({ tipo: 'fin', t: e.t, id: p.id, replica: r.id, tu: p.persona === 0 });
-      const per = e.personas.find((x) => x.id === p.persona);
-      if (per) per.proxima = e.t + rng.uniform(e.pausa[0], e.pausa[1]);
+      terminoPersona(e, rng, p);
     }
   }
   programar(e, r);
@@ -122,27 +184,52 @@ function aplicar(e, r, rng) {
 
 export function paso(e, dt, rng) {
   for (const per of e.personas) if (per.proxima === null) per.proxima = e.t + rng.uniform(0, 30);
+  if (e.llegadas > 0 && e.proxLlegada === null) e.proxLlegada = e.t + rng.expovariate(e.llegadas);
   const hasta = e.t + dt;
   for (;;) {
     let r = null, tr = Infinity;
     for (const x of e.replicas) if (x.fin < tr) { tr = x.fin; r = x; }
     let per = null, tp = Infinity;
     for (const x of e.personas) if (x.proxima !== Infinity && x.proxima < tp) { tp = x.proxima; per = x; }
-    const tn = Math.min(tr, tp);
+    const ta = e.llegadas > 0 ? e.proxLlegada : Infinity;
+    const tn = Math.min(tr, tp, ta);
     if (tn > hasta) break;
     e.t = tn;
-    if (tp <= tr) { per.proxima = Infinity; llega(e, rng, per.id); }
+    if (ta <= tr && ta <= tp) { llega(e, rng, null); e.proxLlegada = e.t + rng.expovariate(e.llegadas); }
+    else if (tp <= tr) { per.proxima = Infinity; llega(e, rng, per.id); }
     else aplicar(e, r, rng);
   }
   e.t = hasta;
   return e;
 }
 
+// Se cae una réplica (o regresa). Lo que tenía a medias se pierde: quien preguntó recibe un error (aquí el balanceador
+// no reintenta) y las preguntas nuevas van a las demás.
+export function tumbar(e, i, caida = true, rng = null) {
+  const r = e.replicas[i];
+  if (r.caida === caida) return;
+  r.caida = caida;
+  if (!caida) { e.eventos.push({ tipo: 'regresa', t: e.t, replica: i }); return; }
+  const perdidas = [...r.espera, ...r.corriendo];
+  for (const p of perdidas) {
+    p.fin = e.t; p.perdida = true; p.bloques = 0;
+    e.eventos.push({ tipo: 'perdida', t: e.t, id: p.id, replica: i, tu: p.persona === 0 });
+    if (rng) terminoPersona(e, rng, p);
+  }
+  r.espera = []; r.corriendo = []; r.plan = null; r.fin = Infinity; r.libres = r.bloques;
+  e.eventos.push({ tipo: 'caida', t: e.t, replica: i, perdidas: perdidas.length });
+}
+
+// La memoria del KV cache de una réplica en este instante: bloques en uso, el total (Infinity = sin límite) y tokens.
+export function memoria(r) {
+  return { total: r.bloques, usados: r.bloques - r.libres, tokens: (r.bloques - r.libres) * BLOQUE };
+}
+
 // Un minuto sin mirar: la carga queda andando antes de que llegue tu pregunta.
 export function calentar(e, rng, segundos = 60) { paso(e, segundos, rng); e.eventos.length = 0; return e; }
 
-// Tu pregunta: llega ahora y la sigue la pantalla (persona 0).
-export function preguntar(e, rng) { e.tu = llega(e, rng, 0); return e.tu; }
+// Tu pregunta: llega ahora y la sigue la pantalla (persona 0). Con «prompt», un prompt de otro tamaño (el expediente).
+export function preguntar(e, rng, prompt) { e.tu = llega(e, rng, 0, prompt); return e.tu; }
 
 // Lo que la telemetría lee de tu pregunta en este instante.
 export function lecturaTu(e) {

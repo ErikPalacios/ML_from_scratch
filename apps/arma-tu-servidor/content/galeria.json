@@ -23,7 +23,7 @@
     },
     {
       "id": "servidor-despacho",
-      "hecho": false
+      "hecho": true
     },
     {
       "id": "el-cuarto",
