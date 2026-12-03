@@ -23,6 +23,7 @@
   --sheet-sh: 0 1px 0 rgba(14,21,48,.06), 0 0 0 1px rgba(14,21,48,.05), 0 24px 48px -32px rgba(14,21,48,.28);
   --blk: #F6F7FC;
   --tm-dock-x: 16px;
+  --mm-fino-k: 11%; --mm-grueso-k: 25%;      /* la hoja milimétrica del fondo de las escenas */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -32,6 +33,7 @@
     --st-datos: #FFC857; --st-datos-soft: #33280F; --st-modelo: #FF8A5C; --st-modelo-soft: #3A1E14; --st-api: #5BE0B5; --st-api-soft: #0F3B30;
     --card-sh: 0 0 0 1px #232C52; --sheet-sh: 0 0 0 1px #1E2750, 0 24px 48px -28px rgba(0,0,0,.7);
     --blk: #18214A;
+    --mm-fino-k: 8%; --mm-grueso-k: 19%;
   }
 }
 :root[data-theme="dark"] {
@@ -41,6 +43,7 @@
   --st-datos: #FFC857; --st-datos-soft: #33280F; --st-modelo: #FF8A5C; --st-modelo-soft: #3A1E14; --st-api: #5BE0B5; --st-api-soft: #0F3B30;
   --card-sh: 0 0 0 1px #232C52; --sheet-sh: 0 0 0 1px #1E2750, 0 24px 48px -28px rgba(0,0,0,.7);
   --blk: #18214A;
+  --mm-fino-k: 8%; --mm-grueso-k: 19%;
 }
 
 /* ================================================================ base */
@@ -121,8 +124,18 @@ details.tarjeta:not([open]) { gap: 0; }
 
 /* ================================================================ el escenario */
 .escenario { margin: 0; background: var(--surface); border-radius: 22px; box-shadow: var(--sheet-sh); padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* el fondo de las escenas: hoja milimétrica (líneas finas cada 8 px y gruesas cada 40, centradas), con las orillas
+   un poco más oscuras para que la pieza resalte; en modo oscuro queda como un plano azul */
 .escenario__lienzo { position: relative; border-radius: 16px; overflow: hidden; min-width: 0;
-  background: radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--accent) 9%, var(--surface-2)), var(--surface-2) 60%); }
+  --mm-fino: color-mix(in srgb, var(--accent) var(--mm-fino-k), transparent);
+  --mm-grueso: color-mix(in srgb, var(--accent) var(--mm-grueso-k), transparent);
+  background-color: var(--surface-2);
+  background-image:
+    radial-gradient(ellipse 75% 70% at 50% 48%, transparent 50%, color-mix(in srgb, var(--tm-bg) 85%, transparent) 100%),
+    linear-gradient(var(--mm-grueso) 1px, transparent 1px), linear-gradient(90deg, var(--mm-grueso) 1px, transparent 1px),
+    linear-gradient(var(--mm-fino) 1px, transparent 1px), linear-gradient(90deg, var(--mm-fino) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  background-position: center; }
 .escenario__lienzo.con-3d { aspect-ratio: 1 / 1; max-height: 74vh; width: 100%; }
 @media (min-width: 640px) { .escenario__lienzo.con-3d { aspect-ratio: 4 / 3; } }
 @media (min-width: 1000px) { .escenario__lienzo.con-3d { aspect-ratio: 16 / 9; } }
