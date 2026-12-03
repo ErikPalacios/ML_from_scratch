@@ -763,6 +763,12 @@ La sesión que coordina las fases arrancó la fase 7. Quedaron **dos simuladores
 
 **Pruebas:** 23 nuevas en `prueba.mjs` (280 en total) y `--solo workstation` / `--solo escala` en `check.mjs` (las dos páginas a 375, 1024 oscuro, 1440 y sin WebGL, cada meta de punta a punta, y sin JavaScript sin marcadores sueltos).
 
+**Costo medido** (`get_usage`, una sesión de Claude Code con Opus; lecturas de la cuenta entera): límite de 5 horas **22 → 35 %** y semanal de todos los modelos **15 → 17 %**, de la primera lectura a la publicación. La verificación de datos la hizo un subagente en paralelo.
+
+**Publicada el 2026-12-03** (main 3734ac3, BUILD `6034ba205656` verificado en vivo en `/sw.js`). En armaservidor.trueml.app la galería enlaza los dos en los lugares 6 y 12; la workstation corre con TP por la ranura x4 (1.89 s, 1.00 s de cable) y la escala tumba una GPU con TP=8 y cambia de generación, sin errores, a 375 y en escritorio. `check.mjs` completo, 194 de 194.
+
+**Lo que no se hizo:** nada de la fase. Ideas para después: «Ármala» de la workstation (la tercera tarjeta, el circuito dedicado) y una prueba publicada de dos RTX 5090 pegadas si aparece. Sigue la fase 8 (inglés y revisión final de hechos).
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
