@@ -348,6 +348,8 @@ El usuario pidió «vamos con el servidor de rack… que revise como se hizo el 
 - **La escena**: vistas (por dentro, el rack, frente, tarjeta, atrás, las PDU), la tapa, los cables, el despiece (cada pieza sale por donde se cambia) y **sacarlo sobre sus rieles** (los cables de adentro van con el servidor; los de afuera se sueltan). 24 piezas y 16 cables (113 hilos); ≈ 230 llamadas de dibujo.
 - **Aproximado y dicho:** dónde va cada pieza dentro del chasis (su manual pesa más de 10 MB y no se pudo leer), la orientación del disipador, la PDU recortada, el fondo del rack, los 2 conectores de ventilador que la torre no usa y que los agujeros de la ASUS coincidan con el chasis.
 
+**Publicada el 2026-12-03** (main e99d809, BUILD `ef4187559330` verificado en vivo). En el mismo deploy, `tema.js` recarga una vez cuando el service worker nuevo toma el control: la primera visita después de un deploy traía la página nueva con los scripts viejos de la caché.
+
 **Sigue (fase B, «Ármalo»):** ver la nota de entrega `rack-fase-b.md` en la carpeta de notas de la sesión.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
