@@ -22,6 +22,10 @@
       "hecho": true
     },
     {
+      "id": "workstation",
+      "hecho": true
+    },
+    {
       "id": "servidor-de-rack",
       "hecho": true
     },
@@ -41,6 +45,10 @@
       "id": "casos",
       "hecho": true,
       "ruta": "/casos/"
+    },
+    {
+      "id": "la-escala",
+      "hecho": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "nota": "Caso «Fábrica» de «Los 6 casos»: el rack con dos L4 (el 9B) o dos L40S (el 27B), los 30 técnicos de la planta, y lo que la descarta: la Jetson AGX Thor y el gabinete caliente de la línea. Los textos, en simuladores.caso-fabrica.",
   "id": "caso-fabrica",
-  "num": 10,
+  "num": 11,
   "caso": "fabrica",
   "orden": 3,
   "gratis": true,

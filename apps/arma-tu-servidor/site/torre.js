@@ -14,7 +14,7 @@ import { tarjetaWRX90 } from './wrx90.js';
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 export const crearTorre = crear;
 
-function construir(K) {
+export function construir(K) {
   const { THREE, V3, MT, std, raiz, M, PINES, caja, cil, copias, placa, ventilador, conector, pieza, piezas, piezaDe, haz, cordon, CONN } = K;
   const marcarTocable = () => {};          // el motor vuelve tocable todo lo que se ve
   // ================================================================= el gabinete

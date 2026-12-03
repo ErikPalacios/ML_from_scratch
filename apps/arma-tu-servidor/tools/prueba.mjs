@@ -6,7 +6,10 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja } from './datos.mjs';
+import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, hechosDe } from './datos.mjs';
+import * as WS from '../motor/workstation.mjs';
+import * as ES from '../motor/escala.mjs';
+import { memoria as memPar, tiempos as tiemposPar } from '../motor/paralelo.mjs';
 import * as CJ from '../motor/caja.mjs';
 import * as CU from '../motor/cuarto.mjs';
 import * as EL from '../motor/electrico.mjs';
@@ -571,6 +574,68 @@ console.log('«Tu compu» y «La caja de memoria unificada» (motor/caja.mjs con
   const q2 = u({ formato: 'q2k' }), q4 = u({ formato: 'q4km' });
   ok(U.formatos.q2k.basura && q2.escribir.tok_s > q4.escribir.tok_s && q2.escribir.tok_s / q4.escribir.tok_s < U.formatos.q4km.bits / U.formatos.q2k.bits, `Q2_K escribe apenas más rápido (${f(q2.escribir.tok_s, 1)} contra ${f(q4.escribir.tok_s, 1)}), mucho menos de lo que pesa menos, y el Dojo le da 0/12 (meta «Q2 no es la salida»)`);
   for (const [id, x] of Object.entries(U.equipos)) { const r = u({ equipo: id }); ok(!r.escribir || r.escribir.tok_s <= r.escribir.techo, `${id}: el 32B escribe abajo de su techo`); }
+}
+
+console.log('«La workstation» (motor/workstation.mjs, las calculadoras de «Varias GPUs» y los hechos de la torre)');
+{
+  const sim = simuladores.find((x) => x.id === 'workstation');
+  const otros = hechosDe(sim, equipos, simuladores, { casos: casos.hechos });
+  const D = datosTaller(sim, equipos.torre, datos, otros);
+  const H = Object.fromEntries([...equipos.torre.hechos, ...otros, ...sim.hechos].map((h) => [h.id, h]));
+  const b = (o) => ({ ...D.inicial, ...o });
+  // 1. las calculadoras de la lección dan lo que dice la lección (Qwen3 32B en L40S: 10, 29, 7.86 GB, 0.25 s)
+  const m32 = D.modelos.qwen32, l40 = datos.gpus.gpus.find((g) => g.id === 'l40s');
+  const g40 = { vram: l40.vram_gb, bw: l40.ancho_banda_gbs, F: l40.fp16_tflops_denso };
+  ok(memPar(D, m32, g40, 1).caben === 10 && memPar(D, m32, g40, 2).caben === 29 && memPar(D, D.modelos.llama70, g40, 2).caben === 15, 'las calculadoras de «Varias GPUs»: Qwen3 32B cabe con 10 conversaciones en una L40S y 29 en dos con TP; Llama 3.3 70B, 15 en dos (la lección)');
+  const t2 = tiemposPar(D, m32, g40, { n: 2, b: 1, T: D.prompt, enl: D.enlaces.g4x16 });
+  ok(cerca(t2.bytes_prefill / 1e9, 7.86, 0.01) && cerca(t2.cable_s, 0.25, 0.005) && cerca(t2.prefill_s, 1.34, 0.01), `TP=2 en dos L40S por PCIe 4.0 x16: cruzan ${f(t2.bytes_prefill / 1e9, 2)} GB en ${f(t2.cable_s, 3)} s y el prefill tarda ${f(t2.prefill_s, 2)} s (la lección: 7.86 GB, 0.25 s, 1.34 s)`);
+  // 2. el cable con cada ranura: 0.25 s en Gen4 x16, ≈ 1 s en Gen4 x4 y ≈ 2 s en Gen3 x4 (el plan)
+  const cab = (e) => WS.correr(D, b({ modo: 'tp', enlace: e })).mejor.cable_s;
+  ok(cerca(cab('g4x16'), 0.25, 0.01) && cerca(cab('g4x4'), 1, 0.02) && cerca(cab('g3x4'), 2, 0.03) && cab('g5x16') < cab('g4x16'), `el cable de TP=2 con el prompt del despacho: Gen5 x16 ${f(cab('g5x16'), 2)}, Gen4 x16 ${f(cab('g4x16'), 2)}, Gen4 x4 ${f(cab('g4x4'), 2)} y Gen3 x4 ${f(cab('g3x4'), 2)} s (meta «La ranura x4»)`);
+  // 3. réplicas contra TP=2 en las Max-Q: TP lee más rápido y deja más lugar; réplicas no cruzan nada
+  const rep = WS.correr(D, b({ modo: 'replicas' })), tp = WS.correr(D, b({ modo: 'tp' }));
+  ok(tp.mejor.prefill_s < rep.mejor.prefill_s && tp.caben > rep.caben && rep.mejor.cable_s === 0 && tp.mejor.cable_s > 0, `réplicas contra TP=2 con dos Max-Q: lee en ${f(rep.mejor.prefill_s, 2)} contra ${f(tp.mejor.prefill_s, 2)} s; caben ${rep.caben} contra ${tp.caben} (meta «Réplicas contra tensor parallel»)`);
+  ok(D.tarjetas.maxq.F_estimado && cerca(D.tarjetas.maxq.F, datos.gpus.gpus.find((g) => g.id === 'rtx-pro-6000-blackwell').fp16_tflops_denso * numeroDe(H.maxq_tops) / numeroDe(H.ws_tops), 1e-9), `la Max-Q: ${f(D.tarjetas.maxq.F, 1)} TFLOPS estimados con la razón de sus FP4 TOPS`);
+  // 4. TP=3 no arranca: 64 cabezas; tres réplicas sí
+  const r3 = WS.reparto(D, b({ gpus: 3, modo: 'tp' }));
+  ok(!r3.arranca.ok && r3.arranca.porque === 'cabezas' && r3.mem.cabezas === numeroDe(H.qwen3_cabezas) && WS.reparto(D, b({ gpus: 3, modo: 'replicas' })).arranca.ok && /divisible by tensor parallel size \(3\)/.test(H.vllm_tp3.valor), `TP=3 no arranca (${r3.mem.cabezas} cabezas, el error de vLLM); tres réplicas sí (meta «Tensor parallel de 3»)`);
+  // 5. el 70B no cabe en una 5090 y en dos con TP sí
+  ok(!WS.reparto(D, b({ tarjeta: 'rtx5090', modelo: 'llama70', gpus: 2, modo: 'replicas' })).arranca.ok && WS.reparto(D, b({ tarjeta: 'rtx5090', modelo: 'llama70', gpus: 2, modo: 'tp' })).arranca.ok, 'Llama 3.3 70B: con réplicas no cabe en una RTX 5090; con TP=2, sí');
+  // 6. el calor: turbinas pegadas bien; ventiladores pegados, la de arriba frena y la de abajo no; con TP frena toda la copia
+  const cal = (t, g, p) => WS.calor(D, b({ tarjeta: t, gpus: g, posicion: p })).map((c) => c.estado).join(',');
+  ok(cal('maxq', 3, 'pegadas') === 'bien,bien,bien' && cal('rtx5090', 2, 'separadas') === 'bien,bien' && cal('rtx5090', 2, 'pegadas') === 'frena,bien' && cal('rtx5090', 3, 'pegadas') === 'frena,frena,bien', 'el calor: turbinas pegadas bien (Puget, 3090); ventiladores separados bien; pegados, frena cada una que tiene otra abajo (Puget, 2080)');
+  const ap = WS.correr(D, b({ tarjeta: 'rtx5090', posicion: 'pegadas', modo: 'tp' })), apR = WS.correr(D, b({ tarjeta: 'rtx5090', posicion: 'pegadas', modo: 'replicas' })), sep = WS.correr(D, b({ tarjeta: 'rtx5090', modo: 'tp' }));
+  ok(cerca(D.frena, 1 / (1 - numeroDe(H.puget_caida) / 100), 1e-12) && ap.mejor.prefill_s > sep.mejor.prefill_s && apR.peor.prefill_s > apR.mejor.prefill_s && ap.mejor.tok_s === sep.mejor.tok_s, `pegadas: con TP la copia entera lee en ${f(ap.mejor.prefill_s, 2)} s (separadas ${f(sep.mejor.prefill_s, 2)}); con réplicas solo la de arriba (${f(apR.peor.prefill_s, 2)} contra ${f(apR.mejor.prefill_s, 2)}); escribir no cambia (meta «Pegadas»)`);
+  ok(cal('server', 1, 'separadas') === 'apaga' && !WS.correr(D, b({ tarjeta: 'server' })).ok, 'la Server Edition en la torre se apaga: no hay copia viva (meta «Una pasiva en una torre»)');
+  // 7. la luz: con una tarjeta se enchufa; con dos 5090, rompe la regla del 80 % sin botarse; dedicado, en regla
+  const lz = (t, g, o = {}) => WS.luz(D, b({ tarjeta: t, gpus: g, ...o }));
+  ok(lz('rtx5090', 1).veredicto === 'se_enchufa' && lz('rtx5090', 2).veredicto === 'electricista' && !Number.isFinite(lz('rtx5090', 2).disparo.medio) && lz('rtx5090', 2, { circuito: 'dedicado' }).veredicto === 'se_enchufa', `dos RTX 5090: ${f(lz('rtx5090', 2).amp, 1)} A, el ${f(lz('rtx5090', 2).pct, 0)} % de ${D.circuitos.pared.breaker} A: no se bota, pero pasa de ${f(lz('rtx5090', 2).limite_regla_a, 1)} A (meta «Llama al electricista»); en un circuito de 20 A, en regla`);
+  ok(lz('maxq', 2).veredicto === 'se_enchufa' && lz('maxq', 2).torre_w === equipos.torre.energia.reduce((a, e) => a + numeroDe(H[e.hecho]) * (e.cuantas || 1), 0), `dos Max-Q (las de la torre) se enchufan: ${lz('maxq', 2).torre_w} W, lo mismo que el presupuesto de energía de la torre`);
+  const mi = lz('maxq', 2, { microondas: true });
+  ok(mi.micro_w === numeroDe(H.microondas_w) && Number.isFinite(mi.disparo.medio) && mi.disparo.min < mi.disparo.medio && mi.disparo.medio < mi.disparo.max && !lz('maxq', 2, { microondas: true, circuito: 'dedicado' }).micro_w, `con el microondas (${mi.micro_w} W) en el contacto: ${f(mi.amp, 1)} A, el ${f(mi.pct, 0)} %: se bota entre ${f(mi.disparo.min, 0)} y ${f(mi.disparo.max, 0)} s; en el circuito dedicado ni se entera (meta «El microondas»)`);
+  ok(sim.hechos.every((h) => h.fuente && /2026-12-03/.test(h.nota || '')), `los ${sim.hechos.length} hechos nuevos de la workstation tienen su fuente y su fecha`);
+}
+
+console.log('«La escala» (motor/escala.mjs: el HGX en el cuarto, el radio de la falla y el NVL72)');
+{
+  const sim = simuladores.find((x) => x.id === 'la-escala'), sc = simuladores.find((x) => x.id === 'el-cuarto');
+  const otros = [...hechosDe(sim, equipos, simuladores, {}), ...sc.hechos];
+  const D = datosEscala(sim, datos, otros, datosCuarto(sc, equipos.enchufalo, EL));
+  const h = ES.hgx(D);
+  // 1. el HGX en el cuarto: 68 A y 4.1 toneladas (la lección «El cuarto»)
+  ok(cerca(h.amp, 68, 0.5) && cerca(h.toneladas, 4.1, 0.05) && cerca(h.pide, 86, 0.6), `el HGX B200 (${f(h.P / 1000, 1)} kW) en el cuarto: ${f(h.amp, 1)} A a 220 V, ${f(h.pide, 1)} A con la regla del 80 % y ${f(h.toneladas, 2)} toneladas (la lección: 68 A, 86 A, 4.1 t)`);
+  ok(Number.isFinite(h.disparo.medio) && h.pct > 100 && h.neto > 0 && h.hacen_falta > D.cuarto.minisplits.length, `repartido en los dos circuitos: ${f(h.pct, 0)} % cada uno, se botan entre ${f(h.disparo.min, 0)} y ${f(h.disparo.max, 0)} s; los minisplits no alcanzan (faltan ${f(h.neto, 0)} W; harían falta ${h.hacen_falta}) (meta «Enchúfalo»)`);
+  ok(h.s27.hi < h.a27.hi && h.a27.hi <= h.a27.lo, `sin aire el cuarto pasa de 27 °C en ${f(h.s27.hi, 1)} s; con los minisplits, en ${f(h.a27.hi, 1)} a ${f(h.a27.lo, 1)} s (meta «Sin aire»)`);
+  // 2. el radio de la falla: TP=8 pierde todo; ocho réplicas, 1/8; el 405B no baja de TP=4
+  const f8 = ES.falla(D, { modelo: 'llama70', tp: 8, caida: 5 }), f1 = ES.falla(D, { modelo: 'llama70', tp: 1, caida: 5 }), f2 = ES.falla(D, { modelo: 'llama70', tp: 2, caida: 5 });
+  ok(f8.perdida_frac === 1 && f8.caben === 0 && f1.perdida_frac === 1 / 8 && f1.vivas === 7 && f2.perdidas === 2, 'una GPU que falla: con TP=8 se cae todo; con ocho réplicas se pierde 1/8; con pares, dos GPUs (metas «Una tumba a las ocho» y «Una de ocho»)');
+  ok(ES.minimoTp(D, 'llama70') === 1 && ES.minimoTp(D, 'l405b') === 4 && ES.falla(D, { modelo: 'l405b', tp: 4, caida: 0 }).perdida_frac === 0.5, `el 70B cabe en una B200; el 405B en FP8 (${f(ES.falla(D, { modelo: 'l405b', tp: 8, caida: null }).mem.pesos_gb, 0)} GB) necesita TP=4: si falla una, se va la mitad (meta «El radio más chico del 405B»)`);
+  ok(f8.t.cable_s < f8.tPcie.cable_s / 10 && cerca(D.enlaces.nvlink, 900, 1e-9), `NVLink (${D.enlaces.nvlink} GB/s por sentido): el cable de TP=8 con el 70B es ${f(f8.t.cable_s, 3)} s contra ${f(f8.tPcie.cable_s, 2)} s por PCIe 5.0 x16 (meta «Sin NVLink»)`);
+  // 3. el NVL72 de cada generación: la del GB200 es de NVIDIA; las otras, de Lenovo; el aire con lo que pide NVIDIA por kW
+  const g2 = ES.rack(D, { gen: 'gb200' }), g3 = ES.rack(D, { gen: 'gb300' }), ru = ES.rack(D, { gen: 'rubin' });
+  ok(g2.kw === 120 && g2.oficial && !g3.oficial && !ru.oficial && g2.kw < g3.kw && g3.kw < ru.kw, `NVL72: GB200 ${g2.kw} kW (NVIDIA), GB300 ${g3.kw} y Vera Rubin ${ru.kw} kW (Lenovo; NVIDIA no las publica)`);
+  ok(cerca(g2.cfm, 120 * 157, 1e-9) && cerca(g2.caudal, (120 * 4.445) / 60, 1e-9) && g2.minisplits > 20, `el aire para un GB200 NVL72: ${f(g2.caudal, 2)} m³/s (${f(g2.cfm, 0)} CFM), cambiar el aire del cuarto cada ${f(g2.renueva_s, 1)} s, ${g2.minisplits} minisplits (meta «Las tres NVL72»)`);
+  ok(sim.hechos.every((x) => x.fuente && /2026-12-03/.test(x.nota || '')), `los ${sim.hechos.length} hechos nuevos de la escala tienen su fuente y su fecha`);
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

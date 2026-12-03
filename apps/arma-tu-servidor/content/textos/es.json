@@ -668,7 +668,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**El servidor de rack**, el simulador 6: las mismas piezas en un chasis de 4U sobre rieles, con fuentes redundantes, el aire de frente a atrás y dos PDU."
+        "texto": "**La workstation**, el simulador 6: esta misma torre sirviendo un modelo. ¿Réplicas o tensor parallel? ¿Qué pasa si pegas las tarjetas, si son pasivas o si alguien prende el microondas?"
       },
       "armado": {
         "modo": {
@@ -890,7 +890,7 @@
     },
     "servidor-de-rack": {
       "titulo": "El servidor de rack",
-      "eyebrow": "Simulador 6 · Las mismas piezas, en un rack",
+      "eyebrow": "Simulador 7 · Las mismas piezas, en un rack",
       "linea": "La misma tarjeta, el mismo CPU y las mismas dos GPUs de la torre, acostadas en un servidor de 4U sobre rieles, con dos fuentes y dos PDU.",
       "resumen": "Un servidor de rack real en 3D: un chasis de 4U sobre sus rieles, con bahías y ventiladores hot-swap, dos fuentes redundantes y cada cable hasta las dos PDU del rack, con la fuente de cada dato.",
       "aria": "Un rack de 19 pulgadas con un servidor de 4U abierto: la tarjeta madre acostada, dos GPUs paradas en sus ranuras, la pared de ventiladores, dos fuentes atrás y sus cables a dos PDU.",
@@ -2138,9 +2138,9 @@
     },
     "enchufalo": {
       "titulo": "Enchúfalo",
-      "eyebrow": "Simulador 7 · La luz que entra al servidor",
+      "eyebrow": "Simulador 8 · La luz que entra al servidor",
       "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan.",
-      "resumen": "El servidor de rack del simulador 6, enchufado en el cuarto de TI del despacho: al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según la curva real de su fabricante.",
+      "resumen": "El servidor de rack del simulador 7, enchufado en el cuarto de TI del despacho: al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según la curva real de su fabricante.",
       "aria": "El cuarto de TI del despacho en 3D: la pared con el tablero de breakers, los circuitos que salen de él, el contacto de pared de 127 V y los contactos de los circuitos A y B, lo que ya estaba enchufado en el cuarto y el rack con el servidor, sus dos fuentes y sus dos PDU.",
       "cargando": "Enchufando el servidor…",
       "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
@@ -2243,13 +2243,13 @@
         "rack": {
           "nombre": "El rack de 19 pulgadas",
           "corto": "Rack",
-          "que": "El mismo rack del simulador 6: cuatro postes con agujeros, un switch arriba, el servidor y, atrás, sus dos PDU.",
+          "que": "El mismo rack del simulador 7: cuatro postes con agujeros, un switch arriba, el servidor y, atrás, sus dos PDU.",
           "dato": "Frente de {rack_panel}; cada U mide {rack_u}."
         },
         "servidor": {
           "nombre": "El servidor de rack (cerrado)",
           "corto": "Servidor",
-          "que": "El servidor de 4U del simulador 6, con la tapa puesta. Por dentro lleva lo mismo: la tarjeta, el CPU, la RAM y dos GPUs. Aquí importa lo que pide de la pared.",
+          "que": "El servidor de 4U del simulador 7, con la tapa puesta. Por dentro lleva lo mismo: la tarjeta, el CPU, la RAM y dos GPUs. Aquí importa lo que pide de la pared.",
           "dato": "Con dos tarjetas a escoger: las Max-Q ({gpu_w} cada una, como se armó) o las Server Edition, que eligió el despacho ({gpu_server_w} cada una). El CPU pide {cpu_w}.",
           "ojo": "Con todo a fondo pide **{suma_w} W** con las Server Edition."
         },
@@ -2272,7 +2272,7 @@
           "corto": "PDU A",
           "que": "Una *PDU* es {pdu_que}. Va de pie atrás del rack, con salidas de servidor (C13) y una pantallita con los amperes. La A se enchufa al circuito A.",
           "dato": "En este cuarto: {pdu_modelo}.",
-          "ojo": "La del simulador 6 era otra: {pdu_8841}. Esa pide un circuito de 30 A ({nema_l630}); con circuitos de 20 A va una de 20 A. La clavija te dice qué circuito pide."
+          "ojo": "La del simulador 7 era otra: {pdu_8841}. Esa pide un circuito de 30 A ({nema_l630}); con circuitos de 20 A va una de 20 A. La clavija te dice qué circuito pide."
         },
         "pdu_b": {
           "nombre": "La PDU B (azul)",
@@ -2406,7 +2406,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**El servidor del despacho**, el simulador 8: lo que pasa adentro cuando ya tiene luz. La teoría completa (UPS, aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
+        "texto": "**El servidor del despacho**, el simulador 9: lo que pasa adentro cuando ya tiene luz. La teoría completa (UPS, aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
       },
       "real": {
         "titulo": "La pieza real",
@@ -2719,8 +2719,8 @@
         },
         "intentos": {
           "l630": {
-            "boton": "Prueba la PDU del simulador 6",
-            "resultado": "**No entra.** La AP8841 del simulador 6 trae otra clavija: {pdu_8841}. Las clavijas tienen forma a propósito: {nema_distintas}. La forma te dice qué circuito pide, y este es de {breaker_ab}."
+            "boton": "Prueba la PDU del simulador 7",
+            "resultado": "**No entra.** La AP8841 del simulador 7 trae otra clavija: {pdu_8841}. Las clavijas tienen forma a propósito: {nema_distintas}. La forma te dice qué circuito pide, y este es de {breaker_ab}."
           },
           "c515": {
             "boton": "Sáltate la PDU: un cable 5-15P al contacto A",
@@ -2877,7 +2877,7 @@
     },
     "servidor-despacho": {
       "titulo": "El servidor del despacho",
-      "eyebrow": "Simulador 8 · Sírvelo en la hora pico",
+      "eyebrow": "Simulador 9 · Sírvelo en la hora pico",
       "linea": "Elige con cuántas GPUs atiende el despacho, reparte las preguntas y rómpelo: una GPU que se cae, la memoria recortada, un expediente completo.",
       "resumen": "El servidor de rack con las GPUs de cada opción del despacho, sirviendo a Qwen3 32B en la hora pico: quién escribe, quién espera, la memoria de cada GPU por bloques, el p95 de una simulación aparte y lo que pasa si se cae una GPU.",
       "aria": "El servidor de rack del despacho, abierto y visto desde arriba: sus GPUs paradas en sus ranuras, cada una con un brillo y una etiqueta de lo que está haciendo.",
@@ -2893,7 +2893,7 @@
         "titulo": "Lo que es aproximado",
         "intro": "Este simulador junta piezas de varios lados. Esto es lo que no es exacto, y por qué no cambia lo que enseña:",
         "lista": [
-          "**No es el servidor que cotizó el despacho.** El despacho eligió un Exxact TensorEX de 4U con dos CPUs EPYC; aquí se usan el chasis y la tarjeta madre del simulador 6 para ver dónde van las GPUs. Para lo que mide este simulador (la fila, la memoria y la velocidad) solo cuentan las GPUs.",
+          "**No es el servidor que cotizó el despacho.** El despacho eligió un Exxact TensorEX de 4U con dos CPUs EPYC; aquí se usan el chasis y la tarjeta madre del simulador 7 para ver dónde van las GPUs. Para lo que mide este simulador (la fila, la memoria y la velocidad) solo cuentan las GPUs.",
           "**Las ranuras.** La tarjeta madre trae {madre_x8}. ASUS no publica cuántas tarjetas de dos ranuras caben; el chasis tiene {chasis_ranuras}. Aquí van en las ranuras impares, y las dos tarjetas que se agregan al rack no llevan su cable de corriente en la escena: cómo se alimentan es tema de «El servidor de rack» y de «Enchúfalo».",
           "**Las tarjetas se ven iguales.** La L40S ({l40s_ficha}) y la Server Edition ({server_ficha}) tienen la misma forma que la Max-Q del rack, pero sin turbina: son pasivas y las enfrían los ventiladores del chasis.",
           "**La memoria es la de la herramienta.** vLLM 0.34, si no le dices `--gpu-memory-utilization`, usa {vllm_util_v} de la memoria libre (el KV cache extensible). La herramienta de sizing deja {margen_pct} de margen, y aquí se usa esa: con vLLM real, la reserva sale un poco más grande.",
@@ -3236,7 +3236,7 @@
     },
     "el-cuarto": {
       "titulo": "El cuarto",
-      "eyebrow": "Simulador 9 · Pásale el fin de semana",
+      "eyebrow": "Simulador 10 · Pásale el fin de semana",
       "linea": "Deja el servidor solo de viernes a lunes: se apaga el aire del edificio, se va la luz y alguien de internet busca BMCs. ¿Llega bien al lunes?",
       "resumen": "El cuarto de TI del despacho con el servidor ya conectado a sus dos circuitos de 220 V, y lo que le falta: el UPS con su cable de señal, el aire que no se apaga el fin de semana, el sensor de temperatura y la BMC en su red. Corre el fin de semana y rómpelo.",
       "aria": "El cuarto de TI del despacho: la pared con el tablero y los contactos, dos minisplits arriba, la rejilla del aire del edificio, el rack con el servidor, el UPS en el piso y un sensor al frente del rack, cada uno con una etiqueta de lo que está pasando.",
@@ -3355,7 +3355,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Los circuitos de este cuarto se arman en [«Enchúfalo»](/simuladores/enchufalo/), con la curva de cada breaker. Los números de todo esto, con sus fórmulas, están en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/); lo que se vigila (la temperatura, el reloj de las GPUs, la batería), en [«Observabilidad»](https://ia.trueml.app/observabilidad/), y la red de gestión, en [«Seguridad»](https://ia.trueml.app/seguridad/)."
+        "texto": "Los circuitos de este cuarto se arman en [«Enchúfalo»](/simuladores/enchufalo/), con la curva de cada breaker. Los números de todo esto, con sus fórmulas, están en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/); lo que se vigila (la temperatura, el reloj de las GPUs, la batería), en [«Observabilidad»](https://ia.trueml.app/observabilidad/), y la red de gestión, en [«Seguridad»](https://ia.trueml.app/seguridad/). Y al final de la escalera, **[La escala](/simuladores/la-escala/)**: lo que este cuarto no aguanta."
       },
       "correr": {
         "modo": {
@@ -3710,7 +3710,7 @@
         "lista": [
           "**El p95 es el de la simulación del caso.** En la clínica cada expediente mide distinto (la mediana de {prompt_tokens}, el p95 de {expediente}), así que su ficha trae su propia simulación; la animación usa siempre la mediana. Con una GPU caída, la ficha solo lo calculó para D.",
           "**Falta la opción E** (cuatro L40S en dos pares con [[tensor-parallel|tensor parallel]]): este simulador no cuenta lo que tarda el cable entre las tarjetas.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6; para la fila y la memoria solo cuentan las GPUs.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 7; para la fila y la memoria solo cuentan las GPUs.",
           "**Solo resúmenes.** El borrador de la nota de egreso, más largo de escribir, no se anima aparte."
         ]
       },
@@ -3840,7 +3840,7 @@
           "**Las L4 se dibujan como las L40S.** La L4 es de una ranura y de perfil bajo; aquí se ve la misma tarjeta pasiva. Para la fila y la memoria solo cuentan sus números.",
           "**El calor es un solo escalón.** «Al gabinete caliente» baja el reloj de los núcleos a la mitad ({slowdown_v}, nvidia-smi); en la vida real el reloj sube y baja con la temperatura. El reloj de la memoria no cambia.",
           "**La Thor no se arma.** Se descarta con su hecho; su techo es el ancho de banda entre los pesos del modelo grande, sin medir.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 7."
         ]
       },
       "correr": {
@@ -3984,7 +3984,7 @@
         "lista": [
           "**La C no se arma.** Son dos servidores como B, uno de respaldo: lo mismo que B dos veces. Su costo va en las cuentas.",
           "**Las preguntas y las revisiones pesan igual.** La ficha las cuenta juntas, con prompts de {prompt_tokens}; las revisiones de documentos son más largas.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 7."
         ]
       },
       "correr": {
@@ -4106,7 +4106,7 @@
         "lista": [
           "**El p95 con el vecino es el de la simulación del caso**, hecha con D (dos Server Edition): es un modelo de lugares, no vLLM. Con C o E esa simulación no existe y la lectura lo dice.",
           "**La animación del vecino no termina.** El lote real son {vecino_n_golpe} documentos y termina; aquí sigue llegando para que se vea la fila.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 7."
         ]
       },
       "correr": {
@@ -4240,7 +4240,7 @@
           "**La transcripción es una banda de la ficha**, no una medición: la mide el piloto en su primera semana.",
           "**El resumen sale del motor**, con {lote_n} llamadas a la vez por GPU: {lote_h_l40s} en una L40S y {lote_h_se} en una Server Edition. La ficha, con la herramienta de velocidad, da casi lo mismo en la L40S y un poco menos de tiempo en la Server Edition.",
           "**Primero se transcribe todo y después se resume**, como en el plan de la ficha; sin contar la diarización.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 7."
         ]
       },
       "correr": {
@@ -5209,6 +5209,833 @@
           }
         }
       }
+    },
+    "workstation": {
+      "titulo": "La workstation",
+      "eyebrow": "Simulador 6 · Sírvele un modelo con dos GPUs",
+      "linea": "La torre de dos GPUs, ahora sirviendo un modelo: ¿[[replica|réplicas]] o [[tensor-parallel|tensor parallel]]? ¿Y cuándo hay que llamar al electricista?",
+      "resumen": "La torre de dos GPUs sirviendo un modelo: réplicas contra tensor parallel, la ranura entre las tarjetas, el calor de tarjetas pegadas o pasivas y el contacto de la pared con el microondas, con los números de las calculadoras de IA Privada y mediciones publicadas.",
+      "aria": "La torre abierta en 3D con sus GPUs, cada una con un brillo según su temperatura, el camino de los datos entre ellas y, junto a la pared, el contacto con un microondas.",
+      "cargando": "Armando la workstation en 3D…",
+      "vistas": {
+        "gpus": "GPUs",
+        "abierta": "Abierta",
+        "luz": "El contacto",
+        "madre": "Tarjeta madre",
+        "atras": "Atrás"
+      },
+      "frases": {
+        "inicio": "**Elige las tarjetas y cómo se reparte el modelo**, y oprime «Pregúntale». O toca una pieza para ver qué es."
+      },
+      "grupos": {
+        "cocina": "La cocina"
+      },
+      "piezas": {
+        "microondas": {
+          "nombre": "Un microondas",
+          "corto": "Microondas",
+          "que": "El de la cocina de la oficina, en el mismo circuito que el contacto de la torre. Lo que anuncia es lo que cocina; de la pared jala más.",
+          "dato": "Jala {microondas_w} de la pared a {volt_contacto}: {micro_a} él solo."
+        }
+      },
+      "cables": {
+        "cable_microondas": {
+          "nombre": "El cable del microondas",
+          "corto": "Cable del microondas",
+          "que": "Va al mismo contacto doble que la torre: los dos cuelgan del mismo breaker de {breaker_pared}."
+        }
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "El simulador no inventa números, pero en algunos lugares tuvo que estimar o suponer. Aquí está cada uno.",
+        "lista": [
+          "**Los TFLOPS de la Max-Q son estimados.** NVIDIA no publica su cálculo en FP16 denso: se toma el de la Workstation Edition (la misma tarjeta a 600 W) y se multiplica por la razón de sus FP4 TOPS ({maxq_tops_v} contra {ws_tops_v}). La de FP32 y la de RT dan casi lo mismo.",
+          "**El calor no es un modelo de física**: es una tabla con lo que midieron otros. Puget Systems probó cuatro RTX 2080 de ventiladores pegadas (2018) y cuatro RTX 3090 de turbina pegadas (2020). Para la RTX 5090 no hay una prueba publicada de dos pegadas: el simulador usa la de las 2080, y lo dice. Que frene la que tiene otra tarjeta abajo y no la de hasta abajo es razonamiento propio sobre esa prueba.",
+          "**Lo que pierde una tarjeta que frena** es el {puget_caida} que midió Puget en render (puro cálculo). El simulador lo aplica al cálculo del prefill y no a la lectura de la memoria del decode, como en la fábrica de «Los 6 casos».",
+          "**La tarjeta pasiva** primero frena y, si el aire no alcanza, se apaga (NVIDIA). Cuánto tarda en llegar a eso en una torre no está publicado: el simulador muestra el final.",
+          "**La luz** cuenta la torre con todo a fondo, como su presupuesto de energía (el CPU al máximo, que sirviendo un modelo casi nunca pasa), con el factor de potencia de {fp_v} de la lección. El breaker usa el medio de la banda de su curva; donde la curva no promete botarse, no se bota.",
+          "**Los tiempos** son los de la calculadora de la lección «Varias GPUs»: la eficiencia de la memoria y la del cálculo del despacho, una latencia de {alfa_us} por all-reduce (supuesta) y la comunicación sin solaparse con el cálculo (el peor caso). Con réplicas, las conversaciones se reparten parejo entre las copias.",
+          "**El camino entre las GPUs** se dibuja de una ranura al CPU y a la otra, porque en la WRX90E todas las ranuras salen del CPU. En una tarjeta de juego, el segundo slot largo suele colgar del chipset ({b650_x4})."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "**El servidor de rack**, el simulador 7: las mismas piezas en un chasis de 4U sobre rieles, con las GPUs pasivas que aquí se apagan y los ventiladores que sí las enfrían. Y al final de la escalera, **[La escala](/simuladores/la-escala/)**: ocho GPUs unidas por NVLink, donde una que falla tumba a las demás."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Sírvele",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Sírvele un modelo",
+        "l_tarjeta": "Las tarjetas",
+        "ayuda_tarjeta": "Las de la torre (Max-Q, con turbina), unas de juego (RTX 5090, con ventiladores) o las de servidor (pasivas, sin ventilador).",
+        "tarjetas": {
+          "maxq": {
+            "corto": "Max-Q · las de la torre",
+            "nombre": "RTX PRO 6000 Blackwell Max-Q",
+            "que": "La de la torre: {gpu_vram_v} GB a {gpu_w}, con una turbina que saca el aire caliente por atrás. NVIDIA la hace para poner hasta cuatro juntas."
+          },
+          "rtx5090": {
+            "corto": "RTX 5090 · de juego",
+            "nombre": "GeForce RTX 5090",
+            "que": "La de juego más grande: {vram_rtx5090} a {rtx5090_w}, con dos ventiladores que soplan a través del disipador: el aire caliente se queda dentro del gabinete."
+          },
+          "server": {
+            "corto": "Server Edition · pasiva",
+            "nombre": "RTX PRO 6000 Blackwell Server Edition",
+            "que": "La misma memoria que la Max-Q, pero para servidor: sin ventilador. El aire se lo tienen que empujar los ventiladores del chasis."
+          }
+        },
+        "l_gpus": "Cuántas",
+        "ayuda_gpus": "La torre trae dos; la tercera va en la ranura de en medio.",
+        "l_posicion": "Dónde van (con dos)",
+        "ayuda_posicion": "Separadas: en las ranuras 1 y 5, con aire entre ellas, como en la torre. Pegadas: en la 1 y la 3, una encima de otra.",
+        "posiciones": {
+          "separadas": "Separadas",
+          "pegadas": "Pegadas"
+        },
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "El del despacho (32B) o uno más grande (70B), los dos en INT4 de [[awq|AWQ]].",
+        "modelos": {
+          "qwen32": "Qwen3 32B",
+          "llama70": "Llama 3.3 70B"
+        },
+        "l_modo": "Cómo se reparte",
+        "ayuda_modo": "Réplicas: una copia completa en cada GPU. Tensor parallel: una sola copia, con cada capa partida entre todas.",
+        "modos": {
+          "replicas": "Réplicas",
+          "tp": "Tensor parallel"
+        },
+        "l_enlace": "La ranura (el camino entre las GPUs)",
+        "ayuda_enlace": "La WRX90E da PCIe 5.0 x16. Una tarjeta madre de juego suele dar x4 en su segundo slot.",
+        "enlaces": {
+          "g5x16": "PCIe 5.0 x16 · la de la torre",
+          "g4x16": "PCIe 4.0 x16",
+          "g4x4": "PCIe 4.0 x4",
+          "g3x4": "PCIe 3.0 x4"
+        },
+        "l_conversaciones": "Conversaciones a la vez",
+        "ayuda_conversaciones": "Una persona sola, o la tabla de la lección con ocho.",
+        "l_circuito": "Dónde se enchufa",
+        "ayuda_circuito": "El contacto de la pared ({breaker_pared}, {volt_contacto}, compartido con la cocina) o un [[circuito-dedicado|circuito dedicado]] de {breaker_ab} que pone el electricista.",
+        "circuitos": {
+          "pared": "Contacto de la pared",
+          "dedicado": "Circuito dedicado"
+        },
+        "preguntar": "Pregúntale",
+        "microondas": "Prende el microondas",
+        "subir_breaker": "Sube el breaker",
+        "sin_js": "Con JavaScript eliges las tarjetas, el reparto y el enchufe, y la pantalla lee y escribe. Sin JavaScript, las tablas de abajo dicen lo mismo.",
+        "lecturas": "Lo que pasa",
+        "frase_inicial": "Dos Max-Q separadas, cada una con su copia del modelo del despacho.",
+        "l": {
+          "tok_s": "Escribe",
+          "lee": "Lee tu prompt",
+          "caben": "Conversaciones que caben",
+          "circuito": "El circuito",
+          "fuente": "La fuente",
+          "cable": "De eso, el cable"
+        },
+        "l_m": {
+          "tok_s": "por persona",
+          "lee": "el [[ttft|TTFT]] sin fila",
+          "caben": "en el [[kv-cache|KV cache]]",
+          "circuito": "del breaker",
+          "fuente": "de {fuente_w}",
+          "cable": "lo que cruza el [[pcie|PCIe]]"
+        },
+        "breaker_t": "El breaker se calienta",
+        "ficha_titulo": "La tarjeta",
+        "pantalla": {
+          "titulo": "Tu monitor",
+          "tu": "Tú:",
+          "pregunta": "(el prompt del despacho, con el expediente de la consulta)",
+          "sin_js": "Elige las tarjetas y el reparto, y oprime «Pregúntale».",
+          "respuesta": "Según lo que me mandas, el contrato sí permite rescindir con treinta días de aviso por escrito. Te dejo los artículos que lo dicen y lo que conviene revisar antes de mandar la carta."
+        },
+        "tabla": {
+          "titulo": "Réplicas contra tensor parallel, con cada tarjeta",
+          "intro": "Dos GPUs separadas, una persona, el prompt de {prompt} tokens y la ranura de la torre. Cada celda: lo que tarda en leer el prompt, a cuánto escribe y cuántas conversaciones caben en todas las copias juntas.",
+          "modelo": "Modelo y reparto",
+          "no_arranca": {
+            "cabezas": "No arranca: las cabezas no se dividen",
+            "no_cabe": "No cabe en una tarjeta",
+            "sin_kv": "Cabe, pero sin lugar para conversaciones"
+          },
+          "apagada": "Se apaga por calor",
+          "lee": "lee en",
+          "caben": "caben {n}",
+          "nota": "Con réplicas, cada pregunta la lee una sola GPU; con tensor parallel la leen las dos a la vez y se pasan {tp_gb} por la ranura. Las de servidor se apagan en una torre: les falta el aire de un chasis de servidor.",
+          "cable_titulo": "El cable, con cada ranura (Qwen3 32B en tensor parallel de 2)",
+          "enlace": "Ranura",
+          "por_sentido": "Por sentido",
+          "cable": "El cable",
+          "lee_total": "Lee el prompt",
+          "cable_nota": "Cada carril de PCIe da {pcie5_carril_v} GB/s por sentido en la generación 5, {pcie4_carril_v} en la 4 y {pcie3_carril_v} en la 3. Ninguna de estas tarjetas tiene [[nvlink|NVLink]]: es un costo, no una falla.",
+          "luz_titulo": "La luz: la torre con 1 y 2 tarjetas, en el contacto de la pared",
+          "tarjeta": "Tarjetas",
+          "ded": "2 en un circuito de {breaker_ab}",
+          "luz_nota": "Con todo a fondo, como el presupuesto de energía de la torre. La regla del {regla_80} deja {limite_regla} en un contacto de {breaker_pared}: arriba de eso, llama al electricista.",
+          "hechos": [
+            "pcie5_carril",
+            "pcie4_carril",
+            "pcie3_carril",
+            "regla_80",
+            "breaker_pared",
+            "puget_apiladas",
+            "gpu_server_aire"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Réplicas: dos cocinas iguales",
+              "parrafos": [
+                "Piensa en una cocina con su recetario completo. Con **[[replica|réplicas]]** pones dos cocinas iguales, cada una con su recetario: cada pedido va a una sola cocina, y las dos trabajan sin hablarse. Así caben más pedidos a la vez, pero cada pedido no sale más rápido.",
+                "Con dos GPUs es igual: cada una guarda **el modelo entero** y atiende a sus propias personas. Con el despacho en dos Max-Q, cada una lee el prompt en {rep_lee} y en las dos juntas caben {rep_caben} conversaciones."
+              ]
+            },
+            {
+              "titulo": "Tensor parallel: dos cocineros en el mismo plato",
+              "parrafos": [
+                "Con **[[tensor-parallel|tensor parallel]]** hay una sola copia del modelo, y cada capa se parte entre las GPUs: como dos cocineros que pican la mitad de cada ingrediente del mismo plato. Una sola pregunta sale más rápido, porque cada uno hace la mitad del trabajo.",
+                "El precio: después de cada paso tienen que juntar lo que hizo cada uno. Eso es un [[all-reduce|all-reduce]], y hay dos por capa. Con el despacho en dos Max-Q, el prompt se lee en {tp_lee} en vez de {rep_lee}; de eso, {tp_cable} son puro cable. Y como el modelo no se repite, queda más memoria para conversaciones: caben {tp_caben}."
+              ]
+            },
+            {
+              "titulo": "El cable entre las GPUs: PCIe, sin NVLink",
+              "parrafos": [
+                "Las tarjetas se hablan por **[[pcie|PCIe]]**, el bus de las ranuras de la tarjeta madre. Cada ranura tiene carriles: x16 son dieciséis, x4 son cuatro. Cada generación duplica lo que da un carril por sentido: {pcie3_carril_v} GB/s en la 3, {pcie4_carril_v} en la 4 y {pcie5_carril_v} en la 5.",
+                "Al leer el prompt de {prompt} tokens con tensor parallel, cada all-reduce lleva {ar_mb} y en todo el prompt cruzan {tp_gb}. Por PCIe 4.0 x16 son {cable_g4x16}; por x4, {cable_g4x4}; por PCIe 3.0 x4, {cable_g3x4}. Escribir casi no se nota (cada token manda poquito); leer, sí.",
+                "**[[nvlink|NVLink]]** es un cable directo entre GPUs, mucho más ancho, y no lo tiene ninguna de estas tarjetas. Aparece en el último escalón, «La escala»."
+              ]
+            },
+            {
+              "titulo": "Las cabezas: por qué tensor parallel de 3 no arranca",
+              "parrafos": [
+                "Cada capa de atención tiene **cabezas**: Qwen3 32B tiene {qwen3_cabezas}. Tensor parallel reparte las cabezas entre las GPUs, así que el número de GPUs tiene que dividirlas: {divisores}… Con tres no se puede, y [[vllm|vLLM]] se niega a arrancar: {vllm_tp3}",
+                "Con tres tarjetas sí puedes poner **tres réplicas**: caben {tp3_rep_caben} conversaciones."
+              ]
+            },
+            {
+              "titulo": "El calor: turbina, ventiladores o nada",
+              "parrafos": [
+                "Una tarjeta con **turbina** (blower) jala aire y lo saca por la placa de atrás, fuera del gabinete. Por eso se pueden pegar: {puget_blower}.",
+                "Una con **ventiladores** sopla a través del disipador y deja el aire caliente dentro del gabinete. Si otra va justo encima, respira ese aire. Puget lo vio en 2018: {puget_apiladas}. Perdieron {puget_caida} de velocidad en el render.",
+                "Una **[[tarjeta-pasiva|pasiva]]** no trae ventilador: es para un servidor, cuyos ventiladores empujan el aire por sus aletas. La Server Edition necesita {gpu_server_aire}. En una torre no le llega: primero {gpu_server_frena} y luego {gpu_server_apaga}."
+              ]
+            },
+            {
+              "titulo": "El enchufe: amperes, el breaker y la regla del {regla_80}",
+              "parrafos": [
+                "Los **amperes** son cuánta corriente pasa, como cuánta agua pasa por una manguera; los watts son lo que se gasta. A {volt_contacto}, cada watt pide más amperes que a un voltaje más alto.",
+                "El **breaker** del contacto de la pared es de {breaker_pared}. Aguanta su corriente, pero una carga de horas no debe pasar del {regla_80}: {limite_regla} ({nom_210_21}). Con una Max-Q, la torre pide {a_maxq_1}; con dos RTX 5090, {a_rtx5090_2}: ya no cumple. Ahí se llama al electricista para un [[circuito-dedicado|circuito dedicado]].",
+                "Y el contacto de la pared casi nunca está solo. El microondas de la cocina jala {microondas_w}: con dos Max-Q y el microondas, el circuito llega a {micro_total_a}, el {micro_pct}, y según la curva del breaker se bota entre {micro_min} y {micro_max}. La instalación la hace un electricista certificado."
+              ]
+            }
+          ],
+          "hechos": [
+            "pcie4_carril",
+            "vllm_tp3",
+            "qwen3_cabezas",
+            "puget_blower",
+            "puget_apiladas",
+            "puget_caida",
+            "puget_porque",
+            "gpu_server_aire",
+            "gpu_server_frena",
+            "gpu_server_apaga",
+            "microondas_w",
+            "regla_80",
+            "nom_210_21",
+            "curva_qo115"
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber qué cambia de una a dos GPUs, aquí hay siete metas.",
+          "apuesta": {
+            "titulo": "La apuesta",
+            "pregunta": "Dos RTX 5090 en el contacto de la pared, a toda carga y sin nada más enchufado: ¿se bota el breaker?",
+            "opciones": [
+              "Sí, se bota",
+              "No, pero hay que llamar al electricista",
+              "No pasa nada"
+            ],
+            "respuesta": 1,
+            "explica": "No se bota: {a_rtx5090_2} son el {pct_rtx5090_2} de {breaker_pared}, y un breaker aguanta su corriente. Pero pasa de los {limite_regla} de la regla del {regla_80}, que es para cargas de horas. Llama al electricista: en un circuito dedicado de {breaker_ab} queda al {ded_rtx5090_2}."
+          },
+          "metas_titulo": "Metas",
+          "metas": {
+            "replicas_tp": {
+              "titulo": "Réplicas contra tensor parallel",
+              "como": "Con dos GPUs y el mismo modelo, pregúntale con réplicas y con tensor parallel. ¿Cuál lee más rápido? ¿En cuál caben más conversaciones?"
+            },
+            "electricista": {
+              "titulo": "De «se enchufa» a «llama al electricista»",
+              "como": "En el contacto de la pared, pon una tarjeta y luego dos. ¿Con cuáles pasas de la regla del {regla_80}?"
+            },
+            "microondas": {
+              "titulo": "Alguien prende el microondas",
+              "como": "Con dos tarjetas en el contacto de la pared, prende el microondas y espera."
+            },
+            "tp3": {
+              "titulo": "Tensor parallel de 3",
+              "como": "Pon tres GPUs en tensor parallel. ¿Por qué no arranca?"
+            },
+            "x4": {
+              "titulo": "La ranura x4",
+              "como": "Pregúntale con tensor parallel por una ranura x4. ¿Cuánto del tiempo de leer es cable?"
+            },
+            "pasiva": {
+              "titulo": "Una pasiva en una torre",
+              "como": "Pon las Server Edition en la torre. ¿Qué les falta?"
+            },
+            "apiladas": {
+              "titulo": "Pegadas",
+              "como": "Pega dos tarjetas con ventiladores. ¿Cuál frena, y qué pasa con tensor parallel y con réplicas?"
+            }
+          },
+          "pregunta": {
+            "titulo": "La pregunta para otro caso",
+            "texto": "Un amigo quiere servir Llama 3.3 70B con **cuatro RTX 5090 pegadas** en una torre de juego, enchufada en la sala de su casa. ¿Qué le dices?",
+            "ver": "Ver una respuesta",
+            "respuesta": [
+              "**El modelo:** pesa {grande_pesos} y una 5090 tiene {grande_vram}: necesita tensor parallel (con dos ya cabe, {grande_tp_caben} conversaciones). Cuatro dividen las {qwen3_cabezas} cabezas: arranca.",
+              "**El cable:** en una tarjeta madre de juego solo el primer slot va al CPU; los otros cuelgan del chipset a x4 ({b650_x4}). Cada prompt largo cruzaría el cable a paso de x4.",
+              "**El calor:** cuatro de ventiladores pegadas es justo la prueba de Puget: {puget_apiladas}, y perdieron {puget_caida}. Con tensor parallel, la más caliente frena a todas.",
+              "**La luz:** con cuatro, la torre pide {w_rtx5090_4} con todo a fondo: {a_rtx5090_4} en el contacto de {breaker_pared}, el {pct_rtx5090_4}. Ni un circuito de {breaker_ab} a {volt_contacto} lo deja en regla ({ded_rtx5090_4}). Es trabajo de electricista, o de un servidor en otro lado."
+            ]
+          }
+        },
+        "vivo": {
+          "inicio": "Elige las tarjetas y el reparto, y oprime «Pregúntale».",
+          "frase": {
+            "ok": {
+              "replicas": "**Arranca: {copias} réplicas**, cada GPU con su copia completa ({pesos}).",
+              "tp": "**Arranca: tensor parallel de {n_tp}**, una sola copia ({pesos}) partida entre las GPUs."
+            },
+            "no_arranca": {
+              "cabezas": "**No arranca:** {cabezas_n} cabezas no se dividen entre {n} GPUs.",
+              "no_cabe": "**No cabe:** el modelo pesa {pesos} y cada tarjeta tiene {vram}.",
+              "sin_kv": "**Cabe, pero no queda lugar para ninguna conversación.**"
+            },
+            "apagadas": "**Se apagaron:** sin el aire de un servidor, las pasivas no aguantan.",
+            "una_apagada": "**Una GPU se apagó** y con ella su copia.",
+            "frena_tp": "**Una GPU frena por calor**, y con tensor parallel frena toda la copia: cada capa espera a la más lenta.",
+            "frena_rep": "**Una GPU frena por calor**: solo su réplica va más lenta.",
+            "botado": "**Se botó el breaker**: la torre se apagó a media respuesta."
+          },
+          "rol_tp": "parte de la copia (TP={n})",
+          "rol_rep": "réplica {k}",
+          "gpu_t": "GPU {n}",
+          "estado": {
+            "bien": "bien",
+            "frena": "frena",
+            "apaga": "apagada",
+            "sin_luz": "sin luz"
+          },
+          "mem": {
+            "pesos": "Pesos",
+            "prog": "Programa",
+            "kv": "KV cache",
+            "no_cabe": "no cabe"
+          },
+          "calor": {
+            "turbina": {
+              "bien": "La turbina saca el aire caliente por atrás.",
+              "frena": "Se calienta.",
+              "apaga": "Se apagó.",
+              "sin_luz": "Sin luz."
+            },
+            "ventiladores": {
+              "bien": "Toma aire fresco: no tiene otra tarjeta abajo, o hay aire entre ellas.",
+              "frena": "Respira el aire caliente de la de abajo y frena su reloj.",
+              "apaga": "Se apagó.",
+              "sin_luz": "Sin luz."
+            },
+            "pasiva": {
+              "bien": "",
+              "frena": "Sin el aire de un servidor, frena.",
+              "apaga": "Sin el aire de un servidor ({gpu_server_aire_v}), frena y luego se apaga.",
+              "sin_luz": "Sin luz."
+            }
+          },
+          "tok_m": "con {b} a la vez por copia · paso de {paso} ms, {cable} ms de cable",
+          "lee_m": "{tokens} tokens; {calculo} de cálculo",
+          "lee_peor": "en la mejor copia; la que frena, {peor}",
+          "cable_m": "cruzan {gb} por {enlace}",
+          "cable_rep": "con réplicas no cruza nada: cada GPU lee sola",
+          "enlaces_corto": {
+            "g5x16": "PCIe 5.0 x16",
+            "g4x16": "PCIe 4.0 x16",
+            "g4x4": "PCIe 4.0 x4",
+            "g3x4": "PCIe 3.0 x4"
+          },
+          "caben_m": "{copias} copia(s) × {por}",
+          "sin_correr": "no arranca",
+          "sin_luz": "sin luz",
+          "luz": {
+            "se_enchufa": "se enchufa: abajo de {limite} A (la regla del {regla_80})",
+            "electricista": "pasa de {limite} A: llama al electricista",
+            "se_bota": "se bota entre {min} y {max}",
+            "botado": "se botó: {w} W en un breaker de {breaker} A"
+          },
+          "fuente_m": "{w} W con todo a fondo",
+          "fuente_mas": "{w} W con todo a fondo: más de lo que da la fuente",
+          "microondas": "Prende el microondas",
+          "microondas_ya": "El microondas está prendido",
+          "microondas_otro": "El microondas va en otro circuito",
+          "micro_otro": "El microondas está en el contacto de la cocina; la torre va en su propio circuito. **No se entera.**",
+          "micro_aguanta": "Con el microondas, el circuito lleva {a} A, el {pct} % del breaker. Su curva dice que a esa corriente puede no botarse nunca: aguanta, pero muy fuera de la regla del {regla_80}.",
+          "micro_calienta": "El circuito lleva {a} A, el {pct} % del breaker. Según su curva se bota entre {min} y {max}; aquí, a los {medio}.",
+          "estado_breaker": "se bota en {s}",
+          "estado_botado": "sin luz",
+          "micro_botado": "**Se botó el breaker** a los {medio}. La torre se apagó de golpe, con todo lo que estaba escribiendo. Sube el breaker, o mejor: un circuito dedicado.",
+          "adelantar": "×10",
+          "etq_gpu": "GPU {n} · {rol} · {estado}",
+          "etq_copia": "réplica {k}",
+          "etq_botado": "sin luz",
+          "etq_contacto": "{a} A · {pct} %",
+          "etq_micro": "microondas · {w} W",
+          "estado_error": "no arranca",
+          "error": {
+            "cabezas": "vLLM se niega a arrancar: `Total number of attention heads ({cabezas_n}) must be divisible by tensor parallel size ({n}).` Prueba con 2, o con réplicas.",
+            "no_cabe": "El modelo pesa {pesos} y cada tarjeta tiene {vram}: con réplicas no cabe. Prueba tensor parallel.",
+            "sin_kv": "Los pesos caben, pero no queda memoria para ninguna conversación.",
+            "apagadas": "Las tarjetas se apagaron por calor antes de terminar."
+          },
+          "leyendo": "Leyendo tu prompt de {tokens} tokens en una sola GPU: {s}.",
+          "leyendo_tp": "Leyendo tu prompt de {tokens} tokens entre las GPUs: {s}, de los que {cable} son el cable ({gb} por la ranura).",
+          "estado_lee": "lee · faltan {s}",
+          "estado_escribe": "{n} tokens · {tok_s} tokens/s",
+          "estado_fin": "{n} tokens · TTFT {ttft}"
+        }
+      }
+    },
+    "la-escala": {
+      "titulo": "La escala",
+      "eyebrow": "Simulador 12 · Una visita a lo grande",
+      "linea": "Un servidor de ocho GPUs en el cuarto del despacho y un rack de 72 junto a él: ¿por qué esto no cabe en una oficina?",
+      "resumen": "Una visita a la gran escala: un servidor HGX B200 en el cuarto del despacho (los amperes, los breakers y el calor), el radio de la falla con ocho GPUs unidas por NVLink, y el aire que haría falta para un rack NVL72 de cada generación.",
+      "aria": "El cuarto del despacho en 3D con un servidor de ocho GPUs abierto en el piso, cada GPU del color de su copia del modelo, y junto al cuarto un rack NVL72 mucho más alto con sus tuberías de líquido.",
+      "cargando": "Armando la visita en 3D…",
+      "vistas": {
+        "cuarto": "El cuarto",
+        "hgx": "El HGX",
+        "nvl72": "El NVL72",
+        "rack": "El rack del despacho"
+      },
+      "frases": {
+        "inicio": "**Elige una parada** de la visita, o toca una pieza para ver qué es."
+      },
+      "grupos": {
+        "escala": "La escala"
+      },
+      "piezas": {
+        "hgx": {
+          "nombre": "Un servidor HGX B200",
+          "corto": "HGX B200",
+          "que": "Ocho GPUs B200 sobre una sola placa ([[hgx|HGX]]), unidas por [[nvlink|NVLink]], en un chasis de 10U. Aquí, con las medidas del DGX B200 de NVIDIA.",
+          "dato": "{dgx_b200_w} con todo a fondo; {dgx_b200_tam}."
+        },
+        "nvl72": {
+          "nombre": "Un rack NVL72",
+          "corto": "NVL72",
+          "que": "Un rack entero que trabaja como una sola máquina: 72 GPUs y sus CPUs en bandejas de 1U, unidas por las bandejas de NVLink de en medio, enfriadas con líquido (las tuberías de atrás).",
+          "dato": "El GB200 NVL72 jala {gb200_kw} (NVIDIA)."
+        }
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Es una visita: los números son de NVIDIA y de fabricantes de servidores, y en algunos lugares hubo que suponer. Aquí está cada uno.",
+        "lista": [
+          "**El HGX en el cuarto** usa los {dgx_b200_w} del DGX B200 de NVIDIA, la misma cifra que usa la lección «El cuarto». Otros servidores HGX B200 andan cerca, pero no son iguales.",
+          "**Los dos circuitos** se cuentan con el servidor repartido parejo entre los dos, con el factor de potencia de {fp_v} de la lección y la curva del breaker de dos polos de «Enchúfalo». El calor es la banda de «El cuarto», sin contar el servidor que ya estaba.",
+          "**El radio de la falla** usa las calculadoras de la lección «Varias GPUs» con los números de la B200 de gpus.json. El 405B no está en esas calculadoras: sus medidas salen de su config.json, y el KV por conversación se escala desde el 70B con la misma cuenta. La B200 lleva {b200_vram}; NVIDIA no publica su TDP en la página del HGX (el {b200_w} de gpus.json es de Lenovo).",
+          "**Que una GPU tumbe a su copia** es lo que dicen NCCL y una bitácora real de vLLM; la documentación de vLLM no lo dice con esas palabras.",
+          "**La potencia de cada NVL72**: solo la del GB200 es de NVIDIA. La del GB300 es de Lenovo (con un pico mayor) y la de Vera Rubin, la que da Lenovo en MaxP; NVIDIA no la publica.",
+          "**El aire** es lo que NVIDIA pide por kW para sus servidores con aire: {aire_kw}. Estos racks van con líquido: la cuenta dice cuánto aire haría falta si no.",
+          "**Dónde quedan** el HGX y el rack en el cuarto, y el orden de las bandejas del NVL72, son aproximados."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Con esto se termina la escalera: de la Jetson a un rack de cientos de kW. Para lo que una empresa mediana sí compra, regresa a **[Los 6 casos](/casos/)**: ahí está la cuenta de rentar o mandar el servidor a colocation."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Visítala",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "La visita",
+        "l_parada": "La parada",
+        "ayuda_parada": "Tres paradas, de lo que cabe en un cuarto a lo que no.",
+        "paradas": {
+          "hgx": {
+            "corto": "El HGX en el cuarto",
+            "que": "Un servidor de ocho B200 en el piso del cuarto del despacho, con sus dos circuitos de {breaker_ab} a {volt_fases} y sus dos minisplits de {minisplit_grande}."
+          },
+          "falla": {
+            "corto": "El radio de la falla",
+            "que": "Las ocho GPUs del HGX, unidas por [[nvlink|NVLink]]. Reparte el modelo y tumba una."
+          },
+          "rack": {
+            "corto": "El rack de cientos de kW",
+            "que": "Un rack entero como una sola máquina. «NVL72» nombra tres generaciones: siempre hay que decir cuál."
+          }
+        },
+        "l_aire": "El aire del cuarto",
+        "ayuda_aire": "Los dos minisplits prendidos, o apagados (se fue el del edificio y nadie los prendió).",
+        "aires": {
+          "con": "Con los minisplits",
+          "sin": "Sin aire"
+        },
+        "enchufar": "Enchúfalo en A y B",
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "Uno que cabe en una B200 (el 70B en INT4) o uno que no (el 405B en [[fp8|FP8]]).",
+        "modelos": {
+          "llama70": "Llama 3.3 70B",
+          "l405b": "Llama 3.1 405B"
+        },
+        "l_tp": "Cómo se reparten las ocho",
+        "ayuda_tp": "Desde ocho réplicas hasta una sola copia en las ocho ([[tensor-parallel|tensor parallel]] de 8).",
+        "repartos": {
+          "1": "8 réplicas",
+          "2": "4 × TP=2",
+          "4": "2 × TP=4",
+          "8": "1 × TP=8"
+        },
+        "l_enlace": "El cable entre las GPUs",
+        "ayuda_enlace": "El NVLink del HGX, o lo que daría PCIe 5.0 x16 si no lo tuviera.",
+        "enlaces": {
+          "nvlink": "NVLink",
+          "pcie": "PCIe 5.0 x16"
+        },
+        "l_caida": "Falla una GPU",
+        "ayuda_caida": "Elige cuál. Con [[tensor-parallel|tensor parallel]], se cae su copia entera.",
+        "ninguna": "Ninguna",
+        "l_gen": "La generación",
+        "ayuda_gen": "Las tres se llaman «NVL72».",
+        "gens": {
+          "gb200": {
+            "corto": "GB200 · Blackwell",
+            "nombre": "GB200 NVL72 (Blackwell)"
+          },
+          "gb300": {
+            "corto": "GB300 · Blackwell Ultra",
+            "nombre": "GB300 NVL72 (Blackwell Ultra)"
+          },
+          "rubin": {
+            "corto": "Vera Rubin",
+            "nombre": "Vera Rubin NVL72"
+          }
+        },
+        "sin_js": "Con JavaScript eliges la parada y la escena cambia. Sin JavaScript, las tablas de abajo dicen lo mismo.",
+        "lecturas": "Lo que pasa",
+        "frase_inicial": "Un servidor HGX B200 en el cuarto del despacho.",
+        "l": {
+          "hgx": {
+            "kw": "Pide",
+            "amp": "Corriente",
+            "circuito": "Cada circuito",
+            "toneladas": "Calor",
+            "aire": "El aire del cuarto saca",
+            "calor": "Pasa de lo recomendado"
+          },
+          "falla": {
+            "copias": "Copias vivas",
+            "pierde": "Se pierde",
+            "caben": "Conversaciones que caben",
+            "lee": "Lee un prompt"
+          },
+          "rack": {
+            "kw": "Pide",
+            "toneladas": "Calor",
+            "caudal": "Aire que haría falta",
+            "renueva": "El aire del cuarto, cada",
+            "minisplits": "Minisplits del cuarto"
+          }
+        },
+        "l_m": {
+          "hgx": {
+            "kw": "con todo a fondo",
+            "amp": "a {volt_fases}",
+            "circuito": "del breaker",
+            "toneladas": "[[tonelada-de-refrigeracion|toneladas de refrigeración]]",
+            "aire": "sus dos minisplits",
+            "calor": "{ashrae_max}"
+          },
+          "falla": {
+            "copias": "",
+            "pierde": "",
+            "caben": "en el [[kv-cache|KV cache]]",
+            "lee": "el [[ttft|TTFT]] sin fila"
+          },
+          "rack": {
+            "kw": "",
+            "toneladas": "de refrigeración",
+            "caudal": "",
+            "renueva": "",
+            "minisplits": "de {minisplit_grande}"
+          }
+        },
+        "breaker_t": "Los breakers se calientan",
+        "pantalla": {
+          "titulo": "Qué pasa aquí",
+          "sin_js": "Elige una parada de la visita."
+        },
+        "tabla": {
+          "titulo": "La visita, en tablas",
+          "intro": "Lo mismo que la visita, para leer sin JavaScript.",
+          "hgx_titulo": "El HGX en el cuarto del despacho",
+          "hgx": [
+            "Pide {hgx_kw} con todo a fondo: a {volt_fases}, son {hgx_a}. Con la regla del {regla_80}, el breaker tendría que aguantar {hgx_pide}.",
+            "Repartido entre los dos circuitos de {breaker_ab} del cuarto, cada uno lleva {hgx_circ}, el {hgx_pct}: según su curva, se botan entre {hgx_min} y {hgx_max}.",
+            "Suelta {hgx_t} de calor. Los dos minisplits sacan {hgx_aire}: faltan {hgx_neto}. Harían falta {hgx_minisplits} como esos, y {hgx_n1} para tener uno de repuesto.",
+            "Con los minisplits prendidos, el cuarto pasa de {ashrae_max} en {hgx_27_hi} a {hgx_27_lo}; sin aire, en {hgx_s27_hi}."
+          ],
+          "falla_titulo": "El radio de la falla",
+          "falla_intro": "Las ocho B200 del HGX, con NVLink. Si falla una GPU, se cae la copia en la que estaba. Cada fila: las copias, las conversaciones que caben en todas, lo que se pierde si falla una GPU y lo que tarda una pregunta del despacho en leerse.",
+          "reparto": "Reparto",
+          "copias": "Copias",
+          "caben": "Caben",
+          "si_falla": "Si falla una",
+          "lee": "Lee",
+          "pierde": "{pct} ({gpus})",
+          "no_arranca": {
+            "cabezas": "no arranca: las cabezas no se dividen",
+            "no_cabe": "no cabe",
+            "sin_kv": "cabe, sin lugar para conversaciones"
+          },
+          "rack_titulo": "Un NVL72 de cada generación",
+          "gen": "Generación",
+          "kw": "Pide",
+          "caudal": "Aire que haría falta",
+          "minisplits": "Minisplits del cuarto",
+          "no_oficial": "(Lenovo)",
+          "rack_nota": "El aire, con lo que NVIDIA pide por kW para sus servidores con aire: {aire_kw}. Por eso estos racks van con líquido: {aire_limite}.",
+          "hechos": [
+            "dgx_b200_w",
+            "curva_qo220",
+            "aire_kw",
+            "gb200_kw",
+            "gb300_kw",
+            "rubin_kw",
+            "aire_limite",
+            "nccl_abort"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Qué es un HGX",
+              "parrafos": [
+                "Las GPUs más grandes no vienen en tarjeta. Vienen como módulos [[sxm|SXM]] que se atornillan de ocho en ocho sobre una placa que NVIDIA llama **[[hgx|HGX]]**, y esa placa va dentro de un servidor. El de NVIDIA, el DGX B200, mide {dgx_b200_tam}.",
+                "Sus fuentes: {dgx_b200_fuentes}. Ninguna se enchufa en un contacto de oficina."
+              ]
+            },
+            {
+              "titulo": "De watts a amperes: por qué no se enchufa",
+              "parrafos": [
+                "Los amperes son cuánta corriente pasa, como el agua por una manguera. Se sacan dividiendo los watts entre el voltaje y el [[factor-de-potencia|factor de potencia]]: {hgx_kw} a {volt_fases} son {hgx_a}. Y como es una carga de horas, el breaker tendría que aguantar {hgx_pide} (la regla del {regla_80}).",
+                "El cuarto del despacho tiene dos circuitos de {breaker_ab}. Aunque repartas las fuentes entre los dos, cada uno lleva {hgx_circ}: el {hgx_pct}. Se botan en {hgx_min} a {hgx_max}. Un servidor así pide un tablero propio y alimentación de tres fases; eso ya es obra."
+              ]
+            },
+            {
+              "titulo": "El calor: toneladas",
+              "parrafos": [
+                "Todo lo que jala un servidor sale como calor. Los aires acondicionados se miden en [[tonelada-de-refrigeracion|toneladas de refrigeración]]: el HGX suelta {hgx_t}.",
+                "Los dos minisplits del despacho sacan {hgx_aire}; harían falta {hgx_minisplits}, y {hgx_n1} con uno de repuesto. Con los dos prendidos, el cuarto pasa de {ashrae_max} en {hgx_27_hi}; sin aire, en {hgx_s27_hi}."
+              ]
+            },
+            {
+              "titulo": "NVLink: aquí sí",
+              "parrafos": [
+                "En la workstation, las GPUs se hablaban por [[pcie|PCIe]]. En el HGX están unidas por **[[nvlink|NVLink]]**: {nvlink} por sentido entre cualquier par, contra {pcie} de PCIe 5.0 x16, ≈ {nv_veces} veces más.",
+                "Con el 70B en tensor parallel de 8, leer la pregunta del despacho manda por el cable {r8_cable_nv} con NVLink; por PCIe serían {r8_cable_pcie}. Por eso [[tensor-parallel|tensor parallel]] con muchas GPUs vive en máquinas con NVLink."
+              ]
+            },
+            {
+              "titulo": "El radio de la falla",
+              "parrafos": [
+                "Piensa en una fila de ocho personas que se pasan cubetas: si una se enferma, la fila entera se detiene. Ocho personas con su propia cubeta: si una se enferma, las otras siete siguen.",
+                "Con [[tensor-parallel|tensor parallel]], cada capa necesita a todas las GPUs de su copia: si una falla, NCCL obliga a todas a abortar juntas ({nccl_abort}) y vLLM cae completo ({vllm_muere}). Un error como el Xid 79, {xid79}.",
+                "Con el 70B en tensor parallel de 8, una GPU que falla se lleva el {r8_pierde} de la capacidad; con ocho réplicas, el {r1_pierde}. Y fallan: Meta reportó {llama3_fallas} (entrenando, no sirviendo)."
+              ]
+            },
+            {
+              "titulo": "Cuándo no queda de otra",
+              "parrafos": [
+                "El 70B en INT4 pesa {pesos_llama70} y cabe en una B200 de {b200_vram}: puedes elegir réplicas. El 405B en FP8 pesa {pesos_l405b}: no cabe en una ni en dos. Lo mínimo es tensor parallel de {min_l405b}, así que si falla una GPU, se va al menos la mitad."
+              ]
+            },
+            {
+              "titulo": "El rack de cientos de kW",
+              "parrafos": [
+                "Un **NVL72** es un rack entero como una sola máquina: 72 GPUs unidas por NVLink. El GB200 NVL72 jala {gb200_kw}, ≈ {xhgx_gb200} veces el HGX.",
+                "Para sacar ese calor con aire, NVIDIA pide {aire_kw} por kW: {m3s_gb200}. Es como cambiar todo el aire del cuarto del despacho cada {renueva_gb200}, o poner {mini_gb200} minisplits. Y el aire tiene un techo: {aire_limite}. Estos racks van con [[enfriamiento-liquido|enfriamiento líquido]], tubos de agua que llegan a cada chip."
+              ]
+            },
+            {
+              "titulo": "Tres generaciones con el mismo nombre",
+              "parrafos": [
+                "«NVL72» no dice cuál. **GB200 NVL72** (Blackwell): {gb200_kw}, cifra de NVIDIA. **GB300 NVL72** (Blackwell Ultra): NVIDIA no publica la potencia; Lenovo dice {gb300_kw}. **Vera Rubin NVL72**: se llamaba NVL144 cuando contaba los dos chips de cada GPU; Lenovo da {rubin_kw}.",
+                "Cuando leas «un NVL72» en una noticia, pregunta de qué generación: entre la primera y la última, la potencia casi se duplica."
+              ]
+            }
+          ],
+          "hechos": [
+            "dgx_b200_tam",
+            "dgx_b200_fuentes",
+            "nvlink_b200",
+            "nccl_abort",
+            "vllm_muere",
+            "xid79",
+            "llama3_fallas",
+            "gb200_kw",
+            "gb300_kw",
+            "rubin_kw",
+            "aire_kw",
+            "aire_limite"
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué esto no cabe en una oficina, aquí hay siete metas.",
+          "apuesta": {
+            "titulo": "La apuesta",
+            "pregunta": "Si repartes las fuentes del HGX entre los dos circuitos de {breaker_ab} del cuarto, ¿aguanta?",
+            "opciones": [
+              "Sí, con los dos alcanza",
+              "No: los dos se botan",
+              "Solo si lo usan pocas personas"
+            ],
+            "respuesta": 1,
+            "explica": "Cada circuito lleva {hgx_circ}, el {hgx_pct} de su breaker: se botan en {hgx_min} a {hgx_max}. Y aunque aguantaran, el calor ({hgx_t}) es mucho más de lo que sacan los minisplits."
+          },
+          "metas_titulo": "Metas",
+          "metas": {
+            "hgx": {
+              "titulo": "Enchúfalo",
+              "como": "En la primera parada, enchufa el HGX en los circuitos A y B. ¿Cuánto aguantan?"
+            },
+            "aire": {
+              "titulo": "Sin aire",
+              "como": "Apaga los minisplits. ¿Cuánto tarda el cuarto en pasar de lo recomendado?"
+            },
+            "radio8": {
+              "titulo": "Una tumba a las ocho",
+              "como": "Con tensor parallel de 8, tumba una GPU."
+            },
+            "radio1": {
+              "titulo": "Una de ocho",
+              "como": "Con ocho réplicas, tumba una GPU. ¿Cuánto se pierde?"
+            },
+            "minimo": {
+              "titulo": "El radio más chico del 405B",
+              "como": "Con el 405B, busca el reparto más chico que arranca y tumba una GPU."
+            },
+            "nvlink": {
+              "titulo": "Sin NVLink",
+              "como": "Con tensor parallel, cambia el cable a PCIe. ¿Cuánto tarda en leer?"
+            },
+            "generaciones": {
+              "titulo": "Las tres NVL72",
+              "como": "Mira las tres generaciones. ¿Cuánto aire haría falta para cada una?"
+            }
+          },
+          "pregunta": {
+            "titulo": "La pregunta para otro caso",
+            "texto": "La startup SaaS de «Los 6 casos» crece y quiere un servidor de ocho B200 para servir Llama 3.3 70B. ¿Lo reparte en réplicas o en tensor parallel de 8? ¿Y dónde lo pone?",
+            "ver": "Ver una respuesta",
+            "respuesta": [
+              "**El reparto:** el 70B cabe en una B200, así que puede elegir. Con tensor parallel de 8 cada pregunta se lee en {r8_lee}, pero una GPU que falla tumba el {r8_pierde}. Con ocho réplicas tarda {r1_lee} y una que falla se lleva el {r1_pierde}. Para un servicio que promete estar arriba, ocho réplicas (o cuatro pares) es lo prudente.",
+              "**El lugar:** no en su oficina. Pide {hgx_a} a {volt_fases} y suelta {hgx_t} de calor. Va a un centro de datos: la cuenta de colocation está en [Los 6 casos](/casos/)."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "hgx": "**No se enchufa:** {a} A, y cada circuito del cuarto es de {breaker} A.",
+            "no_arranca": {
+              "cabezas": "**No arranca:** las cabezas no se dividen entre {n}.",
+              "no_cabe": "**No cabe** en {n} GPU(s): lo mínimo es tensor parallel de {min}.",
+              "sin_kv": "**Cabe, pero sin lugar para conversaciones.**"
+            },
+            "falla": {
+              "rep": "**{copias} réplicas**: cada GPU con su copia completa.",
+              "todo": "**Una sola copia en las {n}**: todas trabajan en cada token.",
+              "mitad": "**{copias} copias de {n} GPUs** cada una."
+            },
+            "cayo": "**Falló la GPU {k}:** dejan de servir {perdidas} GPUs; quedan {vivas} copia(s).",
+            "rack": "**{nombre}: {kw} kW**, ≈ {x} veces el HGX."
+          },
+          "m": {
+            "hgx_kw": "con todo a fondo (DGX B200)",
+            "hgx_amp": "a {v} V; el breaker tendría que aguantar {pide} A",
+            "hgx_circuito": "{a} A en un breaker de {breaker} A: se bota entre {min} y {max}",
+            "hgx_botado": "se botaron: {a} A en un breaker de {breaker} A",
+            "hgx_toneladas": "harían falta {n} minisplits como los del cuarto ({n1} con uno de repuesto)",
+            "hgx_aire": "faltan {neto} W",
+            "hgx_calor_con": "en {hi} a {lo}; lo que promete el chasis, en {t35}",
+            "hgx_calor_sin": "sin aire: en {hi} a {lo}",
+            "sin": "no arranca",
+            "copias": "de {n} GPU(s) cada una",
+            "pierde": "{perdidas_n} de {de} GPUs dejan de servir",
+            "pierde_nada": "ninguna ha fallado",
+            "caben": "de {todas} con todas ({por} por copia)",
+            "lee_tp": "{cable} s de cable por NVLink; por PCIe serían {cable_pcie} s",
+            "lee_rep": "una sola GPU lee: no cruza nada",
+            "kw_oficial": "cifra de NVIDIA",
+            "kw_terceros": "NVIDIA no la publica: es de un fabricante (Lenovo)",
+            "rack_t": "",
+            "caudal": "{cfm} pies cúbicos por minuto ({por_kw} por kW, lo que pide NVIDIA)",
+            "renueva": "habría que cambiar todo el aire del cuarto",
+            "minisplits": "como los del despacho",
+            "lee_pcie": "{cable} s de cable por PCIe; con NVLink serían {cable_nv} s"
+          },
+          "etq": {
+            "hgx": "HGX B200 · {kw} kW · {a} A",
+            "falla": "{copias} copia(s) de {n} GPU(s)",
+            "caida": "GPU {k} · falló",
+            "nvl72": "{nombre} · {kw} kW"
+          },
+          "nota": {
+            "hgx": "Oprime «Enchúfalo en A y B» para ver qué hacen los breakers del cuarto, o apaga los minisplits.",
+            "no_arranca": "El modelo no cabe así. Lo mínimo es tensor parallel de {min}.",
+            "falla": "Elige una GPU en «Falla una GPU» y mira cuántas se caen con ella.",
+            "cayo_parte": "La GPU {k} falló y se llevó su copia de {n} GPUs. Las otras {vivas} copias siguen atendiendo.",
+            "cayo_todo": "La GPU {k} falló y, con tensor parallel de {n}, se cayó todo: NCCL aborta en todas y vLLM se cae. Hay que reiniciar.",
+            "rack": "El {nombre} va con enfriamiento líquido. Con aire, esto es lo que haría falta.",
+            "aguanta": "Los breakers aguantan.",
+            "calienta": "Cada circuito lleva {a} A, el {pct} % de su breaker. Según su curva se bota entre {min} y {max}; aquí, a los {medio}.",
+            "botado": "**Se botaron los dos breakers** a los {medio}. Y el calor era el otro problema."
+          },
+          "gens": {
+            "gb200": "GB200 NVL72",
+            "gb300": "GB300 NVL72",
+            "rubin": "Vera Rubin NVL72"
+          },
+          "enlaces_corto": {
+            "nvlink": "NVLink",
+            "pcie": "PCIe 5.0 x16"
+          },
+          "nunca": "nunca",
+          "adelantar": "×10",
+          "estado_breaker": "se botan en {s}",
+          "estado_botado": "sin luz"
+        }
+      }
     }
   },
   "casos": {
@@ -5259,7 +6086,7 @@
     "como": {
       "titulo": "Cómo están hechos",
       "parrafos": [
-        "Los seis van sobre **el mismo servidor**: el de rack del simulador 6, con las GPUs de cada opción de su caso. Y sobre **el mismo motor**: el paso de vLLM del Dojo, portado. Cada caso es un archivo de datos que solo nombra hechos de su ficha de [IA Privada](https://ia.trueml.app/casos/); ningún número se escribe a mano.",
+        "Los seis van sobre **el mismo servidor**: el de rack del simulador 7, con las GPUs de cada opción de su caso. Y sobre **el mismo motor**: el paso de vLLM del Dojo, portado. Cada caso es un archivo de datos que solo nombra hechos de su ficha de [IA Privada](https://ia.trueml.app/casos/); ningún número se escribe a mano.",
         "Cada uno termina con las mismas tres preguntas. Casi siempre la respuesta es la misma: una API sale más barata, y el servidor propio se compra por la privacidad. La excepción enseña tanto como la regla."
       ]
     },

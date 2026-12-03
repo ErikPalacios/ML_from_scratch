@@ -8,7 +8,7 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, hechosDe } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
@@ -18,6 +18,8 @@ import * as EL from '../motor/electrico.mjs';
 import * as CU from '../motor/cuarto.mjs';
 import * as SV from '../motor/servidor.mjs';
 import * as CJ from '../motor/caja.mjs';
+import * as WS from '../motor/workstation.mjs';
+import * as ES from '../motor/escala.mjs';
 import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
@@ -869,6 +871,246 @@ function htmlCaja(D, t, inline, H, fuenteDe, enlaces, V) {
   return { izq, der, abajo, tabla: `${tabla}\n${mio}`, cero, retos };
 }
 
+// «La workstation» (simulador 6): la sección «taller» del simulador en los números de motor/workstation.mjs (datosTaller)
+// y, en V, los marcadores que salen de cuentas: réplicas contra TP=2, el cable con cada ranura, TP=3, la luz con 1 y 2
+// GPUs de cada tarjeta, el microondas y el calor.
+function tallerDe(sim, eq, H, V, otros) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosTaller(sim, eq, datos, otros);
+  for (const [k, lista] of [['tarjetas', D.tarjetas], ['modelos', D.modelos], ['enlaces', D.enlaces], ['circuitos', D.circuitos]]) for (const id of Object.keys(lista)) if (!t[k] || !t[k][id]) fail(`simuladores.${sim.id}.correr.${k}.${id} no existe`);
+  for (const k of Object.keys(t.retos.metas)) if (!(sim.taller.metas || []).includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en taller.metas`);
+  const I = D.inicial, X = sim.taller.cuentas;
+  const seg = (s) => `${fmt(s, s < 10 ? 2 : 1)} s`, tok = (x) => fmt(x, x < 10 ? 1 : 0), gb = (x) => `${fmt(x, x >= 10 ? 1 : 2)} GB`, amp = (a) => `${fmt(a, 1)} A`, pct = (p) => `${int(p)} %`;
+  const base = (o) => ({ ...I, ...o });
+  // réplicas contra TP=2: el despacho (Qwen3 32B) en las dos tarjetas de la torre, por la ranura de la WRX90E
+  const R0 = X.replicas;
+  const rep = WS.correr(D, base({ ...R0, modo: 'replicas' })), tp = WS.correr(D, base({ ...R0, modo: 'tp' }));
+  Object.assign(V, { rep_lee: seg(rep.mejor.prefill_s), tp_lee: seg(tp.mejor.prefill_s), tp_calculo: seg(tp.mejor.calculo_s), tp_cable: seg(tp.mejor.cable_s),
+    rep_tok: tok(rep.mejor.tok_s), tp_tok: tok(tp.mejor.tok_s), rep_caben: int(rep.caben), tp_caben: int(tp.caben), rep_caben_una: int(rep.reparto.mem.caben), b_ocho: int(D.conversaciones[D.conversaciones.length - 1]) });
+  const rep8 = WS.correr(D, base({ ...R0, modo: 'replicas', conversaciones: D.conversaciones[D.conversaciones.length - 1] })), tp8 = WS.correr(D, base({ ...R0, modo: 'tp', conversaciones: D.conversaciones[D.conversaciones.length - 1] }));
+  Object.assign(V, { rep8_tok: tok(rep8.mejor.tok_s), tp8_tok: tok(tp8.mejor.tok_s) });
+  // el 70B: en una sola 5090 no cabe; con TP=2, sí
+  const G7 = X.grande;
+  const g1 = WS.correr(D, base({ ...G7, gpus: 1, modo: 'replicas' })), g2 = WS.correr(D, base({ ...G7, gpus: 2, modo: 'tp' }));
+  Object.assign(V, { grande_pesos: gb(g1.reparto.mem.pesos_gb), grande_vram: `${int(D.tarjetas[G7.tarjeta].vram_gb)} GB`, grande_tp_caben: int(g2.caben), grande_tp_gpu: gb(g2.reparto.mem.pesos_gpu_gb) });
+  if (g1.reparto.arranca.ok || !g2.reparto.arranca.ok) fail('taller.cuentas.grande: el modelo grande tendría que no caber en una y sí en dos');
+  // el cable con cada ranura: lo que cruza en el prefill de TP=2 y lo que tarda
+  for (const e of Object.keys(D.enlaces)) {
+    const r = WS.correr(D, base({ ...R0, modo: 'tp', enlace: e }));
+    V[`cable_${e}`] = seg(r.mejor.cable_s); V[`lee_${e}`] = seg(r.mejor.prefill_s); V[`enl_${e}`] = `${fmt(D.enlaces[e], 1)} GB/s`;
+  }
+  V.tp_gb = `${fmt(tp.mejor.bytes_prefill / 1e9, 2)} GB`; V.prompt = int(D.prompt); V.ar_mb = `${fmt(tp.mejor.bytes_ar / 1e6, 1)} MB`;
+  // TP=3: cuántas cabezas tiene el modelo, y qué n sí las dividen
+  const t3 = WS.reparto(D, base({ ...R0, gpus: 3, modo: 'tp' }));
+  if (t3.arranca.ok) fail('taller: TP=3 tendría que no arrancar');
+  V.cabezas = int(t3.mem.cabezas);
+  V.tp3_rep_caben = int(WS.correr(D, base({ ...R0, gpus: 3, modo: 'replicas' })).caben);
+  // la luz: cada tarjeta con 1 y con 2, en el contacto de la pared (con todo a fondo, como el presupuesto de la torre)
+  for (const tid of Object.keys(D.tarjetas)) V[`vram_${tid}`] = `${int(D.tarjetas[tid].vram_gb)} GB`;
+  V.alfa_us = `${int(D.calc.com.entradas.find((x) => x.id === 'a').valor)} µs`;
+  V.divisores = Array.from({ length: 8 }, (_, i) => i + 1).filter((k) => t3.mem.cabezas % k === 0).join(', ');
+  for (const tid of Object.keys(D.tarjetas)) for (const n of [1, 2, 3, 4]) {
+    const l = WS.luz(D, base({ tarjeta: tid, gpus: n, circuito: 'pared', microondas: false })), ld = WS.luz(D, base({ tarjeta: tid, gpus: n, circuito: 'dedicado', microondas: false }));
+    V[`w_${tid}_${n}`] = `${int(l.torre_w)} W`; V[`a_${tid}_${n}`] = amp(l.amp); V[`pct_${tid}_${n}`] = pct(l.pct); V[`ded_${tid}_${n}`] = pct(ld.pct); V[`fuente_${tid}_${n}`] = pct(l.fuente_pct);
+  }
+  V.limite_regla = amp(WS.luz(D, base({ circuito: 'pared' })).limite_regla_a);
+  V.limite_regla_ded = amp(WS.luz(D, base({ circuito: 'dedicado' })).limite_regla_a);
+  V.resto_w = `${int(D.resto_w)} W`; V.micro_w = `${int(D.microondas_w)} W`; V.micro_a = amp(D.microondas_w / (D.v * D.fp));
+  // el microondas con una sola tarjeta de la torre: cuándo se bota (la banda de la curva y el medio que usa el simulador)
+  const lm = WS.luz(D, base({ ...X.microondas, circuito: 'pared', microondas: true }));
+  if (!Number.isFinite(lm.disparo.medio)) fail('taller.cuentas.microondas: con el microondas tendría que botarse');
+  Object.assign(V, { micro_total_a: amp(lm.amp), micro_pct: pct(lm.pct), micro_min: tiempoTxt(lm.disparo.min), micro_max: tiempoTxt(lm.disparo.max), micro_medio: tiempoTxt(lm.disparo.medio) });
+  // el calor: con turbinas pegadas, con ventiladores pegados y con la pasiva; y lo que tarda la copia que frena
+  const fr = WS.correr(D, base({ ...X.apiladas, modo: 'tp' })), frR = WS.correr(D, base({ ...X.apiladas, modo: 'replicas' }));
+  Object.assign(V, { frena_tp_lee: seg(fr.mejor.prefill_s), frena_rep_mejor: seg(frR.mejor.prefill_s), frena_rep_peor: seg(frR.peor.prefill_s), frena_x: fmt(D.frena, 0) });
+  D.tablaTarjetas = Object.keys(D.tarjetas);
+  return D;
+}
+
+// El HTML de «La workstation»: los controles (panel izquierdo), cada GPU y las lecturas (derecho), la pantalla (abajo),
+// las tablas (se leen sin JavaScript), lo explicado desde cero y los retos. taller.js lo prende.
+function htmlTaller(D, t, inline, H, fuenteDe, enlaces, V) {
+  const I = D.inicial;
+  const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-w-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo, extra = '') => `<fieldset class="campo"${extra}><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const izq = `<section class="mando correr taller" data-correr aria-labelledby="ws-t">
+  <h2 id="ws-t" class="correr__t">${esc(t.titulo)}</h2>
+  ${campo(t.l_tarjeta, t.ayuda_tarjeta, `<div class="lista__b correr__jetsons">${btns('tarjeta', Object.keys(D.tarjetas), (id) => inline(t.tarjetas[id].corto), I.tarjeta)}</div>`)}
+  ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', [1, 2, 3], (n) => String(n), I.gpus)}</div>`)}
+  ${campo(t.l_posicion, t.ayuda_posicion, `<div class="seg">${btns('posicion', ['separadas', 'pegadas'], (id) => esc(t.posiciones[id]), I.posicion)}</div>`, ' data-w-solo2')}
+  ${campo(t.l_modelo, t.ayuda_modelo, `<div class="lista__b">${btns('modelo', Object.keys(D.modelos), (id) => inline(t.modelos[id]), I.modelo)}</div>`)}
+  ${campo(t.l_modo, t.ayuda_modo, `<div class="seg">${btns('modo', ['replicas', 'tp'], (id) => esc(t.modos[id]), I.modo)}</div>`)}
+  ${campo(t.l_enlace, t.ayuda_enlace, `<div class="lista__b">${btns('enlace', Object.keys(D.enlaces), (id) => esc(t.enlaces[id]), I.enlace)}</div>`)}
+  ${campo(t.l_conversaciones, t.ayuda_conversaciones, `<div class="seg">${btns('conversaciones', D.conversaciones, (n) => String(n), I.conversaciones)}</div>`)}
+  ${campo(t.l_circuito, t.ayuda_circuito, `<div class="seg">${btns('circuito', Object.keys(D.circuitos), (id) => esc(t.circuitos[id]), I.circuito)}</div>`)}
+  <div class="taller__acciones">
+    <button type="button" class="btn btn--primario btn--grande" data-w-accion="preguntar" disabled>${esc(t.preguntar)}</button>
+    <button type="button" class="btn btn--grande" data-w-accion="microondas" disabled>${esc(t.microondas)}</button>
+    <button type="button" class="btn" data-w-accion="breaker" hidden>${esc(t.subir_breaker)}</button>
+  </div>
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const der = `<section class="lecturas correr__lect" aria-labelledby="wsl-t">
+  <h2 id="wsl-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe" data-w-frase aria-live="polite">${inline(t.frase_inicial)}</p>
+  <div class="taller__gpus" data-w-cadagpu></div>
+  <div class="lecturas__grid">
+    ${['tok_s', 'lee', 'caben', 'circuito', 'fuente', 'cable'].map((k) => `<div class="lectura" data-w-lect="${k}"><span class="lectura__l">${esc(t.l[k])}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-nota>${inline(t.l_m[k] || '')}</span></div>`).join('')}
+  </div>
+  <div class="taller__breaker" data-w-breaker hidden><span>${esc(t.breaker_t)}</span><i><b></b></i><small data-w-breaker-n></small></div>
+</section>
+<section class="correr__ficha" aria-labelledby="wsf-t"><h2 id="wsf-t" class="lista__h">${esc(t.ficha_titulo)}</h2>${Object.entries(D.tarjetas).map(([id, x]) => `<div data-w-ficha="${id}"${id === I.tarjeta ? '' : ' hidden'}><p class="correr__fn">${inline(t.tarjetas[id].nombre)}</p><p>${inline(t.tarjetas[id].que)}</p><dl class="correr__dl">${x.ficha.map((h) => `<div><dt>${esc(H[h].dato)}</dt><dd>${esc(H[h].unidad ? `${H[h].valor} ${H[h].unidad}` : H[h].valor)}</dd></div>`).join('')}</dl>${enlaces(fuenteDe(x.ficha))}</div>`).join('')}</section>`;
+  const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="wsp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="wsp-t">${esc(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-w-estado></span></div>
+  <div class="correr__carga" data-w-carga hidden><i></i></div>
+  <div class="pantalla__cuerpo">
+    <p class="pantalla__tu"><b>${esc(t.pantalla.tu)}</b> ${esc(t.pantalla.pregunta)}</p>
+    <p class="pantalla__resp" data-w-resp aria-live="off">${inline(t.pantalla.sin_js)}</p>
+  </div>
+</section>`;
+  // las tablas (sin JavaScript se leen igual): réplicas contra TP con cada tarjeta, el cable con cada ranura y la luz
+  const celda = (r) => !r.reparto.arranca.ok ? `<td class="no-cumple">${esc(t.tabla.no_arranca[r.reparto.arranca.porque])}</td>` : !r.ok ? `<td class="no-cumple">${esc(t.tabla.apagada)}</td>`
+    : `<td${r.calor.some((c) => c.estado !== 'bien') ? ' class="no-cumple"' : ' class="cumple"'}>${esc(t.tabla.lee)} ${fmt(r.mejor.prefill_s, 2)} s<br><small>${fmt(r.mejor.tok_s, 0)} tok/s · ${esc(t.tabla.caben.replace('{n}', int(r.caben)))}</small></td>`;
+  const filas = [];
+  for (const mid of Object.keys(D.modelos)) for (const modo of ['replicas', 'tp']) filas.push(`<tr><th scope="row">${inline(t.modelos[mid])}<small>${esc(t.modos[modo])} · 2 GPUs</small></th>${Object.keys(D.tarjetas).map((tid) => celda(WS.correr(D, { ...I, tarjeta: tid, gpus: 2, posicion: 'separadas', modelo: mid, modo, conversaciones: 1 }))).join('')}</tr>`);
+  const tabla = `<section class="seccion" id="que-corre" aria-labelledby="wsq-t">
+  <h2 id="wsq-t">${esc(t.tabla.titulo)}</h2>
+  <p>${inline(t.tabla.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--correr"><thead><tr><th>${esc(t.tabla.modelo)}</th>${Object.keys(D.tarjetas).map((id) => `<th>${inline(t.tarjetas[id].corto)}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.nota)}</p>
+  <h3>${esc(t.tabla.cable_titulo)}</h3>
+  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.enlace)}</th><th class="num">${esc(t.tabla.por_sentido)}</th><th class="num">${esc(t.tabla.cable)}</th><th class="num">${esc(t.tabla.lee_total)}</th></tr></thead><tbody>${Object.keys(D.enlaces).map((e) => `<tr><td>${esc(t.enlaces[e])}</td><td class="num">${esc(V[`enl_${e}`])}</td><td class="num">${esc(V[`cable_${e}`])}</td><td class="num">${esc(V[`lee_${e}`])}</td></tr>`).join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.cable_nota)}</p>
+  <h3>${esc(t.tabla.luz_titulo)}</h3>
+  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.tarjeta)}</th><th class="num">1 GPU</th><th class="num">2 GPUs</th><th class="num">${inline(t.tabla.ded)}</th></tr></thead><tbody>${Object.keys(D.tarjetas).map((tid) => `<tr><td>${inline(t.tarjetas[tid].corto)}</td>${[1, 2].map((n) => `<td class="num">${esc(V[`w_${tid}_${n}`])}<br><small>${esc(V[`a_${tid}_${n}`])} · ${esc(V[`pct_${tid}_${n}`])}</small></td>`).join('')}<td class="num">${esc(V[`ded_${tid}_2`])}</td></tr>`).join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.luz_nota)}</p>
+  ${enlaces(fuenteDe(t.tabla.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-w-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  ${R.apuesta ? `<section class="reto apuesta" aria-labelledby="wsa-t"><h3 id="wsa-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p><div class="seg" data-w-apuesta>${R.apuesta.opciones.map((o, i) => `<button type="button" data-w-apuesta-o="${i}" aria-pressed="false" disabled>${esc(o)}</button>`).join('')}</div><p class="apuesta__resp" data-w-apuesta-r hidden>${inline(R.apuesta.explica)}</p></section>` : ''}
+  <section class="reto metas" aria-labelledby="wsm-t"><h3 id="wsm-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-w-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  ${R.pregunta ? `<section class="reto transferencia"><h3>${esc(R.pregunta.titulo)}</h3><p>${inline(R.pregunta.texto)}</p><details class="transferencia__resp"><summary>${esc(R.pregunta.ver)}</summary>${R.pregunta.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}</details></section>` : ''}
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
+// «La escala» (simulador 12): la sección «escala» en los números de motor/escala.mjs (datosEscala, con el cuarto de
+// «El cuarto») y, en V, los marcadores de las tres paradas: el HGX en el cuarto, el radio de la falla y el NVL72.
+function escalaDe(sim, H, V, otros) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const sc = simuladores.find((x) => x.id === sim.extra_de);
+  // (las fichas que toma de «El cuarto» y de «Enchúfalo» usan sus marcadores: se llenan igual que allá; V es de esta página)
+  cuartoDe(sc, equipos[sc.equipo], V);
+  const D = datosEscala(sim, datos, otros, datosCuarto(sc, equipos[sc.equipo], EL));
+  for (const k of Object.keys(t.retos.metas)) if (!(sim.escala.metas || []).includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en escala.metas`);
+  for (const r of Object.keys(D.nvl72)) if (!t.gens || !t.gens[r]) fail(`simuladores.${sim.id}.correr.gens.${r} no existe`);
+  for (const m of Object.keys(D.modelos)) if (!t.modelos || !t.modelos[m]) fail(`simuladores.${sim.id}.correr.modelos.${m} no existe`);
+  const seg = (s) => `${fmt(s, s < 10 ? 2 : 1)} s`, amp = (a) => `${int(a)} A`, pct = (p) => `${int(p)} %`;
+  // 1. el HGX en el cuarto
+  const h = ES.hgx(D);
+  Object.assign(V, { hgx_kw: `${fmt(h.P / 1000, 1)} kW`, hgx_a: amp(h.amp), hgx_pide: amp(h.pide), hgx_circ: amp(h.porCircuito), hgx_pct: pct(h.pct),
+    hgx_min: tiempoTxt(h.disparo.min) || '—', hgx_max: tiempoTxt(h.disparo.max) || '—', hgx_medio: tiempoTxt(h.disparo.medio) || '—',
+    hgx_t: `${fmt(h.toneladas, 1)} t`, hgx_aire: `${int(h.aire)} W`, hgx_neto: `${int(h.neto)} W`, hgx_minisplits: int(h.hacen_falta), hgx_n1: int(h.n_mas_1),
+    hgx_27_hi: tiempoTxt(h.a27.hi), hgx_27_lo: tiempoTxt(h.a27.lo) || 'nunca', hgx_35_hi: tiempoTxt(h.a35.hi), hgx_s27_hi: tiempoTxt(h.s27.hi), hgx_s27_lo: tiempoTxt(h.s27.lo) || 'nunca',
+    hgx_v: int(D.electrico.v), hgx_breaker: amp(D.electrico.breaker), hgx_circuitos: int(D.electrico.circuitos) });
+  // 2. el radio de la falla: cada modelo con cada reparto
+  const filas = {};
+  for (const m of Object.keys(D.modelos)) {
+    filas[m] = D.repartos.map((tp) => ({ tp, r: ES.falla(D, { modelo: m, tp, caida: 0 }), r0: ES.falla(D, { modelo: m, tp, caida: null }) }));
+    const min = ES.minimoTp(D, m);
+    V[`min_${m}`] = min === null ? '—' : int(min);
+    V[`pesos_${m}`] = `${fmt(filas[m][0].r0.mem.pesos_gb, 0)} GB`;
+  }
+  V.b200_vram = `${int(D.b200.vram_gb)} GB`; V.b200_w = `${int(D.b200.w)} W`; V.gpus = int(D.gpus);
+  V.nvlink = `${int(D.enlaces.nvlink)} GB/s`; V.pcie = `${fmt(D.enlaces.pcie, 1)} GB/s`; V.nv_veces = fmt(D.enlaces.nvlink / D.enlaces.pcie, 0);
+  const M0 = sim.escala.cuentas.modelo;
+  const f8 = ES.falla(D, { modelo: M0, tp: D.gpus, caida: 0 }), f1 = ES.falla(D, { modelo: M0, tp: 1, caida: 0 });
+  Object.assign(V, { r8_pierde: pct(100 * f8.perdida_frac), r1_pierde: pct(100 * f1.perdida_frac), r8_quedan: int(f8.caben), r1_quedan: int(f1.caben), r1_todas: int(f1.caben_todas), r8_todas: int(f8.caben_todas),
+    r8_lee: seg(f8.t.prefill_s), r8_cable_nv: seg(f8.t.cable_s), r8_cable_pcie: seg(f8.tPcie.cable_s), r8_lee_pcie: seg(f8.tPcie.prefill_s), r1_lee: seg(f1.t.prefill_s) });
+  // 3. el NVL72 de cada generación
+  for (const g of Object.keys(D.nvl72)) {
+    const r = ES.rack(D, { gen: g });
+    Object.assign(V, { [`kw_${g}`]: `${int(r.kw)} kW`, [`m3s_${g}`]: `${fmt(r.caudal, 1)} m³/s`, [`cfm_${g}`]: int(r.cfm), [`renueva_${g}`]: `${fmt(r.renueva_s, 1)} s`, [`mini_${g}`]: int(r.minisplits), [`t_${g}`]: `${int(r.toneladas)} t`, [`xhgx_${g}`]: fmt(r.veces_hgx, 0) });
+  }
+  V.aire_cfm_kw = int(D.aire.cfm_kw);
+  D.minimos = Object.fromEntries(Object.keys(D.modelos).map((m) => [m, ES.minimoTp(D, m)]));
+  D.metas_de = { grande: sim.escala.cuentas.grande };
+  Object.defineProperty(D, 'filas', { value: filas, enumerable: false });   // (solo para la tabla: no va en la página)
+  return D;
+}
+
+function htmlEscala(D, t, inline, H, fuenteDe, enlaces, V) {
+  const I = D.inicial;
+  const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-e-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const PAR = ['hgx', 'falla', 'rack'];
+  const izq = `<section class="mando correr visita" data-correr aria-labelledby="es-t">
+  <h2 id="es-t" class="correr__t">${esc(t.titulo)}</h2>
+  ${campo(t.l_parada, t.ayuda_parada, `<div class="lista__b correr__jetsons">${btns('parada', PAR, (id) => esc(t.paradas[id].corto), I.parada)}</div>`)}
+  <div data-e-sec="hgx"${I.parada === 'hgx' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.hgx.que)}</p>
+    ${campo(t.l_aire, t.ayuda_aire, `<div class="seg">${btns('aire', ['con', 'sin'], (id) => esc(t.aires[id]), I.aire)}</div>`)}
+    <button type="button" class="btn btn--primario btn--grande" data-e-accion="enchufar" disabled>${esc(t.enchufar)}</button>
+  </div>
+  <div data-e-sec="falla"${I.parada === 'falla' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.falla.que)}</p>
+    ${campo(t.l_modelo, t.ayuda_modelo, `<div class="lista__b">${btns('modelo', Object.keys(D.modelos), (id) => inline(t.modelos[id]), I.modelo)}</div>`)}
+    ${campo(t.l_tp, t.ayuda_tp, `<div class="seg">${btns('tp', D.repartos, (n) => esc(t.repartos[n]), I.tp)}</div>`)}
+    ${campo(t.l_enlace, t.ayuda_enlace, `<div class="seg">${btns('enlace', ['nvlink', 'pcie'], (id) => esc(t.enlaces[id]), I.enlace)}</div>`)}
+    ${campo(t.l_caida, t.ayuda_caida, `<div class="seg visita__gpus">${btns('caida', ['', ...Array.from({ length: D.gpus }, (_, i) => i)], (i) => (i === '' ? esc(t.ninguna) : String(i + 1)), '')}</div>`)}
+  </div>
+  <div data-e-sec="rack"${I.parada === 'rack' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.rack.que)}</p>
+    ${campo(t.l_gen, t.ayuda_gen, `<div class="lista__b">${btns('gen', Object.keys(D.nvl72), (id) => esc(t.gens[id].corto), I.gen)}</div>`)}
+  </div>
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const LECT = { hgx: ['kw', 'amp', 'circuito', 'toneladas', 'aire', 'calor'], falla: ['copias', 'pierde', 'caben', 'lee'], rack: ['kw', 'toneladas', 'caudal', 'renueva', 'minisplits'] };
+  const der = `<section class="lecturas correr__lect" aria-labelledby="esl-t">
+  <h2 id="esl-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe" data-e-frase aria-live="polite">${inline(t.frase_inicial)}</p>
+  ${PAR.map((p) => `<div class="lecturas__grid" data-e-lects="${p}"${p === I.parada ? '' : ' hidden'}>${LECT[p].map((k) => `<div class="lectura" data-e-lect="${p}-${k}"><span class="lectura__l">${esc(t.l[p][k])}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-nota>${inline((t.l_m[p] || {})[k] || '')}</span></div>`).join('')}</div>`).join('')}
+  <div class="taller__breaker" data-e-breaker hidden><span>${esc(t.breaker_t)}</span><i><b></b></i><small data-e-breaker-n></small></div>
+</section>`;
+  const abajo = `<section class="pantalla correr__pantalla visita__nota" aria-labelledby="esp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="esp-t">${esc(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-e-estado></span></div>
+  <div class="pantalla__cuerpo"><p class="pantalla__resp" data-e-nota aria-live="polite">${inline(t.pantalla.sin_js)}</p></div>
+</section>`;
+  // las tablas (se leen sin JavaScript)
+  const tablaFalla = Object.keys(D.modelos).map((m) => `<h3>${inline(t.modelos[m])} <small>${esc(V[`pesos_${m}`])}</small></h3><div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.reparto)}</th><th class="num">${esc(t.tabla.copias)}</th><th class="num">${esc(t.tabla.caben)}</th><th class="num">${esc(t.tabla.si_falla)}</th><th class="num">${esc(t.tabla.lee)}</th></tr></thead><tbody>${D.filas[m].map(({ tp, r, r0 }) => r0.arranca ? `<tr><td>${esc(t.repartos[tp])}</td><td class="no-cumple" colspan="4">${esc(t.tabla.no_arranca[r0.arranca])}</td></tr>` : `<tr><td>${esc(t.repartos[tp])}</td><td class="num">${int(r0.copias)}</td><td class="num">${int(r0.caben_todas)}</td><td class="num">${esc(t.tabla.pierde.replace('{pct}', `${fmt(100 * r.perdida_frac, Number.isInteger(100 * r.perdida_frac) ? 0 : 1)} %`).replace('{gpus}', r.perdidas === 1 ? '1 GPU' : `${int(r.perdidas)} GPUs`))}</td><td class="num">${fmt(r0.t.prefill_s, 2)} s</td></tr>`).join('')}</tbody></table></div>`).join('');
+  const tabla = `<section class="seccion" id="la-escala" aria-labelledby="esq-t">
+  <h2 id="esq-t">${esc(t.tabla.titulo)}</h2>
+  <p>${inline(t.tabla.intro)}</p>
+  <h3>${esc(t.tabla.hgx_titulo)}</h3>
+  <ul class="pasos-lista">${t.tabla.hgx.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+  <h3>${esc(t.tabla.falla_titulo)}</h3>
+  <p>${inline(t.tabla.falla_intro)}</p>
+  ${tablaFalla}
+  <h3>${esc(t.tabla.rack_titulo)}</h3>
+  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.gen)}</th><th class="num">${esc(t.tabla.kw)}</th><th class="num">${esc(t.tabla.caudal)}</th><th class="num">${esc(t.tabla.minisplits)}</th></tr></thead><tbody>${Object.entries(D.nvl72).map(([g, r]) => `<tr><td>${inline(t.gens[g].nombre)}</td><td class="num">${esc(V[`kw_${g}`])}${r.oficial ? '' : ` <small>${esc(t.tabla.no_oficial)}</small>`}</td><td class="num">${esc(V[`m3s_${g}`])}<br><small>${esc(V[`cfm_${g}`])} CFM</small></td><td class="num">${esc(V[`mini_${g}`])}</td></tr>`).join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.rack_nota)}</p>
+  ${enlaces(fuenteDe(t.tabla.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-e-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  ${R.apuesta ? `<section class="reto apuesta" aria-labelledby="esa-t"><h3 id="esa-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p><div class="seg">${R.apuesta.opciones.map((o, i) => `<button type="button" data-e-apuesta-o="${i}" aria-pressed="false" disabled>${esc(o)}</button>`).join('')}</div><p class="apuesta__resp" data-e-apuesta-r hidden>${inline(R.apuesta.explica)}</p></section>` : ''}
+  <section class="reto metas" aria-labelledby="esm-t"><h3 id="esm-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-e-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  ${R.pregunta ? `<section class="reto transferencia"><h3>${esc(R.pregunta.titulo)}</h3><p>${inline(R.pregunta.texto)}</p><details class="transferencia__resp"><summary>${esc(R.pregunta.ver)}</summary>${R.pregunta.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}</details></section>` : ''}
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
@@ -1073,18 +1315,24 @@ function paginaEquipo(sim) {
   // un simulador sobre el equipo de otro («El servidor del despacho» sobre el rack) toma de aquel los textos de las
   // piezas, los cables y la ficha; lo suyo (títulos, «correr», avisos…) lo pone encima
   // (las piezas, los cables y los grupos se juntan: «El cuarto» agrega los suyos a los de «Enchúfalo»)
-  const T0 = T.simuladores[sim.textos_de] || {}, T1 = sim.caso ? mezclar(T.casos.comun, T.simuladores[sim.id]) : T.simuladores[sim.id];
+  // («La escala» toma los de dos: textos_de puede ser una lista, y lo de atrás va encima)
+  const T0 = [].concat(sim.textos_de || []).map((id) => T.simuladores[id] || {}).reduce((a, x) => ({ ...a, ...x, piezas: { ...a.piezas, ...x.piezas }, cables: { ...a.cables, ...x.cables }, grupos: { ...a.grupos, ...x.grupos } }), {});
+  const T1 = sim.caso ? mezclar(T.casos.comun, T.simuladores[sim.id]) : T.simuladores[sim.id];
   const t = sim.textos_de ? { ...T0, ...T1, piezas: { ...T0.piezas, ...T1.piezas }, cables: { ...T0.cables, ...T1.cables }, grupos: { ...T0.grupos, ...T1.grupos } } : T1;
   const eq0 = equipos[sim.equipo];
   if (!eq0) fail(`${sim.id}: no existe content/equipos/${sim.equipo}.json`);
   // un simulador puede sumarle piezas, cables y medidas al equipo de otro («extra»)
-  const X = sim.extra || {};
-  const eq = sim.extra ? { ...eq0, piezas: [...eq0.piezas, ...(X.piezas || [])], cables: [...eq0.cables, ...(X.cables || [])], medidas: { ...eq0.medidas, ...(X.medidas || {}) } } : eq0;
+  // («La escala» suma también las de «El cuarto»: extra_de)
+  const XD = sim.extra_de ? (simuladores.find((x) => x.id === sim.extra_de) || fail(`${sim.id}: extra_de «${sim.extra_de}» no existe`)).extra : {};
+  const X = { piezas: [...(XD.piezas || []), ...((sim.extra || {}).piezas || [])], cables: [...(XD.cables || []), ...((sim.extra || {}).cables || [])], medidas: { ...(XD.medidas || {}), ...((sim.extra || {}).medidas || {}) } };
+  const eq = sim.extra || sim.extra_de ? { ...eq0, piezas: [...eq0.piezas, ...X.piezas], cables: [...eq0.cables, ...X.cables], medidas: { ...eq0.medidas, ...X.medidas } } : eq0;
   // cada hecho de la ficha del equipo es un {marcador}: su valor con su unidad, tal cual
   // (y los hechos propios del simulador, si trae: los del despacho)
   // (un caso: también los hechos comunes de content/casos.json y los de su ficha, como {f_<id>})
   const ficha = sim.servir ? (sim.ficha ? fichasCasos[sim.ficha] : despacho) : null;
-  const todos = [...eq.hechos, ...(sim.servir ? casos.hechos : []), ...(sim.hechos || []), ...(ficha ? Object.values(ficha).map((h) => ({ ...h, id: `f_${h.id}`, fuente: h.fuente || null })) : [])];
+  // (y los que toma de otros equipos o simuladores sin copiarlos: hechos_de; «La escala», también los de «El cuarto»)
+  const otros = [...hechosDe(sim, equipos, simuladores, { casos: casos.hechos }), ...(sim.extra_de ? simuladores.find((x) => x.id === sim.extra_de).hechos || [] : [])];
+  const todos = [...eq.hechos, ...otros, ...(sim.servir ? casos.hechos : []), ...(sim.hechos || []), ...(ficha ? Object.values(ficha).map((h) => ({ ...h, id: `f_${h.id}`, fuente: h.fuente || null })) : [])];
   const H = Object.fromEntries(todos.map((h) => [h.id, h]));
   const V = Object.fromEntries(todos.map((h) => [h.id, h.unidad ? `${h.valor} ${h.unidad}` : h.valor]));
   // y el valor solo, sin su unidad ({id_v}), para las frases cortas
@@ -1117,7 +1365,7 @@ function paginaEquipo(sim) {
     return n;
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
-  const CR = sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  const CR = sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
   // las tres preguntas (el despacho y los casos): lo que pide el chasis sin las GPUs, del presupuesto de energía del rack
   const CU3 = sim.servir ? cuentasDe(sim, CR, V, filasE.filter((e) => e.id !== 'gpus').reduce((a, e) => a + e.w, 0)) : null;
   // «Conéctalo» («Enchúfalo» armado): el encendido cuenta con los mismos números del banco eléctrico (motor/electrico.mjs)
@@ -1194,7 +1442,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
-  const HC = CR ? (sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
+  const HC = CR ? (sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
@@ -1275,7 +1523,10 @@ ${globos(usados)}`;
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
-  const correr = !CR ? null : sim.cuarto ? { ...CR, modulo: 'finde', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+  const tokensDe = (txt) => txt.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
+  const correr = !CR ? null : sim.taller ? { ...CR, id: sim.id, modulo: 'taller', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
+    : sim.escala ? { ...CR, id: sim.id, modulo: 'visita', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
+    : sim.cuarto ? { ...CR, modulo: 'finde', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.servir ? { ...CR, modulo: 'servir', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : eq.caja ? { ...CR, id: sim.id, modulo: 'caja', textos: vivos(t.correr.vivo), respuesta: t.correr.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador }
     : eq.enchufar ? { ...CR, textoBanda: undefined, modulo: 'enchufar', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
@@ -1358,7 +1609,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -1378,11 +1629,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

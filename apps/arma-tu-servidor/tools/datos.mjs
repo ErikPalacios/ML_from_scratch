@@ -10,7 +10,9 @@ export const json = (...p) => JSON.parse(leer(...p));
 
 export function cargar() {
   const datos = {
-    calculadoras: { sizing: json('content', 'datos', 'calculadoras', 'sizing.json'), velocidad: json('content', 'datos', 'calculadoras', 'velocidad.json') },
+    calculadoras: { sizing: json('content', 'datos', 'calculadoras', 'sizing.json'), velocidad: json('content', 'datos', 'calculadoras', 'velocidad.json'),
+      // las dos de la lección «Varias GPUs» («La workstation» y «La escala»: motor/paralelo.mjs)
+      'varias-gpus-comunicacion': json('content', 'datos', 'calculadoras', 'varias-gpus-comunicacion.json'), 'varias-gpus-memoria': json('content', 'datos', 'calculadoras', 'varias-gpus-memoria.json') },
     gpus: json('content', 'datos', 'gpus.json'),
   };
   const despacho = Object.fromEntries(json('content', 'datos', 'despacho.json').hechos.map((h) => [h.id, h]));
@@ -282,4 +284,105 @@ export function datosCaja(eq, gpus, mias = null) {
   // tus mediciones: solo las que tienen números
   if (mias) D.mias = Object.fromEntries(Object.entries(mias.equipos || {}).filter(([id, m]) => equipos[id] && Number(m.tg) > 0 && Number(m.pp) > 0).map(([id, m]) => [id, { tg: Number(m.tg), pp: Number(m.pp), fecha: m.fecha || null, nota: m.nota || '' }]));
   return D;
+}
+
+// Los hechos que un simulador toma de otros (equipos o simuladores) sin copiarlos: «hechos_de»: { rack: ["gpu_server"…] }.
+// Busca en content/equipos/<id>.json y en los hechos de content/simuladores/<id>.json. Falla si uno no existe.
+export function hechosDe(sim, equipos, simuladores, listas = {}) {
+  const fuera = [];
+  for (const [de, ids] of Object.entries(sim.hechos_de || {})) {
+    const lista = listas[de] || (equipos[de] ? equipos[de].hechos : (simuladores.find((s) => s.id === de) || {}).hechos);
+    if (!lista) throw new Error(`${sim.id}: hechos_de nombra «${de}», que no es un equipo ni un simulador con hechos`);
+    for (const id of ids) { const h = lista.find((x) => x.id === id); if (!h) throw new Error(`${sim.id}: «${de}» no tiene el hecho «${id}»`); fuera.push(h); }
+  }
+  return fuera;
+}
+
+// «La workstation» (simulador 6): la sección «taller» del simulador solo nombra hechos (de la torre, los suyos y los que
+// toma de otros con hechos_de) y GPUs de gpus.json; esto la vuelve los números de motor/workstation.mjs. Las specs de
+// las dos calculadoras de «Varias GPUs» van tal cual (motor/paralelo.mjs las evalúa).
+export function datosTaller(sim, eq, datos, otros = []) {
+  const H = Object.fromEntries([...eq.hechos, ...otros, ...(sim.hechos || [])].map((h) => [h.id, h]));
+  const C = sim.taller;
+  const n = (ref, donde) => numeroRef(H, ref, `taller.${donde}`);
+  const gpu = (id) => { const g = datos.gpus.gpus.find((x) => x.id === id); if (!g) throw new Error(`taller: la GPU «${id}» no está en gpus.json`); return g; };
+  // cada tarjeta: de gpus.json (si está) o de sus hechos; su enfriamiento y lo que pide
+  const tarjetas = Object.fromEntries(C.tarjetas.map((t) => {
+    const g = t.gpu ? gpu(t.gpu) : null;
+    return [t.id, {
+      vram_gb: t.vram ? n(t.vram, 'vram') : g.vram_gb, bw: t.bw ? n(t.bw, 'bw') : g.ancho_banda_gbs,
+      // (la Max-Q: NVIDIA no publica sus TFLOPS densos; se estiman con otra tarjeta por la razón de dos cifras publicadas)
+      F: t.F ? n(t.F, 'F') : t.F_de ? gpu(t.F_de.gpu).fp16_tflops_denso * n(t.F_de.por[0], 'F_de') / n(t.F_de.por[1], 'F_de') : g.fp16_tflops_denso,
+      F_estimado: !!t.F_de, w: t.w ? n(t.w, 'w') : g.potencia_w, enfriado: t.enfriado, ficha: t.ficha || [], gpu: t.gpu || null,
+    }];
+  }));
+  // el resto de la torre: lo que pide cada pieza que no es GPU, como en su presupuesto de energía
+  const resto = eq.energia.filter((e) => e.id !== 'gpus').reduce((a, e) => a + numeroDe(H[e.hecho]) * (e.cuantas || 1), 0);
+  const curvas = Object.fromEntries(Object.entries(C.curvas).map(([k, id]) => {
+    const h = H[id];
+    if (!h || !Array.isArray(h.puntos)) throw new Error(`taller.curvas: «${id}» no es una curva con puntos`);
+    return [k, { hecho: id, puntos: h.puntos.map(([veces, min, max]) => ({ veces, min_s: min, max_s: max })).sort((a, b) => a.veces - b.veces), instantaneo: h.instantaneo }];
+  }));
+  const com = datos.calculadoras['varias-gpus-comunicacion'], mem = datos.calculadoras['varias-gpus-memoria'];
+  return {
+    calc: { com, mem },
+    tarjetas,
+    modelos: Object.fromEntries(C.modelos.map((m) => [m.id, { mem: m.mem, com: m.com }])),
+    // el enlace entre las GPUs, por sentido: lo que da un carril × los carriles
+    enlaces: Object.fromEntries(C.enlaces.map((e) => [e.id, n(e.carril, 'enlaces') * e.x])), x4: C.enlaces.filter((e) => e.x === 4).map((e) => e.id),
+    calor: C.calor.tabla, calor_hechos: C.calor.hechos,
+    // lo que pierde una tarjeta que frena (Puget midió 30 % menos): el cálculo tarda 1 ÷ (1 − 0.30) veces más
+    frena: 1 / (1 - n(C.calor.frena, 'calor') / 100),
+    prompt: com.entradas.find((x) => x.id === 'T').valor,
+    conversaciones: C.conversaciones,
+    resto_w: resto, fuente_w: n(C.fuente_w, 'fuente_w'),
+    v: n(C.v, 'v'), fp: n(C.fp, 'fp'), regla: n(C.regla, 'regla') / 100, microondas_w: n(C.microondas, 'microondas'),
+    curvas, circuitos: Object.fromEntries(Object.entries(C.circuitos).map(([k, c]) => [k, { breaker: n(c.breaker, 'circuitos'), curva: c.curva, compartido: !!c.compartido }])),
+    inicial: C.inicial,
+  };
+}
+
+// «La escala» (simulador 12): la sección «escala» del simulador solo nombra hechos (suyos y los que toma de otros con
+// hechos_de) y GPUs de gpus.json; esto la vuelve los números de motor/escala.mjs. El cuarto es el de «El cuarto»
+// (datosCuarto), el mismo de la lección.
+export function datosEscala(sim, datos, otros, dCuarto) {
+  const H = Object.fromEntries([...otros, ...(sim.hechos || [])].map((h) => [h.id, h]));
+  const C = sim.escala;
+  const n = (ref, donde) => numeroRef(H, ref, `escala.${donde}`);
+  const g = datos.gpus.gpus.find((x) => x.id === C.gpu);
+  if (!g) throw new Error(`escala: la GPU «${C.gpu}» no está en gpus.json`);
+  const curva = (id) => { const h = H[id]; if (!h || !Array.isArray(h.puntos)) throw new Error(`escala: «${id}» no es una curva con puntos`); return { hecho: id, puntos: h.puntos.map(([veces, min, max]) => ({ veces, min_s: min, max_s: max })).sort((a, b) => a.veces - b.veces), instantaneo: h.instantaneo }; };
+  const com = datos.calculadoras['varias-gpus-comunicacion'], mem = datos.calculadoras['varias-gpus-memoria'];
+  // un modelo: por la etiqueta de su preajuste en cada calculadora, o (el 405B) con su config.json: lo de la memoria
+  // sale de sus hechos; lo de la comunicación, de la misma calculadora de memoria (sus pesos) y del KV por token
+  // escalado desde el preajuste de referencia (la misma cuenta de la calculadora: tokens a media respuesta × KV por token)
+  const modelos = {};
+  for (const m of C.modelos) {
+    if (m.mem) { modelos[m.id] = { mem: m.mem, com: m.com }; continue; }
+    const c = m.config;
+    const hidden = n(c.hidden, 'config'), capas = n(c.capas, 'config'), kv = n(c.kv, 'config'), cabezas = n(c.cabezas, 'config'), vocab = n(c.vocab, 'config');
+    const P = n(c.params, 'config') / 1e9, d = hidden / cabezas;
+    const Et = ((/^s[ií]/i.test(String(H[c.atada].valor)) ? 1 : 2) * vocab * hidden) / 1e9;
+    const memV = { P, Et, L: capas, g: kv, d, q: cabezas, bits: n(m.bits, 'bits') };
+    const ref = mem.preajustes.find((p) => p.opciones).opciones.find((o) => o.label === m.ref.mem).valores;
+    const refCom = com.preajustes.find((p) => p.opciones).opciones.find((o) => o.label === m.ref.com).valores;
+    const kvTok = (v) => 2 * v.L * v.g * v.d * 2;
+    const W = (P - Et) * memV.bits / 8 + Et * 2;
+    modelos[m.id] = { mem: memV, com: { h: hidden, L: capas, P, W, K: (refCom.K * kvTok(memV)) / kvTok(ref) } };
+  }
+  return {
+    calc: { com, mem },
+    b200: { vram_gb: g.vram_gb, bw: g.ancho_banda_gbs, F: g.fp16_tflops_denso, w: g.potencia_w },
+    gpus: n(C.gpus, 'gpus'),
+    enlaces: { nvlink: n(C.nvlink, 'nvlink') * 1000 / 2, pcie: n(C.pcie.carril, 'pcie') * C.pcie.x },
+    modelos, repartos: C.repartos, b: C.conversaciones, prompt: com.entradas.find((x) => x.id === 'T').valor,
+    hgx: { w: n(C.hgx_w, 'hgx_w') * (C.hgx_kw ? 1000 : 1) },
+    electrico: { v: n(C.v, 'v'), fp: n(C.fp, 'fp'), regla: n(C.regla, 'regla') / 100, breaker: n(C.breaker, 'breaker'), circuitos: C.circuitos, curva: 'c', curvas: { c: curva(C.curva) } },
+    cuarto: { ...dCuarto, minisplits: dCuarto.aires[C.aire].minisplits },
+    nvl72: Object.fromEntries(C.nvl72.map((r) => [r.id, { kw: n(r.kw, 'nvl72'), oficial: !!r.oficial, hecho: typeof r.kw === 'string' ? r.kw : r.kw.hecho }])),
+    circuitos_n: C.circuitos,
+    // el aire que pide NVIDIA por kW (en pies cúbicos por minuto y en m³ por minuto)
+    aire: { cfm_kw: n(C.aire_kw.cfm, 'aire_kw'), m3min_kw: n(C.aire_kw.m3min, 'aire_kw') },
+    inicial: C.inicial,
+  };
 }

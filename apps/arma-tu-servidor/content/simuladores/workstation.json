@@ -1,0 +1,410 @@
+{
+  "nota": "Simulador 6, gratis: «La workstation». La misma torre del simulador 5 (content/equipos/torre.json: las piezas, los cables y las fichas, para «Recorrerla»), ahora sirviendo un modelo: réplicas o tensor parallel, con las tarjetas de la torre o con otras, y lo que la rompe (el calor, el enchufe, las cabezas, la ranura). El panel «Sírvele» usa motor/workstation.mjs, que evalúa las dos calculadoras de la lección «Varias GPUs» de IA Privada (motor/paralelo.mjs). La sección «taller» solo nombra hechos (de la torre, los suyos y los que toma de otros con hechos_de); tools/datos.mjs (datosTaller) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.workstation (las piezas y los cables de la torre los toma de allá: textos_de).",
+  "id": "workstation",
+  "num": 6,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "torre",
+  "escena": "workstation",
+  "ilustracion": "workstation",
+  "sin_armado": true,
+  "textos_de": "la-torre",
+  "hechos_de": {
+    "rack": [
+      "gpu_server",
+      "gpu_server_aire",
+      "gpu_server_frena",
+      "gpu_server_apaga"
+    ],
+    "enchufalo": [
+      "fp",
+      "regla_80",
+      "curva_qo115",
+      "curva_qo120",
+      "breaker_pared",
+      "breaker_ab",
+      "volt_contacto",
+      "nom_210_21",
+      "nom_individual",
+      "qo_40c"
+    ],
+    "tu-compu": [
+      "pcie3_carril",
+      "pcie4_carril",
+      "pcie5_carril"
+    ]
+  },
+  "extra": {
+    "piezas": [
+      {
+        "id": "microondas",
+        "grupo": "cocina",
+        "hechos": [
+          "microondas_w"
+        ],
+        "busca": "horno de microondas 1.1 pies cúbicos",
+        "real": "Un horno de microondas de cocina"
+      }
+    ],
+    "cables": [
+      {
+        "id": "cable_microondas",
+        "tipo": "energia",
+        "de": {
+          "pieza": "microondas"
+        },
+        "a": {
+          "pieza": "contacto"
+        },
+        "hechos": [
+          "microondas_w"
+        ]
+      }
+    ],
+    "medidas": {
+      "microondas": {
+        "nota": "Aproximado: un microondas de cocina común sobre una mesita, junto al mismo contacto de la pared de la torre. El tamaño no sale de una hoja de datos.",
+        "x": 220,
+        "z": -420,
+        "mesa": 600,
+        "ancho": 480,
+        "alto": 280,
+        "fondo": 360
+      }
+    }
+  },
+  "taller": {
+    "nota": "Solo nombra hechos y GPUs de gpus.json. «calor.tabla»: lo que le pasa a cada tarjeta a toda carga, por tipo de enfriamiento y lugar: «abajo» es la de hasta abajo (toma aire del piso del gabinete) y «arriba» cada una que tiene otra tarjeta debajo; «bien», «frena» (el reloj de los núcleos baja: slowdown) o «apaga». Sale de mediciones y hojas publicadas (calor.hechos), no de un modelo de física. «conversaciones»: 1 (la cuenta de la lección) u 8 (la tabla de la lección con batch de 8). «cuentas»: qué estados usan los textos para sus números.",
+    "tarjetas": [
+      {
+        "id": "maxq",
+        "vram": "gpu_vram",
+        "bw": "gpu_bw",
+        "w": "gpu_w",
+        "enfriado": "turbina",
+        "ficha": [
+          "gpu_modelo",
+          "gpu_vram",
+          "gpu_bw",
+          "gpu_w",
+          "gpu_enfriado",
+          "maxq_cuatro",
+          "gpu_nvlink",
+          "maxq_tops"
+        ],
+        "F_de": {
+          "gpu": "rtx-pro-6000-blackwell",
+          "por": [
+            "maxq_tops",
+            "ws_tops"
+          ]
+        }
+      },
+      {
+        "id": "rtx5090",
+        "gpu": "rtx-5090",
+        "enfriado": "ventiladores",
+        "ficha": [
+          "rtx5090_enfriado",
+          "rtx5090_w",
+          "rtx5090_sistema",
+          "rtx5090_nvlink"
+        ],
+        "w": "rtx5090_w"
+      },
+      {
+        "id": "server",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "enfriado": "pasiva",
+        "ficha": [
+          "gpu_server",
+          "gpu_server_aire",
+          "gpu_server_frena",
+          "gpu_server_apaga",
+          "pasiva_torre"
+        ]
+      }
+    ],
+    "modelos": [
+      {
+        "id": "qwen32",
+        "mem": "Qwen3 32B",
+        "com": "Qwen3 32B en INT4 de AWQ"
+      },
+      {
+        "id": "llama70",
+        "mem": "Llama 3.3 70B Instruct",
+        "com": "Llama 3.3 70B en INT4 de AWQ"
+      }
+    ],
+    "enlaces": [
+      {
+        "id": "g5x16",
+        "carril": "pcie5_carril",
+        "x": 16
+      },
+      {
+        "id": "g4x16",
+        "carril": "pcie4_carril",
+        "x": 16
+      },
+      {
+        "id": "g4x4",
+        "carril": "pcie4_carril",
+        "x": 4
+      },
+      {
+        "id": "g3x4",
+        "carril": "pcie3_carril",
+        "x": 4
+      }
+    ],
+    "calor": {
+      "frena": "puget_caida",
+      "hechos": [
+        "puget_apiladas",
+        "puget_caida",
+        "puget_blower",
+        "puget_porque",
+        "gpu_server_aire",
+        "gpu_server_apaga",
+        "pasiva_torre"
+      ],
+      "tabla": {
+        "turbina": {
+          "sola": {
+            "arriba": "bien",
+            "abajo": "bien"
+          },
+          "separadas": {
+            "arriba": "bien",
+            "abajo": "bien"
+          },
+          "pegadas": {
+            "arriba": "bien",
+            "abajo": "bien"
+          }
+        },
+        "ventiladores": {
+          "sola": {
+            "arriba": "bien",
+            "abajo": "bien"
+          },
+          "separadas": {
+            "arriba": "bien",
+            "abajo": "bien"
+          },
+          "pegadas": {
+            "arriba": "frena",
+            "abajo": "bien"
+          }
+        },
+        "pasiva": {
+          "sola": {
+            "arriba": "apaga",
+            "abajo": "apaga"
+          },
+          "separadas": {
+            "arriba": "apaga",
+            "abajo": "apaga"
+          },
+          "pegadas": {
+            "arriba": "apaga",
+            "abajo": "apaga"
+          }
+        }
+      }
+    },
+    "conversaciones": [
+      1,
+      8
+    ],
+    "fuente_w": "fuente_w",
+    "v": "volt_contacto",
+    "fp": "fp",
+    "regla": "regla_80",
+    "microondas": "microondas_w",
+    "curvas": {
+      "qo115": "curva_qo115",
+      "qo120": "curva_qo120"
+    },
+    "circuitos": {
+      "pared": {
+        "breaker": "breaker_pared",
+        "curva": "qo115",
+        "compartido": true
+      },
+      "dedicado": {
+        "breaker": "breaker_ab",
+        "curva": "qo120"
+      }
+    },
+    "metas": [
+      "replicas_tp",
+      "electricista",
+      "microondas",
+      "tp3",
+      "x4",
+      "pasiva",
+      "apiladas"
+    ],
+    "cuentas": {
+      "replicas": {
+        "tarjeta": "maxq",
+        "gpus": 2,
+        "posicion": "separadas",
+        "modelo": "qwen32",
+        "enlace": "g5x16",
+        "conversaciones": 1
+      },
+      "grande": {
+        "tarjeta": "rtx5090",
+        "posicion": "separadas",
+        "modelo": "llama70",
+        "enlace": "g5x16",
+        "conversaciones": 1
+      },
+      "microondas": {
+        "tarjeta": "maxq",
+        "gpus": 2
+      },
+      "apiladas": {
+        "tarjeta": "rtx5090",
+        "gpus": 2,
+        "posicion": "pegadas",
+        "modelo": "qwen32",
+        "enlace": "g5x16",
+        "conversaciones": 1
+      }
+    },
+    "inicial": {
+      "tarjeta": "maxq",
+      "gpus": 2,
+      "posicion": "separadas",
+      "modelo": "qwen32",
+      "modo": "replicas",
+      "enlace": "g5x16",
+      "conversaciones": 1,
+      "circuito": "pared",
+      "microondas": false
+    }
+  },
+  "hechos": [
+    {
+      "id": "puget_apiladas",
+      "dato": "Tarjetas con ventiladores, pegadas (Puget Systems, 2018)",
+      "valor": "de cuatro RTX 2080 con dos ventiladores, una pegada a otra, tres se calentaron de más y frenaron su reloj «dramáticamente»",
+      "fuente": "https://www.pugetsystems.com/labs/articles/nvidia-dual-fan-geforce-rtx-coolers-ruining-multi-gpu-performance-1239/",
+      "nota": "Puget Labs #1239: «temperatures on three of the four cards were getting very high and then the clock speed was throttling down dramatically». Las peores, las de en medio; la de hasta abajo, la que toma aire fresco del piso, no se menciona entre las que frenaron. La página bloquea la lectura automática: la cita sale del resumen del buscador. Revisado el 2026-12-03."
+    },
+    {
+      "id": "puget_caida",
+      "dato": "Lo que perdieron frenando (Puget, 2018)",
+      "valor": "30",
+      "unidad": "%",
+      "fuente": "https://www.pugetsystems.com/labs/articles/GeForce-RTX-2080-Multi-GPU-Scaling-in-OctaneRender-and-Redshift-1258/",
+      "nota": "Puget Labs #1258: con cuatro RTX 2080 de ventiladores pegadas, «Octane performance drops 30%, over the course of five benchmark runs»; con turbinas, nada que notar. Es render (cálculo puro): el simulador lo aplica al cálculo del prefill, no a la lectura de memoria del decode. Revisado el 2026-12-03."
+    },
+    {
+      "id": "puget_blower",
+      "dato": "Tarjetas con turbina, pegadas (Puget Systems, 2020)",
+      "valor": "cuatro RTX 3090 con turbina, pegadas, a toda carga: de 73 °C la de abajo a 80 °C la de arriba, sin frenarse",
+      "fuente": "https://www.pugetsystems.com/labs/articles/quad-geforce-rtx-3090-in-a-desktop-does-it-work-1935/",
+      "nota": "Puget Labs #1935 (octubre de 2020), Gigabyte RTX 3090 TURBO: «temperatures ranged from 73C on the bottom GPU, to just 80C on the top card». Lo que limitó fue la energía: ≈ 1,717 W de pico en una fuente de 1,600 W (TheFPSReview). El «74 contra 66 °C» del plan es el promedio que sacó Tom's Hardware de esa misma prueba. Revisado el 2026-12-03."
+    },
+    {
+      "id": "puget_porque",
+      "dato": "Por qué",
+      "valor": "una turbina saca casi todo el calor por atrás del gabinete; los ventiladores abiertos lo dejan dando vueltas adentro",
+      "fuente": "https://www.pugetsystems.com/blog/2019/01/11/nvidia-rtx-graphics-card-cooling-issues-1326/",
+      "nota": "Puget: el enfriamiento de turbina «exhausts the majority of the heat directly out the back of the chassis»; los abiertos terminan «recirculating it within the computer's chassis». Que la de arriba respire justo el escape de la de abajo es razonamiento propio (Puget no lo dice con esas palabras). Revisado el 2026-12-03."
+    },
+    {
+      "id": "maxq_cuatro",
+      "dato": "La Max-Q en grupo",
+      "valor": "hasta cuatro en una sola computadora",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf",
+      "nota": "Hoja de NVIDIA (5349650, junio de 2026): «Scale up to four RTX PRO 6000 Max-Q GPUs»; la página de la familia: «Optimized for dense workstation configurations (up to four GPUs)». NVIDIA dice «Active»; «turbina» (blower) lo dice Puget. Revisado el 2026-12-03."
+    },
+    {
+      "id": "maxq_tops",
+      "dato": "Max-Q: AI TOPS (FP4 con sparsity)",
+      "valor": "3,511",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf",
+      "nota": "Hoja de la Max-Q. NVIDIA no publica sus TFLOPS densos de FP16: se estiman con la Workstation Edition de gpus.json por la razón de los dos FP4 TOPS (la de FP32 y la de RT da lo mismo, ≈ 0.88). Revisado el 2026-12-03."
+    },
+    {
+      "id": "ws_tops",
+      "dato": "Workstation Edition (600 W): AI TOPS (FP4 con sparsity)",
+      "valor": "4,000",
+      "fuente": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "rtx5090_enfriado",
+      "dato": "RTX 5090 Founders Edition: enfriamiento",
+      "valor": "dos ventiladores que soplan a través del disipador (Double Flow Through): el aire caliente se queda dentro del gabinete",
+      "fuente": "https://www.nvidia.com/en-us/geforce/news/rtx-50-series-graphics-cards-gpu-laptop-announcements/",
+      "nota": "NVIDIA, CES 2025. No hay una prueba publicada de dos 5090 pegadas: el simulador usa la de Puget con RTX 2080 de ventiladores abiertos, y lo dice. Revisado el 2026-12-03."
+    },
+    {
+      "id": "rtx5090_w",
+      "dato": "RTX 5090: potencia de la tarjeta",
+      "valor": "575",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "rtx5090_sistema",
+      "dato": "RTX 5090: potencia de sistema que NVIDIA pide",
+      "valor": "1,000",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "nota": "«Required System Power (W): 1000», con un Ryzen 9 9950X. La misma página dice «850W Minimum» en otra sección. Revisado el 2026-12-03."
+    },
+    {
+      "id": "rtx5090_nvlink",
+      "dato": "RTX 5090: NVLink",
+      "valor": "no tiene: «NVLink (SLI-Ready): No»",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "pasiva_torre",
+      "dato": "Una tarjeta pasiva en una torre",
+      "valor": "pasivas: solo para equipos hechos para mover mucho aire a través de su disipador (un servidor)",
+      "fuente": "https://www.pugetsystems.com/parts/Video-Card/NVIDIA-L40S-48GB-15295",
+      "nota": "NVIDIA dice de la Server Edition «Designed for multi-GPU server deployments requiring passive cooling» (página de la familia RTX PRO 6000) pero no escribe «no para torres»; lo dice Puget de la L40S, otra pasiva. Revisado el 2026-12-03."
+    },
+    {
+      "id": "microondas_w",
+      "dato": "Un microondas jala de la pared",
+      "valor": "1,400",
+      "unidad": "W",
+      "fuente": "https://visualizador.serviplus.com.mx/datos_pt/glob/manuales/IO16MDI_DiagramaElectrico_Microondas.pdf",
+      "nota": "Diagrama eléctrico del modelo IO16MDI (en el servicio técnico de Mabe): «127 V ~ 1400 W / 1100 W 60 Hz», de entrada y de cocinado. Los 1,100 W del anuncio son lo que cocina; de la pared jala más. Revisado el 2026-12-03."
+    },
+    {
+      "id": "vllm_tp3",
+      "dato": "El error de vLLM con TP=3",
+      "valor": "«Total number of attention heads (64) must be divisible by tensor parallel size (3).»",
+      "fuente": "https://github.com/vllm-project/vllm/blob/main/vllm/config/model.py",
+      "nota": "vllm/config/model.py, verify_with_parallel_config (rama principal, commit 3c5c1dc). Qwen3-32B tiene 64 cabezas de consulta y 8 juegos de K y V (su config.json). Revisado el 2026-12-03."
+    },
+    {
+      "id": "qwen3_cabezas",
+      "dato": "Qwen3 32B: cabezas de consulta por capa",
+      "valor": "64",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "b650_x4",
+      "dato": "Una tarjeta madre de juego (ASUS TUF GAMING B650-PLUS)",
+      "valor": "el segundo slot largo es PCIe 4.0 x4, por el chipset",
+      "fuente": "https://www.asus.com/in/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus/techspec/",
+      "nota": "Bajo «AMD B650 Chipset»: «1 x PCIe 4.0/3.0 x16 slot (supports x4 mode)». Mide x16 pero conecta 4 carriles. En la WRX90E de la torre, todas salen del CPU: «6 x PCIe 5.0 x16 slots» y una a x8. Revisado el 2026-12-03."
+    }
+  ]
+}

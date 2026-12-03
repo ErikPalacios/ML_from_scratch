@@ -1,7 +1,7 @@
 {
   "nota": "Caso «Gobierno» de «Los 6 casos»: la dependencia sin internet, con dos L40S o dos Server Edition y la promesa de 20 tokens/s que la L40S no alcanza. Los textos, en simuladores.caso-gobierno.",
   "id": "caso-gobierno",
-  "num": 10,
+  "num": 11,
   "caso": "gobierno",
   "orden": 5,
   "gratis": true,

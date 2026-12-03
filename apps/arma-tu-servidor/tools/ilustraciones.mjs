@@ -269,3 +269,48 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   writeFileSync(join(OUT, 'casos.svg'), c.svg('Seis racks iguales, cada uno con sus GPUs: los seis casos sobre el mismo servidor'));
 }
 console.log('[ilustraciones] listas en content/ilustraciones/');
+
+// ---------------------------------------------------------------- La workstation: la torre con dos GPUs pegadas, el aire caliente y el microondas
+{
+  const c = lienzo(150, 30);
+  c.tapa(-6, 0, -4, 24, 12, 'il-piso');
+  const zf = 4.6;
+  c.caja(0, 0, 0, 10, 12, zf, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(0.5, 0.5, zf + 0.01, 9, 11, 'il-hueco');
+  c.caraZ(3.2, 4.6, zf + 0.02, 6.2, 6.8, 'il-n2');
+  c.caja(4.6, 8.0, zf - 0.6, 2.2, 2.6, 0.6, 'il-s2');
+  c.elipse(5.7, 9.3, zf + 0.01, 1.0, 'il-ventila');
+  // dos GPUs pegadas: la de abajo le sopla aire caliente a la de arriba
+  c.caja(3.4, 6.0, zf - 1.4, 6.0, 0.9, 1.4, 'il-o'); c.caja(3.4, 4.9, zf - 1.4, 6.0, 0.9, 1.4, 'il-g');
+  for (let k = 0; k < 3; k++) cable(c, [[4.6 + k * 1.6, 4.7, zf - 0.2], [4.9 + k * 1.6, 5.4, zf + 0.2], [4.6 + k * 1.6, 6.2, zf + 0.4]], 'il-cable il-cable--y');
+  // el camino entre las dos, por la tarjeta madre (PCIe)
+  cable(c, [[9.6, 6.4, zf - 0.6], [9.9, 6.4, zf - 0.6], [9.9, 5.3, zf - 0.6], [9.6, 5.3, zf - 0.6]], 'il-cable il-cable--a');
+  c.caraZ(0.5, 0.5, zf + 0.04, 9, 1.8, 'il-n2');
+  // la pared con su contacto y el microondas en la mesita
+  c.caja(12, 0, -3, 0.4, 9, 9, 'il-s1');
+  c.caraX(11.99, 3.4, 1.2, 0.9, 1.4, 'il-s2');
+  c.caja(12.6, 0, 2.6, 4.2, 3.6, 3.2, 'il-mesa');
+  c.caja(13, 3.6, 3.0, 3.4, 2.2, 2.4, 'il-s2', { tapa: 'il-s1' });
+  c.caraZ(13.2, 3.9, 5.41, 2.2, 1.6, 'il-pant');
+  cable(c, [[10, 0.6, 2], [11.8, 0.6, 2], [11.8, 3.8, 1.6]], 'il-cable il-cable--grueso');
+  cable(c, [[14.6, 3.8, 3.0], [12.2, 3.6, 1.6]], 'il-cable il-cable--grueso');
+  c.punto(12.1, 6.2, 1.6, 3, 'il-led2');
+  writeFileSync(join(OUT, 'workstation.svg'), c.svg('La torre con dos GPUs pegadas, el aire caliente de la de abajo hacia la de arriba y un microondas en el mismo contacto'));
+}
+
+// ---------------------------------------------------------------- La escala: el cuarto chico junto a un rack enorme
+{
+  const c = lienzo(150, 30);
+  c.tapa(-12, 0, -8, 30, 16, 'il-piso');
+  // el cuarto del despacho: su rack chico y el servidor de 8 GPUs en el piso, abierto
+  rack(c, 6, -5, { tarjetas: 3, alto: 7 });
+  c.caja(1, 0, 1, 4, 3, 6, 'il-n', { tapa: 'il-n2' });
+  for (let k = 0; k < 8; k++) c.caja(1.5 + (k % 2) * 1.6, 3, 1.6 + Math.floor(k / 2) * 1.3, 1.2, 0.5, 0.9, k === 2 ? 'il-o' : 'il-g');
+  // el rack NVL72, mucho más alto, con sus bandejas y las tuberías del líquido
+  c.caja(-9, 0, -6, 4, 20, 5, 'il-n', { tapa: 'il-n2' });
+  for (let k = 0; k < 18; k++) c.caraZ(-8.6, 1 + k * 1.02, -0.99, 3.2, 0.7, k > 7 && k < 11 ? 'il-a' : 'il-s2');
+  cable(c, [[-4.8, 0.5, -5], [-4.8, 19, -5]], 'il-cable il-cable--a');
+  cable(c, [[-4.8, 0.5, -3.6], [-4.8, 19, -3.6]], 'il-cable il-cable--y');
+  for (let k = 0; k < 4; k++) cable(c, [[-4.6, 4 + k * 4, -2], [-2.4, 4.4 + k * 4, -1.2], [-0.6, 4 + k * 4, -0.4]], 'il-aire');
+  writeFileSync(join(OUT, 'la-escala.svg'), c.svg('El cuarto del despacho con un servidor de ocho GPUs en el piso, junto a un rack NVL72 mucho más alto con sus tuberías de líquido'));
+}

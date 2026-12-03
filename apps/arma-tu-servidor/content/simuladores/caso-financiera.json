@@ -1,7 +1,7 @@
 {
   "nota": "Caso «Financiera» de «Los 6 casos»: 8,000 llamadas al día que hay que transcribir, resumir y clasificar de noche, antes de que abra la oficina. Los textos, en simuladores.caso-financiera.",
   "id": "caso-financiera",
-  "num": 10,
+  "num": 11,
   "caso": "financiera",
   "orden": 4,
   "gratis": true,

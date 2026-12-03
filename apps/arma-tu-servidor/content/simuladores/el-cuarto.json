@@ -1,7 +1,7 @@
 {
-  "nota": "Simulador 7, gratis: «El cuarto». El mismo cuarto de TI de «Enchúfalo» (content/equipos/enchufalo.json: la pared, el tablero, los contactos, el rack con el servidor y sus PDU, para «Recorrerlo»), ya conectado como se debe (dos circuitos de 20 A a 220 V, lo que resolvió «Enchúfalo»), con lo que le falta para pasar el fin de semana: el UPS, los minisplits, el sensor y la red de la BMC (piezas y cables «extra», con sus medidas). El panel «Pásale el fin de semana» corre de viernes a las 18:00 a lunes a las 9:00 con motor/cuarto.mjs: el calor como banda, el UPS con la tabla del fabricante y lo que ve alguien que busca BMCs. La sección «cuarto» solo nombra hechos; tools/datos.mjs (datosCuarto) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.el-cuarto (las piezas y cables de «Enchúfalo» los toma de allá: textos_de).",
+  "nota": "Simulador 10, gratis: «El cuarto». El mismo cuarto de TI de «Enchúfalo» (content/equipos/enchufalo.json: la pared, el tablero, los contactos, el rack con el servidor y sus PDU, para «Recorrerlo»), ya conectado como se debe (dos circuitos de 20 A a 220 V, lo que resolvió «Enchúfalo»), con lo que le falta para pasar el fin de semana: el UPS, los minisplits, el sensor y la red de la BMC (piezas y cables «extra», con sus medidas). El panel «Pásale el fin de semana» corre de viernes a las 18:00 a lunes a las 9:00 con motor/cuarto.mjs: el calor como banda, el UPS con la tabla del fabricante y lo que ve alguien que busca BMCs. La sección «cuarto» solo nombra hechos; tools/datos.mjs (datosCuarto) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.el-cuarto (las piezas y cables de «Enchúfalo» los toma de allá: textos_de).",
   "id": "el-cuarto",
-  "num": 9,
+  "num": 10,
   "gratis": true,
   "tipo": "equipo",
   "equipo": "enchufalo",

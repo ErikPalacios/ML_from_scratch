@@ -15,7 +15,7 @@ export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor
 
 const VERDE = 0x2e9e4f, AMBAR = 0xe0a020, ROJO = 0xd8342c, GRIS = 0x5a5f69, AZUL = 0x2f6fd6;
 
-function construir(K) {
+export function construir(K) {
   const { THREE, V3, MT, std, raiz, M, caja, copias, pieza, cordon, cables, piezas } = K;
   const cfg = construirEnchufalo(K);
   const I = cfg.interno, Q = M.cuarto, ZW = I.ZW;

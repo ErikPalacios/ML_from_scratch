@@ -1,0 +1,346 @@
+{
+  "nota": "Simulador 12, gratis: «La escala», una visita. El cuarto de «El cuarto» (content/equipos/enchufalo.json más lo que suma content/simuladores/el-cuarto.json: extra_de), con un servidor HGX de 8 B200 en el piso y un rack NVL72 junto al cuarto (piezas «extra», con sus medidas). El panel «Visítala» usa motor/escala.mjs: el HGX en el cuarto (la corriente, la curva del breaker, el calor contra los minisplits con la banda de motor/cuarto.mjs), el radio de la falla (las calculadoras de «Varias GPUs» con NVLink, motor/paralelo.mjs) y el aire que haría falta para un NVL72 de cada generación. La sección «escala» solo nombra hechos; tools/datos.mjs (datosEscala) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.la-escala (los de las piezas del cuarto, de «Enchúfalo» y «El cuarto»: textos_de).",
+  "id": "la-escala",
+  "num": 12,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "enchufalo",
+  "escena": "escala",
+  "sin_armado": true,
+  "textos_de": [
+    "enchufalo",
+    "el-cuarto"
+  ],
+  "extra_de": "el-cuarto",
+  "hechos_de": {
+    "enchufalo": [
+      "fp",
+      "regla_80",
+      "volt_fases",
+      "breaker_ab",
+      "curva_qo220"
+    ],
+    "tu-compu": [
+      "pcie5_carril"
+    ],
+    "jetson": [
+      "l405b_params",
+      "l405b_capas",
+      "l405b_kv",
+      "l405b_cabezas",
+      "l405b_atada",
+      "l405b_vocab",
+      "l405b_hidden"
+    ]
+  },
+  "extra": {
+    "piezas": [
+      {
+        "id": "hgx",
+        "grupo": "escala",
+        "hechos": [
+          "dgx_b200_w",
+          "dgx_b200_fuentes",
+          "dgx_b200_tam",
+          "dgx_b200_aire",
+          "hgx_b200",
+          "nvlink_b200"
+        ],
+        "busca": "NVIDIA DGX B200",
+        "real": "NVIDIA DGX B200 (un servidor HGX B200 de NVIDIA)"
+      },
+      {
+        "id": "nvl72",
+        "grupo": "escala",
+        "hechos": [
+          "gb200_nvl72",
+          "gb200_kw",
+          "gb300_kw",
+          "rubin_kw",
+          "aire_limite"
+        ],
+        "busca": "NVIDIA GB200 NVL72 rack",
+        "real": "NVIDIA GB200 NVL72"
+      }
+    ],
+    "cables": [],
+    "medidas": {
+      "escala": {
+        "nota": "Las medidas del DGX B200 y del rack son las de NVIDIA (sus hechos); dónde quedan en el cuarto es aproximado: el HGX en el piso, entre la mesa y el rack, y el NVL72 afuera, junto al cuarto, a la misma escala. Las bandejas del NVL72 (cuántas de cada una y en qué orden) son aproximadas.",
+        "hgx": {
+          "x": 80,
+          "z": -380,
+          "ancho": 482,
+          "alto": 444,
+          "fondo": 897
+        },
+        "nvl72": {
+          "x": -2350,
+          "z": -650,
+          "ancho": 600,
+          "alto": 2236,
+          "fondo": 1068,
+          "u": 44.45,
+          "bandejas": [
+            [
+              "fuentes",
+              4
+            ],
+            [
+              "computo",
+              8
+            ],
+            [
+              "nvlink",
+              9
+            ],
+            [
+              "computo",
+              10
+            ],
+            [
+              "fuentes",
+              4
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "escala": {
+    "nota": "Solo nombra hechos y GPUs de gpus.json. «repartos»: tensor parallel de 1 (8 réplicas), 2, 4 u 8 GPUs. «conversaciones» y el prompt son los de la calculadora de la lección (una pregunta del despacho). «aire»: los dos minisplits de 2 t del plan de la lección (los de «El cuarto»).",
+    "gpu": "b200",
+    "gpus": "hgx_gpus",
+    "nvlink": "nvlink_b200",
+    "pcie": {
+      "carril": "pcie5_carril",
+      "x": 16
+    },
+    "modelos": [
+      {
+        "id": "llama70",
+        "mem": "Llama 3.3 70B Instruct",
+        "com": "Llama 3.3 70B en INT4 de AWQ"
+      },
+      {
+        "id": "l405b",
+        "bits": "fp8_bits",
+        "ref": {
+          "mem": "Llama 3.3 70B Instruct",
+          "com": "Llama 3.3 70B en INT4 de AWQ"
+        },
+        "config": {
+          "params": "l405b_params",
+          "capas": "l405b_capas",
+          "kv": "l405b_kv",
+          "cabezas": "l405b_cabezas",
+          "hidden": "l405b_hidden",
+          "vocab": "l405b_vocab",
+          "atada": "l405b_atada"
+        }
+      }
+    ],
+    "repartos": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "conversaciones": 1,
+    "hgx_w": "dgx_b200_w",
+    "hgx_kw": true,
+    "v": "volt_fases",
+    "fp": "fp",
+    "regla": "regla_80",
+    "breaker": "breaker_ab",
+    "circuitos": 2,
+    "curva": "curva_qo220",
+    "aire": "dos",
+    "nvl72": [
+      {
+        "id": "gb200",
+        "kw": "gb200_kw",
+        "oficial": true
+      },
+      {
+        "id": "gb300",
+        "kw": "gb300_kw"
+      },
+      {
+        "id": "rubin",
+        "kw": {
+          "hecho": "rubin_kw",
+          "n": 0
+        }
+      }
+    ],
+    "metas": [
+      "hgx",
+      "aire",
+      "radio8",
+      "radio1",
+      "minimo",
+      "nvlink",
+      "generaciones"
+    ],
+    "cuentas": {
+      "modelo": "llama70",
+      "grande": "l405b"
+    },
+    "inicial": {
+      "parada": "hgx",
+      "aire": "con",
+      "modelo": "llama70",
+      "tp": 8,
+      "enlace": "nvlink",
+      "gen": "gb200"
+    },
+    "aire_kw": {
+      "cfm": "aire_kw",
+      "m3min": "aire_m3min"
+    }
+  },
+  "hechos": [
+    {
+      "id": "dgx_b200_w",
+      "dato": "DGX B200: potencia máxima del sistema",
+      "valor": "14.3",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Guía del usuario del DGX B200: «14.3 kW max.»; seis fuentes de 3.3 kW a 200–240 V y 16 A, en 5+1. La lección «El cuarto» usa esta cifra para un HGX B200. Revisado el 2026-12-03."
+    },
+    {
+      "id": "dgx_b200_fuentes",
+      "dato": "DGX B200: fuentes",
+      "valor": "seis de 3,300 W a 200–240 V y 16 A, cinco trabajan y una sobra (5+1)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "dgx_b200_tam",
+      "dato": "DGX B200: tamaño y peso",
+      "valor": "10U: 17.5 × 19 × 35.3 pulgadas (444 × 482 × 897 mm) y hasta 142.4 kg",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "dgx_b200_aire",
+      "dato": "DGX B200: el aire que mueve",
+      "valor": "1,550",
+      "unidad": "pies cúbicos por minuto",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Y trabaja con aire de 10 a 35 °C. Revisado el 2026-12-03."
+    },
+    {
+      "id": "hgx_gpus",
+      "dato": "HGX B200: GPUs",
+      "valor": "8",
+      "unidad": "B200 SXM",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "hgx_b200",
+      "dato": "HGX B200",
+      "valor": "8 B200 SXM con 1,440 GB en total (180 GB cada una), unidas por NVLink de quinta generación: 14.4 TB/s en total",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "nvlink_b200",
+      "dato": "NVLink de una B200 a otra",
+      "valor": "1.8",
+      "unidad": "TB/s (sumando los dos sentidos)",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "nota": "Página del HGX: «NVLink GPU-to-GPU Bandwidth 1.8 TB/s». Es la cifra de los dos sentidos: por sentido, la mitad (Lenovo la publica así: 900 GB/s). Revisado el 2026-12-03."
+    },
+    {
+      "id": "fp8_bits",
+      "dato": "Bits por peso en FP8",
+      "valor": "8",
+      "fuente": "https://ia.trueml.app/formatos-cuantizacion/",
+      "nota": "FP8: un número de 8 bits por peso (la lección de formatos). Las tablas de tokens quedan en 16 bits, como en la calculadora. Revisado el 2026-12-03."
+    },
+    {
+      "id": "gb200_nvl72",
+      "dato": "GB200 NVL72 (generación Blackwell, 2024)",
+      "valor": "72 GPUs Blackwell y 36 CPUs Grace en 18 bandejas de cómputo, unidas por NVLink (130 TB/s), con enfriamiento líquido",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "gb200_kw",
+      "dato": "GB200 NVL72: potencia del rack",
+      "valor": "120",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+      "nota": "Guía del DGX GB200: «The rack power consumption is approximately 120kW»; ocho estantes de fuentes de 33 kW con redundancia N+N (264 kW instalados no son lo que jala). Cifra de NVIDIA. Revisado el 2026-12-03."
+    },
+    {
+      "id": "gb300_kw",
+      "dato": "GB300 NVL72 (Blackwell Ultra, 2025): potencia del rack",
+      "valor": "135",
+      "unidad": "kW",
+      "fuente": "https://lenovopress.lenovo.com/lp2357",
+      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2357, actualizada el 2026-08-30): «Each rack consumes 135 kW TDP; up to 155 kW peak», ≈ 90 % al líquido y 10 % al aire. Gigabyte dice hasta 140 kW. Revisado el 2026-12-03."
+    },
+    {
+      "id": "rubin_kw",
+      "dato": "Vera Rubin NVL72 (2026): potencia del rack",
+      "valor": "hasta 227 kW (MaxP) y 187 kW (MaxQ)",
+      "fuente": "https://lenovopress.lenovo.com/lp2527.pdf",
+      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2527, PDF del 2026-12-02): «Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ», ≈ 96 % al líquido y 4 % al aire. Se llamaba NVL144 cuando contaba los dos chips de cada GPU; desde enero de 2026 se cuenta por paquete: 72 GPUs Rubin y 36 CPUs Vera. Revisado el 2026-12-03."
+    },
+    {
+      "id": "aire_kw",
+      "dato": "El aire que pide NVIDIA por kW",
+      "valor": "157",
+      "unidad": "pies cúbicos por minuto (4.445 m³/min)",
+      "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+      "nota": "Guía de diseño del DGX SuperPOD (H100): «requires a minimum airflow of 157 ft3/min (4.445 m3/min) per kilowatt». Equivale a que el aire salga ≈ 11 °C más caliente de lo que entra. Revisado el 2026-12-03."
+    },
+    {
+      "id": "aire_m3min",
+      "dato": "El mismo aire, en m³ por minuto, por kW",
+      "valor": "4.445",
+      "unidad": "m³/min",
+      "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "aire_limite",
+      "dato": "Hasta dónde llega el aire",
+      "valor": "a más de ≈ 20 kW por rack, Schneider recomienda enfriamiento líquido",
+      "fuente": "https://www.networkworld.com/article/3707350/data-centers-aren-t-ready-for-ai-schneider-warns.html",
+      "nota": "Network World sobre un white paper de Schneider (2023): «Setting a threshold of 20kW per rack for air cooling». NVIDIA llega a 40.8 kW por rack con aire con 4 DGX H100. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nccl_abort",
+      "dato": "Si una GPU del grupo falla (NCCL)",
+      "valor": "si hay un error en el comunicador, todas las GPUs del grupo tienen que abortarlo juntas",
+      "fuente": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/api/comms.html",
+      "nota": "NCCL: «If there has been an error on the communicator, user should destroy the communicator with ncclCommAbort()» y «All active ranks are required to call this function». Revisado el 2026-12-03."
+    },
+    {
+      "id": "vllm_muere",
+      "dato": "vLLM con TP=2 cuando muere una de las dos",
+      "valor": "«Worker proc VllmWorker-1 died unexpectedly, shutting down executor»",
+      "fuente": "https://discuss.vllm.ai/t/enginecore-error-with-nvidia-nemotron-3-super-120b-a12b-fp8-on-2-h100/2580",
+      "nota": "Una bitácora real en el foro de vLLM (v0.19.1, abril de 2026): muere un proceso y se cae el motor entero («EngineCore encountered a fatal error»). La documentación de vLLM no lo dice con esas palabras. Revisado el 2026-12-03."
+    },
+    {
+      "id": "xid79",
+      "dato": "Xid 79",
+      "valor": "«GPU has fallen off the bus»: hay que reiniciar la máquina",
+      "fuente": "https://docs.nvidia.com/deploy/xid-errors/610/analyzing-xid-catalog.html",
+      "nota": "Catálogo de errores Xid de NVIDIA: acción inmediata RESTART_BM, «Restart bare metal». Revisado el 2026-12-03."
+    },
+    {
+      "id": "llama3_fallas",
+      "dato": "Cuánto fallan las GPUs (Meta, Llama 3)",
+      "valor": "419 interrupciones inesperadas en 54 días con hasta 16 mil H100; 58.7 % por las GPUs",
+      "fuente": "https://arxiv.org/abs/2407.21783",
+      "nota": "«The Llama 3 Herd of Models», tabla 5. Es entrenamiento, no servir: ≈ una interrupción cada 3 horas en todo el clúster. Revisado el 2026-12-03."
+    }
+  ]
+}
