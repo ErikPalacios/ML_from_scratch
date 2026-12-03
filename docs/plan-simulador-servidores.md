@@ -490,6 +490,8 @@ La fase B de «Enchúfalo», en la misma página: un tercer botón, **«Conécta
 - **Lo que se descartó del encargo:** «un servidor de 220 V en un contacto de 127 V» no aplica a este servidor: su fuente acepta de 100 a 240 V, así que a 127 V funciona con la mitad de capacidad (la falla de 127 V). «Una extensión» quedó junto con el multicontacto, porque la fuente (400-8) dice lo mismo de las dos y el producto con ficha es el multicontacto.
 - **Código:** `armado.js` acepta `si` con una lista de valores y `vistaDe` ya no muestra lo de un camino que dejó de hacer falta; `equipo.js` cuenta los pasos del camino, oculta los de otros caminos, carga el motor de `armado.motor`, pasa las cifras de cada fase (`r.cifras`, `r.porFase`) a los textos y a la escena; `motor3d.js` ganó `mirar` en los intentos; el build revisa `si` con listas, acepta `ya_estan` y lista sin JavaScript solo el camino bueno. `enchufalo.js` juntó los dos cuerpos de cada breaker en una pieza y comparte con el banco los colores, las etiquetas y las chispitas. 20 pruebas nuevas en `prueba.mjs` (145) y «Conéctalo» en `check.mjs` a 375 y 1440. Llamadas de dibujo, conectado y encendido: ≈ 90.
 
+**Publicada el 2026-12-03** (main ac9619d, BUILD `3a3b584ded4d` verificado en vivo; «Conéctalo» probado en armaservidor.trueml.app a 375 y en escritorio; `check.mjs` completo: 83 de 83).
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
