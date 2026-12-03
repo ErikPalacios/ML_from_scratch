@@ -39,10 +39,6 @@
       "jetson": {
         "titulo": "Tu primera IA en una Jetson",
         "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir."
-      },
-      "el-cuarto": {
-        "titulo": "El cuarto",
-        "linea": "UPS, aire acondicionado y red: lo que el edificio necesita para que el servidor no se apague."
       }
     }
   },
@@ -1319,16 +1315,16 @@
             "pasiva": "Las Server Edition (pasivas)"
           },
           "ventiladores": {
-            "4": "Los 4 módulos",
-            "3": "Solo 3 (deja uno fuera)"
+            "3": "Solo 3 (deja uno fuera)",
+            "4": "Los 4 módulos"
           },
           "ventiladores_atras": {
             "si": "Ponlos",
             "no": "No los pongas"
           },
           "entrada_a": {
-            "220": "A {tension_alta}",
-            "127": "A {tension_baja}"
+            "127": "A {tension_baja}",
+            "220": "A {tension_alta}"
           },
           "corriente_b": {
             "b": "A la PDU B",
@@ -2909,7 +2905,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Arriba, en **«Recorrerlo»**, el mismo servidor pieza por pieza. Para seguir **tu** pregunta por el cable hasta su GPU, está «Hazle una pregunta». Después viene el cuarto: el UPS, el aire y la red que necesita este servidor para no apagarse."
+        "texto": "Arriba, en **«Recorrerlo»**, el mismo servidor pieza por pieza. Para seguir **tu** pregunta por el cable hasta su GPU, está «Hazle una pregunta». Después viene [«El cuarto»](/simuladores/el-cuarto/): el UPS, el aire y la red que necesita este servidor para no apagarse."
       },
       "correr": {
         "modo": {
@@ -3189,6 +3185,470 @@
           },
           "apuesta_bien": "**¡Bien!**",
           "apuesta_mal": "**No.**"
+        }
+      }
+    },
+    "el-cuarto": {
+      "titulo": "El cuarto",
+      "eyebrow": "Simulador 7 · Pásale el fin de semana",
+      "linea": "Deja el servidor solo de viernes a lunes: se apaga el aire del edificio, se va la luz y alguien de internet busca BMCs. ¿Llega bien al lunes?",
+      "resumen": "El cuarto de TI del despacho con el servidor ya conectado a sus dos circuitos de 220 V, y lo que le falta: el UPS con su cable de señal, el aire que no se apaga el fin de semana, el sensor de temperatura y la BMC en su red. Corre el fin de semana y rómpelo.",
+      "aria": "El cuarto de TI del despacho: la pared con el tablero y los contactos, dos minisplits arriba, la rejilla del aire del edificio, el rack con el servidor, el UPS en el piso y un sensor al frente del rack, cada uno con una etiqueta de lo que está pasando.",
+      "cargando": "Prendiendo el cuarto…",
+      "hud": {
+        "izq": "El fin de semana",
+        "der": "Lo que pasa en el cuarto",
+        "bajar": "Ver las tablas, lo explicado y los retos ↓"
+      },
+      "vistas": {
+        "cuarto": "El cuarto",
+        "aire": "El aire",
+        "ups": "El UPS",
+        "rack": "El rack"
+      },
+      "grupos": {
+        "edificio": "El edificio",
+        "cuarto": "El cuarto",
+        "rack": "El rack"
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Lo nuevo de este cuarto: el UPS, los minisplits, la rejilla del edificio, el sensor y el cable de la BMC."
+      },
+      "controles": {
+        "titulo": "Cómo verlo",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada aparato sale de su lugar: los minisplits de la pared, el UPS hacia el cuarto."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación eléctrica la hace un electricista certificado y la del aire, un técnico.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable y de dónde a dónde va. Los de «Enchúfalo» que no son de los dos circuitos de 220 V se quedan ocultos; el cable de señal solo se ve si el UPS lo tiene.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "piezas": {
+        "ups": {
+          "nombre": "El UPS (Eaton 9PX6K)",
+          "corto": "El UPS",
+          "que": "Una batería con electrónica: cuando se va la luz, alimenta al servidor unos **minutos**, no horas. Es en línea de doble conversión: el servidor siempre come de su inversor, así que el apagón ni se nota al instante.",
+          "dato": "{ups_modelo}. Con el servidor de este simulador en el pico ({w_server_pico}) da ≈ {ups_min_server_pico}, según la tabla del fabricante.",
+          "ojo": "Sin su cable de señal, el UPS solo **retrasa** el apagón: cuando se le acaba la batería, el servidor se apaga de golpe igual."
+        },
+        "minisplit_1": {
+          "nombre": "El minisplit de la izquierda",
+          "corto": "Minisplit 1",
+          "que": "Un aire de confort, hecho para personas: gasta parte de su fuerza en secar el aire. Con la opción «El minisplit de {minisplit_chico}» es el único que hay; con la de dos, es uno de los dos de {minisplit_grande}.",
+          "dato": "De lo que dice su caja, solo ≈ {k_confort_v} sale como calor que se le quita a los equipos: uno de {minisplit_chico} saca ≈ {util_uno}; uno de {minisplit_grande}, ≈ {util_dos}."
+        },
+        "minisplit_2": {
+          "nombre": "El minisplit de la derecha",
+          "corto": "Minisplit 2",
+          "que": "El segundo de {minisplit_grande}: el **N+1**. Cada uno puede con el cuarto solo; se turnan para gastarse parejo y, si uno se descompone, el otro sigue.",
+          "dato": "Al volver la luz, {minisplit_arranque}: hay que pedirlo con arranque automático y probarlo."
+        },
+        "rejilla": {
+          "nombre": "La rejilla del aire del edificio",
+          "corto": "Aire del edificio",
+          "que": "El aire central del piso. Trabaja en el horario de la oficina, de {hora_abre} a {hora_cierra} entre semana, y se apaga de noche y el fin de semana, justo cuando nadie mira.",
+          "dato": "El simulador supone que mientras está prendido alcanza. Lo que importa es que se apaga."
+        },
+        "sensor": {
+          "nombre": "El sensor de temperatura",
+          "corto": "El sensor",
+          "que": "Mide el aire **al frente del rack**, por donde entra al servidor: la temperatura que importa, no la del termostato del minisplit. Si pasa de {ashrae_max}, manda una alerta (correo o mensaje) a la gente de TI.",
+          "dato": "ASHRAE recomienda de {ashrae_min} a {ashrae_max} en la entrada de los equipos; el chasis promete hasta {chasis_max}."
+        }
+      },
+      "cables": {
+        "ups_entrada": {
+          "nombre": "Del contacto A al UPS",
+          "corto": "Contacto A → UPS",
+          "que": "El UPS se alimenta del circuito A de {volt_fases}; el B sigue directo a la PDU B. Así, si el UPS falla, la fuente 2 sigue con luz del circuito B."
+        },
+        "ups_salida": {
+          "nombre": "Del UPS a la PDU A",
+          "corto": "UPS → PDU A",
+          "que": "Lo que sale del UPS va a la PDU A, y de ahí a la fuente 1 del servidor. En un apagón, la fuente 1 sola carga al servidor: a {volt_fases} puede."
+        },
+        "senal_ups": {
+          "nombre": "El cable de señal del UPS",
+          "corto": "Señal del UPS",
+          "que": "Un USB (o la red, con su tarjeta) del UPS al servidor. Por aquí un programa (NUT o apcupsd) se entera de que el UPS está en batería y, cuando le queda poca, apaga el servidor **bien**: cierra el servidor de modelos y el sistema operativo antes de que se acabe.",
+          "ojo": "Sin este cable, el servidor nunca se entera: para NUT, {nut_sin_senal}."
+        },
+        "bmc_red": {
+          "nombre": "El cable de la BMC",
+          "corto": "Puerto de la BMC",
+          "que": "El puerto de red que es solo de la BMC ({madre_red}) al switch del rack. La BMC es una computadorita aparte ({madre_bmc}) que enciende, apaga y reinstala el servidor por la red, aunque esté apagado.",
+          "ojo": "Va a una VLAN de gestión sin salida a internet; CISA lo pide desde {cisa_2013}."
+        }
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que el simulador supone o simplifica, dicho:",
+        "lista": [
+          "**La temperatura es una banda, no un número.** La orilla de arriba es la cota de la lección: solo el aire del cuarto ({vol}) absorbe el calor, lo más rápido que puede subir. La de abajo supone paredes, piso y techo que nunca se calientan y le quitan al aire {ha} (con la resistencia superficial de ISO 6946, {rsi_pared} en las paredes): lo más lento. Con las horas, lo real se acerca a la de arriba, porque las paredes sí se calientan. Cuánto, solo se sabe midiendo.",
+          "**Arriba de lo que aguanta la tarjeta** ({server_ambiente_max} la Server Edition, {l40s_ambiente_max} la L40S) la banda ya no sigue: dice «más de».",
+          "**El throttling no tiene una temperatura publicada.** NVIDIA no publica a qué temperatura baja el reloj la L40S, y la Server Edition la da relativa. Por eso el simulador dice «puede haber throttling» cuando la orilla de arriba pasa lo que promete el chasis ({chasis_max}), y «hay throttling» cuando hasta la de abajo pasa lo que aguanta la tarjeta: el aire que le llega a la tarjeta, dentro del chasis, nunca es más frío que el del cuarto.",
+          "**El aire del edificio** trabaja en el horario de la oficina y, mientras está prendido, alcanza. Los minisplits sacan su capacidad por ≈ {k_confort_v} y sostienen {temp_fija}; no se cuenta el calor de las personas ni el que entra por las paredes.",
+          "**La batería** se gasta según la tabla de autonomía de Eaton a la carga de ese momento (interpolada en log-log entre sus puntos), con baterías nuevas. Con los años da menos.",
+          "**El apagado ordenado** se dispara cuando al UPS le quedan {apagar_min} (MINUTES de apcupsd por omisión) y el simulador supone que el sistema alcanza a apagarse en ese rato. Con NUT, el nivel de «batería baja» lo decide el UPS; el de Eaton se configura.",
+          "**En un apagón** solo el servidor va al UPS; lo que ya estaba en el cuarto se apaga. La lección pone también el switch en el UPS, para que el aviso viaje por la red.",
+          "**El UPS va en el circuito A**, como en la lección, porque el servidor le pide menos de lo que da ese circuito. Pero un UPS de {ups_va} lleno, a {volt_fases}, pide ≈ {ups_a_lleno}, más que el breaker de {breaker_ab}: en la vida real, el electricista le da el circuito que pide su hoja de datos.",
+          "**Al volver la luz, el servidor no se prende solo** en el simulador. En la vida real lo decide una opción del BIOS («Restore on AC Power Loss»).",
+          "**El lugar de cada cosa en el cuarto** y el tamaño del UPS y de los minisplits son aproximados."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Los circuitos de este cuarto se arman en [«Enchúfalo»](/simuladores/enchufalo/), con la curva de cada breaker. Los números de todo esto, con sus fórmulas, están en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/); lo que se vigila (la temperatura, el reloj de las GPUs, la batería), en [«Observabilidad»](https://ia.trueml.app/observabilidad/), y la red de gestión, en [«Seguridad»](https://ia.trueml.app/seguridad/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Pásale el fin de semana",
+          "recorrer": "Recorrerlo"
+        },
+        "titulo": "El fin de semana",
+        "l_aire": "El aire del cuarto",
+        "ayuda_aire": "El del edificio se apaga a las {hora_cierra} del viernes.",
+        "aires": {
+          "edificio": {
+            "corto": "El del edificio",
+            "linea": "el aire central del piso, en horario de oficina"
+          },
+          "uno": {
+            "corto": "El minisplit de {minisplit_chico}",
+            "linea": "el que ya está: saca ≈ {util_uno}"
+          },
+          "dos": {
+            "corto": "Dos de {minisplit_grande} (N+1)",
+            "linea": "≈ {util_dos} cada uno, se turnan"
+          }
+        },
+        "arranque": "Arrancan solos al volver la luz",
+        "l_ups": "El UPS",
+        "ayuda_ups": "Un {ups_modelo}.",
+        "upss": {
+          "no": {
+            "corto": "Sin UPS",
+            "linea": "directo a la PDU A"
+          },
+          "sin_senal": {
+            "corto": "UPS sin cable de señal",
+            "linea": "el servidor no se entera"
+          },
+          "senal": {
+            "corto": "UPS con cable de señal",
+            "linea": "NUT o apcupsd lo apagan bien"
+          }
+        },
+        "l_bmc": "La BMC",
+        "ayuda_bmc": "A qué red va el puerto de la BMC.",
+        "bmcs": {
+          "oficina": "Red de la oficina",
+          "internet": "Con IP pública",
+          "vlan": "VLAN de gestión"
+        },
+        "l_servidor": "El servidor y su trabajo",
+        "ayuda_servidor": "El de este simulador (con las Server Edition) o el de la lección (con L40S, {leccion_pico} en el pico). Lo que ya estaba en el cuarto suma {otros_w}.",
+        "servidores": {
+          "server": "El del simulador",
+          "leccion": "El de la lección"
+        },
+        "cargas": {
+          "reposo": "Reposo",
+          "oficina": "Lote de noche",
+          "pico": "Pico"
+        },
+        "sensor": "Sensor con alerta al frente del rack",
+        "l_romper": "Rómpelo",
+        "ayuda_romper": "El apagón puede ser cuando quieras; el minisplit que se descompone es el 1.",
+        "apagon": "Se va la luz",
+        "vuelve": "Vuelve la luz",
+        "romper_ms": "Se descompone el minisplit 1",
+        "arreglar_ms": "Arreglan el minisplit 1",
+        "escanear": "Alguien de internet busca BMCs",
+        "l_reloj": "El reloj",
+        "ayuda_reloj": "Con ×3600, una hora simulada dura un segundo: el fin de semana entero son {fin_h} simuladas.",
+        "l_hora": "Es",
+        "otra": "Otra vez",
+        "sin_js": "Sin JavaScript no corre el reloj, pero abajo están las tablas de cada caso.",
+        "lecturas": "Lo que pasa",
+        "termo": {
+          "titulo": "La temperatura al frente del rack",
+          "ley": "Verde: lo recomendado. La banda va de lo más lento a lo más rápido que puede subir; lo real, en medio.",
+          "reco": "Lo recomendado por ASHRAE",
+          "a1": "Lo permitido (A1)",
+          "chasis": "Lo que promete el chasis"
+        },
+        "l_temp": "Temperatura",
+        "l_aire_lect": "El aire saca",
+        "l_ups_lect": "El UPS",
+        "l_servidor_lect": "El servidor",
+        "bitacora": {
+          "titulo": "Bitácora del cuarto",
+          "sin_js": "Aquí se anota lo que pasa, con el día y la hora simulada. Necesita JavaScript."
+        },
+        "tabla_ups": {
+          "titulo": "Cuánto aguanta el UPS",
+          "intro": "Los minutos de la **tabla de autonomía del fabricante** a la carga de cada caso, no los watts-hora entre los watts: la batería da menos mientras más rápido se le saca. Con el cable de señal, el programa apaga cuando quedan {apagar_min}; sin él, el servidor sigue hasta que la batería se acaba.",
+          "caso": "Servidor y trabajo",
+          "watts": "Pide",
+          "minutos": "Aguanta",
+          "con": "Con señal",
+          "sin": "Sin señal",
+          "bien": "se apaga bien después de {m} min en batería",
+          "golpe": "se apaga de golpe a los {m} min",
+          "fuera": "(abajo de la tabla: la misma recta)",
+          "nota": "La tabla de Eaton dice {ups_tabla}. Para comparar, otro de 6 kVA: {ups_apc}. Con un UPS el apagón no se aguanta: se apaga bien.",
+          "hechos": [
+            "ups_tabla",
+            "ups_apc",
+            "apagar_min",
+            "nut_critico"
+          ]
+        },
+        "tabla": {
+          "titulo": "Qué tan rápido se calienta",
+          "intro": "Cuánto tarda el aire al frente del rack en pasar de {temp_fija} a {ashrae_max}, como banda: de lo más rápido (solo el aire) a lo más lento (paredes que no se calientan). Abajo, hasta dónde llega la orilla lenta. Sin aire es lo que pasa después de las {hora_cierra} del viernes con el del edificio, o en un apagón.",
+          "caso": "Servidor y trabajo (con lo que ya estaba)",
+          "cols": {
+            "sin": "Sin aire",
+            "uno": "El minisplit de {minisplit_chico}",
+            "dos": "Uno de {minisplit_grande} (el otro, descompuesto)"
+          },
+          "se_queda": "se queda en {t} °C",
+          "pasa": "pasa de {reco} °C",
+          "desde": "en {hi} o más (la orilla lenta, nunca)",
+          "entre": "entre {hi} y {lo}",
+          "techo": "la orilla lenta llega a {t} °C",
+          "nota": "Lo real queda entre las dos orillas; con las horas se acerca a la rápida, porque las paredes se van calentando. Por eso la regla no es «calcula cuánto tarda» sino «que el aire no se apague»: dos minisplits, con arranque automático, y un sensor con alerta.",
+          "hechos": [
+            "ashrae_max",
+            "rsi_pared",
+            "wp179",
+            "k_confort"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "El UPS: un tinaco, no una cisterna",
+              "parrafos": [
+                "En una casa, el tinaco guarda agua para cuando se va el agua de la calle: alcanza para bañarse y lavar los trastes, no para una semana. Un [[ups|UPS]] es eso con la luz: una batería que alimenta al servidor **unos minutos**, los suficientes para apagarlo bien. Para seguir trabajando horas hace falta una planta de emergencia, que es otra cosa.",
+                "Cuántos minutos no sale de dividir la batería entre los watts: mientras más rápido se le saca, menos da. Por eso se usa la **tabla del fabricante**: el {ups_modelo} da {ups_tabla}. Con el servidor de este simulador en el pico ({w_server_pico}), ≈ {ups_min_server_pico}; con el de la lección ({leccion_pico}), ≈ {ups_min_leccion_pico}."
+              ]
+            },
+            {
+              "titulo": "El cable de señal: que alguien le avise al servidor",
+              "parrafos": [
+                "El UPS sabe cuánta batería le queda; el servidor no, a menos que se lo digan. Para eso está el **cable de señal** ({ups_puertos}) y un programa en el servidor que escucha: **NUT** o **apcupsd**. NUT apaga {nut_critico}; apcupsd, por omisión, cuando al UPS le quedan {apagar_min} o {apagar_pct} de batería. Apagar «bien» es cerrar el servidor de modelos y el sistema operativo en orden, con los discos quietos.",
+                "Sin el cable, el UPS hace su trabajo a medias: el servidor sigue prendido, gastando batería, hasta que se acaba y se apaga **de golpe**, igual que sin UPS, solo que unos minutos después. Lo peor: en la prueba de la oficina todo se ve bien, porque la luz vuelve antes."
+              ]
+            },
+            {
+              "titulo": "Cada watt que entra sale como calor",
+              "parrafos": [
+                "El servidor no guarda energía: todo lo que jala de la pared termina como calor en el cuarto. Con lo que ya estaba, en reposo son {calor_server_reposo}; con el servidor de la lección en el pico, {calor_leccion_pico}. Es un calefactor que nunca se apaga.",
+                "¿Qué tan rápido sube? Si **solo el aire** del cuarto ({vol}) se llevara ese calor, subiría {sube_leccion_todo} con el de la lección: la cota de la lección, y lo que Schneider llama {wp179}. En la realidad sube más lento, porque las paredes, el piso y los equipos absorben calor como esponjas. ¿Cuánto más lento? Solo se sabe midiendo. Por eso el simulador da una **banda**: de lo más rápido (solo el aire) a lo más lento (paredes que nunca se calientan)."
+              ]
+            },
+            {
+              "titulo": "Un minisplit de confort no da lo que dice su caja",
+              "parrafos": [
+                "Un minisplit está hecho para personas, que sudan: gasta casi la mitad de su fuerza en secar el aire. Los equipos dan calor seco, así que de lo que dice la caja solo ≈ {k_confort_v} les sirve. Una [[tonelada-de-refrigeracion|tonelada]] son {tonelada_w}: el minisplit de {minisplit_chico} saca ≈ {util_uno}, y uno de {minisplit_grande}, ≈ {util_dos}.",
+                "Uno solo es un punto único de falla. La regla es la de la [[redundancia|redundancia]]: si hace falta uno, se ponen dos (**[[n-mas-1|N+1]]**), cada uno capaz de con el cuarto solo. Y el aire del edificio **no cuenta**: se apaga a las {hora_cierra} del viernes y vuelve el lunes a las {hora_abre}."
+              ]
+            },
+            {
+              "titulo": "El throttling: la GPU se cuida sola y nadie se entera",
+              "parrafos": [
+                "Imagina a un corredor en pleno sol: en vez de desmayarse, baja el paso. Una GPU hace lo mismo: cuando se calienta, **{slowdown}** ([[throttling|throttling]]). El servidor sigue contestando, pero más lento, y nadie se entera hasta que los abogados se quejan el lunes. Si el calor sigue, se apaga para no dañarse.",
+                "Las tarjetas del despacho son [[tarjeta-pasiva|pasivas]]: no traen ventilador, dependen del aire del chasis. La Server Edition aguanta aire de hasta {server_ambiente_max}, y mientras más caliente le llega más aire pide: {server_cfm_25} con aire a {server_cfm_t}, {server_cfm_45} a {server_ambiente_max}. ASHRAE recomienda de {ashrae_min} a {ashrae_max} en la entrada de los equipos, y el chasis promete hasta {chasis_max}. Para enterarte hay que preguntar: nvidia-smi o [[dcgm|DCGM]] dicen por qué bajó el reloj, y un **sensor con alerta** al frente del rack avisa antes."
+              ]
+            },
+            {
+              "titulo": "La BMC: la llave maestra del servidor",
+              "parrafos": [
+                "La [[bmc|BMC]] es como el conserje que tiene llave de todo el edificio: prende, apaga, ve la pantalla y reinstala el servidor por la red, aunque esté apagado, **por debajo** del sistema operativo. Para un equipo de TI chico, que no vive junto al servidor, es una maravilla. En manos de otro, es la consola del servidor regalada.",
+                "Por eso va en una **[[vlan|VLAN]] de gestión**: una red aparte dentro del mismo switch, sin salida a internet, a la que se entra por VPN. CISA lo pidió en {cisa_2013} y, con la NSA, otra vez en {cisa_nsa_2023}. No es teoría: {cve_bmc} está en el catálogo de fallas explotadas de CISA, y un escaneo reciente contó {bmc_expuestos} BMCs expuestos en internet, {bmc_hash} de ellos entregando, sin contraseña, el dato con el que se adivina probando."
+              ]
+            }
+          ],
+          "hechos": [
+            "ups_tabla",
+            "nut_critico",
+            "apagar_min",
+            "wp179",
+            "k_confort",
+            "slowdown",
+            "server_ambiente_max",
+            "ashrae_max",
+            "chasis_max",
+            "cisa_2013",
+            "cisa_nsa_2023",
+            "cve_bmc",
+            "bmc_expuestos"
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcional",
+          "contador": "{n} de {total}",
+          "bajada": "Para jugar con el cuarto. Cada meta se marca sola.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "finde": {
+              "titulo": "El fin de semana",
+              "como": "Llega al lunes a las {hora_abre} con el servidor prendido y la banda siempre abajo de {ashrae_max}."
+            },
+            "n1": {
+              "titulo": "N+1",
+              "como": "Con los dos minisplits, descompón uno y llega igual al lunes abajo de {ashrae_max}."
+            },
+            "bien": {
+              "titulo": "Apágalo bien",
+              "como": "Con el UPS y su cable de señal, provoca un apagón y deja que el servidor se apague en orden."
+            },
+            "golpe": {
+              "titulo": "De golpe",
+              "como": "Con el UPS sin cable de señal, provoca un apagón y espera a que se acabe la batería."
+            },
+            "silencio": {
+              "titulo": "Nadie se enteró",
+              "como": "Sin sensor, deja que la banda pase lo que promete el chasis ({chasis_max}): puede haber throttling y nadie lo sabe."
+            },
+            "vlan": {
+              "titulo": "La BMC en su VLAN",
+              "como": "Con la BMC en la VLAN de gestión, que alguien de internet busque BMCs y no la encuentre."
+            }
+          },
+          "apuesta": {
+            "titulo": "Antes de probar",
+            "pregunta": "Se va la luz con el servidor de la lección en el pico ({leccion_pico}) y un UPS de {ups_va}. ¿Cuánto aguanta?",
+            "opciones": {
+              "hora": "Una hora o más",
+              "minutos": "Unos minutos"
+            },
+            "respuesta": "minutos",
+            "explica": "Según la tabla de Eaton, ≈ {ups_min_leccion_pico}; con el cable de señal, el servidor se apaga bien después de ≈ {en_bateria_leccion_pico} en batería. Un UPS es para apagar bien, no para seguir trabajando."
+          },
+          "otro": {
+            "titulo": "Para otro cuarto",
+            "pregunta": "Con el minisplit de {minisplit_chico} y el servidor de la lección en el pico, ¿se calienta el cuarto? ¿Y con el servidor de este simulador en el pico?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Con el de la lección entran {calor_leccion_pico} y el minisplit saca ≈ {util_uno}: le faltan {neto_uno_leccion}. El aire pasa de {ashrae_max} {reco_uno_leccion}, y la orilla lenta se queda en {techo_uno_leccion}: en papel quizá aguanta, pero solo midiendo se sabe.",
+              "Con el de este simulador en el pico entran {calor_server_pico}: le faltan solo {neto_uno_server}, y por eso el mismo cuarto que no daba para el de la lección casi da para éste. El aire se calcula para el pico del servidor que de verdad va a entrar, y con N+1."
+            ],
+            "hechos": [
+              "k_confort",
+              "tonelada_w",
+              "minisplit_chico"
+            ]
+          }
+        },
+        "vivo": {
+          "dias": [
+            "dom",
+            "lun",
+            "mar",
+            "mié",
+            "jue",
+            "vie",
+            "sáb"
+          ],
+          "mas_de": "más de {t} °C",
+          "l_temp_m": "al frente del rack · lo recomendado, hasta {reco} °C",
+          "l_aire_m": "de {entra} W que entran",
+          "aire_edificio": "el del edificio",
+          "aire_nada": "nada",
+          "ups_no": "no hay",
+          "ups_luz": "con luz",
+          "ups_fin": "vacío",
+          "l_ups_m_no": "en un apagón, el servidor se apaga de golpe",
+          "l_ups_m": "en un apagón aguantaría ≈ {min} min",
+          "l_ups_m_bat": "en batería · quedan ≈ {quedan} min",
+          "sv_prendido": "prendido",
+          "sv_posible": "¿throttling?",
+          "sv_throttling": "throttling",
+          "sv_bien": "apagado bien",
+          "sv_golpe": "apagado de golpe",
+          "l_servidor_m": "pide {w} W",
+          "apagon": "Se va la luz",
+          "vuelve": "Vuelve la luz",
+          "romper_ms": "Se descompone el minisplit 1",
+          "arreglar_ms": "Arreglan el minisplit 1",
+          "frases": {
+            "bien": "**Todo en orden.** La temperatura está en {banda}, dentro de lo recomendado.",
+            "lunes": "**Lunes a las {hora_abre}.** Llega TI y el cuarto pasó el fin de semana.",
+            "fuera": "**Fuera de lo recomendado:** {banda}. Todavía no pasa lo que promete el chasis ({chasis} °C), pero va para allá.",
+            "posible": "**Puede haber throttling y nadie se entera.** La banda está en {banda}: la orilla de arriba ya pasó lo que promete el chasis ({chasis} °C). Las GPUs contestan, más lento. Sin sensor, nadie lo sabe hasta el lunes.",
+            "posible_alerta": "**Puede haber throttling, pero TI ya lo sabe:** el sensor mandó la alerta al pasar {reco} °C. La banda está en {banda}.",
+            "throttling": "**Throttling seguro.** Hasta la orilla lenta pasó lo que aguanta la tarjeta ({tarjeta} °C): el reloj de las GPUs va a la mitad o menos, y si sigue, se apagan.",
+            "bateria": "**En batería:** quedan ≈ {quedan} min. Sin aire, el cuarto se calienta mientras tanto.",
+            "apagado_bien": "**Se apagó bien.** El programa del UPS cerró todo en orden antes de que se acabara la batería. El lunes, TI lo prende.",
+            "golpe": "**Se apagó de golpe.** Sin aviso, como si le jalaran el cable: lo que estaba a medias se perdió y un disco a media escritura puede quedar mal.",
+            "bmc_internet": "**La BMC tiene IP pública.** El servidor está bien, pero su llave maestra está en internet. Prueba a que alguien la busque."
+          },
+          "eventos": {
+            "inicio": "Viernes, la oficina se vacía. El servidor se queda trabajando.",
+            "edificio_apaga": "Se apaga el aire del edificio, como todos los días a esta hora.",
+            "edificio_prende": "Se prende el aire del edificio.",
+            "cruza_reco_hi": "La orilla rápida pasa de {t} °C: **el sensor manda la alerta** a TI.",
+            "cruza_reco_hi_nadie": "La orilla rápida pasa de {t} °C. No hay sensor: nadie se entera.",
+            "cruza_reco_lo": "Hasta la orilla lenta pasa de {t} °C: ya seguro está fuera de lo recomendado.",
+            "cruza_a1_hi": "La orilla rápida pasa de {t} °C, lo permitido de ASHRAE (A1).",
+            "cruza_a1_lo": "Hasta la orilla lenta pasa de {t} °C, lo permitido (A1).",
+            "cruza_chasis_hi": "La orilla rápida pasa de {t} °C, lo que promete el chasis: **puede haber throttling**.",
+            "cruza_chasis_lo": "Hasta la orilla lenta pasa de {t} °C, lo que promete el chasis.",
+            "cruza_tarjeta_hi": "La orilla rápida llega a {t} °C, lo que aguanta la tarjeta.",
+            "cruza_tarjeta_lo": "Hasta la orilla lenta llega a {t} °C: **throttling seguro**.",
+            "regresa": "La orilla rápida vuelve abajo de lo recomendado.",
+            "alerta": "",
+            "apagon_no": "**Se va la luz.** No hay UPS: el servidor se apaga de golpe.",
+            "apagon_sin_senal": "**Se va la luz.** El UPS toma la carga: aguanta ≈ {min} min. El servidor no se entera.",
+            "apagon_senal": "**Se va la luz.** El UPS toma la carga (≈ {min} min) y le avisa al servidor por el cable de señal.",
+            "apagado_bien": "Al UPS le quedan {quedan} min: **el programa apaga el servidor en orden.**",
+            "golpe_bateria": "Se acabó la batería del UPS: **el servidor se apaga de golpe.**",
+            "golpe_sin_ups": "",
+            "vuelve": "**Vuelve la luz.** Los minisplits arrancan solos.",
+            "vuelve_sin_arranque": "**Vuelve la luz,** pero los minisplits se quedan apagados: no tienen arranque automático.",
+            "roto": "Se descompone el minisplit {cual}.",
+            "arreglado": "Arreglan el minisplit {cual}.",
+            "escaneo_cerrada": "Alguien de internet busca BMCs: **no encuentra la de este servidor.** Su VLAN de gestión no sale a internet.",
+            "escaneo_oficina": "Alguien de internet busca BMCs: desde fuera no llega, pero **cualquier computadora de la oficina sí**, y una laptop con malware basta.",
+            "escaneo_expuesta": "Alguien de internet busca BMCs: **encuentra la de este servidor** en el puerto {bmc_puerto}. Es una de las miles expuestas.",
+            "lunes": "Lunes a las {hora_abre}: llega TI."
+          },
+          "etq": {
+            "sensor": "Sensor",
+            "bmc": {
+              "oficina": "BMC · red de la oficina",
+              "internet": "BMC · IP pública",
+              "vlan": "BMC · VLAN de gestión"
+            },
+            "ups_luz": "UPS · con luz",
+            "ups_bat": "UPS · batería {pct} %",
+            "ups_fin": "UPS · sin batería",
+            "edificio_si": "Aire del edificio · prendido",
+            "edificio_no": "Aire del edificio · apagado",
+            "ms_sopla": "Minisplit de {t} t · enfría",
+            "ms_apagado": "Minisplit de {t} t · apagado",
+            "ms_roto": "Minisplit de {t} t · descompuesto"
+          },
+          "apuesta_bien": "**Bien.** Minutos, no horas.",
+          "apuesta_mal": "**No.** Un UPS de este tamaño da minutos con un servidor así."
         }
       }
     }

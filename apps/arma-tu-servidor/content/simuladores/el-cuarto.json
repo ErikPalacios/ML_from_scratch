@@ -1,0 +1,577 @@
+{
+  "nota": "Simulador 7, gratis: «El cuarto». El mismo cuarto de TI de «Enchúfalo» (content/equipos/enchufalo.json: la pared, el tablero, los contactos, el rack con el servidor y sus PDU, para «Recorrerlo»), ya conectado como se debe (dos circuitos de 20 A a 220 V, lo que resolvió «Enchúfalo»), con lo que le falta para pasar el fin de semana: el UPS, los minisplits, el sensor y la red de la BMC (piezas y cables «extra», con sus medidas). El panel «Pásale el fin de semana» corre de viernes a las 18:00 a lunes a las 9:00 con motor/cuarto.mjs: el calor como banda, el UPS con la tabla del fabricante y lo que ve alguien que busca BMCs. La sección «cuarto» solo nombra hechos; tools/datos.mjs (datosCuarto) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.el-cuarto (las piezas y cables de «Enchúfalo» los toma de allá: textos_de).",
+  "id": "el-cuarto",
+  "num": 7,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "enchufalo",
+  "escena": "cuarto",
+  "sin_armado": true,
+  "textos_de": "enchufalo",
+  "extra": {
+    "piezas": [
+      {
+        "id": "ups",
+        "grupo": "cuarto",
+        "hechos": [
+          "ups_modelo",
+          "ups_puertos",
+          "ups_tabla"
+        ],
+        "busca": "Eaton 9PX6K",
+        "real": "Eaton 9PX6K"
+      },
+      {
+        "id": "minisplit_1",
+        "grupo": "cuarto",
+        "hechos": [
+          "minisplit_chico",
+          "k_confort",
+          "tonelada_w"
+        ]
+      },
+      {
+        "id": "minisplit_2",
+        "grupo": "cuarto",
+        "hechos": [
+          "minisplit_grande",
+          "k_confort",
+          "minisplit_arranque"
+        ]
+      },
+      {
+        "id": "rejilla",
+        "grupo": "edificio",
+        "hechos": [
+          "hora_abre",
+          "hora_cierra"
+        ]
+      },
+      {
+        "id": "sensor",
+        "grupo": "rack",
+        "hechos": [
+          "ashrae_max",
+          "chasis_max"
+        ]
+      }
+    ],
+    "cables": [
+      {
+        "id": "ups_entrada",
+        "tipo": "energia",
+        "de": {
+          "pieza": "ups"
+        },
+        "a": {
+          "pieza": "contacto_a"
+        },
+        "hechos": [
+          "ups_modelo"
+        ]
+      },
+      {
+        "id": "ups_salida",
+        "tipo": "energia",
+        "de": {
+          "pieza": "ups"
+        },
+        "a": {
+          "pieza": "pdu_a"
+        },
+        "hechos": [
+          "ups_modelo"
+        ]
+      },
+      {
+        "id": "senal_ups",
+        "tipo": "datos",
+        "de": {
+          "pieza": "ups"
+        },
+        "a": {
+          "pieza": "servidor"
+        },
+        "hechos": [
+          "ups_puertos",
+          "nut_critico",
+          "apagar_min"
+        ]
+      },
+      {
+        "id": "bmc_red",
+        "tipo": "datos",
+        "de": {
+          "pieza": "servidor"
+        },
+        "a": {
+          "pieza": "rack"
+        },
+        "hechos": [
+          "madre_red",
+          "cisa_2013"
+        ]
+      }
+    ],
+    "medidas": {
+      "cuarto": {
+        "nota": "Aproximado, como el resto del cuarto: el lugar de cada cosa y el tamaño del UPS (una torre de 6 kVA) y de los minisplits no salen de una hoja de datos.",
+        "ups": {
+          "x": 1120,
+          "z": 40,
+          "ancho": 220,
+          "alto": 620,
+          "fondo": 680
+        },
+        "minisplit": {
+          "x": [
+            -520,
+            380
+          ],
+          "y": 2150,
+          "ancho": 860,
+          "alto": 300,
+          "fondo": 220
+        },
+        "rejilla": {
+          "x": -1250,
+          "y": 2280,
+          "ancho": 520,
+          "alto": 160
+        },
+        "sensor": {
+          "y": 300,
+          "dz": 140
+        }
+      }
+    }
+  },
+  "cuarto": {
+    "nota": "Solo nombra hechos (de aquí abajo y de enchufalo.json). «reto» son números de diseño del reto: cuándo empieza (viernes a las 18:00, una hora antes de que se apague el aire del edificio) y cuándo termina (lunes, a la hora en que abre la oficina).",
+    "servidores": {
+      "server": {
+        "gpus": "server"
+      },
+      "leccion": {
+        "reposo": "leccion_reposo",
+        "oficina": "leccion_uso",
+        "pico": "leccion_pico"
+      }
+    },
+    "cargas": [
+      "reposo",
+      "oficina",
+      "pico"
+    ],
+    "otros": "otros_w",
+    "tonelada": "tonelada_w",
+    "k": "k_confort",
+    "aires": {
+      "edificio": [],
+      "uno": [
+        "minisplit_chico"
+      ],
+      "dos": [
+        "minisplit_grande",
+        "minisplit_grande"
+      ]
+    },
+    "sala": {
+      "largo": "sala_largo",
+      "ancho": "sala_ancho",
+      "alto": "sala_alto",
+      "rho": "rho_aire",
+      "cp": "cp_aire",
+      "rsi": {
+        "pared": "rsi_pared",
+        "techo": "rsi_techo",
+        "piso": "rsi_piso"
+      }
+    },
+    "temp": {
+      "inicio": "temp_fija",
+      "reco_min": "ashrae_min",
+      "reco_max": "ashrae_max",
+      "a1_max": "a1_max",
+      "chasis_max": "chasis_max",
+      "tarjeta_max": {
+        "server": "server_ambiente_max",
+        "leccion": "l40s_ambiente_max"
+      }
+    },
+    "horario": {
+      "abre": "hora_abre",
+      "cierra": "hora_cierra"
+    },
+    "ups": {
+      "tabla": "ups_tabla",
+      "apagar": "apagar_min"
+    },
+    "reto": {
+      "inicio_dia": 5,
+      "inicio_hora": 18,
+      "fin_dia": 1,
+      "fin_hora": 9
+    },
+    "inicial": {
+      "servidor": "server",
+      "carga": "reposo",
+      "aire": "edificio",
+      "ups": "sin_senal",
+      "bmc": "oficina",
+      "sensor": false,
+      "arranque": false,
+      "vel": 0
+    }
+  },
+  "hechos": [
+    {
+      "id": "ups_modelo",
+      "dato": "El UPS",
+      "valor": "Eaton 9PX6K: 6,000 VA y 5,400 W, en línea de doble conversión",
+      "fuente": "https://assets.tripplite.com/product-pdfs/en/9px6kus.pdf",
+      "nota": "Hoja de datos del 9PX6KUS (Eaton, hoy con Tripp Lite): 6000 VA / 5400 W; entrada nominal de 200 a 240 V. Revisado el 2026-12-03."
+    },
+    {
+      "id": "ups_va",
+      "valor": "6,000",
+      "unidad": "VA",
+      "fuente": "https://assets.tripplite.com/product-pdfs/en/9px6kus.pdf"
+    },
+    {
+      "id": "ups_w",
+      "valor": "5,400",
+      "unidad": "W",
+      "fuente": "https://assets.tripplite.com/product-pdfs/en/9px6kus.pdf"
+    },
+    {
+      "id": "ups_puertos",
+      "dato": "Cómo avisa",
+      "valor": "tarjeta de red NETWORK-M2 de fábrica, RS-232 y USB",
+      "fuente": "https://assets.tripplite.com/product-pdfs/en/9px6kus.pdf",
+      "nota": "«Pre-installed network card; RS-232; USB». Revisado el 2026-12-03."
+    },
+    {
+      "id": "ups_tabla",
+      "dato": "Autonomía con sus baterías internas",
+      "valor": "57 min a 540 W, 22 a 1,350, 9 a 2,700, 5 a 4,050 y 3 a 5,400",
+      "puntos": [
+        [
+          540,
+          57
+        ],
+        [
+          1350,
+          22
+        ],
+        [
+          2700,
+          9
+        ],
+        [
+          4050,
+          5
+        ],
+        [
+          5400,
+          3
+        ]
+      ],
+      "fuente": "https://assets.tripplite.com/ups-runtime-chart/9px6k-runtime-chart-en.pdf",
+      "nota": "La tabla de autonomía de Eaton para el 9PX6K con baterías de plomo, sin módulos extra (minutos a cada carga, leída de la tabla, no de una gráfica). La hoja de datos dice 8 min a media carga (2,700 W); la tabla, 9: dos documentos del mismo fabricante. Es con baterías nuevas. Revisado el 2026-12-03."
+    },
+    {
+      "id": "ups_apc",
+      "dato": "Otro de 6 kVA, para comparar",
+      "valor": "APC SRT6KXLI: 8.7 min a 3,000 W y 2.5 a 6,000",
+      "fuente": "https://inquirecontent2.ingrammicro.com/Manufacturer-Brochure/1077843756.pdf",
+      "nota": "Folleto de Schneider 998-1243569 (tabla). APC solo publica esos dos puntos en papel; los demás están en una gráfica interactiva. Revisado el 2026-12-03."
+    },
+    {
+      "id": "apagar_min",
+      "dato": "Cuándo apaga el programa",
+      "valor": "3",
+      "unidad": "min",
+      "fuente": "https://manpages.debian.org/bookworm/apcupsd/apcupsd.conf.5.en.html",
+      "nota": "apcupsd: MINUTES vale 3 por omisión (los minutos que le quedan al UPS, según el UPS) y BATTERYLEVEL 5 %; «shutdown when the first of these conditions becomes valid». El simulador usa los 3 minutos. Revisado el 2026-12-03."
+    },
+    {
+      "id": "apagar_pct",
+      "valor": "5",
+      "unidad": "%",
+      "fuente": "https://manpages.debian.org/bookworm/apcupsd/apcupsd.conf.5.en.html"
+    },
+    {
+      "id": "nut_critico",
+      "dato": "Cuándo apaga NUT",
+      "valor": "cuando el UPS está en batería y avisa batería baja (OB LB), o con un apagado forzado (FSD)",
+      "fuente": "https://networkupstools.org/docs/man/upsmon.conf.html",
+      "nota": "upsmon.conf: un UPS «goes critical (on battery + low battery, or FSD)»; entonces upsmon corre SHUTDOWNCMD. FINALDELAY vale 5 s por omisión. El nivel de batería baja lo decide el UPS. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nut_sin_senal",
+      "dato": "Sin comunicación",
+      "valor": "solo se da por crítico un UPS que se sabía en batería",
+      "fuente": "https://networkupstools.org/docs/man/upsmon.html",
+      "nota": "upsmon: si se pierde la comunicación, solo un UPS «last known to be on battery» se da por crítico. Sin cable de señal, el servidor nunca se entera de que está en batería. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nut_finaldelay",
+      "valor": "5",
+      "unidad": "s",
+      "fuente": "https://networkupstools.org/docs/man/upsmon.conf.html"
+    },
+    {
+      "id": "ashrae_min",
+      "valor": "18",
+      "unidad": "°C",
+      "fuente": "https://www.ashrae.org/File%20Library/Technical%20Resources/Publication%20Errata%20and%20Updates/90577_errata.pdf",
+      "nota": "ASHRAE, Thermal Guidelines for Data Processing Environments, 4.ª ed. (2015), tabla 2.1 (fe de erratas del 2016-07-25): recomendado de 18 a 27 °C en la entrada de aire de los equipos. Revisado el 2026-12-03."
+    },
+    {
+      "id": "ashrae_max",
+      "valor": "27",
+      "unidad": "°C",
+      "fuente": "https://www.ashrae.org/File%20Library/Technical%20Resources/Publication%20Errata%20and%20Updates/90577_errata.pdf"
+    },
+    {
+      "id": "a1_max",
+      "valor": "32",
+      "unidad": "°C",
+      "fuente": "https://www.ashrae.org/File%20Library/Technical%20Resources/Publication%20Errata%20and%20Updates/90577_errata.pdf",
+      "nota": "Permitido A1: de 15 a 32 °C; A2: de 10 a 35 °C. Revisado el 2026-12-03."
+    },
+    {
+      "id": "ashrae_cambio",
+      "dato": "Cambio máximo",
+      "valor": "5 °C por hora con cintas y 20 °C por hora con lo demás",
+      "fuente": "https://www.ashrae.org/File%20Library/Technical%20Resources/Publication%20Errata%20and%20Updates/90577_errata.pdf"
+    },
+    {
+      "id": "chasis_max",
+      "dato": "Hasta dónde promete el chasis",
+      "valor": "35",
+      "unidad": "°C",
+      "fuente": "https://www.supermicro.com/products/archive/system/sys-7047gr-tprf",
+      "nota": "Supermicro, el sistema SYS-7047GR-TPRF con el chasis 747BTQ (la familia del chasis del simulador 4): «Operating Temperature: 10°C to 35°C». El SYS-741GE-TNRT, de 4 GPUs, dice lo mismo. Revisado el 2026-12-03."
+    },
+    {
+      "id": "server_ambiente_max",
+      "dato": "La Server Edition aguanta",
+      "valor": "45",
+      "unidad": "°C",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief de NVIDIA SP-12355-001_v02: temperatura ambiente de operación de 0 a 45 °C (el aire que le llega a la tarjeta). Pide más aire mientras más caliente llega: 43 pies cúbicos por minuto a 25 °C, 65 a 35 °C y 125 a 45 °C. Revisado el 2026-12-03."
+    },
+    {
+      "id": "server_cfm_25",
+      "valor": "43",
+      "unidad": "pies cúbicos por minuto",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
+    },
+    {
+      "id": "server_cfm_35",
+      "valor": "65",
+      "unidad": "pies cúbicos por minuto",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
+    },
+    {
+      "id": "server_cfm_45",
+      "valor": "125",
+      "unidad": "pies cúbicos por minuto",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
+    },
+    {
+      "id": "server_cfm_t",
+      "valor": "25",
+      "unidad": "°C",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "La temperatura del aire a la que pide el mínimo de 43 pies cúbicos por minuto (la fila más baja de su tabla)."
+    },
+    {
+      "id": "l40s_ambiente_max",
+      "dato": "La L40S aguanta",
+      "valor": "50",
+      "unidad": "°C",
+      "fuente": "https://www.pny.com/File%20Library/Company/Support/product-briefs/data-center-gpus/NVIDIA-L40S-Product-Brief.pdf",
+      "nota": "Product brief de NVIDIA PB-11470-001_v02: temperatura ambiente de operación de 0 a 50 °C; pasiva, 350 W. No publica su temperatura de slowdown. Revisado el 2026-12-03."
+    },
+    {
+      "id": "slowdown",
+      "dato": "Qué hace el throttling",
+      "valor": "baja el reloj a la mitad o menos",
+      "fuente": "https://docs.nvidia.com/deploy/nvidia-smi/index.html",
+      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Desde el driver 525 se llaman «Clock Event Reasons». Nadie lo ve si no lo pregunta: nvidia-smi, NVML o DCGM (DCGM_FI_DEV_CLOCKS_EVENT_REASONS). Revisado el 2026-12-03."
+    },
+    {
+      "id": "wp179",
+      "dato": "Qué tan rápido sube sin aire",
+      "valor": "5 °C por minuto o más",
+      "fuente": "https://www.sustainabilitymatters.net.au/content/sustainability/white-paper/data-centre-temperature-rise-during-a-cooling-system-outage-303657868/download",
+      "nota": "Schneider Electric, White Paper 179 (Lin, Zhang y VanGilder): «the maximum rate of temperature rise could easily be 5°C/minute… or more»; las paredes y los equipos «act as thermal sponges» y frenan la subida después. Copia republicada. Revisado el 2026-12-03."
+    },
+    {
+      "id": "rsi_pared",
+      "valor": "0.13",
+      "unidad": "m²·°C/W",
+      "fuente": "https://ravagobuildingsolutions.com/hu/en/knowledgebase/heat-transfer-coefficient",
+      "nota": "Resistencia superficial interior de ISO 6946 (fuente secundaria: la norma es de pago): 0.13 de lado (paredes), 0.10 hacia arriba (techo) y 0.17 hacia abajo (piso). Junta la convección y la radiación. Revisado el 2026-12-03."
+    },
+    {
+      "id": "rsi_techo",
+      "valor": "0.10",
+      "unidad": "m²·°C/W",
+      "fuente": "https://ravagobuildingsolutions.com/hu/en/knowledgebase/heat-transfer-coefficient"
+    },
+    {
+      "id": "rsi_piso",
+      "valor": "0.17",
+      "unidad": "m²·°C/W",
+      "fuente": "https://ravagobuildingsolutions.com/hu/en/knowledgebase/heat-transfer-coefficient"
+    },
+    {
+      "id": "sala_largo",
+      "valor": "3",
+      "unidad": "m",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "El cuarto del despacho en la lección: 3 × 3 × 2.5 m."
+    },
+    {
+      "id": "sala_ancho",
+      "valor": "3",
+      "unidad": "m",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "sala_alto",
+      "valor": "2.5",
+      "unidad": "m",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "rho_aire",
+      "valor": "1.2",
+      "unidad": "kg por m³",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "La cuenta de «¿Qué tan rápido se calienta el cuarto sin aire?» de la lección."
+    },
+    {
+      "id": "cp_aire",
+      "valor": "1,005",
+      "unidad": "J por kg y por °C",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "tonelada_w",
+      "dato": "Una tonelada de refrigeración",
+      "valor": "3,516.853",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "12,000 BTU/h = 3,516.853 W (las conversiones del NIST que usa la lección)."
+    },
+    {
+      "id": "k_confort",
+      "dato": "Lo que da un aire de confort como calor sensible",
+      "valor": "0.6",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "≈ 60 % según un documento de Vertiv, que la lección cita (fabricante de aire de precisión y por eso parte interesada)."
+    },
+    {
+      "id": "minisplit_chico",
+      "dato": "El minisplit que ya está",
+      "valor": "1",
+      "unidad": "t",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "minisplit_grande",
+      "dato": "Los que pide la lección",
+      "valor": "2",
+      "unidad": "t",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Dos de 2 toneladas que se turnan (N+1), en circuitos propios, a temperatura fija y con arranque automático."
+    },
+    {
+      "id": "temp_fija",
+      "dato": "La temperatura fija del aire",
+      "valor": "24",
+      "unidad": "°C",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Criterio de diseño de la lección: «por ejemplo 24 °C», dentro del rango de ASHRAE."
+    },
+    {
+      "id": "hora_abre",
+      "valor": "9:00",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "El despacho trabaja de 9:00 a 19:00 (la lección); el simulador supone que el aire del edificio trabaja ese mismo horario, entre semana, y que mientras está prendido alcanza."
+    },
+    {
+      "id": "hora_cierra",
+      "valor": "19:00",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "minisplit_arranque",
+      "dato": "Al volver la luz",
+      "valor": "depende del modelo: unos vuelven con lo que tenían y otros se quedan apagados",
+      "fuente": "https://help.pioneerminisplit.com/en-US/auto-restart-feature-3522058",
+      "nota": "Pioneer: con «auto restart», la unidad «will remember the settings configured before power loss». No todos los modelos lo traen, y la lección dice que muchos vuelven apagados. Revisado el 2026-12-03."
+    },
+    {
+      "id": "madre_red",
+      "dato": "Red",
+      "valor": "dos puertos de 10 Gb (Intel) y uno de 1 Gb solo para el BMC",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_bmc",
+      "dato": "BMC",
+      "valor": "ASPEED AST2600",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "cisa_2013",
+      "dato": "La alerta de CISA",
+      "valor": "2013",
+      "fuente": "https://www.cisa.gov/news-events/alerts/2013/07/26/risks-using-intelligent-platform-management-interface-ipmi",
+      "nota": "TA13-207A, 26 de julio de 2013: el BMC «should be restricted to a management VLAN segment», contraseñas fuertes y distintas, y apagar el «cipher 0». Revisado el 2026-12-03."
+    },
+    {
+      "id": "cisa_nsa_2023",
+      "dato": "La guía de CISA y la NSA",
+      "valor": "2023",
+      "fuente": "https://www.cisa.gov/news-events/alerts/2023/06/14/cisa-and-nsa-release-joint-guidance-hardening-baseboard-management-controllers-bmcs",
+      "nota": "14 de junio de 2023: «Hardened credentials, firmware updates, and network segmentation options are often overlooked». Revisado el 2026-12-03."
+    },
+    {
+      "id": "cve_bmc",
+      "dato": "Una falla de BMC explotada",
+      "valor": "CVE-2024-54085",
+      "fuente": "https://www.cisa.gov/news-events/alerts/2025/06/25/cisa-adds-three-known-exploited-vulnerabilities-catalog",
+      "nota": "AMI MegaRAC SPx: saltarse la contraseña (CVSS 10.0). CISA la agregó a su catálogo de vulnerabilidades explotadas el 25 de junio de 2025. Revisado el 2026-12-03."
+    },
+    {
+      "id": "bmc_expuestos",
+      "dato": "BMCs expuestos en internet",
+      "valor": "36,872",
+      "fuente": "https://lava.security/research/bmc-exposure-alert",
+      "nota": "Lava, escaneo del 6 de mayo de 2026: 36,872 BMCs con el puerto UDP 623 abierto en internet, y 24,650 (66.9 %) entregan, antes de pedir la contraseña, el hash con el que se adivina probando (CVE-2013-4786). Lo publicó Help Net Security el 28 de julio de 2026. Revisado el 2026-12-03."
+    },
+    {
+      "id": "bmc_hash",
+      "valor": "24,650",
+      "fuente": "https://lava.security/research/bmc-exposure-alert"
+    },
+    {
+      "id": "bmc_puerto",
+      "valor": "623",
+      "fuente": "https://lava.security/research/bmc-exposure-alert"
+    }
+  ],
+  "enlaces": {
+    "leccion": "https://ia.trueml.app/el-cuarto/",
+    "enchufalo": "/simuladores/enchufalo/",
+    "observabilidad": "https://ia.trueml.app/observabilidad/",
+    "seguridad": "https://ia.trueml.app/seguridad/"
+  }
+}

@@ -34,7 +34,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|enchufalo|despacho|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|enchufalo|despacho|cuarto|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -43,7 +43,8 @@ const RACK = '/simuladores/servidor-de-rack/';
 const JETSON = '/simuladores/jetson/';
 const ENCHUFALO = '/simuladores/enchufalo/';
 const DESPACHO = '/simuladores/servidor-despacho/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, ENCHUFALO, DESPACHO];
+const CUARTO = '/simuladores/el-cuarto/';
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, ENCHUFALO, DESPACHO, CUARTO];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -757,6 +758,76 @@ const DESPACHO_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, llamadas: m ? m.llamadas : null, triangulos: m ? m.triangulos : null });
 })()`;
 
+// «El cuarto» (simulador 7): «Pásale el fin de semana» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
+const CUARTO_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__cuarto; i++) await wait(100);
+  const S = window.__cuarto;
+  if (!S) return JSON.stringify({ ok: false, error: 'sin el panel' });
+  const q = (s) => document.querySelector(s);
+  const con3d = __TRES__;
+  let T = null, m0 = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    await wait(400);
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+    if (T.vistaActual !== 'cuarto') errs.push('no abre en la vista del cuarto: ' + T.vistaActual);
+    q('[data-modo="recorrer"]').click(); await wait(300);
+    if (q('[data-lista]').offsetParent === null) errs.push('al recorrer no se ve la lista');
+    for (const v of ['aire', 'ups', 'cuarto']) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+    q('[data-modo="correr"]').click(); await wait(300);
+  }
+  if (q('[data-correr]').offsetParent === null) errs.push('no se ve el panel');
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } b.click(); await wait(120); };
+  const lect = (k) => q('[data-c-lect="' + k + '"] [data-valor]').textContent;
+  const bit = () => q('[data-c-bitacora]').textContent;
+  const casilla = async (k, v) => { const c = q('[data-c-' + k + ']'); if (c.checked !== v) { c.click(); await wait(80); } };
+  await clic('[data-c-vel="0"]');
+  // el aire del edificio, sin sensor: a las 19:00 se apaga, sube y puede haber throttling sin que nadie se entere
+  await casilla('sensor', false); await clic('[data-c-servidor="leccion"]'); await clic('[data-c-carga="pico"]'); await clic('[data-c-aire="edificio"]');
+  let u = S.correr(3600 + 600);
+  if (u.throttling !== 'posible' || !/nadie se entera/.test(bit()) || !S.metas.includes('silencio')) errs.push('el throttling silencioso: ' + JSON.stringify({ th: u.throttling, temp: u.temp }));
+  if (!/Se apaga el aire del edificio/.test(bit())) errs.push('la bitácora no anota el aire del edificio');
+  if (T) { const e = T.estadoCuarto(); if (e.minis.some(Boolean) || e.sensor !== '#ff3b30') errs.push('la escena con el aire del edificio: ' + JSON.stringify(e)); }
+  // dos minisplits, uno descompuesto: llega al lunes (el fin de semana y N+1)
+  await casilla('sensor', true); await clic('[data-c-aire="dos"]'); await clic('[data-c-accion="roto"]');
+  u = S.correr(70 * 3600);
+  if (!u.fin || !S.metas.includes('finde') || !S.metas.includes('n1') || !/Lunes/.test(q('[data-c-frase]').textContent)) errs.push('el fin de semana con N+1: ' + JSON.stringify({ fin: u.fin, max: u.max, metas: S.metas }));
+  if (T) { const e = T.estadoCuarto(); if (!e.minis.every(Boolean)) errs.push('la escena no muestra los dos minisplits'); }
+  // el apagón con el UPS y su cable de señal: se apaga bien
+  await clic('[data-c-ups="senal"]'); await clic('[data-c-accion="luz"]'); await clic('[data-c-vel="0"]');
+  if (!/en batería/.test(q('[data-c-lect="ups"] [data-meta]').textContent)) errs.push('el UPS no dice que está en batería');
+  if (T) { const e = T.estadoCuarto(); if (!e.ups || !e.senal) errs.push('la escena no muestra el UPS con su señal: ' + JSON.stringify(e)); }
+  u = S.correr(2 * 3600);
+  if (u.servidor !== 'apagado_bien' || !S.metas.includes('bien') || !/en orden/.test(bit())) errs.push('el apagado bien: ' + u.servidor);
+  // sin cable de señal: de golpe
+  await clic('[data-c-ups="sin_senal"]'); await clic('[data-c-accion="luz"]'); await clic('[data-c-vel="0"]');
+  u = S.correr(2 * 3600);
+  if (u.servidor !== 'golpe' || !S.metas.includes('golpe') || !/de golpe/.test(bit())) errs.push('de golpe: ' + u.servidor);
+  // la BMC: con IP pública la encuentran; en su VLAN, no
+  await clic('[data-c-bmc="internet"]'); await clic('[data-c-accion="escanear"]');
+  if (!/encuentra la de este servidor/.test(bit()) || S.metas.includes('vlan')) errs.push('la BMC expuesta');
+  if (T) { const e = T.estadoCuarto(); if (e.bmc !== '#d8342c') errs.push('la escena no pinta la BMC expuesta: ' + e.bmc); }
+  await clic('[data-c-bmc="vlan"]'); await clic('[data-c-accion="escanear"]');
+  if (!/no encuentra/.test(bit()) || !S.metas.includes('vlan')) errs.push('la BMC en su VLAN');
+  // la apuesta
+  q('#retos').open = true;
+  await clic('[data-c-apuesta="minutos"]');
+  if (q('[data-c-apuesta-res]').hidden || !/Bien/.test(q('[data-c-apuesta-v]').textContent)) errs.push('apuesta');
+  if (!/6 de 6/.test(q('[data-c-metas-n]').textContent)) errs.push('metas: ' + q('[data-c-metas-n]').textContent);
+  // el reloj corre de verdad
+  await clic('[data-c-accion="otra"]'); await clic('[data-c-vel="3600"]'); await wait(1200); await clic('[data-c-vel="0"]');
+  if (!(window.__cuartoUltimo.t > 600)) errs.push('el reloj no avanza: ' + window.__cuartoUltimo.t);
+  const m = T ? T.muestra() : null;
+  if (m && m.llamadas > 250) errs.push('llamadas de dibujo al final: ' + m.llamadas);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, llamadas: m ? m.llamadas : null, triangulos: m ? m.triangulos : null });
+})()`;
+
 function run(args, js) {
   return new Promise((resolve) => {
     const ch = spawn('node', [BC, ...args, ...(js ? ['--eval', js] : [])]);
@@ -782,7 +853,7 @@ const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
   ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -880,6 +951,17 @@ if (quiero('despacho')) {
   const ok = (p95.match(/<td class="(no-)?cumple">/g) || []).length === 15 && (html.match(/tabla--servir/g) || []).length === 2 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 24 && !/data-armar/.test(html) && /data-s-opcion="D"/.test(html);
   console.log(`${marca(ok)} ${DESPACHO.padEnd(28)} sin JS      la ilustración, la tabla del p95 (15 celdas), la de memoria y lugares, lo explicado desde cero, «Lo que es aproximado» y las 24 piezas del rack, sin «Ármalo»`);
 }
+for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('cuarto')) continue;
+  const v = await run(['--url', BASE + CUARTO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `cuarto-${label.replace(' ', '-')}.png`)] : [])], CUARTO_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${CUARTO.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('cuarto')) {
+  const html = readFileSync(join(DIST, CUARTO.slice(1), 'index.html'), 'utf8');
+  const tablas = html.split('tabla--cuarto');
+  const ok = tablas.length === 3 && (tablas[1].split('</table>')[0].match(/<tr><th scope="row">/g) || []).length === 6 && (tablas[2].split('</table>')[0].match(/<td class="(no-)?cumple|<td class="ambar/g) || []).length === 18 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 20 && (html.match(/data-elegir="cable:/g) || []).length === 16 && !/data-armar/.test(html) && /data-c-aire="dos"/.test(html) && /data-c-termo/.test(html);
+  console.log(`${marca(ok)} ${CUARTO.padEnd(28)} sin JS      la ilustración, la tabla del UPS (6 filas), la del calor (18 celdas), lo explicado desde cero, «Lo que es aproximado», 20 piezas y 16 cables, sin «Ármalo»`);
+}
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
@@ -889,7 +971,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 server.close();

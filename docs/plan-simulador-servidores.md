@@ -79,7 +79,7 @@ Las roturas que más enseñan cumplen tres cosas: funcionan en la demo y fallan 
 | Memoria unificada | Cargar un 3B y verlo escribir a ≈ 43 tok/s. Meter el 32B del despacho en un Mac Studio y darle el prompt de 6,000 tokens. | «8 GB no son 8 GB»: quitar el escritorio libera ≈ 800 MB, y sin él no hay error limpio sino swap. Cargar los pesos desde la microSD: 1–2 min contra ≈ 2 s del NVMe. Q2 contesta basura y no es más rápida que Q4. El prefill largo: ≈ 6 s en M5 Ultra, ≈ 30 s en M4 Max. | NVIDIA y Jetson AI Lab **[web]**; la tabla de calidad del Dojo **[repo]**; el prefill, tabla de llama.cpp escalada por tamaño **[cuenta]** |
 | Workstation | Réplicas contra TP=2. Pasar de 1 a 2 GPUs: de «se enchufa» a «llama al electricista». | Tarjeta pasiva (sin ventilador) en una torre. Tarjetas apiladas donde la de arriba respira el escape de la de abajo. Circuito compartido: alguien prende el microondas. TP=3 no arranca (64 cabezas). Ranura x4 con TP: 7.9 GB cruzan el enlace en un prefill de 6,000 tokens, 0.25 s en Gen4 x16, ≈ 1 s en Gen4 x4, ≈ 2 s en Gen3 x4. | Puget Systems: 3 de 4 con throttling; con blowers, 74 contra 66 °C **[web]**; el enlace **[cuenta]** |
 | Servidor del despacho | TTFT p95 ≤ 2 s a 0.21 preguntas/s. ≥ 20 tok/s con 8 conversaciones a la vez. Aguantar la caída de una réplica. | Prefill de 2.38 s con el servidor vacío. Balanceador al azar: p95 de 4.2 contra 2.38 s. «Caben 8, solo 2 van rápido» por L40S. Se cae una réplica en la hora pico: 533 < 750 preguntas/h. El expediente de 33–40 mil tokens: 8.7–10.6 GB de KV. La novena conversación espera en fila; preemption con la memoria recortada. | Ficha y lecciones **[repo]**; las dos últimas, probadas en el Dojo **[repo]** |
-| El cuarto | Dos circuitos de 20 A a 220 V. Apagar bien con el UPS. Pasar el fin de semana entre 18 y 27 °C. La BMC en su VLAN. | El servidor en un contacto de pared a 127 V: 46 % en reposo, 91 % en oficina, 138 % en el pico; se bota a los minutos, el día que todos preguntan. La redundancia de mentira: a 127 V cada fuente da 1,000 W, y con un circuito caído quedan 2 × 1,000 W para 2,500 W. Viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso. UPS sin cable de señal. BMC expuesta a internet. | `el-cuarto.md` **[repo]**; curva del breaker **[web]** (Square D QO, fase 2); autonomía del UPS **[por verificar]** |
+| El cuarto | Dos circuitos de 20 A a 220 V. Apagar bien con el UPS. Pasar el fin de semana entre 18 y 27 °C. La BMC en su VLAN. | El servidor en un contacto de pared a 127 V: 46 % en reposo, 91 % en oficina, 138 % en el pico; se bota a los minutos, el día que todos preguntan. La redundancia de mentira: a 127 V cada fuente da 1,000 W, y con un circuito caído quedan 2 × 1,000 W para 2,500 W. Viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso. UPS sin cable de señal. BMC expuesta a internet. | `el-cuarto.md` **[repo]**; curva del breaker **[web]** (Square D QO, fase 2); autonomía del UPS **[web]** (la tabla de Eaton del 9PX6K, fase 4A) |
 | La escala | Meter un HGX B200 en el cuarto del despacho: 68 A, 4.1 toneladas de aire. | Radio de la falla: con TP=8, un error en una GPU tumba las 8; con 8 réplicas se pierde 1/8. El aire que haría falta para un rack de 120 kW. | `el-cuarto.md` **[repo]** |
 
 **Lo que se quitó del borrador porque enseñaba algo falso:**
@@ -124,7 +124,7 @@ Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/ba
 - ancho de banda de DDR4 y DDR5;
 - velocidades de PCIe, microSD y NVMe;
 - ~~curva de un interruptor de 15 A de fabricante y la norma mexicana equivalente~~ (hecho en la fase 2: Square D QO y NOM-001-SEDE-2012, ver «Enchúfalo: lo que quedó»);
-- tabla de autonomía de un UPS de 5–6 kVA a 2.5 kW (la del fabricante, no Wh ÷ W);
+- ~~tabla de autonomía de un UPS de 5–6 kVA a 2.5 kW (la del fabricante, no Wh ÷ W)~~ (hecho en la fase 4A: la del Eaton 9PX6K, ver «El cuarto: lo que quedó»);
 - bits por peso reales de GGUF: Q4_K_M ≈ 4.84–4.89, Q8_0 8.5, Q2_K ≈ 3.35 **[web]** (la fórmula de pesos de la app es la de AWQ, con tablas en 16 bits);
 - tasas de prefill medidas, incluidas las de Apple y la DGX Spark, que hoy no tienen TFLOPS en `gpus.json` (la herramienta contesta «Sin pico publicado»). Referencia, llama.cpp #4167 con Llama 2 7B Q4_0 **[web]**: M5 Ultra 179 tok/s y 4,945 de prefill; M4 Max 83 y 886; RTX 4090 186 y 11,993;
 - potencia de sistema recomendada por NVIDIA para cada tarjeta de consumo.
@@ -230,7 +230,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1c ✓ | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | **Fases A y B hechas el 2026-12-03** (ver «La Jetson: lo que quedó»): «Córrele un modelo» y «Ármala» |
 | 2 ✓ | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | **Fases A y B hechas y publicadas el 2026-12-03** (ver «Enchúfalo: lo que quedó» y «Conéctalo: lo que quedó»). La decisión de seguir, con los criterios de abajo, queda para el usuario |
 | 3 ✓ | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis). **Hecha y publicada el 2026-12-03** como el simulador 6 (ver «El despacho: lo que quedó») |
-| 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo |
+| 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo. **4A, el cuarto, hecha y publicada el 2026-12-03** como el simulador 7 (ver «El cuarto: lo que quedó»); 4B, los 6 casos, sigue |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
 | 6 | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
 | 7 | La workstation y la visita a la escala | La escalera completa |
@@ -558,6 +558,56 @@ La sesión que coordina las fases arrancó la fase 3. Quedó como el **simulador
 **Publicada el 2026-12-03** (main c6e395a, BUILD `5cf211668197` verificado en vivo en `/sw.js`). En armaservidor.trueml.app se corrió «Sírvelo» completo (las 6 metas, sin errores, a 375 y a 1440 en oscuro), y los otros cinco simuladores y la portada cargan sin errores a 375 y a 1440. `check.mjs` completo, 96 de 96.
 
 **Sigue:** la fase 4 (el cuarto y los simuladores de los 6 casos), en otra sesión.
+
+### El cuarto: lo que quedó (2026-12-03)
+
+La sesión que coordina las fases arrancó la fase 4A. Quedó como el **simulador 7** de la galería (`/simuladores/el-cuarto/`), en una sola parte.
+
+**La forma: el fin de semana, no otro banco eléctrico.** «Enchúfalo» ya cubre los circuitos, el tablero, las PDU y la redundancia. Para complementar sin repetir, «El cuarto» parte de ahí resuelto (los dos circuitos de 20 A a 220 V se citan y se ven conectados) y pone a prueba lo que falta, con el tiempo de un fin de semana:
+
+- **El equipo es el cuarto de «Enchúfalo»** (las mismas piezas y fichas para «Recorrerlo»), más lo nuevo: el UPS (en el piso, entre el contacto A y la PDU A), su cable de señal al servidor, dos minisplits, la rejilla del aire del edificio, el sensor al frente del rack y el cable de la BMC al switch. Sale el aire en puntitos de lo que está prendido y lleva etiquetas vivas (la banda en el sensor, la batería, cada aparato, la red de la BMC, el servidor).
+- **«Pásale el fin de semana»**: de viernes a las 18:00 a lunes a las 9:00, con el reloj hasta ×3600. Se elige el aire (el del edificio, el minisplit de 1 t o dos de 2 t, con o sin arranque automático), el UPS (ninguno, sin señal o con señal), la red de la BMC (la de la oficina, IP pública o VLAN de gestión), el servidor (el del simulador, con los watts del banco de «Enchúfalo», o el de 4 L40S de la lección) con su carga (reposo, lote de noche o pico) y el sensor con alerta. Se rompe con un apagón, un minisplit descompuesto y alguien de internet que busca BMCs.
+- **Las fallas de §3:**
+  - el viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso (sin sensor, la bitácora dice que nadie se entera);
+  - el UPS sin cable de señal: sigue lo que dice la tabla y se apaga de golpe;
+  - la BMC expuesta a internet: quien busca BMCs la encuentra;
+  - y las que respalda la lección: sin UPS, de golpe al instante; el minisplit de 1 t no alcanza con el servidor de la lección en el pico; sin arranque automático, al volver la luz los minisplits se quedan apagados; uno descompuesto con N+1 y el cuarto sigue.
+- **Retos**: 6 metas («El fin de semana», «N+1», «Apágalo bien», «De golpe», «Nadie se enteró» y «La BMC en su VLAN»), la apuesta (¿cuánto aguanta el UPS con 2,500 W? minutos) y la pregunta del minisplit de 1 t con los dos servidores.
+
+**El calor, como banda** (lo que pedía §4). La orilla de arriba es la cota de la lección: solo el aire del cuarto absorbe el calor (reproduce los 5.5 y 6.6 °C por minuto). La de abajo supone paredes, piso y techo que nunca se calientan y le quitan calor al aire según su resistencia superficial de ISO 6946 (0.13, 0.10 y 0.17 m²·°C/W): con el cuarto de la lección son ≈ 374 W por °C. Lo real queda en medio y, con las horas, se acerca a la de arriba. Arriba de lo que aguanta la tarjeta la banda ya no sigue («más de»). Sin aire, con el servidor de la lección en el pico, el aire pasa de 27 °C entre 27 y 34 s, y la orilla lenta se queda en 32 °C.
+
+**El throttling no tiene temperatura publicada**: NVIDIA no da la de la L40S y la de la Server Edition es relativa. Así que el simulador dice «puede haber throttling» cuando la orilla rápida pasa lo que promete el chasis (35 °C) y «hay throttling» cuando hasta la lenta pasa lo que aguanta la tarjeta (45 °C la Server Edition, 50 °C la L40S). Lo que sí se sabe: el reloj baja a la mitad o menos (nvidia-smi).
+
+**Datos nuevos**, revisados en la web el 2026-12-03 (`hechos` en `content/simuladores/el-cuarto.json`):
+
+- **El UPS:** el Eaton 9PX6K (6,000 VA / 5,400 W, doble conversión, tarjeta de red, RS-232 y USB). Su tabla de autonomía: 57 min a 540 W, 22 a 1,350, 9 a 2,700, 5 a 4,050 y 3 a 5,400; la hoja de datos dice 8 min a 2,700 W, y la página lo cuenta. Se escogió porque APC publica para el SRT6KXLI solo dos puntos en papel (8.7 min a 3,000 W y 2.5 a 6,000), que van de comparación.
+- **El apagado:** apcupsd apaga cuando quedan 3 minutos (MINUTES) o 5 % (BATTERYLEVEL), por omisión; NUT, con «en batería y batería baja» (OB LB) o FSD, y sin comunicación solo da por crítico un UPS que ya sabía en batería: sin cable, nunca apaga.
+- **ASHRAE** (4.ª ed., tabla 2.1 de la fe de erratas de 2016): recomendado de 18 a 27 °C; A1 hasta 32 y A2 hasta 35.
+- **El chasis 747** (Supermicro, SYS-7047GR-TPRF): de 10 a 35 °C.
+- **Las tarjetas:** la Server Edition, de 0 a 45 °C de ambiente, con su tabla de aire (43 pies cúbicos por minuto a 25 °C, 65 a 35, 125 a 45); la L40S, de 0 a 50 °C.
+- **nvidia-smi:** el HW Thermal Slowdown baja el reloj «por un factor de 2 o más».
+- **El White Paper 179 de Schneider:** sin aire, «5 °C por minuto o más».
+- **ISO 6946:** la resistencia superficial interior, de una fuente secundaria (la norma es de pago).
+- **La BMC:** la alerta de CISA de 2013 (la VLAN de gestión), la guía de CISA y la NSA de 2023, CVE-2024-54085 en el catálogo de CISA desde el 25 de junio de 2025, y el escaneo de Lava del 6 de mayo de 2026 (36,872 BMCs expuestos y 24,650 que entregan el hash).
+- **Los minisplits:** el arranque automático depende del modelo (Pioneer lo trae).
+
+**Lo que no cuadra, y la página lo dice** («Lo que es aproximado»):
+
+- El aire del edificio trabaja en el horario de la oficina y, mientras está prendido, alcanza. Los minisplits sostienen 24 °C, y no se cuentan personas ni paredes que meten calor.
+- El apagado ordenado usa los 3 minutos de apcupsd y supone que el sistema alcanza a apagarse en ese rato; el nivel del Eaton se configura y su valor de fábrica no se encontró.
+- En un apagón solo el servidor va al UPS (la lección pone también el switch). Al volver la luz el servidor no se prende solo (en la vida real lo decide el BIOS).
+- La batería es nueva y se gasta según la tabla a la carga de ese momento. Con el servidor del simulador en reposo (537 W), la carga queda 3 W abajo del primer punto de la tabla y lo dice.
+- El lugar de cada cosa en el cuarto y el tamaño del UPS y de los minisplits son aproximados.
+
+**Código:**
+
+- `motor/cuarto.mjs` y `datosCuarto()` en `tools/datos.mjs`.
+- `site/finde.js` (el panel) y `site/cuarto.js` (la escena). `enchufalo.js` exporta `construir`, devuelve `interno` y acepta `sinRed`.
+- El build ahora junta, en un simulador sobre el equipo de otro, las piezas, los cables y los grupos de los textos, y suma `extra` (piezas, cables y medidas) al equipo. Agrega `cuartoDe()` y `htmlCuarto()`; sin JavaScript se leen la tabla del UPS y la del calor. Las fichas que toma de «Enchúfalo» siguen con sus marcadores.
+- 27 pruebas nuevas en `prueba.mjs` (200 en total) y «El cuarto» en `check.mjs` a 375, 1024 oscuro, 1440, sin WebGL y sin JS.
+- Llamadas de dibujo: ≈ 102.
+
+**Lo que no se hizo (una parte B posible, en otra sesión):** «Prepáralo», el modo de armar: el UPS al circuito A y a la PDU A, su cable de señal con NUT, los dos minisplits en sus circuitos con arranque automático, el sensor y la BMC a su VLAN, con «Arréglalo» para cada falla y la prueba final de un apagón y un minisplit descompuesto. El motor y la escena ya tienen todo lo que necesita; faltan los pasos (`armado`) y su texto.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

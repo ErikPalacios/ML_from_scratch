@@ -264,5 +264,36 @@
     "cap_caida_b": 800,
     "demanda_h": 750,
     "exp_kv_fuente": "la ficha, «tokens_expediente»: ≈ 33,000–40,000 tokens × 262,144 bytes por token. El plan decía 8.7–10.6 GB porque usó 33,250–40,250 (la nota de la ficha)."
+  },
+  "cuarto": {
+    "nota": "«El cuarto» (simulador 7): las cifras de la lección «El cuarto» que el motor del cuarto (motor/cuarto.mjs) tiene que reproducir con sus hechos.",
+    "sube": [
+      {
+        "w": 2500,
+        "valor": 5.5,
+        "tol": 0.05,
+        "fuente": "lección «El cuarto», «¿Qué tan rápido se calienta el cuarto sin aire?»: 2500 W: 5.5 °C por minuto"
+      },
+      {
+        "w": 3000,
+        "valor": 6.6,
+        "tol": 0.05,
+        "fuente": "la misma cuenta: 3000 W: 6.6 °C por minuto"
+      }
+    ],
+    "util": [
+      {
+        "t": 1,
+        "valor": 2110,
+        "tol": 1,
+        "fuente": "lección «El cuarto», «¿Alcanza el minisplit de 1 tonelada?»: ≈ 2,110 W"
+      },
+      {
+        "t": 2,
+        "valor": 4220,
+        "tol": 1,
+        "fuente": "lección «El cuarto», ejercicio del minisplit: 2 t ≈ 4,220 W útiles"
+      }
+    ]
   }
 }

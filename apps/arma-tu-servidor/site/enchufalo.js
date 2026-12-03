@@ -10,7 +10,7 @@ import { crearEquipo3D } from './motor3d.js';
 
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
-function construir(K) {
+export function construir(K) {
   const { THREE, V3, MT, std, raiz, M, caja, cil, copias, pieza, sub, piezas, cordon, cables, curva, CONN } = K;
   const S = M.sala, R = M.rack, C = M.chasis, F = M.fuente, T = M.tablero, CT = M.contacto, U = R.u;
   const ZW = S.pared_z;                                       // la cara de la pared
@@ -262,7 +262,8 @@ function construir(K) {
       m.color.setHex(colorPct(c.pct));
       if (vis.has(id) && c.amp) flujo.push({ id, amp: c.amp });
     }
-    const st = (id) => (circ[id] && circ[id].vivo ? 'on' : e.botados[id] ? 'botado' : 'off');
+    // (con un apagón de la red, «sinRed», los breakers siguen arriba aunque no haya luz: lo usa «El cuarto»)
+    const st = (id) => (e.sinRed || (circ[id] && circ[id].vivo) ? 'on' : e.botados[id] ? 'botado' : 'off');
     palanca(BR.pared, instalacion === 'pared' ? st('pared') : 'on');
     for (const [k, id] of [['a1', 'a'], ['b1', 'b'], ['a2', 'a'], ['b2', 'b']]) palanca(BR[k], st(id));
     // las luces: cada fuente verde si da corriente, ámbar si tiene luz pero el servidor se apagó, apagada sin luz
@@ -410,6 +411,8 @@ function construir(K) {
     vistaInicial: 'cuarto',
     vistaEncender: 'cuarto',
     armado,
+    // lo que necesita una escena que se monta sobre ésta («El cuarto», site/cuarto.js): dónde quedó cada cosa (en mm)
+    interno: { ZW, XF, XB, xc, zc, Y0, X0, X1, Z0, Z1, alto, yU, CA, CB, CP, pdus, fuentes, luzServidor, matCable, xT, yT },
     caja: ['pared'],
     encuadre: ['tablero', 'contacto_pared', 'rack', 'servidor', 'fuente1', 'fuente2', 'otros'],
     dirDespiece: V3(0.2, 0.4, 1),

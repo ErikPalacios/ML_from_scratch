@@ -125,3 +125,31 @@ export function datosServir(sim, datos, despacho, { estatico, p95, REPARTOS }) {
     inicial: S.inicial, ventana_min: S.ventana_min, umbral: S.umbral, semilla: S.semilla, respuesta: sim.estado.respuesta, prompt: sim.estado.prompt,
   };
 }
+
+// «El cuarto» (simulador 7): la sección «cuarto» de content/simuladores/el-cuarto.json solo nombra hechos (suyos y de
+// enchufalo.json); esto los vuelve los números de motor/cuarto.mjs. Los watts del servidor del simulador salen del banco
+// eléctrico de «Enchúfalo» (las mismas fracciones de la lección); los del servidor de la lección, de sus hechos.
+export function datosCuarto(sim, eq, EL) {
+  const H = Object.fromEntries([...eq.hechos, ...(sim.hechos || [])].map((h) => [h.id, h]));
+  const C = sim.cuarto;
+  const hecho = (id, donde) => { if (!H[id]) throw new Error(`cuarto.${donde} usa el hecho «${id}», que no existe`); return H[id]; };
+  const n = (id, donde) => numeroDe(hecho(id, donde));
+  const DE = datosEnchufar(eq);
+  const servidores = Object.fromEntries(Object.entries(C.servidores).map(([k, s]) => [k, Object.fromEntries(C.cargas.map((c) => [c, s.gpus ? EL.cargaServidor(DE, { gpus: s.gpus, carga: c }).total : n(s[c], 'servidores')]))]));
+  const tabla = hecho(C.ups.tabla, 'ups').puntos;
+  if (!Array.isArray(tabla) || tabla.length < 2) throw new Error('cuarto.ups.tabla: el hecho no trae puntos');
+  const R = C.reto;
+  const inicioH = R.inicio_dia * 24 + R.inicio_hora, finH = R.fin_dia * 24 + R.fin_hora;
+  return {
+    servidores, cargas: C.cargas, otros_w: n(C.otros, 'otros'), tonelada_w: n(C.tonelada, 'tonelada'), k_confort: n(C.k, 'k'),
+    aires: Object.fromEntries(Object.entries(C.aires).map(([k, l]) => [k, { minisplits: l.map((id) => n(id, 'aires')) }])),
+    sala: { largo: n(C.sala.largo, 'sala'), ancho: n(C.sala.ancho, 'sala'), alto: n(C.sala.alto, 'sala'), rho: n(C.sala.rho, 'sala'), cp: n(C.sala.cp, 'sala'), rsi: Object.fromEntries(Object.entries(C.sala.rsi).map(([k, id]) => [k, n(id, 'sala')])) },
+    temp: { inicio: n(C.temp.inicio, 'temp'), reco_min: n(C.temp.reco_min, 'temp'), reco_max: n(C.temp.reco_max, 'temp'), a1_max: n(C.temp.a1_max, 'temp'), chasis_max: n(C.temp.chasis_max, 'temp'), tarjeta_max: Object.fromEntries(Object.entries(C.temp.tarjeta_max).map(([k, id]) => [k, n(id, 'temp')])) },
+    horario: { abre: n(C.horario.abre, 'horario'), cierra: n(C.horario.cierra, 'horario') },
+    ups: { tabla: tabla.map(([w, m]) => [w, m]).sort((a, b) => a[0] - b[0]), apagar_min: n(C.ups.apagar, 'ups') },
+    inicio: { dia: R.inicio_dia, hora: R.inicio_hora },
+    // de viernes a lunes: los días de en medio dan la vuelta a la semana
+    fin_s: ((finH - inicioH + 7 * 24) % (7 * 24)) * 3600,
+    inicial: C.inicial,
+  };
+}

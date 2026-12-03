@@ -6,7 +6,8 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, datosCorrer, datosEnchufar, datosServir } from './datos.mjs';
+import { cargar, json, numeroDe, datosCorrer, datosEnchufar, datosServir, datosCuarto } from './datos.mjs';
+import * as CU from '../motor/cuarto.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
@@ -400,6 +401,61 @@ console.log('«El servidor del despacho»: las opciones, la memoria en bloques, 
   const huellaS = (s) => { const S = servidor('D', { carga: 'pico', reparto: 'azar', semilla: s }); const out = []; for (let k = 0; k < 400; k++) { if (k === 100) tumbar(S.e, 0, true, S.rng); paso(S.e, 0.5, S.rng); out.push(...S.e.eventos.map((x) => `${x.tipo}${x.id || ''}@${x.t.toFixed(6)}`)); S.e.eventos.length = 0; } return out.join('|'); };
   ok(huellaS(3) === huellaS(3) && huellaS(3) !== huellaS(4), 'determinista con llegadas abiertas y una GPU caída');
   ok(['contexto_largo', 'qwen_nativo', 'vllm_util', 'vllm_recompute', 'litellm_omision', 'l40s_ficha', 'server_ficha', 'madre_x8'].every((id) => { const h = sim.hechos.find((x) => x.id === id); return h && h.fuente && /2026-12-03/.test(h.nota || ''); }), 'los hechos nuevos del despacho tienen su fuente y su fecha');
+}
+
+console.log('«El cuarto»: el calor como banda, el UPS con la tabla del fabricante, el apagón, el N+1 y la BMC');
+{
+  const sim = simuladores.find((x) => x.id === 'el-cuarto');
+  const D = datosCuarto(sim, equipos.enchufalo, EL);
+  const X = E.cuarto, S = CU.sala(D);
+  // la cota de la lección: solo el aire
+  for (const x of X.sube) { const v = (x.w / S.C) * 60; ok(cerca(v, x.valor, x.tol), `solo el aire, ${x.w} W: ${f(v, 2)} °C por minuto (${x.fuente})`); }
+  for (const x of X.util) { const v = CU.utilMinisplit(D, x.t); ok(cerca(v, x.valor, x.tol), `un minisplit de ${x.t} t saca ${f(v, 0)} W (${x.fuente})`); }
+  // los watts del servidor del simulador son los del banco eléctrico de «Enchúfalo»
+  const DE = datosEnchufar(equipos.enchufalo);
+  ok(D.cargas.every((c) => D.servidores.server[c] === EL.cargaServidor(DE, { gpus: 'server', carga: c }).total), `el servidor del simulador pide lo mismo que en «Enchúfalo»: ${D.cargas.map((c) => `${c} ${f(D.servidores.server[c], 0)} W`).join(', ')}`);
+  // la tabla del UPS: en sus puntos da sus minutos, y entre ellos baja con la carga
+  const T = D.ups.tabla;
+  ok(T.every(([w, m]) => cerca(CU.autonomiaMin(D, w), m, 1e-9)), `el UPS da los minutos de la tabla en cada punto (${T.map(([w, m]) => `${w} W → ${m} min`).join(', ')})`);
+  ok([600, 1000, 1794, 2500, 3500].every((w, i, a) => i === 0 || CU.autonomiaMin(D, w) < CU.autonomiaMin(D, a[i - 1])), 'entre los puntos, más carga da menos minutos');
+  // la banda: la orilla lenta nunca va arriba de la rápida, y las dos arrancan en la temperatura fija
+  const corre = (est, hasta, antes) => { const m = CU.nuevoCuarto(D, est); if (antes) antes(m); CU.paso(D, est, m, hasta); return m; };
+  const base = { servidor: 'leccion', carga: 'pico', aire: 'edificio', ups: 'senal', bmc: 'vlan', sensor: true, arranque: true };
+  { const m = CU.nuevoCuarto(D, base); let bienB = true; for (let k = 0; k < 600; k++) { CU.paso(D, base, m, 60); if (m.temp.lo > m.temp.hi + 1e-9) bienB = false; } ok(bienB, 'la orilla lenta nunca pasa a la rápida'); }
+  // el aire del edificio: a las 19:00 del viernes se apaga y empieza a subir
+  { const m = corre(base, 3600 - 60); ok(m.temp.hi === D.temp.inicio && m.temp.lo === D.temp.inicio, `con el aire del edificio prendido se queda en ${D.temp.inicio} °C hasta las ${D.horario.cierra}:00`);
+    CU.paso(D, base, m, 120); ok(m.temp.hi > D.temp.inicio && m.eventos.some((e) => e.tipo === 'edificio_apaga'), 'a las 19:00 se apaga el aire del edificio y sube la temperatura'); }
+  { const m = corre(base, D.fin_s); const techo = CU.techoLento(D, D.servidores.leccion.pico + D.otros_w);
+    ok(cerca(m.temp.lo, techo, 0.01), `sin aire todo el fin de semana, la orilla lenta se queda en ${f(techo, 1)} °C (paredes que no se calientan)`);
+    ok(m.temp.hi === D.temp.tarjeta_max.leccion && CU.throttling(D, base, m) === 'posible', `y la rápida se pasa de lo que aguanta la L40S (${D.temp.tarjeta_max.leccion} °C): puede haber throttling`);
+    ok(m.fin && m.eventos.some((e) => e.tipo === 'lunes'), `el fin de semana dura ${D.fin_s / 3600} h simuladas y termina el lunes`);
+    ok(m.eventos.some((e) => e.tipo === 'alerta'), 'con sensor, la alerta sale al pasar lo recomendado'); }
+  { const m = corre({ ...base, sensor: false }, 2 * 3600); ok(!m.eventos.some((e) => e.tipo === 'alerta'), 'sin sensor no hay alerta: el throttling es silencioso'); }
+  // los tiempos de la tabla (tiempoA) coinciden con el motor
+  { const neto = D.servidores.leccion.pico + D.otros_w, r = CU.tiempoA(D, neto, D.temp.reco_max);
+    const est = { ...base, aire: 'uno' }; const m = CU.nuevoCuarto(D, { ...base, aire: 'uno' }); m.roto[0] = true;
+    let tHi = null, tLo = null; while (m.t < 3600 && (tHi === null || tLo === null)) { CU.paso(D, est, m, 1); if (tHi === null && m.temp.hi > D.temp.reco_max) tHi = m.t; if (tLo === null && m.temp.lo > D.temp.reco_max) tLo = m.t; }
+    ok(Math.abs(tHi - r.hi) <= 6 && Math.abs(tLo - r.lo) <= 6, `sin aire pasa de ${D.temp.reco_max} °C entre ${f(r.hi, 0)} y ${f(r.lo, 0)} s, como la tabla (motor: ${tHi} y ${tLo} s)`); }
+  // dos minisplits de 2 t: aguantan el pico de la lección, y con uno descompuesto también (N+1)
+  { const est = { ...base, aire: 'dos' }; const m = corre(est, D.fin_s, (x) => { x.roto[0] = true; }); ok(m.max.hi <= D.temp.reco_max && m.servidor === 'prendido', `con dos de ${D.aires.dos.minisplits[0]} t y uno descompuesto, el pico de la lección pasa el fin de semana a ${f(m.max.hi, 1)} °C`); }
+  // el de 1 t no alcanza el pico de la lección: falta calor por sacar
+  { const b = CU.balance(D, { ...base, aire: 'uno' }, CU.nuevoCuarto(D, { ...base, aire: 'uno' })); ok(b.saca < b.entra, `el minisplit de 1 t saca ${f(b.saca, 0)} W contra ${f(b.entra, 0)} W que entran`); }
+  // el apagón: sin UPS, de golpe; sin señal, de golpe cuando se acaba la batería; con señal, bien a los minutos de MINUTES
+  const apagon = (ups, carga = 'pico', servidor = 'server') => { const est = { ...base, aire: 'dos', ups, carga, servidor }; const m = CU.nuevoCuarto(D, est); CU.paso(D, est, m, 600); CU.cortarLuz(D, est, m, true); const t0 = m.t; CU.paso(D, est, m, 3 * 3600); const ev = m.eventos.find((e) => ['apagado_bien', 'golpe_bateria', 'golpe_sin_ups'].includes(e.tipo)); return { m, ev, dur: ev ? (ev.t - t0) / 60 : null, min: CU.autonomiaMin(D, D.servidores[servidor][carga]) }; };
+  { const r = apagon('no'); ok(r.m.servidor === 'golpe' && r.dur === 0, 'sin UPS: el apagón apaga el servidor de golpe, al instante'); }
+  { const r = apagon('sin_senal'); ok(r.m.servidor === 'golpe' && r.ev.tipo === 'golpe_bateria' && Math.abs(r.dur - r.min) < 0.2, `UPS sin señal: sigue ${f(r.dur, 1)} min y se apaga de golpe (la tabla: ${f(r.min, 1)} min)`); }
+  { const r = apagon('senal'); ok(r.m.servidor === 'apagado_bien' && Math.abs(r.dur - (r.min - D.ups.apagar_min)) < 0.2, `UPS con señal: se apaga bien a los ${f(r.dur, 1)} min, cuando le quedan ${D.ups.apagar_min} min`); }
+  { const r = apagon('senal', 'pico', 'leccion'); ok(r.m.servidor === 'apagado_bien' && r.min > D.ups.apagar_min && r.min < 60, `el servidor de la lección en el pico: ${f(r.min, 1)} min de UPS, minutos y no horas`); }
+  // al volver la luz: sin arranque automático, los minisplits se quedan apagados y se calienta
+  { const est = { ...base, aire: 'dos', arranque: false, carga: 'reposo' }; const m = CU.nuevoCuarto(D, est); CU.cortarLuz(D, est, m, true); CU.paso(D, est, m, 60); CU.cortarLuz(D, est, m, false);
+    ok(m.encendido.every((x) => !x) && m.eventos.some((e) => e.tipo === 'vuelve_sin_arranque'), 'sin arranque automático, al volver la luz los minisplits se quedan apagados');
+    const est2 = { ...est, arranque: true }, m2 = CU.nuevoCuarto(D, est2); CU.cortarLuz(D, est2, m2, true); CU.cortarLuz(D, est2, m2, false); ok(m2.encendido.every(Boolean), 'con arranque automático, vuelven solos'); }
+  // la BMC
+  ok(CU.escanear(D, { bmc: 'internet' }) === 'expuesta' && CU.escanear(D, { bmc: 'vlan' }) === 'cerrada' && CU.escanear(D, { bmc: 'oficina' }) === 'oficina', 'quien busca BMCs en internet encuentra la de IP pública, no la de la VLAN de gestión');
+  // determinista y sin depender del tamaño del paso (a un paso de 5 s)
+  const huellaC = (dt) => { const est = { ...base, aire: 'uno' }; const m = CU.nuevoCuarto(D, est); for (let t = 0; t < 4 * 3600; t += dt) CU.paso(D, est, m, dt); return [m.temp.hi, m.temp.lo].map((x) => x.toFixed(6)).join(); };
+  ok(huellaC(5) === huellaC(60) && huellaC(60) === huellaC(900), 'el mismo resultado con pasos de 5 s, 1 min y 15 min (×3600)');
+  ok(sim.hechos.filter((h) => !['sala_largo', 'sala_ancho', 'sala_alto', 'rho_aire', 'cp_aire', 'tonelada_w', 'k_confort', 'minisplit_chico', 'minisplit_grande', 'temp_fija', 'hora_abre', 'hora_cierra'].includes(h.id)).every((h) => h.fuente && /^https:/.test(h.fuente)), 'cada hecho del cuarto tiene su fuente');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
