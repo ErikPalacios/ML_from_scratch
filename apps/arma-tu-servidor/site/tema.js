@@ -13,5 +13,14 @@
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-tema]'); if (b) poner(b.getAttribute('data-tema')); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    // Después de un deploy, la primera visita trae la página nueva (de la red) con los scripts viejos (de la caché del
+    // service worker anterior). Cuando el nuevo toma el control, se recarga una sola vez para que todo sea de la misma
+    // versión. En la primera visita de todas no había service worker antes: no se recarga.
+    var habia = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!habia) return;
+      try { if (sessionStorage.getItem('arma-recargado') === '1') return; sessionStorage.setItem('arma-recargado', '1'); } catch (e) { return; }
+      location.reload();
+    });
   }
 })();
