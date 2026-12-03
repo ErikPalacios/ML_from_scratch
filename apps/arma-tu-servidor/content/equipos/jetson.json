@@ -109,7 +109,7 @@
   {
    "id": "kit_microsd",
    "dato": "La microSD",
-   "valor": "en el módulo, el disco «por omisión»; se recomienda de 64 GB UHS-1 o más",
+   "valor": "va en la ranura de abajo del módulo; se recomienda de 64 GB UHS-1 o más",
    "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
   },
   {
@@ -841,6 +841,204 @@
    "dato": "Guía oficial para unir dos DGX Spark",
    "valor": "«Connect Multiple DGX Sparks for Distributed Workloads»",
    "fuente": "https://build.nvidia.com/spark/connect-two-sparks"
+  },
+  {
+   "id": "kit_auto",
+   "dato": "Encendido",
+   "valor": "se prende sola en cuanto le conectas la fuente al conector DC: no tiene botón que oprimir",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+  },
+  {
+   "id": "kit_luz",
+   "dato": "Luz de encendido",
+   "valor": "una luz verde junto al USB-C",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+  },
+  {
+   "id": "kit_usbc_datos",
+   "dato": "El USB-C",
+   "valor": "solo de datos: no alimenta la tarjeta ni saca video",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_sodimm",
+   "dato": "Zócalo del módulo",
+   "valor": "SODIMM, como el de la memoria de una laptop",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+  },
+  {
+   "id": "kit_disipador",
+   "dato": "Enfriamiento",
+   "valor": "el módulo necesita su disipador con ventilador",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+  },
+  {
+   "id": "kit_ventilador",
+   "dato": "El cable del ventilador",
+   "valor": "va a un conector de la tarjeta portadora",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+  },
+  {
+   "id": "fan_primero",
+   "dato": "El ventilador contra el calor",
+   "valor": "es la primera defensa: retrasa el momento en que el chip baja sus relojes",
+   "fuente": "https://docs.nvidia.com/jetson/archives/r36.4.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html"
+  },
+  {
+   "id": "temp_frena",
+   "dato": "Baja sus relojes a",
+   "valor": "99 °C",
+   "fuente": "https://docs.nvidia.com/jetson/archives/r36.4.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html"
+  },
+  {
+   "id": "temp_apaga",
+   "dato": "Se apaga sola a",
+   "valor": "104.5 °C",
+   "fuente": "https://docs.nvidia.com/jetson/archives/r36.4.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html"
+  },
+  {
+   "id": "kit_firmware",
+   "dato": "Firmware",
+   "valor": "UEFI, guardado en una memoria QSPI-NOR",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/update_firmware.html"
+  },
+  {
+   "id": "kit_firmware_viejo",
+   "dato": "Firmware de fábrica",
+   "valor": "algunos kits salieron con uno que no arranca JetPack 6 ni JetPack 7.2.1",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/update_firmware.html"
+  },
+  {
+   "id": "firmware_min",
+   "dato": "Firmware que hace falta",
+   "valor": "más nuevo que 36.0",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "firmware_negra",
+   "dato": "Con el firmware viejo",
+   "valor": "la pantalla se queda negra o cae a una consola de UEFI",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/troubleshoot.html"
+  },
+  {
+   "id": "firmware_camino",
+   "dato": "Cómo se actualiza",
+   "valor": "arrancar JetPack 5.1.3 desde una microSD, dejar que actualice el firmware, instalar el actualizador de la QSPI y reiniciar (varias veces, sin quitarle la corriente)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/update_firmware.html"
+  },
+  {
+   "id": "jetpack",
+   "dato": "JetPack actual",
+   "valor": "7.2.1 (Jetson Linux r39.2.1)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_sin_sd",
+   "dato": "Desde JetPack 7.2",
+   "valor": "ya no hay imagen para grabar en la microSD: el sistema se instala desde una memoria USB (el «Jetson ISO»)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_usb_gb",
+   "dato": "Memoria USB",
+   "valor": "16 GB o más",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_copiar",
+   "dato": "Grabar el ISO",
+   "valor": "con un programa como Balena Etcher; copiar el archivo a la memoria no sirve",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_no_live",
+   "dato": "El instalador",
+   "valor": "solo instala: no arranca el sistema completo para probarlo",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_boot_manager",
+   "dato": "Arrancar de la memoria USB",
+   "valor": "Esc al ver el logo de NVIDIA, «Boot Manager» y tu memoria USB",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_y_seg",
+   "dato": "La pregunta del firmware espera",
+   "valor": "30",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_y_falla",
+   "dato": "Si nadie dice que sí",
+   "valor": "la instalación sigue sin actualizar el firmware y falla más adelante",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_pasadas",
+   "dato": "La actualización del firmware",
+   "valor": "va en dos pasadas y el kit puede reiniciarse entre ellas",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_borra",
+   "dato": "Al instalar",
+   "valor": "borra todo el disco que elijas",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_destino",
+   "dato": "Dónde instala",
+   "valor": "en la microSD o en el NVMe, que deben estar puestos antes de arrancar el instalador",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "iso_sin_destino",
+   "dato": "Si el instalador no ve el disco",
+   "valor": "la microSD no entró hasta el fondo, o el NVMe no quedó en su conector y asegurado",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/troubleshoot.html"
+  },
+  {
+   "id": "nvme_mejor",
+   "dato": "Para qué el NVMe",
+   "valor": "más espacio y un disco más rápido para modelos, contenedores y datos",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "kit_dp_adaptador",
+   "dato": "Si tu monitor solo tiene HDMI",
+   "valor": "sirve un adaptador de DisplayPort a HDMI, pasivo o activo",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "monitor_antes",
+   "dato": "El monitor",
+   "valor": "préndelo antes que la Jetson y conéctalo directo, sin KVM ni cadenas de adaptadores",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/troubleshoot.html"
+  },
+  {
+   "id": "kit_serial",
+   "dato": "Sin monitor",
+   "valor": "un cable USB a serial (TTL) en los pines de la tarjeta, para usuarios avanzados",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "kit_teclado",
+   "dato": "Para instalar",
+   "valor": "un monitor DisplayPort, un teclado y un mouse USB",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "oem_pasos",
+   "dato": "La primera configuración",
+   "valor": "aceptar la licencia de NVIDIA; idioma, teclado y zona horaria; conectarse a una red; usuario, contraseña y nombre del equipo",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "maxn",
+   "dato": "Más rendimiento",
+   "valor": "el modo MAXN SUPER, desde el menú de energía en la barra de arriba del escritorio",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
   }
  ],
  "piezas": [
@@ -950,6 +1148,16 @@
    ]
   },
   {
+   "id": "memoria",
+   "real": "Una memoria USB de 16 GB o más, con el Jetson ISO grabado",
+   "busca": "USB flash drive 32GB",
+   "grupo": "perifericos",
+   "hechos": [
+    "iso_usb_gb",
+    "iso_copiar"
+   ]
+  },
+  {
    "id": "router",
    "real": "El router o switch de tu casa u oficina",
    "busca": "home router gigabit",
@@ -965,6 +1173,21 @@
   }
  ],
  "cables": [
+  {
+   "id": "ventilador",
+   "busca": "Jetson Orin Nano developer kit fan cable",
+   "tipo": "energia",
+   "de": {
+    "pieza": "disipador"
+   },
+   "a": {
+    "pieza": "portadora"
+   },
+   "hechos": [
+    "kit_ventilador",
+    "fan_primero"
+   ]
+  },
   {
    "id": "corriente",
    "busca": "5.5mm x 2.5mm DC barrel plug",
@@ -1029,6 +1252,177 @@
    "hecho": "nano_modo_def"
   }
  ],
+ "armado": {
+  "nota": "El primer día del kit, como lo cuenta la guía de NVIDIA para JetPack 7.2.1 (revisada el 2026-12-03): el kit llega con el módulo y su disipador puestos (aquí se ven entrar para saber qué es cada cosa); el disco donde va el sistema (microSD, NVMe o los dos) se pone antes de arrancar; luego el monitor, el teclado, la memoria USB con el instalador, la red y al final la corriente, que la prende sola. «opciones»: la primera es la buena (el módulo: un kit con firmware nuevo o uno de fábrica viejo). «saltar»: se puede dejar sin hacer. «medio»: la microSD a medio entrar. El encendido sigue la guía: el logo, el instalador, la actualización del firmware (con su pregunta de 30 segundos), la instalación y la primera configuración.",
+  "pasos": [
+   {
+    "id": "modulo",
+    "pieza": "modulo",
+    "opciones": [
+     "nuevo",
+     "viejo"
+    ],
+    "hechos": [
+     "kit_sodimm",
+     "kit_firmware",
+     "kit_firmware_viejo",
+     "firmware_min"
+    ]
+   },
+   {
+    "id": "disipador",
+    "pieza": "disipador",
+    "hechos": [
+     "kit_disipador"
+    ]
+   },
+   {
+    "id": "ventilador",
+    "cable": "ventilador",
+    "saltar": true,
+    "hechos": [
+     "kit_ventilador",
+     "fan_primero"
+    ]
+   },
+   {
+    "id": "nvme",
+    "pieza": "nvme",
+    "saltar": true,
+    "hechos": [
+     "kit_m2",
+     "nvme_mejor",
+     "iso_destino"
+    ]
+   },
+   {
+    "id": "microsd",
+    "pieza": "microsd",
+    "saltar": true,
+    "medio": true,
+    "hechos": [
+     "kit_microsd",
+     "iso_destino",
+     "iso_sin_destino"
+    ]
+   },
+   {
+    "id": "video",
+    "cable": "video",
+    "saltar": true,
+    "hechos": [
+     "kit_dp",
+     "kit_dp_adaptador",
+     "monitor_antes"
+    ]
+   },
+   {
+    "id": "teclado_usb",
+    "cable": "teclado_usb",
+    "saltar": true,
+    "hechos": [
+     "kit_teclado",
+     "kit_usb"
+    ]
+   },
+   {
+    "id": "memoria",
+    "pieza": "memoria",
+    "opciones": [
+     "etcher",
+     "copiada"
+    ],
+    "saltar": true,
+    "hechos": [
+     "iso_sin_sd",
+     "iso_usb_gb",
+     "iso_copiar",
+     "iso_no_live"
+    ]
+   },
+   {
+    "id": "red",
+    "cable": "red",
+    "saltar": true,
+    "hechos": [
+     "nano_red",
+     "kit_wifi"
+    ]
+   },
+   {
+    "id": "corriente",
+    "cable": "corriente",
+    "opciones": [
+     "dc",
+     "usbc"
+    ],
+    "hechos": [
+     "kit_dc",
+     "kit_auto",
+     "kit_usbc_datos"
+    ]
+   }
+  ],
+  "intentos": {},
+  "fallas": {
+   "usbc": [
+    "corriente"
+   ],
+   "firmware_viejo": [
+    "modulo"
+   ],
+   "sin_monitor": [
+    "video"
+   ],
+   "sin_teclado": [
+    "teclado_usb"
+   ],
+   "sin_instalador": [
+    "memoria"
+   ],
+   "usb_copiada": [
+    "memoria"
+   ],
+   "sin_destino": [
+    "microsd"
+   ],
+   "sin_ventilador": [
+    "ventilador"
+   ],
+   "sin_nvme": [
+    "nvme"
+   ],
+   "sin_red": [
+    "red"
+   ]
+  },
+  "hechos_fallas": [
+   "kit_usbc_datos",
+   "firmware_negra",
+   "firmware_camino",
+   "iso_y_falla",
+   "iso_sin_destino",
+   "kit_serial",
+   "temp_frena",
+   "temp_apaga",
+   "fan_primero",
+   "microsd_mbs",
+   "nvme_mbs",
+   "kit_wifi"
+  ],
+  "encendido": [
+   "kit_auto",
+   "kit_luz",
+   "iso_boot_manager",
+   "iso_y_seg",
+   "iso_pasadas",
+   "iso_borra",
+   "oem_pasos",
+   "nano_modo_def",
+   "maxn",
+   "jetpack"
+  ]
+ },
  "correr": {
   "nota": "Solo nombra hechos (de «hechos», con su fuente); tools/datos.mjs → datosCorrer() los vuelve números para motor/jetson.mjs. Supuestos: lo que usa el sistema sale de una medición de la Orin Nano en JetPack 7.2 y se supone igual en las demás; Gemma 2 9B no dice en su config.json si comparte sus tablas, así que no se le resta la tabla de entrada al leer (su techo queda más bajo); INT4 = 4.5 bits por peso (Q4_0). Las mediciones de la AGX Orin y la Thor que publica NVIDIA son con 8 conversaciones a la vez (vLLM): no se usan como de una sola.",
   "jetsons": [
@@ -1271,7 +1665,7 @@
   }
  },
  "medidas": {
-  "nota": "Milímetros. El kit mide 100 × 79 × 21 mm y el módulo 69.6 × 45 mm (de sus fichas). El tamaño de cada puerto es el de su norma (USB-A, RJ45, DisplayPort, DC de 5.5 mm), y su lugar en la orilla, el disipador, el disco NVMe M.2 2280 y la tarjeta M.2 2230 son aproximados sobre la foto de NVIDIA. La mesa, la fuente, el monitor, el teclado y el router son de utilería: tamaños comunes, sin modelo.",
+  "nota": "Milímetros. El kit mide 100 × 79 × 21 mm y el módulo 69.6 × 45 mm (de sus fichas). El tamaño de cada puerto es el de su norma (USB-A, RJ45, DisplayPort, DC de 5.5 mm), y su lugar en la orilla, el disipador, el disco NVMe M.2 2280 y la tarjeta M.2 2230 son aproximados sobre la foto de NVIDIA. La mesa, la fuente, el monitor, el teclado y el router son de utilería: tamaños comunes, sin modelo. El conector del ventilador, la luz y la memoria USB también son aproximados.",
   "mesa": {
    "ancho": 900,
    "fondo": 600,
@@ -1329,7 +1723,18 @@
      "alto": 3.3,
      "fondo": 7
     }
-   ]
+   ],
+   "ventilador": {
+    "ancho": 6,
+    "alto": 3,
+    "fondo": 4,
+    "x": 45,
+    "z": -15
+   },
+   "luz": {
+    "x": 36,
+    "z": -31
+   }
   },
   "modulo": {
    "ancho": 69.6,
@@ -1395,6 +1800,12 @@
    "alto": 32,
    "x": 300,
    "z": -40
+  },
+  "memoria": {
+   "largo": 34,
+   "ancho": 13,
+   "alto": 5.5,
+   "metal": 12
   }
  }
 }

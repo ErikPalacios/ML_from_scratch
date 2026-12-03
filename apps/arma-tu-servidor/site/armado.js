@@ -146,4 +146,48 @@ export function encenderRack(est, pasos, { num }) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack };
+// ---------------------------------------------------------------- encender la Jetson
+// Como lo cuenta la guía de NVIDIA para JetPack 7.2.1: no tiene botón, se prende sola al conectarle la fuente (por su
+// conector DC: el USB-C solo es de datos). El firmware muestra el logo y arranca el instalador de la memoria USB
+// (Jetson ISO), que primero actualiza el firmware (hay que decirle que sí con «Y» en 30 segundos, con el teclado) y
+// luego instala Jetson Linux en el NVMe o en la microSD. Al reiniciar, la primera configuración y el escritorio.
+// Lo que no impide arrancar (sin NVMe, sin ventilador, sin cable de red) queda como aviso, cada uno con su «Arréglalo».
+// r.destino: dónde quedó instalado el sistema ('nvme' o 'microsd').
+export function encenderJetson(est, pasos) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: false, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, destino: null };
+  if (v('corriente') !== 'ok' && v('corriente') !== 'dc') {
+    if (v('corriente') === 'usbc') { r.fases.push('usbc'); r.alto.push('usbc'); } else r.fases.push('sin_corriente');
+    return r;
+  }
+  r.corriente = true;
+  const imagen = v('video') === 'ok', teclado = v('teclado_usb') === 'ok', fan = v('ventilador') === 'ok';
+  r.giran = { luz: true, ventilador: fan, pantalla: false };
+  r.giranFin = { ...r.giran, pantalla: imagen };
+  const alto = (k, ...fases) => { r.alto.push(k); r.fases.push(...fases); return r; };
+  r.fases.push('luz');
+  // sin monitor no se ve nada (sin él, la guía solo da el camino del cable serial, para usuarios avanzados)
+  if (!imagen) return alto('sin_monitor', 'sin_monitor');
+  r.fases.push('logo');
+  // de dónde arranca: sin la memoria USB (o con el ISO copiado como archivo) no hay instalador; el kit llega sin sistema
+  if (v('memoria') === 'sin') return alto('sin_instalador', 'sin_instalador');
+  if (v('memoria') === 'copiada') return alto('usb_copiada', 'usb_copiada');
+  // con el firmware de fábrica viejo, el instalador nuevo no arranca
+  if (v('modulo') === 'viejo') { r.giranFin.pantalla = false; return alto('firmware_viejo', 'firmware_viejo'); }   // la pantalla se queda negra
+  r.fases.push('instalador');
+  // la pregunta del firmware: sin teclado nadie dice que sí, y la instalación falla más adelante
+  if (!teclado) return alto('sin_teclado', 'capsula_sin', 'sin_teclado');
+  r.fases.push('capsula');
+  // dónde instala: en el NVMe si está puesto; si no, en la microSD (si entró hasta el fondo)
+  r.destino = v('nvme') === 'ok' ? 'nvme' : v('microsd') === 'ok' ? 'microsd' : null;
+  if (!r.destino) return alto('sin_destino', 'sin_destino');
+  r.fases.push(`instala_${r.destino}`, 'oem', 'escritorio');
+  r.giranFin.usbFuera = true;          // al terminar de instalar se quita la memoria USB
+  r.arranca = true;
+  if (!fan) r.avisos.push('sin_ventilador');
+  if (r.destino === 'microsd') r.avisos.push('sin_nvme');
+  if (v('red') === 'sin') r.avisos.push('sin_red');
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson };

@@ -401,7 +401,7 @@ const JETSON_JS = `(async () => {
     if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
     m0 = T.muestra();
     if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
-    if (m0.cables.length !== 4) errs.push('cables: ' + m0.cables.length);
+    if (m0.cables.length !== 6) errs.push('cables: ' + m0.cables.length);          // los 5 y el cargador USB-C de la falla
     if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
     // recorrerla: vistas y la ficha de una pieza
     q('[data-modo="recorrer"]').click(); await wait(300);
@@ -449,6 +449,67 @@ const JETSON_JS = `(async () => {
   if (!/ConnectX|Spark/.test(q('[data-c-a-res]').textContent)) errs.push('apilar sin la DGX Spark');
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
   return JSON.stringify({ ok: errs.length === 0, errs, tok, escrito, cargaNvme, cargaSd, pinta: m0 && Math.round(m0.pintados * 100) / 100, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+})()`;
+// «Ármala» de la Jetson: tocar lo que brilla, armarla con fallas, arrancarla, «Arréglalo» hasta que queda bien y volver
+const ARMAR_JETSON_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d, A = window.__armado;
+  if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
+  const actual = () => { const li = q('[data-paso].is-actual'); return li && li.dataset.paso; };
+  q('[data-modo="armar"]').click(); await wait(1200);
+  if (q('[data-armar]').hidden || !/1/.test(q('.armar__n').textContent) || q('[data-correr]').offsetParent !== null) errs.push('no entra a Ármala');
+  let e = T.estadoArmado();
+  if (e.visibles.disipador || e.visibles.nvme || e.visibles.memoria || e.cables.corriente || !e.visibles.portadora || !e.visibles.monitor) errs.push('al empezar: ' + JSON.stringify(e.visibles));
+  // tocar lo que brilla (el módulo)
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect(), p = T.enPantallaGolpe();
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(400);
+    if (A.est.hecho.modulo !== 'nuevo') errs.push('tocar el módulo no lo pone');
+  } else errs.push('el módulo que brilla no se ve');
+  // con botones, con fallas en el camino (el NVMe se mira por abajo, sin la mesa)
+  const elige = { ventilador: 'saltar', nvme: 'saltar', microsd: 'medio', memoria: 'opcion:copiada', corriente: 'opcion:usbc' };
+  let mesaEnNvme = null;
+  for (let i = 0; i < 20 && actual(); i++) {
+    const id = actual();
+    if (id === 'nvme') { await wait(300); mesaEnNvme = T.estadoArmado().mesa; }
+    const b = btn(elige[id] || 'hacer') || q('[data-armar-accion^="opcion:"]');
+    b.click(); await wait(60);
+  }
+  if (mesaEnNvme !== false) errs.push('la mesa no se esconde para el NVMe');
+  window.scrollTo(0, 0); await wait(1200);
+  e = T.estadoArmado();
+  if (!e.usbc || e.cables.corriente || e.cables.ventilador || !e.mesa) errs.push('armada con fallas: ' + JSON.stringify({ usbc: e.usbc, dc: e.cables.corriente, fan: e.cables.ventilador }));
+  // arrancarla: el cargador USB-C no la prende
+  btn('encender').click(); await wait(2500);
+  let r1 = window.__armadoUltimo;
+  e = T.estadoArmado();
+  if (r1.alto.join() !== 'usbc' || e.luz || !/solo de datos/.test(q('[data-armar]').textContent)) errs.push('el USB-C: ' + JSON.stringify({ alto: r1.alto, luz: e.luz }));
+  // «Arréglalo» hasta que arranca: la memoria copiada, la microSD a medias sin NVMe, y los avisos
+  let vueltas = 0; const vistos = [];
+  while (!q('.armar__bien') && vueltas < 8) {
+    for (let k = 0; k < 6 && q('[data-armar-accion^="arreglar:"]'); k++) { q('[data-armar-accion^="arreglar:"]').click(); await wait(150); }
+    btn('encender').click(); await wait(9000); vueltas++;
+    vistos.push([...window.__armadoUltimo.alto, ...window.__armadoUltimo.avisos].join('+'));
+  }
+  e = T.estadoArmado();
+  const m = T.muestra();
+  r1 = window.__armadoUltimo;
+  if (!q('.armar__bien') || !r1.arranca || r1.destino !== 'nvme' || !e.luz || !e.pantalla || e.giran < 1 || e.visibles.memoria) errs.push('arreglada: ' + JSON.stringify({ vueltas, vistos, luz: e.luz, pantalla: e.pantalla, giran: e.giran, memoria: e.visibles.memoria }));
+  if (!/JetPack/.test(q('.armar__pantalla').textContent)) errs.push('la pantalla no dice JetPack');
+  if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // de vuelta a recorrer: todo en su lugar, sin luz ni cargador USB-C
+  q('[data-modo="recorrer"]').click(); window.scrollTo(0, 0); await wait(1500);
+  e = T.estadoArmado();
+  if (T.armando || !e.visibles.memoria || !e.visibles.nvme || e.usbc || e.luz || e.pantalla || !e.mesa || T.vistaActual !== 'mesa') errs.push('al volver a recorrer: ' + JSON.stringify({ armando: T.armando, e }));
+  // y a correr: el panel de «Córrele un modelo» vuelve
+  q('[data-modo="correr"]').click(); await wait(400);
+  if (q('[data-correr]').offsetParent === null || !q('[data-armar]').hidden) errs.push('al volver a correr');
+  return JSON.stringify({ ok: errs.length === 0, errs, vueltas, vistos, llamadas: m.llamadas, triangulos: m.triangulos });
 })()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -573,10 +634,15 @@ for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812',
   const v = await run(['--url', BASE + JETSON, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `jetson-${label.replace(' ', '-')}.png`)] : [])], JETSON_JS.replace('__TRES__', String(tres)));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${JETSON.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('jetson')) continue;
+  const v = await run(['--url', BASE + JETSON, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `jetson-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JETSON_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${JETSON.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
 if (quiero('jetson')) {
   const html = readFileSync(join(DIST, JETSON.slice(1), 'index.html'), 'utf8');
-  const ok = /tabla--correr/.test(html) && (html.match(/<td class="(no-)?cumple">/g) || []).length >= 20 && /class="il"/.test(html) && /data-c-apilar/.test(html) && /id="desde-cero"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 4;
-  console.log(`${marca(ok)} ${JETSON.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre en cada Jetson, lo explicado desde cero, apilar y los 4 cables en el HTML`);
+  const ok = /tabla--correr/.test(html) && (html.match(/<td class="(no-)?cumple">/g) || []).length >= 20 && /class="il"/.test(html) && /data-c-apilar/.test(html) && /id="desde-cero"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 5 && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 10;
+  console.log(`${marca(ok)} ${JETSON.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre en cada Jetson, lo explicado desde cero, apilar, los 5 cables y los 10 pasos de armado en el HTML`);
 }
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)

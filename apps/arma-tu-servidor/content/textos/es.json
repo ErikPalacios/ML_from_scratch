@@ -1629,15 +1629,15 @@
         "microsd": {
           "nombre": "La microSD",
           "corto": "microSD",
-          "que": "El disco con el que arranca el kit: ahí va el sistema (JetPack) y, si no hay otro disco, también el modelo. Entra por debajo del módulo.",
-          "dato": "{kit_microsd}. Ranura {kit_microsd_bus}: a lo más {microsd_mbs}.",
+          "que": "Uno de los dos discos donde puede ir el sistema (el otro es el NVMe): ahí va Jetson Linux y, si no hay NVMe, también los modelos. Entra por debajo del módulo.",
+          "dato": "La microSD {kit_microsd}. Ranura {kit_microsd_bus}: a lo más {microsd_mbs}.",
           "ojo": "Es lenta para leer un modelo: cada vez que lo cargas, los pesos pasan por aquí. Compara la carga desde la microSD contra el NVMe en «Córrele un modelo»."
         },
         "nvme": {
           "nombre": "El disco NVMe",
           "corto": "NVMe",
           "que": "Un disco de estado sólido en la ranura M.2 de abajo. Va por PCIe, el mismo camino rápido que usan las tarjetas de video. No viene en la caja, pero NVIDIA lo recomienda.",
-          "dato": "{kit_m2}. Un NVMe típico lee {nvme_mbs}: unas {sd_vs_nvme} veces lo que la microSD."
+          "dato": "Ranuras M.2 para disco: {kit_m2}. Un NVMe típico lee {nvme_mbs}: unas {sd_vs_nvme} veces lo que la microSD."
         },
         "wifi": {
           "nombre": "La tarjeta Wi-Fi",
@@ -1662,6 +1662,13 @@
           "corto": "Teclado",
           "que": "Va por uno de los USB-A. Igual que el monitor: para empezar."
         },
+        "memoria": {
+          "nombre": "La memoria USB con el instalador",
+          "corto": "Memoria USB",
+          "que": "Solo sirve el primer día: lleva el instalador de Jetson Linux, el «Jetson ISO». Desde JetPack 7.2 {iso_sin_sd}.",
+          "dato": "Memoria de {iso_usb_gb}. Se graba {iso_copiar}.",
+          "ojo": "Después de instalar se quita: el sistema queda en el NVMe o en la microSD."
+        },
         "router": {
           "nombre": "El router",
           "corto": "Router",
@@ -1675,6 +1682,11 @@
         }
       },
       "cables": {
+        "ventilador": {
+          "nombre": "El cable del ventilador",
+          "corto": "Ventilador",
+          "que": "Del ventilador del disipador a su conector: {kit_ventilador}. Sin él, el ventilador no gira."
+        },
         "corriente": {
           "nombre": "El cable de corriente",
           "corto": "Corriente",
@@ -1959,6 +1971,180 @@
             "estimado": "estimado",
             "estimado_otras": "estimado"
           }
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerla",
+          "armar": "Ármala"
+        },
+        "intro": "**Ármala tú**, como el primer día, en el orden de la guía de NVIDIA. Puedes equivocarte a propósito: al final la ves arrancar y qué pasa.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponla",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármala",
+          "encender": "Mira cómo arranca",
+          "otra_vez": "Arráncala otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Sáltatelo",
+        "medio": "Métela solo a medias",
+        "hecho_sin": "**Quedó fuera.** Sigue armando; al final verás qué pasa.",
+        "hecho_medio": "**Quedó a medio entrar.** Se ve puesta, pero no llegó al fondo de la ranura.",
+        "falta_poco": "Ya está todo conectado y la corriente entró. **Mira cómo arranca.**",
+        "lista_titulo": "Los pasos",
+        "opciones": {
+          "modulo": {
+            "nuevo": "Ponlo (un kit con firmware nuevo)",
+            "viejo": "Ponlo (uno con el firmware viejo de fábrica)"
+          },
+          "memoria": {
+            "etcher": "Ponla (el ISO grabado con Etcher)",
+            "copiada": "Ponla (el ISO copiado como archivo)"
+          },
+          "corriente": {
+            "dc": "Conecta su fuente de 19 V",
+            "usbc": "Conecta un cargador USB-C"
+          }
+        },
+        "intentos": {},
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "El primer día del kit, en el orden de la guía de NVIDIA. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y la ves arrancar."
+        },
+        "pasos": {
+          "modulo": {
+            "titulo": "El módulo en su zócalo",
+            "que": "El **módulo** es la computadora de verdad: el chip Orin con su memoria. Entra en un zócalo {kit_sodimm}. El kit ya lo trae puesto; aquí lo ves entrar para saber qué es. Aquí también eliges qué kit te llegó: cada uno trae su **firmware**, el primer programa que corre al prenderlo y que busca de dónde arrancar ({kit_firmware}).",
+            "ojo": "Ojo: {kit_firmware_viejo}. Hace falta uno {firmware_min}. Elige el viejo para ver qué pasa."
+          },
+          "disipador": {
+            "titulo": "El disipador con su ventilador",
+            "que": "Encima del chip va un bloque de aluminio con aletas y un ventilador: el chip se calienta, el aluminio le saca el calor y el ventilador se lo lleva al aire. Sin ellos se calienta demasiado: {kit_disipador}. También viene puesto."
+          },
+          "ventilador": {
+            "titulo": "El cable del ventilador",
+            "que": "Del ventilador a su conector en la tarjeta: {kit_ventilador}. Sin él, el ventilador no gira.",
+            "ojo": "El ventilador {fan_primero}. Sáltatelo para ver qué pasa."
+          },
+          "nvme": {
+            "titulo": "El disco NVMe (opcional)",
+            "que": "Un disco del tamaño de un chicle que va por **abajo** de la tarjeta, en su ranura M.2 ({kit_m2}). No viene en la caja: se compra aparte. Sirve para tener {nvme_mejor}.",
+            "ojo": "El instalador pone el sistema {iso_destino}."
+          },
+          "microsd": {
+            "titulo": "La microSD",
+            "que": "La tarjetita de memoria de un celular, pero aquí para el sistema: {kit_microsd}. Tampoco viene en la caja. Es la otra opción para instalar el sistema; puedes poner las dos.",
+            "ojo": "Si queda a medias, el instalador no la ve: {iso_sin_destino}."
+          },
+          "video": {
+            "titulo": "El monitor, por DisplayPort",
+            "que": "{kit_dp}: no tiene HDMI. Si tu monitor solo tiene HDMI, {kit_dp_adaptador}.",
+            "ojo": "El monitor: {monitor_antes}."
+          },
+          "teclado_usb": {
+            "titulo": "El teclado y el mouse",
+            "que": "Por USB ({kit_usb}). Para instalar hace falta {kit_teclado}: el instalador te hace preguntas y se contestan con el teclado."
+          },
+          "memoria": {
+            "titulo": "La memoria USB con el instalador",
+            "que": "Desde JetPack 7.2 {iso_sin_sd}. En tu computadora grabas el instalador en una memoria USB de {iso_usb_gb}, {iso_copiar}. El instalador {iso_no_live}.",
+            "ojo": "Copiar el archivo .iso a la memoria no la vuelve algo de dónde arrancar. Elige esa opción para ver qué pasa."
+          },
+          "red": {
+            "titulo": "El cable de red (opcional)",
+            "que": "Del puerto de red ({nano_red}) a tu router. Es opcional: el kit trae Wi-Fi ({kit_wifi}). La red sirve para descargar paquetes y modelos."
+          },
+          "corriente": {
+            "titulo": "La corriente, al final",
+            "que": "La fuente de 19 V de la caja, al conector redondo ({kit_dc}). Va al final porque el kit {kit_auto}.",
+            "ojo": "Su USB-C se parece al de un cargador, pero es {kit_usbc_datos}."
+          }
+        },
+        "encendido": {
+          "titulo": "Al arrancarla",
+          "pantalla": "El monitor",
+          "codigo": "Código",
+          "aproximado": "aproximado",
+          "fases": {
+            "sin_corriente": "Sin la corriente no pasa nada: ni la luz prende.",
+            "usbc": "**Nada.** El USB-C es {kit_usbc_datos}: el cargador no la prende.",
+            "luz": "**Se prende sola** en cuanto entra la corriente, y se enciende {kit_luz}. El ventilador gira, si su cable está puesto.",
+            "sin_monitor": "Sin monitor no ves nada de lo que sigue, y el instalador hace sus preguntas en la pantalla.",
+            "logo": "**El logo de NVIDIA:** corre el firmware y busca de dónde arrancar. Lo más seguro es elegir tú la memoria USB: {iso_boot_manager}.",
+            "sin_instalador": "**No hay de dónde arrancar.** El kit llega sin sistema y la memoria USB con el instalador no está.",
+            "usb_copiada": "**No arranca de la memoria USB:** el ISO quedó copiado como un archivo más, no grabado.",
+            "firmware_viejo": "**No arranca.** Con el firmware viejo de fábrica, {firmware_negra}.",
+            "instalador": "**Arranca el instalador** de JetPack {jetpack}.",
+            "capsula": "**Primero, el firmware.** El instalador pregunta si lo actualiza y espera {iso_y_seg} segundos: presionas «Y». La actualización {iso_pasadas}.",
+            "capsula_sin": "**La pregunta del firmware** espera {iso_y_seg} segundos una «Y»… y sin teclado nadie la presiona.",
+            "sin_teclado": "**Y falla:** {iso_y_falla}. Sin teclado tampoco eliges en qué disco instalar.",
+            "sin_destino": "**El instalador no encuentra dónde instalar:** no hay NVMe, y la microSD no está o no entró hasta el fondo.",
+            "instala_nvme": "**Instala Jetson Linux en el NVMe.** Eliges el disco y confirmas: {iso_borra}. Al terminar, reinicia y quitas la memoria USB.",
+            "instala_microsd": "**Instala Jetson Linux en la microSD** (no hay NVMe). Eliges el disco y confirmas: {iso_borra}. Al terminar, reinicia y quitas la memoria USB.",
+            "oem": "**La primera configuración:** {oem_pasos}.",
+            "escritorio": "**El escritorio de Ubuntu.** Lista para trabajar, en el modo de {nano_modo_def}. Para más rendimiento: {maxn}."
+          },
+          "alto": {
+            "usbc": {
+              "titulo": "El USB-C no la prende",
+              "texto": "Ese puerto es {kit_usbc_datos}. La Jetson se alimenta por su conector redondo, con la fuente de 19 V que viene en la caja."
+            },
+            "sin_monitor": {
+              "titulo": "Sin monitor no hay cómo instalar",
+              "texto": "El instalador pregunta cosas en la pantalla. Sin monitor, la guía solo da otro camino: {kit_serial}.",
+              "pantalla": "(no hay monitor conectado)"
+            },
+            "sin_instalador": {
+              "titulo": "No hay de dónde arrancar",
+              "texto": "El kit llega sin sistema: ni la microSD ni el NVMe traen uno. Y desde JetPack 7.2 {iso_sin_sd}.",
+              "pantalla": "(el logo de NVIDIA, y nada de dónde arrancar)"
+            },
+            "usb_copiada": {
+              "titulo": "La memoria USB no arranca",
+              "texto": "Hay que grabar el ISO {iso_copiar}. Grabarlo la vuelve una memoria de la que se puede arrancar.",
+              "pantalla": "(el logo de NVIDIA, y no arranca de la memoria USB)"
+            },
+            "firmware_viejo": {
+              "titulo": "El firmware de fábrica es viejo",
+              "texto": "Pasa que {kit_firmware_viejo}. Hace falta uno {firmware_min}: se ve al arrancar, con Esc en el logo, cerca de arriba del menú. Para ponerlo al día: {firmware_camino}.",
+              "pantalla": "(pantalla negra)"
+            },
+            "sin_teclado": {
+              "titulo": "Sin teclado, nadie contesta",
+              "texto": "El instalador espera {iso_y_seg} segundos tu «Y» para actualizar el firmware; si no llega, {iso_y_falla}. También pide elegir el disco y confirmar.",
+              "pantalla": "(la pregunta del firmware espera {iso_y_seg} segundos… y nadie contesta)"
+            },
+            "sin_destino": {
+              "titulo": "El instalador no ve un disco",
+              "texto": "Necesita dónde instalar: {iso_destino}. Si la pusiste y no la ve, {iso_sin_destino}.",
+              "pantalla": "(el instalador, sin un disco que elegir)"
+            }
+          },
+          "codigo_alto": "Se detuvo ahí. Arréglalo y arráncala otra vez.",
+          "avisos": {
+            "sin_ventilador": {
+              "titulo": "Arrancó, pero sin ventilador",
+              "texto": "Sin su cable, el ventilador no gira, y él {fan_primero}. Con un modelo corriendo, el chip se calienta: a los {temp_frena} baja sus relojes (escribe más lento) y a los {temp_apaga} se apaga."
+            },
+            "sin_nvme": {
+              "titulo": "Arrancó desde la microSD",
+              "texto": "Todo vive en la microSD: el sistema y los modelos. Cada vez que cargas un modelo, sus pesos salen de ahí, a lo más a {microsd_mbs}; un NVMe típico lee {nvme_mbs}. El Llama de 8B en INT4 tarda unos {carga_l8b_int4_microsd} en cargar desde la microSD y {carga_l8b_int4_nvme} desde el NVMe."
+            },
+            "sin_red": {
+              "titulo": "Arrancó, sin cable de red",
+              "texto": "En la primera configuración te conectas por Wi-Fi: {kit_wifi}. Funciona igual; la red sirve para descargar paquetes y modelos."
+            }
+          },
+          "todo_bien": "**Todo bien.** Instalada en el NVMe, con el ventilador girando y conectada por cable. Ahora sí: córrele un modelo.",
+          "pantalla_ok": "Ubuntu · JetPack {jetpack}",
+          "como": "Cómo arrancó, paso a paso"
         }
       }
     }

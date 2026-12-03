@@ -633,7 +633,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
         const u = meta.clone().union(aqui || meta).expandByScalar(actual.cable ? 10 : 4);
         golpe.position.copy(u.getCenter(V3())); golpe.scale.copy(u.getSize(V3())); golpe.visible = true;
         const ver = u.clone();
-        if (actual.cable && cables[actual.cable]) ver.union(enMm(new THREE.Box3().setFromObject(cables[actual.cable].grupo)));
+        // (el equipo puede pedir que no se encuadre el cable entero: la Jetson, cuyos cables llegan hasta el monitor y el router)
+        if (actual.cable && cables[actual.cable] && AC.verCable !== false) ver.union(enMm(new THREE.Box3().setFromObject(cables[actual.cable].grupo)));
         const extra = AC.verTambien && AC.verTambien(P);
         if (extra) ver.union(enMm(extra));
         destino = { caja: ver, cable: !!actual.cable };
@@ -678,6 +679,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   function ponerEncendida(e) {
     encendida = e ? { giran: e.giran || {}, codigo: e.codigo || null } : null;
     limpiarMarcas();
+    if (AC && AC.alEncender) AC.alEncender(encendida);
     if (e && e.fallas) for (const id of e.fallas) { const b = cajaConector(id) || (OBJ[id] && cajaPieza(id)); if (b) marco(b.expandByScalar(3), matFalla); }
     etqQ.hidden = true; sucio = true;
   }
@@ -762,7 +764,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     get armando() { return !!arm; },
     estadoArmado: () => ({ visibles: Object.fromEntries(Object.entries(OBJ).map(([k, o]) => [k, o.visible])), cables: Object.fromEntries(Object.entries(cables).map(([k, c]) => [k, c.grupo.visible])), marcas: capaMarcas.children.length, intento: !!intento, giran: giratorios.filter(gira).length, codigo: encendida && encendida.codigo, ...(AC && AC.estado ? AC.estado() : {}) }),
     enPantallaGolpe: () => { if (!golpe.visible) return null; raiz.updateMatrixWorld(true); const p = proyectar(golpe.getWorldPosition(V3())); return { x: p.x, y: p.y, dentro: p.dentro }; },
-    get cuadros() { return cuadros; }, get vistaActual() { return vista; },
+    get cuadros() { return cuadros; }, get vistaActual() { return vista; }, get vistaInicial() { return cfg.vistaInicial; }, get vistaEncender() { return cfg.vistaEncender || null; },
   };
   // lo propio del equipo (el rack: sacar el servidor sobre sus rieles), con sus getters vivos
   if (cfg.api) Object.defineProperties(api, Object.getOwnPropertyDescriptors(cfg.api({ marcarSucio: () => { sucio = true; }, aplicarDespiece })));

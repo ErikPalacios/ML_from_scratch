@@ -16,7 +16,7 @@ import { crearEquipo3D } from './motor3d.js';
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
 function construir(K) {
-  const { THREE, V3, MT, std, M, caja, cil, copias, ventilador, conector, pieza, sub, cordon } = K;
+  const { THREE, V3, MT, std, M, caja, cil, copias, ventilador, conector, pieza, cordon, cables } = K;
   const P = M.portadora, MO = M.modulo, DS = M.disipador, SD = M.microsd, NV = M.nvme, WF = M.wifi, F = M.fuente, MN = M.monitor, TC = M.teclado, RT = M.router;
   const madera = std(0xb08a62, 0.8, 0.0), maderaOsc = std(0x8a6a4a, 0.85, 0.0);
 
@@ -51,7 +51,7 @@ function construir(K) {
   // el zócalo del módulo (SO-DIMM de 260 pines): una ranura negra a lo ancho
   const zMod = zF - MO.desde_frente - MO.fondo / 2, xMod = MO.x;
   caja(MO.ancho + 4, 5, 6, MT.negro, xMod, yS + 2.5, zMod + MO.fondo / 2 - 2, portadora);
-  // el botón de encendido y el conector de 12 pines de botones (en la orilla del frente)
+  // los pines de botones («Button Header»: no hay botón de encendido; con un puente cambia el arranque solo), en la orilla del frente
   caja(15, 2.5, 5, MT.negro, xI + 20, yS + 1.25, zF - 4, portadora);
   // chips de la tarjeta (el de red, el de USB, el regulador) y los capacitores
   copias(6, 1.2, 6, MT.chip, [[xD - 22, yS + 0.6, zA + 20], [xD - 36, yS + 0.6, zA + 22], [xI + 24, yS + 0.6, zA + 20]], portadora);
@@ -157,6 +157,65 @@ function construir(K) {
     cordon('red', [p, atras(puerto('rj45'), 30), sobreMesa(p.x + 30, zA - 70), sobreMesa(RT.x - RT.ancho / 2 - 40, RT.z), V3(RT.x - RT.ancho / 2 - 2, RT.alto / 2, RT.z)], 2.2, gris, { clavija: [12, 10, 16] });
   }
 
+  // la memoria USB con el instalador (Jetson ISO), en el USB de abajo del segundo par
+  const memoria = pieza('memoria', { sale: [0, 0, -1], dist: 50, padre: portadora });
+  {
+    const MU = M.memoria, p = puerto('usb2'), y = yS + p.alto * 0.28;
+    caja(MU.metal, 4.5, MU.metal, MT.plata, p.x, y, zA - 3 + 2 - MU.metal / 2 + 6, memoria);
+    caja(MU.ancho, MU.alto, MU.largo, std(0xd8343a, 0.5, 0.05), p.x, y, zA - 3 - MU.largo / 2 + 2 - MU.metal / 2 + 6, memoria);
+  }
+  // el cable del ventilador: de la orilla del disipador a su conector de 4 pines en la tarjeta
+  {
+    const H = P.ventilador, xV = xMod + DS.ancho / 2 - 6, yV = yM + 2.2 + DS.alto + DS.ventilador_grueso / 2;
+    caja(H.ancho, H.alto, H.fondo, MT.blanco, H.x, yS + H.alto / 2, H.z, portadora);
+    cordon('ventilador', [V3(xV, yV, zMod - 8), V3(xV + 6, yV + 2, zMod - 14), V3(H.x + 4, yS + 10, H.z + 2), V3(H.x, yS + H.alto + 0.4, H.z)], 0.9, MT.negro, { clavija: [H.ancho - 1, 3, 4] });
+  }
+
+  // ================================================================= «Ármala»: lo propio de la Jetson
+  // El kit llega con el módulo y su disipador puestos; aquí se ven entrar para saber qué es cada cosa. La microSD entra
+  // de lado, en la ranura de abajo del módulo; el NVMe, por abajo de la tarjeta (la mesa se esconde para verlo); los
+  // cables, por la orilla de atrás, y la corriente al final: el kit se prende solo al conectarla.
+  // Al encender: la luz de la tarjeta y, si llega la imagen, la pantalla del monitor.
+  const luz = caja(2.4, 1.2, 1.6, MT.led, P.luz.x, yS + 0.6, P.luz.z, portadora);
+  luz.userData.solo = true; luz.visible = false;
+  const pantallaOn = std(0x2a6fd8, 0.35, 0.05);
+  if (pantallaOn.emissive) { pantallaOn.emissive = new THREE.Color(0x1d4fb0); pantallaOn.emissiveIntensity = 0.9; }
+  const pantallaOff = pantalla.material;
+  const ponPantalla = (on) => { pantalla.material = on ? pantallaOn : pantallaOff; pantalla.userData.m0 = pantalla.material; };
+  // la falla de la corriente: un cargador USB-C (el de un celular o una laptop) en el USB-C, que solo es de datos
+  {
+    const p = puerto('usbc'), a = V3(p.x, yS + p.alto / 2, zA - 3);
+    cordon('corriente_usbc', [a, V3(p.x, yS + 2, zA - 30), sobreMesa(p.x + 40, zA - 80), sobreMesa(RT.x - RT.ancho / 2 - 30, RT.z + RT.fondo / 2 + 40)], 1.6, MT.blanco, { clavija: [8.4, 2.6, 10] });
+    cables.corriente_usbc.grupo.visible = false;
+    K.TX.cables.corriente_usbc = K.TX.cables.corriente;
+  }
+  const OBJ = { modulo, disipador, microsd, nvme, memoria, mesa, portadora, wifi, gpio, fuente, monitor, teclado, router };
+  const abajo = V3(0.25, -0.9, 0.55);
+  const armado = {
+    obj: OBJ,
+    siempre: ['mesa', 'portadora', 'wifi', 'gpio', 'fuente', 'monitor', 'teclado', 'router'],
+    gira: { disipador: 'ventilador' },
+    atras: ['video', 'teclado_usb', 'red', 'corriente'],
+    dirFrente: V3(0.45, 0.8, 1), dirAtras: V3(0.3, 1.8, 0.55),          // los cables, casi desde arriba: desde atrás estorba el monitor
+    // se encuadra la tarjeta (con lo que espera fuera), no el cable entero hasta el monitor o el router
+    verCable: false,
+    verTambien: () => new THREE.Box3().setFromObject(portadora),
+    dirDe: (id) => ({ microsd: V3(-1, 0.45, 0.55), nvme: abajo, ventilador: V3(0.6, 0.9, 0.6) })[id] || null,
+    // la microSD espera a un lado de su ranura; el módulo, arriba de su zócalo; el NVMe, debajo de la tarjeta
+    metaActual: (id) => ({ microsd: V3(-45, 0, 0), modulo: V3(0, 60, 25), disipador: V3(0, 60, 0), nvme: V3(0, -40, 20) })[id] || null,
+    visibles: (v, P, idAct) => {
+      // el NVMe se pone por abajo: se esconde lo que estorba al mirar desde ahí
+      for (const o of [mesa, monitor, teclado, router, fuente]) o.visible = idAct !== 'nvme';
+      const usbc = v.hecho.corriente === 'usbc';
+      cables.corriente_usbc.grupo.visible = usbc;
+      if (usbc) cables.corriente.grupo.visible = false;
+    },
+    soltar: () => { mesa.visible = true; luz.visible = false; ponPantalla(false); cables.corriente_usbc.grupo.visible = false; },
+    // (la memoria USB se quita al terminar de instalar; al volver a armar, aplicarArmado la pone otra vez)
+    alEncender: (e) => { luz.visible = !!(e && e.giran.luz); ponPantalla(!!(e && e.giran.pantalla)); if (e && e.giran.usbFuera) memoria.visible = false; },
+    estado: () => ({ mesa: mesa.visible, luz: luz.visible, pantalla: pantalla.material === pantallaOn, usbc: cables.corriente_usbc.grupo.visible }),
+  };
+
   // ---------------------------------------------------------------- las vistas (en mm) y lo que el motor necesita saber
   const altoK = yM + DS.alto + DS.ventilador_grueso + 4;
   return {
@@ -166,13 +225,21 @@ function construir(K) {
       jetson: { caja: [V3(xI - 6, 0, zA - 14), V3(xD + 6, altoK, zF + 4)], dir: V3(0.5, 0.75, 1) },
       puertos: { caja: [V3(xI - 4, 0, zA - 16), V3(xD + 4, yS + 18, zA + 16)], dir: V3(0.15, 0.35, -1) },
       modulo: { caja: [V3(xMod - MO.ancho / 2 - 8, yS, zMod - MO.fondo / 2 - 4), V3(xMod + MO.ancho / 2 + 4, altoK, zMod + MO.fondo / 2 + 4)], dir: V3(-0.5, 0.9, 0.7) },
+      arranque: { caja: [V3(-MN.ancho / 2 - 10, 0, MN.z - 20), V3(MN.ancho / 2 + 10, MN.pie_alto + MN.alto, zF + 10)], dir: V3(0.2, 0.55, 1) },
       abajo: { caja: [V3(xI - 4, -2, zA - 4), V3(xD + 4, yS, zF + 4)], dir: V3(0.2, -0.9, 0.6) },
     },
     vistaInicial: 'mesa',
+    // al arrancarla: la Jetson y el monitor, para ver la pantalla prenderse
+    vistaEncender: 'arranque',
     // por abajo, la mesa estorba: se esconde mientras se mira desde ahí
     alVer: (v) => { mesa.visible = v !== 'abajo'; },
     caja: ['mesa'],
     encuadre: ['portadora', 'modulo', 'disipador', 'nvme', 'wifi', 'microsd'],
     dirDespiece: V3(0.4, 0.8, 1),
+    armado,
+    api: () => ({
+      // para las pruebas: la caja (en mm) de una pieza
+      cajaPieza: (id) => { const b = new THREE.Box3().setFromObject(K.piezas[id]); return { min: b.min.divideScalar(0.01).toArray().map(Math.round), max: b.max.divideScalar(0.01).toArray().map(Math.round) }; },
+    }),
   };
 }

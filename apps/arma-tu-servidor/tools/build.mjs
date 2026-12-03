@@ -505,7 +505,7 @@ function paginaEquipo(sim) {
       carga_mitad_baja: int((100 * sumaW) / (2 * n.fuente_w_baja)), adaptador_w: `${int(2 * watts('pcie_8p_w'))} W` });
     return n;
   };
-  const num = A && sim.equipo === 'rack' ? numRack() : A ? (() => {
+  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'jetson' ? {} : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -606,8 +606,8 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
     <p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(marcar(t.eyebrow))}</p>
     <h1>${esc(t.titulo)}</h1>
     <p class="sim__linea">${inline(t.linea)}</p>
-    ${A ? `<div class="modo seg" role="group" aria-label="${esc(tA.modo.titulo)}" data-solo3d hidden><button type="button" data-modo="recorrer" aria-pressed="true">${esc(tA.modo.recorrer)}</button><button type="button" data-modo="armar" aria-pressed="false">${esc(tA.modo.armar)}</button></div>` : ''}
-    ${CR ? `<div class="modo seg" role="group" aria-label="${esc(t.correr.modo.titulo)}"><button type="button" data-modo="correr" aria-pressed="true">${esc(t.correr.modo.correr)}</button><button type="button" data-modo="recorrer" aria-pressed="false">${esc(t.correr.modo.recorrer)}</button></div>` : ''}
+    ${A && !CR ? `<div class="modo seg" role="group" aria-label="${esc(tA.modo.titulo)}" data-solo3d hidden><button type="button" data-modo="recorrer" aria-pressed="true">${esc(tA.modo.recorrer)}</button><button type="button" data-modo="armar" aria-pressed="false">${esc(tA.modo.armar)}</button></div>` : ''}
+    ${CR ? `<div class="modo seg" role="group" aria-label="${esc(t.correr.modo.titulo)}"><button type="button" data-modo="correr" aria-pressed="true">${esc(t.correr.modo.correr)}</button><button type="button" data-modo="recorrer" aria-pressed="false">${esc(t.correr.modo.recorrer)}</button>${A ? `<button type="button" data-modo="armar" aria-pressed="false" data-solo3d hidden>${esc(tA.modo.armar)}</button>` : ''}</div>` : ''}
   </header>
   <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${HC ? HC.izq : ''}<div class="solo-ver">${controles}</div></div></aside>
   <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo">${HC ? HC.der : ''}<nav class="lista" data-lista aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav>${A ? `<div class="pasos-armado" data-pasos hidden><p class="lista__h">${esc(tA.lista_titulo)}</p><ol>${A.pasos.map((p) => `<li data-paso="${p.id}">${inline(tA.pasos[p.id].titulo)}</li>`).join('')}</ol></div>` : ''}</div></aside>

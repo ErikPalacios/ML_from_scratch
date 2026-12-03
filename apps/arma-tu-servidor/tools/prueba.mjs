@@ -13,7 +13,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir 
 import { tabla } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson } from '../site/armado.js';
 
 const { datos, despacho, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -169,6 +169,41 @@ console.log('«Ármalo»: el servidor de rack paso a paso, sus fallas y el encen
   ok(encenderRack(sc, A.pasos, opts).fases.join() === 'sin_corriente', 'sin los cables de corriente no pasa nada');
   const v = vistaDe(armar({ corriente_b: 'a' }), A.pasos);
   ok(v.cables.corriente_b === 'si' && v.hecho.corriente_b === 'a' && v.piezas.ventiladores_atras === 'si' && vistaDe(armar({ ventiladores_atras: 'no' }), A.pasos).cables.cha_fan_atras === 'no', 'la escena sabe a qué PDU va la fuente 2 y que los de atrás no se pusieron');
+}
+
+console.log('«Ármala»: la Jetson el primer día, sus fallas y cómo arranca (la guía de JetPack 7.2.1)');
+{
+  const eq = equipos.jetson, A = eq.armado;
+  const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) if (necesario(e, p)) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
+  const enc = (fallas) => encenderJetson(armar(fallas), A.pasos);
+  const ids = A.pasos.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id)) && A.pasos.filter((p) => p.cable).length === eq.cables.length, `cada uno de los ${eq.cables.length} cables tiene su paso`);
+  ok(antes('modulo', 'disipador') && antes('disipador', 'ventilador') && antes('nvme', 'memoria') && antes('microsd', 'memoria') && antes('video', 'memoria') && antes('teclado_usb', 'memoria') && ids[ids.length - 1] === 'corriente',
+    'el orden de la guía: el disco antes del instalador, el monitor y el teclado antes, y la corriente al final (la prende sola)');
+  const sano = enc();
+  ok(sano.arranca && sano.destino === 'nvme' && !sano.alto.length && !sano.avisos.length && sano.fases.join() === 'luz,logo,instalador,capsula,instala_nvme,oem,escritorio' && sano.giran.ventilador && sano.giranFin.pantalla,
+    `armada completa: ${sano.fases.join(' → ')}`);
+  const sd = enc({ nvme: 'sin' });
+  ok(sd.arranca && sd.destino === 'microsd' && sd.avisos.join() === 'sin_nvme', 'sin NVMe: se instala en la microSD y avisa que los modelos cargan lento');
+  ok(enc({ nvme: 'sin', microsd: 'medio' }).alto.join() === 'sin_destino' && enc({ nvme: 'sin', microsd: 'sin' }).alto.join() === 'sin_destino' && enc({ microsd: 'sin' }).destino === 'nvme',
+    'sin NVMe y con la microSD a medias (o sin ella) el instalador no ve un disco; con el NVMe, la microSD sobra');
+  const u = enc({ corriente: 'usbc' });
+  ok(!u.corriente && u.alto.join() === 'usbc' && !u.giran.luz && vistaDe(armar({ corriente: 'usbc' }), A.pasos).hecho.corriente === 'usbc', 'un cargador por el USB-C: no prende (es solo de datos)');
+  const fw = enc({ modulo: 'viejo' });
+  ok(fw.alto.join() === 'firmware_viejo' && fw.fases.join() === 'luz,logo,firmware_viejo' && !fw.arranca && !fw.giranFin.pantalla, 'con el firmware viejo de fábrica el instalador no arranca');
+  ok(enc({ memoria: 'copiada' }).alto.join() === 'usb_copiada' && enc({ memoria: 'sin' }).alto.join() === 'sin_instalador', 'el ISO copiado como archivo, o sin la memoria USB: no hay de dónde arrancar');
+  const tc = enc({ teclado_usb: 'sin' });
+  ok(tc.alto.join() === 'sin_teclado' && tc.fases.includes('capsula_sin') && !tc.arranca, 'sin teclado nadie presiona «Y» y la instalación falla');
+  ok(enc({ video: 'sin' }).alto.join() === 'sin_monitor' && !enc({ video: 'sin' }).giranFin.pantalla, 'sin monitor no hay cómo instalar');
+  const f3 = enc({ ventilador: 'sin', red: 'sin' });
+  ok(f3.arranca && f3.avisos.join() === 'sin_ventilador,sin_red' && !f3.giran.ventilador, 'sin ventilador y sin cable de red: arranca, con sus dos avisos');
+  // todas las fallas a la vez: «Arréglalo» hasta que queda bien
+  const todas = armar({ modulo: 'viejo', ventilador: 'sin', nvme: 'sin', microsd: 'medio', video: 'sin', teclado_usb: 'sin', memoria: 'copiada', red: 'sin', corriente: 'usbc' });
+  let vueltas = 0; const vistas = new Set();
+  for (let r = encenderJetson(todas, A.pasos); (r.alto.length || r.avisos.length) && vueltas < 12; r = encenderJetson(todas, A.pasos), vueltas++) for (const k of [...r.alto, ...r.avisos]) { vistas.add(k); for (const id of A.fallas[k]) arreglar(todas, A.pasos, id); }
+  const fin = encenderJetson(todas, A.pasos);
+  ok(fin.arranca && !fin.avisos.length && vistas.size === Object.keys(A.fallas).length - 1, `todas las fallas a la vez: con «Arréglalo» queda bien en ${vueltas} arranques (${[...vistas].join(', ')})`);
+  ok(Object.keys(A.fallas).every((k) => A.fallas[k].every((id) => A.pasos.find((p) => p.id === id))), 'cada falla se arregla en un paso que existe');
 }
 
 console.log('«Córrele un modelo»: la Jetson (motor/jetson.mjs contra los hechos de jetson.json)');

@@ -14,6 +14,8 @@ document.documentElement.classList.add('con-js');
 const lienzo = $('[data-lienzo]'), simpant = $('[data-simpant]');
 const ficha = $('[data-ficha]'), fichaInicio = ficha.innerHTML;
 let torre = null, elegido = null;
+// el modo de la última visita (se lee antes de que «Córrele un modelo» guarde el suyo)
+const modoGuardado = recordar('modo', null);
 
 // ------------------------------------------------------------ elegir una pieza o un cable: su ficha y la escena
 function elegir(sel, { desdeEscena = false } = {}) {
@@ -112,7 +114,7 @@ async function iniciar3D() {
     window.__torre3d = torre;          // para tools/check.mjs
     aplicar();
     medirMargenes();
-    if (AR && (location.hash === '#armar' || recordar('modo', 'recorrer') === 'armar')) ponerModo('armar', false);
+    if (AR && (location.hash === '#armar' || modoGuardado === 'armar')) ponerModo('armar', false);
     new ResizeObserver(() => medirMargenes()).observe(lienzo);
   } catch (err) {
     console.warn('[arma] sin escena 3D, se queda la ilustración:', err && err.message);
@@ -215,7 +217,7 @@ function encenderla() {
   r.fases.forEach((f, k) => {
     timers.push(setTimeout(() => {
       resultado.visto = k + 1;
-      if (f === 'pson' && torre) torre.encendida({ giran: r.giran });
+      if ((f === 'pson' || f === 'luz') && torre) torre.encendida({ giran: r.giran });          // (la Jetson se prende sola: «luz»)
       if (f.startsWith('prueba_') && torre) torre.encendida({ giran: giranFin });
       if (f === 'post' && torre) codigos.forEach((c, j) => timers.push(setTimeout(() => torre.codigo(c), quieto ? 0 : j * 420)));
       if (k === r.fases.length - 1) {
@@ -243,7 +245,7 @@ function accion(a) {
   else if (k === 'atras') { pararTimers(); resultado = null; deshacer(est, AR.pasos); torre && torre.encendida(null); }
   else if (k === 'todo') { for (let j = pendiente(est, AR.pasos); j !== -1; j = pendiente(est, AR.pasos)) hacer(est, AR.pasos, AR.pasos[j].id); }
   else if (k === 'reiniciar') { pararTimers(); resultado = null; est = nuevoArmado(); torre && torre.encendida(null); }
-  else if (k === 'encender') { escena(false); encenderla(); pintarArmado(); medirMargenes(); return; }
+  else if (k === 'encender') { escena(false); if (torre && torre.vistaEncender) { torre.vista(torre.vistaEncender); marcarVista(null); } encenderla(); pintarArmado(); medirMargenes(); return; }
   else if (k === 'arreglar') { pararTimers(); for (const id of FALLA_DE[arg] || []) arreglar(est, AR.pasos, id); resultado = null; torre && torre.encendida(null); }
   guardar('armado', est);
   pintarArmado();
@@ -261,31 +263,31 @@ function colocarCaja() {
 }
 ancho.addEventListener('change', () => { colocarCaja(); medirMargenes(); });
 function ponerModo(m, animar = true) {
-  // la Jetson: «Córrele un modelo» o recorrerla (sin «Ármala»); funciona también sin la escena 3D
-  if (CORRER) {
-    modo = m;
-    guardar('modo', m);
-    $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
-    simpant.classList.toggle('is-corriendo', m === 'correr');
-    if (m === 'correr') elegir(null);
-    CORRER.activar(m === 'correr');
-    medirMargenes();
-    if (torre && m === 'recorrer') aplicar();
-    return;
-  }
-  if (!AR || !torre) return;
+  // armar necesita la escena 3D; correr (la Jetson) y recorrer funcionan también sin ella
+  if (m === 'armar' && !(AR && torre)) return;
+  if (!CORRER && !(AR && torre)) return;
+  const antes = modo;
   modo = m;
   guardar('modo', m);
   $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
-  simpant.classList.toggle('is-armando', m === 'armar');
-  caja.hidden = m !== 'armar'; ficha.hidden = m === 'armar';
-  if (ventanita) ventanita.hidden = true;
-  if (listaPasos) listaPasos.hidden = m !== 'armar';
-  $('[data-lista]').hidden = m === 'armar';
-  pararTimers(); resultado = null; mensaje = null;
-  colocarCaja();
-  if (m === 'armar') { elegir(null); pintarArmado(); medirMargenes(); escena(true); }
-  else { torre.encendida(null); torre.intento(null); torre.armado(null); aplicar(); torre.vista('abierta', animar); marcarVista('abierta'); }
+  // la Jetson: «Córrele un modelo»
+  if (CORRER) { simpant.classList.toggle('is-corriendo', m === 'correr'); CORRER.activar(m === 'correr'); }
+  if (AR) {
+    simpant.classList.toggle('is-armando', m === 'armar');
+    caja.hidden = m !== 'armar'; ficha.hidden = m === 'armar';
+    if (ventanita) ventanita.hidden = true;
+    if (listaPasos) listaPasos.hidden = m !== 'armar';
+    $('[data-lista]').hidden = m === 'armar';
+    pararTimers(); resultado = null; mensaje = null;
+    colocarCaja();
+  }
+  if (m === 'correr') elegir(null);
+  if (m === 'armar') { elegir(null); pintarArmado(); medirMargenes(); escena(true); return; }
+  medirMargenes();
+  if (!torre) return;
+  // al salir de armar, todo vuelve a su lugar y se mira desde la vista de siempre
+  if (antes === 'armar' || !CORRER) { torre.encendida(null); torre.intento(null); torre.armado(null); aplicar(); torre.vista(torre.vistaInicial, animar); marcarVista(torre.vistaInicial); }
+  else if (m === 'recorrer') aplicar();
 }
 $$('[data-modo]').forEach((b) => b.addEventListener('click', () => ponerModo(b.dataset.modo)));
 // «Córrele un modelo» (la Jetson): su propio módulo, con el motor de motor/jetson.mjs
@@ -293,6 +295,7 @@ let CORRER = null;
 if (D.correr) {
   const { crearCorrer } = await import('./correr.js');
   CORRER = crearCorrer(D.correr, { quieto, guardar, recordar });
-  ponerModo(recordar('modo', 'correr') === 'recorrer' ? 'recorrer' : 'correr', false);
+  // «Ármala» espera a la escena 3D (que la pone al cargar); mientras, «Córrele un modelo»
+  ponerModo(modoGuardado === 'recorrer' ? 'recorrer' : modoGuardado === 'armar' && torre ? 'armar' : 'correr', false);
 }
 window.__armado = { accion, ponerModo, get est() { return est; }, get resultado() { return resultado; } };
