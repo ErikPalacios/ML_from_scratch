@@ -555,6 +555,8 @@ La sesión que coordina las fases arrancó la fase 3. Quedó como el **simulador
 
 **Costo medido** (`get_usage` al empezar el código y al cerrarlo, una sesión de Claude Code con Opus): límite de 5 horas de **31 → 38 %** antes de publicar, y semanal de todos los modelos **9 → 10 %**. Son lecturas de la cuenta entera.
 
+**Publicada el 2026-12-03** (main c6e395a, BUILD `5cf211668197` verificado en vivo en `/sw.js`). En armaservidor.trueml.app se corrió «Sírvelo» completo (las 6 metas, sin errores, a 375 y a 1440 en oscuro), y los otros cinco simuladores y la portada cargan sin errores a 375 y a 1440. `check.mjs` completo, 96 de 96.
+
 **Sigue:** la fase 4 (el cuarto y los simuladores de los 6 casos), en otra sesión.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
