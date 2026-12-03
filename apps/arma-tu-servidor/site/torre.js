@@ -23,7 +23,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'escena3d';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setClearColor(0x000000, 0);
   contenedor.prepend(canvas);
   const capaHtml = document.createElement('div');
@@ -92,8 +92,30 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   const matHilo = {};
   const hiloMat = (k) => (matHilo[k] ||= std(HILO[k] ?? 0x1b1b1f, 0.6, 0.05));
   const forro = std(0x16171b, 0.75, 0.05);     // el hilo negro de los cables modulares
+  const conColores = std(0xffffff, 0.6, 0.05, { vertexColors: true });   // el mismo cable, con cada hilo del color de su función
 
   // ---------------------------------------------------------------- ayudantes de geometría
+  // juntar muchas geometrías en una sola (una llamada de dibujo en vez de cientos). BufferGeometry y su atributo de
+  // Float32 salen del prototipo de BoxGeometry, para no rehacer el paquete de three.js solo por ellas.
+  const BufferGeometry = Object.getPrototypeOf(THREE.BoxGeometry);
+  const Atributo = new THREE.BoxGeometry().attributes.position.constructor;
+  function juntar(partes /* [{ g, m: Matrix4, color?: Color }] */) {
+    const planas = partes.map(({ g, m, color }) => { const q = g.index ? g.toNonIndexed() : g.clone(); if (m) q.applyMatrix4(m); return { q, color }; });
+    const n = planas.reduce((a, { q }) => a + q.attributes.position.count, 0);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), conColor = planas.some((p) => p.color), col = conColor ? new Float32Array(n * 3) : null;
+    let o = 0;
+    for (const { q, color } of planas) {
+      const c = q.attributes.position.count;
+      pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3);
+      if (col) for (let i = 0; i < c; i++) { col[(o + i) * 3] = color ? color.r : 0.1; col[(o + i) * 3 + 1] = color ? color.g : 0.1; col[(o + i) * 3 + 2] = color ? color.b : 0.1; }
+      o += c; q.dispose();
+    }
+    const out = new BufferGeometry();
+    out.setAttribute('position', new Atributo(pos, 3)); out.setAttribute('normal', new Atributo(nor, 3));
+    if (col) out.setAttribute('color', new Atributo(col, 3));
+    out.computeBoundingSphere(); out.computeBoundingBox();
+    return out;
+  }
   const tocables = [];
   const giratorios = [];                       // aspas de ventiladores: { obj, eje, rpm }
   const caja = (w, h, d, mat, x, y, z, padre) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); padre.add(m); return m; };
@@ -133,6 +155,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     const aro = new THREE.Mesh(new THREE.TorusGeometry(r, 2.2, 6, 40), marco); g.add(aro);
     cil(lado * 0.17, grueso * 0.8, marco, 0, 0, 0, g, { eje: 'z', seg: 24 });
     const rotor = new THREE.Group();
+    rotor.userData.rotor = true;
     for (let k = 0; k < aspas; k++) {
       const a = new THREE.Mesh(new THREE.BoxGeometry(r * 0.78, lado * 0.16, 1.4), aspa);
       a.position.set(Math.cos((k / aspas) * Math.PI * 2) * r * 0.55, Math.sin((k / aspas) * Math.PI * 2) * r * 0.55, 0);
@@ -450,7 +473,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   function haz(id, puntos, { n0, ca, fa, cols, filas, paso, pines, r = 1.1, fin = null }) {
     const g = cables[id]?.grupo || new THREE.Group();
     if (!cables[id]) { g.userData.cable = id; capaCables.add(g); cables[id] = { grupo: g, hilos: [] }; }
-    const cu = curva(puntos), largo = cu.getLength(), N = Math.max(40, Math.min(260, Math.round(largo / 5)));
+    const cu = curva(puntos), largo = cu.getLength(), N = Math.max(24, Math.min(150, Math.round(largo / 8)));
     const P = cu.getSpacedPoints(N);
     const T = P.map((p, i) => P[Math.min(N, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize());
     T[0].copy(n0);
@@ -460,34 +483,37 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
       const q = new THREE.Quaternion().setFromUnitVectors(T[i - 1], T[i]);
       a.applyQuaternion(q); b.applyQuaternion(q); A.push(a.clone()); Bv.push(b.clone());
     }
+    const tubos = [];
     pines.forEach((f, k) => {
       if (f === 'nc') return;
       const fila = Math.floor(k / cols), col = k % cols;
       const da = (col - (cols - 1) / 2) * paso, db = (fila - (filas - 1) / 2) * paso;
       const pts = P.map((p, i) => p.clone().addScaledVector(A[i], da).addScaledVector(Bv[i], db));
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, r, 5, false), forro);
-      m.userData.cable = id; m.userData.f = f;
-      g.add(m); tocables.push(m); cables[id].hilos.push({ mesh: m, f });
+      tubos.push({ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, r, 4, false), color: new THREE.Color(HILO[f] ?? 0x1b1b1f) });
+      cables[id].hilos.push(f);
     });
-    // las dos clavijas del cable: la que entra en la pieza y la del otro lado
+    // todos los hilos del haz en un solo objeto: negro normalmente, de colores al elegir el cable
+    const m = new THREE.Mesh(juntar(tubos), forro);
+    m.userData.cable = id; m.userData.colores = true; g.add(m); tocables.push(m);
+    // las dos clavijas del cable (la que entra en la pieza y la del otro lado), también juntas
     const clavija = (p, t, aa, bb) => {
       const w = cols * paso + 1.6, h = filas * paso + 1.6;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 13), MT.plastico);
       const basis = new THREE.Matrix4().makeBasis(aa.clone().normalize(), bb.clone().normalize(), t.clone().normalize());
-      m.quaternion.setFromRotationMatrix(basis); m.position.copy(p).addScaledVector(t, 6.5);
-      m.userData.cable = id; g.add(m); tocables.push(m);
+      basis.setPosition(p.clone().addScaledVector(t, 6.5));
+      return { g: new THREE.BoxGeometry(w, h, 13), m: basis };
     };
-    clavija(P[0], T[0], A[0], Bv[0]);
-    if (fin) clavija(P[N], T[N].clone().negate(), A[N], Bv[N]);
+    const ks = [clavija(P[0], T[0], A[0], Bv[0])];
+    if (fin) ks.push(clavija(P[N], T[N].clone().negate(), A[N], Bv[N]));
+    const k = new THREE.Mesh(juntar(ks), MT.plastico); k.userData.cable = id; g.add(k); tocables.push(k);
     return g;
   }
   // un cable redondo de una sola pieza (el de corriente, el de red, el USB-C, el de audio)
   function cordon(id, puntos, r, mat) {
     const g = cables[id]?.grupo || new THREE.Group();
     if (!cables[id]) { g.userData.cable = id; capaCables.add(g); cables[id] = { grupo: g, hilos: [] }; }
-    const cu = curva(puntos), N = Math.max(40, Math.round(cu.getLength() / 5));
-    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, N, r, 10, false), mat);
-    m.userData.cable = id; g.add(m); tocables.push(m); cables[id].hilos.push({ mesh: m, f: null });
+    const cu = curva(puntos), N = Math.max(30, Math.min(160, Math.round(cu.getLength() / 8)));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, N, r, 8, false), mat);
+    m.userData.cable = id; g.add(m); tocables.push(m); cables[id].hilos.push(null);
     for (const [p, q] of [[puntos[0], puntos[1]], [puntos[puntos.length - 1], puntos[puntos.length - 2]]]) {
       const t = q.clone().sub(p).normalize(), k = new THREE.Mesh(new THREE.BoxGeometry(r * 3.2, r * 3.2, 18), mat);
       k.quaternion.setFromUnitVectors(V3(0, 0, 1), t); k.position.copy(p).addScaledVector(t, 9); k.userData.cable = id; g.add(k); tocables.push(k);
@@ -566,6 +592,36 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   const piezaDe = (o) => { while (o) { if (o.userData.pieza) return o.userData.pieza; o = o.parent; } return null; };
   const cableDe = (o) => { while (o) { if (o.userData.cable) return o.userData.cable; o = o.parent; } return null; };
 
+  // ---------------------------------------------------------------- juntar las piezas: una llamada de dibujo por material
+  // Cada «raíz» (una pieza, un grupo que se despieza aparte o el rotor de un ventilador) junta sus cajas del mismo
+  // material en un solo objeto, en sus coordenadas. Las tapas y las copias (aletas, pines) se quedan como están.
+  tapaIzq.userData.solo = true; tapaDer.userData.solo = true;
+  {
+    raiz.updateMatrixWorld(true);
+    const esRaiz = (o) => o.userData.pieza || o.userData.sale || o.userData.rotor;
+    const raices = new Map();
+    raiz.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.solo || o.userData.cable) return;
+      let r = o.parent; while (r && r !== raiz && !esRaiz(r)) r = r.parent;
+      if (!r || r === raiz) return;
+      if (!raices.has(r)) raices.set(r, new Map());
+      const porMat = raices.get(r);
+      if (!porMat.has(o.material)) porMat.set(o.material, []);
+      porMat.get(o.material).push(o);
+    });
+    for (const [r, porMat] of raices) {
+      const inv = r.matrixWorld.clone().invert();
+      for (const [material, lista] of porMat) {
+        if (lista.length < 2) continue;
+        const m = new THREE.Mesh(juntar(lista.map((o) => ({ g: o.geometry, m: inv.clone().multiply(o.matrixWorld) }))), material);
+        r.add(m);
+        for (const o of lista) { o.parent.remove(o); o.geometry.dispose(); }
+      }
+    }
+    tocables.length = 0;
+    raiz.traverse((o) => { if (o.isMesh) tocables.push(o); });
+  }
+
   // ---------------------------------------------------------------- lo que se mueve al despiezar
   const moviles = [];
   raiz.traverse((o) => { if (o.userData.sale && o !== raiz) moviles.push({ o, base: o.position.clone(), sale: o.userData.sale }); });
@@ -588,7 +644,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
       if (!sel) { o.material = o.userData.m0; continue; }
       const mio = sel.tipo === 'pieza' ? (piezaDe(o) === sel.id && !cableDe(o)) : cableDe(o) === sel.id;
       const vidrio = o === tapaIzq;
-      o.material = mio ? (sel.tipo === 'cable' && o.userData.f ? hiloMat(o.userData.f) : o.userData.m0) : vidrio ? o.userData.m0 : fantasma(o.userData.m0);
+      o.material = mio ? (sel.tipo === 'cable' && o.userData.colores ? conColores : o.userData.m0) : vidrio ? o.userData.m0 : fantasma(o.userData.m0);
     }
     sucio = true;
   }
@@ -792,7 +848,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     moverCamara(ahora);
     if (Math.abs(kDespVer - kDesp) > 0.001) { kDespVer += (kDesp - kDespVer) * (quieto ? 1 : Math.min(1, dt * 8)); if (Math.abs(kDespVer - kDesp) < 0.002) kDespVer = kDesp; aplicarDespiece(); }
     // los ventiladores giran despacio (a ~30 cuadros por segundo), salvo con movimiento reducido
-    if (!quieto && ahora - ultimoGiro > 33) {
+    if (!quieto && !arrastre && ahora - ultimoGiro > 42) {
       const k = (ahora - ultimoGiro) / 1000; ultimoGiro = ahora;
       for (const g of giratorios) g.obj.rotation.z += (g.rpm / 60) * 2 * Math.PI * k * 0.12;
       sucio = true;
@@ -814,7 +870,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     let pintados = 0; const colores = new Set();
     for (let i = 0; i < px.length; i += 4 * 37) if (px[i + 3] > 0) { pintados++; colores.add((px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4)); }
-    return { w, h, pintados: pintados / (px.length / (4 * 37)), colores: colores.size, cuadros, cables: Object.keys(cables).sort(), hilos: Object.values(cables).reduce((a, c) => a + c.hilos.length, 0) };
+    return { w, h, pintados: pintados / (px.length / (4 * 37)), colores: colores.size, cuadros, cables: Object.keys(cables).sort(), hilos: Object.values(cables).reduce((a, c) => a + c.hilos.length, 0), objetos: (() => { let n = 0; raiz.traverse((o) => { if (o.isMesh) n++; }); return n; })(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles };
   }
   // dónde queda un punto de una pieza en la pantalla (para que las pruebas la toquen)
   function enPantallaDe(s) { const b = cajaDe(s); if (!b) return null; const p = proyectar(b.getCenter(V3())); return { x: p.x, y: p.y, dentro: p.dentro }; }
