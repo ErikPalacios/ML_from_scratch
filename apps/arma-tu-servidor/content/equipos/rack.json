@@ -1,0 +1,1515 @@
+{
+  "nota": "El servidor de rack: las mismas piezas de la torre (tarjeta, CPU, RAM, disco y las dos GPUs) en un chasis de 4U sobre rieles, en un rack de 19 pulgadas con dos PDU. Cada cifra que dice la página sale de «hechos», con su fuente (revisadas en la web el 2026-12-03). El chasis es un Supermicro real de torre o rack; dos cosas no cuadran con estas piezas y la página lo dice: a 100–127 V cada fuente da 1,000 W (la redundancia no alcanza) y la PDB no trae 12V-2x6 ni suficientes salidas de 8 pines. Los watts de RAM, tarjeta, disco y ventiladores son estimados.",
+  "revisado": "2026-12-03",
+  "nota_busca": "«real» y «busca» (2026-12-02): la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan ni se enlazan fotos de los fabricantes: tienen derechos de autor.",
+  "fuente_w": "fuente_w",
+  "fuente_pieza": "fuente1",
+  "comparar_w": [
+    "fuente_w_baja"
+  ],
+  "hechos": [
+    {
+      "id": "gpu_modelo",
+      "dato": "GPU",
+      "valor": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_vram",
+      "dato": "Memoria de cada GPU",
+      "valor": "96",
+      "unidad": "GB de GDDR7 con ECC",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_bw",
+      "dato": "Ancho de banda de memoria",
+      "valor": "1,792",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_w",
+      "dato": "Potencia de cada GPU",
+      "valor": "300",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_tam",
+      "dato": "Tamaño",
+      "valor": "267 × 112 mm, dos ranuras",
+      "fuente": "https://lenovopress.lenovo.com/lp2364-thinksystem-nvidia-rtx-pro-6000-blackwell-max-q-workstation-edition-gpu"
+    },
+    {
+      "id": "gpu_enfriado",
+      "dato": "Enfriamiento",
+      "valor": "turbina (blower) que saca el aire caliente por la placa de atrás",
+      "fuente": "https://www.pugetsystems.com/parts/Video-Card/NVIDIA-RTX-PRO-6000-Blackwell-Max-Q-Workstation-Edition-96GB-PCI-E-16222/"
+    },
+    {
+      "id": "gpu_conector",
+      "dato": "Conector de energía",
+      "valor": "un 12V-2x6 de 16 pines en la punta de la tarjeta",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/design-visualization/quadro-product-literature/rtx-pro-blackwell-online-qsg-210x148mm-20250718-r14.pdf"
+    },
+    {
+      "id": "gpu_nvlink",
+      "dato": "NVLink",
+      "valor": "no tiene: las dos GPUs hablan por PCIe 5.0",
+      "fuente": "https://lenovopress.lenovo.com/lp2364-thinksystem-nvidia-rtx-pro-6000-blackwell-max-q-workstation-edition-gpu"
+    },
+    {
+      "id": "cpu_modelo",
+      "dato": "CPU",
+      "valor": "AMD Ryzen Threadripper PRO 9975WX",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "cpu_nucleos",
+      "dato": "Núcleos",
+      "valor": "32",
+      "unidad": "núcleos (64 hilos)",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "cpu_w",
+      "dato": "Potencia del CPU (TDP)",
+      "valor": "350",
+      "unidad": "W",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "cpu_carriles",
+      "dato": "Carriles PCIe 5.0",
+      "valor": "128",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "cpu_canales",
+      "dato": "Canales de memoria",
+      "valor": "8",
+      "unidad": "canales DDR5-6400 con ECC",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "madre_modelo",
+      "dato": "Tarjeta madre",
+      "valor": "ASUS Pro WS WRX90E-SAGE SE",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_tam",
+      "dato": "Formato",
+      "valor": "EEB, 305 × 330 mm",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_ranuras",
+      "dato": "Ranuras PCIe",
+      "valor": "7 ranuras PCIe 5.0 de tamaño x16 (la 6 corre a x8)",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf"
+    },
+    {
+      "id": "madre_8p",
+      "dato": "Con dos GPUs o más",
+      "valor": "hay que conectar sus dos PCIE_8P_PWR, o el BIOS no deja de avisar",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf"
+    },
+    {
+      "id": "madre_red",
+      "dato": "Red",
+      "valor": "dos puertos de 10 Gb (Intel) y uno de 1 Gb solo para el BMC",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_bmc",
+      "dato": "BMC",
+      "valor": "ASPEED AST2600",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_m2",
+      "dato": "M.2",
+      "valor": "4 ranuras M.2 PCIe 5.0 x4, debajo del disipador grande",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_fotos",
+      "dato": "Dónde va cada conector",
+      "valor": "aproximado sobre la foto de producto",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/",
+      "nota": "El manual (E22564) dibuja el plano sin cotas."
+    },
+    {
+      "id": "ram_modelo",
+      "dato": "RAM",
+      "valor": "Kingston Server Premier KSM64R52BD4-64MD",
+      "fuente": "https://www.kingston.com/th/memory/server-premier/ddr5-6400mts-ecc-registered-dimm"
+    },
+    {
+      "id": "ram_gb",
+      "dato": "Cada módulo",
+      "valor": "64",
+      "unidad": "GB DDR5-6400 RDIMM con ECC",
+      "fuente": "https://www.kingston.com/th/memory/server-premier/ddr5-6400mts-ecc-registered-dimm"
+    },
+    {
+      "id": "ram_total",
+      "dato": "RAM total",
+      "valor": "512",
+      "unidad": "GB (8 × 64 GB, un módulo por canal)",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf"
+    },
+    {
+      "id": "ram_w",
+      "dato": "Cada módulo (estimado)",
+      "valor": "10",
+      "unidad": "W",
+      "nota": "Estimado: un RDIMM DDR5 de 64 GB con carga gasta del orden de 10 W."
+    },
+    {
+      "id": "disco_modelo",
+      "dato": "Disco",
+      "valor": "Samsung 9100 PRO 2 TB (NVMe M.2 2280, PCIe 5.0)",
+      "fuente": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap2t0b-am/"
+    },
+    {
+      "id": "disco_lectura",
+      "dato": "Lectura del disco",
+      "valor": "14,800",
+      "unidad": "MB/s",
+      "fuente": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap2t0b-am/"
+    },
+    {
+      "id": "disco_w",
+      "dato": "Disco (estimado)",
+      "valor": "10",
+      "unidad": "W",
+      "nota": "Estimado: un NVMe PCIe 5.0 escribiendo a todo lo que da."
+    },
+    {
+      "id": "madre_w",
+      "dato": "Tarjeta madre, BMC y red (estimado)",
+      "valor": "60",
+      "unidad": "W",
+      "nota": "Estimado: el chipset, el BMC, la red de 10 Gb y los reguladores."
+    },
+    {
+      "id": "conector_12v2x6",
+      "dato": "12V-2x6",
+      "valor": "12 pines de energía y 4 de aviso; aguanta 600 W; los de aviso son más cortos y, si el conector no entra hasta el fondo, la GPU no recibe energía",
+      "fuente": "https://hwbusters.com/psus/will-my-atx-v3-0-psu-or-my-gpu-be-compatible-with-12v-2x6-do-i-need-a-new-cable-psu-gpu-everything-you-need-to-know/"
+    },
+    {
+      "id": "conector_eps_pcie",
+      "dato": "EPS contra PCIe de 8 pines",
+      "valor": "se parecen, pero el EPS lleva la tierra en los pines 1–4 y el PCIe el 12 V en los 1–3; cada uno tiene su forma de pin para que no entre en el otro",
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+    },
+    {
+      "id": "conector_atx",
+      "dato": "ATX de 24 pines",
+      "valor": "12 V en 2 pines, 5 V en 5, 3.3 V en 4, 5 V de espera en el 9, PWR_OK en el 8 y PS_ON en el 16",
+      "fuente": "https://en.wikipedia.org/wiki/ATX"
+    },
+    {
+      "id": "conector_ventilador",
+      "dato": "Ventilador de 4 pines",
+      "valor": "tierra, 12 V, tacómetro (cuenta vueltas) y PWM (la señal de velocidad, a 25 kHz)",
+      "fuente": "https://noctua.at/pub/media/wysiwyg/Noctua_PWM_specifications_white_paper.pdf"
+    },
+    {
+      "id": "madre_bmc_inicio",
+      "dato": "El BMC al conectar la corriente",
+      "valor": "con el equipo apagado, tarda cerca de 1 minuto en iniciarse; su luz parpadea al terminar",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS, p. 1-22 (revisado el 2026-12-02)."
+    },
+    {
+      "id": "madre_cpu_fan",
+      "dato": "Dónde va el ventilador del CPU",
+      "valor": "en CPU_FAN (el segundo, si hay, en CPU_OPT)",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS, p. 1-10 (revisado el 2026-12-02)."
+    },
+    {
+      "id": "atx_5vsb",
+      "dato": "5 V de espera (pin 9)",
+      "valor": "da poquita energía con el equipo apagado, para que el botón y el BMC funcionen",
+      "fuente": "https://en.wikipedia.org/wiki/ATX",
+      "nota": "Wikipedia, ATX (revisado el 2026-12-02)."
+    },
+    {
+      "id": "ventilador_w",
+      "dato": "Cada ventilador del disipador (estimado)",
+      "valor": "2",
+      "unidad": "W",
+      "nota": "Estimado: un ventilador de 140 mm a 12 V gasta de 1 a 3 W."
+    },
+    {
+      "id": "chasis_modelo",
+      "dato": "Chasis",
+      "valor": "Supermicro SuperChassis 747BTQ-R2K04B",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "chasis_tipo",
+      "dato": "Qué es",
+      "valor": "un chasis de torre que también se monta en un rack de 4U, con su kit de rieles opcional",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+    },
+    {
+      "id": "chasis_tam",
+      "dato": "Medidas del chasis",
+      "valor": "465.4 × 177 × 678.5 mm (alto × ancho × fondo como torre; acostado en el rack, los 177 mm son su altura)",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "Los 465.4 mm de la torre incluyen sus patas y su cubierta; el ancho en el rack sale del kit de rieles, hecho «para la torre de 4U de 17.2 pulgadas de ancho» (437 mm). Revisado el 2026-12-03."
+    },
+    {
+      "id": "chasis_peso",
+      "dato": "Peso",
+      "valor": "27.22",
+      "unidad": "kg sin piezas",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "chasis_madre",
+      "dato": "Tarjetas que acepta",
+      "valor": "hasta E-ATX de 15.2 × 13.2 pulgadas, ATX y Micro ATX",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "Supermicro no menciona el formato EEB de ASUS. Su tarjeta Threadripper PRO M12SWA-TF, del mismo tamaño (12 × 13 pulgadas), sí aparece como compatible con este chasis; que los agujeros coincidan con los de la ASUS no está publicado (el manual del chasis no se pudo leer el 2026-12-03)."
+    },
+    {
+      "id": "chasis_ranuras",
+      "dato": "Ranuras de expansión",
+      "valor": "11 de altura y largo completos, pensadas para 4 GPUs de dos ranuras",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "chasis_ventiladores",
+      "dato": "Ventiladores",
+      "valor": "4 de 92 mm hot-swap a la mitad y 2 de 80 mm atrás",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "La ficha de Supermicro dice «2x 80 mm hot-swap PWM fans and 4x 92 mm hot-swap fans»; su lista de partes nombra un solo ventilador de 80 mm (se contradice). Revisado el 2026-12-03."
+    },
+    {
+      "id": "chasis_ventiladores_tam",
+      "dato": "Tamaño de los ventiladores",
+      "valor": "92 × 92 × 38 mm (los de la mitad) y 80 × 80 × 38 mm (los de atrás)",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "chasis_ventiladores_rpm",
+      "dato": "Velocidad de los ventiladores",
+      "valor": "hasta 7,500 vueltas por minuto los de la mitad para GPUs pasivas y 6,100 los de atrás",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "chasis_atras_pasivas",
+      "dato": "Los ventiladores de atrás",
+      "valor": "opcionales, y obligatorios con GPUs pasivas",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+    },
+    {
+      "id": "chasis_bahias",
+      "dato": "Bahías",
+      "valor": "8 de 3.5 pulgadas hot-swap SAS/SATA, 3 de 5.25 pulgadas y 1 interna fija",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "backplane_modelo",
+      "dato": "Backplane",
+      "valor": "BPN-SAS-747TQ: 8 puertos SAS/SATA (sin NVMe), dos entradas de corriente de 4 pines (12 V, dos tierras y 5 V) y luces y alarma si falla un disco, un ventilador o la temperatura",
+      "fuente": "https://www.supermicro.com/manuals/other/BPN-SAS-747TQ.pdf"
+    },
+    {
+      "id": "chasis_panel",
+      "dato": "El panel del frente",
+      "valor": "botones de encendido y de reinicio; luces de encendido, discos, dos de red y una de sobrecalentamiento o falla de fuente; 2 USB 3.0",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+    },
+    {
+      "id": "chasis_panel_cable",
+      "dato": "El cable del panel",
+      "valor": "un cable plano de 16 hilos, hecho para el conector de las tarjetas Supermicro",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "Con una tarjeta ASUS (F_PANEL) hay que llevar cada par de hilos a su pin: aproximado, el manual del chasis no se pudo leer el 2026-12-03."
+    },
+    {
+      "id": "fuente_modelo",
+      "dato": "Fuentes",
+      "valor": "2 × Supermicro PWS-2K04A-1R (1U, Titanium)",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "fuente_w",
+      "dato": "Cada fuente a 200–240 V",
+      "valor": "2,000",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Hoja de datos: 1,800 W de 200 a 220 V, 1,980 W de 220 a 230 V y 2,000 W de 230 a 240 V. Revisado el 2026-12-03."
+    },
+    {
+      "id": "tension_alta",
+      "dato": "Tensión alta",
+      "valor": "200–240 V",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "tension_baja",
+      "dato": "Tensión baja",
+      "valor": "100–127 V",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_w_baja",
+      "dato": "Cada fuente a 100–127 V",
+      "valor": "1,000",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_tam",
+      "dato": "Tamaño de cada fuente",
+      "valor": "76 × 40 × 360 mm",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_redundancia",
+      "dato": "Redundancia",
+      "valor": "hot-swap, N+N: con dos, una sola tiene que poder con todo",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_entrada",
+      "dato": "Entrada de cada fuente",
+      "valor": "C14 (IEC 60320)",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_5vsb",
+      "dato": "5 V de espera de cada fuente",
+      "valor": "1",
+      "unidad": "A",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_holdup",
+      "dato": "Aguante sin corriente",
+      "valor": "11",
+      "unidad": "ms al 75 % de carga",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "pdb_modelo",
+      "dato": "Tarjeta de distribución (PDB)",
+      "valor": "PDB-PT747-4648",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "pdb_salidas",
+      "dato": "Lo que da la PDB",
+      "valor": "1 ATX de 24 pines, 2 de 8 pines para el CPU, 4 de 8 pines (6+2) para GPUs, 4 de 6 pines y 6 de 4 pines; ningún 12V-2x6",
+      "fuente": "https://store.supermicro.com/pdb-pt747-4648-power-distributor.html"
+    },
+    {
+      "id": "riel_modelo",
+      "dato": "Kit de rieles",
+      "valor": "MCP-290-00059-0B, con asas y de soltar rápido",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+    },
+    {
+      "id": "riel_fondo",
+      "dato": "Fondo de rack que aceptan",
+      "valor": "de 26.5 a 36.4 pulgadas (673 a 925 mm)",
+      "fuente": "https://www.exxactcorp.com/Supermicro-MCP-290-00059-0B-E127232",
+      "nota": "Dato de un revendedor (Exxact), no de Supermicro. Revisado el 2026-12-03."
+    },
+    {
+      "id": "chasis_edad",
+      "dato": "Qué tan nuevo es",
+      "valor": "un diseño de 2014, todavía en el catálogo; el servidor que Supermicro armaba con él ya está descontinuado",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+    },
+    {
+      "id": "madre_ventiladores",
+      "dato": "Conectores de ventilador de la tarjeta",
+      "valor": "CPU_FAN, CPU_OPT y 5 para el chasis, todos de 4 pines",
+      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+    },
+    {
+      "id": "madre_ipmi",
+      "dato": "Administración",
+      "valor": "red propia hacia el BMC AST2600, con IPMI de servidor y control de ventiladores desde su página",
+      "fuente": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/"
+    },
+    {
+      "id": "disipador_modelo",
+      "dato": "Disipador del CPU",
+      "valor": "Noctua NH-D9 TR5-SP6 4U",
+      "fuente": "https://www.noctua.at/en/products/nh-d9-tr5-sp6-4u/specifications"
+    },
+    {
+      "id": "disipador_tam",
+      "dato": "Tamaño del disipador",
+      "valor": "134 mm de alto y 95 de ancho; cabe en 4U",
+      "fuente": "https://www.noctua.at/en/products/nh-d9-tr5-sp6-4u/specifications"
+    },
+    {
+      "id": "disipador_ventiladores",
+      "dato": "Sus ventiladores",
+      "valor": "2 de 92 × 92 × 25 mm",
+      "fuente": "https://www.noctua.at/en/products/nh-d9-tr5-sp6-4u/specifications"
+    },
+    {
+      "id": "disipador_orientacion",
+      "dato": "Hacia dónde sopla",
+      "valor": "a lo largo del lado largo del socket",
+      "fuente": "https://www.caseking.de/en/noctua-nh-d9-tr5-sp6-cpu-cooler-90-mm/CPNA-097.html",
+      "nota": "Dato de un revendedor; la orientación en esta tarjeta y en la escena es aproximada (el centro de compatibilidad de Noctua no respondió el 2026-12-03)."
+    },
+    {
+      "id": "ventilador_servidor_w",
+      "dato": "Cada ventilador del chasis (estimado)",
+      "valor": "15",
+      "unidad": "W",
+      "nota": "Estimado: un ventilador de servidor de 92 × 38 mm a 5,000–7,500 vueltas por minuto gasta mucho más que uno de torre."
+    },
+    {
+      "id": "rack_u",
+      "dato": "Una U",
+      "valor": "44.45",
+      "unidad": "mm (1.75 pulgadas)",
+      "fuente": "https://en.wikipedia.org/wiki/Rack_unit"
+    },
+    {
+      "id": "rack_u_panel",
+      "dato": "El frente de un equipo de 1U",
+      "valor": "43.66",
+      "unidad": "mm (un treintaidosavo de pulgada menos, para que quepan juntos)",
+      "fuente": "https://en.wikipedia.org/wiki/Rack_unit"
+    },
+    {
+      "id": "rack_panel",
+      "dato": "Rack de 19 pulgadas",
+      "valor": "482.6",
+      "unidad": "mm de ancho de frente",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "rack_hueco",
+      "dato": "Hueco entre los postes",
+      "valor": "450.85",
+      "unidad": "mm (17.75 pulgadas)",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "rack_agujeros",
+      "dato": "Los agujeros de los postes",
+      "valor": "tres por U, separados 12.70, 15.88 y 15.88 mm; cuadrados, para tuercas enjauladas",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "rack_fondo",
+      "dato": "El fondo del rack",
+      "valor": "no hay norma; son comunes 600, 800 y 1,010 mm",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "iec_c13",
+      "dato": "C13 / C14",
+      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es la entrada del equipo y el C13 el enchufe del cable",
+      "fuente": "https://en.wikipedia.org/wiki/IEC_60320"
+    },
+    {
+      "id": "iec_c19",
+      "dato": "C19 / C20",
+      "valor": "16 A (IEC; 20 A con UL); para servidores grandes y PDU",
+      "fuente": "https://en.wikipedia.org/wiki/IEC_60320"
+    },
+    {
+      "id": "pdu_que",
+      "dato": "PDU",
+      "valor": "una regleta de rack con muchas salidas para repartir la corriente",
+      "fuente": "https://en.wikipedia.org/wiki/Power_distribution_unit"
+    },
+    {
+      "id": "pdu_modelo",
+      "dato": "Una PDU de rack típica",
+      "valor": "APC AP8841: 0U (va de pie en un lado), 36 salidas C13 y 6 C19, 200/208 V, 30 A, con medidor",
+      "fuente": "https://www.se.com/us/en/product/AP8841/apc-netshelter-metered-rack-pdu-0u-5-0kw-200v-and-208v-30a-36-c13-and-6-c19-outlets"
+    },
+    {
+      "id": "redundancia",
+      "dato": "N+1 y 1+1",
+      "valor": "cada pieza necesaria (N) tiene al menos una de respaldo; dos fuentes activas en un servidor son el ejemplo de 1+1",
+      "fuente": "https://en.wikipedia.org/wiki/N%2B1_redundancy"
+    },
+    {
+      "id": "ab",
+      "dato": "Dos PDU",
+      "valor": "cada cable a una PDU distinta: las fuentes se reparten la carga mitad y mitad, y si una PDU se apaga la otra carga el 100 %",
+      "fuente": "https://www.techtarget.com/it-infrastructure/tip/Do-dual-power-supply-servers-increase-redundancy"
+    },
+    {
+      "id": "hotswap",
+      "dato": "Hot-swap",
+      "valor": "cambiar o agregar una pieza sin apagar ni reiniciar el sistema (discos SAS/SATA, fuentes dobles)",
+      "fuente": "https://en.wikipedia.org/wiki/Hot_swapping"
+    },
+    {
+      "id": "pasillos",
+      "dato": "El aire en un centro de datos",
+      "valor": "los equipos toman aire por el frente y lo sacan por atrás; los frentes miran a un pasillo frío y las traseras a uno caliente; ASHRAE recomienda que el aire entre de 18 a 27 °C",
+      "fuente": "https://www.vertiv.com/globalassets/shared/focused-cooling-using-cold-aisle-contaiment.pdf"
+    },
+    {
+      "id": "ipmi",
+      "dato": "IPMI y el BMC",
+      "valor": "el BMC es el cerebro de IPMI: funciona con el equipo apagado si está conectado a la corriente, y avisa cuando un sensor se sale de sus límites",
+      "fuente": "https://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface"
+    },
+    {
+      "id": "redfish",
+      "dato": "Redfish",
+      "valor": "la versión moderna: una interfaz web (REST) de la DMTF, desde 2014",
+      "fuente": "https://en.wikipedia.org/wiki/Redfish_(specification)"
+    },
+    {
+      "id": "cma",
+      "dato": "Brazo para cables (CMA)",
+      "valor": "dobla los cables para que sigan conectados cuando el servidor sale sobre sus rieles",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "gpu_server",
+      "dato": "La versión de servidor de la GPU",
+      "valor": "RTX PRO 6000 Blackwell Server Edition: pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
+    },
+    {
+      "id": "gpu_maxq_rack",
+      "dato": "La Max-Q en un rack",
+      "valor": "NVIDIA la vende para workstations densas (hasta cuatro); de racks no dice nada",
+      "fuente": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-family/"
+    }
+  ],
+  "piezas": [
+    {
+      "id": "rack",
+      "real": "Un rack de 19 pulgadas de cuatro postes",
+      "busca": "19 inch 4 post server rack",
+      "grupo": "rack",
+      "hechos": [
+        "rack_panel",
+        "rack_hueco",
+        "rack_u",
+        "rack_agujeros",
+        "rack_fondo"
+      ]
+    },
+    {
+      "id": "rieles",
+      "real": "{riel_modelo}",
+      "busca": "Supermicro MCP-290-00059-0B",
+      "grupo": "rack",
+      "hechos": [
+        "riel_modelo",
+        "riel_fondo",
+        "cma"
+      ]
+    },
+    {
+      "id": "switch",
+      "grupo": "rack",
+      "hechos": [
+        "madre_red"
+      ]
+    },
+    {
+      "id": "pdu_a",
+      "real": "Una PDU de rack, como la {pdu_modelo}",
+      "busca": "APC AP8841 rack PDU",
+      "grupo": "energia",
+      "hechos": [
+        "pdu_que",
+        "pdu_modelo",
+        "ab",
+        "iec_c13",
+        "iec_c19"
+      ]
+    },
+    {
+      "id": "pdu_b",
+      "real": "Una PDU de rack, como la {pdu_modelo}",
+      "busca": "APC AP8841 rack PDU",
+      "grupo": "energia",
+      "hechos": [
+        "pdu_que",
+        "pdu_modelo",
+        "ab"
+      ]
+    },
+    {
+      "id": "circuitos",
+      "grupo": "energia",
+      "hechos": [
+        "ab",
+        "redundancia"
+      ]
+    },
+    {
+      "id": "chasis",
+      "real": "{chasis_modelo}",
+      "busca": "Supermicro SC747BTQ-R2K04B",
+      "grupo": "caja",
+      "hechos": [
+        "chasis_modelo",
+        "chasis_tipo",
+        "chasis_tam",
+        "chasis_peso",
+        "chasis_madre",
+        "chasis_ranuras",
+        "chasis_edad"
+      ]
+    },
+    {
+      "id": "panel",
+      "real": "El panel del frente del {chasis_modelo}",
+      "busca": "Supermicro SC747 front panel",
+      "grupo": "caja",
+      "hechos": [
+        "chasis_panel",
+        "chasis_panel_cable"
+      ]
+    },
+    {
+      "id": "bahias",
+      "real": "Las bahías hot-swap del {chasis_modelo}",
+      "busca": "Supermicro SC747 hot swap drive tray",
+      "grupo": "datos",
+      "cuantas": 8,
+      "hechos": [
+        "chasis_bahias",
+        "hotswap"
+      ]
+    },
+    {
+      "id": "backplane",
+      "real": "{backplane_modelo}",
+      "busca": "Supermicro BPN-SAS-747TQ",
+      "grupo": "datos",
+      "hechos": [
+        "backplane_modelo"
+      ]
+    },
+    {
+      "id": "madre",
+      "real": "{madre_modelo}",
+      "busca": "ASUS Pro WS WRX90E-SAGE SE",
+      "grupo": "computo",
+      "hechos": [
+        "madre_modelo",
+        "madre_tam",
+        "madre_ranuras",
+        "madre_8p",
+        "madre_fotos",
+        "chasis_madre"
+      ]
+    },
+    {
+      "id": "cpu",
+      "real": "{cpu_modelo}",
+      "busca": "AMD Ryzen Threadripper PRO 9975WX",
+      "grupo": "computo",
+      "hechos": [
+        "cpu_modelo",
+        "cpu_nucleos",
+        "cpu_w",
+        "cpu_carriles",
+        "cpu_canales"
+      ]
+    },
+    {
+      "id": "disipador",
+      "real": "{disipador_modelo}",
+      "busca": "Noctua NH-D9 TR5-SP6 4U",
+      "grupo": "computo",
+      "hechos": [
+        "disipador_modelo",
+        "disipador_tam",
+        "disipador_ventiladores",
+        "disipador_orientacion"
+      ]
+    },
+    {
+      "id": "ram",
+      "real": "{ram_modelo}",
+      "busca": "Kingston Server Premier KSM64R52BD4-64MD",
+      "grupo": "computo",
+      "cuantas": 8,
+      "hechos": [
+        "ram_modelo",
+        "ram_gb",
+        "ram_total"
+      ]
+    },
+    {
+      "id": "gpu1",
+      "real": "{gpu_modelo}",
+      "busca": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "grupo": "gpus",
+      "hechos": [
+        "gpu_modelo",
+        "gpu_vram",
+        "gpu_bw",
+        "gpu_w",
+        "gpu_tam",
+        "gpu_enfriado",
+        "gpu_maxq_rack"
+      ]
+    },
+    {
+      "id": "gpu2",
+      "real": "{gpu_modelo}",
+      "busca": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "grupo": "gpus",
+      "hechos": [
+        "gpu_modelo",
+        "gpu_w",
+        "gpu_conector",
+        "gpu_server"
+      ]
+    },
+    {
+      "id": "disco",
+      "real": "{disco_modelo}",
+      "busca": "Samsung 9100 PRO 2TB",
+      "grupo": "datos",
+      "hechos": [
+        "disco_modelo",
+        "disco_lectura",
+        "madre_m2"
+      ]
+    },
+    {
+      "id": "bmc",
+      "real": "{madre_bmc}",
+      "busca": "ASPEED AST2600",
+      "grupo": "red",
+      "hechos": [
+        "madre_bmc",
+        "madre_ipmi",
+        "ipmi",
+        "redfish"
+      ]
+    },
+    {
+      "id": "io",
+      "real": "El panel de atrás de la {madre_modelo}",
+      "busca": "ASUS Pro WS WRX90E-SAGE SE rear I/O",
+      "grupo": "red",
+      "hechos": [
+        "madre_red"
+      ]
+    },
+    {
+      "id": "fuente1",
+      "real": "{fuente_modelo}",
+      "busca": "Supermicro PWS-2K04A-1R",
+      "grupo": "energia",
+      "hechos": [
+        "fuente_modelo",
+        "fuente_w",
+        "fuente_w_baja",
+        "fuente_redundancia",
+        "fuente_entrada",
+        "fuente_tam",
+        "fuente_holdup"
+      ]
+    },
+    {
+      "id": "fuente2",
+      "real": "{fuente_modelo}",
+      "busca": "Supermicro PWS-2K04A-1R",
+      "grupo": "energia",
+      "hechos": [
+        "fuente_modelo",
+        "fuente_w",
+        "fuente_w_baja",
+        "fuente_redundancia",
+        "redundancia"
+      ]
+    },
+    {
+      "id": "pdb",
+      "real": "{pdb_modelo}",
+      "busca": "Supermicro PDB-PT747-4648",
+      "grupo": "energia",
+      "hechos": [
+        "pdb_modelo",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "ventiladores",
+      "real": "La pared de ventiladores del {chasis_modelo}",
+      "busca": "Supermicro FAN-0138L4",
+      "grupo": "aire",
+      "cuantas": 4,
+      "hechos": [
+        "chasis_ventiladores",
+        "chasis_ventiladores_tam",
+        "chasis_ventiladores_rpm",
+        "pasillos",
+        "hotswap"
+      ]
+    },
+    {
+      "id": "ventiladores_atras",
+      "real": "Los ventiladores de atrás del {chasis_modelo}",
+      "busca": "Supermicro FAN-0082L4",
+      "grupo": "aire",
+      "cuantas": 2,
+      "hechos": [
+        "chasis_ventiladores",
+        "chasis_atras_pasivas"
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": "atx24",
+      "busca": "ATX 24-pin power cable",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "awg": 18,
+      "filas": 2,
+      "pines": [
+        "v33",
+        "v33",
+        "gnd",
+        "v5",
+        "gnd",
+        "v5",
+        "gnd",
+        "pwrok",
+        "v5sb",
+        "v12",
+        "v12",
+        "v33",
+        "v33",
+        "n12",
+        "gnd",
+        "pson",
+        "gnd",
+        "gnd",
+        "gnd",
+        "nc",
+        "v5",
+        "v5",
+        "v5",
+        "gnd"
+      ],
+      "hechos": [
+        "conector_atx",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "eps1",
+      "busca": "EPS 8-pin CPU power cable",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "awg": 16,
+      "filas": 2,
+      "pines": [
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "v12",
+        "v12",
+        "v12",
+        "v12"
+      ],
+      "hechos": [
+        "conector_eps_pcie",
+        "cpu_w",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "eps2",
+      "busca": "EPS 8-pin CPU power cable",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "awg": 16,
+      "filas": 2,
+      "pines": [
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "v12",
+        "v12",
+        "v12",
+        "v12"
+      ],
+      "hechos": [
+        "conector_eps_pcie",
+        "cpu_w",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "gpu1_12v",
+      "busca": "2x 8-pin PCIe to 12V-2x6 adapter cable",
+      "tipo": "gpu",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "gpu1"
+      },
+      "awg": 16,
+      "filas": 2,
+      "pines": [
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd"
+      ],
+      "aviso": 4,
+      "hechos": [
+        "conector_12v2x6",
+        "gpu_conector",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "gpu2_12v",
+      "busca": "2x 8-pin PCIe to 12V-2x6 adapter cable",
+      "tipo": "gpu",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "gpu2"
+      },
+      "awg": 16,
+      "filas": 2,
+      "pines": [
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "v12",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd",
+        "gnd"
+      ],
+      "aviso": 4,
+      "hechos": [
+        "conector_12v2x6",
+        "gpu_conector",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "bp_corriente",
+      "busca": "4-pin Molex power cable",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdb"
+      },
+      "a": {
+        "pieza": "backplane"
+      },
+      "cuantos": 2,
+      "awg": 18,
+      "filas": 1,
+      "pines": [
+        "v12",
+        "gnd",
+        "gnd",
+        "v5"
+      ],
+      "hechos": [
+        "backplane_modelo",
+        "pdb_salidas"
+      ]
+    },
+    {
+      "id": "cpu_fan",
+      "busca": "4-pin PWM fan connector",
+      "tipo": "aire",
+      "de": {
+        "pieza": "disipador"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "awg": 24,
+      "filas": 1,
+      "pines": [
+        "gnd",
+        "v12",
+        "tach",
+        "pwm"
+      ],
+      "hechos": [
+        "conector_ventilador",
+        "disipador_ventiladores",
+        "madre_cpu_fan"
+      ]
+    },
+    {
+      "id": "cha_fan",
+      "busca": "4-pin PWM fan connector",
+      "tipo": "aire",
+      "de": {
+        "pieza": "ventiladores"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "cuantos": 4,
+      "awg": 24,
+      "filas": 1,
+      "pines": [
+        "gnd",
+        "v12",
+        "tach",
+        "pwm"
+      ],
+      "hechos": [
+        "conector_ventilador",
+        "chasis_ventiladores",
+        "madre_ventiladores"
+      ]
+    },
+    {
+      "id": "cha_fan_atras",
+      "busca": "4-pin PWM fan splitter cable",
+      "tipo": "aire",
+      "de": {
+        "pieza": "ventiladores_atras"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "cuantos": 2,
+      "awg": 24,
+      "filas": 1,
+      "pines": [
+        "gnd",
+        "v12",
+        "tach",
+        "pwm"
+      ],
+      "hechos": [
+        "conector_ventilador",
+        "madre_ventiladores"
+      ]
+    },
+    {
+      "id": "f_panel",
+      "busca": "Supermicro CBL-0071L",
+      "tipo": "panel",
+      "de": {
+        "pieza": "panel"
+      },
+      "a": {
+        "pieza": "madre"
+      },
+      "awg": 26,
+      "filas": 2,
+      "pines": [
+        "led",
+        "gnd",
+        "led",
+        "gnd",
+        "sw",
+        "gnd",
+        "sw",
+        "gnd"
+      ],
+      "hechos": [
+        "chasis_panel",
+        "chasis_panel_cable"
+      ]
+    },
+    {
+      "id": "corriente_a",
+      "busca": "C13 to C14 power cord",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente1"
+      },
+      "a": {
+        "pieza": "pdu_a"
+      },
+      "awg": 16,
+      "hechos": [
+        "fuente_entrada",
+        "iec_c13",
+        "ab"
+      ]
+    },
+    {
+      "id": "corriente_b",
+      "busca": "C13 to C14 power cord",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente2"
+      },
+      "a": {
+        "pieza": "pdu_b"
+      },
+      "awg": 16,
+      "hechos": [
+        "fuente_entrada",
+        "iec_c13",
+        "ab"
+      ]
+    },
+    {
+      "id": "entrada_a",
+      "busca": "rack PDU input power cord",
+      "tipo": "energia",
+      "de": {
+        "pieza": "circuitos"
+      },
+      "a": {
+        "pieza": "pdu_a"
+      },
+      "hechos": [
+        "pdu_modelo",
+        "ab"
+      ]
+    },
+    {
+      "id": "entrada_b",
+      "busca": "rack PDU input power cord",
+      "tipo": "energia",
+      "de": {
+        "pieza": "circuitos"
+      },
+      "a": {
+        "pieza": "pdu_b"
+      },
+      "hechos": [
+        "pdu_modelo",
+        "ab"
+      ]
+    },
+    {
+      "id": "red10g",
+      "busca": "Cat6a ethernet cable",
+      "tipo": "red",
+      "de": {
+        "pieza": "io"
+      },
+      "a": {
+        "pieza": "switch"
+      },
+      "hechos": [
+        "madre_red"
+      ]
+    },
+    {
+      "id": "red_bmc",
+      "busca": "ethernet cable",
+      "tipo": "red",
+      "de": {
+        "pieza": "bmc"
+      },
+      "a": {
+        "pieza": "switch"
+      },
+      "hechos": [
+        "madre_bmc",
+        "madre_ipmi",
+        "ipmi"
+      ]
+    }
+  ],
+  "energia": [
+    {
+      "id": "gpus",
+      "pieza": "gpu1",
+      "hecho": "gpu_w",
+      "cuantas": 2
+    },
+    {
+      "id": "cpu",
+      "pieza": "cpu",
+      "hecho": "cpu_w"
+    },
+    {
+      "id": "ram",
+      "pieza": "ram",
+      "hecho": "ram_w",
+      "cuantas": 8,
+      "nota": "estimado"
+    },
+    {
+      "id": "madre",
+      "pieza": "madre",
+      "hecho": "madre_w",
+      "nota": "estimado"
+    },
+    {
+      "id": "disco",
+      "pieza": "disco",
+      "hecho": "disco_w",
+      "nota": "estimado"
+    },
+    {
+      "id": "ventiladores",
+      "pieza": "ventiladores",
+      "hecho": "ventilador_servidor_w",
+      "cuantas": 6,
+      "nota": "estimado"
+    },
+    {
+      "id": "disipador",
+      "pieza": "disipador",
+      "hecho": "ventilador_w",
+      "cuantas": 2,
+      "nota": "estimado"
+    }
+  ],
+  "medidas": {
+    "nota": "Milímetros. El rack y el chasis salen de sus hechos (U, 19 pulgadas, el hueco, el patrón de agujeros, las medidas del chasis, las fuentes y los ventiladores). Aproximado y dicho en la página: el fondo del rack (no hay norma; aquí uno común), la PDU (dibujada recortada: la real mide casi lo alto del rack), dónde va cada pieza dentro del chasis (el manual del chasis no se pudo leer el 2026-12-03), los dos conectores de ventilador que la torre no usa y la posición de los conectores en la tarjeta (sobre la foto de ASUS, como en la torre).",
+    "rack": {
+      "u": 44.45,
+      "panel": 482.6,
+      "hueco": 450.85,
+      "agujeros": [
+        6.35,
+        22.225,
+        38.1
+      ],
+      "agujero": 9.5,
+      "unidades": 12,
+      "fondo": 800,
+      "poste_fondo": 40,
+      "servidor_u": 3,
+      "switch_u": 9,
+      "sale": 0.72,
+      "riel": {
+        "alto": 38,
+        "grueso": 6
+      },
+      "switch": {
+        "fondo": 300
+      },
+      "pdu": {
+        "ancho": 56,
+        "fondo": 50,
+        "alto": 500,
+        "c13": 12,
+        "c19": 3
+      }
+    },
+    "chasis": {
+      "ancho": 437,
+      "alto": 177,
+      "fondo": 678.5,
+      "pared": 1.2
+    },
+    "bahias": {
+      "n": 8,
+      "paso": 28.5,
+      "largo": 147,
+      "alto": 101.6,
+      "grueso": 26.1,
+      "n_525": 3,
+      "ancho_525": 43,
+      "z0": 6,
+      "panel": 36
+    },
+    "ventiladores": {
+      "pared": {
+        "n": 4,
+        "lado": 92,
+        "grueso": 38
+      },
+      "atras": {
+        "n": 2,
+        "lado": 80,
+        "grueso": 38,
+        "z0": 70
+      }
+    },
+    "fuente": {
+      "n": 2,
+      "ancho": 76,
+      "alto": 40,
+      "largo": 360,
+      "pdb": 40
+    },
+    "madre": {
+      "ancho": 305,
+      "fondo": 330,
+      "desde_atras": 22,
+      "desde_arriba": 38,
+      "poste": 6.5,
+      "socket": {
+        "u": 150,
+        "v": 92,
+        "w": 76,
+        "h": 92
+      },
+      "dimm": {
+        "largo": 133.35,
+        "alto": 31.25,
+        "paso": 7.6,
+        "u": 150,
+        "arriba_v": 14,
+        "abajo_v": 136
+      },
+      "pcie": {
+        "u0": 34,
+        "largo": 89,
+        "v1": 172,
+        "paso": 20.32,
+        "ranuras": 7
+      },
+      "eps": [
+        {
+          "u": 92,
+          "v": 42
+        },
+        {
+          "u": 92,
+          "v": 70
+        }
+      ],
+      "atx24": {
+        "u": 322,
+        "v": 128
+      },
+      "pcie8": [
+        {
+          "u": 322,
+          "v": 178
+        },
+        {
+          "u": 322,
+          "v": 196
+        }
+      ],
+      "pcie_cpu": [
+        {
+          "u": 262,
+          "v": 8
+        }
+      ],
+      "cpu_fan": {
+        "u": 214,
+        "v": 8
+      },
+      "cha_fan": [
+        {
+          "u": 322,
+          "v": 64
+        },
+        {
+          "u": 322,
+          "v": 82
+        },
+        {
+          "u": 30,
+          "v": 8
+        },
+        {
+          "u": 322,
+          "v": 100
+        },
+        {
+          "u": 30,
+          "v": 30
+        }
+      ],
+      "f_panel": {
+        "u": 300,
+        "v": 298
+      },
+      "usb3": {
+        "u": 322,
+        "v": 262
+      },
+      "usbc": {
+        "u": 322,
+        "v": 236
+      },
+      "audio": {
+        "u": 46,
+        "v": 298
+      },
+      "chipset": {
+        "u0": 140,
+        "u1": 328,
+        "v0": 178,
+        "v1": 292
+      },
+      "bmc": {
+        "u": 118,
+        "v": 286
+      },
+      "m2": {
+        "u": 200,
+        "v": 250
+      },
+      "desde_lado": 20
+    },
+    "gpu": {
+      "largo": 266.7,
+      "alto": 111.8,
+      "grueso": 38,
+      "ranuras": [
+        1,
+        5
+      ]
+    },
+    "disipador": {
+      "alto": 134,
+      "ancho": 95,
+      "base": 60,
+      "aletas_fondo": 60,
+      "ventilador": 92,
+      "ventilador_grueso": 25
+    }
+  }
+}

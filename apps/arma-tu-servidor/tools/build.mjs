@@ -373,6 +373,9 @@ function paginaEquipo(sim) {
   const sumaW = filasE.reduce((a, e) => a + e.w, 0);
   V.suma_w = int(sumaW);
   V.margen_pct = int(100 * (1 - sumaW / watts(eq.fuente_w)));
+  // lo que le toca a una sola fuente con todo a fondo, y contra otras capacidades (la misma fuente a 127 V…)
+  V.carga_una = int((100 * sumaW) / watts(eq.fuente_w));
+  for (const id of eq.comparar_w || []) V[`carga_${id}`] = int((100 * sumaW) / watts(id));
   // lo que calcula «Ármala» (los canales de RAM y la carga de la fuente), de los mismos hechos
   const A = eq.armado, tA = t.armado;
   const num = A ? (() => {
@@ -440,7 +443,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
 
   // ---------------- el presupuesto de energía
   const E = t.energia;
-  const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr><tr><td>${nombreP('fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr></tbody></table>`;
+  const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr><tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr></tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
   const Hd = t.hud;
@@ -451,6 +454,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   <h2 id="ctl-t" class="vh">${esc(ctl.titulo)}</h2>
   ${seg('tapas', [['quitadas', ctl.tapas_quitadas], ['puestas', ctl.tapas_puestas]], ctl.tapas)}
   <div class="solo-recorrer">${seg('cables', [['si', ctl.cables_si], ['no', ctl.cables_no]], ctl.cables)}</div>
+  ${ctl.rieles ? `<div class="solo-recorrer">${seg('rieles', [['dentro', ctl.rieles_dentro], ['fuera', ctl.rieles_fuera]], ctl.rieles)}</div>` : ''}
   <div class="campo solo-recorrer"><span class="campo__l" id="desp-l">${esc(ctl.despiece)}</span>
     <input type="range" data-control="despiece" aria-labelledby="desp-l" min="0" max="1" step="0.01" value="0" disabled>
     <small>${inline(ctl.despiece_ayuda)}</small></div>
@@ -501,6 +505,11 @@ ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <div class="tabla-envoltura">${tablaE}</div>
   <p>${inline(E.cierre)}</p>
 </section>
+${t.avisos ? `<section class="seccion" aria-labelledby="av-t">
+  <h2 id="av-t">${esc(t.avisos.titulo)}</h2>
+  <p>${inline(t.avisos.intro)}</p>
+  <ul class="pasos-lista avisos-lista">${t.avisos.lista.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+</section>` : ''}
 <section class="seccion" aria-labelledby="sg-t"><h2 id="sg-t">${esc(t.sigue.titulo)}</h2><p>${inline(t.sigue.texto)}</p></section>
 </article>
 ${pie(inline)}
@@ -513,7 +522,7 @@ ${globos(usados)}`;
   // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
-  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  const payload = { id: sim.id, escena: sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
@@ -558,15 +567,18 @@ pages['/'] = portada({ ...vEquipos, ...vPrimero });
 if (errores.length) fail('\n  ' + [...new Set(errores)].join('\n  '));
 for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), { recursive: true }); writeFileSync(join(OUT, path, 'index.html'), html); console.log(`[build] ${path}`); }
 
+// la escena de cada equipo: site/<equipo>.js (sobre motor3d.js)
+const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').map((s) => `${s.equipo}.js`))];
+for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'torre.js', 'armado.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
 copyFileSync(join(ROOT, 'vendor', 'three', THREE.archivo), join(OUT, 'vendor', 'three', THREE.archivo));
 if (createHash('sha256').update(readFileSync(join(ROOT, 'vendor', 'three', THREE.archivo))).digest('hex') !== THREE.sha256) fail(`vendor/three/${THREE.archivo} no coincide con el sha256 de version.json`);
-for (const f of ['escena.js', 'torre.js']) if (!leer('site', f).includes(`./vendor/three/${THREE.archivo}`)) fail(`site/${f} no importa ./vendor/three/${THREE.archivo}`);
+for (const f of ['escena.js', 'motor3d.js']) if (!leer('site', f).includes(`./vendor/three/${THREE.archivo}`)) fail(`site/${f} no importa ./vendor/three/${THREE.archivo}`);
 copyFileSync(join(ROOT, 'vendor', 'ronda', 'diagram.js'), join(OUT, 'diagram.js'));
 copyFileSync(join(ROOT, 'vendor', 'trueml', 'piezas.js'), join(OUT, 'piezas.js'));
 mkdirSync(join(OUT, 'motor'), { recursive: true });
@@ -580,10 +592,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/torre.js', '/armado.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'torre.js')).update(leer('site', 'armado.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+for (const f of EQUIPOS_JS) hash.update(leer('site', f));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

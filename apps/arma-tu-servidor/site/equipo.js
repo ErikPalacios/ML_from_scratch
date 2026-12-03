@@ -1,6 +1,6 @@
-// Un equipo en 3D a detalle («La torre de dos GPUs»): la página ya trae todo escrito (la lista de piezas, los cables
+// Un equipo en 3D a detalle («La torre de dos GPUs», «El servidor de rack»): la página ya trae todo escrito (la lista de piezas, los cables
 // con sus hilos, el presupuesto de energía y la ficha de cada cosa, con su fuente); esto prende la escena 3D
-// (torre.js, con three.js empaquetado) si hay WebGL, y los controles: vistas, tapas, cables, despiece y elegir una
+// (torre.js o rack.js sobre motor3d.js, con three.js empaquetado) si hay WebGL, y los controles: vistas, tapas, cables, despiece y elegir una
 // pieza o un cable, desde las listas o tocándolo en la escena. Sin WebGL se queda la ilustración y las listas.
 import { nuevoArmado, pendiente, listo, valoresDe, hacer, deshacer, arreglar, vistaDe, encender } from './armado.js';
 const D = JSON.parse(document.getElementById('datos-equipo').textContent);
@@ -49,16 +49,20 @@ ficha.addEventListener('click', (ev) => {
 });
 
 // ------------------------------------------------------------ los controles: tapas, cables y despiece
-const ctl = { tapas: recordar('tapas', false), cables: true, despiece: 0 };
+const ctl = { tapas: recordar('tapas', false), cables: true, despiece: 0, rieles: false };
 function aplicar() {
   $$('[data-tapas]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tapas === 'puestas') === ctl.tapas)));
   $$('[data-cables]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.cables === 'si') === ctl.cables)));
+  $$('[data-rieles]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.rieles === 'fuera') === ctl.rieles)));
   const r = $('[data-control="despiece"]'); if (r) r.value = String(ctl.despiece);
   if (!torre) return;
   torre.tapas(ctl.tapas); torre.cables(ctl.cables); torre.despiece(ctl.despiece);
+  if (torre.rieles && torre.fuera !== ctl.rieles) torre.rieles(ctl.rieles);
 }
 $$('[data-tapas]').forEach((b) => b.addEventListener('click', () => { ctl.tapas = b.dataset.tapas === 'puestas'; guardar('tapas', ctl.tapas); aplicar(); }));
 $$('[data-cables]').forEach((b) => b.addEventListener('click', () => { ctl.cables = b.dataset.cables === 'si'; aplicar(); }));
+// el rack: el servidor sale hacia el frente sobre sus rieles (los cables de afuera se sueltan)
+$$('[data-rieles]').forEach((b) => b.addEventListener('click', () => { ctl.rieles = b.dataset.rieles === 'fuera'; aplicar(); }));
 const rango = $('[data-control="despiece"]');
 if (rango) rango.addEventListener('input', () => { ctl.despiece = Number(rango.value); aplicar(); });
 if (rango) rango.addEventListener('change', () => { if (torre) torre.encuadrarDespiece(); });
@@ -100,8 +104,8 @@ async function iniciar3D() {
   const cargando = $('[data-cargando]');
   cargando.hidden = false;
   try {
-    const { crearTorre } = await import('./torre.js');
-    torre = crearTorre(lienzo, D, { alTocar: (sel) => { if (modo === 'armar') { if (sel && sel.tipo === 'armar') accion('hacer'); return; } elegir(sel, { desdeEscena: true }); }, quieto });
+    const { crear } = await import(`./${D.escena}.js`);
+    torre = crear(lienzo, D, { alTocar: (sel) => { if (modo === 'armar') { if (sel && sel.tipo === 'armar') accion('hacer'); return; } elegir(sel, { desdeEscena: true }); }, quieto });
     lienzo.classList.add('con-3d');
     $$('[data-solo3d]').forEach((el) => { el.hidden = false; });
     if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; } else { $('[data-toca]').hidden = false; }
@@ -119,7 +123,7 @@ async function iniciar3D() {
     cargando.hidden = true;
   }
 }
-$$('[data-control], [data-tapas], [data-cables]').forEach((el) => { el.disabled = false; });
+$$('[data-control], [data-tapas], [data-cables], [data-rieles]').forEach((el) => { el.disabled = false; });
 if (hayWebgl()) iniciar3D(); else window.__torre3dError = 'sin WebGL';
 
 // ------------------------------------------------------------ «Ármala»: armarla paso a paso, con fallas, y encenderla

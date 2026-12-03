@@ -138,6 +138,30 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   writeFileSync(join(OUT, 'la-torre.svg'), c.svg('Una torre abierta con la tarjeta madre, el disipador del CPU, la RAM y dos GPUs con sus cables'));
 }
 
+// ---------------------------------------------------------------- 4. El servidor de rack
+{
+  const c = lienzo(150, 30);
+  c.tapa(-7, 0, -6, 22, 14, 'il-piso');
+  // el rack: dos postes de adelante con sus agujeros y las dos PDU de atrás (A y B)
+  for (const z of [-0.6, 7.4]) { c.caja(0, 0, z, 0.5, 13, 0.4, 'il-n2'); for (let k = 0; k < 12; k++) c.caraZ(0.1, 0.6 + k * 1.05, z + 0.41, 0.3, 0.3, 'il-hueco'); }
+  c.caja(9.5, 0, -0.9, 0.6, 12, 0.6, 'il-g'); c.caja(9.5, 0, 7.6, 0.6, 12, 0.6, 'il-a');
+  c.caja(0, 9.8, -0.4, 9.6, 1, 7.8, 'il-n', { tapa: 'il-n2' });
+  for (let k = 0; k < 6; k++) c.punto(0.05, 10.3, 0.6 + k * 1.1, 1.4, k % 2 ? 'il-led2' : 'il-led');
+  // el servidor 4U sacado sobre sus rieles, sin tapa: la pared de ventiladores, las dos GPUs y las dos fuentes
+  c.caja(-6, 2.6, 0, 0.2, 0.4, 7.4, 'il-s2');
+  c.caja(-5.6, 2.2, 0, 11, 0.5, 7, 'il-n', { tapa: 'il-n2' });
+  c.caraX(-5.6, 2.7, 0, 7, 3.2, 'il-hueco');
+  for (let k = 0; k < 4; k++) c.elipse(-3.6, 2.75, 0.9 + k * 1.75, 0.75, 'il-ventila');
+  for (const z of [1.4, 4.2]) c.caja(0.2, 2.7, z, 4.6, 2.6, 0.7, 'il-g');
+  c.caja(-1.6, 2.7, 2.6, 1.2, 1.3, 1.2, 'il-s2');
+  for (const z of [5.4, 6.3]) c.caja(4.2, 2.7, z, 1.2, 0.8, 0.8, 'il-s2');
+  // un cable a cada PDU: si una se apaga, la otra sostiene el servidor
+  cable(c, [[5.4, 3.1, 5.8], [8.4, 3.1, 5.8], [8.4, 3.1, -0.6], [9.5, 3.1, -0.6]], 'il-cable il-cable--y');
+  cable(c, [[5.4, 3.4, 6.7], [8.9, 3.4, 6.7], [8.9, 3.4, 7.9], [9.5, 3.4, 7.9]], 'il-cable il-cable--a');
+  for (let k = 0; k < 3; k++) cable(c, [[-6.6, 3.4, 1.4 + k * 2.2], [-5, 3.4, 1.4 + k * 2.2]], 'il-aire');
+  writeFileSync(join(OUT, 'servidor-de-rack.svg'), c.svg('Un servidor 4U sacado del rack sobre sus rieles, sin tapa, con dos GPUs, la pared de ventiladores y dos fuentes conectadas a dos PDU'));
+}
+
 // ---------------------------------------------------------------- 3. Enchúfalo
 {
   const c = lienzo(170, 30);

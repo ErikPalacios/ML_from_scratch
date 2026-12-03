@@ -15,6 +15,8 @@
 //      ilustración con las listas; sin JavaScript trae las tablas de piezas, cables y energía;
 //   6c. «Ármala»: tocar la pieza que brilla la pone, un EPS en el PCIE_8P no entra, sin CPU_FAN se detiene en el aviso,
 //      arreglado enciende hasta AA con todos los ventiladores, sin pasar de 250 llamadas de dibujo (375 y 1440 px);
+//   6d. el servidor de rack: en 3D dibuja sus 16 cables, cambia de vista, elegir abre la ficha, la tapa, el despiece y
+//      sacarlo sobre sus rieles (los cables de afuera se sueltan), sin pasar de 250 llamadas de dibujo; sin WebGL y sin JS;
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
@@ -28,9 +30,13 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
+// --solo torre|rack|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
+const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
 const TORRE = '/simuladores/la-torre/';
-const PAGES = ['/', RETO, TORRE];
+const RACK = '/simuladores/servidor-de-rack/';
+const PAGES = ['/', RETO, TORRE, RACK];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -263,12 +269,61 @@ const ARMAR_JS = `(async () => {
   if (T.armando || !T.estadoArmado().visibles.gpu2) errs.push('al volver a recorrer');
   return JSON.stringify({ ok: errs.length === 0, errs, llamadas: m.llamadas, triangulos: m.triangulos });
 })()`;
+
+// el servidor de rack: sus 16 cables, las vistas, elegir desde la lista y tocando, la tapa, el despiece y los rieles
+const RACK_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d;
+  if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s);
+  const m0 = T.muestra();
+  if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+  if (m0.cables.length !== 16) errs.push('cables: ' + m0.cables.length);
+  if (m0.hilos < 80) errs.push('hilos: ' + m0.hilos);
+  if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+  for (const v of ['rack', 'frente', 'madre', 'atras', 'pdu', 'adentro']) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+  // elegir desde la lista: la ficha del adaptador de la GPU y, de ahí, su PDB
+  const b = q('[data-elegir="cable:gpu1_12v"]'); b.click(); await wait(900);
+  if (!/12V-2x6/.test(q('[data-ficha]').textContent) || b.getAttribute('aria-pressed') !== 'true') errs.push('ficha del cable');
+  if (!document.querySelectorAll('[data-ficha] .hilo').length) errs.push('sin hilos en la ficha');
+  const ir = q('[data-ficha] [data-ir="pieza:pdb"]'); if (ir) { ir.click(); await wait(900); } else errs.push('sin botón a la PDB');
+  if (!/PDB/.test(q('[data-ficha]').textContent)) errs.push('ficha de la PDB');
+  // tocar la escena: el disipador, desde la vista de la tarjeta
+  q('[data-ficha] [data-soltar]').click(); await wait(200);
+  q('[data-vista="madre"]').click(); await wait(900);
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect();
+  const p = T.enPantallaDe({ tipo: 'pieza', id: 'disipador' });
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'mouse', pointerId: 1, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(300);
+    if (!q('[data-ficha] .ficha__t')) errs.push('tocar la escena no abre una ficha');
+  } else errs.push('el disipador no se ve en la vista de la tarjeta');
+  // sacarlo sobre sus rieles: sale hacia el frente y los cables de afuera se sueltan; luego vuelve
+  window.scrollTo(0, 0); await wait(300);                     // la escena solo se mueve mientras se ve
+  const x0 = T.cajaPieza('chasis').min[0];
+  q('[data-rieles="fuera"]').click(); await wait(1500);
+  const x1 = T.cajaPieza('chasis').min[0];
+  if (!T.fuera || !(x1 < x0 - 200)) errs.push('los rieles: ' + x0 + ' → ' + x1);
+  q('[data-rieles="dentro"]').click(); await wait(1500);
+  if (T.fuera || Math.abs(T.cajaPieza('chasis').min[0] - x0) > 2) errs.push('no vuelve a entrar');
+  // la tapa puesta y el despiece completo: sigue dibujando
+  q('[data-tapas="puestas"]').click();
+  const rg = q('[data-control="despiece"]'); rg.value = '1'; rg.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(1200);
+  const m1 = T.muestra();
+  if (m1.pintados < 0.03) errs.push('despiezado no pinta');
+  q('[data-tapas="quitadas"]').click(); rg.value = '0'; rg.dispatchEvent(new Event('input', { bubbles: true }));
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos, llamadas: m0.llamadas, triangulos: m0.triangulos });
+})()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(400);
   const il = document.querySelector('.escenario__svg--il svg');
   const visible = il && il.getBoundingClientRect().height > 50;
-  const b = document.querySelector('[data-elegir="pieza:fuente"]'); b.click(); await wait(100);
+  const b = document.querySelector('[data-elegir^="pieza:fuente"]'); b.click(); await wait(100);
   const ficha = /fuente/i.test(document.querySelector('[data-ficha]').textContent);
   return JSON.stringify({ ok: !!visible && ficha && !window.__torre3d && !!window.__torre3dError, visible: !!visible, ficha, error: window.__torre3dError || null });
 })()`;
@@ -324,50 +379,70 @@ const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
   ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
 for (const p of PAGES) for (const [label, args] of VIEWS) {
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
   if (SHOT) await run(['--url', BASE + p, '--wait', '1500', ...args, '--shot', join(SHOT, `${p === '/' ? 'portada' : 'simulador'}-${label.replace(' ', '-')}.png`), '--full']);
 }
 for (const p of PAGES) {
+  if (!quiero('base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--dark'], THEME);
   console.log(`${marca(v && v.ok)} ${p.padEnd(28)} tema        ${JSON.stringify(v)}`);
   const g = await run(['--url', BASE + p, '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--light'], GLOBO);
   console.log(`${marca(g && g.ok)} ${p.padEnd(28)} globo       ${JSON.stringify(g)}`);
 }
 for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']]]) {
+  if (!quiero('base')) continue;
   const v = await run(['--url', BASE + RETO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `simulador-2d-${label.replace(' ', '-')}.png`)] : [])], RETO_JS);
   console.log(`${marca(v && v.ok)} ${RETO.padEnd(28)} en vivo 2D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
 for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024', ['--width', '1024', '--height', '900', '--light']]]) {
+  if (!quiero('base')) continue;
   const v = await run(['--url', BASE + RETO, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `simulador-3d-${label.replace(' ', '-')}.png`)] : [])], ESCENA);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RETO.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
 for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  if (!quiero('torre')) continue;
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-3d-${label.replace(' ', '-')}.png`)] : [])], TORRE_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
 for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('torre')) continue;
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
-{
+if (quiero('torre')) {
   const v = await run(['--url', BASE + TORRE, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
   console.log(`${marca(v && v.ok)} ${TORRE.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
   const html = readFileSync(join(DIST, TORRE.slice(1), 'index.html'), 'utf8');
   const ok = (html.match(/data-elegir="pieza:/g) || []).length >= 14 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && (html.match(/<ol class="pasos-lista">/g) || []).length === 1 && (html.split('<ol class="pasos-lista">')[1].split('</ol>')[0].match(/<li>/g) || []).length === 25;
   console.log(`${marca(ok)} ${TORRE.padEnd(28)} sin JS      la ilustración, 14 piezas y 16 cables en las listas y las tablas de piezas, cables y energía en el HTML`);
 }
-{
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  if (!quiero('rack')) continue;
+  const v = await run(['--url', BASE + RACK, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `rack-3d-${label.replace(' ', '-')}.png`)] : [])], RACK_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RACK.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('rack')) {
+  const v = await run(['--url', BASE + RACK, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
+  console.log(`${marca(v && v.ok)} ${RACK.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
+  const html = readFileSync(join(DIST, RACK.slice(1), 'index.html'), 'utf8');
+  const ok = (html.match(/data-elegir="pieza:/g) || []).length === 24 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /data-rieles="fuera"/.test(html);
+  console.log(`${marca(ok)} ${RACK.padEnd(28)} sin JS      la ilustración, 24 piezas y 16 cables en las listas, las tablas de piezas, cables y energía y «Lo que no cuadra» en el HTML`);
+}
+if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
   const sinScripts = html.replace(/<script\b[^>]*src=[^>]*><\/script>/g, '');
   const ok = /<svg[^>]*class="dg__svg"/.test(sinScripts) && (sinScripts.match(/class="dg-node /g) || []).length === 5 && /class="fv"/.test(sinScripts) && (sinScripts.match(/<td class="(no-)?cumple"/g) || []).length === 12;
   console.log(`${marca(ok)} ${RETO.padEnd(28)} sin JS      SVG del flujo con 5 piezas, la capa de réplicas y la tabla del p95 (12 celdas) en el HTML`);
 }
+if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/armado.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
+}
 server.close();
 console.log(bad ? `\n✗ ${bad} problema(s)` : '\n✓ todo bien');
 process.exit(bad ? 1 : 0);

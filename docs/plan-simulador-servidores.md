@@ -226,6 +226,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el simulador **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el simulador ya vale solo en 2D. **Hecha y publicada el 2026-12-02** en armaservidor.trueml.app (ver «Fase 1: lo que quedó») |
 | 1b ✓ | **Rediseño** que pidió el usuario al ver la fase 1: «retos» pasan a ser **simuladores** (con los retos opcionales y plegados dentro), la portada como galería con una ilustración por tarjeta y poco texto, y la escena 3D de «Hazle una pregunta» con three.js empaquetado (adelanta el 3D de la fase 2). La Jetson pasa a ser el simulador 1, «próximamente». | **Hecha y publicada el 2026-12-02** (ver «Rediseño: lo que quedó») |
 | 1d ✓ | **«La torre de dos GPUs»** (pedido del usuario el 2026-12-02, antes de los demás): una workstation real en 3D a detalle, el escalón 3 de la escalera, para recorrer. Fase A de dos: la B la vuelve armable. Después, lo mismo con el servidor de rack. | **Fases A y B hechas el 2026-12-02** (ver «La torre: lo que quedó») |
+| 1e ✓ | **«El servidor de rack»** (pedido del usuario el 2026-12-03): las mismas piezas de la torre en un chasis de 4U sobre rieles, en un rack con dos PDU. Fase A (verlo); la B lo vuelve armable. | **Fase A hecha el 2026-12-03** (ver «El rack: lo que quedó») |
 | 1c (sigue) | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | El simulador 1 en vivo, primero en la galería |
 | 2 | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
@@ -335,7 +336,19 @@ El usuario pidió, antes de seguir con la Jetson, «un simulador de un servidor 
 
 **Ajustes que pidió el usuario (2026-12-02):** el despiece llega al doble de distancia, el gabinete se vuelve transparente mientras está despiezada y, al soltar el control, la cámara encuadra todo desde el frente y un lado. Al elegir una pieza o un cable aparece una ventanita con su nombre real y «Ver fotos», que abre una búsqueda de imágenes con ese nombre (`real` y `busca` en `torre.json`). El usuario prefirió eso a guardar fotos: las de los fabricantes tienen derechos de autor.
 
-**Sigue:** afinarla con lo que diga el usuario y después el servidor de rack (las mismas piezas en 4U).
+**Sigue:** afinarla con lo que diga el usuario; el servidor de rack ya está (fase A, ver abajo).
+
+### El rack: lo que quedó (2026-12-03)
+
+El usuario pidió «vamos con el servidor de rack… que revise como se hizo el anterior». Quedó como el **simulador 4** de la galería (`/simuladores/servidor-de-rack/`), fase A (verlo):
+
+- **Primero se generalizó la torre** en vez de copiarla: `site/motor3d.js` es el motor común (luz, materiales, `juntar()`, `haz()`/`cordon()`, despiece, elegir, vistas, mouse y los ganchos de «Ármala»), `site/wrx90.js` es la tarjeta ASUS con lo que lleva encima y las dos GPUs (la misma en los dos equipos) y `torre.js`/`rack.js` solo construyen lo suyo. La torre pasó todas sus pruebas igual que antes (165 llamadas de dibujo armada).
+- **El chasis real**: Supermicro SC747BTQ-R2K04B (torre o 4U con kit de rieles MCP-290-00059-0B), 2 fuentes PWS-2K04A-1R hot-swap con su PDB (PDB-PT747-4648), 4 ventiladores hot-swap de 92 mm en la pared y 2 de 80 mm atrás, 8 bahías hot-swap SAS/SATA con su backplane (BPN-SAS-747TQ), panel con luces. Disipador Noctua NH-D9 TR5-SP6 4U (el de la torre no cabe en 4U). Rack de 19 pulgadas (U, ancho, hueco y agujeros de Wikipedia), switch de 1U y dos PDU (como la APC AP8841) a dos circuitos. Todo con fuente, revisado el 2026-12-03 en `content/equipos/rack.json`.
+- **Lo que no cuadra, y la página lo dice** («Lo que no cuadra»): cada fuente da 1,000 W a 100–127 V y 2,000 W a 200–240 V; el servidor pide ≈ 1,194 W con todo a fondo, así que a 127 V no hay redundancia (una sola fuente no aguanta). La PDB es de 2014: no trae 12V-2x6 y sus 4 salidas de 8 pines para GPU se van en los dos adaptadores, así que los PCIE_8P_PWR de la tarjeta se quedan sin cable.
+- **La escena**: vistas (por dentro, el rack, frente, tarjeta, atrás, las PDU), la tapa, los cables, el despiece (cada pieza sale por donde se cambia) y **sacarlo sobre sus rieles** (los cables de adentro van con el servidor; los de afuera se sueltan). 24 piezas y 16 cables (113 hilos); ≈ 230 llamadas de dibujo.
+- **Aproximado y dicho:** dónde va cada pieza dentro del chasis (su manual pesa más de 10 MB y no se pudo leer), la orientación del disipador, la PDU recortada, el fondo del rack, los 2 conectores de ventilador que la torre no usa y que los agujeros de la ASUS coincidan con el chasis.
+
+**Sigue (fase B, «Ármalo»):** ver la nota de entrega `rack-fase-b.md` en la carpeta de notas de la sesión.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

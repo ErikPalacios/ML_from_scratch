@@ -680,7 +680,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Después, **el servidor de rack**: las mismas piezas en un gabinete de 4U, con fuentes redundantes y el aire de frente a atrás."
+        "texto": "**El servidor de rack**, el simulador 4: las mismas piezas en un chasis de 4U sobre rieles, con fuentes redundantes, el aire de frente a atrás y dos PDU."
       },
       "armado": {
         "modo": {
@@ -892,6 +892,402 @@
           "titulo": "Cómo se arma, paso a paso",
           "intro": "El orden real de armado. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y la enciendes."
         }
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      }
+    },
+    "servidor-de-rack": {
+      "titulo": "El servidor de rack",
+      "eyebrow": "Simulador 4 · Las mismas piezas, en un rack",
+      "linea": "La misma tarjeta, el mismo CPU y las mismas dos GPUs de la torre, acostadas en un servidor de 4U sobre rieles, con dos fuentes y dos PDU.",
+      "resumen": "Un servidor de rack real en 3D: un chasis de 4U sobre sus rieles, con bahías y ventiladores hot-swap, dos fuentes redundantes y cada cable hasta las dos PDU del rack, con la fuente de cada dato.",
+      "aria": "Un rack de 19 pulgadas con un servidor de 4U abierto: la tarjeta madre acostada, dos GPUs paradas en sus ranuras, la pared de ventiladores, dos fuentes atrás y sus cables a dos PDU.",
+      "cargando": "Montando el servidor en el rack…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Ver",
+        "der": "Piezas y cables",
+        "bajar": "Ver la lista completa ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "adentro": "Por dentro",
+        "rack": "El rack",
+        "frente": "Frente",
+        "madre": "Tarjeta madre",
+        "atras": "Atrás",
+        "pdu": "Las PDU"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verlo",
+        "tapas": "La tapa de arriba",
+        "tapas_quitadas": "Quitada",
+        "tapas_puestas": "Puesta",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "rieles": "El servidor",
+        "rieles_dentro": "En el rack",
+        "rieles_fuera": "Sobre sus rieles",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se cambia: las fuentes y los ventiladores de atrás hacia atrás, los discos hacia el frente, los ventiladores de la mitad hacia arriba. El chasis se vuelve transparente y los cables se desconectan."
+      },
+      "grupos": {
+        "rack": "El rack",
+        "caja": "El chasis",
+        "computo": "Procesador y memoria",
+        "gpus": "Las GPUs",
+        "datos": "Los discos",
+        "red": "Red y administración",
+        "energia": "La energía",
+        "aire": "El aire"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "piezas": {
+        "rack": {
+          "nombre": "El rack",
+          "corto": "Rack",
+          "que": "Un librero de metal para servidores. Todos miden lo mismo de ancho, {rack_panel}, porque los postes están a la misma distancia: por eso cualquier marca cabe en cualquier rack. La altura se cuenta en *U* ([[unidad-de-rack|unidades de rack]]): una U son {rack_u}. Este servidor ocupa 4U.",
+          "dato": "Hueco entre los postes: {rack_hueco}. Agujeros: {rack_agujeros}.",
+          "ojo": "El fondo sí cambia de un rack a otro: {rack_fondo}. Antes de comprar, se mide que los rieles del servidor alcancen."
+        },
+        "rieles": {
+          "nombre": "Los rieles",
+          "corto": "Rieles",
+          "que": "Como los de un cajón: la parte de afuera se atornilla a los postes del rack y la de adentro va en los lados del chasis. Así el servidor sale hacia el frente sin desarmar nada, para cambiarle una pieza.",
+          "dato": "{riel_modelo}; {riel_fondo}.",
+          "ojo": "Al sacarlo, los cables de atrás se estiran. Hay rieles con un {cma}; sin él, se desconectan antes de jalar."
+        },
+        "switch": {
+          "nombre": "El switch",
+          "corto": "Switch",
+          "que": "El aparato de red del rack: cada servidor conecta aquí sus cables de red, y de aquí sale uno hacia el resto de la oficina. Va en su propia U, arriba del servidor.",
+          "dato": "A este servidor le llegan dos cables: {madre_red}."
+        },
+        "pdu_a": {
+          "nombre": "La PDU A",
+          "corto": "PDU A",
+          "que": "Una *PDU* es {pdu_que}: como un multicontacto, pero hecho para un rack, con contactos de servidor (C13 y C19) y un medidor de cuánta corriente pasa. Va de pie, en un lado de atrás, sin ocupar U.",
+          "dato": "Por ejemplo, la {pdu_modelo}.",
+          "ojo": "Hay dos PDU, la A y la B, cada una conectada a un circuito distinto. {ab}."
+        },
+        "pdu_b": {
+          "nombre": "La PDU B",
+          "corto": "PDU B",
+          "que": "La segunda PDU, del otro lado, con su propio cable a su propio circuito. La fuente 1 va a la A y la fuente 2 a la B: si se cae un circuito, o alguien desconecta una PDU, el servidor sigue prendido con la otra.",
+          "dato": "{redundancia}.",
+          "ojo": "Si las dos fuentes van a la misma PDU, la redundancia es de mentira: un solo circuito apaga las dos."
+        },
+        "circuitos": {
+          "nombre": "Los dos circuitos",
+          "corto": "Circuitos",
+          "que": "De donde viene la corriente de cada PDU: dos circuitos distintos del tablero, cada uno con su interruptor. En un centro de datos, cada uno viene de un camino propio (otro [[ups|UPS]], otro tablero).",
+          "dato": "{ab}."
+        },
+        "chasis": {
+          "nombre": "El chasis",
+          "corto": "Chasis",
+          "que": "La caja de acero del servidor. Este modelo se usa de pie, como torre, o acostado en un rack de 4U con sus rieles; acostado, la tarjeta madre queda horizontal y las GPUs paradas. Todo lo que se descompone más seguido (discos, ventiladores, fuentes) se cambia sin abrirlo ni apagarlo.",
+          "dato": "{chasis_modelo}: {chasis_tam}; {chasis_peso}. {chasis_ranuras}.",
+          "ojo": "Es {chasis_edad}. Acepta tarjetas {chasis_madre}: la de ASUS es EEB, del tamaño de una que Supermicro sí lista, pero que sus agujeros coincidan no está publicado."
+        },
+        "panel": {
+          "nombre": "El panel del frente",
+          "corto": "Panel",
+          "que": "Los botones y las luces del frente. En un rack se ven desde el pasillo: una luz roja dice, sin abrir nada, que algo se calentó o que falló una fuente.",
+          "dato": "{chasis_panel}.",
+          "ojo": "{chasis_panel_cable}."
+        },
+        "bahias": {
+          "nombre": "Las bahías hot-swap",
+          "corto": "Bahías",
+          "que": "Ocho charolas al frente para discos de 3.5 pulgadas. *Hot-swap* quiere decir {hotswap}: se jala la palanca roja, sale el disco dañado y entra el nuevo, con el servidor trabajando. Cada charola tiene sus luces: actividad y falla.",
+          "dato": "{chasis_bahias}.",
+          "ojo": "Aquí van vacías: los pesos del modelo viven en el disco NVMe de la tarjeta, como en la torre. Las bahías son para guardar datos (documentos, respaldos)."
+        },
+        "backplane": {
+          "nombre": "El backplane",
+          "corto": "Backplane",
+          "que": "Una tarjeta detrás de las bahías: cada disco se enchufa a ella al entrar, sin cables sueltos. Por eso un disco se puede cambiar desde el frente: el cable se queda conectado al backplane, no al disco.",
+          "dato": "{backplane_modelo}."
+        },
+        "madre": {
+          "nombre": "La tarjeta madre",
+          "corto": "Tarjeta madre",
+          "que": "La misma de la torre, acostada: en el rack queda horizontal, sobre sus postes, en el piso del chasis, con sus puertos hacia atrás. El CPU al centro, la RAM a sus lados y las GPUs paradas en sus ranuras.",
+          "dato": "{madre_modelo}, formato {madre_tam}. {madre_ranuras}.",
+          "ojo": "Con dos GPUs, {madre_8p}. Este chasis no tiene con qué: ver «Lo que no cuadra» abajo."
+        },
+        "cpu": {
+          "nombre": "El CPU",
+          "corto": "CPU",
+          "que": "El procesador: recibe las preguntas por la red, prepara el trabajo y se lo pasa a las GPUs. Aquí importa menos su velocidad que sus *carriles*: cada GPU necesita 16 carriles [[pcie|PCIe]] para hablar con él sin hacer fila.",
+          "dato": "{cpu_modelo}: {cpu_nucleos}, {cpu_w}, {cpu_carriles} carriles PCIe 5.0 y {cpu_canales}.",
+          "ojo": "Un CPU de escritorio solo tiene 24 carriles: con dos GPUs, cada una se queda con 8. Por eso esta torre usa un Threadripper PRO."
+        },
+        "disipador": {
+          "nombre": "El disipador de 4U",
+          "corto": "Disipador",
+          "que": "El de la torre medía más que un servidor de 4U entero. Este es más bajo y con dos ventiladores de 92 mm en fila: empujan el aire en la misma dirección que la pared de ventiladores, del frente hacia atrás.",
+          "dato": "{disipador_modelo}: {disipador_tam}. {disipador_ventiladores}.",
+          "ojo": "Noctua dice que sopla {disipador_orientacion}; en esta tarjeta y en la escena la orientación es aproximada."
+        },
+        "ram": {
+          "nombre": "La RAM",
+          "corto": "RAM",
+          "que": "La memoria de trabajo del CPU: ocho módulos, uno en cada canal, cuatro arriba y cuatro abajo del socket. Cada canal es un camino propio; con los ocho llenos, el CPU lee de los ocho a la vez.",
+          "dato": "8 × {ram_gb} ({ram_modelo}) = {ram_total}.",
+          "ojo": "RDIMM con ECC: módulos de servidor que corrigen errores. Los de una PC común no entran en esta tarjeta."
+        },
+        "gpu1": {
+          "nombre": "GPU 1",
+          "corto": "GPU 1",
+          "que": "La misma GPU de la torre, parada en su ranura. Su turbina toma aire de adentro del chasis y lo saca por su placa de atrás, que en el rack da al pasillo caliente. Sus {gpu_vram} guardan los pesos y la [[kv-cache|KV cache]].",
+          "dato": "{gpu_modelo}: {gpu_tam}, {gpu_w}. {gpu_enfriado}.",
+          "ojo": "{gpu_maxq_rack}."
+        },
+        "gpu2": {
+          "nombre": "GPU 2",
+          "corto": "GPU 2",
+          "que": "La segunda GPU, con dos ranuras de aire entre las dos, como en la torre. Recibe su energía por un adaptador desde la PDB del chasis.",
+          "dato": "{gpu_conector}.",
+          "ojo": "En los servidores se usa más la versión sin ventilador ([[tarjeta-pasiva|tarjeta pasiva]]): {gpu_server}. Esa depende por completo de la pared de ventiladores."
+        },
+        "disco": {
+          "nombre": "El disco NVMe",
+          "corto": "Disco NVMe",
+          "que": "Un disco del tamaño de un chicle, atornillado en una ranura M.2 debajo del disipador grande. De aquí se cargan los pesos del modelo a las GPUs cada vez que arranca.",
+          "dato": "{disco_modelo}, {disco_lectura} de lectura. {madre_m2}."
+        },
+        "bmc": {
+          "nombre": "El BMC",
+          "corto": "BMC",
+          "que": "En un rack es indispensable: nadie va a estar frente al servidor. {ipmi}. Desde otra computadora se ve su temperatura, sus ventiladores y sus fuentes, se prende o se apaga, y se ve su pantalla. Ver [[bmc]].",
+          "dato": "{madre_bmc}: {madre_ipmi}. {redfish}.",
+          "ojo": "Funciona con los {fuente_5vsb} de espera de cada fuente: mientras el servidor esté conectado, el BMC responde aunque esté apagado."
+        },
+        "io": {
+          "nombre": "Los puertos de atrás",
+          "corto": "Puertos de atrás",
+          "que": "Lo que sale por la trasera, al pasillo caliente: USB, video del BMC y tres puertos de red. Los dos de 10 Gb llevan las preguntas; el de 1 Gb es solo para administrar el equipo.",
+          "dato": "{madre_red}."
+        },
+        "fuente1": {
+          "nombre": "La fuente 1",
+          "corto": "Fuente 1",
+          "que": "Una de las dos fuentes, cada una del tamaño de un libro delgado. Se meten por atrás hasta que se enchufan solas a la PDB, y se sacan jalando la palanca verde: son hot-swap. Las dos trabajan a la vez, cada una con la mitad de la carga.",
+          "dato": "{fuente_modelo}: {fuente_w} a {tension_alta}, pero solo {fuente_w_baja} a {tension_baja}. {fuente_tam}; entrada {fuente_entrada}.",
+          "ojo": "{fuente_redundancia}. Con todo a fondo este servidor pide unos {suma_w} W: a 127 V, una sola fuente no alcanza."
+        },
+        "fuente2": {
+          "nombre": "La fuente 2",
+          "corto": "Fuente 2",
+          "que": "La fuente de respaldo. A esto se le llama *1+1* ([[fuente-redundante|fuentes redundantes]]): una hace falta y la otra sobra, para que si una se descompone el servidor ni se entere. Por eso cada una va a una PDU distinta.",
+          "dato": "{redundancia}.",
+          "ojo": "Una fuente aguanta {fuente_holdup} sin corriente: el cambio de una a otra tiene que pasar dentro de ese tiempo, y por eso las dos trabajan siempre, no una esperando."
+        },
+        "pdb": {
+          "nombre": "La tarjeta de distribución (PDB)",
+          "corto": "PDB",
+          "que": "Las dos fuentes no tienen cables: se enchufan a esta tarjeta, que junta su energía y la reparte. De ella salen, fijos, los cables a la tarjeta madre, a las GPUs y al backplane. Es como el tablero de una casa con dos acometidas.",
+          "dato": "{pdb_modelo}: {pdb_salidas}.",
+          "ojo": "No trae 12V-2x6 (es de antes de que existiera) y sus cuatro de 8 pines para GPU no alcanzan: ver «Lo que no cuadra»."
+        },
+        "ventiladores": {
+          "nombre": "La pared de ventiladores",
+          "corto": "Ventiladores",
+          "que": "Cuatro ventiladores en fila, a la mitad del chasis, que jalan aire frío por el frente (por entre los discos) y lo empujan hacia atrás, sobre la tarjeta y las GPUs. Cada uno sale hacia arriba, sin herramientas, con el servidor prendido.",
+          "dato": "{chasis_ventiladores}; {chasis_ventiladores_tam}; {chasis_ventiladores_rpm}.",
+          "ojo": "Todo el rack respira igual: {pasillos}. Por eso un servidor nunca se monta al revés. Ver [[pasillo-caliente]]."
+        },
+        "ventiladores_atras": {
+          "nombre": "Los ventiladores de atrás",
+          "corto": "Ventiladores de atrás",
+          "que": "Dos ventiladores más en la trasera, que sacan el aire caliente al pasillo caliente.",
+          "dato": "{chasis_atras_pasivas}.",
+          "ojo": "La tarjeta solo tiene 5 conectores para el chasis ({madre_ventiladores}) y aquí hay 6 ventiladores: los dos de atrás van juntos a uno, con un cable en Y."
+        }
+      },
+      "cables": {
+        "atx24": {
+          "nombre": "El ATX de 24 pines",
+          "corto": "ATX 24 pines",
+          "que": "El cable principal de la tarjeta madre. Además de energía (12, 5 y 3.3 V) lleva dos señales: PS_ON, que la tarjeta pone a tierra para prender la fuente, y PWR_OK, con la que la fuente avisa que sus voltajes ya están estables. Aquí sale de la PDB, no de una fuente.",
+          "ojo": "El 5 V de espera (morado) siempre está vivo, aun apagada: por eso el botón funciona y el BMC responde con la torre apagada."
+        },
+        "eps1": {
+          "nombre": "EPS de 8 pines (CPU 1)",
+          "corto": "EPS CPU 1",
+          "que": "Energía de 12 V para los reguladores del CPU: cuatro hilos de 12 V y cuatro de tierra. Esta tarjeta pide dos, porque el CPU puede jalar {cpu_w}.",
+          "ojo": "Se parece al PCIe de 8 pines, pero no son iguales: {conector_eps_pcie}. Forzarlo puede quemar algo."
+        },
+        "eps2": {
+          "nombre": "EPS de 8 pines (CPU 2)",
+          "corto": "EPS CPU 2",
+          "que": "El segundo EPS del CPU: la PDB trae justo dos.",
+          "ojo": "Con estos dos se acaban las salidas de 8 pines para el CPU."
+        },
+        "gpu1_12v": {
+          "nombre": "Adaptador 12V-2x6 de la GPU 1",
+          "corto": "12V-2x6 GPU 1",
+          "que": "La GPU pide un 12V-2x6 y la PDB no lo tiene: un adaptador junta dos de sus salidas de 8 pines para GPU en un solo conector de 16 pines. Seis hilos de 12 V, seis de tierra y los de aviso.",
+          "ojo": "{conector_12v2x6}. Qué nivel de aviso le da a la GPU un adaptador así no está publicado para esta tarjeta."
+        },
+        "gpu2_12v": {
+          "nombre": "Adaptador 12V-2x6 de la GPU 2",
+          "corto": "12V-2x6 GPU 2",
+          "que": "El de la segunda GPU, con las otras dos salidas de 8 pines para GPU de la PDB. Con estos dos adaptadores se acaban.",
+          "ojo": "Los dos PCIE_8P_PWR de la tarjeta madre se quedan sin cable: ver «Lo que no cuadra»."
+        },
+        "bp_corriente": {
+          "nombre": "La corriente del backplane",
+          "corto": "Corriente backplane",
+          "que": "Dos cables de 4 pines de la PDB al backplane: 12 V para los motores de los discos y 5 V para su electrónica. Llegan a la tarjeta, no a cada disco: por eso los discos se cambian sin tocar cables."
+        },
+        "cpu_fan": {
+          "nombre": "Ventiladores del disipador",
+          "corto": "CPU_FAN",
+          "que": "Los dos ventiladores del disipador, con un cable en Y, a CPU_FAN. Cuatro hilos: tierra, 12 V, el que cuenta vueltas y el de velocidad.",
+          "ojo": "Si no está conectado, la tarjeta avisa al arrancar: es lo que vigila que el CPU no se queme."
+        },
+        "cha_fan": {
+          "nombre": "La pared de ventiladores",
+          "corto": "CHA_FAN 1–4",
+          "que": "Cada ventilador de la pared a un conector CHA_FAN de la tarjeta (el BMC los lee y los acelera). {conector_ventilador}.",
+          "ojo": "En los servidores el BMC vigila las vueltas de cada uno: si uno se para, lo marca en rojo y avisa (aproximado: dónde conecta Supermicro sus ventiladores está en el manual del chasis, que no se pudo leer)."
+        },
+        "cha_fan_atras": {
+          "nombre": "Los ventiladores de atrás",
+          "corto": "CHA_FAN 5",
+          "que": "Los dos ventiladores de atrás, con un cable en Y, al quinto CHA_FAN de la tarjeta.",
+          "ojo": "Con un cable en Y la tarjeta solo cuenta las vueltas de uno: si el otro se para, no se entera."
+        },
+        "f_panel": {
+          "nombre": "Botones y luces del frente",
+          "corto": "Panel frontal",
+          "que": "Del panel del frente, por el piso del chasis, hasta F_PANEL. El botón no corta la corriente: solo le avisa a la tarjeta.",
+          "ojo": "{chasis_panel_cable}."
+        },
+        "corriente_a": {
+          "nombre": "Corriente de la fuente 1 (A)",
+          "corto": "Corriente A",
+          "que": "De la fuente 1 a la PDU A. La fuente tiene una entrada C14 y la PDU contactos C13: el cable es «C13 a C14». {iec_c13}.",
+          "ojo": "Cada cable a una PDU distinta. {ab}."
+        },
+        "corriente_b": {
+          "nombre": "Corriente de la fuente 2 (B)",
+          "corto": "Corriente B",
+          "que": "De la fuente 2 a la PDU B, del otro lado del rack.",
+          "ojo": "Al sacar el servidor sobre sus rieles, estos cables se sueltan (o los sostiene un brazo para cables)."
+        },
+        "entrada_a": {
+          "nombre": "La entrada de la PDU A",
+          "corto": "Entrada A",
+          "que": "El cable grueso de la PDU A a su circuito. Una PDU de rack típica va a la tensión alta ({pdu_modelo}): con ella cada fuente da sus {fuente_w}.",
+          "ojo": "{ab}."
+        },
+        "entrada_b": {
+          "nombre": "La entrada de la PDU B",
+          "corto": "Entrada B",
+          "que": "El de la PDU B, a otro circuito. Si los dos circuitos salen del mismo interruptor, otra vez la redundancia es de mentira."
+        },
+        "red10g": {
+          "nombre": "La red de 10 Gb",
+          "corto": "Red 10 Gb",
+          "que": "Por aquí llegan las preguntas y salen las respuestas. Un modelo genera texto muy despacio comparado con 10 Gb/s, así que la red casi nunca es el cuello de botella; sí lo es al copiar modelos de cientos de GB. En el rack, el cable sube por atrás hasta el switch."
+        },
+        "red_bmc": {
+          "nombre": "La red del BMC",
+          "corto": "Red del BMC",
+          "que": "Un cable aparte para el BMC. En un centro de datos va a una red de administración separada: si la red de trabajo falla, todavía se puede entrar al servidor por aquí."
+        }
+      },
+      "hilos": {
+        "v12": "12 V",
+        "gnd": "tierra",
+        "v5": "5 V",
+        "v33": "3.3 V",
+        "v5sb": "5 V de espera",
+        "pson": "PS_ON (prender)",
+        "pwrok": "PWR_OK (listo)",
+        "n12": "−12 V",
+        "nc": "sin hilo",
+        "sen": "aviso",
+        "dat": "datos",
+        "tach": "cuenta vueltas",
+        "pwm": "velocidad (PWM)",
+        "sw": "botón",
+        "led": "luz"
+      },
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Con todo a fondo: unos **{suma_w} W**. Una sola fuente da {fuente_w} a {tension_alta} (queda al {carga_una} %), pero solo {fuente_w_baja} a {tension_baja} (le pedirían el {carga_fuente_w_baja} %).",
+        "intro": "La suma de lo que pide cada pieza con todo a fondo. Las GPUs y el CPU son las cifras oficiales; lo demás es estimado y lo dice.",
+        "cierre": "La cuenta que importa en un servidor redundante no es contra las dos fuentes, sino contra **una**: si una falla, la otra tiene que poder sola. A {tension_alta} sobra; a {tension_baja} cada fuente da la mitad y no alcanza. Por eso los racks se conectan a la tensión alta, la de las PDU de rack.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma con todo a fondo",
+        "notas": {
+          "estimado": "(estimado)"
+        },
+        "filas": {
+          "gpus": "Las dos GPUs",
+          "cpu": "El CPU",
+          "ram": "La RAM (8 módulos)",
+          "madre": "Tarjeta madre, BMC y red",
+          "disco": "El disco NVMe",
+          "ventiladores": "6 ventiladores del chasis",
+          "disipador": "2 ventiladores del disipador"
+        }
+      },
+      "avisos": {
+        "titulo": "Lo que no cuadra",
+        "intro": "Armar un servidor de rack con piezas sueltas tiene trampas que una torre no tiene. Con estas piezas, dos cosas no cuadran, y por eso muchas empresas compran el servidor ya armado por la marca:",
+        "lista": [
+          "**A 127 V no hay redundancia.** Cada fuente da {fuente_w_baja} a {tension_baja} y el servidor pide unos {suma_w} W: las dos juntas sí pueden, pero si una falla, la otra no aguanta sola. A {tension_alta} cada una da {fuente_w} y sí.",
+          "**Faltan conectores.** La PDB viene con el chasis ({chasis_edad}): {pdb_salidas}. Los dos EPS del CPU usan sus dos salidas de CPU y los dos adaptadores de las GPUs usan sus cuatro de 8 pines; los dos PCIE_8P_PWR de la tarjeta se quedan sin cable, y con dos GPUs {madre_8p}.",
+          "**Lo que no se pudo revisar:** el manual del chasis (que los agujeros de la ASUS coincidan, dónde se conectan sus ventiladores y su panel) y qué nivel de aviso le da a la GPU un adaptador de dos 8 pines. La página lo marca como aproximado donde toca."
+        ]
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Quita la tapa para ver por dentro, saca el servidor sobre sus rieles, mira «Atrás» para ver sus dos fuentes y sus cables a las dos PDU, o despiézalo."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "La lista de lo que lleva este servidor y su rack, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender, no una recomendación de compra.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable, de dónde a dónde va y qué lleva cada hilo. Dónde va cada pieza dentro del chasis es aproximado: el manual del chasis no se pudo leer.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Después, **ármalo**: rieles, chasis, tarjeta, GPUs, fuentes y cada cable, con fallas reales (una sola fuente conectada, las dos a la misma PDU, un ventilador fuera y el aviso del BMC, una GPU pasiva sin su aire) y el encendido desde el BMC."
       },
       "real": {
         "titulo": "La pieza real",
