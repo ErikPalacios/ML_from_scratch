@@ -133,6 +133,16 @@ if (hayWebgl()) iniciar3D(); else window.__torre3dError = 'sin WebGL';
 // El estado vive en armado.js (igual que en las pruebas); aquí solo se pinta: la tarjeta del paso en el panel de abajo,
 // la lista de pasos a la derecha y la escena (torre.armado). Se recuerda en el navegador para seguir después.
 const AR = D.armado;
+// el motor que necesita el encendido de un equipo («Conéctalo»: motor/electrico.mjs, las cuentas del banco eléctrico)
+const MOTOR = AR && AR.motor ? await import(`./motor/${AR.motor}.mjs`) : null;
+// cuántos pasos hacen falta y en cuál vamos: un paso que depende de otro que aún no se decide cuenta como si ese otro
+// quedara bien (en «Conéctalo», antes de escoger 220 V, los del electricista ya cuentan)
+function supuesto(p) {
+  if (!p.si) return true;
+  const dep = AR.pasos.find((q) => q.id === p.si.paso);
+  const v = est.hecho[p.si.paso] ?? (dep && dep.opciones ? dep.opciones[0] : 'ok');
+  return [].concat(p.si.valor).includes(v) && (!dep || supuesto(dep));
+}
 const caja = $('[data-armar]'), listaPasos = $('[data-pasos]');
 let modo = 'recorrer', est = nuevoArmado(), mensaje = null, resultado = null, timers = [];
 if (AR) {
@@ -153,15 +163,17 @@ function pintarLista() {
   if (!listaPasos) return;
   const i = pendiente(est, AR.pasos);
   $$('[data-paso]', listaPasos).forEach((li, k) => {
-    const v = est.hecho[li.dataset.paso], p = AR.pasos[k];
-    li.className = v === undefined ? (k === i ? 'is-actual' : necesario(est, p) ? '' : 'is-omitido') : (v === (p.opciones ? p.opciones[0] : 'ok') ? 'is-hecho' : 'is-falla');
+    const p = AR.pasos[k], v = necesario(est, p) ? est.hecho[li.dataset.paso] : undefined;
+    // (los pasos de otro camino, como los del electricista si se enchufa a la pared, ni se listan)
+    li.hidden = !!(p.si && p.si.ocultar && !supuesto(p));
+    li.className = v === undefined ? (k === i ? 'is-actual' : supuesto(p) ? '' : 'is-omitido') : (v === (p.opciones ? p.opciones[0] : 'ok') ? 'is-hecho' : 'is-falla');
     if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
   });
 }
 function pintarArmado() {
   if (!AR) return;
   pintarLista();
-  const total = AR.pasos.length, i = pendiente(est, AR.pasos);
+  const i = pendiente(est, AR.pasos), cuentan = AR.pasos.filter(supuesto), total = cuentan.length, n = i === -1 ? total : cuentan.indexOf(AR.pasos[i]);
   const nav = `<p class="armar__nav">${boton('atras', X.botones.atras, { clase: 'btn--chico', extra: Object.keys(est.hecho).length ? '' : ' disabled' })}${i === -1 ? '' : boton('todo', X.botones.todo, { clase: 'btn--chico' })}${boton('reiniciar', X.botones.reiniciar, { clase: 'btn--chico' })}</p>`;
   if (resultado) { caja.innerHTML = htmlResultado() + nav; return; }
   if (i === -1) {
@@ -174,14 +186,19 @@ function pintarArmado() {
     : boton('hacer', p.cable ? X.botones.cable : X.botones.pieza, { clase: 'btn--primario' });
   const fallas = [...(p.intentos || []).map((it) => boton(`intento:${it}`, X.intentos[it].boton, { clase: 'btn--falla' })),
     ...(p.saltar ? [boton('saltar', X.saltar, { clase: 'btn--falla' })] : []), ...(p.medio ? [boton('medio', X.medio, { clase: 'btn--falla' })] : [])].join('');
-  caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', i + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * i) / total)}%"></i></div>
+  caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', n + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * n) / total)}%"></i></div>
 ${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' && X.ram_letras ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}
 <p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${X.fuentes[p.id] || ''}${nav}`;
 }
 // qué paso arregla cada falla (de content/equipos/<equipo>.json, «armado.fallas»)
 const FALLA_DE = (AR && AR.fallas) || {};
 // los porcentajes que dependen de cómo quedó armado (la carga de una fuente sola) se ponen al encender
-const conCifras = (s, r) => (r.carga && s ? s.replace(/%una/g, r.carga.una).replace(/%cada/g, r.carga.cada).replace(/%pide/g, r.carga.pide.toLocaleString('en-US')) : s);
+// («Conéctalo» trae las suyas en r.cifras: los amperes de cada circuito en cada carga, cuándo se bota el breaker…)
+const conCifras = (s, r) => {
+  if (!s) return s;
+  const C = { ...(r.carga ? { una: r.carga.una, cada: r.carga.cada, pide: r.carga.pide.toLocaleString('en-US') } : {}), ...(r.cifras || {}) };
+  return s.replace(/%([a-z][a-z_0-9]*)/g, (m, k) => (k in C ? C[k] : m));
+};
 function htmlResultado() {
   const r = resultado.r, E = X.encendido, n = resultado.visto;
   const fases = r.fases.slice(0, n).map((f) => `<li>${conCifras(E.fases[f], r)}</li>`).join('');
@@ -192,11 +209,11 @@ function htmlResultado() {
     cuerpo += r.alto.map((a) => tarjeta(a, E.alto[a])).join('');
     if (r.alto.length) cuerpo += `<p class="armar__nota">${E.codigo_alto}</p>`;
     cuerpo += r.avisos.map((a) => tarjeta(a, E.avisos[a])).join('');
-    if (r.arranca && !r.avisos.length) cuerpo += `<p class="armar__bien">${E.todo_bien}</p>`;
+    if (r.arranca && !r.avisos.length && !r.alto.length) cuerpo += `<p class="armar__bien">${conCifras(E.todo_bien, r)}</p>`;
   }
   // la pantalla (o la página del BMC): lo que se detuvo, o que arrancó y lo que avisa
   const extra = fin ? r.avisos.map((a) => E.avisos[a].pantalla).filter(Boolean) : [];
-  const pantalla = !r.corriente ? '' : fin && r.alto.length ? r.alto.map((a) => E.alto[a].pantalla).join('\n\n') : fin && r.arranca ? [E.pantalla_ok, ...extra].join('\n') : '…';
+  const pantalla = conCifras(!r.corriente ? '' : fin && r.alto.length ? [...r.alto.map((a) => E.alto[a].pantalla), ...(r.cifras ? extra : [])].join('\n\n') : fin && r.arranca ? [E.pantalla_ok, ...extra].join('\n') : '…', r);
   const pant = r.corriente ? `<div class="armar__pantalla"><span class="armar__pl">${E.pantalla}</span><pre>${pantalla}</pre></div>` : '';
   if (!fin) return `<p class="armar__t">${E.titulo}</p><ol class="armar__fases">${fases}</ol>${pant}`;
   // al terminar: primero lo que pasó, luego cómo arrancó (plegado)
@@ -206,7 +223,7 @@ function htmlResultado() {
 }
 function encenderla() {
   pararTimers();
-  const r = ENCENDER[D.escena](est, AR.pasos, { num: AR.num, post: (AR.post || []).map((q) => q.id) });
+  const r = ENCENDER[D.escena](est, AR.pasos, { num: AR.num, post: (AR.post || []).map((q) => q.id), motor: MOTOR });
   resultado = { r, visto: 0, fin: false };
   mensaje = null;
   torre && torre.encendida(null);
@@ -220,6 +237,7 @@ function encenderla() {
       resultado.visto = k + 1;
       if ((f === 'pson' || f === 'luz') && torre) torre.encendida({ giran: r.giran });          // (la Jetson se prende sola: «luz»)
       if (f.startsWith('prueba_') && torre) torre.encendida({ giran: giranFin });
+      else if (r.porFase && r.porFase[f] && torre) torre.encendida({ giran: r.porFase[f] });          // («Conéctalo»: los amperes de cada fase)
       if (f === 'post' && torre) codigos.forEach((c, j) => timers.push(setTimeout(() => torre.codigo(c), quieto ? 0 : j * 420)));
       if (k === r.fases.length - 1) {
         const tFin = quieto ? 0 : f === 'post' ? codigos.length * 420 + 200 : 400;

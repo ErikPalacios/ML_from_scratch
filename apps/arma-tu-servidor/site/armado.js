@@ -11,11 +11,12 @@
 //   una opción de «opciones» (la primera es la buena: '8' módulos de RAM, la fuente de '1600' W…).
 // Los «intentos» (un EPS donde va un PCIe, o al revés) no cambian el estado: no entran, y el paso sigue pendiente.
 // Un paso con «si» ({ paso, valor }) solo hace falta si ese otro paso quedó con ese valor (el cable de los
-// ventiladores de atrás, si se pusieron); si no, se brinca solo.
+// ventiladores de atrás, si se pusieron); si no, se brinca solo. «valor» puede ser una lista (en «Conéctalo», los
+// pasos del electricista hacen falta a 220 o a 127 V, pero no si el servidor se enchufa al contacto de pared).
 
 export function nuevoArmado() { return { hecho: {} }; }
 
-export const necesario = (est, p) => !p.si || est.hecho[p.si.paso] === p.si.valor;
+export const necesario = (est, p) => !p.si || [].concat(p.si.valor).includes(est.hecho[p.si.paso]);
 export const pendiente = (est, pasos) => pasos.findIndex((p) => !(p.id in est.hecho) && necesario(est, p));
 export const listo = (est, pasos) => pendiente(est, pasos) === -1;
 
@@ -56,7 +57,8 @@ export function arreglar(est, pasos, id) {
 export function vistaDe(est, pasos) {
   const piezas = {}, cables = {};
   for (const p of pasos) {
-    const v = est.hecho[p.id];
+    // (un paso que ya no hace falta no se ve, aunque se haya hecho antes de cambiar de camino)
+    const v = necesario(est, p) ? est.hecho[p.id] : undefined;
     if (p.cable) cables[p.cable] = v === undefined ? 'no' : v === 'sin' ? 'no' : v === 'medio' ? 'medio' : 'si';
     else piezas[p.id] = v === undefined ? 'no' : v;
   }
@@ -190,4 +192,117 @@ export function encenderJetson(est, pasos) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson };
+// ---------------------------------------------------------------- «Conéctalo»: el banco eléctrico de «Enchúfalo», armado
+// Cómo quedó conectado (qué breaker, qué circuitos, a qué PDU y a qué contacto va cada fuente) se vuelve una instalación
+// de motor/electrico.mjs, y con ella se cuenta lo que pasa al encenderlo: los amperes de cada circuito en reposo, en
+// oficina y en el pico, si se bota un breaker (y cuándo, según su curva), y la prueba de la redundancia (se cae el
+// circuito A). Ningún número propio: los de num.D salen de los hechos de enchufalo.json (datosEnchufar); las cuentas,
+// de motor/electrico.mjs, que llega como «motor» (en el navegador lo carga equipo.js; en las pruebas, prueba.mjs).
+// num: { D, gpus, multi_a, nombres: { a, b, pared }, linea: '%n: %a A (%p %)' }
+export function instalacionDe(est, D) {
+  const v = (id) => est.hecho[id];
+  const camino = v('breaker_a');
+  if (camino === 'pared') {
+    const I = D.instalaciones.pared;
+    return { camino, v: I.v, circuitos: I.circuitos, fuentes: [I.circuitos[0].id, v('pared_2') === 'sin' ? null : I.circuitos[0].id], multi: v('pared_1') === 'multi' };
+  }
+  const I = D.instalaciones[camino === '127' ? 'ab127' : 'ab220'];
+  const [A, B] = I.circuitos;
+  // con el contacto B colgado del breaker A hay un solo circuito: todo lo de B pasa por A
+  const mismo = v('breaker_b') === 'mismo';
+  const circuitos = mismo ? [A] : [A, B];
+  const deB = mismo ? A.id : B.id;
+  const segunda = camino === '127' ? v('directo_2') : v('corriente_2');
+  // a 220 V la fuente 2 va a la PDU B (en el contacto B) o, por error, a la PDU A; y la PDU B, a su contacto
+  const f2 = segunda === 'sin' ? null : segunda === 'a' ? A.id : deB;
+  return { camino, v: I.v, circuitos, fuentes: [A.id, f2], mismo, awg14: v('circuito_a') === '14' };
+}
+const fmtN = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tiempoTx = (s) => (s < 1 ? null : s < 90 ? `${fmtN(s)} s` : s < 5400 ? `${fmtN(s / 60, s < 600 ? 1 : 0)} min` : `${fmtN(s / 3600, 1)} h`);
+export function encenderEnchufalo(est, pasos, { num, motor }) {
+  const { D, gpus, nombres, linea } = num;
+  const r = { listo: listo(est, pasos), corriente: false, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, porFase: {}, cifras: {}, prueba: null, botado: null };
+  if (!est.hecho.breaker_a) { r.fases.push('sin_corriente'); return r; }
+  const I = instalacionDe(est, D);
+  const D2 = { ...D, instalaciones: { armado: { v: I.v, circuitos: I.circuitos, fuentes: I.fuentes } } };
+  const base = { instalacion: 'armado', gpus };
+  r.corriente = true;
+  r.camino = I.camino;
+  // lo que marca cada circuito en una carga: «A: 4.3 A (21 %) · B: …», y lo que la escena necesita para pintarlo
+  const lineaDe = (c) => linea.replace('%n', nombres[c.id]).replace('%a', fmtN(c.amp, 1)).replace('%p', fmtN(c.pct));
+  const escena = (x, extra = {}) => ({ luz: true, prendido: x.prendido, camino: I.camino, multi: !!I.multi,
+    circuitos: Object.fromEntries(x.circuitos.map((c) => [c.id, { vivo: c.vivo, amp: c.amp, pct: c.pct }])), fuentes: x.fuentes.map((f) => ({ luz: f.luz, w: f.w > 0 })), ...extra });
+  r.fases.push(I.camino === 'pared' ? 'pared_ya' : 'breakers', 'luz');
+  r.giran = escena(motor.conectar(D2, { ...base, carga: 'reposo', apagado: true }));
+  r.porFase.luz = r.giran;
+  // el servidor se enciende y trabaja: reposo, oficina y el pico
+  let ultimo = null;
+  for (const carga of ['reposo', 'oficina', 'pico']) {
+    const x = motor.conectar(D2, { ...base, carga });
+    r.cifras[`w_${carga}`] = fmtN(x.P);
+    r.cifras[`lin_${carga}`] = x.circuitos.map(lineaDe).join(' · ');
+    ultimo = x;
+    // una fuente sola a 127 V no da lo que pide el pico: su protección la corta y el servidor se apaga
+    if (!x.prendido) {
+      const sola = x.fuentes.find((f) => f.luz);
+      r.cifras.corta_pct = sola ? fmtN(sola.pide) : '';
+      r.cifras.cap = fmtN(x.cap);
+      r.fases.push('fuente_corta');
+      r.porFase.fuente_corta = escena(x);
+      r.giranFin = escena(x);
+      r.alto.push('sobrecarga');
+      break;
+    }
+    r.fases.push(carga);
+    r.porFase[carga] = escena(x);
+  }
+  r.arranca = true;
+  const pico = ultimo;
+  // el multicontacto: lo que el servidor le pide en el pico (todo pasa por él) contra lo que aguanta
+  if (I.multi) { const a = pico.P / (I.v * D.fp); r.cifras.multi_a = fmtN(a, 1); r.cifras.multi_pct = fmtN((100 * a) / num.multi_a); r.avisos.push('multi'); }
+  if (!pico.prendido) {
+    if (I.fuentes[1] === null) r.avisos.push('una_fuente');
+    return r;
+  }
+  // ¿se bota algo en el pico? el que tarda menos según su curva (el medio de la banda, como el banco)
+  const sobre = pico.circuitos.filter((c) => c.vivo && c.veces > 1).map((c) => ({ c, t: motor.tiempoDisparo(D2, c.veces, c.curva) })).filter((x) => Number.isFinite(x.t.medio)).sort((a, b) => a.t.medio - b.t.medio)[0];
+  if (sobre) {
+    const { c, t } = sobre;
+    r.botado = c.id;
+    r.cifras.bota_n = nombres[c.id];
+    r.cifras.bota_pct = fmtN(c.pct);
+    r.cifras.bota_t = tiempoTx(t.medio) || '';
+    r.cifras.bota_min = tiempoTx(t.min) || '';
+    r.cifras.bota_max = Number.isFinite(t.max) ? tiempoTx(t.max) || '' : '';
+    r.fases.push(t.instantaneo ? 'se_bota_ya' : 'se_bota');
+    const despues = motor.conectar(D2, { ...base, carga: 'pico', caidos: { [c.id]: true } });
+    r.porFase[r.fases[r.fases.length - 1]] = escena(despues, { botado: c.id });
+    r.giranFin = escena(despues, { botado: c.id });
+    if (!despues.prendido) r.fases.push('apagado');
+    r.alto.push(I.camino === 'pared' ? 'pared' : 'se_bota');
+  }
+  // los avisos de cómo quedó (cada uno con su «Arréglalo»)
+  if (I.awg14) r.avisos.push('awg14');
+  if (I.fuentes[1] === null) r.avisos.push('una_fuente');
+  if (I.camino !== 'pared' && I.mismo) r.avisos.push('mismo_circuito');
+  else if (I.camino === '220' && est.hecho.corriente_2 === 'a') r.avisos.push('misma_pdu');
+  // la prueba de la redundancia: con el servidor a fondo y las dos fuentes conectadas, se cae el circuito A
+  if (!sobre && I.camino !== 'pared' && I.fuentes[1] !== null) {
+    const caido = motor.conectar(D2, { ...base, carga: 'pico', caidos: { [I.circuitos[0].id]: true } });
+    const sola = caido.fuentes.find((f) => f.luz);
+    r.prueba = caido.prendido ? 'ok' : sola ? 'baja' : 'misma';
+    r.cifras.sola_pct = sola ? fmtN(sola.pide) : '';
+    r.cifras.sola_w = fmtN(pico.P);
+    r.cifras.cap = fmtN(pico.cap);
+    r.cifras.cada_pct = fmtN(pico.fuentes[0].pct);
+    r.cifras.lin_prueba = caido.circuitos.map((c) => (c.vivo ? lineaDe(c) : `${nombres[c.id]}: —`)).join(' · ');
+    r.fases.push('prueba', `prueba_${r.prueba}`);
+    r.porFase[`prueba_${r.prueba}`] = escena(caido, { caido: I.circuitos[0].id });
+    r.giranFin = escena(caido, { caido: I.circuitos[0].id });
+    if (r.prueba === 'baja') r.avisos.push('v127');
+  }
+  if (!r.giranFin) r.giranFin = r.porFase.pico;
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo };

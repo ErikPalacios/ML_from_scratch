@@ -619,6 +619,64 @@
       "valor": "se tiene que botar en menos de 2 minutos (breakers de 30 A o menos)",
       "fuente": "https://www.optifuse.com/blog/ul-circuit-breakers/",
       "nota": "Fuente secundaria; otro resumen dice 3 minutos para los de 30 A."
+    },
+    {
+      "id": "nema_distintas",
+      "dato": "Clavijas NEMA",
+      "valor": "cada combinación de voltaje y corriente tiene sus hojas (ancho, forma y orientación): no se intercambian. Las de seguro tienen hojas curvas; las de siempre, planas",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector",
+      "nota": "«Different combinations of contact blade widths, shapes, orientations, and dimensions create non-interchangeable connectors that are unique for each combination of voltage, electric current carrying capacity…»; «Locking connectors use curved blades.» Que una 5-15P o una L6-30P no entran en un L6-20R se sigue de esta regla (son otras combinaciones); la página no da esos dos pares por nombre. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nom_210_21_b1",
+      "dato": "NOM-001-SEDE-2012, 210-21(b)(1)",
+      "valor": "«Un contacto sencillo instalado en un circuito derivado individual, debe tener una capacidad nominal no menor que la de dicho circuito»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "nom_240_15",
+      "dato": "NOM-001-SEDE-2012, 240-15(b)",
+      "valor": "«Los interruptores automáticos deben abrir todos los conductores de fase de los circuitos, tanto manual como automáticamente»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Tiene excepciones con breakers de un polo con las manijas unidas; aquí se usa el de dos polos, el QO220. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nom_400_7",
+      "dato": "NOM-001-SEDE-2012, 400-7",
+      "valor": "un cordón flexible sirve para la «conexión de equipos de utilización para facilitar su intercambio frecuente», y se energiza desde un contacto",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280611",
+      "nota": "La NOM se publicó en varias notas del DOF; el artículo 400 está en la tercera sección. Revisado el 2026-12-03."
+    },
+    {
+      "id": "nom_400_8",
+      "dato": "NOM-001-SEDE-2012, 400-8",
+      "valor": "los cordones flexibles no se deben usar «como sustitutos del alambrado fijo de una estructura»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280611",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "multi_modelo",
+      "dato": "Multicontacto doméstico",
+      "valor": "Volteck MUL-660 de Truper: 6 contactos, supresor de picos de 600 J, cable 14 AWG de 90 cm, 125 V, NOM-003-SCFI",
+      "fuente": "https://www.truper.com/ficha_tecnica_pdf/views/ficha-print.php?id=9061",
+      "nota": "Ficha técnica del código 47185. Un ejemplo de los que se venden en México. Revisado el 2026-12-03."
+    },
+    {
+      "id": "multi_a",
+      "dato": "Corriente del multicontacto",
+      "valor": "15",
+      "unidad": "A",
+      "fuente": "https://www.truper.com/ficha_tecnica_pdf/views/ficha-print.php?id=9061",
+      "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "multi_w",
+      "dato": "Carga máxima del multicontacto",
+      "valor": "1,875",
+      "unidad": "W",
+      "fuente": "https://www.truper.com/ficha_tecnica_pdf/views/ficha-print.php?id=9061",
+      "nota": "Revisado el 2026-12-03."
     }
   ],
   "piezas": [
@@ -1090,6 +1148,15 @@
         44,
         160
       ]
+    },
+    "multicontacto": {
+      "nota": "Aproximado: solo se dibuja cuando se arma mal. Las 6 salidas son las del MUL-660.",
+      "largo": 300,
+      "ancho": 56,
+      "alto": 42,
+      "salidas": 6,
+      "dx": 180,
+      "dz": 150
     }
   },
   "enchufar": {
@@ -1206,5 +1273,340 @@
       "breaker": "breaker_pared",
       "v": "volt_contacto"
     }
+  },
+  "armado": {
+    "nota": "«Conéctalo» (fase B de «Enchúfalo»): conectar el banco eléctrico en el orden real, del tablero al servidor. El primer paso escoge el camino: dos circuitos dedicados a 220 V (el bueno) o a 127 V, o el contacto de pared sin electricista. Al encenderlo cuenta con motor/electrico.mjs (los mismos números del banco) en reposo, oficina y pico, con las Server Edition; luego tumba el circuito A. Revisado el 2026-12-03.",
+    "motor": "electrico",
+    "multi_a": "multi_a",
+    "ya_estan": [
+      "circuito_pared",
+      "otros_cable"
+    ],
+    "pasos": [
+      {
+        "id": "breaker_a",
+        "pieza": "breaker_a",
+        "opciones": [
+          "220",
+          "127",
+          "pared"
+        ],
+        "hechos": [
+          "nom_individual",
+          "breaker_ab",
+          "qo_mexico",
+          "volt_fases",
+          "volt_contacto",
+          "nom_240_15"
+        ]
+      },
+      {
+        "id": "circuito_a",
+        "cable": "circuito_a",
+        "opciones": [
+          "12",
+          "14"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": [
+            "220",
+            "127"
+          ],
+          "ocultar": true
+        },
+        "hechos": [
+          "nom_240_4d",
+          "breaker_ab"
+        ]
+      },
+      {
+        "id": "contacto_a",
+        "pieza": "contacto_a",
+        "si": {
+          "paso": "breaker_a",
+          "valor": [
+            "220",
+            "127"
+          ],
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_l620",
+          "nema_520",
+          "nom_210_21_b1"
+        ]
+      },
+      {
+        "id": "breaker_b",
+        "pieza": "breaker_b",
+        "opciones": [
+          "propio",
+          "mismo"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": [
+            "220",
+            "127"
+          ],
+          "ocultar": true
+        },
+        "hechos": [
+          "ab",
+          "redundancia",
+          "nom_individual",
+          "wp206_regla"
+        ]
+      },
+      {
+        "id": "circuito_b",
+        "cable": "circuito_b",
+        "si": {
+          "paso": "breaker_a",
+          "valor": [
+            "220",
+            "127"
+          ],
+          "ocultar": true
+        },
+        "hechos": [
+          "nom_240_4d"
+        ]
+      },
+      {
+        "id": "contacto_b",
+        "pieza": "contacto_b",
+        "si": {
+          "paso": "breaker_a",
+          "valor": [
+            "220",
+            "127"
+          ],
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_l620",
+          "nema_520"
+        ]
+      },
+      {
+        "id": "pdu_a",
+        "pieza": "pdu_a",
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "pdu_que",
+          "pdu_modelo"
+        ]
+      },
+      {
+        "id": "pdu_b",
+        "pieza": "pdu_b",
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "pdu_modelo"
+        ]
+      },
+      {
+        "id": "entrada_a",
+        "cable": "entrada_a",
+        "intentos": [
+          "l630"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "pdu_modelo",
+          "nema_l620",
+          "nema_distintas",
+          "pdu_8841"
+        ]
+      },
+      {
+        "id": "entrada_b",
+        "cable": "entrada_b",
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_l620"
+        ]
+      },
+      {
+        "id": "corriente_1",
+        "cable": "corriente_1",
+        "intentos": [
+          "c515"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "fuente_entrada",
+          "iec_c13",
+          "nema_515",
+          "nema_distintas"
+        ]
+      },
+      {
+        "id": "corriente_2",
+        "cable": "corriente_2",
+        "opciones": [
+          "b",
+          "a"
+        ],
+        "saltar": true,
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "ab",
+          "reparto",
+          "redundancia"
+        ]
+      },
+      {
+        "id": "directo_1",
+        "cable": "directo_1",
+        "si": {
+          "paso": "breaker_a",
+          "valor": "127",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_520",
+          "iec_c13",
+          "pdu_modelo"
+        ]
+      },
+      {
+        "id": "directo_2",
+        "cable": "directo_2",
+        "saltar": true,
+        "si": {
+          "paso": "breaker_a",
+          "valor": "127",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_520",
+          "reparto"
+        ]
+      },
+      {
+        "id": "pared_1",
+        "cable": "pared_1",
+        "opciones": [
+          "directo",
+          "multi"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": "pared",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_515",
+          "nom_400_7",
+          "multi_modelo",
+          "multi_a",
+          "multi_w"
+        ]
+      },
+      {
+        "id": "pared_2",
+        "cable": "pared_2",
+        "saltar": true,
+        "si": {
+          "paso": "breaker_a",
+          "valor": "pared",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_515",
+          "otros_w"
+        ]
+      }
+    ],
+    "intentos": {
+      "l630": {
+        "en": "contacto_a",
+        "mirar": 160
+      },
+      "c515": {
+        "en": "contacto_a",
+        "mirar": 160
+      }
+    },
+    "fallas": {
+      "pared": [
+        "breaker_a"
+      ],
+      "se_bota": [
+        "breaker_b",
+        "breaker_a"
+      ],
+      "sobrecarga": [
+        "corriente_2",
+        "directo_2",
+        "pared_2"
+      ],
+      "una_fuente": [
+        "corriente_2",
+        "directo_2",
+        "pared_2"
+      ],
+      "misma_pdu": [
+        "corriente_2"
+      ],
+      "mismo_circuito": [
+        "breaker_b"
+      ],
+      "v127": [
+        "breaker_a"
+      ],
+      "awg14": [
+        "circuito_a"
+      ],
+      "multi": [
+        "pared_1"
+      ]
+    },
+    "encendido": [
+      "curva_qo115",
+      "curva_qo120",
+      "curva_qo220",
+      "reparto",
+      "fuente_protege",
+      "fuente_w_baja",
+      "fp",
+      "gpu_server_w"
+    ],
+    "hechos_fallas": [
+      "nom_210_21",
+      "nom_400_8",
+      "multi_a",
+      "nom_240_4d",
+      "baja_por_que",
+      "wp206_regla",
+      "ab"
+    ]
   }
 }

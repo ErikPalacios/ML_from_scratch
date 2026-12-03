@@ -469,7 +469,7 @@ const ENCHUFALO_JS = `(async () => {
     await wait(400);
     m0 = T.muestra();
     if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
-    if (m0.cables.length !== 12) errs.push('cables: ' + m0.cables.length);
+    if (m0.cables.length !== 17) errs.push('cables: ' + m0.cables.length);          // los 12 y los 5 que solo salen al conectarlo mal («Conéctalo»)
     if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
     q('[data-modo="recorrer"]').click(); await wait(300);
     if (q('[data-lista]').offsetParent === null) errs.push('al recorrer no se ve la lista');
@@ -615,6 +615,70 @@ const SW = `(async () => {
   return JSON.stringify({ controller: !!navigator.serviceWorker.controller, cache: name, cached, three, threeOk, titulo, corre, tres });
 })()`;
 
+// «Conéctalo» («Enchúfalo» armado): tocar lo que brilla pone el breaker; el contacto de pared con un multicontacto y una
+// sola fuente; encender (se corta la fuente sola), «Arréglalo» (se bota el contacto de pared, el multicontacto), otra vez
+// hasta «Todo bien» a 220 V con la prueba del circuito A; la L6-30P rebota en el contacto A; y al volver al banco, la
+// escena del banco como estaba. Sin pasar de 250 llamadas de dibujo ni salirse de ancho.
+const CONECTALO_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  for (let i = 0; i < 60 && !window.__armado; i++) await wait(100);
+  const T = window.__torre3d, A = window.__armado;
+  if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
+  const actual = () => { const li = q('[data-paso].is-actual'); return li && li.dataset.paso; };
+  q('[data-modo="armar"]').click(); await wait(1200);
+  if (btn('reiniciar')) { btn('reiniciar').click(); await wait(300); }
+  if (q('[data-armar]').hidden || !/1 de 12/.test(q('.armar__n').textContent) || q('[data-correr]').offsetParent !== null) errs.push('no entra a Conéctalo: ' + (q('.armar__n') || {}).textContent);
+  const visibles = () => [...document.querySelectorAll('[data-paso]')].filter((li) => !li.hidden).length;
+  if (visibles() !== 12) errs.push('al empezar se listan ' + visibles() + ' pasos, no los 12 del camino bueno');
+  // tocar lo que brilla: el breaker A (de dos polos)
+  window.scrollTo(0, 0); await wait(900);
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect(), p = T.enPantallaGolpe();
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(400);
+    if (A.est.hecho.breaker_a !== '220') errs.push('tocar el breaker no lo pone');
+  } else errs.push('el breaker que brilla no se ve');
+  // atrás, y por la pared: con un multicontacto y una sola fuente
+  btn('atras').click(); await wait(300);
+  btn('opcion:pared').click(); await wait(300);
+  if (visibles() !== 3 || !/2 de 3/.test(q('.armar__n').textContent)) errs.push('por la pared: ' + visibles() + ' pasos, ' + q('.armar__n').textContent);
+  btn('opcion:multi').click(); await wait(300);
+  btn('saltar').click(); await wait(300);
+  let e = T.estadoArmado();
+  if (!e.multi || e.breakers.a2 || e.visibles.contacto_a || e.visibles.pdu_a) errs.push('la pared con multicontacto: ' + JSON.stringify({ multi: e.multi, br: e.breakers }));
+  btn('encender').click(); await wait(8000);
+  let u = window.__armadoUltimo;
+  if (u.alto.join() !== 'sobrecarga' || !u.avisos.includes('multi') || !u.avisos.includes('una_fuente') || !/protección/.test(q('[data-armar]').textContent)) errs.push('una fuente en la pared: ' + JSON.stringify({ alto: u.alto, avisos: u.avisos }));
+  // «Arréglalo» hasta que queda bien; en el camino se bota el contacto de pared (con su banderita)
+  let vueltas = 0, vioBotado = false;
+  while (!q('.armar__bien') && vueltas < 5) {
+    for (let k = 0; k < 6 && q('[data-armar-accion^="arreglar:"]'); k++) { q('[data-armar-accion^="arreglar:"]').click(); await wait(200); }
+    btn('encender').click(); await wait(9000); vueltas++;
+    u = window.__armadoUltimo;
+    if (u.alto.includes('pared')) { e = T.estadoArmado(); if (e.palancas.pared.botado && /Se botó el contacto de pared/.test(q('[data-armar]').textContent)) vioBotado = true; }
+  }
+  e = T.estadoArmado();
+  const m = T.muestra();
+  if (!vioBotado) errs.push('no se vio botarse el contacto de pared');
+  if (!q('.armar__bien') || u.prueba !== 'ok' || u.camino !== '220' || e.multi || !e.breakers.a2 || !e.breakers.b2 || e.colores.circuito_a !== '#5a5f69' || e.flujo < 2 || /%[a-z]/.test(q('[data-armar]').textContent)) errs.push('arreglado: ' + JSON.stringify({ vueltas, avisos: u.avisos, prueba: u.prueba, br: e.breakers, colA: e.colores.circuito_a, flujo: e.flujo }));
+  if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  // la L6-30P de la PDU del simulador 4 no entra en el contacto A
+  btn('reiniciar').click(); await wait(300);
+  for (let i = 0; i < 12 && actual() !== 'entrada_a'; i++) { (btn('hacer') || q('[data-armar-accion^="opcion:"]')).click(); await wait(80); }
+  btn('intento:l630').click(); await wait(500);
+  if (!T.estadoArmado().intento || 'entrada_a' in A.est.hecho || !/No entra/.test(q('.armar__msg').textContent)) errs.push('la L6-30P en el L6-20R');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // de vuelta al banco: su escena como estaba (sin multicontacto ni cables de más) y sus controles
+  q('[data-modo="correr"]').click(); window.scrollTo(0, 0); await wait(1500);
+  e = T.estadoArmado();
+  const b = T.estadoEscena();
+  if (T.armando || e.multi || e.mal.corriente_2 || e.mal.circuito_b || q('[data-correr]').offsetParent === null || !q('[data-armar]').hidden || !Object.values(b.visibles).some(Boolean)) errs.push('al volver al banco');
+  return JSON.stringify({ ok: errs.length === 0, errs, vueltas, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
+
 function run(args, js) {
   return new Promise((resolve) => {
     const ch = spawn('node', [BC, ...args, ...(js ? ['--eval', js] : [])]);
@@ -721,6 +785,11 @@ if (quiero('enchufalo')) {
   const html = readFileSync(join(DIST, ENCHUFALO.slice(1), 'index.html'), 'utf8');
   const ok = /tabla--enchufar/.test(html) && (html.split('tabla--enchufar')[1].split('</table>')[0].match(/<td class="(no-)?cumple">/g) || []).length === 9 && /tabla--curva/.test(html) && /id="desde-cero"/.test(html) && /class="il"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 12 && (html.match(/data-elegir="pieza:/g) || []).length === 15 && /avisos-lista/.test(html);
   console.log(`${marca(ok)} ${ENCHUFALO.padEnd(28)} sin JS      la ilustración, la tabla de cada caso (9 celdas), la curva, lo explicado desde cero, «Lo que no es exacto», 15 piezas y 12 cables en el HTML`);
+}
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  if (!quiero('enchufalo')) continue;
+  const v = await run(['--url', BASE + ENCHUFALO, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `conectalo-${label}.png`)] : [])], CONECTALO_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${ENCHUFALO.padEnd(28)} Conéctalo ${label.padEnd(8)} ${JSON.stringify(v)}`);
 }
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)

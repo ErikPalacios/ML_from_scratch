@@ -2406,7 +2406,10 @@
           "**Reposo y oficina** son los supuestos de la lección «El cuarto», aplicados a este servidor: las GPUs a {gpu_reposo} y {gpu_oficina}, y el resto en la misma proporción que allá. Nadie ha medido este servidor.",
           "**El factor de potencia** es el {fp_v} de la lección para todos los casos; la hoja de la fuente dice {fuente_fp}. Y la cuenta no suma lo que se pierde en la fuente ({fuente_ef}): como en la lección, los watts de las piezas se toman como los de la pared.",
           "**Lo que ya estaba en el cuarto** ({otros_w}) y el breaker de {breaker_pared} son supuestos del ejemplo del despacho.",
-          "**El lugar de cada cosa** en el cuarto es aproximado."
+          "**El lugar de cada cosa** en el cuarto es aproximado.",
+          "**En «Conéctalo», el encendido** usa el servidor con las Server Edition y los mismos supuestos del banco (reposo, oficina y pico); el breaker se bota en el medio de la banda de su curva.",
+          "**Que una clavija 5-15P o la L6-30P de otra PDU no entran en un L6-20R** se sigue de la regla de NEMA (cada combinación de voltaje y corriente tiene sus hojas); la fuente no da esos dos pares por nombre.",
+          "**El multicontacto** es un ejemplo de los que se venden en México; su forma en la escena es aproximada."
         ]
       },
       "sigue": {
@@ -2665,6 +2668,218 @@
           },
           "apuesta_bien": "**¡Bien!**",
           "apuesta_mal": "**No.**"
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerlo",
+          "armar": "Conéctalo"
+        },
+        "intro": "**Conéctalo tú**, del tablero al servidor, en el orden en que se hace de verdad: primero el electricista (breakers, cables y contactos), luego las PDU y al final las fuentes. Puedes equivocarte a propósito: al encenderlo verás los amperes de cada circuito y qué pasa si se cae uno.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponlo",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Conecta lo que falta",
+          "reiniciar": "Desconéctalo todo",
+          "encender": "Enciéndelo",
+          "otra_vez": "Enciéndelo otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue conectando"
+        },
+        "saltar": "Déjala sin conectar",
+        "medio": "Empújalo solo a medias",
+        "hecho_sin": "**Quedó sin conectar.** Sigue; al encenderlo verás qué pasa.",
+        "hecho_medio": "**Quedó a medio entrar.**",
+        "falta_poco": "Ya está todo conectado. Falta lo mejor: **enciéndelo** y ponlo a trabajar.",
+        "lista_titulo": "Los pasos",
+        "nombres": {
+          "a": "circuito A",
+          "b": "circuito B",
+          "pared": "contacto de pared"
+        },
+        "linea": "%n: %a A (%p %)",
+        "opciones": {
+          "breaker_a": {
+            "127": "Un polo, a {volt_contacto}",
+            "220": "Dos polos, a {volt_fases}",
+            "pared": "Sin electricista: el contacto de pared"
+          },
+          "circuito_a": {
+            "12": "Cable 12 AWG",
+            "14": "Cable 14 AWG (el que sobró)"
+          },
+          "breaker_b": {
+            "propio": "Su propio breaker",
+            "mismo": "Cuélgalo del circuito A"
+          },
+          "corriente_2": {
+            "b": "A la PDU B",
+            "a": "A la misma PDU A"
+          },
+          "pared_1": {
+            "directo": "Directo al contacto",
+            "multi": "A un multicontacto"
+          }
+        },
+        "intentos": {
+          "l630": {
+            "boton": "Prueba la PDU del simulador 4",
+            "resultado": "**No entra.** La AP8841 del simulador 4 trae otra clavija: {pdu_8841}. Las clavijas tienen forma a propósito: {nema_distintas}. La forma te dice qué circuito pide, y este es de {breaker_ab}."
+          },
+          "c515": {
+            "boton": "Sáltate la PDU: un cable 5-15P al contacto A",
+            "resultado": "**No entra.** La 5-15P es la clavija de siempre, de hojas planas: {nema_515}. El contacto A es un L6-20R de seguro, de hojas curvas, para {volt_fases}. Y la regla de NEMA es que {nema_distintas}. No hay forma de cruzarlas, y está bien que no la haya."
+          }
+        },
+        "encendido": {
+          "titulo": "Al encenderlo",
+          "pantalla": "Lo que marca cada circuito",
+          "codigo": "Código",
+          "aproximado": "aproximado",
+          "fases": {
+            "sin_corriente": "Sin breaker ni contacto no llega nada.",
+            "breakers": "**Subes los breakers A y B** en el tablero. Ya hay corriente en los contactos.",
+            "pared_ya": "El contacto de pared ya tenía corriente: su breaker de {breaker_pared} siempre está arriba, con lo que ya había en el cuarto ({otros_w}).",
+            "luz": "**Llega la corriente a las fuentes:** se prenden sus luces, aunque el servidor siga apagado.",
+            "reposo": "**Lo enciendes y espera preguntas** (reposo): pide %w_reposo W. %lin_reposo.",
+            "oficina": "**Horas de oficina:** %w_oficina W. %lin_oficina.",
+            "pico": "**El día que todos preguntan** (el pico, con las Server Edition de {gpu_server_w} a fondo): %w_pico W. %lin_pico.",
+            "fuente_corta": "**El pico pide %w_pico W, y una fuente sola da %cap W.** Le piden el %corta_pct % de lo que da: su protección ({fuente_protege}) la corta y el servidor se apaga.",
+            "se_bota": "**El breaker del %bota_n se calienta.** Va al %bota_pct %, y su curva dice que se bota entre %bota_min y %bota_max (el simulador usa ≈ %bota_t). Se bota.",
+            "se_bota_ya": "**El breaker del %bota_n se bota al instante:** va al %bota_pct %.",
+            "apagado": "**El servidor se apaga** a media pregunta, y con él todo lo que colgaba de ese breaker.",
+            "prueba": "**La prueba de la redundancia:** en pleno pico se cae el circuito A (se bota su breaker, o alguien lo baja por error). ¿Sigue prendido?",
+            "prueba_ok": "**Sigue prendido.** La fuente 2, en el circuito B, se queda con todo: %sola_w W, el %sola_pct % de lo que da. %lin_prueba.",
+            "prueba_misma": "**Se apaga todo.** Las dos fuentes colgaban del circuito A: al caerse, se quedan sin corriente juntas.",
+            "prueba_baja": "**Se apaga.** La fuente 2 sola tendría que dar %sola_w W, y a {volt_contacto} da %cap W: el %sola_pct %. Su protección la corta."
+          },
+          "alto": {
+            "pared": {
+              "titulo": "Se botó el contacto de pared",
+              "texto": "Ese contacto es de {breaker_pared}, y su circuito no es solo del servidor: ya cargaba lo del cuarto ({otros_w}). La NOM pone un tope a lo que se conecta con cordón: {nom_210_21}. Y la regla del {regla_80} pide no pasar de {regla_a_pared} con una carga de horas. En la oficina ya la rompe; en el pico se bota y apaga todo lo del cuarto. Lo que toca: **llamar al electricista** para dos circuitos dedicados de {breaker_ab} a {volt_fases}.",
+              "pantalla": "✕ Breaker del contacto de pared: se botó al %bota_pct %\nServidor: apagado, y lo demás del cuarto también"
+            },
+            "se_bota": {
+              "titulo": "Se botó el breaker del %bota_n",
+              "texto": "Iba al %bota_pct % de su breaker. Cada circuito tiene que llevar menos de lo que aguanta: reparte la carga entre los dos circuitos.",
+              "pantalla": "✕ %bota_n: se botó al %bota_pct %"
+            },
+            "sobrecarga": {
+              "titulo": "Una sola fuente a {volt_contacto} no alcanza",
+              "texto": "Solo una fuente quedó conectada, y a {volt_contacto} da {fuente_w_baja} (no {fuente_w}): {baja_por_que}. En reposo y en oficina aguanta; en el pico le piden el %corta_pct % y se apaga. Conecta la segunda.",
+              "pantalla": "✕ Una fuente sola, al %corta_pct % → apagada"
+            }
+          },
+          "codigo_alto": "Arréglalo y enciéndelo otra vez.",
+          "avisos": {
+            "awg14": {
+              "titulo": "Funciona, pero el cable es más delgado que su breaker",
+              "texto": "El circuito A quedó con cable 14 AWG y breaker de {breaker_ab}. Hoy no se nota: el servidor pide poco por circuito. Pero el breaker está para cuidar al cable, y la NOM liga cada grosor con el suyo: {nom_240_4d}. Este deja pasar más de lo que ese cable aguanta: si un día se conecta más, el cable se calienta dentro de la pared antes de que el breaker reaccione. Un inspector no lo deja pasar.",
+              "pantalla": "⚠ Circuito A: cable 14 AWG con breaker de {breaker_ab}"
+            },
+            "una_fuente": {
+              "titulo": "Arrancó, pero sin redundancia",
+              "texto": "Solo la fuente 1 tiene corriente. Funciona, pero si su circuito se cae no hay otra que tome la carga: la redundancia es justo eso, {redundancia}.",
+              "pantalla": "⚠ Fuente 2: sin corriente"
+            },
+            "mismo_circuito": {
+              "titulo": "Redundancia de mentira: un solo circuito",
+              "texto": "Cada fuente está en su contacto y las dos tienen corriente, pero el contacto B cuelga del circuito A. Para el servidor son dos fuentes; para el tablero, un solo breaker. La redundancia de verdad es {ab}, y por eso cada contacto lleva su propio breaker. Mira la prueba: al caerse el circuito A se apaga todo.",
+              "pantalla": "⚠ El contacto B cuelga del circuito A"
+            },
+            "misma_pdu": {
+              "titulo": "Redundancia de mentira: la misma PDU",
+              "texto": "Las dos fuentes están en la PDU A, y la PDU B se quedó sin nada. El servidor no ve nada raro: las dos tienen corriente. Pero las dos dependen del mismo circuito: al caerse el A, se apagan juntas. La redundancia de verdad es {ab}.",
+              "pantalla": "⚠ Fuentes 1 y 2 en la PDU A"
+            },
+            "v127": {
+              "titulo": "A {volt_contacto} la redundancia es de mentira",
+              "texto": "Con las dos fuentes, cada una carga la mitad y todo va bien. Pero una sola da {fuente_w_baja} a {volt_contacto}, y {fuente_w} a {volt_fases}: si se cae un circuito, la que queda no aguanta el pico (%sola_w W). Por qué da menos a voltaje bajo: {baja_por_que}. Por eso el plan pide {volt_fases}.",
+              "pantalla": "⚠ Se cae el circuito A → la fuente 2 sola al %sola_pct % → apagado"
+            },
+            "multi": {
+              "titulo": "Y además, un multicontacto",
+              "texto": "Un multicontacto de ferretería aguanta poco: el de aquí es de {multi_a} ({multi_w}), y en el pico le pasan %multi_a A, el %multi_pct %. Y no ayuda en nada: todo sigue colgando del mismo contacto y del mismo breaker de {breaker_pared}. La NOM deja usar un cordón para conectar un equipo que se cambia seguido ({nom_400_7}), pero dice que {nom_400_8}.",
+              "pantalla": "⚠ Multicontacto al %multi_pct % de lo que aguanta"
+            }
+          },
+          "todo_bien": "**Todo bien.** Dos circuitos dedicados de {breaker_ab} a {volt_fases}, cada fuente en su PDU y cada PDU en su circuito: en el pico cada fuente va al %cada_pct %, y con un circuito caído la otra sola queda al %sola_pct %. Así se conecta un servidor.",
+          "pantalla_ok": "Prendido · en el pico: %lin_pico",
+          "como": "Cómo se encendió, paso a paso"
+        },
+        "sinjs": {
+          "titulo": "Cómo se conecta, paso a paso",
+          "intro": "El camino bueno, a {volt_fases}, en el orden real. Con JavaScript, arriba, en «Conéctalo», lo haces tú en 3D, con fallas que puedes provocar (el contacto de pared, {volt_contacto}, un cable delgado, la redundancia de mentira, un multicontacto…), y lo enciendes."
+        },
+        "pasos": {
+          "breaker_a": {
+            "titulo": "El breaker del circuito A",
+            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos fases, y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está."
+          },
+          "circuito_a": {
+            "titulo": "El cable del circuito A",
+            "que": "Del breaker al contacto corre el cable, escondido en la pared. Piensa en una manguera: entre más corriente, más gruesa tiene que ser, o se calienta. Su grosor se mide en **AWG**, al revés de lo que esperarías: entre más chico el número, más grueso. La NOM liga cada grosor con el breaker que lo cuida: {nom_240_4d}."
+          },
+          "contacto_a": {
+            "titulo": "El contacto A",
+            "que": "Al final del cable, el contacto. A {volt_fases} es un **NEMA L6-20R**: {nema_l620}. A {volt_contacto}, un **NEMA 5-20R**: {nema_520}. Un contacto solo en un circuito dedicado tiene que aguantar lo mismo que el circuito: {nom_210_21_b1}."
+          },
+          "breaker_b": {
+            "titulo": "El breaker del circuito B",
+            "que": "El circuito B es la otra mitad de la redundancia: ahí va la fuente 2. Podrías ahorrarte un breaker colgando el contacto B del circuito A (un cable de un contacto al otro)… y te ahorrarías también la redundancia, que es {ab}. El fabricante de las PDU lo dice así: {wp206_regla}."
+          },
+          "circuito_b": {
+            "titulo": "El cable del circuito B",
+            "que": "Igual que el A, del calibre que pide su breaker: {nom_240_4d}."
+          },
+          "contacto_b": {
+            "titulo": "El contacto B",
+            "que": "El segundo contacto, igual al primero: {nema_l620} a {volt_fases}, o {nema_520} a {volt_contacto}."
+          },
+          "pdu_a": {
+            "titulo": "La PDU A, en el rack",
+            "que": "Hasta aquí era trabajo del electricista. Ahora el rack: una **PDU** es {pdu_que}. Como un multicontacto, pero hecha para el rack y con la clavija de un circuito de verdad. Esta es la {pdu_modelo}. Va de pie atrás del rack, sin ocupar unidades."
+          },
+          "pdu_b": {
+            "titulo": "La PDU B",
+            "que": "La segunda PDU, del otro lado del rack: una para cada circuito."
+          },
+          "entrada_a": {
+            "titulo": "La PDU A a su contacto",
+            "que": "La clavija de la PDU es una **L6-20P**: entra en el L6-20R del circuito A y se gira para que no se salga. Las clavijas tienen forma a propósito: {nema_distintas}."
+          },
+          "entrada_b": {
+            "titulo": "La PDU B a su contacto",
+            "que": "La PDU B, al contacto B: cada PDU en su circuito."
+          },
+          "corriente_1": {
+            "titulo": "La fuente 1 a la PDU A",
+            "que": "Cada fuente del servidor tiene una entrada {fuente_entrada}. Su cable lleva un C13 de un lado ({iec_c13}) y entra en una salida de la PDU del otro."
+          },
+          "corriente_2": {
+            "titulo": "La fuente 2 a la PDU B",
+            "que": "La redundancia de verdad: cada fuente en una PDU distinta y cada PDU en su circuito. Así lo explica APC: {reparto}."
+          },
+          "directo_1": {
+            "titulo": "La fuente 1 al contacto A",
+            "que": "A {volt_contacto} no hay PDU: la de este rack, la AP8858NA3, es para la tensión alta. Cada fuente va directo a su contacto con un cable 5-20P a C13. El contacto es un NEMA 5-20R: {nema_520}."
+          },
+          "directo_2": {
+            "titulo": "La fuente 2 al contacto B",
+            "que": "La segunda fuente, a su contacto: cada una en su circuito, y {reparto}."
+          },
+          "pared_1": {
+            "titulo": "La fuente 1 a la pared",
+            "que": "Sin electricista, el servidor va al contacto doble de pared, el mismo donde ya está lo que había en el cuarto. Es un NEMA 5-15R: {nema_515}. Y si faltan contactos, un **multicontacto** de ferretería, de {multi_a} ({multi_w}). El de aquí es un {multi_modelo}."
+          },
+          "pared_2": {
+            "titulo": "La fuente 2 a la pared",
+            "que": "La segunda fuente, al mismo contacto (o al mismo multicontacto): las dos cuelgan del mismo circuito de {breaker_pared}, junto con lo que ya había ({otros_w})."
+          }
         }
       }
     }

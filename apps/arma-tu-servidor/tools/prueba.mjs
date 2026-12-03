@@ -6,7 +6,7 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, numeroDe, datosCorrer, datosEnchufar } from './datos.mjs';
+import { cargar, json, numeroDe, datosCorrer, datosEnchufar } from './datos.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
@@ -14,7 +14,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir 
 import { tabla } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo } from '../site/armado.js';
 
 const { datos, despacho, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -284,6 +284,65 @@ console.log('«Enchúfalo»: el banco eléctrico (motor/electrico.mjs contra los
   ok(!EL.prender(D, br).prendido && (EL.tumbar(D, br, 'a', false), EL.prender(D, br).prendido), 'sin el circuito A no prende; al subirlo, prende');
   // cada número de la página sale de un hecho: los marcadores de la curva y las PDU con su clavija
   ok(['curva_qo115', 'curva_qo120', 'curva_qo220', 'pdu_modelo', 'nom_125', 'regla_80', 'ul489_135'].every((id) => H[id] && H[id].fuente), 'las curvas, la PDU, la NOM y UL 489 tienen su fuente');
+}
+
+console.log('«Conéctalo»: el banco eléctrico armado paso a paso, sus fallas y el encendido (con motor/electrico.mjs)');
+{
+  const eq = equipos.enchufalo, A = eq.armado, D = datosEnchufar(eq), H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const tA = json('content', 'textos', 'es.json').simuladores.enchufalo.armado;
+  const num = { D, gpus: D.inicial.gpus, multi_a: numeroDe(H[A.multi_a]), nombres: tA.nombres, linea: tA.linea };
+  const opts = { num, motor: EL };
+  const prender = (e) => encenderEnchufalo(e, A.pasos, opts);
+  // conectarlo completo (lo que no hace falta se brinca solo), con las fallas que se pidan
+  const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) if (necesario(e, p)) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
+  const ids = A.pasos.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(ids[0] === 'breaker_a' && antes('circuito_a', 'contacto_a') && antes('contacto_b', 'pdu_a') && antes('pdu_b', 'entrada_a') && antes('entrada_b', 'corriente_1') && antes('corriente_1', 'corriente_2'),
+    'el orden real: breaker, cable y contacto (el electricista), luego las PDU a sus contactos y al final las fuentes');
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id) || A.ya_estan.includes(c.id)), 'cada cable tiene su paso, salvo los que ya estaban en el cuarto');
+  const sano = armar();
+  ok(['pdu_a', 'corriente_2'].every((id) => id in sano.hecho) && !('directo_1' in sano.hecho) && !('pared_1' in sano.hecho) && pendiente(sano, A.pasos) === -1, 'a 220 V: los pasos de 127 V y de la pared se brincan solos');
+  const r = prender(sano);
+  const sinA = EL.conectar(D, { instalacion: 'ab220', gpus: D.inicial.gpus, carga: 'pico', caidos: { a: true } });
+  ok(r.arranca && !r.alto.length && !r.avisos.length && r.prueba === 'ok' && r.fases.join() === 'breakers,luz,reposo,oficina,pico,prueba,prueba_ok', `bien conectado a 220 V: reposo, oficina y pico sin botarse; sin el circuito A la fuente 2 queda al ${r.cifras.sola_pct} %`);
+  ok(r.cifras.w_pico === EL.cargaServidor(D, { gpus: D.inicial.gpus, carga: 'pico' }).total.toLocaleString('en-US', { maximumFractionDigits: 0 }) && r.cifras.sola_pct === Math.round(sinA.fuentes[1].pide).toLocaleString('en-US') && /circuito A: [\d.]+ A \(\d+ %\) · circuito B/.test(r.cifras.lin_pico), 'las cifras del encendido son las del banco (motor/electrico.mjs)');
+  ok(r.porFase.pico.circuitos.a.vivo && r.porFase.prueba_ok && !r.porFase.prueba_ok.circuitos.a.vivo && r.porFase.prueba_ok.prendido && r.giranFin.caido === 'a', 'la escena recibe cada fase: el pico con los dos circuitos y la prueba sin el A');
+  // la pared: se bota en el pico, dentro de la banda de la curva del QO115
+  const pared = prender(armar({ breaker_a: 'pared' }));
+  const pPico = EL.conectar(D, { instalacion: 'pared', gpus: D.inicial.gpus, carga: 'pico' }).circuitos[0], td = EL.tiempoDisparo(D, pPico.veces, pPico.curva);
+  ok(pared.alto.join() === 'pared' && pared.botado === 'pared' && pared.fases.includes('se_bota') && pared.fases[pared.fases.length - 1] === 'apagado' && !pared.prueba && Object.keys(armar({ breaker_a: 'pared' }).hecho).join() === 'breaker_a,pared_1,pared_2',
+    `sin electricista: tres pasos, y en el pico el contacto de pared se bota (${pared.cifras.bota_pct} %, entre ${pared.cifras.bota_min} y ${pared.cifras.bota_max})`);
+  ok(Number.isFinite(td.medio) && pared.giranFin.botado === 'pared' && !pared.giranFin.prendido, 'al botarse, la escena lo ve: el breaker con su banderita y el servidor apagado');
+  const multi = prender(armar({ breaker_a: 'pared', pared_1: 'multi' }));
+  const aMulti = EL.cargaServidor(D, { gpus: D.inicial.gpus, carga: 'pico' }).total / (D.instalaciones.pared.v * D.fp);
+  ok(multi.avisos.includes('multi') && multi.alto.join() === 'pared' && multi.cifras.multi_pct === Math.round((100 * aMulti) / num.multi_a).toLocaleString('en-US'), `con un multicontacto: el mismo breaker se bota, y por él pasan ${multi.cifras.multi_a} A (${multi.cifras.multi_pct} % de lo que aguanta)`);
+  const paredUna = prender(armar({ breaker_a: 'pared', pared_2: 'sin' }));
+  ok(paredUna.alto.join() === 'sobrecarga' && paredUna.fases.includes('fuente_corta') && !paredUna.fases.includes('pico') && paredUna.avisos.includes('una_fuente'), 'una sola fuente en la pared: en el pico su protección la corta antes de que se bote el breaker');
+  // a 127 V: redundancia de mentira
+  const baja = prender(armar({ breaker_a: '127' }));
+  ok(baja.arranca && baja.prueba === 'baja' && baja.avisos.join() === 'v127' && ['directo_1', 'directo_2'].every((id) => id in armar({ breaker_a: '127' }).hecho) && !('pdu_a' in armar({ breaker_a: '127' }).hecho),
+    `a 127 V: sin PDU, cada fuente a su 5-20R; con las dos va bien, pero sin el circuito A la fuente 2 sola tendría que dar el ${baja.cifras.sola_pct} % y se apaga`);
+  const bajaUna = prender(armar({ breaker_a: '127', directo_2: 'sin' }));
+  ok(bajaUna.alto.join() === 'sobrecarga' && bajaUna.avisos.join() === 'una_fuente', 'una sola fuente a 127 V: en el pico no alcanza');
+  // la redundancia de mentira a 220 V: el contacto B del circuito A, o las dos fuentes a la PDU A
+  const mismo = prender(armar({ breaker_b: 'mismo' }));
+  ok(mismo.prueba === 'misma' && mismo.avisos.join() === 'mismo_circuito' && 'circuito_b' in armar({ breaker_b: 'mismo' }).hecho, 'el contacto B colgado del circuito A: todo funciona hasta que se cae el A, y se apaga todo');
+  const pdu = prender(armar({ corriente_2: 'a' }));
+  ok(pdu.prueba === 'misma' && pdu.avisos.join() === 'misma_pdu', 'las dos fuentes a la PDU A: al caerse el circuito A se apagan juntas');
+  const una = prender(armar({ corriente_2: 'sin' }));
+  ok(una.arranca && una.avisos.join() === 'una_fuente' && !una.prueba && !una.alto.length, 'una sola fuente a 220 V: aguanta el pico, pero sin redundancia (y sin prueba)');
+  const delgado = prender(armar({ circuito_a: '14' }));
+  ok(delgado.prueba === 'ok' && delgado.avisos.join() === 'awg14', 'cable 14 AWG en el breaker de 20 A: funciona, y el aviso lo dice (240-4(d))');
+  // «Arréglalo» hasta que queda bien: de la pared con multicontacto y una fuente, a 220 V con todo
+  const todas = armar({ breaker_a: 'pared', pared_1: 'multi', pared_2: 'sin' });
+  const vistas = new Set();
+  let vueltas = 0, rr = prender(todas);
+  for (; (rr.avisos.length || rr.alto.length) && vueltas < 8; rr = prender(todas), vueltas++) for (const k of [...rr.alto, ...rr.avisos]) { vistas.add(k); for (const id of A.fallas[k]) arreglar(todas, A.pasos, id); }
+  ok(!rr.avisos.length && !rr.alto.length && rr.prueba === 'ok' && todas.hecho.breaker_a === '220' && pendiente(todas, A.pasos) === -1, `de la pared a 220 V con «Arréglalo»: ${vueltas} encendidos (${[...vistas].join(', ')})`);
+  const v = vistaDe(todas, A.pasos);
+  ok(v.cables.pared_1 === 'no' && v.cables.corriente_2 === 'si' && v.piezas.pdu_a === 'ok', 'lo de la pared ya no se ve después de arreglarlo, aunque se haya hecho');
+  // los intentos que no entran: el paso sigue pendiente
+  ok(A.pasos.find((p) => p.id === 'entrada_a').intentos.includes('l630') && A.pasos.find((p) => p.id === 'corriente_1').intentos.includes('c515') && Object.values(A.intentos).every((it) => it.en === 'contacto_a'), 'la L6-30P y la 5-15P rebotan en el contacto A');
+  ok(['nema_distintas', 'nom_400_8', 'nom_400_7', 'nom_210_21_b1', 'nom_240_15', 'multi_modelo', 'multi_a', 'multi_w'].every((id) => H[id] && H[id].fuente && /2026-12-03/.test(H[id].nota || '')), 'los hechos nuevos de «Conéctalo» tienen su fuente y su fecha');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

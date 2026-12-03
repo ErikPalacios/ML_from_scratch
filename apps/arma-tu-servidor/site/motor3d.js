@@ -667,6 +667,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     const b = cajaConector(it.en); const f = marco(b.expandByScalar(2), matFalla); capaMarcas.remove(f); capaIntento.add(f);
     intento = { k, c, t0: performance.now() };
     capaIntento.visible = true; sucio = true;
+    // (si el conector queda lejos de lo que se está viendo, «mirar» acerca la cámara a él, con ese margen en mm)
+    if (it.mirar) { const bb = cajaConector(it.en).expandByScalar(it.mirar); irA(destinoCaja(bb.min.multiplyScalar(ESCALA), bb.max.multiplyScalar(ESCALA), AC.dirFrente || V3(0.45, 0.35, 1))); vista = null; }
   }
   function moverIntento(ahora) {
     if (!intento) return;
