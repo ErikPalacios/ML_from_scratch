@@ -358,6 +358,8 @@ El usuario pidió «vamos con el servidor de rack… que revise como se hizo el 
 - **Corrección de la fase A:** la PWS-2K04A-1R da 2,000 W solo de 230 a 240 V; a 220 V (México) da 1,980 W, y 1,800 de 200 a 220 V. `fuente_w` ahora es 1,980 W a 220–230 V (una fuente sola queda al 60 %).
 - **Código:** `armado.js` ganó los pasos con `si` (el cable de los ventiladores de atrás se brinca si no se pusieron) y `encenderRack`; `equipo.js` toma las fallas de cada JSON y el encendido por equipo; `motor3d.js` ganó `metaActual` y `dirDe` (desde atrás el rack estorba mientras el servidor está en la mesa) y pinta los cables antes del gancho `visibles`; `rack.js` tiene la mesa, la tapa en su grupo, el cuarto ventilador aparte y el cable de la fuente 2 a la PDU A. 19 pruebas nuevas en `prueba.mjs` y una «Ármalo» en `check.mjs` a 375 y 1440. Llamadas de dibujo armado y encendido: ≈ 226 (meta ≤ 250).
 
+**Publicada el 2026-12-03** (main 5ac0741, BUILD `96dd9daf89b0` verificado en vivo, con «Ármalo» probado en armaservidor.trueml.app).
+
 **Sigue:** afinarlo con lo que diga el usuario; luego la Jetson (1c).
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
