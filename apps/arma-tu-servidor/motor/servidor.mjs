@@ -37,14 +37,16 @@
 export const REPARTOS_VIVO = ['azar', 'menos-ocupada', 'turno'];
 export const BLOQUE = 16;              // tokens por bloque del KV cache (los de vllm_dojo.py)
 
-export function nuevoEstado({ coef, replicas = 3, conversaciones = 1, reparto = 'menos-ocupada', presupuesto = 2048, maxSeqs = 8, pausa = [2, 8], llegadas = 0, kvTokens = null, maxModelLen = null }) {
+export function nuevoEstado({ coef, replicas = 3, conversaciones = 1, reparto = 'menos-ocupada', presupuesto = 2048, maxSeqs = 8, pausa = [2, 8], llegadas = 0, kvTokens = null, maxModelLen = null, vecino = null }) {
   if (!REPARTOS_VIVO.includes(reparto)) throw new Error(`reparto «${reparto}»`);
   const bloques = kvTokens === null ? Infinity : Math.floor(kvTokens / BLOQUE);
   return {
     t: 0, coef, reparto, presupuesto, maxSeqs, pausa, sig: 1, eventos: [], tu: null, turno: 0, llegadas, proxLlegada: null, maxModelLen,
     replicas: Array.from({ length: replicas }, (_, i) => ({ id: i, espera: [], corriendo: [], plan: null, fin: Infinity, ocupada: 0, caida: false, bloques, libres: bloques, preempciones: 0 })),
     // las demás personas: la primera pregunta de cada una cae al azar en el primer medio minuto
-    personas: Array.from({ length: Math.max(0, conversaciones - 1) }, (_, i) => ({ id: i + 1, proxima: null })),
+    personas: [...Array.from({ length: Math.max(0, conversaciones - 1) }, (_, i) => ({ id: i + 1, proxima: null })),
+      // «Los 6 casos» (la startup SaaS): el vecino ruidoso, n documentos a la vez de otro tamaño, uno tras otro sin pausa
+      ...(vecino ? Array.from({ length: vecino.n }, (_, i) => ({ id: conversaciones + i, proxima: null, vecino: true, prompt: vecino.prompt, objetivo: vecino.salida })) : [])],
   };
 }
 
@@ -71,11 +73,13 @@ function elegir(e, rng) {
 
 function terminoPersona(e, rng, p) {
   const per = e.personas.find((x) => x.id === p.persona);
-  if (per) per.proxima = e.t + rng.uniform(e.pausa[0], e.pausa[1]);
+  if (per) per.proxima = per.vecino ? e.t : e.t + rng.uniform(e.pausa[0], e.pausa[1]);
 }
 
 function llega(e, rng, persona, prompt = e.coef.Np) {
-  const nueva = (extra) => ({ id: e.sig++, persona, replica: null, llegada: e.t, prompt, base: prompt, computados: 0, escritos: 0, objetivo: e.coef.No, admitida: null, primer: null, fin: null, ...extra });
+  const per = persona ? e.personas.find((x) => x.id === persona) : null, vecino = !!(per && per.vecino);
+  if (vecino) prompt = per.prompt;
+  const nueva = (extra) => ({ id: e.sig++, persona, vecino, replica: null, llegada: e.t, prompt, base: prompt, computados: 0, escritos: 0, objetivo: vecino ? per.objetivo : e.coef.No, admitida: null, primer: null, fin: null, ...extra });
   // un prompt que ya no cabe en el contexto se rechaza antes de llegar a una réplica (vLLM contesta 400); sin réplicas
   // vivas, nadie contesta
   const porque = e.maxModelLen && prompt >= e.maxModelLen ? 'contexto' : null;
@@ -88,7 +92,7 @@ function llega(e, rng, persona, prompt = e.coef.Np) {
   }
   const p = nueva({ replica: r.id });
   r.espera.push(p);
-  e.eventos.push({ tipo: 'llega', t: e.t, id: p.id, replica: r.id, tu: persona === 0 });
+  e.eventos.push({ tipo: 'llega', t: e.t, id: p.id, replica: r.id, tu: persona === 0, vecino });
   programar(e, r);
   return p;
 }
@@ -274,4 +278,12 @@ export function medir(m, eventos, No) {
     }
   }
   return nuevos;
+}
+
+// «Los 6 casos» (la financiera): las horas que tarda el lote de la noche con «gpus» GPUs de un tipo: el audio ÷ lo que
+// transcribe cada una (su RTFx, la cota baja o la alta de la ficha) más las llamadas ÷ las que el motor resume por hora
+// (una hora de lote cerrado), por el tamaño del día (1 normal, 2 el pico), repartido entre las GPUs.
+export function horasNoche(lote, gpu, gpus, cota, factor) {
+  const g = lote.por_gpu[gpu];
+  return gpus > 0 ? ((lote.audio_h / g.rtfx[cota] + lote.llamadas / g.llamadas_h) * factor) / gpus : Infinity;
 }

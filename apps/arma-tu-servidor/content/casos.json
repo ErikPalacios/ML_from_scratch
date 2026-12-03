@@ -1,0 +1,153 @@
+{
+  "nota": "«Los 6 casos»: los simuladores cortos de los casos de IA Privada, cada uno sobre el mismo chasis (el rack del simulador 4, con la escena del despacho) y el mismo motor (motor/servidor.mjs y el panel site/servir.js). Cada caso es un JSON en content/simuladores/caso-<id>.json que solo nombra hechos de su ficha (content/datos/<id>.json, copiada de IA Privada por el sync) y de aquí; el despacho es el simulador 6. «orden» da el índice de /casos/. «hechos»: lo que comparten los casos, cada uno con su fuente y su fecha (los precios de renta y de colocation, revisados en la web el 2026-12-03). «renta»: para cada GPU, el hecho de la renta más barata que se confirmó y el de AWS.",
+  "orden": [
+    {
+      "id": "despacho",
+      "sim": "servidor-despacho"
+    },
+    {
+      "id": "clinica",
+      "sim": "caso-clinica"
+    },
+    {
+      "id": "fabrica",
+      "sim": "caso-fabrica"
+    },
+    {
+      "id": "financiera",
+      "sim": "caso-financiera"
+    },
+    {
+      "id": "gobierno",
+      "sim": "caso-gobierno"
+    },
+    {
+      "id": "saas",
+      "sim": "caso-saas"
+    }
+  ],
+  "renta": {
+    "l40s": [
+      "renta_l40s_min",
+      "renta_l40s"
+    ],
+    "rtx-pro-6000-blackwell-server": [
+      "renta_server_min",
+      "renta_server"
+    ],
+    "l4": [
+      "renta_l4_min",
+      "renta_l4"
+    ]
+  },
+  "hechos": [
+    {
+      "id": "presupuesto",
+      "valor": "2,048",
+      "unidad": "tokens",
+      "fuente": "https://dojo.trueml.app/ia-privada/vllm/",
+      "nota": "--max-num-batched-tokens: lo que una GPU lee por paso con chunked prefill. El mismo valor de «Hazle una pregunta» y de «El servidor del despacho»."
+    },
+    {
+      "id": "horas_mes",
+      "valor": "730",
+      "unidad": "horas",
+      "nota": "Las horas de un mes promedio: 24 × 365 ÷ 12 = 730. Una instancia rentada y prendida todo el mes cobra esas horas."
+    },
+    {
+      "id": "renta_l40s",
+      "valor": "1.861",
+      "unidad": "US$ por hora",
+      "fuente": "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "nota": "AWS g6e.xlarge (1 L40S), bajo demanda, us-east-1: 1.8610000000 en la lista de precios de EC2 publicada el 2026-12-03. Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_l40s_min",
+      "valor": "0.79",
+      "unidad": "US$ por hora",
+      "fuente": "https://www.runpod.io/pricing",
+      "nota": "RunPod, Community Cloud: «L40S … $0.79/hr» (Secure Cloud, $1.09). Lo más barato que se confirmó; la Community Cloud corre en máquinas de terceros. Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_server",
+      "valor": "3.36312",
+      "unidad": "US$ por hora",
+      "fuente": "https://aws.amazon.com/ec2/instance-types/g7e/",
+      "nota": "AWS g7e.2xlarge (1 RTX PRO 6000 Blackwell Server Edition), bajo demanda, us-east-1: 3.3631200000 en la lista de precios de EC2 publicada el 2026-12-03 (Google Cloud g4-standard-48 cobra US$4.49993). Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_server_min",
+      "valor": "1.80",
+      "unidad": "US$ por hora",
+      "fuente": "https://nebius.com/prices",
+      "nota": "Nebius, «NVIDIA RTX PRO 6000», bajo demanda: US$1.80 por hora (su página del producto la llama Server Edition). Hyperstack cobra US$2.10. Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_l4",
+      "valor": "0.8048",
+      "unidad": "US$ por hora",
+      "fuente": "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "nota": "AWS g6.xlarge (1 L4), bajo demanda, us-east-1: 0.8048000000 en la lista de precios de EC2 publicada el 2026-12-03. Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_l4_min",
+      "valor": "0.44",
+      "unidad": "US$ por hora",
+      "fuente": "https://www.runpod.io/pricing",
+      "nota": "RunPod, Community Cloud: «L4 … $0.44/hr» (Secure Cloud, $0.69). Revisado el 2026-12-03."
+    },
+    {
+      "id": "renta_mx",
+      "valor": "ninguna instancia con GPU en la región de México de AWS",
+      "fuente": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/mx-central-1/index.json",
+      "nota": "La lista oficial de precios de EC2 de mx-central-1 (publicada 2026-11-24, consultada 2026-11-27, la nota de gpus.json) no trae instancias con GPU: rentar es procesar fuera de México."
+    },
+    {
+      "id": "colocation_qro",
+      "valor": "250–270",
+      "unidad": "US$ por kW al mes",
+      "fuente": "https://www.cbre.com/insights/reports/global-data-center-trends-2026",
+      "nota": "CBRE, Global Data Center Trends 2026 (17 de junio de 2026): «Querétaro rents ranged from $250 to $270», el precio pedido por un requerimiento de 250 a 500 kW en el primer trimestre. Es mayorista: un cliente de 2 o 3 kW paga más, y no hay tarifa pública para él. Revisado el 2026-12-03."
+    },
+    {
+      "id": "colocation_eu",
+      "valor": "195.94",
+      "unidad": "US$ por kW al mes",
+      "fuente": "https://www.cbre.com/insights/books/north-america-data-center-trends-h2-2025",
+      "nota": "CBRE, North America Data Center Trends H2 2025 (25 de febrero de 2026): el precio promedio pedido por 250 a 500 kW en los mercados principales de EE. UU. «rose by 6.5% year-over-year to $195.94 per kW/month»; en el primer semestre de 2026 subió 4.3 % más (CBRE no publica la cifra). Revisado el 2026-12-03."
+    },
+    {
+      "id": "slowdown",
+      "valor": "el reloj de los núcleos entre 2 o más",
+      "fuente": "https://docs.nvidia.com/deploy/nvidia-smi/index.html",
+      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Baja el reloj de los núcleos (el cálculo), no el de la memoria. El mismo hecho de «El cuarto». Revisado el 2026-12-03."
+    },
+    {
+      "id": "chasis_max",
+      "valor": "35",
+      "unidad": "°C",
+      "fuente": "https://www.supermicro.com/products/archive/system/sys-7047gr-tprf",
+      "nota": "Supermicro SYS-7047GR-TPRF, con el chasis 747BTQ del simulador 4: «Operating Temperature: 10°C to 35°C». El mismo hecho de «El cuarto»."
+    },
+    {
+      "id": "jetson_produccion",
+      "valor": "Jetson developer kits are not intended for production use",
+      "fuente": "https://developer.nvidia.com/embedded/faq",
+      "nota": "La FAQ de Jetson de NVIDIA: un kit de desarrollo junta un módulo que no es de producción con una tarjeta portadora de referencia. Para producción, el módulo (Jetson T5000: US$4,999 por 1,000 piezas) va en una tarjeta de un socio. Revisado el 2026-12-03."
+    },
+    {
+      "id": "thor_kit",
+      "valor": "5,499",
+      "unidad": "US$",
+      "fuente": "https://developer.nvidia.com/embedded/faq",
+      "nota": "Jetson AGX Thor Developer Kit, en la tabla de precios de la FAQ de NVIDIA (sin fecha en la página; el mismo precio que content/equipos/jetson.json da desde julio de 2026). Revisado el 2026-12-03."
+    },
+    {
+      "id": "thor_t5000_ttp",
+      "valor": "80",
+      "unidad": "°C",
+      "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf",
+      "nota": "Hoja de datos de los módulos Jetson Thor (DS-11945-001 v1.5, junio de 2026): la placa de transferencia térmica del T5000 aguanta hasta 80 °C, y el chip baja el reloj a 109 °C. NVIDIA no publica la temperatura de operación del kit de desarrollo."
+    }
+  ]
+}

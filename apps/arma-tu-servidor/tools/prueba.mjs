@@ -6,18 +6,18 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, datosCorrer, datosEnchufar, datosServir, datosCuarto } from './datos.mjs';
+import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto } from './datos.mjs';
 import * as CU from '../motor/cuarto.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
-import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE } from '../motor/servidor.mjs';
+import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE, horasNoche } from '../motor/servidor.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
 import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo } from '../site/armado.js';
 
-const { datos, despacho, simuladores, equipos, esperados: E } = cargar();
+const { datos, despacho, casos, fichas, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
 const ok = (cond, msg) => { if (cond) { bien++; console.log(`  ✓ ${msg}`); } else { fallas++; console.error(`  ✗ ${msg}`); } };
 const cerca = (x, v, tol) => Math.abs(x - v) <= tol + 1e-12;
@@ -456,6 +456,73 @@ console.log('«El cuarto»: el calor como banda, el UPS con la tabla del fabrica
   const huellaC = (dt) => { const est = { ...base, aire: 'uno' }; const m = CU.nuevoCuarto(D, est); for (let t = 0; t < 4 * 3600; t += dt) CU.paso(D, est, m, dt); return [m.temp.hi, m.temp.lo].map((x) => x.toFixed(6)).join(); };
   ok(huellaC(5) === huellaC(60) && huellaC(60) === huellaC(900), 'el mismo resultado con pasos de 5 s, 1 min y 15 min (×3600)');
   ok(sim.hechos.filter((h) => !['sala_largo', 'sala_ancho', 'sala_alto', 'rho_aire', 'cp_aire', 'tonelada_w', 'k_confort', 'minisplit_chico', 'minisplit_grande', 'temp_fija', 'hora_abre', 'hora_cierra'].includes(h.id)).every((h) => h.fuente && /^https:/.test(h.fuente)), 'cada hecho del cuarto tiene su fuente');
+}
+
+console.log('«Los 6 casos»: cada caso contra los números de su ficha');
+{
+  const MOTOR = { nuevoEstado, paso, azar };
+  const datosDe = (id) => { const sim = simuladores.find((x) => x.id === id); return { sim, F: fichas[sim.ficha], D: datosServir(sim, datos, fichas[sim.ficha], { estatico, p95, REPARTOS, motor: MOTOR }, casos.hechos) }; };
+  const n = (F, ref) => numeroRef(F, ref, 'prueba');
+  // el índice: cada caso apunta a un simulador que existe, y el despacho es el simulador 6
+  ok(casos.orden.length === 6 && casos.orden.every((c) => simuladores.some((s) => s.id === c.sim) && fichas[c.id]) && casos.orden[0].sim === 'servidor-despacho', 'los 6 casos tienen su simulador y su ficha (el despacho es el simulador 6)');
+  ok(simuladores.filter((s) => s.caso).every((s) => s.equipo === 'rack' && s.escena === 'despacho' && s.sin_armado), 'los cinco casos nuevos van sobre el mismo chasis (el rack) y la misma escena');
+  // los hechos comunes: con fuente y la fecha de la revisión
+  ok(casos.hechos.filter((h) => h.id !== 'horas_mes').every((h) => /^https:/.test(h.fuente || '')) && casos.hechos.filter((h) => /^(renta|colocation)/.test(h.id) && h.id !== 'renta_mx').every((h) => /2026-12-03/.test(h.nota)), 'los precios de renta y de colocation tienen fuente y la fecha de la revisión (2026-12-03)');
+
+  // la clínica: las cuentas de su lección y el p95 de su simulación
+  { const { sim, D, F } = datosDe('caso-clinica');
+    ok(cerca(D.opciones.C.tpre, 1.39, 0.005) && cerca(D.opciones.A.tpre, 3.84, 0.005), `clínica: lee un expediente típico en ${f(D.opciones.C.tpre, 2)} s (Server Edition) y ${f(D.opciones.A.tpre, 2)} s (L40S en INT4), como la ficha («${F.prefill.valor.slice(0, 60)}…»)`);
+    ok(D.opciones.C.rapidas === n(F, 'capacidad') && D.opciones.A.rapidas === n(F, { hecho: 'capacidad', tras: 'tokens); ' }), `clínica: ${D.opciones.C.rapidas} lugares por Server Edition y ${D.opciones.A.rapidas} por L40S en INT4 (ficha)`);
+    ok(cerca(D.lam * D.opciones.C.duracion_s, n(F, 'a_la_vez'), 0.05), `clínica: ${f(D.lam * D.opciones.C.duracion_s, 2)} resúmenes abiertos a la vez en el pico (ficha: ${F.a_la_vez.valor})`);
+    const cumplen = Object.keys(D.opciones).filter((o) => D.p95[o]['menos-ocupada'][0] <= D.ttft_meta);
+    ok(cumplen.join() === 'C,D' && D.p95.D['menos-ocupada'][1] <= D.ttft_meta && D.p95.C['menos-ocupada'][1] === null, `clínica: solo las Server Edition cumplen ${D.ttft_meta} s (${cumplen.join(', ')}); D sigue cumpliendo con una caída, C se queda sin servicio`);
+    ok(D.expediente === n(F, sim.servir.largo) && D.opciones.D.kv_tokens > D.expediente, `clínica: el expediente del p95 (${D.expediente} tokens) cabe en la reserva de una Server Edition`); }
+
+  // la fábrica: la Thor descartada, el calor y las dos opciones de su lección
+  { const { sim, D, F } = datosDe('caso-fabrica');
+    ok(cerca(D.opciones.B.tpre, 0.54, 0.005) && cerca(D.opciones.A.tpre, 0.56, 0.005) && D.opciones.B.rapidas === n(F, { hecho: 'sizing', tras: 'caben ' }) && D.opciones.A.rapidas === n(F, { hecho: 'sizing', tras: 'el 27B y ' }), `fábrica: primer token ${f(D.opciones.A.tpre, 2)} s (A) y ${f(D.opciones.B.tpre, 2)} s (B); ${D.opciones.B.rapidas} lugares por L40S y ${D.opciones.A.rapidas} por L4, como su ficha`);
+    ok(cerca(D.lam * D.opciones.B.duracion_s, n(F, { hecho: 'sizing', tras: '(' }), 0.005), `fábrica: ${f(D.lam * D.opciones.B.duracion_s, 2)} conversaciones a la vez en el pico (ficha: ${F.sizing.valor.slice(0, 60)}…)`);
+    ok(D.opciones.T.descartada && D.opciones.T.copias === 0, 'fábrica: la Jetson AGX Thor está descartada (no se arma)');
+    const thor = numeroDe(equipos.jetson.hechos.find((h) => h.id === sim.servir.opciones.find((o) => o.id === 'T').techo.hecho));
+    ok(thor / D.opciones.B.pesos_gb < D.vel_meta, `fábrica: el techo de la Thor con el 27B, ${f(thor / D.opciones.B.pesos_gb, 1)} tokens/s, queda abajo de los ${D.vel_meta} que se piden`);
+    ok(D.calor === 2 && cerca(D.opciones.B.tpre_calor, 2 * D.opciones.B.tpre, 1e-9) && D.opciones.B.coef_calor.B === D.opciones.B.coef.B, 'fábrica: con el throttling, el reloj de los núcleos a la mitad dobla el prefill; la memoria no cambia'); }
+
+  // gobierno: la L40S no llega a 20 tokens/s; la Server Edition sí
+  { const { D, F } = datosDe('caso-gobierno');
+    ok(cerca(D.lam, 0.071, 0.0005) && cerca(D.opciones.B.tpre, 0.68, 0.005) && cerca(D.opciones.A.tpre, 0.93, 0.005), `gobierno: λ ${f(D.lam, 3)}/s, primer token ${f(D.opciones.A.tpre, 2)} s (L40S) y ${f(D.opciones.B.tpre, 2)} s (Server Edition), como su ficha`);
+    ok(D.opciones.A.tok_s_sola < D.vel_meta && D.opciones.A.rapidas === 0 && D.opciones.B.rapidas === n(F, { hecho: 'sizing', tras: 'atiende ' }), `gobierno: la L40S escribe a ${f(D.opciones.A.tok_s_sola, 1)} tokens/s, abajo de ${D.vel_meta}: 0 lugares; la Server Edition, ${D.opciones.B.rapidas}`);
+    const rapidas = (op) => { const o = D.opciones[op], rng = azar(3); const e = nuevoEstado({ coef: o.coef, replicas: o.copias, conversaciones: D.max_seqs + 1, reparto: 'turno', presupuesto: D.presupuesto, maxSeqs: D.max_seqs, pausa: [0, 0] });
+      let t = 0, r = 0; const pr = new Map(); paso(e, 60, rng); e.eventos.length = 0; paso(e, 300, rng); for (const ev of e.eventos) { if (ev.tipo === 'primer') pr.set(ev.id, ev.t); if (ev.tipo === 'fin' && pr.has(ev.id)) { t++; if ((D.respuesta - 1) / (ev.t - pr.get(ev.id)) >= D.vel_meta) r++; } } return r / t; };
+    const ra = rapidas('A'), rb = rapidas('B');
+    ok(ra < D.umbral && rb >= D.umbral, `gobierno, ${D.max_seqs} a la vez (motor): ${f(ra * 100, 0)} % rápidas con A, ${f(rb * 100, 0)} % con B (las metas «Por poco» y «${D.vel_meta} para cada quien»)`); }
+
+  // la startup: el vecino ruidoso en el motor, y su tabla
+  { const { D, F } = datosDe('caso-saas');
+    ok(D.opciones.D.rapidas === n(F, 'capacidad') && cerca(D.lam * D.opciones.D.duracion_s, n(F, 'a_la_vez'), 0.05), `startup: ${D.opciones.D.rapidas} lugares por tarjeta y ${f(D.lam * D.opciones.D.duracion_s, 2)} a la vez en el pico (ficha)`);
+    const espera = (tope, semilla = 5) => { const o = D.opciones.D, rng = azar(semilla); const t = D.vecino.topes.find((x) => x.id === tope);
+      const e = nuevoEstado({ coef: o.coef, replicas: o.copias, conversaciones: 1, reparto: 'menos-ocupada', presupuesto: D.presupuesto, maxSeqs: D.max_seqs, llegadas: D.lam, vecino: t.n ? { n: t.n, prompt: D.vecino.prompt, salida: D.vecino.salida } : null });
+      const ll = new Map(), w = []; paso(e, 60, rng); e.eventos.length = 0; paso(e, 600, rng);
+      for (const ev of e.eventos) { if (ev.tipo === 'llega' && !ev.vecino) ll.set(ev.id, ev.t); if (ev.tipo === 'primer' && ll.has(ev.id)) { w.push(ev.t - ll.get(ev.id)); ll.delete(ev.id); } }
+      for (const t0 of ll.values()) w.push(e.t - t0);     // (las que siguen sin primer token cuentan lo que llevan esperando)
+      w.sort((a, b) => a - b); return w[Math.floor(w.length * 0.95)]; };
+    const sin = espera('sin'), t4 = espera('t4'), golpe = espera('golpe');
+    ok(sin <= D.ttft_meta && t4 <= D.ttft_meta && golpe > 10 * D.ttft_meta, `startup, 10 min en el motor: TTFT p95 de los demás ${f(sin, 2)} s sin vecino, ${f(t4, 2)} s con tope de ${D.vecino.topes.find((x) => x.id === 't4').n}, ${f(golpe, 0)} s con los ${D.vecino.topes.find((x) => x.id === 'golpe').n} de golpe`);
+    ok(D.vecino.topes.find((x) => x.id === 'golpe').espera_p95 > 60 * D.ttft_meta && D.vecino.topes.find((x) => x.id === 't4').espera_p95 + D.opciones.D.tpre <= D.ttft_meta, 'startup: la tabla de su simulación (vecino.py) dice lo mismo: de golpe, minutos; con tope de 4, nada'); }
+
+  // la financiera: las horas de la noche contra la tabla de su ficha
+  { const { D, F } = datosDe('caso-financiera');
+    const L = D.lote, tabla = { A: ['2 L40S ', 0], B: ['4 L40S ', 0], C: ['1 Server Edition ', 0], D: ['2 Server Edition ', 0] };
+    for (const [op, [tras]] of Object.entries(tabla)) { const o = D.opciones[op], h = horasNoche(L, o.gpu, o.copias, 0, 1), fi = n(F, { hecho: 'opciones_ventana', tras });
+      ok(cerca(h, fi, 0.06 * fi), `financiera ${op}: ${f(h, 2)} h un día normal con la cota baja (ficha: ${fi} h, ± 6 %)`); }
+    ok(cerca(L.llamadas / L.por_gpu.l40s.llamadas_h, n(F, 'horas_llm'), 0.06 * n(F, 'horas_llm')), `financiera: el motor resume el día en ${f(L.llamadas / L.por_gpu.l40s.llamadas_h, 2)} h de una L40S (ficha: ${F.horas_llm.valor.slice(0, 40)}…)`);
+    ok(horasNoche(L, 'l40s', 2, 0, L.factor_pico) > L.ventana_h && horasNoche(L, 'l40s', 4, 0, L.factor_pico) <= L.ventana_h && horasNoche(L, 'l40s', 3, 0, 1) <= L.ventana_h, `financiera: el día pico no cabe con A y sí con B; con una de las 4 caída, un día normal cabe (metas «El día pico» y «Una de menos»)`); }
+
+  // las tres preguntas: el costo por persona sale de la ficha, la renta y la colocation de los hechos comunes
+  { const { sim, D, F } = datosDe('caso-clinica');
+    const mes = n(F, sim.cuentas.mes.D), U = n(F, sim.cuentas.usuarios);
+    ok(cerca(mes / U, 3101 / 60, 0.01), `clínica, D: ${f(mes, 0)} US$ al mes entre ${U} médicos = ${f(mes / U, 2)} por médico`);
+    const H = Object.fromEntries(casos.hechos.map((h) => [h.id, h]));
+    ok(cerca(D.opciones.D.copias * numeroDe(H.horas_mes) * numeroDe(H.renta_server), 2 * 730 * 3.36312, 1e-6), 'rentar dos Server Edition en AWS todo el mes: tarjetas × 730 h × la renta por hora'); }
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

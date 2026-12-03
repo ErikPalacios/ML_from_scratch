@@ -1,0 +1,100 @@
+{
+  "nota": "Caso «Fábrica» de «Los 6 casos»: el rack con dos L4 (el 9B) o dos L40S (el 27B), los 30 técnicos de la planta, y lo que la descarta: la Jetson AGX Thor y el gabinete caliente de la línea. Los textos, en simuladores.caso-fabrica.",
+  "id": "caso-fabrica",
+  "num": 8,
+  "caso": "fabrica",
+  "orden": 3,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "ilustracion": "casos",
+  "ficha": "fabrica",
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha de la fábrica y los comunes de content/casos.json. A y B, con los enlaces de la herramienta de sizing de la lección del caso (A: Qwen3.5-9B en dos L4; B: Qwen3.8-27B en dos L40S). «T», la Jetson AGX Thor, está descartada: el caso la descarta porque «un kit de desarrollo no es un equipo de planta». «calor»: el servidor en el gabinete de la línea, con el reloj de los núcleos a la mitad (nvidia-smi).",
+    "ficha": {
+      "ttft_meta": "ttft_objetivo",
+      "vel_meta": "velocidad_objetivo",
+      "max_seqs": {
+        "hecho": "motor",
+        "tras": "--max-num-seqs "
+      },
+      "contexto": "contexto"
+    },
+    "opciones": [
+      {
+        "id": "A",
+        "gpu": "l4",
+        "copias": 2,
+        "sizing": "p1=l4&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=9.65&A=9.65&Et=2.034&L=8&g=4&d=256&q=16&bits=8&prog=3"
+      },
+      {
+        "id": "B",
+        "gpu": "l40s",
+        "copias": 2,
+        "sizing": "p1=l40s&U=30&r=8&Np=3500&No=300&h=24&pk=3&v=15&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3"
+      },
+      {
+        "id": "T",
+        "descartada": true,
+        "techo": {
+          "equipo": "jetson",
+          "hecho": "thor_bw",
+          "modelo_de": "B"
+        }
+      }
+    ],
+    "repartos": {
+      "azar": "al azar",
+      "turno": "por turno"
+    },
+    "cargas": [
+      "pico",
+      "ocho"
+    ],
+    "controles": [
+      "reparto",
+      "caer",
+      "calor"
+    ],
+    "calor": {
+      "factor": "slowdown"
+    },
+    "hechos": {
+      "presupuesto": "presupuesto"
+    },
+    "inicial": {
+      "opcion": "A",
+      "reparto": "azar",
+      "carga": "pico",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 1
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "cuentas": {
+    "usuarios": "tecnicos",
+    "mes": {
+      "A": {
+        "hecho": "costo_a",
+        "tras": "; ≈ US$"
+      },
+      "B": {
+        "hecho": "costo_b",
+        "tras": "; ≈ US$"
+      }
+    },
+    "api": {
+      "hecho": "costo_pregunta",
+      "tras": "por API, ≈ US$"
+    }
+  },
+  "enlaces": {
+    "caso": "https://ia.trueml.app/casos/fabrica/"
+  }
+}

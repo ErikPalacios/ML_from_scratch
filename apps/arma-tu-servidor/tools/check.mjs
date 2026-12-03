@@ -34,7 +34,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|enchufalo|despacho|cuarto|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|enchufalo|despacho|cuarto|casos|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -45,6 +45,8 @@ const ENCHUFALO = '/simuladores/enchufalo/';
 const DESPACHO = '/simuladores/servidor-despacho/';
 const CUARTO = '/simuladores/el-cuarto/';
 const PAGES = ['/', RETO, TORRE, RACK, JETSON, ENCHUFALO, DESPACHO, CUARTO];
+// «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 6)
+const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -681,6 +683,74 @@ const CONECTALO_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, vueltas, llamadas: m.llamadas, triangulos: m.triangulos });
 })()`;
 
+// «Los 6 casos»: cada caso con su falla propia y sus metas (el mismo panel de «Sírvelo»); con WebGL, la escena muestra
+// las tarjetas de cada opción y no pasa de 250 llamadas de dibujo
+const CASO_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__servir; i++) await wait(100);
+  const S = window.__servir;
+  if (!S) return JSON.stringify({ ok: false, error: 'sin el panel' });
+  const q = (s) => document.querySelector(s);
+  const caso = '__CASO__', con3d = __TRES__;
+  let T = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    await wait(400);
+    const m = T.muestra();
+    if (m.pintados < 0.03) errs.push('casi no pinta: ' + m.pintados);
+    if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  }
+  if (q('[data-correr]').offsetParent === null) errs.push('no se ve el panel');
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } b.click(); await wait(120); };
+  const frase = () => q('[data-s-frase]').textContent, bit = () => q('[data-s-bitacora]').textContent;
+  const visibles = () => (T ? T.estadoServir().visibles.filter(Boolean).length : null);
+  await clic('[data-s-vel="0"]');
+  let metas = [];
+  if (caso === 'clinica') {
+    await clic('[data-s-opcion="A"]'); if (!/no cumple/.test(frase())) errs.push('A cumple: ' + frase());
+    await clic('[data-s-opcion="D"]'); S.correr(60); if (!S.metas.includes('promesa')) errs.push('D no cumple la promesa');
+    if (T && visibles() !== 2) errs.push('D no muestra 2 tarjetas');
+    await clic('[data-s-accion="expediente"]'); S.correr(60); if (!S.metas.includes('expediente')) errs.push('el expediente no se lee: ' + bit().slice(0, 120));
+    await clic('[data-s-accion="caer"]'); S.correr(30); if (!S.metas.includes('caida')) errs.push('la caída');
+    metas = ['promesa', 'expediente', 'caida'];
+  } else if (caso === 'fabrica') {
+    await clic('[data-s-opcion="T"]'); if (!/Descartada/.test(frase()) || !S.metas.includes('descartada')) errs.push('la Thor: ' + frase());
+    if (T && visibles() !== 0) errs.push('la Thor muestra tarjetas');
+    await clic('[data-s-opcion="B"]'); S.correr(120); if (!S.metas.includes('promesa')) errs.push('B no cumple');
+    await clic('[data-s-accion="calor"]'); S.correr(600); if (!S.metas.includes('calor') || !/el doble/.test(frase())) errs.push('el calor: ' + frase());
+    await clic('[data-s-accion="calor"]');
+    metas = ['descartada', 'promesa', 'calor'];
+  } else if (caso === 'financiera') {
+    if (!/Cabe en la noche/.test(frase())) errs.push('B un día normal: ' + frase());
+    await clic('[data-s-dia="pico"]'); S.correr(30); if (!S.metas.includes('noche')) errs.push('el día pico con B');
+    await clic('[data-s-opcion="A"]'); if (!/No cabe/.test(frase())) errs.push('A en el día pico: ' + frase());
+    if (T && visibles() !== 2) errs.push('A no muestra 2 tarjetas');
+    await clic('[data-s-opcion="B"]'); await clic('[data-s-dia="normal"]'); await clic('[data-s-accion="caer"]'); S.correr(30); if (!S.metas.includes('noche_caida')) errs.push('una de menos');
+    metas = ['noche', 'noche_caida'];
+  } else if (caso === 'gobierno') {
+    await clic('[data-s-opcion="A"]'); await clic('[data-s-carga="ocho"]'); S.correr(330); if (!S.metas.includes('lenta')) errs.push('la L40S no se ve lenta');
+    await clic('[data-s-opcion="B"]'); S.correr(330); if (!S.metas.includes('veinte')) errs.push('B no llega a 20');
+    metas = ['lenta', 'veinte'];
+  } else if (caso === 'saas') {
+    await clic('[data-s-opcion="D"]'); S.correr(60); if (!S.metas.includes('promesa')) errs.push('D sin vecino');
+    await clic('[data-s-vecino="golpe"]'); S.correr(60); if (!S.metas.includes('golpe') || !/vecino/.test(frase())) errs.push('de golpe: ' + frase());
+    await clic('[data-s-vecino="t4"]'); S.correr(60); if (!S.metas.includes('vecino')) errs.push('con tope');
+    await clic('[data-s-vecino="sin"]');
+    metas = ['promesa', 'golpe', 'vecino'];
+  }
+  // las tres preguntas: la fila de la opción elegida se marca
+  const fila = q('[data-cuentas-op].is-elegida');
+  if (!fila || fila.dataset.cuentasOp !== S.est.opcion) errs.push('las cuentas no marcan la opción elegida');
+  q('#retos').open = true;
+  const n = q('[data-s-metas-n]').textContent;
+  const m = T ? T.muestra() : null;
+  if (m && m.llamadas > 250) errs.push('llamadas de dibujo al final: ' + m.llamadas);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, contador: n, llamadas: m ? m.llamadas : null });
+})()`;
+
 // «El servidor del despacho» (simulador 6): «Sírvelo» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
 const DESPACHO_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -852,6 +922,31 @@ let bad = 0;
 const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
   ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
+for (const p of CASOS) for (const [label, args] of [['375', ['--webgl', '--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--webgl', '--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('casos')) continue;
+  const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
+  const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
+  console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
+  if (SHOT) await run(['--url', BASE + p, '--wait', '1500', ...args, '--shot', join(SHOT, `${p.split('/').filter(Boolean).pop()}-${label.replace(' ', '-')}.png`), '--full']);
+}
+for (const c of ['clinica', 'fabrica', 'financiera', 'gobierno', 'saas']) for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('casos')) continue;
+  const p = `/simuladores/caso-${c}/`;
+  const v = await run(['--url', BASE + p, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `caso-${c}-${label.replace(' ', '-')}.png`)] : [])], CASO_JS.replace('__CASO__', c).replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${p.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('casos')) {
+  // sin JavaScript: el índice enlaza los seis, y cada caso trae sus tres preguntas, sus tablas y lo explicado desde cero
+  const ind = readFileSync(join(DIST, 'casos', 'index.html'), 'utf8');
+  const okI = (ind.match(/<li class="caso-t">/g) || []).length === 6 && /href="\/simuladores\/servidor-despacho\/"/.test(ind) && readFileSync(join(DIST, 'index.html'), 'utf8').includes('href="/casos/"');
+  console.log(`${marca(okI)} /casos/                      sin JS      el índice con los 6 casos (el despacho va al simulador 6) y la portada lo enlaza`);
+  for (const c of ['clinica', 'fabrica', 'financiera', 'gobierno', 'saas']) {
+    const html = readFileSync(join(DIST, 'simuladores', `caso-${c}`, 'index.html'), 'utf8');
+    const cuentas = (html.split('tabla--cuentas')[1] || '').split('</table>')[0];
+    const ok = (cuentas.match(/<tr data-cuentas-op=/g) || []).length >= 2 && (html.match(/<h3>¿/g) || []).length === 3 && /id="desde-cero"/.test(html) && /avisos-lista/.test(html) && /class="il"/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 24 && !/data-armar/.test(html) && (c === 'financiera' ? /id="la-noche"/.test(html) && !/id="el-p95"/.test(html) : /id="el-p95"/.test(html)) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+    console.log(`${marca(ok)} ${`/simuladores/caso-${c}/`.padEnd(28)} sin JS      las tres preguntas con su tabla, ${c === 'financiera' ? 'las horas de la noche' : 'la tabla del p95'}, lo explicado desde cero, «Lo que es aproximado» y las 24 piezas del rack, sin marcadores sueltos`);
+  }
+}
 for (const p of PAGES) for (const [label, args] of VIEWS) {
   if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
@@ -971,7 +1066,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 server.close();

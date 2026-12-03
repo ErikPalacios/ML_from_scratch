@@ -1,0 +1,93 @@
+{
+  "nota": "Caso «Gobierno» de «Los 6 casos»: la dependencia sin internet, con dos L40S o dos Server Edition y la promesa de 20 tokens/s que la L40S no alcanza. Los textos, en simuladores.caso-gobierno.",
+  "id": "caso-gobierno",
+  "num": 8,
+  "caso": "gobierno",
+  "orden": 5,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "ilustracion": "casos",
+  "ficha": "gobierno",
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha de la dependencia. A y B, con el enlace de la herramienta de sizing de la lección del caso (Qwen3.8-27B en FP8; la promesa de 20 tokens/s). La C (dos servidores) no se arma: es otro servidor igual de respaldo y va en las cuentas del texto.",
+    "ficha": {
+      "ttft_meta": {
+        "hecho": "promesa",
+        "tras": "≤ "
+      },
+      "vel_meta": {
+        "hecho": "promesa",
+        "tras": "≥ "
+      },
+      "max_seqs": "a_la_vez",
+      "contexto": {
+        "hecho": "promesa",
+        "tras": "contexto de "
+      }
+    },
+    "opciones": [
+      {
+        "id": "A",
+        "gpu": "l40s",
+        "copias": 2,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3"
+      },
+      {
+        "id": "B",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3"
+      }
+    ],
+    "repartos": {
+      "azar": "al azar",
+      "turno": "por turno"
+    },
+    "cargas": [
+      "pico",
+      "ocho"
+    ],
+    "controles": [
+      "reparto",
+      "caer"
+    ],
+    "hechos": {
+      "presupuesto": "presupuesto"
+    },
+    "inicial": {
+      "opcion": "A",
+      "reparto": "azar",
+      "carga": "ocho",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 10
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "cuentas": {
+    "usuarios": "personas",
+    "mes": {
+      "A": {
+        "hecho": "costo_a_c",
+        "tras": "A ≈ US$"
+      },
+      "B": {
+        "hecho": "costo_b",
+        "tras": "≈ US$"
+      }
+    },
+    "api": {
+      "hecho": "api",
+      "tras": "≈ US$"
+    }
+  },
+  "enlaces": {
+    "caso": "https://ia.trueml.app/casos/gobierno/"
+  }
+}

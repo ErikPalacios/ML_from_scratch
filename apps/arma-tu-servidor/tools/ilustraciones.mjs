@@ -213,4 +213,12 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   cable(c, [[-4.1, 1, 3], [2, 0.1, 3], [2, 0.1, -1.4]], 'il-cable il-cable--grueso');
   writeFileSync(join(OUT, 'el-cuarto.svg'), c.svg('El cuarto del servidor: el aire acondicionado, el UPS y el rack'));
 }
+// ---------------------------------------------------------------- Los 6 casos: seis racks iguales, cada uno con sus GPUs
+{
+  const c = lienzo(150, 30);
+  c.tapa(-4, 0, -4, 27, 16, 'il-piso');
+  const tarjetas = [3, 2, 2, 4, 2, 3], colores = ['il-g', 'il-a', 'il-y', 'il-g', 'il-o', 'il-a'];
+  for (let k = 0; k < 6; k++) rack(c, (k % 3) * 7.5, Math.floor(k / 3) * 7, { tarjetas: tarjetas[k], alto: 8, color: colores[k] });
+  writeFileSync(join(OUT, 'casos.svg'), c.svg('Seis racks iguales, cada uno con sus GPUs: los seis casos sobre el mismo servidor'));
+}
 console.log('[ilustraciones] listas en content/ilustraciones/');

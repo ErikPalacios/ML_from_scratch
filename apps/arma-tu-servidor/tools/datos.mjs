@@ -14,10 +14,13 @@ export function cargar() {
     gpus: json('content', 'datos', 'gpus.json'),
   };
   const despacho = Object.fromEntries(json('content', 'datos', 'despacho.json').hechos.map((h) => [h.id, h]));
+  // «Los 6 casos»: lo común (orden, hechos compartidos) y la ficha de cada caso, copiada de IA Privada por el sync
+  const casos = json('content', 'casos.json');
+  const fichas = Object.fromEntries(casos.orden.map((c) => [c.id, Object.fromEntries(json('content', 'datos', `${c.id}.json`).hechos.map((h) => [h.id, h]))]));
   const simuladores = readdirSync(join(ROOT, 'content', 'simuladores')).filter((f) => f.endsWith('.json')).map((f) => json('content', 'simuladores', f)).sort((a, b) => a.num - b.num);
   // los equipos en 3D a detalle (la torre…): piezas, medidas, conexiones y la fuente de cada cifra
   const equipos = Object.fromEntries(readdirSync(join(ROOT, 'content', 'equipos')).filter((f) => f.endsWith('.json')).map((f) => [f.replace(/\.json$/, ''), json('content', 'equipos', f)]));
-  return { datos, despacho, simuladores, equipos, galeria: json('content', 'galeria.json'), textos: { es: json('content', 'textos', 'es.json') }, glosario: json('content', 'datos', 'glosario.json').terminos, esperados: json('content', 'banco', 'esperados.json') };
+  return { datos, despacho, casos, fichas, simuladores, equipos, galeria: json('content', 'galeria.json'), textos: { es: json('content', 'textos', 'es.json') }, glosario: json('content', 'datos', 'glosario.json').terminos, esperados: json('content', 'banco', 'esperados.json') };
 }
 
 // El primer número de un hecho de la ficha («≈ 6,000» → 6000, «≤ 2» → 2, «3 réplicas…» → 3).
@@ -25,6 +28,26 @@ export function numeroDe(hecho) {
   const m = String(hecho.valor).replace(/(\d),(?=\d{3})/g, '$1').match(/-?\d+(?:\.\d+)?/);
   if (!m) throw new Error(`el hecho «${hecho.id}» no tiene número: «${hecho.valor}»`);
   return Number(m[0]);
+}
+
+// Un número de un hecho, nombrado de tres formas: «id» (el primero), { hecho, tras: "texto" } (el primero después de
+// ese texto: en «2 Server Edition: 3.7 s; …», tras «2 Server Edition:» da 3.7) o { hecho, n } (el n-ésimo, desde 0).
+// Falla si el hecho, el texto o el número no existen.
+export function numeroRef(H, ref, donde = '') {
+  const id = typeof ref === 'string' ? ref : ref.hecho;
+  if (!H[id]) throw new Error(`${donde}: el hecho «${id}» no existe`);
+  if (typeof ref === 'string') return numeroDe(H[id]);
+  const v = String(H[id].valor).replace(/(\d),(?=\d{3})/g, '$1');
+  if (ref.tras !== undefined) {
+    const i = v.indexOf(ref.tras);
+    if (i < 0) throw new Error(`${donde}: «${id}» no dice «${ref.tras}»: «${v}»`);
+    const m = v.slice(i + ref.tras.length).match(/-?\d+(?:\.\d+)?/);
+    if (!m) throw new Error(`${donde}: «${id}» no trae número después de «${ref.tras}»`);
+    return Number(m[0]);
+  }
+  const todos = v.match(/-?\d+(?:\.\d+)?/g) || [];
+  if (todos[ref.n] === undefined) throw new Error(`${donde}: «${id}» no tiene el número ${ref.n}: «${v}»`);
+  return Number(todos[ref.n]);
 }
 
 // «Córrele un modelo» (la Jetson): la sección «correr» de content/equipos/jetson.json solo nombra hechos; esto la
@@ -81,49 +104,101 @@ export function datosEnchufar(eq) {
   };
 }
 
-// «El servidor del despacho» (simulador 6): la sección «servir» de content/simuladores/servidor-despacho.json solo
-// nombra hechos (de la ficha del despacho y los suyos) y GPUs; esto los vuelve los números que usan motor/servidor.mjs
-// y el panel (site/servir.js): por cada opción, los coeficientes del paso y la memoria de cada GPU (de la herramienta de
-// sizing de IA Privada, con su margen del 10 % o con la memoria recortada del Dojo), y la tabla del p95 de la tanda (con
-// todas las GPUs y con una caída). Lo usan el build y las pruebas. Falla si un hecho no existe.
-export function datosServir(sim, datos, despacho, { estatico, p95, REPARTOS }) {
+// «El servidor del despacho» (simulador 6) y «Los 6 casos»: la sección «servir» del JSON del simulador solo nombra
+// hechos (de la ficha del caso, de los suyos y de los comunes de content/casos.json) y GPUs; esto los vuelve los números
+// que usan motor/servidor.mjs y el panel (site/servir.js): por cada opción, los coeficientes del paso y la memoria de cada
+// GPU (de la herramienta de sizing de IA Privada, con su margen del 10 % o con la memoria recortada del Dojo), y la tabla
+// del p95 (de la tanda de la lección, o de la simulación del propio caso si su ficha la trae, con todas las GPUs y con una
+// caída). Una opción de un caso puede traer «sizing»: las entradas de la herramienta tal cual las pone el enlace de la
+// lección del caso («U=60&r=20&Np=12000…»). Lo usan el build y las pruebas. Falla si un hecho no existe.
+export const idsDe = (q) => Object.fromEntries([...new URLSearchParams(q)].filter(([k]) => k !== 'p1').map(([k, v]) => [k, Number(v)]));
+export function datosServir(sim, datos, ficha, { estatico, p95, REPARTOS, motor }, comunes = []) {
   const S = sim.servir;
-  const H = Object.fromEntries((sim.hechos || []).map((h) => [h.id, h]));
-  const ficha = (k) => { const id = S.ficha[k]; if (!despacho[id]) throw new Error(`servir.ficha.${k}: la ficha del despacho no tiene «${id}»`); return despacho[id]; };
-  const propio = (k) => { const id = S.hechos[k]; if (!H[id]) throw new Error(`servir.hechos.${k}: no existe el hecho «${id}»`); return numeroDe(H[id]); };
-  const exp = String(ficha('expediente').valor).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+/g).map(Number);
-  const util = propio('util_recortada');
+  const H = Object.fromEntries([...comunes, ...(sim.hechos || [])].map((h) => [h.id, h]));
+  const tiene = (k) => S.ficha[k] !== undefined;
+  const fnum = (k) => (tiene(k) ? numeroRef(ficha, S.ficha[k], `servir.ficha.${k}`) : null);
+  const propio = (k) => numeroRef(H, S.hechos[k], `servir.hechos.${k}`);
+  const util = S.hechos.util_recortada ? propio('util_recortada') : null;
+  // (una opción con «sizing» puede cambiar entradas con hechos de su ficha: «ids»: { Np: "tokens_entrada" })
+  const idsFicha = (o) => Object.fromEntries(Object.entries(o.ids || {}).map(([k, r]) => [k, numeroRef(ficha, r, `servir.opciones.${o.id}.ids.${k}`)]));
+  const estadoDe = (o) => (o.sizing ? { gpu: o.gpu, ids: { ...idsDe(o.sizing), ...idsFicha(o) } } : { ...sim.estado, gpu: o.gpu });
+  const calor = S.calor ? numeroRef(H, S.calor.factor, 'servir.calor') : null;
   const opciones = {}, tabla = {};
   for (const o of S.opciones) {
+    if (o.descartada) { opciones[o.id] = { id: o.id, descartada: true, copias: 0 }; continue; }
     const g = datos.gpus.gpus.find((x) => x.id === o.gpu);
     if (!g) throw new Error(`servir: la GPU «${o.gpu}» no está en gpus.json`);
-    const st = (margen) => estatico({ ...sim.estado, gpu: o.gpu, ...(margen === undefined ? {} : { margen }) }, datos);
+    const st = (margen) => estatico({ ...estadoDe(o), ...(margen === undefined ? {} : o.sizing ? { ids: { ...estadoDe(o).ids, f: margen } } : { margen }) }, datos);
     const e = st(), v = e.sizing;
-    const rec = st(1 - util).sizing;
+    const rec = util === null ? v : st(1 - util).sizing;
     const kv = (x) => Math.max(0, x.util - x.W - x.prog * 1e9);              // la reserva del KV cache, en bytes
     opciones[o.id] = {
-      id: o.id, gpu: o.gpu, nombre: g.nombre, copias: o.copias, coef: e.coef,
+      id: o.id, gpu: o.gpu, nombre: g.nombre, copias: o.copias, coef: e.coef, potencia_w: g.potencia_w,
       vram_gb: v.M, util_gb: v.util / 1e9, util_rec_gb: rec.util / 1e9, margen: v.f,
       pesos_gb: v.W / 1e9, prog_gb: v.prog, kv_gb: kv(v) / 1e9, kv_rec_gb: kv(rec) / 1e9,
       kv_tokens: Math.floor(kv(v) / v.mtok), kv_tokens_rec: Math.floor(kv(rec) / v.mtok), kv_token_b: v.mtok,
-      caben: v.bmem, rapidas: v.blat, tpre: v.tpre, tok_s_sola: e.cifras.tok_s_sola,
+      caben: v.bmem, rapidas: v.blat, tpre: v.tpre, tok_s_sola: e.cifras.tok_s_sola, prompt: v.Np, respuesta: v.No, v: v.v,
+      // lo que dura una respuesta (Little): la de la ficha si la trae (el despacho), si no, el prefill y la respuesta a v
+      duracion_s: tiene('duracion') ? fnum('duracion') : v.tpre + v.No / v.v,
+      ...(calor ? { coef_calor: { ...e.coef, pico: e.coef.pico / calor }, tpre_calor: v.tpre * calor } : {}),
     };
   }
-  const lam = estatico({ ...sim.estado, gpu: S.opciones[0].gpu }, datos).sizing.lam;
+  const vivas = Object.values(opciones).filter((o) => !o.descartada);
+  const primera = S.opciones.find((o) => !o.descartada);
+  const lam = estatico(estadoDe(primera), datos).sizing.lam;
+  const conP95 = (o, prefill, copias, nombre) => (copias > 0 ? p95({ prefill, copias, reparto: nombre, lam, semilla: S.semilla }) : null);
   for (const o of S.opciones) {
+    if (o.descartada) continue;
+    const x = opciones[o.id];
     tabla[o.id] = {};
     for (const [r, nombre] of Object.entries(S.repartos)) {
       if (!REPARTOS.includes(nombre)) throw new Error(`servir.repartos: «${nombre}» no es un reparto de la tanda`);
-      tabla[o.id][r] = [o.copias, o.copias - 1].map((c) => (c > 0 ? p95({ prefill: opciones[o.id].tpre, copias: c, reparto: nombre, lam, semilla: S.semilla }) : null));
+      // la simulación del caso (su ficha) cuando la trae; si no, la tanda de la lección
+      // (null: sin servicio, porque era la única GPU; «sin_dato» → -1: la simulación del caso no lo calculó)
+      tabla[o.id][r] = o.p95 ? o.p95.map((ref) => (ref === null ? null : ref === 'sin_dato' ? -1 : numeroRef(ficha, ref, `servir.opciones.${o.id}.p95`))) : [o.copias, o.copias - 1].map((c) => conP95(o, x.tpre, c, nombre));
+      if (calor) x.p95_calor = x.p95_calor || {}, x.p95_calor[r] = [o.copias, o.copias - 1].map((c) => conP95(o, x.tpre_calor, c, nombre));
     }
   }
-  return {
-    opciones, p95: tabla, repartos: S.repartos, cargas: S.cargas, lam, demanda_h: lam * 3600,
-    ttft_meta: numeroDe(ficha('ttft_meta')), vel_meta: numeroDe(ficha('vel_meta')), max_seqs: numeroDe(ficha('max_seqs')),
-    contexto: { ficha: numeroDe(ficha('contexto')), largo: propio('contexto_largo') }, duracion_s: numeroDe(ficha('duracion')),
-    expediente: exp[exp.length - 1], expediente_min: exp[0], presupuesto: propio('presupuesto'), util_recortada: util, pausa: propio('pausa'),
-    inicial: S.inicial, ventana_min: S.ventana_min, umbral: S.umbral, semilla: S.semilla, respuesta: sim.estado.respuesta, prompt: sim.estado.prompt,
+  const D = {
+    opciones, p95: tabla, repartos: S.repartos, cargas: S.cargas, lam, demanda_h: lam * 3600, controles: S.controles || ['reparto', 'carga', 'caer', 'largo', 'memoria', 'contexto'],
+    ttft_meta: fnum('ttft_meta'), vel_meta: fnum('vel_meta'), max_seqs: fnum('max_seqs'),
+    contexto: { ficha: fnum('contexto'), largo: S.hechos.contexto_largo ? propio('contexto_largo') : null },
+    duracion_s: tiene('duracion') ? fnum('duracion') : null,
+    presupuesto: propio('presupuesto'), util_recortada: util, pausa: S.hechos.pausa ? propio('pausa') : 0,
+    inicial: S.inicial, ventana_min: S.ventana_min, umbral: S.umbral, semilla: S.semilla,
+    respuesta: sim.estado ? sim.estado.respuesta : vivas[0].respuesta, prompt: sim.estado ? sim.estado.prompt : vivas[0].prompt,
+    calor,
   };
+  // el prompt largo: el expediente del despacho (33,000–40,000) o el p95 de la clínica
+  if (tiene('expediente')) { const exp = String(ficha[S.ficha.expediente].valor).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+/g).map(Number); D.expediente = exp[exp.length - 1]; D.expediente_min = exp[0]; }
+  else if (S.largo) { D.expediente = numeroRef(ficha, S.largo, 'servir.largo'); D.expediente_min = D.expediente; }
+  // el vecino ruidoso (la startup SaaS): un despacho sube miles de documentos de golpe; con o sin tope de cuántos a la vez
+  if (S.vecino) {
+    const V = S.vecino;
+    D.vecino = { prompt: numeroRef(ficha, V.prompt, 'servir.vecino.prompt'), salida: numeroRef(ficha, V.salida, 'servir.vecino.salida'),
+      // la espera p95 de los demás con cada tope sale de la simulación del caso, hecha con la opción «V.opcion»
+      opcion: V.opcion,
+      topes: V.topes.map((t) => ({ id: t.id, n: t.n === null ? 0 : numeroRef(ficha, t.n, `servir.vecino.topes.${t.id}`), espera_p95: numeroRef(ficha, t.p95, `servir.vecino.topes.${t.id}.p95`), espera_p95_caida: t.p95_caida ? numeroRef(ficha, t.p95_caida, `servir.vecino.topes.${t.id}.p95_caida`) : -1 })) };
+  }
+  // el lote de la noche (la financiera): las GPUs transcriben (la banda de la ficha) y luego el LLM resume y clasifica (el
+  // motor: una hora de lote cerrado por GPU, con --max-num-seqs del lote); si cabe en la ventana, un día normal y el pico
+  if (S.lote) {
+    const L = S.lote, n = numeroRef(ficha, L.a_la_vez, 'servir.lote.a_la_vez');
+    const llamadas = numeroRef(ficha, L.llamadas, 'servir.lote.llamadas'), pico = numeroRef(ficha, L.llamadas_pico, 'servir.lote.llamadas_pico');
+    D.lote = { a_la_vez: n, llamadas, factor_pico: pico / llamadas, audio_h: numeroRef(ficha, L.audio_h, 'servir.lote.audio_h'), ventana_h: numeroRef(ficha, L.ventana, 'servir.lote.ventana'), inicio_h: numeroRef(ficha, L.inicio, 'servir.lote.inicio'), por_gpu: {} };
+    for (const x of vivas) {
+      const r = L.rtfx[x.gpu];
+      if (!r) throw new Error(`servir.lote.rtfx no dice la banda de «${x.gpu}»`);
+      if (!D.lote.por_gpu[x.gpu]) {
+        const e = motor.nuevoEstado({ coef: x.coef, replicas: 1, conversaciones: n + 1, maxSeqs: n, presupuesto: D.presupuesto, pausa: [0, 0] });
+        motor.paso(e, 3600, motor.azar(S.semilla));
+        const hechas = e.eventos.filter((ev) => ev.tipo === 'fin').length;
+        D.lote.por_gpu[x.gpu] = { llamadas_h: hechas, rtfx: r.map((ref, i) => numeroRef(ficha, ref, `servir.lote.rtfx.${x.gpu}.${i}`)) };
+      }
+    }
+    // (las horas de la noche las cuenta horasNoche() de motor/servidor.mjs, la misma en el build y en el navegador)
+  }
+  return D;
 }
 
 // «El cuarto» (simulador 7): la sección «cuarto» de content/simuladores/el-cuarto.json solo nombra hechos (suyos y de

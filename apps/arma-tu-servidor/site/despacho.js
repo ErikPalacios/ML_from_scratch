@@ -50,7 +50,7 @@ function construir(K) {
     return b;
   });
   // en qué ranuras van según cuántas son
-  const ORDEN = { 1: [g1], 2: [g1, g2], 3: [g1, g3, g2], 4: [g1, g3, g2, g4] };
+  const ORDEN = { 0: [], 1: [g1], 2: [g1, g2], 3: [g1, g3, g2], 4: [g1, g3, g2, g4] };
   // la vista desde arriba: la caja de las cuatro tarjetas (en mm)
   raiz.updateMatrixWorld(true);
   const caja = new THREE.Box3();
@@ -73,7 +73,7 @@ function construir(K) {
   function servirCon(ctx) {
     // el estado de cada GPU: [{ estado: escribe | lee | quieta | caida | no, etiqueta }]
     return ({ copias, gpus }) => {
-        const usadas = ORDEN[copias] || ORDEN[4];
+        const usadas = ORDEN[copias] ?? ORDEN[4];
         for (const g of todas) g.visible = usadas.includes(g);
         todas.forEach((g, i) => { brillos[i].visible = false; });
         raiz.updateMatrixWorld(true);

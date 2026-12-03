@@ -1,0 +1,152 @@
+{
+  "nota": "Caso «Startup SaaS» de «Los 6 casos»: 45 despachos contables sobre el mismo servidor en colocation, y el vecino ruidoso que sube 5,000 documentos de golpe. Los textos, en simuladores.caso-saas.",
+  "id": "caso-saas",
+  "num": 8,
+  "caso": "saas",
+  "orden": 6,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "ilustracion": "casos",
+  "ficha": "saas",
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha de la startup. C, D y E: una, dos y tres Server Edition (D es lo que decidió el caso; E, la tercera tarjeta de su ficha), con el enlace de la herramienta de sizing de la lección. «vecino»: un despacho Empresa sube miles de documentos de golpe; con o sin tope. La espera p95 de los demás con cada tope sale de la simulación del caso (vecino.py), hecha con D.",
+    "ficha": {
+      "ttft_meta": "ttft_objetivo",
+      "vel_meta": "velocidad_objetivo",
+      "max_seqs": "capacidad",
+      "contexto": {
+        "hecho": "tokens_pregunta",
+        "tras": "tope de contexto de "
+      }
+    },
+    "opciones": [
+      {
+        "id": "C",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 1,
+        "sizing": "p1=rtx-pro-6000-blackwell-server&U=320&r=15.78125&Np=6000&No=500&h=10&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2"
+      },
+      {
+        "id": "D",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2,
+        "sizing": "p1=rtx-pro-6000-blackwell-server&U=320&r=15.78125&Np=6000&No=500&h=10&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2"
+      },
+      {
+        "id": "E",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 3,
+        "sizing": "p1=rtx-pro-6000-blackwell-server&U=320&r=15.78125&Np=6000&No=500&h=10&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2"
+      }
+    ],
+    "repartos": {
+      "menos-ocupada": "viendo la fila",
+      "azar": "al azar"
+    },
+    "cargas": [
+      "pico"
+    ],
+    "controles": [
+      "reparto",
+      "caer"
+    ],
+    "vecino": {
+      "opcion": "D",
+      "prompt": {
+        "hecho": "lote_vecino",
+        "tras": "ficha: ≈ "
+      },
+      "salida": {
+        "hecho": "lote_vecino",
+        "tras": "entrada y "
+      },
+      "topes": [
+        {
+          "id": "sin",
+          "n": null,
+          "p95": {
+            "hecho": "vecino_p95",
+            "tras": "sin vecino "
+          },
+          "p95_caida": {
+            "hecho": "vecino_p95",
+            "tras": "caída: "
+          }
+        },
+        {
+          "id": "golpe",
+          "n": {
+            "hecho": "lote_vecino",
+            "tras": "sube "
+          },
+          "p95": {
+            "hecho": "vecino_p95",
+            "tras": "sola fila "
+          }
+        },
+        {
+          "id": "t13",
+          "n": {
+            "hecho": "cuota_lote",
+            "tras": "19:00 y "
+          },
+          "p95": {
+            "hecho": "vecino_p95",
+            "tras": "tope de 13: "
+          }
+        },
+        {
+          "id": "t4",
+          "n": {
+            "hecho": "cuota_lote",
+            "tras": "documentos: "
+          },
+          "p95": {
+            "hecho": "vecino_p95",
+            "tras": "tope de 4: "
+          },
+          "p95_caida": {
+            "hecho": "vecino_p95",
+            "tras": "sin lote y "
+          }
+        }
+      ]
+    },
+    "hechos": {
+      "presupuesto": "presupuesto"
+    },
+    "inicial": {
+      "opcion": "D",
+      "reparto": "menos-ocupada",
+      "carga": "pico",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 1,
+      "vecino": "sin"
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "cuentas": {
+    "usuarios": "usuarios_total",
+    "mes": {
+      "D": "tco_1",
+      "E": {
+        "hecho": "tercera_tarjeta",
+        "tras": "el mes con 3 tarjetas, US$"
+      }
+    },
+    "api": {
+      "hecho": "api_equivalente",
+      "tras": "DeepInfra: US$"
+    }
+  },
+  "enlaces": {
+    "caso": "https://ia.trueml.app/casos/saas/"
+  }
+}

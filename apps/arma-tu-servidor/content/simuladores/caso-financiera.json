@@ -1,0 +1,135 @@
+{
+  "nota": "Caso «Financiera» de «Los 6 casos»: 8,000 llamadas al día que hay que transcribir, resumir y clasificar de noche, antes de que abra la oficina. Los textos, en simuladores.caso-financiera.",
+  "id": "caso-financiera",
+  "num": 8,
+  "caso": "financiera",
+  "orden": 4,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "ilustracion": "casos",
+  "ficha": "financiera",
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha de la financiera. Es trabajo por lote: de noche, las GPUs transcriben las llamadas del día (la banda de RTFx de la ficha) y luego el LLM las resume y clasifica (el motor: una hora de lote cerrado con 32 a la vez). El modelo y la GPU, con el enlace de la herramienta de sizing de la lección «Gobierno» (el mismo Qwen3.8-27B en FP8), con los tokens de entrada y de salida de esta ficha («ids»).",
+    "ficha": {
+      "max_seqs": "lote_llm"
+    },
+    "opciones": [
+      {
+        "id": "A",
+        "gpu": "l40s",
+        "copias": 2,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3",
+        "ids": {
+          "Np": "tokens_entrada",
+          "No": "tokens_salida"
+        }
+      },
+      {
+        "id": "B",
+        "gpu": "l40s",
+        "copias": 4,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3",
+        "ids": {
+          "Np": "tokens_entrada",
+          "No": "tokens_salida"
+        }
+      },
+      {
+        "id": "C",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 1,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3",
+        "ids": {
+          "Np": "tokens_entrada",
+          "No": "tokens_salida"
+        }
+      },
+      {
+        "id": "D",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2,
+        "sizing": "p1=l40s&U=40&r=23&Np=6000&No=500&h=9&pk=2.5&v=20&P=27.78&A=27.78&Et=2.543&L=16&g=4&d=256&q=24&bits=8&prog=3",
+        "ids": {
+          "Np": "tokens_entrada",
+          "No": "tokens_salida"
+        }
+      }
+    ],
+    "repartos": {
+      "turno": "por turno"
+    },
+    "cargas": [
+      "lote"
+    ],
+    "controles": [
+      "caer"
+    ],
+    "lote": {
+      "a_la_vez": "lote_llm",
+      "llamadas": "llamadas_dia",
+      "llamadas_pico": {
+        "hecho": "dia_pico",
+        "tras": "≈ "
+      },
+      "audio_h": "horas_audio",
+      "ventana": {
+        "hecho": "margen",
+        "tras": "→ "
+      },
+      "inicio": "ventana",
+      "rtfx": {
+        "l40s": [
+          {
+            "hecho": "rtfx_l40s",
+            "tras": "entre ≈ "
+          },
+          {
+            "hecho": "rtfx_l40s",
+            "tras": "y ≈ "
+          }
+        ],
+        "rtx-pro-6000-blackwell-server": [
+          {
+            "hecho": "rtfx_server_edition",
+            "tras": "entre ≈ "
+          },
+          {
+            "hecho": "rtfx_server_edition",
+            "tras": "y ≈ "
+          }
+        ]
+      }
+    },
+    "hechos": {
+      "presupuesto": "presupuesto"
+    },
+    "inicial": {
+      "opcion": "B",
+      "reparto": "turno",
+      "carga": "lote",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 10,
+      "dia": "normal",
+      "cota": 0
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "cuentas": {
+    "usuarios": "llamadas_dia",
+    "divisor": "llamadas_mes",
+    "mes": {
+      "B": "costo_propio"
+    },
+    "api": "costo_api"
+  },
+  "enlaces": {
+    "caso": "https://ia.trueml.app/casos/financiera/"
+  }
+}

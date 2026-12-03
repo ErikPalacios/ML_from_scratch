@@ -165,5 +165,18 @@
     "sizing": "https://ia.trueml.app/herramientas/sizing/",
     "dojo": "https://dojo.trueml.app/ia-privada/vllm/",
     "hazle": "/simuladores/hazle-una-pregunta/"
+  },
+  "cuentas": {
+    "usuarios": "personas",
+    "mes": {
+      "A": {
+        "hecho": "costo_total",
+        "tras": "3 L40S ≈ US$"
+      },
+      "B": {
+        "hecho": "costo_total",
+        "tras": "con 4 L40S ≈ US$"
+      }
+    }
   }
 }

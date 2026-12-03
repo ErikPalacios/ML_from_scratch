@@ -102,7 +102,7 @@ Dos casos donde la fórmula no basta:
 
 ### Simuladores de los 6 casos (en lugar de un modo libre)
 
-Un modo libre abierto sería un configurador con reglas de compatibilidad sin fondo, y alguien tomaría sus veredictos como consejo de compra. En su lugar: un simulador por caso (despacho, clínica, fábrica, financiera, gobierno, SaaS) sobre el banco del servidor. Todos usan el mismo chasis y sus fichas ya traen las metas: TTFT, tok/s, N+1 y presupuesto.
+Un modo libre abierto sería un configurador con reglas de compatibilidad sin fondo, y alguien tomaría sus veredictos como consejo de compra. En su lugar: un simulador por caso (despacho, clínica, fábrica, financiera, gobierno, SaaS) sobre el banco del servidor. Todos usan el mismo chasis y sus fichas ya traen las metas: TTFT, tok/s, N+1 y presupuesto. *Hecho en la fase 4B (ver «Los 6 casos: lo que quedó»).*
 
 ### Datos que faltan
 
@@ -230,7 +230,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1c ✓ | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | **Fases A y B hechas el 2026-12-03** (ver «La Jetson: lo que quedó»): «Córrele un modelo» y «Ármala» |
 | 2 ✓ | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | **Fases A y B hechas y publicadas el 2026-12-03** (ver «Enchúfalo: lo que quedó» y «Conéctalo: lo que quedó»). La decisión de seguir, con los criterios de abajo, queda para el usuario |
 | 3 ✓ | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis). **Hecha y publicada el 2026-12-03** como el simulador 6 (ver «El despacho: lo que quedó») |
-| 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo. **4A, el cuarto, hecha y publicada el 2026-12-03** como el simulador 7 (ver «El cuarto: lo que quedó»); 4B, los 6 casos, sigue |
+| 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo. **4A, el cuarto, hecha y publicada el 2026-12-03** como el simulador 7 (ver «El cuarto: lo que quedó»); **4B, los 6 casos, hecha y publicada el 2026-12-03** como la tarjeta 8 (ver «Los 6 casos: lo que quedó»). El primer corte está completo |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
 | 6 | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
 | 7 | La workstation y la visita a la escala | La escalera completa |
@@ -612,6 +612,45 @@ La sesión que coordina las fases arrancó la fase 4A. Quedó como el **simulado
 **Publicada el 2026-12-03** (main 8aa62b3, BUILD `aacc1868ce08` verificado en vivo en `/sw.js`). En armaservidor.trueml.app: la galería lo enlaza, el panel y la escena cargan sin errores a 375 y en escritorio, y un apagón con el cable de señal apaga bien. `check.mjs` completo, 109 de 109.
 
 **Lo que no se hizo (una parte B posible, en otra sesión):** «Prepáralo», el modo de armar: el UPS al circuito A y a la PDU A, su cable de señal con NUT, los dos minisplits en sus circuitos con arranque automático, el sensor y la BMC a su VLAN, con «Arréglalo» para cada falla y la prueba final de un apagón y un minisplit descompuesto. El motor y la escena ya tienen todo lo que necesita; faltan los pasos (`armado`) y su texto.
+
+### Los 6 casos: lo que quedó (2026-12-03)
+
+La sesión que coordina las fases arrancó la fase 4B. Quedó como **la tarjeta 8 de la galería, «Los 6 casos»**, con su índice en `/casos/`; con ella se cierra el primer corte.
+
+**La forma: una tarjeta con su índice, no seis tarjetas.** Seis tarjetas más en la galería la llenarían de servidores iguales. Una sola tarjeta (seis racks iguales en la ilustración) lleva a `/casos/`, que lista los seis con quién es, qué aprende y «lo que lo rompe». **El despacho es el simulador 6**, que ya existía: en vez de repetirlo, ganó las tres preguntas. Los otros cinco son `/simuladores/caso-<id>/`.
+
+**Cada caso es datos, no código.** Todos van sobre el mismo equipo (el rack del simulador 4, con la escena `despacho.js` del 6) y el mismo panel (`site/servir.js`) y motor (`motor/servidor.mjs`). Cada caso es un JSON (`content/simuladores/caso-<id>.json`) que solo nombra hechos de su ficha, más sus textos en `es.json`. Las opciones toman las entradas de la herramienta de sizing **tal cual el enlace de la lección del caso** (`U=60&r=20&Np=12000…`), así que el motor reproduce los números de cada ficha sin escribir ninguno: la clínica lee 12,000 tokens en 1.39 s (Server Edition) y 3.84 s (L40S en INT4), con 7 y 2 lugares; la fábrica, 0.54 y 0.56 s con 7 y 4 lugares; gobierno, λ 0.071/s, 0.93 y 0.68 s, 0 y 13 lugares; la startup, 13 lugares y 9.0 a la vez. Un número dentro de un hecho largo se nombra `{ hecho, tras: "texto" }` (el primero después de ese texto).
+
+**El costo frente al primer simulador** (lo que pedía §7, «el segundo cuesta menos de la cuarta parte»): el código nuevo fue una generalización de lo que ya había (≈ 120 líneas en `servir.js`, `datosServir()` y el build, más el `vecino` y `horasNoche` en el motor) y luego cinco JSON de datos y sus textos. Lo que más costó fue escribir los textos; ningún caso necesitó código propio.
+
+**Cada caso, con su falla propia** (todas de su ficha):
+
+- **La clínica**: A/B con L40S en INT4 y C/D con Server Edition en FP8. El p95 sale de **la simulación del propio caso** (sus prompts van de 12,000 a 30,000 tokens): A 10.3 s y B 10.2 s no cumplen 8 s; C 4.3 y D 3.7 sí. «Manda un expediente del p95» (30,000 tokens) y la caída de madrugada (N+1). Con una GPU caída, la ficha solo simuló D; en las demás la lectura dice «la ficha no lo calculó» (el valor -1 en los datos).
+- **La fábrica**: A (dos L4 con el 9B) y B (dos L40S con el 27B), y **T, la Jetson AGX Thor, descartada**: al elegirla no arranca nada y la página cita la FAQ de NVIDIA («Jetson developer kits are not intended for production use») y su techo con el 27B, ≈ 9 tokens/s (273 GB/s entre los pesos), abajo de los 15 que pide la planta. **«Al gabinete de la línea»**: el reloj de los núcleos a la mitad (nvidia-smi) dobla el prefill; la memoria no se frena, así que escribir casi no cambia, y la frase lo dice.
+- **La financiera**: trabajo por lote. **«El lote de la noche»**: 32 llamadas a la vez por GPU (cerrado, sin pausa); las horas de la noche = audio ÷ RTFx (la banda de la ficha) + llamadas ÷ las que el motor resume por hora, por el día (normal o pico) entre las GPUs (`horasNoche`). Contra la tabla de la ficha: A 5.70 h (5.75), B 2.85 (2.87), C 6.30 (6.02), D 3.15 (3.01); el motor resume el día en 1.98 h de una L40S (la ficha, 2.08). El día pico no cabe con A y sí con B.
+- **La dependencia de gobierno**: la L40S llega rápido (0.93 s) pero escribe a 19.7 tokens/s, abajo de 20 ni sola: 0 lugares; la Server Edition, 13. Con 4 a la vez, el motor da 0 % de respuestas rápidas con A y 100 % con B.
+- **La startup SaaS**: C, D y E (una, dos y tres Server Edition). **El vecino**: un despacho sube documentos de 4,000 tokens; nadie, 5,000 de golpe, tope de 13 o tope de 4. En el motor (10 minutos): sin vecino el TTFT p95 de los demás es 0.71 s, con tope de 4 0.80 s, y con los 5,000 de golpe pasa de 9 minutos. La lectura usa la espera p95 de la simulación del caso (`vecino.py`, hecha con D); con C o E dice que no la hay.
+
+**Las tres preguntas** (`cuentasDe()` en el build, una tabla y tres respuestas al final de cada caso y del simulador 6): **a cuántas personas atiende** (los lugares rápidos entre lo que pide cada persona en el pico, por Little; en la financiera, las llamadas que caben en la ventana), **cuánto cuesta por persona al mes** (el costo propio de la ficha, de la herramienta de TCO, entre sus usuarios; «—» donde la ficha no lo calculó) y **qué pasa si lo rentas** (las tarjetas 24 × 7 de la nube más barata confirmada a AWS) **o lo mandas a colocation** (los kW del servidor con todo a fondo, sus GPUs más el resto del chasis del rack, por US$250–270 por kW de Querétaro). La conclusión, en cada caso: la API sale más barata (la fábrica US$2.27 al mes por todo, la startup US$68.88, gobierno US$12) y el servidor propio se compra por la privacidad (la red de planta, la red aislada, la promesa a los clientes, los datos de salud); **la excepción es la financiera**, donde la API cuesta US$8,730 al mes contra US$3,121 del propio: con volumen, comprar gana también en precio.
+
+**Datos nuevos**, revisados en la web el 2026-12-03 (`hechos` en `content/casos.json`):
+
+- **La renta por hora**, en la lista de precios de EC2 publicada ese día (us-east-1, bajo demanda): L40S US$1.861 (g6e.xlarge), Server Edition US$3.36312 (g7e.2xlarge; Google Cloud cobra US$4.49993), L4 US$0.8048 (g6.xlarge). Lo más barato que se confirmó: L40S US$0.79 y L4 US$0.44 (RunPod Community Cloud), Server Edition US$1.80 (Nebius). La región de México de AWS no tiene GPUs.
+- **Colocation**: Querétaro US$250–270 por kW al mes (CBRE, Global Data Center Trends 2026, 250–500 kW, primer trimestre; antes se citaba como «CBRE, 1T 2026»); EE. UU. US$195.94 (CBRE, North America H2 2025; en H1 2026 subió 4.3 % sin cifra publicada). Son mayoristas; un cliente de 2–3 kW paga más y no hay tarifa pública.
+- **La Jetson AGX Thor**: la FAQ de NVIDIA (los kits no son para producción; kit US$5,499; módulo T5000 US$4,999 por 1,000) y la hoja de los módulos (el T5000 aguanta 80 °C en su placa térmica). NVIDIA no publica la temperatura de operación del kit.
+- **La L4**: 72 W, una ranura y perfil bajo (página de NVIDIA).
+
+**Lo que no cuadra, y la página lo dice** («Lo que es aproximado» de cada caso): las L4 se dibujan como las L40S; el calor es un solo escalón; la opción E de la clínica (pares con tensor parallel) y la C de gobierno (dos servidores) no se arman; la animación del vecino no termina; la financiera transcribe primero y resume después, sin diarización.
+
+**Código:**
+
+- `tools/datos.mjs`: `numeroRef()`, `idsDe()`, `datosServir()` general (cualquier ficha, `sizing` e `ids` por opción, `p95` de la ficha, opciones descartadas, `calor`, `vecino`, `lote` con una hora de motor por tipo de GPU) y `cargar()` lee `casos.json` y las seis fichas.
+- `motor/estatico.mjs`: `estado.ids` (las entradas tal cual el enlace). `motor/servidor.mjs`: `vecino` y `horasNoche()`. «Hazle una pregunta» y el simulador 6 dan exactamente lo mismo que antes.
+- `site/servir.js`: los controles salen según `D.controles`; el calor, el vecino, el lote (el día y la cota), la opción descartada, las metas nuevas y la fila elegida en las tres preguntas. `site/despacho.js`: cero tarjetas.
+- `tools/build.mjs`: los textos de un caso se juntan con `casos.comun` (`mezclar`); cada hecho de la ficha es `{f_<id>}`; `cuentasDe()`, la tabla de la noche, el índice `/casos/`, la tarjeta con `ruta` en la galería y `[texto](url)` en el texto en línea (antes salía crudo, por ejemplo en «Lo que sigue» del simulador 6). `apps/trueml/sync.mjs` copia las seis fichas.
+- 27 pruebas nuevas en `prueba.mjs` (227) contra las fichas, y «casos» en `check.mjs`: el índice y los cinco casos a 375 y 1440 oscuro, cada caso con su falla y sus metas a 375 y 1440 (WebGL) y sin WebGL, y el HTML sin JavaScript.
+
+**Lo que no se hizo:** ninguna parte quedó pendiente. Lo que se podría sumar después: un modo de armar por caso (por ejemplo, el gabinete de la fábrica) y la opción E de la clínica con el costo del cable entre tarjetas.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

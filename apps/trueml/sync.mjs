@@ -198,7 +198,8 @@ salidas.push([join(APPS_DIR, 'sensei', 'content', 'dojo.json'), JSON.stringify(d
   const dIap = join(APPS_DIR, IAP, 'content'), dArma = join(APPS_DIR, ARMA, 'content', 'datos');
   for (const f of readdirSync(join(dIap, 'calculadoras')).filter((f) => f.endsWith('.json')).sort()) salidas.push([join(dArma, 'calculadoras', f), readFileSync(join(dIap, 'calculadoras', f), 'utf8')]);
   for (const a of ['gpus.json', 'equipos.json']) salidas.push([join(dArma, a), readFileSync(join(APPS_DIR, SENSEI.carpeta, 'content', 'datos', a), 'utf8')]);
-  salidas.push([join(dArma, 'despacho.json'), readFileSync(join(dIap, 'despacho.json'), 'utf8')]);
+  // las fichas de los 6 casos (el despacho y los cinco simuladores de «Los 6 casos»)
+  for (const c of ['despacho', 'clinica', 'fabrica', 'financiera', 'gobierno', 'saas']) salidas.push([join(dArma, `${c}.json`), readFileSync(join(dIap, `${c}.json`), 'utf8')]);
   salidas.push([join(APPS_DIR, ARMA, 'vendor', 'ia-privada', 'evaluar.mjs'), readFileSync(join(APPS_DIR, IAP, 'tools', 'evaluar.mjs'), 'utf8')]);
   for (const a of ['diagram.js', 'components.css']) salidas.push([join(APPS_DIR, ARMA, 'vendor', 'ronda', a), readFileSync(join(APPS_DIR, 'sensei', 'vendor', 'ronda', a), 'utf8')]);
   const sen = Object.fromEntries(readdirSync(join(APPS_DIR, SENSEI.carpeta, 'content', 'glosario')).filter((f) => f.endsWith('.json'))

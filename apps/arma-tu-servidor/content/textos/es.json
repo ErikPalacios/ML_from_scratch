@@ -3185,6 +3185,52 @@
           },
           "apuesta_bien": "**¡Bien!**",
           "apuesta_mal": "**No.**"
+        },
+        "sin_dato": "la ficha no lo calculó",
+        "cuentas": {
+          "titulo": "Las tres preguntas",
+          "intro": "Todo servidor termina en tres cuentas: a cuántas personas atiende, cuánto cuesta por persona al mes, y qué pasaría si en vez de comprarlo lo rentas o lo mandas a un centro de datos ajeno ([[colocation|colocation]]).",
+          "atiende": "Atiende a",
+          "mes": "Propio, al mes",
+          "por": "Por persona",
+          "renta": "Rentado 24 × 7",
+          "colocation": "En colocation",
+          "nota": "**Atiende a:** cuántas personas aguantaría en la hora pico a la velocidad prometida, por la ley de Little (los lugares rápidos entre lo que pide cada persona). **Propio:** la cuenta del caso con la herramienta de [[tco|TCO]] (la compra repartida en 36 meses, la luz y las personas que lo operan); «—» cuando la ficha no la calculó. **Rentado:** las mismas tarjetas prendidas las {c_horas_mes} horas del mes, desde la nube más barata que se encontró hasta AWS. **Colocation:** los kW del servidor con todo a fondo a US${colocation_qro_v} por kW al mes, el precio mayorista de Querétaro.",
+          "hechos": [
+            "renta_l40s",
+            "renta_l40s_min",
+            "renta_server",
+            "renta_server_min",
+            "renta_l4",
+            "renta_l4_min",
+            "colocation_qro",
+            "colocation_eu",
+            "renta_mx"
+          ],
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "El despacho tiene {c_usuarios} abogados con el asistente. Con A, en la hora pico aguantaría a unos {c_atiende_a} a la velocidad prometida; con D, a unos {c_atiende_d}."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con A, {c_mes_a} al mes: {c_por_a} por abogado; con B, {c_por_b}. La ficha no calculó el mes de C y D con la misma cuenta.",
+                "Por API, el mismo modelo saldría decenas de veces más barato ({f_equilibrios}). El despacho no compra para ahorrar: compra porque el [[secreto-profesional|secreto profesional]] le pide que los expedientes no salgan de su red."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Rentar** las {n_a} L40S todo el mes costaría de {c_renta_lo_a} a {c_renta_hi_a}, solo las tarjetas; y los expedientes estarían en la computadora de otro.",
+                "**Colocation** fue su plan B: el lugar y la luz de A ({c_kw_a}) costarían {c_col_a} al mes en Querétaro, más el enlace dedicado. Su ficha lo compara: {f_colocation}"
+              ]
+            }
+          ],
+          "renta_sub": "solo las tarjetas",
+          "colocation_sub": "el lugar y la luz"
         }
       }
     },
@@ -3650,6 +3696,935 @@
           "apuesta_bien": "**Bien.** Minutos, no horas.",
           "apuesta_mal": "**No.** Un UPS de este tamaño da minutos con un servidor así."
         }
+      }
+    },
+    "caso-clinica": {
+      "titulo": "La clínica",
+      "eyebrow": "Los 6 casos · 2 de 6 · El expediente largo",
+      "linea": "Resúmenes de expedientes de {prompt_tokens} con la promesa de {ttft_meta}, y un servicio que no se apaga de noche.",
+      "resumen": "El hospital de {f_camas} de los casos de IA Privada: el mismo servidor de rack con L40S o Server Edition, resúmenes de expedientes largos en la hora pico y una GPU que se cae de madrugada.",
+      "aria": "El servidor de rack de la clínica, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**El p95 es el de la simulación del caso.** En la clínica cada expediente mide distinto (la mediana de {prompt_tokens}, el p95 de {expediente}), así que su ficha trae su propia simulación; la animación usa siempre la mediana. Con una GPU caída, la ficha solo lo calculó para D.",
+          "**Falta la opción E** (cuatro L40S en dos pares con [[tensor-parallel|tensor parallel]]): este simulador no cuenta lo que tarda el cable entre las tarjetas.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4; para la fila y la memoria solo cuentan las GPUs.",
+          "**Solo resúmenes.** El borrador de la nota de egreso, más largo de escribir, no se anima aparte."
+        ]
+      },
+      "correr": {
+        "ayuda_opcion": "Las opciones de la ficha, con Qwen3.8 27B: A y B en [[int4|INT4]] sobre L40S, C y D en [[fp8|FP8]] sobre Server Edition. Una [[replica|réplica]] por GPU.",
+        "opciones": {
+          "A": {
+            "corto": "A · {n_a} L40S",
+            "linea": "INT4, la de tarjetas más baratas"
+          },
+          "B": {
+            "corto": "B · {n_b} L40S",
+            "linea": "Con una de repuesto"
+          },
+          "C": {
+            "corto": "C · {n_c} Server Edition",
+            "linea": "Aguanta el pico sola"
+          },
+          "D": {
+            "corto": "D · {n_d} Server Edition",
+            "linea": "La que eligió la clínica"
+          }
+        },
+        "expediente": "Manda un expediente del p95",
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué la clínica compró lo que compró, aquí están.",
+          "metas_titulo": "Metas",
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "La opción B tiene {n_b} L40S: más lugares que ninguna. ¿Cumple el TTFT p95 de {ttft_meta} en la hora pico?",
+            "opciones": {
+              "si": "Sí",
+              "no": "No"
+            },
+            "respuesta": "no",
+            "explica": "Su p95 es de {p95_b_menos_ocupada}. Cada L40S tarda {tpre_a} en leer un expediente típico y {exp_tpre_a} en uno del p95: más tarjetas atienden a más médicos a la vez, pero no leen más rápido cada expediente. La Server Edition lee el típico en {tpre_c}."
+          },
+          "metas": {
+            "promesa": {
+              "titulo": "La promesa",
+              "como": "Encuentra una opción con el TTFT p95 debajo de {ttft_meta} en la hora pico."
+            },
+            "caida": {
+              "titulo": "De madrugada",
+              "como": "Tumba la GPU 1 en una opción que siga aguantando el pico."
+            },
+            "expediente": {
+              "titulo": "El expediente largo",
+              "como": "Manda un expediente de {expediente} y mira cuánto tarda su primer token."
+            }
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "Con C, una sola Server Edition aguanta el pico: {lugares_c} lugares rápidos contra {pico_a_la_vez} resúmenes abiertos a la vez. ¿Por qué la clínica compró dos?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Por la noche, no por el pico. El servicio es {f_servicio}: si la única tarjeta se descompone de madrugada, el médico de guardia se queda sin resúmenes hasta que alguien la cambie. Con dos, la que queda toma todo: eso es [[n-mas-1|N+1]].",
+              "Y la diferencia es chica: según la ficha, D cuesta {c_mes_d} al mes y C {c_mes_c}."
+            ]
+          }
+        },
+        "cero": {
+          "titulo": "Lo explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "El expediente es el prompt",
+              "parrafos": [
+                "Para resumir, el modelo primero **lee** todo el expediente. Esa lectura es el [[prefill|prefill]]: la GPU procesa cada [[token|token]] antes de escribir el primero de la respuesta. Es como leer un libro antes de contar de qué trata: un libro el doble de largo tarda el doble, o un poco más.",
+                "Un expediente típico de la clínica mide {prompt_tokens}; uno largo, {expediente}. La Server Edition lee el típico en {tpre_c} y el largo en {exp_tpre_c}; la L40S, en {tpre_a} y {exp_tpre_a}."
+              ]
+            },
+            {
+              "titulo": "Por qué más L40S no ayudan",
+              "parrafos": [
+                "Más tarjetas son más cajas en el súper: atienden a más gente a la vez, pero no cobran más rápido a cada cliente. En la hora pico llegan muchos resúmenes juntos; si dos caen en la misma tarjeta, el segundo espera a que termine de leer el primero.",
+                "Con la L40S, cada lectura es larga, así que la espera crece rápido. Por eso el p95 de A y de B pasa de {ttft_meta} aunque haya lugares de sobra."
+              ]
+            },
+            {
+              "titulo": "La noche: uno de repuesto",
+              "parrafos": [
+                "Un hospital no cierra. Si el servidor tiene una sola tarjeta y se descompone de madrugada, el asistente se apaga hasta que llegue alguien. **N+1** es tener una más de las que hacen falta: como un hospital con dos plantas de luz aunque baste una.",
+                "Pruébalo: con D, tumba la GPU 1. La otra sola sigue cumpliendo."
+              ]
+            }
+          ]
+        },
+        "cuentas": {
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "La clínica tiene {c_usuarios} médicos con el asistente. En la hora pico, con D, el servidor aguantaría a unos {c_atiende_d} médicos a la velocidad prometida; con C, a unos {c_atiende_c}. Sobra lugar: lo que decide la compra es la lectura del expediente y la noche, no cuántos caben."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con D, {c_mes_d} al mes entre {c_usuarios} médicos: {c_por_d} por médico. Con A, que no cumple la promesa, {c_por_a}.",
+                "Por API no hay número: los expedientes son [[dato-sensible|datos sensibles]] de salud y la clínica no quiere que salgan de su red. Lo que compra es privacidad, no un precio más bajo."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Rentar** las {n_d} Server Edition todo el mes cuesta de {c_renta_lo_d} a {c_renta_hi_d}, solo por las tarjetas. Pero rentar es usar la computadora de otro: los expedientes saldrían del hospital, igual que con una API, y la nube más cercana con estas tarjetas no está en México ({renta_mx}).",
+                "**Colocation** es llevar el servidor propio a un centro de datos ajeno: el lugar y la luz de sus {c_kw_d} cuestan {c_col_d} al mes. Los datos siguen en tu equipo, pero viajan por un enlace a otra ciudad. La clínica ya tiene un cuarto de cómputo con UPS, planta y aire: no lo necesita."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "caso-fabrica": {
+      "titulo": "La fábrica",
+      "eyebrow": "Los 6 casos · 3 de 6 · La red de planta",
+      "linea": "Un asistente sobre los manuales de las máquinas, sin internet en la red de planta. ¿Basta el modelo chico? ¿Y por qué no una Jetson?",
+      "resumen": "La planta de autopartes de los casos de IA Privada: el mismo servidor de rack con dos L4 y el modelo chico o dos L40S y el grande, la Jetson AGX Thor descartada y el gabinete caliente de la línea.",
+      "aria": "El servidor de rack de la fábrica, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**Las L4 se dibujan como las L40S.** La L4 es de una ranura y de perfil bajo; aquí se ve la misma tarjeta pasiva. Para la fila y la memoria solo cuentan sus números.",
+          "**El calor es un solo escalón.** «Al gabinete caliente» baja el reloj de los núcleos a la mitad ({slowdown_v}, nvidia-smi); en la vida real el reloj sube y baja con la temperatura. El reloj de la memoria no cambia.",
+          "**La Thor no se arma.** Se descarta con su hecho; su techo es el ancho de banda entre los pesos del modelo grande, sin medir.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+        ]
+      },
+      "correr": {
+        "ayuda_opcion": "A: Qwen3.5-9B en dos L4. B: Qwen3.8-27B en dos L40S. Una [[replica|réplica]] por GPU. T: lo que alguien propone en la junta.",
+        "opciones": {
+          "A": {
+            "corto": "A · {n_a} L4 · el 9B",
+            "linea": "La chica, si el 9B pasa el examen"
+          },
+          "B": {
+            "corto": "B · {n_b} L40S · el 27B",
+            "linea": "La que se presupuesta"
+          },
+          "T": {
+            "corto": "T · Jetson AGX Thor",
+            "linea": "Un kit de desarrollo"
+          }
+        },
+        "calor": "Al gabinete de la línea",
+        "vivo": {
+          "frases": {
+            "descartada": {
+              "T": "**Descartada.** NVIDIA lo dice en su FAQ: «{jetson_produccion}». Además, con el modelo grande su techo es de unos {techo_t} ({techo_bw_t} entre sus pesos), abajo de los {vel_meta} que pide la planta."
+            }
+          },
+          "eventos": {
+            "descartada": {
+              "T": "La Jetson AGX Thor ({thor_kit}) se queda en su caja: es un kit de desarrollo, y la planta necesita un equipo con garantía, refacciones y soporte para producción."
+            }
+          }
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué la planta presupuesta una y celebra la otra, aquí están.",
+          "metas_titulo": "Metas",
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "En la hora pico de la planta, ¿cuántas conversaciones hay abiertas a la vez?",
+            "opciones": {
+              "menos": "Menos de una",
+              "cuatro": "Unas cuatro",
+              "treinta": "Una por técnico"
+            },
+            "respuesta": "menos",
+            "explica": "Unas {pico_a_la_vez}: los técnicos preguntan poco y las respuestas son cortas. Una sola GPU basta para la carga; la segunda es para que la línea no se quede sin asistente si una se descompone."
+          },
+          "metas": {
+            "promesa": {
+              "titulo": "La promesa",
+              "como": "Con A o B en la hora pico, el TTFT p95 debajo de {ttft_meta}."
+            },
+            "veinte": {
+              "titulo": "{max_seqs} a la vez",
+              "como": "Con «{max_seqs} a la vez», que el {umbral_pct} de las respuestas vaya a {vel_meta} o más durante {ventana_min}."
+            },
+            "descartada": {
+              "titulo": "La propuesta de la junta",
+              "como": "Elige la Jetson AGX Thor y lee por qué no."
+            },
+            "calor": {
+              "titulo": "El gabinete caliente",
+              "como": "Mete el servidor al gabinete de la línea y mira qué le pasa al primer token."
+            },
+            "caida": {
+              "titulo": "Una de repuesto",
+              "como": "Tumba la GPU 1 y que siga aguantando."
+            }
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "El gabinete de la línea está junto a las máquinas, y el cuarto de TI, en el edificio de oficinas. ¿Por qué el servidor va en el cuarto?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Por el aire. El chasis promete trabajar hasta {chasis_max}, y en la nave hace {f_ambiente}. Y el polvo: {f_grado_ip}.",
+              "El cuarto de TI de la planta: {f_site_ti}. El cable de fibra a la [[dmz-industrial|DMZ industrial]] sale más barato que una tarjeta que se frena cada verano."
+            ]
+          }
+        },
+        "cero": {
+          "titulo": "Lo explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "La red de planta no tiene internet",
+              "parrafos": [
+                "En una fábrica hay dos redes: la de oficina (correo, facturas) y la de planta, la [[red-ot|red OT]], donde viven las máquinas. La de planta no sale a internet por regla: es una casa con la puerta a la calle tapiada. Un asistente para los técnicos tiene que vivir del lado de adentro, en su propia zona pegada a la [[dmz-industrial|DMZ industrial]] ([[modelo-purdue|el modelo de Purdue]])."
+              ]
+            },
+            {
+              "titulo": "El modelo chico o el grande",
+              "parrafos": [
+                "El 9B cabe en una L4, una tarjeta de {f_opcion_a}; el 27B pide una L40S. El chico escribe a {tok_s_sola_a} y el grande a {tok_s_sola_b}: los dos pasan los {vel_meta}. La diferencia está en si contesta bien con los manuales en alemán y japonés, y eso no lo dice el simulador: lo dice el examen de la ficha.",
+                "Por eso la planta «presupuesta B y celebra A»: cotiza las dos y compra la chica solo si el 9B pasa el examen."
+              ]
+            },
+            {
+              "titulo": "El calor: el corredor al sol",
+              "parrafos": [
+                "Una GPU caliente se protege sola: baja su reloj, el [[throttling|throttling]]. Es un corredor que en pleno sol baja el paso para no desmayarse; sigue corriendo, pero más lento, y nadie lo nota si no le toma el tiempo.",
+                "El reloj que baja es el de los núcleos, el que hace las cuentas. Leer el prompt es pura cuenta, así que tarda el doble ({tpre_calor_b} en vez de {tpre_b} con B). Escribir depende más de la memoria ([[memory-bound|memory-bound]]), y esa no se frena."
+              ]
+            }
+          ]
+        },
+        "cuentas": {
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "La planta tiene {c_usuarios} técnicos. Con A, el servidor aguantaría a unos {c_atiende_a} a la velocidad prometida; con B, a unos {c_atiende_b}. Los dos sobran por mucho: la carga de la planta es chica."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con A, {c_mes_a} al mes: {c_por_a} por técnico. Con B, {c_mes_b}: {c_por_b}. Por API, el mismo trabajo costaría {c_api} al mes por todo.",
+                "Entonces, ¿para qué el servidor? Porque la red de planta no tiene internet, los manuales vienen con licencia de cada fabricante y los planos de los clientes son confidenciales. Y una cuenta más de la ficha: {f_equilibrio_paro}. Con lo que cuesta una hora de línea parada, cualquier minuto ahorrado lo paga."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Rentar** las tarjetas todo el mes costaría de {c_renta_lo_a} a {c_renta_hi_a} con A, pero la planta no tiene salida a internet: rentar solo sirve para el piloto, con los manuales que su licencia deja procesar fuera.",
+                "**Colocation** tampoco aplica: el asistente tiene que estar cerca de las tablets de la línea, del lado de adentro. El lugar y la luz de A ({c_kw_a}) costarían {c_col_a} al mes en Querétaro."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "caso-gobierno": {
+      "titulo": "La dependencia de gobierno",
+      "eyebrow": "Los 6 casos · 5 de 6 · Sin internet",
+      "linea": "Borradores de respuestas de transparencia en una red sin internet. La promesa tiene dos partes, y una tarjeta solo cumple la primera.",
+      "resumen": "El órgano federal de los casos de IA Privada: el mismo servidor de rack en una red aislada, con dos L40S o dos Server Edition, la promesa de {vel_meta} por persona y la compra pública.",
+      "aria": "El servidor de rack de la dependencia, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**La C no se arma.** Son dos servidores como B, uno de respaldo: lo mismo que B dos veces. Su costo va en las cuentas.",
+          "**Las preguntas y las revisiones pesan igual.** La ficha las cuenta juntas, con prompts de {prompt_tokens}; las revisiones de documentos son más largas.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+        ]
+      },
+      "correr": {
+        "ayuda_opcion": "Las dos opciones de la ficha, con Qwen3.8-27B en [[fp8|FP8]]. Una [[replica|réplica]] por GPU.",
+        "opciones": {
+          "A": {
+            "corto": "A · {n_a} L40S",
+            "linea": "La más barata"
+          },
+          "B": {
+            "corto": "B · {n_b} Server Edition",
+            "linea": "La que eligió la dependencia"
+          }
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué la dependencia no compró la tarjeta más barata, aquí están.",
+          "metas_titulo": "Metas",
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "La L40S lee un prompt en {tpre_a}, muy debajo de los {ttft_meta} de la promesa. ¿La opción A cumple la promesa completa?",
+            "opciones": {
+              "si": "Sí",
+              "no": "No"
+            },
+            "respuesta": "no",
+            "explica": "La promesa tiene dos partes: el primer token en {ttft_meta} **y** {vel_meta} por persona. Con una sola conversación, la L40S escribe a {tok_s_sola_a}: no llega, por poco, aunque esté sola."
+          },
+          "metas": {
+            "lenta": {
+              "titulo": "Por poco",
+              "como": "Con A, mira cómo las respuestas no llegan a {vel_meta}."
+            },
+            "veinte": {
+              "titulo": "{vel_meta} para cada quien",
+              "como": "Con «{max_seqs} a la vez», que el {umbral_pct} de las respuestas vaya a {vel_meta} o más durante {ventana_min}."
+            },
+            "promesa": {
+              "titulo": "El primer token",
+              "como": "En la hora pico, el TTFT p95 debajo de {ttft_meta}."
+            },
+            "caida": {
+              "titulo": "Una sola",
+              "como": "Con B, tumba la GPU 1: la otra sola aguanta."
+            }
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "¿Por qué no comprar de una vez dos servidores (la C), uno de respaldo?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Por la compra, no por la técnica. En gobierno, el monto decide el procedimiento: {f_monto_operacion}.",
+              "Una [[licitacion-publica|licitación pública]] tarda más y pide más papeles; la ficha calcula {f_calendario_compra} para la compra. Con B, si el servidor se cae, la Unidad trabaja como hoy, a mano, y el contrato obliga a reemplazar la pieza en sitio."
+            ]
+          }
+        },
+        "cero": {
+          "titulo": "Lo explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Sin internet de verdad",
+              "parrafos": [
+                "La red de expedientes de la dependencia está [[air-gapped|aislada]]: ningún cable va a internet ni a la red de oficina. Es una bóveda: lo que entra, entra en una memoria USB nueva que cargan dos personas y se anota en una bitácora.",
+                "Por eso el modelo, los programas y cada actualización cruzan en un ciclo de varios días. No es un problema de precio: una API ni siquiera se puede llamar."
+              ]
+            },
+            {
+              "titulo": "Dos promesas: llegar pronto y escribir a buen paso",
+              "parrafos": [
+                "Un mesero puede llegar rápido a tu mesa y luego traer los platos lento. El [[ttft|primer token]] es llegar; los tokens por segundo son el paso al traer los platos. La dependencia promete las dos: {ttft_meta} y {vel_meta}.",
+                "Escribir depende del ancho de banda de la memoria: la Server Edition lee sus pesos casi al doble de rápido que la L40S. Por eso una escribe a {tok_s_sola_b} y la otra a {tok_s_sola_a}."
+              ]
+            },
+            {
+              "titulo": "Pocas personas, mucha holgura",
+              "parrafos": [
+                "Son {c_usuarios} personas. En la hora pico hay unas {pico_a_la_vez} conversaciones abiertas a la vez: una sola tarjeta sobra. La segunda no es para la carga, es para no quedarse sin servicio."
+              ]
+            }
+          ]
+        },
+        "cuentas": {
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "Son {c_usuarios} personas. Con B, el servidor aguantaría a unas {c_atiende_b} a la velocidad prometida. Con A, a **ninguna**: la L40S no llega a {vel_meta} ni sola."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con B, {c_mes_b} al mes entre {c_usuarios} personas: {c_por_b} por persona. Es caro por persona porque son pocas.",
+                "Por API, todo costaría {c_api} al mes. No es opción, y no por el precio: la red no tiene salida, y los expedientes traen información reservada y datos personales de terceros."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Rentar** las {n_b} tarjetas costaría de {c_renta_lo_b} a {c_renta_hi_b} al mes, pero es la computadora de otro, fuera de la red aislada: no aplica.",
+                "**Colocation** tampoco: el servidor tiene que estar dentro de la bóveda. El lugar y la luz de sus {c_kw_b} costarían {c_col_b} al mes en Querétaro, y el aislamiento se rompería en el enlace."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "caso-saas": {
+      "titulo": "La startup SaaS",
+      "eyebrow": "Los 6 casos · 6 de 6 · El vecino ruidoso",
+      "linea": "Muchos despachos contables en el mismo servidor, en colocation. Un cliente sube miles de documentos de golpe: ¿quién espera?",
+      "resumen": "La startup de los casos de IA Privada: el mismo servidor de rack con una, dos o tres Server Edition, {f_clientes} con sus contadores y el vecino ruidoso que sube {vecino_n_golpe} documentos de golpe.",
+      "aria": "El servidor de rack de la startup, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**El p95 con el vecino es el de la simulación del caso**, hecha con D (dos Server Edition): es un modelo de lugares, no vLLM. Con C o E esa simulación no existe y la lectura lo dice.",
+          "**La animación del vecino no termina.** El lote real son {vecino_n_golpe} documentos y termina; aquí sigue llegando para que se vea la fila.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+        ]
+      },
+      "correr": {
+        "ayuda_opcion": "Qwen3.8 27B en [[fp8|FP8]], una [[replica|réplica]] por tarjeta. D es lo que decidió el caso.",
+        "opciones": {
+          "C": {
+            "corto": "C · {n_c} Server Edition",
+            "linea": "Una sola, sin repuesto"
+          },
+          "D": {
+            "corto": "D · {n_d} Server Edition",
+            "linea": "La que eligió la startup"
+          },
+          "E": {
+            "corto": "E · {n_e} Server Edition",
+            "linea": "Con la tercera tarjeta"
+          }
+        },
+        "vecinos": {
+          "sin": "Nadie sube nada",
+          "golpe": "{vecino_n_golpe} de golpe",
+          "t13": "Tope de {vecino_n_t13}",
+          "t4": "Tope de {vecino_n_t4}"
+        },
+        "ayuda_vecino": "Un despacho sube documentos de {vecino_prompt} cada uno. ¿Cuántos deja pasar a la vez su llave del [[gateway-de-llm|gateway]]?",
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué la startup le pone tope a sus clientes, aquí están.",
+          "metas_titulo": "Metas",
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "Con D, un despacho sube {vecino_n_golpe} documentos de golpe en la mañana. ¿Cuánto espera en el p95 el contador de otro despacho antes de que empiece su respuesta?",
+            "opciones": {
+              "nada": "Casi nada",
+              "segundos": "Unos segundos",
+              "minutos": "Minutos"
+            },
+            "respuesta": "minutos",
+            "explica": "{vecino_p95_golpe} de espera en el p95, unos {vecino_min_golpe}: todos los documentos se forman en la misma fila antes que él. vLLM atiende en orden de llegada y no reparte entre clientes. Con un tope de {vecino_n_t4} a la vez, la espera vuelve a {vecino_p95_t4}."
+          },
+          "metas": {
+            "promesa": {
+              "titulo": "La promesa",
+              "como": "Sin vecino, el TTFT p95 debajo de {ttft_meta}."
+            },
+            "golpe": {
+              "titulo": "El vecino",
+              "como": "Con D, deja pasar los {vecino_n_golpe} documentos de golpe y mira el p95 de los demás."
+            },
+            "vecino": {
+              "titulo": "Ponle tope",
+              "como": "Con D y el vecino subiendo documentos, ponle un tope que cumpla la promesa."
+            },
+            "caida": {
+              "titulo": "Una tarjeta menos",
+              "como": "Tumba la GPU 1 y que siga aguantando el pico."
+            }
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "¿Por qué el tope del cliente es de {vecino_n_t4} de día y {vecino_n_t13} de noche?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "De día, el tope cuida a los demás: con {vecino_n_t4} a la vez la espera p95 queda en {vecino_p95_t4}; con {vecino_n_t13}, en {vecino_p95_t13}, y en la hora pico ya se siente.",
+              "De noche casi nadie pregunta, así que el lote puede usar más lugares sin estorbar. La regla completa de la ficha: {f_cuota_lote}."
+            ]
+          }
+        },
+        "cero": {
+          "titulo": "Lo explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Un edificio de departamentos",
+              "parrafos": [
+                "Un servidor [[multi-tenant|multi-tenant]] es un edificio: muchos clientes viven en el mismo lugar, cada uno con su llave. La promesa de la startup es que ningún vecino ve lo del otro ({f_promesa})."
+              ]
+            },
+            {
+              "titulo": "El vecino ruidoso",
+              "parrafos": [
+                "El [[vecino-ruidoso|vecino ruidoso]] es el que pone tres lavadoras a la misma hora y deja a los demás sin agua caliente. Aquí es el despacho que sube {vecino_n_golpe} documentos al cierre del ejercicio: cada uno pasa por el modelo, y vLLM atiende en orden de llegada, sin repartir entre clientes.",
+                "La cura es un tope: cada llave deja pasar solo unos cuantos documentos a la vez. El lote tarda más, y los demás ni se enteran."
+              ]
+            },
+            {
+              "titulo": "Colocation: rentar el lugar, no la computadora",
+              "parrafos": [
+                "La startup no tiene un cuarto con aire y planta de luz. Compra su servidor y lo lleva a un centro de datos ajeno, que le cobra por el espacio y la luz: eso es [[colocation|colocation]]. El servidor y los discos cifrados siguen siendo suyos."
+              ]
+            }
+          ]
+        },
+        "cuentas": {
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "La startup tiene {c_usuarios} usuarios en sus despachos. Con D, el servidor aguantaría a unos {c_atiende_d} en la hora pico a la velocidad prometida; con E, a unos {c_atiende_e}. Aquí la respuesta importa: es lo que puede vender antes de comprar otra tarjeta."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con D, {c_mes_d} al mes entre {c_usuarios} usuarios: {c_por_d} por usuario. Con E, {c_por_e}.",
+                "Por API, el mismo modelo costaría {c_api} al mes: {c_api_por} por usuario, muchísimo menos. La startup no compra para ahorrar: compra para poder prometer que los documentos de un despacho no salen a un tercero, que es lo que le piden sus clientes grandes para firmar."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Colocation** es lo que eligió: el lugar y la luz de D ({c_kw_d}) cuestan {c_col_d} al mes al precio mayorista de Querétaro, y un cliente de unos kW paga más. En EE. UU. el promedio mayorista es de US${colocation_eu_v} por kW al mes.",
+                "**Rentar** las {n_d} tarjetas todo el mes costaría de {c_renta_lo_d} a {c_renta_hi_d}, y rompería la promesa: los documentos estarían en la computadora de otro."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "caso-financiera": {
+      "titulo": "La financiera",
+      "eyebrow": "Los 6 casos · 4 de 6 · El lote de la noche",
+      "linea": "Las llamadas del día, transcritas, resumidas y clasificadas antes de que abra la oficina. Aquí no importa el primer token: importa la noche.",
+      "resumen": "El banco pequeño de los casos de IA Privada: el mismo servidor de rack con L40S o Server Edition, que de noche transcribe y clasifica las llamadas del centro de contacto, un día normal y el día pico.",
+      "aria": "El servidor de rack de la financiera, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Lo que no es exacto, y por qué no cambia lo que enseña:",
+        "lista": [
+          "**La transcripción es una banda de la ficha**, no una medición: la mide el piloto en su primera semana.",
+          "**El resumen sale del motor**, con {lote_n} llamadas a la vez por GPU: {lote_h_l40s} en una L40S y {lote_h_se} en una Server Edition. La ficha, con la herramienta de velocidad, da casi lo mismo en la L40S y un poco menos de tiempo en la Server Edition.",
+          "**Primero se transcribe todo y después se resume**, como en el plan de la ficha; sin contar la diarización.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+        ]
+      },
+      "correr": {
+        "ayuda_opcion": "Qwen3.8 27B en [[fp8|FP8]] para resumir y clasificar, y Whisper para transcribir, en las mismas GPUs. B es lo que decidió la financiera.",
+        "opciones": {
+          "A": {
+            "corto": "A · {n_a} L40S",
+            "linea": "La más barata"
+          },
+          "B": {
+            "corto": "B · {n_b} L40S",
+            "linea": "La que eligió la financiera"
+          },
+          "C": {
+            "corto": "C · {n_c} Server Edition",
+            "linea": "Una sola, grande"
+          },
+          "D": {
+            "corto": "D · {n_d} Server Edition",
+            "linea": "Dos grandes"
+          }
+        },
+        "ayuda_dia": "Un día normal trae {lote_llamadas} llamadas ({lote_audio} de audio); el día pico, {lote_pico}.",
+        "cotas": {
+          "0": "Lenta (cota baja)",
+          "1": "Rápida (cota alta)"
+        },
+        "cuentas": {
+          "atiende": "Llamadas por noche",
+          "por": "Por llamada",
+          "respuestas": [
+            {
+              "pregunta": "¿A cuántas personas atiende?",
+              "parrafos": [
+                "Aquí no son personas sino llamadas: {c_usuarios} al día. Con B, en la ventana de la noche cabrían unas {c_atiende_b} con la transcripción lenta; con A, unas {c_atiende_a}. El día pico es el doble: B lo pasa con poco margen."
+              ]
+            },
+            {
+              "pregunta": "¿Cuánto cuesta por persona al mes?",
+              "parrafos": [
+                "Con B, {c_mes_b} al mes por todas las llamadas del mes: {c_por_b} por llamada.",
+                "Aquí el servidor propio **sí** sale más barato: por API costaría {c_api} al mes, casi todo por transcribir el audio por minuto. Con volumen y trabajo de noche, comprar gana también en precio. Y además el [[secreto-bancario|secreto bancario]] y [[pci-dss|PCI DSS]] hacen de cualquier tercero un trámite."
+              ]
+            },
+            {
+              "pregunta": "¿Y si lo rentas o lo mandas a colocation?",
+              "parrafos": [
+                "**Rentar** solo las horas de la noche es más barato todavía: {f_nube_noche}. Pero es un tercero con el mismo trámite que una API, y no hay GPUs rentables en México ({renta_mx}).",
+                "**Colocation** no hace falta: la financiera tiene su centro de datos en Monterrey. El lugar y la luz de B ({c_kw_b}) costarían {c_col_b} al mes en Querétaro."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber por qué la financiera compró la opción B y no la A, aquí están.",
+          "metas_titulo": "Metas",
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "Con A ({n_a} L40S), ¿cabe un día pico en la noche si la transcripción va lenta?",
+            "opciones": {
+              "si": "Sí",
+              "no": "No"
+            },
+            "respuesta": "no",
+            "explica": "Tardaría {noche_a_pico_baja}, y la ventana útil es de {lote_ventana}. Un día normal sí cabe ({noche_a_normal_baja}). Con B, el pico tarda {noche_b_pico_baja}."
+          },
+          "metas": {
+            "noche": {
+              "titulo": "El día pico",
+              "como": "Elige una opción con la que el día pico quepa en la noche con la transcripción lenta."
+            },
+            "noche_caida": {
+              "titulo": "Una de menos",
+              "como": "Con una GPU caída, que un día normal quepa con la transcripción lenta."
+            }
+          },
+          "otro": {
+            "titulo": "Para otra prueba",
+            "pregunta": "La financiera podría rentar GPUs solo de noche y pagar menos. ¿Por qué no lo hace?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Porque rentar es usar la computadora de otro. Las llamadas traen números de tarjeta y datos de clientes, y el secreto bancario alcanza también a quien le da servicio al banco: {f_secreto_terceros}.",
+              "Cualquier tercero, nube o API, entra al alcance de PCI DSS y al trámite de la CNBV. El servidor propio, en su centro de datos, se queda fuera de ese trámite."
+            ]
+          }
+        },
+        "cero": {
+          "titulo": "Lo explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "La panadería de noche",
+              "parrafos": [
+                "La panadería hornea de noche para abrir con pan. La financiera hace lo mismo: al cerrar, la central le pasa las grabaciones del día y el tablero tiene que estar listo antes de que lleguen los supervisores. Esa es la [[ventana-de-lote|ventana del lote]]: {lote_ventana} útiles."
+              ]
+            },
+            {
+              "titulo": "Transcribir: el RTFx",
+              "parrafos": [
+                "Primero, [[voz-a-texto|voz a texto]]. Su velocidad se dice en [[rtfx|RTFx]]: cuántas veces más rápido que el audio transcribe. Es como leer un libro en voz alta contra hojearlo: con un RTFx alto, una hora de audio se vuelve texto en segundos.",
+                "La ficha da una banda, no un número: en una L40S, de {lote_asr_lo_l40s} a {lote_asr_hi_l40s} por las {lote_audio} de un día. Es lo que más pesa de la noche."
+              ]
+            },
+            {
+              "titulo": "Resumir: muchas a la vez",
+              "parrafos": [
+                "De noche nadie espera su respuesta, así que no importa el primer token: importa cuántas llamadas termina por hora, el [[throughput|throughput]]. Por eso cada GPU resume {lote_n} a la vez: cada una va más lenta, pero juntas terminan más. Una L40S resume {lote_h_l40s} según el motor; el día normal entero, en {lote_llm_h_l40s}."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "casos": {
+    "titulo": "Los 6 casos",
+    "eyebrow": "Seis simuladores cortos",
+    "linea": "Seis empresas, un mismo servidor. Cada una con su promesa, su falla y su cuenta.",
+    "resumen": "Seis simuladores cortos, uno por cada caso de IA Privada, sobre el mismo servidor de rack y el mismo motor: el despacho, la clínica, la fábrica, la financiera, la dependencia de gobierno y la startup SaaS.",
+    "bajada": "Las seis empresas ficticias de los casos de [IA Privada](https://ia.trueml.app/casos/), cada una sobre **el mismo servidor de rack** y **el mismo motor**. Eliges con qué GPUs, lo pruebas en su hora pico, lo rompes con su falla propia y terminas con tres cuentas: a cuántas personas atiende, cuánto cuesta por persona y qué pasa si lo rentas.",
+    "la_falla": "Lo que lo rompe:",
+    "lista": {
+      "despacho": {
+        "titulo": "El despacho de abogados",
+        "quien": "Un despacho que busca en sus propios expedientes (RAG).",
+        "linea": "El caso de referencia: la hora pico, el balanceador y la decisión entre L40S y Server Edition.",
+        "falla": "el balanceador al azar y una GPU que se cae."
+      },
+      "clinica": {
+        "titulo": "La clínica",
+        "quien": "Un hospital que resume expedientes.",
+        "linea": "Expedientes largos, una promesa de segundos y un servicio que no se apaga.",
+        "falla": "el expediente largo decide la tarjeta, y la noche decide que haya dos."
+      },
+      "fabrica": {
+        "titulo": "La fábrica",
+        "quien": "Una planta de autopartes con sus técnicos de mantenimiento.",
+        "linea": "Los manuales de las máquinas, sin internet en la red de planta.",
+        "falla": "la Jetson que propone la junta y el gabinete caliente de la línea."
+      },
+      "financiera": {
+        "titulo": "La financiera",
+        "quien": "Un banco pequeño con su centro de contacto.",
+        "linea": "Transcribir y clasificar las llamadas del día antes de que abra la oficina.",
+        "falla": "el día pico no cabe en la noche."
+      },
+      "gobierno": {
+        "titulo": "La dependencia de gobierno",
+        "quien": "Un órgano federal con una red sin internet.",
+        "linea": "Borradores de transparencia dentro de una bóveda.",
+        "falla": "la L40S llega rápido, pero no escribe al paso prometido."
+      },
+      "saas": {
+        "titulo": "La startup SaaS",
+        "quien": "Una startup con muchos despachos contables en el mismo servidor.",
+        "linea": "Muchos clientes en un servidor en colocation.",
+        "falla": "el vecino que sube miles de documentos de golpe."
+      }
+    },
+    "como": {
+      "titulo": "Cómo están hechos",
+      "parrafos": [
+        "Los seis van sobre **el mismo servidor**: el de rack del simulador 4, con las GPUs de cada opción de su caso. Y sobre **el mismo motor**: el paso de vLLM del Dojo, portado. Cada caso es un archivo de datos que solo nombra hechos de su ficha de [IA Privada](https://ia.trueml.app/casos/); ningún número se escribe a mano.",
+        "Cada uno termina con las mismas tres preguntas. Casi siempre la respuesta es la misma: una API sale más barata, y el servidor propio se compra por la privacidad. La excepción enseña tanto como la regla."
+      ]
+    },
+    "comun": {
+      "vistas": {
+        "gpus": "Las GPUs",
+        "adentro": "Por dentro",
+        "rack": "El rack",
+        "frente": "Frente",
+        "madre": "Tarjeta madre",
+        "atras": "Atrás"
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Pruébalo",
+          "recorrer": "Recorrerlo"
+        },
+        "titulo": "Pruébalo",
+        "l_opcion": "El servidor",
+        "ayuda_opcion": "Las opciones de la ficha del despacho, con Qwen3 32B en INT4: una [[replica|réplica]] completa del modelo en cada GPU.",
+        "l_reparto": "El balanceador",
+        "ayuda_reparto": "Decide a qué GPU va cada pregunta. **Al azar** es como tirar un dado; **por turno**, una a cada una; **viendo la fila**, a la que tiene menos por leer.",
+        "repartos": {
+          "azar": "Al azar",
+          "turno": "Por turno",
+          "menos-ocupada": "Viendo la fila"
+        },
+        "l_carga": "La carga",
+        "ayuda_carga": "**Hora pico:** {llegadas_s}, al azar, como dice la ficha del caso. **{max_seqs} a la vez:** en cuanto alguien recibe su respuesta, pregunta otra (la prueba cerrada).",
+        "cargas": {
+          "pico": "Hora pico",
+          "ocho": "{max_seqs} a la vez",
+          "nueve": "{novena} a la vez",
+          "lote": "El lote de la noche"
+        },
+        "l_romper": "Rómpelo",
+        "ayuda_romper": "Cada botón es una falla real del caso. Lo que pasa se anota en la bitácora.",
+        "l_memoria": "Memoria para vLLM",
+        "memorias": {
+          "ficha": "La de la herramienta",
+          "recortada": "Recortada a {util_recortada}"
+        },
+        "l_contexto": "Contexto máximo",
+        "contextos": {
+          "ficha": "{contexto_ficha}",
+          "largo": "{contexto_largo}"
+        },
+        "l_reloj": "Reloj",
+        "ayuda_reloj": "Tiempo simulado. Con ×60, un minuto por cada segundo.",
+        "l_hora": "Corriendo:",
+        "sin_js": "Sin JavaScript no corre, pero las tablas de abajo dicen lo mismo.",
+        "lecturas": "Lo que pasa",
+        "l_p95": "TTFT p95",
+        "l_cap": "Aguanta",
+        "l_rapidas": "Respuestas rápidas",
+        "l_fila": "En fila",
+        "gpus_sin_js": "Con JavaScript, aquí aparece cada GPU con lo que hace y su memoria.",
+        "ley": {
+          "pesos": "Pesos",
+          "prog": "Programa",
+          "kv": "Reserva del KV cache",
+          "uso": "En uso",
+          "libre": "Margen"
+        },
+        "bitacora": {
+          "titulo": "Bitácora del servidor",
+          "sin_js": "Con JavaScript, aquí se anota lo que pasa: quién espera, qué se cae, qué se rechaza."
+        },
+        "sin_servicio": "sin servicio",
+        "tabla": {
+          "titulo": "El p95 de cada opción",
+          "intro": "El [[ttft|tiempo al primer token]] que siente la persona número 95 de cada 100 ([[percentil|el p95]]) en la hora pico, a {llegadas_s}, con cada balanceador. Sale de una simulación aparte con muchísimas llegadas (la de la lección «De requisitos a hardware», o la del propio caso si su ficha la trae), no de la animación.",
+          "opcion": "Opción",
+          "con_caida": "con una GPU caída:",
+          "nota": "En verde, las que cumplen la promesa de {ttft_meta}. Sin contar la red ni la búsqueda."
+        },
+        "memoria_tabla": {
+          "titulo": "Memoria y lugares",
+          "intro": "Cuántas conversaciones caben en la memoria de una GPU no es lo mismo que cuántas van rápido. La reserva y las que caben salen de la [[sizing|herramienta de sizing]], con conversaciones de {conv_tokens}; las rápidas, también (cada una a {vel_meta} o más). Lo que aguanta por hora sale de la [[ley-de-little|ley de Little]]: los lugares rápidos entre lo que dura una respuesta.",
+          "reserva": "Reserva de KV por GPU",
+          "caben": "Caben por memoria",
+          "rapidas": "Rápidas × GPUs",
+          "cap": "Preguntas por hora",
+          "cap_caida": "Con una GPU caída",
+          "nota": "La hora pico trae {demanda_h}. En verde, lo que alcanza.",
+          "hechos": []
+        },
+        "vivo": {
+          "caer": "Se cae la GPU 1",
+          "regresa": "Regresa la GPU 1",
+          "no_arranca_v": "no arranca",
+          "no_arranca_m": "vLLM se niega a arrancar",
+          "sin_servicio": "sin servicio",
+          "l_p95_m": "de la simulación · promesa {meta} s · {reparto}",
+          "l_p95_m_sin": "no queda ninguna GPU",
+          "por_hora": "por hora",
+          "l_cap_m": "{lugares} lugares rápidos · el pico pide {demanda}",
+          "l_rapidas_m": "de {n} respuestas, a {v} tokens/s o más",
+          "l_fila_m": "{pre} preemptions",
+          "repartos": {
+            "azar": "al azar",
+            "turno": "por turno",
+            "menos-ocupada": "viendo la fila"
+          },
+          "frases": {
+            "bien": "**Cumple.** El p95 es de {p95} s, abajo de {meta} s, y aguanta {cap} preguntas por hora contra {demanda} del pico.",
+            "azar": "**El p95 es de {p95} s: no cumple, y es por el reparto.** Al azar, a veces caen dos preguntas en la misma GPU mientras otra está libre. Prueba «Por turno».",
+            "piso": "**El p95 es de {p95} s: no cumple, y ningún reparto lo arregla.** Esta GPU tarda {piso} s en leer el prompt aunque esté libre: ese es su piso.",
+            "p95": "**El p95 es de {p95} s: no cumple.** Cada GPU tarda {piso} s en leer un prompt; si dos llegan casi juntas a la misma, la segunda espera a la primera.",
+            "capacidad": "**El p95 cumple, pero no alcanza:** aguanta {cap} preguntas por hora y el pico trae {demanda}.",
+            "lentas": "**Solo el {pct} % de las respuestas va a {v} tokens/s o más.** Hay más conversaciones por GPU de las que van rápido.",
+            "preempt": "**Preemption:** se acabaron los bloques del KV cache y vLLM saca conversaciones a media respuesta. Quien la sufre ve su respuesta congelarse.",
+            "sin_servicio": "**Sin servicio:** era la única GPU. Si se cae, nadie contesta.",
+            "no_arranca": "**vLLM no arranca:** una sola conversación de {contexto} tokens no cabe en los {tokens} tokens de su reserva.",
+            "sin_dato": "**La simulación del caso no calculó esto.** Mira la capacidad: dice si alcanza.",
+            "calor": "**Con el reloj a la mitad, las respuestas van lentas:** solo el {pct} % llega a {v} tokens/s.",
+            "calor_ttft": "**Con el reloj a la mitad, leer el prompt tarda el doble:** {piso} s en vez de {piso_frio} s. Nadie se entera, salvo que lo mida.",
+            "vecino": "**El vecino llena la fila:** los demás esperan; el p95 llega a {p95} s contra {meta} s.",
+            "noche_bien": "**Cabe en la noche:** {horas} h de {ventana} h útiles.",
+            "noche_mal": "**No cabe en la noche:** {horas} h, y la ventana útil es de {ventana} h. El tablero no estaría listo cuando abra la oficina.",
+            "descartada": {}
+          },
+          "gpu": {
+            "titulo": "GPU {n}",
+            "no_arranca": "no arranca",
+            "caida": "caída",
+            "quieta": "sin trabajo",
+            "trabaja": "{escriben} escriben · {leen} leen · {fila} en fila",
+            "tok_s": "tokens/s cada una en este paso",
+            "preempts": "{n} preemptions",
+            "aria": "Memoria: pesos {pesos}, reserva del KV cache {reserva}, en uso {uso}, de {vram}",
+            "leyenda": "Pesos {pesos} · reserva {reserva} · en uso {uso} ({pct} %)"
+          },
+          "etiqueta": "{escriben} escriben · fila {fila} · KV {kv} %",
+          "etq_caida": "caída",
+          "etq_no": "no arranca",
+          "eventos": {
+            "inicio": "Arranca vLLM en {n} GPU(s). Cada una aparta {kv} para el KV cache ({tokens} tokens), aunque nadie pregunte todavía.",
+            "caida_ini": "La GPU 1 está caída desde el principio.",
+            "caida": "**Se cae la GPU {gpu}.** Se pierden {n} respuestas a medias; el balanceador sigue con las demás.",
+            "regresa": "Regresa la GPU {gpu}.",
+            "fila_llena": "Una pregunta espera en la fila de la GPU {gpu}: ya escriben {max} (`--max-num-seqs`), aunque en su memoria caben {caben}.",
+            "preempt": "**Preemption en la GPU {gpu}:** se acabaron los bloques del KV cache y sale la última conversación que entró. Volverá a leer su prompt desde el principio.",
+            "rechazo_contexto": "**Error 400:** «This model's maximum context length is {max} tokens. However, your prompt contains {tokens}…». El expediente ni llega a una GPU.",
+            "rechazo_caidas": "Nadie contesta: no queda ninguna GPU.",
+            "expediente_entra": "El expediente entra a la GPU {gpu}: {tokens} tokens de prompt y {kv} de KV cache para él solo.",
+            "expediente_listo": "El expediente terminó de leerse en la GPU {gpu}: {s} s hasta su primer token. Lo que llegó detrás a esa GPU esperó.",
+            "no_arranca": "**vLLM no arranca:** pide lugar para una conversación de {contexto} tokens y su reserva solo tiene {tokens}. Así falla de verdad: al arrancar, no a media hora pico.",
+            "descartada": {},
+            "calor_ini": "El servidor va en el gabinete de la línea, sin aire propio: el reloj de las GPUs baja a la mitad (el throttling que dice nvidia-smi).",
+            "calor_lenta": "Una respuesta de la GPU {gpu} salió a {v} tokens/s, abajo de los {meta} que se prometieron.",
+            "vecino_ini": "Un cliente empieza a subir documentos: {n} a la vez, uno tras otro.",
+            "lote_ini": "Empieza el lote: {n} llamadas a la vez en cada una de las {gpus} GPU(s)."
+          },
+          "apuesta_bien": "**¡Bien!**",
+          "apuesta_mal": "**No.**",
+          "calor": "Al gabinete caliente",
+          "calor_quitar": "De vuelta al cuarto de TI",
+          "l_p95_m_sin_dato": "la simulación del caso no lo calculó",
+          "l_p95_m_vecino": "el prefill más la espera de la simulación del caso · promesa {meta} s",
+          "l_p95_m_vecino_sin": "la simulación del caso no lo calculó para esto",
+          "l_noche_m": "transcribir y resumir · ventana {ventana} h",
+          "por_hora_lote": "llamadas por hora",
+          "l_cap_m_lote": "{n} a la vez en cada una de {gpus} GPU(s) (el motor)",
+          "l_hechas_m": "llamadas que terminó el motor"
+        },
+        "caer_ini": "Se cae la GPU 1",
+        "expediente": "Manda el prompt más largo",
+        "calor": "Al gabinete caliente",
+        "sin_dato": "la ficha no lo calculó",
+        "l_dia": "El día",
+        "ayuda_dia": "Un día normal trae {lote_llamadas} llamadas; el día pico, {lote_pico}.",
+        "dias": {
+          "normal": "Día normal",
+          "pico": "Día pico"
+        },
+        "l_cota": "La transcripción",
+        "cotas": {
+          "0": "Lenta (cota baja)",
+          "1": "Rápida (cota alta)"
+        },
+        "l_vecino": "El vecino",
+        "ayuda_vecino": "Un cliente sube documentos de golpe. ¿Cuántos deja pasar a la vez su llave?",
+        "l_noche": "La noche",
+        "l_cap_lote": "Resume",
+        "l_hechas": "Terminadas",
+        "noche_tabla": {
+          "titulo": "Las horas de la noche",
+          "intro": "Cuánto tarda el lote con cada opción: transcribir el audio del día (con las dos cotas de la ficha) y luego resumir y clasificar cada llamada (el motor, con {lote_n} a la vez por GPU). La ventana útil es de {lote_ventana}.",
+          "nota": "En verde, lo que cabe en la ventana. La transcripción es una banda, no una medición: la mide el piloto."
+        },
+        "cuentas": {
+          "titulo": "Las tres preguntas",
+          "intro": "Todo servidor termina en tres cuentas: a cuántas personas atiende, cuánto cuesta por persona al mes, y qué pasaría si en vez de comprarlo lo rentas o lo mandas a un centro de datos ajeno ([[colocation|colocation]]).",
+          "atiende": "Atiende a",
+          "mes": "Propio, al mes",
+          "por": "Por persona",
+          "renta": "Rentado 24 × 7",
+          "colocation": "En colocation",
+          "nota": "**Atiende a:** cuántas personas aguantaría en la hora pico a la velocidad prometida, por la ley de Little (los lugares rápidos entre lo que pide cada persona). **Propio:** la cuenta del caso con la herramienta de [[tco|TCO]] (la compra repartida en 36 meses, la luz y las personas que lo operan); «—» cuando la ficha no la calculó. **Rentado:** las mismas tarjetas prendidas las {c_horas_mes} horas del mes, desde la nube más barata que se encontró hasta AWS. **Colocation:** los kW del servidor con todo a fondo a US${colocation_qro_v} por kW al mes, el precio mayorista de Querétaro.",
+          "hechos": [
+            "renta_l40s",
+            "renta_l40s_min",
+            "renta_server",
+            "renta_server_min",
+            "renta_l4",
+            "renta_l4_min",
+            "colocation_qro",
+            "colocation_eu",
+            "renta_mx"
+          ],
+          "renta_sub": "solo las tarjetas",
+          "colocation_sub": "el lugar y la luz"
+        }
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Los demás casos están en [«Los 6 casos»](/casos/). Para ver el servidor que todos comparten pieza por pieza, está [«El servidor de rack»](/simuladores/servidor-de-rack/); para conectarlo y pasarle un fin de semana, [«Enchúfalo»](/simuladores/enchufalo/) y [«El cuarto»](/simuladores/el-cuarto/)."
       }
     }
   }

@@ -5,12 +5,16 @@
 // un expediente completo. Todo sale de motor/servidor.mjs; el p95 y la capacidad, de los números que el build ya calculó
 // (la tanda de 200,000 llegadas y la ley de Little, nunca de la animación). La página trae todo escrito; esto la prende.
 // Sin la escena 3D funciona igual; con ella, le pasa el estado de cada GPU.
-import { nuevoEstado, paso, calentar, preguntar, tumbar, memoria, BLOQUE } from './motor/servidor.mjs';
+// «Los 6 casos» usan este mismo panel con su ficha; lo que no todos tienen va por datos: qué controles salen
+// (D.controles), una opción descartada (no se puede armar y la página dice por qué), el calor (el reloj de la GPU a la
+// mitad, la falla de la fábrica), el vecino ruidoso (la startup SaaS: miles de documentos de otro tamaño, con o sin
+// tope) y el lote de la noche (la financiera: transcribir y resumir antes de que abra la oficina).
+import { nuevoEstado, paso, calentar, preguntar, tumbar, memoria, BLOQUE, horasNoche } from './motor/servidor.mjs';
 import { azar } from './motor/azar.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const num = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (x, d = 0) => (x === null || x === undefined ? '' : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const VELS = [0, 1, 10, 60];
 const pon = (s, o) => s.replace(/\{([a-z_0-9]+)\}/g, (m, k) => (k in o ? o[k] : m));
 
@@ -24,6 +28,10 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   if (!D.cargas.includes(est.carga)) est.carga = I.carga;
   if (!['ficha', 'recortada'].includes(est.memoria)) est.memoria = I.memoria;
   if (!['ficha', 'largo'].includes(est.contexto)) est.contexto = I.contexto;
+  if (D.vecino && !D.vecino.topes.some((t) => t.id === est.vecino)) est.vecino = I.vecino;
+  if (D.lote && !['normal', 'pico'].includes(est.dia)) est.dia = I.dia;
+  if (D.lote && ![0, 1].includes(est.cota)) est.cota = I.cota;
+  est.calor = !!est.calor && !!D.calor;
   if (!VELS.includes(est.vel)) est.vel = I.vel;
   const metas = new Set(recordar('servir-metas', []).filter((k) => D.metas.includes(k)));
   let e = null, rng = null, escena = null, activo = false, raf = 0, antes = 0, ultimoPinte = 0, semilla = D.semilla;
@@ -32,8 +40,11 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
 
   const O = () => D.opciones[est.opcion];
   const kvTokens = () => (est.memoria === 'ficha' ? O().kv_tokens : O().kv_tokens_rec);
-  const maxLen = () => D.contexto[est.contexto];
-  const conversaciones = () => (est.carga === 'pico' ? 0 : D.max_seqs + (est.carga === 'nueve' ? 1 : 0));
+  const maxLen = () => D.contexto[est.contexto] || D.contexto.ficha;
+  // la carga: la hora pico (abierta), «max_seqs» a la vez (y una más), o el lote de la noche (cerrado, sin pausa)
+  const conversaciones = () => (est.carga === 'pico' ? 0 : est.carga === 'lote' ? D.lote.a_la_vez * O().copias : D.max_seqs + (est.carga === 'nueve' ? 1 : 0));
+  const tope = () => (D.vecino ? D.vecino.topes.find((t) => t.id === est.vecino) : null);
+  const descartada = () => !!O().descartada;
   const reloj = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`; };
   const gb = (x) => `${num(x, 1)} GB`;
 
@@ -41,39 +52,49 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   function reiniciar() {
     const o = O();
     rng = azar(semilla++);
+    bitacora.length = 0; ultimoAviso = {}; expediente = null;
+    medida = { desde: 0, total: 0, rapidas: 0, llegada: new Map(), primer: new Map(), preempt: 0, hechas: 0 };
+    // una opción descartada (la Thor en la fábrica): no hay servidor que arrancar
+    if (descartada()) { e = null; noArranca = true; anotar(0, TX.eventos.descartada[est.opcion] || ''); cumplir('descartada'); return; }
     // vLLM no arranca si una conversación del contexto máximo no cabe en la reserva del KV cache
     noArranca = kvTokens() < maxLen();
-    e = nuevoEstado({ coef: o.coef, replicas: o.copias, conversaciones: conversaciones() + 1, reparto: est.reparto, presupuesto: D.presupuesto, maxSeqs: D.max_seqs,
-      pausa: [D.pausa, D.pausa], llegadas: est.carga === 'pico' ? D.lam : 0, kvTokens: kvTokens(), maxModelLen: maxLen() });
+    const t = tope();
+    e = nuevoEstado({ coef: est.calor ? o.coef_calor : o.coef, replicas: o.copias, conversaciones: conversaciones() + 1, reparto: est.reparto, presupuesto: D.presupuesto,
+      maxSeqs: est.carga === 'lote' ? D.lote.a_la_vez : D.max_seqs, pausa: [D.pausa, D.pausa], llegadas: est.carga === 'pico' ? D.lam : 0, kvTokens: kvTokens(), maxModelLen: maxLen(),
+      vecino: t && t.n ? { n: t.n, prompt: D.vecino.prompt, salida: D.vecino.salida } : null });
     if (est.caida) tumbar(e, 0, true, rng);
-    bitacora.length = 0; ultimoAviso = {}; expediente = null;
-    medida = { desde: 0, total: 0, rapidas: 0, llegada: new Map(), primer: new Map(), preempt: 0 };
     if (noArranca) { anotar(0, pon(TX.eventos.no_arranca, { contexto: num(maxLen()), tokens: num(kvTokens()) })); return; }
     anotar(0, pon(TX.eventos.inicio, { n: String(o.copias), kv: gb(est.memoria === 'ficha' ? o.kv_gb : o.kv_rec_gb), tokens: num(kvTokens()) }));
     if (est.caida) anotar(0, TX.eventos.caida_ini);
+    if (est.calor) anotar(0, TX.eventos.calor_ini);
+    if (t && t.n) anotar(0, pon(TX.eventos.vecino_ini, { n: num(t.n) }));
+    if (est.carga === 'lote') anotar(0, pon(TX.eventos.lote_ini, { n: String(D.lote.a_la_vez), gpus: String(o.copias) }));
     // la carga ya andando antes de mirar (como en «Hazle una pregunta»): sin la bitácora de ese minuto
     calentar(e, rng);
     medida.desde = e.t;
     e.eventos.length = 0;
   }
-  const elegir = (attr, valor) => { est[attr] = valor; guardar('servir', { ...est, caida: undefined }); reiniciar(); pintar(true); };
-  for (const attr of ['opcion', 'reparto', 'carga', 'memoria', 'contexto']) $$(`[data-s-${attr}]`).forEach((b) => { b.disabled = false; b.addEventListener('click', () => elegir(attr, b.getAttribute(`data-s-${attr}`))); });
+  const ATTRS = ['opcion', 'reparto', 'carga', 'memoria', 'contexto', 'vecino', 'dia', 'cota'];
+  const valorDe = (attr, b) => { const v = b.getAttribute(`data-s-${attr}`); return attr === 'cota' ? Number(v) : v; };
+  const elegir = (attr, valor) => { est[attr] = valor; guardar('servir', { ...est, caida: undefined, calor: undefined }); reiniciar(); pintar(true); };
+  for (const attr of ATTRS) $$(`[data-s-${attr}]`).forEach((b) => { b.disabled = false; b.addEventListener('click', () => elegir(attr, valorDe(attr, b))); });
   $$('[data-s-vel]').forEach((b) => { b.disabled = false; b.addEventListener('click', () => ponerVel(Number(b.dataset.sVel))); });
-  const bCaer = $('[data-s-accion="caer"]'), bExp = $('[data-s-accion="expediente"]');
-  bCaer.disabled = false; bExp.disabled = false;
-  bCaer.addEventListener('click', () => {
+  const bCaer = $('[data-s-accion="caer"]'), bExp = $('[data-s-accion="expediente"]'), bCalor = $('[data-s-accion="calor"]');
+  for (const b of [bCaer, bExp, bCalor]) if (b) b.disabled = false;
+  if (bCaer) bCaer.addEventListener('click', () => {
     est.caida = !est.caida;
     if (e && !noArranca) { tumbar(e, 0, est.caida, rng); recoger(); }
     reiniciarMedida();
     pintar(true);
   });
-  bExp.addEventListener('click', () => {
+  if (bCalor) bCalor.addEventListener('click', () => { est.calor = !est.calor; reiniciar(); pintar(true); });
+  if (bExp) bExp.addEventListener('click', () => {
     if (!e || noArranca) return;
     expediente = preguntar(e, rng, D.expediente);
     recoger(); pintar(true);
     if (!est.vel) ponerVel(1);
   });
-  function reiniciarMedida() { medida = { desde: e ? e.t : 0, total: 0, rapidas: 0, llegada: new Map(), primer: new Map(), preempt: 0 }; }
+  function reiniciarMedida() { medida = { desde: e ? e.t : 0, total: 0, rapidas: 0, llegada: new Map(), primer: new Map(), preempt: 0, hechas: 0 }; }
   function ponerVel(v) {
     est.vel = v;
     $$('[data-s-vel]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.sVel) === v)));
@@ -92,10 +113,11 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     for (const ev of e.eventos) {
       const g = ev.replica === null || ev.replica === undefined ? '' : String(ev.replica + 1);
       if (ev.tipo === 'llega') {
+        if (ev.vecino) continue;          // los documentos del vecino no cuentan en la velocidad de los demás
         medida.llegada.set(ev.id, ev.t);
         const r = e.replicas[ev.replica], p = r.espera.find((x) => x.id === ev.id);
         // la novena: espera porque ya escriben --max-num-seqs, aunque en la memoria quepa
-        if (p && r.corriendo.length >= D.max_seqs && r.libres * BLOQUE >= p.prompt + D.respuesta) {
+        if (p && est.carga !== 'lote' && r.corriendo.length >= D.max_seqs && r.libres * BLOQUE >= p.prompt + D.respuesta) {
           avisar(`fila${g}`, ev.t, pon(TX.eventos.fila_llena, { gpu: g, max: String(D.max_seqs), caben: num(Math.floor(kvTokens() / (D.prompt + D.respuesta))) }));
           cumplir('novena');
         }
@@ -104,9 +126,11 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
         medida.primer.set(ev.id, ev.t);
         if (expediente && ev.id === expediente.id) { anotar(ev.t, pon(TX.eventos.expediente_listo, { gpu: g, s: num(ev.t - expediente.llegada, 1) })); cumplir('expediente'); }
       } else if (ev.tipo === 'fin') {
+        medida.hechas++;
         if (medida.primer.has(ev.id)) {
           const v = (D.respuesta - 1) / (ev.t - medida.primer.get(ev.id));
           medida.total++; if (v >= D.vel_meta) medida.rapidas++;
+          else if (est.calor) avisar('calor', ev.t, pon(TX.eventos.calor_lenta, { gpu: g, v: num(v, 1), meta: num(D.vel_meta) }), 60);
         }
         medida.llegada.delete(ev.id); medida.primer.delete(ev.id);
       } else if (ev.tipo === 'preempt') {
@@ -127,6 +151,7 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   const cajaGpus = $('[data-s-gpus]');
   function htmlGpu(i) {
     const o = O(), r = e && e.replicas[i];
+    if (o.descartada) return '';
     const caida = !!(r && r.caida), nada = noArranca;
     const reserva = est.memoria === 'ficha' ? o.kv_gb : o.kv_rec_gb, util = est.memoria === 'ficha' ? o.util_gb : o.util_rec_gb;
     const m = r && !caida && !nada ? memoria(r) : { usados: 0, total: 1, tokens: 0 };
@@ -144,41 +169,66 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   let ultimaClave = '';
   function pintar(cambio = false) {
     const o = O();
-    for (const attr of ['opcion', 'reparto', 'carga', 'memoria', 'contexto']) $$(`[data-s-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute(`data-s-${attr}`) === est[attr])));
-    bCaer.textContent = est.caida ? TX.regresa : TX.caer;
-    bCaer.setAttribute('aria-pressed', String(est.caida));
+    for (const attr of ATTRS) $$(`[data-s-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(valorDe(attr, b) === est[attr])));
+    if (bCaer) { bCaer.textContent = est.caida ? TX.regresa : TX.caer; bCaer.setAttribute('aria-pressed', String(est.caida)); }
+    if (bCalor) { bCalor.textContent = est.calor ? TX.calor_quitar : TX.calor; bCalor.setAttribute('aria-pressed', String(est.calor)); }
+    // las cuentas de abajo: la fila de la opción elegida
+    $$('[data-cuentas-op]').forEach((tr) => tr.classList.toggle('is-elegida', tr.dataset.cuentasOp === est.opcion));
+    if (descartada()) return pintarDescartada(cambio);
     const lect = (k, v, m, estado) => { const el = $(`[data-s-lect="${k}"]`); if (!el) return; el.className = `lectura lectura--${estado}`; $('[data-valor]', el).innerHTML = v; $('[data-meta]', el).innerHTML = m; };
     // el p95 de la tanda (nunca de la animación) y la capacidad por la ley de Little, con o sin la GPU caída
-    const p = D.p95[est.opcion][est.reparto][est.caida ? 1 : 0];
+    // el vecino: el p95 de la espera de los demás sale de la simulación del caso (su ficha), sumado al prefill
+    const t = tope();
+    const conVecino = !!(t && t.n);
+    // (-1: la simulación del caso no lo calculó; con el vecino, solo se simuló con la opción del caso)
+    const esp = conVecino ? (est.opcion !== D.vecino.opcion ? -1 : est.caida ? t.espera_p95_caida : t.espera_p95) : null;
+    const p = conVecino ? (esp < 0 ? -1 : o.tpre + esp) : (est.calor ? o.p95_calor : D.p95[est.opcion])[est.reparto][est.caida ? 1 : 0];
     const vivas = o.copias - (est.caida ? 1 : 0);
-    const lugares = o.rapidas * vivas, cap = (lugares / D.duracion_s) * 3600;
+    const lugares = o.rapidas * vivas, cap = (lugares / o.duracion_s) * 3600;
+    const lote = est.carga === 'lote';
+    const horas = lote ? horasNoche(D.lote, o.gpu, vivas, est.cota, est.dia === 'pico' ? D.lote.factor_pico : 1) : null;
     if (noArranca) lect('p95', TX.no_arranca_v, TX.no_arranca_m, 'rojo');
+    else if (lote) lect('p95', Number.isFinite(horas) ? `${num(horas, 1)} <small>h</small>` : TX.sin_servicio, pon(TX.l_noche_m, { ventana: num(D.lote.ventana_h, 1) }), horas <= D.lote.ventana_h ? 'verde' : 'rojo');
     else if (p === null) lect('p95', TX.sin_servicio, TX.l_p95_m_sin, 'rojo');
-    else lect('p95', `${num(p, 2)} <small>s</small>`, pon(TX.l_p95_m, { meta: num(D.ttft_meta), reparto: TX.repartos[est.reparto] }), p <= D.ttft_meta ? 'verde' : 'rojo');
-    lect('cap', `${num(cap)} <small>${TX.por_hora}</small>`, pon(TX.l_cap_m, { lugares: String(lugares), demanda: num(D.demanda_h) }), cap >= D.demanda_h ? 'verde' : 'rojo');
+    else if (p < 0) lect('p95', '—', conVecino ? TX.l_p95_m_vecino_sin : TX.l_p95_m_sin_dato, 'neutro');
+    else lect('p95', `${num(p, 2)} <small>s</small>`, pon(conVecino ? TX.l_p95_m_vecino : TX.l_p95_m, { meta: num(D.ttft_meta), reparto: TX.repartos[est.reparto] }), p <= D.ttft_meta ? 'verde' : 'rojo');
+    if (lote) { const lh = D.lote.por_gpu[o.gpu].llamadas_h * vivas; lect('cap', `${num(lh)} <small>${TX.por_hora_lote}</small>`, pon(TX.l_cap_m_lote, { n: String(D.lote.a_la_vez), gpus: String(vivas) }), 'neutro'); }
+    else lect('cap', `${num(cap)} <small>${TX.por_hora}</small>`, pon(TX.l_cap_m, { lugares: String(lugares), demanda: num(D.demanda_h) }), cap >= D.demanda_h ? 'verde' : 'rojo');
     const pctR = medida && medida.total ? (100 * medida.rapidas) / medida.total : null;
-    lect('rapidas', pctR === null ? '—' : `${num(pctR)} <small>%</small>`, pon(TX.l_rapidas_m, { n: String(medida ? medida.total : 0), v: num(D.vel_meta) }), pctR === null ? 'neutro' : pctR >= D.umbral * 100 ? 'verde' : 'ambar');
+    if (lote) lect('rapidas', `${num(medida ? medida.hechas : 0)}`, TX.l_hechas_m, 'neutro'); else lect('rapidas', pctR === null ? '—' : `${num(pctR)} <small>%</small>`, pon(TX.l_rapidas_m, { n: String(medida ? medida.total : 0), v: num(D.vel_meta) }), pctR === null ? 'neutro' : pctR >= D.umbral * 100 ? 'verde' : 'ambar');
     const enFila = e && !noArranca ? e.replicas.reduce((a, r) => a + r.espera.length, 0) : 0;
     const pre = e ? e.replicas.reduce((a, r) => a + r.preempciones, 0) : 0;
     lect('fila', `${enFila}`, pon(TX.l_fila_m, { pre: String(pre) }), pre ? 'rojo' : enFila ? 'ambar' : 'verde');
     // la frase de estado
     let k = 'bien';
     if (noArranca) k = 'no_arranca';
+    else if (lote) k = horas <= D.lote.ventana_h ? 'noche_bien' : 'noche_mal';
     else if (p === null) k = 'sin_servicio';
+    else if (p < 0) k = 'sin_dato';
     else if (pre) k = 'preempt';
     else if (est.carga !== 'pico' && pctR !== null && pctR < D.umbral * 100) k = 'lentas';
-    else if (p > D.ttft_meta) k = est.reparto === 'azar' && D.p95[est.opcion].turno[est.caida ? 1 : 0] <= D.ttft_meta ? 'azar' : o.tpre > D.ttft_meta ? 'piso' : 'p95';
+    else if (est.calor) k = pctR !== null && pctR < D.umbral * 100 ? 'calor' : 'calor_ttft';
+    else if (conVecino && p > D.ttft_meta) k = 'vecino';
+    else if (p > D.ttft_meta) k = est.reparto === 'azar' && (D.p95[est.opcion].turno || [])[est.caida ? 1 : 0] <= D.ttft_meta ? 'azar' : o.tpre > D.ttft_meta ? 'piso' : 'p95';
     else if (cap < D.demanda_h) k = 'capacidad';
     const frase = $('[data-s-frase]');
     frase.className = `estado-frase correr__cabe ${k === 'bien' ? 'is-bien' : 'is-mal'}`;
-    frase.innerHTML = pon(TX.frases[k], { p95: p === null ? '' : num(p, 2), meta: num(D.ttft_meta), piso: num(o.tpre, 2), cap: num(cap), demanda: num(D.demanda_h), contexto: num(maxLen()), tokens: num(kvTokens()), pct: pctR === null ? '' : num(pctR), v: num(D.vel_meta) });
+    frase.innerHTML = pon(TX.frases[k] || TX.frases.bien, { p95: p === null || p < 0 ? '' : num(p, 2), meta: num(D.ttft_meta), piso: num(est.calor ? o.tpre_calor : o.tpre, 2), piso_frio: num(o.tpre, 2), cap: num(cap), demanda: num(D.demanda_h), contexto: num(maxLen()), tokens: num(kvTokens()), pct: pctR === null ? '' : num(pctR), v: num(D.vel_meta),
+      horas: Number.isFinite(horas) ? num(horas, 1) : '', ventana: D.lote ? num(D.lote.ventana_h, 1) : '' });
     $('[data-s-reloj]').textContent = reloj(e ? e.t - medida.desde : 0);
     cajaGpus.innerHTML = Array.from({ length: o.copias }, (_, i) => htmlGpu(i)).join('');
     $('[data-s-bitacora]').innerHTML = bitacora.join('');
     // las metas que salen del estado
-    if (!noArranca && !est.caida && est.carga === 'pico' && p !== null && p <= D.ttft_meta) cumplir('promesa');
-    if (!noArranca && est.caida && est.carga === 'pico' && cap >= D.demanda_h) cumplir('caida');
-    if (!noArranca && !est.caida && est.carga === 'ocho' && est.memoria === 'ficha' && e && e.t - medida.desde >= D.ventana_min * 60 && pctR !== null && pctR >= D.umbral * 100) cumplir('veinte');
+    const medido = e && e.t - medida.desde >= D.ventana_min * 60 && pctR !== null;
+    if (!noArranca && !est.caida && !est.calor && !conVecino && est.carga === 'pico' && p !== null && p >= 0 && p <= D.ttft_meta) cumplir('promesa');
+    if (!noArranca && est.caida && !est.calor && est.carga === 'pico' && cap >= D.demanda_h && (!conVecino || (p !== null && p >= 0 && p <= D.ttft_meta))) cumplir('caida');
+    if (!noArranca && !est.caida && !est.calor && est.carga === 'ocho' && est.memoria === 'ficha' && medido && pctR >= D.umbral * 100) cumplir('veinte');
+    if (!noArranca && !est.calor && medido && pctR < D.umbral * 100) cumplir('lenta');
+    if (!noArranca && est.calor && medida && medida.total > 0) cumplir('calor');
+    if (!noArranca && conVecino && !est.caida && p !== null && p >= 0 && p <= D.ttft_meta && t.n < Math.max(...D.vecino.topes.map((x) => x.n))) cumplir('vecino');
+    if (!noArranca && conVecino && !est.caida && p !== null && p > D.ttft_meta) cumplir('golpe');
+    if (lote && horas <= D.lote.ventana_h && est.dia === 'pico' && est.cota === 0 && !est.caida) cumplir('noche');
+    if (lote && horas <= D.lote.ventana_h && est.caida && est.cota === 0) cumplir('noche_caida');
     // la escena: solo cuando algo que se ve cambió
     const gpus = Array.from({ length: o.copias }, (_, i) => {
       const r = e && e.replicas[i];
@@ -189,7 +239,21 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     const clave = JSON.stringify([est.opcion, gpus]);
     if (escena && escena.servir && (cambio || clave !== ultimaClave)) escena.servir({ copias: o.copias, gpus });
     ultimaClave = clave;
-    window.__servirUltimo = { est: { ...est }, p95: p, cap, lugares, rapidas: pctR, total: medida ? medida.total : 0, fila: enFila, preempts: pre, noArranca, t: e ? e.t - medida.desde : 0, gpus };
+    window.__servirUltimo = { est: { ...est }, p95: p, cap, lugares, rapidas: pctR, total: medida ? medida.total : 0, hechas: medida ? medida.hechas : 0, horas, fila: enFila, preempts: pre, noArranca, t: e ? e.t - medida.desde : 0, gpus };
+    pintarMetas();
+  }
+  // la opción descartada: sin servidor; las lecturas dicen por qué y la escena se queda sin tarjetas
+  function pintarDescartada(cambio) {
+    for (const k of ['p95', 'cap', 'rapidas', 'fila']) { const el = $(`[data-s-lect="${k}"]`); if (!el) continue; el.className = 'lectura lectura--neutro'; $('[data-valor]', el).innerHTML = '—'; $('[data-meta]', el).innerHTML = ''; }
+    const frase = $('[data-s-frase]');
+    frase.className = 'estado-frase correr__cabe is-mal';
+    frase.innerHTML = TX.frases.descartada[est.opcion] || '';
+    $('[data-s-reloj]').textContent = reloj(0);
+    cajaGpus.innerHTML = '';
+    $('[data-s-bitacora]').innerHTML = bitacora.join('');
+    if (escena && escena.servir && cambio) escena.servir({ copias: 0, gpus: [] });
+    ultimaClave = '';
+    window.__servirUltimo = { est: { ...est }, descartada: true, noArranca: true, t: 0, gpus: [] };
     pintarMetas();
   }
 
@@ -234,7 +298,7 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     elegir, ponerVel, pintar,
     // para las pruebas: correr el servidor s segundos simulados de golpe
     correr: (s) => { correrS(s); pintar(true); return window.__servirUltimo; },
-    caer: () => bCaer.click(), expediente: () => bExp.click(),
+    caer: () => bCaer.click(), expediente: () => bExp.click(), calor: () => bCalor.click(),
     get est() { return { ...est }; }, get metas() { return [...metas]; }, get activo() { return activo; }, get bitacora() { return [...bitacora]; },
   };
   window.__servir = api;          // para tools/check.mjs

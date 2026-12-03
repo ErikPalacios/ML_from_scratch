@@ -1,0 +1,136 @@
+{
+  "nota": "Caso «Clínica» de «Los 6 casos»: el rack del simulador 4 con las GPUs de cada opción de la ficha de la clínica, Qwen3.8 27B, resúmenes de expedientes de 12,000 tokens (30,000 en el p95) y una promesa de 8 s. La falla propia: el expediente largo decide la tarjeta, y la noche decide que haya dos. Los textos, en content/textos/es.json bajo simuladores.caso-clinica (lo común, bajo casos.comun).",
+  "id": "caso-clinica",
+  "num": 8,
+  "caso": "clinica",
+  "orden": 2,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "rack",
+  "escena": "despacho",
+  "sin_armado": true,
+  "textos_de": "servidor-de-rack",
+  "ilustracion": "casos",
+  "ficha": "clinica",
+  "servir": {
+    "nota": "Solo nombra hechos de la ficha de la clínica (content/datos/clinica.json). «sizing»: las entradas de la herramienta tal cual las pone el enlace de la lección del caso (ia.trueml.app/casos/clinica/). El p95 sale de la simulación del propio caso (sus prompts van de 12,000 a 30,000 tokens), no de la tanda de la lección: por eso trae «p95» por opción; con una GPU caída solo la calculó para D.",
+    "ficha": {
+      "ttft_meta": "ttft_objetivo",
+      "vel_meta": "velocidad_objetivo",
+      "max_seqs": {
+        "hecho": "motor",
+        "tras": "hasta "
+      },
+      "contexto": "contexto"
+    },
+    "opciones": [
+      {
+        "id": "A",
+        "gpu": "l40s",
+        "copias": 3,
+        "sizing": "U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=4.15625&L=16&g=4&d=256&q=24&bkv=2",
+        "p95": [
+          {
+            "hecho": "ttft_p95_con_cola",
+            "tras": "3 L40S en INT4:"
+          },
+          "sin_dato"
+        ]
+      },
+      {
+        "id": "B",
+        "gpu": "l40s",
+        "copias": 4,
+        "sizing": "U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=4.15625&L=16&g=4&d=256&q=24&bkv=2",
+        "p95": [
+          {
+            "hecho": "ttft_p95_con_cola",
+            "tras": "4 L40S:"
+          },
+          "sin_dato"
+        ]
+      },
+      {
+        "id": "C",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 1,
+        "sizing": "U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2",
+        "p95": [
+          {
+            "hecho": "ttft_p95_con_cola",
+            "tras": "1 Server Edition (la otra falló):"
+          },
+          null
+        ]
+      },
+      {
+        "id": "D",
+        "gpu": "rtx-pro-6000-blackwell-server",
+        "copias": 2,
+        "sizing": "U=60&r=20&Np=12000&No=600&h=8&pk=4&v=20&P=27.78&A=27.78&Et=2.543&bits=8&L=16&g=4&d=256&q=24&bkv=2",
+        "p95": [
+          {
+            "hecho": "ttft_p95_con_cola",
+            "tras": "2 Server Edition:"
+          },
+          {
+            "hecho": "ttft_p95_con_cola",
+            "tras": "1 Server Edition (la otra falló):"
+          }
+        ]
+      }
+    ],
+    "repartos": {
+      "menos-ocupada": "viendo la fila"
+    },
+    "cargas": [
+      "pico"
+    ],
+    "controles": [
+      "caer",
+      "largo"
+    ],
+    "largo": {
+      "hecho": "tokens_entrada",
+      "tras": "(la mediana); ≈ "
+    },
+    "hechos": {
+      "presupuesto": "presupuesto"
+    },
+    "inicial": {
+      "opcion": "A",
+      "reparto": "menos-ocupada",
+      "carga": "pico",
+      "memoria": "ficha",
+      "contexto": "ficha",
+      "vel": 1
+    },
+    "ventana_min": 5,
+    "umbral": 0.95,
+    "semilla": 7
+  },
+  "cuentas": {
+    "usuarios": "usuarios_asistente",
+    "mes": {
+      "A": {
+        "hecho": "costo_opciones",
+        "tras": "A) 3 L40S en INT4 ≈ US$"
+      },
+      "B": {
+        "hecho": "costo_opciones",
+        "tras": "B) 4 L40S en INT4 ≈ US$"
+      },
+      "C": {
+        "hecho": "costo_opciones",
+        "tras": "C) 1 Server Edition ≈ US$"
+      },
+      "D": {
+        "hecho": "costo_opciones",
+        "tras": "D) 2 Server Edition ≈ US$"
+      }
+    }
+  },
+  "enlaces": {
+    "caso": "https://ia.trueml.app/casos/clinica/"
+  }
+}

@@ -38,6 +38,8 @@ export function entradasDe(spec, estado, gpus) {
     }
   }
   for (const [nombre, ids] of Object.entries(NOMBRES)) for (const id of ids) if (estado[nombre] !== undefined && id in v) v[id] = estado[nombre];
+  // «Los 6 casos»: las entradas tal cual las pone el enlace a la herramienta de sizing de cada caso (U=60&r=20&…)
+  for (const [id, x] of Object.entries(estado.ids || {})) if (id in v) v[id] = x;
   return v;
 }
 
