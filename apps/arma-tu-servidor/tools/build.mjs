@@ -8,11 +8,12 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, datosCorrer } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, REPARTOS } from '../motor/tanda.mjs';
 import { capaReplicas } from '../motor/vista.mjs';
+import * as JM from '../motor/jetson.mjs';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 
 const OUT = join(ROOT, 'dist');
@@ -356,6 +357,121 @@ ${globos(usados)}`;
 }
 const avisos = [];
 
+// ================================================================ «Córrele un modelo» (la Jetson)
+// Convierte la sección «correr» de content/equipos/jetson.json (que solo nombra hechos) en los números que usa
+// motor/jetson.mjs, y agrega a V los marcadores que salen de cuentas (la carga desde la microSD, la proporción del
+// cable contra la memoria…). Falla si un hecho no existe o si un texto falta.
+function correrDe(sim, eq, H, V) {
+  const C = eq.correr, t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosCorrer(eq);
+  for (const [k, lista] of [['jetsons', C.jetsons], ['modelos', C.modelos], ['formatos', C.formatos], ['almacenes', C.almacenes]]) for (const x of lista) if (!t[k] || !t[k][x.id]) fail(`simuladores.${sim.id}.correr.${k}.${x.id} no existe`);
+  for (const x of D.medidas) if (!D.jetsons[x.jetson] || !D.modelos[x.modelo] || !D.formatos[x.formato]) fail(`${sim.equipo}.json: la medición ${x.hecho} nombra algo que no existe`);
+  // los marcadores que salen de cuentas (cada uno con la fórmula de motor/jetson.mjs; la página dice «cuenta»)
+  const ctx = C.inicial.contexto;
+  const gb = (x) => (x >= 10 ? fmt(x, 0) : fmt(x, 1));
+  for (const [jid, j] of Object.entries(D.jetsons)) {
+    V[`veces_${jid}`] = int(j.bw_gbs / j.red_gbs);
+    V[`red_gbs_${jid}`] = fmt(j.red_gbs, 3).replace(/0+$/, '').replace(/\.$/, '');
+    const ef = JM.eficiencia(D, jid, ctx);
+    if (ef) { V[`ef_min_${jid}`] = `${int(100 * ef.min)} %`; V[`ef_max_${jid}`] = `${int(100 * ef.max)} %`; V[`ef_${jid}`] = `${int(100 * ef.promedio)} %`; }
+  }
+  const sp = D.apilar.spark;
+  V.veces_spark = int(sp.bw_gbs / sp.red_gbs); V.red_gbs_spark = fmt(sp.red_gbs, 0); V.mem_spark_par = int(sp.n * sp.memoria_gb);
+  for (const [mid, m] of Object.entries(D.modelos)) for (const [fid, f] of Object.entries(D.formatos)) {
+    V[`pesos_${mid}_${fid}`] = `${gb(JM.pesosGB(m, f))} GB`;
+    for (const aid of Object.keys(D.almacenes)) { const s = JM.carga(D, { modelo: mid, formato: fid, almacen: aid }).segundos; V[`carga_${mid}_${fid}_${aid}`] = s >= 90 ? `${fmt(s / 60, 1)} min` : `${fmt(s, s < 10 ? 1 : 0)} s`; }
+  }
+  for (const [mid, m] of Object.entries(D.modelos)) V[`kv_${mid}`] = `${fmt(JM.kvGB(m, ctx), 2)} GB`;
+  V.contexto = int(ctx);
+  const J0 = D.jetsons[C.inicial.jetson];
+  V.sistema_mas_escritorio = `${fmt(J0.sistema_gb + J0.escritorio_gb, 1)} GB`;
+  V.sistema_gb = `${fmt(J0.sistema_gb, 1)} GB`; V.escritorio_gb = `${fmt(J0.escritorio_gb, 1)} GB`;
+  V.libre_con = `${fmt(J0.memoria_gb - J0.sistema_gb - J0.escritorio_gb, 1)} GB`; V.libre_sin = `${fmt(J0.memoria_gb - J0.sistema_gb, 1)} GB`;
+  V.sd_vs_nvme = int(D.almacenes.nvme.mbs / D.almacenes.microsd.mbs);
+  return D;
+}
+
+// El HTML de «Córrele un modelo»: los controles (panel izquierdo), las lecturas con la barra de memoria y la ficha de la
+// Jetson (derecho), la pantalla (abajo), la tabla de lo que corre en cada Jetson (se lee sin JavaScript), lo explicado
+// desde cero y los retos (con «¿y si apilo varias?»). correr.js lo prende.
+function htmlCorrer(D, t, inline, H, fuenteDe, enlaces) {
+  const esc2 = esc;
+  const btns = (attr, lista, nombre, sel, extra = () => '') => lista.map((id) => `<button type="button" data-c-${attr}="${id}" aria-pressed="${id === sel}" disabled>${nombre(id)}${extra(id)}</button>`).join('');
+  const I = D.inicial;
+  const modelosJ = Object.keys(D.modelos).filter((m) => D.modelos[m].jetson);
+  const campo = (l, ayuda, cuerpo, clase = '') => `<fieldset class="campo ${clase}"><legend class="campo__l">${esc2(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const izq = `<section class="mando correr" data-correr aria-labelledby="cr-t">
+  <h2 id="cr-t" class="correr__t">${esc2(t.titulo)}</h2>
+  ${campo(t.l_jetson, t.ayuda_jetson, `<div class="lista__b correr__jetsons">${btns('jetson', Object.keys(D.jetsons), (id) => inline(t.jetsons[id].corto), I.jetson)}</div>`)}
+  ${campo(t.l_modelo, t.ayuda_modelo, `<div class="lista__b">${btns('modelo', modelosJ, (id) => inline(t.modelos[id]), I.modelo)}</div>`)}
+  ${campo(t.l_formato, t.ayuda_formato, `<div class="seg">${btns('formato', Object.keys(D.formatos), (id) => esc2(t.formatos[id]), I.formato)}</div>`)}
+  ${campo(t.l_almacen, t.ayuda_almacen, `<div class="seg">${btns('almacen', Object.keys(D.almacenes), (id) => esc2(t.almacenes[id]), I.almacen)}</div>`)}
+  ${campo(t.l_escritorio, t.ayuda_escritorio, `<div class="seg">${btns('escritorio', ['si', 'no'], (id) => esc2(id === 'si' ? t.escritorio_si : t.escritorio_no), I.escritorio ? 'si' : 'no')}</div>`)}
+  ${campo(t.l_contexto, t.ayuda_contexto, `<div class="seg">${btns('contexto', D.contextos.map(String), (id) => int(Number(id)), String(I.contexto))}</div>`)}
+  <button type="button" class="btn btn--primario btn--grande" data-c-accion="preguntar" disabled>${esc2(t.preguntar)}</button>
+  <p class="sinjs">${esc2(t.sin_js)}</p>
+</section>`;
+  const der = `<section class="lecturas correr__lect" aria-labelledby="crl-t">
+  <h2 id="crl-t" class="lista__h">${esc2(t.lecturas)}</h2>
+  <div class="membar" data-c-mem aria-hidden="true">${['sistema', 'escritorio', 'pesos', 'kv'].map((k) => `<i class="membar__${k}"></i>`).join('')}</div>
+  <p class="membar__ley">${['sistema', 'escritorio', 'pesos', 'kv', 'libre'].map((k) => `<span class="membar__l membar__l--${k}"><i aria-hidden="true"></i>${esc2(t.mem[k])} <b data-c-memv="${k}"></b></span>`).join('')}</p>
+  <p class="correr__cabe" data-c-cabe aria-live="polite"></p>
+  <div class="lecturas__grid">
+    <div class="lectura" data-c-lect="tok_s"><span class="lectura__l">${esc2(t.l_tok_s)}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-c-fuente></span></div>
+    <div class="lectura" data-c-lect="carga"><span class="lectura__l">${esc2(t.l_carga)}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m">${inline(t.l_carga_m)}</span></div>
+    <div class="lectura" data-c-lect="techo"><span class="lectura__l">${esc2(t.l_techo)}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m">${inline(t.l_techo_m)}</span></div>
+    <div class="lectura" data-c-lect="pesos"><span class="lectura__l">${esc2(t.l_pesos)}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m">${inline(t.l_pesos_m)}</span></div>
+  </div>
+</section>
+<section class="correr__ficha" aria-labelledby="crf-t"><h2 id="crf-t" class="lista__h">${esc2(t.ficha_titulo)}</h2>${Object.entries(D.jetsons).map(([id, j]) => `<div data-c-ficha="${id}"${id === I.jetson ? '' : ' hidden'}><p class="correr__fn">${inline(t.jetsons[id].nombre)}</p><dl class="correr__dl">${j.hechos.map((h) => `<div><dt>${esc2(H[h].dato)}</dt><dd>${esc2(H[h].unidad ? `${H[h].valor} ${H[h].unidad}` : H[h].valor)}</dd></div>`).join('')}</dl>${enlaces(fuenteDe(j.hechos))}</div>`).join('')}</section>`;
+  const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="crp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="crp-t">${esc2(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-c-estado></span></div>
+  <div class="correr__carga" data-c-carga hidden><i></i></div>
+  <div class="pantalla__cuerpo" data-c-cuerpo>
+    <p class="pantalla__tu"><b>${esc2(t.pantalla.tu)}</b> ${esc2(t.pantalla.pregunta)}</p>
+    <p class="pantalla__resp" data-c-resp aria-live="off">${inline(t.pantalla.sin_js)}</p>
+  </div>
+</section>`;
+  // la tabla de lo que corre en cada Jetson (sin JavaScript se lee igual): INT4, con el escritorio, el contexto inicial
+  const celda = (jid, mid) => {
+    const est = { jetson: jid, modelo: mid, formato: I.formato, almacen: I.almacen, escritorio: true, contexto: I.contexto };
+    const r = JM.correr(D, est);
+    if (!r.memoria.cabe) return `<td class="no-cumple">${esc2(t.tabla.no_cabe)}</td>`;
+    const v = r.velocidad;
+    return `<td class="cumple">${fmt(v.tok_s, v.tok_s < 10 ? 1 : 0)} <small>tok/s</small><br><span class="fuente fuente--${v.fuente === 'medido' ? 'medido' : 'herramienta'}">${esc2(t.fuentes[v.fuente])}</span></td>`;
+  };
+  const tabla = `<section class="seccion" id="que-corre" aria-labelledby="qc-t">
+  <h2 id="qc-t">${esc2(t.tabla.titulo)}</h2>
+  <p>${inline(t.tabla.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--correr"><thead><tr><th>${esc2(t.tabla.modelo)}</th>${Object.keys(D.jetsons).map((j) => `<th>${inline(t.jetsons[j].corto)}</th>`).join('')}</tr></thead><tbody>${Object.keys(D.modelos).map((m) => `<tr><th scope="row">${inline(t.modelos[m])}<small>${esc2(t.tabla.pesos)} ${esc2(JM.pesosGB(D.modelos[m], D.formatos[I.formato]) >= 10 ? fmt(JM.pesosGB(D.modelos[m], D.formatos[I.formato]), 0) : fmt(JM.pesosGB(D.modelos[m], D.formatos[I.formato]), 1))} GB</small></th>${Object.keys(D.jetsons).map((j) => celda(j, m)).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="nota">${inline(t.tabla.nota)}</p>
+  ${enlaces(fuenteDe(D.medidas.map((x) => x.hecho)))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc2(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}</details>`;
+  // los retos (opcionales y plegados): las metas y «¿y si apilo varias?»
+  const R = t.retos, A = D.apilar;
+  const modelosA = Object.keys(D.modelos).filter((m) => D.modelos[m].apilar);
+  const retos = `<details class="tarjeta retos" id="retos" data-c-retos>
+  <summary><span class="retos__t">${esc2(R.titulo)} <span class="chip">${esc2(R.opcional)}</span></span><span class="metas__n" data-c-metas-n>${esc2(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  <div class="retos__grid retos__grid--2">
+  <section class="reto metas" aria-labelledby="crm-t"><h3 id="crm-t">${esc2(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-c-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  <section class="reto apilar" id="apilar" aria-labelledby="ap-t" data-c-apilar><h3 id="ap-t">${esc2(R.apilar.titulo)}</h3>
+    <p>${inline(R.apilar.pregunta)}</p>
+    ${campo(R.apilar.l_jetson, '', `<div class="lista__b correr__jetsons">${btns('a-jetson', Object.keys(D.jetsons), (id) => inline(t.jetsons[id].corto), A.inicial.jetson)}</div>`)}
+    ${campo(R.apilar.l_n, '', `<div class="seg">${btns('a-n', Array.from({ length: A.n_max }, (_, k) => String(k + 1)), (id) => id, String(A.inicial.n))}</div>`)}
+    ${campo(R.apilar.l_modelo, '', `<div class="lista__b">${btns('a-modelo', modelosA, (id) => inline(t.modelos[id]), A.inicial.modelo)}</div>`)}
+    <div class="apilar__dibujo" data-c-a-dibujo aria-hidden="true"></div>
+    <p class="apilar__res" data-c-a-res aria-live="polite">${inline(R.apilar.sin_js)}</p>
+    <details class="transferencia__resp"><summary>${esc2(R.apilar.ver)}</summary>${R.apilar.explica.map((p) => `<p>${inline(p)}</p>`).join('')}</details>
+  </section>
+  </div>
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
@@ -367,14 +483,17 @@ function paginaEquipo(sim) {
   // cada hecho de la ficha del equipo es un {marcador}: su valor con su unidad, tal cual
   const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
   const V = Object.fromEntries(eq.hechos.map((h) => [h.id, h.unidad ? `${h.valor} ${h.unidad}` : h.valor]));
+  // y el valor solo, sin su unidad ({id_v}), para las frases cortas
+  for (const h of eq.hechos) V[`${h.id}_v`] = String(h.valor);
   // el presupuesto de energía: la suma de lo que pide cada pieza contra lo que da la fuente
   const watts = (id) => numeroDe(H[id]);
   const filasE = eq.energia.map((e) => ({ ...e, w: watts(e.hecho) * (e.cuantas || 1) }));
   const sumaW = filasE.reduce((a, e) => a + e.w, 0);
   V.suma_w = int(sumaW);
-  V.margen_pct = int(100 * (1 - sumaW / watts(eq.fuente_w)));
+  // (la Jetson no tiene fuente_w: NVIDIA no publica los watts de su fuente de 19 V)
+  if (eq.fuente_w) V.margen_pct = int(100 * (1 - sumaW / watts(eq.fuente_w)));
   // lo que le toca a una sola fuente con todo a fondo, y contra otras capacidades (la misma fuente a 127 V…)
-  V.carga_una = int((100 * sumaW) / watts(eq.fuente_w));
+  if (eq.fuente_w) V.carga_una = int((100 * sumaW) / watts(eq.fuente_w));
   for (const id of eq.comparar_w || []) V[`carga_${id}`] = int((100 * sumaW) / watts(id));
   // lo que calcula «Ármala» (los canales de RAM y la carga de la fuente), de los mismos hechos
   const A = eq.armado, tA = t.armado;
@@ -393,6 +512,8 @@ function paginaEquipo(sim) {
       carga_pct: int((100 * sumaW) / n.fuente_w), carga_pct_chica: int((100 * sumaW) / n.fuente_chica_w) });
     return n;
   })() : null;
+  // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
+  const CR = eq.correr ? correrDe(sim, eq, H, V) : null;
   const usados = new Set();
   const { inline, marcar } = crearTexto(V, usados, `simuladores.${sim.id}`);
   const P = t.piezas, C = t.cables, F = t.ficha;
@@ -455,16 +576,17 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
 
   // ---------------- el presupuesto de energía
   const E = t.energia;
-  const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr><tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr></tbody></table>`;
+  const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
+  const HC = CR ? htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
   const seg = (attr, opciones, l) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend><div class="seg">${opciones.map(([v, txt]) => `<button type="button" data-${attr}="${v}" aria-pressed="false" disabled>${esc(txt)}</button>`).join('')}</div></fieldset>`;
   const controles = `<section class="mando mando--equipo" aria-labelledby="ctl-t">
   <h2 id="ctl-t" class="vh">${esc(ctl.titulo)}</h2>
-  ${seg('tapas', [['quitadas', ctl.tapas_quitadas], ['puestas', ctl.tapas_puestas]], ctl.tapas)}
+  ${ctl.tapas ? seg('tapas', [['quitadas', ctl.tapas_quitadas], ['puestas', ctl.tapas_puestas]], ctl.tapas) : ''}
   <div class="solo-recorrer">${seg('cables', [['si', ctl.cables_si], ['no', ctl.cables_no]], ctl.cables)}</div>
   ${ctl.rieles ? `<div class="solo-recorrer">${seg('rieles', [['dentro', ctl.rieles_dentro], ['fuera', ctl.rieles_fuera]], ctl.rieles)}</div>` : ''}
   <div class="campo solo-recorrer"><span class="campo__l" id="desp-l">${esc(ctl.despiece)}</span>
@@ -472,8 +594,8 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
     <small>${inline(ctl.despiece_ayuda)}</small></div>
 </section>
 <section class="energia-hud" aria-labelledby="en-t"><h2 id="en-t" class="lista__g">${esc(E.titulo)}</h2><p>${inline(E.resumen)}</p></section>`;
-  const contenido = `<article class="sim sim--equipo">
-<section class="simpant" data-escenario data-simpant aria-label="${esc(t.titulo)}">
+  const contenido = `<article class="sim sim--equipo${CR ? ' sim--correr' : ''}">
+<section class="simpant${CR ? ' is-corriendo' : ''}" data-escenario data-simpant aria-label="${esc(t.titulo)}">
   <div class="escenario__lienzo escenario__lienzo--equipo" data-lienzo role="img" aria-label="${esc(marcar(t.aria))}">
     <div class="escenario__svg escenario__svg--il" aria-hidden="true">${ilustracion(sim.id)}</div>
     <div class="vistas" role="group" aria-label="${esc(t.vistas_titulo)}" data-solo3d hidden>${Object.entries(t.vistas).map(([k, l], i) => `<button type="button" data-vista="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
@@ -485,17 +607,20 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
     <h1>${esc(t.titulo)}</h1>
     <p class="sim__linea">${inline(t.linea)}</p>
     ${A ? `<div class="modo seg" role="group" aria-label="${esc(tA.modo.titulo)}" data-solo3d hidden><button type="button" data-modo="recorrer" aria-pressed="true">${esc(tA.modo.recorrer)}</button><button type="button" data-modo="armar" aria-pressed="false">${esc(tA.modo.armar)}</button></div>` : ''}
+    ${CR ? `<div class="modo seg" role="group" aria-label="${esc(t.correr.modo.titulo)}"><button type="button" data-modo="correr" aria-pressed="true">${esc(t.correr.modo.correr)}</button><button type="button" data-modo="recorrer" aria-pressed="false">${esc(t.correr.modo.recorrer)}</button></div>` : ''}
   </header>
-  <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${controles}</div></aside>
-  <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo"><nav class="lista" data-lista aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav>${A ? `<div class="pasos-armado" data-pasos hidden><p class="lista__h">${esc(tA.lista_titulo)}</p><ol>${A.pasos.map((p) => `<li data-paso="${p.id}">${inline(tA.pasos[p.id].titulo)}</li>`).join('')}</ol></div>` : ''}</div></aside>
+  <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${HC ? HC.izq : ''}<div class="solo-ver">${controles}</div></div></aside>
+  <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo">${HC ? HC.der : ''}<nav class="lista" data-lista aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav>${A ? `<div class="pasos-armado" data-pasos hidden><p class="lista__h">${esc(tA.lista_titulo)}</p><ol>${A.pasos.map((p) => `<li data-paso="${p.id}">${inline(tA.pasos[p.id].titulo)}</li>`).join('')}</ol></div>` : ''}</div></aside>
   <div class="hud hud--abajo" data-hud="abajo">
     <div class="real" data-real hidden><div class="real__txt"><p class="real__l" data-real-t></p><p class="real__n" data-real-n></p></div><a class="btn btn--chico real__a" data-real-a href="#" target="_blank" rel="noopener" title="${esc(t.real.ayuda)}">${esc(t.real.buscar)} <span aria-hidden="true">↗</span></a></div>
+    ${HC ? HC.abajo : ''}
     <div class="ficha" data-ficha aria-live="polite"><p>${inline(t.frases.inicio)}</p></div>
     ${A ? '<div class="armar" data-armar hidden aria-live="polite"></div>' : ''}
     <p class="escenario__cap"><span class="escenario__toca" data-toca hidden>${esc(t.toca)}</span><span class="escenario__toca" data-toca-mouse hidden>${esc(t.toca_mouse)}</span></p>
   </div>
   <a class="simpant__bajar" href="#lista-completa">${esc(Hd.bajar)}</a>
 </section>
+${HC ? `${HC.retos}\n${HC.tabla}\n${HC.cero}` : ''}
 <section class="seccion" id="lista-completa" aria-labelledby="lc-t">
   <h2 id="lc-t">${esc(t.completa.titulo)}</h2>
   <p>${inline(t.completa.intro)}</p>
@@ -534,7 +659,8 @@ ${globos(usados)}`;
   // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
-  const payload = { id: sim.id, escena: sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  const correr = CR ? { ...CR, textos: JSON.parse(JSON.stringify(t.correr.vivo), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v)), respuesta: t.correr.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador } : null;
+  const payload = { id: sim.id, escena: sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, correr, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
@@ -584,7 +710,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -604,11 +730,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

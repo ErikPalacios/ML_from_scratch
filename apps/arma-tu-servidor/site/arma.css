@@ -591,3 +591,55 @@ details.tarjeta:not([open]) { gap: 0; }
 .real__l { font: 700 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 3px; }
 .real__n { font-weight: 700; font-size: 14px; line-height: 1.3; margin: 0; }
 .real__a { flex: none; white-space: nowrap; }
+
+/* ================================================================ Tu primera IA en una Jetson («Córrele un modelo») */
+/* corriendo: los controles, las lecturas y la pantalla; recorriendo: la lista, la ficha y lo de ver */
+.simpant.is-corriendo .solo-ver, .simpant.is-corriendo [data-lista], .simpant.is-corriendo [data-ficha], .simpant.is-corriendo [data-real], .simpant.is-corriendo .girar { display: none !important; }
+.simpant:not(.is-corriendo) .correr, .simpant:not(.is-corriendo) .correr__lect, .simpant:not(.is-corriendo) .correr__ficha, .simpant:not(.is-corriendo) .correr__pantalla { display: none !important; }
+.sim--correr .simpant.is-corriendo > .hud--izq { order: 1; }
+.sim--correr .simpant.is-corriendo > .hud--abajo { order: 2; }
+.correr__t { font: 800 16px/1.2 var(--sans); }
+.correr .lista__b button[aria-pressed="true"], .apilar .lista__b button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.correr .lista__b button:disabled, .apilar .lista__b button:disabled { cursor: default; opacity: .7; }
+.correr .seg button { font-size: 13px; padding: 8px 4px; min-height: 38px; }
+.membar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); }
+.membar i { display: block; height: 100%; transition: width .3s var(--ease); }
+.membar__sistema, .membar__l--sistema i { background: var(--tm-codeink2, #8a93a8); }
+.membar__escritorio, .membar__l--escritorio i { background: var(--yd); }
+.membar__pesos, .membar__l--pesos i { background: var(--accent); }
+.membar__kv, .membar__l--kv i { background: var(--o); }
+.membar__l--libre i { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.membar.is-llena { box-shadow: inset 0 0 0 2px var(--bad); }
+.membar__ley { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.membar__l { display: inline-flex; align-items: center; gap: 5px; }
+.membar__l i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.membar__l b { font: 700 12px var(--mono); }
+.correr__cabe { font-size: 13.5px; line-height: 1.4; padding: 8px 10px; border-radius: 12px; }
+.correr__cabe.is-bien { background: var(--tm-ok); color: var(--tm-okink); }
+.correr__cabe.is-mal { background: var(--bad-soft); color: var(--bad); }
+.correr__lect .lectura__v { font-size: 19px; }
+.correr__ficha { padding: 4px; font-size: 13px; }
+.correr__fn { font-weight: 700; margin: 4px 0; }
+.correr__dl { display: grid; gap: 3px; margin: 0; }
+.correr__dl div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 8px; }
+.correr__dl dt { color: var(--muted); } .correr__dl dd { margin: 0; font-weight: 600; }
+.correr__carga { height: 4px; background: rgba(255,255,255,.08); }
+.correr__carga i { display: block; height: 100%; width: 0; background: var(--yt); }
+.correr__pantalla .pantalla__resp .btn { margin-left: 6px; vertical-align: middle; }
+.btn--chico { min-height: 32px; padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+.tabla--correr td { text-align: center; font: 700 14px var(--mono); }
+.tabla--correr td small { font: 500 11px var(--sans); color: var(--muted); }
+.tabla--correr th small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+#desde-cero h3 { font: 800 16px/1.3 var(--sans); margin-top: 14px; }
+#desde-cero p { margin-top: 8px; }
+@media (min-width: 900px) { .retos__grid--2 { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } }
+.apilar__dibujo { display: flex; align-items: flex-end; gap: 0; min-height: 64px; flex-wrap: wrap; }
+.apilar__caja { width: 46px; height: 60px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--rule-strong); position: relative; overflow: hidden; display: flex; align-items: flex-end; }
+.apilar__caja i { display: block; width: 100%; background: var(--accent); }
+.apilar__caja.is-mal i { background: var(--bad); }
+.apilar__cable { width: 22px; height: 3px; margin-bottom: 28px; background: var(--o); border-radius: 2px; }
+.apilar__res { font-size: 14px; line-height: 1.5; }
+@media (min-width: 1000px) {
+  .sim--correr .simpant.is-corriendo > .hud--abajo { padding: 0; background: transparent; box-shadow: none; }
+  .sim--correr .hud .correr__pantalla .pantalla__cuerpo { height: 128px; }
+}

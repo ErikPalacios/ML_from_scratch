@@ -1,0 +1,8 @@
+{
+  "nota": "Simulador 1, gratis: tu primera IA en una Jetson. Es un equipo en 3D (el kit de desarrollo Jetson Orin Nano Super sobre una mesa, con su fuente, su monitor, su teclado y su red) y, encima, «Córrele un modelo»: elegir la Jetson, el modelo, el formato, el disco y si va el escritorio, y ver si cabe, cuánto tarda en cargar y a cuántos tokens por segundo escribe (motor/jetson.mjs). Las piezas, medidas, conexiones, los números de cada Jetson y de cada modelo, y la fuente de cada cifra están en content/equipos/jetson.json; los textos, en content/textos/<idioma>.json bajo simuladores.jetson. «Ármala» (meterle el disco, la microSD y los cables, y el primer arranque) queda para la fase siguiente.",
+  "id": "jetson",
+  "num": 1,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "jetson"
+}

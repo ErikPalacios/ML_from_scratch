@@ -17,6 +17,10 @@
 //      arreglado enciende hasta AA con todos los ventiladores, sin pasar de 250 llamadas de dibujo (375 y 1440 px);
 //   6d. el servidor de rack: en 3D dibuja sus 16 cables, cambia de vista, elegir abre la ficha, la tapa, el despiece y
 //      sacarlo sobre sus rieles (los cables de afuera se sueltan), sin pasar de 250 llamadas de dibujo; sin WebGL y sin JS;
+//   6e. la Jetson: en 3D dibuja la mesa con sus 4 cables, cambia de vista y elegir abre la ficha; «Córrele un modelo»
+//      con el 3B en INT4 cabe y escribe a la velocidad medida por NVIDIA; un modelo que no cabe lo dice; la carga desde
+//      la microSD tarda más que desde el NVMe; apilar Jetsons suma memoria sin subir el techo; sin WebGL el panel corre
+//      igual; sin JavaScript trae la tabla de lo que corre en cada Jetson;
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
@@ -30,13 +34,14 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
 const TORRE = '/simuladores/la-torre/';
 const RACK = '/simuladores/servidor-de-rack/';
-const PAGES = ['/', RETO, TORRE, RACK];
+const JETSON = '/simuladores/jetson/';
+const PAGES = ['/', RETO, TORRE, RACK, JETSON];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -381,6 +386,70 @@ const RACK_JS = `(async () => {
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
   return JSON.stringify({ ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos, llamadas: m0.llamadas, triangulos: m0.triangulos });
 })()`;
+const JETSON_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__correr; i++) await wait(100);
+  const C = window.__correr;
+  if (!C) return JSON.stringify({ ok: false, error: 'sin «Córrele un modelo»' });
+  const q = (s) => document.querySelector(s);
+  const con3d = __TRES__;
+  let m0 = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    const T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.cables.length !== 4) errs.push('cables: ' + m0.cables.length);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+    // recorrerla: vistas y la ficha de una pieza
+    q('[data-modo="recorrer"]').click(); await wait(300);
+    if (q('[data-lista]').offsetParent === null) errs.push('al recorrer no se ve la lista');
+    for (const v of ['jetson', 'puertos', 'modulo', 'abajo', 'mesa']) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+    q('[data-elegir="pieza:nvme"]').click(); await wait(900);
+    if (!/NVMe/.test(q('[data-ficha]').textContent)) errs.push('ficha del NVMe');
+    q('[data-ficha] [data-soltar]').click(); await wait(200);
+    const rg = q('[data-control="despiece"]'); rg.value = '1'; rg.dispatchEvent(new Event('input', { bubbles: true })); await wait(1200);
+    if (T.muestra().pintados < 0.03) errs.push('despiezada no pinta');
+    rg.value = '0'; rg.dispatchEvent(new Event('input', { bubbles: true }));
+    q('[data-modo="correr"]').click(); await wait(300);
+  }
+  if (q('[data-correr]').offsetParent === null) errs.push('no se ve el panel');
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } b.click(); await wait(120); };
+  // el 3B en INT4 en la Orin Nano Super, desde el NVMe: cabe y escribe a la velocidad medida
+  await clic('[data-c-jetson="nano"]'); await clic('[data-c-modelo="l3b"]'); await clic('[data-c-formato="int4"]'); await clic('[data-c-almacen="nvme"]'); await clic('[data-c-escritorio="si"]');
+  if (!/is-bien/.test(q('[data-c-cabe]').className)) errs.push('el 3B no cabe');
+  const tok = q('[data-c-lect="tok_s"] [data-valor]').textContent;
+  if (!/medido/i.test(q('[data-c-fuente]').textContent)) errs.push('el 3B no dice medido: ' + q('[data-c-fuente]').textContent);
+  q('[data-c-accion="preguntar"]').click();
+  for (let i = 0; i < 80 && !(window.__correrUltimo && window.__correrUltimo.fases.includes('escribe')); i++) await wait(100);
+  await wait(1500);
+  const escrito = q('[data-c-resp]').textContent.length;
+  if (escrito < 20) errs.push('no escribe: ' + escrito);
+  // la microSD tarda más que el NVMe con el mismo modelo
+  const cargaNvme = q('[data-c-lect="carga"] [data-valor]').textContent;
+  await clic('[data-c-almacen="microsd"]');
+  const cargaSd = q('[data-c-lect="carga"] [data-valor]').textContent;
+  const seg = (s) => parseFloat(s) * (/min/.test(s) ? 60 : 1);
+  if (!(seg(cargaSd) > 5 * seg(cargaNvme))) errs.push('la microSD no es más lenta: ' + cargaSd + ' contra ' + cargaNvme);
+  // un modelo que no cabe en 8 GB lo dice, y la pantalla también
+  await clic('[data-c-modelo="g9b"]'); await clic('[data-c-formato="fp16"]');
+  if (!/is-mal/.test(q('[data-c-cabe]').className)) errs.push('el 9B en FP16 cabe en 8 GB');
+  q('[data-c-accion="preguntar"]').click(); await wait(300);
+  if (!window.__correrUltimo || !window.__correrUltimo.fases.includes('no_cabe')) errs.push('no dice que no cabe');
+  await clic('[data-c-formato="int4"]'); await clic('[data-c-modelo="l3b"]');
+  // apilar: dos Orin Nano suman memoria pero el techo no sube
+  document.querySelectorAll('details').forEach((d) => { d.open = true; });
+  await clic('[data-c-a-jetson="nano"]'); await clic('[data-c-a-n="1"]'); await clic('[data-c-a-modelo="q32b"]');
+  const una = window.__apilarUltimo;
+  await clic('[data-c-a-n="4"]');
+  const cuatro = window.__apilarUltimo;
+  if (!(cuatro.memoriaTotal === 4 * una.memoriaTotal && Math.abs(cuatro.techo - una.techo) < 1e-9)) errs.push('apilar: ' + JSON.stringify([una, cuatro]));
+  if (!/ConnectX|Spark/.test(q('[data-c-a-res]').textContent)) errs.push('apilar sin la DGX Spark');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, tok, escrito, cargaNvme, cargaSd, pinta: m0 && Math.round(m0.pintados * 100) / 100, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+})()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(400);
@@ -442,7 +511,7 @@ const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
   ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -499,6 +568,16 @@ if (quiero('rack')) {
   const ok = (html.match(/data-elegir="pieza:/g) || []).length === 24 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /data-rieles="fuera"/.test(html) && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 32;
   console.log(`${marca(ok)} ${RACK.padEnd(28)} sin JS      la ilustración, 24 piezas y 16 cables en las listas, las tablas de piezas, cables y energía, «Lo que no cuadra» y los 32 pasos en el HTML`);
 }
+for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('jetson')) continue;
+  const v = await run(['--url', BASE + JETSON, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `jetson-${label.replace(' ', '-')}.png`)] : [])], JETSON_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${JETSON.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('jetson')) {
+  const html = readFileSync(join(DIST, JETSON.slice(1), 'index.html'), 'utf8');
+  const ok = /tabla--correr/.test(html) && (html.match(/<td class="(no-)?cumple">/g) || []).length >= 20 && /class="il"/.test(html) && /data-c-apilar/.test(html) && /id="desde-cero"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 4;
+  console.log(`${marca(ok)} ${JETSON.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre en cada Jetson, lo explicado desde cero, apilar y los 4 cables en el HTML`);
+}
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
@@ -508,7 +587,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 server.close();

@@ -6,7 +6,8 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, numeroDe } from './datos.mjs';
+import { cargar, numeroDe, datosCorrer } from './datos.mjs';
+import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir } from '../motor/servidor.mjs';
 import { tabla } from '../motor/tanda.mjs';
@@ -168,6 +169,39 @@ console.log('«Ármalo»: el servidor de rack paso a paso, sus fallas y el encen
   ok(encenderRack(sc, A.pasos, opts).fases.join() === 'sin_corriente', 'sin los cables de corriente no pasa nada');
   const v = vistaDe(armar({ corriente_b: 'a' }), A.pasos);
   ok(v.cables.corriente_b === 'si' && v.hecho.corriente_b === 'a' && v.piezas.ventiladores_atras === 'si' && vistaDe(armar({ ventiladores_atras: 'no' }), A.pasos).cables.cha_fan_atras === 'no', 'la escena sabe a qué PDU va la fuente 2 y que los de atrás no se pusieron');
+}
+
+console.log('«Córrele un modelo»: la Jetson (motor/jetson.mjs contra los hechos de jetson.json)');
+{
+  const J = datosCorrer(equipos.jetson), H = Object.fromEntries(equipos.jetson.hechos.map((h) => [h.id, h]));
+  const base = { ...J.inicial };
+  const est = (o) => ({ ...base, ...o });
+  // 1. ninguna medición de NVIDIA pasa su techo (si pasara, los bits o los bytes leídos estarían mal)
+  for (const m of J.medidas) { const t = JM.techo(J, { jetson: m.jetson, modelo: m.modelo, formato: m.formato, contexto: Math.min(...J.contextos) }); ok(m.tok_s <= t, `${m.hecho}: ${m.tok_s} tokens/s ≤ techo ${t.toFixed(2)} (${Math.round((100 * m.tok_s) / t)} %)`); }
+  // 2. con el contexto más chico, la velocidad que escribe la pantalla es la medida, tal cual
+  const r3 = JM.correr(J, est({ jetson: 'nano', modelo: 'l3b', formato: 'int4', escritorio: true }));
+  ok(r3.memoria.cabe && r3.velocidad.fuente === 'medido' && r3.velocidad.tok_s === numeroDe(H.med_nano_l3b), `el 3B en INT4 en la Orin Nano Super cabe y escribe a ${r3.velocidad.tok_s} tokens/s, lo medido por NVIDIA`);
+  const rc = JM.correr(J, est({ jetson: 'nano', modelo: 'l3b', formato: 'int4', contexto: Math.max(...J.contextos) }));
+  ok(rc.velocidad.fuente === 'ajustado' && rc.velocidad.tok_s < r3.velocidad.tok_s, `con más contexto se lee más KV: ${rc.velocidad.tok_s.toFixed(1)} < ${r3.velocidad.tok_s} tokens/s`);
+  // 3. los pesos: parámetros × bits ÷ 8 (el 8B en FP16 pesa 2 bytes por parámetro)
+  ok(cerca(JM.pesosGB(J.modelos.l8b, J.formatos.fp16), (numeroDe(H.l8b_params) * 2) / 1e9, 1e-9), `Llama 3.1 8B en FP16: ${JM.pesosGB(J.modelos.l8b, J.formatos.fp16).toFixed(2)} GB = 2 bytes por parámetro`);
+  // 4. «8 GB no son 8 GB»: el sistema (de la medición de JetPack 7.2) y el escritorio (Jetson AI Lab)
+  const sis = numeroDe(H.sistema_mem) - (numeroDe(H.sistema_disponible) * 1024) / 1e9;
+  ok(cerca(J.jetsons.nano.sistema_gb, sis, 1e-9) && cerca(J.jetsons.nano.escritorio_gb, numeroDe(H.escritorio_mb) / 1000, 1e-9), `sistema ${sis.toFixed(3)} GB y escritorio ${J.jetsons.nano.escritorio_gb} GB, de sus hechos`);
+  const solo = Object.keys(J.modelos).flatMap((m) => J.contextos.map((c) => ({ m, c }))).filter(({ m, c }) => !JM.memoria(J, est({ jetson: 'nano', modelo: m, formato: 'int4', escritorio: true, contexto: c })).cabe && JM.memoria(J, est({ jetson: 'nano', modelo: m, formato: 'int4', escritorio: false, contexto: c })).cabe);
+  ok(solo.length > 0, `la meta «8 GB no son 8 GB» se puede cumplir: ${solo.map(({ m, c }) => `${m} con ${c}`).join(', ')}`);
+  ok(!JM.memoria(J, est({ jetson: 'nano', modelo: 'g9b', formato: 'fp16' })).cabe, 'Gemma 2 9B en FP16 no cabe en la Orin Nano Super');
+  // 5. el disco: la microSD tarda sd_vs_nvme veces más
+  const sd = JM.carga(J, { modelo: 'l8b', formato: 'int4', almacen: 'microsd' }).segundos, nv = JM.carga(J, { modelo: 'l8b', formato: 'int4', almacen: 'nvme' }).segundos;
+  ok(cerca(sd / nv, J.almacenes.nvme.mbs / J.almacenes.microsd.mbs, 1e-9) && sd > 30, `el 8B en INT4: ${sd.toFixed(1)} s desde la microSD contra ${nv.toFixed(2)} s desde el NVMe`);
+  // 6. las Jetson sin mediciones propias usan la eficiencia de las Orin, y una más grande escribe más rápido
+  const agx = JM.correr(J, est({ jetson: 'agx', modelo: 'l8b' })), thor = JM.correr(J, est({ jetson: 'thor', modelo: 'l8b' }));
+  ok(agx.velocidad.fuente === 'estimado_otras' && thor.velocidad.tok_s > agx.velocidad.tok_s && agx.velocidad.tok_s > JM.correr(J, est({ jetson: 'nano', modelo: 'l8b' })).velocidad.tok_s, `el 8B: Orin Nano < AGX Orin (${agx.velocidad.tok_s.toFixed(1)}) < Thor (${thor.velocidad.tok_s.toFixed(1)}) tokens/s`);
+  // 7. apilar: la memoria se suma, el techo no sube; y un modelo que no cabe en una sí cabe en varias
+  const a1 = JM.apilar(J, { jetson: 'nano', n: 1, modelo: 'q32b', formato: 'int4', contexto: base.contexto }), a4 = JM.apilar(J, { jetson: 'nano', n: 4, modelo: 'q32b', formato: 'int4', contexto: base.contexto });
+  ok(!a1.cabe && a4.cabe && a4.memoriaTotal === 4 * a1.memoriaTotal && a4.techo === a1.techo, `Qwen3 32B: no cabe en una Orin Nano, sí en cuatro; el techo se queda en ${a4.techo.toFixed(1)} tokens/s`);
+  ok(cerca(a1.veces, numeroDe(H.nano_bw) / (numeroDe(H.nano_red) / 8), 1e-9), `el cable de la Orin Nano es ${Math.round(a1.veces)} veces más lento que su memoria`);
+  ok(JM.apilar(J, { jetson: 'agx', n: 4, modelo: 'l405b', formato: 'int4', contexto: base.contexto }).cabe && !JM.apilar(J, { jetson: 'thor', n: 1, modelo: 'l405b', formato: 'int4', contexto: base.contexto }).cabe, 'Llama 3.1 405B en INT4 no cabe en una Thor y sí en cuatro AGX Orin');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

@@ -1,0 +1,1400 @@
+{
+ "nota": "Tu primera IA en una Jetson: el kit Jetson Orin Nano Super sobre una mesa (la escena), y los números de cuatro Jetson y siete modelos para «Córrele un modelo» (correr). Cada cifra que dice la página sale de «hechos», con su fuente, revisadas en la web el 2026-12-03. Los precios cambiaron en julio de 2026: van los de la tabla actual de NVIDIA, con el de lanzamiento entre paréntesis.",
+ "revisado": "2026-12-03",
+ "nota_busca": "«real» y «busca»: la ventanita de cada pieza muestra su nombre real y abre una búsqueda de imágenes. No se guardan fotos de los fabricantes.",
+ "hechos": [
+  {
+   "id": "nano_nombre",
+   "dato": "Equipo",
+   "valor": "NVIDIA Jetson Orin Nano Super Developer Kit",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/"
+  },
+  {
+   "id": "nano_mem",
+   "dato": "Memoria",
+   "valor": "8",
+   "unidad": "GB LPDDR5 de 128 bits, la misma para el CPU y la GPU",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/"
+  },
+  {
+   "id": "nano_bw",
+   "dato": "Ancho de banda de memoria",
+   "valor": "102",
+   "unidad": "GB/s",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "nano_bw_antes",
+   "dato": "Ancho de banda del kit original (antes de «Super»)",
+   "valor": "68",
+   "unidad": "GB/s",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/",
+   "nota": "El mismo blog dice «previous 65 GB/s» en una viñeta y 68 GB/s en su tabla; aquí va la tabla."
+  },
+  {
+   "id": "nano_super",
+   "dato": "Qué cambió con «Super»",
+   "valor": "nada en el hardware: más relojes y más watts por software (JetPack)",
+   "fuente": "https://developer.nvidia.com/embedded/faq"
+  },
+  {
+   "id": "nano_tops",
+   "dato": "Cómputo de IA",
+   "valor": "67",
+   "unidad": "TOPS INT8 con sparsity (33 densos; 17 TFLOPS FP16)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "nano_gpu",
+   "dato": "GPU",
+   "valor": "Ampere de 1,024 núcleos CUDA y 32 Tensor Cores",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/"
+  },
+  {
+   "id": "nano_cpu",
+   "dato": "CPU",
+   "valor": "6 núcleos Arm Cortex-A78AE a 1.7 GHz",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "nano_modos",
+   "dato": "Modos de energía",
+   "valor": "7 a 25",
+   "unidad": "W (y MAXN SUPER, sin tope fijo)",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/",
+   "nota": "El kit arranca en 25 W; MAXN SUPER da más rendimiento (guía de inicio de JetPack 7.2.1)."
+  },
+  {
+   "id": "nano_modo_def",
+   "dato": "Modo con el que arranca",
+   "valor": "25",
+   "unidad": "W",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "nano_red",
+   "dato": "Red",
+   "valor": "1",
+   "unidad": "Gb/s (un puerto Gigabit Ethernet)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "nano_precio",
+   "dato": "Precio del kit",
+   "valor": "US$399",
+   "unidad": "(subió en julio de 2026; salió a US$249 en dic. 2024)",
+   "fuente": "https://developer.nvidia.com/embedded/faq",
+   "nota": "La tabla de precios de NVIDIA no tiene fecha; CNX Software fecha la subida el 2026-07-22: https://www.cnx-software.com/2026/07/22/nvidia-increases-the-price-of-jetson-modules-and-devkits-by-up-to-101/"
+  },
+  {
+   "id": "nano_precio_antes",
+   "dato": "Precio de lanzamiento del Super",
+   "valor": "US$249",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "kit_tamano",
+   "dato": "Tamaño del kit",
+   "valor": "100 × 79 × 21",
+   "unidad": "mm",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson/back-to-school/"
+  },
+  {
+   "id": "kit_modulo_tam",
+   "dato": "Tamaño del módulo",
+   "valor": "69.6 × 45",
+   "unidad": "mm, con un conector SO-DIMM de 260 pines",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "kit_microsd",
+   "dato": "La microSD",
+   "valor": "en el módulo, el disco «por omisión»; se recomienda de 64 GB UHS-1 o más",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "kit_microsd_bus",
+   "dato": "Modo de la ranura microSD",
+   "valor": "UHS-I hasta SDR104",
+   "fuente": "https://developer.nvidia.com/blog/develop-ai-powered-robots-smart-vision-systems-and-more-with-nvidia-jetson-orin-nano-developer-kit"
+  },
+  {
+   "id": "kit_m2",
+   "dato": "Ranuras M.2 Key-M",
+   "valor": "una 2280 con PCIe 3.0 x4 y una 2230 con PCIe 3.0 x2; el NVMe es opcional, pero recomendado",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_wifi",
+   "dato": "Ranura M.2 Key-E",
+   "valor": "2230, con el módulo inalámbrico incluido",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_usb",
+   "dato": "USB",
+   "valor": "4 USB 3.2 Gen2 tipo A y 1 USB-C",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_dp",
+   "dato": "Video",
+   "valor": "1 DisplayPort 1.2 (+MST), la única salida de video",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_gpio",
+   "dato": "Conector de expansión",
+   "valor": "40 pines",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "kit_dc",
+   "dato": "Entrada de corriente",
+   "valor": "conector DC de 5.5 × 2.5 mm, con una fuente de 19 V en la caja",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "kit_camara",
+   "dato": "Cámaras",
+   "valor": "2 conectores MIPI CSI de 22 pines",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "sistema_mem",
+   "dato": "Memoria de la Orin Nano de esa medición",
+   "valor": "8",
+   "unidad": "GB",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/"
+  },
+  {
+   "id": "sistema_disponible",
+   "dato": "Memoria disponible sin escritorio, recién arrancada",
+   "valor": "7,063,244",
+   "unidad": "KiB («available» de free en JetPack 7.2, sin escritorio)",
+   "fuente": "https://forums.developer.nvidia.com/t/free-up-memory-for-jetson-orin-nano-super-jetpack-7-2/372526",
+   "nota": "Una medición de un usuario en el foro de NVIDIA (total 7,665,088 KiB, usados 601,844 KiB). NVIDIA no publica la memoria que usa el sistema al arrancar."
+  },
+  {
+   "id": "escritorio_mb",
+   "dato": "Lo que usa el escritorio",
+   "valor": "800",
+   "unidad": "MB («apagarlo libera alrededor de 800 MB»)",
+   "fuente": "https://www.jetson-ai-lab.com/tutorials/ram-optimization/"
+  },
+  {
+   "id": "nx_nombre",
+   "dato": "Equipo",
+   "valor": "NVIDIA Jetson Orin NX 16GB (módulo, en modo Super)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "nx_kit",
+   "dato": "¿Tiene kit de NVIDIA?",
+   "valor": "no: se monta en la tarjeta del kit de la Orin Nano Super o en una de un socio",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/"
+  },
+  {
+   "id": "nx_mem",
+   "dato": "Memoria",
+   "valor": "16",
+   "unidad": "GB LPDDR5 de 128 bits",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "nx_bw",
+   "dato": "Ancho de banda de memoria",
+   "valor": "102.4",
+   "unidad": "GB/s",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "nx_tops",
+   "dato": "Cómputo de IA",
+   "valor": "157",
+   "unidad": "TOPS INT8 con sparsity, en modo Super (78 densos)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "nx_modos",
+   "dato": "Modos de energía",
+   "valor": "10 a 40",
+   "unidad": "W",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "nx_red",
+   "dato": "Red (en la tarjeta del kit de la Orin Nano)",
+   "valor": "1",
+   "unidad": "Gb/s",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "nx_precio",
+   "dato": "Precio del módulo",
+   "valor": "US$999",
+   "unidad": "(por 1,000 piezas; sin kit oficial)",
+   "fuente": "https://developer.nvidia.com/embedded/faq"
+  },
+  {
+   "id": "agx_nombre",
+   "dato": "Equipo",
+   "valor": "NVIDIA Jetson AGX Orin Developer Kit (64 GB)",
+   "fuente": "https://developer.nvidia.com/embedded/faq"
+  },
+  {
+   "id": "agx_mem",
+   "dato": "Memoria",
+   "valor": "64",
+   "unidad": "GB LPDDR5 de 256 bits",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "agx_bw",
+   "dato": "Ancho de banda de memoria",
+   "valor": "204.8",
+   "unidad": "GB/s",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "agx_tops",
+   "dato": "Cómputo de IA",
+   "valor": "275",
+   "unidad": "TOPS INT8 con sparsity (GPU más DLA)",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/"
+  },
+  {
+   "id": "agx_modos",
+   "dato": "Modos de energía",
+   "valor": "15 a 60",
+   "unidad": "W",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "agx_red",
+   "dato": "Red",
+   "valor": "10",
+   "unidad": "Gb/s (RJ45 de hasta 10 GbE)",
+   "fuente": "https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "agx_disco",
+   "dato": "Almacenamiento",
+   "valor": "64 GB eMMC, microSD y un M.2 Key-M PCIe 4.0 x4",
+   "fuente": "https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/hardware_layout.html"
+  },
+  {
+   "id": "agx_tamano",
+   "dato": "Tamaño",
+   "valor": "110 × 110 × 71.65",
+   "unidad": "mm",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md"
+  },
+  {
+   "id": "agx_precio",
+   "dato": "Precio del kit",
+   "valor": "US$3,499",
+   "unidad": "(salió a US$1,999 en 2022, con 32 GB)",
+   "fuente": "https://developer.nvidia.com/embedded/faq"
+  },
+  {
+   "id": "thor_nombre",
+   "dato": "Equipo",
+   "valor": "NVIDIA Jetson AGX Thor Developer Kit (T5000)",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_mem",
+   "dato": "Memoria",
+   "valor": "128",
+   "unidad": "GB LPDDR5X de 256 bits",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_bw",
+   "dato": "Ancho de banda de memoria",
+   "valor": "273",
+   "unidad": "GB/s",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_tops",
+   "dato": "Cómputo de IA",
+   "valor": "2,070",
+   "unidad": "TFLOPS FP4 con sparsity (1,035 densos)",
+   "fuente": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/"
+  },
+  {
+   "id": "thor_gpu",
+   "dato": "GPU",
+   "valor": "Blackwell de 2,560 núcleos y 96 Tensor Cores",
+   "fuente": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/"
+  },
+  {
+   "id": "thor_modos",
+   "dato": "Modos de energía",
+   "valor": "40 a 130",
+   "unidad": "W",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_red",
+   "dato": "Red",
+   "valor": "100",
+   "unidad": "Gb/s en total: un QSFP28 de 4 × 25 GbE (y un RJ45 de 5 GbE)",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_disco",
+   "dato": "Almacenamiento",
+   "valor": "un NVMe de 1 TB en un M.2 PCIe Gen5 x4",
+   "fuente": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/"
+  },
+  {
+   "id": "thor_tamano",
+   "dato": "Tamaño",
+   "valor": "243.19 × 112.40 × 56.88",
+   "unidad": "mm",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/"
+  },
+  {
+   "id": "thor_precio",
+   "dato": "Precio del kit",
+   "valor": "US$5,499",
+   "unidad": "(salió a US$3,499 en agosto de 2025)",
+   "fuente": "https://developer.nvidia.com/embedded/faq"
+  },
+  {
+   "id": "thor_vllm",
+   "dato": "Lo que NVIDIA midió en la Thor",
+   "valor": "Llama 3.1 8B a 150.8 tokens/s de salida con 8 conversaciones a la vez (vLLM, sin decir el formato)",
+   "fuente": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/",
+   "nota": "No se compara con una sola conversación: con 8 a la vez se suman las 8."
+  },
+  {
+   "id": "microsd_mbs",
+   "dato": "Lo más rápido que lee una microSD UHS-I",
+   "valor": "104",
+   "unidad": "MB/s (el techo del bus SDR104)",
+   "fuente": "https://www.sdcard.org/developers/sd-standard-overview/bus-speed-default-speed-high-speed-uhs-sd-express/"
+  },
+  {
+   "id": "nvme_mbs",
+   "dato": "Lo que lee un NVMe PCIe 3.0 x4 típico",
+   "valor": "3,500",
+   "unidad": "MB/s (Samsung 970 EVO Plus, lectura secuencial)",
+   "fuente": "https://www.farnell.com/datasheets/3179262.pdf"
+  },
+  {
+   "id": "pcie3x4",
+   "dato": "El techo de PCIe 3.0 x4",
+   "valor": "3.938",
+   "unidad": "GB/s por dirección",
+   "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+  },
+  {
+   "id": "bits_int4",
+   "dato": "INT4",
+   "valor": "4.5",
+   "unidad": "bits por peso: bloques de 32 pesos de 4 bits con una escala de 16 bits (como Q4_0 de llama.cpp)",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-common.h",
+   "nota": "Supuesto: NVIDIA midió con INT4 de MLC y no publica el tamaño de su archivo; se usa la cuenta de Q4_0 (18 bytes por cada 32 pesos)."
+  },
+  {
+   "id": "bits_q8",
+   "dato": "Q8_0",
+   "valor": "8.5",
+   "unidad": "bits por peso",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/quantize.cpp"
+  },
+  {
+   "id": "bits_fp16",
+   "dato": "FP16",
+   "valor": "16",
+   "unidad": "bits por peso",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/quantize.cpp"
+  },
+  {
+   "id": "bits_q4km",
+   "dato": "Q4_K_M medido en Llama 3.1 8B",
+   "valor": "4.8944",
+   "unidad": "bits por peso (mezcla Q4_K y Q6_K)",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+  },
+  {
+   "id": "med_nano_l3b",
+   "dato": "Orin Nano Super · Llama 3.2 3B",
+   "valor": "43.07",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "med_nano_l8b",
+   "dato": "Orin Nano Super · Llama 3.1 8B",
+   "valor": "19.14",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "med_nano_q7b",
+   "dato": "Orin Nano Super · Qwen2.5 7B",
+   "valor": "21.75",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "med_nano_g9b",
+   "dato": "Orin Nano Super · Gemma 2 9B",
+   "valor": "9.21",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "med_nano_antes_l3b",
+   "dato": "Orin Nano original · Llama 3.2 3B",
+   "valor": "27.7",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/"
+  },
+  {
+   "id": "med_nx_l3b",
+   "dato": "Orin NX 16GB Super · Llama 3.2 3B",
+   "valor": "45.80",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "med_nx_l8b",
+   "dato": "Orin NX 16GB Super · Llama 3.1 8B",
+   "valor": "22.80",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "med_nx_q7b",
+   "dato": "Orin NX 16GB Super · Qwen2.5 7B",
+   "valor": "23.50",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "med_nx_g9b",
+   "dato": "Orin NX 16GB Super · Gemma 2 9B",
+   "valor": "13.26",
+   "unidad": "tokens/s (INT4 con MLC)",
+   "fuente": "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules/"
+  },
+  {
+   "id": "l3b_params",
+   "dato": "Llama 3.2 3B: parámetros",
+   "valor": "3,212,749,824",
+   "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.2-3B"
+  },
+  {
+   "id": "l3b_capas",
+   "dato": "Llama 3.2 3B: bloques",
+   "valor": "28",
+   "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l3b_kv",
+   "dato": "Llama 3.2 3B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l3b_cabeza",
+   "dato": "Llama 3.2 3B: números por cabeza",
+   "valor": "128",
+   "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l3b_atada",
+   "dato": "Llama 3.2 3B: ¿comparte la tabla de entrada y la de salida?",
+   "valor": "sí (tie_word_embeddings: true)",
+   "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_params",
+   "dato": "Llama 3.1 8B: parámetros",
+   "valor": "8,030,261,248",
+   "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-8B"
+  },
+  {
+   "id": "l8b_capas",
+   "dato": "Llama 3.1 8B: bloques",
+   "valor": "32",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_kv",
+   "dato": "Llama 3.1 8B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_cabeza",
+   "dato": "Llama 3.1 8B: números por cabeza",
+   "valor": "128",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_atada",
+   "dato": "Llama 3.1 8B: ¿comparte las tablas?",
+   "valor": "no (tie_word_embeddings: false)",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_vocab",
+   "dato": "Llama 3.1 8B: vocabulario",
+   "valor": "128,256",
+   "unidad": "tokens",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l8b_hidden",
+   "dato": "Llama 3.1 8B: números por token",
+   "valor": "4,096",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_params",
+   "dato": "Qwen2.5 7B: parámetros",
+   "valor": "7,615,616,512",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B"
+  },
+  {
+   "id": "q7b_capas",
+   "dato": "Qwen2.5 7B: bloques",
+   "valor": "28",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_kv",
+   "dato": "Qwen2.5 7B: juegos de K y V",
+   "valor": "4",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_cabezas",
+   "dato": "Qwen2.5 7B: cabezas de atención",
+   "valor": "28",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_atada",
+   "dato": "Qwen2.5 7B: ¿comparte las tablas?",
+   "valor": "no (tie_word_embeddings: false)",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_vocab",
+   "dato": "Qwen2.5 7B: vocabulario",
+   "valor": "152,064",
+   "unidad": "tokens",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "q7b_hidden",
+   "dato": "Qwen2.5 7B: números por token",
+   "valor": "3,584",
+   "fuente": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "g9b_params",
+   "dato": "Gemma 2 9B: parámetros",
+   "valor": "9,241,705,984",
+   "fuente": "https://huggingface.co/api/models/google/gemma-2-9b"
+  },
+  {
+   "id": "g9b_capas",
+   "dato": "Gemma 2 9B: bloques",
+   "valor": "42",
+   "fuente": "https://huggingface.co/unsloth/gemma-2-9b-it/raw/main/config.json"
+  },
+  {
+   "id": "g9b_kv",
+   "dato": "Gemma 2 9B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/unsloth/gemma-2-9b-it/raw/main/config.json"
+  },
+  {
+   "id": "g9b_cabeza",
+   "dato": "Gemma 2 9B: números por cabeza",
+   "valor": "256",
+   "fuente": "https://huggingface.co/unsloth/gemma-2-9b-it/raw/main/config.json"
+  },
+  {
+   "id": "q32b_params",
+   "dato": "Qwen3 32B: parámetros",
+   "valor": "32,762,123,264",
+   "fuente": "https://huggingface.co/api/models/Qwen/Qwen3-32B"
+  },
+  {
+   "id": "q32b_capas",
+   "dato": "Qwen3 32B: bloques",
+   "valor": "64",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "q32b_kv",
+   "dato": "Qwen3 32B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "q32b_cabeza",
+   "dato": "Qwen3 32B: números por cabeza",
+   "valor": "128",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "q32b_atada",
+   "dato": "Qwen3 32B: ¿comparte las tablas?",
+   "valor": "no (tie_word_embeddings: false)",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "q32b_vocab",
+   "dato": "Qwen3 32B: vocabulario",
+   "valor": "151,936",
+   "unidad": "tokens",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "q32b_hidden",
+   "dato": "Qwen3 32B: números por token",
+   "valor": "5,120",
+   "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+  },
+  {
+   "id": "l70b_params",
+   "dato": "Llama 3.1 70B: parámetros",
+   "valor": "70,553,706,496",
+   "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-70B"
+  },
+  {
+   "id": "l70b_capas",
+   "dato": "Llama 3.1 70B: bloques",
+   "valor": "80",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l70b_kv",
+   "dato": "Llama 3.1 70B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l70b_cabezas",
+   "dato": "Llama 3.1 70B: cabezas de atención",
+   "valor": "64",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l70b_atada",
+   "dato": "Llama 3.1 70B: ¿comparte las tablas?",
+   "valor": "no (tie_word_embeddings: false)",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l70b_vocab",
+   "dato": "Llama 3.1 70B: vocabulario",
+   "valor": "128,256",
+   "unidad": "tokens",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l70b_hidden",
+   "dato": "Llama 3.1 70B: números por token",
+   "valor": "8,192",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+  },
+  {
+   "id": "l405b_params",
+   "dato": "Llama 3.1 405B: parámetros",
+   "valor": "405,853,388,800",
+   "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-405B"
+  },
+  {
+   "id": "l405b_capas",
+   "dato": "Llama 3.1 405B: bloques",
+   "valor": "126",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "l405b_kv",
+   "dato": "Llama 3.1 405B: juegos de K y V",
+   "valor": "8",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "l405b_cabezas",
+   "dato": "Llama 3.1 405B: cabezas de atención",
+   "valor": "128",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "l405b_atada",
+   "dato": "Llama 3.1 405B: ¿comparte las tablas?",
+   "valor": "no (tie_word_embeddings: false)",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "l405b_vocab",
+   "dato": "Llama 3.1 405B: vocabulario",
+   "valor": "128,256",
+   "unidad": "tokens",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "l405b_hidden",
+   "dato": "Llama 3.1 405B: números por token",
+   "valor": "16,384",
+   "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json"
+  },
+  {
+   "id": "rpc_que",
+   "dato": "llama.cpp RPC",
+   "valor": "reparte los pesos y el KV cache entre las máquinas, en proporción a la memoria de cada una",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/rpc/README.md"
+  },
+  {
+   "id": "rpc_ojo",
+   "dato": "Advertencia de llama.cpp RPC",
+   "valor": "«prueba de concepto», frágil e insegura: nunca en una red abierta",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/rpc/README.md"
+  },
+  {
+   "id": "rpc_capas",
+   "dato": "Cómo reparte llama.cpp por omisión",
+   "valor": "por capas (pipeline); repartir cada capa está marcado como experimental",
+   "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"
+  },
+  {
+   "id": "exo_que",
+   "dato": "exo",
+   "valor": "une tus equipos en un clúster y reparte el modelo según la memoria y la red de cada uno",
+   "fuente": "https://github.com/exo-explore/exo"
+  },
+  {
+   "id": "exo_rapido",
+   "dato": "Cuándo exo va más rápido con más equipos",
+   "valor": "con paralelismo de tensores sobre RDMA (Mac con Thunderbolt 5): hasta 1.8× con 2 y 3.2× con 4",
+   "fuente": "https://github.com/exo-explore/exo"
+  },
+  {
+   "id": "pipeline_fila",
+   "dato": "Por qué el pipeline no acelera una sola conversación",
+   "valor": "las capas van en fila: mientras una parte trabaja, las demás esperan",
+   "fuente": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/"
+  },
+  {
+   "id": "flowspec",
+   "dato": "5 Orin Nano unidas por Gigabit Ethernet (FlowSpec)",
+   "valor": "Llama 2 7B en FP16 por pipeline a 6.69 tokens/s",
+   "fuente": "https://arxiv.org/html/2507.02620"
+  },
+  {
+   "id": "spark_par_medido",
+   "dato": "Dos DGX Spark con llama.cpp RPC",
+   "valor": "«dos nodos son más lentos por token que uno»: un 550B en Q2 a ≈ 5.2 tokens/s, solo porque no cabe en una",
+   "fuente": "https://forums.developer.nvidia.com/t/nemotron-3-ultra-550b-a55b-2-bit-gguf-across-2x-dgx-spark-via-llama-cpp-rpc-it-works-5-tok-s/372342"
+  },
+  {
+   "id": "spark_mem",
+   "dato": "DGX Spark: memoria",
+   "valor": "128",
+   "unidad": "GB LPDDR5x unificada",
+   "fuente": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html"
+  },
+  {
+   "id": "spark_bw",
+   "dato": "DGX Spark: ancho de banda",
+   "valor": "273",
+   "unidad": "GB/s",
+   "fuente": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html"
+  },
+  {
+   "id": "spark_red",
+   "dato": "DGX Spark: red",
+   "valor": "200",
+   "unidad": "Gb/s (ConnectX-7)",
+   "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+  },
+  {
+   "id": "spark_n",
+   "dato": "DGX Spark: cuántas une NVIDIA con un solo cable",
+   "valor": "2",
+   "unidad": "(con un cable QSFP directo, sin switch)",
+   "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+  },
+  {
+   "id": "spark_405",
+   "dato": "DGX Spark: el modelo más grande que NVIDIA dice para dos",
+   "valor": "405",
+   "unidad": "mil millones de parámetros",
+   "fuente": "https://docs.nvidia.com/dgx/dgx-spark/hardware.html"
+  },
+  {
+   "id": "spark_guia",
+   "dato": "Guía oficial para unir dos DGX Spark",
+   "valor": "«Connect Multiple DGX Sparks for Distributed Workloads»",
+   "fuente": "https://build.nvidia.com/spark/connect-two-sparks"
+  }
+ ],
+ "piezas": [
+  {
+   "id": "modulo",
+   "real": "NVIDIA Jetson Orin Nano 8GB module",
+   "busca": "Jetson Orin Nano module 8GB",
+   "grupo": "jetson",
+   "hechos": [
+    "kit_modulo_tam",
+    "nano_mem",
+    "nano_bw",
+    "nano_gpu",
+    "nano_cpu",
+    "nano_tops"
+   ]
+  },
+  {
+   "id": "disipador",
+   "real": "El disipador con ventilador del kit",
+   "busca": "Jetson Orin Nano developer kit heatsink fan",
+   "grupo": "jetson",
+   "hechos": [
+    "nano_modos",
+    "nano_modo_def"
+   ]
+  },
+  {
+   "id": "portadora",
+   "real": "La tarjeta portadora del kit (carrier board)",
+   "busca": "Jetson Orin Nano developer kit carrier board",
+   "grupo": "jetson",
+   "hechos": [
+    "kit_tamano",
+    "kit_usb",
+    "kit_dp",
+    "nano_red",
+    "kit_dc",
+    "kit_camara"
+   ]
+  },
+  {
+   "id": "gpio",
+   "real": "Conector de expansión de 40 pines",
+   "busca": "Jetson Orin Nano 40 pin header",
+   "grupo": "jetson",
+   "hechos": [
+    "kit_gpio"
+   ]
+  },
+  {
+   "id": "microsd",
+   "real": "Una microSD UHS-I de 64 GB o más",
+   "busca": "microSD UHS-I A2 64GB",
+   "grupo": "datos",
+   "hechos": [
+    "kit_microsd",
+    "kit_microsd_bus",
+    "microsd_mbs"
+   ]
+  },
+  {
+   "id": "nvme",
+   "real": "Un disco NVMe M.2 2280 PCIe 3.0 x4",
+   "busca": "Samsung 970 EVO Plus M.2 2280",
+   "grupo": "datos",
+   "hechos": [
+    "kit_m2",
+    "nvme_mbs",
+    "pcie3x4"
+   ]
+  },
+  {
+   "id": "wifi",
+   "real": "El módulo inalámbrico M.2 Key-E del kit",
+   "busca": "M.2 Key E 2230 wifi card",
+   "grupo": "red",
+   "hechos": [
+    "kit_wifi"
+   ]
+  },
+  {
+   "id": "fuente",
+   "real": "La fuente de 19 V del kit",
+   "busca": "Jetson Orin Nano developer kit power supply 19V",
+   "grupo": "energia",
+   "hechos": [
+    "kit_dc"
+   ]
+  },
+  {
+   "id": "monitor",
+   "real": "Un monitor con entrada DisplayPort",
+   "busca": "DisplayPort monitor",
+   "grupo": "perifericos",
+   "hechos": [
+    "kit_dp"
+   ]
+  },
+  {
+   "id": "teclado",
+   "real": "Un teclado USB",
+   "busca": "USB keyboard",
+   "grupo": "perifericos",
+   "hechos": [
+    "kit_usb"
+   ]
+  },
+  {
+   "id": "router",
+   "real": "El router o switch de tu casa u oficina",
+   "busca": "home router gigabit",
+   "grupo": "red",
+   "hechos": [
+    "nano_red"
+   ]
+  },
+  {
+   "id": "mesa",
+   "grupo": "perifericos",
+   "hechos": []
+  }
+ ],
+ "cables": [
+  {
+   "id": "corriente",
+   "busca": "5.5mm x 2.5mm DC barrel plug",
+   "tipo": "energia",
+   "de": {
+    "pieza": "fuente"
+   },
+   "a": {
+    "pieza": "portadora"
+   },
+   "hechos": [
+    "kit_dc"
+   ]
+  },
+  {
+   "id": "video",
+   "busca": "DisplayPort cable",
+   "tipo": "datos",
+   "de": {
+    "pieza": "portadora"
+   },
+   "a": {
+    "pieza": "monitor"
+   },
+   "hechos": [
+    "kit_dp"
+   ]
+  },
+  {
+   "id": "teclado_usb",
+   "busca": "USB keyboard cable",
+   "tipo": "datos",
+   "de": {
+    "pieza": "teclado"
+   },
+   "a": {
+    "pieza": "portadora"
+   },
+   "hechos": [
+    "kit_usb"
+   ]
+  },
+  {
+   "id": "red",
+   "busca": "Cat6 ethernet cable",
+   "tipo": "red",
+   "de": {
+    "pieza": "portadora"
+   },
+   "a": {
+    "pieza": "router"
+   },
+   "hechos": [
+    "nano_red"
+   ]
+  }
+ ],
+ "energia": [
+  {
+   "id": "modulo",
+   "pieza": "modulo",
+   "hecho": "nano_modo_def"
+  }
+ ],
+ "correr": {
+  "nota": "Solo nombra hechos (de «hechos», con su fuente); tools/datos.mjs → datosCorrer() los vuelve números para motor/jetson.mjs. Supuestos: lo que usa el sistema sale de una medición de la Orin Nano en JetPack 7.2 y se supone igual en las demás; Gemma 2 9B no dice en su config.json si comparte sus tablas, así que no se le resta la tabla de entrada al leer (su techo queda más bajo); INT4 = 4.5 bits por peso (Q4_0). Las mediciones de la AGX Orin y la Thor que publica NVIDIA son con 8 conversaciones a la vez (vLLM): no se usan como de una sola.",
+  "jetsons": [
+   {
+    "id": "nano",
+    "memoria": "nano_mem",
+    "bw": "nano_bw",
+    "red": "nano_red",
+    "ficha": [
+     "nano_mem",
+     "nano_bw",
+     "nano_tops",
+     "nano_modos",
+     "nano_red",
+     "nano_precio"
+    ]
+   },
+   {
+    "id": "nx",
+    "memoria": "nx_mem",
+    "bw": "nx_bw",
+    "red": "nx_red",
+    "ficha": [
+     "nx_mem",
+     "nx_bw",
+     "nx_tops",
+     "nx_modos",
+     "nx_kit",
+     "nx_precio"
+    ]
+   },
+   {
+    "id": "agx",
+    "memoria": "agx_mem",
+    "bw": "agx_bw",
+    "red": "agx_red",
+    "ficha": [
+     "agx_mem",
+     "agx_bw",
+     "agx_tops",
+     "agx_modos",
+     "agx_red",
+     "agx_precio"
+    ]
+   },
+   {
+    "id": "thor",
+    "memoria": "thor_mem",
+    "bw": "thor_bw",
+    "red": "thor_red",
+    "ficha": [
+     "thor_mem",
+     "thor_bw",
+     "thor_tops",
+     "thor_modos",
+     "thor_red",
+     "thor_precio",
+     "thor_vllm"
+    ]
+   }
+  ],
+  "sistema": {
+   "memoria": "sistema_mem",
+   "disponible_kib": "sistema_disponible"
+  },
+  "escritorio": "escritorio_mb",
+  "modelos": [
+   {
+    "id": "l3b",
+    "params": "l3b_params",
+    "capas": "l3b_capas",
+    "kv": "l3b_kv",
+    "cabeza": "l3b_cabeza",
+    "atada": "l3b_atada"
+   },
+   {
+    "id": "l8b",
+    "params": "l8b_params",
+    "capas": "l8b_capas",
+    "kv": "l8b_kv",
+    "cabeza": "l8b_cabeza",
+    "atada": "l8b_atada",
+    "vocab": "l8b_vocab",
+    "hidden": "l8b_hidden",
+    "apilar": true
+   },
+   {
+    "id": "q7b",
+    "params": "q7b_params",
+    "capas": "q7b_capas",
+    "kv": "q7b_kv",
+    "cabezas": "q7b_cabezas",
+    "hidden": "q7b_hidden",
+    "atada": "q7b_atada",
+    "vocab": "q7b_vocab"
+   },
+   {
+    "id": "g9b",
+    "params": "g9b_params",
+    "capas": "g9b_capas",
+    "kv": "g9b_kv",
+    "cabeza": "g9b_cabeza"
+   },
+   {
+    "id": "q32b",
+    "params": "q32b_params",
+    "capas": "q32b_capas",
+    "kv": "q32b_kv",
+    "cabeza": "q32b_cabeza",
+    "atada": "q32b_atada",
+    "vocab": "q32b_vocab",
+    "hidden": "q32b_hidden",
+    "apilar": true
+   },
+   {
+    "id": "l70b",
+    "params": "l70b_params",
+    "capas": "l70b_capas",
+    "kv": "l70b_kv",
+    "cabezas": "l70b_cabezas",
+    "hidden": "l70b_hidden",
+    "atada": "l70b_atada",
+    "vocab": "l70b_vocab",
+    "apilar": true
+   },
+   {
+    "id": "l405b",
+    "params": "l405b_params",
+    "capas": "l405b_capas",
+    "kv": "l405b_kv",
+    "cabezas": "l405b_cabezas",
+    "hidden": "l405b_hidden",
+    "atada": "l405b_atada",
+    "vocab": "l405b_vocab",
+    "jetson": false,
+    "apilar": true
+   }
+  ],
+  "formatos": [
+   {
+    "id": "int4",
+    "bits": "bits_int4"
+   },
+   {
+    "id": "q8",
+    "bits": "bits_q8"
+   },
+   {
+    "id": "fp16",
+    "bits": "bits_fp16"
+   }
+  ],
+  "almacenes": [
+   {
+    "id": "microsd",
+    "mbs": "microsd_mbs"
+   },
+   {
+    "id": "nvme",
+    "mbs": "nvme_mbs"
+   }
+  ],
+  "medidas": [
+   {
+    "jetson": "nano",
+    "modelo": "l3b",
+    "formato": "int4",
+    "hecho": "med_nano_l3b"
+   },
+   {
+    "jetson": "nano",
+    "modelo": "l8b",
+    "formato": "int4",
+    "hecho": "med_nano_l8b"
+   },
+   {
+    "jetson": "nano",
+    "modelo": "q7b",
+    "formato": "int4",
+    "hecho": "med_nano_q7b"
+   },
+   {
+    "jetson": "nano",
+    "modelo": "g9b",
+    "formato": "int4",
+    "hecho": "med_nano_g9b"
+   },
+   {
+    "jetson": "nx",
+    "modelo": "l3b",
+    "formato": "int4",
+    "hecho": "med_nx_l3b"
+   },
+   {
+    "jetson": "nx",
+    "modelo": "l8b",
+    "formato": "int4",
+    "hecho": "med_nx_l8b"
+   },
+   {
+    "jetson": "nx",
+    "modelo": "q7b",
+    "formato": "int4",
+    "hecho": "med_nx_q7b"
+   },
+   {
+    "jetson": "nx",
+    "modelo": "g9b",
+    "formato": "int4",
+    "hecho": "med_nx_g9b"
+   }
+  ],
+  "inicial": {
+   "jetson": "nano",
+   "modelo": "l3b",
+   "formato": "int4",
+   "almacen": "microsd",
+   "escritorio": true,
+   "contexto": 1024
+  },
+  "contextos": [
+   1024,
+   4096,
+   16384,
+   32768
+  ],
+  "apilar": {
+   "inicial": {
+    "jetson": "nano",
+    "n": 2,
+    "modelo": "q32b"
+   },
+   "n_max": 4,
+   "spark": {
+    "memoria": "spark_mem",
+    "bw": "spark_bw",
+    "red": "spark_red",
+    "n": "spark_n"
+   }
+  }
+ },
+ "medidas": {
+  "nota": "Milímetros. El kit mide 100 × 79 × 21 mm y el módulo 69.6 × 45 mm (de sus fichas). El tamaño de cada puerto es el de su norma (USB-A, RJ45, DisplayPort, DC de 5.5 mm), y su lugar en la orilla, el disipador, el disco NVMe M.2 2280 y la tarjeta M.2 2230 son aproximados sobre la foto de NVIDIA. La mesa, la fuente, el monitor, el teclado y el router son de utilería: tamaños comunes, sin modelo.",
+  "mesa": {
+   "ancho": 900,
+   "fondo": 600,
+   "grosor": 25
+  },
+  "portadora": {
+   "ancho": 100,
+   "fondo": 79,
+   "grosor": 1.6,
+   "patas": 5,
+   "gpio": {
+    "x": -44,
+    "z": 4
+   },
+   "puertos": [
+    {
+     "id": "dc",
+     "x": -41,
+     "ancho": 9,
+     "alto": 11,
+     "fondo": 14
+    },
+    {
+     "id": "dp",
+     "x": -27,
+     "ancho": 17,
+     "alto": 5.5,
+     "fondo": 9
+    },
+    {
+     "id": "usb1",
+     "x": -9,
+     "ancho": 14.5,
+     "alto": 15.6,
+     "fondo": 17
+    },
+    {
+     "id": "usb2",
+     "x": 8,
+     "ancho": 14.5,
+     "alto": 15.6,
+     "fondo": 17
+    },
+    {
+     "id": "rj45",
+     "x": 28,
+     "ancho": 16,
+     "alto": 13.5,
+     "fondo": 21
+    },
+    {
+     "id": "usbc",
+     "x": 43,
+     "ancho": 9,
+     "alto": 3.3,
+     "fondo": 7
+    }
+   ]
+  },
+  "modulo": {
+   "ancho": 69.6,
+   "fondo": 45,
+   "alto": 5,
+   "x": 4,
+   "desde_frente": 4,
+   "chip": 22
+  },
+  "disipador": {
+   "ancho": 64,
+   "fondo": 40,
+   "alto": 14,
+   "ventilador": 38,
+   "ventilador_grueso": 8
+  },
+  "microsd": {
+   "largo": 15,
+   "ancho": 11,
+   "grosor": 1,
+   "asoma": 2.5
+  },
+  "nvme": {
+   "largo": 80,
+   "ancho": 22,
+   "grosor": 2.4,
+   "x": 2,
+   "z": 18
+  },
+  "wifi": {
+   "largo": 30,
+   "ancho": 22,
+   "x": -28,
+   "z": -20
+  },
+  "fuente": {
+   "largo": 100,
+   "ancho": 50,
+   "alto": 30,
+   "x": -330,
+   "z": -60
+  },
+  "monitor": {
+   "ancho": 540,
+   "alto": 320,
+   "grosor": 40,
+   "pie_alto": 110,
+   "base_ancho": 220,
+   "base_fondo": 160,
+   "x": 0,
+   "z": -190
+  },
+  "teclado": {
+   "ancho": 360,
+   "fondo": 125,
+   "alto": 22,
+   "x": -20,
+   "z": 170
+  },
+  "router": {
+   "ancho": 180,
+   "fondo": 120,
+   "alto": 32,
+   "x": 300,
+   "z": -40
+  }
+ }
+}

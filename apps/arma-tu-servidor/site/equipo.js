@@ -105,7 +105,7 @@ async function iniciar3D() {
   cargando.hidden = false;
   try {
     const { crear } = await import(`./${D.escena}.js`);
-    torre = crear(lienzo, D, { alTocar: (sel) => { if (modo === 'armar') { if (sel && sel.tipo === 'armar') accion('hacer'); return; } elegir(sel, { desdeEscena: true }); }, quieto });
+    torre = crear(lienzo, D, { alTocar: (sel) => { if (modo === 'armar') { if (sel && sel.tipo === 'armar') accion('hacer'); return; } if (modo === 'correr' && sel) ponerModo('recorrer'); elegir(sel, { desdeEscena: true }); }, quieto });
     lienzo.classList.add('con-3d');
     $$('[data-solo3d]').forEach((el) => { el.hidden = false; });
     if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; } else { $('[data-toca]').hidden = false; }
@@ -261,6 +261,18 @@ function colocarCaja() {
 }
 ancho.addEventListener('change', () => { colocarCaja(); medirMargenes(); });
 function ponerModo(m, animar = true) {
+  // la Jetson: «Córrele un modelo» o recorrerla (sin «Ármala»); funciona también sin la escena 3D
+  if (CORRER) {
+    modo = m;
+    guardar('modo', m);
+    $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
+    simpant.classList.toggle('is-corriendo', m === 'correr');
+    if (m === 'correr') elegir(null);
+    CORRER.activar(m === 'correr');
+    medirMargenes();
+    if (torre && m === 'recorrer') aplicar();
+    return;
+  }
   if (!AR || !torre) return;
   modo = m;
   guardar('modo', m);
@@ -276,4 +288,11 @@ function ponerModo(m, animar = true) {
   else { torre.encendida(null); torre.intento(null); torre.armado(null); aplicar(); torre.vista('abierta', animar); marcarVista('abierta'); }
 }
 $$('[data-modo]').forEach((b) => b.addEventListener('click', () => ponerModo(b.dataset.modo)));
+// «Córrele un modelo» (la Jetson): su propio módulo, con el motor de motor/jetson.mjs
+let CORRER = null;
+if (D.correr) {
+  const { crearCorrer } = await import('./correr.js');
+  CORRER = crearCorrer(D.correr, { quieto, guardar, recordar });
+  ponerModo(recordar('modo', 'correr') === 'recorrer' ? 'recorrer' : 'correr', false);
+}
 window.__armado = { accion, ponerModo, get est() { return est; }, get resultado() { return resultado; } };

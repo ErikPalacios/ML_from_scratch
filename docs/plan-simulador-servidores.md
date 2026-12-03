@@ -112,9 +112,9 @@ Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/ba
 
 | Equipo | Cifras | Estado |
 |---|---|---|
-| Jetson Orin Nano Super | 8 GB, 102 GB/s, modos de 7, 15 y 25 W, 67 TOPS INT8 con sparsity (33 densos), 17 TFLOPS FP16, US$249, microSD por omisión y dos M.2. Medido por NVIDIA con MLC en INT4: Llama 3.2 3B 43.07 tok/s, Llama 3.1 8B 19.14, Gemma 2 9B 9.21. El kit original tenía 68 GB/s: los modos de energía cambian relojes, no solo watts. | **[web]** |
-| Jetson AGX Orin 64 GB | 204.8 GB/s, 15–60 W, 275 TOPS (INT8 con sparsity, GPU más DLA), kit ≈ US$1,999 (listado sin fecha). Generación anterior. | **[web]**; FP16 denso **[por verificar]** |
-| Jetson AGX Thor | 128 GB, 273 GB/s, 40–130 W, 2,070 TFLOPS FP4 con sparsity, US$3,499. La T4000: 64 GB, 40–70 W. | **[web]**; disponibilidad de la T4000 **[por verificar]** |
+| Jetson Orin Nano Super | 8 GB, 102 GB/s, modos de 7, 15 y 25 W, 67 TOPS INT8 con sparsity (33 densos), 17 TFLOPS FP16, US$249 (**US$399 desde julio de 2026**, tabla de NVIDIA), microSD por omisión y dos M.2. Medido por NVIDIA con MLC en INT4: Llama 3.2 3B 43.07 tok/s, Llama 3.1 8B 19.14, Gemma 2 9B 9.21. El kit original tenía 68 GB/s: los modos de energía cambian relojes, no solo watts. | **[web]** |
+| Jetson AGX Orin 64 GB | 204.8 GB/s, 15–60 W, 275 TOPS (INT8 con sparsity, GPU más DLA), kit US$3,499 desde julio de 2026 (salió a US$1,999 en 2022, con 32 GB); FP16 43 TFLOPS densos. Generación anterior. | **[web]** (2026-12-03) |
+| Jetson AGX Thor | 128 GB, 273 GB/s, 40–130 W, 2,070 TFLOPS FP4 con sparsity, US$3,499 al salir y **US$5,499** desde julio de 2026. La T4000: 64 GB, 40–70 W. | **[web]** (2026-12-03); disponibilidad de la T4000 **[por verificar]** |
 | RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W. | **[web]**; la de laptop **[por verificar]**; cuál tiene el usuario, decisión 11.6 |
 | RTX 3060 12 GB | — | **[por verificar]** |
 | Rack NVL72 | «NVL72» nombra tres generaciones: GB200 (≈ 120 kW), GB300 y Vera Rubin (antes NVL144; NVIDIA no publica la potencia del rack, terceros dicen 120–230 kW). Se nombra siempre la generación. | **[web]** |
@@ -227,7 +227,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1b ✓ | **Rediseño** que pidió el usuario al ver la fase 1: «retos» pasan a ser **simuladores** (con los retos opcionales y plegados dentro), la portada como galería con una ilustración por tarjeta y poco texto, y la escena 3D de «Hazle una pregunta» con three.js empaquetado (adelanta el 3D de la fase 2). La Jetson pasa a ser el simulador 1, «próximamente». | **Hecha y publicada el 2026-12-02** (ver «Rediseño: lo que quedó») |
 | 1d ✓ | **«La torre de dos GPUs»** (pedido del usuario el 2026-12-02, antes de los demás): una workstation real en 3D a detalle, el escalón 3 de la escalera, para recorrer. Fase A de dos: la B la vuelve armable. Después, lo mismo con el servidor de rack. | **Fases A y B hechas el 2026-12-02** (ver «La torre: lo que quedó») |
 | 1e ✓ | **«El servidor de rack»** (pedido del usuario el 2026-12-03): las mismas piezas de la torre en un chasis de 4U sobre rieles, en un rack con dos PDU. Fase A (verlo); la B lo vuelve armable. | **Fases A y B hechas el 2026-12-03** (ver «El rack: lo que quedó») |
-| 1c (sigue) | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | El simulador 1 en vivo, primero en la galería |
+| 1c ✓ | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | **Fase A hecha el 2026-12-03** (ver «La Jetson: lo que quedó»); «Ármala» de la Jetson es la fase B |
 | 2 | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
 | 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo |
@@ -361,6 +361,32 @@ El usuario pidió «vamos con el servidor de rack… que revise como se hizo el 
 **Publicada el 2026-12-03** (main 5ac0741, BUILD `96dd9daf89b0` verificado en vivo, con «Ármalo» probado en armaservidor.trueml.app).
 
 **Sigue:** afinarlo con lo que diga el usuario; luego la Jetson (1c).
+
+### La Jetson: lo que quedó (2026-12-03)
+
+El usuario pidió «¿Podemos empezar el de la Jetson?» y, además, «¿se pueden ir apilando Jetsons?». Quedó como el **simulador 1** de la galería (`/simuladores/jetson/`), fase A.
+
+**La forma: las dos cosas.** El plan decía «la Jetson en 3D sobre la mesa» y «cargar un modelo y verlo escribir». Por eso es un equipo en 3D (como la torre) con un panel encima, **«Córrele un modelo»**, que abre primero; «Recorrerla» deja la lista de piezas y la ficha.
+
+- **Se reutilizó** `motor3d.js` completo (vistas, despiece, elegir, mouse, juntar por material), la página de equipos del build (`paginaEquipo`: fichas, listas, tablas, la ventanita de la pieza real), `.pantalla`, `.lectura`, `.seg` y los retos plegados de «Hazle una pregunta», y las fórmulas de las calculadoras de IA Privada (pesos, KV, techo).
+- **Se generalizó:** `paginaEquipo` acepta `correr` (sus paneles, la tabla, lo explicado desde cero y los retos) y un equipo sin tapas y sin `fuente_w`; `equipo.js` tiene un tercer modo; `numeroDe()` ya lee números de más de dos comas (antes «7,063,244» daba 7063); cada hecho da también `{id_v}`, su valor sin la unidad.
+- **Es nuevo:** `site/jetson.js` (la escena: ≈ 52 llamadas de dibujo, ≈ 6 mil triángulos), `site/correr.js`, `motor/jetson.mjs` y `datosCorrer()` en `tools/datos.mjs`; 19 pruebas en `prueba.mjs` (84 en total) y la de Chrome en `check.mjs` (375, 1024 oscuro, 1440 y sin WebGL, más sin JS).
+
+**Lo que hace:** cuatro Jetson (Orin Nano Super, Orin NX 16GB, AGX Orin 64 GB, AGX Thor), siete modelos (Llama 3.2 3B, Llama 3.1 8B, Qwen2.5 7B, Gemma 2 9B, Qwen3 32B, Llama 3.1 70B y, solo para apilar, Llama 3.1 405B), tres formatos, dos discos, el escritorio y el contexto. La barra de memoria dice si cabe; la carga tarda lo que tarda el disco (se puede adelantar ×10) y la pantalla escribe a la velocidad con su fuente. Debajo: la tabla de lo que corre en cada Jetson (se lee sin JavaScript), lo explicado desde cero (qué es una Jetson, memoria unificada, ancho de banda, cuantizar, el disco) y los retos: cuatro metas («Velo escribir», «8 GB no son 8 GB», «microSD contra NVMe», «Juntar memoria») y **«¿y si apilo varias?»**.
+
+**Datos nuevos** (129 hechos en `content/equipos/jetson.json`, revisados en la web el 2026-12-03):
+
+- **Los precios subieron en julio de 2026** (tabla de NVIDIA; CNX Software la fecha el 22 de julio): Orin Nano Super US$399 (salió a US$249), AGX Orin US$3,499, AGX Thor US$5,499. La Orin NX no tiene kit de NVIDIA: va en la tarjeta del kit de la Orin Nano o en una de un socio.
+- **Mediciones de NVIDIA de una conversación** (INT4 con MLC): Orin Nano Super y Orin NX Super con Llama 3.2 3B, Llama 3.1 8B, Qwen2.5 7B y Gemma 2 9B. Ninguna pasa su techo (50–97 %). Las de la AGX Orin y la Thor que publica NVIDIA son con 8 conversaciones a la vez (vLLM, sin decir el formato): no se usan como de una sola, y para esas dos la velocidad es «estimado con las Orin».
+- **«8 GB no son 8 GB»:** NVIDIA no publica lo que usa el sistema. Se usa una medición de un usuario en el foro de NVIDIA con JetPack 7.2 sin escritorio («available» 7,063,244 KiB) y los ≈ 800 MB del escritorio de Jetson AI Lab; se supone igual en las cuatro.
+- **Discos:** la microSD a lo más 104 MB/s (techo del bus UHS-I SDR104, que la ranura del kit soporta) y un NVMe Gen3 típico 3,500 MB/s.
+- **INT4 = 4.5 bits por peso** (como Q4_0 de llama.cpp): supuesto, porque NVIDIA no publica el tamaño del archivo de MLC. La tabla de entrada no se cuenta al leer si el modelo no la comparte con la de salida (su config.json lo dice); Gemma 2 9B no lo dice, así que se cuenta.
+
+**Una corrección al pedido de «apilar»:** el pedido decía que no se gana velocidad «porque el cable es mucho más lento que la memoria». Con el reparto por capas (pipeline, lo que hace llama.cpp RPC por omisión) por el cable cruza poco en cada token; no se gana velocidad porque las capas van en fila (cada Jetson espera a la anterior), y el techo es el de una sola con toda esa memoria. La comparación del cable contra la memoria (816 veces en la Orin Nano) es la razón de que no se pueda repartir cada capa entre varias (tensor parallel), y así lo dice la página. exo solo declara acelerar con tensor parallel sobre RDMA en Mac. Lo medido: cinco Orin Nano por Gigabit, 6.69 tokens/s con Llama 2 7B en FP16 (FlowSpec); dos DGX Spark con llama.cpp RPC, «más lentas por token que una». NVIDIA sí ofrece unir dos DGX Spark (ConnectX-7 de 200 Gb/s, hasta 405B parámetros).
+
+**Aproximado y dicho:** el lugar de cada puerto en la orilla, el disipador, el disco y la tarjeta Wi-Fi (sobre la foto de NVIDIA); la mesa, la fuente, el monitor, el teclado y el router son de utilería.
+
+**Sigue (fase B):** «Ármala» de la Jetson: meterle el NVMe (y la microSD con JetPack), conectar los cables y el primer arranque, con fallas con fuente (sin NVMe y el modelo en la microSD, la fuente equivocada, sin DisplayPort). La nota de entrega está en la carpeta de notas compartida.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

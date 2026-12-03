@@ -1552,6 +1552,415 @@
           }
         }
       }
+    },
+    "jetson": {
+      "titulo": "Tu primera IA en una Jetson",
+      "eyebrow": "Simulador 1 · Una computadora de IA del tamaño de una mano",
+      "linea": "Carga un modelo chico en una [[servidor-de-borde|Jetson]], velo escribir y descubre por qué la memoria y su [[ancho-de-banda|ancho de banda]] mandan.",
+      "resumen": "La Jetson Orin Nano Super en 3D sobre la mesa, y «Córrele un modelo»: elige la Jetson (Orin Nano Super, Orin NX, AGX Orin o AGX Thor), el modelo y su formato, y mira si cabe en la memoria, cuánto tarda en cargar desde la microSD o el NVMe y a cuántos tokens por segundo escribe, con las mediciones de NVIDIA. Y el reto: ¿y si apilo varias?",
+      "aria": "Una Jetson Orin Nano Super en 3D sobre una mesa, conectada a su fuente, a un monitor, a un teclado y al router.",
+      "cargando": "Poniendo la Jetson sobre la mesa…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Córrele un modelo",
+        "der": "Lo que pasa adentro",
+        "bajar": "Ver la tabla y los retos ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "mesa": "La mesa",
+        "jetson": "La Jetson",
+        "puertos": "Puertos",
+        "modulo": "El módulo",
+        "abajo": "Por abajo",
+        "todo": "Todo"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verla",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se pone: el disipador hacia arriba, el disco y la tarjeta Wi-Fi hacia abajo, la microSD de lado."
+      },
+      "grupos": {
+        "jetson": "La Jetson",
+        "datos": "Los discos",
+        "red": "La red",
+        "energia": "La energía",
+        "perifericos": "Lo de alrededor"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "piezas": {
+        "modulo": {
+          "nombre": "El módulo Jetson Orin Nano",
+          "corto": "Módulo",
+          "que": "**La computadora de verdad**, en una tarjetita de {kit_modulo_tam}. Lleva el chip Orin (el CPU y la GPU juntos) y su memoria. La tarjeta grande de abajo solo le pone los puertos: el módulo se puede sacar y poner en otra tarjeta, como una memoria RAM.",
+          "dato": "{nano_mem}, {nano_bw_v} GB/s. GPU: {nano_gpu}. CPU: {nano_cpu}. {nano_tops}.",
+          "ojo": "No tiene memoria de video aparte: el CPU, la GPU, el sistema y el modelo comparten los mismos {nano_mem_v} GB. Eso es la [[memoria-unificada|memoria unificada]]."
+        },
+        "disipador": {
+          "nombre": "El disipador con su ventilador",
+          "corto": "Disipador",
+          "que": "Aletas de aluminio sobre el chip y un ventilador que les sopla. El chip convierte en calor casi toda la energía que usa; sin esto, se frena para no quemarse.",
+          "dato": "Modos de energía: {nano_modos}. Arranca en {nano_modo_def}."
+        },
+        "portadora": {
+          "nombre": "La tarjeta portadora (carrier board)",
+          "corto": "Tarjeta portadora",
+          "que": "La tarjeta donde se enchufa el módulo. No piensa: reparte. Le pone al módulo la entrada de corriente, el video, los USB, la red, las ranuras de los discos y los conectores de cámara.",
+          "dato": "El kit mide {kit_tamano}. {kit_usb}; {kit_dp}; red de {nano_red}; {kit_camara}."
+        },
+        "gpio": {
+          "nombre": "El conector de expansión",
+          "corto": "{kit_gpio}",
+          "que": "Una fila de pines para conectar sensores, motores y luces, como en una Raspberry Pi. Por eso la Jetson vive en robots y cámaras: es una computadora de **borde**, la que trabaja donde está la cosa, no en un centro de datos.",
+          "dato": "{kit_gpio}."
+        },
+        "microsd": {
+          "nombre": "La microSD",
+          "corto": "microSD",
+          "que": "El disco con el que arranca el kit: ahí va el sistema (JetPack) y, si no hay otro disco, también el modelo. Entra por debajo del módulo.",
+          "dato": "{kit_microsd}. Ranura {kit_microsd_bus}: a lo más {microsd_mbs}.",
+          "ojo": "Es lenta para leer un modelo: cada vez que lo cargas, los pesos pasan por aquí. Compara la carga desde la microSD contra el NVMe en «Córrele un modelo»."
+        },
+        "nvme": {
+          "nombre": "El disco NVMe",
+          "corto": "NVMe",
+          "que": "Un disco de estado sólido en la ranura M.2 de abajo. Va por PCIe, el mismo camino rápido que usan las tarjetas de video. No viene en la caja, pero NVIDIA lo recomienda.",
+          "dato": "{kit_m2}. Un NVMe típico lee {nvme_mbs}: unas {sd_vs_nvme} veces lo que la microSD."
+        },
+        "wifi": {
+          "nombre": "La tarjeta Wi-Fi",
+          "corto": "Wi-Fi",
+          "que": "La red sin cables, en una ranura M.2 más chica (Key-E). Para pasar archivos grandes, mejor el cable.",
+          "dato": "{kit_wifi}."
+        },
+        "fuente": {
+          "nombre": "La fuente de corriente",
+          "corto": "Fuente",
+          "que": "Convierte la corriente de la pared en {kit_dc}. Toda la Jetson come de este cable delgado: es una computadora de pocos watts.",
+          "ojo": "NVIDIA no publica cuántos watts da esta fuente; por eso la página no hace la cuenta del margen como en la torre."
+        },
+        "monitor": {
+          "nombre": "El monitor",
+          "corto": "Monitor",
+          "que": "Para la primera vez: ves el escritorio de Ubuntu y configuras la Jetson. Después puedes quitarlo y entrar por la red.",
+          "dato": "{kit_dp}."
+        },
+        "teclado": {
+          "nombre": "El teclado",
+          "corto": "Teclado",
+          "que": "Va por uno de los USB-A. Igual que el monitor: para empezar."
+        },
+        "router": {
+          "nombre": "El router",
+          "corto": "Router",
+          "que": "La puerta a tu red y a internet: por aquí bajas los modelos y por aquí le preguntarán otras computadoras de tu casa u oficina.",
+          "dato": "La Jetson tiene un puerto de {nano_red}."
+        },
+        "mesa": {
+          "nombre": "La mesa",
+          "corto": "Mesa",
+          "que": "Donde está todo. Una Jetson no necesita un cuarto con aire acondicionado: cabe junto al teclado."
+        }
+      },
+      "cables": {
+        "corriente": {
+          "nombre": "El cable de corriente",
+          "corto": "Corriente",
+          "que": "De la fuente al conector redondo de la tarjeta. Lleva los {kit_dc}."
+        },
+        "video": {
+          "nombre": "El cable DisplayPort",
+          "corto": "DisplayPort",
+          "que": "De la Jetson al monitor. Es la única salida de video del kit."
+        },
+        "teclado_usb": {
+          "nombre": "El cable USB del teclado",
+          "corto": "USB",
+          "que": "Del teclado a uno de los cuatro USB-A."
+        },
+        "red": {
+          "nombre": "El cable de red",
+          "corto": "Red",
+          "que": "De la Jetson al router. Por aquí bajan los modelos (gigas) y viajan las preguntas y las respuestas (pocos bytes).",
+          "ojo": "Su velocidad, {nano_red_v} Gb/s, es lo que limita si quieres juntar varias Jetsons: mira el reto «¿y si apilo varias?»."
+        }
+      },
+      "hilos": {},
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Arranca en **{suma_w} W**: menos que un foco incandescente. Un modelo corre aquí con la energía de un cargador de laptop.",
+        "intro": "La Jetson se pone en un modo de energía, que fija hasta dónde suben sus relojes. Este es el modo con el que arranca el kit.",
+        "cierre": "Con más watts (el modo MAXN SUPER) los relojes suben y escribe un poco más rápido; con menos, gasta menos y se calienta menos. NVIDIA no publica los watts de la fuente de {kit_dc}, así que aquí no hay margen que calcular.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "En total",
+        "notas": {},
+        "filas": {
+          "modulo": "El módulo en el modo con el que arranca"
+        }
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Mira «Por abajo» para ver el disco NVMe y la microSD, o despiézala."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que hay sobre la mesa, con la fuente de cada dato (revisadas el 2026-12-03).",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable y de dónde a dónde va. El lugar de cada puerto en la orilla es aproximado, sobre la foto de NVIDIA.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "**Hazle una pregunta**, el simulador 2: lo mismo, pero con muchas personas preguntando a la vez a un servidor con tres GPUs, y por qué la fila y el reparto importan tanto como la GPU."
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Córrele un modelo",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Córrele un modelo",
+        "l_jetson": "La Jetson",
+        "ayuda_jetson": "De la más chica a la más grande. La de la escena es la Orin Nano Super.",
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "Más [[parametros-activos|parámetros]] = más inteligente, más pesado y más lento.",
+        "l_formato": "El formato",
+        "ayuda_formato": "Cuántos bits guarda cada número del modelo: [[cuantizacion|cuantizar]] lo encoge.",
+        "l_almacen": "Desde dónde se carga",
+        "ayuda_almacen": "El modelo vive en el disco y se copia a la memoria al cargarlo.",
+        "l_escritorio": "El escritorio de Ubuntu",
+        "ayuda_escritorio": "Las ventanas y el mouse también ocupan memoria.",
+        "escritorio_si": "Prendido",
+        "escritorio_no": "Apagado",
+        "l_contexto": "Contexto (tokens de la conversación)",
+        "ayuda_contexto": "Cada [[token|token]] que lleva la conversación guarda su [[kv-cache|KV cache]] en la memoria.",
+        "preguntar": "Cárgalo y pregúntale",
+        "sin_js": "Con JavaScript eliges la Jetson y el modelo y lo ves escribir. Sin él, abajo está la tabla de lo que corre en cada una.",
+        "lecturas": "Su memoria",
+        "mem": {
+          "sistema": "Sistema",
+          "escritorio": "Escritorio",
+          "pesos": "Pesos",
+          "kv": "KV cache",
+          "libre": "Libre"
+        },
+        "l_tok_s": "Escribe a",
+        "l_carga": "Tarda en cargar",
+        "l_carga_m": "pesos ÷ lo que lee el disco · cuenta",
+        "l_techo": "Techo",
+        "l_techo_m": "ancho de banda ÷ lo que lee cada token · cuenta",
+        "l_pesos": "Pesos del modelo",
+        "l_pesos_m": "parámetros × bits ÷ 8 · cuenta",
+        "ficha_titulo": "La Jetson elegida",
+        "jetsons": {
+          "nano": {
+            "corto": "Orin Nano Super · {nano_mem_v} GB",
+            "nombre": "Jetson Orin Nano Super (kit)"
+          },
+          "nx": {
+            "corto": "Orin NX · {nx_mem_v} GB",
+            "nombre": "Jetson Orin NX 16GB (módulo)"
+          },
+          "agx": {
+            "corto": "AGX Orin · {agx_mem_v} GB",
+            "nombre": "Jetson AGX Orin (kit de 64 GB)"
+          },
+          "thor": {
+            "corto": "AGX Thor · {thor_mem_v} GB",
+            "nombre": "Jetson AGX Thor (kit T5000)"
+          }
+        },
+        "modelos": {
+          "l3b": "Llama 3.2 3B",
+          "l8b": "Llama 3.1 8B",
+          "q7b": "Qwen2.5 7B",
+          "g9b": "Gemma 2 9B",
+          "q32b": "Qwen3 32B",
+          "l70b": "Llama 3.1 70B",
+          "l405b": "Llama 3.1 405B"
+        },
+        "formatos": {
+          "int4": "INT4",
+          "q8": "Q8",
+          "fp16": "FP16"
+        },
+        "almacenes": {
+          "microsd": "microSD",
+          "nvme": "NVMe"
+        },
+        "pantalla": {
+          "titulo": "La pantalla de la Jetson",
+          "tu": "Tú:",
+          "pregunta": "¿Qué es una Jetson, en pocas palabras?",
+          "sin_js": "Aquí se escribe la respuesta, token por token, a la velocidad de la Jetson que elijas.",
+          "respuesta": "Una Jetson es una computadora chiquita de NVIDIA hecha para trabajar donde están las cosas: en un robot, en una cámara o en un dron. Tiene un procesador y una tarjeta de video en el mismo chip, y los dos comparten la misma memoria. Por eso un modelo de lenguaje puede vivir completo ahí adentro, sin internet: lo que le preguntes no sale de la caja. Su límite no es pensar rápido, sino leer rápido su memoria."
+        },
+        "tabla": {
+          "titulo": "Lo que corre en cada Jetson",
+          "intro": "Cada modelo en INT4, con el escritorio prendido y una conversación de {contexto} tokens. Verde: cabe, con su velocidad; rojo: no cabe.",
+          "modelo": "Modelo",
+          "pesos": "pesos en INT4:",
+          "no_cabe": "no cabe",
+          "nota": "**medido** = NVIDIA lo midió así (INT4 con MLC, una conversación). **estimado** = el techo por la eficiencia que NVIDIA midió en esa Jetson. **estimado con las Orin** = la AGX Orin y la Thor no tienen mediciones de una sola conversación (las que publica NVIDIA son con varias a la vez), así que se usa la eficiencia promedio medida en la Orin Nano y la NX."
+        },
+        "fuentes": {
+          "medido": "medido",
+          "ajustado": "medido y ajustado",
+          "estimado": "estimado",
+          "estimado_otras": "estimado con las Orin"
+        },
+        "cero": {
+          "titulo": "Explicado desde cero: Jetson, memoria unificada, ancho de banda y cuantizar",
+          "bloques": [
+            {
+              "titulo": "¿Qué es una Jetson?",
+              "parrafos": [
+                "Una computadora completa del tamaño de una mano, hecha por NVIDIA para la **IA de borde**: la que corre donde está la cosa (un robot, una cámara, un tractor) y no en un centro de datos lejano. Por dentro es un **módulo**, una tarjetita con el chip y su memoria, enchufado en una **tarjeta portadora** que le pone los puertos.",
+                "Piénsala como un celular sin pantalla, pero con una tarjeta de video de verdad adentro. La más chica, la Orin Nano Super, cuesta {nano_precio_v} y arranca con {nano_modo_def}."
+              ]
+            },
+            {
+              "titulo": "Memoria unificada: una sola mesa para todos",
+              "parrafos": [
+                "En una PC normal hay dos memorias: la RAM, para el CPU, y la VRAM, pegada a la tarjeta de video. Un modelo tiene que caber en la VRAM para correr rápido.",
+                "En la Jetson hay **una sola memoria** que comparten el CPU, la GPU, el sistema operativo y el modelo. Es como una cocina con una sola mesa: el cocinero (la GPU) y el ayudante (el CPU) trabajan sobre la misma, sin pasarse los platos de una mesa a otra. La ventaja: el modelo puede usar casi toda la memoria. La trampa: el sistema y el escritorio también están sobre esa mesa. Por eso **{nano_mem_v} GB no son {nano_mem_v} GB**: recién arrancada y sin escritorio, Linux dice que quedan {sistema_disponible_v} KiB (alrededor de {libre_sin}); con el escritorio prendido, unos {escritorio_mb_v} MB menos ({libre_con})."
+              ]
+            },
+            {
+              "titulo": "Por qué el ancho de banda manda en los tokens por segundo",
+              "parrafos": [
+                "Un modelo escribe un [[token|token]] a la vez. Para cada token tiene que **leer todos sus pesos** de la memoria: los miles de millones de números que aprendió. Pensar (multiplicar) es rápido; lo lento es traer los números.",
+                "Es como un chef que, por cada palabra que dice, tiene que releer el recetario completo. Si el recetario pesa 2 kilos y puede hojear 100 kilos por segundo, a lo más dice 50 palabras por segundo, por rápido que piense. Esa cuenta es el **techo**: el [[ancho-de-banda|ancho de banda]] de la memoria entre los bytes que se leen por token. En la Orin Nano Super son {nano_bw}. NVIDIA midió entre el {ef_min_nano} y el {ef_max_nano} de ese techo: lo demás se va en lo que el programa hace además de leer.",
+                "Por eso una Jetson más grande escribe más rápido aunque el modelo sea el mismo: la AGX Thor lee {thor_bw} contra {nano_bw}."
+              ]
+            },
+            {
+              "titulo": "Cuantizar: el mismo modelo en menos espacio",
+              "parrafos": [
+                "Cada peso del modelo es un número. En **FP16** cada uno ocupa {bits_fp16_v} bits; en **Q8**, {bits_q8_v}; en **INT4**, {bits_int4}. [[cuantizacion|Cuantizar]] es guardarlos con menos bits: como pasar una foto de 16 millones de colores a 16 colores bien elegidos.",
+                "Gana dos veces: el modelo **cabe** en menos memoria y escribe **más rápido**, porque hay menos bytes que leer por token. Pierde un poco de calidad; con 4 bits casi no se nota en modelos de este tamaño, y por debajo de eso empieza a contestar mal. Llama 3.1 8B pesa {pesos_l8b_fp16} en FP16 y {pesos_l8b_int4} en INT4: en la Orin Nano solo cabe el segundo."
+              ]
+            },
+            {
+              "titulo": "El disco: de dónde salen los pesos",
+              "parrafos": [
+                "El modelo vive en el disco y, al cargarlo, se copia a la memoria. La microSD lee a lo más {microsd_mbs}; un NVMe típico, {nvme_mbs}. El Llama 3.1 8B en INT4 tarda unos {carga_l8b_int4_microsd} en cargar desde la microSD y {carga_l8b_int4_nvme} desde el NVMe. Una vez en memoria, el disco ya no importa: la velocidad al escribir es la misma."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos: la Jetson ya es tuya. Pero si quieres entenderla de verdad, aquí hay cuatro metas y una pregunta grande.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "escribir": {
+              "titulo": "Velo escribir",
+              "como": "Carga cualquier modelo que quepa y pregúntale. Fíjate: las letras no salen de golpe, salen al ritmo de la memoria."
+            },
+            "escritorio": {
+              "titulo": "{nano_mem_v} GB no son {nano_mem_v} GB",
+              "como": "En la Orin Nano Super, encuentra un modelo que **no cabe con el escritorio prendido** y sí cabe apagándolo. Pista: súbele al contexto."
+            },
+            "discos": {
+              "titulo": "microSD contra NVMe",
+              "como": "Carga el mismo modelo desde la microSD y desde el NVMe. ¿Cuánto esperaste en cada uno?"
+            },
+            "apilar": {
+              "titulo": "Juntar memoria",
+              "como": "En «¿y si apilo varias?», mete un modelo que no cabe en una sola Jetson juntando varias."
+            }
+          },
+          "apilar": {
+            "titulo": "¿Y si apilo varias?",
+            "pregunta": "Une varias Jetsons con su cable de red y reparte el modelo entre ellas (eso hacen [[llama-cpp|llama.cpp]] RPC y exo). ¿Ganas memoria? ¿Ganas velocidad?",
+            "l_jetson": "Cuál Jetson",
+            "l_n": "Cuántas",
+            "l_modelo": "El modelo (INT4)",
+            "sin_js": "Con JavaScript eliges cuántas Jetsons juntar y ves si el modelo cabe y qué tan rápido iría.",
+            "ver": "La respuesta, explicada",
+            "explica": [
+              "**Memoria sí.** llama.cpp RPC {rpc_que}; exo {exo_que}. Así cabe un modelo que no entra en una sola: cada Jetson guarda sus capas.",
+              "**Velocidad no.** Por omisión, llama.cpp reparte {rpc_capas}. Para escribir un token, el modelo pasa por sus capas en orden: primero las de la Jetson 1, luego las de la 2… {pipeline_fila}. Cada una lee solo su parte, pero se turnan: el tiempo total es el mismo que si una sola Jetson con toda esa memoria leyera todo. Y entre una y otra el token espera la red.",
+              "**Y el cable es mucho más lento que la memoria.** Por el cable de red cruza poco en cada token (lo que sale de una capa), pero si quisieras que varias trabajen a la vez en la misma capa ([[tensor-parallel|tensor parallel]]), cada paso tendría que cruzar el cable una y otra vez. El Gigabit de la Orin Nano mueve {red_gbs_nano} GB/s; su memoria, {nano_bw_v} GB/s: unas {veces_nano} veces más. Es como repartir un libro entre amigos que viven en otras ciudades y se pasan las páginas por correo. exo solo acelera con varios equipos usando {exo_rapido}.",
+              "**Lo medido:** {flowspec} con cinco Orin Nano. Y con dos DGX Spark, que NVIDIA sí une de forma oficial ({spark_guia}), quien lo probó con llama.cpp RPC reporta: {spark_par_medido}.",
+              "**Cuándo sí conviene juntar:** cuando el modelo no cabe y no hay de otra. Si cabe en una sola, una es más rápida. Y si necesitas más memoria, una Jetson más grande (o una DGX Spark) casi siempre es mejor que muchas chicas: la Thor trae {thor_mem_v} GB en una sola memoria de {thor_bw}.",
+              "Ojo: llama.cpp RPC es {rpc_ojo}."
+            ]
+          }
+        },
+        "vivo": {
+          "cabe": "**Cabe.** Usa {usado} de {total}; quedan {libre} libres.",
+          "no_cabe": "**No cabe.** Pediría {usado} de {total}: faltan {falta}.",
+          "fuente": {
+            "medido": "por NVIDIA (INT4 con MLC): el {ef} del techo",
+            "ajustado": "con una conversación corta y ajustado a este contexto, que lee más KV",
+            "estimado": "el techo por el {ef} que NVIDIA midió en esta Jetson ({n} modelos)",
+            "estimado_otras": "sin mediciones de una sola conversación en esta Jetson: el techo por el {ef} medido en las Orin Nano y NX",
+            "no_cabe": "no cabe en la memoria"
+          },
+          "preguntar": "Cárgalo y pregúntale",
+          "otra_vez": "Pregúntale otra vez",
+          "estado_no_cabe": "sin memoria",
+          "no_cabe_escritorio": "No hay lugar: faltan {falta}. Con el escritorio prendido, la Jetson no da un error limpio: empieza a mover memoria a la swap (en el disco) y todo se arrastra, o el sistema mata el programa. Prueba apagando el escritorio, con un formato más chico o con menos contexto.",
+          "no_cabe_pantalla": "No hay lugar: faltan {falta}. El programa no alcanza a cargar los pesos y se detiene, o la Jetson se pone a usar la swap y todo se arrastra. Prueba con un formato más chico, menos contexto o una Jetson más grande.",
+          "estado_carga": "leyendo {gb} desde la {disco} · faltan {s}",
+          "discos": {
+            "microsd": "microSD",
+            "nvme": "NVMe"
+          },
+          "cargando": "Copiando {gb} de pesos desde la {disco} a la memoria: {s}.",
+          "adelantar": "Adelantar ×10",
+          "estado_escribe": "{n} tokens · {tok_s} tokens/s",
+          "estado_fin": "{n} tokens en {s} s",
+          "inicio": "Elige una Jetson y un modelo, y oprime «Cárgalo y pregúntale».",
+          "apilar": {
+            "cabe": "**Cabe:** {n} × la memoria = {mem}; sin lo que usa el sistema de cada una quedan {libre} para {pesos} de pesos y KV. Pero escribe a lo más a **{techo} tokens/s**, lo mismo que una sola con toda esa memoria.",
+            "no_cabe": "**No cabe:** {n} × la memoria = {mem}; sin el sistema de cada una quedan {libre} para {pesos} de pesos y KV.",
+            "cable": "El cable mueve {red} GB/s y la memoria de cada una {bw} GB/s: el cable es unas **{veces} veces** más lento.",
+            "spark": "Comparación: dos DGX Spark unidas por NVIDIA suman {mem} con un cable de {red} GB/s (ConnectX-7), que sigue siendo unas {veces} veces más lento que su memoria."
+          },
+          "chip": {
+            "medido": "medido",
+            "ajustado": "medido",
+            "estimado": "estimado",
+            "estimado_otras": "estimado"
+          }
+        }
+      }
     }
   }
 }
