@@ -333,6 +333,8 @@ El usuario pidió, antes de seguir con la Jetson, «un simulador de un servidor 
 - **Datos nuevos:** el manual de ASUS (E22564) se leyó completo (texto extraído del PDF); de ahí salen las ranuras de RAM, el aviso y las luces de 8 pines, las luces y los códigos Q, el botón START, los nombres de F_PANEL y CPU_FAN, el minuto del BMC y la advertencia de la fuente (900–1,200 W para dos tarjetas de gama alta). Las letras de las ranuras de RAM en la escena son aproximadas y lo dice la página.
 - **Código:** `site/armado.js` (el estado y el encendido, sin DOM; lo usan la página y `tools/prueba.mjs`, 13 pruebas nuevas), `torre.js` (cada módulo de RAM es su propia raíz para poner solo 4; pasta, luces de 8 pines, marcos, intentos y código Q; el despiece suma un desplazamiento de armado animado), `equipo.js` (la tarjeta del paso, la lista de pasos, el encendido y lo guardado en el navegador) y `check.mjs` (armarla tocando y con botones, el intento equivocado, sin CPU_FAN, arreglarlo y encender hasta AA, a 375 y 1440 px). Llamadas de dibujo con todo armado y encendido: ≈ 165–170 (meta ≤ 250).
 
+**Ajustes que pidió el usuario (2026-12-02):** el despiece llega al doble de distancia, el gabinete se vuelve transparente mientras está despiezada y, al soltar el control, la cámara encuadra todo desde el frente y un lado. Al elegir una pieza o un cable aparece una ventanita con su nombre real y «Ver fotos», que abre una búsqueda de imágenes con ese nombre (`real` y `busca` en `torre.json`). El usuario prefirió eso a guardar fotos: las de los fabricantes tienen derechos de autor.
+
 **Sigue:** afinarla con lo que diga el usuario y después el servidor de rack (las mismas piezas en 4U).
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico

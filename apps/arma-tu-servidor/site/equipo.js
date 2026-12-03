@@ -23,8 +23,20 @@ function elegir(sel, { desdeEscena = false } = {}) {
   $$('[data-elegir]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.elegir === clave)));
   ficha.innerHTML = clave && D.fichas[clave] ? D.fichas[clave] : fichaInicio;
   ficha.classList.toggle('is-elegida', !!clave);
+  pintarReal(clave);
   if (torre) torre.elegir(sel, { enfocar: !desdeEscena });
   if (clave) { const b = $(`[data-elegir="${clave}"]`); if (b && !desdeEscena) b.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' }); }
+}
+// la ventanita de la pieza real: su nombre exacto y «Ver fotos», que busca imágenes en otra pestaña
+const ventanita = $('[data-real]');
+function pintarReal(clave) {
+  if (!ventanita) return;
+  const r = clave && D.real && D.real[clave];
+  ventanita.hidden = !r || simpant.classList.contains('is-armando');
+  if (!r) return;
+  $('[data-real-t]', ventanita).textContent = r.t;
+  $('[data-real-n]', ventanita).innerHTML = r.n;
+  $('[data-real-a]', ventanita).href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(r.q)}`;
 }
 $$('[data-elegir]').forEach((b) => b.addEventListener('click', () => {
   const [tipo, id] = b.dataset.elegir.split(':');
@@ -49,6 +61,7 @@ $$('[data-tapas]').forEach((b) => b.addEventListener('click', () => { ctl.tapas 
 $$('[data-cables]').forEach((b) => b.addEventListener('click', () => { ctl.cables = b.dataset.cables === 'si'; aplicar(); }));
 const rango = $('[data-control="despiece"]');
 if (rango) rango.addEventListener('input', () => { ctl.despiece = Number(rango.value); aplicar(); });
+if (rango) rango.addEventListener('change', () => { if (torre) torre.encuadrarDespiece(); });
 
 // ------------------------------------------------------------ vistas y giro con botones (en el celular no hay órbita)
 function marcarVista(v) { $$('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v))); }
@@ -243,6 +256,7 @@ function ponerModo(m, animar = true) {
   $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
   simpant.classList.toggle('is-armando', m === 'armar');
   caja.hidden = m !== 'armar'; ficha.hidden = m === 'armar';
+  if (ventanita) ventanita.hidden = true;
   if (listaPasos) listaPasos.hidden = m !== 'armar';
   $('[data-lista]').hidden = m === 'armar';
   pararTimers(); resultado = null; mensaje = null;

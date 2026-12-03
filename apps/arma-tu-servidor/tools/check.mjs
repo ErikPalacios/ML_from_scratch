@@ -193,6 +193,9 @@ const TORRE_JS = `(async () => {
   const ficha = document.querySelector('[data-ficha]').textContent;
   if (!/12V-2x6/.test(ficha) || b.getAttribute('aria-pressed') !== 'true') errs.push('ficha del cable');
   if (!document.querySelectorAll('[data-ficha] .hilo').length) errs.push('sin hilos en la ficha');
+  // la ventanita de la pieza real: su nombre y «Ver fotos» con una búsqueda de imágenes
+  const vr = document.querySelector('[data-real]');
+  if (!vr || vr.hidden || !/12V-2x6/.test(vr.textContent) || !/google\\.com\\/search\\?tbm=isch&q=12V-2x6/.test(document.querySelector('[data-real-a]').href)) errs.push('la ventanita del cable real');
   // de la ficha del cable a la de su GPU
   const ir = document.querySelector('[data-ficha] [data-ir="pieza:gpu1"]'); if (ir) { ir.click(); await wait(900); } else errs.push('sin botón a la GPU');
   if (!/GPU 1/.test(document.querySelector('[data-ficha]').textContent)) errs.push('ficha de la GPU');

@@ -641,10 +641,27 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   raiz.traverse((o) => { if (o.userData.sale && o !== raiz) moviles.push({ o, base: o.position.clone(), sale: o.userData.sale, off: V3(), meta: V3() }); });
   let kDesp = 0, kDespVer = 0, verCables = true, tapasPuestas = false;
   let arm = null;                    // al armar: la vista de armado.js ({ piezas, cables, actual }); al recorrer, null
+  // el despiece: cada pieza sale DESPIECE veces su distancia; con las piezas fuera, el gabinete se vuelve transparente
+  const DESPIECE = 2;
+  let gabTransp = false;
   function aplicarDespiece() {
-    for (const m of moviles) m.o.position.copy(m.base).addScaledVector(m.sale, kDespVer).add(m.off);
+    for (const m of moviles) m.o.position.copy(m.base).addScaledVector(m.sale, kDespVer * DESPIECE).add(m.off);
     capaCables.visible = arm ? true : verCables && kDespVer < 0.02;
+    const t = !arm && kDespVer > 0.02;
+    if (t !== gabTransp) { gabTransp = t; pintarSeleccion(); }
     sucio = true;
+  }
+  // encuadrar todo lo despiezado (al soltar el control), desde donde se está mirando
+  function encuadrarDespiece() {
+    if (arm || kDesp < 0.05) { if (!arm && kDesp < 0.05 && vista === null) ponerVista('abierta'); return; }
+    const antes = kDespVer; kDespVer = kDesp; aplicarDespiece(); raiz.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    for (const id of ['gabinete', 'madre', 'fuente', 'ventiladores']) b.expandByObject(piezas[id]);
+    kDespVer = antes; aplicarDespiece();
+    // desde una vista fija, se mira de frente y de lado: las piezas salen hacia la tapa abierta y así se separan a lo ancho
+    const dir = vista !== null ? V3(-0.8, 0.45, 0.85) : camara.position.clone().sub(mira);
+    irA(destinoCaja(b.min, b.max, dir));
+    vista = null;
   }
   function aplicarTapas() { tapaIzq.visible = tapasPuestas; tapaDer.visible = tapasPuestas; panel.visible = true; sucio = true; }
 
@@ -654,12 +671,16 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   const todos = [];
   raiz.traverse((o) => { if (o.isMesh) { o.userData.m0 = o.material; todos.push(o); } });
   let sel = null;
+  const vidriosGab = new Map();
+  const vidrioGab = (m) => { if (!vidriosGab.has(m)) { const f = m.clone(); f.transparent = true; f.opacity = 0.14; f.depthWrite = false; vidriosGab.set(m, f); } return vidriosGab.get(m); };
+  const esGab = (o) => o !== tapaIzq && !cableDe(o) && ['gabinete', 'panel'].includes(piezaDe(o));
   function pintarSeleccion() {
     for (const o of todos) {
-      if (!sel) { o.material = o.userData.m0; continue; }
+      const base = gabTransp && esGab(o) ? vidrioGab(o.userData.m0) : o.userData.m0;
+      if (!sel) { o.material = base; continue; }
       const mio = sel.tipo === 'pieza' ? (piezaDe(o) === sel.id && !cableDe(o)) : cableDe(o) === sel.id;
       const vidrio = o === tapaIzq;
-      o.material = mio ? (sel.tipo === 'cable' && o.userData.colores ? conColores : o.userData.m0) : vidrio ? o.userData.m0 : fantasma(o.userData.m0);
+      o.material = mio ? (sel.tipo === 'cable' && o.userData.colores ? conColores : base) : vidrio ? o.userData.m0 : fantasma(o.userData.m0);
     }
     sucio = true;
   }
@@ -1067,6 +1088,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     vista: ponerVista, elegir, margenes, girar: (dx, dy) => { tween = null; girar(dx, dy); }, acercar,
     tapas: (on) => { tapasPuestas = !!on; aplicarTapas(); },
     cables: (on) => { verCables = !!on; aplicarDespiece(); },
+    encuadrarDespiece,
     despiece: (k) => { kDesp = Math.max(0, Math.min(1, Number(k) || 0)); if (quieto) { kDespVer = kDesp; aplicarDespiece(); } sucio = true; },
     muestra, enPantallaDe, destruir,
     // «Ármala»: la vista del armado (o null para recorrer), mirar el paso, un intento equivocado y el encendido

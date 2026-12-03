@@ -417,7 +417,7 @@
         "cables_si": "Se ven",
         "cables_no": "Ocultos",
         "despiece": "Despiece",
-        "despiece_ayuda": "Cada pieza sale por donde se instala. Al despiezar, los cables se desconectan."
+        "despiece_ayuda": "Cada pieza sale por donde se instala y el gabinete se vuelve transparente. Al despiezar, los cables se desconectan."
       },
       "grupos": {
         "caja": "El gabinete",
@@ -892,6 +892,12 @@
           "titulo": "Cómo se arma, paso a paso",
           "intro": "El orden real de armado. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y la enciendes."
         }
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
       }
     }
   }

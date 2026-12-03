@@ -473,6 +473,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${controles}</div></aside>
   <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo"><nav class="lista" data-lista aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav>${A ? `<div class="pasos-armado" data-pasos hidden><p class="lista__h">${esc(tA.lista_titulo)}</p><ol>${A.pasos.map((p) => `<li data-paso="${p.id}">${inline(tA.pasos[p.id].titulo)}</li>`).join('')}</ol></div>` : ''}</div></aside>
   <div class="hud hud--abajo" data-hud="abajo">
+    <div class="real" data-real hidden><div class="real__txt"><p class="real__l" data-real-t></p><p class="real__n" data-real-n></p></div><a class="btn btn--chico real__a" data-real-a href="#" target="_blank" rel="noopener" title="${esc(t.real.ayuda)}">${esc(t.real.buscar)} <span aria-hidden="true">↗</span></a></div>
     <div class="ficha" data-ficha aria-live="polite"><p>${inline(t.frases.inicio)}</p></div>
     ${A ? '<div class="armar" data-armar hidden aria-live="polite"></div>' : ''}
     <p class="escenario__cap"><span class="escenario__toca" data-toca hidden>${esc(t.toca)}</span><span class="escenario__toca" data-toca-mouse hidden>${esc(t.toca_mouse)}</span></p>
@@ -509,7 +510,10 @@ ${globos(usados)}`;
   const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
   const armado = A ? { pasos: A.pasos, intentos: A.intentos, num, post: A.post.map((id) => ({ id, codigo: H[id].valor })),
     tx: { ...enHtml(tA), fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...A.post, 'cpu_fan_error', 'madre_8p_aviso', 'conector_12v2x6_0w', 'fuente_opp', 'ram_bw_modulo'])) } } : null;
-  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
+  const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
+    ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
+  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, real, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
