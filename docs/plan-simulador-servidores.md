@@ -650,6 +650,10 @@ La sesión que coordina las fases arrancó la fase 4B. Quedó como **la tarjeta 
 - `tools/build.mjs`: los textos de un caso se juntan con `casos.comun` (`mezclar`); cada hecho de la ficha es `{f_<id>}`; `cuentasDe()`, la tabla de la noche, el índice `/casos/`, la tarjeta con `ruta` en la galería y `[texto](url)` en el texto en línea (antes salía crudo, por ejemplo en «Lo que sigue» del simulador 6). `apps/trueml/sync.mjs` copia las seis fichas.
 - 27 pruebas nuevas en `prueba.mjs` (227) contra las fichas, y «casos» en `check.mjs`: el índice y los cinco casos a 375 y 1440 oscuro, cada caso con su falla y sus metas a 375 y 1440 (WebGL) y sin WebGL, y el HTML sin JavaScript.
 
+**Costo medido** (`get_usage`, una sesión de Claude Code con Opus; lecturas de la cuenta entera): la primera lectura (49 %) era de la ventana de 5 horas anterior, a 8 minutos de reiniciarse; en la ventana nueva, **6 %** al publicar. Semanal de todos los modelos **12 → 13 %**. La verificación de precios la hizo un subagente en paralelo.
+
+**Publicada el 2026-12-03** (main c1e4c1c, BUILD `e1eeec01c3aa` verificado en vivo en `/sw.js`). En armaservidor.trueml.app: la galería enlaza `/casos/`, el índice lleva a los seis, y la fábrica (la Thor y el calor), la startup (el vecino de golpe y con tope) y la financiera (el día pico) cumplen sus metas a 375 y en escritorio. `check.mjs` completo, 142 de 142.
+
 **Lo que no se hizo:** ninguna parte quedó pendiente. Lo que se podría sumar después: un modo de armar por caso (por ejemplo, el gabinete de la fábrica) y la opción E de la clínica con el costo del cable entre tarjetas.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
