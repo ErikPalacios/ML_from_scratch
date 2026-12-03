@@ -24,7 +24,7 @@
 // La carga: «conversaciones» personas a la vez (tú y las demás). Cada una de las demás pregunta, lee la respuesta
 // completa, hace una pausa (de 2 a 8 s al azar, supuesto del reto) y vuelve a preguntar.
 //
-// Lo que agregó «El servidor del despacho» (simulador 6); sin estas opciones todo queda exactamente como arriba:
+// Lo que agregó «El servidor del despacho» (simulador 8); sin estas opciones todo queda exactamente como arriba:
 //   - reparto «turno» (una pregunta a cada réplica, en orden), además de al azar y a la menos ocupada;
 //   - llegadas abiertas: con «llegadas» (λ, preguntas por segundo) las preguntas llegan al azar (Poisson), como en la
 //     hora pico de la ficha, en vez de personas que esperan su respuesta;

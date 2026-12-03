@@ -34,7 +34,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|enchufalo|despacho|cuarto|casos|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -44,8 +44,10 @@ const JETSON = '/simuladores/jetson/';
 const ENCHUFALO = '/simuladores/enchufalo/';
 const DESPACHO = '/simuladores/servidor-despacho/';
 const CUARTO = '/simuladores/el-cuarto/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, ENCHUFALO, DESPACHO, CUARTO];
-// «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 6)
+const COMPU = '/simuladores/tu-compu/';
+const UNIFICADA = '/simuladores/memoria-unificada/';
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO];
+// «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
@@ -455,6 +457,100 @@ const JETSON_JS = `(async () => {
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
   return JSON.stringify({ ok: errs.length === 0, errs, tok, escrito, cargaNvme, cargaSd, pinta: m0 && Math.round(m0.pintados * 100) / 100, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
 })()`;
+// «Tu compu» y «La caja de memoria unificada»: el panel (motor/caja.mjs) de punta a punta, cada falla y cada meta; con
+// WebGL, la escena (las capas en la tarjeta y en la RAM, o la columna de memoria) y no más de 250 llamadas de dibujo
+const CAJA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__caja; i++) await wait(100);
+  const C = window.__caja;
+  if (!C) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const q = (s) => document.querySelector(s);
+  const U = __UNIFICADA__, con3d = __TRES__;
+  let m0 = null, T = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    await wait(400);
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+    q('[data-modo="recorrer"]').click(); await wait(300);
+    if (q('[data-lista]').offsetParent === null) errs.push('al recorrer no se ve la lista');
+    for (const v of (U ? ['cajas', 'columna', 'mesa'] : ['dentro', 'capas', 'gpu', 'ranuras', 'mesa'])) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+    q('[data-modo="correr"]').click(); await wait(300);
+  }
+  if (q('[data-correr]').offsetParent === null) errs.push('no se ve el panel');
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } b.click(); await wait(120); };
+  const correr = async (hasta = 'fin') => {
+    q('[data-k-accion="preguntar"]').click();
+    for (let i = 0; i < 200; i++) { const c = window.__cajaCorrida; if (c && (c.fases.includes(hasta) || c.fases.includes('400') || c.fases.includes('no_arranca'))) break; const b = q('[data-k-adelantar]'); if (b) b.click(); await wait(100); }
+    return window.__cajaCorrida;
+  };
+  const txt = (k) => q('[data-k-lect="' + k + '"] [data-valor]').textContent;
+  const num = (s) => parseFloat(String(s).replace(/,/g, ''));
+  if (!U) {
+    // 1. el 8B completo en la 2060 con 4,096: cabe y escribe
+    await clic('[data-k-equipo="rtx-2060"]'); await clic('[data-k-modelo="l8b"]'); await clic('[data-k-formato="q4km"]'); await clic('[data-k-contexto="4096"]'); await clic('[data-k-prompt="512"]'); await clic('[data-k-so="windows"]');
+    if (!/is-bien/.test(q('[data-k-cabe]').className)) errs.push('el 8B no cabe en la 2060 con 4,096');
+    const todo = num(txt('tok_s'));
+    let c = await correr();
+    if (!c.fases.includes('fin')) errs.push('no escribe: ' + c.fases);
+    if (con3d && !(T.estadoCaja && T.estadoCaja.placas === 32 && T.estadoCaja.n === 32)) errs.push('la escena no tiene las 32 capas en la tarjeta');
+    // 2. capas a la RAM: más lento; la mitad con poquitas
+    const r = q('[data-k-capas]'); r.value = '22'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(150);
+    const mitad = num(txt('tok_s'));
+    if (!(mitad <= todo / 2)) errs.push('con 10 capas en la RAM no baja a la mitad: ' + todo + ' → ' + mitad);
+    if (con3d && T.estadoCaja.n !== 22) errs.push('la escena no movió las capas');
+    c = await correr();
+    // 3. el derrame de Windows: Q8_0 con todas las capas en la tarjeta
+    await clic('[data-k-formato="q8"]'); r.value = r.max; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(150);
+    if (!/derrama/i.test(q('[data-k-cabe]').textContent)) errs.push('no dice que derrama');
+    c = await correr('escribe');
+    if (!c.fases.includes('escribe')) errs.push('con derrame no escribe');
+    if (con3d && !(T.estadoCaja.derramadas > 0)) errs.push('la escena no pinta lo derramado');
+    await clic('[data-k-so="linux"]'); c = await correr();
+    if (!c.fases.includes('no_arranca')) errs.push('en Linux arranca sin memoria');
+    // 4. -np 4 con el prompt del despacho: HTTP 400
+    await clic('[data-k-formato="q4km"]'); await clic('[data-k-contexto="8192"]'); await clic('[data-k-np="4"]'); await clic('[data-k-prompt="6000"]');
+    r.value = '20'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(150);
+    c = await correr();
+    if (!c.fases.includes('400') || !/400/.test(q('[data-k-resp]').textContent)) errs.push('-np 4 no da 400');
+    await clic('[data-k-np="1"]');
+    // 5. la ranura: la 3060 con todo en la tarjeta, arriba y abajo
+    await clic('[data-k-equipo="rtx-3060"]'); await clic('[data-k-prompt="512"]'); r.value = r.max; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(150);
+    await clic('[data-k-ranura="x16"]'); const t16 = txt('tok_s'); await correr();
+    await clic('[data-k-ranura="x4"]'); const t4 = txt('tok_s'); await correr();
+    if (t16 !== t4) errs.push('la ranura cambió los tokens/s: ' + t16 + ' / ' + t4);
+    // 6. la fuente: la 5090 con la fuente de la 4090
+    await clic('[data-k-equipo="rtx-5090"]'); await clic('[data-k-fuente_w="850"]'); await clic('[data-k-ranura="x16"]');
+    if (!/ambar/.test(q('[data-k-lect="fuente"]').className)) errs.push('la fuente chica no avisa');
+    await correr();
+    const metas = C.metas;
+    for (const k of ['cabe', 'mitad', 'derrame', 'np', 'x4', 'fuente']) if (!metas.includes(k)) errs.push('meta ' + k);
+  } else {
+    // el 32B del despacho en la M5 Ultra y en la M4 Max, con el prompt largo
+    await clic('[data-k-modelo="q32b"]'); await clic('[data-k-formato="q4km"]'); await clic('[data-k-contexto="8192"]'); await clic('[data-k-prompt="6000"]');
+    await clic('[data-k-equipo="m5ultra"]'); const tU = num(txt('ttft'));
+    let c = await correr();
+    if (!c.fases.includes('lee') || !c.fases.includes('fin')) errs.push('la M5 Ultra no lee y escribe: ' + c.fases);
+    if (con3d && !(T.estadoCaja && T.estadoCaja.caja === 'studio')) errs.push('la columna no está sobre la Mac Studio');
+    await clic('[data-k-equipo="m4max"]'); const tM = num(txt('ttft'));
+    if (!(tM > 4 * tU)) errs.push('la M4 Max no tarda mucho más en leer: ' + tU + ' / ' + tM);
+    await correr();
+    await clic('[data-k-equipo="spark"]'); await clic('[data-k-formato="q2k"]'); c = await correr();
+    if (!q('.caja__basura')) errs.push('Q2_K no avisa');
+    await clic('[data-k-equipo="mini"]'); await clic('[data-k-modelo="l70b"]'); await clic('[data-k-formato="q8"]');
+    if (!/is-mal/.test(q('[data-k-cabe]').className)) errs.push('el 70B en Q8_0 cabe en la Mac mini');
+    c = await correr();
+    if (!c.fases.includes('no_arranca')) errs.push('el 70B arranca en la Mac mini');
+    if (con3d && !T.estadoCaja.pasa) errs.push('la columna no pinta lo que se pasa');
+    for (const k of ['cabe32', 'tarda', 'q2', 'no_cabe']) if (!C.metas.includes(k)) errs.push('meta ' + k);
+  }
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: C.metas, llamadas: m0 && m0.llamadas, pinta: m0 && Math.round(m0.pintados * 100) / 100 });
+})()`;
 // «Enchúfalo»: el banco eléctrico. El contacto de pared en el pico se bota y deja al servidor sin luz; dos circuitos de
 // 127 V: al tumbar uno, se apaga (la redundancia de mentira); dos de 220 V: aguanta. La escena pinta lo mismo.
 const ENCHUFALO_JS = `(async () => {
@@ -669,7 +765,7 @@ const CONECTALO_JS = `(async () => {
   if (!vioBotado) errs.push('no se vio botarse el contacto de pared');
   if (!q('.armar__bien') || u.prueba !== 'ok' || u.camino !== '220' || e.multi || !e.breakers.a2 || !e.breakers.b2 || e.colores.circuito_a !== '#5a5f69' || e.flujo < 2 || /%[a-z]/.test(q('[data-armar]').textContent)) errs.push('arreglado: ' + JSON.stringify({ vueltas, avisos: u.avisos, prueba: u.prueba, br: e.breakers, colA: e.colores.circuito_a, flujo: e.flujo }));
   if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
-  // la L6-30P de la PDU del simulador 4 no entra en el contacto A
+  // la L6-30P de la PDU del simulador 6 no entra en el contacto A
   btn('reiniciar').click(); await wait(300);
   for (let i = 0; i < 12 && actual() !== 'entrada_a'; i++) { (btn('hacer') || q('[data-armar-accion^="opcion:"]')).click(); await wait(80); }
   btn('intento:l630').click(); await wait(500);
@@ -751,7 +847,7 @@ const CASO_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, contador: n, llamadas: m ? m.llamadas : null });
 })()`;
 
-// «El servidor del despacho» (simulador 6): «Sírvelo» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
+// «El servidor del despacho» (simulador 8): «Sírvelo» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
 const DESPACHO_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
@@ -828,7 +924,7 @@ const DESPACHO_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, llamadas: m ? m.llamadas : null, triangulos: m ? m.triangulos : null });
 })()`;
 
-// «El cuarto» (simulador 7): «Pásale el fin de semana» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
+// «El cuarto» (simulador 9): «Pásale el fin de semana» de punta a punta (cada falla y cada meta) y, con WebGL, la escena
 const CUARTO_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
@@ -939,7 +1035,7 @@ if (quiero('casos')) {
   // sin JavaScript: el índice enlaza los seis, y cada caso trae sus tres preguntas, sus tablas y lo explicado desde cero
   const ind = readFileSync(join(DIST, 'casos', 'index.html'), 'utf8');
   const okI = (ind.match(/<li class="caso-t">/g) || []).length === 6 && /href="\/simuladores\/servidor-despacho\/"/.test(ind) && readFileSync(join(DIST, 'index.html'), 'utf8').includes('href="/casos/"');
-  console.log(`${marca(okI)} /casos/                      sin JS      el índice con los 6 casos (el despacho va al simulador 6) y la portada lo enlaza`);
+  console.log(`${marca(okI)} /casos/                      sin JS      el índice con los 6 casos (el despacho va al simulador 8) y la portada lo enlaza`);
   for (const c of ['clinica', 'fabrica', 'financiera', 'gobierno', 'saas']) {
     const html = readFileSync(join(DIST, 'simuladores', `caso-${c}`, 'index.html'), 'utf8');
     const cuentas = (html.split('tabla--cuentas')[1] || '').split('</table>')[0];
@@ -948,7 +1044,7 @@ if (quiero('casos')) {
   }
 }
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -1020,6 +1116,19 @@ if (quiero('jetson')) {
   const ok = /tabla--correr/.test(html) && (html.match(/<td class="(no-)?cumple">/g) || []).length >= 20 && /class="il"/.test(html) && /data-c-apilar/.test(html) && /id="desde-cero"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 5 && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 10;
   console.log(`${marca(ok)} ${JETSON.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre en cada Jetson, lo explicado desde cero, apilar, los 5 cables y los 10 pasos de armado en el HTML`);
 }
+for (const [pagina, unif] of [[COMPU, false], [UNIFICADA, true]]) for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('compu')) continue;
+  const v = await run(['--url', BASE + pagina, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `${unif ? 'unificada' : 'compu'}-${label.replace(' ', '-')}.png`)] : [])], CAJA_JS.replace('__TRES__', String(tres)).replace('__UNIFICADA__', String(unif)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${pagina.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('compu')) {
+  for (const [pagina, celdas] of [[COMPU, 12], [UNIFICADA, 15]]) {
+    const html = readFileSync(join(DIST, pagina.slice(1), 'index.html'), 'utf8');
+    const t = (html.split('tabla--correr')[1] || '').split('</table>')[0];
+    const ok = (t.match(/<td class="(no-)?cumple">/g) || []).length === celdas && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && !/data-armar/.test(html) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')) && (pagina !== COMPU || (/id="tu-maquina"/.test(html) && /llama-bench -m llama-2-7b.Q4_0.gguf/.test(html)));
+    console.log(`${marca(ok)} ${pagina.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre (${celdas} celdas), lo explicado desde cero, «Lo que es aproximado»${pagina === COMPU ? ', «Tu máquina» con los comandos' : ''} y ningún marcador suelto`);
+  }
+}
 for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
   if (!quiero('enchufalo')) continue;
   const v = await run(['--url', BASE + ENCHUFALO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `enchufalo-${label.replace(' ', '-')}.png`)] : [])], ENCHUFALO_JS.replace('__TRES__', String(tres)));
@@ -1066,7 +1175,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 server.close();

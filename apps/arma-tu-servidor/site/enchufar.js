@@ -1,4 +1,4 @@
-// «Enchúfalo» (simulador 5): el panel del banco eléctrico. Eliges cómo se enchufa el servidor (al contacto de pared, a
+// «Enchúfalo» (simulador 7): el panel del banco eléctrico. Eliges cómo se enchufa el servidor (al contacto de pared, a
 // dos circuitos de 127 V o a dos de 220 V), qué tarjetas lleva y cuánto trabaja (reposo, oficina o pico); corres el reloj
 // y ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según su
 // curva. «Se cae el circuito A» prueba la redundancia. Todas las cuentas son de motor/electrico.mjs; los números, de los

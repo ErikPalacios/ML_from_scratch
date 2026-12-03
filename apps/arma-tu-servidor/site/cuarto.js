@@ -1,4 +1,4 @@
-// La escena 3D de «El cuarto» (simulador 7): el mismo cuarto de TI de «Enchúfalo» (enchufalo.js, sobre motor3d.js), ya
+// La escena 3D de «El cuarto» (simulador 9): el mismo cuarto de TI de «Enchúfalo» (enchufalo.js, sobre motor3d.js), ya
 // conectado como se debe (dos circuitos de 220 V, A y B, con sus PDU), y lo que le falta al cuarto para pasar el fin de
 // semana: el UPS en el piso junto al rack (entre el contacto A y la PDU A), su cable de señal al servidor, los dos
 // minisplits en la pared, la rejilla del aire del edificio, el sensor de temperatura al frente del rack y el cable del

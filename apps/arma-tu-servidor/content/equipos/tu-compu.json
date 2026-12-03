@@ -1,0 +1,1003 @@
+{
+  "nota": "Simulador 2: «Tu compu». Una computadora de escritorio con UNA tarjeta de las que la gente ya tiene, y «Córrele un modelo» (motor/caja.mjs). Cada cifra que dice la página es un {marcador} de estos hechos, revisados en la web el 2026-12-03. La sección «caja» solo nombra hechos (y GPUs de gpus.json, que viene de Sensei); tools/datos.mjs (datosCaja) los vuelve números.",
+  "revisado": "2026-12-03",
+  "nota_busca": "Para la ventanita de la pieza real: el nombre de la tarjeta.",
+  "hechos": [
+    {
+      "id": "ref_modelo",
+      "dato": "El modelo con que llama.cpp mide cada máquina",
+      "valor": "Llama 2 7B en Q4_0",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "La tabla de CUDA (#15013) y la de Apple (#4167) usan el mismo modelo y el mismo formato."
+    },
+    {
+      "id": "ref_params",
+      "dato": "Llama 2 7B: parámetros (la fila de llama-bench)",
+      "valor": "6.74",
+      "unidad": "B",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "llama-bench escribe «llama 7B Q4_0 | 3.56 GiB | 6.74 B»."
+    },
+    {
+      "id": "ref_gb",
+      "dato": "Llama 2 7B en Q4_0: lo que pesa (la fila de llama-bench)",
+      "valor": "3.56",
+      "unidad": "GiB",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "bench_pp",
+      "dato": "Cómo mide llama-bench al leer",
+      "valor": "512",
+      "unidad": "tokens (pp512: tokens por segundo al leer un prompt de 512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "bench_tg",
+      "dato": "Cómo mide llama-bench al escribir",
+      "valor": "128",
+      "unidad": "tokens (tg128: tokens por segundo al escribir 128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "q4km_bits",
+      "dato": "Q4_K_M: bits por peso reales (Llama 3.1 8B)",
+      "valor": "4.8944",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "Tabla del README de llama-quantize: 4.58 GiB."
+    },
+    {
+      "id": "q8_bits",
+      "dato": "Q8_0: bits por peso reales (Llama 3.1 8B)",
+      "valor": "8.5008",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "7.95 GiB."
+    },
+    {
+      "id": "q2k_bits",
+      "dato": "Q2_K: bits por peso reales (Llama 3.1 8B)",
+      "valor": "3.1593",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "2.95 GiB."
+    },
+    {
+      "id": "q4km_tg",
+      "dato": "Q4_K_M: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "71.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "El README no dice en qué máquina; sirve para comparar formatos entre sí."
+    },
+    {
+      "id": "q8_tg",
+      "dato": "Q8_0: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "50.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+    },
+    {
+      "id": "q2k_tg",
+      "dato": "Q2_K: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "79.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+    },
+    {
+      "id": "dojo_q2",
+      "dato": "Q2_K en el examen del Dojo",
+      "valor": "0/12",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/",
+      "nota": "Qwen3 0.6B: Q8_0 12/12, Q4_K_M 12/12, Q2_K 0/12 (dos vueltas), con llama.cpp b12774."
+    },
+    {
+      "id": "dojo_q4",
+      "dato": "Q4_K_M en el examen del Dojo",
+      "valor": "12/12",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/"
+    },
+    {
+      "id": "dojo_vel",
+      "dato": "Q2_K contra Q4_K_M al escribir, en el Dojo",
+      "valor": "162 contra 163",
+      "unidad": "tokens/s",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/",
+      "nota": "Qwen3 0.6B en la misma máquina."
+    },
+    {
+      "id": "prompt_despacho",
+      "dato": "El prompt del despacho",
+      "valor": "≈ 6,000",
+      "unidad": "tokens",
+      "fuente": "https://ia.trueml.app/casos/despacho/",
+      "nota": "Instrucciones, la pregunta y 5 fragmentos de expediente."
+    },
+    {
+      "id": "vel_meta",
+      "dato": "Lo que el despacho pide al escribir",
+      "valor": "≥ 20",
+      "unidad": "tokens/s por persona",
+      "fuente": "https://ia.trueml.app/casos/despacho/"
+    },
+    {
+      "id": "ttft_meta",
+      "dato": "Lo que el despacho pide para empezar a contestar",
+      "valor": "≤ 2",
+      "unidad": "s",
+      "fuente": "https://ia.trueml.app/casos/despacho/"
+    },
+    {
+      "id": "nvme_mbs",
+      "dato": "Lo que lee un NVMe PCIe 3.0 x4 típico",
+      "valor": "3,500",
+      "unidad": "MB/s (Samsung 970 EVO Plus, lectura secuencial)",
+      "fuente": "https://www.farnell.com/datasheets/3179262.pdf"
+    },
+    {
+      "id": "rtx2060_vram",
+      "dato": "RTX 2060: memoria",
+      "valor": "6",
+      "unidad": "GB GDDR6",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/"
+    },
+    {
+      "id": "rtx2060_bw",
+      "dato": "RTX 2060: ancho de banda",
+      "valor": "336",
+      "unidad": "GB/s (192 bits a 14 Gbps)",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/"
+    },
+    {
+      "id": "rtx2060_tdp",
+      "dato": "RTX 2060: lo que pide la tarjeta",
+      "valor": "160",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/"
+    },
+    {
+      "id": "rtx2060_sistema",
+      "dato": "RTX 2060: la fuente que pide NVIDIA para la computadora",
+      "valor": "500",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/",
+      "nota": "La página del producto dice «Recommended»; la de comparar, «Minimum»."
+    },
+    {
+      "id": "rtx2060_pcie",
+      "dato": "RTX 2060: la ranura",
+      "valor": "PCIe 3.0",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/"
+    },
+    {
+      "id": "rtx2060_nucleos",
+      "dato": "RTX 2060: núcleos CUDA",
+      "valor": "1,920",
+      "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_20_series"
+    },
+    {
+      "id": "rtx2060_reloj",
+      "dato": "RTX 2060: reloj máximo",
+      "valor": "1,680",
+      "unidad": "MHz",
+      "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_20_series"
+    },
+    {
+      "id": "rtx2060_laptop",
+      "dato": "La RTX 2060 de laptop",
+      "valor": "6 GB, 336 GB/s y 80–90 W (la Max-Q: 264 GB/s y 65 W)",
+      "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_20_series",
+      "nota": "NVIDIA solo publica los 6 GB (https://www.nvidia.com/en-us/geforce/news/geforce-rtx-20-series-laptops/); el resto es de Wikipedia."
+    },
+    {
+      "id": "rtx2060_12gb",
+      "dato": "La RTX 2060 de 12 GB (2021)",
+      "valor": "12 GB, 185 W y una fuente de 550 W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-20"
+    },
+    {
+      "id": "s2060_bw",
+      "dato": "RTX 2060 SUPER: ancho de banda",
+      "valor": "448",
+      "unidad": "GB/s (256 bits)",
+      "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_20_series"
+    },
+    {
+      "id": "s2060_nucleos",
+      "dato": "RTX 2060 SUPER: núcleos CUDA",
+      "valor": "2,176",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-20"
+    },
+    {
+      "id": "s2060_reloj",
+      "dato": "RTX 2060 SUPER: reloj máximo",
+      "valor": "1,650",
+      "unidad": "MHz",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-20"
+    },
+    {
+      "id": "s2060_tg",
+      "dato": "RTX 2060 SUPER: escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "60.04",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "Sin flash attention, commit 5c0eb5e. No hay fila de la RTX 2060 sin SUPER."
+    },
+    {
+      "id": "s2060_pp",
+      "dato": "RTX 2060 SUPER: lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "1,420.24",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "rtx3060_vram",
+      "dato": "RTX 3060: memoria",
+      "valor": "12",
+      "unidad": "GB GDDR6",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/"
+    },
+    {
+      "id": "rtx3060_bw",
+      "dato": "RTX 3060: ancho de banda",
+      "valor": "360",
+      "unidad": "GB/s (192 bits a 15 Gbps)",
+      "fuente": "https://www.techpowerup.com/review/msi-geforce-rtx-3060-gaming-x-trio/single-page.html",
+      "nota": "NVIDIA no lo publica; de TechPowerUp."
+    },
+    {
+      "id": "rtx3060_tdp",
+      "dato": "RTX 3060: lo que pide la tarjeta",
+      "valor": "170",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/"
+    },
+    {
+      "id": "rtx3060_sistema",
+      "dato": "RTX 3060: la fuente que pide NVIDIA",
+      "valor": "550",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/"
+    },
+    {
+      "id": "rtx3060_pcie",
+      "dato": "RTX 3060: la ranura",
+      "valor": "PCIe 4.0",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/"
+    },
+    {
+      "id": "rtx3060_tg",
+      "dato": "RTX 3060 12 GB: escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "75.57",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "Sin flash attention, commit baa9255, publicado el 2025-08-21."
+    },
+    {
+      "id": "rtx3060_pp",
+      "dato": "RTX 3060 12 GB: lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "2,137.50",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "rtx4090_vram",
+      "dato": "RTX 4090: memoria",
+      "valor": "24",
+      "unidad": "GB GDDR6X",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/"
+    },
+    {
+      "id": "rtx4090_bw",
+      "dato": "RTX 4090: ancho de banda",
+      "valor": "1,008",
+      "unidad": "GB/s",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/Data-Center/l4/nvidia-ada-gpu-architecture-whitepaper-v2.1.pdf"
+    },
+    {
+      "id": "rtx4090_tdp",
+      "dato": "RTX 4090: lo que pide la tarjeta",
+      "valor": "450",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/"
+    },
+    {
+      "id": "rtx4090_sistema",
+      "dato": "RTX 4090: la fuente que pide NVIDIA",
+      "valor": "850",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/"
+    },
+    {
+      "id": "rtx4090_pcie",
+      "dato": "RTX 4090: la ranura",
+      "valor": "PCIe 4.0",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/"
+    },
+    {
+      "id": "rtx4090_tg",
+      "dato": "RTX 4090: escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "186.21",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "Sin flash attention, commit 2241453, publicado el 2025-08-06."
+    },
+    {
+      "id": "rtx4090_pp",
+      "dato": "RTX 4090: lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "11,992.70",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "rtx5090_vram",
+      "dato": "RTX 5090: memoria",
+      "valor": "32",
+      "unidad": "GB GDDR7",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/"
+    },
+    {
+      "id": "rtx5090_bw",
+      "dato": "RTX 5090: ancho de banda",
+      "valor": "1,792",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-specs"
+    },
+    {
+      "id": "rtx5090_tdp",
+      "dato": "RTX 5090: lo que pide la tarjeta",
+      "valor": "575",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/"
+    },
+    {
+      "id": "rtx5090_sistema",
+      "dato": "RTX 5090: la fuente que pide NVIDIA",
+      "valor": "1,000",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/"
+    },
+    {
+      "id": "rtx5090_pcie",
+      "dato": "RTX 5090: la ranura",
+      "valor": "PCIe 5.0",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/"
+    },
+    {
+      "id": "rtx5090_tg",
+      "dato": "RTX 5090: escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "290.02",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "Sin flash attention, commit 8cf6b42, publicado el 2025-10-23."
+    },
+    {
+      "id": "rtx5090_pp",
+      "dato": "RTX 5090: lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "14,073.41",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "ddr4_bw",
+      "dato": "DDR4-3200, dos módulos en dos canales",
+      "valor": "51.2",
+      "unidad": "GB/s (25.6 por módulo, PC4-25600)",
+      "fuente": "https://en.wikipedia.org/wiki/DDR4_SDRAM"
+    },
+    {
+      "id": "ddr5_bw",
+      "dato": "DDR5-5600, dos módulos en dos canales",
+      "valor": "89.6",
+      "unidad": "GB/s (44.8 por módulo, PC5-44800)",
+      "fuente": "https://en.wikipedia.org/wiki/DDR5_SDRAM"
+    },
+    {
+      "id": "pcie3_carril",
+      "dato": "PCIe 3.0: un carril",
+      "valor": "0.985",
+      "unidad": "GB/s por sentido (x16: 15.754)",
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+    },
+    {
+      "id": "pcie4_carril",
+      "dato": "PCIe 4.0: un carril",
+      "valor": "1.969",
+      "unidad": "GB/s por sentido (x16: 31.508)",
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+    },
+    {
+      "id": "pcie5_carril",
+      "dato": "PCIe 5.0: un carril",
+      "valor": "3.938",
+      "unidad": "GB/s por sentido (x16: 63.015)",
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+    },
+    {
+      "id": "cpu_equipo",
+      "dato": "La medición del procesador",
+      "valor": "un i7-8700 con DDR4-2400 en dos canales, sin GPU (-ngl 0), con Qwen2.5-Coder-14B en Q4_K_M",
+      "fuente": "https://inventivehq.com/blog/vram-offload-cliff-gpu-layers-benchmark",
+      "nota": "InventiveHQ, 2026-06-26 (un blog técnico, no la tabla de llama.cpp)."
+    },
+    {
+      "id": "cpu_tg",
+      "dato": "El procesador solo: escribe",
+      "valor": "2.89",
+      "unidad": "tokens/s",
+      "fuente": "https://inventivehq.com/blog/vram-offload-cliff-gpu-layers-benchmark"
+    },
+    {
+      "id": "cpu_gb",
+      "dato": "Lo que pesa ese modelo",
+      "valor": "≈ 9.2",
+      "unidad": "GB",
+      "fuente": "https://inventivehq.com/blog/vram-offload-cliff-gpu-layers-benchmark"
+    },
+    {
+      "id": "cpu_bw",
+      "dato": "DDR4-2400 en dos canales",
+      "valor": "38.4",
+      "unidad": "GB/s (19.2 por módulo, PC4-19200)",
+      "fuente": "https://en.wikipedia.org/wiki/DDR4_SDRAM"
+    },
+    {
+      "id": "bufer",
+      "dato": "El búfer de cálculo de llama.cpp en la GPU",
+      "valor": "258.50",
+      "unidad": "MiB (Llama 3.1 8B Q4_K_M, contexto de 8,192, flash attention)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/issues/10664"
+    },
+    {
+      "id": "op_offload",
+      "dato": "Con capas en la RAM, ¿quién lee el prompt?",
+      "valor": "la GPU: con bloques de 32 tokens o más, llama.cpp hace en la GPU las cuentas de las capas que viven en la RAM (--op-offload, prendido por omisión)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/pull/13386",
+      "nota": "El umbral de 32 se volvió ajustable en el PR #18535. Que para eso los pesos crucen la ranura es razonamiento propio: ningún documento lo dice con esas palabras."
+    },
+    {
+      "id": "lote_min",
+      "dato": "El bloque mínimo para leer en la GPU",
+      "valor": "32",
+      "unidad": "tokens",
+      "fuente": "https://github.com/ggml-org/llama.cpp/pull/18535"
+    },
+    {
+      "id": "ubatch",
+      "dato": "El tamaño de bloque de llama.cpp por omisión",
+      "valor": "512",
+      "unidad": "tokens (-ub)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench"
+    },
+    {
+      "id": "sysmem",
+      "dato": "Windows, cuando no cabe en la VRAM",
+      "valor": "desde el driver 536.40 sigue con la memoria compartida «albeit at lower speeds»; desde el 546.01 se puede elegir «Prefer No Sysmem Fallback»",
+      "fuente": "https://nvidia.custhelp.com/app/answers/detail/a_id/5490/~/system-memory-fallback-for-stable-diffusion",
+      "nota": "Artículo 5490 de NVIDIA (actualizado el 2023-10-31; leído en la copia del Internet Archive)."
+    },
+    {
+      "id": "np_dojo",
+      "dato": "-np 4 en el Dojo",
+      "valor": "con -c 8192 y -np 4, cada lugar tiene 2,048 tokens y el prompt del despacho regresa HTTP 400 (exceed_context_size_error)",
+      "fuente": "https://dojo.trueml.app/ia-privada/modelo-local/",
+      "nota": "Con -np fijo, el log dice kv_unified = false."
+    },
+    {
+      "id": "np_auto",
+      "dato": "-np por omisión en llama-server",
+      "valor": "automático: 4 lugares con el KV unificado, y entonces cualquiera puede usar todo el contexto",
+      "fuente": "https://github.com/ggml-org/llama.cpp/pull/16736",
+      "nota": "Desde el PR #16736 (2025-11-02). Con -np fijo, el contexto se reparte."
+    },
+    {
+      "id": "fuente_opp",
+      "dato": "Protección por exceso de potencia (OPP)",
+      "valor": "apaga la fuente cuando le piden entre 115 y 135 % de lo que da",
+      "fuente": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/psu-protections-explained/",
+      "nota": "Corsair, «PSU protections explained». Es lo típico; cada fuente fija su punto exacto."
+    },
+    {
+      "id": "l3b_params",
+      "dato": "Llama 3.2 3B: parámetros",
+      "valor": "3,212,749,824",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.2-3B"
+    },
+    {
+      "id": "l3b_capas",
+      "dato": "Llama 3.2 3B: bloques",
+      "valor": "28",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l3b_kv",
+      "dato": "Llama 3.2 3B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l3b_cabeza",
+      "dato": "Llama 3.2 3B: números por cabeza",
+      "valor": "128",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_params",
+      "dato": "Llama 3.1 8B: parámetros",
+      "valor": "8,030,261,248",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-8B"
+    },
+    {
+      "id": "l8b_capas",
+      "dato": "Llama 3.1 8B: bloques",
+      "valor": "32",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_kv",
+      "dato": "Llama 3.1 8B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_cabeza",
+      "dato": "Llama 3.1 8B: números por cabeza",
+      "valor": "128",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_hidden",
+      "dato": "Llama 3.1 8B: números por token",
+      "valor": "4,096",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "q32b_params",
+      "dato": "Qwen3 32B: parámetros",
+      "valor": "32,762,123,264",
+      "fuente": "https://huggingface.co/api/models/Qwen/Qwen3-32B"
+    },
+    {
+      "id": "q32b_capas",
+      "dato": "Qwen3 32B: bloques",
+      "valor": "64",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_kv",
+      "dato": "Qwen3 32B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_cabeza",
+      "dato": "Qwen3 32B: números por cabeza",
+      "valor": "128",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_hidden",
+      "dato": "Qwen3 32B: números por token",
+      "valor": "5,120",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    }
+  ],
+  "piezas": [
+    {
+      "id": "gpu",
+      "real": "NVIDIA GeForce RTX 2060",
+      "busca": "NVIDIA GeForce RTX 2060 Founders Edition",
+      "grupo": "compu",
+      "hechos": [
+        "rtx2060_vram",
+        "rtx2060_bw",
+        "rtx3060_vram",
+        "rtx3060_bw",
+        "rtx4090_vram",
+        "rtx4090_bw",
+        "rtx5090_vram",
+        "rtx5090_bw"
+      ]
+    },
+    {
+      "id": "cpu",
+      "real": "Un procesador con disipador de torre",
+      "busca": "CPU tower cooler 120mm",
+      "grupo": "compu",
+      "hechos": [
+        "cpu_equipo"
+      ]
+    },
+    {
+      "id": "tarjeta",
+      "real": "Una tarjeta madre ATX",
+      "busca": "ATX motherboard PCIe x16 x4 slots",
+      "grupo": "compu",
+      "hechos": [
+        "pcie3_carril",
+        "pcie4_carril",
+        "pcie5_carril"
+      ]
+    },
+    {
+      "id": "ram",
+      "real": "Dos módulos de RAM DDR4 o DDR5",
+      "busca": "DDR5 DIMM dual channel kit",
+      "grupo": "memoria",
+      "hechos": [
+        "ddr4_bw",
+        "ddr5_bw"
+      ]
+    },
+    {
+      "id": "nvme",
+      "real": "Un disco NVMe M.2",
+      "busca": "Samsung 970 EVO Plus NVMe",
+      "grupo": "memoria",
+      "hechos": [
+        "nvme_mbs"
+      ]
+    },
+    {
+      "id": "fuente",
+      "real": "Una fuente ATX",
+      "busca": "ATX power supply 850W modular",
+      "grupo": "energia",
+      "hechos": [
+        "rtx2060_sistema",
+        "rtx3060_sistema",
+        "rtx4090_sistema",
+        "rtx5090_sistema",
+        "fuente_opp"
+      ]
+    },
+    {
+      "id": "gabinete",
+      "grupo": "compu"
+    },
+    {
+      "id": "monitor",
+      "grupo": "perifericos"
+    },
+    {
+      "id": "teclado",
+      "grupo": "perifericos"
+    },
+    {
+      "id": "mesa",
+      "grupo": "perifericos"
+    }
+  ],
+  "cables": [
+    {
+      "id": "gpu_corriente",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente"
+      },
+      "a": {
+        "pieza": "gpu"
+      }
+    },
+    {
+      "id": "video",
+      "tipo": "datos",
+      "de": {
+        "pieza": "gpu"
+      },
+      "a": {
+        "pieza": "monitor"
+      }
+    }
+  ],
+  "energia": [
+    {
+      "id": "gpu",
+      "pieza": "gpu",
+      "hecho": "rtx2060_tdp"
+    }
+  ],
+  "caja": {
+    "ref": {
+      "params": "ref_params",
+      "gb": "ref_gb",
+      "gib": true
+    },
+    "equipos": [
+      {
+        "id": "rtx-2060",
+        "medido": false,
+        "vram": "rtx2060_vram",
+        "bw": "rtx2060_bw",
+        "tdp": "rtx2060_tdp",
+        "sistema_w": "rtx2060_sistema",
+        "carril": "pcie3_carril",
+        "como": {
+          "tg": "s2060_tg",
+          "pp": "s2060_pp",
+          "bw": "s2060_bw",
+          "nucleos": "s2060_nucleos",
+          "reloj": "s2060_reloj",
+          "nucleos_propios": "rtx2060_nucleos",
+          "reloj_propio": "rtx2060_reloj"
+        },
+        "ficha": [
+          "rtx2060_vram",
+          "rtx2060_bw",
+          "rtx2060_tdp",
+          "rtx2060_sistema",
+          "rtx2060_pcie",
+          "s2060_tg",
+          "rtx2060_laptop"
+        ]
+      },
+      {
+        "id": "rtx-3060",
+        "vram": "rtx3060_vram",
+        "bw": "rtx3060_bw",
+        "tdp": "rtx3060_tdp",
+        "sistema_w": "rtx3060_sistema",
+        "carril": "pcie4_carril",
+        "tg": "rtx3060_tg",
+        "pp": "rtx3060_pp",
+        "ficha": [
+          "rtx3060_vram",
+          "rtx3060_bw",
+          "rtx3060_tdp",
+          "rtx3060_sistema",
+          "rtx3060_pcie",
+          "rtx3060_tg",
+          "rtx3060_pp"
+        ]
+      },
+      {
+        "id": "rtx-4090",
+        "gpu": "rtx-4090",
+        "sistema_w": "rtx4090_sistema",
+        "carril": "pcie4_carril",
+        "tg": "rtx4090_tg",
+        "pp": "rtx4090_pp",
+        "ficha": [
+          "rtx4090_vram",
+          "rtx4090_bw",
+          "rtx4090_tdp",
+          "rtx4090_sistema",
+          "rtx4090_pcie",
+          "rtx4090_tg",
+          "rtx4090_pp"
+        ]
+      },
+      {
+        "id": "rtx-5090",
+        "gpu": "rtx-5090",
+        "sistema_w": "rtx5090_sistema",
+        "carril": "pcie5_carril",
+        "tg": "rtx5090_tg",
+        "pp": "rtx5090_pp",
+        "ficha": [
+          "rtx5090_vram",
+          "rtx5090_bw",
+          "rtx5090_tdp",
+          "rtx5090_sistema",
+          "rtx5090_pcie",
+          "rtx5090_tg",
+          "rtx5090_pp"
+        ]
+      }
+    ],
+    "cpu": {
+      "tg": "cpu_tg",
+      "bw": "cpu_bw",
+      "gb": "cpu_gb"
+    },
+    "rams": [
+      {
+        "id": "ddr4",
+        "bw": "ddr4_bw"
+      },
+      {
+        "id": "ddr5",
+        "bw": "ddr5_bw"
+      }
+    ],
+    "ram_gb": 32,
+    "modelos": [
+      {
+        "id": "l3b",
+        "params": "l3b_params",
+        "capas": "l3b_capas",
+        "kv": "l3b_kv",
+        "cabeza": "l3b_cabeza"
+      },
+      {
+        "id": "l8b",
+        "params": "l8b_params",
+        "capas": "l8b_capas",
+        "kv": "l8b_kv",
+        "cabeza": "l8b_cabeza",
+        "hidden": "l8b_hidden"
+      },
+      {
+        "id": "q32b",
+        "params": "q32b_params",
+        "capas": "q32b_capas",
+        "kv": "q32b_kv",
+        "cabeza": "q32b_cabeza",
+        "hidden": "q32b_hidden"
+      }
+    ],
+    "formatos": [
+      {
+        "id": "q4km",
+        "bits": "q4km_bits",
+        "tg": "q4km_tg"
+      },
+      {
+        "id": "q8",
+        "bits": "q8_bits",
+        "tg": "q8_tg"
+      }
+    ],
+    "formato_base": "q4km",
+    "bufer": "bufer",
+    "bufer_mib": true,
+    "disco": "nvme_mbs",
+    "ubatch": "ubatch",
+    "lote_min": "lote_min",
+    "prompts": {
+      "corto": "bench_pp",
+      "largo": "prompt_despacho"
+    },
+    "umbrales": {
+      "tok_s": "vel_meta",
+      "ttft": "ttft_meta",
+      "carga": 30
+    },
+    "contextos": [
+      4096,
+      8192,
+      32768
+    ],
+    "inicial": {
+      "equipo": "rtx-2060",
+      "modelo": "l8b",
+      "formato": "q4km",
+      "capas": 32,
+      "ram": "ddr4",
+      "ranura": "x16",
+      "so": "windows",
+      "contexto": 4096,
+      "np": 1,
+      "fuente_w": 500,
+      "prompt": 512
+    },
+    "metas": [
+      "cabe",
+      "mitad",
+      "derrame",
+      "np",
+      "x4",
+      "fuente"
+    ],
+    "metas_de": {
+      "modelo_8b": "l8b"
+    },
+    "cuentas": {
+      "offload": {
+        "equipo": "rtx-2060",
+        "modelo": "l8b",
+        "formato": "q4km",
+        "ram": "ddr4"
+      },
+      "derrame": {
+        "equipo": "rtx-2060",
+        "modelo": "l8b",
+        "formato": "q8",
+        "so": "windows"
+      },
+      "np": {
+        "np": 4
+      },
+      "ranura": {
+        "equipo": "rtx-3060",
+        "modelo": "l8b",
+        "formato": "q4km"
+      }
+    }
+  },
+  "medidas": {
+    "nota": "Milímetros. El gabinete (una torre ATX mediana), la mesa, el monitor y el teclado son de utilería. La tarjeta madre es ATX (305 × 244 mm, la norma). El largo, el alto y el grosor de cada tarjeta de video son aproximados (las de fábrica de NVIDIA o una común de la 3060), igual que el lugar de cada ranura y del disipador.",
+    "mesa": {
+      "ancho": 1200,
+      "fondo": 600,
+      "grosor": 25
+    },
+    "gabinete": {
+      "x": 180,
+      "z": -40,
+      "largo": 440,
+      "alto": 460,
+      "ancho": 220
+    },
+    "tarjeta": {
+      "ancho": 244,
+      "alto": 305,
+      "slot_primera": 30,
+      "slot_paso": 20.32,
+      "slot_x4": 3
+    },
+    "cpu": {
+      "zocalo": 60,
+      "disipador_ancho": 125,
+      "disipador_alto": 155,
+      "disipador_fondo": 150,
+      "desde_arriba": 90
+    },
+    "ram": {
+      "grosor": 7,
+      "alto": 133,
+      "sale": 40
+    },
+    "fuente": {
+      "largo": 160,
+      "alto": 86,
+      "ancho": 150
+    },
+    "gpus": {
+      "rtx-2060": {
+        "largo": 229,
+        "grueso": 38,
+        "ancho": 113,
+        "ventiladores": 2,
+        "conector_ancho": 15
+      },
+      "rtx-3060": {
+        "largo": 242,
+        "grueso": 40,
+        "ancho": 112,
+        "ventiladores": 2,
+        "conector_ancho": 15
+      },
+      "rtx-4090": {
+        "largo": 304,
+        "grueso": 61,
+        "ancho": 137,
+        "ventiladores": 2,
+        "conector_ancho": 20
+      },
+      "rtx-5090": {
+        "largo": 304,
+        "grueso": 40,
+        "ancho": 137,
+        "ventiladores": 2,
+        "conector_ancho": 20
+      }
+    },
+    "monitor": {
+      "x": -330,
+      "z": -150,
+      "ancho": 540,
+      "alto": 320,
+      "grosor": 30,
+      "pie_alto": 110,
+      "base_ancho": 220,
+      "base_fondo": 180
+    },
+    "teclado": {
+      "x": -330,
+      "z": 170,
+      "ancho": 440,
+      "alto": 25,
+      "fondo": 140
+    },
+    "capas": {
+      "max": 80,
+      "ancho": 70,
+      "fondo": 50,
+      "frente": 40,
+      "alto_max": 170,
+      "paso_max": 6,
+      "base_gpu": 255,
+      "base_ram": 255,
+      "vuelta_ms": 1600
+    }
+  }
+}

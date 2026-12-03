@@ -1,4 +1,4 @@
-// La escena 3D de «El servidor del despacho» (simulador 6): el mismo servidor de rack del simulador 4 (rack.js, sobre
+// La escena 3D de «El servidor del despacho» (simulador 8): el mismo servidor de rack del simulador 6 (rack.js, sobre
 // motor3d.js), con las GPUs de cada opción de la ficha del despacho. Lo único propio:
 //   - las tarjetas: las dos del rack (ranuras 1 y 5) y dos copias en las ranuras 3 y 7, para tener de 1 a 4; las L40S y
 //     las Server Edition son pasivas y miden lo mismo que las del rack (dos ranuras, 4.4 × 10.5 pulgadas), así que se les

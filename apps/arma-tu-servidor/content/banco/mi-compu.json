@@ -1,0 +1,20 @@
+{
+  "nota": "«Tu compu»: el hueco para TUS mediciones, por medir en tu máquina. Mientras tg y pp estén en null, el simulador usa las mediciones publicadas de llama.cpp. Cuando corras los comandos de abajo, escribe aquí los números de la fila de Llama 2 7B Q4_0 (tg128 → tg, pp512 → pp, en tokens/s), la fecha y qué tarjeta es (de escritorio o de laptop, y cuánta VRAM dice nvidia-smi). Con eso, el build usa tu medición para la RTX 2060 (dice «medido en tu máquina») y las pruebas revisan que tu eficiencia quede abajo del techo. Las corridas de offload (-ngl) sirven para comparar con la tabla de la página; van en «offload», tal cual las da llama-bench.",
+  "comandos": [
+    "nvidia-smi --query-gpu=name,memory.total,power.limit,pcie.link.gen.max,pcie.link.width.max --format=csv",
+    "llama-bench -m llama-2-7b.Q4_0.gguf -ngl 99 -p 512 -n 128",
+    "llama-bench -m Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf -ngl 33,24,16,8,0 -p 512 -n 128"
+  ],
+  "equipos": {
+    "rtx-2060": {
+      "variante": null,
+      "vram_gb": null,
+      "tg": null,
+      "pp": null,
+      "fecha": null,
+      "llama_cpp": null,
+      "offload": [],
+      "nota": "Por medir en tu máquina: la del usuario (Windows). No se sabe si es de escritorio o de laptop (decisión abierta 11.6 del plan)."
+    }
+  }
+}

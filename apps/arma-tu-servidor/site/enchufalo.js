@@ -1,4 +1,4 @@
-// La escena 3D de «Enchúfalo» (simulador 5): el servidor de rack del simulador 4, cerrado y en su rack de 19 pulgadas con
+// La escena 3D de «Enchúfalo» (simulador 7): el servidor de rack del simulador 6, cerrado y en su rack de 19 pulgadas con
 // sus dos fuentes 1+1 y sus dos PDU, enchufado en el cuarto de TI del despacho: la pared con el tablero (los breakers),
 // los circuitos que salen de él, los contactos (el de pared de 127 V y los de los circuitos A y B) y lo que ya estaba
 // enchufado en el cuarto. El motor (luz, materiales, cordones, elegir, vistas, mouse) vive en motor3d.js; las cuentas,
@@ -128,7 +128,7 @@ export function construir(K) {
   caja(R.switch.fondo, U - 1, R.hueco - 10, MT.chapa, XF - R.switch.fondo / 2, yU(R.switch_u) + U / 2, zc, rack);
   copias(1, 12, 14, MT.hueco, Array.from({ length: 24 }, (_, k) => [XF + 0.6, yU(R.switch_u) + (k % 2 ? 11 : 27), zc - 170 + Math.floor(k / 2) * 18]), rack);
 
-  // ---------------------------------------------------------------- el servidor: el chasis de 4U cerrado (por dentro es el del simulador 4)
+  // ---------------------------------------------------------------- el servidor: el chasis de 4U cerrado (por dentro es el del simulador 6)
   const servidor = pieza('servidor', { dist: 0 });
   const Y0 = yU(R.servidor_u) + 0.5, X1 = XF, X0 = XF - C.fondo, Z0 = zc - C.ancho / 2, Z1 = zc + C.ancho / 2;
   caja(C.fondo, C.alto, C.ancho, MT.zinc, (X0 + X1) / 2, Y0 + C.alto / 2, zc, servidor);

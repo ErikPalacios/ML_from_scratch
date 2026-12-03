@@ -1,7 +1,7 @@
 {
-  "nota": "Simulador 5, gratis: «Enchúfalo». El servidor de rack del simulador 4 en el cuarto de TI del despacho: el banco eléctrico (al contacto de pared, a dos circuitos de 127 V o a dos de 220 V; reposo, oficina o pico; la curva real de cada breaker) y la escena para recorrerla. Los hechos, piezas y medidas están en content/equipos/enchufalo.json; los textos, en content/textos/<idioma>.json bajo simuladores.enchufalo.",
+  "nota": "Simulador 5, gratis: «Enchúfalo». El servidor de rack del simulador 6 en el cuarto de TI del despacho: el banco eléctrico (al contacto de pared, a dos circuitos de 127 V o a dos de 220 V; reposo, oficina o pico; la curva real de cada breaker) y la escena para recorrerla. Los hechos, piezas y medidas están en content/equipos/enchufalo.json; los textos, en content/textos/<idioma>.json bajo simuladores.enchufalo.",
   "id": "enchufalo",
-  "num": 5,
+  "num": 7,
   "gratis": true,
   "tipo": "equipo",
   "equipo": "enchufalo"

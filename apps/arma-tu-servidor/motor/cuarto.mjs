@@ -1,4 +1,4 @@
-// «El cuarto» (simulador 7): el fin de semana del cuarto de TI, de viernes a las 18:00 a lunes a las 9:00. Tres cosas
+// «El cuarto» (simulador 9): el fin de semana del cuarto de TI, de viernes a las 18:00 a lunes a las 9:00. Tres cosas
 // con tiempo, las mismas en Node (tools/prueba.mjs) y en el navegador (site/finde.js):
 //   - el calor: lo que entra al cuarto (el servidor y lo que ya estaba) contra lo que saca el aire que está prendido. La
 //     temperatura es una BANDA, no un número: la orilla de arriba es la cota de la lección «El cuarto» (solo el aire del

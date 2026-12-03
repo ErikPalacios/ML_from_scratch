@@ -1,5 +1,5 @@
 {
-  "nota": "Simulador 5, «Enchúfalo»: el servidor de rack del simulador 4 (cerrado, con sus dos fuentes 1+1) en el cuarto de TI del despacho, enchufado al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Los hechos del servidor se copiaron de rack.json; los eléctricos (NOM-001-SEDE-2012, las curvas de Square D QO, la fuente a 127 y a 220 V, las PDU) se revisaron en la web el 2026-12-03. El lugar de cada cosa en el cuarto (medidas.sala, tablero, contacto, otros) es aproximado.",
+  "nota": "Simulador 5, «Enchúfalo»: el servidor de rack del simulador 6 (cerrado, con sus dos fuentes 1+1) en el cuarto de TI del despacho, enchufado al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Los hechos del servidor se copiaron de rack.json; los eléctricos (NOM-001-SEDE-2012, las curvas de Square D QO, la fuente a 127 y a 220 V, las PDU) se revisaron en la web el 2026-12-03. El lugar de cada cosa en el cuarto (medidas.sala, tablero, contacto, otros) es aproximado.",
   "revisado": "2026-12-03",
   "fuente_w": "fuente_w",
   "fuente_pieza": "fuente1",
@@ -173,7 +173,7 @@
       "id": "gpus_n",
       "dato": "GPUs en el servidor",
       "valor": "2",
-      "nota": "El servidor del simulador 4: dos RTX PRO 6000 en las ranuras 1 y 5."
+      "nota": "El servidor del simulador 6: dos RTX PRO 6000 en las ranuras 1 y 5."
     },
     {
       "id": "fuente_protege",
@@ -234,7 +234,7 @@
     },
     {
       "id": "pdu_8841",
-      "dato": "La PDU del simulador 4",
+      "dato": "La PDU del simulador 6",
       "valor": "APC AP8841: clavija NEMA L6-30P de 30 A (24 A de carga continua), de 200 a 240 V",
       "fuente": "https://www.se.com/us/en/product/download-pdf/AP8841"
     },
@@ -1067,7 +1067,7 @@
     }
   ],
   "medidas": {
-    "nota": "El rack, el chasis y las fuentes son los del simulador 4 (rack.json). El cuarto (la pared, el tablero, los contactos y lo que ya estaba) es aproximado: la lección solo dice que mide ≈ 3 × 3 m y 2.5 m de alto.",
+    "nota": "El rack, el chasis y las fuentes son los del simulador 6 (rack.json). El cuarto (la pared, el tablero, los contactos y lo que ya estaba) es aproximado: la lección solo dice que mide ≈ 3 × 3 m y 2.5 m de alto.",
     "rack": {
       "u": 44.45,
       "panel": 482.6,

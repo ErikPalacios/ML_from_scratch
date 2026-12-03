@@ -1,0 +1,707 @@
+{
+  "nota": "Simulador 3: «La caja de memoria unificada». Una Mac mini, una Mac Studio (M4 Max, M5 Max o M5 Ultra) y una DGX Spark, y «Córrele un modelo» (motor/caja.mjs, sin offload). Las Mac de hoy y la DGX Spark toman memoria y ancho de banda de gpus.json (Sensei); la M4 Max, de la página de soporte de Apple. Las mediciones son de llama.cpp. Revisado en la web el 2026-12-03.",
+  "revisado": "2026-12-03",
+  "nota_busca": "Para la ventanita de la pieza real.",
+  "hechos": [
+    {
+      "id": "ref_modelo",
+      "dato": "El modelo con que llama.cpp mide cada máquina",
+      "valor": "Llama 2 7B en Q4_0",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "La tabla de CUDA (#15013) y la de Apple (#4167) usan el mismo modelo y el mismo formato."
+    },
+    {
+      "id": "ref_params",
+      "dato": "Llama 2 7B: parámetros (la fila de llama-bench)",
+      "valor": "6.74",
+      "unidad": "B",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "llama-bench escribe «llama 7B Q4_0 | 3.56 GiB | 6.74 B»."
+    },
+    {
+      "id": "ref_gb",
+      "dato": "Llama 2 7B en Q4_0: lo que pesa (la fila de llama-bench)",
+      "valor": "3.56",
+      "unidad": "GiB",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "bench_pp",
+      "dato": "Cómo mide llama-bench al leer",
+      "valor": "512",
+      "unidad": "tokens (pp512: tokens por segundo al leer un prompt de 512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "bench_tg",
+      "dato": "Cómo mide llama-bench al escribir",
+      "valor": "128",
+      "unidad": "tokens (tg128: tokens por segundo al escribir 128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "q4km_bits",
+      "dato": "Q4_K_M: bits por peso reales (Llama 3.1 8B)",
+      "valor": "4.8944",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "Tabla del README de llama-quantize: 4.58 GiB."
+    },
+    {
+      "id": "q8_bits",
+      "dato": "Q8_0: bits por peso reales (Llama 3.1 8B)",
+      "valor": "8.5008",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "7.95 GiB."
+    },
+    {
+      "id": "q2k_bits",
+      "dato": "Q2_K: bits por peso reales (Llama 3.1 8B)",
+      "valor": "3.1593",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "2.95 GiB."
+    },
+    {
+      "id": "q4km_tg",
+      "dato": "Q4_K_M: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "71.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "nota": "El README no dice en qué máquina; sirve para comparar formatos entre sí."
+    },
+    {
+      "id": "q8_tg",
+      "dato": "Q8_0: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "50.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+    },
+    {
+      "id": "q2k_tg",
+      "dato": "Q2_K: escribe (Llama 3.1 8B, la misma máquina)",
+      "valor": "79.9",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+    },
+    {
+      "id": "dojo_q2",
+      "dato": "Q2_K en el examen del Dojo",
+      "valor": "0/12",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/",
+      "nota": "Qwen3 0.6B: Q8_0 12/12, Q4_K_M 12/12, Q2_K 0/12 (dos vueltas), con llama.cpp b12774."
+    },
+    {
+      "id": "dojo_q4",
+      "dato": "Q4_K_M en el examen del Dojo",
+      "valor": "12/12",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/"
+    },
+    {
+      "id": "dojo_vel",
+      "dato": "Q2_K contra Q4_K_M al escribir, en el Dojo",
+      "valor": "162 contra 163",
+      "unidad": "tokens/s",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/",
+      "nota": "Qwen3 0.6B en la misma máquina."
+    },
+    {
+      "id": "prompt_despacho",
+      "dato": "El prompt del despacho",
+      "valor": "≈ 6,000",
+      "unidad": "tokens",
+      "fuente": "https://ia.trueml.app/casos/despacho/",
+      "nota": "Instrucciones, la pregunta y 5 fragmentos de expediente."
+    },
+    {
+      "id": "vel_meta",
+      "dato": "Lo que el despacho pide al escribir",
+      "valor": "≥ 20",
+      "unidad": "tokens/s por persona",
+      "fuente": "https://ia.trueml.app/casos/despacho/"
+    },
+    {
+      "id": "ttft_meta",
+      "dato": "Lo que el despacho pide para empezar a contestar",
+      "valor": "≤ 2",
+      "unidad": "s",
+      "fuente": "https://ia.trueml.app/casos/despacho/"
+    },
+    {
+      "id": "nvme_mbs",
+      "dato": "Lo que lee un NVMe PCIe 3.0 x4 típico",
+      "valor": "3,500",
+      "unidad": "MB/s (Samsung 970 EVO Plus, lectura secuencial)",
+      "fuente": "https://www.farnell.com/datasheets/3179262.pdf"
+    },
+    {
+      "id": "q2k_basura",
+      "dato": "Q2_K, el examen del Dojo",
+      "valor": "0/12",
+      "fuente": "https://dojo.trueml.app/ia-privada/cuantizacion/"
+    },
+    {
+      "id": "mini_mem",
+      "dato": "Mac mini con M5 Pro: memoria unificada",
+      "valor": "hasta 64",
+      "unidad": "GB",
+      "fuente": "https://www.apple.com/mac-mini/specs/"
+    },
+    {
+      "id": "mini_bw",
+      "dato": "Mac mini con M5 Pro: ancho de banda",
+      "valor": "307",
+      "unidad": "GB/s",
+      "fuente": "https://www.apple.com/mac-mini/specs/"
+    },
+    {
+      "id": "mini_w",
+      "dato": "Mac mini: potencia máxima continua",
+      "valor": "155",
+      "unidad": "W",
+      "fuente": "https://www.apple.com/mac-mini/specs/"
+    },
+    {
+      "id": "mini_tg",
+      "dato": "M5 Pro (GPU de 20 núcleos): escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "66.33",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167",
+      "nota": "Commit c1d0e7a (2026)."
+    },
+    {
+      "id": "mini_pp",
+      "dato": "M5 Pro (GPU de 20 núcleos): lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "1,620.64",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "m4max_mem",
+      "dato": "Mac Studio con M4 Max: memoria unificada",
+      "valor": "hasta 128",
+      "unidad": "GB",
+      "fuente": "https://support.apple.com/en-us/122211"
+    },
+    {
+      "id": "m4max_bw",
+      "dato": "Mac Studio con M4 Max (GPU de 40 núcleos): ancho de banda",
+      "valor": "546",
+      "unidad": "GB/s",
+      "fuente": "https://support.apple.com/en-us/122211",
+      "nota": "La generación anterior (2025): Apple ya no la vende."
+    },
+    {
+      "id": "m4max_tg",
+      "dato": "M4 Max (GPU de 40 núcleos): escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "83.06",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167",
+      "nota": "Commit 8e672ef (noviembre de 2023): más viejo que el de las M5. En la misma página, la M2 Ultra sube de 94 a 125 tokens/s entre esas versiones."
+    },
+    {
+      "id": "m4max_pp",
+      "dato": "M4 Max (GPU de 40 núcleos): lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "885.68",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "m5max_mem",
+      "dato": "Mac Studio con M5 Max: memoria unificada",
+      "valor": "hasta 128",
+      "unidad": "GB",
+      "fuente": "https://www.apple.com/mac-studio/specs/"
+    },
+    {
+      "id": "m5max_bw",
+      "dato": "Mac Studio con M5 Max (GPU de 40 núcleos): ancho de banda",
+      "valor": "614",
+      "unidad": "GB/s",
+      "fuente": "https://www.apple.com/mac-studio/specs/"
+    },
+    {
+      "id": "m5max_tg",
+      "dato": "M5 Max (GPU de 40 núcleos): escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "119.92",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "m5max_pp",
+      "dato": "M5 Max (GPU de 40 núcleos): lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "3,219.99",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "m5ultra_mem",
+      "dato": "Mac Studio con M5 Ultra: memoria unificada",
+      "valor": "256",
+      "unidad": "GB (se vende hasta 512)",
+      "fuente": "https://www.apple.com/mac-studio/specs/"
+    },
+    {
+      "id": "m5ultra_bw",
+      "dato": "Mac Studio con M5 Ultra: ancho de banda",
+      "valor": "1,200",
+      "unidad": "GB/s",
+      "fuente": "https://www.apple.com/mac-studio/specs/",
+      "nota": "Apple dice 1.2 TB/s; la tabla de llama.cpp anota 1,228."
+    },
+    {
+      "id": "m5ultra_tg",
+      "dato": "M5 Ultra (GPU de 80 núcleos): escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "179.10",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "m5ultra_pp",
+      "dato": "M5 Ultra (GPU de 80 núcleos): lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "4,944.66",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167"
+    },
+    {
+      "id": "studio_w",
+      "dato": "Mac Studio: potencia máxima continua",
+      "valor": "480",
+      "unidad": "W",
+      "fuente": "https://www.apple.com/mac-studio/specs/"
+    },
+    {
+      "id": "spark_mem",
+      "dato": "DGX Spark: memoria unificada",
+      "valor": "128",
+      "unidad": "GB LPDDR5x",
+      "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+    },
+    {
+      "id": "spark_bw",
+      "dato": "DGX Spark: ancho de banda",
+      "valor": "273",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+    },
+    {
+      "id": "spark_w",
+      "dato": "DGX Spark: su fuente",
+      "valor": "240",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+    },
+    {
+      "id": "spark_tg",
+      "dato": "DGX Spark: escribe (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "57.21",
+      "unidad": "tokens/s (tg128)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+      "nota": "En la tabla de CUDA, commit 5acd455."
+    },
+    {
+      "id": "spark_pp",
+      "dato": "DGX Spark: lee (llama-bench, Llama 2 7B Q4_0)",
+      "valor": "3,062",
+      "unidad": "tokens/s (pp512)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013"
+    },
+    {
+      "id": "rtx5090_tdp_u",
+      "dato": "RTX 5090: lo que pide la tarjeta",
+      "valor": "575",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/"
+    },
+    {
+      "id": "mac_limite",
+      "dato": "Lo que macOS deja usar a la GPU",
+      "valor": "75",
+      "unidad": "% de la memoria con más de 32 GB (2/3 con 32 GB o menos)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167",
+      "nota": "Regla que da ggerganov en #4167; llama.cpp lo escribe como recommendedMaxWorkingSetSize. Se cambia con sudo sysctl iogpu.wired_limit_mb. Apple no lo documenta."
+    },
+    {
+      "id": "l8b_params",
+      "dato": "Llama 3.1 8B: parámetros",
+      "valor": "8,030,261,248",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-8B"
+    },
+    {
+      "id": "l8b_capas",
+      "dato": "Llama 3.1 8B: bloques",
+      "valor": "32",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_kv",
+      "dato": "Llama 3.1 8B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_cabeza",
+      "dato": "Llama 3.1 8B: números por cabeza",
+      "valor": "128",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l8b_hidden",
+      "dato": "Llama 3.1 8B: números por token",
+      "valor": "4,096",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "q32b_params",
+      "dato": "Qwen3 32B: parámetros",
+      "valor": "32,762,123,264",
+      "fuente": "https://huggingface.co/api/models/Qwen/Qwen3-32B"
+    },
+    {
+      "id": "q32b_capas",
+      "dato": "Qwen3 32B: bloques",
+      "valor": "64",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_kv",
+      "dato": "Qwen3 32B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_cabeza",
+      "dato": "Qwen3 32B: números por cabeza",
+      "valor": "128",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "q32b_hidden",
+      "dato": "Qwen3 32B: números por token",
+      "valor": "5,120",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "l70b_params",
+      "dato": "Llama 3.1 70B: parámetros",
+      "valor": "70,553,706,496",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-70B"
+    },
+    {
+      "id": "l70b_capas",
+      "dato": "Llama 3.1 70B: bloques",
+      "valor": "80",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l70b_kv",
+      "dato": "Llama 3.1 70B: juegos de K y V",
+      "valor": "8",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l70b_hidden",
+      "dato": "Llama 3.1 70B: números por token",
+      "valor": "8,192",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "l70b_cabezas",
+      "dato": "Llama 3.1 70B: cabezas de atención",
+      "valor": "64",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json"
+    },
+    {
+      "id": "ubatch",
+      "dato": "El tamaño de bloque de llama.cpp por omisión",
+      "valor": "512",
+      "unidad": "tokens (-ub)",
+      "fuente": "https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench"
+    },
+    {
+      "id": "lote_min",
+      "dato": "El bloque mínimo para leer en la GPU",
+      "valor": "32",
+      "unidad": "tokens",
+      "fuente": "https://github.com/ggml-org/llama.cpp/pull/18535"
+    }
+  ],
+  "piezas": [
+    {
+      "id": "mini",
+      "real": "Apple Mac mini con M5 Pro",
+      "busca": "Apple Mac mini M5 Pro",
+      "grupo": "cajas",
+      "hechos": [
+        "mini_mem",
+        "mini_bw",
+        "mini_w"
+      ]
+    },
+    {
+      "id": "studio",
+      "real": "Apple Mac Studio",
+      "busca": "Apple Mac Studio M5 Ultra",
+      "grupo": "cajas",
+      "hechos": [
+        "m5max_mem",
+        "m5max_bw",
+        "m5ultra_mem",
+        "m5ultra_bw",
+        "m4max_bw",
+        "studio_w"
+      ]
+    },
+    {
+      "id": "spark",
+      "real": "NVIDIA DGX Spark",
+      "busca": "NVIDIA DGX Spark",
+      "grupo": "cajas",
+      "hechos": [
+        "spark_mem",
+        "spark_bw",
+        "spark_w"
+      ]
+    },
+    {
+      "id": "monitor",
+      "grupo": "perifericos"
+    },
+    {
+      "id": "teclado",
+      "grupo": "perifericos"
+    },
+    {
+      "id": "mesa",
+      "grupo": "perifericos"
+    }
+  ],
+  "cables": [],
+  "energia": [
+    {
+      "id": "studio",
+      "pieza": "studio",
+      "hecho": "studio_w"
+    }
+  ],
+  "caja": {
+    "unificada": true,
+    "ref": {
+      "params": "ref_params",
+      "gb": "ref_gb",
+      "gib": true
+    },
+    "equipos": [
+      {
+        "id": "mini",
+        "gpu": "mac-mini-m5-pro-64",
+        "escena": "mini",
+        "tg": "mini_tg",
+        "pp": "mini_pp",
+        "limite": "mac_limite",
+        "ficha": [
+          "mini_mem",
+          "mini_bw",
+          "mini_tg",
+          "mini_pp",
+          "mac_limite"
+        ]
+      },
+      {
+        "id": "m4max",
+        "mem": "m4max_mem",
+        "bw": "m4max_bw",
+        "escena": "studio",
+        "tg": "m4max_tg",
+        "pp": "m4max_pp",
+        "limite": "mac_limite",
+        "ficha": [
+          "m4max_mem",
+          "m4max_bw",
+          "m4max_tg",
+          "m4max_pp",
+          "mac_limite"
+        ]
+      },
+      {
+        "id": "m5max",
+        "gpu": "mac-studio-m5-max-128",
+        "escena": "studio",
+        "tg": "m5max_tg",
+        "pp": "m5max_pp",
+        "limite": "mac_limite",
+        "ficha": [
+          "m5max_mem",
+          "m5max_bw",
+          "m5max_tg",
+          "m5max_pp",
+          "mac_limite"
+        ]
+      },
+      {
+        "id": "m5ultra",
+        "gpu": "mac-studio-m5-ultra-256",
+        "escena": "studio",
+        "tg": "m5ultra_tg",
+        "pp": "m5ultra_pp",
+        "limite": "mac_limite",
+        "ficha": [
+          "m5ultra_mem",
+          "m5ultra_bw",
+          "m5ultra_tg",
+          "m5ultra_pp",
+          "mac_limite"
+        ]
+      },
+      {
+        "id": "spark",
+        "gpu": "dgx-spark",
+        "escena": "spark",
+        "tg": "spark_tg",
+        "pp": "spark_pp",
+        "ficha": [
+          "spark_mem",
+          "spark_bw",
+          "spark_tg",
+          "spark_pp",
+          "spark_w"
+        ]
+      }
+    ],
+    "modelos": [
+      {
+        "id": "l8b",
+        "params": "l8b_params",
+        "capas": "l8b_capas",
+        "kv": "l8b_kv",
+        "cabeza": "l8b_cabeza",
+        "hidden": "l8b_hidden"
+      },
+      {
+        "id": "q32b",
+        "params": "q32b_params",
+        "capas": "q32b_capas",
+        "kv": "q32b_kv",
+        "cabeza": "q32b_cabeza",
+        "hidden": "q32b_hidden"
+      },
+      {
+        "id": "l70b",
+        "params": "l70b_params",
+        "capas": "l70b_capas",
+        "kv": "l70b_kv",
+        "hidden": "l70b_hidden",
+        "cabezas": "l70b_cabezas"
+      }
+    ],
+    "formatos": [
+      {
+        "id": "q4km",
+        "bits": "q4km_bits",
+        "tg": "q4km_tg"
+      },
+      {
+        "id": "q8",
+        "bits": "q8_bits",
+        "tg": "q8_tg"
+      },
+      {
+        "id": "q2k",
+        "bits": "q2k_bits",
+        "tg": "q2k_tg",
+        "basura": true
+      }
+    ],
+    "formato_base": "q4km",
+    "disco": "nvme_mbs",
+    "ubatch": "ubatch",
+    "lote_min": "lote_min",
+    "prompts": {
+      "corto": "bench_pp",
+      "largo": "prompt_despacho"
+    },
+    "umbrales": {
+      "tok_s": "vel_meta",
+      "ttft": "ttft_meta",
+      "carga": 30
+    },
+    "contextos": [
+      8192,
+      32768
+    ],
+    "inicial": {
+      "equipo": "m5ultra",
+      "modelo": "q32b",
+      "formato": "q4km",
+      "contexto": 8192,
+      "prompt": 6000
+    },
+    "metas": [
+      "cabe32",
+      "tarda",
+      "q2",
+      "no_cabe"
+    ],
+    "metas_de": {
+      "modelo_despacho": "q32b"
+    },
+    "cuentas": {
+      "despacho": {
+        "modelo": "q32b",
+        "formato": "q4km"
+      }
+    }
+  },
+  "medidas": {
+    "nota": "Milímetros. El tamaño de cada caja es aproximado (cercano a sus fichas); dónde va cada una sobre la mesa, la mesa, el monitor y el teclado son de utilería. La columna de memoria es un dibujo: su alto es proporcional a los GB.",
+    "mesa": {
+      "ancho": 1000,
+      "fondo": 600,
+      "grosor": 25
+    },
+    "cajas": {
+      "mini": {
+        "x": -260,
+        "z": 20,
+        "ancho": 127,
+        "fondo": 127,
+        "alto": 50
+      },
+      "studio": {
+        "x": -20,
+        "z": 0,
+        "ancho": 197,
+        "fondo": 197,
+        "alto": 95
+      },
+      "spark": {
+        "x": 230,
+        "z": 20,
+        "ancho": 150,
+        "fondo": 150,
+        "alto": 51
+      }
+    },
+    "columna": {
+      "ancho": 90,
+      "fondo": 90,
+      "alto_max": 330,
+      "separa": 30
+    },
+    "monitor": {
+      "x": 0,
+      "z": -230,
+      "ancho": 600,
+      "alto": 340,
+      "grosor": 30,
+      "pie_alto": 110,
+      "base_ancho": 220,
+      "base_fondo": 180
+    },
+    "teclado": {
+      "x": 0,
+      "z": 200,
+      "ancho": 440,
+      "alto": 25,
+      "fondo": 140
+    }
+  }
+}

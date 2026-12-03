@@ -368,7 +368,7 @@
     },
     "la-torre": {
       "titulo": "La torre de dos GPUs",
-      "eyebrow": "Simulador 3 · Una workstation de IA por dentro",
+      "eyebrow": "Simulador 5 · Una workstation de IA por dentro",
       "linea": "Cada pieza y cada cable de una [[workstation|workstation]] de IA con dos GPUs, en su lugar y con sus conexiones reales.",
       "resumen": "Una workstation de IA real en 3D: gabinete, tarjeta madre, CPU, 512 GB de RAM, dos GPUs, fuente y cada cable hilo por hilo, con la fuente de cada dato.",
       "aria": "Una torre abierta en 3D: la tarjeta madre con su CPU y su RAM, dos GPUs, la fuente abajo y todos los cables.",
@@ -668,7 +668,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**El servidor de rack**, el simulador 4: las mismas piezas en un chasis de 4U sobre rieles, con fuentes redundantes, el aire de frente a atrás y dos PDU."
+        "texto": "**El servidor de rack**, el simulador 6: las mismas piezas en un chasis de 4U sobre rieles, con fuentes redundantes, el aire de frente a atrás y dos PDU."
       },
       "armado": {
         "modo": {
@@ -890,7 +890,7 @@
     },
     "servidor-de-rack": {
       "titulo": "El servidor de rack",
-      "eyebrow": "Simulador 4 · Las mismas piezas, en un rack",
+      "eyebrow": "Simulador 6 · Las mismas piezas, en un rack",
       "linea": "La misma tarjeta, el mismo CPU y las mismas dos GPUs de la torre, acostadas en un servidor de 4U sobre rieles, con dos fuentes y dos PDU.",
       "resumen": "Un servidor de rack real en 3D: un chasis de 4U sobre sus rieles, con bahías y ventiladores hot-swap, dos fuentes redundantes y cada cable hasta las dos PDU del rack, con la fuente de cada dato.",
       "aria": "Un rack de 19 pulgadas con un servidor de 4U abierto: la tarjeta madre acostada, dos GPUs paradas en sus ranuras, la pared de ventiladores, dos fuentes atrás y sus cables a dos PDU.",
@@ -1736,7 +1736,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**Hazle una pregunta**, el simulador 2: lo mismo, pero con muchas personas preguntando a la vez a un servidor con tres GPUs, y por qué la fila y el reparto importan tanto como la GPU."
+        "texto": "**Tu compu**, el simulador 2: un modelo en la computadora que ya tienes, con una tarjeta de video y su propia memoria, y qué pasa cuando no cabe."
       },
       "real": {
         "titulo": "La pieza real",
@@ -2138,9 +2138,9 @@
     },
     "enchufalo": {
       "titulo": "Enchúfalo",
-      "eyebrow": "Simulador 5 · La luz que entra al servidor",
+      "eyebrow": "Simulador 7 · La luz que entra al servidor",
       "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan.",
-      "resumen": "El servidor de rack del simulador 4, enchufado en el cuarto de TI del despacho: al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según la curva real de su fabricante.",
+      "resumen": "El servidor de rack del simulador 6, enchufado en el cuarto de TI del despacho: al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según la curva real de su fabricante.",
       "aria": "El cuarto de TI del despacho en 3D: la pared con el tablero de breakers, los circuitos que salen de él, el contacto de pared de 127 V y los contactos de los circuitos A y B, lo que ya estaba enchufado en el cuarto y el rack con el servidor, sus dos fuentes y sus dos PDU.",
       "cargando": "Enchufando el servidor…",
       "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
@@ -2243,13 +2243,13 @@
         "rack": {
           "nombre": "El rack de 19 pulgadas",
           "corto": "Rack",
-          "que": "El mismo rack del simulador 4: cuatro postes con agujeros, un switch arriba, el servidor y, atrás, sus dos PDU.",
+          "que": "El mismo rack del simulador 6: cuatro postes con agujeros, un switch arriba, el servidor y, atrás, sus dos PDU.",
           "dato": "Frente de {rack_panel}; cada U mide {rack_u}."
         },
         "servidor": {
           "nombre": "El servidor de rack (cerrado)",
           "corto": "Servidor",
-          "que": "El servidor de 4U del simulador 4, con la tapa puesta. Por dentro lleva lo mismo: la tarjeta, el CPU, la RAM y dos GPUs. Aquí importa lo que pide de la pared.",
+          "que": "El servidor de 4U del simulador 6, con la tapa puesta. Por dentro lleva lo mismo: la tarjeta, el CPU, la RAM y dos GPUs. Aquí importa lo que pide de la pared.",
           "dato": "Con dos tarjetas a escoger: las Max-Q ({gpu_w} cada una, como se armó) o las Server Edition, que eligió el despacho ({gpu_server_w} cada una). El CPU pide {cpu_w}.",
           "ojo": "Con todo a fondo pide **{suma_w} W** con las Server Edition."
         },
@@ -2272,7 +2272,7 @@
           "corto": "PDU A",
           "que": "Una *PDU* es {pdu_que}. Va de pie atrás del rack, con salidas de servidor (C13) y una pantallita con los amperes. La A se enchufa al circuito A.",
           "dato": "En este cuarto: {pdu_modelo}.",
-          "ojo": "La del simulador 4 era otra: {pdu_8841}. Esa pide un circuito de 30 A ({nema_l630}); con circuitos de 20 A va una de 20 A. La clavija te dice qué circuito pide."
+          "ojo": "La del simulador 6 era otra: {pdu_8841}. Esa pide un circuito de 30 A ({nema_l630}); con circuitos de 20 A va una de 20 A. La clavija te dice qué circuito pide."
         },
         "pdu_b": {
           "nombre": "La PDU B (azul)",
@@ -2406,7 +2406,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**El servidor del despacho**, el simulador 6: lo que pasa adentro cuando ya tiene luz. La teoría completa (UPS, aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
+        "texto": "**El servidor del despacho**, el simulador 8: lo que pasa adentro cuando ya tiene luz. La teoría completa (UPS, aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
       },
       "real": {
         "titulo": "La pieza real",
@@ -2719,8 +2719,8 @@
         },
         "intentos": {
           "l630": {
-            "boton": "Prueba la PDU del simulador 4",
-            "resultado": "**No entra.** La AP8841 del simulador 4 trae otra clavija: {pdu_8841}. Las clavijas tienen forma a propósito: {nema_distintas}. La forma te dice qué circuito pide, y este es de {breaker_ab}."
+            "boton": "Prueba la PDU del simulador 6",
+            "resultado": "**No entra.** La AP8841 del simulador 6 trae otra clavija: {pdu_8841}. Las clavijas tienen forma a propósito: {nema_distintas}. La forma te dice qué circuito pide, y este es de {breaker_ab}."
           },
           "c515": {
             "boton": "Sáltate la PDU: un cable 5-15P al contacto A",
@@ -2877,7 +2877,7 @@
     },
     "servidor-despacho": {
       "titulo": "El servidor del despacho",
-      "eyebrow": "Simulador 6 · Sírvelo en la hora pico",
+      "eyebrow": "Simulador 8 · Sírvelo en la hora pico",
       "linea": "Elige con cuántas GPUs atiende el despacho, reparte las preguntas y rómpelo: una GPU que se cae, la memoria recortada, un expediente completo.",
       "resumen": "El servidor de rack con las GPUs de cada opción del despacho, sirviendo a Qwen3 32B en la hora pico: quién escribe, quién espera, la memoria de cada GPU por bloques, el p95 de una simulación aparte y lo que pasa si se cae una GPU.",
       "aria": "El servidor de rack del despacho, abierto y visto desde arriba: sus GPUs paradas en sus ranuras, cada una con un brillo y una etiqueta de lo que está haciendo.",
@@ -2893,7 +2893,7 @@
         "titulo": "Lo que es aproximado",
         "intro": "Este simulador junta piezas de varios lados. Esto es lo que no es exacto, y por qué no cambia lo que enseña:",
         "lista": [
-          "**No es el servidor que cotizó el despacho.** El despacho eligió un Exxact TensorEX de 4U con dos CPUs EPYC; aquí se usan el chasis y la tarjeta madre del simulador 4 para ver dónde van las GPUs. Para lo que mide este simulador (la fila, la memoria y la velocidad) solo cuentan las GPUs.",
+          "**No es el servidor que cotizó el despacho.** El despacho eligió un Exxact TensorEX de 4U con dos CPUs EPYC; aquí se usan el chasis y la tarjeta madre del simulador 6 para ver dónde van las GPUs. Para lo que mide este simulador (la fila, la memoria y la velocidad) solo cuentan las GPUs.",
           "**Las ranuras.** La tarjeta madre trae {madre_x8}. ASUS no publica cuántas tarjetas de dos ranuras caben; el chasis tiene {chasis_ranuras}. Aquí van en las ranuras impares, y las dos tarjetas que se agregan al rack no llevan su cable de corriente en la escena: cómo se alimentan es tema de «El servidor de rack» y de «Enchúfalo».",
           "**Las tarjetas se ven iguales.** La L40S ({l40s_ficha}) y la Server Edition ({server_ficha}) tienen la misma forma que la Max-Q del rack, pero sin turbina: son pasivas y las enfrían los ventiladores del chasis.",
           "**La memoria es la de la herramienta.** vLLM 0.34, si no le dices `--gpu-memory-utilization`, usa {vllm_util_v} de la memoria libre (el KV cache extensible). La herramienta de sizing deja {margen_pct} de margen, y aquí se usa esa: con vLLM real, la reserva sale un poco más grande.",
@@ -3236,7 +3236,7 @@
     },
     "el-cuarto": {
       "titulo": "El cuarto",
-      "eyebrow": "Simulador 7 · Pásale el fin de semana",
+      "eyebrow": "Simulador 9 · Pásale el fin de semana",
       "linea": "Deja el servidor solo de viernes a lunes: se apaga el aire del edificio, se va la luz y alguien de internet busca BMCs. ¿Llega bien al lunes?",
       "resumen": "El cuarto de TI del despacho con el servidor ya conectado a sus dos circuitos de 220 V, y lo que le falta: el UPS con su cable de señal, el aire que no se apaga el fin de semana, el sensor de temperatura y la BMC en su red. Corre el fin de semana y rómpelo.",
       "aria": "El cuarto de TI del despacho: la pared con el tablero y los contactos, dos minisplits arriba, la rejilla del aire del edificio, el rack con el servidor, el UPS en el piso y un sensor al frente del rack, cada uno con una etiqueta de lo que está pasando.",
@@ -3710,7 +3710,7 @@
         "lista": [
           "**El p95 es el de la simulación del caso.** En la clínica cada expediente mide distinto (la mediana de {prompt_tokens}, el p95 de {expediente}), así que su ficha trae su propia simulación; la animación usa siempre la mediana. Con una GPU caída, la ficha solo lo calculó para D.",
           "**Falta la opción E** (cuatro L40S en dos pares con [[tensor-parallel|tensor parallel]]): este simulador no cuenta lo que tarda el cable entre las tarjetas.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4; para la fila y la memoria solo cuentan las GPUs.",
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6; para la fila y la memoria solo cuentan las GPUs.",
           "**Solo resúmenes.** El borrador de la nota de egreso, más largo de escribir, no se anima aparte."
         ]
       },
@@ -3840,7 +3840,7 @@
           "**Las L4 se dibujan como las L40S.** La L4 es de una ranura y de perfil bajo; aquí se ve la misma tarjeta pasiva. Para la fila y la memoria solo cuentan sus números.",
           "**El calor es un solo escalón.** «Al gabinete caliente» baja el reloj de los núcleos a la mitad ({slowdown_v}, nvidia-smi); en la vida real el reloj sube y baja con la temperatura. El reloj de la memoria no cambia.",
           "**La Thor no se arma.** Se descarta con su hecho; su techo es el ancho de banda entre los pesos del modelo grande, sin medir.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
         ]
       },
       "correr": {
@@ -3984,7 +3984,7 @@
         "lista": [
           "**La C no se arma.** Son dos servidores como B, uno de respaldo: lo mismo que B dos veces. Su costo va en las cuentas.",
           "**Las preguntas y las revisiones pesan igual.** La ficha las cuenta juntas, con prompts de {prompt_tokens}; las revisiones de documentos son más largas.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
         ]
       },
       "correr": {
@@ -4106,7 +4106,7 @@
         "lista": [
           "**El p95 con el vecino es el de la simulación del caso**, hecha con D (dos Server Edition): es un modelo de lugares, no vLLM. Con C o E esa simulación no existe y la lectura lo dice.",
           "**La animación del vecino no termina.** El lote real son {vecino_n_golpe} documentos y termina; aquí sigue llegando para que se vea la fila.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
         ]
       },
       "correr": {
@@ -4240,7 +4240,7 @@
           "**La transcripción es una banda de la ficha**, no una medición: la mide el piloto en su primera semana.",
           "**El resumen sale del motor**, con {lote_n} llamadas a la vez por GPU: {lote_h_l40s} en una L40S y {lote_h_se} en una Server Edition. La ficha, con la herramienta de velocidad, da casi lo mismo en la L40S y un poco menos de tiempo en la Server Edition.",
           "**Primero se transcribe todo y después se resume**, como en el plan de la ficha; sin contar la diarización.",
-          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 4."
+          "**No es el servidor del integrador.** Se usan el chasis y la tarjeta madre del simulador 6."
         ]
       },
       "correr": {
@@ -4355,6 +4355,860 @@
           ]
         }
       }
+    },
+    "tu-compu": {
+      "titulo": "Tu compu",
+      "eyebrow": "Simulador 2 · La computadora que ya tienes",
+      "linea": "Mete un modelo en la [[vram|memoria de tu tarjeta de video]], pásale capas a la RAM y mira cuándo deja de valer la pena.",
+      "resumen": "Una computadora de escritorio abierta, con una RTX 2060, una RTX 3060 de 12 GB, una RTX 4090 o una RTX 5090, y «Córrele un modelo»: el modelo, el formato, cuántas capas van a la tarjeta y cuántas a la RAM, la ranura, Windows o Linux, el contexto, -np y la fuente. Ves la memoria, a cuántos tokens por segundo escribe (con las mediciones publicadas de llama.cpp), cuánto tarda en leer el prompt y en cargar, y las fallas de verdad: el offload, el derrame de Windows, el 400 de -np y la fuente chica.",
+      "aria": "Una computadora de escritorio abierta sobre una mesa, con una tarjeta de video, la RAM, la fuente y un monitor; frente al vidrio, las capas del modelo repartidas entre la tarjeta y la RAM.",
+      "cargando": "Abriendo la computadora…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Córrele un modelo",
+        "der": "Lo que pasa adentro",
+        "bajar": "Ver la tabla y los retos ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "mesa": "La mesa",
+        "dentro": "Por dentro",
+        "capas": "Las capas",
+        "gpu": "La tarjeta",
+        "ranuras": "Las ranuras"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verla",
+        "tapas": "El vidrio",
+        "tapas_quitadas": "Quitado",
+        "tapas_puestas": "Puesto",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se pone: la tarjeta de video hacia ti, la fuente hacia atrás."
+      },
+      "grupos": {
+        "compu": "La computadora",
+        "memoria": "Las memorias",
+        "energia": "La energía",
+        "perifericos": "Lo de alrededor"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "hilos": {},
+      "piezas": {
+        "gpu": {
+          "nombre": "La tarjeta de video",
+          "corto": "Tarjeta de video",
+          "que": "**Donde corre el modelo.** Tiene su propio chip (la GPU) y su propia memoria, la [[vram|VRAM]], pegada al chip. Para escribir cada palabra, la GPU lee **todos** los pesos del modelo de esa memoria: por eso lo que manda es cuánta VRAM tiene y qué tan rápido la lee (su [[ancho-de-banda|ancho de banda]]).",
+          "dato": "RTX 2060: {rtx2060_vram}, {rtx2060_bw}. RTX 3060: {rtx3060_vram}, {rtx3060_bw}. RTX 4090: {rtx4090_vram}, {rtx4090_bw}. RTX 5090: {rtx5090_vram}, {rtx5090_bw}.",
+          "ojo": "La 4090 y la 5090 son tarjetas de juego: su licencia no deja usarlas en un centro de datos. En tu casa o tu oficina, sí."
+        },
+        "ram": {
+          "nombre": "La RAM",
+          "corto": "RAM",
+          "que": "**La memoria del procesador.** Es más grande y más barata que la VRAM, pero mucho más lenta de leer: las capas del modelo que no caben en la tarjeta viven aquí, y cada palabra tiene que esperar a que el procesador las lea.",
+          "dato": "Dos módulos, en dos canales: DDR4-3200 da {ddr4_bw}; DDR5-5600, {ddr5_bw}."
+        },
+        "cpu": {
+          "nombre": "El procesador (CPU) con su disipador",
+          "corto": "Procesador",
+          "que": "**El que lee las capas que quedaron en la RAM.** Con el modelo completo en la tarjeta casi no trabaja; con capas en la RAM, cada palabra pasa por él."
+        },
+        "tarjeta": {
+          "nombre": "La tarjeta madre",
+          "corto": "Tarjeta madre",
+          "que": "**Donde se conecta todo.** Tiene las ranuras de la RAM y las [[pcie|ranuras PCIe]] de la tarjeta de video: la de arriba va directo al procesador con 16 carriles (x16); la de abajo, por el chipset, con 4 (x4).",
+          "dato": "Un carril PCIe 3.0 lleva {pcie3_carril}; uno 4.0, {pcie4_carril}; uno 5.0, {pcie5_carril}."
+        },
+        "nvme": {
+          "nombre": "El disco NVMe",
+          "corto": "Disco NVMe",
+          "que": "**Donde vive el archivo del modelo** (un [[gguf|GGUF]]) mientras la computadora está apagada. Al cargarlo, se copia a la memoria.",
+          "dato": "Un NVMe típico lee {nvme_mbs}."
+        },
+        "fuente": {
+          "nombre": "La fuente de poder",
+          "corto": "Fuente",
+          "que": "**La que convierte la corriente de la pared** en la que usan las piezas. NVIDIA dice cuántos watts debe dar para cada tarjeta: es para **toda** la computadora, no solo la tarjeta.",
+          "dato": "RTX 2060: {rtx2060_sistema}. RTX 3060: {rtx3060_sistema}. RTX 4090: {rtx4090_sistema}. RTX 5090: {rtx5090_sistema}."
+        },
+        "gabinete": {
+          "nombre": "El gabinete",
+          "corto": "Gabinete",
+          "que": "La caja, con su lado de vidrio y sus ventiladores: entra aire frío por el frente y sale caliente por atrás. Es de utilería: cualquier torre ATX mediana."
+        },
+        "monitor": {
+          "nombre": "El monitor",
+          "corto": "Monitor",
+          "que": "Donde lees la respuesta. De utilería."
+        },
+        "teclado": {
+          "nombre": "El teclado",
+          "corto": "Teclado",
+          "que": "Donde escribes la pregunta. De utilería."
+        },
+        "mesa": {
+          "nombre": "La mesa",
+          "corto": "Mesa",
+          "que": "De utilería."
+        }
+      },
+      "cables": {
+        "gpu_corriente": {
+          "nombre": "El cable de corriente de la tarjeta",
+          "corto": "Corriente de la GPU",
+          "que": "De la fuente a la tarjeta de video: la ranura sola no le da toda la energía que pide."
+        },
+        "video": {
+          "nombre": "El cable DisplayPort",
+          "corto": "DisplayPort",
+          "que": "De la tarjeta al monitor."
+        }
+      },
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "La tarjeta pide hasta **{suma_w} W** con la RTX 2060; NVIDIA pide una fuente de {rtx2060_sistema} para toda la computadora.",
+        "intro": "Lo que pide la tarjeta con la que arranca el simulador, a toda carga. El resto de la computadora (procesador, RAM, disco, ventiladores) no lo publica nadie para «una computadora cualquiera»: por eso NVIDIA da la potencia de sistema que pide cada tarjeta.",
+        "cierre": "La RTX 3060 pide {rtx3060_tdp} y una fuente de {rtx3060_sistema}; la 4090, {rtx4090_tdp} y {rtx4090_sistema}; la 5090, {rtx5090_tdp} y {rtx5090_sistema}.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "En total",
+        "notas": {},
+        "filas": {
+          "gpu": "La RTX 2060 a toda carga"
+        }
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Mira «Las capas»: frente al vidrio están las capas del modelo, en la tarjeta (verde) o en la RAM (azul)."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que hay sobre la mesa, con la fuente de cada dato (revisadas el 2026-12-03). El gabinete, la mesa, el monitor y el teclado son de utilería.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable y de dónde a dónde va.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "El simulador cuenta con fórmulas sencillas y mediciones publicadas. Esto es lo que no es exacto:",
+        "lista": [
+          "**La velocidad sale de una medición con otro modelo.** llama.cpp mide cada tarjeta con {ref_modelo}. De ahí sale qué tanto aprovecha su memoria (su eficiencia), y esa eficiencia se usa con los otros modelos. Con modelos más grandes casi no cambia; con un 3B la tarjeta pierde más tiempo en lo que no es leer pesos.",
+          "**Cada formato escribe a su paso**: Q8_0 aprovecha mejor su memoria que Q4_K_M; el factor sale de la tabla de llama-quantize con un 8B. La medición de referencia es Q4_0 y se toma como si fuera Q4_K_M.",
+          "**La RTX 2060 está estimada.** En la tabla de llama.cpp está la 2060 SUPER, no la 2060: se usa su eficiencia con la memoria de la 2060, y para leer el prompt, su velocidad escalada por núcleos y reloj. Por eso está el hueco «por medir en tu máquina».",
+          "**El procesador** también sale de una medición: {cpu_equipo}. Otro procesador con la misma RAM puede leerla mejor o peor.",
+          "**Leer el prompt** usa la velocidad medida con {prompt_corto} tokens. Con {prompt_largo} la atención pesa más y es más lento: estos tiempos son un piso.",
+          "**Las capas se reparten parejas**: cada una con la misma parte de los pesos y del KV cache. llama.cpp deja la tabla de entrada en la RAM y la de salida en la GPU; aquí no se separa.",
+          "**El búfer de cálculo** es el de una medición ({bufer}); cambia con el contexto y el tamaño del bloque.",
+          "**El derrame** se cuenta como si cada palabra leyera lo derramado por la ranura a su velocidad máxima: es una cota optimista. Lo real suele ser peor.",
+          "**La fuente**: el simulador no te apaga la computadora. Dice si estás abajo de lo que pide NVIDIA, porque no hay una cifra pública de cuánto pide el resto de una computadora cualquiera.",
+          "**La VRAM es toda tuya** en el simulador: no se resta lo que usa Windows para la pantalla (cambia con el monitor y los programas abiertos). En tu máquina, nvidia-smi te dice cuánto queda."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "**La caja de memoria unificada**, el simulador 3: el 32B que aquí no cabe, en una Mac Studio o una DGX Spark, con toda la memoria en un solo lugar. Cabe y escribe bien… pero mira cuánto tarda en leer."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Córrele un modelo",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Córrele un modelo",
+        "l_equipo": "La tarjeta",
+        "ayuda_equipo": "La RTX 2060 es la tuya: **por medir en tu máquina** (abajo, «Tu máquina»).",
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "Más parámetros, más memoria y más lento.",
+        "l_formato": "El formato",
+        "ayuda_formato": "[[cuantizacion|Cuantizar]]: menos bits por peso. Q4_K_M es el de casi todos.",
+        "l_capas": "Capas en la tarjeta (-ngl)",
+        "ayuda_capas": "El resto se queda en la RAM ([[offload-a-cpu|offload]]).",
+        "l_ram": "La RAM",
+        "ayuda_ram": "Dos módulos en dos canales.",
+        "l_ranura": "La ranura",
+        "ayuda_ranura": "La de arriba (x16) o la de abajo (x4).",
+        "l_so": "El sistema",
+        "ayuda_so": "Qué pasa cuando no cabe.",
+        "l_contexto": "Contexto (-c)",
+        "ayuda_contexto": "Cuántos tokens caben en la conversación.",
+        "l_np": "Lugares a la vez (-np)",
+        "ayuda_np": "llama-server reparte el contexto entre ellos.",
+        "l_fuente": "La fuente",
+        "ayuda_fuente": "Lo que pide NVIDIA para cada tarjeta.",
+        "l_prompt": "La pregunta",
+        "ayuda_prompt": "Una corta o el prompt del despacho.",
+        "equipos": {
+          "rtx-2060": {
+            "corto": "RTX 2060 · la tuya",
+            "nombre": "NVIDIA GeForce RTX 2060 (la tuya, por medir)"
+          },
+          "rtx-3060": {
+            "corto": "RTX 3060 12 GB",
+            "nombre": "NVIDIA GeForce RTX 3060 (12 GB)"
+          },
+          "rtx-4090": {
+            "corto": "RTX 4090",
+            "nombre": "NVIDIA GeForce RTX 4090"
+          },
+          "rtx-5090": {
+            "corto": "RTX 5090",
+            "nombre": "NVIDIA GeForce RTX 5090"
+          }
+        },
+        "modelos": {
+          "l3b": "Llama 3.2 3B",
+          "l8b": "Llama 3.1 8B",
+          "q32b": "Qwen3 32B"
+        },
+        "formatos": {
+          "q4km": "Q4_K_M",
+          "q8": "Q8_0"
+        },
+        "rams": {
+          "ddr4": "DDR4-3200",
+          "ddr5": "DDR5-5600"
+        },
+        "ranuras": {
+          "x16": "x16 (arriba)",
+          "x4": "x4 (abajo)"
+        },
+        "so": {
+          "windows": "Windows",
+          "linux": "Linux"
+        },
+        "prompts": {
+          "corto": "Corta ({prompt_corto} tokens)",
+          "largo": "El despacho ({prompt_largo})"
+        },
+        "preguntar": "Cárgalo y pregúntale",
+        "sin_js": "Sin JavaScript, la tabla de abajo dice lo que corre en cada tarjeta.",
+        "lecturas": "Lo que pasa",
+        "mem_titulo": "La VRAM de la tarjeta",
+        "ram_titulo": "La RAM",
+        "mem": {
+          "pesos": "Pesos",
+          "kv": "KV cache",
+          "bufer": "Búfer",
+          "libre": "Libre",
+          "derrame": "Derramado"
+        },
+        "l": {
+          "tok_s": "Escribe",
+          "ttft": "Lee el prompt",
+          "carga": "Carga",
+          "fuente": "La fuente"
+        },
+        "l_m": {
+          "tok_s": "",
+          "ttft": "el [[ttft|TTFT]]",
+          "carga": "",
+          "fuente": ""
+        },
+        "ficha_titulo": "La ficha",
+        "pantalla": {
+          "titulo": "Tu monitor",
+          "tu": "Tú:",
+          "pregunta": "¿Qué cambia si mi modelo no cabe en la tarjeta de video?",
+          "sin_js": "Aquí se escribe la respuesta, token por token, a la velocidad de tu tarjeta.",
+          "respuesta": "Cuando el modelo no cabe en la tarjeta, las capas que sobran se quedan en la RAM. Cada palabra que escribe tiene que pasar por todas las capas, así que espera a que el procesador lea las suyas, y la RAM es varias veces más lenta que la memoria de la tarjeta. Por eso unas pocas capas fuera ya bajan mucho la velocidad: la cadena va al paso del más lento."
+        },
+        "tabla": {
+          "titulo": "Lo que corre en cada tarjeta",
+          "intro": "Cada modelo en Q4_K_M, con todas sus capas en la tarjeta, un contexto de {contexto_largo} tokens y el prompt del despacho ({prompt_largo} tokens). Si no cabe, con cuántas capas sí arranca y a cuánto escribe así (el resto en DDR4).",
+          "modelo": "Modelo",
+          "pesos": "pesos en Q4_K_M:",
+          "lee": "lee en",
+          "no_cabe": "no cabe",
+          "con_offload": "con {n} de {L} capas:",
+          "nota": "La velocidad sale de las mediciones de llama.cpp con {ref_modelo} (llama-bench: tg128 al escribir, pp512 al leer): de ahí, qué tanto aprovecha cada tarjeta su memoria (su eficiencia: RTX 3060 {ef_rtx_3060}, RTX 4090 {ef_rtx_4090}, RTX 5090 {ef_rtx_5090}). La RTX 2060 está **estimada** con la 2060 SUPER ({ef_rtx_2060}) hasta que la midas."
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "hechos": [
+            "ref_modelo",
+            "rtx2060_bw",
+            "ddr4_bw",
+            "pcie3_carril",
+            "sysmem",
+            "np_dojo",
+            "np_auto",
+            "op_offload",
+            "fuente_opp",
+            "cpu_equipo"
+          ],
+          "bloques": [
+            {
+              "titulo": "Dos memorias: la de la tarjeta y la RAM",
+              "parrafos": [
+                "Tu computadora tiene **dos memorias**. La RAM es la del procesador. La [[vram|VRAM]] está dentro de la tarjeta de video, pegada a su chip. Un modelo de lenguaje es una lista enorme de números (sus [[pesos|pesos]]) y para escribir **cada** palabra hay que leerlos todos.",
+                "Piensa en una biblioteca: la VRAM es el librero junto a tu escritorio y la RAM es la bodega del sótano. Los dos guardan libros; la diferencia es cuánto tardas en ir por ellos. La RTX 2060 lee su VRAM a {rtx2060_bw}; dos módulos DDR4-3200 se leen a {ddr4_bw}."
+              ]
+            },
+            {
+              "titulo": "Capas: el modelo es una fila de pisos",
+              "parrafos": [
+                "El modelo está hecho de **capas** (bloques) en fila: Llama 3.1 8B tiene {capas_l8b}. Cada palabra sube por todas, del primer piso al último. En [[llama-cpp|llama.cpp]], `-ngl` dice cuántos pisos viven en la tarjeta; los demás se quedan en la RAM. A eso se le dice [[offload-a-cpu|offload]].",
+                "Como la palabra pasa por todos los pisos en fila, el tiempo de cada palabra es la suma: lo que tarda la tarjeta en sus pisos más lo que tarda el procesador en los suyos. Es como una cadena de cubetas: va al paso del más lento. En la RTX 2060 con DDR4, el 8B escribe a {offload_todo} tokens por segundo con todo en la tarjeta, a {offload_mitad} con la mitad de sus capas en la RAM, y a {offload_cpu} con todo en el procesador. Con solo {mitad_capas} de {mitad_de} capas en la RAM ya va a la mitad."
+              ]
+            },
+            {
+              "titulo": "Por qué se mide y no se supone",
+              "parrafos": [
+                "La cuenta fácil es: memoria ÷ bytes del modelo = palabras por segundo. Ese es el **techo**: nadie lo alcanza, porque la tarjeta también calcula, espera y sincroniza. Lo que sí se puede hacer es medir con un modelo conocido. llama.cpp tiene una tabla pública: cada quien corre {ref_modelo} en su tarjeta con `llama-bench` y anota cuántos tokens por segundo saca.",
+                "De esa medición sale la **eficiencia** de cada tarjeta: qué parte del techo alcanza de verdad (la RTX 3060, {ef_rtx_3060}; la 4090, {ef_rtx_4090}). El procesador también tiene la suya ({ef_cpu}). El simulador usa esas eficiencias con cada modelo, en vez de un número inventado."
+              ]
+            },
+            {
+              "titulo": "Leer el prompt no es escribir",
+              "parrafos": [
+                "Antes de escribir la primera palabra, el modelo **lee** todo lo que le mandaste: el [[prefill|prefill]]. Leer es distinto de escribir: los tokens del prompt se leen juntos, por bloques, así que ahí lo que manda es cuánto **calcula** la tarjeta, no cuánto lee de memoria. Lo que tarda es el [[ttft|TTFT]], el tiempo hasta la primera palabra.",
+                "Con capas en la RAM pasa algo que casi nadie espera: con bloques de {lote_min} tokens o más, llama.cpp hace las cuentas del prompt **en la tarjeta**, también las de las capas que viven en la RAM ({op_offload_corto}). Para eso, sus pesos tienen que cruzar la ranura, bloque por bloque (eso es cuenta nuestra: ningún documento lo dice con esas palabras). Por eso, con offload, un prompt largo tarda mucho más."
+              ]
+            },
+            {
+              "titulo": "Cuando no cabe: Windows no truena, se arrastra",
+              "parrafos": [
+                "En Linux, si el modelo no cabe en la VRAM, llama.cpp no arranca: «out of memory». En Windows, el driver de NVIDIA hace otra cosa: **derrama** lo que no cabe a la memoria compartida (la RAM, a través de la ranura) y sigue. No hay error. Solo que cada palabra tiene que ir por esa parte a la RAM, por la ranura, y todo se arrastra.",
+                "Desde el driver 546.01 se puede apagar en el Panel de control de NVIDIA («CUDA - Sysmem Fallback Policy» → «Prefer No Sysmem Fallback»). Así, en vez de arrastrarse sin avisar, truena y te enteras."
+              ]
+            },
+            {
+              "titulo": "La ranura x4: un mito a medias",
+              "parrafos": [
+                "Mucha gente cree que una tarjeta en la ranura x4 corre más lento. Para escribir, **casi no cambia nada**: con el modelo completo en la VRAM, por la ranura solo pasa la pregunta y salen las palabras, que son poquitos bytes. Donde sí pesa es al **cargar** el modelo (el archivo entra a la tarjeta por la ranura) y, con offload, al **leer el prompt**, porque los pesos de la RAM cruzan la ranura en cada bloque.",
+                "Cada carril PCIe 3.0 lleva {pcie3_carril}: la ranura x16 tiene 16 carriles y la x4, cuatro."
+              ]
+            },
+            {
+              "titulo": "-np: más lugares, menos contexto",
+              "parrafos": [
+                "`llama-server` puede atender varias conversaciones a la vez: `-np 4` son cuatro lugares. La trampa: el contexto (`-c`) **se reparte** entre los lugares. Con `-c` de {contexto_largo} y `-np` 4, cada conversación tiene {np_lugar} tokens. Las preguntas cortas siguen bien; el prompt del despacho ({prompt_largo} tokens) ya no cabe y el servidor contesta **HTTP 400**. Lo probamos en el Dojo.",
+                "Para tener 4 lugares con {prompt_largo} tokens cada uno, el contexto tiene que ser 4 veces más grande, y el [[kv-cache|KV cache]] ocupa 4 veces más memoria. Ojo: desde noviembre de 2025, si no pones `-np`, llama-server abre 4 lugares **con el KV unificado**, y cualquiera puede usar todo el contexto. El 400 sale cuando fijas `-np` a mano, como en el Dojo."
+              ]
+            },
+            {
+              "titulo": "La fuente de poder",
+              "parrafos": [
+                "NVIDIA publica cuántos watts debe dar la fuente para cada tarjeta: para la RTX 5090, {rtx5090_sistema}; para la 4090, {rtx4090_sistema}. Es para toda la computadora. Con una fuente más chica, la computadora puede prender y correr, pero la tarjeta tiene picos de consumo muy cortos, y una fuente sin margen se protege apagándose de golpe: según Corsair, la protección de sobrecarga corta entre el {fuente_opp}."
+              ]
+            }
+          ]
+        },
+        "mio": {
+          "titulo": "Tu máquina: por medir",
+          "chip": "por medir en tu máquina",
+          "chip_medido": "medido en tu máquina",
+          "parrafos": [
+            "La RTX 2060 del simulador es **la tuya**, pero todavía está estimada con la 2060 SUPER de la tabla de llama.cpp. Además hay dos 2060 que se parecen mucho: la de escritorio y la de laptop ({rtx2060_laptop}). Hay una de 12 GB también ({rtx2060_12gb}).",
+            "Cuando corras esto en tu máquina (Windows, con llama.cpp para CUDA), el simulador usa **tus** números y dice «medido en tu máquina»:"
+          ],
+          "comandos": [
+            "nvidia-smi --query-gpu=name,memory.total,power.limit,pcie.link.gen.max,pcie.link.width.max --format=csv",
+            "llama-bench -m llama-2-7b.Q4_0.gguf -ngl 99 -p 512 -n 128",
+            "llama-bench -m Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf -ngl 33,24,16,8,0 -p 512 -n 128"
+          ],
+          "despues": [
+            "El primero dice cuál 2060 es y cuánta VRAM tiene. El segundo es la prueba de la tabla de llama.cpp: anota **tg128** y **pp512** en `content/banco/mi-compu.json`. El tercero es el offload de verdad, para compararlo con la tabla de arriba."
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber qué puedes correr en tu compu y cuándo ya no vale la pena, aquí hay seis metas.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "cabe": {
+              "titulo": "Todo en la VRAM",
+              "como": "Mete Llama 3.1 8B en Q4_K_M **completo** en la tarjeta y pregúntale. ¿En cuál cabe con su KV cache?"
+            },
+            "mitad": {
+              "titulo": "La mitad con poquitas",
+              "como": "Pasa capas a la RAM hasta que escriba a la mitad o menos de lo que escribía con todo en la tarjeta. ¿Cuántas capas fueron?"
+            },
+            "derrame": {
+              "titulo": "No truena, se arrastra",
+              "como": "En Windows, mete un modelo que no cabe, con todas sus capas en la tarjeta. Luego prueba lo mismo en Linux."
+            },
+            "np": {
+              "titulo": "El 400",
+              "como": "Con `-np` 4, mándale el prompt del despacho."
+            },
+            "x4": {
+              "titulo": "La ranura x4",
+              "como": "Con el modelo completo en la tarjeta, pregúntale con la tarjeta arriba (x16) y abajo (x4). ¿Qué cambió y qué no?"
+            },
+            "fuente": {
+              "titulo": "Fuera de lo probado",
+              "como": "Ponle a la RTX 5090 la fuente que NVIDIA pide para la 4090 y pregúntale."
+            }
+          },
+          "pregunta": {
+            "titulo": "Una pregunta para otro caso",
+            "texto": "Un amigo tiene una RTX 3060 de 12 GB y quiere correr Qwen3 32B para su despacho. «Le pongo 64 GB de RAM y listo, ¿no?» ¿Qué le dices?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Con 64 GB de RAM **cabe**, pero solo una parte de las capas entra en la tarjeta y el resto se lee de la RAM en cada palabra: mira la tabla de arriba. Con la mitad o más de las capas fuera, escribe al paso del procesador, y leer el prompt del despacho tarda mucho más porque los pesos de la RAM cruzan la ranura en cada bloque.",
+              "Para un 32B la salida no es más RAM, sino más memoria rápida en un solo lugar: una tarjeta más grande, o una caja de memoria unificada (el simulador 3)."
+            ]
+          }
+        },
+        "vivo": {
+          "capas_v": "{n} de {L} en la tarjeta · {ram} en la RAM",
+          "ram_v": "{usado} de {total}",
+          "cabe": "**Cabe en la tarjeta.** Usa {usado} de {total}; quedan {libre}.",
+          "derrama": "**No cabe: Windows derrama {derrame}** a la memoria compartida. No da error: se arrastra.",
+          "no_arranca": {
+            "vram": "**No cabe en la tarjeta**: faltan {falta}. En Linux, llama.cpp no arranca. Pasa capas a la RAM.",
+            "ram": "**No cabe ni en la RAM**: {ram} de {ram_total}.",
+            "unificada": "**No cabe.**"
+          },
+          "chip": {
+            "publicada": "medido",
+            "estimada": "estimado",
+            "tuya": "en tu máquina"
+          },
+          "fuente_tok": {
+            "publicada": "con la eficiencia que midió llama.cpp en esta tarjeta ({ef})",
+            "estimada": "con la eficiencia de la 2060 SUPER ({ef}): por medir en tu máquina",
+            "tuya": "con tu propia medición ({ef})"
+          },
+          "contra_todo": "con todo en la tarjeta serían {todo}: va al {pct} %",
+          "sin_correr": "no arranca",
+          "ttft_m": "{tokens} tokens a {pp} tokens/s",
+          "ttft_copia": "{tokens} tokens; {copia} se van en copiar por la ranura los pesos de la RAM",
+          "http400": "cada lugar tiene {lugar} tokens: no cabe",
+          "carga_m": "la primera vez; ya en la RAM, {cache} (manda {limita})",
+          "carga_u": "del disco a la memoria",
+          "limita": {
+            "disco": "el disco",
+            "ranura": "la ranura"
+          },
+          "fuente_ok": "NVIDIA pide {pide} W: alcanza",
+          "fuente_poca": "NVIDIA pide {pide} W: estás abajo de lo que probó",
+          "preguntar": "Cárgalo y pregúntale",
+          "otra_vez": "Pregúntale otra vez",
+          "inicio": "Elige la tarjeta y el modelo, y oprime «Cárgalo y pregúntale».",
+          "estado_error": "no arranca",
+          "error": {
+            "vram": "llama.cpp se detiene al cargar: **out of memory**. Faltan {falta} en la tarjeta. Pasa capas a la RAM con el control de capas, usa un formato más chico o menos contexto.",
+            "ram": "No hay memoria ni en la RAM para lo que quedó fuera de la tarjeta.",
+            "unificada": "No cabe.",
+            "np": "**HTTP 400** · `exceed_context_size_error`. Con `-c` {contexto} y `-np` {np}, cada lugar tiene {lugar} tokens, y tu prompt trae {tokens}. Las preguntas cortas pasan; esta no. Arreglo: `-np 1`, o un contexto {np} veces más grande (y {np} veces la memoria del KV cache).",
+            "contexto": "**HTTP 400** · `exceed_context_size_error`. Tu prompt trae {tokens} tokens y el contexto (`-c`) es de {contexto}: no cabe ni con un solo lugar. Súbele al contexto (y mira cuánta memoria pide el KV cache)."
+          },
+          "cargando": "Copiando {gb} de pesos del disco a la memoria: {s}.",
+          "leyendo": "Leyendo tu prompt de {tokens} tokens: {s}.",
+          "adelantar": "Adelantar ×10",
+          "estado_carga": "cargando · faltan {s}",
+          "estado_lee": "leyendo el prompt · faltan {s}",
+          "estado_escribe": "{n} tokens · {tok_s} tokens/s",
+          "estado_fin": "{n} tokens en {s} s, después de leer en {ttft}",
+          "basura": "",
+          "escena": {
+            "gpu": "{n} capas en la VRAM",
+            "gpu_derrame": "{n} capas · {d} derramadas",
+            "ram": "{n} capas en la RAM",
+            "ranura": {
+              "x16": "PCIe x16 · {gbs} GB/s",
+              "x4": "PCIe x4 · {gbs} GB/s"
+            }
+          }
+        }
+      }
+    },
+    "memoria-unificada": {
+      "titulo": "La caja de memoria unificada",
+      "eyebrow": "Simulador 3 · Mucha memoria en una caja chica",
+      "linea": "El 32B del despacho cabe en una caja de escritorio y escribe bien. La pregunta es otra: ¿cuánto tarda en **leer**?",
+      "resumen": "Una Mac mini, una Mac Studio (con M4 Max, M5 Max o M5 Ultra) y una DGX Spark sobre la mesa, y «Córrele un modelo»: el modelo (del 8B al 70B), el formato (Q4_K_M, Q8_0 o Q2_K), el contexto y la pregunta (una corta o el prompt de 6,000 tokens del despacho). Ves la columna de memoria, si cabe, a cuántos tokens por segundo escribe y cuánto tarda en leer el prompt, con las mediciones publicadas de llama.cpp.",
+      "aria": "Una Mac mini, una Mac Studio y una DGX Spark sobre una mesa, con un monitor y un teclado; sobre la caja elegida, una columna con su memoria llena con el modelo.",
+      "cargando": "Poniendo las cajas sobre la mesa…",
+      "toca": "Toca una caja para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una caja · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Córrele un modelo",
+        "der": "Lo que pasa adentro",
+        "bajar": "Ver la tabla y los retos ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "mesa": "La mesa",
+        "cajas": "Las cajas",
+        "columna": "La memoria"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verla",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Separar",
+        "despiece_ayuda": "Cada caja se levanta de la mesa."
+      },
+      "grupos": {
+        "cajas": "Las cajas",
+        "perifericos": "Lo de alrededor"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "hilos": {},
+      "piezas": {
+        "mini": {
+          "nombre": "Mac mini con M5 Pro",
+          "corto": "Mac mini",
+          "que": "**La más chica.** Un chip M5 Pro con su memoria unificada: el procesador y la GPU leen de la misma memoria.",
+          "dato": "{mini_mem}, {mini_bw}."
+        },
+        "studio": {
+          "nombre": "Mac Studio",
+          "corto": "Mac Studio",
+          "que": "**La misma caja con un chip más grande**: M5 Max o M5 Ultra (dos M5 Max unidos), y antes M4 Max. Más memoria, más ancho de banda y más núcleos de GPU.",
+          "dato": "M5 Max: {m5max_mem}, {m5max_bw}. M5 Ultra: {m5ultra_mem}, {m5ultra_bw}. M4 Max: {m4max_mem}, {m4max_bw}."
+        },
+        "spark": {
+          "nombre": "NVIDIA DGX Spark",
+          "corto": "DGX Spark",
+          "que": "**La de NVIDIA**: el chip GB10 (Grace Blackwell), con su memoria unificada de LPDDR5x. Corre CUDA como una tarjeta de NVIDIA.",
+          "dato": "{spark_mem}, {spark_bw}."
+        },
+        "monitor": {
+          "nombre": "El monitor",
+          "corto": "Monitor",
+          "que": "Donde lees la respuesta. De utilería."
+        },
+        "teclado": {
+          "nombre": "El teclado",
+          "corto": "Teclado",
+          "que": "Donde escribes la pregunta. De utilería."
+        },
+        "mesa": {
+          "nombre": "La mesa",
+          "corto": "Mesa",
+          "que": "De utilería."
+        }
+      },
+      "cables": {},
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Una Mac Studio pide a lo más **{suma_w} W** de la pared: lo de un foco y medio de los viejos.",
+        "intro": "Lo que dice la ficha de Apple como potencia máxima continua del Mac Studio. Toda la caja, no solo el chip.",
+        "cierre": "La Mac mini pide a lo más {mini_w}; la DGX Spark trae una fuente de {spark_w}. Comparadas con una sola RTX 5090 ({rtx5090_tdp_u} solo la tarjeta), son cajas tranquilas.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "En total",
+        "notas": {},
+        "filas": {
+          "studio": "La Mac Studio a lo más"
+        }
+      },
+      "frases": {
+        "inicio": "**Toca una caja** o elígela en la lista. Mira «La memoria»: sobre la caja que corre el modelo, una columna muestra cuánto ocupa."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que hay sobre la mesa, con la fuente de cada dato (revisadas el 2026-12-03). El tamaño y el lugar de cada caja son aproximados; la mesa, el monitor y el teclado son de utilería.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Aquí no hay cables que importen: todo pasa adentro de cada caja.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "El simulador cuenta con fórmulas sencillas y mediciones publicadas. Esto es lo que no es exacto:",
+        "lista": [
+          "**La velocidad sale de una medición con otro modelo.** llama.cpp mide cada chip con {ref_modelo}; de ahí sale qué tanto aprovecha su memoria, y eso se usa con los otros modelos.",
+          "**Leer el prompt** se escala por el tamaño del modelo desde la medición con {prompt_corto} tokens. Con {prompt_largo} tokens la atención pesa más y es más lento: los tiempos de lectura son un piso.",
+          "**Cada formato escribe a su paso**, no solo por lo que pesa: el factor sale de la tabla de llama-quantize con un 8B (Q2_K escribe {q2_mas} más rápido que Q4_K_M aunque pesa {q2_menos} menos; Q8_0 aprovecha mejor su memoria). La medición de referencia es Q4_0 y se toma como si fuera Q4_K_M.",
+          "**Lo que se queda el sistema** en las Mac sale del límite que macOS le pone a la GPU; en la DGX Spark no se resta nada porque NVIDIA no publica cuánto usa su sistema.",
+          "**La DGX Spark** está medida con otro modelo en su propia página de llama.cpp; se pasa a {ref_modelo} con la misma regla.",
+          "**La M4 Max** se midió con una versión de llama.cpp de 2023; las M5, con una de 2026. Con la misma versión, la M4 Max saldría algo mejor."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "**Hazle una pregunta**, el simulador 4: el mismo 32B, ahora en un servidor con tres GPUs de centro de datos, con muchas personas preguntando a la vez."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Córrele un modelo",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Córrele un modelo",
+        "l_equipo": "La caja",
+        "ayuda_equipo": "La Mac Studio con M4 Max es la generación anterior: Apple ya no la vende.",
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "Qwen3 32B es el del despacho.",
+        "l_formato": "El formato",
+        "ayuda_formato": "Q2_K pesa menos… y no sirve.",
+        "l_contexto": "Contexto",
+        "ayuda_contexto": "Cuántos tokens caben en la conversación.",
+        "l_prompt": "La pregunta",
+        "ayuda_prompt": "Una corta o el prompt del despacho.",
+        "equipos": {
+          "mini": {
+            "corto": "Mac mini · M5 Pro",
+            "nombre": "Apple Mac mini con M5 Pro (64 GB)"
+          },
+          "m4max": {
+            "corto": "Mac Studio · M4 Max",
+            "nombre": "Apple Mac Studio con M4 Max (128 GB, la generación anterior)"
+          },
+          "m5max": {
+            "corto": "Mac Studio · M5 Max",
+            "nombre": "Apple Mac Studio con M5 Max (128 GB)"
+          },
+          "m5ultra": {
+            "corto": "Mac Studio · M5 Ultra",
+            "nombre": "Apple Mac Studio con M5 Ultra (256 GB)"
+          },
+          "spark": {
+            "corto": "DGX Spark",
+            "nombre": "NVIDIA DGX Spark (128 GB)"
+          }
+        },
+        "modelos": {
+          "l8b": "Llama 3.1 8B",
+          "q32b": "Qwen3 32B",
+          "l70b": "Llama 3.1 70B"
+        },
+        "formatos": {
+          "q4km": "Q4_K_M",
+          "q8": "Q8_0",
+          "q2k": "Q2_K"
+        },
+        "prompts": {
+          "corto": "Corta ({prompt_corto} tokens)",
+          "largo": "El despacho ({prompt_largo})"
+        },
+        "preguntar": "Cárgalo y pregúntale",
+        "sin_js": "Sin JavaScript, la tabla de abajo dice lo que corre en cada caja.",
+        "lecturas": "Lo que pasa",
+        "mem_titulo_u": "La memoria unificada",
+        "mem": {
+          "reservado": "Lo del sistema",
+          "pesos": "Pesos",
+          "kv": "KV cache",
+          "libre": "Libre"
+        },
+        "l": {
+          "tok_s": "Escribe",
+          "ttft": "Lee el prompt",
+          "carga": "Carga",
+          "pesos": "Pesos"
+        },
+        "l_m": {
+          "tok_s": "",
+          "ttft": "el [[ttft|TTFT]]",
+          "carga": "del disco a la memoria",
+          "pesos": "en el formato que elegiste"
+        },
+        "ficha_titulo": "La ficha",
+        "pantalla": {
+          "titulo": "Tu monitor",
+          "tu": "Tú:",
+          "pregunta": "Resume este expediente y dime qué falta para presentarlo.",
+          "sin_js": "Aquí se escribe la respuesta, token por token, a la velocidad de la caja que elijas.",
+          "respuesta": "El expediente trae el contrato, las dos facturas y la carta del cliente, pero le falta el poder notarial firmado y la constancia de situación fiscal actualizada. También conviene anexar el acuse de la última notificación, porque el plazo se cuenta desde esa fecha. Con esos tres documentos queda listo para presentarse."
+        },
+        "tabla": {
+          "titulo": "Lo que corre en cada caja",
+          "intro": "Cada modelo en Q4_K_M, con un contexto de {contexto_largo} tokens y el prompt del despacho ({prompt_largo} tokens): a cuánto escribe y cuánto tarda en leer.",
+          "modelo": "Modelo",
+          "pesos": "pesos en Q4_K_M:",
+          "lee": "lee en",
+          "no_cabe": "no cabe",
+          "con_offload": "",
+          "nota": "La velocidad sale de las mediciones de llama.cpp con {ref_modelo} (llama-bench: tg128 al escribir, pp512 al leer). Escribir depende de la memoria: la M5 Ultra aprovecha el {ef_m5ultra} de la suya. Leer depende del cálculo, y ahí las cajas se separan mucho más que al escribir."
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "hechos": [
+            "ref_modelo",
+            "m5ultra_pp",
+            "m4max_pp",
+            "dojo_q2",
+            "dojo_vel",
+            "q2k_tg",
+            "mac_limite"
+          ],
+          "bloques": [
+            {
+              "titulo": "Una sola memoria para todos",
+              "parrafos": [
+                "En una computadora con tarjeta de video hay dos memorias: la RAM y la [[vram|VRAM]]. En estas cajas hay **una sola**, la [[memoria-unificada|memoria unificada]], y la comparten el procesador, la GPU y el sistema. Es como una cocina con una sola mesa grande: nadie tiene que pasarle platos a nadie.",
+                "Lo bueno: el modelo puede usar casi toda esa memoria, y hay cajas con mucha. El 32B del despacho en Q4_K_M pesa {pesos_q32b_q4km}: no cabe en ninguna tarjeta de juego de 24 GB con su KV cache, pero cabe sin problema en una Mac Studio. La Jetson ya te enseñó la otra cara: el sistema también está sobre esa mesa (en macOS, la GPU puede usar el {mac_limite} de la memoria si no se le cambia)."
+              ]
+            },
+            {
+              "titulo": "Escribir: la memoria manda",
+              "parrafos": [
+                "Para escribir cada palabra se leen todos los pesos. Por eso la velocidad al escribir depende del [[ancho-de-banda|ancho de banda]] de la memoria, y aquí las Mac son buenas: la M5 Ultra lee a {m5ultra_bw}, más que una RTX 4090. Con el 32B escribe a {tok32_m5ultra} tokens por segundo; la M4 Max, a {tok32_m4max}; la DGX Spark, a {tok32_spark}.",
+                "Por eso el plan dijo que «mucha memoria y poco ancho de banda» era falso para la Mac. Lo que le falta es otra cosa."
+              ]
+            },
+            {
+              "titulo": "Leer: el cálculo manda",
+              "parrafos": [
+                "Antes de escribir, el modelo **lee** el prompt: el [[prefill|prefill]]. Ahí no importa tanto la memoria sino cuántas cuentas por segundo hace la GPU, porque los tokens se leen juntos y cada uno pide unas 2 operaciones por cada parámetro del modelo.",
+                "Ahí las cajas se separan. Con el prompt del despacho ({prompt_largo} tokens) y el 32B: la M5 Ultra tarda {ttft32_m5ultra} en empezar a contestar; la M4 Max, {ttft32_m4max}; la DGX Spark, {ttft32_spark}; la Mac mini, {ttft32_mini}. **Cabe y escribe bien, pero tarda en leer**: en una Mac de la generación anterior, el abogado espera medio minuto antes de ver la primera palabra. Los M5 traen aceleradores nuevos en la GPU, y llama.cpp los aprovecha: compara la M4 Max con la M5 Max."
+              ]
+            },
+            {
+              "titulo": "Q2: menos memoria, respuestas que no sirven",
+              "parrafos": [
+                "Si el modelo no cabe, la tentación es cuantizar más: Q2_K pesa {q2_menos} menos que Q4_K_M. Pero en el Dojo lo medimos con el mismo modelo en tres formatos: Q8_0 y Q4_K_M sacaron el examen completo; **Q2_K sacó {dojo_q2}**, y escribió a la misma velocidad que Q4_K_M ({dojo_vel}). En la tabla de llama.cpp, con un 8B, Q2_K escribe solo {q2_mas} más rápido: desempacar sus bloques cuesta. Pesar menos no sirve si lo que escribe es basura.",
+                "La salida honesta es otra caja con más memoria, o un modelo más chico en un buen formato."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si te preguntas si una Mac o una DGX Spark le sirven al despacho, aquí hay cuatro metas y una pregunta.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "cabe32": {
+              "titulo": "El 32B del despacho en una caja",
+              "como": "Mete Qwen3 32B en Q4_K_M en cualquier caja y pregúntale."
+            },
+            "tarda": {
+              "titulo": "Cabe, pero tarda en leer",
+              "como": "Dale el prompt del despacho ({prompt_largo} tokens) al 32B. Compara la M5 Ultra con la M4 Max."
+            },
+            "q2": {
+              "titulo": "Q2 no es la salida",
+              "como": "Córrelo en Q2_K y lee lo que contesta."
+            },
+            "no_cabe": {
+              "titulo": "El 70B en la Mac mini",
+              "como": "Trata de meter Llama 3.1 70B en Q8_0 en la Mac mini."
+            }
+          },
+          "pregunta": {
+            "titulo": "Una pregunta para otro caso",
+            "texto": "El despacho tiene 18 personas y en la hora pico llegan preguntas cada pocos segundos. ¿Les sirve una Mac Studio con M5 Ultra en vez del servidor?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Para una persona, sí: cabe, escribe rápido y lee el prompt en {ttft32_m5ultra}. Para 18, el problema es la fila: mientras lee el prompt de uno, los demás esperan. Con varias preguntas a la vez, el cálculo se reparte y cada lectura tarda más.",
+              "Eso es lo que muestra «Hazle una pregunta» (el simulador 4): con un servidor de tres GPUs, el reparto y la fila importan tanto como la máquina."
+            ]
+          }
+        },
+        "vivo": {
+          "capas_v": "",
+          "ram_v": "",
+          "cabe": "**Cabe.** Usa {usado} de los {total} que puede usar la GPU; quedan {libre}.",
+          "derrama": "",
+          "no_arranca": {
+            "vram": "",
+            "ram": "",
+            "unificada": "**No cabe**: pediría {usado} de los {total} que puede usar la GPU; faltan {falta}."
+          },
+          "chip": {
+            "publicada": "medido",
+            "estimada": "estimado",
+            "tuya": "medido"
+          },
+          "fuente_tok": {
+            "publicada": "con la eficiencia que midió llama.cpp en este chip ({ef})",
+            "estimada": "estimado ({ef})",
+            "tuya": "tu medición ({ef})"
+          },
+          "contra_todo": "",
+          "sin_correr": "no cabe",
+          "ttft_m": "{tokens} tokens a {pp} tokens/s",
+          "ttft_copia": "",
+          "http400": "",
+          "carga_m": "",
+          "carga_u": "del disco a la memoria",
+          "limita": {
+            "disco": "el disco",
+            "ranura": "la ranura"
+          },
+          "fuente_ok": "",
+          "fuente_poca": "",
+          "preguntar": "Cárgalo y pregúntale",
+          "otra_vez": "Pregúntale otra vez",
+          "inicio": "Elige la caja y el modelo, y oprime «Cárgalo y pregúntale».",
+          "estado_error": "sin memoria",
+          "error": {
+            "vram": "",
+            "ram": "",
+            "unificada": "No hay lugar: faltan {falta}. En una Mac, el sistema empieza a usar la swap del disco y todo se arrastra, o el programa se detiene. Prueba un formato más chico, un modelo más chico o una caja más grande.",
+            "np": "",
+            "contexto": "El prompt trae {tokens} tokens y el contexto es de {contexto}: no cabe. Súbele al contexto."
+          },
+          "cargando": "Copiando {gb} de pesos del disco a la memoria: {s}.",
+          "leyendo": "Leyendo tu prompt de {tokens} tokens: {s}.",
+          "adelantar": "Adelantar ×10",
+          "estado_carga": "cargando · faltan {s}",
+          "estado_lee": "leyendo el prompt · faltan {s}",
+          "estado_escribe": "{n} tokens · {tok_s} tokens/s",
+          "estado_fin": "{n} tokens en {s} s, después de leer en {ttft}",
+          "basura": "Ojo: en el Dojo, Q2_K sacó {dojo_q2} en el examen. Una respuesta así de bien escrita, en Q2_K, sería otra cosa.",
+          "escena": {
+            "columna": "{usado} de {total}",
+            "leer": "lee en {s}"
+          }
+        }
+      }
     }
   },
   "casos": {
@@ -4405,7 +5259,7 @@
     "como": {
       "titulo": "Cómo están hechos",
       "parrafos": [
-        "Los seis van sobre **el mismo servidor**: el de rack del simulador 4, con las GPUs de cada opción de su caso. Y sobre **el mismo motor**: el paso de vLLM del Dojo, portado. Cada caso es un archivo de datos que solo nombra hechos de su ficha de [IA Privada](https://ia.trueml.app/casos/); ningún número se escribe a mano.",
+        "Los seis van sobre **el mismo servidor**: el de rack del simulador 6, con las GPUs de cada opción de su caso. Y sobre **el mismo motor**: el paso de vLLM del Dojo, portado. Cada caso es un archivo de datos que solo nombra hechos de su ficha de [IA Privada](https://ia.trueml.app/casos/); ningún número se escribe a mano.",
         "Cada uno termina con las mismas tres preguntas. Casi siempre la respuesta es la misma: una API sale más barata, y el servidor propio se compra por la privacidad. La excepción enseña tanto como la regla."
       ]
     },

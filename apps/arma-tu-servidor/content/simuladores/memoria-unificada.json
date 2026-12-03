@@ -1,0 +1,9 @@
+{
+  "nota": "Simulador 3, gratis: «La caja de memoria unificada». Un equipo en 3D (las cajas sobre la mesa) y «Córrele un modelo» con el mismo motor que «Tu compu», sin offload. Los números con fuente están en content/equipos/memoria-unificada.json; los textos, en simuladores.memoria-unificada. La Jetson (simulador 1) ya cubre «8 GB no son 8 GB» y la microSD: aquí se enlaza.",
+  "id": "memoria-unificada",
+  "num": 3,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "memoria-unificada",
+  "sin_armado": true
+}

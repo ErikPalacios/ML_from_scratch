@@ -6,7 +6,8 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto } from './datos.mjs';
+import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja } from './datos.mjs';
+import * as CJ from '../motor/caja.mjs';
 import * as CU from '../motor/cuarto.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
@@ -463,8 +464,8 @@ console.log('«Los 6 casos»: cada caso contra los números de su ficha');
   const MOTOR = { nuevoEstado, paso, azar };
   const datosDe = (id) => { const sim = simuladores.find((x) => x.id === id); return { sim, F: fichas[sim.ficha], D: datosServir(sim, datos, fichas[sim.ficha], { estatico, p95, REPARTOS, motor: MOTOR }, casos.hechos) }; };
   const n = (F, ref) => numeroRef(F, ref, 'prueba');
-  // el índice: cada caso apunta a un simulador que existe, y el despacho es el simulador 6
-  ok(casos.orden.length === 6 && casos.orden.every((c) => simuladores.some((s) => s.id === c.sim) && fichas[c.id]) && casos.orden[0].sim === 'servidor-despacho', 'los 6 casos tienen su simulador y su ficha (el despacho es el simulador 6)');
+  // el índice: cada caso apunta a un simulador que existe, y el despacho es el simulador 8
+  ok(casos.orden.length === 6 && casos.orden.every((c) => simuladores.some((s) => s.id === c.sim) && fichas[c.id]) && casos.orden[0].sim === 'servidor-despacho', 'los 6 casos tienen su simulador y su ficha (el despacho es el simulador 8)');
   ok(simuladores.filter((s) => s.caso).every((s) => s.equipo === 'rack' && s.escena === 'despacho' && s.sin_armado), 'los cinco casos nuevos van sobre el mismo chasis (el rack) y la misma escena');
   // los hechos comunes: con fuente y la fecha de la revisión
   ok(casos.hechos.filter((h) => h.id !== 'horas_mes').every((h) => /^https:/.test(h.fuente || '')) && casos.hechos.filter((h) => /^(renta|colocation)/.test(h.id) && h.id !== 'renta_mx').every((h) => /2026-12-03/.test(h.nota)), 'los precios de renta y de colocation tienen fuente y la fecha de la revisión (2026-12-03)');
@@ -523,6 +524,53 @@ console.log('«Los 6 casos»: cada caso contra los números de su ficha');
     ok(cerca(mes / U, 3101 / 60, 0.01), `clínica, D: ${f(mes, 0)} US$ al mes entre ${U} médicos = ${f(mes / U, 2)} por médico`);
     const H = Object.fromEntries(casos.hechos.map((h) => [h.id, h]));
     ok(cerca(D.opciones.D.copias * numeroDe(H.horas_mes) * numeroDe(H.renta_server), 2 * 730 * 3.36312, 1e-6), 'rentar dos Server Edition en AWS todo el mes: tarjetas × 730 h × la renta por hora'); }
+}
+
+console.log('«Tu compu» y «La caja de memoria unificada» (motor/caja.mjs contra los hechos de su equipo)');
+{
+  const D = datosCaja(equipos['tu-compu'], datos.gpus, null), U = datosCaja(equipos['memoria-unificada'], datos.gpus, null);
+  const H = Object.fromEntries(equipos['tu-compu'].hechos.map((h) => [h.id, h]));
+  const nH = (id) => numeroDe(H[id]);
+  const e = (o) => ({ ...D.inicial, ...o });
+  const vel = (o) => CJ.correr(D, e(o)).escribir;
+  // 1. cada máquina escribe por debajo de su techo con el modelo de referencia (eficiencia < 1), y la 2060 sale de la SUPER
+  for (const [id, x] of [...Object.entries(D.equipos), ...Object.entries(U.equipos)]) { const bw = x.unificada ? x.mem_bw : x.vram_bw, ef = CJ.eficiencia(x.tg, bw, D.ref.gb); ok(ef > 0 && ef < 1, `${id}: ${f(x.tg, 2)} tokens/s con ${f(D.ref.gb, 2)} GB y ${bw} GB/s = ${Math.round(100 * ef)} % del techo`); }
+  ok(cerca(D.equipos['rtx-2060'].tg, nH('s2060_tg') * nH('rtx2060_bw') / nH('s2060_bw'), 1e-9) && !D.equipos['rtx-2060'].medido, `la RTX 2060 se estima con la 2060 SUPER: ${f(D.equipos['rtx-2060'].tg, 2)} tokens/s (60.04 × 336 ÷ 448)`);
+  ok(cerca(D.ref.gb, 3.56 * 1.073741824, 1e-9) && D.ref.params === 6.74, 'el modelo de referencia: 3.56 GiB y 6.74 B, de la fila de llama-bench');
+  ok(D.formatos.q8.k > 1 && U.formatos.q2k.k < 1, `cada formato a su paso (README de llama-quantize): Q8_0 aprovecha ${f(D.formatos.q8.k, 2)}×, Q2_K ${f(U.formatos.q2k.k, 2)}× lo de Q4_K_M`);
+  // 2. el 8B en Q4_K_M cabe completo en la 2060 con 4,096 de contexto y no con 8,192
+  ok(CJ.correr(D, e({ contexto: 4096 })).arranca.ok && !CJ.correr(D, e({ contexto: 8192, so: 'linux' })).arranca.ok, 'Llama 3.1 8B Q4_K_M completo en la RTX 2060: cabe con 4,096 de contexto, no con 8,192 (meta «Todo en la VRAM»)');
+  // 3. el offload: menos capas en la tarjeta, más lento; la cadena va al paso del más lento
+  const L = D.modelos.l8b.capas, serie = [L, 24, L / 2, 8, 0].map((n) => vel({ capas: n }).tok_s);
+  ok(serie.every((v, i) => i === 0 || v < serie[i - 1]), `offload del 8B en la 2060 con DDR4: ${serie.map((v) => f(v, 1)).join(' → ')} tokens/s`);
+  const md = CJ.mitad(D, e({}));
+  ok(md && md.capas_ram < L / 2, `con ${md.capas_ram} de ${L} capas en la RAM ya va a la mitad (meta «La mitad con poquitas»)`);
+  ok(vel({ capas: L / 2, ram: 'ddr5' }).tok_s > vel({ capas: L / 2, ram: 'ddr4' }).tok_s, 'con DDR5 el offload va más rápido que con DDR4');
+  // 4. el derrame de Windows: no truena, se arrastra; en Linux no arranca; offload honesto es más rápido que el derrame
+  const w = CJ.correr(D, e({ formato: 'q8', so: 'windows' })), lx = CJ.correr(D, e({ formato: 'q8', so: 'linux' }));
+  let mejor = null; for (let n = L; n >= 0 && !mejor; n--) { const r = CJ.correr(D, e({ formato: 'q8', so: 'linux', capas: n })); if (r.arranca.ok) mejor = r; }
+  ok(w.arranca.ok && w.arranca.derrama && !lx.arranca.ok && lx.arranca.por === 'vram' && w.escribir.tok_s < mejor.escribir.tok_s, `8B en Q8_0 en la 2060: Windows derrama ${f(w.memoria.derrame, 2)} GB y escribe a ${f(w.escribir.tok_s, 1)}; Linux no arranca; con ${mejor.memoria.n} capas en la tarjeta, ${f(mejor.escribir.tok_s, 1)} (meta «No truena, se arrastra»)`);
+  // 5. -np reparte el contexto: con 8,192 y -np 4, 2,048 por lugar (lo del Dojo) y el prompt del despacho regresa 400
+  const r4 = CJ.correr(D, e({ contexto: 8192, np: 4, prompt: D.prompts.largo })), r1 = CJ.correr(D, e({ contexto: 8192, np: 1, prompt: D.prompts.largo, capas: 24 }));
+  ok(r4.lugar.porLugar === 2048 && !r4.lugar.cabe && r4.leer === null && r1.lugar.cabe && r1.leer, '-np 4 con -c 8192: 2,048 tokens por lugar y HTTP 400 con el prompt del despacho; con -np 1 sí lee (meta «El 400»)');
+  // 6. la ranura x4: escribir no cambia con todo en la tarjeta; cargar (ya en caché) y leer con offload, sí
+  const a16 = CJ.correr(D, e({ equipo: 'rtx-3060', ranura: 'x16' })), a4 = CJ.correr(D, e({ equipo: 'rtx-3060', ranura: 'x4' }));
+  const o16 = CJ.correr(D, e({ ranura: 'x16', capas: L / 2, contexto: 8192, prompt: D.prompts.largo })), o4 = CJ.correr(D, e({ ranura: 'x4', capas: L / 2, contexto: 8192, prompt: D.prompts.largo }));
+  ok(a16.escribir.tok_s === a4.escribir.tok_s && a4.carga.cache > 3 * a16.carga.cache && o4.leer.s > o16.leer.s, `la ranura x4: escribe igual (${f(a16.escribir.tok_s, 1)}), carga desde la RAM ${f(a16.carga.cache, 2)} contra ${f(a4.carga.cache, 2)} s, y con offload lee el prompt en ${f(o16.leer.s, 1)} contra ${f(o4.leer.s, 1)} s (meta «La ranura x4»)`);
+  // 7. la fuente: la de la 4090 con una 5090 queda abajo de lo que pide NVIDIA
+  ok(!CJ.fuente(D, e({ equipo: 'rtx-5090', fuente_w: nH('rtx4090_sistema') })).ok && CJ.fuente(D, e({ equipo: 'rtx-5090', fuente_w: nH('rtx5090_sistema') })).ok, 'la RTX 5090 con la fuente de la 4090: fuera de lo que pide NVIDIA (meta «Fuera de lo probado»)');
+  // 8. tus mediciones mandan cuando existen
+  const Dm = datosCaja(equipos['tu-compu'], datos.gpus, { equipos: { 'rtx-2060': { tg: 50, pp: 1200 } } });
+  ok(CJ.medicionDe(Dm, 'rtx-2060').fuente === 'tuya' && CJ.correr(Dm, e({ contexto: 4096 })).escribir.fuente === 'tuya' && CJ.medicionDe(datosCaja(equipos['tu-compu'], datos.gpus, json('content', 'banco', 'mi-compu.json')), 'rtx-2060').fuente === 'estimada', 'content/banco/mi-compu.json: vacío, la 2060 queda estimada; con tus números, dice «en tu máquina»');
+  // 9. la caja: el 32B del despacho cabe, escribe bien y tarda en leer; la M4 Max tarda mucho más que la M5 Ultra
+  const u = (o) => CJ.correr(U, { ...U.inicial, contexto: 8192, prompt: U.prompts.largo, ...o });
+  const ult = u({ equipo: 'm5ultra' }), m4 = u({ equipo: 'm4max' });
+  ok(ult.arranca.ok && ult.escribir.tok_s >= U.umbral_tok_s && ult.leer.s > U.umbral_ttft, `Qwen3 32B en la M5 Ultra: escribe a ${f(ult.escribir.tok_s, 1)} tokens/s y lee ${U.prompts.largo} tokens en ${f(ult.leer.s, 1)} s: cabe y escribe bien, pero tarda en leer`);
+  ok(cerca(ult.leer.s, 6, 0.5) && cerca(m4.leer.s, 30, 4), `el prefill largo: ≈ 6 s en la M5 Ultra (${f(ult.leer.s, 1)}) y ≈ 30 s en la M4 Max (${f(m4.leer.s, 1)}), lo que decía el plan`);
+  ok(!u({ equipo: 'mini', modelo: 'l70b', formato: 'q8' }).arranca.ok && cerca(U.equipos.mini.limite_gb, 0.75 * 64, 1e-9) && U.equipos.spark.limite_gb === 128, 'el 70B en Q8_0 no cabe en la Mac mini; macOS deja a la GPU el 75 % (48 de 64 GB); la DGX Spark no resta nada');
+  const q2 = u({ formato: 'q2k' }), q4 = u({ formato: 'q4km' });
+  ok(U.formatos.q2k.basura && q2.escribir.tok_s > q4.escribir.tok_s && q2.escribir.tok_s / q4.escribir.tok_s < U.formatos.q4km.bits / U.formatos.q2k.bits, `Q2_K escribe apenas más rápido (${f(q2.escribir.tok_s, 1)} contra ${f(q4.escribir.tok_s, 1)}), mucho menos de lo que pesa menos, y el Dojo le da 0/12 (meta «Q2 no es la salida»)`);
+  for (const [id, x] of Object.entries(U.equipos)) { const r = u({ equipo: id }); ok(!r.escribir || r.escribir.tok_s <= r.escribir.techo, `${id}: el 32B escribe abajo de su techo`); }
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

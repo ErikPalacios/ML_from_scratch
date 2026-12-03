@@ -1,7 +1,7 @@
 {
   "nota": "Simulador 4, gratis: el servidor de rack, las mismas piezas de la torre (tarjeta, CPU, RAM, disco y dos GPUs) en un chasis de 4U sobre rieles, en un rack de 19 pulgadas con dos PDU. Es un equipo para recorrer pieza por pieza y cable por cable, como la torre. Las piezas, medidas, conexiones y la fuente de cada cifra están en content/equipos/rack.json; los textos, en content/textos/<idioma>.json bajo simuladores.servidor-de-rack. La fase B lo vuelve armable.",
   "id": "servidor-de-rack",
-  "num": 4,
+  "num": 6,
   "gratis": true,
   "tipo": "equipo",
   "equipo": "rack"

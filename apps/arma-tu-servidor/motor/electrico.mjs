@@ -1,4 +1,4 @@
-// «Enchúfalo» (simulador 5): el servidor de rack enchufado a la pared, a dos circuitos de 127 V o a dos de 220 V.
+// «Enchúfalo» (simulador 7): el servidor de rack enchufado a la pared, a dos circuitos de 127 V o a dos de 220 V.
 // Cuánto pide el servidor (reposo, oficina o pico), cuántos amperes pasan por cada circuito, cuánto carga cada fuente,
 // si se rompe la regla del 80 % y cuándo se bota cada breaker según la curva de su fabricante. Sin DOM: lo usan el
 // build, la página (site/enchufar.js) y tools/prueba.mjs. No trae ninguna cifra propia: todo sale de los hechos con

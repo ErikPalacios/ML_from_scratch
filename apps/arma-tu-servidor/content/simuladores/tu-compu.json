@@ -1,0 +1,9 @@
+{
+  "nota": "Simulador 2, gratis: «Tu compu». Un equipo en 3D (una computadora de escritorio abierta con una tarjeta de juego) y, encima, «Córrele un modelo» (motor/caja.mjs, site/caja.js). Las piezas, las medidas y los números con fuente están en content/equipos/tu-compu.json; los textos, en content/textos/<idioma>.json bajo simuladores.tu-compu. Tus propias mediciones van en content/banco/mi-compu.json.",
+  "id": "tu-compu",
+  "num": 2,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "tu-compu",
+  "sin_armado": true
+}

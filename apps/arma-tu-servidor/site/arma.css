@@ -738,3 +738,20 @@ details.tarjeta:not([open]) { gap: 0; }
 .tabla--cuentas tr.is-elegida th { box-shadow: inset 3px 0 0 var(--accent); }
 .cuentas3__resp h3 { margin: 18px 0 6px; font-size: 17px; }
 .tabla--cuentas td small { color: var(--ink-2); }
+
+/* ================================================================ «Tu compu» y «La caja de memoria unificada» (site/caja.js) */
+.caja__mem-t { margin: 10px 0 4px; font: 700 12px var(--mono); letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+.membar__bufer, .membar__l--bufer i { background: var(--tm-codeink2, #8a93a8); }
+.membar__reservado, .membar__l--reservado i { background: var(--tm-codeink2, #8a93a8); }
+.membar__l--derrame i { background: var(--bad); }
+.membar__l--derrame b { color: var(--bad); }
+.caja__ram { height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); }
+.caja__ram i { display: block; height: 100%; width: 0; background: #4a8fe0; transition: width .3s var(--ease); }
+.caja input[type="range"] { width: 100%; accent-color: var(--accent); }
+.caja__capas { display: block; font: 700 13px var(--mono); margin: 2px 0 4px; }
+.caja__cmd { overflow-x: auto; background: var(--surface-2); padding: 10px 12px; border-radius: 10px; font: 12px/1.5 var(--mono); white-space: pre; max-width: 100%; }
+.caja__basura { display: block; margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); font-size: 13px; }
+.chip--pendiente { background: var(--yd, #f3d27a); color: var(--ink); }
+.caja__mio summary .chip { margin-left: 8px; vertical-align: middle; }
+.etq--viva.is-azul { background: #2f6fd6; }
+.etq--viva.is-verde { background: #2e9e4f; }

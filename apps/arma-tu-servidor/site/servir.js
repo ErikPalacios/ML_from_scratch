@@ -1,4 +1,4 @@
-// «El servidor del despacho» (simulador 6): el panel «Sírvelo». Eliges el servidor (las opciones de la ficha del
+// «El servidor del despacho» (simulador 8): el panel «Sírvelo». Eliges el servidor (las opciones de la ficha del
 // despacho y la L40S sola del piloto), el balanceador y la carga (la hora pico, o 8 a la vez como la prueba cerrada del
 // Dojo, y una más); corres el reloj y ves cada GPU: quién escribe, quién lee, la fila y su memoria (pesos, reserva del
 // KV cache y lo que está en uso, en bloques). Y lo rompes: se cae una GPU, la memoria recortada del Dojo, el contexto y

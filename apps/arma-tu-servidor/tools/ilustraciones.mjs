@@ -213,6 +213,53 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   cable(c, [[-4.1, 1, 3], [2, 0.1, 3], [2, 0.1, -1.4]], 'il-cable il-cable--grueso');
   writeFileSync(join(OUT, 'el-cuarto.svg'), c.svg('El cuarto del servidor: el aire acondicionado, el UPS y el rack'));
 }
+// ---------------------------------------------------------------- Tu compu: una torre con UNA tarjeta y las capas del modelo
+{
+  const c = lienzo(150, 40);
+  c.caja(-6, -0.4, -4, 22, 0.4, 12, 'il-mesa');
+  const zf = 4.6;
+  c.caja(0, 0, 0, 8, 10, zf, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(0.5, 0.5, zf + 0.01, 7, 9, 'il-hueco');
+  c.caraZ(2.6, 3.8, zf + 0.02, 5, 5.7, 'il-n2');
+  c.caja(3.6, 6.6, zf - 0.6, 1.8, 2.2, 0.6, 'il-s2');
+  c.elipse(4.5, 7.7, zf + 0.01, 0.8, 'il-ventila');
+  for (let k = 0; k < 2; k++) c.caraZ(6.2 + k * 0.3, 6.3, zf + 0.03, 0.15, 2.6, 'il-a');
+  // una sola tarjeta de video
+  c.caja(2.8, 4.6, zf - 1.4, 4.8, 0.9, 1.4, 'il-g');
+  c.caraZ(0.5, 0.5, zf + 0.04, 7, 1.6, 'il-n2');
+  // las capas del modelo: unas en la VRAM (verde) y otras en la RAM (azul), con un token que pasa por ellas
+  for (let k = 0; k < 6; k++) c.caja(10, 0.2 + k * 0.7, 1, 2.6, 0.4, 2.6, 'il-y');
+  for (let k = 0; k < 3; k++) c.caja(13.4, 0.2 + k * 0.7, 1, 2.6, 0.4, 2.6, 'il-a');
+  c.punto(11.3, 4.6, 2.3, 2.6, 'il-token');
+  // el monitor con la respuesta
+  c.caja(-5, 0, -3.6, 1.2, 0.4, 3, 'il-n');
+  c.caja(-4.5, 0.4, -3.3, 0.4, 5, 2.4, 'il-n');
+  c.caraX(-4.09, 1.0, -3.1, 2, 3.9, 'il-pant');
+  for (let k = 0; k < 3; k++) c.caraX(-4.08, 4.1 - k * 0.8, -2.8, 1.4, 0.3, 'il-texto');
+  writeFileSync(join(OUT, 'tu-compu.svg'), c.svg('Una computadora de escritorio abierta con una tarjeta de video, y las capas del modelo repartidas entre la tarjeta y la RAM'));
+}
+
+// ---------------------------------------------------------------- La caja de memoria unificada: cajas chicas con una columna de memoria
+{
+  const c = lienzo(150, 40);
+  c.caja(-6, -0.4, -4, 22, 0.4, 12, 'il-mesa');
+  // una Mac mini, una Mac Studio y una DGX Spark
+  c.caja(-4, 0, 1, 3.2, 1.0, 3.2, 'il-s1');
+  c.caja(1, 0, 0.5, 4.6, 2.2, 4.6, 'il-s1');
+  c.caraZ(1.6, 1.4, 5.11, 0.3, 0.3, 'il-n');
+  c.caja(8, 0, 1, 3.8, 1.3, 3.8, 'il-y');
+  c.caraZ(8.2, 0.2, 4.81, 3.4, 0.9, 'il-n');
+  // la columna de memoria sobre la Mac Studio: mucha memoria, casi llena con los pesos
+  c.caja(2.2, 2.6, 1.7, 2.2, 7.2, 2.2, 'il-hueco');
+  c.caja(2.2, 2.6, 1.7, 2.2, 1.2, 2.2, 'il-s2');
+  c.caja(2.2, 3.8, 1.7, 2.2, 3.4, 2.2, 'il-g');
+  c.caja(2.2, 7.2, 1.7, 2.2, 0.8, 2.2, 'il-a');
+  // la barra de lo que lleva leído del prompt: lenta
+  c.caraZ(1.3, 0.7, 5.12, 4.0, 0.3, 'il-n');
+  c.caraZ(1.3, 0.7, 5.13, 1.4, 0.3, 'il-o');
+  writeFileSync(join(OUT, 'memoria-unificada.svg'), c.svg('Una Mac mini, una Mac Studio y una DGX Spark, con la columna de memoria de la Mac llena de pesos y la barra de lectura a medias'));
+}
+
 // ---------------------------------------------------------------- Los 6 casos: seis racks iguales, cada uno con sus GPUs
 {
   const c = lienzo(150, 30);

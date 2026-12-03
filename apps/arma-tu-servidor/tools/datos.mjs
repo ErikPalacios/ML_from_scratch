@@ -74,7 +74,7 @@ export function datosCorrer(eq) {
   };
 }
 
-// «Enchúfalo» (simulador 5): la sección «enchufar» de content/equipos/enchufalo.json solo nombra hechos; esto la
+// «Enchúfalo» (simulador 7): la sección «enchufar» de content/equipos/enchufalo.json solo nombra hechos; esto la
 // convierte en los números que usa motor/electrico.mjs (lo usan el build y las pruebas). Falla si un hecho no existe.
 export function datosEnchufar(eq) {
   const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
@@ -104,7 +104,7 @@ export function datosEnchufar(eq) {
   };
 }
 
-// «El servidor del despacho» (simulador 6) y «Los 6 casos»: la sección «servir» del JSON del simulador solo nombra
+// «El servidor del despacho» (simulador 8) y «Los 6 casos»: la sección «servir» del JSON del simulador solo nombra
 // hechos (de la ficha del caso, de los suyos y de los comunes de content/casos.json) y GPUs; esto los vuelve los números
 // que usan motor/servidor.mjs y el panel (site/servir.js): por cada opción, los coeficientes del paso y la memoria de cada
 // GPU (de la herramienta de sizing de IA Privada, con su margen del 10 % o con la memoria recortada del Dojo), y la tabla
@@ -201,7 +201,7 @@ export function datosServir(sim, datos, ficha, { estatico, p95, REPARTOS, motor 
   return D;
 }
 
-// «El cuarto» (simulador 7): la sección «cuarto» de content/simuladores/el-cuarto.json solo nombra hechos (suyos y de
+// «El cuarto» (simulador 9): la sección «cuarto» de content/simuladores/el-cuarto.json solo nombra hechos (suyos y de
 // enchufalo.json); esto los vuelve los números de motor/cuarto.mjs. Los watts del servidor del simulador salen del banco
 // eléctrico de «Enchúfalo» (las mismas fracciones de la lección); los del servidor de la lección, de sus hechos.
 export function datosCuarto(sim, eq, EL) {
@@ -227,4 +227,59 @@ export function datosCuarto(sim, eq, EL) {
     fin_s: ((finH - inicioH + 7 * 24) % (7 * 24)) * 3600,
     inicial: C.inicial,
   };
+}
+
+// «Tu compu» y «La caja de memoria unificada»: la sección «caja» del equipo solo nombra hechos (suyos y, para las
+// máquinas que ya están en Sensei, su id de gpus.json); esto la vuelve los números de motor/caja.mjs. «mias» son tus
+// propias mediciones (content/banco/mi-compu.json): si las escribiste, mandan sobre las publicadas.
+export function datosCaja(eq, gpus, mias = null) {
+  const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const C = eq.caja;
+  const n = (ref, donde) => { const id = typeof ref === 'string' ? ref : ref.hecho; if (!H[id]) throw new Error(`caja.${donde} usa el hecho «${id}», que no existe`); return numeroRef(H, ref, `caja.${donde}`); };
+  const gpu = (id) => { const g = gpus.gpus.find((x) => x.id === id); if (!g) throw new Error(`caja: la GPU «${id}» no está en gpus.json`); return g; };
+  const equipos = Object.fromEntries(C.equipos.map((e) => {
+    const g = e.gpu ? gpu(e.gpu) : null;
+    // una máquina sin medición propia se estima con la de su hermana («como»): escribir, por el ancho de banda; leer, por
+    // los núcleos por el reloj (la RTX 2060 con la 2060 SUPER)
+    const K = e.como;
+    const tg = K ? n(K.tg, `equipos.${e.id}.como.tg`) * (n(e.bw, `equipos.${e.id}.bw`) / n(K.bw, `equipos.${e.id}.como.bw`)) : n(e.tg, `equipos.${e.id}.tg`);
+    const pp = K ? n(K.pp, `equipos.${e.id}.como.pp`) * ((n(K.nucleos_propios, 'como') * n(K.reloj_propio, 'como')) / (n(K.nucleos, 'como') * n(K.reloj, 'como'))) : n(e.pp, `equipos.${e.id}.pp`);
+    const x = { id: e.id, medido: !K && e.medido !== false, tg, pp, ficha: e.ficha || [], gpu: e.gpu || null };
+    if (C.unificada) {
+      Object.assign(x, { unificada: true, escena: e.escena, mem_gb: g ? g.vram_gb : n(e.mem, `equipos.${e.id}.mem`), mem_bw: g ? g.ancho_banda_gbs : n(e.bw, `equipos.${e.id}.bw`) });
+      // lo que la GPU puede usar de la memoria: una fracción publicada (macOS) o toda
+      x.limite_gb = e.limite ? x.mem_gb * (n(e.limite, `equipos.${e.id}.limite`) / 100) : x.mem_gb;
+    } else {
+      const carril = n(e.carril, `equipos.${e.id}.carril`);
+      Object.assign(x, { vram_gb: g ? g.vram_gb : n(e.vram, `equipos.${e.id}.vram`), vram_bw: g ? g.ancho_banda_gbs : n(e.bw, `equipos.${e.id}.bw`), sistema_w: n(e.sistema_w, `equipos.${e.id}.sistema_w`),
+        tdp_w: g ? g.potencia_w : n(e.tdp, `equipos.${e.id}.tdp`), ram_gb: C.ram_gb, pcie: { x16: 16 * carril, x4: 4 * carril } });
+    }
+    return [e.id, x];
+  }));
+  const D = {
+    unificada: !!C.unificada,
+    ref: { params: n(C.ref.params, 'ref.params') /* miles de millones, como los modelos */, gb: n(C.ref.gb, 'ref.gb') * (C.ref.gib ? 1.073741824 : 1) },
+    equipos,
+    modelos: Object.fromEntries(C.modelos.map((m) => [m.id, { params: n(m.params, 'modelos') / 1e9, capas: n(m.capas, 'modelos'), kv: n(m.kv, 'modelos'), cabeza: m.cabeza ? n(m.cabeza, 'modelos') : n(m.hidden, 'modelos') / n(m.cabezas, 'modelos') }])),
+    // cada formato escribe distinto de lo que dirían sus bytes (desempacar cuesta): su factor sale de la tabla del README
+    // de llama-quantize, todos con el mismo modelo en la misma máquina, contra el formato base (Q4_K_M):
+    //   k = (tg del formato ÷ tg del base) × (bits del formato ÷ bits del base)
+    formatos: (() => { const B = C.formatos.find((f) => f.id === C.formato_base); const tb = n(B.tg, 'formatos'), bb = n(B.bits, 'formatos');
+      return Object.fromEntries(C.formatos.map((f) => [f.id, { bits: n(f.bits, 'formatos'), basura: !!f.basura, k: (n(f.tg, 'formatos') / tb) * (n(f.bits, 'formatos') / bb) }])); })(),
+    bufer_gb: C.bufer ? n(C.bufer, 'bufer') * (C.bufer_mib ? 1.048576e-3 : 1) : 0,
+    disco_gbs: n(C.disco, 'disco') / 1000,
+    ubatch: n(C.ubatch, 'ubatch'), lote_min: n(C.lote_min, 'lote_min'),
+    contextos: C.contextos, inicial: C.inicial,
+    prompts: { corto: n(C.prompts.corto, 'prompts.corto'), largo: n(C.prompts.largo, 'prompts.largo') },
+    umbral_tok_s: n(C.umbrales.tok_s, 'umbrales.tok_s'), umbral_ttft: n(C.umbrales.ttft, 'umbrales.ttft'), umbral_carga: C.umbrales.carga,
+    metas_de: C.metas_de,
+  };
+  if (!C.unificada) {
+    D.cpu = { tg: n(C.cpu.tg, 'cpu.tg'), bw: n(C.cpu.bw, 'cpu.bw'), gb: n(C.cpu.gb, 'cpu.gb') };
+    D.rams = Object.fromEntries(C.rams.map((r) => [r.id, { bw: n(r.bw, 'rams') }]));
+    D.fuentes = [...new Set(Object.values(equipos).map((e) => e.sistema_w))].sort((a, b) => a - b);
+  } else D.escala_gb = Math.max(...Object.values(equipos).map((e) => e.mem_gb));
+  // tus mediciones: solo las que tienen números
+  if (mias) D.mias = Object.fromEntries(Object.entries(mias.equipos || {}).filter(([id, m]) => equipos[id] && Number(m.tg) > 0 && Number(m.pp) > 0).map(([id, m]) => [id, { tg: Number(m.tg), pp: Number(m.pp), fecha: m.fecha || null, nota: m.nota || '' }]));
+  return D;
 }

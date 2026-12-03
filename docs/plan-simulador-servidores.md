@@ -115,19 +115,19 @@ Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/ba
 | Jetson Orin Nano Super | 8 GB, 102 GB/s, modos de 7, 15 y 25 W, 67 TOPS INT8 con sparsity (33 densos), 17 TFLOPS FP16, US$249 (**US$399 desde julio de 2026**, tabla de NVIDIA), microSD o NVMe para el sistema (desde JetPack 7.2 ya no hay imagen para la microSD: se instala desde una memoria USB) y dos M.2. Medido por NVIDIA con MLC en INT4: Llama 3.2 3B 43.07 tok/s, Llama 3.1 8B 19.14, Gemma 2 9B 9.21. El kit original tenía 68 GB/s: los modos de energía cambian relojes, no solo watts. | **[web]** |
 | Jetson AGX Orin 64 GB | 204.8 GB/s, 15–60 W, 275 TOPS (INT8 con sparsity, GPU más DLA), kit US$3,499 desde julio de 2026 (salió a US$1,999 en 2022, con 32 GB); FP16 43 TFLOPS densos. Generación anterior. | **[web]** (2026-12-03) |
 | Jetson AGX Thor | 128 GB, 273 GB/s, 40–130 W, 2,070 TFLOPS FP4 con sparsity, US$3,499 al salir y **US$5,499** desde julio de 2026. La T4000: 64 GB, 40–70 W. | **[web]** (2026-12-03); disponibilidad de la T4000 **[por verificar]** |
-| RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W. | **[web]**; la de laptop **[por verificar]**; cuál tiene el usuario, decisión 11.6 |
-| RTX 3060 12 GB | — | **[por verificar]** |
+| RTX 2060 | Escritorio: 6 GB, 192 bits, 336 GB/s, 160 W, 500 W de sistema. Laptop: 336 GB/s y 80–90 W (Max-Q: 264 GB/s, 65 W), de Wikipedia. Sin medición de llama.cpp: se estima con la 2060 SUPER. | **[web]** (2026-12-03); cuál tiene el usuario, decisión 11.6 |
+| RTX 3060 12 GB | 192 bits, 360 GB/s (TechPowerUp), 170 W, 550 W de sistema, PCIe 4.0; llama-bench 75.57 y 2,137.5 | **[web]** (2026-12-03) |
 | Rack NVL72 | «NVL72» nombra tres generaciones: GB200 (≈ 120 kW), GB300 y Vera Rubin (antes NVL144; NVIDIA no publica la potencia del rack, terceros dicen 120–230 kW). Se nombra siempre la generación. | **[web]** |
 
 **Datos que no son de GPU:**
 - umbrales térmicos por GPU;
-- ancho de banda de DDR4 y DDR5;
-- velocidades de PCIe, microSD y NVMe;
+- ~~ancho de banda de DDR4 y DDR5~~ (fase 6);
+- velocidades de PCIe (fase 6), microSD y NVMe (la Jetson);
 - ~~curva de un interruptor de 15 A de fabricante y la norma mexicana equivalente~~ (hecho en la fase 2: Square D QO y NOM-001-SEDE-2012, ver «Enchúfalo: lo que quedó»);
 - ~~tabla de autonomía de un UPS de 5–6 kVA a 2.5 kW (la del fabricante, no Wh ÷ W)~~ (hecho en la fase 4A: la del Eaton 9PX6K, ver «El cuarto: lo que quedó»);
-- bits por peso reales de GGUF: Q4_K_M ≈ 4.84–4.89, Q8_0 8.5, Q2_K ≈ 3.35 **[web]** (la fórmula de pesos de la app es la de AWQ, con tablas en 16 bits);
-- tasas de prefill medidas, incluidas las de Apple y la DGX Spark, que hoy no tienen TFLOPS en `gpus.json` (la herramienta contesta «Sin pico publicado»). Referencia, llama.cpp #4167 con Llama 2 7B Q4_0 **[web]**: M5 Ultra 179 tok/s y 4,945 de prefill; M4 Max 83 y 886; RTX 4090 186 y 11,993;
-- potencia de sistema recomendada por NVIDIA para cada tarjeta de consumo.
+- ~~bits por peso reales de GGUF~~ (fase 6: Q4_K_M 4.8944, Q8_0 8.5008, Q2_K 3.1593 del README de llama-quantize; el 3.35 de Q2_K era otro modelo) (la fórmula de pesos de la app es la de AWQ, con tablas en 16 bits);
+- ~~tasas de prefill medidas~~ (fase 6: las tablas de llama.cpp #15013 y #4167), incluidas las de Apple y la DGX Spark, que hoy no tienen TFLOPS en `gpus.json` (la herramienta contesta «Sin pico publicado»). Referencia, llama.cpp #4167 con Llama 2 7B Q4_0 **[web]**: M5 Ultra 179 tok/s y 4,945 de prefill; M4 Max 83 y 886; RTX 4090 186 y 11,993;
+- ~~potencia de sistema recomendada por NVIDIA para cada tarjeta de consumo~~ (fase 6).
 
 ## 4. El motor
 
@@ -232,7 +232,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 3 ✓ | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis). **Hecha y publicada el 2026-12-03** como el simulador 6 (ver «El despacho: lo que quedó») |
 | 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo. **4A, el cuarto, hecha y publicada el 2026-12-03** como el simulador 7 (ver «El cuarto: lo que quedó»); **4B, los 6 casos, hecha y publicada el 2026-12-03** como la tarjeta 8 (ver «Los 6 casos: lo que quedó»). El primer corte está completo |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
-| 6 | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | Esos dos escalones, calibrados con datos propios |
+| 6 ✓ | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | **Hecha y publicada el 2026-12-03** como los simuladores 2 y 3, con mediciones publicadas de llama.cpp (ver «Tu compu y la memoria unificada: lo que quedó»). La medición en la RTX 2060 del usuario queda pendiente: el hueco y los comandos ya están |
 | 7 | La workstation y la visita a la escala | La escalera completa |
 | 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda |
 
@@ -655,6 +655,64 @@ La sesión que coordina las fases arrancó la fase 4B. Quedó como **la tarjeta 
 **Publicada el 2026-12-03** (main c1e4c1c, BUILD `e1eeec01c3aa` verificado en vivo en `/sw.js`). En armaservidor.trueml.app: la galería enlaza `/casos/`, el índice lleva a los seis, y la fábrica (la Thor y el calor), la startup (el vecino de golpe y con tope) y la financiera (el día pico) cumplen sus metas a 375 y en escritorio. `check.mjs` completo, 142 de 142.
 
 **Lo que no se hizo:** ninguna parte quedó pendiente. Lo que se podría sumar después: un modo de armar por caso (por ejemplo, el gabinete de la fábrica) y la opción E de la clínica con el costo del cable entre tarjetas.
+
+### Tu compu y la memoria unificada: lo que quedó (2026-12-03)
+
+La sesión que coordina las fases arrancó la fase 6. Quedaron como **los simuladores 2 y 3** de la galería, en una sola parte: `/simuladores/tu-compu/` y `/simuladores/memoria-unificada/`.
+
+**La galería, de lo chico a lo grande.** La Jetson sigue primero (decisión del usuario del 2026-12-02); luego **Tu compu** (2), **La caja de memoria unificada** (3) y lo demás se recorre dos lugares: «Hazle una pregunta» 4, la torre 5, el rack 6, «Enchúfalo» 7, el despacho 8, el cuarto 9 y «Los 6 casos» 10. Los textos que decían «el simulador 4» (el rack) ahora dicen 6, y así cada uno; la Jetson termina con «Lo que sigue: Tu compu».
+
+**La forma: dos equipos en 3D con un solo motor.** Como la Jetson: un equipo para recorrer y, encima, «Córrele un modelo». Los dos usan el mismo motor (`motor/caja.mjs`), el mismo panel (`site/caja.js`) y la misma página del build (`cajaDe()` y `htmlCaja()`); cambia la sección `caja` de su JSON y la escena.
+
+- **Tu compu** (`content/equipos/tu-compu.json`, `site/tu-compu.js`): una torre abierta sobre la mesa con UNA tarjeta (RTX 2060, RTX 3060 12 GB, RTX 4090 o RTX 5090), la RAM, la fuente y el monitor. Frente al vidrio, **las capas del modelo** como placas: verdes las que viven en la VRAM, azules las de la RAM, ámbar las derramadas; un token las recorre y tarda en cada pila la parte del tiempo de su memoria. La tarjeta va en la ranura de arriba (x16) o la de abajo (x4). ≈ 45 llamadas de dibujo.
+- **La caja de memoria unificada** (`content/equipos/memoria-unificada.json`, `site/memoria-unificada.js`): una Mac mini (M5 Pro), una Mac Studio (M4 Max, M5 Max o M5 Ultra) y una DGX Spark; sobre la elegida, una **columna de memoria** (lo que macOS no deja a la GPU, los pesos, el KV; lo que se pasa, rojo) y en su frente la barra de lo que lleva leído del prompt. ≈ 20 llamadas de dibujo.
+
+**El motor (`motor/caja.mjs`).** Sin cifras propias:
+
+- escribir: t_token = lo que vive en la VRAM ÷ (η_GPU × B_VRAM) + lo que vive en la RAM ÷ (η_CPU × B_RAM) + lo derramado ÷ B_PCIe (cota);
+- leer: la velocidad de pp512 medida, escalada por los parámetros (≈ 2P operaciones por token); con capas en la RAM y bloques de ≥ 32 tokens, llama.cpp hace las cuentas en la GPU (`--op-offload`), así que se suma copiar por la ranura los pesos de la RAM en cada bloque de 512 (razonamiento propio, dicho en la página);
+- cargar: del disco al paso del más lento (disco o ranura) y, ya en la caché, solo la ranura;
+- `-np` fijo: el contexto ÷ np por lugar; un prompt más largo, HTTP 400;
+- la fuente: contra la potencia de sistema que publica NVIDIA (el simulador no apaga nada: no hay cifra pública de lo que pide el resto de una computadora cualquiera).
+
+**La regla de los números, cumplida con mediciones publicadas** (lo que pedía §3: el 0.7 fijo no aguanta fuera del centro de datos). La eficiencia de cada máquina sale de la tabla de llama.cpp con Llama 2 7B Q4_0 (llama-bench, tg128 y pp512): la de CUDA (#15013) y la de Apple (#4167). Quedó de 51 % (la 2060, estimada) a 83 % (la M5 Pro). El procesador, de un barrido publicado de InventiveHQ (i7-8700 con DDR4-2400 en dos canales, sin GPU: 2.89 tokens/s con un 14B en Q4_K_M) → 69 %. Cada formato escribe a su paso: el factor sale de la tabla del README de llama-quantize con un 8B (Q8_0 aprovecha 1.23× lo de Q4_K_M; Q2_K, 0.72×).
+
+**Lo que da, recalculado con fuentes** (las pruebas lo revisan):
+
+- **El offload del plan, 47 → 12.5 → 7, ahora es ≈ 32 → 11 → 6.5 tokens/s** (el 8B en Q4_K_M en la RTX 2060 con DDR4-3200: todo en la tarjeta, la mitad, todo en el procesador). La diferencia: no hay medición de la 2060 sin SUPER, y la 2060 SUPER aprovecha solo el 51 % de su memoria. **Con 9 de 32 capas en la RAM ya va a la mitad.**
+- El 8B completo cabe en los 6 GB con 4,096 de contexto y no con 8,192 (KV y búfer).
+- **El derrame de Windows:** el 8B en Q8_0 derrama 3.3 GB y escribe a ≈ 4 tokens/s; en Linux no arranca; con 20 capas en la tarjeta escribiría a ≈ 9.5.
+- **`-np 4`** con `-c 8192`: 2,048 por lugar y HTTP 400 con el prompt del despacho (lo del Dojo). Corrección al encargo: desde el PR #16736 (2025-11-02), sin `-np` llama-server abre 4 lugares con el KV unificado y no pasa; el 400 sale con `-np` fijo, y así lo dice la página.
+- **La ranura x4:** escribir no cambia; cargar desde la caché pasa de 0.16 a 0.62 s (la 3060) y, con la mitad de las capas en la RAM, leer el prompt del despacho de 7.5 a 13.1 s. Es un mito a medias.
+- **La caja:** Qwen3 32B en Q4_K_M lee el prompt del despacho en **5.9 s en la M5 Ultra y 32.9 s en la M4 Max** (el plan decía ≈ 6 y ≈ 30), 9.1 en la M5 Max, 9.5 en la DGX Spark y 18 en la Mac mini; escribe a 31, 14, 21, 10 y 11 tokens/s. «Cabe y escribe bien, pero tarda en leer.»
+- **Q2_K:** pesa 35 % menos que Q4_K_M y escribe apenas más rápido (11 % en la tabla de llama-quantize con un 8B; ≈ 5 % en el simulador con el 32B, que además lee su KV); en el Dojo, 0/12 en el examen y la misma velocidad. La pantalla lo dice al terminar.
+
+**Datos nuevos**, revisados en la web el 2026-12-03 (`hechos` de los dos JSON, con fuente y nota):
+
+- RTX 2060 (6 GB, 336 GB/s, 160 W, 500 W de sistema, PCIe 3.0, 1,920 núcleos a 1,680 MHz), la de 12 GB, la de laptop (80–90 W; la Max-Q 264 GB/s y 65 W, de Wikipedia: NVIDIA solo publica los 6 GB) y la 2060 SUPER (448 GB/s, 2,176 núcleos a 1,650 MHz; llama-bench 60.04 y 1,420); RTX 3060 (12 GB, 360 GB/s de TechPowerUp porque NVIDIA no lo publica, 170 W, 550 W, PCIe 4.0; 75.57 y 2,137.5); RTX 4090 (850 W; 186.21 y 11,993) y RTX 5090 (1,000 W; 290.02 y 14,073).
+- DDR4-3200 y DDR5-5600 en dos canales (51.2 y 89.6 GB/s), PCIe 3.0/4.0/5.0 por carril (0.985, 1.969 y 3.938 GB/s).
+- Bits por peso reales de GGUF (README de llama-quantize, Llama 3.1 8B): Q4_K_M 4.8944, Q8_0 8.5008 y **Q2_K 3.1593** (no 3.35 como decía «Datos que faltan»).
+- Apple (#4167, Q4_0): M5 Pro 66.33 y 1,620.64; M4 Max 83.06 y 885.68 (con una versión de 2023, dicho en la página); M5 Max 119.92 y 3,219.99; M5 Ultra 179.10 y 4,944.66. DGX Spark en la tabla de CUDA: 57.21 y 3,062. La M4 Max: 546 GB/s y hasta 128 GB (página de soporte de Apple).
+- macOS deja a la GPU el 75 % de la memoria con más de 32 GB (2/3 con menos), la regla que da ggerganov en #4167; Apple no lo documenta.
+- El búfer de cálculo (258.5 MiB, issue #10664), `--op-offload` (PR #13386) y su umbral de 32 (PR #18535), el «Sysmem Fallback» (driver 536.40; «Prefer No Sysmem Fallback» desde el 546.01, artículo 5490 de NVIDIA) y `-np` automático (PR #16736).
+
+**Lo que no se encontró y la página lo dice:** ninguna medición de la RTX 2060 sin SUPER (ni de escritorio ni de laptop), ninguna de un 32B denso en Apple o en la DGX Spark con llama.cpp (se escala desde el 7B), el texto completo del artículo de Puget sobre PCIe y una fuente de Apple para el límite de la GPU.
+
+**Tu RTX 2060: por medir.** La página trae «Tu máquina: por medir» (plegado) y `content/banco/mi-compu.json`, con `tg` y `pp` en null. Cuando el usuario corra los comandos, escribe ahí sus números y el build usa su medición («medido en tu máquina»). Los comandos (Windows, llama.cpp para CUDA):
+
+```
+nvidia-smi --query-gpu=name,memory.total,power.limit,pcie.link.gen.max,pcie.link.width.max --format=csv
+llama-bench -m llama-2-7b.Q4_0.gguf -ngl 99 -p 512 -n 128
+llama-bench -m Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf -ngl 33,24,16,8,0 -p 512 -n 128
+```
+
+El primero contesta la decisión 11.6 (escritorio o laptop, cuánta VRAM); el segundo es la prueba de la tabla de llama.cpp (tg128 → `tg`, pp512 → `pp`); el tercero es el offload de verdad, para comparar con la tabla de la página (va en `offload`).
+
+**Retos:** en Tu compu, 6 metas («Todo en la VRAM», «La mitad con poquitas», «No truena, se arrastra», «El 400», «La ranura x4», «Fuera de lo probado») y la pregunta del amigo con la 3060 y 64 GB de RAM; en la caja, 4 metas («El 32B del despacho en una caja», «Cabe, pero tarda en leer», «Q2 no es la salida», «El 70B en la Mac mini») y la pregunta de las 18 personas del despacho. La Jetson no se repite: la caja la enlaza para «8 GB no son 8 GB» y la microSD.
+
+**Código:** `motor/caja.mjs`, `datosCaja()` en `tools/datos.mjs`, `site/caja.js`, `site/tu-compu.js`, `site/memoria-unificada.js`, `cajaDe()` y `htmlCaja()` en el build, las dos ilustraciones, 30 pruebas nuevas en `prueba.mjs` (257) y `--solo compu` en `check.mjs` (las dos páginas a 375, 1024 oscuro, 1440 y sin WebGL, cada falla y cada meta, y sin JavaScript sin marcadores sueltos).
+
+**Lo que no se hizo:** «Ármala» de la computadora (poner la tarjeta, la RAM y la fuente, con la ranura y la fuente equivocadas como fallas) y la sesión de medición en la máquina del usuario, que espera a que él corra los comandos.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

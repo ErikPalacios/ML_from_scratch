@@ -1,4 +1,4 @@
-// «El cuarto» (simulador 7): el panel «Pásale el fin de semana». Eliges el aire del cuarto (el del edificio, el
+// «El cuarto» (simulador 9): el panel «Pásale el fin de semana». Eliges el aire del cuarto (el del edificio, el
 // minisplit de 1 tonelada o dos de 2 con N+1), el UPS (ninguno, sin cable de señal o con señal), dónde va la BMC y qué
 // servidor y cuánto trabaja; corres el reloj de viernes a las 18:00 a lunes a las 9:00 y ves la temperatura como banda,
 // lo que entra y lo que saca el aire, la batería y el servidor. Se provoca un apagón, se descompone un minisplit y

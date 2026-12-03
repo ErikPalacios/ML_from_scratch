@@ -1,7 +1,7 @@
 {
-  "nota": "Caso «Clínica» de «Los 6 casos»: el rack del simulador 4 con las GPUs de cada opción de la ficha de la clínica, Qwen3.8 27B, resúmenes de expedientes de 12,000 tokens (30,000 en el p95) y una promesa de 8 s. La falla propia: el expediente largo decide la tarjeta, y la noche decide que haya dos. Los textos, en content/textos/es.json bajo simuladores.caso-clinica (lo común, bajo casos.comun).",
+  "nota": "Caso «Clínica» de «Los 6 casos»: el rack del simulador 6 con las GPUs de cada opción de la ficha de la clínica, Qwen3.8 27B, resúmenes de expedientes de 12,000 tokens (30,000 en el p95) y una promesa de 8 s. La falla propia: el expediente largo decide la tarjeta, y la noche decide que haya dos. Los textos, en content/textos/es.json bajo simuladores.caso-clinica (lo común, bajo casos.comun).",
   "id": "caso-clinica",
-  "num": 8,
+  "num": 10,
   "caso": "clinica",
   "orden": 2,
   "gratis": true,
