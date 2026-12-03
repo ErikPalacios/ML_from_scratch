@@ -12,8 +12,9 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir 
 import { tabla } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
+import { nuevoArmado, pendiente, hacer, deshacer, arreglar, vistaDe, encender } from '../site/armado.js';
 
-const { datos, despacho, simuladores, esperados: E } = cargar();
+const { datos, despacho, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
 const ok = (cond, msg) => { if (cond) { bien++; console.log(`  ✓ ${msg}`); } else { fallas++; console.error(`  ✗ ${msg}`); } };
 const cerca = (x, v, tol) => Math.abs(x - v) <= tol + 1e-12;
@@ -71,6 +72,44 @@ for (const reto of simuladores) {
     if (!(k in reto.estado)) continue;
     ok(numeroDe(despacho[hecho]) === reto.estado[k], `${reto.id}: ${k} = ${reto.estado[k]} (ficha, «${hecho}»: ${despacho[hecho].valor.slice(0, 40)})`);
   }
+}
+
+console.log('«Ármala»: la torre paso a paso, sus fallas y el encendido');
+{
+  const eq = equipos.torre, A = eq.armado, H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const sumaW = eq.energia.reduce((a, e) => a + numeroDe(H[e.hecho]) * (e.cuantas || 1), 0);
+  const [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
+  const num = { suma_w: sumaW, fuente_w: numeroDe(H[eq.fuente_w]), fuente_chica_w: numeroDe(H.fuente_chica_w), ram_bw_modulo: numeroDe(H.ram_bw_modulo), cpu_canales: numeroDe(H.cpu_canales), opp_min: oppMin, opp_max: oppMax };
+  const opts = { num, post: A.post };
+  const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id)) && A.pasos.filter((p) => p.cable).length === eq.cables.length, `cada uno de los ${eq.cables.length} cables tiene su paso, y cada paso de cable es un cable`);
+  ok(A.pasos.map((p) => p.id).join() .startsWith('cpu,pasta,disipador,ram,disco,madre,fuente,gpu1,gpu2'), 'el orden real: CPU, pasta, disipador, RAM, M.2, tarjeta a sus postes, fuente, GPUs y luego los cables');
+  let fuera = false; try { hacer(nuevoArmado(), A.pasos, 'disipador'); } catch (e) { fuera = true; }
+  let malValor = false; try { hacer(nuevoArmado(), A.pasos, 'cpu', 'sin'); } catch (e) { malValor = true; }
+  ok(fuera && malValor, 'no se puede saltar el orden ni dejar sin hacer un paso que no lo permite');
+  const sano = encender(armar(), A.pasos, opts);
+  ok(sano.listo && sano.arranca && !sano.alto.length && !sano.avisos.length && sano.codigos.join() === A.post.join() && Object.values(sano.giran).every(Boolean) && sano.gpus === 2,
+    `armada completa: arranca, los ${A.post.length} códigos Q del manual hasta ${H[A.post[A.post.length - 1]].valor}, giran todos los ventiladores y las 2 GPUs tienen energía`);
+  ok(sano.carga.pct === Math.round((100 * sumaW) / num.fuente_w) && !sano.carga.opp && sano.ram.bw === Math.round(num.cpu_canales * num.ram_bw_modulo * 10) / 10, `con la fuente de ${num.fuente_w} W: ${sano.carga.pct} % a toda carga; RAM a ${sano.ram.bw} GB/s`);
+  const fan = encender(armar({ cpu_fan: 'sin' }), A.pasos, opts);
+  ok(!fan.arranca && fan.alto.join() === 'fan' && !fan.giran.cpu && fan.codigos[fan.codigos.length - 1] === 'q_97', 'sin CPU_FAN: se detiene con «CPU Fan Error!» y el ventilador del CPU no gira');
+  const p8 = encender(armar({ pcie8b: 'sin' }), A.pasos, opts);
+  ok(!p8.arranca && p8.alto.join() === 'pcie8' && !p8.luces.pcie8, 'sin el PCIE_8P(2)_PWR: el aviso del BIOS (la luz solo vigila el (1))');
+  const p8a = encender(armar({ pcie8a: 'sin' }), A.pasos, opts);
+  ok(p8a.alto.join() === 'pcie8' && p8a.luces.pcie8, 'sin el PCIE_8P(1)_PWR: el aviso y la luz PLUG_8PIN_PCIE');
+  const medio = encender(armar({ gpu1_12v: 'medio' }), A.pasos, opts);
+  ok(medio.arranca && medio.avisos.join() === 'gpu1_12v' && !medio.giran.gpu1 && medio.giran.gpu2 && medio.gpus === 1, '12V-2x6 de la GPU 1 a medio entrar: arranca, pero esa GPU no recibe energía (0 W) y su turbina no gira');
+  const ram4 = encender(armar({ ram: '4bien' }), A.pasos, opts), ram4m = encender(armar({ ram: '4mal' }), A.pasos, opts);
+  ok(ram4.ram.bw === sano.ram.bw / 2 && ram4.avisos.join() === 'ram_4bien' && ram4m.avisos.join() === 'ram_4mal' && ram4m.ram.fueraDeTabla, `RAM con la mitad de los módulos: ${ram4.ram.bw} GB/s en vez de ${sano.ram.bw} (y fuera de la tabla del manual si van de un lado)`);
+  const chica = encender(armar({ fuente: '850' }), A.pasos, opts);
+  ok(chica.arranca && chica.carga.opp && chica.carga.pct === Math.round((100 * sumaW) / num.fuente_chica_w) && chica.carga.pct >= oppMin, `fuente de ${num.fuente_chica_w} W: enciende, pero a toda carga pide el ${chica.carga.pct} % (la OPP actúa desde el ${oppMin} %)`);
+  const e = armar({ cpu_fan: 'sin', pcie8a: 'sin' });
+  arreglar(e, A.pasos, 'cpu_fan'); arreglar(e, A.pasos, 'pcie8a');
+  const sinCorriente = nuevoArmado(); for (const p of A.pasos.slice(0, -1)) hacer(sinCorriente, A.pasos, p.id);
+  const sc = encender(sinCorriente, A.pasos, opts);
+  ok(encender(e, A.pasos, opts).arranca && !sc.corriente && sc.fases.join() === 'sin_corriente', 'arreglar las fallas la deja arrancar; sin el cable de corriente no pasa nada');
+  const d = armar(); deshacer(d, A.pasos);
+  ok(pendiente(d, A.pasos) === A.pasos.length - 1 && vistaDe(d, A.pasos).cables.corriente === 'no' && vistaDe(armar({ gpu2_12v: 'medio' }), A.pasos).cables.gpu2_12v === 'medio', 'un paso atrás desconecta lo último; la escena sabe qué quedó a medias');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

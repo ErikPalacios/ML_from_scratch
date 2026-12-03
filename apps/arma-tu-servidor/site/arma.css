@@ -513,3 +513,58 @@ details.tarjeta:not([open]) { gap: 0; }
   .escenario__lienzo--equipo .vistas { left: 8px; right: 8px; overflow-x: auto; scrollbar-width: none; }
   .escenario__lienzo--equipo .vistas button { white-space: nowrap; flex: none; }
 }
+
+/* ================================================================ «Ármala»: armar la torre paso a paso y encenderla */
+.modo { margin-top: 8px; max-width: 320px; }
+.modo button { min-height: 40px; }
+.is-armando .solo-recorrer { display: none; }
+.armar { font-size: 14.5px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--rule-strong); color: var(--ink); max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.armar[hidden], .ficha[hidden], .lista[hidden], .pasos-armado[hidden] { display: none; }
+.armar p { margin: 0; }
+.armar__n { font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.armar__barra { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.armar__barra i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s; }
+.armar__t { font-weight: 800; font-size: 16px; }
+.armar__msg { padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--tm-warn) 14%, var(--surface)); font-size: 14px; }
+.armar__nota, .armar__toca { font-size: 12.5px; color: var(--muted); }
+.armar__acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.armar__acciones .btn { min-height: 44px; font-size: 14.5px; padding: 8px 14px; }
+.btn--falla { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tm-warn) 55%, transparent); }
+.btn--encender { font-size: 16px !important; min-height: 48px !important; flex: 1; }
+.btn--chico { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+.armar__nav { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.armar__fases { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.armar__pantalla { border-radius: 10px; background: #05070d; color: #d9e2ff; padding: 8px 10px; }
+.armar__pl { font: 700 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #7f8bb3; }
+.armar__pantalla pre { margin: 4px 0 0; font: 600 13px/1.45 var(--mono); white-space: pre-wrap; }
+.armar__aviso { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--yt) 20%, var(--surface)); display: flex; flex-direction: column; gap: 4px; }
+.armar__bien { padding: 8px 10px; border-radius: 10px; background: var(--ok-soft); color: var(--ink); }
+.pasos-armado ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.pasos-armado li { color: var(--muted); padding: 2px 0; }
+.pasos-armado li.is-hecho { color: var(--ink-2); }
+.pasos-armado li.is-hecho::marker { content: '✓  '; color: var(--ok); }
+.pasos-armado li.is-falla { color: var(--ink); }
+.pasos-armado li.is-falla::marker { content: '!  '; color: var(--tm-warn); font-weight: 800; }
+.pasos-armado li.is-actual { color: var(--ink); font-weight: 800; }
+.pasos-lista { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.etq--qcode { font: 800 15px/1 var(--mono); letter-spacing: .08em; padding: 4px 7px; border-radius: 6px; background: #120a02; color: #ffb02e; box-shadow: 0 0 0 1px #4a3108, 0 2px 10px -2px rgba(0,0,0,.6); }
+@media (min-width: 1000px) { .simpant .armar { max-height: 40vh; } .hud--cab .modo { margin-top: 6px; } }
+.is-armando .escenario__cap { display: none; }
+@media (min-width: 1000px) {
+  .simpant > .hud--abajo.is-vacio { visibility: hidden; }
+  .hud--izq .armar { max-height: none; overflow: visible; box-shadow: none; padding: 4px; background: transparent; }
+}
+.armar__como summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--ink-2); padding: 4px 0; }
+.armar__como[open] summary { margin-bottom: 4px; }
+.pasos-armado ol { padding-left: 28px; }
+@media (max-width: 999px) {
+  .armar > * { order: 5; }
+  .armar > .armar__n, .armar > .armar__barra { order: 0; }
+  .armar > .armar__msg { order: 1; }
+  .armar > .armar__t { order: 2; }
+  .armar > .armar__acciones { order: 3; }
+  .armar > .armar__toca { order: 4; }
+  .armar > .armar__nav { order: 9; }
+  .armar > .armar__fin { order: 8; }
+  .armar { max-height: none; }
+}

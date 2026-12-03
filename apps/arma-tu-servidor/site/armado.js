@@ -1,0 +1,96 @@
+// «Ármala»: el estado del armado de la torre y lo que pasa al encenderla. Sin DOM ni three.js: lo usan equipo.js en
+// el navegador y tools/prueba.mjs en Node. Los pasos y sus fallas salen de content/equipos/torre.json («armado»);
+// los números (watts, GB/s, porcentajes), de sus hechos con fuente, ya convertidos por el build en «num».
+//
+// Un paso se resuelve con un valor:
+//   'ok'      bien hecho;
+//   'sin'     se dejó sin conectar (solo los pasos con «saltar»);
+//   'medio'   el conector quedó a medio entrar (solo los que tienen «medio»);
+//   una opción de «opciones» (la primera es la buena: '8' módulos de RAM, la fuente de '1600' W…).
+// Los «intentos» (un EPS donde va un PCIe, o al revés) no cambian el estado: no entran, y el paso sigue pendiente.
+
+export function nuevoArmado() { return { hecho: {} }; }
+
+export const pendiente = (est, pasos) => pasos.findIndex((p) => !(p.id in est.hecho));
+export const listo = (est, pasos) => pendiente(est, pasos) === -1;
+
+export function valoresDe(p) {
+  return [...(p.opciones || ['ok']), ...(p.saltar ? ['sin'] : []), ...(p.medio ? ['medio'] : [])];
+}
+
+export function hacer(est, pasos, id, valor) {
+  const p = pasos.find((x) => x.id === id);
+  if (!p) throw new Error(`no hay paso «${id}»`);
+  const i = pasos.indexOf(p);
+  if (i !== pendiente(est, pasos)) throw new Error(`el paso «${id}» no es el que sigue`);
+  const v = valor ?? (p.opciones ? p.opciones[0] : 'ok');
+  if (!valoresDe(p).includes(v)) throw new Error(`el paso «${id}» no acepta «${v}»`);
+  est.hecho[id] = v;
+  return v;
+}
+
+export function deshacer(est, pasos) {
+  const hechos = pasos.filter((p) => p.id in est.hecho);
+  if (!hechos.length) return null;
+  const u = hechos[hechos.length - 1];
+  delete est.hecho[u.id];
+  return u.id;
+}
+
+// arreglar una falla ya hecha: el paso vuelve a su valor bueno sin deshacer los que siguen
+export function arreglar(est, pasos, id) {
+  const p = pasos.find((x) => x.id === id);
+  if (!p || !(id in est.hecho)) return false;
+  est.hecho[id] = p.opciones ? p.opciones[0] : 'ok';
+  return true;
+}
+
+// lo que se ve armado: qué piezas están en su lugar y qué cables conectados (y cómo)
+export function vistaDe(est, pasos) {
+  const piezas = {}, cables = {};
+  for (const p of pasos) {
+    const v = est.hecho[p.id];
+    if (p.cable) cables[p.cable] = v === undefined ? 'no' : v === 'sin' ? 'no' : v === 'medio' ? 'medio' : 'si';
+    else piezas[p.id] = v === undefined ? 'no' : v;
+  }
+  const i = pendiente(est, pasos);
+  return { piezas, cables, actual: i === -1 ? null : pasos[i] };
+}
+
+// ---------------------------------------------------------------- encenderla
+// num: { suma_w, fuente_w, fuente_chica_w, ram_bw_modulo, cpu_canales, opp_min, opp_max }
+// post: los ids de los códigos Q en orden (de «armado.post»)
+export function encender(est, pasos, { num, post }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: v('corriente') === 'ok', boton: v('f_panel') === 'ok', fases: [], codigos: [], alto: [], arranca: false,
+    giran: {}, luces: { pcie8: false, eps: false }, avisos: [], ram: null, carga: null, gpus: 0 };
+  if (!r.corriente) { r.fases.push('sin_corriente'); return r; }
+  // con corriente: 5 V de espera, el BMC y la luz de las 8 pines aunque esté apagada
+  r.luces.pcie8 = v('pcie8a') !== 'ok';
+  r.luces.eps = v('eps1') !== 'ok' || v('eps2') !== 'ok';
+  r.fases.push('espera', r.boton ? 'boton' : 'boton_start', 'pson', 'pwrok');
+  // la fuente: si no alcanza, arranca igual (en reposo pide poco), pero a toda carga se pasa
+  const da = v('fuente') === '850' ? num.fuente_chica_w : num.fuente_w;
+  r.carga = { pide: num.suma_w, da, pct: Math.round((100 * num.suma_w) / da), opp: num.suma_w >= (num.opp_min / 100) * da, chica: v('fuente') === '850' };
+  // la RAM: un módulo por canal
+  const modulos = v('ram') === '8' ? 8 : 4;
+  r.ram = { modulos, canales: Math.min(modulos, num.cpu_canales), bw: Math.round(Math.min(modulos, num.cpu_canales) * num.ram_bw_modulo * 10) / 10, bwMax: Math.round(num.cpu_canales * num.ram_bw_modulo * 10) / 10, fueraDeTabla: v('ram') === '4mal' };
+  // las GPUs que reciben energía (un 12V-2x6 a medio entrar = 0 W para esa tarjeta)
+  const gpuOk = (k) => v(`gpu${k}`) === 'ok' && v(`gpu${k}_12v`) === 'ok';
+  r.gpus = [1, 2].filter(gpuOk).length;
+  r.giran = { fuente: true, chipset: true, cpu: v('cpu_fan') === 'ok', cha: v('cha_fan') === 'ok', gpu1: gpuOk(1), gpu2: gpuOk(2) };
+  // el POST, código por código; se detiene en el aviso del ventilador o en el de los PCIE_8P_PWR
+  const fanFalta = v('cpu_fan') !== 'ok';
+  const pcie8Falta = v('pcie8a') !== 'ok' || v('pcie8b') !== 'ok';
+  if (fanFalta) r.alto.push('fan');
+  if (pcie8Falta) r.alto.push('pcie8');
+  const hasta = r.alto.length ? post.indexOf('q_97') + 1 : post.length;
+  r.codigos = post.slice(0, hasta);
+  r.fases.push('post');
+  r.arranca = !r.alto.length;
+  if (r.arranca) r.fases.push('sistema');
+  for (const k of [1, 2]) if (v(`gpu${k}_12v`) === 'medio') r.avisos.push(`gpu${k}_12v`);
+  if (modulos < 8) r.avisos.push(r.ram.fueraDeTabla ? 'ram_4mal' : 'ram_4bien');
+  if (r.carga.chica) r.avisos.push('fuente_chica');
+  return r;
+}

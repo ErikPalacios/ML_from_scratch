@@ -13,6 +13,8 @@
 //   6b. la torre de dos GPUs: en 3D dibuja sus 16 cables hilo por hilo, cambia de vista, pone las tapas, despieza
 //      y elegir una pieza o un cable (desde la lista o tocándolo en la escena) abre su ficha; sin WebGL se queda la
 //      ilustración con las listas; sin JavaScript trae las tablas de piezas, cables y energía;
+//   6c. «Ármala»: tocar la pieza que brilla la pone, un EPS en el PCIE_8P no entra, sin CPU_FAN se detiene en el aviso,
+//      arreglado enciende hasta AA con todos los ventiladores, sin pasar de 250 llamadas de dibujo (375 y 1440 px);
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
@@ -213,6 +215,51 @@ const TORRE_JS = `(async () => {
   document.querySelector('[data-tapas="quitadas"]').click(); rg.value = '0'; rg.dispatchEvent(new Event('input', { bubbles: true }));
   return JSON.stringify({ ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos });
 })()`;
+// «Ármala»: con el dedo (toque) o el mouse, la pieza que brilla se pone; un EPS en el PCIE_8P no entra; sin CPU_FAN
+// se detiene en el aviso; armada completa enciende hasta AA con todos los ventiladores girando. Sin pasar de 250
+// llamadas de dibujo, y sin salirse de ancho.
+const ARMAR_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d, A = window.__armado;
+  if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
+  q('[data-modo="armar"]').click(); await wait(1200);
+  if (q('[data-armar]').hidden || !/1/.test(q('.armar__n').textContent)) errs.push('no entra a Ármala');
+  if (T.estadoArmado().visibles.gpu1 || T.estadoArmado().cables.atx24) errs.push('al empezar ya hay piezas puestas');
+  // tocar la pieza que brilla (el CPU)
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect(), p = T.enPantallaGolpe();
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(400);
+    if (A.est.hecho.cpu !== 'ok') errs.push('tocar la pieza no la pone');
+  } else errs.push('la pieza que brilla no se ve');
+  // con botones hasta el primer EPS: el intento equivocado no entra y el paso sigue pendiente
+  for (let i = 0; i < 12 && !btn('intento:eps_en_pcie'); i++) { const b = btn('hacer') || q('[data-armar-accion^="opcion:"]'); b.click(); await wait(80); }
+  btn('intento:eps_en_pcie').click(); await wait(500);
+  if (!T.estadoArmado().intento || 'eps1' in A.est.hecho || !/No entra/.test(q('.armar__msg').textContent)) errs.push('el EPS en el PCIE_8P');
+  // el ventilador del CPU sin conectar, lo demás bien, y enciende
+  for (let i = 0; i < 30 && !/ventilador del CPU/.test(q('.armar__t').textContent); i++) { (btn('hacer') || q('[data-armar-accion^="opcion:"]')).click(); await wait(60); }
+  btn('saltar').click(); await wait(100);
+  if (A.est.hecho.cpu_fan !== 'sin') errs.push('no quedó sin CPU_FAN: ' + JSON.stringify(A.est.hecho).slice(-80));
+  btn('todo').click(); await wait(300);
+  btn('encender').click(); await wait(12000);
+  let e = T.estadoArmado();
+  if (!/CPU Fan Error/.test(q('[data-armar]').textContent) || e.codigo !== '97' || !e.marcas) errs.push('sin CPU_FAN: ' + JSON.stringify(e));
+  // arreglarlo y encender otra vez: llega a AA con todo girando
+  q('[data-armar-accion="arreglar:fan"]').click(); await wait(300);
+  btn('encender').click(); await wait(12000);
+  e = T.estadoArmado();
+  const m = T.muestra();
+  if (e.codigo !== 'AA' || e.giran < 9 || !q('.armar__bien')) errs.push('encendida: ' + JSON.stringify(e));
+  if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // de vuelta a recorrer: todo en su lugar
+  q('[data-modo="recorrer"]').click(); await wait(800);
+  if (T.armando || !T.estadoArmado().visibles.gpu2) errs.push('al volver a recorrer');
+  return JSON.stringify({ ok: errs.length === 0, errs, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(400);
@@ -297,11 +344,15 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-3d-${label.replace(' ', '-')}.png`)] : [])], TORRE_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
 {
   const v = await run(['--url', BASE + TORRE, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
   console.log(`${marca(v && v.ok)} ${TORRE.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
   const html = readFileSync(join(DIST, TORRE.slice(1), 'index.html'), 'utf8');
-  const ok = (html.match(/data-elegir="pieza:/g) || []).length >= 14 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html);
+  const ok = (html.match(/data-elegir="pieza:/g) || []).length >= 14 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && (html.match(/<ol class="pasos-lista">/g) || []).length === 1 && (html.split('<ol class="pasos-lista">')[1].split('</ol>')[0].match(/<li>/g) || []).length === 25;
   console.log(`${marca(ok)} ${TORRE.padEnd(28)} sin JS      la ilustración, 14 piezas y 16 cables en las listas y las tablas de piezas, cables y energía en el HTML`);
 }
 {
@@ -312,7 +363,7 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   console.log(`${marca(ok)} ${RETO.padEnd(28)} sin JS      SVG del flujo con 5 piezas, la capa de réplicas y la tabla del p95 (12 celdas) en el HTML`);
 }
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/armado.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 server.close();
 console.log(bad ? `\n✗ ${bad} problema(s)` : '\n✓ todo bien');

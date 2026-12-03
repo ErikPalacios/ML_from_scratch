@@ -376,6 +376,12 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   MB.eps.forEach((e, i) => header(`eps${i + 1}`, B(e.u, e.v), 4, 2, 4.2));
   MB.pcie8.forEach((e, i) => header(`pcie8${'ab'[i]}`, B(e.u, e.v), 4, 2, 4.2, { girado: true }));
   MB.pcie_cpu.forEach((e) => header('pcie_cpu', B(e.u, e.v), 4, 2, 4.2));
+  const LUZ = {};
+  for (const [k, u, v] of [['pcie8', MB.pcie8[0].u - 14, MB.pcie8[0].v], ['eps', MB.eps[0].u - 16, MB.eps[0].v + 14]]) {
+    const l = new THREE.Group(); l.userData.raiz = true; madre.add(l);
+    const p = B(u, v); caja(3, 3, 1.4, new THREE.MeshBasicMaterial({ color: 0xff3b30 }), p.x, p.y, zS + 0.7, l);
+    l.visible = false; LUZ[k] = l;
+  }
   header('cpu_fan', B(MB.cpu_fan.u, MB.cpu_fan.v), 4, 1, 2.54, { mat: MT.blanco, alto: 7 });
   MB.cha_fan.forEach((e, i) => header(`cha_fan${i}`, B(e.u, e.v), 4, 1, 2.54, { mat: MT.blanco, alto: 7, girado: e.u > 300 }));
   header('f_panel', B(MB.f_panel.u, MB.f_panel.v), 5, 2, 2.54, { alto: 7 });
@@ -389,6 +395,10 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   const cpu = pieza('cpu', { sale: [0, 0, 1], dist: 150, padre: madre });
   caja(72, 78, 2.5, MT.pcbVerde, pSk.x, pSk.y, zS + 6.5, cpu);
   caja(62, 70, 3.5, MT.plata, pSk.x, pSk.y, zS + 9.5, cpu);
+  // la pasta térmica: una gota gris en el centro del CPU (solo se ve al armarla)
+  const pasta = new THREE.Group(); pasta.userData.sale = V3(0, 0, 0); pasta.userData.pasta = true; cpu.add(pasta);
+  cil(9, 1.2, std(0x9aa0a6, 0.5, 0.05), pSk.x, pSk.y, zS + 11.8, pasta, { eje: 'z', seg: 18 });
+  pasta.visible = false;
   const DS = M.disipador;
   const disipador = pieza('disipador', { sale: [0, 0, 1], dist: 300, padre: madre });
   {
@@ -409,8 +419,9 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     }
   }
   const ram = pieza('ram', { sale: [0, 0, 1], dist: 90, padre: madre });
-  for (const v of dimmsV) {
+  const dimms = dimmsV.map((v, k) => {
     const p = B(DM.u, v), g = new THREE.Group(); ram.add(g);
+    g.userData.raiz = true; g.userData.dimm = k;
     caja(DM.largo, 1.2, DM.alto, MT.pcbVerde, p.x, p.y, zS + 4 + DM.alto / 2, g);
     // los chips de DRAM de los dos lados, el registro (RCD) al centro y el PMIC
     const chips = [];
@@ -418,7 +429,8 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     copias(9.5, 1.2, 11, MT.chip, chips, g);
     caja(9, 1.4, 7, MT.chip, p.x, p.y + 1.2, zS + 4 + 12, g);
     copias(1.2, 1.3, 2.5, MT.oro, Array.from({ length: 30 }, (_, i) => [p.x - DM.largo / 2 + 4 + i * 4.3, p.y, zS + 5.5]), g);
-  }
+    return g;
+  });
 
   // ================================================================= el disco NVMe (debajo del disipador del chipset)
   const disco = pieza('disco', { sale: [0, 0, 1], dist: 110, padre: madre });
@@ -514,6 +526,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     const cu = curva(puntos), N = Math.max(30, Math.min(160, Math.round(cu.getLength() / 8)));
     const m = new THREE.Mesh(new THREE.TubeGeometry(cu, N, r, 8, false), mat);
     m.userData.cable = id; g.add(m); tocables.push(m); cables[id].hilos.push(null);
+    cables[id].puntas = [puntos[0].clone(), puntos[puntos.length - 1].clone()];
     for (const [p, q] of [[puntos[0], puntos[1]], [puntos[puntos.length - 1], puntos[puntos.length - 2]]]) {
       const t = q.clone().sub(p).normalize(), k = new THREE.Mesh(new THREE.BoxGeometry(r * 3.2, r * 3.2, 18), mat);
       k.quaternion.setFromUnitVectors(V3(0, 0, 1), t); k.position.copy(p).addScaledVector(t, 9); k.userData.cable = id; g.add(k); tocables.push(k);
@@ -590,6 +603,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   marcarTocable(gab);
   // a qué pieza pertenece un objeto: la pieza más cercana hacia arriba
   const piezaDe = (o) => { while (o) { if (o.userData.pieza) return o.userData.pieza; o = o.parent; } return null; };
+  const esPasta = (o) => { while (o) { if (o.userData.pasta) return true; o = o.parent; } return false; };
   const cableDe = (o) => { while (o) { if (o.userData.cable) return o.userData.cable; o = o.parent; } return null; };
 
   // ---------------------------------------------------------------- juntar las piezas: una llamada de dibujo por material
@@ -598,7 +612,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   tapaIzq.userData.solo = true; tapaDer.userData.solo = true;
   {
     raiz.updateMatrixWorld(true);
-    const esRaiz = (o) => o.userData.pieza || o.userData.sale || o.userData.rotor;
+    const esRaiz = (o) => o.userData.pieza || o.userData.sale || o.userData.rotor || o.userData.raiz;
     const raices = new Map();
     raiz.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || o.userData.solo || o.userData.cable) return;
@@ -624,11 +638,12 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
 
   // ---------------------------------------------------------------- lo que se mueve al despiezar
   const moviles = [];
-  raiz.traverse((o) => { if (o.userData.sale && o !== raiz) moviles.push({ o, base: o.position.clone(), sale: o.userData.sale }); });
+  raiz.traverse((o) => { if (o.userData.sale && o !== raiz) moviles.push({ o, base: o.position.clone(), sale: o.userData.sale, off: V3(), meta: V3() }); });
   let kDesp = 0, kDespVer = 0, verCables = true, tapasPuestas = false;
+  let arm = null;                    // al armar: la vista de armado.js ({ piezas, cables, actual }); al recorrer, null
   function aplicarDespiece() {
-    for (const m of moviles) m.o.position.copy(m.base).addScaledVector(m.sale, kDespVer);
-    capaCables.visible = verCables && kDespVer < 0.02;
+    for (const m of moviles) m.o.position.copy(m.base).addScaledVector(m.sale, kDespVer).add(m.off);
+    capaCables.visible = arm ? true : verCables && kDespVer < 0.02;
     sucio = true;
   }
   function aplicarTapas() { tapaIzq.visible = tapasPuestas; tapaDer.visible = tapasPuestas; panel.visible = true; sucio = true; }
@@ -757,6 +772,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     const r = canvas.getBoundingClientRect();
     puntero.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(puntero, camara);
+    if (arm && golpe.visible) { const g = ray.intersectObject(golpe, false)[0]; if (g) return { s: { tipo: 'armar' }, p: g.point.clone().divideScalar(ESCALA) }; }
     const hit = ray.intersectObjects(tocables, false).find((h) => h.object.visible && h.object.material.opacity > 0.5 && (!h.object.parent || visibleArriba(h.object)));
     if (!hit) return null;
     const c = cableDe(hit.object);
@@ -799,6 +815,7 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
   canvas.addEventListener('pointerup', (ev) => {
     if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > 8) return;
     const t = tocado(ev);
+    if (arm) { if (t && t.s.tipo === 'armar' && alTocar) alTocar(t.s); return; }
     if (!t) { if (sel && alTocar) alTocar(null); return; }
     if (alTocar) alTocar(t.s);
     puntoSel = t.p;
@@ -819,6 +836,168 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
       irA(destinoCaja(b.min.clone().addScalar(-0.15), b.max.clone().addScalar(0.15), dir.lengthSq() ? dir : V3(0.4, 0.3, 1)));
       vista = null;
     }
+  }
+
+
+  // ================================================================= «Ármala»: las piezas empiezan fuera y entran en orden
+  // La vista sale de armado.js: qué piezas están puestas, qué cables conectados (o a medias) y cuál es el paso actual.
+  // La tarjeta madre se arma fuera del gabinete (frente a la tapa abierta) y luego entra a sus postes; la pieza del paso
+  // actual espera fuera, en la dirección por la que se instala, y un marco azul marca dónde va. Tocarla (o el marco)
+  // hace el paso. Las piezas que faltan no se ven. Al encender, solo giran los ventiladores que tienen energía.
+  const movilDe = new Map(moviles.map((m) => [m.o, m]));
+  const OBJ = { cpu: piezas.cpu, pasta, disipador: piezas.disipador, ram: piezas.ram, disco: piezas.disco, madre: piezas.madre, fuente: piezas.fuente, gpu1: piezas.gpu1, gpu2: piezas.gpu2 };
+  const FUERA_MADRE = V3(-560, -170, 250);      // sobre «la mesa»: delante y a un lado del gabinete
+  const DIMM_4 = { '4bien': [0, 1, 4, 5], '4mal': [0, 1, 2, 3] };     // letras aproximadas: A1–D1 arriba, E1–H1 abajo
+  const GIRA = { fuente: 'fuente', ventiladores: 'cha', disipador: 'cpu', gpu1: 'gpu1', gpu2: 'gpu2', madre: 'chipset' };
+  for (const g of giratorios) g.pieza = piezaDe(g.obj);
+  let encendida = null, intento = null;
+  const capaMarcas = new THREE.Group(); raiz.add(capaMarcas);
+  const matMarca = new THREE.MeshBasicMaterial({ color: 0x3d7bff, transparent: true, opacity: 0.9, depthTest: false });
+  const matFalla = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.95, depthTest: false });
+  const golpe = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false }));
+  golpe.visible = false; raiz.add(golpe);
+  const enMm = (b) => new THREE.Box3(b.min.clone().divideScalar(ESCALA), b.max.clone().divideScalar(ESCALA));
+  // las 12 aristas de una caja (en mm), en un solo objeto que se dibuja encima de todo
+  function marco(b, mat) {
+    const sz = b.getSize(V3()), c = b.getCenter(V3()), t = Math.max(1.2, Math.min(3, sz.length() / 120)), partes = [];
+    for (const eje of ['x', 'y', 'z']) for (const a of [-0.5, 0.5]) for (const bb of [-0.5, 0.5]) {
+      const d = eje === 'x' ? [sz.x + t, t, t, 0, a * sz.y, bb * sz.z] : eje === 'y' ? [t, sz.y + t, t, a * sz.x, 0, bb * sz.z] : [t, t, sz.z + t, a * sz.x, bb * sz.y, 0];
+      partes.push({ g: new THREE.BoxGeometry(d[0], d[1], d[2]), m: new THREE.Matrix4().makeTranslation(c.x + d[3], c.y + d[4], c.z + d[5]) });
+    }
+    const m = new THREE.Mesh(juntar(partes), mat); m.renderOrder = 10; capaMarcas.add(m); return m;
+  }
+  function limpiarMarcas() { for (const m of [...capaMarcas.children]) { capaMarcas.remove(m); m.geometry.dispose(); } }
+  // dónde se conecta un cable: su conector en la tarjeta (o en la GPU), o la punta del cordón
+  function cajaConector(id) {
+    const c = CONN[id] || CONN[`${id}0`], b = new THREE.Box3();
+    if (c) {
+      const w = (c.cols * c.paso) / 2 + 3, h = (c.filas * c.paso) / 2 + 3;
+      for (const sa of [-w, w]) for (const sb of [-h, h]) for (const sn of [-4, 16]) b.expandByPoint(c.p.clone().addScaledVector(c.ca, sa).addScaledVector(c.fa, sb).addScaledVector(c.n, sn));
+      return b;
+    }
+    const pt = cables[id] && cables[id].puntas && cables[id].puntas[id === 'corriente' ? 1 : 0];
+    return pt ? new THREE.Box3(pt.clone().addScalar(-12), pt.clone().addScalar(12)) : null;
+  }
+  // la caja (en mm) de una pieza, ya en el lugar que le toca según las metas
+  function cajaPieza(id) {
+    const o = OBJ[id], b = new THREE.Box3();
+    o.updateMatrixWorld(true);
+    o.traverse((m) => { if (m.isMesh && !m.userData.solo && (id === 'pasta' ? esPasta(m) : piezaDe(m) === (id === 'pasta' ? 'cpu' : id) && !esPasta(m))) b.expandByObject(m); });
+    return b.isEmpty() ? null : enMm(b);
+  }
+  // calcula con las posiciones finales (las metas), sin esperar la animación
+  function conMetas(fn, sinOff = null) {
+    const antes = moviles.map((m) => m.off.clone());
+    for (const m of moviles) m.off.copy(m.o === sinOff ? V3() : m.meta);
+    aplicarDespiece(); raiz.updateMatrixWorld(true);
+    const r = fn();
+    moviles.forEach((m, i) => m.off.copy(antes[i])); aplicarDespiece();
+    return r;
+  }
+  const brillos = new Map();
+  const brillo = (m) => { if (!brillos.has(m)) { const f = m.clone(); if (f.emissive) { f.emissive = new THREE.Color(0x3d7bff); f.emissiveIntensity = 0.35; } brillos.set(m, f); } return brillos.get(m); };
+  let destino = null;               // { caja: lo que hay que mirar, dir }
+  function aplicarArmado(v) {
+    arm = v;
+    limpiarMarcas(); golpe.visible = false; destino = null;
+    if (!v) {
+      for (const m of moviles) { m.meta.set(0, 0, 0); if (quieto) m.off.set(0, 0, 0); }
+      for (const o of Object.values(OBJ)) o.visible = true;
+      pasta.visible = false;
+      for (const d of dimms) d.visible = true;
+      for (const c of Object.values(cables)) { c.grupo.visible = true; c.grupo.position.set(0, 0, 0); }
+      for (const l of Object.values(LUZ)) l.visible = false;
+      for (const o of todos) o.material = o.userData.m0;
+      encendida = null; intento = null; capaIntento.visible = false;
+      aplicarDespiece(); return;
+    }
+    if (sel) { sel = null; pintarSeleccion(); etqSel.hidden = true; }
+    kDesp = 0; kDespVer = 0;
+    const P = v.piezas, actual = v.actual, idAct = actual && !actual.cable ? actual.id : null;
+    // las metas: la tarjeta fuera hasta su paso; la pieza actual, fuera por donde se instala
+    for (const m of moviles) m.meta.set(0, 0, 0);
+    if (P.madre !== 'ok') movilDe.get(piezas.madre).meta.copy(FUERA_MADRE);
+    if (idAct) {
+      const m = movilDe.get(OBJ[idAct]);
+      const d = m.sale.lengthSq() ? m.sale.clone().setLength(Math.min(m.sale.length(), idAct === 'disipador' ? 220 : idAct === 'fuente' ? 260 : 150)) : V3(0, 0, 45);
+      m.meta.copy(d);
+      if (idAct === 'disco') movilDe.get(tapaM2).meta.copy(tapaM2.userData.sale);
+    }
+    // qué se ve
+    for (const [id, o] of Object.entries(OBJ)) if (id !== 'madre') o.visible = id === idAct || (P[id] && P[id] !== 'no');
+    piezas.madre.visible = true;
+    pasta.visible = idAct === 'pasta' || (P.pasta && P.pasta !== 'no' && P.disipador === 'no');
+    const solo = DIMM_4[P.ram];
+    dimms.forEach((d, k) => { d.visible = !solo || solo.includes(k); });
+    for (const [id, c] of Object.entries(cables)) {
+      const e = v.cables[id] || 'no';
+      c.grupo.visible = e === 'si' || e === 'medio';
+      const cn = CONN[id] || CONN[`${id}0`];
+      c.grupo.position.set(0, 0, 0);
+      if (e === 'medio' && cn) c.grupo.position.addScaledVector(cn.n, 5);
+    }
+    const conCorriente = v.cables.corriente === 'si';
+    LUZ.pcie8.visible = conCorriente && v.cables.pcie8a !== 'si';
+    LUZ.eps.visible = conCorriente && (v.cables.eps1 !== 'si' || v.cables.eps2 !== 'si');
+    // la pieza actual brilla; lo demás, normal
+    for (const o of todos) o.material = idAct && (idAct === 'pasta' ? esPasta(o) : piezaDe(o) === idAct && !esPasta(o)) && !cableDe(o) ? brillo(o.userData.m0) : o.userData.m0;
+    // el marco de destino y la caja que se puede tocar
+    if (actual) conMetas(() => {
+      const meta = actual.cable ? cajaConector(actual.cable) : conMetas(() => cajaPieza(idAct), OBJ[idAct]);
+      const aqui = actual.cable ? meta : cajaPieza(idAct);
+      if (meta) {
+        marco(meta.clone().expandByScalar(actual.cable ? 1 : 3), matMarca);
+        const u = meta.clone().union(aqui || meta).expandByScalar(actual.cable ? 10 : 4);
+        golpe.position.copy(u.getCenter(V3())); golpe.scale.copy(u.getSize(V3())); golpe.visible = true;
+        let ver = u.clone();
+        if (actual.cable && cables[actual.cable]) ver.union(enMm(new THREE.Box3().setFromObject(cables[actual.cable].grupo)));
+        // mientras la tarjeta está afuera, se ve completa (con lo que ya tiene puesto)
+        if (P.madre !== 'ok') { const bm = new THREE.Box3(); piezas.madre.traverse((m) => { if (m.isMesh && piezaDe(m) === 'madre') bm.expandByObject(m); }); ver.union(enMm(bm)); }
+        destino = { caja: ver, cable: !!actual.cable };
+      }
+    });
+    aplicarDespiece();
+  }
+  // mirar el paso actual: lo que se mueve y a dónde va
+  function enfocarArmado(animar = true) {
+    if (!arm) return;
+    const id = arm.actual && arm.actual.id;
+    const atras = ['fuente', 'corriente', 'red10g', 'red_bmc'].includes(id);
+    let caja = destino && destino.caja;
+    if (!caja) caja = conMetas(() => enMm(new THREE.Box3().setFromObject(piezas.gabinete)));
+    const a = caja.min.clone().multiplyScalar(ESCALA), b = caja.max.clone().multiplyScalar(ESCALA);
+    const pad = V3(0.25, 0.25, 0.25);
+    irA(destinoCaja(a.sub(pad), b.add(pad), atras ? V3(1, 0.3, 0.75) : V3(0.45, 0.35, 1)), animar);
+    vista = null;
+  }
+  // un intento equivocado: la clavija suelta sobre el conector que no es, rebota y no entra
+  const capaIntento = new THREE.Group(); raiz.add(capaIntento); capaIntento.visible = false;
+  function ponerIntento(it) {
+    for (const m of [...capaIntento.children]) { capaIntento.remove(m); if (m.geometry) m.geometry.dispose(); }
+    intento = null; capaIntento.visible = false;
+    if (!it) { sucio = true; return; }
+    const c = CONN[it.en]; if (!c) return;
+    const k = new THREE.Mesh(new THREE.BoxGeometry(c.cols * c.paso + 1.6, c.filas * c.paso + 1.6, 13), MT.plastico);
+    k.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(c.ca, c.fa, c.n));
+    capaIntento.add(k);
+    const b = cajaConector(it.en); const f = marco(b.expandByScalar(2), matFalla); capaMarcas.remove(f); capaIntento.add(f);
+    intento = { k, c, t0: performance.now() };
+    capaIntento.visible = true; sucio = true;
+  }
+  function moverIntento(ahora) {
+    if (!intento) return;
+    const u = ((ahora - intento.t0) / 1000) % 1.6, rebote = u < 0.5 ? facil(u / 0.5) : u < 0.7 ? 1 - (u - 0.5) * 1.5 : 0.7 * (1 - facil(Math.min(1, (u - 0.7) / 0.9)));
+    intento.k.position.copy(intento.c.p).addScaledVector(intento.c.n, 30 - 20 * rebote + 6.5);
+    sucio = true;
+  }
+  // encenderla: qué ventiladores giran, el código Q y las marcas rojas de lo que falló
+  const etqQ = etiqueta('etq--qcode');
+  const pQ = B(300, 8, 3);
+  function ponerEncendida(e) {
+    encendida = e ? { giran: e.giran || {}, codigo: e.codigo || null } : null;
+    limpiarMarcas();
+    if (e && e.fallas) for (const id of e.fallas) { const b = cajaConector(id) || (OBJ[id] && cajaPieza(id)); if (b) marco(b.expandByScalar(3), matFalla); }
+    etqQ.hidden = true; sucio = true;
   }
 
   // ---------------------------------------------------------------- tema, tamaño y visibilidad
@@ -846,17 +1025,21 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     if (!enPantalla) return;
     const dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     moverCamara(ahora);
+    moverIntento(ahora);
+    { let mov = false; for (const m of moviles) { if (m.off.distanceToSquared(m.meta) > 0.01) { if (quieto) m.off.copy(m.meta); else m.off.lerp(m.meta, Math.min(1, dt * 5)); if (m.off.distanceToSquared(m.meta) < 0.01) m.off.copy(m.meta); mov = true; } } if (mov) aplicarDespiece(); }
     if (Math.abs(kDespVer - kDesp) > 0.001) { kDespVer += (kDesp - kDespVer) * (quieto ? 1 : Math.min(1, dt * 8)); if (Math.abs(kDespVer - kDesp) < 0.002) kDespVer = kDesp; aplicarDespiece(); }
     // los ventiladores giran despacio (a ~30 cuadros por segundo), salvo con movimiento reducido
     if (!quieto && !arrastre && ahora - ultimoGiro > 42) {
       const k = (ahora - ultimoGiro) / 1000; ultimoGiro = ahora;
-      for (const g of giratorios) g.obj.rotation.z += (g.rpm / 60) * 2 * Math.PI * k * 0.12;
+      if (arm && capaMarcas.children.length) matMarca.opacity = 0.55 + 0.4 * Math.abs(Math.sin(ahora / 380));
+      for (const g of giratorios) if (!arm || (encendida && encendida.giran[GIRA[g.pieza]])) g.obj.rotation.z += (g.rpm / 60) * 2 * Math.PI * k * 0.12;
       sucio = true;
     }
     if (!sucio) return;
     sucio = false;
     if (sel && puntoSel) ponerEtq(etqSel, puntoSel.clone().multiplyScalar(ESCALA)); else etqSel.hidden = true;
     if (puntoHover) ponerEtq(etqHover, puntoHover.clone().multiplyScalar(ESCALA)); else etqHover.hidden = true;
+    if (encendida && encendida.codigo) { etqQ.textContent = encendida.codigo; ponerEtq(etqQ, pQ.clone().multiplyScalar(ESCALA)); } else etqQ.hidden = true;
     renderer.render(scene, camara);
     cuadros++;
   }
@@ -886,6 +1069,14 @@ export function crearTorre(contenedor, D, { alTocar, quieto = false } = {}) {
     cables: (on) => { verCables = !!on; aplicarDespiece(); },
     despiece: (k) => { kDesp = Math.max(0, Math.min(1, Number(k) || 0)); if (quieto) { kDespVer = kDesp; aplicarDespiece(); } sucio = true; },
     muestra, enPantallaDe, destruir,
+    // «Ármala»: la vista del armado (o null para recorrer), mirar el paso, un intento equivocado y el encendido
+    armado: (v) => { aplicarArmado(v); if (!v) aplicarTapas(); else { tapaIzq.visible = false; tapaDer.visible = false; } sucio = true; },
+    enfocarArmado, intento: ponerIntento,
+    encendida: (e) => ponerEncendida(e),
+    codigo: (c) => { if (encendida) { encendida.codigo = c; sucio = true; } },
+    get armando() { return !!arm; },
+    estadoArmado: () => ({ visibles: Object.fromEntries(Object.entries(OBJ).map(([k, o]) => [k, o.visible])), dimms: dimms.filter((d) => d.visible).length, cables: Object.fromEntries(Object.entries(cables).map(([k, c]) => [k, c.grupo.visible])), luces: { pcie8: LUZ.pcie8.visible, eps: LUZ.eps.visible }, marcas: capaMarcas.children.length, intento: !!intento, giran: giratorios.filter((g) => !arm || (encendida && encendida.giran[GIRA[g.pieza]])).length, codigo: encendida && encendida.codigo }),
+    enPantallaGolpe: () => { if (!golpe.visible) return null; raiz.updateMatrixWorld(true); const p = proyectar(golpe.getWorldPosition(V3())); return { x: p.x, y: p.y, dentro: p.dentro }; },
     get cuadros() { return cuadros; }, get vistaActual() { return vista; },
   };
 }

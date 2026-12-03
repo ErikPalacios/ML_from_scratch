@@ -664,7 +664,7 @@
         }
       },
       "frases": {
-        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Quita las tapas para ver por dentro, mira «Por detrás» para ver cómo van los cables detrás de la bandeja, o despiézala para ver qué va debajo de qué."
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Quita las tapas para ver por dentro, mira «Por detrás» para ver los cables detrás de la bandeja, o despiézala. O cambia a **«Ármala»** y ármala tú."
       },
       "completa": {
         "titulo": "Todas las piezas",
@@ -680,7 +680,218 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Después vas a poder **armarla tú**: poner cada pieza y cada cable en orden, ver qué pasa si te equivocas (un EPS donde va un PCIe, un 12V-2x6 a medio entrar, la RAM en los canales equivocados) y encenderla. Y luego el servidor de rack, con las mismas piezas en 4U."
+        "texto": "Después, **el servidor de rack**: las mismas piezas en un gabinete de 4U, con fuentes redundantes y el aire de frente a atrás."
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerla",
+          "armar": "Ármala"
+        },
+        "intro": "**Ármala tú**, pieza por pieza y cable por cable, en el orden en que se arma de verdad. Cada paso dice qué es y por qué va así. Puedes equivocarte a propósito: al final la enciendes y ves qué pasa.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponla",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármala",
+          "encender": "Enciéndela",
+          "otra_vez": "Enciéndela otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Déjalo sin conectar",
+        "medio": "Empújalo solo a medias",
+        "hecho_sin": "**Quedó sin conectar.** Sigue armando; al encenderla verás qué pasa.",
+        "hecho_medio": "**Quedó a medio entrar.** Se ve conectado, pero no llegó al fondo. Sigue armando y enciéndela.",
+        "falta_poco": "Ya está armada. Falta lo mejor: **enciéndela**.",
+        "lista_titulo": "Los pasos",
+        "pasos": {
+          "cpu": {
+            "titulo": "El CPU al socket",
+            "que": "El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. El CPU solo entra en una posición (una esquina tiene un triángulo dorado que coincide con el del socket). Se baja derecho, sin arrastrarlo, y se cierra el socket encima."
+          },
+          "pasta": {
+            "titulo": "Pasta térmica",
+            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Va una capa delgada en el centro: al apretar el disipador se reparte sola."
+          },
+          "disipador": {
+            "titulo": "El disipador",
+            "que": "La base de cobre se apoya sobre la pasta y se atornilla parejo, un poco de cada lado. Sus tubos de calor llevan el calor del CPU a las aletas, y sus ventiladores lo sacan con aire. Las aletas quedan paralelas a la tarjeta para que el aire vaya del frente hacia atrás, como los ventiladores del gabinete."
+          },
+          "ram": {
+            "titulo": "La RAM",
+            "que": "Cada ranura de RAM es un **canal**: un camino propio entre la memoria y el CPU. El CPU tiene {cpu_canales}, y esta tarjeta trae una ranura por canal. Con un módulo en cada canal, el CPU lee de todos a la vez: {ram_bw_total} GB/s. Cada módulo entra con una muesca que no está al centro, así que solo entra de un lado; se empuja hasta que cierran los seguros.",
+            "ojo": "El manual dice qué ranuras usar si no llenas todas: {madre_ram_config}."
+          },
+          "disco": {
+            "titulo": "El disco M.2",
+            "que": "El disco NVMe va acostado en una ranura M.2, debajo del disipador grande de la tarjeta: se quita ese disipador, se mete el disco inclinado, se baja y se fija, y el disipador vuelve encima para enfriarlo."
+          },
+          "madre": {
+            "titulo": "La tarjeta madre al gabinete",
+            "que": "Ya con CPU, disipador, RAM y disco, la tarjeta entra al gabinete. No toca la lámina: se atornilla sobre **postes**, separadores de metal que la dejan unos milímetros arriba. Si la tarjeta tocara la lámina, sus soldaduras harían corto. Los puertos de atrás salen por su hueco."
+          },
+          "fuente": {
+            "titulo": "La fuente",
+            "que": "La fuente va abajo, en su cubierta, con su ventilador mirando al filtro del piso para tomar aire fresco. Se atornilla por atrás. Elige cuál: la de esta torre o una más chica.",
+            "ojo": "La suma de lo que pide todo a fondo es {suma_w} W. Si la fuente no alcanza, {madre_fuente_poca}."
+          },
+          "gpu1": {
+            "titulo": "GPU 1 en la ranura 1",
+            "que": "Se quita la tapita de lámina de atrás, la GPU entra derecha en su ranura PCIe hasta que el seguro hace clic, y su placa de atrás se atornilla al gabinete: así no se cuelga de la ranura con su peso."
+          },
+          "gpu2": {
+            "titulo": "GPU 2 más abajo",
+            "que": "La segunda GPU va más abajo, con dos ranuras de aire entre las dos. Su turbina toma aire por abajo y lo saca por atrás, así que no le sopla aire caliente a la otra."
+          },
+          "atx24": {
+            "titulo": "El ATX de 24 pines",
+            "que": "El cable más ancho, de la fuente al conector largo de la orilla de la tarjeta. Además de energía lleva las dos señales del encendido: **PS_ON**, con la que la tarjeta prende la fuente, y **PWR_OK**, con la que la fuente avisa que ya está lista. Entra hasta que su seguro hace clic."
+          },
+          "eps1": {
+            "titulo": "El primer EPS del CPU",
+            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de arriba. El EPS y el cable PCIe de 8 pines se parecen mucho: prueba meter uno en el lugar del otro, a ver qué pasa."
+          },
+          "eps2": {
+            "titulo": "El segundo EPS",
+            "que": "Esta tarjeta tiene dos conectores para el CPU y los dos van conectados: el CPU puede pedir {cpu_w}, y eso es mucha corriente para un solo cable."
+          },
+          "pcie8a": {
+            "titulo": "PCIE_8P(1)_PWR",
+            "que": "Las ranuras PCIe también le dan energía a sus tarjetas, y con dos GPUs la tarjeta madre la necesita extra: la pide por dos conectores PCIe de 8 pines en su orilla. Con dos GPUs o más, {madre_8p}."
+          },
+          "pcie8b": {
+            "titulo": "PCIE_8P(2)_PWR",
+            "que": "El segundo conector PCIe de 8 pines de la tarjeta, justo debajo del primero."
+          },
+          "gpu1_12v": {
+            "titulo": "12V-2x6 de la GPU 1",
+            "que": "Toda la energía de la GPU entra por este conector de la punta. Tiene, además, pines de aviso, **más cortos** que los demás: solo tocan cuando el conector entró hasta el fondo. Así la GPU sabe si está bien conectada."
+          },
+          "gpu2_12v": {
+            "titulo": "12V-2x6 de la GPU 2",
+            "que": "Igual que la primera: hasta el fondo, hasta el clic, y sin doblar el cable pegado al conector."
+          },
+          "cpu_fan": {
+            "titulo": "El ventilador del CPU",
+            "que": "Los ventiladores del disipador van a CPU_FAN. Ese conector no solo les da energía: también **cuenta sus vueltas**. Así la tarjeta sabe que el CPU se está enfriando. Va {madre_cpu_fan}."
+          },
+          "cha_fan": {
+            "titulo": "Ventiladores del gabinete",
+            "que": "El gabinete trae {gabinete_ventiladores}. Cada uno va a un conector CHA_FAN de la tarjeta, que los acelera cuando sube la temperatura."
+          },
+          "f_panel": {
+            "titulo": "El panel del frente",
+            "que": "Los hilos delgados del botón de encendido y de las luces van a F_PANEL. El botón de encendido no corta la corriente: es solo un interruptor que le avisa a la tarjeta."
+          },
+          "usb3": {
+            "titulo": "USB del frente",
+            "que": "El cable grueso de los USB azules del frente, a su conector en la orilla de la tarjeta. Tiene una esquina recortada: solo entra de un lado."
+          },
+          "usbc": {
+            "titulo": "USB-C del frente",
+            "que": "El USB-C del frente tiene su propio conector, chiquito y con seguro."
+          },
+          "audio": {
+            "titulo": "Audio del frente",
+            "que": "Audífonos y micrófono del frente, al conector de audio en la orilla de abajo."
+          },
+          "red10g": {
+            "titulo": "La red",
+            "que": "El cable de red de 10 Gb, por atrás: por aquí llegarán las preguntas para el modelo."
+          },
+          "red_bmc": {
+            "titulo": "La red del BMC",
+            "que": "Un cable aparte para el **BMC**, la computadorita de administración de la tarjeta: con él se puede prender, apagar y revisar la torre a distancia."
+          },
+          "corriente": {
+            "titulo": "La corriente",
+            "que": "Al final, la corriente. Desde que la conectas, el **5 V de espera** de la fuente {atx_5vsb}. El BMC, {madre_bmc_inicio}."
+          }
+        },
+        "opciones": {
+          "ram": {
+            "8": "Los {canales_n} módulos",
+            "4bien": "Solo {ram_mitad}, donde dice el manual",
+            "4mal": "Solo {ram_mitad}, juntos de un lado"
+          },
+          "fuente": {
+            "850": "Una de {fuente_chica_w}",
+            "1600": "La de {fuente_w}"
+          }
+        },
+        "ram_letras": "Las letras de cada ranura en la escena son aproximadas: el manual las dibuja en su plano, sin cotas.",
+        "intentos": {
+          "eps_en_pcie": {
+            "boton": "Mete el EPS en el PCIE_8P",
+            "resultado": "**No entra.** Los dos {conector_eps_pcie}. Además el seguro queda en el lado equivocado. Si lo fuerzas, juntas 12 V con tierra. Sácalo y ponlo donde va."
+          },
+          "pcie_en_eps": {
+            "boton": "Mete un PCIe en el CPU_12V",
+            "resultado": "**Tampoco entra, al revés.** La forma de los pines está hecha para eso: {conector_eps_pcie}. Por eso los dos cables de la fuente traen escrito qué son."
+          }
+        },
+        "encendido": {
+          "titulo": "Al encenderla",
+          "pantalla": "Lo que dice la pantalla",
+          "codigo": "Código Q",
+          "aproximado": "aproximado",
+          "fases": {
+            "sin_corriente": "Sin el cable de corriente no pasa nada: no hay ni 5 V de espera.",
+            "espera": "Con la corriente conectada, la fuente da 5 V de espera y el BMC se enciende solo ({madre_bmc_inicio}).",
+            "boton": "**Oprimes el botón.** El cable del panel lo lleva a F_PANEL; la tarjeta ve el toque.",
+            "boton_start": "El botón del gabinete no hace nada sin su cable, pero {madre_start}: lo oprimes ahí.",
+            "pson": "**PS_ON a tierra.** Por norma, {atx_pson}. La fuente arranca y sus ventiladores giran.",
+            "pwrok": "**PWR_OK.** Esta señal {atx_pwrok}. Hasta entonces, el CPU espera.",
+            "post": "**El POST:** el firmware revisa cada pieza. Míralo en el código Q: {madre_qcode}.",
+            "sistema": "**Arrancó.** El código Q queda en {q_aa}."
+          },
+          "alto": {
+            "fan": {
+              "titulo": "Se detiene: CPU Fan Error!",
+              "texto": "Sin el ventilador en CPU_FAN, {cpu_fan_error}. Es a propósito: sin ventilador, el disipador solo no alcanza para el CPU con carga. Conéctalo y vuelve a encender.",
+              "pantalla": "CPU Fan Error!\nPress F1 to Run SETUP"
+            },
+            "pcie8": {
+              "titulo": "Se detiene: el aviso de los PCIE_8P_PWR",
+              "texto": "Con dos GPUs y sin los dos PCIE_8P_PWR, {madre_8p_aviso}. Además, {madre_8p_luz}. El manual no da el texto exacto del aviso; el de la pantalla es aproximado.",
+              "pantalla": "Conecta los PCIE_8P_PWR\n(texto aproximado)"
+            }
+          },
+          "codigo_alto": "El código donde se queda es aproximado: el manual no lo dice.",
+          "avisos": {
+            "gpu1_12v": {
+              "titulo": "Arrancó, pero sin la GPU 1",
+              "texto": "El 12V-2x6 de la GPU 1 quedó a medio entrar: sus pines de aviso no tocan, y {conector_12v2x6_0w}. Su turbina no gira. Lo más probable es que el sistema solo vea la otra GPU (aproximado: NVIDIA no publica el comportamiento exacto de esta tarjeta)."
+            },
+            "gpu2_12v": {
+              "titulo": "Arrancó, pero sin la GPU 2",
+              "texto": "El 12V-2x6 de la GPU 2 quedó a medio entrar: sus pines de aviso no tocan, y {conector_12v2x6_0w}. Su turbina no gira. Lo más probable es que el sistema solo vea la otra GPU (aproximado: NVIDIA no publica el comportamiento exacto de esta tarjeta)."
+            },
+            "ram_4bien": {
+              "titulo": "Arrancó, con la mitad del camino a la memoria",
+              "texto": "Con {ram_mitad} módulos en las ranuras del manual ({madre_ram_4}) funciona, pero solo hay {ram_mitad} canales trabajando: {ram_bw_mitad} GB/s en vez de {ram_bw_total} GB/s. Y la mitad de la memoria: lo que el CPU tenía que guardar ya no cabe igual."
+            },
+            "ram_4mal": {
+              "titulo": "Arrancó, con la mitad del camino y fuera del manual",
+              "texto": "Con {ram_mitad} módulos juntos de un lado también son {ram_mitad} canales: {ram_bw_mitad} GB/s en vez de {ram_bw_total} GB/s. Además, no es lo que dice el manual ({madre_ram_4}): ASUS no lo prueba así. Qué tanto más pierde no está publicado."
+            },
+            "fuente_chica": {
+              "titulo": "Arrancó, pero la fuente no alcanza",
+              "texto": "En reposo pide poco y enciende. Con todo a fondo pide {suma_w} W de una fuente de {fuente_chica_w}: el {carga_pct_chica} % de lo que da. La protección OPP {fuente_opp}: se puede apagar de golpe a media tarea. ASUS lo advierte: {madre_fuente_poca}."
+            }
+          },
+          "todo_bien": "**Todo bien.** Los ventiladores giran, las dos GPUs reciben su energía, la RAM va por sus {canales_n} canales a {ram_bw_total} GB/s y la fuente trabaja al {carga_pct} % con todo a fondo.",
+          "pantalla_ok": "Iniciando el sistema…",
+          "como": "Cómo arrancó, paso a paso"
+        },
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "El orden real de armado. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y la enciendes."
+        }
       }
     }
   }

@@ -373,6 +373,15 @@ function paginaEquipo(sim) {
   const sumaW = filasE.reduce((a, e) => a + e.w, 0);
   V.suma_w = int(sumaW);
   V.margen_pct = int(100 * (1 - sumaW / watts(eq.fuente_w)));
+  // lo que calcula «Ármala» (los canales de RAM y la carga de la fuente), de los mismos hechos
+  const A = eq.armado, tA = t.armado;
+  const num = A ? (() => {
+    const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
+    const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
+    Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
+      carga_pct: int((100 * sumaW) / n.fuente_w), carga_pct_chica: int((100 * sumaW) / n.fuente_chica_w) });
+    return n;
+  })() : null;
   const usados = new Set();
   const { inline, marcar } = crearTexto(V, usados, `simuladores.${sim.id}`);
   const P = t.piezas, C = t.cables, F = t.ficha;
@@ -384,6 +393,19 @@ function paginaEquipo(sim) {
   }
   for (const e of eq.energia) if (!t.energia.filas[e.id]) fail(`simuladores.${sim.id}.energia.filas.${e.id} no existe`);
   for (const e of eq.energia) if (!H[e.hecho]) fail(`${sim.equipo}.json: energía usa el hecho «${e.hecho}», que no existe`);
+  if (A) {
+    if (!tA) fail(`simuladores.${sim.id}.armado no existe`);
+    for (const p of A.pasos) {
+      if (p.pieza && !eq.piezas.find((x) => x.id === p.pieza)) fail(`${sim.equipo}.json: el paso ${p.id} usa la pieza «${p.pieza}», que no existe`);
+      if (p.cable && !eq.cables.find((x) => x.id === p.cable)) fail(`${sim.equipo}.json: el paso ${p.id} usa el cable «${p.cable}», que no existe`);
+      for (const h of p.hechos || []) if (!H[h]) fail(`${sim.equipo}.json: el paso ${p.id} usa el hecho «${h}», que no existe`);
+      if (!tA.pasos[p.id]) fail(`simuladores.${sim.id}.armado.pasos.${p.id} no existe`);
+      for (const o of p.opciones || []) if (!(tA.opciones[p.id] || {})[o]) fail(`simuladores.${sim.id}.armado.opciones.${p.id}.${o} no existe`);
+      for (const i of p.intentos || []) if (!tA.intentos[i] || !A.intentos[i]) fail(`el intento «${i}» del paso ${p.id} no tiene datos o texto`);
+    }
+    for (const c of eq.cables) if (!A.pasos.some((p) => p.cable === c.id)) fail(`${sim.equipo}.json: el cable ${c.id} no tiene paso de armado`);
+    for (const h of [...A.post, ...A.encendido]) if (!H[h]) fail(`${sim.equipo}.json: armado usa el hecho «${h}», que no existe`);
+  }
   const fuenteDe = (ids) => [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))];
   const enlaces = (urls) => urls.length ? `<p class="ficha__fuentes">${esc(F.fuente)} ${urls.map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</p>` : '';
   const nombreP = (id) => inline(P[id].nombre);
@@ -428,8 +450,8 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const controles = `<section class="mando mando--equipo" aria-labelledby="ctl-t">
   <h2 id="ctl-t" class="vh">${esc(ctl.titulo)}</h2>
   ${seg('tapas', [['quitadas', ctl.tapas_quitadas], ['puestas', ctl.tapas_puestas]], ctl.tapas)}
-  ${seg('cables', [['si', ctl.cables_si], ['no', ctl.cables_no]], ctl.cables)}
-  <div class="campo"><span class="campo__l" id="desp-l">${esc(ctl.despiece)}</span>
+  <div class="solo-recorrer">${seg('cables', [['si', ctl.cables_si], ['no', ctl.cables_no]], ctl.cables)}</div>
+  <div class="campo solo-recorrer"><span class="campo__l" id="desp-l">${esc(ctl.despiece)}</span>
     <input type="range" data-control="despiece" aria-labelledby="desp-l" min="0" max="1" step="0.01" value="0" disabled>
     <small>${inline(ctl.despiece_ayuda)}</small></div>
 </section>
@@ -446,11 +468,13 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
     <p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(marcar(t.eyebrow))}</p>
     <h1>${esc(t.titulo)}</h1>
     <p class="sim__linea">${inline(t.linea)}</p>
+    ${A ? `<div class="modo seg" role="group" aria-label="${esc(tA.modo.titulo)}" data-solo3d hidden><button type="button" data-modo="recorrer" aria-pressed="true">${esc(tA.modo.recorrer)}</button><button type="button" data-modo="armar" aria-pressed="false">${esc(tA.modo.armar)}</button></div>` : ''}
   </header>
   <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${controles}</div></aside>
-  <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo"><nav class="lista" aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav></div></aside>
+  <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo"><nav class="lista" data-lista aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav>${A ? `<div class="pasos-armado" data-pasos hidden><p class="lista__h">${esc(tA.lista_titulo)}</p><ol>${A.pasos.map((p) => `<li data-paso="${p.id}">${inline(tA.pasos[p.id].titulo)}</li>`).join('')}</ol></div>` : ''}</div></aside>
   <div class="hud hud--abajo" data-hud="abajo">
     <div class="ficha" data-ficha aria-live="polite"><p>${inline(t.frases.inicio)}</p></div>
+    ${A ? '<div class="armar" data-armar hidden aria-live="polite"></div>' : ''}
     <p class="escenario__cap"><span class="escenario__toca" data-toca hidden>${esc(t.toca)}</span><span class="escenario__toca" data-toca-mouse hidden>${esc(t.toca_mouse)}</span></p>
   </div>
   <a class="simpant__bajar" href="#lista-completa">${esc(Hd.bajar)}</a>
@@ -465,6 +489,11 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   <p>${inline(t.completa.cables_intro)}</p>
   <div class="tabla-envoltura"><table class="tabla tabla--cables"><thead><tr><th>${esc(t.completa.cable)}</th><th>${esc(t.completa.de)}</th><th>${esc(t.completa.a)}</th><th>${esc(F.hilos)}</th></tr></thead><tbody>${eq.cables.map((c) => `<tr><td><b>${inline(C[c.id].nombre)}</b>${c.cuantos > 1 ? ` × ${c.cuantos}` : ''}</td><td>${nombreP(c.de.pieza)}</td><td>${nombreP(c.a.pieza)}</td><td class="hilos">${c.pines ? chipsHilos(c) : '—'}</td></tr>`).join('')}</tbody></table></div>
 </section>
+${A ? `<section class="seccion" aria-labelledby="ar-t">
+  <h2 id="ar-t">${esc(tA.sinjs.titulo)}</h2>
+  <p>${inline(tA.sinjs.intro)}</p>
+  <ol class="pasos-lista">${A.pasos.map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}</li>`).join('')}</ol>
+</section>` : ''}
 <section class="seccion" aria-labelledby="en2-t">
   <h2 id="en2-t">${esc(E.titulo)}</h2>
   <p>${inline(E.intro)}</p>
@@ -476,7 +505,11 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
 ${pie(inline)}
 ${globos(usados)}`;
   if (errores.length) return { html: '', V };
-  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  // «Ármala»: los pasos, los números y sus textos ya con sus marcadores y fuentes
+  const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
+  const armado = A ? { pasos: A.pasos, intentos: A.intentos, num, post: A.post.map((id) => ({ id, codigo: H[id].valor })),
+    tx: { ...enHtml(tA), fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...A.post, 'cpu_fan_error', 'madre_8p_aviso', 'conector_12v2x6_0w', 'fuente_opp', 'ram_bw_modulo'])) } } : null;
+  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, armado, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
@@ -523,7 +556,7 @@ for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), {
 
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'torre.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'torre.js', 'armado.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -543,10 +576,10 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/torre.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/torre.js', '/armado.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'torre.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'torre.js')).update(leer('site', 'armado.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

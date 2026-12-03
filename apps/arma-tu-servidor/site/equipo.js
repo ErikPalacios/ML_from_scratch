@@ -2,6 +2,7 @@
 // con sus hilos, el presupuesto de energía y la ficha de cada cosa, con su fuente); esto prende la escena 3D
 // (torre.js, con three.js empaquetado) si hay WebGL, y los controles: vistas, tapas, cables, despiece y elegir una
 // pieza o un cable, desde las listas o tocándolo en la escena. Sin WebGL se queda la ilustración y las listas.
+import { nuevoArmado, pendiente, listo, valoresDe, hacer, deshacer, arreglar, vistaDe, encender } from './armado.js';
 const D = JSON.parse(document.getElementById('datos-equipo').textContent);
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -69,7 +70,7 @@ function medirMargenes() {
   if (!flota) { torre.margenes({}); return; }
   const izq = simpant.classList.contains('sin-izq') ? 0 : hud('izq').getBoundingClientRect().right - L.left + 10;
   const der = simpant.classList.contains('sin-der') ? 0 : L.right - hud('der').getBoundingClientRect().left + 10;
-  torre.margenes({ izq, der, arr: 56, aba: L.bottom - hud('abajo').getBoundingClientRect().top + 10 });
+  torre.margenes({ izq, der, arr: 56, aba: hud('abajo').classList.contains('is-vacio') ? 40 : L.bottom - hud('abajo').getBoundingClientRect().top + 10 });
 }
 $$('[data-plegar]').forEach((b) => {
   b.disabled = false;
@@ -87,13 +88,14 @@ async function iniciar3D() {
   cargando.hidden = false;
   try {
     const { crearTorre } = await import('./torre.js');
-    torre = crearTorre(lienzo, D, { alTocar: (sel) => elegir(sel, { desdeEscena: true }), quieto });
+    torre = crearTorre(lienzo, D, { alTocar: (sel) => { if (modo === 'armar') { if (sel && sel.tipo === 'armar') accion('hacer'); return; } elegir(sel, { desdeEscena: true }); }, quieto });
     lienzo.classList.add('con-3d');
     $$('[data-solo3d]').forEach((el) => { el.hidden = false; });
     if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; } else { $('[data-toca]').hidden = false; }
     window.__torre3d = torre;          // para tools/check.mjs
     aplicar();
     medirMargenes();
+    if (AR && (location.hash === '#armar' || recordar('modo', 'recorrer') === 'armar')) ponerModo('armar', false);
     new ResizeObserver(() => medirMargenes()).observe(lienzo);
   } catch (err) {
     console.warn('[arma] sin escena 3D, se queda la ilustración:', err && err.message);
@@ -106,3 +108,147 @@ async function iniciar3D() {
 }
 $$('[data-control], [data-tapas], [data-cables]').forEach((el) => { el.disabled = false; });
 if (hayWebgl()) iniciar3D(); else window.__torre3dError = 'sin WebGL';
+
+// ------------------------------------------------------------ «Ármala»: armarla paso a paso, con fallas, y encenderla
+// El estado vive en armado.js (igual que en las pruebas); aquí solo se pinta: la tarjeta del paso en el panel de abajo,
+// la lista de pasos a la derecha y la escena (torre.armado). Se recuerda en el navegador para seguir después.
+const AR = D.armado;
+const caja = $('[data-armar]'), listaPasos = $('[data-pasos]');
+let modo = 'recorrer', est = nuevoArmado(), mensaje = null, resultado = null, timers = [];
+if (AR) {
+  const guardado = recordar('armado', null);
+  if (guardado && guardado.hecho && typeof guardado.hecho === 'object') {
+    for (const p of AR.pasos) { const v = guardado.hecho[p.id]; if (v === undefined) break; if (valoresDe(p).includes(v)) est.hecho[p.id] = v; else break; }
+  }
+}
+const X = AR ? AR.tx : null;
+const boton = (accion, html, { clase = '', extra = '' } = {}) => `<button type="button" class="btn ${clase}" data-armar-accion="${accion}"${extra}>${html}</button>`;
+function pararTimers() { timers.forEach(clearTimeout); timers = []; }
+function escena(enfocar = true) {
+  if (!torre || modo !== 'armar') return;
+  torre.armado(vistaDe(est, AR.pasos));
+  if (enfocar) torre.enfocarArmado();
+}
+function pintarLista() {
+  if (!listaPasos) return;
+  const i = pendiente(est, AR.pasos);
+  $$('[data-paso]', listaPasos).forEach((li, k) => {
+    const v = est.hecho[li.dataset.paso], p = AR.pasos[k];
+    li.className = v === undefined ? (k === i ? 'is-actual' : '') : (v === (p.opciones ? p.opciones[0] : 'ok') ? 'is-hecho' : 'is-falla');
+    if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+}
+function pintarArmado() {
+  if (!AR) return;
+  pintarLista();
+  const total = AR.pasos.length, i = pendiente(est, AR.pasos);
+  const nav = `<p class="armar__nav">${boton('atras', X.botones.atras, { clase: 'btn--chico', extra: Object.keys(est.hecho).length ? '' : ' disabled' })}${i === -1 ? '' : boton('todo', X.botones.todo, { clase: 'btn--chico' })}${boton('reiniciar', X.botones.reiniciar, { clase: 'btn--chico' })}</p>`;
+  if (resultado) { caja.innerHTML = htmlResultado() + nav; return; }
+  if (i === -1) {
+    caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', total).replace('%total', total)}</p><div class="armar__barra"><i style="width:100%"></i></div>${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p>${X.falta_poco}</p><p class="armar__acciones">${boton('encender', X.botones.encender, { clase: 'btn--primario btn--encender' })}</p>${nav}`;
+    return;
+  }
+  const p = AR.pasos[i], t = X.pasos[p.id];
+  const acciones = p.opciones
+    ? p.opciones.map((o, k) => boton(`opcion:${o}`, X.opciones[p.id][o], { clase: k ? '' : 'btn--primario' })).join('')
+    : boton('hacer', p.cable ? X.botones.cable : X.botones.pieza, { clase: 'btn--primario' });
+  const fallas = [...(p.intentos || []).map((it) => boton(`intento:${it}`, X.intentos[it].boton, { clase: 'btn--falla' })),
+    ...(p.saltar ? [boton('saltar', X.saltar, { clase: 'btn--falla' })] : []), ...(p.medio ? [boton('medio', X.medio, { clase: 'btn--falla' })] : [])].join('');
+  caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', i + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * i) / total)}%"></i></div>
+${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}
+<p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${X.fuentes[p.id] || ''}${nav}`;
+}
+const FALLA_DE = { fan: ['cpu_fan'], pcie8: ['pcie8a', 'pcie8b'], gpu1_12v: ['gpu1_12v'], gpu2_12v: ['gpu2_12v'], ram_4bien: ['ram'], ram_4mal: ['ram'], fuente_chica: ['fuente'] };
+function htmlResultado() {
+  const r = resultado.r, E = X.encendido, n = resultado.visto;
+  const fases = r.fases.slice(0, n).map((f) => `<li>${E.fases[f]}</li>`).join('');
+  const fin = n >= r.fases.length && resultado.fin;
+  let cuerpo = '';
+  if (fin) {
+    const tarjeta = (clave, tx) => `<div class="armar__aviso"><p class="armar__t">${tx.titulo}</p><p>${tx.texto}</p><p>${boton(`arreglar:${clave}`, X.botones.arreglar, { clase: 'btn--chico' })}</p></div>`;
+    cuerpo += r.alto.map((a) => tarjeta(a, E.alto[a])).join('');
+    if (r.alto.length) cuerpo += `<p class="armar__nota">${E.codigo_alto}</p>`;
+    cuerpo += r.avisos.map((a) => tarjeta(a, E.avisos[a])).join('');
+    if (r.arranca && !r.avisos.length) cuerpo += `<p class="armar__bien">${E.todo_bien}</p>`;
+  }
+  const pantalla = !r.corriente ? '' : fin && r.alto.length ? r.alto.map((a) => E.alto[a].pantalla).join('\n\n') : fin && r.arranca ? E.pantalla_ok : '…';
+  const pant = r.corriente ? `<div class="armar__pantalla"><span class="armar__pl">${E.pantalla}</span><pre>${pantalla}</pre></div>` : '';
+  if (!fin) return `<p class="armar__t">${E.titulo}</p><ol class="armar__fases">${fases}</ol>${pant}`;
+  // al terminar: primero lo que pasó, luego cómo arrancó (plegado)
+  return `<p class="armar__t">${E.titulo}</p>${pant}${cuerpo}
+<p class="armar__acciones armar__fin">${boton('encender', X.botones.otra_vez, { clase: 'btn--primario btn--encender' })}</p>
+<details class="armar__como"><summary>${E.como}</summary><ol class="armar__fases">${fases}</ol></details>${X.fuentes_encendido}`;
+}
+function encenderla() {
+  pararTimers();
+  const r = encender(est, AR.pasos, { num: AR.num, post: AR.post.map((q) => q.id) });
+  resultado = { r, visto: 0, fin: false };
+  mensaje = null;
+  torre && torre.encendida(null);
+  const codigos = r.codigos.map((id) => AR.post.find((q) => q.id === id).codigo);
+  const fallas = [...r.alto, ...r.avisos].flatMap((k) => FALLA_DE[k] || []);
+  const paso = (quieto ? 0 : 750);
+  let t = 0;
+  r.fases.forEach((f, k) => {
+    timers.push(setTimeout(() => {
+      resultado.visto = k + 1;
+      if (f === 'pson' && torre) torre.encendida({ giran: r.giran });
+      if (f === 'post' && torre) codigos.forEach((c, j) => timers.push(setTimeout(() => torre.codigo(c), quieto ? 0 : j * 420)));
+      if (k === r.fases.length - 1) {
+        const tFin = quieto ? 0 : f === 'post' ? codigos.length * 420 + 200 : 400;
+        timers.push(setTimeout(() => { resultado.fin = true; if (torre) { torre.encendida({ giran: r.giran, fallas, codigo: codigos[codigos.length - 1] || null }); } pintarArmado(); }, tFin));
+      }
+      pintarArmado();
+    }, t));
+    t += f === 'post' ? (quieto ? 0 : codigos.length * 420) : paso;
+  });
+  if (!r.fases.length || !r.corriente) timers.push(setTimeout(() => { resultado.visto = r.fases.length; resultado.fin = true; pintarArmado(); }, paso));
+  window.__armadoUltimo = r;          // para tools/check.mjs
+}
+function accion(a) {
+  if (!AR) return;
+  const [k, arg] = a.split(':');
+  const i = pendiente(est, AR.pasos), p = i === -1 ? null : AR.pasos[i];
+  mensaje = null;
+  if (k !== 'intento' && torre) torre.intento(null);
+  if (k === 'hacer' && p) hacer(est, AR.pasos, p.id);
+  else if (k === 'opcion' && p) hacer(est, AR.pasos, p.id, arg);
+  else if (k === 'saltar' && p) { hacer(est, AR.pasos, p.id, 'sin'); mensaje = X.hecho_sin; }
+  else if (k === 'medio' && p) { hacer(est, AR.pasos, p.id, 'medio'); mensaje = X.hecho_medio; }
+  else if (k === 'intento' && p) { mensaje = X.intentos[arg].resultado; if (torre) torre.intento(AR.intentos[arg]); pintarArmado(); return; }
+  else if (k === 'atras') { pararTimers(); resultado = null; deshacer(est, AR.pasos); torre && torre.encendida(null); }
+  else if (k === 'todo') { for (let j = pendiente(est, AR.pasos); j !== -1; j = pendiente(est, AR.pasos)) hacer(est, AR.pasos, AR.pasos[j].id); }
+  else if (k === 'reiniciar') { pararTimers(); resultado = null; est = nuevoArmado(); torre && torre.encendida(null); }
+  else if (k === 'encender') { escena(false); encenderla(); pintarArmado(); medirMargenes(); return; }
+  else if (k === 'arreglar') { pararTimers(); for (const id of FALLA_DE[arg] || []) arreglar(est, AR.pasos, id); resultado = null; torre && torre.encendida(null); }
+  guardar('armado', est);
+  pintarArmado();
+  medirMargenes();
+  escena(k !== 'arreglar');
+}
+if (caja) caja.addEventListener('click', (ev) => { const b = ev.target.closest('[data-armar-accion]'); if (b && !b.disabled) accion(b.dataset.armarAccion); });
+// en pantallas anchas la tarjeta del paso va en el panel izquierdo (que casi no se usa al armar); en el celular, abajo
+const ancho = matchMedia('(min-width: 1000px)');
+function colocarCaja() {
+  if (!caja) return;
+  const destino = ancho.matches ? $('.hud__cuerpo', hud('izq')) : hud('abajo');
+  if (caja.parentElement !== destino) destino.prepend(caja);
+  hud('abajo').classList.toggle('is-vacio', modo === 'armar' && ancho.matches);
+}
+ancho.addEventListener('change', () => { colocarCaja(); medirMargenes(); });
+function ponerModo(m, animar = true) {
+  if (!AR || !torre) return;
+  modo = m;
+  guardar('modo', m);
+  $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
+  simpant.classList.toggle('is-armando', m === 'armar');
+  caja.hidden = m !== 'armar'; ficha.hidden = m === 'armar';
+  if (listaPasos) listaPasos.hidden = m !== 'armar';
+  $('[data-lista]').hidden = m === 'armar';
+  pararTimers(); resultado = null; mensaje = null;
+  colocarCaja();
+  if (m === 'armar') { elegir(null); pintarArmado(); medirMargenes(); escena(true); }
+  else { torre.encendida(null); torre.intento(null); torre.armado(null); aplicar(); torre.vista('abierta', animar); marcarVista('abierta'); }
+}
+$$('[data-modo]').forEach((b) => b.addEventListener('click', () => ponerModo(b.dataset.modo)));
+window.__armado = { accion, ponerModo, get est() { return est; }, get resultado() { return resultado; } };
