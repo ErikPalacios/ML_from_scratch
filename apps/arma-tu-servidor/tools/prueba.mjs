@@ -12,7 +12,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir 
 import { tabla } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, hacer, deshacer, arreglar, vistaDe, encender } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack } from '../site/armado.js';
 
 const { datos, despacho, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -110,6 +110,64 @@ console.log('«Ármala»: la torre paso a paso, sus fallas y el encendido');
   ok(encender(e, A.pasos, opts).arranca && !sc.corriente && sc.fases.join() === 'sin_corriente', 'arreglar las fallas la deja arrancar; sin el cable de corriente no pasa nada');
   const d = armar(); deshacer(d, A.pasos);
   ok(pendiente(d, A.pasos) === A.pasos.length - 1 && vistaDe(d, A.pasos).cables.corriente === 'no' && vistaDe(armar({ gpu2_12v: 'medio' }), A.pasos).cables.gpu2_12v === 'medio', 'un paso atrás desconecta lo último; la escena sabe qué quedó a medias');
+}
+
+console.log('«Ármalo»: el servidor de rack paso a paso, sus fallas y el encendido desde el BMC');
+{
+  const eq = equipos.rack, A = eq.armado, H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const w = (id) => numeroDe(H[id]);
+  const sumaW = eq.energia.reduce((a, e) => a + w(e.hecho) * (e.cuantas || 1), 0);
+  const num = { suma_w: sumaW, suma_pasiva: sumaW + 2 * (w('gpu_server_w') - w('gpu_w')), gpus_w: 2 * w('gpu_w'), fuente_w: w(eq.fuente_w), fuente_w_baja: w('fuente_w_baja') };
+  const opts = { num };
+  // armarlo completo (lo que no hace falta se brinca solo), con las fallas que se pidan
+  const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) if (necesario(e, p)) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
+  const ids = A.pasos.map((p) => p.id);
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id)) && A.pasos.filter((p) => p.cable).length === eq.cables.length, `cada uno de los ${eq.cables.length} cables tiene su paso`);
+  const antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(ids[0] === 'riel_fuera' && ids[1] === 'riel_dentro' && antes('disco', 'madre') && antes('madre', 'gpu1') && antes('gpu2', 'fuente1') && antes('fuente2', 'atx24') && antes('cha_fan_atras', 'tapa') && antes('tapa', 'al_rack') && antes('al_rack', 'corriente_a') && ids[ids.length - 1] === 'red_bmc',
+    'el orden real: rieles, la tarjeta sobre la mesa, a sus postes, GPUs, fuentes, cables y ventiladores, tapa, al rack, corriente, red y BMC');
+  ok(['ventiladores', 'ventiladores_atras', 'gpu1', 'entrada_a', 'corriente_b', 'red_bmc'].every((id) => A.pasos.find((p) => p.id === id).opciones || A.pasos.find((p) => p.id === id).saltar), 'cada falla se provoca en su paso');
+  const sano = encenderRack(armar(), A.pasos, opts);
+  ok(sano.listo && sano.arranca && !sano.avisos.length && sano.prueba === 'ok' && sano.gpus === 2 && Object.values(sano.giran).every(Boolean) && sano.fases.join().startsWith('espera,bmc,remoto,pson,sensores'),
+    `armado completo: 5 V de espera, el BMC, «Power On» a distancia, giran todos los ventiladores; al caerse el circuito A la fuente 2 sola queda al ${sano.carga.una} %`);
+  ok(sano.carga.una === Math.round((100 * sumaW) / num.fuente_w) && sano.carga.cada === Math.round((100 * sumaW) / (2 * num.fuente_w)) && sano.giranFin && !sano.giranFin.fuente1, `${sumaW} W: cada fuente al ${sano.carga.cada} % con las dos; tras la prueba, la fuente 1 ya no gira`);
+  const una = encenderRack(armar({ corriente_b: 'sin' }), A.pasos, opts);
+  ok(una.arranca && una.avisos.join() === 'una_fuente' && !una.prueba && !una.giran.fuente2, 'una sola fuente conectada: arranca sin redundancia, el BMC avisa la fuente 2 sin corriente y no hay prueba');
+  const misma = encenderRack(armar({ corriente_b: 'a' }), A.pasos, opts);
+  ok(misma.arranca && misma.avisos.join() === 'misma_pdu' && misma.prueba === 'misma' && Object.keys(misma.giranFin).length === 0, 'las dos a la misma PDU: arranca y el BMC no ve nada, pero al caerse el circuito A se apaga todo');
+  const baja = encenderRack(armar({ entrada_a: '127' }), A.pasos, opts);
+  ok(baja.arranca && baja.prueba === 'baja' && baja.avisos.join() === 'v127' && baja.carga.una > 100 && baja.carga.una === Math.round((100 * sumaW) / num.fuente_w_baja) && baja.carga.cada <= 100,
+    `a 127 V: con las dos cada una al ${baja.carga.cada} %, pero sola le piden el ${baja.carga.una} % de ${num.fuente_w_baja} W y se apaga`);
+  const unaBaja = encenderRack(armar({ entrada_a: '127', corriente_b: 'sin' }), A.pasos, opts);
+  ok(unaBaja.avisos.join() === 'una_fuente,sobrecarga', 'una sola fuente a 127 V: sin redundancia y, a toda carga, se pasa');
+  const fan = encenderRack(armar({ ventiladores: '3' }), A.pasos, opts);
+  ok(fan.arranca && fan.avisos.join() === 'ventilador', 'un ventilador de la pared fuera: arranca y el BMC lo marca');
+  const sinAtras = armar({ gpu1: 'pasiva', ventiladores_atras: 'no' });
+  const ps = encenderRack(sinAtras, A.pasos, opts);
+  ok(!('cha_fan_atras' in sinAtras.hecho) && pendiente(sinAtras, A.pasos) === -1 && ps.avisos.join() === 'pasiva_sin_aire' && ps.fases.includes('gpu_frena') && ps.fases.indexOf('gpu_frena') < ps.fases.indexOf('gpu_apaga') && ps.gpus === 0 && !ps.giran.gpu1,
+    'GPUs pasivas sin los ventiladores de atrás (su cable se brinca solo): se frenan, luego se apagan');
+  const psBaja = encenderRack(armar({ gpu1: 'pasiva', ventiladores_atras: 'no', entrada_a: '127' }), A.pasos, opts);
+  ok(psBaja.carga.pide === sumaW - num.gpus_w && psBaja.prueba === (psBaja.carga.una > 100 ? 'baja' : 'ok'), `con las pasivas ya apagadas, la prueba cuenta sin ellas: ${psBaja.carga.pide} W`);
+  const maxqSinAtras = encenderRack(armar({ ventiladores_atras: 'no' }), A.pasos, opts);
+  ok(maxqSinAtras.arranca && !maxqSinAtras.avisos.length && maxqSinAtras.gpus === 2, 'con las Max-Q (turbina), sin los de atrás no pasa nada: son opcionales');
+  const pas = encenderRack(armar({ gpu1: 'pasiva' }), A.pasos, opts);
+  ok(pas.avisos.join() === 'pasiva' && pas.gpus === 2 && pas.carga.pide === num.suma_pasiva && pas.carga.una === Math.round((100 * num.suma_pasiva) / num.fuente_w), `pasivas con aire: funcionan, pero el servidor pide ${num.suma_pasiva} W (una fuente sola al ${pas.carga.una} %)`);
+  const sinBmc = encenderRack(armar({ red_bmc: 'sin' }), A.pasos, opts);
+  ok(sinBmc.arranca && sinBmc.fases.includes('sin_red_bmc') && sinBmc.fases.includes('boton') && sinBmc.avisos.join() === 'sin_red_bmc', 'sin la red del BMC: alguien va al rack a oprimir el botón');
+  // arreglarlo: los ventiladores de atrás se ponen y su cable queda conectado; luego, las Max-Q
+  arreglar(sinAtras, A.pasos, 'ventiladores_atras');
+  const ar1 = encenderRack(sinAtras, A.pasos, opts);
+  arreglar(sinAtras, A.pasos, 'gpu1');
+  ok(sinAtras.hecho.cha_fan_atras === 'ok' && ar1.avisos.join() === 'pasiva' && !encenderRack(sinAtras, A.pasos, opts).avisos.length, '«Arréglalo»: los de atrás (con su cable) y luego las Max-Q: todo bien');
+  const todas = armar({ corriente_b: 'sin', entrada_a: '127', ventiladores: '3', gpu1: 'pasiva', ventiladores_atras: 'no', red_bmc: 'sin' });
+  const r0 = encenderRack(todas, A.pasos, opts), vistas = new Set();
+  let vueltas = 0;
+  for (let r = r0; r.avisos.length && vueltas < 6; r = encenderRack(todas, A.pasos, opts), vueltas++) for (const k of r.avisos) { vistas.add(k); for (const id of A.fallas[k]) arreglar(todas, A.pasos, id); }
+  ok(r0.avisos.length >= 4 && !encenderRack(todas, A.pasos, opts).avisos.length, `todas las fallas a la vez: con «Arréglalo» queda bien en ${vueltas} encendidos (${[...vistas].join(', ')})`);
+  const sc = nuevoArmado(); for (const p of A.pasos) { if (p.id === 'corriente_a') break; if (necesario(sc, p)) hacer(sc, A.pasos, p.id); }
+  ok(encenderRack(sc, A.pasos, opts).fases.join() === 'sin_corriente', 'sin los cables de corriente no pasa nada');
+  const v = vistaDe(armar({ corriente_b: 'a' }), A.pasos);
+  ok(v.cables.corriente_b === 'si' && v.hecho.corriente_b === 'a' && v.piezas.ventiladores_atras === 'si' && vistaDe(armar({ ventiladores_atras: 'no' }), A.pasos).cables.cha_fan_atras === 'no', 'la escena sabe a qué PDU va la fuente 2 y que los de atrás no se pusieron');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

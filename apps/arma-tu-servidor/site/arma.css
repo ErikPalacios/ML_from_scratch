@@ -559,6 +559,8 @@ details.tarjeta:not([open]) { gap: 0; }
 .pasos-armado li.is-falla { color: var(--ink); }
 .pasos-armado li.is-falla::marker { content: '!  '; color: var(--tm-warn); font-weight: 800; }
 .pasos-armado li.is-actual { color: var(--ink); font-weight: 800; }
+.pasos-armado li.is-omitido { color: var(--ink-3, var(--ink-2)); text-decoration: line-through; }
+.pasos-armado li.is-omitido::marker { content: '–  '; }
 .pasos-lista { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .etq--qcode { font: 800 15px/1 var(--mono); letter-spacing: .08em; padding: 4px 7px; border-radius: 6px; background: #120a02; color: #ffb02e; box-shadow: 0 0 0 1px #4a3108, 0 2px 10px -2px rgba(0,0,0,.6); }
 @media (min-width: 1000px) { .simpant .armar { max-height: 40vh; } .hud--cab .modo { margin-top: 6px; } }

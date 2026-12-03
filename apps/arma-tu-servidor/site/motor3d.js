@@ -272,7 +272,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   // ================================================================= el equipo construye sus piezas
   let movilDe = new Map();
   const K = {
-    THREE, V3, MT, std, raiz, M: EQ.medidas, EQ, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas,
+    THREE, V3, MT, std, raiz, M: EQ.medidas, EQ, TX, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas,
     piezaDe, cableDe, haz, cordon, cables, CONN, curva, juntar, giratorios, facil,
     meta: (o) => movilDe.get(o).meta,
   };
@@ -568,7 +568,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   function cajaPieza(id) {
     const o = OBJ[id], b = new THREE.Box3();
     o.updateMatrixWorld(true);
-    o.traverse((m) => { if (m.isMesh && !m.userData.solo && esDe(id, m)) b.expandByObject(m); });
+    o.traverse((m) => { if (m.isMesh && (!m.userData.solo || m.userData.armable) && esDe(id, m)) b.expandByObject(m); });
     return b.isEmpty() ? null : enMm(b);
   }
   // calcula con las posiciones finales (las metas), sin esperar la animación
@@ -590,8 +590,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (!v) {
       for (const m of moviles) { m.meta.set(0, 0, 0); if (quieto) m.off.set(0, 0, 0); }
       for (const o of Object.values(OBJ)) o.visible = true;
-      if (AC && AC.soltar) AC.soltar();
       for (const c of Object.values(cables)) { c.grupo.visible = true; c.grupo.position.set(0, 0, 0); }
+      if (AC && AC.soltar) AC.soltar();          // después de los cables: el equipo puede esconder alguno (el rack, el de la PDU equivocada)
       for (const o of todos) o.material = o.userData.m0;
       encendida = null; intento = null; capaIntento.visible = false;
       aplicarDespiece(); return;
@@ -605,11 +605,12 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (idAct) {
       const m = movilDe.get(OBJ[idAct]);
       const lejos = AC.dist ? AC.dist(idAct) : 150;
-      m.meta.copy(m.sale.lengthSq() ? m.sale.clone().setLength(Math.min(m.sale.length(), lejos)) : V3(0, 0, 45));
+      // el equipo puede decir dónde espera la pieza (el servidor, a medio salir sobre sus rieles); si no, sale por donde se instala
+      const propia = AC.metaActual && AC.metaActual(idAct, P);
+      m.meta.copy(propia || (m.sale.lengthSq() ? m.sale.clone().setLength(Math.min(m.sale.length(), lejos)) : V3(0, 0, 45)));
     }
     // qué se ve: lo puesto, la pieza actual y lo que el equipo deja siempre a la vista
     for (const [id, o] of Object.entries(OBJ)) o.visible = (AC.siempre || []).includes(id) || id === idAct || (P[id] && P[id] !== 'no');
-    if (AC.visibles) AC.visibles(v, P, idAct);
     for (const [id, c] of Object.entries(cables)) {
       const e = v.cables[id] || 'no';
       c.grupo.visible = e === 'si' || e === 'medio';
@@ -617,6 +618,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
       c.grupo.position.set(0, 0, 0);
       if (e === 'medio' && cn) c.grupo.position.addScaledVector(cn.n, 5);
     }
+    if (AC.visibles) AC.visibles(v, P, idAct);          // después de los cables: el equipo puede cambiar cuál se ve
     // la pieza actual brilla; lo demás, normal
     for (const o of todos) o.material = idAct && esDe(idAct, o) && !cableDe(o) ? brillo(o.userData.m0) : o.userData.m0;
     // el marco de destino y la caja que se puede tocar
@@ -645,7 +647,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (!c) c = conMetas(() => enMm(new THREE.Box3().setFromObject(piezas[cfg.encuadre[0]])));
     const a = c.min.clone().multiplyScalar(ESCALA), b = c.max.clone().multiplyScalar(ESCALA);
     const pad = V3(0.25, 0.25, 0.25);
-    irA(destinoCaja(a.sub(pad), b.add(pad), atras ? (AC.dirAtras || V3(1, 0.3, 0.75)) : (AC.dirFrente || V3(0.45, 0.35, 1))), animar);
+    const propia = AC.dirDe && AC.dirDe(id);          // el equipo puede pedir otra dirección para un paso (el rack: de lado, no a través del rack)
+    irA(destinoCaja(a.sub(pad), b.add(pad), propia || (atras ? (AC.dirAtras || V3(1, 0.3, 0.75)) : (AC.dirFrente || V3(0.45, 0.35, 1)))), animar);
     vista = null;
   }
   // un intento equivocado: la clavija suelta sobre el conector que no es, rebota y no entra

@@ -378,7 +378,15 @@ function paginaEquipo(sim) {
   for (const id of eq.comparar_w || []) V[`carga_${id}`] = int((100 * sumaW) / watts(id));
   // lo que calcula «Ármala» (los canales de RAM y la carga de la fuente), de los mismos hechos
   const A = eq.armado, tA = t.armado;
-  const num = A ? (() => {
+  // el rack: lo que pide con las GPUs pasivas en vez de las Max-Q, y la carga de cada fuente con las dos trabajando
+  const numRack = () => {
+    const sumaPasiva = sumaW + 2 * (watts('gpu_server_w') - watts('gpu_w'));
+    const n = { suma_w: sumaW, suma_pasiva: sumaPasiva, gpus_w: 2 * watts('gpu_w'), fuente_w: watts(eq.fuente_w), fuente_w_baja: watts('fuente_w_baja') };
+    Object.assign(V, { suma_w_pasiva: int(sumaPasiva), carga_pasiva: int((100 * sumaPasiva) / n.fuente_w), carga_mitad: int((100 * sumaW) / (2 * n.fuente_w)),
+      carga_mitad_baja: int((100 * sumaW) / (2 * n.fuente_w_baja)), adaptador_w: `${int(2 * watts('pcie_8p_w'))} W` });
+    return n;
+  };
+  const num = A && sim.equipo === 'rack' ? numRack() : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -407,7 +415,11 @@ function paginaEquipo(sim) {
       for (const i of p.intentos || []) if (!tA.intentos[i] || !A.intentos[i]) fail(`el intento «${i}» del paso ${p.id} no tiene datos o texto`);
     }
     for (const c of eq.cables) if (!A.pasos.some((p) => p.cable === c.id)) fail(`${sim.equipo}.json: el cable ${c.id} no tiene paso de armado`);
-    for (const h of [...A.post, ...A.encendido]) if (!H[h]) fail(`${sim.equipo}.json: armado usa el hecho «${h}», que no existe`);
+    for (const p of A.pasos) if (p.si && !A.pasos.slice(0, A.pasos.indexOf(p)).some((q) => q.id === p.si.paso && (q.opciones || ['ok']).includes(p.si.valor))) fail(`${sim.equipo}.json: el paso ${p.id} depende de «${p.si.paso}» = «${p.si.valor}», que no va antes o no existe`);
+    for (const [k, ids] of Object.entries(A.fallas || {})) for (const id of ids) if (!A.pasos.some((p) => p.id === id)) fail(`${sim.equipo}.json: la falla ${k} se arregla en «${id}», que no es un paso`);
+    const E2 = tA.encendido;
+    for (const k of Object.keys(A.fallas || {})) if (!(E2.avisos[k] || (E2.alto || {})[k])) fail(`simuladores.${sim.id}.armado.encendido no explica la falla «${k}»`);
+    for (const h of [...(A.post || []), ...A.encendido, ...(A.hechos_fallas || [])]) if (!H[h]) fail(`${sim.equipo}.json: armado usa el hecho «${h}», que no existe`);
   }
   const fuenteDe = (ids) => [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))];
   const enlaces = (urls) => urls.length ? `<p class="ficha__fuentes">${esc(F.fuente)} ${urls.map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</p>` : '';
@@ -517,8 +529,8 @@ ${globos(usados)}`;
   if (errores.length) return { html: '', V };
   // «Ármala»: los pasos, los números y sus textos ya con sus marcadores y fuentes
   const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
-  const armado = A ? { pasos: A.pasos, intentos: A.intentos, num, post: A.post.map((id) => ({ id, codigo: H[id].valor })),
-    tx: { ...enHtml(tA), fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...A.post, 'cpu_fan_error', 'madre_8p_aviso', 'conector_12v2x6_0w', 'fuente_opp', 'ram_bw_modulo'])) } } : null;
+  const armado = A ? { pasos: A.pasos, intentos: A.intentos || {}, fallas: A.fallas || {}, num, post: (A.post || []).map((id) => ({ id, codigo: H[id].valor })),
+    tx: { ...enHtml(tA), fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...(A.post || []), ...(A.hechos_fallas || [])])) } } : null;
   // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(p.real), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);

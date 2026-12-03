@@ -17,7 +17,7 @@ import { tarjetaWRX90 } from './wrx90.js';
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
 function construir(K) {
-  const { THREE, V3, MT, std, raiz, M, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas, haz, cordon, cables, CONN } = K;
+  const { THREE, V3, MT, std, raiz, M, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas, piezaDe, haz, cordon, cables, CONN } = K;
   const R = M.rack, C = M.chasis, U = R.u;
 
   // ================================================================= el rack (19 pulgadas, postes con agujeros)
@@ -86,13 +86,14 @@ function construir(K) {
     caja(14, C.alto * 0.6, 8, MT.chapa, X0 - 9, Y0 + C.alto / 2, s * (C.ancho / 2 - 8), chasis);       // el asa
   }
   // la tapa de arriba (se quita para ver adentro)
+  const tapaG = sub(servidor, [0, 0, 0], 0);
   const tapa = new THREE.Mesh(new THREE.BoxGeometry(C.fondo - 4, 1.2, C.ancho), MT.zinc);
-  tapa.position.set((X0 + X1) / 2 + 2, Y1 - 0.6, 0); servidor.add(tapa);
+  tapa.position.set((X0 + X1) / 2 + 2, Y1 - 0.6, 0); tapa.userData.armable = true; tapaG.add(tapa);
 
   // ---------------------------------------------------------------- los rieles: el de afuera en los postes, el de adentro en el chasis
   const RL = R.riel;
   const rieles = pieza('rieles', { dist: 0 });
-  const rielesDentro = new THREE.Group(); rielesDentro.userData.pieza = 'rieles'; rielesDentro.userData.raiz = true; servidor.add(rielesDentro);
+  const rielesDentro = new THREE.Group(); rielesDentro.userData.pieza = 'rieles'; rielesDentro.userData.raiz = true; rielesDentro.userData.sale = V3(); servidor.add(rielesDentro);
   for (const s of [-1, 1]) {
     const z = s * (C.ancho / 2 + RL.grueso / 2);
     caja(XB - XF, RL.alto, RL.grueso * 0.45, MT.zincOsc, (XF + XB) / 2, Y0 + C.alto / 2, z + s * RL.grueso * 0.28, rieles);
@@ -146,7 +147,8 @@ function construir(K) {
   caja(2, C.alto - 4, C.ancho - 2 * P, MT.zincOsc, xPared - VP.grueso / 2 - 3, Y0 + C.alto / 2, 0, ventiladores);   // el marco de la pared
   const modulosPared = [];
   for (let k = 0; k < VP.n; k++) {
-    const m = k ? modulosPared.grupo : (modulosPared.grupo = sub(ventiladores, [0, 1, 0], 140));       // salen hacia arriba, sin herramientas
+    // salen hacia arriba, sin herramientas; el último va aparte para poder dejarlo fuera al armar
+    const m = k === VP.n - 1 ? (modulosPared.ultimo = sub(ventiladores, [0, 1, 0], 140)) : k ? modulosPared.grupo : (modulosPared.grupo = sub(ventiladores, [0, 1, 0], 140));
     const z = Z0 + (C.ancho / VP.n) * (k + 0.5);
     caja(VP.grueso + 6, VP.lado + 8, VP.lado + 8, MT.negro, xPared, Y0 + VP.lado / 2 + 12, z, m);
     const v = ventilador(VP.lado, VP.grueso, { rpm: 2200, aspas: 7 }); v.rotation.y = Math.PI / 2; v.position.set(xPared + 4, Y0 + VP.lado / 2 + 12, z); m.add(v);
@@ -171,6 +173,7 @@ function construir(K) {
   const xR = X1 - MB.desde_atras;
   const T = tarjetaWRX90(K, { xR, yT: 0, zT: 0, xAtras: X1 - 10, padre: placa0 });
   const { madre, pSk, B, zS, gpus } = T;
+  K.TX.cables.corriente_b_mal = K.TX.cables.corriente_b;
   // los conectores de la tarjeta, de sus coordenadas a las del servidor (para que los cables lleguen a ellos)
   const aServidor = (p) => p.clone().applyMatrix4(placa0.matrix), giro = (v) => v.clone().applyQuaternion(placa0.quaternion);
   for (const [id, c] of Object.entries(CONN)) if (!antes.has(id)) Object.assign(c, { p: aServidor(c.p), n: giro(c.n), ca: giro(c.ca), fa: giro(c.fa) });
@@ -281,6 +284,10 @@ function construir(K) {
     const zMedio = (p.z + f.inlet.z) / 2;
     cordon(`corriente_${'ab'[i]}`, [f.inlet.clone(), f.inlet.clone().add(V3(26, 0, 0)), V3(XB - 10, f.y - 20, zMedio), V3(e.x + 40, e.y - 10, p.z * 0.9), V3(e.x + 14, e.y, e.z), e], 3.4, negro, { clavija: [16, 12, 26] });
   });
+  // «Ármalo»: la fuente 2 a la misma PDU A (la redundancia de mentira); solo se ve si se arma así
+  { const f = fuentes[1], p = pdus[0], o = p.c13[5], e = V3(o[0] + 3, o[1], o[2]);
+    cordon('corriente_b_mal', [f.inlet.clone(), f.inlet.clone().add(V3(26, 0, 0)), V3(XB - 10, f.y - 30, (p.z + f.inlet.z) / 2), V3(e.x + 40, e.y - 10, p.z * 0.9), V3(e.x + 14, e.y, e.z), e], 3.4, negro, { clavija: [16, 12, 26] });
+    cables.corriente_b_mal.grupo.visible = false; }
   pdus.forEach((p, i) => cordon(`entrada_${'ab'[i]}`, [V3(p.x, p.y0 - 2, p.z), V3(p.x, 14, p.z), V3(p.x + 80, 8, p.z * 1.15), V3(p.x + 160, 14, p.z * 1.25), V3(p.x + 160, 40, p.z * 1.25)], 5, i ? std(0x2f6fd6, 0.6, 0.05) : std(0xc8372d, 0.6, 0.05)));
   // la red: dos de 10 Gb y la del BMC, de los puertos de atrás al switch (por atrás, subiendo por el poste)
   const ySw = yU(R.switch_u) + U / 2;
@@ -292,11 +299,72 @@ function construir(K) {
   red('red_bmc', 136, -120, 0xd8a13a);
   const afuera = ['corriente_a', 'corriente_b', 'red10g', 'red_bmc'];
 
+  // ================================================================= «Ármalo»: lo propio del rack
+  // El servidor se arma sobre una mesa, delante del rack; la tarjeta, encima del chasis (con su CPU, pasta, disipador,
+  // RAM y disco); al final entra sobre sus rieles. Los pasos y sus fallas: content/equipos/rack.json («armado»).
+  const MESA = V3(-(C.fondo + 260), 0, 0);
+  let fuera = false;                 // sacarlo sobre los rieles (modo recorrer): sale hacia el frente y los cables de afuera se sueltan
+  const mesa = new THREE.Group(); mesa.userData.raiz = true; raiz.add(mesa); mesa.visible = false;
+  { const xm = (X0 + X1) / 2 + MESA.x, yTop = Y0 - 3, mt = std(0x8a6a4a, 0.75, 0.05);
+    caja(C.fondo + 120, 24, C.ancho + 200, mt, xm, yTop - 12, 0, mesa);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) caja(40, yTop - 24, 40, mt, xm + dx * (C.fondo / 2 + 20), (yTop - 24) / 2, dz * (C.ancho / 2 + 60), mesa); }
+  const dentroDe = (o, g) => { while (o) { if (o === g) return true; o = o.parent; } return false; };
+  const { pasta, tapaM2, LUZ } = T;
+  const OBJ = { riel_fuera: piezas.rieles, riel_dentro: rielesDentro, cpu: piezas.cpu, pasta, disipador: piezas.disipador, ram: piezas.ram, disco: piezas.disco, madre: piezas.madre,
+    gpu1: piezas.gpu1, gpu2: piezas.gpu2, fuente1: piezas.fuente1, fuente2: piezas.fuente2, ventiladores: piezas.ventiladores, ventiladores_atras: piezas.ventiladores_atras, tapa: tapaG, al_rack: servidor };
+  let armV = null;
+  const armado = {
+    obj: OBJ,
+    siempre: ['madre', 'al_rack'],
+    gira: { ventiladores: 'pared', ventiladores_atras: 'atras', disipador: 'cpu', fuente1: 'fuente1', fuente2: 'fuente2', gpu1: 'gpu1', gpu2: 'gpu2', madre: 'chipset' },
+    atras: ['entrada_a', 'entrada_b', 'corriente_a', 'corriente_b', 'red10g', 'red_bmc'],
+    dirFrente: V3(-0.55, 1.1, 0.75), dirAtras: V3(1, 0.4, 0.55),
+    // lo de atrás mientras el servidor sigue en la mesa se mira de lado: desde atrás, el rack estorba
+    dirDe: (id) => ({ fuente1: V3(0.7, 0.55, 1), fuente2: V3(0.7, 0.55, 1), ventiladores_atras: V3(0.7, 0.6, -1), cha_fan_atras: V3(0.4, 1, -0.8) })[id] || null,
+    esDe: (id, m) => {
+      if (id === 'riel_fuera') return piezaDe(m) === 'rieles' && !dentroDe(m, rielesDentro);
+      if (id === 'riel_dentro') return dentroDe(m, rielesDentro);
+      if (id === 'pasta') return dentroDe(m, pasta);
+      if (id === 'tapa') return dentroDe(m, tapaG);
+      if (id === 'al_rack') return piezaDe(m) === 'chasis';
+      return piezaDe(m) === id && !dentroDe(m, pasta);
+    },
+    // dónde espera la pieza del paso: los rieles llegan por el frente, los ventiladores y la tapa desde arriba, y el
+    // servidor, a medio salir sobre sus rieles
+    metaActual: (id) => ({ riel_fuera: V3(-160, 0, 0), riel_dentro: V3(0, 70, 0), ventiladores: V3(0, 140, 0), tapa: V3(0, 160, 0), al_rack: V3(-C.fondo * R.sale, 0, 0) })[id] || null,
+    metas: (P, idAct) => {
+      K.meta(servidor).copy(MESA);                                   // sobre la mesa hasta que entra al rack
+      if (P.al_rack === 'ok') K.meta(servidor).set(0, 0, 0);
+      if (P.madre !== 'ok') K.meta(piezas.madre).set(0, 0, 260);     // la tarjeta, arriba del chasis (en su grupo acostado, z sube)
+      if (idAct === 'disco') K.meta(tapaM2).copy(tapaM2.userData.sale);
+    },
+    visibles: (v, P, idAct) => {
+      armV = v;
+      mesa.visible = P.al_rack !== 'ok' && idAct !== 'al_rack';
+      pasta.visible = idAct === 'pasta' || (P.pasta && P.pasta !== 'no' && P.disipador === 'no');
+      modulosPared.ultimo.visible = P.ventiladores !== '3';
+      const mal = v.hecho.corriente_b === 'a';
+      cables.corriente_b_mal.grupo.visible = mal;
+      if (mal) cables.corriente_b.grupo.visible = false;
+      // la luz de las 8 pines de la tarjeta: aquí sus PCIE_8P_PWR se quedan sin cable (la PDB no tiene cómo)
+      const conCorriente = v.cables.corriente_a === 'si' || v.cables.corriente_b === 'si';
+      LUZ.pcie8.visible = conCorriente;
+      LUZ.eps.visible = conCorriente && (v.cables.eps1 !== 'si' || v.cables.eps2 !== 'si');
+    },
+    soltar: () => {
+      armV = null; mesa.visible = false; pasta.visible = false; modulosPared.ultimo.visible = true;
+      cables.corriente_b_mal.grupo.visible = false;
+      for (const l of Object.values(LUZ)) l.visible = false;
+      K.meta(servidor).set(fuera ? -C.fondo * R.sale : 0, 0, 0);
+    },
+    // mientras la tarjeta está afuera, se ve completa (con lo que ya tiene puesto)
+    verTambien: (P) => { if (P.madre === 'ok') return null; const bm = new THREE.Box3(); piezas.madre.traverse((m) => { if (m.isMesh && piezaDe(m) === 'madre') bm.expandByObject(m); }); return bm; },
+    estado: () => ({ mesa: mesa.visible, modulo4: modulosPared.ultimo.visible, tapa: tapa.visible && tapaG.visible, mal: cables.corriente_b_mal.grupo.visible, luces: { pcie8: LUZ.pcie8.visible, eps: LUZ.eps.visible } }),
+  };
+
   // ---------------------------------------------------------------- las vistas (en mm)
   const Ys = (k) => yU(k);
   const top = Ys(R.switch_u + 1);
-  // sacarlo sobre los rieles: el servidor sale hacia el frente; los cables de afuera se desconectan (hay que soltarlos)
-  let fuera = false;
   return {
     vistas: {
       adentro: { caja: [V3(X0 - 20, Y0, Z0), V3(X1 + 20, Y1, Z1)], dir: V3(-0.55, 1.1, 0.75) },
@@ -311,6 +379,8 @@ function construir(K) {
     caja: ['chasis', 'rack', 'rieles', 'switch'],
     encuadre: ['chasis', 'madre', 'bahias', 'ventiladores', 'fuente1', 'fuente2'],
     dirDespiece: V3(-0.7, 0.9, 0.7),
+    armado,
+    alTapar: () => { if (armV) tapa.visible = true; },
     api: ({ marcarSucio }) => ({
       // el servidor sale hacia el frente sobre sus rieles (o vuelve a entrar)
       rieles: (sacar) => {

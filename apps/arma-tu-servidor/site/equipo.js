@@ -2,7 +2,7 @@
 // con sus hilos, el presupuesto de energía y la ficha de cada cosa, con su fuente); esto prende la escena 3D
 // (torre.js o rack.js sobre motor3d.js, con three.js empaquetado) si hay WebGL, y los controles: vistas, tapas, cables, despiece y elegir una
 // pieza o un cable, desde las listas o tocándolo en la escena. Sin WebGL se queda la ilustración y las listas.
-import { nuevoArmado, pendiente, listo, valoresDe, hacer, deshacer, arreglar, vistaDe, encender } from './armado.js';
+import { nuevoArmado, pendiente, necesario, valoresDe, hacer, deshacer, arreglar, vistaDe, ENCENDER } from './armado.js';
 const D = JSON.parse(document.getElementById('datos-equipo').textContent);
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -135,7 +135,7 @@ let modo = 'recorrer', est = nuevoArmado(), mensaje = null, resultado = null, ti
 if (AR) {
   const guardado = recordar('armado', null);
   if (guardado && guardado.hecho && typeof guardado.hecho === 'object') {
-    for (const p of AR.pasos) { const v = guardado.hecho[p.id]; if (v === undefined) break; if (valoresDe(p).includes(v)) est.hecho[p.id] = v; else break; }
+    for (const p of AR.pasos) { const v = guardado.hecho[p.id]; if (v === undefined) { if (necesario(est, p)) break; continue; } if (valoresDe(p).includes(v)) est.hecho[p.id] = v; else break; }
   }
 }
 const X = AR ? AR.tx : null;
@@ -151,7 +151,7 @@ function pintarLista() {
   const i = pendiente(est, AR.pasos);
   $$('[data-paso]', listaPasos).forEach((li, k) => {
     const v = est.hecho[li.dataset.paso], p = AR.pasos[k];
-    li.className = v === undefined ? (k === i ? 'is-actual' : '') : (v === (p.opciones ? p.opciones[0] : 'ok') ? 'is-hecho' : 'is-falla');
+    li.className = v === undefined ? (k === i ? 'is-actual' : necesario(est, p) ? '' : 'is-omitido') : (v === (p.opciones ? p.opciones[0] : 'ok') ? 'is-hecho' : 'is-falla');
     if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
   });
 }
@@ -172,23 +172,28 @@ function pintarArmado() {
   const fallas = [...(p.intentos || []).map((it) => boton(`intento:${it}`, X.intentos[it].boton, { clase: 'btn--falla' })),
     ...(p.saltar ? [boton('saltar', X.saltar, { clase: 'btn--falla' })] : []), ...(p.medio ? [boton('medio', X.medio, { clase: 'btn--falla' })] : [])].join('');
   caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', i + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * i) / total)}%"></i></div>
-${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}
+${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' && X.ram_letras ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}
 <p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${X.fuentes[p.id] || ''}${nav}`;
 }
-const FALLA_DE = { fan: ['cpu_fan'], pcie8: ['pcie8a', 'pcie8b'], gpu1_12v: ['gpu1_12v'], gpu2_12v: ['gpu2_12v'], ram_4bien: ['ram'], ram_4mal: ['ram'], fuente_chica: ['fuente'] };
+// qué paso arregla cada falla (de content/equipos/<equipo>.json, «armado.fallas»)
+const FALLA_DE = (AR && AR.fallas) || {};
+// los porcentajes que dependen de cómo quedó armado (la carga de una fuente sola) se ponen al encender
+const conCifras = (s, r) => (r.carga && s ? s.replace(/%una/g, r.carga.una).replace(/%cada/g, r.carga.cada).replace(/%pide/g, r.carga.pide.toLocaleString('en-US')) : s);
 function htmlResultado() {
   const r = resultado.r, E = X.encendido, n = resultado.visto;
-  const fases = r.fases.slice(0, n).map((f) => `<li>${E.fases[f]}</li>`).join('');
+  const fases = r.fases.slice(0, n).map((f) => `<li>${conCifras(E.fases[f], r)}</li>`).join('');
   const fin = n >= r.fases.length && resultado.fin;
   let cuerpo = '';
   if (fin) {
-    const tarjeta = (clave, tx) => `<div class="armar__aviso"><p class="armar__t">${tx.titulo}</p><p>${tx.texto}</p><p>${boton(`arreglar:${clave}`, X.botones.arreglar, { clase: 'btn--chico' })}</p></div>`;
+    const tarjeta = (clave, tx) => `<div class="armar__aviso"><p class="armar__t">${tx.titulo}</p><p>${conCifras(tx.texto, r)}</p><p>${boton(`arreglar:${clave}`, X.botones.arreglar, { clase: 'btn--chico' })}</p></div>`;
     cuerpo += r.alto.map((a) => tarjeta(a, E.alto[a])).join('');
     if (r.alto.length) cuerpo += `<p class="armar__nota">${E.codigo_alto}</p>`;
     cuerpo += r.avisos.map((a) => tarjeta(a, E.avisos[a])).join('');
     if (r.arranca && !r.avisos.length) cuerpo += `<p class="armar__bien">${E.todo_bien}</p>`;
   }
-  const pantalla = !r.corriente ? '' : fin && r.alto.length ? r.alto.map((a) => E.alto[a].pantalla).join('\n\n') : fin && r.arranca ? E.pantalla_ok : '…';
+  // la pantalla (o la página del BMC): lo que se detuvo, o que arrancó y lo que avisa
+  const extra = fin ? r.avisos.map((a) => E.avisos[a].pantalla).filter(Boolean) : [];
+  const pantalla = !r.corriente ? '' : fin && r.alto.length ? r.alto.map((a) => E.alto[a].pantalla).join('\n\n') : fin && r.arranca ? [E.pantalla_ok, ...extra].join('\n') : '…';
   const pant = r.corriente ? `<div class="armar__pantalla"><span class="armar__pl">${E.pantalla}</span><pre>${pantalla}</pre></div>` : '';
   if (!fin) return `<p class="armar__t">${E.titulo}</p><ol class="armar__fases">${fases}</ol>${pant}`;
   // al terminar: primero lo que pasó, luego cómo arrancó (plegado)
@@ -198,11 +203,12 @@ function htmlResultado() {
 }
 function encenderla() {
   pararTimers();
-  const r = encender(est, AR.pasos, { num: AR.num, post: AR.post.map((q) => q.id) });
+  const r = ENCENDER[D.escena](est, AR.pasos, { num: AR.num, post: (AR.post || []).map((q) => q.id) });
   resultado = { r, visto: 0, fin: false };
   mensaje = null;
   torre && torre.encendida(null);
   const codigos = r.codigos.map((id) => AR.post.find((q) => q.id === id).codigo);
+  const giranFin = r.giranFin || r.giran;
   const fallas = [...r.alto, ...r.avisos].flatMap((k) => FALLA_DE[k] || []);
   const paso = (quieto ? 0 : 750);
   let t = 0;
@@ -210,10 +216,11 @@ function encenderla() {
     timers.push(setTimeout(() => {
       resultado.visto = k + 1;
       if (f === 'pson' && torre) torre.encendida({ giran: r.giran });
+      if (f.startsWith('prueba_') && torre) torre.encendida({ giran: giranFin });
       if (f === 'post' && torre) codigos.forEach((c, j) => timers.push(setTimeout(() => torre.codigo(c), quieto ? 0 : j * 420)));
       if (k === r.fases.length - 1) {
         const tFin = quieto ? 0 : f === 'post' ? codigos.length * 420 + 200 : 400;
-        timers.push(setTimeout(() => { resultado.fin = true; if (torre) { torre.encendida({ giran: r.giran, fallas, codigo: codigos[codigos.length - 1] || null }); } pintarArmado(); }, tFin));
+        timers.push(setTimeout(() => { resultado.fin = true; if (torre) { torre.encendida({ giran: giranFin, fallas, codigo: codigos[codigos.length - 1] || null }); } pintarArmado(); }, tFin));
       }
       pintarArmado();
     }, t));

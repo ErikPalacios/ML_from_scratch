@@ -1,6 +1,8 @@
-// «Ármala»: el estado del armado de la torre y lo que pasa al encenderla. Sin DOM ni three.js: lo usan equipo.js en
-// el navegador y tools/prueba.mjs en Node. Los pasos y sus fallas salen de content/equipos/torre.json («armado»);
+// «Ármala»: el estado del armado de un equipo y lo que pasa al encenderlo. Sin DOM ni three.js: lo usan equipo.js en
+// el navegador y tools/prueba.mjs en Node. Los pasos y sus fallas salen de content/equipos/<equipo>.json («armado»);
 // los números (watts, GB/s, porcentajes), de sus hechos con fuente, ya convertidos por el build en «num».
+// Cada equipo enciende a su manera: la torre con su botón y los códigos Q (encender), el servidor de rack desde su
+// BMC, con la prueba de quitarle una corriente (encenderRack). ENCENDER los junta por el nombre de la escena.
 //
 // Un paso se resuelve con un valor:
 //   'ok'      bien hecho;
@@ -8,10 +10,13 @@
 //   'medio'   el conector quedó a medio entrar (solo los que tienen «medio»);
 //   una opción de «opciones» (la primera es la buena: '8' módulos de RAM, la fuente de '1600' W…).
 // Los «intentos» (un EPS donde va un PCIe, o al revés) no cambian el estado: no entran, y el paso sigue pendiente.
+// Un paso con «si» ({ paso, valor }) solo hace falta si ese otro paso quedó con ese valor (el cable de los
+// ventiladores de atrás, si se pusieron); si no, se brinca solo.
 
 export function nuevoArmado() { return { hecho: {} }; }
 
-export const pendiente = (est, pasos) => pasos.findIndex((p) => !(p.id in est.hecho));
+export const necesario = (est, p) => !p.si || est.hecho[p.si.paso] === p.si.valor;
+export const pendiente = (est, pasos) => pasos.findIndex((p) => !(p.id in est.hecho) && necesario(est, p));
 export const listo = (est, pasos) => pendiente(est, pasos) === -1;
 
 export function valoresDe(p) {
@@ -42,6 +47,8 @@ export function arreglar(est, pasos, id) {
   const p = pasos.find((x) => x.id === id);
   if (!p || !(id in est.hecho)) return false;
   est.hecho[id] = p.opciones ? p.opciones[0] : 'ok';
+  // lo que ahora sí hace falta por este arreglo (el cable de los ventiladores que se acaban de poner) queda hecho
+  for (const q of pasos) if (q.si && q.si.paso === id && necesario(est, q) && !(q.id in est.hecho)) est.hecho[q.id] = q.opciones ? q.opciones[0] : 'ok';
   return true;
 }
 
@@ -54,10 +61,10 @@ export function vistaDe(est, pasos) {
     else piezas[p.id] = v === undefined ? 'no' : v;
   }
   const i = pendiente(est, pasos);
-  return { piezas, cables, actual: i === -1 ? null : pasos[i] };
+  return { piezas, cables, hecho: { ...est.hecho }, actual: i === -1 ? null : pasos[i] };
 }
 
-// ---------------------------------------------------------------- encenderla
+// ---------------------------------------------------------------- encender la torre
 // num: { suma_w, fuente_w, fuente_chica_w, ram_bw_modulo, cpu_canales, opp_min, opp_max }
 // post: los ids de los códigos Q en orden (de «armado.post»)
 export function encender(est, pasos, { num, post }) {
@@ -94,3 +101,49 @@ export function encender(est, pasos, { num, post }) {
   if (r.carga.chica) r.avisos.push('fuente_chica');
   return r;
 }
+
+// ---------------------------------------------------------------- encender el servidor de rack
+// num: { suma_w, suma_pasiva, gpus_w, fuente_w, fuente_w_baja } (watts, de los hechos de rack.json; gpus_w = las dos Max-Q)
+// No hay botón que oprimir: con la corriente, las fuentes dan 5 V de espera y el BMC arranca solo; desde su página (por
+// la red del BMC) se enciende a distancia. Al final, la prueba de la redundancia: se quita la corriente A.
+export function encenderRack(est, pasos, { num }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: false, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, carga: null, gpus: 0, prueba: null };
+  const cA = v('corriente_a') === 'ok', cB = v('corriente_b') === 'b' || v('corriente_b') === 'a';
+  r.corriente = cA || cB;
+  if (!r.corriente) { r.fases.push('sin_corriente'); return r; }
+  const misma = v('corriente_b') === 'a', baja = v('entrada_a') === '127', pasiva = v('gpu1') === 'pasiva';
+  const conAire = v('ventiladores_atras') === 'si', redBmc = v('red_bmc') === 'ok';
+  // lo que pide el servidor con todo a fondo contra lo que da una fuente (a 220 o a 127 V)
+  // (si las pasivas se apagaron por calor, ya no piden nada: queda lo demás)
+  const pasivaSinAire = pasiva && !conAire;
+  const pide = pasivaSinAire ? num.suma_w - num.gpus_w : pasiva ? num.suma_pasiva : num.suma_w, da = baja ? num.fuente_w_baja : num.fuente_w;
+  const fuentes = cA && cB ? 2 : 1;
+  r.carga = { pide, da, fuentes, baja, pasiva, una: Math.round((100 * pide) / da), cada: Math.round((100 * pide) / (da * fuentes)) };
+  r.fases.push('espera', redBmc ? 'bmc' : 'sin_red_bmc', redBmc ? 'remoto' : 'boton', 'pson', 'sensores');
+  // las GPUs pasivas no tienen ventilador: dependen del aire del chasis (sin los de atrás, se frenan y se apagan)
+  if (pasivaSinAire) r.fases.push('gpu_frena', 'gpu_apaga');
+  r.gpus = pasivaSinAire ? 0 : 2;
+  r.giran = { fuente1: cA, fuente2: cB, pared: true, atras: conAire, cpu: v('cpu_fan') === 'ok', gpu1: !pasiva, gpu2: !pasiva, chipset: true };
+  r.arranca = true;
+  r.fases.push('sistema');
+  // los avisos (cada uno con su «Arréglalo»)
+  if (!cB) r.avisos.push('una_fuente');
+  if (fuentes === 1 && r.carga.una > 100) r.avisos.push('sobrecarga');
+  if (misma) r.avisos.push('misma_pdu');
+  if (v('ventiladores') === '3') r.avisos.push('ventilador');
+  if (pasivaSinAire) r.avisos.push('pasiva_sin_aire');
+  else if (pasiva) r.avisos.push('pasiva');
+  if (!redBmc) r.avisos.push('sin_red_bmc');
+  // la prueba de la redundancia: con las dos conectadas, se quita la corriente A. ¿La otra sola aguanta?
+  if (fuentes === 2) {
+    r.prueba = misma ? 'misma' : r.carga.una > 100 ? 'baja' : 'ok';
+    r.fases.push('prueba', `prueba_${r.prueba}`);
+    if (r.prueba === 'baja') r.avisos.push('v127');
+    if (r.prueba !== 'ok') r.giranFin = {};         // el servidor se apagó: ya no gira nada
+    else r.giranFin = { ...r.giran, fuente1: false };
+  }
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack };

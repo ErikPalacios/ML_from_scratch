@@ -172,6 +172,8 @@
       "eps_en_pcie": { "cable": "eps1", "en": "pcie8a" },
       "pcie_en_eps": { "cable": "pcie8a", "en": "eps1" }
     },
+    "fallas": { "fan": ["cpu_fan"], "pcie8": ["pcie8a", "pcie8b"], "gpu1_12v": ["gpu1_12v"], "gpu2_12v": ["gpu2_12v"], "ram_4bien": ["ram"], "ram_4mal": ["ram"], "fuente_chica": ["fuente"] },
+    "hechos_fallas": ["cpu_fan_error", "madre_8p_aviso", "conector_12v2x6_0w", "fuente_opp", "ram_bw_modulo"],
     "encendido": ["madre_pwrbtn", "atx_pson", "atx_pwrok", "madre_qcode", "madre_qled"],
     "post": ["q_10", "q_2b", "q_31", "q_60", "q_92", "q_97", "q_ad", "q_aa"]
   },

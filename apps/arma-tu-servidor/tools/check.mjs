@@ -191,7 +191,7 @@ const TORRE_JS = `(async () => {
   if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const m0 = T.muestra();
   if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
-  if (m0.cables.length !== 16) errs.push('cables: ' + m0.cables.length);
+  if (m0.cables.filter((c) => !c.endsWith('_mal')).length !== 16) errs.push('cables: ' + m0.cables.length);
   if (m0.hilos < 100) errs.push('hilos: ' + m0.hilos);
   for (const v of ['frente', 'atras', 'madre', 'gpus', 'bandeja', 'abierta']) { document.querySelector('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
   // elegir desde la lista: la ficha cambia, el botón queda marcado y lo demás se vuelve transparente
@@ -270,6 +270,65 @@ const ARMAR_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, llamadas: m.llamadas, triangulos: m.triangulos });
 })()`;
 
+// «Ármalo» del rack: empieza sobre la mesa; tocar lo que brilla pone el riel; GPUs pasivas, un ventilador fuera, sin
+// los de atrás (su cable se brinca solo) y la fuente 2 a la misma PDU; encender desde el BMC muestra las tres fallas con
+// sus marcas; «Arréglalo» hasta que queda bien, sin pasar de 250 llamadas de dibujo ni salirse de ancho.
+const ARMAR_RACK_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d, A = window.__armado;
+  if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
+  const actual = () => { const li = q('[data-paso].is-actual'); return li && li.dataset.paso; };
+  const x0 = T.cajaPieza('chasis').min[0];
+  q('[data-modo="armar"]').click(); await wait(1200);
+  if (q('[data-armar]').hidden || !/1/.test(q('.armar__n').textContent)) errs.push('no entra a Ármalo');
+  let e = T.estadoArmado();
+  if (e.visibles.fuente1 || e.cables.atx24 || !e.mesa || !(T.cajaPieza('chasis').min[0] < x0 - 300)) errs.push('al empezar: ' + JSON.stringify({ mesa: e.mesa, x: T.cajaPieza('chasis').min[0] }));
+  // tocar lo que brilla (el riel de afuera)
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect(), p = T.enPantallaGolpe();
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(400);
+    if (A.est.hecho.riel_fuera !== 'ok') errs.push('tocar el riel no lo pone');
+  } else errs.push('el riel que brilla no se ve');
+  // con botones, con fallas en el camino
+  const elige = { gpu1: 'opcion:pasiva', ventiladores: 'opcion:3', ventiladores_atras: 'opcion:no', corriente_b: 'opcion:a' };
+  let vioOmitido = false;
+  for (let i = 0; i < 40 && actual(); i++) {
+    const id = actual();
+    if (id === 'f_panel' && q('[data-paso="cha_fan_atras"].is-omitido')) vioOmitido = true;
+    const b = btn(elige[id] || 'hacer') || q('[data-armar-accion^="opcion:"]');
+    b.click(); await wait(60);
+  }
+  if (!vioOmitido || 'cha_fan_atras' in A.est.hecho) errs.push('el cable de los ventiladores de atrás no se brincó');
+  window.scrollTo(0, 0); await wait(1500);                     // la escena solo se mueve mientras se ve
+  e = T.estadoArmado();
+  if (!e.mal || e.cables.corriente_b || e.modulo4 || e.mesa) errs.push('armado con fallas: ' + JSON.stringify({ mal: e.mal, b: e.cables.corriente_b, m4: e.modulo4, mesa: e.mesa }));
+  if (Math.abs(T.cajaPieza('chasis').min[0] - x0) > 2) errs.push('no entró al rack');
+  btn('encender').click(); await wait(11000);
+  const r1 = window.__armadoUltimo;
+  e = T.estadoArmado();
+  if (r1.avisos.join() !== 'misma_pdu,ventilador,pasiva_sin_aire' || r1.prueba !== 'misma' || !e.marcas || !/redundancia de mentira/.test(q('[data-armar]').textContent) || !/CHA_FAN4/.test(q('.armar__pantalla').textContent)) errs.push('encendido con fallas: ' + JSON.stringify({ avisos: r1.avisos, prueba: r1.prueba, marcas: e.marcas }));
+  // «Arréglalo» hasta que queda bien
+  let vueltas = 0;
+  while (!q('.armar__bien') && vueltas < 5) {
+    for (let k = 0; k < 6 && q('[data-armar-accion^="arreglar:"]'); k++) { q('[data-armar-accion^="arreglar:"]').click(); await wait(150); }
+    btn('encender').click(); await wait(11000); vueltas++;
+  }
+  e = T.estadoArmado();
+  const m = T.muestra();
+  if (!q('.armar__bien') || window.__armadoUltimo.prueba !== 'ok' || e.giran < 10 || e.mal) errs.push('arreglado: ' + JSON.stringify({ vueltas, avisos: window.__armadoUltimo.avisos, giran: e.giran }));
+  if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // de vuelta a recorrer: todo en su lugar, el servidor en el rack y sin la mesa
+  q('[data-modo="recorrer"]').click(); window.scrollTo(0, 0); await wait(1800);
+  e = T.estadoArmado();
+  if (T.armando || !e.visibles.gpu2 || e.mesa || e.mal || !e.modulo4 || Math.abs(T.cajaPieza('chasis').min[0] - x0) > 2) errs.push('al volver a recorrer');
+  return JSON.stringify({ ok: errs.length === 0, errs, vueltas, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
+
 // el servidor de rack: sus 16 cables, las vistas, elegir desde la lista y tocando, la tapa, el despiece y los rieles
 const RACK_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -280,7 +339,7 @@ const RACK_JS = `(async () => {
   const q = (s) => document.querySelector(s);
   const m0 = T.muestra();
   if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
-  if (m0.cables.length !== 16) errs.push('cables: ' + m0.cables.length);
+  if (m0.cables.filter((c) => !c.endsWith('_mal')).length !== 16) errs.push('cables: ' + m0.cables.length);
   if (m0.hilos < 80) errs.push('hilos: ' + m0.hilos);
   if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
   for (const v of ['rack', 'frente', 'madre', 'atras', 'pdu', 'adentro']) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
@@ -424,12 +483,17 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const v = await run(['--url', BASE + RACK, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `rack-3d-${label.replace(' ', '-')}.png`)] : [])], RACK_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RACK.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('rack')) continue;
+  const v = await run(['--url', BASE + RACK, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `rack-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_RACK_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RACK.padEnd(28)} Ármalo ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
 if (quiero('rack')) {
   const v = await run(['--url', BASE + RACK, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
   console.log(`${marca(v && v.ok)} ${RACK.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
   const html = readFileSync(join(DIST, RACK.slice(1), 'index.html'), 'utf8');
-  const ok = (html.match(/data-elegir="pieza:/g) || []).length === 24 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /data-rieles="fuera"/.test(html);
-  console.log(`${marca(ok)} ${RACK.padEnd(28)} sin JS      la ilustración, 24 piezas y 16 cables en las listas, las tablas de piezas, cables y energía y «Lo que no cuadra» en el HTML`);
+  const ok = (html.match(/data-elegir="pieza:/g) || []).length === 24 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /data-rieles="fuera"/.test(html) && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 32;
+  console.log(`${marca(ok)} ${RACK.padEnd(28)} sin JS      la ilustración, 24 piezas y 16 cables en las listas, las tablas de piezas, cables y energía, «Lo que no cuadra» y los 32 pasos en el HTML`);
 }
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)

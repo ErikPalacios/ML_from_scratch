@@ -1,6 +1,6 @@
 {
   "nota": "El servidor de rack: las mismas piezas de la torre (tarjeta, CPU, RAM, disco y las dos GPUs) en un chasis de 4U sobre rieles, en un rack de 19 pulgadas con dos PDU. Cada cifra que dice la página sale de «hechos», con su fuente (revisadas en la web el 2026-12-03). El chasis es un Supermicro real de torre o rack; dos cosas no cuadran con estas piezas y la página lo dice: a 100–127 V cada fuente da 1,000 W (la redundancia no alcanza) y la PDB no trae 12V-2x6 ni suficientes salidas de 8 pines. Los watts de RAM, tarjeta, disco y ventiladores son estimados.",
-  "revisado": "2026-12-03",
+  "revisado": "2026-12-03 Fase B («Ármalo»), 2026-12-03: la guía ASMB11-iKVM de ASUS (E20952), el product brief de la RTX PRO 6000 Server Edition, la página de la PWS-2K04A-1R en la tienda de Supermicro, el manual de la WRX90E-SAGE SE (E22564) y Wikipedia (PCI Express).",
   "nota_busca": "«real» y «busca» (2026-12-02): la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan ni se enlazan fotos de los fabricantes: tienen derechos de autor.",
   "fuente_w": "fuente_w",
   "fuente_pieza": "fuente1",
@@ -344,30 +344,30 @@
     },
     {
       "id": "fuente_w",
-      "dato": "Cada fuente a 200–240 V",
-      "valor": "2,000",
+      "dato": "Cada fuente a 220–230 V",
+      "valor": "1,980",
       "unidad": "W",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
-      "nota": "Hoja de datos: 1,800 W de 200 a 220 V, 1,980 W de 220 a 230 V y 2,000 W de 230 a 240 V. Revisado el 2026-12-03."
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro: «1000W: 100-127V; 1800W: 200-240V; 1980W: 220-230V; 2000W: 230-240V». A 220 V, la de un circuito de México, da 1,980 W (antes decía 2,000 W a 200–240 V: los 2,000 solo son de 230 a 240 V). Revisado el 2026-12-03."
     },
     {
       "id": "tension_alta",
       "dato": "Tensión alta",
-      "valor": "200–240 V",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "valor": "220–230 V",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html"
     },
     {
       "id": "tension_baja",
       "dato": "Tensión baja",
       "valor": "100–127 V",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html"
     },
     {
       "id": "fuente_w_baja",
       "dato": "Cada fuente a 100–127 V",
       "valor": "1,000",
       "unidad": "W",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html"
     },
     {
       "id": "fuente_tam",
@@ -593,6 +593,107 @@
       "dato": "La Max-Q en un rack",
       "valor": "NVIDIA la vende para workstations densas (hasta cuatro); de racks no dice nada",
       "fuente": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-family/"
+    },
+    {
+      "id": "fuente_200",
+      "dato": "Cada fuente a 200–220 V",
+      "valor": "1,800",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón."
+    },
+    {
+      "id": "fuente_protege",
+      "dato": "Protecciones de la fuente",
+      "valor": "contra sobrevoltaje, sobrecorriente y cortocircuito",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro: «protects it from over voltage, over current and short circuiting». No dice el porcentaje en que actúa. Revisado el 2026-12-03."
+    },
+    {
+      "id": "fuente_pmbus",
+      "dato": "PMBus",
+      "valor": "PMBus 1.2, para que el sistema lea cada fuente a distancia",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro: «PMBus 1.2 Support for Remote Management». Revisado el 2026-12-03."
+    },
+    {
+      "id": "madre_psu_smb",
+      "dato": "El conector PSU_SMB",
+      "valor": "conecta el bus de administración a la fuente para leer su información; la fuente tiene que cumplir PMBus y puede hacer falta un firmware del BMC a la medida",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), «Power Supply SMBus connector», p. 1-17. Revisado el 2026-12-03. Que la PDB de Supermicro y el BMC de ASUS se entiendan no está probado: lo de las fuentes en la página del BMC es aproximado."
+    },
+    {
+      "id": "bmc_web",
+      "dato": "La página del BMC",
+      "valor": "muestra temperaturas, vueltas de los ventiladores, voltajes y energía, y enciende, apaga o reinicia el servidor a distancia",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "Guía de ASUS ASMB11-iKVM (E20952), 3.1, p. 3-2, y «Power Control», 3.10, p. 3-28. Revisado el 2026-12-03. El manual de la tarjeta habla de su «ASUS ASMB management device»."
+    },
+    {
+      "id": "bmc_eventos",
+      "dato": "El registro de eventos del BMC",
+      "valor": "anota los eventos de cada sensor; los filtros vienen listos para sobrecalentamiento, fallas de energía y fallas de ventilador",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "Guía ASMB11-iKVM, «IPMI Event Log» (3.6.1, p. 3-6) y «Platform Event Filters» (3.7.10, p. 3-18). Revisado el 2026-12-03."
+    },
+    {
+      "id": "bmc_ac_lost",
+      "dato": "El evento de la fuente sin corriente",
+      "valor": "PSU2 AC Lost: «Power Supply input lost (AC/DC)»",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "Guía ASMB11-iKVM, apéndice, tabla «Power Supply», p. A-8 (los sensores PSU1 a PSU4 AC Lost). Revisado el 2026-12-03."
+    },
+    {
+      "id": "madre_cha_fan",
+      "dato": "Los conectores de ventilador del chasis",
+      "valor": "CHA_FAN1 a CHA_FAN5, de 3 A (36 W), controlados por Q-Fan",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), tabla de ventiladores, p. 1-11. Revisado el 2026-12-03."
+    },
+    {
+      "id": "gpu_server_w",
+      "dato": "La Server Edition pide",
+      "valor": "600",
+      "unidad": "W",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief de NVIDIA (SP-12355-001_v02, junio de 2025), p. 1 y 3: «passively cooled and is capable of 600 W maximum board power». Revisado el 2026-12-03."
+    },
+    {
+      "id": "gpu_server_aire",
+      "dato": "El aire que necesita la Server Edition",
+      "valor": "al menos 43 pies cúbicos por minuto con el aire a 25 °C (125 a 45 °C), aun en reposo: siempre que le lleguen 12 V",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief, tabla 3-1 y su nota 3, p. 12: «even if the system is in idle mode … the system must still provide at least this specified minimum airflow». Revisado el 2026-12-03."
+    },
+    {
+      "id": "gpu_server_frena",
+      "dato": "Si se calienta de más",
+      "valor": "un divisor del hardware baja su reloj a la mitad, con un golpe fuerte al rendimiento",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief, 2.2.4 «Hardware Slowdown Temperature», p. 7. Revisado el 2026-12-03."
+    },
+    {
+      "id": "gpu_server_apaga",
+      "dato": "Si se calienta aún más",
+      "valor": "se apaga para no dañarse; NVIDIA da el ejemplo: cuando fallan los ventiladores del sistema",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief, 2.2.5 «Hardware Shutdown Temperature», p. 7: «if the system fans malfunction, they are unable to cool the GPUs». Revisado el 2026-12-03."
+    },
+    {
+      "id": "gpu_server_sense",
+      "dato": "Con poca energía en su conector",
+      "valor": "si los pines de aviso dicen 300 W o menos, no arranca",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief, tabla 4-4, p. 23: «151 - 300 W … Not supported. Insufficient power». Revisado el 2026-12-03."
+    },
+    {
+      "id": "pcie_8p_w",
+      "dato": "Un conector PCIe de 8 pines",
+      "valor": "150",
+      "unidad": "W",
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express",
+      "nota": "Wikipedia, «6- and 8-pin power connectors»: «Optional connectors add 75 W (6-pin) or 150 W (8-pin)». Revisado el 2026-12-03."
     }
   ],
   "piezas": [
@@ -1511,5 +1612,339 @@
       "ventilador": 92,
       "ventilador_grueso": 25
     }
+  },
+  "armado": {
+    "nota": "El orden real de armado de un servidor de rack (revisado el 2026-12-03): los rieles primero (los de afuera a los postes, los de adentro al chasis), el servidor se arma sobre la mesa (la tarjeta con CPU, pasta, disipador, RAM y disco fuera del chasis; luego a sus postes, las GPUs, las fuentes por atrás hasta la PDB, los cables, los ventiladores y la tapa) y al final entra al rack sobre sus rieles, con la corriente A y B, la red y el BMC. «opciones»: la primera es la buena. «saltar»: el paso se puede dejar sin hacer. «si»: el paso solo hace falta si otro quedó con ese valor. El encendido es desde el BMC, con la prueba de quitar el circuito A. Lo de los rieles mal puestos no entró: no se encontró una fuente que diga qué pasa.",
+    "pasos": [
+      {
+        "id": "riel_fuera",
+        "pieza": "rieles",
+        "hechos": [
+          "riel_modelo",
+          "riel_fondo",
+          "rack_agujeros"
+        ]
+      },
+      {
+        "id": "riel_dentro",
+        "pieza": "rieles",
+        "hechos": [
+          "riel_modelo"
+        ]
+      },
+      {
+        "id": "cpu",
+        "pieza": "cpu",
+        "hechos": [
+          "cpu_modelo"
+        ]
+      },
+      {
+        "id": "pasta",
+        "pieza": "cpu"
+      },
+      {
+        "id": "disipador",
+        "pieza": "disipador",
+        "hechos": [
+          "disipador_modelo",
+          "disipador_tam",
+          "disipador_orientacion"
+        ]
+      },
+      {
+        "id": "ram",
+        "pieza": "ram",
+        "hechos": [
+          "ram_total",
+          "cpu_canales"
+        ]
+      },
+      {
+        "id": "disco",
+        "pieza": "disco",
+        "hechos": [
+          "madre_m2"
+        ]
+      },
+      {
+        "id": "madre",
+        "pieza": "madre",
+        "hechos": [
+          "madre_tam",
+          "chasis_madre"
+        ]
+      },
+      {
+        "id": "gpu1",
+        "pieza": "gpu1",
+        "opciones": [
+          "maxq",
+          "pasiva"
+        ],
+        "hechos": [
+          "gpu_modelo",
+          "gpu_enfriado",
+          "gpu_server",
+          "gpu_server_w",
+          "gpu_server_sense",
+          "pcie_8p_w"
+        ]
+      },
+      {
+        "id": "gpu2",
+        "pieza": "gpu2",
+        "hechos": [
+          "gpu_tam",
+          "chasis_ranuras"
+        ]
+      },
+      {
+        "id": "fuente1",
+        "pieza": "fuente1",
+        "hechos": [
+          "fuente_modelo",
+          "fuente_tam",
+          "hotswap"
+        ]
+      },
+      {
+        "id": "fuente2",
+        "pieza": "fuente2",
+        "hechos": [
+          "fuente_redundancia",
+          "pdb_modelo"
+        ]
+      },
+      {
+        "id": "atx24",
+        "cable": "atx24",
+        "hechos": [
+          "conector_atx",
+          "pdb_salidas"
+        ]
+      },
+      {
+        "id": "eps1",
+        "cable": "eps1",
+        "hechos": [
+          "conector_eps_pcie"
+        ]
+      },
+      {
+        "id": "eps2",
+        "cable": "eps2",
+        "hechos": [
+          "cpu_w"
+        ]
+      },
+      {
+        "id": "gpu1_12v",
+        "cable": "gpu1_12v",
+        "hechos": [
+          "conector_12v2x6",
+          "pcie_8p_w"
+        ]
+      },
+      {
+        "id": "gpu2_12v",
+        "cable": "gpu2_12v",
+        "hechos": [
+          "conector_12v2x6"
+        ]
+      },
+      {
+        "id": "bp_corriente",
+        "cable": "bp_corriente",
+        "hechos": [
+          "backplane_modelo"
+        ]
+      },
+      {
+        "id": "ventiladores",
+        "pieza": "ventiladores",
+        "opciones": [
+          "4",
+          "3"
+        ],
+        "hechos": [
+          "chasis_ventiladores",
+          "chasis_ventiladores_tam",
+          "hotswap"
+        ]
+      },
+      {
+        "id": "ventiladores_atras",
+        "pieza": "ventiladores_atras",
+        "opciones": [
+          "si",
+          "no"
+        ],
+        "hechos": [
+          "chasis_atras_pasivas",
+          "chasis_ventiladores_rpm"
+        ]
+      },
+      {
+        "id": "cpu_fan",
+        "cable": "cpu_fan",
+        "hechos": [
+          "madre_cpu_fan",
+          "conector_ventilador"
+        ]
+      },
+      {
+        "id": "cha_fan",
+        "cable": "cha_fan",
+        "hechos": [
+          "madre_cha_fan",
+          "madre_ventiladores"
+        ]
+      },
+      {
+        "id": "cha_fan_atras",
+        "cable": "cha_fan_atras",
+        "si": {
+          "paso": "ventiladores_atras",
+          "valor": "si"
+        },
+        "hechos": [
+          "madre_cha_fan"
+        ]
+      },
+      {
+        "id": "f_panel",
+        "cable": "f_panel",
+        "hechos": [
+          "chasis_panel",
+          "chasis_panel_cable"
+        ]
+      },
+      {
+        "id": "tapa",
+        "pieza": "chasis",
+        "hechos": [
+          "chasis_modelo",
+          "pasillos"
+        ]
+      },
+      {
+        "id": "al_rack",
+        "pieza": "chasis",
+        "hechos": [
+          "riel_modelo",
+          "chasis_peso",
+          "cma"
+        ]
+      },
+      {
+        "id": "entrada_a",
+        "cable": "entrada_a",
+        "opciones": [
+          "220",
+          "127"
+        ],
+        "hechos": [
+          "pdu_modelo",
+          "tension_alta",
+          "tension_baja",
+          "fuente_w",
+          "fuente_w_baja"
+        ]
+      },
+      {
+        "id": "entrada_b",
+        "cable": "entrada_b",
+        "hechos": [
+          "pdu_que",
+          "ab"
+        ]
+      },
+      {
+        "id": "corriente_a",
+        "cable": "corriente_a",
+        "hechos": [
+          "fuente_entrada",
+          "iec_c13"
+        ]
+      },
+      {
+        "id": "corriente_b",
+        "cable": "corriente_b",
+        "opciones": [
+          "b",
+          "a"
+        ],
+        "saltar": true,
+        "hechos": [
+          "ab",
+          "redundancia",
+          "fuente_redundancia"
+        ]
+      },
+      {
+        "id": "red10g",
+        "cable": "red10g",
+        "hechos": [
+          "madre_red"
+        ]
+      },
+      {
+        "id": "red_bmc",
+        "cable": "red_bmc",
+        "saltar": true,
+        "hechos": [
+          "madre_bmc",
+          "madre_ipmi",
+          "ipmi"
+        ]
+      }
+    ],
+    "intentos": {},
+    "fallas": {
+      "una_fuente": [
+        "corriente_b"
+      ],
+      "sobrecarga": [
+        "entrada_a"
+      ],
+      "misma_pdu": [
+        "corriente_b"
+      ],
+      "v127": [
+        "entrada_a"
+      ],
+      "ventilador": [
+        "ventiladores"
+      ],
+      "pasiva_sin_aire": [
+        "ventiladores_atras"
+      ],
+      "pasiva": [
+        "gpu1"
+      ],
+      "sin_red_bmc": [
+        "red_bmc"
+      ]
+    },
+    "hechos_fallas": [
+      "bmc_ac_lost",
+      "bmc_eventos",
+      "fuente_protege",
+      "fuente_pmbus",
+      "madre_psu_smb",
+      "gpu_server_aire",
+      "gpu_server_frena",
+      "gpu_server_apaga",
+      "ab",
+      "fuente_w_baja"
+    ],
+    "encendido": [
+      "fuente_5vsb",
+      "madre_bmc_inicio",
+      "ipmi",
+      "bmc_web",
+      "madre_ipmi"
+    ]
   }
 }
