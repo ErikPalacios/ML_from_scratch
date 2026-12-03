@@ -607,6 +607,10 @@ La sesión que coordina las fases arrancó la fase 4A. Quedó como el **simulado
 - 27 pruebas nuevas en `prueba.mjs` (200 en total) y «El cuarto» en `check.mjs` a 375, 1024 oscuro, 1440, sin WebGL y sin JS.
 - Llamadas de dibujo: ≈ 102.
 
+**Costo medido** (`get_usage`, una sesión de Claude Code con Opus; lecturas de la cuenta entera): límite de 5 horas de **40 → 48 %** y semanal de todos los modelos **10 → 11 %**, de la primera lectura a la publicación.
+
+**Publicada el 2026-12-03** (main 8aa62b3, BUILD `aacc1868ce08` verificado en vivo en `/sw.js`). En armaservidor.trueml.app: la galería lo enlaza, el panel y la escena cargan sin errores a 375 y en escritorio, y un apagón con el cable de señal apaga bien. `check.mjs` completo, 109 de 109.
+
 **Lo que no se hizo (una parte B posible, en otra sesión):** «Prepáralo», el modo de armar: el UPS al circuito A y a la PDU A, su cable de señal con NUT, los dos minisplits en sus circuitos con arranque automático, el sensor y la BMC a su VLAN, con «Arréglalo» para cada falla y la prueba final de un apagón y un minisplit descompuesto. El motor y la escena ya tienen todo lo que necesita; faltan los pasos (`armado`) y su texto.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
