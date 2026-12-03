@@ -712,6 +712,10 @@ El primero contesta la decisión 11.6 (escritorio o laptop, cuánta VRAM); el se
 
 **Código:** `motor/caja.mjs`, `datosCaja()` en `tools/datos.mjs`, `site/caja.js`, `site/tu-compu.js`, `site/memoria-unificada.js`, `cajaDe()` y `htmlCaja()` en el build, las dos ilustraciones, 30 pruebas nuevas en `prueba.mjs` (257) y `--solo compu` en `check.mjs` (las dos páginas a 375, 1024 oscuro, 1440 y sin WebGL, cada falla y cada meta, y sin JavaScript sin marcadores sueltos).
 
+**Costo medido** (`get_usage`, una sesión de Claude Code con Opus; lecturas de la cuenta entera): límite de 5 horas **9 → 19 %** y semanal de todos los modelos **13 → 14 %**. La verificación de datos la hizo un subagente en paralelo.
+
+**Publicada el 2026-12-03** (main 517674a, BUILD `7182d3e95c44` verificado en vivo en `/sw.js`). En armaservidor.trueml.app la galería enlaza los dos en los lugares 2 y 3, y los dos corren completos (cargar, leer, escribir) sin errores a 375 y a 1440 en oscuro. `check.mjs` completo, 168 de 168.
+
 **Lo que no se hizo:** «Ármala» de la computadora (poner la tarjeta, la RAM y la fuente, con la ranura y la fuente equivocadas como fallas) y la sesión de medición en la máquina del usuario, que espera a que él corra los comandos.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
