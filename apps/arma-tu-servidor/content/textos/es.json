@@ -1371,7 +1371,7 @@
           "avisos": {
             "una_fuente": {
               "titulo": "Arrancó, pero sin redundancia",
-              "texto": "Solo la fuente 1 tiene corriente. Funciona, pero si su circuito o su PDU fallan, el servidor se apaga: no hay otra que tome la carga. {redundancia}. El BMC lo puede ver si lee las fuentes por PMBus: la fuente lo trae ({fuente_pmbus}) y la tarjeta tiene su conector PSU_SMB, que {madre_psu_smb}. Por eso el aviso es aproximado.",
+              "texto": "Solo la fuente 1 tiene corriente. Funciona, pero si su circuito o su PDU fallan, el servidor se apaga: no hay otra que tome la carga. La redundancia es justo eso: {redundancia}. El BMC lo puede ver si lee las fuentes por PMBus: la fuente lo trae ({fuente_pmbus}) y la tarjeta tiene su conector PSU_SMB, que {madre_psu_smb}. Por eso el aviso es aproximado.",
               "pantalla": "⚠ {bmc_ac_lost} (aproximado)"
             },
             "sobrecarga": {
@@ -1501,7 +1501,7 @@
           },
           "cpu_fan": {
             "titulo": "El ventilador del CPU",
-            "que": "Los ventiladores del disipador van a CPU_FAN. Ese conector no solo les da energía: también **cuenta sus vueltas**. {conector_ventilador}. Va {madre_cpu_fan}."
+            "que": "Los ventiladores del disipador van a CPU_FAN. Ese conector no solo les da energía: también **cuenta sus vueltas**. Sus cuatro hilos: {conector_ventilador}. Va {madre_cpu_fan}."
           },
           "cha_fan": {
             "titulo": "Los ventiladores de la pared a la tarjeta",
