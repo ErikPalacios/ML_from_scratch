@@ -1,0 +1,1210 @@
+{
+  "nota": "Simulador 5, «Enchúfalo»: el servidor de rack del simulador 4 (cerrado, con sus dos fuentes 1+1) en el cuarto de TI del despacho, enchufado al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Los hechos del servidor se copiaron de rack.json; los eléctricos (NOM-001-SEDE-2012, las curvas de Square D QO, la fuente a 127 y a 220 V, las PDU) se revisaron en la web el 2026-12-03. El lugar de cada cosa en el cuarto (medidas.sala, tablero, contacto, otros) es aproximado.",
+  "revisado": "2026-12-03",
+  "fuente_w": "fuente_w",
+  "fuente_pieza": "fuente1",
+  "comparar_w": [
+    "fuente_w_baja"
+  ],
+  "hechos": [
+    {
+      "id": "gpu_modelo",
+      "dato": "GPU",
+      "valor": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_w",
+      "dato": "Potencia de cada GPU",
+      "valor": "300",
+      "unidad": "W",
+      "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/workstation-datasheet-blackwell-rtx-pro-6000-max-q-nvidia-us-5349650-web.pdf"
+    },
+    {
+      "id": "gpu_server",
+      "dato": "La versión de servidor de la GPU",
+      "valor": "RTX PRO 6000 Blackwell Server Edition: pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
+    },
+    {
+      "id": "gpu_server_w",
+      "dato": "La Server Edition pide",
+      "valor": "600",
+      "unidad": "W",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "Product brief de NVIDIA (SP-12355-001_v02, junio de 2025), p. 1 y 3: «passively cooled and is capable of 600 W maximum board power». Revisado el 2026-12-03."
+    },
+    {
+      "id": "cpu_w",
+      "dato": "Potencia del CPU (TDP)",
+      "valor": "350",
+      "unidad": "W",
+      "fuente": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"
+    },
+    {
+      "id": "ram_w",
+      "dato": "Cada módulo (estimado)",
+      "valor": "10",
+      "unidad": "W",
+      "nota": "Estimado: un RDIMM DDR5 de 64 GB con carga gasta del orden de 10 W."
+    },
+    {
+      "id": "madre_w",
+      "dato": "Tarjeta madre, BMC y red (estimado)",
+      "valor": "60",
+      "unidad": "W",
+      "nota": "Estimado: el chipset, el BMC, la red de 10 Gb y los reguladores."
+    },
+    {
+      "id": "disco_w",
+      "dato": "Disco (estimado)",
+      "valor": "10",
+      "unidad": "W",
+      "nota": "Estimado: un NVMe PCIe 5.0 escribiendo a todo lo que da."
+    },
+    {
+      "id": "ventilador_servidor_w",
+      "dato": "Cada ventilador del chasis (estimado)",
+      "valor": "15",
+      "unidad": "W",
+      "nota": "Estimado: un ventilador de servidor de 92 × 38 mm a 5,000–7,500 vueltas por minuto gasta mucho más que uno de torre."
+    },
+    {
+      "id": "ventilador_w",
+      "dato": "Cada ventilador del disipador (estimado)",
+      "valor": "2",
+      "unidad": "W",
+      "nota": "Estimado: un ventilador de 140 mm a 12 V gasta de 1 a 3 W."
+    },
+    {
+      "id": "fuente_modelo",
+      "dato": "Fuentes",
+      "valor": "2 × Supermicro PWS-2K04A-1R (1U, Titanium)",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+    },
+    {
+      "id": "fuente_w",
+      "dato": "Cada fuente a 220–230 V",
+      "valor": "1,980",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro: «1000W: 100-127V; 1800W: 200-240V; 1980W: 220-230V; 2000W: 230-240V». A 220 V, la de un circuito de México, da 1,980 W (antes decía 2,000 W a 200–240 V: los 2,000 solo son de 230 a 240 V). Revisado el 2026-12-03."
+    },
+    {
+      "id": "fuente_w_baja",
+      "dato": "Cada fuente a 100–127 V",
+      "valor": "1,000",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html"
+    },
+    {
+      "id": "fuente_200",
+      "dato": "Cada fuente a 200–220 V",
+      "valor": "1,800",
+      "unidad": "W",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón."
+    },
+    {
+      "id": "fuente_redundancia",
+      "dato": "Redundancia",
+      "valor": "hot-swap, N+N: con dos, una sola tiene que poder con todo",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_entrada",
+      "dato": "Entrada de cada fuente",
+      "valor": "C14 (IEC 60320)",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_holdup",
+      "dato": "Aguante sin corriente",
+      "valor": "11",
+      "unidad": "ms al 75 % de carga",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_pmbus",
+      "dato": "PMBus",
+      "valor": "PMBus 1.2, para que el sistema lea cada fuente a distancia",
+      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
+      "nota": "Página de Supermicro: «PMBus 1.2 Support for Remote Management». Revisado el 2026-12-03."
+    },
+    {
+      "id": "iec_c13",
+      "dato": "C13 / C14",
+      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es la entrada del equipo y el C13 el enchufe del cable",
+      "fuente": "https://en.wikipedia.org/wiki/IEC_60320"
+    },
+    {
+      "id": "ab",
+      "dato": "Dos PDU",
+      "valor": "cada cable a una PDU distinta: las fuentes se reparten la carga mitad y mitad, y si una PDU se apaga la otra carga el 100 %",
+      "fuente": "https://www.techtarget.com/it-infrastructure/tip/Do-dual-power-supply-servers-increase-redundancy"
+    },
+    {
+      "id": "redundancia",
+      "dato": "N+1 y 1+1",
+      "valor": "cada pieza necesaria (N) tiene al menos una de respaldo; dos fuentes activas en un servidor son el ejemplo de 1+1",
+      "fuente": "https://en.wikipedia.org/wiki/N%2B1_redundancy"
+    },
+    {
+      "id": "rack_panel",
+      "dato": "Rack de 19 pulgadas",
+      "valor": "482.6",
+      "unidad": "mm de ancho de frente",
+      "fuente": "https://en.wikipedia.org/wiki/19-inch_rack"
+    },
+    {
+      "id": "rack_u",
+      "dato": "Una U",
+      "valor": "44.45",
+      "unidad": "mm (1.75 pulgadas)",
+      "fuente": "https://en.wikipedia.org/wiki/Rack_unit"
+    },
+    {
+      "id": "pdu_que",
+      "dato": "PDU",
+      "valor": "una regleta de rack con muchas salidas para repartir la corriente",
+      "fuente": "https://en.wikipedia.org/wiki/Power_distribution_unit"
+    },
+    {
+      "id": "gpus_n",
+      "dato": "GPUs en el servidor",
+      "valor": "2",
+      "nota": "El servidor del simulador 4: dos RTX PRO 6000 en las ranuras 1 y 5."
+    },
+    {
+      "id": "fuente_protege",
+      "dato": "Protecciones de la fuente",
+      "valor": "contra sobrecorriente, sobrevoltaje, cortocircuito, sobretemperatura y voltaje de entrada bajo",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_corriente_baja",
+      "dato": "Corriente de entrada a 100–127 V",
+      "valor": "12.5 a 9.5",
+      "unidad": "A",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_corriente_alta",
+      "dato": "Corriente de entrada a 220–230 V",
+      "valor": "10 a 9.8",
+      "unidad": "A",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_fp",
+      "dato": "Factor de potencia de la fuente",
+      "valor": "0.98 a plena carga (típico)",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+    },
+    {
+      "id": "fuente_ef",
+      "dato": "Eficiencia medida",
+      "valor": "96.30 % a media carga, a 230 V (prueba 80 PLUS Titanium)",
+      "fuente": "https://www.supermicro.com/products/powersupply/80PLUS/80PLUS_PWS-2K04A-1R.pdf"
+    },
+    {
+      "id": "baja_por_que",
+      "dato": "Por qué una fuente da menos a 100–127 V",
+      "valor": "la capacidad a voltaje bajo la limitan las normas UL, NEC y CE de los conectores de entrada (Dell: su fuente de 2,000 W con entrada C20 da 1,000 W a 100–120 V)",
+      "fuente": "https://www.dell.com/en-us/lp/hmc-power-supply-unit"
+    },
+    {
+      "id": "reparto",
+      "dato": "Cómo se reparten la carga dos fuentes",
+      "valor": "cada una carga ≈ 50 % (± 10 %); si falla un lado, la otra toma el 100 % al instante",
+      "fuente": "https://download.se.com/files?p_Doc_Ref=SPD_VAVR-9HPW2X_EN",
+      "nota": "Schneider Electric (APC), White Paper 206, Neil Rasmussen, 2014."
+    },
+    {
+      "id": "wp206_regla",
+      "dato": "Regla de APC para equipos de dos cables",
+      "valor": "vigilar cada circuito contra el 40 % y nunca pasar del 50 % de su capacidad, porque si el otro se cae este carga todo",
+      "fuente": "https://download.se.com/files?p_Doc_Ref=SPD_VAVR-9HPW2X_EN"
+    },
+    {
+      "id": "pdu_modelo",
+      "dato": "PDU de este cuarto",
+      "valor": "APC AP8858NA3: 0U, 18 salidas C13 y 2 C19, 208 V, clavija NEMA L6-20P de 20 A (16 A de carga continua), 3,300 VA",
+      "fuente": "https://www.se.com/us/en/product/AP8858NA3/apc-netshelter-metered-rack-pdu-2g-0u-20a-208v-18-c13-and-2-c19-outlets-l620-inlet"
+    },
+    {
+      "id": "pdu_8841",
+      "dato": "La PDU del simulador 4",
+      "valor": "APC AP8841: clavija NEMA L6-30P de 30 A (24 A de carga continua), de 200 a 240 V",
+      "fuente": "https://www.se.com/us/en/product/download-pdf/AP8841"
+    },
+    {
+      "id": "nema_515",
+      "dato": "NEMA 5-15",
+      "valor": "15 A a 125 V: fase, neutro y tierra (el contacto de pared de siempre)",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector"
+    },
+    {
+      "id": "nema_520",
+      "dato": "NEMA 5-20",
+      "valor": "20 A a 125 V; su ranura en T también acepta la clavija 5-15",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector"
+    },
+    {
+      "id": "nema_l620",
+      "dato": "NEMA L6-20",
+      "valor": "20 A a 250 V, de seguro (se gira para que no se salga), dos fases y tierra, sin neutro",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector"
+    },
+    {
+      "id": "nema_l630",
+      "dato": "NEMA L6-30",
+      "valor": "30 A a 250 V, de seguro",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector"
+    },
+    {
+      "id": "nom_vigente",
+      "dato": "La norma de instalaciones eléctricas en México",
+      "valor": "NOM-001-SEDE-2012 (DOF, 29 de noviembre de 2012), vigente; su modificación está en el programa de normalización de 2026",
+      "fuente": "https://platiica.economia.gob.mx/normalizacion/nom-001-sede-2012/"
+    },
+    {
+      "id": "nom_110_4",
+      "dato": "Tensiones (artículo 110-4)",
+      "valor": "«120, 127, 120/240, 208Y/120, 220Y/127, 240…» volts",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "volt_contacto",
+      "dato": "Voltaje de un contacto de pared",
+      "valor": "127",
+      "unidad": "V",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Entre una fase y el neutro de un servicio 220Y/127 V (artículo 110-4)."
+    },
+    {
+      "id": "volt_fases",
+      "dato": "Voltaje entre dos fases",
+      "valor": "220",
+      "unidad": "V",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Entre dos fases de un servicio 220Y/127 V (artículo 110-4)."
+    },
+    {
+      "id": "nom_continua",
+      "dato": "Carga continua (artículo 100)",
+      "valor": "«carga cuya corriente máxima circula durante tres horas o más»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "continua_h",
+      "dato": "Horas para ser carga continua",
+      "valor": "3",
+      "unidad": "horas",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "nom_125",
+      "dato": "Regla del 125 % (artículos 210-19(a)(1) y 210-20(a))",
+      "valor": "el cable y el breaker aguantan al menos la carga no continua más el 125 % de la carga continua",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "regla_80",
+      "dato": "La regla del 80 %",
+      "valor": "80 %",
+      "fuente": "https://code-authorities.ul.com/molded-case-circuit-breaker-marking-and-application-guide/",
+      "nota": "Es el 125 % dicho al revés (1 ÷ 1.25). UL: un breaker que no dice «100 %» es para usarse a no más del 80 % de su corriente con cargas de 3 horas o más."
+    },
+    {
+      "id": "nom_240_4d",
+      "dato": "Conductores chicos (artículo 240-4(d))",
+      "valor": "cobre 14 AWG: 15 A; 12 AWG: 20 A; 10 AWG: 30 A",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "nom_210_21",
+      "dato": "Contacto de 15 A (tabla 210-21(b)(2))",
+      "valor": "con cordón y clavija, a lo más 12 A en un contacto de 15 A; 16 A en uno de 20 A",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "nom_individual",
+      "dato": "Circuito derivado individual (artículo 100)",
+      "valor": "«circuito que alimenta a un solo equipo de utilización»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
+    },
+    {
+      "id": "nec",
+      "dato": "La NOM sigue al NEC de Estados Unidos",
+      "valor": "NEC 210.19(A)(1), 210.20(A) y 240.4(D): las mismas reglas con los mismos números de artículo",
+      "fuente": "https://www.csemag.com/articles/understanding-overcurrent-protection/"
+    },
+    {
+      "id": "breaker_pared",
+      "dato": "Breaker de los contactos del cuarto",
+      "valor": "15",
+      "unidad": "A",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Supuesto del ejemplo: el cuarto de TI del despacho solo tiene contactos de 127 V y 15 A."
+    },
+    {
+      "id": "breaker_ab",
+      "dato": "Breaker de los circuitos A y B",
+      "valor": "20",
+      "unidad": "A",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "El plan de la lección: dos circuitos dedicados de 20 A."
+    },
+    {
+      "id": "otros_w",
+      "dato": "Lo que ya estaba enchufado en el cuarto",
+      "valor": "500",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Supuesto del ejemplo: el switch, el firewall, el NAS y el servidor de archivos."
+    },
+    {
+      "id": "fp",
+      "dato": "Factor de potencia que usa la cuenta",
+      "valor": "0.95",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "La cifra que NVIDIA da para sus DGX, que la lección usa como supuesto; la hoja de esta fuente promete 0.98 a plena carga, así que 0.95 se equivoca hacia arriba."
+    },
+    {
+      "id": "gpu_reposo",
+      "dato": "Una GPU en reposo",
+      "valor": "20",
+      "unidad": "% de su TDP",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Medición en servidores DGX (Golden y otros, «The xPU-athalon», 2026) que la lección usa como supuesto."
+    },
+    {
+      "id": "gpu_oficina",
+      "dato": "Una GPU en horas de oficina",
+      "valor": "60",
+      "unidad": "% de su TDP",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "Supuesto de la lección, entre el decode (≈ 50–60 %) y el prefill (75–100 %)."
+    },
+    {
+      "id": "resto_reposo",
+      "dato": "El resto del servidor de la lección, en reposo",
+      "valor": "550",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "resto_uso",
+      "dato": "El resto del servidor de la lección, en uso",
+      "valor": "800",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "resto_pico",
+      "dato": "El resto del servidor de la lección, en el pico",
+      "valor": "1,100",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/",
+      "nota": "400 W de CPUs + 700 W de lo demás."
+    },
+    {
+      "id": "leccion_pico",
+      "dato": "Servidor de la lección (4 L40S), pico de papel",
+      "valor": "2,500",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "leccion_uso",
+      "dato": "Servidor de la lección, en horas de uso",
+      "valor": "1,640",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "leccion_reposo",
+      "dato": "Servidor de la lección, en reposo",
+      "valor": "830",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "leccion_fuentes",
+      "dato": "Fuentes del servidor de la lección",
+      "valor": "4 en arreglo 3+1, dos en cada circuito",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "leccion_fuente_baja",
+      "dato": "Cada fuente de la lección a 100–127 V",
+      "valor": "1,000",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "leccion_fuente_alta",
+      "dato": "Cada fuente de la lección a 200–220 V",
+      "valor": "2,600",
+      "unidad": "W",
+      "fuente": "https://ia.trueml.app/el-cuarto/"
+    },
+    {
+      "id": "qo_mexico",
+      "dato": "El breaker de la escena",
+      "valor": "Square D QO de Schneider Electric: enchufable, 120/240 V, 10 kA de capacidad de interrupción; se vende en México (QO115, QO120, QO220)",
+      "fuente": "https://www.se.com/mx/es/product/QO120/"
+    },
+    {
+      "id": "qo_40c",
+      "dato": "Condiciones de la curva",
+      "valor": "a 40 °C de ambiente y en frío (el breaker sin carga antes)",
+      "fuente": "https://www.se.com/us/en/download/document/730-2"
+    },
+    {
+      "id": "curva_qo115",
+      "dato": "Curva de disparo del QO115 (15 A, un polo)",
+      "valor": "Trip Curve No. 730-02",
+      "fuente": "https://www.se.com/us/en/download/document/730-2",
+      "nota": "Leída de la gráfica (no trae tabla), con ±10 % en el tiempo. A 110 % la orilla de arriba no tiene fin: puede no botarse.",
+      "puntos": [
+        [
+          1.1,
+          150,
+          null
+        ],
+        [
+          1.25,
+          58,
+          1000
+        ],
+        [
+          1.35,
+          37,
+          185
+        ],
+        [
+          1.5,
+          23,
+          90
+        ],
+        [
+          2,
+          8.4,
+          27
+        ],
+        [
+          3,
+          3.1,
+          8.8
+        ],
+        [
+          5,
+          0.92,
+          3.3
+        ]
+      ],
+      "instantaneo": [
+        6.9,
+        14.8
+      ]
+    },
+    {
+      "id": "curva_qo120",
+      "dato": "Curva de disparo del QO120 (20 A, un polo)",
+      "valor": "Trip Curve No. 730-03",
+      "fuente": "https://www.se.com/us/en/download/document/730-3",
+      "nota": "Leída de la gráfica, con ±10 % en el tiempo.",
+      "puntos": [
+        [
+          1.1,
+          125,
+          null
+        ],
+        [
+          1.25,
+          52,
+          550
+        ],
+        [
+          1.35,
+          36,
+          225
+        ],
+        [
+          1.5,
+          23,
+          120
+        ],
+        [
+          2,
+          8.6,
+          36
+        ],
+        [
+          3,
+          2.9,
+          10.8
+        ],
+        [
+          5,
+          0.67,
+          3.4
+        ]
+      ],
+      "instantaneo": [
+        5.9,
+        10.8
+      ]
+    },
+    {
+      "id": "curva_qo220",
+      "dato": "Curva de disparo del QO220 (20 A, dos polos)",
+      "valor": "Trip Curve No. 730-04",
+      "fuente": "https://www.se.com/us/en/download/document/730-4",
+      "nota": "Leída de la gráfica, con ±10 % en el tiempo. A 125 % la orilla de arriba casi se vuelve vertical: ≈ 850 s o más.",
+      "puntos": [
+        [
+          1.1,
+          155,
+          null
+        ],
+        [
+          1.25,
+          62,
+          850
+        ],
+        [
+          1.35,
+          40,
+          260
+        ],
+        [
+          1.5,
+          25,
+          130
+        ],
+        [
+          2,
+          8.4,
+          34
+        ],
+        [
+          3,
+          2.4,
+          10
+        ],
+        [
+          5,
+          0.74,
+          2.8
+        ]
+      ],
+      "instantaneo": [
+        11.5,
+        43
+      ]
+    },
+    {
+      "id": "ul489_135",
+      "dato": "UL 489 a 135 %",
+      "valor": "se tiene que botar en menos de una hora (breakers de 50 A o menos); al 100 % no se bota nunca",
+      "fuente": "https://us.rs-online.com/expert/an-introduction-to-ul-489-current-limiting-miniature-circuit-breakers-and-their-trip-curves/",
+      "nota": "Fuente secundaria: la norma UL 489 es de pago."
+    },
+    {
+      "id": "ul489_200",
+      "dato": "UL 489 a 200 %",
+      "valor": "se tiene que botar en menos de 2 minutos (breakers de 30 A o menos)",
+      "fuente": "https://www.optifuse.com/blog/ul-circuit-breakers/",
+      "nota": "Fuente secundaria; otro resumen dice 3 minutos para los de 30 A."
+    }
+  ],
+  "piezas": [
+    {
+      "id": "pared",
+      "grupo": "edificio",
+      "hechos": [
+        "nom_vigente",
+        "nom_110_4"
+      ]
+    },
+    {
+      "id": "tablero",
+      "real": "Un centro de carga Square D QO",
+      "busca": "Square D QO load center",
+      "grupo": "edificio",
+      "hechos": [
+        "qo_mexico",
+        "nom_individual"
+      ]
+    },
+    {
+      "id": "breaker_pared",
+      "real": "Square D QO115 (15 A, un polo)",
+      "busca": "Square D QO115",
+      "grupo": "edificio",
+      "hechos": [
+        "breaker_pared",
+        "curva_qo115",
+        "qo_40c",
+        "ul489_135"
+      ]
+    },
+    {
+      "id": "breaker_a",
+      "real": "Square D QO120 o QO220 (20 A)",
+      "busca": "Square D QO220",
+      "grupo": "edificio",
+      "hechos": [
+        "breaker_ab",
+        "curva_qo120",
+        "curva_qo220",
+        "nom_240_4d"
+      ]
+    },
+    {
+      "id": "breaker_b",
+      "real": "Square D QO120 o QO220 (20 A)",
+      "busca": "Square D QO220",
+      "grupo": "edificio",
+      "hechos": [
+        "breaker_ab",
+        "curva_qo120",
+        "curva_qo220"
+      ]
+    },
+    {
+      "id": "contacto_pared",
+      "real": "Un contacto doble NEMA 5-15R",
+      "busca": "NEMA 5-15R duplex receptacle",
+      "grupo": "edificio",
+      "hechos": [
+        "nema_515",
+        "volt_contacto",
+        "nom_210_21"
+      ]
+    },
+    {
+      "id": "contacto_a",
+      "real": "Un contacto NEMA L6-20R (o 5-20R a 127 V)",
+      "busca": "NEMA L6-20R receptacle",
+      "grupo": "edificio",
+      "hechos": [
+        "nema_l620",
+        "nema_520",
+        "volt_fases"
+      ]
+    },
+    {
+      "id": "contacto_b",
+      "real": "Un contacto NEMA L6-20R (o 5-20R a 127 V)",
+      "busca": "NEMA L6-20R receptacle",
+      "grupo": "edificio",
+      "hechos": [
+        "nema_l620",
+        "nema_520"
+      ]
+    },
+    {
+      "id": "otros",
+      "grupo": "cuarto",
+      "hechos": [
+        "otros_w"
+      ]
+    },
+    {
+      "id": "rack",
+      "grupo": "rack",
+      "hechos": [
+        "rack_panel",
+        "rack_u"
+      ]
+    },
+    {
+      "id": "servidor",
+      "grupo": "rack",
+      "hechos": [
+        "gpu_modelo",
+        "gpu_server",
+        "cpu_w",
+        "gpus_n"
+      ]
+    },
+    {
+      "id": "fuente1",
+      "real": "Supermicro PWS-2K04A-1R",
+      "busca": "Supermicro PWS-2K04A-1R",
+      "grupo": "rack",
+      "hechos": [
+        "fuente_modelo",
+        "fuente_w",
+        "fuente_w_baja",
+        "fuente_corriente_baja",
+        "fuente_fp",
+        "fuente_protege",
+        "baja_por_que"
+      ]
+    },
+    {
+      "id": "fuente2",
+      "real": "Supermicro PWS-2K04A-1R",
+      "busca": "Supermicro PWS-2K04A-1R",
+      "grupo": "rack",
+      "hechos": [
+        "fuente_redundancia",
+        "reparto",
+        "fuente_holdup"
+      ]
+    },
+    {
+      "id": "pdu_a",
+      "real": "APC AP8858NA3",
+      "busca": "APC AP8858NA3",
+      "grupo": "rack",
+      "hechos": [
+        "pdu_que",
+        "pdu_modelo",
+        "pdu_8841",
+        "nema_l630"
+      ]
+    },
+    {
+      "id": "pdu_b",
+      "real": "APC AP8858NA3",
+      "busca": "APC AP8858NA3",
+      "grupo": "rack",
+      "hechos": [
+        "pdu_modelo",
+        "ab"
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": "circuito_pared",
+      "tipo": "energia",
+      "de": {
+        "pieza": "breaker_pared"
+      },
+      "a": {
+        "pieza": "contacto_pared"
+      },
+      "awg": 14,
+      "hechos": [
+        "nom_240_4d",
+        "breaker_pared"
+      ]
+    },
+    {
+      "id": "circuito_a",
+      "tipo": "energia",
+      "de": {
+        "pieza": "breaker_a"
+      },
+      "a": {
+        "pieza": "contacto_a"
+      },
+      "awg": 12,
+      "hechos": [
+        "nom_240_4d",
+        "nom_individual"
+      ]
+    },
+    {
+      "id": "circuito_b",
+      "tipo": "energia",
+      "de": {
+        "pieza": "breaker_b"
+      },
+      "a": {
+        "pieza": "contacto_b"
+      },
+      "awg": 12,
+      "hechos": [
+        "nom_240_4d",
+        "nom_individual"
+      ]
+    },
+    {
+      "id": "pared_1",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente1"
+      },
+      "a": {
+        "pieza": "contacto_pared"
+      },
+      "busca": "NEMA 5-15P to C13 power cord",
+      "hechos": [
+        "fuente_entrada",
+        "iec_c13",
+        "nema_515"
+      ]
+    },
+    {
+      "id": "pared_2",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente2"
+      },
+      "a": {
+        "pieza": "contacto_pared"
+      },
+      "busca": "NEMA 5-15P to C13 power cord",
+      "hechos": [
+        "fuente_entrada",
+        "nema_515"
+      ]
+    },
+    {
+      "id": "directo_1",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente1"
+      },
+      "a": {
+        "pieza": "contacto_a"
+      },
+      "busca": "NEMA 5-20P to C13 power cord",
+      "hechos": [
+        "nema_520",
+        "iec_c13"
+      ]
+    },
+    {
+      "id": "directo_2",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente2"
+      },
+      "a": {
+        "pieza": "contacto_b"
+      },
+      "busca": "NEMA 5-20P to C13 power cord",
+      "hechos": [
+        "nema_520"
+      ]
+    },
+    {
+      "id": "corriente_1",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente1"
+      },
+      "a": {
+        "pieza": "pdu_a"
+      },
+      "busca": "C13 to C14 power cord",
+      "hechos": [
+        "fuente_entrada",
+        "iec_c13",
+        "ab"
+      ]
+    },
+    {
+      "id": "corriente_2",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente2"
+      },
+      "a": {
+        "pieza": "pdu_b"
+      },
+      "busca": "C13 to C14 power cord",
+      "hechos": [
+        "fuente_entrada",
+        "ab"
+      ]
+    },
+    {
+      "id": "entrada_a",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdu_a"
+      },
+      "a": {
+        "pieza": "contacto_a"
+      },
+      "busca": "NEMA L6-20P plug",
+      "hechos": [
+        "pdu_modelo",
+        "nema_l620"
+      ]
+    },
+    {
+      "id": "entrada_b",
+      "tipo": "energia",
+      "de": {
+        "pieza": "pdu_b"
+      },
+      "a": {
+        "pieza": "contacto_b"
+      },
+      "busca": "NEMA L6-20P plug",
+      "hechos": [
+        "pdu_modelo",
+        "nema_l620"
+      ]
+    },
+    {
+      "id": "otros_cable",
+      "tipo": "energia",
+      "de": {
+        "pieza": "otros"
+      },
+      "a": {
+        "pieza": "contacto_pared"
+      },
+      "hechos": [
+        "otros_w"
+      ]
+    }
+  ],
+  "energia": [
+    {
+      "id": "gpus",
+      "pieza": "servidor",
+      "hecho": "gpu_server_w",
+      "cuantas": 2
+    },
+    {
+      "id": "cpu",
+      "pieza": "servidor",
+      "hecho": "cpu_w"
+    },
+    {
+      "id": "ram",
+      "pieza": "servidor",
+      "hecho": "ram_w",
+      "cuantas": 8,
+      "nota": "estimado"
+    },
+    {
+      "id": "madre",
+      "pieza": "servidor",
+      "hecho": "madre_w",
+      "nota": "estimado"
+    },
+    {
+      "id": "disco",
+      "pieza": "servidor",
+      "hecho": "disco_w",
+      "nota": "estimado"
+    },
+    {
+      "id": "ventiladores",
+      "pieza": "servidor",
+      "hecho": "ventilador_servidor_w",
+      "cuantas": 6,
+      "nota": "estimado"
+    },
+    {
+      "id": "disipador",
+      "pieza": "servidor",
+      "hecho": "ventilador_w",
+      "cuantas": 2,
+      "nota": "estimado"
+    }
+  ],
+  "medidas": {
+    "nota": "El rack, el chasis y las fuentes son los del simulador 4 (rack.json). El cuarto (la pared, el tablero, los contactos y lo que ya estaba) es aproximado: la lección solo dice que mide ≈ 3 × 3 m y 2.5 m de alto.",
+    "rack": {
+      "u": 44.45,
+      "panel": 482.6,
+      "hueco": 450.85,
+      "agujeros": [
+        6.35,
+        22.225,
+        38.1
+      ],
+      "agujero": 9.5,
+      "unidades": 12,
+      "fondo": 800,
+      "poste_fondo": 40,
+      "servidor_u": 3,
+      "switch_u": 9,
+      "sale": 0.72,
+      "riel": {
+        "alto": 38,
+        "grueso": 6
+      },
+      "switch": {
+        "fondo": 300
+      },
+      "pdu": {
+        "ancho": 56,
+        "fondo": 50,
+        "alto": 500,
+        "c13": 9,
+        "c19": 3
+      },
+      "x": 900,
+      "z": -520
+    },
+    "chasis": {
+      "ancho": 437,
+      "alto": 177,
+      "fondo": 678.5,
+      "pared": 1.2
+    },
+    "fuente": {
+      "n": 2,
+      "ancho": 76,
+      "alto": 40,
+      "largo": 360,
+      "pdb": 40
+    },
+    "sala": {
+      "x0": -1650,
+      "ancho": 3000,
+      "alto": 2500,
+      "fondo": 1500,
+      "pared_z": -1200
+    },
+    "tablero": {
+      "x": -1250,
+      "y": 1450,
+      "ancho": 380,
+      "alto": 520,
+      "fondo": 95,
+      "polo": 19,
+      "breaker_alto": 80
+    },
+    "contacto": {
+      "y": 380,
+      "ancho": 70,
+      "alto": 115,
+      "x_pared": -480,
+      "x_a": 0,
+      "x_b": 420
+    },
+    "otros": {
+      "x": -900,
+      "ancho": 300,
+      "fondo": 240,
+      "alto_mesa": 420,
+      "cajas": [
+        44,
+        44,
+        160
+      ]
+    }
+  },
+  "enchufar": {
+    "modulo": "enchufar",
+    "gpus": [
+      {
+        "id": "server",
+        "w": "gpu_server_w",
+        "n": "gpus_n"
+      },
+      {
+        "id": "maxq",
+        "w": "gpu_w",
+        "n": "gpus_n"
+      }
+    ],
+    "cargas": {
+      "reposo": {
+        "gpu": "gpu_reposo",
+        "resto": [
+          "resto_reposo",
+          "resto_pico"
+        ]
+      },
+      "oficina": {
+        "gpu": "gpu_oficina",
+        "resto": [
+          "resto_uso",
+          "resto_pico"
+        ]
+      },
+      "pico": {}
+    },
+    "fp": "fp",
+    "otros": "otros_w",
+    "regla": "regla_80",
+    "continua": "continua_h",
+    "fuente_w": {
+      "127": "fuente_w_baja",
+      "220": "fuente_w"
+    },
+    "curvas": {
+      "qo115": "curva_qo115",
+      "qo120": "curva_qo120",
+      "qo220": "curva_qo220"
+    },
+    "instalaciones": {
+      "pared": {
+        "v": "volt_contacto",
+        "circuitos": [
+          {
+            "id": "pared",
+            "breaker": "breaker_pared",
+            "curva": "qo115",
+            "otros": true
+          }
+        ],
+        "fuentes": [
+          "pared",
+          "pared"
+        ]
+      },
+      "ab127": {
+        "v": "volt_contacto",
+        "circuitos": [
+          {
+            "id": "a",
+            "breaker": "breaker_ab",
+            "curva": "qo120"
+          },
+          {
+            "id": "b",
+            "breaker": "breaker_ab",
+            "curva": "qo120"
+          }
+        ],
+        "fuentes": [
+          "a",
+          "b"
+        ]
+      },
+      "ab220": {
+        "v": "volt_fases",
+        "circuitos": [
+          {
+            "id": "a",
+            "breaker": "breaker_ab",
+            "curva": "qo220"
+          },
+          {
+            "id": "b",
+            "breaker": "breaker_ab",
+            "curva": "qo220"
+          }
+        ],
+        "fuentes": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "inicial": {
+      "instalacion": "pared",
+      "gpus": "server",
+      "carga": "oficina"
+    },
+    "leccion": {
+      "pico": "leccion_pico",
+      "uso": "leccion_uso",
+      "reposo": "leccion_reposo",
+      "fuente_baja": "leccion_fuente_baja",
+      "fuente_alta": "leccion_fuente_alta",
+      "activas": "gpus_n",
+      "breaker": "breaker_pared",
+      "v": "volt_contacto"
+    }
+  }
+}

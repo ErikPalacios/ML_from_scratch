@@ -40,10 +40,6 @@
         "titulo": "Tu primera IA en una Jetson",
         "linea": "Carga un modelo chico en una computadora del tamaño de una mano y velo escribir."
       },
-      "enchufalo": {
-        "titulo": "Enchúfalo",
-        "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan."
-      },
       "servidor-despacho": {
         "titulo": "El servidor del despacho",
         "linea": "Memoria, conversaciones a la vez y una réplica que se cae en la hora pico."
@@ -2145,6 +2141,530 @@
           "todo_bien": "**Todo bien.** Instalada en el NVMe, con el ventilador girando y conectada por cable. Ahora sí: córrele un modelo.",
           "pantalla_ok": "Ubuntu · JetPack {jetpack}",
           "como": "Cómo arrancó, paso a paso"
+        }
+      }
+    },
+    "enchufalo": {
+      "titulo": "Enchúfalo",
+      "eyebrow": "Simulador 5 · La luz que entra al servidor",
+      "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan.",
+      "resumen": "El servidor de rack del simulador 4, enchufado en el cuarto de TI del despacho: al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Ves los amperes de cada circuito, la carga de cada fuente, la regla del 80 % y cuándo se bota cada breaker según la curva real de su fabricante.",
+      "aria": "El cuarto de TI del despacho en 3D: la pared con el tablero de breakers, los circuitos que salen de él, el contacto de pared de 127 V y los contactos de los circuitos A y B, lo que ya estaba enchufado en el cuarto y el rack con el servidor, sus dos fuentes y sus dos PDU.",
+      "cargando": "Enchufando el servidor…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover",
+      "hud": {
+        "izq": "Enchúfalo",
+        "der": "Lo que mide el tablero",
+        "bajar": "Ver cada caso, la curva y los retos ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "cuarto": "El cuarto",
+        "tablero": "El tablero",
+        "contactos": "Los contactos",
+        "rack": "El rack",
+        "fuentes": "Las fuentes"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verlo",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada breaker y cada contacto salen de la pared; las fuentes, por atrás del servidor."
+      },
+      "grupos": {
+        "edificio": "El edificio",
+        "cuarto": "El cuarto",
+        "rack": "El rack"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "piezas": {
+        "pared": {
+          "nombre": "La pared del cuarto",
+          "corto": "Pared",
+          "que": "La pared del cuarto de TI del despacho, sin ventanas. Por ella corren los cables de cada circuito, del tablero a cada contacto.",
+          "dato": "La norma que manda cómo se instala todo esto en México: {nom_vigente}."
+        },
+        "tablero": {
+          "nombre": "El tablero (el centro de carga)",
+          "corto": "Tablero",
+          "que": "La caja de donde sale cada circuito del piso. Adentro, cada circuito tiene su **breaker** (la «pastilla»): el que lo corta si pasa demasiada corriente. Arriba va el principal, que corta todo.",
+          "dato": "{qo_mexico}.",
+          "ojo": "Un circuito para un solo equipo se llama *circuito derivado individual*: {nom_individual}. Es lo que pide un servidor."
+        },
+        "breaker_pared": {
+          "nombre": "El breaker de los contactos del cuarto",
+          "corto": "Breaker del contacto",
+          "que": "El breaker de **{breaker_pared}** del circuito de los contactos de pared. Ya existía: de él cuelga lo que ya estaba en el cuarto. Si le pasa más corriente de la que aguanta, primero se calienta una lámina de metal adentro y, al doblarse, lo bota.",
+          "dato": "Su curva: {curva_qo115}. A {qo115_135_x} de su corriente se bota en {qo115_135}.",
+          "ojo": "La curva es a {qo_40c}. En un cuarto más frío tarda un poco más."
+        },
+        "breaker_a": {
+          "nombre": "El breaker del circuito A",
+          "corto": "Breaker A",
+          "que": "El breaker de **{breaker_ab}** del circuito A, que el electricista pone nuevo para el servidor. A 127 V es de un polo (corta una fase); a 220 V, de dos (corta las dos fases a la vez).",
+          "dato": "Sus curvas: {curva_qo120} (un polo) y {curva_qo220} (dos polos).",
+          "ojo": "Con {breaker_ab} el cable tiene que ser calibre 12 o más grueso: {nom_240_4d}."
+        },
+        "breaker_b": {
+          "nombre": "El breaker del circuito B",
+          "corto": "Breaker B",
+          "que": "Igual que el A, pero para el circuito B: si uno se bota, el otro sigue.",
+          "dato": "{breaker_ab}, en su propio lugar del tablero."
+        },
+        "contacto_pared": {
+          "nombre": "El contacto de pared (127 V)",
+          "corto": "Contacto de pared",
+          "que": "El contacto doble de siempre, el de cualquier oficina: dos caras con dos ranuras y el agujero de la tierra. Es de **{volt_contacto}**, entre una fase y el neutro.",
+          "dato": "{nema_515}.",
+          "ojo": "La NOM pone el tope: {nom_210_21}."
+        },
+        "contacto_a": {
+          "nombre": "El contacto del circuito A",
+          "corto": "Contacto A",
+          "que": "El contacto del circuito A. A 220 V es redondo y de seguro: la clavija entra y se gira para que no se salga. A 127 V, de 20 A, con una ranura en forma de T.",
+          "dato": "A 220 V: {nema_l620}. A 127 V: {nema_520}.",
+          "ojo": "Que la clavija de 220 V no entre en un contacto de 127 V es a propósito: nadie la enchufa al voltaje equivocado."
+        },
+        "contacto_b": {
+          "nombre": "El contacto del circuito B",
+          "corto": "Contacto B",
+          "que": "El del circuito B, igual que el A, en otro circuito.",
+          "dato": "{nema_l620}."
+        },
+        "otros": {
+          "nombre": "Lo que ya estaba en el cuarto",
+          "corto": "Lo que ya estaba",
+          "que": "El switch, el firewall, el NAS y el servidor de archivos del despacho, enchufados al contacto de pared desde antes de que llegara el servidor de IA.",
+          "dato": "Juntos piden ≈ {otros_w}, del mismo circuito de {breaker_pared}."
+        },
+        "rack": {
+          "nombre": "El rack de 19 pulgadas",
+          "corto": "Rack",
+          "que": "El mismo rack del simulador 4: cuatro postes con agujeros, un switch arriba, el servidor y, atrás, sus dos PDU.",
+          "dato": "Frente de {rack_panel}; cada U mide {rack_u}."
+        },
+        "servidor": {
+          "nombre": "El servidor de rack (cerrado)",
+          "corto": "Servidor",
+          "que": "El servidor de 4U del simulador 4, con la tapa puesta. Por dentro lleva lo mismo: la tarjeta, el CPU, la RAM y dos GPUs. Aquí importa lo que pide de la pared.",
+          "dato": "Con dos tarjetas a escoger: las Max-Q ({gpu_w} cada una, como se armó) o las Server Edition, que eligió el despacho ({gpu_server_w} cada una). El CPU pide {cpu_w}.",
+          "ojo": "Con todo a fondo pide **{suma_w} W** con las Server Edition."
+        },
+        "fuente1": {
+          "nombre": "La fuente 1",
+          "corto": "Fuente 1",
+          "que": "Una de las dos fuentes. Convierte la corriente alterna del contacto en los 12 V que usan las piezas. Las dos trabajan a la vez, cada una con la mitad de la carga.",
+          "dato": "{fuente_modelo}: **{fuente_w} a 220–230 V, pero solo {fuente_w_baja} a 100–127 V**. Pide de la pared {fuente_corriente_baja} a voltaje bajo y {fuente_corriente_alta} a voltaje alto: por eso da menos a 127 V.",
+          "ojo": "{baja_por_que}."
+        },
+        "fuente2": {
+          "nombre": "La fuente 2",
+          "corto": "Fuente 2",
+          "que": "La otra fuente: la de respaldo que también trabaja. Si la 1 se queda sin luz, esta carga todo.",
+          "dato": "{fuente_redundancia}. {reparto}.",
+          "ojo": "Si a una sola le toca más de lo que da a ese voltaje, se apaga para protegerse: {fuente_protege}."
+        },
+        "pdu_a": {
+          "nombre": "La PDU A (roja)",
+          "corto": "PDU A",
+          "que": "Una *PDU* es {pdu_que}. Va de pie atrás del rack, con salidas de servidor (C13) y una pantallita con los amperes. La A se enchufa al circuito A.",
+          "dato": "En este cuarto: {pdu_modelo}.",
+          "ojo": "La del simulador 4 era otra: {pdu_8841}. Esa pide un circuito de 30 A ({nema_l630}); con circuitos de 20 A va una de 20 A. La clavija te dice qué circuito pide."
+        },
+        "pdu_b": {
+          "nombre": "La PDU B (azul)",
+          "corto": "PDU B",
+          "que": "La segunda PDU, enchufada al circuito B. Solo se usan a 220 V: son de 208 V.",
+          "dato": "{ab}."
+        }
+      },
+      "cables": {
+        "circuito_pared": {
+          "nombre": "El circuito de los contactos",
+          "corto": "Circuito del contacto",
+          "que": "El cable que va del breaker de {breaker_pared} al contacto de pared, por dentro de la pared. Lleva una fase, el neutro y la tierra."
+        },
+        "circuito_a": {
+          "nombre": "El circuito A",
+          "corto": "Circuito A",
+          "que": "Un circuito nuevo, solo para el servidor: del breaker A al contacto A. A 220 V lleva dos fases y la tierra; a 127 V, una fase, el neutro y la tierra.",
+          "ojo": "Cada uno de los dos circuitos tiene que poder con **todo** el servidor solo: así trabaja cuando el otro se cae. {wp206_regla}."
+        },
+        "circuito_b": {
+          "nombre": "El circuito B",
+          "corto": "Circuito B",
+          "que": "El segundo circuito nuevo, del breaker B al contacto B."
+        },
+        "pared_1": {
+          "nombre": "La fuente 1 al contacto de pared",
+          "corto": "Fuente 1 → pared",
+          "que": "Un cable de clavija normal (NEMA 5-15) a C13, de la fuente 1 a una cara del contacto de pared."
+        },
+        "pared_2": {
+          "nombre": "La fuente 2 al contacto de pared",
+          "corto": "Fuente 2 → pared",
+          "que": "El otro cable, de la fuente 2 a la otra cara del **mismo** contacto: las dos fuentes cuelgan del mismo circuito y del mismo breaker."
+        },
+        "directo_1": {
+          "nombre": "La fuente 1 al contacto A (127 V)",
+          "corto": "Fuente 1 → A",
+          "que": "Con dos circuitos de 127 V: un cable NEMA 5-20 a C13, de la fuente 1 directo al contacto A."
+        },
+        "directo_2": {
+          "nombre": "La fuente 2 al contacto B (127 V)",
+          "corto": "Fuente 2 → B",
+          "que": "La fuente 2 directo al contacto B, en el otro circuito."
+        },
+        "corriente_1": {
+          "nombre": "La fuente 1 a la PDU A",
+          "corto": "Fuente 1 → PDU A",
+          "que": "Un cable corto de C13 a C14, de la fuente 1 a la PDU A."
+        },
+        "corriente_2": {
+          "nombre": "La fuente 2 a la PDU B",
+          "corto": "Fuente 2 → PDU B",
+          "que": "De la fuente 2 a la PDU B."
+        },
+        "entrada_a": {
+          "nombre": "La PDU A a su contacto",
+          "corto": "PDU A → contacto A",
+          "que": "El cable grueso de la PDU A, con su clavija de seguro L6-20, al contacto A."
+        },
+        "entrada_b": {
+          "nombre": "La PDU B a su contacto",
+          "corto": "PDU B → contacto B",
+          "que": "El de la PDU B al contacto B."
+        },
+        "otros_cable": {
+          "nombre": "Lo que ya estaba, al contacto de pared",
+          "corto": "Lo que ya estaba → pared",
+          "que": "La regleta de lo que ya estaba en el cuarto, enchufada al mismo contacto de pared."
+        }
+      },
+      "hilos": {},
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Con las Server Edition y todo a fondo: **{suma_w} W**. Una fuente sola da {fuente_w} a 220 V (le tocaría el {carga_una} %), pero solo {fuente_w_baja} a 127 V (le tocaría el {carga_fuente_w_baja} %).",
+        "intro": "La suma de lo que pide cada pieza con todo a fondo, con las dos RTX PRO 6000 Server Edition que eligió el despacho. Las GPUs y el CPU son cifras oficiales; lo demás es estimado y lo dice.",
+        "cierre": "En reposo y en horas de oficina pide menos: las GPUs bajan a {gpu_reposo} y a {gpu_oficina}, y el resto, en la misma proporción que el servidor de la lección «El cuarto» ({resto_reposo} y {resto_uso} de {resto_pico}). El circuito se diseña para el pico; la luz se paga con el promedio.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma con todo a fondo",
+        "notas": {
+          "estimado": "(estimado)"
+        },
+        "filas": {
+          "gpus": "Las dos GPUs (Server Edition)",
+          "cpu": "El CPU",
+          "ram": "La RAM (8 módulos)",
+          "madre": "Tarjeta madre, BMC y red",
+          "disco": "El disco NVMe",
+          "ventiladores": "6 ventiladores del chasis",
+          "disipador": "2 ventiladores del disipador"
+        }
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Empieza por el tablero: de ahí sale todo."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación la hace un electricista certificado.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable y de dónde a dónde va. Solo se ven los de la forma de enchufarlo que elijas.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "avisos": {
+        "titulo": "Lo que no es exacto",
+        "intro": "Lo que el simulador supone o simplifica, dicho:",
+        "lista": [
+          "**Las curvas se leyeron de la gráfica** de Schneider, que no trae tabla: ±10 % en el tiempo. Son a {qo_40c}.",
+          "**La curva es para una corriente fija.** Si cambias la carga a medio camino, el simulador suma la parte del tiempo que ya pasó; si la corriente baja de lo que aguanta el breaker, el conteo vuelve a cero (el fabricante no dice cuánto tarda en enfriarse). Usa el medio de la banda; en la tabla de abajo está completa.",
+          "**Reposo y oficina** son los supuestos de la lección «El cuarto», aplicados a este servidor: las GPUs a {gpu_reposo} y {gpu_oficina}, y el resto en la misma proporción que allá. Nadie ha medido este servidor.",
+          "**El factor de potencia** es el {fp_v} de la lección para todos los casos; la hoja de la fuente dice {fuente_fp}. Y la cuenta no suma lo que se pierde en la fuente ({fuente_ef}): como en la lección, los watts de las piezas se toman como los de la pared.",
+          "**Lo que ya estaba en el cuarto** ({otros_w}) y el breaker de {breaker_pared} son supuestos del ejemplo del despacho.",
+          "**El lugar de cada cosa** en el cuarto es aproximado."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "**El servidor del despacho**, el simulador 6: lo que pasa adentro cuando ya tiene luz. La teoría completa (UPS, aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Enchúfalo",
+          "recorrer": "Recorrerlo"
+        },
+        "titulo": "Enchúfalo",
+        "l_instalacion": "Dónde lo enchufas",
+        "ayuda_instalacion": "El voltaje y cuántos circuitos. Cada circuito sale del tablero con su propio breaker.",
+        "instalaciones": {
+          "pared": {
+            "corto": "Al contacto de pared",
+            "linea": "{volt_contacto} · un circuito de {breaker_pared}, con lo que ya estaba"
+          },
+          "ab127": {
+            "corto": "Dos circuitos de 127 V",
+            "linea": "A y B de {breaker_ab}, cada fuente en uno"
+          },
+          "ab220": {
+            "corto": "Dos circuitos de 220 V",
+            "linea": "A y B de {breaker_ab}, con sus PDU"
+          }
+        },
+        "l_gpus": "Las tarjetas",
+        "ayuda_gpus": "Las dos RTX PRO 6000: con ventilador (Max-Q) o pasivas (Server Edition, las del despacho).",
+        "gpus": {
+          "server": "Server Edition · {gpu_server_w}",
+          "maxq": "Max-Q · {gpu_w}"
+        },
+        "l_carga": "Cuánto trabaja",
+        "ayuda_carga": "Reposo: de noche. Oficina: un día normal. Pico: el día que todos preguntan a la vez.",
+        "cargas": {
+          "reposo": "Reposo",
+          "oficina": "Oficina",
+          "pico": "Pico"
+        },
+        "tumbar_ini": "Se cae el circuito",
+        "prender": "Sube los breakers y préndelo",
+        "l_reloj": "El reloj",
+        "ayuda_reloj": "Un breaker tarda segundos o minutos en botarse: córrelo más rápido para verlo.",
+        "l_hora": "Tiempo:",
+        "sin_js": "Con JavaScript eliges dónde enchufarlo y corres el reloj. Sin él, abajo está la tabla de cada caso.",
+        "lecturas": "Lo que mide el tablero",
+        "circuitos": {
+          "pared": "Circuito del contacto",
+          "a": "Circuito A",
+          "b": "Circuito B"
+        },
+        "l_fuentes": "Cada fuente",
+        "l_servidor": "El servidor pide",
+        "bitacora": {
+          "titulo": "La bitácora del tablero",
+          "sin_js": "Aquí se anota lo que pasa: cuándo se bota un breaker y cuándo se apaga el servidor."
+        },
+        "tabla": {
+          "titulo": "Lo que pasa en cada caso",
+          "intro": "Con las Server Edition. Cada celda: los amperes del circuito más cargado y su porcentaje del breaker. Cuenta: \\(I = P ÷ (V × f_p)\\), con \\(f_p\\) = {fp_v}.",
+          "instalacion": "Dónde",
+          "se_bota": "se bota en {min}–{max} min",
+          "puede": "puede botarse",
+          "regla": "no se bota, pero rompe la regla del 80 %",
+          "mentira": "si se cae un circuito, se apaga",
+          "aguanta": "aguanta sin un circuito",
+          "bien": "sin problema",
+          "nota": "El contacto de pared incluye lo que ya estaba en el cuarto ({otros_w}). «Si se cae un circuito, se apaga»: la fuente que queda tendría que dar más de lo que da a 127 V. La cuenta de un circuito de A y B es con el servidor repartido mitad y mitad."
+        },
+        "curva": {
+          "titulo": "La curva de un breaker",
+          "intro": "Un breaker no se bota en cuanto pasas de su corriente: se bota **después de un rato**, y entre más te pases, más rápido. Ese rato es una **banda** (el más rápido y el más lento), y el fabricante la dibuja en una gráfica. Estas son las de los Square D QO que usa la escena, leídas de las hojas de Schneider:",
+          "veces": "Veces su corriente",
+          "nombres": {
+            "qo115": "QO115 · 15 A, un polo (el contacto)",
+            "qo120": "QO120 · 20 A, un polo (A y B a 127 V)",
+            "qo220": "QO220 · 20 A, dos polos (A y B a 220 V)"
+          },
+          "de_a": "{min} a {max}",
+          "abierta": "desde {min} o nunca",
+          "instantaneo": "Al instante (menos de un ciclo)",
+          "cierre": "La norma de los breakers, UL 489, pone el piso: al 100 % no se botan nunca; a 135 %, {ul489_135}; a 200 %, {ul489_200}. Un QO cumple con mucho margen. **La regla del 80 % es otra cosa**: no dice cuándo se bota, dice cuánto le puedes cargar a un breaker por horas sin que el cable se caliente de más ({nom_125}).",
+          "hechos": [
+            "ul489_135",
+            "ul489_200",
+            "nom_125",
+            "qo_40c"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero: volts, amperes, circuitos, breakers y por qué 220 V",
+          "hechos": [
+            "volt_contacto",
+            "volt_fases",
+            "nom_125",
+            "regla_80",
+            "nom_continua",
+            "nom_240_4d",
+            "baja_por_que",
+            "reparto",
+            "wp206_regla",
+            "fuente_w_baja"
+          ],
+          "bloques": [
+            {
+              "titulo": "El volt y el amper: una manguera",
+              "parrafos": [
+                "Piensa en una manguera. El **volt** (V) es la **presión** del agua: qué tan fuerte empuja la red. El **amper** (A) es **cuánta agua pasa** por segundo: cuánta electricidad corre por el cable.",
+                "Lo que hace el trabajo es la combinación: el **watt** (W) es presión por cantidad. Con la misma potencia, a más presión pasa menos agua. En la luz: \\(P = V × I × f_p\\), donde el [[factor-de-potencia|factor de potencia]] \\(f_p\\) (casi 1 en una fuente de servidor) dice qué parte de lo que viaja hace trabajo de verdad.",
+                "Por eso un mismo servidor pide casi el doble de amperes a {volt_contacto} que a {volt_fases}. Y lo que se calienta y se quema son los cables por **los amperes**, no por los watts: una manguera delgada revienta con mucha agua, sin importar la presión."
+              ]
+            },
+            {
+              "titulo": "El circuito: el camino de ida y vuelta",
+              "parrafos": [
+                "La electricidad necesita un camino cerrado: sale del tablero por un cable (la **fase**), pasa por el aparato y regresa por otro (el **neutro**). Un tercer cable, la **tierra**, no lleva nada mientras todo va bien: está para que, si algo falla, la corriente se vaya al piso y no a tu mano.",
+                "Un **circuito** es uno de esos caminos, con todo lo que cuelga de él. Los contactos de un cuarto suelen ser **un solo circuito**: si enchufas el servidor y alguien más conecta una cafetera en la misma pared, los dos jalan del mismo cable y del mismo breaker.",
+                "En México, un contacto normal es de {volt_contacto}: entre una fase y el neutro. Entre **dos fases** hay {volt_fases}: es lo que usan un minisplit grande o una estufa eléctrica. Un servicio de oficina trae los dos."
+              ]
+            },
+            {
+              "titulo": "El breaker: un termostato y un imán",
+              "parrafos": [
+                "El **breaker** (la «pastilla» o interruptor termomagnético) protege **el cable**, no al aparato. Tiene dos mecanismos. Uno **térmico**: una lámina de dos metales que se dobla al calentarse con la corriente; si pasa de más un buen rato, se dobla lo suficiente para botarlo. Es lento a propósito, para que un arranque breve no lo bote. Y uno **magnético**: un electroimán que lo bota al instante si la corriente se dispara, como en un cortocircuito.",
+                "Por eso no tiene un «número mágico»: a poquito más de su corriente puede aguantar minutos u horas; al doble, segundos; en un corto, menos de un ciclo. Eso es su **curva**, y está abajo con datos del fabricante.",
+                "Y el cable tiene que ir con el breaker: {nom_240_4d}. Un breaker más grande que su cable no lo protege."
+              ]
+            },
+            {
+              "titulo": "La regla del 80 %: no es cuándo se bota",
+              "parrafos": [
+                "Un servidor prendido día y noche es una **carga continua**: {nom_continua}. Para esas, la NOM pide que el breaker y el cable aguanten {nom_125}. Dicho al revés: la carga no pasa del **{regla_80_v} %** del breaker.",
+                "Esa regla **no dice cuándo se bota**: un breaker al 90 % no se bota nunca. Dice que, cargado así por horas, el cable y el breaker se calientan más de lo que se diseñó. Lo puedes ver aquí: en «Oficina», el contacto de pared queda arriba del 80 % sin botarse."
+              ]
+            },
+            {
+              "titulo": "Por qué 220 V: dos razones",
+              "parrafos": [
+                "**Los amperes.** A {volt_fases} el mismo servidor pide casi la mitad de corriente que a {volt_contacto}: cabe con holgura en un circuito de 20 A.",
+                "**Las fuentes.** Una fuente de servidor da menos a voltaje bajo: esta da {fuente_w_baja} a 127 V contra {fuente_w} a 220 V. ¿Por qué? {baja_por_que}.",
+                "Con dos fuentes en dos circuitos, A y B, cada una carga la mitad: {reparto}. Esa es la **redundancia**. Pero solo sirve si **una sola** fuente puede con todo. A 127 V, con las Server Edition, no puede: es la **redundancia de mentira**. Funciona el día de la demo y se apaga el día que se cae un circuito.",
+                "La regla de APC para lo que tiene dos cables: {wp206_regla}."
+              ]
+            },
+            {
+              "titulo": "Antes de tocar un cable",
+              "parrafos": [
+                "Todo esto es para entender y para pedir bien. **La instalación la hace un electricista certificado**: él calcula el calibre, el tablero y la tierra según la NOM-001-SEDE. Con lo que viste aquí puedes pedirle lo correcto: «dos circuitos dedicados de 20 A a 220 V, uno por fuente»."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres entender por qué el servidor se apaga el día que importa, aquí están.",
+          "metas_titulo": "Metas",
+          "metas": {
+            "botar": {
+              "titulo": "Bótalo",
+              "como": "Haz que un breaker se bote solo, por sobrecarga (corre el reloj)."
+            },
+            "regla": {
+              "titulo": "Ni se bota ni cumple",
+              "como": "Deja un circuito entre el 80 y el 100 % de su breaker {continua_h} simuladas: es una carga continua que rompe la regla y nunca se bota."
+            },
+            "mentira": {
+              "titulo": "La redundancia de mentira",
+              "como": "Con dos circuitos de 127 V, tumba uno con el servidor trabajando y mira cómo se apaga."
+            },
+            "aguanta": {
+              "titulo": "Que aguante",
+              "como": "Con dos circuitos de 220 V, en el pico, tumba uno: el servidor sigue."
+            }
+          },
+          "apuesta": {
+            "titulo": "Apuesta",
+            "pregunta": "Enchufas el servidor (con las Server Edition) al contacto de pared, junto a lo que ya estaba, en un día normal de oficina. ¿Se bota el breaker de {breaker_pared}?",
+            "opciones": {
+              "si": "Sí, se bota",
+              "no": "No se bota"
+            },
+            "respuesta": "no",
+            "explica": "Pide {a_pared_pared_server_oficina}, el {pct_pared_pared_server_oficina} del breaker: **no se bota nunca**, pero rompe la regla del 80 % (a lo más {regla_a_pared} por horas). El día que todos preguntan sube a {a_pared_pared_server_pico}, el {pct_pared_pared_server_pico}, y según su curva se bota en minutos ({qo115_125} a {qo115_125_x}; {qo115_135} a {qo115_135_x})."
+          },
+          "otro": {
+            "titulo": "Para otro servidor",
+            "pregunta": "El servidor de la lección «El cuarto» trae 4 L40S y {leccion_fuentes}: en el pico pide {leccion_pico}, en uso {leccion_uso} y en reposo {leccion_reposo}. Si lo enchufas a un contacto de {volt_contacto} con un breaker de {breaker_pared}, ¿a qué porcentaje queda en cada caso? Y con dos circuitos de 127 V, ¿aguanta si se cae uno?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Con \\(I = P ÷ (V × f_p)\\) y \\(f_p\\) = {fp_v}: en reposo {leccion_a_reposo} (**{leccion_pct_reposo}**), en uso {leccion_a_uso} (**{leccion_pct_uso}**) y en el pico {leccion_a_pico} (**{leccion_pct_pico}**). En uso ya rompe la regla del 80 %; en el pico se bota en minutos.",
+              "Con un circuito caído le quedan dos fuentes: a 127 V dan {leccion_quedan_w}, menos que los {leccion_pico} del pico: **se apaga**. A 220 V dan {leccion_quedan_w_alta}: sigue. Es la misma redundancia de mentira, con otros números."
+            ],
+            "hechos": [
+              "leccion_pico",
+              "leccion_fuentes",
+              "fp"
+            ]
+          }
+        },
+        "vivo": {
+          "nunca": "nunca",
+          "al_instante": "al instante",
+          "banda": "entre {min} y {max}",
+          "banda_abierta": "desde {min}, o puede no botarse",
+          "banda_instante": "al instante",
+          "circuitos": {
+            "pared": "circuito del contacto",
+            "a": "circuito A",
+            "b": "circuito B"
+          },
+          "tumbar": "Se cae el {circuito}",
+          "subir": "Sube el {circuito}",
+          "l_circuito_m": "{pct} % de su breaker de {breaker} A, a {v} V",
+          "l_fuentes_m": "de lo que da cada una a {v} V ({cap} W)",
+          "cada_una": "c/u",
+          "l_servidor_m": "de la pared, con lo que elegiste",
+          "botado": "se botó su breaker",
+          "sin_luz": "sin luz",
+          "apagado": "apagado",
+          "etiqueta": "{a} A · {pct} %",
+          "etiqueta_botado": "se botó",
+          "etiqueta_sin": "sin luz",
+          "calor_si": "**{circuito}:** se bota {banda} (su curva).",
+          "calor_no": "**{circuito}:** no se calienta de más.",
+          "calor_sin": "**{circuito}:** sin corriente.",
+          "frases": {
+            "bien": "**Todo bien.** Ningún circuito pasa del 80 % de su breaker y, si se cae uno, la otra fuente aguanta.",
+            "sobre": "**El {circuito} va al {pct} % de su breaker.** Se bota {banda}. Corre el reloj.",
+            "regla": "**No se bota, pero rompe la regla del 80 %:** el {circuito} va al {pct} %. Por horas, el cable y el breaker se calientan de más.",
+            "mentira": "**Funciona, pero es redundancia de mentira:** si se cae un circuito, la otra fuente tendría que dar el {pide} % de lo que da a {v} V. Pruébalo: tumba uno.",
+            "uno": "**Trabaja con una sola fuente.** Ya no hay respaldo: si se cae el otro circuito, se apaga.",
+            "apagado_fuente": "**Apagado.** La fuente que quedó tendría que dar más de lo que da a {v} V y se apagó para protegerse. Sube los breakers y préndelo.",
+            "apagado_luz": "**Apagado: sin luz.** Se botó su breaker. Sube los breakers y préndelo."
+          },
+          "eventos": {
+            "inicio": "Enchufado. El reloj empieza.",
+            "botado": "Se botó el breaker del {circuito} (iba al {pct}).",
+            "tumbado": "Se cayó el {circuito}.",
+            "regresa": "Regresó el {circuito}.",
+            "apagado_fuente": "El servidor se apagó a media respuesta: la fuente que quedó tendría que dar el {pide} de lo que da a {v} V.",
+            "apagado_sin_luz": "El servidor se apagó a media respuesta: se quedó sin luz.",
+            "prendido": "Se prendió otra vez.",
+            "no_prende_fuente": "No prende: una sola fuente no alcanza a {v} V.",
+            "no_prende_sin_luz": "No prende: no tiene luz."
+          },
+          "apuesta_bien": "**¡Bien!**",
+          "apuesta_mal": "**No.**"
         }
       }
     }

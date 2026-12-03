@@ -34,14 +34,15 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|enchufalo|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
 const TORRE = '/simuladores/la-torre/';
 const RACK = '/simuladores/servidor-de-rack/';
 const JETSON = '/simuladores/jetson/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON];
+const ENCHUFALO = '/simuladores/enchufalo/';
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, ENCHUFALO];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -450,6 +451,73 @@ const JETSON_JS = `(async () => {
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
   return JSON.stringify({ ok: errs.length === 0, errs, tok, escrito, cargaNvme, cargaSd, pinta: m0 && Math.round(m0.pintados * 100) / 100, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
 })()`;
+// «Enchúfalo»: el banco eléctrico. El contacto de pared en el pico se bota y deja al servidor sin luz; dos circuitos de
+// 127 V: al tumbar uno, se apaga (la redundancia de mentira); dos de 220 V: aguanta. La escena pinta lo mismo.
+const ENCHUFALO_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__enchufar; i++) await wait(100);
+  const E = window.__enchufar;
+  if (!E) return JSON.stringify({ ok: false, error: 'sin el banco' });
+  const q = (s) => document.querySelector(s);
+  const con3d = __TRES__;
+  let T = null, m0 = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    await wait(400);
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.cables.length !== 12) errs.push('cables: ' + m0.cables.length);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+    q('[data-modo="recorrer"]').click(); await wait(300);
+    if (q('[data-lista]').offsetParent === null) errs.push('al recorrer no se ve la lista');
+    for (const v of ['tablero', 'contactos', 'rack', 'fuentes', 'cuarto']) { q('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+    q('[data-elegir="pieza:tablero"]').click(); await wait(900);
+    if (!/breaker/i.test(q('[data-ficha]').textContent)) errs.push('ficha del tablero');
+    q('[data-ficha] [data-soltar]').click(); await wait(200);
+    q('[data-modo="correr"]').click(); await wait(300);
+  }
+  if (q('[data-correr]').offsetParent === null) errs.push('no se ve el panel');
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } b.click(); await wait(150); };
+  // al contacto de pared, en horas de oficina: rompe la regla sin botarse
+  await clic('[data-e-instalacion="pared"]'); await clic('[data-e-gpus="server"]'); await clic('[data-e-carga="oficina"]');
+  const ofi = window.__enchufarUltimo.r.circuitos[0];
+  if (!(ofi.pct > 80 && ofi.pct < 100) || !/regla del 80/.test(q('[data-e-frase]').textContent)) errs.push('oficina en la pared: ' + ofi.pct);
+  const amp = q('[data-e-lect="c0"] [data-valor]').textContent;
+  // en el pico: se bota en minutos (en la banda de su curva) y el servidor se queda sin luz
+  await clic('[data-e-carga="pico"]');
+  let u = E.correr(1200);
+  const bot = (u.botados || {}).pared, bit = q('[data-e-bitacora]').textContent;
+  if (!bot || !u.apagado || !/Se botó/.test(bit)) errs.push('el pico en la pared no se bota: ' + JSON.stringify(u.botados));
+  if (T) { const e = T.estadoEscena(); if (!e.palancas.pared.botado || e.colores.circuito_pared !== '#5a5f69' || e.fuentes.some((c) => c === '#2e9e4f')) errs.push('la escena no muestra el breaker botado: ' + JSON.stringify(e.palancas.pared)); }
+  // dos circuitos de 127 V: al tumbar el A, la fuente B no alcanza y se apaga
+  await clic('[data-e-instalacion="ab127"]'); await clic('[data-e-carga="oficina"]');
+  if (!/mentira/.test(q('[data-e-frase]').textContent)) errs.push('127 V sin aviso de redundancia de mentira');
+  await clic('[data-e-accion="tumbar"]');
+  u = E.correr(5);
+  if (!u.apagado || !/fuente que quedó/.test(q('[data-e-bitacora]').textContent)) errs.push('127 V: no se apaga al tumbar A');
+  if (T) { const e = T.estadoEscena(); if (!e.visibles.directo_1 || e.visibles.pared_1 || !e.palancas.a1.vis) errs.push('la escena no cambió a dos circuitos de 127 V'); }
+  // dos circuitos de 220 V, en el pico: al tumbar el A, sigue
+  await clic('[data-e-instalacion="ab220"]'); await clic('[data-e-carga="pico"]');
+  await clic('[data-e-accion="tumbar"]');
+  u = E.correr(60);
+  if (u.apagado || !/una sola fuente/.test(q('[data-e-frase]').textContent)) errs.push('220 V no aguanta sin A');
+  if (T) { const e = T.estadoEscena(); if (!e.visibles.entrada_a || !e.palancas.a2.vis || e.palancas.a2.rot !== 0.45) errs.push('la escena a 220 V: ' + JSON.stringify(e.palancas.a2)); }
+  await clic('[data-e-accion="prender"]');
+  if (window.__enchufarUltimo.apagado || !window.__enchufarUltimo.r.prendido) errs.push('no se vuelve a prender');
+  // el reloj corre de verdad
+  await clic('[data-e-vel="600"]'); await wait(700); const t1 = window.__enchufarUltimo.t; await clic('[data-e-vel="0"]');
+  if (!(t1 > 60)) errs.push('el reloj no corre: ' + t1);
+  const metas = E.metas;
+  if (!['botar', 'mentira', 'aguanta'].every((k) => metas.includes(k))) errs.push('metas: ' + metas.join());
+  document.querySelectorAll('details').forEach((d) => { d.open = true; });
+  await clic('[data-e-apuesta="no"]');
+  if (q('[data-e-apuesta-res]').hidden) errs.push('la apuesta no responde');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, amp, metas, pinta: m0 && Math.round(m0.pintados * 100) / 100, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+})()`;
 // «Ármala» de la Jetson: tocar lo que brilla, armarla con fallas, arrancarla, «Arréglalo» hasta que queda bien y volver
 const ARMAR_JETSON_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -572,7 +640,7 @@ const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
   ['375 oscuro', ['--width', '375', '--height', '812', '--mobile', '--dark']], ['768 oscuro', ['--width', '768', '--height', '1024', '--dark']], ['1024 oscuro', ['--width', '1024', '--height', '1366', '--dark']]].map(([l, a]) => [l, ['--webgl', ...a]]);
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === ENCHUFALO ? 'enchufalo' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -644,6 +712,16 @@ if (quiero('jetson')) {
   const ok = /tabla--correr/.test(html) && (html.match(/<td class="(no-)?cumple">/g) || []).length >= 20 && /class="il"/.test(html) && /data-c-apilar/.test(html) && /id="desde-cero"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 5 && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 10;
   console.log(`${marca(ok)} ${JETSON.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre en cada Jetson, lo explicado desde cero, apilar, los 5 cables y los 10 pasos de armado en el HTML`);
 }
+for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('enchufalo')) continue;
+  const v = await run(['--url', BASE + ENCHUFALO, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `enchufalo-${label.replace(' ', '-')}.png`)] : [])], ENCHUFALO_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${ENCHUFALO.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('enchufalo')) {
+  const html = readFileSync(join(DIST, ENCHUFALO.slice(1), 'index.html'), 'utf8');
+  const ok = /tabla--enchufar/.test(html) && (html.split('tabla--enchufar')[1].split('</table>')[0].match(/<td class="(no-)?cumple">/g) || []).length === 9 && /tabla--curva/.test(html) && /id="desde-cero"/.test(html) && /class="il"/.test(html) && (html.match(/data-elegir="cable:/g) || []).length === 12 && (html.match(/data-elegir="pieza:/g) || []).length === 15 && /avisos-lista/.test(html);
+  console.log(`${marca(ok)} ${ENCHUFALO.padEnd(28)} sin JS      la ilustración, la tabla de cada caso (9 celdas), la curva, lo explicado desde cero, «Lo que no es exacto», 15 piezas y 12 cables en el HTML`);
+}
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
@@ -653,7 +731,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 server.close();

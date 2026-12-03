@@ -79,7 +79,7 @@ Las roturas que más enseñan cumplen tres cosas: funcionan en la demo y fallan 
 | Memoria unificada | Cargar un 3B y verlo escribir a ≈ 43 tok/s. Meter el 32B del despacho en un Mac Studio y darle el prompt de 6,000 tokens. | «8 GB no son 8 GB»: quitar el escritorio libera ≈ 800 MB, y sin él no hay error limpio sino swap. Cargar los pesos desde la microSD: 1–2 min contra ≈ 2 s del NVMe. Q2 contesta basura y no es más rápida que Q4. El prefill largo: ≈ 6 s en M5 Ultra, ≈ 30 s en M4 Max. | NVIDIA y Jetson AI Lab **[web]**; la tabla de calidad del Dojo **[repo]**; el prefill, tabla de llama.cpp escalada por tamaño **[cuenta]** |
 | Workstation | Réplicas contra TP=2. Pasar de 1 a 2 GPUs: de «se enchufa» a «llama al electricista». | Tarjeta pasiva (sin ventilador) en una torre. Tarjetas apiladas donde la de arriba respira el escape de la de abajo. Circuito compartido: alguien prende el microondas. TP=3 no arranca (64 cabezas). Ranura x4 con TP: 7.9 GB cruzan el enlace en un prefill de 6,000 tokens, 0.25 s en Gen4 x16, ≈ 1 s en Gen4 x4, ≈ 2 s en Gen3 x4. | Puget Systems: 3 de 4 con throttling; con blowers, 74 contra 66 °C **[web]**; el enlace **[cuenta]** |
 | Servidor del despacho | TTFT p95 ≤ 2 s a 0.21 preguntas/s. ≥ 20 tok/s con 8 conversaciones a la vez. Aguantar la caída de una réplica. | Prefill de 2.38 s con el servidor vacío. Balanceador al azar: p95 de 4.2 contra 2.38 s. «Caben 8, solo 2 van rápido» por L40S. Se cae una réplica en la hora pico: 533 < 750 preguntas/h. El expediente de 33–40 mil tokens: 8.7–10.6 GB de KV. La novena conversación espera en fila; preemption con la memoria recortada. | Ficha y lecciones **[repo]**; las dos últimas, probadas en el Dojo **[repo]** |
-| El cuarto | Dos circuitos de 20 A a 220 V. Apagar bien con el UPS. Pasar el fin de semana entre 18 y 27 °C. La BMC en su VLAN. | El servidor en un contacto de pared a 127 V: 46 % en reposo, 91 % en oficina, 138 % en el pico; se bota a los minutos, el día que todos preguntan. La redundancia de mentira: a 127 V cada fuente da 1,000 W, y con un circuito caído quedan 2 × 1,000 W para 2,500 W. Viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso. UPS sin cable de señal. BMC expuesta a internet. | `el-cuarto.md` **[repo]**; curva del breaker y autonomía del UPS **[por verificar]** |
+| El cuarto | Dos circuitos de 20 A a 220 V. Apagar bien con el UPS. Pasar el fin de semana entre 18 y 27 °C. La BMC en su VLAN. | El servidor en un contacto de pared a 127 V: 46 % en reposo, 91 % en oficina, 138 % en el pico; se bota a los minutos, el día que todos preguntan. La redundancia de mentira: a 127 V cada fuente da 1,000 W, y con un circuito caído quedan 2 × 1,000 W para 2,500 W. Viernes a las 19:00 se apaga el aire del edificio y el throttling es silencioso. UPS sin cable de señal. BMC expuesta a internet. | `el-cuarto.md` **[repo]**; curva del breaker **[web]** (Square D QO, fase 2); autonomía del UPS **[por verificar]** |
 | La escala | Meter un HGX B200 en el cuarto del despacho: 68 A, 4.1 toneladas de aire. | Radio de la falla: con TP=8, un error en una GPU tumba las 8; con 8 réplicas se pierde 1/8. El aire que haría falta para un rack de 120 kW. | `el-cuarto.md` **[repo]** |
 
 **Lo que se quitó del borrador porque enseñaba algo falso:**
@@ -123,7 +123,7 @@ Se agregan en la fuente de Sensei (`gpus.json`, `equipos.json`) o en `content/ba
 - umbrales térmicos por GPU;
 - ancho de banda de DDR4 y DDR5;
 - velocidades de PCIe, microSD y NVMe;
-- curva de un interruptor de 15 A de fabricante y la norma mexicana equivalente;
+- ~~curva de un interruptor de 15 A de fabricante y la norma mexicana equivalente~~ (hecho en la fase 2: Square D QO y NOM-001-SEDE-2012, ver «Enchúfalo: lo que quedó»);
 - tabla de autonomía de un UPS de 5–6 kVA a 2.5 kW (la del fabricante, no Wh ÷ W);
 - bits por peso reales de GGUF: Q4_K_M ≈ 4.84–4.89, Q8_0 8.5, Q2_K ≈ 3.35 **[web]** (la fórmula de pesos de la app es la de AWQ, con tablas en 16 bits);
 - tasas de prefill medidas, incluidas las de Apple y la DGX Spark, que hoy no tienen TFLOPS en `gpus.json` (la herramienta contesta «Sin pico publicado»). Referencia, llama.cpp #4167 con Llama 2 7B Q4_0 **[web]**: M5 Ultra 179 tok/s y 4,945 de prefill; M4 Max 83 y 886; RTX 4090 186 y 11,993;
@@ -228,7 +228,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 1d ✓ | **«La torre de dos GPUs»** (pedido del usuario el 2026-12-02, antes de los demás): una workstation real en 3D a detalle, el escalón 3 de la escalera, para recorrer. Fase A de dos: la B la vuelve armable. Después, lo mismo con el servidor de rack. | **Fases A y B hechas el 2026-12-02** (ver «La torre: lo que quedó») |
 | 1e ✓ | **«El servidor de rack»** (pedido del usuario el 2026-12-03): las mismas piezas de la torre en un chasis de 4U sobre rieles, en un rack con dos PDU. Fase A (verlo); la B lo vuelve armable. | **Fases A y B hechas el 2026-12-03** (ver «El rack: lo que quedó») |
 | 1c ✓ | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | **Fases A y B hechas el 2026-12-03** (ver «La Jetson: lo que quedó»): «Córrele un modelo» y «Ármala» |
-| 2 | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
+| 2 ✓ | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | **Fase A hecha y publicada el 2026-12-03** (ver «Enchúfalo: lo que quedó»); «Conéctalo» (fase B) en una sesión aparte. La decisión de seguir, con los criterios de abajo, queda para el usuario |
 | 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
 | 4 | El cuarto y los simuladores de los 6 casos | **Primer corte:** lo de empresa queda completo |
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
@@ -396,6 +396,80 @@ El usuario pidió «¿Podemos empezar el de la Jetson?» y, además, «¿se pued
 - **Reutilizado:** `armado.js` (estado, `hacer`, `arreglar`, `vistaDe`), el motor de «Ármala» en `motor3d.js` y la tarjeta de pasos de `equipo.js`. **Generalizado:** `ponerModo` maneja los tres modos; el motor acepta `alEncender` (luces y pantalla), `vistaEncender`, `verCable: false` y expone `vistaInicial` (al salir de armar el rack ya no pedía una vista que no existe). **Nuevo:** la memoria USB, el cable del ventilador, la luz y el cargador USB-C de la falla en `jetson.js`; 13 pruebas en `prueba.mjs` (97 en total) y «Ármala» en Chrome (375 y 1440 oscuro).
 
 **Sigue:** afinarla con lo que diga el usuario.
+
+### Enchúfalo: lo que quedó (2026-12-03)
+
+La sesión que coordina el resto de las fases (el usuario: «dale hasta que acabes con todos») arrancó la fase 2. Quedó como el **simulador 5** de la galería (`/simuladores/enchufalo/`), fase A: el banco eléctrico y la escena para recorrer.
+
+**La decisión del servidor.** El encargo pedía el mismo servidor de rack del simulador 4 y los números de la lección «El cuarto» (46 / 91 / 138 % del breaker). Esos números son de **otro** servidor: el de la lección, con 4 L40S y 2,500 W. El del simulador 4 pide 1,194 W con sus Max-Q, y así no se bota ni en la pared. Se resolvió sin mezclar los dos:
+
+- La escena y el banco usan **el servidor del simulador 4**, con sus fuentes 1+1, y dejan escoger las tarjetas: las Max-Q (como se armó) o las **Server Edition**, que es lo que eligió el despacho. Con estas, el pico da 1,794 W.
+- El contacto de pared lleva también **lo que ya estaba en el cuarto** (≈ 500 W, supuesto de la lección). Así, en horas de oficina el circuito queda al 91 %: no se bota, pero rompe la regla del 80 %. El día que todos preguntan sube al 127 %, y según la curva del QO115 se bota en 53 s a 12 min (el simulador usa ≈ 3.3 min).
+- Los 46 / 91 / 138 % de la lección salen como la **pregunta de transferencia**, con su servidor de 4 L40S y sus 4 fuentes 3+1. Las pruebas los revisan contra `esperados.json`.
+
+**Datos nuevos**, revisados en la web el 2026-12-03 (73 hechos en `content/equipos/enchufalo.json`):
+
+- **NOM-001-SEDE-2012:** leída en el DOF.
+  - Sigue vigente: la de 2018 nunca pasó de proyecto, y su modificación está en el Programa Nacional de Infraestructura de la Calidad 2026.
+  - 110-4 da las tensiones. No menciona los 60 Hz.
+  - El artículo 100 define la carga continua (tres horas o más) y el circuito derivado individual.
+  - 210-19(a)(1) y 210-20(a) piden el 125 %.
+  - 240-4(d) liga el calibre al breaker: 14 AWG a 15 A, 12 AWG a 20 A, 10 AWG a 30 A.
+  - La tabla 210-21(b)(2) limita la carga: 12 A en un contacto de 15 A.
+- **Las curvas de Square D QO:** las hojas de Schneider 730-02 (QO115), 730-03 (QO120) y 730-04 (QO220).
+  - No traen tabla: se leyeron de la gráfica, con ±10 % en el tiempo. Son a 40 °C y en frío.
+  - A 135 % un QO115 se bota en 37 s a 3 min, muy por dentro de UL 489 (menos de una hora).
+  - La banda magnética de los de dos polos es mucho más alta que la de los de uno.
+  - El QO se vende en México.
+- **UL 489:** al 135 %, en menos de una hora; al 200 %, en menos de 2 minutos. Las fuentes son secundarias, porque la norma es de pago, y un resumen dice 3 minutos para los de 30 A. La **regla del 80 %** es otra cosa: es del NEC y de la NOM, y la guía de UL la dice como regla de uso con cargas de tres horas o más.
+- **La fuente PWS-2K04A-1R**, según su hoja:
+  - 1,000 W a 100–127 V con 12.5–9.5 A de entrada, y 1,980 W a 220–230 V con 10–9.8 A;
+  - factor de potencia de 0.98 a plena carga;
+  - 96.30 % de eficiencia a media carga en su prueba 80 PLUS a 230 V.
+
+  Por qué da menos a voltaje bajo lo explica Dell: la capacidad la limitan las normas de los conectores de entrada.
+- **La PDU:** la AP8841 del simulador 4 trae clavija **L6-30P** y pide un circuito de 30 A. Con los circuitos de 20 A del plan va la **AP8858NA3**, con clavija L6-20P, 16 A continuos y 208 V. La página lo dice: la clavija dice qué circuito pide.
+- **El reparto 1+1:** el White Paper 206 de APC dice que cada fuente carga 50 % ± 10 % y que, si se cae un lado, la otra toma el 100 % al instante. También da su regla: vigilar contra el 40 % y no pasar del 50 % por circuito.
+
+**Lo que hace:** tres instalaciones (el contacto de pared, A y B a 127 V, A y B a 220 V), dos juegos de tarjetas y tres cargas (reposo, oficina y pico, con las fracciones de la lección). Un reloj de ⏸ a ×600 y el botón «Se cae el circuito A».
+
+- **Las lecturas:** los amperes y el % de cada circuito, la carga de cada fuente y lo que pide el servidor.
+- El **calor de cada breaker**: una barra hacia el disparo, con la banda de su curva.
+- La **bitácora del tablero**: la hora simulada de cada disparo y de cada apagón, y por qué pasó.
+- Una frase de estado.
+- **La escena:** los cables se pintan según su circuito (verde, ámbar arriba del 80 %, rojo arriba del 100 %, gris sin luz) y corren chispitas con la corriente. La palanca del breaker se va al centro con su banderita roja, y las luces de las fuentes cambian. Las etiquetas vivas dan los amperes en cada contacto.
+- Debajo: la tabla de cada caso y la de las tres curvas, que se leen sin JavaScript; lo explicado desde cero (volt y amper con la manguera, el circuito, el breaker como termostato e imán, la regla del 80 % que no es cuándo se bota, por qué 220 V, y que la instalación la hace un electricista certificado); «Lo que no es exacto»; y los retos:
+  - 4 metas: «Bótalo», «Ni se bota ni cumple» (3 h simuladas entre el 80 y el 100 %), «La redundancia de mentira» y «Que aguante»;
+  - la apuesta del contacto de pared en oficina;
+  - la pregunta del servidor de la lección.
+
+**Simplificaciones, dichas en la página:**
+
+- La curva es para una corriente fija. Si la corriente cambia, el motor suma la fracción del tiempo con la regla de Miner, y si baja de lo nominal el conteo vuelve a cero: no hay dato de cuánto tarda en enfriarse.
+- Usa el medio de la banda. Donde la curva no promete botarse (110 %), no se bota.
+- El factor de potencia es 0.95, el de la lección, y no se suma la pérdida de la fuente.
+- Reposo y oficina aplican los supuestos de la lección a este servidor.
+- El lugar de cada cosa en el cuarto es aproximado.
+
+**Código:**
+
+- `motor/electrico.mjs` y `datosEnchufar()` en `tools/datos.mjs`.
+- `site/enchufar.js`, el panel. `equipo.js` carga el módulo de `correr.modulo` y le pasa la escena con `conEscena`.
+- `site/enchufalo.js`, la escena, sobre `motor3d.js`, que ganó las **etiquetas vivas** (`vivas`) y se las pasa a `cfg.api`.
+- `htmlEnchufar()` y `enchufarDe()` en el build.
+- 28 pruebas en `prueba.mjs` (125 en total) y la de Chrome en `check.mjs`: 375, 1024 oscuro, 1440, sin WebGL y sin JS.
+- Llamadas de dibujo: ≈ 52.
+
+**Lo que no se hizo (fase B, en otra sesión):** «Conéctalo», el modo de armar al estilo de la torre y el rack. El electricista pone el circuito y su breaker, el cable del calibre correcto, los contactos y las PDU, y luego se conectan las fuentes. Las fallas, con su fuente:
+
+- el contacto de pared en vez de un circuito dedicado;
+- 127 V en vez de 220 V;
+- un cable 14 AWG en un breaker de 20 A (240-4(d));
+- sin circuito B;
+- las dos PDU al mismo circuito;
+- una clavija de 127 V que no entra en un L6-20R.
+
+Cada una con su «Arréglalo» y la prueba final de tumbar el circuito A.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

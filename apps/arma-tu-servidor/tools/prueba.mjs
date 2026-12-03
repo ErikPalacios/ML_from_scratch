@@ -6,7 +6,8 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, numeroDe, datosCorrer } from './datos.mjs';
+import { cargar, numeroDe, datosCorrer, datosEnchufar } from './datos.mjs';
+import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir } from '../motor/servidor.mjs';
@@ -237,6 +238,52 @@ console.log('«Córrele un modelo»: la Jetson (motor/jetson.mjs contra los hech
   ok(!a1.cabe && a4.cabe && a4.memoriaTotal === 4 * a1.memoriaTotal && a4.techo === a1.techo, `Qwen3 32B: no cabe en una Orin Nano, sí en cuatro; el techo se queda en ${a4.techo.toFixed(1)} tokens/s`);
   ok(cerca(a1.veces, numeroDe(H.nano_bw) / (numeroDe(H.nano_red) / 8), 1e-9), `el cable de la Orin Nano es ${Math.round(a1.veces)} veces más lento que su memoria`);
   ok(JM.apilar(J, { jetson: 'agx', n: 4, modelo: 'l405b', formato: 'int4', contexto: base.contexto }).cabe && !JM.apilar(J, { jetson: 'thor', n: 1, modelo: 'l405b', formato: 'int4', contexto: base.contexto }).cabe, 'Llama 3.1 405B en INT4 no cabe en una Thor y sí en cuatro AGX Orin');
+}
+
+console.log('«Enchúfalo»: el banco eléctrico (motor/electrico.mjs contra los hechos de enchufalo.json)');
+{
+  const eq = equipos.enchufalo, D = datosEnchufar(eq), X = Object.fromEntries(E.enchufalo.map((x) => [x.id, x]));
+  const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const esp = (id, y) => ok(cerca(y, X[id].valor, X[id].tol), `${id}: ${f(y, 2)} ${X[id].unidad} (esperado ${X[id].valor} ± ${X[id].tol}) · ${X[id].fuente}`);
+  const L = D.leccion, aL = (w) => w / (L.v * D.fp);
+  esp('leccion_a_pico', aL(L.pico));
+  esp('leccion_pct_reposo', (100 * aL(L.reposo)) / L.breaker); esp('leccion_pct_uso', (100 * aL(L.uso)) / L.breaker); esp('leccion_pct_pico', (100 * aL(L.pico)) / L.breaker);
+  const suma = eq.energia.reduce((a, e) => a + numeroDe(H[e.hecho]) * (e.cuantas || 1), 0);
+  esp('servidor_pico_w', EL.cargaServidor(D, { gpus: 'server', carga: 'pico' }).total);
+  ok(cerca(EL.cargaServidor(D, { gpus: 'server', carga: 'pico' }).total, suma, 1e-9), `el pico es la suma del presupuesto de energía de la página (${suma} W)`);
+  const c = (est) => EL.conectar(D, est);
+  const ofi = c({ instalacion: 'pared', gpus: 'server', carga: 'oficina' }).circuitos[0], pico = c({ instalacion: 'pared', gpus: 'server', carga: 'pico' }).circuitos[0];
+  esp('pared_oficina_pct', ofi.pct); esp('pared_pico_pct', pico.pct);
+  ok(!ofi.regla && !Number.isFinite(EL.tiempoDisparo(D, ofi.veces, ofi.curva).medio), 'oficina en la pared: rompe la regla del 80 % y la curva no lo bota nunca');
+  // la curva: cada banda con su mínimo antes que su máximo, más rápida con más corriente, y dentro de lo que pide UL 489
+  for (const [k, cu] of Object.entries(D.curvas)) {
+    const P = cu.puntos, inf = (x) => (x == null ? Infinity : x);
+    ok(P.every((p) => p.min_s <= inf(p.max_s)) && P.every((p, i) => !i || (p.min_s < P[i - 1].min_s && inf(p.max_s) <= inf(P[i - 1].max_s))) && cu.instantaneo[0] < cu.instantaneo[1], `${k}: cada banda en orden y más rápida con más corriente`);
+    ok(inf(P.find((p) => p.veces === 1.35).max_s) <= 3600 && inf(P.find((p) => p.veces === 2).max_s) <= 120, `${k}: a 135 % se bota en menos de una hora y a 200 % en menos de 2 min (UL 489)`);
+    ok(!Number.isFinite(EL.tiempoDisparo(D, 1, k).max) && EL.tiempoDisparo(D, cu.instantaneo[1] + 1, k).max === 0, `${k}: al 100 % no se bota nunca; arriba de su banda magnética, al instante`);
+  }
+  // en el pico, el contacto de pared se bota dentro de la banda de su curva, sin importar el tamaño del paso
+  const botar = (dt) => { const b = EL.nuevoBanco({ instalacion: 'pared', gpus: 'server', carga: 'pico' }); for (let k = 0; k < 4000 && !b.botados.pared; k++) EL.paso(D, b, dt); return b.eventos.find((e) => e.tipo === 'botado'); };
+  const td = EL.tiempoDisparo(D, pico.veces, pico.curva), e1 = botar(0.1), e2 = botar(150);
+  ok(e1 && e1.t >= td.min && e1.t <= td.max && cerca(e1.t, td.medio, 0.11), `pico en la pared: se bota a los ${f(e1.t / 60, 1)} min (la banda: ${f(td.min, 0)} s a ${f(td.max / 60, 1)} min)`);
+  ok(e2 && cerca(e1.t, e2.t, 0.11), 'el instante del disparo no depende del tamaño del paso (×1 y ×600 ven lo mismo)');
+  const b0 = EL.nuevoBanco({ instalacion: 'pared', gpus: 'server', carga: 'pico' }); for (let k = 0; k < 40 && !b0.botados.pared; k++) EL.paso(D, b0, 30);
+  ok(b0.apagado && b0.porque === 'sin_luz', 'al botarse el breaker del contacto, el servidor se queda sin luz');
+  // la mitad del camino a una corriente y la otra mitad a otra (regla de Miner)
+  const bm = EL.nuevoBanco({ instalacion: 'pared', gpus: 'server', carga: 'pico' }); EL.paso(D, bm, td.medio / 2);
+  bm.carga = 'oficina'; EL.paso(D, bm, 3600); const quedo = bm.calor.pared;
+  ok(quedo === 0 && !bm.botados.pared, 'si la corriente baja de lo que aguanta el breaker, el conteo vuelve a cero y no se bota');
+  // la redundancia: a 127 V es de mentira, a 220 V aguanta
+  ok(EL.aguantaSinUno(D, { instalacion: 'ab127', gpus: 'server', carga: 'oficina' }) === false && EL.aguantaSinUno(D, { instalacion: 'ab127', gpus: 'server', carga: 'reposo' }) === true, 'dos circuitos de 127 V: en reposo aguanta sin uno; en oficina, la fuente que queda no alcanza');
+  ok(['reposo', 'oficina', 'pico'].every((k) => EL.aguantaSinUno(D, { instalacion: 'ab220', gpus: 'server', carga: k })), 'dos circuitos de 220 V: aguanta sin uno en reposo, oficina y pico');
+  const br = EL.nuevoBanco({ instalacion: 'ab127', gpus: 'server', carga: 'pico' }); EL.tumbar(D, br, 'a');
+  const ap = br.eventos.find((e) => e.tipo === 'apagado');
+  ok(br.apagado && br.porque === 'fuente' && ap && cerca(ap.pide, (100 * EL.cargaServidor(D, br).total) / D.fuente_w[127], 1e-9), `a 127 V, sin el circuito A: la fuente B tendría que dar el ${f(ap.pide, 0)} % y se apaga`);
+  const b2 = EL.nuevoBanco({ instalacion: 'ab220', gpus: 'server', carga: 'pico' }); EL.tumbar(D, b2, 'a'); const r2 = EL.conectar(D, b2);
+  ok(!b2.apagado && r2.fuentes[1].pct < 100 && r2.circuitos[1].regla, `a 220 V, sin el circuito A: la fuente B queda al ${f(r2.fuentes[1].pct, 0)} % y su circuito al ${f(r2.circuitos[1].pct, 0)} %, dentro de la regla`);
+  ok(!EL.prender(D, br).prendido && (EL.tumbar(D, br, 'a', false), EL.prender(D, br).prendido), 'sin el circuito A no prende; al subirlo, prende');
+  // cada número de la página sale de un hecho: los marcadores de la curva y las PDU con su clavija
+  ok(['curva_qo115', 'curva_qo120', 'curva_qo220', 'pdu_modelo', 'nom_125', 'regla_80', 'ul489_135'].every((id) => H[id] && H[id].fuente), 'las curvas, la PDU, la NOM y UL 489 tienen su fuente');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

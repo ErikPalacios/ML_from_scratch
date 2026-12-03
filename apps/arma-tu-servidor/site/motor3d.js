@@ -684,6 +684,17 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     etqQ.hidden = true; sucio = true;
   }
   const gira = (g) => !arm || (encendida && AC && encendida.giran[AC.gira[g.pieza]]);
+  // etiquetas vivas sobre la escena (los amperes de cada circuito en «Enchúfalo»): [{ p: punto en mm, texto, clase }]
+  const vivas = [];
+  function ponerVivas(lista) {
+    while (vivas.length < lista.length) vivas.push({ el: etiqueta('etq--viva'), p: null });
+    vivas.forEach((v, i) => {
+      const x = lista[i];
+      v.p = x ? x.p : null;
+      if (x) { v.el.textContent = x.texto; v.el.className = `etq etq--viva ${x.clase || ''}`; } else v.el.hidden = true;
+    });
+    sucio = true;
+  }
 
   // ---------------------------------------------------------------- tema, tamaño y visibilidad
   pintar();
@@ -726,6 +737,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (sel && puntoSel) ponerEtq(etqSel, puntoSel.clone().multiplyScalar(ESCALA)); else etqSel.hidden = true;
     if (puntoHover) ponerEtq(etqHover, puntoHover.clone().multiplyScalar(ESCALA)); else etqHover.hidden = true;
     if (encendida && encendida.codigo && AC && AC.qcode) { etqQ.textContent = encendida.codigo; ponerEtq(etqQ, AC.qcode.clone().multiplyScalar(ESCALA)); } else etqQ.hidden = true;
+    for (const v of vivas) if (v.p) ponerEtq(v.el, v.p.clone().multiplyScalar(ESCALA)); else v.el.hidden = true;
     renderer.render(scene, camara);
     cuadros++;
   }
@@ -758,7 +770,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     muestra, enPantallaDe, destruir,
     // «Ármala»: la vista del armado (o null para recorrer), mirar el paso, un intento equivocado y el encendido
     armado: (v) => { aplicarArmado(v); aplicarTapas(); sucio = true; },
-    enfocarArmado, intento: ponerIntento,
+    enfocarArmado, intento: ponerIntento, vivas: ponerVivas,
     encendida: (e) => ponerEncendida(e),
     codigo: (c) => { if (encendida) { encendida.codigo = c; sucio = true; } },
     get armando() { return !!arm; },
@@ -767,6 +779,6 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     get cuadros() { return cuadros; }, get vistaActual() { return vista; }, get vistaInicial() { return cfg.vistaInicial; }, get vistaEncender() { return cfg.vistaEncender || null; },
   };
   // lo propio del equipo (el rack: sacar el servidor sobre sus rieles), con sus getters vivos
-  if (cfg.api) Object.defineProperties(api, Object.getOwnPropertyDescriptors(cfg.api({ marcarSucio: () => { sucio = true; }, aplicarDespiece })));
+  if (cfg.api) Object.defineProperties(api, Object.getOwnPropertyDescriptors(cfg.api({ marcarSucio: () => { sucio = true; }, aplicarDespiece, vivas: (l) => ponerVivas(l) })));
   return api;
 }

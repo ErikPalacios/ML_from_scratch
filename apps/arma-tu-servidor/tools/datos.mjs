@@ -50,3 +50,33 @@ export function datosCorrer(eq) {
     apilar: { inicial: C.apilar.inicial, n_max: C.apilar.n_max, spark: { memoria_gb: n(C.apilar.spark.memoria, 'apilar'), bw_gbs: n(C.apilar.spark.bw, 'apilar'), red_gbs: n(C.apilar.spark.red, 'apilar') / 8, n: n(C.apilar.spark.n, 'apilar') } },
   };
 }
+
+// «Enchúfalo» (simulador 5): la sección «enchufar» de content/equipos/enchufalo.json solo nombra hechos; esto la
+// convierte en los números que usa motor/electrico.mjs (lo usan el build y las pruebas). Falla si un hecho no existe.
+export function datosEnchufar(eq) {
+  const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const C = eq.enchufar;
+  const hecho = (id, donde) => { if (!H[id]) throw new Error(`enchufar.${donde} usa el hecho «${id}», que no existe`); return H[id]; };
+  const n = (id, donde) => numeroDe(hecho(id, donde));
+  const pct = (id, donde) => n(id, donde) / 100;
+  // el resto del servidor: lo que pide cada pieza que no es GPU, como en el presupuesto de energía del rack
+  const resto = eq.energia.filter((e) => e.id !== 'gpus').reduce((a, e) => a + n(e.hecho, 'energia') * (e.cuantas || 1), 0);
+  const gpus = Object.fromEntries(C.gpus.map((g) => [g.id, { w: n(g.w, 'gpus'), n: n(g.n, 'gpus') }]));
+  // las fracciones de la lección «El cuarto»: las GPUs a una parte de su TDP y el resto a una parte de su pico
+  const cargas = Object.fromEntries(Object.entries(C.cargas).map(([k, c]) => [k, { gpu: c.gpu ? pct(c.gpu, 'cargas') : 1, resto: c.resto ? n(c.resto[0], 'cargas') / n(c.resto[1], 'cargas') : 1 }]));
+  // cada curva es un hecho con sus puntos [veces, mínimo, máximo] (máximo null = «puede no botarse») y su banda magnética
+  const curvas = Object.fromEntries(Object.entries(C.curvas).map(([k, id]) => {
+    const h = hecho(id, 'curvas');
+    if (!Array.isArray(h.puntos) || !Array.isArray(h.instantaneo)) throw new Error(`la curva «${id}» no trae puntos o instantaneo`);
+    return [k, { hecho: id, puntos: h.puntos.map(([veces, min, max]) => ({ veces, min_s: min, max_s: max })).sort((a, b) => a.veces - b.veces), instantaneo: h.instantaneo }];
+  }));
+  const instalaciones = Object.fromEntries(Object.entries(C.instalaciones).map(([k, I]) => [k, { v: n(I.v, 'instalaciones'), circuitos: I.circuitos.map((c) => { if (!curvas[c.curva]) throw new Error(`enchufar: el circuito ${c.id} usa la curva «${c.curva}», que no existe`); return { id: c.id, breaker: n(c.breaker, 'instalaciones'), curva: c.curva, otros: !!c.otros }; }), fuentes: I.fuentes }]));
+  const fuente_w = Object.fromEntries(Object.entries(C.fuente_w).map(([v, id]) => [Number(v), n(id, 'fuente_w')]));
+  for (const I of Object.values(instalaciones)) if (!fuente_w[I.v]) throw new Error(`enchufar.fuente_w no dice cuánto da la fuente a ${I.v} V`);
+  const L = C.leccion;
+  return {
+    gpus, resto_w: resto, cargas, fp: n(C.fp, 'fp'), otros_w: n(C.otros, 'otros'), regla: pct(C.regla, 'regla'), fuente_w, curvas,
+    continua_h: n(C.continua, 'continua'), instalaciones, inicial: C.inicial,
+    leccion: { pico: n(L.pico, 'leccion'), uso: n(L.uso, 'leccion'), reposo: n(L.reposo, 'leccion'), fuente_baja: n(L.fuente_baja, 'leccion'), fuente_alta: n(L.fuente_alta, 'leccion'), activas: n(L.activas, 'leccion'), breaker: n(L.breaker, 'leccion'), v: n(L.v, 'leccion') },
+  };
+}

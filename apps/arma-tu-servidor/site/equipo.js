@@ -112,6 +112,7 @@ async function iniciar3D() {
     $$('[data-solo3d]').forEach((el) => { el.hidden = false; });
     if (matchMedia('(pointer: fine)').matches) { $('[data-toca-mouse]').hidden = false; $('[data-toca]').hidden = true; } else { $('[data-toca]').hidden = false; }
     window.__torre3d = torre;          // para tools/check.mjs
+    if (CORRER && CORRER.conEscena) CORRER.conEscena(torre);
     aplicar();
     medirMargenes();
     if (AR && (location.hash === '#armar' || modoGuardado === 'armar')) ponerModo('armar', false);
@@ -293,8 +294,10 @@ $$('[data-modo]').forEach((b) => b.addEventListener('click', () => ponerModo(b.d
 // «Córrele un modelo» (la Jetson): su propio módulo, con el motor de motor/jetson.mjs
 let CORRER = null;
 if (D.correr) {
-  const { crearCorrer } = await import('./correr.js');
+  // (la Jetson: correr.js; «Enchúfalo»: enchufar.js, el banco eléctrico)
+  const { crearCorrer } = await import(`./${D.correr.modulo || 'correr'}.js`);
   CORRER = crearCorrer(D.correr, { quieto, guardar, recordar });
+  if (torre && CORRER.conEscena) CORRER.conEscena(torre);
   // «Ármala» espera a la escena 3D (que la pone al cargar); mientras, «Córrele un modelo»
   ponerModo(modoGuardado === 'recorrer' ? 'recorrer' : modoGuardado === 'armar' && torre ? 'armar' : 'correr', false);
 }

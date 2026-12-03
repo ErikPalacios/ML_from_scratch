@@ -27,5 +27,14 @@
       { "servidor": "4 L40S", "prefill": 2.38, "copias": 4, "p95": { "al azar": 3.94, "menos abiertas": 2.45, "por turno": 2.38, "viendo la fila": 2.38 } },
       { "servidor": "2 PRO 6000 Server", "prefill": 1.724, "copias": 2, "p95": { "al azar": 3.13, "menos abiertas": 2.67, "por turno": 1.77, "viendo la fila": 1.77 } }
     ]
-  }
+  },
+  "enchufalo": [
+    {"id": "leccion_a_pico", "valor": 20.72, "tol": 0.01, "unidad": "A", "fuente": "lección «El cuarto»: 2,500 W ÷ (127 V × 0.95) ≈ 20.7 A"},
+    {"id": "leccion_pct_reposo", "valor": 46, "tol": 0.5, "unidad": "%", "fuente": "plan §3, El cuarto: 46 % en reposo (830 W en un breaker de 15 A a 127 V)"},
+    {"id": "leccion_pct_uso", "valor": 91, "tol": 0.5, "unidad": "%", "fuente": "plan §3: 91 % en oficina (1,640 W)"},
+    {"id": "leccion_pct_pico", "valor": 138, "tol": 0.5, "unidad": "%", "fuente": "plan §3: 138 % en el pico (2,500 W)"},
+    {"id": "servidor_pico_w", "valor": 1794, "tol": 0.5, "unidad": "W", "fuente": "rack.json: 2 × 600 W (Server Edition) + 350 W de CPU + el resto del presupuesto de energía (594 W)"},
+    {"id": "pared_oficina_pct", "valor": 91, "tol": 1, "unidad": "%", "fuente": "(1,152 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A: rompe la regla del 80 % sin botarse"},
+    {"id": "pared_pico_pct", "valor": 127, "tol": 1, "unidad": "%", "fuente": "(1,794 W + 500 W) ÷ (127 V × 0.95) ÷ 15 A"}
+  ]
 }
