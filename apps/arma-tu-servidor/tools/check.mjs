@@ -180,7 +180,7 @@ const TORRE_JS = `(async () => {
   const errs = [];
   for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d;
-  if (!T) return { ok: false, error: window.__torre3dError || 'sin escena' };
+  if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const m0 = T.muestra();
   if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
   if (m0.cables.length !== 16) errs.push('cables: ' + m0.cables.length);
@@ -211,7 +211,7 @@ const TORRE_JS = `(async () => {
   const m1 = T.muestra();
   if (m1.pintados < 0.03) errs.push('despiezada no pinta');
   document.querySelector('[data-tapas="quitadas"]').click(); rg.value = '0'; rg.dispatchEvent(new Event('input', { bubbles: true }));
-  return { ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos };
+  return JSON.stringify({ ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos });
 })()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -220,7 +220,7 @@ const TORRE_2D = `(async () => {
   const visible = il && il.getBoundingClientRect().height > 50;
   const b = document.querySelector('[data-elegir="pieza:fuente"]'); b.click(); await wait(100);
   const ficha = /fuente/i.test(document.querySelector('[data-ficha]').textContent);
-  return { ok: !!visible && ficha && !window.__torre3d && !!window.__torre3dError, visible: !!visible, ficha, error: window.__torre3dError || null };
+  return JSON.stringify({ ok: !!visible && ficha && !window.__torre3d && !!window.__torre3dError, visible: !!visible, ficha, error: window.__torre3dError || null });
 })()`;
 const SW = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
