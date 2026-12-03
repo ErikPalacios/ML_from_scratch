@@ -114,6 +114,30 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   writeFileSync(join(OUT, 'hazle-una-pregunta.svg'), c.svg('Dos escritorios con sus monitores y un cable que lleva las preguntas a un rack con tres GPUs'));
 }
 
+// ---------------------------------------------------------------- 3. La torre de dos GPUs
+{
+  const c = lienzo(150, 30);
+  c.tapa(-6, 0, -4, 20, 12, 'il-piso');
+  // el gabinete sin la tapa de vidrio: se ve por dentro
+  const zf = 4.6;
+  c.caja(0, 0, 0, 10, 12, zf, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(0.5, 0.5, zf + 0.01, 9, 11, 'il-hueco');
+  // la tarjeta madre, el disipador del CPU con su ventilador y la RAM a los lados
+  c.caraZ(3.2, 4.6, zf + 0.02, 6.2, 6.8, 'il-n2');
+  c.caja(4.6, 8.0, zf - 0.6, 2.2, 2.6, 0.6, 'il-s2');
+  c.elipse(5.7, 9.3, zf + 0.01, 1.0, 'il-ventila');
+  for (let k = 0; k < 4; k++) { c.caraZ(3.6 + k * 0.22, 7.7, zf + 0.03, 0.12, 2.9, 'il-a'); c.caraZ(7.3 + k * 0.22, 7.7, zf + 0.03, 0.12, 2.9, 'il-a'); }
+  // las dos GPUs, una arriba de otra, con su cable de 12V-2x6
+  for (const y of [5.9, 4.2]) { c.caja(3.4, y, zf - 1.4, 6.0, 0.9, 1.4, 'il-g'); c.caraZ(3.5, y + 0.15, zf + 0.01, 0.6, 0.6, 'il-n'); }
+  cable(c, [[3.3, 6.3, zf - 0.6], [2.4, 6.3, zf - 0.6], [2.4, 2.2, zf - 0.6]], 'il-cable il-cable--y');
+  cable(c, [[3.3, 4.6, zf - 0.6], [2.8, 4.6, zf - 0.6], [2.8, 2.2, zf - 0.6]], 'il-cable il-cable--y');
+  // la cubierta de la fuente y los ventiladores del frente
+  c.caraZ(0.5, 0.5, zf + 0.04, 9, 1.8, 'il-n2');
+  for (let k = 0; k < 3; k++) c.elipse(0.9, 3.8 + k * 2.6, zf - 0.6, 0.9, 'il-ventila');
+  c.punto(0.4, 11.4, zf - 0.4, 2, 'il-led');
+  writeFileSync(join(OUT, 'la-torre.svg'), c.svg('Una torre abierta con la tarjeta madre, el disipador del CPU, la RAM y dos GPUs con sus cables'));
+}
+
 // ---------------------------------------------------------------- 3. Enchúfalo
 {
   const c = lienzo(170, 30);

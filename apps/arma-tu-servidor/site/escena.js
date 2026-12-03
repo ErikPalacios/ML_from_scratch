@@ -9,7 +9,7 @@
 //   - el reloj de la pared, que marca el tiempo simulado.
 // Se dibuja solo cuando algo cambia (o se mueve) y nunca fuera de pantalla. La cámara es fija por vista (Todo, Oficina,
 // Servidor): sin órbita libre, que en el celular le roba el scroll a la página.
-import * as THREE from './vendor/three/three-0.170.0.min.js';
+import * as THREE from './vendor/three/three-0.170.0-2.min.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const facil = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);

@@ -17,7 +17,7 @@ import { marca, donar } from '../vendor/trueml/lib.mjs';
 
 const OUT = join(ROOT, 'dist');
 const CLAVE = 'arma';
-const { datos, despacho, simuladores, galeria, textos, glosario } = cargar();
+const { datos, despacho, simuladores, equipos, galeria, textos, glosario } = cargar();
 const T = textos.es;
 const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.vercel.app redirige ahí: vercel.json)
 const errores = [];
@@ -97,7 +97,7 @@ ${contenido}
 ${datosPagina}
 <script src="/piezas.js" defer></script>
 <script src="/tema.js" defer></script>
-${app ? '<script src="/diagram.js" defer></script>\n<script type="module" src="/app.js"></script>' : ''}
+${app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? '<script src="/diagram.js" defer></script>\n<script type="module" src="/app.js"></script>' : ''}
 </body>
 </html>
 `;
@@ -356,6 +356,131 @@ ${globos(usados)}`;
 }
 const avisos = [];
 
+// ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
+// La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
+// presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
+function paginaEquipo(sim) {
+  const t = T.simuladores[sim.id];
+  if (!t) fail(`content/textos/es.json no tiene simuladores.${sim.id}`);
+  const eq = equipos[sim.equipo];
+  if (!eq) fail(`${sim.id}: no existe content/equipos/${sim.equipo}.json`);
+  // cada hecho de la ficha del equipo es un {marcador}: su valor con su unidad, tal cual
+  const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const V = Object.fromEntries(eq.hechos.map((h) => [h.id, h.unidad ? `${h.valor} ${h.unidad}` : h.valor]));
+  // el presupuesto de energía: la suma de lo que pide cada pieza contra lo que da la fuente
+  const watts = (id) => numeroDe(H[id]);
+  const filasE = eq.energia.map((e) => ({ ...e, w: watts(e.hecho) * (e.cuantas || 1) }));
+  const sumaW = filasE.reduce((a, e) => a + e.w, 0);
+  V.suma_w = int(sumaW);
+  V.margen_pct = int(100 * (1 - sumaW / watts(eq.fuente_w)));
+  const usados = new Set();
+  const { inline, marcar } = crearTexto(V, usados, `simuladores.${sim.id}`);
+  const P = t.piezas, C = t.cables, F = t.ficha;
+  for (const p of eq.piezas) if (!P[p.id]) fail(`simuladores.${sim.id}.piezas.${p.id} no existe`);
+  for (const c of eq.cables) {
+    if (!C[c.id]) fail(`simuladores.${sim.id}.cables.${c.id} no existe`);
+    for (const lado of ['de', 'a']) if (!eq.piezas.find((p) => p.id === c[lado].pieza)) fail(`${sim.equipo}.json: el cable ${c.id} va ${lado} «${c[lado].pieza}», que no es una pieza`);
+    for (const f of c.pines || []) if (!t.hilos[f]) fail(`simuladores.${sim.id}.hilos.${f} no existe (cable ${c.id})`);
+  }
+  for (const e of eq.energia) if (!t.energia.filas[e.id]) fail(`simuladores.${sim.id}.energia.filas.${e.id} no existe`);
+  for (const e of eq.energia) if (!H[e.hecho]) fail(`${sim.equipo}.json: energía usa el hecho «${e.hecho}», que no existe`);
+  const fuenteDe = (ids) => [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))];
+  const enlaces = (urls) => urls.length ? `<p class="ficha__fuentes">${esc(F.fuente)} ${urls.map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</p>` : '';
+  const nombreP = (id) => inline(P[id].nombre);
+
+  // ---------------- la ficha de cada pieza y de cada cable (la escena y las listas abren la misma)
+  const chipsHilos = (c) => {
+    const cuenta = {};
+    for (const f of c.pines || []) if (f !== 'nc') cuenta[f] = (cuenta[f] || 0) + 1;
+    return Object.entries(cuenta).map(([f, n]) => `<span class="hilo hilo--${f}"><i aria-hidden="true"></i>${n} × ${esc(t.hilos[f])}</span>`).join('');
+  };
+  const fichas = {};
+  for (const p of eq.piezas) {
+    const tp = P[p.id];
+    const cables = eq.cables.filter((c) => c.de.pieza === p.id || c.a.pieza === p.id);
+    fichas[`pieza:${p.id}`] = `<p class="ficha__t">${inline(tp.nombre)}${p.cuantas > 1 ? ` <span class="ficha__n">× ${p.cuantas}</span>` : ''}</p>
+<p>${inline(tp.que)}</p>${tp.dato ? `<p class="ficha__dato">${inline(tp.dato)}</p>` : ''}${tp.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tp.ojo)}</p>` : ''}
+${cables.length ? `<p class="ficha__l">${esc(F.conecta)}</p><p class="ficha__ir">${cables.map((c) => `<button type="button" data-ir="cable:${c.id}">${inline(C[c.id].nombre)}</button>`).join('')}</p>` : ''}
+${enlaces(fuenteDe(p.hechos || []))}<p class="ficha__pie"><button type="button" class="ficha__soltar" data-soltar>${esc(F.soltar)}</button></p>`;
+  }
+  for (const c of eq.cables) {
+    const tc = C[c.id];
+    fichas[`cable:${c.id}`] = `<p class="ficha__t">${inline(tc.nombre)}${c.cuantos > 1 ? ` <span class="ficha__n">× ${c.cuantos}</span>` : ''}</p>
+<p class="ficha__ruta"><button type="button" data-ir="pieza:${c.de.pieza}">${nombreP(c.de.pieza)}</button> <span aria-hidden="true">→</span> <button type="button" data-ir="pieza:${c.a.pieza}">${nombreP(c.a.pieza)}</button></p>
+<p>${inline(tc.que)}</p>${c.pines ? `<p class="ficha__l">${esc(F.hilos)}${c.awg ? ` · ${esc(F.calibre.replace('{awg}', c.awg))}` : ''}</p><p class="hilos">${chipsHilos(c)}</p>` : ''}
+${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : ''}${enlaces(fuenteDe(c.hechos || []))}<p class="ficha__pie"><button type="button" class="ficha__soltar" data-soltar>${esc(F.soltar)}</button></p>`;
+  }
+
+  // ---------------- las listas del panel derecho: piezas por grupo y cables
+  const grupos = [...new Set(eq.piezas.map((p) => p.grupo))];
+  const listaPiezas = grupos.map((g) => `<p class="lista__g">${esc(t.grupos[g])}</p><div class="lista__b">${eq.piezas.filter((p) => p.grupo === g).map((p) => `<button type="button" data-elegir="pieza:${p.id}" aria-pressed="false">${inline(P[p.id].corto || P[p.id].nombre)}${p.cuantas > 1 ? ` <span>× ${p.cuantas}</span>` : ''}</button>`).join('')}</div>`).join('');
+  const listaCables = `<div class="lista__b lista__b--cables">${eq.cables.map((c) => `<button type="button" data-elegir="cable:${c.id}" aria-pressed="false"><i class="lista__punto lista__punto--${c.tipo}" aria-hidden="true"></i>${inline(C[c.id].corto || C[c.id].nombre)}${c.cuantos > 1 ? ` <span>× ${c.cuantos}</span>` : ''}</button>`).join('')}</div>`;
+
+  // ---------------- el presupuesto de energía
+  const E = t.energia;
+  const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr><tr><td>${nombreP('fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr></tbody></table>`;
+
+  // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
+  const Hd = t.hud;
+  const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
+  const ctl = t.controles;
+  const seg = (attr, opciones, l) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend><div class="seg">${opciones.map(([v, txt]) => `<button type="button" data-${attr}="${v}" aria-pressed="false" disabled>${esc(txt)}</button>`).join('')}</div></fieldset>`;
+  const controles = `<section class="mando mando--equipo" aria-labelledby="ctl-t">
+  <h2 id="ctl-t" class="vh">${esc(ctl.titulo)}</h2>
+  ${seg('tapas', [['quitadas', ctl.tapas_quitadas], ['puestas', ctl.tapas_puestas]], ctl.tapas)}
+  ${seg('cables', [['si', ctl.cables_si], ['no', ctl.cables_no]], ctl.cables)}
+  <div class="campo"><span class="campo__l" id="desp-l">${esc(ctl.despiece)}</span>
+    <input type="range" data-control="despiece" aria-labelledby="desp-l" min="0" max="1" step="0.01" value="0" disabled>
+    <small>${inline(ctl.despiece_ayuda)}</small></div>
+</section>
+<section class="energia-hud" aria-labelledby="en-t"><h2 id="en-t" class="lista__g">${esc(E.titulo)}</h2><p>${inline(E.resumen)}</p></section>`;
+  const contenido = `<article class="sim sim--equipo">
+<section class="simpant" data-escenario data-simpant aria-label="${esc(t.titulo)}">
+  <div class="escenario__lienzo escenario__lienzo--equipo" data-lienzo role="img" aria-label="${esc(marcar(t.aria))}">
+    <div class="escenario__svg escenario__svg--il" aria-hidden="true">${ilustracion(sim.id)}</div>
+    <div class="vistas" role="group" aria-label="${esc(t.vistas_titulo)}" data-solo3d hidden>${Object.entries(t.vistas).map(([k, l], i) => `<button type="button" data-vista="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
+    <div class="girar" role="group" aria-label="${esc(t.girar.titulo)}" data-solo3d hidden>${['izq', 'der', 'mas', 'menos'].map((k) => `<button type="button" data-girar="${k}" aria-label="${esc(t.girar[k])}" title="${esc(t.girar[k])}">${{ izq: '⟲', der: '⟳', mas: '+', menos: '−' }[k]}</button>`).join('')}</div>
+    <p class="escenario__cargando" data-cargando hidden>${esc(t.cargando)}</p>
+  </div>
+  <header class="sim__cab hud hud--cab">
+    <p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(marcar(t.eyebrow))}</p>
+    <h1>${esc(t.titulo)}</h1>
+    <p class="sim__linea">${inline(t.linea)}</p>
+  </header>
+  <aside class="hud hud--izq" data-hud="izq" aria-label="${esc(Hd.izq)}">${plegar('izq')}<div class="hud__cuerpo">${controles}</div></aside>
+  <aside class="hud hud--der" data-hud="der" aria-label="${esc(Hd.der)}">${plegar('der')}<div class="hud__cuerpo"><nav class="lista" aria-label="${esc(t.lista_titulo)}"><p class="lista__h">${esc(t.lista_titulo)}</p>${listaPiezas}<p class="lista__h">${esc(t.cables_titulo)}</p>${listaCables}</nav></div></aside>
+  <div class="hud hud--abajo" data-hud="abajo">
+    <div class="ficha" data-ficha aria-live="polite"><p>${inline(t.frases.inicio)}</p></div>
+    <p class="escenario__cap"><span class="escenario__toca" data-toca hidden>${esc(t.toca)}</span><span class="escenario__toca" data-toca-mouse hidden>${esc(t.toca_mouse)}</span></p>
+  </div>
+  <a class="simpant__bajar" href="#lista-completa">${esc(Hd.bajar)}</a>
+</section>
+<section class="seccion" id="lista-completa" aria-labelledby="lc-t">
+  <h2 id="lc-t">${esc(t.completa.titulo)}</h2>
+  <p>${inline(t.completa.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--piezas"><thead><tr><th>${esc(t.completa.pieza)}</th><th>${esc(t.completa.que)}</th><th>${esc(t.completa.fuente)}</th></tr></thead><tbody>${eq.piezas.map((p) => `<tr><td><b>${nombreP(p.id)}</b>${p.cuantas > 1 ? ` × ${p.cuantas}` : ''}</td><td>${inline(P[p.id].dato || P[p.id].que)}</td><td>${fuenteDe(p.hechos || []).map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</td></tr>`).join('')}</tbody></table></div>
+</section>
+<section class="seccion" aria-labelledby="cb-t">
+  <h2 id="cb-t">${esc(t.completa.cables_titulo)}</h2>
+  <p>${inline(t.completa.cables_intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--cables"><thead><tr><th>${esc(t.completa.cable)}</th><th>${esc(t.completa.de)}</th><th>${esc(t.completa.a)}</th><th>${esc(F.hilos)}</th></tr></thead><tbody>${eq.cables.map((c) => `<tr><td><b>${inline(C[c.id].nombre)}</b>${c.cuantos > 1 ? ` × ${c.cuantos}` : ''}</td><td>${nombreP(c.de.pieza)}</td><td>${nombreP(c.a.pieza)}</td><td class="hilos">${c.pines ? chipsHilos(c) : '—'}</td></tr>`).join('')}</tbody></table></div>
+</section>
+<section class="seccion" aria-labelledby="en2-t">
+  <h2 id="en2-t">${esc(E.titulo)}</h2>
+  <p>${inline(E.intro)}</p>
+  <div class="tabla-envoltura">${tablaE}</div>
+  <p>${inline(E.cierre)}</p>
+</section>
+<section class="seccion" aria-labelledby="sg-t"><h2 id="sg-t">${esc(t.sigue.titulo)}</h2><p>${inline(t.sigue.texto)}</p></section>
+</article>
+${pie(inline)}
+${globos(usados)}`;
+  if (errores.length) return { html: '', V };
+  const payload = { id: sim.id, equipo: { medidas: eq.medidas, piezas: eq.piezas, cables: eq.cables }, fichas, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
+  return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
+    datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
+}
+
 // ================================================================ la portada: una galería de simuladores
 function portada(vSim) {
   const usados = new Set();
@@ -387,21 +512,24 @@ ${globos(usados)}`;
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
-let vPrimero = null;
-for (const s of simuladores) { const { html, V } = paginaSimulador(s); pages[`/simuladores/${s.id}/`] = html; vPrimero ??= V; }
-pages['/'] = portada(vPrimero);
+let vPrimero = null, vEquipos = {};
+for (const s of simuladores) {
+  if (s.tipo === 'equipo') { const { html, V } = paginaEquipo(s); pages[`/simuladores/${s.id}/`] = html; vEquipos = { ...vEquipos, ...V }; continue; }
+  const { html, V } = paginaSimulador(s); pages[`/simuladores/${s.id}/`] = html; vPrimero ??= V;
+}
+pages['/'] = portada({ ...vEquipos, ...vPrimero });
 if (errores.length) fail('\n  ' + [...new Set(errores)].join('\n  '));
 for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), { recursive: true }); writeFileSync(join(OUT, path, 'index.html'), html); console.log(`[build] ${path}`); }
 
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'torre.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
 copyFileSync(join(ROOT, 'vendor', 'three', THREE.archivo), join(OUT, 'vendor', 'three', THREE.archivo));
 if (createHash('sha256').update(readFileSync(join(ROOT, 'vendor', 'three', THREE.archivo))).digest('hex') !== THREE.sha256) fail(`vendor/three/${THREE.archivo} no coincide con el sha256 de version.json`);
-if (!leer('site', 'escena.js').includes(`./vendor/three/${THREE.archivo}`)) fail(`site/escena.js no importa ./vendor/three/${THREE.archivo}`);
+for (const f of ['escena.js', 'torre.js']) if (!leer('site', f).includes(`./vendor/three/${THREE.archivo}`)) fail(`site/${f} no importa ./vendor/three/${THREE.archivo}`);
 copyFileSync(join(ROOT, 'vendor', 'ronda', 'diagram.js'), join(OUT, 'diagram.js'));
 copyFileSync(join(ROOT, 'vendor', 'trueml', 'piezas.js'), join(OUT, 'piezas.js'));
 mkdirSync(join(OUT, 'motor'), { recursive: true });
@@ -415,13 +543,13 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/torre.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'torre.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
-writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
+writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${URL_SITIO}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 if (avisos.length) console.log(`[build] avisos:\n  ${avisos.join('\n  ')}`);

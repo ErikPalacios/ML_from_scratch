@@ -10,6 +10,9 @@
 //      globito de un proceso abre, preguntar da el mismo TTFT, el mouse acerca y gira (doble clic vuelve), la cámara
 //      lenta pone 1 conversación a ×0.1 con su señal con nombre, y están las tarjetas de las GPUs; sin errores;
 //   6. sin JavaScript la página trae el SVG del flujo, las cuentas y la tabla del p95;
+//   6b. la torre de dos GPUs: en 3D dibuja sus 16 cables hilo por hilo, cambia de vista, pone las tapas, despieza
+//      y elegir una pieza o un cable (desde la lista o tocándolo en la escena) abre su ficha; sin WebGL se queda la
+//      ilustración con las listas; sin JavaScript trae las tablas de piezas, cables y energía;
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
@@ -24,7 +27,8 @@ if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/:
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
 const RETO = '/simuladores/hazle-una-pregunta/';
-const PAGES = ['/', RETO];
+const TORRE = '/simuladores/la-torre/';
+const PAGES = ['/', RETO, TORRE];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
@@ -170,6 +174,54 @@ const ESCENA = `(async () => {
 
 const SINJS = `(() => { const svg = document.querySelector('[data-flujo-svg] svg'); return JSON.stringify({ ok: !!svg && svg.querySelectorAll('.dg-node').length === 5 && !!svg.querySelector('.fv') && document.querySelectorAll('#tanda td').length === 12 && document.querySelectorAll('#cuentas tr').length >= 6, nodos: svg ? svg.querySelectorAll('.dg-node').length : 0, tanda: document.querySelectorAll('#tanda td').length }); })()`;
 
+
+const TORRE_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d;
+  if (!T) return { ok: false, error: window.__torre3dError || 'sin escena' };
+  const m0 = T.muestra();
+  if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+  if (m0.cables.length !== 16) errs.push('cables: ' + m0.cables.length);
+  if (m0.hilos < 100) errs.push('hilos: ' + m0.hilos);
+  for (const v of ['frente', 'atras', 'madre', 'gpus', 'bandeja', 'abierta']) { document.querySelector('[data-vista="' + v + '"]').click(); await wait(850); if (T.vistaActual !== v) errs.push('vista ' + v); }
+  // elegir desde la lista: la ficha cambia, el botón queda marcado y lo demás se vuelve transparente
+  const b = document.querySelector('[data-elegir="cable:gpu1_12v"]'); b.click(); await wait(900);
+  const ficha = document.querySelector('[data-ficha]').textContent;
+  if (!/12V-2x6/.test(ficha) || b.getAttribute('aria-pressed') !== 'true') errs.push('ficha del cable');
+  if (!document.querySelectorAll('[data-ficha] .hilo').length) errs.push('sin hilos en la ficha');
+  // de la ficha del cable a la de su GPU
+  const ir = document.querySelector('[data-ficha] [data-ir="pieza:gpu1"]'); if (ir) { ir.click(); await wait(900); } else errs.push('sin botón a la GPU');
+  if (!/GPU 1/.test(document.querySelector('[data-ficha]').textContent)) errs.push('ficha de la GPU');
+  // tocar la escena: el centro de la tarjeta madre (desde la vista de la tarjeta)
+  document.querySelector('[data-ficha] [data-soltar]').click(); await wait(200);
+  document.querySelector('[data-vista="madre"]').click(); await wait(900);
+  const c = document.querySelector('canvas.escena3d'), r = c.getBoundingClientRect();
+  const p = T.enPantallaDe({ tipo: 'pieza', id: 'disipador' });
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'mouse', pointerId: 1, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(300);
+    if (!/[Dd]isipador|CPU|Noctua/.test(document.querySelector('[data-ficha]').textContent)) errs.push('tocar la escena: ' + document.querySelector('[data-ficha] .ficha__t')?.textContent);
+  } else errs.push('el disipador no se ve en la vista de la tarjeta');
+  // tapas puestas y despiece completo: sigue dibujando
+  document.querySelector('[data-tapas="puestas"]').click();
+  const rg = document.querySelector('[data-control="despiece"]'); rg.value = '1'; rg.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(1200);
+  const m1 = T.muestra();
+  if (m1.pintados < 0.03) errs.push('despiezada no pinta');
+  document.querySelector('[data-tapas="quitadas"]').click(); rg.value = '0'; rg.dispatchEvent(new Event('input', { bubbles: true }));
+  return { ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos };
+})()`;
+const TORRE_2D = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(400);
+  const il = document.querySelector('.escenario__svg--il svg');
+  const visible = il && il.getBoundingClientRect().height > 50;
+  const b = document.querySelector('[data-elegir="pieza:fuente"]'); b.click(); await wait(100);
+  const ficha = /fuente/i.test(document.querySelector('[data-ficha]').textContent);
+  return { ok: !!visible && ficha && !window.__torre3d && !!window.__torre3dError, visible: !!visible, ficha, error: window.__torre3dError || null };
+})()`;
 const SW = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const reg = await Promise.race([navigator.serviceWorker.ready, wait(10000).then(() => null)]);
@@ -241,6 +293,17 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const v = await run(['--url', BASE + RETO, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `simulador-3d-${label.replace(' ', '-')}.png`)] : [])], ESCENA);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${RETO.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-3d-${label.replace(' ', '-')}.png`)] : [])], TORRE_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} escena 3D ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+{
+  const v = await run(['--url', BASE + TORRE, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
+  console.log(`${marca(v && v.ok)} ${TORRE.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
+  const html = readFileSync(join(DIST, TORRE.slice(1), 'index.html'), 'utf8');
+  const ok = (html.match(/data-elegir="pieza:/g) || []).length >= 14 && (html.match(/data-elegir="cable:/g) || []).length === 16 && /tabla--piezas/.test(html) && /tabla--cables/.test(html) && /tabla--energia/.test(html) && /class="il"/.test(html);
+  console.log(`${marca(ok)} ${TORRE.padEnd(28)} sin JS      la ilustración, 14 piezas y 16 cables en las listas y las tablas de piezas, cables y energía en el HTML`);
+}
 {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
@@ -249,7 +312,7 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   console.log(`${marca(ok)} ${RETO.padEnd(28)} sin JS      SVG del flujo con 5 piezas, la capa de réplicas y la tabla del p95 (12 celdas) en el HTML`);
 }
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 server.close();
 console.log(bad ? `\n✗ ${bad} problema(s)` : '\n✓ todo bien');

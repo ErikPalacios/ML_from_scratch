@@ -1,0 +1,8 @@
+{
+  "nota": "Simulador 3, gratis: la torre de dos GPUs (el escalón «workstation» de la escalera), en 3D a detalle. No usa el motor de tiempos: es un equipo para recorrer pieza por pieza y cable por cable. Las piezas, medidas, conexiones y la fuente de cada cifra están en content/equipos/torre.json; los textos, en content/textos/<idioma>.json bajo simuladores.la-torre. La fase B la vuelve armable (poner cada pieza y cada cable en orden, con sus fallas, y encenderla).",
+  "id": "la-torre",
+  "num": 3,
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "torre"
+}

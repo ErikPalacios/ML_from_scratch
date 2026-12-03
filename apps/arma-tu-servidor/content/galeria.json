@@ -3,6 +3,7 @@
   "orden": [
     { "id": "jetson", "hecho": false },
     { "id": "hazle-una-pregunta", "hecho": true },
+    { "id": "la-torre", "hecho": true },
     { "id": "enchufalo", "hecho": false },
     { "id": "servidor-despacho", "hecho": false },
     { "id": "el-cuarto", "hecho": false }

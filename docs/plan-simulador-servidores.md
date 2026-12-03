@@ -225,6 +225,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 |---|---|---|
 | 1 ✓ | Motor con reloj, `esperados.json`, flujo vivo, la pantalla y el simulador **«Hazle una pregunta»**: prompt de 6,000 tokens, 2.38 s con el servidor vacío, de 1 a 8 conversaciones, reparto del balanceador. Sin three.js. | El motor pasa los valores esperados y el simulador ya vale solo en 2D. **Hecha y publicada el 2026-12-02** en armaservidor.trueml.app (ver «Fase 1: lo que quedó») |
 | 1b ✓ | **Rediseño** que pidió el usuario al ver la fase 1: «retos» pasan a ser **simuladores** (con los retos opcionales y plegados dentro), la portada como galería con una ilustración por tarjeta y poco texto, y la escena 3D de «Hazle una pregunta» con three.js empaquetado (adelanta el 3D de la fase 2). La Jetson pasa a ser el simulador 1, «próximamente». | **Hecha y publicada el 2026-12-02** (ver «Rediseño: lo que quedó») |
+| 1d ✓ | **«La torre de dos GPUs»** (pedido del usuario el 2026-12-02, antes de los demás): una workstation real en 3D a detalle, el escalón 3 de la escalera, para recorrer. Fase A de dos: la B la vuelve armable. Después, lo mismo con el servidor de rack. | **Hecha el 2026-12-02** (ver «La torre: lo que quedó») |
 | 1c (sigue) | El simulador 1, **«Tu primera IA en una Jetson»**: la Jetson Orin Nano Super en 3D sobre la mesa, cargar un modelo chico (3B, 8B, 9B en INT4) y verlo escribir a la velocidad medida por NVIDIA; con su microSD contra NVMe y «8 GB no son 8 GB» como retos. Primero sus datos, con fuente y fecha, revisados en la web (los **[web]** de §3). | El simulador 1 en vivo, primero en la galería |
 | 2 | Banco 3D con el simulador **«Enchúfalo»**: 127 o 220 V, circuitos A y B, carga en reposo, oficina o pico; fallas del contacto de pared y de la redundancia de mentira. Prueba en celular. | La decisión de seguir, con los criterios de abajo |
 | 3 | El servidor del despacho completo | Sus simuladores en vivo (todavía gratis) |
@@ -313,6 +314,18 @@ Lo pidió el usuario al ver la fase 1: «es un montón de texto en la portada»,
 **Tercera ronda** (mismo día): **el simulador a pantalla completa**. En pantallas anchas la escena llena la pantalla (sin ventana) y encima flotan, como paneles de vidrio, la cabecera y los controles con las lecturas a la izquierda, las GPUs con tu monitor a la derecha y la frase con los procesos abajo; cada panel lateral se pliega. La cámara encuadra la escena en el hueco libre entre los paneles (`setViewOffset`) y se vuelve a encuadrar al plegarlos. Al bajar aparece lo demás (retos, cuentas, el p95). En el celular todo va en columna debajo de la escena. El rack ya no atraviesa el suelo: es un rack bajo, con el servidor al ras del piso elevado y el balanceador encima.
 
 **Lo que no se hizo:** el simulador de la Jetson queda «próximamente», primero en la galería, y es la fase siguiente (1c), en una sesión nueva: esta ya llevaba el contexto grande y la regla es que cada fase quepa en una ventana de 5 horas.
+
+### La torre: lo que quedó (2026-12-02)
+
+El usuario pidió, antes de seguir con la Jetson, «un simulador de un servidor donde venga el gabinete y todas las partes que necesita, incluyendo dos GPUs, en 3D a detalle, con conexiones realistas», primero la torre y luego el rack. Quedó como el **simulador 3** de la galería (`/simuladores/la-torre/`):
+
+- **Las piezas**, todas reales y con fuente (revisadas en la web el 2026-12-02, en `content/equipos/torre.json`): 2 RTX PRO 6000 Blackwell Max-Q (96 GB, 300 W, turbina, un 12V-2x6 en la punta según la guía de NVIDIA), Threadripper PRO 9975WX, ASUS Pro WS WRX90E-SAGE SE (EEB), 8 × 64 GB RDIMM DDR5-6400, Samsung 9100 PRO, Noctua NH-U14S TR5-SP6, Fractal Define 7 XL y Seasonic PRIME TX-1600 (ATX 3.1, entrada C19). Las GPUs van en las ranuras 1 y 5 (dos ranuras de aire entre ellas); es razonamiento propio sobre la tabla de ASUS y lo dice la ficha.
+- **Las conexiones**: 16 cables hilo por hilo con su pinout (ATX de 24, 2 EPS, los 2 PCIE_8P_PWR que el manual exige con 2 GPUs, 2 × 12V-2x6, ventiladores de 4 pines, panel frontal, USB, audio, corriente C19 y las dos redes). Los de energía salen de la fuente, pasan por detrás de la bandeja y salen por los ojales; los de la GPU bajan por el recorte de la cubierta.
+- **La escena**: vistas (abierta, frente, atrás, tarjeta madre, GPUs, por detrás), tapas, cables, despiece (cada pieza sale por donde se instala), elegir tocando o desde la lista (lo demás se vuelve transparente; los hilos del cable elegido toman el color de su función), y el presupuesto de energía. Sin WebGL queda la ilustración con las listas; sin JavaScript, las tablas.
+- three.js se reempaquetó (`three-0.170.0-2.min.js`, con `cache` propio en `version.json` para que el service worker no sirva el paquete viejo).
+- **Aproximado y dicho:** la posición de cada conector en la tarjeta madre (sobre la foto de ASUS; el manual no da cotas) y los watts de RAM, tarjeta, disco y ventiladores.
+
+**Sigue:** afinarla con lo que diga el usuario; luego la fase B (armarla: piezas y cables en orden, con fallas como un EPS en un PCIe o un 12V-2x6 a medio entrar, y encenderla) y después el servidor de rack.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

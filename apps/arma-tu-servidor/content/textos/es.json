@@ -377,6 +377,311 @@
         "dojo": "La estación «vLLM» del Dojo: levantar el servidor de verdad (o el vLLM del Dojo en tu computadora) y medir su TTFT.",
         "sensei": "En Sensei, «Balanceadores, proxies y gateways»: los repartos, explicados desde cero."
       }
+    },
+    "la-torre": {
+      "titulo": "La torre de dos GPUs",
+      "eyebrow": "Simulador 3 · Una workstation de IA por dentro",
+      "linea": "Cada pieza y cada cable de una [[workstation|workstation]] de IA con dos GPUs, en su lugar y con sus conexiones reales.",
+      "resumen": "Una workstation de IA real en 3D: gabinete, tarjeta madre, CPU, 512 GB de RAM, dos GPUs, fuente y cada cable hilo por hilo, con la fuente de cada dato.",
+      "aria": "Una torre abierta en 3D: la tarjeta madre con su CPU y su RAM, dos GPUs, la fuente abajo y todos los cables.",
+      "cargando": "Armando la torre en 3D…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Ver",
+        "der": "Piezas y cables",
+        "bajar": "Ver la lista completa ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "abierta": "Abierta",
+        "frente": "Frente",
+        "atras": "Atrás",
+        "madre": "Tarjeta madre",
+        "gpus": "GPUs",
+        "bandeja": "Por detrás"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verla",
+        "tapas": "Tapas de los lados",
+        "tapas_quitadas": "Quitadas",
+        "tapas_puestas": "Puestas",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se instala. Al despiezar, los cables se desconectan."
+      },
+      "grupos": {
+        "caja": "El gabinete",
+        "computo": "Procesador y memoria",
+        "gpus": "Las GPUs",
+        "datos": "El disco",
+        "red": "Red y puertos",
+        "energia": "La energía",
+        "aire": "El aire"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "piezas": {
+        "gabinete": {
+          "nombre": "El gabinete",
+          "corto": "Gabinete",
+          "que": "La caja de acero que lo sostiene todo: la tarjeta madre se atornilla a una pared interior (la *bandeja*) y los cables viajan por detrás de ella, en un hueco de pocos centímetros, para no estorbarle al aire.",
+          "dato": "{gabinete_modelo}: {gabinete_tam}, {gabinete_ranuras} ranuras de expansión atrás.",
+          "ojo": "Dos GPUs de dos ranuras con aire entre ellas piden un gabinete grande y una tarjeta madre de formato EEB: no caben en una torre común."
+        },
+        "panel": {
+          "nombre": "El panel de arriba",
+          "corto": "Botones y puertos",
+          "que": "Los botones de encendido y de reinicio, y los USB y el audio del frente. No hacen nada solos: cada uno tiene un cable que baja por dentro hasta su conector en la tarjeta madre.",
+          "dato": "{gabinete_io}."
+        },
+        "madre": {
+          "nombre": "La tarjeta madre",
+          "corto": "Tarjeta madre",
+          "que": "La placa que conecta todo: el CPU va al centro, la RAM a sus lados y las GPUs en sus ranuras de abajo. Por sus pistas de cobre viajan los datos, y por sus conectores entra la energía de la fuente.",
+          "dato": "{madre_modelo}, formato {madre_tam}. {madre_ranuras}.",
+          "ojo": "Con dos GPUs, {madre_8p}: son energía extra para las ranuras."
+        },
+        "cpu": {
+          "nombre": "El CPU",
+          "corto": "CPU",
+          "que": "El procesador: recibe las preguntas por la red, prepara el trabajo y se lo pasa a las GPUs. Aquí importa menos su velocidad que sus *carriles*: cada GPU necesita 16 carriles [[pcie|PCIe]] para hablar con él sin hacer fila.",
+          "dato": "{cpu_modelo}: {cpu_nucleos}, {cpu_w}, {cpu_carriles} carriles PCIe 5.0 y {cpu_canales}.",
+          "ojo": "Un CPU de escritorio solo tiene 24 carriles: con dos GPUs, cada una se queda con 8. Por eso esta torre usa un Threadripper PRO."
+        },
+        "disipador": {
+          "nombre": "El disipador del CPU",
+          "corto": "Disipador",
+          "que": "Una base de cobre pegada al CPU, seis tubos de calor que suben y una torre de aletas de aluminio. Los dos ventiladores empujan aire del frente hacia atrás entre las aletas.",
+          "dato": "{disipador_modelo}: {disipador_tam}. {disipador_ventiladores}.",
+          "ojo": "Entre el CPU y la base va pasta térmica: sin ella, el CPU se calienta y baja su velocidad en segundos."
+        },
+        "ram": {
+          "nombre": "La RAM",
+          "corto": "RAM",
+          "que": "La memoria de trabajo del CPU: ocho módulos, uno en cada canal, cuatro arriba y cuatro abajo del socket. Cada canal es un camino propio; con los ocho llenos, el CPU lee de los ocho a la vez.",
+          "dato": "8 × {ram_gb} ({ram_modelo}) = {ram_total}.",
+          "ojo": "RDIMM con ECC: módulos de servidor que corrigen errores. Los de una PC común no entran en esta tarjeta."
+        },
+        "gpu1": {
+          "nombre": "GPU 1 (ranura 1)",
+          "corto": "GPU 1",
+          "que": "Donde vive el modelo: sus {gpu_vram} guardan los pesos y la [[kv-cache|KV cache]], y su memoria se lee a {gpu_bw}. Va en la ranura 1, la más cercana al CPU.",
+          "dato": "{gpu_modelo}: {gpu_tam}, {gpu_w}. {gpu_enfriado}.",
+          "ojo": "{gpu_nvlink}. Para repartir un modelo grande entre las dos ([[tensor-parallel]]), todo pasa por la tarjeta madre."
+        },
+        "gpu2": {
+          "nombre": "GPU 2 (ranura 5)",
+          "corto": "GPU 2",
+          "que": "La segunda GPU, en la ranura 5: deja dos ranuras de aire debajo de la primera. Su turbina toma aire por abajo, cerca de la punta, y lo saca caliente por la placa de atrás, fuera del gabinete.",
+          "dato": "{gpu_conector}; {gpu_salidas}; {gpu_precio}.",
+          "ojo": "Las tarjetas de turbina se pueden poner juntas porque no le soplan el aire caliente a la de al lado. Las de ventiladores abiertos sí."
+        },
+        "disco": {
+          "nombre": "El disco NVMe",
+          "corto": "Disco NVMe",
+          "que": "Un disco del tamaño de un chicle, atornillado en una ranura M.2 debajo del disipador grande. De aquí se cargan los pesos del modelo a las GPUs cada vez que arranca.",
+          "dato": "{disco_modelo}, {disco_lectura} de lectura. {madre_m2}."
+        },
+        "bmc": {
+          "nombre": "El BMC",
+          "corto": "BMC",
+          "que": "Una computadora chiquita dentro de la tarjeta madre, con su propio puerto de red. Deja prender, apagar y ver la pantalla del servidor desde otra máquina, aunque el sistema esté colgado. Ver [[bmc]].",
+          "dato": "{madre_bmc}."
+        },
+        "io": {
+          "nombre": "Los puertos de atrás",
+          "corto": "Puertos de atrás",
+          "que": "Lo que sale por la trasera: USB, video del BMC y tres puertos de red. Los dos de 10 Gb llevan las preguntas; el de 1 Gb es solo para administrar el equipo.",
+          "dato": "{madre_red}."
+        },
+        "fuente": {
+          "nombre": "La fuente",
+          "corto": "Fuente",
+          "que": "Convierte la corriente de la pared en los voltajes que usan las piezas: 12 V para las GPUs y el CPU, 5 y 3.3 V para lo demás. Es modular: cada cable se conecta solo si se usa.",
+          "dato": "{fuente_modelo}: {fuente_w}, {fuente_tam}. Trae {fuente_cables}. Entrada {fuente_entrada}.",
+          "ojo": "Toma aire por el filtro del piso: la torre no se pone sobre una alfombra."
+        },
+        "contacto": {
+          "nombre": "El contacto de la pared",
+          "corto": "Contacto",
+          "que": "Donde empieza todo: un contacto de 127 V. La fuente pide de la pared un poco más de lo que entrega, porque una parte se pierde en calor.",
+          "dato": "{circuito}.",
+          "ojo": "Con todo a fondo, esta torre pide unos {suma_w} W de la fuente: cabe en un circuito de 15 A si está sola en él. Ver [[circuito-dedicado]]."
+        },
+        "ventiladores": {
+          "nombre": "Los ventiladores del gabinete",
+          "corto": "Ventiladores",
+          "que": "Dos al frente meten aire frío y uno atrás saca el caliente. El aire cruza el gabinete en una sola dirección: del frente hacia atrás, como el disipador del CPU y las turbinas de las GPUs.",
+          "dato": "{gabinete_ventiladores}."
+        }
+      },
+      "cables": {
+        "atx24": {
+          "nombre": "El ATX de 24 pines",
+          "corto": "ATX 24 pines",
+          "que": "El cable principal de la tarjeta madre. Además de energía (12, 5 y 3.3 V) lleva dos señales: PS_ON, que la tarjeta pone a tierra para prender la fuente, y PWR_OK, con la que la fuente avisa que sus voltajes ya están estables.",
+          "ojo": "El 5 V de espera (morado) siempre está vivo, aun apagada: por eso el botón funciona y el BMC responde con la torre apagada."
+        },
+        "eps1": {
+          "nombre": "EPS de 8 pines (CPU 1)",
+          "corto": "EPS CPU 1",
+          "que": "Energía de 12 V para los reguladores del CPU: cuatro hilos de 12 V y cuatro de tierra. Esta tarjeta pide dos, porque el CPU puede jalar {cpu_w}.",
+          "ojo": "Se parece al PCIe de 8 pines, pero no son iguales: {conector_eps_pcie}. Forzarlo puede quemar algo."
+        },
+        "eps2": {
+          "nombre": "EPS de 8 pines (CPU 2)",
+          "corto": "EPS CPU 2",
+          "que": "El segundo EPS del CPU. Con uno solo la tarjeta arranca, pero con el CPU a fondo cada hilo carga el doble.",
+          "ojo": "Entra por el recorte de arriba de la bandeja: si el cable no alcanza, se compra una extensión, no se deja sin conectar."
+        },
+        "pcie8a": {
+          "nombre": "PCIe de 8 pines de la tarjeta (1)",
+          "corto": "PCIe 8 pines (1)",
+          "que": "Energía extra para las ranuras PCIe: cada ranura puede darle a su tarjeta hasta 75 W, y con dos GPUs la tarjeta madre la pide aquí y no solo del ATX de 24.",
+          "ojo": "{madre_8p}."
+        },
+        "pcie8b": {
+          "nombre": "PCIe de 8 pines de la tarjeta (2)",
+          "corto": "PCIe 8 pines (2)",
+          "que": "El segundo conector de energía para las ranuras. Los otros dos PCIe de 8 pines de la tarjeta, junto a los EPS, solo se usan con dos fuentes y se quedan vacíos.",
+          "ojo": "El manual pide una fuente de un solo riel de 12 V para usar estos conectores; la de esta torre lo es."
+        },
+        "gpu1_12v": {
+          "nombre": "12V-2x6 de la GPU 1",
+          "corto": "12V-2x6 GPU 1",
+          "que": "Un solo cable lleva toda la energía de la GPU: seis hilos de 12 V, seis de tierra y cuatro de aviso. Con los de aviso, la GPU sabe cuánto le puede pedir a la fuente.",
+          "ojo": "{conector_12v2x6}. Que entre hasta el fondo y sin doblarlo junto al conector."
+        },
+        "gpu2_12v": {
+          "nombre": "12V-2x6 de la GPU 2",
+          "corto": "12V-2x6 GPU 2",
+          "que": "El mismo cable para la segunda GPU, en su propio enchufe de la fuente. Nunca se reparte un cable entre dos tarjetas.",
+          "ojo": "Baja por el recorte de la cubierta, junto a la punta de la tarjeta: es el camino más corto y el que menos dobla el cable."
+        },
+        "cpu_fan": {
+          "nombre": "Ventiladores del disipador",
+          "corto": "CPU_FAN",
+          "que": "Los dos ventiladores del disipador se unen con un cable en Y y van a un solo conector: CPU_FAN. Cuatro hilos: tierra, 12 V, el que cuenta vueltas y el de velocidad.",
+          "ojo": "Si no está conectado, la tarjeta avisa al arrancar: es lo que vigila que el CPU no se queme."
+        },
+        "cha_fan": {
+          "nombre": "Ventiladores del gabinete",
+          "corto": "CHA_FAN",
+          "que": "Cada ventilador del gabinete a su conector CHA_FAN de la tarjeta, que los acelera cuando sube la temperatura. {conector_ventilador}.",
+          "ojo": "Sin la señal de velocidad, un ventilador PWM gira a todo lo que da: no se descompone, solo hace ruido."
+        },
+        "f_panel": {
+          "nombre": "Botones y luces del frente",
+          "corto": "Panel frontal",
+          "que": "Cuatro pares de hilos delgados: el botón de encendido, el de reinicio, la luz de encendido y la del disco. El botón no corta la corriente: solo le avisa a la tarjeta, que pone PS_ON a tierra.",
+          "ojo": "En las luces importa cuál es el + y cuál el −; en los botones da igual."
+        },
+        "usb3": {
+          "nombre": "USB del frente",
+          "corto": "USB 5 Gb/s",
+          "que": "Un cable grueso de 19 hilos que lleva los dos USB azules del frente a su conector en la orilla de la tarjeta."
+        },
+        "usbc": {
+          "nombre": "USB-C del frente",
+          "corto": "USB-C",
+          "que": "El USB-C de 20 Gb/s del frente, con su conector pequeño de seguro."
+        },
+        "audio": {
+          "nombre": "Audio del frente",
+          "corto": "Audio",
+          "que": "Las entradas de audífonos y micrófono del frente, a su conector en la orilla de abajo."
+        },
+        "red10g": {
+          "nombre": "La red de 10 Gb",
+          "corto": "Red 10 Gb",
+          "que": "Por aquí llegan las preguntas y salen las respuestas. Un modelo genera texto muy despacio comparado con 10 Gb/s, así que la red casi nunca es el cuello de botella; sí lo es al copiar modelos de cientos de GB."
+        },
+        "red_bmc": {
+          "nombre": "La red del BMC",
+          "corto": "Red del BMC",
+          "que": "Un cable aparte, a una red de administración: si la red de trabajo falla, todavía se puede entrar al equipo por aquí."
+        },
+        "corriente": {
+          "nombre": "El cable de corriente",
+          "corto": "Corriente",
+          "que": "De la pared a la fuente. La fuente usa una entrada C19, más gruesa que la de una PC común, porque a 127 V puede pedir más de 10 A.",
+          "ojo": "No se conecta a un multicontacto barato ni a una extensión delgada: un cable delgado se calienta con esa corriente."
+        }
+      },
+      "hilos": {
+        "v12": "12 V",
+        "gnd": "tierra",
+        "v5": "5 V",
+        "v33": "3.3 V",
+        "v5sb": "5 V de espera",
+        "pson": "PS_ON (prender)",
+        "pwrok": "PWR_OK (listo)",
+        "n12": "−12 V",
+        "nc": "sin hilo",
+        "sen": "aviso",
+        "dat": "datos",
+        "tach": "cuenta vueltas",
+        "pwm": "velocidad (PWM)",
+        "sw": "botón",
+        "led": "luz"
+      },
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Con todo a fondo: unos **{suma_w} W** de una fuente de {fuente_w}, con {margen_pct} % de margen.",
+        "intro": "La suma de lo que pide cada pieza con todo a fondo. Las GPUs y el CPU son las cifras oficiales; lo demás es estimado y lo dice.",
+        "cierre": "El margen no sobra: las GPUs pueden pedir picos de energía de milisegundos muy por encima de su promedio, y las fuentes ATX 3.1 están hechas para aguantarlos. La regla práctica es usar del 60 al 75 % de la fuente en carga sostenida. De la pared se jala un poco más ({suma_w} W entre la eficiencia de la fuente), y con {circuito} hay lugar, si la torre está sola en su circuito.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma con todo a fondo",
+        "notas": {
+          "estimado": "(estimado)"
+        },
+        "filas": {
+          "gpus": "Las dos GPUs",
+          "cpu": "El CPU",
+          "ram": "La RAM (8 módulos)",
+          "madre": "Tarjeta madre, BMC y red",
+          "disco": "El disco NVMe",
+          "ventiladores": "5 ventiladores (3 del gabinete y 2 del disipador)"
+        }
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Quita las tapas para ver por dentro, mira «Por detrás» para ver cómo van los cables detrás de la bandeja, o despiézala para ver qué va debajo de qué."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "La lista de lo que lleva esta torre, con la fuente de cada dato (revisadas el 2026-12-02). Es un ejemplo para aprender, no una recomendación de compra.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada cable, de dónde a dónde va y qué lleva cada hilo. Los conectores de la tarjeta madre están donde los muestra la foto de ASUS; el manual no da sus medidas exactas.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Después vas a poder **armarla tú**: poner cada pieza y cada cable en orden, ver qué pasa si te equivocas (un EPS donde va un PCIe, un 12V-2x6 a medio entrar, la RAM en los canales equivocados) y encenderla. Y luego el servidor de rack, con las mismas piezas en 4U."
+      }
     }
   }
 }
