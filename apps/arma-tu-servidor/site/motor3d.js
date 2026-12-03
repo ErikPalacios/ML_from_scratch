@@ -483,7 +483,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (arrastre) {
       const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
       if (!arrastre.movio && Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) < 5) return;
-      arrastre.movio = true; arrastre.x = ev.clientX; arrastre.y = ev.clientY; tween = null;
+      arrastre.movio = true; arrastre.x = ev.clientX; arrastre.y = ev.clientY; ultimoArrastre = performance.now(); tween = null;
       if (arrastre.mover || ev.shiftKey) desplazar(dx, dy); else girar(dx, dy);
       canvas.classList.add('is-arrastra');
       etqHover.hidden = true;
@@ -504,9 +504,12 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   canvas.addEventListener('lostpointercapture', soltar);
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
   canvas.addEventListener('wheel', (ev) => { ev.preventDefault(); tween = null; acercar(Math.exp(ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015))); }, { passive: false });
-  canvas.addEventListener('dblclick', () => ponerVista(cfg.vistaInicial));
+  // girar con dos arrastres seguidos (arrastras, sueltas, vuelves a arrastrar) el navegador lo cuenta como doble clic:
+  // la cámara saltaba a la vista inicial a media vuelta. Solo cuenta el doble clic si no se acaba de arrastrar.
+  let ultimoArrastre = -1e9;
+  canvas.addEventListener('dblclick', () => { if (performance.now() - ultimoArrastre < 900) return; ponerVista(cfg.vistaInicial); });
   canvas.addEventListener('pointerup', (ev) => {
-    if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > 8) return;
+    if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > 8 || (arrastre && arrastre.movio)) return;   // un arrastre que regresa cerca de donde empezó no es un toque
     const t = tocado(ev);
     if (arm) { if (t && t.s.tipo === 'armar' && alTocar) alTocar(t.s); return; }
     if (!t) { if (sel && alTocar) alTocar(null); return; }

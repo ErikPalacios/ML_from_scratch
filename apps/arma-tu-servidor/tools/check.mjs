@@ -151,8 +151,12 @@ const ESCENA = `(async () => {
   const pe = (t, x, y) => cv2.dispatchEvent(new PointerEvent(t, { pointerType: 'mouse', pointerId: 1, button: 0, clientX: x, clientY: y, bubbles: true }));
   pe('pointerdown', cx, cy); for (let i = 1; i <= 8; i++) { pe('pointermove', cx - i * 10, cy); await wait(16); } pe('pointerup', cx - 80, cy); await wait(80);
   const p2 = E.camaraPos;
+  // un doble clic justo después de arrastrar no cuenta (dos arrastres seguidos el navegador los toma por doble clic)
+  cv2.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(100);
+  const sigue = E.camaraPos.join() === p2.join();
+  await wait(900);
   cv2.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(1000);
-  const raton = p1.join() !== p0.join() && p2.join() !== p1.join() && E.camaraPos.join() === p0.join();
+  const raton = p1.join() !== p0.join() && p2.join() !== p1.join() && sigue && E.camaraPos.join() === p0.join();
   // el caso «una pregunta»: 1 conversación, cámara lenta con su velocidad regulable y su paquete con nombre viajando
   q('[data-caso="una"]').click(); await wait(1200);
   const lenta = q('[data-out="conversaciones"]').textContent === '1' && !q('[data-lenta]').hidden && q('[data-out="lenta"]').textContent === '×0.1'
