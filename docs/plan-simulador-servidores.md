@@ -771,6 +771,8 @@ La sesión que coordina las fases arrancó la fase 7. Quedaron **dos simuladores
 
 ### Revisión final de hechos: lo que quedó (2026-12-03)
 
+Publicada en main 8d122bc, BUILD `31d884b75801` verificado en vivo. `prueba.mjs` 280 de 280; `check.mjs` completo: todo bien salvo cuatro fallas de una sola prueba («El cuarto» buscaba «la BMC»; ahora el texto dice «el»), que se corrigió y pasó con `--solo cuarto`.
+
 Fase 8A: la revisión final de toda la app, antes del inglés (8B). Nueve revisores en paralelo: cinco compararon cada hecho con lo que dice hoy su fuente (≈ 700 hechos, por archivo o tema) y cuatro leyeron todos los textos de `es.json` contra sus páginas ya construidas. Cada hecho corregido lleva `"revisado": "2026-12-03"` y una frase «Revisión final (2026-12-03)» en su nota; cada archivo con hechos dice en `revisado` cuándo se revisó.
 
 **Hechos con el valor corregido**
