@@ -140,7 +140,9 @@
    "id": "kit_dp",
    "dato": "Video",
    "valor": "1 DisplayPort 1.2 (+MST), la única salida de video",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md",
+   "nota": "Revisión final (2026-12-03): la guía del kit solo dice que es la única salida de video; «1x DisplayPort 1.2 (+MST)» está en la tabla de NVIDIA.",
+   "revisado": "2026-12-03"
   },
   {
    "id": "kit_gpio",
@@ -153,6 +155,14 @@
    "dato": "Entrada de corriente",
    "valor": "conector DC de 5.5 × 2.5 mm, con una fuente de 19 V en la caja",
    "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "kit_v",
+   "dato": "El voltaje de la fuente del kit",
+   "valor": "19",
+   "unidad": "V",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html",
+   "revisado": "2026-12-03"
   },
   {
    "id": "kit_camara",
@@ -281,7 +291,9 @@
    "id": "agx_disco",
    "dato": "Almacenamiento",
    "valor": "64 GB eMMC, microSD y un M.2 Key-M PCIe 4.0 x4",
-   "fuente": "https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/hardware_layout.html"
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin.md",
+   "nota": "Revisión final (2026-12-03): la guía del kit no da el tamaño del eMMC ni los carriles; la tabla de NVIDIA dice «64GB eMMC 5.1» y «M.2 Key M slot with x4 PCIe Gen4».",
+   "revisado": "2026-12-03"
   },
   {
    "id": "agx_tamano",
@@ -780,8 +792,9 @@
   {
    "id": "exo_rapido",
    "dato": "Cuándo exo va más rápido con más equipos",
-   "valor": "con paralelismo de tensores sobre RDMA (Mac con Thunderbolt 5): hasta 1.8× con 2 y 3.2× con 4",
-   "fuente": "https://github.com/exo-explore/exo"
+   "valor": "con tensor parallel sobre RDMA (Mac con Thunderbolt 5): hasta 1.8× con 2 y 3.2× con 4",
+   "fuente": "https://github.com/exo-explore/exo",
+   "revisado": "2026-12-03"
   },
   {
    "id": "pipeline_fila",
@@ -791,9 +804,18 @@
   },
   {
    "id": "flowspec",
-   "dato": "5 Orin Nano unidas por Gigabit Ethernet (FlowSpec)",
+   "dato": "5 Orin Nano unidas por Gigabit Ethernet (el artículo de FlowSpec, su línea base por pipeline)",
    "valor": "Llama 2 7B en FP16 por pipeline a 6.69 tokens/s",
-   "fuente": "https://arxiv.org/html/2507.02620"
+   "fuente": "https://arxiv.org/html/2507.02620",
+   "nota": "Revisión final (2026-12-03): 6.69 tokens/s es la línea base «Chunk-PP» del artículo (Llama 2 Chat 7B en FP16, MT-bench); con FlowSpec sube a 9.65.",
+   "revisado": "2026-12-03"
+  },
+  {
+   "id": "flowspec_n",
+   "dato": "Orin Nano en la prueba de FlowSpec",
+   "valor": "5",
+   "fuente": "https://arxiv.org/html/2507.02620",
+   "revisado": "2026-12-03"
   },
   {
    "id": "spark_par_medido",
@@ -825,9 +847,11 @@
   {
    "id": "spark_n",
    "dato": "DGX Spark: cuántas une NVIDIA con un solo cable",
-   "valor": "2",
-   "unidad": "(con un cable QSFP directo, sin switch)",
-   "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/"
+   "valor": "2 o 3",
+   "unidad": "(con cables QSFP directos, sin switch; 4, con un switch)",
+   "fuente": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+   "nota": "Revisión final (2026-12-03): la página de la DGX Spark dice «You can cluster two or three systems with a single QSFP cable»; la guía de NVIDIA cubre de 2 a 4.",
+   "revisado": "2026-12-03"
   },
   {
    "id": "spark_405",
@@ -840,7 +864,9 @@
    "id": "spark_guia",
    "dato": "Guía oficial para unir dos DGX Spark",
    "valor": "«Connect Multiple DGX Sparks for Distributed Workloads»",
-   "fuente": "https://build.nvidia.com/spark/connect-two-sparks"
+   "fuente": "https://build.nvidia.com/spark/connect-multiple-sparks",
+   "nota": "Revisión final (2026-12-03): la URL vieja (connect-two-sparks) redirige aquí; la guía cubre de dos a cuatro DGX Spark.",
+   "revisado": "2026-12-03"
   },
   {
    "id": "kit_auto",

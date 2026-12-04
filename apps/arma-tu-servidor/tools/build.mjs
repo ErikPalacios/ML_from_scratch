@@ -23,6 +23,7 @@ import * as ES from '../motor/escala.mjs';
 import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
+import { revisarHechos, numerosAMano } from './revisar.mjs';
 
 const OUT = join(ROOT, 'dist');
 const CLAVE = 'arma';
@@ -31,7 +32,8 @@ const T = textos.es;
 // tus propias mediciones («Tu compu»: el hueco «por medir en tu máquina»)
 const miCompu = existsSync(join(ROOT, 'content', 'banco', 'mi-compu.json')) ? json('content', 'banco', 'mi-compu.json') : null;
 const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.vercel.app redirige ahí: vercel.json)
-const errores = [];
+// la revisión de hechos (fase 8A): hechos bien formados y con fecha, el mismo hecho sin dos valores, ningún número a mano
+const errores = [...revisarHechos({ equipos, simuladores, casos }), ...numerosAMano(T)];
 const fail = (m) => { console.error(`[build] ✗ ${m}`); process.exit(1); };
 
 // ================================================================ texto: Markdown en línea, glosario y marcadores
@@ -140,6 +142,9 @@ function cifrasDe(sim) {
     // para las ventanitas de detalle y los casos
     presupuesto: int(sim.motor.presupuesto), max_seqs: String(sim.motor.max_seqs), vram: `${fmt(sz.M, 0)} GB`, programa: `${fmt(sz.prog, 0)} GB`,
     kv_token: `${fmt(sz.mtok / 1e6, 2)} MB`, tokens_conv: int(sz.Nmax), kv_conv: `${fmt((sz.Nmax * sz.mtok) / 1e9, 1)} GB`,
+    // (los umbrales de las metas y la apuesta, de su JSON: ningún número a mano en los textos; fase 8A)
+    espera_s: String(sim.metas.find((m) => m.id === 'fila').cuando.espera_s), conv_reparto: String(sim.metas.find((m) => m.id === 'reparto').cuando.conversaciones),
+    lenta_min: String(sim.controles.lentas[0]), lenta_inv: String(Math.round(1 / sim.controles.lentas[0])),
     lugares: String(sim.estado.replicas * sim.motor.max_seqs), sat_n: String(sim.casos.saturado.conversaciones),
   };
   const p = (i, r) => filas[i].p95[r];
@@ -610,7 +615,7 @@ function htmlEnchufar(D, t, inline, H, fuenteDe, enlaces, V) {
     const peor = r.circuitos.reduce((a, x) => (x.pct > a.pct ? x : a));
     const td = EL.tiempoDisparo(D, peor.veces, peor.curva);
     const mal = peor.pct > 100 || sinUno === false;
-    const nota = peor.pct > 100 ? (Number.isFinite(td.max) ? t.tabla.se_bota.replace('{min}', String(Math.round(td.min / 60))).replace('{max}', String(Math.round(td.max / 60))) : t.tabla.puede) : !peor.regla ? t.tabla.regla : sinUno === false ? t.tabla.mentira : sinUno ? t.tabla.aguanta : t.tabla.bien;
+    const nota = peor.pct > 100 ? (Number.isFinite(td.max) ? t.tabla.se_bota.replace('{min}', tiempoTxt(td.min)).replace('{max}', tiempoTxt(td.max)) : t.tabla.puede) : !peor.regla ? t.tabla.regla : sinUno === false ? t.tabla.mentira : sinUno ? t.tabla.aguanta : t.tabla.bien;
     return `<td class="${mal ? 'no-cumple' : 'cumple'}">${fmt(peor.amp, 1)} A · ${int(peor.pct)} %<br><small>${inline(nota)}</small></td>`;
   };
   const tabla = `<section class="seccion" id="cada-caso" aria-labelledby="cc-t">
@@ -1012,13 +1017,13 @@ function escalaDe(sim, H, V, otros) {
   for (const k of Object.keys(t.retos.metas)) if (!(sim.escala.metas || []).includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en escala.metas`);
   for (const r of Object.keys(D.nvl72)) if (!t.gens || !t.gens[r]) fail(`simuladores.${sim.id}.correr.gens.${r} no existe`);
   for (const m of Object.keys(D.modelos)) if (!t.modelos || !t.modelos[m]) fail(`simuladores.${sim.id}.correr.modelos.${m} no existe`);
-  const seg = (s) => `${fmt(s, s < 10 ? 2 : 1)} s`, amp = (a) => `${int(a)} A`, pct = (p) => `${int(p)} %`;
+  const seg = (s) => `${fmt(s, s < 10 ? 2 : 1)} s`, amp = (a) => `${int(a)} A`, pct = (p) => `${int(p)} %`, pct1 = (p) => `${Number.isInteger(Math.round(p * 10) / 10) ? int(p) : fmt(p, 1)} %`;
   // 1. el HGX en el cuarto
   const h = ES.hgx(D);
   Object.assign(V, { hgx_kw: `${fmt(h.P / 1000, 1)} kW`, hgx_a: amp(h.amp), hgx_pide: amp(h.pide), hgx_circ: amp(h.porCircuito), hgx_pct: pct(h.pct),
     hgx_min: tiempoTxt(h.disparo.min) || '—', hgx_max: tiempoTxt(h.disparo.max) || '—', hgx_medio: tiempoTxt(h.disparo.medio) || '—',
     hgx_t: `${fmt(h.toneladas, 1)} t`, hgx_aire: `${int(h.aire)} W`, hgx_neto: `${int(h.neto)} W`, hgx_minisplits: int(h.hacen_falta), hgx_n1: int(h.n_mas_1),
-    hgx_27_hi: tiempoTxt(h.a27.hi), hgx_27_lo: tiempoTxt(h.a27.lo) || 'nunca', hgx_35_hi: tiempoTxt(h.a35.hi), hgx_s27_hi: tiempoTxt(h.s27.hi), hgx_s27_lo: tiempoTxt(h.s27.lo) || 'nunca',
+    hgx_27_hi: tiempoTxt(h.a27.hi), hgx_27_lo: tiempoTxt(h.a27.lo) || t.vivo.nunca, hgx_35_hi: tiempoTxt(h.a35.hi), hgx_s27_hi: tiempoTxt(h.s27.hi), hgx_s27_lo: tiempoTxt(h.s27.lo) || t.vivo.nunca,
     hgx_v: int(D.electrico.v), hgx_breaker: amp(D.electrico.breaker), hgx_circuitos: int(D.electrico.circuitos) });
   // 2. el radio de la falla: cada modelo con cada reparto
   const filas = {};
@@ -1026,13 +1031,13 @@ function escalaDe(sim, H, V, otros) {
     filas[m] = D.repartos.map((tp) => ({ tp, r: ES.falla(D, { modelo: m, tp, caida: 0 }), r0: ES.falla(D, { modelo: m, tp, caida: null }) }));
     const min = ES.minimoTp(D, m);
     V[`min_${m}`] = min === null ? '—' : int(min);
-    V[`pesos_${m}`] = `${fmt(filas[m][0].r0.mem.pesos_gb, 0)} GB`;
+    V[`pesos_${m}`] = `${fmt(filas[m][0].r0.mem.pesos_gb, 1)} GB`;
   }
   V.b200_vram = `${int(D.b200.vram_gb)} GB`; V.b200_w = `${int(D.b200.w)} W`; V.gpus = int(D.gpus);
   V.nvlink = `${int(D.enlaces.nvlink)} GB/s`; V.pcie = `${fmt(D.enlaces.pcie, 1)} GB/s`; V.nv_veces = fmt(D.enlaces.nvlink / D.enlaces.pcie, 0);
   const M0 = sim.escala.cuentas.modelo;
   const f8 = ES.falla(D, { modelo: M0, tp: D.gpus, caida: 0 }), f1 = ES.falla(D, { modelo: M0, tp: 1, caida: 0 });
-  Object.assign(V, { r8_pierde: pct(100 * f8.perdida_frac), r1_pierde: pct(100 * f1.perdida_frac), r8_quedan: int(f8.caben), r1_quedan: int(f1.caben), r1_todas: int(f1.caben_todas), r8_todas: int(f8.caben_todas),
+  Object.assign(V, { r8_pierde: pct1(100 * f8.perdida_frac), r1_pierde: pct1(100 * f1.perdida_frac), r8_quedan: int(f8.caben), r1_quedan: int(f1.caben), r1_todas: int(f1.caben_todas), r8_todas: int(f8.caben_todas),
     r8_lee: seg(f8.t.prefill_s), r8_cable_nv: seg(f8.t.cable_s), r8_cable_pcie: seg(f8.tPcie.cable_s), r8_lee_pcie: seg(f8.tPcie.prefill_s), r1_lee: seg(f1.t.prefill_s) });
   // 3. el NVL72 de cada generación
   for (const g of Object.keys(D.nvl72)) {
@@ -1094,7 +1099,7 @@ function htmlEscala(D, t, inline, H, fuenteDe, enlaces, V) {
   <p>${inline(t.tabla.falla_intro)}</p>
   ${tablaFalla}
   <h3>${esc(t.tabla.rack_titulo)}</h3>
-  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.gen)}</th><th class="num">${esc(t.tabla.kw)}</th><th class="num">${esc(t.tabla.caudal)}</th><th class="num">${esc(t.tabla.minisplits)}</th></tr></thead><tbody>${Object.entries(D.nvl72).map(([g, r]) => `<tr><td>${inline(t.gens[g].nombre)}</td><td class="num">${esc(V[`kw_${g}`])}${r.oficial ? '' : ` <small>${esc(t.tabla.no_oficial)}</small>`}</td><td class="num">${esc(V[`m3s_${g}`])}<br><small>${esc(V[`cfm_${g}`])} CFM</small></td><td class="num">${esc(V[`mini_${g}`])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(t.tabla.gen)}</th><th class="num">${esc(t.tabla.kw)}</th><th class="num">${esc(t.tabla.caudal)}</th><th class="num">${esc(t.tabla.minisplits)}</th></tr></thead><tbody>${Object.entries(D.nvl72).map(([g, r]) => `<tr><td>${inline(t.gens[g].nombre)}</td><td class="num">${esc(V[`kw_${g}`])}${r.oficial ? '' : ` <small>${esc(t.tabla.no_oficial)}</small>`}</td><td class="num">${esc(V[`m3s_${g}`])}<br><small>${esc(V[`cfm_${g}`])} ${esc(t.tabla.cfm)}</small></td><td class="num">${esc(V[`mini_${g}`])}</td></tr>`).join('')}</tbody></table></div>
   <p class="nota">${inline(t.tabla.rack_nota)}</p>
   ${enlaces(fuenteDe(t.tabla.hechos || []))}
 </section>`;
@@ -1150,6 +1155,8 @@ function servirDe(sim, H, V, t) {
     for (const o of Object.values(D.opciones)) if (!o.descartada && D.expediente) V[`exp_tpre_${o.id.toLowerCase()}`] = `${fmt(estatico({ gpu: o.gpu, ids: { ...idsDe(sim.servir.opciones.find((x) => x.id === o.id).sizing), Np: D.expediente } }, datos).sizing.tpre, 1)} s`;
     if (D.calor) V.calor_factor = String(D.calor);
     V.pico_a_la_vez = fmt(D.lam * P.duracion_s, 2);
+    // (y con la opción C, la que gana en la clínica: su propia duración; fase 8A)
+    const OC = D.opciones.C; if (OC && !OC.descartada) V.pico_a_la_vez_c = fmt(D.lam * OC.duracion_s, 2);
     // una opción descartada puede traer su techo de velocidad: el ancho de banda de su ficha (otro equipo) entre los
     // pesos del modelo de otra opción («la Thor con el 27B»)
     for (const o of sim.servir.opciones.filter((x) => x.descartada && x.techo)) {
@@ -1267,10 +1274,11 @@ function htmlServir(D, t, inline, fuenteDe, enlaces, V, CU = null) {
   <p class="nota">${inline(t.tabla.nota)}</p>
 </section>`;
   const M = t.memoria_tabla;
+  // (la financiera, un lote de noche, no tiene hora pico: sin las columnas de lugares rápidos y preguntas por hora; fase 8A)
   const tablaMem = `<section class="seccion" id="la-memoria" aria-labelledby="sm-t">
   <h2 id="sm-t">${esc(M.titulo)}</h2>
   <p>${inline(M.intro)}</p>
-  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th><th>${esc(M.reserva)}</th><th>${esc(M.caben)}</th><th>${esc(M.rapidas)}</th><th>${esc(M.cap)}</th><th>${esc(M.cap_caida)}</th></tr></thead><tbody>${ids.map((id) => { const o = D.opciones[id], cap = (o.rapidas * o.copias * 3600) / o.duracion_s, capC = (o.rapidas * (o.copias - 1) * 3600) / o.duracion_s; return `<tr><th scope="row">${inline(t.opciones[id].corto)}</th><td>${fmt(o.kv_gb, 1)} GB<br><small>${int(o.kv_tokens)} tokens</small></td><td>${o.caben}</td><td>${o.rapidas} × ${o.copias} = ${o.rapidas * o.copias}</td><td class="${cap >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(cap)}</td><td class="${capC >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(capC)}</td></tr>`; }).join('')}</tbody></table></div>
+  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th><th>${esc(M.reserva)}</th><th>${esc(M.caben)}</th>${D.lote ? '' : `<th>${esc(M.rapidas)}</th><th>${esc(M.cap)}</th><th>${esc(M.cap_caida)}</th>`}</tr></thead><tbody>${ids.map((id) => { const o = D.opciones[id], cap = (o.rapidas * o.copias * 3600) / o.duracion_s, capC = (o.rapidas * (o.copias - 1) * 3600) / o.duracion_s; return `<tr><th scope="row">${inline(t.opciones[id].corto)}</th><td>${fmt(o.kv_gb, 1)} GB<br><small>${int(o.kv_tokens)} tokens</small></td><td>${o.caben}</td>${D.lote ? '' : `<td>${o.rapidas} × ${o.copias} = ${o.rapidas * o.copias}</td><td class="${cap >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(cap)}</td><td class="${capC >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(capC)}</td>`}</tr>`; }).join('')}</tbody></table></div>
   <p class="nota">${inline(M.nota)}</p>
   ${enlaces(fuenteDe(M.hechos || []))}
 </section>`;

@@ -273,7 +273,7 @@ const ARMAR_JS = `(async () => {
   btn('todo').click(); await wait(300);
   btn('encender').click(); await wait(12000);
   let e = T.estadoArmado();
-  if (!/CPU Fan Error/.test(q('[data-armar]').textContent) || e.codigo !== '97' || !e.marcas) errs.push('sin CPU_FAN: ' + JSON.stringify(e));
+  if (!/CPU Fan Error/i.test(q('[data-armar]').textContent) || e.codigo !== '97' || !e.marcas) errs.push('sin CPU_FAN: ' + JSON.stringify(e));
   // arreglarlo y encender otra vez: llega a AA con todo girando
   q('[data-armar-accion="arreglar:fan"]').click(); await wait(300);
   btn('encender').click(); await wait(12000);
@@ -1096,7 +1096,7 @@ const CUARTO_JS = `(async () => {
   if (u.servidor !== 'golpe' || !S.metas.includes('golpe') || !/de golpe/.test(bit())) errs.push('de golpe: ' + u.servidor);
   // la BMC: con IP pública la encuentran; en su VLAN, no
   await clic('[data-c-bmc="internet"]'); await clic('[data-c-accion="escanear"]');
-  if (!/encuentra la de este servidor/.test(bit()) || S.metas.includes('vlan')) errs.push('la BMC expuesta');
+  if (!/encuentra (el|la) de este servidor/.test(bit()) || S.metas.includes('vlan')) errs.push('la BMC expuesta');
   if (T) { const e = T.estadoCuarto(); if (e.bmc !== '#d8342c') errs.push('la escena no pinta la BMC expuesta: ' + e.bmc); }
   await clic('[data-c-bmc="vlan"]'); await clic('[data-c-accion="escanear"]');
   if (!/no encuentra/.test(bit()) || !S.metas.includes('vlan')) errs.push('la BMC en su VLAN');

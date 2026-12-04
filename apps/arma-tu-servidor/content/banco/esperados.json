@@ -196,7 +196,7 @@
       "valor": 1794,
       "tol": 0.5,
       "unidad": "W",
-      "fuente": "rack.json: 2 × 600 W (Server Edition) + 350 W de CPU + el resto del presupuesto de energía (594 W)"
+      "fuente": "rack.json: 2 × 600 W (Server Edition) + 350 W de CPU + 244 W del resto del presupuesto de energía (lo mismo que da 1,194 W con las Max-Q)"
     },
     {
       "id": "pared_oficina_pct",

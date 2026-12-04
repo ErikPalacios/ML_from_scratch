@@ -2,6 +2,7 @@
   "nota": "Simulador 6, gratis: «La workstation». La misma torre del simulador 5 (content/equipos/torre.json: las piezas, los cables y las fichas, para «Recorrerla»), ahora sirviendo un modelo: réplicas o tensor parallel, con las tarjetas de la torre o con otras, y lo que la rompe (el calor, el enchufe, las cabezas, la ranura). El panel «Sírvele» usa motor/workstation.mjs, que evalúa las dos calculadoras de la lección «Varias GPUs» de IA Privada (motor/paralelo.mjs). La sección «taller» solo nombra hechos (de la torre, los suyos y los que toma de otros con hechos_de); tools/datos.mjs (datosTaller) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.workstation (las piezas y los cables de la torre los toma de allá: textos_de).",
   "id": "workstation",
   "num": 6,
+  "revisado": "2026-12-03 (revisión final de hechos, fase 8A)",
   "gratis": true,
   "tipo": "equipo",
   "equipo": "torre",
@@ -295,7 +296,8 @@
       "dato": "Tarjetas con ventiladores, pegadas (Puget Systems, 2018)",
       "valor": "de cuatro RTX 2080 con dos ventiladores, una pegada a otra, tres se calentaron de más y frenaron su reloj «dramáticamente»",
       "fuente": "https://www.pugetsystems.com/labs/articles/nvidia-dual-fan-geforce-rtx-coolers-ruining-multi-gpu-performance-1239/",
-      "nota": "Puget Labs #1239: «temperatures on three of the four cards were getting very high and then the clock speed was throttling down dramatically». Las peores, las de en medio; la de hasta abajo, la que toma aire fresco del piso, no se menciona entre las que frenaron. La página bloquea la lectura automática: la cita sale del resumen del buscador. Revisado el 2026-12-03."
+      "nota": "Puget Labs #1239: «temperatures on three of the four cards were getting very high and then the clock speed was throttling down dramatically». Las peores, las de en medio; la de hasta abajo, la que toma aire fresco del piso, no se menciona entre las que frenaron. La página bloquea la lectura automática: la cita sale del resumen del buscador. Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "puget_caida",
@@ -317,7 +319,8 @@
       "dato": "Por qué",
       "valor": "una turbina saca casi todo el calor por atrás del gabinete; los ventiladores abiertos lo dejan dando vueltas adentro",
       "fuente": "https://www.pugetsystems.com/blog/2019/01/11/nvidia-rtx-graphics-card-cooling-issues-1326/",
-      "nota": "Puget: el enfriamiento de turbina «exhausts the majority of the heat directly out the back of the chassis»; los abiertos terminan «recirculating it within the computer's chassis». Que la de arriba respire justo el escape de la de abajo es razonamiento propio (Puget no lo dice con esas palabras). Revisado el 2026-12-03."
+      "nota": "Puget: el enfriamiento de turbina «exhausts the majority of the heat directly out the back of the chassis»; los abiertos terminan «recirculating it within the computer's chassis». Que la de arriba respire justo el escape de la de abajo es razonamiento propio (Puget no lo dice con esas palabras). Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "maxq_cuatro",
@@ -383,7 +386,8 @@
       "valor": "1,400",
       "unidad": "W",
       "fuente": "https://visualizador.serviplus.com.mx/datos_pt/glob/manuales/IO16MDI_DiagramaElectrico_Microondas.pdf",
-      "nota": "Diagrama eléctrico del modelo IO16MDI (en el servicio técnico de Mabe): «127 V ~ 1400 W / 1100 W 60 Hz», de entrada y de cocinado. Los 1,100 W del anuncio son lo que cocina; de la pared jala más. Revisado el 2026-12-03."
+      "nota": "Diagrama eléctrico del modelo IO16MDI (en el servicio técnico de Mabe): «127 V ~ 1400 W / 1100 W 60 Hz», de entrada y de cocinado. Los 1,100 W del anuncio son lo que cocina; de la pared jala más. Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "vllm_tp3",
@@ -398,6 +402,14 @@
       "valor": "64",
       "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json",
       "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "llama70_cabezas",
+      "dato": "Llama 3.3 70B: cabezas de consulta por capa",
+      "valor": "64",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct/raw/main/config.json",
+      "nota": "num_attention_heads: 64 (también num_key_value_heads: 8 y num_hidden_layers: 80). El config.json de meta-llama/Llama-3.3-70B-Instruct es de acceso restringido; esta es la copia pública de Unsloth, y coincide con la calculadora de sizing de IA Privada (80 bloques, 64 cabezas y 8 juegos de K y V). Las 64 dividen entre 1, 2, 4 y 8 GPUs, no entre 3. Revisado el 2026-12-03.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "b650_x4",

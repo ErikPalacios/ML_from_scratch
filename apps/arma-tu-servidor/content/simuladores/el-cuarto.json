@@ -2,6 +2,7 @@
   "nota": "Simulador 10, gratis: «El cuarto». El mismo cuarto de TI de «Enchúfalo» (content/equipos/enchufalo.json: la pared, el tablero, los contactos, el rack con el servidor y sus PDU, para «Recorrerlo»), ya conectado como se debe (dos circuitos de 20 A a 220 V, lo que resolvió «Enchúfalo»), con lo que le falta para pasar el fin de semana: el UPS, los minisplits, el sensor y la red de la BMC (piezas y cables «extra», con sus medidas). El panel «Pásale el fin de semana» corre de viernes a las 18:00 a lunes a las 9:00 con motor/cuarto.mjs: el calor como banda, el UPS con la tabla del fabricante y lo que ve alguien que busca BMCs. La sección «cuarto» solo nombra hechos; tools/datos.mjs (datosCuarto) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.el-cuarto (las piezas y cables de «Enchúfalo» los toma de allá: textos_de).",
   "id": "el-cuarto",
   "num": 10,
+  "revisado": "2026-12-03 (revisión final de hechos, fase 8A)",
   "gratis": true,
   "tipo": "equipo",
   "equipo": "enchufalo",
@@ -311,9 +312,10 @@
     {
       "id": "nut_sin_senal",
       "dato": "Sin comunicación",
-      "valor": "solo se da por crítico un UPS que se sabía en batería",
+      "valor": "se da por crítico un UPS que se sabía en batería (o, por omisión, con una alarma activa)",
       "fuente": "https://networkupstools.org/docs/man/upsmon.html",
-      "nota": "upsmon: si se pierde la comunicación, solo un UPS «last known to be on battery» se da por crítico. Sin cable de señal, el servidor nunca se entera de que está en batería. Revisado el 2026-12-03."
+      "nota": "upsmon: si se pierde la comunicación, solo un UPS «last known to be on battery» se da por crítico. Sin cable de señal, el servidor nunca se entera de que está en batería. Revisado el 2026-12-03. Revisión final (2026-12-03): upsmon también da por crítico, por omisión, uno con una alarma activa (ALARMCRITICAL).",
+      "revisado": "2026-12-03"
     },
     {
       "id": "nut_finaldelay",
@@ -353,7 +355,8 @@
       "valor": "35",
       "unidad": "°C",
       "fuente": "https://www.supermicro.com/products/archive/system/sys-7047gr-tprf",
-      "nota": "Supermicro, el sistema SYS-7047GR-TPRF con el chasis 747BTQ (la familia del chasis del simulador 6): «Operating Temperature: 10°C to 35°C». El SYS-741GE-TNRT, de 4 GPUs, dice lo mismo. Revisado el 2026-12-03."
+      "nota": "Supermicro, el sistema SYS-7047GR-TPRF con el chasis 747BTQ (la familia del chasis del servidor de rack, simulador 7): «Operating Temperature: 10°C to 35°C». El SYS-741GE-TNRT, de 4 GPUs, dice lo mismo. Revisado el 2026-12-03.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "server_ambiente_max",
@@ -361,7 +364,8 @@
       "valor": "45",
       "unidad": "°C",
       "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
-      "nota": "Product brief de NVIDIA SP-12355-001_v02: temperatura ambiente de operación de 0 a 45 °C (el aire que le llega a la tarjeta). Pide más aire mientras más caliente llega: 43 pies cúbicos por minuto a 25 °C, 65 a 35 °C y 125 a 45 °C. Revisado el 2026-12-03."
+      "nota": "Product brief de NVIDIA SP-12355-001_v02, tabla 2-12: temperatura ambiente de operación de 10 a 45 °C (el aire que le llega a la tarjeta). Pide más aire mientras más caliente llega: 43 pies cúbicos por minuto a 25 °C, 65 a 35 °C y 125 a 45 °C. Revisión final (2026-12-03): «de 0 a 45» pasó a «de 10 a 45».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "server_cfm_25",
@@ -399,9 +403,10 @@
     {
       "id": "slowdown",
       "dato": "Qué hace el throttling",
-      "valor": "baja el reloj a la mitad o menos",
+      "valor": "divide el reloj de los núcleos entre 2 o más (lo baja a la mitad o menos)",
       "fuente": "https://docs.nvidia.com/deploy/nvidia-smi/index.html",
-      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Desde el driver 525 se llaman «Clock Event Reasons». Nadie lo ve si no lo pregunta: nvidia-smi, NVML o DCGM (DCGM_FI_DEV_CLOCKS_EVENT_REASONS). Revisado el 2026-12-03."
+      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Desde el driver 530 se llaman «Clock Event Reasons». Nadie lo ve si no lo pregunta: nvidia-smi, NVML o DCGM (DCGM_FI_DEV_CLOCKS_EVENT_REASONS). Revisado el 2026-12-03. Revisión final (2026-12-03): esa reducción («a factor of 2 or more») es la del HW Thermal Slowdown, el límite de la tarjeta; el SW Thermal Slowdown baja los relojes sin decir cuánto. Por eso el texto dice «primero un poco y, si llega a su límite…». El valor es el mismo que en casos.json.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "wp179",

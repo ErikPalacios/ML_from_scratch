@@ -99,7 +99,7 @@ console.log('«Ármala»: la torre paso a paso, sus fallas y el encendido');
     `armada completa: arranca, los ${A.post.length} códigos Q del manual hasta ${H[A.post[A.post.length - 1]].valor}, giran todos los ventiladores y las 2 GPUs tienen energía`);
   ok(sano.carga.pct === Math.round((100 * sumaW) / num.fuente_w) && !sano.carga.opp && sano.ram.bw === Math.round(num.cpu_canales * num.ram_bw_modulo * 10) / 10, `con la fuente de ${num.fuente_w} W: ${sano.carga.pct} % a toda carga; RAM a ${sano.ram.bw} GB/s`);
   const fan = encender(armar({ cpu_fan: 'sin' }), A.pasos, opts);
-  ok(!fan.arranca && fan.alto.join() === 'fan' && !fan.giran.cpu && fan.codigos[fan.codigos.length - 1] === 'q_97', 'sin CPU_FAN: se detiene con «CPU Fan Error!» y el ventilador del CPU no gira');
+  ok(!fan.arranca && fan.alto.join() === 'fan' && !fan.giran.cpu && fan.codigos[fan.codigos.length - 1] === 'q_97', 'sin CPU_FAN: se detiene con «CPU FAN Error» y el ventilador del CPU no gira');
   const p8 = encender(armar({ pcie8b: 'sin' }), A.pasos, opts);
   ok(!p8.arranca && p8.alto.join() === 'pcie8' && !p8.luces.pcie8, 'sin el PCIE_8P(2)_PWR: el aviso del BIOS (la luz solo vigila el (1))');
   const p8a = encender(armar({ pcie8a: 'sin' }), A.pasos, opts);
@@ -327,7 +327,7 @@ console.log('«Conéctalo»: el banco eléctrico armado paso a paso, sus fallas 
   ok(baja.arranca && baja.prueba === 'baja' && baja.avisos.join() === 'v127' && ['directo_1', 'directo_2'].every((id) => id in armar({ breaker_a: '127' }).hecho) && !('pdu_a' in armar({ breaker_a: '127' }).hecho),
     `a 127 V: sin PDU, cada fuente a su 5-20R; con las dos va bien, pero sin el circuito A la fuente 2 sola tendría que dar el ${baja.cifras.sola_pct} % y se apaga`);
   const bajaUna = prender(armar({ breaker_a: '127', directo_2: 'sin' }));
-  ok(bajaUna.alto.join() === 'sobrecarga' && bajaUna.avisos.join() === 'una_fuente', 'una sola fuente a 127 V: en el pico no alcanza');
+  ok(bajaUna.alto.join() === 'sobrecarga' && bajaUna.avisos.join() === 'una_fuente', 'una sola fuente a 127 V: no alcanza en cuanto el servidor trabaja');
   // la redundancia de mentira a 220 V: el contacto B del circuito A, o las dos fuentes a la PDU A
   const mismo = prender(armar({ breaker_b: 'mismo' }));
   ok(mismo.prueba === 'misma' && mismo.avisos.join() === 'mismo_circuito' && 'circuito_b' in armar({ breaker_b: 'mismo' }).hecho, 'el contacto B colgado del circuito A: todo funciona hasta que se cae el A, y se apaga todo');

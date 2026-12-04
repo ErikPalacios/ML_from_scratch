@@ -205,7 +205,9 @@
       "id": "conector_eps_pcie",
       "dato": "EPS contra PCIe de 8 pines",
       "valor": "se parecen, pero el EPS lleva la tierra en los pines 1–4 y el PCIe el 12 V en los 1–3; cada uno tiene su forma de pin para que no entre en el otro",
-      "fuente": "https://en.wikipedia.org/wiki/PCI_Express"
+      "fuente": "https://en.wikipedia.org/wiki/PCI_Express",
+      "nota": "Revisión final (2026-12-03): Wikipedia respalda la mitad del PCIe; la del EPS (pines 1–4 a tierra, 5–8 a 12 V) está en la tabla 5-9 de la guía ATX 3.0 de Intel: https://edc.intel.com/content/www/us/en/design/ipla/software-development-platforms/client/platforms/alder-lake-desktop/atx-version-3-0-multi-rail-desktop-platform-power-supply-design-guide/2.1a/-12-v-power-connector/",
+      "revisado": "2026-12-03"
     },
     {
       "id": "conector_atx",
@@ -373,7 +375,9 @@
       "id": "fuente_tam",
       "dato": "Tamaño de cada fuente",
       "valor": "76 × 40 × 360 mm",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Revisión final (2026-12-03): la hoja de datos dice 76 × 40 × 360 mm; la tienda y la página del chasis dicen 336 mm de largo.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_redundancia",
@@ -423,14 +427,17 @@
       "id": "riel_fondo",
       "dato": "Fondo de rack que aceptan",
       "valor": "de 26.5 a 36.4 pulgadas (673 a 925 mm)",
-      "fuente": "https://www.exxactcorp.com/Supermicro-MCP-290-00059-0B-E127232",
-      "nota": "Dato de un revendedor (Exxact), no de Supermicro. Revisado el 2026-12-03."
+      "fuente": "https://www.pbtech.com/product/SVRSPM00059",
+      "nota": "Dato de un revendedor (PB Tech: «26.5\" to 36.4\" rail set»), no de Supermicro; Exxact solo da el máximo. Revisado el 2026-12-03.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "chasis_edad",
       "dato": "Qué tan nuevo es",
-      "valor": "un diseño de 2014, todavía en el catálogo; el servidor que Supermicro armaba con él ya está descontinuado",
-      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm"
+      "valor": "un diseño de la época de los Xeon E5 v3/v4, todavía en el catálogo; el servidor que Supermicro armaba con él ya está descontinuado",
+      "fuente": "https://www.supermicro.com/en/products/system/4U/7048/SYS-7048GR-TR.cfm",
+      "nota": "Revisión final (2026-12-03): ninguna página de Supermicro da el año; el SYS-7048GR-TR (Xeon E5 v3/v4) sale como «Discontinued SKU (EOL)».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "madre_ventiladores",
@@ -463,11 +470,20 @@
       "fuente": "https://www.noctua.at/en/products/nh-d9-tr5-sp6-4u/specifications"
     },
     {
+      "id": "disipador_torre",
+      "dato": "El disipador de la torre (NH-U14S TR5-SP6)",
+      "valor": "165 mm de alto; Noctua lo da para gabinetes de 5U o más",
+      "fuente": "https://www.noctua.at/en/products/nh-u14s-tr5-sp6/specifications",
+      "nota": "4U son 177.8 mm, pero entre la tarjeta madre y la tapa queda menos: por eso Noctua lo marca como de 5U.",
+      "revisado": "2026-12-03"
+    },
+    {
       "id": "disipador_orientacion",
       "dato": "Hacia dónde sopla",
       "valor": "a lo largo del lado largo del socket",
-      "fuente": "https://www.caseking.de/en/noctua-nh-d9-tr5-sp6-cpu-cooler-90-mm/CPNA-097.html",
-      "nota": "Dato de un revendedor; la orientación en esta tarjeta y en la escena es aproximada (el centro de compatibilidad de Noctua no respondió el 2026-12-03)."
+      "fuente": "https://noctua.at/en/nh-d9-tr5-sp6-4u",
+      "nota": "Noctua: «direction of airflow is parallel to the long axis of the socket». La orientación en la escena es aproximada. Revisión final (2026-12-03).",
+      "revisado": "2026-12-03"
     },
     {
       "id": "ventilador_servidor_w",
@@ -550,7 +566,9 @@
       "id": "ab",
       "dato": "Dos PDU",
       "valor": "cada cable a una PDU distinta: las fuentes se reparten la carga mitad y mitad, y si una PDU se apaga la otra carga el 100 %",
-      "fuente": "https://www.techtarget.com/it-infrastructure/tip/Do-dual-power-supply-servers-increase-redundancy"
+      "fuente": "https://www.techtarget.com/news/Do-dual-power-supply-servers-increase-redundancy/871339/",
+      "nota": "Revisión final (2026-12-03): la URL de antes redirige aquí.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "hotswap",
@@ -573,8 +591,10 @@
     {
       "id": "redfish",
       "dato": "Redfish",
-      "valor": "la versión moderna: una interfaz web (REST) de la DMTF, desde 2014",
-      "fuente": "https://en.wikipedia.org/wiki/Redfish_(specification)"
+      "valor": "la versión moderna: una interfaz web (REST) de la DMTF, publicada en 2015",
+      "fuente": "https://en.wikipedia.org/wiki/Redfish_(specification)",
+      "nota": "Revisión final (2026-12-03): la versión 1.0 se publicó en agosto de 2015; en 2014 solo se empezó a escribir.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "cma",
@@ -599,15 +619,17 @@
       "dato": "Cada fuente a 200–220 V",
       "valor": "1,800",
       "unidad": "W",
-      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
-      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón."
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón. Revisión final (2026-12-03): la hoja de datos dice «1800W: 200-220Vac»; la tienda escribe «200-240V».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_protege",
       "dato": "Protecciones de la fuente",
-      "valor": "contra sobrevoltaje, sobrecorriente y cortocircuito",
-      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
-      "nota": "Página de Supermicro: «protects it from over voltage, over current and short circuiting». No dice el porcentaje en que actúa. Revisado el 2026-12-03."
+      "valor": "contra sobrecorriente, sobrevoltaje, cortocircuito, sobretemperatura y voltaje de entrada bajo",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Página de Supermicro: «protects it from over voltage, over current and short circuiting». No dice el porcentaje en que actúa. Revisado el 2026-12-03. Revisión final (2026-12-03): la hoja de datos dice «OCP, OVP, Short Circuit, Over Temperature, Input Under Voltage»; la página de la tienda solo nombra tres.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_pmbus",
@@ -662,9 +684,10 @@
     {
       "id": "gpu_server_aire",
       "dato": "El aire que necesita la Server Edition",
-      "valor": "al menos 43 pies cúbicos por minuto con el aire a 25 °C (125 a 45 °C), aun en reposo: siempre que le lleguen 12 V",
+      "valor": "al menos 43 pies cúbicos por minuto con el aire a 25 °C (y 125 con el aire a 45 °C), aun en reposo: siempre que le lleguen 12 V",
       "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
-      "nota": "Product brief, tabla 3-1 y su nota 3, p. 12: «even if the system is in idle mode … the system must still provide at least this specified minimum airflow». Revisado el 2026-12-03."
+      "nota": "Product brief, tabla 3-1 y su nota 3, p. 12: «even if the system is in idle mode … the system must still provide at least this specified minimum airflow». Revisado el 2026-12-03.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "gpu_server_frena",
@@ -676,9 +699,10 @@
     {
       "id": "gpu_server_apaga",
       "dato": "Si se calienta aún más",
-      "valor": "se apaga para no dañarse; NVIDIA da el ejemplo: cuando fallan los ventiladores del sistema",
+      "valor": "se apaga para no dañarse (NVIDIA pone de ejemplo que fallen los ventiladores del sistema)",
       "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
-      "nota": "Product brief, 2.2.5 «Hardware Shutdown Temperature», p. 7: «if the system fans malfunction, they are unable to cool the GPUs». Revisado el 2026-12-03."
+      "nota": "Product brief, 2.2.5 «Hardware Shutdown Temperature», p. 7: «if the system fans malfunction, they are unable to cool the GPUs». Revisado el 2026-12-03. Revisión final (2026-12-03): el valor se reescribió para que se lea como cierre de la frase «primero frena… y luego se apaga»; el dato de NVIDIA no cambia.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "gpu_server_sense",

@@ -195,7 +195,8 @@
       "valor": "83.06",
       "unidad": "tokens/s (tg128)",
       "fuente": "https://github.com/ggml-org/llama.cpp/discussions/4167",
-      "nota": "Commit 8e672ef (noviembre de 2023): más viejo que el de las M5. En la misma página, la M2 Ultra sube de 94 a 125 tokens/s entre esas versiones."
+      "nota": "Commit 8e672ef (noviembre de 2023): más viejo que el de las M5. En la misma página, la M2 Ultra sube de 94 a 125 tokens/s entre esa versión y una nueva con flash attention.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "m4max_pp",

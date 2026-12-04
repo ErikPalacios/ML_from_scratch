@@ -1,5 +1,6 @@
 {
   "nota": "«Los 6 casos»: los simuladores cortos de los casos de IA Privada, cada uno sobre el mismo chasis (el rack del simulador 6, con la escena del despacho) y el mismo motor (motor/servidor.mjs y el panel site/servir.js). Cada caso es un JSON en content/simuladores/caso-<id>.json que solo nombra hechos de su ficha (content/datos/<id>.json, copiada de IA Privada por el sync) y de aquí; el despacho es el simulador 8. «orden» da el índice de /casos/. «hechos»: lo que comparten los casos, cada uno con su fuente y su fecha (los precios de renta y de colocation, revisados en la web el 2026-12-03). «renta»: para cada GPU, el hecho de la renta más barata que se confirmó y el de AWS.",
+  "revisado": "2026-12-03 (revisión final de hechos, fase 8A)",
   "orden": [
     {
       "id": "despacho",
@@ -100,7 +101,16 @@
       "id": "renta_mx",
       "valor": "ninguna instancia con GPU en la región de México de AWS",
       "fuente": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/mx-central-1/index.json",
-      "nota": "La lista oficial de precios de EC2 de mx-central-1 (publicada 2026-11-24, consultada 2026-11-27, la nota de gpus.json) no trae instancias con GPU: rentar es procesar fuera de México."
+      "nota": "La lista oficial de precios de EC2 de mx-central-1 (publicada 2026-11-24, consultada 2026-11-27, la nota de gpus.json) no trae instancias con GPU: rentar es procesar fuera de México.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
+    },
+    {
+      "id": "renta_mx_gcp",
+      "dato": "Rentar GPUs en México con Google Cloud",
+      "valor": "ninguna GPU en la lista de Google Cloud para su región de Querétaro (northamerica-south1)",
+      "fuente": "https://docs.cloud.google.com/compute/docs/gpus/gpu-regions-zones",
+      "nota": "La lista oficial de GPUs por región y zona de Google Cloud (consultada el 2026-12-03) no trae northamerica-south1 (Querétaro). Junto con renta_mx (AWS), rentar GPUs aquí es procesar fuera de México. Revisión final (2026-12-03).",
+      "revisado": "2026-12-03"
     },
     {
       "id": "colocation_qro",
@@ -118,16 +128,18 @@
     },
     {
       "id": "slowdown",
-      "valor": "el reloj de los núcleos entre 2 o más",
+      "valor": "divide el reloj de los núcleos entre 2 o más (lo baja a la mitad o menos)",
       "fuente": "https://docs.nvidia.com/deploy/nvidia-smi/index.html",
-      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Baja el reloj de los núcleos (el cálculo), no el de la memoria. El mismo hecho de «El cuarto». Revisado el 2026-12-03."
+      "nota": "nvidia-smi, HW Thermal Slowdown: «reducing the core clocks by a factor of 2 or more». Baja el reloj de los núcleos (el cálculo), no el de la memoria. El mismo hecho de «El cuarto». Revisado el 2026-12-03. Revisión final (2026-12-03): el mismo valor que en el-cuarto.json.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "chasis_max",
       "valor": "35",
       "unidad": "°C",
       "fuente": "https://www.supermicro.com/products/archive/system/sys-7047gr-tprf",
-      "nota": "Supermicro SYS-7047GR-TPRF, con el chasis 747BTQ del simulador 6: «Operating Temperature: 10°C to 35°C». El mismo hecho de «El cuarto»."
+      "nota": "Supermicro SYS-7047GR-TPRF, con el chasis 747BTQ del servidor de rack (simulador 7): «Operating Temperature: 10°C to 35°C». El mismo hecho de «El cuarto».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "jetson_produccion",
@@ -147,7 +159,8 @@
       "valor": "80",
       "unidad": "°C",
       "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf",
-      "nota": "Hoja de datos de los módulos Jetson Thor (DS-11945-001 v1.5, junio de 2026): la placa de transferencia térmica del T5000 aguanta hasta 80 °C, y el chip baja el reloj a 109 °C. NVIDIA no publica la temperatura de operación del kit de desarrollo."
+      "nota": "Hoja de datos de los módulos Jetson Thor (DS-11945-001 v1.5, junio de 2026): la placa de transferencia térmica del T5000 aguanta hasta 80 °C, y el chip baja el reloj a 109 °C. NVIDIA no publica la temperatura de operación del kit de desarrollo.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     }
   ]
 }

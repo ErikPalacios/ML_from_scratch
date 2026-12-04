@@ -2,6 +2,7 @@
   "nota": "Simulador 12, gratis: «La escala», una visita. El cuarto de «El cuarto» (content/equipos/enchufalo.json más lo que suma content/simuladores/el-cuarto.json: extra_de), con un servidor HGX de 8 B200 en el piso y un rack NVL72 junto al cuarto (piezas «extra», con sus medidas). El panel «Visítala» usa motor/escala.mjs: el HGX en el cuarto (la corriente, la curva del breaker, el calor contra los minisplits con la banda de motor/cuarto.mjs), el radio de la falla (las calculadoras de «Varias GPUs» con NVLink, motor/paralelo.mjs) y el aire que haría falta para un NVL72 de cada generación. La sección «escala» solo nombra hechos; tools/datos.mjs (datosEscala) los vuelve números. Los textos, en content/textos/<idioma>.json bajo simuladores.la-escala (los de las piezas del cuarto, de «Enchúfalo» y «El cuarto»: textos_de).",
   "id": "la-escala",
   "num": 12,
+  "revisado": "2026-12-03 (revisión final de hechos, fase 8A)",
   "gratis": true,
   "tipo": "equipo",
   "equipo": "enchufalo",
@@ -221,7 +222,8 @@
       "dato": "DGX B200: tamaño y peso",
       "valor": "10U: 17.5 × 19 × 35.3 pulgadas (444 × 482 × 897 mm) y hasta 142.4 kg",
       "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
-      "nota": "Revisado el 2026-12-03."
+      "nota": "Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "dgx_b200_aire",
@@ -229,7 +231,8 @@
       "valor": "1,550",
       "unidad": "pies cúbicos por minuto",
       "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
-      "nota": "Y trabaja con aire de 10 a 35 °C. Revisado el 2026-12-03."
+      "nota": "Y trabaja con aire de 10 a 35 °C. Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "hgx_gpus",
@@ -289,7 +292,8 @@
       "dato": "Vera Rubin NVL72 (2026): potencia del rack",
       "valor": "hasta 227 kW (MaxP) y 187 kW (MaxQ)",
       "fuente": "https://lenovopress.lenovo.com/lp2527.pdf",
-      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2527, PDF del 2026-12-02): «Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ», ≈ 96 % al líquido y 4 % al aire. Se llamaba NVL144 cuando contaba los dos chips de cada GPU; desde enero de 2026 se cuenta por paquete: 72 GPUs Rubin y 36 CPUs Vera. Revisado el 2026-12-03."
+      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2527, PDF del 2026-12-02): «Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ», ≈ 96 % al líquido y 4 % al aire. Se llamaba NVL144 cuando contaba los dos chips de cada GPU; desde enero de 2026 se cuenta por paquete: 72 GPUs Rubin y 36 CPUs Vera. Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "aire_kw",
@@ -333,7 +337,8 @@
       "dato": "Xid 79",
       "valor": "«GPU has fallen off the bus»: hay que reiniciar la máquina",
       "fuente": "https://docs.nvidia.com/deploy/xid-errors/610/analyzing-xid-catalog.html",
-      "nota": "Catálogo de errores Xid de NVIDIA: acción inmediata RESTART_BM, «Restart bare metal». Revisado el 2026-12-03."
+      "nota": "Catálogo de errores Xid de NVIDIA: acción inmediata RESTART_BM, «Restart bare metal». Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "llama3_fallas",

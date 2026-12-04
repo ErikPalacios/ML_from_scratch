@@ -234,7 +234,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
 | 6 ✓ | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | **Hecha y publicada el 2026-12-03** como los simuladores 2 y 3, con mediciones publicadas de llama.cpp (ver «Tu compu y la memoria unificada: lo que quedó»). La medición en la RTX 2060 del usuario queda pendiente: el hueco y los comandos ya están |
 | 7 ✓ | La workstation y la visita a la escala | La escalera completa. **Hecha y publicada el 2026-12-03** como los simuladores 6 y 12 (ver «La workstation y la escala: lo que quedó») |
-| 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda |
+| 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda. **8A, la revisión final de hechos, hecha y publicada el 2026-12-03** (ver «Revisión final de hechos: lo que quedó»); falta 8B, el inglés |
 
 Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
@@ -768,6 +768,96 @@ La sesión que coordina las fases arrancó la fase 7. Quedaron **dos simuladores
 **Publicada el 2026-12-03** (main 3734ac3, BUILD `6034ba205656` verificado en vivo en `/sw.js`). En armaservidor.trueml.app la galería enlaza los dos en los lugares 6 y 12; la workstation corre con TP por la ranura x4 (1.89 s, 1.00 s de cable) y la escala tumba una GPU con TP=8 y cambia de generación, sin errores, a 375 y en escritorio. `check.mjs` completo, 194 de 194.
 
 **Lo que no se hizo:** nada de la fase. Ideas para después: «Ármala» de la workstation (la tercera tarjeta, el circuito dedicado) y una prueba publicada de dos RTX 5090 pegadas si aparece. Sigue la fase 8 (inglés y revisión final de hechos).
+
+### Revisión final de hechos: lo que quedó (2026-12-03)
+
+Fase 8A: la revisión final de toda la app, antes del inglés (8B). Nueve revisores en paralelo: cinco compararon cada hecho con lo que dice hoy su fuente (≈ 700 hechos, por archivo o tema) y cuatro leyeron todos los textos de `es.json` contra sus páginas ya construidas. Cada hecho corregido lleva `"revisado": "2026-12-03"` y una frase «Revisión final (2026-12-03)» en su nota; cada archivo con hechos dice en `revisado` cuándo se revisó.
+
+**Hechos con el valor corregido**
+
+| Hecho | Antes | Ahora | Fuente |
+|---|---|---|---|
+| `spark_n` (jetson) | 2 DGX Spark con un cable | 2 o 3 sin switch; 4 con un switch | Página de la DGX Spark: «cluster two or three systems with a single QSFP cable» |
+| `rtx2060_laptop` (tu-compu) | 80–90 W | 80–90 W, y 115 W la de 2020 | Wikipedia, RTX 20 |
+| `cpu_equipo` (tu-compu) | «sin GPU» | «sin capas en la GPU (-ngl 0)»: la tarjeta seguía instalada | InventiveHQ |
+| `cpu_fan_error` (torre) y la pantalla | «CPU Fan Error!», pide F1 | «CPU FAN Error» (la FAQ no menciona F1) | ASUS FAQ 1006064 (2026-09-14) |
+| `fuente_protege` (rack) | 3 protecciones | 5: OCP, OVP, cortocircuito, sobretemperatura, voltaje de entrada bajo (como ya decía enchufalo.json) | Hoja de datos de la PWS-2K04A-1R |
+| `chasis_edad` (rack) | «un diseño de 2014» | «de la época de los Xeon E5 v3/v4»: Supermicro no da el año | Supermicro |
+| `redfish` (rack) | desde 2014 | publicada en 2015 (la 1.0, agosto) | Wikipedia |
+| `gpu_server_aire` (rack) | «(125 a 45 °C)» | «(y 125 con el aire a 45 °C)» | Product brief de la Server Edition |
+| `nut_sin_senal` (el-cuarto) | «solo» uno en batería | uno en batería o, por omisión, con una alarma activa | upsmon (ALARMCRITICAL) |
+| `slowdown` (el-cuarto y casos) | dos redacciones del mismo hecho | una sola: «divide el reloj de los núcleos entre 2 o más» | nvidia-smi |
+| `exo_rapido`, `flowspec`, `ul489_135`, `gpu_server_apaga` | redacción | el mismo dato, mejor dicho (FlowSpec: 6.69 tokens/s es su línea base por pipeline) | sus fuentes |
+
+**Notas corregidas** (el valor no cambia): `server_ambiente_max` (de 10 a 45 °C, no de 0), `slowdown` (los «Clock Event Reasons» son del driver 530, no del 525), `servidor_pico_w` en `esperados.json` (el resto del presupuesto son 244 W, no 594), `m4max_tg` (la versión nueva era con flash attention), `sysmem` (custhelp da 403; la cita queda de la fase 6), y los «simulador 6» que eran el rack (ahora el 7) en `pdu_8841`, `gpus_n` y `chasis_max`.
+
+**URLs cambiadas** (redirigían o la cifra estaba en otra página): `spark_guia`, `kit_dp` y `agx_disco` (la tabla de la familia Orin), `rtx2060_pcie` (la página de comparar de NVIDIA), `rtx3060_bw` (Wikipedia; TechPowerUp pide prueba contra bots), `rtx4090_bw`, `fuente_opp` (tu-compu y torre), los cinco `gabinete_*`, `ab` (rack y enchufalo), `fuente_200` (la hoja de datos), `riel_fondo` (PB Tech da el rango), `disipador_orientacion` (Noctua) y la nota de `conector_eps_pcie` (la guía ATX 3.0 de Intel).
+
+**Hechos nuevos** (para quitar números a mano): `circuito_a`, `disipador_tubos` y `ranura_w` (torre), `disipador_torre` (rack: Noctua da el de la torre para 5U), `kit_v` y `flowspec_n` (jetson), `llama70_cabezas` (workstation) y `renta_mx_gcp` (casos: Google Cloud no tiene GPUs en Querétaro).
+
+**Sin revisar: la fuente no se pudo abrir.** Un revisor solo pudo buscar (WebFetch pedía un permiso que nadie podía dar). Los hechos llevan `sin_revisar` con esa frase; los revisó la fase que los agregó: `dgx_b200_tam`, `dgx_b200_aire`, `rubin_kw` (el 187 kW de MaxQ), `xid79` (la acción), `puget_apiladas`, `puget_porque`, `microondas_w`, `contexto_largo`, `renta_mx` y `thor_t5000_ttp`.
+
+**`content/datos/gpus.json` y `equipos.json`** son de Sensei (el sync los copia) y no se editan aquí. Las especificaciones de las 11 GPUs que usa la app cuadran. Hay indicios sin fecha de que bajaron o subieron algunos precios (RTX 5090 US$7,350, Server Edition en CDW, L4, RTX 4090 usada, RunPod de la 4090 y la PRO 6000, los servidores de Exxact y Supermicro) y de que RunPod Secure Cloud cobra US$0.86 por la L40S (la nota de `renta_l40s_min` dice 1.09): quedan para una revisión de precios en Sensei, con las páginas abiertas.
+
+**Textos: ≈ 375 ediciones** en `es.json`. Lo que era falso o exagerado y se corrigió:
+- el disipador de la torre «medía más que un servidor de 4U» (mide 165 mm; 4U son 177.8, pero Noctua lo da para 5U);
+- la swap de la Jetson «en el disco» (por omisión es ZRAM, en la misma RAM);
+- «la red es lo que limita al juntar Jetsons» (el plan ya lo había corregido: las capas van en fila);
+- «cada GPU necesita 16 carriles» (contradecía la ranura x4 de «Tu compu»);
+- «24 carriles, cada una con 8», escrito a mano;
+- «las dos fuentes trabajan siempre» (existe la redundancia en frío);
+- la PDU de 208 V contada con los watts de 220–230 V;
+- en Enchúfalo:
+  - una sola fuente a 127 V «aguanta en oficina» (corta al 115 %);
+  - la manguera que «revienta con mucha agua sin importar la presión»;
+  - la tierra que manda la corriente «al piso» (es el camino de regreso que bota el breaker);
+  - «un servicio de oficina trae los dos voltajes»;
+- el mensaje de vLLM con el contexto lleno, que no era el texto de hoy;
+- «NUT o apcupsd» con un Eaton (apcupsd es solo para APC);
+- en «Hazle una pregunta»:
+  - LiteLLM «viendo la fila» (ninguna de sus estrategias ve la fila);
+  - el despacho «con 3 L40S» (eligió la Server Edition);
+- en la clínica, el p95 «por la fila» (el piso es la lectura del expediente);
+- en la caja:
+  - el 32B «no cabe en ninguna de 24 GB» (cabe en la 4090 con 8,192 de contexto);
+  - «un foco y medio»;
+  - el despacho «de 18 personas» (son 200);
+- en la SaaS, «por API, el mismo modelo» (era Qwen3 32B);
+- el aire de un rack «con techo» (NVIDIA enfría racks de 40 kW con aire).
+
+Además:
+- unos 60 números a mano pasaron a marcadores o se quitaron;
+- globos nuevos (pesos, VRAM, PCIe, INT4, NVLink, pasillo caliente, redundancia, vLLM, decode, prefill, throttling, NCCL, colocation, TDP…);
+- siglas explicadas la primera vez (EEB, BIOS, OPP, IPMI, NVMe, RDMA, MLC, CMA, SAS/SATA, breaker);
+- frases rotas por un marcador (el CMA, el conector DC, el «(1 Gb/s (…))»);
+- el BMC en masculino en toda la app;
+- el rack ya enlaza a «Enchúfalo» y no a la Jetson.
+
+**Validaciones nuevas** (`tools/revisar.mjs`, las corre el build y falla si algo no pasa):
+- cada hecho trae una fuente https, o dice en su `dato` o su `nota` que es un estimado, un supuesto o una cuenta;
+- ningún id se repite en un archivo;
+- cada archivo con hechos tiene `revisado`;
+- el mismo hecho (mismo id y misma fuente) no dice dos valores en dos archivos;
+- **ningún número escrito a mano** en `es.json`: una cantidad con unidad fuera de un `{marcador}` falla el build. Las etiquetas permitidas (127 y 220 V, los rieles de 12/5/3.3 V, la «regla del 80 %», los nombres como «RTX 3060 12 GB») están en `ETIQUETAS`, cada una con su porqué. La respuesta inventada del modelo en la pantalla y los nombres de los breakers están exentos.
+
+**Código que cambió:**
+- `tools/build.mjs`:
+  - corre `tools/revisar.mjs`;
+  - `pico_a_la_vez_c` (la clínica comparaba con la cifra de la L40S);
+  - la tabla de memoria de la financiera sin las columnas de hora pico (salían en cero);
+  - el tiempo de disparo de Enchúfalo con su unidad («53 s a 12 min»);
+  - los umbrales de «Hazle una pregunta» desde su JSON (`espera_s`, `conv_reparto`, `lenta_min`);
+  - en la escala, «12.5 %» y «39.8 GB» con decimal, y «CFM» y «nunca» desde `es.json`, para el inglés.
+- `tools/check.mjs`: la pantalla del ventilador sin distinguir mayúsculas.
+- `tools/prueba.mjs`: la descripción de la fuente sola a 127 V.
+
+**Pendiente, anotado y sin hacer:**
+- En el despacho y en los casos, el bloque «Cuánta energía pide» y «Todas las piezas» son los del rack del simulador 7 (Max-Q, 1,194 W, la PDU AP8841). En los casos, el aviso del integrador ya lo dice; en el despacho no. Lo correcto es un bloque de energía por opción.
+- En la tabla de piezas que heredan los casos, las filas de la PDU B, la fuente 2 y la GPU 2 muestran textos cruzados.
+- Si la PDU AP8858NA3 (208 V) acepta 220 V: falta verlo en su hoja de datos. El texto ya no dice «208 V».
+- `site/armado.js`: `%w_pico` no se llena cuando corta una fuente sola. El texto ya no lo usa.
+- Notas internas y comentarios del motor con la numeración vieja de los simuladores.
+- `gpus.json` en Sensei: la revisión de precios de arriba.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 

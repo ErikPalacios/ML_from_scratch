@@ -2,6 +2,7 @@
   "nota": "Simulador 9, gratis: «El servidor del despacho». El servidor de rack del simulador 6 (el mismo chasis en 3D, content/equipos/rack.json, con sus piezas y sus fichas para recorrerlo) con las GPUs de cada opción de la ficha del despacho (A 3 L40S, B 4 L40S, C 1 Server Edition, D 2 Server Edition, y la L40S sola del piloto), y el panel «Sírvelo»: la hora pico de la ficha o 8 conversaciones a la vez, el balanceador (al azar, por turno o viendo la fila), la memoria de cada GPU en bloques (pesos, reserva de KV y KV en uso), una GPU que se cae, la memoria recortada, el contexto y el expediente completo. Complementa a «Hazle una pregunta» (que sigue TU pregunta en el despacho de 3 L40S): aquí se elige el servidor y se rompe. Todas las cifras salen de las calculadoras de IA Privada (motor/estatico.mjs), del paso de motor/servidor.mjs, de la tanda del p95 (motor/tanda.mjs) y de la ficha del despacho; las propias de este simulador están en «hechos», con su fuente. Los textos, en content/textos/<idioma>.json bajo simuladores.servidor-despacho.",
   "id": "servidor-despacho",
   "num": 9,
+  "revisado": "2026-12-03 (revisión final de hechos, fase 8A)",
   "gratis": true,
   "tipo": "equipo",
   "equipo": "rack",
@@ -105,7 +106,8 @@
       "valor": "40,960",
       "unidad": "tokens",
       "fuente": "https://huggingface.co/Qwen/Qwen3-32B-AWQ/raw/main/config.json",
-      "nota": "max_position_embeddings de Qwen3 32B (el mismo en Qwen3-32B y Qwen3-32B-AWQ): el contexto más grande que acepta su configuración. La model card dice que reserva 32,768 tokens para la salida y 8,192 para prompts típicos. Revisado el 2026-12-03."
+      "nota": "max_position_embeddings de Qwen3 32B (el mismo en Qwen3-32B y Qwen3-32B-AWQ): el contexto más grande que acepta su configuración. La model card dice que reserva 32,768 tokens para la salida y 8,192 para prompts típicos. Revisado el 2026-12-03.",
+      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
     },
     {
       "id": "pausa_cerrada",

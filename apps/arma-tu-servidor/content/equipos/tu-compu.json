@@ -165,7 +165,9 @@
       "id": "rtx2060_pcie",
       "dato": "RTX 2060: la ranura",
       "valor": "PCIe 3.0",
-      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/"
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/?section=compare-20",
+      "nota": "Revisión final (2026-12-03): la página de la 2060 no menciona PCIe; la de comparar de NVIDIA dice «PCI Express Gen 3».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "rtx2060_nucleos",
@@ -183,9 +185,10 @@
     {
       "id": "rtx2060_laptop",
       "dato": "La RTX 2060 de laptop",
-      "valor": "6 GB, 336 GB/s y 80–90 W (la Max-Q: 264 GB/s y 65 W)",
+      "valor": "6 GB, 336 GB/s y 80–90 W (la de 2020, 115 W; la Max-Q: 264 GB/s y 65 W)",
       "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_20_series",
-      "nota": "NVIDIA solo publica los 6 GB (https://www.nvidia.com/en-us/geforce/news/geforce-rtx-20-series-laptops/); el resto es de Wikipedia."
+      "nota": "NVIDIA solo publica los 6 GB (https://www.nvidia.com/en-us/geforce/news/geforce-rtx-20-series-laptops/); el resto es de Wikipedia. Revisión final (2026-12-03): Wikipedia agrega la RTX 2060 de laptop del 2 de abril de 2020 (N18E-G1-B), de 115 W.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "rtx2060_12gb",
@@ -240,8 +243,9 @@
       "dato": "RTX 3060: ancho de banda",
       "valor": "360",
       "unidad": "GB/s (192 bits a 15 Gbps)",
-      "fuente": "https://www.techpowerup.com/review/msi-geforce-rtx-3060-gaming-x-trio/single-page.html",
-      "nota": "NVIDIA no lo publica; de TechPowerUp."
+      "fuente": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+      "nota": "NVIDIA no lo publica. De la tabla de Wikipedia (192 bits a 15 Gbps); también lo midió TechPowerUp (https://www.techpowerup.com/review/msi-geforce-rtx-3060-gaming-x-trio/single-page.html), que hoy pide una prueba contra bots. Revisión final (2026-12-03).",
+      "revisado": "2026-12-03"
     },
     {
       "id": "rtx3060_tdp",
@@ -290,7 +294,9 @@
       "dato": "RTX 4090: ancho de banda",
       "valor": "1,008",
       "unidad": "GB/s",
-      "fuente": "https://images.nvidia.com/aem-dam/Solutions/Data-Center/l4/nvidia-ada-gpu-architecture-whitepaper-v2.1.pdf"
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf",
+      "nota": "Revisión final (2026-12-03): la URL de antes redirige a este PDF de NVIDIA.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "rtx4090_tdp",
@@ -414,9 +420,10 @@
     {
       "id": "cpu_equipo",
       "dato": "La medición del procesador",
-      "valor": "un i7-8700 con DDR4-2400 en dos canales, sin GPU (-ngl 0), con Qwen2.5-Coder-14B en Q4_K_M",
+      "valor": "un i7-8700 con DDR4-2400 en dos canales, sin capas en la GPU (-ngl 0), con Qwen2.5-Coder-14B en Q4_K_M",
       "fuente": "https://inventivehq.com/blog/vram-offload-cliff-gpu-layers-benchmark",
-      "nota": "InventiveHQ, 2026-06-26 (un blog técnico, no la tabla de llama.cpp)."
+      "nota": "InventiveHQ, 2026-06-26 (un blog técnico, no la tabla de llama.cpp). Revisión final (2026-12-03): la tarjeta seguía instalada (usaba 265 MB de VRAM), pero sin capas del modelo.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "cpu_tg",
@@ -472,7 +479,8 @@
       "dato": "Windows, cuando no cabe en la VRAM",
       "valor": "desde el driver 536.40 sigue con la memoria compartida «albeit at lower speeds»; desde el 546.01 se puede elegir «Prefer No Sysmem Fallback»",
       "fuente": "https://nvidia.custhelp.com/app/answers/detail/a_id/5490/~/system-memory-fallback-for-stable-diffusion",
-      "nota": "Artículo 5490 de NVIDIA (actualizado el 2023-10-31; leído en la copia del Internet Archive)."
+      "nota": "Artículo 5490 de NVIDIA (actualizado el 2023-10-31; leído en la copia del Internet Archive). Revisión final (2026-12-03): nvidia.custhelp.com da 403 a lectores automáticos; las notas del driver 546.01 (https://us.download.nvidia.com/Windows/546.01/546.01-win11-win10-release-notes.pdf) citan el artículo 5490 como arreglo. La cita textual queda de la lectura de la fase 6.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "np_dojo",
@@ -492,8 +500,9 @@
       "id": "fuente_opp",
       "dato": "Protección por exceso de potencia (OPP)",
       "valor": "apaga la fuente cuando le piden entre 115 y 135 % de lo que da",
-      "fuente": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/psu-protections-explained/",
-      "nota": "Corsair, «PSU protections explained». Es lo típico; cada fuente fija su punto exacto."
+      "fuente": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/corsair-psu-protections-explained/",
+      "nota": "Corsair, «PSU protections explained». Es lo típico; cada fuente fija su punto exacto. Revisión final (2026-12-03): la URL de antes redirige aquí.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "l3b_params",

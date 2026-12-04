@@ -102,8 +102,9 @@
       "dato": "Cada fuente a 200–220 V",
       "valor": "1,800",
       "unidad": "W",
-      "fuente": "https://store.supermicro.com/us_en/2000w-1u-pws-2k04a-1r.html",
-      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón."
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Página de Supermicro (revisado el 2026-12-03). Una PDU de 208 V queda en este escalón. Revisión final (2026-12-03): la hoja de datos dice «1800W: 200-220Vac»; la tienda escribe «200-240V».",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_redundancia",
@@ -141,7 +142,9 @@
       "id": "ab",
       "dato": "Dos PDU",
       "valor": "cada cable a una PDU distinta: las fuentes se reparten la carga mitad y mitad, y si una PDU se apaga la otra carga el 100 %",
-      "fuente": "https://www.techtarget.com/it-infrastructure/tip/Do-dual-power-supply-servers-increase-redundancy"
+      "fuente": "https://www.techtarget.com/news/Do-dual-power-supply-servers-increase-redundancy/871339/",
+      "nota": "Revisión final (2026-12-03): la URL de antes redirige aquí.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "redundancia",
@@ -173,13 +176,16 @@
       "id": "gpus_n",
       "dato": "GPUs en el servidor",
       "valor": "2",
-      "nota": "El servidor del simulador 6: dos RTX PRO 6000 en las ranuras 1 y 5."
+      "nota": "Supuesto del simulador: el servidor del simulador 7, con dos RTX PRO 6000 en las ranuras 1 y 5.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_protege",
       "dato": "Protecciones de la fuente",
       "valor": "contra sobrecorriente, sobrevoltaje, cortocircuito, sobretemperatura y voltaje de entrada bajo",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Revisión final (2026-12-03): la hoja de datos dice «OCP, OVP, Short Circuit, Over Temperature, Input Under Voltage»; la página de la tienda solo nombra tres.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "fuente_corriente_baja",
@@ -234,9 +240,10 @@
     },
     {
       "id": "pdu_8841",
-      "dato": "La PDU del simulador 6",
+      "dato": "La PDU del simulador 7",
       "valor": "APC AP8841: clavija NEMA L6-30P de 30 A (24 A de carga continua), de 200 a 240 V",
-      "fuente": "https://www.se.com/us/en/product/download-pdf/AP8841"
+      "fuente": "https://www.se.com/us/en/product/download-pdf/AP8841",
+      "revisado": "2026-12-03"
     },
     {
       "id": "nema_515",
@@ -609,9 +616,10 @@
     {
       "id": "ul489_135",
       "dato": "UL 489 a 135 %",
-      "valor": "se tiene que botar en menos de una hora (breakers de 50 A o menos); al 100 % no se bota nunca",
+      "valor": "se tiene que botar en menos de una hora (breakers de 50 A o menos)",
       "fuente": "https://us.rs-online.com/expert/an-introduction-to-ul-489-current-limiting-miniature-circuit-breakers-and-their-trip-curves/",
-      "nota": "Fuente secundaria: la norma UL 489 es de pago."
+      "nota": "Fuente secundaria: la norma UL 489 es de pago. Revisión final (2026-12-03): se quitó del valor «al 100 % no se bota nunca»; el texto de la página ya lo dice aparte.",
+      "revisado": "2026-12-03"
     },
     {
       "id": "ul489_200",
