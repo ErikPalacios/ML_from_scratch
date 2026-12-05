@@ -6665,7 +6665,7 @@
           "nota_entrenar": "Al entrenar, el pod es una sola máquina: todas las GPUs esperan a la más lenta en cada paso.",
           "sin_luz": "sin luz",
           "apagado": "apagado",
-          "l_m_rack": "{n} gabinetes; la fila, {fila} kW",
+          "l_m_rack": "gabinetes de cómputo: {n}; la fila, {fila} kW",
           "l_m_pdu": "{kw} de {de} kW",
           "l_m_nodo": "{f} de {de} fuentes",
           "l_m_cdu": "de la CDU ({kw} kW); al aire, {resto} kW",

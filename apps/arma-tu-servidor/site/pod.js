@@ -91,7 +91,8 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     else if (est.parada === 'entrenar') pintarEntrenar(s);
     else pintarEnergia(s);
     if (escena && escena.fila) escena.fila(s);
-    if (escena && escena.vista && vistaPuesta !== est.parada) { vistaPuesta = est.parada; escena.vista(VISTA[est.parada]); $$('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === VISTA[est.parada]))); }
+    const v = est.parada === 'energia' && est.aire === 'agua' ? 'liquido' : VISTA[est.parada];
+    if (escena && escena.vista && vistaPuesta !== v) { vistaPuesta = v; escena.vista(v); $$('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v))); }
     pintarMetas();
   }
   // lo que se cae con la falla elegida, en una frase

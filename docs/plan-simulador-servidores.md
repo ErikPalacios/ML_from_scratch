@@ -861,6 +861,31 @@ Además:
 - Notas internas y comentarios del motor con la numeración vieja de los simuladores.
 - `gpus.json` en Sensei: la revisión de precios de arriba.
 
+### La fila de racks: lo que quedó (2026-12-04)
+
+Simulador 13, pedido por el usuario el 2026-12-04 («metele otro tipo de servidor… gabinetes grandes y de a varios… todas las partes como los demás»). En `/simuladores/fila-de-racks/`, después de «La escala» en la galería y enlazado desde ella.
+
+**Qué es:** un pod de **8 DGX B200 (64 GPUs)** en una fila de cinco gabinetes, como la arquitectura de referencia del DGX SuperPOD B200: 2 DGX por gabinete en cuatro gabinetes de cómputo y uno de red al centro con la red completa de una SU (8 hojas, una por riel, y 4 spines QM9700) y los dos switches de entrada; un switch de administración arriba de cada gabinete; piso falso con losetas perforadas, contención del pasillo caliente, dos busways con cajas de derivación, PDU trifásicas A y B (Raritan PX3 de 34.5 kW a 415 V), la charola amarilla de la fibra y cada manojo de cables. Para comparar, un gabinete con las mismas 64 GPUs con líquido (8 servidores Supermicro de 4U, su CDU de 250 kW y los colectores).
+
+**Las tres partes, como los demás:**
+- **Recorrerla:** 15 piezas y 8 manojos de cables con su ficha, despiece, siete vistas (la fila, pasillo frío, pasillo caliente, el gabinete de red, desde arriba, un DGX, con líquido). La fibra de cada riel va en su color. ≈ 49 llamadas de dibujo y ≈ 129 mil triángulos (cada manojo es un solo objeto).
+- **Ármala:** 20 pasos en el orden real (gabinetes, contención, busways, PDU, corriente, hojas, spines, administración, entrada, los 8 DGX, cordones A y B, charola, fibra, cobre, BMC, entrada). Fallas: sin contención, sin busway B, las PDU del simulador 7 (5 kW: al 286 %, se botan), todas las fuentes a la A, una fibra en el riel de al lado, un servidor con la mitad de sus fibras (NCCL a la mitad) y sin la red del BMC. Se enciende de afuera hacia adentro: breakers, PDU, BMC, arranque, la red que se descubre, la revisión del cableado, NCCL, la carga completa, el calor y la prueba de tumbar el busway A (sigue, con las GPUs topadas al 80 %: la tabla de NVIDIA de cordones perdidos).
+- **Hazla trabajar** (`site/pod.js`): tres paradas. *Servir*: el motor de turnos de siempre (`motor/servidor.mjs`) con 64 réplicas de Llama 3.3 70B, una por GPU (los coeficientes de la herramienta de sizing con la B200), los casos una pregunta (cámara lenta regulable), normal (25,000 personas, 672 a la vez) y saturado (60,000, 1,612 contra 1,344 que caben: fila); las fallas tumban 8 (un servidor), 16 (un gabinete, o una PDU con todo en la A) o nada (una hoja, un spine, una PDU con A y B). *Entrenar*: 6·N·D a un MFU supuesto (43 % de Meta con H100) contra el all-reduce de nccl-tests por los rieles: 27.3 s de cálculo y 0.62 s de juntar 141 GB a 400 GB/s; un servidor a medias, 1.23 s; una hoja o un servidor detienen todo; una interrupción cada 33 días a la tasa de Meta. *La luz y el calor*: 28.6 kW por gabinete, cada PDU al 41 %; sin el busway A, GPUs al 80 %; 4 DGX por gabinete con aire (57.2 kW: la PDU B se bota si cae la A); con agua, un gabinete de 114.4 kW, la CDU al 45 %.
+
+**Motor y datos:** `motor/fila.mjs` (dominio, entrenar, interrupciones, energía), `datosFila()` en `tools/datos.mjs`, `podDe/htmlPod` en `tools/build.mjs`, `encenderFila` en `site/armado.js`, escena `site/fila.js`. `content/equipos/fila.json` trae 153 hechos con fuente (revisados el 2026-12-04 por un subagente que leyó cada página: la guía del DGX B200, el RA del SuperPOD B200, la guía de centro de datos del DGX H100, las fichas del QM9700 y de los transceptores, el blog de PXN, nccl-tests, el paper de Llama 3, Kaplan, el código de vLLM, Raritan, Starline/Legrand, Supermicro, Vertiv y CoolIT) y toma 18 de «La escala», «Enchúfalo», «El cuarto» y el rack. `motor3d.js`: el plano lejano de la cámara sube a 16 m y expone `grupoCable` (para los manojos).
+
+**Decisiones (el usuario no estaba):**
+1. **2 DGX por gabinete, no 4.** El RA del B200 pone dos (más de 25 kW por gabinete); NVIDIA no recomendaba más de 4 DGX H100. Por eso el pod es de 8 DGX en 4 gabinetes, y «4 por gabinete» queda como la falla «Más apretado».
+2. **La red completa de una SU** (8 hojas y 4 spines) aunque haya 8 servidores: el RA lo pide así.
+3. **El gabinete de red al centro:** NVIDIA no lo dice en su texto (solo en una figura); el clúster líquido de Supermicro sí («networking in a centralized rack»). Se dice en «Lo que es aproximado».
+4. **A y B con dos PDU**, aunque la guía de NVIDIA pide hasta tres caminos con N+1: se dice.
+5. **Sin puertas en los gabinetes** («front and rear doors are not recommended»): no hay control de tapas.
+6. **El líquido como comparación** (un gabinete aparte que se prende desde el panel), no como otra fila.
+7. **`--max-num-seqs` = las que van a 20 tok/s** (como el despacho), para que saturado haga fila; el presupuesto de prefill es el de vLLM para GPUs de 160 GiB o más (16,384).
+8. **El servidor con un busway caído** jala lo de un DGX menos 200 W por GPU topada: estimado y dicho.
+
+**Pendiente / ideas:** que el motor de servir vaya más lento en las réplicas topadas por una PDU caída (hoy solo lo dice el texto); un SU completo de 32 (16 gabinetes); la prueba de NCCL con valores medidos si se publican para B200.
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
