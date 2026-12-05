@@ -49,6 +49,10 @@
     {
       "id": "la-escala",
       "hecho": true
+    },
+    {
+      "id": "fila-de-racks",
+      "hecho": true
     }
   ]
 }

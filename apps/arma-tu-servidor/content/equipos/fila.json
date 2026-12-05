@@ -1,0 +1,1830 @@
+{
+ "nota": "«La fila de racks» (simulador 13): un pod de 8 NVIDIA DGX B200 (64 GPUs B200) en una fila de cinco gabinetes de un centro de datos: cuatro de cómputo con dos DGX cada uno (como la arquitectura de referencia del DGX SuperPOD B200) y uno de red al centro (las 8 hojas, una por riel, y los 4 spines: la red completa de una unidad escalable, como pide NVIDIA aunque haya menos servidores), con un switch de administración arriba de cada gabinete de cómputo, el piso falso con losetas perforadas del pasillo frío, la contención del pasillo caliente, dos busways (A y B) con sus cajas de derivación, las PDU trifásicas A y B de cada gabinete, la charola de la fibra y cada cable: los cordones de las fuentes, la fibra de cada riel, el cobre entre hojas y spines, la administración (BMC) y la red de entrada. Para comparar, al final de la fila: el mismo número de GPUs con líquido, en un solo gabinete (8 servidores HGX B200 de 4U de Supermicro con su CDU y sus tuberías). Cada cifra que dice la página sale de «hechos» (aquí o, con «hechos_de», de «La escala»), con su fuente. El orden de la fila y dónde va cada cosa siguen la arquitectura de referencia del DGX SuperPOD; lo aproximado lo dice «medidas.nota».",
+ "revisado": "2026-12-04",
+ "nota_busca": "«real» y «busca»: la ventanita de cada pieza muestra su nombre real y abre una búsqueda de imágenes. No se guardan fotos de los fabricantes.",
+ "hechos": [
+  {
+   "id": "pod_dgx_alto_u",
+   "dato": "Altura del DGX B200 en el rack",
+   "valor": "10",
+   "unidad": "U",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Tabla de specs: «10U Rackmount»."
+  },
+  {
+   "id": "pod_dgx_potencia_max",
+   "dato": "Consumo máximo de un DGX B200",
+   "valor": "14.3",
+   "unidad": "kW",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«System Power Usage: 14.3 kW max.» La página de producto dice «~14.3 kW max»."
+  },
+  {
+   "id": "pod_dgx_calor_btu",
+   "dato": "Calor que suelta un DGX B200 a plena carga",
+   "valor": "48,794",
+   "unidad": "BTU/h",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Fila «Heat Output | 48,794 BTU/hr»."
+  },
+  {
+   "id": "pod_dgx_peso",
+   "dato": "Peso máximo de un DGX B200",
+   "valor": "142.4",
+   "unidad": "kg",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«313.9 lbs (142.4 kg) max»."
+  },
+  {
+   "id": "pod_dgx_alto_mm",
+   "dato": "Alto del chasis DGX B200",
+   "valor": "444",
+   "unidad": "mm",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«Height: 17.5” (444 mm)»."
+  },
+  {
+   "id": "pod_dgx_ancho_mm",
+   "dato": "Ancho del chasis DGX B200",
+   "valor": "482.3",
+   "unidad": "mm",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«19” (482.3 mm) max» (ancho estándar de rack de 19 pulgadas)."
+  },
+  {
+   "id": "pod_dgx_fondo_mm",
+   "dato": "Fondo del chasis DGX B200",
+   "valor": "897.1",
+   "unidad": "mm",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«35.3” (897.1 mm) max»."
+  },
+  {
+   "id": "pod_dgx_psu_cantidad",
+   "dato": "Fuentes de poder (PSU) por DGX B200",
+   "valor": "6",
+   "unidad": "fuentes",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«six power supply units (PSU) configured for 5+1 redundancy»."
+  },
+  {
+   "id": "pod_dgx_psu_redundancia",
+   "dato": "Esquema de redundancia de las fuentes",
+   "valor": "5+1",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«configured for 5+1 redundancy». El manual de servicio: «The system can operate at full capacity with five fully functional power supplies.»"
+  },
+  {
+   "id": "pod_dgx_psu_kw",
+   "dato": "Potencia de cada fuente",
+   "valor": "3,300",
+   "unidad": "W",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«3,300 W @ 200-240 V, 16 A, 50-60 Hz»."
+  },
+  {
+   "id": "pod_dgx_psu_voltaje",
+   "dato": "Voltaje de entrada de cada fuente",
+   "valor": "200-240",
+   "unidad": "V CA",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«3,300 W @ 200-240 V, 16 A, 50-60 Hz»: monofásico de 200-240 V por fuente."
+  },
+  {
+   "id": "pod_dgx_psu_corriente",
+   "dato": "Corriente de entrada de cada fuente",
+   "valor": "16",
+   "unidad": "A",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«@ 200-240 V, 16 A»."
+  },
+  {
+   "id": "pod_dgx_psu_conector",
+   "dato": "Conector de cada cable de corriente",
+   "valor": "C19/C20",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cables con conector «C19/C20», cordones con seguro de «250VAC, 20A». Un cable por fuente: 6 por DGX."
+  },
+  {
+   "id": "pod_dgx_psu_util_kw",
+   "dato": "Potencia disponible con 5 de 6 fuentes",
+   "valor": "16.5",
+   "unidad": "kW",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cuenta: 5 × 3.3 kW = 16.5 kW ≥ 14.3 kW máximo; por eso aguanta perder 1 fuente sin efecto."
+  },
+  {
+   "id": "pod_dgx_psu_pierde_1",
+   "dato": "Efecto de perder 1 cable de corriente (quedan 5 fuentes)",
+   "valor": "1,000",
+   "unidad": "W por GPU",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Tabla «System Effects of Disconnecting AC Power Cables»: 1 cable → «No effect on the DGX system.», máx. 1,000 W por GPU."
+  },
+  {
+   "id": "pod_dgx_psu_pierde_2_3",
+   "dato": "Efecto de perder 2 o 3 cables (quedan 4 o 3 fuentes)",
+   "valor": "800",
+   "unidad": "W por GPU",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Misma tabla: 2 o 3 cables → «The BMC alerts on AC power loss.», GPU limitada a 800 W; «continues to function but at a reduced performance level»."
+  },
+  {
+   "id": "pod_dgx_psu_pierde_4",
+   "dato": "Efecto de perder 4 cables (quedan 2 fuentes)",
+   "valor": "2",
+   "unidad": "fuentes",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Misma tabla: 4 cables → «The DGX system shuts down.» Además: «The system only boots if at least three PSUs are operational.»"
+  },
+  {
+   "id": "pod_dgx_cx7",
+   "dato": "Tarjetas ConnectX-7 para la red de cómputo",
+   "valor": "8",
+   "unidad": "tarjetas de 1 puerto",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«4 x OSFP ports for 8 x NVIDIA® ConnectX®-7 Single Port Cards». Una por GPU."
+  },
+  {
+   "id": "pod_dgx_cx7_velocidad",
+   "dato": "Velocidad de cada ConnectX-7",
+   "valor": "400",
+   "unidad": "Gb/s",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«InfiniBand (default): Up to 400Gbps». 400 Gb/s ÷ 8 = 50 GB/s por sentido (cuenta)."
+  },
+  {
+   "id": "pod_dgx_cx7_gbs",
+   "dato": "Ancho de banda de red por GPU en bytes",
+   "valor": "50",
+   "unidad": "GB/s por sentido",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cuenta: 400 Gb/s ÷ 8 bits = 50 GB/s."
+  },
+  {
+   "id": "pod_dgx_osfp",
+   "dato": "Jaulas OSFP de cómputo en la parte trasera",
+   "valor": "4",
+   "unidad": "puertos OSFP",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«4 x OSFP ports»: cada OSFP lleva 2 enlaces de 400G (transceptor de dos puertos). El RA: «use a two-port transceiver to access all eight GPUs»."
+  },
+  {
+   "id": "pod_dgx_cx7_total",
+   "dato": "Ancho de banda de cómputo por DGX",
+   "valor": "3,200",
+   "unidad": "Gb/s",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cuenta: 8 × 400 Gb/s = 3.2 Tb/s por nodo."
+  },
+  {
+   "id": "pod_dgx_bf3",
+   "dato": "DPU BlueField-3 (almacenamiento y gestión en banda)",
+   "valor": "2",
+   "unidad": "tarjetas de 2 puertos",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«2 x NVIDIA® BlueField®-3 DPU Dual Port Cards»."
+  },
+  {
+   "id": "pod_dgx_bf3_velocidad",
+   "dato": "Velocidad máxima de cada BlueField-3",
+   "valor": "400",
+   "unidad": "Gb/s",
+   "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+   "nota": "«2x dual-port QSFP112 BlueField-3 DPU, up to 400 Gb/s». La guía: Ethernet 400/200/100/50/40/25/10GbE."
+  },
+  {
+   "id": "pod_dgx_bmc",
+   "dato": "Puerto de gestión fuera de banda (BMC)",
+   "valor": "1",
+   "unidad": "GbE RJ45",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«1 GbE RJ45 interface» para el BMC."
+  },
+  {
+   "id": "pod_dgx_eth_host",
+   "dato": "Puertos Ethernet del host (opcionales)",
+   "valor": "100",
+   "unidad": "GbE (2 puertos) + 10 GbE RJ45",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«Dual port 100GbE in slot 3 and 10 GbE RJ45 interface». El RA: el puerto LAN junto al BMC no se usa en SuperPOD."
+  },
+  {
+   "id": "pod_dgx_mem_gpu",
+   "dato": "Memoria total de GPU por DGX B200",
+   "valor": "1,440",
+   "unidad": "GB",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«8 x NVIDIA B200 GPUs that provide 1,440 GB total GPU memory» (180 GB por GPU)."
+  },
+  {
+   "id": "pod_dgx_hbm_bw",
+   "dato": "Ancho de banda total de HBM3e por DGX",
+   "valor": "64",
+   "unidad": "TB/s",
+   "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+   "nota": "«1,440 GB total, 64 TB/s HBM3e bandwidth»."
+  },
+  {
+   "id": "pod_dgx_nvlink_total",
+   "dato": "Ancho de banda NVLink agregado por DGX",
+   "valor": "14.4",
+   "unidad": "TB/s",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«14.4 TB/s aggregate bandwidth»."
+  },
+  {
+   "id": "pod_nvlink5_por_gpu",
+   "dato": "Ancho de banda NVLink 5 por GPU",
+   "valor": "1.8",
+   "unidad": "TB/s",
+   "fuente": "https://www.nvidia.com/en-us/data-center/nvlink/",
+   "nota": "Tabla de generaciones: 5.ª gen «1,800 GB/s» por GPU, 18 enlaces por GPU. 8 × 1.8 = 14.4 TB/s (cuenta)."
+  },
+  {
+   "id": "pod_nvlink5_enlaces",
+   "dato": "Enlaces NVLink por GPU (5.ª gen)",
+   "valor": "18",
+   "unidad": "enlaces",
+   "fuente": "https://www.nvidia.com/en-us/data-center/nvlink/",
+   "nota": "«Maximum Number of Links per GPU» = 18 en la 5.ª generación."
+  },
+  {
+   "id": "pod_dgx_nvswitch",
+   "dato": "Chips NVSwitch por DGX B200",
+   "valor": "2",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«2 x 5th generation NVLink switches»."
+  },
+  {
+   "id": "pod_dgx_cfm",
+   "dato": "Flujo de aire de un DGX B200",
+   "valor": "1,550",
+   "unidad": "CFM",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«Airflow: 1,550 CFM»."
+  },
+  {
+   "id": "pod_dgx_temp_op",
+   "dato": "Temperatura de operación del DGX B200",
+   "valor": "10-35",
+   "unidad": "°C",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "«10°C to 35°C (50˚F to 95˚F)»."
+  },
+  {
+   "id": "pod_dgx_cfm_por_kw",
+   "dato": "Aire por kW del DGX B200",
+   "valor": "108",
+   "unidad": "CFM/kW",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cuenta: 1,550 CFM ÷ 14.3 kW ≈ 108 CFM/kW (menor que la regla de 157 CFM/kW de la guía H100)."
+  },
+  {
+   "id": "pod_su_dgx",
+   "dato": "DGX B200 por unidad escalable (SU)",
+   "valor": "32",
+   "unidad": "DGX",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "«A modular architecture based on SUs of 32 DGX B200 systems each.»"
+  },
+  {
+   "id": "pod_su_dgx_reales",
+   "dato": "DGX B200 conectados en 1 SU (uno cede su lugar al UFM)",
+   "valor": "31",
+   "unidad": "DGX",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "Tabla 4.1, nota: «This is a 32 node per SU design, however a DGX system must be removed to accommodate for UFM connectivity.»"
+  },
+  {
+   "id": "pod_su_dgx_por_rack",
+   "dato": "DGX B200 por rack en el SuperPOD",
+   "valor": "2",
+   "unidad": "DGX por rack",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "«Single rack that can support two DGX B200 systems per rack»."
+  },
+  {
+   "id": "pod_su_racks_compute",
+   "dato": "Racks de cómputo por SU",
+   "valor": "16",
+   "unidad": "racks",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "Cuenta: 32 DGX ÷ 2 por rack = 16 racks (el texto no da el número; está en la figura 3.1)."
+  },
+  {
+   "id": "pod_su_kw_rack",
+   "dato": "Consumo por rack en el ejemplo del SU",
+   "valor": "25",
+   "unidad": "kW (más de)",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-architecture.html",
+   "nota": "«In this example, power consumption per rack exceeds 25 kW.» Cuenta: 2 × 14.3 = 28.6 kW."
+  },
+  {
+   "id": "pod_su_kw_rack_cuenta",
+   "dato": "Consumo máximo de un rack con 2 DGX B200",
+   "valor": "28.6",
+   "unidad": "kW",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Cuenta: 2 × 14.3 kW."
+  },
+  {
+   "id": "pod_ra_4su_racks",
+   "dato": "Racks totales del SuperPOD de 4 SU (127 DGX)",
+   "valor": "70",
+   "unidad": "racks",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 7: 70 × «Rack (Legrand)» modelo NVIDPD13. Cuenta: 127 DGX ÷ 2 ≈ 64 de cómputo + ~6 de gestión/red."
+  },
+  {
+   "id": "pod_ra_4su_rpdu",
+   "dato": "PDU de rack en el SuperPOD de 4 SU",
+   "valor": "192",
+   "unidad": "PDU",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 7: 192 × Raritan PX3-5878I2R-P1Q2R1A15D5 + 12 × PX3-5747V-V2. Cuenta: 192 ÷ 64 racks = 3 PDU por rack de cómputo."
+  },
+  {
+   "id": "pod_ra_nodos_parcial",
+   "dato": "Regla para clústers más chicos que un SU",
+   "valor": "1",
+   "unidad": "SU completo de red",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/_downloads/4b3d3302fa4fc6854b595ccff50b9932/RA11334001-DSPB200-ReferenceArch.pdf",
+   "nota": "Cap. 4: si se necesitan menos nodos, «the fabric should be designed to support the full SU, including leaf switches and leaf-spine cables»."
+  },
+  {
+   "id": "pod_fabric_switch",
+   "dato": "Switch de la red de cómputo",
+   "valor": "QM9700",
+   "unidad": "Quantum-2 NDR",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "Tabla 1: «NVIDIA Quantum QM9700 NDR 400 Gbps InfiniBand» — «Rail-optimized, non-blocking, full fat-tree network with eight NDR400 connections per system»."
+  },
+  {
+   "id": "pod_su_leaf",
+   "dato": "Switches leaf por SU",
+   "valor": "8",
+   "unidad": "switches",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "Tabla 4.1, fila 1 SU: Leaf 8, Spine 4. Uno por riel (8 GPU por nodo)."
+  },
+  {
+   "id": "pod_su_spine",
+   "dato": "Switches spine por SU",
+   "valor": "4",
+   "unidad": "switches",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "Tabla 4.1, fila 1 SU: Spine 4."
+  },
+  {
+   "id": "pod_su_cables_nodo_leaf",
+   "dato": "Cables nodo→leaf (cómputo + UFM) en 1 SU",
+   "valor": "252",
+   "unidad": "cables",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "Tabla 4.1: «Compute and UFM» 252. Cuenta: 31 × 8 = 248 + 4 del UFM."
+  },
+  {
+   "id": "pod_su_cables_leaf_spine",
+   "dato": "Cables leaf→spine en 1 SU",
+   "valor": "256",
+   "unidad": "cables",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "Tabla 4.1: «Spine-Leaf» 256 (32 por leaf: red no bloqueante)."
+  },
+  {
+   "id": "pod_ra_un_salto",
+   "dato": "Saltos entre GPU del mismo riel dentro del SU",
+   "valor": "1",
+   "unidad": "salto",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "«Traffic per rail of the DGX B200 systems is always one hop away from the other 31 nodes in a SU. Traffic between nodes, or between rails, traverses the spine layer.»"
+  },
+  {
+   "id": "pod_ra_4su_switches_ib",
+   "dato": "Switches QM9700 de cómputo en 4 SU",
+   "valor": "48",
+   "unidad": "switches",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 7: 48 compute fabric switch QM9700 (= 32 leaf + 16 spine, tabla 3)."
+  },
+  {
+   "id": "pod_qm9700_puertos",
+   "dato": "Puertos NDR de un QM9700",
+   "valor": "64",
+   "unidad": "puertos de 400 Gb/s",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/introduction",
+   "nota": "«64 ports of NDR 400Gb/s InfiniBand per port» «in a 1U standard chassis design»."
+  },
+  {
+   "id": "pod_qm9700_osfp",
+   "dato": "Jaulas OSFP de un QM9700",
+   "valor": "32",
+   "unidad": "OSFP",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/specifications",
+   "nota": "«NDR 400Gb/s OSFP Interfaces» = 32 (2 puertos de 400G por jaula)."
+  },
+  {
+   "id": "pod_qm9700_u",
+   "dato": "Altura del QM9700",
+   "valor": "1",
+   "unidad": "U",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/introduction",
+   "nota": "«in a 1U standard chassis design»."
+  },
+  {
+   "id": "pod_qm9700_tbps",
+   "dato": "Capacidad agregada de un QM9700",
+   "valor": "51.2",
+   "unidad": "Tb/s",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/introduction",
+   "nota": "«aggregated bidirectional throughput of 51.2 terabits per second»."
+  },
+  {
+   "id": "pod_qm9700_w_tipico",
+   "dato": "Consumo típico del QM9700 con cables pasivos",
+   "valor": "747",
+   "unidad": "W",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/specifications",
+   "nota": "Typical, con cables pasivos (ATIS): 747 W."
+  },
+  {
+   "id": "pod_qm9700_w_max",
+   "dato": "Consumo máximo del QM9700 con cables activos",
+   "valor": "1,720",
+   "unidad": "W",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/specifications",
+   "nota": "Max, con cables activos: 1,720 W."
+  },
+  {
+   "id": "pod_qm9700_peso",
+   "dato": "Peso del QM9700 con 2 fuentes",
+   "valor": "14.8",
+   "unidad": "kg",
+   "fuente": "https://networking-docs.nvidia.com/qm97x0hw/specifications",
+   "nota": "1 PSU: 13.6 kg; 2 PSU: 14.8 kg."
+  },
+  {
+   "id": "pod_storage_switch",
+   "dato": "Switch de la red de almacenamiento InfiniBand",
+   "valor": "QM9700",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+   "nota": "«The InfiniBand storage fabric uses MQM9700-NS2F switches»; opción Ethernet: SN5600 (800 GbE)."
+  },
+  {
+   "id": "pod_inband_switch",
+   "dato": "Switches de la red de gestión en banda",
+   "valor": "SN5600 + SN2201",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "SN5600: «64 port 800 Gbps and up to 256 ports of 200 Gbps»; conexiones de 200 Gbps en bond."
+  },
+  {
+   "id": "pod_oob_switch",
+   "dato": "Switch de la red de gestión fuera de banda (BMC)",
+   "valor": "SN2201",
+   "unidad": "48 × 1 GbE + 4 × 100 GbE",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "«48 port 1 Gbps Ethernet and 4 x 100 Gbps switch leveraging copper ports». «The OOB management network uses SN2201 switches.»"
+  },
+  {
+   "id": "pod_ra_4su_oob",
+   "dato": "Switches SN2201 fuera de banda en 4 SU",
+   "valor": "17",
+   "unidad": "switches",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 7: 17 × OOB management switch SN2201."
+  },
+  {
+   "id": "pod_storage_bw_nodo",
+   "dato": "Ancho de banda mínimo de almacenamiento por DGX",
+   "valor": "40",
+   "unidad": "GB/s",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+   "nota": "«single-node bandwidth of at least 40 GBps to each DGX B200 system»."
+  },
+  {
+   "id": "pod_cable_nodo_leaf",
+   "dato": "Transceptor del lado DGX (nodo→leaf)",
+   "valor": "2x400G OSFP flat-top multimodo",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 8: 508 × «System 2x400G OSFP flat-top multimode transceivers» (980-9I51A-00NS00) + fibra MMF."
+  },
+  {
+   "id": "pod_cable_switch",
+   "dato": "Transceptor del lado switch (leaf y spine)",
+   "valor": "2x400G OSFP finned-top multimodo",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 8: 1,536 × «Switch 2x400G OSFP finned-top multimode transceivers» (980-9I510-00NS00). Tabla 1: «MMF passive fiber cable»."
+  },
+  {
+   "id": "pod_mma4z00_om4",
+   "dato": "Alcance máximo del transceptor 2x400G multimodo (fibra OM4)",
+   "valor": "50",
+   "unidad": "m",
+   "fuente": "https://networking-docs.nvidia.com/800gmma4z00ns/specifications",
+   "nota": "MMA4Z00-NS: «Operating Distance (OM4)» máx. 50 m (mín. 2 m)."
+  },
+  {
+   "id": "pod_mma4z00_om3",
+   "dato": "Alcance máximo con fibra OM3",
+   "valor": "30",
+   "unidad": "m",
+   "fuente": "https://networking-docs.nvidia.com/800gmma4z00ns/specifications",
+   "nota": "«Operating Distance (OM3)» máx. 30 m."
+  },
+  {
+   "id": "pod_mma4z00_w",
+   "dato": "Consumo del transceptor 2x400G multimodo",
+   "valor": "17",
+   "unidad": "W (máx.)",
+   "fuente": "https://networking-docs.nvidia.com/800gmma4z00ns/specifications",
+   "nota": "«Maximum Power Dissipation» 17 W máx., 15 W típico. Conectores: 2 × MPO-12/APC."
+  },
+  {
+   "id": "pod_dac_twin_max",
+   "dato": "Largo máximo del cable de cobre pasivo 2x400G (DAC)",
+   "valor": "2",
+   "unidad": "m",
+   "fuente": "https://networking-docs.nvidia.com/mcp4y10nxxx2x400pub",
+   "nota": "MCP4Y10-Nxxx: «0.5, 1, 1.5, and 2-meter lengths», uso «switch-to-switch and switch-to-DGX-H100»."
+  },
+  {
+   "id": "pod_dac_max_osfp",
+   "dato": "Alcance máximo de DAC en la familia 800G/400G OSFP",
+   "valor": "3",
+   "unidad": "m",
+   "fuente": "https://www.nvidia.com/en-us/networking/infiniband/optical-transceivers",
+   "nota": "Tabla de specs: columna 800G/400G OSFP, «Max DAC reach» 3 m."
+  },
+  {
+   "id": "pod_optica_dr",
+   "dato": "Alcance de óptica monomodo DR / FR",
+   "valor": "500",
+   "unidad": "m (DR) / 2 km (FR)",
+   "fuente": "https://www.nvidia.com/en-us/networking/infiniband/optical-transceivers",
+   "nota": "«500 m (DR)/2 km (FR)»."
+  },
+  {
+   "id": "pod_ra_4su_fibras_ib",
+   "dato": "Cables de fibra NDR de cómputo en 4 SU",
+   "valor": "2,044",
+   "unidad": "cables",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 8: 2,044 × «Compute InfiniBand NDR fiber cables, 400 Gbps»."
+  },
+  {
+   "id": "pod_rail_def",
+   "dato": "Definición de topología rail-optimized",
+   "valor": "NIC-0 → leaf L0",
+   "unidad": "",
+   "fuente": "https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/",
+   "nota": "«NIC-0 from each DGX system is connected to the same leaf switch (L0)», «NIC-1s are connected to the same leaf switch (L1), and so on»; «often called rail-optimized»."
+  },
+  {
+   "id": "pod_rail_beneficio",
+   "dato": "Por qué rail-optimized",
+   "valor": "helps maximize all-reduce performance while minimizing network interference between flows",
+   "unidad": "",
+   "fuente": "https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/",
+   "nota": "«helps maximize all-reduce performance while minimizing network interference between flows» y abarata la red con «lighter connections between rails»."
+  },
+  {
+   "id": "pod_pxn",
+   "dato": "PXN (PCI × NVLink) en NCCL",
+   "valor": "2.12",
+   "unidad": "versión de NCCL",
+   "fuente": "https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/",
+   "nota": "PXN «enables a GPU to communicate with an NIC on the node through NVLink and then PCI»; agrega «up to eight messages into one»."
+  },
+  {
+   "id": "pod_nccl_busbw",
+   "dato": "Fórmula de bus bandwidth del all-reduce",
+   "valor": "2(n-1)/n",
+   "unidad": "factor",
+   "fuente": "https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md",
+   "nota": "«B = S/t * (2*(n-1)/n) = algbw * (2*(n-1)/n)»."
+  },
+  {
+   "id": "pod_nccl_busbw_n8",
+   "dato": "Factor busBW/algBW con 8 GPU",
+   "valor": "1.75",
+   "unidad": "",
+   "fuente": "https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md",
+   "nota": "Cuenta: 2 × 7 ÷ 8 = 1.75."
+  },
+  {
+   "id": "pod_nccl_busbw_n128",
+   "dato": "Factor busBW/algBW con 128 GPU",
+   "valor": "1.98",
+   "unidad": "",
+   "fuente": "https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md",
+   "nota": "Cuenta: 2 × 127 ÷ 128 ≈ 1.984."
+  },
+  {
+   "id": "pod_llama_gpus",
+   "dato": "GPU H100 para entrenar Llama 3 405B",
+   "valor": "16K",
+   "unidad": "GPU H100",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "§3.3: «Llama 3 405B is trained on up to 16K H100 GPUs»; tabla 4 usa 16,384."
+  },
+  {
+   "id": "pod_llama_dias",
+   "dato": "Ventana de observación de fallas",
+   "valor": "54",
+   "unidad": "días",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "§3.3.4: «During a 54-day snapshot period of pre-training, we experienced a total of 466 job interruptions.»"
+  },
+  {
+   "id": "pod_llama_interrupciones",
+   "dato": "Interrupciones totales del trabajo",
+   "valor": "466",
+   "unidad": "",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Misma frase; 47 planeadas."
+  },
+  {
+   "id": "pod_llama_inesperadas",
+   "dato": "Interrupciones inesperadas",
+   "valor": "419",
+   "unidad": "",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«The remaining 419 were unexpected interruptions»."
+  },
+  {
+   "id": "pod_llama_por_dia",
+   "dato": "Interrupciones inesperadas por día",
+   "valor": "7.8",
+   "unidad": "por día",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Cuenta: 419 ÷ 54 ≈ 7.8 (≈ una cada 3 horas)."
+  },
+  {
+   "id": "pod_llama_hw",
+   "dato": "Interrupciones inesperadas por hardware",
+   "valor": "78",
+   "unidad": "%",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«Approximately 78% of the unexpected interruptions are attributed to confirmed hardware issues»."
+  },
+  {
+   "id": "pod_llama_gpu_total",
+   "dato": "Interrupciones por problemas de GPU",
+   "valor": "58.7",
+   "unidad": "%",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«GPU issues are the largest category, accounting for 58.7% of all unexpected issues»."
+  },
+  {
+   "id": "pod_llama_faulty_gpu",
+   "dato": "Interrupciones por GPU defectuosa",
+   "valor": "148",
+   "unidad": "(30.1 %)",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 5: Faulty GPU 148, 30.1 %."
+  },
+  {
+   "id": "pod_llama_hbm3",
+   "dato": "Interrupciones por memoria HBM3",
+   "valor": "72",
+   "unidad": "(17.2 %)",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 5: GPU HBM3 Memory 72, 17.2 %."
+  },
+  {
+   "id": "pod_llama_red",
+   "dato": "Interrupciones por switch o cable de red",
+   "valor": "35",
+   "unidad": "(8.4 %)",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 5: Network Switch/Cable 35, 8.4 %."
+  },
+  {
+   "id": "pod_llama_efectivo",
+   "dato": "Tiempo efectivo de entrenamiento",
+   "valor": "90",
+   "unidad": "% (más de)",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«we achieved higher than 90% effective training time»."
+  },
+  {
+   "id": "pod_llama_una_falla",
+   "dato": "Una falla detiene todo",
+   "valor": "1",
+   "unidad": "GPU",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«the synchronous nature of training makes it less fault-tolerant—a single GPU failure may require a restart of the entire job»."
+  },
+  {
+   "id": "pod_llama_mfu_8k",
+   "dato": "MFU BF16 con 8,192 H100",
+   "valor": "43",
+   "unidad": "%",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 4: 8,192 GPU, TP8 PP16 DP64, 430 TFLOPs/GPU, BF16 MFU 43 %."
+  },
+  {
+   "id": "pod_llama_mfu_16k",
+   "dato": "MFU BF16 con 16,384 H100",
+   "valor": "41",
+   "unidad": "%",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 4: 16,384 GPU, seq 8,192, 400 TFLOPs/GPU, 41 %; con contexto 131,072 (CP16): 380 TFLOPs/GPU, 38 %."
+  },
+  {
+   "id": "pod_llama_batch_ini",
+   "dato": "Batch inicial en tokens",
+   "valor": "4M",
+   "unidad": "tokens",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "§3.4.1: «initial batch size of 4M tokens and sequences of length 4,096»."
+  },
+  {
+   "id": "pod_llama_batch_8m",
+   "dato": "Segundo batch",
+   "valor": "8M",
+   "unidad": "tokens",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«batch size of 8M sequences of 8,192 tokens after pre-training 252M tokens»."
+  },
+  {
+   "id": "pod_llama_batch_16m",
+   "dato": "Batch final",
+   "valor": "16M",
+   "unidad": "tokens",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "«We double the batch size again to 16M after pre-training on 2.87T tokens»."
+  },
+  {
+   "id": "pod_kaplan_6n",
+   "dato": "FLOPs de entrenamiento por token",
+   "valor": "6N",
+   "unidad": "FLOPs por token",
+   "fuente": "https://arxiv.org/html/2001.08361v1",
+   "nota": "§2.1: «C≈6N floating point operators per training token»; §3.3: «C=6NBS» (B batch, S pasos) → C ≈ 6·N·D."
+  },
+  {
+   "id": "pod_vllm_mnbt_160",
+   "dato": "max_num_batched_tokens por defecto (servidor OpenAI) en GPU ≥ 160 GiB (B200)",
+   "valor": "16,384",
+   "unidad": "tokens",
+   "fuente": "https://github.com/vllm-project/vllm/blob/5fc22b6b6bee85ad159fc6d760948651d77573f2/vllm/engine/arg_utils.py",
+   "nota": "arg_utils.py: «if device_memory >= 160 * GiB_bytes» («for GPUs like B200/B300») → OPENAI_API_SERVER: 16384."
+  },
+  {
+   "id": "pod_vllm_mnbt_70",
+   "dato": "max_num_batched_tokens por defecto (servidor OpenAI) en GPU ≥ 70 GiB (H100/H200)",
+   "valor": "8,192",
+   "unidad": "tokens",
+   "fuente": "https://github.com/vllm-project/vllm/blob/5fc22b6b6bee85ad159fc6d760948651d77573f2/vllm/engine/arg_utils.py",
+   "nota": "«device_memory >= 70 * GiB_bytes» y no A100 → OPENAI_API_SERVER: 8192; LLM_CLASS: 16384."
+  },
+  {
+   "id": "pod_vllm_mnbt_otras",
+   "dato": "max_num_batched_tokens por defecto (servidor OpenAI) en otras GPU",
+   "valor": "2,048",
+   "unidad": "tokens",
+   "fuente": "https://github.com/vllm-project/vllm/blob/5fc22b6b6bee85ad159fc6d760948651d77573f2/vllm/engine/arg_utils.py",
+   "nota": "Rama else: OPENAI_API_SERVER: 2048; LLM_CLASS: 8192."
+  },
+  {
+   "id": "pod_uptime_densidad_media",
+   "dato": "Densidad promedio por rack (encuesta Uptime 2025)",
+   "valor": "7.5",
+   "unidad": "kW",
+   "fuente": "https://www.theregister.com/2025/08/03/capacity_planning_concern_datacenter_ops/",
+   "nota": "The Register sobre la encuesta Uptime 2025: «the average density excluding these outliers coming to 7.5 kW, up from 6.8 kW in 2024». Fuente secundaria (Uptime bloquea la lectura)."
+  },
+  {
+   "id": "pod_uptime_menos30",
+   "dato": "Operadores cuyo rack más denso es < 30 kW",
+   "valor": "80",
+   "unidad": "% (más de)",
+   "fuente": "https://www.theregister.com/2025/08/03/capacity_planning_concern_datacenter_ops/",
+   "nota": "«more than 80 percent of respondents indicated that their highest server rack power density was below 30 kW»; «only nine percent had racks greater than 50 kW»."
+  },
+  {
+   "id": "pod_aire_limite_50",
+   "dato": "Límite práctico de enfriamiento por aire",
+   "valor": "50",
+   "unidad": "kW por rack",
+   "fuente": "https://www.datacenterknowledge.com/ai-data-centers/ai-rack-density-s-real-limits-power-cooling-failure-risk",
+   "nota": "«Air cooling becomes impractical above roughly 50 kW per rack», atribuido a Uptime Institute (artículo 2026-08-28)."
+  },
+  {
+   "id": "pod_aire_umbral_20",
+   "dato": "Umbral de Schneider para pasar a líquido",
+   "valor": "20",
+   "unidad": "kW por rack",
+   "fuente": "https://www.networkworld.com/article/3707350/data-centers-aren-t-ready-for-ai-schneider-warns.html",
+   "nota": "Sobre Schneider WP110: «Setting a threshold of 20kW per rack for air cooling is another suggestion.» (Network World, 2023). Fuente secundaria."
+  },
+  {
+   "id": "pod_nvidia_max_4dgx_h100",
+   "dato": "Densidad máxima recomendada por NVIDIA (DGX H100, aire)",
+   "valor": "40.8",
+   "unidad": "kW por rack",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+   "nota": "4 DGX H100 por rack = 40.8 kW; PDF tabla 8 nota 3: «Rack densities greater than 4 DGX H100 Systems are not recommended, due to thermodynamic considerations»."
+  },
+  {
+   "id": "pod_ashrae_recomendado",
+   "dato": "Rango ASHRAE recomendado de aire de entrada",
+   "valor": "18-27",
+   "unidad": "°C",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+   "nota": "Tabla de la guía NVIDIA: «Recommended, All A: 18–27°C (64.4–80.6°F)»."
+  },
+  {
+   "id": "pod_ashrae_a1",
+   "dato": "Rango ASHRAE permitido clase A1",
+   "valor": "15-32",
+   "unidad": "°C",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+   "nota": "Clase A1: 15–32°C."
+  },
+  {
+   "id": "pod_contencion_ahorro",
+   "dato": "Ahorro de energía de enfriamiento: pasillo caliente vs frío contenido",
+   "valor": "43",
+   "unidad": "%",
+   "fuente": "https://www.se.com/us/en/download/document/SPD_DBOY-7EDLE8_EN/",
+   "nota": "Schneider WP135: «The choice of hot-aisle containment over cold-aisle containment can save 43% in annual cooling system energy cost», ≈15 % menos PUE (documento de 2017, legado)."
+  },
+  {
+   "id": "pod_contencion_nvidia",
+   "dato": "Para qué sirve la contención según NVIDIA",
+   "valor": "the main benefit of aisle containment is the prevention of air recirculation from the hot aisle to the cold aisle",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/cooling.html",
+   "nota": "«the main benefit of aisle containment is the prevention of air recirculation from the hot aisle to the cold aisle»; se puede contener el frío o el caliente."
+  },
+  {
+   "id": "pod_pasillo_min",
+   "dato": "Ancho mínimo de pasillo",
+   "valor": "36",
+   "unidad": "pulgadas (≈ 914 mm)",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/cooling.html",
+   "nota": "«the aisles should be at least 36 inches wide»; pasillo frío recomendado ≥ 48 pulgadas."
+  },
+  {
+   "id": "pod_pasillo_frio",
+   "dato": "Ancho recomendado del pasillo frío",
+   "valor": "48",
+   "unidad": "pulgadas (≈ 1,219 mm)",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/cooling.html",
+   "nota": "«strongly recommended that the cold aisle be a minimum of 48 inches wide»."
+  },
+  {
+   "id": "pod_pasillo_caliente_temp",
+   "dato": "Temperatura típica máxima del pasillo caliente",
+   "valor": "60",
+   "unidad": "°C",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/infrastructure.html",
+   "nota": "«Hot aisle temperatures exceeding 60°C/140°F are not typical.»"
+  },
+  {
+   "id": "pod_nvidia_cfm_kw",
+   "dato": "Flujo de aire mínimo por kW (guía NVIDIA)",
+   "valor": "157",
+   "unidad": "CFM por kW",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+   "nota": "«the design requires a minimum airflow of 157 ft 3/min (4.445 m3/min) per kilowatt». Es de la guía de centro de datos DGX H100 (DG-11301-001 v4, mayo 2023); no hay guía equivalente publicada para B200."
+  },
+  {
+   "id": "pod_busway_rango",
+   "dato": "Rango de corriente del Starline Track Busway",
+   "valor": "40-1,250",
+   "unidad": "A",
+   "fuente": "https://www.starlinepower.com/busway/",
+   "nota": "«Busway is an open channel, overhead power distribution system»; «Plug-in units, also known as tap-off boxes, are inserted into the open channel»; «available from 40-1250 amps»."
+  },
+  {
+   "id": "pod_busway_t5",
+   "dato": "Capacidades de la serie T5 de Starline",
+   "valor": "250-1,250",
+   "unidad": "A",
+   "fuente": "https://legrand.us/critical-power-and-infrastructure/track-busway/250-1250-amp",
+   "nota": "«rated at 250, 400, 600, 800, 1000 or 1200-1250 amps, 4-pole, for continuous duty at 600 volts»; «Plug-in units can be disconnected and connected without de-energizing the busway»."
+  },
+  {
+   "id": "pod_nvidia_busway",
+   "dato": "NVIDIA pide alimentación A/B desde PDU de piso o busway",
+   "valor": "Power supplied to each rPDU must originate from separate data center floor-mounted or busway PDUs.",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "§3.1: «Power supplied to each rPDU must originate from separate data center floor-mounted or busway PDUs.»"
+  },
+  {
+   "id": "pod_rpdu_raritan_kw",
+   "dato": "Potencia nominal del PDU Raritan PX3-5878I2R",
+   "valor": "31.6-34.5",
+   "unidad": "kW",
+   "fuente": "https://www.raritan.com/landing/approved-raritan-solutions",
+   "nota": "Tabla de Raritan (sufijo P1Q1R1): 380-415 V, 3ø, IEC 60309, «Rated (A)» 48, breaker 60 A, 31.6-34.5 kW. El RA B200 usa el PX3-5878I2R-P1Q2R1A15D5."
+  },
+  {
+   "id": "pod_rpdu_raritan_a",
+   "dato": "Corriente nominal del PDU (breaker de 60 A al 80 %)",
+   "valor": "48",
+   "unidad": "A",
+   "fuente": "https://www.raritan.com/landing/approved-raritan-solutions",
+   "nota": "Rated 48 A con feeder breaker 60 A (48 = 0.8 × 60, cuenta)."
+  },
+  {
+   "id": "pod_nvidia_415_60a",
+   "dato": "Capacidad de un circuito trifásico 415 V 60 A según NVIDIA",
+   "valor": "32.7",
+   "unidad": "kW",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "Tabla 8: «3Φ Wye 415 240 60 80% 32.7», con factor de potencia 0.95."
+  },
+  {
+   "id": "pod_nvidia_415_32a",
+   "dato": "Circuito preferido por NVIDIA (DGX H100)",
+   "valor": "21.8",
+   "unidad": "kW",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "«The preferred power for high-density deployment patterns is 415 VAC, 32A, three-phase, N+1»; tabla 8: 21.8 kW por circuito."
+  },
+  {
+   "id": "pod_nvidia_n_mas_1",
+   "dato": "Esquema de alimentación por rack de NVIDIA",
+   "valor": "3",
+   "unidad": "circuitos (N+1)",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "«Each of the three required power input paths must support one half of the expected peak power of the rack.»"
+  },
+  {
+   "id": "pod_nvidia_rpdu_marcas",
+   "dato": "Marcas de PDU recomendadas por NVIDIA",
+   "valor": "Raritan, Vertiv/Geist, ServerTech",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "«NVIDIA recommends using Raritan, Vertiv/Geist, or ServerTech rPDUs whenever possible.»"
+  },
+  {
+   "id": "pod_formula_trifasica",
+   "dato": "Potencia de un circuito trifásico",
+   "valor": "√3 × V × I",
+   "unidad": "",
+   "fuente": "https://www.raritan.com/blog/detail/single-phase-or-three-phase-input-power-for-rack-pdus",
+   "nota": "«volts x amps x the square root of 3 which is 1.732»; ejemplo: «208V x 20A x 1.732» = 7.2 kVA."
+  },
+  {
+   "id": "pod_formula_ejemplo",
+   "dato": "Ejemplo: 415 V × 48 A trifásico",
+   "valor": "34.5",
+   "unidad": "kVA",
+   "fuente": "https://www.raritan.com/blog/detail/single-phase-or-three-phase-input-power-for-rack-pdus",
+   "nota": "Cuenta: 415 × 48 × 1.732 ≈ 34,500 VA, coincide con el tope de 34.5 kW del PX3-5878I2R."
+  },
+  {
+   "id": "pod_smc_servidor_lc",
+   "dato": "Servidor HGX B200 enfriado por líquido",
+   "valor": "SYS-422GS-NBRT-LCC",
+   "unidad": "4U",
+   "fuente": "https://www.supermicro.com/en/products/system/gpu/4u/sys-422gs-nbrt-lcc",
+   "nota": "«4U Rackmount», «HGX B200 8-GPU (180GB)», «Direct to Chip (D2C) Cold Plate», «4x Redundant 6600W Titanium Level power supplies»."
+  },
+  {
+   "id": "pod_smc_captura_87",
+   "dato": "Calor capturado por placas frías (DLC de 1.ª gen.)",
+   "valor": "87",
+   "unidad": "%",
+   "fuente": "https://www.supermicro.com/en/products/system/gpu/4u/sys-422gs-nbrt-lcc",
+   "nota": "«DLC supporting up to 87% of heat capture via cold plates (with max config)»."
+  },
+  {
+   "id": "pod_smc_captura_98",
+   "dato": "Calor capturado por líquido con DLC-2",
+   "valor": "98",
+   "unidad": "% (hasta)",
+   "fuente": "https://www.supermicro.com/en/pressreleases/supermicros-dlc-2-next-generation-direct-liquid-cooling-solutions-aims-reduce-data",
+   "nota": "«nearly full liquid-cooling heat capture coverage, at up to 98% per server rack» (14 de mayo de 2025)."
+  },
+  {
+   "id": "pod_smc_agua_45",
+   "dato": "Temperatura de entrada del líquido con DLC-2",
+   "valor": "45",
+   "unidad": "°C (hasta)",
+   "fuente": "https://www.supermicro.com/en/pressreleases/supermicros-dlc-2-next-generation-direct-liquid-cooling-solutions-aims-reduce-data",
+   "nota": "«an increase in the inlet liquid temperature at up to 45°C»."
+  },
+  {
+   "id": "pod_smc_rack_64",
+   "dato": "GPU B200 por rack enfriado por líquido",
+   "valor": "64",
+   "unidad": "GPU (8 servidores 4U)",
+   "fuente": "https://www.supermicro.com/en/solutions/liquid-cooling",
+   "nota": "Rack «GPU-optimized AI/LLM»: 8 × «4U 8-GPU Server with NVIDIA HGX B200», hasta 64 GPU en rack de 48U, 1 CDU."
+  },
+  {
+   "id": "pod_smc_cdu_inrack",
+   "dato": "Capacidad del CDU en rack de Supermicro",
+   "valor": "250",
+   "unidad": "kW",
+   "fuente": "https://www.supermicro.com/en/solutions/liquid-cooling",
+   "nota": "«4U compact designs with up to 250kW cooling capacity»; CDU en fila: «Up to 5MW»."
+  },
+  {
+   "id": "pod_smc_su32_racks",
+   "dato": "Racks del SU de 32 nodos HGX B200 líquido (Supermicro)",
+   "valor": "5",
+   "unidad": "racks",
+   "fuente": "https://supermicro.com/datasheet/datasheet_SuperCluster_B200_4U_Liquid_Cooled.pdf",
+   "nota": "SRS-48UDLC-4U8N-L1: «5x 48U x 800mm x 1400mm»; «networking in a centralized rack»; «256-GPU scalable unit in five racks»."
+  },
+  {
+   "id": "pod_smc_su32_red",
+   "dato": "Leaf y spine del SU de 32 nodos (Supermicro)",
+   "valor": "8 leaf + 4 spine",
+   "unidad": "Quantum-2 400G",
+   "fuente": "https://supermicro.com/datasheet/datasheet_SuperCluster_B200_4U_Liquid_Cooled.pdf",
+   "nota": "«Compute Fabric Leaf 8x NVIDIA Quantum-2 400G InfiniBand Switch»; «Spine 4x»; in-band 3× SN4600; OOB 2× 1 GbE + 1× 10 GbE ToR."
+  },
+  {
+   "id": "pod_smc_su32_cdu",
+   "dato": "CDU del SU de 32 nodos (Supermicro)",
+   "valor": "4",
+   "unidad": "CDU de 250 kW",
+   "fuente": "https://supermicro.com/datasheet/datasheet_SuperCluster_B200_4U_Liquid_Cooled.pdf",
+   "nota": "«4x Supermicro 250kW capacity CDU with redundant PSU and dual hot-swap pumps» (uno por rack de cómputo, cuenta)."
+  },
+  {
+   "id": "pod_smc_su32_pdu",
+   "dato": "PDU del SU de 32 nodos (Supermicro)",
+   "valor": "18",
+   "unidad": "PDU 415 V 60A/100A trifásicos",
+   "fuente": "https://supermicro.com/datasheet/datasheet_SuperCluster_B200_4U_Liquid_Cooled.pdf",
+   "nota": "«PDU: 18x 415V 60A/100A 3Ph»."
+  },
+  {
+   "id": "pod_rdhx_smc",
+   "dato": "Capacidad de una puerta trasera enfriada (RDHx) Supermicro",
+   "valor": "10-120",
+   "unidad": "kW por rack",
+   "fuente": "https://www.supermicro.com/en/products/rdhx",
+   "nota": "«supports cooling capacities from 10 kW to 120 kW», ventiladores N+1; racks 42/48/52U de 600/750/800 mm."
+  },
+  {
+   "id": "pod_cdu_vertiv_121",
+   "dato": "Capacidad del Vertiv CoolChip CDU 121 (en rack, 4U)",
+   "valor": "121",
+   "unidad": "kW",
+   "fuente": "https://www.vertiv.com/4930fc/globalassets/shared/vertiv-coolchip-cdu_datasheet_en-na.pdf",
+   "nota": "«121 kW @ 4°C Approach Temperature Difference (ATD)»; «provides effective separation of the facility fluid circuit and secondary fluid network via a liquid-to-liquid heat exchanger»."
+  },
+  {
+   "id": "pod_cdu_coolit_2000",
+   "dato": "Capacidad del CDU en fila CoolIT CHx2000",
+   "valor": "2,000",
+   "unidad": "kW",
+   "fuente": "https://www.coolitsystems.com/cdu-product/chx2000/",
+   "nota": "«2000 kW cooling capacity» a 5°C ATD; «a liquid-to-liquid CDU and connects to the facility water system»."
+  },
+  {
+   "id": "pod_cdu_funcion",
+   "dato": "Qué hace un CDU",
+   "valor": "an internal heat exchanger that separates the technology cooling system from the facility water supply",
+   "unidad": "",
+   "fuente": "https://www.coolitsystems.com/products-services/data-center-products/cooling-distribution-units/",
+   "nota": "«an internal heat exchanger that separates the technology cooling system from the facility water supply»."
+  },
+  {
+   "id": "pod_rack_min",
+   "dato": "Tamaño mínimo de gabinete (guía NVIDIA DGX H100)",
+   "valor": "600 × 1,200",
+   "unidad": "mm, ≥ 48U",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/infrastructure.html",
+   "nota": "«Cabinets must be at least 24” x 48” (600 mm x 1,200 mm) in size, and at least 48U tall.»"
+  },
+  {
+   "id": "pod_rack_recomendado",
+   "dato": "Tamaño de gabinete recomendado por NVIDIA",
+   "valor": "800 × 1,200",
+   "unidad": "mm",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/infrastructure.html",
+   "nota": "«NVIDIA recommends 32” x 48” (800 mm x 1,200 mm) racks.» (Guía DGX H100; el RA B200 no da medidas.)"
+  },
+  {
+   "id": "pod_rack_sin_puertas",
+   "dato": "Puertas de rack según NVIDIA",
+   "valor": "front and rear doors are not recommended. Eliminating the front and rear doors helps improve airflow and reduces cost.",
+   "unidad": "",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/_downloads/9928713c379aa7ae4ab09fc22506fa01/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+   "nota": "«front and rear doors are not recommended. Eliminating the front and rear doors helps improve airflow and reduces cost.»; tapas ciegas en cada U vacía."
+  },
+  {
+   "id": "pod_pdu_modelo",
+   "dato": "La PDU del RA del DGX SuperPOD B200",
+   "valor": "Raritan PX3-5878I2R",
+   "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/components.html",
+   "nota": "Tabla 7 del RA: Raritan PX3-5878I2R-P1Q2R1A15D5. Revisado el 2026-12-04."
+  },
+  {
+   "id": "pod_smc_servidor_lc_v",
+   "dato": "El servidor líquido",
+   "valor": "Supermicro SYS-422GS-NBRT-LCC",
+   "fuente": "https://www.supermicro.com/en/products/system/gpu/4u/sys-422gs-nbrt-lcc"
+  },
+  {
+   "id": "pod_nodos",
+   "dato": "Servidores del pod del simulador",
+   "valor": "8",
+   "unidad": "DGX B200",
+   "nota": "Supuesto del simulador: un cuarto de una unidad escalable de 32 (pod_su_dgx), en cuatro gabinetes de 2 (pod_su_dgx_por_rack)."
+  },
+  {
+   "id": "pod_personas_normal",
+   "dato": "Personas del caso «normal»",
+   "valor": "25,000",
+   "unidad": "personas",
+   "nota": "Supuesto del simulador: una empresa grande; las demás entradas (preguntas al día, horas, pico) son las de la herramienta de sizing."
+  },
+  {
+   "id": "pod_personas_pico",
+   "dato": "Personas del caso «saturado»",
+   "valor": "60,000",
+   "unidad": "personas",
+   "nota": "Supuesto del simulador: la misma empresa con más del doble de gente (o un lunes de cierre)."
+  },
+  {
+   "id": "pod_mfu_supuesto",
+   "dato": "MFU que se supone para entrenar en las B200",
+   "valor": "43",
+   "unidad": "%",
+   "nota": "Supuesto: el MFU que midió Meta con H100 (pod_llama_mfu_8k); NVIDIA no publica uno para B200."
+  },
+  {
+   "id": "pod_bf16_bits",
+   "dato": "Bits de cada gradiente en BF16",
+   "valor": "16",
+   "unidad": "bits",
+   "fuente": "https://en.wikipedia.org/wiki/Bfloat16_floating-point_format",
+   "nota": "bfloat16: 16 bits."
+  },
+  {
+   "id": "pod_por_denso",
+   "dato": "DGX B200 por gabinete en el caso «denso»",
+   "valor": "4",
+   "unidad": "DGX B200",
+   "nota": "Supuesto: lo que se hacía con los DGX H100 (pod_nvidia_max_4dgx_h100), con los B200."
+  },
+  {
+   "id": "pod_por_liquido",
+   "dato": "Servidores de 4U por gabinete con líquido",
+   "valor": "8",
+   "unidad": "servidores",
+   "fuente": "https://www.supermicro.com/en/solutions/liquid-cooling",
+   "nota": "Rack de Supermicro: 8 servidores 4U con HGX B200, 64 GPUs y una CDU. Revisado el 2026-12-04."
+  },
+  {
+   "id": "pod_psu_topa",
+   "dato": "Cordones de corriente desconectados desde los que cada GPU del DGX B200 queda topada",
+   "valor": "2",
+   "unidad": "cordones",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Tabla «System Effects of Disconnecting AC Power Cables»: con 2 o 3 cables desconectados, «continues to function but at a reduced performance level». Revisado el 2026-12-04."
+  },
+  {
+   "id": "pod_psu_apaga",
+   "dato": "Cordones desconectados con los que el DGX B200 se apaga",
+   "valor": "4",
+   "unidad": "cordones",
+   "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+   "nota": "Misma tabla: 4 cables → «The DGX system shuts down.» Revisado el 2026-12-04."
+  },
+  {
+   "id": "pod_v415",
+   "dato": "Voltaje de las PDU trifásicas del pod",
+   "valor": "415",
+   "unidad": "V",
+   "fuente": "https://www.raritan.com/landing/approved-raritan-solutions",
+   "nota": "Tabla de Raritan: 380–415 V, 3ø. Revisado el 2026-12-04."
+  },
+  {
+   "id": "pod_llama_gpus_n",
+   "dato": "GPUs del entrenamiento de Llama 3 405B",
+   "valor": "16,384",
+   "unidad": "H100",
+   "fuente": "https://arxiv.org/html/2407.21783v3",
+   "nota": "Tabla 4 del paper. Revisado el 2026-12-04."
+  }
+ ],
+ "piezas": [
+  {
+   "id": "piso",
+   "grupo": "sala",
+   "real": "Un piso falso con losetas perforadas",
+   "busca": "data center raised floor perforated tile",
+   "hechos": [
+    "pod_pasillo_frio"
+   ]
+  },
+  {
+   "id": "gabinetes",
+   "grupo": "sala",
+   "cuantas": 5,
+   "real": "Gabinetes de 48U de 600 × 1,200 mm",
+   "busca": "48U server rack 600 x 1200",
+   "hechos": [
+    "pod_rack_min"
+   ]
+  },
+  {
+   "id": "contencion",
+   "grupo": "sala",
+   "real": "Contención del pasillo caliente",
+   "busca": "hot aisle containment data center",
+   "hechos": [
+    "pod_contencion_nvidia",
+    "pod_ashrae_recomendado"
+   ]
+  },
+  {
+   "id": "busway_a",
+   "grupo": "energia",
+   "real": "Un busway con cajas de derivación",
+   "busca": "data center overhead busway tap off box",
+   "hechos": [
+    "pod_busway_t5"
+   ]
+  },
+  {
+   "id": "busway_b",
+   "grupo": "energia",
+   "real": "Un busway con cajas de derivación",
+   "busca": "data center overhead busway tap off box",
+   "hechos": [
+    "pod_busway_t5",
+    "pod_nvidia_busway"
+   ]
+  },
+  {
+   "id": "pdus_a",
+   "grupo": "energia",
+   "cuantas": 5,
+   "real": "Una PDU trifásica de 415 V, como las {pod_pdu_modelo_v}",
+   "busca": "3 phase rack PDU C19 high density",
+   "hechos": [
+    "pod_rpdu_raritan_kw",
+    "pod_formula_trifasica"
+   ]
+  },
+  {
+   "id": "pdus_b",
+   "grupo": "energia",
+   "cuantas": 5,
+   "real": "Una PDU trifásica de 415 V, como las {pod_pdu_modelo_v}",
+   "busca": "3 phase rack PDU C19 high density",
+   "hechos": [
+    "pod_rpdu_raritan_kw",
+    "pod_nvidia_busway"
+   ]
+  },
+  {
+   "id": "nodos",
+   "grupo": "computo",
+   "cuantas": 8,
+   "real": "NVIDIA DGX B200",
+   "busca": "NVIDIA DGX B200",
+   "hechos": [
+    "dgx_b200_w",
+    "dgx_b200_tam",
+    "dgx_b200_fuentes",
+    "hgx_b200",
+    "pod_dgx_cx7",
+    "pod_dgx_osfp"
+   ]
+  },
+  {
+   "id": "hojas",
+   "grupo": "red",
+   "cuantas": 8,
+   "real": "NVIDIA Quantum-2 QM9700",
+   "busca": "NVIDIA Quantum-2 QM9700",
+   "hechos": [
+    "pod_qm9700_puertos",
+    "pod_rail_def",
+    "pod_su_leaf"
+   ]
+  },
+  {
+   "id": "spines",
+   "grupo": "red",
+   "cuantas": 4,
+   "real": "NVIDIA Quantum-2 QM9700",
+   "busca": "NVIDIA Quantum-2 QM9700",
+   "hechos": [
+    "pod_qm9700_puertos",
+    "pod_su_spine"
+   ]
+  },
+  {
+   "id": "tor",
+   "grupo": "red",
+   "cuantas": 4,
+   "real": "Un switch de administración arriba del gabinete",
+   "busca": "NVIDIA SN2201 switch",
+   "hechos": [
+    "pod_oob_switch",
+    "pod_dgx_bmc"
+   ]
+  },
+  {
+   "id": "entrada_sw",
+   "grupo": "red",
+   "cuantas": 2,
+   "real": "NVIDIA Spectrum SN5600",
+   "busca": "NVIDIA Spectrum SN5600 switch",
+   "hechos": [
+    "pod_inband_switch",
+    "pod_storage_bw_nodo"
+   ]
+  },
+  {
+   "id": "charola",
+   "grupo": "red",
+   "real": "Una charola amarilla para fibra",
+   "busca": "data center yellow fiber raceway",
+   "hechos": [
+    "pod_mma4z00_om4"
+   ]
+  },
+  {
+   "id": "liquido",
+   "grupo": "liquido",
+   "real": "Un gabinete con 8 servidores {pod_smc_servidor_lc_v} y su CDU",
+   "busca": "Supermicro liquid cooled HGX B200 rack CDU",
+   "hechos": [
+    "pod_smc_rack_64",
+    "pod_smc_cdu_inrack",
+    "pod_smc_servidor_lc",
+    "pod_smc_captura_98",
+    "pod_cdu_funcion"
+   ]
+  }
+ ],
+ "cables": [
+  {
+   "id": "corriente_a",
+   "tipo": "energia",
+   "cuantos": 5,
+   "de": {
+    "pieza": "busway_a"
+   },
+   "a": {
+    "pieza": "pdus_a"
+   },
+   "hechos": [
+    "pod_busway_t5",
+    "pod_rpdu_raritan_kw"
+   ]
+  },
+  {
+   "id": "corriente_b",
+   "tipo": "energia",
+   "cuantos": 5,
+   "de": {
+    "pieza": "busway_b"
+   },
+   "a": {
+    "pieza": "pdus_b"
+   },
+   "hechos": [
+    "pod_busway_t5",
+    "pod_nvidia_busway"
+   ]
+  },
+  {
+   "id": "fuentes_a",
+   "tipo": "energia",
+   "cuantos": 24,
+   "de": {
+    "pieza": "nodos"
+   },
+   "a": {
+    "pieza": "pdus_a"
+   },
+   "busca": "IEC C19 C20 power cord",
+   "hechos": [
+    "dgx_b200_fuentes",
+    "pod_dgx_psu_conector"
+   ]
+  },
+  {
+   "id": "fuentes_b",
+   "tipo": "energia",
+   "cuantos": 24,
+   "de": {
+    "pieza": "nodos"
+   },
+   "a": {
+    "pieza": "pdus_b"
+   },
+   "busca": "IEC C19 C20 power cord",
+   "hechos": [
+    "dgx_b200_fuentes",
+    "pod_nvidia_busway"
+   ]
+  },
+  {
+   "id": "rieles",
+   "tipo": "fibra",
+   "cuantos": 64,
+   "de": {
+    "pieza": "nodos"
+   },
+   "a": {
+    "pieza": "hojas"
+   },
+   "busca": "OSFP twin port 800G transceiver MPO fiber",
+   "hechos": [
+    "pod_rail_def",
+    "pod_dgx_osfp",
+    "pod_mma4z00_om4"
+   ]
+  },
+  {
+   "id": "hoja_spine",
+   "tipo": "cobre",
+   "cuantos": 128,
+   "de": {
+    "pieza": "hojas"
+   },
+   "a": {
+    "pieza": "spines"
+   },
+   "busca": "NDR OSFP DAC copper cable",
+   "hechos": [
+    "pod_dac_twin_max",
+    "pod_su_spine"
+   ]
+  },
+  {
+   "id": "bmc",
+   "tipo": "red",
+   "cuantos": 8,
+   "de": {
+    "pieza": "nodos"
+   },
+   "a": {
+    "pieza": "tor"
+   },
+   "busca": "Cat6 patch cable",
+   "hechos": [
+    "pod_dgx_bmc",
+    "pod_oob_switch"
+   ]
+  },
+  {
+   "id": "entrada",
+   "tipo": "red",
+   "cuantos": 16,
+   "de": {
+    "pieza": "nodos"
+   },
+   "a": {
+    "pieza": "entrada_sw"
+   },
+   "busca": "NVIDIA BlueField-3 DPU QSFP112",
+   "hechos": [
+    "pod_dgx_bf3",
+    "pod_inband_switch"
+   ]
+  }
+ ],
+ "energia": [
+  {
+   "id": "nodos",
+   "pieza": "nodos",
+   "hecho": "dgx_b200_w",
+   "cuantas": 8
+  },
+  {
+   "id": "hojas",
+   "pieza": "hojas",
+   "hecho": "pod_qm9700_w_tipico",
+   "cuantas": 12
+  }
+ ],
+ "medidas": {
+  "nota": "Milímetros. El gabinete (48U de 600 × 1,200 mm, el mínimo de NVIDIA), el DGX B200 (10U, 482 × 897 mm), el servidor líquido de 4U y los switches de 1U salen de sus hechos; la U y el ancho de 19 pulgadas, del rack del simulador 7. Aproximado y dicho en la página: dónde van las fuentes, los puertos y las rejillas en la cara de cada DGX, en qué U va cada cosa, la altura de la charola y de los busways, el ancho del pasillo caliente y la forma del gabinete con líquido (su CDU y sus tuberías).",
+  "rack": {
+   "u": 44.45,
+   "unidades": 48,
+   "ancho": 600,
+   "fondo": 1200,
+   "zocalo": 90,
+   "techo": 60,
+   "panel": 482.6,
+   "hueco": 450.85,
+   "poste": 40
+  },
+  "fila": {
+   "orden": [
+    "c1",
+    "c2",
+    "red",
+    "c3",
+    "c4"
+   ],
+   "pasillo": 1200,
+   "loseta": 600
+  },
+  "nodo": {
+   "u": 10,
+   "ancho": 448,
+   "fondo": 897,
+   "alto": 440,
+   "por_rack": 2,
+   "u0": [
+    12,
+    24
+   ],
+   "fuentes": 6,
+   "osfp": 4
+  },
+  "red": {
+   "hojas_u0": 20,
+   "spines_u0": 30,
+   "puertos": 32,
+   "fondo": 560,
+   "spines": 4,
+   "entrada_u0": 38
+  },
+  "tor": {
+   "u": [
+    46
+   ],
+   "fondo": 400
+  },
+  "arriba": {
+   "charola": 140,
+   "busway": 420,
+   "busway_z": [
+    260,
+    520
+   ],
+   "derivacion": [
+    160,
+    120,
+    220
+   ]
+  },
+  "pdu": {
+   "ancho": 56,
+   "fondo": 60,
+   "alto": 1800,
+   "y0": 140,
+   "c19": 12,
+   "c13": 24
+  },
+  "liquido": {
+   "u": 4,
+   "n": 8,
+   "u0": 6,
+   "cdu_u": 4,
+   "cdu_u0": 1,
+   "fondo": 900
+  }
+ },
+ "armado": {
+  "nota": "El orden real de levantar un pod en una sala de un centro de datos: los gabinetes en fila sobre el piso falso (nivelados y unidos), la contención, la energía de arriba hacia abajo (busway A, busway B, las PDU de cada gabinete, la caja de derivación y su cordón), la red (las hojas y los spines en el gabinete del centro, los switches de arriba de cada gabinete), los 16 servidores sobre sus rieles (de abajo hacia arriba: pesan), los cordones de sus fuentes a A y a B, la charola, la fibra de cada riel, el cobre entre hojas y spines, la administración y la red de entrada. Al final se enciende de afuera hacia adentro y se prueba: la validación del cableado, la prueba de NCCL y la de quitar el busway A. «opciones»: la primera es la buena. «saltar»: se puede dejar sin hacer. «si»: solo hace falta si otro quedó con ese valor.",
+  "pasos": [
+   {
+    "id": "gabinetes",
+    "pieza": "gabinetes",
+    "hechos": [
+     "pod_rack_min",
+     "pod_su_dgx"
+    ]
+   },
+   {
+    "id": "contencion",
+    "pieza": "contencion",
+    "opciones": [
+     "si",
+     "no"
+    ],
+    "hechos": [
+     "pod_contencion_nvidia",
+     "pod_ashrae_recomendado"
+    ]
+   },
+   {
+    "id": "busway_a",
+    "pieza": "busway_a",
+    "hechos": [
+     "pod_busway_t5"
+    ]
+   },
+   {
+    "id": "busway_b",
+    "pieza": "busway_b",
+    "saltar": true,
+    "hechos": [
+     "pod_busway_t5",
+     "pod_nvidia_busway"
+    ]
+   },
+   {
+    "id": "pdus_a",
+    "pieza": "pdus_a",
+    "opciones": [
+     "grande",
+     "chica"
+    ],
+    "hechos": [
+     "pod_rpdu_raritan_kw",
+     "pdu_8841",
+     "pod_formula_trifasica"
+    ]
+   },
+   {
+    "id": "pdus_b",
+    "pieza": "pdus_b",
+    "hechos": [
+     "pod_rpdu_raritan_kw",
+     "pod_nvidia_busway"
+    ]
+   },
+   {
+    "id": "corriente_a",
+    "cable": "corriente_a",
+    "hechos": [
+     "pod_busway_t5"
+    ]
+   },
+   {
+    "id": "corriente_b",
+    "cable": "corriente_b",
+    "si": {
+     "paso": "busway_b",
+     "valor": "ok"
+    },
+    "hechos": [
+     "pod_nvidia_busway"
+    ]
+   },
+   {
+    "id": "hojas",
+    "pieza": "hojas",
+    "hechos": [
+     "pod_qm9700_puertos",
+     "pod_su_leaf",
+     "pod_rail_def"
+    ]
+   },
+   {
+    "id": "spines",
+    "pieza": "spines",
+    "hechos": [
+     "pod_su_spine"
+    ]
+   },
+   {
+    "id": "tor",
+    "pieza": "tor",
+    "hechos": [
+     "pod_oob_switch",
+     "pod_inband_switch"
+    ]
+   },
+   {
+    "id": "entrada_sw",
+    "pieza": "entrada_sw",
+    "hechos": [
+     "pod_inband_switch"
+    ]
+   },
+   {
+    "id": "nodos",
+    "pieza": "nodos",
+    "hechos": [
+     "dgx_b200_tam",
+     "dgx_b200_w",
+     "pod_su_dgx_por_rack"
+    ]
+   },
+   {
+    "id": "fuentes_a",
+    "cable": "fuentes_a",
+    "hechos": [
+     "dgx_b200_fuentes",
+     "pod_dgx_psu_conector"
+    ]
+   },
+   {
+    "id": "fuentes_b",
+    "cable": "fuentes_b",
+    "opciones": [
+     "b",
+     "a"
+    ],
+    "hechos": [
+     "dgx_b200_fuentes",
+     "pod_nvidia_busway"
+    ]
+   },
+   {
+    "id": "charola",
+    "pieza": "charola",
+    "hechos": [
+     "pod_mma4z00_om4"
+    ]
+   },
+   {
+    "id": "rieles",
+    "cable": "rieles",
+    "opciones": [
+     "bien",
+     "cruzado",
+     "mitad"
+    ],
+    "hechos": [
+     "pod_rail_def",
+     "pod_dgx_osfp",
+     "pod_mma4z00_om4"
+    ]
+   },
+   {
+    "id": "hoja_spine",
+    "cable": "hoja_spine",
+    "hechos": [
+     "pod_dac_twin_max",
+     "pod_su_spine"
+    ]
+   },
+   {
+    "id": "bmc",
+    "cable": "bmc",
+    "saltar": true,
+    "hechos": [
+     "pod_dgx_bmc",
+     "pod_oob_switch"
+    ]
+   },
+   {
+    "id": "entrada",
+    "cable": "entrada",
+    "hechos": [
+     "pod_dgx_bf3",
+     "pod_inband_switch"
+    ]
+   }
+  ],
+  "intentos": {},
+  "fallas": {
+   "sin_contencion": [
+    "contencion"
+   ],
+   "una_barra": [
+    "busway_b"
+   ],
+   "pdu_chica": [
+    "pdus_a"
+   ],
+   "misma_pdu": [
+    "fuentes_b"
+   ],
+   "riel_cruzado": [
+    "rieles"
+   ],
+   "media_banda": [
+    "rieles"
+   ],
+   "sin_bmc": [
+    "bmc"
+   ]
+  },
+  "hechos_fallas": [
+   "pod_contencion_nvidia",
+   "pod_ashrae_recomendado",
+   "pod_rpdu_raritan_kw",
+   "pdu_8841",
+   "pod_nvidia_busway",
+   "pod_rail_def",
+   "pod_su_dgx_reales",
+   "pod_nccl_busbw",
+   "pod_dgx_bmc",
+   "dgx_b200_fuentes"
+  ],
+  "encendido": [
+   "pod_busway_t5",
+   "pod_dgx_bmc",
+   "pod_su_dgx_reales",
+   "pod_ra_un_salto",
+   "pod_nccl_busbw"
+  ]
+ }
+}

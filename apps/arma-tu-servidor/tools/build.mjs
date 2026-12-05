@@ -8,7 +8,7 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, hechosDe } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, hechosDe } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
@@ -20,6 +20,7 @@ import * as SV from '../motor/servidor.mjs';
 import * as CJ from '../motor/caja.mjs';
 import * as WS from '../motor/workstation.mjs';
 import * as ES from '../motor/escala.mjs';
+import * as FI from '../motor/fila.mjs';
 import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
@@ -1116,6 +1117,120 @@ function htmlEscala(D, t, inline, H, fuenteDe, enlaces, V) {
   return { izq, der, abajo, tabla, cero, retos };
 }
 
+// «La fila de racks» (simulador 13): la sección «pod» en los números de motor/fila.mjs (datosFila) y, en V, los marcadores
+// de sus textos: el pod, servir (cada caso y cada falla), entrenar (el paso, los rieles a medias) y la luz y el calor
+// (cada gabinete contra sus PDU, un busway caído, el aire y el agua). También los números del encendido de «Ármala».
+function podDe(sim, H, V) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosFila(sim, datos, H, { estatico });
+  for (const k of Object.keys(t.retos.metas)) if (!(sim.pod.metas || []).includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en pod.metas`);
+  for (const k of Object.keys(D.casos)) if (!t.casos[k]) fail(`simuladores.${sim.id}.correr.casos.${k} no existe`);
+  for (const k of D.fallas) if (!t.fallas[k] || (k !== 'ninguna' && !t.vivo.falla[k])) fail(`simuladores.${sim.id}.correr.fallas.${k} (o vivo.falla.${k}) no existe`);
+  const S = D.servir, seg = (x) => `${fmt(x, x < 10 ? 2 : 1)} s`, kw = (w, d = 1) => `${fmt(w / 1000, d)} kW`, pct = (x) => `${int(x)} %`;
+  const gpus = D.nodos * D.gpus_nodo;
+  Object.assign(V, { pod_n: int(D.nodos), pod_gpus: int(gpus), pod_racks: int(D.racks), pod_por: int(D.por_rack), pod_gpus_nodo: int(D.gpus_nodo), pod_rieles_n: int(D.rieles),
+    pod_rapidas: int(S.rapidas), pod_caben: int(S.rapidas * gpus), pod_caben_mem: int(S.caben), pod_tpre: seg(S.tpre), pod_tok: `${int(S.tok_s_sola)} tok/s`, pod_v: `${int(S.v)} tok/s`,
+    pod_dura: seg(S.duracion_s), pod_pesos: `${fmt(S.pesos_gb, 1)} GB`, pod_prompt: `${int(S.prompt)} tokens`, pod_respuesta: `${int(S.respuesta)} tokens`, pod_enlace: `${int(D.enlace_gbs)} GB/s` });
+  for (const [k, c] of Object.entries(D.casos)) if (c.lam) Object.assign(V, { [`pod_${k}_personas`]: `${int(c.personas)} personas`, [`pod_${k}_lam`]: fmt(c.lam, 1), [`pod_${k}_alavez`]: int(c.lam * S.duracion_s) });
+  // cada falla, al servir y al entrenar
+  const filas = D.fallas.filter((f) => f !== 'ninguna').map((f) => ({ f, bien: FI.dominio(D, f, { ab: 'bien' }), misma: FI.dominio(D, f, { ab: 'misma' }) }));
+  for (const { f, bien } of filas) Object.assign(V, { [`pod_${f}_pierde`]: int(bien.perdidas), [`pod_${f}_pct`]: `${fmt(100 * bien.frac, Number.isInteger(100 * bien.frac) ? 0 : 1)} %` });
+  V.pod_pdu_misma_pierde = int(FI.dominio(D, 'pdu', { ab: 'misma' }).perdidas);
+  // entrenar
+  const tr = FI.entrenar(D, {}), tm = FI.entrenar(D, { rieles: 'mitad' }), it = FI.interrupciones(D);
+  Object.assign(V, { pod_paso: seg(tr.paso_s), pod_calculo: seg(tr.comp_s), pod_cable: seg(tr.comm_s), pod_cable_mitad: seg(tm.comm_s), pod_paso_mitad: seg(tm.paso_s),
+    pod_grad: `${int(tr.S_gb)} GB`, pod_bw: `${int(tr.bw_gbs)} GB/s`, pod_bw_mitad: `${int(tm.bw_gbs)} GB/s`, pod_frac_cable: pct(100 * tr.frac_comm), pod_dias_falla: fmt(it.dias_entre, 0),
+    pod_params: `${fmt(D.entrenar.params / 1e9, 1)} mil millones`, pod_tokens_paso: `${fmt(D.entrenar.tokens_paso / 1e6, 0)} millones`, pod_mfu: pct(100 * D.entrenar.mfu) });
+  // la luz y el calor
+  const eB = FI.energia(D, {}), eC = FI.energia(D, { pdu: 'chica' }), eM = FI.energia(D, { ab: 'misma' }), eA = FI.energia(D, { caido: 'a' });
+  Object.assign(V, { pod_rack_kw: kw(eB.rack_w), pod_fila_kw: kw(eB.fila_w, 0), pod_pdu_kw: kw(eB.pdu_w), pod_pdu_chica_kw: kw(eC.pdu_w), pod_pct_bien: pct(eB.pct_a), pod_pct_chica: pct(eC.pct_a),
+    pod_pct_misma: pct(eM.pct_a), pod_pct_caido: pct(eA.pct_b), pod_da_kw: kw(eA.da_nodo), pod_nodo_kw: kw(D.nodo_w), pod_frac: pct(100 * eA.nodo_frac), pod_fuentes_vivas: int(eA.fuentes_vivas),
+    pod_cfm: `${int(eB.cfm)} CFM`, pod_cfm_pide: `${int(eB.cfm_kw)} CFM`, pod_toneladas: `${fmt(eB.toneladas, 1)} t`,
+    pod_amp: `${int(eB.amp(eB.a))} A`, pod_hojas_n: int(D.hojas), pod_spines_n: int(D.spines), pod_gpu_pct: pct(100 * eA.gpu_frac), pod_nodo_topado: kw(eA.da_nodo) });
+  const eD = FI.energia(D, { aire: 'denso' }), eDA = FI.energia(D, { aire: 'denso', caido: 'a' }), eW = FI.energia(D, { aire: 'agua' });
+  Object.assign(V, { pod_denso_kw: kw(eD.rack_w), pod_denso_gab: int(eD.gabinetes), pod_denso_cfm: `${int(eD.cfm)} CFM`, pod_denso_caido_pct: pct(eDA.pct_b), 
+    pod_agua_kw: kw(eW.rack_w), pod_agua_gab: int(eW.gabinetes), pod_cdu_pct: pct(eW.cdu_pct), pod_agua_resto: kw(eW.aire_resto_w), pod_agua_pdus: int(eW.pdus_lado), pod_gab: int(eB.gabinetes) });
+  D.racks_idx = sim.pod.racks_idx;
+  D.respuesta = null;
+  D.armado = { rack_kw: fmt(eB.rack_w / 1000, 1), pdu_kw: fmt(eB.pdu_w / 1000, 1), pdu_chica_kw: fmt(eC.pdu_w / 1000, 1), pct_bien: int(eB.pct_a), pct_chica: int(eC.pct_a), pct_misma: int(eM.pct_a),
+    misma_sobre: eM.sobre, da_kw: fmt(eA.da_nodo / 1000, 1), nodo_kw: fmt(D.nodo_w / 1000, 1), frac: Math.round(100 * eA.gpu_frac), bw: int(tr.bw_gbs), bw_mitad: int(tm.bw_gbs),
+    puertos: int(gpus), puertos_mitad: int(gpus / 2) };
+  Object.defineProperty(D, 'filas', { value: filas, enumerable: false });
+  return D;
+}
+
+function htmlPod(D, t, inline, H, fuenteDe, enlaces, V) {
+  const I = D.inicial;
+  const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-f-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const PAR = ['servir', 'entrenar', 'energia'];
+  const izq = `<section class="mando correr visita pod" data-correr aria-labelledby="fi-t">
+  <h2 id="fi-t" class="correr__t">${esc(t.titulo)}</h2>
+  ${campo(t.l_parada, t.ayuda_parada, `<div class="lista__b correr__jetsons">${btns('parada', PAR, (id) => esc(t.paradas[id].corto), I.parada)}</div>`)}
+  <div data-f-sec="servir"${I.parada === 'servir' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.servir.que)}</p>
+    ${campo(t.l_caso, t.ayuda_caso, `<div class="seg">${btns('caso', Object.keys(D.casos), (id) => esc(t.casos[id]), I.caso)}</div>`)}
+    ${campo(t.l_vel, t.ayuda_vel, `<div class="seg">${btns('vel', D.velocidades, (v) => esc(t.vels[String(v)]), I.vel)}</div><div class="campo pod__lenta" data-f-lenta-caja hidden><span class="campo__l" id="fl-l">${esc(t.l_lenta)} <b data-f-lenta-v></b></span><input type="range" data-f-lenta aria-labelledby="fl-l" min="0" max="${D.lentas.length - 1}" step="1" value="0" disabled></div>`)}
+  </div>
+  <div data-f-sec="entrenar"${I.parada === 'entrenar' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.entrenar.que)}</p>
+    ${campo(t.l_rieles, t.ayuda_rieles, `<div class="seg">${btns('rieles', ['bien', 'mitad'], (id) => esc(t.rieles[id]), I.rieles)}</div>`)}
+  </div>
+  <div data-f-sec="servir entrenar"${I.parada === 'energia' ? ' hidden' : ''}>
+    ${campo(t.l_falla, t.ayuda_falla, `<div class="lista__b">${btns('falla', D.fallas, (id) => esc(t.fallas[id]), I.falla)}</div>`)}
+  </div>
+  <div data-f-sec="energia"${I.parada === 'energia' ? '' : ' hidden'}>
+    <p>${inline(t.paradas.energia.que)}</p>
+    ${campo(t.l_pdu, t.ayuda_pdu, `<div class="seg">${btns('pdu', ['grande', 'chica'], (id) => esc(t.pdus[id]), I.pdu)}</div>`)}
+    ${campo(t.l_caido, t.ayuda_caido, `<div class="seg">${btns('caido', ['nada', 'a'], (id) => esc(t.caidos[id]), I.caido)}</div>`)}
+    ${campo(t.l_aire, t.ayuda_aire, `<div class="seg">${btns('aire', ['contencion', 'aire', 'denso', 'agua'], (id) => esc(t.aires[id]), I.aire)}</div>`)}
+  </div>
+  <div data-f-sec="servir energia"${I.parada === 'entrenar' ? ' hidden' : ''}>
+    ${campo(t.l_ab, t.ayuda_ab, `<div class="seg">${btns('ab', ['bien', 'misma'], (id) => esc(t.abs[id]), I.ab)}</div>`)}
+  </div>
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const LECT = { servir: ['replicas', 'alavez', 'caben', 'fila', 'tu', 'toks'], entrenar: ['paso', 'calculo', 'cable', 'fallas'], energia: ['rack', 'a', 'b', 'nodo', 'aire'] };
+  const der = `<section class="lecturas correr__lect" aria-labelledby="fil-t">
+  <h2 id="fil-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe" data-f-frase aria-live="polite">${inline(t.frase_inicial)}</p>
+  ${PAR.map((p) => `<div class="lecturas__grid" data-f-lects="${p}"${p === I.parada ? '' : ' hidden'}>${LECT[p].map((k) => `<div class="lectura" data-f-lect="${p}-${k}"><span class="lectura__l">${esc(t.l[p][k])}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-nota>${inline((t.l_m[p] || {})[k] || '')}</span></div>`).join('')}${p === 'entrenar' ? `<div class="pod__barra" data-f-barra><span class="pod__b pod__b--c" data-f-barra-c style="width:${(100 * (1 - FI.entrenar(D, {}).frac_comm)).toFixed(1)}%">${esc(t.barra.calculo)}</span><span class="pod__b pod__b--r" data-f-barra-r style="width:${(100 * FI.entrenar(D, {}).frac_comm).toFixed(1)}%"></span></div><p class="pod__leyenda"><i class="pod__i pod__b--c"></i>${esc(t.barra.calculo)} <i class="pod__i pod__b--r"></i>${esc(t.barra.cable)}</p>` : ''}</div>`).join('')}
+</section>`;
+  const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="fip-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="fip-t">${esc(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-f-estado></span></div>
+  <div class="pantalla__cuerpo"><p class="pantalla__resp" data-f-pantalla aria-live="polite">${inline(t.pantalla.sin_js)}</p><p class="visita__nota pod__nota" data-f-nota></p></div>
+</section>`;
+  // las tablas (se leen sin JavaScript)
+  const T2 = t.tabla;
+  const tFallas = `<div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(T2.falla)}</th><th>${esc(T2.servir)}</th><th>${esc(T2.entrenar)}</th></tr></thead><tbody>${D.filas.map(({ f, bien }) => `<tr><td>${esc(t.fallas[f])}</td><td>${bien.perdidas ? esc(T2.pierde.replace('{n}', int(bien.perdidas)).replace('{pct}', `${fmt(100 * bien.frac, Number.isInteger(100 * bien.frac) ? 0 : 1)} %`)) : esc(T2.nada)}</td><td class="${bien.entrenar === 'se_detiene' ? 'no-cumple' : ''}">${esc(T2[bien.entrenar])}</td></tr>`).join('')}</tbody></table></div>`;
+  const tabla = `<section class="seccion" id="la-fila" aria-labelledby="fiq-t">
+  <h2 id="fiq-t">${esc(T2.titulo)}</h2>
+  <p>${inline(T2.intro)}</p>
+  <h3>${esc(T2.servir_titulo)}</h3>
+  <ul class="pasos-lista">${T2.servir_lista.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+  <h3>${esc(T2.fallas_titulo)}</h3>
+  <p>${inline(T2.fallas_intro)}</p>
+  ${tFallas}
+  <h3>${esc(T2.entrenar_titulo)}</h3>
+  <ul class="pasos-lista">${T2.entrenar_lista.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+  <h3>${esc(T2.energia_titulo)}</h3>
+  <ul class="pasos-lista">${T2.energia_lista.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+  ${enlaces(fuenteDe(T2.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-f-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  <section class="reto apuesta" aria-labelledby="fia-t"><h3 id="fia-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p><div class="seg">${R.apuesta.opciones.map((o, i) => `<button type="button" data-f-apuesta-o="${i}" aria-pressed="false" disabled>${esc(o)}</button>`).join('')}</div><p class="apuesta__resp" data-f-apuesta-r hidden>${inline(R.apuesta.explica)}</p></section>
+  <section class="reto metas" aria-labelledby="fim-t"><h3 id="fim-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-f-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  <section class="reto transferencia"><h3>${esc(R.pregunta.titulo)}</h3><p>${inline(R.pregunta.texto)}</p><details class="transferencia__resp"><summary>${esc(R.pregunta.ver)}</summary>${R.pregunta.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}</details></section>
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
@@ -1346,7 +1461,7 @@ function paginaEquipo(sim) {
   // y el valor solo, sin su unidad ({id_v}), para las frases cortas
   for (const h of todos) V[`${h.id}_v`] = String(h.valor);
   // el presupuesto de energía: la suma de lo que pide cada pieza contra lo que da la fuente
-  const watts = (id) => numeroDe(H[id]);
+  const watts = (id) => numeroDe(H[id]) * (/^kW/.test(String(H[id].unidad || '')) ? 1000 : 1);   // (la fila: los kW del DGX B200)
   const filasE = eq.energia.map((e) => ({ ...e, w: watts(e.hecho) * (e.cuantas || 1) }));
   const sumaW = filasE.reduce((a, e) => a + e.w, 0);
   V.suma_w = int(sumaW);
@@ -1365,7 +1480,7 @@ function paginaEquipo(sim) {
       carga_mitad_baja: int((100 * sumaW) / (2 * n.fuente_w_baja)), adaptador_w: `${int(2 * watts('pcie_8p_w'))} W` });
     return n;
   };
-  const num = A && sim.equipo === 'rack' ? numRack() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo') ? {} : A ? (() => {
+  const num = A && sim.equipo === 'rack' ? numRack() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila') ? {} : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -1373,7 +1488,9 @@ function paginaEquipo(sim) {
     return n;
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
-  const CR = sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  const CR = sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  // la fila de racks: el encendido de «Ármala» cuenta con los números del pod (motor/fila.mjs)
+  if (A && sim.pod) Object.assign(num, CR.armado);
   // las tres preguntas (el despacho y los casos): lo que pide el chasis sin las GPUs, del presupuesto de energía del rack
   const CU3 = sim.servir ? cuentasDe(sim, CR, V, filasE.filter((e) => e.id !== 'gpus').reduce((a, e) => a + e.w, 0)) : null;
   // «Conéctalo» («Enchúfalo» armado): el encendido cuenta con los mismos números del banco eléctrico (motor/electrico.mjs)
@@ -1450,7 +1567,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
-  const HC = CR ? (sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
+  const HC = CR ? (sim.pod ? htmlPod(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
@@ -1532,7 +1649,8 @@ ${globos(usados)}`;
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
   const tokensDe = (txt) => txt.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
-  const correr = !CR ? null : sim.taller ? { ...CR, id: sim.id, modulo: 'taller', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
+  const correr = !CR ? null : sim.pod ? { ...CR, id: sim.id, modulo: 'pod', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+    : sim.taller ? { ...CR, id: sim.id, modulo: 'taller', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
     : sim.escala ? { ...CR, id: sim.id, modulo: 'visita', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
     : sim.cuarto ? { ...CR, modulo: 'finde', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.servir ? { ...CR, modulo: 'servir', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
@@ -1617,7 +1735,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -1637,11 +1755,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/tema.js', '/piezas.js', '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

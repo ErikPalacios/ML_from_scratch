@@ -1,0 +1,158 @@
+{
+  "nota": "Simulador 13, gratis: «La fila de racks», un pod de 8 DGX B200 (64 GPUs) en una fila de cinco gabinetes de un centro de datos (content/equipos/fila.json): para recorrer pieza por pieza y cable por cable, armarlo («Ármala») y hacerlo trabajar («Hazla trabajar»: servir con el motor de turnos de siempre, entrenar y la luz y el calor). La sección «pod» solo nombra hechos (del equipo, de los que toma con hechos_de y de la herramienta de sizing); tools/datos.mjs (datosFila) los vuelve números de motor/fila.mjs y de motor/servidor.mjs. Los textos, en content/textos/<idioma>.json bajo simuladores.fila-de-racks.",
+  "id": "fila-de-racks",
+  "num": 13,
+  "revisado": "2026-12-04",
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "fila",
+  "escena": "fila",
+  "hechos_de": {
+    "la-escala": [
+      "dgx_b200_w",
+      "dgx_b200_tam",
+      "dgx_b200_fuentes",
+      "dgx_b200_aire",
+      "hgx_b200",
+      "hgx_gpus",
+      "nvlink_b200",
+      "aire_kw",
+      "aire_limite",
+      "nccl_abort",
+      "xid79",
+      "llama3_fallas"
+    ],
+    "enchufalo": [
+      "fp",
+      "pdu_8841"
+    ],
+    "el-cuarto": [
+      "tonelada_w",
+      "ashrae_min",
+      "ashrae_max"
+    ],
+    "rack": [
+      "pdu_modelo"
+    ]
+  },
+  "pod": {
+    "nota": "Solo nombra hechos. «nodos»: el pod del simulador (un supuesto: un cuarto de una unidad escalable). «casos»: las personas de la hora pico; lo demás (preguntas al día, horas, pico, el prompt y la respuesta) es lo de la herramienta de sizing, como en el despacho. «racks_idx»: qué gabinetes de la fila son de cómputo (el 2, desde 0, es el de red).",
+    "gpu": "b200",
+    "modelo": "Llama 3.3 70B Instruct",
+    "nodos": "pod_nodos",
+    "por_rack": "pod_su_dgx_por_rack",
+    "gpus_nodo": "hgx_gpus",
+    "rieles": "pod_dgx_cx7",
+    "enlace_gb": "pod_dgx_cx7_velocidad",
+    "nodo_w": "dgx_b200_w",
+    "fuentes": "pod_dgx_psu_cantidad",
+    "fuente_w": "pod_dgx_psu_kw",
+    "psu": {
+      "topa": "pod_psu_topa",
+      "apaga": "pod_psu_apaga",
+      "tope_w": "pod_dgx_psu_pierde_2_3",
+      "gpu_w": "pod_dgx_psu_pierde_1"
+    },
+    "hojas": "pod_su_leaf",
+    "spines": "pod_su_spine",
+    "por_denso": "pod_por_denso",
+    "por_liquido": "pod_por_liquido",
+    "energia": {
+      "pdu": {
+        "hecho": "pod_rpdu_raritan_kw",
+        "tras": "-"
+      },
+      "pdu_chica_v": {
+        "hecho": "pdu_modelo",
+        "tras": "200/"
+      },
+      "pdu_chica_a": {
+        "hecho": "pdu_8841",
+        "tras": "("
+      },
+      "v": "pod_v415",
+      "fp": "fp",
+      "switch": "pod_qm9700_w_tipico"
+    },
+    "aire": {
+      "cfm_nodo": "pod_dgx_cfm",
+      "cfm_kw": "aire_kw",
+      "tonelada": "tonelada_w",
+      "limite": "pod_aire_limite_50"
+    },
+    "liquido": {
+      "cdu": "pod_smc_cdu_inrack",
+      "captura": "pod_smc_captura_98"
+    },
+    "entrenar": {
+      "bytes": "pod_bf16_bits",
+      "tokens": "pod_llama_batch_ini",
+      "mfu": "pod_mfu_supuesto"
+    },
+    "meta": {
+      "interrupciones": "pod_llama_inesperadas",
+      "dias": "pod_llama_dias",
+      "gpus": "pod_llama_gpus_n"
+    },
+    "presupuesto": "pod_vllm_mnbt_160",
+    "casos": {
+      "una": {},
+      "normal": {
+        "personas": "pod_personas_normal"
+      },
+      "saturado": {
+        "personas": "pod_personas_pico"
+      }
+    },
+    "fallas": [
+      "ninguna",
+      "servidor",
+      "gabinete",
+      "pdu",
+      "hoja",
+      "spine"
+    ],
+    "velocidades": [
+      0,
+      0.1,
+      1,
+      10
+    ],
+    "lentas": [
+      0.05,
+      0.1,
+      0.25,
+      0.5
+    ],
+    "calentar_s": 60,
+    "pausa_s": 3,
+    "semilla": 13,
+    "racks_idx": [
+      0,
+      1,
+      3,
+      4
+    ],
+    "metas": [
+      "una",
+      "saturado",
+      "hoja_servir",
+      "hoja_entrenar",
+      "mitad",
+      "pdu_misma",
+      "denso",
+      "agua"
+    ],
+    "inicial": {
+      "parada": "servir",
+      "caso": "normal",
+      "falla": "ninguna",
+      "vel": 1,
+      "rieles": "bien",
+      "pdu": "grande",
+      "ab": "bien",
+      "caido": "nada",
+      "aire": "contencion"
+    }
+  }
+}

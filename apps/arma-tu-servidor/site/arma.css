@@ -779,3 +779,18 @@ details.tarjeta:not([open]) { gap: 0; }
 .visita__gpus button { min-width: 2.4em; }
 .lectura--neutro .lectura__v { color: var(--ink-2); }
 .taller__acciones [hidden], .lecturas [hidden] { display: none; }
+
+/* «La fila de racks»: el paso de entrenamiento (calcular contra juntar por los rieles) y la cámara lenta */
+.pod__barra { grid-column: 1 / -1; display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--accent-soft); margin-top: 4px; }
+.pod__b { display: block; height: 100%; font: 700 11px/18px var(--mono); color: #fff; white-space: nowrap; overflow: hidden; padding-left: 8px; transition: width .3s; }
+.pod__b--c { background: var(--accent); }
+.pod__b--r { background: var(--yd); min-width: 3px; padding: 0; }
+.pod__leyenda { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.pod__i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.pod__i:first-child { margin-left: 0; }
+.pod__lenta { margin-top: 8px; }
+.pod__lenta[hidden] { display: none; }
+.pod__lenta input { width: 100%; }
+.pod__nota { margin-top: 8px; font-size: 13px; }
+.pod__nota:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .pod__b { transition: none; } }

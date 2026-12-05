@@ -314,3 +314,25 @@ console.log('[ilustraciones] listas en content/ilustraciones/');
   for (let k = 0; k < 4; k++) cable(c, [[-4.6, 4 + k * 4, -2], [-2.4, 4.4 + k * 4, -1.2], [-0.6, 4 + k * 4, -0.4]], 'il-aire');
   writeFileSync(join(OUT, 'la-escala.svg'), c.svg('El cuarto del despacho con un servidor de ocho GPUs en el piso, junto a un rack NVL72 mucho más alto con sus tuberías de líquido'));
 }
+
+// ---------------------------------------------------------------- La fila de racks: cinco gabinetes unidos, la fibra de colores por arriba
+{
+  const c = lienzo(150, 30);
+  c.tapa(-14, 0, -6, 34, 16, 'il-piso');
+  // las losetas perforadas del pasillo frío
+  for (let k = 0; k < 5; k++) c.tapa(-12 + k * 4.4, 0.02, 6.4, 3.6, 2.4, 'il-s1');
+  // los cinco gabinetes: cuatro de cómputo (dos servidores grandes cada uno) y el de red al centro
+  for (let k = 0; k < 5; k++) {
+    const x = -12 + k * 4.4;
+    c.caja(x, 0, 0, 4.2, 15, 6, 'il-n', { tapa: 'il-n2' });
+    if (k === 2) for (let s = 0; s < 8; s++) c.caraZ(x + 0.4, 6 + s * 0.55, 6.01, 3.4, 0.35, ['il-a', 'il-g', 'il-y', 'il-o'][s % 4]);
+    else for (const y of [3.2, 8]) { c.caraZ(x + 0.3, y, 6.01, 3.6, 3.6, 'il-s2'); c.caraZ(x + 0.5, y + 3.0, 6.02, 3.2, 0.3, 'il-led2'); }
+  }
+  // la charola de la fibra y los rieles de colores que bajan al gabinete de red
+  c.caja(-12, 15.6, 1, 22, 0.5, 1.4, 'il-y');
+  ['il-cable--a', 'il-cable--y', 'il-cable--grueso'].forEach((cl, i) => cable(c, [[-10 + i * 0.4, 15, 1.6], [-10 + i * 0.4, 16.1, 1.6], [-2.6 + i * 0.3, 16.1, 1.6], [-2.6 + i * 0.3, 15, 1.6]], `il-cable ${cl}`));
+  // los dos busways de arriba
+  c.caja(-13, 18, -3, 24, 0.6, 0.8, 'il-o');
+  c.caja(-13, 18, -5, 24, 0.6, 0.8, 'il-a');
+  writeFileSync(join(OUT, 'fila-de-racks.svg'), c.svg('Cinco gabinetes unidos en fila sobre un piso falso, con la fibra de colores por arriba hacia el gabinete de red del centro y dos busways'));
+}

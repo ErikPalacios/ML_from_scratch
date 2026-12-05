@@ -33,7 +33,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
 
   let sucio = true, cuadros = 0;
   const scene = new THREE.Scene();
-  const camara = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
+  const camara = new THREE.PerspectiveCamera(30, 1, 0.05, 160);
   const raiz = new THREE.Group();
   raiz.scale.setScalar(ESCALA);
   scene.add(raiz);
@@ -273,7 +273,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   let movilDe = new Map();
   const K = {
     THREE, V3, MT, std, raiz, M: EQ.medidas, EQ, TX, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas,
-    piezaDe, cableDe, haz, cordon, cables, CONN, curva, juntar, giratorios, facil,
+    piezaDe, cableDe, haz, cordon, cables, CONN, curva, juntar, giratorios, facil, grupoCable,
     meta: (o) => movilDe.get(o).meta,
   };
   const cfg = construir(K);
@@ -403,7 +403,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
       prueba.position.copy(centro).addScaledVector(dir, d); prueba.lookAt(centro); prueba.updateMatrixWorld();
       return esquinas.every((q) => { const p = q.clone().project(prueba); return Math.abs(p.x - cx) <= hx && Math.abs(p.y - cy) <= hy && p.z < 1; });
     };
-    let lo = 0.3, hi = 70;
+    let lo = 0.3, hi = 140;
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (cabe(m)) hi = m; else lo = m; }
     return { pos: centro.clone().addScaledVector(dir, hi), mira: centro };
   }
@@ -452,7 +452,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     camara.position.add(d); mira.add(d); vista = null; sucio = true;
   }
   function acercar(factor) {
-    const o = camara.position.clone().sub(mira), r = Math.min(40, Math.max(0.25, o.length() * factor));
+    const o = camara.position.clone().sub(mira), r = Math.min(80, Math.max(0.25, o.length() * factor));
     camara.position.copy(mira).add(o.setLength(r)); vista = null; sucio = true;
   }
 

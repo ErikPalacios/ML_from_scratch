@@ -305,4 +305,52 @@ export function encenderEnchufalo(est, pasos, { num, motor }) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo };
+// ---------------------------------------------------------------- encender la fila de racks
+// De afuera hacia adentro, como en un centro de datos: los breakers de los busways, las PDU (los BMC despiertan con la
+// corriente de espera), el encendido remoto desde el BMC, el arranque de los 16 servidores, el administrador de la
+// subred de InfiniBand que descubre la red, la validación del cableado, la prueba de NCCL (all_reduce_perf) y la carga
+// completa; al final, la prueba de quitar el busway A. num (del build, motor/fila.mjs): { rack_kw, pdu_kw, pdu_chica_kw,
+// pct_chica, pct_misma, misma_sobre, da_kw, nodo_kw, frac, bw, bw_mitad, puertos, fuentes, fuentes_b }.
+export function encenderFila(est, pasos, { num }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: false, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, cifras: {} };
+  r.corriente = v('corriente_a') === 'ok' || v('corriente_b') === 'ok';
+  if (!r.corriente) { r.fases.push('sin_corriente'); return r; }
+  const chica = v('pdus_a') === 'chica', misma = v('fuentes_b') === 'a', sinB = v('busway_b') === 'sin';
+  const conBmc = v('bmc') === 'ok', red = v('hojas') === 'ok' && v('spines') === 'ok';
+  r.cifras = { rack: num.rack_kw, pdu: chica ? num.pdu_chica_kw : num.pdu_kw, pct: chica ? num.pct_chica : misma ? num.pct_misma : num.pct_bien, da: num.da_kw, nodo: num.nodo_kw, frac: num.frac,
+    bw: v('rieles') === 'mitad' ? num.bw_mitad : num.bw, bw_bien: num.bw, puertos: v('rieles') === 'mitad' ? num.puertos_mitad : num.puertos };
+  const pdu = { pdu_a: 'ok', pdu_b: sinB ? false : 'ok' };
+  r.fases.push('breakers', 'pdus', conBmc ? 'bmc' : 'sin_bmc', 'arranque');
+  r.giran = { ...pdu, nodos: true, red };
+  r.porFase = { arranque: { ...pdu, nodos: true, red: false }, pdus: { ...pdu, nodos: false, red: false }, breakers: { ...pdu, nodos: false, red: false } };
+  r.arranca = true;
+  r.fases.push('subred', 'validacion', 'nccl');
+  if (v('rieles') === 'cruzado') { r.avisos.push('riel_cruzado'); r.giran.riel_mal = 4; }
+  if (v('rieles') === 'mitad') r.avisos.push('media_banda');
+  // la carga completa: lo que jala cada gabinete contra sus PDU
+  r.fases.push('carga');
+  if (chica || (misma && num.misma_sobre)) {
+    r.alto.push(chica ? 'pdu_chica' : 'misma_pdu');
+    r.giran = { ...r.giran, pdu_a: 'caido', pdu_b: chica ? 'caido' : r.giran.pdu_b, nodos: false };
+    r.giranFin = r.giran;
+    r.fases.push('se_bota');
+    if (!conBmc) r.avisos.push('sin_bmc');
+    return r;
+  }
+  if (misma) r.giran.pdu_a = 'alto';
+  r.fases.push(v('contencion') === 'no' ? 'calor_mal' : 'calor');
+  if (v('contencion') === 'no') { r.avisos.push('sin_contencion'); r.giran.calor = true; }
+  if (!conBmc) r.avisos.push('sin_bmc');
+  // la prueba: se apaga el busway A. Sin el B, o con todas las fuentes en la A, se apaga todo; con A y B, cada servidor
+  // se queda con la mitad de sus fuentes
+  r.fases.push('prueba');
+  const prueba = sinB ? 'una_barra' : misma ? 'misma' : num.frac < 100 ? 'frena' : 'ok';
+  r.fases.push(`prueba_${prueba}`);
+  if (prueba === 'una_barra') r.avisos.push('una_barra');
+  if (prueba === 'misma') r.avisos.push('misma_pdu');
+  r.giranFin = prueba === 'ok' ? { ...r.giran, pdu_a: 'caido' } : prueba === 'frena' ? { ...r.giran, pdu_a: 'caido', calor: true } : { pdu_a: 'caido', pdu_b: sinB ? false : 'ok', nodos: false, red: false };
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila };

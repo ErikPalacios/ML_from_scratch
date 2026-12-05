@@ -5682,7 +5682,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Con esto se termina la escalera: de la Jetson a un rack de cientos de kW. Para lo que una empresa mediana sí compra, regresa a **[Los 6 casos](/casos/)**: ahí está la cuenta de rentar o mandar el servidor a [[colocation|colocation]]."
+        "texto": "¿Y dónde sí caben? En **[«La fila de racks»](/simuladores/fila-de-racks/)**: un pod de DGX B200 en un centro de datos, con su red por rieles, sus busways y su pasillo caliente, que se arma y se pone a trabajar. Para lo que una empresa mediana sí compra, regresa a **[Los 6 casos](/casos/)**: ahí está la cuenta de rentar o mandar el servidor a [[colocation|colocation]]."
       },
       "correr": {
         "modo": {
@@ -6051,6 +6051,855 @@
           "adelantar": "×10",
           "estado_breaker": "se botan en {s}",
           "estado_botado": "sin luz"
+        }
+      }
+    },
+    "fila-de-racks": {
+      "titulo": "La fila de racks",
+      "eyebrow": "Simulador 13 · Un pod de IA en un centro de datos",
+      "linea": "{pod_n} servidores DGX B200 ({pod_gpus} GPUs) en una fila de gabinetes, con su red por rieles, su luz por dos lados y su pasillo caliente. Recórrelo, ármalo y ponlo a trabajar.",
+      "resumen": "Un pod de IA de verdad, como los que salen en las noticias pero chico: {pod_n} servidores DGX B200 en una fila de cinco gabinetes de un centro de datos, con la red por rieles (la GPU n de cada servidor va al mismo switch), dos busways, PDU trifásicas y la contención del pasillo caliente. Lo recorres cable por cable, lo armas en el orden real con fallas que se pueden provocar, y lo pones a servir y a entrenar para ver qué tumba cada falla.",
+      "aria": "Una fila de cinco gabinetes en 3D sobre un piso falso: cuatro con {pod_por} servidores DGX B200 cada uno y uno de red al centro, con la fibra amarilla de los rieles por arriba, dos busways y la contención del pasillo caliente atrás.",
+      "cargando": "Acomodando los gabinetes en la fila…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Ver",
+        "der": "Piezas y cables",
+        "bajar": "Ver la lista completa ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "fila": "La fila",
+        "frente": "Pasillo frío",
+        "atras": "Pasillo caliente",
+        "red": "El gabinete de red",
+        "arriba": "Desde arriba",
+        "servidor": "Un DGX",
+        "liquido": "Con líquido"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verlo",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se cambia: los servidores y los switches hacia el pasillo frío, las PDU hacia atrás, los busways, la charola y la contención hacia arriba."
+      },
+      "grupos": {
+        "sala": "La sala",
+        "energia": "La luz",
+        "computo": "Los servidores",
+        "red": "La red",
+        "liquido": "Para comparar: con líquido"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "hilos": {},
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "frases": {
+        "inicio": "**Toca una pieza** de la fila o elige una vista. La luz de cada servidor dice qué está haciendo."
+      },
+      "piezas": {
+        "piso": {
+          "nombre": "El piso falso",
+          "corto": "Piso falso",
+          "que": "Un piso levantado sobre patas: por debajo corre el aire frío y sube por las losetas perforadas, justo frente a los servidores. Ese lado es el **pasillo frío**. NVIDIA pide que mida al menos {pod_pasillo_frio}.",
+          "dato": "Las losetas perforadas van solo en el pasillo frío; en el caliente no sirven de nada."
+        },
+        "gabinetes": {
+          "nombre": "Los cinco gabinetes",
+          "corto": "Gabinetes",
+          "que": "Racks de 19 pulgadas como el del simulador 7, pero más grandes y unidos en fila: cuatro para servidores y uno para la red, al centro. NVIDIA pide gabinetes de {pod_rack_min}, y sin puertas: «{pod_rack_sin_puertas}».",
+          "dato": "En la arquitectura de NVIDIA van {pod_su_dgx_por_rack}: con más, el gabinete se calienta más de lo que el aire puede sacar."
+        },
+        "contencion": {
+          "nombre": "La contención del pasillo caliente",
+          "corto": "Contención",
+          "que": "Un techo y puertas que encierran el pasillo de atrás, por donde sale el aire caliente de los servidores. Así ese aire no se regresa al frente: «{pod_contencion_nvidia}». Es como tapar la olla para que el vapor no se escape a la cocina.",
+          "dato": "Schneider calcula que contener el pasillo caliente ahorra {pod_contencion_ahorro} del costo del enfriamiento al año, contra contener el frío."
+        },
+        "busway_a": {
+          "nombre": "El busway A",
+          "corto": "Busway A",
+          "que": "Una barra de cobre encerrada que corre por arriba de toda la fila, como un riel de cortina pero con corriente. Sobre cada gabinete se le engancha una **caja de derivación** de donde baja el cordón de su PDU, sin apagar nada.",
+          "dato": "Los hay de {pod_busway_t5}."
+        },
+        "busway_b": {
+          "nombre": "El busway B",
+          "corto": "Busway B",
+          "que": "El segundo camino de la luz, de otro tablero distinto. NVIDIA lo pide así: «{pod_nvidia_busway}». Si el A se cae, el B sigue.",
+          "dato": "Es la misma idea de las dos PDU del simulador 7, a la escala de una sala."
+        },
+        "pdus_a": {
+          "nombre": "Las PDU A",
+          "corto": "PDU A",
+          "que": "Una regleta grande, de pie atrás de cada gabinete, que reparte la luz del busway A a los cordones de los servidores. Es **trifásica**: usa tres fases a la vez, y así da mucha más potencia con cables del mismo grueso.",
+          "dato": "Como la que pone NVIDIA ({pod_pdu_modelo}): {pod_rpdu_raritan_kw} a {pod_v415}. La cuenta trifásica es {pod_formula_trifasica}."
+        },
+        "pdus_b": {
+          "nombre": "Las PDU B",
+          "corto": "PDU B",
+          "que": "La pareja de cada PDU A, colgada del busway B. Cada servidor manda la mitad de sus fuentes a la A y la otra mitad a la B.",
+          "dato": "NVIDIA, en su guía de centro de datos, pide hasta tres caminos con [[n-mas-1|N+1]]: {pod_nvidia_n_mas_1}. Aquí se dibujan dos, A y B, para que se vea la idea."
+        },
+        "nodos": {
+          "nombre": "Los DGX B200",
+          "corto": "DGX B200",
+          "que": "Cada uno es un servidor de {dgx_b200_tam} con {hgx_b200}. Por dentro, como el HGX de «La escala». Hay {pod_n}, {pod_por} por gabinete: {pod_gpus} GPUs en total.",
+          "dato": "Jala {dgx_b200_w} con todo a fondo y lleva {dgx_b200_fuentes}.",
+          "ojo": "Atrás tiene {pod_dgx_osfp}: cada uno lleva dos de sus {pod_dgx_cx7} de {pod_dgx_cx7_velocidad}, una por GPU. Por ahí sale la fibra de los rieles."
+        },
+        "hojas": {
+          "nombre": "Las hojas (una por riel)",
+          "corto": "Hojas",
+          "que": "Los switches de [[infiniband|InfiniBand]] donde llegan los servidores: {pod_su_leaf} en un pod completo. La hoja 1 junta la GPU 1 de todos los servidores; la hoja 2, la GPU 2… Eso es un **riel**: «{pod_rail_def}».",
+          "dato": "Cada una: {pod_qm9700_puertos} en {pod_qm9700_u}.",
+          "ojo": "Con rieles, el tráfico de una GPU a la misma GPU de otro servidor está a {pod_ra_un_salto}: no pasa por los spines."
+        },
+        "spines": {
+          "nombre": "Los spines",
+          "corto": "Spines",
+          "que": "Los switches de arriba de la red: unen las hojas entre sí. El tráfico que cambia de riel, o que va a otro grupo de servidores, pasa por aquí. Son {pod_su_spine}.",
+          "dato": "Con {pod_n} servidores sobran puertos, pero NVIDIA pide montar la red completa de una unidad: {pod_ra_nodos_parcial}."
+        },
+        "tor": {
+          "nombre": "El switch de administración",
+          "corto": "Administración",
+          "que": "Arriba de cada gabinete de cómputo, un switch chico de cobre donde llega el [[bmc|BMC]] de cada servidor: la red para prenderlos, apagarlos y ver sus sensores desde lejos.",
+          "dato": "{pod_oob_switch}."
+        },
+        "entrada_sw": {
+          "nombre": "Los switches de entrada",
+          "corto": "Entrada",
+          "que": "Por aquí entran las preguntas y los datos: cada servidor llega con sus dos tarjetas BlueField-3. Es otra red, aparte de los rieles.",
+          "dato": "{pod_inband_switch}."
+        },
+        "charola": {
+          "nombre": "La charola de la fibra",
+          "corto": "Charola",
+          "que": "Un canal amarillo por arriba de la fila, solo para fibra: la fibra no se aplasta ni se dobla de más. Por aquí van todos los rieles al gabinete de red.",
+          "dato": "La fibra de los rieles llega hasta {pod_mma4z00_om4}; el cobre, solo hasta {pod_dac_twin_max}. Por eso de un gabinete a otro va fibra."
+        },
+        "liquido": {
+          "nombre": "El mismo pod con líquido",
+          "corto": "Con líquido",
+          "que": "Para comparar: las mismas {pod_gpus} GPUs caben en **un** gabinete si se enfrían con agua. Supermicro lo arma con {pod_smc_rack_64}, cada servidor con placas frías sobre las GPUs, y una CDU abajo.",
+          "dato": "La CDU (de {pod_smc_cdu_inrack}) tiene {pod_cdu_funcion}. El agua se lleva {pod_smc_captura_98} del calor."
+        }
+      },
+      "cables": {
+        "corriente_a": {
+          "nombre": "La corriente A",
+          "corto": "Corriente A",
+          "que": "De la caja de derivación del busway A a la PDU A de cada gabinete. Un cordón grueso de tres fases."
+        },
+        "corriente_b": {
+          "nombre": "La corriente B",
+          "corto": "Corriente B",
+          "que": "Lo mismo, del busway B a la PDU B."
+        },
+        "fuentes_a": {
+          "nombre": "Los cordones a la PDU A",
+          "corto": "Cordones A",
+          "que": "Tres de las seis fuentes de cada DGX, a la PDU A, con cordones {pod_dgx_psu_conector}.",
+          "ojo": "Las fuentes son {pod_dgx_psu_redundancia}: con cinco va a todo. Con una menos, el DGX sigue normal; con {pod_psu_topa} menos, cada GPU queda topada a {pod_dgx_psu_pierde_2_3}; con {pod_psu_apaga} menos, se apaga."
+        },
+        "fuentes_b": {
+          "nombre": "Los cordones a la PDU B",
+          "corto": "Cordones B",
+          "que": "Las otras tres fuentes de cada DGX, a la PDU B. Si se cae un lado, cada servidor sigue con tres."
+        },
+        "rieles": {
+          "nombre": "La fibra de los rieles",
+          "corto": "Rieles",
+          "que": "Una fibra por GPU, de cada servidor a la hoja de su riel: la GPU 1 a la hoja 1, la GPU 2 a la hoja 2… Cada color es un riel. Suben por atrás, corren por la charola y bajan al gabinete de red.",
+          "ojo": "Cada puerto OSFP del servidor lleva un transceptor doble: dos fibras, a dos hojas distintas."
+        },
+        "hoja_spine": {
+          "nombre": "Las hojas a los spines",
+          "corto": "Hojas → spines",
+          "que": "Cobre, porque están en el mismo gabinete y es corto. Cada hoja sube a los cuatro spines con tantos cables como bajan a los servidores: la red no se atora (no bloqueante)."
+        },
+        "bmc": {
+          "nombre": "La administración (BMC)",
+          "corto": "BMC",
+          "que": "Un cable de cobre de {pod_dgx_bmc} de cada servidor al switch de administración de su gabinete."
+        },
+        "entrada": {
+          "nombre": "La red de entrada",
+          "corto": "Entrada",
+          "que": "De las dos BlueField-3 de cada servidor a los switches de entrada: {pod_dgx_bf3}. Por aquí llegan las preguntas y los datos, y se guarda lo que se entrena."
+        }
+      },
+      "energia": {
+        "titulo": "Cuánta luz pide",
+        "resumen": "Con todo a fondo: unos **{suma_w} W** los servidores y la red. Cada gabinete de cómputo, {pod_rack_kw}.",
+        "intro": "La suma con todo a fondo: los DGX con la cifra de NVIDIA y los switches con su consumo típico.",
+        "cierre": "La cuenta que importa es por **gabinete**: {pod_rack_kw} contra lo que da cada PDU ({pod_pdu_kw}), y que una sola pueda con todo si la otra se cae.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma con todo a fondo",
+        "notas": {
+          "estimado": "(estimado)"
+        },
+        "filas": {
+          "nodos": "Los DGX B200",
+          "hojas": "Las hojas y los spines"
+        }
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "La lista de lo que lleva la fila, con la fuente de cada dato (revisadas el 2026-12-04). Es un ejemplo para aprender, no una recomendación de compra.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "Cada manojo de cables, de dónde a dónde va. En qué U va cada cosa y dónde está cada puerto en la cara de los servidores es aproximado.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "La fila sigue la arquitectura de referencia del DGX SuperPOD B200 de NVIDIA, con algunos atajos que se dicen aquí.",
+        "lista": [
+          "**El tamaño del pod** ({pod_nodos}) es un supuesto: NVIDIA arma unidades de {pod_su_dgx}. En la real, uno de ellos deja su lugar al servidor que administra la red ({pod_su_dgx_reales}).",
+          "**El gabinete de red al centro** es como lo hace Supermicro con su clúster líquido de B200; NVIDIA no dice en su texto dónde van las hojas.",
+          "**A y B:** la guía de NVIDIA pide hasta tres caminos de luz con N+1; aquí se dibujan dos para que se vea la idea.",
+          "**El servidor con un busway caído** jala lo de un DGX menos lo que ya no usan sus GPUs topadas: es un estimado.",
+          "**Entrenar** usa el MFU que Meta midió con H100 ({pod_mfu_supuesto}) y el tamaño de lote del inicio de Llama 3: son supuestos, no una medición en B200.",
+          "**El gabinete con líquido** suma lo de {pod_por_liquido} DGX B200: Supermicro no publica cuánto jala su servidor de 4U."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Esta fila es el paso siguiente de [«La escala»](/simuladores/la-escala/): ahí un solo HGX ya no cabía en el cuarto del despacho; aquí está el lugar donde sí caben. El cuarto chico, con su aire y su UPS, está en [«El cuarto»](/simuladores/el-cuarto/), y un solo servidor de rack, pieza por pieza, en [«El servidor de rack»](/simuladores/servidor-de-rack/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Hazla trabajar",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Hazla trabajar",
+        "l_parada": "Qué hace el pod",
+        "ayuda_parada": "El mismo pod, tres trabajos: servir un chat, entrenar un modelo, y la luz y el calor que eso pide.",
+        "paradas": {
+          "servir": {
+            "corto": "Servir",
+            "que": "Cada GPU sirve su propia copia de Llama 3.3 70B: {pod_gpus} réplicas detrás de un balanceador. Es el motor de turnos de siempre, el de «Hazle una pregunta»."
+          },
+          "entrenar": {
+            "corto": "Entrenar",
+            "que": "Las {pod_gpus} GPUs trabajan en **un solo** modelo: cada paso, todas tienen que juntar lo que aprendieron por los rieles antes de seguir."
+          },
+          "energia": {
+            "corto": "La luz y el calor",
+            "que": "Lo que jala cada gabinete contra sus PDU, qué pasa si se cae un busway, y el aire (o el agua) que hace falta."
+          }
+        },
+        "l_caso": "El caso",
+        "ayuda_caso": "Una sola pregunta, para verla en cámara lenta; la hora pico de una empresa grande, o con más del doble de gente.",
+        "casos": {
+          "una": "Una pregunta",
+          "normal": "Normal",
+          "saturado": "Saturado"
+        },
+        "l_vel": "El reloj",
+        "ayuda_vel": "La cámara lenta deja ver cómo se lee el prompt y se escribe la respuesta.",
+        "vels": {
+          "0": "Pausa",
+          "0.1": "Cámara lenta",
+          "1": "×1",
+          "10": "×10"
+        },
+        "l_lenta": "Qué tan lenta",
+        "l_falla": "Tumba algo",
+        "ayuda_falla": "Un servidor, un gabinete entero, la PDU A de un gabinete, una hoja o un spine.",
+        "fallas": {
+          "ninguna": "Nada",
+          "servidor": "Un servidor",
+          "gabinete": "Un gabinete",
+          "pdu": "Una PDU",
+          "hoja": "Una hoja",
+          "spine": "Un spine"
+        },
+        "l_rieles": "La fibra",
+        "ayuda_rieles": "Bien cableado, o un servidor con solo la mitad de sus fibras conectadas.",
+        "rieles": {
+          "bien": "Completa",
+          "mitad": "Un servidor a medias"
+        },
+        "l_pdu": "Las PDU",
+        "ayuda_pdu": "Las trifásicas de NVIDIA, o las del simulador 7 (las de un servidor solo).",
+        "pdus": {
+          "grande": "Trifásicas",
+          "chica": "Las del simulador 7"
+        },
+        "l_caido": "El busway A",
+        "ayuda_caido": "Prendido, o se cae (salta su breaker en el tablero).",
+        "caidos": {
+          "nada": "Prendido",
+          "a": "Se cae"
+        },
+        "l_aire": "Cómo se enfría",
+        "ayuda_aire": "Con aire y la contención, con aire sin contención, más servidores por gabinete con aire, o todo en un gabinete con agua.",
+        "aires": {
+          "contencion": "Aire contenido",
+          "aire": "Sin contención",
+          "denso": "Más apretado",
+          "agua": "Con agua"
+        },
+        "l_ab": "Las fuentes de cada servidor",
+        "ayuda_ab": "La mitad a la PDU A y la mitad a la B, o todas a la A.",
+        "abs": {
+          "bien": "A y B",
+          "misma": "Todas a la A"
+        },
+        "sin_js": "Con JavaScript corres el pod, lo tumbas y la escena cambia. Sin JavaScript, las tablas de abajo dicen lo mismo.",
+        "lecturas": "Lo que pasa",
+        "frase_inicial": "{pod_gpus} GPUs listas para servir.",
+        "l": {
+          "servir": {
+            "replicas": "Réplicas vivas",
+            "alavez": "Preguntas a la vez",
+            "caben": "Caben a buena velocidad",
+            "fila": "En fila",
+            "tu": "Tu primera palabra",
+            "toks": "Tu velocidad"
+          },
+          "entrenar": {
+            "paso": "Un paso",
+            "calculo": "Calcular",
+            "cable": "Juntar por los rieles",
+            "fallas": "Una falla, cada"
+          },
+          "energia": {
+            "rack": "Cada gabinete",
+            "a": "PDU A",
+            "b": "PDU B",
+            "nodo": "Cada GPU",
+            "aire": "Aire de cada gabinete"
+          }
+        },
+        "l_m": {
+          "servir": {
+            "alavez": "ley de Little",
+            "caben": "réplicas × las que van a {pod_v}",
+            "tu": "",
+            "toks": "meta: {pod_v}"
+          },
+          "entrenar": {
+            "calculo": "6 × parámetros × tokens",
+            "fallas": "a la tasa de Meta"
+          },
+          "energia": {
+            "nodo": "de su máximo"
+          }
+        },
+        "barra": {
+          "calculo": "calcular",
+          "cable": "juntar"
+        },
+        "pantalla": {
+          "titulo": "La pantalla",
+          "sin_js": "Elige qué hace el pod.",
+          "respuesta": "Claro. El contrato de arrendamiento vence el 31 de marzo y se renueva solo por un año, salvo que alguna de las partes avise por escrito con 60 días de anticipación. La cláusula 9 fija una pena del 3 % si se sale antes."
+        },
+        "tabla": {
+          "titulo": "El pod, en tablas",
+          "intro": "Lo mismo que el panel, para leer sin JavaScript.",
+          "servir_titulo": "Servir",
+          "servir_lista": [
+            "Cada GPU es una réplica de Llama 3.3 70B ({pod_pesos} de pesos en [[int4|INT4]], como en la herramienta de sizing): {pod_gpus} réplicas. Una sola pregunta tarda {pod_tpre} en leerse y se escribe a {pod_tok}.",
+            "Cada réplica atiende {pod_rapidas} conversaciones a {pod_v} o más, y vLLM se configura para dejar entrar solo a esas (`--max-num-seqs`, como en el despacho): las demás esperan en fila. Caben {pod_caben} a la vez en todo el pod.",
+            "En la hora pico de {pod_normal_personas} llegan {pod_normal_lam} preguntas por segundo, y por la [[ley-de-little|ley de Little]] hay {pod_normal_alavez} a la vez: sobra lugar. Con {pod_saturado_personas}, {pod_saturado_alavez}: ya no caben y se hace fila."
+          ],
+          "fallas_titulo": "Qué tumba cada falla",
+          "fallas_intro": "Con las fuentes repartidas entre A y B. Si todas van a la A, la PDU tumba su gabinete: {pod_pdu_misma_pierde} réplicas.",
+          "falla": "Se cae",
+          "servir": "Al servir",
+          "entrenar": "Al entrenar",
+          "pierde": "{n} réplicas ({pct})",
+          "nada": "Nada: siguen todas",
+          "se_detiene": "Se detiene todo el trabajo",
+          "sigue": "Sigue (con las GPUs del gabinete topadas)",
+          "sigue_menos": "Sigue, con menos camino entre rieles",
+          "entrenar_titulo": "Entrenar",
+          "entrenar_lista": [
+            "Un paso con {pod_tokens_paso} de tokens (el lote con el que empezó Llama 3) cuesta {pod_kaplan_6n} y unos {pod_params} de parámetros: {pod_calculo} de cálculo en las {pod_gpus} GPUs al {pod_mfu} de su pico.",
+            "Luego hay que juntar los gradientes ({pod_grad} en [[bf16|BF16]]) entre los servidores con un [[all-reduce|all-reduce]]: cada uno manda y recibe {pod_nccl_busbw} veces eso por sus rieles ({pod_bw}): {pod_cable}.",
+            "Con un servidor a medias (la mitad de sus fibras), el anillo entero va a su paso: {pod_bw_mitad} y {pod_cable_mitad}. El paso sube a {pod_paso_mitad}.",
+            "A la tasa de fallas de Meta con Llama 3 ({llama3_fallas}), un pod de {pod_gpus} GPUs tendría una interrupción cada {pod_dias_falla} días. Cada una detiene todo."
+          ],
+          "energia_titulo": "La luz y el calor",
+          "energia_lista": [
+            "Cada gabinete de cómputo jala {pod_rack_kw} ({pod_por} DGX). Cada PDU da {pod_pdu_kw}: con A y B repartidas, cada una va al {pod_pct_bien}. Las del simulador 7 dan {pod_pdu_chica_kw}: quedarían al {pod_pct_chica}.",
+            "Si se cae el busway A, cada DGX se queda con {pod_fuentes_vivas} de sus fuentes: sigue, pero cada GPU topada al {pod_gpu_pct} ({pod_dgx_psu_pierde_2_3}). La PDU B se queda con todo: {pod_pct_caido}.",
+            "Con todas las fuentes en la A, al caerse la A se apagan los dos servidores del gabinete (pierden más de {pod_psu_apaga}).",
+            "Con {pod_por_denso} por gabinete ({pod_denso_kw}), cabe en {pod_denso_gab} gabinetes, pero mueve {pod_denso_cfm} y, si se cae un busway, la otra PDU queda al {pod_denso_caido_pct}: se bota.",
+            "Con agua, las {pod_gpus} GPUs van en {pod_agua_gab} gabinete ({pod_agua_kw}); la CDU queda al {pod_cdu_pct} y al aire le toca solo {pod_agua_resto}."
+          ],
+          "hechos": [
+            "pod_su_dgx",
+            "pod_su_dgx_por_rack",
+            "pod_rail_def",
+            "pod_ra_un_salto",
+            "pod_nccl_busbw",
+            "pod_kaplan_6n",
+            "pod_llama_batch_ini",
+            "pod_llama_mfu_8k",
+            "llama3_fallas",
+            "pod_dgx_psu_pierde_2_3",
+            "pod_rpdu_raritan_kw",
+            "pod_smc_cdu_inrack",
+            "pod_smc_captura_98",
+            "pod_vllm_mnbt_160"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Qué es un pod",
+              "parrafos": [
+                "Un servidor solo tiene un techo: sus GPUs y su memoria. Para más, se juntan varios servidores con una red muy rápida y se ponen a trabajar como uno. A ese grupo se le dice **pod** o **clúster**.",
+                "NVIDIA los arma por unidades de {pod_su_dgx} (las llama SU). Aquí hay {pod_nodos}: un pod chico, pero con todas las partes de uno grande."
+              ]
+            },
+            {
+              "titulo": "Los rieles: la GPU n con la GPU n",
+              "parrafos": [
+                "Imagina una escuela con varios salones, cada uno con alumnos del 1 al 8. Si todos los números 3 tienen que hablar entre ellos, lo fácil es darles un pasillo propio. Eso es un **riel**: la GPU 3 de cada servidor va a la misma hoja, la 3.",
+                "Así, cuando las GPUs juntan su trabajo, cada una habla con las de su mismo número a un solo salto, y no se estorban: {pod_rail_beneficio}."
+              ]
+            },
+            {
+              "titulo": "Servir no es entrenar",
+              "parrafos": [
+                "**Servir** es contestar preguntas. Cada GPU puede tener su propia copia del modelo: si una se cae, las otras siguen. Casi no se usa la red entre servidores.",
+                "**Entrenar** es enseñarle a un solo modelo. Todas las GPUs trabajan juntas y en cada paso juntan lo que aprendieron con un [[all-reduce|all-reduce]] por los rieles. Si una pieza falla, el grupo entero se detiene: {nccl_abort}. Meta lo dice así: «{pod_llama_una_falla}» puede pedir reiniciar todo."
+              ]
+            },
+            {
+              "titulo": "A y B, y las seis fuentes",
+              "parrafos": [
+                "Cada DGX tiene seis fuentes, {pod_dgx_psu_redundancia}: con cinco va a todo. La mitad va a la PDU A y la mitad a la B, cada una de un busway distinto.",
+                "Si se cae un lado, quedan tres: el DGX no se apaga, pero topa cada GPU a {pod_dgx_psu_pierde_2_3}. Es la tabla de NVIDIA: pierde un cordón y no pasa nada; pierde {pod_psu_topa} o tres y va más lento; pierde {pod_psu_apaga} y se apaga."
+              ]
+            },
+            {
+              "titulo": "Por qué no meter más en cada gabinete",
+              "parrafos": [
+                "Todo lo que jala un servidor se vuelve calor, y el aire tiene un límite. NVIDIA pone {pod_su_dgx_por_rack} con B200; con los H100 aceptaba hasta {pod_nvidia_max_4dgx_h100} por gabinete. Arriba de unos {pod_aire_limite_50}, el aire ya no alcanza.",
+                "La salida es el agua: placas frías sobre cada GPU y una **CDU** que separa el agua de los servidores de la del edificio. Con agua, el mismo pod cabe en un gabinete."
+              ]
+            },
+            {
+              "titulo": "La contención",
+              "parrafos": [
+                "Los servidores toman aire del pasillo frío (al frente) y lo sueltan caliente atrás. Si nada los separa, el aire caliente se da la vuelta por arriba y vuelve a entrar: los servidores se calientan aunque el aire acondicionado vaya a todo.",
+                "La contención es un techo y unas puertas que encierran un pasillo. ASHRAE recomienda que el aire entre a {pod_ashrae_recomendado}."
+              ]
+            }
+          ],
+          "hechos": [
+            "pod_su_dgx",
+            "pod_rail_def",
+            "pod_rail_beneficio",
+            "nccl_abort",
+            "pod_llama_una_falla",
+            "pod_dgx_psu_pierde_2_3",
+            "pod_psu_apaga",
+            "pod_nvidia_max_4dgx_h100",
+            "pod_aire_limite_50",
+            "pod_cdu_funcion",
+            "pod_contencion_nvidia",
+            "pod_ashrae_recomendado"
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si quieres saber qué tumba qué en un pod de verdad, aquí hay ocho metas.",
+          "apuesta": {
+            "titulo": "La apuesta",
+            "pregunta": "El pod sirve el chat de una empresa y se cae una hoja (uno de los {pod_hojas_n} switches de los rieles). ¿Qué pasa?",
+            "opciones": [
+              "Se pierde una de cada ocho respuestas",
+              "Nada: todos siguen contestando",
+              "Se cae todo el pod"
+            ],
+            "respuesta": 1,
+            "explica": "**Nada.** Al servir, cada GPU tiene su copia del modelo y las preguntas entran por la red de entrada, no por los rieles. Pero si el pod estuviera **entrenando**, esa misma hoja lo detendría todo: pruébalo en «Entrenar»."
+          },
+          "metas_titulo": "Metas",
+          "metas": {
+            "una": {
+              "titulo": "Una pregunta, despacio",
+              "como": "Con «Una pregunta» y la cámara lenta, mírala leerse y escribirse completa."
+            },
+            "saturado": {
+              "titulo": "Que no quepan",
+              "como": "Pon el caso «Saturado» y deja que se forme fila."
+            },
+            "hoja_servir": {
+              "titulo": "Una hoja, sirviendo",
+              "como": "En «Servir», tumba una hoja. ¿Cuántas réplicas se pierden?"
+            },
+            "hoja_entrenar": {
+              "titulo": "Una hoja, entrenando",
+              "como": "En «Entrenar», tumba la misma hoja."
+            },
+            "mitad": {
+              "titulo": "Un cable flojo",
+              "como": "Entrena con un servidor a medias. ¿Cuánto más tarda el paso?"
+            },
+            "pdu_misma": {
+              "titulo": "Redundancia de mentira",
+              "como": "Pon todas las fuentes en la A y tumba el busway A."
+            },
+            "denso": {
+              "titulo": "Más apretado",
+              "como": "Mete {pod_por_denso} por gabinete y tumba el busway A."
+            },
+            "agua": {
+              "titulo": "Con agua",
+              "como": "Enfría con agua. ¿En cuántos gabinetes cabe?"
+            }
+          },
+          "pregunta": {
+            "titulo": "Para otro caso",
+            "texto": "Una startup quiere usar el mismo pod de día para servir su chat y de noche para entrenar su modelo. ¿Qué le cambia al cableado y a la luz?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "De día, los rieles casi no se usan; de noche son lo más importante: la fibra completa y bien puesta deja de ser un detalle.",
+              "Y de noche cualquier falla detiene todo el trabajo, así que conviene guardar seguido (un checkpoint) para no perder horas cuando algo se caiga."
+            ]
+          }
+        },
+        "vivo": {
+          "falla": {
+            "servidor": {
+              "servir": "**Se cayó un servidor:** {gpus} réplicas menos; quedan {vivas}. Las preguntas que tenía a medias se pierden.",
+              "entrenar": "**Se cayó un servidor:** el trabajo entero se detiene y vuelve desde el último checkpoint."
+            },
+            "gabinete": {
+              "servir": "**Se cayó un gabinete:** {n} servidores, {gpus} réplicas ({pct} %). Las demás siguen.",
+              "entrenar": "**Se cayó un gabinete:** el trabajo entero se detiene."
+            },
+            "pdu": {
+              "servir_bien": "**Se cayó la PDU A del gabinete 1:** sus servidores siguen con la mitad de sus fuentes (las GPUs topadas, más lentas), pero nadie pierde su respuesta.",
+              "servir_misma": "**Se cayó la PDU A del gabinete 1** y todas las fuentes estaban ahí: se apagan sus {n} servidores, {gpus} réplicas.",
+              "entrenar_bien": "**Se cayó la PDU A del gabinete 1:** el trabajo sigue, pero esos servidores van topados y todos los esperan en cada paso.",
+              "entrenar_misma": "**Se cayó la PDU A** con todas las fuentes: se apagan dos servidores y el trabajo se detiene."
+            },
+            "hoja": {
+              "servir": "**Se cayó la hoja 1:** nadie la usa para servir. Siguen las {vivas} réplicas.",
+              "entrenar": "**Se cayó la hoja 1:** la GPU 1 de cada servidor se quedó sin camino. NCCL aborta y el trabajo se detiene."
+            },
+            "spine": {
+              "servir": "**Se cayó un spine:** al servir no pasa nada.",
+              "entrenar": "**Se cayó un spine:** el tráfico que cambia de riel tiene un camino menos; lo de cada riel sigue a un salto."
+            }
+          },
+          "casos_nota": {
+            "una": "Una sola pregunta, en una GPU libre.",
+            "normal": "",
+            "saturado": ""
+          },
+          "etq": {
+            "rack": "{n} réplicas",
+            "detenido": "Trabajo detenido",
+            "red": "{gbs} GB/s por servidor"
+          },
+          "tu_donde": "GPU {gpu} del servidor {servidor}, gabinete {gabinete}",
+          "pantalla": {
+            "fila": "En fila…",
+            "lee": "Leyendo el prompt… {pct} %",
+            "nccl": "NCCL WARN: un rango no responde · ncclCommAbort() · el trabajo se detiene",
+            "entrena": "Entrenando… cada paso: calcular y juntar por los rieles.",
+            "energia": "Cada gabinete con sus PDU A y B."
+          },
+          "estados": {
+            "fila": "en fila",
+            "lee": "leyendo",
+            "escribe": "escribiendo",
+            "listo": "listo",
+            "detenido": "detenido",
+            "entrena": "entrenando"
+          },
+          "frase": {
+            "una": "**Una sola pregunta**, en una GPU libre del pod.",
+            "normal": "**{alavez} preguntas a la vez** y caben {caben} a buena velocidad: sobra lugar.",
+            "saturado": "**{alavez} a la vez** y solo caben {caben} a buena velocidad: se hace fila.",
+            "entrena": "**Cada paso tarda {paso}**; juntar por los rieles, {cable}.",
+            "mitad": "**Un servidor con la mitad de sus fibras:** todo el anillo va a su paso. Juntar tarda {cable}.",
+            "detenido": "**El trabajo se detuvo.** Hay que esperar a que vuelva la pieza (o sacarla) y seguir desde el último checkpoint."
+          },
+          "detenido": "detenido",
+          "l_m_cable": "{gb} GB a {gbs} GB/s",
+          "cada_dias": "{d} días",
+          "nota_entrenar": "Al entrenar, el pod es una sola máquina: todas las GPUs esperan a la más lenta en cada paso.",
+          "sin_luz": "sin luz",
+          "apagado": "apagado",
+          "l_m_rack": "{n} gabinetes; la fila, {fila} kW",
+          "l_m_pdu": "{kw} de {de} kW",
+          "l_m_nodo": "{f} de {de} fuentes",
+          "l_m_cdu": "de la CDU ({kw} kW); al aire, {resto} kW",
+          "l_m_aire": "NVIDIA pide {pide} CFM",
+          "frase_energia": {
+            "bien": "**{rack} kW por gabinete** y cada PDU de {pdu} kW al {pct} %: sobra.",
+            "mezcla": "**Sin contención**, el aire caliente se regresa al frente: los servidores respiran aire más caliente del que manda el aire acondicionado.",
+            "denso": "**{rack} kW por gabinete:** cabe en {n} gabinetes, pero es más calor del que NVIDIA deja con aire.",
+            "agua": "**Todo en {n} gabinete:** {rack} kW, y el agua se lleva casi todo el calor.",
+            "aguanta": "**Se cayó el busway A** y nada se apagó.",
+            "frena": "**Se cayó el busway A:** cada DGX sigue con la mitad de sus fuentes, con las GPUs topadas al {frac} %. La PDU B, al {pct} %.",
+            "apagado": "**Se cayó el busway A** y todas las fuentes estaban en la A: **se apagan los servidores.**",
+            "sobre": "**La PDU se bota:** le piden el {pct} % de lo que da.",
+            "chica": "**La PDU se bota:** {rack} kW por gabinete en PDU de {pdu} kW, el {pct} %."
+          },
+          "nota_energia": {
+            "bien": "Así lo pide NVIDIA: dos servidores por gabinete, aire contenido y la luz por dos lados.",
+            "mezcla": "Prueba «Aire contenido»: el techo y las puertas del pasillo caliente separan los dos aires.",
+            "denso": "Ahora tumba el busway A: la PDU B tiene que cargar todo el gabinete.",
+            "agua": "La CDU separa el agua de los servidores de la del edificio.",
+            "frena": "Por eso se reparten las fuentes en A y B: no se apaga, solo va más lento hasta que vuelva la luz.",
+            "apagado": "La redundancia solo sirve si las fuentes van a dos lados distintos.",
+            "sobre": "Una PDU sola tiene que poder con todo el gabinete si la otra se cae.",
+            "chica": "Las PDU de un servidor solo no sirven para un gabinete de IA."
+          }
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerla",
+          "armar": "Ármala"
+        },
+        "intro": "**Ármala tú**, en el orden en que se levanta un pod en un centro de datos: los gabinetes, la luz de arriba hacia abajo, la red, los servidores y cada cable. Puedes equivocarte a propósito: al final la enciendes y la pruebas.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponlo",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármala",
+          "encender": "Enciéndela",
+          "otra_vez": "Enciéndela otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Déjalo sin poner",
+        "medio": "A medias",
+        "hecho_sin": "**Quedó sin poner.** Sigue armando; al encenderla verás qué pasa.",
+        "hecho_medio": "**Quedó a medias.** Sigue armando y enciéndela.",
+        "falta_poco": "Ya está armada. Falta lo mejor: **enciéndela** y pruébala.",
+        "lista_titulo": "Los pasos",
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "El orden real de levantar el pod. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y lo enciendes."
+        },
+        "pasos": {
+          "gabinetes": {
+            "titulo": "Los gabinetes en fila",
+            "que": "Los cinco gabinetes sobre el piso falso, nivelados y unidos, con el frente al pasillo frío. El de red va al centro, para que la fibra de los cuatro llegue corta."
+          },
+          "contencion": {
+            "titulo": "La contención",
+            "que": "El techo y las puertas que encierran el pasillo caliente, atrás. Prueba también dejarla sin poner."
+          },
+          "busway_a": {
+            "titulo": "El busway A",
+            "que": "La barra de cobre de arriba, con una caja de derivación sobre cada gabinete. Normalmente la deja el centro de datos."
+          },
+          "busway_b": {
+            "titulo": "El busway B",
+            "que": "El segundo camino, de otro tablero. Prueba también dejarlo sin poner: todo colgaría de uno solo."
+          },
+          "pdus_a": {
+            "titulo": "Las PDU A",
+            "que": "Una de pie atrás de cada gabinete. Elige cuáles: las trifásicas de NVIDIA, o las del simulador 7.",
+            "ojo": "Cada gabinete jala {pod_rack_kw} con todo a fondo."
+          },
+          "pdus_b": {
+            "titulo": "Las PDU B",
+            "que": "Del otro lado de cada gabinete, iguales a las A."
+          },
+          "corriente_a": {
+            "titulo": "La corriente A",
+            "que": "El cordón de cada caja de derivación del busway A a su PDU A."
+          },
+          "corriente_b": {
+            "titulo": "La corriente B",
+            "que": "Lo mismo, del busway B a cada PDU B."
+          },
+          "hojas": {
+            "titulo": "Las hojas",
+            "que": "Los {pod_hojas_n} switches de los rieles, en el gabinete de red: uno por cada número de GPU."
+          },
+          "spines": {
+            "titulo": "Los spines",
+            "que": "Los {pod_spines_n} de arriba de la red, en el mismo gabinete."
+          },
+          "tor": {
+            "titulo": "Los switches de administración",
+            "que": "Uno arriba de cada gabinete de cómputo, para los BMC."
+          },
+          "entrada_sw": {
+            "titulo": "Los switches de entrada",
+            "que": "En el gabinete de red: por aquí van a llegar las preguntas y los datos."
+          },
+          "nodos": {
+            "titulo": "Los DGX B200",
+            "que": "Los {pod_n} servidores, {pod_por} por gabinete, sobre sus rieles. Cada uno pesa hasta {pod_dgx_peso}: entre varios, o con un elevador.",
+            "ojo": "Van {pod_su_dgx_por_rack}, como pide NVIDIA: más no, por el calor."
+          },
+          "fuentes_a": {
+            "titulo": "Los cordones a la A",
+            "que": "Tres de las seis fuentes de cada servidor, a la PDU A."
+          },
+          "fuentes_b": {
+            "titulo": "Los cordones a la B",
+            "que": "Las otras tres, a la PDU B. Prueba también conectarlas todas a la A."
+          },
+          "charola": {
+            "titulo": "La charola",
+            "que": "El canal amarillo de arriba, para que la fibra corra sin doblarse."
+          },
+          "rieles": {
+            "titulo": "La fibra de los rieles",
+            "que": "Una fibra por GPU: la GPU 1 de cada servidor a la hoja 1, la 2 a la 2… Prueba a equivocarte: un cable en el riel de al lado, o un servidor con la mitad."
+          },
+          "hoja_spine": {
+            "titulo": "Las hojas a los spines",
+            "que": "Cobre corto dentro del gabinete de red: cada hoja sube a los cuatro spines."
+          },
+          "bmc": {
+            "titulo": "La administración",
+            "que": "El cable del BMC de cada servidor a su switch de arriba. Prueba también dejarlo sin conectar."
+          },
+          "entrada": {
+            "titulo": "La red de entrada",
+            "que": "Las dos BlueField-3 de cada servidor, a los switches de entrada."
+          }
+        },
+        "opciones": {
+          "contencion": {
+            "si": "Ponla",
+            "no": "Sin contención"
+          },
+          "pdus_a": {
+            "grande": "Las trifásicas",
+            "chica": "Las del simulador 7"
+          },
+          "fuentes_b": {
+            "b": "A la PDU B",
+            "a": "Todas a la A"
+          },
+          "rieles": {
+            "bien": "Cada GPU a su riel",
+            "cruzado": "Una en el riel de al lado",
+            "mitad": "Un servidor con la mitad"
+          }
+        },
+        "intentos": {},
+        "encendido": {
+          "titulo": "Al encenderla",
+          "pantalla": "La consola del pod",
+          "codigo": "Código",
+          "aproximado": "aproximado",
+          "como": "Cómo arrancó, paso a paso",
+          "codigo_alto": "",
+          "todo_bien": "**Todo en orden.** Los {pod_n} servidores arriba, la red completa a {pod_dgx_cx7_velocidad} por GPU y la luz por dos lados: se cae el A y nada se apaga; solo van más lentos hasta que vuelva.",
+          "pantalla_ok": "Servidores: %puertos GPUs en línea\nRed: cada puerto a {pod_dgx_cx7_velocidad}\nall_reduce_perf: %bw GB/s por servidor",
+          "fases": {
+            "sin_corriente": "Sin cordones de corriente no pasa nada: ni las PDU ni los BMC reciben luz.",
+            "breakers": "**Se suben los breakers** de los busways en el tablero de la sala.",
+            "pdus": "**Prenden las PDU** de cada gabinete. Con eso, el BMC de cada servidor despierta aunque el servidor siga apagado.",
+            "bmc": "**Encendido remoto:** desde la red de administración, cada BMC prende su servidor. Nadie tiene que ir a la sala.",
+            "sin_bmc": "**Sin la red de administración,** alguien tiene que ir gabinete por gabinete a oprimir el botón de cada servidor.",
+            "arranque": "**Arrancan los servidores.** Las seis fuentes de cada uno reparten la carga.",
+            "subred": "**La red se descubre a sí misma:** el administrador de InfiniBand encuentra cada hoja, cada spine y cada puerto.",
+            "validacion": "**Se revisa el cableado:** cada fibra contra el plano. La GPU n de cada servidor tiene que llegar a la hoja n.",
+            "nccl": "**La prueba de NCCL:** un all-reduce con todas las GPUs, para medir cuánto mueve la red. Da unos %bw GB/s por servidor.",
+            "carga": "**A todo:** cada gabinete jala %rack kW y cada PDU lleva su parte: el %pct % de lo que da.",
+            "se_bota": "**Se botan las PDU** y los servidores se apagan de golpe.",
+            "calor": "**El calor:** el aire sale caliente al pasillo de atrás, encerrado, y vuelve al aire acondicionado sin mezclarse.",
+            "calor_mal": "**El calor:** sin contención, el aire caliente se da la vuelta por arriba y entra otra vez por el frente.",
+            "prueba": "**La prueba de la luz:** con todo a fondo, se baja el breaker del busway A.",
+            "prueba_ok": "**Nada se apaga.** Cada servidor sigue con la otra mitad de sus fuentes.",
+            "prueba_frena": "**Nada se apaga,** pero cada DGX se queda con tres de sus seis fuentes y topa sus GPUs al %frac % ({pod_dgx_psu_pierde_2_3}). Va más lento hasta que vuelva el A.",
+            "prueba_misma": "**Se apaga todo.** Todas las fuentes estaban en la PDU A.",
+            "prueba_una_barra": "**Se apaga todo.** No había busway B: todo colgaba del A."
+          },
+          "alto": {
+            "pdu_chica": {
+              "titulo": "Las PDU se botan",
+              "texto": "Cada gabinete jala %rack kW y cada PDU del simulador 7 da %pdu kW: el %pct %. Arranca porque en reposo pide poco, pero a todo se bota. Pon las trifásicas: {pod_rpdu_raritan_kw} cada una.",
+              "pantalla": "⚠ PDU A y B: breaker abierto · servidores sin luz"
+            },
+            "misma_pdu": {
+              "titulo": "La PDU A se bota",
+              "texto": "Todas las fuentes van a la PDU A: le toca todo el gabinete, el %pct % de lo que da, y se bota.",
+              "pantalla": "⚠ PDU A: sobrecarga · breaker abierto"
+            }
+          },
+          "avisos": {
+            "sin_contencion": {
+              "titulo": "Arrancó, pero respira su propio aire caliente",
+              "texto": "Sin contención, el aire de atrás se regresa al frente: «{pod_contencion_nvidia}». Los servidores toman aire más caliente que el recomendado ({pod_ashrae_recomendado}) y acaban frenándose.",
+              "pantalla": "⚠ Temperatura de entrada alta en los gabinetes (aproximado)"
+            },
+            "una_barra": {
+              "titulo": "Todo cuelga de un solo busway",
+              "texto": "Sin el busway B, las PDU B no tienen luz: «{pod_nvidia_busway}». Al caerse el A, se apaga todo el pod.",
+              "pantalla": "⚠ Busway A abierto → todo el pod sin luz"
+            },
+            "misma_pdu": {
+              "titulo": "Redundancia de mentira",
+              "texto": "Las seis fuentes de cada servidor van a la PDU A. Funciona y nadie ve nada raro, hasta que el A se cae: pierden más de {pod_psu_apaga} y se apagan.",
+              "pantalla": "⚠ Busway A abierto → servidores apagados"
+            },
+            "riel_cruzado": {
+              "titulo": "Una fibra en el riel equivocado",
+              "texto": "La GPU 4 de un servidor llegó a la hoja 5. Arranca, pero esa GPU ya no está a un salto de sus compañeras: su tráfico tiene que subir a los spines y bajar, y la revisión del cableado lo marca. Hay que moverla a su hoja.",
+              "pantalla": "⚠ Cableado: GPU 4 del servidor 6 en la hoja 5 (se esperaba la 4)"
+            },
+            "media_banda": {
+              "titulo": "La mitad del ancho de banda",
+              "texto": "Un servidor tiene conectada solo la mitad de sus fibras. Al servir casi no se nota, pero al entrenar todo el anillo va al paso del más lento: la prueba de NCCL da %bw GB/s en vez de %bw_bien.",
+              "pantalla": "⚠ all_reduce_perf: %bw GB/s (se esperaba %bw_bien)"
+            },
+            "sin_bmc": {
+              "titulo": "Sin la red de administración",
+              "texto": "Sin el cable del BMC no se pueden prender, apagar ni vigilar los servidores desde lejos. Hubo que ir a la sala, y nadie verá un ventilador o una fuente que falle.",
+              "pantalla": "⚠ BMC sin red: servidores sin vigilar"
+            }
+          }
         }
       }
     }

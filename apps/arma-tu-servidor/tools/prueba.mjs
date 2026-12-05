@@ -6,7 +6,8 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, hechosDe } from './datos.mjs';
+import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, hechosDe } from './datos.mjs';
+import * as FI from '../motor/fila.mjs';
 import * as WS from '../motor/workstation.mjs';
 import * as ES from '../motor/escala.mjs';
 import { memoria as memPar, tiempos as tiemposPar } from '../motor/paralelo.mjs';
@@ -19,7 +20,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir,
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila } from '../site/armado.js';
 
 const { datos, despacho, casos, fichas, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -636,6 +637,46 @@ console.log('«La escala» (motor/escala.mjs: el HGX en el cuarto, el radio de l
   ok(g2.kw === 120 && g2.oficial && !g3.oficial && !ru.oficial && g2.kw < g3.kw && g3.kw < ru.kw, `NVL72: GB200 ${g2.kw} kW (NVIDIA), GB300 ${g3.kw} y Vera Rubin ${ru.kw} kW (Lenovo; NVIDIA no las publica)`);
   ok(cerca(g2.cfm, 120 * 157, 1e-9) && cerca(g2.caudal, (120 * 4.445) / 60, 1e-9) && g2.minisplits > 20, `el aire para un GB200 NVL72: ${f(g2.caudal, 2)} m³/s (${f(g2.cfm, 0)} CFM), cambiar el aire del cuarto cada ${f(g2.renueva_s, 1)} s, ${g2.minisplits} minisplits (meta «Las tres NVL72»)`);
   ok(sim.hechos.every((x) => x.fuente && /2026-12-03/.test(x.nota || '')), `los ${sim.hechos.length} hechos nuevos de la escala tienen su fuente y su fecha`);
+}
+
+console.log('«La fila de racks» (motor/fila.mjs, el motor de turnos con 64 réplicas y «Ármala»)');
+{
+  const sim = simuladores.find((x) => x.id === 'fila-de-racks'), eq = equipos.fila;
+  const H = Object.fromEntries([...eq.hechos, ...hechosDe(sim, equipos, simuladores, {}), ...(sim.hechos || [])].map((h) => [h.id, h]));
+  const D = datosFila(sim, datos, H, { estatico });
+  const G = D.nodos * D.gpus_nodo;
+  ok(D.nodos === 8 && D.por_rack === 2 && G === 64 && D.racks === 4 && D.hojas === 8 && D.spines === 4, `el pod: ${D.nodos} DGX B200, ${D.por_rack} por gabinete (como el RA de NVIDIA), ${G} GPUs, ${D.hojas} hojas y ${D.spines} spines (la red de una SU completa)`);
+  // servir: el mismo motor de turnos, una réplica por GPU; la hora pico normal cabe, la saturada no
+  const S = D.servir, cabe = (c) => D.casos[c].lam * S.duracion_s <= G * S.rapidas;
+  ok(cabe('normal') && !cabe('saturado'), `servir: caben ${G * S.rapidas} a buena velocidad; normal ${f(D.casos.normal.lam * S.duracion_s, 0)} a la vez, saturado ${f(D.casos.saturado.lam * S.duracion_s, 0)}`);
+  const corre = (caso, falla) => { const rng = azar(5), e = nuevoEstado({ coef: S.coef, replicas: G, conversaciones: 1, reparto: 'menos-ocupada', presupuesto: S.presupuesto, maxSeqs: S.max_seqs, llegadas: D.casos[caso].lam }); for (const nd of FI.dominio(D, falla).nodos) for (let g = 0; g < D.gpus_nodo; g++) tumbar(e, nd * D.gpus_nodo + g, true, rng); calentar(e, rng, 60); paso(e, 30, rng); return e.replicas.reduce((a, r) => a + r.espera.length, 0); };
+  ok(corre('normal', 'ninguna') === 0 && corre('saturado', 'ninguna') > 0, `con 64 réplicas: sin fila en la hora pico normal; ${corre('saturado', 'ninguna')} en fila saturado`);
+  const sola = (() => { const rng = azar(1), e = nuevoEstado({ coef: S.coef, replicas: G, conversaciones: 1, presupuesto: S.presupuesto, maxSeqs: S.max_seqs }); preguntar(e, rng); while (e.tu.fin === null) paso(e, 0.05, rng); return lecturaTu(e); })();
+  ok(cerca(sola.ttft, S.tpre, 0.06) && sola.tokS > S.v, `una pregunta sola: primera palabra en ${f(sola.ttft, 2)} s (la herramienta: ${f(S.tpre, 2)} s), ${f(sola.tokS, 0)} tok/s`);
+  // los dominios de falla: servir pierde el servidor o el gabinete; una hoja no le hace nada; al entrenar, se detiene todo
+  const d = (x, ab = 'bien') => FI.dominio(D, x, { ab });
+  ok(d('servidor').perdidas === 8 && d('gabinete').perdidas === 16 && d('hoja').perdidas === 0 && d('spine').perdidas === 0 && d('pdu').perdidas === 0 && d('pdu', 'misma').perdidas === 16, 'servir: un servidor 8 réplicas, un gabinete 16, una hoja o un spine nada; una PDU nada con A y B, 16 con todo en la A');
+  ok(d('hoja').entrenar === 'se_detiene' && d('servidor').entrenar === 'se_detiene' && d('spine').entrenar === 'sigue_menos' && d('pdu').entrenar === 'sigue', 'entrenar: una hoja o un servidor detienen el trabajo (NCCL aborta); un spine o una PDU con A y B, no');
+  // entrenar: 6·N·D contra el all-reduce de nccl-tests por los rieles; un servidor a medias duplica el tiempo de juntar
+  const t1 = FI.entrenar(D), t2 = FI.entrenar(D, { rieles: 'mitad' });
+  ok(cerca(t1.comm_s, (2 * 7 / 8) * (D.entrenar.params * 2) / (8 * 50e9), 1e-9) && cerca(t2.comm_s, 2 * t1.comm_s, 1e-9) && t1.comp_s > 10 * t1.comm_s, `un paso: ${f(t1.comp_s, 1)} s de cálculo y ${f(t1.comm_s, 2)} s de juntar ${f(t1.S_gb, 0)} GB a ${t1.bw_gbs} GB/s; con un servidor a medias, ${f(t2.comm_s, 2)} s`);
+  ok(cerca(FI.interrupciones(D).dias_entre, (54 * 16384) / (419 * 64), 1e-9), `a la tasa de Meta, una interrupción cada ${f(FI.interrupciones(D).dias_entre, 0)} días`);
+  // la luz: 2 DGX = 28.6 kW; cada PDU trifásica de 34.5 kW al 41 %; la del simulador 7 se bota; sin el A, GPUs topadas
+  const e0 = FI.energia(D, {}), eC = FI.energia(D, { pdu: 'chica' }), eA = FI.energia(D, { caido: 'a' }), eM = FI.energia(D, { ab: 'misma', caido: 'a' }), eD = FI.energia(D, { aire: 'denso', caido: 'a' }), eW = FI.energia(D, { aire: 'agua' });
+  ok(cerca(e0.rack_w, 28600, 1e-6) && cerca(e0.pct_a, (100 * 14300) / 34500, 1e-9) && eC.sobre && !e0.sobre, `cada gabinete ${e0.rack_w} W: cada PDU al ${f(e0.pct_a, 0)} %; con las del simulador 7 (${eC.pdu_w} W) al ${f(eC.pct_a, 0)} %`);
+  ok(eA.topado && eA.fuentes_vivas === 3 && eA.gpu_frac === 0.8 && !eA.sobre && eM.apagado && eD.sobre && !eW.sobre && eW.gabinetes === 1, 'sin el busway A: 3 fuentes y GPUs al 80 % (tabla de NVIDIA); todas en la A: se apaga; 4 por gabinete: la PDU B se bota; con agua, un gabinete');
+  // «Ármala»: el orden real, cada cable con su paso, y el encendido con cada falla
+  const A = eq.armado, num = { rack_kw: '28.6', pdu_kw: '34.5', pdu_chica_kw: '5.0', pct_bien: '41', pct_chica: '286', pct_misma: '83', misma_sobre: false, da_kw: '12.7', nodo_kw: '14.3', frac: 80, bw: '400', bw_mitad: '200', puertos: '64', puertos_mitad: '32' };
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id)) && A.pasos[0].id === 'gabinetes' && A.pasos.findIndex((p) => p.id === 'nodos') > A.pasos.findIndex((p) => p.id === 'hojas'), 'cada cable tiene su paso; primero los gabinetes, la luz y la red, y luego los servidores');
+  const arma = (cambios = {}) => { const e = nuevoArmado(); for (let i = pendiente(e, A.pasos); i !== -1; i = pendiente(e, A.pasos)) { const p = A.pasos[i]; hacer(e, A.pasos, p.id, cambios[p.id]); } return encenderFila(e, A.pasos, { num }); };
+  const sano = arma();
+  ok(sano.arranca && !sano.alto.length && !sano.avisos.length && sano.fases.includes('nccl') && sano.fases.at(-1) === 'prueba_frena', `bien armada: arranca sin avisos, pasa NCCL y, sin el busway A, sigue con las GPUs topadas (${sano.fases.length} fases)`);
+  const chica = arma({ pdus_a: 'chica' }), misma = arma({ fuentes_b: 'a' }), sinB = arma({ busway_b: 'sin' }), cruz = arma({ rieles: 'cruzado' }), mitad = arma({ rieles: 'mitad' }), sinC = arma({ contencion: 'no' }), sinBmc = arma({ bmc: 'sin' });
+  ok(chica.alto.join() === 'pdu_chica' && misma.avisos.includes('misma_pdu') && misma.fases.at(-1) === 'prueba_misma' && sinB.avisos.includes('una_barra') && sinB.fases.at(-1) === 'prueba_una_barra' && !sinB.fases.includes('corriente_b'),
+    'fallas: las PDU del simulador 7 se botan; todo a la A o sin busway B, se apaga en la prueba');
+  ok(cruz.avisos.join() === 'riel_cruzado' && mitad.avisos.join() === 'media_banda' && mitad.cifras.bw === '200' && sinC.avisos.join() === 'sin_contencion' && sinBmc.fases.includes('sin_bmc') && sinBmc.avisos.includes('sin_bmc'),
+    'fallas: una fibra en el riel de al lado, un servidor con la mitad (NCCL a la mitad), sin contención y sin la red del BMC');
+  ok(eq.hechos.filter((h) => !h.fuente).every((h) => /supuesto|estimad/i.test(`${h.dato} ${h.nota || ''}`)) && eq.revisado === '2026-12-04', `los ${eq.hechos.length} hechos de la fila tienen fuente (o dicen que son un supuesto), revisados el 2026-12-04`);
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

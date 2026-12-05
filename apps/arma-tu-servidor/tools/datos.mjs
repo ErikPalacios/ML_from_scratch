@@ -386,3 +386,47 @@ export function datosEscala(sim, datos, otros, dCuarto) {
     inicial: C.inicial,
   };
 }
+
+// «La fila de racks» (simulador 13): la sección «pod» del simulador solo nombra hechos (los de content/equipos/fila.json,
+// los suyos y los que toma de «La escala» con hechos_de) y la GPU de gpus.json; esto la vuelve los números de
+// motor/fila.mjs y del panel (site/pod.js). Servir: los coeficientes del paso de una réplica (una B200 con el modelo de
+// la herramienta de sizing, como el despacho) y la hora pico de cada caso (las personas de cada caso, con las demás
+// entradas de la herramienta). Un número con unidad kW se pasa a W.
+export function datosFila(sim, datos, H, { estatico }) {
+  const P = sim.pod;
+  const n = (ref, donde) => {
+    const id = typeof ref === 'string' ? ref : ref.hecho;
+    const x = numeroRef(H, ref, `pod.${donde}`);
+    const u = String((H[id] && H[id].unidad) || '');
+    return /^kW/.test(u) ? x * 1000 : x;
+  };
+  const g = datos.gpus.gpus.find((x) => x.id === P.gpu);
+  if (!g) throw new Error(`pod: la GPU «${P.gpu}» no está en gpus.json`);
+  const base = { gpu: P.gpu, modelo: P.modelo };
+  const e = estatico(base, datos), v = e.sizing;
+  const nodos = n(P.nodos, 'nodos'), por = n(P.por_rack, 'por_rack'), gpusNodo = n(P.gpus_nodo, 'gpus_nodo');
+  const casos = Object.fromEntries(Object.entries(P.casos).map(([k, c]) => {
+    if (!c.personas) return [k, { lam: 0, personas: 0 }];
+    const personas = n(c.personas, `casos.${k}`);
+    return [k, { lam: estatico({ ...base, personas }, datos).sizing.lam, personas }];
+  }));
+  const rieles = n(P.rieles, 'rieles');
+  return {
+    nodos, por_rack: por, gpus_nodo: gpusNodo, racks: nodos / por, rieles, enlace_gbs: n(P.enlace_gb, 'enlace_gb') / 8,
+    nodo_w: n(P.nodo_w, 'nodo_w'), fuentes: n(P.fuentes, 'fuentes'), fuente_w: n(P.fuente_w, 'fuente_w'),
+    psu: { topa: n(P.psu.topa, 'psu.topa'), apaga: n(P.psu.apaga, 'psu.apaga'), tope_w: n(P.psu.tope_w, 'psu.tope_w'), gpu_w: n(P.psu.gpu_w, 'psu.gpu_w') },
+    energia: { pdu_w: n(P.energia.pdu, 'energia.pdu'), pdu_chica_w: n(P.energia.pdu_chica_v, 'energia.pdu_chica_v') * n(P.energia.pdu_chica_a, 'energia.pdu_chica_a'), v: n(P.energia.v, 'energia.v'), fp: n(P.energia.fp, 'energia.fp'),
+      red_w: n(P.energia.switch, 'energia.switch') * (n(P.hojas, 'hojas') + n(P.spines, 'spines')) },
+    por_denso: n(P.por_denso, 'por_denso'), por_liquido: n(P.por_liquido, 'por_liquido'), hojas: n(P.hojas, 'hojas'), spines: n(P.spines, 'spines'),
+    aire: { cfm_nodo: n(P.aire.cfm_nodo, 'aire.cfm_nodo'), cfm_kw: n(P.aire.cfm_kw, 'aire.cfm_kw'), tonelada_w: n(P.aire.tonelada, 'aire.tonelada') },
+    aire_limite_w: n(P.aire.limite, 'aire.limite'),
+    liquido: { cdu_w: n(P.liquido.cdu, 'liquido.cdu'), captura: n(P.liquido.captura, 'liquido.captura') / 100 },
+    entrenar: { params: v.P * 1e9, bytes: n(P.entrenar.bytes, 'entrenar.bytes') / 8, tokens_paso: n(P.entrenar.tokens, 'entrenar.tokens') * 1e6,
+      mfu: n(P.entrenar.mfu, 'entrenar.mfu') / 100, F: g.fp16_tflops_denso * 1e12 },
+    meta: { interrupciones: n(P.meta.interrupciones, 'meta'), dias: n(P.meta.dias, 'meta'), gpus: n(P.meta.gpus, 'meta') },
+    // (la velocidad de una conversación sola, con el mismo paso del motor: leer los pesos y su KV a la mitad de la respuesta)
+    servir: { coef: e.coef, rapidas: v.blat, caben: v.bmem, tpre: v.tpre, duracion_s: v.tpre + v.No / v.v, tok_s_sola: (e.coef.B * 1e9 * e.coef.em) / (e.coef.Wd + (v.Np + v.No / 2) * e.coef.mtok), prompt: v.Np, respuesta: v.No, v: v.v,
+      pesos_gb: v.W / 1e9, max_seqs: v.blat, presupuesto: n(P.presupuesto, 'presupuesto'), calentar_s: P.calentar_s, pausa_s: P.pausa_s },
+    casos, fallas: P.fallas, velocidades: P.velocidades, lentas: P.lentas, semilla: P.semilla, inicial: P.inicial,
+  };
+}
