@@ -1344,7 +1344,8 @@ if (quiero('ingles')) {
       if (!/<html lang="en"/.test(html)) faltan.push('lang');
       if (!html.includes(`hreflang="es" href="https://armaservidor.trueml.app${base}"`) || !html.includes(`hreflang="en" href="https://armaservidor.trueml.app${p}"`)) faltan.push('hreflang');
       if (!html.includes(`<a class="idioma" href="${base}" hreflang="es"`)) faltan.push('el enlace al español');
-      if (/href="\/(simuladores|casos)\//.test(html) || /href="\/"/.test(html)) faltan.push('un enlace interno sin /en/');
+      const sinIdioma = html.replace(/<a class="idioma"[^>]*>/g, '');   // (el selector va al español a propósito)
+      if (/href="\/(simuladores|casos)\//.test(sinIdioma) || /href="\/"/.test(sinIdioma)) faltan.push('un enlace interno sin /en/');
       if (/\{[a-z0-9_]+\}/.test(sinScripts)) faltan.push('marcadores sueltos: ' + sinScripts.match(/\{[a-z0-9_]+\}/g).slice(0, 3).join(' '));
       if (!/piezas-en\.js/.test(html)) faltan.push('piezas-en.js');
       console.log(`${marca(!faltan.length)} ${p.padEnd(31)} sin JS      lang="en", hreflang, enlace al español, enlaces con /en/, sin marcadores sueltos${faltan.length ? ' · falta: ' + faltan.join(', ') : ''}`);

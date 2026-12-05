@@ -192,6 +192,12 @@ Fase 8B: toda la app en inglés en **`/en/…`** (`/en/`, `/en/casos/` y `/en/si
   - sin JS: `lang`, `hreflang`, el enlace al español (y del español al inglés), los enlaces con `/en/` y que no queden marcadores sueltos;
   - que el service worker guarde las dos versiones y que «Ask It a Question» corra sin conexión.
 
+**Pruebas:**
+- `prueba.mjs`: 280 de 280.
+- `idiomas.mjs`: el inglés cuadra.
+- `check.mjs` completo: las 248 del español bien.
+- `--solo ingles`: 91 de 91. Son 18 páginas `/en/` a 375 y a 1440, los restos de español, sin JS y sin conexión.
+
 **La traducción**
 - **Diez traductores en paralelo**, uno por simulador o par de simuladores, cada uno con su parte de llaves y de hechos. Las partes se juntaron con un script, y 38 títulos repetidos se unificaron («Explained from scratch», «Break it», «Place your bet»…).
 - **Nombres fijos:**
