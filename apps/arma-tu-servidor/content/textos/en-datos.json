@@ -1197,6 +1197,12 @@
    },
    "hgx_b200": {
     "valor": "8 B200 SXM GPUs with 1,440 GB in total (180 GB each), linked by fifth-generation NVLink: 14.4 TB/s in total"
+   },
+   "dgx_b200_aire": {
+    "unidad": "cubic feet per minute"
+   },
+   "nvlink_b200": {
+    "unidad": "TB/s (both directions added)"
    }
   },
   "simuladores/servidor-despacho": {
@@ -1342,6 +1348,338 @@
    },
    "pieza:liquido": {
     "real": "A cabinet with 8 {pod_smc_servidor_lc_v} servers and its CDU"
+   },
+   "pod_dgx_psu_cantidad": {
+    "unidad": "power supplies"
+   },
+   "pod_dgx_psu_pierde_4": {
+    "unidad": "power supplies"
+   },
+   "pod_dgx_eth_host": {
+    "unidad": "GbE (2 ports) + 10 GbE RJ45"
+   },
+   "pod_dgx_psu_voltaje": {
+    "unidad": "V AC"
+   }
+  },
+  "equipos/dgx": {
+   "dgx_atras": {
+    "valor": "the GPU tray, the motherboard tray, and the 6 power supplies"
+   },
+   "dgx_midplane": {
+    "valor": "it connects the trays to the rest of the chassis: power, PCIe, sensors, and signals"
+   },
+   "dgx_cru": {
+    "valor": "the bezel, the power cords, the power supplies, the fans, the front console, the U.2 drives, the M.2 drives and their riser, the network cards, the DIMMs, the rack kit, the TPM, and the battery"
+   },
+   "dgx_no_cru": {
+    "valor": "the GPU tray, the GPUs, the NVSwitches, the CPUs, and the motherboard aren't on the list: for anything the manual doesn't cover, you call NVIDIA support"
+   },
+   "dgx_ayuda_carga": {
+    "valor": "move it with a mechanical lift"
+   },
+   "dgx_oidos": {
+    "valor": "hearing protection is required near the system"
+   },
+   "dgx_repisa": {
+    "valor": "a fixed shelf, for racks with posts 29–35 inches apart (0.74–0.9 m)"
+   },
+   "dgx_tornillos_rack": {
+    "unidad": "screws"
+   },
+   "dgx_gpu_tray": {
+    "valor": "8 B200s and 2 NVSwitches, connected to the midplane"
+   },
+   "dgx_gpu_mem": {
+    "unidad": "GB of HBM3e"
+   },
+   "dgx_gpu_tdp": {
+    "unidad": "W (configurable)"
+   },
+   "dgx_gpu_w_def": {
+    "unidad": "W (it can be set from 200 to 1,000 W)"
+   },
+   "dgx_nvswitch_chip": {
+    "valor": "an NVLink 5 Switch chip"
+   },
+   "dgx_nvswitch_centro": {
+    "valor": "in the middle of the board: two chips, where the HGX H100 had four"
+   },
+   "dgx_nvlink_enlaces": {
+    "unidad": "links"
+   },
+   "dgx_nvlink_reparto": {
+    "valor": "9 links to each of the 2 NVSwitches"
+   },
+   "dgx_nv18": {
+    "valor": "NV18: 18 NVLink links combined, between every pair"
+   },
+   "dgx_topo_pxb": {
+    "valor": "each GPU has just one ConnectX-7 a single PCIe switch away (PXB): its partner"
+   },
+   "dgx_gpu_cpu": {
+    "valor": "GPUs 0 to 3 belong to CPU 0 and GPUs 4 to 7 to CPU 1"
+   },
+   "dgx_pcie_gen5": {
+    "valor": "PCIe Gen5: 128 GB/s counting both directions"
+   },
+   "dgx_retimer": {
+    "valor": "Astera Labs PT5161L (Gen5), on both trays"
+   },
+   "dgx_fm_p2p": {
+    "valor": "it loses its NVLink to the others"
+   },
+   "dgx_cpu_nucleos": {
+    "valor": "56 cores and 112 threads; 2.1 GHz base and 4 GHz max"
+   },
+   "dgx_ram": {
+    "valor": "2 TB in 32 DIMMs (it can go up to 4 TB)"
+   },
+   "dgx_dimm_gb": {
+    "unidad": "GB each (or 128 GB to reach 4 TB)"
+   },
+   "dgx_dimm_ranuras": {
+    "valor": "from CPU0 A0 to CPU1 H1: 8 channels (A to H) per CPU, with 2 modules per channel (0 and 1)"
+   },
+   "dgx_dimm_regla": {
+    "valor": "both modules in a channel with the same part number, “for best performance”"
+   },
+   "dgx_dimm_otros": {
+    "valor": "they can have a different part number or even come from a different manufacturer"
+   },
+   "dgx_dimm_tapa": {
+    "valor": "it's printed on the tray cover"
+   },
+   "dgx_dimm_click": {
+    "valor": "you push it until the levers close on their own with a click"
+   },
+   "dgx_dimm_nvsm": {
+    "valor": "sudo nvsm show health names it"
+   },
+   "dgx_mb_palancas": {
+    "valor": "it goes in from the back; closing its levers hooks it into the midplane, and green screws lock it in place"
+   },
+   "dgx_mb_manijas": {
+    "valor": "never carry it by the levers: they bend or break"
+   },
+   "dgx_mb_tapa": {
+    "valor": "4 screws: 2 on the port side and 2 on the connector side"
+   },
+   "dgx_tpm": {
+    "valor": "it sits on the motherboard, under the OSFP board"
+   },
+   "dgx_bateria": {
+    "valor": "a CR2032; NVIDIA doesn't supply it, you buy it at a store"
+   },
+   "dgx_m2": {
+    "valor": "2 NVMe M.2 drives of 1.92 TB in RAID 1 (mirrored)"
+   },
+   "dgx_m2_riser": {
+    "valor": "together on a riser, in slot 4"
+   },
+   "dgx_m2_sola": {
+    "valor": "if one fails, the system takes it offline on its own and carries on with the other"
+   },
+   "dgx_u2": {
+    "valor": "8 NVMe U.2 drives of 3.84 TB with encryption (SED), in RAID 0"
+   },
+   "dgx_u2_midplane": {
+    "valor": "each one goes in until its connector catches in the midplane; the manual says to power off first"
+   },
+   "dgx_netmod": {
+    "valor": "2 modules with 4 ConnectX-7 cards each"
+   },
+   "dgx_netmod_cpu": {
+    "valor": "module 0 carries the cards for GPUs 0 to 3 (CPU 0) and module 1 the ones for GPUs 4 to 7 (CPU 1)"
+   },
+   "dgx_densilink": {
+    "valor": "4 DensiLink cables, from the network modules to the 4 OSFPs: 2 links per cable"
+   },
+   "dgx_osfp_carrier": {
+    "valor": "the DGX OSFP Carrier Board, in the center at the back"
+   },
+   "dgx_bf3_modelo": {
+    "valor": "B3240 (900-9D3B6-00CN-A): 16 Arm cores, 32 GB, and PCIe Gen5 x16"
+   },
+   "dgx_bf3_puertos": {
+    "valor": "2 QSFP112: 1 Ethernet and 1 InfiniBand, at 400 Gb/s"
+   },
+   "dgx_bf3_cables": {
+    "valor": "its own power cable and 2 IPEX cables (white and black); the power cable is only unplugged at the card end"
+   },
+   "dgx_bf3_modo": {
+    "valor": "they run as network cards (NIC mode) by default"
+   },
+   "dgx_ranuras": {
+    "valor": "slots 1 and 2, at the bottom: the BlueField-3 cards; slot 3, top left: the 100 GbE card; slot 4, top right: the M.2 riser"
+   },
+   "dgx_almacen_bw": {
+    "valor": "at least 40 GB/s to each DGX B200"
+   },
+   "dgx_bmc_funciones": {
+    "valor": "Redfish, IPMI, SNMP, KVM, and a web page"
+   },
+   "dgx_bmc_lan": {
+    "valor": "you connect its network port to your network"
+   },
+   "dgx_bmc_sin": {
+    "valor": "a monitor (1440×900 or lower) and a keyboard plugged in directly"
+   },
+   "dgx_bmc_sensores": {
+    "valor": "drives, power supplies, voltages, CPU and DIMM temperatures, and fans; and it keeps the event logs and the POST codes"
+   },
+   "dgx_redfish_on": {
+    "valor": "ComputerSystem.Reset with {\"ResetType\": \"On\"}"
+   },
+   "dgx_led_power": {
+    "valor": "green blinking once per second: standby (the BMC has booted); four times per second: POST; solid: on"
+   },
+   "dgx_led_falla": {
+    "valor": "amber: the system or a part has failed"
+   },
+   "dgx_led_id": {
+    "valor": "it turns on a blue light at the front and another at the back, so you can find it"
+   },
+   "dgx_espera": {
+    "valor": "there's standby power as long as it's plugged in"
+   },
+   "dgx_bios": {
+    "valor": "Del or F2 on the SBIOS screen; F11 to choose what it boots from"
+   },
+   "dgx_codigo": {
+    "valor": "a 4-digit, 7-segment display, for diagnostics"
+   },
+   "dgx_puertos_atras": {
+    "valor": "2 USB, VGA, BMC (1 GbE), LAN (10 GbE), UID button, power button, BMC reset, the display, and the serial port"
+   },
+   "dgx_consola": {
+    "valor": "2 USB, 1 VGA, and the inlet air temperature sensor"
+   },
+   "dgx_consola_tornillos": {
+    "valor": "power it off and loosen 2 captive screws (Phillips #2)"
+   },
+   "dgx_vga": {
+    "valor": "if both VGA ports are in use, the rear one wins"
+   },
+   "dgx_bisel": {
+    "valor": "it's held on by magnets: it comes off without tools"
+   },
+   "dgx_ventiladores": {
+    "valor": "20 at the front, in 4 rows of 5 (from 1-1 to 4-5)"
+   },
+   "dgx_ventilador_dos": {
+    "valor": "two fans in a row: SPD_FAN_SYSn_F (front) and SPD_FAN_SYSn_R (rear)"
+   },
+   "dgx_ventilador_30s": {
+    "valor": "they can be swapped while it's running, in under 30 s"
+   },
+   "dgx_ventilador_led": {
+    "valor": "its amber light, at the top right of the module"
+   },
+   "dgx_ventilador_nvsm": {
+    "valor": "sudo nvsm show fans and the BMC sensors"
+   },
+   "dgx_psu_nombres": {
+    "valor": "PSU0 to PSU5, left to right, at the bottom back"
+   },
+   "dgx_psu_arranca": {
+    "unidad": "power supplies (with fewer, only the BMC comes on)"
+   },
+   "dgx_psu_alerta": {
+    "valor": "the BMC warns that input power was lost"
+   },
+   "dgx_psu_leds": {
+    "valor": "IN and OUT: both solid green if all is well"
+   },
+   "dgx_cordon": {
+    "valor": "6, locking, C19/C20, rated 250 V and 20 A, 1,200 mm long"
+   },
+   "dgx_smi_gpu_w": {
+    "valor": "as shown in nvidia-smi"
+   },
+   "dgx_xid79_causa": {
+    "valor": "often a PCIe link failure; what to do: call support"
+   },
+   "pieza:rack": {
+    "real": "A 19-inch rack"
+   },
+   "pieza:repisa": {
+    "real": "The DGX B200 rack kit (fixed shelf)"
+   },
+   "pieza:pdu_a": {
+    "real": "Three-phase rack PDU with C19 outlets"
+   },
+   "pieza:pdu_b": {
+    "real": "Three-phase rack PDU with C19 outlets"
+   },
+   "pieza:switch_adm": {
+    "real": "1 GbE management switch"
+   },
+   "pieza:charola": {
+    "real": "Fiber cable tray on top of the rack"
+   },
+   "pieza:midplane": {
+    "real": "The DGX B200 midplane"
+   },
+   "pieza:panel": {
+    "real": "DGX front buttons and lights"
+   },
+   "pieza:bisel": {
+    "real": "The DGX B200 bezel"
+   },
+   "pieza:bandeja_gpu": {
+    "real": "The DGX B200 GPU tray"
+   },
+   "pieza:disipadores_gpu": {
+    "real": "The B200 heatsinks"
+   },
+   "pieza:bandeja_mb": {
+    "real": "The DGX B200 motherboard tray"
+   },
+   "pieza:disipadores_cpu": {
+    "real": "The CPU heatsinks"
+   },
+   "pieza:dimms": {
+    "real": "64 GB DDR5 RDIMM"
+   },
+   "pieza:deflectores": {
+    "real": "The air baffles"
+   },
+   "pieza:tpm": {
+    "real": "TPM module"
+   },
+   "pieza:modulos_red": {
+    "real": "Network module with 4 ConnectX-7 (MCX750500B-0D00)"
+   },
+   "pieza:nic100": {
+    "real": "2 × 100 GbE Ethernet card"
+   },
+   "pieza:bmc": {
+    "real": "The DGX B200 BMC"
+   },
+   "pieza:puertos": {
+    "real": "The DGX B200 rear ports"
+   },
+   "pieza:m2": {
+    "real": "Riser with 2 NVMe M.2 drives of 1.92 TB"
+   },
+   "pieza:u2": {
+    "real": "KIOXIA CM6 3.84 TB (U.2)"
+   },
+   "pieza:consola": {
+    "real": "The DGX B200 front console"
+   },
+   "pieza:ventiladores": {
+    "real": "DGX B200 fan module"
+   },
+   "dgx_m2_sin": {
+    "valor": "the system will not boot"
+   },
+   "dgx_psu_hueco": {
+    "valor": "do not run it: «Do not operate the system with PSUs depopulated»"
+   },
+   "dgx_cpu_upi": {
+    "valor": "4 UPI links at 20 GT/s"
    }
   }
  },

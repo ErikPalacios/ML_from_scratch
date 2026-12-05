@@ -1,0 +1,14 @@
+{
+  "nota": "Simulador 13, gratis: «El DGX por dentro», un NVIDIA DGX B200 abierto pieza por pieza y cable por cable, en su rack: para recorrerlo, armarlo en el orden del manual de servicio de NVIDIA («Ármalo») y hacerlo trabajar. Las piezas, medidas, conexiones y la fuente de cada cifra están en content/equipos/dgx.json; los hechos del DGX que ya estaban en «La escala» y en «La fila de racks» se toman con hechos_de. Los textos, en content/textos/<idioma>.json bajo simuladores.dgx-por-dentro.",
+  "id": "dgx-por-dentro",
+  "num": 13,
+  "revisado": "2026-12-05",
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "dgx",
+  "escena": "dgx",
+  "hechos_de": {
+    "la-escala": ["dgx_b200_w", "dgx_b200_tam", "dgx_b200_fuentes", "dgx_b200_aire", "hgx_b200", "hgx_gpus", "nvlink_b200", "xid79"],
+    "fila": ["pod_dgx_peso", "pod_dgx_psu_cantidad", "pod_dgx_psu_redundancia", "pod_dgx_psu_kw", "pod_dgx_psu_voltaje", "pod_dgx_psu_corriente", "pod_dgx_psu_conector", "pod_dgx_psu_util_kw", "pod_dgx_psu_pierde_1", "pod_dgx_psu_pierde_2_3", "pod_dgx_psu_pierde_4", "pod_psu_topa", "pod_psu_apaga", "pod_dgx_cx7", "pod_dgx_cx7_velocidad", "pod_dgx_osfp", "pod_dgx_bf3", "pod_dgx_bf3_velocidad", "pod_dgx_bmc", "pod_dgx_eth_host", "pod_dgx_mem_gpu", "pod_dgx_hbm_bw", "pod_dgx_nvlink_total", "pod_dgx_nvswitch", "pod_dgx_cfm", "pod_dgx_temp_op", "pod_dgx_calor_btu", "pod_rpdu_raritan_kw"]
+  }
+}

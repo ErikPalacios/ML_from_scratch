@@ -20,7 +20,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir,
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila, encenderDgx } from '../site/armado.js';
 
 const { datos, despacho, casos, fichas, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -677,6 +677,43 @@ console.log('«La fila de racks» (motor/fila.mjs, el motor de turnos con 64 ré
   ok(cruz.avisos.join() === 'riel_cruzado' && mitad.avisos.join() === 'media_banda' && mitad.cifras.bw === '200' && sinC.avisos.join() === 'sin_contencion' && sinBmc.fases.includes('sin_bmc') && sinBmc.avisos.includes('sin_bmc'),
     'fallas: una fibra en el riel de al lado, un servidor con la mitad (NCCL a la mitad), sin contención y sin la red del BMC');
   ok(eq.hechos.filter((h) => !h.fuente).every((h) => /supuesto|estimad/i.test(`${h.dato} ${h.nota || ''}`)) && eq.revisado === '2026-12-04', `los ${eq.hechos.length} hechos de la fila tienen fuente (o dicen que son un supuesto), revisados el 2026-12-04`);
+}
+
+console.log('«El DGX por dentro» (el DGX B200 pieza por pieza: «Ármalo» con la tabla de fuentes de NVIDIA, el POST y nvidia-smi)');
+{
+  const sim = simuladores.find((x) => x.id === 'dgx-por-dentro'), eq = equipos.dgx;
+  const H = Object.fromEntries([...eq.hechos, ...hechosDe(sim, equipos, simuladores, {})].map((h) => [h.id, h]));
+  const n = (id) => numeroDe(H[id]);
+  const num = { gpus: n('hgx_gpus'), gpu_w: n('pod_dgx_psu_pierde_1'), gpu_w_baja: n('pod_dgx_psu_pierde_2_3'), psus: n('pod_dgx_psu_cantidad'), psu_min: n('dgx_psu_arranca'), apaga: n('pod_psu_apaga'),
+    dimm_gb: n('dgx_dimm_gb'), dimms: Math.round((n('dgx_ram') * 1024) / n('dgx_dimm_gb')), ventiladores: n('dgx_ventiladores'), enlaces: n('dgx_nvlink_enlaces') };
+  ok(num.gpus === 8 && num.psus === 6 && num.psu_min === 3 && num.dimms === 32 && num.ventiladores === 20 && num.enlaces === 18 && num.gpu_w === 1000 && num.gpu_w_baja === 800,
+    `los números salen de los hechos: ${num.gpus} GPUs, ${num.psus} fuentes (arranca con ${num.psu_min}), ${num.dimms} DIMMs de ${num.dimm_gb} GB, ${num.ventiladores} módulos de ventilador, NV${num.enlaces}, tope ${num.gpu_w} / ${num.gpu_w_baja} W`);
+  // el presupuesto de energía suma el máximo del sistema que publica NVIDIA
+  const suma = eq.energia.reduce((a, e) => a + n(e.hecho) * (e.cuantas || 1), 0);
+  ok(suma === n('dgx_b200_w') * 1000 && suma < n('pod_dgx_psu_util_kw') * 1000, `el presupuesto: ${suma} W = el máximo de NVIDIA (${H.dgx_b200_w.valor} ${H.dgx_b200_w.unidad}), menos que cinco fuentes (${H.pod_dgx_psu_util_kw.valor} kW)`);
+  const A = eq.armado;
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id) || A.ya_estan.includes(c.id)) && A.pasos[0].id === 'repisa' && A.pasos.findIndex((p) => p.id === 'bandeja_gpu') > A.pasos.findIndex((p) => p.id === 'disipadores_gpu') && A.pasos.findIndex((p) => p.id === 'bandeja_mb') > A.pasos.findIndex((p) => p.id === 'tapa_mb') && A.pasos.at(-1).id === 'red_bmc',
+    `el orden: ${A.pasos.length} pasos; la repisa primero, cada bandeja se cierra antes de entrar, el BMC al final; cada cable tiene su paso (o viene en la placa)`);
+  const arma = (cambios = {}) => { const e = nuevoArmado(); for (let i = pendiente(e, A.pasos); i !== -1; i = pendiente(e, A.pasos)) { const p = A.pasos[i]; hacer(e, A.pasos, p.id, cambios[p.id]); } return encenderDgx(e, A.pasos, { num }); };
+  const sano = arma();
+  ok(sano.arranca && !sano.alto.length && !sano.avisos.length && sano.fases.join() === 'espera,bmc,post,sistema,health,smi,topo,carga,prueba,prueba_frena' && sano.cifras.gpu_w === 1000 && sano.cifras.gpu_w_prueba === 800 && sano.cifras.quedan === 3,
+    'bien armado: BMC, POST, DGX OS, nvsm, nvidia-smi y NV18; al caerse la PDU A sigue con 3 fuentes y cada GPU a 800 W (la tabla de NVIDIA)');
+  ok((sano.cifras.smi.match(/NVIDIA B200/g) || []).length === 8 && (sano.cifras.topo.match(/NV18/g) || []).length === 56, 'nvidia-smi lista las 8 B200 y topo -m dice NV18 en los 56 pares');
+  const cuatro = arma({ fuentes: '4' }), dos = arma({ fuentes: '2' });
+  ok(cuatro.arranca && cuatro.avisos.join() === 'psu_cuatro,prueba_apaga' && cuatro.cifras.gpu_w === 800 && cuatro.fases.at(-1) === 'prueba_apaga', 'con 4 fuentes: arranca, el BMC avisa, GPUs a 800 W; al caerse la A le queda una y se apaga');
+  ok(!dos.arranca && dos.alto.join() === 'psu_pocas' && dos.fases.join() === 'espera,pocas', 'con 2 fuentes: solo prende el BMC (necesita 3)');
+  const flojo = arma({ dimms: 'medio' }), mezcla = arma({ dimms: 'mezcla' }), gpu = arma({ gpus: 'medio' }), fan = arma({ ventiladores: '19' }), sinBmc = arma({ red_bmc: 'sin' });
+  ok(flojo.avisos.join() === 'dimm_flojo' && flojo.cifras.ram_gb === 31 * 64 && mezcla.avisos.join() === 'dimm_mezcla' && mezcla.cifras.ram_gb === 2048, `un DIMM flojo: el POST cuenta ${flojo.cifras.ram_gb} GB; uno de otro número de parte arranca con todo y lo avisa`);
+  ok(gpu.avisos.join() === 'gpu_medio' && gpu.fases.includes('xid79') && gpu.fases.indexOf('xid79') > gpu.fases.indexOf('carga'), 'una GPU sin asentar: arranca, y ya trabajando se cae del bus (Xid 79)');
+  ok(fan.avisos.join() === 'ventilador' && fan.cifras.fans === 19 && sinBmc.fases[1] === 'sin_bmc' && sinBmc.avisos.join() === 'sin_bmc', 'un módulo de ventilador fuera y sin el cable del BMC (hay que ir al botón)');
+  // «Arréglalo»: cada falla tiene su paso y, arreglada, todo queda bien
+  const e = nuevoArmado(); const malos = { fuentes: '4', dimms: 'medio', gpus: 'medio', ventiladores: '19', red_bmc: 'sin' };
+  for (let i = pendiente(e, A.pasos); i !== -1; i = pendiente(e, A.pasos)) hacer(e, A.pasos, A.pasos[i].id, malos[A.pasos[i].id]);
+  const r1 = encenderDgx(e, A.pasos, { num });
+  for (const k of [...r1.alto, ...r1.avisos]) for (const id of A.fallas[k]) arreglar(e, A.pasos, id);
+  const r2 = encenderDgx(e, A.pasos, { num });
+  ok(r1.avisos.length === 6 && r2.arranca && !r2.avisos.length && !r2.alto.length, `con cinco fallas a la vez salen ${r1.avisos.length} avisos; «Arréglalo» en cada uno lo deja bien`);
+  ok(eq.hechos.every((h) => h.fuente || /estimad|cuenta|×/i.test(`${h.dato} ${h.nota || ''}`)) && eq.hechos.every((h) => h.revisado === '2026-12-05') && /^2026-12-05/.test(eq.revisado), `los ${eq.hechos.length} hechos del DGX tienen fuente (o son una cuenta) y su fecha de revisión`);
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

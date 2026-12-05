@@ -1,0 +1,1960 @@
+{
+  "nota": "El NVIDIA DGX B200 por dentro (simulador 13): el chasis de 10U en su rack, con la bandeja de GPUs (la HGX B200 con 8 B200 y 2 NVSwitch), la bandeja de la tarjeta madre (2 Xeon 8570, 32 DIMMs, los 2 módulos de red con 8 ConnectX-7, 2 BlueField-3, la tarjeta de 100 GbE y las M.2), el midplane, los 8 U.2, la consola, los 20 módulos de ventilador, el bisel y las 6 fuentes. Cada cifra sale de un hecho con fuente (los del DGX que ya estaban en «La escala» y en «La fila de racks» se toman con hechos_de). Generado con un script el 2026-12-05; editarlo a mano ya está bien.",
+  "revisado": "2026-12-05: la guía de usuario y el manual de servicio del DGX B200 (leídos completos), la guía de firmware, Intel ARK (Xeon Platinum 8570), la ficha HGX B200 de NVIDIA, la guía de Fabric Manager, la página de NVLink, Lenovo Press LP2226, el catálogo de Xid y una salida real de nvidia-smi topo -m de un DGX B200 (Open MPI, issue 13183).",
+  "nota_busca": "«real» y «busca»: la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan ni se enlazan fotos de NVIDIA.",
+  "comparar_w": [
+    "pod_dgx_psu_util_kw"
+  ],
+  "hechos": [
+    {
+      "id": "dgx_frente",
+      "dato": "Lo que hay al frente (sin el bisel)",
+      "valor": "20 módulos de ventilador arriba; abajo, 8 discos U.2 (4 de cada lado) y la consola del frente en medio",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figuras «With the Bezel Removed»: «20 x Fan Modules», «8 x 3.84 TB U.2 NVMe», «2 x USB, 1 x VGA, Ambient temperature sensor».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_atras",
+      "dato": "Lo que hay atrás, de arriba abajo",
+      "valor": "la bandeja de GPUs, la bandeja de la tarjeta madre y las 6 fuentes",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «Rear Panel Modules»: «GPU tray», «Motherboard tray», «6 x 3.3kW Power Supplies».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_midplane",
+      "dato": "El midplane",
+      "valor": "une las bandejas con el resto del chasis: energía, PCIe, sensores y señales",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figuras de las bandejas: «Midplane connectivity Power, PCIe, sensors and signaling communications».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cru",
+      "dato": "Lo que el cliente puede cambiar (CRU)",
+      "valor": "el bisel, los cordones, las fuentes, los ventiladores, la consola del frente, los U.2, las M.2 y su riser, las tarjetas de red, los DIMMs, el kit de rack, el TPM y la pila",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/introduction.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_no_cru",
+      "dato": "Lo que no cambia el cliente",
+      "valor": "la bandeja de GPUs, las GPUs, los NVSwitch, los CPUs y la tarjeta madre no están en la lista: para lo que no trae el manual, se llama a soporte de NVIDIA",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/introduction.html",
+      "nota": "«Contact NVIDIA Enterprise Support for replacement instructions … if those instructions are not included».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_calificado",
+      "dato": "Quién le da servicio",
+      "valor": "solo personal técnicamente calificado",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/safety.html",
+      "nota": "«Your server should be integrated and serviced only by technically qualified persons.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ayuda_carga",
+      "dato": "Al moverlo y levantarlo",
+      "valor": "con ayuda mecánica",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/safety.html",
+      "nota": "«Use mechanical assistance or other suitable assistance when moving and lifting equipment.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_oidos",
+      "dato": "El ruido",
+      "valor": "la protección para los oídos es obligatoria cerca del equipo",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/introduction.html",
+      "nota": "«Hearing protection is mandatory when working with or in the vicinity of this equipment».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_repisa",
+      "dato": "El kit de rack",
+      "valor": "una repisa fija, para racks con los postes a 29–35 pulgadas (0.74–0.9 m)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/rack-mount-kit.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_tornillos_rack",
+      "dato": "Tornillos al rack",
+      "valor": "8",
+      "unidad": "tornillos",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «With a Bezel»: «8 x Rack attachment screws».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_herramientas",
+      "dato": "Herramientas del manual",
+      "valor": "desarmadores Phillips #1 y #2, Torx T10 y T15 y pulsera antiestática",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/introduction.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_tray",
+      "dato": "La bandeja de GPUs",
+      "valor": "8 B200 y 2 NVSwitch, conectados al midplane",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «GPU Tray Components»: «2 x NVSwitches with 5th generation NVlink», «8 x NVIDIA B200 Tensor Core GPUs».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_forma",
+      "dato": "Forma de las GPUs",
+      "valor": "8 Blackwell SXM6",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf",
+      "nota": "«Form Factor 8x NVIDIA Blackwell SXM6».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_mem",
+      "dato": "Memoria de cada B200",
+      "valor": "180",
+      "unidad": "GB de HBM3e",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf",
+      "nota": "«eight NVIDIA Blackwell B200 GPUs, each with 180 GB of HBM3E memory».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_tdp",
+      "dato": "Potencia máxima de cada GPU",
+      "valor": "1,000",
+      "unidad": "W (configurable)",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf",
+      "nota": "«Max Thermal Design Power Per individual GPU: Configurable up to 1000 W».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_w_def",
+      "dato": "Tope de potencia de cada GPU por omisión",
+      "valor": "700",
+      "unidad": "W (se puede poner de 200 a 1,000 W)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/power-capping.html",
+      "nota": "Ejemplo de Redfish: «\"AllowableMax\": 1000, \"AllowableMin\": 200, … \"DefaultSetPoint\": 700».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvswitch_chip",
+      "dato": "Cada NVSwitch",
+      "valor": "un chip NVLink 5 Switch",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "nota": "«NVIDIA NVLink Switch: NVLink 5 Switch».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvswitch_centro",
+      "dato": "Dónde van los NVSwitch",
+      "valor": "en medio de la placa: dos chips, donde la HGX H100 tenía cuatro",
+      "fuente": "https://www.servethehome.com/ingrasys-shows-big-nvidia-nvlink-switch-chips-change-to-the-hgx-b200-b100/",
+      "nota": "«we did go from 4 chips to 2» y «the NVLink Switches are in the middle of the board».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvlink_enlaces",
+      "dato": "Enlaces NVLink de cada GPU",
+      "valor": "18",
+      "unidad": "enlaces",
+      "fuente": "https://www.nvidia.com/en-us/data-center/nvlink/",
+      "nota": "Tabla: «Maximum Number of Links per GPU | 18» (Blackwell).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvlink_reparto",
+      "dato": "Cómo se reparten",
+      "valor": "9 enlaces a cada uno de los 2 NVSwitch",
+      "fuente": "https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html",
+      "nota": "«On HGX B200/B300, every GPU has nine NVLinks to each of the two NVSwitches.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvlink_sentido",
+      "dato": "NVLink de una GPU, en cada sentido",
+      "valor": "900",
+      "unidad": "GB/s",
+      "fuente": "https://lenovopress.lenovo.com/lp2226",
+      "nota": "«NVLink: 900 GB/s».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nv18",
+      "dato": "Lo que dice nvidia-smi topo -m entre dos GPUs",
+      "valor": "NV18: 18 enlaces NVLink juntos, en cada par",
+      "fuente": "https://github.com/open-mpi/ompi/issues/13183",
+      "nota": "Salida real de un DGX B200 en un reporte de Open MPI: NV18 en todos los pares; «NV# = Connection traversing a bonded set of # NVLinks».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_topo_pxb",
+      "dato": "Cada GPU y su tarjeta de red",
+      "valor": "cada GPU tiene una sola ConnectX-7 a un paso de PCIe (PXB): su pareja",
+      "fuente": "https://github.com/open-mpi/ompi/issues/13183",
+      "nota": "En la misma salida, cada GPU tiene exactamente una NIC en PXB; cuadra con la tabla de la guía de NVIDIA.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gpu_cpu",
+      "dato": "Qué GPUs cuelgan de qué CPU",
+      "valor": "las GPUs 0 a 3 del CPU 0 y las 4 a 7 del CPU 1",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «DGX B200 System Topology»; la salida de topo -m lo confirma (NUMA 0 y 1).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_pcie_gen5",
+      "dato": "El enlace de cada GPU al resto",
+      "valor": "PCIe Gen5: 128 GB/s sumando los dos sentidos",
+      "fuente": "https://lenovopress.lenovo.com/lp2226",
+      "nota": "«PCIe Gen5: 128 GB/s».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_pcie_sw",
+      "dato": "Los switches PCIe de la bandeja de la tarjeta madre",
+      "valor": "2 Broadcom PEX89072 (Gen5)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-fw-update-guide/version-26-11-1.html",
+      "nota": "«Broadcom Gen5 PCIe Switch (PEX89072-B01) Switch 0 … Switch 1».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_retimer",
+      "dato": "Los retimers PCIe",
+      "valor": "Astera Labs PT5161L (Gen5), en las dos bandejas",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-fw-update-guide/version-26-11-1.html",
+      "nota": "«Astera Labs Gen5 PCIe Retimer (PT5161L)».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_fm_p2p",
+      "dato": "Si una GPU no entra a la red NVLink",
+      "valor": "pierde su NVLink con las demás",
+      "fuente": "https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html",
+      "nota": "«If a GPU fails to register with the fabric, it will lose its NVLink peer-to-peer capability».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu",
+      "dato": "CPUs",
+      "valor": "2 Intel Xeon Platinum 8570",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_nucleos",
+      "dato": "Cada CPU",
+      "valor": "56 núcleos y 112 hilos; 2.1 GHz base y 4 GHz máximo",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_tdp",
+      "dato": "Potencia de cada CPU (TDP)",
+      "valor": "350",
+      "unidad": "W",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_canales",
+      "dato": "Canales de memoria de cada CPU",
+      "valor": "8",
+      "unidad": "canales DDR5",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_ddr5",
+      "dato": "Velocidad de la memoria",
+      "valor": "DDR5 a 5,600 MT/s con un módulo por canal",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "nota": "Intel solo publica la velocidad con un módulo por canal (1 DPC); el DGX lleva dos por canal.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_pcie",
+      "dato": "Carriles PCIe de cada CPU",
+      "valor": "80",
+      "unidad": "carriles PCIe 5.0",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_upi",
+      "dato": "Entre los dos CPUs",
+      "valor": "4 enlaces UPI, de 20 GT/s cada uno",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_socket",
+      "dato": "El socket",
+      "valor": "FCLGA4677",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cpu_cache",
+      "dato": "Caché de cada CPU",
+      "valor": "300",
+      "unidad": "MB",
+      "fuente": "https://www.intel.com/content/www/us/en/products/sku/237264/intel-xeon-platinum-8570-processor-300m-cache-2-10-ghz/specifications.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ram",
+      "dato": "Memoria del sistema",
+      "valor": "2 TB en 32 DIMMs (se puede llevar a 4 TB)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«2 TB using 32 x DIMMs (upgradable to 4 TB)».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_gb",
+      "dato": "Cada DIMM",
+      "valor": "64",
+      "unidad": "GB (o 128 GB para llegar a 4 TB)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «Motherboard Tray Components»: «32 x 64GB or 128GB DIMMs».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_ranuras",
+      "dato": "Los nombres de las ranuras",
+      "valor": "de CPU0 A0 a CPU1 H1: 8 canales (A a H) por CPU, con 2 módulos por canal (0 y 1)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "nota": "Figura de la tarjeta madre del manual: «DIMM CPU0 A1», «DIMM CPU1 H0»…",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_regla",
+      "dato": "La regla de cada canal",
+      "valor": "los dos módulos de un canal, con el mismo número de parte, «para el mejor rendimiento»",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "nota": "«Each memory channel (A, B, C, D, E, F, G, H) should be populated with identical DIMMs for optimal performance».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_otros",
+      "dato": "De un canal a otro",
+      "valor": "sí pueden ser de otro número de parte o de otro fabricante",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "nota": "«the DIMM manufacturer in channel A can differ from the DIMM manufacturer in channel B».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_tapa",
+      "dato": "El mapa de los DIMMs",
+      "valor": "viene impreso en la tapa de la bandeja",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "nota": "«Use the reference diagram on the lid of the motherboard tray to identify the failed DIMM.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_click",
+      "dato": "Cómo entra un DIMM",
+      "valor": "se empuja hasta que las palancas cierran solas y hace clic",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_dimm_nvsm",
+      "dato": "Cómo se sabe qué DIMM falló",
+      "valor": "sudo nvsm show health lo nombra",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ampliar",
+      "dato": "Para llegar a 4 TB",
+      "valor": "se cambian todos los DIMMs, con el kit de NVIDIA",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/dimm-replacement.html",
+      "nota": "«Replace all DIMMs following the instructions in the DIMM Replacement section.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_mb_palancas",
+      "dato": "Cómo entra la bandeja de la tarjeta madre",
+      "valor": "por atrás; al cerrar sus palancas, engancha con el midplane, y se trabas con tornillos verdes",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/motherboard-tray-removal-install.html",
+      "nota": "«Pull the ejection levers to disengage the midplane connectors».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_mb_manijas",
+      "dato": "Al cargarla",
+      "valor": "nunca por las palancas: se doblan o se rompen",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/motherboard-tray-removal-install.html",
+      "nota": "«Do not hold the motherboard tray by the ejection handles. The handles can bend or break.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_mb_tapa",
+      "dato": "La tapa de la bandeja",
+      "valor": "4 tornillos: 2 del lado de los puertos y 2 del lado de los conectores",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/motherboard-tray-removal-install.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_mb_apagar",
+      "dato": "Antes de abrir la bandeja",
+      "valor": "se apaga y se quitan todos los cables: corriente, red, monitor y USB",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/motherboard-tray-io-door.html",
+      "nota": "«the system must be shut down and cables must be removed from the system».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_tpm",
+      "dato": "El TPM",
+      "valor": "en la tarjeta madre, debajo de la placa de los OSFP",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/tpm-replacement.html",
+      "nota": "«Lift the OSFP carrier module to access the TPM.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bateria",
+      "dato": "La pila del reloj",
+      "valor": "una CR2032; NVIDIA no la da, se compra en la tienda",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/motherboard-tray-battery-replacement.html",
+      "nota": "«NVIDIA does not provide the CR2032 battery, which can be found at a convenience store.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_m2",
+      "dato": "Discos del sistema operativo",
+      "valor": "2 NVMe M.2 de 1.92 TB en RAID 1 (espejo)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_m2_riser",
+      "dato": "Dónde van las M.2",
+      "valor": "juntas en un riser, en la ranura 4",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura de los puertos: «Slot 4: M.2 PCIe carrier for Dual 1.92TB NVMe boot drives».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_m2_sin",
+      "dato": "Sin las dos M.2",
+      "valor": "el sistema no arranca",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/m2-boot-assembly-replacement.html",
+      "nota": "«the system does not boot as both boot drives are unavailable».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_m2_sola",
+      "dato": "Si falla una M.2",
+      "valor": "el sistema la saca de línea solo y sigue con la otra",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/m2-nvme-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2",
+      "dato": "Discos de datos",
+      "valor": "8 NVMe U.2 de 3.84 TB con cifrado (SED), en RAID 0",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2_midplane",
+      "dato": "Cómo entra un U.2",
+      "valor": "hasta que su conector engancha en el midplane; el manual pide apagar antes",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/u2-nvme-cache-replacement.html",
+      "nota": "«insert the drive all the way until the connector on the drive engages with the midplane».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2_modelo",
+      "dato": "Un U.2 del manual",
+      "valor": "KIOXIA KCM6DRUL3T84",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/u2-nvme-cache-replacement.html",
+      "nota": "Salida de ejemplo del manual.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvme_list",
+      "dato": "Para revisar los discos",
+      "valor": "sudo nvme list: 2 de arranque y 8 de caché",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/u2-nvme-post-installation.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_netmod",
+      "dato": "Los módulos de red",
+      "valor": "2 módulos con 4 ConnectX-7 cada uno",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«eight ConnectX-7 network cards on two network module trays».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_netmod_cpu",
+      "dato": "Cada módulo de red",
+      "valor": "el 0 lleva las tarjetas de las GPUs 0 a 3 (CPU 0) y el 1, las de las GPUs 4 a 7 (CPU 1)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Tabla «Network Modules» y figura «Connections to CPU0 / CPU1».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_densilink",
+      "dato": "Los cables de adentro de la red",
+      "valor": "4 cables DensiLink, de los módulos de red a los 4 OSFP: 2 enlaces por cable",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«Internal DensiLink cables connect the dual-port OSFP interface to the individual ConnectX-7 network card.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_osfp_gpu",
+      "dato": "Qué puerto es de qué GPU",
+      "valor": "OSFP4 P2 → GPU 0, OSFP3 P2 → GPU 1, OSFP3 P1 → GPU 2, OSFP4 P1 → GPU 3, OSFP1 P2 → GPU 4, OSFP2 P2 → GPU 5, OSFP2 P1 → GPU 6, OSFP1 P1 → GPU 7",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Tabla «Network Modules»: Port, ConnectX Device, Network Module/CPU, GPU.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_osfp_carrier",
+      "dato": "La placa de los OSFP",
+      "valor": "la DGX OSFP Carrier Board, al centro de atrás",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cx7_opn",
+      "dato": "Cada ConnectX-7",
+      "valor": "MCX750500B-0D00",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/network-card-fw-update.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bf3_modelo",
+      "dato": "Cada BlueField-3",
+      "valor": "B3240 (900-9D3B6-00CN-A): 16 núcleos Arm, 32 GB y PCIe Gen5 x16",
+      "fuente": "https://networking-docs.nvidia.com/bf3dpu",
+      "nota": "El número de parte sale del manual de servicio (network-card-fw-update); el modelo, de la tabla de BlueField-3 de NVIDIA.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bf3_puertos",
+      "dato": "Los puertos de cada BlueField-3",
+      "valor": "2 QSFP112: 1 Ethernet y 1 InfiniBand, de 400 Gb/s",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura de la red: «2 x QSFP112 1 x Ethernet (400Gb/s) 1 x InfiniBand (400Gb/s)».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bf3_cables",
+      "dato": "Los cables de cada BlueField-3",
+      "valor": "su propio cable de corriente y 2 cables IPEX (blanco y negro); la corriente se quita solo del lado de la tarjeta",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/bluefield3-card-replacement.html",
+      "nota": "«Do not unplug the power cable from the motherboard side.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bf3_modo",
+      "dato": "Cómo trabaja la BlueField-3",
+      "valor": "como tarjeta de red (modo NIC), por omisión",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«The default mode for BlueField-3 DPUs in DGX systems is NIC mode.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ranuras",
+      "dato": "Las cuatro ranuras de atrás",
+      "valor": "la 1 y la 2, abajo: las BlueField-3; la 3, arriba a la izquierda: la tarjeta de 100 GbE; la 4, arriba a la derecha: el riser de las M.2",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura de los puertos de la bandeja de la tarjeta madre.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_almacen_bw",
+      "dato": "El almacenamiento en un SuperPOD",
+      "valor": "al menos 40 GB/s a cada DGX B200",
+      "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+      "nota": "«Provides single-node bandwidth of at least 40 GBps to each DGX B200 system.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bmc_funciones",
+      "dato": "Qué hace el BMC",
+      "valor": "Redfish, IPMI, SNMP, KVM y una página web",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bmc_lan",
+      "dato": "Antes de usar el BMC",
+      "valor": "se conecta su puerto de red a tu red",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/bmc.html",
+      "nota": "«ensure that you connect the BMC network interface controller port on the DGX system to your LAN».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bmc_sin",
+      "dato": "Sin acceso remoto",
+      "valor": "un monitor (1440×900 o menos) y un teclado conectados directo",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/bmc.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bmc_sensores",
+      "dato": "Lo que ve el BMC",
+      "valor": "discos, fuentes, voltajes, temperaturas de CPUs y DIMMs y ventiladores; y guarda las bitácoras de eventos y los códigos POST",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/bmc.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_redfish_on",
+      "dato": "Encenderlo por Redfish",
+      "valor": "ComputerSystem.Reset con {\"ResetType\": \"On\"}",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/redfish-api-supp.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_led_power",
+      "dato": "La luz del botón de encendido",
+      "valor": "verde que parpadea una vez por segundo: espera (el BMC ya arrancó); cuatro por segundo: POST; fija: encendido",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«Green flashing (1 Hz): Standby (BMC booted) Green flashing (4 Hz): POST in progress».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_led_falla",
+      "dato": "La luz de falla",
+      "valor": "ámbar: falló el sistema o una pieza",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_led_id",
+      "dato": "El botón ID",
+      "valor": "prende una luz azul al frente y otra atrás, para encontrarlo",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_espera",
+      "dato": "Con el botón apagado",
+      "valor": "hay energía de espera mientras esté enchufado",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/safety.html",
+      "nota": "«standby power is active whenever the system is plugged in».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_apagar",
+      "dato": "Cómo se apaga",
+      "valor": "desde el sistema operativo, con un toque del botón o desde el BMC; nunca quitando los cordones o desde la PDU",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/quickstart-basics.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bios",
+      "dato": "El BIOS",
+      "valor": "Supr o F2 en la pantalla del SBIOS; F11 para elegir de dónde arranca",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/sbios-settings.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_codigo",
+      "dato": "El display de atrás",
+      "valor": "4 dígitos de 7 segmentos, para diagnosticar",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura de los puertos: «4-digit 7-segment LED code display for simplified troubleshooting».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_puertos_atras",
+      "dato": "Los puertos de abajo de la bandeja",
+      "valor": "2 USB, VGA, BMC (1 GbE), LAN (10 GbE), botón UID, botón de encendido, reinicio del BMC, el display y el puerto serie",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_consola",
+      "dato": "La consola del frente",
+      "valor": "2 USB, 1 VGA y el sensor de temperatura del aire que entra",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_consola_tornillos",
+      "dato": "Para cambiarla",
+      "valor": "se apaga y se aflojan 2 tornillos cautivos (Phillips #2)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-console-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_vga",
+      "dato": "Si conectas las dos VGA",
+      "valor": "gana la de atrás",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/connect-dgx.html",
+      "nota": "«If you connect both VGA ports, the VGA port on the rear has precedence.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bisel",
+      "dato": "El bisel",
+      "valor": "va con imanes: sale sin herramientas",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/bezel-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventiladores",
+      "dato": "Módulos de ventilador",
+      "valor": "20 al frente, en 4 filas de 5 (del 1-1 al 4-5)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Figura «With the Bezel Removed»: «20 x Fan Modules»; la numeración, de la figura del manual (front-fan-replacement).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventilador_dos",
+      "dato": "Cada módulo",
+      "valor": "dos ventiladores en fila: SPD_FAN_SYSn_F (adelante) y SPD_FAN_SYSn_R (atrás)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-fan-replacement.html",
+      "nota": "«The fan module has two fans, identified by SPD_FAN_SYSn_F and SPD_FAN_SYSn_R».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventilador_30s",
+      "dato": "Cambiar un ventilador",
+      "valor": "en caliente, en menos de 30 s",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-fan-replacement.html",
+      "nota": "«Replace the old fan with the new one within 30 seconds to prevent overheating.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventilador_led",
+      "dato": "Cómo se ve uno que falla",
+      "valor": "su luz ámbar, arriba a la derecha del módulo",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-fan-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventilador_nvsm",
+      "dato": "Para revisarlos",
+      "valor": "sudo nvsm show fans y los sensores del BMC",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-fan-replacement.html",
+      "nota": "«If a fan runs at an abnormal speed, that fan needs to be replaced.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ventilador_rpm",
+      "dato": "Vueltas en la captura del manual",
+      "valor": "unas 3,654 rpm el de adelante y 3,248 el de atrás",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/front-fan-replacement.html",
+      "nota": "Captura de los sensores del BMC en el manual (SPD_FAN_SYS0–3).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_nombres",
+      "dato": "Cómo se llaman las fuentes",
+      "valor": "PSU0 a PSU5, de izquierda a derecha, abajo atrás",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_arranca",
+      "dato": "Fuentes mínimas para arrancar",
+      "valor": "3",
+      "unidad": "fuentes (con menos, solo prende el BMC)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«The system only boots if at least three PSUs are operational.» y «If fewer than three are operational, only the BMC is available.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_alerta",
+      "dato": "Con 2 o 3 cordones fuera",
+      "valor": "el BMC avisa que se perdió la corriente",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "Tabla «System Effects of Disconnecting AC Power Cables»: «The BMC alerts on AC power loss.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_hueco",
+      "dato": "Con huecos de fuente",
+      "valor": "no se debe operar con huecos: «Do not operate the system with PSUs depopulated»",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_marca",
+      "dato": "Las seis fuentes",
+      "valor": "del mismo fabricante (en el ejemplo del manual, Delta)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "nota": "«All PSUs in the system must be from the same manufacturer.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_modelo",
+      "dato": "Una fuente del manual",
+      "valor": "Delta ECD16020137",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "nota": "Salida de ejemplo de nvsm para la PSU0.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_leds",
+      "dato": "Las luces de cada fuente",
+      "valor": "IN y OUT: las dos en verde fijo si está bien",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_30s",
+      "dato": "Cambiar una fuente",
+      "valor": "en caliente, en menos de 30 s, si quedan 5 buenas",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "nota": "«If the system is on, ensure at least five power supplies are fully functional».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_psu_ac_lost",
+      "dato": "Lo que dice nvsm de una fuente sin corriente",
+      "valor": "Power Supply AC Lost",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/psu-replacement.html",
+      "nota": "«Oem_PSU_Error = Presence detected| Power Supply AC Lost| AC Lost or out-of-range».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_cordon",
+      "dato": "Los cordones",
+      "valor": "6, con seguro, C19/C20, de 250 V y 20 A, de 1,200 mm",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_smi_gpu_w",
+      "dato": "Dónde se ve el tope de cada GPU",
+      "valor": "en nvidia-smi",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "nota": "«The maximum power per GPU is reported by the nvidia-smi tool.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvsm_health",
+      "dato": "La revisión de salud",
+      "valor": "sudo nvsm show health: todo Healthy",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/quickstart-basics.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nvidia_smi",
+      "dato": "Para ver las GPUs",
+      "valor": "nvidia-smi dentro de un contenedor de CUDA: el driver y cada GPU",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/quickstart-basics.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_smi_ocho",
+      "dato": "Un servidor con 8 B200 sano",
+      "valor": "nvidia-smi muestra las 8 GPUs",
+      "fuente": "https://pubs.lenovo.com/sr780a-v3/b200_gpu_problems",
+      "nota": "«Run the nvidia-smi utility to display the eight GPUs online.»",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_stress",
+      "dato": "Después de cualquier reparación",
+      "valor": "sudo nvsm stress-test --force, unos 20 minutos",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/introduction.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_xid79_causa",
+      "dato": "Por qué pasa el Xid 79",
+      "valor": "a menudo, una falla del enlace PCIe; la acción: llamar a soporte",
+      "fuente": "https://docs.nvidia.com/deploy/xid-errors/latest/analyzing-xid-catalog.html",
+      "nota": "«often caused by hardware failures on the PCI Express link causing the GPU to be inaccessible».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_xid79_log",
+      "dato": "Cómo se ve en la bitácora",
+      "valor": "NVRM: Xid (PCI:0000:5a:00): 79, GPU has fallen off the bus.",
+      "fuente": "https://docs.nvidia.com/deploy/xid-errors/latest/analyzing-xid-catalog.html",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_smi_handle",
+      "dato": "Lo que imprime nvidia-smi después",
+      "valor": "Unable to determine the device handle for GPU: Unknown Error",
+      "fuente": "https://forums.developer.nvidia.com/t/unable-to-determine-the-device-handle-for-gpu-000000-0-unknown-error/214929",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_xid_nvlink",
+      "dato": "Las fallas de NVLink en Blackwell",
+      "valor": "los Xid 144 a 150",
+      "fuente": "https://docs.nvidia.com/deploy/xid-errors/latest/analyzing-xid-catalog.html",
+      "nota": "El Xid 74 dice NO en la columna de Blackwell.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_resto_w",
+      "dato": "Lo demás (NVSwitch, RAM, red, discos y 40 ventiladores): la cuenta 14,300 − 8 × 1,000 − 2 × 350",
+      "valor": "5,600",
+      "unidad": "W",
+      "nota": "Estimado: lo que queda del máximo del sistema (dgx_b200_w) quitando las 8 GPUs a su tope y los 2 CPUs a su TDP.",
+      "revisado": "2026-12-05"
+    }
+  ],
+  "piezas": [
+    {
+      "id": "rack",
+      "grupo": "rack",
+      "real": "Un rack de 19 pulgadas",
+      "busca": "42U server rack 19 inch",
+      "hechos": [
+        "dgx_repisa"
+      ]
+    },
+    {
+      "id": "repisa",
+      "grupo": "rack",
+      "real": "El kit de rack del DGX B200 (repisa fija)",
+      "busca": "NVIDIA DGX B200 rack mount kit",
+      "hechos": [
+        "dgx_repisa",
+        "dgx_tornillos_rack"
+      ]
+    },
+    {
+      "id": "pdu_a",
+      "grupo": "rack",
+      "real": "PDU de rack trifásica con salidas C19",
+      "busca": "rack PDU C19 three phase",
+      "hechos": [
+        "pod_rpdu_raritan_kw",
+        "dgx_cordon"
+      ]
+    },
+    {
+      "id": "pdu_b",
+      "grupo": "rack",
+      "real": "PDU de rack trifásica con salidas C19",
+      "busca": "rack PDU C19 three phase",
+      "hechos": [
+        "pod_dgx_psu_redundancia"
+      ]
+    },
+    {
+      "id": "switch_adm",
+      "grupo": "rack",
+      "real": "Switch de administración de 1 GbE",
+      "busca": "1GbE management switch 1U",
+      "hechos": [
+        "dgx_bmc_lan"
+      ]
+    },
+    {
+      "id": "charola",
+      "grupo": "rack",
+      "real": "Charola de fibra arriba del rack",
+      "busca": "fiber cable tray data center",
+      "hechos": [
+        "pod_dgx_cx7"
+      ]
+    },
+    {
+      "id": "chasis",
+      "grupo": "caja",
+      "real": "NVIDIA DGX B200",
+      "busca": "NVIDIA DGX B200",
+      "hechos": [
+        "dgx_b200_tam",
+        "pod_dgx_peso",
+        "dgx_ayuda_carga",
+        "dgx_oidos"
+      ]
+    },
+    {
+      "id": "midplane",
+      "grupo": "caja",
+      "real": "El midplane del DGX B200",
+      "busca": "NVIDIA DGX B200 midplane",
+      "hechos": [
+        "dgx_midplane",
+        "dgx_u2_midplane"
+      ]
+    },
+    {
+      "id": "panel",
+      "grupo": "caja",
+      "real": "Los botones y luces del frente",
+      "busca": "NVIDIA DGX B200 front panel power button",
+      "hechos": [
+        "dgx_led_power",
+        "dgx_led_falla",
+        "dgx_led_id"
+      ]
+    },
+    {
+      "id": "bisel",
+      "grupo": "caja",
+      "real": "El bisel del DGX B200",
+      "busca": "NVIDIA DGX B200 bezel",
+      "hechos": [
+        "dgx_bisel"
+      ]
+    },
+    {
+      "id": "bandeja_gpu",
+      "grupo": "gpus",
+      "real": "La bandeja de GPUs del DGX B200",
+      "busca": "NVIDIA DGX B200 GPU tray",
+      "hechos": [
+        "dgx_gpu_tray",
+        "dgx_no_cru"
+      ]
+    },
+    {
+      "id": "hgx",
+      "grupo": "gpus",
+      "real": "NVIDIA HGX B200",
+      "busca": "NVIDIA HGX B200 baseboard",
+      "hechos": [
+        "hgx_b200",
+        "dgx_gpu_forma"
+      ]
+    },
+    {
+      "id": "gpus",
+      "grupo": "gpus",
+      "cuantas": 8,
+      "real": "NVIDIA B200 SXM6",
+      "busca": "NVIDIA B200 SXM module",
+      "hechos": [
+        "hgx_gpus",
+        "dgx_gpu_mem",
+        "dgx_gpu_tdp",
+        "dgx_gpu_w_def"
+      ]
+    },
+    {
+      "id": "disipadores_gpu",
+      "grupo": "gpus",
+      "cuantas": 8,
+      "real": "Los disipadores de las B200",
+      "busca": "HGX B200 heatsink",
+      "hechos": [
+        "dgx_b200_aire",
+        "dgx_gpu_tdp"
+      ]
+    },
+    {
+      "id": "nvswitch",
+      "grupo": "gpus",
+      "cuantas": 2,
+      "real": "NVLink 5 Switch",
+      "busca": "NVLink 5 Switch chip HGX B200",
+      "hechos": [
+        "pod_dgx_nvswitch",
+        "dgx_nvswitch_chip",
+        "dgx_nvswitch_centro",
+        "dgx_nvlink_reparto"
+      ]
+    },
+    {
+      "id": "pcie_sw",
+      "grupo": "computo",
+      "cuantas": 2,
+      "real": "Broadcom PEX89072",
+      "busca": "Broadcom PEX89072",
+      "hechos": [
+        "dgx_pcie_sw",
+        "dgx_retimer",
+        "dgx_pcie_gen5"
+      ]
+    },
+    {
+      "id": "bandeja_mb",
+      "grupo": "computo",
+      "real": "La bandeja de la tarjeta madre del DGX B200",
+      "busca": "NVIDIA DGX B200 motherboard tray",
+      "hechos": [
+        "dgx_mb_palancas",
+        "dgx_mb_manijas",
+        "dgx_mb_tapa",
+        "dgx_mb_apagar"
+      ]
+    },
+    {
+      "id": "cpus",
+      "grupo": "computo",
+      "cuantas": 2,
+      "real": "Intel Xeon Platinum 8570",
+      "busca": "Intel Xeon Platinum 8570",
+      "hechos": [
+        "dgx_cpu",
+        "dgx_cpu_nucleos",
+        "dgx_cpu_tdp",
+        "dgx_cpu_pcie",
+        "dgx_cpu_upi",
+        "dgx_cpu_socket"
+      ]
+    },
+    {
+      "id": "disipadores_cpu",
+      "grupo": "computo",
+      "cuantas": 2,
+      "real": "Los disipadores de los CPUs",
+      "busca": "LGA4677 server heatsink",
+      "hechos": [
+        "dgx_cpu_tdp"
+      ]
+    },
+    {
+      "id": "dimms",
+      "grupo": "computo",
+      "cuantas": 32,
+      "real": "DDR5 RDIMM de 64 GB",
+      "busca": "64GB DDR5 RDIMM server memory",
+      "hechos": [
+        "dgx_ram",
+        "dgx_dimm_gb",
+        "dgx_dimm_ranuras",
+        "dgx_dimm_regla",
+        "dgx_cpu_canales",
+        "dgx_cpu_ddr5"
+      ]
+    },
+    {
+      "id": "deflectores",
+      "grupo": "computo",
+      "real": "Los deflectores de aire",
+      "busca": "server air baffle DIMM",
+      "hechos": [
+        "dgx_mb_tapa"
+      ]
+    },
+    {
+      "id": "tpm",
+      "grupo": "computo",
+      "real": "Módulo TPM",
+      "busca": "server TPM module",
+      "hechos": [
+        "dgx_tpm"
+      ]
+    },
+    {
+      "id": "bateria",
+      "grupo": "computo",
+      "real": "Pila CR2032",
+      "busca": "CR2032 battery",
+      "hechos": [
+        "dgx_bateria"
+      ]
+    },
+    {
+      "id": "modulos_red",
+      "grupo": "red",
+      "cuantas": 2,
+      "real": "Módulo de red con 4 ConnectX-7 (MCX750500B-0D00)",
+      "busca": "NVIDIA MCX750500B-0D00",
+      "hechos": [
+        "dgx_netmod",
+        "dgx_netmod_cpu",
+        "dgx_cx7_opn",
+        "pod_dgx_cx7",
+        "pod_dgx_cx7_velocidad"
+      ]
+    },
+    {
+      "id": "osfp",
+      "grupo": "red",
+      "real": "DGX OSFP Carrier Board",
+      "busca": "NVIDIA DGX B200 OSFP ports rear",
+      "hechos": [
+        "dgx_osfp_carrier",
+        "pod_dgx_osfp",
+        "dgx_osfp_gpu"
+      ]
+    },
+    {
+      "id": "bf3",
+      "grupo": "red",
+      "cuantas": 2,
+      "real": "NVIDIA BlueField-3 B3240 (900-9D3B6-00CN-A)",
+      "busca": "NVIDIA BlueField-3 B3240",
+      "hechos": [
+        "pod_dgx_bf3",
+        "dgx_bf3_modelo",
+        "dgx_bf3_puertos",
+        "dgx_bf3_modo"
+      ]
+    },
+    {
+      "id": "nic100",
+      "grupo": "red",
+      "real": "Tarjeta Ethernet de 2 × 100 GbE",
+      "busca": "dual port 100GbE network card",
+      "hechos": [
+        "pod_dgx_eth_host",
+        "dgx_ranuras"
+      ]
+    },
+    {
+      "id": "bmc",
+      "grupo": "red",
+      "real": "El BMC del DGX B200",
+      "busca": "NVIDIA DGX B200 BMC web interface",
+      "hechos": [
+        "pod_dgx_bmc",
+        "dgx_bmc_funciones",
+        "dgx_bmc_sensores"
+      ]
+    },
+    {
+      "id": "puertos",
+      "grupo": "red",
+      "real": "Los puertos de atrás del DGX B200",
+      "busca": "NVIDIA DGX B200 rear ports",
+      "hechos": [
+        "dgx_puertos_atras",
+        "dgx_codigo",
+        "dgx_vga"
+      ]
+    },
+    {
+      "id": "m2",
+      "grupo": "datos",
+      "cuantas": 2,
+      "real": "Riser con 2 NVMe M.2 de 1.92 TB",
+      "busca": "1.92TB NVMe M.2 22110 enterprise",
+      "hechos": [
+        "dgx_m2",
+        "dgx_m2_riser",
+        "dgx_m2_sin"
+      ]
+    },
+    {
+      "id": "u2",
+      "grupo": "datos",
+      "cuantas": 8,
+      "real": "KIOXIA CM6 de 3.84 TB (U.2)",
+      "busca": "KIOXIA KCM6DRUL3T84",
+      "hechos": [
+        "dgx_u2",
+        "dgx_u2_midplane",
+        "dgx_u2_modelo"
+      ]
+    },
+    {
+      "id": "consola",
+      "grupo": "datos",
+      "real": "La consola del frente del DGX B200",
+      "busca": "NVIDIA DGX B200 front console",
+      "hechos": [
+        "dgx_consola",
+        "dgx_consola_tornillos"
+      ]
+    },
+    {
+      "id": "ventiladores",
+      "grupo": "aire",
+      "cuantas": 20,
+      "real": "Módulo de ventilador del DGX B200",
+      "busca": "NVIDIA DGX B200 fan module",
+      "hechos": [
+        "dgx_ventiladores",
+        "dgx_ventilador_dos",
+        "dgx_ventilador_30s",
+        "dgx_ventilador_led",
+        "pod_dgx_cfm"
+      ]
+    },
+    {
+      "id": "fuentes",
+      "grupo": "energia",
+      "cuantas": 6,
+      "real": "Delta ECD16020137 (3.3 kW)",
+      "busca": "Delta ECD16020137",
+      "hechos": [
+        "pod_dgx_psu_cantidad",
+        "pod_dgx_psu_kw",
+        "pod_dgx_psu_redundancia",
+        "dgx_psu_nombres",
+        "dgx_psu_modelo",
+        "dgx_psu_leds"
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": "nvlink",
+      "tipo": "gpu",
+      "de": {
+        "pieza": "gpus"
+      },
+      "a": {
+        "pieza": "nvswitch"
+      },
+      "cuantos": 16,
+      "hechos": [
+        "dgx_nvlink_enlaces",
+        "dgx_nvlink_reparto",
+        "nvlink_b200",
+        "dgx_nvlink_sentido"
+      ]
+    },
+    {
+      "id": "pcie",
+      "tipo": "datos",
+      "de": {
+        "pieza": "cpus"
+      },
+      "a": {
+        "pieza": "gpus"
+      },
+      "hechos": [
+        "dgx_gpu_cpu",
+        "dgx_pcie_sw",
+        "dgx_pcie_gen5",
+        "dgx_midplane"
+      ]
+    },
+    {
+      "id": "pcie_red",
+      "tipo": "red",
+      "de": {
+        "pieza": "modulos_red"
+      },
+      "a": {
+        "pieza": "gpus"
+      },
+      "hechos": [
+        "dgx_topo_pxb",
+        "dgx_osfp_gpu",
+        "dgx_midplane"
+      ]
+    },
+    {
+      "id": "densilink",
+      "tipo": "red",
+      "de": {
+        "pieza": "modulos_red"
+      },
+      "a": {
+        "pieza": "osfp"
+      },
+      "cuantos": 4,
+      "busca": "DensiLink cable",
+      "hechos": [
+        "dgx_densilink"
+      ]
+    },
+    {
+      "id": "bf3_corriente",
+      "tipo": "energia",
+      "de": {
+        "pieza": "bandeja_mb"
+      },
+      "a": {
+        "pieza": "bf3"
+      },
+      "cuantos": 2,
+      "hechos": [
+        "dgx_bf3_cables"
+      ]
+    },
+    {
+      "id": "ipex",
+      "tipo": "red",
+      "de": {
+        "pieza": "bf3"
+      },
+      "a": {
+        "pieza": "bandeja_mb"
+      },
+      "cuantos": 4,
+      "busca": "IPEX MHF coaxial cable",
+      "hechos": [
+        "dgx_bf3_cables"
+      ]
+    },
+    {
+      "id": "corriente_a",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuentes"
+      },
+      "a": {
+        "pieza": "pdu_a"
+      },
+      "cuantos": 3,
+      "pines": [
+        "fase",
+        "neutro",
+        "tierra"
+      ],
+      "busca": "C19 C20 locking power cord",
+      "hechos": [
+        "dgx_cordon",
+        "pod_dgx_psu_conector",
+        "pod_dgx_psu_voltaje",
+        "pod_dgx_psu_corriente"
+      ]
+    },
+    {
+      "id": "corriente_b",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuentes"
+      },
+      "a": {
+        "pieza": "pdu_b"
+      },
+      "cuantos": 3,
+      "pines": [
+        "fase",
+        "neutro",
+        "tierra"
+      ],
+      "busca": "C19 C20 locking power cord",
+      "hechos": [
+        "dgx_cordon",
+        "pod_dgx_psu_redundancia"
+      ]
+    },
+    {
+      "id": "red_osfp",
+      "tipo": "red",
+      "de": {
+        "pieza": "osfp"
+      },
+      "a": {
+        "pieza": "charola"
+      },
+      "cuantos": 4,
+      "busca": "OSFP twin port 800G transceiver fiber",
+      "hechos": [
+        "pod_dgx_cx7",
+        "pod_dgx_cx7_velocidad",
+        "dgx_osfp_gpu"
+      ]
+    },
+    {
+      "id": "red_bf3",
+      "tipo": "red",
+      "de": {
+        "pieza": "bf3"
+      },
+      "a": {
+        "pieza": "charola"
+      },
+      "cuantos": 4,
+      "busca": "QSFP112 400G cable",
+      "hechos": [
+        "dgx_bf3_puertos",
+        "dgx_almacen_bw"
+      ]
+    },
+    {
+      "id": "red_lan",
+      "tipo": "red",
+      "de": {
+        "pieza": "puertos"
+      },
+      "a": {
+        "pieza": "switch_adm"
+      },
+      "pines": [
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat"
+      ],
+      "busca": "Cat6 RJ45 patch cable",
+      "hechos": [
+        "pod_dgx_eth_host"
+      ]
+    },
+    {
+      "id": "red_bmc",
+      "tipo": "red",
+      "de": {
+        "pieza": "bmc"
+      },
+      "a": {
+        "pieza": "switch_adm"
+      },
+      "pines": [
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat",
+        "dat"
+      ],
+      "busca": "Cat6 RJ45 patch cable",
+      "hechos": [
+        "pod_dgx_bmc",
+        "dgx_bmc_lan",
+        "dgx_bmc_funciones"
+      ]
+    }
+  ],
+  "energia": [
+    {
+      "id": "gpus",
+      "pieza": "gpus",
+      "hecho": "dgx_gpu_tdp",
+      "cuantas": 8
+    },
+    {
+      "id": "cpus",
+      "pieza": "cpus",
+      "hecho": "dgx_cpu_tdp",
+      "cuantas": 2
+    },
+    {
+      "id": "resto",
+      "pieza": "chasis",
+      "hecho": "dgx_resto_w",
+      "nota": "estimado"
+    }
+  ],
+  "medidas": {
+    "nota": "En milímetros. El alto, el ancho y el fondo del chasis son de NVIDIA (dgx_b200_tam). Dónde va cada pieza por dentro y su tamaño son aproximados: se leyeron de las figuras de la guía y del manual de servicio, que no dan cotas internas. El rack, la repisa, las PDU y el switch son genéricos.",
+    "rack": {
+      "u": 44.45,
+      "unidades": 13,
+      "panel": 482.6,
+      "hueco": 450,
+      "fondo": 1070,
+      "poste_fondo": 40,
+      "agujero": 9.5,
+      "agujeros": [
+        6.35,
+        22.25,
+        38.1
+      ],
+      "dgx_u": 3,
+      "switch_u": 1,
+      "pdu": {
+        "ancho": 56,
+        "fondo": 60,
+        "alto": 620,
+        "c19": 6
+      }
+    },
+    "chasis": {
+      "alto": 444,
+      "ancho": 447,
+      "orejas": 482.3,
+      "fondo": 897.1,
+      "pared": 1.5
+    },
+    "frente": {
+      "franja": 96,
+      "bisel": 16,
+      "fondo_ventilador": 128,
+      "u2": {
+        "ancho": 70,
+        "alto": 15,
+        "largo": 112
+      },
+      "consola": 132
+    },
+    "midplane": {
+      "x": 150,
+      "grueso": 5
+    },
+    "gpu_tray": {
+      "y0": 190,
+      "alto": 250,
+      "gpu": {
+        "x": 128,
+        "z": 98,
+        "alto": 10
+      },
+      "disipador": 196,
+      "nvswitch": 54
+    },
+    "mb_tray": {
+      "y0": 54,
+      "alto": 128,
+      "cpu": {
+        "x": 78,
+        "z": 57
+      },
+      "disipador_cpu": 64,
+      "dimm": {
+        "largo": 133,
+        "alto": 31,
+        "grueso": 7
+      }
+    },
+    "fuente": {
+      "ancho": 73.5,
+      "alto": 40,
+      "largo": 280
+    }
+  },
+  "armado": {
+    "nota": "El orden de «Ármalo», revisado el 2026-12-05 contra el manual de servicio del DGX B200: primero el rack (la repisa) y el chasis vacío con su midplane; luego cada bandeja sobre la mesa de atrás (la de GPUs con la HGX, las GPUs y sus disipadores; la de la tarjeta madre con los CPUs, los DIMMs, la red, el TPM, la pila, las tarjetas de las ranuras, las M.2, los deflectores y la tapa), que entran por atrás al midplane; después lo del frente (U.2, consola, ventiladores, bisel), las fuentes y los cables. Lo que no está en la lista de piezas del cliente (la bandeja de GPUs, las GPUs, los CPUs, los módulos de red) lo dice cada paso: lo arma la fábrica o soporte de NVIDIA. «opciones»: la primera es la buena. «medio»: la pieza quedó sin asentar. «saltar»: se puede dejar sin conectar. Las pistas NVLink y PCIe vienen en las placas (ya_estan).",
+    "ya_estan": [
+      "nvlink",
+      "pcie",
+      "pcie_red"
+    ],
+    "pasos": [
+      {
+        "id": "repisa",
+        "pieza": "repisa",
+        "hechos": [
+          "dgx_repisa",
+          "dgx_tornillos_rack"
+        ]
+      },
+      {
+        "id": "chasis",
+        "pieza": "chasis",
+        "hechos": [
+          "dgx_b200_tam",
+          "pod_dgx_peso",
+          "dgx_ayuda_carga",
+          "dgx_midplane"
+        ]
+      },
+      {
+        "id": "hgx",
+        "pieza": "hgx",
+        "hechos": [
+          "hgx_b200",
+          "dgx_no_cru",
+          "dgx_nvswitch_chip",
+          "dgx_nvswitch_centro"
+        ]
+      },
+      {
+        "id": "gpus",
+        "pieza": "gpus",
+        "medio": true,
+        "hechos": [
+          "dgx_gpu_forma",
+          "dgx_gpu_mem",
+          "dgx_gpu_tdp"
+        ]
+      },
+      {
+        "id": "disipadores_gpu",
+        "pieza": "disipadores_gpu",
+        "hechos": [
+          "dgx_b200_aire",
+          "dgx_gpu_tdp"
+        ]
+      },
+      {
+        "id": "bandeja_gpu",
+        "pieza": "bandeja_gpu",
+        "hechos": [
+          "dgx_gpu_tray",
+          "dgx_midplane",
+          "dgx_nvlink_reparto"
+        ]
+      },
+      {
+        "id": "cpus",
+        "pieza": "cpus",
+        "hechos": [
+          "dgx_cpu",
+          "dgx_cpu_nucleos",
+          "dgx_cpu_socket"
+        ]
+      },
+      {
+        "id": "disipadores_cpu",
+        "pieza": "disipadores_cpu",
+        "hechos": [
+          "dgx_cpu_tdp"
+        ]
+      },
+      {
+        "id": "dimms",
+        "pieza": "dimms",
+        "opciones": [
+          "32",
+          "mezcla"
+        ],
+        "medio": true,
+        "hechos": [
+          "dgx_ram",
+          "dgx_dimm_ranuras",
+          "dgx_dimm_regla",
+          "dgx_dimm_otros",
+          "dgx_cpu_canales",
+          "dgx_dimm_click"
+        ]
+      },
+      {
+        "id": "modulos_red",
+        "pieza": "modulos_red",
+        "hechos": [
+          "dgx_netmod",
+          "dgx_netmod_cpu",
+          "dgx_cx7_opn"
+        ]
+      },
+      {
+        "id": "densilink",
+        "cable": "densilink",
+        "hechos": [
+          "dgx_densilink"
+        ]
+      },
+      {
+        "id": "tpm",
+        "pieza": "tpm",
+        "hechos": [
+          "dgx_tpm"
+        ]
+      },
+      {
+        "id": "osfp",
+        "pieza": "osfp",
+        "hechos": [
+          "dgx_osfp_carrier",
+          "pod_dgx_osfp",
+          "dgx_osfp_gpu"
+        ]
+      },
+      {
+        "id": "bateria",
+        "pieza": "bateria",
+        "hechos": [
+          "dgx_bateria"
+        ]
+      },
+      {
+        "id": "bf3",
+        "pieza": "bf3",
+        "hechos": [
+          "pod_dgx_bf3",
+          "dgx_bf3_modelo",
+          "dgx_bf3_puertos",
+          "dgx_ranuras"
+        ]
+      },
+      {
+        "id": "bf3_corriente",
+        "cable": "bf3_corriente",
+        "hechos": [
+          "dgx_bf3_cables"
+        ]
+      },
+      {
+        "id": "ipex",
+        "cable": "ipex",
+        "hechos": [
+          "dgx_bf3_cables"
+        ]
+      },
+      {
+        "id": "nic100",
+        "pieza": "nic100",
+        "hechos": [
+          "pod_dgx_eth_host",
+          "dgx_ranuras"
+        ]
+      },
+      {
+        "id": "m2",
+        "pieza": "m2",
+        "hechos": [
+          "dgx_m2",
+          "dgx_m2_riser",
+          "dgx_m2_sin"
+        ]
+      },
+      {
+        "id": "deflectores",
+        "pieza": "deflectores",
+        "hechos": [
+          "dgx_mb_tapa"
+        ]
+      },
+      {
+        "id": "tapa_mb",
+        "pieza": "bandeja_mb",
+        "hechos": [
+          "dgx_mb_tapa",
+          "dgx_dimm_tapa"
+        ]
+      },
+      {
+        "id": "bandeja_mb",
+        "pieza": "bandeja_mb",
+        "hechos": [
+          "dgx_mb_palancas",
+          "dgx_mb_manijas"
+        ]
+      },
+      {
+        "id": "u2",
+        "pieza": "u2",
+        "hechos": [
+          "dgx_u2",
+          "dgx_u2_midplane"
+        ]
+      },
+      {
+        "id": "consola",
+        "pieza": "consola",
+        "hechos": [
+          "dgx_consola",
+          "dgx_consola_tornillos"
+        ]
+      },
+      {
+        "id": "ventiladores",
+        "pieza": "ventiladores",
+        "opciones": [
+          "20",
+          "19"
+        ],
+        "hechos": [
+          "dgx_ventiladores",
+          "dgx_ventilador_dos",
+          "dgx_ventilador_30s"
+        ]
+      },
+      {
+        "id": "bisel",
+        "pieza": "bisel",
+        "hechos": [
+          "dgx_bisel"
+        ]
+      },
+      {
+        "id": "fuentes",
+        "pieza": "fuentes",
+        "opciones": [
+          "6",
+          "4",
+          "2"
+        ],
+        "hechos": [
+          "pod_dgx_psu_cantidad",
+          "dgx_b200_fuentes",
+          "dgx_psu_nombres",
+          "dgx_psu_arranca",
+          "dgx_psu_hueco"
+        ]
+      },
+      {
+        "id": "corriente_a",
+        "cable": "corriente_a",
+        "hechos": [
+          "dgx_cordon",
+          "pod_dgx_psu_conector"
+        ]
+      },
+      {
+        "id": "corriente_b",
+        "cable": "corriente_b",
+        "hechos": [
+          "pod_dgx_psu_redundancia",
+          "dgx_psu_alerta"
+        ]
+      },
+      {
+        "id": "red_osfp",
+        "cable": "red_osfp",
+        "hechos": [
+          "pod_dgx_cx7",
+          "pod_dgx_cx7_velocidad"
+        ]
+      },
+      {
+        "id": "red_bf3",
+        "cable": "red_bf3",
+        "hechos": [
+          "dgx_bf3_puertos"
+        ]
+      },
+      {
+        "id": "red_lan",
+        "cable": "red_lan",
+        "hechos": [
+          "pod_dgx_eth_host"
+        ]
+      },
+      {
+        "id": "red_bmc",
+        "cable": "red_bmc",
+        "saltar": true,
+        "hechos": [
+          "pod_dgx_bmc",
+          "dgx_bmc_lan",
+          "dgx_bmc_funciones"
+        ]
+      }
+    ],
+    "intentos": {},
+    "fallas": {
+      "psu_pocas": [
+        "fuentes"
+      ],
+      "psu_cuatro": [
+        "fuentes"
+      ],
+      "prueba_apaga": [
+        "fuentes"
+      ],
+      "dimm_flojo": [
+        "dimms"
+      ],
+      "dimm_mezcla": [
+        "dimms"
+      ],
+      "gpu_medio": [
+        "gpus"
+      ],
+      "ventilador": [
+        "ventiladores"
+      ],
+      "sin_bmc": [
+        "red_bmc"
+      ]
+    },
+    "hechos_fallas": [
+      "dgx_psu_arranca",
+      "dgx_psu_alerta",
+      "dgx_psu_hueco",
+      "dgx_psu_ac_lost",
+      "pod_dgx_psu_pierde_2_3",
+      "pod_dgx_psu_pierde_4",
+      "dgx_dimm_regla",
+      "dgx_dimm_nvsm",
+      "xid79",
+      "dgx_xid79_causa",
+      "dgx_xid79_log",
+      "dgx_smi_handle",
+      "dgx_fm_p2p",
+      "dgx_ventilador_led",
+      "dgx_ventilador_nvsm",
+      "dgx_bmc_lan",
+      "dgx_bmc_sin"
+    ],
+    "encendido": [
+      "dgx_espera",
+      "dgx_led_power",
+      "dgx_redfish_on",
+      "dgx_bmc_funciones",
+      "dgx_bios",
+      "dgx_nvsm_health",
+      "dgx_nvidia_smi",
+      "dgx_smi_ocho",
+      "dgx_nv18",
+      "dgx_smi_gpu_w",
+      "pod_dgx_psu_pierde_1",
+      "dgx_stress"
+    ]
+  }
+}

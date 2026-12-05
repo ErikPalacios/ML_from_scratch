@@ -1292,7 +1292,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Arriba, en **«Ármalo»**, lo armas pieza por pieza, con fallas reales (una sola fuente, las dos a la misma PDU, {tension_baja}, un ventilador fuera, GPUs pasivas sin su aire) y lo enciendes desde el BMC. Después viene **Enchúfalo**, el simulador 8: la luz que entra a este servidor."
+        "texto": "Arriba, en **«Ármalo»**, lo armas pieza por pieza, con fallas reales (una sola fuente, las dos a la misma PDU, {tension_baja}, un ventilador fuera, GPUs pasivas sin su aire) y lo enciendes desde el BMC. Después viene **Enchúfalo**, el simulador 8: la luz que entra a este servidor. Y si quieres ver cómo lo resuelve NVIDIA con ocho GPUs en una caja hecha para ellas, ábrelo en [«El DGX por dentro»](/simuladores/dgx-por-dentro/)."
       },
       "real": {
         "titulo": "La pieza real",
@@ -5699,7 +5699,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "¿Y dónde sí caben? En **[«La fila de racks»](/simuladores/fila-de-racks/)**: un pod de DGX B200 en un centro de datos, con su red por rieles, sus busways y su pasillo caliente, que se arma y se pone a trabajar. Para lo que una empresa mediana sí compra, regresa a **[Los 6 casos](/casos/)**: ahí está la cuenta de rentar o mandar el servidor a [[colocation|colocation]]."
+        "texto": "Este HGX, ya en su caja, es **[«El DGX por dentro»](/simuladores/dgx-por-dentro/)**: el DGX B200 pieza por pieza, con sus dos bandejas, sus veinte módulos de ventilador y sus seis fuentes, que armas y enciendes. ¿Y dónde sí caben? En **[«La fila de racks»](/simuladores/fila-de-racks/)**: un pod de DGX B200 en un centro de datos, con su red por rieles, sus busways y su pasillo caliente, que se arma y se pone a trabajar. Para lo que una empresa mediana sí compra, regresa a **[Los 6 casos](/casos/)**: ahí está la cuenta de rentar o mandar el servidor a [[colocation|colocation]]."
       },
       "correr": {
         "modo": {
@@ -6071,9 +6071,704 @@
         }
       }
     },
+    "dgx-por-dentro": {
+      "titulo": "El DGX por dentro",
+      "eyebrow": "Simulador 13 · Un DGX B200, pieza por pieza",
+      "linea": "El servidor de ocho GPUs de NVIDIA, abierto: las dos bandejas, el midplane, los veinte módulos de ventilador, las seis fuentes y cada cable, en el orden de su manual de servicio.",
+      "resumen": "Un NVIDIA DGX B200 en 3D, pieza por pieza: la bandeja de GPUs con la HGX B200, la de la tarjeta madre con sus dos CPUs y sus 32 DIMMs, la red, los discos, los ventiladores y las seis fuentes. Ármalo en el orden del manual de servicio y enciéndelo hasta nvidia-smi.",
+      "aria": "Un servidor NVIDIA DGX B200 de 10U en su rack, abierto: arriba la bandeja de las ocho GPUs con sus disipadores y los dos NVSwitch, en medio la bandeja de la tarjeta madre, abajo atrás las seis fuentes, al frente los veinte módulos de ventilador y los discos.",
+      "cargando": "Abriendo el DGX…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Ver",
+        "der": "Piezas y cables",
+        "bajar": "Ver la lista completa ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "adentro": "Por dentro",
+        "frente": "Frente",
+        "gpus": "Las GPUs",
+        "madre": "Tarjeta madre",
+        "red": "La red",
+        "atras": "Atrás",
+        "rack": "El rack"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verlo",
+        "tapas": "Las tapas",
+        "tapas_quitadas": "Quitadas",
+        "tapas_puestas": "Puestas",
+        "cables": "Cables y pistas",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "rieles": "Las bandejas",
+        "rieles_dentro": "Adentro",
+        "rieles_fuera": "Afuera, por atrás",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Cada pieza sale por donde se cambia: los ventiladores, los discos y el bisel hacia el frente; las fuentes y las bandejas hacia atrás; lo de adentro de cada bandeja, hacia arriba."
+      },
+      "grupos": {
+        "rack": "El rack",
+        "caja": "El chasis",
+        "gpus": "Las GPUs",
+        "computo": "CPUs y memoria",
+        "red": "Red y administración",
+        "datos": "Los discos y el frente",
+        "aire": "El aire",
+        "energia": "La energía"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables y pistas",
+      "piezas": {
+        "rack": {
+          "nombre": "El rack",
+          "corto": "Rack",
+          "que": "El librero de metal donde vive el servidor: cuatro postes con agujeros, todos a la misma distancia. Un DGX no se atornilla solo de su frente: pesa demasiado. Va sentado en una repisa.",
+          "dato": "La repisa de NVIDIA pide racks con {dgx_repisa}."
+        },
+        "repisa": {
+          "nombre": "La repisa (el kit de rack)",
+          "corto": "Repisa",
+          "que": "Dos ángulos de acero que van de los postes de adelante a los de atrás. El DGX se desliza sobre ellos y al final se atornilla al frente. Es como poner un refrigerador sobre una base antes de empujarlo a su hueco.",
+          "dato": "{dgx_repisa}. Al frente lleva {dgx_tornillos_rack}.",
+          "ojo": "Lleno pesa {pod_dgx_peso}: {dgx_ayuda_carga}."
+        },
+        "pdu_a": {
+          "nombre": "La PDU A",
+          "corto": "PDU A",
+          "que": "Una barra de contactos de rack, de un lado: recibe la luz de un circuito y la reparte en contactos C19, los grandes. Aquí llegan las fuentes PSU0, PSU1 y PSU2.",
+          "dato": "Una PDU trifásica como las de la fila da {pod_rpdu_raritan_kw}.",
+          "ojo": "Cada fuente lleva su propio cordón: {dgx_cordon}."
+        },
+        "pdu_b": {
+          "nombre": "La PDU B",
+          "corto": "PDU B",
+          "que": "La otra barra, del otro lado, con su propio circuito. Aquí llegan PSU3, PSU4 y PSU5. Si se cae el circuito A, el servidor sigue con las tres de la B.",
+          "dato": "Las fuentes son {pod_dgx_psu_redundancia}: cinco trabajan y una sobra."
+        },
+        "switch_adm": {
+          "nombre": "El switch de administración",
+          "corto": "Switch",
+          "que": "Un switch chico de cobre, arriba del rack. A él llegan los cables de administración: el del BMC y el del sistema. No lleva el trabajo de las GPUs: eso va por la fibra.",
+          "dato": "{dgx_bmc_lan}."
+        },
+        "charola": {
+          "nombre": "La charola de la fibra",
+          "corto": "Charola",
+          "que": "La canaleta amarilla de arriba. Por aquí se van los cables de red rápida hacia los switches del centro de datos, como en «La fila de racks».",
+          "dato": "De este servidor salen los cables de {pod_dgx_cx7} y los de las dos BlueField-3."
+        },
+        "chasis": {
+          "nombre": "El chasis (10U)",
+          "corto": "Chasis",
+          "que": "La caja de acero: diez unidades de rack de alto, casi medio metro. Por dentro está partida en pisos: al frente los ventiladores y los discos; atrás, de arriba abajo, la bandeja de GPUs, la de la tarjeta madre y las fuentes.",
+          "dato": "{dgx_b200_tam}. Atrás: {dgx_atras}.",
+          "ojo": "Hace mucho ruido: {dgx_oidos}."
+        },
+        "midplane": {
+          "nombre": "El midplane",
+          "corto": "Midplane",
+          "que": "Una tarjeta parada a la mitad del chasis, como la pared de un edificio con contactos de los dos lados: las bandejas se enchufan a ella por atrás y los discos por delante. Así ninguna bandeja lleva cables sueltos: al empujarla, queda conectada a todo.",
+          "dato": "{dgx_midplane}.",
+          "ojo": "Las barras de cobre de abajo, que llevan la energía de las fuentes, y los huecos para el aire son aproximados: NVIDIA no publica el dibujo por dentro."
+        },
+        "panel": {
+          "nombre": "Los botones del frente",
+          "corto": "Botones",
+          "que": "En la oreja derecha: el botón de encendido con su luz, el de ID y la luz de falla. Desde el pasillo, sin abrir nada, dicen en qué está el servidor.",
+          "dato": "El botón: {dgx_led_power}. La falla: {dgx_led_falla}.",
+          "ojo": "El ID: {dgx_led_id}."
+        },
+        "bisel": {
+          "nombre": "El bisel",
+          "corto": "Bisel",
+          "que": "La rejilla dorada que tapa los ventiladores. Deja pasar el aire y protege los dedos.",
+          "dato": "{dgx_bisel}."
+        },
+        "bandeja_gpu": {
+          "nombre": "La bandeja de GPUs",
+          "corto": "Bandeja de GPUs",
+          "que": "El piso de arriba de atrás: una charola de acero donde va la placa HGX con las ocho GPUs. Se enchufa al midplane, que le da energía, PCIe y señales. Atrás tiene la rejilla por donde sale el aire caliente.",
+          "dato": "{dgx_gpu_tray}.",
+          "ojo": "No es una pieza que cambies tú: {dgx_no_cru}."
+        },
+        "hgx": {
+          "nombre": "La placa HGX B200",
+          "corto": "HGX B200",
+          "que": "La tarjeta grande donde viven las ocho GPUs y los dos NVSwitch. Es la misma placa que NVIDIA les vende a otras marcas: lo que cambia de un servidor a otro es la caja alrededor. Su [[hgx|HGX]] es lo que «La escala» abre en el piso.",
+          "dato": "{hgx_b200}.",
+          "ojo": "Las GPUs no van en ranuras como las de una PC: son módulos [[sxm|SXM]], {dgx_gpu_forma}, atornillados encima de la placa."
+        },
+        "gpus": {
+          "nombre": "Las 8 GPUs B200",
+          "corto": "GPUs B200",
+          "que": "Los motores: cada una es un módulo plano con su chip y su memoria [[vram|HBM]] junto al chip, bajo una tapa de metal. Van en dos filas de cuatro; el aire pasa primero por la fila de adelante y luego por la de atrás.",
+          "dato": "{hgx_gpus}, {dgx_gpu_mem} cada una. Juntas: {pod_dgx_mem_gpu}, a {pod_dgx_hbm_bw}.",
+          "ojo": "Cada una puede pedir {dgx_gpu_tdp}; por omisión se queda en {dgx_gpu_w_def}. Qué GPU es cuál en la placa es aproximado."
+        },
+        "disipadores_gpu": {
+          "nombre": "Los disipadores de las GPUs",
+          "corto": "Disipadores",
+          "que": "Torres de aletas de aluminio sobre una base de cobre, una por GPU. El chip pasa su calor al cobre, el cobre a las aletas y el aire de los ventiladores se lo lleva. Las aletas van del frente hacia atrás para que el aire corra entre ellas.",
+          "dato": "Con todo, el servidor mueve {dgx_b200_aire}.",
+          "ojo": "Cada una tiene que sacar el calor de hasta {dgx_gpu_tdp}: por eso son casi tan altas como la bandeja."
+        },
+        "nvswitch": {
+          "nombre": "Los 2 NVSwitch",
+          "corto": "NVSwitch",
+          "que": "Dos chips en medio de la placa que hacen de cruce de caminos: cada GPU se conecta a los dos, y por ellos habla con cualquier otra a toda velocidad. Es como una glorieta donde caben todos los carriles a la vez: nadie espera a nadie.",
+          "dato": "{pod_dgx_nvswitch} chips, cada uno {dgx_nvswitch_chip}. {dgx_nvlink_reparto}.",
+          "ojo": "{dgx_nvswitch_centro}."
+        },
+        "pcie_sw": {
+          "nombre": "Los switches PCIe",
+          "corto": "Switches PCIe",
+          "que": "Dos chips en la tarjeta madre que reparten los carriles [[pcie|PCIe]] de los CPUs hacia las GPUs, los discos y la red. Un CPU no tiene carriles para todo: el switch es como un multicontacto de carriles.",
+          "dato": "{dgx_pcie_sw}. En el camino van {dgx_retimer}, que limpian la señal en los tramos largos.",
+          "ojo": "Cuántas cosas cuelgan de cada switch no está publicado: en la escena, dónde van es aproximado."
+        },
+        "bandeja_mb": {
+          "nombre": "La bandeja de la tarjeta madre",
+          "corto": "Bandeja madre",
+          "que": "El piso de en medio de atrás: una charola con la tarjeta madre, los dos CPUs, la memoria, la red y las tarjetas de las ranuras. Sale completa por atrás, como un cajón.",
+          "dato": "{dgx_mb_palancas}.",
+          "ojo": "{dgx_mb_manijas}."
+        },
+        "cpus": {
+          "nombre": "Los 2 CPUs",
+          "corto": "CPUs",
+          "que": "Los procesadores de siempre: corren el sistema operativo, leen los datos de los discos y le preparan el trabajo a las GPUs. Cada uno manda en la mitad del servidor: en sus cuatro GPUs, su memoria y su módulo de red.",
+          "dato": "{dgx_cpu}: {dgx_cpu_nucleos}; {dgx_cpu_tdp} cada uno.",
+          "ojo": "{dgx_gpu_cpu}. Entre los dos CPUs hablan por {dgx_cpu_upi}."
+        },
+        "disipadores_cpu": {
+          "nombre": "Los disipadores de los CPUs",
+          "corto": "Disipadores CPU",
+          "que": "Más bajitos que los de las GPUs: los CPUs calientan mucho menos y la bandeja es delgada. Sin ventilador propio: el aire lo empujan los del frente.",
+          "dato": "Cada CPU: {dgx_cpu_tdp}."
+        },
+        "dimms": {
+          "nombre": "Los 32 DIMMs",
+          "corto": "DIMMs",
+          "que": "La memoria del sistema, en tiras paradas a los lados de cada CPU. Cada CPU tiene ocho «carriles» de memoria (canales, de la A a la H) y en cada canal van dos tiras. Más canales ocupados, más datos por segundo.",
+          "dato": "{dgx_ram}; {dgx_dimm_gb}. {dgx_dimm_ranuras}.",
+          "ojo": "La regla: {dgx_dimm_regla}. El mapa: {dgx_dimm_tapa}."
+        },
+        "deflectores": {
+          "nombre": "Los deflectores de aire",
+          "corto": "Deflectores",
+          "que": "Tapas de plástico sobre la memoria: obligan al aire a pasar entre los DIMMs en vez de irse por arriba. Sin ellos, el aire toma el camino fácil y la memoria se calienta.",
+          "dato": "Se quitan para cambiar un DIMM y se vuelven a poner antes de la tapa: {dgx_mb_tapa}."
+        },
+        "tpm": {
+          "nombre": "El TPM",
+          "corto": "TPM",
+          "que": "Un chip chiquito que guarda llaves de cifrado y revisa que lo que arranca sea lo que debe. Es como la caja fuerte del servidor.",
+          "dato": "{dgx_tpm}."
+        },
+        "bateria": {
+          "nombre": "La pila",
+          "corto": "Pila",
+          "que": "La pila de reloj de la tarjeta madre: mantiene la hora y la configuración del BIOS cuando el servidor está desconectado.",
+          "dato": "{dgx_bateria}."
+        },
+        "modulos_red": {
+          "nombre": "Los 2 módulos de red",
+          "corto": "Módulos de red",
+          "que": "Dos charolas con cuatro tarjetas de red [[infiniband|InfiniBand]] cada una: una por GPU. Son el camino de cada GPU hacia las GPUs de otros servidores. Por dentro, cada tarjeta habla directo con su GPU por PCIe, sin pasar por la memoria del CPU.",
+          "dato": "{dgx_netmod}: {pod_dgx_cx7}, cada una a {pod_dgx_cx7_velocidad}. {dgx_netmod_cpu}.",
+          "ojo": "Cada ConnectX-7 es {dgx_cx7_opn}."
+        },
+        "osfp": {
+          "nombre": "La placa de los OSFP",
+          "corto": "OSFP",
+          "que": "Las cuatro jaulas de atrás donde entran los transceptores de la red rápida. Cada jaula lleva dos enlaces: dos GPUs salen por el mismo cable.",
+          "dato": "{pod_dgx_osfp}. {dgx_osfp_gpu}.",
+          "ojo": "{dgx_osfp_carrier}; debajo va el TPM."
+        },
+        "bf3": {
+          "nombre": "Las 2 BlueField-3",
+          "corto": "BlueField-3",
+          "que": "Dos tarjetas de red con su propia computadora adentro (procesadores Arm y memoria). En el DGX sirven para el almacenamiento: por aquí llegan los datos y los modelos desde los discos compartidos del centro de datos.",
+          "dato": "{pod_dgx_bf3}: {dgx_bf3_modelo}. Puertos: {dgx_bf3_puertos}.",
+          "ojo": "{dgx_bf3_modo}."
+        },
+        "nic100": {
+          "nombre": "La tarjeta de 100 GbE",
+          "corto": "100 GbE",
+          "que": "Una tarjeta Ethernet de dos puertos en la ranura de arriba a la izquierda: la red «normal» del sistema, para administrarlo desde la oficina.",
+          "dato": "{pod_dgx_eth_host}. {dgx_ranuras}."
+        },
+        "bmc": {
+          "nombre": "El BMC",
+          "corto": "BMC",
+          "que": "Una computadora chiquita dentro del servidor, con su propio puerto de red, que está prendida aunque el servidor esté apagado. Desde su página lo prendes, lo apagas, ves sus temperaturas y su pantalla, sin ir al centro de datos. Es el [[bmc|BMC]].",
+          "dato": "{pod_dgx_bmc}: {dgx_bmc_funciones}.",
+          "ojo": "Ve {dgx_bmc_sensores}."
+        },
+        "puertos": {
+          "nombre": "Los puertos de atrás",
+          "corto": "Puertos",
+          "que": "La fila de abajo de la bandeja de la tarjeta madre: lo que se usa para administrarlo y para revisarlo en sitio.",
+          "dato": "{dgx_puertos_atras}.",
+          "ojo": "{dgx_codigo}. {dgx_vga}."
+        },
+        "m2": {
+          "nombre": "Las 2 M.2 del sistema",
+          "corto": "M.2",
+          "que": "Dos discos del tamaño de un chicle donde vive el sistema operativo, en espejo: los dos guardan lo mismo, y si uno falla, el otro sigue.",
+          "dato": "{dgx_m2}, {dgx_m2_riser}.",
+          "ojo": "{dgx_m2_sola}; pero sin las dos, {dgx_m2_sin}."
+        },
+        "u2": {
+          "nombre": "Los 8 discos U.2",
+          "corto": "U.2",
+          "que": "Los discos de datos, al frente, cuatro de cada lado. Juntos hacen un solo disco grande y rápido (RAID 0): un caché para los datos y los modelos que se usan seguido.",
+          "dato": "{dgx_u2}. {dgx_u2_midplane}.",
+          "ojo": "En RAID 0, si falla uno se pierde todo el caché: por eso es caché, no el único lugar donde viven los datos. Un U.2 del manual: {dgx_u2_modelo}."
+        },
+        "consola": {
+          "nombre": "La consola del frente",
+          "corto": "Consola",
+          "que": "Una tarjetita al centro de abajo con lo que conectas si vas al servidor: un monitor y un teclado. También mide qué tan frío entra el aire.",
+          "dato": "{dgx_consola}.",
+          "ojo": "{dgx_consola_tornillos}."
+        },
+        "ventiladores": {
+          "nombre": "Los 20 módulos de ventilador",
+          "corto": "Ventiladores",
+          "que": "La pared de ventiladores del frente: jalan aire frío del pasillo y lo empujan a través de todo el servidor hasta la rejilla de atrás. Cada módulo trae dos ventiladores en fila, uno detrás del otro, para empujar más fuerte.",
+          "dato": "{dgx_ventiladores}; {dgx_ventilador_dos}. Entre todos: {pod_dgx_cfm}.",
+          "ojo": "{dgx_ventilador_30s}. Uno que falla prende {dgx_ventilador_led}."
+        },
+        "fuentes": {
+          "nombre": "Las 6 fuentes",
+          "corto": "Fuentes",
+          "que": "Las que convierten la corriente del cordón en lo que usan las tarjetas, abajo atrás, en fila. Se reparten la carga entre todas: con cinco basta, la sexta sobra para que una pueda fallar.",
+          "dato": "{pod_dgx_psu_cantidad} de {pod_dgx_psu_kw}, {pod_dgx_psu_redundancia}. {dgx_psu_nombres}.",
+          "ojo": "{dgx_psu_leds}. Una del manual: {dgx_psu_modelo}."
+        }
+      },
+      "cables": {
+        "nvlink": {
+          "nombre": "Las pistas NVLink",
+          "corto": "NVLink",
+          "que": "No son cables: son pistas de cobre dentro de la placa HGX, de cada GPU a los dos NVSwitch. Por aquí se pasan los datos de GPU a GPU sin tocar al CPU. Es lo que deja que ocho GPUs trabajen como una sola con [[tensor-parallel|tensor parallel]].",
+          "ojo": "{dgx_nvlink_enlaces} por GPU: {dgx_nvlink_reparto}. Por GPU: {nvlink_b200}, {dgx_nvlink_sentido} en cada sentido."
+        },
+        "pcie": {
+          "nombre": "Las pistas PCIe a los CPUs",
+          "corto": "PCIe",
+          "que": "El camino de cada CPU a sus cuatro GPUs: sale del CPU, pasa por un switch PCIe, cruza el midplane y llega a la bandeja de GPUs. Por aquí el CPU le manda a la GPU los datos y las órdenes.",
+          "ojo": "{dgx_gpu_cpu}. Cada GPU: {dgx_pcie_gen5}, mucho menos que su NVLink ({nvlink_b200})."
+        },
+        "pcie_red": {
+          "nombre": "Las pistas de cada GPU a su tarjeta de red",
+          "corto": "GPU ↔ red",
+          "que": "Cada GPU tiene su propia tarjeta ConnectX-7, conectada por PCIe a través del midplane. Así una GPU manda datos a una GPU de otro servidor sin pasar por la memoria del CPU.",
+          "ojo": "{dgx_topo_pxb}. Qué puerto es de qué GPU: {dgx_osfp_gpu}."
+        },
+        "densilink": {
+          "nombre": "Los cables DensiLink",
+          "corto": "DensiLink",
+          "que": "Cuatro cables planos dentro de la bandeja: llevan las señales de las tarjetas ConnectX-7 de los módulos de red a las jaulas OSFP de atrás.",
+          "ojo": "{dgx_densilink}."
+        },
+        "bf3_corriente": {
+          "nombre": "La corriente de las BlueField-3",
+          "corto": "Corriente BF3",
+          "que": "Cada BlueField-3 pide más de lo que le da su ranura: lleva un cable de corriente propio desde la tarjeta madre.",
+          "ojo": "{dgx_bf3_cables}."
+        },
+        "ipex": {
+          "nombre": "Los cables IPEX",
+          "corto": "IPEX",
+          "que": "Dos cablecitos coaxiales por BlueField-3, uno blanco y uno negro, que se ponen antes de meter la tarjeta en su ranura. El manual dice cómo ponerlos, no para qué son.",
+          "ojo": "Se quitan levantando el seguro de cada conector: si jalas el cable, se rompe."
+        },
+        "corriente_a": {
+          "nombre": "Los cordones A (PSU0–2)",
+          "corto": "Cordones A",
+          "que": "Tres cordones gruesos con seguro, de las fuentes PSU0, PSU1 y PSU2 a la PDU A. Cada uno lleva tres hilos: dos de corriente y la tierra.",
+          "ojo": "{pod_dgx_psu_conector}, {pod_dgx_psu_voltaje} y {pod_dgx_psu_corriente} por fuente. {dgx_cordon}."
+        },
+        "corriente_b": {
+          "nombre": "Los cordones B (PSU3–5)",
+          "corto": "Cordones B",
+          "que": "Los otros tres, de PSU3, PSU4 y PSU5 a la PDU B. Con la mitad en cada PDU, si se cae un circuito el servidor sigue prendido.",
+          "ojo": "Sigue, pero no igual: con tres fuentes, cada GPU baja a {pod_dgx_psu_pierde_2_3} y {dgx_psu_alerta}."
+        },
+        "red_osfp": {
+          "nombre": "La fibra de cómputo",
+          "corto": "Fibra OSFP",
+          "que": "Cuatro cables de fibra, uno por jaula OSFP, con dos enlaces cada uno: las ocho GPUs hacia los switches de la fila, como en «La fila de racks».",
+          "ojo": "Cada enlace: {pod_dgx_cx7_velocidad}. {dgx_osfp_gpu}."
+        },
+        "red_bf3": {
+          "nombre": "Los cables de almacenamiento",
+          "corto": "Almacenamiento",
+          "que": "Los de las dos BlueField-3: por aquí llegan los datos y los modelos desde el almacenamiento compartido.",
+          "ojo": "{dgx_bf3_puertos}. En un SuperPOD, NVIDIA pide {dgx_almacen_bw}."
+        },
+        "red_lan": {
+          "nombre": "La red del sistema (10 GbE)",
+          "corto": "LAN 10 GbE",
+          "que": "Un cable de red común (RJ45) al switch de administración: para entrar al sistema operativo desde la oficina.",
+          "ojo": "{pod_dgx_eth_host}."
+        },
+        "red_bmc": {
+          "nombre": "La red del BMC",
+          "corto": "Red BMC",
+          "que": "Otro cable RJ45, al puerto del BMC. Con él prendes, apagas y vigilas el servidor desde lejos, aunque el sistema operativo no arranque.",
+          "ojo": "{dgx_bmc_lan}. Sin él: {dgx_bmc_sin}."
+        }
+      },
+      "hilos": {
+        "fase": "línea",
+        "neutro": "segunda línea o neutro",
+        "tierra": "tierra",
+        "dat": "par de datos"
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide",
+        "resumen": "Con todo a fondo: unos **{suma_w} W**. Con cinco fuentes hay {pod_dgx_psu_util_kw}: va al {carga_pod_dgx_psu_util_kw} %, por eso aguanta perder una.",
+        "intro": "La suma de lo que pide cada pieza con todo a fondo. Las GPUs y los CPUs son cifras oficiales; lo demás es la cuenta de lo que falta para llegar al máximo del sistema que publica NVIDIA ({dgx_b200_w}).",
+        "cierre": "La cuenta que importa es contra cinco fuentes, no contra seis: la sexta está para que una falle sin que nadie lo note. Con tres o cuatro, NVIDIA topa cada GPU en {pod_dgx_psu_pierde_2_3}; con menos de tres, no arranca.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma con todo a fondo",
+        "notas": {
+          "estimado": "(la cuenta)"
+        },
+        "filas": {
+          "gpus": "Las 8 GPUs B200, a su tope",
+          "cpus": "Los 2 CPUs (TDP)",
+          "resto": "Lo demás: NVSwitch, memoria, red, discos y ventiladores"
+        }
+      },
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista. Saca las bandejas por atrás para ver la tarjeta madre, que va debajo de las GPUs, o despiézalo."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que lleva un DGX B200 y su rack, con la fuente de cada dato (revisadas el 2026-12-05 en la guía de usuario y el manual de servicio de NVIDIA, la ficha de Intel y la de la HGX B200). Es para aprender, no una recomendación de compra.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables y pistas",
+        "cables_intro": "Cada cable y cada camino en las placas, de dónde a dónde va y qué lleva cada hilo cuando se sabe. Dónde va cada pieza dentro del chasis es aproximado: NVIDIA no publica cotas internas.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "El DGX es real y cada cifra tiene su fuente. Lo que NVIDIA no publica se dibujó con criterio, y se dice aquí.",
+        "lista": [
+          "**Dónde va cada pieza por dentro.** El alto, el ancho y el fondo son de NVIDIA ({dgx_b200_tam}); el lugar y el tamaño de cada pieza salen de las figuras de la guía y del manual, que no dan cotas. Las barras de energía de abajo y los huecos del midplane son un dibujo, no un plano.",
+          "**El orden de «Ármalo».** El manual de servicio cubre las piezas del cliente: {dgx_cru}. La bandeja de GPUs, las GPUs, los CPUs y los módulos de red los arma la fábrica o soporte de NVIDIA ({dgx_no_cru}); aquí se arman para verlos, y cada paso lo dice.",
+          "**Una GPU mal asentada.** Es una de las causas posibles del Xid 79, no la única: {dgx_xid79_causa}. Que arranque viéndola y se caiga ya trabajando es una forma de contarlo.",
+          "**Un DIMM flojo y uno de otro número de parte.** El manual dice cómo encontrar el DIMM que falló ({dgx_dimm_nvsm}) y pide la misma pieza en cada canal ({dgx_dimm_regla}), pero no describe los mensajes: los que se ven aquí son genéricos.",
+          "**nvidia-smi topo -m** sale de un DGX B200 real, pero de un reporte de Open MPI, no de la guía de NVIDIA: {dgx_nv18}.",
+          "**El rack, las PDU y el switch** son genéricos; la repisa sí es la que pide NVIDIA."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Este es el servidor que [«La escala»](/simuladores/la-escala/) abre en el piso y que [«La fila de racks»](/simuladores/fila-de-racks/) pone de ocho en ocho, con su red por rieles y sus busways. Si quieres ver un servidor de rack hecho con piezas sueltas, que tú escoges, regresa a [«El servidor de rack»](/simuladores/servidor-de-rack/)."
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerlo",
+          "armar": "Ármalo"
+        },
+        "intro": "**Ármalo tú**, pieza por pieza, en el orden del manual de servicio: el rack y el chasis, cada bandeja sobre la mesa de atrás, lo del frente, las fuentes y los cables. Puedes provocar fallas reales y encenderlo desde el BMC hasta nvidia-smi.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponla",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármalo",
+          "encender": "Enciéndelo",
+          "otra_vez": "Enciéndelo otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Déjalo sin conectar",
+        "medio": "Déjala sin asentar",
+        "hecho_sin": "**Quedó sin conectar.** Sigue armando; al encenderlo verás qué pasa.",
+        "hecho_medio": "**Quedó sin asentar.** Se ve en su lugar, pero no bajó hasta el fondo. Sigue armando y enciéndelo.",
+        "falta_poco": "Ya está armado, con sus cordones y su red. Falta lo mejor: **enciéndelo**.",
+        "lista_titulo": "Los pasos",
+        "opciones": {
+          "dimms": {
+            "32": "Los 32, iguales en cada canal",
+            "mezcla": "Uno de otro número de parte"
+          },
+          "ventiladores": {
+            "19": "Solo 19 (deja el 3-3 fuera)",
+            "20": "Los 20 módulos"
+          },
+          "fuentes": {
+            "2": "Solo 2",
+            "4": "Solo 4",
+            "6": "Las 6"
+          }
+        },
+        "intentos": {},
+        "encendido": {
+          "titulo": "Al encenderlo",
+          "pantalla": "La consola (por el BMC)",
+          "codigo": "Código",
+          "aproximado": "aproximado",
+          "como": "Cómo arrancó, paso a paso",
+          "codigo_alto": "",
+          "todo_bien": "**Todo bien.** Las ocho GPUs en línea, unidas por NVLink, cada una con su tope completo; la revisión de salud, limpia. Al caerse la PDU A sigue trabajando, con cada GPU en {pod_dgx_psu_pierde_2_3} hasta que vuelva la luz.",
+          "pantalla_ok": "$ sudo nvsm show health\nHealthy\n\n$ nvidia-smi -L\n%smi\n\n$ nvidia-smi topo -m\n%topo",
+          "fases": {
+            "sin_corriente": "Sin cordones no pasa nada: ni las fuentes ni el BMC reciben luz.",
+            "espera": "**Llegan los cordones:** %psus fuentes con luz. Con el servidor apagado, {dgx_espera}: el BMC arranca solo y la luz del botón parpadea una vez por segundo.",
+            "pocas": "**Solo prende el BMC.** Con %psus fuentes no alcanza: el sistema necesita {dgx_psu_arranca}.",
+            "bmc": "**Desde la página del BMC, «Power On».** Es lo mismo que Redfish con {dgx_redfish_on}: nadie va al centro de datos.",
+            "sin_bmc": "**Sin el cable del BMC no hay página:** alguien va al frente y oprime el botón.",
+            "post": "**El POST:** la luz parpadea cuatro veces por segundo mientras el BIOS revisa la memoria (cuenta %ram_gb GB), los CPUs y cada tarjeta. Desde aquí entras al BIOS con {dgx_bios}.",
+            "sistema": "**Arranca DGX OS** desde las M.2. La luz del botón se queda fija.",
+            "health": "**La revisión de salud** (sudo nvsm show health): fuentes, ventiladores, memoria, discos y GPUs.",
+            "smi": "**nvidia-smi** cuenta las GPUs: %gpus, cada una con su tope ({dgx_smi_gpu_w}).",
+            "topo": "**La topología:** cada par de GPUs dice NV%enlaces, sus %enlaces enlaces NVLink juntos, por los NVSwitch.",
+            "carga": "**A todo:** las ocho GPUs trabajando, cada una hasta %gpu_w W, y los ventiladores a fondo.",
+            "xid79": "**Una GPU se cae del bus** a media carga: Xid 79. El driver ya no la alcanza por PCIe y sus compañeras pierden su NVLink con ella.",
+            "prueba": "**La prueba de la luz:** con todo a fondo, se cae la PDU A.",
+            "prueba_frena": "**Sigue prendido.** Le quedan %quedan fuentes, las de la B: el BMC avisa ({dgx_psu_ac_lost}) y cada GPU baja a %gpu_w_prueba W hasta que vuelva la A.",
+            "prueba_apaga": "**Se apaga.** En la PDU B solo había %quedan fuentes: con menos de {dgx_psu_arranca_v} no hay servidor."
+          },
+          "alto": {
+            "psu_pocas": {
+              "titulo": "No arranca: faltan fuentes",
+              "texto": "Con %psus fuentes solo vive el BMC. {dgx_psu_arranca} para arrancar, y aun así NVIDIA pide no operarlo con huecos: {dgx_psu_hueco}. Pon las seis.",
+              "pantalla": "BMC: listo · Host: no enciende (%psus fuentes con luz)"
+            }
+          },
+          "avisos": {
+            "psu_cuatro": {
+              "titulo": "Arrancó con cuatro fuentes",
+              "texto": "Funciona, pero con cuatro el BMC avisa y cada GPU queda topada en {pod_dgx_psu_pierde_2_3}: va más lento. Y no tiene repuesto: {dgx_psu_hueco}.",
+              "pantalla": "⚠ BMC: PSU4, PSU5 ausentes · tope por GPU %gpu_w W"
+            },
+            "prueba_apaga": {
+              "titulo": "Y al caerse la PDU A, se apagó",
+              "texto": "Con cuatro fuentes, tres van a la A y una a la B. Al caerse la A le queda una: la tabla de NVIDIA dice que con dos ya se apaga ({pod_dgx_psu_pierde_4}). Con las seis, tres por lado, habría seguido.",
+              "pantalla": "⚠ PDU A sin luz → host apagado"
+            },
+            "dimm_flojo": {
+              "titulo": "Un DIMM no entró hasta el clic",
+              "texto": "El POST contó %ram_gb GB en vez de todos: ese DIMM no hace contacto y su canal queda cojo. La revisión de salud lo nombra ({dgx_dimm_nvsm}). Hay que sacar la bandeja y empujarlo hasta que las palancas cierren: {dgx_dimm_click}.",
+              "pantalla": "⚠ nvsm: DIMM CPU0 B1 · memoria %ram_gb GB (aproximado)"
+            },
+            "dimm_mezcla": {
+              "titulo": "Arrancó, pero un canal tiene dos DIMMs distintos",
+              "texto": "Todo funciona y nadie ve un error, pero NVIDIA pide {dgx_dimm_regla}. De un canal a otro sí se vale: {dgx_dimm_otros}. Pide a NVIDIA el mismo número de parte.",
+              "pantalla": "nvsm show memory: CPU0 canal B con dos números de parte"
+            },
+            "gpu_medio": {
+              "titulo": "Una GPU sin asentar: Xid 79",
+              "texto": "El módulo no bajó hasta el fondo: el enlace PCIe hace mal contacto y, ya trabajando, el driver la pierde. Es el {xid79}; {dgx_xid79_causa}. Sin ella, {dgx_fm_p2p}: el trabajo que la usaba se cae. La bandeja de GPUs es de soporte de NVIDIA.",
+              "pantalla": "$ dmesg\n{dgx_xid79_log_v}\n$ nvidia-smi\n{dgx_smi_handle_v}"
+            },
+            "ventilador": {
+              "titulo": "Arrancó con un hueco en la pared de ventiladores",
+              "texto": "Falta el módulo 3-3. El aire se escapa por el hueco en vez de pasar por las GPUs, y la revisión de salud lo marca ({dgx_ventilador_nvsm}). {dgx_ventilador_30s}.",
+              "pantalla": "⚠ nvsm show fans: módulo 3-3 ausente"
+            },
+            "sin_bmc": {
+              "titulo": "Arrancó, pero nadie lo ve de lejos",
+              "texto": "Sin la red del BMC no hay página ni Redfish: para prenderlo hubo que ir al frente, y nadie verá una fuente o un ventilador que falle. {dgx_bmc_lan}.",
+              "pantalla": "⚠ BMC sin red"
+            }
+          }
+        },
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "El orden de armado según el manual de servicio de NVIDIA. Con JavaScript, arriba, en «Ármalo», lo haces tú en 3D, con fallas que puedes provocar y su encendido."
+        },
+        "pasos": {
+          "repisa": {
+            "titulo": "La repisa al rack",
+            "que": "Primero el lugar: dos ángulos de acero atornillados a los postes de adelante y de atrás. El DGX no cuelga de sus orejas como un servidor chico: se sienta en la repisa."
+          },
+          "chasis": {
+            "titulo": "El chasis a su repisa",
+            "que": "La caja de 10U se desliza sobre la repisa hasta que sus orejas tocan los postes, y se atornilla al frente. Trae el midplane adentro: la pared donde se conectará todo.",
+            "ojo": "Lleno pesa {pod_dgx_peso}: {dgx_ayuda_carga}."
+          },
+          "hgx": {
+            "titulo": "La placa HGX en su bandeja",
+            "que": "Sobre la mesa de atrás, la placa HGX B200 se atornilla a la bandeja de GPUs. Ya trae sus dos NVSwitch y las pistas NVLink.",
+            "ojo": "Esto lo hace la fábrica o soporte de NVIDIA: {dgx_no_cru}."
+          },
+          "gpus": {
+            "titulo": "Las 8 B200 sobre la placa",
+            "que": "Cada GPU es un módulo plano que baja derechito sobre su conector de la placa, como una estampa sobre su hueco, y se atornilla. Tiene que asentar parejo: si queda un lado arriba, hace mal contacto.",
+            "ojo": "Puedes dejar una sin asentar y ver qué pasa al encenderlo."
+          },
+          "disipadores_gpu": {
+            "titulo": "Los disipadores de las GPUs",
+            "que": "Una torre de aletas sobre cada GPU, con su pasta térmica, apretada parejo. Las aletas van del frente hacia atrás, para que el aire corra entre ellas."
+          },
+          "bandeja_gpu": {
+            "titulo": "La bandeja de GPUs, por atrás",
+            "que": "La bandeja armada entra por atrás, en el piso de arriba, hasta que sus conectores entran al midplane. Con eso queda conectada a la energía, al PCIe y a las señales, sin un solo cable."
+          },
+          "cpus": {
+            "titulo": "Los 2 CPUs a sus sockets",
+            "que": "Ahora la otra bandeja, sobre la mesa. Cada CPU baja a su socket alineando su esquina marcada, sin tocar los contactos. CPU0 de un lado y CPU1 del otro.",
+            "ojo": "Tampoco es pieza del cliente: los CPUs no están en la lista del manual."
+          },
+          "disipadores_cpu": {
+            "titulo": "Los disipadores de los CPUs",
+            "que": "Con su pasta térmica, apretados parejo. Son bajitos: la bandeja es delgada y el aire lo empujan los ventiladores del frente."
+          },
+          "dimms": {
+            "titulo": "Los 32 DIMMs",
+            "que": "Dieciséis por CPU: ocho canales (A a H) con dos tiras cada uno. Cada tira entra derecha y se empuja hasta que las palancas cierran solas con un clic.",
+            "ojo": "La regla del manual: {dgx_dimm_regla}."
+          },
+          "modulos_red": {
+            "titulo": "Los 2 módulos de red",
+            "que": "Las dos charolas con cuatro ConnectX-7 cada una, detrás de los CPUs: el módulo 0 del lado del CPU0 y el módulo 1 del lado del CPU1.",
+            "ojo": "Van de fábrica: el manual no tiene un procedimiento para ellos."
+          },
+          "densilink": {
+            "titulo": "Los 4 cables DensiLink",
+            "que": "De cada módulo salen dos cables planos hacia la placa de los OSFP de atrás. Cada cable lleva dos enlaces: dos GPUs."
+          },
+          "tpm": {
+            "titulo": "El TPM",
+            "que": "El chip de las llaves va en la tarjeta madre, en el lugar que luego tapa la placa de los OSFP: por eso va antes."
+          },
+          "osfp": {
+            "titulo": "La placa de los OSFP",
+            "que": "La placa con las cuatro jaulas va al centro de atrás, con las jaulas asomando por los huecos de la bandeja. Encima de ella quedan los DensiLink."
+          },
+          "bateria": {
+            "titulo": "La pila",
+            "que": "Una CR2032 con el positivo hacia arriba, del lado izquierdo, donde luego quedan las tarjetas de las ranuras 1 y 3."
+          },
+          "bf3": {
+            "titulo": "Las 2 BlueField-3",
+            "que": "Van en las ranuras de abajo de los dos risers: la 1 y la 2. Antes de meterlas, se les ponen sus cables.",
+            "ojo": "{dgx_ranuras}."
+          },
+          "bf3_corriente": {
+            "titulo": "La corriente de las BlueField-3",
+            "que": "Un cable de corriente de la tarjeta madre a cada BlueField-3.",
+            "ojo": "{dgx_bf3_cables}."
+          },
+          "ipex": {
+            "titulo": "Los cables IPEX",
+            "que": "Dos por tarjeta, blanco y negro: se alinean, se presionan y se cierra el seguro de cada uno."
+          },
+          "nic100": {
+            "titulo": "La tarjeta de 100 GbE",
+            "que": "En la ranura 3, arriba a la izquierda. Se gira el seguro de las tarjetas, entra la tarjeta y se aprieta el tornillo negro."
+          },
+          "m2": {
+            "titulo": "El riser con las 2 M.2",
+            "que": "Las dos M.2 entran inclinadas en su riser, bajan hasta su poste y se atornillan. El riser va a la ranura 4, arriba a la derecha.",
+            "ojo": "Sin las dos M.2, {dgx_m2_sin}: por eso van dos, en espejo."
+          },
+          "deflectores": {
+            "titulo": "Los deflectores de aire",
+            "que": "Las tapas de plástico sobre la memoria: sin ellas, el aire se va por arriba en vez de pasar entre los DIMMs."
+          },
+          "tapa_mb": {
+            "titulo": "La tapa de la bandeja",
+            "que": "Se alinean sus marcas, se empuja hacia los puertos y se baja. Se aprietan sus cuatro tornillos: dos de cada lado.",
+            "ojo": "Debajo de la tapa está impreso el mapa de los DIMMs."
+          },
+          "bandeja_mb": {
+            "titulo": "La bandeja, por atrás",
+            "que": "Con las palancas abiertas, la bandeja entra por atrás, en el piso de en medio, hasta que las palancas enganchan a los lados. Al cerrarlas, sus conectores entran al midplane. Se aprietan los tornillos verdes.",
+            "ojo": "{dgx_mb_manijas}."
+          },
+          "u2": {
+            "titulo": "Los 8 discos U.2",
+            "que": "Al frente, cuatro de cada lado. Cada uno entra con su palanca abierta hasta que su conector engancha en el midplane, y se cierra la palanca al ras."
+          },
+          "consola": {
+            "titulo": "La consola del frente",
+            "que": "La tarjetita de los USB y la VGA, al centro de abajo, con sus dos tornillos."
+          },
+          "ventiladores": {
+            "titulo": "Los 20 módulos de ventilador",
+            "que": "Cada módulo entra a su hueco hasta que traba: se conecta solo, sin cables. Cuatro filas de cinco.",
+            "ojo": "Puedes dejar uno fuera y ver qué marca el servidor."
+          },
+          "bisel": {
+            "titulo": "El bisel",
+            "que": "La rejilla dorada: se alinean sus pines y los imanes la sostienen."
+          },
+          "fuentes": {
+            "titulo": "Las fuentes",
+            "que": "Abajo atrás, en fila: PSU0 a PSU5. Cada una entra hasta que su pestaña verde traba. Todas del mismo fabricante.",
+            "ojo": "Puedes poner menos y ver qué hace la tabla de NVIDIA."
+          },
+          "corriente_a": {
+            "titulo": "Los cordones A",
+            "que": "De PSU0, PSU1 y PSU2 a la PDU A. Cada cordón entra y se gira su anillo hasta el candado cerrado: así no se sale con la vibración."
+          },
+          "corriente_b": {
+            "titulo": "Los cordones B",
+            "que": "De PSU3, PSU4 y PSU5 a la PDU B, otro circuito. Tres y tres: si se cae uno, el servidor sigue."
+          },
+          "red_osfp": {
+            "titulo": "La fibra de cómputo",
+            "que": "Un transceptor en cada jaula OSFP y su fibra hacia la charola: las ocho GPUs hacia la red de la fila."
+          },
+          "red_bf3": {
+            "titulo": "Los cables de almacenamiento",
+            "que": "Los de las dos BlueField-3, hacia la red del almacenamiento."
+          },
+          "red_lan": {
+            "titulo": "La red del sistema",
+            "que": "El RJ45 de 10 GbE, al switch de administración."
+          },
+          "red_bmc": {
+            "titulo": "La red del BMC",
+            "que": "El último cable y el que más se olvida: el RJ45 del BMC al switch de administración. Con él lo prendes desde lejos."
+          }
+        }
+      }
+    },
     "fila-de-racks": {
       "titulo": "La fila de racks",
-      "eyebrow": "Simulador 13 · Un pod de IA en un centro de datos",
+      "eyebrow": "Simulador 14 · Un pod de IA en un centro de datos",
       "linea": "{pod_n} servidores DGX B200 ({pod_gpus} GPUs) en una fila de gabinetes, con su red por rieles, su luz por dos lados y su pasillo caliente. Recórrelo, ármalo y ponlo a trabajar.",
       "resumen": "Un pod de IA de verdad, como los que salen en las noticias pero chico: {pod_n} servidores DGX B200 en una fila de cinco gabinetes de un centro de datos, con la red por rieles (la GPU n de cada servidor va al mismo switch), dos busways, PDU trifásicas y la contención del pasillo caliente. Lo recorres cable por cable, lo armas en el orden real con fallas que se pueden provocar, y lo pones a servir y a entrenar para ver qué tumba cada falla.",
       "aria": "Una fila de cinco gabinetes en 3D sobre un piso falso: cuatro con {pod_por} servidores DGX B200 cada uno y uno de red al centro, con la fibra amarilla de los rieles por arriba, dos busways y la contención del pasillo caliente atrás.",
@@ -6311,7 +7006,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Esta fila es el paso siguiente de [«La escala»](/simuladores/la-escala/): ahí un solo HGX ya no cabía en el cuarto del despacho; aquí está el lugar donde sí caben. El cuarto chico, con su aire y su UPS, está en [«El cuarto»](/simuladores/el-cuarto/), y un solo servidor de rack, pieza por pieza, en [«El servidor de rack»](/simuladores/servidor-de-rack/)."
+        "texto": "Esta fila es el paso siguiente de [«La escala»](/simuladores/la-escala/): ahí un solo HGX ya no cabía en el cuarto del despacho; aquí está el lugar donde sí caben. Cada DGX de esta fila, abierto pieza por pieza, está en [«El DGX por dentro»](/simuladores/dgx-por-dentro/). El cuarto chico, con su aire y su UPS, está en [«El cuarto»](/simuladores/el-cuarto/), y un solo servidor de rack, pieza por pieza, en [«El servidor de rack»](/simuladores/servidor-de-rack/)."
       },
       "correr": {
         "modo": {
@@ -6347,9 +7042,9 @@
         "ayuda_vel": "La cámara lenta deja ver cómo se lee el prompt y se escribe la respuesta.",
         "vels": {
           "0": "Pausa",
-          "0.1": "Cámara lenta",
           "1": "×1",
-          "10": "×10"
+          "10": "×10",
+          "0.1": "Cámara lenta"
         },
         "l_lenta": "Qué tan lenta",
         "l_falla": "Tumba algo",

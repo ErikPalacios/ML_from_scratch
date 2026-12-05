@@ -353,4 +353,83 @@ export function encenderFila(est, pasos, { num }) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila };
+// ---------------------------------------------------------------- encender el DGX B200
+// Como lo cuenta la guía de NVIDIA: con los cordones puestos, las fuentes dan energía de espera y el BMC arranca solo
+// (la luz del botón parpadea una vez por segundo). Desde la página del BMC (o Redfish) se prende; sin su cable, alguien
+// va al frente y oprime el botón. El POST (la luz parpadea cuatro veces por segundo), DGX OS, la revisión de salud
+// (nvsm show health), nvidia-smi y su topología NVLink, la carga completa y, al final, la prueba de quitar la PDU A.
+// Las fuentes siguen la tabla de NVIDIA de cordones perdidos: con 5 o 6, cada GPU puede llegar a su tope; con 3 o 4,
+// el BMC avisa y cada GPU queda en un tope menor; con menos de 3 solo prende el BMC. PSU0–2 van a la PDU A y PSU3–5 a
+// la B. num (del build, de los hechos): { gpus, gpu_w, gpu_w_baja, psus, psu_min, apaga, dimms, dimm_gb, ventiladores, enlaces }.
+export function encenderDgx(est, pasos, { num }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: false, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, cifras: {}, porFase: {} };
+  const puestas = Number(v('fuentes') || num.psus);
+  const enA = v('corriente_a') === 'ok' ? Math.min(3, puestas) : 0, enB = v('corriente_b') === 'ok' ? Math.max(0, puestas - 3) : 0;
+  const vivas = enA + enB;
+  // qué fuentes tienen luz (PSU0–2 en la A, PSU3–5 en la B), para pintar sus LEDs
+  const luzPsu = (sinA) => Array.from({ length: num.psus }, (_, k) => k < puestas && (k < 3 ? !sinA && enA > 0 : enB > 0));
+  r.corriente = vivas > 0;
+  if (!r.corriente) { r.fases.push('sin_corriente'); return r; }
+  const bmc = v('red_bmc') === 'ok', gpuMal = v('gpus') === 'medio', fans = v('ventiladores') === '19' ? num.ventiladores - 1 : num.ventiladores;
+  const estado = (luz, extra = {}) => ({ luz, psus: luzPsu(false), fans: luz !== 'espera' && luz !== 'bmc', fans_n: fans, falla: false, gpu_caida: null, ...extra });
+  const tope = (n) => (n >= num.psus - 1 ? num.gpu_w : num.gpu_w_baja);
+  r.cifras = { psus: vivas, puestas, gpus: num.gpus, gpu_w: tope(vivas), ram_gb: num.dimms * num.dimm_gb, fans, enlaces: num.enlaces };
+  r.fases.push('espera');
+  r.porFase.espera = estado('espera');
+  // con menos de las mínimas, solo el BMC
+  if (vivas < num.psu_min) {
+    r.fases.push('pocas'); r.alto.push('psu_pocas');
+    r.porFase.pocas = estado('bmc', { falla: true });
+    r.giran = r.porFase.pocas; r.giranFin = r.giran;
+    return r;
+  }
+  r.fases.push(bmc ? 'bmc' : 'sin_bmc', 'post');
+  r.porFase.post = estado('post');
+  // la memoria que cuenta el POST: un DIMM sin asentar no se ve
+  if (v('dimms') === 'medio') r.cifras.ram_gb = (num.dimms - 1) * num.dimm_gb;
+  r.fases.push('sistema', 'health');
+  r.porFase.sistema = estado('on');
+  r.arranca = true;
+  // lo que nombra la revisión de salud (y la luz de falla)
+  const falla = vivas < num.psus - 1 || v('dimms') === 'medio' || fans < num.ventiladores;
+  r.porFase.health = estado('on', { falla });
+  // nvidia-smi y su topología: las GPUs que ve (al arrancar las ve todas; la mal asentada se cae ya trabajando)
+  const lista = (n) => Array.from({ length: n }, (_, k) => `GPU ${k}: NVIDIA B200`).join('\n');
+  const topo = (n) => {
+    const cab = `      ${Array.from({ length: n }, (_, k) => `GPU${k}`.padEnd(6)).join('')}NUMA`;
+    return [cab, ...Array.from({ length: n }, (_, i) => `GPU${i}  ${Array.from({ length: n }, (_, j) => (i === j ? 'X' : `NV${num.enlaces}`).padEnd(6)).join('')}${i < n / 2 ? 0 : 1}`)].join('\n');
+  };
+  r.cifras.smi = lista(num.gpus);
+  r.cifras.topo = topo(num.gpus);
+  r.fases.push('smi', 'topo', 'carga');
+  r.porFase.carga = estado('on', { falla, carga: true });
+  if (gpuMal) {
+    r.fases.push('xid79');
+    r.porFase.xid79 = estado('on', { falla: true, carga: true, gpu_caida: 3 });
+    r.avisos.push('gpu_medio');
+  }
+  // los avisos (cada uno con su «Arréglalo»)
+  if (vivas < num.psus - 1) r.avisos.push('psu_cuatro');
+  if (v('dimms') === 'medio') r.avisos.push('dimm_flojo');
+  if (v('dimms') === 'mezcla') r.avisos.push('dimm_mezcla');
+  if (fans < num.ventiladores) r.avisos.push('ventilador');
+  if (!bmc) r.avisos.push('sin_bmc');
+  // la prueba: con todo a fondo se cae la PDU A. Se quedan las de la B: con 3, cada GPU baja a su tope menor; con menos, se apaga
+  const quedan = enB;
+  const finBase = r.porFase[gpuMal ? 'xid79' : 'carga'];
+  if (enA > 0 && enB > 0) {
+    r.fases.push('prueba');
+    const p = quedan >= num.psu_min ? 'frena' : 'apaga';
+    r.fases.push(`prueba_${p}`);
+    r.cifras.quedan = quedan;
+    r.cifras.gpu_w_prueba = tope(quedan);
+    r.porFase[`prueba_${p}`] = p === 'frena' ? { ...finBase, psus: luzPsu(true), falla: true } : { luz: 'off', psus: luzPsu(true), fans: false, falla: true, gpu_caida: null };
+    if (p === 'apaga') r.avisos.push('prueba_apaga');
+    r.giranFin = r.porFase[`prueba_${p}`];
+  } else r.giranFin = finBase;
+  r.giran = r.porFase.sistema;
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx };

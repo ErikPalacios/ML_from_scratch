@@ -87,7 +87,7 @@
    "id": "pod_dgx_psu_voltaje",
    "dato": "Voltaje de entrada de cada fuente",
    "valor": "200-240",
-   "unidad": "V CA",
+   "unidad": "V de CA",
    "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
    "nota": "«3,300 W @ 200-240 V, 16 A, 50-60 Hz»: monofásico de 200-240 V por fuente."
   },

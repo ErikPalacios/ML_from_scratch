@@ -1292,7 +1292,7 @@
       },
       "sigue": {
         "titulo": "What's next",
-        "texto": "Up top, in **“Build it”**, you assemble it part by part, with real failures (a single power supply, both on the same PDU, {tension_baja}, a missing fan, passive GPUs without their airflow), and power it on from the BMC. Next comes **Plug It In**, simulator 8: the power that feeds this server."
+        "texto": "Up top, in **“Build it”**, you assemble it part by part, with real failures (a single power supply, both on the same PDU, {tension_baja}, a missing fan, passive GPUs without their airflow), and power it on from the BMC. Next comes **Plug It In**, simulator 8: the power that feeds this server. And to see how NVIDIA does it with eight GPUs in a box made for them, open it up in [“The DGX Inside”](/simuladores/dgx-por-dentro/)."
       },
       "real": {
         "titulo": "The real part",
@@ -5699,7 +5699,7 @@
       },
       "sigue": {
         "titulo": "What's next",
-        "texto": "So where do they fit? In **[«The Rack Row»](/simuladores/fila-de-racks/)**: a pod of DGX B200s in a data center, with its rail network, its busways and its hot aisle, which you build and put to work. For what a mid-size company actually buys, go back to **[The 6 cases](/casos/)**: that's where you'll find the math on renting or sending the server to [[colocation|colocation]]."
+        "texto": "This HGX, now in its box, is **[“The DGX Inside”](/simuladores/dgx-por-dentro/)**: the DGX B200 piece by piece, with its two trays, its twenty fan modules and its six power supplies, which you build and power on. So where do they fit? In **[«The Rack Row»](/simuladores/fila-de-racks/)**: a pod of DGX B200s in a data center, with its rail network, its busways and its hot aisle, which you build and put to work. For what a mid-size company actually buys, go back to **[The 6 cases](/casos/)**: that's where you'll find the math on renting or sending the server to [[colocation|colocation]]."
       },
       "correr": {
         "modo": {
@@ -6071,9 +6071,704 @@
         }
       }
     },
+    "dgx-por-dentro": {
+      "titulo": "The DGX Inside",
+      "eyebrow": "Simulator 13 · A DGX B200, piece by piece",
+      "linea": "NVIDIA's eight-GPU server, opened up: the two trays, the midplane, the twenty fan modules, the six power supplies, and every cable, in the order of its service manual.",
+      "resumen": "An NVIDIA DGX B200 in 3D, piece by piece: the GPU tray with the HGX B200, the motherboard tray with its two CPUs and its 32 DIMMs, the network, the drives, the fans, and the six power supplies. Build it in the service manual's order and power it on all the way to nvidia-smi.",
+      "aria": "An NVIDIA DGX B200 10U server in its rack, opened up: at the top, the tray with the eight GPUs, their heatsinks, and the two NVSwitches; in the middle, the motherboard tray; at the bottom back, the six power supplies; at the front, the twenty fan modules and the drives.",
+      "cargando": "Opening the DGX…",
+      "toca": "Tap a part or a cable to see what it is. Rotate with ⟲ ⟳.",
+      "toca_mouse": "Click a part or a cable · drag to rotate · scroll to zoom · Shift or right-click to pan · double-click to reset",
+      "hud": {
+        "izq": "View",
+        "der": "Parts and cables",
+        "bajar": "See the full list ↓"
+      },
+      "vistas_titulo": "Views",
+      "vistas": {
+        "adentro": "Inside",
+        "frente": "Front",
+        "gpus": "The GPUs",
+        "madre": "Motherboard",
+        "red": "The network",
+        "atras": "Back",
+        "rack": "The rack"
+      },
+      "girar": {
+        "titulo": "Rotate and zoom",
+        "izq": "Rotate left",
+        "der": "Rotate right",
+        "mas": "Zoom in",
+        "menos": "Zoom out"
+      },
+      "controles": {
+        "titulo": "How to view it",
+        "tapas": "The covers",
+        "tapas_quitadas": "Off",
+        "tapas_puestas": "On",
+        "cables": "Cables and traces",
+        "cables_si": "Shown",
+        "cables_no": "Hidden",
+        "rieles": "The trays",
+        "rieles_dentro": "In",
+        "rieles_fuera": "Out the back",
+        "despiece": "Exploded view",
+        "despiece_ayuda": "Each part comes out the way it gets replaced: the fans, the drives, and the bezel toward the front; the power supplies and the trays out the back; what's inside each tray, straight up."
+      },
+      "grupos": {
+        "rack": "The rack",
+        "caja": "The chassis",
+        "gpus": "The GPUs",
+        "computo": "CPUs and memory",
+        "red": "Network and management",
+        "datos": "The drives and the front",
+        "aire": "Airflow",
+        "energia": "Power"
+      },
+      "lista_titulo": "Parts",
+      "cables_titulo": "Cables and traces",
+      "piezas": {
+        "rack": {
+          "nombre": "The rack",
+          "corto": "Rack",
+          "que": "The metal bookcase the server lives in: four posts with holes, all the same distance apart. A DGX isn't bolted in by its front alone: it's too heavy. It sits on a shelf.",
+          "dato": "NVIDIA's rack kit: {dgx_repisa}."
+        },
+        "repisa": {
+          "nombre": "The shelf (the rack kit)",
+          "corto": "Shelf",
+          "que": "Two steel angles that run from the front posts to the back ones. The DGX slides onto them and is bolted at the front at the end. It's like setting a refrigerator on a base before pushing it into its spot.",
+          "dato": "{dgx_repisa}. At the front it takes {dgx_tornillos_rack}.",
+          "ojo": "Fully loaded it weighs {pod_dgx_peso}: {dgx_ayuda_carga}."
+        },
+        "pdu_a": {
+          "nombre": "PDU A",
+          "corto": "PDU A",
+          "que": "A rack power strip, on one side: it takes power from one circuit and splits it into C19 outlets, the big ones. Power supplies PSU0, PSU1, and PSU2 plug in here.",
+          "dato": "A three-phase PDU like the ones in the row delivers {pod_rpdu_raritan_kw}.",
+          "ojo": "Each power supply has its own cord: {dgx_cordon}."
+        },
+        "pdu_b": {
+          "nombre": "PDU B",
+          "corto": "PDU B",
+          "que": "The other strip, on the other side, with its own circuit. PSU3, PSU4, and PSU5 plug in here. If circuit A goes down, the server keeps going on the three on B.",
+          "dato": "The power supplies are {pod_dgx_psu_redundancia}: five do the work and one is a spare."
+        },
+        "switch_adm": {
+          "nombre": "The management switch",
+          "corto": "Switch",
+          "que": "A small copper switch at the top of the rack. The management cables run to it: the BMC's and the system's. It doesn't carry the GPUs' work: that goes over the fiber.",
+          "dato": "{dgx_bmc_lan}."
+        },
+        "charola": {
+          "nombre": "The fiber tray",
+          "corto": "Tray",
+          "que": "The yellow channel up top. The fast network cables run along it to the data center's switches, as in “The Rack Row”.",
+          "dato": "Out of this server come the cables from its {pod_dgx_cx7} and the ones from the two BlueField-3 cards."
+        },
+        "chasis": {
+          "nombre": "The chassis (10U)",
+          "corto": "Chassis",
+          "que": "The steel box: ten rack units tall, almost half a meter. Inside it's split into floors: at the front, the fans and the drives; at the back, from top to bottom, the GPU tray, the motherboard tray, and the power supplies.",
+          "dato": "{dgx_b200_tam}. At the back: {dgx_atras}.",
+          "ojo": "It's very loud: {dgx_oidos}."
+        },
+        "midplane": {
+          "nombre": "The midplane",
+          "corto": "Midplane",
+          "que": "A board standing in the middle of the chassis, like a building wall with outlets on both sides: the trays plug into it from the back and the drives from the front. That way no tray has loose cables: push it in, and it's connected to everything.",
+          "dato": "{dgx_midplane}.",
+          "ojo": "The copper bars at the bottom, which carry power from the power supplies, and the openings for the air are approximate: NVIDIA doesn't publish a drawing of the inside."
+        },
+        "panel": {
+          "nombre": "The front buttons",
+          "corto": "Buttons",
+          "que": "On the right ear: the power button with its light, the ID button, and the fault light. From the aisle, without opening anything, they tell you what the server is doing.",
+          "dato": "The button: {dgx_led_power}. The fault light: {dgx_led_falla}.",
+          "ojo": "The ID button: {dgx_led_id}."
+        },
+        "bisel": {
+          "nombre": "The bezel",
+          "corto": "Bezel",
+          "que": "The gold grille that covers the fans. It lets the air through and protects your fingers.",
+          "dato": "{dgx_bisel}."
+        },
+        "bandeja_gpu": {
+          "nombre": "The GPU tray",
+          "corto": "GPU tray",
+          "que": "The top floor at the back: a steel tray that holds the HGX board with the eight GPUs. It plugs into the midplane, which gives it power, PCIe, and signals. At the back it has the grille where the hot air leaves.",
+          "dato": "{dgx_gpu_tray}.",
+          "ojo": "It isn't a part you replace yourself: {dgx_no_cru}."
+        },
+        "hgx": {
+          "nombre": "The HGX B200 board",
+          "corto": "HGX B200",
+          "que": "The big board where the eight GPUs and the two NVSwitches live. It's the same board NVIDIA sells to other brands: what changes from one server to another is the box around it. This [[hgx|HGX]] is the one “At Scale” opens up on the floor.",
+          "dato": "{hgx_b200}.",
+          "ojo": "The GPUs don't go into slots like a PC's: they're [[sxm|SXM]] modules, {dgx_gpu_forma}, bolted on top of the board."
+        },
+        "gpus": {
+          "nombre": "The 8 B200 GPUs",
+          "corto": "B200 GPUs",
+          "que": "The engines: each one is a flat module with its chip and its [[vram|HBM]] memory right next to the chip, under a metal lid. They sit in two rows of four; the air goes first through the front row and then through the back one.",
+          "dato": "{hgx_gpus}, {dgx_gpu_mem} each. Together: {pod_dgx_mem_gpu}, at {pod_dgx_hbm_bw}.",
+          "ojo": "Each one can draw {dgx_gpu_tdp}; by default it stays at {dgx_gpu_w_def}. Which GPU is which on the board is approximate."
+        },
+        "disipadores_gpu": {
+          "nombre": "The GPU heatsinks",
+          "corto": "Heatsinks",
+          "que": "Towers of aluminum fins on a copper base, one per GPU. The chip passes its heat to the copper, the copper to the fins, and the air from the fans carries it away. The fins run front to back so the air flows between them.",
+          "dato": "All told, the server moves {dgx_b200_aire}.",
+          "ojo": "Each one has to remove the heat of up to {dgx_gpu_tdp}: that's why they're almost as tall as the tray."
+        },
+        "nvswitch": {
+          "nombre": "The 2 NVSwitches",
+          "corto": "NVSwitch",
+          "que": "Two chips in the middle of the board that act as a crossroads: every GPU connects to both, and through them it talks to any other GPU at full speed. It's like a roundabout with room for every lane at once: nobody waits for anybody.",
+          "dato": "{pod_dgx_nvswitch} chips, each one {dgx_nvswitch_chip}. {dgx_nvlink_reparto}.",
+          "ojo": "{dgx_nvswitch_centro}."
+        },
+        "pcie_sw": {
+          "nombre": "The PCIe switches",
+          "corto": "PCIe switches",
+          "que": "Two chips on the motherboard that hand out the CPUs' [[pcie|PCIe]] lanes to the GPUs, the drives, and the network. A CPU doesn't have lanes for everything: the switch is like a power strip for lanes.",
+          "dato": "{dgx_pcie_sw}. Along the way there are retimers, {dgx_retimer}, which clean up the signal on the long runs.",
+          "ojo": "How many things hang off each switch isn't published: in the scene, where they go is approximate."
+        },
+        "bandeja_mb": {
+          "nombre": "The motherboard tray",
+          "corto": "Motherboard tray",
+          "que": "The middle floor at the back: a tray with the motherboard, the two CPUs, the memory, the network, and the cards in the slots. It slides out whole from the back, like a drawer.",
+          "dato": "{dgx_mb_palancas}.",
+          "ojo": "{dgx_mb_manijas}."
+        },
+        "cpus": {
+          "nombre": "The 2 CPUs",
+          "corto": "CPUs",
+          "que": "The usual processors: they run the operating system, read the data from the drives, and get the work ready for the GPUs. Each one is in charge of half the server: its four GPUs, its memory, and its network module.",
+          "dato": "{dgx_cpu}: {dgx_cpu_nucleos}; {dgx_cpu_tdp} each.",
+          "ojo": "{dgx_gpu_cpu}. The two CPUs talk to each other over {dgx_cpu_upi}."
+        },
+        "disipadores_cpu": {
+          "nombre": "The CPU heatsinks",
+          "corto": "CPU heatsinks",
+          "que": "Shorter than the GPUs' heatsinks: the CPUs give off much less heat and the tray is thin. No fan of their own: the fans at the front push the air.",
+          "dato": "Each CPU: {dgx_cpu_tdp}."
+        },
+        "dimms": {
+          "nombre": "The 32 DIMMs",
+          "corto": "DIMMs",
+          "que": "The system memory, in sticks standing up on both sides of each CPU. Each CPU has eight memory “lanes” (channels, A through H) and each channel holds two sticks. The more channels filled, the more data per second.",
+          "dato": "{dgx_ram}; {dgx_dimm_gb}. {dgx_dimm_ranuras}.",
+          "ojo": "The rule: {dgx_dimm_regla}. The map: {dgx_dimm_tapa}."
+        },
+        "deflectores": {
+          "nombre": "The air baffles",
+          "corto": "Baffles",
+          "que": "Plastic covers over the memory: they force the air to pass between the DIMMs instead of escaping over the top. Without them, the air takes the easy way and the memory heats up.",
+          "dato": "They come off to change a DIMM and go back on before the tray cover, which takes {dgx_mb_tapa}."
+        },
+        "tpm": {
+          "nombre": "The TPM",
+          "corto": "TPM",
+          "que": "A tiny chip that keeps encryption keys and checks that what boots is what should boot. It's like the server's safe.",
+          "dato": "{dgx_tpm}."
+        },
+        "bateria": {
+          "nombre": "The battery",
+          "corto": "Battery",
+          "que": "The motherboard's clock battery: it keeps the time and the BIOS settings while the server is unplugged.",
+          "dato": "{dgx_bateria}."
+        },
+        "modulos_red": {
+          "nombre": "The 2 network modules",
+          "corto": "Network modules",
+          "que": "Two trays with four [[infiniband|InfiniBand]] network cards each: one per GPU. They're each GPU's path to the GPUs in other servers. Inside, each card talks directly to its GPU over PCIe, without going through the CPU's memory.",
+          "dato": "{dgx_netmod}: {pod_dgx_cx7}, each at {pod_dgx_cx7_velocidad}. {dgx_netmod_cpu}.",
+          "ojo": "Each ConnectX-7 is part number {dgx_cx7_opn}."
+        },
+        "osfp": {
+          "nombre": "The OSFP board",
+          "corto": "OSFP",
+          "que": "The four cages at the back where the fast-network transceivers go in. Each cage carries two links: two GPUs leave through the same cable.",
+          "dato": "{pod_dgx_osfp}. {dgx_osfp_gpu}.",
+          "ojo": "{dgx_osfp_carrier}; the TPM sits underneath it."
+        },
+        "bf3": {
+          "nombre": "The 2 BlueField-3 cards",
+          "corto": "BlueField-3",
+          "que": "Two network cards with their own computer inside (Arm processors and memory). In the DGX they're for storage: the data and the models arrive through them from the data center's shared drives.",
+          "dato": "{pod_dgx_bf3}: {dgx_bf3_modelo}. Ports: {dgx_bf3_puertos}.",
+          "ojo": "{dgx_bf3_modo}."
+        },
+        "nic100": {
+          "nombre": "The 100 GbE card",
+          "corto": "100 GbE",
+          "que": "A two-port Ethernet card in the top-left slot: the system's “normal” network, for managing it from the office.",
+          "dato": "{pod_dgx_eth_host}. {dgx_ranuras}."
+        },
+        "bmc": {
+          "nombre": "The BMC",
+          "corto": "BMC",
+          "que": "A tiny computer inside the server, with its own network port, that stays on even when the server is off. From its web page you power the server on and off and see its temperatures and its screen, without going to the data center. It's the [[bmc|BMC]].",
+          "dato": "{pod_dgx_bmc}: {dgx_bmc_funciones}.",
+          "ojo": "It watches {dgx_bmc_sensores}."
+        },
+        "puertos": {
+          "nombre": "The rear ports",
+          "corto": "Ports",
+          "que": "The bottom row of the motherboard tray: what you use to manage the server and to check it on site.",
+          "dato": "{dgx_puertos_atras}.",
+          "ojo": "{dgx_codigo}. {dgx_vga}."
+        },
+        "m2": {
+          "nombre": "The 2 system M.2 drives",
+          "corto": "M.2",
+          "que": "Two drives the size of a stick of gum where the operating system lives, mirrored: both store the same thing, and if one fails, the other carries on.",
+          "dato": "{dgx_m2}, {dgx_m2_riser}.",
+          "ojo": "{dgx_m2_sola}; but without both, {dgx_m2_sin}."
+        },
+        "u2": {
+          "nombre": "The 8 U.2 drives",
+          "corto": "U.2",
+          "que": "The data drives, at the front, four on each side. Together they make one big, fast drive (RAID 0): a cache for the data and the models that get used often.",
+          "dato": "{dgx_u2}. {dgx_u2_midplane}.",
+          "ojo": "In RAID 0, if one fails the whole cache is lost: that's why it's a cache, not the only place the data lives. A U.2 from the manual: {dgx_u2_modelo}."
+        },
+        "consola": {
+          "nombre": "The front console",
+          "corto": "Console",
+          "que": "A small board at the bottom center with what you plug in if you go to the server in person: a monitor and a keyboard. It also measures how cold the incoming air is.",
+          "dato": "{dgx_consola}.",
+          "ojo": "{dgx_consola_tornillos}."
+        },
+        "ventiladores": {
+          "nombre": "The 20 fan modules",
+          "corto": "Fans",
+          "que": "The wall of fans at the front: they pull cold air from the aisle and push it through the whole server to the rear grille. Each module has two fans in a row, one behind the other, to push harder.",
+          "dato": "{dgx_ventiladores}; {dgx_ventilador_dos}. All together: {pod_dgx_cfm}.",
+          "ojo": "{dgx_ventilador_30s}. One that fails turns on {dgx_ventilador_led}."
+        },
+        "fuentes": {
+          "nombre": "The 6 power supplies",
+          "corto": "Power supplies",
+          "que": "They turn the current from the cord into what the boards use; they sit at the bottom back, in a row. They share the load among all of them: five are enough, and the sixth is a spare so one can fail.",
+          "dato": "{pod_dgx_psu_cantidad} of {pod_dgx_psu_kw}, {pod_dgx_psu_redundancia}. {dgx_psu_nombres}.",
+          "ojo": "{dgx_psu_leds}. One from the manual: {dgx_psu_modelo}."
+        }
+      },
+      "cables": {
+        "nvlink": {
+          "nombre": "The NVLink traces",
+          "corto": "NVLink",
+          "que": "They aren't cables: they're copper traces inside the HGX board, from each GPU to the two NVSwitches. Data goes from GPU to GPU along them without touching the CPU. It's what lets eight GPUs work as one with [[tensor-parallel|tensor parallelism]].",
+          "ojo": "{dgx_nvlink_enlaces} per GPU: {dgx_nvlink_reparto}. Per GPU: {nvlink_b200}, {dgx_nvlink_sentido} in each direction."
+        },
+        "pcie": {
+          "nombre": "The PCIe traces to the CPUs",
+          "corto": "PCIe",
+          "que": "Each CPU's path to its four GPUs: it leaves the CPU, goes through a PCIe switch, crosses the midplane, and reaches the GPU tray. This is how the CPU sends the GPU its data and its commands.",
+          "ojo": "{dgx_gpu_cpu}. Each GPU: {dgx_pcie_gen5}, much less than its NVLink ({nvlink_b200})."
+        },
+        "pcie_red": {
+          "nombre": "The traces from each GPU to its network card",
+          "corto": "GPU ↔ network",
+          "que": "Each GPU has its own ConnectX-7 card, connected over PCIe through the midplane. That way a GPU sends data to a GPU in another server without going through the CPU's memory.",
+          "ojo": "{dgx_topo_pxb}. Which port belongs to which GPU: {dgx_osfp_gpu}."
+        },
+        "densilink": {
+          "nombre": "The DensiLink cables",
+          "corto": "DensiLink",
+          "que": "Four flat cables inside the tray: they carry the signals from the ConnectX-7 cards in the network modules to the OSFP cages at the back.",
+          "ojo": "{dgx_densilink}."
+        },
+        "bf3_corriente": {
+          "nombre": "The BlueField-3 power",
+          "corto": "BF3 power",
+          "que": "Each BlueField-3 needs more than its slot gives it: it gets its own power cable from the motherboard.",
+          "ojo": "{dgx_bf3_cables}."
+        },
+        "ipex": {
+          "nombre": "The IPEX cables",
+          "corto": "IPEX",
+          "que": "Two tiny coaxial cables per BlueField-3, one white and one black, that go on before the card goes into its slot. The manual says how to attach them, not what they're for.",
+          "ojo": "They come off by lifting each connector's latch: if you pull on the cable, it breaks."
+        },
+        "corriente_a": {
+          "nombre": "The A cords (PSU0–2)",
+          "corto": "A cords",
+          "que": "Three thick locking cords, from power supplies PSU0, PSU1, and PSU2 to PDU A. Each one has three wires: two that carry the current, and the ground.",
+          "ojo": "{pod_dgx_psu_conector}, {pod_dgx_psu_voltaje} and {pod_dgx_psu_corriente} per power supply. {dgx_cordon}."
+        },
+        "corriente_b": {
+          "nombre": "The B cords (PSU3–5)",
+          "corto": "B cords",
+          "que": "The other three, from PSU3, PSU4, and PSU5 to PDU B. With half on each PDU, if a circuit goes down the server stays on.",
+          "ojo": "It stays on, but not the same: with three power supplies, each GPU drops to {pod_dgx_psu_pierde_2_3} and {dgx_psu_alerta}."
+        },
+        "red_osfp": {
+          "nombre": "The compute fiber",
+          "corto": "OSFP fiber",
+          "que": "Four fiber cables, one per OSFP cage, with two links each: the eight GPUs out to the row's switches, as in “The Rack Row”.",
+          "ojo": "Each link: {pod_dgx_cx7_velocidad}. {dgx_osfp_gpu}."
+        },
+        "red_bf3": {
+          "nombre": "The storage cables",
+          "corto": "Storage",
+          "que": "The ones from the two BlueField-3 cards: the data and the models arrive through them from the shared storage.",
+          "ojo": "{dgx_bf3_puertos}. In a SuperPOD, NVIDIA calls for {dgx_almacen_bw}."
+        },
+        "red_lan": {
+          "nombre": "The system network (10 GbE)",
+          "corto": "LAN 10 GbE",
+          "que": "An ordinary network cable (RJ45) to the management switch: for getting into the operating system from the office.",
+          "ojo": "{pod_dgx_eth_host}."
+        },
+        "red_bmc": {
+          "nombre": "The BMC network",
+          "corto": "BMC network",
+          "que": "Another RJ45 cable, to the BMC port. With it you power the server on and off and keep an eye on it from afar, even if the operating system won't boot.",
+          "ojo": "{dgx_bmc_lan}. Without it: {dgx_bmc_sin}."
+        }
+      },
+      "hilos": {
+        "fase": "line",
+        "neutro": "second line or neutral",
+        "tierra": "ground",
+        "dat": "data pair"
+      },
+      "energia": {
+        "titulo": "How much power it draws",
+        "resumen": "With everything maxed out: about **{suma_w} W**. Five power supplies give {pod_dgx_psu_util_kw}: it runs at {carga_pod_dgx_psu_util_kw}%, which is why it can lose one.",
+        "intro": "The sum of what each part draws with everything maxed out. The GPUs and the CPUs are official figures; the rest is what's left over to reach the system maximum NVIDIA publishes ({dgx_b200_w}).",
+        "cierre": "The math that matters is against five power supplies, not six: the sixth is there so one can fail without anyone noticing. With three or four, NVIDIA caps each GPU at {pod_dgx_psu_pierde_2_3}; with fewer than three, it won't boot.",
+        "pieza": "Part",
+        "watts": "Watts",
+        "suma": "Total at full load",
+        "notas": {
+          "estimado": "(the leftover)"
+        },
+        "filas": {
+          "gpus": "The 8 B200 GPUs, at their cap",
+          "cpus": "The 2 CPUs (TDP)",
+          "resto": "Everything else: NVSwitches, memory, network, drives, and fans"
+        }
+      },
+      "ficha": {
+        "ojo": "Heads-up:",
+        "conecta": "Its cables",
+        "hilos": "Its wires",
+        "calibre": "{awg} AWG",
+        "fuente": "Sources:",
+        "soltar": "Show everything again"
+      },
+      "real": {
+        "titulo": "The real part",
+        "titulo_cable": "The real cable",
+        "buscar": "See photos",
+        "ayuda": "Opens an image search for its exact name, in a new tab."
+      },
+      "frases": {
+        "inicio": "**Tap any part or cable**, or pick it from the list. Slide the trays out the back to see the motherboard, which sits under the GPUs, or explode it."
+      },
+      "completa": {
+        "titulo": "All the parts",
+        "intro": "Everything in a DGX B200 and its rack, with the source for every number (checked on 2026-12-05 against NVIDIA's user guide and service manual, Intel's spec sheet, and the HGX B200's). It's for learning, not a shopping recommendation.",
+        "pieza": "Part",
+        "que": "What it is",
+        "fuente": "Sources",
+        "cables_titulo": "All the cables and traces",
+        "cables_intro": "Every cable and every path on the boards, where it runs from and to, and what each wire carries when it's known. Where each part sits inside the chassis is approximate: NVIDIA doesn't publish internal dimensions.",
+        "cable": "Cable",
+        "de": "From",
+        "a": "To"
+      },
+      "avisos": {
+        "titulo": "What's approximate",
+        "intro": "The DGX is real and every number has its source. What NVIDIA doesn't publish was drawn with care, and it's listed here.",
+        "lista": [
+          "**Where each part sits inside.** The height, width, and depth are NVIDIA's ({dgx_b200_tam}); the place and size of each part come from the figures in the guide and the manual, which give no dimensions. The power bars at the bottom and the openings in the midplane are a sketch, not a blueprint.",
+          "**The order in “Build it”.** The service manual covers the customer-replaceable parts: {dgx_cru}. The GPU tray, the GPUs, the CPUs, and the network modules are put together by the factory or NVIDIA support ({dgx_no_cru}); here you assemble them so you can see them, and each step says so.",
+          "**A badly seated GPU.** It's one of the possible causes of Xid 79, not the only one: {dgx_xid79_causa}. Having it boot with the GPU visible and then drop out once it's working is one way to tell the story.",
+          "**A loose DIMM and one with a different part number.** The manual says how to find the DIMM that failed ({dgx_dimm_nvsm}) and asks for the same part in each channel ({dgx_dimm_regla}), but it doesn't describe the messages: the ones you see here are generic.",
+          "**nvidia-smi topo -m** comes from a real DGX B200, but from an Open MPI report, not from NVIDIA's guide: {dgx_nv18}.",
+          "**The rack, the PDUs, and the switch** are generic; the shelf is the one NVIDIA calls for."
+        ]
+      },
+      "sigue": {
+        "titulo": "What's next",
+        "texto": "This is the server that [“At Scale”](/simuladores/la-escala/) opens up on the floor and that [“The Rack Row”](/simuladores/fila-de-racks/) lines up eight at a time, with its rail network and its busways. If you want to see a rack server built from loose parts that you pick yourself, go back to [“The Rack Server”](/simuladores/servidor-de-rack/)."
+      },
+      "armado": {
+        "modo": {
+          "titulo": "What to do",
+          "recorrer": "Explore it",
+          "armar": "Build it"
+        },
+        "intro": "**Build it yourself**, piece by piece, in the service manual's order: the rack and the chassis, each tray on the bench at the back, the front parts, the power supplies, and the cables. You can trigger real failures and power it on from the BMC all the way to nvidia-smi.",
+        "paso_de": "Step %n of %total",
+        "toca_pieza": "or tap what's glowing in the scene",
+        "botones": {
+          "pieza": "Put it in",
+          "cable": "Connect it",
+          "atras": "← Back",
+          "todo": "Build the rest",
+          "reiniciar": "Take it apart",
+          "encender": "Power it on",
+          "otra_vez": "Power it on again",
+          "arreglar": "Fix it",
+          "seguir": "Keep building"
+        },
+        "saltar": "Leave it unplugged",
+        "medio": "Leave it unseated",
+        "hecho_sin": "**Left unplugged.** Keep building; when you power it on you'll see what happens.",
+        "hecho_medio": "**Left unseated.** It looks like it's in place, but it didn't go all the way down. Keep building and power it on.",
+        "falta_poco": "It's built, with its power cords and its network. Now for the best part: **power it on**.",
+        "lista_titulo": "The steps",
+        "opciones": {
+          "dimms": {
+            "32": "All 32, matching in each channel",
+            "mezcla": "One with a different part number"
+          },
+          "ventiladores": {
+            "19": "Only 19 (leave 3-3 out)",
+            "20": "All 20 modules"
+          },
+          "fuentes": {
+            "2": "Only 2",
+            "4": "Only 4",
+            "6": "All 6"
+          }
+        },
+        "intentos": {},
+        "encendido": {
+          "titulo": "When you power it on",
+          "pantalla": "The console (through the BMC)",
+          "codigo": "Code",
+          "aproximado": "approximate",
+          "como": "How it booted, step by step",
+          "codigo_alto": "",
+          "todo_bien": "**All good.** All eight GPUs online, linked by NVLink, each one with its full power cap; the health check comes back clean. When PDU A goes down it keeps working, with each GPU at {pod_dgx_psu_pierde_2_3} until the power comes back.",
+          "pantalla_ok": "$ sudo nvsm show health\nHealthy\n\n$ nvidia-smi -L\n%smi\n\n$ nvidia-smi topo -m\n%topo",
+          "fases": {
+            "sin_corriente": "Without power cords nothing happens: neither the power supplies nor the BMC get any power.",
+            "espera": "**The power cords are in:** %psus power supplies have power. With the server off, {dgx_espera}: the BMC boots on its own and the power button's light blinks once per second.",
+            "pocas": "**Only the BMC comes on.** With %psus power supplies it isn't enough: the system needs {dgx_psu_arranca}.",
+            "bmc": "**From the BMC's web page, “Power On”.** It's the same as Redfish with {dgx_redfish_on}: nobody has to go to the data center.",
+            "sin_bmc": "**Without the BMC cable there's no web page:** someone goes to the front and presses the button.",
+            "post": "**The POST:** the light blinks four times per second while the BIOS checks the memory (it counts %ram_gb GB), the CPUs, and every card. From here you get into the BIOS with {dgx_bios}.",
+            "sistema": "**DGX OS boots** from the M.2 drives. The power button's light stays solid.",
+            "health": "**The health check** (sudo nvsm show health): power supplies, fans, memory, drives, and GPUs.",
+            "smi": "**nvidia-smi** counts the GPUs: %gpus, each one with its power cap ({dgx_smi_gpu_w}).",
+            "topo": "**The topology:** every pair of GPUs shows NV%enlaces, its %enlaces NVLink links combined, through the NVSwitches.",
+            "carga": "**Full load:** all eight GPUs working, each one drawing up to %gpu_w W, and the fans maxed out.",
+            "xid79": "**A GPU falls off the bus** in the middle of the load: Xid 79. The driver can no longer reach it over PCIe, and the other GPUs lose their NVLink to it.",
+            "prueba": "**The power test:** with everything maxed out, PDU A goes down.",
+            "prueba_frena": "**It stays on.** It has %quedan power supplies left, the ones on B: the BMC raises an alert ({dgx_psu_ac_lost}) and each GPU drops to %gpu_w_prueba W until A comes back.",
+            "prueba_apaga": "**It shuts off.** PDU B only had %quedan power supplies: with fewer than {dgx_psu_arranca_v} there's no server."
+          },
+          "alto": {
+            "psu_pocas": {
+              "titulo": "It won't boot: not enough power supplies",
+              "texto": "With %psus power supplies only the BMC is alive. It takes {dgx_psu_arranca} to boot, and even then NVIDIA says not to run it with empty bays: {dgx_psu_hueco}. Put in all six.",
+              "pantalla": "BMC: ready · Host: won't power on (%psus power supplies with power)"
+            }
+          },
+          "avisos": {
+            "psu_cuatro": {
+              "titulo": "It booted with four power supplies",
+              "texto": "It works, but with four the BMC raises an alert and each GPU is capped at {pod_dgx_psu_pierde_2_3}: it runs slower. And there's no spare: {dgx_psu_hueco}.",
+              "pantalla": "⚠ BMC: PSU4, PSU5 missing · cap per GPU %gpu_w W"
+            },
+            "prueba_apaga": {
+              "titulo": "And when PDU A went down, it shut off",
+              "texto": "With four power supplies, three go to A and one to B. When A goes down it's left with one: NVIDIA's table says it already shuts off with two ({pod_dgx_psu_pierde_4}). With all six, three per side, it would have stayed on.",
+              "pantalla": "⚠ PDU A without power → host off"
+            },
+            "dimm_flojo": {
+              "titulo": "A DIMM didn't click into place",
+              "texto": "The POST counted %ram_gb GB instead of all of it: that DIMM isn't making contact and its channel is left limping. The health check names it ({dgx_dimm_nvsm}). You have to pull out the tray and push it in until the levers close: {dgx_dimm_click}.",
+              "pantalla": "⚠ nvsm: DIMM CPU0 B1 · memory %ram_gb GB (approximate)"
+            },
+            "dimm_mezcla": {
+              "titulo": "It booted, but one channel has two different DIMMs",
+              "texto": "Everything works and nobody sees an error, but NVIDIA asks for {dgx_dimm_regla}. From one channel to the next it's fine: {dgx_dimm_otros}. Ask NVIDIA for the same part number.",
+              "pantalla": "nvsm show memory: CPU0 channel B with two part numbers"
+            },
+            "gpu_medio": {
+              "titulo": "An unseated GPU: Xid 79",
+              "texto": "The module didn't go all the way down: the PCIe link makes poor contact and, once it's working, the driver loses it. That's Xid 79: {xid79}. The cause: {dgx_xid79_causa}. Once it's gone, {dgx_fm_p2p}: the job that was using it crashes. The GPU tray is a job for NVIDIA support.",
+              "pantalla": "$ dmesg\n{dgx_xid79_log_v}\n$ nvidia-smi\n{dgx_smi_handle_v}"
+            },
+            "ventilador": {
+              "titulo": "It booted with a gap in the fan wall",
+              "texto": "Module 3-3 is missing. The air escapes through the gap instead of going through the GPUs, and the health check flags it ({dgx_ventilador_nvsm}). {dgx_ventilador_30s}.",
+              "pantalla": "⚠ nvsm show fans: module 3-3 missing"
+            },
+            "sin_bmc": {
+              "titulo": "It booted, but nobody can see it from afar",
+              "texto": "Without the BMC network there's no web page and no Redfish: someone had to go to the front to power it on, and nobody will see a power supply or a fan that fails. {dgx_bmc_lan}.",
+              "pantalla": "⚠ BMC has no network"
+            }
+          }
+        },
+        "sinjs": {
+          "titulo": "How it goes together, step by step",
+          "intro": "The build order according to NVIDIA's service manual. With JavaScript, up top in “Build it”, you do it yourself in 3D, with failures you can trigger, and power it on."
+        },
+        "pasos": {
+          "repisa": {
+            "titulo": "The shelf into the rack",
+            "que": "First the place: two steel angles bolted to the front and back posts. The DGX doesn't hang from its ears like a small server: it sits on the shelf."
+          },
+          "chasis": {
+            "titulo": "The chassis onto its shelf",
+            "que": "The 10U box slides along the shelf until its ears touch the posts, and it's bolted at the front. It comes with the midplane inside: the wall everything will plug into.",
+            "ojo": "Fully loaded it weighs {pod_dgx_peso}: {dgx_ayuda_carga}."
+          },
+          "hgx": {
+            "titulo": "The HGX board into its tray",
+            "que": "On the bench at the back, the HGX B200 board is bolted to the GPU tray. It already comes with its two NVSwitches and the NVLink traces.",
+            "ojo": "This is done by the factory or NVIDIA support: {dgx_no_cru}."
+          },
+          "gpus": {
+            "titulo": "The 8 B200s onto the board",
+            "que": "Each GPU is a flat module that comes straight down onto its connector on the board, like a stamp onto its spot, and gets screwed down. It has to sit evenly: if one side stays up, it makes poor contact.",
+            "ojo": "You can leave one unseated and see what happens when you power it on."
+          },
+          "disipadores_gpu": {
+            "titulo": "The GPU heatsinks",
+            "que": "A tower of fins on each GPU, with its thermal paste, tightened evenly. The fins run front to back so the air flows between them."
+          },
+          "bandeja_gpu": {
+            "titulo": "The GPU tray, from the back",
+            "que": "The assembled tray goes in from the back, on the top floor, until its connectors go into the midplane. With that it's connected to power, PCIe, and signals, without a single cable."
+          },
+          "cpus": {
+            "titulo": "The 2 CPUs into their sockets",
+            "que": "Now the other tray, on the bench. Each CPU comes down into its socket with its marked corner lined up, without touching the contacts. CPU0 on one side and CPU1 on the other.",
+            "ojo": "It isn't a customer part either: the CPUs aren't on the manual's list."
+          },
+          "disipadores_cpu": {
+            "titulo": "The CPU heatsinks",
+            "que": "With their thermal paste, tightened evenly. They're short: the tray is thin and the fans at the front push the air."
+          },
+          "dimms": {
+            "titulo": "The 32 DIMMs",
+            "que": "Sixteen per CPU: eight channels (A to H) with two sticks each. Each stick goes in straight and is pushed until the levers close on their own with a click.",
+            "ojo": "The manual's rule: {dgx_dimm_regla}."
+          },
+          "modulos_red": {
+            "titulo": "The 2 network modules",
+            "que": "The two trays with four ConnectX-7 cards each, behind the CPUs: module 0 on CPU0's side and module 1 on CPU1's side.",
+            "ojo": "They come from the factory: the manual has no procedure for them."
+          },
+          "densilink": {
+            "titulo": "The 4 DensiLink cables",
+            "que": "Two flat cables run from each module to the OSFP board at the back. Each cable carries two links: two GPUs."
+          },
+          "tpm": {
+            "titulo": "The TPM",
+            "que": "The key chip goes on the motherboard, in the spot the OSFP board covers later: that's why it goes in first."
+          },
+          "osfp": {
+            "titulo": "The OSFP board",
+            "que": "The board with the four cages goes in the center at the back, with the cages poking out through the openings in the tray. The DensiLinks rest on top of it."
+          },
+          "bateria": {
+            "titulo": "The battery",
+            "que": "A CR2032 with the positive side up, on the left side, where the cards in slots 1 and 3 will sit later."
+          },
+          "bf3": {
+            "titulo": "The 2 BlueField-3 cards",
+            "que": "They go in the bottom slots of the two risers: 1 and 2. Before they go in, their cables get attached.",
+            "ojo": "{dgx_ranuras}."
+          },
+          "bf3_corriente": {
+            "titulo": "The BlueField-3 power",
+            "que": "A power cable from the motherboard to each BlueField-3.",
+            "ojo": "{dgx_bf3_cables}."
+          },
+          "ipex": {
+            "titulo": "The IPEX cables",
+            "que": "Two per card, white and black: line them up, press them in, and close each one's latch."
+          },
+          "nic100": {
+            "titulo": "The 100 GbE card",
+            "que": "In slot 3, top left. Turn the card latch, slide the card in, and tighten the black screw."
+          },
+          "m2": {
+            "titulo": "The riser with the 2 M.2 drives",
+            "que": "The two M.2 drives go into their riser at an angle, come down to their standoff, and get screwed in. The riser goes into slot 4, top right.",
+            "ojo": "Without both M.2 drives, {dgx_m2_sin}: that's why there are two, mirrored."
+          },
+          "deflectores": {
+            "titulo": "The air baffles",
+            "que": "The plastic covers over the memory: without them, the air escapes over the top instead of passing between the DIMMs."
+          },
+          "tapa_mb": {
+            "titulo": "The tray cover",
+            "que": "Line up its marks, push it toward the ports, and lower it. Tighten its four screws: two on each side.",
+            "ojo": "The DIMM map is printed on the underside of the cover."
+          },
+          "bandeja_mb": {
+            "titulo": "The tray, from the back",
+            "que": "With the levers open, the tray goes in from the back, on the middle floor, until the levers catch on the sides. Closing them pushes its connectors into the midplane. Tighten the green screws.",
+            "ojo": "{dgx_mb_manijas}."
+          },
+          "u2": {
+            "titulo": "The 8 U.2 drives",
+            "que": "At the front, four on each side. Each one goes in with its lever open until its connector catches in the midplane, and the lever closes flush."
+          },
+          "consola": {
+            "titulo": "The front console",
+            "que": "The small board with the USB and VGA ports, at the bottom center, with its two screws."
+          },
+          "ventiladores": {
+            "titulo": "The 20 fan modules",
+            "que": "Each module goes into its slot until it latches: it connects by itself, with no cables. Four rows of five.",
+            "ojo": "You can leave one out and see what the server reports."
+          },
+          "bisel": {
+            "titulo": "The bezel",
+            "que": "The gold grille: line up its pins and the magnets hold it in place."
+          },
+          "fuentes": {
+            "titulo": "The power supplies",
+            "que": "At the bottom back, in a row: PSU0 to PSU5. Each one goes in until its green tab latches. All from the same manufacturer.",
+            "ojo": "You can put in fewer and see what NVIDIA's table does."
+          },
+          "corriente_a": {
+            "titulo": "The A cords",
+            "que": "From PSU0, PSU1, and PSU2 to PDU A. Each cord goes in and you turn its ring to the locked padlock: that way vibration can't shake it loose."
+          },
+          "corriente_b": {
+            "titulo": "The B cords",
+            "que": "From PSU3, PSU4, and PSU5 to PDU B, a different circuit. Three and three: if one goes down, the server keeps running."
+          },
+          "red_osfp": {
+            "titulo": "The compute fiber",
+            "que": "A transceiver in each OSFP cage and its fiber up to the tray: the eight GPUs out to the row's network."
+          },
+          "red_bf3": {
+            "titulo": "The storage cables",
+            "que": "The ones from the two BlueField-3 cards, to the storage network."
+          },
+          "red_lan": {
+            "titulo": "The system network",
+            "que": "The 10 GbE RJ45, to the management switch."
+          },
+          "red_bmc": {
+            "titulo": "The BMC network",
+            "que": "The last cable and the one people forget most: the BMC's RJ45 to the management switch. With it you power the server on from afar."
+          }
+        }
+      }
+    },
     "fila-de-racks": {
       "titulo": "The Rack Row",
-      "eyebrow": "Simulator 13 · An AI pod in a data center",
+      "eyebrow": "Simulator 14 · An AI pod in a data center",
       "linea": "{pod_n} DGX B200 servers ({pod_gpus} GPUs) in a row of cabinets, with their rail network, power from two sides and their hot aisle. Explore it, build it and put it to work.",
       "resumen": "A real AI pod, like the ones in the news but small: {pod_n} DGX B200 servers in a row of five cabinets in a data center, with a rail network (GPU n of every server goes to the same switch), two busways, three-phase PDUs and hot-aisle containment. You explore it cable by cable, build it in the real order with failures you can trigger, and put it to serving and training to see what each failure takes down.",
       "aria": "A row of five cabinets in 3D on a raised floor: four with {pod_por} DGX B200 servers each and a network cabinet in the middle, with the yellow rail fiber overhead, two busways and the hot-aisle containment at the back.",
@@ -6311,7 +7006,7 @@
       },
       "sigue": {
         "titulo": "What's next",
-        "texto": "This row is the next step after [“At Scale”](/simuladores/la-escala/): there, a single HGX no longer fit in the law firm's IT room; here is the place where it does fit. The small room, with its AC and its UPS, is in [“The IT Room”](/simuladores/el-cuarto/), and a single rack server, part by part, is in [“The Rack Server”](/simuladores/servidor-de-rack/)."
+        "texto": "This row is the next step after [“At Scale”](/simuladores/la-escala/): there, a single HGX no longer fit in the law firm's IT room; here is the place where it does fit. Each DGX in this row, opened piece by piece, is in [“The DGX Inside”](/simuladores/dgx-por-dentro/). The small room, with its AC and its UPS, is in [“The IT Room”](/simuladores/el-cuarto/), and a single rack server, part by part, is in [“The Rack Server”](/simuladores/servidor-de-rack/)."
       },
       "correr": {
         "modo": {
@@ -6347,9 +7042,9 @@
         "ayuda_vel": "Slow motion lets you watch the prompt being read and the answer being written.",
         "vels": {
           "0": "Pause",
-          "0.1": "Slow motion",
           "1": "×1",
-          "10": "×10"
+          "10": "×10",
+          "0.1": "Slow motion"
         },
         "l_lenta": "How slow",
         "l_falla": "Take something down",

@@ -906,6 +906,26 @@ Simulador 13, pedido por el usuario el 2026-12-04 («metele otro tipo de servido
 
 **Pendiente / ideas:** que el motor de servir vaya más lento en las réplicas topadas por una PDU caída (hoy solo lo dice el texto); un SU completo de 32 (16 gabinetes); la prueba de NCCL con valores medidos si se publican para B200.
 
+### El DGX por dentro: lo que quedó (2026-12-05)
+
+Simulador 13, pedido por el usuario el 2026-12-05 («ármalo por dentro como los demás… pieza por pieza super detallado»; luego «Dale full que quede super detallado»). En `/simuladores/dgx-por-dentro/` («The DGX Inside» en `/en/`), entre «La escala» y «La fila de racks» en la galería; la fila pasó a ser el 14. Enlazado desde «La escala», «La fila de racks» y «El servidor de rack».
+
+**Qué es:** el NVIDIA DGX B200 de 10U en su rack (repisa fija, PDU A y B, switch de administración y charola), abierto: la bandeja de GPUs (la HGX B200 con 8 B200 SXM6 en dos filas, sus disipadores y los 2 NVSwitch en medio), la bandeja de la tarjeta madre (2 Xeon Platinum 8570, 32 DIMMs en 8 canales por CPU, los deflectores, los 2 switches PCIe PEX89072, los 2 módulos de red con 4 ConnectX-7 cada uno y sus 4 DensiLink a la placa de los OSFP, el TPM, la pila, las 2 BlueField-3 con su corriente y sus IPEX, la tarjeta de 100 GbE, el riser de las M.2, el BMC y los puertos), el midplane, los 8 U.2, la consola, los 20 módulos de ventilador (dos ventiladores en fila), el bisel y las 6 fuentes PSU0–5 con sus cordones C19 (tres a cada PDU). Las pistas NVLink (9 enlaces de cada GPU a cada NVSwitch), PCIe (de cada CPU a sus cuatro GPUs) y de cada GPU a su ConnectX-7 se dibujan sobre las placas.
+
+**Las partes:**
+- **Recorrerlo:** 34 piezas, 12 cables y pistas, 7 vistas, despiece, tapas y «Las bandejas» (salen por atrás: la tarjeta madre va debajo de las GPUs). ≈ 210 llamadas de dibujo.
+- **Ármalo:** 33 pasos en el orden del manual de servicio, con las bandejas armadas en una mesa detrás del rack. Fallas con fuente: 4 o 2 fuentes (la tabla «System Effects of Disconnecting AC Power Cables»), un DIMM flojo o de otro número de parte (la regla del canal), una GPU sin asentar (Xid 79 ya trabajando), un módulo de ventilador fuera y sin el cable del BMC. Encendido: espera (luz a 1 Hz), BMC o botón, POST (4 Hz, los GB que cuenta), DGX OS, `nvsm show health`, `nvidia-smi -L` y `topo -m` (NV18), la carga y la prueba de quitar la PDU A (con 3 fuentes, 800 W por GPU; con 4 puestas, se apaga).
+- **Hazlo trabajar:** parte B, pendiente en esta misma sesión (ver la nota de la sesión).
+
+**Decisiones (el usuario no estaba):**
+1. **Lo que no es del cliente también se arma** (la bandeja de GPUs, las GPUs, los CPUs, los módulos de red), para verlo; cada paso dice que lo hace la fábrica o soporte de NVIDIA.
+2. **Las bandejas salen por atrás.** La de la tarjeta madre, según el manual; la de GPUs no tiene procedimiento público (se dice).
+3. **La GPU sin asentar arranca y se cae trabajando:** es una de las causas posibles del Xid 79 (falla del enlace PCIe), no la única; se dice.
+4. **NV18** sale de una salida real de un DGX B200 en un reporte de Open MPI, no de la guía de NVIDIA (que no trae una).
+5. **Lo demás del presupuesto de energía** (NVSwitch, RAM, red, discos y ventiladores) es la cuenta del máximo del sistema menos las GPUs a su tope y los CPUs a su TDP.
+
+**Datos:** 115 hechos nuevos en `content/equipos/dgx.json` (revisados el 2026-12-05 por tres subagentes que leyeron cada página) y 36 tomados con `hechos_de` de «La escala» y de la fila. Código: `site/dgx.js`, `encenderDgx` en `site/armado.js`, `numDgx` en `tools/build.mjs`, pruebas en `prueba.mjs` y `check.mjs --solo dgx`.
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.

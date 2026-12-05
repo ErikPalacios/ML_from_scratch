@@ -336,3 +336,25 @@ console.log('[ilustraciones] listas en content/ilustraciones/');
   c.caja(-13, 18, -5, 24, 0.6, 0.8, 'il-a');
   writeFileSync(join(OUT, 'fila-de-racks.svg'), c.svg('Cinco gabinetes unidos en fila sobre un piso falso, con la fibra de colores por arriba hacia el gabinete de red del centro y dos busways'));
 }
+
+// ---------------------------------------------------------------- El DGX B200 por dentro: el chasis de 10U abierto, la bandeja de GPUs afuera
+{
+  const c = lienzo(150, 30);
+  c.tapa(-10, 0, -6, 28, 16, 'il-piso');
+  // el chasis abierto, con la bandeja de la tarjeta madre abajo y las fuentes atrás
+  c.caja(-4, 0, -2, 10, 7, 8, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(-3.6, 0.4, 6.01, 9.2, 2.2, 'il-s2');
+  for (let k = 0; k < 8; k++) c.caraZ(-3.4 + k * 1.1, 0.6, 6.02, 0.8, 1.8, 'il-s1');                 // las bahías U.2 del frente
+  for (let k = 0; k < 6; k++) c.punto(-3.2 + k * 1.7, 4.6, 6.02, 4, 'il-ventila');                    // los ventiladores del frente
+  // la bandeja de GPUs, sacada hacia el frente: las ocho B200 con sus disipadores y los dos NVSwitch
+  c.caja(-2, 0, 8, 9, 0.6, 7, 'il-s2', { tapa: 'il-n2' });
+  for (let k = 0; k < 8; k++) c.caja(-1.6 + (k % 4) * 2.1, 0.6, 8.6 + Math.floor(k / 4) * 3.6, 1.7, 1.6, 2.6, 'il-g', { tapa: 'il-a' });
+  c.caja(2.6, 0.6, 11.7, 0.9, 0.5, 0.8, 'il-o'); c.caja(3.8, 0.6, 11.7, 0.9, 0.5, 0.8, 'il-o');
+  // NVLink de las GPUs a los NVSwitch
+  for (let k = 0; k < 4; k++) cable(c, [[-0.8 + k * 2.1, 2.3, 10.4], [3.6, 1.4, 12.1]], 'il-cable il-cable--a');
+  // la memoria y los dos CPUs, arriba del chasis
+  c.caja(-3, 7, -1, 3.4, 0.4, 3, 'il-s1');
+  for (let k = 0; k < 6; k++) c.caja(-2.8 + k * 0.55, 7.4, -0.6, 0.2, 0.9, 2.2, 'il-y');
+  c.caja(1.2, 7, -1, 2.2, 0.8, 2.2, 'il-o');
+  writeFileSync(join(OUT, 'dgx-por-dentro.svg'), c.svg('Un servidor DGX B200 abierto, con la bandeja de las ocho GPUs sacada al frente y sus dos NVSwitch, los ventiladores, las bahías de discos y la memoria'));
+}

@@ -1527,7 +1527,11 @@ function paginaEquipo(sim) {
       carga_mitad_baja: int((100 * sumaW) / (2 * n.fuente_w_baja)), adaptador_w: `${int(2 * watts('pcie_8p_w'))} W` });
     return n;
   };
-  const num = A && sim.equipo === 'rack' ? numRack() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila') ? {} : A ? (() => {
+  // el DGX B200: los topes de cada GPU según cuántas fuentes tienen luz (la tabla de NVIDIA), cuántos DIMMs y ventiladores
+  const numDgx = () => ({ gpus: watts('hgx_gpus'), gpu_w: watts('pod_dgx_psu_pierde_1'), gpu_w_baja: watts('pod_dgx_psu_pierde_2_3'), psus: watts('pod_dgx_psu_cantidad'),
+    psu_min: watts('dgx_psu_arranca'), apaga: watts('pod_psu_apaga'), dimm_gb: watts('dgx_dimm_gb'), dimms: Math.round((watts('dgx_ram') * 1024) / watts('dgx_dimm_gb')),
+    ventiladores: watts('dgx_ventiladores'), enlaces: watts('dgx_nvlink_enlaces') });
+  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'dgx' ? numDgx() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila') ? {} : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -1686,7 +1690,7 @@ ${t.avisos ? `<section class="seccion" aria-labelledby="av-t">
 </article>
 ${pie(inline)}
 ${globos(usados)}`;
-  if (errores.length) return { html: '', V };
+  if (errores.length && !BORRADOR) return { html: '', V };
   // «Ármala»: los pasos, los números y sus textos ya con sus marcadores y fuentes
   const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
   const armado = A ? { pasos: A.pasos, intentos: A.intentos || {}, fallas: A.fallas || {}, num, motor: A.motor || null, post: (A.post || []).map((id) => ({ id, codigo: H[id].valor })),

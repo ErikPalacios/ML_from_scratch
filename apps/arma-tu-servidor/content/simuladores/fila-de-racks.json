@@ -1,7 +1,7 @@
 {
-  "nota": "Simulador 13, gratis: «La fila de racks», un pod de 8 DGX B200 (64 GPUs) en una fila de cinco gabinetes de un centro de datos (content/equipos/fila.json): para recorrer pieza por pieza y cable por cable, armarlo («Ármala») y hacerlo trabajar («Hazla trabajar»: servir con el motor de turnos de siempre, entrenar y la luz y el calor). La sección «pod» solo nombra hechos (del equipo, de los que toma con hechos_de y de la herramienta de sizing); tools/datos.mjs (datosFila) los vuelve números de motor/fila.mjs y de motor/servidor.mjs. Los textos, en content/textos/<idioma>.json bajo simuladores.fila-de-racks.",
+  "nota": "Simulador 14, gratis: «La fila de racks», un pod de 8 DGX B200 (64 GPUs) en una fila de cinco gabinetes de un centro de datos (content/equipos/fila.json): para recorrer pieza por pieza y cable por cable, armarlo («Ármala») y hacerlo trabajar («Hazla trabajar»: servir con el motor de turnos de siempre, entrenar y la luz y el calor). La sección «pod» solo nombra hechos (del equipo, de los que toma con hechos_de y de la herramienta de sizing); tools/datos.mjs (datosFila) los vuelve números de motor/fila.mjs y de motor/servidor.mjs. Los textos, en content/textos/<idioma>.json bajo simuladores.fila-de-racks.",
   "id": "fila-de-racks",
-  "num": 13,
+  "num": 14,
   "revisado": "2026-12-04",
   "gratis": true,
   "tipo": "equipo",
