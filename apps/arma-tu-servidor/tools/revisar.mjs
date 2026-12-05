@@ -45,7 +45,10 @@ export function revisarHechos({ equipos, simuladores, casos }) {
 }
 
 const UNIDAD = String.raw`(?:%|°C|kW|W|kVA|VA|A|V|Hz|GB\/s|GB|MB|TB|GiB|tokens?\/s|tok\/s|tokens|s|ms|min|h|horas|minutos|segundos|toneladas|mm|cm|kg|TFLOPS|TOPS|conversaciones|preguntas|personas|usuarios)`;
-const CANTIDAD = new RegExp(String.raw`US\$\s?\d[\d,.]*|(?<![\w.,])\d[\d,.]*(?:\s?[–-]\s?\d[\d,.]*)?\s?${UNIDAD}(?![\wáéíóúñ])`, 'g');
+// (el inglés, fase 8B: las mismas unidades y sus palabras en inglés)
+const UNIDAD_EN = String.raw`(?:%|°C|°F|kW|W|kVA|VA|A|V|Hz|GB\/s|GB|MB|TB|GiB|tokens?\/s|tok\/s|tokens|s|ms|min|h|hours?|hrs?|minutes?|seconds?|tons?|mm|cm|kg|lb|inch(?:es)?|feet|TFLOPS|TOPS|conversations?|questions?|requests?|people|users?|amps?|volts?|watts?)`;
+const cantidad = (u) => new RegExp(String.raw`US\$\s?\d[\d,.]*|\$\s?\d[\d,.]*|(?<![\w.,])\d[\d,.]*(?:\s?[–-]\s?\d[\d,.]*)?\s?${u}(?![\wáéíóúñ])`, 'g');
+const CANTIDAD = { es: cantidad(UNIDAD), en: cantidad(UNIDAD_EN) };
 
 // Nombres, no datos: el texto exacto que se permite y por qué.
 export const ETIQUETAS = {
@@ -66,15 +69,32 @@ export const ETIQUETAS = {
 
 // Llaves que no son afirmaciones de la app: la respuesta que «escribe» el modelo en la pantalla es un ejemplo inventado
 // (el contrato, la cláusula, el 3 % de la pena), y los nombres de los breakers son su modelo (QO115 = 15 A).
+// Las del inglés: las mismas (los nombres de México no cambian: 127 y 220 V siguen siendo el nombre de cada
+// instalación allá) y las de EE. UU., que también son nombres: la instalación de contactos comunes (120 V), la de dos
+// fases de oficina (208 V, trifásica) o de casa (240 V, fase partida), y la regla escrita como en inglés («80% rule»).
+export const ETIQUETAS_EN = {
+  ...ETIQUETAS,
+  '80%': 'el nombre de la «80% rule», escrita sin espacio como en inglés (la cifra de la regla está en sus hechos)',
+  '120 V': 'el nombre de la instalación de contactos comunes en EE. UU. (NEMA 5-15/5-20)',
+  '208 V': 'el nombre de la instalación de dos fases de un edificio de oficinas en EE. UU. (de un servicio trifásico)',
+  '240 V': 'el nombre de la instalación de dos fases de una casa en EE. UU. (fase partida)',
+  '208–240 V': 'el nombre del rango de las instalaciones de dos fases en EE. UU.',
+  '120/240 V': 'el nombre del servicio de fase partida de una casa en EE. UU.',
+  '120/208 V': 'el nombre del servicio trifásico de un edificio de oficinas en EE. UU.',
+  '12 V': ETIQUETAS['12 V'],
+  '5V': 'el nombre del riel de 5 V en la etiqueta de un cable',
+  '3.3V': 'el nombre del riel de 3.3 V en la etiqueta de un cable',
+};
+
 export const LLAVES_EXENTAS = [/\.pantalla\.respuesta/, /\.curva\.nombres\./];
 
-export function numerosAMano(textos, etiquetas = ETIQUETAS) {
+export function numerosAMano(textos, etiquetas = ETIQUETAS, idioma = 'es') {
   const errores = [];
   (function walk(o, p) {
     if (typeof o === 'string') {
       if (LLAVES_EXENTAS.some((r) => r.test(p))) return;
       const s = o.replace(/\{[a-z0-9_]+\}/g, '⟨⟩').replace(/`[^`]*`/g, '').replace(/\]\([^)]*\)/g, ']').replace(/\\\([^]*?\\\)/g, '');
-      for (const m of s.match(CANTIDAD) || []) if (!(m.trim() in etiquetas)) errores.push(`textos ${p}: número escrito a mano «${m.trim()}» (va en un {marcador} con su fuente)`);
+      for (const m of s.match(CANTIDAD[idioma]) || []) if (!(m.trim() in etiquetas)) errores.push(`textos ${p}: número escrito a mano «${m.trim()}» (va en un {marcador} con su fuente)`);
     } else if (Array.isArray(o)) o.forEach((x, i) => walk(x, `${p}[${i}]`));
     else if (o && typeof o === 'object') for (const k in o) walk(o[k], p ? `${p}.${k}` : k);
   })(textos, '');

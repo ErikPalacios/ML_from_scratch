@@ -215,7 +215,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 2. **Contador:** los ingresos se declaran ante el SAT (por ejemplo, RESICO o actividad empresarial), y conviene saber si hay que facturar.
 3. **Aviso de privacidad y términos** (LFPDPPP): Claude escribe el borrador; lo revisa el contador o un abogado.
 4. **Vercel Pro** (≈ US$20 al mes **[por verificar]**): el plan Hobby es solo para uso no comercial.
-5. **La marca:** una empresa estadounidense de cobranza tiene registrada TRUEML en EE. UU. Vender software con ese nombre, y más en inglés, sube el riesgo. Por eso el producto se llama «Arma tu servidor» y TrueML aparece como el sello educativo. Antes de vender en inglés, conviene una opinión de un abogado de marcas.
+5. **La marca:** una empresa estadounidense de cobranza tiene registrada TRUEML en EE. UU. Vender software con ese nombre, y más en inglés, sube el riesgo. Por eso el producto se llama «Arma tu servidor» y TrueML aparece como el sello educativo. Antes de vender en inglés, conviene una opinión de un abogado de marcas. *En la fase 8B (2026-12-04):* el inglés salió como páginas educativas, sin precios del producto ni compras, con el producto como «Build Your Server» y TrueML como sello.
 
 **Nota:** `docs/plan-lanzamiento.md` puso condiciones para empezar a cobrar (500 visitantes semanales y 20 personas pidiendo algo de pago). Aquí el cobro va desde el diseño, pero las visitas de los simuladores gratis de las fases 1–4 sirven para revisar esas condiciones antes de prenderlo.
 
@@ -234,7 +234,7 @@ Claude no puede abrir cuentas ni firmar nada por el usuario. Esto es lo que hace
 | 5 | Cuentas y cobro (sección 6): Google, la función, el webhook, códigos para el curso, aviso de privacidad y términos | **Lanzamiento de pago** del primer corte, con una compra de prueba de punta a punta |
 | 6 ✓ | Tu compu y el resto de la memoria unificada (Mac, DGX Spark; la Jetson ya va en la 1c), junto con la sesión de medición en la RTX 2060 del usuario | **Hecha y publicada el 2026-12-03** como los simuladores 2 y 3, con mediciones publicadas de llama.cpp (ver «Tu compu y la memoria unificada: lo que quedó»). La medición en la RTX 2060 del usuario queda pendiente: el hueco y los comandos ya están |
 | 7 ✓ | La workstation y la visita a la escala | La escalera completa. **Hecha y publicada el 2026-12-03** como los simuladores 6 y 12 (ver «La workstation y la escala: lo que quedó») |
-| 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda. **8A, la revisión final de hechos, hecha y publicada el 2026-12-03** (ver «Revisión final de hechos: lo que quedó»); falta 8B, el inglés |
+| 8 | Inglés y revisión final de hechos | Todo en vivo en los dos idiomas; después, el prototipo de la Ronda. **8A, la revisión final de hechos, hecha y publicada el 2026-12-03** (ver «Revisión final de hechos: lo que quedó»); **8B, el inglés, hecha y publicada el 2026-12-04** en `/en/` (ver «El inglés: lo que quedó») |
 
 Los bloques `:::banco` entran en las lecciones al cerrar cada escalón.
 
@@ -860,6 +860,24 @@ Además:
 - `site/armado.js`: `%w_pico` no se llena cuando corta una fuente sola. El texto ya no lo usa.
 - Notas internas y comentarios del motor con la numeración vieja de los simuladores.
 - `gpus.json` en Sensei: la revisión de precios de arriba.
+
+### El inglés: lo que quedó (2026-12-04)
+
+Fase 8B, la última de la escalera. Toda la app está en inglés en `/en/…` (18 páginas más). Las rutas en español no cambiaron. El detalle está en el README de la app, sección «El inglés: lo que quedó». Aquí, lo que importa para el plan:
+
+- **Español e inglés desde los datos** (§5), como se decidió en la fase 1:
+  - `content/textos/en.json` tiene las mismas llaves que `es.json`;
+  - `en-datos.json` trae el inglés de lo que vive en los datos: hechos que se ven, glosario, cajas del flujo y filas de la tanda;
+  - el motor sigue leyendo los datos en español, y los números son los mismos.
+- **«120 V y 15 A en EE. UU. es el mismo problema.»** La historia sigue en México: 127/220 V, la NOM, Square D QO. «Plug It In» y «Wire It Up» suman seis hechos de EE. UU. con fuente: 120 V, NEMA 5-15R y 5-20R, 208 V de oficina, 240 V de casa y NEC 210.20(A), que es la regla del 80 %.
+- **La marca (§6, punto 5):** el inglés es educativo, sin precios ni compras. El producto es «Build Your Server» y TrueML, el sello. Antes de vender en inglés, abogado de marcas.
+- **El glosario:** las definiciones de IA Privada siguen en español. El globo da el término y una definición corta en inglés, y enlaza a la completa en español.
+- **Validaciones nuevas:** si el inglés no cuadra con el español, el build falla. Revisa llaves, marcadores, glosario, enlaces, números a mano con sus etiquetas de EE. UU., hechos y restos de español en cada página `/en/`. `check.mjs --solo ingles` revisa las páginas en Chrome.
+- **Costo y proceso:** diez traductores en paralelo, uno por simulador. El costo está en la nota de la sesión (`fase-8b-ingles.md`).
+- **Pendiente:**
+  - los porcentajes que el JavaScript del cliente escribe en vivo llevan espacio («58 %»);
+  - el `manifest.webmanifest` es uno solo, en español;
+  - si IA Privada tiene inglés algún día, el glosario puede enlazar a él.
 
 ### La fila de racks: lo que quedó (2026-12-04)
 

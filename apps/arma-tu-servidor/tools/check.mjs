@@ -21,7 +21,10 @@
 //      con el 3B en INT4 cabe y escribe a la velocidad medida por NVIDIA; un modelo que no cabe lo dice; la carga desde
 //      la microSD tarda más que desde el NVMe; apilar Jetsons suma memoria sin subir el techo; sin WebGL el panel corre
 //      igual; sin JavaScript trae la tabla de lo que corre en cada Jetson;
-//   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión.
+//   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión;
+//   8. el inglés (/en/…, fase 8B): cada página a 375 y a 1440 sin salirse de ancho ni restos de español en lo que se ve;
+//      sin JS, lang="en", hreflang, el enlace al español (y del español al inglés), enlaces internos con /en/ y sin
+//      marcadores sueltos; sin conexión, el service worker trae las dos versiones y «Ask It a Question» corre.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -34,7 +37,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|fila|base: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|fila|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -1380,6 +1383,55 @@ const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width'
 const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
+// ================================================================ el inglés (fase 8B): /en/…
+// Cada página en inglés: no se sale de ancho a 375 y a 1440, sin errores; ya cargada, el texto que se ve no tiene
+// restos de español; sin JavaScript trae lang="en", sus hreflang, el enlace a la misma página en español, ningún
+// enlace interno sin /en/ y ningún marcador suelto; y el service worker guarda las dos versiones.
+const EN_PAGES = ['/', '/casos/', ...PAGES.filter((p) => p !== '/'), ...CASOS.filter((p) => p !== '/casos/'), DESPACHO].filter((p, i, a) => a.indexOf(p) === i).map((p) => `/en${p}`);
+const RESTOS = `(() => {
+  const ok = /\\b(Querétaro|México|Español|español|IA Privada|NOM-001-SEDE-2012|tinaco|licitación pública|Unidad de Transparencia)\\b/g;
+  const pal = /(?<![\\p{L}\\d_-])(de|del|la|las|el|los|con|por|para|una|que|cada|más|sin|desde|hasta|según|pero|también|y|o)(?![\\p{L}\\d_-])/giu;
+  const malos = [];
+  for (const t of document.body.innerText.split(/\\n|(?<=[.!?:;])\\s+/)) { const x = t.replace(ok, ''); if (/[áéíóúñ¿¡]/i.test(x) || (x.match(pal) || []).length >= 2) malos.push(t.trim().slice(0, 100)); }
+  return JSON.stringify({ ok: malos.length === 0 && document.documentElement.lang === 'en', lang: document.documentElement.lang, malos: malos.slice(0, 6) });
+})()`;
+if (quiero('ingles')) {
+  offline = false;   // (la prueba de «sin conexión» de arriba apagó el servidor)
+  if (!existsSync(join(DIST, 'en', 'index.html'))) { console.log(`${marca(false)} /en/ no existe en dist/`); }
+  else {
+    for (const p of EN_PAGES) for (const [label, args] of [['375', ['--webgl', '--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--webgl', '--width', '1440', '--height', '900', '--dark']]]) {
+      const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
+      const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
+      console.log(`${marca(ok)} ${p.padEnd(31)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
+      if (label === '375') {
+        const r = await run(['--url', BASE + p, '--wait', '1500', ...args], RESTOS);
+        console.log(`${marca(r && r.ok)} ${p.padEnd(31)} restos     ${JSON.stringify(r)}`);
+      }
+    }
+    for (const p of EN_PAGES) {
+      const html = readFileSync(join(DIST, p.slice(1), 'index.html'), 'utf8');
+      const base = p.replace(/^\/en/, '');
+      const sinScripts = html.replace(/<script[\s\S]*?<\/script>/g, '');
+      const faltan = [];
+      if (!/<html lang="en"/.test(html)) faltan.push('lang');
+      if (!html.includes(`hreflang="es" href="https://armaservidor.trueml.app${base}"`) || !html.includes(`hreflang="en" href="https://armaservidor.trueml.app${p}"`)) faltan.push('hreflang');
+      if (!html.includes(`<a class="idioma" href="${base}" hreflang="es"`)) faltan.push('el enlace al español');
+      const sinIdioma = html.replace(/<a class="idioma"[^>]*>/g, '');   // (el selector va al español a propósito)
+      if (/href="\/(simuladores|casos)\//.test(sinIdioma) || /href="\/"/.test(sinIdioma)) faltan.push('un enlace interno sin /en/');
+      if (/\{[a-z0-9_]+\}/.test(sinScripts)) faltan.push('marcadores sueltos: ' + sinScripts.match(/\{[a-z0-9_]+\}/g).slice(0, 3).join(' '));
+      if (!/piezas-en\.js/.test(html)) faltan.push('piezas-en.js');
+      console.log(`${marca(!faltan.length)} ${p.padEnd(31)} sin JS      lang="en", hreflang, enlace al español, enlaces con /en/, sin marcadores sueltos${faltan.length ? ' · falta: ' + faltan.join(', ') : ''}`);
+      // y la página en español enlaza a esta
+      const es = readFileSync(join(DIST, base.slice(1), 'index.html'), 'utf8');
+      const okEs = es.includes(`<a class="idioma" href="${p}" hreflang="en"`) && /<html lang="es"/.test(es);
+      console.log(`${marca(okEs)} ${base.padEnd(31)} sin JS      la página en español enlaza a ${p}`);
+    }
+    const s = await run(['--url', BASE + '/en/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW.replace(`f.src = '${RETO}'`, `f.src = '/en${RETO}'`));
+    const okSw = s && s.controller && EN_PAGES.every((p) => s.cached.includes(p)) && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/piezas-en.js') && s.titulo && s.titulo.includes('Ask It a Question') && s.corre;
+    console.log(`${marca(okSw)} sin conexión (inglés): ${JSON.stringify({ ...s, cached: s ? s.cached.filter((x) => x.startsWith('/en/')).length + ' páginas /en/' : null })}`);
+  }
+}
+
 server.close();
 console.log(bad ? `\n✗ ${bad} problema(s)` : '\n✓ todo bien');
 process.exit(bad ? 1 : 0);

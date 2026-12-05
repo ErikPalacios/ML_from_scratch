@@ -685,6 +685,59 @@
       "unidad": "W",
       "fuente": "https://www.truper.com/ficha_tecnica_pdf/views/ficha-print.php?id=9061",
       "nota": "Revisado el 2026-12-03."
+    },
+    {
+      "id": "us_contacto",
+      "dato": "Voltaje de un contacto común en EE. UU.",
+      "valor": "120",
+      "unidad": "V",
+      "fuente": "https://en.wikipedia.org/wiki/Mains_electricity_by_country",
+      "revisado": "2026-12-04",
+      "nota": "Fila de Estados Unidos: 120/240 V, 120/208 V y 277/480 V a 60 Hz; «Homes commonly receive 120/240 V split-phase service». Entre una fase y el neutro hay 120 V."
+    },
+    {
+      "id": "us_contacto_15",
+      "dato": "El contacto estándar de EE. UU.",
+      "valor": "15",
+      "unidad": "A on a NEMA 5-15R",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector",
+      "revisado": "2026-12-04",
+      "nota": "«NEMA 5-15R is the standard 15-ampere electric receptacle (outlet) found in the United States»; los NEMA 5 son de 125 V máximo. Es el mismo contacto que en México."
+    },
+    {
+      "id": "us_contacto_20",
+      "dato": "El contacto de 20 A de EE. UU.",
+      "valor": "20",
+      "unidad": "A on a NEMA 5-20R, with a T-shaped neutral slot",
+      "fuente": "https://en.wikipedia.org/wiki/Mains_electricity_by_country",
+      "revisado": "2026-12-04",
+      "nota": "Fila de Estados Unidos: «NEMA 5-20R receptacles have a T-shaped neutral slot and are rated at 20 A, 125 V»."
+    },
+    {
+      "id": "us_dos_fases",
+      "dato": "Dos fases en un edificio comercial de EE. UU.",
+      "valor": "208",
+      "unidad": "V phase to phase on a 120/208 V three-phase service (commercial buildings)",
+      "fuente": "https://achrnews.com/articles/125700-the-professor-wye-or-star-configurations",
+      "revisado": "2026-12-04",
+      "nota": "La estrella de 120 V por fase se da a edificios comerciales medianos; «the voltage between any two conductors to be 208 V and not 240 V»."
+    },
+    {
+      "id": "us_fase_partida",
+      "dato": "Dos fases en una casa de EE. UU.",
+      "valor": "240",
+      "unidad": "V hot to hot on a home's 120/240 V split-phase service",
+      "fuente": "https://en.wikipedia.org/wiki/Mains_electricity_by_country",
+      "revisado": "2026-12-04",
+      "nota": "«A common residential supply in the United States is a split-phase connection. It provides 120 V between either line and neutral and 240 V between the two lines.»"
+    },
+    {
+      "id": "us_nec_continua",
+      "dato": "La regla del 125 % en el NEC de EE. UU.",
+      "valor": "NEC 210.20(A): the breaker must be rated for at least the noncontinuous load plus 125 % of the continuous load (3 hours or more), so a standard breaker runs at no more than 80 % of its rating",
+      "fuente": "https://iaeimagazine.org/magazine/2016/07/19/100-vs-80-choosing-the-right-ocpd-solution/",
+      "revisado": "2026-12-04",
+      "nota": "IAEI Magazine cita el 210.20(A) («not be less than the noncontinuous load plus 125 percent of the continuous load») y dice «an overcurrent device being applied at 80% of its nameplate rating»; 210.19(A)(1) pide lo mismo al cable."
     }
   ],
   "piezas": [
