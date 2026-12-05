@@ -936,6 +936,8 @@ Simulador 13, pedido por el usuario el 2026-12-05 («ármalo por dentro como los
 
 **Datos:** 115 hechos nuevos en `content/equipos/dgx.json` (revisados el 2026-12-05 por tres subagentes que leyeron cada página) y 36 tomados con `hechos_de` de «La escala» y de la fila. Código: `site/dgx.js`, `encenderDgx` en `site/armado.js`, `numDgx` en `tools/build.mjs`, pruebas en `prueba.mjs` y `check.mjs --solo dgx`. Parte B: 12 hechos más (revisados el 2026-12-05 leyendo cada página: KIOXIA CM6-R, la tabla de PCI-SIG, DDR5, RAID 0, la guía de GDS, la de GPUDirect RDMA, las variables de NCCL, la arquitectura de referencia del SuperPOD B200, Megatron-LM, ZeRO y el manual del U.2) y los modelos de la Jetson con `hechos_de`; código: `motor/caminos.mjs`, `datosCaminos()`, `caminosDe()`/`htmlCaminos()`, `site/caminos.js`, `caminos()` en `site/dgx.js`; pruebas: 13 en `prueba.mjs` y CAMINOS en `check.mjs --solo dgx`.
 
+**Publicado:** parte A en main 80959c9 (BUILD `ad6451327a88`) y parte B en main adcb488 (BUILD `653d42d917c3`), los dos verificados en vivo en /sw.js; en vivo, la página en español y en `/en/` cargan la escena sin errores y abren en «Hazlo trabajar». Pruebas: `prueba.mjs` 319 de 319; `check.mjs` completo 324 bien y una falla de tiempo de la escena en «Ármalo» (WebGL por software), corregida subiendo la espera a 20 s; `--solo dgx` todo bien.
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.
