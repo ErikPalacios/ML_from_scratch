@@ -23,7 +23,24 @@
     "fuente_herramienta": "herramienta",
     "fuente_simulacion": "simulación",
     "glosario_ver": "Ver en el glosario de IA Privada",
-    "glosario_cerrar": "Cerrar"
+    "glosario_cerrar": "Cerrar",
+    "idioma_corto": "Español",
+    "idioma_aria": "Esta página en español",
+    "u": {
+      "nota": "Frases cortas que arma el build alrededor de un número calculado (fase 8B: antes estaban escritas en tools/build.mjs).",
+      "veces": "{a} a {b} veces",
+      "j_por_c": "{n} J por °C",
+      "w_por_c": "{n} W por °C",
+      "c_por_min": "{n} °C por minuto",
+      "horas": "{n} horas",
+      "minutos": "{n} minutos",
+      "preguntas_h": "{n} preguntas por hora",
+      "preguntas_s": "{n} preguntas por segundo",
+      "llamadas_h": "{n} llamadas por hora",
+      "sin_fila": "sin fila",
+      "nadie_escribe": "nadie escribe",
+      "op_offload": "`--op-offload`, prendido por omisión"
+    }
   },
   "portada": {
     "titulo": "Arma tu servidor",
@@ -4106,7 +4123,7 @@
       "titulo": "La startup SaaS",
       "eyebrow": "Los 6 casos · 6 de 6 · El vecino ruidoso",
       "linea": "Muchos despachos contables en el mismo servidor, en colocation. Un cliente sube miles de documentos de golpe: ¿quién espera?",
-      "resumen": "La startup de los casos de IA Privada: el mismo servidor de rack con una, dos o tres Server Edition, {f_clientes} con sus contadores y el vecino ruidoso que sube {vecino_n_golpe} documentos de golpe.",
+      "resumen": "La startup de los casos de IA Privada: el mismo servidor de rack con una, dos o tres Server Edition, {f_clientes_v} con sus contadores y el vecino ruidoso que sube {vecino_n_golpe} documentos de golpe.",
       "aria": "El servidor de rack de la startup, abierto y visto desde arriba: sus GPUs en sus ranuras, cada una con un brillo y una etiqueta de lo que hace.",
       "avisos": {
         "titulo": "Lo que es aproximado",

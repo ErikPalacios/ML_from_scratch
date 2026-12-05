@@ -1,0 +1,1651 @@
+{
+ "nota": "El inglés de lo que en español vive en los datos (fase 8B). hechos: por archivo, { id: { valor, unidad }, \"pieza:id\": { real } }, solo los que se ven y tienen palabras (los mismos números; el motor sigue leyendo el español). glosario: el término y su definición corta en inglés por cada [[id]] de los textos (las de IA Privada están en español; el globo enlaza a la definición completa en español). flujos: los nombres de las cajas del diagrama. tanda: las filas de la tabla del p95. Lo revisa tools/idiomas.mjs.",
+ "hechos": {
+  "casos": {
+   "renta_mx": {
+    "valor": "no GPU instance in AWS's Mexico region"
+   },
+   "renta_mx_gcp": {
+    "valor": "no GPU on Google Cloud's list for its Querétaro region (northamerica-south1)"
+   },
+   "colocation_qro": {
+    "unidad": "US$ per kW per month"
+   },
+   "colocation_eu": {
+    "unidad": "US$ per kW per month"
+   },
+   "slowdown": {
+    "valor": "divides the core clock by 2 or more (cuts it to half or less)"
+   }
+  },
+  "datos/clinica": {
+   "camas": {
+    "unidad": "beds"
+   }
+  },
+  "datos/despacho": {
+   "equilibrios": {
+    "valor": "against Qwen3 32B via API, never (it would take ≈ 67 times the usage, ≈ 4.4 million questions a month); against Kimi K3 in Mexico (≈ US$1,851 a month), ≈ 98 thousand questions a month; against Claude Sonnet 5.5 (US$1,122 a month), ≈ 161.5 thousand; against renting 3 L40S 24/7 (US$2,830 with IT), month 42 undiscounted and month 51 at a 10 % discount rate"
+   }
+  },
+  "datos/fabrica": {
+   "site_ti": {
+    "valor": "an IT room in the office building, ≈ 300 m from the plant floor: 2 racks (ERP, email, office network), 2 mini-splits of 2 tons each, a UPS and the plant's emergency generator; badge access"
+   },
+   "ambiente": {
+    "valor": "≈ 35 °C normally, peaks of 40 °C in summer; metal dust and a mist of oil and cutting fluid"
+   },
+   "costo_paro_hora": {
+    "unidad": "per hour"
+   },
+   "equilibrio_paro": {
+    "valor": "the assistant pays for itself if it saves ≈ 5 min (A) or ≈ 10 min (B) of line downtime a month"
+   },
+   "grado_ip": {
+    "valor": "a rack server doesn't publish an IP rating (≈ IP20, unverified); IP5X = dust-protected, IP6X = dust-tight; IP ratings don't cover oil or cutting fluid"
+   }
+  },
+  "datos/financiera": {
+   "secreto_terceros": {
+    "valor": "article 142 also applies to third parties that provide services to the bank and to their employees, even after they stop working there"
+   },
+   "nube_noche": {
+    "valor": "≈ US$2,144 a month (90 h a month on AWS g6e.12xlarge + operations)"
+   },
+   "clientes": {
+    "unidad": "customers"
+   }
+  },
+  "datos/gobierno": {
+   "promesa": {
+    "valor": "first token in ≤ 3 s at the p95 and ≥ 20 tokens per second per person; a context of 16,384 tokens per conversation"
+   },
+   "monto_operacion": {
+    "valor": "B with 3 years of support: ≈ $1,917,071 before VAT (IVA) → fits an invitation to at least three bidders, not a direct award; C with 3 years: ≈ $3,834,142 → public tender"
+   }
+  },
+  "datos/saas": {
+   "promesa": {
+    "valor": "“your firm's documents never go to a third party, and no other customer sees them”"
+   },
+   "clientes": {
+    "valor": "45 firms: 25 on Basic, 15 on Pro, and 5 on Enterprise",
+    "unidad": "firms"
+   },
+   "cuota_lote": {
+    "valor": "a separate key per firm for uploading documents: 4 at a time from 7:00 to 19:00 and 13 at night; 0 if a card is down"
+   }
+  },
+  "equipos/enchufalo": {
+   "gpu_server": {
+    "valor": "RTX PRO 6000 Blackwell Server Edition: passive (no fan), up to 600 W, and it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
+    "dato": "The server version of the GPU"
+   },
+   "fuente_redundancia": {
+    "valor": "hot-swap, N+N: with two, either one alone must carry the whole load"
+   },
+   "fuente_holdup": {
+    "unidad": "ms at 75 % load"
+   },
+   "fuente_pmbus": {
+    "valor": "PMBus 1.2, so the system can read each power supply remotely"
+   },
+   "iec_c13": {
+    "valor": "10 A (IEC; 15 A under UL in North America); the C14 is the inlet on the equipment and the C13 the connector on the cord"
+   },
+   "ab": {
+    "valor": "each cord to a different PDU: the power supplies split the load half and half, and if one PDU goes dark the other carries 100 %"
+   },
+   "redundancia": {
+    "valor": "every needed part (N) has at least one spare; two active power supplies in a server are the 1+1 example"
+   },
+   "rack_panel": {
+    "unidad": "mm front width"
+   },
+   "pdu_que": {
+    "valor": "a rack power strip with many outlets to distribute power"
+   },
+   "fuente_protege": {
+    "valor": "against overcurrent, overvoltage, short circuit, overtemperature and low input voltage"
+   },
+   "fuente_fp": {
+    "valor": "0.98 at full load (typical)"
+   },
+   "baja_por_que": {
+    "valor": "low-voltage capacity is limited by the UL, NEC and CE ratings of the input connectors (Dell: its 2,000 W power supply with a C20 inlet delivers 1,000 W at 100–120 V)"
+   },
+   "reparto": {
+    "valor": "each one carries ≈ 50 % (± 10 %); if one side fails, the other takes 100 % instantly"
+   },
+   "wp206_regla": {
+    "valor": "watch each circuit against 40 % and never go over 50 % of its capacity, because if the other one goes down this one carries everything"
+   },
+   "pdu_modelo": {
+    "valor": "APC AP8858NA3: 0U, 18 C13 and 2 C19 outlets, 208 V, 20 A NEMA L6-20P plug (16 A continuous), 3,300 VA"
+   },
+   "pdu_8841": {
+    "valor": "APC AP8841: 30 A NEMA L6-30P plug (24 A continuous), 200 to 240 V"
+   },
+   "nema_515": {
+    "valor": "15 A at 125 V: hot, neutral and ground (the everyday wall outlet)"
+   },
+   "nema_520": {
+    "valor": "20 A at 125 V; its T-slot also takes a 5-15 plug"
+   },
+   "nema_l620": {
+    "valor": "20 A at 250 V, locking (you twist it so it can't pull out), two hots and ground, no neutral"
+   },
+   "nema_l630": {
+    "valor": "30 A at 250 V, locking"
+   },
+   "nom_vigente": {
+    "valor": "NOM-001-SEDE-2012 (DOF, November 29, 2012), in force; its revision is on the 2026 standardization program"
+   },
+   "nom_continua": {
+    "valor": "“a load whose maximum current flows for three hours or more”"
+   },
+   "nom_125": {
+    "valor": "the wire and the breaker must carry at least the noncontinuous load plus 125 % of the continuous load"
+   },
+   "nom_210_21": {
+    "valor": "cord-and-plug connected, at most 12 A on a 15 A outlet; 16 A on a 20 A one"
+   },
+   "nom_individual": {
+    "valor": "“a branch circuit that supplies only one piece of utilization equipment”"
+   },
+   "gpu_reposo": {
+    "unidad": "% of its TDP"
+   },
+   "gpu_oficina": {
+    "unidad": "% of its TDP"
+   },
+   "leccion_fuentes": {
+    "valor": "4 in a 3+1 arrangement, two on each circuit"
+   },
+   "qo_mexico": {
+    "valor": "Square D QO by Schneider Electric: plug-on, 120/240 V, 10 kA interrupting rating; sold in Mexico (QO115, QO120, QO220)"
+   },
+   "qo_40c": {
+    "valor": "at 40 °C ambient, starting cold (no load on the breaker beforehand)"
+   },
+   "ul489_135": {
+    "valor": "must trip in under one hour (breakers of 50 A or less)"
+   },
+   "ul489_200": {
+    "valor": "must trip in under 2 minutes (breakers of 30 A or less)"
+   },
+   "nema_distintas": {
+    "valor": "each voltage and current combination has its own blades (width, shape and orientation): they don't interchange. Locking ones have curved blades; the everyday ones, flat"
+   },
+   "nom_210_21_b1": {
+    "valor": "“A single receptacle installed on an individual branch circuit shall have an ampere rating not less than that of the branch circuit”"
+   },
+   "nom_240_15": {
+    "valor": "“Circuit breakers shall open all ungrounded conductors of the circuit both manually and automatically”"
+   },
+   "nom_400_7": {
+    "valor": "a flexible cord is for the “connection of utilization equipment to facilitate frequent interchange”, energized from a receptacle"
+   },
+   "nom_400_8": {
+    "valor": "flexible cords shall not be used “as a substitute for the fixed wiring of a structure”"
+   },
+   "multi_modelo": {
+    "valor": "Truper Volteck MUL-660: 6 outlets, 600 J surge protector, 14 AWG cord 90 cm long, 125 V, NOM-003-SCFI"
+   },
+   "pieza:tablero": {
+    "real": "A Square D QO load center"
+   },
+   "pieza:breaker_pared": {
+    "real": "Square D QO115 (15 A, single-pole)"
+   },
+   "pieza:breaker_a": {
+    "real": "Square D QO120 or QO220 (20 A)"
+   },
+   "pieza:breaker_b": {
+    "real": "Square D QO120 or QO220 (20 A)"
+   },
+   "pieza:contacto_pared": {
+    "real": "A NEMA 5-15R duplex outlet"
+   },
+   "pieza:contacto_a": {
+    "real": "A NEMA L6-20R outlet (or a 5-20R at 127 V)"
+   },
+   "pieza:contacto_b": {
+    "real": "A NEMA L6-20R outlet (or a 5-20R at 127 V)"
+   },
+   "rack_u": {
+    "unidad": "mm (1.75 inches)"
+   },
+   "continua_h": {
+    "unidad": "hours"
+   },
+   "gpu_w": {
+    "dato": "Power per GPU"
+   }
+  },
+  "equipos/jetson": {
+   "nano_mem": {
+    "unidad": "GB of 128-bit LPDDR5, shared by the CPU and the GPU",
+    "dato": "Memory"
+   },
+   "nano_tops": {
+    "unidad": "INT8 TOPS with sparsity (33 dense; 17 TFLOPS FP16)",
+    "dato": "AI compute"
+   },
+   "nano_gpu": {
+    "valor": "Ampere with 1,024 CUDA cores and 32 Tensor Cores"
+   },
+   "nano_cpu": {
+    "valor": "6-core Arm Cortex-A78AE at 1.7 GHz"
+   },
+   "nano_modos": {
+    "unidad": "W (plus MAXN SUPER, with no fixed cap)",
+    "dato": "Power modes"
+   },
+   "nano_red": {
+    "unidad": "Gb/s (one Gigabit Ethernet port)"
+   },
+   "nano_precio": {
+    "unidad": "(went up in July 2026; launched at US$249 in Dec. 2024)",
+    "dato": "Kit price"
+   },
+   "kit_modulo_tam": {
+    "unidad": "mm, with a 260-pin SO-DIMM connector"
+   },
+   "kit_microsd": {
+    "valor": "it goes in the slot under the module; 64 GB UHS-1 or larger recommended"
+   },
+   "kit_microsd_bus": {
+    "valor": "UHS-I up to SDR104"
+   },
+   "kit_m2": {
+    "valor": "one 2280 with PCIe 3.0 x4 and one 2230 with PCIe 3.0 x2; the NVMe is optional, but recommended"
+   },
+   "kit_wifi": {
+    "valor": "2230, with the wireless module included"
+   },
+   "kit_usb": {
+    "valor": "4 USB 3.2 Gen2 Type-A and 1 USB-C"
+   },
+   "kit_dp": {
+    "valor": "1 DisplayPort 1.2 (+MST), the only video output"
+   },
+   "kit_dc": {
+    "valor": "5.5 × 2.5 mm DC barrel jack, with a 19 V power supply in the box"
+   },
+   "kit_camara": {
+    "valor": "2 MIPI CSI camera connectors, 22-pin"
+   },
+   "sistema_disponible": {
+    "unidad": "KiB (“available” from free on JetPack 7.2, no desktop)"
+   },
+   "escritorio_mb": {
+    "unidad": "MB (“turning it off frees about 800 MB”)"
+   },
+   "nx_mem": {
+    "unidad": "GB of 128-bit LPDDR5",
+    "dato": "Memory"
+   },
+   "agx_mem": {
+    "unidad": "GB of 256-bit LPDDR5",
+    "dato": "Memory"
+   },
+   "thor_mem": {
+    "unidad": "GB of 256-bit LPDDR5X",
+    "dato": "Memory"
+   },
+   "microsd_mbs": {
+    "unidad": "MB/s (the ceiling of the SDR104 bus)"
+   },
+   "bits_int4": {
+    "unidad": "bits per weight: blocks of 32 4-bit weights with one 16-bit scale (like llama.cpp's Q4_0)"
+   },
+   "bits_q8": {
+    "unidad": "bits per weight"
+   },
+   "bits_fp16": {
+    "unidad": "bits per weight"
+   },
+   "rpc_que": {
+    "valor": "splits the weights and the KV cache across the machines, in proportion to each one's memory"
+   },
+   "rpc_ojo": {
+    "valor": "a “proof of concept”, fragile and insecure: never on an open network"
+   },
+   "rpc_capas": {
+    "valor": "by layers (pipeline); splitting each layer is marked experimental"
+   },
+   "exo_que": {
+    "valor": "joins your machines into a cluster and splits the model according to each one's memory and network"
+   },
+   "exo_rapido": {
+    "valor": "with tensor parallel over RDMA (Macs with Thunderbolt 5): up to 1.8× with 2 and 3.2× with 4"
+   },
+   "pipeline_fila": {
+    "valor": "the layers go in a line: while one part works, the others wait"
+   },
+   "flowspec": {
+    "valor": "Llama 2 7B in FP16 via pipeline at 6.69 tokens/s"
+   },
+   "spark_par_medido": {
+    "valor": "“two nodes are slower per token than one”: a 550B in Q2 at ≈ 5.2 tokens/s, only because it doesn't fit on one"
+   },
+   "kit_auto": {
+    "valor": "turns itself on as soon as you plug the power supply into the DC jack: there's no button to press"
+   },
+   "kit_luz": {
+    "valor": "a green light next to the USB-C port"
+   },
+   "kit_usbc_datos": {
+    "valor": "data only: it doesn't power the board or output video"
+   },
+   "kit_sodimm": {
+    "valor": "SODIMM, the same kind laptop memory uses"
+   },
+   "kit_disipador": {
+    "valor": "the module needs its heatsink with fan"
+   },
+   "kit_ventilador": {
+    "valor": "goes to a connector on the carrier board"
+   },
+   "fan_primero": {
+    "valor": "is the first line of defense: it delays the moment the chip lowers its clocks"
+   },
+   "kit_firmware": {
+    "valor": "UEFI, stored in a QSPI-NOR flash chip"
+   },
+   "kit_firmware_viejo": {
+    "valor": "some kits shipped with one that can't boot JetPack 6 or JetPack 7.2.1"
+   },
+   "firmware_min": {
+    "valor": "newer than 36.0"
+   },
+   "firmware_negra": {
+    "valor": "the screen stays black or drops to a UEFI console"
+   },
+   "firmware_camino": {
+    "valor": "boot JetPack 5.1.3 from a microSD, let it update the firmware, install the QSPI updater and reboot (several times, without cutting the power)"
+   },
+   "iso_sin_sd": {
+    "valor": "there's no image to write to the microSD anymore: the system installs from a USB stick (the “Jetson ISO”)"
+   },
+   "iso_usb_gb": {
+    "valor": "16 GB or more"
+   },
+   "iso_copiar": {
+    "valor": "with a tool like Balena Etcher; copying the file onto the stick doesn't work"
+   },
+   "iso_no_live": {
+    "valor": "only installs: it doesn't boot the full system so you can try it out"
+   },
+   "iso_boot_manager": {
+    "valor": "Esc at the NVIDIA logo, then “Boot Manager” and your USB stick"
+   },
+   "iso_y_falla": {
+    "valor": "the installation goes on without updating the firmware and fails later"
+   },
+   "iso_pasadas": {
+    "valor": "runs in two passes, and the kit may reboot between them"
+   },
+   "iso_borra": {
+    "valor": "it erases the entire drive you choose"
+   },
+   "iso_destino": {
+    "valor": "on the microSD or the NVMe, which must be in place before you start the installer"
+   },
+   "iso_sin_destino": {
+    "valor": "the microSD didn't go all the way in, or the NVMe isn't seated in its connector and secured"
+   },
+   "nvme_mejor": {
+    "valor": "more space and a faster drive for models, containers and data"
+   },
+   "kit_dp_adaptador": {
+    "valor": "a DisplayPort-to-HDMI adapter works, passive or active"
+   },
+   "monitor_antes": {
+    "valor": "turn it on before the Jetson and connect it directly, with no KVM or chains of adapters"
+   },
+   "kit_serial": {
+    "valor": "a USB-to-serial (TTL) cable on the board's pins, for advanced users"
+   },
+   "kit_teclado": {
+    "valor": "a DisplayPort monitor, plus a USB keyboard and mouse"
+   },
+   "oem_pasos": {
+    "valor": "accept NVIDIA's license; language, keyboard and time zone; connect to a network; username, password and computer name"
+   },
+   "maxn": {
+    "valor": "MAXN SUPER mode, from the power menu in the desktop's top bar"
+   },
+   "pieza:disipador": {
+    "real": "The kit's heatsink with fan"
+   },
+   "pieza:portadora": {
+    "real": "The kit's carrier board"
+   },
+   "pieza:gpio": {
+    "real": "40-pin expansion header"
+   },
+   "pieza:microsd": {
+    "real": "A UHS-I microSD, 64 GB or larger"
+   },
+   "pieza:nvme": {
+    "real": "An M.2 2280 PCIe 3.0 x4 NVMe drive"
+   },
+   "pieza:wifi": {
+    "real": "The kit's M.2 Key-E wireless module"
+   },
+   "pieza:fuente": {
+    "real": "The kit's 19 V power supply"
+   },
+   "pieza:monitor": {
+    "real": "A monitor with a DisplayPort input"
+   },
+   "pieza:teclado": {
+    "real": "A USB keyboard"
+   },
+   "pieza:memoria": {
+    "real": "A USB stick of 16 GB or more, with the Jetson ISO written to it"
+   },
+   "pieza:router": {
+    "real": "Your home or office router or switch"
+   },
+   "nvme_mbs": {
+    "unidad": "MB/s (Samsung 970 EVO Plus, sequential read)"
+   },
+   "spark_mem": {
+    "unidad": "GB of unified LPDDR5x",
+    "dato": "DGX Spark: memory"
+   },
+   "nano_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "nx_kit": {
+    "dato": "NVIDIA dev kit?",
+    "valor": "no: it mounts on the Orin Nano Super kit's carrier board or on a partner's"
+   },
+   "nx_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "nx_tops": {
+    "dato": "AI compute",
+    "unidad": "TOPS INT8 with sparsity, in Super mode (78 dense)"
+   },
+   "nx_modos": {
+    "dato": "Power modes"
+   },
+   "nx_precio": {
+    "dato": "Module price",
+    "unidad": "(per 1,000 units; no official kit)"
+   },
+   "agx_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "agx_tops": {
+    "dato": "AI compute",
+    "unidad": "TOPS INT8 with sparsity (GPU plus DLA)"
+   },
+   "agx_modos": {
+    "dato": "Power modes"
+   },
+   "agx_red": {
+    "unidad": "Gb/s (RJ45, up to 10 GbE)"
+   },
+   "agx_precio": {
+    "dato": "Kit price",
+    "unidad": "(launched at US$1,999 in 2022, with 32 GB)"
+   },
+   "thor_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "thor_tops": {
+    "dato": "AI compute",
+    "unidad": "TFLOPS FP4 with sparsity (1,035 dense)"
+   },
+   "thor_modos": {
+    "dato": "Power modes"
+   },
+   "thor_red": {
+    "unidad": "Gb/s total: one QSFP28 at 4 × 25 GbE (plus a 5 GbE RJ45)"
+   },
+   "thor_precio": {
+    "dato": "Kit price",
+    "unidad": "(launched at US$3,499 in August 2025)"
+   },
+   "thor_vllm": {
+    "dato": "What NVIDIA measured on the Thor",
+    "valor": "Llama 3.1 8B at 150.8 output tokens/s with 8 conversations at once (vLLM, format not stated)"
+   },
+   "spark_bw": {
+    "dato": "DGX Spark: bandwidth"
+   }
+  },
+  "equipos/memoria-unificada": {
+   "ref_modelo": {
+    "valor": "Llama 2 7B in Q4_0"
+   },
+   "vel_meta": {
+    "unidad": "tokens/s per person"
+   },
+   "mini_mem": {
+    "valor": "up to 64",
+    "dato": "Mac mini with M5 Pro: unified memory"
+   },
+   "m4max_mem": {
+    "valor": "up to 128",
+    "dato": "Mac Studio with M4 Max: unified memory"
+   },
+   "m5max_mem": {
+    "valor": "up to 128",
+    "dato": "Mac Studio with M5 Max: unified memory"
+   },
+   "m5ultra_mem": {
+    "unidad": "GB (sold with up to 512)",
+    "dato": "Mac Studio with M5 Ultra: unified memory"
+   },
+   "mac_limite": {
+    "unidad": "% of memory on machines with more than 32 GB (2/3 with 32 GB or less)",
+    "dato": "What macOS lets the GPU use"
+   },
+   "pieza:mini": {
+    "real": "Apple Mac mini with M5 Pro"
+   },
+   "nvme_mbs": {
+    "unidad": "MB/s (Samsung 970 EVO Plus, sequential read)"
+   },
+   "mini_bw": {
+    "dato": "Mac mini with M5 Pro: bandwidth"
+   },
+   "mini_tg": {
+    "dato": "M5 Pro (20-core GPU): writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "mini_pp": {
+    "dato": "M5 Pro (20-core GPU): reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m4max_bw": {
+    "dato": "Mac Studio with M4 Max (40-core GPU): bandwidth"
+   },
+   "m4max_tg": {
+    "dato": "M4 Max (40-core GPU): writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m4max_pp": {
+    "dato": "M4 Max (40-core GPU): reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m5max_bw": {
+    "dato": "Mac Studio with M5 Max (40-core GPU): bandwidth"
+   },
+   "m5max_tg": {
+    "dato": "M5 Max (40-core GPU): writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m5max_pp": {
+    "dato": "M5 Max (40-core GPU): reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m5ultra_bw": {
+    "dato": "Mac Studio with M5 Ultra: bandwidth"
+   },
+   "m5ultra_tg": {
+    "dato": "M5 Ultra (80-core GPU): writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "m5ultra_pp": {
+    "dato": "M5 Ultra (80-core GPU): reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "spark_mem": {
+    "dato": "DGX Spark: unified memory"
+   },
+   "spark_bw": {
+    "dato": "DGX Spark: bandwidth"
+   },
+   "spark_w": {
+    "dato": "DGX Spark: its power supply"
+   },
+   "spark_tg": {
+    "dato": "DGX Spark: writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "spark_pp": {
+    "dato": "DGX Spark: reads (llama-bench, Llama 2 7B Q4_0)"
+   }
+  },
+  "equipos/rack": {
+   "gpu_vram": {
+    "unidad": "GB GDDR7 with ECC",
+    "dato": "Memory per GPU"
+   },
+   "gpu_enfriado": {
+    "valor": "blower that exhausts hot air out the rear bracket",
+    "dato": "Cooling"
+   },
+   "gpu_conector": {
+    "valor": "one 16-pin 12V-2x6 at the end of the card"
+   },
+   "gpu_nvlink": {
+    "valor": "none: the two GPUs talk over PCIe 5.0",
+    "dato": "NVLink"
+   },
+   "cpu_nucleos": {
+    "unidad": "cores (64 threads)"
+   },
+   "cpu_canales": {
+    "unidad": "DDR5-6400 ECC memory channels"
+   },
+   "madre_ranuras": {
+    "valor": "7 x16-size PCIe 5.0 slots (slot 6 runs at x8)"
+   },
+   "madre_8p": {
+    "valor": "you have to connect its two PCIE_8P_PWR, or the BIOS keeps warning"
+   },
+   "madre_red": {
+    "valor": "two 10 Gb ports (Intel) and one 1 Gb port just for the BMC"
+   },
+   "madre_m2": {
+    "valor": "4 M.2 PCIe 5.0 x4 slots, under the big heatsink"
+   },
+   "ram_gb": {
+    "unidad": "GB DDR5-6400 ECC RDIMM"
+   },
+   "ram_total": {
+    "unidad": "GB (8 × 64 GB, one module per channel)"
+   },
+   "conector_12v2x6": {
+    "valor": "12 power pins and 4 sense pins; rated 600 W; the sense pins are shorter, so if the connector isn't fully seated the GPU gets no power"
+   },
+   "conector_eps_pcie": {
+    "valor": "they look alike, but EPS has ground on pins 1–4 and PCIe has 12 V on pins 1–3; each has its own pin shapes so one won't fit the other"
+   },
+   "conector_ventilador": {
+    "valor": "ground, 12 V, tach (counts revolutions), and PWM (the speed signal, at 25 kHz)"
+   },
+   "madre_bmc_inicio": {
+    "valor": "with the machine off, it takes about 1 minute to boot; its LED blinks when it's done"
+   },
+   "madre_cpu_fan": {
+    "valor": "into CPU_FAN (a second one, if any, into CPU_OPT)"
+   },
+   "atx_5vsb": {
+    "valor": "supplies a little power with the machine off, so the power button and the BMC work"
+   },
+   "chasis_tam": {
+    "valor": "465.4 × 177 × 678.5 mm (H × W × D as a tower; lying flat in the rack, the 177 mm is its height)"
+   },
+   "chasis_peso": {
+    "unidad": "kg empty"
+   },
+   "chasis_madre": {
+    "valor": "up to 15.2 × 13.2-inch E-ATX, plus ATX and Micro ATX"
+   },
+   "chasis_ranuras": {
+    "valor": "11 full-height, full-length, designed for 4 dual-slot GPUs"
+   },
+   "chasis_ventiladores": {
+    "valor": "4 hot-swap 92 mm in the middle and 2 × 80 mm at the back"
+   },
+   "chasis_ventiladores_tam": {
+    "valor": "92 × 92 × 38 mm (middle) and 80 × 80 × 38 mm (rear)"
+   },
+   "chasis_ventiladores_rpm": {
+    "valor": "up to 7,500 RPM for the middle fans (passive-GPU version) and 6,100 for the rear ones"
+   },
+   "chasis_atras_pasivas": {
+    "valor": "optional, and required with passive GPUs"
+   },
+   "chasis_bahias": {
+    "valor": "8 hot-swap 3.5-inch SAS/SATA, 3 × 5.25-inch, and 1 fixed internal"
+   },
+   "backplane_modelo": {
+    "valor": "BPN-SAS-747TQ: 8 SAS/SATA ports (no NVMe), two 4-pin power inputs (12 V, two grounds, and 5 V), and LEDs plus an alarm for a failed drive, a failed fan, or overheating"
+   },
+   "chasis_panel": {
+    "valor": "power and reset buttons; LEDs for power, drives, two for network, and one for overheat or power-supply failure; 2 USB 3.0"
+   },
+   "chasis_panel_cable": {
+    "valor": "a 16-wire ribbon cable, made for the header on Supermicro boards"
+   },
+   "fuente_redundancia": {
+    "valor": "hot-swap, N+N: with two, either one alone must handle everything"
+   },
+   "fuente_holdup": {
+    "unidad": "ms at 75 % load"
+   },
+   "pdb_salidas": {
+    "valor": "1 × 24-pin ATX, 2 × 8-pin CPU, 4 × 8-pin (6+2) GPU, 4 × 6-pin, and 6 × 4-pin; no 12V-2x6"
+   },
+   "riel_modelo": {
+    "valor": "MCP-290-00059-0B, with handles, quick-release"
+   },
+   "riel_fondo": {
+    "valor": "from 26.5 to 36.4 inches (673 to 925 mm)"
+   },
+   "chasis_edad": {
+    "valor": "a design from the Xeon E5 v3/v4 era, still in the catalog; the server Supermicro built on it is discontinued"
+   },
+   "madre_ventiladores": {
+    "valor": "CPU_FAN, CPU_OPT, and 5 chassis fan headers, all 4-pin"
+   },
+   "madre_ipmi": {
+    "valor": "a dedicated network port to the AST2600 BMC, with server-grade IPMI and fan control from its web page"
+   },
+   "disipador_tam": {
+    "valor": "134 mm tall and 95 wide; fits 4U"
+   },
+   "disipador_ventiladores": {
+    "valor": "2 fans, 92 × 92 × 25 mm"
+   },
+   "disipador_torre": {
+    "valor": "165 mm tall; Noctua rates it for 5U or taller cases"
+   },
+   "disipador_orientacion": {
+    "valor": "along the long side of the socket"
+   },
+   "rack_panel": {
+    "unidad": "mm across the front"
+   },
+   "rack_agujeros": {
+    "valor": "three per U, spaced 12.70, 15.88, and 15.88 mm; square, for cage nuts"
+   },
+   "rack_fondo": {
+    "valor": "there's no standard; 600, 800, and 1,010 mm are common"
+   },
+   "iec_c13": {
+    "valor": "10 A (IEC; 15 A under UL in North America); the C14 is the equipment inlet and the C13 is the cord's connector"
+   },
+   "pdu_que": {
+    "valor": "a rack-mounted outlet strip with many outlets to distribute power"
+   },
+   "pdu_modelo": {
+    "valor": "APC AP8841: 0U (mounts vertically on one side), 36 C13 and 6 C19 outlets, 200/208 V, 30 A, metered"
+   },
+   "redundancia": {
+    "valor": "every needed part (N) has at least one spare; two active power supplies in a server are the classic 1+1 example"
+   },
+   "ab": {
+    "valor": "each cord to a different PDU: the power supplies split the load half and half, and if one PDU goes dark the other carries 100 %"
+   },
+   "hotswap": {
+    "valor": "replacing or adding a part without powering down or rebooting the system (SAS/SATA drives, dual power supplies)"
+   },
+   "pasillos": {
+    "valor": "equipment takes air in the front and exhausts it out the back; fronts face a cold aisle and backs a hot aisle; ASHRAE recommends inlet air between 18 and 27 °C"
+   },
+   "ipmi": {
+    "valor": "the BMC is the brain of IPMI: it works with the machine off as long as it's plugged in, and alerts when a sensor goes out of range"
+   },
+   "redfish": {
+    "valor": "the modern version: a web (REST) interface from the DMTF, published in 2015"
+   },
+   "cma": {
+    "valor": "folds the cables so they stay connected when the server slides out on its rails"
+   },
+   "gpu_server": {
+    "valor": "RTX PRO 6000 Blackwell Server Edition: passive (no fan), up to 600 W, and it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
+    "dato": "The server version of the GPU"
+   },
+   "gpu_maxq_rack": {
+    "valor": "NVIDIA markets it for dense workstations (up to four); it says nothing about racks"
+   },
+   "fuente_protege": {
+    "valor": "against overcurrent, overvoltage, short circuit, overtemperature, and low input voltage"
+   },
+   "fuente_pmbus": {
+    "valor": "PMBus 1.2, so the system can read each power supply remotely"
+   },
+   "madre_psu_smb": {
+    "valor": "connects the management bus to the power supply to read its data; the power supply must be PMBus compliant, and a custom BMC firmware may be needed"
+   },
+   "bmc_web": {
+    "valor": "shows temperatures, fan speeds, voltages, and power, and powers the server on, off, or resets it remotely"
+   },
+   "bmc_eventos": {
+    "valor": "logs every sensor's events; filters come preset for overheating, power failures, and fan failures"
+   },
+   "madre_cha_fan": {
+    "valor": "CHA_FAN1 to CHA_FAN5, 3 A (36 W), controlled by Q-Fan"
+   },
+   "gpu_server_aire": {
+    "valor": "at least 43 cubic feet per minute with 25 °C air (and 125 with 45 °C air), even at idle: whenever it has 12 V",
+    "dato": "The airflow the Server Edition needs"
+   },
+   "gpu_server_frena": {
+    "valor": "a hardware divider cuts their clock in half, a big hit to performance",
+    "dato": "If it runs too hot"
+   },
+   "gpu_server_apaga": {
+    "valor": "they shut down to avoid damage (NVIDIA gives system fan failure as an example)",
+    "dato": "If it gets hotter still"
+   },
+   "gpu_server_sense": {
+    "valor": "if the sense pins say 300 W or less, it won't start"
+   },
+   "pieza:rack": {
+    "real": "A four-post 19-inch rack"
+   },
+   "pieza:pdu_a": {
+    "real": "A rack PDU, like the {pdu_modelo}"
+   },
+   "pieza:pdu_b": {
+    "real": "A rack PDU, like the {pdu_modelo}"
+   },
+   "pieza:panel": {
+    "real": "The front panel of the {chasis_modelo}"
+   },
+   "pieza:bahias": {
+    "real": "The hot-swap bays of the {chasis_modelo}"
+   },
+   "pieza:io": {
+    "real": "The rear panel of the {madre_modelo}"
+   },
+   "pieza:ventiladores": {
+    "real": "The fan wall of the {chasis_modelo}"
+   },
+   "pieza:ventiladores_atras": {
+    "real": "The rear fans of the {chasis_modelo}"
+   },
+   "rack_u": {
+    "unidad": "mm (1.75 inches)"
+   },
+   "rack_hueco": {
+    "unidad": "mm (17.75 inches)"
+   },
+   "gpu_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "gpu_w": {
+    "dato": "Power per GPU"
+   }
+  },
+  "equipos/torre": {
+   "gpu_vram": {
+    "unidad": "GB of ECC GDDR7",
+    "dato": "Memory per GPU"
+   },
+   "gpu_enfriado": {
+    "valor": "blower that exhausts hot air out the back bracket",
+    "dato": "Cooling"
+   },
+   "gpu_conector": {
+    "valor": "one 16-pin 12V-2x6 at the end of the card"
+   },
+   "gpu_nvlink": {
+    "valor": "none: the two GPUs talk over PCIe 5.0",
+    "dato": "NVLink"
+   },
+   "cpu_nucleos": {
+    "unidad": "cores (64 threads)"
+   },
+   "cpu_canales": {
+    "unidad": "DDR5-6400 ECC channels"
+   },
+   "madre_ranuras": {
+    "valor": "7 x16-size PCIe 5.0 slots (slot 6 runs at x8)"
+   },
+   "madre_8p": {
+    "valor": "you have to connect both of its PCIE_8P_PWR connectors, or the BIOS keeps warning you"
+   },
+   "madre_red": {
+    "valor": "two 10 Gb ports (Intel) and one 1 Gb port just for the BMC"
+   },
+   "madre_m2": {
+    "valor": "4 M.2 PCIe 5.0 x4 slots, under the big heatsink"
+   },
+   "ram_gb": {
+    "unidad": "GB DDR5-6400 ECC RDIMM"
+   },
+   "ram_total": {
+    "unidad": "GB (8 × 64 GB, one module per channel)"
+   },
+   "disipador_tam": {
+    "valor": "165 mm tall, 150 wide, 111 deep with its 2 fans"
+   },
+   "disipador_ventiladores": {
+    "valor": "2 NF-A15 HS-PWM 140 mm fans, joined by a Y-cable to a single CPU_FAN header"
+   },
+   "gabinete_ventiladores": {
+    "valor": "3 fans of 140 mm: 2 in front and 1 in back"
+   },
+   "gabinete_io": {
+    "valor": "power and reset buttons, 2 USB 2.0, 2 USB 5 Gb/s, 1 USB-C at 20 Gb/s and audio"
+   },
+   "fuente_cables": {
+    "valor": "one 24-pin ATX, 3 EPS (8-pin), 6 PCIe (8-pin), 2 12V-2x6 and several SATA"
+   },
+   "fuente_entrada": {
+    "valor": "C19 (the thick 16 A inlet), 100–240 V"
+   },
+   "conector_12v2x6": {
+    "valor": "12 power pins and 4 sense pins; rated for 600 W; the sense pins are shorter, and if the connector isn't fully seated, the GPU gets no power"
+   },
+   "conector_eps_pcie": {
+    "valor": "they look alike, but EPS has ground on pins 1–4 and PCIe has 12 V on pins 1–3; each has its own pin shapes so it won't go into the other"
+   },
+   "conector_ventilador": {
+    "valor": "ground, 12 V, tachometer (counts turns) and PWM (the speed signal, at 25 kHz)"
+   },
+   "circuito": {
+    "valor": "continuous load up to 80%: 12 A, ≈ 1,524 W at 127 V"
+   },
+   "madre_ram_config": {
+    "valor": "with 8 modules, all 8 (A1 to H1); with 4, A1, B1, E1 and F1"
+   },
+   "madre_ram_4": {
+    "valor": "A1, B1, E1 and F1"
+   },
+   "madre_8p_luz": {
+    "valor": "PLUG_8PIN_PWR lights up if the CPU's 8-pin is missing; PLUG_8PIN_PCIE, if PCIE_8P(1)_PWR is missing"
+   },
+   "madre_8p_aviso": {
+    "valor": "a BIOS warning appears and stays until you connect them"
+   },
+   "madre_qcode": {
+    "valor": "a small 2-digit display on the board that shows which boot step it's on (or where it got stuck)"
+   },
+   "q_aa": {
+    "unidad": "(the operating system is running)"
+   },
+   "madre_start": {
+    "valor": "the board has its own power button; it lights up when there's power"
+   },
+   "madre_bmc_inicio": {
+    "valor": "with the machine off, it takes about 1 minute to start; its light blinks when it's done"
+   },
+   "madre_cpu_fan": {
+    "valor": "on CPU_FAN (the second one, if there is one, on CPU_OPT)"
+   },
+   "cpu_fan_error": {
+    "valor": "POST doesn't detect the fan and shows “CPU FAN Error”"
+   },
+   "madre_fuente_poca": {
+    "valor": "the system can become unstable or fail to boot; with two or more high-end x16 cards, ASUS calls for a 900 to 1,200 W power supply or larger"
+   },
+   "fuente_opp": {
+    "valor": "shuts the power supply off when it's asked for between 115 and 135 % of its rating"
+   },
+   "atx_pson": {
+    "valor": "the power supply holds it at 5 V; the board pulls it to ground to turn it on"
+   },
+   "atx_5vsb": {
+    "valor": "supplies a trickle of power with the machine off, so the button and the BMC work"
+   },
+   "atx_pwrok": {
+    "valor": "goes high once all the voltages are in range, and no sooner than 100 ms"
+   },
+   "conector_12v2x6_0w": {
+    "valor": "the card reads it as 0 W and draws no power (on the older 12VHPWR it was 150 W)"
+   },
+   "pieza:panel": {
+    "real": "The top panel of the {gabinete_modelo}"
+   },
+   "pieza:io": {
+    "real": "The rear I/O of the {madre_modelo}"
+   },
+   "pieza:ventiladores": {
+    "real": "The {gabinete_modelo} fans"
+   },
+   "gpu_bw": {
+    "dato": "Memory bandwidth"
+   },
+   "gpu_w": {
+    "dato": "Power per GPU"
+   }
+  },
+  "equipos/tu-compu": {
+   "ref_modelo": {
+    "valor": "Llama 2 7B in Q4_0"
+   },
+   "vel_meta": {
+    "unidad": "tokens/s per person"
+   },
+   "rtx2060_laptop": {
+    "valor": "6 GB, 336 GB/s and 80–90 W (the 2020 version, 115 W; the Max-Q: 264 GB/s and 65 W)",
+    "dato": "The laptop RTX 2060"
+   },
+   "rtx2060_12gb": {
+    "valor": "12 GB, 185 W and a 550 W power supply"
+   },
+   "ddr4_bw": {
+    "unidad": "GB/s (25.6 per module, PC4-25600)"
+   },
+   "ddr5_bw": {
+    "unidad": "GB/s (44.8 per module, PC5-44800)"
+   },
+   "pcie3_carril": {
+    "unidad": "GB/s per direction (x16: 15.754)"
+   },
+   "pcie4_carril": {
+    "unidad": "GB/s per direction (x16: 31.508)"
+   },
+   "pcie5_carril": {
+    "unidad": "GB/s per direction (x16: 63.015)"
+   },
+   "cpu_equipo": {
+    "valor": "an i7-8700 with dual-channel DDR4-2400, no layers on the GPU (-ngl 0), running Qwen2.5-Coder-14B in Q4_K_M"
+   },
+   "bufer": {
+    "unidad": "MiB (Llama 3.1 8B Q4_K_M, 8,192 context, flash attention)"
+   },
+   "np_auto": {
+    "valor": "automatic: 4 seats sharing a unified KV cache, so any one of them can use the whole context"
+   },
+   "fuente_opp": {
+    "valor": "shuts the power supply off when it's asked for between 115 and 135 % of its rating"
+   },
+   "pieza:cpu": {
+    "real": "A CPU with a tower cooler"
+   },
+   "pieza:tarjeta": {
+    "real": "An ATX motherboard"
+   },
+   "pieza:ram": {
+    "real": "Two DDR4 or DDR5 RAM modules"
+   },
+   "pieza:nvme": {
+    "real": "An M.2 NVMe drive"
+   },
+   "pieza:fuente": {
+    "real": "An ATX power supply"
+   },
+   "nvme_mbs": {
+    "unidad": "MB/s (Samsung 970 EVO Plus, sequential read)"
+   },
+   "rtx2060_vram": {
+    "dato": "RTX 2060: memory"
+   },
+   "rtx2060_bw": {
+    "dato": "RTX 2060: bandwidth"
+   },
+   "rtx2060_tdp": {
+    "dato": "RTX 2060: what the card draws"
+   },
+   "rtx2060_sistema": {
+    "dato": "RTX 2060: the PSU NVIDIA calls for (whole PC)"
+   },
+   "rtx2060_pcie": {
+    "dato": "RTX 2060: the slot"
+   },
+   "s2060_tg": {
+    "dato": "RTX 2060 SUPER: writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx3060_vram": {
+    "dato": "RTX 3060: memory"
+   },
+   "rtx3060_bw": {
+    "dato": "RTX 3060: bandwidth"
+   },
+   "rtx3060_tdp": {
+    "dato": "RTX 3060: what the card draws"
+   },
+   "rtx3060_sistema": {
+    "dato": "RTX 3060: the PSU NVIDIA calls for"
+   },
+   "rtx3060_pcie": {
+    "dato": "RTX 3060: the slot"
+   },
+   "rtx3060_tg": {
+    "dato": "RTX 3060 12 GB: writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx3060_pp": {
+    "dato": "RTX 3060 12 GB: reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx4090_vram": {
+    "dato": "RTX 4090: memory"
+   },
+   "rtx4090_bw": {
+    "dato": "RTX 4090: bandwidth"
+   },
+   "rtx4090_tdp": {
+    "dato": "RTX 4090: what the card draws"
+   },
+   "rtx4090_sistema": {
+    "dato": "RTX 4090: the PSU NVIDIA calls for"
+   },
+   "rtx4090_pcie": {
+    "dato": "RTX 4090: the slot"
+   },
+   "rtx4090_tg": {
+    "dato": "RTX 4090: writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx4090_pp": {
+    "dato": "RTX 4090: reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx5090_vram": {
+    "dato": "RTX 5090: memory"
+   },
+   "rtx5090_bw": {
+    "dato": "RTX 5090: bandwidth"
+   },
+   "rtx5090_tdp": {
+    "dato": "RTX 5090: what the card draws"
+   },
+   "rtx5090_sistema": {
+    "dato": "RTX 5090: the PSU NVIDIA calls for"
+   },
+   "rtx5090_pcie": {
+    "dato": "RTX 5090: the slot"
+   },
+   "rtx5090_tg": {
+    "dato": "RTX 5090: writes (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "rtx5090_pp": {
+    "dato": "RTX 5090: reads (llama-bench, Llama 2 7B Q4_0)"
+   }
+  },
+  "simuladores/el-cuarto": {
+   "ups_modelo": {
+    "valor": "Eaton 9PX6K: 6,000 VA and 5,400 W, online double-conversion"
+   },
+   "ups_puertos": {
+    "valor": "factory-installed NETWORK-M2 network card, RS-232, and USB"
+   },
+   "ups_tabla": {
+    "valor": "57 min at 540 W, 22 at 1,350, 9 at 2,700, 5 at 4,050, and 3 at 5,400"
+   },
+   "ups_apc": {
+    "valor": "APC SRT6KXLI: 8.7 min at 3,000 W and 2.5 at 6,000"
+   },
+   "nut_critico": {
+    "valor": "when the UPS is on battery and reports low battery (OB LB), or on a forced shutdown (FSD)"
+   },
+   "nut_sin_senal": {
+    "valor": "a UPS it last knew was on battery is treated as critical (or, by default, one with an active alarm)"
+   },
+   "server_cfm_25": {
+    "unidad": "cubic feet per minute"
+   },
+   "server_cfm_45": {
+    "unidad": "cubic feet per minute"
+   },
+   "slowdown": {
+    "valor": "divides the core clock by 2 or more (half speed or less)"
+   },
+   "wp179": {
+    "valor": "5 °C per minute or more"
+   },
+   "minisplit_arranque": {
+    "valor": "it depends on the model: some come back on with their previous settings and others stay off"
+   },
+   "madre_red": {
+    "valor": "two 10 Gb ports (Intel) and one 1 Gb port just for the BMC"
+   }
+  },
+  "simuladores/la-escala": {
+   "dgx_b200_fuentes": {
+    "valor": "six 3,300 W units at 200–240 V and 16 A; five carry the load and one is a spare (5+1)"
+   },
+   "dgx_b200_tam": {
+    "valor": "10U: 17.5 × 19 × 35.3 inches (444 × 482 × 897 mm) and up to 142.4 kg"
+   },
+   "gb200_nvl72": {
+    "valor": "72 Blackwell GPUs and 36 Grace CPUs in 18 compute trays, linked by NVLink (130 TB/s), liquid-cooled"
+   },
+   "rubin_kw": {
+    "valor": "up to 227 kW (MaxP) and 187 kW (MaxQ)"
+   },
+   "aire_kw": {
+    "unidad": "cubic feet per minute (4.445 m³/min)"
+   },
+   "aire_limite": {
+    "valor": "above ≈ 20 kW per rack, Schneider recommends liquid cooling"
+   },
+   "nccl_abort": {
+    "valor": "if there is an error on the communicator, every GPU in the group has to abort it together"
+   },
+   "xid79": {
+    "valor": "“GPU has fallen off the bus”: the machine has to be rebooted"
+   },
+   "llama3_fallas": {
+    "valor": "419 unexpected interruptions in 54 days with up to 16 thousand H100s; 58.7 % caused by the GPUs"
+   },
+   "pieza:hgx": {
+    "real": "NVIDIA DGX B200 (an NVIDIA HGX B200 server)"
+   }
+  },
+  "simuladores/servidor-despacho": {
+   "l40s_ficha": {
+    "valor": "48 GB, 350 W, passive, dual-slot, 4.4 × 10.5 in"
+   },
+   "server_ficha": {
+    "valor": "96 GB, up to 600 W, passive, dual-slot, 4.4 × 10.5 in"
+   },
+   "madre_x8": {
+    "valor": "6 PCIe 5.0 x16 slots and one x16-size slot that runs at x8"
+   }
+  },
+  "simuladores/workstation": {
+   "puget_apiladas": {
+    "valor": "with four dual-fan RTX 2080 cards packed one right against the next, three ran too hot and throttled their clocks “dramatically”"
+   },
+   "puget_blower": {
+    "valor": "four blower RTX 3090 cards, packed together, at full load: from 73 °C on the bottom card to 80 °C on the top one, with no throttling"
+   },
+   "maxq_cuatro": {
+    "valor": "up to four in a single computer",
+    "dato": "The Max-Q in a group"
+   },
+   "b650_x4": {
+    "valor": "the second long slot is PCIe 4.0 x4, through the chipset"
+   },
+   "pieza:microondas": {
+    "real": "A kitchen microwave oven"
+   },
+   "maxq_tops": {
+    "dato": "Max-Q: AI TOPS (FP4 with sparsity)"
+   },
+   "rtx5090_enfriado": {
+    "dato": "RTX 5090 Founders Edition: cooling",
+    "valor": "two fans blowing through the heatsink (Double Flow Through): the hot air stays inside the case"
+   },
+   "rtx5090_w": {
+    "dato": "RTX 5090: board power"
+   },
+   "rtx5090_sistema": {
+    "dato": "RTX 5090: system power NVIDIA calls for"
+   },
+   "rtx5090_nvlink": {
+    "dato": "RTX 5090: NVLink",
+    "valor": "none: “NVLink (SLI-Ready): No”"
+   },
+   "pasiva_torre": {
+    "dato": "A passive card in a tower",
+    "valor": "passive: only for machines built to push a lot of air through the heatsink (a server)"
+   }
+  }
+ },
+ "glosario": {
+  "adjudicacion-directa": {
+   "termino": "Direct award",
+   "corto": "Buying from a chosen supplier without a tender. It's the narrowest exception: for a small amount, a sole supplier, national security or other cases the law spells out."
+  },
+  "air-gapped": {
+   "termino": "Air gap",
+   "corto": "Separated “by air”: two systems that aren't physically connected and between which no data passes automatically; everything crosses by hand, under human control."
+  },
+  "all-reduce": {
+   "termino": "All-reduce",
+   "corto": "An operation between GPUs where each one contributes a vector, the vectors are added number by number, and every GPU ends up with the sum."
+  },
+  "ancho-de-banda": {
+   "termino": "Memory bandwidth",
+   "corto": "How many bytes per second a chip's memory can move to its cores and back. On a GPU it's measured in GB/s: 320 on a T4, 300 on an L4 and 3,350 on an H100 SXM."
+  },
+  "awq": {
+   "termino": "AWQ (activation-aware weight quantization)",
+   "corto": "A quantization algorithm that finds the important weights by the size of their activations and protects them by multiplying them by a factor before rounding (and dividing the activation by the same factor)."
+  },
+  "batching-continuo": {
+   "termino": "Continuous batching",
+   "corto": "Deciding who goes in the batch before every step of the model: as soon as one conversation finishes, another one joins on the next step."
+  },
+  "bmc": {
+   "termino": "BMC (baseboard management controller)",
+   "corto": "A tiny separate computer on the server's motherboard, with its own network port, that powers the server on and off, shows its screen and updates its firmware even when the operating system is off or hung."
+  },
+  "carga-cerrada": {
+   "termino": "Closed-loop load",
+   "corto": "A way to generate traffic with N virtual users: each one sends its request, waits for the answer and only then sends the next. What you set is how many are inside; the rate follows on its own."
+  },
+  "chunked-prefill": {
+   "termino": "Chunked prefill",
+   "corto": "Splitting the prefill of a long prompt into pieces that run over several steps, alongside the decode of the other conversations, so they don't stall."
+  },
+  "circuito-dedicado": {
+   "termino": "Dedicated circuit",
+   "corto": "A circuit that leaves the panel with its own breaker and feeds a single piece of equipment. Nothing else hangs off it."
+  },
+  "colocation": {
+   "termino": "Colocation",
+   "corto": "Renting space, power, cooling and connectivity in a data center for your own hardware. The server is yours; the room belongs to someone else."
+  },
+  "contexto": {
+   "termino": "Context length",
+   "corto": "How many tokens a conversation holds at a given moment: the prompt (with its documents, if there's RAG) plus what the model has already written. The KV cache stores one entry for each of them."
+  },
+  "cuantizacion": {
+   "termino": "Quantization",
+   "corto": "Storing a model's numbers with fewer bits, as integers plus a shared scale: value ≈ scale × integer. It cuts memory and can speed things up, at the cost of changing the answers a little."
+  },
+  "cuda": {
+   "termino": "CUDA (Compute Unified Device Architecture)",
+   "corto": "NVIDIA's platform for programming its GPUs: a language, a compiler and libraries with the work already done, like cuBLAS for multiplying matrices. PyTorch uses it under the hood. It only works on NVIDIA GPUs."
+  },
+  "cve": {
+   "termino": "CVE (Common Vulnerabilities and Exposures)",
+   "corto": "The public identifier of a known security flaw, like `CVE-2023-43654`, with its description, the affected versions, the version that fixes it and its severity."
+  },
+  "dato-sensible": {
+   "termino": "Sensitive data (special categories)",
+   "corto": "Personal data that can lead to discrimination or serious risk if it leaks or is misused: health, ethnic or racial origin, beliefs, political opinions, sexual preference, genetics. Laws demand more security and stronger permission: in Mexico, express written consent."
+  },
+  "dcgm": {
+   "termino": "DCGM (Data Center GPU Manager)",
+   "corto": "NVIDIA's program that reads the state of a server's GPUs (utilization, memory, power, temperature, clocks, errors); its exporter publishes it for Prometheus."
+  },
+  "decode": {
+   "termino": "Decode",
+   "corto": "The second phase of every request to a large language model (LLM): writing the answer one token per step. Each step reads all of the model's weights and its memory of what it has already read (the KV cache), and adds one token."
+  },
+  "diarizacion": {
+   "termino": "Speaker diarization",
+   "corto": "Working out “who spoke when” in an audio recording: splitting it into segments and labeling each one with its speaker (agent, customer). You need it when the voices come mixed on a single channel."
+  },
+  "dmz-industrial": {
+   "termino": "Industrial DMZ",
+   "corto": "The middle zone between the plant network (OT) and the office network (IT): whatever the two need to share is left there, and neither one talks directly to the other."
+  },
+  "enfriamiento-liquido": {
+   "termino": "Liquid cooling",
+   "corto": "Removing heat from GPUs and CPUs with a liquid that flows through a metal plate pressed against each chip (a cold plate), instead of with air. It becomes necessary once a rack goes past a few tens of kW."
+  },
+  "enlace-dedicado": {
+   "termino": "Dedicated line (leased line)",
+   "corto": "A private circuit that a telecom carrier rents out between two points (or into its own network), with symmetric speed and an SLA, instead of an office's shared internet."
+  },
+  "error-xid": {
+   "termino": "XID error",
+   "corto": "A numbered message from the NVIDIA driver saying something serious happened to a GPU: a program that crashed on it, a memory error, or the card stopped responding on the bus."
+  },
+  "factor-de-potencia": {
+   "termino": "Power factor",
+   "corto": "What share of what travels through the cable (the volt-amperes, VA) turns into real work (the watts). It goes from 0 to 1; modern server power supplies run at 0.9 or higher."
+  },
+  "fp4": {
+   "termino": "FP4 (NVFP4 and MXFP4)",
+   "corto": "4-bit floating-point numbers (E2M1: sign, 2 exponent bits, 1 mantissa bit) with a scale per block. NVFP4 uses blocks of 16 with an E4M3 scale; MXFP4 uses blocks of 32 with a power-of-2 scale."
+  },
+  "fp8": {
+   "termino": "FP8 (8-bit floating point)",
+   "corto": "1-byte floating-point numbers, in two versions: E4M3 (4 exponent bits and 3 mantissa bits, max 448) and E5M2 (5 and 2, max 57,344). They're used with a scale per tensor, mostly in large language models (LLMs)."
+  },
+  "fuente-redundante": {
+   "termino": "Redundant power supply",
+   "corto": "A server with more power supplies than it needs: if one burns out, the others keep going and the server doesn't even notice. You swap it without shutting the server down."
+  },
+  "gateway-de-llm": {
+   "termino": "LLM gateway",
+   "corto": "The program that sits in front of the model servers so everything goes through a single door: it checks who's asking, charges the tokens to their quota, picks which model or copy to send the request to and writes the log entry."
+  },
+  "gguf": {
+   "termino": "GGUF",
+   "corto": "The llama.cpp file format: a single file with the quantized weights and everything needed to load the model (architecture, tokenizer, license, quantization type)."
+  },
+  "gpu": {
+   "termino": "GPU (graphics processing unit)",
+   "corto": "A chip with thousands of simple cores that do the same operation on many numbers at once. It was born to draw graphics and today does almost all model training and much of the inference."
+  },
+  "grado-ip": {
+   "termino": "IP code (ingress protection)",
+   "corto": "Two digits that say how well an enclosure protects against solids (the first) and water (the second). IP5X is dust-protected; IP6X is dust-tight. It says nothing about oils or chemicals."
+  },
+  "hgx": {
+   "termino": "NVIDIA HGX baseboard",
+   "corto": "NVIDIA's board with 8 SXM GPUs linked to each other by NVLink, which NVIDIA sells to server makers to put in their machines."
+  },
+  "informacion-reservada": {
+   "termino": "Classified (reserved) information",
+   "corto": "Public information that the law allows to be withheld for a while because releasing it would cause concrete harm: to security, to an ongoing proceeding, to an investigation. Up to 5 years, extendable by 5."
+  },
+  "int4": {
+   "termino": "INT4 (4-bit integer)",
+   "corto": "4-bit integers: only 16 values, from −8 to 7, half a byte per number. Used to store the weights of large language models (LLMs), with one scale for each small group of weights."
+  },
+  "integrador": {
+   "termino": "System integrator",
+   "corto": "The company that builds the machine to your spec: puts the cards, RAM and drives in a chassis, installs the OS and drivers, tests it and gives you a single warranty."
+  },
+  "invitacion-a-tres": {
+   "termino": "Restricted tender (three bidders)",
+   "corto": "A purchase in which the agency directly invites at least three suppliers and needs at least three bids that can be evaluated. It's allowed as an exception, for example when the amount fits under the year's cap."
+  },
+  "kev": {
+   "termino": "KEV catalog (Known Exploited Vulnerabilities)",
+   "corto": "The public list from CISA, the US cybersecurity agency, of the vulnerabilities it knows are actually being exploited. It's the best public signal that “this is already being used.”"
+  },
+  "kv-cache": {
+   "termino": "KV cache",
+   "corto": "The memory where a large language model (LLM) keeps the K and V (two vectors that attention computes for every token) of the tokens it has already processed, so it doesn't recompute them for every new token. It grows with every token and lives in the GPU's memory."
+  },
+  "ley-de-little": {
+   "termino": "Little's law (L = λW)",
+   "corto": "In a stable system, the average number inside equals what arrives per unit of time times how long each one stays inside: L = λ × W. At 500 requests per second with 50 ms each, there are 25 inside at once (in flight)."
+  },
+  "licitacion-publica": {
+   "termino": "Public tender",
+   "corto": "The normal way the government buys: it publishes an open call, anyone who qualifies submits a bid, and the best-scored bid wins. It's the general rule under Mexico's federal procurement law."
+  },
+  "litellm": {
+   "termino": "LiteLLM proxy",
+   "corto": "An open-source LLM gateway, written in Python by Berri AI: it receives requests through the OpenAI-compatible API and routes them across models, with keys, quotas, budgets and a usage log."
+  },
+  "llama-cpp": {
+   "termino": "llama.cpp (llama-server)",
+   "corto": "An inference engine in C/C++, MIT-licensed, that runs LLMs on almost any machine (CPU, Mac, NVIDIA and AMD GPUs) with GGUF files. Its server is llama-server."
+  },
+  "memoria-unificada": {
+   "termino": "Unified memory",
+   "corto": "A single memory shared by the CPU and the GPU of the same chip, instead of the GPU having its own VRAM. Macs with Apple chips and the DGX Spark use it."
+  },
+  "memory-bound": {
+   "termino": "Memory-bound",
+   "corto": "When what holds a computation back is how many bytes per second the memory delivers: the cores sit waiting for data. A chip with more TFLOPS (more compute speed) won't speed it up; fewer bytes or more memory bandwidth will."
+  },
+  "menos-pendientes": {
+   "termino": "Queue-aware routing",
+   "corto": "The load balancer sending each question to the server copy with the fewest prompts left to read, that is, the fewest questions that haven't received their first token yet."
+  },
+  "modelo-purdue": {
+   "termino": "Purdue model",
+   "corto": "A way of sorting everything in a plant into levels, from the machine to the office: level 0 the sensors and motors, 1 the controllers, 2 supervision, 3 site operations, 4 and 5 the enterprise. Between 3 and 4 sits a buffer zone, the industrial DMZ."
+  },
+  "multi-tenant": {
+   "termino": "Multi-tenant",
+   "corto": "A single system (the same server, the same model, the same database) serving several customers at once, each with the promise that only they can see their data."
+  },
+  "n-mas-1": {
+   "termino": "N+1 redundancy",
+   "corto": "Having one more replica than the N the traffic calls for, so losing one goes unnoticed. Counted per zone: if a zone goes down, the remaining ones handle the full peak."
+  },
+  "nccl": {
+   "termino": "NCCL (NVIDIA Collective Communications Library)",
+   "corto": "NVIDIA's library that handles communication between GPUs (all-reduce, all-to-all and the other collectives) over PCIe, NVLink, InfiniBand or the regular network."
+  },
+  "nota-de-egreso": {
+   "termino": "Discharge summary",
+   "corto": "The note the doctor writes when the patient leaves the hospital: why they came in, what was done, how they progressed, which diagnoses they leave with and what comes next."
+  },
+  "nvlink": {
+   "termino": "NVLink",
+   "corto": "A direct connection between NVIDIA GPUs, much faster than PCIe, the bus that links them to the CPU: 900 GB/s counting both directions on an H100 SXM, about 7 times PCIe Gen5. It lets you split a model across several GPUs in one machine."
+  },
+  "offload-a-cpu": {
+   "termino": "CPU offload (layer offloading)",
+   "corto": "Leaving some of a model's layers in the computer's RAM (and computing them on the CPU) because they don't fit in VRAM. It works, but the part in RAM becomes the bottleneck."
+  },
+  "pagedattention": {
+   "termino": "PagedAttention",
+   "corto": "Storing each conversation's KV cache in fixed-size blocks that can sit anywhere in VRAM, with a table that says where each one is."
+  },
+  "pasillo-caliente": {
+   "termino": "Hot aisle",
+   "corto": "The aisle between the backs of two rows of racks, where every server blows out its hot air. Its partner is the cold aisle, between the fronts, where the servers draw in cool air."
+  },
+  "pci-dss": {
+   "termino": "PCI DSS (Payment Card Industry Data Security Standard)",
+   "corto": "The security standard the card brands require from anyone who stores, processes or transmits card data. The current version is 4.0.1 (June 2024). Among other things, it says the security code is never stored and the card number is stored unreadable."
+  },
+  "pcie": {
+   "termino": "PCIe (PCI Express)",
+   "corto": "The connection (the bus) the CPU uses to talk to the cards in the machine, like the GPU. It runs over lanes, and each generation doubles the speed: a GPU with 16 Gen3 lanes, like the T4, gets ≈ 16 GB/s in each direction."
+  },
+  "percentil": {
+   "termino": "Percentile",
+   "corto": "The p-th percentile is the value with p % of the data at or below it. The p50 is the median; the p99 leaves only 1 in 100 above it."
+  },
+  "pesos": {
+   "termino": "Weight (parameter)",
+   "corto": "Each of the internal numbers of a model that training adjusts. They're its “knobs.”"
+  },
+  "pico-de-calculo": {
+   "termino": "TFLOPS (teraFLOPS)",
+   "corto": "Trillions (10¹²) of floating-point operations per second: a chip's compute speed. A T4 GPU advertises 65 TFLOPS in FP16; an H100 SXM, ≈ 990."
+  },
+  "potencia-electrica": {
+   "termino": "Electrical power",
+   "corto": "How much energy per second a device draws. It's measured in watts (W); a kilowatt-hour (kWh) is drawing 1,000 W for one hour, and it's what the power company bills you for."
+  },
+  "preemption": {
+   "termino": "Preemption",
+   "corto": "Pulling a half-finished conversation out of the batch because there aren't enough KV cache blocks left for everyone, and resuming it later."
+  },
+  "prefill": {
+   "termino": "Prefill",
+   "corto": "The first phase of every request to a large language model (LLM): reading the whole prompt in a single pass, in parallel, and saving what it computed for each token in the KV cache, its memory of what it has already read. It ends with the first token of the answer."
+  },
+  "rag": {
+   "termino": "RAG (retrieval-augmented generation)",
+   "corto": "First search for the documents that help with the question, then ask the language model (LLM) to answer using them. “Search, then answer.”"
+  },
+  "red-ot": {
+   "termino": "OT network (operational technology)",
+   "corto": "The network of a plant's machines: the one linking the PLCs, robots, operator screens and the servers that watch production. It's kept separate from the office (IT) network, because a mistake there doesn't drop an email: it stops a production line."
+  },
+  "redundancia": {
+   "termino": "Redundancy",
+   "corto": "Having more than one copy of a part so that if one fails, another one takes over. With k independent replicas of availability a, the part fails only with probability (1 − a)^k."
+  },
+  "replica": {
+   "termino": "Replica",
+   "corto": "A complete copy of the model, with its own KV cache, that serves its conversations without talking to the others. Several replicas behind a load balancer give you capacity that grows in a straight line."
+  },
+  "rtfx": {
+   "termino": "RTFx (inverse real-time factor)",
+   "corto": "How fast a model transcribes: seconds of audio per second of compute. An RTFx of 100 transcribes an hour of audio in 36 seconds of GPU time."
+  },
+  "secreto-bancario": {
+   "termino": "Banking secrecy",
+   "corto": "The rule in Mexico's Credit Institutions Law (art. 142) that makes everything about a customer's transactions and services confidential: the bank tells no one but the customer, their representatives and the authorities the law names."
+  },
+  "secreto-profesional": {
+   "termino": "Professional secrecy (attorney-client confidentiality)",
+   "corto": "The duty of a lawyer (and of anyone who works for them) not to reveal what they learned about a client through their work. In Mexico, revealing it without just cause is a crime."
+  },
+  "sizing": {
+   "termino": "Sizing",
+   "corto": "Working out how much hardware you need: from how many people and questions there are, to how many conversations the server handles at once, and from there to how much GPU memory and which GPUs."
+  },
+  "sparsity": {
+   "termino": "2:4 structured sparsity",
+   "corto": "A feature of NVIDIA GPUs that skips half of the multiplications when half of the weights are zero in a fixed pattern. It doubles the peak figure on the data sheet."
+  },
+  "sxm": {
+   "termino": "SXM module",
+   "corto": "The form factor of NVIDIA's biggest GPUs: a module that mounts on an 8-GPU board (HGX), linked by NVLink, inside a server built for them. They aren't sold individually."
+  },
+  "tarjeta-pasiva": {
+   "termino": "Passively cooled card",
+   "corto": "A GPU with no fan of its own: it only has fins, and it depends on the server chassis pushing air through them."
+  },
+  "tco": {
+   "termino": "TCO (total cost of ownership)",
+   "corto": "The total cost of keeping something running, not just its upfront price: the purchase spread over its useful life, plus power, space, maintenance and the people who operate it."
+  },
+  "tdp": {
+   "termino": "TDP (thermal design power)",
+   "corto": "The maximum power a card or chip can draw on a sustained basis, in watts, and therefore the heat that has to be removed from it."
+  },
+  "tensor-parallel": {
+   "termino": "Tensor parallelism",
+   "corto": "Splitting every matrix in every layer across several GPUs: each one computes its piece and, twice per layer, they add up their results with an all-reduce."
+  },
+  "throttling": {
+   "termino": "Clock throttling",
+   "corto": "When the GPU lowers its clock to protect itself, because of heat, power or some other reason. It computes more slowly, with no error at all: the answer just takes longer."
+  },
+  "throughput": {
+   "termino": "Throughput",
+   "corto": "How much work a system finishes per unit of time: requests per second, images per second, tokens per second."
+  },
+  "token": {
+   "termino": "Token",
+   "corto": "The little piece of text a language model works with: a whole word, part of a word, a punctuation mark, or a space together with the word that follows it."
+  },
+  "tonelada-de-refrigeracion": {
+   "termino": "Ton of refrigeration",
+   "corto": "The unit air conditioners are rated in: 12,000 BTU per hour, or 3,516.853 W of heat it can remove."
+  },
+  "ttft": {
+   "termino": "TTFT (time to first token)",
+   "corto": "How long a large language model (LLM) takes, from the moment the request arrives, to send the first token of the answer. It's what a person feels as “it took a while to answer.”"
+  },
+  "unidad-de-rack": {
+   "termino": "Rack unit (U)",
+   "corto": "The height measure for equipment that goes in a rack: 1U = 1.75 inches = 44.45 mm. A typical full rack is 42U."
+  },
+  "unidad-de-transparencia": {
+   "termino": "Transparency unit",
+   "corto": "The office in each obligated public entity that receives access-to-information requests, forwards them to the areas that hold the documents and delivers the response."
+  },
+  "ups": {
+   "termino": "UPS (uninterruptible power supply)",
+   "corto": "A battery with electronics that powers the equipment when the power goes out. With a big server it gives you minutes: enough to shut it down properly, not to keep working."
+  },
+  "vecino-ruidoso": {
+   "termino": "Noisy neighbor",
+   "corto": "The customer who, with a spike of their own (5,000 documents at once, a script that won't stop), eats up the shared resources and makes everyone else wait."
+  },
+  "ventana-de-lote": {
+   "termino": "Batch window",
+   "corto": "The fixed hours in which a batch job has to start and finish, almost always at night, so the result is ready when people arrive. What matters is finishing on time, not the latency of each item."
+  },
+  "vlan": {
+   "termino": "VLAN (virtual LAN)",
+   "corto": "A separate network that lives inside the same physical switch: two machines on different VLANs can't see each other, and to get from one to the other the traffic has to go through a router or a firewall."
+  },
+  "vllm": {
+   "termino": "vLLM",
+   "corto": "The most popular open-source server inference engine: PagedAttention, continuous batching, many quantization formats and an OpenAI-compatible API. Apache 2.0, for Linux."
+  },
+  "voz-a-texto": {
+   "termino": "Automatic speech recognition (ASR)",
+   "corto": "A model that turns spoken audio into written text. Whisper (from OpenAI) is the most widely used open one; it reads the audio in 30-second chunks and writes the text token by token, like an LLM."
+  },
+  "vram": {
+   "termino": "VRAM (GPU memory)",
+   "corto": "The GPU's own memory, the chip that does a model's math. Everything the GPU computes with has to be there: in training, the knobs (parameters), their gradients, the optimizer state and the activations; when serving an LLM, the weights and the KV cache."
+  },
+  "workstation": {
+   "termino": "Workstation",
+   "corto": "A powerful tower computer, built for one person or a small team, that fits under a desk and takes 1 to 4 GPUs with their own fans."
+  },
+  "yarn": {
+   "termino": "YaRN (Yet another RoPE extensioN)",
+   "corto": "A method for stretching the context of a model that uses RoPE: it leaves the fast-rotating pairs alone, stretches the slow ones and adjusts the attention temperature."
+  }
+ },
+ "flujos": {
+  "despacho": {
+   "personas": {
+    "label": "People at the firm",
+    "sub": "ask from Open WebUI"
+   },
+   "balanceador": {
+    "label": "Load balancer",
+    "sub": "picks a replica"
+   },
+   "r0": {
+    "label": "Replica 1",
+    "sub": "L40S · vLLM"
+   },
+   "r1": {
+    "label": "Replica 2",
+    "sub": "L40S · vLLM"
+   },
+   "r2": {
+    "label": "Replica 3",
+    "sub": "L40S · vLLM"
+   }
+  }
+ },
+ "tanda": {
+  "hazle-una-pregunta": [
+   "3 × L40S (the law firm)",
+   "4 × L40S",
+   "2 × RTX PRO 6000 Server Edition"
+  ]
+ }
+}

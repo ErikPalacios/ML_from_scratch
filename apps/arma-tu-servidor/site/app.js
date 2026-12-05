@@ -268,7 +268,7 @@ function pintarLecturas(l) {
   ponerLectura('lentas', med.terminadas ? llenar(TX.telemetria.de, { a: med.lentas, b: med.terminadas }) + pct(med.lentas, med.terminadas) : TX.telemetria.sin_dato, !med.terminadas ? 'neutro' : med.lentas / med.terminadas < 0.05 ? 'verde' : 'ambar');
   relojSim.textContent = llenar(TX.telemetria.reloj, { min: fmt((e.t - med.desde) / 60, 1) });
   relojSim.previousElementSibling.className = 'fuente fuente--simulacion';
-  relojSim.previousElementSibling.textContent = 'simulación';
+  relojSim.previousElementSibling.textContent = TX.fuente_sim;
 }
 
 function pintarFrase(l) {
