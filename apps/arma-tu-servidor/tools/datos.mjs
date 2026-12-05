@@ -430,3 +430,26 @@ export function datosFila(sim, datos, H, { estatico }) {
     casos, fallas: P.fallas, velocidades: P.velocidades, lentas: P.lentas, semilla: P.semilla, inicial: P.inicial,
   };
 }
+
+// «El DGX por dentro» (simulador 13), «Hazlo trabajar»: la sección «caminos» solo nombra hechos; esto la convierte en
+// los números de motor/caminos.mjs (lo usan el build y las pruebas). Todo en GB/s, GB y bytes. Falla si un hecho no
+// existe. El prompt es el de la herramienta de sizing (como en la fila y el despacho).
+export function datosCaminos(sim, datos, H, { estatico }) {
+  const C = sim.caminos;
+  const n = (ref, donde) => numeroRef(H, ref, `caminos.${donde}`);
+  const v = estatico({ gpu: C.gpu, modelo: C.sizing }, datos).sizing;
+  const cpus = n(C.ram.cpus, 'ram.cpus'), canales = n(C.ram.canales, 'ram.canales');
+  const modelos = Object.fromEntries(C.modelos.map((m) => [m.id, { params: n(m.params, 'modelos'), capas: n(m.capas, 'modelos'), hidden: n(m.hidden, 'modelos'), bytes_param: n(m.bits, 'modelos') / 8 }]));
+  return {
+    gpus: n(C.gpus, 'gpus'), nvlink_gbs: n(C.nvlink, 'nvlink'), pcie_gbs: n(C.pcie, 'pcie'),
+    u2: { n: n(C.u2.n, 'u2.n'), tb: n(C.u2.tb, 'u2.tb'), lee_gbs: n(C.u2.lee, 'u2.lee') / 1000, escribe_gbs: n(C.u2.escribe, 'u2.escribe') / 1000 },
+    // la RAM: los canales de los dos CPUs, cada uno a lo que da un módulo de DDR5-5600 (MB/s)
+    ram: { cpus, canales: cpus * canales, gbs: (cpus * canales * n(C.ram.canal, 'ram.canal')) / 1000, tb: n(C.ram.total, 'ram.total') },
+    // la red de almacenamiento: lo que da el almacenamiento a cada DGX y las BlueField-3 (Gb/s ÷ 8 = GB/s)
+    red: { almacen_gbs: n(C.red.almacen, 'red.almacen'), bf3: n(C.red.bf3, 'red.bf3'), puerto_gbs: n(C.red.puerto, 'red.puerto') / 8, puertos: n(C.red.puertos, 'red.puertos') },
+    cx7_gbs: n(C.cx7, 'cx7'), cx7_n: n(C.cx7_n, 'cx7_n'), hbm_gb: n(C.hbm, 'hbm'),
+    tp: { ar_capa: n(C.tp.ar_capa, 'tp.ar_capa'), act_bytes: n(C.tp.bits, 'tp.bits') / 8, prompt: v.Np },
+    adam_bytes: n(C.adam, 'adam'), modelos,
+    fallas: C.fallas, metas: C.metas, inicial: C.inicial,
+  };
+}

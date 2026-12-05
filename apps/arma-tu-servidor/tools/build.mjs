@@ -8,7 +8,7 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, hechosDe } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
@@ -21,6 +21,7 @@ import * as CJ from '../motor/caja.mjs';
 import * as WS from '../motor/workstation.mjs';
 import * as ES from '../motor/escala.mjs';
 import * as FI from '../motor/fila.mjs';
+import * as CM from '../motor/caminos.mjs';
 import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
@@ -1277,6 +1278,110 @@ function htmlPod(D, t, inline, H, fuenteDe, enlaces, V) {
   return { izq, der, abajo, tabla, cero, retos };
 }
 
+// «El DGX por dentro» (simulador 13), «Hazlo trabajar»: la sección «caminos» en los números de motor/caminos.mjs
+// (datosCaminos) y, en V, los marcadores de sus textos: lo que da cada tramo y lo que tarda cada viaje (con Llama 3.1
+// 70B), para la tabla sin JavaScript, lo explicado desde cero y los retos.
+const segCaminos = (s) => (s < 1 ? `${int(s * 1000)} ms` : `${fmt(s, s < 10 ? 2 : 1)} s`);
+const ESTADOS_CAMINOS = [
+  ['cargar_u2', { viaje: 'cargar', origen: 'u2' }], ['cargar_u2_nogds', { viaje: 'cargar', origen: 'u2', gds: 'no' }], ['cargar_red', { viaje: 'cargar', origen: 'red' }],
+  ['cargar_ram', { viaje: 'cargar', origen: 'ram' }], ['juntar_nvlink', { viaje: 'juntar', enlace: 'nvlink' }], ['juntar_pcie', { viaje: 'juntar', enlace: 'pcie' }],
+  ['hablar_propia', { viaje: 'hablar', tarjetas: 'propia' }], ['hablar_cpu1', { viaje: 'hablar', tarjetas: 'cpu1' }], ['guardar_u2', { viaje: 'guardar', destino: 'u2' }],
+  ['guardar_u2_adam', { viaje: 'guardar', destino: 'u2', que: 'adam' }], ['guardar_red', { viaje: 'guardar', destino: 'red' }], ['guardar_red_adam', { viaje: 'guardar', destino: 'red', que: 'adam' }],
+];
+function caminosDe(sim, H, V) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosCaminos(sim, datos, H, { estatico });
+  for (const k of Object.keys(t.retos.metas)) if (!D.metas.includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en caminos.metas`);
+  for (const k of D.metas) if (!t.retos.metas[k]) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no existe`);
+  for (const k of D.fallas) if (!t.fallas[k]) fail(`simuladores.${sim.id}.correr.fallas.${k} no existe`);
+  for (const k of Object.keys(D.modelos)) if (!t.modelos[k]) fail(`simuladores.${sim.id}.correr.modelos.${k} no existe`);
+  for (const k of CM.VIAJES) if (!t.viajes[k]) fail(`simuladores.${sim.id}.correr.viajes.${k} no existe`);
+  const I = { ...D.inicial, falla: 'ninguna' }, gbs = (x, d = 0) => `${fmt(x, d)} GB/s`, gb = (b) => `${int(b / 1e9)} GB`;
+  const filas = ESTADOS_CAMINOS.map(([k, e]) => ({ k, e: { ...I, ...e }, r: CM.viaje(D, { ...I, ...e }) }));
+  for (const { k, r } of filas) for (const tr of r.tramos) if (!t.tramos[tr.id]) fail(`simuladores.${sim.id}.correr.tramos.${tr.id} no existe (${k})`);
+  for (const { k, r } of filas) Object.assign(V, { [`dgxc_${k}_s`]: segCaminos(r.s), [`dgxc_${k}_gbs`]: gbs(r.cuello_gbs, Number.isInteger(r.cuello_gbs) ? 0 : 1) });
+  const R = Object.fromEntries(filas.map(({ k, r }) => [k, r]));
+  const jn = R.juntar_nvlink, l405 = CM.cargar(D, { ...I, modelo: 'l405', origen: 'red' });
+  // otro almacenamiento, que diera el doble de lo que pide NVIDIA (la pregunta de los retos), con las dos BlueField-3 y con una
+  const D2 = { ...D, red: { ...D.red, almacen_gbs: 2 * D.red.almacen_gbs } };
+  const d2 = CM.cargar(D2, { ...I, origen: 'red' }), d2b = CM.cargar(D2, { ...I, origen: 'red', falla: 'bf3' });
+  Object.assign(V, {
+    dgxc_l70_gb: gb(CM.bytesModelo(D, 'l70')), dgxc_l405_gb: gb(CM.bytesModelo(D, 'l405')), dgxc_l405_red_s: segCaminos(l405.s),
+    dgxc_u2_lee: gbs(D.u2.n * D.u2.lee_gbs, 1), dgxc_u2_escribe: gbs(D.u2.n * D.u2.escribe_gbs, 1), dgxc_u2_tb: `${fmt(D.u2.n * D.u2.tb, 2)} TB`, dgxc_u2_n: int(D.u2.n),
+    dgxc_red: gbs(D.red.almacen_gbs), dgxc_bf3: gbs(D.red.bf3 * D.red.puertos * D.red.puerto_gbs), dgxc_bf3_una: gbs((D.red.bf3 - 1) * D.red.puertos * D.red.puerto_gbs),
+    dgxc_ram: gbs(D.ram.gbs), dgxc_ram_canales: int(D.ram.canales), dgxc_ram_rebote: gbs(D.ram.gbs / 2), dgxc_ram_extra: gb(R.cargar_u2_nogds.ram_bytes),
+    dgxc_pcie: gbs(D.pcie_gbs, 2), dgxc_pcie8: gbs(D.gpus * D.pcie_gbs), dgxc_nvlink: gbs(D.nvlink_gbs), dgxc_cx7: gbs(D.cx7_gbs), dgxc_cx7_mitad: gbs(D.cx7_gbs / R.hablar_cpu1.comparten),
+    dgxc_prompt: `${int(D.tp.prompt)} tokens`, dgxc_msg: `${int(jn.msg / 1e6)} MB`, dgxc_veces: int(jn.veces), dgxc_juntar_gb: gb(jn.bytes), dgxc_por_gpu: gb(jn.por_gpu),
+    dgxc_pcie_x: int(R.juntar_pcie.s / jn.s), dgxc_hablar_gpu: gb(R.hablar_propia.por_gpu),
+    dgxc_adam_gb: gb(R.guardar_u2_adam.bytes), dgxc_405_adam: `${fmt(CM.guardar(D, { ...I, modelo: 'l405', que: 'adam' }).bytes / 1e12, 1)} TB`,
+    dgxc_doble: gbs(D2.red.almacen_gbs), dgxc_doble_s: segCaminos(d2.s), dgxc_doble_bf3_s: segCaminos(d2b.s),
+  });
+  Object.defineProperty(D, 'filas', { value: filas, enumerable: false });
+  return D;
+}
+
+// el camino de un viaje, tramo por tramo (lo pinta igual site/caminos.js)
+function tramosHtml(r, t) {
+  const max = Math.max(...r.tramos.map((x) => x.gbs || 0));
+  return r.tramos.map((x) => `<li class="caminos__tramo${x.id === r.cuello ? ' is-cuello' : ''}"><span class="caminos__tn">${esc(t.tramos[x.id])}</span><span class="caminos__tb"><i style="width:${x.gbs ? Math.max(3, (100 * x.gbs) / max).toFixed(1) : 100}%"${x.gbs ? '' : ' class="is-cruza"'}></i></span><span class="caminos__tv">${x.gbs ? `${fmt(x.gbs, Number.isInteger(x.gbs) ? 0 : 1)} GB/s` : esc(t.cruza)}</span></li>`).join('');
+}
+function htmlCaminos(D, t, inline, H, fuenteDe, enlaces, V) {
+  const I = D.inicial;
+  const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-k-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo) => `<fieldset class="campo"><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const sec = (viajes, cuerpo) => `<div data-k-sec="${viajes}"${viajes.split(' ').includes(I.viaje) ? '' : ' hidden'}>${cuerpo}</div>`;
+  const O = CM.OPCIONES;
+  const izq = `<section class="mando correr visita pod caminos" data-correr aria-labelledby="dc-t">
+  <h2 id="dc-t" class="correr__t">${esc(t.titulo)}</h2>
+  ${campo(t.l_viaje, t.ayuda_viaje, `<div class="lista__b correr__jetsons">${btns('viaje', CM.VIAJES, (id) => esc(t.viajes[id].corto), I.viaje)}</div>`)}
+  ${CM.VIAJES.map((v) => sec(v, `<p>${inline(t.viajes[v].que)}</p>`)).join('\n  ')}
+  ${campo(t.l_modelo, t.ayuda_modelo, `<div class="seg">${btns('modelo', Object.keys(D.modelos), (id) => esc(t.modelos[id]), I.modelo)}</div>`)}
+  ${sec('cargar', campo(t.l_origen, t.ayuda_origen, `<div class="seg">${btns('origen', O.origen, (id) => esc(t.origenes[id]), I.origen)}</div>`))}
+  ${sec('guardar', campo(t.l_destino, t.ayuda_destino, `<div class="seg">${btns('destino', O.destino, (id) => esc(t.destinos[id]), I.destino)}</div>`) + campo(t.l_que, t.ayuda_que, `<div class="seg">${btns('que', O.que, (id) => esc(t.ques[id]), I.que)}</div>`))}
+  ${sec('cargar guardar', campo(t.l_gds, t.ayuda_gds, `<div class="seg">${btns('gds', O.gds, (id) => esc(t.gdss[id]), I.gds)}</div>`))}
+  ${sec('juntar', campo(t.l_enlace, t.ayuda_enlace, `<div class="seg">${btns('enlace', O.enlace, (id) => esc(t.enlaces[id]), I.enlace)}</div>`))}
+  ${sec('hablar', campo(t.l_tarjetas, t.ayuda_tarjetas, `<div class="seg">${btns('tarjetas', O.tarjetas, (id) => esc(t.tarjetas[id]), I.tarjetas)}</div>`))}
+  ${campo(t.l_falla, t.ayuda_falla, `<div class="lista__b">${btns('falla', D.fallas, (id) => esc(t.fallas[id]), I.falla)}</div>`)}
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const r0 = CM.viaje(D, I);
+  const der = `<section class="lecturas correr__lect" aria-labelledby="dcl-t">
+  <h2 id="dcl-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe" data-k-frase aria-live="polite">${inline(t.frase_inicial)}</p>
+  <div class="lecturas__grid">${['tiempo', 'cuello', 'mueve', 'extra'].map((k) => `<div class="lectura" data-k-lect="${k}"><span class="lectura__l" data-k-l>${esc(k === 'extra' ? t.l_extra[I.viaje] : t.l[k])}</span><b class="lectura__v" data-valor>—</b><span class="lectura__m" data-nota></span></div>`).join('')}</div>
+  <p class="lista__g caminos__h">${esc(t.tramos_titulo)}</p>
+  <ol class="caminos__tramos" data-k-tramos>${tramosHtml(r0, t)}</ol>
+  <p class="pod__leyenda caminos__leyenda"><i class="pod__i caminos__i--ok"></i>${esc(t.leyenda.camino)} <i class="pod__i caminos__i--cuello"></i>${esc(t.leyenda.cuello)} <i class="pod__i caminos__i--caido"></i>${esc(t.leyenda.caido)}</p>
+</section>`;
+  const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="dcp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="dcp-t">${esc(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-k-estado></span></div>
+  <div class="pantalla__cuerpo"><p class="pantalla__resp" data-k-pantalla aria-live="polite">${inline(t.pantalla.sin_js)}</p><div class="pod__barra caminos__barra" data-k-barra aria-hidden="true"><span class="pod__b pod__b--c" data-k-barra-c style="width:0%"></span></div><p class="visita__nota pod__nota" data-k-nota></p></div>
+</section>`;
+  // la tabla (se lee sin JavaScript): cada viaje con Llama 3.1 70B, su tramo más angosto y lo que tarda
+  const T2 = t.tabla;
+  const filaT = ({ k, r }) => `<tr><td>${esc(t.viajes[r.viaje].corto)}</td><td>${inline(T2.como[k])}</td><td>${esc(t.tramos[r.cuello])} <small>(${fmt(r.cuello_gbs, Number.isInteger(r.cuello_gbs) ? 0 : 1)} GB/s)</small></td><td class="num">${segCaminos(r.s)}</td></tr>`;
+  const tabla = `<section class="seccion" id="los-caminos" aria-labelledby="dcq-t">
+  <h2 id="dcq-t">${esc(T2.titulo)}</h2>
+  <p>${inline(T2.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--caminos"><thead><tr><th>${esc(T2.viaje)}</th><th>${esc(T2.camino)}</th><th>${esc(T2.angosto)}</th><th class="num">${esc(T2.tarda)}</th></tr></thead><tbody>${D.filas.map(filaT).join('')}</tbody></table></div>
+  <h3>${esc(T2.fallas_titulo)}</h3>
+  <ul class="pasos-lista">${T2.fallas_lista.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+  ${enlaces(fuenteDe(T2.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-k-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  <section class="reto apuesta" aria-labelledby="dca-t"><h3 id="dca-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p><div class="seg">${R.apuesta.opciones.map((o, i) => `<button type="button" data-k-apuesta-o="${i}" aria-pressed="false" disabled>${esc(o)}</button>`).join('')}</div><p class="apuesta__resp" data-k-apuesta-r hidden>${inline(R.apuesta.explica)}</p></section>
+  <section class="reto metas" aria-labelledby="dcm-t"><h3 id="dcm-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-k-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  <section class="reto transferencia"><h3>${esc(R.pregunta.titulo)}</h3><p>${inline(R.pregunta.texto)}</p><details class="transferencia__resp"><summary>${esc(R.pregunta.ver)}</summary>${R.pregunta.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}</details></section>
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
@@ -1539,7 +1644,7 @@ function paginaEquipo(sim) {
     return n;
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
-  const CR = sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  const CR = sim.caminos ? caminosDe(sim, H, V) : sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
   // la fila de racks: el encendido de «Ármala» cuenta con los números del pod (motor/fila.mjs)
   if (A && sim.pod) Object.assign(num, CR.armado);
   // las tres preguntas (el despacho y los casos): lo que pide el chasis sin las GPUs, del presupuesto de energía del rack
@@ -1618,7 +1723,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
-  const HC = CR ? (sim.pod ? htmlPod(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
+  const HC = CR ? (sim.caminos ? htmlCaminos(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.pod ? htmlPod(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
@@ -1700,7 +1805,8 @@ ${globos(usados)}`;
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
   const tokensDe = (txt) => txt.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
-  const correr = !CR ? null : sim.pod ? { ...CR, id: sim.id, modulo: 'pod', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+  const correr = !CR ? null : sim.caminos ? { ...CR, id: sim.id, modulo: 'caminos', textos: vivos(t.correr.vivo), nombres: { tramos: t.correr.tramos, cruza: t.correr.cruza, l_extra: t.correr.l_extra }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+    : sim.pod ? { ...CR, id: sim.id, modulo: 'pod', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.taller ? { ...CR, id: sim.id, modulo: 'taller', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
     : sim.escala ? { ...CR, id: sim.id, modulo: 'visita', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
     : sim.cuarto ? { ...CR, modulo: 'finde', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
@@ -1834,7 +1940,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -1860,11 +1966,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));

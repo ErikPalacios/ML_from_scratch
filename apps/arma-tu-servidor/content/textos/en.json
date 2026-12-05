@@ -6075,7 +6075,7 @@
       "titulo": "The DGX Inside",
       "eyebrow": "Simulator 13 · A DGX B200, piece by piece",
       "linea": "NVIDIA's eight-GPU server, opened up: the two trays, the midplane, the twenty fan modules, the six power supplies, and every cable, in the order of its service manual.",
-      "resumen": "An NVIDIA DGX B200 in 3D, piece by piece: the GPU tray with the HGX B200, the motherboard tray with its two CPUs and its 32 DIMMs, the network, the drives, the fans, and the six power supplies. Build it in the service manual's order and power it on all the way to nvidia-smi.",
+      "resumen": "An NVIDIA DGX B200 in 3D, piece by piece: the GPU tray with the HGX B200, the motherboard tray with its two CPUs and its 32 DIMMs, the network, the drives, the fans, and the six power supplies. Move data along its paths inside (from the drives, the network, or RAM to the GPUs, between them, and to another DGX) and see where it gets stuck. Build it in the service manual's order and power it on all the way to nvidia-smi.",
       "aria": "An NVIDIA DGX B200 10U server in its rack, opened up: at the top, the tray with the eight GPUs, their heatsinks, and the two NVSwitches; in the middle, the motherboard tray; at the bottom back, the six power supplies; at the front, the twenty fan modules and the drives.",
       "cargando": "Opening the DGX…",
       "toca": "Tap a part or a cable to see what it is. Rotate with ⟲ ⟳.",
@@ -6163,7 +6163,7 @@
         },
         "charola": {
           "nombre": "The fiber tray",
-          "corto": "Tray",
+          "corto": "Cable tray",
           "que": "The yellow channel up top. The fast network cables run along it to the data center's switches, as in “The Rack Row”.",
           "dato": "Out of this server come the cables from its {pod_dgx_cx7} and the ones from the two BlueField-3 cards."
         },
@@ -6493,12 +6493,376 @@
           "**A badly seated GPU.** It's one of the possible causes of Xid 79, not the only one: {dgx_xid79_causa}. Having it boot with the GPU visible and then drop out once it's working is one way to tell the story.",
           "**A loose DIMM and one with a different part number.** The manual says how to find the DIMM that failed ({dgx_dimm_nvsm}) and asks for the same part in each channel ({dgx_dimm_regla}), but it doesn't describe the messages: the ones you see here are generic.",
           "**nvidia-smi topo -m** comes from a real DGX B200, but from an Open MPI report, not from NVIDIA's guide: {dgx_nv18}.",
-          "**The rack, the PDUs, and the switch** are generic; the shelf is the one NVIDIA calls for."
+          "**The rack, the PDUs, and the switch** are generic; the shelf is the one NVIDIA calls for.",
+          "**The times in «Put it to work»** are the best case: what moves divided by what the narrowest leg delivers. They don’t count latency, what’s lost in software, or two legs getting in each other’s way.",
+          "**The {dgxc_u2_n} U.2s together** read and write {dgxc_u2_n} times what one does: the most a RAID 0 delivers ({dgx_raid0}).",
+          "**Network storage** delivers {dgxc_red}, what NVIDIA asks for; a real one may deliver more. That one port on each BlueField-3 goes to storage is an assumption: the reference architecture doesn’t say which.",
+          "**RAM** is counted at the speed Intel publishes with one module per channel ({dgx_cpu_ddr5}); the DGX has two per channel and may run slower. Even so, when loading from RAM the narrowest leg is PCIe.",
+          "**The paths in the scene** from the U.2s and the BlueField-3 cards to the CPUs, and UPI between the CPUs, are a drawing: NVIDIA doesn’t publish where they run on the boards. What does come from NVIDIA is which GPU hangs off which CPU and which card belongs to which GPU."
         ]
       },
       "sigue": {
         "titulo": "What's next",
         "texto": "This is the server that [“At Scale”](/simuladores/la-escala/) opens up on the floor and that [“The Rack Row”](/simuladores/fila-de-racks/) lines up eight at a time, with its rail network and its busways. If you want to see a rack server built from loose parts that you pick yourself, go back to [“The Rack Server”](/simuladores/servidor-de-rack/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "What to do",
+          "correr": "Put it to work",
+          "recorrer": "Explore it"
+        },
+        "titulo": "Move the data",
+        "l_viaje": "The trip",
+        "ayuda_viaje": "Four trips a DGX makes every day. Each one takes a different path, and the scene lights it up.",
+        "viajes": {
+          "cargar": {
+            "corto": "Load the model",
+            "que": "A model’s weights, from wherever they’re stored to the memory of the 8 GPUs. Each GPU gets its share (tensor parallel across 8)."
+          },
+          "juntar": {
+            "corto": "Combine across GPUs",
+            "que": "With the model split across 8, reading a prompt makes the GPUs combine their results twice in every layer: an [[all-reduce|all-reduce]]. Which way does that data go?"
+          },
+          "hablar": {
+            "corto": "Talk to another DGX",
+            "que": "Send the weights from the 8 GPUs to another DGX (to start a copy of the model there). Each GPU sends its share through a network card."
+          },
+          "guardar": {
+            "corto": "Save a checkpoint",
+            "que": "While training, you often save everything you’d need to carry on if something fails: a **checkpoint**. To the drives inside, or to the network?"
+          }
+        },
+        "l_modelo": "The model",
+        "ayuda_modelo": "Meta’s two: the 70B in [[bf16|BF16]] ({dgxc_l70_gb} of weights) and the 405B in [[fp8|FP8]] ({dgxc_l405_gb}).",
+        "modelos": {
+          "l70": "Llama 3.1 70B (BF16)",
+          "l405": "Llama 3.1 405B (FP8)"
+        },
+        "l_origen": "From where",
+        "ayuda_origen": "The {dgxc_u2_n} U.2 drives inside, network storage (through the BlueField-3 cards), or RAM, if Linux already has it there.",
+        "origenes": {
+          "u2": "The U.2s",
+          "red": "The network",
+          "ram": "RAM"
+        },
+        "l_destino": "To where",
+        "ayuda_destino": "To the U.2 drives inside or to network storage.",
+        "destinos": {
+          "u2": "The U.2s",
+          "red": "The network"
+        },
+        "l_que": "What gets saved",
+        "ayuda_que": "Just the weights, or everything training needs: weights, gradients, and what Adam keeps ({dgx_adam_bytes}).",
+        "ques": {
+          "pesos": "The weights",
+          "adam": "With Adam"
+        },
+        "l_gds": "GPUDirect Storage",
+        "ayuda_gds": "With GDS, data goes straight between the drives and the GPUs; without it, it stops over in RAM.",
+        "gdss": {
+          "si": "With GDS",
+          "no": "Without GDS"
+        },
+        "l_enlace": "Which way",
+        "ayuda_enlace": "Over [[nvlink|NVLink]] and the NVSwitches, or over [[pcie|PCIe]] and the CPUs (as if there were no NVLink).",
+        "enlaces": {
+          "nvlink": "NVLink",
+          "pcie": "PCIe and the CPUs"
+        },
+        "l_tarjetas": "The cards",
+        "ayuda_tarjetas": "Each GPU through its own ConnectX-7, or the job set up to use only CPU 1’s 4 cards.",
+        "tarjetas": {
+          "propia": "Each GPU its own",
+          "cpu1": "Only CPU 1’s"
+        },
+        "l_falla": "Break something",
+        "ayuda_falla": "A U.2 drive, one of the two BlueField-3 cards, or a GPU that falls off the bus.",
+        "fallas": {
+          "ninguna": "Nothing",
+          "u2": "A U.2",
+          "bf3": "A BlueField-3",
+          "gpu": "GPU 3"
+        },
+        "sin_js": "With JavaScript you pick the trip, break things, and the scene lights up the path. Without JavaScript, the table below says the same.",
+        "lecturas": "What happens",
+        "frase_inicial": "Pick a trip.",
+        "l": {
+          "tiempo": "Takes",
+          "cuello": "The narrowest part",
+          "mueve": "What moves"
+        },
+        "l_extra": {
+          "cargar": "What RAM does",
+          "juntar": "Each GPU sends",
+          "hablar": "GPU straight to the network",
+          "guardar": "What RAM does"
+        },
+        "tramos_titulo": "The path, leg by leg",
+        "tramos": {
+          "u2": "The U.2s (RAID 0)",
+          "almacen": "The storage",
+          "bf3": "The BlueField-3 cards",
+          "ram": "RAM",
+          "pcie": "PCIe",
+          "nvlink": "NVLink",
+          "upi": "UPI (between the CPUs)",
+          "cx7": "Each ConnectX-7"
+        },
+        "cruza": "crossed",
+        "leyenda": {
+          "camino": "the path",
+          "cuello": "the narrowest",
+          "caido": "down"
+        },
+        "pantalla": {
+          "titulo": "The console",
+          "sin_js": "Pick a trip."
+        },
+        "tabla": {
+          "titulo": "The paths, in tables",
+          "intro": "The same as the panel, to read without JavaScript. All with Llama 3.1 70B ({dgxc_l70_gb} of weights) and no failures. Each time is the best case: what moves divided by what the narrowest leg delivers.",
+          "viaje": "Trip",
+          "camino": "How",
+          "angosto": "The narrowest",
+          "tarda": "Takes",
+          "como": {
+            "cargar_u2": "From the U.2s, with GDS",
+            "cargar_u2_nogds": "From the U.2s, without GDS (through RAM)",
+            "cargar_red": "From the network, through the BlueField-3 cards",
+            "cargar_ram": "From RAM (the page cache)",
+            "juntar_nvlink": "Over NVLink and the NVSwitches",
+            "juntar_pcie": "Over PCIe and the CPUs",
+            "hablar_propia": "Each GPU through its ConnectX-7 (PXB)",
+            "hablar_cpu1": "Only CPU 1’s cards (SYS)",
+            "guardar_u2": "The weights to the U.2s",
+            "guardar_u2_adam": "Weights and Adam ({dgxc_adam_gb}) to the U.2s",
+            "guardar_red": "The weights to the network",
+            "guardar_red_adam": "Weights and Adam to the network"
+          },
+          "fallas_titulo": "What each failure takes down",
+          "fallas_lista": [
+            "**A dead U.2:** a RAID 0 {dgx_raid0}. With one of the {dgxc_u2_n} gone, there’s no cache: you load over the network ({dgxc_cargar_red_s} instead of {dgxc_cargar_u2_s}) and checkpoints go to the network. When you replace the drive, {dgx_u2_rehacer}.",
+            "**A BlueField-3 down:** half the path to the network is left ({dgxc_bf3_una} instead of {dgxc_bf3}). Since the storage delivers {dgxc_red}, loading takes the same: the narrowest leg is still the storage. But there’s nothing to spare anymore.",
+            "**GPU 3 falls off the bus** ({xid79}): a job split across 8 GPUs doesn’t run on 7. No loading, no combining, no sending: {nccl_abort}."
+          ],
+          "hechos": [
+            "dgx_u2_lee",
+            "dgx_u2_escribe",
+            "dgx_raid0",
+            "dgx_almacen_bw",
+            "dgx_bf3_almacen",
+            "dgx_ddr5_canal",
+            "dgx_pcie5_x16",
+            "dgx_nvlink_sentido",
+            "dgx_tp_allreduce",
+            "pod_nccl_busbw",
+            "pod_dgx_cx7_gbs",
+            "dgx_adam_bytes",
+            "xid79"
+          ]
+        },
+        "cero": {
+          "titulo": "Explained from scratch",
+          "bloques": [
+            {
+              "titulo": "A path is only as fast as its narrowest leg",
+              "parrafos": [
+                "Picture an eight-lane highway that crosses a one-lane bridge. However wide the rest is, cars get through at the bridge’s pace. That bridge is the [[cuello-de-botella|bottleneck]].",
+                "Data inside a server travels the same way: from a drive or the network, over several legs, into GPU memory. Each leg moves so many gigabytes per second (GB/s). The whole trip takes what moves divided by what the narrowest leg delivers. That’s all this panel calculates: the best case, not counting what’s lost in software."
+              ]
+            },
+            {
+              "titulo": "The paths inside",
+              "parrafos": [
+                "**[[pcie|PCIe]]** is the general-purpose road: each GPU has its own, 16 lanes wide, delivering {dgx_pcie5_x16} each way. Data from the drives, the network, and RAM arrives through it.",
+                "**[[nvlink|NVLink]]** is the GPUs’ private road: {dgx_nvlink_sentido} each way per GPU, through the two NVSwitches. More than ten times PCIe, and without going through the CPUs.",
+                "**UPI** is the bridge between the two CPUs ({dgx_cpu_upi}). GPUs 0 to 3 hang off CPU 0 and 4 to 7 off CPU 1: if one in the first group needs something on the other side, it crosses that bridge.",
+                "**RAM** is the {dgx_ram}, on {dgxc_ram_canales} DDR5 channels. Each channel moves {dgx_ddr5_canal}: together, about {dgxc_ram} (estimated)."
+              ]
+            },
+            {
+              "titulo": "The drives: a RAID 0",
+              "parrafos": [
+                "Up front there are {dgx_u2}. RAID 0 splits every file into chunks across the {dgxc_u2_n} drives, like a book split into eight volumes that are read at the same time: {dgx_raid0}.",
+                "Each one reads {dgx_u2_lee} and writes {dgx_u2_escribe}. Together, up to {dgxc_u2_lee} reading and {dgxc_u2_escribe} writing. NVIDIA calls them a cache: they’re for keeping what you use close by, not for storing the only copy you have."
+              ]
+            },
+            {
+              "titulo": "GDS and GPUDirect RDMA: skipping the warehouse",
+              "parrafos": [
+                "Think of a courier. One sends everything to its warehouse, unloads it, loads it again, and delivers it. Another delivers it directly. The CPU’s RAM is that warehouse: without help, data from a drive stops there (in a **bounce buffer**) before moving on to the GPU.",
+                "**GPUDirect Storage (GDS)** is direct delivery between the drives and the GPUs: {dgx_gds}. **GPUDirect RDMA** is the same between a GPU and its network card: {dgx_gdr}.",
+                "Careful: GDS doesn’t make a slow drive faster. If the narrowest leg is the drive, the trip takes about the same; what you save is the work of RAM and the CPU, which are free for something else."
+              ]
+            },
+            {
+              "titulo": "PXB and SYS: how far away the card is",
+              "parrafos": [
+                "NCCL, the library that moves data between GPUs, measures how far each network card is from each GPU: {dgx_nccl_niveles}.",
+                "In the DGX B200, {dgx_topo_pxb}. If the job uses a card on the other CPU, the path crosses UPI (SYS) and, on top of that, two GPUs end up sharing one card."
+              ]
+            },
+            {
+              "titulo": "Combining: the tensor-parallel all-reduce",
+              "parrafos": [
+                "With [[tensor-parallel|tensor parallel]], every layer of the model is split across the 8 GPUs. Each computes its piece, and then they have to add up their results with an all-reduce: {dgx_tp_allreduce}.",
+                "Reading a prompt of {dgxc_prompt}, each all-reduce combines {dgxc_msg}. In a [[all-reduce-en-anillo|ring]], each GPU sends and receives {pod_nccl_busbw} times that. With {dgxc_veces} all-reduces per prompt, each GPU has to move {dgxc_por_gpu}."
+              ]
+            }
+          ],
+          "hechos": [
+            "dgx_pcie5_x16",
+            "dgx_nvlink_sentido",
+            "dgx_cpu_upi",
+            "dgx_gpu_cpu",
+            "dgx_ram",
+            "dgx_ddr5_canal",
+            "dgx_u2",
+            "dgx_raid0",
+            "dgx_u2_lee",
+            "dgx_u2_escribe",
+            "dgx_gds",
+            "dgx_gdr",
+            "dgx_nccl_niveles",
+            "dgx_topo_pxb",
+            "dgx_tp_allreduce",
+            "pod_nccl_busbw"
+          ]
+        },
+        "retos": {
+          "titulo": "Challenges",
+          "opcional": "optional",
+          "contador": "{n} of {total} goals",
+          "bajada": "You don’t have to do them. But if you want to know where data gets stuck in a real server, here are eight goals.",
+          "apuesta": {
+            "titulo": "The bet",
+            "pregunta": "You’re loading Llama 3.1 70B ({dgxc_l70_gb}) onto the 8 GPUs. Where does it arrive from fastest?",
+            "opciones": [
+              "From the 8 U.2s inside",
+              "From network storage",
+              "From RAM"
+            ],
+            "respuesta": 2,
+            "explica": "**From RAM:** {dgxc_cargar_ram_s}, versus {dgxc_cargar_u2_s} from the U.2s and {dgxc_cargar_red_s} over the network. There the narrowest leg isn’t a drive anymore but the PCIe of all 8 GPUs together ({dgxc_pcie8}). That’s why loading the same model a second time is much faster: Linux left it in RAM (the **page cache**)."
+          },
+          "metas_titulo": "Goals",
+          "metas": {
+            "ram": {
+              "titulo": "From RAM",
+              "como": "Load the model from RAM. How many times faster than from the drives?"
+            },
+            "gds": {
+              "titulo": "The detour through RAM",
+              "como": "Load from the U.2s or the network without GDS, then with GDS. Does the time change? What does change?"
+            },
+            "u2_muerto": {
+              "titulo": "A dead drive",
+              "como": "Break a U.2 and load the model however you can."
+            },
+            "bf3": {
+              "titulo": "Half a network",
+              "como": "Break a BlueField-3 and load over the network. Does it take longer?"
+            },
+            "pcie": {
+              "titulo": "No NVLink",
+              "como": "Combine across the GPUs over PCIe and the CPUs."
+            },
+            "xid79": {
+              "titulo": "A GPU off the bus",
+              "como": "Break GPU 3 and try to combine across all 8."
+            },
+            "cpu1": {
+              "titulo": "The other CPU’s card",
+              "como": "Talk to another DGX using only CPU 1’s cards."
+            },
+            "adam": {
+              "titulo": "A real checkpoint",
+              "como": "Save the 70B with Adam’s state to the U.2s."
+            }
+          },
+          "pregunta": {
+            "titulo": "For another case",
+            "texto": "Your team switches to storage that delivers twice what NVIDIA asks for ({dgxc_doble}). Does loading the 70B over the network get twice as fast? And what if a BlueField-3 also goes down?",
+            "ver": "See the answer",
+            "respuesta": [
+              "With both BlueField-3 cards, yes: the storage is still the narrowest leg ({dgxc_doble} versus the cards’ {dgxc_bf3}) and loading drops to {dgxc_doble_s}.",
+              "With just one, no: the card delivers {dgxc_bf3_una}, less than the storage, and now the card is the narrowest leg: {dgxc_doble_bf3_s}. Widening the path in one place moves the bottleneck somewhere else."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "ok": "**{s}** to move {gb}. The narrowest part: **{tramo}**, at {gbs}."
+          },
+          "porque": {
+            "gpu": "**It doesn’t run:** GPU 3 fell off the bus (Xid 79). An 8-GPU job needs all 8.",
+            "raid0": "**No cache:** a U.2 died and, in RAID 0, the whole array is lost. You have to use the network.",
+            "no_cabe": "**It doesn’t fit:** this model’s training state ({gb}) is more than the memory of the 8 GPUs ({pod_dgx_mem_gpu}). That training run needs several DGXs."
+          },
+          "notas": {
+            "cargar_u2": "With GDS, data goes from the drives to the GPUs without stopping over in RAM.",
+            "cargar_red": "Over the network, the narrowest leg is the storage: NVIDIA asks for {dgx_almacen_bw}. The two BlueField-3 cards deliver more than that.",
+            "cargar_red_bf3": "With a BlueField-3 down, half the path to the network is left, which still delivers more than the storage: it takes the same, but there’s nothing to spare anymore.",
+            "cargar_ram": "Linux keeps what it read recently in RAM (the **page cache**). From there, the limit is the PCIe of all 8 GPUs at once.",
+            "sin_gds": "Without GDS, every byte stops in a RAM buffer: RAM writes it and reads it back. Here the time doesn’t change, because another leg is still the narrowest; what it costs is RAM and CPU work.",
+            "juntar_nvlink": "Over NVLink, GPU to GPU through the NVSwitches, without touching the CPUs.",
+            "juntar_pcie": "Without NVLink, everything leaves through each GPU’s PCIe, goes up to the CPUs, and crosses UPI: {x} times slower, and that’s the best case.",
+            "hablar_propia": "Each GPU through its own ConnectX-7, one PCIe hop away (PXB): GPUDirect RDMA takes data from GPU memory to the network without going through RAM.",
+            "hablar_cpu1": "The job only sees CPU 1’s cards: GPUs 0 to 3 cross UPI (SYS) and each card carries two GPUs. It takes twice as long, and GPUDirect RDMA across UPI can be very slow or not work.",
+            "guardar_u2": "The U.2s write slower than they read: {dgxc_u2_escribe} across all {dgxc_u2_n} versus {dgxc_u2_lee} reading.",
+            "guardar_red": "To the network, the narrowest leg is the storage ({dgxc_red}): here it beats the U.2s, which write slower than they read.",
+            "guardar_adam": "With Adam, the checkpoint takes {dgx_adam_bytes}: eight times the weights in BF16."
+          },
+          "l_m": {
+            "tiempo": "the best case",
+            "cuello": "{gbs}",
+            "mueve": {
+              "cargar": "split among the 8 GPUs",
+              "juntar": "{n} all-reduces of {msg}",
+              "hablar": "{gb} per GPU",
+              "guardar_pesos": "the weights",
+              "guardar_adam": "weights, gradients, and Adam"
+            },
+            "extra": {
+              "gds": "with GDS, nothing",
+              "sin_gds": "writes and reads back everything",
+              "ram": "reads it once",
+              "juntar": "and receives the same, every prompt",
+              "hablar": "GPUs with GPUDirect RDMA"
+            }
+          },
+          "nada": "nothing",
+          "de8": "{n} of 8",
+          "pantalla": {
+            "cargar": "Loading {gb} onto the 8 GPUs from {desde}…",
+            "juntar": "Reading a {dgxc_prompt} prompt: {n} all-reduces…",
+            "hablar": "Sending {gb} to the other DGX…",
+            "guardar": "Saving {gb} to {en}…",
+            "listo": "Done in {s}.",
+            "gpu": "{dgx_xid79_log}",
+            "raid0": "/raid: the cache volume is gone. It has to be re-created.",
+            "no_cabe": "It doesn’t fit on the 8 GPUs.",
+            "acelerado": "(the bar runs {x} times faster)",
+            "desde": {
+              "u2": "the U.2s",
+              "red": "the network",
+              "ram": "RAM"
+            },
+            "en": {
+              "u2": "the U.2s",
+              "red": "the network"
+            }
+          },
+          "estados": {
+            "mueve": "moving",
+            "listo": "done",
+            "no": "won’t run"
+          },
+          "etq": {
+            "cuello": "narrowest: {gbs}",
+            "caido": "down"
+          }
+        }
       },
       "armado": {
         "modo": {

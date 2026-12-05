@@ -1680,6 +1680,33 @@
    },
    "dgx_cpu_upi": {
     "valor": "4 UPI links at 20 GT/s"
+   },
+   "dgx_raid0": {
+    "valor": "reads and writes up to n times what one drive does, but if one fails, the whole array fails"
+   },
+   "dgx_u2_rehacer": {
+    "valor": "you re-create the cache volume and the /raid filesystem (the manual says to back up first)"
+   },
+   "dgx_pcie5_x16": {
+    "unidad": "GB/s each way"
+   },
+   "dgx_gds": {
+    "valor": "a direct path (DMA) between storage and GPU memory, without the bounce buffer in the CPU’s RAM"
+   },
+   "dgx_gdr": {
+    "valor": "a direct PCIe path between the GPU and another card (the network one); if it crosses the link between the CPUs, it can be very slow or not work reliably"
+   },
+   "dgx_nccl_niveles": {
+    "valor": "PXB: joined by PCIe switches; SYS: the path crosses the link between the CPUs (QPI/UPI)"
+   },
+   "dgx_tp_allreduce": {
+    "unidad": "per layer going forward (and another 2 coming back, when training)"
+   },
+   "dgx_adam_bytes": {
+    "unidad": "bytes per parameter"
+   },
+   "dgx_cpu_ddr5": {
+    "valor": "DDR5 at 5,600 MT/s with one module per channel"
    }
   }
  },
@@ -2059,6 +2086,14 @@
   "bf16": {
    "termino": "BF16 (bfloat16, brain floating point)",
    "corto": "A 16-bit floating-point number with the same 8 exponent bits as FP32 and only 7 mantissa bits: the range of FP32 with ≈ 2 or 3 significant digits. It's the usual format for large language models (LLMs)."
+  },
+  "all-reduce-en-anillo": {
+   "termino": "Ring all-reduce",
+   "corto": "The way to do an all-reduce without a funnel: the GPUs in a circle, each one talks only to its neighbor, and each sends 2(n − 1)/n times its vector."
+  },
+  "cuello-de-botella": {
+   "termino": "Bottleneck",
+   "corto": "The resource that saturates first in a chain. It sets the maximum [[throughput]] (what gets finished per second) of the whole system, and its queue is what dominates latency."
   }
  },
  "flujos": {

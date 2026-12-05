@@ -1,5 +1,5 @@
 {
-  "nota": "Simulador 13, gratis: «El DGX por dentro», un NVIDIA DGX B200 abierto pieza por pieza y cable por cable, en su rack: para recorrerlo, armarlo en el orden del manual de servicio de NVIDIA («Ármalo») y hacerlo trabajar. Las piezas, medidas, conexiones y la fuente de cada cifra están en content/equipos/dgx.json; los hechos del DGX que ya estaban en «La escala» y en «La fila de racks» se toman con hechos_de. Los textos, en content/textos/<idioma>.json bajo simuladores.dgx-por-dentro.",
+  "nota": "Simulador 13, gratis: «El DGX por dentro», un NVIDIA DGX B200 abierto pieza por pieza y cable por cable, en su rack: para recorrerlo, armarlo en el orden del manual de servicio de NVIDIA («Ármalo») y hacerlo trabajar («Hazlo trabajar»: mover los datos por sus caminos de adentro). Las piezas, medidas, conexiones y la fuente de cada cifra están en content/equipos/dgx.json; los hechos del DGX que ya estaban en «La escala», en «La fila de racks» y en la Jetson (los modelos) se toman con hechos_de. La sección «caminos» solo nombra hechos; tools/datos.mjs (datosCaminos) los vuelve números de motor/caminos.mjs. Los textos, en content/textos/<idioma>.json bajo simuladores.dgx-por-dentro.",
   "id": "dgx-por-dentro",
   "num": 13,
   "revisado": "2026-12-05",
@@ -8,7 +8,31 @@
   "equipo": "dgx",
   "escena": "dgx",
   "hechos_de": {
-    "la-escala": ["dgx_b200_w", "dgx_b200_tam", "dgx_b200_fuentes", "dgx_b200_aire", "hgx_b200", "hgx_gpus", "nvlink_b200", "xid79"],
-    "fila": ["pod_dgx_peso", "pod_dgx_psu_cantidad", "pod_dgx_psu_redundancia", "pod_dgx_psu_kw", "pod_dgx_psu_voltaje", "pod_dgx_psu_corriente", "pod_dgx_psu_conector", "pod_dgx_psu_util_kw", "pod_dgx_psu_pierde_1", "pod_dgx_psu_pierde_2_3", "pod_dgx_psu_pierde_4", "pod_psu_topa", "pod_psu_apaga", "pod_dgx_cx7", "pod_dgx_cx7_velocidad", "pod_dgx_osfp", "pod_dgx_bf3", "pod_dgx_bf3_velocidad", "pod_dgx_bmc", "pod_dgx_eth_host", "pod_dgx_mem_gpu", "pod_dgx_hbm_bw", "pod_dgx_nvlink_total", "pod_dgx_nvswitch", "pod_dgx_cfm", "pod_dgx_temp_op", "pod_dgx_calor_btu", "pod_rpdu_raritan_kw"]
+    "la-escala": ["dgx_b200_w", "dgx_b200_tam", "dgx_b200_fuentes", "dgx_b200_aire", "hgx_b200", "hgx_gpus", "nvlink_b200", "xid79", "fp8_bits", "nccl_abort"],
+    "fila": ["pod_dgx_peso", "pod_dgx_psu_cantidad", "pod_dgx_psu_redundancia", "pod_dgx_psu_kw", "pod_dgx_psu_voltaje", "pod_dgx_psu_corriente", "pod_dgx_psu_conector", "pod_dgx_psu_util_kw", "pod_dgx_psu_pierde_1", "pod_dgx_psu_pierde_2_3", "pod_dgx_psu_pierde_4", "pod_psu_topa", "pod_psu_apaga", "pod_dgx_cx7", "pod_dgx_cx7_velocidad", "pod_dgx_osfp", "pod_dgx_bf3", "pod_dgx_bf3_velocidad", "pod_dgx_bmc", "pod_dgx_eth_host", "pod_dgx_mem_gpu", "pod_dgx_hbm_bw", "pod_dgx_nvlink_total", "pod_dgx_nvswitch", "pod_dgx_cfm", "pod_dgx_temp_op", "pod_dgx_calor_btu", "pod_rpdu_raritan_kw", "pod_dgx_cx7_gbs", "pod_nccl_busbw", "pod_bf16_bits"],
+    "jetson": ["l70b_params", "l70b_capas", "l70b_hidden", "l405b_params", "l405b_capas", "l405b_hidden"]
+  },
+  "caminos": {
+    "nota": "Solo nombra hechos. «prompt»: el largo del prompt de la herramienta de sizing (el de la fila y el despacho), con el modelo y la GPU de «gpu» y «sizing». «u2.n» y «u2.tb»: el primer número de dgx_u2 y el que va después de «de». «ram.cpus»: el primer número de dgx_cpu. Las GPUs 0 a 3 son del CPU 0 y las 4 a 7 del CPU 1 (dgx_gpu_cpu); la falla «gpu» tumba la GPU 3, la que «Ármalo» deja mal asentada.",
+    "gpu": "b200",
+    "sizing": "Llama 3.3 70B Instruct",
+    "gpus": "hgx_gpus",
+    "nvlink": "dgx_nvlink_sentido",
+    "pcie": "dgx_pcie5_x16",
+    "u2": { "n": { "hecho": "dgx_u2", "n": 0 }, "tb": { "hecho": "dgx_u2", "tras": "de" }, "lee": "dgx_u2_lee", "escribe": "dgx_u2_escribe" },
+    "ram": { "cpus": { "hecho": "dgx_cpu", "n": 0 }, "canales": "dgx_cpu_canales", "canal": "dgx_ddr5_canal", "total": { "hecho": "dgx_ram", "n": 0 } },
+    "red": { "almacen": "dgx_almacen_bw", "bf3": "pod_dgx_bf3", "puerto": "pod_dgx_bf3_velocidad", "puertos": "dgx_bf3_almacen" },
+    "cx7": "pod_dgx_cx7_gbs",
+    "cx7_n": "pod_dgx_cx7",
+    "hbm": "pod_dgx_mem_gpu",
+    "tp": { "ar_capa": "dgx_tp_allreduce", "bits": "pod_bf16_bits" },
+    "adam": "dgx_adam_bytes",
+    "modelos": [
+      { "id": "l70", "params": "l70b_params", "capas": "l70b_capas", "hidden": "l70b_hidden", "bits": "pod_bf16_bits" },
+      { "id": "l405", "params": "l405b_params", "capas": "l405b_capas", "hidden": "l405b_hidden", "bits": "fp8_bits" }
+    ],
+    "fallas": ["ninguna", "u2", "bf3", "gpu"],
+    "metas": ["ram", "gds", "u2_muerto", "bf3", "pcie", "xid79", "cpu1", "adam"],
+    "inicial": { "viaje": "cargar", "modelo": "l70", "origen": "u2", "gds": "si", "enlace": "nvlink", "tarjetas": "propia", "destino": "u2", "que": "pesos", "falla": "ninguna" }
   }
 }

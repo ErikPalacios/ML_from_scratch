@@ -6,8 +6,9 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, hechosDe } from './datos.mjs';
+import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
 import * as FI from '../motor/fila.mjs';
+import * as CM from '../motor/caminos.mjs';
 import * as WS from '../motor/workstation.mjs';
 import * as ES from '../motor/escala.mjs';
 import { memoria as memPar, tiempos as tiemposPar } from '../motor/paralelo.mjs';
@@ -714,6 +715,42 @@ console.log('«El DGX por dentro» (el DGX B200 pieza por pieza: «Ármalo» con
   const r2 = encenderDgx(e, A.pasos, { num });
   ok(r1.avisos.length === 6 && r2.arranca && !r2.avisos.length && !r2.alto.length, `con cinco fallas a la vez salen ${r1.avisos.length} avisos; «Arréglalo» en cada uno lo deja bien`);
   ok(eq.hechos.every((h) => h.fuente || /estimad|cuenta|×/i.test(`${h.dato} ${h.nota || ''}`)) && eq.hechos.every((h) => h.revisado === '2026-12-05') && /^2026-12-05/.test(eq.revisado), `los ${eq.hechos.length} hechos del DGX tienen fuente (o son una cuenta) y su fecha de revisión`);
+}
+
+console.log('«El DGX por dentro», «Hazlo trabajar» (motor/caminos.mjs: los caminos de los datos y su tramo más angosto)');
+{
+  const sim = simuladores.find((x) => x.id === 'dgx-por-dentro'), eq = equipos.dgx;
+  const H = Object.fromEntries([...eq.hechos, ...hechosDe(sim, equipos, simuladores, {})].map((h) => [h.id, h]));
+  const D = datosCaminos(sim, datos, H, { estatico });
+  const v = (e) => CM.viaje(D, { ...D.inicial, ...e });
+  const GB = (x) => x / 1e9;
+  ok(D.gpus === 8 && D.nvlink_gbs === 900 && D.pcie_gbs === 63.02 && D.u2.n === 8 && D.u2.tb === 3.84 && D.u2.lee_gbs === 6.9 && D.u2.escribe_gbs === 4.2 && D.red.almacen_gbs === 40 && D.red.bf3 === 2 && D.red.puerto_gbs === 50 && D.cx7_gbs === 50 && D.cx7_n === 8 && D.ram.canales === 16 && cerca(D.ram.gbs, 716.8, 1e-9),
+    `los números salen de los hechos: NVLink ${D.nvlink_gbs} y PCIe ${D.pcie_gbs} GB/s por sentido, ${D.u2.n} U.2 de ${D.u2.tb} TB (${D.u2.lee_gbs}/${D.u2.escribe_gbs} GB/s), el almacenamiento ${D.red.almacen_gbs} GB/s, ${D.red.bf3} BlueField-3 de ${D.red.puerto_gbs} GB/s, RAM ${f(D.ram.gbs, 1)} GB/s en ${D.ram.canales} canales`);
+  ok(cerca(GB(CM.bytesModelo(D, 'l70')), 141.107, 1e-3) && cerca(GB(CM.bytesModelo(D, 'l405')), 405.853, 1e-3) && D.tp.prompt > 0, `los modelos: Llama 3.1 70B en BF16 ${f(GB(CM.bytesModelo(D, 'l70')), 1)} GB, 405B en FP8 ${f(GB(CM.bytesModelo(D, 'l405')), 1)} GB; el prompt de la herramienta, ${D.tp.prompt} tokens`);
+  // 1. cargar: el tramo más angosto decide; GDS no cambia el tiempo (el disco manda) pero sí lo que hace la RAM
+  const u2 = v({ viaje: 'cargar', origen: 'u2' }), u2n = v({ viaje: 'cargar', origen: 'u2', gds: 'no' }), red = v({ viaje: 'cargar', origen: 'red' }), ram = v({ viaje: 'cargar', origen: 'ram' });
+  ok(u2.cuello === 'u2' && cerca(u2.cuello_gbs, 8 * 6.9, 1e-9) && cerca(u2.s, CM.bytesModelo(D, 'l70') / 55.2e9, 1e-9) && u2.ram_bytes === 0, `cargar de los U.2: lo más angosto, los 8 U.2 a ${f(u2.cuello_gbs, 1)} GB/s: ${f(u2.s, 2)} s, sin tocar la RAM`);
+  ok(u2n.s === u2.s && u2n.ram_bytes === 2 * u2n.bytes && u2n.camino.includes('ram') && !u2.camino.includes('ram'), `sin GDS: el mismo tiempo (el disco sigue siendo lo más angosto), pero la RAM escribe y vuelve a leer ${f(GB(u2n.ram_bytes), 0)} GB`);
+  ok(red.cuello === 'almacen' && cerca(red.s, CM.bytesModelo(D, 'l70') / 40e9, 1e-9) && ram.cuello === 'pcie' && cerca(ram.cuello_gbs, 8 * 63.02, 1e-9) && ram.s < u2.s / 5, `por la red ${f(red.s, 2)} s (el almacenamiento, ${red.cuello_gbs} GB/s); desde la RAM ${f(ram.s, 2)} s (el PCIe de las 8 GPUs, ${f(ram.cuello_gbs, 0)} GB/s)`);
+  // las fallas: un U.2 muerto tumba el RAID 0; una BlueField-3 deja la mitad del camino, que aún le gana al almacenamiento; una GPU fuera, nada corre
+  const muerto = v({ viaje: 'cargar', origen: 'u2', falla: 'u2' }), muertoRed = v({ viaje: 'cargar', origen: 'red', falla: 'u2' }), bf3 = v({ viaje: 'cargar', origen: 'red', falla: 'bf3' });
+  ok(!muerto.ok && muerto.porque === 'raid0' && muerto.s === null && muertoRed.ok && muertoRed.s === red.s && muerto.caidos.join() === 'u2_caido', 'un U.2 muerto: el RAID 0 no carga nada; por la red, sí (y la escena pinta el disco caído)');
+  ok(bf3.ok && bf3.s === red.s && bf3.tramos.find((t) => t.id === 'bf3').gbs === 50 && red.tramos.find((t) => t.id === 'bf3').gbs === 100, 'una BlueField-3 caída: la mitad del camino (50 contra 100 GB/s), y como el almacenamiento da 40, tarda lo mismo');
+  ok(['cargar', 'juntar', 'hablar', 'guardar'].every((x) => !v({ viaje: x, falla: 'gpu' }).ok && v({ viaje: x, falla: 'gpu' }).porque === 'gpu'), 'la GPU 3 fuera del bus (Xid 79): ningún viaje de 8 GPUs corre');
+  // 2. juntar: 2 all-reduce por capa, cada GPU manda 2(n−1)/n veces el mensaje; NVLink contra PCIe
+  const nv = v({ viaje: 'juntar', enlace: 'nvlink' }), pc = v({ viaje: 'juntar', enlace: 'pcie' });
+  const msg = D.tp.prompt * 8192 * 2;
+  ok(nv.veces === 160 && nv.msg === msg && cerca(nv.por_gpu, 160 * (7 / 4) * msg, 1e-9) && cerca(nv.s, nv.por_gpu / 900e9, 1e-9) && pc.cuello === 'pcie' && pc.tramos.some((t) => t.id === 'upi' && t.gbs === null) && cerca(pc.s / nv.s, 900 / 63.02, 1e-9),
+    `juntar un prompt del 70B: ${nv.veces} all-reduce de ${f(msg / 1e6, 0)} MB; cada GPU mueve ${f(GB(nv.por_gpu), 1)} GB: ${f(nv.s * 1000, 0)} ms por NVLink, ${f(pc.s * 1000, 0)} ms por PCIe (${f(pc.s / nv.s, 1)} veces)`);
+  // 3. hablar: cada GPU su ConnectX-7 (PXB) contra solo las 4 tarjetas del CPU 1 (SYS, dos GPUs por tarjeta)
+  const pr = v({ viaje: 'hablar', tarjetas: 'propia' }), c1 = v({ viaje: 'hablar', tarjetas: 'cpu1' });
+  ok(pr.cuello === 'cx7' && pr.cuello_gbs === 50 && cerca(pr.s, CM.bytesModelo(D, 'l70') / 8 / 50e9, 1e-9) && c1.cuello_gbs === 25 && cerca(c1.s, 2 * pr.s, 1e-9) && pr.gdr === 8 && c1.gdr === 4 && c1.camino.includes('upi') && !pr.camino.includes('upi'),
+    `hablar con otro DGX: cada GPU por su tarjeta ${f(pr.s * 1000, 0)} ms; con las del CPU 1, cruzando el UPI y de dos en dos, ${f(c1.s * 1000, 0)} ms`);
+  // 4. guardar: los U.2 escriben más lento de lo que leen; con Adam, 16 bytes por parámetro; el 405B con Adam no cabe
+  const g = v({ viaje: 'guardar' }), ga = v({ viaje: 'guardar', que: 'adam' }), gr = v({ viaje: 'guardar', destino: 'red', que: 'adam' }), g405 = v({ viaje: 'guardar', modelo: 'l405', que: 'adam' }), gm = v({ viaje: 'guardar', falla: 'u2' });
+  ok(g.cuello === 'u2' && cerca(g.cuello_gbs, 8 * 4.2, 1e-9) && ga.bytes === D.modelos.l70.params * 16 && ga.cabe_u2 && gr.cuello === 'almacen' && gr.s < ga.s && !g405.ok && g405.porque === 'no_cabe' && !gm.ok && gm.porque === 'raid0',
+    `guardar: los pesos a los U.2 ${f(g.s, 1)} s (${f(g.cuello_gbs, 1)} GB/s al escribir); con Adam ${f(GB(ga.bytes), 0)} GB: ${f(ga.s, 1)} s a los U.2, ${f(gr.s, 1)} s a la red; el 405B con Adam no cabe en un DGX`);
+  ok(Object.values(CM.OPCIONES).every((l) => l.length >= 2) && D.metas.length === 8 && sim.caminos.fallas.join() === CM.FALLAS.join(), 'las opciones, las 4 fallas y las 8 metas');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

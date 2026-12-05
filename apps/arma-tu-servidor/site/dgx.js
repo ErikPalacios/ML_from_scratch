@@ -45,6 +45,7 @@ export function construir(K) {
     const m = new THREE.Mesh(juntar(partes), mat); m.userData.cable = id; g.add(m);
     for (const c of curvas) cables[id].hilos.push(null);
     cables[id].puntas = [curvas[0].pts[0].clone(), curvas[0].pts[curvas[0].pts.length - 1].clone()];
+    cables[id].curvas = curvas.map((c) => c.pts);     // («Hazlo trabajar» ilumina estos mismos caminos)
     return m;
   };
   function base(t) { const z = t.clone().normalize(), a = Math.abs(z.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0), x = a.clone().cross(z).normalize(), y = z.clone().cross(x); return [x, y, z]; }
@@ -396,6 +397,96 @@ export function construir(K) {
     return { pts: [V3(c[0], yMb + 10, c[1]), V3(xMod - 100, yMb + 8, zm), V3(XM + 24, yMpM + 20, zm * 0.6), V3(XM + 10, yMpG - 10, g.z * 0.8), V3(XM + 40, yPcb + 1.5, g.z - 20), V3(g.x - G.x / 2, yPcb + 1.5, g.z - 30)], r: 1.5 };
   }), std(0x3a8fd8, 0.45, 0.05, { emissive: 0x0c2a48 }), { punta: 0 });
 
+  // ================================================================= «Hazlo trabajar»: los caminos de los datos, iluminados
+  // Cada tramo de un camino es un tubo o una caja que brilla «a rayos X» (se ve a través de todo, sin luz): los tubos
+  // siguen las mismas curvas de las pistas y cables de arriba (PCIe, NVLink, DensiLink, la fibra) o un dibujo
+  // aproximado donde NVIDIA no publica la ruta (del U.2 y de las BlueField-3 a los CPUs, el UPI entre los CPUs). Las
+  // cajas envuelven las piezas por donde pasan los datos. Unos puntos (una sola malla de instancias) corren por los
+  // tubos encendidos en el sentido del viaje. Todo apagado hasta que el panel llama caminos(); una llamada de dibujo
+  // por tubo o caja encendida.
+  const COLOR_C = { ok: 0x2fc8ff, cuello: 0xffa31a, caido: 0xff3b30 };
+  const rx = (opacity) => new THREE.MeshBasicMaterial({ color: COLOR_C.ok, transparent: true, opacity, depthTest: false, depthWrite: false });
+  const CAM = {};                                   // id → { m: malla, padre, curvas (en las coordenadas de su padre), gpu: 'fin'|'inicio'|null, raizNivel }
+  const sinToque = (m) => { m.userData.solo = true; m.raycast = () => {}; m.renderOrder = 20; m.visible = false; return m; };
+  const tuboC = (id, curvas, padre, r, gpu) => {
+    const cs = curvas.map((pts) => curva(pts));
+    const g = juntar(cs.map((cu) => ({ g: new THREE.TubeGeometry(cu, Math.max(16, Math.min(80, Math.round(cu.getLength() / 12))), r, 6, false) })));
+    const m = sinToque(new THREE.Mesh(g, rx(0.8))); padre.add(m);
+    CAM[id] = { m, padre, curvas: cs, gpu, raizNivel: padre === raiz };
+  };
+  const cajaC = (id, g, b = null, margen = 6) => {
+    if (!b) { g.updateWorldMatrix(true, true); b = new THREE.Box3().setFromObject(g); b.applyMatrix4(g.matrixWorld.clone().invert()); }
+    const t = b.getSize(V3()).addScalar(2 * margen), c = b.getCenter(V3());
+    const m = sinToque(new THREE.Mesh(new THREE.BoxGeometry(t.x, Math.max(t.y, 24), t.z), rx(0.3))); m.position.copy(c); g.add(m);
+    CAM[id] = { m, padre: g, curvas: [], gpu: null, raizNivel: false };
+  };
+  const mitad = (id, ks) => cables[id].curvas.filter((_, k) => ks.includes(k));
+  // las pistas y cables que ya están (las GPUs 0–3 son del CPU 0; los OSFP 3 y 4 son de las GPUs 0–3)
+  tuboC('nvlink', cables.nvlink.curvas, gpuG, 4, null);
+  tuboC('pcie_0', mitad('pcie', [0, 1, 2, 3]), raiz, 3.6, 'fin');
+  tuboC('pcie_1', mitad('pcie', [4, 5, 6, 7]), raiz, 3.6, 'fin');
+  tuboC('pcie_red_0', mitad('pcie_red', [0, 1, 2, 3]), raiz, 3.2, 'fin');
+  tuboC('pcie_red_1', mitad('pcie_red', [4, 5, 6, 7]), raiz, 3.2, 'fin');
+  tuboC('densilink_0', mitad('densilink', [2, 3]), mbG, 5, 'inicio');
+  tuboC('densilink_1', mitad('densilink', [0, 1]), mbG, 5, 'inicio');
+  tuboC('red_osfp_0', mitad('red_osfp', [2, 3]), raiz, 4.6, 'inicio');
+  tuboC('red_osfp_1', mitad('red_osfp', [0, 1]), raiz, 4.6, 'inicio');
+  tuboC('red_bf3', cables.red_bf3.curvas, raiz, 4, 'inicio');
+  // lo dibujado (aproximado): de cada lado de los U.2 a su CPU, por el midplane; de cada BlueField-3 a su CPU; el UPI
+  tuboC('u2_bus', [-1, 1].map((s) => [V3(X0 + 120, Y0 + 50, s * 150), V3(XM - 60, Y0 + 60, s * 140), V3(XM + 20, yMb + 14, s * 100), V3(xPsw, yMb + 10, s * 70), V3(xCpu + 40, yMb + 8, zCpu[s < 0 ? 0 : 1])]), raiz, 5, 'fin');
+  tuboC('bf3_bus', [zDer, zIzq].map((z, i) => [V3(X1 - 130, yAbajo + 4, z), V3(X1 - 260, yMb + 16, z * 0.9), V3(xPsw + 40, yMb + 12, zCpu[i] * 1.1), V3(xCpu + 50, yMb + 8, zCpu[i])]), mbG, 4.4, 'fin');
+  tuboC('upi', [-20, 20].map((dx) => [V3(xCpu + dx, yMb + 10, zCpu[0] + 46), V3(xCpu + dx, yMb + 36, 0), V3(xCpu + dx, yMb + 10, zCpu[1] - 46)]), mbG, 3.4, null);
+  tuboC('cx1_bus', cxs.slice(4).map(([x, z]) => [V3(xCpu + 40, yMb + 8, zCpu[1]), V3((xCpu + x) / 2, yMb + 30, (zCpu[1] + z) / 2), V3(x, yMb + 12, z)]), mbG, 3, 'inicio');
+  // las piezas por donde pasan los datos, y las que se caen
+  for (const [id, g] of [['u2', u2], ['ram', dimms], ['cpus', cpus], ['gpus', gpus], ['nvswitch', nvswitch], ['bf3', bf3], ['cx7', modRed], ['osfp', osfp]]) cajaC(id, g);
+  { const b = bahias[0]; cajaC('u2_caido', u2, new THREE.Box3(V3(X0 + 2, b.y, b.z - 40), V3(X0 + 26 + U2P.largo, b.y + 38, b.z + 40)), 4); }
+  cajaC('bf3_caida', bf3, new THREE.Box3(V3(X1 - 180, yAbajo - 4, zDer - 34), V3(X1, yAbajo + 22, zDer + 34)), 4);
+  cajaC('gpu_caida', GPUS.g3, new THREE.Box3(V3(GPUS[3].x - G.x / 2, yPcb, GPUS[3].z - G.z / 2), V3(GPUS[3].x + G.x / 2, yPcb + GT.disipador + 10, GPUS[3].z + G.z / 2)), 4);
+  // los puntos que corren por los tubos
+  const PULSOS = 72;
+  const pulsos = new THREE.InstancedMesh(new THREE.SphereGeometry(6, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false }), PULSOS);
+  sinToque(pulsos); pulsos.count = 0; raiz.add(pulsos);
+  let camEst = null, camEtq = null, camPedido = null;
+  const oculto = new THREE.Matrix4().makeScale(0, 0, 0);
+  function moverPulsos(ahora) {
+    if (!camEst || !camEst.mueve) { pulsos.visible = false; return; }
+    const lista = camEst.ids.filter((id) => CAM[id].curvas.length && CAM[id].m.visible).flatMap((id) => CAM[id].curvas.map((cu, i) => ({ cu, c: CAM[id], i })));
+    const porCurva = Math.max(1, Math.min(3, Math.floor(PULSOS / Math.max(1, lista.length))));
+    const w = V3(), m4 = new THREE.Matrix4();
+    let n = 0;
+    for (const { cu, c, i } of lista) for (let k = 0; k < porCurva && n < PULSOS; k++) {
+      const largo = cu.getLength(), vel = 260;                       // mm por segundo
+      let u = ((ahora / 1000) * vel / largo + k / porCurva + i * 0.137) % 1;
+      // el sentido: hacia las GPUs (cargar), desde ellas (guardar, hablar) o de ida y vuelta (juntar)
+      const haciaFin = camEst.hacia === 'ambos' || !c.gpu ? i % 2 === 0 : (camEst.hacia === 'gpus') === (c.gpu === 'fin');
+      if (!haciaFin) u = 1 - u;
+      c.padre.localToWorld(w.copy(cu.getPointAt(u))); raiz.worldToLocal(w);
+      pulsos.setMatrixAt(n++, m4.makeTranslation(w.x, w.y, w.z));
+    }
+    for (let k = n; k < pulsos.count; k++) pulsos.setMatrixAt(k, oculto);
+    pulsos.count = n; pulsos.instanceMatrix.needsUpdate = true; pulsos.visible = n > 0;
+  }
+  // s: { ids, cuello, caidos, hacia: 'gpus'|'fuera'|'ambos', mueve, etiqueta } o null para apagar todo
+  let marcarC = null, vivasC = null;
+  function caminos(s) {
+    camPedido = s;                                   // (al armar se apaga; al volver, se prende lo último que pidió el panel)
+    camEst = s && !armV ? { ids: [], cuello: [], caidos: [], hacia: 'gpus', mueve: true, ...s } : null;
+    for (const [id, c] of Object.entries(CAM)) {
+      const e = !camEst ? null : camEst.caidos.includes(id) ? 'caido' : camEst.cuello.includes(id) ? 'cuello' : camEst.ids.includes(id) ? 'ok' : null;
+      c.m.visible = !!e && !(fuera && c.raizNivel);
+      if (e) { c.m.material.color.setHex(COLOR_C[e]); c.m.material.opacity = c.curvas.length ? (e === 'ok' ? 0.75 : 0.95) : (e === 'ok' ? 0.22 : 0.42); }
+    }
+    // la etiqueta del tramo más angosto (o de lo caído), en el centro de lo que brilla
+    camEtq = null;
+    if (camEst && camEst.etiqueta) {
+      const c = CAM[camEst.etiqueta.donde];
+      if (c && c.m.visible) { raiz.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(c.m), p = raiz.worldToLocal(b.getCenter(V3())); camEtq = { p: p.add(V3(0, 40, 0)), texto: camEst.etiqueta.texto, clase: camEst.etiqueta.clase || '' }; }
+    }
+    vivasC && vivasC(camEtq ? [camEtq] : []);
+    moverPulsos(performance.now());
+    if (marcarC) marcarC();
+  }
+
   // ================================================================= sacar las bandejas (recorrer) y «Ármalo»
   const DX_GPU = 560, DX_MB = 1330;
   const deBandejas = ['red_osfp', 'red_bf3', 'red_lan', 'red_bmc', 'pcie', 'pcie_red'];
@@ -439,6 +530,7 @@ export function construir(K) {
     },
     visibles: (v, P, idAct) => {
       armV = v;
+      if (camEst) caminos(camPedido);
       mesa.visible = enMesaGpu(P) || enMesaMb(P);
       modulos.falta.visible = P.ventiladores !== '19';
       dimmOtro.visible = P.dimms === 'mezcla'; dimmBien.visible = P.dimms !== 'mezcla';
@@ -452,7 +544,8 @@ export function construir(K) {
       cables.nvlink.grupo.visible = P.hgx === 'ok';
     },
     soltar: () => {
-      armV = null; mesa.visible = false; modulos.falta.visible = true; dimmOtro.visible = false; dimmBien.visible = true;
+      armV = null;
+      if (camPedido) caminos(camPedido); mesa.visible = false; modulos.falta.visible = true; dimmOtro.visible = false; dimmBien.visible = true;
       PSU.forEach((f) => { f.g.visible = true; });
       for (const l of ['a', 'b']) for (const ms of cordones[l]) for (const m of ms) m.visible = true;
       lidMb.visible = false; mapa.visible = false;
@@ -482,6 +575,7 @@ export function construir(K) {
     K.meta(gpuG).set(fuera ? DX_GPU : 0, 0, 0);
     K.meta(mbG).set(fuera ? DX_MB : 0, 0, 0);
     for (const id of deBandejas) cables[id].grupo.visible = !fuera;
+    if (camPedido) caminos(camPedido);
   }
   lidMb.visible = false; mapa.visible = false;
 
@@ -512,12 +606,19 @@ export function construir(K) {
       const b = document.querySelector('[data-rieles="fuera"]');
       if (b) b.click(); else { fuera = true; ponerBandejas(); }
     },
-    alGirar: (ahora) => { if (encendida) pintarLuces(ahora); },
-    api: ({ marcarSucio }) => ({
+    alGirar: (ahora) => { if (encendida) pintarLuces(ahora); if (camEst && camEst.mueve) moverPulsos(ahora); },
+    api: ({ marcarSucio, vivas }) => {
+      marcarC = marcarSucio; vivasC = vivas;
+      return {
       rieles: (sacar) => { fuera = !!sacar; if (!armV) ponerBandejas(); marcarSucio(); },
+      // «Hazlo trabajar»: iluminar un camino (o null para apagarlo) y, para las pruebas, lo que se ve
+      caminos: (s) => caminos(s),
+      estadoCaminos: () => ({ visibles: Object.keys(CAM).filter((id) => CAM[id].m.visible), cuello: Object.keys(CAM).filter((id) => CAM[id].m.visible && CAM[id].m.material.color.getHex() === COLOR_C.cuello),
+        caidos: Object.keys(CAM).filter((id) => CAM[id].m.visible && CAM[id].m.material.color.getHex() === COLOR_C.caido), pulsos: pulsos.visible ? pulsos.count : 0, etiqueta: camEtq && camEtq.texto }),
       get fuera() { return fuera; },
       // para las pruebas: la caja (en mm) de una pieza
       cajaPieza: (id) => { const b = new THREE.Box3().setFromObject(piezas[id]); return { min: b.min.divideScalar(0.01).toArray().map(Math.round), max: b.max.divideScalar(0.01).toArray().map(Math.round) }; },
-    }),
+      };
+    },
   };
 }

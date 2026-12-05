@@ -20,6 +20,7 @@
 //   6d2. el DGX por dentro: sus 12 cables y pistas, las vistas (la de la tarjeta madre saca las bandejas por atrás),
 //      elegir, las tapas y el despiece; «Ármalo» con 4 fuentes, un DIMM flojo, una GPU sin asentar (Xid 79), un
 //      ventilador fuera y sin el BMC, «Arréglalo» hasta nvidia-smi con las 8 y NV18; sin WebGL y sin JS;
+//      «Hazlo trabajar» (los caminos de los datos): cada viaje, opción y falla, la escena iluminada y las 8 metas;
 //   6e. la Jetson: en 3D dibuja la mesa con sus 4 cables, cambia de vista y elegir abre la ficha; «Córrele un modelo»
 //      con el 3B en INT4 cabe y escribe a la velocidad medida por NVIDIA; un modelo que no cabe lo dice; la carga desde
 //      la microSD tarda más que desde el NVMe; apilar Jetsons suma memoria sin subir el techo; sin WebGL el panel corre
@@ -408,10 +409,12 @@ const RACK_JS = `(async () => {
 const DGX_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 80 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  for (let i = 0; i < 200 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d;
   if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s);
+  // (la página arranca en «Hazlo trabajar»: esto es «Recorrerlo»)
+  q('[data-modo="recorrer"]').click(); await wait(300);
   const m0 = T.muestra();
   if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
   if (m0.cables.length !== 12) errs.push('cables: ' + m0.cables.length);
@@ -448,13 +451,96 @@ const DGX_JS = `(async () => {
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
   return JSON.stringify({ ok: errs.length === 0, errs, pinta: Math.round(m0.pintados * 100) / 100, colores: m0.colores, hilos: m0.hilos, llamadas: m0.llamadas, triangulos: m0.triangulos });
 })()`;
+// «El DGX por dentro», «Hazlo trabajar» (CAMINOS): arranca en ese modo; cada viaje ilumina su camino en la escena con
+// su tramo más angosto en ámbar y los puntos corriendo; cada opción cambia lo que debe (la RAM, PCIe, el CPU 1, Adam);
+// cada falla (un U.2, una BlueField-3, la GPU 3) se pinta en rojo y para lo que tiene que parar; las 8 metas; sin
+// pasar de 250 llamadas de dibujo ni salirse de ancho; al ir a «Recorrerlo» la escena se apaga
+const CAMINOS_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 80 && !(window.__caminos && (window.__torre3d || window.__torre3dError)); i++) await wait(100);
+  const C = window.__caminos, T = window.__torre3d;
+  if (!C || !T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin panel o sin escena' });
+  const q = (s) => document.querySelector(s);
+  const val = (k) => (q('[data-k-lect="' + k + '"] [data-valor]') || {}).textContent || '';
+  const clase = (k) => (q('[data-k-lect="' + k + '"]') || {}).className || '';
+  const seg = (t) => (/ ms$/.test(t) ? Number(t.replace(/[^0-9.]/g, '')) / 1000 : Number(t.replace(/[^0-9.]/g, '')));
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } if (b.disabled) { errs.push('deshabilitado ' + s); return; } b.click(); await wait(120); };
+  if (q('[data-modo="correr"]').getAttribute('aria-pressed') !== 'true') errs.push('no arranca en «Hazlo trabajar»');
+  await clic('[data-k-falla="ninguna"]'); await clic('[data-k-modelo="l70"]');
+  const E = () => T.estadoCaminos();
+  // 1. cargar: de los U.2 (con y sin GDS), de la red y de la RAM
+  await clic('[data-k-viaje="cargar"]'); await clic('[data-k-gds="si"]'); await clic('[data-k-origen="u2"]');
+  let e = E();
+  if (!e.visibles.includes('u2') || !e.visibles.includes('u2_bus') || e.cuello.join() !== 'u2' || e.visibles.includes('ram') || !e.pulsos || !/55.2/.test(e.etiqueta || '')) errs.push('cargar de los U.2 en la escena: ' + JSON.stringify(e));
+  const tU2 = seg(val('tiempo'));
+  if (!(tU2 > 2 && tU2 < 3) || !/U.2/.test(val('cuello')) || val('extra') !== 'nada') errs.push('cargar de los U.2: ' + val('tiempo') + ' · ' + val('cuello') + ' · ' + val('extra'));
+  await clic('[data-k-gds="no"]');
+  if (seg(val('tiempo')) !== tU2 || !/282 GB/.test(val('extra')) || !E().visibles.includes('ram')) errs.push('sin GDS: ' + val('tiempo') + ' · ' + val('extra'));
+  await clic('[data-k-gds="si"]');
+  await clic('[data-k-origen="red"]');
+  if (!/3.53 s/.test(val('tiempo')) || E().cuello.join() !== 'red_bf3' || !E().visibles.includes('bf3')) errs.push('cargar por la red: ' + val('tiempo') + ' ' + JSON.stringify(E()));
+  await clic('[data-k-origen="ram"]');
+  if (!/ ms$/.test(val('tiempo')) || !/PCIe/.test(val('cuello')) || E().cuello.join() !== 'pcie_0,pcie_1') errs.push('cargar de la RAM: ' + val('tiempo') + ' · ' + val('cuello'));
+  if (q('[data-k-tramos] .is-cuello') === null) errs.push('la lista de tramos no marca el más angosto');
+  // 2. juntar: NVLink contra PCIe
+  await clic('[data-k-viaje="juntar"]'); await clic('[data-k-enlace="nvlink"]');
+  const tNv = seg(val('tiempo'));
+  if (E().cuello.join() !== 'nvlink,nvswitch' || !E().visibles.includes('gpus')) errs.push('juntar por NVLink: ' + JSON.stringify(E()));
+  await clic('[data-k-enlace="pcie"]');
+  const tPc = seg(val('tiempo'));
+  if (!(tPc > 10 * tNv) || !E().visibles.includes('upi') || !E().visibles.includes('cpus')) errs.push('juntar por PCIe: ' + tNv + ' contra ' + tPc);
+  // 3. hablar: cada GPU su tarjeta contra solo las del CPU 1
+  await clic('[data-k-viaje="hablar"]'); await clic('[data-k-tarjetas="propia"]');
+  const tPr = seg(val('tiempo'));
+  if (!E().visibles.includes('pcie_red_0') || E().visibles.includes('upi') || !/8 de 8/.test(val('extra'))) errs.push('hablar, cada GPU la suya: ' + JSON.stringify(E()) + ' ' + val('extra'));
+  await clic('[data-k-tarjetas="cpu1"]');
+  if (Math.abs(seg(val('tiempo')) - 2 * tPr) > 0.002 || !E().visibles.includes('upi') || !E().visibles.includes('cx1_bus') || !/4 de 8/.test(val('extra'))) errs.push('hablar, solo el CPU 1: ' + val('tiempo') + ' contra ' + tPr);
+  const m = T.muestra();
+  if (m.llamadas > 250) errs.push('llamadas de dibujo con un camino largo: ' + m.llamadas);
+  // 4. guardar: los pesos y con Adam, a los U.2 y a la red
+  await clic('[data-k-viaje="guardar"]'); await clic('[data-k-que="pesos"]'); await clic('[data-k-destino="u2"]');
+  if (!/33.6/.test(val('cuello') + q('[data-k-lect="cuello"] [data-nota]').textContent) || !E().visibles.includes('u2')) errs.push('guardar los pesos en los U.2: ' + val('cuello'));
+  await clic('[data-k-que="adam"]');
+  if (!/1,129 GB/.test(val('mueve'))) errs.push('guardar con Adam: ' + val('mueve'));
+  await clic('[data-k-destino="red"]'); await clic('[data-k-destino="u2"]');
+  await clic('[data-k-modelo="l405"]');
+  if (!/rojo/.test(clase('tiempo')) || !/No cabe/.test(q('[data-k-frase]').textContent)) errs.push('el 405B con Adam no avisa que no cabe');
+  await clic('[data-k-modelo="l70"]');
+  // 5. las fallas
+  await clic('[data-k-viaje="cargar"]'); await clic('[data-k-origen="u2"]'); await clic('[data-k-falla="u2"]');
+  if (!/rojo/.test(clase('tiempo')) || !E().caidos.includes('u2_caido') || E().pulsos) errs.push('un U.2 muerto: ' + clase('tiempo') + ' ' + JSON.stringify(E()));
+  await clic('[data-k-origen="red"]');
+  if (/rojo/.test(clase('tiempo')) || !E().caidos.includes('u2_caido')) errs.push('un U.2 muerto, por la red');
+  await clic('[data-k-falla="bf3"]');
+  if (!/3.53 s/.test(val('tiempo')) || !E().caidos.includes('bf3_caida')) errs.push('una BlueField-3 caída: ' + val('tiempo'));
+  await clic('[data-k-viaje="juntar"]'); await clic('[data-k-falla="gpu"]');
+  if (!/rojo/.test(clase('tiempo')) || !E().caidos.includes('gpu_caida') || !/fallen off the bus/.test(q('[data-k-pantalla]').textContent)) errs.push('la GPU 3 fuera del bus: ' + q('[data-k-pantalla]').textContent);
+  await clic('[data-k-falla="ninguna"]');
+  const metas = C.metas;
+  for (const k of ['ram', 'gds', 'u2_muerto', 'bf3', 'pcie', 'xid79', 'cpu1', 'adam']) if (!metas.includes(k)) errs.push('meta ' + k);
+  if (!/8 de 8/.test(q('[data-k-metas-n]').textContent)) errs.push('el contador de metas: ' + q('[data-k-metas-n]').textContent);
+  // la apuesta
+  q('[data-k-apuesta-o="2"]').click(); await wait(50);
+  if (q('[data-k-apuesta-r]').hidden) errs.push('la apuesta no se abre');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  window.scrollTo(0, 0); await wait(400);
+  const m1 = T.muestra();
+  if (m1.pintados < 0.03) errs.push('casi no pinta: ' + m1.pintados);
+  // a «Recorrerlo»: la escena se apaga
+  await clic('[data-modo="recorrer"]'); await wait(300);
+  if (E().visibles.length || E().pulsos) errs.push('al recorrer, sigue iluminado: ' + JSON.stringify(E()));
+  await clic('[data-modo="correr"]'); await wait(300);
+  if (!E().visibles.length) errs.push('al volver a «Hazlo trabajar», no se ilumina');
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: metas.length, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
 // «Ármalo» del DGX: empieza con las bandejas en la mesa; tocar lo que brilla pone la repisa; con 4 fuentes, un DIMM flojo,
 // una GPU sin asentar, un ventilador fuera y sin el BMC enciende con sus avisos y sus marcas; «Arréglalo» hasta que queda
 // bien (nvidia-smi con las 8 y NV18); sin pasar de 250 llamadas de dibujo ni salirse de ancho
 const ARMAR_DGX_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 80 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  for (let i = 0; i < 200 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d, A = window.__armado;
   if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
@@ -1400,6 +1486,11 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const v = await run(['--url', BASE + DGX, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `dgx-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_DGX_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${DGX.padEnd(28)} Ármalo ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('dgx')) continue;
+  const v = await run(['--url', BASE + DGX, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `dgx-caminos-${label.replace(' ', '-')}.png`)] : [])], CAMINOS_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${DGX.padEnd(28)} Hazlo trabajar ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
 if (quiero('dgx')) {
   const v = await run(['--url', BASE + DGX, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
   console.log(`${marca(v && v.ok)} ${DGX.padEnd(28)} sin WebGL   ${JSON.stringify(v)}`);
@@ -1492,7 +1583,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 // ================================================================ el inglés (fase 8B): /en/…

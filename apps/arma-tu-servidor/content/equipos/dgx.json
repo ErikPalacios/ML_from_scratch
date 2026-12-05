@@ -1,6 +1,6 @@
 {
   "nota": "El NVIDIA DGX B200 por dentro (simulador 13): el chasis de 10U en su rack, con la bandeja de GPUs (la HGX B200 con 8 B200 y 2 NVSwitch), la bandeja de la tarjeta madre (2 Xeon 8570, 32 DIMMs, los 2 módulos de red con 8 ConnectX-7, 2 BlueField-3, la tarjeta de 100 GbE y las M.2), el midplane, los 8 U.2, la consola, los 20 módulos de ventilador, el bisel y las 6 fuentes. Cada cifra sale de un hecho con fuente (los del DGX que ya estaban en «La escala» y en «La fila de racks» se toman con hechos_de). Generado con un script el 2026-12-05; editarlo a mano ya está bien.",
-  "revisado": "2026-12-05: la guía de usuario y el manual de servicio del DGX B200 (leídos completos), la guía de firmware, Intel ARK (Xeon Platinum 8570), la ficha HGX B200 de NVIDIA, la guía de Fabric Manager, la página de NVLink, Lenovo Press LP2226, el catálogo de Xid y una salida real de nvidia-smi topo -m de un DGX B200 (Open MPI, issue 13183).",
+  "revisado": "2026-12-05: la guía de usuario y el manual de servicio del DGX B200 (leídos completos), la guía de firmware, Intel ARK (Xeon Platinum 8570), la ficha HGX B200 de NVIDIA, la guía de Fabric Manager, la página de NVLink, Lenovo Press LP2226, el catálogo de Xid y una salida real de nvidia-smi topo -m de un DGX B200 (Open MPI, issue 13183); y, para «Hazlo trabajar», la ficha del KIOXIA CM6-R (copia del Internet Archive), la tabla de PCI-SIG del folleto de KIOXIA, DDR5 y RAID 0 en Wikipedia, las guías de GDS, GPUDirect RDMA y NCCL, la arquitectura de referencia del SuperPOD B200, Megatron-LM y ZeRO.",
   "nota_busca": "«real» y «busca»: la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan ni se enlazan fotos de NVIDIA.",
   "comparar_w": [
     "pod_dgx_psu_util_kw"
@@ -894,6 +894,109 @@
       "valor": "5,600",
       "unidad": "W",
       "nota": "Estimado: lo que queda del máximo del sistema (dgx_b200_w) quitando las 8 GPUs a su tope y los 2 CPUs a su TDP.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2_lee",
+      "dato": "Lo que lee un U.2 (KIOXIA CM6-R de 3.84 TB), seguido",
+      "valor": "6,900",
+      "unidad": "MB/s",
+      "fuente": "https://web.archive.org/web/2023/https://business.kioxia.com/en-us/ssd/enterprise-ssd/cm6-r.html",
+      "nota": "Tabla «Performance in single port (1x4) mode (Up to)»: «Sustained 128 KiB Sequential Read» 6,900 MB/s en la columna de 3,840 GB; KCM6DRUL3T84 es el modelo SED de esa capacidad. La página de KIOXIA ya no está en línea: es la copia del Internet Archive.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2_escribe",
+      "dato": "Lo que escribe un U.2 (KIOXIA CM6-R de 3.84 TB), seguido",
+      "valor": "4,200",
+      "unidad": "MB/s",
+      "fuente": "https://web.archive.org/web/2023/https://business.kioxia.com/en-us/ssd/enterprise-ssd/cm6-r.html",
+      "nota": "La misma tabla: «Sustained 128 KiB Sequential Write» 4,200 MB/s en la columna de 3,840 GB (4,000 MB/s en las tres más grandes).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_raid0",
+      "dato": "Un RAID 0 de n discos",
+      "valor": "lee y escribe hasta n veces lo de un disco, pero si falla uno, falla todo el arreglo",
+      "fuente": "https://en.wikipedia.org/wiki/Standard_RAID_levels",
+      "nota": "«a data rate n times higher than the single-disk rate»; «the failure of one drive will cause the entire array to fail, due to data being striped across all disks».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_u2_rehacer",
+      "dato": "Al cambiar un U.2",
+      "valor": "se vuelve a crear el volumen de caché y el sistema de archivos /raid (el manual pide respaldar antes)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-service-manual/u2-nvme-post-installation.html",
+      "nota": "«Re-create the cache volume and the /raid filesystem»; la página del cambio: «Rebuild the RAID volume and mount the filesystem».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_pcie5_x16",
+      "dato": "PCIe 5.0 x16, en cada sentido",
+      "valor": "63.02",
+      "unidad": "GB/s por sentido",
+      "fuente": "https://www.kioxia.com/content/dam/kioxia/en-europe/business/ssd/document/asset/KIOXIA_CM6-CD6_Performance_Brief_v2.4.pdf",
+      "nota": "«Table 1: PCIe revisions and respective performance capabilities (Source: PCI-SIG)»: 5.0, x16, 63.02 GB/s (cada sentido: 2 GB/s por carril en PCIe 4.0). Cuadra con dgx_pcie_gen5: 128 GB/s sumando los dos.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_ddr5_canal",
+      "dato": "Lo más que mueve un canal de DDR5-5600",
+      "valor": "44,800",
+      "unidad": "MB/s (DDR5-5600, PC5-44800)",
+      "fuente": "https://en.wikipedia.org/wiki/DDR5_SDRAM",
+      "nota": "La lista de estándares: «DDR5-5600 (PC5-44800)»; el número PC5 es lo que mueve un módulo en MB/s: 5,600 MT/s × 8 bytes = 44,800 MB/s (cuenta). Es la velocidad que publica Intel con un módulo por canal (dgx_cpu_ddr5).",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gds",
+      "dato": "GPUDirect Storage (GDS)",
+      "valor": "un camino directo (DMA) entre el almacenamiento y la memoria de la GPU, sin el búfer de rebote en la RAM del CPU",
+      "fuente": "https://docs.nvidia.com/gpudirect-storage/overview-guide/index.html",
+      "nota": "«enables a direct data path for direct memory access (DMA) transfers between GPU memory and storage», que «avoids a bounce buffer through the CPU»; «Can relieve bandwidth bottlenecks, reduce the latency, and reduce the load on CPUs».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_gdr",
+      "dato": "GPUDirect RDMA",
+      "valor": "un camino directo por PCIe entre la GPU y otra tarjeta (la de red); si cruza el enlace entre los CPUs, puede ser muy lento o no funcionar bien",
+      "fuente": "https://docs.nvidia.com/cuda/gpudirect-rdma/index.html",
+      "nota": "«enables a direct path for data exchange…»; con solo switches PCIe en el camino «is optimal and yields the best performance»; si «the path traverses a QPI/HT link, may be extremely performance-limited or even not work reliably».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_nccl_niveles",
+      "dato": "Las distancias de NCCL entre una GPU y una tarjeta",
+      "valor": "PXB: unidas por switches PCIe; SYS: el camino cruza el enlace entre los CPUs (QPI/UPI)",
+      "fuente": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html",
+      "nota": "NCCL_NET_GDR_LEVEL: «PXB»: GPU Direct RDMA cuando la GPU y la tarjeta están unidas por switches PCI; «SYS»: aun cruzando «the SMP interconnect between NUMA nodes (e.g., QPI/UPI)».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_bf3_almacen",
+      "dato": "Puertos de cada BlueField-3 para el almacenamiento (supuesto)",
+      "valor": "1",
+      "unidad": "puerto de 400 Gb/s",
+      "fuente": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+      "nota": "Supuesto: la arquitectura de referencia dice «Each pair of in-band management and storage ports provide parallel pathways», sin decir qué puerto va a qué; aquí, uno de cada tarjeta va al almacenamiento y el otro a la gestión.",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_tp_allreduce",
+      "dato": "Los all-reduce de tensor parallel en cada capa",
+      "valor": "2",
+      "unidad": "por capa al ir hacia adelante (y otros 2 al regresar, al entrenar)",
+      "fuente": "https://arxiv.org/abs/1909.08053",
+      "nota": "Megatron-LM, sección 3: «using only two all-reduces in the forward path and two in the backward path».",
+      "revisado": "2026-12-05"
+    },
+    {
+      "id": "dgx_adam_bytes",
+      "dato": "El estado de entrenamiento con Adam y precisión mixta",
+      "valor": "16",
+      "unidad": "bytes por parámetro",
+      "fuente": "https://arxiv.org/abs/1910.02054",
+      "nota": "ZeRO: los pesos y los gradientes en FP16 (2 + 2 bytes) y Adam con K = 12: «2Ψ+2Ψ+KΨ=16Ψ bytes».",
       "revisado": "2026-12-05"
     }
   ],
