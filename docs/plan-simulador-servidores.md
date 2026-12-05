@@ -902,6 +902,8 @@ Simulador 13, pedido por el usuario el 2026-12-04 («metele otro tipo de servido
 7. **`--max-num-seqs` = las que van a 20 tok/s** (como el despacho), para que saturado haga fila; el presupuesto de prefill es el de vLLM para GPUs de 160 GiB o más (16,384).
 8. **El servidor con un busway caído** jala lo de un DGX menos 200 W por GPU topada: estimado y dicho.
 
+**Publicado:** main c7b8983 (con el merge de la fase 8B, 543a5a4: «The Rack Row» en inglés). BUILD `59c91859f3b1` verificado en vivo en /sw.js; en vivo, la escena carga sin errores, el panel sirve las 64 réplicas, la galería la enlaza y `/en/simuladores/fila-de-racks/` responde. Pruebas: `prueba.mjs` 295 de 295; `check.mjs` completo 302 bien y una falla intermitente de la fila (corregida; `--solo fila` todo bien).
+
 **Pendiente / ideas:** que el motor de servir vaya más lento en las réplicas topadas por una PDU caída (hoy solo lo dice el texto); un SU completo de 32 (16 gabinetes); la prueba de NCCL con valores medidos si se publican para B200.
 
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
