@@ -605,9 +605,9 @@ const FILA_JS = `(async () => {
   // 1. servir: la hora pico normal no hace fila; saturado, sí; una hoja no tumba nada; un gabinete, 16 réplicas
   await clic('[data-f-parada="servir"]'); await clic('[data-f-falla="ninguna"]'); await clic('[data-f-caso="normal"]'); await clic('[data-f-vel="1"]');
   P.correr(20);
-  if (val('servir-fila') !== '0') errs.push('fila en la hora pico normal: ' + val('servir-fila'));
+  if (Number(val('servir-fila').replace(/,/g, '')) > 3) errs.push('fila en la hora pico normal: ' + val('servir-fila'));          // (llegadas al azar: un instante con 1 o 2 en fila puede pasar)
   await clic('[data-f-caso="saturado"]'); P.correr(40);
-  if (!(Number(val('servir-fila').replace(/,/g, '')) > 0)) errs.push('saturado sin fila');
+  if (!(Number(val('servir-fila').replace(/,/g, '')) > 20)) errs.push('saturado sin fila: ' + val('servir-fila'));
   await clic('[data-f-falla="hoja"]');
   if (!/^64/.test(val('servir-replicas'))) errs.push('una hoja tumba réplicas: ' + val('servir-replicas'));
   await clic('[data-f-falla="gabinete"]');
