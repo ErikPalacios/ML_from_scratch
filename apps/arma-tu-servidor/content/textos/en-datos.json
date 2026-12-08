@@ -2094,6 +2094,34 @@
   "cuello-de-botella": {
    "termino": "Bottleneck",
    "corto": "The resource that saturates first in a chain. It sets the maximum [[throughput]] (what gets finished per second) of the whole system, and its queue is what dominates latency."
+  },
+  "chunk": {
+   "termino": "Chunk",
+   "corto": "A piece of a document with its own vector: the unit that gets searched, reranked and handed to the LLM."
+  },
+  "factor-de-pico": {
+   "termino": "Peak factor",
+   "corto": "How many times the average arrives at the busiest moment. It takes you from the average to the peak, which is what machines are bought for."
+  },
+  "modelo-razonamiento": {
+   "termino": "Reasoning model",
+   "corto": "An LLM trained to write out a chain of thought, sometimes thousands of tokens long, before giving the answer. It gets more hard problems right, and every thought token is paid for in seconds and in [[kv-cache|KV cache]]."
+  },
+  "parser-de-documentos": {
+   "termino": "Document parser",
+   "corto": "The program that turns a PDF into structured text: headings, paragraphs, tables in rows and columns, reading order and where each thing sits on the page. With scans, it runs OCR first."
+  },
+  "prefix-caching": {
+   "termino": "Prefix caching",
+   "corto": "Reusing what a language model ([[llm|LLM]]) already computed for the start of a prompt (its [[kv-cache|KV cache]]) in an earlier request, so it doesn't read that part again. It only works if the tokens are identical from the beginning."
+  },
+  "presupuesto-de-latencia": {
+   "termino": "Latency budget",
+   "corto": "Splitting the promised time (for example, 2 s to the first token) among the pieces along the way: network, gateway, search, queue and prefill. If what's committed already exceeds the total, no GPU will fix it."
+  },
+  "prueba-piloto": {
+   "termino": "Pilot",
+   "corto": "A short test with an end date, with real users and real data, on rented hardware, to decide with numbers whether the project continues and what gets bought."
   }
  },
  "flujos": {

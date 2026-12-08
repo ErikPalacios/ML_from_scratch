@@ -268,6 +268,22 @@ function cable(c, a, cls = 'il-cable') { c.linea(a, cls); }
   for (let k = 0; k < 6; k++) rack(c, (k % 3) * 7.5, Math.floor(k / 3) * 7, { tarjetas: tarjetas[k], alto: 8, color: colores[k] });
   writeFileSync(join(OUT, 'casos.svg'), c.svg('Seis racks iguales, cada uno con sus GPUs: los seis casos sobre el mismo servidor'));
 }
+// ---------------------------------------------------------------- La calculadora: la escalera de equipos y la memoria de cálculo
+{
+  const c = lienzo(150, 40);
+  c.tapa(-6, 0, -4, 30, 13, 'il-piso');
+  // la escalera, de chico a grande: una Jetson, una caja, una torre y un rack; el escalón elegido, con sus GPUs encendidas
+  c.caja(-4, 0, 3, 2.2, 0.8, 2.2, 'il-s1');
+  c.caja(0, 0, 2.5, 3.2, 1.8, 3.2, 'il-s1');
+  c.caja(5, 0, 2, 2.6, 6, 4.4, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(5.4, 3.2, 6.41, 1.8, 0.5, 'il-a');
+  c.caraZ(5.4, 2.3, 6.41, 1.8, 0.5, 'il-a');
+  rack(c, 10, 1, { tarjetas: 3, alto: 11, color: 'il-g' });
+  // la hoja de la memoria de cálculo, en el piso al frente: renglones y el resultado resaltado
+  c.tapa(16.5, 0.05, 7, 6, 4.6, 'il-s1');
+  for (let k = 0; k < 4; k++) c.tapa(17.2, 0.1, 7.6 + k * 0.9, k === 3 ? 2.6 : 4.4, 0.35, k === 3 ? 'il-y' : 'il-n2');
+  writeFileSync(join(OUT, 'calculadora.svg'), c.svg('Una escalera de equipos, de una Jetson a un rack con sus GPUs encendidas, y la hoja de la memoria de cálculo al frente'));
+}
 console.log('[ilustraciones] listas en content/ilustraciones/');
 
 // ---------------------------------------------------------------- La workstation: la torre con dos GPUs pegadas, el aire caliente y el microondas

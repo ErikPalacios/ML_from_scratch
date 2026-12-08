@@ -8251,5 +8251,751 @@
         "texto": "Los demás casos están en [«Los 6 casos»](/casos/). Para ver el servidor que todos comparten pieza por pieza, está [«El servidor de rack»](/simuladores/servidor-de-rack/); para conectarlo y pasarle un fin de semana, [«Enchúfalo»](/simuladores/enchufalo/) y [«El cuarto»](/simuladores/el-cuarto/)."
       }
     }
+  },
+  "calculadora": {
+    "nota": "La página «¿Qué servidor necesito?» (docs/plan-calculadora-servidor.md, fase 2). Los textos del resultado (r, escalones, fallas, cuentas…) los pinta site/calculadora-vista.js en el build y en el navegador; el build los pasa por el Markdown y el glosario antes.",
+    "titulo": "¿Qué servidor necesito?",
+    "eyebrow": "Calculadora",
+    "bajada": "Contesta unas preguntas sobre tu carga y la calculadora te dice **qué escalón conviene probar** y **qué medir en un piloto antes de comprar**. Cada número trae su cuenta y su fuente, y todo se puede imprimir.",
+    "resumen": "Una calculadora para dimensionar un servidor de IA propio para un LLM o un RAG: de tus personas, prompts y metas al escalón que conviene probar, con las cuentas paso a paso, la fuente de cada número y lo que hay que medir en un piloto.",
+    "linea": "Contesta unas preguntas y ve qué escalón conviene probar, con las cuentas paso a paso.",
+    "portada_cta": "¿No sabes cuál necesitas? Empieza aquí",
+    "no_es_t": "Lo que no es",
+    "no_es": "No es una orden de compra. Las cuentas usan eficiencias supuestas y un modelo de la fila, igual que los simuladores, y la calidad del modelo no se puede calcular: se mide con tu propio examen. Por eso el resultado termina en un **[[prueba-piloto|piloto]]**: unas horas de GPU rentada para medir lo que aquí se estima, antes de gastar en hardware.",
+    "paso1_t": "¿Tus datos pueden salir del edificio?",
+    "paso1_d": "Es la primera pregunta porque cambia todo. Si pueden salir, casi siempre conviene más una API o rentar GPUs: un servidor propio se justifica por privacidad, no por precio (la lección de [[tco|TCO]] de IA Privada).",
+    "salir": {
+      "si": {
+        "t": "Sí, pueden salir",
+        "d": "Una API o una nube cualquiera sirve."
+      },
+      "mx": {
+        "t": "Solo a una nube en México o con contrato",
+        "d": "Hay que buscar quién renta GPUs aquí, o firmar con un proveedor."
+      },
+      "no": {
+        "t": "No, se quedan aquí",
+        "d": "El servidor tiene que estar en tu edificio."
+      }
+    },
+    "paso2_t": "¿Qué va a hacer?",
+    "paso2_d": "Elige la tarea principal. Cada una trae sus propias preguntas.",
+    "tareas": {
+      "chat": {
+        "t": "Asistente o chat interno",
+        "d": "Las personas preguntan y el modelo contesta."
+      },
+      "rag": {
+        "t": "Preguntarle a tus documentos (RAG)",
+        "d": "El modelo busca en tus archivos y contesta con lo que encontró."
+      },
+      "documentos": {
+        "t": "Resumir o extraer de documentos largos",
+        "d": "De día con alguien esperando, o en un lote de noche."
+      },
+      "agentes": {
+        "t": "Agentes",
+        "d": "El modelo llama herramientas varias veces por tarea."
+      },
+      "codigo": {
+        "t": "Ayuda con código",
+        "d": "Un chat para desarrolladores, con mucho contexto."
+      },
+      "vision": {
+        "t": "Visión en cámaras",
+        "d": "Detectar o contar cosas en video."
+      },
+      "vlm": {
+        "t": "Preguntarle a una imagen o a un PDF escaneado",
+        "d": "Un modelo que lee imágenes."
+      },
+      "audio": {
+        "t": "Transcribir audio por lote",
+        "d": "Grabaciones a texto, de noche."
+      }
+    },
+    "pronto": "Próximamente",
+    "paso3_t": "Tu carga",
+    "paso3_d": "Cada pregunta ya trae un valor típico, y dice de dónde sale: de la ficha de uno de los casos, de una calculadora de IA Privada o, si no hay de dónde, que es un **supuesto**. Cambia lo que sepas de tu caso; lo demás se queda con el típico.",
+    "comunes_t": "El lugar y las metas",
+    "mas_t": "Más preguntas (si las sabes)",
+    "tipico": "Típico: {v}",
+    "supuesto": "supuesto",
+    "restaurar": "Volver a los valores típicos",
+    "calculando": "Calculando…",
+    "listo": "Listo: el resultado está abajo.",
+    "error": "No se pudo calcular: {e}",
+    "sin_js": "Sin JavaScript solo ves el resultado de los valores típicos (el chat de un despacho). Para cambiar las respuestas, activa JavaScript.",
+    "imprimir": "Imprimir o guardar como PDF",
+    "copiar": "Copiar el enlace con tus respuestas",
+    "copiado": "Enlace copiado",
+    "imprimir_d": "La memoria de cálculo trae tus respuestas, cada cuenta con su ecuación, las fuentes, la fecha de los datos y un enlace que vuelve a abrir esta página con tus números.",
+    "resultado_t": "El resultado",
+    "saber_t": "Lo que necesitas saber para leer el resultado",
+    "saber": [
+      "**El [[ttft|TTFT]]** (tiempo al primer token) es lo que tarda en aparecer la primera palabra de la respuesta. Es lo que una persona siente como «tardó en contestar».",
+      "**El p95** es un [[percentil|percentil]]: el tiempo que se cumple en 95 de cada 100. Se usa en lugar del promedio porque el promedio esconde a las personas que esperaron mucho.",
+      "**Leer y escribir.** El modelo primero lee todo el prompt de golpe (el [[prefill|prefill]], que depende del cálculo de la GPU) y luego escribe la respuesta token por token (el [[decode|decode]], que depende de qué tan rápido lee su memoria: el [[ancho-de-banda|ancho de banda]]).",
+      "**La memoria.** En la GPU tienen que caber los [[pesos|pesos]] del modelo y, por cada conversación abierta, su [[kv-cache|KV cache]]: lo que el modelo recuerda de esa conversación. Más conversaciones o prompts más largos, más memoria.",
+      "**Cuántas conversaciones hay a la vez** sale de la [[ley-de-little|ley de Little]]: las que llegan por segundo en la hora más cargada por lo que dura cada una. La hora más cargada sale del promedio con el [[factor-de-pico|factor de pico]].",
+      "**La fila.** Cuando llegan varias preguntas juntas, unas esperan a que la GPU termine de leer las otras. Por eso el TTFT p95 se calcula simulando muchas llegadas al azar, no con una sola pregunta.",
+      "**N+1** ([[n-mas-1|N+1]]) quiere decir que, si se cae una copia del servidor, las que quedan alcanzan. Una caja sola (una Jetson, una PC, una Mac, una workstation) no lo cumple: tiene una sola fuente y una sola tarjeta madre.",
+      "**El margen** es cuánto le sobra al equipo en la métrica más apretada. Si pasa con poco, se dice y se muestra «si creces»: el siguiente que pasaría con holgura."
+    ],
+    "fuera_t": "Lo que todavía no calcula",
+    "fuera": "Visión, imágenes y audio llegan en las próximas fases. Voz en tiempo real y entrenar un modelo desde cero quedan fuera: son otro tipo de problema. Tampoco prueba [[tensor-parallel|tensor parallel]] dentro del servidor 4U: si tu prompt es muy largo para tu meta, el resultado lo avisa.",
+    "q": {
+      "salir": {
+        "l": "¿Los datos pueden salir?",
+        "a": "",
+        "s": "La app es para quien no puede sacar sus datos."
+      },
+      "caida": {
+        "l": "¿Se puede caer?",
+        "a": "Si pides que no se caiga ([[n-mas-1|N+1]]), hace falta más de una copia del servidor.",
+        "s": "Sin pedir N+1, una caída se acepta, como una ventana de mantenimiento."
+      },
+      "lugar": {
+        "l": "¿Dónde va?",
+        "a": "Una oficina con contactos de 127 V aguanta poco; un servidor grande pide un cuarto con aire y su propia instalación.",
+        "s": "Lo más común: una oficina."
+      },
+      "tu_compu": {
+        "l": "¿Ya tienes una compu con GPU?",
+        "a": "Si la tienes, se prueba primero: para una persona puede bastar.",
+        "s": "Sin compu con GPU."
+      },
+      "presupuesto_usd": {
+        "l": "Presupuesto aproximado",
+        "a": "Opcional. Solo sirve para decir con honestidad «no alcanza».",
+        "u": "US$",
+        "s": "Opcional."
+      },
+      "tarea": {
+        "l": "La tarea",
+        "a": "",
+        "s": "La tarea más común."
+      },
+      "modelo": {
+        "l": "El modelo",
+        "a": "Más grande suele contestar mejor y pide más memoria y más cálculo. La calidad no se calcula: se mide con tu examen en el piloto."
+      },
+      "razona": {
+        "l": "¿Es un modelo que razona?",
+        "a": "Un [[modelo-razonamiento|modelo de razonamiento]] escribe un pensamiento antes de contestar: la primera palabra visible tarda más."
+      },
+      "tokens_razon": {
+        "l": "Tokens que piensa antes de contestar",
+        "a": "",
+        "u": "tokens"
+      },
+      "ttft_meta": {
+        "l": "Meta de TTFT p95",
+        "a": "Lo máximo que aceptas esperar a la primera palabra, en 95 de cada 100 ([[ttft|TTFT]]).",
+        "u": "s"
+      },
+      "vel_meta": {
+        "l": "Meta de velocidad al escribir",
+        "a": "Cuántos [[token|tokens]] por segundo ve cada persona. Una persona lee a unos cuantos por segundo.",
+        "u": "tokens/s"
+      },
+      "programa_gb": {
+        "l": "Memoria del programa que sirve el modelo",
+        "a": "Lo que ocupa el servidor de inferencia (vLLM, por ejemplo) en cada copia, aparte de los pesos.",
+        "u": "GB"
+      },
+      "personas": {
+        "l": "Personas que lo usan",
+        "a": "Las que lo usan en un día normal.",
+        "u": "personas"
+      },
+      "preguntas_dia": {
+        "l": "Preguntas por persona al día",
+        "a": "",
+        "u": "por día"
+      },
+      "horas": {
+        "l": "Horas con tráfico",
+        "a": "Las horas del día en que llegan las preguntas (una jornada, por ejemplo).",
+        "u": "h"
+      },
+      "pico": {
+        "l": "Factor de pico",
+        "a": "Cuántas veces el promedio llega en la hora más cargada ([[factor-de-pico|factor de pico]]).",
+        "u": "veces"
+      },
+      "entrada": {
+        "l": "Largo del prompt",
+        "a": "Lo que lee el modelo en cada pregunta, en tokens: la pregunta más lo que se le pega (instrucciones, documentos encontrados). Un correo son cientos; un contrato largo, decenas de miles.",
+        "u": "tokens"
+      },
+      "entrada_p95": {
+        "l": "Largo del prompt en el p95",
+        "a": "Opcional: el prompt largo que cumple el 95 de cada 100. Si lo das, el TTFT p95 se calcula con él (más conservador).",
+        "u": "tokens",
+        "s": "Opcional."
+      },
+      "salida": {
+        "l": "Largo de la respuesta",
+        "a": "Lo que escribe el modelo, en tokens. Un párrafo son unos cientos.",
+        "u": "tokens"
+      },
+      "red_ms": {
+        "l": "La red, ida y vuelta",
+        "a": "Lo que tarda la pregunta en llegar y la respuesta en volver ([[presupuesto-de-latencia|presupuesto de latencia]]).",
+        "u": "ms"
+      },
+      "busqueda_ms": {
+        "l": "La búsqueda en tus documentos",
+        "a": "Lo que tarda el RAG en encontrar los pedazos ([[chunk|chunks]]) que le pasa al modelo.",
+        "u": "ms"
+      },
+      "paginas_millones": {
+        "l": "Páginas en tus documentos",
+        "a": "Todo el acervo que se va a poder consultar.",
+        "u": "millones"
+      },
+      "tokens_pagina": {
+        "l": "Tokens por página",
+        "a": "",
+        "u": "tokens"
+      },
+      "chunk": {
+        "l": "Tamaño de cada pedazo",
+        "a": "Cada documento se corta en pedazos ([[chunk|chunks]]) que se buscan por separado.",
+        "u": "tokens"
+      },
+      "traslape": {
+        "l": "Traslape entre pedazos",
+        "a": "",
+        "u": "tokens"
+      },
+      "parseo_pag_s": {
+        "l": "Velocidad del parseo",
+        "a": "Cuántas páginas por segundo convierte el [[parser-de-documentos|parser]] de PDF a texto. Suele ser el cuello de la ingesta.",
+        "u": "páginas/s"
+      },
+      "noche_h": {
+        "l": "Horas de la noche para la ingesta",
+        "a": "",
+        "u": "h"
+      },
+      "residentes_gb": {
+        "l": "Memoria de los embeddings y el reranker",
+        "a": "Los dos modelos chicos del RAG viven en la misma GPU y le quitan memoria al grande.",
+        "u": "GB"
+      },
+      "modo": {
+        "l": "¿Cuándo se procesa?",
+        "a": "De día con alguien esperando, o todo junto en un lote de noche con una [[ventana-de-lote|ventana]] para terminar.",
+        "s": "De día, con alguien esperando."
+      },
+      "docs_dia": {
+        "l": "Documentos al día",
+        "a": "",
+        "u": "por día"
+      },
+      "ventana_h": {
+        "l": "Ventana de la noche",
+        "a": "Las horas que hay para terminar el lote.",
+        "u": "h"
+      },
+      "lote": {
+        "l": "Documentos a la vez en el lote",
+        "a": "Cuántos procesa el servidor al mismo tiempo.",
+        "u": "a la vez"
+      },
+      "factor_pico": {
+        "l": "El día más cargado",
+        "a": "Cuántas veces un día normal trae el día pico (un cierre de mes, por ejemplo).",
+        "u": "veces"
+      },
+      "audio_h": {
+        "l": "Horas de audio por noche",
+        "a": "Opcional: grabaciones que también se transcriben en la noche.",
+        "u": "h",
+        "s": "Sin audio."
+      },
+      "tareas_dia": {
+        "l": "Tareas de agente al día",
+        "a": "",
+        "u": "por día",
+        "s": "Un equipo chico que usa agentes a diario."
+      },
+      "llamadas": {
+        "l": "Llamadas al modelo por tarea",
+        "a": "Un agente piensa, llama una herramienta, lee lo que devolvió y vuelve a pensar: cada vuelta es una llamada.",
+        "u": "llamadas"
+      },
+      "contexto_inicial": {
+        "l": "Contexto al empezar",
+        "a": "Las instrucciones y las herramientas que lee en la primera llamada.",
+        "u": "tokens"
+      },
+      "resultado_tool": {
+        "l": "Lo que devuelve cada herramienta",
+        "a": "Se suma al contexto: cada llamada lee todo lo anterior.",
+        "u": "tokens"
+      },
+      "prefix_caching": {
+        "l": "¿Con prefix caching?",
+        "a": "Con [[prefix-caching|prefix caching]] el modelo no vuelve a leer lo que ya leyó en la llamada anterior. vLLM lo trae prendido.",
+        "s": "vLLM lo trae prendido."
+      },
+      "usos_hora": {
+        "l": "Peticiones por persona por hora",
+        "a": "Preguntas al chat de código, no el autocompletado (eso es otro régimen).",
+        "u": "por hora",
+        "s": "Uso de chat de código."
+      }
+    },
+    "qt": {
+      "codigo": {
+        "personas": {
+          "l": "Desarrolladores",
+          "s": "Un equipo de desarrollo mediano."
+        },
+        "horas": {
+          "s": "Una jornada."
+        },
+        "entrada": {
+          "a": "El archivo abierto y sus vecinos: el contexto largo es lo que distingue al código.",
+          "s": "El archivo abierto y sus vecinos."
+        },
+        "salida": {
+          "s": "Un cambio o una explicación corta."
+        }
+      },
+      "agentes": {
+        "salida": {
+          "l": "Lo que escribe en cada llamada"
+        }
+      }
+    },
+    "op": {
+      "si": "Sí",
+      "no": "No",
+      "ninguna": "No tengo",
+      "caida": {
+        "si": "Sí, una caída se aguanta",
+        "n1": "No: necesita N+1"
+      },
+      "lugar": {
+        "oficina": "Una oficina (contactos de 127 V)",
+        "220": "Hay una instalación de 220 V",
+        "cuarto": "Un cuarto de servidores con aire",
+        "borde": "En el borde (junto a la máquina, sin red)"
+      },
+      "salir": {
+        "si": "Sí",
+        "mx": "Solo a México o con contrato",
+        "no": "No"
+      },
+      "modo": {
+        "dia": "De día, con alguien esperando",
+        "noche": "En un lote de noche"
+      }
+    },
+    "modelos": {
+      "llama8": "Llama 3.1 8B (chico)",
+      "qwen9": "Qwen3.5 9B (chico)",
+      "qwen27": "Qwen3.8 27B (mediano)",
+      "qwen32": "Qwen3 32B (mediano)",
+      "moe": "Qwen3 30B-A3B (MoE: mezcla de expertos)",
+      "llama70": "Llama 3.3 70B (grande)",
+      "llama405": "Llama 3.1 405B (enorme)"
+    },
+    "equipos": {
+      "nano": "Jetson Orin Nano Super",
+      "nx": "Jetson Orin NX 16GB",
+      "agx": "Jetson AGX Orin 64 GB",
+      "thor": "Jetson AGX Thor",
+      "rtx-2060": "Tu PC con RTX 2060",
+      "rtx-3060": "Tu PC con RTX 3060 12 GB",
+      "rtx-4090": "Tu PC con RTX 4090",
+      "rtx-5090": "Tu PC con RTX 5090",
+      "mini": "Mac mini",
+      "m4max": "Mac Studio M4 Max",
+      "m5max": "Mac Studio M5 Max",
+      "m5ultra": "Mac Studio M5 Ultra",
+      "spark": "NVIDIA DGX Spark",
+      "maxq": "RTX PRO 6000 Max-Q",
+      "rtx5090": "GeForce RTX 5090",
+      "server": "RTX PRO 6000 Server Edition"
+    },
+    "escalones": {
+      "api": {
+        "t": "API o GPUs rentadas",
+        "d": "Tus datos pueden salir: lo honesto es pagar por token o rentar por hora. Un servidor propio se justifica por privacidad, no por precio."
+      },
+      "jetson": {
+        "t": "Una Jetson (en el borde)",
+        "d": "Una computadora del tamaño de una mano junto a la máquina, sin depender de la red."
+      },
+      "compu": {
+        "t": "Tu compu",
+        "d": "La que ya tienes alcanza para tu carga."
+      },
+      "unificada": {
+        "t": "Una caja de memoria unificada",
+        "d": "Una Mac Studio o una DGX Spark: mucha [[memoria-unificada|memoria]] en una caja silenciosa, para pocas personas a la vez."
+      },
+      "workstation": {
+        "t": "Una workstation",
+        "d": "Una torre con una o dos tarjetas profesionales, debajo de un escritorio."
+      },
+      "4u": {
+        "t": "Un servidor 4U",
+        "d": "Un servidor de rack con hasta cuatro GPUs, como el del despacho."
+      },
+      "escala": {
+        "t": "Un servidor de ocho GPUs (HGX / DGX)",
+        "d": "Ocho GPUs de centro de datos unidas por NVLink, en un cuarto o un centro de datos."
+      },
+      "racks": {
+        "t": "Varios racks",
+        "d": "Varios servidores de ocho GPUs en una fila. La respuesta honesta: esto se renta o se contrata."
+      }
+    },
+    "requisitos": {
+      "cuarto": "**Necesitas el cuarto:** con todo a fondo no cabe en un contacto de oficina; pide su propio circuito y un cuarto con aire.",
+      "circuito_dedicado": "**Necesitas un circuito dedicado:** en el contacto de la pared se dispara el breaker.",
+      "centro_de_datos": "**Necesitas un centro de datos:** sus kilowatts y su calor no caben en un cuarto de oficina."
+    },
+    "descartes": {
+      "solo_borde": "Solo entra si el lugar es «en el borde».",
+      "caja_sola": "Es una caja sola: si se cae, no queda nada, y pediste N+1.",
+      "lote": "No sirve para un lote de noche (atiende a una persona a la vez).",
+      "no_tienes": "No dijiste que tengas una.",
+      "sin_datos_modelo": "No hay datos de este modelo en este equipo."
+    },
+    "fallas": {
+      "memoria:no_cabe": "El modelo no cabe en la memoria.",
+      "memoria:pide_mas_gpus": "El modelo pide más GPUs de las que hay.",
+      "memoria:contexto": "El contexto que pides no cabe.",
+      "metas:velocidad": "No escribe a la velocidad que pides.",
+      "metas:ttft": "La primera palabra tarda más que tu meta.",
+      "metas:lugares": "No caben todas las conversaciones del pico.",
+      "metas:ventana": "El lote no termina dentro de la ventana.",
+      "metas:sin_rtfx": "No hay medición de audio para esta GPU.",
+      "n1:una_sola": "Con una sola copia no hay N+1.",
+      "n1:lugares_con_una_caida": "Si se cae una copia, las que quedan no alcanzan.",
+      "n1:ventana_con_una_caida": "Si se cae una copia, el lote no termina en la ventana.",
+      "lugar:calor_se_apaga": "Se calienta tanto que se apaga.",
+      "lugar:luz": "No cabe en la luz del lugar.",
+      "escala:mas_alla_del_pod": "Ni con la fila completa: esto se contrata."
+    },
+    "avisos": {
+      "moe_optimista": "**Es un MoE:** las velocidades salen optimistas (la cuenta supone que cada token solo lee a sus expertos). Mídelas en el piloto.",
+      "sin_gpus_en_mexico": "**Solo nube en México o con contrato:** revisa quién renta estas GPUs aquí; el resultado supone que las tienes en tu edificio.",
+      "sin_prefix_caching_sobredimensiona": "**Sin prefix caching** la cuenta relee todo el contexto en cada llamada: sobredimensiona. Con vLLM viene prendido.",
+      "prefix_caching_ideal": "Con prefix caching ideal: cada llamada solo lee lo nuevo. En la práctica algo se vuelve a leer.",
+      "no_alcanza": "**No alcanza el presupuesto** para el equipo recomendado.",
+      "un_prompt_pasa_la_meta": "**Tu prompt es largo para tu meta:** en el servidor 4U, solo leer un prompt ya tarda {t} con la GPU más rápida ({gpu}), más que tu meta de {meta}. Agregar copias no lo arregla. Antes de saltar de escalón, prueba bajar la meta, acortar el prompt o repartir cada prompt entre dos GPUs ([[tensor-parallel|tensor parallel]]), y mídelo en el piloto.",
+      "el_parseo_suele_ser_el_cuello": "El parseo suele ser el cuello de la ingesta, más que los embeddings: se hace una vez, en noches.",
+      "ttft_con_una_caida": "Si se cae una copia, el TTFT p95 pasa de tu meta mientras la levantas (la capacidad sí alcanza).",
+      "calor_frena": "Con todo a fondo se calienta y baja el reloj: el prefill sale más lento."
+    },
+    "medir": {
+      "ttft_p95": "El TTFT p95 con tu tráfico, contra tu meta de {ttft}.",
+      "tok_s_n": "Los tokens por segundo de cada conversación con {c} a la vez, contra tu meta de {v}.",
+      "examen": "La calidad con tu propio examen: preguntas reales con su respuesta buena.",
+      "tumbar_una": "Tumbar una copia a propósito y ver que el servicio sigue.",
+      "prefill": "El prefill: esta Jetson no tiene medición publicada de la lectura del prompt.",
+      "ventana": "Las horas del lote con un día pico, contra tu ventana de {h}."
+    },
+    "casos": {
+      "despacho": "el despacho",
+      "clinica": "la clínica",
+      "fabrica": "la fábrica",
+      "financiera": "la financiera",
+      "gobierno": "el gobierno",
+      "saas": "el SaaS"
+    },
+    "caso_porque": {
+      "lote": "es el caso del lote de noche.",
+      "documentos_largos": "es el caso de los documentos largos.",
+      "distancia": "es el más cercano en preguntas al día, largo del prompt y meta de TTFT."
+    },
+    "calcs": {
+      "sizing": "Cuántas GPUs hacen falta",
+      "velocidad": "Qué tan rápido contesta",
+      "tco": "API, nube o servidor propio",
+      "agentes-costo": "Lo que cuesta un agente",
+      "rag-privado-indice": "El índice de un RAG",
+      "rag-privado-ingesta": "La ingesta de un RAG",
+      "elegir-modelo-razonamiento": "Elegir un modelo que razona"
+    },
+    "hechos": {
+      "margen_minimo": "el margen mínimo (supuesto del plan)",
+      "residentes_rag": "la memoria de los embeddings y el reranker (medida en el caso del gobierno)",
+      "deepinfra-llama31-8b": "el precio de Llama 3.1 8B en DeepInfra",
+      "deepinfra-qwen3-32b": "el precio de Qwen3 32B en DeepInfra",
+      "deepinfra-qwen3-30b-a3b": "el precio de Qwen3 30B-A3B en DeepInfra",
+      "deepinfra-llama33-70b": "el precio de Llama 3.3 70B en DeepInfra"
+    },
+    "f": {
+      "ficha_chip": "ficha",
+      "ficha": "ficha de {caso}",
+      "calc_chip": "herramienta",
+      "calc": "calculadora «{calc}» de IA Privada",
+      "sizing": "herramienta de sizing de {caso}, opción {op}",
+      "hecho_chip": "dato",
+      "sim_chip": "simulación",
+      "tanda": "la fila simulada con muchas llegadas al azar",
+      "lote": "el motor de turnos del lote, una hora simulada",
+      "motor": "el motor de la calculadora",
+      "equipo_chip": "equipo",
+      "equipo": "los datos del simulador de este equipo",
+      "regla_chip": "regla",
+      "regla": "la regla de selección",
+      "supuesto_chip": "supuesto",
+      "tuya_chip": "tuyo"
+    },
+    "grupos": {
+      "carga": "Tu carga",
+      "equipo": "El equipo recomendado",
+      "rag": "Tus documentos (se informa; no decide el escalón)",
+      "costo": "Lo que cuesta"
+    },
+    "cuentas": {
+      "usos_dia": {
+        "t": "Peticiones por persona al día",
+        "d": "u: peticiones por hora; H: horas de la jornada."
+      },
+      "agente_entrada": {
+        "t": "Tokens que lee el agente en una tarea",
+        "d": "n: llamadas; T0: el contexto al empezar; Δ: lo que crece en cada llamada. Cada llamada relee todo lo anterior.",
+        "u": "tokens"
+      },
+      "agente_prompt": {
+        "t": "Prompt promedio de cada llamada",
+        "d": "Lo que lee cada llamada en promedio, con o sin prefix caching.",
+        "u": "tokens"
+      },
+      "razona": {
+        "t": "Tokens que escribe, pensando y contestando",
+        "d": "N_s: la respuesta; N_r: el pensamiento antes de contestar.",
+        "u": "tokens"
+      },
+      "llegadas": {
+        "t": "Preguntas por segundo en la hora pico (λ)",
+        "d": "U: personas; r: preguntas por persona al día; h: horas con tráfico; pk: factor de pico.",
+        "u": "por segundo"
+      },
+      "rag_extra": {
+        "t": "La red y la búsqueda",
+        "d": "Lo que se suma al TTFT antes de que el modelo empiece a leer.",
+        "u": "s"
+      },
+      "mem_gpu": {
+        "t": "Memoria que le queda al modelo en cada GPU",
+        "d": "M_GPU: la memoria de la GPU; M_res: los embeddings y el reranker del RAG, que viven ahí.",
+        "u": "GB"
+      },
+      "pesos": {
+        "t": "Los pesos del modelo",
+        "d": "P: parámetros en miles de millones; E: las tablas de tokens (van en 16 bits); bits: el formato de los pesos.",
+        "u": "GB"
+      },
+      "kv_token": {
+        "t": "KV cache de cada token",
+        "d": "L: bloques; g: juegos de K y V; d: números por cada uno; b_kv: bytes por número.",
+        "u": "MB"
+      },
+      "kv_conv": {
+        "t": "KV cache de una conversación completa",
+        "d": "El prompt más la respuesta.",
+        "u": "GB"
+      },
+      "caben": {
+        "t": "Conversaciones que caben en la memoria de una copia",
+        "d": "f: lo que el servidor deja libre; n: GPUs por copia; M: memoria por GPU; M_prog: el programa.",
+        "u": ""
+      },
+      "fpre": {
+        "t": "El cálculo de leer un prompt",
+        "d": "Dos operaciones por parámetro activo (A) por token, más la atención, que crece con el cuadrado del prompt.",
+        "u": "TFLOP"
+      },
+      "prefill": {
+        "t": "Lo que tarda en leer un prompt (prefill)",
+        "d": "F: el cálculo de la copia; η_c: la eficiencia que se supone; t_mem: lo que tarda en leer la memoria. Gana la más lenta.",
+        "u": "s"
+      },
+      "velocidad": {
+        "t": "Velocidad al escribir, con una conversación",
+        "d": "Cada token lee los pesos (t_W, ms) y el KV cache de su conversación (t_kv, ms).",
+        "u": "tokens/s"
+      },
+      "a_la_vez": {
+        "t": "Conversaciones a la vez en el pico (ley de Little)",
+        "d": "Las que llegan por segundo por lo que dura cada una: leer el prompt y escribir la respuesta a la velocidad meta.",
+        "u": ""
+      },
+      "lugares": {
+        "t": "Lugares: conversaciones que atiende el equipo",
+        "d": "S: por copia, las que caben en memoria (b_mem) o las que mantienen la velocidad (b_lat), la menor; por k copias.",
+        "u": ""
+      },
+      "cola": {
+        "t": "El p95 de la fila",
+        "d": "Muchas llegadas al azar a k copias que leen prompts de t_pre segundos, cada una a la copia con menos fila.",
+        "u": "s"
+      },
+      "ttft": {
+        "t": "TTFT p95",
+        "d": "La fila, más lo que tarda de más el prompt del p95, la red y la búsqueda, y el pensamiento.",
+        "u": "s"
+      },
+      "ttft_caida": {
+        "t": "TTFT p95 si se cae una copia",
+        "d": "La misma fila con una copia menos; Δ es lo mismo que se suma arriba.",
+        "u": "s"
+      },
+      "una_a_la_vez": {
+        "t": "Lo que dura una respuesta",
+        "d": "Este equipo atiende a una persona a la vez: la siguiente espera a que termine.",
+        "u": "s"
+      },
+      "espera": {
+        "t": "La espera p95 en la fila",
+        "d": "Muchas llegadas al azar a un equipo que atiende a una persona a la vez.",
+        "u": "s"
+      },
+      "por_hora": {
+        "t": "Documentos que termina una copia en una hora",
+        "d": "El motor de turnos con el lote a la vez, una hora simulada.",
+        "u": "por hora"
+      },
+      "noche": {
+        "t": "Horas del lote en el día pico",
+        "d": "D: documentos; d_h: por hora; k_pico: el día pico; k: copias. Con audio, A ÷ RTFx son sus horas.",
+        "u": "h"
+      },
+      "luz": {
+        "t": "La corriente del servidor con todo a fondo",
+        "d": "W_GPU: lo que pide cada GPU; W_resto: el resto del chasis; V: el voltaje; fp: el factor de potencia. Un contacto de oficina aguanta lo de la derecha.",
+        "u": "A"
+      },
+      "empate": {
+        "t": "Empate entre la Mac y la workstation",
+        "d": "Si el prompt pesa mucho más que la respuesta, gana la workstation: leer es cálculo.",
+        "u": ""
+      },
+      "rag_chunks": {
+        "t": "Pedazos (chunks) en el índice",
+        "d": "Pg: millones de páginas; tp: tokens por página; c: el tamaño del pedazo; s: el traslape.",
+        "u": "chunks"
+      },
+      "rag_indice": {
+        "t": "Memoria del índice",
+        "d": "Cada pedazo guarda su vector (d números de b bytes) y sus vecinos en el grafo HNSW (m).",
+        "u": "GB"
+      },
+      "rag_parseo": {
+        "t": "Horas de parseo de todo el acervo",
+        "d": "Se hace una vez, en las noches; después solo lo nuevo.",
+        "u": "h"
+      },
+      "api_mes": {
+        "t": "La API al mes",
+        "d": "M_e y M_s: millones de tokens de entrada y salida al mes; p_e y p_s: el precio por millón.",
+        "u": "US$/mes"
+      },
+      "renta_mes": {
+        "t": "Rentar las mismas GPUs al mes",
+        "d": "G: GPUs; c: renta por hora; h: horas del mes; O: la operación.",
+        "u": "US$/mes"
+      },
+      "propio_mes": {
+        "t": "El servidor propio al mes",
+        "d": "K_t: la compra; res: lo que vale al final; V: meses de vida; E: la luz; O_e y O: el lugar y la operación.",
+        "u": "US$/mes"
+      },
+      "piloto": {
+        "t": "Lo que cuesta el piloto",
+        "d": "h_p: horas de GPU rentada para medir; c: la renta por hora.",
+        "u": "US$"
+      }
+    },
+    "r": {
+      "eyebrow": "Lo que conviene probar",
+      "eyebrow_api": "Lo que conviene primero",
+      "alternativa": "Si aun así lo quieres tener: {esc}, {conf}.",
+      "ninguno_t": "Ningún escalón pasa",
+      "ninguno_d": "Ni con una fila de racks se cumplen tus metas. Revisa las metas o el modelo; esto, en todo caso, se contrata.",
+      "racks_config": "{n} servidores HGX B200 en {g} gabinetes",
+      "n_por": "{n} × {gpu}",
+      "tp": "({n} GPUs por copia)",
+      "requisito": "Requisito",
+      "l_ttft": "TTFT p95",
+      "l_meta_max": "meta ≤ {v}",
+      "l_espera": "Espera p95 en la fila",
+      "l_sin_prefill": "sin el prefill (va al piloto)",
+      "l_vel": "Tokens por segundo",
+      "l_meta_min": "meta ≥ {v}",
+      "l_lugares": "Lugares",
+      "l_lugares_m": "a la vez en el pico: {v}",
+      "l_ventana": "Horas del lote (día pico)",
+      "l_margen": "Margen",
+      "l_margen_bajo": "menos que el mínimo de {v}",
+      "l_margen_ok": "más que el mínimo de {v}",
+      "precio": "Las tarjetas (y el chasis, si aplica) cuestan del orden de {v}, con los precios de referencia de la app.",
+      "si_creces_t": "Si creces:",
+      "si_creces_mismo": "pasa con poco margen; con {conf} pasaría con holgura.",
+      "si_creces_otro": "pasa con poco margen, y en este escalón nada lo tiene; el siguiente que pasa con holgura es {esc}: {conf}.",
+      "recomendada": "recomendada",
+      "pasa": "pasa",
+      "al_limite": "al límite",
+      "banda_t": "La banda: lo que también sirve",
+      "banda_d": "Dentro del escalón, las configuraciones que pasan, y las que se quedan cortas en una meta de tiempo por menos del margen. Es una banda, no un número: lo que la mueve es lo que mides en el piloto.",
+      "elegido": "elegido",
+      "descartado": "descartado",
+      "no_pasa": "no pasa",
+      "porque_elegido": "El más chico que pasa todos los filtros.",
+      "porque_arriba": "También pasa, pero es más grande (y más caro) de lo que tu carga pide.",
+      "porque_tambien": "También cabe; mira el empate en las cuentas.",
+      "escalera_t": "La escalera: por qué este y no otro",
+      "escalera_d": "Cada escalón, de chico a grande, con su propio motor. Se descarta el que falla en memoria, en las metas, en N+1 o en el lugar, y se elige el más chico que pasa.",
+      "th_escalon": "Escalón",
+      "th_estado": "Resultado",
+      "th_porque": "Por qué",
+      "c_api": "API",
+      "c_api_d": "pagas por token",
+      "sin_api": "sin precio",
+      "c_renta": "GPUs rentadas",
+      "c_renta_d": "las mismas GPUs, todo el mes",
+      "c_renta_f": "renta de US${v} por hora",
+      "c_propio": "Servidor propio",
+      "c_propio_d": "compra repartida en su vida, más luz y operación",
+      "sin_dato": "sin dato",
+      "costo_t": "Lo que cuesta, lado a lado",
+      "costo_d": "Con tu tráfico, unos {m} millones de tokens al mes. Aunque tus datos no salgan, sirve saber cuánto cuesta la privacidad.",
+      "costo_d_api": "Con tu tráfico, unos {m} millones de tokens al mes. Como tus datos pueden salir, compara: casi siempre gana la API.",
+      "th_opcion": "Opción",
+      "th_mes": "Al mes",
+      "th_fuente": "De dónde sale",
+      "costo_nota": "La calculadora «API, nube o servidor propio» de IA Privada, con sus supuestos (vida, valor residual, luz y operación). Son órdenes de magnitud para comparar, no una cotización.",
+      "piloto_t": "Piloto primero: qué medir antes de comprar",
+      "piloto_d": "Renta una GPU como la recomendada y mide esto con tu tráfico y tus documentos. Las herramientas están en las estaciones del Dojo.",
+      "en_dojo": "Cómo, en el Dojo →",
+      "piloto_costo": "Con {h} horas de GPU rentada ({gpu}), el piloto cuesta unos {v}.",
+      "piloto_sin_renta": "Calcula unas {h} horas de GPU; para este equipo no hay renta publicada en la app: el piloto se hace en uno que ya tengas o que te presten.",
+      "caso_t": "El caso más parecido:",
+      "caso_d": "{caso}, porque {porque} Ahí puedes ver tu carga en movimiento.",
+      "cuentas_t": "Las cuentas, paso a paso",
+      "cuentas_d": "Cada cuenta con su ecuación, los números puestos y de dónde sale cada dato: **medido** (una ficha o una hoja de datos), **herramienta** (una calculadora de IA Privada) o **simulación** (este motor).",
+      "contra_meta": "contra {v}",
+      "simuladores_t": "Velo en el simulador",
+      "memoria_t": "Memoria de cálculo",
+      "tus_respuestas": "Tus respuestas",
+      "th_pregunta": "Pregunta",
+      "th_valor": "Valor",
+      "memoria_pie": "Datos revisados el {fecha} · BUILD {build} · generada el {hoy}",
+      "memoria_enlace": "Para regenerarla cuando cambien los precios:",
+      "memoria_nota": "Arma tu servidor · TrueML. No es una cotización ni una medición de tu hardware: el número real lo da el piloto.",
+      "doc_titulo": "Memoria de cálculo · {esc} · {fecha}"
+    }
   }
 }

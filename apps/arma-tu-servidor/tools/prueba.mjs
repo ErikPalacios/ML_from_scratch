@@ -824,6 +824,37 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
   ok(rk.elegido === 'racks' && rk.mejor.nodos >= 2 && rk.mejor.estado === 'pasa', `20,000 personas: varios racks, ${rk.mejor.nodos} servidores HGX en ${rk.mejor.gabinetes} gabinete(s)`);
   const api = DM.dimensionar(T, { tarea: 'chat', salir: 'si', personas: 50 });
   ok(api.principal === 'api' && api.costo.api > 0 && api.pasos[0].resultado === 'api_principal', `si los datos pueden salir: la API primero (US$${f(api.costo.api, 2)} al mes), el propio al lado`);
+
+  // fase 2: la página. Las cuentas del equipo elegido, las fórmulas en símbolos, el aviso del prompt solo, los típicos
+  // que cambian con la tarea y la vista (la misma del build y del navegador) en los dos idiomas
+  const ids = (x) => x.cuentas.map((c) => c.id);
+  ok(['llegadas', 'pesos', 'prefill', 'velocidad', 'lugares', 'cola', 'ttft', 'api_mes', 'propio_mes', 'piloto'].every((id) => ids(corre.despacho).includes(id)) && corre.despacho.cuentas.every((c) => Number.isFinite(c.valor) && c.sustituida.includes('=')),
+    `el despacho trae sus ${corre.despacho.cuentas.length} cuentas paso a paso (pesos, prefill, TTFT, costos, piloto), cada una con su número puesto`);
+  ok(['velocidad', 'espera'].every((id) => ids(j).includes(id)) && ['velocidad', 'prefill'].every((id) => ids(tc).includes(id)),
+    'la Jetson y tu compu traen sus propias cuentas (la velocidad medida, la espera o el prefill)');
+  const generales = Object.values(DM.dimensionar(T, { tarea: 'documentos', modo: 'noche' }).cuentas.map((c) => c.id));
+  ok(generales.includes('por_hora') && generales.includes('noche'), 'el lote de noche: por hora y la noche, con su cuenta');
+  const todas = [...Object.values(corre), j, tc, mac, ws, g405, rk, api].flatMap((x) => x.cuentas);
+  const enEs = todas.filter((c) => /[áéíóúñ¿]|\b(de|del|la|el|por|con|máx|mín)\b/i.test(c.formula));
+  ok(!enEs.length, `las ${todas.length} fórmulas van en símbolos, sin palabras de un idioma (las lee igual la página en inglés)${enEs.length ? `: ${enEs.map((c) => c.formula).join(' · ')}` : ''}`);
+  const cod = DM.dimensionar(T, { tarea: 'codigo' });
+  ok(cod.avisos.includes('un_prompt_pasa_la_meta') && cod.prompt_solo && cod.prompt_solo.t > cod.prompt_solo.meta,
+    `código con sus típicos: un solo prompt ya tarda ${f(cod.prompt_solo?.t, 2)} s en el 4U (meta ${cod.prompt_solo?.meta} s) y la página lo dice`);
+  const doc = DM.dimensionar(T, { tarea: 'documentos' });
+  ok(doc.respuestas.modelo === T.sobre.documentos.modelo.tipico && doc.respuestas.ttft_meta === T.sobre.documentos.ttft_meta.tipico && doc.elegido && DM.dimensionar(T, { tarea: 'chat' }).respuestas.ttft_meta === T.comunes.find((q) => q.id === 'ttft_meta').tipico,
+    `resumir documentos toma el modelo y la meta de la clínica (${doc.respuestas.ttft_meta} s): sale ${doc.elegido}, ${doc.mejor?.etiqueta}; el chat sigue con los del despacho`);
+  const { vista } = await import('../site/calculadora-vista.js');
+  for (const lang of ['es', 'en']) {
+    const tx = { ...json('content', 'textos', `${lang}.json`).calculadora, sims: {} };
+    const malas = [];
+    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, documentos: doc })) {
+      try {
+        const v = vista(x, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' });
+        if (/undefined|NaN|\{[a-z_]+\}/.test(v.html.replace(/<[^>]+>/g, ' ')) || !v.titulo) malas.push(`${nom}: ${(v.html.replace(/<[^>]+>/g, ' ').match(/.{0,40}(undefined|NaN|\{[a-z_]+\}).{0,40}/) || [''])[0]}`);
+      } catch (e) { malas.push(`${nom}: ${e.message}`); }
+    }
+    ok(!malas.length, `la vista (${lang}) pinta los 16 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+  }
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

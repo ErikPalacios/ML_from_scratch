@@ -27,6 +27,8 @@ import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
 import { revisarIngles } from './idiomas.mjs';
+import { dimensionar } from '../motor/dimensionar.mjs';
+import { vista as vistaCalc, fuenteHtml as fuenteCalc, num as numCalc } from '../site/calculadora-vista.js';
 
 const OUT = join(ROOT, 'dist');
 const CLAVE = 'arma';
@@ -64,9 +66,12 @@ const U = (k, vars) => { const f = T.sitio.u && T.sitio.u[k]; if (!f) fail(`text
 const miCompu = existsSync(join(ROOT, 'content', 'banco', 'mi-compu.json')) ? json('content', 'banco', 'mi-compu.json') : null;
 const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.vercel.app redirige ahí: vercel.json)
 // la revisión de hechos (fase 8A): hechos bien formados y con fecha, el mismo hecho sin dos valores, ningún número a mano
-// la calculadora «¿Qué servidor necesito?» (fase 1, sin página todavía): sus hechos se revisan como los demás y sus
-// tablas se hornean en dist/calculadora/tablas.json (motor/dimensionar.mjs las carga en el navegador)
+// la calculadora «¿Qué servidor necesito?»: sus hechos se revisan como los demás, sus tablas se hornean en
+// dist/calculadora/tablas.json (motor/dimensionar.mjs las carga en el navegador) y su página es /calculadora/
 const CALC = json('content', 'calculadora', 'calculadora.json');
+// (las tablas, de ida y vuelta por JSON: lo mismo que lee el navegador; el build pinta con ellas el resultado típico)
+const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
+const TT = JSON.parse(TABLAS);
 const errores = [...revisarHechos({ equipos, simuladores, casos, otros: [['content/calculadora/calculadora.json', CALC]] }), ...numerosAMano(textos.es), ...(EN ? revisarIngles().errores : [])];
 const fail = (m) => { console.error(`[build] ✗ ${m}`); process.exit(1); };
 
@@ -146,7 +151,7 @@ ${contenido}
 ${datosPagina}
 <script src="/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
 <script src="/tema.js" defer></script>
-${app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? `<script src="/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="/app.js"></script>` : ''}
+${app === 'calculadora' ? '<script type="module" src="/calculadora.js"></script>' : app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? `<script src="/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="/app.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -1846,6 +1851,7 @@ function portada(vSim) {
   <div><p class="eyebrow">TrueML</p><h1>${esc(P.titulo)}</h1><p class="bajada">${inline(P.bajada)}</p></div>
   <span class="portada__t" aria-hidden="true">${marca({ maxAltura: '84px', clave: 'p' })}</span>
 </section>
+<a class="portada__calc" href="/calculadora/"><span class="portada__calc-il" aria-hidden="true">${ilustracion('calculadora')}</span><span class="portada__calc-txt"><span class="eyebrow">${esc(T.calculadora.portada_cta)}</span><b class="portada__calc-t">${esc(T.calculadora.titulo)}</b><span>${inline(T.calculadora.linea)}</span></span><span class="chip chip--gratis">${esc(P.gratis)}</span></a>
 <section aria-labelledby="gal-t"><h2 id="gal-t" class="vh">${esc(P.galeria_titulo)}</h2><ol class="galeria">${tarjetas}</ol></section>
 <p class="portada__como">${inline(P.como)}</p>
 <details class="pie__no"><summary>${esc(P.honesto_titulo)}</summary><p>${inline(P.honesto)}</p></details>
@@ -1874,6 +1880,93 @@ function indiceCasos(vSim) {
 ${pie(inline)}
 ${globos(usados)}`;
   return pagina({ path: '/casos/', title: `${tc.titulo} · ${T.sitio.nombre}`, desc: tc.resumen, contenido });
+}
+
+// ================================================================ «¿Qué servidor necesito?»: la calculadora
+// Las preguntas (con su valor típico y su fuente o su supuesto) van en el HTML; el resultado de los valores típicos
+// también, pintado aquí con el mismo site/calculadora-vista.js que usa el navegador: sin JavaScript la página se ve
+// completa. site/calculadora.js lee las respuestas, corre el motor en un Web Worker y vuelve a pintar.
+// Las preguntas que casi nadie sabe van plegadas en «Más preguntas».
+const AVANZADAS = ['programa_gb', 'presupuesto_usd', 'entrada_p95', 'residentes_gb', 'chunk', 'traslape', 'tokens_pagina', 'parseo_pag_s', 'noche_h', 'red_ms', 'busqueda_ms', 'audio_h'];
+const TAREAS_PRONTO = ['vision', 'vlm', 'audio'];
+function paginaCalculadora() {
+  const usados = new Set();
+  const C = T.calculadora;
+  const { inline } = crearTexto({}, usados, 'calculadora', false);
+  // los textos del resultado, ya en HTML (Markdown y glosario): los mismos en el build y en el navegador
+  const aHtml = (o, k) => (typeof o === 'string' ? (k === 'nota' ? o : inline(o)) : Array.isArray(o) ? o.map((x) => aHtml(x)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([kk, v]) => [kk, aHtml(v, kk)])) : o);
+  const tx = aHtml(C);
+  delete tx.nota;
+  tx.sims = Object.fromEntries(Object.entries(T.simuladores).map(([id, s]) => [id, esc(s.titulo)]));
+  const tq = (tarea, id) => ({ ...(tx.q[id] || {}), ...((tx.qt[tarea] || {})[id] || {}) });
+  const valorTxt = (q, v, t) => {
+    if (v === null || v === undefined) return '';
+    if (q.tipo === 'si_no') return v ? tx.op.si : tx.op.no;
+    if (q.id === 'modelo') return tx.modelos[v];
+    if (q.id === 'tu_compu') return v === 'ninguna' ? tx.op.ninguna : tx.equipos[v];
+    if (q.tipo === 'opcion') return (tx.op[q.id] || {})[v] || esc(v);
+    return `${numCalc(v)}${t.u ? ` ${t.u}` : ''}`;
+  };
+  // una pregunta: su etiqueta, su control, su ayuda y su típico con la fuente (o el supuesto)
+  const pregunta = (q, tarea) => {
+    const t = tq(tarea, q.id), idc = `q-${tarea || 'c'}-${q.id}`;
+    if (!t.l) fail(`textos calculadora.q.${q.id}: falta la etiqueta (${LANG})`);
+    let control;
+    if (q.tipo === 'si_no') control = `<input type="checkbox" id="${idc}" name="${q.id}" data-tipico="${q.tipico ? 1 : 0}"${q.tipico ? ' checked' : ''}>`;
+    else if (q.tipo === 'opcion') {
+      const ops = q.id === 'modelo' ? Object.keys(TT.modelos) : q.id === 'tu_compu' ? ['ninguna', ...Object.keys(TT.compu.equipos)] : q.opciones;
+      control = `<select id="${idc}" name="${q.id}" data-tipico="${esc(q.tipico)}">${ops.map((o) => `<option value="${esc(o)}"${o === q.tipico ? ' selected' : ''}>${valorTxt(q, o, t)}</option>`).join('')}</select>`;
+    } else control = `<span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="${idc}" name="${q.id}" data-tipico="${q.tipico ?? ''}" value="${q.tipico ?? ''}">${t.u ? `<span class="cq__u">${t.u}</span>` : ''}</span>`;
+    // la línea del típico: con su fuente, o el supuesto
+    const linea = (qq) => {
+      const fuente = qq.fuente && qq.fuente.tipo === 'supuesto' ? `<span class="fuente fuente--simulacion">${tx.supuesto}</span> ${t.s || ''}` : fuenteCalc(TT, tx, qq.fuente);
+      return `${qq.tipico !== null && qq.tipico !== undefined ? `${U2(tx.tipico, { v: valorTxt(qq, qq.tipico, t) })} · ` : ''}${fuente}`;
+    };
+    // una común cuyo típico cambia con la tarea (TT.sobre): el control lleva {tarea: típico} y una línea por tarea
+    const sobre = tarea ? {} : Object.fromEntries(Object.entries(TT.sobre || {}).filter(([, o]) => o[q.id]).map(([ta, o]) => [ta, o[q.id]]));
+    if (Object.keys(sobre).length) control = control.replace(' data-tipico=', ` data-sobre="${esc(JSON.stringify(Object.fromEntries(Object.entries(sobre).map(([ta, qq]) => [ta, q.tipo === 'si_no' ? (qq.tipico ? 1 : 0) : qq.tipico]))))}" data-base="${esc(q.tipo === 'si_no' ? (q.tipico ? 1 : 0) : q.tipico ?? '')}" data-tipico=`);
+    const lineas = `<small class="cq__t"${Object.keys(sobre).length ? ' data-tip="*"' : ''}>${linea(q)}</small>${Object.entries(sobre).map(([ta, qq]) => `<small class="cq__t" data-tip="${ta}" hidden>${linea(qq)}</small>`).join('')}`;
+    return `<div class="cq${q.tipo === 'si_no' ? ' cq--si' : ''}" data-q="${q.id}"${q.si ? ` data-si="${esc(q.si)}"` : ''}>${q.tipo === 'si_no' ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${lineas}</div>`;
+  };
+  const U2 = (s, vars) => s.replace(/\{([a-z]+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  const bloque = (qs, tarea) => {
+    const vis = qs.filter((q) => !AVANZADAS.includes(q.id)), mas = qs.filter((q) => AVANZADAS.includes(q.id));
+    return `<div class="cq-grid">${vis.map((q) => pregunta(q, tarea)).join('')}</div>${mas.length ? `<details class="cq-mas"><summary>${tx.mas_t}</summary><div class="cq-grid">${mas.map((q) => pregunta(q, tarea)).join('')}</div></details>` : ''}`;
+  };
+  const comunes = TT.comunes.filter((q) => !['salir', 'tarea'].includes(q.id));
+  const salir = TT.comunes.find((q) => q.id === 'salir'), tareaQ = TT.comunes.find((q) => q.id === 'tarea');
+  const radio = (name, v, t, d, on, off = false) => `<label class="elige__o${off ? ' is-pronto' : ''}"><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span class="elige__t">${t}${off ? ` <span class="chip">${tx.pronto}</span>` : ''}</span><span class="elige__d">${d}</span></label>`;
+  const tareasHtml = [...tareaQ.opciones.map((id) => radio('tarea', id, tx.tareas[id].t, tx.tareas[id].d, id === tareaQ.tipico)), ...TAREAS_PRONTO.map((id) => radio('tarea', id, tx.tareas[id].t, tx.tareas[id].d, false, true))].join('');
+  const porTarea = tareaQ.opciones.map((id) => `<div class="cq-tarea" data-tarea="${id}"${id === tareaQ.tipico ? '' : ' hidden'}><h3>${tx.tareas[id].t}</h3>${bloque(TT.tareas[id], id)}</div>`).join('');
+  // el resultado de los valores típicos (el chat del despacho): el mismo motor y la misma vista que en el navegador
+  const x = dimensionar(TT, {});
+  const { html: resHtml } = vistaCalc(x, TT, tx, { pre: PRE, build: '__BUILD__', enlace: `${URL_SITIO}${PRE}/calculadora/`, hoy: TT.revisado });
+  const datos = { tx, pre: PRE, lang: LANG, build: '__BUILD__' };
+  const contenido = `<section class="portada__cab calc__cab">
+  <div><p class="eyebrow"><a href="/">← ${esc(T.sitio.volver)}</a> · ${esc(C.eyebrow)}</p><h1>${esc(C.titulo)}</h1><p class="bajada">${inline(C.bajada)}</p></div>
+  <span class="calc__il" aria-hidden="true">${ilustracion('calculadora')}</span>
+</section>
+<details class="seccion tarjeta calc__no"><summary>${tx.no_es_t}</summary><p>${tx.no_es}</p></details>
+<form class="calc-form" id="calc-form" novalidate>
+<fieldset class="seccion elige elige--salir"><legend><span class="paso-num">1</span> ${tx.paso1_t}</legend><p>${tx.paso1_d}</p><div class="elige__g">${salir.opciones.map((id) => radio('salir', id, tx.salir[id].t, tx.salir[id].d, id === salir.tipico)).join('')}</div></fieldset>
+<fieldset class="seccion elige"><legend><span class="paso-num">2</span> ${tx.paso2_t}</legend><p>${tx.paso2_d}</p><div class="elige__g elige__g--tareas">${tareasHtml}</div></fieldset>
+<fieldset class="seccion"><legend><span class="paso-num">3</span> ${tx.paso3_t}</legend><p>${tx.paso3_d}</p>
+${porTarea}
+<h3>${tx.comunes_t}</h3>${bloque(comunes, '')}
+<p class="calc-acciones"><button type="button" class="btn" data-calc="restaurar">${tx.restaurar}</button></p>
+</fieldset>
+</form>
+<p class="calc-estado" data-calc-estado role="status" aria-live="polite"><noscript>${tx.sin_js}</noscript></p>
+<div class="calc-barra"><button type="button" class="btn btn--primario" data-calc="imprimir">${tx.imprimir}</button><button type="button" class="btn" data-calc="copiar">${tx.copiar}</button><p class="nota">${tx.imprimir_d}</p></div>
+<div id="calc-res" class="calc-res">
+${resHtml}
+</div>
+<details class="seccion tarjeta calc__saber" id="desde-cero"><summary>${tx.saber_t}</summary><ul>${tx.saber.map((p) => `<li>${p}</li>`).join('')}</ul></details>
+<details class="seccion tarjeta calc__fuera"><summary>${tx.fuera_t}</summary><p>${tx.fuera}</p></details>
+${pie(inline)}
+${globos(usados)}`;
+  const datosPagina = `<script type="application/json" id="calc-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
+  return pagina({ path: '/calculadora/', title: `${C.titulo} · ${T.sitio.nombre}`, desc: C.resumen, contenido, datosPagina, app: 'calculadora' });
 }
 
 // ================================================================ lo que quedó en español en una página en inglés
@@ -1912,11 +2005,11 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
 // las rutas de la app (sin idioma): en inglés, cada enlace a una de ellas lleva /en/ delante
-const RUTAS = new Set(['/', '/casos/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
+const RUTAS = new Set(['/', '/casos/', '/calculadora/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
 // (menos el selector de idioma, que va a la otra versión: se protege con § mientras se reescribe)
 const conPrefijo = (html) => html.replace(/<a class="idioma" href="/g, '<a class="idioma" href="§')
   .replace(/(href="|href=\\"|\]\()\/(#[^"\\)]*)?(?=["\\)])/g, (m, a, h) => `${a}${PRE}/${h || ''}`)
-  .replace(/(href="|href=\\"|\]\(|"|\()\/((?:simuladores\/[a-z0-9-]+|casos)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
+  .replace(/(href="|href=\\"|\]\(|"|\()\/((?:simuladores\/[a-z0-9-]+|casos|calculadora)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
   .replace(/<a class="idioma" href="§/g, '<a class="idioma" href="');
 for (const L of IDIOMAS) {
   LANG = L; T = textos[L]; PRE = L === 'es' ? '' : `/${L}`;
@@ -1928,6 +2021,7 @@ for (const L of IDIOMAS) {
   }
   de['/'] = portada({ ...vEquipos, ...vPrimero });
   de['/casos/'] = indiceCasos({});
+  de['/calculadora/'] = paginaCalculadora();
   // (en inglés, el porcentaje va pegado: «40%», como se escribe allá; en español, «40 %»)
   for (const [path, html] of Object.entries(de)) pages[`${PRE}${path}`] = PRE ? conPrefijo(html).replace(/(\d|\}|%[a-z_]+) %(?![\w])/g, '$1%') : html;
 }
@@ -1943,6 +2037,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
@@ -1959,7 +2054,6 @@ let piezasEn = leer('vendor', 'trueml', 'piezas.js');
 for (const [a, b] of PIEZAS_EN) { if (!piezasEn.includes(a)) fail(`vendor/trueml/piezas.js ya no dice «${a}»: revisa PIEZAS_EN en tools/build.mjs`); piezasEn = piezasEn.split(a).join(b); }
 if (EN) writeFileSync(join(OUT, 'piezas-en.js'), piezasEn);
 mkdirSync(join(OUT, 'calculadora'), { recursive: true });
-const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
 writeFileSync(join(OUT, 'calculadora', 'tablas.json'), TABLAS);
 mkdirSync(join(OUT, 'motor'), { recursive: true });
 const MOTOR = readdirSync(join(ROOT, 'motor')).filter((f) => f.endsWith('.mjs'));
@@ -1972,14 +2066,17 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);
+// la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad
+for (const p of Object.keys(pages).filter((x) => x.endsWith('/calculadora/'))) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
 // el sitemap con las dos versiones de cada página (hreflang)

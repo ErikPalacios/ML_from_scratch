@@ -822,3 +822,118 @@ details.tarjeta:not([open]) { gap: 0; }
 [data-k-lect="cuello"] .lectura__v { font: 800 15px/1.25 var(--sans); }
 .tabla--caminos td small { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .caminos__tb i { transition: none; } }
+
+/* ================================================================ «¿Qué servidor necesito?»: la calculadora */
+.portada__calc { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--sheet-sh), inset 4px 0 0 var(--yt); color: var(--ink); text-decoration: none; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.portada__calc:hover { transform: translateY(-2px); box-shadow: var(--sheet-sh), 0 0 0 2px var(--accent), inset 4px 0 0 var(--yt); }
+.portada__calc-il svg { display: block; width: 100%; height: auto; }
+.portada__calc-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.portada__calc-t { font: 800 clamp(20px, 3.4vw, 26px)/1.15 var(--sans); }
+@media (max-width: 640px) { .portada__calc { grid-template-columns: minmax(0, 1fr); } .portada__calc-il { max-width: 260px; } .portada__calc .chip { justify-self: start; } }
+
+.calc__cab { align-items: center; }
+.calc__il { flex: none; width: min(300px, 38vw); }
+.calc__il svg { display: block; width: 100%; height: auto; }
+@media (max-width: 640px) { .calc__cab { flex-direction: column; align-items: flex-start; } .calc__il { width: min(260px, 80vw); } }
+.calc-form { display: flex; flex-direction: column; gap: 16px; }
+.calc-form fieldset { border: 0; margin: 0; min-width: 0; }
+.calc-form legend { float: left; width: 100%; padding: 0; font: 800 19px/1.25 var(--sans); color: var(--ink); display: flex; align-items: center; gap: 10px; }
+.calc-form legend + * { clear: both; }
+.calc-form h3 { font: 800 16px/1.3 var(--sans); margin-top: 6px; }
+.paso-num { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--yt); color: var(--navy); font: 800 14px/1 var(--mono); }
+.elige__g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.elige__o { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 12px 42px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); cursor: pointer; min-width: 0; }
+.elige__o input { position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.elige__o:has(input:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.elige__o:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.elige__o.is-pronto { cursor: default; opacity: .62; }
+.elige__t { font: 800 15px/1.25 var(--sans); color: var(--ink); }
+.elige__d { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.cq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px 16px; }
+.cq-tarea { display: flex; flex-direction: column; gap: 12px; }
+.cq { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cq[hidden] { display: none; }
+.cq__l { font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.cq__l--si { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.cq__l--si input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.cq select, .cq__num input { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: 600 15px/1.2 var(--sans); }
+.cq__num { display: flex; align-items: center; gap: 8px; }
+.cq__num input { font-family: var(--mono); flex: 1; min-width: 0; }
+.cq__u { flex: none; font-size: 13px; color: var(--muted); max-width: 45%; }
+.cq__a { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.cq__t { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.cq__t a { color: inherit; }
+.cq-mas { border-top: 1px solid var(--rule); padding-top: 10px; }
+.cq-mas > summary { cursor: pointer; font-weight: 700; color: var(--accent-ink); padding: 6px 0; }
+.cq-mas[open] > summary { margin-bottom: 10px; }
+.calc-acciones { margin: 4px 0 0; }
+.calc-estado { min-height: 1.4em; margin: 0; font-size: 14px; color: var(--ink-2); }
+.calc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.calc-barra .nota { flex: 1 1 280px; margin: 0; }
+.calc-res { display: flex; flex-direction: column; gap: 16px; transition: opacity var(--dur) var(--ease); }
+.calc-res[aria-busy="true"] { opacity: .55; }
+.res { box-shadow: var(--sheet-sh), inset 0 4px 0 var(--yt); }
+.res__cab { display: flex; flex-direction: column; gap: 4px; }
+.res__t { font: 800 clamp(24px, 5vw, 34px)/1.1 var(--sans); }
+.res__conf { font: 700 17px/1.35 var(--mono); color: var(--accent-ink); margin: 0; overflow-wrap: anywhere; }
+.res__linea, .res__alt { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.res__req { margin: 0; line-height: 1.5; }
+.chip--req { background: var(--offline-soft); color: var(--st-datos); margin-right: 4px; }
+.chip--limite { background: var(--offline-soft); color: var(--st-datos); }
+.chip--no { background: var(--bad-soft); color: var(--bad); }
+.res__lecturas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+.res__creces { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--offline-soft); line-height: 1.5; }
+.avisos-calc { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.res__sims-t { margin: 0 0 6px; font-weight: 700; }
+.res__sims ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.res__sims .btn { text-decoration: none; }
+.banda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.banda li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); }
+.banda li b { font: 700 14px/1.35 var(--mono); overflow-wrap: anywhere; }
+.banda li.is-elegida { box-shadow: inset 0 0 0 2px var(--accent); }
+.tabla td.tabla__txt { font-family: var(--sans); white-space: normal; line-height: 1.45; min-width: 200px; }
+.tabla--esc th, .tabla--costo th, .tabla--resp th { min-width: 130px; }
+.piloto__lista { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.piloto__caso { margin: 0; }
+.cuentas__g { font: 800 15px/1.3 var(--sans); color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; margin-top: 8px; }
+.cuenta { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cuenta__t { margin: 0; font: 800 15px/1.3 var(--sans); }
+.cuenta p { margin: 0; }
+.cuenta__f code, .cuenta__s code { font: 600 14px/1.5 var(--mono); background: none; padding: 0; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.cuenta__f code { color: var(--accent-ink); }
+.cuenta__s { overflow-wrap: anywhere; }
+.cuenta__s b { font-family: var(--mono); }
+.cuenta__meta { margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.cuenta__d { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.cuenta__aviso { font-size: 13px; color: var(--st-datos); }
+.cuenta__fuente { font-size: 12.5px; color: var(--muted); }
+.cuenta__fuente a { color: inherit; }
+.memoria__pie { font: 600 13px/1.5 var(--mono); color: var(--ink-2); margin: 0; }
+.memoria__enlace { margin: 0; font-size: 13px; line-height: 1.5; }
+.enlace-largo { overflow-wrap: anywhere; word-break: break-all; }
+.calc__saber ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
+
+/* la memoria de cálculo impresa: tema claro siempre, sin el formulario ni los botones, cada cuenta entera */
+@media print {
+  :root:root, :root:root[data-theme] {
+    --tm-bg: #fff; --tm-card: #fff; --tm-ink: #0E1530; --tm-ink2: #3A4364; --tm-ink3: #5A6385; --tm-line: #D8DCE8; --tm-chip: #EEF1FF; --tm-acc: #3D5AFE;
+    --tm-ok: #E3F7EF; --tm-okink: #0C7A5B; --tm-dojo: #B07A0C;
+    --surface-2: #F4F6FC; --rule-strong: #C9CEE0; --accent-ink: #2C45D6; --offline-soft: #FBF0D8; --bad: #C2441D; --bad-soft: #FCE9E1;
+    --st-datos: #A86F00; --sheet-sh: none; --card-sh: none;
+    color-scheme: light;
+  }
+  body { background: #fff !important; }
+  body::before, .barra, .skip, .calc-form, .calc-barra, .calc-estado, .calc__no, .calc__saber, .calc__fuera, .pie, .glo-pop, .res__sims, .calc__il, .tm-dock, .tm-donar, .idioma, .tema { display: none !important; }
+  .main { max-width: none; padding: 0; gap: 10px; }
+  .seccion { box-shadow: none !important; border: 1px solid #D8DCE8; padding: 12px; break-inside: auto; }
+  .res { border-top: 4px solid #E8AE36; }
+  .cuenta, .lectura, .banda li, .tabla tr, .res__cab, .piloto__lista li { break-inside: avoid; }
+  .cuenta { box-shadow: inset 3px 0 0 #3D5AFE; }
+  h2, h3, h4 { break-after: avoid; }
+  .tabla { overflow: visible; }
+  .tabla td { white-space: normal; }
+  .tabla td.tabla__txt, .tabla--esc th, .tabla--costo th, .tabla--resp th { min-width: 0; }   /* en papel angosto la tabla se encoge en vez de salirse */
+  .glo { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: none; }
+  a { color: inherit; }
+  .calc__cab .eyebrow a { display: none; }
+}

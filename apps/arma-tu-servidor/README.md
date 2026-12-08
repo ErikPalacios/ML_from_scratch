@@ -35,6 +35,7 @@ Dos capas, las mismas en Node y en el navegador:
 | `fila.mjs` | **«La fila de racks»**: `dominio()` (qué tumba cada falla al servir y al entrenar), `entrenar()` (6·N·D a un MFU supuesto contra el all-reduce de nccl-tests, 2(n−1)/n, por los rieles; con un servidor a medias, el anillo va a su paso), `interrupciones()` (la tasa de Meta con Llama 3, por GPU) y `energia()` (cada gabinete contra sus PDU A y B, un busway caído con la tabla de NVIDIA de cordones perdidos, el aire de los DGX contra lo que pide NVIDIA por kW, y el gabinete con agua contra su CDU). Servir usa `servidor.mjs` con una réplica por GPU. Ningún número propio: `datosFila()`. |
 | `caminos.mjs` | **«El DGX por dentro», «Hazlo trabajar»**: `cargar()`, `juntar()`, `hablar()` y `guardar()` (o `viaje()`): cada camino es una lista de tramos con sus GB/s (los U.2 en RAID 0, el almacenamiento, las BlueField-3, la RAM, PCIe de 1 u 8 GPUs, NVLink, el UPI que solo se cruza, cada ConnectX-7) y lo que se ilumina en la escena; el viaje tarda lo que se mueve entre el tramo más angosto (el mejor caso). Sin GDS, la RAM escribe y vuelve a leer todo; juntar es el all-reduce de TP (2 por capa, Megatron) con 2(n−1)/n; con las tarjetas del CPU 1, dos GPUs por tarjeta; con Adam, 16 bytes por parámetro (ZeRO). Fallas: `raid0`, la mitad de las BlueField-3, `gpu` (Xid 79), `no_cabe`. Ningún número propio: `datosCaminos()`. |
 | `escala.mjs` | **«La escala»**: `hgx()` (los amperes del DGX B200 a 220 V, los dos circuitos con la curva del QO220, las toneladas contra los minisplits y la banda del calor de `cuarto.mjs`), `falla()` (8 B200 con NVLink o PCIe, la copia que se cae), `minimoTp()` y `rack()` (el aire con lo que NVIDIA pide por kW). Ningún número propio: `datosEscala()`. |
+| `dimensionar.mjs` | **«¿Qué servidor necesito?»** (la calculadora, `docs/plan-calculadora-servidor.md`): `dimensionar(T, respuestas)` aplica la regla de selección por escalón, cada uno con su motor, y devuelve el elegido, la banda, el margen, «si creces», los costos, el piloto, el caso más parecido, los avisos y las cuentas con su ecuación y los números puestos. No usa `node:`: corre en un Worker de la página `/calculadora/` (`site/calculadora*.js`) con las tablas que hornea `datosCalculadora()`. |
 | `vista.mjs` | La capa que se dibuja debajo de cada réplica (fila, prompt que lee, conversaciones que escriben), en SVG de texto: la usan el build (estado inicial) y el escenario 2D. |
 
 ## El contenido (`content/`)
@@ -241,6 +242,16 @@ Simulador 13 (`/simuladores/dgx-por-dentro/`, en inglés «The DGX Inside»), en
 - **Pruebas:** `prueba.mjs` (13 nuevas) y `check.mjs --solo dgx` (anchos, escena a 375/1024/1440, «Ármalo» a 375 y 1440 con cinco fallas y «Arréglalo», sin WebGL y sin JS).
 - **Hazlo trabajar (parte B, «Mueve los datos»):** el modo por omisión de la página («Hazlo trabajar», «Recorrerlo», «Ármalo»). `motor/caminos.mjs` (las cuentas), `datosCaminos()` en `tools/datos.mjs` (la sección `caminos` de `content/simuladores/dgx-por-dentro.json`, que solo nombra hechos), `caminosDe()`/`htmlCaminos()` en `tools/build.mjs` (los marcadores `dgxc_*` y la tabla sin JS) y el panel `site/caminos.js` (`crearCorrer`, `window.__caminos`). La escena: `caminos(s)` y `estadoCaminos()` en `site/dgx.js` (tubos que siguen las curvas de `manojo()`, guardadas en `cables[id].curvas`, y cajas sobre las piezas, que se ven a través de todo; puntos que corren en una sola malla de instancias). 12 hechos nuevos (KIOXIA CM6-R por el Internet Archive, PCI-SIG por KIOXIA, DDR5 PC5-44800, RAID 0, GDS, GPUDirect RDMA, NCCL, Megatron, ZeRO, el supuesto del puerto de cada BlueField-3) y los modelos de la Jetson con `hechos_de`. Pruebas: 13 en `prueba.mjs` y CAMINOS en `check.mjs --solo dgx` (375 y 1440 oscuro).
 - **Corregido de paso:** con `ARMA_BORRADOR=1`, la página de un equipo salía vacía si había errores del inglés; ahora se arma (solo para probar).
+
+## La calculadora: lo que quedó (2026-12-08)
+
+`/calculadora/` («¿Qué servidor necesito?», en inglés «What Server Do I Need?», gratis): preguntas con su típico y su fuente, el escalón con sus cuentas paso a paso y la memoria imprimible con enlace permanente.
+
+- **Datos:** `content/calculadora/calculadora.json` (preguntas, `sobre` para los típicos que cambian con la tarea, modelos, escalones y casos), horneado en `dist/calculadora/tablas.json`.
+- **Motor:** `motor/dimensionar.mjs`.
+- **Página:** `paginaCalculadora()` en `tools/build.mjs`, más `site/calculadora.js`, `calculadora-vista.js` y `calculadora-worker.js`.
+- **Pruebas:** `check.mjs --solo calc`.
+- **Detalle y pendientes:** «Fase 1: lo que quedó» y «Fase 2: lo que quedó» en `docs/plan-calculadora-servidor.md`.
 
 ## Despliegue
 

@@ -223,3 +223,61 @@ Hecho el 2026-12-08, sin página (eso es la fase 2) y sin publicar.
 - No hay textos visibles nuevos (ni es ni en): los ids de pasos, fallas y avisos (`caja_sola`, `solo_borde`, `ttft_con_una_caida`, `moe_optimista`…) necesitan sus etiquetas en `es.json` y `en.json`.
 - El BUILD cambia (motor nuevo y `tablas.json`), así que el merge a main queda para la fase 2, junto con la página.
 - La tanda corre en el hilo principal, entre 0.1 y 3 s por consulta según el caso; la fase 2 la pasa a un Web Worker.
+
+## Fase 2: lo que quedó
+
+Hecho el 2026-12-08: la página `/calculadora/` (y `/en/calculadora/`, «What Server Do I Need?»), con la memoria imprimible. Publicada con la fase.
+
+**Qué hay**
+
+- **La página** (`paginaCalculadora()` en `tools/build.mjs`):
+  - Tres pasos: «¿Tus datos pueden salir?», la tarea (visión, VLM y audio salen como «próximamente») y las preguntas. Cada pregunta trae su ayuda en lenguaje llano, con enlaces al glosario, y la línea «Típico: valor · fuente» (o el chip «supuesto» con su porqué).
+  - El resultado: el escalón o «API / renta», la configuración, el requisito, las lecturas (TTFT p95, tokens por segundo, lugares y margen), el precio, «si creces», los avisos y los botones al simulador que toca.
+  - Después vienen la banda, la escalera con el porqué de cada escalón, los costos lado a lado, «piloto primero» (qué medir, con su estación del Dojo, y cuánto cuesta) con el caso más parecido, y las cuentas paso a paso, agrupadas en carga, equipo, RAG y costo.
+  - Al final, la memoria: tus respuestas con su fuente, la fecha de los datos, el BUILD, el día y el enlace permanente.
+- **La vista** (`site/calculadora-vista.js`) es una sola: el build la usa para el resultado de los típicos (sin JS ya se ve el chat del despacho) y el navegador, para cada cambio.
+- **En el navegador** (`site/calculadora.js`):
+  - El motor corre en un Worker de módulo (`site/calculadora-worker.js`) con debounce de 350 ms. Si el Worker falla, corre en la página.
+  - Mientras calcula, el estado dice «Calculando…». Tarda ≈ 1 a 2 s.
+- **El enlace permanente** lleva solo lo que se aparta del típico (`?tarea=rag&personas=150`) y lo restaura al abrir.
+- **Imprimir:** «Imprimir o guardar como PDF» pone `document.title` = «Memoria de cálculo · escalón · fecha», el nombre del PDF. `@media print` fuerza el tema claro, esconde el formulario y los botones, y pone `break-inside: avoid` en cada cuenta.
+- **La portada** tiene una tarjeta antes de la galería. La ilustración nueva es `calculadora.svg`: la escalera de la Jetson al rack, con la hoja de la memoria.
+- **Pruebas:**
+  - `prueba.mjs` tiene 8 pruebas nuevas: las cuentas del despacho, de la Jetson, de tu compu y del lote; las 201 fórmulas solo con símbolos; el aviso del prompt solo en código; los típicos de documentos; y la vista en es y en con 16 escenarios, sin `undefined`, `NaN` ni marcadores.
+  - `check.mjs --solo calc` revisa:
+    - los anchos a 375, 768 y 1024;
+    - en vivo, a 375 y 1440 oscuro: recalcula, la URL, documentos, «restaurar» e imprimir;
+    - que el enlace restaura;
+    - el inglés;
+    - sin JS;
+    - la tarjeta de la portada;
+    - que el service worker guarda la página, el Worker, la vista, el motor y `tablas.json`.
+  - **`npm run check` completo** (2026-12-08, con la máquina a carga ≈ 20 por otras sesiones): 342 bien y 3 mal, todas escenas 3D a 1440 de páginas que esta fase no toca (la torre, «Ármalo» del rack y del DGX). Corridas solas después (`--solo torre`, `rack`, `dgx`, `calc`), pasaron todas; la torre falló una vez más en otra vista (375) y pasó a la siguiente. Son de carga, no de la fase.
+
+**Decisiones**
+
+1. **Las fórmulas van solo en símbolos** (`t_pre = max(F_pre ÷ (F × η_c), t_mem)`, `S = min(b_mem, b_lat) × k`), con una línea que dice qué es cada letra en cada idioma. Así la misma cuenta sirve en las dos páginas, y la prueba de restos de español del inglés no las marca.
+2. **Una sola vista para el build y el navegador.** El resultado sin JS es exactamente el que pinta el navegador con los típicos.
+3. **Típicos que cambian con la tarea** (`sobre` en `calculadora.json`): resumir documentos toma el modelo (Qwen3.8 27B) y la meta de TTFT (8 s) de la ficha de la clínica («un resumen no es una conversación»), no los 2 s del chat del despacho.
+   - Con los del despacho, ningún escalón pasaba, porque el prompt p95 de 30,000 tokens no se lee en 2 s.
+   - Ahora sale una workstation con 1 Max-Q, y el caso de la clínica sigue en su 4U.
+   - Al cambiar de tarea, una común que seguía en su típico pasa al nuevo; si la cambiaste, se queda.
+4. **El aviso «un prompt pasa la meta»** sale cuando ni el 4U más rápido lee un solo prompt dentro de la meta. Dice cuánto tarda y qué probar: bajar la meta, acortar el prompt o partirlo entre dos GPUs.
+5. **Los avisos del equipo elegido** se suman a los de la carga: «si se cae una copia, el TTFT pasa de tu meta» y «el calor frena el prefill».
+6. **Los nombres de los casos** llevan artículo («el despacho»). «ficha de el despacho» se contrae a «ficha del despacho» al pintar la fuente. A media frase, el escalón va con minúscula («el siguiente es un servidor de ocho GPUs»).
+7. **Los residentes del RAG** (nota 7 de la fase 1) ya se restaban solo con RAG en el código (`k.residentes_gb` solo se pone en la tarea `rag`). No hubo que cambiarlo.
+
+**Revisado a mano**
+
+- **El despacho (típicos):** sale el 4U con 2 SE, margen 11 %, TTFT p95 1.77 s y requisito «el cuarto». «Si creces» propone la escala.
+- **«API / renta»** (`?salir=si`): sale la API, US$41 al mes contra US$3,628 de renta y US$3,046 del propio, con «si aun así lo quieres tener: un servidor 4U».
+- **La Jetson** (`?lugar=borde&modelo=llama8&personas=3&entrada=800&salida=200`): sale la Orin NX 16GB. La Nano queda al límite. La espera p95 es 0, con el prefill al piloto.
+- **La RTX 2060** (`?tu_compu=rtx-2060&modelo=llama8&personas=6`): el 8B no cabe con el programa en 6 GB, así que sale una workstation con 1 RTX 5090. La Mac empata y la desempata el prompt largo.
+- **La vista de impresión:** se imprimió a PDF con Chrome headless en modo oscuro, y salió en claro con la memoria completa (7 páginas). También se revisó con las reglas de `@media print` aplicadas en pantalla, a 816 px y a 375 px.
+
+**Lo que no se hizo (para fases siguientes)**
+
+- **El tensor parallel dentro del 4U.** El sizing del 4U prueba réplicas, no TP. Por eso código con sus típicos (prompt de 8,000 tokens, meta 2 s) salta a la escala, con el aviso. Probar n = 2 dentro del 4U lo resolvería; queda para una fase de motor.
+- **Visión, VLM y audio**: «próximamente» (fases 3 a 5).
+- **Sin cuentas de los escalones que no se eligieron.** Solo se ve su porqué en la escalera; la memoria trae las cuentas del elegido.
+- **Antes encontrado:** a 375 px el nombre del sitio en el encabezado («Arma tu servidor») se corta en todas las páginas, no solo en esta. No se tocó.

@@ -15,6 +15,13 @@
     { "id": "vel_meta", "tipo": "numero", "unidad": "tokens/s", "de": { "ficha": "despacho", "hecho": "velocidad_objetivo" } },
     { "id": "programa_gb", "tipo": "numero", "unidad": "GB", "avanzada": true, "de": { "calc": "sizing", "entrada": "prog" } }
   ],
+  "sobre_nota": "El típico de una pregunta común que cambia con la tarea: resumir documentos toma el modelo y la meta de TTFT de la clínica (un resumen no es una conversación), no los del chat del despacho.",
+  "sobre": {
+    "documentos": [
+      { "id": "modelo", "tipo": "opcion", "tipico": "qwen27", "de": { "ficha": "clinica", "hecho": "modelo" } },
+      { "id": "ttft_meta", "tipo": "numero", "unidad": "s", "de": { "ficha": "clinica", "hecho": "ttft_objetivo" } }
+    ]
+  },
   "tareas": {
     "chat": [
       { "id": "personas", "tipo": "numero", "de": { "ficha": "despacho", "hecho": "personas" } },

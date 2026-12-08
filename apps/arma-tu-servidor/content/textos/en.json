@@ -8251,5 +8251,751 @@
         "texto": "The other cases are in [“The 6 Cases”](/casos/). To see the server they all share piece by piece, there's [“The Rack Server”](/simuladores/servidor-de-rack/); to plug it in and run it through a weekend, [“Plug It In”](/simuladores/enchufalo/) and [“The IT Room”](/simuladores/el-cuarto/)."
       }
     }
+  },
+  "calculadora": {
+    "nota": "The «What Server Do I Need?» page (docs/plan-calculadora-servidor.md, phase 2). site/calculadora-vista.js paints the result texts (r, escalones, fallas, cuentas…) in the build and in the browser; the build runs them through Markdown and the glossary first.",
+    "titulo": "What Server Do I Need?",
+    "eyebrow": "Calculator",
+    "bajada": "Answer a few questions about your workload and the calculator tells you **which tier is worth testing** and **what to measure in a pilot before you buy**. Every number comes with its math and its source, and it all prints.",
+    "resumen": "A calculator for sizing your own AI server for an LLM or a RAG: from your users, prompts and targets to the tier worth testing, with the math step by step, the source of every number and what to measure in a pilot.",
+    "linea": "Answer a few questions and see which tier is worth testing, with the math step by step.",
+    "portada_cta": "Not sure which one you need? Start here",
+    "no_es_t": "What it isn't",
+    "no_es": "It isn't a purchase order. The math uses assumed efficiencies and a queue model, just like the simulators, and model quality can't be calculated: you measure it with your own exam. That's why the result ends in a **[[prueba-piloto|pilot]]**: a few hours of rented GPU to measure what's estimated here, before you spend on hardware.",
+    "paso1_t": "Can your data leave the building?",
+    "paso1_d": "It's the first question because it changes everything. If it can leave, an API or rented GPUs almost always make more sense: your own server is justified by privacy, not by price (the [[tco|TCO]] lesson in IA Privada).",
+    "salir": {
+      "si": {
+        "t": "Yes, it can leave",
+        "d": "Any API or cloud will do."
+      },
+      "mx": {
+        "t": "Only to a cloud in Mexico or under contract",
+        "d": "You need someone who rents GPUs here, or a signed contract with a provider."
+      },
+      "no": {
+        "t": "No, it stays here",
+        "d": "The server has to be in your building."
+      }
+    },
+    "paso2_t": "What will it do?",
+    "paso2_d": "Pick the main task. Each one brings its own questions.",
+    "tareas": {
+      "chat": {
+        "t": "Assistant or internal chat",
+        "d": "People ask and the model answers."
+      },
+      "rag": {
+        "t": "Ask your documents (RAG)",
+        "d": "The model searches your files and answers with what it found."
+      },
+      "documentos": {
+        "t": "Summarize or extract from long documents",
+        "d": "During the day with someone waiting, or in an overnight batch."
+      },
+      "agentes": {
+        "t": "Agents",
+        "d": "The model calls tools several times per task."
+      },
+      "codigo": {
+        "t": "Coding help",
+        "d": "A chat for developers, with a lot of context."
+      },
+      "vision": {
+        "t": "Vision on cameras",
+        "d": "Detect or count things in video."
+      },
+      "vlm": {
+        "t": "Ask an image or a scanned PDF",
+        "d": "A model that reads images."
+      },
+      "audio": {
+        "t": "Batch audio transcription",
+        "d": "Recordings to text, overnight."
+      }
+    },
+    "pronto": "Coming soon",
+    "paso3_t": "Your workload",
+    "paso3_d": "Every question already has a typical value, and it says where it comes from: the fact sheet of one of the cases, an IA Privada calculator or, when there's nothing to go on, that it's an **assumption**. Change what you know about your case; the rest keeps the typical value.",
+    "comunes_t": "The place and the targets",
+    "mas_t": "More questions (if you know them)",
+    "tipico": "Typical: {v}",
+    "supuesto": "assumption",
+    "restaurar": "Back to the typical values",
+    "calculando": "Calculating…",
+    "listo": "Done: the result is below.",
+    "error": "Couldn't calculate: {e}",
+    "sin_js": "Without JavaScript you only see the result for the typical values (a law firm's chat). To change the answers, turn JavaScript on.",
+    "imprimir": "Print or save as PDF",
+    "copiar": "Copy the link with your answers",
+    "copiado": "Link copied",
+    "imprimir_d": "The calculation report has your answers, every step with its equation, the sources, the date of the data and a link that reopens this page with your numbers.",
+    "resultado_t": "The result",
+    "saber_t": "What you need to know to read the result",
+    "saber": [
+      "**[[ttft|TTFT]]** (time to first token) is how long the first word of the answer takes to show up. It's what a person feels as “it took a while to answer.”",
+      "**p95** is a [[percentil|percentile]]: the time met by 95 in every 100 of the questions. It's used instead of the average because the average hides the people who waited a long time.",
+      "**Reading and writing.** The model first reads the whole prompt at once (the [[prefill|prefill]], which depends on the GPU's compute) and then writes the answer token by token (the [[decode|decode]], which depends on how fast it reads its memory: the [[ancho-de-banda|memory bandwidth]]).",
+      "**Memory.** The GPU has to hold the model's [[pesos|weights]] and, for every open conversation, its [[kv-cache|KV cache]]: what the model remembers about that conversation. More conversations or longer prompts, more memory.",
+      "**How many conversations are open at once** comes from [[ley-de-little|Little's law]]: the ones arriving per second in the busiest hour times how long each one lasts. The busiest hour comes from the average and the [[factor-de-pico|peak factor]].",
+      "**The queue.** When several questions arrive together, some wait for the GPU to finish reading the others. That's why the TTFT p95 is calculated by simulating many random arrivals, not with a single question.",
+      "**N+1** ([[n-mas-1|N+1]]) means that if one copy of the server goes down, the ones left can handle the load. A single box (a Jetson, a PC, a Mac, a workstation) can't: it has one power supply and one motherboard.",
+      "**The headroom** is how much the hardware has to spare on the tightest metric. If it passes by little, the page says so and shows “if you grow”: the next option that would pass comfortably."
+    ],
+    "fuera_t": "What it doesn't calculate yet",
+    "fuera": "Vision, images and audio come in the next phases. Real-time voice and training a model from scratch are out of scope: they're a different kind of problem. It also doesn't try [[tensor-parallel|tensor parallel]] inside the 4U server: if your prompt is too long for your target, the result warns you.",
+    "q": {
+      "salir": {
+        "l": "Can the data leave?",
+        "a": "",
+        "s": "The app is for people who can't take their data out."
+      },
+      "caida": {
+        "l": "Can it go down?",
+        "a": "If you ask for it not to go down ([[n-mas-1|N+1]]), you need more than one copy of the server.",
+        "s": "Without N+1, an outage is accepted, like a maintenance window."
+      },
+      "lugar": {
+        "l": "Where does it go?",
+        "a": "An office with 127 V outlets can't take much; a big server needs a room with cooling and its own wiring.",
+        "s": "The most common: an office."
+      },
+      "tu_compu": {
+        "l": "Do you already have a computer with a GPU?",
+        "a": "If you do, it's tried first: for one person it may be enough.",
+        "s": "No computer with a GPU."
+      },
+      "presupuesto_usd": {
+        "l": "Rough budget",
+        "a": "Optional. It's only used to say honestly “it isn't enough.”",
+        "u": "US$",
+        "s": "Optional."
+      },
+      "tarea": {
+        "l": "The task",
+        "a": "",
+        "s": "The most common task."
+      },
+      "modelo": {
+        "l": "The model",
+        "a": "Bigger usually answers better and needs more memory and more compute. Quality isn't calculated: you measure it with your exam in the pilot."
+      },
+      "razona": {
+        "l": "Is it a model that reasons?",
+        "a": "A [[modelo-razonamiento|reasoning model]] writes out its thinking before answering: the first visible word takes longer."
+      },
+      "tokens_razon": {
+        "l": "Tokens it thinks before answering",
+        "a": "",
+        "u": "tokens"
+      },
+      "ttft_meta": {
+        "l": "TTFT p95 target",
+        "a": "The longest you accept waiting for the first word, for 95 in every 100 of the questions ([[ttft|TTFT]]).",
+        "u": "s"
+      },
+      "vel_meta": {
+        "l": "Writing speed target",
+        "a": "How many [[token|tokens]] per second each person sees. A person reads a few per second.",
+        "u": "tokens/s"
+      },
+      "programa_gb": {
+        "l": "Memory of the program serving the model",
+        "a": "What the inference server (vLLM, for example) takes up in each copy, apart from the weights.",
+        "u": "GB"
+      },
+      "personas": {
+        "l": "People who use it",
+        "a": "The ones who use it on a normal day.",
+        "u": "people"
+      },
+      "preguntas_dia": {
+        "l": "Questions per person per day",
+        "a": "",
+        "u": "per day"
+      },
+      "horas": {
+        "l": "Hours with traffic",
+        "a": "The hours of the day when questions arrive (a workday, for example).",
+        "u": "h"
+      },
+      "pico": {
+        "l": "Peak factor",
+        "a": "How many times the average arrives in the busiest hour ([[factor-de-pico|peak factor]]).",
+        "u": "times"
+      },
+      "entrada": {
+        "l": "Prompt length",
+        "a": "What the model reads for each question, in tokens: the question plus what gets attached (instructions, retrieved documents). An email is hundreds; a long contract, tens of thousands.",
+        "u": "tokens"
+      },
+      "entrada_p95": {
+        "l": "Prompt length at p95",
+        "a": "Optional: the long prompt that 95 out of 100 stay under. If you give it, the TTFT p95 is calculated with it (more conservative).",
+        "u": "tokens",
+        "s": "Optional."
+      },
+      "salida": {
+        "l": "Answer length",
+        "a": "What the model writes, in tokens. A paragraph is a few hundred.",
+        "u": "tokens"
+      },
+      "red_ms": {
+        "l": "The network, round trip",
+        "a": "How long the question takes to get there and the answer to come back ([[presupuesto-de-latencia|latency budget]]).",
+        "u": "ms"
+      },
+      "busqueda_ms": {
+        "l": "The search in your documents",
+        "a": "How long the RAG takes to find the pieces ([[chunk|chunks]]) it hands to the model.",
+        "u": "ms"
+      },
+      "paginas_millones": {
+        "l": "Pages in your documents",
+        "a": "The whole collection that can be searched.",
+        "u": "million"
+      },
+      "tokens_pagina": {
+        "l": "Tokens per page",
+        "a": "",
+        "u": "tokens"
+      },
+      "chunk": {
+        "l": "Size of each piece",
+        "a": "Each document is cut into pieces ([[chunk|chunks]]) that are searched separately.",
+        "u": "tokens"
+      },
+      "traslape": {
+        "l": "Overlap between pieces",
+        "a": "",
+        "u": "tokens"
+      },
+      "parseo_pag_s": {
+        "l": "Parsing speed",
+        "a": "How many pages per second the [[parser-de-documentos|parser]] turns from PDF into text. It's usually the bottleneck of ingestion.",
+        "u": "pages/s"
+      },
+      "noche_h": {
+        "l": "Night hours for ingestion",
+        "a": "",
+        "u": "h"
+      },
+      "residentes_gb": {
+        "l": "Memory of the embeddings model and the reranker",
+        "a": "The RAG's two small models live on the same GPU and take memory away from the big one.",
+        "u": "GB"
+      },
+      "modo": {
+        "l": "When is it processed?",
+        "a": "During the day with someone waiting, or all together in an overnight batch with a [[ventana-de-lote|window]] to finish.",
+        "s": "During the day, with someone waiting."
+      },
+      "docs_dia": {
+        "l": "Documents per day",
+        "a": "",
+        "u": "per day"
+      },
+      "ventana_h": {
+        "l": "The night window",
+        "a": "The hours available to finish the batch.",
+        "u": "h"
+      },
+      "lote": {
+        "l": "Documents at once in the batch",
+        "a": "How many the server processes at the same time.",
+        "u": "at once"
+      },
+      "factor_pico": {
+        "l": "The busiest day",
+        "a": "How many times a normal day the peak day brings (a month-end close, for example).",
+        "u": "times"
+      },
+      "audio_h": {
+        "l": "Hours of audio per night",
+        "a": "Optional: recordings that are also transcribed overnight.",
+        "u": "h",
+        "s": "No audio."
+      },
+      "tareas_dia": {
+        "l": "Agent tasks per day",
+        "a": "",
+        "u": "per day",
+        "s": "A small team that uses agents daily."
+      },
+      "llamadas": {
+        "l": "Model calls per task",
+        "a": "An agent thinks, calls a tool, reads what came back and thinks again: each round is a call.",
+        "u": "calls"
+      },
+      "contexto_inicial": {
+        "l": "Context at the start",
+        "a": "The instructions and the tools it reads on the first call.",
+        "u": "tokens"
+      },
+      "resultado_tool": {
+        "l": "What each tool returns",
+        "a": "It adds to the context: each call rereads everything before it.",
+        "u": "tokens"
+      },
+      "prefix_caching": {
+        "l": "With prefix caching?",
+        "a": "With [[prefix-caching|prefix caching]] the model doesn't reread what it already read on the previous call. vLLM has it on.",
+        "s": "vLLM has it on."
+      },
+      "usos_hora": {
+        "l": "Requests per person per hour",
+        "a": "Questions to the coding chat, not autocomplete (that's a different regime).",
+        "u": "per hour",
+        "s": "Coding-chat use."
+      }
+    },
+    "qt": {
+      "codigo": {
+        "personas": {
+          "l": "Developers",
+          "s": "A mid-size development team."
+        },
+        "horas": {
+          "s": "A workday."
+        },
+        "entrada": {
+          "a": "The open file and its neighbors: long context is what sets code apart.",
+          "s": "The open file and its neighbors."
+        },
+        "salida": {
+          "s": "A change or a short explanation."
+        }
+      },
+      "agentes": {
+        "salida": {
+          "l": "What it writes on each call"
+        }
+      }
+    },
+    "op": {
+      "si": "Yes",
+      "no": "No",
+      "ninguna": "I don't have one",
+      "caida": {
+        "si": "Yes, an outage is fine",
+        "n1": "No: it needs N+1"
+      },
+      "lugar": {
+        "oficina": "An office (127 V outlets)",
+        "220": "There's a 220 V installation",
+        "cuarto": "A server room with cooling",
+        "borde": "At the edge (next to the machine, no network)"
+      },
+      "salir": {
+        "si": "Yes",
+        "mx": "Only to Mexico or under contract",
+        "no": "No"
+      },
+      "modo": {
+        "dia": "During the day, with someone waiting",
+        "noche": "In an overnight batch"
+      }
+    },
+    "modelos": {
+      "llama8": "Llama 3.1 8B (small)",
+      "qwen9": "Qwen3.5 9B (small)",
+      "qwen27": "Qwen3.8 27B (medium)",
+      "qwen32": "Qwen3 32B (medium)",
+      "moe": "Qwen3 30B-A3B (MoE: mixture of experts)",
+      "llama70": "Llama 3.3 70B (large)",
+      "llama405": "Llama 3.1 405B (huge)"
+    },
+    "equipos": {
+      "nano": "Jetson Orin Nano Super",
+      "nx": "Jetson Orin NX 16GB",
+      "agx": "Jetson AGX Orin 64 GB",
+      "thor": "Jetson AGX Thor",
+      "rtx-2060": "Your PC with an RTX 2060",
+      "rtx-3060": "Your PC with an RTX 3060 12 GB",
+      "rtx-4090": "Your PC with an RTX 4090",
+      "rtx-5090": "Your PC with an RTX 5090",
+      "mini": "Mac mini",
+      "m4max": "Mac Studio M4 Max",
+      "m5max": "Mac Studio M5 Max",
+      "m5ultra": "Mac Studio M5 Ultra",
+      "spark": "NVIDIA DGX Spark",
+      "maxq": "RTX PRO 6000 Max-Q",
+      "rtx5090": "GeForce RTX 5090",
+      "server": "RTX PRO 6000 Server Edition"
+    },
+    "escalones": {
+      "api": {
+        "t": "API or rented GPUs",
+        "d": "Your data can leave: the honest answer is to pay per token or rent by the hour. Your own server is justified by privacy, not by price."
+      },
+      "jetson": {
+        "t": "A Jetson (at the edge)",
+        "d": "A computer the size of a hand next to the machine, without depending on the network."
+      },
+      "compu": {
+        "t": "Your computer",
+        "d": "The one you already have is enough for your workload."
+      },
+      "unificada": {
+        "t": "A unified-memory box",
+        "d": "A Mac Studio or a DGX Spark: a lot of [[memoria-unificada|memory]] in a quiet box, for a few people at a time."
+      },
+      "workstation": {
+        "t": "A workstation",
+        "d": "A tower with one or two professional cards, under a desk."
+      },
+      "4u": {
+        "t": "A 4U server",
+        "d": "A rack server with up to four GPUs, like the law firm's."
+      },
+      "escala": {
+        "t": "An eight-GPU server (HGX / DGX)",
+        "d": "Eight data-center GPUs joined by NVLink, in a server room or a data center."
+      },
+      "racks": {
+        "t": "Several racks",
+        "d": "Several eight-GPU servers in a row. The honest answer: you rent this or contract it out."
+      }
+    },
+    "requisitos": {
+      "cuarto": "**You need the room:** at full load it doesn't fit on an office outlet; it needs its own circuit and a room with cooling.",
+      "circuito_dedicado": "**You need a dedicated circuit:** on the wall outlet the breaker trips.",
+      "centro_de_datos": "**You need a data center:** its kilowatts and its heat don't fit in an office room."
+    },
+    "descartes": {
+      "solo_borde": "Only considered if the place is “at the edge.”",
+      "caja_sola": "It's a single box: if it goes down, nothing is left, and you asked for N+1.",
+      "lote": "It doesn't work for an overnight batch (it serves one person at a time).",
+      "no_tienes": "You didn't say you have one.",
+      "sin_datos_modelo": "There's no data for this model on this hardware."
+    },
+    "fallas": {
+      "memoria:no_cabe": "The model doesn't fit in memory.",
+      "memoria:pide_mas_gpus": "The model needs more GPUs than there are.",
+      "memoria:contexto": "The context you ask for doesn't fit.",
+      "metas:velocidad": "It doesn't write at the speed you ask for.",
+      "metas:ttft": "The first word takes longer than your target.",
+      "metas:lugares": "Not all the peak conversations fit.",
+      "metas:ventana": "The batch doesn't finish within the window.",
+      "metas:sin_rtfx": "There's no audio measurement for this GPU.",
+      "n1:una_sola": "With a single copy there's no N+1.",
+      "n1:lugares_con_una_caida": "If one copy goes down, the rest can't keep up.",
+      "n1:ventana_con_una_caida": "If one copy goes down, the batch doesn't finish in the window.",
+      "lugar:calor_se_apaga": "It gets so hot it shuts down.",
+      "lugar:luz": "It doesn't fit the power available at the place.",
+      "escala:mas_alla_del_pod": "Not even with the full row: you contract this out."
+    },
+    "avisos": {
+      "moe_optimista": "**It's an MoE:** the speeds come out optimistic (the math assumes each token only reads its experts). Measure them in the pilot.",
+      "sin_gpus_en_mexico": "**Only a cloud in Mexico or under contract:** check who rents these GPUs here; the result assumes you have them in your building.",
+      "sin_prefix_caching_sobredimensiona": "**Without prefix caching** the math rereads the whole context on every call: it oversizes. vLLM has it on.",
+      "prefix_caching_ideal": "With ideal prefix caching: each call only reads what's new. In practice some of it gets reread.",
+      "no_alcanza": "**The budget isn't enough** for the recommended hardware.",
+      "un_prompt_pasa_la_meta": "**Your prompt is long for your target:** on the 4U server, just reading one prompt already takes {t} on the fastest GPU ({gpu}), more than your target of {meta}. Adding copies doesn't fix it. Before jumping a tier, try lowering the target, shortening the prompt or splitting each prompt across two GPUs ([[tensor-parallel|tensor parallel]]), and measure it in the pilot.",
+      "el_parseo_suele_ser_el_cuello": "Parsing is usually the bottleneck of ingestion, more than the embeddings: it's done once, over several nights.",
+      "ttft_con_una_caida": "If one copy goes down, the TTFT p95 goes over your target while you bring it back (capacity does hold).",
+      "calor_frena": "At full load it heats up and lowers its clock: the prefill comes out slower."
+    },
+    "medir": {
+      "ttft_p95": "The TTFT p95 with your traffic, against your target of {ttft}.",
+      "tok_s_n": "The tokens per second of each conversation with {c} at once, against your target of {v}.",
+      "examen": "Quality with your own exam: real questions with their right answer.",
+      "tumbar_una": "Take one copy down on purpose and check the service keeps going.",
+      "prefill": "The prefill: this Jetson has no published measurement of prompt reading.",
+      "ventana": "The batch hours on a peak day, against your window of {h}."
+    },
+    "casos": {
+      "despacho": "the law firm",
+      "clinica": "the clinic",
+      "fabrica": "the factory",
+      "financiera": "the lender",
+      "gobierno": "the government agency",
+      "saas": "the SaaS"
+    },
+    "caso_porque": {
+      "lote": "it's the overnight-batch case.",
+      "documentos_largos": "it's the long-documents case.",
+      "distancia": "it's the closest in questions per day, prompt length and TTFT target."
+    },
+    "calcs": {
+      "sizing": "How many GPUs you need",
+      "velocidad": "How fast it answers",
+      "tco": "API, cloud or your own server",
+      "agentes-costo": "What an agent costs",
+      "rag-privado-indice": "A RAG's index",
+      "rag-privado-ingesta": "A RAG's ingestion",
+      "elegir-modelo-razonamiento": "Choosing a model that reasons"
+    },
+    "hechos": {
+      "margen_minimo": "the minimum headroom (a plan assumption)",
+      "residentes_rag": "the memory of the embeddings model and the reranker (measured in the government case)",
+      "deepinfra-llama31-8b": "the price of Llama 3.1 8B on DeepInfra",
+      "deepinfra-qwen3-32b": "the price of Qwen3 32B on DeepInfra",
+      "deepinfra-qwen3-30b-a3b": "the price of Qwen3 30B-A3B on DeepInfra",
+      "deepinfra-llama33-70b": "the price of Llama 3.3 70B on DeepInfra"
+    },
+    "f": {
+      "ficha_chip": "fact sheet",
+      "ficha": "{caso}'s fact sheet",
+      "calc_chip": "tool",
+      "calc": "IA Privada's “{calc}” calculator",
+      "sizing": "{caso}'s sizing tool, option {op}",
+      "hecho_chip": "data",
+      "sim_chip": "simulation",
+      "tanda": "the queue simulated with many random arrivals",
+      "lote": "the batch's turn engine, one simulated hour",
+      "motor": "the calculator's engine",
+      "equipo_chip": "hardware",
+      "equipo": "the data of this hardware's simulator",
+      "regla_chip": "rule",
+      "regla": "the selection rule",
+      "supuesto_chip": "assumption",
+      "tuya_chip": "yours"
+    },
+    "grupos": {
+      "carga": "Your workload",
+      "equipo": "The recommended hardware",
+      "rag": "Your documents (for information; they don't decide the tier)",
+      "costo": "What it costs"
+    },
+    "cuentas": {
+      "usos_dia": {
+        "t": "Requests per person per day",
+        "d": "u: requests per hour; H: hours in the workday."
+      },
+      "agente_entrada": {
+        "t": "Tokens the agent reads in one task",
+        "d": "n: calls; T0: the context at the start; Δ: what it grows on each call. Each call rereads everything before it.",
+        "u": "tokens"
+      },
+      "agente_prompt": {
+        "t": "Average prompt of each call",
+        "d": "What each call reads on average, with or without prefix caching.",
+        "u": "tokens"
+      },
+      "razona": {
+        "t": "Tokens it writes, thinking and answering",
+        "d": "N_s: the answer; N_r: the thinking before the answer.",
+        "u": "tokens"
+      },
+      "llegadas": {
+        "t": "Questions per second in the peak hour (λ)",
+        "d": "U: people; r: questions per person per day; h: hours with traffic; pk: peak factor.",
+        "u": "per second"
+      },
+      "rag_extra": {
+        "t": "The network and the search",
+        "d": "What's added to the TTFT before the model starts reading.",
+        "u": "s"
+      },
+      "mem_gpu": {
+        "t": "Memory left for the model on each GPU",
+        "d": "M_GPU: the GPU's memory; M_res: the RAG's embeddings model and reranker, which live there.",
+        "u": "GB"
+      },
+      "pesos": {
+        "t": "The model's weights",
+        "d": "P: parameters in billions; E: the token tables (kept in 16 bits); bits: the weight format.",
+        "u": "GB"
+      },
+      "kv_token": {
+        "t": "KV cache per token",
+        "d": "L: blocks; g: sets of K and V; d: numbers in each; b_kv: bytes per number.",
+        "u": "MB"
+      },
+      "kv_conv": {
+        "t": "KV cache of a whole conversation",
+        "d": "The prompt plus the answer.",
+        "u": "GB"
+      },
+      "caben": {
+        "t": "Conversations that fit in one copy's memory",
+        "d": "f: what the server leaves free; n: GPUs per copy; M: memory per GPU; M_prog: the program.",
+        "u": ""
+      },
+      "fpre": {
+        "t": "The compute of reading one prompt",
+        "d": "Two operations per active parameter (A) per token, plus attention, which grows with the square of the prompt.",
+        "u": "TFLOP"
+      },
+      "prefill": {
+        "t": "How long it takes to read one prompt (prefill)",
+        "d": "F: the copy's compute; η_c: the assumed efficiency; t_mem: how long reading memory takes. The slower one wins.",
+        "u": "s"
+      },
+      "velocidad": {
+        "t": "Writing speed, with one conversation",
+        "d": "Each token reads the weights (t_W, ms) and its conversation's KV cache (t_kv, ms).",
+        "u": "tokens/s"
+      },
+      "a_la_vez": {
+        "t": "Conversations at once in the peak (Little's law)",
+        "d": "The ones arriving per second times how long each one lasts: reading the prompt and writing the answer at the target speed.",
+        "u": ""
+      },
+      "lugares": {
+        "t": "Slots: conversations the hardware serves",
+        "d": "S: per copy, the ones that fit in memory (b_mem) or that keep the speed (b_lat), whichever is smaller; times k copies.",
+        "u": ""
+      },
+      "cola": {
+        "t": "The p95 of the queue",
+        "d": "Many random arrivals to k copies that read prompts of t_pre seconds, each to the copy with the shortest queue.",
+        "u": "s"
+      },
+      "ttft": {
+        "t": "TTFT p95",
+        "d": "The queue, plus the extra time of the p95 prompt, the network and the search, and the thinking.",
+        "u": "s"
+      },
+      "ttft_caida": {
+        "t": "TTFT p95 if one copy goes down",
+        "d": "The same queue with one copy fewer; Δ is the same as what's added above.",
+        "u": "s"
+      },
+      "una_a_la_vez": {
+        "t": "How long one answer lasts",
+        "d": "This hardware serves one person at a time: the next one waits for it to finish.",
+        "u": "s"
+      },
+      "espera": {
+        "t": "The p95 wait in the queue",
+        "d": "Many random arrivals to hardware that serves one person at a time.",
+        "u": "s"
+      },
+      "por_hora": {
+        "t": "Documents one copy finishes in an hour",
+        "d": "The turn engine with the batch at once, one simulated hour.",
+        "u": "per hour"
+      },
+      "noche": {
+        "t": "Batch hours on the peak day",
+        "d": "D: documents; d_h: per hour; k_pico: the peak day; k: copies. With audio, A ÷ RTFx is its hours.",
+        "u": "h"
+      },
+      "luz": {
+        "t": "The server's current at full load",
+        "d": "W_GPU: what each GPU draws; W_resto: the rest of the chassis; V: the voltage; fp: the power factor. An office outlet holds what's on the right.",
+        "u": "A"
+      },
+      "empate": {
+        "t": "Tie between the Mac and the workstation",
+        "d": "If the prompt weighs much more than the answer, the workstation wins: reading is compute.",
+        "u": ""
+      },
+      "rag_chunks": {
+        "t": "Pieces (chunks) in the index",
+        "d": "Pg: millions of pages; tp: tokens per page; c: the piece size; s: the overlap.",
+        "u": "chunks"
+      },
+      "rag_indice": {
+        "t": "Memory of the index",
+        "d": "Each piece keeps its vector (d numbers of b bytes) and its neighbors in the HNSW graph (m).",
+        "u": "GB"
+      },
+      "rag_parseo": {
+        "t": "Hours of parsing the whole collection",
+        "d": "It's done once, over the nights; after that, only what's new.",
+        "u": "h"
+      },
+      "api_mes": {
+        "t": "The API per month",
+        "d": "M_e and M_s: millions of input and output tokens per month; p_e and p_s: the price per million.",
+        "u": "US$/month"
+      },
+      "renta_mes": {
+        "t": "Renting the same GPUs per month",
+        "d": "G: GPUs; c: rent per hour; h: hours in the month; O: operations.",
+        "u": "US$/month"
+      },
+      "propio_mes": {
+        "t": "Your own server per month",
+        "d": "K_t: the purchase; res: what it's worth at the end; V: months of life; E: the electricity; O_e and O: the space and operations.",
+        "u": "US$/month"
+      },
+      "piloto": {
+        "t": "What the pilot costs",
+        "d": "h_p: hours of rented GPU to measure; c: the rent per hour.",
+        "u": "US$"
+      }
+    },
+    "r": {
+      "eyebrow": "What's worth testing",
+      "eyebrow_api": "What makes sense first",
+      "alternativa": "If you still want to own it: {esc}, {conf}.",
+      "ninguno_t": "No tier passes",
+      "ninguno_d": "Not even a row of racks meets your targets. Check the targets or the model; in any case, you contract this out.",
+      "racks_config": "{n} HGX B200 servers in {g} cabinets",
+      "n_por": "{n} × {gpu}",
+      "tp": "({n} GPUs per copy)",
+      "requisito": "Requirement",
+      "l_ttft": "TTFT p95",
+      "l_meta_max": "target ≤ {v}",
+      "l_espera": "p95 wait in the queue",
+      "l_sin_prefill": "without the prefill (goes to the pilot)",
+      "l_vel": "Tokens per second",
+      "l_meta_min": "target ≥ {v}",
+      "l_lugares": "Slots",
+      "l_lugares_m": "at once in the peak: {v}",
+      "l_ventana": "Batch hours (peak day)",
+      "l_margen": "Headroom",
+      "l_margen_bajo": "below the minimum of {v}",
+      "l_margen_ok": "above the minimum of {v}",
+      "precio": "The cards (and the chassis, if any) cost on the order of {v}, at the app's reference prices.",
+      "si_creces_t": "If you grow:",
+      "si_creces_mismo": "it passes with little headroom; {conf} would pass comfortably.",
+      "si_creces_otro": "it passes with little headroom, and nothing in this tier has more; the next that passes comfortably is {esc}: {conf}.",
+      "recomendada": "recommended",
+      "pasa": "passes",
+      "al_limite": "borderline",
+      "banda_t": "The band: what also works",
+      "banda_d": "Within the tier, the configurations that pass, and the ones that fall short on a time target by less than the headroom. It's a band, not a number: what moves it is what you measure in the pilot.",
+      "elegido": "chosen",
+      "descartado": "ruled out",
+      "no_pasa": "doesn't pass",
+      "porque_elegido": "The smallest one that passes every filter.",
+      "porque_arriba": "It also passes, but it's bigger (and pricier) than your workload needs.",
+      "porque_tambien": "It also fits; see the tie in the math.",
+      "escalera_t": "The ladder: why this one and not another",
+      "escalera_d": "Each tier, from small to large, with its own engine. A tier is ruled out if it fails on memory, the targets, N+1 or the place, and the smallest that passes is chosen.",
+      "th_escalon": "Tier",
+      "th_estado": "Result",
+      "th_porque": "Why",
+      "c_api": "API",
+      "c_api_d": "you pay per token",
+      "sin_api": "no price",
+      "c_renta": "Rented GPUs",
+      "c_renta_d": "the same GPUs, all month",
+      "c_renta_f": "rent of US${v} per hour",
+      "c_propio": "Your own server",
+      "c_propio_d": "purchase spread over its life, plus power and operations",
+      "sin_dato": "no data",
+      "costo_t": "What it costs, side by side",
+      "costo_d": "With your traffic, about {m} million tokens a month. Even if your data doesn't leave, it helps to know what privacy costs.",
+      "costo_d_api": "With your traffic, about {m} million tokens a month. Since your data can leave, compare: the API almost always wins.",
+      "th_opcion": "Option",
+      "th_mes": "Per month",
+      "th_fuente": "Where it comes from",
+      "costo_nota": "IA Privada's “API, cloud or your own server” calculator, with its assumptions (life, residual value, power and operations). These are orders of magnitude to compare, not a quote.",
+      "piloto_t": "Pilot first: what to measure before you buy",
+      "piloto_d": "Rent a GPU like the recommended one and measure this with your traffic and your documents. The tools are in the Dojo stations.",
+      "en_dojo": "How, in the Dojo →",
+      "piloto_costo": "With {h} hours of rented GPU ({gpu}), the pilot costs about {v}.",
+      "piloto_sin_renta": "Plan for about {h} hours of GPU; the app has no published rent for this hardware: run the pilot on one you already have or can borrow.",
+      "caso_t": "The closest case:",
+      "caso_d": "{caso}, because {porque} There you can see your workload in motion.",
+      "cuentas_t": "The math, step by step",
+      "cuentas_d": "Each step with its equation, the numbers plugged in and where each piece of data comes from: **measured** (a fact sheet or a datasheet), **tool** (an IA Privada calculator) or **simulation** (this engine).",
+      "contra_meta": "against {v}",
+      "simuladores_t": "See it in the simulator",
+      "memoria_t": "Calculation report",
+      "tus_respuestas": "Your answers",
+      "th_pregunta": "Question",
+      "th_valor": "Value",
+      "memoria_pie": "Data reviewed on {fecha} · BUILD {build} · generated on {hoy}",
+      "memoria_enlace": "To regenerate it when prices change:",
+      "memoria_nota": "Build Your Server · TrueML. It isn't a quote or a measurement of your hardware: the real number comes from the pilot.",
+      "doc_titulo": "Calculation report · {esc} · {fecha}"
+    }
   }
 }

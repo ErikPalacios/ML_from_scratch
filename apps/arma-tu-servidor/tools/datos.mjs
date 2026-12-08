@@ -502,6 +502,11 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
   };
   const tareas = Object.fromEntries(Object.entries(C.tareas).map(([t, qs]) => [t, qs.map((q) => pregunta(q, `tareas.${t}`))]));
   const comunes = C.comunes.map((q) => pregunta(q, 'comunes'));
+  // el típico de una común que cambia con la tarea (C.sobre): { tarea: { id: pregunta } }
+  const sobre = Object.fromEntries(Object.entries(C.sobre || {}).map(([t, qs]) => [t, Object.fromEntries(qs.map((q) => {
+    if (!comunes.some((c) => c.id === q.id)) throw new Error(`calculadora.sobre.${t}: «${q.id}» no es una pregunta común`);
+    return [q.id, pregunta(q, `sobre.${t}`)];
+  }))]));
 
   // los modelos: las entradas de la herramienta de sizing (P, A, Et, L, g, d, q, bits y programa), de su preajuste, de la
   // opción de un caso o del config.json del 405B de «La escala»; el precio por token de su API (si hay)
@@ -563,7 +568,7 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
 
   const res = (de, d) => resolver(de, d).valor;
   return {
-    comunes, tareas, modelos, escalones: C.escalones,
+    comunes, sobre, tareas, modelos, escalones: C.escalones,
     calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo') },
     gpus, renta,
     jetson: datosCorrer(equipos.jetson),
@@ -578,6 +583,8 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     piloto: { horas: res(C.piloto.horas, 'piloto.horas'), dias_mes: res(C.piloto.dias_mes, 'piloto.dias_mes'), dojo: C.dojo },
     casos: casosR,
     hechos: C.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null })),
+    // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
+    revisado: [C.revisado, casos.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
   };
 }
 // (la fila de racks solo aporta sus números de energía y de red: no hace falta su servir)

@@ -41,7 +41,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|calc|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -57,7 +57,8 @@ const WORKSTATION = '/simuladores/workstation/';
 const ESCALA = '/simuladores/la-escala/';
 const FILA = '/simuladores/fila-de-racks/';
 const DGX = '/simuladores/dgx-por-dentro/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA];
+const CALC = '/calculadora/';
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, CALC];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -1369,6 +1370,52 @@ const CUARTO_JS = `(async () => {
   return JSON.stringify({ ok: errs.length === 0, errs, metas: S.metas, llamadas: m ? m.llamadas : null, triangulos: m ? m.triangulos : null });
 })()`;
 
+// «¿Qué servidor necesito?» (fase 2 de la calculadora): ya cargada, el resultado de los típicos está; cambiar una respuesta
+// recalcula (en el Worker) y la escribe en la URL; un enlace con respuestas las restaura; la tarea cambia los típicos
+// de las comunes (documentos: los de la clínica); «Imprimir» pone la memoria de cálculo como título del documento.
+const CALC_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const q = (s) => document.querySelector(s);
+  const errs = [];
+  const listo = async () => { await wait(450); for (let i = 0; i < 120 && q('#calc-res').getAttribute('aria-busy'); i++) await wait(100); return !q('#calc-res').getAttribute('aria-busy'); };
+  const tit = () => (q('.res__t') || {}).textContent || '';
+  const en = location.pathname.startsWith('/en/');
+  const desdeUrl = new URLSearchParams(location.search).get('personas');
+  if (!(await listo())) errs.push('no terminó de calcular');
+  if (desdeUrl) {
+    const el = q('.cq-tarea[data-tarea="rag"] [name="personas"]');
+    if (!q('input[name="tarea"][value="rag"]').checked || !el || el.value !== desdeUrl || q('.cq-tarea[data-tarea="rag"]').hidden) errs.push('el enlace no restauró la tarea o las personas');
+    if (!q('[data-cuenta="rag_indice"]')) errs.push('el resultado no es el de RAG (sin la cuenta del índice)');
+    return JSON.stringify({ ok: errs.length === 0, errs, titulo: tit() });
+  }
+  const antes = tit();
+  if (!/\\S/.test(antes) || !q('[data-cuenta="ttft"]') || !q('.memoria__pie, .tabla--resp')) errs.push('falta el resultado, la cuenta del TTFT o la memoria');
+  // más personas: recalcula y va a la URL
+  const p = q('.cq-tarea[data-tarea="chat"] [name="personas"]');
+  p.value = '4000'; p.dispatchEvent(new Event('input', { bubbles: true }));
+  if (!(await listo())) errs.push('no recalculó');
+  if (!/personas=4000/.test(location.search)) errs.push('la URL no lleva la respuesta: ' + location.search);
+  const grande = tit();
+  if (grande === antes) errs.push('el escalón no cambió con 4000 personas: ' + grande);
+  // documentos: el modelo y la meta de la clínica
+  q('input[name="tarea"][value="documentos"]').click();
+  if (!(await listo())) errs.push('documentos no terminó');
+  const tt = q('[name="ttft_meta"]'), md = q('[name="modelo"]');
+  if (tt.value !== tt.dataset.tipico || md.value !== 'qwen27' || tt.closest('.cq').querySelector('.cq__t[data-tip="documentos"]').hidden) errs.push('los típicos de documentos no son los de la clínica: ' + tt.value + ' ' + md.value);
+  if (!/tarea=documentos/.test(location.search) || /ttft_meta|modelo/.test(location.search)) errs.push('la URL de documentos: ' + location.search);
+  // restaurar vuelve al chat del despacho
+  q('[data-calc="restaurar"]').click();
+  if (!(await listo())) errs.push('restaurar no terminó');
+  if (location.search || tit() !== antes || md.value !== 'qwen32') errs.push('restaurar no volvió a los típicos: ' + location.search + ' ' + tit());
+  // imprimir: el título del documento es la memoria de cálculo (el nombre del PDF), y vuelve
+  let titDoc = '';
+  window.print = () => { titDoc = document.title; };
+  const antesT = document.title;
+  q('[data-calc="imprimir"]').click();
+  if (!new RegExp(en ? '^Calculation report' : '^Memoria de cálculo').test(titDoc) || document.title !== antesT) errs.push('el título al imprimir: ' + titDoc);
+  return JSON.stringify({ ok: errs.length === 0, errs, antes, grande, titDoc });
+})()`;
+
 function run(args, js) {
   return new Promise((resolve) => {
     const ch = spawn('node', [BC, ...args, ...(js ? ['--eval', js] : [])]);
@@ -1419,7 +1466,7 @@ if (quiero('casos')) {
   }
 }
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : p === CALC ? 'calc' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -1574,6 +1621,22 @@ if (quiero('cuarto')) {
   const ok = tablas.length === 3 && (tablas[1].split('</table>')[0].match(/<tr><th scope="row">/g) || []).length === 6 && (tablas[2].split('</table>')[0].match(/<td class="(no-)?cumple|<td class="ambar/g) || []).length === 18 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 20 && (html.match(/data-elegir="cable:/g) || []).length === 16 && !/data-armar/.test(html) && /data-c-aire="dos"/.test(html) && /data-c-termo/.test(html);
   console.log(`${marca(ok)} ${CUARTO.padEnd(28)} sin JS      la ilustración, la tabla del UPS (6 filas), la del calor (18 celdas), lo explicado desde cero, «Lo que es aproximado», 20 piezas y 16 cables, sin «Ármalo»`);
 }
+for (const [url, label, args] of [[CALC, '375', ['--width', '375', '--height', '812', '--mobile', '--light']], [CALC, '1440 oscuro', ['--width', '1440', '--height', '900', '--dark']], [`${CALC}?tarea=rag&personas=150`, 'enlace', ['--width', '1024', '--height', '900', '--light']], [`/en${CALC}`, 'en 375', ['--width', '375', '--height', '812', '--mobile', '--light']]]) {
+  if (!quiero('calc')) continue;
+  const v = await run(['--url', BASE + url, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `calculadora-${label.replace(' ', '-')}.png`), '--full'] : [])], CALC_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('calc')) {
+  // sin JavaScript: el resultado de los típicos (el chat del despacho) ya viene en el HTML, con sus cuentas y la memoria
+  for (const pre of ['', '/en']) {
+    const html = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'index.html'), 'utf8');
+    const sinDatos = html.replace(/<script[\s\S]*?<\/script>/g, '');
+    const ok = /class="res__t"/.test(sinDatos) && (sinDatos.match(/<article class="cuenta"/g) || []).length >= 15 && /tabla--resp/.test(sinDatos) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && (sinDatos.match(/is-pronto/g) || []).length === 3 && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html);
+    console.log(`${marca(ok)} ${`${pre}${CALC}`.padEnd(28)} sin JS      el resultado de los típicos, sus cuentas y la memoria en el HTML, visión/VLM/audio como «próximamente», sin marcadores ni __BUILD__`);
+  }
+  const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
+  console.log(`${marca(/class="portada__calc" href="\/calculadora\/"/.test(portada))} /                            sin JS      la portada enlaza la calculadora`);
+}
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)
   const html = readFileSync(join(DIST, RETO.slice(1), 'index.html'), 'utf8');
@@ -1583,7 +1646,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/tanda.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 // ================================================================ el inglés (fase 8B): /en/…
