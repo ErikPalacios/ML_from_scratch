@@ -284,7 +284,7 @@ Hecho el 2026-12-08: la página `/calculadora/` (y `/en/calculadora/`, «What Se
 
 ## Fase 3: lo que quedó
 
-Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en cámaras**, con su motor, sus datos revisados en la web y su ruta en la página (sin botón de simulador: el de visión es la fase 4).
+Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en cámaras**, con su motor, sus datos revisados en la web y su ruta en la página (sin botón de simulador: el de visión es la fase 4). Publicada el mismo día (main a52bde1, BUILD `2caf91ddd1fe` verificado en vivo en `/sw.js`, `/calculadora/` y `/en/calculadora/`). En el navegador, el Worker calcula `?tarea=vision&lugar=borde&camaras=8` (la Orin Nano Super) y `?tarea=vision&camaras=40` (1 × T4), sin botones de simulador.
 
 **Qué hay**
 
