@@ -8547,6 +8547,82 @@
         "a": "Questions to the coding chat, not autocomplete (that's a different regime).",
         "u": "per hour",
         "s": "Coding-chat use."
+      },
+      "camaras": {
+        "l": "Cameras",
+        "a": "The ones that will be analyzed, not every camera on site.",
+        "u": "cameras",
+        "s": "A mid-sized plant or warehouse."
+      },
+      "resolucion": {
+        "l": "Camera resolution",
+        "a": "It weighs on the decoder, the network and the disk, not on the model: the frame is resized to 640 × 640 before it goes in.",
+        "s": "The one in the DeepStream tables."
+      },
+      "codec": {
+        "l": "Camera codec",
+        "a": "How the camera compresses video. H.265 takes about half the network and disk, and about the same decoder work.",
+        "s": "The one everything accepts."
+      },
+      "fps_cam": {
+        "l": "Frames the camera sends",
+        "a": "All of them must be decoded, even if fewer are analyzed: video stores the differences between one frame and the previous one.",
+        "u": "frames/s",
+        "s": "What an IP camera sends by default."
+      },
+      "fps": {
+        "l": "Frames analyzed",
+        "a": "Counting or detecting rarely needs all 30: at 5 per second nothing escapes a slow conveyor belt. To follow something fast, more.",
+        "u": "frames/s",
+        "s": "All 30 are rarely needed."
+      },
+      "tarea_v": {
+        "l": "What the model does",
+        "a": "Detect draws a box per object; track also gives each object a number that stays across frames (a tracker); segment draws its outline. Classifying a whole frame costs less than detecting: pick detect and you will be on the safe side.",
+        "s": "Finding and counting things."
+      },
+      "modelo_v": {
+        "l": "Model size (YOLO26)",
+        "a": "From n (nano, the fastest) to x (the most accurate). Which one reaches the quality you need is measured with your photos, not here.",
+        "s": "The small size, the usual starting point."
+      },
+      "objetos": {
+        "l": "Objects per frame",
+        "a": "How many things are visible at once. They weigh on the tracker and on re-ID, not on the detector.",
+        "u": "per frame",
+        "s": "A scene with some movement."
+      },
+      "reid": {
+        "l": "With re-ID?",
+        "a": "Re-ID recognizes the same object when it leaves and comes back: it runs a second model for every object in every frame.",
+        "s": "No re-ID."
+      },
+      "tiling": {
+        "l": "Small objects (tiles)?",
+        "a": "If what you look for is only a few pixels, the frame is split into 640 tiles analyzed one by one (SAHI). It multiplies inference.",
+        "s": "No tiles."
+      },
+      "latencia_ms": {
+        "l": "Maximum latency per frame",
+        "a": "From the moment the frame arrives until the detection comes out: how long an alarm takes.",
+        "u": "ms",
+        "s": "An alarm in half a second."
+      },
+      "grabar": {
+        "l": "Is the video recorded?",
+        "a": "Recording does not use the GPU, but it does use disk, and it is often the biggest part of the purchase.",
+        "s": "Almost every installation records."
+      },
+      "dias": {
+        "l": "Days of recording",
+        "u": "days",
+        "s": "One month."
+      },
+      "red_mbps": {
+        "l": "The network between the cameras and the server",
+        "a": "The narrowest link on the path, for example the switch or the floor uplink.",
+        "u": "Mbps",
+        "s": "A 1 GbE switch."
       }
     },
     "qt": {
@@ -8594,6 +8670,26 @@
       "modo": {
         "dia": "During the day, with someone waiting",
         "noche": "In an overnight batch"
+      },
+      "resolucion": {
+        "1080p": "1080p (1920 × 1080)",
+        "4k": "4K (3840 × 2160)"
+      },
+      "codec": {
+        "h264": "H.264",
+        "h265": "H.265 (HEVC)"
+      },
+      "tarea_v": {
+        "detectar": "Detect",
+        "seguir": "Detect and track (tracker)",
+        "segmentar": "Segment"
+      },
+      "modelo_v": {
+        "n": "YOLO26n (nano)",
+        "s": "YOLO26s (small)",
+        "m": "YOLO26m (medium)",
+        "l": "YOLO26l (large)",
+        "x": "YOLO26x (the largest)"
       }
     },
     "modelos": {
@@ -8667,7 +8763,9 @@
       "caja_sola": "It's a single box: if it goes down, nothing is left, and you asked for N+1.",
       "lote": "It doesn't work for an overnight batch (it serves one person at a time).",
       "no_tienes": "You didn't say you have one.",
-      "sin_datos_modelo": "There's no data for this model on this hardware."
+      "sin_datos_modelo": "There's no data for this model on this hardware.",
+      "sin_medicion_vision": "No published vision measurement (DeepStream or NVDEC) for this tier.",
+      "vision_escala": "For vision, several servers with few GPUs: there is no DeepStream measurement on an HGX."
     },
     "fallas": {
       "memoria:no_cabe": "The model doesn't fit in memory.",
@@ -8683,7 +8781,14 @@
       "n1:ventana_con_una_caida": "If one copy goes down, the batch doesn't finish in the window.",
       "lugar:calor_se_apaga": "It gets so hot it shuts down.",
       "lugar:luz": "It doesn't fit the power available at the place.",
-      "escala:mas_alla_del_pod": "Not even with the full row: you contract this out."
+      "escala:mas_alla_del_pod": "Not even with the full row: you contract this out.",
+      "memoria:cabezas": "The attention heads do not split evenly across those cards (vLLM does not start).",
+      "medicion:sin_nvdec": "There is no published measurement of its decoder.",
+      "medicion:sin_inferencia": "There is no published vision measurement on this equipment.",
+      "metas:decodificar": "The decoder cannot keep up with all the cameras.",
+      "metas:inferir": "It cannot infer every frame.",
+      "metas:latencia": "The latency per frame goes over your target.",
+      "n1:capacidad_con_una_caida": "If one GPU fails, the remaining ones are not enough."
     },
     "avisos": {
       "moe_optimista": "**It's an MoE:** the speeds come out optimistic (the math assumes each token only reads its experts). Measure them in the pilot.",
@@ -8694,7 +8799,21 @@
       "un_prompt_pasa_la_meta": "**Your prompt is long for your target:** on the 4U server, just reading one prompt already takes {t} on the fastest setup that fits ({n} × {gpu}, one copy split across all of them: [[tensor-parallel|tensor parallel]]), more than your target of {meta}. Adding copies doesn't fix it. Before jumping a tier, try lowering the target or shortening the prompt (trim the context, summarize it first), and measure it in the pilot.",
       "el_parseo_suele_ser_el_cuello": "Parsing is usually the bottleneck of ingestion, more than the embeddings: it's done once, over several nights.",
       "ttft_con_una_caida": "If one copy goes down, the TTFT p95 goes over your target while you bring it back (capacity does hold).",
-      "calor_frena": "At full load it heats up and lowers its clock: the prefill comes out slower."
+      "calor_frena": "At full load it heats up and lowers its clock: the prefill comes out slower.",
+      "vision_nube": "**The video still has to go up:** even if your data can leave, sending the cameras to the cloud takes {red} of upload all day. It is almost always analyzed on site, and only the detections go up.",
+      "red_no_alcanza": "**The network is not enough:** the cameras send more than the link gives. Put the cameras on their own network, move to 10 GbE or lower the bitrate.",
+      "red_justa": "**The network is tight:** the cameras use more than 80 % of the link. Any bitrate peak (at night, in the rain) drops frames.",
+      "camara_4k": "**Do you need the 4K camera?** The model sees 640 × 640: 4K only costs 4 times more decoder, network and disk. It helps if you use tiles for small objects or if someone watches the recording.",
+      "reid_sin_medicion": "**Re-ID has no measurement here:** it runs a second model for every object in every frame ({obj} per frame). Measure it in the pilot before buying.",
+      "afinar_detector": "**Fine-tuning the detector with your photos** is what vision really needs, and it does not size the server: it fits on a gaming GPU or is rented by the hour.",
+      "bitrate_escena": "Bitrate changes with the scene: motion, night and rain push it up. Measure your cameras’.",
+      "tracker_sin_medicion": "The tracker (and re-ID) adds time that is not measured here: it goes to the pilot.",
+      "dec_desde_deepstream": "This Jetson does not publish its H.264 decoding: this is what DeepStream 7.1’s full pipeline gave with H.264 (a floor).",
+      "dec_un_motor": "NVIDIA does not say how many NVDEC engines it has: one is counted (a floor).",
+      "piso_batch1": "One image at a time: the floor. With batches it does more, and that is measured in the pilot.",
+      "ds_tamano": "With NVIDIA’s model (YOLOv8s in INT8), scaled to your size: an estimate the pilot confirms.",
+      "ds_cruce_jetson": "Cross-check only.",
+      "segmentar_optimista": "**Segmenting costs more than detecting** and has no measurement here: the numbers use detection and come out optimistic. Measure it in the pilot."
     },
     "medir": {
       "ttft_p95": "The TTFT p95 with your traffic, against your target of {ttft}.",
@@ -8702,7 +8821,13 @@
       "examen": "Quality with your own exam: real questions with their right answer.",
       "tumbar_una": "Take one copy down on purpose and check the service keeps going.",
       "prefill": "The prefill: this Jetson has no published measurement of prompt reading.",
-      "ventana": "The batch hours on a peak day, against your window of {h}."
+      "ventana": "The batch hours on a peak day, against your window of {h}.",
+      "fps_sin_perder": "The {fps} frames per second from the {cam} cameras at once, without dropping any (the pipeline’s dropped-frame counter).",
+      "latencia_cuadro": "The latency per frame, from camera to detection, against your target of {lat}.",
+      "examen_vision": "Quality with your photos: a set of images from your cameras with boxes drawn by hand (mAP).",
+      "tu_modelo": "Your model on this equipment: the capacity comes from NVIDIA’s YOLOv8s scaled to your size.",
+      "tracker": "The tracker with your objects per frame: its time is not measured here.",
+      "reid": "Re-ID: one more model per object; its time is not measured here."
     },
     "casos": {
       "despacho": "the law firm",
@@ -8733,7 +8858,63 @@
       "deepinfra-llama31-8b": "the price of Llama 3.1 8B on DeepInfra",
       "deepinfra-qwen3-32b": "the price of Qwen3 32B on DeepInfra",
       "deepinfra-qwen3-30b-a3b": "the price of Qwen3 30B-A3B on DeepInfra",
-      "deepinfra-llama33-70b": "the price of Llama 3.3 70B on DeepInfra"
+      "deepinfra-llama33-70b": "the price of Llama 3.3 70B on DeepInfra",
+      "bitrate_axis_escena_ciudad_concurrida": "Axis bitrate per codec in its test scenes",
+      "bitrate_axis_escena_ciudad_dia": "Axis bitrate per codec in its test scenes",
+      "bitrate_axis_escena_ciudad_noche": "Axis bitrate per codec in its test scenes",
+      "bitrate_axis_escena_trafico": "Axis bitrate per codec in its test scenes",
+      "bitrate_fortinet_h264_1080p10": "H.264 1080p bitrate at 10 fps (FortiRecorder guide)",
+      "bitrate_fortinet_h264_1080p15_alta": "H.264 1080p bitrate at 15 fps (FortiRecorder guide)",
+      "bitrate_fortinet_h264_1080p30_alta": "H.264 1080p bitrate at 30 fps (FortiRecorder guide)",
+      "bitrate_meraki_1080p_8fps_std": "Meraki 1080p bitrate at 8 fps",
+      "bitrate_meraki_4k_8fps_std": "Meraki 4K bitrate at 8 fps",
+      "ds71_flujos_1080p30_jetson_agx_orin": "DeepStream 7.1 1080p30 streams on the Jetson AGX Orin",
+      "ds71_flujos_1080p30_jetson_orin_nano": "DeepStream 7.1 1080p30 streams on the Jetson Orin Nano",
+      "ds71_flujos_1080p30_jetson_orin_nx": "DeepStream 7.1 1080p30 streams on the Jetson Orin NX",
+      "ds71_flujos_1080p30_l4": "DeepStream 7.1 1080p30 streams on the L4",
+      "ds71_flujos_1080p30_t4": "DeepStream 7.1 1080p30 streams on the T4",
+      "ds71_fps_yolov8_int8_jetson_agx_orin": "YOLOv8 INT8 in DeepStream 7.1, Jetson AGX Orin",
+      "ds71_fps_yolov8_int8_jetson_orin_nano": "YOLOv8 INT8 in DeepStream 7.1, Jetson Orin Nano",
+      "ds71_fps_yolov8_int8_jetson_orin_nx": "YOLOv8 INT8 in DeepStream 7.1, Jetson Orin NX",
+      "ds71_fps_yolov8_int8_l4": "YOLOv8 INT8 in DeepStream 7.1, L4",
+      "geforce_limite_sesiones_nvenc": "the GeForce NVENC session limit",
+      "mlperf_v31_agx_orin_retinanet": "MLPerf v3.1, RetinaNet on the Jetson AGX Orin (cross-check)",
+      "mlperf_v31_l4_retinanet_offline": "MLPerf v3.1, RetinaNet on the L4 (cross-check)",
+      "nvdec_fps_1080p_ada": "NVIDIA’s NVDEC table (1080p, Ada)",
+      "nvdec_fps_1080p_blackwell": "NVIDIA’s NVDEC table (1080p, Blackwell)",
+      "nvdec_fps_1080p_jetson_thor": "NVIDIA’s NVDEC table (1080p, Jetson Thor)",
+      "nvdec_fps_1080p_turing": "NVIDIA’s NVDEC table (1080p, Turing)",
+      "nvdec_motores_l4": "NVDEC engines on the L4",
+      "nvdec_motores_l40s": "NVDEC engines on the L40S",
+      "nvdec_motores_rtx_pro_6000_blackwell_server": "NVDEC engines on the RTX PRO 6000 Blackwell Server",
+      "nvdec_motores_t4": "NVDEC engines on the T4",
+      "nvdec_sin_limite_de_sesiones": "NVDEC has no session limit (NVIDIA)",
+      "orin_decode_agx_orin_32gb_y_orin_nx": "Jetson AGX Orin (smaller version) and Orin NX decoding (datasheet)",
+      "orin_decode_agx_orin_64gb": "Jetson AGX Orin decoding (datasheet)",
+      "orin_decode_orin_nano": "Jetson Orin Nano decoding (datasheet)",
+      "sahi_overlap_default": "SAHI’s default",
+      "sahi_perform_standard_pred_default": "SAHI’s default",
+      "yolo26_t4_tensorrt_ms": "YOLO26 with TensorRT on a T4 (Ultralytics)",
+      "yolo26l_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26l with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_agx_thor_devkit": "YOLO26l with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_orin_nano_super_devkit": "YOLO26l with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_orin_nx_16gb": "YOLO26l with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26m with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_agx_thor_devkit": "YOLO26m with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_orin_nano_super_devkit": "YOLO26m with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_orin_nx_16gb": "YOLO26m with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26n with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_agx_thor_devkit": "YOLO26n with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_orin_nano_super_devkit": "YOLO26n with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_orin_nx_16gb": "YOLO26n with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26s with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_agx_thor_devkit": "YOLO26s with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_orin_nano_super_devkit": "YOLO26s with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_orin_nx_16gb": "YOLO26s with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26x with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_agx_thor_devkit": "YOLO26x with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_orin_nano_super_devkit": "YOLO26x with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)"
     },
     "f": {
       "ficha_chip": "fact sheet",
@@ -8757,7 +8938,8 @@
       "carga": "Your workload",
       "equipo": "The recommended hardware",
       "rag": "Your documents (for information; they don't decide the tier)",
-      "costo": "What it costs"
+      "costo": "What it costs",
+      "red": "The network and the recording"
     },
     "cuentas": {
       "usos_dia": {
@@ -8938,6 +9120,86 @@
         "t": "Conversations at good speed, with the all-reduces",
         "d": "The sizing tool’s own formula with a longer step: t_α (the all-reduce latency) is added once per step and t_β (what crosses the wire) per conversation.",
         "u": ""
+      },
+      "v_reescala": {
+        "t": "How much each frame is resized",
+        "d": "w × h: the camera pixels; s: the model input (640). The camera resolution never reaches the model: it is thrown away before inference.",
+        "u": "times"
+      },
+      "v_decod": {
+        "t": "What has to be decoded",
+        "d": "N_cam cameras × f_cam frames per second, in 1080p frames (a 4K frame weighs 4). All are decoded, even if fewer are analyzed.",
+        "u": "1080p frames/s"
+      },
+      "v_teselas": {
+        "t": "Tiles per frame (small objects)",
+        "d": "s: the tile (the model input); o: the overlap between tiles. The +1 is the full frame SAHI also analyzes.",
+        "u": "per frame"
+      },
+      "v_inferencias": {
+        "t": "What the model infers",
+        "d": "Cameras × analyzed frames per second × tiles per frame.",
+        "u": "inferences/s"
+      },
+      "v_bitrate": {
+        "t": "What each camera sends",
+        "d": "b_ref: the source’s reference bitrate at f_ref frames per second, scaled to your camera’s frames.",
+        "u": "Mbps"
+      },
+      "v_red": {
+        "t": "What crosses the network",
+        "d": "All cameras together, against the narrowest link.",
+        "u": "Mbps"
+      },
+      "v_disco": {
+        "t": "The recording disk",
+        "d": "B Mbps all day long, for d days, in terabytes. No RAID or free space: the real disk is bigger.",
+        "u": "TB"
+      },
+      "v_dec_cap": {
+        "t": "What the equipment decodes (NVDEC)",
+        "d": "n: GPUs; m: NVDEC engines on each; f_motor: the 1080p frames per second one engine of its architecture decodes, from NVIDIA’s table (at maximum clock: optimistic). Note: the GeForce session limit is on NVENC (encoding), not NVDEC. On a Jetson, f_dec is what NVIDIA publishes for the whole chip.",
+        "u": ""
+      },
+      "v_piso": {
+        "t": "What it infers one image at a time (batch 1)",
+        "d": "t_b1: the milliseconds for a single image with TensorRT, from Ultralytics. It is latency, not capacity: with batches it does more. That is why it is the floor.",
+        "u": "inferences/s"
+      },
+      "v_t_dec": {
+        "t": "Decoding one frame",
+        "d": "f_motor: what one NVDEC engine decodes; k_1080: what your frame weighs against a 1080p one.",
+        "u": "ms"
+      },
+      "v_t_lote": {
+        "t": "Waiting for the batch to fill",
+        "d": "In the worst case, one interval between analyzed frames: the batch gathers one frame from each camera. Without this wait the latency comes out optimistic.",
+        "u": "ms"
+      },
+      "v_t_inf": {
+        "t": "Inferring the batch",
+        "d": "The batch is one frame (or its tiles) from each camera on that GPU, at the capacity above.",
+        "u": "ms"
+      },
+      "v_latencia": {
+        "t": "Latency per frame",
+        "d": "Decode + wait for the batch + infer. The tracker is included when it is measured; if not, it goes to the pilot.",
+        "u": "ms"
+      },
+      "v_ds": {
+        "t": "What it infers with batches, per DeepStream",
+        "d": "F_ds: the frames per second NVIDIA measured with YOLOv8s in INT8, with the whole pipeline (decode, batches, inference). It is scaled to your YOLO26 size with the ratio of their milliseconds on the T4 (t_T4).",
+        "u": "inferences/s"
+      },
+      "v_ds_cruce": {
+        "t": "Cross-check: what DeepStream measured on this Jetson",
+        "d": "With YOLOv8 in INT8 and batches; NVIDIA does not say the model size on Jetson, so it does not decide: it only shows the floor is not far off.",
+        "u": "frames/s"
+      },
+      "v_tracker": {
+        "t": "With the NvDCF tracker",
+        "d": "What separates DeepStream’s two columns on the same equipment: no tracker and with NvDCF.",
+        "u": "inferences/s"
       }
     },
     "r": {
@@ -9016,7 +9278,21 @@
       "memoria_pie": "Data reviewed on {fecha} · BUILD {build} · generated on {hoy}",
       "memoria_enlace": "To regenerate it when prices change:",
       "memoria_nota": "Build Your Server · TrueML. It isn't a quote or a measurement of your hardware: the real number comes from the pilot.",
-      "doc_titulo": "Calculation report · {esc} · {fecha}"
+      "doc_titulo": "Calculation report · {esc} · {fecha}",
+      "l_decod": "Decode",
+      "l_cap": "capacity: {v}",
+      "l_cap_piso": "capacity (batch 1): {v}",
+      "l_inferir": "Inferences/s",
+      "l_latencia": "Latency per frame",
+      "l_red": "Network",
+      "l_red_m": "link: {v}",
+      "l_disco": "Recording",
+      "l_disco_m": "{d} days",
+      "vision_sin_sim": "The vision simulator does not exist yet (it comes in the next phase): that is why there is no button. The Jetson and the law firm run language models and would teach something else.",
+      "costo_d_vision": "Vision is not paid per token: here only renting and owning, with the tier’s GPUs.",
+      "l_cap_ds": "capacity (DeepStream): {v}",
+      "piloto_d_vision": "Rent a GPU like the recommended one, connect a few cameras (or recorded videos from them) and measure this with your scenes.",
+      "ninguno_d_vision": "Not even four GPUs in a 4U server are enough. Vision splits up: several servers, each with a share of the cameras (one 4U per group); or lower the frames per second, the tiles or the model size."
     }
   }
 }

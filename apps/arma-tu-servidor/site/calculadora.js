@@ -43,10 +43,12 @@ function visibles() {
   const lista = campos();
   const valor = (id) => { const cq = lista.find((c) => c.dataset.q === id); return cq ? valorDe(control(cq)) : undefined; };
   for (const cq of lista) {
+    // una común que no aplica a la tarea (visión no tiene modelo de lenguaje ni TTFT)
+    const no = (cq.dataset.no || '').split(' ').includes(t);
     const si = cq.dataset.si;
-    if (!si) continue;
+    if (!si) { cq.hidden = no; continue; }
     const [a, b] = si.split('=');
-    cq.hidden = b === undefined ? !valor(a) : valor(a) !== b;
+    cq.hidden = no || (b === undefined ? !valor(a) : valor(a) !== b);
   }
 }
 

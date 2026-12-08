@@ -1888,7 +1888,7 @@ ${globos(usados)}`;
 // completa. site/calculadora.js lee las respuestas, corre el motor en un Web Worker y vuelve a pintar.
 // Las preguntas que casi nadie sabe van plegadas en «Más preguntas».
 const AVANZADAS = ['programa_gb', 'presupuesto_usd', 'entrada_p95', 'residentes_gb', 'chunk', 'traslape', 'tokens_pagina', 'parseo_pag_s', 'noche_h', 'red_ms', 'busqueda_ms', 'audio_h'];
-const TAREAS_PRONTO = ['vision', 'vlm', 'audio'];
+const TAREAS_PRONTO = ['vlm', 'audio'];
 function paginaCalculadora() {
   const usados = new Set();
   const C = T.calculadora;
@@ -1926,7 +1926,7 @@ function paginaCalculadora() {
     const sobre = tarea ? {} : Object.fromEntries(Object.entries(TT.sobre || {}).filter(([, o]) => o[q.id]).map(([ta, o]) => [ta, o[q.id]]));
     if (Object.keys(sobre).length) control = control.replace(' data-tipico=', ` data-sobre="${esc(JSON.stringify(Object.fromEntries(Object.entries(sobre).map(([ta, qq]) => [ta, q.tipo === 'si_no' ? (qq.tipico ? 1 : 0) : qq.tipico]))))}" data-base="${esc(q.tipo === 'si_no' ? (q.tipico ? 1 : 0) : q.tipico ?? '')}" data-tipico=`);
     const lineas = `<small class="cq__t"${Object.keys(sobre).length ? ' data-tip="*"' : ''}>${linea(q)}</small>${Object.entries(sobre).map(([ta, qq]) => `<small class="cq__t" data-tip="${ta}" hidden>${linea(qq)}</small>`).join('')}`;
-    return `<div class="cq${q.tipo === 'si_no' ? ' cq--si' : ''}" data-q="${q.id}"${q.si ? ` data-si="${esc(q.si)}"` : ''}>${q.tipo === 'si_no' ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${lineas}</div>`;
+    return `<div class="cq${q.tipo === 'si_no' ? ' cq--si' : ''}" data-q="${q.id}"${q.si ? ` data-si="${esc(q.si)}"` : ''}${q.no_en ? ` data-no="${esc(q.no_en.join(' '))}"` : ''}>${q.tipo === 'si_no' ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${lineas}</div>`;
   };
   const U2 = (s, vars) => s.replace(/\{([a-z]+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   const bloque = (qs, tarea) => {

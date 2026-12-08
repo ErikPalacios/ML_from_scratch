@@ -454,6 +454,51 @@ export function datosCaminos(sim, datos, H, { estatico }) {
   };
 }
 
+// «¿Qué servidor necesito?», visión en cámaras (fase 3): content/calculadora/vision.json → los números que usa
+// motor/vision.mjs. Cada número sale de un hecho de ese archivo (con su URL y su fecha) o, el precio de una Jetson, de
+// los hechos de su equipo. Falla si un hecho no existe o no trae el número pedido.
+export function datosVision(V, { equipos, gpus }) {
+  const H = Object.fromEntries(V.hechos.map((h) => [h.id, h]));
+  const HJ = Object.fromEntries((equipos.jetson.hechos || []).map((h) => [h.id, h]));
+  const n = (ref, donde) => numeroRef(H, ref, `vision.${donde}`);
+  const tam = V.tamanos.orden;
+  const t4 = Object.fromEntries(tam.map((t, i) => [t, n({ hecho: V.tamanos.hecho, n: i }, 'tamanos')]));
+  const arq = (a) => ({ h264: n({ hecho: V.nvdec_arq[a], n: 0 }, `nvdec_arq.${a}`), h265: n({ hecho: V.nvdec_arq[a], n: 1 }, `nvdec_arq.${a}`), hecho: V.nvdec_arq[a] });
+  const equiposV = Object.fromEntries(Object.entries(V.equipos).map(([id, e]) => {
+    const out = { id, tipo: e.tipo, jetson: e.jetson || null, gpu: e.gpu || null };
+    if (e.gpu && !gpus.gpus.some((g) => g.id === e.gpu)) throw new Error(`vision.equipos.${id}: la GPU «${e.gpu}» no está en gpus.json`);
+    if (e.precio) { if (!HJ[e.precio.hecho]) throw new Error(`vision.equipos.${id}: el equipo jetson no tiene «${e.precio.hecho}»`); out.precio_usd = numeroDe(HJ[e.precio.hecho]); out.precio_hecho = e.precio.hecho; }
+    // el decodificador: los cuadros 1080p por segundo de todo el equipo, por códec
+    if (e.dec) {
+      out.nvdec = { motores: 1, fps: {}, hecho: {}, piso: {} };
+      for (const [c, r] of Object.entries(e.dec)) { out.nvdec.fps[c] = n(r, `equipos.${id}.dec.${c}`) * (r.por || 1); out.nvdec.hecho[c] = r.hecho; out.nvdec.piso[c] = !!r.piso; }
+    } else if (e.arq) {
+      const a = arq(e.arq), m = e.motores ? n(e.motores, `equipos.${id}.motores`) : 1;
+      out.nvdec = { motores: m, motores_hecho: e.motores || null, por_motor: { h264: a.h264, h265: a.h265 }, fps: { h264: a.h264 * m, h265: a.h265 * m }, hecho: { h264: a.hecho, h265: a.hecho }, piso: { h264: !e.motores, h265: !e.motores } };
+    }
+    // el piso: ms por imagen a batch 1 (Jetson: TensorRT en la precisión elegida; la T4: la tabla de Ultralytics)
+    if (e.piso) out.piso = { ms: Object.fromEntries(tam.map((t) => [t, n({ hecho: e.piso[t], n: V.precision_jetson.indice }, `equipos.${id}.piso.${t}`)])), hecho: e.piso, precision: V.precision_jetson.nombre };
+    else if (e.piso_t4) out.piso = { ms: t4, hecho: Object.fromEntries(tam.map((t) => [t, e.piso_t4.hecho])), precision: null };
+    // DeepStream: FPS del pipeline con YOLOv8, sin tracker y con NvDCF
+    if (e.ds) out.ds = { fps: n({ hecho: e.ds.hecho, n: 0 }, `equipos.${id}.ds`), fps_nvdcf: n({ hecho: e.ds.hecho, n: 1 }, `equipos.${id}.ds`), hecho: e.ds.hecho, tamano: e.ds.tamano };
+    return [id, out];
+  }));
+  // el bitrate: H.264 1080p de Fortinet por FPS; H.265 con la proporción más alta de las escenas de Axis (lo
+  // conservador); 4K con la proporción de Meraki a la misma calidad y FPS
+  const B = V.bitrate;
+  const h264 = B.h264_1080p.map((r) => ({ fps: r.fps, mbps: n(r.n !== undefined ? { hecho: r.hecho, n: r.n } : r.hecho, 'bitrate'), hecho: r.hecho })).sort((a, b) => a.fps - b.fps);
+  const escenas = B.h265_escenas.map((id) => ({ id, k: n({ hecho: id, n: 1 }, 'bitrate.h265') / n({ hecho: id, n: 0 }, 'bitrate.h265') })).sort((a, b) => b.k - a.k);
+  const k4 = n(B.k4.a, 'bitrate.k4') / n(B.k4.de, 'bitrate.k4');
+  return {
+    entrada: V.entrada.valor, entrada_hecho: V.entrada.hecho,
+    sahi: { traslape: n(V.sahi.traslape, 'sahi'), completo: /true/i.test(String(H[V.sahi.completo].valor)), hecho: V.sahi.traslape.hecho },
+    jetsons: V.jetsons, servidor: V.servidor, equipos: equiposV, tamanos: tam, t4_ms: t4, t4_hecho: V.tamanos.hecho,
+    bitrate: { h264, k265: escenas[0].k, k265_hecho: escenas[0].id, k4, k4_hecho: B.k4.a.hecho },
+    hechos: V.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null, consultado: h.consultado || null })),
+    revisado: V.revisado,
+  };
+}
+
 // «¿Qué servidor necesito?» (la calculadora, docs/plan-calculadora-servidor.md): hornea en un solo objeto (un JSON que
 // el navegador carga) todo lo que necesita motor/dimensionar.mjs, sin node:fs: las preguntas con su valor típico ya
 // resuelto y su fuente, el catálogo de modelos con las entradas de la herramienta de sizing, las tablas de cada escalón
@@ -528,7 +573,8 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
   // las GPUs de los escalones con GPU (lo que la herramienta de sizing y la de costo leen de gpus.json)
   const WS = C.workstation, ws = simDe('workstation');
   const taller = datosTaller(ws, equipos[ws.equipo], datos, hechosDe(ws, equipos, simuladores));
-  const idsGpu = new Set([...C.cuatro_u.gpus, DS.b200 && simDe('la-escala').escala.gpu, ...Object.values(WS.base_gpu), ...Object.values(taller.tarjetas).map((t) => t.gpu).filter(Boolean)]);
+  const VJ = json('content', 'calculadora', 'vision.json');
+  const idsGpu = new Set([...Object.values(VJ.equipos).map((e) => e.gpu).filter(Boolean), ...C.cuatro_u.gpus, DS.b200 && simDe('la-escala').escala.gpu, ...Object.values(WS.base_gpu), ...Object.values(taller.tarjetas).map((t) => t.gpu).filter(Boolean)]);
   const gpus = { ...datos.gpus, gpus: datos.gpus.gpus.filter((g) => idsGpu.has(g.id)) };
   // la renta más barata confirmada de cada GPU (content/casos.json); las que no están ahí, la de gpus.json
   const HC = Object.fromEntries(casos.hechos.map((h) => [h.id, h]));
@@ -594,6 +640,8 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     piloto: { horas: res(C.piloto.horas, 'piloto.horas'), dias_mes: res(C.piloto.dias_mes, 'piloto.dias_mes'), dojo: C.dojo },
     casos: casosR,
     hechos: C.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null })),
+    // visión en cámaras (fase 3): sus propios hechos, en content/calculadora/vision.json
+    vision: datosVision(VJ, { equipos, gpus: datos.gpus }),
     // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
     revisado: [C.revisado, casos.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
   };

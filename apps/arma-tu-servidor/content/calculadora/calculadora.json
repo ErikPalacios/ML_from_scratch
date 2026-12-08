@@ -5,15 +5,15 @@
     { "id": "salir", "tipo": "opcion", "opciones": ["si", "mx", "no"], "tipico": "no", "supuesto": "la app es para quien no puede sacar sus datos; «sí» lleva a «API / renta»" },
     { "id": "caida", "tipo": "opcion", "opciones": ["si", "n1"], "tipico": "si", "supuesto": "sin pedir N+1, una caída se acepta (como la ventana de mantenimiento del despacho)" },
     { "id": "lugar", "tipo": "opcion", "opciones": ["oficina", "220", "cuarto", "borde"], "tipico": "oficina", "supuesto": "lo más común: contactos de 127 V en una oficina" },
-    { "id": "tu_compu", "tipo": "opcion", "opciones_de": "equipos/tu-compu", "con_ninguna": true, "tipico": "ninguna", "supuesto": "no tienes una compu con GPU" },
+    { "id": "tu_compu", "no_en": ["vision"], "tipo": "opcion", "opciones_de": "equipos/tu-compu", "con_ninguna": true, "tipico": "ninguna", "supuesto": "no tienes una compu con GPU" },
     { "id": "presupuesto_usd", "tipo": "numero", "opcional": true, "tipico": null, "supuesto": "opcional: solo sirve para decir «no alcanza»" },
-    { "id": "tarea", "tipo": "opcion", "opciones": ["chat", "documentos", "agentes", "codigo", "rag"], "tipico": "chat", "supuesto": "la tarea más común" },
-    { "id": "modelo", "tipo": "opcion", "opciones_de": "modelos", "tipico": "qwen32", "de": { "ficha": "despacho", "hecho": "modelo" } },
-    { "id": "razona", "tipo": "si_no", "tipico": false, "de": { "ficha": "despacho", "hecho": "razonamiento" } },
-    { "id": "tokens_razon", "tipo": "numero", "unidad": "tokens", "si": "razona", "de": { "calc": "elegir-modelo-razonamiento", "entrada": "Nr" } },
-    { "id": "ttft_meta", "tipo": "numero", "unidad": "s", "de": { "ficha": "despacho", "hecho": "ttft_objetivo" } },
-    { "id": "vel_meta", "tipo": "numero", "unidad": "tokens/s", "de": { "ficha": "despacho", "hecho": "velocidad_objetivo" } },
-    { "id": "programa_gb", "tipo": "numero", "unidad": "GB", "avanzada": true, "de": { "calc": "sizing", "entrada": "prog" } }
+    { "id": "tarea", "tipo": "opcion", "opciones": ["chat", "documentos", "agentes", "codigo", "rag", "vision"], "tipico": "chat", "supuesto": "la tarea más común" },
+    { "id": "modelo", "no_en": ["vision"], "tipo": "opcion", "opciones_de": "modelos", "tipico": "qwen32", "de": { "ficha": "despacho", "hecho": "modelo" } },
+    { "id": "razona", "no_en": ["vision"], "tipo": "si_no", "tipico": false, "de": { "ficha": "despacho", "hecho": "razonamiento" } },
+    { "id": "tokens_razon", "no_en": ["vision"], "tipo": "numero", "unidad": "tokens", "si": "razona", "de": { "calc": "elegir-modelo-razonamiento", "entrada": "Nr" } },
+    { "id": "ttft_meta", "no_en": ["vision"], "tipo": "numero", "unidad": "s", "de": { "ficha": "despacho", "hecho": "ttft_objetivo" } },
+    { "id": "vel_meta", "no_en": ["vision"], "tipo": "numero", "unidad": "tokens/s", "de": { "ficha": "despacho", "hecho": "velocidad_objetivo" } },
+    { "id": "programa_gb", "no_en": ["vision"], "tipo": "numero", "unidad": "GB", "avanzada": true, "de": { "calc": "sizing", "entrada": "prog" } }
   ],
   "sobre_nota": "El típico de una pregunta común que cambia con la tarea: resumir documentos toma el modelo y la meta de TTFT de la clínica (un resumen no es una conversación), no los del chat del despacho.",
   "sobre": {
@@ -23,6 +23,22 @@
     ]
   },
   "tareas": {
+    "vision": [
+      { "id": "camaras", "tipo": "numero", "unidad": "cámaras", "tipico": 16, "supuesto": "una planta o un almacén mediano; cámbialo por las tuyas" },
+      { "id": "resolucion", "tipo": "opcion", "opciones": ["1080p", "4k"], "tipico": "1080p", "supuesto": "la resolución de las tablas de DeepStream (1080p30) y la más común en cámaras IP" },
+      { "id": "codec", "tipo": "opcion", "opciones": ["h264", "h265"], "tipico": "h264", "supuesto": "el que acepta toda cámara y todo decodificador; H.265 pesa menos en la red y en el disco" },
+      { "id": "fps_cam", "tipo": "numero", "unidad": "cuadros/s", "tipico": 30, "supuesto": "lo que manda una cámara IP por omisión, y lo que miden las tablas de DeepStream" },
+      { "id": "fps", "tipo": "numero", "unidad": "cuadros/s", "tipico": 5, "supuesto": "para contar o detectar casi nunca hacen falta los 30: el plan de la calculadora (sección 3)" },
+      { "id": "tarea_v", "tipo": "opcion", "opciones": ["detectar", "seguir", "segmentar"], "tipico": "detectar", "supuesto": "lo más común: encontrar y contar cosas en el cuadro" },
+      { "id": "modelo_v", "tipo": "opcion", "opciones": ["n", "s", "m", "l", "x"], "tipico": "s", "supuesto": "YOLO26s: el tamaño chico, el punto de partida habitual" },
+      { "id": "objetos", "tipo": "numero", "unidad": "por cuadro", "tipico": 10, "supuesto": "una escena con algo de movimiento; pesa en el tracker y en el re-ID" },
+      { "id": "reid", "tipo": "si_no", "tipico": false, "supuesto": "sin re-ID: el tracker sigue los objetos solo por su posición" },
+      { "id": "tiling", "tipo": "si_no", "tipico": false, "supuesto": "sin teselas: los objetos se ven a 640 × 640" },
+      { "id": "latencia_ms", "tipo": "numero", "unidad": "ms", "tipico": 500, "supuesto": "una alarma que llega en medio segundo" },
+      { "id": "grabar", "tipo": "si_no", "tipico": true, "supuesto": "casi toda instalación con cámaras graba" },
+      { "id": "dias", "tipo": "numero", "unidad": "días", "si": "grabar", "tipico": 30, "supuesto": "un mes de grabación" },
+      { "id": "red_mbps", "tipo": "numero", "unidad": "Mbps", "tipico": 1000, "supuesto": "un switch de 1 GbE entre las cámaras y el servidor" }
+    ],
     "chat": [
       { "id": "personas", "tipo": "numero", "de": { "ficha": "despacho", "hecho": "personas" } },
       { "id": "preguntas_dia", "tipo": "numero", "unidad": "preguntas/persona/día", "de": { "ficha": "despacho", "hecho": "preguntas_persona_dia" } },
@@ -129,8 +145,8 @@
     { "id": "deepinfra-qwen3-30b-a3b", "dato": "Qwen3 30B-A3B por API (DeepInfra)", "valor": "0.12 / 0.5", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." },
     { "id": "deepinfra-llama33-70b", "dato": "Llama 3.3 70B por API (DeepInfra)", "valor": "0.1 / 0.32", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." },
     {"id": "tp_llama8", "dato": "Llama 3.1 8B: ancho (hidden_size) y capas", "valor": "4,096 / 32", "unidad": "ancho / capas", "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (l8b_hidden y l8b_capas), del config.json. Lo usa el tensor parallel: cada capa hace dos all-reduce de Np × ancho × 2 bytes."},
-    {"id": "tp_qwen9", "dato": "Qwen3.5 9B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "4,096 / 32", "unidad": "ancho / capas", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «9B con 32 capas (8 completas) … ancho 4,096», del config.json en Hugging Face, consultado 2026-11-27). En tensor parallel hacen all-reduce las 32 capas, también las Gated DeltaNet; la herramienta de sizing solo cuenta las 8 que guardan KV."},
-    {"id": "tp_qwen27", "dato": "Qwen3.8 27B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "5,120 / 64", "unidad": "ancho / capas", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «27B con 64 capas (16 de atención completa) … ancho 5,120», del config.json en Hugging Face, consultado 2026-11-27) y de la clínica (hidden_size 5,120). En tensor parallel hacen all-reduce las 64 capas."},
+    {"id": "tp_qwen9", "dato": "Qwen3.5 9B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "4,096 / 32", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B/raw/main/config.json", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «9B con 32 capas (8 completas) … ancho 4,096», del config.json en Hugging Face, consultado 2026-11-27; vuelto a revisar el 2026-12-08). En tensor parallel hacen all-reduce las 32 capas, también las Gated DeltaNet; la herramienta de sizing solo cuenta las 8 que guardan KV."},
+    {"id": "tp_qwen27", "dato": "Qwen3.8 27B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "5,120 / 64", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B/raw/main/config.json", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «27B con 64 capas (16 de atención completa) … ancho 5,120», del config.json en Hugging Face, consultado 2026-11-27) y de la clínica (hidden_size 5,120); vuelto a revisar en el config.json el 2026-12-08. En tensor parallel hacen all-reduce las 64 capas."},
     {"id": "tp_qwen32", "dato": "Qwen3 32B: ancho (hidden_size) y capas", "valor": "5,120 / 64", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (q32b_hidden y q32b_capas), del config.json."},
     {"id": "tp_moe", "dato": "Qwen3 30B-A3B: ancho (hidden_size) y capas", "valor": "2,048 / 48", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/raw/main/config.json", "nota": "Del config.json (consultado 2026-12-08)."},
     {"id": "tp_llama70", "dato": "Llama 3.3 70B: ancho (hidden_size) y capas", "valor": "8,192 / 80", "unidad": "ancho / capas", "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (l70b_hidden y l70b_capas): Llama 3.3 70B tiene la misma arquitectura que 3.1 70B."}

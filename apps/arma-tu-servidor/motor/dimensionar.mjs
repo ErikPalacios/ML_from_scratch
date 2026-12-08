@@ -27,6 +27,7 @@ import * as ES from './escala.mjs';
 import { nuevoEstado, paso, horasNoche } from './servidor.mjs';
 import { azar } from './azar.mjs';
 import { evaluar } from '../vendor/ia-privada/evaluar.mjs';
+import { vision } from './vision.mjs';
 
 export const ESCALONES = ['jetson', 'compu', 'unificada', 'workstation', '4u', 'escala', 'racks'];
 const REPARTO = 'viendo la fila';      // el reparto que eligen los casos (el mejor de la tanda)
@@ -225,11 +226,13 @@ function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta,
 }
 
 // el estado de una configuración: «pasa», «al_limite» (solo falla una meta de tiempo por menos del margen) o «no»
+// (visión: decodificar, inferir y la latencia, como las metas de tiempo del LLM)
+const BLANDAS = ['ttft', 'velocidad', 'lugares', 'ventana', 'decodificar', 'inferir', 'latencia'];
 function estadoDe(T, c) {
   if (!c.fallas.length) return 'pasa';
-  const duras = c.fallas.filter((f) => f.filtro !== 'metas' || !['ttft', 'velocidad', 'lugares', 'ventana'].includes(f.porque));
+  const duras = c.fallas.filter((f) => f.filtro !== 'metas' || !BLANDAS.includes(f.porque));
   if (duras.length) return 'no';
-  const cerca = c.fallas.every((f) => { const m = c.metricas[f.porque === 'ventana' ? 'ventana' : f.porque]; return m && m.margen >= -T.margen; });
+  const cerca = c.fallas.every((f) => { const m = c.metricas[f.porque]; return m && m.margen >= -T.margen; });
   return cerca ? 'al_limite' : 'no';
 }
 const margenDe = (c) => Math.min(...Object.values(c.metricas).map((m) => m.margen));
@@ -384,18 +387,21 @@ function escRacks(T, R, k, X, L) {
 export function dimensionar(T, r, opciones = {}) {
   const L = libreta();
   const R = completar(T, r);
-  const k = carga(T, R, r, L);
-  const X = contexto(T, R, k, opciones);
+  const vis = R.tarea === 'vision';
+  // visión: su propio motor (motor/vision.mjs) arma la carga y los escalones; la regla de selección es la misma
+  const V = vis ? vision(T, R, r, L, (id) => fuenteDe(T, R, r, id)) : null;
+  const k = vis ? V.k : carga(T, R, r, L);
+  const X = vis ? null : contexto(T, R, k, opciones);
   const pasos = [];
 
-  // 1. ¿los datos pueden salir?
-  pasos.push({ paso: 1, id: 'salir', valor: R.salir, resultado: R.salir === 'si' ? 'api_principal' : R.salir === 'mx' ? 'sin_gpus_en_mexico' : 'propio' });
+  // 1. ¿los datos pueden salir? (visión: el video igual tiene que subir; la salida no cambia el escalón, se avisa)
+  pasos.push({ paso: 1, id: 'salir', valor: R.salir, resultado: vis ? (R.salir === 'no' ? 'propio' : 'vision_nube') : R.salir === 'si' ? 'api_principal' : R.salir === 'mx' ? 'sin_gpus_en_mexico' : 'propio' });
 
   // 2–3. cada escalón con su motor y sus filtros
   const fns = { jetson: escJetson, compu: (...a) => escCaja(...a, 'compu'), unificada: (...a) => escCaja(...a, 'unificada'), workstation: escWorkstation, '4u': escCuatroU, escala: escEscala, racks: escRacks };
   const escalones = {};
   for (const id of ESCALONES) {
-    const x = id === 'compu' || id === 'unificada' ? fns[id](T, R, k, X) : fns[id](T, R, k, X, L);
+    const x = vis ? V.escalones[id] : id === 'compu' || id === 'unificada' ? fns[id](T, R, k, X) : fns[id](T, R, k, X, L);
     for (const c of x.configs || []) c.estado = estadoDe(T, c);
     const pasan = (x.configs || []).filter((c) => c.estado === 'pasa');
     escalones[id] = { id, ...x, pasa: pasan.length > 0, mejor: pasan[0] || null };
@@ -432,7 +438,8 @@ export function dimensionar(T, r, opciones = {}) {
   pasos.push({ paso: 6, id: 'margen', valor: margen, minimo: T.margen, resultado: margen === null ? null : margen < T.margen ? 'margen_bajo' : 'ok' });
 
   // las cuentas del equipo elegido (la memoria de cálculo): memoria, prefill, velocidad, Little, la fila y la luz
-  if (mejor) cuentasDe(T, R, k, mejor, elegido, L);
+  if (mejor && vis) cuentasVision(T, R, k, mejor, elegido, L);
+  else if (mejor) cuentasDe(T, R, k, mejor, elegido, L);
   // un solo prompt ya no cabe en la meta en el 4U, ni partido en 2 o 4 tarjetas (tensor parallel): ninguna cantidad de
   // copias lo arregla; se dice, con el prefill más rápido del 4U contra la meta
   let prompt_solo = null;
@@ -442,15 +449,24 @@ export function dimensionar(T, r, opciones = {}) {
   }
 
   // 1 (otra vez): la API y la renta, lado a lado con el propio (la calculadora «API, nube o servidor propio»)
-  const costo = costos(T, R, k, mejor, L);
-  const principal = R.salir === 'si' ? 'api' : elegido;
+  const costo = vis ? costosVision(T, R, k, mejor, L) : costos(T, R, k, mejor, L);
+  const principal = R.salir === 'si' && !vis ? 'api' : elegido;
 
   // 7. piloto primero: qué medir, con qué herramienta y cuántas horas de GPU rentada
   const piloto = pilotoDe(T, R, k, elegido, mejor, L);
   pasos.push({ paso: 7, id: 'piloto', resultado: piloto.medir });
 
-  const caso = casoParecido(T, R, k);
+  const caso = vis ? null : casoParecido(T, R, k);
   const avisos = [];
+  if (vis) {
+    if (R.salir !== 'no') avisos.push('vision_nube');
+    if (k.red !== undefined && k.red > R.red_mbps * (1 - T.margen)) avisos.push(k.red > R.red_mbps ? 'red_no_alcanza' : 'red_justa');
+    if (R.resolucion === '4k') avisos.push('camara_4k');
+    if (R.reid) avisos.push('reid_sin_medicion');
+    if (R.tarea_v === 'segmentar') avisos.push('segmentar_optimista');
+    avisos.push('afinar_detector');
+    return { respuestas: R, carga: k, escalones, elegido, principal, mejor, banda, margen, si_creces, costo, piloto, caso, avisos, prompt_solo: null, pasos, cuentas: L.cuentas };
+  }
   if (X.M.moe) avisos.push('moe_optimista');
   if (R.salir === 'mx') avisos.push('sin_gpus_en_mexico');
   if (R.tarea === 'agentes' && !R.prefix_caching) avisos.push('sin_prefix_caching_sobredimensiona');
@@ -545,9 +561,9 @@ function costos(T, R, k, mejor, L) {
 
 // ---------------------------------------------------------------- piloto primero
 function pilotoDe(T, R, k, elegido, mejor, L) {
-  const medir = k.lote ? ['ventana', 'examen'] : ['ttft_p95', 'tok_s_n', 'examen'];
+  const medir = k.tarea === 'vision' ? ['fps_sin_perder', 'latencia_cuadro', 'examen_vision'] : k.lote ? ['ventana', 'examen'] : ['ttft_p95', 'tok_s_n', 'examen'];
   if (R.caida === 'n1') medir.push('tumbar_una');
-  if (mejor && mejor.sin_medicion) medir.push(...mejor.sin_medicion);
+  if (mejor && mejor.sin_medicion) medir.push(...mejor.sin_medicion.filter((x) => !medir.includes(x)));
   // la GPU que se renta para medir: la del escalón (o su hermana de servidor más parecida)
   const gpu = mejor && T.renta[mejor.gpu] ? mejor.gpu : mejor && T.workstation.base_gpu[mejor.gpu] ? T.workstation.base_gpu[mejor.gpu] : null;
   const renta = gpu ? T.renta[gpu] : null;
@@ -569,4 +585,38 @@ export function casoParecido(T, R, k) {
     return { id, d };
   }).sort((a, b) => a.d - b.d);
   return { id: cands[0].id, porque: 'distancia', distancia: cands[0].d };
+}
+
+// ---------------------------------------------------------------- visión: las cuentas del equipo elegido y su costo
+function cuentasVision(T, R, k, c, elegido, L) {
+  const V = T.vision, x = c.vision, n = c.gpus;
+  const vh = (id) => ({ tipo: 'hecho', hecho: id, url: (V.hechos.find((h) => h.id === id) || {}).fuente || null });
+  // el decodificador: motores × lo que da cada uno (o, en una Jetson, la hoja de NVIDIA o el pipeline de DeepStream)
+  if (x.motores > 1) L.cta('v_dec_cap', 'D_max = n × m × f_motor', { n, m: x.motores, f_motor: x.dec_motor }, x.dec_cap, '', vh(x.dec_hecho), { meta: k.decod });
+  else L.cta('v_dec_cap', 'D_max = n × f_dec', { n, f_dec: x.dec_cap / n }, x.dec_cap, '', vh(x.dec_hecho), { meta: k.decod, aviso: x.dec_desde_ds ? 'dec_desde_deepstream' : x.dec_piso ? 'dec_un_motor' : null });
+  // la inferencia: el piso de batch 1, DeepStream escalado al tamaño, el cruce de la Jetson y el tracker
+  if (x.piso !== undefined) L.cta('v_piso', 'I_b1 = n × 1000 ÷ t_b1', { n, t_b1: x.ms_b1 }, x.piso, '', vh(x.piso_hecho), { aviso: 'piso_batch1' });
+  if (x.ds_cap !== undefined) L.cta('v_ds', 'I_ds = n × F_ds × t_T4,s ÷ t_T4,m', { n, F_ds: x.ds_fps, 't_T4,s': V.t4_ms.s, 't_T4,m': V.t4_ms[k.tam] }, x.ds_cap, '', vh(x.ds_hecho), { aviso: 'ds_tamano' });
+  if (x.ds_cruce !== undefined) L.cta('v_ds_cruce', 'I_ds = n × F_ds', { n, F_ds: x.ds_cruce / n }, x.ds_cruce, '', vh(x.ds_hecho), { aviso: 'ds_cruce_jetson' });
+  if (R.tarea_v === 'seguir' && x.k_tracker) L.cta('v_tracker', 'I = I₀ × F_NvDCF ÷ F_sin', { 'I₀': x.ds_cap ?? x.piso, F_NvDCF: x.k_tracker, F_sin: 1 }, x.cap, '', vh(x.ds_hecho));
+  if (x.lat !== undefined) {
+    L.cta('v_t_dec', 't_dec = 1000 ÷ f_motor × k_1080', { f_motor: x.dec_motor, k_1080: k.px1080 }, x.t_dec, 'ms', vh(x.dec_hecho));
+    L.cta('v_t_lote', 't_lote = 1000 ÷ f', { f: k.fps }, x.t_lote, 'ms', { tipo: 'regla' });
+    L.cta('v_t_inf', 't_inf = ⌈N_cam ÷ n⌉ × n_t ÷ (I ÷ n) × 1000', { N_cam: R.camaras, n, n_t: k.teselas, I: x.cap }, x.t_inf, 'ms', x.base === 'ds' ? vh(x.ds_hecho) : vh(x.piso_hecho));
+    L.cta('v_latencia', 't = t_dec + t_lote + t_inf', { t_dec: x.t_dec, t_lote: x.t_lote, t_inf: x.t_inf }, x.lat, 'ms', { tipo: 'simulacion' }, { meta: R.latencia_ms, aviso: (R.tarea_v === 'seguir' && !x.k_tracker) || R.reid ? 'tracker_sin_medicion' : null });
+  }
+  if (c.luz && c.luz.v && elegido === '4u') L.cta('luz', 'I = (n × W_GPU + W_resto) ÷ (V × fp)', { n: c.gpus, W_GPU: c.luz.gpu_w, W_resto: c.luz.resto_w, V: c.luz.v, fp: c.luz.fp }, c.luz.amp, 'A', { tipo: 'equipo', equipo: 'enchufalo' }, { meta: c.luz.regla * c.luz.breaker });
+}
+
+function costosVision(T, R, k, mejor, L) {
+  const g = mejor && mejor.gpu ? T.gpus.gpus.find((x) => x.id === mejor.gpu) : null;
+  const out = { api: null, api_fuente: null, renta: null, renta_fuente: null, propio: null, tokens_mes_millones: null, vision: true };
+  if (!g) return out;
+  const spec = T.calc.tco;
+  const base = { ...Object.fromEntries(spec.entradas.map((x) => [x.id, x.valor])), D: T.piloto.dias_mes, G: mejor.gpus, K: g.compra_usd, c: (T.renta[g.id] || {}).usd_h ?? 0, Wg: g.potencia_w };
+  const v = evaluar(spec, base).valores;
+  out.renta = T.renta[g.id] ? v.rent : null; out.renta_fuente = T.renta[g.id] || null; out.propio = v.prop;
+  if (out.renta !== null) L.cta('renta_mes', 'R = G × c × h + O', { G: mejor.gpus, c: base.c, h: base.hr, O: base.op }, v.rent, 'US$/mes', { tipo: 'calculadora', calc: 'tco' });
+  L.cta('propio_mes', 'P = K_t × (1 − res) ÷ V + E + O_e + O', { K_t: v.Kt, res: base.res, V: base.V, E: v.luz, O_e: base.oe, O: base.op }, v.prop, 'US$/mes', { tipo: 'calculadora', calc: 'tco' });
+  return out;
 }

@@ -1,0 +1,746 @@
+{
+ "nota": "Visión en cámaras (docs/plan-calculadora-servidor.md, secciones 3 y 3.1; fase 3). Los números de visión de la calculadora: cada uno es un hecho de abajo, con su URL y su fecha de consulta; tools/datos.mjs (datosCalculadora) los resuelve en el build. Las reglas: (1) la capacidad de inferencia con lotes es la tabla de DeepStream solo donde NVIDIA dice el tamaño del modelo (YOLOv8s en dGPU); si no, el piso: los ms por imagen de Ultralytics a batch 1 (benchmarks.py valida con batch=1; la tabla de la T4 no dice el lote y se usa igual, como latencia de una imagen). (2) El tamaño del modelo (n a x) escala la capacidad de DeepStream con la proporción de los ms de la T4. (3) El tracker NvDCF cuesta lo que separa las dos columnas de DeepStream (sin tracker / con NvDCF) del mismo equipo. (4) El decodificador: motores NVDEC × los cuadros 1080p por motor de su arquitectura (a reloj máximo de video: optimista); en las Jetson Orin, la hoja de NVIDIA (H.265) y, para H.264, los flujos del pipeline de DeepStream 7.1 (un piso). (5) Los equipos sin medición publicada de visión salen «sin medición». MLPerf (RetinaNet, ResNet-50) va de cruce, no de fuente.",
+ "revisado": "2026-12-08",
+ "entrada": {
+  "valor": 640,
+  "hecho": "yolo26_t4_tensorrt_ms"
+ },
+ "sahi": {
+  "traslape": {
+   "hecho": "sahi_overlap_default",
+   "n": 0
+  },
+  "completo": "sahi_perform_standard_pred_default"
+ },
+ "nvdec_arq": {
+  "turing": "nvdec_fps_1080p_turing",
+  "ada": "nvdec_fps_1080p_ada",
+  "blackwell": "nvdec_fps_1080p_blackwell",
+  "thor": "nvdec_fps_1080p_jetson_thor"
+ },
+ "precision_jetson": {
+  "indice": 1,
+  "nombre": "FP16"
+ },
+ "jetsons": [
+  "nano",
+  "nx",
+  "agx",
+  "thor"
+ ],
+ "servidor": [
+  "t4",
+  "l4",
+  "l40s",
+  "rtx-pro-6000-blackwell-server"
+ ],
+ "equipos": {
+  "nano": {
+   "tipo": "jetson",
+   "jetson": "nano",
+   "precio": {
+    "equipo": "jetson",
+    "hecho": "nano_precio"
+   },
+   "dec": {
+    "h265": {
+     "hecho": "orin_decode_orin_nano",
+     "tras": "1080p60 / ",
+     "por": 30
+    },
+    "h264": {
+     "hecho": "ds71_flujos_1080p30_jetson_orin_nano",
+     "n": 1,
+     "por": 30,
+     "piso": true
+    }
+   },
+   "piso": {
+    "n": "yolo26n_tensorrt_jetson_orin_nano_super_devkit",
+    "s": "yolo26s_tensorrt_jetson_orin_nano_super_devkit",
+    "m": "yolo26m_tensorrt_jetson_orin_nano_super_devkit",
+    "l": "yolo26l_tensorrt_jetson_orin_nano_super_devkit",
+    "x": "yolo26x_tensorrt_jetson_orin_nano_super_devkit"
+   },
+   "ds": {
+    "hecho": "ds71_fps_yolov8_int8_jetson_orin_nano",
+    "tamano": null
+   }
+  },
+  "nx": {
+   "tipo": "jetson",
+   "jetson": "nx",
+   "precio": {
+    "equipo": "jetson",
+    "hecho": "nx_precio"
+   },
+   "dec": {
+    "h265": {
+     "hecho": "orin_decode_agx_orin_32gb_y_orin_nx",
+     "tras": "1080p60 / ",
+     "por": 30
+    },
+    "h264": {
+     "hecho": "ds71_flujos_1080p30_jetson_orin_nx",
+     "n": 1,
+     "por": 30,
+     "piso": true
+    }
+   },
+   "piso": {
+    "n": "yolo26n_tensorrt_jetson_orin_nx_16gb",
+    "s": "yolo26s_tensorrt_jetson_orin_nx_16gb",
+    "m": "yolo26m_tensorrt_jetson_orin_nx_16gb",
+    "l": "yolo26l_tensorrt_jetson_orin_nx_16gb",
+    "x": "yolo26x_tensorrt_jetson_orin_nx_16gb"
+   },
+   "ds": {
+    "hecho": "ds71_fps_yolov8_int8_jetson_orin_nx",
+    "tamano": null
+   }
+  },
+  "agx": {
+   "tipo": "jetson",
+   "jetson": "agx",
+   "precio": {
+    "equipo": "jetson",
+    "hecho": "agx_precio"
+   },
+   "dec": {
+    "h265": {
+     "hecho": "orin_decode_agx_orin_64gb",
+     "tras": "1080p60 / ",
+     "por": 30
+    },
+    "h264": {
+     "hecho": "ds71_flujos_1080p30_jetson_agx_orin",
+     "n": 1,
+     "por": 30,
+     "piso": true
+    }
+   },
+   "piso": {
+    "n": "yolo26n_tensorrt_jetson_agx_orin_devkit_64gb",
+    "s": "yolo26s_tensorrt_jetson_agx_orin_devkit_64gb",
+    "m": "yolo26m_tensorrt_jetson_agx_orin_devkit_64gb",
+    "l": "yolo26l_tensorrt_jetson_agx_orin_devkit_64gb",
+    "x": "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb"
+   },
+   "ds": {
+    "hecho": "ds71_fps_yolov8_int8_jetson_agx_orin",
+    "tamano": null
+   }
+  },
+  "thor": {
+   "tipo": "jetson",
+   "jetson": "thor",
+   "precio": {
+    "equipo": "jetson",
+    "hecho": "thor_precio"
+   },
+   "arq": "thor",
+   "motores": null,
+   "piso": {
+    "n": "yolo26n_tensorrt_jetson_agx_thor_devkit",
+    "s": "yolo26s_tensorrt_jetson_agx_thor_devkit",
+    "m": "yolo26m_tensorrt_jetson_agx_thor_devkit",
+    "l": "yolo26l_tensorrt_jetson_agx_thor_devkit",
+    "x": "yolo26x_tensorrt_jetson_agx_thor_devkit"
+   },
+   "ds": null
+  },
+  "t4": {
+   "tipo": "gpu",
+   "gpu": "t4",
+   "arq": "turing",
+   "motores": "nvdec_motores_t4",
+   "piso_t4": {
+    "hecho": "yolo26_t4_tensorrt_ms"
+   },
+   "ds": null
+  },
+  "l4": {
+   "tipo": "gpu",
+   "gpu": "l4",
+   "arq": "ada",
+   "motores": "nvdec_motores_l4",
+   "ds": {
+    "hecho": "ds71_fps_yolov8_int8_l4",
+    "tamano": "s"
+   }
+  },
+  "l40s": {
+   "tipo": "gpu",
+   "gpu": "l40s",
+   "arq": "ada",
+   "motores": "nvdec_motores_l40s",
+   "ds": null
+  },
+  "rtx-pro-6000-blackwell-server": {
+   "tipo": "gpu",
+   "gpu": "rtx-pro-6000-blackwell-server",
+   "arq": "blackwell",
+   "motores": "nvdec_motores_rtx_pro_6000_blackwell_server",
+   "ds": null
+  }
+ },
+ "tamanos": {
+  "hecho": "yolo26_t4_tensorrt_ms",
+  "orden": [
+   "n",
+   "s",
+   "m",
+   "l",
+   "x"
+  ]
+ },
+ "bitrate": {
+  "h264_1080p": [
+   {
+    "fps": 10,
+    "hecho": "bitrate_fortinet_h264_1080p10",
+    "n": 0
+   },
+   {
+    "fps": 15,
+    "hecho": "bitrate_fortinet_h264_1080p15_alta"
+   },
+   {
+    "fps": 30,
+    "hecho": "bitrate_fortinet_h264_1080p30_alta"
+   }
+  ],
+  "h265_escenas": [
+   "bitrate_axis_escena_ciudad_concurrida",
+   "bitrate_axis_escena_trafico",
+   "bitrate_axis_escena_ciudad_dia",
+   "bitrate_axis_escena_ciudad_noche"
+  ],
+  "k4": {
+   "de": {
+    "hecho": "bitrate_meraki_1080p_8fps_std",
+    "n": 1
+   },
+   "a": {
+    "hecho": "bitrate_meraki_4k_8fps_std",
+    "n": 1
+   }
+  }
+ },
+ "cruce": [
+  "mlperf_v31_agx_orin_retinanet",
+  "mlperf_v31_l4_retinanet_offline",
+  "ds71_flujos_1080p30_t4",
+  "ds71_flujos_1080p30_l4"
+ ],
+ "otros": [
+  "geforce_limite_sesiones_nvenc",
+  "nvdec_sin_limite_de_sesiones"
+ ],
+ "hechos": [
+  {
+   "id": "bitrate_axis_escena_ciudad_concurrida",
+   "dato": "Bitrate por códec, escena «Busy city surveillance» (secuencia de prueba estándar)",
+   "valor": "23.558 / 16.842 / 15.862",
+   "unidad": "Mbit/s",
+   "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
+   "consultado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+  },
+  {
+   "id": "bitrate_axis_escena_ciudad_dia",
+   "dato": "Bitrate por códec, escena «Daytime city surveillance» (AXIS Q1728)",
+   "valor": "16.211 / 13.249 / 13.244",
+   "unidad": "Mbit/s",
+   "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
+   "consultado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+  },
+  {
+   "id": "bitrate_axis_escena_ciudad_noche",
+   "dato": "Bitrate por códec, escena «Nighttime city surveillance» (AXIS Q1728)",
+   "valor": "4.7725 / 3.5333 / 3.3637",
+   "unidad": "Mbit/s",
+   "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
+   "consultado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+  },
+  {
+   "id": "bitrate_axis_escena_trafico",
+   "dato": "Bitrate por códec, escena «Traffic monitoring» (AXIS Q1728 Block Camera)",
+   "valor": "20.525 / 15.773 / 15.660",
+   "unidad": "Mbit/s",
+   "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
+   "consultado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1. Que la Q1728 sea 4K no lo dice esta página."
+  },
+  {
+   "id": "bitrate_fortinet_h264_1080p10",
+   "dato": "Bitrate H.264, 1920x1080 a 10 FPS, calidad alta / baja",
+   "valor": "2.4 / 1.2",
+   "unidad": "Mbps",
+   "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
+   "consultado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K."
+  },
+  {
+   "id": "bitrate_fortinet_h264_1080p15_alta",
+   "dato": "Bitrate H.264, HD 1920x1080 a 15 FPS, calidad alta (de la tabla)",
+   "valor": "3",
+   "unidad": "Mbps",
+   "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
+   "consultado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K. En la misma fila: 1 FPS 1.6, 6 FPS 2, 10 FPS 2.4 y 30 FPS 4 Mbps."
+  },
+  {
+   "id": "bitrate_fortinet_h264_1080p30_alta",
+   "dato": "Bitrate H.264, 1920x1080 a 30 FPS, calidad alta",
+   "valor": "4",
+   "unidad": "Mbps",
+   "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
+   "consultado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K."
+  },
+  {
+   "id": "bitrate_meraki_1080p_8fps_std",
+   "dato": "Bitrate por flujo, 1080p, calidad Standard, 8 FPS",
+   "valor": "950 / 1024",
+   "unidad": "kbps",
+   "fuente": "https://documentation.meraki.com/IoT/MV_-_Smart_Cameras/Design_and_Configure/Initial_Configuration/Video_Retention",
+   "consultado": "2026-12-08",
+   "nota": "Documentación Cisco Meraki MV, «Video retention estimates by camera model», columna «Per Stream Bandwidth Usage (kbps)». La página NO dice el códec. Incluye las mejoras de Smart Codec (firmware MV4.15+), pero no Motion-Based Retention ni Cloud Archive. No hay ninguna fila a 30 FPS: el máximo es 24 FPS (20 FPS en MV52). 950 en MV63, MV13 y serie MV23/53/73X; 1024 en MV12, MV22, MV72 y MV52."
+  },
+  {
+   "id": "bitrate_meraki_4k_8fps_std",
+   "dato": "Bitrate por flujo, 4K (8MP), calidad Standard, 8 FPS",
+   "valor": "4500 / 5000",
+   "unidad": "kbps",
+   "fuente": "https://documentation.meraki.com/IoT/MV_-_Smart_Cameras/Design_and_Configure/Initial_Configuration/Video_Retention",
+   "consultado": "2026-12-08",
+   "nota": "Documentación Cisco Meraki MV, «Video retention estimates by camera model», columna «Per Stream Bandwidth Usage (kbps)». La página NO dice el códec. Incluye las mejoras de Smart Codec (firmware MV4.15+), pero no Motion-Based Retention ni Cloud Archive. No hay ninguna fila a 30 FPS: el máximo es 24 FPS (20 FPS en MV52). 4500 en MV63, MV13 y MV23/53/63/73X; 5000 en MV52."
+  },
+  {
+   "id": "ds71_flujos_1080p30_jetson_agx_orin",
+   "dato": "DeepStream 7.1: flujos 1080p a 30 FPS que sostiene Jetson AGX Orin con el pipeline de referencia (H.265 / H.264)",
+   "valor": "37 / 15",
+   "unidad": "flujos 1080p30",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Pipeline de referencia de la página (DeepStream 7.1, la versión más reciente cuya página Performance trae tabla de flujos): deepstream-app con el archivo source4_1080p_dec_infer-resnet_tracker_sgie_tiled_display_int8.txt (el nombre dice int8; la tabla no escribe la precisión aparte). Detector primario resnet18_trafficcamnet_pruned.onnx (TrafficCamNet, ResNet18), batch size = N, Interval=0, es decir, se infiere cada cuadro. Tracker IOU activado, procesando a 960x544 (la página no da su costo por separado). Además 2 clasificadores secundarios ResNet18 de 224x224 (Secondary_VehicleTypes y Secondary_VehicleMake), batch 32, modo asíncrono. Tiled display, OSD y render desactivados (sink = fakesink). Entrada: los archivos de muestra sample_1080p_h265.mp4 y sample_1080p_h264.mp4 del SDK. Valor = flujos a 30 FPS: H.265 / H.264. Uso de CPU / GPU con H.265: 21.25% / 82.30%; con H.264: 9.49% / 36.42%. JetPack 6.0 GA, nvpmodel -m 0 (máxima potencia) y jetson_clocks. La página no dice si es la de 32 o la de 64 GB. La página no explica por qué H.264 da menos flujos que H.265 en varias plataformas. Los mismos números aparecen en la página de DeepStream 7.0 (https://docs.nvidia.com/metropolis/deepstream/7.0/dev-guide/text/DS_Performance.html), allí con el modelo resnet18_trafficcamnet.etlt."
+  },
+  {
+   "id": "ds71_flujos_1080p30_jetson_orin_nano",
+   "dato": "DeepStream 7.1: flujos 1080p a 30 FPS que sostiene Jetson Orin Nano con el pipeline de referencia (H.265 / H.264)",
+   "valor": "13 / 8",
+   "unidad": "flujos 1080p30",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Pipeline de referencia de la página (DeepStream 7.1, la versión más reciente cuya página Performance trae tabla de flujos): deepstream-app con el archivo source4_1080p_dec_infer-resnet_tracker_sgie_tiled_display_int8.txt (el nombre dice int8; la tabla no escribe la precisión aparte). Detector primario resnet18_trafficcamnet_pruned.onnx (TrafficCamNet, ResNet18), batch size = N, Interval=0, es decir, se infiere cada cuadro. Tracker IOU activado, procesando a 960x544 (la página no da su costo por separado). Además 2 clasificadores secundarios ResNet18 de 224x224 (Secondary_VehicleTypes y Secondary_VehicleMake), batch 32, modo asíncrono. Tiled display, OSD y render desactivados (sink = fakesink). Entrada: los archivos de muestra sample_1080p_h265.mp4 y sample_1080p_h264.mp4 del SDK. Valor = flujos a 30 FPS: H.265 / H.264. Uso de CPU / GPU con H.265: 20.65% / 99%; con H.264: 12.49% / 60.15%. JetPack 6.0 GA, máxima potencia. Es anterior a la Orin Nano «Super»; la página no dice qué variante es. La página no explica por qué H.264 da menos flujos que H.265 en varias plataformas. Los mismos números aparecen en la página de DeepStream 7.0 (https://docs.nvidia.com/metropolis/deepstream/7.0/dev-guide/text/DS_Performance.html), allí con el modelo resnet18_trafficcamnet.etlt."
+  },
+  {
+   "id": "ds71_flujos_1080p30_jetson_orin_nx",
+   "dato": "DeepStream 7.1: flujos 1080p a 30 FPS que sostiene Jetson Orin NX con el pipeline de referencia (H.265 / H.264)",
+   "valor": "16 / 13",
+   "unidad": "flujos 1080p30",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Pipeline de referencia de la página (DeepStream 7.1, la versión más reciente cuya página Performance trae tabla de flujos): deepstream-app con el archivo source4_1080p_dec_infer-resnet_tracker_sgie_tiled_display_int8.txt (el nombre dice int8; la tabla no escribe la precisión aparte). Detector primario resnet18_trafficcamnet_pruned.onnx (TrafficCamNet, ResNet18), batch size = N, Interval=0, es decir, se infiere cada cuadro. Tracker IOU activado, procesando a 960x544 (la página no da su costo por separado). Además 2 clasificadores secundarios ResNet18 de 224x224 (Secondary_VehicleTypes y Secondary_VehicleMake), batch 32, modo asíncrono. Tiled display, OSD y render desactivados (sink = fakesink). Entrada: los archivos de muestra sample_1080p_h265.mp4 y sample_1080p_h264.mp4 del SDK. Valor = flujos a 30 FPS: H.265 / H.264. Uso de CPU / GPU con H.265: 19.26% / 99%; con H.264: 15.22% / 78.52%. JetPack 6.0 GA, máxima potencia. La página no dice si es la de 8 o la de 16 GB. La página no explica por qué H.264 da menos flujos que H.265 en varias plataformas. Los mismos números aparecen en la página de DeepStream 7.0 (https://docs.nvidia.com/metropolis/deepstream/7.0/dev-guide/text/DS_Performance.html), allí con el modelo resnet18_trafficcamnet.etlt."
+  },
+  {
+   "id": "ds71_flujos_1080p30_l4",
+   "dato": "DeepStream 7.1: flujos 1080p a 30 FPS que sostiene L4 con el pipeline de referencia (H.265 / H.264)",
+   "valor": "81 / 68",
+   "unidad": "flujos 1080p30",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Pipeline de referencia de la página (DeepStream 7.1, la versión más reciente cuya página Performance trae tabla de flujos): deepstream-app con el archivo source4_1080p_dec_infer-resnet_tracker_sgie_tiled_display_int8.txt (el nombre dice int8; la tabla no escribe la precisión aparte). Detector primario resnet18_trafficcamnet_pruned.onnx (TrafficCamNet, ResNet18), batch size = N, Interval=0, es decir, se infiere cada cuadro. Tracker IOU activado, procesando a 960x544 (la página no da su costo por separado). Además 2 clasificadores secundarios ResNet18 de 224x224 (Secondary_VehicleTypes y Secondary_VehicleMake), batch 32, modo asíncrono. Tiled display, OSD y render desactivados (sink = fakesink). Entrada: los archivos de muestra sample_1080p_h265.mp4 y sample_1080p_h264.mp4 del SDK. Valor = flujos a 30 FPS: H.265 / H.264. Uso de CPU / GPU con H.265: 46.1% / 100%; con H.264: 8.06% / 75.74%. AMD EPYC 7763, TensorRT 8.6.1.6. La página no explica por qué H.264 da menos flujos que H.265 en varias plataformas. Los mismos números aparecen en la página de DeepStream 7.0 (https://docs.nvidia.com/metropolis/deepstream/7.0/dev-guide/text/DS_Performance.html), allí con el modelo resnet18_trafficcamnet.etlt."
+  },
+  {
+   "id": "ds71_flujos_1080p30_t4",
+   "dato": "DeepStream 7.1: flujos 1080p a 30 FPS que sostiene Tesla T4 con el pipeline de referencia (H.265 / H.264)",
+   "valor": "45 / 31",
+   "unidad": "flujos 1080p30",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Pipeline de referencia de la página (DeepStream 7.1, la versión más reciente cuya página Performance trae tabla de flujos): deepstream-app con el archivo source4_1080p_dec_infer-resnet_tracker_sgie_tiled_display_int8.txt (el nombre dice int8; la tabla no escribe la precisión aparte). Detector primario resnet18_trafficcamnet_pruned.onnx (TrafficCamNet, ResNet18), batch size = N, Interval=0, es decir, se infiere cada cuadro. Tracker IOU activado, procesando a 960x544 (la página no da su costo por separado). Además 2 clasificadores secundarios ResNet18 de 224x224 (Secondary_VehicleTypes y Secondary_VehicleMake), batch 32, modo asíncrono. Tiled display, OSD y render desactivados (sink = fakesink). Entrada: los archivos de muestra sample_1080p_h265.mp4 y sample_1080p_h264.mp4 del SDK. Valor = flujos a 30 FPS: H.265 / H.264. Uso de CPU / GPU con H.265: 51.81% / 100%; con H.264: 2.72% / 61.23%. Dual Xeon E5-2650 v4, driver 535.161.08, CUDA 12.2, TensorRT 8.6.1.6, reloj GPU 1513 MHz. La página no explica por qué H.264 da menos flujos que H.265 en varias plataformas. Los mismos números aparecen en la página de DeepStream 7.0 (https://docs.nvidia.com/metropolis/deepstream/7.0/dev-guide/text/DS_Performance.html), allí con el modelo resnet18_trafficcamnet.etlt."
+  },
+  {
+   "id": "ds71_fps_yolov8_int8_jetson_agx_orin",
+   "dato": "DeepStream 7.1: FPS del pipeline con YOLOv8 (en dGPU YOLOv8s), 640x640, INT8 en jetson agx orin (sin tracker / con NvDCF)",
+   "valor": "750 / 579",
+   "unidad": "FPS (cuadros/s agregados)",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Tabla «TAO Pre-trained models» de DeepStream 7.1: FPS agregados de punta a punta (captura y decodificación, preprocesamiento, batching, inferencia y posproceso; render apagado), medidos con sample_1080p_h265.mp4 (entrada H.265 1080p). No da número de flujos, batch ni interval, y no hay clasificadores secundarios. Para comparar con NvDCF hay que usar la configuración max_perf del tracker. Valor = FPS sin tracker / FPS con NvDCF; la diferencia entre ambos es el costo del tracker. Dividir entre 30 para obtener flujos 1080p30 equivalentes es una deducción nuestra, no algo que diga la página. En Jetson la columna de FPS es de la GPU, salvo en las filas *_dla, que son DLA1/DLA2. La tabla de Jetson dice «YOLOv8»/«YOLOv9» sin indicar la variante (n/s/t)."
+  },
+  {
+   "id": "ds71_fps_yolov8_int8_jetson_orin_nano",
+   "dato": "DeepStream 7.1: FPS del pipeline con YOLOv8 (en dGPU YOLOv8s), 640x640, INT8 en jetson orin nano (sin tracker / con NvDCF)",
+   "valor": "182 / 155",
+   "unidad": "FPS (cuadros/s agregados)",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Tabla «TAO Pre-trained models» de DeepStream 7.1: FPS agregados de punta a punta (captura y decodificación, preprocesamiento, batching, inferencia y posproceso; render apagado), medidos con sample_1080p_h265.mp4 (entrada H.265 1080p). No da número de flujos, batch ni interval, y no hay clasificadores secundarios. Para comparar con NvDCF hay que usar la configuración max_perf del tracker. Valor = FPS sin tracker / FPS con NvDCF; la diferencia entre ambos es el costo del tracker. Dividir entre 30 para obtener flujos 1080p30 equivalentes es una deducción nuestra, no algo que diga la página. En Jetson la columna de FPS es de la GPU, salvo en las filas *_dla, que son DLA1/DLA2. La tabla de Jetson dice «YOLOv8»/«YOLOv9» sin indicar la variante (n/s/t)."
+  },
+  {
+   "id": "ds71_fps_yolov8_int8_jetson_orin_nx",
+   "dato": "DeepStream 7.1: FPS del pipeline con YOLOv8 (en dGPU YOLOv8s), 640x640, INT8 en jetson orin nx (sin tracker / con NvDCF)",
+   "valor": "236 / 211",
+   "unidad": "FPS (cuadros/s agregados)",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Tabla «TAO Pre-trained models» de DeepStream 7.1: FPS agregados de punta a punta (captura y decodificación, preprocesamiento, batching, inferencia y posproceso; render apagado), medidos con sample_1080p_h265.mp4 (entrada H.265 1080p). No da número de flujos, batch ni interval, y no hay clasificadores secundarios. Para comparar con NvDCF hay que usar la configuración max_perf del tracker. Valor = FPS sin tracker / FPS con NvDCF; la diferencia entre ambos es el costo del tracker. Dividir entre 30 para obtener flujos 1080p30 equivalentes es una deducción nuestra, no algo que diga la página. En Jetson la columna de FPS es de la GPU, salvo en las filas *_dla, que son DLA1/DLA2. La tabla de Jetson dice «YOLOv8»/«YOLOv9» sin indicar la variante (n/s/t)."
+  },
+  {
+   "id": "ds71_fps_yolov8_int8_l4",
+   "dato": "DeepStream 7.1: FPS del pipeline con YOLOv8 (en dGPU YOLOv8s), 640x640, INT8 en l4 (sin tracker / con NvDCF)",
+   "valor": "1123 / 984",
+   "unidad": "FPS (cuadros/s agregados)",
+   "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html",
+   "consultado": "2026-12-08",
+   "nota": "Tabla «TAO Pre-trained models» de DeepStream 7.1: FPS agregados de punta a punta (captura y decodificación, preprocesamiento, batching, inferencia y posproceso; render apagado), medidos con sample_1080p_h265.mp4 (entrada H.265 1080p). No da número de flujos, batch ni interval, y no hay clasificadores secundarios. Para comparar con NvDCF hay que usar la configuración max_perf del tracker. Valor = FPS sin tracker / FPS con NvDCF; la diferencia entre ambos es el costo del tracker. Dividir entre 30 para obtener flujos 1080p30 equivalentes es una deducción nuestra, no algo que diga la página. En dGPU el motor de inferencia es TensorRT."
+  },
+  {
+   "id": "geforce_limite_sesiones_nvenc",
+   "dato": "Límite de sesiones simultáneas de NVENC (codificación) en GeForce",
+   "valor": "12",
+   "unidad": "sesiones simultáneas por sistema",
+   "fuente": "https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-application-note/index.html ; https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-08",
+   "nota": "La NVENC Application Note 13.1, sección «NVENC Licensing Policy», dice que en GPUs «non-qualified» (las GeForce, según su propio ejemplo) las sesiones simultáneas de codificación están limitadas a 12 por sistema, sumando todas las tarjetas no calificadas. En las calificadas el límite lo ponen los recursos. En la matriz, la columna «Max # of concurrent sessions» = 12 aparece en la tabla NVENC para GeForce RTX 5090, 5060, 4090, 4060, 3060 y GTX 1060, y en las profesionales o de servidor dice «Unrestricted»."
+  },
+  {
+   "id": "mlperf_v31_agx_orin_retinanet",
+   "dato": "MLPerf Inference v3.1 Edge, Jetson AGX Orin, RetinaNet: latencia single-stream / throughput offline",
+   "valor": "11.67 / 148.71",
+   "unidad": "ms / muestras/s",
+   "fuente": "https://developer.nvidia.com/embedded/jetson-benchmarks",
+   "consultado": "2026-12-08",
+   "nota": "Tabla «Jetson AGX Orin and Jetson Orin NX MLPerf v3.1 Results» de la página Jetson Benchmarks. Multi-stream: 82.92 ms. En la misma tabla Orin MaxQ da 74.71 muestras/s offline a 22.27 W, Orin NX 66.5 y Orin NX MaxQ 47.59 a 15.57 W. Las columnas se asignaron según los encabezados. Cruce: el log oficial https://raw.githubusercontent.com/mlcommons/inference_results_v3.1/main/closed/NVIDIA/results/Orin_TRT/retinanet/Offline/performance/run_1/mlperf_log_summary.txt dice «Samples per second: 148.713» (Jetpack 5.1.1, TensorRT 8.5.2), y el de SingleStream da 11672065 ns de latencia p90."
+  },
+  {
+   "id": "mlperf_v31_l4_retinanet_offline",
+   "dato": "MLPerf Inference v3.1, 1x L4 (TensorRT), RetinaNet, escenario Offline",
+   "valor": "225.923",
+   "unidad": "muestras/s",
+   "fuente": "https://raw.githubusercontent.com/mlcommons/inference_results_v3.1/main/closed/NVIDIA/results/L4x1_TRT/retinanet/Offline/performance/run_1/mlperf_log_summary.txt",
+   "consultado": "2026-12-08",
+   "nota": "Log oficial de NVIDIA en mlcommons/inference_results_v3.1, división closed, «Result is: VALID». Sistema ASROCKRACK 1U1G-MILAN (1x L4), TensorRT 9.0.0, CUDA 12.2. El JSON del sistema lo marca como system_type «datacenter,edge». Es throughput con batch grande, no latencia."
+  },
+  {
+   "id": "nvdec_fps_1080p_ada",
+   "dato": "NVDEC: FPS de decodificación 1080p por motor, arquitectura ada (H.264 / HEVC / AV1)",
+   "valor": "903 / 1641 / 1018",
+   "unidad": "cuadros/s por motor NVDEC",
+   "fuente": "https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvdec-application-note/index.html",
+   "consultado": "2026-12-08",
+   "nota": "NVDEC Application Note, Video Codec SDK 13.1 (la versión más reciente publicada en docs.nvidia.com). Rendimiento indicativo POR MOTOR NVDEC, a 1920x1080 YUV 4:2:0, medido en Windows 11 (y Jetson Linux 38.2 para Thor) a los relojes de video máximos: 1860 MHz Turing, 1665 MHz Ampere, 2160 MHz Ada, 2362 MHz Blackwell y 1691 MHz Thor. Según la página escala casi linealmente con el reloj, y Hopper y GA100 rinden como Turing escalado por reloj. Con varios motores se multiplica por el número de motores, pero solo con varias sesiones simultáneas: una sola sesión no supera lo que da un motor."
+  },
+  {
+   "id": "nvdec_fps_1080p_blackwell",
+   "dato": "NVDEC: FPS de decodificación 1080p por motor, arquitectura blackwell (H.264 / HEVC / AV1)",
+   "valor": "2172 / 1872 / 1119",
+   "unidad": "cuadros/s por motor NVDEC",
+   "fuente": "https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvdec-application-note/index.html",
+   "consultado": "2026-12-08",
+   "nota": "NVDEC Application Note, Video Codec SDK 13.1 (la versión más reciente publicada en docs.nvidia.com). Rendimiento indicativo POR MOTOR NVDEC, a 1920x1080 YUV 4:2:0, medido en Windows 11 (y Jetson Linux 38.2 para Thor) a los relojes de video máximos: 1860 MHz Turing, 1665 MHz Ampere, 2160 MHz Ada, 2362 MHz Blackwell y 1691 MHz Thor. Según la página escala casi linealmente con el reloj, y Hopper y GA100 rinden como Turing escalado por reloj. Con varios motores se multiplica por el número de motores, pero solo con varias sesiones simultáneas: una sola sesión no supera lo que da un motor."
+  },
+  {
+   "id": "nvdec_fps_1080p_jetson_thor",
+   "dato": "NVDEC: FPS de decodificación 1080p por motor, arquitectura jetson_thor (H.264 / HEVC / AV1)",
+   "valor": "1434 / 1293 / 794",
+   "unidad": "cuadros/s por motor NVDEC",
+   "fuente": "https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvdec-application-note/index.html",
+   "consultado": "2026-12-08",
+   "nota": "NVDEC Application Note, Video Codec SDK 13.1 (la versión más reciente publicada en docs.nvidia.com). Rendimiento indicativo POR MOTOR NVDEC, a 1920x1080 YUV 4:2:0, medido en Windows 11 (y Jetson Linux 38.2 para Thor) a los relojes de video máximos: 1860 MHz Turing, 1665 MHz Ampere, 2160 MHz Ada, 2362 MHz Blackwell y 1691 MHz Thor. Según la página escala casi linealmente con el reloj, y Hopper y GA100 rinden como Turing escalado por reloj. Con varios motores se multiplica por el número de motores, pero solo con varias sesiones simultáneas: una sola sesión no supera lo que da un motor."
+  },
+  {
+   "id": "nvdec_fps_1080p_turing",
+   "dato": "NVDEC: FPS de decodificación 1080p por motor, arquitectura turing (H.264 / HEVC)",
+   "valor": "771 / 1316",
+   "unidad": "cuadros/s por motor NVDEC",
+   "fuente": "https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvdec-application-note/index.html",
+   "consultado": "2026-12-08",
+   "nota": "NVDEC Application Note, Video Codec SDK 13.1 (la versión más reciente publicada en docs.nvidia.com). Rendimiento indicativo POR MOTOR NVDEC, a 1920x1080 YUV 4:2:0, medido en Windows 11 (y Jetson Linux 38.2 para Thor) a los relojes de video máximos: 1860 MHz Turing, 1665 MHz Ampere, 2160 MHz Ada, 2362 MHz Blackwell y 1691 MHz Thor. Según la página escala casi linealmente con el reloj, y Hopper y GA100 rinden como Turing escalado por reloj. Con varios motores se multiplica por el número de motores, pero solo con varias sesiones simultáneas: una sola sesión no supera lo que da un motor. Turing no soporta AV1 en esta tabla."
+  },
+  {
+   "id": "nvdec_motores_l4",
+   "dato": "Número de motores NVDEC de NVIDIA L4",
+   "valor": "4",
+   "unidad": "motores NVDEC",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-08",
+   "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding. Valor = número total de motores NVDEC. Ada Lovelace, 5th Gen."
+  },
+  {
+   "id": "nvdec_motores_l40s",
+   "dato": "Número de motores NVDEC de NVIDIA L40S",
+   "valor": "3",
+   "unidad": "motores NVDEC",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-08",
+   "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding. Valor = número total de motores NVDEC. Ada Lovelace, 5th Gen."
+  },
+  {
+   "id": "nvdec_motores_rtx_pro_6000_blackwell_server",
+   "dato": "Número de motores NVDEC de NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "valor": "4",
+   "unidad": "motores NVDEC",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-08",
+   "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding. Valor = número total de motores NVDEC. Blackwell, 6th Gen."
+  },
+  {
+   "id": "nvdec_motores_t4",
+   "dato": "Número de motores NVDEC de Tesla T4",
+   "valor": "2",
+   "unidad": "motores NVDEC",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-08",
+   "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding. Valor = número total de motores NVDEC. Turing, NVDEC 4th Gen."
+  },
+  {
+   "id": "nvdec_sin_limite_de_sesiones",
+   "dato": "¿Hay límite de sesiones para NVDEC (decodificación) en GeForce?",
+   "valor": "no aparece ningún límite",
+   "unidad": "—",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix ; https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvdec-application-note/index.html",
+   "consultado": "2026-12-08",
+   "nota": "La tabla NVDEC - Decoding de la matriz no tiene columna de sesiones simultáneas; esa columna solo existe en la tabla NVENC. La NVDEC Application Note 13.1 dice que una aplicación puede decodificar varios videos a la vez «subject to the hardware performance limit and available memory», sin mencionar ningún tope de licencia. La política de 12 sesiones de la NVENC Application Note se titula y redacta solo para codificación («concurrent encode sessions»). Ninguna de estas páginas dice textualmente «NVDEC no tiene límite en GeForce»: es la conclusión de leer las tres juntas."
+  },
+  {
+   "id": "orin_decode_agx_orin_32gb_y_orin_nx",
+   "dato": "Capacidad de decodificación de Jetson AGX Orin 32GB, Orin NX 16GB y Orin NX 8GB (celda compartida)",
+   "valor": "1x 8K30 / 2x 4K60 / 4x 4K30 / 9x 1080p60 / 18x 1080p30",
+   "unidad": "flujos H.265",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+   "consultado": "2026-12-08",
+   "nota": "Página Jetson Orin de NVIDIA, tabla de especificaciones técnicas. La asignación de columnas se hizo leyendo los colspan del HTML (la columna del Developer Kit y la de AGX Orin 64GB comparten celda; AGX Orin 32GB, Orin NX 16GB y Orin NX 8GB comparten otra; las tres Orin Nano comparten otra). Todo es H.265."
+  },
+  {
+   "id": "orin_decode_agx_orin_64gb",
+   "dato": "Capacidad de decodificación de Jetson AGX Orin 64GB y Developer Kit",
+   "valor": "1x 8K30 / 3x 4K60 / 7x 4K30 / 11x 1080p60 / 22x 1080p30",
+   "unidad": "flujos H.265",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+   "consultado": "2026-12-08",
+   "nota": "Página Jetson Orin de NVIDIA, tabla de especificaciones técnicas. La asignación de columnas se hizo leyendo los colspan del HTML (la columna del Developer Kit y la de AGX Orin 64GB comparten celda; AGX Orin 32GB, Orin NX 16GB y Orin NX 8GB comparten otra; las tres Orin Nano comparten otra). Todo es H.265."
+  },
+  {
+   "id": "orin_decode_orin_nano",
+   "dato": "Capacidad de decodificación de Jetson Orin Nano Super Developer Kit, Orin Nano 8GB y Orin Nano 4GB (celda compartida)",
+   "valor": "1x 4K60 / 2x 4K30 / 5x 1080p60 / 11x 1080p30",
+   "unidad": "flujos H.265",
+   "fuente": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+   "consultado": "2026-12-08",
+   "nota": "Página Jetson Orin de NVIDIA, tabla de especificaciones técnicas. La asignación de columnas se hizo leyendo los colspan del HTML (la columna del Developer Kit y la de AGX Orin 64GB comparten celda; AGX Orin 32GB, Orin NX 16GB y Orin NX 8GB comparten otra; las tres Orin Nano comparten otra). Todo es H.265. En la fila de codificación, las Orin Nano dicen «1080p30 supported by 1-2 CPU cores»: no tienen NVENC."
+  },
+  {
+   "id": "sahi_overlap_default",
+   "dato": "SAHI get_sliced_prediction: valores por omisión de overlap_height_ratio / overlap_width_ratio",
+   "valor": "0.2 / 0.2",
+   "unidad": "fracción del tamaño de la tesela",
+   "fuente": "https://raw.githubusercontent.com/obss/sahi/0.14.2/sahi/predict.py",
+   "consultado": "2026-12-08",
+   "nota": "Firma de get_sliced_prediction en sahi/predict.py, tag 0.14.2 (última release, 2026-12-04); la rama main tiene los mismos valores. Según el docstring, un overlap de 0.2 con ventana de 512 da 102 px. Otros valores por omisión: slice_height y slice_width None (auto_slice_resolution=True), postprocess_type «GREEDYNMM», postprocess_match_metric «IOS», postprocess_match_threshold 0.5 y batch_size 1."
+  },
+  {
+   "id": "sahi_perform_standard_pred_default",
+   "dato": "SAHI get_sliced_prediction: perform_standard_pred por omisión (¿agrega la predicción del cuadro completo?)",
+   "valor": "True",
+   "unidad": "—",
+   "fuente": "https://raw.githubusercontent.com/obss/sahi/0.14.2/sahi/predict.py",
+   "consultado": "2026-12-08",
+   "nota": "El docstring dice: «Perform a standard prediction on top of sliced predictions to increase large object detection accuracy. Default: True.» En el código, la predicción del cuadro completo solo se ejecuta si «num_slices > 1 and perform_standard_pred»; o sea, con una sola tesela no se agrega. En la CLI se desactiva con no_standard_prediction."
+  },
+  {
+   "id": "yolo26_t4_tensorrt_ms",
+   "dato": "YOLO26 detección (COCO) a 640: columna «Speed T4 TensorRT10 (ms)» para n / s / m / l / x",
+   "valor": "1.7 / 2.5 / 4.7 / 6.2 / 11.8",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/models/yolo26/",
+   "consultado": "2026-12-08",
+   "nota": "La columna se titula «Speed T4 TensorRT10 (ms)» y cada valor lleva ± (p. ej. 1.5 ± 0.0). La nota de la página de tareas (https://docs.ultralytics.com/tasks/detect/) dice: «Speed averaged over COCO val images with ONNX on CPU and TensorRT10 on an NVIDIA T4 GPU». Ninguna de las dos páginas dice el batch (no se puede afirmar que sea batch 1) ni la precisión (FP16 o FP32). Las mediciones de velocidad usan la cabeza NMS-free (nms=False). La columna «Speed CPU ONNX (ms)» da 38.9 / 87.2 / 220.0 / 286.2 / 525.8 ms. Aquí se usa como latencia de una imagen sola (lo conservador): la página no dice el lote."
+  },
+  {
+   "id": "yolo26l_tensorrt_jetson_agx_orin_devkit_64gb",
+   "dato": "YOLO26l en Jetson AGX Orin Developer Kit (64GB): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "15.9 / 7.93 / 5.97",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.32. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26l_tensorrt_jetson_agx_thor_devkit",
+   "dato": "YOLO26l en Jetson AGX Thor Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "6.74 / 3.34 / 3.24",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.7. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26l_tensorrt_jetson_orin_nano_super_devkit",
+   "dato": "YOLO26l en Jetson Orin Nano Super Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "35.88 / 17.42 / 11.83",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26l_tensorrt_jetson_orin_nx_16gb",
+   "dato": "YOLO26l en Jetson Orin NX 16GB (Seeed reComputer J4012): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "31.64 / 14.77 / 10.49",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26m_tensorrt_jetson_agx_orin_devkit_64gb",
+   "dato": "YOLO26m en Jetson AGX Orin Developer Kit (64GB): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "12.6 / 6.24 / 4.72",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.32. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26m_tensorrt_jetson_agx_thor_devkit",
+   "dato": "YOLO26m en Jetson AGX Thor Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "5.56 / 2.58 / 2.49",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.7. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26m_tensorrt_jetson_orin_nano_super_devkit",
+   "dato": "YOLO26m en Jetson Orin Nano Super Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "28.19 / 13.59 / 9.3",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26m_tensorrt_jetson_orin_nx_16gb",
+   "dato": "YOLO26m en Jetson Orin NX 16GB (Seeed reComputer J4012): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "24.69 / 11.66 / 8.22",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26n_tensorrt_jetson_agx_orin_devkit_64gb",
+   "dato": "YOLO26n en Jetson AGX Orin Developer Kit (64GB): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "4.18 / 2.62 / 2.3",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.32. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26n_tensorrt_jetson_agx_thor_devkit",
+   "dato": "YOLO26n en Jetson AGX Thor Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "1.9 / 1.39 / 1.52",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.7. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26n_tensorrt_jetson_orin_nano_super_devkit",
+   "dato": "YOLO26n en Jetson Orin Nano Super Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "7.53 / 4.57 / 3.8",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26n_tensorrt_jetson_orin_nx_16gb",
+   "dato": "YOLO26n en Jetson Orin NX 16GB (Seeed reComputer J4012): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "7.01 / 4.13 / 3.49",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26s_tensorrt_jetson_agx_orin_devkit_64gb",
+   "dato": "YOLO26s en Jetson AGX Orin Developer Kit (64GB): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "6.82 / 3.76 / 2.98",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.32. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26s_tensorrt_jetson_agx_thor_devkit",
+   "dato": "YOLO26s en Jetson AGX Thor Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "2.95 / 1.77 / 1.75",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.7. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26s_tensorrt_jetson_orin_nano_super_devkit",
+   "dato": "YOLO26s en Jetson Orin Nano Super Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "13.6 / 7.17 / 5.25",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26s_tensorrt_jetson_orin_nx_16gb",
+   "dato": "YOLO26s en Jetson Orin NX 16GB (Seeed reComputer J4012): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "12.62 / 6.41 / 4.78",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb",
+   "dato": "YOLO26x en Jetson AGX Orin Developer Kit (64GB): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "28.43 / 13.5 / 9.33",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.32. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26x_tensorrt_jetson_agx_thor_devkit",
+   "dato": "YOLO26x en Jetson AGX Thor Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "12.29 / 5.16 / 4.72",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.7. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26x_tensorrt_jetson_orin_nano_super_devkit",
+   "dato": "YOLO26x en Jetson Orin Nano Super Developer Kit: tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "67.17 / 32.6 / 19.99",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  },
+  {
+   "id": "yolo26x_tensorrt_jetson_orin_nx_16gb",
+   "dato": "YOLO26x en Jetson Orin NX 16GB (Seeed reComputer J4012): tiempo de inferencia con TensorRT (FP32 / FP16 / INT8)",
+   "valor": "57.18 / 26.76 / 17.32",
+   "unidad": "ms por imagen",
+   "fuente": "https://docs.ultralytics.com/guides/nvidia-jetson/",
+   "consultado": "2026-12-08",
+   "nota": "Guía de Ultralytics para NVIDIA Jetson. Hoy la guía publica YOLO26, no YOLO11. Tabla «Detailed Comparison Tables»: «Inference time (ms/im)», y la nota «Inference time does not include pre/post-processing». Datos COCO128 (código de reproducción: model.benchmark(data='coco128.yaml', imgsz=640)), entrada 640. Las tablas principales no dicen el batch. Además, el párrafo introductorio dice «at FP32 precision», aunque las tablas traen filas FP16 e INT8. Valor = TensorRT FP32 / FP16 / INT8. Medido con Ultralytics 8.4.33. Revisado a mano el 2026-12-08 contra docs/en/guides/nvidia-jetson.md del repositorio de Ultralytics (la primera lectura había cruzado las filas de YOLO26m y YOLO26l). Las tablas salen de model.benchmark(), que valida con batch=1 (ultralytics/utils/benchmarks.py, rama main): son a batch 1."
+  }
+ ]
+}

@@ -281,3 +281,97 @@ Hecho el 2026-12-08: la página `/calculadora/` (y `/en/calculadora/`, «What Se
 - **Visión, VLM y audio**: «próximamente» (fases 3 a 5).
 - **Sin cuentas de los escalones que no se eligieron.** Solo se ve su porqué en la escalera; la memoria trae las cuentas del elegido.
 - **Antes encontrado:** a 375 px el nombre del sitio en el encabezado («Arma tu servidor») se corta en todas las páginas, no solo en esta. No se tocó.
+
+## Fase 3: lo que quedó
+
+Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en cámaras**, con su motor, sus datos revisados en la web y su ruta en la página (sin botón de simulador: el de visión es la fase 4).
+
+**Qué hay**
+
+- **Tensor parallel en el 4U** (commit f73a14e):
+  - `escCuatroU` ya no prueba solo réplicas. Con `cuatro_u.tp = [2, 4]`, prueba también una copia partida en 2 o 4 tarjetas, con la etiqueta «4×l40s TP2».
+  - Los all-reduce por PCIe salen de la calculadora «Lo que se pasan las GPUs en tensor parallel» (`varias-gpus-comunicacion`, la misma de `motor/paralelo.mjs` y de la torre). El enlace se lee de `interconexion` en `gpus.json` («Gen4 x16» → 31.5 GB/s). El α de 10 µs es supuesto.
+  - El prefill queda en `t_pre ÷ n + t_com`. La velocidad paga los all-reduce de cada token, y `b_lat` se recalcula con el paso más largo.
+  - El ancho y las capas de cada modelo son hechos nuevos `tp_*`, con su config.json.
+  - **Código con sus típicos** ya no salta a la escala: sale «4×l40s TP2». El prefill es 1.97 s = 3.27 ÷ 2 + 0.334 s de all-reduce, con un TTFT p95 de 1.97 s contra 2 s. El margen es chico, así que sale «si creces».
+  - Un prompt de 40,000 tokens sigue sacando el aviso «un prompt pasa la meta», ahora con «ni partido en {n} × {gpu}».
+- **Los datos de visión** (`content/calculadora/vision.json`, 56 hechos con fuente, fecha de consulta y nota):
+  - **NVDEC:** los cuadros 1080p por segundo de un motor, por arquitectura (Turing, Ada, Blackwell, Thor), de la nota de aplicación del Video Codec SDK 13.1, más los motores de cada GPU. El límite de sesiones de las GeForce es de NVENC (12), no de NVDEC. Queda como hecho y se dice en la cuenta.
+  - **DeepStream 7.1:** YOLOv8s INT8 en la L4 (1,123 cuadros/s sin tracker, 984 con NvDCF), y los flujos 1080p30 de cada equipo. DeepStream 8 ya no publica la tabla de flujos.
+  - **Ultralytics YOLO26:** los ms con TensorRT en la T4 (n a x) y en cuatro Jetson (Orin Nano Super, Orin NX 16 GB, AGX Orin 64 GB y AGX Thor). `benchmarks.py` corre `val(batch=1)`, así que es batch 1.
+  - **Bitrate:** H.264 1080p de la guía de FortiRecorder (a 10, 15 y 30 cuadros/s). Ningún fabricante publica H.265 ni 4K con sus cuadros por segundo, así que salen como proporciones:
+    - la peor escena de Axis da H.265 ÷ H.264 = 0.817;
+    - Meraki a 8 cuadros/s da 4K ÷ 1080p = 4.88.
+  - **SAHI:** las teselas de 640 con traslape de 0.2, más el cuadro completo.
+  - **MLPerf** (RetinaNet en la L4 y la AGX Orin) queda solo como cruce.
+- **El motor de visión** (`motor/vision.mjs`, que llama `motor/dimensionar.mjs`):
+  - **La carga:**
+    - se reescala a 640 (la cámara no llega al modelo);
+    - se decodifican **todos** los cuadros de la cámara, en cuadros 1080p (uno 4K pesa 4);
+    - las inferencias son cámaras × cuadros analizados × teselas;
+    - la red es cámaras × bitrate;
+    - el disco es red × 86,400 × días ÷ 8 ÷ 10⁶.
+  - **El equipo:** NVDEC = n × motores × lo de un motor. La inferencia sale de DeepStream donde NVIDIA dice el modelo (la L4, escalada a tu tamaño con los ms de la T4); si no, del **piso** de batch 1 (1000 ÷ ms). El tracker es la proporción de las dos columnas de DeepStream.
+  - **La latencia:** decodificar + esperar el lote (un intervalo de cuadro) + inferir el lote.
+  - **La escalera:**
+    - la Jetson solo entra en el borde (de la más barata a la más cara);
+    - el 4U lleva de 1 a 4 T4 o L4, con N+1 por capacidad;
+    - la L40S y la RTX PRO salen «sin medición» (no hay YOLO publicado en ellas);
+    - tu compu, la Mac y la workstation salen «sin medición de visión»;
+    - la escala y los racks se descartan: en visión se reparte en varios 4U.
+  - **La regla de selección es la misma:** decodificar, inferir y la latencia son metas de tiempo («al límite» a menos del margen), y abajo del 20 % de margen sale «si creces».
+- **Las preguntas de visión** (`calculadora.json`), todas «supuesto» con su porqué: cámaras 16, 1080p, H.264, 30 cuadros de la cámara, 5 analizados, detectar, YOLO26s, 10 objetos, sin re-ID ni teselas, 500 ms, grabar 30 días, 1,000 Mbps de red. Las comunes del LLM (modelo, TTFT, velocidad…) llevan `no_en: ["vision"]` y la página las esconde.
+- **La página:**
+  - La tarea visión ya no es «próximamente» (quedan VLM y audio).
+  - En vez de botones de simulador, una línea dice por qué no hay botón, y el aviso dice que afinar el detector cabe en una GPU de juego o se renta por horas.
+  - Las cuentas de visión van en tres grupos: carga, equipo y «la red y la grabación».
+  - Los costos son solo renta y propio (visión no se paga por token).
+  - El piloto mide los cuadros sin perder, la latencia por cuadro y el mAP con tus fotos.
+  - Si nada cabe, la página dice que se reparte en varios servidores.
+- **El inglés:** todo en `en.json`, con las etiquetas de los 56 hechos.
+- **Pruebas:**
+  - `prueba.mjs` pasó de 361 a 373 bien. Las nuevas fijan:
+    - las tablas contra lo publicado;
+    - la Jetson más barata en el borde, con capacidad = 1000 ÷ ms;
+    - la T4 y la L4 en el servidor;
+    - la L40S y la RTX PRO «sin medición»;
+    - la latencia, la red y el disco;
+    - YOLO26m con tracker en la L4 (1,123 × 2.5 ÷ 4.7 × 984 ÷ 1,123);
+    - las teselas (9 en 1080p, 33 en 4K);
+    - 4K en H.265 con «los datos pueden salir»;
+    - el caso que no cabe;
+    - la vista en es y en (22 escenarios), sin botón de simulador.
+  - `check.mjs --solo calc`, en vivo: elegir visión esconde las comunes del LLM, trae sus cuentas, va a la URL y no pinta botones de simulador. El service worker guarda `motor/vision.mjs`.
+  - **`npm run check` completo** (2026-12-08): build limpio, 373 bien en `prueba.mjs`. En `check.mjs` falló 1, «Ármala» de la Jetson a 375 («sin escena», una escena 3D que esta fase no toca). Corrida sola (`--solo jetson`), pasó, y `--solo calc` también. Es de carga, como en la fase 2.
+  - El build también pidió la fuente de `tp_qwen9` y `tp_qwen27`: se agregó su config.json en Hugging Face, revisado el 2026-12-08 (4,096 / 32 y 5,120 / 64). Además se quitaron los «16 GB» escritos a mano en las etiquetas, y los enlaces de glosario `re-id` y `sahi` (no están en el glosario de IA Privada).
+
+**Decisiones**
+
+1. **La capacidad de inferencia sale de DeepStream solo donde NVIDIA dice el modelo** (la L4: YOLOv8s INT8). En las Jetson, DeepStream dice «YOLOv8» sin tamaño: sirve de cruce, y decide el piso de batch 1 de Ultralytics. Es del lado seguro, porque con lotes rinde más.
+2. **La T4 no está en la tabla de DeepStream 7.1:** usa el piso. La página de Ultralytics no dice el batch de la tabla de la T4; se toma como latencia de una imagen.
+3. **Escalar YOLOv8s a otro tamaño de YOLO26** usa la proporción de sus ms en la T4. Es una estimación, y la cuenta lo dice («tu modelo» va al piloto).
+4. **NVDEC a reloj máximo** es optimista: la cuenta lo dice. Thor no publica cuántos motores tiene, así que se cuenta uno (un piso). Las Jetson sin H.264 publicado toman los flujos de DeepStream × 30 (otro piso).
+5. **Segmentar usa las cuentas de detección** y lo avisa («sale optimista»). Clasificar y 720p se quitaron: no había medición.
+6. **Visión no sigue «¿los datos pueden salir?»** hacia una API: no hay precio por token que comparar. Sale el aviso de la subida que pide mandar las cámaras a la nube.
+7. **El servidor de visión usa el chasis del 4U** con sus precios. Uno 1U/2U con dos T4 sería más barato, pero no tiene ficha en la app.
+
+**Revisado a mano**
+
+- **8 cámaras en el borde** (`?lugar=borde&camaras=8`): sale la Jetson Orin Nano Super (US$399).
+  - Decodifica justo 240 de 240 cuadros (los flujos de DeepStream, un piso), con margen 0 %, así que «si creces» propone la Orin NX.
+  - Infiere 139/s a batch 1 contra 40.
+  - La latencia es 262 ms contra 500 (4 de decodificar, 200 de esperar el lote y 57 de inferir).
+  - La red pide 32 Mbps, y la grabación 10.4 TB en 30 días.
+- **40 cámaras en un servidor** (`?camaras=40`): sale el 4U con 1 T4.
+  - Decodifica 1,542 contra 1,200 e infiere 400/s (piso) contra 200, con margen 22 %.
+  - La latencia es 301 ms.
+  - La red pide 160 Mbps, y la grabación 51.8 TB.
+  - La banda trae la L4, que con DeepStream infiere 1,123/s.
+  - La renta es US$1,256 al mes contra US$2,214 del propio, y el piloto cuesta US$14.
+
+**Lo que no se hizo**
+
+- **La medición de la L40S y la RTX PRO en YOLO:** nadie la publica con método. Si NVIDIA o Ultralytics la sacan, entra como hecho y deja de decir «sin medición».
+- **El re-ID:** no tiene medición. Va al piloto con un aviso.
+- **Varios servidores de visión** (más de 4 GPUs): la página dice que se reparte, pero no cuenta cuántos 4U.
+- **VLM y audio** siguen «próximamente».

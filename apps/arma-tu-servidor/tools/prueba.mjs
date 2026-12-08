@@ -853,17 +853,51 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
   const doc = DM.dimensionar(T, { tarea: 'documentos' });
   ok(doc.respuestas.modelo === T.sobre.documentos.modelo.tipico && doc.respuestas.ttft_meta === T.sobre.documentos.ttft_meta.tipico && doc.elegido && DM.dimensionar(T, { tarea: 'chat' }).respuestas.ttft_meta === T.comunes.find((q) => q.id === 'ttft_meta').tipico,
     `resumir documentos toma el modelo y la meta de la clínica (${doc.respuestas.ttft_meta} s): sale ${doc.elegido}, ${doc.mejor?.etiqueta}; el chat sigue con los del despacho`);
+  // fase 3: visión en cámaras. Las capacidades salen de las tablas medidas (vision.json, cada número con su fuente):
+  // NVDEC = motores × lo de un motor de su arquitectura; la inferencia, DeepStream (YOLOv8s INT8) donde NVIDIA dice el
+  // modelo, escalado con los ms de la T4, o el piso de Ultralytics a batch 1; lo que no tiene medición, «sin medición»
+  const VT = T.vision, VM = await import('../motor/vision.mjs');
+  const veq = (x, eq, n) => x.escalones['4u'].configs.find((c) => c.vision.eq === eq && c.gpus === n);
+  ok(VT.equipos.l4.ds.fps === 1123 && VT.equipos.l4.ds.fps_nvdcf === 984 && VT.equipos.l4.ds.tamano === 's' && VT.t4_ms.s === 2.5 && VT.equipos.t4.nvdec.fps.h264 === 2 * 771 && VT.equipos.l4.nvdec.fps.h264 === 4 * 903 && VT.equipos.nano.piso.ms.s === 7.17,
+    'las tablas de visión dicen lo publicado: DeepStream 7.1 en la L4 (YOLOv8s INT8: 1,123 / 984 con NvDCF), YOLO26s 2.5 ms en la T4, NVDEC 771 (Turing) y 903 (Ada) por motor, YOLO26s 7.17 ms en la Orin Nano Super');
+  const vb = DM.dimensionar(T, { tarea: 'vision', lugar: 'borde', camaras: 8 });
+  const vbj = vb.escalones.jetson.configs, vbm = vb.mejor;
+  ok(vb.elegido === 'jetson' && vb.principal === 'jetson' && vbm === vbj.find((c) => c.estado === 'pasa') && vbj.every((c, i) => !i || c.precio >= vbj[i - 1].precio) && cerca(vbm.vision.cap, 1000 / VT.equipos[vbm.vision.eq].piso.ms.s, 1e-9) && cerca(vbm.vision.dec_cap, VT.equipos[vbm.vision.eq].nvdec.fps.h264, 1e-9),
+    `8 cámaras en el borde: la Jetson más barata que pasa (${vbm?.etiqueta}, US$${f(vbm?.precio, 0)}): decodifica ${f(vbm?.vision.dec_cap, 0)} cuadros/s contra ${f(vb.carga.decod, 0)}, infiere ${f(vbm?.vision.cap, 0)}/s a batch 1 (1000 ÷ ${VT.equipos[vbm?.vision.eq]?.piso.ms.s} ms) contra ${f(vb.carga.inf, 0)}`);
+  ok(vb.margen < T.margen && vb.si_creces && vb.piloto.medir.includes('fps_sin_perder') && vb.avisos.includes('afinar_detector') && vb.cuentas.some((c) => c.id === 'v_piso') && vb.cuentas.every((c) => Number.isFinite(c.valor) && c.sustituida.includes('=')),
+    `la Orin Nano decodifica justo los 240 cuadros (margen ${f(vb.margen * 100, 0)} %): «si creces» propone ${vb.si_creces?.config?.etiqueta}; el piloto mide los cuadros sin perder; afinar el detector va aparte`);
+  const vs = DM.dimensionar(T, { tarea: 'vision', camaras: 40 }), l4 = veq(vs, 'l4', 1), t4 = veq(vs, 't4', 1);
+  const sm = vs.mejor.vision;
+  ok(vs.elegido === '4u' && vs.escalones.jetson.descartado === 'solo_borde' && vs.mejor.estado === 'pasa' && cerca(t4.vision.cap, 1000 / 2.5, 1e-9) && cerca(l4.vision.cap, 1123, 1e-9) && cerca(l4.vision.dec_cap, 3612, 1e-9),
+    `40 cámaras en un servidor: ${vs.mejor.etiqueta}; la T4 infiere ${f(t4.vision.cap, 0)}/s (piso), la L4 ${f(l4.vision.cap, 0)}/s (DeepStream) contra ${f(vs.carga.inf, 0)}; la L4 decodifica 4 × 903 = ${f(l4.vision.dec_cap, 0)} contra ${f(vs.carga.decod, 0)}`);
+  ok(['l40s', 'rtx-pro-6000-blackwell-server'].every((id) => vs.escalones['4u'].configs.some((c) => c.vision.eq === id && c.fallas.some((x) => x.porque === 'sin_inferencia'))) && ['compu', 'unificada', 'workstation'].every((e) => vs.escalones[e].descartado === 'sin_medicion_vision') && vs.escalones.escala.descartado === 'vision_escala',
+    'la L40S y la RTX PRO no tienen medición de YOLO publicada: salen «sin medición», no con un número inventado; tu compu, la Mac y la workstation tampoco');
+  ok(cerca(sm.lat, sm.t_dec + sm.t_lote + sm.t_inf, 1e-9) && cerca(sm.t_lote, 1000 / 5, 1e-9) && cerca(sm.t_inf, (40 * 1) / (sm.cap / 1) * 1000, 1e-9) && cerca(vs.carga.red, 40 * 4, 1e-9) && cerca(vs.carga.disco_tb, (160 * 86400 * 30) / 8 / 1e6, 1e-9),
+    `la latencia = decodificar + esperar el lote + inferir = ${f(sm.t_dec, 2)} + ${f(sm.t_lote, 0)} + ${f(sm.t_inf, 0)} = ${f(sm.lat, 0)} ms; la red 40 × 4 = ${f(vs.carga.red, 0)} Mbps y la grabación ${f(vs.carga.disco_tb, 1)} TB en 30 días`);
+  const vm = DM.dimensionar(T, { tarea: 'vision', camaras: 40, modelo_v: 'm', tarea_v: 'seguir' }), l4m = veq(vm, 'l4', 1);
+  ok(cerca(l4m.vision.cap, 1123 * (VT.t4_ms.s / VT.t4_ms.m) * (984 / 1123), 1e-9) && veq(vm, 't4', 1).sin_medicion.includes('tracker') && l4m.sin_medicion.includes('tu_modelo'),
+    `YOLO26m con tracker en la L4: 1,123 × ${VT.t4_ms.s} ÷ ${VT.t4_ms.m} ms × 984 ÷ 1,123 = ${f(l4m.vision.cap, 0)}/s; en la T4 el tracker no tiene medición y va al piloto`);
+  ok(VM.teselas(1920, 1080, 640, 0.2, true).n === 9 && VM.teselas(3840, 2160, 640, 0.2, true).n === 33 && VM.teselas(640, 640, 640, 0.2, true).n === 1 && VT.sahi.traslape === 0.2,
+    'las teselas de SAHI (640 con traslape de 0.2, más el cuadro completo): 9 en 1080p y 33 en 4K');
+  const v4 = DM.dimensionar(T, { tarea: 'vision', camaras: 40, resolucion: '4k', codec: 'h265', salir: 'si' });
+  ok(cerca(v4.carga.decod, 40 * 30 * 4, 1e-9) && cerca(v4.carga.bitrate, 4 * VT.bitrate.k265 * VT.bitrate.k4, 1e-9) && v4.avisos.includes('camara_4k') && v4.avisos.includes('vision_nube') && v4.principal !== 'api' && v4.costo.api === null,
+    `40 cámaras 4K en H.265: decodificar pesa 4 cuadros 1080p cada uno (${f(v4.carga.decod, 0)}/s), el bitrate × ${f(VT.bitrate.k265, 2)} (H.265) × ${f(VT.bitrate.k4, 2)} (4K) = ${f(v4.carga.bitrate, 1)} Mbps; aunque los datos puedan salir, no hay precio por token que inventar`);
+  const vx = DM.dimensionar(T, { tarea: 'vision', camaras: 40, resolucion: '4k', tiling: true, caida: 'n1' });
+  ok(!vx.mejor || vx.mejor.estado !== 'pasa', `40 cámaras 4K con teselas y N+1: ni con 4 GPUs (${vx.carga.inf} inferencias/s); la página lo dice en vez de inventar`);
   const { vista } = await import('../site/calculadora-vista.js');
   for (const lang of ['es', 'en']) {
     const tx = { ...json('content', 'textos', `${lang}.json`).calculadora, sims: {} };
     const malas = [];
-    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, codigo_largo: largo, documentos: doc })) {
+    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, codigo_largo: largo, documentos: doc, vision_borde: vb, vision_servidor: vs, vision_seguir: vm, vision_4k: v4, vision_no_cabe: vx })) {
       try {
         const v = vista(x, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' });
         if (/undefined|NaN|\{[a-z_]+\}/.test(v.html.replace(/<[^>]+>/g, ' ')) || !v.titulo) malas.push(`${nom}: ${(v.html.replace(/<[^>]+>/g, ' ').match(/.{0,40}(undefined|NaN|\{[a-z_]+\}).{0,40}/) || [''])[0]}`);
       } catch (e) { malas.push(`${nom}: ${e.message}`); }
     }
-    ok(!malas.length, `la vista (${lang}) pinta los 17 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+    const vhtml = vista(vs, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' }).html;
+    ok(!/class="btn[^"]*" href="[^"]*\/simuladores\//.test(vhtml) && vhtml.includes(tx.r.vision_sin_sim) && !vhtml.includes('próximamente'),
+      `visión (${lang}): sin botón de simulador (llega en la fase 4), con la línea de por qué y la de afinar el detector`);
+    ok(!malas.length, `la vista (${lang}) pinta los 22 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
   }
 }
 

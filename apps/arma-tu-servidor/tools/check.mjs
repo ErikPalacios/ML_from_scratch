@@ -1403,6 +1403,11 @@ const CALC_JS = `(async () => {
   const tt = q('[name="ttft_meta"]'), md = q('[name="modelo"]');
   if (tt.value !== tt.dataset.tipico || md.value !== 'qwen27' || tt.closest('.cq').querySelector('.cq__t[data-tip="documentos"]').hidden) errs.push('los típicos de documentos no son los de la clínica: ' + tt.value + ' ' + md.value);
   if (!/tarea=documentos/.test(location.search) || /ttft_meta|modelo/.test(location.search)) errs.push('la URL de documentos: ' + location.search);
+  // visión (fase 3): ya no es «próximamente»; esconde las preguntas del LLM, trae sus cuentas y no tiene botón de simulador
+  q('input[name="tarea"][value="vision"]').click();
+  if (!(await listo())) errs.push('visión no terminó');
+  const vis = { titulo: tit(), dec: !!q('[data-cuenta="v_decod"]'), lat: !!q('[data-cuenta="v_latencia"]'), ttftOculta: q('[name="ttft_meta"]').closest('.cq').hidden, camaras: !!q('.cq-tarea[data-tarea="vision"] [name="camaras"]'), botones: document.querySelectorAll('#calc-res a.btn[href*="/simuladores/"]').length };
+  if (!vis.dec || !vis.lat || !vis.ttftOculta || !vis.camaras || vis.botones || !/tarea=vision/.test(location.search) || !/\\S/.test(vis.titulo)) errs.push('visión: ' + JSON.stringify(vis) + ' ' + location.search);
   // restaurar vuelve al chat del despacho
   q('[data-calc="restaurar"]').click();
   if (!(await listo())) errs.push('restaurar no terminó');
@@ -1413,7 +1418,7 @@ const CALC_JS = `(async () => {
   const antesT = document.title;
   q('[data-calc="imprimir"]').click();
   if (!new RegExp(en ? '^Calculation report' : '^Memoria de cálculo').test(titDoc) || document.title !== antesT) errs.push('el título al imprimir: ' + titDoc);
-  return JSON.stringify({ ok: errs.length === 0, errs, antes, grande, titDoc });
+  return JSON.stringify({ ok: errs.length === 0, errs, antes, grande, titDoc, vis });
 })()`;
 
 function run(args, js) {
@@ -1631,8 +1636,8 @@ if (quiero('calc')) {
   for (const pre of ['', '/en']) {
     const html = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'index.html'), 'utf8');
     const sinDatos = html.replace(/<script[\s\S]*?<\/script>/g, '');
-    const ok = /class="res__t"/.test(sinDatos) && (sinDatos.match(/<article class="cuenta"/g) || []).length >= 15 && /tabla--resp/.test(sinDatos) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && (sinDatos.match(/is-pronto/g) || []).length === 3 && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html);
-    console.log(`${marca(ok)} ${`${pre}${CALC}`.padEnd(28)} sin JS      el resultado de los típicos, sus cuentas y la memoria en el HTML, visión/VLM/audio como «próximamente», sin marcadores ni __BUILD__`);
+    const ok = /class="res__t"/.test(sinDatos) && (sinDatos.match(/<article class="cuenta"/g) || []).length >= 15 && /tabla--resp/.test(sinDatos) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && (sinDatos.match(/is-pronto/g) || []).length === 2 && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html);
+    console.log(`${marca(ok)} ${`${pre}${CALC}`.padEnd(28)} sin JS      el resultado de los típicos, sus cuentas y la memoria en el HTML, VLM y audio como «próximamente» (visión ya calcula), sin marcadores ni __BUILD__`);
   }
   const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
   console.log(`${marca(/class="portada__calc" href="\/calculadora\/"/.test(portada))} /                            sin JS      la portada enlaza la calculadora`);
@@ -1646,7 +1651,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/tanda.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/vision.mjs', '/motor/tanda.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 // ================================================================ el inglés (fase 8B): /en/…

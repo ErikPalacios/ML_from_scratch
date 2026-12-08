@@ -8547,6 +8547,82 @@
         "a": "Preguntas al chat de código, no el autocompletado (eso es otro régimen).",
         "u": "por hora",
         "s": "Uso de chat de código."
+      },
+      "camaras": {
+        "l": "Cámaras",
+        "a": "Las que se van a analizar, no todas las que hay.",
+        "u": "cámaras",
+        "s": "Una planta o un almacén mediano."
+      },
+      "resolucion": {
+        "l": "Resolución de las cámaras",
+        "a": "Pesa en el decodificador, en la red y en el disco, no en el modelo: el cuadro se reescala a 640 × 640 antes de entrar.",
+        "s": "La de las tablas de DeepStream."
+      },
+      "codec": {
+        "l": "Códec de las cámaras",
+        "a": "Cómo comprime la cámara el video. H.265 pesa cerca de la mitad en la red y en el disco, y casi lo mismo para el decodificador.",
+        "s": "El que acepta todo."
+      },
+      "fps_cam": {
+        "l": "Cuadros que manda la cámara",
+        "a": "Hay que decodificarlos todos, aunque se analicen menos: el video guarda las diferencias entre un cuadro y el anterior.",
+        "u": "cuadros/s",
+        "s": "Lo que manda una cámara IP por omisión."
+      },
+      "fps": {
+        "l": "Cuadros que se analizan",
+        "a": "Para contar o detectar casi nunca hacen falta los 30: con 5 por segundo nada se escapa de una banda transportadora lenta. Para seguir algo rápido, más.",
+        "u": "cuadros/s",
+        "s": "Casi nunca hacen falta los 30."
+      },
+      "tarea_v": {
+        "l": "Qué hace el modelo",
+        "a": "Detectar dibuja una caja por objeto; seguir además le pone a cada objeto un número que se mantiene entre cuadros (un tracker); segmentar dibuja su silueta. Clasificar un cuadro entero cuesta menos que detectar: elige detectar y saldrás del lado seguro.",
+        "s": "Encontrar y contar cosas."
+      },
+      "modelo_v": {
+        "l": "Tamaño del modelo (YOLO26)",
+        "a": "De n (nano, el más rápido) a x (el más preciso). Cuál alcanza la calidad que necesitas se mide con tus fotos, no aquí.",
+        "s": "El tamaño chico, el punto de partida habitual."
+      },
+      "objetos": {
+        "l": "Objetos por cuadro",
+        "a": "Cuántas cosas se ven a la vez. Pesan en el tracker y en el re-ID, no en el detector.",
+        "u": "por cuadro",
+        "s": "Una escena con algo de movimiento."
+      },
+      "reid": {
+        "l": "¿Con re-ID?",
+        "a": "El re-ID reconoce al mismo objeto cuando sale y vuelve a entrar: corre un segundo modelo por cada objeto de cada cuadro.",
+        "s": "Sin re-ID."
+      },
+      "tiling": {
+        "l": "¿Objetos chicos (teselas)?",
+        "a": "Si lo que buscas mide pocos pixeles, el cuadro se parte en teselas de 640 que se analizan una por una (SAHI). Multiplica la inferencia.",
+        "s": "Sin teselas."
+      },
+      "latencia_ms": {
+        "l": "Latencia máxima por cuadro",
+        "a": "Desde que llega el cuadro hasta que sale la detección: lo que tarda una alarma.",
+        "u": "ms",
+        "s": "Una alarma en medio segundo."
+      },
+      "grabar": {
+        "l": "¿Se graba el video?",
+        "a": "Grabar no usa la GPU, pero sí disco, y muchas veces es lo más grande de la compra.",
+        "s": "Casi toda instalación graba."
+      },
+      "dias": {
+        "l": "Días de grabación",
+        "u": "días",
+        "s": "Un mes."
+      },
+      "red_mbps": {
+        "l": "La red entre las cámaras y el servidor",
+        "a": "El enlace más angosto del camino, por ejemplo el switch o el uplink del piso.",
+        "u": "Mbps",
+        "s": "Un switch de 1 GbE."
       }
     },
     "qt": {
@@ -8594,6 +8670,26 @@
       "modo": {
         "dia": "De día, con alguien esperando",
         "noche": "En un lote de noche"
+      },
+      "resolucion": {
+        "1080p": "1080p (1920 × 1080)",
+        "4k": "4K (3840 × 2160)"
+      },
+      "codec": {
+        "h264": "H.264",
+        "h265": "H.265 (HEVC)"
+      },
+      "tarea_v": {
+        "detectar": "Detectar",
+        "seguir": "Detectar y seguir (tracker)",
+        "segmentar": "Segmentar"
+      },
+      "modelo_v": {
+        "n": "YOLO26n (nano)",
+        "s": "YOLO26s (chico)",
+        "m": "YOLO26m (mediano)",
+        "l": "YOLO26l (grande)",
+        "x": "YOLO26x (el más grande)"
       }
     },
     "modelos": {
@@ -8667,7 +8763,9 @@
       "caja_sola": "Es una caja sola: si se cae, no queda nada, y pediste N+1.",
       "lote": "No sirve para un lote de noche (atiende a una persona a la vez).",
       "no_tienes": "No dijiste que tengas una.",
-      "sin_datos_modelo": "No hay datos de este modelo en este equipo."
+      "sin_datos_modelo": "No hay datos de este modelo en este equipo.",
+      "sin_medicion_vision": "Sin medición publicada de visión (DeepStream o NVDEC) para este escalón.",
+      "vision_escala": "Para visión, varios servidores con pocas GPUs: no hay medición de DeepStream en un HGX."
     },
     "fallas": {
       "memoria:no_cabe": "El modelo no cabe en la memoria.",
@@ -8683,7 +8781,14 @@
       "n1:ventana_con_una_caida": "Si se cae una copia, el lote no termina en la ventana.",
       "lugar:calor_se_apaga": "Se calienta tanto que se apaga.",
       "lugar:luz": "No cabe en la luz del lugar.",
-      "escala:mas_alla_del_pod": "Ni con la fila completa: esto se contrata."
+      "escala:mas_alla_del_pod": "Ni con la fila completa: esto se contrata.",
+      "memoria:cabezas": "Las cabezas de atención no se reparten parejo entre esas tarjetas (vLLM no arranca).",
+      "medicion:sin_nvdec": "No hay medición publicada de su decodificador.",
+      "medicion:sin_inferencia": "No hay medición publicada de visión en este equipo.",
+      "metas:decodificar": "El decodificador no alcanza para todas las cámaras.",
+      "metas:inferir": "No alcanza a inferir todos los cuadros.",
+      "metas:latencia": "La latencia por cuadro pasa de tu meta.",
+      "n1:capacidad_con_una_caida": "Si se cae una GPU, las que quedan no alcanzan."
     },
     "avisos": {
       "moe_optimista": "**Es un MoE:** las velocidades salen optimistas (la cuenta supone que cada token solo lee a sus expertos). Mídelas en el piloto.",
@@ -8694,7 +8799,21 @@
       "un_prompt_pasa_la_meta": "**Tu prompt es largo para tu meta:** en el servidor 4U, solo leer un prompt ya tarda {t} con lo más rápido que cabe ({n} × {gpu}, una copia partida entre todas: [[tensor-parallel|tensor parallel]]), más que tu meta de {meta}. Agregar copias no lo arregla. Antes de saltar de escalón, prueba bajar la meta o acortar el prompt (recortar el contexto, resumirlo antes), y mídelo en el piloto.",
       "el_parseo_suele_ser_el_cuello": "El parseo suele ser el cuello de la ingesta, más que los embeddings: se hace una vez, en noches.",
       "ttft_con_una_caida": "Si se cae una copia, el TTFT p95 pasa de tu meta mientras la levantas (la capacidad sí alcanza).",
-      "calor_frena": "Con todo a fondo se calienta y baja el reloj: el prefill sale más lento."
+      "calor_frena": "Con todo a fondo se calienta y baja el reloj: el prefill sale más lento.",
+      "vision_nube": "**El video igual tiene que subir:** aunque tus datos puedan salir, mandar las cámaras a la nube pide {red} de subida todo el día. Casi siempre se analiza en el sitio y solo sube lo detectado.",
+      "red_no_alcanza": "**La red no alcanza:** las cámaras mandan más de lo que da el enlace. Separa las cámaras en su propia red, sube a 10 GbE o baja el bitrate.",
+      "red_justa": "**La red queda justa:** las cámaras usan más del 80 % del enlace. Cualquier pico de bitrate (de noche, con lluvia) pierde cuadros.",
+      "camara_4k": "**¿Hace falta la cámara 4K?** El modelo ve 640 × 640: la 4K solo cuesta 4 veces más decodificador, red y disco. Sirve si usas teselas para objetos chicos o si alguien mira la grabación.",
+      "reid_sin_medicion": "**El re-ID no tiene medición aquí:** corre un segundo modelo por cada objeto de cada cuadro ({obj} por cuadro). Mídelo en el piloto antes de comprar.",
+      "afinar_detector": "**Afinar el detector con tus fotos** es lo que de verdad hace falta en visión, y no dimensiona el servidor: cabe en una GPU de juego o se renta por horas.",
+      "bitrate_escena": "El bitrate cambia con la escena: el movimiento, la noche y la lluvia lo suben. Mide el de tus cámaras.",
+      "tracker_sin_medicion": "El tracker (y el re-ID) suma tiempo que no está medido aquí: va al piloto.",
+      "dec_desde_deepstream": "Esta Jetson no publica su decodificación de H.264: es lo que dio el pipeline completo de DeepStream 7.1 con H.264 (un piso).",
+      "dec_un_motor": "NVIDIA no dice cuántos motores NVDEC tiene: se cuenta uno (un piso).",
+      "piso_batch1": "Una imagen a la vez: el piso. Con lotes rinde más, y eso se mide en el piloto.",
+      "ds_tamano": "Con el modelo de NVIDIA (YOLOv8s en INT8), escalado a tu tamaño: una estimación que el piloto confirma.",
+      "ds_cruce_jetson": "Solo de cruce.",
+      "segmentar_optimista": "**Segmentar cuesta más que detectar** y aquí no tiene medición: las cuentas usan las de detección y salen optimistas. Mídelo en el piloto."
     },
     "medir": {
       "ttft_p95": "El TTFT p95 con tu tráfico, contra tu meta de {ttft}.",
@@ -8702,7 +8821,13 @@
       "examen": "La calidad con tu propio examen: preguntas reales con su respuesta buena.",
       "tumbar_una": "Tumbar una copia a propósito y ver que el servicio sigue.",
       "prefill": "El prefill: esta Jetson no tiene medición publicada de la lectura del prompt.",
-      "ventana": "Las horas del lote con un día pico, contra tu ventana de {h}."
+      "ventana": "Las horas del lote con un día pico, contra tu ventana de {h}.",
+      "fps_sin_perder": "Los {fps} cuadros por segundo de las {cam} cámaras a la vez, sin perder ninguno (el contador de cuadros perdidos del pipeline).",
+      "latencia_cuadro": "La latencia por cuadro, de la cámara a la detección, contra tu meta de {lat}.",
+      "examen_vision": "La calidad con tus fotos: un conjunto de imágenes de tus cámaras con sus cajas dibujadas a mano (mAP).",
+      "tu_modelo": "Tu modelo en este equipo: la capacidad sale del YOLOv8s de NVIDIA escalado a tu tamaño.",
+      "tracker": "El tracker con tus objetos por cuadro: su tiempo no está medido aquí.",
+      "reid": "El re-ID: un modelo más por objeto; su tiempo no está medido aquí."
     },
     "casos": {
       "despacho": "el despacho",
@@ -8733,7 +8858,63 @@
       "deepinfra-llama31-8b": "el precio de Llama 3.1 8B en DeepInfra",
       "deepinfra-qwen3-32b": "el precio de Qwen3 32B en DeepInfra",
       "deepinfra-qwen3-30b-a3b": "el precio de Qwen3 30B-A3B en DeepInfra",
-      "deepinfra-llama33-70b": "el precio de Llama 3.3 70B en DeepInfra"
+      "deepinfra-llama33-70b": "el precio de Llama 3.3 70B en DeepInfra",
+      "bitrate_axis_escena_ciudad_concurrida": "el bitrate por códec en las escenas de prueba de Axis",
+      "bitrate_axis_escena_ciudad_dia": "el bitrate por códec en las escenas de prueba de Axis",
+      "bitrate_axis_escena_ciudad_noche": "el bitrate por códec en las escenas de prueba de Axis",
+      "bitrate_axis_escena_trafico": "el bitrate por códec en las escenas de prueba de Axis",
+      "bitrate_fortinet_h264_1080p10": "el bitrate H.264 1080p a 10 cuadros/s (guía de FortiRecorder)",
+      "bitrate_fortinet_h264_1080p15_alta": "el bitrate H.264 1080p a 15 cuadros/s (guía de FortiRecorder)",
+      "bitrate_fortinet_h264_1080p30_alta": "el bitrate H.264 1080p a 30 cuadros/s (guía de FortiRecorder)",
+      "bitrate_meraki_1080p_8fps_std": "el bitrate 1080p a 8 cuadros/s de Meraki",
+      "bitrate_meraki_4k_8fps_std": "el bitrate 4K a 8 cuadros/s de Meraki",
+      "ds71_flujos_1080p30_jetson_agx_orin": "los flujos 1080p30 de DeepStream 7.1 en la Jetson AGX Orin",
+      "ds71_flujos_1080p30_jetson_orin_nano": "los flujos 1080p30 de DeepStream 7.1 en la Jetson Orin Nano",
+      "ds71_flujos_1080p30_jetson_orin_nx": "los flujos 1080p30 de DeepStream 7.1 en la Jetson Orin NX",
+      "ds71_flujos_1080p30_l4": "los flujos 1080p30 de DeepStream 7.1 en la L4",
+      "ds71_flujos_1080p30_t4": "los flujos 1080p30 de DeepStream 7.1 en la T4",
+      "ds71_fps_yolov8_int8_jetson_agx_orin": "YOLOv8 INT8 en DeepStream 7.1, Jetson AGX Orin",
+      "ds71_fps_yolov8_int8_jetson_orin_nano": "YOLOv8 INT8 en DeepStream 7.1, Jetson Orin Nano",
+      "ds71_fps_yolov8_int8_jetson_orin_nx": "YOLOv8 INT8 en DeepStream 7.1, Jetson Orin NX",
+      "ds71_fps_yolov8_int8_l4": "YOLOv8 INT8 en DeepStream 7.1, L4",
+      "geforce_limite_sesiones_nvenc": "el límite de sesiones NVENC de las GeForce",
+      "mlperf_v31_agx_orin_retinanet": "MLPerf v3.1, RetinaNet en la Jetson AGX Orin (cruce)",
+      "mlperf_v31_l4_retinanet_offline": "MLPerf v3.1, RetinaNet en la L4 (cruce)",
+      "nvdec_fps_1080p_ada": "la tabla NVDEC de NVIDIA (1080p, Ada)",
+      "nvdec_fps_1080p_blackwell": "la tabla NVDEC de NVIDIA (1080p, Blackwell)",
+      "nvdec_fps_1080p_jetson_thor": "la tabla NVDEC de NVIDIA (1080p, Jetson Thor)",
+      "nvdec_fps_1080p_turing": "la tabla NVDEC de NVIDIA (1080p, Turing)",
+      "nvdec_motores_l4": "los motores NVDEC de la L4",
+      "nvdec_motores_l40s": "los motores NVDEC de la L40S",
+      "nvdec_motores_rtx_pro_6000_blackwell_server": "los motores NVDEC de la RTX PRO 6000 Blackwell Server",
+      "nvdec_motores_t4": "los motores NVDEC de la T4",
+      "nvdec_sin_limite_de_sesiones": "NVDEC sin límite de sesiones (NVIDIA)",
+      "orin_decode_agx_orin_32gb_y_orin_nx": "la decodificación de la Jetson AGX Orin (versión chica) y Orin NX (hoja de datos)",
+      "orin_decode_agx_orin_64gb": "la decodificación de la Jetson AGX Orin (hoja de datos)",
+      "orin_decode_orin_nano": "la decodificación de la Jetson Orin Nano (hoja de datos)",
+      "sahi_overlap_default": "el valor por defecto de SAHI",
+      "sahi_perform_standard_pred_default": "el valor por defecto de SAHI",
+      "yolo26_t4_tensorrt_ms": "YOLO26 con TensorRT en una T4 (Ultralytics)",
+      "yolo26l_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26l con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_agx_thor_devkit": "YOLO26l con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_orin_nano_super_devkit": "YOLO26l con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26l_tensorrt_jetson_orin_nx_16gb": "YOLO26l con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26m con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_agx_thor_devkit": "YOLO26m con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_orin_nano_super_devkit": "YOLO26m con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26m_tensorrt_jetson_orin_nx_16gb": "YOLO26m con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26n con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_agx_thor_devkit": "YOLO26n con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_orin_nano_super_devkit": "YOLO26n con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26n_tensorrt_jetson_orin_nx_16gb": "YOLO26n con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26s con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_agx_thor_devkit": "YOLO26s con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_orin_nano_super_devkit": "YOLO26s con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26s_tensorrt_jetson_orin_nx_16gb": "YOLO26s con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26x con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_agx_thor_devkit": "YOLO26x con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_orin_nano_super_devkit": "YOLO26x con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
+      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)"
     },
     "f": {
       "ficha_chip": "ficha",
@@ -8757,7 +8938,8 @@
       "carga": "Tu carga",
       "equipo": "El equipo recomendado",
       "rag": "Tus documentos (se informa; no decide el escalón)",
-      "costo": "Lo que cuesta"
+      "costo": "Lo que cuesta",
+      "red": "La red y la grabación"
     },
     "cuentas": {
       "usos_dia": {
@@ -8938,6 +9120,86 @@
         "t": "Conversaciones a buena velocidad, con los all-reduce",
         "d": "La misma cuenta de la herramienta de sizing, con el paso más largo: t_α (la latencia de los all-reduce) se suma una vez por paso y t_β (lo que cruza el cable) por cada conversación.",
         "u": ""
+      },
+      "v_reescala": {
+        "t": "Lo que se reescala cada cuadro",
+        "d": "w × h: los pixeles de la cámara; s: la entrada del modelo (640). La resolución de la cámara no llega al modelo: se tira antes de inferir.",
+        "u": "veces"
+      },
+      "v_decod": {
+        "t": "Lo que hay que decodificar",
+        "d": "N_cam cámaras × f_cam cuadros por segundo, en cuadros 1080p (un cuadro 4K pesa 4). Se decodifican todos, aunque se analicen menos.",
+        "u": "cuadros 1080p/s"
+      },
+      "v_teselas": {
+        "t": "Teselas por cuadro (objetos chicos)",
+        "d": "s: la tesela (la entrada del modelo); o: el traslape entre teselas. El +1 es el cuadro completo que SAHI analiza además.",
+        "u": "por cuadro"
+      },
+      "v_inferencias": {
+        "t": "Lo que infiere el modelo",
+        "d": "Cámaras × cuadros analizados por segundo × teselas por cuadro.",
+        "u": "inferencias/s"
+      },
+      "v_bitrate": {
+        "t": "Lo que manda cada cámara",
+        "d": "b_ref: el bitrate de referencia de la fuente a f_ref cuadros por segundo; se escala a los cuadros de tu cámara.",
+        "u": "Mbps"
+      },
+      "v_red": {
+        "t": "Lo que pasa por la red",
+        "d": "Todas las cámaras juntas, contra el enlace más angosto.",
+        "u": "Mbps"
+      },
+      "v_disco": {
+        "t": "El disco de la grabación",
+        "d": "B Mbps todo el día, durante d días, en terabytes. Sin RAID ni espacio libre: el disco real es más grande.",
+        "u": "TB"
+      },
+      "v_dec_cap": {
+        "t": "Lo que decodifica el equipo (NVDEC)",
+        "d": "n: GPUs; m: motores NVDEC de cada una; f_motor: los cuadros 1080p por segundo de un motor de su arquitectura, de la tabla de NVIDIA (a reloj máximo: optimista). Ojo: el límite de sesiones de las GeForce es de NVENC (codificar), no de NVDEC. En una Jetson, f_dec es lo que NVIDIA publica para todo el chip.",
+        "u": ""
+      },
+      "v_piso": {
+        "t": "Lo que infiere una imagen a la vez (batch 1)",
+        "d": "t_b1: los milisegundos de una imagen sola con TensorRT, de Ultralytics. Es latencia, no capacidad: con lotes rinde más. Por eso es el piso.",
+        "u": "inferencias/s"
+      },
+      "v_t_dec": {
+        "t": "Decodificar un cuadro",
+        "d": "f_motor: lo que decodifica un motor NVDEC; k_1080: lo que pesa tu cuadro contra uno 1080p.",
+        "u": "ms"
+      },
+      "v_t_lote": {
+        "t": "Esperar a que se llene el lote",
+        "d": "En el peor caso, un intervalo entre cuadros analizados: el lote junta un cuadro de cada cámara. Sin esta espera la latencia sale optimista.",
+        "u": "ms"
+      },
+      "v_t_inf": {
+        "t": "Inferir el lote",
+        "d": "El lote es un cuadro (o sus teselas) de cada cámara de esa GPU, a la capacidad de arriba.",
+        "u": "ms"
+      },
+      "v_latencia": {
+        "t": "La latencia por cuadro",
+        "d": "Decodificar + esperar el lote + inferir. El tracker va dentro si está medido; si no, va al piloto.",
+        "u": "ms"
+      },
+      "v_ds": {
+        "t": "Lo que infiere con lotes, según DeepStream",
+        "d": "F_ds: los cuadros por segundo que NVIDIA midió con YOLOv8s en INT8, con todo el pipeline (decodificar, lotes, inferir). Se escala a tu tamaño de YOLO26 con la proporción de sus milisegundos en la T4 (t_T4).",
+        "u": "inferencias/s"
+      },
+      "v_ds_cruce": {
+        "t": "De cruce: lo que DeepStream midió en esta Jetson",
+        "d": "Con YOLOv8 en INT8 y lotes; NVIDIA no dice el tamaño del modelo en Jetson, así que no decide: solo sirve para ver que el piso no está lejos.",
+        "u": "cuadros/s"
+      },
+      "v_tracker": {
+        "t": "Con el tracker NvDCF",
+        "d": "Lo que separa las dos columnas de DeepStream en el mismo equipo: sin tracker y con NvDCF.",
+        "u": "inferencias/s"
       }
     },
     "r": {
@@ -9016,7 +9278,21 @@
       "memoria_pie": "Datos revisados el {fecha} · BUILD {build} · generada el {hoy}",
       "memoria_enlace": "Para regenerarla cuando cambien los precios:",
       "memoria_nota": "Arma tu servidor · TrueML. No es una cotización ni una medición de tu hardware: el número real lo da el piloto.",
-      "doc_titulo": "Memoria de cálculo · {esc} · {fecha}"
+      "doc_titulo": "Memoria de cálculo · {esc} · {fecha}",
+      "l_decod": "Decodificar",
+      "l_cap": "capacidad: {v}",
+      "l_cap_piso": "capacidad (batch 1): {v}",
+      "l_inferir": "Inferencias/s",
+      "l_latencia": "Latencia por cuadro",
+      "l_red": "Red",
+      "l_red_m": "enlace: {v}",
+      "l_disco": "Grabación",
+      "l_disco_m": "{d} días",
+      "vision_sin_sim": "El simulador de visión todavía no existe (llega en la siguiente fase): por eso no hay botón. La Jetson y el despacho corren modelos de lenguaje y enseñarían otra cosa.",
+      "costo_d_vision": "Visión no se paga por token: aquí solo la renta y el propio, con las GPUs del escalón.",
+      "l_cap_ds": "capacidad (DeepStream): {v}",
+      "piloto_d_vision": "Renta una GPU como la recomendada, conecta unas cámaras (o videos grabados de ellas) y mide esto con tus escenas.",
+      "ninguno_d_vision": "Ni con cuatro GPUs en un servidor 4U alcanza. En visión se reparte: varios servidores, cada uno con una parte de las cámaras (un 4U por grupo); o baja los cuadros por segundo, las teselas o el tamaño del modelo."
     }
   }
 }
