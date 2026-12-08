@@ -8691,7 +8691,7 @@
       "sin_prefix_caching_sobredimensiona": "**Without prefix caching** the math rereads the whole context on every call: it oversizes. vLLM has it on.",
       "prefix_caching_ideal": "With ideal prefix caching: each call only reads what's new. In practice some of it gets reread.",
       "no_alcanza": "**The budget isn't enough** for the recommended hardware.",
-      "un_prompt_pasa_la_meta": "**Your prompt is long for your target:** on the 4U server, just reading one prompt already takes {t} on the fastest GPU ({gpu}), more than your target of {meta}. Adding copies doesn't fix it. Before jumping a tier, try lowering the target, shortening the prompt or splitting each prompt across two GPUs ([[tensor-parallel|tensor parallel]]), and measure it in the pilot.",
+      "un_prompt_pasa_la_meta": "**Your prompt is long for your target:** on the 4U server, just reading one prompt already takes {t} on the fastest setup that fits ({n} × {gpu}, one copy split across all of them: [[tensor-parallel|tensor parallel]]), more than your target of {meta}. Adding copies doesn't fix it. Before jumping a tier, try lowering the target or shortening the prompt (trim the context, summarize it first), and measure it in the pilot.",
       "el_parseo_suele_ser_el_cuello": "Parsing is usually the bottleneck of ingestion, more than the embeddings: it's done once, over several nights.",
       "ttft_con_una_caida": "If one copy goes down, the TTFT p95 goes over your target while you bring it back (capacity does hold).",
       "calor_frena": "At full load it heats up and lowers its clock: the prefill comes out slower."
@@ -8724,7 +8724,8 @@
       "agentes-costo": "What an agent costs",
       "rag-privado-indice": "A RAG's index",
       "rag-privado-ingesta": "A RAG's ingestion",
-      "elegir-modelo-razonamiento": "Choosing a model that reasons"
+      "elegir-modelo-razonamiento": "Choosing a model that reasons",
+      "varias-gpus-comunicacion": "What GPUs pass each other in tensor parallel"
     },
     "hechos": {
       "margen_minimo": "the minimum headroom (a plan assumption)",
@@ -8917,6 +8918,26 @@
         "t": "What the pilot costs",
         "d": "h_p: hours of rented GPU to measure; c: the rent per hour.",
         "u": "US$"
+      },
+      "tp_enlace": {
+        "t": "The link between the cards (PCIe)",
+        "d": "b_carril: what one PCIe lane of the card’s generation gives, per direction; 16 lanes per slot. No NVLink: everything crosses the motherboard.",
+        "u": "GB/s"
+      },
+      "tp_prefill": {
+        "t": "What the all-reduces cost while reading the prompt",
+        "d": "With tensor parallel every layer gathers what each card computed, twice: L layers, n cards, Np tokens of h two-byte numbers over a B_enl link. α: the fixed latency of each all-reduce (assumed 10 µs; measure it).",
+        "u": "s"
+      },
+      "tp_decode": {
+        "t": "What the all-reduces cost on every token",
+        "d": "Very little crosses on each writing step, so the fixed latency α dominates, twice per layer.",
+        "u": "ms"
+      },
+      "tp_blat": {
+        "t": "Conversations at good speed, with the all-reduces",
+        "d": "The sizing tool’s own formula with a longer step: t_α (the all-reduce latency) is added once per step and t_β (what crosses the wire) per conversation.",
+        "u": ""
       }
     },
     "r": {

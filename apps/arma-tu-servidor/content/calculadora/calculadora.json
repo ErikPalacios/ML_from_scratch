@@ -83,16 +83,16 @@
     ]
   },
   "modelos": [
-    { "id": "llama8", "sizing": "Llama 3.1 8B Instruct", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "l8b", "formato": "int4" }, "caja": { "modelo": "l8b", "formato": "q4km" }, "api": "deepinfra-llama31-8b" },
-    { "id": "qwen9", "sizing_de": { "sim": "caso-fabrica", "opcion": "A" }, "api": null },
-    { "id": "qwen27", "sizing_de": { "sim": "caso-gobierno", "opcion": "B" }, "api": null },
-    { "id": "qwen32", "sizing": "Qwen3 32B", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "q32b", "formato": "int4" }, "caja": { "modelo": "q32b", "formato": "q4km" }, "api": "deepinfra-qwen3-32b" },
-    { "id": "moe", "sizing": "Qwen3 30B-A3B (MoE)", "bits": { "calc": "sizing", "entrada": "bits" }, "moe": true, "api": "deepinfra-qwen3-30b-a3b" },
-    { "id": "llama70", "sizing": "Llama 3.3 70B Instruct", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "l70b", "formato": "int4" }, "caja": { "modelo": "l70b", "formato": "q4km" }, "api": "deepinfra-llama33-70b" },
-    { "id": "llama405", "escala_de": "l405b", "jetson": { "modelo": "l405b", "formato": "int4" }, "api": null }
+    { "id": "llama8", "tp": "tp_llama8", "sizing": "Llama 3.1 8B Instruct", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "l8b", "formato": "int4" }, "caja": { "modelo": "l8b", "formato": "q4km" }, "api": "deepinfra-llama31-8b" },
+    { "id": "qwen9", "tp": "tp_qwen9", "sizing_de": { "sim": "caso-fabrica", "opcion": "A" }, "api": null },
+    { "id": "qwen27", "tp": "tp_qwen27", "sizing_de": { "sim": "caso-gobierno", "opcion": "B" }, "api": null },
+    { "id": "qwen32", "tp": "tp_qwen32", "sizing": "Qwen3 32B", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "q32b", "formato": "int4" }, "caja": { "modelo": "q32b", "formato": "q4km" }, "api": "deepinfra-qwen3-32b" },
+    { "id": "moe", "tp": "tp_moe", "sizing": "Qwen3 30B-A3B (MoE)", "bits": { "calc": "sizing", "entrada": "bits" }, "moe": true, "api": "deepinfra-qwen3-30b-a3b" },
+    { "id": "llama70", "tp": "tp_llama70", "sizing": "Llama 3.3 70B Instruct", "bits": { "calc": "sizing", "entrada": "bits" }, "jetson": { "modelo": "l70b", "formato": "int4" }, "caja": { "modelo": "l70b", "formato": "q4km" }, "api": "deepinfra-llama33-70b" },
+    { "id": "llama405", "tp_de": "l405b", "escala_de": "l405b", "jetson": { "modelo": "l405b", "formato": "int4" }, "api": null }
   ],
   "escalones": ["api", "jetson", "compu", "unificada", "workstation", "4u", "escala", "racks"],
-  "cuatro_u": { "gpus": ["l4", "l40s", "rtx-pro-6000-blackwell-server"], "max": 4, "chasis": { "ficha": "saas", "hecho": "compra", "tras": "+ US$" } },
+  "cuatro_u": { "gpus": ["l4", "l40s", "rtx-pro-6000-blackwell-server"], "max": 4, "tp": [2, 4], "tp_nota": "Tensor parallel dentro del 4U: una copia partida en 2 o 4 tarjetas por PCIe (la generación y los carriles de la «interconexion» de gpus.json, con lo que da un carril en la torre). El tiempo de los all-reduce sale de la calculadora «Lo que se pasan las GPUs en tensor parallel» de IA Privada, con su α de 10 µs (supuesto). Solo en lo interactivo: el lote de la noche sigue en réplicas.", "chasis": { "ficha": "saas", "hecho": "compra", "tras": "+ US$" } },
   "workstation": { "max": 2, "base_gpu": { "maxq": "rtx-pro-6000-blackwell" }, "base_supuesto": "la Max-Q no está en gpus.json: su precio y su FP8 se toman de la RTX PRO 6000 Blackwell (la misma tarjeta a 600 W); solo ordena y escala el FP8" },
   "margen": { "hecho": "margen_minimo" },
   "piloto": { "horas": { "ficha": "fabrica", "hecho": "decidir", "tras": "L4 rentada " }, "dias_mes": { "calc": "tco", "entrada": "D" } },
@@ -127,6 +127,12 @@
     { "id": "deepinfra-llama31-8b", "dato": "Llama 3.1 8B por API (DeepInfra)", "valor": "0.02 / 0.04", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." },
     { "id": "deepinfra-qwen3-32b", "dato": "Qwen3 32B por API (DeepInfra)", "valor": "0.08 / 0.28", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25); el mismo precio que usa la calculadora «API, nube o servidor propio» de IA Privada." },
     { "id": "deepinfra-qwen3-30b-a3b", "dato": "Qwen3 30B-A3B por API (DeepInfra)", "valor": "0.12 / 0.5", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." },
-    { "id": "deepinfra-llama33-70b", "dato": "Llama 3.3 70B por API (DeepInfra)", "valor": "0.1 / 0.32", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." }
+    { "id": "deepinfra-llama33-70b", "dato": "Llama 3.3 70B por API (DeepInfra)", "valor": "0.1 / 0.32", "unidad": "US$ por millón de tokens (entrada / salida)", "fuente": "https://deepinfra.com/pricing", "nota": "Copiado de apps/ia-privada/content/datos/apis.json (consultado el 2026-11-25)." },
+    {"id": "tp_llama8", "dato": "Llama 3.1 8B: ancho (hidden_size) y capas", "valor": "4,096 / 32", "unidad": "ancho / capas", "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (l8b_hidden y l8b_capas), del config.json. Lo usa el tensor parallel: cada capa hace dos all-reduce de Np × ancho × 2 bytes."},
+    {"id": "tp_qwen9", "dato": "Qwen3.5 9B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "4,096 / 32", "unidad": "ancho / capas", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «9B con 32 capas (8 completas) … ancho 4,096», del config.json en Hugging Face, consultado 2026-11-27). En tensor parallel hacen all-reduce las 32 capas, también las Gated DeltaNet; la herramienta de sizing solo cuenta las 8 que guardan KV."},
+    {"id": "tp_qwen27", "dato": "Qwen3.8 27B: ancho (hidden_size) y capas (todas, no solo las de atención completa)", "valor": "5,120 / 64", "unidad": "ancho / capas", "nota": "De la ficha de la fábrica (content/datos/fabrica.json, nota de «arquitectura_herramientas»: «27B con 64 capas (16 de atención completa) … ancho 5,120», del config.json en Hugging Face, consultado 2026-11-27) y de la clínica (hidden_size 5,120). En tensor parallel hacen all-reduce las 64 capas."},
+    {"id": "tp_qwen32", "dato": "Qwen3 32B: ancho (hidden_size) y capas", "valor": "5,120 / 64", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (q32b_hidden y q32b_capas), del config.json."},
+    {"id": "tp_moe", "dato": "Qwen3 30B-A3B: ancho (hidden_size) y capas", "valor": "2,048 / 48", "unidad": "ancho / capas", "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/raw/main/config.json", "nota": "Del config.json (consultado 2026-12-08)."},
+    {"id": "tp_llama70", "dato": "Llama 3.3 70B: ancho (hidden_size) y capas", "valor": "8,192 / 80", "unidad": "ancho / capas", "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json", "nota": "Copiado de content/equipos/jetson.json (l70b_hidden y l70b_capas): Llama 3.3 70B tiene la misma arquitectura que 3.1 70B."}
   ]
 }

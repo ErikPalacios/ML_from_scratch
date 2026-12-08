@@ -33,7 +33,7 @@ let PRE = '';   // «/en» en las páginas en inglés: los enlaces a los simulad
 export const CALC_URL = {
   sizing: `${IA}/herramientas/sizing/`, velocidad: `${IA}/herramientas/velocidad/`, tco: `${IA}/herramientas/tco/`,
   'agentes-costo': `${IA}/agentes/`, 'rag-privado-indice': `${IA}/rag-privado/`, 'rag-privado-ingesta': `${IA}/rag-privado/`,
-  'elegir-modelo-razonamiento': `${IA}/elegir-modelo/`,
+  'elegir-modelo-razonamiento': `${IA}/elegir-modelo/`, 'varias-gpus-comunicacion': `${IA}/varias-gpus/`,
 };
 // el simulador de cada escalón (y los que se suman según el requisito)
 export const SIMULADOR = {
@@ -42,7 +42,7 @@ export const SIMULADOR = {
 };
 const GRUPOS = [
   ['carga', ['usos_dia', 'agente_entrada', 'agente_prompt', 'razona', 'llegadas', 'rag_extra']],
-  ['equipo', ['mem_gpu', 'pesos', 'kv_token', 'kv_conv', 'caben', 'fpre', 'prefill', 'velocidad', 'a_la_vez', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'luz', 'empate']],
+  ['equipo', ['mem_gpu', 'pesos', 'kv_token', 'kv_conv', 'caben', 'fpre', 'tp_enlace', 'tp_prefill', 'prefill', 'tp_decode', 'velocidad', 'a_la_vez', 'tp_blat', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'luz', 'empate']],
   ['rag', ['rag_chunks', 'rag_indice', 'rag_parseo']],
   ['costo', ['api_mes', 'renta_mes', 'propio_mes', 'piloto']],
 ];
@@ -129,7 +129,7 @@ ${req}
 ${lect.length ? `<div class="lecturas__grid res__lecturas">${lect.join('')}</div>` : ''}
 ${m && m.precio ? `<p class="nota">${llenar(r.precio, { v: usd(m.precio) })}</p>` : ''}
 ${x.si_creces ? `<p class="res__creces"><b>${r.si_creces_t}</b> ${llenar(x.si_creces.escalon === eleg ? r.si_creces_mismo : r.si_creces_otro, { conf: { html: nombreConfig(T, tx, x.si_creces.escalon, x.si_creces.config) }, esc: { html: minus(tx.escalones[x.si_creces.escalon].t) } })}</p>` : ''}
-${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : {})}</li>`).join('')}</ul>` : ''}
+${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, n: x.prompt_solo.n || 1, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : {})}</li>`).join('')}</ul>` : ''}
 ${simuladores(T, tx, x)}
 </section>`);
 

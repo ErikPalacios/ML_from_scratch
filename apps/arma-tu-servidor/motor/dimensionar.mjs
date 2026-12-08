@@ -136,19 +136,49 @@ function contexto(T, R, k, opciones) {
     }
     return lotes.get(clave);
   };
-  return { sizing, p95, porHora, M };
+  // los all-reduce del tensor parallel de n por un enlace: la calculadora «Lo que se pasan las GPUs en tensor parallel»
+  // (varias-gpus-comunicacion) con el ancho y las capas del modelo; en segundos. El paso de decode con b conversaciones
+  // es lineal en b: t_α (2 × L × α, fijo) + b × t_β (lo que cruza el cable por conversación).
+  const coms = new Map();
+  const com = (n, enl) => {
+    const clave = `${n}|${enl.gbs}`;
+    if (!coms.has(clave)) {
+      const spec = T.calc.com, base = { ...Object.fromEntries(spec.entradas.map((x) => [x.id, x.valor])), h: M.tp.h, L: M.tp.L, n, enl: enl.gbs };
+      const ev = (b, Tk) => evaluar(spec, { ...base, b, T: Tk }).valores;
+      const v1 = ev(1, 1);
+      const alfa = v1.tad / 1000, beta = v1.tbd / 1000;
+      const pre = new Map();
+      coms.set(clave, { alfa, beta, a: base.a, prefill: (Np) => { if (!pre.has(Np)) pre.set(Np, ev(1, Np).tcp / 1000); return pre.get(Np); } });
+    }
+    return coms.get(clave);
+  };
+  return { sizing, p95, porHora, M, com };
 }
 
 // una configuración con GPUs: «copias» copias del modelo (cada una con las n GPUs que pida la herramienta)
-function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta }) {
+function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta, enl = null }) {
   const e = X.sizing(gpu, over), s = e.sizing;
   const res = { gpu, etiqueta, gpus, n: s.n, fallas: [], metricas: {} };
   if (!Number.isFinite(s.nmin) || s.bmem < 1) { res.fallas.push({ filtro: 'memoria', porque: 'no_cabe', pesos_gb: s.W / 1e9, vram_gb: s.M }); return res; }
   const copias = Math.floor(gpus / s.n);
   res.copias = copias;
   if (copias < 1) { res.fallas.push({ filtro: 'memoria', porque: 'pide_mas_gpus', n: s.n }); return res; }
+  // el tensor parallel por un enlace (el 4U, por PCIe): lo que tardan los all-reduce (la calculadora de IA Privada)
+  const com = enl && s.n > 1 && X.M.tp ? X.com(s.n, enl) : null;
+  if (com && s.q % s.n !== 0) { res.fallas.push({ filtro: 'memoria', porque: 'cabezas', q: s.q, n: s.n }); return res; }
+  // con comunicación, b_lat se recalcula con la misma cuenta de la herramienta (blm y blc) y el paso más largo:
+  //   paso(b) = a0 + t_α + b × (a1 + t_β)   (t_α: la latencia fija de los all-reduce; t_β: lo que pasa por el cable)
+  const tpre = s.tpre * frena + (com ? com.prefill(s.Np) : 0);
+  let blat = s.blat, paso1 = s.a0 + s.a1;
+  if (com) {
+    const v = k.v || 20, carga_ = (tpre * v) / s.No;
+    const blm = (1 - (s.a0 + com.alfa) * v) / ((s.a1 + com.beta) * v + carga_), blc = s.c1 > 0 ? 1 / (s.c1 * v + carga_) : Infinity;
+    blat = Math.max(0, Math.floor(Math.min(blm, blc)));
+    paso1 = s.a0 + s.a1 + com.alfa + com.beta;
+    res.com = { tp: s.n, enl_gbs: enl.gbs, gen: enl.gen, x: enl.x, alfa_s: com.alfa, beta_s: com.beta, prefill_s: com.prefill(s.Np), a_us: com.a, h: X.M.tp.h, L: X.M.tp.L, blm, blc };
+  }
   // (la velocidad de una conversación sola con las n GPUs de la copia: el paso de la herramienta con b = 1, a0 + a1)
-  Object.assign(res, { pesos_gb: s.W / 1e9, caben: s.bmem, rapidas: s.blat, tpre: s.tpre * frena, tok_s_sola: 1 / (s.a0 + s.a1), lam: s.lam, a_la_vez: s.c, frena, sz: s });
+  Object.assign(res, { pesos_gb: s.W / 1e9, caben: s.bmem, rapidas: blat, blat, tpre, tok_s_sola: 1 / paso1, lam: s.lam, a_la_vez: s.c, frena, sz: s });
   if (k.lote) {
     // el lote de la noche: horas = (audio ÷ RTFx + trabajos ÷ por hora) × factor ÷ GPUs  (horasNoche, motor/servidor.mjs)
     const rt = T.lote.rtfx[gpu];
@@ -166,8 +196,8 @@ function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta 
     return res;
   }
   // lo interactivo: lugares (conversaciones a la vez que caben y escriben a la meta), TTFT p95 con fila y velocidad
-  const lugares = Math.min(s.bmem, s.blat) * copias;
-  const tpre95 = k.Np95 > k.Np ? X.sizing(gpu, over, k.Np95).sizing.tpre * frena : res.tpre;
+  const lugares = Math.min(s.bmem, blat) * copias;
+  const tpre95 = k.Np95 > k.Np ? X.sizing(gpu, over, k.Np95).sizing.tpre * frena + (com ? com.prefill(k.Np95) : 0) : res.tpre;
   // el p95 de la fila con el prompt típico (la tanda) y, encima, el prefill del prompt del p95 en vez del típico: la
   // pregunta larga espera lo que espera cualquiera y tarda más en leerse (con un solo largo, es la tanda tal cual)
   const largo = tpre95 - res.tpre;
@@ -178,13 +208,13 @@ function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta 
   res.metricas.ttft = { valor: ttft, meta: k.ttft, margen: 1 - ttft / k.ttft };
   res.metricas.velocidad = { valor: res.tok_s_sola, meta: k.v, margen: res.tok_s_sola / k.v - 1 };
   res.metricas.lugares = { valor: lugares, meta: s.c, margen: s.c > 0 ? lugares / s.c - 1 : Infinity };
-  if (s.blat < 1) res.fallas.push({ filtro: 'metas', porque: 'velocidad', valor: res.tok_s_sola, meta: k.v });
+  if (blat < 1) res.fallas.push({ filtro: 'metas', porque: 'velocidad', valor: res.tok_s_sola, meta: k.v });
   if (ttft > k.ttft) res.fallas.push({ filtro: 'metas', porque: 'ttft', valor: ttft, meta: k.ttft });
   if (lugares < s.c) res.fallas.push({ filtro: 'metas', porque: 'lugares', valor: lugares, meta: s.c });
   if (n1) {
     // N+1 (como las fichas del despacho, la clínica y el gobierno): con una copia caída, la capacidad alcanza; el TTFT
     // p95 con una caída se calcula y, si pasa de la meta, se avisa (no descarta: la ficha del despacho lo acepta)
-    const quedan = Math.min(s.bmem, s.blat) * (copias - 1);
+    const quedan = Math.min(s.bmem, blat) * (copias - 1);
     res.ttft_caida = copias > 1 ? X.p95(res.tpre, copias - 1, s.lam) + largo + k.extra_s + piensa : Infinity;
     res.lugares_caida = quedan;
     if (copias < 2) res.fallas.push({ filtro: 'n1', porque: 'una_sola' });
@@ -247,7 +277,8 @@ function escCaja(T, R, k, X, cual) {
   const configs = ids.map((id) => {
     const est = { ...D.inicial, equipo: id, modelo: m.modelo, formato: m.formato, capas: D.modelos[m.modelo].capas, contexto: ctx, prompt: k.Np95, so: 'linux', np: 1 };
     const r = CJ.correr(D, est), c = { equipo: id, etiqueta: id, gpus: 1, copias: 1, fallas: [], metricas: {}, contexto: ctx };
-    if (k.contexto > ctx) c.fallas.push({ filtro: 'memoria', porque: 'contexto', valor: k.contexto, meta: ctx });
+    // (un prompt más largo que el contexto más grande que mide la caja: no hay lectura que medir)
+    if (k.contexto > ctx) { c.fallas.push({ filtro: 'memoria', porque: 'contexto', valor: k.contexto, meta: ctx }); if (!r.leer || !r.escribir) return c; }
     if (!r.arranca.ok) { c.fallas.push({ filtro: 'memoria', porque: 'no_cabe', por: r.arranca.por, usado_gb: r.memoria.usadoGpu, limite_gb: r.memoria.limite }); return c; }
     const tok = r.escribir.tok_s, pre = r.leer.s, dur = pre + k.No / tok;
     const espera = Math.max(0, X.p95(dur, 1, lam) - dur);
@@ -296,10 +327,15 @@ function escWorkstation(T, R, k, X, L) {
 // el 4U: hasta 4 tarjetas de servidor, una copia por tarjeta (o por grupo, si el modelo no cabe en una)
 function escCuatroU(T, R, k, X, L) {
   const Q = T.cuatro_u, configs = [];
+  // el tensor parallel (2 o 4 tarjetas por copia, por PCIe) solo en lo interactivo y solo si el modelo trae su ancho:
+  // el lote de la noche se mide con el motor de turnos, que no sabe de all-reduce
+  const tps = !k.lote && X.M.tp ? Q.tp || [] : [];
   for (const id of Q.gpus) {
     const g = T.gpus.gpus.find((x) => x.id === id);
-    for (let n = 1; n <= Q.max; n++) {
-      const c = evalGpu(T, R, k, X, { gpu: id, gpus: n, over: { M: g.vram_gb - k.residentes_gb }, n1: cajaSola(R), L, etiqueta: `${n}×${id}` });
+    const n0 = X.sizing(id, { M: g.vram_gb - k.residentes_gb }).sizing.n;      // lo que pide el modelo para caber
+    for (let n = 1; n <= Q.max; n++) for (const tp of [n0, ...tps.filter((t) => t > n0 && t <= n)]) {
+      const over = { M: g.vram_gb - k.residentes_gb, ...(tp > n0 ? { n0: tp } : {}) };
+      const c = evalGpu(T, R, k, X, { gpu: id, gpus: n, over, n1: cajaSola(R), L, etiqueta: tp > 1 ? `${n}×${id} TP${tp}` : `${n}×${id}`, enl: Q.enlace && Q.enlace[id] });
       c.precio = n * g.compra_usd + Q.chasis_usd;
       // la luz: todo a fondo (las GPUs a su TDP y el resto del chasis); en la pared de 127 V, la regla del 80 %
       const w = n * g.potencia_w + Q.resto_w, amp = w / (Q.pared.v * Q.fp);
@@ -308,7 +344,7 @@ function escCuatroU(T, R, k, X, L) {
       if (!c.fallas.some((f) => f.porque === 'pide_mas_gpus')) configs.push(c);
     }
   }
-  return { configs: configs.sort((a, b) => a.precio - b.precio || a.gpus - b.gpus) };
+  return { configs: configs.sort((a, b) => a.precio - b.precio || a.gpus - b.gpus || (a.n || 1) - (b.n || 1)) };
 }
 
 // la escala: un servidor HGX/DGX de 8 B200 (motor/escala.mjs: los kW del HGX en el cuarto)
@@ -397,12 +433,12 @@ export function dimensionar(T, r, opciones = {}) {
 
   // las cuentas del equipo elegido (la memoria de cálculo): memoria, prefill, velocidad, Little, la fila y la luz
   if (mejor) cuentasDe(T, R, k, mejor, elegido, L);
-  // un solo prompt ya no cabe en la meta en el 4U: ninguna cantidad de copias lo arregla (y la calculadora no prueba
-  // tensor parallel en el 4U): se dice, con el prefill más rápido del 4U contra la meta
+  // un solo prompt ya no cabe en la meta en el 4U, ni partido en 2 o 4 tarjetas (tensor parallel): ninguna cantidad de
+  // copias lo arregla; se dice, con el prefill más rápido del 4U contra la meta
   let prompt_solo = null;
   if (!k.lote && k.ttft && (!elegido || ESCALONES.indexOf(elegido) > ESCALONES.indexOf('4u'))) {
-    const solos = (escalones['4u'].configs || []).filter((c) => Number.isFinite(c.tpre95)).map((c) => ({ gpu: c.gpu, t: c.tpre95 + k.extra_s + (c.piensa_s || 0) })).sort((a, b) => a.t - b.t);
-    if (solos.length && solos[0].t > k.ttft) prompt_solo = { gpu: solos[0].gpu, t: solos[0].t, meta: k.ttft };
+    const solos = (escalones['4u'].configs || []).filter((c) => Number.isFinite(c.tpre95)).map((c) => ({ gpu: c.gpu, n: c.n || 1, t: c.tpre95 + k.extra_s + (c.piensa_s || 0) })).sort((a, b) => a.t - b.t);
+    if (solos.length && solos[0].t > k.ttft) prompt_solo = { gpu: solos[0].gpu, n: solos[0].n, t: solos[0].t, meta: k.ttft };
   }
 
   // 1 (otra vez): la API y la renta, lado a lado con el propio (la calculadora «API, nube o servidor propio»)
@@ -440,10 +476,22 @@ function cuentasDe(T, R, k, c, elegido, L) {
       L.cta('fpre', 'F_pre = (2 × A × 10⁹ × Np + 2 × L × q × d × Np²) ÷ 10¹²', { A: s.A, Np: s.Np, L: s.L, q: s.q, d: s.d }, s.Fpre / 1e12, 'TFLOP', sizing);
       const vars = { F_pre: s.Fpre / 1e12, F: s.pico / 1e12, 'η_c': s.ec, t_mem: s.tpm };
       if (c.frena > 1) vars.k_c = c.frena;
-      L.cta('prefill', c.frena > 1 ? 't_pre = max(F_pre ÷ (F × η_c), t_mem) × k_c' : 't_pre = max(F_pre ÷ (F × η_c), t_mem)', vars, c.tpre, 's', sizing);
-      L.cta('velocidad', 'v₁ = 1000 ÷ (t_W + t_kv)', { t_W: s.a0 * 1000, t_kv: s.a1 * 1000 }, c.tok_s_sola, 'tokens/s', sizing);
+      const comc = { tipo: 'calculadora', calc: 'varias-gpus-comunicacion' };
+      if (c.com) {
+        // el tensor parallel por PCIe: los all-reduce del prefill (2 por capa, cada uno de Np × h × 2 bytes) y del decode
+        const x = c.com;
+        L.cta('tp_enlace', 'B_enl = b_carril × 16', { b_carril: x.enl_gbs / 16 }, x.enl_gbs, 'GB/s', { tipo: 'equipo', fuente: 'gpus' });
+        L.cta('tp_prefill', 't_com = 2 × L × 2(n − 1) ÷ n × Np × h × 2 ÷ B_enl + 2 × L × α', { L: x.L, n: x.tp, Np: s.Np, h: x.h, B_enl: x.enl_gbs * 1e9, 'α': x.a_us * 1e-6 }, x.prefill_s, 's', comc);
+        L.cta('tp_decode', 't_com,d = 2 × L × α + 2 × L × 2(n − 1) ÷ n × h × 2 ÷ B_enl', { L: x.L, n: x.tp, h: x.h, B_enl: x.enl_gbs * 1e9, 'α': x.a_us * 1e-6 }, (x.alfa_s + x.beta_s) * 1000, 'ms', comc);
+      }
+      const fpre = c.frena > 1 ? 't_pre = max(F_pre ÷ (F × η_c), t_mem) × k_c' : 't_pre = max(F_pre ÷ (F × η_c), t_mem)';
+      if (c.com) vars.t_com = c.com.prefill_s;
+      L.cta('prefill', c.com ? `${fpre} + t_com` : fpre, vars, c.tpre, 's', sizing);
+      if (c.com) L.cta('velocidad', 'v₁ = 1000 ÷ (t_W + t_kv + t_com,d)', { t_W: s.a0 * 1000, t_kv: s.a1 * 1000, 't_com,d': (c.com.alfa_s + c.com.beta_s) * 1000 }, c.tok_s_sola, 'tokens/s', sizing);
+      else L.cta('velocidad', 'v₁ = 1000 ÷ (t_W + t_kv)', { t_W: s.a0 * 1000, t_kv: s.a1 * 1000 }, c.tok_s_sola, 'tokens/s', sizing);
       L.cta('a_la_vez', 'c = λ × (t_pre + No ÷ v)', { 'λ': s.lam, t_pre: s.tpre, No: s.No, v: s.v }, s.c, '', sizing, { regla: 'little' });
-      L.cta('lugares', 'S = min(b_mem, b_lat) × k', { b_mem: s.bmem, b_lat: s.blat, k: c.copias }, c.lugares, '', sizing, { meta: s.c });
+      if (c.com) L.cta('tp_blat', 'b_lat = ⌊min((1 − (a₀ + t_α) × v) ÷ ((a₁ + t_β) × v + t_pre × v ÷ No), 1 ÷ (c₁ × v + t_pre × v ÷ No))⌋', { 'a₀': s.a0, 't_α': c.com.alfa_s, 'a₁': s.a1, 't_β': c.com.beta_s, v: s.v, t_pre: c.tpre, No: s.No, 'c₁': s.c1 }, c.blat, '', comc);
+      L.cta('lugares', 'S = min(b_mem, b_lat) × k', { b_mem: s.bmem, b_lat: c.blat ?? s.blat, k: c.copias }, c.lugares, '', sizing, { meta: s.c });
       L.cta('cola', 'TTFT_cola = p95(λ, k, t_pre)', { 'λ': s.lam, k: c.copias, t_pre: c.tpre }, c.cola_p95, 's', { tipo: 'simulacion', tanda: true });
       const tv = { TTFT_cola: c.cola_p95 };
       let f = 'TTFT₉₅ = TTFT_cola';

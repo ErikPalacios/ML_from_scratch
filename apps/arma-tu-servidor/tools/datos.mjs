@@ -519,7 +519,10 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     else if (m.sizing_de) { const v = sizingDe(m.sizing_de.sim, m.sizing_de.opcion); s = Object.fromEntries(['P', 'A', 'Et', 'L', 'g', 'd', 'q', 'bits', 'prog'].filter((k) => v[k] !== undefined).map((k) => [k, v[k]])); fuente = { tipo: 'sizing', sim: m.sizing_de.sim, opcion: m.sizing_de.opcion }; }
     else if (m.escala_de) { const e = DS.modelos[m.escala_de].mem; s = { P: e.P, A: e.P, Et: e.Et, L: e.L, g: e.g, d: e.d, q: e.q, bits: e.bits }; fuente = { tipo: 'simulador', sim: 'la-escala', modelo: m.escala_de }; }
     const api = m.api ? (() => { const [pi, po] = String(H[m.api].valor).match(/\d+(?:\.\d+)?/g).map(Number); return { id: m.api, pi, po, url: H[m.api].fuente }; })() : null;
-    return [m.id, { id: m.id, sizing: s, fuente, jetson: m.jetson || null, caja: m.caja || null, moe: !!m.moe, api }];
+    // el tensor parallel: el ancho y las capas que hacen all-reduce (todas, no solo las que guardan KV)
+    const tp = m.tp ? { h: numeroRef(H, { hecho: m.tp, n: 0 }, `modelos.${m.id}.tp`), L: numeroRef(H, { hecho: m.tp, n: 1 }, `modelos.${m.id}.tp`), hecho: m.tp }
+      : m.tp_de ? { h: DS.modelos[m.tp_de].com.h, L: DS.modelos[m.tp_de].com.L, sim: 'la-escala' } : null;
+    return [m.id, { id: m.id, sizing: s, fuente, jetson: m.jetson || null, caja: m.caja || null, moe: !!m.moe, api, tp }];
   }));
 
   // las GPUs de los escalones con GPU (lo que la herramienta de sizing y la de costo leen de gpus.json)
@@ -533,6 +536,14 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     if (casos.renta[id]) { const h = HC[casos.renta[id][0]]; return [id, { usd_h: numeroDe(h), hecho: h.id, url: h.fuente }]; }
     const g = gpus.gpus.find((x) => x.id === id), r = (g.nube || []).filter((x) => x.usd_gpu_hora > 0).sort((a, b) => a.usd_gpu_hora - b.usd_gpu_hora)[0];
     return [id, r ? { usd_h: r.usd_gpu_hora, hecho: null, url: (r.fuente && r.fuente.url) || r.fuente || null } : null];
+  }));
+  // el enlace entre las tarjetas del 4U: la generación de PCIe de su «interconexion» (gpus.json) por lo que da un carril
+  // en la torre (sus hechos), por sentido, × 16 carriles
+  const enlace4u = Object.fromEntries(C.cuatro_u.gpus.map((id) => {
+    const g = gpus.gpus.find((x) => x.id === id), m = String(g.interconexion || '').match(/Gen(\d)\s*x16/);
+    const e = m && taller.enlaces[`g${m[1]}x16`];
+    if (!e) throw new Error(`calculadora.cuatro_u: «${id}» no dice su PCIe (Gen N x16) en gpus.json`);
+    return [id, { gbs: e, gen: Number(m[1]), x: 16 }];
   }));
   const tallerSin = { ...taller }; delete tallerSin.calc;
   const escalaSin = { ...DS }; delete escalaSin.calc;
@@ -569,13 +580,13 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
   const res = (de, d) => resolver(de, d).valor;
   return {
     comunes, sobre, tareas, modelos, escalones: C.escalones,
-    calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo') },
+    calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), com: spec('varias-gpus-comunicacion'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo') },
     gpus, renta,
     jetson: datosCorrer(equipos.jetson),
     compu: datosCaja(equipos['tu-compu'], datos.gpus),
     unificada: datosCaja(equipos['memoria-unificada'], datos.gpus),
     taller: tallerSin, workstation: { max: WS.max, base_gpu: WS.base_gpu },
-    cuatro_u: { gpus: C.cuatro_u.gpus, max: C.cuatro_u.max, chasis_usd: res(C.cuatro_u.chasis, 'cuatro_u.chasis'), resto_w: DE.resto_w, fp: DE.fp, regla: DE.regla, pared: { v: DE.instalaciones.pared.v, breaker: DE.instalaciones.pared.circuitos[0].breaker } },
+    cuatro_u: { gpus: C.cuatro_u.gpus, max: C.cuatro_u.max, tp: C.cuatro_u.tp || [], enlace: enlace4u, chasis_usd: res(C.cuatro_u.chasis, 'cuatro_u.chasis'), resto_w: DE.resto_w, fp: DE.fp, regla: DE.regla, pared: { v: DE.instalaciones.pared.v, breaker: DE.instalaciones.pared.circuitos[0].breaker } },
     escala: escalaSin,
     fila: { nodos: fila.nodos, por_rack: fila.por_rack, gpus_nodo: fila.gpus_nodo, nodo_w: fila.nodo_w, rieles: fila.rieles },
     lote: { rtfx, presupuesto, semilla: fin.servir.semilla ?? 7 },

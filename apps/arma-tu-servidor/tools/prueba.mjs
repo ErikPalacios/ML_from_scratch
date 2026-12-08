@@ -837,9 +837,19 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
   const todas = [...Object.values(corre), j, tc, mac, ws, g405, rk, api].flatMap((x) => x.cuentas);
   const enEs = todas.filter((c) => /[áéíóúñ¿]|\b(de|del|la|el|por|con|máx|mín)\b/i.test(c.formula));
   ok(!enEs.length, `las ${todas.length} fórmulas van en símbolos, sin palabras de un idioma (las lee igual la página en inglés)${enEs.length ? `: ${enEs.map((c) => c.formula).join(' · ')}` : ''}`);
+  // fase 3: el tensor parallel dentro del 4U. Código con sus típicos (8,000 tokens, meta 2 s) ya no salta a la escala:
+  // una copia partida en 2 tarjetas lee el prompt en la mitad del cálculo más los all-reduce por PCIe, y esos all-reduce
+  // son los de la calculadora «Lo que se pasan las GPUs en tensor parallel» (motor/paralelo.mjs, la misma de la torre)
   const cod = DM.dimensionar(T, { tarea: 'codigo' });
-  ok(cod.avisos.includes('un_prompt_pasa_la_meta') && cod.prompt_solo && cod.prompt_solo.t > cod.prompt_solo.meta,
-    `código con sus típicos: un solo prompt ya tarda ${f(cod.prompt_solo?.t, 2)} s en el 4U (meta ${cod.prompt_solo?.meta} s) y la página lo dice`);
+  const cm = cod.mejor, uno = cm && cod.escalones['4u'].configs.find((c) => c.gpu === cm.gpu && c.n === 1 && Number.isFinite(c.tpre));
+  const cable = cm && cm.com ? tiemposPar({ calc: { com: T.calc.com } }, { com: { h: cm.com.h, L: cm.com.L } }, { bw: 1, F: 1 }, { n: cm.n, b: 1, T: cod.carga.Np, enl: cm.com.enl_gbs }).cable_s : NaN;
+  ok(cod.elegido === '4u' && cm.n >= 2 && cm.estado === 'pasa' && !cod.avisos.includes('un_prompt_pasa_la_meta') && cerca(cm.com.prefill_s, cable, 1e-9) && uno && cerca(cm.tpre, uno.tpre / cm.n + cable, 0.01),
+    `código con sus típicos: el 4U con tensor parallel (${cm?.etiqueta}, PCIe Gen${cm?.com?.gen} de ${f(cm?.com?.enl_gbs, 1)} GB/s): prefill ${f(cm?.tpre, 2)} s = ${f(uno?.tpre, 2)} ÷ ${cm?.n} + ${f(cable, 3)} s de all-reduce (motor/paralelo.mjs); TTFT p95 ${f(cm?.ttft_p95, 2)} s contra ${cod.carga.ttft} s`);
+  ok(['tp_enlace', 'tp_prefill', 'tp_decode', 'tp_blat'].every((id) => cod.cuentas.some((c) => c.id === id)) && cm.tok_s_sola < 1 / (cm.sz.a0 + cm.sz.a1),
+    'el tensor parallel trae sus cuentas (el enlace, los all-reduce del prefill y del token, b_lat con el paso más largo) y la velocidad paga los all-reduce');
+  const largo = DM.dimensionar(T, { tarea: 'codigo', entrada: 40000 });
+  ok(largo.avisos.includes('un_prompt_pasa_la_meta') && largo.prompt_solo.t > largo.prompt_solo.meta,
+    `un prompt de 40,000 tokens: ni partido en 4 tarjetas se lee en la meta (${f(largo.prompt_solo?.t, 2)} s contra ${largo.prompt_solo?.meta} s) y la página lo dice`);
   const doc = DM.dimensionar(T, { tarea: 'documentos' });
   ok(doc.respuestas.modelo === T.sobre.documentos.modelo.tipico && doc.respuestas.ttft_meta === T.sobre.documentos.ttft_meta.tipico && doc.elegido && DM.dimensionar(T, { tarea: 'chat' }).respuestas.ttft_meta === T.comunes.find((q) => q.id === 'ttft_meta').tipico,
     `resumir documentos toma el modelo y la meta de la clínica (${doc.respuestas.ttft_meta} s): sale ${doc.elegido}, ${doc.mejor?.etiqueta}; el chat sigue con los del despacho`);
@@ -847,13 +857,13 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
   for (const lang of ['es', 'en']) {
     const tx = { ...json('content', 'textos', `${lang}.json`).calculadora, sims: {} };
     const malas = [];
-    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, documentos: doc })) {
+    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, codigo_largo: largo, documentos: doc })) {
       try {
         const v = vista(x, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' });
         if (/undefined|NaN|\{[a-z_]+\}/.test(v.html.replace(/<[^>]+>/g, ' ')) || !v.titulo) malas.push(`${nom}: ${(v.html.replace(/<[^>]+>/g, ' ').match(/.{0,40}(undefined|NaN|\{[a-z_]+\}).{0,40}/) || [''])[0]}`);
       } catch (e) { malas.push(`${nom}: ${e.message}`); }
     }
-    ok(!malas.length, `la vista (${lang}) pinta los 16 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+    ok(!malas.length, `la vista (${lang}) pinta los 17 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
   }
 }
 
