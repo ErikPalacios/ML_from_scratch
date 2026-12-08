@@ -378,7 +378,17 @@ Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en
 
 ## Fase 4: lo que quedó
 
-Hecho el 2026-12-08: el simulador 15, **«Visión en tiempo real»** (`/simuladores/vision/`, «Real-Time Vision» en `/en/`), parte A, y su botón en la ruta de visión de `/calculadora/`.
+Hecho el 2026-12-08: el simulador 15, **«Visión en tiempo real»** (`/simuladores/vision/`, «Real-Time Vision» en `/en/`), parte A, y su botón en la ruta de visión de `/calculadora/`. Publicada el mismo día (main 4a874f2, BUILD `e74ae99ee838` verificado en vivo en `/sw.js`). En vivo:
+
+- `/calculadora/?tarea=vision&camaras=40` lleva el botón a `/simuladores/vision/?camaras=40&fps=5&…&equipo=t4`, que abre con 301 ms por cuadro, lo mismo que la calculadora, y sin errores en la consola.
+- `/en/simuladores/vision/?camaras=12.4&fps=4` dice «12.4 cameras were rounded to 12, 4 frames per second were rounded to 5».
+
+`npm run check` completo: build limpio y 382 bien en `prueba.mjs`. En `check.mjs` hubo 6 fallas, todas de esta fase y corregidas:
+
+- un renglón de botones que se salía 29 px a 375 con todo abierto (ahora se parte en dos);
+- la prueba de la fase 3 que pedía «sin botón de simulador» en visión (ahora pide el botón con los números).
+
+Después pasaron `--solo vision`, `--solo calc`, `--solo base` y `--solo ingles`.
 
 **Qué hay**
 
