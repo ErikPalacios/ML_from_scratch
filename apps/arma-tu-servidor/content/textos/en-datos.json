@@ -1916,6 +1916,22 @@
    "termino": "KV cache",
    "corto": "The memory where a large language model (LLM) keeps the K and V (two vectors that attention computes for every token) of the tokens it has already processed, so it doesn't recompute them for every new token. It grows with every token and lives in the GPU's memory."
   },
+  "adaptador-lora": {
+   "termino": "LoRA",
+   "corto": "A cheap way to keep training a model that is already trained ([[fine-tuning]]): instead of changing all the model’s weights, they are frozen and a few tiny tables that add to some of them are trained."
+  },
+  "modelo-de-embeddings": {
+   "termino": "Embedding model",
+   "corto": "A model that doesn’t write: it reads a text and returns a vector that lands close to the vectors of texts with a similar meaning."
+  },
+  "reranker": {
+   "termino": "Re-ranking (reranker)",
+   "corto": "The second stage of a search: after a quick first search, a more expensive and more accurate model scores only the top candidates again and reorders them."
+  },
+  "vlm": {
+   "termino": "Vision-language model (VLM)",
+   "corto": "An LLM that takes images as well as text: it reads a scanned page, a table or a diagram and answers about what it sees. Each image enters the context as hundreds or thousands of tokens."
+  },
   "ley-de-little": {
    "termino": "Little's law (L = λW)",
    "corto": "In a stable system, the average number inside equals what arrives per unit of time times how long each one stays inside: L = λ × W. At 500 requests per second with 50 ms each, there are 25 inside at once (in flight)."

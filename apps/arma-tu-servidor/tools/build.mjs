@@ -2034,8 +2034,8 @@ ${globos(usados)}`;
 // también, pintado aquí con el mismo site/calculadora-vista.js que usa el navegador: sin JavaScript la página se ve
 // completa. site/calculadora.js lee las respuestas, corre el motor en un Web Worker y vuelve a pintar.
 // Las preguntas que casi nadie sabe van plegadas en «Más preguntas».
-const AVANZADAS = ['programa_gb', 'presupuesto_usd', 'entrada_p95', 'residentes_gb', 'chunk', 'traslape', 'tokens_pagina', 'parseo_pag_s', 'noche_h', 'red_ms', 'busqueda_ms', 'audio_h'];
-const TAREAS_PRONTO = ['vlm', 'audio'];
+const AVANZADAS = ['programa_gb', 'presupuesto_usd', 'entrada_p95', 'residentes_gb', 'chunk', 'traslape', 'tokens_pagina', 'parseo_pag_s', 'noche_h', 'red_ms', 'busqueda_ms', 'audio_h', 'max_pixels', 'rango', 'micro_lote', 'mfu', 'extras_cuando'];
+const TAREAS_PRONTO = [];   // fase 5: ya no queda ninguna «próximamente»
 function paginaCalculadora() {
   const usados = new Set();
   const C = T.calculadora;
@@ -2049,7 +2049,7 @@ function paginaCalculadora() {
   const valorTxt = (q, v, t) => {
     if (v === null || v === undefined) return '';
     if (q.tipo === 'si_no') return v ? tx.op.si : tx.op.no;
-    if (q.id === 'modelo') return tx.modelos[v];
+    if (q.id === 'modelo' || q.id === 'modelo_vlm') return tx.modelos[v];
     if (q.id === 'tu_compu') return v === 'ninguna' ? tx.op.ninguna : tx.equipos[v];
     if (q.tipo === 'opcion') return (tx.op[q.id] || {})[v] || esc(v);
     return `${numCalc(v)}${t.u ? ` ${t.u}` : ''}`;
@@ -2061,7 +2061,7 @@ function paginaCalculadora() {
     let control;
     if (q.tipo === 'si_no') control = `<input type="checkbox" id="${idc}" name="${q.id}" data-tipico="${q.tipico ? 1 : 0}"${q.tipico ? ' checked' : ''}>`;
     else if (q.tipo === 'opcion') {
-      const ops = q.id === 'modelo' ? Object.keys(TT.modelos) : q.id === 'tu_compu' ? ['ninguna', ...Object.keys(TT.compu.equipos)] : q.opciones;
+      const ops = q.id === 'modelo' ? Object.keys(TT.modelos).filter((id) => !TT.modelos[id].solo_vlm) : q.id === 'tu_compu' ? ['ninguna', ...Object.keys(TT.compu.equipos)] : q.opciones;
       control = `<select id="${idc}" name="${q.id}" data-tipico="${esc(q.tipico)}">${ops.map((o) => `<option value="${esc(o)}"${o === q.tipico ? ' selected' : ''}>${valorTxt(q, o, t)}</option>`).join('')}</select>`;
     } else control = `<span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="${idc}" name="${q.id}" data-tipico="${q.tipico ?? ''}" value="${q.tipico ?? ''}">${t.u ? `<span class="cq__u">${t.u}</span>` : ''}</span>`;
     // la línea del típico: con su fuente, o el supuesto

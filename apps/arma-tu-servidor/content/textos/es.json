@@ -8838,11 +8838,15 @@
       },
       "vlm": {
         "t": "Preguntarle a una imagen o a un PDF escaneado",
-        "d": "Un modelo que lee imágenes."
+        "d": "Un modelo que lee imágenes: fotos, hojas escaneadas, formularios."
       },
       "audio": {
         "t": "Transcribir audio por lote",
-        "d": "Grabaciones a texto, de noche."
+        "d": "Grabaciones a texto, de noche, con o sin saber quién habla."
+      },
+      "lora": {
+        "t": "Afinar un modelo (LoRA o QLoRA)",
+        "d": "Enseñarle tu estilo o tu formato a un modelo abierto con unos miles de ejemplos."
       }
     },
     "pronto": "Próximamente",
@@ -8871,10 +8875,13 @@
       "**Cuántas conversaciones hay a la vez** sale de la [[ley-de-little|ley de Little]]: las que llegan por segundo en la hora más cargada por lo que dura cada una. La hora más cargada sale del promedio con el [[factor-de-pico|factor de pico]].",
       "**La fila.** Cuando llegan varias preguntas juntas, unas esperan a que la GPU termine de leer las otras. Por eso el TTFT p95 se calcula simulando muchas llegadas al azar, no con una sola pregunta.",
       "**N+1** ([[n-mas-1|N+1]]) quiere decir que, si se cae una copia del servidor, las que quedan alcanzan. Una caja sola (una Jetson, una PC, una Mac, una workstation) no lo cumple: tiene una sola fuente y una sola tarjeta madre.",
-      "**El margen** es cuánto le sobra al equipo en la métrica más apretada. Si pasa con poco, se dice y se muestra «si creces»: el siguiente que pasaría con holgura."
+      "**El margen** es cuánto le sobra al equipo en la métrica más apretada. Si pasa con poco, se dice y se muestra «si creces»: el siguiente que pasaría con holgura.",
+      "**Una imagen también son tokens.** Un modelo que lee imágenes las parte en cuadros chicos (parches) y cada grupo de cuadros es un token. Una hoja escaneada a 150 dpi son unos 2,000; un PDF de 50 hojas, más de 100,000: el prompt más largo que vas a ver.",
+      "**La velocidad del audio** se dice en [[rtfx|RTFx]]: cuántas horas de audio se transcriben en una hora de reloj. Con un RTFx de cien, una hora de grabación tarda menos de un minuto.",
+      "**Afinar con LoRA** ([[adaptador-lora|adaptador LoRA]]) no cambia el modelo: le agrega matrices chicas y solo entrena esas. Por eso cabe en una GPU y tarda horas, no semanas."
     ],
     "fuera_t": "Lo que todavía no calcula",
-    "fuera": "Visión, imágenes y audio llegan en las próximas fases. Voz en tiempo real y entrenar un modelo desde cero quedan fuera: son otro tipo de problema. Tampoco prueba [[tensor-parallel|tensor parallel]] dentro del servidor 4U: si tu prompt es muy largo para tu meta, el resultado lo avisa.",
+    "fuera": "Dos cosas quedan fuera a propósito. **Voz en tiempo real** (hablarle al modelo y que conteste con voz): la meta es una latencia de cientos de milisegundos de punta a punta, con tres modelos en cadena, y no hay una medición publicada que la sostenga en estos equipos. **Entrenar un modelo desde cero**: son meses de cientos o miles de GPUs, no un servidor; lo que sí calcula es afinar uno que ya existe. Tampoco prueba [[tensor-parallel|tensor parallel]] en la workstation: si tu prompt es muy largo para tu meta, el resultado lo avisa.",
     "q": {
       "salir": {
         "l": "¿Los datos pueden salir?",
@@ -9154,6 +9161,126 @@
         "a": "El enlace más angosto del camino, por ejemplo el switch o el uplink del piso.",
         "u": "Mbps",
         "s": "Un switch de 1 GbE."
+      },
+      "modelo_vlm": {
+        "l": "El modelo que lee imágenes",
+        "a": "Un [[vlm|VLM]]: un modelo de texto con un encoder de visión que convierte la imagen en tokens."
+      },
+      "consultas_dia": {
+        "l": "Preguntas al día",
+        "a": "Cada pregunta trae sus páginas o fotos.",
+        "u": "preguntas"
+      },
+      "paginas": {
+        "l": "Páginas o fotos por pregunta",
+        "a": "Un PDF escaneado de 50 hojas son 50 imágenes.",
+        "u": "imágenes"
+      },
+      "imagen": {
+        "l": "¿Qué es cada imagen?",
+        "a": "Una hoja escaneada (tamaño carta) o una foto de cámara."
+      },
+      "dpi": {
+        "l": "Resolución del escaneo",
+        "a": "Puntos por pulgada. 150 se lee bien; 300 es lo de archivo y cuadruplica los píxeles.",
+        "u": "dpi"
+      },
+      "foto_ancho": {
+        "l": "Ancho de la foto",
+        "u": "px"
+      },
+      "foto_alto": {
+        "l": "Alto de la foto",
+        "u": "px"
+      },
+      "texto": {
+        "l": "Texto de la pregunta",
+        "a": "Lo que escribe la persona más las instrucciones, sin contar las imágenes.",
+        "u": "tokens"
+      },
+      "max_pixels": {
+        "l": "Píxeles máximos por imagen (Qwen)",
+        "a": "El tope que la familia Qwen le pone a cada imagen antes de partirla en parches. Bajarlo ahorra tokens y pierde detalle.",
+        "u": "px",
+        "s": "el tope de la ficha del modelo."
+      },
+      "audio_dia": {
+        "l": "Horas de audio al día",
+        "a": "Lo que se graba en un día normal y hay que pasar a texto esa noche.",
+        "u": "h"
+      },
+      "diarizar": {
+        "l": "¿Hay que saber quién habla?",
+        "a": "La [[diarizacion|diarización]]: separar la voz del cliente de la del agente. Es un segundo modelo que corre sobre todo el audio."
+      },
+      "metodo": {
+        "l": "Cómo se afina",
+        "a": "LoRA deja el modelo en 16 bits; QLoRA lo guarda en 4 bits: los pesos ocupan ≈ un cuarto y se entrenan las mismas matrices chicas."
+      },
+      "dataset_mtok": {
+        "l": "Tamaño de tus ejemplos",
+        "a": "Millones de tokens. Mil ejemplos de una página son ≈ medio millón.",
+        "u": "millones de tokens",
+        "s": "un conjunto mediano de ejemplos propios."
+      },
+      "epocas": {
+        "l": "Vueltas a los ejemplos (épocas)",
+        "a": "Cuántas veces ve el modelo cada ejemplo. Con LoRA se usan de 1 a 3.",
+        "u": "épocas",
+        "s": "lo común en LoRA."
+      },
+      "seq": {
+        "l": "Largo de cada ejemplo",
+        "a": "El largo máximo en tokens; los más cortos se rellenan o se juntan.",
+        "u": "tokens",
+        "s": "un ejemplo de una o dos páginas."
+      },
+      "rango": {
+        "l": "Rango de LoRA (r)",
+        "a": "El tamaño de las matrices chicas que sí se entrenan. 16 es lo común; más rango, más parámetros entrenables.",
+        "s": "el valor del artículo de LoRA y de las guías."
+      },
+      "micro_lote": {
+        "l": "Ejemplos por paso en cada GPU",
+        "a": "Más ejemplos a la vez piden más memoria de activaciones.",
+
+        "s": "lo mínimo: el que menos memoria pide."
+      },
+      "checkpointing": {
+        "l": "Gradient checkpointing",
+        "a": "Guardar solo la entrada de cada capa y recalcular el resto: ahorra mucha memoria y cuesta un tercio más de cálculo.",
+        "s": "lo que traen encendido las guías de QLoRA."
+      },
+      "plazo_h": {
+        "l": "Plazo para terminar",
+        "a": "Las horas que aceptas esperar por una corrida.",
+        "u": "h",
+        "s": "una corrida que termina de un día para otro."
+      },
+      "mfu": {
+        "l": "Eficiencia de la GPU (MFU)",
+        "a": "La fracción del cálculo de la hoja de la GPU que de verdad se usa al entrenar. Entre 0.2 y 0.5 es lo normal.",
+        "s": "un valor de en medio; se mide en el piloto."
+      },
+      "extra_embed": {
+        "l": "También corre embeddings y reranker",
+        "a": "Los [[modelo-de-embeddings|embeddings]] y el [[reranker|reranker]] de un buscador, en la misma GPU.",
+        "s": "solo la tarea principal."
+      },
+      "extra_whisper": {
+        "l": "También corre Whisper",
+        "a": "Un modelo de voz a texto residente, para dictados o audios cortos.",
+        "s": "solo la tarea principal."
+      },
+      "extra_detector": {
+        "l": "También corre un detector de objetos",
+        "a": "Un YOLO chico para revisar fotos o documentos (sellos, firmas).",
+        "s": "solo la tarea principal."
+      },
+      "extras_cuando": {
+        "l": "¿Cuándo corren los extras?",
+        "a": "Si corren a la misma hora que la tarea principal, se suman en la memoria de la GPU.",
+        "s": "la ingesta y los lotes van de noche; el chat, de día."
       }
     },
     "qt": {
@@ -9221,6 +9348,18 @@
         "m": "YOLO26m (mediano)",
         "l": "YOLO26l (grande)",
         "x": "YOLO26x (el más grande)"
+      },
+      "imagen": {
+        "pagina": "Una hoja escaneada (carta)",
+        "foto": "Una foto"
+      },
+      "metodo": {
+        "qlora": "QLoRA (modelo en 4 bits)",
+        "lora": "LoRA (modelo en 16 bits)"
+      },
+      "extras_cuando": {
+        "noche": "De noche",
+        "dia": "De día"
       }
     },
     "modelos": {
@@ -9230,7 +9369,8 @@
       "qwen32": "Qwen3 32B (mediano)",
       "moe": "Qwen3 30B-A3B (MoE: mezcla de expertos)",
       "llama70": "Llama 3.3 70B (grande)",
-      "llama405": "Llama 3.1 405B (enorme)"
+      "llama405": "Llama 3.1 405B (enorme)",
+      "gemma4": "Gemma 4 31B (lee imágenes)"
     },
     "equipos": {
       "nano": "Jetson Orin Nano Super",
@@ -9248,7 +9388,8 @@
       "spark": "NVIDIA DGX Spark",
       "maxq": "RTX PRO 6000 Max-Q",
       "rtx5090": "GeForce RTX 5090",
-      "server": "RTX PRO 6000 Server Edition"
+      "server": "RTX PRO 6000 Server Edition",
+      "cpu": "El procesador (CPU), sin GPU"
     },
     "escalones": {
       "api": {
@@ -9282,6 +9423,10 @@
       "racks": {
         "t": "Varios racks",
         "d": "Varios servidores de ocho GPUs en una fila. La respuesta honesta: esto se renta o se contrata."
+      },
+      "renta": {
+        "t": "Renta unas horas",
+        "d": "Afinar es una corrida de horas, no un servicio: se renta la GPU, se entrena y se apaga. Comprar se justifica si afinas cada semana o si tus ejemplos no pueden salir."
       }
     },
     "requisitos": {
@@ -9296,7 +9441,14 @@
       "no_tienes": "No dijiste que tengas una.",
       "sin_datos_modelo": "No hay datos de este modelo en este equipo.",
       "sin_medicion_vision": "Sin medición publicada de visión (DeepStream o NVDEC) para este escalón.",
-      "vision_escala": "Para visión, varios servidores con pocas GPUs: no hay medición de DeepStream en un HGX."
+      "vision_escala": "Para visión, varios servidores con pocas GPUs: no hay medición de DeepStream en un HGX.",
+      "sin_medicion_audio": "Sin medición publicada de Whisper en este equipo.",
+      "audio_escala": "Para un lote de audio, varios servidores chicos (o más horas) antes que un HGX.",
+      "sin_medicion_vlm": "Sin medición de un modelo que lee imágenes en este equipo.",
+      "extras_caja": "Una caja sola no aguanta la tarea principal y los extras a la vez.",
+      "sin_medicion_lora": "Sin medición publicada de entrenar en este equipo.",
+      "lora_sin_modelo": "Para este modelo no hay datos de su forma (capas y matrices) para contar la LoRA.",
+      "desde_cero": "Una fila de racks es para entrenar desde cero, y eso queda fuera."
     },
     "fallas": {
       "memoria:no_cabe": "El modelo no cabe en la memoria.",
@@ -9319,7 +9471,9 @@
       "metas:decodificar": "El decodificador no alcanza para todas las cámaras.",
       "metas:inferir": "No alcanza a inferir todos los cuadros.",
       "metas:latencia": "La latencia por cuadro pasa de tu meta.",
-      "n1:capacidad_con_una_caida": "Si se cae una GPU, las que quedan no alcanzan."
+      "n1:capacidad_con_una_caida": "Si se cae una GPU, las que quedan no alcanzan.",
+      "medicion:sin_diarizacion_cpu": "La diarización en CPU no tiene medición publicada.",
+      "metas:plazo": "No termina dentro de tu plazo."
     },
     "avisos": {
       "moe_optimista": "**Es un MoE:** las velocidades salen optimistas (la cuenta supone que cada token solo lee a sus expertos). Mídelas en el piloto.",
@@ -9344,7 +9498,25 @@
       "piso_batch1": "Una imagen a la vez: el piso. Con lotes rinde más, y eso se mide en el piloto.",
       "ds_tamano": "Con el modelo de NVIDIA (YOLOv8s en INT8), escalado a tu tamaño: una estimación que el piloto confirma.",
       "ds_cruce_jetson": "Solo de cruce.",
-      "segmentar_optimista": "**Segmentar cuesta más que detectar** y aquí no tiene medición: las cuentas usan las de detección y salen optimistas. Mídelo en el piloto."
+      "segmentar_optimista": "**Segmentar cuesta más que detectar** y aquí no tiene medición: las cuentas usan las de detección y salen optimistas. Mídelo en el piloto.",
+      "audio_cpu_cabe": "**Un volumen chico cabe en CPU:** con faster-whisper (el modelo small, en int8) tus {h} horas al día caben en la noche sin comprar GPU. Pierde algo de calidad contra el large; mídelo con tus audios.",
+      "diarizar_pesa": "**Saber quién habla pesa:** la diarización corre sobre todo el audio, aparte de la transcripción. En {financiera} son varias horas de una H100 cada noche, y la cuenta ya las suma a la ventana.",
+      "audio_resumir": "**Y después de transcribir:** si además quieres un resumen de cada llamada, eso es un lote de documentos con un LLM; calcúlalo como la tarea «Resumir o extraer de documentos largos», de noche.",
+      "whisper_small_cpu": "Medido con el modelo small; el large-v3 en CPU es varias veces más lento.",
+      "rtfx_banda": "Un rango y no un número: Whisper se escala desde la A100 por ancho de banda (lo bajo) y por cálculo (lo alto). El piloto dice dónde cae tu equipo.",
+      "lora_sin_modelo": "**Este modelo no se calcula para afinar:** no hay datos de su forma. Elige uno de los densos (Llama 3.1 8B, Qwen, Llama 3.3 70B).",
+      "lora_renta": "**Lo honesto es rentar:** una corrida cuesta lo que una comida. Comprar el equipo se paga solo si afinas muy seguido.",
+      "lora_renta_si_pudieran": "**Si tus ejemplos pudieran salir a una GPU rentada,** la corrida costaría poco (abajo, en «Lo que cuesta»). Como no pueden, se compra o se usa un equipo que ya tengas.",
+      "lora_de_noche": "**Usa el equipo que ya tienes, de noche:** si tu servidor de inferencia descansa de noche, la misma GPU puede afinar mientras tanto.",
+      "lora_hibrido": "Este modelo mezcla capas de atención con capas lineales; la cuenta de parámetros entrenables las trata a todas como de atención y se pasa un poco.",
+      "qlora_tablas": "Los pesos en 4 bits más las tablas de cuantización (≈ 0.13 bits por peso) y la capa de salida que se queda en 16 bits.",
+      "activaciones_aprox": "Las activaciones salen de la fórmula de Megatron (34 · s · b · h por capa) y son una aproximación: el piloto las mide.",
+      "mfu_supuesto": "La eficiencia (MFU) es un supuesto: en una GPU de consumo puede ser menor. Se mide en los primeros minutos del piloto.",
+      "vlm_qwen": "**Cuántos tokens es una imagen:** la familia Qwen ajusta cada imagen a múltiplos de 32 píxeles y cuenta un token por cada cuadro de 32 × 32. Más dpi, más tokens.",
+      "vlm_gemma": "**Gemma 4 comprime cada imagen** a un tope fijo de tokens, sin importar su tamaño: es barato, pero la letra chica de una hoja puede perderse. Mídelo con tus documentos.",
+      "vlm_ttft_largo": "**Muchas páginas en una pregunta:** con un equipo chico ({conf}) la primera palabra tarda unos {t}, contra tu meta de {ttft}. Si aceptas esperar más, sube la meta; o manda menos páginas por pregunta (las que importan).",
+      "extras_chocan": "**Los extras corren a la misma hora que la tarea principal:** su memoria se resta de la GPU, como en {saas}. Si corren a otra hora, cambia «¿Cuándo corren los extras?».",
+      "extras_aparte": "**Los extras corren a otra hora,** como el lote de {financiera}. La cuenta igual les deja su memoria (residentes); si los cargas y descargas, recuperas {gb}."
     },
     "medir": {
       "ttft_p95": "El TTFT p95 con tu tráfico, contra tu meta de {ttft}.",
@@ -9358,7 +9530,17 @@
       "examen_vision": "La calidad con tus fotos: un conjunto de imágenes de tus cámaras con sus cajas dibujadas a mano (mAP).",
       "tu_modelo": "Tu modelo en este equipo: la capacidad sale del YOLOv8s de NVIDIA escalado a tu tamaño.",
       "tracker": "El tracker con tus objetos por cuadro: su tiempo no está medido aquí.",
-      "reid": "El re-ID: un modelo más por objeto; su tiempo no está medido aquí."
+      "reid": "El re-ID: un modelo más por objeto; su tiempo no está medido aquí.",
+      "rtfx": "Cuántas horas de audio por hora de reloj (RTFx) con tus grabaciones: la cuenta da entre {lo} y {hi}.",
+      "wer": "La calidad: el porcentaje de palabras mal transcritas (WER) en una muestra revisada a mano.",
+      "der": "La diarización: el porcentaje del tiempo asignado a la persona equivocada (DER).",
+      "modelo_small": "El modelo small contra el large con tus audios: cuánto pierdes de calidad.",
+      "memoria_lora": "La memoria de verdad en los primeros pasos (nvidia-smi), contra la cuenta: {mem}.",
+      "horas_lora": "Los pasos por segundo de la primera media hora, para saber si termina en tu plazo de {h}.",
+      "examen_lora": "Tu examen antes y después: si el modelo afinado no gana, no vale la pena.",
+      "tiempo_lora": "El tiempo de entrenar en este equipo: no hay un dato de su cálculo.",
+      "tokens_imagen": "Los tokens de una imagen tuya, en el log del servidor: la cuenta da {t}.",
+      "examen_vlm": "La calidad con tus documentos: unas preguntas con su respuesta buena, revisadas a mano."
     },
     "casos": {
       "despacho": "el despacho",
@@ -9369,9 +9551,11 @@
       "saas": "el SaaS"
     },
     "caso_porque": {
+      "vlm": "es el caso de los documentos: de ahí salen el modelo y la meta de TTFT.",
       "lote": "es el caso del lote de noche.",
       "documentos_largos": "es el caso de los documentos largos.",
-      "distancia": "es el más cercano en preguntas al día, largo del prompt y meta de TTFT."
+      "distancia": "es el más cercano en preguntas al día, largo del prompt y meta de TTFT.",
+      "audio": "es el caso del audio por lote: las llamadas de cada día, transcritas esa noche."
     },
     "calcs": {
       "sizing": "Cuántas GPUs hacen falta",
@@ -9445,7 +9629,34 @@
       "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26x con TensorRT en la Jetson AGX Orin (Ultralytics, batch 1)",
       "yolo26x_tensorrt_jetson_agx_thor_devkit": "YOLO26x con TensorRT en la Jetson AGX Thor (Ultralytics, batch 1)",
       "yolo26x_tensorrt_jetson_orin_nano_super_devkit": "YOLO26x con TensorRT en la Jetson Orin Nano Super (Ultralytics, batch 1)",
-      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)"
+      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x con TensorRT en la Jetson Orin NX (Ultralytics, batch 1)",
+      "pre_qwen38_27b": "la configuración de imágenes de Qwen3.8 27B (parche, fusión y píxeles mínimos y máximos)",
+      "pre_qwen35_9b": "la configuración de imágenes de Qwen3.5 9B",
+      "smart_resize": "cómo Qwen ajusta cada imagen (smart_resize de transformers)",
+      "vit_qwen38_27b": "el encoder de visión de Qwen3.8 27B (capas, ancho y MLP)",
+      "vit_qwen35_9b": "el encoder de visión de Qwen3.5 9B",
+      "ctx_qwen38_27b": "el contexto máximo de Qwen3.8 27B",
+      "ctx_qwen35_9b": "el contexto máximo de Qwen3.5 9B",
+      "pre_gemma4_31b": "la configuración de imágenes de Gemma 4 31B (el tope de tokens por imagen)",
+      "gemma4_resize": "cómo Gemma 4 ajusta cada imagen (múltiplos de 48 píxeles)",
+      "vit_gemma4_31b": "el encoder de visión de Gemma 4 31B",
+      "ctx_gemma4_31b": "el contexto máximo de Gemma 4 31B",
+      "gemma4_31b_params": "los parámetros de Gemma 4 31B",
+      "gemma4_31b_atencion": "las capas de atención completa de Gemma 4 31B",
+      "gemma4_31b_ventana": "las capas de ventana deslizante de Gemma 4 31B",
+      "hoja_carta": "el tamaño carta (en pulgadas)",
+      "flops_2n": "2 operaciones por parámetro por token (las leyes de escala de Kaplan et al.)",
+      "fw_cpu_small_int8": "faster-whisper small en int8 en una CPU de 8 hilos (su repositorio)",
+      "qlora_nf4": "los 4 bits de NF4 más la doble cuantización (el artículo de QLoRA)",
+      "bnb_lm_head": "bitsandbytes deja la capa de salida en 16 bits",
+      "adam_16b": "los 16 bytes por parámetro del entrenamiento mixto con Adam (el artículo de ZeRO)",
+      "act_34sbh": "la memoria de activaciones por capa (Korthikanti et al., Megatron)",
+      "lora_rango": "las matrices de LoRA y su rango (el artículo de LoRA)",
+      "cfg_llama8": "la forma de Llama 3.1 8B (su config.json)",
+      "cfg_qwen9": "la forma de Qwen3.5 9B (su config.json)",
+      "cfg_qwen27": "la forma de Qwen3.8 27B (su config.json)",
+      "cfg_qwen32": "la forma de Qwen3 32B (su config.json)",
+      "cfg_llama70": "la forma de Llama 3.3 70B (su config.json)"
     },
     "f": {
       "ficha_chip": "ficha",
@@ -9470,9 +9681,17 @@
       "equipo": "El equipo recomendado",
       "rag": "Tus documentos (se informa; no decide el escalón)",
       "costo": "Lo que cuesta",
-      "red": "La red y la grabación"
+      "red": "La red y la grabación",
+      "imagen": "Las imágenes",
+      "audio": "El audio",
+      "lora": "Afinar"
     },
     "cuentas": {
+      "a_api_mes": {
+        "t": "La API de transcripción al mes",
+        "d": "A: horas de audio al día, pasadas a minutos; D: días del mes; p: el precio por minuto.",
+        "u": "US$/mes"
+      },
       "usos_dia": {
         "t": "Peticiones por persona al día",
         "d": "u: peticiones por hora; H: horas de la jornada."
@@ -9731,6 +9950,149 @@
         "t": "Con el tracker NvDCF",
         "d": "Lo que separa las dos columnas de DeepStream en el mismo equipo: sin tracker y con NvDCF.",
         "u": "inferencias/s"
+      },
+      "vlm_px": {
+        "t": "Los píxeles de una imagen",
+        "d": "Lo que mide una hoja carta, en pulgadas, por los dpi da sus píxeles. Una foto: su ancho por su alto.",
+        "u": "px"
+      },
+      "vlm_tokens": {
+        "t": "Los tokens de una imagen",
+        "d": "Cada lado se redondea a un múltiplo del cuadro del modelo y se cuentan los cuadros. Cada cuadro es un token.",
+        "u": "tokens"
+      },
+      "vlm_prompt": {
+        "t": "El prompt de una pregunta",
+        "d": "El texto más todas sus imágenes: esto es lo que el modelo tiene que leer.",
+        "u": "tokens"
+      },
+      "vlm_vit": {
+        "t": "El cálculo del encoder de visión",
+        "d": "El encoder (un ViT) lee cada imagen antes que el modelo: sus capas lineales y su atención, que crece con el cuadrado de los parches.",
+        "u": "TFLOP"
+      },
+      "vlm_ventana": {
+        "t": "La memoria por token con ventana deslizante",
+        "d": "Gemma 4 recuerda todo solo en algunas de sus capas; las demás recuerdan una ventana con los últimos tokens. Se cuenta como si cada valor pesara más en las capas completas.",
+        "u": "bytes"
+      },
+      "vlm_t_vit": {
+        "t": "Lo que tarda el encoder de visión",
+        "d": "Su cálculo entre el de las GPUs de la copia, en 16 bits, con la eficiencia que se supone.",
+        "u": "s"
+      },
+      "vlm_rho": {
+        "t": "La parte del tiempo que se lleva leer",
+        "d": "Las preguntas que llegan por segundo por lo que tarda leer cada una, entre las copias. Con imágenes, leer es largo y las preguntas llegan pocas."
+      },
+      "vlm_blat": {
+        "t": "Las conversaciones a buena velocidad",
+        "d": "Lo que sobra después de leer los prompts (1 − ρ), entre lo que cuesta cada conversación para escribir a tu meta de velocidad."
+      },
+      "x_embed": {
+        "t": "Los embeddings y el reranker",
+        "d": "Los dos modelos chicos de un buscador, residentes en la GPU.",
+        "u": "GB"
+      },
+      "x_whisper": {
+        "t": "Whisper residente",
+        "d": "El modelo de voz a texto cargado en la GPU (lo que pide en la ficha).",
+        "u": "GB"
+      },
+      "x_detector": {
+        "t": "El detector de objetos",
+        "d": "Un supuesto: el contexto de CUDA, el motor de TensorRT y los búferes; el modelo pesa decenas de MB. Se mide con nvidia-smi.",
+        "u": "GB"
+      },
+      "a_pico": {
+        "t": "El audio del día pico",
+        "d": "Un día normal por el factor del día más cargado.",
+        "u": "h"
+      },
+      "a_rtfx_cpu": {
+        "t": "La velocidad en CPU",
+        "d": "Segundos de audio entre segundos de reloj, medido con faster-whisper small en int8, 8 hilos.",
+        "u": "×"
+      },
+      "a_rtfx_cpu_lote": {
+        "t": "La velocidad en CPU, por lotes",
+        "d": "La misma medición con lotes de 8 trozos.",
+        "u": "×"
+      },
+      "a_rtfx": {
+        "t": "La velocidad de Whisper (lo bajo)",
+        "d": "La A100 publicada, escalada a esta GPU por lo que menos crece: el ancho de banda o el cálculo.",
+        "u": "×"
+      },
+      "a_rtfx_alta": {
+        "t": "La velocidad de Whisper (lo alto)",
+        "d": "La misma A100 escalada por lo que más crece.",
+        "u": "×"
+      },
+      "a_diar": {
+        "t": "La velocidad de la diarización",
+        "d": "Una hora de audio tarda unos segundos en una H100; se escala a esta GPU igual que Whisper.",
+        "u": "×"
+      },
+      "a_memoria": {
+        "t": "La memoria de Whisper",
+        "d": "Lo que ocupa el modelo cargado, contra la memoria de la GPU.",
+        "u": "GB"
+      },
+      "a_noche": {
+        "t": "Las horas de la noche pico",
+        "d": "El audio del día pico entre la velocidad (lo bajo), repartido entre las GPUs, contra tu ventana.",
+        "u": "h"
+      },
+      "a_caida": {
+        "t": "Las horas si se cae una GPU",
+        "d": "Un día normal con una GPU menos: con N+1 también tiene que caber.",
+        "u": "h"
+      },
+      "l_tokens": {
+        "t": "Los tokens que ve el entrenamiento",
+        "d": "Tus ejemplos por las épocas.",
+        "u": "tokens"
+      },
+      "l_flops": {
+        "t": "El cálculo de la corrida",
+        "d": "Entrenar cuesta ≈ 6 operaciones por parámetro por token (2 para ir, 4 para volver). Con LoRA no se calculan los gradientes de los pesos congelados: quedan ≈ 4, y el checkpointing suma 2 por recalcular.",
+        "u": "× 10¹⁸ FLOP"
+      },
+      "l_pesos": {
+        "t": "Los pesos del modelo",
+        "d": "En QLoRA, 4 bits por peso más sus tablas; los embeddings y la capa de salida se quedan en 16 bits. En LoRA, todo en 16 bits.",
+        "u": "GB"
+      },
+      "l_entrenables": {
+        "t": "Los parámetros que sí se entrenan",
+        "d": "Por cada capa, dos matrices chicas de rango r en cada proyección: las cuatro de atención y las tres del MLP.",
+        "u": "parámetros"
+      },
+      "l_adam": {
+        "t": "Los gradientes y el optimizador",
+        "d": "Por parámetro entrenable: el peso en 16 y 32 bits, su gradiente y los dos promedios de Adam ≈ 16 bytes.",
+        "u": "GB"
+      },
+      "l_act": {
+        "t": "Las activaciones",
+        "d": "Lo que se guarda de la ida para poder volver. Con checkpointing, solo la entrada de cada capa más una capa completa; los logits de la salida suman aparte.",
+        "u": "GB"
+      },
+      "l_mem": {
+        "t": "La memoria por GPU",
+        "d": "Pesos más optimizador (repartidos entre las GPUs) más activaciones y lo que pide el programa, contra la memoria de la tarjeta.",
+        "u": "GB"
+      },
+      "l_horas": {
+        "t": "Las horas de la corrida",
+        "d": "El cálculo entre el de las GPUs por la eficiencia (MFU).",
+        "u": "h"
+      },
+      "renta_corrida": {
+        "t": "Una corrida rentada",
+        "d": "Las horas por las GPUs por el precio por hora: la opción rentada más barata que cabe.",
+        "u": "US$"
       }
     },
     "r": {
@@ -9790,6 +10152,7 @@
       "th_opcion": "Opción",
       "th_mes": "Al mes",
       "th_fuente": "De dónde sale",
+      "costo_nota_lora": "La renta, con el precio por hora de la GPU que se cita; la compra, con los precios de referencia de la app. Son órdenes de magnitud para comparar, no una cotización.",
       "costo_nota": "La calculadora «API, nube o servidor propio» de IA Privada, con sus supuestos (vida, valor residual, luz y operación). Son órdenes de magnitud para comparar, no una cotización.",
       "piloto_t": "Piloto primero: qué medir antes de comprar",
       "piloto_d": "Renta una GPU como la recomendada y mide esto con tu tráfico y tus documentos. Las herramientas están en las estaciones del Dojo.",
@@ -9823,7 +10186,32 @@
       "costo_d_vision": "Visión no se paga por token: aquí solo la renta y el propio, con las GPUs del escalón.",
       "l_cap_ds": "capacidad (DeepStream): {v}",
       "piloto_d_vision": "Renta una GPU como la recomendada, conecta unas cámaras (o videos grabados de ellas) y mide esto con tus escenas.",
-      "ninguno_d_vision": "Ni con cuatro GPUs en un servidor 4U alcanza. En visión se reparte: varios servidores, cada uno con una parte de las cámaras (un 4U por grupo); o baja los cuadros por segundo, las teselas o el tamaño del modelo."
+      "ninguno_d_vision": "Ni con cuatro GPUs en un servidor 4U alcanza. En visión se reparte: varios servidores, cada uno con una parte de las cámaras (un 4U por grupo); o baja los cuadros por segundo, las teselas o el tamaño del modelo.",
+      "renta_conf": "{conf}, unas {h} h: ≈ {v} por corrida",
+      "alternativa_compra": "Si tus ejemplos no pueden salir: {esc}, {conf}.",
+      "l_plazo": "Horas de la corrida",
+      "l_mem_lora": "Memoria por GPU",
+      "l_mem_de": "de {v}",
+      "l_tokens_img": "Tokens por imagen",
+      "l_tokens_img_m": "{n} imágenes: {p} tokens de prompt",
+      "c_corrida": "Una corrida rentada",
+      "c_corrida_d": "{conf}, {h} h",
+      "c_corrida_sin": "no hay una GPU rentada que quepa",
+      "c_compra": "Comprar el equipo",
+      "c_compra_d": "{conf}, una vez",
+      "c_api_audio_d": "pagas por minuto de audio",
+      "c_renta_audio_d": "solo las horas de la noche",
+      "costo_d_audio": "Con {h} horas de audio al día, {d} días al mes. La renta cuenta solo las horas de la noche, como la financiera.",
+      "costo_d_lora": "Afinar no es un servicio de todo el mes: se compara una corrida rentada contra comprar el equipo.",
+      "th_costo": "Cuánto",
+      "piloto_d_audio": "Renta una GPU como la recomendada (o usa tu CPU), pasa una noche de tus grabaciones y mide esto.",
+      "piloto_d_lora": "El piloto es la corrida misma: renta, entrena con tus ejemplos y mide esto.",
+      "piloto_d_vlm": "Renta una GPU como la recomendada, pásale tus documentos de verdad y mide esto.",
+      "piloto_corrida": "Una corrida completa son {h} horas de GPU ({gpu}): unos {v}.",
+      "piloto_corrida_sin": "No hay una GPU rentada donde quepa: el piloto va en tu equipo.",
+      "ninguno_d_audio": "Ni con cuatro GPUs en un servidor 4U cabe en tu ventana. Reparte el lote entre más servidores, alarga la ventana o deja la diarización para las llamadas que la necesitan.",
+      "ninguno_d_lora": "No cabe en ninguna GPU de la escalera. Prueba QLoRA, baja el largo de los ejemplos o enciende el checkpointing.",
+      "ninguno_d_vlm": "Ni con una fila de racks se cumple tu meta con tantas imágenes. Manda menos páginas por pregunta, baja los dpi o sube la meta de TTFT."
     }
   }
 }

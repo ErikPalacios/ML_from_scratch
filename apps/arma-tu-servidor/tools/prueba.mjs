@@ -884,11 +884,49 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
     `40 cámaras 4K en H.265: decodificar pesa 4 cuadros 1080p cada uno (${f(v4.carga.decod, 0)}/s), el bitrate × ${f(VT.bitrate.k265, 2)} (H.265) × ${f(VT.bitrate.k4, 2)} (4K) = ${f(v4.carga.bitrate, 1)} Mbps; aunque los datos puedan salir, no hay precio por token que inventar`);
   const vx = DM.dimensionar(T, { tarea: 'vision', camaras: 40, resolucion: '4k', tiling: true, caida: 'n1' });
   ok(!vx.mejor || vx.mejor.estado !== 'pasa', `40 cámaras 4K con teselas y N+1: ni con 4 GPUs (${vx.carga.inf} inferencias/s); la página lo dice en vez de inventar`);
+  // ---------------------------------------------------------------- fase 5: audio por lote, VLM y afinar
+  const AUM = await import('../motor/audio.mjs'), VLM = await import('../motor/vlm.mjs'), AF = await import('../motor/afinar.mjs');
+  const gpuDe = (id) => T.gpus.gpus.find((g) => g.id === id);
+  const bL = AUM.banda(T.audio.rtfx_a100, T.audio.a100, gpuDe('l40s').ancho_banda_gbs, gpuDe('l40s').fp16_tflops_denso);
+  const bS = AUM.banda(T.audio.rtfx_a100, T.audio.a100, gpuDe('rtx-pro-6000-blackwell-server').ancho_banda_gbs, gpuDe('rtx-pro-6000-blackwell-server').fp16_tflops_denso);
+  ok(Math.round(bL.lo) === 85 && Math.round(bL.hi) === 232 && Math.round(bS.lo) === 157 && Math.round(bS.hi) === 321,
+    `el RTFx de Whisper como la ficha de la financiera: L40S ${f(bL.lo, 2)}–${f(bL.hi, 2)}× y RTX PRO 6000 Server ${f(bS.lo, 0)}–${f(bS.hi, 0)}× (200× de la A100 por ancho de banda y por FP16)`);
+  const fin = DM.dimensionar(T, { tarea: 'audio', caida: 'n1', lugar: 'cuarto' });
+  const cu = (x, id) => (x.cuentas.find((c) => c.id === id) || {}).valor;
+  ok(fin.elegido === '4u' && fin.mejor.gpu === 'l40s' && fin.mejor.noche_pico_h <= 6.8 && fin.mejor.noche_caida_h <= 6.8 && cerca(cu(fin, 'a_noche'), (800 * 2) / bL.lo / fin.mejor.gpus, 1e-9) && fin.costo.api === 800 * 60 * 30 * 0.006 && fin.caso && fin.caso.id === 'financiera' && fin.piloto.medir.includes('rtfx'),
+    `la noche de la financiera (800 h, pico × 2, ventana 6.8 h, N+1): ${fin.mejor.etiqueta}, ${f(fin.mejor.noche_pico_h, 2)} h el día pico y ${f(fin.mejor.noche_caida_h, 2)} h con una GPU caída; la API serían US$${f(fin.costo.api, 0)} al mes (800 × 60 × 30 × 0.006)`);
+  const chico = DM.dimensionar(T, { tarea: 'audio', audio_dia: 20 });
+  ok(chico.elegido === 'compu' && chico.mejor.equipo === 'cpu' && chico.avisos.includes('audio_cpu_cabe') && cerca(cu(chico, 'a_rtfx_cpu'), 780 / 102, 1e-9),
+    `20 horas al día caben en CPU con faster-whisper small (RTFx ${f(780 / 102, 2)}: 780 s de audio en 102 s): ${f(chico.mejor.noche_pico_h, 1)} h de noche, sin comprar GPU`);
+  const dH = (800 * 31) / 3600;
+  const diar = DM.dimensionar(T, { tarea: 'audio', diarizar: true });
+  ok(Math.abs(dH - 6.9) < 0.05 && diar.avisos.includes('diarizar_pesa') && diar.escalones.compu.configs[0].fallas.some((x) => x.porque === 'sin_diarizacion_cpu') && (!diar.mejor || diar.mejor.gpus >= 2),
+    `saber quién habla: 800 h × 31 s ÷ 3600 = ${f(dH, 1)} h de H100 cada noche (la ficha); en CPU no hay medición y con GPU pide ${diar.mejor ? diar.mejor.etiqueta : 'más que un 4U'}`);
+  const cl = DM.dimensionar(T, { tarea: 'chat', extra_whisper: true, extra_embed: true });
+  ok(cu(cl, 'x_whisper') === T.audio.whisper_gb && cl.carga.residentes_gb >= T.audio.whisper_gb + cu(cl, 'x_embed') && cl.avisos.includes('extras_aparte') && DM.dimensionar(T, { tarea: 'chat', extra_whisper: true, extras_cuando: 'dia' }).avisos.includes('extras_chocan'),
+    `varias tareas a la vez: el chat con Whisper (${T.audio.whisper_gb} GB, la ficha de la clínica) y los embeddings (${cu(cl, 'x_embed')} GB) residentes resta ${f(cl.carga.residentes_gb, 1)} GB por GPU: ${cl.mejor ? cl.mejor.etiqueta : '—'}`);
+  const Mq = T.vlm.modelos.qwen27, Mg = T.vlm.modelos.gemma4;
+  const tq150 = VLM.tokensImagen(Mq, { imagen: 'pagina', dpi: 150 }, T.vlm.hoja), tg150 = VLM.tokensImagen(Mg, { imagen: 'pagina', dpi: 150 }, T.vlm.hoja);
+  const tf = VLM.tokensImagen(Mq, { imagen: 'foto', foto_ancho: 1920, foto_alto: 1080 }, T.vlm.hoja);
+  ok(tq150.tokens === 2080 && tq150.h === 1664 && tq150.w === 1280 && tg150.tokens === 266 && tf.tokens === 2040 && VLM.tokensQwen(10000, 10000, Mq.pre).tokens <= Mq.pre.max_px / 1024,
+    `los tokens de una imagen: una hoja carta a 150 dpi son (1,664 ÷ 32) × (1,280 ÷ 32) = ${tq150.tokens} con Qwen y ${tg150.tokens} con Gemma 4 (tope 280); una foto 1080p, ${tf.tokens}; una enorme se recorta a max_pixels`);
+  const pdf = DM.dimensionar(T, { tarea: 'vlm', paginas: 50 }), pdf60 = DM.dimensionar(T, { tarea: 'vlm', paginas: 50, ttft_meta: 60 });
+  ok(pdf.carga.Np === 300 + 50 * 2080 && pdf.avisos.includes('vlm_ttft_largo') && pdf.carga.vlm.ttft_chico && pdf60.elegido === 'workstation' && pdf60.mejor.vit && cu(pdf, 'vlm_vit') > 700,
+    `un PDF escaneado de 50 hojas: ${f(pdf.carga.Np, 0)} tokens de prompt y ${f(cu(pdf, 'vlm_vit'), 0)} TFLOP del encoder; con 8 s de meta pide ${pdf.mejor ? pdf.mejor.etiqueta : '—'} y lo avisa (un equipo chico tarda ${f(pdf.carga.vlm.ttft_chico.t, 0)} s); con 60 s basta ${pdf60.mejor.etiqueta}`);
+  const C8 = T.lora.modelos.llama8;
+  const lo8 = DM.dimensionar(T, { tarea: 'lora', modelo: 'llama8' });
+  ok(AF.entrenables(C8, 16).n === 41943040 && lo8.elegido === 'workstation' && lo8.mejor.lora.total < 12 && lo8.mejor.horas < 24 && lo8.costo.renta_min && lo8.costo.renta < 5 && lo8.avisos.includes('lora_renta_si_pudieran') && lo8.piloto.corrida,
+    `una QLoRA de Llama 3.1 8B (5 M tokens × 3 épocas, r = 16): ${f(AF.entrenables(C8, 16).n / 1e6, 1)} M parámetros entrenables, ${f(lo8.mejor.lora.total, 1)} GB por GPU, ${f(lo8.mejor.horas, 1)} h en ${lo8.mejor.etiqueta}; rentada, una corrida de US$${f(lo8.costo.renta, 2)} (${lo8.costo.renta_min.etiqueta})`);
+  const lo70 = DM.dimensionar(T, { tarea: 'lora', modelo: 'llama70', metodo: 'lora', salir: 'si' });
+  const lsin = DM.dimensionar(T, { tarea: 'lora', modelo: 'moe' });
+  ok(lo70.principal === 'renta' && lo70.escalones.workstation.configs.find((c) => c.etiqueta === '1×maxq').fallas.some((x) => x.porque === 'no_cabe') && lsin.avisos.includes('lora_sin_modelo') && lsin.escalones.racks.descartado === 'lora_sin_modelo',
+    `una LoRA de Llama 3.3 70B en 16 bits pide ${f(lo70.costo.renta_min ? lo70.costo.renta_min.gpus : 0, 0)} GPUs rentadas (no cabe en una de 96 GB): lo honesto es «renta unas horas»; el MoE no se calcula para afinar`);
   const { vista } = await import('../site/calculadora-vista.js');
+  const escenarios = { ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, codigo_largo: largo, documentos: doc, vision_borde: vb, vision_servidor: vs, vision_seguir: vm, vision_4k: v4, vision_no_cabe: vx, audio_financiera: fin, audio_cpu: chico, audio_diarizar: diar, extras: cl, vlm_pdf: pdf, vlm_pdf60: pdf60, vlm_gemma: DM.dimensionar(T, { tarea: 'vlm', modelo_vlm: 'gemma4' }), lora_8b: lo8, lora_70b: lo70, lora_moe: lsin };
   for (const lang of ['es', 'en']) {
     const tx = { ...json('content', 'textos', `${lang}.json`).calculadora, sims: {} };
     const malas = [];
-    for (const [nom, x] of Object.entries({ ...corre, jetson: j, compu: tc, unificada: mac, workstation: ws, escala: g405, racks: rk, api, codigo: cod, codigo_largo: largo, documentos: doc, vision_borde: vb, vision_servidor: vs, vision_seguir: vm, vision_4k: v4, vision_no_cabe: vx })) {
+    for (const [nom, x] of Object.entries(escenarios)) {
       try {
         const v = vista(x, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' });
         if (/undefined|NaN|\{[a-z_]+\}/.test(v.html.replace(/<[^>]+>/g, ' ')) || !v.titulo) malas.push(`${nom}: ${(v.html.replace(/<[^>]+>/g, ' ').match(/.{0,40}(undefined|NaN|\{[a-z_]+\}).{0,40}/) || [''])[0]}`);
@@ -899,7 +937,7 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
     const vq = new URLSearchParams(vurl.replace(/&amp;/g, '&').split('?')[1] || '');
     ok(vurl && vq.get('camaras') === '40' && vq.get('fps') === String(vs.carga.fps) && vq.get('equipo') === vs.mejor.vision.eq && vhtml.includes(tx.r.vision_sim) && (vhtml.match(/class="btn[^"]*" href="[^"]*\/simuladores\//g) || []).length === 1 && !vhtml.includes('próximamente'),
       `visión (${lang}): un solo botón, a «Visión en tiempo real» con tus números (${vurl.split('?')[1]}), y la línea que lo explica`);
-    ok(!malas.length, `la vista (${lang}) pinta los 22 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+    ok(!malas.length, `la vista (${lang}) pinta los ${Object.keys(escenarios).length} escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
   }
 }
 

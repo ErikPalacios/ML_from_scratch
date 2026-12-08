@@ -517,13 +517,81 @@ export function datosVisionSim(sim, VJ, { equipos, gpus }) {
   };
 }
 
+// «¿Qué servidor necesito?», fase 5: content/calculadora/vlm-audio-afinar.json → los números de motor/vlm.mjs,
+// motor/audio.mjs y motor/afinar.mjs, y los extras residentes (sección 3.2). Cada número sale de un hecho de ese archivo,
+// de una ficha de los casos o de gpus.json; falla si alguno no existe o no trae el número.
+export function datosTareas5(J, { fichas, gpus, H: HC, resolver }) {
+  const H = Object.fromEntries(J.hechos.map((h) => [h.id, h]));
+  const nums = (id, donde) => {
+    if (!H[id]) throw new Error(`tareas5.${donde}: el hecho «${id}» no existe`);
+    const v = String(H[id].valor).replace(/(\d),(?=\d{3})/g, '$1').match(/-?\d+(?:\.\d+)?/g);
+    if (!v) throw new Error(`tareas5.${donde}: «${id}» no trae números`);
+    return v.map(Number);
+  };
+  const url = (id) => (H[id] || {}).fuente || null;
+  const ficha = (ref, donde) => {
+    const F = fichas[ref.ficha];
+    if (!F || !F[ref.hecho]) throw new Error(`tareas5.${donde}: la ficha «${ref.ficha}» no tiene «${ref.hecho}»`);
+    return numeroRef(F, ref.tras !== undefined ? { hecho: ref.hecho, tras: ref.tras } : ref.hecho, `tareas5.${donde}`);
+  };
+  const gpu = (id) => { const g = gpus.gpus.find((x) => x.id === id); if (!g) throw new Error(`tareas5: la GPU «${id}» no está en gpus.json`); return { bw: g.ancho_banda_gbs, F: g.fp16_tflops_denso, id }; };
+  // VLM: cómo parte una imagen cada familia y el encoder de visión
+  const V = J.vlm;
+  const vlmModelos = Object.fromEntries(Object.entries(V.modelos).map(([id, m]) => {
+    const p = nums(m.pre, `vlm.${id}.pre`), v = nums(m.vit, `vlm.${id}.vit`);
+    const pre = m.familia === 'gemma' ? { tokens: p[0], patch: p[1], pool: p[2] } : { patch: p[0], merge: p[1], min_px: p[2], max_px: p[3] };
+    return [id, { id, familia: m.familia, pre, vit: { capas: v[0], h: v[1], i: v[2], cabezas: v[3] }, ctx: nums(m.ctx, `vlm.${id}.ctx`)[0], hechos: { pre: m.pre, vit: m.vit, ctx: m.ctx } }];
+  }));
+  // Gemma 4 31B como modelo de lenguaje: las entradas de la herramienta de sizing de su config.json
+  const G = J.gemma4, gp = nums(G.params, 'gemma4.params'), ga = nums(G.atencion, 'gemma4.atencion'), gw = nums(G.ventana, 'gemma4.ventana');
+  const gemma4 = {
+    id: 'gemma4', solo_vlm: true, moe: false, api: null, jetson: null, caja: null, tp: null,
+    sizing: { P: gp[0], A: gp[0], Et: (gp[1] * gp[2]) / 1e9, L: ga[0], g: ga[1], d: ga[2], q: ga[3], bits: resolver(G.bits, 'gemma4.bits').valor },
+    ventana: { L: gw[0], w: gw[1], g: gw[2], d: gw[3], hecho: G.ventana },
+    fuente: { tipo: 'hecho', hecho: G.params, url: url(G.params) },
+  };
+  // audio: la banda de Whisper (de la A100) y la de pyannote (de la H100), la CPU y el precio por minuto
+  const A = J.audio, cpu = nums(A.cpu, 'audio.cpu');
+  const fF = (ref) => ({ tipo: 'ficha', ficha: ref.ficha, hecho: ref.hecho });
+  const audio = {
+    rtfx_a100: ficha(A.rtfx_a100, 'audio.rtfx_a100'), a100: gpu(A.a100), h100: gpu(A.h100),
+    diar_h100_s: ficha(A.diar_h100_s, 'audio.diar'), whisper_gb: ficha(A.whisper_gb, 'audio.whisper'),
+    precio_min: ficha(A.precio_min, 'audio.precio'), cpu: { audio_s: cpu[0], s: cpu[1], s_lote: cpu[2] }, dias_mes: ficha(A.dias_mes, 'audio.dias_mes'),
+    fuentes: { rtfx_a100: fF(A.rtfx_a100), diar_h100_s: fF(A.diar_h100_s), whisper_gb: fF(A.whisper_gb), precio_min: fF(A.precio_min), cpu: { tipo: 'hecho', hecho: A.cpu, url: url(A.cpu) } },
+  };
+  // afinar: NF4, Adam, activaciones y las medidas de las capas de cada modelo
+  const LJ = J.lora, act = nums(LJ.activaciones, 'lora.act'), nf4 = nums(LJ.nf4, 'lora.nf4');
+  const lora = {
+    nf4_bits: nf4[0] + nf4[1], adam: nums(LJ.adam, 'lora.adam')[0], act,
+    modelos: Object.fromEntries(Object.entries(LJ.modelos).map(([id, h]) => { const c = nums(h, `lora.${id}`); return [id, { h: c[0], i: c[1], L: c[2], q: c[3], kv: c[4], d: c[5], V: c[6], hecho: h }]; })),
+    hibridos: LJ.hibridos,
+    hechos: { nf4: LJ.nf4, adam: LJ.adam, act: LJ.activaciones, lora: LJ.lora, flops: LJ.flops, sin_lm_head: LJ.sin_lm_head },
+    urls: Object.fromEntries(J.hechos.map((h) => [h.id, h.fuente || null])),
+  };
+  // los extras residentes: embeddings y reranker (el cruce del gobierno), Whisper (la clínica) y un detector (supuesto)
+  const X = J.extras;
+  if (!HC[X.embed.hecho]) throw new Error(`tareas5.extras: la calculadora no tiene «${X.embed.hecho}»`);
+  const extras = {
+    embed: { gb: numeroDe(HC[X.embed.hecho]), fuente: { tipo: 'hecho', hecho: X.embed.hecho, url: HC[X.embed.hecho].fuente || null } },
+    whisper: { gb: ficha(X.whisper, 'extras.whisper'), fuente: fF(X.whisper) },
+    detector: { gb: X.detector.gb, fuente: { tipo: 'supuesto', porque: X.detector.supuesto } },
+  };
+  return {
+    vlm: { modelos: vlmModelos, hoja: nums(V.hoja, 'vlm.hoja'), hoja_hecho: V.hoja, flops_hecho: V.flops, urls: Object.fromEntries(J.hechos.map((h) => [h.id, h.fuente || null])) },
+    gemma4, audio, lora, extras,
+    hechos: J.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null, consultado: h.consultado || null })),
+    revisado: J.revisado,
+  };
+}
+
 // «¿Qué servidor necesito?» (la calculadora, docs/plan-calculadora-servidor.md): hornea en un solo objeto (un JSON que
 // el navegador carga) todo lo que necesita motor/dimensionar.mjs, sin node:fs: las preguntas con su valor típico ya
 // resuelto y su fuente, el catálogo de modelos con las entradas de la herramienta de sizing, las tablas de cada escalón
 // (los mismos datosX() de sus simuladores), las calculadoras de IA Privada que evalúa y los 6 casos como respuestas.
 // Un valor con «de» sale de su fuente (falla si no existe); uno con «supuesto» va tal cual y lo dice.
 export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos }, { datosCuarto: _dc, EL } = {}) {
-  const H = Object.fromEntries(C.hechos.map((h) => [h.id, h]));
+  // los hechos de la calculadora y los de la fase 5 (un típico puede nombrar cualquiera de los dos)
+  const H = Object.fromEntries([...C.hechos, ...json('content', 'calculadora', 'vlm-audio-afinar.json').hechos].map((h) => [h.id, h]));
   const calcs = { ...datos.calculadoras };
   const spec = (id) => { if (!calcs[id]) calcs[id] = json('content', 'datos', 'calculadoras', `${id}.json`); return calcs[id]; };
   const simDe = (id) => { const s = simuladores.find((x) => x.id === id); if (!s) throw new Error(`calculadora: el simulador «${id}» no existe`); return s; };
@@ -539,7 +607,7 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
       fuente = { tipo: 'ficha', ficha: de.ficha, hecho: de.hecho };
     } else if (de.hecho) {
       if (!H[de.hecho]) throw new Error(`${donde}: la calculadora no tiene el hecho «${de.hecho}»`);
-      valor = numeroRef(H, de.tras !== undefined ? { hecho: de.hecho, tras: de.tras } : de.hecho, donde);
+      valor = numeroRef(H, de.tras !== undefined ? { hecho: de.hecho, tras: de.tras } : de.n !== undefined ? { hecho: de.hecho, n: de.n } : de.hecho, donde);
       fuente = { tipo: 'hecho', hecho: de.hecho, url: H[de.hecho].fuente || null };
     } else if (de.calc) {
       const x = spec(de.calc).entradas.find((e) => e.id === de.entrada);
@@ -587,12 +655,17 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
       : m.tp_de ? { h: DS.modelos[m.tp_de].com.h, L: DS.modelos[m.tp_de].com.L, sim: 'la-escala' } : null;
     return [m.id, { id: m.id, sizing: s, fuente, jetson: m.jetson || null, caja: m.caja || null, moe: !!m.moe, api, tp }];
   }));
+  // fase 5: VLM, audio, afinar y los extras (content/calculadora/vlm-audio-afinar.json); Gemma 4 31B entra como modelo
+  // solo para preguntarle a imágenes
+  const T5 = datosTareas5(json('content', 'calculadora', 'vlm-audio-afinar.json'), { fichas, gpus: datos.gpus, H, resolver });
+  modelos.gemma4 = T5.gemma4;
+  for (const id of Object.keys(T5.vlm.modelos)) if (!modelos[id]) throw new Error(`calculadora: el modelo de visión «${id}» no está en los modelos`);
 
   // las GPUs de los escalones con GPU (lo que la herramienta de sizing y la de costo leen de gpus.json)
   const WS = C.workstation, ws = simDe('workstation');
   const taller = datosTaller(ws, equipos[ws.equipo], datos, hechosDe(ws, equipos, simuladores));
   const VJ = json('content', 'calculadora', 'vision.json');
-  const idsGpu = new Set([...Object.values(VJ.equipos).map((e) => e.gpu).filter(Boolean), ...C.cuatro_u.gpus, DS.b200 && simDe('la-escala').escala.gpu, ...Object.values(WS.base_gpu), ...Object.values(taller.tarjetas).map((t) => t.gpu).filter(Boolean)]);
+  const idsGpu = new Set([...Object.values(VJ.equipos).map((e) => e.gpu).filter(Boolean), ...C.cuatro_u.gpus, ...Object.values(datosCaja(equipos['tu-compu'], datos.gpus).equipos).map((e) => e.gpu).filter(Boolean), DS.b200 && simDe('la-escala').escala.gpu, ...Object.values(WS.base_gpu), ...Object.values(taller.tarjetas).map((t) => t.gpu).filter(Boolean)]);
   const gpus = { ...datos.gpus, gpus: datos.gpus.gpus.filter((g) => idsGpu.has(g.id)) };
   // la renta más barata confirmada de cada GPU (content/casos.json); las que no están ahí, la de gpus.json
   const HC = Object.fromEntries(casos.hechos.map((h) => [h.id, h]));
@@ -657,11 +730,13 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     margen: res(C.margen, 'margen') / 100,
     piloto: { horas: res(C.piloto.horas, 'piloto.horas'), dias_mes: res(C.piloto.dias_mes, 'piloto.dias_mes'), dojo: C.dojo },
     casos: casosR,
-    hechos: C.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null })),
+    hechos: [...C.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null })), ...T5.hechos],
     // visión en cámaras (fase 3): sus propios hechos, en content/calculadora/vision.json
     vision: datosVision(VJ, { equipos, gpus: datos.gpus }),
+    // fase 5: VLM, audio por lote, afinar y los extras residentes
+    vlm: T5.vlm, audio: T5.audio, lora: T5.lora, extras: T5.extras,
     // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
-    revisado: [C.revisado, casos.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
+    revisado: [C.revisado, casos.revisado, T5.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
   };
 }
 // (la fila de racks solo aporta sus números de energía y de red: no hace falta su servir)

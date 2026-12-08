@@ -1734,8 +1734,8 @@ if (quiero('calc')) {
   for (const pre of ['', '/en']) {
     const html = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'index.html'), 'utf8');
     const sinDatos = html.replace(/<script[\s\S]*?<\/script>/g, '');
-    const ok = /class="res__t"/.test(sinDatos) && (sinDatos.match(/<article class="cuenta"/g) || []).length >= 15 && /tabla--resp/.test(sinDatos) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && (sinDatos.match(/is-pronto/g) || []).length === 2 && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html);
-    console.log(`${marca(ok)} ${`${pre}${CALC}`.padEnd(28)} sin JS      el resultado de los típicos, sus cuentas y la memoria en el HTML, VLM y audio como «próximamente» (visión ya calcula), sin marcadores ni __BUILD__`);
+    const ok = /class="res__t"/.test(sinDatos) && (sinDatos.match(/<article class="cuenta"/g) || []).length >= 15 && /tabla--resp/.test(sinDatos) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && !/is-pronto/.test(sinDatos) && ['vlm', 'audio', 'lora'].every((t) => new RegExp(`name="tarea" value="${t}"`).test(sinDatos)) && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html);
+    console.log(`${marca(ok)} ${`${pre}${CALC}`.padEnd(28)} sin JS      el resultado de los típicos, sus cuentas y la memoria en el HTML, las ocho tareas calculan (VLM, audio y LoRA desde la fase 5, ninguna «próximamente»), sin marcadores ni __BUILD__`);
   }
   const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
   console.log(`${marca(/class="portada__calc" href="\/calculadora\/"/.test(portada))} /                            sin JS      la portada enlaza la calculadora`);

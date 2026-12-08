@@ -42,10 +42,13 @@ export const SIMULADOR = {
 };
 const GRUPOS = [
   ['carga', ['usos_dia', 'agente_entrada', 'agente_prompt', 'razona', 'llegadas', 'rag_extra', 'v_reescala', 'v_decod', 'v_teselas', 'v_inferencias']],
-  ['equipo', ['mem_gpu', 'pesos', 'kv_token', 'kv_conv', 'caben', 'fpre', 'tp_enlace', 'tp_prefill', 'prefill', 'tp_decode', 'velocidad', 'a_la_vez', 'tp_blat', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'v_dec_cap', 'v_piso', 'v_ds', 'v_ds_cruce', 'v_tracker', 'v_t_dec', 'v_t_lote', 'v_t_inf', 'v_latencia', 'luz', 'empate']],
+  ['imagen', ['vlm_px', 'vlm_tokens', 'vlm_prompt', 'vlm_vit']],
+  ['audio', ['a_pico', 'a_rtfx_cpu', 'a_rtfx_cpu_lote', 'a_rtfx', 'a_rtfx_alta', 'a_diar', 'a_memoria', 'a_noche', 'a_caida']],
+  ['lora', ['l_tokens', 'l_flops', 'l_pesos', 'l_entrenables', 'l_adam', 'l_act', 'l_mem', 'l_horas']],
+  ['equipo', ['x_embed', 'x_whisper', 'x_detector', 'mem_gpu', 'vlm_ventana', 'pesos', 'kv_token', 'kv_conv', 'caben', 'fpre', 'tp_enlace', 'tp_prefill', 'vlm_t_vit', 'prefill', 'tp_decode', 'velocidad', 'a_la_vez', 'tp_blat', 'vlm_rho', 'vlm_blat', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'v_dec_cap', 'v_piso', 'v_ds', 'v_ds_cruce', 'v_tracker', 'v_t_dec', 'v_t_lote', 'v_t_inf', 'v_latencia', 'luz', 'empate']],
   ['red', ['v_bitrate', 'v_red', 'v_disco']],
   ['rag', ['rag_chunks', 'rag_indice', 'rag_parseo']],
-  ['costo', ['api_mes', 'renta_mes', 'propio_mes', 'piloto']],
+  ['costo', ['api_mes', 'a_api_mes', 'renta_mes', 'renta_corrida', 'propio_mes', 'piloto']],
 ];
 
 export function nombreGpu(T, tx, id) {
@@ -97,7 +100,9 @@ function motivos(tx, e) {
 export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', tuyas = [] } = {}) {
   PRE = pre;
   const r = tx.r, k = x.carga, m = x.mejor, eleg = x.elegido;
-  const api = x.principal === 'api';
+  const api = x.principal === 'api', renta = x.principal === 'renta';
+  const tarea = k ? k.tarea : null, aud = tarea === 'audio', lor = tarea === 'lora';
+  const rm = x.costo && x.costo.renta_min;
   const titEsc = eleg ? tx.escalones[eleg].t : r.ninguno_t;
   const conf = m ? nombreConfig(T, tx, eleg, m) : '';
   // los avisos de la carga y los del equipo elegido (se cae una copia y la meta no se sostiene; el calor frena el prefill)
@@ -105,11 +110,13 @@ export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', t
   const out = [];
 
   // ---------------------------------------------------------------- el resultado
-  const cab = api
+  const cab = renta
+    ? `<p class="eyebrow">${r.eyebrow_api}</p><h2 class="res__t">${tx.escalones.renta.t}</h2><p class="res__conf">${llenar(r.renta_conf, { conf: { html: nombreConfig(T, tx, rm.escalon, rm) }, h: num(rm.horas, 1), v: usd(rm.costo) })}</p><p class="res__linea">${tx.escalones.renta.d}</p>${eleg ? `<p class="res__alt">${llenar(r.alternativa_compra, { esc: { html: minus(titEsc) }, conf: { html: conf } })}</p>` : ''}`
+    : api
     ? `<p class="eyebrow">${r.eyebrow_api}</p><h2 class="res__t">${tx.escalones.api.t}</h2><p class="res__linea">${tx.escalones.api.d}</p>${eleg ? `<p class="res__alt">${llenar(r.alternativa, { esc: { html: minus(titEsc) }, conf: { html: conf } })}</p>` : ''}`
     : eleg
       ? `<p class="eyebrow">${r.eyebrow}</p><h2 class="res__t">${titEsc}</h2><p class="res__conf">${conf}</p><p class="res__linea">${tx.escalones[eleg].d}</p>`
-      : `<p class="eyebrow">${r.eyebrow}</p><h2 class="res__t">${r.ninguno_t}</h2><p class="res__linea">${x.carga && x.carga.tarea === 'vision' ? r.ninguno_d_vision : r.ninguno_d}</p>`;
+      : `<p class="eyebrow">${r.eyebrow}</p><h2 class="res__t">${r.ninguno_t}</h2><p class="res__linea">${r[`ninguno_d_${tarea}`] || r.ninguno_d}</p>`;
   const req = m && m.requisito ? `<p class="res__req"><span class="chip chip--req">${r.requisito}</span> ${tx.requisitos[m.requisito] || esc(m.requisito)}</p>` : '';
 
   // las lecturas: lo medido contra la meta
@@ -124,6 +131,9 @@ export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', t
     if (mt.decodificar) lect.push(lectura(r.l_decod, num(mt.decodificar.valor, 0), llenar(r.l_cap, { v: num(mt.decodificar.meta, 0) }), cls(mt.decodificar)));
     if (mt.inferir) lect.push(lectura(r.l_inferir, num(mt.inferir.valor, 0), llenar(m.vision && m.vision.base === 'ds' ? r.l_cap_ds : r.l_cap_piso, { v: num(mt.inferir.meta, 0) }), cls(mt.inferir)));
     if (mt.latencia) lect.push(lectura(r.l_latencia, `${num(mt.latencia.valor, 0)} ms`, llenar(r.l_meta_max, { v: `${num(mt.latencia.meta, 0)} ms` }), cls(mt.latencia)));
+    if (mt.plazo) lect.push(lectura(r.l_plazo, `${num(mt.plazo.valor, 1)} h`, llenar(r.l_meta_max, { v: `${num(mt.plazo.meta, 0)} h` }), cls(mt.plazo)));
+    if (lor && m.lora) lect.push(lectura(r.l_mem_lora, `${num(m.lora.total, 1)} GB`, llenar(r.l_mem_de, { v: `${num(m.lora.vram, 0)} GB` }), m.lora.total <= m.lora.vram * (1 - T.margen) ? 'verde' : 'ambar'));
+    if (k.vlm) lect.push(lectura(r.l_tokens_img, num(k.vlm.tokens, 0), llenar(r.l_tokens_img_m, { n: num(k.vlm.total / k.vlm.tokens, 0), p: num(k.Np, 0) })));
     if (mt.ventana) lect.push(lectura(r.l_ventana, `${num(mt.ventana.valor, 2)} h`, llenar(r.l_meta_max, { v: `${num(mt.ventana.meta, 1)} h` }), cls(mt.ventana)));
     if (k.red !== undefined && k.red !== null) lect.push(lectura(r.l_red, `${num(k.red, 0)} Mbps`, llenar(r.l_red_m, { v: `${num(x.respuestas.red_mbps, 0)} Mbps` }), k.red > x.respuestas.red_mbps ? '' : k.red > x.respuestas.red_mbps * (1 - T.margen) ? 'ambar' : 'verde'));
     if (k.disco_tb !== undefined) lect.push(lectura(r.l_disco, `${num(k.disco_tb, 1)} TB`, llenar(r.l_disco_m, { d: num(x.respuestas.dias, 0) })));
@@ -135,7 +145,7 @@ ${req}
 ${lect.length ? `<div class="lecturas__grid res__lecturas">${lect.join('')}</div>` : ''}
 ${m && m.precio ? `<p class="nota">${llenar(r.precio, { v: usd(m.precio) })}</p>` : ''}
 ${x.si_creces ? `<p class="res__creces"><b>${r.si_creces_t}</b> ${llenar(x.si_creces.escalon === eleg ? r.si_creces_mismo : r.si_creces_otro, { conf: { html: nombreConfig(T, tx, x.si_creces.escalon, x.si_creces.config) }, esc: { html: minus(tx.escalones[x.si_creces.escalon].t) } })}</p>` : ''}
-${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, n: x.prompt_solo.n || 1, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : { red: `${num(x.carga.red)} Mbps`, obj: num(x.respuestas.objetos, 0) })}</li>`).join('')}</ul>` : ''}
+${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, n: x.prompt_solo.n || 1, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : varsAviso(T, tx, x))}</li>`).join('')}</ul>` : ''}
 ${simuladores(T, tx, x)}
 </section>`);
 
@@ -155,24 +165,30 @@ ${simuladores(T, tx, x)}
   // ---------------------------------------------------------------- lo que cuesta, lado a lado
   const c = x.costo;
   const cfila = (l, v, f, d) => `<tr><th scope="row">${l}<small>${d}</small></th><td>${v}</td><td class="tabla__txt">${f}</td></tr>`;
-  const cfilas = [
-    c.vision ? '' : cfila(r.c_api, c.api !== null ? usd(c.api) : r.sin_api, c.api_fuente ? fuenteHtml(T, tx, { tipo: 'hecho', hecho: c.api_fuente.id, url: c.api_fuente.url }) : '', r.c_api_d),
-    cfila(r.c_renta, c.renta !== null ? usd(c.renta) : r.sin_dato, c.renta_fuente && c.renta_fuente.url ? `<a href="${c.renta_fuente.url}" rel="noopener">${llenar(r.c_renta_f, { v: num(c.renta_fuente.usd_h, 2) })}</a>` : '', r.c_renta_d),
+  const rentaF = c.renta_fuente && c.renta_fuente.url ? `<a href="${c.renta_fuente.url}" rel="noopener">${llenar(r.c_renta_f, { v: num(c.renta_fuente.usd_h, 2) })}</a>` : '';
+  const cfilas = (c.lora ? [
+    cfila(r.c_corrida, c.renta !== null ? usd(c.renta) : r.sin_dato, rentaF, c.renta_min ? llenar(r.c_corrida_d, { conf: { html: nombreConfig(T, tx, c.renta_min.escalon, c.renta_min) }, h: num(c.renta_min.horas, 1) }) : r.c_corrida_sin),
+    cfila(r.c_compra, c.propio !== null ? usd(c.propio) : r.sin_dato, '', eleg ? llenar(r.c_compra_d, { conf: { html: conf } }) : ''),
+  ] : [
+    c.vision ? '' : cfila(r.c_api, c.api !== null ? usd(c.api) : r.sin_api, c.api_fuente ? fuenteHtml(T, tx, c.api_fuente.tipo ? c.api_fuente : { tipo: 'hecho', hecho: c.api_fuente.id, url: c.api_fuente.url }) : '', c.audio ? r.c_api_audio_d : r.c_api_d),
+    cfila(r.c_renta, c.renta !== null ? usd(c.renta) : r.sin_dato, rentaF, c.audio ? r.c_renta_audio_d : r.c_renta_d),
     cfila(r.c_propio, c.propio !== null ? usd(c.propio) : r.sin_dato, fuenteHtml(T, tx, { tipo: 'calculadora', calc: 'tco' }), r.c_propio_d),
-  ].join('');
-  out.push(`<section class="seccion" aria-labelledby="costo-t"><h2 id="costo-t">${r.costo_t}</h2><p>${c.vision ? r.costo_d_vision : llenar(api ? r.costo_d_api : r.costo_d, { m: num(c.tokens_mes_millones, 0) })}</p><div class="tabla"><table class="tabla--costo"><thead><tr><th scope="col">${r.th_opcion}</th><th scope="col">${r.th_mes}</th><th scope="col">${r.th_fuente}</th></tr></thead><tbody>${cfilas}</tbody></table></div><p class="nota">${r.costo_nota}</p></section>`);
+  ]).join('');
+  const costoD = c.vision ? r.costo_d_vision : c.audio ? llenar(r.costo_d_audio, { h: num(x.respuestas.audio_dia, 0), d: num(c.dias, 0) }) : c.lora ? r.costo_d_lora : llenar(api ? r.costo_d_api : r.costo_d, { m: num(c.tokens_mes_millones, 0) });
+  out.push(`<section class="seccion" aria-labelledby="costo-t"><h2 id="costo-t">${r.costo_t}</h2><p>${costoD}</p><div class="tabla"><table class="tabla--costo"><thead><tr><th scope="col">${r.th_opcion}</th><th scope="col">${c.lora ? r.th_costo : r.th_mes}</th><th scope="col">${r.th_fuente}</th></tr></thead><tbody>${cfilas}</tbody></table></div><p class="nota">${c.lora ? r.costo_nota_lora : r.costo_nota}</p></section>`);
 
   // ---------------------------------------------------------------- piloto primero y el caso parecido
   const p = x.piloto;
   const dojo = { ttft_p95: p.dojo.carga, tok_s_n: p.dojo.carga, tumbar_una: p.dojo.observabilidad, examen: p.dojo.evals, ventana: p.dojo.carga, prefill: p.dojo.carga };
   const vis = k.tarea === 'vision';
+  const cta = Object.fromEntries(x.cuentas.map((q) => [q.id, q.valor]));
   const medir = p.medir.map((id) => {
-    const link = dojo[id] || (vis ? null : p.dojo.carga);
-    return `<li>${llenar(tx.medir[id] || esc(id), { ttft: k.ttft ? `${num(k.ttft, 1)} s` : '—', v: k.v ? num(k.v, 0) : '—', c: m && m.a_la_vez ? num(m.a_la_vez, 1) : '—', h: k.lote ? `${num(k.lote.ventana_h, 1)} h` : '—', cam: vis ? num(k.camaras, 0) : '—', fps: vis ? num(k.fps, 0) : '—', lat: vis ? `${num(x.respuestas.latencia_ms, 0)} ms` : '—' })}${link ? ` <a href="${link}" rel="noopener">${r.en_dojo}</a>` : ''}</li>`;
+    const link = dojo[id] || (vis || aud || lor ? null : p.dojo.carga);
+    return `<li>${llenar(tx.medir[id] || esc(id), { ttft: k.ttft ? `${num(k.ttft, 1)} s` : '—', v: k.v ? num(k.v, 0) : '—', c: m && m.a_la_vez ? num(m.a_la_vez, 1) : '—', h: k.lote ? `${num(k.lote.ventana_h, 1)} h` : aud ? `${num(k.ventana_h, 1)} h` : lor ? `${num(x.respuestas.plazo_h, 0)} h` : '—', cam: vis ? num(k.camaras, 0) : '—', fps: vis ? num(k.fps, 0) : '—', lat: vis ? `${num(x.respuestas.latencia_ms, 0)} ms` : '—', lo: cta.a_rtfx !== undefined ? num(cta.a_rtfx, 0) : cta.a_rtfx_cpu !== undefined ? num(cta.a_rtfx_cpu, 1) : '—', hi: cta.a_rtfx_alta !== undefined ? num(cta.a_rtfx_alta, 0) : cta.a_rtfx_cpu_lote !== undefined ? num(cta.a_rtfx_cpu_lote, 1) : '—', mem: cta.l_mem !== undefined ? `${num(cta.l_mem, 1)} GB` : '—', t: k.vlm ? num(k.vlm.tokens, 0) : '—' })}${link ? ` <a href="${link}" rel="noopener">${r.en_dojo}</a>` : ''}</li>`;
   }).join('');
   const caso = x.caso && T.casos[x.caso.id];
-  out.push(`<section class="seccion piloto" aria-labelledby="piloto-t"><h2 id="piloto-t">${r.piloto_t}</h2><p>${x.carga && x.carga.tarea === 'vision' ? r.piloto_d_vision : r.piloto_d}</p><ol class="piloto__lista">${medir}</ol>
-<p>${p.costo !== null ? llenar(r.piloto_costo, { h: num(p.horas, 0), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : llenar(r.piloto_sin_renta, { h: num(p.horas, 0) })}</p>
+  out.push(`<section class="seccion piloto" aria-labelledby="piloto-t"><h2 id="piloto-t">${r.piloto_t}</h2><p>${r[`piloto_d_${tarea}`] || r.piloto_d}</p><ol class="piloto__lista">${medir}</ol>
+<p>${p.corrida ? (p.costo !== null ? llenar(r.piloto_corrida, { h: num(p.horas, 1), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : r.piloto_corrida_sin) : p.costo !== null ? llenar(r.piloto_costo, { h: num(p.horas, 0), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : llenar(r.piloto_sin_renta, { h: num(p.horas, 0) })}</p>
 ${caso ? `<p class="piloto__caso"><b>${r.caso_t}</b> ${llenar(r.caso_d, { caso: { html: `<a href="${PRE}/simuladores/${caso.sim}/">${tx.casos[x.caso.id]}</a>` }, porque: { html: tx.caso_porque[x.caso.porque] || '' } })}</p>` : ''}
 </section>`);
 
@@ -199,6 +215,19 @@ ${enlace ? `<p class="memoria__enlace">${r.memoria_enlace} <a href="${esc(enlace
 
 const ESC_ORDEN = (T, id) => T.escalones.indexOf(id);
 
+// lo que llena los avisos: la red de las cámaras, y los enlaces a los casos (con el idioma de la página)
+function varsAviso(T, tx, x) {
+  const k = x.carga || {}, R = x.respuestas || {};
+  const caso = (id) => (T.casos[id] ? { html: `<a href="${PRE}/simuladores/${T.casos[id].sim}/">${tx.casos[id]}</a>` } : '');
+  return {
+    red: `${num(k.red)} Mbps`, obj: num(R.objetos, 0), h: num(R.audio_dia, 0), plazo: `${num(R.plazo_h, 0)} h`,
+    saas: caso('saas'), financiera: caso('financiera'), clinica: caso('clinica'),
+    t: k.vlm && k.vlm.ttft_chico ? `${num(k.vlm.ttft_chico.t, 0)} s` : '—', ttft: k.ttft ? `${num(k.ttft, 1)} s` : '—',
+    conf: k.vlm && k.vlm.ttft_chico ? { html: nombreConfig(T, tx, k.vlm.ttft_chico.esc, (x.escalones[k.vlm.ttft_chico.esc].configs || []).find((c) => c.etiqueta === k.vlm.ttft_chico.etiqueta)) } : '—',
+    gb: k.residentes_gb !== undefined ? `${num(k.residentes_gb, 1)} GB` : '—',
+  };
+}
+
 function cuenta(T, tx, q, x) {
   const t = tx.cuentas[q.id] || { t: esc(q.id), d: '' };
   const valor = `${num(q.valor)}${t.u ? ` ${t.u}` : ''}`;
@@ -222,7 +251,7 @@ function respuestas(T, tx, x, tuyas) {
   const val = (q) => {
     const v = R[q.id];
     if (q.tipo === 'si_no') return v ? tx.op.si : tx.op.no;
-    if (q.id === 'modelo') return tx.modelos[v] || esc(v);
+    if (q.id === 'modelo' || q.id === 'modelo_vlm') return tx.modelos[v] || esc(v);
     if (q.id === 'tarea') return tx.tareas[v] ? tx.tareas[v].t : esc(v);
     if (q.id === 'tu_compu') return v === 'ninguna' ? tx.op.ninguna : tx.equipos[v] || esc(v);
     if (q.tipo === 'opcion') return (tx.op[q.id] && tx.op[q.id][v]) || esc(v);
@@ -252,6 +281,8 @@ function simuladores(T, tx, x) {
   // visión: su simulador, «Visión en tiempo real», con tus números (la Jetson y el despacho corren LLMs)
   const vis = x.carga.tarea === 'vision';
   const ids = vis ? ['vision'] : [...(SIMULADOR[x.elegido] || [])];
+  // audio por lote: primero la financiera (sus 800 horas de llamadas de cada noche)
+  if (x.carga.tarea === 'audio' && T.casos.financiera && !ids.includes(T.casos.financiera.sim)) ids.unshift(T.casos.financiera.sim);
   if (!vis && x.elegido === '4u' && x.caso && T.casos[x.caso.id] && !ids.includes(T.casos[x.caso.id].sim)) ids.push(T.casos[x.caso.id].sim);
   if (x.mejor && x.mejor.requisito === 'cuarto') ids.push('el-cuarto', 'enchufalo');
   if (x.mejor && x.mejor.requisito === 'circuito_dedicado') ids.push('enchufalo');

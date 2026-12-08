@@ -472,3 +472,75 @@ Después pasaron `--solo vision`, `--solo calc`, `--solo base` y `--solo ingles`
 - **El presupuesto PoE del switch**: cuántos watts da en total contra las cámaras.
 - **Un NVR aparte** para la grabación, y más de 16 cámaras visibles en la escena (hoy se dibujan hasta 16 y las demás se cuentan).
 - **Varios 4U** cuando no caben en 4 tarjetas.
+
+## Fase 5: lo que quedó
+
+Hecho el 2026-12-08: las tres tareas que decían «próximamente» ya calculan en `/calculadora/` y en `/en/calculadora/`. Son **preguntarle a una imagen o a un PDF escaneado** (VLM), **transcribir audio por lote** y **afinar un modelo (LoRA o QLoRA)**. Además, cualquier tarea puede llevar **extras residentes** (embeddings y reranker, Whisper, un detector). Ninguna tarea queda como «próximamente».
+
+**Qué hay**
+
+- **Los datos** (`content/calculadora/vlm-audio-afinar.json`): 27 hechos nuevos, cada uno con fuente y fecha (revisados en la web el 2026-12-08), más los de las fichas de la financiera y la clínica, que se leen de ahí y no se copian.
+  - VLM: el `preprocessor_config` de Qwen3.5 9B y Qwen3.8 27B (parche 16, fusión 2, `shortest_edge` 65,536 y `longest_edge` 16,777,216 píxeles), el `smart_resize` de transformers, el encoder de visión de cada uno (27 capas, ancho 1,152, MLP 4,304, atención completa) y su contexto (262,144). De Gemma 4 31B: el `processor_config` (tope de 280 tokens, parche 16, pooling 3, lados múltiplos de 48), sus parámetros (31,273,088,876), las 10 capas de atención completa y las 50 de ventana deslizante (1,024 tokens). También el tamaño carta.
+  - Audio: faster-whisper small en int8 en CPU (780 s de audio en 102 s, 51 s con lotes de 8). De las fichas salen los 200× de large-v3-turbo en una A100, la diarización (31 s por hora en una H100), los ≈ 6 GB de Whisper y US$0.006 por minuto.
+  - Afinar: NF4 + doble cuantización (4.127 bits por peso, el artículo de QLoRA), la capa de salida en 16 bits (bitsandbytes), los 16 bytes por parámetro de Adam (ZeRO), las activaciones de Korthikanti et al. (34 · s · b · h por capa), las matrices de LoRA y la forma (config.json) de los 5 modelos densos.
+- **Los motores**:
+  - `motor/vlm.mjs`: los tokens de una imagen con las dos familias, y los FLOPs del ViT.
+  - `motor/audio.mjs`: la banda de RTFx, la noche, N+1 y la salida en CPU.
+  - `motor/afinar.mjs`: memoria, horas y la escalera.
+  - `motor/dimensionar.mjs` los llama y aplica la misma regla de selección.
+- **Las preguntas** (`calculadora.json`), cada una con su típico y su fuente o «supuesto». Las de VLM toman el modelo y la meta de 8 s de la clínica. Las de audio toman 800 h, la ventana de 6.8 h, el pico × 2 y la grabación de la financiera.
+- **La página**:
+  - lecturas nuevas: las horas de la corrida, la memoria por GPU y los tokens por imagen;
+  - la cabecera «Renta unas horas» (`principal: 'renta'`);
+  - la tabla de costos de afinar (una corrida rentada contra comprar);
+  - la de audio (la API por minuto, la renta solo de noche y el propio);
+  - el piloto de cada tarea, sin enlaces al Dojo donde no hay estación;
+  - la financiera como caso y como primer botón en audio, y la clínica como caso en VLM;
+  - 3 párrafos nuevos en «Lo que necesitas saber»;
+  - «Lo que todavía no calcula» ahora dice por qué quedan fuera la voz en tiempo real y entrenar desde cero.
+- **Inglés** completo, con 4 términos nuevos en el glosario en inglés: LoRA, embeddings, reranker y VLM.
+
+**Revisado a mano** (la página en es y en, renglón por renglón):
+
+- **Un PDF escaneado de 50 hojas** (Qwen3.8 27B, 150 dpi, 200 preguntas al día):
+  - una hoja son (1,664 ÷ 32) × (1,280 ÷ 32) = 2,080 tokens, y el prompt de 104,300;
+  - el encoder pide 773 TFLOP por pregunta.
+  - Con la meta de 8 s de la clínica solo pasa 8 × B200, y lo avisa: con 2 RTX PRO 6000 Server en TP2 la primera palabra tarda ≈ 12 s.
+  - Con 60 s de meta basta una RTX PRO 6000 Max-Q (TTFT p95 44 s, ρ = 0.30, b_lat = 2).
+  - Con Gemma 4 son 266 tokens por hoja (tope de 280), 13,600 de prompt y 2.7 s en la Max-Q.
+- **La noche de la financiera** (800 h, pico × 2, ventana de 6.8 h, N+1, cuarto):
+  - 3 × L40S: 6.29 h el día pico y 4.72 h con una GPU caída;
+  - RTFx de 84.7 a 232× (la ficha dice 85–232×; la RTX PRO 6000 Server da 157–321×);
+  - en la banda: 2 × RTX PRO, 4 × L40S y más;
+  - API US$8,640 al mes, rentar solo de noche US$1,224 y el propio US$2,869.
+- **Una QLoRA de Llama 3.1 8B** (5 M tokens × 3 épocas, r = 16, seq 2,048, checkpointing):
+  - 41,943,040 parámetros entrenables;
+  - 5.70 GB de pesos + 0.67 de Adam + 1.87 de activaciones + 2 del programa = 10.2 GB;
+  - 0.72 × 10¹⁸ FLOP: 3.2 h en una RTX 5090 con MFU de 0.3;
+  - rentada, una L40S por 1.85 h: US$1.46.
+  - Con los datos que no salen, sale la workstation y el aviso «si pudieran salir, la corrida costaría poco». Una LoRA de 70B en 16 bits pide 4 GPUs rentadas: «Renta unas horas».
+
+**Decisiones** (tomadas sin preguntar)
+
+- **El RTFx es una banda**: la A100 se escala por ancho de banda (lo bajo) y por FP16 (lo alto), como la ficha de la financiera. Se dimensiona con lo bajo. La diarización se escala igual, desde la H100.
+- **Audio en tu compu = el CPU** con faster-whisper small (la salida honesta para un volumen chico). La Jetson y la Mac quedan «sin medición publicada de Whisper». La escala y los racks: «varios servidores chicos antes que un HGX».
+- **Con diarización, 800 h no caben** ni en 4 RTX PRO 6000 Server (9.3 h contra 6.8). La página lo dice y propone repartir el lote o diarizar solo lo que hace falta. La financiera no diariza: graba en estéreo.
+- **VLM: el prefill de las imágenes se cobra con las llegadas de verdad** (ρ = λ × t_pre ÷ k), no repartido entre los tokens de salida. Con prompts de 100,000 tokens y pocas preguntas, el reparto dejaba en cero una tarjeta ocupada al 30 %. La cuenta `vlm_blat` lo muestra; el chat de texto sigue igual.
+- **La ventana deslizante de Gemma 4** se mete en la herramienta de sizing como bytes por valor equivalentes (`bkvVentana`): las capas de ventana guardan a lo más 1,024 tokens.
+- **Afinar**:
+  - 4 (+2 con checkpointing) × A × D FLOP: Kaplan sin los gradientes de los pesos congelados;
+  - la MFU (0.3) es un supuesto que el piloto mide;
+  - el piloto es la corrida misma, rentada;
+  - la «API» no aplica;
+  - los modelos sin forma publicada aquí (el MoE y el 405B) dicen «sin datos»;
+  - la fila de racks queda «entrenar desde cero».
+  - Qwen3.5 y Qwen3.8 tienen capas lineales; la cuenta de LoRA las trata como de atención y lo avisa.
+- **Los extras** se suman siempre a la memoria residente. Si corren a otra hora que la tarea principal, el aviso dice cuánto se recupera al descargarlos. El detector (1 GB) es un supuesto.
+- **Los números en los textos** van en las cuentas, no escritos a mano (la regla del build). Por eso el saber de RTFx dice «menos de un minuto» y no «36 s».
+
+**Lo que queda para después**
+
+- La velocidad de un VLM medida (no hay una medición publicada de Qwen3.8 27B con imágenes en estas GPUs): hoy sale del sizing más el encoder.
+- Whisper en la Jetson y en la Mac (hay mediciones sueltas, ninguna comparable).
+- Afinar en la Mac (MLX) y en la Jetson.
+- Una cola para el lote de audio cuando la noche no alcanza (partir entre servidores).

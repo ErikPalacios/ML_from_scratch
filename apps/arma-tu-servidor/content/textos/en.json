@@ -8838,11 +8838,15 @@
       },
       "vlm": {
         "t": "Ask an image or a scanned PDF",
-        "d": "A model that reads images."
+        "d": "A model that reads images: photos, scanned pages, forms."
       },
       "audio": {
         "t": "Batch audio transcription",
-        "d": "Recordings to text, overnight."
+        "d": "Recordings to text, overnight, with or without knowing who speaks."
+      },
+      "lora": {
+        "t": "Fine-tune a model (LoRA or QLoRA)",
+        "d": "Teach an open model your style or your format with a few thousand examples."
       }
     },
     "pronto": "Coming soon",
@@ -8871,10 +8875,13 @@
       "**How many conversations are open at once** comes from [[ley-de-little|Little's law]]: the ones arriving per second in the busiest hour times how long each one lasts. The busiest hour comes from the average and the [[factor-de-pico|peak factor]].",
       "**The queue.** When several questions arrive together, some wait for the GPU to finish reading the others. That's why the TTFT p95 is calculated by simulating many random arrivals, not with a single question.",
       "**N+1** ([[n-mas-1|N+1]]) means that if one copy of the server goes down, the ones left can handle the load. A single box (a Jetson, a PC, a Mac, a workstation) can't: it has one power supply and one motherboard.",
-      "**The headroom** is how much the hardware has to spare on the tightest metric. If it passes by little, the page says so and shows “if you grow”: the next option that would pass comfortably."
+      "**The headroom** is how much the hardware has to spare on the tightest metric. If it passes by little, the page says so and shows “if you grow”: the next option that would pass comfortably.",
+      "**An image is tokens too.** A model that reads images cuts them into small squares (patches) and each group of squares is a token. A page scanned at 150 dpi is about 2,000; a 50-page PDF, over 100,000: the longest prompt you will see.",
+      "**Audio speed** is given as [[rtfx|RTFx]]: how many hours of audio are transcribed in one hour of clock time. At an RTFx of a hundred, an hour of recording takes under a minute.",
+      "**Fine-tuning with LoRA** ([[adaptador-lora|LoRA adapter]]) doesn’t change the model: it adds small matrices and trains only those. That is why it fits on one GPU and takes hours, not weeks."
     ],
     "fuera_t": "What it doesn't calculate yet",
-    "fuera": "Vision, images and audio come in the next phases. Real-time voice and training a model from scratch are out of scope: they're a different kind of problem. It also doesn't try [[tensor-parallel|tensor parallel]] inside the 4U server: if your prompt is too long for your target, the result warns you.",
+    "fuera": "Two things are left out on purpose. **Real-time voice** (talk to the model and it answers out loud): the target is a latency of a few hundred milliseconds end to end, with three models in a chain, and there is no published measurement that backs it on this hardware. **Training a model from scratch**: that is months on hundreds or thousands of GPUs, not a server; what it does calculate is fine-tuning one that already exists. It also doesn’t try [[tensor-parallel|tensor parallel]] on the workstation: if your prompt is too long for your target, the result warns you.",
     "q": {
       "salir": {
         "l": "Can the data leave?",
@@ -9154,6 +9161,126 @@
         "a": "The narrowest link on the path, for example the switch or the floor uplink.",
         "u": "Mbps",
         "s": "A 1 GbE switch."
+      },
+      "modelo_vlm": {
+        "l": "The model that reads images",
+        "a": "A [[vlm|VLM]]: a text model with a vision encoder that turns the image into tokens."
+      },
+      "consultas_dia": {
+        "l": "Questions per day",
+        "a": "Each question brings its pages or photos.",
+        "u": "questions"
+      },
+      "paginas": {
+        "l": "Pages or photos per question",
+        "a": "A 50-page scanned PDF is 50 images.",
+        "u": "images"
+      },
+      "imagen": {
+        "l": "What is each image?",
+        "a": "A scanned page (US letter) or a camera photo."
+      },
+      "dpi": {
+        "l": "Scan resolution",
+        "a": "Dots per inch. 150 reads well; 300 is archive quality and has four times the pixels.",
+        "u": "dpi"
+      },
+      "foto_ancho": {
+        "l": "Photo width",
+        "u": "px"
+      },
+      "foto_alto": {
+        "l": "Photo height",
+        "u": "px"
+      },
+      "texto": {
+        "l": "Question text",
+        "a": "What the person types plus the instructions, not counting the images.",
+        "u": "tokens"
+      },
+      "max_pixels": {
+        "l": "Maximum pixels per image (Qwen)",
+        "a": "The cap the Qwen family puts on each image before cutting it into patches. Lowering it saves tokens and loses detail.",
+        "u": "px",
+        "s": "the cap from the model’s card."
+      },
+      "audio_dia": {
+        "l": "Hours of audio per day",
+        "a": "What gets recorded on a normal day and has to become text that night.",
+        "u": "h"
+      },
+      "diarizar": {
+        "l": "Do you need to know who speaks?",
+        "a": "[[diarizacion|Diarization]]: separating the customer’s voice from the agent’s. It is a second model that runs over all the audio."
+      },
+      "metodo": {
+        "l": "How it is fine-tuned",
+        "a": "LoRA keeps the model in 16 bits; QLoRA stores it in 4 bits: the weights take ≈ a quarter, and the same small matrices are trained."
+      },
+      "dataset_mtok": {
+        "l": "Size of your examples",
+        "a": "Millions of tokens. A thousand one-page examples are ≈ 0.5 million.",
+        "u": "million tokens",
+        "s": "a medium set of your own examples."
+      },
+      "epocas": {
+        "l": "Passes over the examples (epochs)",
+        "a": "How many times the model sees each example. With LoRA, 1 to 3 is typical.",
+        "u": "epochs",
+        "s": "the usual for LoRA."
+      },
+      "seq": {
+        "l": "Length of each example",
+        "a": "The maximum length in tokens; shorter ones are padded or packed together.",
+        "u": "tokens",
+        "s": "an example of one or two pages."
+      },
+      "rango": {
+        "l": "LoRA rank (r)",
+        "a": "The size of the small matrices that do get trained. 16 is common; a higher rank means more trainable parameters.",
+        "s": "the value from the LoRA paper and the guides."
+      },
+      "micro_lote": {
+        "l": "Examples per step on each GPU",
+        "a": "More examples at once need more activation memory.",
+
+        "s": "the minimum: the one that needs the least memory."
+      },
+      "checkpointing": {
+        "l": "Gradient checkpointing",
+        "a": "Keep only each layer’s input and recompute the rest: it saves a lot of memory and costs a third more compute.",
+        "s": "what the QLoRA guides turn on."
+      },
+      "plazo_h": {
+        "l": "Deadline to finish",
+        "a": "The hours you accept to wait for one run.",
+        "u": "h",
+        "s": "a run that finishes overnight."
+      },
+      "mfu": {
+        "l": "GPU efficiency (MFU)",
+        "a": "The fraction of the GPU’s datasheet compute that is really used while training. Between 0.2 and 0.5 is normal.",
+        "s": "a middle value; the pilot measures it."
+      },
+      "extra_embed": {
+        "l": "Also runs embeddings and a reranker",
+        "a": "A search engine’s [[modelo-de-embeddings|embeddings]] and [[reranker|reranker]], on the same GPU.",
+        "s": "only the main task."
+      },
+      "extra_whisper": {
+        "l": "Also runs Whisper",
+        "a": "A resident speech-to-text model, for dictation or short audio.",
+        "s": "only the main task."
+      },
+      "extra_detector": {
+        "l": "Also runs an object detector",
+        "a": "A small YOLO to check photos or documents (stamps, signatures).",
+        "s": "only the main task."
+      },
+      "extras_cuando": {
+        "l": "When do the extras run?",
+        "a": "If they run at the same time as the main task, they add up in the GPU’s memory.",
+        "s": "ingestion and batches run at night; chat, during the day."
       }
     },
     "qt": {
@@ -9221,6 +9348,18 @@
         "m": "YOLO26m (medium)",
         "l": "YOLO26l (large)",
         "x": "YOLO26x (the largest)"
+      },
+      "imagen": {
+        "pagina": "A scanned page (letter)",
+        "foto": "A photo"
+      },
+      "metodo": {
+        "qlora": "QLoRA (model in 4 bits)",
+        "lora": "LoRA (model in 16 bits)"
+      },
+      "extras_cuando": {
+        "noche": "At night",
+        "dia": "During the day"
       }
     },
     "modelos": {
@@ -9230,7 +9369,8 @@
       "qwen32": "Qwen3 32B (medium)",
       "moe": "Qwen3 30B-A3B (MoE: mixture of experts)",
       "llama70": "Llama 3.3 70B (large)",
-      "llama405": "Llama 3.1 405B (huge)"
+      "llama405": "Llama 3.1 405B (huge)",
+      "gemma4": "Gemma 4 31B (reads images)"
     },
     "equipos": {
       "nano": "Jetson Orin Nano Super",
@@ -9248,7 +9388,8 @@
       "spark": "NVIDIA DGX Spark",
       "maxq": "RTX PRO 6000 Max-Q",
       "rtx5090": "GeForce RTX 5090",
-      "server": "RTX PRO 6000 Server Edition"
+      "server": "RTX PRO 6000 Server Edition",
+      "cpu": "The processor (CPU), no GPU"
     },
     "escalones": {
       "api": {
@@ -9282,6 +9423,10 @@
       "racks": {
         "t": "Several racks",
         "d": "Several eight-GPU servers in a row. The honest answer: you rent this or contract it out."
+      },
+      "renta": {
+        "t": "Rent it for a few hours",
+        "d": "Fine-tuning is a run of hours, not a service: you rent the GPU, train and shut it down. Buying makes sense if you fine-tune every week or if your examples can’t leave."
       }
     },
     "requisitos": {
@@ -9296,7 +9441,14 @@
       "no_tienes": "You didn't say you have one.",
       "sin_datos_modelo": "There's no data for this model on this hardware.",
       "sin_medicion_vision": "No published vision measurement (DeepStream or NVDEC) for this tier.",
-      "vision_escala": "For vision, several servers with few GPUs: there is no DeepStream measurement on an HGX."
+      "vision_escala": "For vision, several servers with few GPUs: there is no DeepStream measurement on an HGX.",
+      "sin_medicion_audio": "No published measurement of Whisper on this hardware.",
+      "audio_escala": "For an audio batch, several small servers (or more hours) before an HGX.",
+      "sin_medicion_vlm": "No measurement of an image-reading model on this hardware.",
+      "extras_caja": "A single box can’t hold the main task and the extras at the same time.",
+      "sin_medicion_lora": "No published measurement of training on this hardware.",
+      "lora_sin_modelo": "For this model there is no data on its shape (layers and matrices) to count the LoRA.",
+      "desde_cero": "A row of racks is for training from scratch, and that is out of scope."
     },
     "fallas": {
       "memoria:no_cabe": "The model doesn't fit in memory.",
@@ -9319,7 +9471,9 @@
       "metas:decodificar": "The decoder cannot keep up with all the cameras.",
       "metas:inferir": "It cannot infer every frame.",
       "metas:latencia": "The latency per frame goes over your target.",
-      "n1:capacidad_con_una_caida": "If one GPU fails, the remaining ones are not enough."
+      "n1:capacidad_con_una_caida": "If one GPU fails, the remaining ones are not enough.",
+      "medicion:sin_diarizacion_cpu": "Diarization on a CPU has no published measurement.",
+      "metas:plazo": "It doesn’t finish within your deadline."
     },
     "avisos": {
       "moe_optimista": "**It's an MoE:** the speeds come out optimistic (the math assumes each token only reads its experts). Measure them in the pilot.",
@@ -9344,7 +9498,25 @@
       "piso_batch1": "One image at a time: the floor. With batches it does more, and that is measured in the pilot.",
       "ds_tamano": "With NVIDIA’s model (YOLOv8s in INT8), scaled to your size: an estimate the pilot confirms.",
       "ds_cruce_jetson": "Cross-check only.",
-      "segmentar_optimista": "**Segmenting costs more than detecting** and has no measurement here: the numbers use detection and come out optimistic. Measure it in the pilot."
+      "segmentar_optimista": "**Segmenting costs more than detecting** and has no measurement here: the numbers use detection and come out optimistic. Measure it in the pilot.",
+      "audio_cpu_cabe": "**A small volume fits on a CPU:** with faster-whisper (the small model, in int8) your {h} hours a day fit in the night without buying a GPU. It loses some quality against the large model; measure it with your audio.",
+      "diarizar_pesa": "**Knowing who speaks is heavy:** diarization runs over all the audio, on top of the transcription. At {financiera} it is several hours of an H100 every night, and the calculation already adds them to the window.",
+      "audio_resumir": "**And after transcribing:** if you also want a summary of each call, that is a document batch with an LLM; calculate it as the task “Summarize or extract from long documents”, at night.",
+      "whisper_small_cpu": "Measured with the small model; large-v3 on a CPU is several times slower.",
+      "rtfx_banda": "A range, not a number: Whisper is scaled from the A100 by memory bandwidth (the low end) and by compute (the high end). The pilot tells you where your hardware lands.",
+      "lora_sin_modelo": "**This model isn’t calculated for fine-tuning:** there is no data on its shape. Pick one of the dense ones (Llama 3.1 8B, Qwen, Llama 3.3 70B).",
+      "lora_renta": "**The honest answer is to rent:** one run costs about as much as a meal. Buying the hardware only pays off if you fine-tune very often.",
+      "lora_renta_si_pudieran": "**If your examples could go to a rented GPU,** the run would cost little (below, in “What it costs”). Since they can’t, you buy, or use hardware you already have.",
+      "lora_de_noche": "**Use the hardware you already have, at night:** if your inference server rests at night, the same GPU can fine-tune in the meantime.",
+      "lora_hibrido": "This model mixes attention layers with linear layers; the count of trainable parameters treats them all as attention and comes out a little high.",
+      "qlora_tablas": "The weights in 4 bits plus the quantization tables (≈ 0.13 bits per weight) and the output layer, which stays in 16 bits.",
+      "activaciones_aprox": "The activations come from Megatron’s formula (34 · s · b · h per layer) and are an approximation: the pilot measures them.",
+      "mfu_supuesto": "The efficiency (MFU) is an assumption: on a consumer GPU it can be lower. It is measured in the first minutes of the pilot.",
+      "vlm_qwen": "**How many tokens an image is:** the Qwen family resizes each image to multiples of 32 pixels and counts one token per 32 × 32 square. More dpi, more tokens.",
+      "vlm_gemma": "**Gemma 4 compresses each image** to a fixed cap of tokens, whatever its size: it is cheap, but a page’s small print can get lost. Measure it with your documents.",
+      "vlm_ttft_largo": "**Many pages in one question:** on a small machine ({conf}) the first word takes about {t}, against your target of {ttft}. If you can wait longer, raise the target; or send fewer pages per question (the ones that matter).",
+      "extras_chocan": "**The extras run at the same time as the main task:** their memory comes out of the GPU, as at {saas}. If they run at another time, change “When do the extras run?”.",
+      "extras_aparte": "**The extras run at another time,** like {financiera}’s batch. The calculation still keeps their memory (resident); if you load and unload them, you get {gb} back."
     },
     "medir": {
       "ttft_p95": "The TTFT p95 with your traffic, against your target of {ttft}.",
@@ -9358,7 +9530,17 @@
       "examen_vision": "Quality with your photos: a set of images from your cameras with boxes drawn by hand (mAP).",
       "tu_modelo": "Your model on this equipment: the capacity comes from NVIDIA’s YOLOv8s scaled to your size.",
       "tracker": "The tracker with your objects per frame: its time is not measured here.",
-      "reid": "Re-ID: one more model per object; its time is not measured here."
+      "reid": "Re-ID: one more model per object; its time is not measured here.",
+      "rtfx": "How many hours of audio per hour of clock time (RTFx) with your recordings: the calculation gives between {lo} and {hi}.",
+      "wer": "Quality: the percentage of words transcribed wrong (WER) on a sample checked by hand.",
+      "der": "Diarization: the percentage of time assigned to the wrong person (DER).",
+      "modelo_small": "The small model against the large one with your audio: how much quality you lose.",
+      "memoria_lora": "The real memory in the first steps (nvidia-smi), against the calculation: {mem}.",
+      "horas_lora": "The steps per second in the first half hour, to know whether it finishes within your deadline of {h}.",
+      "examen_lora": "Your exam before and after: if the fine-tuned model doesn’t win, it isn’t worth it.",
+      "tiempo_lora": "The training time on this hardware: there is no figure for its compute.",
+      "tokens_imagen": "The tokens of one of your images, in the server’s log: the calculation gives {t}.",
+      "examen_vlm": "Quality with your documents: a few questions with their right answer, checked by hand."
     },
     "casos": {
       "despacho": "the law firm",
@@ -9369,9 +9551,11 @@
       "saas": "the SaaS"
     },
     "caso_porque": {
+      "vlm": "it is the documents case: the model and the TTFT target come from there.",
       "lote": "it's the overnight-batch case.",
       "documentos_largos": "it's the long-documents case.",
-      "distancia": "it's the closest in questions per day, prompt length and TTFT target."
+      "distancia": "it's the closest in questions per day, prompt length and TTFT target.",
+      "audio": "it is the batch-audio case: each day’s calls, transcribed that night."
     },
     "calcs": {
       "sizing": "How many GPUs you need",
@@ -9445,7 +9629,34 @@
       "yolo26x_tensorrt_jetson_agx_orin_devkit_64gb": "YOLO26x with TensorRT on the Jetson AGX Orin (Ultralytics, batch 1)",
       "yolo26x_tensorrt_jetson_agx_thor_devkit": "YOLO26x with TensorRT on the Jetson AGX Thor (Ultralytics, batch 1)",
       "yolo26x_tensorrt_jetson_orin_nano_super_devkit": "YOLO26x with TensorRT on the Jetson Orin Nano Super (Ultralytics, batch 1)",
-      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)"
+      "yolo26x_tensorrt_jetson_orin_nx_16gb": "YOLO26x with TensorRT on the Jetson Orin NX (Ultralytics, batch 1)",
+      "pre_qwen38_27b": "Qwen3.8 27B’s image settings (patch, merge and minimum and maximum pixels)",
+      "pre_qwen35_9b": "Qwen3.5 9B’s image settings",
+      "smart_resize": "how Qwen resizes each image (transformers’ smart_resize)",
+      "vit_qwen38_27b": "Qwen3.8 27B’s vision encoder (layers, width and MLP)",
+      "vit_qwen35_9b": "Qwen3.5 9B’s vision encoder",
+      "ctx_qwen38_27b": "Qwen3.8 27B’s maximum context",
+      "ctx_qwen35_9b": "Qwen3.5 9B’s maximum context",
+      "pre_gemma4_31b": "Gemma 4 31B’s image settings (the cap of tokens per image)",
+      "gemma4_resize": "how Gemma 4 resizes each image (multiples of 48 pixels)",
+      "vit_gemma4_31b": "Gemma 4 31B’s vision encoder",
+      "ctx_gemma4_31b": "Gemma 4 31B’s maximum context",
+      "gemma4_31b_params": "Gemma 4 31B’s parameters",
+      "gemma4_31b_atencion": "Gemma 4 31B’s full-attention layers",
+      "gemma4_31b_ventana": "Gemma 4 31B’s sliding-window layers",
+      "hoja_carta": "US letter size (in inches)",
+      "flops_2n": "2 operations per parameter per token (Kaplan et al.’s scaling laws)",
+      "fw_cpu_small_int8": "faster-whisper small in int8 on an 8-thread CPU (its repository)",
+      "qlora_nf4": "NF4’s 4 bits plus double quantization (the QLoRA paper)",
+      "bnb_lm_head": "bitsandbytes keeps the output layer in 16 bits",
+      "adam_16b": "the 16 bytes per parameter of mixed-precision training with Adam (the ZeRO paper)",
+      "act_34sbh": "activation memory per layer (Korthikanti et al., Megatron)",
+      "lora_rango": "LoRA’s matrices and their rank (the LoRA paper)",
+      "cfg_llama8": "Llama 3.1 8B’s shape (its config.json)",
+      "cfg_qwen9": "Qwen3.5 9B’s shape (its config.json)",
+      "cfg_qwen27": "Qwen3.8 27B’s shape (its config.json)",
+      "cfg_qwen32": "Qwen3 32B’s shape (its config.json)",
+      "cfg_llama70": "Llama 3.3 70B’s shape (its config.json)"
     },
     "f": {
       "ficha_chip": "fact sheet",
@@ -9470,9 +9681,17 @@
       "equipo": "The recommended hardware",
       "rag": "Your documents (for information; they don't decide the tier)",
       "costo": "What it costs",
-      "red": "The network and the recording"
+      "red": "The network and the recording",
+      "imagen": "The images",
+      "audio": "The audio",
+      "lora": "Fine-tuning"
     },
     "cuentas": {
+      "a_api_mes": {
+        "t": "The transcription API per month",
+        "d": "A: hours of audio per day, turned into minutes; D: days in the month; p: the price per minute.",
+        "u": "US$/month"
+      },
       "usos_dia": {
         "t": "Requests per person per day",
         "d": "u: requests per hour; H: hours in the workday."
@@ -9731,6 +9950,149 @@
         "t": "With the NvDCF tracker",
         "d": "What separates DeepStream’s two columns on the same equipment: no tracker and with NvDCF.",
         "u": "inferences/s"
+      },
+      "vlm_px": {
+        "t": "The pixels of one image",
+        "d": "A letter page’s size in inches, times the dpi, gives its pixels. A photo: its width times its height.",
+        "u": "px"
+      },
+      "vlm_tokens": {
+        "t": "The tokens of one image",
+        "d": "Each side is rounded to a multiple of the model’s square and the squares are counted. Each square is one token.",
+        "u": "tokens"
+      },
+      "vlm_prompt": {
+        "t": "The prompt of one question",
+        "d": "The text plus all its images: this is what the model has to read.",
+        "u": "tokens"
+      },
+      "vlm_vit": {
+        "t": "The vision encoder’s compute",
+        "d": "The encoder (a ViT) reads each image before the model does: its linear layers and its attention, which grows with the square of the patches.",
+        "u": "TFLOP"
+      },
+      "vlm_ventana": {
+        "t": "Memory per token with a sliding window",
+        "d": "Gemma 4 remembers everything in only some of its layers; the rest remember a window with the last tokens. It is counted as if each value weighed more in the full layers.",
+        "u": "bytes"
+      },
+      "vlm_t_vit": {
+        "t": "How long the vision encoder takes",
+        "d": "Its compute divided by that of the copy’s GPUs, in 16 bits, with the assumed efficiency.",
+        "u": "s"
+      },
+      "vlm_rho": {
+        "t": "The share of time spent reading",
+        "d": "The questions arriving per second times how long each one takes to read, divided by the copies. With images, reading is long and questions are few."
+      },
+      "vlm_blat": {
+        "t": "Conversations at a good speed",
+        "d": "What is left after reading the prompts (1 − ρ), divided by what each conversation costs to write at your speed target."
+      },
+      "x_embed": {
+        "t": "The embeddings and the reranker",
+        "d": "A search engine’s two small models, resident on the GPU.",
+        "u": "GB"
+      },
+      "x_whisper": {
+        "t": "Resident Whisper",
+        "d": "The speech-to-text model loaded on the GPU (what the fact sheet says it needs).",
+        "u": "GB"
+      },
+      "x_detector": {
+        "t": "The object detector",
+        "d": "An assumption: the CUDA context, the TensorRT engine and the buffers; the model weighs tens of MB. Measure it with nvidia-smi.",
+        "u": "GB"
+      },
+      "a_pico": {
+        "t": "The audio of the peak day",
+        "d": "A normal day times the busiest-day factor.",
+        "u": "h"
+      },
+      "a_rtfx_cpu": {
+        "t": "Speed on a CPU",
+        "d": "Seconds of audio divided by seconds of clock time, measured with faster-whisper small in int8, 8 threads.",
+        "u": "×"
+      },
+      "a_rtfx_cpu_lote": {
+        "t": "Speed on a CPU, batched",
+        "d": "The same measurement with batches of 8 chunks.",
+        "u": "×"
+      },
+      "a_rtfx": {
+        "t": "Whisper’s speed (the low end)",
+        "d": "The published A100 figure, scaled to this GPU by whatever grows least: memory bandwidth or compute.",
+        "u": "×"
+      },
+      "a_rtfx_alta": {
+        "t": "Whisper’s speed (the high end)",
+        "d": "The same A100 scaled by whatever grows most.",
+        "u": "×"
+      },
+      "a_diar": {
+        "t": "Diarization speed",
+        "d": "An hour of audio takes a few seconds on an H100; it is scaled to this GPU the same way as Whisper.",
+        "u": "×"
+      },
+      "a_memoria": {
+        "t": "Whisper’s memory",
+        "d": "What the loaded model takes, against the GPU’s memory.",
+        "u": "GB"
+      },
+      "a_noche": {
+        "t": "Hours of the peak night",
+        "d": "The peak day’s audio divided by the speed (the low end), split across the GPUs, against your window.",
+        "u": "h"
+      },
+      "a_caida": {
+        "t": "Hours if one GPU fails",
+        "d": "A normal day with one GPU fewer: with N+1 it also has to fit.",
+        "u": "h"
+      },
+      "l_tokens": {
+        "t": "The tokens training sees",
+        "d": "Your examples times the epochs.",
+        "u": "tokens"
+      },
+      "l_flops": {
+        "t": "The run’s compute",
+        "d": "Training costs ≈ 6 operations per parameter per token (2 forward, 4 backward). With LoRA the gradients of the frozen weights aren’t computed: ≈ 4 remain, and checkpointing adds 2 for the recompute.",
+        "u": "× 10¹⁸ FLOP"
+      },
+      "l_pesos": {
+        "t": "The model’s weights",
+        "d": "In QLoRA, 4 bits per weight plus their tables; the embeddings and the output layer stay in 16 bits. In LoRA, everything in 16 bits.",
+        "u": "GB"
+      },
+      "l_entrenables": {
+        "t": "The parameters that do get trained",
+        "d": "For each layer, two small rank-r matrices on every projection: the four of attention and the three of the MLP.",
+        "u": "parameters"
+      },
+      "l_adam": {
+        "t": "Gradients and the optimizer",
+        "d": "Per trainable parameter: the weight in 16 and 32 bits, its gradient and Adam’s two averages ≈ 16 bytes.",
+        "u": "GB"
+      },
+      "l_act": {
+        "t": "The activations",
+        "d": "What is kept from the forward pass so it can go back. With checkpointing, only each layer’s input plus one full layer; the output logits add on top.",
+        "u": "GB"
+      },
+      "l_mem": {
+        "t": "Memory per GPU",
+        "d": "Weights plus optimizer (split across the GPUs) plus activations and what the program needs, against the card’s memory.",
+        "u": "GB"
+      },
+      "l_horas": {
+        "t": "Hours of the run",
+        "d": "The compute divided by that of the GPUs times the efficiency (MFU).",
+        "u": "h"
+      },
+      "renta_corrida": {
+        "t": "One rented run",
+        "d": "The hours times the GPUs times the hourly price: the cheapest rented option that fits.",
+        "u": "US$"
       }
     },
     "r": {
@@ -9790,6 +10152,7 @@
       "th_opcion": "Option",
       "th_mes": "Per month",
       "th_fuente": "Where it comes from",
+      "costo_nota_lora": "Renting, with the cited hourly price of the GPU; buying, with the app’s reference prices. They are orders of magnitude to compare, not a quote.",
       "costo_nota": "IA Privada's “API, cloud or your own server” calculator, with its assumptions (life, residual value, power and operations). These are orders of magnitude to compare, not a quote.",
       "piloto_t": "Pilot first: what to measure before you buy",
       "piloto_d": "Rent a GPU like the recommended one and measure this with your traffic and your documents. The tools are in the Dojo stations.",
@@ -9823,7 +10186,32 @@
       "costo_d_vision": "Vision is not paid per token: here only renting and owning, with the tier’s GPUs.",
       "l_cap_ds": "capacity (DeepStream): {v}",
       "piloto_d_vision": "Rent a GPU like the recommended one, connect a few cameras (or recorded videos from them) and measure this with your scenes.",
-      "ninguno_d_vision": "Not even four GPUs in a 4U server are enough. Vision splits up: several servers, each with a share of the cameras (one 4U per group); or lower the frames per second, the tiles or the model size."
+      "ninguno_d_vision": "Not even four GPUs in a 4U server are enough. Vision splits up: several servers, each with a share of the cameras (one 4U per group); or lower the frames per second, the tiles or the model size.",
+      "renta_conf": "{conf}, about {h} h: ≈ {v} per run",
+      "alternativa_compra": "If your examples can’t leave: {esc}, {conf}.",
+      "l_plazo": "Hours of the run",
+      "l_mem_lora": "Memory per GPU",
+      "l_mem_de": "of {v}",
+      "l_tokens_img": "Tokens per image",
+      "l_tokens_img_m": "{n} images: {p} prompt tokens",
+      "c_corrida": "One rented run",
+      "c_corrida_d": "{conf}, {h} h",
+      "c_corrida_sin": "no rented GPU fits",
+      "c_compra": "Buy the hardware",
+      "c_compra_d": "{conf}, once",
+      "c_api_audio_d": "you pay per minute of audio",
+      "c_renta_audio_d": "only the night hours",
+      "costo_d_audio": "With {h} hours of audio a day, {d} days a month. Renting counts only the night hours, like the lender.",
+      "costo_d_lora": "Fine-tuning isn’t a month-long service: one rented run is compared against buying the hardware.",
+      "th_costo": "How much",
+      "piloto_d_audio": "Rent a GPU like the recommended one (or use your CPU), run one night of your recordings and measure this.",
+      "piloto_d_lora": "The pilot is the run itself: rent, train with your examples and measure this.",
+      "piloto_d_vlm": "Rent a GPU like the recommended one, give it your real documents and measure this.",
+      "piloto_corrida": "A full run is {h} GPU hours ({gpu}): about {v}.",
+      "piloto_corrida_sin": "There is no rented GPU it fits on: the pilot runs on your hardware.",
+      "ninguno_d_audio": "Not even four GPUs in a 4U server fit your window. Split the batch across more servers, lengthen the window or keep diarization for the calls that need it.",
+      "ninguno_d_lora": "It doesn’t fit on any GPU on the ladder. Try QLoRA, shorten the examples or turn on checkpointing.",
+      "ninguno_d_vlm": "Not even a row of racks meets your target with that many images. Send fewer pages per question, lower the dpi or raise the TTFT target."
     }
   }
 }
