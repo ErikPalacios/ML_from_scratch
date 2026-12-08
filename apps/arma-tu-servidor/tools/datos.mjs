@@ -453,3 +453,132 @@ export function datosCaminos(sim, datos, H, { estatico }) {
     fallas: C.fallas, metas: C.metas, inicial: C.inicial,
   };
 }
+
+// «¿Qué servidor necesito?» (la calculadora, docs/plan-calculadora-servidor.md): hornea en un solo objeto (un JSON que
+// el navegador carga) todo lo que necesita motor/dimensionar.mjs, sin node:fs: las preguntas con su valor típico ya
+// resuelto y su fuente, el catálogo de modelos con las entradas de la herramienta de sizing, las tablas de cada escalón
+// (los mismos datosX() de sus simuladores), las calculadoras de IA Privada que evalúa y los 6 casos como respuestas.
+// Un valor con «de» sale de su fuente (falla si no existe); uno con «supuesto» va tal cual y lo dice.
+export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos }, { datosCuarto: _dc, EL } = {}) {
+  const H = Object.fromEntries(C.hechos.map((h) => [h.id, h]));
+  const calcs = { ...datos.calculadoras };
+  const spec = (id) => { if (!calcs[id]) calcs[id] = json('content', 'datos', 'calculadoras', `${id}.json`); return calcs[id]; };
+  const simDe = (id) => { const s = simuladores.find((x) => x.id === id); if (!s) throw new Error(`calculadora: el simulador «${id}» no existe`); return s; };
+  const sizingDe = (sim, opcion) => { const o = simDe(sim).servir.opciones.find((x) => x.id === opcion); if (!o || !o.sizing) throw new Error(`calculadora: «${sim}» no tiene la opción «${opcion}» con sizing`); return idsDe(o.sizing); };
+  // un «de» → { valor, fuente }
+  const resolver = (de, donde) => {
+    let valor, fuente;
+    if (de.ficha) {
+      const F = fichas[de.ficha] || (de.ficha === 'despacho' ? Object.fromEntries(json('content', 'datos', 'despacho.json').hechos.map((h) => [h.id, h])) : null);
+      if (!F || !F[de.hecho]) throw new Error(`${donde}: la ficha «${de.ficha}» no tiene «${de.hecho}»`);
+      const ref = de.tras !== undefined ? { hecho: de.hecho, tras: de.tras } : de.n !== undefined ? { hecho: de.hecho, n: de.n } : de.hecho;
+      valor = /\d/.test(String(F[de.hecho].valor)) ? numeroRef(F, ref, donde) : String(F[de.hecho].valor);
+      fuente = { tipo: 'ficha', ficha: de.ficha, hecho: de.hecho };
+    } else if (de.hecho) {
+      if (!H[de.hecho]) throw new Error(`${donde}: la calculadora no tiene el hecho «${de.hecho}»`);
+      valor = numeroRef(H, de.tras !== undefined ? { hecho: de.hecho, tras: de.tras } : de.hecho, donde);
+      fuente = { tipo: 'hecho', hecho: de.hecho, url: H[de.hecho].fuente || null };
+    } else if (de.calc) {
+      const x = spec(de.calc).entradas.find((e) => e.id === de.entrada);
+      if (!x) throw new Error(`${donde}: la calculadora «${de.calc}» no tiene la entrada «${de.entrada}»`);
+      valor = x.valor; fuente = { tipo: 'calculadora', calc: de.calc, entrada: de.entrada };
+    } else if (de.sizing) {
+      const v = sizingDe(de.sizing, de.opcion);
+      if (v[de.id] === undefined) throw new Error(`${donde}: la opción ${de.opcion} de «${de.sizing}» no trae «${de.id}»`);
+      valor = v[de.id]; fuente = { tipo: 'sizing', sim: de.sizing, opcion: de.opcion, id: de.id };
+    } else throw new Error(`${donde}: «de» sin fuente`);
+    if (de.entre) { const d = resolver(de.entre, donde); valor = valor / d.valor; fuente = { ...fuente, entre: d.fuente }; }
+    return { valor, fuente };
+  };
+  // una pregunta: su valor típico y su fuente (o su supuesto)
+  const pregunta = (q, donde) => {
+    const x = { ...q };
+    delete x.de;
+    if (q.de) { const r = resolver(q.de, `${donde}.${q.id}`); x.fuente = r.fuente; if (q.tipo === 'numero') x.tipico = r.valor; }
+    else if (q.supuesto) x.fuente = { tipo: 'supuesto', porque: q.supuesto };
+    else throw new Error(`${donde}.${q.id}: el valor típico no tiene fuente ni dice «supuesto»`);
+    if (q.de && q.tipo !== 'numero' && x.tipico === undefined) throw new Error(`${donde}.${q.id}: una opción con fuente necesita su «tipico»`);
+    return x;
+  };
+  const tareas = Object.fromEntries(Object.entries(C.tareas).map(([t, qs]) => [t, qs.map((q) => pregunta(q, `tareas.${t}`))]));
+  const comunes = C.comunes.map((q) => pregunta(q, 'comunes'));
+
+  // los modelos: las entradas de la herramienta de sizing (P, A, Et, L, g, d, q, bits y programa), de su preajuste, de la
+  // opción de un caso o del config.json del 405B de «La escala»; el precio por token de su API (si hay)
+  const presets = spec('sizing').preajustes.find((p) => p.opciones).opciones;
+  const sc = simDe('el-cuarto'), es = simDe('la-escala');
+  const DS = datosEscala(es, datos, hechosDe(es, equipos, simuladores), datosCuarto(sc, equipos[sc.equipo], EL));
+  const modelos = Object.fromEntries(C.modelos.map((m) => {
+    let s, fuente;
+    if (m.sizing) { const o = presets.find((x) => x.label === m.sizing); if (!o) throw new Error(`calculadora: «${m.sizing}» no es un modelo de la herramienta de sizing`); s = { ...o.valores, bits: resolver(m.bits, `modelos.${m.id}.bits`).valor }; fuente = { tipo: 'calculadora', calc: 'sizing', preajuste: m.sizing }; }
+    else if (m.sizing_de) { const v = sizingDe(m.sizing_de.sim, m.sizing_de.opcion); s = Object.fromEntries(['P', 'A', 'Et', 'L', 'g', 'd', 'q', 'bits', 'prog'].filter((k) => v[k] !== undefined).map((k) => [k, v[k]])); fuente = { tipo: 'sizing', sim: m.sizing_de.sim, opcion: m.sizing_de.opcion }; }
+    else if (m.escala_de) { const e = DS.modelos[m.escala_de].mem; s = { P: e.P, A: e.P, Et: e.Et, L: e.L, g: e.g, d: e.d, q: e.q, bits: e.bits }; fuente = { tipo: 'simulador', sim: 'la-escala', modelo: m.escala_de }; }
+    const api = m.api ? (() => { const [pi, po] = String(H[m.api].valor).match(/\d+(?:\.\d+)?/g).map(Number); return { id: m.api, pi, po, url: H[m.api].fuente }; })() : null;
+    return [m.id, { id: m.id, sizing: s, fuente, jetson: m.jetson || null, caja: m.caja || null, moe: !!m.moe, api }];
+  }));
+
+  // las GPUs de los escalones con GPU (lo que la herramienta de sizing y la de costo leen de gpus.json)
+  const WS = C.workstation, ws = simDe('workstation');
+  const taller = datosTaller(ws, equipos[ws.equipo], datos, hechosDe(ws, equipos, simuladores));
+  const idsGpu = new Set([...C.cuatro_u.gpus, DS.b200 && simDe('la-escala').escala.gpu, ...Object.values(WS.base_gpu), ...Object.values(taller.tarjetas).map((t) => t.gpu).filter(Boolean)]);
+  const gpus = { ...datos.gpus, gpus: datos.gpus.gpus.filter((g) => idsGpu.has(g.id)) };
+  // la renta más barata confirmada de cada GPU (content/casos.json); las que no están ahí, la de gpus.json
+  const HC = Object.fromEntries(casos.hechos.map((h) => [h.id, h]));
+  const renta = Object.fromEntries([...idsGpu].map((id) => {
+    if (casos.renta[id]) { const h = HC[casos.renta[id][0]]; return [id, { usd_h: numeroDe(h), hecho: h.id, url: h.fuente }]; }
+    const g = gpus.gpus.find((x) => x.id === id), r = (g.nube || []).filter((x) => x.usd_gpu_hora > 0).sort((a, b) => a.usd_gpu_hora - b.usd_gpu_hora)[0];
+    return [id, r ? { usd_h: r.usd_gpu_hora, hecho: null, url: (r.fuente && r.fuente.url) || r.fuente || null } : null];
+  }));
+  const tallerSin = { ...taller }; delete tallerSin.calc;
+  const escalaSin = { ...DS }; delete escalaSin.calc;
+  const fs = simDe('fila-de-racks');
+  const fila = datosFila(fs, datos, Object.fromEntries([...(equipos[fs.equipo]?.hechos || []), ...hechosDe(fs, equipos, simuladores), ...(fs.hechos || [])].map((h) => [h.id, h])), { estatico: null_estatico });
+  const DE = datosEnchufar(equipos.enchufalo);
+  // el lote de la noche: la banda de RTFx de cada GPU (la ficha de la financiera) y el presupuesto de tokens por paso
+  const fin = simDe('caso-financiera'), FF = fichas[fin.ficha];
+  const rtfx = Object.fromEntries(Object.entries(fin.servir.lote.rtfx).map(([g, refs]) => [g, refs.map((r) => numeroRef(FF, r, `calculadora.rtfx.${g}`))]));
+  const presupuesto = numeroRef(HC, 'presupuesto', 'calculadora.presupuesto');
+
+  // los 6 casos como respuestas: la opción de la herramienta de sizing del caso (sus entradas tal cual) más su ficha
+  const casosR = Object.fromEntries(Object.entries(C.casos).map(([id, c]) => {
+    const F = fichas[id] || Object.fromEntries(json('content', 'datos', 'despacho.json').hechos.map((h) => [h.id, h]));
+    const r = { tarea: c.tarea, modelo: c.modelo, salir: c.salir, caida: c.caida, lugar: c.lugar, tu_compu: 'ninguna' };
+    if (c.modo) r.modo = c.modo;
+    const conSizing = (op, rr) => {
+      const v = sizingDe(c.sim, op);
+      Object.assign(rr, { entrada: v.Np, salida: v.No, horas: v.h, pico: v.pk, vel_meta: v.v });
+      if (rr.tarea === 'documentos') rr.docs_dia = v.U * v.r; else Object.assign(rr, { personas: v.U, preguntas_dia: v.r });
+      rr.programa_gb = v.prog ?? spec('sizing').entradas.find((e) => e.id === 'prog').valor;
+      return rr;
+    };
+    if (c.sizing) conSizing(c.sizing, r);
+    for (const [k, ref] of Object.entries(c.de || {})) r[k] = numeroRef(F, ref, `calculadora.casos.${id}.${k}`);
+    const fichaOps = (l) => l.map((o) => ({ gpu: o.gpu, copias: o.copias, hecho: o.hecho }));
+    const out = { respuestas: r, sim: c.sim, ficha: fichaOps(c.ficha) };
+    if (c.chico) out.chico = { respuestas: conSizing(c.chico.sizing, { ...r, modelo: c.chico.modelo }), ficha: fichaOps(c.chico.ficha) };
+    if (c.p95) out.p95 = c.p95.map((p) => ({ gpu: p.gpu, copias: p.copias, ...Object.fromEntries(['azar', 'fila', 'caida'].filter((k) => p[k]).map((k) => [k, numeroRef(F, p[k], `calculadora.casos.${id}.p95`)])) }));
+    if (c.ventana) out.ventana = c.ventana.map((v) => ({ gpu: v.gpu, copias: v.copias, normal: numeroRef(F, { hecho: 'opciones_ventana', tras: v.tras }, 'ventana'), pico: numeroRef(F, { hecho: 'opciones_ventana', tras: `${v.tras}${numeroRef(F, { hecho: 'opciones_ventana', tras: v.tras }, 'ventana')} / ` }, 'ventana') }));
+    return [id, out];
+  }));
+
+  const res = (de, d) => resolver(de, d).valor;
+  return {
+    comunes, tareas, modelos, escalones: C.escalones,
+    calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo') },
+    gpus, renta,
+    jetson: datosCorrer(equipos.jetson),
+    compu: datosCaja(equipos['tu-compu'], datos.gpus),
+    unificada: datosCaja(equipos['memoria-unificada'], datos.gpus),
+    taller: tallerSin, workstation: { max: WS.max, base_gpu: WS.base_gpu },
+    cuatro_u: { gpus: C.cuatro_u.gpus, max: C.cuatro_u.max, chasis_usd: res(C.cuatro_u.chasis, 'cuatro_u.chasis'), resto_w: DE.resto_w, fp: DE.fp, regla: DE.regla, pared: { v: DE.instalaciones.pared.v, breaker: DE.instalaciones.pared.circuitos[0].breaker } },
+    escala: escalaSin,
+    fila: { nodos: fila.nodos, por_rack: fila.por_rack, gpus_nodo: fila.gpus_nodo, nodo_w: fila.nodo_w, rieles: fila.rieles },
+    lote: { rtfx, presupuesto, semilla: fin.servir.semilla ?? 7 },
+    margen: res(C.margen, 'margen') / 100,
+    piloto: { horas: res(C.piloto.horas, 'piloto.horas'), dias_mes: res(C.piloto.dias_mes, 'piloto.dias_mes'), dojo: C.dojo },
+    casos: casosR,
+    hechos: C.hechos.map((h) => ({ id: h.id, valor: h.valor, unidad: h.unidad || '', fuente: h.fuente || null })),
+  };
+}
+// (la fila de racks solo aporta sus números de energía y de red: no hace falta su servir)
+const null_estatico = () => ({ sizing: { P: 0, blat: 0, bmem: 0, tpre: 0, Np: 0, No: 0, v: 1, W: 0, lam: 0 }, coef: { B: 0, em: 0, Wd: 0, mtok: 0 } });

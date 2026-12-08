@@ -1,0 +1,455 @@
+// «¿Qué servidor necesito?» (docs/plan-calculadora-servidor.md, secciones 3 y 4): de las respuestas a «qué escalón
+// probar y qué medir en un piloto antes de comprar». Sin DOM y sin node:fs: lo usan tools/prueba.mjs y (fase 2) la
+// página, con las tablas que hornea el build (tools/datos.mjs, datosCalculadora: T).
+//
+//   dimensionar(T, respuestas, { n }) → { respuestas, carga, escalones, elegido, banda, pasos, cuentas, … }
+//
+// La regla de selección, en el orden del plan (cada paso queda en «pasos»):
+//   1. ¿Los datos pueden salir? Si sí, la salida principal es «API / renta» y el escalón propio va de alternativa.
+//   2. Cada escalón, de chico a grande, con SU motor: la Jetson con motor/jetson.mjs; tu compu y la memoria unificada con
+//      motor/caja.mjs (las η medidas de llama-bench); la workstation con la herramienta de sizing y motor/workstation.mjs
+//      (el calor y la luz de la torre); el 4U con la herramienta de sizing y el p95 de motor/tanda.mjs; la escala con
+//      motor/escala.mjs (el HGX en el cuarto); los racks con los números de la fila. El lote de la noche, con el motor de
+//      turnos (motor/servidor.mjs) y horasNoche(), como «Los 6 casos».
+//   3. Filtros duros: memoria, metas (TTFT p95, tok/s, lugares, la ventana del lote), N+1 y el lugar.
+//   4. El escalón más chico que pasa; dentro, la configuración más chica que pasa.
+//   5. Empate memoria unificada contra workstation.
+//   6. Margen < ≈ 20 % en la métrica más apretada: se dice y se muestra «si creces».
+//   7. «Piloto primero»: qué medir, con qué estación del Dojo y cuántas horas de GPU rentada.
+// Cada cuenta va a «cuentas» con su ecuación, sus números sustituidos y su fuente (la memoria de cálculo de la fase 2).
+// Ningún número propio: todo sale de T (hechos con fuente, las calculadoras de IA Privada, gpus.json).
+import { estatico } from './estatico.mjs';
+import { p95 as tandaP95 } from './tanda.mjs';
+import * as JM from './jetson.mjs';
+import * as CJ from './caja.mjs';
+import * as WS from './workstation.mjs';
+import * as ES from './escala.mjs';
+import { nuevoEstado, paso, horasNoche } from './servidor.mjs';
+import { azar } from './azar.mjs';
+import { evaluar } from '../vendor/ia-privada/evaluar.mjs';
+
+export const ESCALONES = ['jetson', 'compu', 'unificada', 'workstation', '4u', 'escala', 'racks'];
+const REPARTO = 'viendo la fila';      // el reparto que eligen los casos (el mejor de la tanda)
+const AL_AZAR = 'al azar';
+
+// ---------------------------------------------------------------- las cuentas
+// «U × r ÷ (h × 3600) × pk» con { U: 200, … } → «200 × 15 ÷ (10 × 3600) × 2.5»
+const fmt = (x) => (typeof x !== 'number' ? String(x) : !Number.isFinite(x) ? '∞' : Number.isInteger(x) ? x.toLocaleString('en-US') : Math.abs(x) >= 100 ? x.toLocaleString('en-US', { maximumFractionDigits: 1 }) : Math.abs(x) >= 1 ? x.toLocaleString('en-US', { maximumFractionDigits: 3 }) : x.toPrecision(3));
+export function sustituir(formula, vars) {
+  const ks = Object.keys(vars).sort((a, b) => b.length - a.length);
+  if (!ks.length) return formula;
+  const re = new RegExp(`(?<![\\p{L}\\d_])(${ks.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\d_])`, 'gu');
+  return formula.replace(re, (k) => fmt(vars[k]));
+}
+function libreta() {
+  const cuentas = [];
+  const cta = (id, formula, vars, valor, unidad, fuente, extra = {}) => { cuentas.push({ id, formula, vars, sustituida: sustituir(formula, vars), valor, unidad, fuente, ...extra }); return valor; };
+  return { cuentas, cta };
+}
+
+// ---------------------------------------------------------------- las respuestas
+// lo que no se contestó toma su valor típico (de su fuente o de su supuesto)
+export function completar(T, r) {
+  const R = { ...r };
+  const qs = [...T.comunes, ...(T.tareas[R.tarea || T.comunes.find((q) => q.id === 'tarea').tipico] || [])];
+  for (const q of qs) if (R[q.id] === undefined) R[q.id] = q.tipico;
+  if (!T.tareas[R.tarea]) throw new Error(`tarea «${R.tarea}» no existe`);
+  if (!T.modelos[R.modelo]) throw new Error(`modelo «${R.modelo}» no existe`);
+  return R;
+}
+// la fuente de una respuesta: la del valor típico si se dejó, «tuya» si la cambiaste
+const fuenteDe = (T, R, r, id) => {
+  const q = [...T.comunes, ...(T.tareas[R.tarea] || [])].find((x) => x.id === id);
+  return r[id] !== undefined && (!q || r[id] !== q.tipico) ? { tipo: 'tuya' } : q ? q.fuente : { tipo: 'tuya' };
+};
+
+// ---------------------------------------------------------------- la carga
+// Cada tarea se vuelve la misma carga: llegadas (U × r en h horas, con su pico), prompt y respuesta, o un lote de noche.
+export function carga(T, R, r, L) {
+  const f = (id) => fuenteDe(T, R, r, id);
+  const M = T.modelos[R.modelo];
+  const k = { tarea: R.tarea, lote: null, extra_s: 0, residentes_gb: 0, Nr: 0, ttft: R.ttft_meta, v: R.vel_meta };
+  if (R.tarea === 'chat' || R.tarea === 'rag') Object.assign(k, { U: R.personas, r: R.preguntas_dia, h: R.horas, pk: R.pico, Np: R.entrada, No: R.salida });
+  else if (R.tarea === 'codigo') Object.assign(k, { U: R.personas, r: L.cta('usos_dia', 'r = u × h', { u: R.usos_hora, h: R.horas }, R.usos_hora * R.horas, 'peticiones/persona/día', f('usos_hora')), h: R.horas, pk: R.pico, Np: R.entrada, No: R.salida });
+  else if (R.tarea === 'agentes') {
+    // la escalera de tokens de un agente: la calculadora «Lo que cuesta un agente» de IA Privada
+    const spec = T.calc.agentes;
+    const v = evaluar(spec, { ...Object.fromEntries(spec.entradas.map((x) => [x.id, x.valor])), n: R.llamadas, T0: R.contexto_inicial, r: R.resultado_tool, s: R.salida, P: M.sizing.A }).valores;
+    L.cta('agente_entrada', 'E = n × T0 + Δ × n × (n − 1) ÷ 2', { n: R.llamadas, T0: R.contexto_inicial, 'Δ': v.D }, v.Et, 'tokens por tarea', { tipo: 'calculadora', calc: 'agentes-costo' });
+    const porLlamada = (R.prefix_caching ? v.En : v.Et) / R.llamadas;
+    L.cta('agente_prompt', R.prefix_caching ? 'Np = E_n ÷ n' : 'Np = E ÷ n', R.prefix_caching ? { E_n: v.En, n: R.llamadas } : { E: v.Et, n: R.llamadas }, porLlamada, 'tokens por llamada', { tipo: 'calculadora', calc: 'agentes-costo' }, { aviso: R.prefix_caching ? 'prefix_caching_ideal' : 'sin_prefix_caching_sobredimensiona' });
+    Object.assign(k, { U: R.tareas_dia, r: R.llamadas, h: R.horas, pk: R.pico, Np: Math.round(porLlamada), No: Math.round(v.sal / R.llamadas), contexto: v.En + R.salida });
+  } else if (R.tarea === 'documentos') {
+    if (R.modo === 'noche') {
+      k.lote = { trabajos: R.docs_dia, ventana_h: R.ventana_h, a_la_vez: R.lote, factor_pico: R.factor_pico, audio_h: R.audio_h || 0 };
+      Object.assign(k, { U: R.docs_dia, r: 1, h: 24, pk: 1, Np: R.entrada, No: R.salida, ttft: null, v: null });
+    } else Object.assign(k, { U: R.docs_dia, r: 1, h: R.horas, pk: R.pico, Np: R.entrada, No: R.salida });
+  }
+  k.Np95 = R.entrada_p95 && R.entrada_p95 > k.Np ? R.entrada_p95 : k.Np;
+  if (R.tarea === 'rag') {
+    k.extra_s = L.cta('rag_extra', 't_extra = (red + búsqueda) ÷ 1000', { red: R.red_ms, 'búsqueda': R.busqueda_ms }, (R.red_ms + R.busqueda_ms) / 1000, 's', f('red_ms'));
+    k.residentes_gb = R.residentes_gb;
+    // el índice y la ingesta: las calculadoras de la lección «RAG privado» (se informan; no filtran el escalón)
+    const I = evaluar(T.calc.indice, { ...Object.fromEntries(T.calc.indice.entradas.map((x) => [x.id, x.valor])), Pg: R.paginas_millones, tp: R.tokens_pagina, c: R.chunk, s: R.traslape }).valores;
+    L.cta('rag_chunks', 'N = Pg × 10⁶ × tp ÷ (c − s)', { Pg: R.paginas_millones, tp: R.tokens_pagina, c: R.chunk, s: R.traslape }, I.N, 'chunks', { tipo: 'calculadora', calc: 'rag-privado-indice' });
+    L.cta('rag_indice', 'M = N × dim × bytes + grafo HNSW', { N: I.N }, I.M / 1e9, 'GB de RAM', { tipo: 'calculadora', calc: 'rag-privado-indice' });
+    const G = evaluar(T.calc.ingesta, { ...Object.fromEntries(T.calc.ingesta.entradas.map((x) => [x.id, x.valor])), P: R.paginas_millones, v: R.parseo_pag_s, H: R.noche_h }).valores;
+    k.ingesta = { parseo_h: G.hp, noches: G.hp / R.noche_h, embeddings_h: G.he };
+    L.cta('rag_parseo', 'horas = P × 10⁶ ÷ (v × 3600)', { P: R.paginas_millones, v: R.parseo_pag_s }, G.hp, 'h (una vez, todo el acervo)', { tipo: 'calculadora', calc: 'rag-privado-ingesta' }, { aviso: 'el_parseo_suele_ser_el_cuello' });
+  }
+  if (R.razona && k.No !== undefined && !k.lote) { k.Nr = R.tokens_razon; L.cta('razona', 'No = salida + tokens de razonamiento', { salida: k.No, razonamiento: R.tokens_razon }, k.No + R.tokens_razon, 'tokens', f('tokens_razon')); k.No += R.tokens_razon; }
+  if (!k.lote) L.cta('llegadas', 'λ = U × r ÷ (h × 3600) × pk', { U: k.U, r: k.r, h: k.h, pk: k.pk }, (k.U * k.r) / (k.h * 3600) * k.pk, 'preguntas/s en el pico', { tipo: 'calculadora', calc: 'sizing' });
+  k.contexto = k.contexto || k.Np + k.No;
+  return k;
+}
+
+// ---------------------------------------------------------------- un escalón con GPUs: la herramienta de sizing
+function contexto(T, R, k, opciones) {
+  const cache = new Map();
+  const M = T.modelos[R.modelo];
+  const prog = R.programa_gb ?? M.sizing.prog;
+  // la herramienta de sizing para una GPU (con sus números, o los de la tarjeta de la torre)
+  const sizing = (gpu, over = {}, Np = k.Np) => {
+    const clave = JSON.stringify([gpu, over, Np]);
+    if (!cache.has(clave)) cache.set(clave, estatico({ gpu, ids: { ...M.sizing, prog, U: k.U, r: k.r, h: k.h, pk: k.pk, Np, No: k.No, v: k.v || 20, ...over } }, { calculadoras: T.calc, gpus: T.gpus }));
+    return cache.get(clave);
+  };
+  const tanda = new Map();
+  const p95 = (prefill, copias, lam, reparto = REPARTO) => {
+    if (copias < 1 || (lam * prefill) / copias >= 1) return Infinity;      // la fila crece sin fin: no hay p95
+    const clave = `${prefill}|${copias}|${lam}|${reparto}`;
+    if (!tanda.has(clave)) tanda.set(clave, tandaP95({ prefill, copias, reparto, lam, n: opciones.n || 200000 }));
+    return tanda.get(clave);
+  };
+  // el lote cerrado de una hora por GPU (como el lote de la financiera): cuántos trabajos termina
+  const lotes = new Map();
+  const porHora = (gpu, over) => {
+    const clave = JSON.stringify([gpu, over]);
+    if (!lotes.has(clave)) {
+      const e = sizing(gpu, over), n = k.lote.a_la_vez;
+      const st = nuevoEstado({ coef: e.coef, replicas: 1, conversaciones: n + 1, maxSeqs: n, presupuesto: T.lote.presupuesto, pausa: [0, 0] });
+      paso(st, 3600, azar(T.lote.semilla));
+      lotes.set(clave, st.eventos.filter((ev) => ev.tipo === 'fin').length);
+    }
+    return lotes.get(clave);
+  };
+  return { sizing, p95, porHora, M };
+}
+
+// una configuración con GPUs: «copias» copias del modelo (cada una con las n GPUs que pida la herramienta)
+function evalGpu(T, R, k, X, { gpu, gpus, over = {}, frena = 1, n1, L, etiqueta }) {
+  const e = X.sizing(gpu, over), s = e.sizing;
+  const res = { gpu, etiqueta, gpus, n: s.n, fallas: [], metricas: {} };
+  if (!Number.isFinite(s.nmin) || s.bmem < 1) { res.fallas.push({ filtro: 'memoria', porque: 'no_cabe', pesos_gb: s.W / 1e9, vram_gb: s.M }); return res; }
+  const copias = Math.floor(gpus / s.n);
+  res.copias = copias;
+  if (copias < 1) { res.fallas.push({ filtro: 'memoria', porque: 'pide_mas_gpus', n: s.n }); return res; }
+  // (la velocidad de una conversación sola con las n GPUs de la copia: el paso de la herramienta con b = 1, a0 + a1)
+  Object.assign(res, { pesos_gb: s.W / 1e9, caben: s.bmem, rapidas: s.blat, tpre: s.tpre * frena, tok_s_sola: 1 / (s.a0 + s.a1), lam: s.lam, a_la_vez: s.c });
+  if (k.lote) {
+    // el lote de la noche: horas = (audio ÷ RTFx + trabajos ÷ por hora) × factor ÷ GPUs  (horasNoche, motor/servidor.mjs)
+    const rt = T.lote.rtfx[gpu];
+    if (k.lote.audio_h > 0 && !rt) { res.fallas.push({ filtro: 'metas', porque: 'sin_rtfx' }); return res; }
+    const lote = { audio_h: k.lote.audio_h, llamadas: k.lote.trabajos, por_gpu: { [gpu]: { rtfx: rt || [Infinity, Infinity], llamadas_h: X.porHora(gpu, over) } } };
+    const normal = horasNoche(lote, gpu, copias, 0, 1), pico = horasNoche(lote, gpu, copias, 0, k.lote.factor_pico);
+    Object.assign(res, { por_hora: lote.por_gpu[gpu].llamadas_h, noche_h: normal, noche_pico_h: pico });
+    res.metricas.ventana = { valor: pico, meta: k.lote.ventana_h, margen: 1 - pico / k.lote.ventana_h };
+    if (pico > k.lote.ventana_h) res.fallas.push({ filtro: 'metas', porque: 'ventana', valor: pico, meta: k.lote.ventana_h });
+    if (n1) {
+      const caida = horasNoche(lote, gpu, copias - 1, 0, 1);
+      res.noche_caida_h = caida;
+      if (copias < 2 || caida > k.lote.ventana_h) res.fallas.push({ filtro: 'n1', porque: copias < 2 ? 'una_sola' : 'ventana_con_una_caida', valor: caida });
+    }
+    return res;
+  }
+  // lo interactivo: lugares (conversaciones a la vez que caben y escriben a la meta), TTFT p95 con fila y velocidad
+  const lugares = Math.min(s.bmem, s.blat) * copias;
+  const tpre95 = k.Np95 > k.Np ? X.sizing(gpu, over, k.Np95).sizing.tpre * frena : res.tpre;
+  // el p95 de la fila con el prompt típico (la tanda) y, encima, el prefill del prompt del p95 en vez del típico: la
+  // pregunta larga espera lo que espera cualquiera y tarda más en leerse (con un solo largo, es la tanda tal cual)
+  const largo = tpre95 - res.tpre;
+  const fila = X.p95(res.tpre, copias, s.lam) + largo, azarP = X.p95(res.tpre, copias, s.lam, AL_AZAR) + largo;
+  const piensa = k.Nr ? k.Nr / k.v : 0;           // pensar antes de la primera palabra visible
+  const ttft = fila + k.extra_s + piensa;
+  Object.assign(res, { lugares, tpre95, ttft_p95: ttft, ttft_fila: fila, ttft_azar: azarP + k.extra_s + piensa, piensa_s: piensa });
+  res.metricas.ttft = { valor: ttft, meta: k.ttft, margen: 1 - ttft / k.ttft };
+  res.metricas.velocidad = { valor: res.tok_s_sola, meta: k.v, margen: res.tok_s_sola / k.v - 1 };
+  res.metricas.lugares = { valor: lugares, meta: s.c, margen: s.c > 0 ? lugares / s.c - 1 : Infinity };
+  if (s.blat < 1) res.fallas.push({ filtro: 'metas', porque: 'velocidad', valor: res.tok_s_sola, meta: k.v });
+  if (ttft > k.ttft) res.fallas.push({ filtro: 'metas', porque: 'ttft', valor: ttft, meta: k.ttft });
+  if (lugares < s.c) res.fallas.push({ filtro: 'metas', porque: 'lugares', valor: lugares, meta: s.c });
+  if (n1) {
+    // N+1 (como las fichas del despacho, la clínica y el gobierno): con una copia caída, la capacidad alcanza; el TTFT
+    // p95 con una caída se calcula y, si pasa de la meta, se avisa (no descarta: la ficha del despacho lo acepta)
+    const quedan = Math.min(s.bmem, s.blat) * (copias - 1);
+    res.ttft_caida = copias > 1 ? X.p95(res.tpre, copias - 1, s.lam) + largo + k.extra_s + piensa : Infinity;
+    res.lugares_caida = quedan;
+    if (copias < 2) res.fallas.push({ filtro: 'n1', porque: 'una_sola' });
+    else if (quedan < s.c) res.fallas.push({ filtro: 'n1', porque: 'lugares_con_una_caida', valor: quedan, meta: s.c });
+    else if (res.ttft_caida > k.ttft) res.avisos = [...(res.avisos || []), 'ttft_con_una_caida'];
+  }
+  return res;
+}
+
+// el estado de una configuración: «pasa», «al_limite» (solo falla una meta de tiempo por menos del margen) o «no»
+function estadoDe(T, c) {
+  if (!c.fallas.length) return 'pasa';
+  const duras = c.fallas.filter((f) => f.filtro !== 'metas' || !['ttft', 'velocidad', 'lugares', 'ventana'].includes(f.porque));
+  if (duras.length) return 'no';
+  const cerca = c.fallas.every((f) => { const m = c.metricas[f.porque === 'ventana' ? 'ventana' : f.porque]; return m && m.margen >= -T.margen; });
+  return cerca ? 'al_limite' : 'no';
+}
+const margenDe = (c) => Math.min(...Object.values(c.metricas).map((m) => m.margen));
+
+// ---------------------------------------------------------------- los escalones
+// cada uno devuelve { id, configs: [...] } en orden de chico a grande, o { id, descartado: porque }
+const cajaSola = (R) => R.caida === 'n1';
+
+function escJetson(T, R, k, X) {
+  if (R.lugar !== 'borde') return { descartado: 'solo_borde' };
+  if (cajaSola(R)) return { descartado: 'caja_sola' };
+  if (k.lote) return { descartado: 'lote' };
+  const D = T.jetson, m = X.M.jetson;
+  if (!m || !D.modelos[m.modelo]) return { descartado: 'sin_datos_modelo' };
+  const ctx = D.contextos.find((c) => c >= k.contexto) ?? Math.max(...D.contextos);
+  const configs = Object.keys(D.jetsons).sort((a, b) => D.jetsons[a].memoria_gb - D.jetsons[b].memoria_gb || D.jetsons[a].bw_gbs - D.jetsons[b].bw_gbs).map((j) => {
+    const est = { ...D.inicial, jetson: j, modelo: m.modelo, formato: m.formato, escritorio: false, contexto: ctx };
+    const r = JM.correr(D, est), c = { equipo: j, etiqueta: j, gpus: 1, copias: 1, fallas: [], metricas: {}, contexto: ctx };
+    if (k.contexto > ctx) c.fallas.push({ filtro: 'memoria', porque: 'contexto', valor: k.contexto, meta: ctx });
+    if (!r.memoria.cabe) { c.fallas.push({ filtro: 'memoria', porque: 'no_cabe', usado_gb: r.memoria.usado, total_gb: r.memoria.total }); return c; }
+    const tok = r.velocidad.tok_s, dur = k.No / tok;
+    // una sola conversación a la vez: la que llega espera a que termine la anterior (la tanda con un «prefill» que dura
+    // toda la respuesta); el prefill de la Jetson no tiene medición (el piloto lo mide)
+    const espera = Math.max(0, X.p95(dur, 1, (k.U * k.r) / (k.h * 3600) * k.pk) - dur);
+    Object.assign(c, { tok_s: tok, fuente_vel: r.velocidad.fuente, espera_p95: espera, ttft_p95: null, sin_medicion: ['prefill'], memoria_gb: r.memoria.usado });
+    c.metricas.velocidad = { valor: tok, meta: k.v, margen: tok / k.v - 1 };
+    c.metricas.ttft = { valor: espera, meta: k.ttft, margen: 1 - espera / k.ttft };
+    if (tok < k.v) c.fallas.push({ filtro: 'metas', porque: 'velocidad', valor: tok, meta: k.v });
+    if (espera > k.ttft) c.fallas.push({ filtro: 'metas', porque: 'ttft', valor: espera, meta: k.ttft });
+    return c;
+  });
+  return { configs };
+}
+
+// tu compu y la memoria unificada: llama.cpp, una persona a la vez (motor/caja.mjs)
+function escCaja(T, R, k, X, cual) {
+  if (cajaSola(R)) return { descartado: 'caja_sola' };
+  if (k.lote) return { descartado: 'lote' };
+  const D = T[cual], m = X.M.caja;
+  if (cual === 'compu' && (!R.tu_compu || R.tu_compu === 'ninguna')) return { descartado: 'no_tienes' };
+  if (!m || !D.modelos[m.modelo]) return { descartado: 'sin_datos_modelo' };
+  const ctx = D.contextos.find((c) => c >= k.contexto) ?? Math.max(...D.contextos);
+  const ids = cual === 'compu' ? [R.tu_compu] : Object.keys(D.equipos).sort((a, b) => D.equipos[a].mem_gb - D.equipos[b].mem_gb || D.equipos[a].mem_bw - D.equipos[b].mem_bw);
+  const lam = (k.U * k.r) / (k.h * 3600) * k.pk;
+  const configs = ids.map((id) => {
+    const est = { ...D.inicial, equipo: id, modelo: m.modelo, formato: m.formato, capas: D.modelos[m.modelo].capas, contexto: ctx, prompt: k.Np95, so: 'linux', np: 1 };
+    const r = CJ.correr(D, est), c = { equipo: id, etiqueta: id, gpus: 1, copias: 1, fallas: [], metricas: {}, contexto: ctx };
+    if (k.contexto > ctx) c.fallas.push({ filtro: 'memoria', porque: 'contexto', valor: k.contexto, meta: ctx });
+    if (!r.arranca.ok) { c.fallas.push({ filtro: 'memoria', porque: 'no_cabe', por: r.arranca.por, usado_gb: r.memoria.usadoGpu, limite_gb: r.memoria.limite }); return c; }
+    const tok = r.escribir.tok_s, pre = r.leer.s, dur = pre + k.No / tok;
+    const espera = Math.max(0, X.p95(dur, 1, lam) - dur);
+    const ttft = espera + pre + k.extra_s + (k.Nr ? k.Nr / k.v : 0);
+    Object.assign(c, { tok_s: tok, prefill_s: pre, espera_p95: espera, ttft_p95: ttft, fuente_vel: r.escribir.fuente, memoria_gb: r.memoria.usadoGpu, limite_gb: r.memoria.limite });
+    c.metricas.velocidad = { valor: tok, meta: k.v, margen: tok / k.v - 1 };
+    c.metricas.ttft = { valor: ttft, meta: k.ttft, margen: 1 - ttft / k.ttft };
+    if (tok < k.v) c.fallas.push({ filtro: 'metas', porque: 'velocidad', valor: tok, meta: k.v });
+    if (ttft > k.ttft) c.fallas.push({ filtro: 'metas', porque: 'ttft', valor: ttft, meta: k.ttft });
+    return c;
+  });
+  return { configs };
+}
+
+// la workstation: 1 o 2 tarjetas de la torre (la herramienta de sizing con sus números), su calor y su luz
+function escWorkstation(T, R, k, X, L) {
+  if (cajaSola(R)) return { descartado: 'caja_sola' };
+  const DT = T.taller, base = (id) => T.gpus.gpus.find((g) => g.id === id);
+  const configs = [];
+  for (const [tid, t] of Object.entries(DT.tarjetas)) {
+    const b = base(t.gpu || T.workstation.base_gpu[tid]);
+    if (!b) continue;
+    for (let n = 1; n <= T.workstation.max; n++) {
+      const est = { tarjeta: tid, gpus: n, posicion: 'separadas', circuito: 'pared', microondas: false };
+      const calor = WS.calor(DT, est);
+      const etiqueta = `${n}×${tid}`;
+      if (calor.some((x) => x.estado === 'apaga')) { configs.push({ etiqueta, gpu: tid, gpus: n, fallas: [{ filtro: 'lugar', porque: 'calor_se_apaga' }], metricas: {}, precio: n * b.compra_usd }); continue; }
+      const frena = Math.max(...calor.map((x) => x.frena));
+      const over = { M: t.vram_gb - k.residentes_gb, B: t.bw, F16: t.F, F8: t.F * (b.fp8_tflops_denso / b.fp16_tflops_denso) };
+      const c = evalGpu(T, R, k, X, { gpu: b.id, gpus: n, over, frena, n1: false, L, etiqueta });
+      c.gpu = tid; c.precio = n * b.compra_usd;
+      // la luz: la torre en la pared (15 A); si no, un circuito dedicado (20 A); en «oficina», un requisito
+      const pared = WS.luz(DT, est), ded = WS.luz(DT, { ...est, circuito: 'dedicado' });
+      c.luz = { w: pared.torre_w, amp: pared.amp, pared: pared.veredicto, dedicado: ded.veredicto };
+      if (pared.veredicto !== 'se_enchufa') {
+        if (ded.veredicto === 'se_enchufa') c.requisito = 'circuito_dedicado';
+        else c.fallas.push({ filtro: 'lugar', porque: 'luz', amp: pared.amp });
+      }
+      if (frena > 1) c.avisos = [...(c.avisos || []), 'calor_frena'];
+      configs.push(c);
+    }
+  }
+  return { configs: configs.sort((a, b) => a.gpus - b.gpus || a.precio - b.precio) };
+}
+
+// el 4U: hasta 4 tarjetas de servidor, una copia por tarjeta (o por grupo, si el modelo no cabe en una)
+function escCuatroU(T, R, k, X, L) {
+  const Q = T.cuatro_u, configs = [];
+  for (const id of Q.gpus) {
+    const g = T.gpus.gpus.find((x) => x.id === id);
+    for (let n = 1; n <= Q.max; n++) {
+      const c = evalGpu(T, R, k, X, { gpu: id, gpus: n, over: { M: g.vram_gb - k.residentes_gb }, n1: cajaSola(R), L, etiqueta: `${n}×${id}` });
+      c.precio = n * g.compra_usd + Q.chasis_usd;
+      // la luz: todo a fondo (las GPUs a su TDP y el resto del chasis); en la pared de 127 V, la regla del 80 %
+      const w = n * g.potencia_w + Q.resto_w, amp = w / (Q.pared.v * Q.fp);
+      c.luz = { w, amp, cabe_pared: amp <= Q.regla * Q.pared.breaker };
+      if (!c.luz.cabe_pared && R.lugar === 'oficina') c.requisito = 'cuarto';
+      if (!c.fallas.some((f) => f.porque === 'pide_mas_gpus')) configs.push(c);
+    }
+  }
+  return { configs: configs.sort((a, b) => a.precio - b.precio || a.gpus - b.gpus) };
+}
+
+// la escala: un servidor HGX/DGX de 8 B200 (motor/escala.mjs: los kW del HGX en el cuarto)
+function escEscala(T, R, k, X, L) {
+  const D = T.escala, gpu = T.gpus.gpus.find((g) => g.vram_gb === D.b200.vram_gb && g.ancho_banda_gbs === D.b200.bw) || { id: 'b200' };
+  const c = evalGpu(T, R, k, X, { gpu: gpu.id, gpus: D.gpus, over: { M: D.b200.vram_gb - k.residentes_gb }, n1: cajaSola(R), L, etiqueta: `${D.gpus}×${gpu.id}` });
+  const h = ES.hgx(D);
+  c.luz = { w: h.P, amp: h.amp, toneladas: h.toneladas };
+  c.requisito = 'centro_de_datos';
+  c.precio = D.gpus * (gpu.compra_usd || 0);
+  return { configs: [c] };
+}
+
+// varios racks: los servidores de 8 B200 que hagan falta para la carga (la fila: 2 por gabinete)
+function escRacks(T, R, k, X, L) {
+  const D = T.escala, F = T.fila, gpu = T.gpus.gpus.find((g) => g.vram_gb === D.b200.vram_gb && g.ancho_banda_gbs === D.b200.bw) || { id: 'b200' };
+  const over = { M: D.b200.vram_gb - k.residentes_gb };
+  const s = X.sizing(gpu.id, over).sizing;
+  if (!Number.isFinite(s.nmin) || s.bmem < 1) return { configs: [{ etiqueta: 'racks', gpus: 0, fallas: [{ filtro: 'memoria', porque: 'no_cabe' }], metricas: {} }] };
+  // cuántas copias: las que pide la herramienta (lugares) y, si no alcanza el TTFT p95, más (hasta el pod de la fila
+  // completo y otro tanto: más allá, «se contrata»)
+  const max = 2 * F.nodos * F.gpus_nodo;
+  let mejor = null;
+  for (let nodos = 2; nodos * F.gpus_nodo <= max; nodos++) {
+    const c = evalGpu(T, R, k, X, { gpu: gpu.id, gpus: nodos * F.gpus_nodo, over, n1: cajaSola(R), L, etiqueta: `${nodos}×HGX` });
+    c.nodos = nodos; c.gabinetes = Math.ceil(nodos / F.por_rack); c.luz = { w: nodos * F.nodo_w }; c.requisito = 'centro_de_datos';
+    c.precio = nodos * F.gpus_nodo * (gpu.compra_usd || 0);
+    mejor = c;
+    if (estadoDe(T, c) === 'pasa') break;
+    if (c.fallas.some((f) => f.filtro === 'memoria')) break;
+  }
+  if (mejor && estadoDe(T, mejor) !== 'pasa') mejor.fallas.push({ filtro: 'escala', porque: 'mas_alla_del_pod' });
+  return { configs: mejor ? [mejor] : [] };
+}
+
+// ---------------------------------------------------------------- la regla de selección
+export function dimensionar(T, r, opciones = {}) {
+  const L = libreta();
+  const R = completar(T, r);
+  const k = carga(T, R, r, L);
+  const X = contexto(T, R, k, opciones);
+  const pasos = [];
+
+  // 1. ¿los datos pueden salir?
+  pasos.push({ paso: 1, id: 'salir', valor: R.salir, resultado: R.salir === 'si' ? 'api_principal' : R.salir === 'mx' ? 'sin_gpus_en_mexico' : 'propio' });
+
+  // 2–3. cada escalón con su motor y sus filtros
+  const fns = { jetson: escJetson, compu: (...a) => escCaja(...a, 'compu'), unificada: (...a) => escCaja(...a, 'unificada'), workstation: escWorkstation, '4u': escCuatroU, escala: escEscala, racks: escRacks };
+  const escalones = {};
+  for (const id of ESCALONES) {
+    const x = id === 'compu' || id === 'unificada' ? fns[id](T, R, k, X) : fns[id](T, R, k, X, L);
+    for (const c of x.configs || []) c.estado = estadoDe(T, c);
+    const pasan = (x.configs || []).filter((c) => c.estado === 'pasa');
+    escalones[id] = { id, ...x, pasa: pasan.length > 0, mejor: pasan[0] || null };
+    pasos.push({ paso: 2, id, resultado: x.descartado ? `descartado:${x.descartado}` : pasan.length ? 'pasa' : 'no_pasa', motivo: x.descartado || (pasan.length ? null : (x.configs || []).flatMap((c) => c.fallas.map((f) => `${f.filtro}:${f.porque}`)).filter((v, i, a) => a.indexOf(v) === i)) });
+  }
+
+  // 4. el más chico que pasa
+  let elegido = ESCALONES.find((id) => escalones[id].pasa) || null;
+  pasos.push({ paso: 4, id: 'mas_chico', resultado: elegido });
+
+  // 5. empate: memoria unificada contra workstation
+  if (elegido === 'unificada' && escalones.workstation.pasa) {
+    const mac = escalones.unificada.mejor;
+    const razon = k.Np / k.No, apretada = mac.metricas.ttft.margen < T.margen;
+    const gana = razon > 5 || apretada ? 'workstation' : 'unificada';
+    pasos.push({ paso: 5, id: 'empate', razon_entrada_salida: razon, ttft_apretada: apretada, resultado: gana });
+    L.cta('empate', 'entrada ÷ salida = Np ÷ No', { Np: k.Np, No: k.No }, razon, '', { tipo: 'regla', paso: 5 });
+    if (gana === 'workstation') { escalones.unificada.tambien = true; elegido = 'workstation'; } else escalones.workstation.tambien = true;
+  } else pasos.push({ paso: 5, id: 'empate', resultado: null });
+
+  // la banda: dentro del escalón elegido, lo que pasa y lo que se queda a menos del margen
+  const E = elegido ? escalones[elegido] : null;
+  const banda = E ? E.configs.filter((c) => c.estado === 'pasa' || c.estado === 'al_limite') : [];
+  const mejor = E ? E.mejor : null;
+
+  // 6. el margen en la métrica más apretada
+  let si_creces = null;
+  const margen = mejor && Object.keys(mejor.metricas).length ? margenDe(mejor) : null;
+  if (margen !== null && margen < T.margen) {
+    const i = ESCALONES.indexOf(elegido);
+    const masGrande = E.configs.find((c) => c.estado === 'pasa' && c !== mejor && margenDe(c) >= T.margen);
+    si_creces = masGrande ? { escalon: elegido, config: masGrande } : (() => { const id = ESCALONES.slice(i + 1).find((x) => escalones[x].pasa); return id ? { escalon: id, config: escalones[id].mejor } : null; })();
+  }
+  pasos.push({ paso: 6, id: 'margen', valor: margen, minimo: T.margen, resultado: margen === null ? null : margen < T.margen ? 'margen_bajo' : 'ok' });
+
+  // 1 (otra vez): la API y la renta, lado a lado con el propio (la calculadora «API, nube o servidor propio»)
+  const costo = costos(T, R, k, mejor, L);
+  const principal = R.salir === 'si' ? 'api' : elegido;
+
+  // 7. piloto primero: qué medir, con qué herramienta y cuántas horas de GPU rentada
+  const piloto = pilotoDe(T, R, k, elegido, mejor, L);
+  pasos.push({ paso: 7, id: 'piloto', resultado: piloto.medir });
+
+  const caso = casoParecido(T, R, k);
+  const avisos = [];
+  if (X.M.moe) avisos.push('moe_optimista');
+  if (R.salir === 'mx') avisos.push('sin_gpus_en_mexico');
+  if (R.tarea === 'agentes' && !R.prefix_caching) avisos.push('sin_prefix_caching_sobredimensiona');
+  if (R.presupuesto_usd && mejor && mejor.precio && mejor.precio > R.presupuesto_usd) avisos.push('no_alcanza');
+  return { respuestas: R, carga: k, escalones, elegido, principal, mejor, banda, margen, si_creces, costo, piloto, caso, avisos, pasos, cuentas: L.cuentas };
+}
+
+// ---------------------------------------------------------------- lo que cuesta: API, renta y propio
+function costos(T, R, k, mejor, L) {
+  const M = T.modelos[R.modelo], spec = T.calc.tco;
+  const gpuId = !mejor ? null : T.gpus.gpus.some((g) => g.id === mejor.gpu) ? mejor.gpu : T.workstation.base_gpu[mejor.gpu] || null;
+  const g = gpuId ? T.gpus.gpus.find((x) => x.id === gpuId) : null;
+  const dias = T.piloto.dias_mes;
+  const U = k.lote ? k.lote.trabajos : k.U, rr = k.lote ? 1 : k.r;
+  const base = { ...Object.fromEntries(spec.entradas.map((x) => [x.id, x.valor])), U, r: rr, Np: k.Np, No: k.No, D: dias };
+  if (M.api) Object.assign(base, { pi: M.api.pi, po: M.api.po });
+  if (g) Object.assign(base, { G: mejor.gpus, K: g.compra_usd, c: (T.renta[gpuId] || {}).usd_h ?? base.c, Wg: g.potencia_w });
+  const v = evaluar(spec, base).valores;
+  const out = { api: M.api ? v.api : null, api_fuente: M.api, renta: g ? v.rent : null, renta_fuente: g ? T.renta[gpuId] : null, propio: g ? v.prop : null, tokens_mes_millones: v.Mi + v.Mo };
+  if (M.api) L.cta('api_mes', 'A = M_e × p_e + M_s × p_s', { M_e: v.Mi, p_e: M.api.pi, M_s: v.Mo, p_s: M.api.po }, v.api, 'US$/mes', { tipo: 'hecho', hecho: M.api.id, url: M.api.url });
+  if (g) L.cta('renta_mes', 'R = G × c × h + O', { G: mejor.gpus, c: base.c, h: base.hr, O: base.op }, v.rent, 'US$/mes', { tipo: 'calculadora', calc: 'tco' });
+  return out;
+}
+
+// ---------------------------------------------------------------- piloto primero
+function pilotoDe(T, R, k, elegido, mejor, L) {
+  const medir = k.lote ? ['ventana', 'examen'] : ['ttft_p95', 'tok_s_n', 'examen'];
+  if (R.caida === 'n1') medir.push('tumbar_una');
+  if (mejor && mejor.sin_medicion) medir.push(...mejor.sin_medicion);
+  // la GPU que se renta para medir: la del escalón (o su hermana de servidor más parecida)
+  const gpu = mejor && T.renta[mejor.gpu] ? mejor.gpu : mejor && T.workstation.base_gpu[mejor.gpu] ? T.workstation.base_gpu[mejor.gpu] : null;
+  const renta = gpu ? T.renta[gpu] : null;
+  const horas = T.piloto.horas;
+  const costo = renta ? L.cta('piloto', 'costo = horas × renta', { horas, renta: renta.usd_h }, horas * renta.usd_h, 'US$', { tipo: 'ficha', ficha: 'fabrica', hecho: 'decidir' }) : null;
+  return { medir, horas, gpu, costo, dojo: T.piloto.dojo, escalon: elegido };
+}
+
+// ---------------------------------------------------------------- el caso más parecido
+// el lote con audio → la financiera; documentos → la clínica; RAG, chat, código y agentes → el más cercano en personas,
+// tokens de entrada y meta de TTFT (logaritmos: 200 contra 300 personas pesa lo mismo que 20 contra 30)
+export function casoParecido(T, R, k) {
+  if (k.lote) return { id: 'financiera', porque: 'lote' };
+  if (R.tarea === 'documentos') return { id: 'clinica', porque: 'documentos_largos' };
+  const ln = (x) => Math.log(Math.max(x, 1e-9));
+  const cands = ['despacho', 'fabrica', 'gobierno', 'saas'].map((id) => {
+    const c = T.casos[id].respuestas;
+    const d = Math.abs(ln(k.U * k.r) - ln(c.personas * c.preguntas_dia)) + Math.abs(ln(k.Np) - ln(c.entrada)) + Math.abs(ln(k.ttft || 1) - ln(c.ttft_meta || 1));
+    return { id, d };
+  }).sort((a, b) => a.d - b.d);
+  return { id: cands[0].id, porque: 'distancia', distancia: cands[0].d };
+}

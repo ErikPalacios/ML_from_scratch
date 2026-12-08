@@ -6,7 +6,7 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
+import { cargar, json, datosCalculadora, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
 import * as FI from '../motor/fila.mjs';
 import * as CM from '../motor/caminos.mjs';
 import * as WS from '../motor/workstation.mjs';
@@ -17,6 +17,8 @@ import * as CU from '../motor/cuarto.mjs';
 import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
+import * as DM from '../motor/dimensionar.mjs';
+import { readFileSync } from 'node:fs';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE, horasNoche } from '../motor/servidor.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
@@ -751,6 +753,77 @@ console.log('«El DGX por dentro», «Hazlo trabajar» (motor/caminos.mjs: los c
   ok(g.cuello === 'u2' && cerca(g.cuello_gbs, 8 * 4.2, 1e-9) && ga.bytes === D.modelos.l70.params * 16 && ga.cabe_u2 && gr.cuello === 'almacen' && gr.s < ga.s && !g405.ok && g405.porque === 'no_cabe' && !gm.ok && gm.porque === 'raid0',
     `guardar: los pesos a los U.2 ${f(g.s, 1)} s (${f(g.cuello_gbs, 1)} GB/s al escribir); con Adam ${f(GB(ga.bytes), 0)} GB: ${f(ga.s, 1)} s a los U.2, ${f(gr.s, 1)} s a la red; el 405B con Adam no cabe en un DGX`);
   ok(Object.values(CM.OPCIONES).every((l) => l.length >= 2) && D.metas.length === 8 && sim.caminos.fallas.join() === CM.FALLAS.join(), 'las opciones, las 4 fallas y las 8 metas');
+}
+
+console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs)');
+{
+  // las tablas horneadas, de ida y vuelta por JSON: lo mismo que lee el navegador de dist/calculadora/tablas.json
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const src = readFileSync(new URL('../motor/dimensionar.mjs', import.meta.url), 'utf8');
+  ok(!/from\s+['"]node:/.test(src) && !/import\(['"]node:/.test(src), 'el motor de la calculadora no usa node: (corre en el navegador)');
+  const preguntas = [...T.comunes, ...Object.values(T.tareas).flat()];
+  const sinFuente = preguntas.filter((q) => q.tipico !== undefined && q.tipico !== null && !q.fuente && !q.supuesto).map((q) => q.id);
+  ok(sinFuente.length === 0, `cada valor típico trae su fuente o dice «supuesto» (${preguntas.length} preguntas${sinFuente.length ? `; sin fuente: ${sinFuente.join(', ')}` : ''})`);
+  const en = (x, gpu, copias) => x.banda.some((c) => c.gpu === gpu && (c.copias ?? c.gpus) === copias);
+  const cfg = (x, gpu, copias) => x.escalones['4u'].configs.find((c) => c.gpu === gpu && (c.copias ?? c.gpus) === copias);
+  const corre = {};
+  for (const [id, cs] of Object.entries(T.casos)) {
+    const x = (corre[id] = DM.dimensionar(T, cs.respuestas));
+    ok(x.elegido === '4u' && x.principal === '4u' && cs.ficha.every((o) => en(x, o.gpu, o.copias)),
+      `${id}: sale el 4U y la banda trae lo de la ficha (${cs.ficha.map((o) => `${o.copias}×${o.gpu}`).join(', ')}); banda: ${x.banda.map((c) => c.etiqueta).join(', ')}`);
+    ok(x.cuentas.length > 0 && x.cuentas.every((c) => typeof c.sustituida === 'string' && c.formula && Number.isFinite(c.valor)) && x.pasos.some((p) => p.paso === 7),
+      `${id}: ${x.cuentas.length} cuentas, cada una con su ecuación y los números puestos; los 7 pasos de la regla`);
+    if (cs.chico) {
+      const y = DM.dimensionar(T, cs.chico.respuestas);
+      ok(y.elegido === '4u' && cs.chico.ficha.every((o) => en(y, o.gpu, o.copias)), `${id} con el modelo chico: la banda trae ${cs.chico.ficha.map((o) => `${o.copias}×${o.gpu}`).join(', ')}`);
+    }
+  }
+  // el TTFT p95 de la ficha del despacho (la lección: sin red ni búsqueda, así que se resta el extra)
+  for (const p of T.casos.despacho.p95) {
+    const c = cfg(corre.despacho, p.gpu, p.copias), extra = corre.despacho.carga.extra_s;
+    ok(cerca(c.ttft_fila, p.fila, 0.05) && cerca(c.ttft_azar - extra, p.azar, 0.2),
+      `despacho ${p.copias}×${p.gpu}: TTFT p95 viendo la fila ${f(c.ttft_fila, 2)} s (ficha ${p.fila}); al azar ${f(c.ttft_azar - extra, 2)} s (ficha ≈ ${p.azar})`);
+  }
+  // la clínica: con la fila del pico y con una caída (la ficha simula tamaños al azar; aquí el p95 del prompt suma aparte)
+  for (const p of T.casos.clinica.p95) {
+    const c = cfg(corre.clinica, p.gpu, p.copias);
+    ok(cerca(c.ttft_p95, p.fila, 0.1) && c.ttft_caida >= p.caida && c.ttft_caida <= p.caida * (1 + T.margen),
+      `clínica ${p.copias}×${p.gpu}: TTFT p95 ${f(c.ttft_p95, 2)} s (ficha ${p.fila}); con una caída ${f(c.ttft_caida, 2)} s (ficha ${p.caida}; del lado seguro, a menos del margen)`);
+  }
+  // la financiera: las horas de la noche contra la ficha
+  for (const p of T.casos.financiera.ventana) {
+    const c = cfg(corre.financiera, p.gpu, p.copias);
+    ok(cerca(c.noche_h, p.normal, 0.06 * p.normal) && cerca(c.noche_pico_h, p.pico, 0.06 * p.pico),
+      `financiera ${p.copias}×${p.gpu}: la noche ${f(c.noche_h, 2)} h y ${f(c.noche_pico_h, 2)} h el día pico (ficha ${p.normal} y ${p.pico})`);
+  }
+  ok(corre.despacho.si_creces && corre.despacho.margen < T.margen && corre.financiera.mejor.etiqueta === '2×rtx-pro-6000-blackwell-server',
+    `el despacho queda con margen ${f(corre.despacho.margen * 100, 1)} % (< ${T.margen * 100} %): «si creces» propone ${corre.despacho.si_creces?.config?.etiqueta}; la financiera, lo más barato que pasa: 2 Server Edition`);
+  ok(Object.values(corre).every((x) => x.piloto.medir.includes('tumbar_una') && x.piloto.costo > 0) && corre.financiera.caso.id === 'financiera' && corre.clinica.caso.id === 'clinica',
+    `piloto primero: qué medir y las ${T.piloto.horas} h rentadas (despacho: US$${f(corre.despacho.piloto.costo, 0)}); el caso parecido de cada uno`);
+
+  // los 7 sintéticos: una salida cada uno
+  const sin = (r) => DM.dimensionar(T, { salir: 'no', caida: 'si', lugar: 'cuarto', ...r });
+  const j = sin({ tarea: 'chat', lugar: 'borde', personas: 1, modelo: 'llama8', entrada: 500, salida: 200, ttft_meta: 5, vel_meta: 15 });
+  ok(j.elegido === 'jetson' && j.mejor.sin_medicion.includes('prefill') && j.piloto.medir.includes('prefill'),
+    `en el borde, el 8B en una Jetson (${j.mejor.equipo}, ${f(j.mejor.tok_s, 1)} tokens/s); su prefill sin medición va al piloto`);
+  const tc = sin({ tarea: 'chat', lugar: 'oficina', tu_compu: 'rtx-2060', personas: 1, modelo: 'llama8', entrada: 1000, salida: 300, ttft_meta: 2, vel_meta: 20 });
+  ok(tc.elegido === 'compu' && tc.mejor.equipo === 'rtx-2060', `con tu compu: el 8B en la RTX 2060, ${f(tc.mejor.tok_s, 1)} tokens/s y ${f(tc.mejor.prefill_s, 2)} s de prefill`);
+  ok(sin({ tarea: 'chat', lugar: 'oficina', personas: 1, modelo: 'llama8', entrada: 1000, salida: 300, ttft_meta: 2, vel_meta: 20 }).escalones.compu.descartado === 'no_tienes', 'sin compu propia, ese escalón ni se prueba');
+  const mac = sin({ tarea: 'chat', lugar: 'oficina', personas: 2, preguntas_dia: 10, horas: 8, pico: 1, entrada: 6000, salida: 1500, modelo: 'qwen32', ttft_meta: 10, vel_meta: 15 });
+  ok(mac.elegido === 'unificada' && mac.mejor.equipo === 'm5ultra' && cerca(mac.mejor.prefill_s, 6, 0.5),
+    `memoria unificada: el 32B en la M5 Ultra, ≈ 6 s de prefill (${f(mac.mejor.prefill_s, 2)} s); el empate: ${mac.pasos.find((p) => p.paso === 5).resultado}`);
+  const ws = sin({ tarea: 'codigo', lugar: 'oficina', modelo: 'qwen32', ttft_meta: 3, vel_meta: 20 });
+  ok(ws.elegido === 'workstation' && ws.mejor.gpus === 2 && ws.escalones.unificada.configs.every((c) => c.estado !== 'pasa'),
+    `código para el equipo: la workstation (${ws.mejor.etiqueta}${ws.mejor.requisito ? `, ${ws.mejor.requisito}` : ''}); la Mac no llega`);
+  const sEs = simuladores.find((x) => x.id === 'la-escala'), sCu = simuladores.find((x) => x.id === 'el-cuarto');
+  const DEsc = datosEscala(sEs, datos, [...hechosDe(sEs, equipos, simuladores, {}), ...sCu.hechos], datosCuarto(sCu, equipos[sCu.equipo], EL));
+  const g405 = sin({ tarea: 'chat', personas: 50, preguntas_dia: 10, horas: 8, pico: 2.5, entrada: 4000, salida: 500, modelo: 'llama405', ttft_meta: 3, vel_meta: 20 });
+  ok(g405.elegido === 'escala' && g405.mejor.n === ES.minimoTp(DEsc, 'l405b') && g405.mejor.requisito === 'centro_de_datos',
+    `el 405B: el servidor de 8 B200, ${g405.mejor.n} por copia (lo mismo que «La escala»), en un centro de datos`);
+  const rk = sin({ tarea: 'chat', caida: 'n1', personas: 20000, preguntas_dia: 15, horas: 10, pico: 2.5, entrada: 6000, salida: 500, modelo: 'llama70', ttft_meta: 3, vel_meta: 20 });
+  ok(rk.elegido === 'racks' && rk.mejor.nodos >= 2 && rk.mejor.estado === 'pasa', `20,000 personas: varios racks, ${rk.mejor.nodos} servidores HGX en ${rk.mejor.gabinetes} gabinete(s)`);
+  const api = DM.dimensionar(T, { tarea: 'chat', salir: 'si', personas: 50 });
+  ok(api.principal === 'api' && api.costo.api > 0 && api.pasos[0].resultado === 'api_principal', `si los datos pueden salir: la API primero (US$${f(api.costo.api, 2)} al mes), el propio al lado`);
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

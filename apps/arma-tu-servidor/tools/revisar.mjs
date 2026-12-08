@@ -12,12 +12,13 @@
 
 const FECHA = /^\d{4}-\d{2}-\d{2}/;
 
-export function revisarHechos({ equipos, simuladores, casos }) {
+export function revisarHechos({ equipos, simuladores, casos, otros = [] }) {
   const errores = [];
   const listas = [
     ...Object.entries(equipos).map(([id, e]) => [`content/equipos/${id}.json`, e]),
     ...simuladores.filter((s) => (s.hechos || []).length).map((s) => [`content/simuladores/${s.id}.json`, s]),
     ['content/casos.json', casos],
+    ...otros,                                   // [archivo, objeto con «hechos» y «revisado»]: la calculadora
   ];
   const vistos = {};   // id → [archivo, fuente, valor]
   for (const [archivo, obj] of listas) {

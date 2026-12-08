@@ -8,7 +8,7 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe, datosCalculadora } from './datos.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
@@ -64,7 +64,10 @@ const U = (k, vars) => { const f = T.sitio.u && T.sitio.u[k]; if (!f) fail(`text
 const miCompu = existsSync(join(ROOT, 'content', 'banco', 'mi-compu.json')) ? json('content', 'banco', 'mi-compu.json') : null;
 const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.vercel.app redirige ahí: vercel.json)
 // la revisión de hechos (fase 8A): hechos bien formados y con fecha, el mismo hecho sin dos valores, ningún número a mano
-const errores = [...revisarHechos({ equipos, simuladores, casos }), ...numerosAMano(textos.es), ...(EN ? revisarIngles().errores : [])];
+// la calculadora «¿Qué servidor necesito?» (fase 1, sin página todavía): sus hechos se revisan como los demás y sus
+// tablas se hornean en dist/calculadora/tablas.json (motor/dimensionar.mjs las carga en el navegador)
+const CALC = json('content', 'calculadora', 'calculadora.json');
+const errores = [...revisarHechos({ equipos, simuladores, casos, otros: [['content/calculadora/calculadora.json', CALC]] }), ...numerosAMano(textos.es), ...(EN ? revisarIngles().errores : [])];
 const fail = (m) => { console.error(`[build] ✗ ${m}`); process.exit(1); };
 
 // ================================================================ texto: Markdown en línea, glosario y marcadores
@@ -1955,6 +1958,9 @@ const PIEZAS_EN = [['aria-label\': \'Volver\'', 'aria-label\': \'Back\''], ['Vol
 let piezasEn = leer('vendor', 'trueml', 'piezas.js');
 for (const [a, b] of PIEZAS_EN) { if (!piezasEn.includes(a)) fail(`vendor/trueml/piezas.js ya no dice «${a}»: revisa PIEZAS_EN en tools/build.mjs`); piezasEn = piezasEn.split(a).join(b); }
 if (EN) writeFileSync(join(OUT, 'piezas-en.js'), piezasEn);
+mkdirSync(join(OUT, 'calculadora'), { recursive: true });
+const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
+writeFileSync(join(OUT, 'calculadora', 'tablas.json'), TABLAS);
 mkdirSync(join(OUT, 'motor'), { recursive: true });
 const MOTOR = readdirSync(join(ROOT, 'motor')).filter((f) => f.endsWith('.mjs'));
 for (const f of MOTOR) copyFileSync(join(ROOT, 'motor', f), join(OUT, 'motor', f));
@@ -1972,6 +1978,7 @@ for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
+hash.update(TABLAS);
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);

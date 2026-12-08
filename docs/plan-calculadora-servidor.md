@@ -150,3 +150,76 @@ Tomadas al aceptar la revisión (2026-12-08):
 3. **No hay simulador «Un servidor, varias cargas»**: lo cubren los casos SaaS y financiera.
 4. **El PDF es la impresión del navegador.**
 5. **Fuera de alcance**: voz en tiempo real y entrenar desde cero.
+
+## Fase 1: lo que quedó
+
+Hecho el 2026-12-08, sin página (eso es la fase 2) y sin publicar.
+
+**Qué hay**
+
+- **`content/calculadora/calculadora.json`** tiene las preguntas comunes y las de cada tarea: chat, RAG, documentos (en vivo o de noche), agentes y código.
+  - Cada valor típico trae su fuente (una ficha y su hecho, una calculadora de IA Privada, una opción de la herramienta de sizing) o dice «supuesto» con su porqué.
+  - El archivo también trae los modelos (cada uno con su preset de sizing, su Jetson, su llama.cpp y su precio de API), el 4U, la workstation, el margen, el piloto y los 6 casos con lo que dice su ficha.
+  - Lleva sus propios `hechos`: el margen del 20 %, los 2.42 GB residentes del RAG y 4 precios de DeepInfra.
+- **`datosCalculadora()`** en `tools/datos.mjs` toma ese archivo y lo resuelve contra las fichas, las calculadoras y los simuladores. El build lo hornea en **`dist/calculadora/tablas.json`** (≈ 96 KB) y lo incluye en el BUILD.
+- **`motor/dimensionar.mjs`** no usa `node:`.
+  - Recibe las tablas y las respuestas y devuelve la regla completa en 7 pasos: los escalones, el elegido, la banda, el margen, «si creces», los costos de API, renta y propio, el piloto, el caso más parecido y los avisos.
+  - Cada cuenta va con su ecuación y los números puestos (`cuentas[].sustituida`).
+- **`tools/prueba.mjs`** tiene 32 pruebas nuevas:
+  - los 6 casos sacan el 4U y su banda trae lo de la ficha;
+  - el TTFT p95 del despacho y de la clínica, y la noche de la financiera, cuadran con la ficha;
+  - hay 7 sintéticos, uno por salida: Jetson, la RTX 2060, la M5 Ultra con ≈ 6 s de prefill, la workstation, el 405B en la escala, varios racks y la API.
+
+**Decisiones**
+
+1. **Cada escalón usa su motor.**
+   - **Jetson:** `jetson.mjs`.
+   - **Tu compu y la memoria unificada:** `caja.mjs` (llama.cpp, una persona a la vez).
+   - **Workstation:** la herramienta de sizing con los números de la tarjeta, más el calor y la luz de `workstation.mjs`.
+   - **4U, escala y racks:** la herramienta de sizing con la GPU de cada uno. La escala también usa el HGX de `escala.mjs`, y los racks, la fila (2 servidores por gabinete).
+
+   El tensor parallel sale de la `n` de la herramienta de sizing, no de `paralelo.mjs`.
+2. **Con N+1, la caja sola se descarta.** Jetson, tu compu, la Mac y la workstation tienen una sola fuente y una sola tarjeta madre: si se cae, no queda nada. Por eso los 6 casos (todos piden N+1) caen al 4U. Sin N+1, la caída se acepta.
+3. **N+1 es un filtro de capacidad.**
+   - Con una copia caída, los lugares que quedan deben alcanzar la carga del pico. En el lote, las copias que quedan deben terminar una noche normal.
+   - El TTFT con una caída solo avisa (`ttft_con_una_caida`): la ficha del despacho lo acepta así.
+4. **Restricciones de escalón:**
+   - La **Jetson** solo entra si el lugar es «borde». Su prefill no tiene medición, así que va al piloto.
+   - **Tu compu** solo entra si dijiste cuál tienes.
+5. **La banda** son las configuraciones del escalón elegido que pasan, más las que fallan solo una meta de TTFT, velocidad, lugares o ventana, por menos del margen (20 %).
+6. **Así se calcula el TTFT p95:**
+
+   > espera p95 de la tanda (con el prefill típico) + (prefill del prompt p95 − prefill típico) + red y búsqueda (RAG) + los tokens de razonamiento ÷ la velocidad
+
+   Usar el prefill p95 para todas las llegadas daba 5.5 s contra los 3.7 s de la clínica: demasiado pesimista.
+7. **Los 2.42 GB residentes del RAG** (embeddings y reranker) se restan de la memoria de cada GPU, también en los casos sin RAG. Es lo conservador; en la fase 2 conviene restarlos solo con RAG.
+8. **Empate Mac contra workstation:** gana la workstation si la entrada es más de 5 veces la salida o si el TTFT de la Mac queda a menos del margen.
+9. **Orden dentro del escalón:**
+   - el 4U va por precio (tarjetas + chasis de la ficha SaaS);
+   - la workstation, por número de tarjetas y luego precio;
+   - Jetson y Mac, por memoria y luego ancho de banda.
+
+   La recomendación es lo más barato que pasa.
+10. **Precio de renta:** el de la ficha del caso (`renta_*_min`). Si la ficha no lo da, se usa el más barato de `gpus.json`. El piloto cuesta las 40 h de GPU rentada que dice la fábrica.
+
+**Desviaciones contra las fichas**
+
+- **Despacho:**
+  - Elige 2 Server Edition, como la ficha, con un margen de 2.9 %. Por eso «si creces» propone la escala: 3 y 4 SE tampoco llegan al 20 %.
+  - El respaldo de la ficha (3 o 4 L40S) no pasa el TTFT de 2 s.
+  - El p95 viendo la fila es 2.38 s y 1.77 s, idéntico a la ficha. Al azar sale 4.24 s y 3.13 s, contra 4.2 y 3.1.
+- **Clínica:**
+  - Con 2 SE, el TTFT es 3.69 s, contra 3.7 s de la ficha.
+  - Con una caída da 4.96 s contra 4.3 s. Es del lado seguro: la ficha simula tamaños al azar y aquí el p95 del prompt suma aparte. La prueba acepta hasta el margen.
+- **Financiera:**
+  - Lo más barato que pasa es 2 SE (3.15 h por noche, 6.30 h el día pico). La ficha eligió 4 L40S, que está en la banda.
+  - Las horas quedan a menos de 5 % de la ficha: con 1 y 2 SE salen 4.7 % arriba, porque el RTFx del audio viene de la banda de la ficha.
+  - El audio solo existe aquí, con la banda de RTFx de la financiera. La fase 5 lo abre.
+- **Fábrica:** el modelo es una respuesta, así que el 27B y el 9B se prueban por separado. Cada uno trae a la banda lo de la ficha: 2 L40S y 2 L4.
+- **Agentes:** usan la calculadora `agentes-costo` (llamadas, contexto inicial y lo que devuelve cada herramienta). Sin prefix caching, avisa que sobredimensiona. Falta un caso que lo pruebe contra una ficha.
+
+**Para la fase 2**
+
+- No hay textos visibles nuevos (ni es ni en): los ids de pasos, fallas y avisos (`caja_sola`, `solo_borde`, `ttft_con_una_caida`, `moe_optimista`…) necesitan sus etiquetas en `es.json` y `en.json`.
+- El BUILD cambia (motor nuevo y `tablas.json`), así que el merge a main queda para la fase 2, junto con la página.
+- La tanda corre en el hilo principal, entre 0.1 y 3 s por consulta según el caso; la fase 2 la pasa a un Web Worker.
