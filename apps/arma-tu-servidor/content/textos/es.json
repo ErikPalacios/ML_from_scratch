@@ -7978,6 +7978,537 @@
           }
         }
       }
+    },
+    "vision": {
+      "titulo": "Visión en tiempo real",
+      "eyebrow": "Simulador 15 · Cámaras, una Jetson y un servidor",
+      "linea": "Una línea de producción con cámaras: cada cuadro se decodifica, se reescala, se infiere en lotes y se sigue. Mira qué se acaba primero, en el borde o en el servidor.",
+      "resumen": "Un simulador de visión por computadora: N cámaras IP mandan video a una Jetson del borde o a un servidor 4U con T4 o L4. Cada cuadro se decodifica (NVDEC), se reescala a la entrada del modelo, se infiere en lotes con YOLO26 y se sigue con un tracker. Provoca las fallas de verdad: el decodificador que se satura antes que la GPU, el lote que sube la latencia, la cámara 4K que nadie pidió, la red de la planta, el disco de la grabación y analizar a 30 cuadros por segundo cuando bastaban 5.",
+      "aria": "Una línea de producción con una banda transportadora y cámaras colgadas de una viga; en la pared, un gabinete con el switch PoE y una Jetson; del otro lado del muro, el cuarto de servidores con un rack y un servidor 4U con sus tarjetas y sus discos. Por los cables corren los cuadros del video.",
+      "cargando": "Prendiendo las cámaras…",
+      "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
+      "toca_mouse": "Toca una pieza o un cable · arrastra para girar · rueda para acercar · Shift o clic derecho para mover · doble clic para volver",
+      "hud": {
+        "izq": "Hazla trabajar",
+        "der": "Lo que pasa con cada cuadro",
+        "bajar": "Ver la tabla y las piezas ↓"
+      },
+      "vistas_titulo": "Vistas",
+      "vistas": {
+        "planta": "La planta",
+        "camaras": "Las cámaras",
+        "borde": "El borde",
+        "cuarto": "El cuarto",
+        "servidor": "El servidor"
+      },
+      "girar": {
+        "titulo": "Girar y acercar",
+        "izq": "Girar a la izquierda",
+        "der": "Girar a la derecha",
+        "mas": "Acercar",
+        "menos": "Alejar"
+      },
+      "controles": {
+        "titulo": "Cómo verla",
+        "cables": "Cables",
+        "cables_si": "Se ven",
+        "cables_no": "Ocultos",
+        "despiece": "Despiece",
+        "despiece_ayuda": "Las cámaras bajan de la viga, el switch y la Jetson salen del gabinete, y las tarjetas y los discos salen del servidor."
+      },
+      "grupos": {
+        "planta": "La línea",
+        "borde": "El borde (el gabinete de pared)",
+        "cuarto": "El cuarto de servidores"
+      },
+      "lista_titulo": "Piezas",
+      "cables_titulo": "Cables",
+      "hilos": {
+        "dat": "par de datos"
+      },
+      "piezas": {
+        "camaras": {
+          "nombre": "Las cámaras IP",
+          "corto": "Cámaras",
+          "que": "Cada cámara graba su video, lo comprime en H.264 o H.265 y lo manda por un solo cable de red, que también le da la corriente (PoE). Lo que sale de la cámara no son fotos: es un video comprimido que guarda solo lo que cambia entre un cuadro y otro.",
+          "dato": "Una cámara 1080p a 30 cuadros por segundo en H.264 manda unos {vis_bitrate}; en 4K, unas {vis_k4} veces más. Por PoE, el switch le da hasta {poe_af}.",
+          "ojo": "La resolución de la cámara **no** es la del modelo: todo cuadro se reescala a {vis_entrada} antes de inferir. Una cámara 4K pesa en el decodificador, en la red y en el disco, no en la inferencia."
+        },
+        "viga": {
+          "nombre": "La viga",
+          "corto": "Viga",
+          "que": "De donde cuelgan las cámaras, encima de la línea. Es utilería: el tamaño no sale de ninguna ficha."
+        },
+        "banda": {
+          "nombre": "La banda transportadora",
+          "corto": "Banda",
+          "que": "Lo que vigilan las cámaras: cajas que pasan para contarlas o revisarlas. Es utilería."
+        },
+        "gabinete": {
+          "nombre": "El gabinete de pared",
+          "corto": "Gabinete",
+          "que": "Un gabinete chico de 19 pulgadas atornillado a la pared de la planta: el borde. Aquí llegan los cables de las cámaras y aquí puede ir una Jetson que analice el video sin sacarlo de la línea."
+        },
+        "switch": {
+          "nombre": "El switch PoE",
+          "corto": "Switch PoE",
+          "que": "Junta los cables de todas las cámaras y le da corriente a cada una por el mismo cable (PoE). Tiene un puerto más, la subida, que lleva todo el video al cuarto de servidores.",
+          "dato": "PoE da hasta {poe_af} por puerto; PoE+ hasta {poe_at}. La subida suele ser de 1 GbE ({eth_1000}) o de 10 GbE.",
+          "ojo": "Toda la planta cabe por la subida o no cabe: es la «red de la planta» del simulador."
+        },
+        "jetson": {
+          "nombre": "La Jetson Orin Nano Super",
+          "corto": "Jetson",
+          "que": "Una computadora chica con GPU que se queda en el borde, junto a las cámaras. Trae su propio decodificador de video y corre YOLO con TensorRT. Es la misma de «Tu primera IA en una Jetson».",
+          "dato": "Decodifica unos {vis_nano_dec} en H.264 (un piso: lo que mide DeepStream) e infiere YOLO26s en {vis_nano_ms} por imagen, unos {vis_nano_inf} a lote 1. Arranca en {nano_modo_def}; su red es de {nano_red}.",
+          "ojo": "En la Orin Nano, el decodificador se acaba antes que la GPU: caben {vis_caben_nano} cámaras 1080p30, aunque la GPU podría con más."
+        },
+        "rack": {
+          "nombre": "El rack",
+          "corto": "Rack",
+          "que": "El librero de metal del cuarto de servidores, con el servidor acostado. Cada «U» mide {rack_u}."
+        },
+        "servidor": {
+          "nombre": "El servidor 4U",
+          "corto": "Servidor 4U",
+          "que": "El mismo chasis de «El servidor de rack», aquí con tarjetas de video chicas. Recibe el video de toda la planta por la subida, lo decodifica en las GPUs, lo analiza y lo graba en sus discos.",
+          "dato": "Medidas: {chasis_tam}. Ranuras: {chasis_ranuras}."
+        },
+        "gpus": {
+          "nombre": "Las tarjetas T4 o L4",
+          "corto": "T4 o L4",
+          "que": "Tarjetas de bajo perfil, de una ranura, que no necesitan cable de corriente extra. Cada una trae sus motores de video (NVDEC) aparte de la GPU: decodificar no le quita tiempo a la inferencia, pero tiene su propio tope.",
+          "dato": "T4: {vis_t4_motores} motores NVDEC, unos {vis_t4_dec} en H.264; YOLO26s en {vis_t4_ms} ({vis_t4_inf} a lote 1); {t4_w}. L4: {vis_l4_motores} motores, {vis_l4_dec}; con DeepStream, YOLOv8s en INT8 a {vis_l4_inf}; {l4_w}.",
+          "ojo": "En DeepStream 7.1, la T4 llega a {ds71_t4_h264_gpu} en H.264: lo que se acabó no fue la GPU."
+        },
+        "discos": {
+          "nombre": "Los discos de la grabación",
+          "corto": "Discos",
+          "que": "Donde se guarda el video completo, no lo que vio el modelo: casi toda instalación con cámaras graba. Se llenan solos: bitrate × cámaras × días.",
+          "dato": "El chasis trae {chasis_bahias}. Con el inicial, un mes de grabación pide {vis_inicial_tb}."
+        }
+      },
+      "cables": {
+        "poe": {
+          "nombre": "Los cables de las cámaras (PoE)",
+          "corto": "PoE",
+          "que": "Un cable de red por cámara: lleva el video hacia el switch y la corriente hacia la cámara.",
+          "ojo": "Muchas cámaras traen un puerto de {eth_100}: sobra para una cámara, pero no para la subida, que junta el video de todas."
+        },
+        "jetson_red": {
+          "nombre": "El cable a la Jetson",
+          "corto": "A la Jetson",
+          "que": "Del switch a la Jetson, dentro del gabinete. Por aquí entra el video de las cámaras del borde.",
+          "ojo": "La Jetson tiene un solo puerto de {nano_red}."
+        },
+        "subida": {
+          "nombre": "La subida al cuarto (la red de la planta)",
+          "corto": "Subida",
+          "que": "Del switch del borde al servidor, por la charola del techo. Por aquí pasa el video de todas las cámaras a la vez.",
+          "ojo": "Un switch viejo con subida de {eth_100} se llena con unas cuantas cámaras; 1 GbE da {eth_1000}, y 10 GbE {eth_10g}."
+        }
+      },
+      "energia": {
+        "titulo": "Cuánta energía pide el borde",
+        "resumen": "Las cámaras y la Jetson piden, a lo más, unos **{suma_w} W** del gabinete de pared.",
+        "intro": "Lo que el gabinete del borde tiene que dar: cada cámara le pide al switch hasta lo que da un puerto PoE, y la Jetson va con su propia fuente. El switch mismo no se cuenta (depende del modelo) ni el servidor, que vive en el cuarto con su propia luz.",
+        "cierre": "Con PoE, el switch tiene un presupuesto total: si sumas cámaras, revisa que alcance. En el servidor, cada T4 pide {t4_w} y cada L4 {l4_w}: cuatro caben en el mismo chasis sin cables extra.",
+        "pieza": "Pieza",
+        "watts": "Watts",
+        "suma": "Suma, a lo más",
+        "notas": {},
+        "filas": {
+          "camaras": "Las 16 cámaras, a lo más que da un puerto PoE",
+          "jetson": "La Jetson, en su modo de arranque"
+        }
+      },
+      "ficha": {
+        "ojo": "Ojo:",
+        "conecta": "Sus cables",
+        "hilos": "Sus hilos",
+        "calibre": "calibre {awg} AWG",
+        "fuente": "Fuentes:",
+        "soltar": "Ver todo otra vez"
+      },
+      "real": {
+        "titulo": "La pieza real",
+        "titulo_cable": "El cable real",
+        "buscar": "Ver fotos",
+        "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "frases": {
+        "inicio": "**Toca cualquier pieza o cable**, o elígelo en la lista: las cámaras, el gabinete del borde con su Jetson y el servidor del cuarto."
+      },
+      "completa": {
+        "titulo": "Todas las piezas",
+        "intro": "Lo que lleva una instalación de visión chica, con la fuente de cada dato. Los números de visión son los mismos de la calculadora «¿Qué servidor necesito?» (revisados el 2026-12-08). Es para aprender, no una recomendación de compra.",
+        "pieza": "Pieza",
+        "que": "Qué es",
+        "fuente": "Fuentes",
+        "cables_titulo": "Todos los cables",
+        "cables_intro": "De dónde a dónde va cada cable. Cuántas cámaras se dibujan sigue a las que elijas, hasta dieciséis.",
+        "cable": "Cable",
+        "de": "De",
+        "a": "A"
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Cada número de visión tiene su fuente; lo que nadie publica se dice aquí.",
+        "lista": [
+          "**El decodificador a reloj máximo.** Los cuadros por segundo de un motor NVDEC son los de la nota del Video Codec SDK, a reloj máximo: es lo más que da. La tabla de DeepStream 7.1 da menos con la T4 ({ds71_t4_h264_gpu}). En las Jetson Orin, el H.264 sale de los flujos de DeepStream (un piso).",
+          "**La inferencia.** En la L4, sale de DeepStream (YOLOv8s en INT8, un pipeline con lotes), escalada a tu tamaño de YOLO26 con los ms de la T4. En la T4 y las Jetson, del piso: los ms de una imagen a la vez de Ultralytics. Con lotes rinden más; cuánto, no está publicado. Tu modelo se mide en el piloto.",
+          "**El lote no da más cuadros por segundo aquí.** La capacidad de la tabla de DeepStream ya es con lote y la del piso es de lote 1; nadie publica la curva entre las dos. Lo que el lote sí cambia, y se ve, es cuánto espera cada cuadro.",
+          "**Sin fila cuando una etapa va casi llena.** La latencia sale sin la espera que se forma cerca del tope; pasado el tope, los cuadros que sobran se pierden o se atrasan sin fin.",
+          "**El bitrate** depende de la escena (una calle de noche pesa menos que una banda con movimiento): sale de la guía de Fortinet en H.264 y de las proporciones de Axis (H.265) y Meraki (4K), como en la calculadora.",
+          "**El tracker** cuesta lo que separan las dos columnas de DeepStream (sin tracker y con NvDCF) del mismo equipo. En la T4 no hay medición: se dice.",
+          "**La escena:** la viga, la banda, el gabinete, el switch y el rack son utilería; dónde va cada cosa es un dibujo."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Si tus cámaras ya caben, pasa por [«¿Qué servidor necesito?»](/calculadora/) para la memoria de cálculo con tus números y lo que hay que medir en el piloto. La Jetson por dentro está en [«Tu primera IA en una Jetson»](/simuladores/jetson/), y el chasis del servidor, en [«El servidor de rack»](/simuladores/servidor-de-rack/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Hazla trabajar",
+          "recorrer": "Recorrerla"
+        },
+        "titulo": "Hazla trabajar",
+        "l_escenario": "Empieza aquí o provoca una falla",
+        "ayuda_escenario": "Cada botón pone un escenario completo. Luego mueve lo que quieras.",
+        "escenarios": {
+          "inicial": {
+            "corto": "Empieza aquí",
+            "que": "Ocho cámaras 1080p en la Orin Nano Super, analizadas a 5 cuadros por segundo."
+          },
+          "decodificador": {
+            "corto": "El decodificador",
+            "que": "Con {vis_decodificador_camaras} cámaras, la Orin Nano tiene que decodificar {vis_decodificador_dec_dem} y solo da {vis_decodificador_dec_cap}, mientras la GPU va al {vis_decodificador_inf_pct} %. Se pierden cuadros aunque la GPU sobre: el que se acaba primero es el decodificador. En un servidor con una T4, las mismas cámaras lo dejan al {vis_t4_dec_pct16} %."
+          },
+          "lote": {
+            "corto": "El lote grande",
+            "que": "En la L4, juntar cuatro vueltas de cámaras ({vis_lote_lote} cuadros) antes de inferir hace esperar a cada cuadro {vis_lote_espera}: la latencia llega a {vis_lote_lat}, contra {vis_meta_lat}. Con una vuelta, lo que pide DeepStream ({mux_lote}), baja a {vis_lote1_lat}."
+          },
+          "cuatro_k": {
+            "corto": "La cámara 4K",
+            "que": "Las mismas {vis_cuatro_k_camaras} cámaras en 4K: la inferencia no cambia ({vis_cuatro_k_inf_dem}, todo se reescala a {vis_entrada}), pero el decodificador pide {vis_cuatro_k_dec_dem} (cada cuadro 4K pesa como {vis_px_4k} de 1080p), la red sube a {vis_cuatro_k_red} y un mes de grabación a {vis_cuatro_k_tb}."
+          },
+          "red": {
+            "corto": "La red de la planta",
+            "que": "{vis_red_camaras} cámaras mandan {vis_red_red} por una subida de {vis_red_100}: la T4 y su decodificador alcanzan, pero el video no llega completo. Se arregla con una subida de 1 GbE, no con otra GPU."
+          },
+          "disco": {
+            "corto": "El disco se llena",
+            "que": "{vis_disco_camaras} cámaras grabando un mes piden {vis_disco_tb} y los discos tienen {vis_disco_disco_tb}: caben {vis_disco_dias}. En H.265 serían {vis_h265_tb}. La grabación muchas veces cuesta más que la GPU."
+          },
+          "fps30": {
+            "corto": "30 cuadros por segundo",
+            "que": "Analizar {vis_fps30_camaras} cámaras a los 30 cuadros que manda cada una pide {vis_fps30_inf_dem} a la T4, que da {vis_fps30_inf_cap}. A 5 cuadros por segundo serían {vis_fps5_inf}: {vis_fps30_veces} veces menos, y para contar cajas alcanza. El decodificador no cambia: decodifica todo lo que manda la cámara."
+          }
+        },
+        "l_equipo": "Dónde se analiza",
+        "ayuda_equipo": "Una Jetson en el gabinete del borde, o un servidor 4U en el cuarto con T4 o L4. La L40S y la RTX PRO no salen: nadie publica YOLO en ellas.",
+        "equipos": {
+          "nano": "Orin Nano Super",
+          "nx": "Orin NX 16GB",
+          "agx": "AGX Orin 64 GB",
+          "thor": "AGX Thor",
+          "t4": "Servidor con T4",
+          "l4": "Servidor con L4"
+        },
+        "l_gpus": "Tarjetas en el servidor",
+        "ayuda_gpus": "Las cámaras se reparten parejas entre las tarjetas; cada una trae sus propios decodificadores.",
+        "l_camaras": "Cámaras",
+        "ayuda_camaras": "Cuántas cámaras mandan video a la vez.",
+        "menos": "Una cámara menos",
+        "mas": "Una cámara más",
+        "l_fps": "Cuadros por segundo que se analizan",
+        "ayuda_fps": "La cámara manda 30; para contar o detectar casi nunca hacen falta todos.",
+        "l_resolucion": "Resolución de la cámara",
+        "ayuda_resolucion": "Pesa en decodificar, en la red y en el disco. No en la inferencia: todo se reescala.",
+        "resoluciones": {
+          "1080p": "1080p",
+          "4k": "4K"
+        },
+        "l_lote": "El lote",
+        "ayuda_lote": "Cuántas vueltas de cámaras junta la GPU antes de inferir. DeepStream pide una: lote = número de cámaras.",
+        "lotes": {
+          "1": "1 vuelta",
+          "2": "2 vueltas",
+          "4": "4 vueltas"
+        },
+        "mas_camara": "La cámara y el modelo",
+        "l_codec": "Códec",
+        "ayuda_codec": "H.265 pesa menos en la red y en el disco; decodificarlo cuesta parecido.",
+        "codecs": {
+          "h264": "H.264",
+          "h265": "H.265"
+        },
+        "l_fps_cam": "Cuadros por segundo de la cámara",
+        "ayuda_fps_cam": "Todos se decodifican, aunque se analicen menos.",
+        "l_modelo": "Modelo",
+        "ayuda_modelo": "De YOLO26n (el más chico) a YOLO26x (el más grande).",
+        "l_tracker": "Seguir objetos (tracker)",
+        "ayuda_tracker": "Darle un número a cada objeto y seguirlo de un cuadro al otro (NvDCF).",
+        "trackers": {
+          "no": "Solo detectar",
+          "si": "Seguir"
+        },
+        "mas_red": "La red y la grabación",
+        "l_red": "La subida del switch al equipo",
+        "ayuda_red": "Por aquí pasa el video de todas las cámaras.",
+        "redes": {
+          "100": "100 Mbps",
+          "1000": "1 GbE",
+          "10000": "10 GbE"
+        },
+        "l_dias": "Días de grabación",
+        "ayuda_dias": "Cuánto video hay que guardar.",
+        "l_disco": "Discos de la grabación",
+        "ayuda_disco": "Lo que cabe entre todos los discos.",
+        "sin_js": "Sin JavaScript no se mueven los controles; abajo, en la tabla, están los mismos escenarios con sus números.",
+        "lecturas": "Lo que pasa con cada cuadro",
+        "frase_inicial": "**Caben las {vis_inicial_camaras} cámaras.** El decodificador va al {vis_inicial_dec_pct} %: es lo primero que se acaba.",
+        "l": {
+          "decodificar": "Decodificar",
+          "inferir": "Inferir",
+          "latencia": "Latencia por cuadro",
+          "disco": "La grabación alcanza"
+        },
+        "meta": "meta",
+        "pides": "pides",
+        "lat_titulo": "De dónde sale la latencia",
+        "lat": {
+          "dec": "decodificar",
+          "espera": "esperar el lote",
+          "inf": "inferir el lote",
+          "trk": "tracker",
+          "meta": "la meta"
+        },
+        "etapas_titulo": "Cada etapa: lo que pide contra lo que da",
+        "etapas": {
+          "red": "La red de la planta",
+          "decodificar": "Decodificar (NVDEC)",
+          "preparar": "Preparar (reescalar a la entrada)",
+          "inferir": "Inferir en lotes",
+          "grabar": "Grabar"
+        },
+        "pantalla": {
+          "titulo": "Lo que dice el pipeline",
+          "sin_js": "Con JavaScript, aquí se ve lo que pasa con los cuadros de cada segundo: cuántos llegan, cuántos se analizan y cuántos se pierden."
+        },
+        "tabla": {
+          "titulo": "Los escenarios, con sus números",
+          "intro": "El inicial y las seis fallas, cada uno con lo que pide cada etapa (arriba) contra lo que da el equipo (abajo). Lo que falla va en rojo. Se lee sin JavaScript.",
+          "escenario": "Escenario",
+          "camaras": "cámaras",
+          "dec": "Decodificar (cuadros 1080p/s)",
+          "inf": "Inferir (cuadros/s)",
+          "lat": "Latencia",
+          "red": "Red (Mbps)",
+          "disco": "Disco (TB)",
+          "que": "Lo que falla",
+          "ok": "nada",
+          "falla": {
+            "decodificar": "el decodificador",
+            "inferir": "la GPU",
+            "latencia": "la latencia",
+            "red": "la red",
+            "disco": "el disco",
+            "sin_nvdec": "sin medición del decodificador",
+            "sin_inferencia": "sin medición de inferencia"
+          },
+          "nota": "La latencia es decodificar + esperar a que se llene el lote + inferir el lote (+ el tracker), sin la fila que se forma cuando una etapa va casi llena. La meta es de {vis_meta_lat}, el típico de la calculadora.",
+          "fallas_titulo": "Qué enseña cada falla",
+          "hechos": [
+            "ds71_t4_h264_gpu",
+            "ds71_l4_h264_gpu",
+            "mux_lote",
+            "mux_timeout",
+            "eth_100",
+            "nvdec_fps_1080p_turing",
+            "ds71_fps_yolov8_int8_l4",
+            "yolo26_t4_tensorrt_ms",
+            "bitrate_fortinet_h264_1080p30_alta",
+            "bitrate_meraki_4k_8fps_std"
+          ]
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Lo que manda una cámara",
+              "parrafos": [
+                "Una cámara IP no manda fotos: manda un **video comprimido**. H.264 y H.265 guardan un cuadro completo de vez en cuando y, en medio, solo lo que cambió. Por eso pesa poco: una cámara 1080p a 30 cuadros por segundo, unos {vis_bitrate}.",
+                "La contra: para ver **un** cuadro hay que decodificar los de antes. Aunque solo analices 5 por segundo, hay que decodificar los 30."
+              ]
+            },
+            {
+              "titulo": "Decodificar: el NVDEC",
+              "parrafos": [
+                "Las GPUs de NVIDIA traen **motores de video** aparte, los NVDEC: hacen solo eso y no le quitan tiempo a la inferencia. Pero tienen su propio tope: un motor Turing (la T4) da unos {vis_turing_motor} en H.264 1080p, y uno Ada (la L4), unos {vis_ada_motor}.",
+                "Una T4 trae {vis_t4_motores} y una L4 {vis_l4_motores}. Por eso, con muchas cámaras, el que se acaba primero suele ser el decodificador, no la GPU."
+              ]
+            },
+            {
+              "titulo": "Preparar: reescalar",
+              "parrafos": [
+                "El modelo no ve la imagen de la cámara: ve un cuadro de {vis_entrada}. Antes de inferir, cada cuadro se reescala; uno 1080p tiene {vis_reescala_1080} veces los píxeles de la entrada, y uno 4K, {vis_reescala_4k}.",
+                "Por eso la cámara 4K no hace más lenta la inferencia: hace más lento el decodificador, llena más la red y el disco. Lo único que sí multiplica la inferencia es partir el cuadro en teselas para objetos chicos (no está en esta parte del simulador)."
+              ]
+            },
+            {
+              "titulo": "Inferir en lotes",
+              "parrafos": [
+                "La GPU rinde más si infiere varios cuadros juntos: un [[batch|lote]]. DeepStream junta un cuadro de cada cámara (lote = número de cámaras) y luego infiere todo de una vez.",
+                "El precio es la espera: el primer cuadro tiene que esperar a que lleguen los demás. Con una vuelta de cámaras espera hasta un intervalo de cuadro ({vis_inicial_espera} a 5 cuadros por segundo); con cuatro vueltas, cuatro intervalos. Por eso DeepStream tiene un tope de espera: {mux_timeout}."
+              ]
+            },
+            {
+              "titulo": "Seguir: el tracker",
+              "parrafos": [
+                "Detectar dice «hay una caja aquí» en cada cuadro. **Seguir** dice «es la misma caja de hace un momento»: le da un número a cada objeto. Es lo que deja contar sin contar dos veces.",
+                "Cuesta poco pero no es gratis: en la L4, DeepStream pasa de {vis_l4_inf} sin tracker a {vis_l4_trk} con NvDCF: {vis_k_trk} veces lo de antes."
+              ]
+            },
+            {
+              "titulo": "La latencia por cuadro",
+              "parrafos": [
+                "Desde que llega un cuadro hasta que sale su detección: **decodificar + esperar el lote + inferir el lote + seguir**. Con 5 cuadros por segundo, la espera del lote es casi todo; la GPU tarda poco.",
+                "Los milisegundos de Ultralytics son de **un cuadro a la vez** (lote 1): miden latencia, no cuántos cuadros por segundo aguanta la GPU con lotes. Usarlos como [[throughput|throughput]] sobredimensiona el servidor; aquí son el piso, del lado seguro."
+              ]
+            },
+            {
+              "titulo": "La red y el disco",
+              "parrafos": [
+                "Todo el video pasa por la subida del switch: cámaras × bitrate. Y casi siempre se graba completo: bitrate × cámaras × días. Con {vis_inicial_camaras} cámaras, un mes son {vis_inicial_tb}; con {vis_disco_camaras}, {vis_disco_tb}.",
+                "Por eso, muchas veces, en un sistema de cámaras lo caro no es la GPU: son los discos."
+              ]
+            }
+          ],
+          "hechos": [
+            "nvdec_fps_1080p_turing",
+            "nvdec_fps_1080p_ada",
+            "nvdec_motores_t4",
+            "nvdec_motores_l4",
+            "yolo26_t4_tensorrt_ms",
+            "ds71_fps_yolov8_int8_l4",
+            "mux_lote",
+            "mux_timeout",
+            "mux_timeout_fps",
+            "bitrate_fortinet_h264_1080p30_alta"
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si vas a poner cámaras en una planta, estas siete metas son las preguntas que te van a hacer.",
+          "apuesta": {
+            "titulo": "La apuesta",
+            "pregunta": "Cambias las {vis_cuatro_k_camaras} cámaras de la T4 de 1080p a 4K. ¿Qué se multiplica?",
+            "opciones": [
+              "La inferencia en la GPU",
+              "El decodificador, la red y el disco",
+              "Nada: es la misma escena"
+            ],
+            "respuesta": 1,
+            "explica": "**El decodificador, la red y el disco.** El modelo ve {vis_entrada} con 1080p o con 4K: la inferencia sigue en {vis_cuatro_k_inf_dem}. Pero el decodificador pasa de {vis_disco_dec_dem} a {vis_cuatro_k_dec_dem} y ya no alcanza, la red de {vis_disco_red} a {vis_cuatro_k_red} y un mes de grabación de {vis_disco_tb} a {vis_cuatro_k_tb}."
+          },
+          "metas_titulo": "Metas",
+          "metas": {
+            "caben_borde": {
+              "titulo": "El borde, al límite",
+              "como": "En la Orin Nano Super, encuentra cuántas cámaras 1080p caben sin perder cuadros."
+            },
+            "decodificador": {
+              "titulo": "La GPU sobra",
+              "como": "Satura el decodificador con la GPU a menos de la mitad."
+            },
+            "cuarenta": {
+              "titulo": "Cuarenta cámaras",
+              "como": "Analiza cuarenta cámaras sin perder cuadros y con la latencia bajo la meta."
+            },
+            "lote": {
+              "titulo": "El lote",
+              "como": "Pasa la meta de latencia solo con el lote, y vuelve a cumplirla."
+            },
+            "cuatro_k": {
+              "titulo": "4K",
+              "como": "Pon las cámaras en 4K y mira qué cambia y qué no."
+            },
+            "fps": {
+              "titulo": "Bastaban 5",
+              "como": "Satura la GPU analizando a 30 cuadros por segundo y arréglalo sin comprar nada."
+            },
+            "grabar": {
+              "titulo": "Un mes de video",
+              "como": "Llena el disco y haz que quepan los días que pides sin agregar discos."
+            }
+          },
+          "pregunta": {
+            "titulo": "La pregunta",
+            "texto": "Tu jefe quiere analizar a 30 cuadros por segundo «para no perderse nada», y comprar otra T4 para eso. ¿Qué le contestas?",
+            "ver": "Ver la respuesta",
+            "respuesta": [
+              "Que a 30 cuadros por segundo la GPU trabaja seis veces más para ver casi lo mismo: una caja en una banda no cambia en un treintavo de segundo. Para contar o detectar, 5 bastan, y la T4 que ya tiene alcanza.",
+              "Y que el decodificador no cambia: ya decodifica los 30 de cada cámara. Si algún día faltan cuadros, lo primero que se acaba es él, y otra tarjeta trae sus propios decodificadores. Antes de comprar, mídelo en el piloto con tus cámaras."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "ok": "**Caben las {c} cámaras.** Lo más apretado: **{etapa}**, al {pct} %.",
+            "precarga": "Vienes de la calculadora: {lista}."
+          },
+          "porque": {
+            "decodificar": "**Se pierden cuadros en el decodificador:** pide {dem} y da {cap}. La GPU va al {inf} %.",
+            "inferir": "**Se pierden cuadros en la GPU:** le llegan {dem} y da {cap}.",
+            "latencia": "**No se pierde nada, pero llega tarde:** {lat} por cuadro contra {meta}. Casi todo es esperar el lote ({espera}).",
+            "red": "**El video no cabe en la red:** las cámaras mandan {dem} por una subida de {cap}.",
+            "disco": "**El disco se llena:** {dias} de grabación caben en {tb}; pides {pide}.",
+            "sin_nvdec": "**Sin medición del decodificador** para este códec en este equipo.",
+            "sin_inferencia": "**Sin medición de inferencia** para este equipo."
+          },
+          "notas": {
+            "base_ds": "La capacidad de la L4 sale de DeepStream (YOLOv8s en INT8), escalada a tu modelo: tu modelo se mide en el piloto.",
+            "base_piso": "La capacidad sale del piso: los ms de un cuadro a la vez. Con lotes rinde más.",
+            "dec_piso": "El decodificador de las Jetson en H.264 es un piso (los flujos de DeepStream).",
+            "sin_tracker": "El tracker de este equipo no tiene medición: se cuenta como si no costara.",
+            "dec_maximo": "El decodificador va a reloj máximo: lo más que da."
+          },
+          "pantalla": {
+            "linea": "Cada segundo llegan {llegan} cuadros de {c} cámaras; se analizan {analiza} y se pierden {pierden}.",
+            "sin_perder": "Cada segundo llegan {llegan} cuadros de {c} cámaras; se analizan {analiza}. No se pierde ninguno.",
+            "grabando": "Grabando {tbdia} al día."
+          },
+          "estados": {
+            "ok": "al día",
+            "pierde": "pierde cuadros",
+            "tarde": "llega tarde",
+            "disco": "el disco no alcanza"
+          },
+          "precarga": {
+            "camaras": "{n} cámaras",
+            "camaras_r": "{de} cámaras se redondearon a {a}",
+            "fps": "{n} cuadros por segundo",
+            "fps_r": "{de} cuadros por segundo se redondearon a {a}",
+            "equipo": "el equipo que salió ({e})"
+          },
+          "unidades": {
+            "cuadros": "cuadros/s",
+            "dias": "días"
+          },
+          "etq": {
+            "dec": "decodificar {pct} %",
+            "inf": "inferir {pct} %",
+            "red": "red {pct} %",
+            "disco": "disco {pct} %",
+            "perdidos": "se pierden {n}/s"
+          }
+        }
+      }
     }
   },
   "casos": {
@@ -9288,7 +9819,7 @@
       "l_red_m": "enlace: {v}",
       "l_disco": "Grabación",
       "l_disco_m": "{d} días",
-      "vision_sin_sim": "El simulador de visión todavía no existe (llega en la siguiente fase): por eso no hay botón. La Jetson y el despacho corren modelos de lenguaje y enseñarían otra cosa.",
+      "vision_sim": "Lleva tus cámaras, tus cuadros por segundo y el equipo elegido al simulador de visión: ahí ves cada etapa del cuadro (decodificar, inferir, la latencia, la red y el disco) y qué se acaba primero. Se redondean a sus opciones y lo dice.",
       "costo_d_vision": "Visión no se paga por token: aquí solo la renta y el propio, con las GPUs del escalón.",
       "l_cap_ds": "capacidad (DeepStream): {v}",
       "piloto_d_vision": "Renta una GPU como la recomendada, conecta unas cámaras (o videos grabados de ellas) y mide esto con tus escenas.",

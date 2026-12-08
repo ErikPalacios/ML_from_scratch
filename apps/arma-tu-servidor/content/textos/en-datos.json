@@ -1708,6 +1708,59 @@
    "dgx_cpu_ddr5": {
     "valor": "DDR5 at 5,600 MT/s with one module per channel"
    }
+  },
+  "equipos/vision": {
+   "poe_af": {
+    "unidad": "W (12.95 W reach the camera)"
+   },
+   "poe_at": {
+    "unidad": "W (25.5 W reach the device)"
+   },
+   "eth_100": {
+    "unidad": "Mbit/s each way"
+   },
+   "eth_1000": {
+    "unidad": "Mbit/s, up to 100 m of category 5 cable or better"
+   },
+   "mux_lote": {
+    "valor": "batch = number of sources"
+   },
+   "mux_timeout": {
+    "valor": "in microseconds: pushes the batch even if it isn't full"
+   },
+   "ds71_t4_h264_gpu": {
+    "valor": "31 streams with the GPU at 61 %"
+   },
+   "t4_w": {
+    "unidad": "W, no extra power connector"
+   },
+   "pieza:camaras": {
+    "real": "PoE bullet IP camera"
+   },
+   "pieza:viga": {
+    "real": "A steel beam over the line"
+   },
+   "pieza:banda": {
+    "real": "A conveyor belt"
+   },
+   "pieza:gabinete": {
+    "real": "A 19-inch wall-mount cabinet"
+   },
+   "pieza:switch": {
+    "real": "A 16-port PoE switch with a 1 or 10 GbE uplink"
+   },
+   "pieza:rack": {
+    "real": "A 19-inch rack"
+   },
+   "pieza:servidor": {
+    "real": "Supermicro SuperChassis 747BTQ-R2K04B (the chassis from «The Rack Server»)"
+   },
+   "pieza:gpus": {
+    "real": "NVIDIA T4 or NVIDIA L4"
+   },
+   "pieza:discos": {
+    "real": "3.5-inch drives in the front bays"
+   }
   }
  },
  "glosario": {
@@ -2122,6 +2175,10 @@
   "prueba-piloto": {
    "termino": "Pilot",
    "corto": "A short test with an end date, with real users and real data, on rented hardware, to decide with numbers whether the project continues and what gets bought."
+  },
+  "batch": {
+   "termino": "Batch",
+   "corto": "A group of examples the model processes together, in a single pass. In training, the loss and gradient are averaged over the batch; in serving, one read of the weights serves the whole group."
   }
  },
  "flujos": {

@@ -41,7 +41,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|calc|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -57,8 +57,9 @@ const WORKSTATION = '/simuladores/workstation/';
 const ESCALA = '/simuladores/la-escala/';
 const FILA = '/simuladores/fila-de-racks/';
 const DGX = '/simuladores/dgx-por-dentro/';
+const VISION = '/simuladores/vision/';
 const CALC = '/calculadora/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, CALC];
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -534,6 +535,89 @@ const CAMINOS_JS = `(async () => {
   await clic('[data-modo="correr"]'); await wait(300);
   if (!E().visibles.length) errs.push('al volver a «Hazlo trabajar», no se ilumina');
   return JSON.stringify({ ok: errs.length === 0, errs, metas: metas.length, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
+// «Visión en tiempo real», «Hazla trabajar»: arranca en ese modo con 8 cámaras en la Orin Nano (decodificar al 100 %,
+// 262 ms); cada escenario falla en lo suyo, en las lecturas y en la escena (la subida, la Jetson o las tarjetas, los
+// discos, los cuadros rojos); las 7 metas; sin pasar de 250 llamadas de dibujo ni salirse de ancho
+const VISION_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 60 && !window.__vision; i++) await wait(100);
+  const P = window.__vision;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const q = (s) => document.querySelector(s);
+  const val = (k) => (q('[data-v-lect="' + k + '"] [data-valor]') || {}).textContent || '';
+  const clase = (k) => (q('[data-v-lect="' + k + '"]') || {}).className || '';
+  const con3d = __TRES__;
+  let T = null, m0 = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    await wait(500);
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+  }
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } if (b.disabled) { errs.push('deshabilitado ' + s); return; } b.click(); await wait(150); };
+  if (q('[data-modo="correr"]') && q('[data-modo="correr"]').getAttribute('aria-pressed') !== 'true') errs.push('no arranca en «Hazla trabajar»');
+  await clic('[data-v-escenario="inicial"]');
+  if (val('decodificar') !== '100 %' || val('latencia') !== '262 ms' || !/is-bien/.test(q('[data-v-frase]').className)) errs.push('el inicial: ' + val('decodificar') + ' · ' + val('latencia') + ' · ' + q('[data-v-frase]').textContent);
+  const E = () => (T ? T.estadoVision() : null);
+  if (con3d && (E().camaras !== 8 || E().tarjetas !== 0 || !E().jetson || E().rojas)) errs.push('la escena del inicial: ' + JSON.stringify(E()));
+  const ROJO = 0xff3b30;
+  // las seis fallas
+  await clic('[data-v-escenario="decodificador"]');
+  if (!/rojo/.test(clase('decodificar')) || /rojo/.test(clase('inferir')) || !/is-mal/.test(q('[data-v-frase]').className)) errs.push('el decodificador: ' + clase('decodificar') + ' · ' + val('inferir'));
+  if (con3d) { await wait(300); if (E().camaras !== 16 || !E().rojas) errs.push('la escena del decodificador: ' + JSON.stringify(E())); }
+  await clic('[data-v-escenario="lote"]');
+  if (!/rojo/.test(clase('latencia')) || !/858 ms/.test(val('latencia')) || /rojo/.test(clase('inferir'))) errs.push('el lote: ' + val('latencia'));
+  if (con3d && (E().tarjetas !== 1 || E().jetson !== null || E().subida === null)) errs.push('la escena del lote (L4): ' + JSON.stringify(E()));
+  await clic('[data-v-escenario="cuatro_k"]');
+  if (!/rojo/.test(clase('decodificar')) || !/rojo/.test(clase('disco')) || /rojo/.test(clase('inferir'))) errs.push('4K: ' + val('decodificar') + ' · ' + val('inferir') + ' · ' + val('disco'));
+  await clic('[data-v-escenario="red"]');
+  if (!/is-mal/.test(q('[data-v-frase]').className) || !q('[data-v-etapa="red"].is-caido')) errs.push('la red: ' + q('[data-v-frase]').textContent);
+  if (con3d && E().subida !== ROJO) errs.push('la escena de la red: ' + JSON.stringify(E()));
+  await clic('[data-v-escenario="disco"]');
+  if (!/rojo/.test(clase('disco')) || !/^23 /.test(val('disco'))) errs.push('el disco: ' + val('disco'));
+  if (con3d && E().discos !== ROJO) errs.push('la escena del disco: ' + JSON.stringify(E()));
+  await clic('[data-v-escenario="fps30"]');
+  if (!/rojo/.test(clase('inferir')) || /rojo/.test(clase('decodificar'))) errs.push('a 30 cuadros/s: ' + val('inferir'));
+  // las metas: con los escenarios y unos cambios
+  await clic('[data-v-fps="5"]');                                             // bastaban 5
+  await clic('[data-v-escenario="lote"]'); await clic('[data-v-lote="1"]');  // el lote
+  await clic('[data-v-escenario="disco"]'); await clic('[data-v-codec="h265"]'); await clic('[data-v-fps_cam="15"]');   // un mes de video, sin agregar discos
+  await clic('[data-v-escenario="inicial"]'); await clic('[data-v-equipo="t4"]');
+  const r = q('[data-v-camaras]'); r.value = '40'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(150);   // cuarenta
+  if (P.est.camaras !== 40 || !/is-bien/.test(q('[data-v-frase]').className)) errs.push('40 en la T4: ' + q('[data-v-frase]').textContent);
+  if (q('[data-v-solo-gpus]').hidden) errs.push('la T4 no muestra cuántas tarjetas');
+  await clic('[data-v-equipo="nano"]');
+  if (!q('[data-v-solo-gpus]').hidden) errs.push('la Jetson muestra cuántas tarjetas');
+  r.value = '9'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
+  await clic('[data-v-mas="-1"]');                                           // el borde, al límite: 8 caben, 9 no
+  const metas = P.metas;
+  for (const k of ['caben_borde', 'decodificador', 'cuarenta', 'lote', 'cuatro_k', 'fps', 'grabar']) if (!metas.includes(k)) errs.push('meta ' + k);
+  if (!/7 de 7|7 of 7/.test(q('[data-v-metas-n]').textContent)) errs.push('el contador de metas: ' + q('[data-v-metas-n]').textContent);
+  q('[data-v-apuesta-o="1"]').click(); await wait(50);
+  if (q('[data-v-apuesta-r]').hidden) errs.push('la apuesta no se abre');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  if (con3d) {
+    window.scrollTo(0, 0); await wait(400);
+    const m1 = T.muestra();
+    if (m1.llamadas > 250) errs.push('llamadas de dibujo con los cuadros: ' + m1.llamadas);
+    if (q('[data-modo="recorrer"]')) { await clic('[data-modo="recorrer"]'); await wait(300); if (E().placas || E().jetson !== null) errs.push('al recorrer, siguen los cuadros: ' + JSON.stringify(E())); await clic('[data-modo="correr"]'); }
+  }
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: metas.length, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+})()`;
+// la precarga desde la calculadora: lo continuo se redondea a las opciones y la página lo dice
+const VISION_PRECARGA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 60 && !window.__vision; i++) await wait(100);
+  const P = window.__vision;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const p = document.querySelector('[data-v-precarga]'), e = P.est;
+  const ok = !p.hidden && /12.4/.test(p.textContent) && /\\b12\\b/.test(p.textContent) && e.camaras === 12 && e.fps === 5 && e.equipo === 't4' && e.gpus === 2 && e.red === 1000 && e.tracker === 'si' && !document.querySelector('[data-v-solo-gpus]').hidden && document.querySelector('[data-v-gpus="2"]').getAttribute('aria-pressed') === 'true';
+  return JSON.stringify({ ok, texto: p.textContent, est: e });
 })()`;
 // «Ármalo» del DGX: empieza con las bandejas en la mesa; tocar lo que brilla pone la repisa; con 4 fuentes, un DIMM flojo,
 // una GPU sin asentar, un ventilador fuera y sin el BMC enciende con sus avisos y sus marcas; «Arréglalo» hasta que queda
@@ -1406,8 +1490,8 @@ const CALC_JS = `(async () => {
   // visión (fase 3): ya no es «próximamente»; esconde las preguntas del LLM, trae sus cuentas y no tiene botón de simulador
   q('input[name="tarea"][value="vision"]').click();
   if (!(await listo())) errs.push('visión no terminó');
-  const vis = { titulo: tit(), dec: !!q('[data-cuenta="v_decod"]'), lat: !!q('[data-cuenta="v_latencia"]'), ttftOculta: q('[name="ttft_meta"]').closest('.cq').hidden, camaras: !!q('.cq-tarea[data-tarea="vision"] [name="camaras"]'), botones: document.querySelectorAll('#calc-res a.btn[href*="/simuladores/"]').length };
-  if (!vis.dec || !vis.lat || !vis.ttftOculta || !vis.camaras || vis.botones || !/tarea=vision/.test(location.search) || !/\\S/.test(vis.titulo)) errs.push('visión: ' + JSON.stringify(vis) + ' ' + location.search);
+  const vis = { titulo: tit(), dec: !!q('[data-cuenta="v_decod"]'), lat: !!q('[data-cuenta="v_latencia"]'), ttftOculta: q('[name="ttft_meta"]').closest('.cq').hidden, camaras: !!q('.cq-tarea[data-tarea="vision"] [name="camaras"]'), botones: document.querySelectorAll('#calc-res a.btn[href*="/simuladores/"]').length, aVision: !!q('#calc-res a.btn[href*="/simuladores/vision/?camaras="]') };
+  if (!vis.dec || !vis.lat || !vis.ttftOculta || !vis.camaras || vis.botones !== 1 || !vis.aVision || !/tarea=vision/.test(location.search) || !/\\S/.test(vis.titulo)) errs.push('visión: ' + JSON.stringify(vis) + ' ' + location.search);
   // restaurar vuelve al chat del despacho
   q('[data-calc="restaurar"]').click();
   if (!(await listo())) errs.push('restaurar no terminó');
@@ -1588,6 +1672,20 @@ for (const [pagina, clave, marcas] of [[WORKSTATION, 'workstation', ['id="que-co
   const html = readFileSync(join(DIST, pagina.slice(1), 'index.html'), 'utf8');
   const ok = marcas.every((m) => html.includes(m)) && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && (clave === 'fila' || !/data-armar/.test(html)) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
   console.log(`${marca(ok)} ${pagina.padEnd(28)} sin JS      la ilustración, las tablas, lo explicado desde cero, «Lo que es aproximado» y los retos, sin marcadores sueltos`);
+}
+for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('vision')) continue;
+  const v = await run(['--url', BASE + VISION, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `vision-${label.replace(' ', '-')}.png`)] : [])], VISION_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${VISION.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('vision')) {
+  const v = await run(['--url', BASE + VISION + '?camaras=12.4&fps=4&equipo=t4&gpus=2&red=2500&tracker=si', '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--light', ...(SHOT ? ['--shot', join(SHOT, 'vision-precarga.png')] : [])], VISION_PRECARGA_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${VISION.padEnd(28)} precarga    ${JSON.stringify(v)}`);
+  const html = readFileSync(join(DIST, VISION.slice(1), 'index.html'), 'utf8');
+  const t = (html.split('tabla--vision')[1] || '').split('</table>')[0];
+  const ok = (t.match(/<tr>/g) || []).length === 8 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && /data-v-etapas/.test(html) && !/data-armar/.test(html) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+  console.log(`${marca(ok)} ${VISION.padEnd(28)} sin JS      la ilustración, la tabla de los 7 escenarios, las etapas, lo explicado desde cero, «Lo que es aproximado» y los retos, sin marcadores sueltos`);
+  console.log(`${marca(/simuladores\/vision/.test(readFileSync(join(DIST, 'calculadora-vista.js'), 'utf8')))} ${CALC.padEnd(28)} visión      la vista de la calculadora lleva el botón a «Visión en tiempo real»`);
 }
 for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
   if (!quiero('enchufalo')) continue;

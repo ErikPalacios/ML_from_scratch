@@ -374,3 +374,32 @@ console.log('[ilustraciones] listas en content/ilustraciones/');
   c.caja(1.2, 7, -1, 2.2, 0.8, 2.2, 'il-o');
   writeFileSync(join(OUT, 'dgx-por-dentro.svg'), c.svg('Un servidor DGX B200 abierto, con la bandeja de las ocho GPUs sacada al frente y sus dos NVSwitch, los ventiladores, las bahías de discos y la memoria'));
 }
+
+// ---------------------------------------------------------------- Visión en tiempo real: la banda, la viga de cámaras y el gabinete del borde
+{
+  const c = lienzo(150, 30);
+  c.tapa(-12, 0, -6, 30, 16, 'il-piso');
+  // la banda con sus cajas
+  c.caja(-11, 0, 3, 24, 1.6, 3, 'il-n', { tapa: 'il-n2' });
+  for (let k = 0; k < 5; k++) c.caja(-10 + k * 4.6, 1.6, 3.5, 1.8, 1.4, 2, k === 3 ? 'il-o' : 'il-y');
+  // la viga sobre la banda, con sus postes y cuatro cámaras mirando hacia abajo
+  c.caja(-11, 0, 1.6, 0.6, 9, 0.6, 'il-s2'); c.caja(12.4, 0, 1.6, 0.6, 9, 0.6, 'il-s2');
+  c.caja(-11, 9, 1.6, 24, 0.6, 0.6, 'il-s2', { tapa: 'il-s1' });
+  for (let k = 0; k < 4; k++) {
+    const x = -8.4 + k * 5.6;
+    c.caja(x, 7.6, 2.4, 1.2, 1.4, 1.6, 'il-s1');
+    c.punto(x + 0.6, 7.6, 4.0, 3.2, 'il-n');
+    c.punto(x + 0.6, 7.6, 4.0, 1.4, k === 1 ? 'il-led2' : 'il-led');
+  }
+  // el cable de cada cámara por la viga hasta el gabinete
+  cable(c, [[-7.8, 9.6, 1.9], [13.6, 9.6, 1.9], [15.4, 9.6, 1.9], [15.4, 7.6, 1.9]], 'il-cable il-cable--a');
+  cable(c, [[-2.2, 9.7, 2.1], [15.6, 9.7, 2.1], [15.6, 7.6, 2.1]], 'il-cable il-cable--y');
+  // el gabinete del borde en la pared: el switch con sus puertos y la Jetson
+  c.caja(14, 2, -3, 4, 5.6, 4.6, 'il-n', { tapa: 'il-n2' });
+  c.caraZ(14.3, 2.3, 1.61, 3.4, 5, 'il-hueco');
+  c.caraZ(14.5, 6.2, 1.62, 3, 0.8, 'il-s2');
+  for (let k = 0; k < 6; k++) c.caraZ(14.7 + k * 0.45, 6.4, 1.63, 0.3, 0.35, k < 4 ? 'il-led' : 'il-n2');
+  c.caraZ(14.8, 3.0, 1.62, 2.4, 1.8, 'il-g');
+  c.caraZ(15.1, 4.1, 1.63, 0.5, 0.5, 'il-led2');
+  writeFileSync(join(OUT, 'vision.svg'), c.svg('Una banda con cajas bajo una viga con cuatro cámaras, y sus cables que van a un gabinete en la pared con el switch y la Jetson'));
+}

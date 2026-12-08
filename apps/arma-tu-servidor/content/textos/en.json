@@ -7978,6 +7978,537 @@
           }
         }
       }
+    },
+    "vision": {
+      "titulo": "Real-Time Vision",
+      "eyebrow": "Simulator 15 · Cameras, a Jetson and a server",
+      "linea": "A production line with cameras: each frame gets decoded, resized, run through the model in batches and tracked. See what runs out first, at the edge or in the server.",
+      "resumen": "A computer vision simulator: N IP cameras send video to a Jetson at the edge or to a 4U server with T4 or L4 cards. Each frame is decoded (NVDEC), resized to the model's input, run through YOLO26 in batches and followed by a tracker. Trigger the real failures: the decoder that maxes out before the GPU, the batch that pushes latency up, the 4K camera nobody asked for, the plant network, the recording disk, and analyzing at 30 frames per second when 5 were enough.",
+      "aria": "A production line with a conveyor belt and cameras hanging from a beam; on the wall, a cabinet with the PoE switch and a Jetson; on the other side of the wall, the server room with a rack and a 4U server with its cards and its drives. The video frames run along the cables.",
+      "cargando": "Turning on the cameras…",
+      "toca": "Tap a part or a cable to see what it is. Rotate with ⟲ ⟳.",
+      "toca_mouse": "Click a part or a cable · drag to rotate · scroll to zoom · Shift or right-click to pan · double-click to reset",
+      "hud": {
+        "izq": "Put it to work",
+        "der": "What happens to each frame",
+        "bajar": "See the table and the parts ↓"
+      },
+      "vistas_titulo": "Views",
+      "vistas": {
+        "planta": "The plant",
+        "camaras": "The cameras",
+        "borde": "The edge",
+        "cuarto": "The server room",
+        "servidor": "The server"
+      },
+      "girar": {
+        "titulo": "Rotate and zoom",
+        "izq": "Rotate left",
+        "der": "Rotate right",
+        "mas": "Zoom in",
+        "menos": "Zoom out"
+      },
+      "controles": {
+        "titulo": "How to view it",
+        "cables": "Cables",
+        "cables_si": "Shown",
+        "cables_no": "Hidden",
+        "despiece": "Exploded view",
+        "despiece_ayuda": "The cameras come down from the beam, the switch and the Jetson come out of the cabinet, and the cards and the drives come out of the server."
+      },
+      "grupos": {
+        "planta": "The line",
+        "borde": "The edge (the wall cabinet)",
+        "cuarto": "The server room"
+      },
+      "lista_titulo": "Parts",
+      "cables_titulo": "Cables",
+      "hilos": {
+        "dat": "data pair"
+      },
+      "piezas": {
+        "camaras": {
+          "nombre": "The IP cameras",
+          "corto": "Cameras",
+          "que": "Each camera records its video, compresses it in H.264 or H.265 and sends it over a single network cable, which also powers it (PoE). What comes out of the camera isn't photos: it's compressed video that only stores what changes from one frame to the next.",
+          "dato": "A 1080p camera at 30 frames per second in H.264 sends about {vis_bitrate}; in 4K, about {vis_k4} times more. Over PoE, the switch gives it up to {poe_af}.",
+          "ojo": "The camera's resolution is **not** the model's: every frame is resized to {vis_entrada} before inference. A 4K camera weighs on the decoder, the network and the disk, not on inference."
+        },
+        "viga": {
+          "nombre": "The beam",
+          "corto": "Beam",
+          "que": "Where the cameras hang, above the line. It's a prop: its size doesn't come from any spec sheet."
+        },
+        "banda": {
+          "nombre": "The conveyor belt",
+          "corto": "Belt",
+          "que": "What the cameras watch: boxes going by to be counted or inspected. It's a prop."
+        },
+        "gabinete": {
+          "nombre": "The wall cabinet",
+          "corto": "Cabinet",
+          "que": "A small 19-inch cabinet bolted to the plant's wall: the edge. The camera cables end up here, and this is where a Jetson can sit and analyze the video without it ever leaving the line."
+        },
+        "switch": {
+          "nombre": "The PoE switch",
+          "corto": "PoE switch",
+          "que": "It gathers the cables from all the cameras and powers each one over that same cable (PoE). It has one more port, the uplink, which carries all the video to the server room.",
+          "dato": "PoE gives up to {poe_af} per port; PoE+ up to {poe_at}. The uplink is usually 1 GbE ({eth_1000}) or 10 GbE.",
+          "ojo": "Either the whole plant fits through the uplink or it doesn't: that's the simulator's “plant network”."
+        },
+        "jetson": {
+          "nombre": "The Jetson Orin Nano Super",
+          "corto": "Jetson",
+          "que": "A small computer with a GPU that stays at the edge, next to the cameras. It has its own video decoder and runs YOLO with TensorRT. It's the same one from “Your First AI on a Jetson”.",
+          "dato": "It decodes about {vis_nano_dec} in H.264 (a floor: what DeepStream measures) and runs YOLO26s in {vis_nano_ms} per image, about {vis_nano_inf} at batch 1. It boots in {nano_modo_def}; its network port is {nano_red}.",
+          "ojo": "On the Orin Nano, the decoder runs out before the GPU: {vis_caben_nano} 1080p30 cameras fit, even though the GPU could handle more."
+        },
+        "rack": {
+          "nombre": "The rack",
+          "corto": "Rack",
+          "que": "The metal bookshelf in the server room, with the server lying flat in it. Each “U” is {rack_u}."
+        },
+        "servidor": {
+          "nombre": "The 4U server",
+          "corto": "4U server",
+          "que": "The same chassis from “The Rack Server”, here with small graphics cards. It gets the video from the whole plant over the uplink, decodes it on the GPUs, analyzes it and records it to its drives.",
+          "dato": "Dimensions: {chasis_tam}. Slots: {chasis_ranuras}."
+        },
+        "gpus": {
+          "nombre": "The T4 or L4 cards",
+          "corto": "T4 or L4",
+          "que": "Low-profile, single-slot cards that don't need an extra power cable. Each one has its own video engines (NVDEC), separate from the GPU: decoding doesn't take time away from inference, but it has its own ceiling.",
+          "dato": "T4: {vis_t4_motores} NVDEC engines, about {vis_t4_dec} in H.264; YOLO26s in {vis_t4_ms} ({vis_t4_inf} at batch 1); {t4_w}. L4: {vis_l4_motores} engines, {vis_l4_dec}; with DeepStream, YOLOv8s in INT8 at {vis_l4_inf}; {l4_w}.",
+          "ojo": "In DeepStream 7.1, the T4 reaches {ds71_t4_h264_gpu} in H.264: what ran out wasn't the GPU."
+        },
+        "discos": {
+          "nombre": "The recording drives",
+          "corto": "Drives",
+          "que": "Where the full video is stored, not what the model saw: almost every camera installation records. They fill up on their own: bitrate × cameras × days.",
+          "dato": "The chassis has {chasis_bahias}. With the starting setup, a month of recording takes {vis_inicial_tb}."
+        }
+      },
+      "cables": {
+        "poe": {
+          "nombre": "The camera cables (PoE)",
+          "corto": "PoE",
+          "que": "One network cable per camera: it carries the video to the switch and power to the camera.",
+          "ojo": "Many cameras have a {eth_100} port: plenty for one camera, but not for the uplink, which carries the video of all of them."
+        },
+        "jetson_red": {
+          "nombre": "The cable to the Jetson",
+          "corto": "To the Jetson",
+          "que": "From the switch to the Jetson, inside the cabinet. This is how the video from the edge cameras gets in.",
+          "ojo": "The Jetson has a single {nano_red} port."
+        },
+        "subida": {
+          "nombre": "The uplink to the server room (the plant network)",
+          "corto": "Uplink",
+          "que": "From the edge switch to the server, along the cable tray in the ceiling. The video from every camera goes through here at once.",
+          "ojo": "An old switch with a {eth_100} uplink fills up with just a few cameras; 1 GbE gives {eth_1000}, and 10 GbE {eth_10g}."
+        }
+      },
+      "energia": {
+        "titulo": "How much power the edge draws",
+        "resumen": "The cameras and the Jetson draw at most about **{suma_w} W** from the wall cabinet.",
+        "intro": "What the edge cabinet has to supply: each camera can ask the switch for as much as one PoE port gives, and the Jetson runs on its own power supply. The switch itself isn't counted (it depends on the model), and neither is the server, which lives in the server room on its own power.",
+        "cierre": "With PoE, the switch has a total budget: if you add cameras, check that it's enough. In the server, each T4 draws {t4_w} and each L4 {l4_w}: four fit in the same chassis with no extra cables.",
+        "pieza": "Part",
+        "watts": "Watts",
+        "suma": "Total, at most",
+        "notas": {},
+        "filas": {
+          "camaras": "The 16 cameras, at the most one PoE port gives",
+          "jetson": "The Jetson, in the mode it boots in"
+        }
+      },
+      "ficha": {
+        "ojo": "Heads-up:",
+        "conecta": "Its cables",
+        "hilos": "Its wires",
+        "calibre": "{awg} AWG",
+        "fuente": "Sources:",
+        "soltar": "Show everything again"
+      },
+      "real": {
+        "titulo": "The real part",
+        "titulo_cable": "The real cable",
+        "buscar": "See photos",
+        "ayuda": "Opens an image search for its exact name, in a new tab."
+      },
+      "frases": {
+        "inicio": "**Tap any part or cable**, or pick it from the list: the cameras, the edge cabinet with its Jetson, and the server in the server room."
+      },
+      "completa": {
+        "titulo": "All the parts",
+        "intro": "What a small vision installation takes, with the source for every fact. The vision numbers are the same ones as in the “What Server Do I Need?” calculator (checked on 2026-12-08). It's for learning, not a shopping recommendation.",
+        "pieza": "Part",
+        "que": "What it is",
+        "fuente": "Sources",
+        "cables_titulo": "All the cables",
+        "cables_intro": "Where each cable runs from and to. How many cameras are drawn follows the number you pick, up to sixteen.",
+        "cable": "Cable",
+        "de": "From",
+        "a": "To"
+      },
+      "avisos": {
+        "titulo": "What's approximate",
+        "intro": "Every vision number has its source; what nobody publishes is listed here.",
+        "lista": [
+          "**The decoder at maximum clock.** The frames per second of an NVDEC engine are the ones in the Video Codec SDK note, at maximum clock: the most it can give. The DeepStream 7.1 table gives less with the T4 ({ds71_t4_h264_gpu}). On the Jetson Orins, H.264 comes from DeepStream's stream counts (a floor).",
+          "**Inference.** On the L4, it comes from DeepStream (YOLOv8s in INT8, a pipeline with batches), scaled to your YOLO26 size with the T4's ms. On the T4 and the Jetsons, it comes from the floor: Ultralytics' ms for one image at a time. With batches they do better; by how much isn't published. Your model gets measured in the pilot.",
+          "**The batch doesn't give more frames per second here.** The DeepStream table's capacity already includes batching, and the floor's is at batch 1; nobody publishes the curve between the two. What the batch does change, and you can see it, is how long each frame waits.",
+          "**No queue when a stage is almost full.** Latency is calculated without the wait that builds up near the ceiling; past the ceiling, the extra frames get dropped or fall further and further behind.",
+          "**The bitrate** depends on the scene (a street at night weighs less than a belt with things moving): it comes from Fortinet's guide for H.264 and from Axis's (H.265) and Meraki's (4K) ratios, as in the calculator.",
+          "**The tracker** costs the gap between DeepStream's two columns (without a tracker and with NvDCF) for the same hardware. On the T4 there's no measurement: that's stated.",
+          "**The scene:** the beam, the belt, the cabinet, the switch and the rack are props; where each thing goes is just a drawing."
+        ]
+      },
+      "sigue": {
+        "titulo": "What's next",
+        "texto": "If your cameras already fit, go through [“What Server Do I Need?”](/calculadora/) for the calculation report with your numbers and what to measure in the pilot. The Jetson from the inside is in [“Your First AI on a Jetson”](/simuladores/jetson/), and the server chassis, in [“The Rack Server”](/simuladores/servidor-de-rack/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "What to do",
+          "correr": "Put it to work",
+          "recorrer": "Explore it"
+        },
+        "titulo": "Put it to work",
+        "l_escenario": "Start here or trigger a failure",
+        "ayuda_escenario": "Each button sets up a complete scenario. Then change whatever you want.",
+        "escenarios": {
+          "inicial": {
+            "corto": "Start here",
+            "que": "Eight 1080p cameras on the Orin Nano Super, analyzed at 5 frames per second."
+          },
+          "decodificador": {
+            "corto": "The decoder",
+            "que": "With {vis_decodificador_camaras} cameras, the Orin Nano has to decode {vis_decodificador_dec_dem} and only manages {vis_decodificador_dec_cap}, while the GPU is at {vis_decodificador_inf_pct}%. Frames get dropped even though the GPU has room to spare: the first thing to run out is the decoder. On a server with a T4, the same cameras put it at {vis_t4_dec_pct16}%."
+          },
+          "lote": {
+            "corto": "The big batch",
+            "que": "On the L4, gathering four rounds of cameras ({vis_lote_lote} frames) before inference makes each frame wait {vis_lote_espera}: latency reaches {vis_lote_lat}, against {vis_meta_lat}. With one round, which is what DeepStream asks for ({mux_lote}), it drops to {vis_lote1_lat}."
+          },
+          "cuatro_k": {
+            "corto": "The 4K camera",
+            "que": "The same {vis_cuatro_k_camaras} cameras in 4K: inference doesn't change ({vis_cuatro_k_inf_dem}, everything gets resized to {vis_entrada}), but the decoder needs {vis_cuatro_k_dec_dem} (each 4K frame weighs as much as {vis_px_4k} 1080p frames), the network goes up to {vis_cuatro_k_red} and a month of recording to {vis_cuatro_k_tb}."
+          },
+          "red": {
+            "corto": "The plant network",
+            "que": "{vis_red_camaras} cameras send {vis_red_red} over a {vis_red_100} uplink: the T4 and its decoder can keep up, but the video doesn't arrive complete. The fix is a 1 GbE uplink, not another GPU."
+          },
+          "disco": {
+            "corto": "The disk fills up",
+            "que": "{vis_disco_camaras} cameras recording for a month need {vis_disco_tb} and the drives hold {vis_disco_disco_tb}: only {vis_disco_dias} fit. In H.265 it would be {vis_h265_tb}. Recording often costs more than the GPU."
+          },
+          "fps30": {
+            "corto": "30 frames per second",
+            "que": "Analyzing {vis_fps30_camaras} cameras at all 30 frames each one sends asks the T4 for {vis_fps30_inf_dem}, and it gives {vis_fps30_inf_cap}. At 5 frames per second it would be {vis_fps5_inf}: {vis_fps30_veces} times less, and that's enough to count boxes. The decoder doesn't change: it decodes everything the camera sends."
+          }
+        },
+        "l_equipo": "Where it's analyzed",
+        "ayuda_equipo": "A Jetson in the edge cabinet, or a 4U server in the server room with T4 or L4 cards. The L40S and the RTX PRO aren't offered: nobody publishes YOLO numbers for them.",
+        "equipos": {
+          "nano": "Orin Nano Super",
+          "nx": "Orin NX 16GB",
+          "agx": "AGX Orin 64 GB",
+          "thor": "AGX Thor",
+          "t4": "Server with T4",
+          "l4": "Server with L4"
+        },
+        "l_gpus": "Cards in the server",
+        "ayuda_gpus": "The cameras are split evenly across the cards; each card has its own decoders.",
+        "l_camaras": "Cameras",
+        "ayuda_camaras": "How many cameras send video at once.",
+        "menos": "One camera fewer",
+        "mas": "One camera more",
+        "l_fps": "Frames per second analyzed",
+        "ayuda_fps": "The camera sends 30; to count or detect, you almost never need all of them.",
+        "l_resolucion": "Camera resolution",
+        "ayuda_resolucion": "It weighs on decoding, the network and the disk. Not on inference: everything gets resized.",
+        "resoluciones": {
+          "1080p": "1080p",
+          "4k": "4K"
+        },
+        "l_lote": "The batch",
+        "ayuda_lote": "How many rounds of cameras the GPU gathers before inference. DeepStream asks for one: batch = number of cameras.",
+        "lotes": {
+          "1": "1 round",
+          "2": "2 rounds",
+          "4": "4 rounds"
+        },
+        "mas_camara": "The camera and the model",
+        "l_codec": "Codec",
+        "ayuda_codec": "H.265 weighs less on the network and the disk; decoding it costs about the same.",
+        "codecs": {
+          "h264": "H.264",
+          "h265": "H.265"
+        },
+        "l_fps_cam": "Camera frames per second",
+        "ayuda_fps_cam": "They all get decoded, even if fewer get analyzed.",
+        "l_modelo": "Model",
+        "ayuda_modelo": "From YOLO26n (the smallest) to YOLO26x (the largest).",
+        "l_tracker": "Track objects (tracker)",
+        "ayuda_tracker": "Give each object a number and follow it from one frame to the next (NvDCF).",
+        "trackers": {
+          "no": "Detect only",
+          "si": "Track"
+        },
+        "mas_red": "The network and the recording",
+        "l_red": "The uplink from the switch to the machine",
+        "ayuda_red": "The video from every camera goes through here.",
+        "redes": {
+          "100": "100 Mbps",
+          "1000": "1 GbE",
+          "10000": "10 GbE"
+        },
+        "l_dias": "Days of recording",
+        "ayuda_dias": "How much video has to be kept.",
+        "l_disco": "Recording drives",
+        "ayuda_disco": "What fits across all the drives.",
+        "sin_js": "Without JavaScript the controls don't move; the table below has the same scenarios with their numbers.",
+        "lecturas": "What happens to each frame",
+        "frase_inicial": "**All {vis_inicial_camaras} cameras fit.** The decoder is at {vis_inicial_dec_pct}%: it's the first thing to run out.",
+        "l": {
+          "decodificar": "Decode",
+          "inferir": "Infer",
+          "latencia": "Latency per frame",
+          "disco": "Recording fits"
+        },
+        "meta": "target",
+        "pides": "you ask for",
+        "lat_titulo": "Where the latency comes from",
+        "lat": {
+          "dec": "decode",
+          "espera": "wait for the batch",
+          "inf": "infer the batch",
+          "trk": "tracker",
+          "meta": "the target"
+        },
+        "etapas_titulo": "Each stage: what it needs against what it gives",
+        "etapas": {
+          "red": "The plant network",
+          "decodificar": "Decode (NVDEC)",
+          "preparar": "Prepare (resize to the input)",
+          "inferir": "Infer in batches",
+          "grabar": "Record"
+        },
+        "pantalla": {
+          "titulo": "What the pipeline says",
+          "sin_js": "With JavaScript, this shows what happens to each second's frames: how many arrive, how many get analyzed and how many are dropped."
+        },
+        "tabla": {
+          "titulo": "The scenarios, with their numbers",
+          "intro": "The starting scenario and the six failures, each with what every stage needs (top) against what the hardware gives (bottom). Whatever fails is in red. It works without JavaScript.",
+          "escenario": "Scenario",
+          "camaras": "cameras",
+          "dec": "Decode (1080p frames/s)",
+          "inf": "Infer (frames/s)",
+          "lat": "Latency",
+          "red": "Network (Mbps)",
+          "disco": "Disk (TB)",
+          "que": "What fails",
+          "ok": "nothing",
+          "falla": {
+            "decodificar": "the decoder",
+            "inferir": "the GPU",
+            "latencia": "the latency",
+            "red": "the network",
+            "disco": "the disk",
+            "sin_nvdec": "no decoder measurement",
+            "sin_inferencia": "no inference measurement"
+          },
+          "nota": "Latency is decode + wait for the batch to fill + infer the batch (+ the tracker), without the queue that builds up when a stage is almost full. The target is {vis_meta_lat}, the calculator's typical value.",
+          "fallas_titulo": "What each failure teaches",
+          "hechos": [
+            "ds71_t4_h264_gpu",
+            "ds71_l4_h264_gpu",
+            "mux_lote",
+            "mux_timeout",
+            "eth_100",
+            "nvdec_fps_1080p_turing",
+            "ds71_fps_yolov8_int8_l4",
+            "yolo26_t4_tensorrt_ms",
+            "bitrate_fortinet_h264_1080p30_alta",
+            "bitrate_meraki_4k_8fps_std"
+          ]
+        },
+        "cero": {
+          "titulo": "Explained from scratch",
+          "bloques": [
+            {
+              "titulo": "What a camera sends",
+              "parrafos": [
+                "An IP camera doesn't send photos: it sends **compressed video**. H.264 and H.265 store a full frame every so often and, in between, only what changed. That's why it's light: a 1080p camera at 30 frames per second sends about {vis_bitrate}.",
+                "The catch: to see **one** frame you have to decode the ones before it. Even if you only analyze 5 per second, you have to decode all 30."
+              ]
+            },
+            {
+              "titulo": "Decoding: the NVDEC",
+              "parrafos": [
+                "NVIDIA GPUs have separate **video engines**, the NVDECs: they do only that and don't take time away from inference. But they have their own ceiling: a Turing engine (the T4) gives about {vis_turing_motor} in 1080p H.264, and an Ada engine (the L4), about {vis_ada_motor}.",
+                "A T4 has {vis_t4_motores} and an L4 has {vis_l4_motores}. That's why, with many cameras, the first thing to run out is usually the decoder, not the GPU."
+              ]
+            },
+            {
+              "titulo": "Preparing: resizing",
+              "parrafos": [
+                "The model doesn't see the camera's image: it sees a {vis_entrada} frame. Before inference, every frame gets resized; a 1080p frame has {vis_reescala_1080} times the pixels of the input, and a 4K one, {vis_reescala_4k}.",
+                "That's why the 4K camera doesn't slow down inference: it slows down the decoder and fills up the network and the disk faster. The only thing that does multiply inference is splitting the frame into tiles for small objects (that isn't in this part of the simulator)."
+              ]
+            },
+            {
+              "titulo": "Inference in batches",
+              "parrafos": [
+                "The GPU does better if it runs several frames together: a [[batch|batch]]. DeepStream gathers one frame from each camera (batch = number of cameras) and then runs them all at once.",
+                "The price is the wait: the first frame has to wait for the others to arrive. With one round of cameras it waits up to one frame interval ({vis_inicial_espera} at 5 frames per second); with four rounds, four intervals. That's why DeepStream has a limit on the wait: {mux_timeout}."
+              ]
+            },
+            {
+              "titulo": "Following: the tracker",
+              "parrafos": [
+                "Detecting says “there's a box here” in each frame. **Tracking** says “it's the same box as a moment ago”: it gives each object a number. That's what lets you count without counting anything twice.",
+                "It costs little, but it isn't free: on the L4, DeepStream goes from {vis_l4_inf} without a tracker to {vis_l4_trk} with NvDCF, {vis_k_trk} times what it was."
+              ]
+            },
+            {
+              "titulo": "Latency per frame",
+              "parrafos": [
+                "From the moment a frame arrives until its detection comes out: **decode + wait for the batch + infer the batch + track**. At 5 frames per second, the batch wait is almost all of it; the GPU is quick.",
+                "Ultralytics' milliseconds are for **one frame at a time** (batch 1): they measure latency, not how many frames per second the GPU can handle with batches. Using them as [[throughput|throughput]] oversizes the server; here they're the floor, on the safe side."
+              ]
+            },
+            {
+              "titulo": "The network and the disk",
+              "parrafos": [
+                "All the video goes through the switch's uplink: cameras × bitrate. And it's almost always recorded in full: bitrate × cameras × days. With {vis_inicial_camaras} cameras, a month comes to {vis_inicial_tb}; with {vis_disco_camaras}, {vis_disco_tb}.",
+                "That's why, in a camera system, the expensive part is often not the GPU: it's the drives."
+              ]
+            }
+          ],
+          "hechos": [
+            "nvdec_fps_1080p_turing",
+            "nvdec_fps_1080p_ada",
+            "nvdec_motores_t4",
+            "nvdec_motores_l4",
+            "yolo26_t4_tensorrt_ms",
+            "ds71_fps_yolov8_int8_l4",
+            "mux_lote",
+            "mux_timeout",
+            "mux_timeout_fps",
+            "bitrate_fortinet_h264_1080p30_alta"
+          ]
+        },
+        "retos": {
+          "titulo": "Challenges",
+          "opcional": "optional",
+          "contador": "{n} of {total} goals",
+          "bajada": "You don't have to do them. But if you're going to put cameras in a plant, these seven goals are the questions you'll get asked.",
+          "apuesta": {
+            "titulo": "The bet",
+            "pregunta": "You switch the T4's {vis_cuatro_k_camaras} cameras from 1080p to 4K. What gets multiplied?",
+            "opciones": [
+              "Inference on the GPU",
+              "The decoder, the network and the disk",
+              "Nothing: it's the same scene"
+            ],
+            "respuesta": 1,
+            "explica": "**The decoder, the network and the disk.** The model sees {vis_entrada} with 1080p or with 4K: inference stays at {vis_cuatro_k_inf_dem}. But the decoder goes from {vis_disco_dec_dem} to {vis_cuatro_k_dec_dem} and can no longer keep up, the network from {vis_disco_red} to {vis_cuatro_k_red}, and a month of recording from {vis_disco_tb} to {vis_cuatro_k_tb}."
+          },
+          "metas_titulo": "Goals",
+          "metas": {
+            "caben_borde": {
+              "titulo": "The edge, at its limit",
+              "como": "On the Orin Nano Super, find how many 1080p cameras fit without dropping frames."
+            },
+            "decodificador": {
+              "titulo": "The GPU has room to spare",
+              "como": "Max out the decoder while the GPU is under half."
+            },
+            "cuarenta": {
+              "titulo": "Forty cameras",
+              "como": "Analyze forty cameras without dropping frames and with latency under the target."
+            },
+            "lote": {
+              "titulo": "The batch",
+              "como": "Go over the latency target with the batch alone, and then get back under it."
+            },
+            "cuatro_k": {
+              "titulo": "4K",
+              "como": "Switch the cameras to 4K and see what changes and what doesn't."
+            },
+            "fps": {
+              "titulo": "5 were enough",
+              "como": "Max out the GPU by analyzing at 30 frames per second, and fix it without buying anything."
+            },
+            "grabar": {
+              "titulo": "A month of video",
+              "como": "Fill up the disk, then make the days you ask for fit without adding drives."
+            }
+          },
+          "pregunta": {
+            "titulo": "The question",
+            "texto": "Your boss wants to analyze at 30 frames per second “so nothing gets missed”, and to buy another T4 for it. What do you tell them?",
+            "ver": "See the answer",
+            "respuesta": [
+              "That at 30 frames per second the GPU works six times harder to see almost the same thing: a box on a belt doesn't change in a thirtieth of a second. To count or detect, 5 are enough, and the T4 you already have can handle it.",
+              "And that the decoder doesn't change: it already decodes all 30 from each camera. If frames ever go missing, the decoder is the first thing to run out, and another card brings its own decoders. Before buying anything, measure it in the pilot with your cameras."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "ok": "**All {c} cameras fit.** The tightest stage: **{etapa}**, at {pct}%.",
+            "precarga": "You came from the calculator: {lista}."
+          },
+          "porque": {
+            "decodificar": "**Frames are dropped at the decoder:** it needs {dem} and gives {cap}. The GPU is at {inf}%.",
+            "inferir": "**Frames are dropped at the GPU:** {dem} arrive and it gives {cap}.",
+            "latencia": "**Nothing is dropped, but it arrives late:** {lat} per frame against {meta}. Almost all of it is waiting for the batch ({espera}).",
+            "red": "**The video doesn't fit in the network:** the cameras send {dem} over a {cap} uplink.",
+            "disco": "**The disk fills up:** {dias} of recording fit in {tb}; you ask for {pide}.",
+            "sin_nvdec": "**No decoder measurement** for this codec on this hardware.",
+            "sin_inferencia": "**No inference measurement** for this hardware."
+          },
+          "notas": {
+            "base_ds": "The L4's capacity comes from DeepStream (YOLOv8s in INT8), scaled to your model: your model gets measured in the pilot.",
+            "base_piso": "The capacity comes from the floor: the ms for one frame at a time. With batches it does better.",
+            "dec_piso": "The Jetsons' H.264 decoder figure is a floor (DeepStream's stream counts).",
+            "sin_tracker": "This hardware's tracker has no measurement: it's counted as if it cost nothing.",
+            "dec_maximo": "The decoder is at maximum clock: the most it can give."
+          },
+          "pantalla": {
+            "linea": "Each second, {llegan} frames arrive from {c} cameras; {analiza} get analyzed and {pierden} are dropped.",
+            "sin_perder": "Each second, {llegan} frames arrive from {c} cameras; {analiza} get analyzed. None are dropped.",
+            "grabando": "Recording {tbdia} per day."
+          },
+          "estados": {
+            "ok": "keeping up",
+            "pierde": "dropping frames",
+            "tarde": "arriving late",
+            "disco": "the disk isn't enough"
+          },
+          "precarga": {
+            "camaras": "{n} cameras",
+            "camaras_r": "{de} cameras were rounded to {a}",
+            "fps": "{n} frames per second",
+            "fps_r": "{de} frames per second were rounded to {a}",
+            "equipo": "the hardware it picked ({e})"
+          },
+          "unidades": {
+            "cuadros": "frames/s",
+            "dias": "days"
+          },
+          "etq": {
+            "dec": "decode {pct}%",
+            "inf": "infer {pct}%",
+            "red": "network {pct}%",
+            "disco": "disk {pct}%",
+            "perdidos": "{n}/s dropped"
+          }
+        }
+      }
     }
   },
   "casos": {
@@ -9288,7 +9819,7 @@
       "l_red_m": "link: {v}",
       "l_disco": "Recording",
       "l_disco_m": "{d} days",
-      "vision_sin_sim": "The vision simulator does not exist yet (it comes in the next phase): that is why there is no button. The Jetson and the law firm run language models and would teach something else.",
+      "vision_sim": "Take your cameras, your frames per second and the chosen hardware to the vision simulator: there you see each stage of a frame (decode, infer, latency, network and disk) and what runs out first. They are rounded to its options, and it says so.",
       "costo_d_vision": "Vision is not paid per token: here only renting and owning, with the tier’s GPUs.",
       "l_cap_ds": "capacity (DeepStream): {v}",
       "piloto_d_vision": "Rent a GPU like the recommended one, connect a few cameras (or recorded videos from them) and measure this with your scenes.",

@@ -6,7 +6,7 @@
 //   - la tanda reproduce la tabla del p95 de la lección.
 // Además revisa que cada simulador y la ficha del despacho digan lo mismo. Sale con 1 si algo falla.
 //   node tools/prueba.mjs
-import { cargar, json, datosCalculadora, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe } from './datos.mjs';
+import { cargar, json, datosCalculadora, numeroDe, numeroRef, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, datosVisionSim, hechosDe } from './datos.mjs';
 import * as FI from '../motor/fila.mjs';
 import * as CM from '../motor/caminos.mjs';
 import * as WS from '../motor/workstation.mjs';
@@ -895,10 +895,47 @@ console.log('La calculadora «¿Qué servidor necesito?» (motor/dimensionar.mjs
       } catch (e) { malas.push(`${nom}: ${e.message}`); }
     }
     const vhtml = vista(vs, T, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' }).html;
-    ok(!/class="btn[^"]*" href="[^"]*\/simuladores\//.test(vhtml) && vhtml.includes(tx.r.vision_sin_sim) && !vhtml.includes('próximamente'),
-      `visión (${lang}): sin botón de simulador (llega en la fase 4), con la línea de por qué y la de afinar el detector`);
+    const vurl = (vhtml.match(/class="btn[^"]*" href="([^"]*\/simuladores\/vision\/[^"]*)"/) || [])[1] || '';
+    const vq = new URLSearchParams(vurl.replace(/&amp;/g, '&').split('?')[1] || '');
+    ok(vurl && vq.get('camaras') === '40' && vq.get('fps') === String(vs.carga.fps) && vq.get('equipo') === vs.mejor.vision.eq && vhtml.includes(tx.r.vision_sim) && (vhtml.match(/class="btn[^"]*" href="[^"]*\/simuladores\//g) || []).length === 1 && !vhtml.includes('próximamente'),
+      `visión (${lang}): un solo botón, a «Visión en tiempo real» con tus números (${vurl.split('?')[1]}), y la línea que lo explica`);
     ok(!malas.length, `la vista (${lang}) pinta los 22 escenarios sin undefined, NaN ni {marcadores} sueltos${malas.length ? `: ${malas.join(' | ')}` : ''}`);
   }
+}
+
+console.log('«Visión en tiempo real», «Hazla trabajar» (motor/camaras.mjs: las cuentas de la calculadora, con el lote y el tracker)');
+{
+  const sim = simuladores.find((x) => x.id === 'vision');
+  const VJ = json('content', 'calculadora', 'vision.json');
+  const D = JSON.parse(JSON.stringify(datosVisionSim(sim, VJ, { equipos, gpus: datos.gpus })));
+  const CA = await import('../motor/camaras.mjs');
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const e = (x) => ({ ...D.inicial, ...x });
+  const fl = (x) => CA.flujo(D, e(x));
+  // 1. las mismas cuentas que la calculadora: 8 cámaras en la Orin Nano, 40 en una T4
+  const vb = DM.dimensionar(T, { tarea: 'vision', lugar: 'borde', camaras: 8 }), nano = vb.escalones.jetson.configs.find((c) => c.vision && c.vision.eq === 'nano');
+  const r8 = fl({ equipo: 'nano', camaras: 8 });
+  ok(nano && cerca(r8.dec_cap, nano.vision.dec_cap, 1e-9) && cerca(r8.inf_cap, nano.vision.cap, 1e-9) && cerca(r8.dec_dem, vb.carga.decod, 1e-9) && cerca(r8.inf_dem, vb.carga.inf, 1e-9) && r8.ok,
+    `8 cámaras en la Orin Nano, como la calculadora: decodifica ${f(r8.dec_dem, 0)} de ${f(r8.dec_cap, 0)} cuadros/s, infiere ${f(r8.inf_dem, 0)} de ${f(r8.inf_cap, 0)}/s; ${f(r8.lat, 0)} ms por cuadro`);
+  const vs = DM.dimensionar(T, { tarea: 'vision', camaras: 40 }), t4 = vs.escalones['4u'].configs.find((c) => c.vision.eq === 't4' && c.gpus === 1);
+  const r40 = fl({ equipo: 't4', gpus: 1, camaras: 40 });
+  ok(cerca(r40.inf_cap, t4.vision.cap, 1e-9) && cerca(r40.dec_cap, t4.vision.dec_cap, 1e-9) && r40.ok && r40.lat < D.inicial.latencia_ms,
+    `40 cámaras en una T4: infiere ${f(r40.inf_dem, 0)} de ${f(r40.inf_cap, 0)}/s, ${f(r40.lat, 0)} ms por cuadro (meta ${D.inicial.latencia_ms})`);
+  // 2. las seis fallas: cada escenario falla en lo suyo y el inicial en nada
+  const esc = (k) => fl(k === 'inicial' ? {} : D.fallas[k]);
+  const espera = { inicial: [], decodificador: ['decodificar'], lote: ['latencia'], cuatro_k: ['decodificar', 'disco'], red: ['red'], disco: ['disco'], fps30: ['inferir'] };
+  const mal = Object.entries(espera).filter(([k, fs]) => esc(k).fallas.join() !== fs.join()).map(([k]) => `${k}: ${esc(k).fallas.join()}`);
+  ok(!mal.length && Object.keys(D.fallas).length === 6, `cada escenario falla en lo suyo${mal.length ? `: ${mal.join(' | ')}` : ''}`);
+  const dec = esc('decodificador'), lote = esc('lote'), k4 = esc('cuatro_k');
+  ok(dec.inf_uso < 0.6 && dec.dec_uso > 1.9, `el decodificador se acaba antes que la GPU: decodificar al ${f(100 * dec.dec_uso, 0)} %, la GPU al ${f(100 * dec.inf_uso, 0)} %`);
+  ok(cerca(lote.t_espera, 4 * 1000 / D.inicial.fps, 1e-9) && lote.lat > D.inicial.latencia_ms && fl({ ...D.fallas.lote, lote: 1 }).ok, `el lote de 4 vueltas espera ${f(lote.t_espera, 0)} ms: ${f(lote.lat, 0)} ms por cuadro; con 1 vuelta, a tiempo`);
+  ok(cerca(k4.inf_dem, fl({ ...D.fallas.cuatro_k, resolucion: '1080p' }).inf_dem, 1e-9) && cerca(k4.dec_dem / fl({ ...D.fallas.cuatro_k, resolucion: '1080p' }).dec_dem, 4, 1e-9), 'la cámara 4K pesa 4 veces en el decodificador y nada en la inferencia');
+  // 3. cuántas caben, de chico a grande, y el tope del panel
+  const cab = Object.fromEntries(D.orden.map((id) => [id, CA.caben(D, e({ equipo: id, gpus: 1 }))]));
+  ok(cab.nano === 8 && cab.nano < cab.nx && cab.nx <= cab.agx && cab.t4 < cab.l4 && cab.l4 <= D.camaras_max, `caben (1080p30 H.264 a ${D.inicial.fps} cuadros/s): ${D.orden.map((id) => `${id} ${cab[id]}`).join(', ')}`);
+  // 4. la precarga redondea a las opciones del simulador
+  ok(CA.cercano(CA.OPCIONES.fps, 4) === 5 && CA.cercano(CA.OPCIONES.fps, 12) === 10 && CA.cercano(CA.OPCIONES.red, 2500) === 1000 && CA.cercano(CA.OPCIONES.dias, 45) === 30, 'la precarga redondea: 4 → 5 cuadros/s, 12 → 10, 2.5 GbE → 1 GbE, 45 → 30 días');
+  ok(D.metas.length === 7 && D.orden.every((id) => D.equipos[id]) && D.orden.length === 6, 'los 6 equipos con medición y las 7 metas');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

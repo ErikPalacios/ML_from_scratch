@@ -823,6 +823,29 @@ details.tarjeta:not([open]) { gap: 0; }
 .tabla--caminos td small { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .caminos__tb i { transition: none; } }
 
+/* ================================================================ «Visión en tiempo real»: la fila de cuadros */
+.vision__precarga { margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--offline-soft); color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: inset 3px 0 0 var(--yt); }
+.vision__precarga[hidden] { display: none; }
+.vision__mas { border-radius: 12px; background: var(--surface-2); padding: 0 10px; }
+.vision__mas > summary { cursor: pointer; padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.vision__mas[open] { padding-bottom: 10px; }
+.vision__mas[open] > .campo + .campo { margin-top: 10px; }
+.vision .seg { flex-wrap: wrap; }
+.vision .seg button { flex: 1 0 auto; min-width: 44px; }
+.vision__lat { position: relative; display: flex; height: 14px; margin: 4px 0 0; border-radius: 7px; background: var(--surface-2); overflow: visible; }
+.vision__lat-s { display: block; height: 100%; transition: width .3s; }
+.vision__lat-s:first-child { border-radius: 7px 0 0 7px; }
+.vision__lat-s--dec { background: #7a8cff; }
+.vision__lat-s--espera { background: repeating-linear-gradient(135deg, var(--yd) 0 4px, color-mix(in srgb, var(--yd) 55%, transparent) 4px 8px); }
+.vision__lat-s--inf { background: #2fa8d8; }
+.vision__lat-s--trk { background: #3fbf8f; }
+.vision__lat-meta { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--bad); border-radius: 1px; transition: left .3s; }
+.vision__leyenda { margin-top: 6px; }
+.vision__i--meta { width: 3px; border-radius: 1px; background: var(--bad); }
+.vision .lectura__v, [data-v-lect] .lectura__v { overflow-wrap: anywhere; }
+.tabla--vision td small { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .vision__lat-s, .vision__lat-meta { transition: none; } }
+
 /* ================================================================ «¿Qué servidor necesito?»: la calculadora */
 .portada__calc { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--sheet-sh), inset 4px 0 0 var(--yt); color: var(--ink); text-decoration: none; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .portada__calc:hover { transform: translateY(-2px); box-shadow: var(--sheet-sh), 0 0 0 2px var(--accent), inset 4px 0 0 var(--yt); }

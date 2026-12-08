@@ -499,6 +499,24 @@ export function datosVision(V, { equipos, gpus }) {
   };
 }
 
+// «Visión en tiempo real» (simulador 15): los números de visión de la calculadora (datosVision, los mismos hechos con
+// su fuente) más lo propio del simulador: qué equipos se eligen, el estado inicial, los escenarios de falla y las metas.
+// Solo entran los equipos con medición de inferencia (la L40S y la RTX PRO salen «sin medición» en la calculadora).
+export function datosVisionSim(sim, VJ, { equipos, gpus }) {
+  const C = sim.vision, V = datosVision(VJ, { equipos, gpus });
+  for (const id of C.equipos) {
+    const E = V.equipos[id];
+    if (!E) throw new Error(`${sim.id}: vision.equipos nombra «${id}», que no está en content/calculadora/vision.json`);
+    if (!E.piso && !(E.ds && E.ds.tamano)) throw new Error(`${sim.id}: «${id}» no tiene medición de inferencia`);
+  }
+  const { hechos, ...resto } = V;
+  return {
+    ...resto, equipos: Object.fromEntries(C.equipos.map((id) => [id, V.equipos[id]])), orden: C.equipos,
+    max_gpus: C.max_gpus, camaras_max: C.camaras_max,
+    inicial: { ...C.inicial, latencia_ms: C.latencia_ms, grabar: true }, fallas: C.fallas, metas: C.metas,
+  };
+}
+
 // «¿Qué servidor necesito?» (la calculadora, docs/plan-calculadora-servidor.md): hornea en un solo objeto (un JSON que
 // el navegador carga) todo lo que necesita motor/dimensionar.mjs, sin node:fs: las preguntas con su valor típico ya
 // resuelto y su fuente, el catálogo de modelos con las entradas de la herramienta de sizing, las tablas de cada escalón

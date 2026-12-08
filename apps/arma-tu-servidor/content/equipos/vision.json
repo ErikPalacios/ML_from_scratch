@@ -1,0 +1,58 @@
+{
+  "nota": "Simulador 15, «Visión en tiempo real»: una línea de producción con cámaras IP en una viga, un switch PoE y una Jetson en el gabinete de pared (el borde), y la subida por la red de la planta a un servidor 4U con T4 o L4 en el cuarto de servidores. Las piezas, sus medidas y sus cables son de la escena; los números del simulador (decodificar, inferir, la latencia, la red y el disco) son los de la calculadora: content/calculadora/vision.json, que se toman con hechos_de («vision») y que tools/datos.mjs (datosVision) vuelve números de motor/camaras.mjs. Aquí solo van los hechos nuevos: el PoE, la red, nvstreammux y las tarjetas.",
+  "revisado": "2026-12-08 (Wikipedia: Power over Ethernet, Fast Ethernet, Gigabit Ethernet y 10 Gigabit Ethernet; la documentación de DeepStream: Gst-nvstreammux, Gst-nvstreammux2, Troubleshooting y la página de rendimiento de DeepStream 7.1 en el archivo de NVIDIA; las páginas de la T4 y la L4 de NVIDIA y el product brief de la T4)",
+  "nota_busca": "«real» y «busca»: la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan fotos de los fabricantes.",
+  "hechos": [
+    { "id": "poe_af", "dato": "PoE (IEEE 802.3af, tipo 1): lo más que da el switch por puerto", "valor": "15.4", "unidad": "W (le llegan 12.95 W a la cámara)", "valor_en": "15.4", "unidad_en": "W (12.95 W reach the camera)", "fuente": "https://en.wikipedia.org/wiki/Power_over_Ethernet" },
+    { "id": "poe_at", "dato": "PoE+ (IEEE 802.3at, tipo 2): lo más que da el switch por puerto", "valor": "30", "unidad": "W (le llegan 25.5 W al equipo)", "valor_en": "30", "unidad_en": "W (25.5 W reach the device)", "fuente": "https://en.wikipedia.org/wiki/Power_over_Ethernet" },
+    { "id": "eth_100", "dato": "Fast Ethernet (100BASE-TX)", "valor": "100", "unidad": "Mbit/s en cada sentido", "valor_en": "100", "unidad_en": "Mbit/s each way", "fuente": "https://en.wikipedia.org/wiki/Fast_Ethernet" },
+    { "id": "eth_1000", "dato": "Gigabit Ethernet (1000BASE-T)", "valor": "1,000", "unidad": "Mbit/s, hasta 100 m de cable categoría 5 o mejor", "valor_en": "1,000", "unidad_en": "Mbit/s, up to 100 m of category 5 cable or better", "fuente": "https://en.wikipedia.org/wiki/Gigabit_Ethernet" },
+    { "id": "eth_10g", "dato": "10 Gigabit Ethernet", "valor": "10,000", "unidad": "Mbit/s", "fuente": "https://en.wikipedia.org/wiki/10_Gigabit_Ethernet" },
+    { "id": "mux_lote", "dato": "nvstreammux de DeepStream: el tamaño del lote", "valor": "lote = número de fuentes", "valor_en": "batch = number of sources", "fuente": "https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_plugin_gst-nvstreammux2.html", "nota": "El nvstreammux nuevo, con adaptive-batching (prendido por omisión): «batch-size is equal to the number of source pads on the muxer». La página de rendimiento de DeepStream 7.1 pide lo mismo: «Change batch size under streammux and primary-gie to match the number of streams»." },
+    { "id": "mux_timeout", "dato": "nvstreammux: batched-push-timeout", "valor": "en microsegundos: empuja el lote aunque no esté lleno", "valor_en": "in microseconds: pushes the batch even if it is not full", "fuente": "https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_plugin_gst-nvstreammux.html", "nota": "«Timeout in microseconds to wait after the first buffer is available to push the batch even if a complete batch is not formed.» La guía de problemas de DeepStream pide ponerlo en 1/max_fps." },
+    { "id": "mux_timeout_fps", "dato": "batched-push-timeout recomendado", "valor": "1 ÷ los FPS más altos de las fuentes", "valor_en": "1 ÷ the highest FPS of the sources", "fuente": "https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_troubleshooting.html" },
+    { "id": "ds71_t4_h264_gpu", "dato": "DeepStream 7.1, T4, H.264 1080p30", "valor": "31 flujos con la GPU al 61 %", "valor_en": "31 streams with the GPU at 61 %", "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html", "nota": "La misma tabla da 45 flujos en H.265 con la GPU al 100 %. El modelo de esa prueba es resnet18_trafficcamnet (no YOLO), con el tracker IOU: sirve para ver qué se acaba primero, no para la capacidad de YOLO." },
+    { "id": "ds71_l4_h264_gpu", "dato": "DeepStream 7.1, L4, H.264 1080p30", "valor": "68 flujos con la GPU al 76 %", "valor_en": "68 streams with the GPU at 76 %", "fuente": "https://archive.docs.nvidia.com/metropolis/deepstream/7.1/text/DS_Performance.html", "nota": "En H.265: 81 flujos con la GPU al 100 %. Mismo modelo de prueba que la T4." },
+    { "id": "t4_w", "dato": "NVIDIA T4: potencia máxima", "valor": "70", "unidad": "W, sin conector de corriente extra", "valor_en": "70", "unidad_en": "W, with no extra power connector", "fuente": "https://www.nvidia.com/en-us/data-center/tesla-t4/" },
+    { "id": "t4_formato", "dato": "NVIDIA T4: formato", "valor": "PCIe Gen3 x16, bajo perfil, una ranura, enfriamiento pasivo", "valor_en": "PCIe Gen3 x16, low profile, single slot, passive cooling", "fuente": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/tesla-t4/t4-tensor-core-product-brief.pdf" },
+    { "id": "l4_w", "dato": "NVIDIA L4: potencia máxima", "valor": "72", "unidad": "W", "fuente": "https://www.nvidia.com/en-us/data-center/l4/" },
+    { "id": "l4_formato", "dato": "NVIDIA L4: formato", "valor": "PCIe Gen4 x16, bajo perfil, una ranura", "valor_en": "PCIe Gen4 x16, low profile, single slot", "fuente": "https://www.nvidia.com/en-us/data-center/l4/" }
+  ],
+  "piezas": [
+    { "id": "camaras", "grupo": "planta", "cuantas": 16, "real": "Cámara IP tipo bala con PoE", "real_en": "PoE bullet IP camera", "busca": "PoE bullet IP camera 1080p", "hechos": ["poe_af", "bitrate_fortinet_h264_1080p30_alta"] },
+    { "id": "viga", "grupo": "planta", "real": "Una viga de acero sobre la línea", "real_en": "A steel beam over the line", "busca": "factory overhead camera mounting beam" },
+    { "id": "banda", "grupo": "planta", "real": "Una banda transportadora", "real_en": "A conveyor belt", "busca": "factory conveyor belt boxes" },
+    { "id": "gabinete", "grupo": "borde", "real": "Un gabinete de pared de 19 pulgadas", "real_en": "A 19-inch wall-mount cabinet", "busca": "19 inch wall mount network cabinet" },
+    { "id": "switch", "grupo": "borde", "real": "Un switch PoE de 16 puertos con subida de 1 o 10 GbE", "real_en": "A 16-port PoE switch with a 1 or 10 GbE uplink", "busca": "16 port PoE switch rackmount", "hechos": ["poe_af", "poe_at", "eth_1000"] },
+    { "id": "jetson", "grupo": "borde", "real": "NVIDIA Jetson Orin Nano Super Developer Kit", "busca": "Jetson Orin Nano Super Developer Kit", "hechos": ["nano_nombre", "nano_modo_def", "nano_red", "orin_decode_orin_nano", "ds71_flujos_1080p30_jetson_orin_nano", "yolo26s_tensorrt_jetson_orin_nano_super_devkit"] },
+    { "id": "rack", "grupo": "cuarto", "real": "Un rack de 19 pulgadas", "real_en": "A 19-inch rack", "busca": "19 inch server rack 24U", "hechos": ["rack_u"] },
+    { "id": "servidor", "grupo": "cuarto", "real": "Supermicro SuperChassis 747BTQ-R2K04B (el chasis de «El servidor de rack»)", "real_en": "Supermicro SuperChassis 747BTQ-R2K04B (the chassis of «The Rack Server»)", "busca": "Supermicro SC747BTQ-R2K04B", "hechos": ["chasis_modelo", "chasis_tam", "chasis_ranuras"] },
+    { "id": "gpus", "grupo": "cuarto", "cuantas": 4, "real": "NVIDIA T4 o NVIDIA L4", "real_en": "NVIDIA T4 or NVIDIA L4", "busca": "NVIDIA L4 Tensor Core GPU low profile", "hechos": ["t4_formato", "t4_w", "l4_formato", "l4_w", "nvdec_motores_t4", "nvdec_motores_l4", "ds71_fps_yolov8_int8_l4", "yolo26_t4_tensorrt_ms"] },
+    { "id": "discos", "grupo": "cuarto", "cuantas": 8, "real": "Discos de 3.5 pulgadas en las bahías del frente", "real_en": "3.5-inch drives in the front bays", "busca": "3.5 inch surveillance hard drive hot swap", "hechos": ["chasis_bahias"] }
+  ],
+  "cables": [
+    { "id": "poe", "tipo": "red", "cuantos": 16, "de": { "pieza": "camaras" }, "a": { "pieza": "switch" }, "busca": "Cat6 ethernet cable PoE camera", "hechos": ["poe_af", "eth_100"] },
+    { "id": "jetson_red", "tipo": "red", "de": { "pieza": "switch" }, "a": { "pieza": "jetson" }, "busca": "Cat6 patch cable short", "hechos": ["nano_red"] },
+    { "id": "subida", "tipo": "red", "de": { "pieza": "switch" }, "a": { "pieza": "servidor" }, "busca": "Cat6A ethernet cable tray", "hechos": ["eth_100", "eth_1000", "eth_10g"] }
+  ],
+  "energia": [
+    { "id": "camaras", "pieza": "camaras", "hecho": "poe_af", "cuantas": 16 },
+    { "id": "jetson", "pieza": "jetson", "hecho": "nano_modo_def" }
+  ],
+  "medidas": {
+    "nota": "En milímetros. La planta, la viga, la banda, el gabinete, el switch y el rack son de utilería: tamaños comunes, sin modelo. La Jetson es la tarjeta del kit (100 × 79 mm, de «Tu primera IA en una Jetson»); el chasis, el Supermicro de «El servidor de rack» (437 de ancho en el rack, 177 de alto, 678.5 de fondo); las tarjetas, de bajo perfil y media longitud (168 × 69 mm, del product brief de la T4). Dónde va cada cosa es un dibujo.",
+    "piso": { "x0": -3400, "x1": 6400, "z0": -2600, "z1": 1800 },
+    "muro": { "x": 3900, "alto": 3200, "grosor": 150 },
+    "banda": { "x0": -3000, "x1": 2400, "alto": 850, "ancho": 600 },
+    "viga": { "y": 3000, "alto": 160, "ancho": 120 },
+    "camara": { "largo": 230, "diametro": 90, "cada": 320, "x0": -2700, "max": 16 },
+    "gabinete": { "x": 2950, "y": 1250, "ancho": 600, "alto": 640, "fondo": 450 },
+    "switch": { "ancho": 440, "alto": 44, "fondo": 250 },
+    "jetson": { "ancho": 100, "alto": 62, "fondo": 79 },
+    "rack": { "x": 5300, "z": -1500, "ancho": 600, "alto": 1400, "fondo": 800 },
+    "servidor": { "ancho": 437, "alto": 177, "fondo": 678.5 },
+    "gpu": { "largo": 168, "alto": 69, "grueso": 18 },
+    "disco": { "ancho": 102, "alto": 26, "fondo": 147 },
+    "charola": { "y": 2700 }
+  }
+}

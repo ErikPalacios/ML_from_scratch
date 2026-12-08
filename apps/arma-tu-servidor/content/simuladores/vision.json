@@ -1,0 +1,38 @@
+{
+  "nota": "Simulador 15, gratis: «Visión en tiempo real». Una línea de producción con N cámaras y lo que pasa con cada cuadro: decodificar (NVDEC), preparar (reescalar a la entrada del modelo), inferir en lotes y seguir objetos (tracker), en la Jetson del borde o en un servidor 4U con T4 o L4. El equipo (piezas, medidas, cables y los hechos nuevos) está en content/equipos/vision.json; los números de visión son los de la calculadora (content/calculadora/vision.json, con hechos_de «vision»), y las cuentas, de motor/camaras.mjs (las mismas de motor/vision.mjs más el lote y el tracker como etapa). «vision» solo nombra estados y opciones: el inicial, los seis escenarios de falla y las metas. Los textos, en content/textos/<idioma>.json bajo simuladores.vision. Parte A (fase 4 de la calculadora): sin «Ármala».",
+  "id": "vision",
+  "num": 15,
+  "revisado": "2026-12-08",
+  "gratis": true,
+  "tipo": "equipo",
+  "equipo": "vision",
+  "escena": "vision",
+  "sin_armado": true,
+  "hechos_de": {
+    "jetson": ["nano_nombre", "nano_modo_def", "nano_red"],
+    "rack": ["chasis_modelo", "chasis_tam", "chasis_ranuras", "chasis_bahias", "rack_u"],
+    "vision": [
+      "bitrate_fortinet_h264_1080p10", "bitrate_fortinet_h264_1080p15_alta", "bitrate_fortinet_h264_1080p30_alta", "bitrate_axis_escena_ciudad_concurrida", "bitrate_meraki_1080p_8fps_std", "bitrate_meraki_4k_8fps_std",
+      "orin_decode_orin_nano", "orin_decode_agx_orin_32gb_y_orin_nx", "orin_decode_agx_orin_64gb", "ds71_flujos_1080p30_jetson_orin_nano", "ds71_flujos_1080p30_jetson_orin_nx", "ds71_flujos_1080p30_jetson_agx_orin", "ds71_flujos_1080p30_t4", "ds71_flujos_1080p30_l4",
+      "nvdec_fps_1080p_turing", "nvdec_fps_1080p_ada", "nvdec_fps_1080p_jetson_thor", "nvdec_motores_t4", "nvdec_motores_l4",
+      "ds71_fps_yolov8_int8_l4", "ds71_fps_yolov8_int8_jetson_orin_nano", "yolo26_t4_tensorrt_ms",
+      "yolo26s_tensorrt_jetson_orin_nano_super_devkit", "yolo26s_tensorrt_jetson_orin_nx_16gb", "yolo26s_tensorrt_jetson_agx_orin_devkit_64gb", "yolo26s_tensorrt_jetson_agx_thor_devkit"
+    ]
+  },
+  "vision": {
+    "equipos": ["nano", "nx", "agx", "thor", "t4", "l4"],
+    "max_gpus": 4,
+    "camaras_max": 128,
+    "latencia_ms": 500,
+    "inicial": { "equipo": "nano", "gpus": 1, "camaras": 8, "resolucion": "1080p", "codec": "h264", "fps_cam": 30, "fps": 5, "modelo": "s", "lote": 1, "tracker": "no", "red": 1000, "dias": 30, "disco_tb": 64 },
+    "fallas": {
+      "decodificador": { "equipo": "nano", "camaras": 16 },
+      "lote": { "equipo": "l4", "gpus": 1, "camaras": 16, "lote": 4 },
+      "cuatro_k": { "equipo": "t4", "gpus": 1, "camaras": 16, "resolucion": "4k" },
+      "red": { "equipo": "t4", "gpus": 1, "camaras": 32, "red": 100 },
+      "disco": { "equipo": "t4", "gpus": 1, "camaras": 16, "disco_tb": 16 },
+      "fps30": { "equipo": "t4", "gpus": 1, "camaras": 40, "fps": 30 }
+    },
+    "metas": ["caben_borde", "decodificador", "cuarenta", "lote", "cuatro_k", "fps", "grabar"]
+  }
+}

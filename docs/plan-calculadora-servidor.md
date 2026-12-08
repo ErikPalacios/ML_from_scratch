@@ -375,3 +375,90 @@ Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en
 - **El re-ID:** no tiene medición. Va al piloto con un aviso.
 - **Varios servidores de visión** (más de 4 GPUs): la página dice que se reparte, pero no cuenta cuántos 4U.
 - **VLM y audio** siguen «próximamente».
+
+## Fase 4: lo que quedó
+
+Hecho el 2026-12-08: el simulador 15, **«Visión en tiempo real»** (`/simuladores/vision/`, «Real-Time Vision» en `/en/`), parte A, y su botón en la ruta de visión de `/calculadora/`.
+
+**Qué hay**
+
+- **La escena** (`site/vision.js`, datos en `content/equipos/vision.json`):
+  - la planta con una banda y sus cajas, la viga con hasta 16 cámaras y sus cables PoE;
+  - el gabinete de pared con el switch PoE y la Orin Nano;
+  - la subida por la charola hasta el cuarto de servidores, con el rack y el 4U abierto (de 1 a 4 tarjetas T4 o L4 y 8 discos).
+  - En «Hazla trabajar», los cuadros corren:
+    - de cada cámara al switch y del switch al equipo;
+    - se apilan en la fila frente al equipo;
+    - los que se pierden caen en rojo (junto al switch si es la red, junto al equipo si es decodificar o inferir).
+  - Se encienden en verde, ámbar o rojo la subida (o el cable a la Jetson), el equipo y los discos.
+  - Vistas: la planta, las cámaras, el borde, el cuarto y el servidor.
+- **El motor** (`motor/camaras.mjs`) usa las mismas cuentas de `motor/vision.mjs` y los mismos 56 hechos de `content/calculadora/vision.json`. Agrega:
+  - el **lote** como vueltas de cámaras (1, 2 o 4): la espera es vueltas × el intervalo de cuadro;
+  - el tracker NvDCF (la proporción de DeepStream);
+  - lo que se pierde en cada etapa;
+  - los días que caben en el disco;
+  - `caben()`: cuántas cámaras caben sin perder cuadros y con la latencia bajo la meta.
+  - Las pruebas fijan que da lo mismo que la calculadora: 8 cámaras en la Orin Nano y 40 en una T4.
+- **El panel** (`site/camaras.js`):
+  - 7 escenarios (el inicial y las 6 fallas);
+  - el equipo y sus tarjetas, las cámaras, los cuadros analizados, la resolución y el lote;
+  - plegados: el códec, los cuadros de la cámara, el modelo y el tracker, y aparte la red, los días y el disco.
+  - Las lecturas: decodificar, inferir, la latencia y los días de grabación.
+  - Una barra que parte la latencia en decodificar, esperar el lote, inferir y el tracker, con la meta marcada.
+  - Las 5 etapas, de la red al disco.
+  - La consola, con lo que se analiza y lo que se pierde cada segundo, y las notas de dónde sale cada número (DeepStream o el piso de batch 1, el decodificador a reloj máximo o el piso de las Jetson).
+  - 7 metas opcionales y la apuesta (la 4K multiplica el decodificador, la red y el disco, no la inferencia).
+- **Las fallas:**
+
+  | Falla | Equipo y cámaras | Qué pasa |
+  |---|---|---|
+  | El decodificador | Orin Nano, 16 cámaras | Pide 480 cuadros/s y da 240; la GPU trabaja al 29 % con lo que le llega |
+  | El lote grande | L4, 16 cámaras, 4 vueltas | Espera 800 ms y da 858 ms por cuadro, contra 500 |
+  | La cámara 4K | T4, 16 cámaras | Decodificar 1,920 contra 1,542; la inferencia sigue en 80/s; 313 Mbps; un mes son 101 TB |
+  | La red de la planta | T4, 32 cámaras | 128 Mbps por una subida de 100 Mbps |
+  | El disco se llena | T4, 16 cámaras, 16 TB | 20.7 TB al mes: caben 23 días |
+  | 30 cuadros por segundo | T4, 40 cámaras | Inferir 1,200 contra 400/s |
+
+- **Caben**, con 1080p30 en H.264 a 5 cuadros/s: Orin Nano 8, NX 13, AGX Orin 15, Thor 47, T4 51 y L4 120.
+- **La precarga** desde la calculadora: `?camaras&fps`, más la resolución, el códec, los cuadros de la cámara, el modelo, la red, los días, el tracker y el equipo (con sus tarjetas, si es T4 o L4).
+  - Lo continuo se redondea a las opciones del simulador, y el panel lo dice: «12.4 cámaras se redondearon a 12, 4 cuadros por segundo se redondearon a 5».
+  - En la calculadora, la ruta de visión ya no dice «sin simulador»: lleva un botón a este simulador con tus números (`urlVision` en `site/calculadora-vista.js`).
+- **Hechos nuevos** (14, revisados en la web el 2026-12-08):
+  - PoE 802.3af y 802.3at;
+  - Fast Ethernet, Gigabit Ethernet y 10 GbE;
+  - `nvstreammux` de DeepStream: el lote es el número de fuentes, y el timeout está en µs (empuja el lote incompleto; la guía recomienda 1 ÷ los cuadros por segundo);
+  - DeepStream 7.1 en H.264: T4 31 flujos con la GPU al 61 %; L4 68 con la GPU al 76 %;
+  - la T4 (70 W) y la L4 (72 W): de bajo perfil y una ranura.
+- **El inglés** está completo: `simuladores.vision`, los hechos con palabras y el término `batch` del glosario en `en-datos.json`.
+- **La tarjeta de la galería**, con su ilustración: la banda, la viga con cuatro cámaras y el gabinete.
+
+**Decisiones**
+
+1. **El lote son vueltas de cámaras.** DeepStream junta un cuadro de cada cámara: el lote mínimo son las cámaras que le tocan a cada GPU. Las vueltas (1, 2 o 4) solo suben la espera. No cambian la capacidad, que sigue siendo la de la calculadora (DeepStream o el piso de batch 1). Así, «el lote grande sube la latencia» sale sin inventar una curva de throughput contra el tamaño del lote.
+2. **La GPU «al x %» es lo que hace con lo que le llega.** Si el decodificador tira cuadros, a la GPU le llegan menos. Por eso, en la falla del decodificador, la GPU dice 29 % y no 58 %.
+3. **Sin espera de fila cerca del tope.** La latencia no suma la cola que se forma cuando una etapa va casi llena. Pasado el tope, los cuadros se pierden. Va en «Lo que es aproximado».
+4. **El NVDEC va a reloj máximo**, como en la calculadora. Los 31 flujos de la T4 en DeepStream 7.1, con la GPU al 61 %, quedan como cruce en el texto.
+5. **La tabla de energía** cuenta solo el PoE de las cámaras y la Jetson. El servidor ya está en «El servidor de rack».
+6. **El disco del escenario de falla es de 16 TB**, para que la meta «un mes de video sin agregar discos» se pueda cumplir. Con H.265 o a 15 cuadros por segundo en la cámara, el mes cabe.
+7. **El simulador se llama `vision`** (num 15) y va al final de la galería, que se ordena por número.
+
+**Revisado a mano**
+
+- Las capturas a 375 px, a 1440 en oscuro y sin WebGL.
+- La precarga a 375.
+- `check.mjs --solo vision`:
+  - los 7 escenarios, en las lecturas y en la escena;
+  - las 7 metas;
+  - al recorrer, los cuadros se apagan;
+  - menos de 250 llamadas de dibujo (56 en escritorio);
+  - sin JS: la tabla de los 7 escenarios, las etapas, lo explicado desde cero y los retos.
+- `prueba.mjs` pasó de 373 a 382 bien.
+
+**Lo que queda para la parte B**
+
+- **«Ármala»:** montar las cámaras, el switch y la Jetson o las tarjetas paso a paso, como en los otros simuladores (hoy `sin_armado`).
+- **Las teselas (SAHI) y el re-ID** en el simulador. La calculadora ya cuenta las teselas; el re-ID no tiene medición.
+- **La fila cerca del tope** (una cola M/D/1 o medida con el piloto).
+- **El presupuesto PoE del switch**: cuántos watts da en total contra las cámaras.
+- **Un NVR aparte** para la grabación, y más de 16 cámaras visibles en la escena (hoy se dibujan hasta 16 y las demás se cuentan).
+- **Varios 4U** cuando no caben en 4 tarjetas.

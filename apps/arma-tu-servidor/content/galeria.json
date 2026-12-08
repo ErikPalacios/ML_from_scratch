@@ -57,6 +57,10 @@
     {
       "id": "fila-de-racks",
       "hecho": true
+    },
+    {
+      "id": "vision",
+      "hecho": true
     }
   ]
 }

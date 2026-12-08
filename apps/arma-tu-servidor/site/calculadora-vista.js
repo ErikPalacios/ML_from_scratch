@@ -236,14 +236,26 @@ function respuestas(T, tx, x, tuyas) {
   return `<h3>${tx.r.tus_respuestas}</h3><div class="tabla"><table class="tabla--resp"><thead><tr><th scope="col">${tx.r.th_pregunta}</th><th scope="col">${tx.r.th_valor}</th><th scope="col">${tx.r.th_fuente}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
 
+// visión: «Visión en tiempo real» con tus números en la URL (el simulador los redondea a sus opciones y lo dice) y el
+// equipo elegido, si es una Jetson, una T4 o una L4
+export function urlVision(x) {
+  const R = x.respuestas || {}, k = x.carga, c = x.mejor;
+  const q = new URLSearchParams({ camaras: String(Math.round(k.camaras)), fps: String(k.fps) });
+  for (const [a, b] of [['resolucion', 'resolucion'], ['codec', 'codec'], ['fps_cam', 'fps_cam'], ['modelo', 'modelo_v'], ['red', 'red_mbps']]) if (R[b] !== undefined && R[b] !== null) q.set(a, String(R[b]));
+  if (R.tarea_v === 'seguir') q.set('tracker', 'si');
+  if (R.grabar && R.dias) q.set('dias', String(R.dias));
+  const eq = c && c.vision && c.vision.eq;
+  if (eq && ['nano', 'nx', 'agx', 'thor', 't4', 'l4'].includes(eq)) { q.set('equipo', eq); if (c.gpus > 1 && !c.equipo) q.set('gpus', String(c.gpus)); }
+  return `${PRE}/simuladores/vision/?${q.toString()}`;
+}
 function simuladores(T, tx, x) {
-  // visión: su simulador todavía no existe; la Jetson y el despacho corren LLMs y enseñarían otra cosa (plan, sección 5)
+  // visión: su simulador, «Visión en tiempo real», con tus números (la Jetson y el despacho corren LLMs)
   const vis = x.carga.tarea === 'vision';
-  const ids = vis ? [] : [...(SIMULADOR[x.elegido] || [])];
-  if (x.elegido === '4u' && x.caso && T.casos[x.caso.id] && !ids.includes(T.casos[x.caso.id].sim)) ids.push(T.casos[x.caso.id].sim);
+  const ids = vis ? ['vision'] : [...(SIMULADOR[x.elegido] || [])];
+  if (!vis && x.elegido === '4u' && x.caso && T.casos[x.caso.id] && !ids.includes(T.casos[x.caso.id].sim)) ids.push(T.casos[x.caso.id].sim);
   if (x.mejor && x.mejor.requisito === 'cuarto') ids.push('el-cuarto', 'enchufalo');
   if (x.mejor && x.mejor.requisito === 'circuito_dedicado') ids.push('enchufalo');
-  const sinSim = vis ? `<p class="res__sims-t">${tx.r.vision_sin_sim}</p>` : '';
-  if (!ids.length) return sinSim ? `<div class="res__sims">${sinSim}</div>` : '';
-  return `<div class="res__sims">${sinSim}<p class="res__sims-t">${tx.r.simuladores_t}</p><ul>${ids.map((id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${PRE}/simuladores/${id}/">${tx.sims[id] || esc(id)} →</a></li>`).join('')}</ul></div>`;
+  if (!ids.length) return '';
+  const lleva = vis ? `<p class="res__sims-t">${tx.r.vision_sim}</p>` : '';
+  return `<div class="res__sims">${lleva}<p class="res__sims-t">${tx.r.simuladores_t}</p><ul>${ids.map((id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${id === 'vision' ? esc(urlVision(x)) : `${PRE}/simuladores/${id}/`}">${tx.sims[id] || esc(id)} →</a></li>`).join('')}</ul></div>`;
 }

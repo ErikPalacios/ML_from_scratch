@@ -938,6 +938,10 @@ Simulador 13, pedido por el usuario el 2026-12-05 («ármalo por dentro como los
 
 **Publicado:** parte A en main 80959c9 (BUILD `ad6451327a88`) y parte B en main adcb488 (BUILD `653d42d917c3`), los dos verificados en vivo en /sw.js; en vivo, la página en español y en `/en/` cargan la escena sin errores y abren en «Hazlo trabajar». Pruebas: `prueba.mjs` 319 de 319; `check.mjs` completo 324 bien y una falla de tiempo de la escena en «Ármalo» (WebGL por software), corregida subiendo la espera a 20 s; `--solo dgx` todo bien.
 
+### Visión en tiempo real: lo que quedó (2026-12-08)
+
+El simulador 15 (`/simuladores/vision/`) salió de la calculadora: es la fase 4 de `docs/plan-calculadora-servidor.md`, y lo que hay, las decisiones y la parte B están allá («Fase 4: lo que quedó»). Código: `motor/camaras.mjs`, `site/vision.js` (la escena), `site/camaras.js` (el panel), `datosVisionSim()` en `tools/datos.mjs`, `visionDe()`/`htmlVision()` en `tools/build.mjs`; pruebas en `prueba.mjs` y `check.mjs --solo vision`.
+
 ## 8. Ronda de Diseño: diagrama vivo, no isométrico
 
 El pizarrón de una entrevista es plano y la isometría no agrega nada a cajas y flechas. Además, los diagramas anchos ya se salen a 375 px **[repo, pendiente anotado]**. Lo que se comparte con el simulador es el **motor de colas y el diagrama vivo** sobre `diagram.js`, no el 3D.

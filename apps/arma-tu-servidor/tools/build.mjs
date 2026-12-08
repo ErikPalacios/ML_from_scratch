@@ -8,7 +8,8 @@
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe, datosCalculadora } from './datos.mjs';
+import { ROOT, leer, json, cargar, numeroDe, numeroRef, idsDe, datosCorrer, datosEnchufar, datosServir, datosCuarto, datosCaja, datosTaller, datosEscala, datosFila, datosCaminos, hechosDe, datosCalculadora, datosVisionSim } from './datos.mjs';
+import * as CA from '../motor/camaras.mjs';
 import { instalarDom } from './dom-min.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
@@ -69,6 +70,7 @@ const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.v
 // la calculadora «¿Qué servidor necesito?»: sus hechos se revisan como los demás, sus tablas se hornean en
 // dist/calculadora/tablas.json (motor/dimensionar.mjs las carga en el navegador) y su página es /calculadora/
 const CALC = json('content', 'calculadora', 'calculadora.json');
+const VISION_J = json('content', 'calculadora', 'vision.json');
 // (las tablas, de ida y vuelta por JSON: lo mismo que lee el navegador; el build pinta con ellas el resultado típico)
 const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
 const TT = JSON.parse(TABLAS);
@@ -1390,6 +1392,150 @@ function htmlCaminos(D, t, inline, H, fuenteDe, enlaces, V) {
   return { izq, der, abajo, tabla, cero, retos };
 }
 
+
+// ================================================================ «Visión en tiempo real» (simulador 15)
+// La sección «vision» del simulador en los números de motor/camaras.mjs (datosVisionSim: los de la calculadora, con sus
+// hechos) y, en V, los marcadores de los escenarios (el inicial y las seis fallas) que dicen los textos y la tabla que
+// se lee sin JavaScript. Falla si un escenario, un equipo, una etapa o una meta no tiene su texto.
+const ESCENARIOS_V = ['inicial', 'decodificador', 'lote', 'cuatro_k', 'red', 'disco', 'fps30'];
+const cuadrosV = (x) => `${int(x)} ${LANG === 'en' ? 'frames/s' : 'cuadros/s'}`;
+const msV = (x) => (Number.isFinite(x) ? `${int(x)} ms` : '∞');
+const mbpsV = (x) => `${fmt(x, x < 10 ? 1 : 0)} Mbps`;
+const tbV = (x) => `${fmt(x, x < 10 ? 1 : 0)} TB`;
+const diasV = (x) => `${fmt(x, x < 10 ? 1 : 0)} ${LANG === 'en' ? 'days' : 'días'}`;
+function estadoV(D, k) { return { ...D.inicial, ...(k === 'inicial' ? {} : D.fallas[k]) }; }
+function visionDe(sim, H, V) {
+  const t = T.simuladores[sim.id].correr;
+  if (!t) fail(`simuladores.${sim.id}.correr no existe`);
+  const D = datosVisionSim(sim, VISION_J, { equipos, gpus: datos.gpus });
+  for (const k of ESCENARIOS_V) if (!t.escenarios[k]) fail(`simuladores.${sim.id}.correr.escenarios.${k} no existe`);
+  for (const k of Object.keys(D.fallas)) if (!ESCENARIOS_V.includes(k)) fail(`${sim.id}: la falla «${k}» no está en ESCENARIOS_V`);
+  for (const id of D.orden) if (!t.equipos[id]) fail(`simuladores.${sim.id}.correr.equipos.${id} no existe`);
+  for (const k of D.metas) if (!t.retos.metas[k]) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no existe`);
+  for (const k of Object.keys(t.retos.metas)) if (!D.metas.includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en vision.metas`);
+  for (const k of ['decodificar', 'inferir', 'latencia', 'red', 'disco', 'sin_nvdec', 'sin_inferencia']) if (!t.vivo.porque[k]) fail(`simuladores.${sim.id}.correr.vivo.porque.${k} no existe`);
+  const filas = ESCENARIOS_V.map((k) => ({ k, e: estadoV(D, k), r: CA.flujo(D, estadoV(D, k)) }));
+  for (const { k, e, r } of filas) Object.assign(V, {
+    [`vis_${k}_camaras`]: int(e.camaras), [`vis_${k}_dec_dem`]: cuadrosV(r.dec_dem), [`vis_${k}_dec_cap`]: cuadrosV(r.dec_cap), [`vis_${k}_inf_dem`]: cuadrosV(r.inf_dem), [`vis_${k}_inf_cap`]: cuadrosV(r.inf_cap),
+    [`vis_${k}_lat`]: msV(r.lat_sin_fila), [`vis_${k}_espera`]: msV(r.t_espera), [`vis_${k}_inf_ms`]: msV(r.t_inf), [`vis_${k}_red`]: mbpsV(r.red_dem), [`vis_${k}_tb`]: tbV(r.disco_dem), [`vis_${k}_dias`]: diasV(r.dias_caben),
+    [`vis_${k}_dec_pct`]: int(100 * r.dec_uso), [`vis_${k}_inf_pct`]: int((100 * r.inf_llega) / r.inf_cap), [`vis_${k}_lote`]: int(r.lote), [`vis_${k}_disco_tb`]: `${int(e.disco_tb)} TB`, [`vis_${k}_red_cap`]: mbpsV(e.red),
+  });
+  const R = Object.fromEntries(filas.map(({ k, r }) => [k, r]));
+  const caben = Object.fromEntries(D.orden.map((id) => [id, CA.caben(D, { ...D.inicial, equipo: id, gpus: 1 })]));
+  for (const [id, n] of Object.entries(caben)) V[`vis_caben_${id}`] = int(n);
+  // la misma falla, arreglada: el lote de una vuelta, a 5 cuadros/s, con H.265, a 1 GbE, el disco que alcanza
+  const fps5 = CA.flujo(D, { ...estadoV(D, 'fps30'), fps: D.inicial.fps }), lote1 = CA.flujo(D, { ...estadoV(D, 'lote'), lote: 1 });
+  const k265 = CA.flujo(D, { ...estadoV(D, 'disco'), codec: 'h265' }), l4dec = CA.flujo(D, { ...estadoV(D, 'decodificador'), equipo: 't4' });
+  const E4 = D.equipos.t4, EL4 = D.equipos.l4, EN = D.equipos.nano;
+  Object.assign(V, {
+    vis_meta_lat: msV(D.inicial.latencia_ms), vis_entrada: `${int(D.entrada)} × ${int(D.entrada)}`, vis_k4: fmt(D.bitrate.k4, 2), vis_k265: fmt(D.bitrate.k265, 2),
+    vis_px_4k: int(R.cuatro_k.px), vis_reescala_1080: fmt(R.inicial.reescala, 1), vis_reescala_4k: fmt(R.cuatro_k.reescala, 1),
+    vis_bitrate: mbpsV(R.inicial.bitrate), vis_bitrate_4k: mbpsV(R.cuatro_k.bitrate),
+    vis_t4_motores: int(E4.nvdec.motores), vis_l4_motores: int(EL4.nvdec.motores), vis_turing_motor: cuadrosV(E4.nvdec.por_motor.h264), vis_ada_motor: cuadrosV(EL4.nvdec.por_motor.h264),
+    vis_t4_dec: cuadrosV(E4.nvdec.fps.h264), vis_l4_dec: cuadrosV(EL4.nvdec.fps.h264), vis_nano_dec: cuadrosV(EN.nvdec.fps.h264), vis_nano_dec_265: cuadrosV(EN.nvdec.fps.h265),
+    vis_t4_ms: `${fmt(E4.piso.ms.s, 1)} ms`, vis_nano_ms: `${fmt(EN.piso.ms.s, 2)} ms`, vis_t4_inf: cuadrosV(1000 / E4.piso.ms.s), vis_nano_inf: cuadrosV(1000 / EN.piso.ms.s), vis_l4_inf: cuadrosV(EL4.ds.fps),
+    vis_k_trk: fmt(EL4.ds.fps_nvdcf / EL4.ds.fps, 2), vis_l4_trk: cuadrosV(EL4.ds.fps_nvdcf),
+    vis_fps5_inf: cuadrosV(fps5.inf_dem), vis_fps30_veces: int(R.fps30.inf_dem / fps5.inf_dem), vis_lote1_lat: msV(lote1.lat_sin_fila), vis_lote1_espera: msV(lote1.t_espera),
+    vis_h265_tb: tbV(k265.disco_dem), vis_h265_dias: diasV(k265.dias_caben), vis_t4_dec_pct16: int(100 * l4dec.dec_uso),
+    vis_4k_veces_red: fmt(R.cuatro_k.red_dem / R.disco.red_dem, 2), vis_red_100: mbpsV(100),
+  });
+  Object.defineProperty(D, 'filas', { value: filas, enumerable: false });
+  return D;
+}
+
+// las etapas del cuadro (lo pinta igual site/camaras.js): de las cámaras al disco, con lo que pide contra lo que da
+function etapasHtml(r, t) {
+  const fila = (id, uso, txt) => `<li class="caminos__tramo vision__etapa${uso > 1 ? ' is-caido' : uso > 0.8 ? ' is-cuello' : ''}" data-v-etapa="${id}"><span class="caminos__tn">${esc(t.etapas[id])}</span><span class="caminos__tb"><i style="width:${uso === null ? 100 : Math.max(3, Math.min(100, 100 * uso)).toFixed(1)}%"${uso === null ? ' class="is-cruza"' : ''}></i></span><span class="caminos__tv">${txt}</span></li>`;
+  return [
+    fila('red', r.red_uso, `${mbpsV(r.red_dem)} / ${mbpsV(r.red_cap)}`),
+    fila('decodificar', r.dec_uso, `${int(100 * r.dec_uso)} %`),
+    fila('preparar', null, `${fmt(r.reescala, 1)} → 1`),
+    fila('inferir', r.inf_uso, `${int(100 * r.inf_uso)} %`),
+    fila('grabar', r.disco_uso, `${tbV(r.disco_dem)} / ${int(r.disco_cap)} TB`),
+  ].join('');
+}
+function latHtml(r, t, meta) {
+  const tot = Math.max(meta, r.lat_sin_fila) * 1.08;
+  const seg = (k, v) => `<span class="vision__lat-s vision__lat-s--${k}" style="width:${((100 * v) / tot).toFixed(2)}%" title="${esc(t.lat[k])}"></span>`;
+  return `<div class="vision__lat" data-v-lat aria-hidden="true">${seg('dec', r.t_dec)}${seg('espera', r.t_espera)}${seg('inf', r.t_inf)}${seg('trk', r.t_trk)}<i class="vision__lat-meta" style="left:${((100 * meta) / tot).toFixed(2)}%"></i></div>
+  <p class="pod__leyenda vision__leyenda">${['dec', 'espera', 'inf', 'trk'].map((k) => `<i class="pod__i vision__lat-s--${k}"></i>${esc(t.lat[k])}`).join(' ')} <i class="pod__i vision__i--meta"></i>${esc(t.lat.meta)}</p>`;
+}
+function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
+  const I = D.inicial, O = CA.OPCIONES;
+  const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-v-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const campo = (l, ayuda, cuerpo, extra = '') => `<fieldset class="campo"${extra}><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
+  const izq = `<section class="mando correr visita pod caminos vision" data-correr aria-labelledby="vc-t">
+  <h2 id="vc-t" class="correr__t">${esc(t.titulo)}</h2>
+  <p class="vision__precarga" data-v-precarga hidden></p>
+  ${campo(t.l_escenario, t.ayuda_escenario, `<div class="lista__b correr__jetsons">${btns('escenario', ESCENARIOS_V, (k) => esc(t.escenarios[k].corto), 'inicial')}</div>`)}
+  ${campo(t.l_equipo, t.ayuda_equipo, `<div class="lista__b">${btns('equipo', D.orden, (id) => esc(t.equipos[id]), I.equipo)}</div>`)}
+  ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', [1, 2, 3, 4].filter((n) => n <= D.max_gpus), (n) => String(n), I.gpus)}</div>`, ` data-v-solo-gpus${D.equipos[I.equipo].tipo === 'gpu' ? '' : ' hidden'}`)}
+  <div class="campo campo--conv"><span class="campo__l" id="vcam-l">${esc(t.l_camaras)}</span>
+    <div class="paso-n"><button type="button" class="paso-n__b" data-v-mas="-1" aria-label="${esc(t.menos)}" disabled>−</button><output data-v-out="camaras" aria-labelledby="vcam-l">${int(I.camaras)}</output><button type="button" class="paso-n__b" data-v-mas="1" aria-label="${esc(t.mas)}" disabled>+</button></div>
+    <input type="range" data-v-camaras aria-labelledby="vcam-l" min="1" max="${D.camaras_max}" step="1" value="${I.camaras}" disabled>
+    <small>${inline(t.ayuda_camaras)}</small></div>
+  ${campo(t.l_fps, t.ayuda_fps, `<div class="seg">${btns('fps', O.fps, (v) => String(v), I.fps)}</div>`)}
+  ${campo(t.l_resolucion, t.ayuda_resolucion, `<div class="seg">${btns('resolucion', O.resolucion, (v) => esc(t.resoluciones[v]), I.resolucion)}</div>`)}
+  ${campo(t.l_lote, t.ayuda_lote, `<div class="seg">${btns('lote', O.lote, (v) => esc(t.lotes[v]), I.lote)}</div>`)}
+  <details class="vision__mas"><summary>${esc(t.mas_camara)}</summary>
+  ${campo(t.l_codec, t.ayuda_codec, `<div class="seg">${btns('codec', O.codec, (v) => esc(t.codecs[v]), I.codec)}</div>`)}
+  ${campo(t.l_fps_cam, t.ayuda_fps_cam, `<div class="seg">${btns('fps_cam', O.fps_cam, (v) => String(v), I.fps_cam)}</div>`)}
+  ${campo(t.l_modelo, t.ayuda_modelo, `<div class="seg">${btns('modelo', O.modelo, (v) => `YOLO26${v}`, I.modelo)}</div>`)}
+  ${campo(t.l_tracker, t.ayuda_tracker, `<div class="seg">${btns('tracker', O.tracker, (v) => esc(t.trackers[v]), I.tracker)}</div>`)}
+  </details>
+  <details class="vision__mas"><summary>${esc(t.mas_red)}</summary>
+  ${campo(t.l_red, t.ayuda_red, `<div class="seg">${btns('red', O.red, (v) => esc(t.redes[v]), I.red)}</div>`)}
+  ${campo(t.l_dias, t.ayuda_dias, `<div class="seg">${btns('dias', O.dias, (v) => String(v), I.dias)}</div>`)}
+  ${campo(t.l_disco, t.ayuda_disco, `<div class="seg">${btns('disco_tb', O.disco_tb, (v) => `${v} TB`, I.disco_tb)}</div>`)}
+  </details>
+  <p class="sinjs">${esc(t.sin_js)}</p>
+</section>`;
+  const r0 = CA.flujo(D, I);
+  const lectura = (k, v, cl, n) => `<div class="lectura lectura--${cl}" data-v-lect="${k}"><span class="lectura__l">${esc(t.l[k])}</span><b class="lectura__v" data-valor>${v}</b><span class="lectura__m" data-nota>${n}</span></div>`;
+  const der = `<section class="lecturas correr__lect" aria-labelledby="vcl-t">
+  <h2 id="vcl-t" class="lista__h">${esc(t.lecturas)}</h2>
+  <p class="correr__cabe is-bien" data-v-frase aria-live="polite">${inline(t.frase_inicial)}</p>
+  <div class="lecturas__grid">
+  ${lectura('decodificar', `${int(100 * r0.dec_uso)} %`, 'ambar', `${cuadrosV(r0.dec_dem)} / ${cuadrosV(r0.dec_cap)}`)}
+  ${lectura('inferir', `${int(100 * r0.inf_uso)} %`, 'verde', `${cuadrosV(r0.inf_dem)} / ${cuadrosV(r0.inf_cap)}`)}
+  ${lectura('latencia', msV(r0.lat), 'verde', `${esc(t.meta)} ${msV(I.latencia_ms)}`)}
+  ${lectura('disco', diasV(r0.dias_caben), 'verde', `${esc(t.pides)} ${diasV(I.dias)}`)}
+  </div>
+  <p class="lista__g caminos__h">${esc(t.lat_titulo)}</p>
+  ${latHtml(r0, t, I.latencia_ms)}
+  <p class="lista__g caminos__h">${esc(t.etapas_titulo)}</p>
+  <ol class="caminos__tramos" data-v-etapas>${etapasHtml(r0, t)}</ol>
+</section>`;
+  const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="vcp-t">
+  <div class="pantalla__barra"><span class="pantalla__luces" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="vcp-t">${esc(t.pantalla.titulo)}</h2><span class="pantalla__estado" data-v-estado></span></div>
+  <div class="pantalla__cuerpo"><p class="pantalla__resp" data-v-pantalla aria-live="polite">${inline(t.pantalla.sin_js)}</p><p class="visita__nota pod__nota" data-v-nota></p></div>
+</section>`;
+  // la tabla (se lee sin JavaScript): el inicial y las seis fallas, con lo que pide cada etapa y lo que falla
+  const T2 = t.tabla;
+  const celda = (dem, cap, f) => `<td class="num${dem > cap ? ' no-cumple' : ''}">${f(dem)}<br><small>${f(cap)}</small></td>`;
+  const filaT = ({ k, e, r }) => `<tr><td><b>${esc(t.escenarios[k].corto)}</b><br><small>${esc(t.equipos[e.equipo])}${D.equipos[e.equipo].tipo === 'gpu' ? ` × ${e.gpus}` : ''} · ${int(e.camaras)} ${esc(T2.camaras)}</small></td>${celda(r.dec_dem, r.dec_cap, (x) => int(x))}${celda(r.inf_dem, r.inf_cap, (x) => int(x))}<td class="num${r.lat_sin_fila > e.latencia_ms ? ' no-cumple' : ''}">${msV(r.lat_sin_fila)}</td>${celda(r.red_dem, e.red, (x) => fmt(x, 0))}${celda(r.disco_dem, e.disco_tb, (x) => fmt(x, 1))}<td>${r.fallas.length ? r.fallas.map((f) => esc(T2.falla[f])).join(', ') : esc(T2.ok)}</td></tr>`;
+  const tabla = `<section class="seccion" id="los-escenarios" aria-labelledby="vcq-t">
+  <h2 id="vcq-t">${esc(T2.titulo)}</h2>
+  <p>${inline(T2.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--caminos tabla--vision"><thead><tr><th>${esc(T2.escenario)}</th><th class="num">${esc(T2.dec)}</th><th class="num">${esc(T2.inf)}</th><th class="num">${esc(T2.lat)}</th><th class="num">${esc(T2.red)}</th><th class="num">${esc(T2.disco)}</th><th>${esc(T2.que)}</th></tr></thead><tbody>${D.filas.map(filaT).join('')}</tbody></table></div>
+  <p class="nota">${inline(T2.nota)}</p>
+  <h3>${esc(T2.fallas_titulo)}</h3>
+  <ul class="pasos-lista">${ESCENARIOS_V.filter((k) => k !== 'inicial').map((k) => `<li><b>${esc(t.escenarios[k].corto)}.</b> ${inline(t.escenarios[k].que)}</li>`).join('')}</ul>
+  ${enlaces(fuenteDe(T2.hechos || []))}
+</section>`;
+  const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}${enlaces(fuenteDe(t.cero.hechos || []))}</details>`;
+  const R = t.retos;
+  const retos = `<details class="tarjeta retos" id="retos">
+  <summary><span class="retos__t">${esc(R.titulo)} <span class="chip">${esc(R.opcional)}</span></span><span class="metas__n" data-v-metas-n>${esc(R.contador.replace('{n}', '0').replace('{total}', String(Object.keys(R.metas).length)))}</span></summary>
+  <p class="retos__bajada">${inline(R.bajada)}</p>
+  <section class="reto apuesta" aria-labelledby="vca-t"><h3 id="vca-t">${esc(R.apuesta.titulo)}</h3><p>${inline(R.apuesta.pregunta)}</p><div class="seg">${R.apuesta.opciones.map((o, i) => `<button type="button" data-v-apuesta-o="${i}" aria-pressed="false" disabled>${esc(o)}</button>`).join('')}</div><p class="apuesta__resp" data-v-apuesta-r hidden>${inline(R.apuesta.explica)}</p></section>
+  <section class="reto metas" aria-labelledby="vcm-t"><h3 id="vcm-t">${esc(R.metas_titulo)}</h3>
+    <ol class="metas__lista">${Object.entries(R.metas).map(([k, m]) => `<li data-v-meta="${k}"><span class="meta__ico" aria-hidden="true"></span><span><b>${inline(m.titulo)}</b><br>${inline(m.como)}</span></li>`).join('')}</ol></section>
+  <section class="reto transferencia"><h3>${esc(R.pregunta.titulo)}</h3><p>${inline(R.pregunta.texto)}</p><details class="transferencia__resp"><summary>${esc(R.pregunta.ver)}</summary>${R.pregunta.respuesta.map((p) => `<p>${inline(p)}</p>`).join('')}</details></section>
+</details>`;
+  return { izq, der, abajo, tabla, cero, retos };
+}
+
 // ================================================================ un equipo en 3D a detalle (la torre de dos GPUs)
 // La página se lee completa sin JavaScript: la lista de piezas, cada cable con sus hilos y de dónde a dónde va, el
 // presupuesto de energía y las fuentes. equipo.js prende la escena 3D (torre.js) y elegir piezas o cables.
@@ -1613,7 +1759,7 @@ function paginaEquipo(sim) {
   // (un caso: también los hechos comunes de content/casos.json y los de su ficha, como {f_<id>})
   const ficha = sim.servir ? (sim.ficha ? fichasCasos[sim.ficha] : despacho) : null;
   // (y los que toma de otros equipos o simuladores sin copiarlos: hechos_de; «La escala», también los de «El cuarto»)
-  const otros = [...hechosDe(sim, equipos, simuladores, { casos: casos.hechos }), ...(sim.extra_de ? simuladores.find((x) => x.id === sim.extra_de).hechos || [] : [])];
+  const otros = [...hechosDe(sim, equipos, simuladores, { casos: casos.hechos, vision: VISION_J.hechos }), ...(sim.extra_de ? simuladores.find((x) => x.id === sim.extra_de).hechos || [] : [])];
   const todos = [...eq.hechos, ...otros, ...(sim.servir ? casos.hechos : []), ...(sim.hechos || []), ...(ficha ? Object.values(ficha).map((h) => ({ ...h, id: `f_${h.id}`, fuente: h.fuente || null })) : [])];
   const H = Object.fromEntries(todos.map((h) => [h.id, h]));
   // (en inglés, valor_en y unidad_en cuando el hecho tiene palabras: los mismos números; tools/idiomas.mjs lo revisa)
@@ -1652,7 +1798,7 @@ function paginaEquipo(sim) {
     return n;
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
-  const CR = sim.caminos ? caminosDe(sim, H, V) : sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  const CR = sim.vision ? visionDe(sim, H, V) : sim.caminos ? caminosDe(sim, H, V) : sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
   // la fila de racks: el encendido de «Ármala» cuenta con los números del pod (motor/fila.mjs)
   if (A && sim.pod) Object.assign(num, CR.armado);
   // las tres preguntas (el despacho y los casos): lo que pide el chasis sin las GPUs, del presupuesto de energía del rack
@@ -1731,7 +1877,7 @@ ${tc.ojo ? `<p class="ficha__ojo"><b>${esc(F.ojo)}</b> ${inline(tc.ojo)}</p>` : 
   const tablaE = `<table class="tabla tabla--energia"><thead><tr><th>${esc(E.pieza)}</th><th class="num">${esc(E.watts)}</th></tr></thead><tbody>${filasE.map((e) => `<tr><td>${inline(E.filas[e.id])}${e.nota ? ` <small>${inline(E.notas[e.nota])}</small>` : ''}</td><td class="num">${int(e.w)} W</td></tr>`).join('')}<tr class="tabla__total"><td>${esc(E.suma)}</td><td class="num">${int(sumaW)} W</td></tr>${eq.fuente_w ? `<tr><td>${nombreP(eq.fuente_pieza || 'fuente')}</td><td class="num">${esc(V[eq.fuente_w])}</td></tr>` : ''}</tbody></table>`;
 
   // ---------------- la escena a pantalla completa, con los paneles flotando encima (como «Hazle una pregunta»)
-  const HC = CR ? (sim.caminos ? htmlCaminos(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.pod ? htmlPod(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
+  const HC = CR ? (sim.vision ? htmlVision(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.caminos ? htmlCaminos(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.pod ? htmlPod(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.taller ? htmlTaller(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.escala ? htmlEscala(CR, t.correr, inline, H, fuenteDe, enlaces, V) : sim.cuarto ? htmlCuarto(CR, t.correr, inline, fuenteDe, enlaces, V, sim) : sim.servir ? htmlServir(CR, t.correr, inline, fuenteDe, enlaces, V, CU3) : eq.caja ? htmlCaja(CR, t.correr, inline, H, fuenteDe, enlaces, V) : eq.enchufar ? htmlEnchufar(CR, t.correr, inline, H, fuenteDe, enlaces, V) : htmlCorrer(CR, t.correr, inline, H, fuenteDe, enlaces)) : null;
   const Hd = t.hud;
   const plegar = (lado) => `<button type="button" class="hud__plegar" data-plegar="${lado}" aria-expanded="true" disabled><span class="hud__flecha" aria-hidden="true"></span><span class="hud__plegar-t">${esc(Hd[lado])}</span></button>`;
   const ctl = t.controles;
@@ -1813,7 +1959,8 @@ ${globos(usados)}`;
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
   const tokensDe = (txt) => txt.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
-  const correr = !CR ? null : sim.caminos ? { ...CR, id: sim.id, modulo: 'caminos', textos: vivos(t.correr.vivo), nombres: { tramos: t.correr.tramos, cruza: t.correr.cruza, l_extra: t.correr.l_extra }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+  const correr = !CR ? null : sim.vision ? { ...CR, id: sim.id, modulo: 'camaras', textos: { ...vivos(t.correr.vivo), meta: t.correr.meta, pides: t.correr.pides }, nombres: { equipos: t.correr.equipos, escenarios: Object.fromEntries(Object.entries(t.correr.escenarios).map(([k, x]) => [k, x.corto])), etapas: t.correr.etapas }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+    : sim.caminos ? { ...CR, id: sim.id, modulo: 'caminos', textos: vivos(t.correr.vivo), nombres: { tramos: t.correr.tramos, cruza: t.correr.cruza, l_extra: t.correr.l_extra }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.pod ? { ...CR, id: sim.id, modulo: 'pod', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.taller ? { ...CR, id: sim.id, modulo: 'taller', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
     : sim.escala ? { ...CR, id: sim.id, modulo: 'visita', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: t.correr.retos.apuesta ? { respuesta: t.correr.retos.apuesta.respuesta } : null }
@@ -2038,7 +2185,7 @@ for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta 
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -2066,11 +2213,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) hash.update(leer('site', f));
