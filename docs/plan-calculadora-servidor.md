@@ -226,7 +226,7 @@ Hecho el 2026-12-08, sin página (eso es la fase 2) y sin publicar.
 
 ## Fase 2: lo que quedó
 
-Hecho el 2026-12-08: la página `/calculadora/` (y `/en/calculadora/`, «What Server Do I Need?»), con la memoria imprimible. Publicada con la fase.
+Hecho el 2026-12-08: la página `/calculadora/` (y `/en/calculadora/`, «What Server Do I Need?»), con la memoria imprimible. Publicada el mismo día (main 7f58b1c, BUILD `d6fa7c5e4b8f` verificado en vivo en `/sw.js`, `/calculadora/` y `/en/calculadora/`, con el Worker calculando).
 
 **Qué hay**
 
