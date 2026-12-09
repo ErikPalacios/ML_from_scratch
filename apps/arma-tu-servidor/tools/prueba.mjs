@@ -1496,5 +1496,119 @@ console.log('«Corre tu modelo», fase 3: la página (la ficha en el enlace, a m
   ok(/id="tm-ficha"/.test(pag) && /class="res__t"/.test(pag) && /data-camino-panel="config"/.test(pag) && /data-camino-panel="mano"/.test(pag), 'sin JavaScript, la página ya trae el resultado del modelo típico, con su ficha, y los tres caminos');
 }
 
+console.log('«Corre tu modelo», fase 4: la guía con tu modelo, la precarga a los simuladores y «El DGX B300: qué cambia»');
+{
+  const GM = await import('../motor/guia.mjs'), PR = await import('../motor/precarga.mjs'), TF = await import('../motor/tu-ficha.mjs');
+  const { urlPrecarga } = await import('../site/calculadora-vista.js');
+  const { vistaGuia } = await import('../site/guia-vista.js');
+  const { vistaModelo } = await import('../site/modelo-vista.js');
+  const { urlVolver } = await import('../site/precarga.js');
+  const T = JSON.parse(readFileSync(new URL('../dist/calculadora/tablas.json', import.meta.url), 'utf8'));
+  const TM = T.tu_modelo;
+  const pagDe = (ruta) => readFileSync(new URL(`../dist${ruta}index.html`, import.meta.url), 'utf8');
+  const txDe = (ruta) => JSON.parse(pagDe(ruta).match(/id="calc-datos">([\s\S]*?)<\/script>/)[1]).tx;
+  const TXG = { es: txDe('/calculadora/guia/'), en: txDe('/en/calculadora/guia/') };
+  const de = (q) => { const c = GM.deConsulta(T, q); const x = DM.dimensionar(T, c.r); return { ...c, x, g: GM.guia(T, x) }; };
+  const pr = (g, id) => g.pruebas.find((p) => p.id === id);
+  const docs = (g) => g.indice.docs.map((d) => d.id);
+  // 1. la consulta del modelo: cada respuesta con su tipo; lo que no existe se ignora; la ficha rota se dice; el nombre se limpia
+  const c1 = GM.deConsulta(T, '?tarea=modelo&modelo=ergo&formato=bf16&kv_bits=8&personas=300&prefix_caching=0&inventada=1&lugar=luna&contexto=-3');
+  ok(c1.modelo && c1.r.tarea === 'modelo' && c1.r.modelo === 'ergo' && c1.r.formato === 'bf16' && c1.r.kv_bits === 8 && c1.r.personas === 300 && c1.r.prefix_caching === false
+    && !('inventada' in c1.r) && !('lugar' in c1.r) && !('contexto' in c1.r) && !c1.ficha_mala,
+    'la consulta del modelo: ergo, bf16, el KV en 8 bits (un número), 300 personas y el prefix caching apagado; la pregunta inventada, el lugar que no existe y el contexto negativo se ignoran');
+  const buena = TF.aUrl(TF.compacta(TM.modelos.find((m) => m.id === 'llama70').ficha));
+  const c2 = GM.deConsulta(T, `?tarea=modelo&ficha=${encodeURIComponent(buena)}&nombre=${encodeURIComponent('<script>x</script>\u0000Mío')}&api_e=1&api_s=4&modelo=ergo`);
+  const c3 = GM.deConsulta(T, '?tarea=modelo&ficha=zzz&modelo=qwen32');
+  ok(c2.r.ficha && !('modelo' in c2.r) && c2.r.nombre === '<script>x</script> Mío' && c2.r.api.entrada === 1 && c2.tuyas.includes('modelo') && c3.ficha_mala && c3.r.modelo === 'qwen32' && !c3.r.ficha,
+    'tu ficha por la URL gana al modelo del catálogo, con tu nombre sin caracteres de control (la vista lo escapa) y el precio de tu API; la ficha rota se ignora y se dice');
+  // 2. Ergo en un DGX B200: las partes, el índice y cada prueba con los números de la calculadora
+  const e1 = de('?tarea=modelo&modelo=ergo'), m1 = e1.x.mejor, gb1 = e1.x.modelo.pesos.gb, u2 = GM.cargaS(T, gb1, 'u2'), red = GM.cargaS(T, gb1, 'red');
+  const f1 = e1.g.partes.filas.find((p) => p.id === 'gpu_implicita');
+  ok(e1.x.elegido === 'escala' && f1 && f1.n === m1.gpus && f1.usd > 0 && e1.g.partes.filas.some((p) => p.id === 'integrador'),
+    `las partes de Ergo: ${f1 && f1.n} B200 a US$${f1 && f1.usd} implícitos cada una (el techo del servidor armado) y el servidor del integrador como otra cotización`);
+  ok(pr(e1.g, 'm_arranque') && cerca(pr(e1.g, 'm_arranque').esperado.valor, gb1 / T.guia.carga.u2_gbs, 1e-9) && cerca(red.s, gb1 / T.guia.carga.red_gbs, 1e-9) && T.guia.carga.u2_gbs > T.guia.carga.red_gbs && u2.s < red.s,
+    `arrancar Ergo (${f(gb1, 1)} GB): ${f(u2.s, 1)} s desde los U.2 en RAID 0 (${f(T.guia.carga.u2_gbs, 1)} GB/s, el tramo más angosto de «El DGX por dentro») y ${f(red.s, 1)} s desde el almacenamiento en red (${f(T.guia.carga.red_gbs, 0)} GB/s)`);
+  ok(pr(e1.g, 'm_caben').esperado.valor === m1.caben && pr(e1.g, 'm_tok_s_banda').esperado.valor === m1.banda.esperado && pr(e1.g, 'm_tok_s_banda').vars.piso === m1.banda.piso
+    && pr(e1.g, 'm_ttft').esperado.valor === m1.ttft_p95 && pr(e1.g, 'm_ttft').vars.pl === e1.x.primera_lectura.s && !pr(e1.g, 'm_cable') && pr(e1.g, 'circuito_a_dgx') && pr(e1.g, 'm_tumbar').esperado.valor === pr(e1.g, 'm_arranque').esperado.valor,
+    `las pruebas de Ergo usan los números de la calculadora: caben ${m1.caben} conversaciones, ${f(m1.banda.esperado, 1)} tokens/s (banda ${f(m1.banda.piso, 1)}–${f(m1.banda.techo, 1)}), TTFT p95 ${f(m1.ttft_p95, 3)} s; tumbar una GPU cuesta volver a cargar`);
+  ok(['vllm_paralelo', 'dgx_b200', 'vllm_bench'].every((d) => docs(e1.g).includes(d)) && !docs(e1.g).includes('nccl_tests') && e1.g.indice.docs.some((d) => d.receta) && e1.g.indice.armado.some((a) => a.sim === 'la-escala') && !e1.g.indice.armado.some((a) => a.id === 'b300_card'),
+    `el índice de Ergo: ${docs(e1.g).join(', ')}`);
+  // 3. Ergo en BF16: dos servidores, el cable, la red y la fila de racks
+  const e2 = de('?tarea=modelo&modelo=ergo&formato=bf16'), m2 = e2.x.mejor;
+  ok(e2.x.elegido === 'racks' && m2.servidores === 2 && pr(e2.g, 'm_arranque').vars.parte === e2.x.modelo.pesos.gb / 2 && cerca(pr(e2.g, 'm_cable').esperado.valor, (m2.cable.t0 + m2.cable.tb) * 1000, 1e-12)
+    && e2.g.partes.filas.some((p) => p.id === 'red_ib') && ['nccl_tests', 'sglang_varios'].every((d) => docs(e2.g).includes(d)) && e2.g.indice.armado.some((a) => a.sim === 'fila-de-racks'),
+    `Ergo en BF16: cada uno de los 2 servidores carga su mitad (${f(pr(e2.g, 'm_arranque').vars.parte, 0)} GB), el cable cuesta ${f(pr(e2.g, 'm_cable').esperado.valor, 4)} ms por token, la red InfiniBand en las partes y nccl-tests en el índice`);
+  // 4. Kimi K3 en un DGX B300: sin precio público, con su ficha; la luz de su guía; la tarjeta del B300 en el índice
+  const e3 = de('?tarea=modelo&modelo=kimi_k3'), s3 = e3.g.partes.filas.find((p) => p.id === 'servidor');
+  ok(e3.x.mejor.equipo === 'dgx_b300' && s3 && s3.sin_publico && s3.usd === null && s3.hecho && /dgxb300/.test(s3.hecho.url) && pr(e3.g, 'm_arranque_b300') && pr(e3.g, 'm_luz_b300').vars.kw === 14.5
+    && docs(e3.g).includes('dgx_b300') && e3.g.indice.armado.some((a) => a.id === 'b300_card' && a.ancla === 'b300'),
+    'Kimi K3: el DGX B300 sin precio público (con el enlace a su ficha), su carga con los caminos del B200 (dicho), 14.5 kW de su guía y la tarjeta «El DGX B300: qué cambia» en el índice');
+  // 5. los escalones chicos: la carga sin cuenta (se mide), las copias, la luz de siempre
+  const e4 = de('?tarea=modelo&modelo=qwen32&conocer=personas&personas=300'), e5 = de('?tarea=modelo&modelo=gptoss120&conocer=personas&personas=30');
+  ok(e4.x.elegido === '4u' && pr(e4.g, 'm_arranque_sin') && !pr(e4.g, 'm_arranque_sin').esperado && pr(e4.g, 'm_tumbar_copias').vars.quedan === e4.x.mejor.copias - 1 && pr(e4.g, 'circuito_a') && pr(e4.g, 'ups')
+    && pr(e4.g, 'm_ttft').vars.pl === null && e5.x.elegido === 'workstation' && pr(e5.g, 'luz_torre') && pr(e5.g, 'm_tok_s').esperado.valor === e5.x.mejor.metricas.velocidad.valor,
+    `los chicos: el 4U con ${e4.x.mejor.copias} copias (al tumbar una GPU contestan las demás), su circuito y su UPS; la workstation con la luz de la torre; la carga y la primera lectura, sin cuenta: se miden`);
+  // 6. la vista de la guía en los dos idiomas, en cada caso: sin huecos, con «sin precio público» y el nombre escapado
+  const fallos = [];
+  const consultas = ['?tarea=modelo&modelo=ergo', '?tarea=modelo&modelo=ergo&formato=bf16', '?tarea=modelo&modelo=kimi_k3', '?tarea=modelo&modelo=qwen32&conocer=personas&personas=300', '?tarea=modelo&modelo=gptoss120&conocer=personas&personas=30',
+    '?tarea=modelo&modelo=llama8&lugar=borde&personas=3&entrada=800&salida=200&formato=int4', `?tarea=modelo&ficha=${encodeURIComponent(buena)}&nombre=${encodeURIComponent('<img src=x onerror=alert(1)>')}`, '?tarea=modelo&modelo=kimi_k3&prefix_caching=0&salir=si'];
+  for (const q of consultas) for (const [L, tx] of Object.entries(TXG)) {
+    const z = de(q);
+    const { html } = vistaGuia(z.x, z.g, T, tx, { pre: L === 'en' ? '/en' : '', build: 'b', enlace: 'https://x/', volver: '/calculadora/', hoy: '2026-12-09' });
+    const txt = html.replace(/<code>[^]*?<\/code>/g, '').replace(/<[^>]+>/g, ' ');
+    if (/\{[a-z0-9_]+\}|undefined|NaN|null|\[object/.test(txt)) fallos.push(`${q} ${L}: ${txt.match(/\{[a-z0-9_]+\}|undefined|NaN|null|\[object/)[0]}`);
+    if (html.includes('<img src=x')) fallos.push(`${q} ${L}: el nombre no se escapó`);
+    if (/kimi_k3/.test(q) && !html.includes(tx.guia.sin_precio_publico)) fallos.push(`${q} ${L}: sin «sin precio público»`);
+    for (const p of z.g.pruebas) if (!tx.guia.t[p.id]) fallos.push(`${q} ${L}: sin texto para ${p.id}`);
+  }
+  ok(!fallos.length, `la guía de ${consultas.length} casos del modelo en español y en inglés: sin marcadores, undefined ni null; el nombre escapado${fallos.length ? `: ${fallos.slice(0, 4).join('; ')}` : ''}`);
+  // 7. la precarga desde «Corre tu modelo»: el simulador del escalón recibe tu modelo (o el más cercano, con tu nombre),
+  // el formato redondeado se dice, y la vuelta es a /calculadora/tu-modelo/
+  const datosDe = (id) => JSON.parse(pagDe(`/simuladores/${id}/`).match(/id="datos-equipo">([\s\S]*?)<\/script>/)[1]).correr;
+  const txc = JSON.parse(readFileSync(new URL('../content/textos/es.json', import.meta.url), 'utf8')).calculadora;
+  const viaje = (id, r) => { const x = DM.dimensionar(T, { tarea: 'modelo', conocer: 'personas', ...r }); const u = urlPrecarga(id, x, T, txc, 'tarea=modelo&modelo=x'); return { x, u, q: u ? new URL(u, 'https://x.invalid').searchParams : null }; };
+  const vj = viaje('jetson', { modelo: 'llama8', lugar: 'borde', personas: 3, entrada: 800, salida: 200 });
+  const J = vj.q && PR.precargaJetson(datosDe('jetson'), vj.q);
+  ok(vj.x.elegido === 'jetson' && J && J.aplica && J.est.modelo === 'l8b' && J.est.formato === 'int4' && J.items.some((i) => i.k === 'formato_p' && i.de === '16 bits') && !vj.q.has('de_formato') && vj.q.get('desde') === 'tu-modelo',
+    `la Jetson: Llama 3.1 8B en BF16 llega como l8b en int4, el formato con el que la calculadora midió ese equipo, y la caja lo dice (${vj.u})`);
+  const vc = viaje('tu-compu', { modelo: 'llama8', tu_compu: 'rtx-4090', personas: 2, caida: 'no', entrada: 1000, formato: 'int4' });
+  const C = vc.q && PR.precargaCaja(datosDe('tu-compu'), vc.q);
+  ok(vc.x.elegido === 'compu' && C && C.aplica && C.est.equipo === 'rtx-4090' && C.est.modelo === 'l8b' && C.items.some((i) => i.k === 'modelo') && !vc.q.has('de_modelo'),
+    'tu compu: Llama 3.1 8B en int4 llega tal cual (es de los 7 medidos), sin nada redondeado');
+  const vt = viaje('jetson', { modelo: 'gptoss20', lugar: 'borde', personas: 1, entrada: 500, salida: 200, ttft_meta: 5, vel_meta: 15 });
+  const Jt = vt.q && PR.precargaJetson(datosDe('jetson'), vt.q), Dj = datosDe('jetson');
+  ok(vt.x.elegido === 'jetson' && Jt && Jt.aplica && vt.q.get('de_modelo') === 'gpt-oss-20b' && Jt.items.some((i) => i.k === 'modelo_r' && i.de === 'gpt-oss-20b') && Dj.modelos[Jt.est.modelo] && Dj.modelos[Jt.est.modelo].jetson !== false,
+    `un modelo fuera de los 7 (gpt-oss-20b, ${f(vt.x.modelo.P / 1e9, 1)} mil millones de parámetros) abre la Jetson con el más cercano por parámetros (${Jt && Jt.est.modelo}) y lo dice`);
+  const vu = viaje('memoria-unificada', { modelo: 'qwen32', personas: 2, caida: 'no', entrada: 1000, formato: 'int4' });
+  const U = vu.q && PR.precargaCaja(datosDe('memoria-unificada'), vu.q);
+  ok(vu.x.elegido === 'unificada' && U && U.aplica && U.est.modelo === 'q32b', `la memoria unificada: Qwen3 32B en int4 llega como q32b (${vu.u})`);
+  const vw = viaje('workstation', { modelo: 'gptoss120', personas: 30 });
+  const W = vw.q && PR.precargaTaller(datosDe('workstation'), vw.q);
+  ok(vw.x.elegido === 'workstation' && W && W.aplica && W.est.modelo === 'llama70' && W.items.some((i) => i.k === 'modelo_r' && i.de === 'gpt-oss-120b') && W.est.tarjeta === vw.x.mejor.gpu,
+    `la workstation: gpt-oss-120b corre como Llama 3.3 70B (el más cercano que sirve el taller), dicho, en la ${vw.x.mejor.gpu}`);
+  const vd = viaje('servidor-despacho', { modelo: 'qwen32', conocer: 'personas', personas: 300 });
+  const S = vd.q && PR.precargaServir(datosDe('servidor-despacho'), vd.q);
+  ok(vd.x.elegido === '4u' && S && S.aplica && !vd.q.has('de_modelo') && vd.q.get('personas') === '300', `el despacho: Qwen3 32B para 300 personas abre con su opción (${S && S.est.opcion}) y la demanda de la calculadora`);
+  const ve = DM.dimensionar(T, { tarea: 'modelo', modelo: 'ergo' });
+  ok(['jetson', 'tu-compu', 'memoria-unificada', 'workstation', 'servidor-despacho'].every((id) => urlPrecarga(id, ve, T, txc) === null), 'un gigante no precarga ningún simulador de caja (el DGX no tiene motor continuo: solo el enlace)');
+  const P0 = { calc: '/calculadora/' };
+  ok(urlVolver(P0, vj.q) === '/calculadora/tu-modelo/?tarea=modelo&modelo=x' && urlVolver(P0, new URLSearchParams('calc=tarea%3Drag')) === '/calculadora/?tarea=rag',
+    'la vuelta: desde «Corre tu modelo» regresa a /calculadora/tu-modelo/ con tus respuestas; desde la calculadora de tareas, a /calculadora/');
+  // 8. «El DGX B300: qué cambia»: en «El DGX por dentro», cada fila con su fuente, en los dos idiomas; y el enlace desde
+  // el resultado de un B300 (y el botón de la guía con tarea=modelo)
+  const D300 = json('content', 'simuladores', 'dgx-por-dentro.json').b300;
+  for (const ruta of ['/simuladores/dgx-por-dentro/', '/en/simuladores/dgx-por-dentro/']) {
+    const sec = (pagDe(ruta).match(/<section class="seccion" id="b300"[^]*?<\/section>/) || [''])[0];
+    const filas = [...sec.matchAll(/<tr><th scope="row">[^]*?<\/tr>/g)].map((m) => m[0]);
+    ok(filas.length === D300.filas.length && filas.every((r) => (r.match(/class="b300__f" href="https:/g) || []).length === 2) && /<td>288 <a/.test(sec) && /<td>2,304 <a/.test(sec) && /<td>8,000 <a/.test(sec),
+      `${ruta}#b300: ${filas.length} filas B200 contra B300, cada celda con su fuente (288 contra 180 GB por GPU; el mismo ancho de banda de memoria)`);
+  }
+  const TXM = JSON.parse(pagDe('/calculadora/tu-modelo/').match(/id="calc-datos">([\s\S]*?)<\/script>/)[1]).tx;
+  const hk = vistaModelo(DM.dimensionar(T, { tarea: 'modelo', modelo: 'kimi_k3' }), T, TXM, { pre: '', build: 'b', enlace: 'https://x/?tarea=modelo&modelo=kimi_k3', hoy: '2026-12-09', puerta: '/calculadora/' }).html;
+  const he = vistaModelo(ve, T, TXM, { pre: '', build: 'b', enlace: 'https://x/?modelo=ergo', hoy: '2026-12-09', puerta: '/calculadora/' }).html;
+  ok(hk.includes('/simuladores/dgx-por-dentro/#b300') && !he.includes('#b300') && /href="[^"]*\/calculadora\/guia\/\?tarea=modelo&amp;modelo=kimi_k3"|href="[^"]*\/calculadora\/guia\/\?tarea=modelo&modelo=kimi_k3"/.test(hk),
+    'el resultado de Kimi K3 (un B300) enlaza la tarjeta del B300 y la guía con tu modelo; el de Ergo (un B200), solo la guía');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

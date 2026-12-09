@@ -30,10 +30,13 @@ async function recibir({ x, error }) {
   await tablas;
   const hoy = hoyLocal();
   const q = location.search;
-  const v = vistaGuia(x, guia(T, x), T, tx, { pre: D.pre, build: D.build, enlace: location.href, volver: `${D.pre}/calculadora/${q}`, hoy, tuyas: consulta.tuyas });
+  // la vuelta: a la calculadora de tareas o, con «tarea=modelo», a «Corre tu modelo» con su consulta (sin «tarea»)
+  let volver = `${D.pre}/calculadora/${q}`;
+  if (consulta.modelo) { const p = new URLSearchParams(q); p.delete('tarea'); const s = p.toString(); volver = `${D.pre}/calculadora/tu-modelo/${s ? `?${s}` : ''}`; }
+  const v = vistaGuia(x, guia(T, x), T, tx, { pre: D.pre, build: D.build, enlace: location.href, volver, volverT: consulta.modelo ? tx.guia.volver_modelo : '', hoy, tuyas: consulta.tuyas });
   res.innerHTML = v.html;
   tituloDoc = v.titulo;
-  estado.textContent = tx.listo;
+  estado.textContent = consulta.ficha_mala ? `${tx.listo} ${tx.guia.ficha_mala}` : tx.listo;
 }
 
 addEventListener('beforeprint', () => { if (tituloDoc) document.title = tituloDoc; });

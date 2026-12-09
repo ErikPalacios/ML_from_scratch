@@ -99,7 +99,7 @@ ${med ? `<tr><th scope="row">${tm.medido}<small>${llenar(tm.medido_d, { b: B.b }
   if (grande) {
     const pre = opts.pre || '';
     const li = (id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${pre}/simuladores/${id}/">${tx.sims[id] || esc(id)} →</a><span class="tm-sim__d">${tm.sims[id]}</span></li>`;
-    sims = `<div class="res__sims tm-sims"><p class="res__sims-t">${tm.sims_t}</p><ul>${['dgx-por-dentro', 'la-escala', 'fila-de-racks'].map(li).join('')}</ul><p class="nota">${tm.sims_honesto}</p></div>`;
+    sims = `<div class="res__sims tm-sims"><p class="res__sims-t">${tm.sims_t}</p><ul>${['dgx-por-dentro', 'la-escala', 'fila-de-racks'].map(li).join('')}${/b300/.test(m.equipo) ? `<li><a class="btn" href="${pre}/simuladores/dgx-por-dentro/#b300">${tm.b300_card} →</a><span class="tm-sim__d">${tm.b300_card_d}</span></li>` : ''}</ul><p class="nota">${tm.sims_honesto}</p></div>`;
   }
 
   // ---------------------------------------------------------------- lo que cuesta: el millón de tokens en el propio
@@ -172,5 +172,5 @@ ${med ? `<tr><th scope="row">${tm.medido}<small>${llenar(tm.medido_d, { b: B.b }
     cuentas[q.id] = { t: llenar(tm.kv_grupo_t, { tipo: { html: ((tm.tipos[base] || {}).t) || esc(t) } }), d: (tm.tipos[base] || {}).d || '', u: 'GB' };
   }
   const tx2 = { ...tx, cuentas };
-  return vista(x, T, tx2, { ...opts, preguntas: opts.preguntas, valor, sinGuia: true, extra: { cab: cab.join(''), tras_res: secs.join('\n'), sims, costo: costoHtml, piloto, antes_memoria: `${fichaHtml}\n${supHtml}` } });
+  return vista(x, T, tx2, { ...opts, preguntas: opts.preguntas, valor, guiaQ: 'tarea=modelo', extra: { cab: cab.join(''), tras_res: secs.join('\n'), sims, costo: costoHtml, piloto, antes_memoria: `${fichaHtml}\n${supHtml}` } });
 }

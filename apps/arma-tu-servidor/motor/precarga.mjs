@@ -25,6 +25,15 @@ const numero = (q, k) => { if (!q.has(k)) return null; const v = Number(q.get(k)
 const nombre = (q, k) => (q.has(k) ? String(q.get(k)).slice(0, 80) : null);
 const fin = (est, dx, items) => ({ est, dx, items, aplica: items.length > 0 });
 
+// el modelo y el formato: si el tuyo no está en el simulador (llega «de_modelo» o «de_formato» con el tuyo), va el más
+// cercano que eligió la calculadora y se dice («tu modelo, X, no está en este simulador: va Y, el más cercano»)
+function itemModelo(q, id) { const de = nombre(q, 'de_modelo'); return de ? { k: 'modelo_r', attr: 'modelo', id, de } : { k: 'modelo', attr: 'modelo', id }; }
+// (de_formato_p: con uno de los 7 modelos medidos, la calculadora usó en ese equipo el formato de su preajuste)
+function itemFormato(q, id) {
+  const de = nombre(q, 'de_formato'), dp = nombre(q, 'de_formato_p');
+  return de ? { k: 'formato_r', attr: 'formato', id, de } : dp ? { k: 'formato_p', attr: 'formato', id, de: dp } : { k: 'formato', attr: 'formato', id };
+}
+
 // el contexto: la conversación (prompt + respuesta) va en el contexto más chico de la lista donde cabe
 function contexto(q, lista, est, items) {
   const n = numero(q, 'contexto');
@@ -38,8 +47,8 @@ function contexto(q, lista, est, items) {
 export function precargaJetson(D, q) {
   const est = {}, items = [];
   if (q.has('jetson') && D.jetsons[q.get('jetson')]) { est.jetson = q.get('jetson'); items.push({ k: 'equipo', attr: 'jetson', id: est.jetson }); }
-  if (q.has('modelo') && D.modelos[q.get('modelo')] && D.modelos[q.get('modelo')].jetson) { est.modelo = q.get('modelo'); items.push({ k: 'modelo', attr: 'modelo', id: est.modelo }); }
-  if (q.has('formato') && D.formatos[q.get('formato')]) { est.formato = q.get('formato'); items.push({ k: 'formato', attr: 'formato', id: est.formato }); }
+  if (q.has('modelo') && D.modelos[q.get('modelo')] && D.modelos[q.get('modelo')].jetson) { est.modelo = q.get('modelo'); items.push(itemModelo(q, est.modelo)); }
+  if (q.has('formato') && D.formatos[q.get('formato')]) { est.formato = q.get('formato'); items.push(itemFormato(q, est.formato)); }
   if (q.has('escritorio') && ['si', 'no'].includes(q.get('escritorio'))) { est.escritorio = q.get('escritorio') === 'si'; items.push({ k: 'escritorio', attr: 'escritorio', id: q.get('escritorio') }); }
   contexto(q, D.contextos, est, items);
   return fin(est, {}, items);
@@ -56,9 +65,9 @@ export function precargaCaja(D, q) {
   if (q.has('modelo') && D.modelos[q.get('modelo')]) {
     est.modelo = q.get('modelo');
     if (!U) est.capas = D.modelos[est.modelo].capas;                // todas las capas a la GPU, como la calculadora
-    items.push({ k: 'modelo', attr: 'modelo', id: est.modelo });
+    items.push(itemModelo(q, est.modelo));
   }
-  if (q.has('formato') && D.formatos[q.get('formato')]) { est.formato = q.get('formato'); items.push({ k: 'formato', attr: 'formato', id: est.formato }); }
+  if (q.has('formato') && D.formatos[q.get('formato')]) { est.formato = q.get('formato'); items.push(itemFormato(q, est.formato)); }
   if (!U && q.has('so') && ['windows', 'linux'].includes(q.get('so'))) { est.so = q.get('so'); est.np = 1; items.push({ k: 'so', attr: 'so', id: est.so }); }
   contexto(q, D.contextos, est, items);
   const p = numero(q, 'prompt');
@@ -81,8 +90,7 @@ export function precargaTaller(D, q) {
   if (q.has('modelo') && D.modelos[q.get('modelo')]) {
     est.modelo = q.get('modelo');
     // la calculadora manda el más cercano de los del taller y, si el tuyo era otro, su nombre
-    const de = nombre(q, 'de_modelo');
-    items.push(de ? { k: 'modelo_r', attr: 'modelo', id: est.modelo, de } : { k: 'modelo', attr: 'modelo', id: est.modelo });
+    items.push(itemModelo(q, est.modelo));
   }
   const c = numero(q, 'conversaciones');
   if (c !== null) { const a = cercano(D.conversaciones, c); est.conversaciones = a; items.push(a === c ? { k: 'conversaciones', n: a } : { k: 'conversaciones_r', de: c, a }); }

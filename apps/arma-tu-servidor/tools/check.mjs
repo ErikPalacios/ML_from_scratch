@@ -1978,6 +1978,9 @@ const VIAJES = [
   { id: 'memoria-unificada', q: 'equipo=m5ultra&modelo=q32b&formato=q4km&contexto=1500&prompt=6000&calc=modelo%3Dqwen32', espera: { equipo: 'm5ultra', modelo: 'q32b', contexto: 8192, prompt: 6000 }, dice: ['8,192'], volver: '/calculadora/?modelo=qwen32' },
   { id: 'workstation', q: 'tarjeta=maxq&gpus=2&modo=replicas&modelo=qwen32&de_modelo=%3Ci%20data-x%3ELlama%3C%2Fi%3E&conversaciones=3.8&prompt=4000&calc=personas%3D137', espera: { tarjeta: 'maxq', gpus: 2, modo: 'replicas', modelo: 'qwen32', conversaciones: 1 }, dice: ['3.8', '4,000', 'Llama'], volver: '/calculadora/?personas=137' },
   { id: 'servidor-despacho', q: 'gpu=l40s&gpus=4&n=2&de=4%20%C3%97%20L40S&demanda=1125&personas=300&ttft=2&vel=20&entrada=6000&salida=500&calc=personas%3D300', espera: { opcion: 'B', carga: 'pico' }, dice: ['1,125', '300'], volver: '/calculadora/?personas=300', demanda: 1125 },
+  // desde «Corre tu modelo» (fase 4): el formato de la calculadora y el modelo más cercano se dicen; la vuelta, a tu-modelo
+  { id: 'jetson', q: 'jetson=agx&modelo=l8b&formato=int4&escritorio=no&contexto=8192&de_formato_p=16%20bits&desde=tu-modelo&calc=modelo%3Dllama8%26lugar%3Dborde', espera: { jetson: 'agx', modelo: 'l8b', formato: 'int4', contexto: 16384 }, dice: ['16 bits', '8,192', '16,384'], volver: '/calculadora/tu-modelo/?modelo=llama8&lugar=borde' },
+  { id: 'workstation', q: 'tarjeta=maxq&gpus=1&modo=replicas&modelo=llama70&de_modelo=gpt-oss-120b&conversaciones=1&prompt=6000&desde=tu-modelo&calc=modelo%3Dgptoss120%26personas%3D30', espera: { tarjeta: 'maxq', gpus: 1, modelo: 'llama70' }, dice: ['gpt-oss-120b'], volver: '/calculadora/tu-modelo/?modelo=gptoss120&personas=30' },
 ];
 for (const V of VIAJES) for (const [pre, label, args] of [['', '375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['/en', 'en 1440', ['--width', '1440', '--height', '900', '--dark']]]) {
   if (!quiero('precarga')) continue;
@@ -1986,7 +1989,7 @@ for (const V of VIAJES) for (const [pre, label, args] of [['', '375', ['--width'
   const v = await run(['--url', `${BASE}${url}?${V.q}`, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `precarga-${V.id}-${label.replace(' ', '-')}.png`)] : [])], PRECARGA_JS.replace('__SIM__', JSON.stringify(sim)));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} precarga ${label.padEnd(7)} ${JSON.stringify(v)}`);
 }
-for (const V of VIAJES) {
+for (const V of VIAJES.filter((v, i, a) => a.findIndex((w) => w.id === v.id) === i)) {
   if (!quiero('precarga')) continue;
   const v = await run(['--url', `${BASE}/simuladores/${V.id}/`, '--wait', '1200', '--width', '1024', '--height', '900', '--light'], PRECARGA_JS.replace('__SIM__', JSON.stringify({ id: V.id, espera: null })));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${`/simuladores/${V.id}/`.padEnd(28)} sin params  ${JSON.stringify(v)}`);
@@ -2032,11 +2035,14 @@ const VIAJES_GUIA = [
   { pre: '', q: 'tarea=vision&camaras=40', hay: ['v_sin_perder', 'v_latencia', 'v_red', 'v_disco'], label: '1440 oscuro', args: ['--width', '1440', '--height', '900', '--dark'] },
   { pre: '/en', q: 'tarea=audio', hay: ['a_rtfx', 'a_noche', 'luz_torre'], label: 'en 375', args: ['--width', '375', '--height', '812', '--mobile', '--light'] },
   { pre: '/en', q: 'salir=si', hay: ['api_ttft', 'api_costo'], label: 'en 1440', args: ['--width', '1440', '--height', '900', '--dark'] },
+  // «Corre tu modelo» (fase 4): el camino del modelo, con la vuelta a /calculadora/tu-modelo/ (sin «tarea»)
+  { pre: '', q: 'tarea=modelo&modelo=ergo&formato=bf16', hay: ['m_arranque', 'm_caben', 'm_tok_s_banda', 'm_ttft', 'm_cable', 'm_tumbar', 'm_examen', 'circuito_a_dgx'], volver: '/calculadora/tu-modelo/?modelo=ergo&formato=bf16', label: 'modelo 375', args: ['--width', '375', '--height', '812', '--mobile', '--light'] },
+  { pre: '/en', q: 'tarea=modelo&modelo=kimi_k3', hay: ['m_arranque_b300', 'm_caben', 'm_tok_s_banda', 'm_luz_b300'], volver: '/calculadora/tu-modelo/?modelo=kimi_k3', label: 'en modelo', args: ['--width', '1440', '--height', '900', '--dark'] },
 ];
 for (const V of VIAJES_GUIA) {
   if (!quiero('guia')) continue;
   const url = `${V.pre}${GUIA}?${V.q}`;
-  const P = { ...V, volver: `${V.pre}/calculadora/?${V.q}` };
+  const P = { ...V, volver: V.volver ? `${V.pre}${V.volver}` : `${V.pre}/calculadora/?${V.q}` };
   const v = await run(['--url', BASE + url, '--wait', '1500', ...V.args, ...(SHOT ? ['--shot', join(SHOT, `guia-${V.label.replace(' ', '-')}.png`), '--full'] : [])], GUIA_JS.replace('__P__', JSON.stringify(P)));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${V.label.padEnd(11)} ${JSON.stringify(v)}`);
 }

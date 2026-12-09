@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fichaDeConfig } from '../motor/ficha.mjs';
+import * as CM from '../motor/caminos.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const leer = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
@@ -857,6 +858,16 @@ export function datosGuia(G, { datos, equipos, simuladores, DE, resolver }) {
   // las fuentes del DGX B200 (la fila de racks): cuántas, el tope de cada GPU con la mitad, con cuántos cordones se apaga
   const HF = Object.fromEntries(equipos.fila.hechos.map((h) => [h.id, h]));
   const dgx = { psus: numeroDe(HF.pod_dgx_psu_cantidad), gpu_w_mitad: numeroDe(HF.pod_dgx_psu_pierde_2_3), apaga: numeroDe(HF.pod_psu_apaga), url: HF.pod_dgx_psu_pierde_2_3.fuente };
+  // «Corre tu modelo» (fase 4): cargar los pesos, con los caminos de «El DGX por dentro» (motor/caminos.mjs, el mismo
+  // de «Mueve los datos»): el tramo más angosto desde los U.2 en RAID 0 con GPUDirect Storage y desde el almacenamiento
+  // de red, en GB/s. Son los del DGX B200: el DGX B300 no tiene esos números con fuente (se dice en la prueba)
+  const SD = simDe('dgx-por-dentro');
+  const HD = Object.fromEntries([...equipos[SD.equipo].hechos, ...hechosDe(SD, equipos, simuladores), ...(SD.hechos || [])].map((h) => [h.id, h]));
+  const DC = datosCaminos(SD, datos, HD, { estatico: null_estatico });
+  const DC1 = { ...DC, modelos: { uno: { params: 1, bytes_param: 1 } } };
+  const via = (origen) => CM.cargar(DC1, { viaje: 'cargar', modelo: 'uno', origen, gds: 'si', falla: 'ninguna' });
+  const fuenteH = (id) => ({ hecho: id, url: HD[id].fuente, fecha: String(HD[id].revisado || '').slice(0, 10) || null });
+  const carga = { u2_gbs: via('u2').cuello_gbs, red_gbs: via('red').cuello_gbs, u2: fuenteH('dgx_u2_lee'), red: fuenteH('dgx_almacen_bw') };
   // los parámetros de la prueba: de la ficha del despacho, o un supuesto con su porqué
   const prueba = Object.fromEntries(Object.entries(G.prueba).map(([k, v]) => {
     if (v.supuesto) return [k, v.valor];
@@ -865,7 +876,7 @@ export function datosGuia(G, { datos, equipos, simuladores, DE, resolver }) {
   const fuentes = Object.fromEntries(Object.entries(G.prueba).map(([k, v]) => [k, v.supuesto ? { tipo: 'supuesto', porque: v.supuesto } : { tipo: 'ficha', ficha: v.ficha, hecho: v.hecho }]));
   return {
     revisado: G.revisado, armado: G.armado, dojo: G.dojo, dojo_por: G.dojo_por, docs: G.docs,
-    jetson, integradores, chasis, ups, dgx, prueba, prueba_fuentes: fuentes,
+    jetson, integradores, chasis, ups, dgx, carga, prueba, prueba_fuentes: fuentes,
     ab: { v: ab.v, breaker: ab.circuitos[0].breaker, fuente_w: DE.fuente_w[ab.v], regla: DE.regla, fp: DE.fp, continua_h: DE.continua_h,
       pared: { v: DE.instalaciones.pared.v, breaker: DE.instalaciones.pared.circuitos[0].breaker }, dedicado: { v: DE.instalaciones.ab127.v, breaker: DE.instalaciones.ab127.circuitos[0].breaker } },
   };

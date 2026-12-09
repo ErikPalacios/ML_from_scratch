@@ -76,9 +76,13 @@
         "demanda_p": "{n} questions in the peak hour ({p} people)",
         "fijo": "the engine uses the law firm's model and questions ({modelo}, a {entrada}-token prompt and a {salida}-token answer), not yours ({tu})",
         "tu_prompt": "a {n}-token prompt",
-        "tu_salida": "a {n}-token answer"
+        "tu_salida": "a {n}-token answer",
+        "formato_r": "your format, {de}, is not in this simulator: it runs {a}, the closest one",
+        "formato_p": "your format is {de}; here it runs {a}, the one the calculator used for this device with your model"
       },
-      "tabla_tuya": "The table already uses your peak hour from the calculator: {n} questions per hour."
+      "tabla_tuya": "The table already uses your peak hour from the calculator: {n} questions per hour.",
+      "frase_modelo": "**You came from “Run Your Model”:** {lista}.",
+      "volver_modelo": "Back to “Run Your Model” with your answers"
     }
   },
   "portada": {
@@ -7167,6 +7171,33 @@
             "que": "The last cable and the one people forget most: the BMC's RJ45 to the management switch. With it you power the server on from afar."
           }
         }
+      },
+      "b300": {
+        "titulo": "The DGX B300: what changes",
+        "intro": "This simulator builds the **DGX B200**, step by step with its manual. Its newer sibling, the **DGX B300** (with *Blackwell Ultra* GPUs), takes the same space in the rack and is also air-cooled. What changes inside is exactly what matters when [“Run Your Model”](/calculadora/tu-modelo/) sends you to one of them. Every number comes from the user guide or from NVIDIA’s page: tap ↗ to see the source and its date.",
+        "col_que": "What",
+        "col_b200": "DGX B200",
+        "col_b300": "DGX B300",
+        "fuente": "source checked on",
+        "filas": {
+          "mem_gpu": "Memory per GPU (GB)",
+          "mem_total": "Memory of all its GPUs together (GB)",
+          "banda": "How fast each GPU reads its memory (GB/s)",
+          "nvlink": "NVLink: what each GPU exchanges with the others, both directions added (GB/s)",
+          "red": "Network to other servers, per card (Gb/s)",
+          "tam": "Height in the rack (U)",
+          "kw": "Server maximum power (kW)",
+          "fuentes": "Power supplies",
+          "cpu": "Processors (CPU)"
+        },
+        "nota_fuentes": "Two conversions: on the B200, memory speed per GPU is the server total split among its GPUs, and NVLink comes in TB/s and is shown here in GB/s. The B300 memory is the one in its user guide; the product page gives a slightly smaller total and NVIDIA does not explain why. The calculator puts no price on the B300: the only one we found is from a UK store, in pounds, and we do not use it.",
+        "cambia": [
+          "**More model fits in one server.** Each B300 GPU has quite a bit more memory. A model that needs two B200 servers, with the network between them, sometimes fits in a single B300: no cables between servers and no waiting on the network.",
+          "**It writes almost as fast.** To write each token, the GPU reads the weights from its memory, and both GPUs read their memory at the same speed. With the same model split the same way, tokens per second come out almost the same: what the B300 gains is room, not reading speed.",
+          "**Its network is wider.** When a model does need several servers, each ConnectX-8 card in the B300 moves twice what a ConnectX-7 in the B200 does.",
+          "**It asks for a bit more power and more supplies.** Its maximum power goes up only a little, but it has twice the supplies, arranged so half of them can fail (N+N), or a version that takes DC power from a rack bar (*busbar*). Before buying one, check the circuits as in [“The IT Room”](/simuladores/el-cuarto/).",
+          "**It is built in a similar way, but not the same.** This simulator follows the B200 manual. The B300 changes the network cards, the supplies and the processors, and we do not build it piece by piece here. For weight loading time, the calculator uses the B200 paths (the server’s disks or network storage) and says so."
+        ]
       }
     },
     "fila-de-racks": {
@@ -10642,7 +10673,10 @@
         "resto_torre": "The rest of the tower",
         "resto_fila": "The row cabinets ({g}), with their PDUs and network",
         "camaras": "PoE IP cameras",
-        "disco": "Recording storage: {tb} TB ({dias} days)"
+        "disco": "Recording storage: {tb} TB ({dias} days)",
+        "servidor": "{equipo}",
+        "rack": "{equipo}",
+        "red_ib": "The InfiniBand network between the servers (switches and cables)"
       },
       "p_d": {
         "jetson": "the kit or the module, at NVIDIA’s price",
@@ -10656,7 +10690,10 @@
         "resto_torre": "case, motherboard, CPU, RAM, drive and power supply: in the tower’s full parts list",
         "resto_fila": "in the full parts list of the row of racks",
         "camaras": "you pick the model; the app has no price for it",
-        "disco": "from the recording calculation; the app has no price for it"
+        "disco": "from the recording calculation; the app has no price for it",
+        "servidor": "the whole 8-GPU server; NVIDIA doesn't publish its list price",
+        "rack": "the whole rack, with its liquid cooling; NVIDIA doesn't publish its price",
+        "red_ib": "one network card per GPU to the switches; the app has no price for it"
       },
       "p_supuesto": "(the price is the higher-power version’s, the same card: an assumption)",
       "sin_precio": "no price in the app",
@@ -10688,7 +10725,8 @@
         "fila_armala": "“Build It”: the row step by step",
         "fila_piezas": "the full parts list",
         "vision_armala": "“Build It”: the edge step by step (cameras, PoE switch, NVR)",
-        "vision_piezas": "the cameras, the PoE switch and the machine"
+        "vision_piezas": "the cameras, the PoE switch and the machine",
+        "b300_card": "“The DGX B300: what changes”: the two servers side by side"
       },
       "dojo_t": "The software, tested in the Dojo",
       "dojo_intro": "Stations where you build it and break it yourself, with software that was actually run. They are in Spanish.",
@@ -10736,7 +10774,11 @@
         "pyannote": "pyannote.audio (who is speaking)",
         "peft_quant": "PEFT: LoRA with a quantized model",
         "bitsandbytes": "bitsandbytes: installing it",
-        "dgx_b200": "The DGX B200 user guide"
+        "dgx_b200": "The DGX B200 user guide",
+        "vllm_paralelo": "vLLM: splitting a model across several GPUs and several servers",
+        "sglang_varios": "SGLang: serving across several servers",
+        "nccl_tests": "nccl-tests: measuring the network between GPUs",
+        "dgx_b300": "The DGX B300 user guide"
       },
       "vigente": "current as of {fecha}",
       "pruebas_t": "The acceptance tests, with your numbers",
@@ -10963,8 +11005,106 @@
           "c": "Run the load test for {h} h with the GPUs at full load and measure with a clamp meter (or a UPS’s meter). The breaker does not trip, and nothing else is plugged into that circuit.",
           "e": "{v} A",
           "no": "It does not fit on that circuit: a dedicated circuit or capping the GPUs’ power."
+        },
+        "m_arranque": {
+          "t": "It starts and loads the model",
+          "u": "the engine (vLLM or SGLang) starts with your model and answers the first question within the time you can live with. Write down your limit before measuring: it's how long every start and every crash will take.",
+          "c": "Time it from launching the engine to the first answer, with the weights on each server's disks ({parte} GB per server). Repeat after a reboot (with the disks “cold”) and, if you have it, from network storage.",
+          "e": "≈ {v} s just to move the weights from the 8 U.2 drives (at {u2} GB/s, the narrowest stretch); from network storage, ≈ {t_red} s (at {red} GB/s). It's the best case: it doesn't count compiling or warming up the engine, which on a giant model can take longer than that."
+        },
+        "m_arranque_b300": {
+          "t": "It starts and loads the model",
+          "u": "the engine (vLLM or SGLang) starts with your model and answers the first question within the time you can live with. Write down your limit before measuring: it's how long every start and every crash will take.",
+          "c": "Time it from launching the engine to the first answer, with the weights on each server's disks ({parte} GB per server). Repeat after a reboot (with the disks “cold”) and, if you have it, from network storage.",
+          "e": "≈ {v} s with the DGX B200's data paths ({u2} GB/s from its drives; ≈ {t_red} s from the network, at {red} GB/s). The app doesn't have the DGX B300's: it's a reference, not its own math. It doesn't count compiling or warming up the engine either."
+        },
+        "m_arranque_rack": {
+          "t": "It starts and loads the model",
+          "u": "the engine starts with your model on the rack and answers the first question within the time you can live with. Write down your limit before measuring.",
+          "c": "Time it from launching the engine on the rack's trays to the first answer, with the {gb} GB of weights on the storage the data center gives you. The app doesn't have the rack's data paths: there's no math here."
+        },
+        "m_arranque_sin": {
+          "t": "It starts and loads the model",
+          "u": "the engine starts with your model ({gb} GB of weights) and answers the first question within the time you can live with.",
+          "c": "Time it from launching the engine to the first answer, and repeat after a reboot. Your tier's simulator shows how long loading takes from each disk."
+        },
+        "m_caben": {
+          "t": "Your conversations fit with your context",
+          "u": "**{b}** conversations at once on each copy, each of {n} tokens (≈ {kv} GB of KV cache each), with no out-of-memory errors and no evicted conversations.",
+          "c": "Launch {b} long conversations at once, with prompts that fill your {n} tokens. In the engine's metrics (`/metrics`) check how much of the KV cache is used (the memory where the model keeps what it already read of each conversation) and whether there were evictions (preemption: the engine drops a conversation so the others fit and reads it again later).",
+          "e": "≈ {v} conversations of {n} tokens fit on each copy",
+          "no": "They don't fit: lower the context or the conversations at once, keep the KV in 8 bits, or move up to the next tier."
+        },
+        "m_tok_s": {
+          "t": "Tokens per second with 1 and with {b} conversations at once",
+          "u": "each conversation writes at ≥ **{v} tokens/s** (the p95 TPOT, the time between tokens, ≤ {tpot} ms), alone and with {b} at once.",
+          "c": "Two closed tests with `vllm bench serve`: first `--max-concurrency 1` and then `--max-concurrency {b}`, without `--request-rate`, {rep} times each. Read the p95 TPOT from the report (`--percentile-metrics ttft,tpot --metric-percentiles 95`), not the server's tokens per second: those are shared among all of them.",
+          "e": "{v} tokens/s per conversation",
+          "no": "The math doesn't reach your goal: lower the goal, use a format with fewer bits (it reads faster), or move up to the next tier."
+        },
+        "m_tok_s_banda": {
+          "t": "Tokens per second with 1 and with {b} conversations at once",
+          "u": "each conversation writes at ≥ **{v} tokens/s** (the p95 TPOT, the time between tokens, ≤ {tpot} ms), alone and with {b} at once.",
+          "c": "Two closed tests with `vllm bench serve`: first `--max-concurrency 1` and then `--max-concurrency {b}`, without `--request-rate`, {rep} times each. Read the p95 TPOT from the report (`--percentile-metrics ttft,tpot --metric-percentiles 95`). It's the first thing the pilot measures: on a model like this the math is a band.",
+          "e": "expected, {v} tokens/s; the band goes from {piso} (all the experts are read) to {techo} (only the active ones, with no fixed costs)",
+          "no": "The expected value doesn't reach your goal: lower the goal or split the model across more GPUs."
+        },
+        "m_ttft": {
+          "t": "The TTFT of the first read and of the next questions",
+          "u": "the next questions, with prefix caching on, with a p95 TTFT ≤ **{meta} s** (the TTFT is the time to the first word; prefix caching keeps what was already read of a context that repeats). The first read of your context ({n} tokens) is paid once: give it your own limit.",
+          "c": "Send your full context once and measure its TTFT; then {rep} rounds of questions that reuse that same context, with ≈ {np} new tokens, and read the p95 TTFT (`vllm bench serve` with `--percentile-metrics ttft,tpot --metric-percentiles 95`).",
+          "e": "the next ones, {v} s of p95 TTFT with your load; the first read, ≈ {pl} s",
+          "no": "The next questions go over your goal: check that prefix caching is on, or move up to the next tier.",
+          "e_sin_pl": "the next ones, {v} s of p95 TTFT with your load; the first read has no estimate at this tier: measure it"
+        },
+        "m_ttft_sin_cache": {
+          "t": "The TTFT of each question",
+          "u": "each question, which reads the whole conversation again ({n} tokens) because prefix caching is off, with a p95 TTFT ≤ **{meta} s** (the TTFT is the time to the first word).",
+          "c": "Send {rep} rounds of questions with the full conversation (≈ {np} tokens each) and read the p95 TTFT with `vllm bench serve` (`--percentile-metrics ttft,tpot --metric-percentiles 95`). Turn prefix caching on and repeat: that's the difference your context pays.",
+          "e": "{v} s of p95 TTFT with your load",
+          "no": "It goes over your goal: turn prefix caching on, or move up to the next tier."
+        },
+        "m_cable": {
+          "t": "The cable between the {s} servers",
+          "u": "how long each exchange between servers takes (α, the fixed latency) and how much goes through per second (the bandwidth) look like what the math assumed: α = {a} µs and {g} GB/s per GPU.",
+          "c": "With `nccl-tests` (`all_reduce_perf`) between the servers: small messages give α; large ones, the bandwidth. If α comes out much larger, the speed with one conversation drops: run the tokens-per-second test again.",
+          "e": "{v} ms per token on the cable, with those assumptions"
+        },
+        "m_tumbar": {
+          "t": "Take down one GPU",
+          "u": "the whole copy goes down (its {n} GPUs work together on every token: if one is missing, none answers) and it answers again within the time you can live with. Write down your limit.",
+          "c": "With the load test running, stop the engine's process on one of the GPUs (on the rented pilot, ask the provider to take it out). Measure how long it takes to answer again and what users see meanwhile: the gateway has to give a clear error, not hang.",
+          "e": "≈ {v} s just to load the weights again (test 1), plus whatever the engine takes to start"
+        },
+        "m_tumbar_copias": {
+          "t": "Take down one GPU",
+          "u": "the copy holding that GPU goes down whole; the other {quedan} keep answering (slower) while it comes back, within the time you can live with.",
+          "c": "With the load test running, stop the engine's process on one of the GPUs. The gateway has to take that copy out of rotation and retry on the others; measure the TTFT while it's missing and how long it takes to come back.",
+          "e": "≈ {v} s just to load the weights again (test 1), plus whatever the engine takes to start"
+        },
+        "m_examen": {
+          "t": "Your quality exam in {bits} bits",
+          "u": "the model, in the format you chose, answers your real questions well: you set the bar before seeing the results. A format with fewer bits can lose quality, and that has no formula.",
+          "c": "Gather real questions with their good answer (a golden set), run the exam with the model in that format (and, if you can, in the one its author published) and grade it with a fixed judge or by hand."
+        },
+        "m_luz_b300": {
+          "t": "The DGX B300's power",
+          "u": "your PDUs and circuits give at least {kw} kW per server ({total} kW in all), with its power supplies split across two circuits (they're N+N: half has to handle everything).",
+          "c": "With the load test running, measure on the PDUs what each server draws and turn off one circuit: the server has to stay on. The app doesn't have NVIDIA's table of what happens with fewer power supplies for the B300 (it does for the B200): measure it yourself."
+        },
+        "m_luz_rack": {
+          "t": "The rack's power and water",
+          "u": "the rack draws up to {kw} kW and is liquid-cooled: the power and the water are the data center's job. Ask for its spec sheet and have it confirm both in writing.",
+          "c": "It's outside this guide: the data center tests it with its own rack start-up protocol."
         }
-      }
+      },
+      "docs_receta": "The official {motor} recipe for your model",
+      "sin_precio_publico": "no public price",
+      "partes_sin_publico": "The total leaves out what has no public price: get a quote from an integrator.",
+      "res_d_modelo": "To run {modelo} ({formato}), with your answers from “Run Your Model”.",
+      "volver_modelo": "Back to “Run Your Model” with your answers",
+      "ficha_mala": "Your model's spec sheet came broken in the link: this guide is the one for the typical model. Go back to “Run Your Model” and copy the link again.",
+      "ficha_equipo": "its spec sheet"
     },
     "tu_modelo": {
       "eyebrow": "I already have a model",
@@ -11484,7 +11624,9 @@
       "s_alfa": "**The cable latency between servers** (α = {a} µs) is an assumption: measure it on your network.",
       "s_mla": "**With MLA, what's stored per token depends on the engine:** it assumes what vLLM and SGLang keep (the compressed vector). With another engine, the normal calculation, which needs more memory.",
       "s_lineal": "**Linear layers** keep a fixed state; if its size isn't published, it's left out and the KV cache is a floor.",
-      "s_formato": "**The chosen format isn't published:** what it weighs is a calculation (bits × parameters, plus the token table at 16 bits), and the quality has no measurement."
+      "s_formato": "**The chosen format isn't published:** what it weighs is a calculation (bits × parameters, plus the token table at 16 bits), and the quality has no measurement.",
+      "b300_card": "The DGX B300: what changes",
+      "b300_card_d": "Your system uses B300 GPUs and the simulators build the B200: this card puts the two side by side, with their sources."
     }
   }
 }

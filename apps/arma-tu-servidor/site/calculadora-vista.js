@@ -113,7 +113,7 @@ function motivos(tx, e) {
   return vistos.map((k) => tx.fallas[k] || esc(k)).join(' · ');
 }
 
-export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', tuyas = [], extra = {}, preguntas = null, valor = null, sinGuia = false } = {}) {
+export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', tuyas = [], extra = {}, preguntas = null, valor = null, sinGuia = false, guiaQ = '' } = {}) {
   PRE = pre;
   const r = tx.r, k = x.carga, m = x.mejor, eleg = x.elegido;
   const api = x.principal === 'api', renta = x.principal === 'renta';
@@ -211,7 +211,11 @@ ${caso ? `<p class="piloto__caso"><b>${r.caso_t}</b> ${llenar(r.caso_d, { caso: 
 
   // ---------------------------------------------------------------- la guía (fase 7): las partes, lo verificado y las
   // pruebas de aceptación de este resultado, en su propia página con las mismas respuestas en la URL
-  const consulta = calcDe(enlace);
+  // («Corre tu modelo» antepone «tarea=modelo»: la guía lee su consulta con sus preguntas)
+  // (guiaQ primero, «tarea=modelo»; lo de tu enlace después, sin repetir una llave que ya va)
+  const cq = new URLSearchParams(guiaQ);
+  for (const [k2, v2] of new URLSearchParams(calcDe(enlace))) if (!cq.has(k2)) cq.append(k2, v2);
+  const consulta = cq.toString();
   if (!sinGuia) out.push(`<section class="seccion guia-cta" aria-labelledby="guia-cta-t"><h2 id="guia-cta-t">${r.guia_t}</h2><p>${r.guia_d}</p><p><a class="btn btn--primario" data-guia href="${esc(`${PRE}/calculadora/guia/${consulta ? `?${consulta}` : ''}`)}">${r.guia_btn} →</a></p></section>`);
 
   // ---------------------------------------------------------------- las cuentas, paso a paso
@@ -317,23 +321,45 @@ const sinNota = (h) => plano(h).replace(/\s*\([^)]*\)$/, '');      // «Llama 3.
 export const PRECARGA = { jetson: 'jetson', 'tu-compu': 'compu', 'memoria-unificada': 'unificada', workstation: 'workstation', 'servidor-despacho': '4u' };
 export function urlPrecarga(id, x, T, tx, calc = '') {
   const k = x.carga, m = x.mejor, R = x.respuestas || {};
-  if (!m || !k || !TEXTO.has(k.tarea) || PRECARGA[id] !== x.elegido) return null;
+  // «Corre tu modelo» (fase 4 de docs/plan-corre-tu-modelo.md) también precarga: tu modelo, o el más cercano por
+  // parámetros que el simulador tenga (con tu nombre, para que lo diga), y la vuelta a /calculadora/tu-modelo/
+  const desde = !!(k && k.tarea === 'modelo' && x.modelo);
+  if (!m || !k || !(TEXTO.has(k.tarea) || desde) || PRECARGA[id] !== x.elegido) return null;
   const M = T.modelos[R.modelo], q = new URLSearchParams(), n = (v, d = 0) => String(Number(v.toFixed(d)));
-  if (id === 'jetson') {
-    if (!M || !M.jetson) return null;
-    Object.entries({ jetson: m.equipo, modelo: M.jetson.modelo, formato: M.jetson.formato, escritorio: 'no', contexto: n(k.contexto) }).forEach(([a, b]) => q.set(a, b));
-  } else if (id === 'tu-compu' || id === 'memoria-unificada') {
-    if (!M || !M.caja) return null;
-    Object.entries({ equipo: m.equipo, modelo: M.caja.modelo, formato: M.caja.formato, contexto: n(k.contexto), prompt: n(k.Np95) }).forEach(([a, b]) => q.set(a, b));
-    if (id === 'tu-compu') q.set('so', 'linux');
-    if (k.ttft) q.set('ttft', n(k.ttft, 1));
+  const tuNombre = desde ? (x.modelo.propio ? (x.modelo.nombre ? String(x.modelo.nombre) : plano((tx.tu_modelo || {}).sin_nombre || '')) : x.modelo.nombre) : null;
+  if (id === 'jetson' || id === 'tu-compu' || id === 'memoria-unificada') {
+    const D = id === 'jetson' ? T.jetson : id === 'tu-compu' ? T.compu : T.unificada, cual = id === 'jetson' ? 'jetson' : 'caja';
+    let mod, fmt;
+    if (desde) {
+      // lo que corrió la calculadora: el preajuste de uno de los 7, o «__tu» (tu modelo con la eficiencia de otro)
+      const pre = k.M && k.M[cual] && D.modelos[k.M[cual].modelo] ? k.M[cual] : null;
+      if (pre) ({ modelo: mod, formato: fmt } = pre);
+      else {
+        const P = x.modelo.P / 1e9, bits = x.modelo.pesos.bits;
+        mod = Object.keys(D.modelos).filter((i) => D.modelos[i].jetson !== false).reduce((a, b) => (Math.abs(D.modelos[b].params - P) < Math.abs(D.modelos[a].params - P) ? b : a));
+        fmt = Object.keys(D.formatos).filter((i) => !D.formatos[i].basura).reduce((a, b) => (Math.abs(D.formatos[b].bits - bits) < Math.abs(D.formatos[a].bits - bits) ? b : a));
+        q.set('de_modelo', tuNombre);
+      }
+      // (con uno de los 7, la calculadora midió este equipo con el formato de su preajuste: se dice que es ese, no «el
+      // más cercano»)
+      if (Math.abs(D.formatos[fmt].bits - x.modelo.pesos.bits) > 1) q.set(pre ? 'de_formato_p' : 'de_formato', `${x.modelo.pesos.bits} bits`);
+    } else {
+      if (!M || !M[cual]) return null;
+      ({ modelo: mod, formato: fmt } = M[cual]);
+    }
+    if (id === 'jetson') Object.entries({ jetson: m.equipo, modelo: mod, formato: fmt, escritorio: 'no', contexto: n(k.contexto) }).forEach(([a, b]) => q.set(a, b));
+    else {
+      Object.entries({ equipo: m.equipo, modelo: mod, formato: fmt, contexto: n(k.contexto), prompt: n(k.Np95) }).forEach(([a, b]) => q.set(a, b));
+      if (id === 'tu-compu') q.set('so', 'linux');
+      if (k.ttft) q.set('ttft', n(k.ttft, 1));
+    }
   } else if (id === 'workstation') {
     // el modelo del taller más cercano al tuyo por parámetros (el taller sirve Qwen3 32B y Llama 3.3 70B)
     const propios = Object.keys(T.taller.modelos).filter((id2) => T.modelos[id2]);
-    const P = M ? M.sizing.P : null;
+    const P = desde ? x.modelo.P / 1e9 : M ? M.sizing.P : null;
     const va = T.taller.modelos[R.modelo] ? R.modelo : P === null ? propios[0] : propios.reduce((a, b) => (Math.abs(T.modelos[b].sizing.P - P) < Math.abs(T.modelos[a].sizing.P - P) ? b : a));
     Object.entries({ tarjeta: m.gpu, gpus: n(m.gpus), modo: (m.n || 1) > 1 ? 'tp' : 'replicas', modelo: va }).forEach(([a, b]) => q.set(a, b));
-    if (va !== R.modelo) q.set('de_modelo', sinNota(tx.modelos[R.modelo] || R.modelo));
+    if (va !== R.modelo) q.set('de_modelo', desde ? tuNombre : sinNota(tx.modelos[R.modelo] || R.modelo));
     if (m.a_la_vez !== undefined) q.set('conversaciones', n(Math.max(m.a_la_vez, 0.1), 1));
     q.set('prompt', n(k.Np));
     if (m.requisito === 'circuito_dedicado') q.set('circuito', 'dedicado');
@@ -347,8 +373,9 @@ export function urlPrecarga(id, x, T, tx, calc = '') {
     }
     q.set('entrada', n(k.Np)); q.set('salida', n(k.No));
     const delCaso = T.casos.despacho && T.casos.despacho.respuestas.modelo;
-    if (delCaso && R.modelo !== delCaso) q.set('de_modelo', sinNota(tx.modelos[R.modelo] || R.modelo));
+    if (delCaso && R.modelo !== delCaso) q.set('de_modelo', desde ? tuNombre : sinNota(tx.modelos[R.modelo] || R.modelo));
   } else return null;
+  if (desde) q.set('desde', 'tu-modelo');
   if (calc) q.set('calc', calc);
   return `${PRE}/simuladores/${id}/?${q.toString()}`;
 }

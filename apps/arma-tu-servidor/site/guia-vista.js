@@ -21,7 +21,8 @@ function fuenteRespuesta(T, tx, x, id, tuyas) {
   if (tuyas.includes(id)) return fuenteHtml(T, tx, { tipo: 'tuya' });
   const R = x.respuestas || {};
   const sobre = ((T.sobre || {})[R.tarea] || {})[id];
-  const q = sobre || [...T.comunes, ...(T.tareas[R.tarea] || [])].find((qq) => qq.id === id);
+  // («Corre tu modelo»: sus preguntas, con su típico y su fuente)
+  const q = sobre || [...(R.tarea === 'modelo' ? (T.tu_modelo || {}).preguntas || [] : []), ...T.comunes, ...(T.tareas[R.tarea] || [])].find((qq) => qq.id === id);
   return q && q.fuente ? fuenteHtml(T, tx, q.fuente) : '';
 }
 // de qué respuesta sale el umbral de cada prueba
@@ -30,11 +31,16 @@ const DE_RESPUESTA = {
   tok_s_n: ['vel_meta'], tumbar_una: ['ttft_meta'], ventana: ['ventana_h'], ventana_caida: ['ventana_h'], prefill_jetson: ['ttft_meta'],
   v_sin_perder: ['camaras', 'fps'], v_latencia: ['latencia_ms'], v_red: ['red_mbps'], v_disco: ['dias'],
   a_noche: ['ventana_h'], a_caida: ['ventana_h'], l_horas: ['plazo_h'],
+  // «Corre tu modelo»
+  m_caben: ['a_la_vez', 'contexto'], m_tok_s: ['vel_meta'], m_tok_s_banda: ['vel_meta'], m_ttft: ['ttft_meta'], m_ttft_sin_cache: ['ttft_meta'],
 };
 // las pruebas que usan el plan de la prueba de carga del despacho (cuántas peticiones, repeticiones, calentamiento)
-const DE_PLAN = ['ttft_p95', 'ttft_p95_jornada', 'ttft_p95_dias', 'api_ttft', 'api_ttft_jornada', 'tok_s_n'];
+const DE_PLAN = ['ttft_p95', 'ttft_p95_jornada', 'ttft_p95_dias', 'api_ttft', 'api_ttft_jornada', 'tok_s_n', 'm_tok_s', 'm_tok_s_banda'];
+// el nombre de tu modelo («Corre tu modelo»): el del catálogo o el que escribiste (texto, siempre escapado)
+const nombreModelo = (x, tx) => { const M = x.modelo || {}; return M.propio ? (M.nombre ? esc(M.nombre) : tx.tu_modelo.sin_nombre) : esc(M.nombre || ''); };
+const formatoModelo = (x, tx) => { const w = (x.modelo || {}).pesos || {}; return llenar(w.publicado ? tx.tu_modelo.formato_pub : tx.tu_modelo.formato_est, { b: w.bits, id: String(w.id || '').toUpperCase() }); };
 
-export function vistaGuia(x, g, T, tx, { pre = '', build = '', enlace = '', volver = '', hoy = '', tuyas = [] } = {}) {
+export function vistaGuia(x, g, T, tx, { pre = '', build = '', enlace = '', volver = '', volverT = '', hoy = '', tuyas = [] } = {}) {
   if (typeof CV.prefijo === 'function') CV.prefijo(pre);
   const G = tx.guia, k = x.carga || {}, m = x.mejor, e = x.elegido;
   const api = x.principal === 'api', renta = x.principal === 'renta';
@@ -46,8 +52,8 @@ export function vistaGuia(x, g, T, tx, { pre = '', build = '', enlace = '', volv
   const alt = (api || renta) && e ? `<p class="res__alt">${llenar(api ? tx.r.alternativa : tx.r.alternativa_compra, { esc: { html: minus(tx.escalones[e].t) }, conf: { html: conf } })}</p>` : '';
   out.push(`<section class="seccion res guia-res" aria-labelledby="g-res-t"><p class="eyebrow">${G.res_eyebrow}</p>
 <h2 class="res__t" id="g-res-t">${titEsc}</h2>${!api && !renta && conf ? `<p class="res__conf">${conf}</p>` : ''}${alt}
-<p class="res__linea">${llenar(G.res_d, { tarea: { html: tx.tareas[k.tarea] ? tx.tareas[k.tarea].t : esc(k.tarea || '') } })}</p>
-${volver ? `<p class="guia-volver"><a class="btn" href="${esc(volver)}">← ${G.volver}</a></p>` : ''}
+<p class="res__linea">${k.tarea === 'modelo' && x.modelo ? llenar(G.res_d_modelo, { modelo: { html: `<b>${nombreModelo(x, tx)}</b>` }, formato: { html: formatoModelo(x, tx) } }) : llenar(G.res_d, { tarea: { html: tx.tareas[k.tarea] ? tx.tareas[k.tarea].t : esc(k.tarea || '') } })}</p>
+${volver ? `<p class="guia-volver"><a class="btn" href="${esc(volver)}">← ${volverT || G.volver}</a></p>` : ''}
 </section>`);
 
   // ---------------------------------------------------------------- 1. las partes de referencia
@@ -58,6 +64,7 @@ ${volver ? `<p class="guia-volver"><a class="btn" href="${esc(volver)}">← ${G.
   out.push(`<section class="seccion" aria-labelledby="g-partes-t"><h2 id="g-partes-t"><span class="paso-num">1</span> ${G.partes_t}</h2><p>${partesD}</p>
 ${P.filas.length ? `<div class="tabla"><table class="tabla--partes"><thead><tr><th scope="col">${G.th_pieza}</th><th scope="col">${G.th_cuantas}</th><th scope="col">${G.th_precio}</th><th scope="col">${G.th_total}</th><th scope="col">${G.th_fuente}</th></tr></thead><tbody>${filas}</tbody>${P.total !== null ? `<tfoot><tr><th scope="row" colspan="3">${G.total}</th><td data-l="${esc(G.th_total)}"><b>${usd(P.total)}</b></td><td class="tabla__txt">${G.total_d}</td></tr></tfoot>` : ''}</table></div>` : ''}
 ${altP && P.total !== null && Math.round(altP.total) !== Math.round(P.total) ? `<p class="nota" data-dos-cotizaciones>${llenar(G.dos_cotizaciones, { partes: usd(P.total), armado: usd(altP.total), dif: usd(Math.abs(P.total - altP.total)) })}</p>` : ''}
+${P.sin_publico ? `<p class="nota">${G.partes_sin_publico}</p>` : ''}
 ${P.sim ? `<p class="nota">${llenar(G.partes_sim, { sim: { html: a(`${pre}/simuladores/${P.sim}/#lista-completa`, tx.sims[P.sim] || esc(P.sim)) } })}</p>` : ''}
 ${renta && x.costo && x.costo.renta_min ? `<p>${llenar(tx.r.renta_conf, { conf: { html: nombreConfig(T, tx, x.costo.renta_min.escalon, x.costo.renta_min) }, h: num(x.costo.renta_min.horas, 1), v: usd(x.costo.renta_min.costo) })}</p>` : ''}
 </section>`);
@@ -66,7 +73,9 @@ ${renta && x.costo && x.costo.renta_min ? `<p>${llenar(tx.r.renta_conf, { conf: 
   const I = g.indice;
   const arm = I.armado.map((it) => `<li>${a(`${pre}/simuladores/${it.sim}/#${it.ancla}`, `<b>${tx.sims[it.sim] || esc(it.sim)}</b> · ${G.a[it.id] || esc(it.id)}`)}</li>`).join('');
   const dojo = I.dojo.map((d) => `<li>${a(d.url, `<b>${G.dojo[d.id] || esc(d.id)}</b>`)}${G.dojo_d[d.id] ? ` · ${G.dojo_d[d.id]}` : ''}</li>`).join('');
-  const docs = I.docs.map((d) => `<li>${a(d.fuente, `<b>${G.docs[d.id] || esc(d.id)}</b>`)} <span class="guia-vigente">${llenar(G.vigente, { fecha: d.consultado })}</span></li>`).join('');
+  // (las recetas oficiales de tu modelo, de «Corre tu modelo»: «La receta oficial de vLLM para tu modelo»)
+  const docNombre = (d) => (d.receta ? llenar(G.docs_receta, { motor: (tx.tu_modelo.motores || {})[d.receta] || esc(d.receta) }) : G.docs[d.id] || esc(d.id));
+  const docs = I.docs.map((d) => `<li>${a(d.fuente, `<b>${docNombre(d)}</b>`)} <span class="guia-vigente">${llenar(G.vigente, { fecha: d.consultado })}</span></li>`).join('');
   out.push(`<section class="seccion" aria-labelledby="g-ind-t"><h2 id="g-ind-t"><span class="paso-num">2</span> ${G.indice_t}</h2><p>${G.indice_d}</p>
 ${arm ? `<h3>${G.armado_t}</h3><p>${G.armado_d}</p><ul class="guia-lista">${arm}</ul>` : `<h3>${G.armado_t}</h3><p>${G.armado_sin}</p>`}
 ${dojo ? `<h3>${G.dojo_t}</h3><p>${G.dojo_intro}</p><ul class="guia-lista">${dojo}</ul>` : ''}
@@ -98,15 +107,17 @@ function parte(T, tx, x, p) {
   const nombre = (() => {
     if (p.id === 'gpu' || p.id === 'gpu_implicita') return llenar(G.p[p.id], { gpu: { html: nombreGpu(T, tx, p.tarjeta || p.gpu) } });
     if (p.id === 'jetson' || p.id === 'caja' || p.id === 'tu_compu') return llenar(G.p[p.id], { equipo: { html: tx.equipos[p.equipo] || esc(p.equipo || '') } });
+    if (p.id === 'servidor' || p.id === 'rack') return llenar(G.p[p.id], { equipo: { html: (tx.tu_modelo.equipos || {})[p.equipo] || esc(p.equipo || '') } });
     if (p.id === 'integrador' || p.id === 'nodos') return llenar(G.p[p.id], { nombre: esc(p.nombre).replace(/ con /g, ` ${G.con} `) });
     if (p.id === 'disco') return llenar(G.p.disco, { tb: num(p.tb, 1), dias: num(p.dias, 0) });
     if (p.id === 'resto_fila') return llenar(G.p.resto_fila, { g: num(p.gabinetes || 1, 0) });
     return G.p[p.id] || esc(p.id);
   })();
   const d = G.p_d[p.id] ? `<small>${G.p_d[p.id]}${p.supuesto ? ` ${G.p_supuesto}` : ''}</small>` : '';
-  const precio = p.usd !== null && p.usd !== undefined ? usd(p.usd) : p.id === 'tu_compu' ? G.ya_la_tienes : G.sin_precio;
+  const precio = p.usd !== null && p.usd !== undefined ? usd(p.usd) : p.id === 'tu_compu' ? G.ya_la_tienes : p.sin_publico ? G.sin_precio_publico : G.sin_precio;
   const total = p.total !== null && p.total !== undefined ? usd(p.total) : '—';
-  const fuente = p.fuente && p.fuente.url ? `${chip('medido', G.precio_chip)} ${a(p.fuente.url, llenar(G.precio_fecha, { fecha: p.fuente.fecha || '—' }))}` : '';
+  // (un equipo sin precio público: su ficha, con la fecha en que se revisó)
+  const fuente = p.fuente && p.fuente.url ? `${chip('medido', G.precio_chip)} ${a(p.fuente.url, llenar(G.precio_fecha, { fecha: p.fuente.fecha || '—' }))}` : p.hecho && p.hecho.url ? `${a(p.hecho.url, G.ficha_equipo)} <span class="guia-vigente">${llenar(G.vigente, { fecha: p.hecho.fecha || '—' })}</span>` : '';
   // (data-l: el nombre de la columna, para la tabla apilada de un celular)
   return `<tr${p.alternativa ? ' class="is-alt"' : ''}><th scope="row">${nombre}${d}</th><td data-l="${esc(G.th_cuantas)}">${num(p.n || 1, 0)}</td><td data-l="${esc(G.th_precio)}">${precio}</td><td${p.alternativa ? '' : ` data-l="${esc(G.th_total)}"`}>${p.alternativa ? `<small>${G.alternativa}</small> ${total}` : total}</td><td class="tabla__txt">${fuente}</td></tr>`;
 }
@@ -125,7 +136,7 @@ function prueba(T, tx, x, g, p, i, tuyas, pre) {
   if (p.esperado && t.e) {
     const q = p.esperado.cuenta ? (x.cuentas || []).find((c) => c.id === p.esperado.cuenta) : null;
     const veredicto = p.pasa === true ? `<span class="chip chip--gratis">${G.cuenta_pasa}</span>` : p.pasa === false ? `<span class="chip chip--no">${G.cuenta_no}</span>` : '';
-    espera = `<p class="guia-pr__e"><b>${G.espera}</b> ${llenar(t.e, { ...V, v: f(p.esperado.valor) })} ${veredicto}${q ? ` <span class="guia-pr__f">${fuenteHtml(T, tx, q.fuente)}</span>` : ''}</p>`;
+    espera = `<p class="guia-pr__e"><b>${G.espera}</b> ${llenar(p.vars.pl === null && t.e_sin_pl ? t.e_sin_pl : t.e, { ...V, v: f(p.esperado.valor) })} ${veredicto}${q ? ` <span class="guia-pr__f">${fuenteHtml(T, tx, q.fuente)}</span>` : ''}</p>`;
   } else if (p.pasa === true || p.pasa === false) {
     espera = `<p class="guia-pr__e">${p.pasa ? `<span class="chip chip--gratis">${G.cuenta_pasa}</span>` : `<span class="chip chip--no">${G.cuenta_no}</span>`}</p>`;
   }

@@ -33,7 +33,12 @@ import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreForma
 import { aMano } from '../motor/tu-ficha.mjs';
 import { vista as vistaCalc, fuenteHtml as fuenteCalc, num as numCalc } from '../site/calculadora-vista.js';
 import { vistaGuia } from '../site/guia-vista.js';
-import { guia as guiaDe } from '../motor/guia.mjs';
+import { guia as guiaDe, deConsulta as guiaConsulta } from '../motor/guia.mjs';
+// los casos del camino del modelo que la guía revisa al armarse (y tools/prueba.mjs con sus números)
+const CASOS_GUIA_MODELO = ['tarea=modelo&modelo=ergo', 'tarea=modelo&modelo=ergo&formato=bf16', 'tarea=modelo&modelo=kimi_k3', 'tarea=modelo&modelo=kimi_k3&caida=n1', 'tarea=modelo&modelo=qwen32&conocer=personas&personas=300',
+  'tarea=modelo&modelo=gptoss120&conocer=personas&personas=30', 'tarea=modelo&modelo=llama8&lugar=borde&conocer=personas&personas=3&entrada=800&salida=200&formato=int4',
+  'tarea=modelo&modelo=llama8&tu_compu=rtx-4090&conocer=personas&personas=2&caida=no&entrada=1000&formato=int4', 'tarea=modelo&modelo=qwen32&conocer=personas&personas=2&caida=no&entrada=1000&formato=int4',
+  'tarea=modelo&modelo=llama70&prefix_caching=0&contexto=65536', 'tarea=modelo&modelo=deepseek_v3&salir=si'];
 
 const OUT = join(ROOT, 'dist');
 const CLAVE = 'arma';
@@ -1787,6 +1792,33 @@ function htmlServir(D, t, inline, fuenteDe, enlaces, V, CU = null) {
   return { izq, der, abajo, tabla: `${tablaCuentas}\n${tablaNoche}\n${tablaP95}\n${tablaMem}`, cero, retos };
 }
 
+// «El DGX B300: qué cambia» («Corre tu modelo», fase 4): una tabla B200 contra B300 en «El DGX por dentro»; cada celda
+// es un hecho con su fuente (los del B300, de content/calculadora/gigantes.json), y su texto no lleva números a mano
+const GIGANTES_H = Object.fromEntries(json('content', 'calculadora', 'gigantes.json').hechos.map((h) => [h.id, h]));
+function tarjetaB300(sim, H, t, inline) {
+  if (!sim.b300) return '';
+  const tb = t.b300 || fail(`textos simuladores.${sim.id}.b300: falta (${LANG})`);
+  const nf = (v) => (Number.isInteger(v) ? int(v) : String(v));
+  const celda = (ref, HH, fila, lado) => {
+    const id = typeof ref === 'string' ? ref : ref.hecho;
+    const h = HH[id] || fail(`${sim.id}.b300.${fila.id}.${lado}: el hecho «${id}» no existe`);
+    const v = fila.texto ? esc(String(tr(h, 'valor'))) : nf(Math.round(numeroRef(HH, typeof ref === 'string' ? ref : { hecho: ref.hecho, n: ref.n }, `${sim.id}.b300.${fila.id}`) * (ref.x || 1) * 100) / 100);
+    const fecha = h.consultado || sim.revisado;
+    return `${v}${h.fuente ? ` <a class="b300__f" href="${esc(h.fuente)}" rel="noopener" target="_blank" title="${esc(tb.fuente)} · ${esc(fecha)}">↗</a>` : ''}`;
+  };
+  const filas = sim.b300.filas.map((f) => {
+    if (!tb.filas[f.id]) fail(`textos simuladores.${sim.id}.b300.filas.${f.id}: falta (${LANG})`);
+    return `<tr><th scope="row">${inline(tb.filas[f.id])}</th><td>${celda(f.b200, H, f, 'b200')}</td><td>${celda(f.b300, GIGANTES_H, f, 'b300')}</td></tr>`;
+  }).join('');
+  return `<section class="seccion" id="b300" aria-labelledby="b300-t">
+  <h2 id="b300-t">${esc(tb.titulo)}</h2>
+  <p>${inline(tb.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla"><thead><tr><th>${esc(tb.col_que)}</th><th>${esc(tb.col_b200)}</th><th>${esc(tb.col_b300)}</th></tr></thead><tbody>${filas}</tbody></table></div>
+  <p class="nota">${inline(tb.nota_fuentes)}</p>
+  <ul class="pasos-lista">${tb.cambia.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>
+</section>`;
+}
+
 function paginaEquipo(sim) {
   if (!T.simuladores[sim.id]) fail(`content/textos/es.json no tiene simuladores.${sim.id}`);
   // un simulador sobre el equipo de otro («El servidor del despacho» sobre el rack) toma de aquel los textos de las
@@ -1991,6 +2023,7 @@ ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <div class="tabla-envoltura">${tablaE}</div>
   <p>${inline(E.cierre)}</p>
 </section>
+${tarjetaB300(sim, H, t, inline)}
 ${t.avisos ? `<section class="seccion" aria-labelledby="av-t">
   <h2 id="av-t">${esc(t.avisos.titulo)}</h2>
   <p>${inline(t.avisos.intro)}</p>
@@ -2326,6 +2359,20 @@ function paginaGuia() {
   const x = dimensionar(TT, {});
   const g = guiaDe(TT, x);
   for (const p of g.pruebas) if (!tx.guia.t[p.id]) fail(`textos calculadora.guia.t.${p.id}: falta (${LANG})`);
+  // «Corre tu modelo» (fase 4): el camino del modelo, en casos que cubren cada escalón (el gigante en un servidor y
+  // en varios, el B300, uno mediano y uno chico), con todos sus textos y sin huecos en lo que se pinta
+  for (const q of CASOS_GUIA_MODELO) {
+    const c = guiaConsulta(TT, q);
+    const xm = dimensionar(TT, c.r);
+    const gm = guiaDe(TT, xm);
+    for (const p of gm.pruebas) if (!tx.guia.t[p.id]) fail(`textos calculadora.guia.t.${p.id}: falta (${LANG}) · ${q}`);
+    for (const d of gm.indice.docs) if (!d.receta && !tx.guia.docs[d.id]) fail(`textos calculadora.guia.docs.${d.id}: falta (${LANG}) · ${q}`);
+    for (const d of gm.indice.docs) if (d.receta && !tx.tu_modelo.motores[d.receta]) fail(`textos calculadora.tu_modelo.motores: falta el motor de «${d.id}» (${LANG}) · ${q}`);
+    const h = vistaGuia(xm, gm, TT, tx, { pre: PRE, build: '__BUILD__', enlace: `${URL_SITIO}${PRE}/calculadora/guia/`, volver: `${PRE}/calculadora/`, hoy: TT.revisado }).html;
+    const plano = h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const malo = plano.match(/undefined|NaN|null|\{[a-z_0-9]+\}|\*\*/);
+    if (malo) fail(`/calculadora/guia/?${q}: «${malo[0]}» en lo que se pinta (${LANG}): …${plano.slice(Math.max(0, malo.index - 160), malo.index + 60)}…`);
+  }
   const { html: resHtml } = vistaGuia(x, g, TT, tx, { pre: PRE, build: '__BUILD__', enlace: `${URL_SITIO}${PRE}/calculadora/guia/`, volver: `${PRE}/calculadora/`, hoy: TT.revisado });
   const datos = { tx, pre: PRE, lang: LANG, build: '__BUILD__' };
   const contenido = `<section class="portada__cab calc__cab guia__cab">

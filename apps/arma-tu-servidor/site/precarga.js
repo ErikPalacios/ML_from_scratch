@@ -16,9 +16,11 @@ export function etiqueta(pre, attr, id) {
 }
 
 // la calculadora con tus respuestas: solo su propia página, con la consulta que mandó (sin nada que no sea consulta)
+// (si vienes de «Corre tu modelo», «desde=tu-modelo»: su página, /calculadora/tu-modelo/, con su consulta)
 export function urlVolver(P, q) {
   const c = q.has('calc') ? new URLSearchParams(q.get('calc')).toString() : '';
-  return `${P.calc}${c ? `?${c}` : ''}`;
+  const base = q.get('desde') === 'tu-modelo' ? `${P.calc}tu-modelo/` : P.calc;
+  return `${base}${c ? `?${c}` : ''}`;
 }
 
 // lo que dice cada cosa que llegó; «extra» llena lo propio de un simulador (el nombre del modelo del despacho…)
@@ -44,8 +46,9 @@ export function pintarPrecarga(P, items, pre, { q = new URLSearchParams(location
   if (!caja || !items.length) return null;
   // dos párrafos: lo que llegó, y el escenario de abajo con la vuelta como enlace en el mismo renglón (a 375 px la caja
   // con un botón aparte medía seis renglones y empujaba el panel)
-  caja.innerHTML = `<p class="precarga__t">${llenar(P.tx.frase, { lista: frases(P, items, pre, extra).join('; ') })}</p>
-<p class="precarga__e">${llenar(escenario, extra)} <a class="precarga__v" href="${esc(urlVolver(P, q))}" data-precarga-volver>← ${P.tx.volver}</a></p>`;
+  const tm = q.get('desde') === 'tu-modelo';
+  caja.innerHTML = `<p class="precarga__t">${llenar(tm ? P.tx.frase_modelo : P.tx.frase, { lista: frases(P, items, pre, extra).join('; ') })}</p>
+<p class="precarga__e">${llenar(escenario, extra)} <a class="precarga__v" href="${esc(urlVolver(P, q))}" data-precarga-volver>← ${tm ? P.tx.volver_modelo : P.tx.volver}</a></p>`;
   caja.hidden = false;
   return caja;
 }

@@ -34,5 +34,79 @@
     "fallas": ["ninguna", "u2", "bf3", "gpu"],
     "metas": ["ram", "gds", "u2_muerto", "bf3", "pcie", "xid79", "cpu1", "adam"],
     "inicial": { "viaje": "cargar", "modelo": "l70", "origen": "u2", "gds": "si", "enlace": "nvlink", "tarjetas": "propia", "destino": "u2", "que": "pesos", "falla": "ninguna" }
+  },
+  "b300": {
+    "nota": "La tarjeta «El DGX B300: qué cambia» (Corre tu modelo, fase 4): cada fila pone lado a lado un hecho del B200 (de este simulador) y uno del B300 (content/calculadora/gigantes.json). x multiplica el número del hecho (unidades: TB/s → GB/s; el total del servidor entre sus 8 GPUs).",
+    "filas": [
+      {
+        "id": "mem_gpu",
+        "b200": "dgx_gpu_mem",
+        "b300": {
+          "hecho": "dgx_b300_memoria",
+          "n": 0
+        }
+      },
+      {
+        "id": "mem_total",
+        "b200": "pod_dgx_mem_gpu",
+        "b300": {
+          "hecho": "dgx_b300_memoria",
+          "n": 1
+        }
+      },
+      {
+        "id": "banda",
+        "b200": {
+          "hecho": "pod_dgx_hbm_bw",
+          "n": 0,
+          "x": 125
+        },
+        "b300": "b300_ancho_banda"
+      },
+      {
+        "id": "nvlink",
+        "b200": {
+          "hecho": "nvlink_b200",
+          "n": 0,
+          "x": 1000
+        },
+        "b300": {
+          "hecho": "b300_nvlink",
+          "n": 0
+        }
+      },
+      {
+        "id": "red",
+        "b200": "pod_dgx_cx7_velocidad",
+        "b300": {
+          "hecho": "dgx_b300_red",
+          "n": 0
+        }
+      },
+      {
+        "id": "tam",
+        "b200": {
+          "hecho": "dgx_b200_tam",
+          "n": 0
+        },
+        "b300": "dgx_b300_tam"
+      },
+      {
+        "id": "kw",
+        "b200": "dgx_b200_w",
+        "b300": "dgx_b300_kw_max"
+      },
+      {
+        "id": "fuentes",
+        "b200": "pod_dgx_psu_cantidad",
+        "b300": "dgx_b300_fuentes"
+      },
+      {
+        "id": "cpu",
+        "b200": "dgx_cpu",
+        "b300": "dgx_b300_cpu",
+        "texto": true
+      }
+    ]
   }
 }

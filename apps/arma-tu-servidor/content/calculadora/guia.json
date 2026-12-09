@@ -39,6 +39,9 @@
     ],
     "conectalo": [
       { "id": "conectalo", "sim": "enchufalo", "ancla": "ar-t" }
+    ],
+    "b300": [
+      { "id": "b300_card", "sim": "dgx-por-dentro", "ancla": "b300" }
     ]
   },
   "dojo": [
@@ -79,6 +82,10 @@
     { "id": "deepstream", "fuente": "https://docs.nvidia.com/deepstream/text/DS_Quickstart", "consultado": "2026-12-08" },
     { "id": "ultralytics_trt", "fuente": "https://docs.ultralytics.com/integrations/tensorrt", "consultado": "2026-12-08" },
     { "id": "faster_whisper", "fuente": "https://github.com/SYSTRAN/faster-whisper", "consultado": "2026-12-08" },
+    { "id": "vllm_paralelo", "fuente": "https://docs.vllm.ai/en/latest/serving/parallelism_scaling/", "consultado": "2026-12-09" },
+    { "id": "sglang_varios", "fuente": "https://docs.sglang.io/docs/references/multi_node_deployment/multi_node", "consultado": "2026-12-09" },
+    { "id": "nccl_tests", "fuente": "https://github.com/NVIDIA/nccl-tests", "consultado": "2026-12-09" },
+    { "id": "dgx_b300", "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html", "consultado": "2026-12-09" },
     { "id": "pyannote", "fuente": "https://github.com/pyannote/pyannote-audio", "consultado": "2026-12-08" },
     { "id": "peft_quant", "fuente": "https://huggingface.co/docs/peft/main/en/developer_guides/quantization", "consultado": "2026-12-08" },
     { "id": "bitsandbytes", "fuente": "https://huggingface.co/docs/bitsandbytes/main/en/installation", "consultado": "2026-12-08" },

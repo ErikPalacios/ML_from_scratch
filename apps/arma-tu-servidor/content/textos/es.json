@@ -76,9 +76,13 @@
         "demanda_p": "{n} preguntas en la hora pico ({p} personas)",
         "fijo": "el motor usa el modelo y las preguntas del despacho ({modelo}, prompt de {entrada} y respuesta de {salida} tokens), no los tuyos ({tu})",
         "tu_prompt": "prompt de {n}",
-        "tu_salida": "respuesta de {n}"
+        "tu_salida": "respuesta de {n}",
+        "formato_r": "tu formato, {de}, no está en este simulador: va {a}, el más cercano",
+        "formato_p": "tu formato es {de}; aquí va {a}, el que la calculadora usó para este equipo con tu modelo"
       },
-      "tabla_tuya": "La tabla ya usa tu hora pico de la calculadora: {n} preguntas por hora."
+      "tabla_tuya": "La tabla ya usa tu hora pico de la calculadora: {n} preguntas por hora.",
+      "frase_modelo": "**Vienes de «Corre tu modelo»:** {lista}.",
+      "volver_modelo": "Volver a «Corre tu modelo» con tus respuestas"
     }
   },
   "portada": {
@@ -7167,6 +7171,33 @@
             "que": "El último cable y el que más se olvida: el RJ45 del BMC al switch de administración. Con él lo prendes desde lejos."
           }
         }
+      },
+      "b300": {
+        "titulo": "El DGX B300: qué cambia",
+        "intro": "Este simulador arma el **DGX B200**, paso a paso con su manual. Su hermano nuevo, el **DGX B300** (con GPUs *Blackwell Ultra*), ocupa lo mismo en el rack y también se enfría con aire. Lo que cambia por dentro es justo lo que importa cuando [“Corre tu modelo”](/calculadora/tu-modelo/) te manda a uno de los dos. Cada número sale de la guía de usuario o de la página de NVIDIA: toca ↗ para ver la fuente y su fecha.",
+        "col_que": "Qué",
+        "col_b200": "DGX B200",
+        "col_b300": "DGX B300",
+        "fuente": "fuente consultada el",
+        "filas": {
+          "mem_gpu": "Memoria de cada GPU (GB)",
+          "mem_total": "Memoria de todas sus GPUs juntas (GB)",
+          "banda": "Qué tan rápido lee cada GPU su memoria (GB/s)",
+          "nvlink": "NVLink: lo que cada GPU intercambia con las demás, sumando los dos sentidos (GB/s)",
+          "red": "Red hacia otros servidores, por tarjeta (Gb/s)",
+          "tam": "Alto en el rack (U)",
+          "kw": "Potencia máxima del servidor (kW)",
+          "fuentes": "Fuentes de poder",
+          "cpu": "Procesadores (CPU)"
+        },
+        "nota_fuentes": "Dos cuentas: en el B200, la velocidad de memoria por GPU es el total del servidor repartido entre sus GPUs, y el NVLink viene en TB/s y aquí va en GB/s. La memoria del B300 es la de su guía de usuario; la página de producto da un total un poco menor y NVIDIA no explica por qué. La calculadora no le pone precio al B300: el único que encontramos es de una tienda del Reino Unido, en libras, y no lo usamos.",
+        "cambia": [
+          "**Cabe más modelo en un servidor.** Cada GPU del B300 trae bastante más memoria. Un modelo que en B200 necesita dos servidores, con la red entre ellos, a veces cabe en un solo B300: sin cables entre servidores y sin esperar a la red.",
+          "**Escribe casi igual de rápido.** Para escribir cada token, la GPU lee los pesos desde su memoria, y las dos GPUs leen su memoria a la misma velocidad. Con el mismo modelo repartido igual, los tokens por segundo salen casi iguales: lo que gana el B300 es espacio, no velocidad de lectura.",
+          "**Su red es más ancha.** Cuando un modelo sí necesita varios servidores, cada tarjeta ConnectX-8 del B300 mueve el doble que una ConnectX-7 del B200.",
+          "**Pide un poco más de luz y más fuentes.** Su potencia máxima sube poco, pero trae el doble de fuentes, repartidas para que pueda fallar la mitad (N+N), o una versión que toma corriente directa de una barra del rack (*busbar*). Antes de comprar uno, revisa los circuitos como en [“El cuarto”](/simuladores/el-cuarto/).",
+          "**Se arma parecido, pero no igual.** Este simulador sigue el manual del B200. El B300 cambia las tarjetas de red, las fuentes y los procesadores, y aquí no lo armamos pieza por pieza. Para el tiempo de carga de los pesos, la calculadora usa los caminos del B200 (los discos del servidor o el almacenamiento en red) y lo avisa."
+        ]
       }
     },
     "fila-de-racks": {
@@ -10642,7 +10673,10 @@
         "resto_torre": "El resto de la torre",
         "resto_fila": "Los gabinetes de la fila ({g}), con sus PDU y su red",
         "camaras": "Cámaras IP con PoE",
-        "disco": "Disco para la grabación: {tb} TB ({dias} días)"
+        "disco": "Disco para la grabación: {tb} TB ({dias} días)",
+        "servidor": "{equipo}",
+        "rack": "{equipo}",
+        "red_ib": "La red InfiniBand entre los servidores (switches y cables)"
       },
       "p_d": {
         "jetson": "el kit o el módulo, con el precio de NVIDIA",
@@ -10656,7 +10690,10 @@
         "resto_torre": "gabinete, tarjeta madre, CPU, RAM, disco y fuente: en la lista completa de la torre",
         "resto_fila": "en la lista completa de la fila de racks",
         "camaras": "el modelo lo eliges tú; la app no tiene su precio",
-        "disco": "de la cuenta de la grabación; la app no tiene su precio"
+        "disco": "de la cuenta de la grabación; la app no tiene su precio",
+        "servidor": "el servidor completo de 8 GPUs; NVIDIA no publica su precio de lista",
+        "rack": "el rack completo, con su enfriamiento líquido; NVIDIA no publica su precio",
+        "red_ib": "una tarjeta de red por GPU hacia los switches; la app no tiene su precio"
       },
       "p_supuesto": "(el precio es el de la versión de mayor potencia de la misma tarjeta: un supuesto)",
       "sin_precio": "sin precio en la app",
@@ -10688,7 +10725,8 @@
         "fila_armala": "«Ármala»: la fila paso a paso",
         "fila_piezas": "la lista completa de piezas",
         "vision_armala": "«Ármala»: el borde paso a paso (cámaras, switch PoE, NVR)",
-        "vision_piezas": "las cámaras, el switch PoE y el equipo"
+        "vision_piezas": "las cámaras, el switch PoE y el equipo",
+        "b300_card": "«El DGX B300: qué cambia»: los dos servidores lado a lado"
       },
       "dojo_t": "El software, probado en el Dojo",
       "dojo_intro": "Estaciones donde lo armas y lo rompes tú, con el software que sí se corrió. Están en español.",
@@ -10736,7 +10774,11 @@
         "pyannote": "pyannote.audio (quién habla)",
         "peft_quant": "PEFT: LoRA con un modelo cuantizado",
         "bitsandbytes": "bitsandbytes: instalarlo",
-        "dgx_b200": "La guía de usuario del DGX B200"
+        "dgx_b200": "La guía de usuario del DGX B200",
+        "vllm_paralelo": "vLLM: repartir un modelo en varias GPUs y varios servidores",
+        "sglang_varios": "SGLang: servir en varios servidores",
+        "nccl_tests": "nccl-tests: medir la red entre GPUs",
+        "dgx_b300": "La guía de usuario del DGX B300"
       },
       "vigente": "vigente al {fecha}",
       "pruebas_t": "Las pruebas de aceptación, con tus números",
@@ -10963,8 +11005,106 @@
           "c": "Corre la prueba de carga {h} h con las GPUs a fondo y mide con un amperímetro de gancho (o el medidor de un UPS). El breaker no salta, y nada más está conectado a ese circuito.",
           "e": "{v} A",
           "no": "No cabe en ese circuito: un circuito dedicado o limitar la potencia de las GPUs."
+        },
+        "m_arranque": {
+          "t": "Arranca y carga el modelo",
+          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: es lo que tardará cada arranque y cada vez que se caiga.",
+          "c": "Cronometra desde que lanzas el motor hasta la primera respuesta, con los pesos en los discos de cada servidor ({parte} GB por servidor). Repite después de reiniciar (con los discos «en frío») y, si lo tienes, desde el almacenamiento de red.",
+          "e": "≈ {v} s solo de mover los pesos desde los 8 discos U.2 (a {u2} GB/s, el tramo más angosto); desde el almacenamiento de red, ≈ {t_red} s (a {red} GB/s). Es el mejor caso: no cuenta compilar ni calentar el motor, que en un modelo gigante puede tardar más que eso."
+        },
+        "m_arranque_b300": {
+          "t": "Arranca y carga el modelo",
+          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: es lo que tardará cada arranque y cada vez que se caiga.",
+          "c": "Cronometra desde que lanzas el motor hasta la primera respuesta, con los pesos en los discos de cada servidor ({parte} GB por servidor). Repite después de reiniciar (con los discos «en frío») y, si lo tienes, desde el almacenamiento de red.",
+          "e": "≈ {v} s con los caminos del DGX B200 ({u2} GB/s desde sus discos; ≈ {t_red} s desde la red, a {red} GB/s). La app no tiene los del DGX B300: es una referencia, no su cuenta. Tampoco cuenta compilar ni calentar el motor."
+        },
+        "m_arranque_rack": {
+          "t": "Arranca y carga el modelo",
+          "u": "el motor arranca con tu modelo en el rack y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir.",
+          "c": "Cronometra desde que lanzas el motor en las bandejas del rack hasta la primera respuesta, con los {gb} GB de pesos en el almacenamiento que te dé el centro de datos. La app no tiene los caminos de los datos del rack: no hay cuenta."
+        },
+        "m_arranque_sin": {
+          "t": "Arranca y carga el modelo",
+          "u": "el motor arranca con tu modelo ({gb} GB de pesos) y contesta la primera pregunta en el tiempo que tú toleres.",
+          "c": "Cronometra desde que lanzas el motor hasta la primera respuesta, y repite después de reiniciar. El simulador de tu escalón enseña cuánto tarda la carga desde cada disco."
+        },
+        "m_caben": {
+          "t": "Caben tus conversaciones con tu contexto",
+          "u": "**{b}** conversaciones a la vez en cada copia, cada una de {n} tokens (≈ {kv} GB de KV cache cada una), sin errores de memoria ni conversaciones expulsadas.",
+          "c": "Lanza {b} conversaciones largas a la vez, con prompts que llenen tus {n} tokens. En las métricas del motor (`/metrics`) mira cuánto se usa del KV cache (la memoria donde el modelo guarda lo que ya leyó de cada conversación) y si hubo expulsiones (preemption: el motor saca una conversación para que quepan las demás y la vuelve a leer después).",
+          "e": "caben ≈ {v} conversaciones de {n} tokens en cada copia",
+          "no": "No caben: baja el contexto o las conversaciones a la vez, guarda el KV en 8 bits o súbete al escalón que sigue."
+        },
+        "m_tok_s": {
+          "t": "Los tokens por segundo con 1 y con {b} conversaciones a la vez",
+          "u": "cada conversación escribe a ≥ **{v} tokens/s** (el TPOT p95, el tiempo entre tokens, ≤ {tpot} ms), con una sola y con {b} a la vez.",
+          "c": "Dos pruebas cerradas con `vllm bench serve`: primero `--max-concurrency 1` y luego `--max-concurrency {b}`, sin `--request-rate`, {rep} veces cada una. Lee el TPOT p95 del reporte (`--percentile-metrics ttft,tpot --metric-percentiles 95`), no los tokens por segundo del servidor: esos se reparten entre todas.",
+          "e": "{v} tokens/s por conversación",
+          "no": "La cuenta no llega a tu meta: baja la meta, usa un formato de menos bits (se lee más rápido) o súbete al escalón que sigue."
+        },
+        "m_tok_s_banda": {
+          "t": "Los tokens por segundo con 1 y con {b} conversaciones a la vez",
+          "u": "cada conversación escribe a ≥ **{v} tokens/s** (el TPOT p95, el tiempo entre tokens, ≤ {tpot} ms), con una sola y con {b} a la vez.",
+          "c": "Dos pruebas cerradas con `vllm bench serve`: primero `--max-concurrency 1` y luego `--max-concurrency {b}`, sin `--request-rate`, {rep} veces cada una. Lee el TPOT p95 del reporte (`--percentile-metrics ttft,tpot --metric-percentiles 95`). Es lo primero que mide el piloto: en un modelo así la cuenta es una banda.",
+          "e": "lo esperado, {v} tokens/s; la banda va de {piso} (se leen todos los expertos) a {techo} (solo los activos, sin costos fijos)",
+          "no": "Lo esperado no llega a tu meta: baja la meta o reparte el modelo en más GPUs."
+        },
+        "m_ttft": {
+          "t": "El TTFT de la primera lectura y de las preguntas siguientes",
+          "u": "las preguntas siguientes, con el prefix caching prendido, con un TTFT p95 ≤ **{meta} s** (el TTFT es el tiempo hasta la primera palabra; el prefix caching guarda lo ya leído de un contexto que se repite). La primera lectura de tu contexto ({n} tokens) se paga una vez: ponle tu propio tope.",
+          "c": "Manda una vez tu contexto completo y mide su TTFT; luego {rep} rondas de preguntas que reusan ese mismo contexto, con lo nuevo de ≈ {np} tokens, y lee el TTFT p95 (`vllm bench serve` con `--percentile-metrics ttft,tpot --metric-percentiles 95`).",
+          "e": "las siguientes, {v} s de TTFT p95 con tu carga; la primera lectura, ≈ {pl} s",
+          "no": "Las preguntas siguientes pasan de tu meta: revisa que el prefix caching esté prendido o súbete al escalón que sigue.",
+          "e_sin_pl": "las siguientes, {v} s de TTFT p95 con tu carga; la primera lectura no tiene cuenta en este escalón: mídela"
+        },
+        "m_ttft_sin_cache": {
+          "t": "El TTFT de cada pregunta",
+          "u": "cada pregunta, que vuelve a leer la conversación entera ({n} tokens) porque el prefix caching está apagado, con un TTFT p95 ≤ **{meta} s** (el TTFT es el tiempo hasta la primera palabra).",
+          "c": "Manda {rep} rondas de preguntas con la conversación completa (≈ {np} tokens cada una) y lee el TTFT p95 con `vllm bench serve` (`--percentile-metrics ttft,tpot --metric-percentiles 95`). Prende el prefix caching y repite: es la diferencia que paga tu contexto.",
+          "e": "{v} s de TTFT p95 con tu carga",
+          "no": "Pasa de tu meta: prende el prefix caching o súbete al escalón que sigue."
+        },
+        "m_cable": {
+          "t": "El cable entre los {s} servidores",
+          "u": "lo que tarda cada intercambio entre servidores (α, la latencia fija) y lo que pasa por segundo (el ancho de banda) se parecen a lo que supuso la cuenta: α = {a} µs y {g} GB/s por GPU.",
+          "c": "Con `nccl-tests` (`all_reduce_perf`) entre los servidores: con mensajes chicos sale α; con mensajes grandes, el ancho de banda. Si α sale mucho mayor, la velocidad con una conversación baja: vuelve a correr la prueba de los tokens por segundo.",
+          "e": "{v} ms por token en el cable, con esos supuestos"
+        },
+        "m_tumbar": {
+          "t": "Tumbar una GPU",
+          "u": "se cae la copia entera (sus {n} GPUs trabajan juntas en cada token: si falta una, ninguna contesta) y vuelve a contestar en el tiempo que tú toleres. Anota tu tope.",
+          "c": "Con la prueba de carga corriendo, detén el proceso del motor en una de las GPUs (en el piloto rentado, pide al proveedor que la saque). Mide cuánto tarda en volver a contestar y qué ven los usuarios mientras: el gateway tiene que dar un error claro, no quedarse colgado.",
+          "e": "≈ {v} s solo de volver a cargar los pesos (la prueba 1), más lo que tarde el motor en arrancar"
+        },
+        "m_tumbar_copias": {
+          "t": "Tumbar una GPU",
+          "u": "se cae entera la copia donde está esa GPU; las otras {quedan} siguen contestando (más lento) mientras vuelve, en el tiempo que tú toleres.",
+          "c": "Con la prueba de carga corriendo, detén el proceso del motor en una de las GPUs. El gateway tiene que sacar esa copia de la rotación y reintentar en las demás; mide el TTFT mientras falta y cuánto tarda en volver.",
+          "e": "≈ {v} s solo de volver a cargar los pesos (la prueba 1), más lo que tarde el motor en arrancar"
+        },
+        "m_examen": {
+          "t": "Tu examen de calidad en {bits} bits",
+          "u": "el modelo, en el formato que elegiste, contesta bien tus preguntas reales: el umbral lo pones tú antes de ver los resultados. Un formato de menos bits puede perder calidad, y eso no tiene fórmula.",
+          "c": "Junta preguntas reales con su respuesta buena (un golden set), corre el examen con el modelo en ese formato (y, si puedes, en el que publicó su autor) y califícalo con un juez fijo o a mano."
+        },
+        "m_luz_b300": {
+          "t": "La luz del DGX B300",
+          "u": "tus PDU y tus circuitos dan al menos {kw} kW por servidor ({total} kW en total), con sus fuentes repartidas en dos circuitos (son N+N: la mitad tiene que poder con todo).",
+          "c": "Con la prueba de carga corriendo, mide en las PDU lo que jala cada servidor y baja un circuito: el servidor tiene que seguir prendido. La app no tiene para el B300 la tabla de NVIDIA de qué pasa con menos fuentes (la del B200 sí): mídelo tú."
+        },
+        "m_luz_rack": {
+          "t": "La luz y el agua del rack",
+          "u": "el rack jala hasta {kw} kW y se enfría con líquido: la corriente y el agua los recibe el centro de datos. Pide su hoja de especificaciones y que te confirme las dos por escrito.",
+          "c": "Queda fuera de esta guía: lo prueba el centro de datos con su propio protocolo de arranque del rack."
         }
-      }
+      },
+      "docs_receta": "La receta oficial de {motor} para tu modelo",
+      "sin_precio_publico": "sin precio público",
+      "partes_sin_publico": "El total no incluye lo que no tiene precio público: cotízalo con un integrador.",
+      "res_d_modelo": "Para correr {modelo} ({formato}), con las respuestas de «Corre tu modelo».",
+      "volver_modelo": "Volver a «Corre tu modelo» con tus respuestas",
+      "ficha_mala": "La ficha de tu modelo venía rota en el enlace: esta guía es la del modelo típico. Vuelve a «Corre tu modelo» y copia el enlace otra vez.",
+      "ficha_equipo": "su ficha"
     },
     "tu_modelo": {
       "eyebrow": "Ya tengo un modelo",
@@ -11484,7 +11624,9 @@
       "s_alfa": "**La latencia del cable entre servidores** (α = {a} µs) es un supuesto: con tu red, mídela.",
       "s_mla": "**Con MLA, lo que se guarda por token depende del motor:** se supone lo que guardan vLLM y SGLang (el vector comprimido). Con otro motor, la cuenta normal, que pide más memoria.",
       "s_lineal": "**Las capas lineales** guardan un estado fijo; si su tamaño no está publicado, queda fuera y el KV cache es un piso.",
-      "s_formato": "**El formato elegido no está publicado:** lo que pesa es una cuenta (bits × parámetros, más la tabla de tokens en 16 bits), y la calidad queda sin medición."
+      "s_formato": "**El formato elegido no está publicado:** lo que pesa es una cuenta (bits × parámetros, más la tabla de tokens en 16 bits), y la calidad queda sin medición.",
+      "b300_card": "El DGX B300: qué cambia",
+      "b300_card_d": "Tu equipo usa GPUs B300 y los simuladores arman el B200: esta tarjeta pone los dos lado a lado, con sus fuentes."
     }
   }
 }
