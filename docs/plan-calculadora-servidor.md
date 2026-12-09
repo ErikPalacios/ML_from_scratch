@@ -692,3 +692,62 @@ Publicada el 2026-12-08 (main `9b02f25`: la fase en `ae13029` más un arreglo; B
   - **El riesgo del service worker** (arriba): revisar los imports entre módulos de `site/` cuando una fase agrega exportaciones, o versionar los JS con el BUILD.
   - **«Ármala» de la Jetson en `check.mjs`** falla «sin escena» a 1440 oscuro con la máquina cargada (también en la fase 6): darle más espera o correrlo aparte.
   - La fecha de «hoy» en el título de la impresión sale en UTC (`toISOString`), igual que en la memoria: de noche en México dice el día siguiente.
+
+## Fase 7B: lo que quedó
+
+Publicada el 2026-12-08 (main `61e6d84`; BUILD `05be40dc4e20` verificado en vivo, `/simuladores/vision/` en español y en inglés). **La parte B de «Visión en tiempo real»** (simulador 15): «Ármala» (el borde montado paso a paso), el presupuesto PoE del switch, el NVR, más de 16 cámaras en la escena (hasta 128), las teselas (SAHI), el re-ID sin medición, la fila cerca del tope (un modelo M/D/1, aparte) y más de un servidor 4U.
+
+**Qué hay**
+
+- **`motor/camaras.mjs`** (las cuentas de la parte A siguen iguales: los seis escenarios de antes dan lo mismo):
+  - `poe(P, sw, c)`: un switch de 16 puertos por cada 16 cámaras; cada uno **aparta por clase** (`clase_w` = 15.4 W de la clase 3), aunque la cámara pida a lo más 7 W. Las cámaras que no alcanzan presupuesto no prenden y **no se analizan** (falla `poe`, la primera, y cuenta como perder cuadros).
+  - `teselas`: la misma `teselas()` de `motor/vision.mjs` que usa la calculadora; multiplica las inferencias y el lote (9 por cuadro 1080p con el cuadro completo).
+  - `reid`: se marca en `sin_medicion` y no cambia ningún número.
+  - `graba: 'nvr'`: un NVR de 16 canales por cada 16 cámaras; su entrada (192 Mbps) es la falla `nvr`; su disco topa en bahías × disco (40 TB), y si pides más, `recorta`.
+  - `md1(λ, μ)` y la fila: `t_fila` por motor NVDEC y por GPU, **solo donde el tope es una medición** (el NVDEC de las GPUs con `dec_piso` falso, y la L4 con DeepStream). `lat` (la de la calculadora, sin fila) sigue decidiendo la meta; `lat_fila` va aparte.
+  - `equipoDe` da `servidores = ⌈gpus ÷ 4⌉`; el simulador llega a 8 tarjetas (`max_gpus`).
+- **`content/equipos/vision.json`**: 14 hechos nuevos con fuente y fecha (2026-12-08), revisados en la web:
+  - PoE: `poe_bt3` (60 W / 51 W), `poe_bt4` (90 W / 71.3 W), `poe_clase3` (15.4 W; el equipo pide de 6.49 a 12.95 W), de la tabla de Wikipedia;
+  - cómo reparte el switch: `poe_reserva_clase` (Extreme Networks: reserva por la clase) y `poe_lldp` (HPE/Juniper: con LLDP se renegocia);
+  - los switches: `sw_grande` (TP-Link TL-SG1218MPE, 16 PoE+, 250 W) y `sw_chico` (TL-SG2218P, 16 PoE+, 150 W);
+  - la cámara: `cam_poe` (Hikvision DS-2CD2043G2-I: 802.3af, clase 3, máx. 7 W) y `cam_max_ir` (Axis: el máximo es con el IR al 100 %);
+  - los NVR: `nvr_16` (Hikvision DS-7616NXI-I2/VPro: 16 canales, 192 Mbps, 2 × 20 TB) y `nvr_32` (DS-7732NXI-K4/VPro: 32, 256 Mbps, 4 × 16 TB);
+  - `rtsp_multicast` (Axis: RTP sobre RTSP es unicast), `eth_100m` (100 m por tramo) y `md1_wq` (la fórmula de Wikipedia).
+  - La pieza `nvr` y el cable `nvr_red`; la escena dibuja hasta 128 cámaras en 4 vigas (`medidas.camara`).
+  - **`armado`** (11 pasos, en el orden de instalación): las cámaras, el switch (grande o chico), sus cables, el NVR (se puede saltar), su cable, la Jetson (se puede saltar), su cable, el servidor (se puede saltar), la T4 (a medias), los discos (se pueden saltar) y la subida. Seis fallas: `poe_presupuesto`, `sin_nvr`, `sin_grabar`, `jetson_no_alcanza`, `sin_equipo`, `gpu_medio`.
+- **`content/simuladores/vision.json`**: sin `sin_armado`; `max_gpus: 8`, `por_4u: 4`, `poe` y `nvr` (de los hechos, vía `datosVisionSim`); cuatro escenarios nuevos (`poe`, `nvr`, `teselas`, `fila`) y tres metas (`presupuesto`, `nvr_graba`, `dos_servidores`): **10 metas**.
+- **`site/armado.js`**: `encenderVision` (el switch reparte, prenden las que alcanzan, el NVR graba, `nvidia-smi` y el análisis en la T4, o la Jetson, y dónde se graba), con los números que pone el build en `armado.num` (16 cámaras con cada switch, analizadas en una T4 o en la Orin Nano).
+- **`site/vision.js`**: hasta 128 cámaras (instanciadas, con un aro de luz verde o rojo según el PoE), los cables PoE en una sola malla, hasta 8 switches, el NVR de 2U, un segundo 4U cuando hay más de 4 tarjetas; la configuración de «Ármala». Al salir de «Ármala», la escena vuelve a lo que pide el panel.
+- **`site/camaras.js`**: los controles nuevos (teselas, re-ID, switch, dónde se graba, tarjetas hasta 8), la lectura «Cámaras con corriente», la etapa del PoE y la del NVR, la fila rayada en la barra de la latencia, las notas (teselas, re-ID, fila modelo o piso, NVR, servidores), las metas nuevas y la precarga de `teselas` y `reid`. La consola cuenta **cuadros**, no inferencias, con teselas.
+- **La calculadora**: `urlVision` manda `teselas=si` y `reid=si` si los pediste; la guía enlaza «Ármala» de visión (`#ar-t`).
+- **El inglés**: las mismas llaves en `en.json`, los hechos nuevos en `en-datos.json`.
+- **Pruebas**:
+  - `prueba.mjs` pasó de 419 a 430 bien: las diez fallas, las 10 metas, el PoE por clase (9 de 16 con el chico; con 17, dos switches), el NVR (313 de 192 Mbps en 4K; 64 en 1080p; tope de 40 TB; 40 cámaras = 3 NVR), las teselas iguales a las de la calculadora (9, 1,800 inferencias/s), el re-ID sin número, la fórmula M/D/1 (2.3 ms al 78 %, 83 ms al 99 % en una T4; nada en la Orin Nano), 128 cámaras con teselas = 6 L4 en 2 servidores, los caminos de `encenderVision` y la URL de la calculadora.
+  - `check.mjs --solo vision` (375, 1440 oscuro, sin WebGL): los cuatro escenarios nuevos en lecturas y escena (7 cámaras con luz roja), las 10 metas, 128 cámaras en 4 vigas, 8 switches y 6 tarjetas en 2 servidores con **menos de 250 llamadas de dibujo** (≈ 111), «Ármala» con el switch chico y «Arréglalo», y la escena que vuelve al panel. Sin JS: la tabla de 11 escenarios y los pasos de «Ármala».
+  - `npm run check` completo: `prueba.mjs` 430 bien, 0 mal; `check.mjs`, 398 bien y un solo MAL: «Ármala» de la Jetson a 375 («sin escena»). Corrido solo (`--solo jetson`), falla también a 1440 oscuro. Es el mismo problema que la fase 7 anotó en el commit de la fase 6: **no es de esta fase**.
+
+**Decisiones** (tomadas sin preguntar)
+
+1. **El PoE se aparta por clase**, no por lo que la cámara pide: es lo documentado (Extreme, HPE/Juniper). No encontré un fabricante que reparta por el consumo medido; con LLDP se puede renegociar, y el texto lo dice. Es el lado seguro.
+2. **El switch grande es el TP-Link de 250 W**, no uno de 192 W: la premisa del encargo no cuadró con la ficha (el TL-SG1218MPE da 250 W). El chico (150 W) deja 9 de 16 cámaras.
+3. **El límite de «20 clientes» de Axis no se usa**: no lo pude confirmar.
+4. **El NVR va en el gabinete, junto al switch**, para que la grabación no cruce la subida ni dependa del servidor. Uno por cada 16 cámaras. Con NVR, el disco topa en el del NVR (no hay falla de disco del NVR aparte: se recorta y la nota lo dice).
+5. **La fila es un modelo M/D/1, solo donde el tope es una medición**: en un piso (la Orin Nano en H.264, la T4 con el piso de Ultralytics) no se sabe dónde está el tope, y la fórmula daba infinito. Va aparte y rayada; **la meta se decide sin ella**, como en la calculadora. Se confirma en el piloto.
+6. **El re-ID se marca «sin medición»** y no mueve ningún número.
+7. **La calculadora no cambia para varios 4U**: `cuatro_u.max` sigue en 4. Solo el simulador llega a 8 tarjetas (2 servidores). La calculadora ya manda a la escala o a «API / renta» cuando no cabe.
+8. **«Ármala» usa 16 cámaras y una T4** (el borde de un switch), con la Orin Nano como alternativa que no alcanza. El número sale de las mismas cuentas del motor.
+9. **La columna PoE de la tabla** es la del switch más lleno contra su presupuesto (× los switches).
+
+**El service worker de antes**: no hay archivos JS nuevos, pero sí exportaciones nuevas (`encenderVision` en `armado.js`, `teselas`, `reid`, `switch` y `graba` en `OPCIONES`). Quien tenga en caché el `armado.js` o el `camaras.mjs` de antes ve la página nueva con el JS viejo hasta que `tema.js` recarga en el `controllerchange`: en ese rato «Ármala» de visión no enciende y los botones nuevos quedan apagados. Se arregla solo con la recarga. **Pasó en vivo**: en un navegador que ya había visitado el sitio, la primera carga en inglés mostró «8 / 8» y no aceptó el switch chico; tras recargar, todo bien (9 de 16, 7 luces rojas). Para la fase 8 vale versionar los JS con el BUILD, o recargar en cuanto el service worker nuevo tome control.
+
+**Lo que queda**
+
+- **Para la fase 8** (revisión final):
+  - Releer los textos nuevos de visión en los dos idiomas (sobre todo «Ármala» y lo explicado desde cero) contra las fichas enlazadas.
+  - Volver a abrir las fichas de los switches, la cámara y los NVR (los PDF de Hikvision cambian de URL con la fecha).
+  - Lo del service worker (arriba).
+  - «Ármala» de la Jetson en `check.mjs` sigue fallando «sin escena» (a 375 y a 1440 oscuro): darle más espera o correrlo aparte.
+- **Fuera de esta fase**:
+  - La fila medida de verdad (el piloto) para cambiar el modelo por números.
+  - Un re-ID con medición, si alguien publica uno en estos equipos.
+  - Precio de cámaras, switches y NVR, si la app llega a tenerlo con fuente.
