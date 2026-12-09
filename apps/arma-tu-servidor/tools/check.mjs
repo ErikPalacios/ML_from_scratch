@@ -1536,6 +1536,9 @@ const CALC_JS = `(async () => {
   const en = location.pathname.startsWith('/en/');
   const desdeUrl = new URLSearchParams(location.search).get('personas');
   if (!(await listo())) errs.push('no terminó de calcular');
+  // solo se ve el bloque de la tarea elegida (el display: flex de .cq-tarea le ganaba a [hidden] y salían las 9)
+  const vistos = [...document.querySelectorAll('.cq-tarea')].filter((b) => b.getBoundingClientRect().height > 0).map((b) => b.dataset.tarea);
+  if (vistos.length !== 1) errs.push('se ven las preguntas de varias tareas: ' + vistos.join(' '));
   if (desdeUrl) {
     const el = q('.cq-tarea[data-tarea="rag"] [name="personas"]');
     if (!q('input[name="tarea"][value="rag"]').checked || !el || el.value !== desdeUrl || q('.cq-tarea[data-tarea="rag"]').hidden) errs.push('el enlace no restauró la tarea o las personas');

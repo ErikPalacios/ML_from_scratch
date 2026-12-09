@@ -882,6 +882,7 @@ details.tarjeta:not([open]) { gap: 0; }
 .elige__d { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
 .cq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px 16px; }
 .cq-tarea { display: flex; flex-direction: column; gap: 12px; }
+.cq-tarea[hidden] { display: none; }
 .cq { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .cq[hidden] { display: none; }
 .cq__l { font-weight: 700; font-size: 14px; color: var(--ink-2); }
