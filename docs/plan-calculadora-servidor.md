@@ -754,7 +754,15 @@ Publicada el 2026-12-08 (main `61e6d84`; BUILD `05be40dc4e20` verificado en vivo
 
 ## Fase 8: lo que quedó
 
-Hecha el 2026-12-08 y publicada pasada la medianoche, el 2026-12-09: la revisión final de hechos y de textos (es y en) de todo lo que agregó la calculadora, más los pendientes que dejaron las fases 2 a 7B. Publicada (main `__MAIN__`, BUILD `__BUILD__` verificado en vivo). **Con esta fase el plan está completo.**
+Hecha el 2026-12-08 y publicada pasada la medianoche, el 2026-12-09: la revisión final de hechos y de textos (es y en) de todo lo que agregó la calculadora, más los pendientes que dejaron las fases 2 a 7B. Publicada (main `e6fe522`: la fase en `13ecdbc` más un arreglo; BUILD `a1f5859f73d2` verificado en vivo en `/sw.js`).
+
+En vivo cargan bien `/calculadora/`, `/calculadora/guia/` y `/simuladores/vision/`, en español y en inglés:
+
+- `/calculadora/?personas=300`: «Un servidor 4U», sin marcadores, con el pie «generada el 2026-12-09».
+- `/en/calculadora/guia/?personas=300`: las dos cotizaciones y 6 pruebas.
+- `/simuladores/vision/?camaras=40…`: la caja en un renglón.
+
+Los scripts vienen de `/v/a1f5859f73d2/`. El navegador ya tenía el service worker anterior: la primera carga recargó una vez cuando tomó el control el nuevo (`tema.js`) y después todo corrió con lo nuevo. **Con esta fase el plan está completo.**
 
 Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hechos con la web y dos de textos, cada uno con sus archivos), y los arreglos de código en la sesión principal. Cada hecho corregido lleva `"revisado": "2026-12-08"` y una frase «Revisión final (2026-12-08): …» en su nota.
 
