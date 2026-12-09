@@ -613,3 +613,82 @@ Publicada el 2026-12-08 (main `c2b2890`, BUILD `f791155e45c4` verificado en vivo
 - **El prefill de la workstation no cuadra con la calculadora**: 1.78 s en el taller contra 1.95 s en la calculadora (2 Max-Q, 6,000 tokens). El taller usa `paralelo.mjs` con la F estimada de la Max-Q (442 TFLOPS); la calculadora, la herramienta de sizing. La velocidad sí cuadra. Es de la fase 8 (revisión de hechos).
 - **El despacho con tu modelo y tu largo de pregunta**: pediría hornear el sizing de cada modelo por opción o correr la herramienta en el navegador.
 - **La caja de la precarga es larga a 375 px** en el despacho (seis renglones). Se lee bien, pero empuja el panel hacia abajo.
+
+
+## Fase 7: lo que quedó
+
+Publicada el 2026-12-08 (main `9b02f25`: la fase en `ae13029` más un arreglo; BUILD `6d8f3a57f746` verificado en vivo, `/calculadora/guia/?personas=300` en español y en inglés). **La guía**: una página `/calculadora/guia/` (y `/en/calculadora/guia/`) que lee la misma consulta que el enlace permanente de la calculadora y trae, para el escalón que salió, tres cosas: **las partes de referencia** con su precio y su fecha, **un índice de lo verificado** (las páginas de armado de la app, las estaciones del Dojo y la documentación del fabricante «vigente al» su fecha) y **las pruebas de aceptación con tus números**, cada una con su umbral, cómo medirla, lo que espera la calculadora y un renglón para anotar lo medido. No es un manual de BIOS, drivers ni vLLM: una sección plegada dice por qué.
+
+**Qué hay**
+
+- **`content/calculadora/guia.json`**: lo que es solo de la guía.
+  - `armado` por escalón: `{ id, sim, ancla }`, con anclas `#ar-t` («Ármala» sin JavaScript) o `#lista-completa`.
+  - `dojo`: 11 estaciones (`dojo.trueml.app/ia-privada/…`, `/rag/golden/`, `/c01/…`) y `dojo_por` (cuáles van con cada tarea; el audio no tiene estación).
+  - `docs`: 20 documentos del fabricante, cada uno con `consultado: 2026-12-08`.
+  - `integradores`: los 4 servidores armados de `equipos.json` que se muestran como alternativa, y de cuál sale el chasis.
+  - `prueba`: el plan de la prueba de carga **sacado de la ficha del despacho** (`plan_prueba_carga`, vía `tras`): 1,000 peticiones, 3 repeticiones, 20 de calentamiento, ± 30 % en el prompt. Más los supuestos marcados: el percentil 95, 60 min de cámaras, 1 h de audio, 7 días de API y la jornada de 8 h.
+- **`datosGuia()` en `tools/datos.mjs`** hornea `T.guia` en `tablas.json`:
+  - los precios de la Jetson (sus hechos), los integradores (de `equipos.json`, sin editarlo);
+  - los circuitos A/B (220 V, 20 A, la fuente de 1,980 W, la regla del 80 %, de `DE.instalaciones`);
+  - el UPS de «El cuarto» (su tabla y el apagado a los 3 min) y las 6 fuentes del DGX (de la fila de racks);
+  - y la calculadora `pruebas-carga-p95` de IA Privada (`T.calc.p95`).
+- **`motor/guia.mjs`** (puro, corre en el navegador):
+  - `deConsulta(T, search)` lee la URL con el tipo de cada pregunta (número, sí/no u opción que existe) y dice cuáles cambiaste;
+  - `guia(T, x)` → `{ partes, indice, pruebas, revisado }`.
+  - **Las partes** por escalón: la Jetson; tu compu (ya la tienes); la caja; la tarjeta + el resto de la torre; las tarjetas + el chasis 4U + el servidor del integrador como alternativa; las GPUs y el nodo de la escala; los nodos y el resto de la fila. En visión, más las cámaras y el disco (sin precio). El total no suma la alternativa.
+  - **Las pruebas** (29 posibles, cada escalón y tarea toma las suyas):
+    - texto: el TTFT p95 a tu hora pico (con cuántas peticiones y cuánto dura, de `pruebas-carga-p95`: con 1,000, el p95 a ± 1.35 puntos), o en una jornada si la tasa es baja, o cuántas jornadas juntar si ni así llegan las 72 que pide el percentil; los tokens por segundo con N a la vez (TPOT p95 del `criterio_velocidad`); tumbar una copia (con N+1, sus números; sin N+1, solo que siga contestando); la ventana de la noche en lote; el prefill en la Jetson; los tokens por imagen en VLM; el examen de calidad;
+    - visión: todas las cámaras sin perder cuadros (decodificar e inferir, contra lo que da el equipo), la latencia por cuadro, la red y el disco;
+    - audio: el RTFx con tus grabaciones, la noche del día pico, con una GPU caída y el WER (con diarización, el DER);
+    - LoRA: la memoria, las horas y, rentada, la corrida;
+    - «API / renta»: el TTFT contra el endpoint, el examen con su modelo y la factura de una semana contra la cuenta;
+    - la luz: el circuito A y el UPS en el 4U, la torre en su contacto (pared o circuito dedicado, 3 h de carga continua) y el circuito A del DGX (la tabla de NVIDIA).
+- **`site/guia-vista.js`** (sin DOM, la usan el build y el navegador) y **`site/guia.js`** (lee la URL, corre el motor en el Worker de la calculadora o en la página y pinta). Cada umbral lleva la fuente de su respuesta («tuyo», «supuesto», «ficha»), cada «espera» la de su cuenta, y cada «Con:» el documento «vigente al» o la estación del Dojo.
+- **En la calculadora**, una sección «La guía de este resultado» con el botón a la guía con la misma consulta.
+- **Se imprime** como la memoria: el mismo botón y `@media print` (sin la barra, la vuelta ni el botón de la calculadora; cada prueba entera, `break-inside: avoid`), `document.title` = «Guía de armado y pruebas · <escalón> · <fecha>», y el pie con la fecha de los datos, la fecha de la guía, el BUILD y el enlace permanente.
+- **A 375 px** la tabla de partes se apila: cada pieza es un bloque con «Cuántas · Precio · Total».
+- **Sin conexión**: el service worker guarda `/calculadora/guia/` (y en inglés), `guia.js`, `guia-vista.js` y `motor/guia.mjs`; abre con cualquier consulta (`ignoreSearch`).
+- **El inglés**: `calculadora.guia` y `calculadora.r.guia_*` en `es.json` y `en.json`, con las mismas llaves y marcadores.
+- **El build revisa los enlaces internos**: cada `{ sim, ancla }` del índice existe en su página (`id="ar-t"` o `id="lista-completa"`), en los dos idiomas; cada prueba, documento, estación y página tiene su texto.
+- **Pruebas**:
+  - `prueba.mjs` pasó de 403 a 419 bien (16 nuevas): la consulta (tipos, lo que se ignora); el plan de la prueba de carga sale de la ficha; las partes del 4U (el total sin la alternativa, cada precio con enlace y fecha); el TTFT p95 (± 1.35 puntos, 72 como mínimo, lo que espera la calculadora); el circuito A y el UPS con `autonomiaMin`; el índice; 300 personas (4 L40S: 1,994 W no caben en una fuente de 1,980 W, la prueba dice que no pasa); visión con las métricas del motor; la Jetson; la memoria unificada a 2 personas (60 peticiones en una jornada → 2 jornadas); la API; audio, LoRA, VLM y el lote; la escala; y la vista en es y en con 17 escenarios, sin `undefined`, `NaN` ni marcadores, cada prueba con su umbral y su cómo.
+  - `check.mjs --solo guia`: con `?personas=300` a 375 (el circuito A dice que no pasa), visión a 1440 oscuro, audio y API en inglés: las pruebas que tocan, la vuelta exacta a la calculadora, sin marcadores, el pie con BUILD, el título de la impresión y sin salirse de ancho. Sin JS, la guía de los típicos completa y **cada enlace interno lleva a un archivo de `dist/` con su ancla**; la calculadora enlaza la guía. Y la guía entra en `PAGES`, así que también pasa por el ancho en 375/768/1024 en claro y oscuro, el service worker y el inglés.
+  - `npm run check` completo: todo pasa menos «Ármala» de la Jetson a 1440 oscuro («sin escena», la escena 3D no llega a tiempo). **No es de esta fase**: el mismo check falla igual (y también a 375) en el commit de la fase 6, ya publicado, corrido en un worktree aparte. La máquina tenía carga ≈ 20 por otras sesiones; el DGX, que también falló una vez, pasó completo al repetirlo.
+- **Los enlaces de afuera, con curl** (2026-12-08): los 39 (20 documentos, 11 estaciones del Dojo y 8 páginas de precio) contestan 200.
+
+**Decisiones** (tomadas sin preguntar)
+
+1. **Una página aparte con la misma consulta**, no otra sección de la calculadora: la calculadora ya es larga, y la guía se imprime sola (es lo que se lleva al proveedor o al piloto). La calculadora la enlaza con su resultado.
+2. **Las partes son las piezas con precio, no la lista completa**: la lista de cada simulador (piezas, cables, fuentes) se enlaza en `#lista-completa`. Repetirla aquí la dejaría vieja en dos lugares.
+3. **El servidor del integrador va como alternativa**, en gris y fuera del total: es «o esto armado», no «y esto».
+4. **La Max-Q se cotiza con el precio de la versión de mayor potencia** de la misma tarjeta, marcado como supuesto (no hay precio propio con fuente).
+5. **Las cámaras y el disco de visión van sin precio**: la app no tiene uno con fuente, y la fila lo dice.
+6. **A tasas bajas, la prueba de carga dura una jornada** (8 h, supuesto). Si ni así se juntan las 72 peticiones que pide un p95 estable, la guía dice cuántas jornadas juntar, en vez de inventar una prueba de 3 días seguidos.
+7. **El circuito A del 4U se revisa contra una sola fuente a 220 V** (1,980 W) y contra el 80 % del breaker de 20 A, con los datos de «Enchúfalo». Con 4 L40S a fondo (1,994 W) **no pasa**, y la guía lo dice con lo que se puede hacer (`nvidia-smi -pl`, fuentes más grandes). No se maquilla.
+8. **El UPS es el de «El cuarto»** (su tabla de autonomía), y el apagado ordenado a los 3 min con NUT. Si la carga no cabe en el UPS, el umbral cambia a «hace falta un UPS más grande».
+9. **El circuito A del DGX sigue la tabla de NVIDIA** (800 W por GPU con 2 o 3 cables fuera, se apaga con 4): no se calcula, se prueba.
+10. **«Tumbar una copia» sale también sin N+1**, como prueba informativa (que siga contestando, más lento), porque es lo que pasará.
+11. **El Dojo está en español**: el texto en inglés lo dice. El audio no tiene estación del Dojo.
+12. **«Vigente al» es la fecha del curl**, no la versión: cada documento enlaza a «latest» o al manual vigente, y la guía pide revisar la versión si se abre mucho después.
+
+**El service worker de antes** (lo encontré en vivo): quien ya había visitado la app trae en caché la `calculadora-vista.js` de la fase 6, y el service worker sirve los JS de la caché antes que de la red. `guia.js` es nuevo (sale de la red) pero importaba `prefijo()`, que la vieja no tiene: el módulo no cargaba hasta recargar (se veía la guía de los típicos, sin tus números). El arreglo (`9b02f25`): `guia-vista.js` importa la calculadora como espacio de nombres y llama `prefijo()` solo si existe. Es un riesgo de todo módulo nuevo que use una exportación nueva de un archivo viejo: vale para la fase 8.
+
+**Revisado a mano** (capturas de `check.mjs --shot`, a 375 en claro y a 1440 en oscuro)
+
+- **`?personas=300`**: 4 L40S. La tabla de partes apilada a 375, el chasis y el Exxact 4×L40S como alternativa (US$76,101). Las pruebas: el TTFT p95 a 1,125 preguntas por hora (1,000 peticiones, ≈ 53 min, 3 veces, espera 1.79 s), los tokens por segundo con 9 a la vez, tumbar una copia, el examen, el circuito A (1,994 W de 1,980 W: no pasa, con qué hacer) y el UPS (≈ 13.3 min).
+- **`?tarea=vision&camaras=40`**: la T4 en el 4U; las cámaras sin perder cuadros (decodificar 1,200 de 1,542 por segundo, inferir 200 de 400), la latencia (301 ms ≤ 500), la red (160 Mbps de 1,000), el disco (51.8 TB para 30 días), el circuito A (664 W) y el UPS (≈ 46 min).
+- **En inglés**, audio (RTFx ≥ 134, la noche del día pico en ≤ 6.80 h, la torre a 13.8 A de 16 en su circuito dedicado) y API (el TTFT contra el endpoint y la factura de una semana, ≈ US$13).
+
+**Lo que queda**
+
+- **Para una fase 7B (si se hace)**:
+  - **Los resultados medidos de verdad**: la guía dice qué medir, pero ninguna prueba se ha corrido en hardware. Las de la RTX 2060 del usuario (la Jetson y tu compu) serían las primeras; con ellas, «la calculadora espera» se podría poner junto a «lo que se midió».
+  - **Una revisión periódica de los enlaces**: hoy es un curl a mano (39 de 39 vivos). Un `tools/enlaces.mjs` que lea `guia.json` y avise antes de que un «vigente al» se pudra.
+  - **Las partes completas de la torre y del 4U** con precio pieza por pieza (hoy son la tarjeta + «el resto»), si la app llega a tener esos precios con fuente.
+  - **Cámaras y disco con precio**, si se agregan a los datos de visión.
+- **Para la fase 8** (revisión final):
+  - Releer los textos de las 29 pruebas en los dos idiomas (sobre todo los «cómo medirlo») contra la documentación enlazada.
+  - El chasis 4U sale del configurador de Exxact del 4U con 2 RTX PRO 6000 Server, y se usa también para el 4U con 4 L40S: el total con piezas (US$76,481) y el del integrador (US$76,101) no cuadran exacto. Es honesto (son dos cotizaciones), pero vale una línea.
+  - **El riesgo del service worker** (arriba): revisar los imports entre módulos de `site/` cuando una fase agrega exportaciones, o versionar los JS con el BUILD.
+  - **«Ármala» de la Jetson en `check.mjs`** falla «sin escena» a 1440 oscuro con la máquina cargada (también en la fase 6): darle más espera o correrlo aparte.
+  - La fecha de «hoy» en el título de la impresión sale en UTC (`toISOString`), igual que en la memoria: de noche en México dice el día siguiente.
