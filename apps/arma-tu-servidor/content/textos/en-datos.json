@@ -1760,6 +1760,51 @@
    },
    "pieza:discos": {
     "real": "3.5-inch drives in the front bays"
+   },
+   "t4_formato": {
+    "valor": "PCIe Gen3 x16, low profile, single slot, passive cooling"
+   },
+   "poe_bt3": {
+    "unidad": "W (51 W reach the device)"
+   },
+   "poe_bt4": {
+    "unidad": "W (71.3 W reach the device)"
+   },
+   "poe_clase3": {
+    "unidad": "W (the device may draw 6.49 to 12.95 W)"
+   },
+   "poe_reserva_clase": {
+    "valor": "by the device's class: it sets aside its class's power, even if the device draws less"
+   },
+   "poe_lldp": {
+    "valor": "the switch and the device can renegotiate the power set aside"
+   },
+   "sw_grande": {
+    "unidad": "W in total"
+   },
+   "sw_chico": {
+    "unidad": "W in total"
+   },
+   "cam_poe": {
+    "valor": "802.3af, class 3, max 7"
+   },
+   "cam_max_ir": {
+    "valor": "with the IR at 100 % (at night)"
+   },
+   "nvr_16": {
+    "valor": "16 channels, 192 Mbps incoming, 2 drives of up to 20 TB"
+   },
+   "nvr_32": {
+    "valor": "32 channels, 256 Mbps incoming, 4 drives of up to 16 TB"
+   },
+   "rtsp_multicast": {
+    "valor": "RTP over RTSP is unicast only; for several clients, multicast saves bandwidth"
+   },
+   "md1_wq": {
+    "valor": "Wq = ρ ÷ (2μ(1 − ρ)), with ρ = λ ÷ μ"
+   },
+   "pieza:nvr": {
+    "real": "Hikvision DS-7616NXI-I2/VPro (a 16-channel NVR, no PoE)"
    }
   }
  },

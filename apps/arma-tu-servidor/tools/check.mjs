@@ -539,7 +539,9 @@ const CAMINOS_JS = `(async () => {
 })()`;
 // «Visión en tiempo real», «Hazla trabajar»: arranca en ese modo con 8 cámaras en la Orin Nano (decodificar al 100 %,
 // 262 ms); cada escenario falla en lo suyo, en las lecturas y en la escena (la subida, la Jetson o las tarjetas, los
-// discos, los cuadros rojos); las 7 metas; sin pasar de 250 llamadas de dibujo ni salirse de ancho
+// discos, los cuadros rojos); la parte B (el PoE con las luces rojas, el NVR, las teselas, la fila rayada, 128 cámaras
+// en dos 4U); las 10 metas; con WebGL, «Ármala» con el switch chico y arreglado; sin pasar de 250 llamadas de dibujo ni
+// salirse de ancho
 const VISION_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
@@ -584,6 +586,36 @@ const VISION_JS = `(async () => {
   if (con3d && E().discos !== ROJO) errs.push('la escena del disco: ' + JSON.stringify(E()));
   await clic('[data-v-escenario="fps30"]');
   if (!/rojo/.test(clase('inferir')) || /rojo/.test(clase('decodificar'))) errs.push('a 30 cuadros/s: ' + val('inferir'));
+  // la parte B
+  await clic('[data-v-escenario="poe"]');
+  if (!/rojo/.test(clase('poe')) || val('poe') !== '9 / 16' || !/is-mal/.test(q('[data-v-frase]').className) || !q('[data-v-etapa="poe"].is-caido')) errs.push('el PoE: ' + val('poe') + ' · ' + q('[data-v-frase]').textContent);
+  if (con3d) { await wait(200); if (E().luces_rojas !== 7 || E().camaras !== 16) errs.push('la escena del PoE: ' + JSON.stringify(E())); }
+  await clic('[data-v-switch="grande"]');                                   // el presupuesto: arreglado sin quitar cámaras
+  await clic('[data-v-escenario="nvr"]');
+  if (!q('[data-v-etapa="nvr"].is-caido') || !/is-mal/.test(q('[data-v-frase]').className)) errs.push('el NVR: ' + q('[data-v-frase]').textContent);
+  if (con3d && (!E().nvr || E().discos !== ROJO)) errs.push('la escena del NVR: ' + JSON.stringify(E()));
+  await clic('[data-v-resolucion="1080p"]');                                // grabar en el borde
+  if (q('[data-v-etapa="nvr"].is-caido')) errs.push('el NVR en 1080p sigue lleno');
+  await clic('[data-v-escenario="teselas"]');
+  if (!/rojo/.test(clase('inferir')) || /rojo/.test(clase('decodificar')) || !/9/.test(q('[data-v-nota]').textContent)) errs.push('las teselas: ' + val('inferir') + ' · ' + q('[data-v-nota]').textContent);
+  await clic('[data-v-escenario="fila"]');
+  const fila = q('.vision__lat-s--fila[style]');
+  if (!/is-bien/.test(q('[data-v-frase]').className) || !fila || !(parseFloat(fila.style.width) > 5) || !/M\\/D\\/1/.test(q('[data-v-nota]').textContent)) errs.push('la fila: ' + (fila && fila.style.width) + ' · ' + q('[data-v-nota]').textContent);
+  await clic('[data-v-reid="si"]');
+  if (!/re-ID/.test(q('[data-v-nota]').textContent)) errs.push('el re-ID no dice que no tiene medición');
+  await clic('[data-v-reid="no"]');
+  // más de un 4U: 128 cámaras con teselas en 6 L4
+  await clic('[data-v-escenario="inicial"]'); await clic('[data-v-equipo="l4"]'); await clic('[data-v-teselas="si"]'); await clic('[data-v-gpus="6"]');
+  { const r = q('[data-v-camaras]'); r.value = '128'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(200); }
+  if (!/rojo/.test(clase('inferir')) && !/is-bien|is-mal/.test(q('[data-v-frase]').className)) errs.push('128 cámaras: ' + q('[data-v-frase]').textContent);
+  if (/rojo/.test(clase('inferir')) || !/4U/.test(q('[data-v-nota]').textContent)) errs.push('128 cámaras en 6 L4: ' + val('inferir') + ' · ' + q('[data-v-nota]').textContent);
+  if (con3d) {
+    window.scrollTo(0, 0); await wait(500);
+    const m128 = T.muestra();
+    if (E().camaras !== 128 || E().filas !== 4 || E().switches !== 8 || E().tarjetas !== 6 || !E().segundo) errs.push('la escena de 128 cámaras: ' + JSON.stringify(E()));
+    if (m128.llamadas > 250) errs.push('llamadas de dibujo con 128 cámaras: ' + m128.llamadas);
+  }
+  await clic('[data-v-teselas="no"]'); await clic('[data-v-gpus="1"]');
   // las metas: con los escenarios y unos cambios
   await clic('[data-v-fps="5"]');                                             // bastaban 5
   await clic('[data-v-escenario="lote"]'); await clic('[data-v-lote="1"]');  // el lote
@@ -597,8 +629,8 @@ const VISION_JS = `(async () => {
   r.value = '9'; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
   await clic('[data-v-mas="-1"]');                                           // el borde, al límite: 8 caben, 9 no
   const metas = P.metas;
-  for (const k of ['caben_borde', 'decodificador', 'cuarenta', 'lote', 'cuatro_k', 'fps', 'grabar']) if (!metas.includes(k)) errs.push('meta ' + k);
-  if (!/7 de 7|7 of 7/.test(q('[data-v-metas-n]').textContent)) errs.push('el contador de metas: ' + q('[data-v-metas-n]').textContent);
+  for (const k of ['caben_borde', 'decodificador', 'cuarenta', 'lote', 'cuatro_k', 'fps', 'grabar', 'presupuesto', 'nvr_graba', 'dos_servidores']) if (!metas.includes(k)) errs.push('meta ' + k);
+  if (!/10 de 10|10 of 10/.test(q('[data-v-metas-n]').textContent)) errs.push('el contador de metas: ' + q('[data-v-metas-n]').textContent);
   q('[data-v-apuesta-o="1"]').click(); await wait(50);
   if (q('[data-v-apuesta-r]').hidden) errs.push('la apuesta no se abre');
   if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
@@ -608,7 +640,34 @@ const VISION_JS = `(async () => {
     if (m1.llamadas > 250) errs.push('llamadas de dibujo con los cuadros: ' + m1.llamadas);
     if (q('[data-modo="recorrer"]')) { await clic('[data-modo="recorrer"]'); await wait(300); if (E().placas || E().jetson !== null) errs.push('al recorrer, siguen los cuadros: ' + JSON.stringify(E())); await clic('[data-modo="correr"]'); }
   }
-  return JSON.stringify({ ok: errs.length === 0, errs, metas: metas.length, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+  // «Ármala»: el switch chico deja 7 cámaras apagadas; «Arréglalo» pone el grande y queda todo bien
+  let fases = null, mA = null;
+  if (con3d) {
+    const A = window.__armado;
+    if (!A || !q('[data-modo="armar"]')) errs.push('sin «Ármala»');
+    else {
+      A.ponerModo('armar'); await wait(600); A.accion('reiniciar'); A.accion('hacer'); A.accion('opcion:chico'); A.accion('todo'); A.accion('encender');
+      for (let i = 0; i < 200 && !(A.resultado && A.resultado.fin); i++) await wait(100);
+      let r = window.__armadoUltimo;
+      if (r.avisos.join() !== 'poe_presupuesto' || r.cifras.prenden !== 9 || !/presupuesto|budget/i.test(q('[data-armar]').textContent)) errs.push('Ármala con el switch chico: ' + JSON.stringify({ avisos: r.avisos, alto: r.alto }));
+      window.scrollTo(0, 0); await wait(500);
+      if (T.estadoVision().luces_rojas !== 7) errs.push('Ármala: las 7 cámaras sin corriente no se ven: ' + JSON.stringify(T.estadoVision()));
+      A.accion('arreglar:poe_presupuesto'); await wait(100);                 // «Arréglalo» pone el switch grande
+      if (A.est.hecho.switch !== 'grande') errs.push('«Arréglalo» no pone el switch grande: ' + A.est.hecho.switch);
+      A.accion('encender');
+      for (let i = 0; i < 200 && !(A.resultado && A.resultado.fin); i++) await wait(100);
+      r = window.__armadoUltimo; fases = r.fases.join(' ');
+      if (r.alto.length || r.avisos.length || !q('.armar__bien') || !/deepstream-app/.test(q('.armar__pantalla').textContent)) errs.push('Ármala arreglada: ' + JSON.stringify({ alto: r.alto, avisos: r.avisos, fases }));
+      window.scrollTo(0, 0); await wait(400);
+      mA = T.muestra();
+      if (mA.llamadas > 250) errs.push('llamadas de dibujo en Ármala: ' + mA.llamadas);
+      if (T.estadoVision().luces_rojas !== 0) errs.push('Ármala arreglada: siguen cámaras sin corriente');
+      A.accion('reiniciar'); A.ponerModo('correr'); await wait(300);
+      if (E().camaras !== P.est.camaras || E().jetson === null) errs.push('al volver de Ármala, la escena no es la del panel: ' + JSON.stringify(E()) + ' · ' + P.est.camaras);
+    }
+  }
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho (al final): ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: metas.length, fases, llamadas: m0 && m0.llamadas, armala: mA && mA.llamadas, triangulos: m0 && m0.triangulos });
 })()`;
 // la precarga desde la calculadora: lo continuo se redondea a las opciones y la página lo dice
 const VISION_PRECARGA_JS = `(async () => {
@@ -617,7 +676,7 @@ const VISION_PRECARGA_JS = `(async () => {
   const P = window.__vision;
   if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
   const p = document.querySelector('[data-precarga]'), e = P.est;
-  const ok = !p.hidden && /12.4/.test(p.textContent) && /\\b12\\b/.test(p.textContent) && e.camaras === 12 && e.fps === 5 && e.equipo === 't4' && e.gpus === 2 && e.red === 1000 && e.tracker === 'si' && !document.querySelector('[data-v-solo-gpus]').hidden && document.querySelector('[data-v-gpus="2"]').getAttribute('aria-pressed') === 'true';
+  const ok = !p.hidden && /12.4/.test(p.textContent) && /\\b12\\b/.test(p.textContent) && e.camaras === 12 && e.fps === 5 && e.equipo === 't4' && e.gpus === 2 && e.red === 1000 && e.tracker === 'si' && e.teselas === 'si' && e.reid === 'si' && !document.querySelector('[data-v-solo-gpus]').hidden && document.querySelector('[data-v-gpus="2"]').getAttribute('aria-pressed') === 'true';
   return JSON.stringify({ ok, texto: p.textContent, est: e });
 })()`;
 // «Ármalo» del DGX: empieza con las bandejas en la mesa; tocar lo que brilla pone la repisa; con 4 fuentes, un DIMM flojo,
@@ -1680,12 +1739,12 @@ for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812',
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${VISION.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
 if (quiero('vision')) {
-  const v = await run(['--url', BASE + VISION + '?camaras=12.4&fps=4&equipo=t4&gpus=2&red=2500&tracker=si', '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--light', ...(SHOT ? ['--shot', join(SHOT, 'vision-precarga.png')] : [])], VISION_PRECARGA_JS);
+  const v = await run(['--url', BASE + VISION + '?camaras=12.4&fps=4&equipo=t4&gpus=2&red=2500&tracker=si&teselas=si&reid=si', '--wait', '1200', '--width', '375', '--height', '812', '--mobile', '--light', ...(SHOT ? ['--shot', join(SHOT, 'vision-precarga.png')] : [])], VISION_PRECARGA_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${VISION.padEnd(28)} precarga    ${JSON.stringify(v)}`);
   const html = readFileSync(join(DIST, VISION.slice(1), 'index.html'), 'utf8');
   const t = (html.split('tabla--vision')[1] || '').split('</table>')[0];
-  const ok = (t.match(/<tr>/g) || []).length === 8 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && /data-v-etapas/.test(html) && !/data-armar/.test(html) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
-  console.log(`${marca(ok)} ${VISION.padEnd(28)} sin JS      la ilustración, la tabla de los 7 escenarios, las etapas, lo explicado desde cero, «Lo que es aproximado» y los retos, sin marcadores sueltos`);
+  const ok = (t.match(/<tr>/g) || []).length === 12 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && /data-v-etapas/.test(html) && /data-armar/.test(html) && /id="ar-t"/.test(html) && (html.match(/data-paso="/g) || []).length >= 11 && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+  console.log(`${marca(ok)} ${VISION.padEnd(28)} sin JS      la ilustración, la tabla de los 11 escenarios, las etapas, los pasos de «Ármala», lo explicado desde cero, «Lo que es aproximado» y los retos, sin marcadores sueltos`);
   console.log(`${marca(/simuladores\/vision/.test(readFileSync(join(DIST, 'calculadora-vista.js'), 'utf8')))} ${CALC.padEnd(28)} visión      la vista de la calculadora lleva el botón a «Visión en tiempo real»`);
 }
 for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {

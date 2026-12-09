@@ -510,9 +510,17 @@ export function datosVisionSim(sim, VJ, { equipos, gpus }) {
     if (!E.piso && !(E.ds && E.ds.tamano)) throw new Error(`${sim.id}: «${id}» no tiene medición de inferencia`);
   }
   const { hechos, ...resto } = V;
+  // la parte B: el PoE (los dos switches, la clase y la cámara) y el NVR, de los hechos de content/equipos/vision.json
+  const HE = Object.fromEntries((equipos.vision ? equipos.vision.hechos : []).map((h) => [h.id, h]));
+  const ne = (ref, donde) => numeroRef(HE, ref, `${sim.id}.vision.${donde}`);
+  const poe = C.poe ? {
+    switches: Object.fromEntries(Object.entries(C.poe.switches).map(([k, x]) => [k, { puertos: ne({ hecho: x.hecho, n: 0 }, `poe.${k}`), w: ne({ hecho: x.hecho, n: 1 }, `poe.${k}`), asigna: 'clase', hecho: x.hecho }])),
+    clase_w: ne(C.poe.clase, 'poe.clase'), clase_hecho: C.poe.clase, cam_w: ne(C.poe.camara, 'poe.camara'), cam_hecho: C.poe.camara.hecho,
+  } : null;
+  const nvr = C.nvr ? { canales: ne({ hecho: C.nvr.hecho, n: 0 }, 'nvr'), mbps: ne({ hecho: C.nvr.hecho, n: 1 }, 'nvr'), bahias: ne({ hecho: C.nvr.hecho, n: 2 }, 'nvr'), tb_disco: ne({ hecho: C.nvr.hecho, n: 3 }, 'nvr'), hecho: C.nvr.hecho } : null;
   return {
     ...resto, equipos: Object.fromEntries(C.equipos.map((id) => [id, V.equipos[id]])), orden: C.equipos,
-    max_gpus: C.max_gpus, camaras_max: C.camaras_max,
+    max_gpus: C.max_gpus, por_4u: C.por_4u || 4, camaras_max: C.camaras_max, poe, nvr,
     inicial: { ...C.inicial, latencia_ms: C.latencia_ms, grabar: true }, fallas: C.fallas, metas: C.metas,
   };
 }

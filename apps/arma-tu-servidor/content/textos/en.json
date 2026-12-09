@@ -8021,7 +8021,7 @@
       "titulo": "Real-Time Vision",
       "eyebrow": "Simulator 15 · Cameras, a Jetson and a server",
       "linea": "A production line with cameras: each frame gets decoded, resized, run through the model in batches and tracked. See what runs out first, at the edge or in the server.",
-      "resumen": "A computer vision simulator: N IP cameras send video to a Jetson at the edge or to a 4U server with T4 or L4 cards. Each frame is decoded (NVDEC), resized to the model's input, run through YOLO26 in batches and followed by a tracker. Trigger the real failures: the decoder that maxes out before the GPU, the batch that pushes latency up, the 4K camera nobody asked for, the plant network, the recording disk, and analyzing at 30 frames per second when 5 were enough.",
+      "resumen": "A computer vision simulator: N IP cameras send video to a Jetson at the edge or to a 4U server with T4 or L4 cards. Each frame is decoded (NVDEC), resized to the model's input, run through YOLO26 in batches and followed by a tracker. Trigger the real failures: the decoder that maxes out before the GPU, the batch that pushes latency up, the 4K camera nobody asked for, the plant network, the recording disk, and analyzing at 30 frames per second when 5 were enough. And part B: the switch's PoE budget, the NVR that records at the edge, tiles for small objects, the queue near the ceiling and more than one server. In “Build it”, you put the edge together yourself.",
       "aria": "A production line with a conveyor belt and cameras hanging from a beam; on the wall, a cabinet with the PoE switch and a Jetson; on the other side of the wall, the server room with a rack and a 4U server with its cards and its drives. The video frames run along the cables.",
       "cargando": "Turning on the cameras…",
       "toca": "Tap a part or a cable to see what it is. Rotate with ⟲ ⟳.",
@@ -8052,7 +8052,7 @@
         "cables_si": "Shown",
         "cables_no": "Hidden",
         "despiece": "Exploded view",
-        "despiece_ayuda": "The cameras come down from the beam, the switch and the Jetson come out of the cabinet, and the cards and the drives come out of the server."
+        "despiece_ayuda": "The cameras come down from the beam, the switch, the NVR and the Jetson come out of the cabinet, and the cards and the drives come out of the server."
       },
       "grupos": {
         "planta": "The line",
@@ -8069,7 +8069,7 @@
           "nombre": "The IP cameras",
           "corto": "Cameras",
           "que": "Each camera records its video, compresses it in H.264 or H.265 and sends it over a single network cable, which also powers it (PoE). What comes out of the camera isn't photos: it's compressed video that only stores what changes from one frame to the next.",
-          "dato": "A 1080p camera at 30 frames per second in H.264 sends about {vis_bitrate}; in 4K, about {vis_k4} times more. Over PoE, the switch gives it up to {poe_af}.",
+          "dato": "A 1080p camera at 30 frames per second in H.264 sends about {vis_bitrate}; in 4K, about {vis_k4} times more. The one drawn here draws over PoE {cam_poe}, {cam_max_ir}.",
           "ojo": "The camera's resolution is **not** the model's: every frame is resized to {vis_entrada} before inference. A 4K camera weighs on the decoder, the network and the disk, not on inference."
         },
         "viga": {
@@ -8091,8 +8091,8 @@
           "nombre": "The PoE switch",
           "corto": "PoE switch",
           "que": "It gathers the cables from all the cameras and powers each one over that same cable (PoE). It has one more port, the uplink, which carries all the video to the server room.",
-          "dato": "PoE gives up to {poe_af} per port; PoE+ up to {poe_at}. The uplink is usually 1 GbE ({eth_1000}) or 10 GbE.",
-          "ojo": "Either the whole plant fits through the uplink or it doesn't: that's the simulator's “plant network”."
+          "dato": "PoE gives up to {poe_af} per port; PoE+ up to {poe_at}. The one drawn here: {sw_grande}; a cheaper one: {sw_chico}. The uplink is usually 1 GbE ({eth_1000}) or 10 GbE.",
+          "ojo": "Besides the ports, the **PoE budget** counts: the switch shares it out {poe_reserva_clase}. A class 3 camera sets aside {poe_clase3}: {vis_poe_puertos} cameras set aside {vis_poe_pide}. And either the whole plant fits through the uplink or it doesn't."
         },
         "jetson": {
           "nombre": "The Jetson Orin Nano Super",
@@ -8124,6 +8124,13 @@
           "corto": "Drives",
           "que": "Where the full video is stored, not what the model saw: almost every camera installation records. They fill up on their own: bitrate × cameras × days.",
           "dato": "The chassis has {chasis_bahias}. With the starting setup, a month of recording takes {vis_inicial_tb}."
+        },
+        "nvr": {
+          "nombre": "The NVR (the recorder)",
+          "corto": "NVR",
+          "que": "A network video recorder: it receives the cameras' video and stores it on its drives. It doesn't analyze anything; it only records, next to the switch, and keeps recording even if the server in the room goes down.",
+          "dato": "This one: {nvr_16}. A 32-channel one: {nvr_32}.",
+          "ojo": "It has three ceilings: the channels, the incoming bandwidth ({vis_nvr_cap}) and its drives. With 4K cameras the incoming bandwidth fills up before the channels do."
         }
       },
       "cables": {
@@ -8144,6 +8151,12 @@
           "corto": "Uplink",
           "que": "From the edge switch to the server, along the cable tray in the ceiling. The video from every camera goes through here at once.",
           "ojo": "An old switch with a {eth_100} uplink fills up with just a few cameras; 1 GbE gives {eth_1000}, and 10 GbE {eth_10g}."
+        },
+        "nvr_red": {
+          "nombre": "The cable to the NVR",
+          "corto": "To the NVR",
+          "que": "From the switch to the NVR, inside the cabinet. The video of the cameras it records comes in through here.",
+          "ojo": "Each camera sends a copy of its video to everyone who asks for it: {rtsp_multicast}. The NVR and the server get two copies."
         }
       },
       "energia": {
@@ -8184,7 +8197,7 @@
         "que": "What it is",
         "fuente": "Sources",
         "cables_titulo": "All the cables",
-        "cables_intro": "Where each cable runs from and to. How many cameras are drawn follows the number you pick, up to sixteen.",
+        "cables_intro": "Where each cable runs from and to. How many cameras are drawn follows the number you pick, up to {vis_camaras_max}, in rows.",
         "cable": "Cable",
         "de": "From",
         "a": "To"
@@ -8196,7 +8209,10 @@
           "**The decoder at maximum clock.** The frames per second of an NVDEC engine are the ones in the Video Codec SDK note, at maximum clock: the most it can give. The DeepStream 7.1 table gives less with the T4 ({ds71_t4_h264_gpu}). On the Jetson Orins, H.264 comes from DeepStream's stream counts (a floor).",
           "**Inference.** On the L4, it comes from DeepStream (YOLOv8s in INT8, a pipeline with batches), scaled to your YOLO26 size with the T4's ms. On the T4 and the Jetsons, it comes from the floor: Ultralytics' ms for one image at a time. With batches they do better; by how much isn't published. Your model gets measured in the pilot.",
           "**The batch doesn't give more frames per second here.** The DeepStream table's capacity already includes batching, and the floor's is at batch 1; nobody publishes the curve between the two. What the batch does change, and you can see it, is how long each frame waits.",
-          "**No queue when a stage is almost full.** Latency is calculated without the wait that builds up near the ceiling; past the ceiling, the extra frames get dropped or fall further and further behind.",
+          "**The queue is a model.** Near the ceiling a queue builds up; here it's calculated with an M/D/1 queue ({md1_wq}), only where the ceiling is a measurement (the GPUs' NVDEC and the L4 with DeepStream). It's shown apart: the latency target is decided without it, as in the calculator. It gets confirmed in the pilot.",
+          "**PoE is set aside by class.** The switch shares out its budget {poe_reserva_clase}. If the switch and the camera support it, {poe_lldp}; here what's set aside by class is counted, on the safe side.",
+          "**Re-ID has no measurement.** It runs a second model for each object; nobody publishes how long it takes on this hardware. It's flagged, not made up.",
+          "**The NVR and the servers.** One {vis_nvr_canales}-channel NVR per switch; the cameras are split evenly across NVRs, cards and servers. The network between servers isn't counted.",
           "**The bitrate** depends on the scene (a street at night weighs less than a belt with things moving): it comes from Fortinet's guide for H.264 and from Axis's (H.265) and Meraki's (4K) ratios, as in the calculator.",
           "**The tracker** costs the gap between DeepStream's two columns (without a tracker and with NvDCF) for the same hardware. On the T4 there's no measurement: that's stated.",
           "**The scene:** the beam, the belt, the cabinet, the switch and the rack are props; where each thing goes is just a drawing."
@@ -8243,6 +8259,22 @@
           "fps30": {
             "corto": "30 frames per second",
             "que": "Analyzing {vis_fps30_camaras} cameras at all 30 frames each one sends asks the T4 for {vis_fps30_inf_dem}, and it gives {vis_fps30_inf_cap}. At 5 frames per second it would be {vis_fps5_inf}: {vis_fps30_veces} times less, and that's enough to count boxes. The decoder doesn't change: it decodes everything the camera sends."
+          },
+          "poe": {
+            "corto": "The PoE budget",
+            "que": "{vis_poe_puertos} cameras on the small switch: every port is PoE+, but the switch shares out {vis_poe_chico_w} among all of them and sets aside {vis_poe_reserva} per camera (its class), even though the camera draws at most {vis_poe_cam_w}. {vis_poe_prenden} turn on; the other {vis_poe_apagadas} get no power. Setting aside for all of them takes {vis_poe_pide}: the big one, with {vis_poe_grande_w}, is enough."
+          },
+          "nvr": {
+            "corto": "The NVR",
+            "que": "{vis_nvr_camaras} cameras in 4K recording on an NVR that takes in up to {vis_nvr_cap}: they send it {vis_nvr_mbps}. The channels are enough; the incoming bandwidth isn't. In 1080p it would be {vis_nvr_1080}. And the disk has its ceiling: {vis_nvr_tb} per NVR, even if you ask for more."
+          },
+          "teselas": {
+            "corto": "Tiles",
+            "que": "To see small objects, each 1080p frame is split into pieces the size of the model's input: with the full frame, the GPU runs inference {vis_teselas_n} times per frame. With {vis_teselas_camaras} cameras on an L4, it goes from {vis_teselas_sin} to {vis_teselas_inf}, and the L4 gives {vis_teselas_cap}: it takes {vis_teselas_l4}. The tile count is the calculator's."
+          },
+          "fila": {
+            "corto": "The queue",
+            "que": "{vis_fila_camaras} cameras on a T4: the decoder is at {vis_fila_pct}%. Without a queue, latency is {vis_fila_lat}; with the queue that builds up near the ceiling (an M/D/1 queue), {vis_fila_con}: {vis_fila_ms} just waiting in line. With the decoder at {vis_fila_40_pct}%, the queue is {vis_fila_40}. It's a model: it gets confirmed in the pilot."
           }
         },
         "l_equipo": "Where it's analyzed",
@@ -8256,7 +8288,7 @@
           "l4": "Server with L4"
         },
         "l_gpus": "Cards in the server",
-        "ayuda_gpus": "The cameras are split evenly across the cards; each card has its own decoders.",
+        "ayuda_gpus": "The cameras are split evenly across the cards; each card has its own decoders. A 4U holds {vis_por_4u}: with more, another server comes in.",
         "l_camaras": "Cameras",
         "ayuda_camaras": "How many cameras send video at once.",
         "menos": "One camera fewer",
@@ -8312,7 +8344,8 @@
           "decodificar": "Decode",
           "inferir": "Infer",
           "latencia": "Latency per frame",
-          "disco": "Recording fits"
+          "disco": "Recording fits",
+          "poe": "Cameras with power"
         },
         "meta": "target",
         "pides": "you ask for",
@@ -8322,15 +8355,18 @@
           "espera": "wait for the batch",
           "inf": "infer the batch",
           "trk": "tracker",
-          "meta": "the target"
+          "meta": "the target",
+          "fila": "the queue (model)"
         },
         "etapas_titulo": "Each stage: what it needs against what it gives",
         "etapas": {
+          "poe": "Power (PoE)",
           "red": "The plant network",
           "decodificar": "Decode (NVDEC)",
           "preparar": "Prepare (resize to the input)",
           "inferir": "Infer in batches",
-          "grabar": "Record"
+          "grabar": "Record",
+          "nvr": "The NVR (its input)"
         },
         "pantalla": {
           "titulo": "What the pipeline says",
@@ -8338,7 +8374,7 @@
         },
         "tabla": {
           "titulo": "The scenarios, with their numbers",
-          "intro": "The starting scenario and the six failures, each with what every stage needs (top) against what the hardware gives (bottom). Whatever fails is in red. It works without JavaScript.",
+          "intro": "The starting scenario and the others, each with what every stage needs (top) against what the hardware gives (bottom). Whatever fails is in red. It works without JavaScript.",
           "escenario": "Scenario",
           "camaras": "cameras",
           "dec": "Decode (1080p frames/s)",
@@ -8355,9 +8391,11 @@
             "red": "the network",
             "disco": "the disk",
             "sin_nvdec": "no decoder measurement",
-            "sin_inferencia": "no inference measurement"
+            "sin_inferencia": "no inference measurement",
+            "poe": "the PoE",
+            "nvr": "the NVR"
           },
-          "nota": "Latency is decode + wait for the batch to fill + infer the batch (+ the tracker), without the queue that builds up when a stage is almost full. The target is {vis_meta_lat}, the calculator's typical value.",
+          "nota": "Latency is decode + wait for the batch to fill + infer the batch (+ the tracker). Below, in small type, the queue that builds up near the ceiling, with an M/D/1 model ({md1_wq}): it doesn't decide whether the target is met, and it gets confirmed in the pilot. The target is {vis_meta_lat}, the calculator's typical value. The PoE column shows what the fullest switch sets aside against its budget (× the number of switches, if there's more than one).",
           "fallas_titulo": "What each failure teaches",
           "hechos": [
             "ds71_t4_h264_gpu",
@@ -8369,12 +8407,26 @@
             "ds71_fps_yolov8_int8_l4",
             "yolo26_t4_tensorrt_ms",
             "bitrate_fortinet_h264_1080p30_alta",
-            "bitrate_meraki_4k_8fps_std"
-          ]
+            "bitrate_meraki_4k_8fps_std",
+            "poe_clase3",
+            "poe_reserva_clase",
+            "sw_chico",
+            "nvr_16",
+            "md1_wq"
+          ],
+          "poe": "PoE (W)",
+          "fila": "+{ms} of queue"
         },
         "cero": {
           "titulo": "Explained from scratch",
           "bloques": [
+            {
+              "titulo": "Power: PoE",
+              "parrafos": [
+                "The cameras don't have a plug: power reaches them over the same network cable, from the switch (**PoE**). A PoE port gives up to {poe_af}; a PoE+ one, up to {poe_at}; the newest ones, {poe_bt3} or {poe_bt4}.",
+                "What people forget: the switch has a **total budget**, and it shares it out {poe_reserva_clase}. A class 3 camera sets aside {vis_poe_reserva} even though its datasheet says {vis_poe_cam_w}: {vis_poe_puertos} cameras set aside {vis_poe_pide}, and a {vis_poe_chico_w} switch falls short with ports to spare."
+              ]
+            },
             {
               "titulo": "What a camera sends",
               "parrafos": [
@@ -8393,7 +8445,7 @@
               "titulo": "Preparing: resizing",
               "parrafos": [
                 "The model doesn't see the camera's image: it sees a {vis_entrada} frame. Before inference, every frame gets resized; a 1080p frame has {vis_reescala_1080} times the pixels of the input, and a 4K one, {vis_reescala_4k}.",
-                "That's why the 4K camera doesn't slow down inference: it slows down the decoder and fills up the network and the disk faster. The only thing that does multiply inference is splitting the frame into tiles for small objects (that isn't in this part of the simulator)."
+                "That's why the 4K camera doesn't slow down inference: it slows down the decoder and fills more of the network and the disk. The only thing that does multiply inference is splitting the frame into **tiles** to see small objects: with 1080p, the model runs {vis_teselas_n} times per frame."
               ]
             },
             {
@@ -8407,7 +8459,8 @@
               "titulo": "Following: the tracker",
               "parrafos": [
                 "Detecting says “there's a box here” in each frame. **Tracking** says “it's the same box as a moment ago”: it gives each object a number. That's what lets you count without counting anything twice.",
-                "It costs little, but it isn't free: on the L4, DeepStream goes from {vis_l4_inf} without a tracker to {vis_l4_trk} with NvDCF, {vis_k_trk} times what it was."
+                "It costs little, but it isn't free: on the L4, DeepStream goes from {vis_l4_inf} without a tracker to {vis_l4_trk} with NvDCF, {vis_k_trk} times what it was.",
+                "**Re-ID** goes further: it recognizes the same object on another camera, with a second model for each object. Nobody publishes how long it takes on this hardware: the simulator says so, it doesn't make it up."
               ]
             },
             {
@@ -8423,6 +8476,27 @@
                 "All the video goes through the switch's uplink: cameras × bitrate. And it's almost always recorded in full: bitrate × cameras × days. With {vis_inicial_camaras} cameras, a month comes to {vis_inicial_tb}; with {vis_disco_camaras}, {vis_disco_tb}.",
                 "That's why, in a camera system, the expensive part is often not the GPU: it's the drives."
               ]
+            },
+            {
+              "titulo": "Recording at the edge: the NVR",
+              "parrafos": [
+                "An **NVR** is a box that only records, next to the switch. If the server in the room goes down, recording goes on. It has three ceilings: the channels, the incoming bandwidth and the drives ({nvr_16}).",
+                "Each camera sends a copy of its video to everyone who asks for it ({rtsp_multicast}): the NVR and the server each get their own, and the uplink only carries the server's."
+              ]
+            },
+            {
+              "titulo": "The queue near the ceiling",
+              "parrafos": [
+                "When a stage is almost full, frames arrive a bit at random and sometimes bunch up: a **queue** forms. A simple queueing model (M/D/1: random arrivals, fixed service time) says how long the wait is: {md1_wq}.",
+                "Half full, there's hardly any queue; near the ceiling it grows without limit. On a T4, with the decoder at {vis_fila_40_pct}%, the queue is {vis_fila_40}; at {vis_fila_pct}%, {vis_fila_ms}. It's a model: the simulator only uses it where the ceiling is a measurement, and it gets confirmed in the pilot."
+              ]
+            },
+            {
+              "titulo": "More than one server",
+              "parrafos": [
+                "A 4U holds {vis_por_4u} cards. If the job needs more, it's split across several servers: the cameras are divided among them, and each one decodes and infers its own.",
+                "With {vis_camaras_max} 1080p cameras and tiles, it takes {vis_dos_l4} L4s ({vis_dos_inf}): {vis_dos_servidores} servers."
+              ]
             }
           ],
           "hechos": [
@@ -8435,14 +8509,19 @@
             "mux_lote",
             "mux_timeout",
             "mux_timeout_fps",
-            "bitrate_fortinet_h264_1080p30_alta"
+            "bitrate_fortinet_h264_1080p30_alta",
+            "poe_reserva_clase",
+            "poe_clase3",
+            "nvr_16",
+            "rtsp_multicast",
+            "md1_wq"
           ]
         },
         "retos": {
           "titulo": "Challenges",
           "opcional": "optional",
           "contador": "{n} of {total} goals",
-          "bajada": "You don't have to do them. But if you're going to put cameras in a plant, these seven goals are the questions you'll get asked.",
+          "bajada": "You don't have to do them. But if you're going to put cameras in a plant, these ten goals are the questions you'll get asked.",
           "apuesta": {
             "titulo": "The bet",
             "pregunta": "You switch the T4's {vis_cuatro_k_camaras} cameras from 1080p to 4K. What gets multiplied?",
@@ -8483,6 +8562,18 @@
             "grabar": {
               "titulo": "A month of video",
               "como": "Fill up the disk, then make the days you ask for fit without adding drives."
+            },
+            "presupuesto": {
+              "titulo": "The budget",
+              "como": "Leave cameras without power with the small switch, and fix it without removing cameras."
+            },
+            "nvr_graba": {
+              "titulo": "Record at the edge",
+              "como": "Record on an NVR without filling its input."
+            },
+            "dos_servidores": {
+              "titulo": "More than one 4U",
+              "como": "Analyze so many cameras they don't fit on {vis_por_4u} cards, without dropping frames."
             }
           },
           "pregunta": {
@@ -8507,14 +8598,23 @@
             "red": "**The video doesn't fit in the network:** the cameras send {dem} over a {cap} uplink.",
             "disco": "**The disk fills up:** {dias} of recording fit in {tb}; you ask for {pide}.",
             "sin_nvdec": "**No decoder measurement** for this codec on this hardware.",
-            "sin_inferencia": "**No inference measurement** for this hardware."
+            "sin_inferencia": "**No inference measurement** for this hardware.",
+            "poe": "**Some cameras have no power:** the switch shares out {cap}, and setting aside each camera's class takes {dem}. {prenden} of {c} turn on.",
+            "nvr": "**The NVR isn't enough:** each one receives {dem} and its input takes {cap}."
           },
           "notas": {
             "base_ds": "The L4's capacity comes from DeepStream (YOLOv8s in INT8), scaled to your model: your model gets measured in the pilot.",
             "base_piso": "The capacity comes from the floor: the ms for one frame at a time. With batches it does better.",
             "dec_piso": "The Jetsons' H.264 decoder figure is a floor (DeepStream's stream counts).",
             "sin_tracker": "This hardware's tracker has no measurement: it's counted as if it cost nothing.",
-            "dec_maximo": "The decoder is at maximum clock: the most it can give."
+            "dec_maximo": "The decoder is at maximum clock: the most it can give.",
+            "reid": "**Re-ID has no measurement here:** it runs a second model for every object in every frame. Measure it in the pilot before you buy.",
+            "teselas": "With tiles, the model runs {n} times per frame.",
+            "fila_modelo": "The queue (hatched, in the bar) is an M/D/1 model: it gets confirmed in the pilot.",
+            "fila_piso": "No queue in the bar: with a floor, nobody knows where the ceiling is.",
+            "nvr": "{n} NVR of {canales} channels.",
+            "nvr_recorta": "The NVR holds {tb} of disk: what you ask for beyond that doesn't fit.",
+            "servidores": "With {g} cards it's {s} 4U servers ({por} per chassis)."
           },
           "pantalla": {
             "linea": "Each second, {llegan} frames arrive from {c} cameras; {analiza} get analyzed and {pierden} are dropped.",
@@ -8525,7 +8625,9 @@
             "ok": "keeping up",
             "pierde": "dropping frames",
             "tarde": "arriving late",
-            "disco": "the disk isn't enough"
+            "disco": "the disk isn't enough",
+            "poe": "cameras without power",
+            "nvr": "the NVR isn't enough"
           },
           "precarga": {
             "camaras": "{n} cameras",
@@ -8543,8 +8645,183 @@
             "inf": "infer {pct}%",
             "red": "network {pct}%",
             "disco": "disk {pct}%",
-            "perdidos": "{n}/s dropped"
+            "perdidos": "{n}/s dropped",
+            "poe": "PoE: {n} without power",
+            "nvr": "NVR {pct}%"
           }
+        },
+        "l_teselas": "Tiles (small objects)",
+        "ayuda_teselas": "Split each frame into pieces the size of the model's input (SAHI) to see small objects: the model runs once per piece, plus the full frame.",
+        "teselas": {
+          "no": "No tiles",
+          "si": "With tiles"
+        },
+        "l_reid": "Recognize across cameras (re-ID)",
+        "ayuda_reid": "A second model for each object, to know it's the same box or the same person on another camera. Its time isn't measured: that's stated, not made up.",
+        "reids": {
+          "no": "No",
+          "si": "Yes"
+        },
+        "l_switch": "The PoE switch",
+        "ayuda_switch": "Both have {vis_poe_puertos} PoE+ ports; what changes is how much they share out among all of them: {vis_poe_grande_w} or {vis_poe_chico_w}.",
+        "switches": {
+          "grande": "The big one",
+          "chico": "The small one"
+        },
+        "l_graba": "Where it records",
+        "ayuda_graba": "On the server's drives, or on an NVR in the cabinet, next to the switch (one per {vis_nvr_canales} cameras).",
+        "grabas": {
+          "servidor": "On the server",
+          "nvr": "On an NVR"
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "What to do",
+          "recorrer": "Explore it",
+          "armar": "Build it"
+        },
+        "intro": "**Build it yourself**, in the order an edge gets installed: the cameras, the switch, its cables, the NVR and whatever analyzes the video. You can make mistakes on purpose: at the end you watch it power on and see what happens.",
+        "paso_de": "Step %n of %total",
+        "toca_pieza": "or tap what's glowing in the scene",
+        "botones": {
+          "pieza": "Put it in",
+          "cable": "Connect it",
+          "atras": "← Back",
+          "todo": "Build the rest",
+          "reiniciar": "Take it apart",
+          "encender": "Watch it boot",
+          "otra_vez": "Boot it again",
+          "arreglar": "Fix it",
+          "seguir": "Keep building"
+        },
+        "saltar": "Skip it",
+        "medio": "Push it only halfway in",
+        "hecho_sin": "**Left out.** Keep building; at the end you'll see what happens.",
+        "hecho_medio": "**Only halfway in.** It looks seated, but it didn't reach the bottom of the slot.",
+        "falta_poco": "Everything is connected. **Watch it boot.**",
+        "lista_titulo": "The steps",
+        "opciones": {
+          "switch": {
+            "grande": "Put it in (the one with {vis_poe_grande_w} of PoE)",
+            "chico": "Put it in (the one with {vis_poe_chico_w} of PoE)"
+          }
+        },
+        "intentos": {},
+        "sinjs": {
+          "titulo": "How it's built, step by step",
+          "intro": "An edge with {vis_poe_puertos} cameras, in the order it gets installed. With JavaScript, up above, in “Build it”, you do it yourself in 3D, with failures you can trigger, and you watch it power on."
+        },
+        "pasos": {
+          "camaras": {
+            "titulo": "The cameras on the beam",
+            "que": "Each camera is bolted to the beam, pointed at the belt. Here there are {vis_poe_puertos}, one per switch port. Each one takes its power from the same cable as its video (PoE); its datasheet says {cam_poe}.",
+            "ojo": "That maximum is {cam_max_ir}: during the day it draws less."
+          },
+          "switch": {
+            "titulo": "The PoE switch, in the cabinet",
+            "que": "It gathers the cameras' cables and powers them. The two you can put in both have {vis_poe_puertos} PoE+ ports: what changes is the **PoE budget**, how many watts it shares out among all of them. The switch shares it out {poe_reserva_clase}; the camera is class 3: {poe_clase3}.",
+            "ojo": "Setting aside for the {vis_poe_puertos} cameras takes {vis_poe_pide}. Pick the small one to see what happens."
+          },
+          "poe": {
+            "titulo": "One cable per camera",
+            "que": "From each camera to its switch port: the video goes up and the power comes down the same cable. Each run can be up to {eth_100m} long."
+          },
+          "nvr": {
+            "titulo": "The NVR, next to the switch (optional)",
+            "que": "The **NVR** (network video recorder) only records: it receives the cameras' video and stores it on its drives. It goes in the cabinet, next to the switch, and keeps recording even if the server goes down. This one: {nvr_16}.",
+            "ojo": "Without an NVR, recording goes to the server's drives, if it has them. Skip it to see what happens."
+          },
+          "nvr_red": {
+            "titulo": "The cable to the NVR",
+            "que": "From the switch to the NVR. The cameras' video reaches it through here: its input takes up to {vis_nvr_cap}."
+          },
+          "jetson": {
+            "titulo": "The Jetson, in the cabinet (optional)",
+            "que": "A small computer with a GPU, to analyze the video without taking it off the edge. Its decoder is enough for about {vis_caben_nano} 1080p30 cameras.",
+            "ojo": "With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_nano_pct}%. Put it in and skip the server to see what happens."
+          },
+          "jetson_red": {
+            "titulo": "The cable to the Jetson",
+            "que": "From the switch to the Jetson: the cameras' video comes in through here ({nano_red})."
+          },
+          "servidor": {
+            "titulo": "The 4U server, in the room (optional)",
+            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}).",
+            "ojo": "If you put in neither the Jetson nor the server, nobody analyzes the video. Skip it to see what happens."
+          },
+          "gpus": {
+            "titulo": "The T4, in its slot",
+            "que": "A low-profile card ({t4_formato}) that draws {t4_w} through the slot itself, with no extra cable. With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_t4_pct}%.",
+            "ojo": "It has to go all the way into the slot. Push it only halfway in to see what happens."
+          },
+          "discos": {
+            "titulo": "The recording drives (optional)",
+            "que": "In the front bays ({chasis_bahias}). If there's no NVR, the video of all the cameras is recorded here: bitrate × cameras × days.",
+            "ojo": "With no NVR and no drives, nobody records. Skip them to see what happens."
+          },
+          "subida": {
+            "titulo": "The uplink to the room",
+            "que": "From the edge switch to the server, along the ceiling tray: {eth_1000}. The video of all the cameras goes through here at once."
+          }
+        },
+        "encendido": {
+          "titulo": "When it powers on",
+          "pantalla": "The console",
+          "codigo": "Code",
+          "aproximado": "approximate",
+          "como": "How it booted, step by step",
+          "codigo_alto": "It stopped there. Fix it and boot it again.",
+          "fases": {
+            "switch": "**The switch powers on** and asks each port what class of device it has: the cameras are class 3, and it sets aside %reserva W for each one.",
+            "poe_corto": "**%prenden of %camaras cameras turn on.** Setting aside for all of them took %pide W and the switch shares out %presupuesto W: with %cabe_w W set aside, there's not enough for another one. The other %apagadas stay off.",
+            "poe_todas": "**All %camaras cameras turn on:** they set aside %pide W of the switch's %presupuesto W.",
+            "nvr": "**The NVR records** the %prenden cameras: %mbps Mbps of the %nvr_mbps it takes in. At %tbdia TB a day, its drives last %nvr_dias days.",
+            "sin_equipo": "**Nobody analyzes the video.** There's no Jetson and no server: the cameras send their video and nobody opens it.",
+            "smi_vacio": "**The server boots, but `nvidia-smi` doesn't see the T4.**",
+            "smi": "**The server boots** and `nvidia-smi` sees the T4.",
+            "analiza": "**The T4 analyzes the %prenden cameras:** the decoder is at %dec% (%dec_dem of %dec_cap frames/s) and the GPU at %inf%. Each frame takes %lat ms.",
+            "jetson": "**The Jetson powers on** in the cabinet and DeepStream opens the %prenden cameras.",
+            "analiza_jetson_corta": "**Its decoder isn't enough:** it's asked for %dec_dem frames/s and gives %dec_cap (it's at %dec%). Frames get dropped even though the GPU has room to spare.",
+            "analiza_jetson": "**The Jetson analyzes the %prenden cameras:** the decoder is at %dec% and the GPU at %inf%.",
+            "graba_servidor": "**The server records** on its drives: %tbdia TB a day; %srv_dias days fit.",
+            "sin_grabar": "**Nobody records.** There's no NVR and no drives in the server: the video gets analyzed and lost."
+          },
+          "alto": {
+            "sin_equipo": {
+              "titulo": "Nobody analyzes the video",
+              "texto": "The cameras send their video and nobody decodes it or runs inference on it. Put the Jetson in the cabinet or the server with its T4 in the room.",
+              "pantalla": "(the cameras send video; nobody opens it)"
+            },
+            "gpu_medio": {
+              "titulo": "The T4 didn't go all the way in",
+              "texto": "It looks seated, but its contacts don't touch: the server boots without it and `nvidia-smi` finds no GPU. Pull it out and push it all the way into the slot.",
+              "pantalla": "$ nvidia-smi\nNo devices were found"
+            }
+          },
+          "avisos": {
+            "poe_presupuesto": {
+              "titulo": "The PoE budget isn't enough",
+              "texto": "Every port is PoE+, but the switch shares out a total: %presupuesto W. It sets aside %reserva W per camera even though its datasheet says {cam_poe}, because it shares it out {poe_reserva_clase}. For %camaras cameras that takes %pide W: only %prenden turn on. The fix is a switch with a bigger budget ({sw_grande}) or, if the switch and the camera support it, renegotiating what's set aside: {poe_lldp}.",
+              "pantalla": "PoE: %apagadas ports without power (budget exhausted)"
+            },
+            "sin_nvr": {
+              "titulo": "The server records, not an NVR",
+              "texto": "It works: the server records on its drives (%srv_dias days fit). But if the server goes down, recording goes down with it, and all the video crosses the uplink to get recorded. With an NVR in the cabinet ({nvr_16}), recording stays at the edge."
+            },
+            "sin_grabar": {
+              "titulo": "Nobody records",
+              "texto": "Almost every camera installation records the full video, not just what the model saw: to check later what happened. With no NVR and no drives in the server, the video is lost. Put an NVR in the cabinet ({nvr_16}) or the server's drives.",
+              "pantalla": "(nobody records)"
+            },
+            "jetson_no_alcanza": {
+              "titulo": "The Jetson isn't enough",
+              "texto": "With %prenden cameras, its decoder is asked for %dec_dem frames/s and gives %dec_cap: frames get dropped even though the GPU has room to spare. For that many cameras, analysis goes on the server in the room, with a T4.",
+              "pantalla": "(the Jetson drops frames)"
+            }
+          },
+          "todo_bien": "**All good.** All %camaras cameras turn on, the NVR records at the edge and the T4 analyzes in the room. Now: put it to work.",
+          "pantalla_ok": "deepstream-app: %prenden sources · %analiza frames/s analyzed"
         }
       }
     }
@@ -10332,6 +10609,7 @@
         "escala_piezas": "the eight-GPU server in the room",
         "fila_armala": "“Build It”: the row step by step",
         "fila_piezas": "the full parts list",
+        "vision_armala": "“Build It”: the edge step by step (cameras, PoE switch, NVR)",
         "vision_piezas": "the cameras, the PoE switch and the machine"
       },
       "dojo_t": "The software, tested in the Dojo",

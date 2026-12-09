@@ -278,6 +278,8 @@ export function urlVision(x, calc = '') {
   const q = new URLSearchParams({ camaras: String(Math.round(k.camaras)), fps: String(k.fps) });
   for (const [a, b] of [['resolucion', 'resolucion'], ['codec', 'codec'], ['fps_cam', 'fps_cam'], ['modelo', 'modelo_v'], ['red', 'red_mbps']]) if (R[b] !== undefined && R[b] !== null) q.set(a, String(R[b]));
   if (R.tarea_v === 'seguir') q.set('tracker', 'si');
+  if (R.tiling) q.set('teselas', 'si');
+  if (R.reid) q.set('reid', 'si');
   if (R.grabar && R.dias) q.set('dias', String(R.dias));
   const eq = c && c.vision && c.vision.eq;
   if (eq && ['nano', 'nx', 'agx', 'thor', 't4', 'l4'].includes(eq)) { q.set('equipo', eq); if (c.gpus > 1 && !c.equipo) q.set('gpus', String(c.gpus)); }

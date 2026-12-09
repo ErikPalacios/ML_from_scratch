@@ -8021,7 +8021,7 @@
       "titulo": "Visión en tiempo real",
       "eyebrow": "Simulador 15 · Cámaras, una Jetson y un servidor",
       "linea": "Una línea de producción con cámaras: cada cuadro se decodifica, se reescala, se infiere en lotes y se sigue. Mira qué se acaba primero, en el borde o en el servidor.",
-      "resumen": "Un simulador de visión por computadora: N cámaras IP mandan video a una Jetson del borde o a un servidor 4U con T4 o L4. Cada cuadro se decodifica (NVDEC), se reescala a la entrada del modelo, se infiere en lotes con YOLO26 y se sigue con un tracker. Provoca las fallas de verdad: el decodificador que se satura antes que la GPU, el lote que sube la latencia, la cámara 4K que nadie pidió, la red de la planta, el disco de la grabación y analizar a 30 cuadros por segundo cuando bastaban 5.",
+      "resumen": "Un simulador de visión por computadora: N cámaras IP mandan video a una Jetson del borde o a un servidor 4U con T4 o L4. Cada cuadro se decodifica (NVDEC), se reescala a la entrada del modelo, se infiere en lotes con YOLO26 y se sigue con un tracker. Provoca las fallas de verdad: el decodificador que se satura antes que la GPU, el lote que sube la latencia, la cámara 4K que nadie pidió, la red de la planta, el disco de la grabación y analizar a 30 cuadros por segundo cuando bastaban 5. Y la parte B: el presupuesto PoE del switch, el NVR que graba en el borde, las teselas para objetos chicos, la fila cerca del tope y más de un servidor. En «Ármala», el borde lo montas tú.",
       "aria": "Una línea de producción con una banda transportadora y cámaras colgadas de una viga; en la pared, un gabinete con el switch PoE y una Jetson; del otro lado del muro, el cuarto de servidores con un rack y un servidor 4U con sus tarjetas y sus discos. Por los cables corren los cuadros del video.",
       "cargando": "Prendiendo las cámaras…",
       "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
@@ -8052,7 +8052,7 @@
         "cables_si": "Se ven",
         "cables_no": "Ocultos",
         "despiece": "Despiece",
-        "despiece_ayuda": "Las cámaras bajan de la viga, el switch y la Jetson salen del gabinete, y las tarjetas y los discos salen del servidor."
+        "despiece_ayuda": "Las cámaras bajan de la viga, el switch, el NVR y la Jetson salen del gabinete, y las tarjetas y los discos salen del servidor."
       },
       "grupos": {
         "planta": "La línea",
@@ -8069,7 +8069,7 @@
           "nombre": "Las cámaras IP",
           "corto": "Cámaras",
           "que": "Cada cámara graba su video, lo comprime en H.264 o H.265 y lo manda por un solo cable de red, que también le da la corriente (PoE). Lo que sale de la cámara no son fotos: es un video comprimido que guarda solo lo que cambia entre un cuadro y otro.",
-          "dato": "Una cámara 1080p a 30 cuadros por segundo en H.264 manda unos {vis_bitrate}; en 4K, unas {vis_k4} veces más. Por PoE, el switch le da hasta {poe_af}.",
+          "dato": "Una cámara 1080p a 30 cuadros por segundo en H.264 manda unos {vis_bitrate}; en 4K, unas {vis_k4} veces más. La que se dibuja pide por PoE {cam_poe}, {cam_max_ir}.",
           "ojo": "La resolución de la cámara **no** es la del modelo: todo cuadro se reescala a {vis_entrada} antes de inferir. Una cámara 4K pesa en el decodificador, en la red y en el disco, no en la inferencia."
         },
         "viga": {
@@ -8091,8 +8091,8 @@
           "nombre": "El switch PoE",
           "corto": "Switch PoE",
           "que": "Junta los cables de todas las cámaras y le da corriente a cada una por el mismo cable (PoE). Tiene un puerto más, la subida, que lleva todo el video al cuarto de servidores.",
-          "dato": "PoE da hasta {poe_af} por puerto; PoE+ hasta {poe_at}. La subida suele ser de 1 GbE ({eth_1000}) o de 10 GbE.",
-          "ojo": "Toda la planta cabe por la subida o no cabe: es la «red de la planta» del simulador."
+          "dato": "PoE da hasta {poe_af} por puerto; PoE+ hasta {poe_at}. El que se dibuja: {sw_grande}; uno más barato: {sw_chico}. La subida suele ser de 1 GbE ({eth_1000}) o de 10 GbE.",
+          "ojo": "Además de los puertos cuenta el **presupuesto PoE**: el switch lo reparte {poe_reserva_clase}. Una cámara clase 3 aparta {poe_clase3}: {vis_poe_puertos} cámaras apartan {vis_poe_pide}. Y toda la planta cabe por la subida o no cabe."
         },
         "jetson": {
           "nombre": "La Jetson Orin Nano Super",
@@ -8124,6 +8124,13 @@
           "corto": "Discos",
           "que": "Donde se guarda el video completo, no lo que vio el modelo: casi toda instalación con cámaras graba. Se llenan solos: bitrate × cámaras × días.",
           "dato": "El chasis trae {chasis_bahias}. Con el inicial, un mes de grabación pide {vis_inicial_tb}."
+        },
+        "nvr": {
+          "nombre": "El NVR (el grabador)",
+          "corto": "NVR",
+          "que": "Un grabador de video en red: recibe el video de las cámaras y lo guarda en sus discos. No analiza nada; solo graba, junto al switch, y sigue grabando aunque el servidor del cuarto se caiga.",
+          "dato": "Este: {nvr_16}. Uno de 32 canales: {nvr_32}.",
+          "ojo": "Tiene tres topes: los canales, la entrada ({vis_nvr_cap}) y sus discos. Con cámaras 4K se llena la entrada antes que los canales."
         }
       },
       "cables": {
@@ -8144,6 +8151,12 @@
           "corto": "Subida",
           "que": "Del switch del borde al servidor, por la charola del techo. Por aquí pasa el video de todas las cámaras a la vez.",
           "ojo": "Un switch viejo con subida de {eth_100} se llena con unas cuantas cámaras; 1 GbE da {eth_1000}, y 10 GbE {eth_10g}."
+        },
+        "nvr_red": {
+          "nombre": "El cable al NVR",
+          "corto": "Al NVR",
+          "que": "Del switch al NVR, dentro del gabinete. Por aquí entra el video de las cámaras que graba.",
+          "ojo": "Cada cámara manda una copia del video a cada uno que la pide: {rtsp_multicast}. Al NVR y al servidor les llegan dos copias."
         }
       },
       "energia": {
@@ -8184,7 +8197,7 @@
         "que": "Qué es",
         "fuente": "Fuentes",
         "cables_titulo": "Todos los cables",
-        "cables_intro": "De dónde a dónde va cada cable. Cuántas cámaras se dibujan sigue a las que elijas, hasta dieciséis.",
+        "cables_intro": "De dónde a dónde va cada cable. Cuántas cámaras se dibujan sigue a las que elijas, hasta {vis_camaras_max}, en filas.",
         "cable": "Cable",
         "de": "De",
         "a": "A"
@@ -8196,7 +8209,10 @@
           "**El decodificador a reloj máximo.** Los cuadros por segundo de un motor NVDEC son los de la nota del Video Codec SDK, a reloj máximo: es lo más que da. La tabla de DeepStream 7.1 da menos con la T4 ({ds71_t4_h264_gpu}). En las Jetson Orin, el H.264 sale de los flujos de DeepStream (un piso).",
           "**La inferencia.** En la L4, sale de DeepStream (YOLOv8s en INT8, un pipeline con lotes), escalada a tu tamaño de YOLO26 con los ms de la T4. En la T4 y las Jetson, del piso: los ms de una imagen a la vez de Ultralytics. Con lotes rinden más; cuánto, no está publicado. Tu modelo se mide en el piloto.",
           "**El lote no da más cuadros por segundo aquí.** La capacidad de la tabla de DeepStream ya es con lote y la del piso es de lote 1; nadie publica la curva entre las dos. Lo que el lote sí cambia, y se ve, es cuánto espera cada cuadro.",
-          "**Sin fila cuando una etapa va casi llena.** La latencia sale sin la espera que se forma cerca del tope; pasado el tope, los cuadros que sobran se pierden o se atrasan sin fin.",
+          "**La fila es un modelo.** Cerca del tope se forma una fila; aquí se calcula con una cola M/D/1 ({md1_wq}), solo donde el tope es una medición (el NVDEC de las GPUs y la L4 con DeepStream). Va aparte: la meta de latencia se decide sin ella, como en la calculadora. Se confirma en el piloto.",
+          "**El PoE se aparta por clase.** El switch reparte su presupuesto {poe_reserva_clase}. Si el switch y la cámara lo soportan, {poe_lldp}; aquí se cuenta lo que aparta por clase, del lado seguro.",
+          "**El re-ID no tiene medición.** Corre un segundo modelo por cada objeto; nadie publica cuánto tarda en estos equipos. Se marca, no se inventa.",
+          "**El NVR y los servidores.** Un NVR de {vis_nvr_canales} canales por cada switch; las cámaras se reparten parejas entre NVRs, tarjetas y servidores. La red entre servidores no se cuenta.",
           "**El bitrate** depende de la escena (una calle de noche pesa menos que una banda con movimiento): sale de la guía de Fortinet en H.264 y de las proporciones de Axis (H.265) y Meraki (4K), como en la calculadora.",
           "**El tracker** cuesta lo que separan las dos columnas de DeepStream (sin tracker y con NvDCF) del mismo equipo. En la T4 no hay medición: se dice.",
           "**La escena:** la viga, la banda, el gabinete, el switch y el rack son utilería; dónde va cada cosa es un dibujo."
@@ -8243,6 +8259,22 @@
           "fps30": {
             "corto": "30 cuadros por segundo",
             "que": "Analizar {vis_fps30_camaras} cámaras a los 30 cuadros que manda cada una pide {vis_fps30_inf_dem} a la T4, que da {vis_fps30_inf_cap}. A 5 cuadros por segundo serían {vis_fps5_inf}: {vis_fps30_veces} veces menos, y para contar cajas alcanza. El decodificador no cambia: decodifica todo lo que manda la cámara."
+          },
+          "poe": {
+            "corto": "El presupuesto PoE",
+            "que": "{vis_poe_puertos} cámaras en el switch chico: cada puerto es PoE+, pero el switch reparte {vis_poe_chico_w} entre todos y aparta {vis_poe_reserva} por cámara (su clase), aunque la cámara pida a lo más {vis_poe_cam_w}. Prenden {vis_poe_prenden}; las otras {vis_poe_apagadas} se quedan sin corriente. Apartar para todas pide {vis_poe_pide}: el grande, con {vis_poe_grande_w}, sí alcanza."
+          },
+          "nvr": {
+            "corto": "El NVR",
+            "que": "{vis_nvr_camaras} cámaras 4K grabando en un NVR que recibe hasta {vis_nvr_cap}: le mandan {vis_nvr_mbps}. Los canales alcanzan; la entrada, no. En 1080p serían {vis_nvr_1080}. Y el disco tiene su tope: {vis_nvr_tb} por NVR, aunque pidas más."
+          },
+          "teselas": {
+            "corto": "Las teselas",
+            "que": "Para ver objetos chicos, cada cuadro 1080p se parte en pedazos de la entrada del modelo: con el cuadro completo, la GPU infiere {vis_teselas_n} veces por cuadro. Con {vis_teselas_camaras} cámaras en una L4, se pasa de {vis_teselas_sin} a {vis_teselas_inf}, y la L4 da {vis_teselas_cap}: hacen falta {vis_teselas_l4}. La cuenta de las teselas es la de la calculadora."
+          },
+          "fila": {
+            "corto": "La fila",
+            "que": "{vis_fila_camaras} cámaras en una T4: el decodificador va al {vis_fila_pct} %. Sin fila, la latencia es {vis_fila_lat}; con la fila que se forma cerca del tope (una cola M/D/1), {vis_fila_con}: {vis_fila_ms} solo de esperar turno. Con el decodificador al {vis_fila_40_pct} %, la fila es de {vis_fila_40}. Es un modelo: se confirma en el piloto."
           }
         },
         "l_equipo": "Dónde se analiza",
@@ -8256,7 +8288,7 @@
           "l4": "Servidor con L4"
         },
         "l_gpus": "Tarjetas en el servidor",
-        "ayuda_gpus": "Las cámaras se reparten parejas entre las tarjetas; cada una trae sus propios decodificadores.",
+        "ayuda_gpus": "Las cámaras se reparten parejas entre las tarjetas; cada una trae sus propios decodificadores. En un 4U caben {vis_por_4u}: con más, va otro servidor.",
         "l_camaras": "Cámaras",
         "ayuda_camaras": "Cuántas cámaras mandan video a la vez.",
         "menos": "Una cámara menos",
@@ -8312,7 +8344,8 @@
           "decodificar": "Decodificar",
           "inferir": "Inferir",
           "latencia": "Latencia por cuadro",
-          "disco": "La grabación alcanza"
+          "disco": "La grabación alcanza",
+          "poe": "Cámaras con corriente"
         },
         "meta": "meta",
         "pides": "pides",
@@ -8322,15 +8355,18 @@
           "espera": "esperar el lote",
           "inf": "inferir el lote",
           "trk": "tracker",
-          "meta": "la meta"
+          "meta": "la meta",
+          "fila": "la fila (modelo)"
         },
         "etapas_titulo": "Cada etapa: lo que pide contra lo que da",
         "etapas": {
+          "poe": "La corriente (PoE)",
           "red": "La red de la planta",
           "decodificar": "Decodificar (NVDEC)",
           "preparar": "Preparar (reescalar a la entrada)",
           "inferir": "Inferir en lotes",
-          "grabar": "Grabar"
+          "grabar": "Grabar",
+          "nvr": "El NVR (su entrada)"
         },
         "pantalla": {
           "titulo": "Lo que dice el pipeline",
@@ -8338,7 +8374,7 @@
         },
         "tabla": {
           "titulo": "Los escenarios, con sus números",
-          "intro": "El inicial y las seis fallas, cada uno con lo que pide cada etapa (arriba) contra lo que da el equipo (abajo). Lo que falla va en rojo. Se lee sin JavaScript.",
+          "intro": "El inicial y los demás escenarios, cada uno con lo que pide cada etapa (arriba) contra lo que da el equipo (abajo). Lo que falla va en rojo. Se lee sin JavaScript.",
           "escenario": "Escenario",
           "camaras": "cámaras",
           "dec": "Decodificar (cuadros 1080p/s)",
@@ -8355,9 +8391,11 @@
             "red": "la red",
             "disco": "el disco",
             "sin_nvdec": "sin medición del decodificador",
-            "sin_inferencia": "sin medición de inferencia"
+            "sin_inferencia": "sin medición de inferencia",
+            "poe": "el PoE",
+            "nvr": "el NVR"
           },
-          "nota": "La latencia es decodificar + esperar a que se llene el lote + inferir el lote (+ el tracker), sin la fila que se forma cuando una etapa va casi llena. La meta es de {vis_meta_lat}, el típico de la calculadora.",
+          "nota": "La latencia es decodificar + esperar a que se llene el lote + inferir el lote (+ el tracker). Abajo, en chico, la fila que se forma cerca del tope, con un modelo M/D/1 ({md1_wq}): no decide si se cumple la meta y se confirma en el piloto. La meta es de {vis_meta_lat}, el típico de la calculadora. En PoE va lo que aparta el switch más lleno contra su presupuesto (× los switches, si hay más de uno).",
           "fallas_titulo": "Qué enseña cada falla",
           "hechos": [
             "ds71_t4_h264_gpu",
@@ -8369,12 +8407,26 @@
             "ds71_fps_yolov8_int8_l4",
             "yolo26_t4_tensorrt_ms",
             "bitrate_fortinet_h264_1080p30_alta",
-            "bitrate_meraki_4k_8fps_std"
-          ]
+            "bitrate_meraki_4k_8fps_std",
+            "poe_clase3",
+            "poe_reserva_clase",
+            "sw_chico",
+            "nvr_16",
+            "md1_wq"
+          ],
+          "poe": "PoE (W)",
+          "fila": "+{ms} de fila"
         },
         "cero": {
           "titulo": "Explicado desde cero",
           "bloques": [
+            {
+              "titulo": "La corriente: PoE",
+              "parrafos": [
+                "Las cámaras no llevan enchufe: la corriente les llega por el mismo cable de red, desde el switch (**PoE**). Un puerto PoE da hasta {poe_af}; uno PoE+, hasta {poe_at}; los más nuevos, {poe_bt3} o {poe_bt4}.",
+                "Lo que se olvida: el switch tiene un **presupuesto total**, y lo reparte {poe_reserva_clase}. Una cámara clase 3 aparta {vis_poe_reserva} aunque su ficha diga {vis_poe_cam_w}: {vis_poe_puertos} cámaras apartan {vis_poe_pide}, y un switch de {vis_poe_chico_w} se queda corto con puertos libres."
+              ]
+            },
             {
               "titulo": "Lo que manda una cámara",
               "parrafos": [
@@ -8393,7 +8445,7 @@
               "titulo": "Preparar: reescalar",
               "parrafos": [
                 "El modelo no ve la imagen de la cámara: ve un cuadro de {vis_entrada}. Antes de inferir, cada cuadro se reescala; uno 1080p tiene {vis_reescala_1080} veces los píxeles de la entrada, y uno 4K, {vis_reescala_4k}.",
-                "Por eso la cámara 4K no hace más lenta la inferencia: hace más lento el decodificador, llena más la red y el disco. Lo único que sí multiplica la inferencia es partir el cuadro en teselas para objetos chicos (no está en esta parte del simulador)."
+                "Por eso la cámara 4K no hace más lenta la inferencia: hace más lento el decodificador, llena más la red y el disco. Lo único que sí multiplica la inferencia es partir el cuadro en **teselas** para ver objetos chicos: con 1080p, el modelo corre {vis_teselas_n} veces por cuadro."
               ]
             },
             {
@@ -8407,7 +8459,8 @@
               "titulo": "Seguir: el tracker",
               "parrafos": [
                 "Detectar dice «hay una caja aquí» en cada cuadro. **Seguir** dice «es la misma caja de hace un momento»: le da un número a cada objeto. Es lo que deja contar sin contar dos veces.",
-                "Cuesta poco pero no es gratis: en la L4, DeepStream pasa de {vis_l4_inf} sin tracker a {vis_l4_trk} con NvDCF: {vis_k_trk} veces lo de antes."
+                "Cuesta poco pero no es gratis: en la L4, DeepStream pasa de {vis_l4_inf} sin tracker a {vis_l4_trk} con NvDCF: {vis_k_trk} veces lo de antes.",
+                "El **re-ID** va más lejos: reconoce el mismo objeto en otra cámara, con un segundo modelo por cada objeto. Nadie publica cuánto tarda en estos equipos: el simulador lo dice, no lo inventa."
               ]
             },
             {
@@ -8423,6 +8476,27 @@
                 "Todo el video pasa por la subida del switch: cámaras × bitrate. Y casi siempre se graba completo: bitrate × cámaras × días. Con {vis_inicial_camaras} cámaras, un mes son {vis_inicial_tb}; con {vis_disco_camaras}, {vis_disco_tb}.",
                 "Por eso, muchas veces, en un sistema de cámaras lo caro no es la GPU: son los discos."
               ]
+            },
+            {
+              "titulo": "Grabar en el borde: el NVR",
+              "parrafos": [
+                "Un **NVR** es una caja que solo graba, junto al switch. Si el servidor del cuarto se cae, la grabación sigue. Tiene tres topes: los canales, la entrada y los discos ({nvr_16}).",
+                "Cada cámara manda una copia del video a cada uno que la pide ({rtsp_multicast}): el NVR y el servidor reciben cada uno la suya, y la subida solo lleva la del servidor."
+              ]
+            },
+            {
+              "titulo": "La fila cerca del tope",
+              "parrafos": [
+                "Cuando una etapa va casi llena, los cuadros llegan un poco al azar y a veces se juntan: se forma una **fila**. Un modelo sencillo de colas (M/D/1: llegadas al azar, servicio fijo) dice cuánto se espera: {md1_wq}.",
+                "A medio llenar casi no hay fila; cerca del tope crece sin fin. En una T4, con el decodificador al {vis_fila_40_pct} %, la fila es de {vis_fila_40}; al {vis_fila_pct} %, de {vis_fila_ms}. Es un modelo: el simulador lo usa solo donde el tope es una medición, y se confirma en el piloto."
+              ]
+            },
+            {
+              "titulo": "Más de un servidor",
+              "parrafos": [
+                "Un 4U lleva {vis_por_4u} tarjetas. Si el trabajo pide más, se reparte entre varios servidores: las cámaras se dividen entre ellos, y cada uno decodifica e infiere las suyas.",
+                "Con {vis_camaras_max} cámaras 1080p y teselas, hacen falta {vis_dos_l4} L4 ({vis_dos_inf}): {vis_dos_servidores} servidores."
+              ]
             }
           ],
           "hechos": [
@@ -8435,14 +8509,19 @@
             "mux_lote",
             "mux_timeout",
             "mux_timeout_fps",
-            "bitrate_fortinet_h264_1080p30_alta"
+            "bitrate_fortinet_h264_1080p30_alta",
+            "poe_reserva_clase",
+            "poe_clase3",
+            "nvr_16",
+            "rtsp_multicast",
+            "md1_wq"
           ]
         },
         "retos": {
           "titulo": "Retos",
           "opcional": "opcionales",
           "contador": "{n} de {total} metas",
-          "bajada": "No hace falta hacerlos. Pero si vas a poner cámaras en una planta, estas siete metas son las preguntas que te van a hacer.",
+          "bajada": "No hace falta hacerlos. Pero si vas a poner cámaras en una planta, estas diez metas son las preguntas que te van a hacer.",
           "apuesta": {
             "titulo": "La apuesta",
             "pregunta": "Cambias las {vis_cuatro_k_camaras} cámaras de la T4 de 1080p a 4K. ¿Qué se multiplica?",
@@ -8483,6 +8562,18 @@
             "grabar": {
               "titulo": "Un mes de video",
               "como": "Llena el disco y haz que quepan los días que pides sin agregar discos."
+            },
+            "presupuesto": {
+              "titulo": "El presupuesto",
+              "como": "Deja cámaras sin corriente con el switch chico y arréglalo sin quitar cámaras."
+            },
+            "nvr_graba": {
+              "titulo": "Grabar en el borde",
+              "como": "Graba en un NVR con su entrada sin llenarse."
+            },
+            "dos_servidores": {
+              "titulo": "Más de un 4U",
+              "como": "Analiza tantas cámaras que no quepan en {vis_por_4u} tarjetas, sin perder cuadros."
             }
           },
           "pregunta": {
@@ -8507,14 +8598,23 @@
             "red": "**El video no cabe en la red:** las cámaras mandan {dem} por una subida de {cap}.",
             "disco": "**El disco se llena:** {dias} de grabación caben en {tb}; pides {pide}.",
             "sin_nvdec": "**Sin medición del decodificador** para este códec en este equipo.",
-            "sin_inferencia": "**Sin medición de inferencia** para este equipo."
+            "sin_inferencia": "**Sin medición de inferencia** para este equipo.",
+            "poe": "**Hay cámaras sin corriente:** el switch reparte {cap} y apartar lo de su clase para cada cámara pide {dem}. Prenden {prenden} de {c}.",
+            "nvr": "**El NVR no alcanza:** cada uno recibe {dem} y su entrada da {cap}."
           },
           "notas": {
             "base_ds": "La capacidad de la L4 sale de DeepStream (YOLOv8s en INT8), escalada a tu modelo: tu modelo se mide en el piloto.",
             "base_piso": "La capacidad sale del piso: los ms de un cuadro a la vez. Con lotes rinde más.",
             "dec_piso": "El decodificador de las Jetson en H.264 es un piso (los flujos de DeepStream).",
             "sin_tracker": "El tracker de este equipo no tiene medición: se cuenta como si no costara.",
-            "dec_maximo": "El decodificador va a reloj máximo: lo más que da."
+            "dec_maximo": "El decodificador va a reloj máximo: lo más que da.",
+            "reid": "**El re-ID no tiene medición aquí:** corre un segundo modelo por cada objeto de cada cuadro. Mídelo en el piloto antes de comprar.",
+            "teselas": "Con teselas, el modelo corre {n} veces por cuadro.",
+            "fila_modelo": "La fila (rayada, en la barra) es un modelo M/D/1: se confirma en el piloto.",
+            "fila_piso": "Sin fila en la barra: con un piso no se sabe dónde está el tope.",
+            "nvr": "{n} NVR de {canales} canales.",
+            "nvr_recorta": "El NVR tiene {tb} de disco: lo que pides de más no le cabe.",
+            "servidores": "Con {g} tarjetas son {s} servidores 4U ({por} por chasis)."
           },
           "pantalla": {
             "linea": "Cada segundo llegan {llegan} cuadros de {c} cámaras; se analizan {analiza} y se pierden {pierden}.",
@@ -8525,7 +8625,9 @@
             "ok": "al día",
             "pierde": "pierde cuadros",
             "tarde": "llega tarde",
-            "disco": "el disco no alcanza"
+            "disco": "el disco no alcanza",
+            "poe": "cámaras sin corriente",
+            "nvr": "el NVR no alcanza"
           },
           "precarga": {
             "camaras": "{n} cámaras",
@@ -8543,8 +8645,183 @@
             "inf": "inferir {pct} %",
             "red": "red {pct} %",
             "disco": "disco {pct} %",
-            "perdidos": "se pierden {n}/s"
+            "perdidos": "se pierden {n}/s",
+            "poe": "PoE: {n} sin corriente",
+            "nvr": "NVR {pct} %"
           }
+        },
+        "l_teselas": "Teselas (objetos chicos)",
+        "ayuda_teselas": "Partir cada cuadro en pedazos del tamaño de la entrada del modelo (SAHI) para ver objetos chicos: el modelo corre una vez por pedazo, más el cuadro completo.",
+        "teselas": {
+          "no": "Sin teselas",
+          "si": "Con teselas"
+        },
+        "l_reid": "Reconocer entre cámaras (re-ID)",
+        "ayuda_reid": "Un segundo modelo por cada objeto, para saber que es la misma caja o la misma persona en otra cámara. Su tiempo no está medido: se dice, no se inventa.",
+        "reids": {
+          "no": "No",
+          "si": "Sí"
+        },
+        "l_switch": "El switch PoE",
+        "ayuda_switch": "Los dos tienen {vis_poe_puertos} puertos PoE+; cambia cuánto reparten entre todos: {vis_poe_grande_w} o {vis_poe_chico_w}.",
+        "switches": {
+          "grande": "El grande",
+          "chico": "El chico"
+        },
+        "l_graba": "Dónde se graba",
+        "ayuda_graba": "En los discos del servidor, o en un NVR en el gabinete, junto al switch (uno por cada {vis_nvr_canales} cámaras).",
+        "grabas": {
+          "servidor": "En el servidor",
+          "nvr": "En un NVR"
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerla",
+          "armar": "Ármala"
+        },
+        "intro": "**Ármala tú**, en el orden en que se instala un borde: las cámaras, el switch, sus cables, el NVR y lo que analiza el video. Puedes equivocarte a propósito: al final la ves encender y qué pasa.",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponla",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármala",
+          "encender": "Mira cómo arranca",
+          "otra_vez": "Arráncala otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Sáltatelo",
+        "medio": "Métela solo a medias",
+        "hecho_sin": "**Quedó fuera.** Sigue armando; al final verás qué pasa.",
+        "hecho_medio": "**Quedó a medio entrar.** Se ve puesta, pero no llegó al fondo de la ranura.",
+        "falta_poco": "Ya está todo conectado. **Mira cómo arranca.**",
+        "lista_titulo": "Los pasos",
+        "opciones": {
+          "switch": {
+            "grande": "Ponlo (el de {vis_poe_grande_w} de PoE)",
+            "chico": "Ponlo (el de {vis_poe_chico_w} de PoE)"
+          }
+        },
+        "intentos": {},
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "Un borde con {vis_poe_puertos} cámaras, en el orden en que se instala. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y lo ves encender."
+        },
+        "pasos": {
+          "camaras": {
+            "titulo": "Las cámaras en la viga",
+            "que": "Cada cámara se atornilla a la viga, apuntando a la banda. Aquí son {vis_poe_puertos}, una por puerto del switch. Cada una toma la corriente del mismo cable del video (PoE); su ficha dice {cam_poe}.",
+            "ojo": "Ese máximo es {cam_max_ir}: de día pide menos."
+          },
+          "switch": {
+            "titulo": "El switch PoE, en el gabinete",
+            "que": "Junta los cables de las cámaras y les da la corriente. Los dos que puedes poner tienen {vis_poe_puertos} puertos PoE+: lo que cambia es el **presupuesto PoE**, cuántos watts reparte entre todos. El switch lo reparte {poe_reserva_clase}; la cámara es clase 3: {poe_clase3}.",
+            "ojo": "Apartar para las {vis_poe_puertos} cámaras pide {vis_poe_pide}. Elige el chico para ver qué pasa."
+          },
+          "poe": {
+            "titulo": "Un cable por cámara",
+            "que": "De cada cámara a su puerto del switch: el video sube y la corriente baja por el mismo cable. Cada tramo puede medir hasta {eth_100m}."
+          },
+          "nvr": {
+            "titulo": "El NVR, junto al switch (opcional)",
+            "que": "El **NVR** (grabador de video en red) solo graba: recibe el video de las cámaras y lo guarda en sus discos. Va en el gabinete, junto al switch, y sigue grabando aunque el servidor se caiga. Este: {nvr_16}.",
+            "ojo": "Sin NVR, se graba en los discos del servidor, si los tiene. Sáltatelo para ver qué pasa."
+          },
+          "nvr_red": {
+            "titulo": "El cable al NVR",
+            "que": "Del switch al NVR. Por aquí le llega el video de las cámaras: su entrada recibe hasta {vis_nvr_cap}."
+          },
+          "jetson": {
+            "titulo": "La Jetson, en el gabinete (opcional)",
+            "que": "Una computadora chica con GPU, para analizar el video sin sacarlo del borde. Su decodificador alcanza para unas {vis_caben_nano} cámaras 1080p30.",
+            "ojo": "Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_nano_pct} %. Ponla y sáltate el servidor para ver qué pasa."
+          },
+          "jetson_red": {
+            "titulo": "El cable a la Jetson",
+            "que": "Del switch a la Jetson: por aquí le entra el video de las cámaras ({nano_red})."
+          },
+          "servidor": {
+            "titulo": "El servidor 4U, en el cuarto (opcional)",
+            "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}).",
+            "ojo": "Si no pones ni la Jetson ni el servidor, nadie analiza el video. Sáltatelo para ver qué pasa."
+          },
+          "gpus": {
+            "titulo": "La T4, en su ranura",
+            "que": "Una tarjeta de bajo perfil ({t4_formato}) que pide {t4_w} por la misma ranura, sin cable extra. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %.",
+            "ojo": "Tiene que entrar hasta el fondo de la ranura. Métela a medias para ver qué pasa."
+          },
+          "discos": {
+            "titulo": "Los discos de la grabación (opcional)",
+            "que": "En las bahías del frente ({chasis_bahias}). Si no hay NVR, aquí se graba el video de todas las cámaras: bitrate × cámaras × días.",
+            "ojo": "Sin NVR y sin discos, nadie graba. Sáltatelos para ver qué pasa."
+          },
+          "subida": {
+            "titulo": "La subida al cuarto",
+            "que": "Del switch del borde al servidor, por la charola del techo: {eth_1000}. Por aquí pasa el video de todas las cámaras a la vez."
+          }
+        },
+        "encendido": {
+          "titulo": "Al encenderla",
+          "pantalla": "La consola",
+          "codigo": "Código",
+          "aproximado": "aproximado",
+          "como": "Cómo arrancó, paso a paso",
+          "codigo_alto": "Se detuvo ahí. Arréglalo y arráncala otra vez.",
+          "fases": {
+            "switch": "**El switch prende** y le pregunta a cada puerto qué clase de equipo tiene: las cámaras son clase 3, y les aparta %reserva W a cada una.",
+            "poe_corto": "**Prenden %prenden de %camaras cámaras.** Apartar para todas pedía %pide W y el switch reparte %presupuesto W: con %cabe_w W apartados ya no le alcanza para otra. Las otras %apagadas se quedan apagadas.",
+            "poe_todas": "**Prenden las %camaras cámaras:** apartan %pide W de los %presupuesto W del switch.",
+            "nvr": "**El NVR graba** las %prenden cámaras: %mbps Mbps de los %nvr_mbps que recibe. A %tbdia TB al día, sus discos alcanzan para %nvr_dias días.",
+            "sin_equipo": "**Nadie analiza el video.** No hay Jetson ni servidor: las cámaras mandan su video y nadie lo abre.",
+            "smi_vacio": "**El servidor arranca, pero `nvidia-smi` no ve la T4.**",
+            "smi": "**El servidor arranca** y `nvidia-smi` ve la T4.",
+            "analiza": "**La T4 analiza las %prenden cámaras:** el decodificador va al %dec % (%dec_dem de %dec_cap cuadros/s) y la GPU al %inf %. Cada cuadro tarda %lat ms.",
+            "jetson": "**La Jetson prende** en el gabinete y DeepStream abre las %prenden cámaras.",
+            "analiza_jetson_corta": "**Su decodificador no alcanza:** le piden %dec_dem cuadros/s y da %dec_cap (va al %dec %). Se pierden cuadros aunque la GPU sobre.",
+            "analiza_jetson": "**La Jetson analiza las %prenden cámaras:** el decodificador va al %dec % y la GPU al %inf %.",
+            "graba_servidor": "**El servidor graba** en sus discos: %tbdia TB al día; caben %srv_dias días.",
+            "sin_grabar": "**Nadie graba.** No hay NVR ni discos en el servidor: el video se analiza y se pierde."
+          },
+          "alto": {
+            "sin_equipo": {
+              "titulo": "Nadie analiza el video",
+              "texto": "Las cámaras mandan su video y nadie lo decodifica ni lo infiere. Pon la Jetson en el gabinete o el servidor con su T4 en el cuarto.",
+              "pantalla": "(las cámaras mandan video; nadie lo abre)"
+            },
+            "gpu_medio": {
+              "titulo": "La T4 no entró hasta el fondo",
+              "texto": "Se ve puesta, pero sus contactos no tocan: el servidor arranca sin ella y `nvidia-smi` no encuentra ninguna GPU. Sácala y métela hasta el fondo de la ranura.",
+              "pantalla": "$ nvidia-smi\nNo devices were found"
+            }
+          },
+          "avisos": {
+            "poe_presupuesto": {
+              "titulo": "El presupuesto PoE no alcanza",
+              "texto": "Cada puerto es PoE+, pero el switch reparte un total: %presupuesto W. Aparta %reserva W por cámara aunque su ficha diga {cam_poe}, porque lo reparte {poe_reserva_clase}. Para %camaras cámaras pide %pide W: solo prenden %prenden. Se arregla con un switch de más presupuesto ({sw_grande}) o, si el switch y la cámara lo soportan, renegociando lo apartado: {poe_lldp}.",
+              "pantalla": "PoE: %apagadas puertos sin corriente (presupuesto agotado)"
+            },
+            "sin_nvr": {
+              "titulo": "Graba el servidor, no un NVR",
+              "texto": "Funciona: el servidor graba en sus discos (caben %srv_dias días). Pero si el servidor se cae, se cae también la grabación, y todo el video cruza la subida para grabarse. Con un NVR en el gabinete ({nvr_16}), la grabación se queda en el borde."
+            },
+            "sin_grabar": {
+              "titulo": "Nadie graba",
+              "texto": "Casi toda instalación con cámaras graba el video completo, no solo lo que vio el modelo: para revisar después qué pasó. Sin NVR y sin discos en el servidor, el video se pierde. Pon un NVR en el gabinete ({nvr_16}) o los discos del servidor.",
+              "pantalla": "(nadie graba)"
+            },
+            "jetson_no_alcanza": {
+              "titulo": "La Jetson no alcanza",
+              "texto": "Con %prenden cámaras, su decodificador pide %dec_dem cuadros/s y da %dec_cap: se pierden cuadros aunque la GPU sobre. Para tantas cámaras, el análisis va en el servidor del cuarto, con una T4.",
+              "pantalla": "(la Jetson pierde cuadros)"
+            }
+          },
+          "todo_bien": "**Todo bien.** Las %camaras cámaras prenden, el NVR graba en el borde y la T4 analiza en el cuarto. Ahora sí: hazla trabajar.",
+          "pantalla_ok": "deepstream-app: %prenden fuentes · %analiza cuadros/s analizados"
         }
       }
     }
@@ -10332,6 +10609,7 @@
         "escala_piezas": "el servidor de ocho GPUs en el cuarto",
         "fila_armala": "«Ármala»: la fila paso a paso",
         "fila_piezas": "la lista completa de piezas",
+        "vision_armala": "«Ármala»: el borde paso a paso (cámaras, switch PoE, NVR)",
         "vision_piezas": "las cámaras, el switch PoE y el equipo"
       },
       "dojo_t": "El software, probado en el Dojo",

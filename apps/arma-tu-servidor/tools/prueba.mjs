@@ -23,7 +23,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir,
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila, encenderDgx } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila, encenderDgx, encenderVision } from '../site/armado.js';
 
 const { datos, despacho, casos, fichas, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -959,11 +959,11 @@ console.log('«Visión en tiempo real», «Hazla trabajar» (motor/camaras.mjs: 
   const r40 = fl({ equipo: 't4', gpus: 1, camaras: 40 });
   ok(cerca(r40.inf_cap, t4.vision.cap, 1e-9) && cerca(r40.dec_cap, t4.vision.dec_cap, 1e-9) && r40.ok && r40.lat < D.inicial.latencia_ms,
     `40 cámaras en una T4: infiere ${f(r40.inf_dem, 0)} de ${f(r40.inf_cap, 0)}/s, ${f(r40.lat, 0)} ms por cuadro (meta ${D.inicial.latencia_ms})`);
-  // 2. las seis fallas: cada escenario falla en lo suyo y el inicial en nada
+  // 2. las fallas: cada escenario falla en lo suyo y el inicial en nada (la fila no es una falla: va aparte)
   const esc = (k) => fl(k === 'inicial' ? {} : D.fallas[k]);
-  const espera = { inicial: [], decodificador: ['decodificar'], lote: ['latencia'], cuatro_k: ['decodificar', 'disco'], red: ['red'], disco: ['disco'], fps30: ['inferir'] };
+  const espera = { inicial: [], decodificador: ['decodificar'], lote: ['latencia'], cuatro_k: ['decodificar', 'disco'], red: ['red'], disco: ['disco'], fps30: ['inferir'], poe: ['poe'], nvr: ['nvr'], teselas: ['inferir'], fila: [] };
   const mal = Object.entries(espera).filter(([k, fs]) => esc(k).fallas.join() !== fs.join()).map(([k]) => `${k}: ${esc(k).fallas.join()}`);
-  ok(!mal.length && Object.keys(D.fallas).length === 6, `cada escenario falla en lo suyo${mal.length ? `: ${mal.join(' | ')}` : ''}`);
+  ok(!mal.length && Object.keys(D.fallas).length === 10, `cada escenario falla en lo suyo${mal.length ? `: ${mal.join(' | ')}` : ''}`);
   const dec = esc('decodificador'), lote = esc('lote'), k4 = esc('cuatro_k');
   ok(dec.inf_uso < 0.6 && dec.dec_uso > 1.9, `el decodificador se acaba antes que la GPU: decodificar al ${f(100 * dec.dec_uso, 0)} %, la GPU al ${f(100 * dec.inf_uso, 0)} %`);
   ok(cerca(lote.t_espera, 4 * 1000 / D.inicial.fps, 1e-9) && lote.lat > D.inicial.latencia_ms && fl({ ...D.fallas.lote, lote: 1 }).ok, `el lote de 4 vueltas espera ${f(lote.t_espera, 0)} ms: ${f(lote.lat, 0)} ms por cuadro; con 1 vuelta, a tiempo`);
@@ -973,7 +973,48 @@ console.log('«Visión en tiempo real», «Hazla trabajar» (motor/camaras.mjs: 
   ok(cab.nano === 8 && cab.nano < cab.nx && cab.nx <= cab.agx && cab.t4 < cab.l4 && cab.l4 <= D.camaras_max, `caben (1080p30 H.264 a ${D.inicial.fps} cuadros/s): ${D.orden.map((id) => `${id} ${cab[id]}`).join(', ')}`);
   // 4. la precarga redondea a las opciones del simulador
   ok(CA.cercano(CA.OPCIONES.fps, 4) === 5 && CA.cercano(CA.OPCIONES.fps, 12) === 10 && CA.cercano(CA.OPCIONES.red, 2500) === 1000 && CA.cercano(CA.OPCIONES.dias, 45) === 30, 'la precarga redondea: 4 → 5 cuadros/s, 12 → 10, 2.5 GbE → 1 GbE, 45 → 30 días');
-  ok(D.metas.length === 7 && D.orden.every((id) => D.equipos[id]) && D.orden.length === 6, 'los 6 equipos con medición y las 7 metas');
+  ok(D.metas.length === 10 && D.orden.every((id) => D.equipos[id]) && D.orden.length === 6, 'los 6 equipos con medición y las 10 metas');
+  // 5. la parte B (fase 7B): el PoE por clase, el NVR, las teselas, el re-ID, la fila M/D/1 y más de un 4U
+  const { urlVision } = await import('../site/calculadora-vista.js');
+  const uT = new URLSearchParams(urlVision(DM.dimensionar(T, { tarea: 'vision', camaras: 40, tiling: true, reid: true })).split('?')[1]), u0 = new URLSearchParams(urlVision(vs).split('?')[1]);
+  ok(uT.get('teselas') === 'si' && uT.get('reid') === 'si' && !u0.has('teselas') && !u0.has('reid'), 'la calculadora manda las teselas y el re-ID al simulador (solo si los pediste)');
+  const P = D.poe;
+  const poeC = fl({ equipo: 't4', camaras: 16, switch: 'chico' }), poeG = fl({ equipo: 't4', camaras: 16, switch: 'grande' }), poe17 = fl({ equipo: 't4', camaras: 17, switch: 'grande' });
+  ok(P.clase_w === 15.4 && P.cam_w === 7 && P.switches.grande.w === 250 && P.switches.chico.w === 150 && poeC.poe.prenden === Math.floor(150 / 15.4) && poeC.fallas[0] === 'poe' && !poeC.sin_perder
+    && poeG.poe.prenden === 16 && cerca(poeG.poe.dem, 16 * 15.4, 1e-9) && !poeG.fallas.includes('poe') && poe17.poe.switches === 2 && poe17.poe.prenden === 17 && cerca(poeC.inf_dem, 9 * D.inicial.fps, 1e-9),
+    `PoE por clase: 16 cámaras apartan ${f(poeG.poe.dem, 1)} W; el de 250 W alcanza, el de 150 W prende ${poeC.poe.prenden} (y solo esas se analizan); con 17, dos switches`);
+  const nv = esc('nvr'), nv1080 = fl({ ...D.fallas.nvr, resolucion: '1080p' }), nvTb = fl({ ...D.fallas.nvr, resolucion: '1080p', disco_tb: 128 });
+  ok(nv.graba === 'nvr' && nv.nvr.mbps > D.nvr.mbps && nv.fallas.includes('nvr') && !nv1080.fallas.includes('nvr') && nvTb.disco_cap === D.nvr.bahias * D.nvr.tb_disco && nvTb.nvr.recorta && fl({ camaras: 40, graba: 'nvr', equipo: 't4' }).nvr.nvrs === 3,
+    `el NVR: 16 cámaras 4K le mandan ${f(nv.nvr.mbps, 0)} de ${D.nvr.mbps} Mbps; en 1080p, ${f(nv1080.nvr.mbps, 0)}; su disco topa en ${nvTb.disco_cap} TB; 40 cámaras, 3 NVR`);
+  const vt = DM.dimensionar(T, { tarea: 'vision', camaras: 40, tiling: true }), te = fl({ equipo: 'l4', gpus: 1, camaras: 40, teselas: 'si' });
+  ok(te.teselas === vt.carga.teselas && te.teselas === 9 && cerca(te.inf_dem, vt.carga.inf, 1e-9) && te.fallas.includes('inferir'), `las teselas, como la calculadora: ${te.teselas} por cuadro 1080p, ${f(te.inf_dem, 0)} inferencias/s en 40 cámaras (una L4 da ${f(te.inf_cap, 0)})`);
+  const ri = fl({ equipo: 't4', camaras: 40, reid: 'si' });
+  ok(ri.sin_medicion.includes('reid') && cerca(ri.inf_dem, r40.inf_dem, 1e-9) && cerca(ri.lat, r40.lat, 1e-9), 'el re-ID se marca sin medición y no inventa un número');
+  const fi = esc('fila'), t40 = fl({ equipo: 't4', gpus: 1, camaras: 40 }), mu = 1, lam = 0.5;
+  ok(cerca(CA.md1(lam, mu), lam / (2 * mu * (mu - lam)), 1e-12) && cerca(CA.md1(lam, mu), (lam / mu) / (2 * mu * (1 - lam / mu)), 1e-12) && CA.md1(1, 1) === Infinity
+    && fi.fila_modelo && fi.t_fila > 50 && t40.t_fila < 5 && cerca(fi.lat_fila, fi.lat_sin_fila + fi.t_fila, 1e-9) && !fi.fallas.includes('latencia') && !r8.fila_modelo && r8.t_fila === 0,
+    `la fila M/D/1 (un modelo): al ${f(100 * t40.dec_uso, 0)} % son ${f(t40.t_fila, 1)} ms, al ${f(100 * fi.dec_uso, 0)} % ${f(fi.t_fila, 0)} ms (aparte de la meta); en la Orin Nano (un piso) no se modela`);
+  let g = 1; while (g < D.max_gpus && !fl({ equipo: 'l4', gpus: g, camaras: D.camaras_max, teselas: 'si', grabar: false }).sin_perder) g++;
+  const dos = fl({ equipo: 'l4', gpus: g, camaras: D.camaras_max, teselas: 'si', grabar: false });
+  ok(D.max_gpus === 8 && D.por_4u === 4 && g > 4 && dos.sin_perder && dos.servidores === Math.ceil(g / 4) && fl({ equipo: 'l4', gpus: 4 }).servidores === 1,
+    `más de un 4U: ${D.camaras_max} cámaras con teselas piden ${g} L4, ${dos.servidores} servidores`);
+  // «Ármala»: el borde de 16 cámaras, con los números que pone el build en la página (corre después del build)
+  let pg = null; try { pg = JSON.parse(readFileSync(new URL('../dist/simuladores/vision/index.html', import.meta.url), 'utf8').match(/id="datos-equipo">([\s\S]*?)<\/script>/)[1]); } catch { pg = null; }
+  const AV = pg && pg.armado;
+  if (!AV) ok(false, '«Ármala» de visión: no está en dist/ (corre npm run build antes)');
+  else {
+    const arma = (cambios = {}) => { const e = nuevoArmado(); for (let i = pendiente(e, AV.pasos); i !== -1; i = pendiente(e, AV.pasos)) { const p = AV.pasos[i]; hacer(e, AV.pasos, p.id, cambios[p.id]); } return encenderVision(e, AV.pasos, { num: AV.num }); };
+    const sano = arma(), chico = arma({ switch: 'chico' }), sinNvr = arma({ nvr: 'sin' }), nadie = arma({ nvr: 'sin', discos: 'sin' }), jet = arma({ servidor: 'sin' }), vacio = arma({ servidor: 'sin', jetson: 'sin' }), medio = arma({ gpus: 'medio' });
+    ok(sano.arranca && !sano.alto.length && !sano.avisos.length && sano.fases.join() === 'switch,poe_todas,nvr,smi,analiza' && sano.cifras.prenden === 16,
+      `bien armado: las 16 cámaras prenden, el NVR graba y la T4 analiza (${sano.fases.join(' → ')})`);
+    ok(chico.avisos.join() === 'poe_presupuesto' && chico.fases[1] === 'poe_corto' && chico.cifras.prenden === 9 && chico.cifras.apagadas === 7 && chico.cifras.presupuesto === '150' && chico.cifras.pide === '246.4',
+      'el switch chico: prenden 9 de 16 (246.4 W de 150 W)');
+    ok(sinNvr.avisos.join() === 'sin_nvr' && sinNvr.fases.includes('graba_servidor') && nadie.avisos.join() === 'sin_grabar' && jet.avisos.includes('jetson_no_alcanza') && jet.fases.includes('analiza_jetson_corta')
+      && vacio.alto.join() === 'sin_equipo' && !vacio.arranca && medio.alto.join() === 'gpu_medio' && medio.fases.includes('smi_vacio') && !medio.cifras.srv_dias.includes('%'),
+      'fallas: sin NVR graba el servidor; sin discos nadie graba; la Jetson sola no alcanza; sin equipo nadie analiza; la T4 a medias no se ve');
+    ok(AV.pasos.map((p) => p.id).join() === 'camaras,switch,poe,nvr,nvr_red,jetson,jetson_red,servidor,gpus,discos,subida' && Object.keys(AV.fallas).every((k) => [...sano.alto, ...['poe_presupuesto', 'sin_nvr', 'sin_grabar', 'jetson_no_alcanza', 'sin_equipo', 'gpu_medio']].includes(k)),
+      'el orden de instalación: las cámaras, el switch, sus cables, el NVR, la Jetson y el servidor; cada falla tiene su paso');
+  }
 }
 
 console.log('La precarga: de la calculadora a los 4 simuladores con motor continuo (motor/precarga.mjs, fase 6)');

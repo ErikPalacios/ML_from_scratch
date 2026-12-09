@@ -843,6 +843,7 @@ details.tarjeta:not([open]) { gap: 0; }
 .vision__lat-s--espera { background: repeating-linear-gradient(135deg, var(--yd) 0 4px, color-mix(in srgb, var(--yd) 55%, transparent) 4px 8px); }
 .vision__lat-s--inf { background: #2fa8d8; }
 .vision__lat-s--trk { background: #3fbf8f; }
+.vision__lat-s--fila { background: repeating-linear-gradient(45deg, #e0708a 0 3px, color-mix(in srgb, #e0708a 40%, transparent) 3px 6px); }   /* la fila: un modelo (M/D/1), rayada */
 .vision__lat-meta { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--bad); border-radius: 1px; transition: left .3s; }
 .vision__leyenda { margin-top: 6px; }
 .vision__i--meta { width: 3px; border-radius: 1px; background: var(--bad); }

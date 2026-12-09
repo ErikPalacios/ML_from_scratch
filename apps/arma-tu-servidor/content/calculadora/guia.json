@@ -34,6 +34,7 @@
       { "id": "dgx_armalo", "sim": "dgx-por-dentro", "ancla": "ar-t" }
     ],
     "vision": [
+      { "id": "vision_armala", "sim": "vision", "ancla": "ar-t" },
       { "id": "vision_piezas", "sim": "vision", "ancla": "lista-completa" }
     ],
     "conectalo": [

@@ -432,4 +432,50 @@ export function encenderDgx(est, pasos, { num }) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx };
+// ---------------------------------------------------------------- «Ármala» de «Visión en tiempo real»: el borde de 16 cámaras
+// Al prender el switch, reparte su presupuesto PoE por la clase de cada cámara: las que alcanzan prenden y mandan video.
+// El NVR (si se puso, con su cable) graba junto al switch. Analiza el servidor (si se puso, con su T4 bien asentada y la
+// subida) o, si no, la Jetson del borde; con 16 cámaras, la Orin Nano se queda corta en el decodificador. Ningún número
+// propio: num sale de motor/camaras.mjs con los hechos (el build: visionDe → D.armado).
+// num: { camaras, clase_w, sw: { grande|chico: { w, prenden } }, t4|nano: { grande|chico: { dec, inf, lat, analiza, dec_uso, inf_uso, red_uso, mbps } },
+//        nvr: { canales, mbps, tb }, tb_dia: { grande|chico }, srv_tb }
+export function encenderVision(est, pasos, { num }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: true, fases: [], codigos: [], alto: [], avisos: [], arranca: false, giran: {}, giranFin: null, cifras: {}, porFase: {} };
+  const sw = v('switch') === 'chico' ? 'chico' : 'grande', S = num.sw[sw];
+  const prenden = S.prenden, nvr = v('nvr') === 'ok' && v('nvr_red') === 'ok';
+  const srv = v('servidor') === 'ok' && v('subida') === 'ok', jet = v('jetson') === 'ok' && v('jetson_red') === 'ok';
+  const destino = srv ? 'servidor' : jet ? 'jetson' : null, F = destino ? num[destino === 'servidor' ? 't4' : 'nano'][sw] : null;
+  const graba = nvr ? 'nvr' : 'servidor', tb = num.tb_dia[sw];
+  const flujo = (extra) => ({ camaras: num.camaras, prenden, destino: null, gpus: 1, graba, red: 0, dec: 0, inf: 0, disco: 0, ...extra });
+  r.cifras = { camaras: num.camaras, prenden, apagadas: num.camaras - prenden, reserva: fmtN(num.clase_w, 1), pide: fmtN(num.camaras * num.clase_w, 1), presupuesto: fmtN(S.w),
+    cabe_w: fmtN(prenden * num.clase_w, 1), canales: num.nvr.canales, nvr_mbps: fmtN(num.nvr.mbps), tbdia: fmtN(tb, 2), srv_dias: fmtN(num.srv_tb / tb) };
+  r.fases.push('switch', prenden < num.camaras ? 'poe_corto' : 'poe_todas');
+  r.porFase[r.fases[1]] = flujo();
+  if (prenden < num.camaras) r.avisos.push('poe_presupuesto');
+  if (nvr) { r.fases.push('nvr'); r.cifras.nvr_dias = fmtN(num.nvr.tb / tb); r.cifras.mbps = fmtN(F ? F.mbps : prenden * num.mbps_cam, 0); }
+  if (!destino) { r.fases.push('sin_equipo'); r.alto.push('sin_equipo'); r.giranFin = r.porFase[r.fases[1]]; r.giran = r.giranFin; if (!nvr) r.avisos.push('sin_grabar'); return r; }
+  Object.assign(r.cifras, { dec: fmtN(100 * F.dec_uso), inf: fmtN(100 * F.inf_uso), lat: Number.isFinite(F.lat) ? fmtN(F.lat) : '∞', analiza: fmtN(F.analiza), mbps: fmtN(F.mbps, 0), dec_dem: fmtN(F.dec), dec_cap: fmtN(F.dec_cap) });
+  if (destino === 'servidor') {
+    if (v('gpus') === 'medio') {
+      r.fases.push('smi_vacio'); r.alto.push('gpu_medio');
+      if (!nvr) r.avisos.push(v('discos') === 'ok' ? 'sin_nvr' : 'sin_grabar');
+      r.giranFin = r.porFase[r.fases[1]]; r.giran = r.giranFin;
+      return r;
+    }
+    r.fases.push('smi', 'analiza');
+  } else r.fases.push('jetson', F.dec_uso > 1 ? 'analiza_jetson_corta' : 'analiza_jetson');
+  r.arranca = true;
+  const fin = flujo({ destino, red: F.red_uso, dec: F.dec_uso, inf: F.inf_uso, disco: 0 });
+  r.porFase[r.fases[r.fases.length - 1]] = fin;
+  if (destino === 'jetson' && F.dec_uso > 1) r.avisos.push('jetson_no_alcanza');
+  // la grabación: en el NVR; si no, en los discos del servidor (si los tiene); si no, nada
+  if (!nvr) {
+    if (destino === 'servidor' && v('discos') === 'ok') { r.fases.push('graba_servidor'); r.avisos.push('sin_nvr'); }
+    else { r.fases.push('sin_grabar'); r.avisos.push('sin_grabar'); }
+  }
+  r.giranFin = fin; r.giran = r.porFase[r.fases[1]];
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx, vision: encenderVision };

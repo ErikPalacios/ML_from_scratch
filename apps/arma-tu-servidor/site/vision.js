@@ -52,31 +52,68 @@ function construir(K) {
   };
   moverCajas(0);
 
-  // ================================================================= la viga y sus dos postes
+  // ================================================================= las vigas: la primera siempre; con más de 16 cámaras, hasta 4 filas
   const zV = -300, xV0 = BA.x0, xV1 = BA.x1;
+  const FILAS = CA.filas, POR_FILA = CA.por_fila, NC = CA.max;
+  const zFila = (k) => zV - k * CA.entre_filas;
   const vigaP = pieza('viga', { sale: [0, 1, 0], dist: 0 });
-  caja(xV1 - xV0 + 200, VG.alto, VG.ancho, acero, (xV0 + xV1) / 2, VG.y + VG.alto / 2, zV, vigaP);
-  for (const x of [xV0 - 60, xV1 + 60]) { caja(120, VG.y, 120, acero, x, VG.y / 2, zV, vigaP); caja(400, 16, 400, acero, x, 8, zV, vigaP); }
+  const vigas = [];
+  for (let k = 0; k < FILAS; k++) {
+    const g = k ? sub(vigaP) : vigaP, z = zFila(k);
+    caja(xV1 - xV0 + 200, VG.alto, VG.ancho, acero, (xV0 + xV1) / 2, VG.y + VG.alto / 2, z, g);
+    // (las filas de atrás comparten un poste por lado; la primera trae los suyos con su base)
+    copias(120, VG.y, 120, acero, [[xV0 - 60, VG.y / 2, z], [xV1 + 60, VG.y / 2, z]], g);
+    if (!k) copias(400, 16, 400, acero, [[xV0 - 60, 8, z], [xV1 + 60, 8, z]], g);
+    if (k) { g.userData.solo = true; g.visible = false; vigas.push(g); }
+  }
 
-  // ================================================================= las cámaras: tres mallas de instancias (soporte, cuerpo, lente)
+  // ================================================================= las cámaras: mallas de instancias (soporte, cuerpo, lente y su luz)
   const camP = pieza('camaras', { sale: [0, -1, 0.4], dist: 260 });
-  const NC = CA.max, xs = Array.from({ length: NC }, (_, i) => CA.x0 + i * CA.cada);
   const yCam = VG.y - 170, inclin = -0.62;                                // miran hacia la banda, hacia abajo y al frente
   const geoSop = new THREE.BoxGeometry(30, 170, 30), geoCuerpo = new THREE.CylinderGeometry(CA.diametro / 2, CA.diametro / 2, CA.largo, 18), geoLente = new THREE.CylinderGeometry(CA.diametro / 2 - 8, CA.diametro / 2 - 8, 8, 18);
-  geoCuerpo.rotateX(Math.PI / 2); geoLente.rotateX(Math.PI / 2);
+  const geoLuz = new THREE.CylinderGeometry(CA.diametro / 2 + 1, CA.diametro / 2 + 1, 10, 18);
+  geoCuerpo.rotateX(Math.PI / 2); geoLente.rotateX(Math.PI / 2); geoLuz.rotateX(Math.PI / 2);
   const mallaCam = (geo, mat) => { const im = new THREE.InstancedMesh(geo, mat, NC); camP.add(im); return im; };
   const sopM = mallaCam(geoSop, MT.blanco), cuerpoM = mallaCam(geoCuerpo, MT.blanco), lenteM = mallaCam(geoLente, MT.hueco);
-  const rot = new THREE.Matrix4().makeRotationX(inclin);
-  xs.forEach((x, i) => {
-    sopM.setMatrixAt(i, m4.makeTranslation(x, VG.y - 85, zV));
-    const base = new THREE.Matrix4().makeTranslation(x, yCam, zV + 30).multiply(rot);
-    cuerpoM.setMatrixAt(i, base);
-    lenteM.setMatrixAt(i, base.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, CA.largo / 2 + 2)));
-  });
-  for (const im of [sopM, cuerpoM, lenteM]) im.instanceMatrix.needsUpdate = true;
-  const ponerCamaras = (n) => { for (const im of [sopM, cuerpoM, lenteM]) im.count = Math.max(1, Math.min(NC, n)); };
+  // la luz de cada cámara (verde si el PoE le alcanza, roja si no prende): solo al trabajar o al arrancarla armada
+  const luzCamM = new THREE.InstancedMesh(geoLuz, new THREE.MeshBasicMaterial({ color: 0xffffff }), NC);
+  luzCamM.userData.solo = true; luzCamM.raycast = () => {}; luzCamM.visible = false; camP.add(luzCamM);
+  const rot = new THREE.Matrix4().makeRotationX(inclin), colorV = new THREE.Color(COLOR.verde), colorR = new THREE.Color(COLOR.rojo);
+  // dónde va cada cámara: hasta 16, en la primera viga como siempre; con más, repartidas en filas de hasta POR_FILA
+  const lugares = (n) => {
+    if (n <= CA.cada_max) return Array.from({ length: n }, (_, i) => ({ x: CA.x0 + i * CA.cada, z: zV, fila: 0 }));
+    const filas = Math.min(FILAS, Math.ceil(n / POR_FILA)), porFila = Math.ceil(n / filas), paso = (xV1 - xV0 - 200) / porFila;
+    return Array.from({ length: n }, (_, i) => { const k = Math.floor(i / porFila), j = i % porFila; return { x: xV0 + 100 + (j + 0.5) * paso, z: zFila(k), fila: k }; });
+  };
+  let lugarCam = lugares(CA.cada_max), nCam = 0;
+  const tubosCam = { n: -1, malla: null };
+  function ponerCamaras(n) {
+    n = Math.max(1, Math.min(NC, n));
+    if (n === nCam) return;
+    nCam = n; lugarCam = lugares(n);
+    lugarCam.forEach(({ x, z }, i) => {
+      sopM.setMatrixAt(i, m4.makeTranslation(x, VG.y - 85, z));
+      const base = new THREE.Matrix4().makeTranslation(x, yCam, z + 30).multiply(rot);
+      cuerpoM.setMatrixAt(i, base);
+      const frente = base.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, CA.largo / 2 + 2));
+      lenteM.setMatrixAt(i, frente);
+      luzCamM.setMatrixAt(i, base.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, CA.largo / 2 - 6)));
+    });
+    for (const im of [sopM, cuerpoM, lenteM, luzCamM]) { im.count = n; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere && im.computeBoundingSphere(); }
+    const filas = 1 + Math.max(...lugarCam.map((l) => l.fila));
+    vigas.forEach((g, k) => { g.visible = k + 1 < filas; });
+    cablesCamaras(n);
+    ponerSwitches(Math.ceil(n / SW.puertos));
+  }
+  // cuántas prenden (el PoE): las primeras «prenden» en verde y las demás en rojo; null = sin luz
+  function luzCamaras(prenden) {
+    luzCamM.visible = prenden !== null && prenden !== undefined;
+    if (!luzCamM.visible) return;
+    for (let i = 0; i < nCam; i++) luzCamM.setColorAt(i, i < prenden ? colorV : colorR);
+    luzCamM.instanceColor.needsUpdate = true;
+  }
 
-  // ================================================================= el gabinete de pared: el switch PoE y la Jetson
+  // ================================================================= el gabinete de pared: los switches PoE, el NVR y la Jetson
   const zG = PI.z0 + GA.fondo / 2, xG = GA.x, yG0 = GA.y, yG1 = GA.y + GA.alto;
   const gabP = pieza('gabinete', { sale: [0, 0, 1], dist: 0 });
   const t = 12;
@@ -84,79 +121,113 @@ function construir(K) {
   for (const s of [-1, 1]) caja(t, GA.alto, GA.fondo, MT.chapa, xG + s * (GA.ancho / 2 - t / 2), (yG0 + yG1) / 2, zG, gabP);
   caja(GA.ancho, GA.alto, t, MT.chapaIn, xG, (yG0 + yG1) / 2, PI.z0 + t / 2, gabP);
   // los rieles de 19 pulgadas y una repisa para la Jetson
-  for (const s of [-1, 1]) caja(16, GA.alto - 40, 16, acero, xG + s * 232, (yG0 + yG1) / 2, zG + GA.fondo / 2 - 40, gabP);
+  copias(16, GA.alto - 40, 16, acero, [-1, 1].map((s) => [xG + s * 232, (yG0 + yG1) / 2, zG + GA.fondo / 2 - 40]), gabP);
   const yRepisa = yG0 + 180;
   caja(GA.ancho - 40, 6, GA.fondo - 60, acero, xG, yRepisa, zG, gabP);
-  // el switch, arriba (1U)
+  // los switches (1U cada uno, de arriba hacia abajo): uno por cada 16 cámaras
   const swP = pieza('switch', { sale: [0, 0, 1], dist: 260 });
-  const ySw = yG1 - 120, zSw = zG + GA.fondo / 2 - 30 - SW.fondo / 2;
-  caja(SW.ancho, SW.alto, SW.fondo, MT.chapa, xG, ySw, zSw, swP);
-  copias(16, 13, 2, MT.hueco, Array.from({ length: 16 }, (_, i) => [xG - 190 + (i % 8) * 22 + (i >= 8 ? 0 : 0), ySw + (i < 8 ? 7 : -7), zSw + SW.fondo / 2 + 1]), swP);
-  copias(4, 3, 1, std(0x34c759, 0.4, 0, { emissive: 0x1a7a30 }), Array.from({ length: 16 }, (_, i) => [xG - 197 + (i % 8) * 22, ySw + (i < 8 ? 15 : -15), zSw + SW.fondo / 2 + 1.5]), swP);
-  caja(24, 16, 2, MT.hueco, xG + 150, ySw, zSw + SW.fondo / 2 + 1, swP);                          // la subida
+  const ySwDe = (s) => yG1 - 120 - s * SW.u, zSw = zG + GA.fondo / 2 - 30 - SW.fondo / 2;
+  const puerto = (s, p) => V3(xG - 190 + (p % 8) * 22, ySwDe(s) + (p < 8 ? 7 : -7), zSw + SW.fondo / 2 + 2);
+  const switches = [];
+  const verdeLed = std(0x34c759, 0.4, 0, { emissive: 0x1a7a30 });
+  for (let s = 0; s < CA.max / SW.puertos; s++) {
+    const g = s ? sub(swP) : swP, y = ySwDe(s);
+    caja(SW.ancho, SW.alto, SW.fondo, MT.chapa, xG, y, zSw, g);
+    copias(13, 13, 2, MT.hueco, Array.from({ length: SW.puertos }, (_, i) => { const p = puerto(s, i); return [p.x, p.y, p.z - 1]; }), g);
+    copias(4, 3, 1, verdeLed, Array.from({ length: SW.puertos }, (_, i) => [xG - 197 + (i % 8) * 22, y + (i < 8 ? 15 : -15), zSw + SW.fondo / 2 + 1.5]), g);
+    caja(24, 16, 2, MT.hueco, xG + 150, y, zSw + SW.fondo / 2 + 1, g);                          // la subida
+    if (s) { g.visible = false; switches.push(g); }
+  }
+  function ponerSwitches(k) { switches.forEach((g, i) => { g.visible = i + 1 < k; }); }
+  const ySw = ySwDe(0);
+  // el NVR (2U), abajo de los switches: graba el video de las cámaras sin pasar por el servidor
+  const nvrP = pieza('nvr', { sale: [0, 0, 1], dist: 240 });
+  const yN = yG0 + 330, zN = zG + GA.fondo / 2 - 30 - SW.fondo / 2;
+  caja(SW.ancho, 86, SW.fondo + 40, MT.chapa, xG, yN, zN - 20, nvrP);
+  copias(96, 30, 3, MT.plastico, [0, 1, 2, 3].map((k) => [xG - 150 + k * 100, yN, zN + SW.fondo / 2 + 1.5]), nvrP);
+  copias(5, 5, 1, std(0x2fc8ff, 0.4, 0, { emissive: 0x1a6a90 }), [0, 1, 2, 3].map((k) => [xG - 115 + k * 100, yN + 10, zN + SW.fondo / 2 + 3.2]), nvrP);
+  const nvrMira = V3(xG, yN, zN);
   // la Jetson sobre su repisa (la tarjeta del kit con su disipador)
   const jeP = pieza('jetson', { sale: [0, 0, 1], dist: 260 });
   const xJ = xG - 120, zJ = zG + 40, yJ = yRepisa + 3;
   caja(JE.ancho, 1.6, JE.fondo, MT.pcb, xJ, yJ + 6, zJ, jeP);
-  for (const dx of [-44, 44]) for (const dz of [-34, 34]) cil(2.6, 5, MT.goma, xJ + dx, yJ + 2.5, zJ + dz, jeP, { seg: 8 });
+  copias(5.2, 5, 5.2, MT.goma, [-44, 44].flatMap((dx) => [-34, 34].map((dz) => [xJ + dx, yJ + 2.5, zJ + dz])), jeP);
   caja(70, 28, 46, MT.alu, xJ + 6, yJ + 22, zJ + 4, jeP);
   copias(2, 22, 44, MT.aluOsc, Array.from({ length: 10 }, (_, i) => [xJ - 22 + i * 6, yJ + 47, zJ + 4]), jeP);
   caja(16, 14, 18, MT.plata, xJ + 30, yJ + 14, zJ - JE.fondo / 2 + 9, jeP);                       // el puerto de red
   const jetsonMira = V3(xJ, yJ + 40, zJ);
 
-  // ================================================================= el cuarto: el rack y el servidor 4U (sin tapa)
+  // ================================================================= el cuarto: el rack y los servidores 4U (sin tapa)
   const rkP = pieza('rack', { sale: [1, 0, 0], dist: 0 });
   const xR = RK.x, zR = RK.z, zRf = zR + RK.fondo / 2, zRa = zR - RK.fondo / 2;
-  for (const x of [xR - RK.ancho / 2 + 20, xR + RK.ancho / 2 - 20]) for (const z of [zRf - 20, zRa + 20]) caja(40, RK.alto, 40, MT.chapa, x, RK.alto / 2, z, rkP);
-  for (const y of [20, RK.alto - 20]) caja(RK.ancho, 40, RK.fondo, MT.chapa, xR, y, zR, rkP);
-  const yS0 = 520, yS1 = yS0 + SV.alto, zSf = zRf - 30, zSa = zSf - SV.fondo, zSc = (zSf + zSa) / 2;
+  copias(40, RK.alto, 40, MT.chapa, [xR - RK.ancho / 2 + 20, xR + RK.ancho / 2 - 20].flatMap((x) => [zRf - 20, zRa + 20].map((z) => [x, RK.alto / 2, z])), rkP);
+  copias(RK.ancho, 40, RK.fondo, MT.chapa, [20, RK.alto - 20].map((y) => [xR, y, zR]), rkP);
+  const ySv = [520, 520 - SV.alto - 40];                                  // el primero y, abajo, el segundo (con más de 4 tarjetas)
+  const yS0 = ySv[0], yS1 = yS0 + SV.alto, zSf = zRf - 30, zSa = zSf - SV.fondo, zSc = (zSf + zSa) / 2;
   const svP = pieza('servidor', { sale: [0, 0, 1], dist: 300 });
-  caja(SV.ancho, 4, SV.fondo, MT.chapa, xR, yS0 + 2, zSc, svP);
-  for (const s of [-1, 1]) caja(4, SV.alto, SV.fondo, MT.chapa, xR + s * (SV.ancho / 2 - 2), (yS0 + yS1) / 2, zSc, svP);
-  caja(SV.ancho, SV.alto, 4, MT.chapa, xR, (yS0 + yS1) / 2, zSa + 2, svP);
-  caja(SV.ancho + 40, SV.alto, 8, MT.chapaIn, xR, (yS0 + yS1) / 2, zSf, svP);                       // el frente, con sus orejas
-  // por dentro: la tarjeta madre, el CPU con su disipador, la RAM y los ventiladores del medio
-  caja(SV.ancho - 40, 3, 330, MT.pcb, xR, yS0 + 10, zSa + 190, svP);
-  caja(90, 60, 90, MT.alu, xR + 90, yS0 + 45, zSa + 230, svP);
-  copias(8, 34, 130, MT.pcbVerde, Array.from({ length: 8 }, (_, i) => [xR + 20 + i * 12 - (i >= 4 ? 140 : 0), yS0 + 30, zSa + 230]), svP);
-  copias(80, 80, 38, MT.ventilador, [-150, -50, 50, 150].map((x) => [xR + x, yS0 + 50, zSf - 260]), svP);
-  // las tarjetas (de bajo perfil): paradas en sus ranuras, atrás a la izquierda
   const gpP = pieza('gpus', { sale: [0, 1, 0], dist: 220 });
-  const tarjetas = [];
-  for (let i = 0; i < 4; i++) {
-    const g = sub(gpP); g.userData.raiz = true;
-    const x = xR - 170 + i * 42, z = zSa + 110;
-    caja(GP.grueso, GP.alto, GP.largo, MT.gpu, x, yS0 + 14 + GP.alto / 2, z, g);
-    caja(GP.grueso + 1, 8, GP.largo - 20, std(0x76b900, 0.5, 0.1), x, yS0 + 14 + GP.alto - 6, z, g);
-    caja(2, GP.alto + 10, 20, MT.plata, x, yS0 + 14 + GP.alto / 2, zSa + 6, g);
-    tarjetas.push(g);
-  }
-  // los discos de la grabación, en las bahías del frente (dos filas de cuatro)
   const diP = pieza('discos', { sale: [0, 0, 1], dist: 180 });
-  const posD = [];
-  for (let f = 0; f < 2; f++) for (let c = 0; c < 4; c++) posD.push([xR - 165 + c * (DI.ancho + 8), yS0 + 45 + f * (DI.alto + 30), zSf + 6]);
-  copias(DI.ancho, DI.alto + 20, 10, MT.plastico, posD, diP);
-  copias(DI.ancho - 30, 6, 2, std(0x34c759, 0.4, 0, { emissive: 0x1a7a30 }), posD.map(([x, y, z]) => [x, y + DI.alto / 2, z + 6]), diP);
+  const tarjetas = [], segundos = [];
+  ySv.forEach((y0, k) => {
+    const sv = k ? sub(svP) : svP, gp = k ? sub(gpP) : gpP, di = k ? sub(diP) : diP;
+    if (k) segundos.push(sv, gp, di);
+    caja(SV.ancho, 4, SV.fondo, MT.chapa, xR, y0 + 2, zSc, sv);
+    copias(4, SV.alto, SV.fondo, MT.chapa, [-1, 1].map((s) => [xR + s * (SV.ancho / 2 - 2), y0 + SV.alto / 2, zSc]), sv);
+    caja(SV.ancho, SV.alto, 4, MT.chapa, xR, y0 + SV.alto / 2, zSa + 2, sv);
+    caja(SV.ancho + 40, SV.alto, 8, MT.chapaIn, xR, y0 + SV.alto / 2, zSf, sv);                    // el frente, con sus orejas
+    // por dentro: la tarjeta madre, el CPU con su disipador, la RAM y los ventiladores del medio
+    caja(SV.ancho - 40, 3, 330, MT.pcb, xR, y0 + 10, zSa + 190, sv);
+    caja(90, 60, 90, MT.alu, xR + 90, y0 + 45, zSa + 230, sv);
+    copias(8, 34, 130, MT.pcbVerde, Array.from({ length: 8 }, (_, i) => [xR + 20 + i * 12 - (i >= 4 ? 140 : 0), y0 + 30, zSa + 230]), sv);
+    copias(80, 80, 38, MT.ventilador, [-150, -50, 50, 150].map((x) => [xR + x, y0 + 50, zSf - 260]), sv);
+    // las tarjetas (de bajo perfil): paradas en sus ranuras, atrás a la izquierda
+    for (let i = 0; i < 4; i++) {
+      const g = sub(gp); g.userData.raiz = true;
+      const x = xR - 170 + i * 42, z = zSa + 110;
+      caja(GP.grueso, GP.alto, GP.largo, MT.gpu, x, y0 + 14 + GP.alto / 2, z, g);
+      caja(GP.grueso + 1, 8, GP.largo - 20, std(0x76b900, 0.5, 0.1), x, y0 + 14 + GP.alto - 6, z, g);
+      caja(2, GP.alto + 10, 20, MT.plata, x, y0 + 14 + GP.alto / 2, zSa + 6, g);
+      tarjetas.push(g);
+    }
+    // los discos de la grabación, en las bahías del frente (dos filas de cuatro)
+    const posD = [];
+    for (let f = 0; f < 2; f++) for (let c = 0; c < 4; c++) posD.push([xR - 165 + c * (DI.ancho + 8), y0 + 45 + f * (DI.alto + 30), zSf + 6]);
+    copias(DI.ancho, DI.alto + 20, 10, MT.plastico, posD, di);
+    copias(DI.ancho - 30, 6, 2, verdeLed, posD.map(([x, y, z]) => [x, y + DI.alto / 2, z + 6]), di);
+  });
+  const ponerSegundo = (on) => { for (const g of segundos) g.visible = on; };
+  ponerSegundo(false);
   const servidorMira = V3(xR - 100, yS1 + 30, zSa + 110);
 
   // ================================================================= los cables
-  // cada cámara: subir a la viga, ir por encima hasta el final, cruzar al gabinete y bajar
+  // cada cámara: subir a su viga, ir por encima hasta el final, cruzar al gabinete y bajar a su puerto (switch s, puerto p)
   const yTop = VG.y + VG.alto + 12, xFin = xV1 + 140;
-  const rutaCam = (i) => {
-    const x = xs[i], dz = (i - NC / 2) * 5;
-    return [V3(x, yCam + 40, zV + 10), V3(x, VG.y - 20, zV + 50), V3(x + 20, yTop, zV + dz), V3(xFin, yTop, zV + dz), V3(xG - 200 + i * 6, yTop, PI.z0 + 160 + i * 4), V3(xG - 200 + i * 6, yG1 + 60, PI.z0 + 160), V3(xG - 200 + i * 6, ySw, zSw + SW.fondo / 2 + 40), V3(xG - 190 + (i % 8) * 22, ySw + (i < 8 ? 7 : -7), zSw + SW.fondo / 2 + 2)];
+  const rutaCam = (i, { x, z }) => {
+    const s = Math.floor(i / SW.puertos), p = i % SW.puertos, dz = ((i % 24) - 12) * 4, xb = xG - 210 + p * 24 + s * 3, pu = puerto(s, p);
+    return [V3(x, yCam + 40, z + 10), V3(x, VG.y - 20, z + 50), V3(x + 20, yTop, z + dz), V3(xFin, yTop, z + dz), V3(xb, yTop, PI.z0 + 160 + p * 4), V3(xb, yG1 + 60, PI.z0 + 160), V3(xb, pu.y, zSw + SW.fondo / 2 + 40), pu];
   };
   const gPoe = grupoCable('poe');
-  const curvasCam = [];
-  const tubosCam = xs.map((_, i) => {
-    const cu = curva(rutaCam(i)); curvasCam.push(cu);
-    const m = new THREE.Mesh(new THREE.TubeGeometry(cu, 70, 3.2, 6, false), azul);
-    m.userData.cable = 'poe'; gPoe.add(m); cables.poe.hilos.push(null);
-    return m;
-  });
+  cables.poe.hilos.push(null);
+  let curvasCam = [];
+  // los cables de todas las cámaras en una sola malla (una llamada de dibujo), rehecha cuando cambia cuántas hay
+  function cablesCamaras(n) {
+    if (tubosCam.n === n) return;
+    tubosCam.n = n;
+    curvasCam = lugarCam.map((l, i) => curva(rutaCam(i, l)));
+    const partes = curvasCam.map((cu) => ({ g: new THREE.TubeGeometry(cu, n > 32 ? 36 : 60, 3.2, 5, false) }));
+    if (tubosCam.malla) { gPoe.remove(tubosCam.malla); tubosCam.malla.geometry.dispose(); }
+    const m = new THREE.Mesh(juntar(partes), azul);
+    m.userData.cable = 'poe'; gPoe.add(m); tubosCam.malla = m;
+    cables.poe.puntas = [puerto(0, 0).clone(), curvasCam[0].getPointAt(0)];
+    if (marcar) marcar();
+  }
+  let marcar = null;
+  ponerCamaras(CA.cada_max);
   // del switch a la Jetson, dentro del gabinete
   const cuJ = curva([V3(xG + 120, ySw - 4, zSw + SW.fondo / 2 + 2), V3(xG + 120, ySw - 60, zSw + SW.fondo / 2 + 50), V3(xJ + 30, yJ + 60, zJ - JE.fondo / 2 - 40), V3(xJ + 30, yJ + 14, zJ - JE.fondo / 2 - 2)]);
   K.cordon('jetson_red', cuJ.getPoints(12), 3.4, std(0x2a2a2a, 0.6, 0.05), { clavija: [14, 12, 22] });
+  // del switch al NVR, por el frente del gabinete
+  K.cordon('nvr_red', [V3(xG + 100, ySw - 4, zSw + SW.fondo / 2 + 2), V3(xG + 100, ySw - 40, zSw + SW.fondo / 2 + 60), V3(xG + 230, yN + 60, zN + SW.fondo / 2 + 60), V3(xG + 190, yN, zN + SW.fondo / 2 + 20), V3(xG + 190, yN, zN + SW.fondo / 2 + 2)], 3.4, std(0x2a2a2a, 0.6, 0.05), { clavija: [14, 12, 22] });
   // la subida: del switch por la charola del techo, cruza el muro y baja al servidor por atrás
   const yC = M.charola.y;
   const ptsS = [V3(xG + 150, ySw, zSw + SW.fondo / 2 + 2), V3(xG + 150, ySw + 40, zSw + SW.fondo / 2 + 60), V3(xG + 150, yG1 + 80, PI.z0 + 300), V3(xG + 150, yC, PI.z0 + 300), V3(MU.x, yC, PI.z0 + 300), V3(xR - 120, yC, zRa - 120), V3(xR - 120, yS1 + 120, zRa - 120), V3(xR - 120, (yS0 + yS1) / 2, zSa - 30), V3(xR - 120, (yS0 + yS1) / 2, zSa)];
@@ -178,7 +249,7 @@ function construir(K) {
   const placas = sinToque(new THREE.InstancedMesh(geoPlaca, rx(0xffffff, 0.95), PLACAS)); raiz.add(placas);
   const rojas = sinToque(new THREE.InstancedMesh(geoPlaca, rx(COLOR.rojo, 0.95), 24)); raiz.add(rojas);
   placas.count = 0; rojas.count = 0;
-  // lo que se enciende: la subida, el cable a la Jetson, el equipo (la Jetson o las tarjetas) y los discos
+  // lo que se enciende: la subida, el cable a la Jetson, el equipo (la Jetson o las tarjetas) y los discos (o el NVR)
   const tubo = (cu, r) => sinToque(new THREE.Mesh(new THREE.TubeGeometry(cu, 120, r, 6, false), rx(COLOR.ok, 0.7)));
   const luzSubida = tubo(cuS, 9); raiz.add(luzSubida);
   const luzJet = tubo(cuJ, 7); raiz.add(luzJet);
@@ -186,11 +257,12 @@ function construir(K) {
   raiz.updateMatrixWorld(true);
   const cajaDeObj = (o) => { const b = new THREE.Box3().setFromObject(o); return b.applyMatrix4(raiz.matrixWorld.clone().invert()); };
   const luzJetson = envolver(cajaDeObj(jeP), 12);
-  const luzTarjetas = envolver(new THREE.Box3(V3(xR - 190, yS0 + 10, zSa + 20), V3(xR - 30, yS0 + 30 + GP.alto, zSa + 200)), 10);
+  const luzTarjetas = ySv.map((y0) => envolver(new THREE.Box3(V3(xR - 190, y0 + 10, zSa + 20), V3(xR - 30, y0 + 30 + GP.alto, zSa + 200)), 10));
   const luzDiscos = envolver(new THREE.Box3(V3(xR - 225, yS0 + 30, zSf), V3(xR + 225, yS0 + 130, zSf + 14)), 8);
+  const luzNvr = envolver(new THREE.Box3(V3(xG - SW.ancho / 2, yN - 43, zN - SW.fondo / 2 - 20), V3(xG + SW.ancho / 2, yN + 43, zN + SW.fondo / 2 + 4)), 8);
   // la fila de cuadros frente al equipo: hasta 10 placas apiladas
   const FILA = 10;
-  let est = null, vivasV = null, marcar = null;
+  let est = null, vivasV = null, armadoV = null;
   const colorDe = (u) => (u > 1 ? COLOR.rojo : u > 0.8 ? COLOR.ambar : COLOR.verde);
   const oculto = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), w = V3(), uno = V3(1, 1, 1);
   const ejeK = [V3(1, 0.4, 0).normalize(), V3(0.3, 1, 0.5).normalize(), V3(0, 0.6, 1).normalize()];
@@ -200,23 +272,25 @@ function construir(K) {
     const s = ahora / 1000;
     let n = 0, nr = 0;
     const poner = (p, mira) => { q.setFromRotationMatrix(new THREE.Matrix4().lookAt(p, mira, V3(0, 1, 0))); placas.setMatrixAt(n++, m4.compose(p, q, uno)); };
-    const camaraV = Math.max(1, Math.min(NC, est.camaras));
-    const destino = est.destino === 'jetson' ? cuJ : cuS, mira = est.destino === 'jetson' ? jetsonMira : servidorMira;
-    // de cada cámara al switch: una placa por cable, a su ritmo
-    for (let i = 0; i < camaraV && n < PLACAS - 30; i++) { const u = (s * 0.18 + i * 0.137) % 1; const p = curvasCam[i].getPointAt(u); poner(p, curvasCam[i].getPointAt(Math.min(1, u + 0.01))); }
-    // del switch al equipo: tantas como cámaras (hasta 14); si la red no alcanza, solo pasa la parte que cabe
-    const enSubida = Math.min(14, Math.max(2, Math.round(camaraV * 0.9)));
-    const pasan = est.red > 1 ? Math.max(1, Math.round(enSubida / est.red)) : enSubida;
-    for (let k = 0; k < pasan && n < PLACAS - FILA; k++) { const u = (s * (est.destino === 'jetson' ? 0.5 : 0.12) + k / pasan) % 1; poner(destino.getPointAt(u), destino.getPointAt(Math.min(1, u + 0.01))); }
+    const destino = est.destino === 'jetson' ? cuJ : cuS;
+    // de cada cámara que prende al switch: una placa por cable, a su ritmo (hasta 40 cables con placa)
+    const conPlaca = Math.min(est.prenden ?? nCam, nCam), cada = Math.max(1, Math.ceil(conPlaca / 40));
+    for (let i = 0; i < conPlaca && n < PLACAS - 30; i += cada) { const u = (s * 0.18 + i * 0.137) % 1; const p = curvasCam[i].getPointAt(u); poner(p, curvasCam[i].getPointAt(Math.min(1, u + 0.01))); }
+    if (est.destino) {
+      // del switch al equipo: tantas como cámaras (hasta 14); si la red no alcanza, solo pasa la parte que cabe
+      const enSubida = Math.min(14, Math.max(2, Math.round(conPlaca * 0.9)));
+      const pasan = est.red > 1 ? Math.max(1, Math.round(enSubida / est.red)) : enSubida;
+      for (let k = 0; k < pasan && n < PLACAS - FILA; k++) { const u = (s * (est.destino === 'jetson' ? 0.5 : 0.12) + k / pasan) % 1; poner(destino.getPointAt(u), destino.getPointAt(Math.min(1, u + 0.01))); }
+    }
     // la fila frente al equipo: llena según la etapa más ocupada del equipo
-    const uso = Math.max(est.dec, est.inf), alto = Math.min(FILA, Math.round(uso * (FILA - 2)));
+    const uso = Math.max(est.dec, est.inf), alto = est.destino ? Math.min(FILA, Math.round(Math.min(uso, 1.25) * (FILA - 2))) : 0;
     const base = est.destino === 'jetson' ? V3(xJ - 70, yJ + 8, zJ + 40) : V3(xR - 110, yS1 + 18, zSa + 110);
     for (let k = 0; k < alto && n < PLACAS; k++) { w.copy(base).add(V3(0, k * 14, 0)); q.setFromAxisAngle(V3(1, 0, 0), -Math.PI / 2); placas.setMatrixAt(n++, m4.compose(w, q, uno)); }
     // los que se pierden: caen en rojo junto al switch (la red) o junto al equipo (decodificar o inferir)
-    const caen = est.red > 1 ? 'switch' : uso > 1 ? 'equipo' : null;
+    const caen = est.red > 1 ? 'switch' : est.destino && uso > 1 ? 'equipo' : null;
     if (caen) {
       const desde = caen === 'switch' ? V3(xG + 150, ySw - 40, zSw + SW.fondo / 2 + 80) : base.clone().add(V3(60, FILA * 14, 0));
-      const piso = caen === 'switch' ? 0 : yS0 - 300;
+      const piso = caen === 'switch' ? 0 : ySv[1] - 120;
       const cuantas = Math.min(24, Math.round(6 * Math.min(3, (caen === 'switch' ? est.red : uso) - 1 + 0.6)));
       for (let k = 0; k < cuantas; k++) {
         const f = (s * 0.7 + k / cuantas) % 1;
@@ -229,24 +303,66 @@ function construir(K) {
     placas.instanceMatrix.needsUpdate = true; rojas.instanceMatrix.needsUpdate = true;
     placas.visible = n > 0; rojas.visible = nr > 0;
   }
-  // s: { camaras, destino: 'jetson'|'servidor', gpus, red, dec, inf, disco (usos: 1 = lleno), etiquetas: [{ donde, texto, clase }] } o null
-  function vision(s) {
-    est = s ? { camaras: 8, destino: 'jetson', gpus: 1, red: 0, dec: 0, inf: 0, disco: 0, etiquetas: [], ...s } : null;
-    ponerCamaras(est ? est.camaras : NC);
-    tarjetas.forEach((g, i) => { g.visible = !est || (est.destino === 'servidor' && i < est.gpus); });
+  // cómo se ve el equipo: cuántas cámaras (y switches), cuántas tarjetas y servidores, y si está el NVR
+  function acomodar(L) {
+    ponerCamaras(L.camaras);
+    tarjetas.forEach((g, i) => { g.visible = i < L.gpus; });
+    ponerSegundo(L.gpus > 4);
+    nvrP.visible = L.nvr;
+    if (cables.nvr_red) cables.nvr_red.grupo.visible = L.nvr;
+  }
+  const L0 = { camaras: CA.cada_max, gpus: 4, nvr: true };
+  // las luces y los cuadros (s: lo de abajo), sin mover cómo está armado
+  function luces(s) {
+    est = s ? { camaras: 8, destino: 'jetson', gpus: 1, red: 0, dec: 0, inf: 0, disco: 0, graba: 'servidor', etiquetas: [], prenden: null, ...s } : null;
     const encender = (m, on, u, op) => { m.visible = !!(est && on); if (m.visible) { m.material.color.setHex(colorDe(u)); m.material.opacity = op; } };
-    const jet = est && est.destino === 'jetson';
-    encender(luzSubida, est && !jet, est ? est.red : 0, 0.75);
+    const jet = est && est.destino === 'jetson', srv = est && est.destino === 'servidor', nvr = est && est.graba === 'nvr';
+    encender(luzSubida, srv, est ? est.red : 0, 0.75);
     encender(luzJet, jet, est ? est.red : 0, 0.75);
     encender(luzJetson, jet, est ? Math.max(est.dec, est.inf) : 0, 0.3);
-    encender(luzTarjetas, est && !jet, est ? Math.max(est.dec, est.inf) : 0, 0.3);
-    encender(luzDiscos, est && !jet, est ? est.disco : 0, 0.3);
-    // las etiquetas: en el equipo, en la subida, en los discos
-    const lugar = { equipo: jet ? jetsonMira.clone().add(V3(0, 120, 0)) : servidorMira.clone().add(V3(0, 160, 0)), red: jet ? V3(xG + 150, yG1 + 140, zSw) : cuS.getPointAt(0.45).add(V3(0, 80, 0)), disco: jet ? V3(xG, yG0 - 80, zG + 200) : V3(xR, yS0 - 60, zSf + 60) };
+    luzTarjetas.forEach((m, k) => encender(m, srv && (k === 0 || est.gpus > 4), est ? Math.max(est.dec, est.inf) : 0, 0.3));
+    encender(luzDiscos, srv && !nvr, est ? est.disco : 0, 0.3);
+    encender(luzNvr, nvr, est ? est.disco : 0, 0.3);
+    luzCamaras(est ? (est.prenden ?? nCam) : null);
+    // las etiquetas: en el equipo, en la subida, en los discos (o el NVR), en las cámaras (el PoE)
+    const lugar = { equipo: jet ? jetsonMira.clone().add(V3(0, 120, 0)) : servidorMira.clone().add(V3(0, 160, 0)), red: jet ? V3(xG + 150, yG1 + 140, zSw) : cuS.getPointAt(0.45).add(V3(0, 80, 0)),
+      disco: nvr ? nvrMira.clone().add(V3(0, -140, 160)) : jet ? V3(xG, yG0 - 80, zG + 200) : V3(xR, yS0 - 60, zSf + 60), poe: V3((xV0 + xV1) / 2, VG.y + 320, zV) };
     vivasV && vivasV(est ? est.etiquetas.filter((e) => lugar[e.donde]).map((e) => ({ p: lugar[e.donde], texto: e.texto, clase: e.clase || '' })) : []);
     mover(performance.now());
     if (marcar) marcar();
   }
+  // s: { camaras, prenden, destino: 'jetson'|'servidor', gpus, graba: 'servidor'|'nvr', red, dec, inf, disco (usos: 1 = lleno), etiquetas: [{ donde, texto, clase }] } o null
+  // (el último estado que pidió el panel: al salir de «Ármala» la escena vuelve a él, no al de siempre)
+  let ultimoV = null;
+  function vision(s) {
+    ultimoV = s;
+    acomodar(s ? { camaras: s.camaras, gpus: s.destino === 'servidor' ? s.gpus : 0, nvr: s.graba === 'nvr' } : L0);
+    luces(s);
+  }
+
+  // ================================================================= «Ármala»: 16 cámaras, un switch, el NVR, la Jetson y un 4U con una T4
+  const OBJ = { banda: bandaP, viga: vigaP, gabinete: gabP, rack: rkP, camaras: camP, switch: swP, nvr: nvrP, jetson: jeP, servidor: svP, gpus: gpP, discos: diP };
+  const armado = {
+    obj: OBJ,
+    siempre: ['banda', 'viga', 'gabinete', 'rack'],
+    gira: {},
+    atras: ['servidor', 'gpus', 'discos', 'subida'],
+    dirFrente: V3(0.35, 0.45, 1), dirAtras: V3(0.6, 0.6, 1),
+    dirDe: (id) => ({ camaras: V3(0.2, 0.3, 1), poe: V3(0.4, 0.5, 1), gpus: V3(0.2, 1.1, 0.75) })[id] || null,
+    metas: (P) => { K.meta(tarjetas[0]).set(0, P.gpus === 'medio' ? 9 : 0, 0); },
+    visibles: (v, P) => {
+      armadoV = v;
+      acomodar({ camaras: CA.cada_max, gpus: P.gpus && P.gpus !== 'no' ? 1 : (v.actual && v.actual.id === 'gpus' ? 1 : 0), nvr: true });
+      nvrP.visible = P.nvr === 'ok' || (v.actual && v.actual.id === 'nvr');
+      cables.nvr_red.grupo.visible = v.cables.nvr_red === 'si';
+      luces(null);
+    },
+    soltar: () => { armadoV = null; vision(ultimoV); },
+    // al arrancarla: qué cámaras prenden (el PoE) y, si hay a dónde, los cuadros corriendo
+    alEncender: (e) => { luces(e && e.giran && e.giran.camaras ? e.giran : null); },          // (giran: lo que armado.js, encenderVision, pone en cada fase)
+    estado: () => ({ camaras: cuerpoM.count, luces: luzCamM.visible ? Array.from({ length: nCam }, (_, i) => { const c = new THREE.Color(); luzCamM.getColorAt(i, c); return c.getHex() === colorV.getHex() ? 1 : 0; }).reduce((a, b) => a + b, 0) : null,
+      tarjetas: tarjetas.filter((g) => g.visible).length, tarjeta0_y: K.meta(tarjetas[0]).y, nvr: nvrP.visible, nvr_red: cables.nvr_red.grupo.visible, placas: placas.visible ? placas.count : 0 }),
+  };
 
   // ---------------------------------------------------------------- las vistas (en mm)
   return {
@@ -258,16 +374,21 @@ function construir(K) {
       servidor: { caja: [V3(xR - SV.ancho / 2 - 20, yS0 - 20, zSa - 20), V3(xR + SV.ancho / 2 + 20, yS1 + 140, zSf + 30)], dir: V3(0.2, 1.1, 0.75) },
     },
     vistaInicial: 'planta',
+    vistaEncender: 'planta',
     caja: ['banda', 'viga', 'gabinete', 'rack'],
     encuadre: ['camaras', 'switch', 'jetson', 'servidor', 'gpus', 'discos'],
     dirDespiece: V3(0.35, 0.65, 1),
     alGirar: (ahora) => { mover(ahora); },
+    armado,
     api: ({ marcarSucio, vivas }) => {
       marcar = marcarSucio; vivasV = vivas;
       return {
         vision: (s) => vision(s),
         // para las pruebas: lo que hay en la escena de «Hazla trabajar»
-        estadoVision: () => ({ camaras: cuerpoM.count, tarjetas: tarjetas.filter((g) => g.visible).length, placas: placas.visible ? placas.count : 0, rojas: rojas.visible ? rojas.count : 0, subida: luzSubida.visible ? luzSubida.material.color.getHex() : null, jetson: luzJetson.visible ? luzJetson.material.color.getHex() : null, discos: luzDiscos.visible ? luzDiscos.material.color.getHex() : null, tubos: tubosCam.length }),
+        estadoVision: () => ({ camaras: cuerpoM.count, filas: 1 + vigas.filter((g) => g.visible).length, switches: 1 + switches.filter((g) => g.visible).length, tarjetas: tarjetas.filter((g) => g.visible).length, segundo: segundos[0].visible,
+          nvr: nvrP.visible, luces_rojas: luzCamM.visible ? nCam - (est && est.prenden !== null ? est.prenden : nCam) : 0,
+          placas: placas.visible ? placas.count : 0, rojas: rojas.visible ? rojas.count : 0, subida: luzSubida.visible ? luzSubida.material.color.getHex() : null, jetson: luzJetson.visible ? luzJetson.material.color.getHex() : null,
+          discos: luzDiscos.visible ? luzDiscos.material.color.getHex() : luzNvr.visible ? luzNvr.material.color.getHex() : null, tubos: curvasCam.length }),
       };
     },
   };

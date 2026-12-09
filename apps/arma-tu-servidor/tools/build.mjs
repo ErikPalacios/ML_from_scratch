@@ -1404,7 +1404,7 @@ function htmlCaminos(D, t, inline, H, fuenteDe, enlaces, V) {
 // La sección «vision» del simulador en los números de motor/camaras.mjs (datosVisionSim: los de la calculadora, con sus
 // hechos) y, en V, los marcadores de los escenarios (el inicial y las seis fallas) que dicen los textos y la tabla que
 // se lee sin JavaScript. Falla si un escenario, un equipo, una etapa o una meta no tiene su texto.
-const ESCENARIOS_V = ['inicial', 'decodificador', 'lote', 'cuatro_k', 'red', 'disco', 'fps30'];
+const ESCENARIOS_V = ['inicial', 'decodificador', 'lote', 'cuatro_k', 'red', 'disco', 'fps30', 'poe', 'nvr', 'teselas', 'fila'];
 const cuadrosV = (x) => `${int(x)} ${LANG === 'en' ? 'frames/s' : 'cuadros/s'}`;
 const msV = (x) => (Number.isFinite(x) ? `${int(x)} ms` : '∞');
 const mbpsV = (x) => `${fmt(x, x < 10 ? 1 : 0)} Mbps`;
@@ -1420,7 +1420,7 @@ function visionDe(sim, H, V) {
   for (const id of D.orden) if (!t.equipos[id]) fail(`simuladores.${sim.id}.correr.equipos.${id} no existe`);
   for (const k of D.metas) if (!t.retos.metas[k]) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no existe`);
   for (const k of Object.keys(t.retos.metas)) if (!D.metas.includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en vision.metas`);
-  for (const k of ['decodificar', 'inferir', 'latencia', 'red', 'disco', 'sin_nvdec', 'sin_inferencia']) if (!t.vivo.porque[k]) fail(`simuladores.${sim.id}.correr.vivo.porque.${k} no existe`);
+  for (const k of ['decodificar', 'inferir', 'latencia', 'red', 'disco', 'sin_nvdec', 'sin_inferencia', 'poe', 'nvr']) if (!t.vivo.porque[k]) fail(`simuladores.${sim.id}.correr.vivo.porque.${k} no existe`);
   const filas = ESCENARIOS_V.map((k) => ({ k, e: estadoV(D, k), r: CA.flujo(D, estadoV(D, k)) }));
   for (const { k, e, r } of filas) Object.assign(V, {
     [`vis_${k}_camaras`]: int(e.camaras), [`vis_${k}_dec_dem`]: cuadrosV(r.dec_dem), [`vis_${k}_dec_cap`]: cuadrosV(r.dec_cap), [`vis_${k}_inf_dem`]: cuadrosV(r.inf_dem), [`vis_${k}_inf_cap`]: cuadrosV(r.inf_cap),
@@ -1446,6 +1446,34 @@ function visionDe(sim, H, V) {
     vis_h265_tb: tbV(k265.disco_dem), vis_h265_dias: diasV(k265.dias_caben), vis_t4_dec_pct16: int(100 * l4dec.dec_uso),
     vis_4k_veces_red: fmt(R.cuatro_k.red_dem / R.disco.red_dem, 2), vis_red_100: mbpsV(100),
   });
+  // la parte B: el PoE, el NVR, las teselas, la fila (modelo M/D/1) y los dos 4U
+  const P = D.poe, N = D.nvr, wV = (x) => `${fmt(x, Number.isInteger(x) ? 0 : 1)} W`;
+  const t4_40 = CA.flujo(D, { ...D.inicial, equipo: 't4', gpus: 1, camaras: 40 });
+  const l4_1 = CA.flujo(D, { ...estadoV(D, 'teselas'), gpus: 1 });
+  let dosL4 = 1; while (dosL4 < D.max_gpus && !CA.flujo(D, { ...D.inicial, equipo: 'l4', gpus: dosL4, camaras: D.camaras_max, teselas: 'si', grabar: false }).sin_perder) dosL4++;
+  const dosR = CA.flujo(D, { ...D.inicial, equipo: 'l4', gpus: dosL4, camaras: D.camaras_max, teselas: 'si', grabar: false });
+  const nvr1080 = CA.flujo(D, { ...estadoV(D, 'nvr'), resolucion: '1080p' });
+  Object.assign(V, {
+    vis_poe_puertos: int(P.switches.grande.puertos), vis_poe_reserva: wV(P.clase_w), vis_poe_cam_w: wV(P.cam_w), vis_poe_pide: wV(P.switches.grande.puertos * P.clase_w),
+    vis_poe_cam_suma: wV(P.switches.grande.puertos * P.cam_w), vis_poe_grande_w: wV(P.switches.grande.w), vis_poe_chico_w: wV(P.switches.chico.w),
+    vis_poe_prenden: int(R.poe.poe.prenden), vis_poe_apagadas: int(R.poe.poe.apagadas),
+    vis_nvr_canales: int(N.canales), vis_nvr_cap: mbpsV(N.mbps), vis_nvr_tb: `${int(N.bahias * N.tb_disco)} TB`, vis_nvr_mbps: mbpsV(R.nvr.nvr.mbps), vis_nvr_1080: mbpsV(nvr1080.nvr.mbps),
+    vis_nvr_dias_1080: diasV(Math.min(D.inicial.disco_tb, N.bahias * N.tb_disco) / R.decodificador.tb_dia),
+    vis_teselas_n: int(R.teselas.teselas), vis_teselas_inf: cuadrosV(R.teselas.inf_dem), vis_teselas_cap: cuadrosV(R.teselas.inf_cap), vis_teselas_sin: cuadrosV(R.teselas.inf_dem / R.teselas.teselas), vis_teselas_l4: int(Math.ceil(R.teselas.inf_dem / l4_1.inf_cap)),
+    vis_fila_pct: int(100 * R.fila.dec_uso), vis_fila_ms: msV(R.fila.t_fila), vis_fila_lat: msV(R.fila.lat_sin_fila), vis_fila_con: msV(R.fila.lat_fila), vis_fila_40: fmt(t4_40.t_fila, 1) + ' ms', vis_fila_40_pct: int(100 * t4_40.dec_uso),
+    vis_dos_l4: int(dosL4), vis_dos_servidores: int(dosR.servidores), vis_dos_inf: cuadrosV(dosR.inf_dem), vis_por_4u: int(D.por_4u), vis_camaras_max: int(D.camaras_max),
+  });
+  // «Ármala»: el borde de 16 cámaras con un switch u otro, analizado en una T4 o en la Orin Nano (site/armado.js, encenderVision)
+  const NA = D.inicial.disco_tb, resumen = (x) => ({ dec: x.dec_dem, dec_cap: x.dec_cap, inf: x.inf_llega, analiza: Math.min(x.inf_llega, x.inf_cap || 0), lat: x.lat, dec_uso: x.dec_uso, inf_uso: x.inf_cap ? x.inf_llega / x.inf_cap : Infinity, red_uso: x.red_uso, mbps: x.red_dem });
+  const enArmado = (eq, sw) => CA.flujo(D, { ...D.inicial, equipo: eq, gpus: 1, camaras: P.switches.grande.puertos, switch: sw, graba: 'servidor' });
+  const armado = { camaras: P.switches.grande.puertos, clase_w: P.clase_w, mbps_cam: R.inicial.bitrate, srv_tb: NA, nvr: { canales: N.canales, mbps: N.mbps, tb: N.bahias * N.tb_disco }, sw: {}, t4: {}, nano: {}, tb_dia: {} };
+  for (const sw of Object.keys(P.switches)) {
+    const a = enArmado('t4', sw);
+    armado.sw[sw] = { w: P.switches[sw].w, prenden: a.poe.prenden };
+    armado.t4[sw] = resumen(a); armado.nano[sw] = resumen(enArmado('nano', sw)); armado.tb_dia[sw] = a.tb_dia;
+  }
+  Object.assign(V, { vis_armado_chico: int(armado.sw.chico.prenden), vis_armado_nano_pct: int(100 * armado.nano.grande.dec_uso), vis_armado_t4_pct: int(100 * armado.t4.grande.dec_uso) });
+  Object.defineProperty(D, 'armado', { value: JSON.parse(JSON.stringify(armado, (k, v) => (v === Infinity ? null : v))), enumerable: false });
   Object.defineProperty(D, 'filas', { value: filas, enumerable: false });
   return D;
 }
@@ -1454,6 +1482,7 @@ function visionDe(sim, H, V) {
 function etapasHtml(r, t) {
   const fila = (id, uso, txt) => `<li class="caminos__tramo vision__etapa${uso > 1 ? ' is-caido' : uso > 0.8 ? ' is-cuello' : ''}" data-v-etapa="${id}"><span class="caminos__tn">${esc(t.etapas[id])}</span><span class="caminos__tb"><i style="width:${uso === null ? 100 : Math.max(3, Math.min(100, 100 * uso)).toFixed(1)}%"${uso === null ? ' class="is-cruza"' : ''}></i></span><span class="caminos__tv">${txt}</span></li>`;
   return [
+    fila('poe', r.poe.uso, `${fmt(r.poe.dem, 1)} / ${int(r.poe.cap)} W${r.poe.switches > 1 ? ` × ${r.poe.switches}` : ''}`),
     fila('red', r.red_uso, `${mbpsV(r.red_dem)} / ${mbpsV(r.red_cap)}`),
     fila('decodificar', r.dec_uso, `${int(100 * r.dec_uso)} %`),
     fila('preparar', null, `${fmt(r.reescala, 1)} → 1`),
@@ -1462,10 +1491,10 @@ function etapasHtml(r, t) {
   ].join('');
 }
 function latHtml(r, t, meta) {
-  const tot = Math.max(meta, r.lat_sin_fila) * 1.08;
+  const tot = Math.max(meta, Number.isFinite(r.lat_fila) ? r.lat_fila : r.lat_sin_fila) * 1.08;
   const seg = (k, v) => `<span class="vision__lat-s vision__lat-s--${k}" style="width:${((100 * v) / tot).toFixed(2)}%" title="${esc(t.lat[k])}"></span>`;
-  return `<div class="vision__lat" data-v-lat aria-hidden="true">${seg('dec', r.t_dec)}${seg('espera', r.t_espera)}${seg('inf', r.t_inf)}${seg('trk', r.t_trk)}<i class="vision__lat-meta" style="left:${((100 * meta) / tot).toFixed(2)}%"></i></div>
-  <p class="pod__leyenda vision__leyenda">${['dec', 'espera', 'inf', 'trk'].map((k) => `<i class="pod__i vision__lat-s--${k}"></i>${esc(t.lat[k])}`).join(' ')} <i class="pod__i vision__i--meta"></i>${esc(t.lat.meta)}</p>`;
+  return `<div class="vision__lat" data-v-lat aria-hidden="true">${seg('dec', r.t_dec)}${seg('espera', r.t_espera)}${seg('inf', r.t_inf)}${seg('trk', r.t_trk)}${seg('fila', Number.isFinite(r.t_fila) ? r.t_fila : 0)}<i class="vision__lat-meta" style="left:${((100 * meta) / tot).toFixed(2)}%"></i></div>
+  <p class="pod__leyenda vision__leyenda">${['dec', 'espera', 'inf', 'trk', 'fila'].map((k) => `<i class="pod__i vision__lat-s--${k}"></i>${esc(t.lat[k])}`).join(' ')} <i class="pod__i vision__i--meta"></i>${esc(t.lat.meta)}</p>`;
 }
 function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   const I = D.inicial, O = CA.OPCIONES;
@@ -1476,7 +1505,7 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_escenario, t.ayuda_escenario, `<div class="lista__b correr__jetsons">${btns('escenario', ESCENARIOS_V, (k) => esc(t.escenarios[k].corto), 'inicial')}</div>`)}
   ${campo(t.l_equipo, t.ayuda_equipo, `<div class="lista__b">${btns('equipo', D.orden, (id) => esc(t.equipos[id]), I.equipo)}</div>`)}
-  ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', [1, 2, 3, 4].filter((n) => n <= D.max_gpus), (n) => String(n), I.gpus)}</div>`, ` data-v-solo-gpus${D.equipos[I.equipo].tipo === 'gpu' ? '' : ' hidden'}`)}
+  ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg seg--gpus">${btns('gpus', Array.from({ length: D.max_gpus }, (_, i) => i + 1), (n) => String(n), I.gpus)}</div>`, ` data-v-solo-gpus${D.equipos[I.equipo].tipo === 'gpu' ? '' : ' hidden'}`)}
   <div class="campo campo--conv"><span class="campo__l" id="vcam-l">${esc(t.l_camaras)}</span>
     <div class="paso-n"><button type="button" class="paso-n__b" data-v-mas="-1" aria-label="${esc(t.menos)}" disabled>−</button><output data-v-out="camaras" aria-labelledby="vcam-l">${int(I.camaras)}</output><button type="button" class="paso-n__b" data-v-mas="1" aria-label="${esc(t.mas)}" disabled>+</button></div>
     <input type="range" data-v-camaras aria-labelledby="vcam-l" min="1" max="${D.camaras_max}" step="1" value="${I.camaras}" disabled>
@@ -1489,11 +1518,15 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   ${campo(t.l_fps_cam, t.ayuda_fps_cam, `<div class="seg">${btns('fps_cam', O.fps_cam, (v) => String(v), I.fps_cam)}</div>`)}
   ${campo(t.l_modelo, t.ayuda_modelo, `<div class="seg">${btns('modelo', O.modelo, (v) => `YOLO26${v}`, I.modelo)}</div>`)}
   ${campo(t.l_tracker, t.ayuda_tracker, `<div class="seg">${btns('tracker', O.tracker, (v) => esc(t.trackers[v]), I.tracker)}</div>`)}
+  ${campo(t.l_teselas, t.ayuda_teselas, `<div class="seg">${btns('teselas', O.teselas, (v) => esc(t.teselas[v]), I.teselas)}</div>`)}
+  ${campo(t.l_reid, t.ayuda_reid, `<div class="seg">${btns('reid', O.reid, (v) => esc(t.reids[v]), I.reid)}</div>`)}
   </details>
   <details class="vision__mas"><summary>${esc(t.mas_red)}</summary>
   ${campo(t.l_red, t.ayuda_red, `<div class="seg">${btns('red', O.red, (v) => esc(t.redes[v]), I.red)}</div>`)}
   ${campo(t.l_dias, t.ayuda_dias, `<div class="seg">${btns('dias', O.dias, (v) => String(v), I.dias)}</div>`)}
   ${campo(t.l_disco, t.ayuda_disco, `<div class="seg">${btns('disco_tb', O.disco_tb, (v) => `${v} TB`, I.disco_tb)}</div>`)}
+  ${campo(t.l_switch, t.ayuda_switch, `<div class="seg">${btns('switch', O.switch, (v) => esc(t.switches[v]), I.switch)}</div>`)}
+  ${campo(t.l_graba, t.ayuda_graba, `<div class="seg">${btns('graba', O.graba, (v) => esc(t.grabas[v]), I.graba)}</div>`)}
   </details>
   <p class="sinjs">${esc(t.sin_js)}</p>
 </section>`;
@@ -1507,6 +1540,7 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   ${lectura('inferir', `${int(100 * r0.inf_uso)} %`, 'verde', `${cuadrosV(r0.inf_dem)} / ${cuadrosV(r0.inf_cap)}`)}
   ${lectura('latencia', msV(r0.lat), 'verde', `${esc(t.meta)} ${msV(I.latencia_ms)}`)}
   ${lectura('disco', diasV(r0.dias_caben), 'verde', `${esc(t.pides)} ${diasV(I.dias)}`)}
+  ${lectura('poe', `${int(r0.poe.prenden)} / ${int(I.camaras)}`, 'verde', `${fmt(r0.poe.dem, 1)} / ${int(r0.poe.cap)} W`)}
   </div>
   <p class="lista__g caminos__h">${esc(t.lat_titulo)}</p>
   ${latHtml(r0, t, I.latencia_ms)}
@@ -1520,11 +1554,11 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   // la tabla (se lee sin JavaScript): el inicial y las seis fallas, con lo que pide cada etapa y lo que falla
   const T2 = t.tabla;
   const celda = (dem, cap, f) => `<td class="num${dem > cap ? ' no-cumple' : ''}">${f(dem)}<br><small>${f(cap)}</small></td>`;
-  const filaT = ({ k, e, r }) => `<tr><td><b>${esc(t.escenarios[k].corto)}</b><br><small>${esc(t.equipos[e.equipo])}${D.equipos[e.equipo].tipo === 'gpu' ? ` × ${e.gpus}` : ''} · ${int(e.camaras)} ${esc(T2.camaras)}</small></td>${celda(r.dec_dem, r.dec_cap, (x) => int(x))}${celda(r.inf_dem, r.inf_cap, (x) => int(x))}<td class="num${r.lat_sin_fila > e.latencia_ms ? ' no-cumple' : ''}">${msV(r.lat_sin_fila)}</td>${celda(r.red_dem, e.red, (x) => fmt(x, 0))}${celda(r.disco_dem, e.disco_tb, (x) => fmt(x, 1))}<td>${r.fallas.length ? r.fallas.map((f) => esc(T2.falla[f])).join(', ') : esc(T2.ok)}</td></tr>`;
+  const filaT = ({ k, e, r }) => `<tr><td><b>${esc(t.escenarios[k].corto)}</b><br><small>${esc(t.equipos[e.equipo])}${D.equipos[e.equipo].tipo === 'gpu' ? ` × ${e.gpus}` : ''} · ${int(e.camaras)} ${esc(T2.camaras)}</small></td><td class="num${r.poe.apagadas ? ' no-cumple' : ''}">${fmt(r.poe.dem, 0)}<br><small>${fmt(r.poe.cap, 0)}${r.poe.switches > 1 ? ` × ${r.poe.switches}` : ''}</small></td>${celda(r.dec_dem, r.dec_cap, (x) => int(x))}${celda(r.inf_dem, r.inf_cap, (x) => int(x))}<td class="num${r.lat_sin_fila > e.latencia_ms ? ' no-cumple' : ''}">${msV(r.lat_sin_fila)}${r.t_fila >= 1 && Number.isFinite(r.t_fila) ? `<br><small>${esc(T2.fila.replace('{ms}', msV(r.t_fila)))}</small>` : ''}</td>${celda(r.red_dem, e.red, (x) => fmt(x, 0))}${celda(r.disco_dem, r.disco_cap, (x) => fmt(x, 1))}<td>${r.fallas.length ? r.fallas.map((f) => esc(T2.falla[f])).join(', ') : esc(T2.ok)}</td></tr>`;
   const tabla = `<section class="seccion" id="los-escenarios" aria-labelledby="vcq-t">
   <h2 id="vcq-t">${esc(T2.titulo)}</h2>
   <p>${inline(T2.intro)}</p>
-  <div class="tabla-envoltura"><table class="tabla tabla--caminos tabla--vision"><thead><tr><th>${esc(T2.escenario)}</th><th class="num">${esc(T2.dec)}</th><th class="num">${esc(T2.inf)}</th><th class="num">${esc(T2.lat)}</th><th class="num">${esc(T2.red)}</th><th class="num">${esc(T2.disco)}</th><th>${esc(T2.que)}</th></tr></thead><tbody>${D.filas.map(filaT).join('')}</tbody></table></div>
+  <div class="tabla-envoltura"><table class="tabla tabla--caminos tabla--vision"><thead><tr><th>${esc(T2.escenario)}</th><th class="num">${esc(T2.poe)}</th><th class="num">${esc(T2.dec)}</th><th class="num">${esc(T2.inf)}</th><th class="num">${esc(T2.lat)}</th><th class="num">${esc(T2.red)}</th><th class="num">${esc(T2.disco)}</th><th>${esc(T2.que)}</th></tr></thead><tbody>${D.filas.map(filaT).join('')}</tbody></table></div>
   <p class="nota">${inline(T2.nota)}</p>
   <h3>${esc(T2.fallas_titulo)}</h3>
   <ul class="pasos-lista">${ESCENARIOS_V.filter((k) => k !== 'inicial').map((k) => `<li><b>${esc(t.escenarios[k].corto)}.</b> ${inline(t.escenarios[k].que)}</li>`).join('')}</ul>
@@ -1800,7 +1834,7 @@ function paginaEquipo(sim) {
   const numDgx = () => ({ gpus: watts('hgx_gpus'), gpu_w: watts('pod_dgx_psu_pierde_1'), gpu_w_baja: watts('pod_dgx_psu_pierde_2_3'), psus: watts('pod_dgx_psu_cantidad'),
     psu_min: watts('dgx_psu_arranca'), apaga: watts('pod_psu_apaga'), dimm_gb: watts('dgx_dimm_gb'), dimms: Math.round((watts('dgx_ram') * 1024) / watts('dgx_dimm_gb')),
     ventiladores: watts('dgx_ventiladores'), enlaces: watts('dgx_nvlink_enlaces') });
-  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'dgx' ? numDgx() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila') ? {} : A ? (() => {
+  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'dgx' ? numDgx() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila' || sim.equipo === 'vision') ? {} : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -1811,6 +1845,8 @@ function paginaEquipo(sim) {
   const CR = sim.vision ? visionDe(sim, H, V) : sim.caminos ? caminosDe(sim, H, V) : sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
   // la fila de racks: el encendido de «Ármala» cuenta con los números del pod (motor/fila.mjs)
   if (A && sim.pod) Object.assign(num, CR.armado);
+  // «Visión en tiempo real»: los números del borde armado (motor/camaras.mjs, en visionDe)
+  if (A && sim.vision) Object.assign(num, CR.armado);
   // las tres preguntas (el despacho y los casos): lo que pide el chasis sin las GPUs, del presupuesto de energía del rack
   const CU3 = sim.servir ? cuentasDe(sim, CR, V, filasE.filter((e) => e.id !== 'gpus').reduce((a, e) => a + e.w, 0)) : null;
   // «Conéctalo» («Enchúfalo» armado): el encendido cuenta con los mismos números del banco eléctrico (motor/electrico.mjs)
