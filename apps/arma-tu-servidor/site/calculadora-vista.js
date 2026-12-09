@@ -146,7 +146,7 @@ ${lect.length ? `<div class="lecturas__grid res__lecturas">${lect.join('')}</div
 ${m && m.precio ? `<p class="nota">${llenar(r.precio, { v: usd(m.precio) })}</p>` : ''}
 ${x.si_creces ? `<p class="res__creces"><b>${r.si_creces_t}</b> ${llenar(x.si_creces.escalon === eleg ? r.si_creces_mismo : r.si_creces_otro, { conf: { html: nombreConfig(T, tx, x.si_creces.escalon, x.si_creces.config) }, esc: { html: minus(tx.escalones[x.si_creces.escalon].t) } })}</p>` : ''}
 ${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, n: x.prompt_solo.n || 1, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : varsAviso(T, tx, x))}</li>`).join('')}</ul>` : ''}
-${simuladores(T, tx, x)}
+${simuladores(T, tx, x, calcDe(enlace))}
 </section>`);
 
   // ---------------------------------------------------------------- por qué este y no otro: la banda y la escalera
@@ -267,7 +267,7 @@ function respuestas(T, tx, x, tuyas) {
 
 // visión: «Visión en tiempo real» con tus números en la URL (el simulador los redondea a sus opciones y lo dice) y el
 // equipo elegido, si es una Jetson, una T4 o una L4
-export function urlVision(x) {
+export function urlVision(x, calc = '') {
   const R = x.respuestas || {}, k = x.carga, c = x.mejor;
   const q = new URLSearchParams({ camaras: String(Math.round(k.camaras)), fps: String(k.fps) });
   for (const [a, b] of [['resolucion', 'resolucion'], ['codec', 'codec'], ['fps_cam', 'fps_cam'], ['modelo', 'modelo_v'], ['red', 'red_mbps']]) if (R[b] !== undefined && R[b] !== null) q.set(a, String(R[b]));
@@ -275,9 +275,58 @@ export function urlVision(x) {
   if (R.grabar && R.dias) q.set('dias', String(R.dias));
   const eq = c && c.vision && c.vision.eq;
   if (eq && ['nano', 'nx', 'agx', 'thor', 't4', 'l4'].includes(eq)) { q.set('equipo', eq); if (c.gpus > 1 && !c.equipo) q.set('gpus', String(c.gpus)); }
+  if (calc) q.set('calc', calc);
   return `${PRE}/simuladores/vision/?${q.toString()}`;
 }
-function simuladores(T, tx, x) {
+
+// La precarga (fase 6): los cuatro simuladores con motor continuo reciben tus números en la URL, con los nombres de sus
+// propias opciones; allá motor/precarga.mjs redondea a la opción más cercana y la página lo dice. Solo las tareas de
+// texto (las demás corren otra cosa: un VLM, Whisper, un entrenamiento) y solo el simulador del escalón que salió.
+// «calc» es tu consulta (el enlace permanente) para volver a la calculadora con tus respuestas.
+const TEXTO = new Set(['chat', 'rag', 'documentos', 'agentes', 'codigo']);
+const plano = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&times;/g, '×').replace(/&amp;/g, '&').trim();
+const sinNota = (h) => plano(h).replace(/\s*\([^)]*\)$/, '');      // «Llama 3.1 8B (chico)» → «Llama 3.1 8B»
+export const PRECARGA = { jetson: 'jetson', 'tu-compu': 'compu', 'memoria-unificada': 'unificada', workstation: 'workstation', 'servidor-despacho': '4u' };
+export function urlPrecarga(id, x, T, tx, calc = '') {
+  const k = x.carga, m = x.mejor, R = x.respuestas || {};
+  if (!m || !k || !TEXTO.has(k.tarea) || PRECARGA[id] !== x.elegido) return null;
+  const M = T.modelos[R.modelo], q = new URLSearchParams(), n = (v, d = 0) => String(Number(v.toFixed(d)));
+  if (id === 'jetson') {
+    if (!M || !M.jetson) return null;
+    Object.entries({ jetson: m.equipo, modelo: M.jetson.modelo, formato: M.jetson.formato, escritorio: 'no', contexto: n(k.contexto) }).forEach(([a, b]) => q.set(a, b));
+  } else if (id === 'tu-compu' || id === 'memoria-unificada') {
+    if (!M || !M.caja) return null;
+    Object.entries({ equipo: m.equipo, modelo: M.caja.modelo, formato: M.caja.formato, contexto: n(k.contexto), prompt: n(k.Np95) }).forEach(([a, b]) => q.set(a, b));
+    if (id === 'tu-compu') q.set('so', 'linux');
+    if (k.ttft) q.set('ttft', n(k.ttft, 1));
+  } else if (id === 'workstation') {
+    // el modelo del taller más cercano al tuyo por parámetros (el taller sirve Qwen3 32B y Llama 3.3 70B)
+    const propios = Object.keys(T.taller.modelos).filter((id2) => T.modelos[id2]);
+    const P = M ? M.sizing.P : null;
+    const va = T.taller.modelos[R.modelo] ? R.modelo : P === null ? propios[0] : propios.reduce((a, b) => (Math.abs(T.modelos[b].sizing.P - P) < Math.abs(T.modelos[a].sizing.P - P) ? b : a));
+    Object.entries({ tarjeta: m.gpu, gpus: n(m.gpus), modo: (m.n || 1) > 1 ? 'tp' : 'replicas', modelo: va }).forEach(([a, b]) => q.set(a, b));
+    if (va !== R.modelo) q.set('de_modelo', sinNota(tx.modelos[R.modelo] || R.modelo));
+    if (m.a_la_vez !== undefined) q.set('conversaciones', n(Math.max(m.a_la_vez, 0.1), 1));
+    q.set('prompt', n(k.Np));
+    if (m.requisito === 'circuito_dedicado') q.set('circuito', 'dedicado');
+  } else if (id === 'servidor-despacho') {
+    Object.entries({ gpu: m.gpu, gpus: n(m.gpus), n: n(m.n || 1), de: plano(nombreConfig(T, tx, '4u', m)) }).forEach(([a, b]) => q.set(a, b));
+    if (!k.lote && m.lam) {
+      q.set('demanda', n(m.lam * 3600));
+      if (k.U) q.set('personas', n(k.U));
+      if (k.ttft) q.set('ttft', n(k.ttft, 1));
+      if (k.v) q.set('vel', n(k.v, 1));
+    }
+    q.set('entrada', n(k.Np)); q.set('salida', n(k.No));
+    const delCaso = T.casos.despacho && T.casos.despacho.respuestas.modelo;
+    if (delCaso && R.modelo !== delCaso) q.set('de_modelo', sinNota(tx.modelos[R.modelo] || R.modelo));
+  } else return null;
+  if (calc) q.set('calc', calc);
+  return `${PRE}/simuladores/${id}/?${q.toString()}`;
+}
+// la consulta de tu enlace permanente («tarea=rag&personas=150»), para la vuelta
+const calcDe = (enlace) => { try { return enlace ? new URL(enlace, 'https://x.invalid').search.slice(1) : ''; } catch { return ''; } };
+function simuladores(T, tx, x, calc = '') {
   // visión: su simulador, «Visión en tiempo real», con tus números (la Jetson y el despacho corren LLMs)
   const vis = x.carga.tarea === 'vision';
   const ids = vis ? ['vision'] : [...(SIMULADOR[x.elegido] || [])];
@@ -288,5 +337,5 @@ function simuladores(T, tx, x) {
   if (x.mejor && x.mejor.requisito === 'circuito_dedicado') ids.push('enchufalo');
   if (!ids.length) return '';
   const lleva = vis ? `<p class="res__sims-t">${tx.r.vision_sim}</p>` : '';
-  return `<div class="res__sims">${lleva}<p class="res__sims-t">${tx.r.simuladores_t}</p><ul>${ids.map((id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${id === 'vision' ? esc(urlVision(x)) : `${PRE}/simuladores/${id}/`}">${tx.sims[id] || esc(id)} →</a></li>`).join('')}</ul></div>`;
+  return `<div class="res__sims">${lleva}<p class="res__sims-t">${tx.r.simuladores_t}</p><ul>${ids.map((id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${id === 'vision' ? esc(urlVision(x, calc)) : esc(urlPrecarga(id, x, T, tx, calc) || `${PRE}/simuladores/${id}/`)}">${tx.sims[id] || esc(id)} →</a></li>`).join('')}</ul></div>`;
 }

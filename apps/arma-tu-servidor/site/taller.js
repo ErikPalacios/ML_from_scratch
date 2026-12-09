@@ -4,6 +4,8 @@
 // va el circuito. «Pregúntale» lee el prompt y escribe la respuesta; «Prende el microondas» comparte el circuito. Todas
 // las cuentas son de motor/workstation.mjs; los números, de hechos con fuente (ya convertidos por el build en D).
 import { correr, lugar } from './motor/workstation.mjs';
+import { precargaTaller } from './motor/precarga.mjs';
+import { pintarPrecarga } from './precarga.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -24,6 +26,10 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   if (![1, 2, 3].includes(Number(est.gpus))) est.gpus = I.gpus;
   if (!D.conversaciones.includes(Number(est.conversaciones))) est.conversaciones = I.conversaciones;
   est.microondas = false;
+  // la precarga desde la calculadora (?tarjeta=…&gpus=…&modo=…&modelo=…&conversaciones=…&prompt=…): las
+  // conversaciones van a la opción más cercana; el prompt (sin botones) se toma tal cual, solo en esta visita
+  const PC = D.precarga ? precargaTaller(D, new URLSearchParams(location.search)) : null;
+  if (PC && PC.aplica) { Object.assign(est, PC.est); Object.assign(D, PC.dx); guardar(CLAVE, { ...est, microondas: undefined }); }
   const metas = new Set(recordar(`${CLAVE}-metas`, []).filter((k) => D.metas.includes(k)));
   let timers = [], escena = null, leyendo = false, carga = false, botado = false, adelantar = 1, activo = true;
   const corridas = [];                 // lo que ya corrió (la meta que compara réplicas contra TP)
@@ -219,11 +225,12 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   pantalla.resp.innerHTML = TX.inicio;
   pantalla.estado.textContent = '';
   pintar();
+  if (PC && PC.aplica) pintarPrecarga(D.precarga, PC.items, 'w');
   const api = {
     activar: (on) => { activo = on; if (!on) parar(); pintar(); },
     conEscena: (t) => { escena = t; pintar(); },
     preguntar, elegir, pintar, microondas,
-    get est() { return { ...est }; }, get metas() { return [...metas]; }, get botado() { return botado; }, get activo() { return activo; },
+    get est() { return { ...est }; }, get metas() { return [...metas]; }, get botado() { return botado; }, get activo() { return activo; }, get precarga() { return PC; }, get prompt() { return D.prompt; },
   };
   window.__taller = api;          // para tools/check.mjs
   return api;

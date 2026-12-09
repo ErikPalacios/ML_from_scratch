@@ -976,5 +976,67 @@ console.log('«Visión en tiempo real», «Hazla trabajar» (motor/camaras.mjs: 
   ok(D.metas.length === 7 && D.orden.every((id) => D.equipos[id]) && D.orden.length === 6, 'los 6 equipos con medición y las 7 metas');
 }
 
+console.log('La precarga: de la calculadora a los 4 simuladores con motor continuo (motor/precarga.mjs, fase 6)');
+{
+  const PR = await import('../motor/precarga.mjs');
+  const { urlPrecarga, PRECARGA } = await import('../site/calculadora-vista.js');
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const tx = json('content', 'textos', 'es.json').calculadora;
+  // los datos de cada simulador, tal como los recibe la página (dist/, del build que corre antes: npm run check)
+  const datosDe = (id) => { try { return JSON.parse(readFileSync(new URL(`../dist/simuladores/${id}/index.html`, import.meta.url), 'utf8').match(/id="datos-equipo">([\s\S]*?)<\/script>/)[1]).correr; } catch { return null; } };
+  const DS = Object.fromEntries(Object.keys(PRECARGA).map((id) => [id, datosDe(id)]));
+  ok(Object.values(DS).every((D) => D && D.precarga && D.precarga.tx && D.precarga.calc === '/calculadora/') && DS['servidor-despacho'].precarga.modelo,
+    'los 4 simuladores traen la caja de la precarga y la vuelta a /calculadora/ (corre después del build)');
+  const fn = { jetson: PR.precargaJetson, 'tu-compu': PR.precargaCaja, 'memoria-unificada': PR.precargaCaja, workstation: PR.precargaTaller, 'servidor-despacho': PR.precargaServir };
+  const q = (o) => new URLSearchParams(o);
+  // 1. el redondeo
+  ok(PR.cercano([512, 6000], 1000) === 512 && PR.cercano([512, 6000], 3500) === 6000 && PR.cercano([1, 8], 3.8) === 1 && PR.cercano([1, 8], 4.5) === 8 && PR.cercano([1, 3], 2) === 3
+    && PR.cabeEn([1024, 4096, 16384], 1000) === 1024 && PR.cabeEn([1024, 4096, 16384], 6500) === 16384 && PR.cabeEn([4096, 8192], 50000) === 8192,
+    'redondea a la opción más cercana (en empate, la más grande) y el contexto, al más chico donde cabe la conversación');
+  // 2. sin parámetros (o con otros que no son suyos), todo queda igual que hoy
+  ok(Object.entries(fn).every(([id, f]) => { const r = f(DS[id], q('')); const r2 = f(DS[id], q({ camaras: '12', fps: '5', otra: 'x' })); return !r.aplica && !Object.keys(r.est).length && !Object.keys(r.dx).length && !r2.aplica; }),
+    'sin parámetros de la calculadora no cambia nada: ni el estado, ni los números fijos, ni la caja');
+  // 3. el viaje completo: lo que sale de la calculadora llega igual (o redondeado y dicho) al simulador de su escalón
+  const viajes = {
+    jetson: { lugar: 'borde', modelo: 'llama8', personas: 3, entrada: 800, salida: 200 },
+    'tu-compu': { tu_compu: 'rtx-4090', modelo: 'llama8', personas: 2, caida: 'no', entrada: 1000 },
+    'memoria-unificada': { modelo: 'qwen32', personas: 2, caida: 'no', entrada: 1000 },
+    workstation: { personas: 137 },
+    'servidor-despacho': {},
+  };
+  for (const [id, r] of Object.entries(viajes)) {
+    const x = DM.dimensionar(T, r), u = urlPrecarga(id, x, T, tx, 'personas=137'), D = DS[id];
+    const p = u ? fn[id](D, new URL(u, 'https://x.invalid').searchParams) : null, m = x.mejor, e = p ? p.est : {};
+    const igual = !p ? false : id === 'jetson' ? e.jetson === m.equipo && e.modelo === 'l8b' && e.formato === 'int4' && e.escritorio === false && e.contexto === m.contexto
+      : id === 'tu-compu' ? e.equipo === m.equipo && e.modelo === 'l8b' && e.so === 'linux' && e.np === 1 && e.capas === D.modelos.l8b.capas && e.fuente_w === D.equipos[m.equipo].sistema_w && e.contexto === m.contexto && e.prompt === D.prompts.corto && p.items.some((i) => i.k === 'prompt_r' && i.de === 1000)
+      : id === 'memoria-unificada' ? e.equipo === m.equipo && e.modelo === 'q32b' && e.contexto === m.contexto && e.so === undefined
+      : id === 'workstation' ? e.tarjeta === m.gpu && e.gpus === m.gpus && e.modo === 'replicas' && e.modelo === 'qwen32' && p.dx.prompt === x.carga.Np && D.conversaciones.includes(e.conversaciones)
+      : e.opcion === 'D' && p.dx.demanda_h === 750 && cerca(p.dx.lam, m.lam, 1e-3) && p.items[0].k === 'opcion' && !p.items.some((i) => i.k === 'fijo');
+    ok(x.elegido === PRECARGA[id] && u && u.includes('calc=personas%3D137') && p.aplica && igual, `${id}: la calculadora saca ${m ? m.etiqueta : '—'} y el simulador abre con eso (${p ? p.items.map((i) => i.k).join(', ') : 'sin URL'})`);
+  }
+  // 4. lo que se redondea, se dice
+  const J = PR.precargaJetson(DS.jetson, q({ jetson: 'agx', contexto: '5000' }));
+  const W = PR.precargaTaller(DS.workstation, q({ tarjeta: 'maxq', gpus: '2', modo: 'tp', modelo: 'qwen32', de_modelo: 'Llama 3.1 8B', conversaciones: '3.8', prompt: '1234.4' }));
+  ok(J.est.contexto === 16384 && J.items.some((i) => i.k === 'contexto_r' && i.de === 5000 && i.a === 16384)
+    && W.est.modo === 'tp' && W.est.gpus === 2 && W.est.conversaciones === 1 && W.dx.prompt === 1234 && W.items.some((i) => i.k === 'modelo_r' && i.de === 'Llama 3.1 8B') && W.items.some((i) => i.k === 'conversaciones_r' && i.de === 3.8 && i.a === 1),
+    'la Jetson: 5,000 tokens van en el contexto de 16,384; el taller: 3.8 a la vez → 1, tu Llama 8B → Qwen3 32B (dicho), y el prompt sin botones se toma tal cual');
+  const SD = DS['servidor-despacho'];
+  const s2 = PR.precargaServir(SD, q({ gpu: 'l40s', gpus: '2' })), s4 = PR.precargaServir(SD, q({ gpu: 'l40s', gpus: '4', n: '2', de: '4 × L40S (2 GPUs por copia)' })), sl4 = PR.precargaServir(SD, q({ gpu: 'l4', gpus: '1' }));
+  const sx = PR.precargaServir(SD, q({ gpu: 'rtx-pro-6000-blackwell-server', gpus: '2', demanda: '513.75', personas: '137', entrada: '3000', de_modelo: 'Llama 3.1 8B' }));
+  ok(s2.est.opcion === 'A' && s2.items[0].k === 'opcion_r' && s4.est.opcion === 'B' && s4.items[0].tp && sl4.est.opcion === 'P' && SD.opciones[sl4.est.opcion].gpu === 'l40s'
+    && sx.est.opcion === 'D' && sx.dx.demanda_h === 514 && cerca(sx.dx.lam, 514 / 3600, 1e-12) && sx.items.some((i) => i.k === 'fijo' && i.entrada === 3000 && i.modelo === 'Llama 3.1 8B'),
+    'el despacho: 2 L40S → A (3, en empate la más grande), 4 L40S en TP2 → B en réplicas (dicho), una L4 → la L40S; 513.75 preguntas/h → 514, y tu modelo y tu prompt, que no cambian aquí, se dicen');
+  // 5. el p95 con tu llegada es la misma tanda del build: con la llegada del despacho da la tabla de la página, y con la
+  // de la calculadora da lo que dice la calculadora (viendo la fila, 2 RTX PRO 6000 Server)
+  const mismo = Object.keys(SD.opciones).filter((id) => !SD.opciones[id].descartada).every((id) => Object.keys(SD.repartos).every((r) => { const a = PR.p95Servir(SD, id, r).p95, b = SD.p95[id][r]; return a[0] === b[0] && a[1] === b[1]; }));
+  const xd = DM.dimensionar(T, {}), Dl = { ...SD, lam: xd.mejor.lam };
+  const fila = PR.p95Servir(Dl, 'D', 'menos-ocupada').p95[0];
+  ok(mismo && cerca(fila, xd.mejor.ttft_fila, 0.03), `el p95 recalculado: igual a la tabla del build en las ${Object.keys(SD.opciones).length} opciones; con tu llegada, 2 SE viendo la fila dan ${f(fila, 2)} s (la calculadora: ${f(xd.mejor.ttft_fila, 2)} s)`);
+  // 6. sin precarga: otras tareas y otros escalones llevan el enlace de siempre
+  const lora = DM.dimensionar(T, { tarea: 'lora', modelo: 'llama8' }), au = DM.dimensionar(T, { tarea: 'audio' });
+  ok(urlPrecarga('workstation', lora, T, tx) === null && urlPrecarga('servidor-despacho', au, T, tx) === null && urlPrecarga('la-torre', xd, T, tx) === null && urlPrecarga('workstation', xd, T, tx) === null,
+    'LoRA, audio y los simuladores que no son del escalón elegido no reciben precarga (solo el enlace)');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

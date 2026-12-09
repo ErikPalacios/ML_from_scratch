@@ -4,6 +4,8 @@
 // cuentas son de motor/caja.mjs; los números, de los hechos con fuente (ya convertidos por el build en D). La página
 // trae todo escrito; esto solo lo prende. Sin la escena 3D funciona igual; con ella, le pasa las capas y la columna.
 import { correr, mitad, memoria } from './motor/caja.mjs';
+import { precargaCaja } from './motor/precarga.mjs';
+import { pintarPrecarga } from './precarga.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -28,6 +30,10 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     est.capas = Math.max(0, Math.min(D.modelos[est.modelo].capas, Number(est.capas)));
     if (!Number.isFinite(est.capas)) est.capas = D.modelos[est.modelo].capas;
   }
+  // la precarga desde la calculadora (?equipo=…&modelo=…&contexto=…&prompt=…): el contexto y el prompt van a la opción
+  // más cercana, y se dice; la meta de TTFT (sin botón) colorea la lectura
+  const PC = D.precarga ? precargaCaja(D, new URLSearchParams(location.search)) : null;
+  if (PC && PC.aplica) { Object.assign(est, PC.est); Object.assign(D, PC.dx); guardar(CLAVE, est); }
   const metas = new Set(recordar(`${CLAVE}-metas`, []).filter((k) => D.metas.includes(k)));
   let cargado = null, timers = [], activo = false, escena = null, leido = 0, escribe = false;
   const corridas = [];                 // lo que ya corrió (para las metas que comparan dos corridas)
@@ -243,12 +249,13 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   pantalla.resp.innerHTML = TX.inicio;
   pantalla.estado.textContent = '';
   pintar();
+  if (PC && PC.aplica) pintarPrecarga(D.precarga, PC.items, 'k');
   const api = {
     activar: (on) => { activo = on; if (!on) parar(); pintar(); },
     conEscena: (t) => { escena = t; pintar(); },
     preguntar, elegir, pintar,
     capas: (n) => { est.capas = n; parar(); pintar(); },
-    get est() { return { ...est }; }, get cargado() { return cargado; }, get metas() { return [...metas]; }, get activo() { return activo; },
+    get est() { return { ...est }; }, get cargado() { return cargado; }, get metas() { return [...metas]; }, get activo() { return activo; }, get precarga() { return PC; },
     memoria: () => memoria(D, est),
   };
   window.__caja = api;          // para tools/check.mjs

@@ -40,6 +40,44 @@
       "sin_fila": "no queue",
       "nadie_escribe": "no one writing",
       "op_offload": "`--op-offload`, on by default"
+    },
+    "precarga": {
+      "nota": "The «You came from the calculator» box on the simulators that take your numbers (calculator phase 6; site/precarga.js and motor/precarga.mjs). The page fills the markers with what came in the URL.",
+      "frase": "**You came from the calculator:** {lista}.",
+      "escenario": "The panel already runs your numbers. What is written further down (the explanations, the examples and the tables) tells this simulator's usual scenario.",
+      "escenario_servir": "The panel and the p95 table already use your peak hour. Everything else written below tells the law firm's scenario, with its own peak hour ({demanda_d}).",
+      "volver": "Back to the calculator with your answers",
+      "modos": {
+        "replicas": "replicas",
+        "tp": "tensor parallel"
+      },
+      "items": {
+        "equipo": "the machine that came out ({e})",
+        "modelo": "your model ({e})",
+        "modelo_r": "your model, {de}, is not in this simulator: it runs {a}, the closest one",
+        "formato": "in {e}",
+        "escritorio": "the Ubuntu desktop: {e}",
+        "so": "on {e}, like the calculator",
+        "contexto": "a context of {n} tokens",
+        "contexto_r": "your {de}-token conversation goes in the {a} context",
+        "prompt": "your {n}-token prompt",
+        "prompt_r": "your {de}-token prompt was rounded to {a}",
+        "ttft": "your TTFT goal of {n} s",
+        "vel": "your goal of {n} tokens/s",
+        "tarjetas": "{n} × {e} as {modo}",
+        "conversaciones": "{n} conversations at a time",
+        "conversaciones_r": "{de} conversations at a time were rounded to {a}",
+        "circuito": "{e}",
+        "opcion": "the server that came out ({e})",
+        "opcion_r": "your server, {de}, was rounded to {a}, this simulator's closest option",
+        "opcion_tp": " (here it runs as replicas: this simulator does not split the model across cards)",
+        "demanda": "{n} questions per hour at the peak hour",
+        "demanda_p": "{n} questions per hour at the peak hour ({p} people)",
+        "fijo": "the engine still runs the law firm's model and questions ({modelo}, a {entrada}-token prompt and a {salida}-token answer), not yours ({tu})",
+        "tu_prompt": "a {n}-token prompt",
+        "tu_salida": "a {n}-token answer"
+      },
+      "tabla_tuya": "This table is already worked out in your browser with your peak hour from the calculator: {n} questions per hour."
     }
   },
   "portada": {
@@ -9243,7 +9281,6 @@
       "micro_lote": {
         "l": "Examples per step on each GPU",
         "a": "More examples at once need more activation memory.",
-
         "s": "the minimum: the one that needs the least memory."
       },
       "checkpointing": {

@@ -40,6 +40,44 @@
       "sin_fila": "sin fila",
       "nadie_escribe": "nadie escribe",
       "op_offload": "`--op-offload`, prendido por omisión"
+    },
+    "precarga": {
+      "nota": "La caja «Vienes de la calculadora» de los simuladores con precarga (fase 6 de la calculadora; site/precarga.js y motor/precarga.mjs). Los marcadores los llena la página con lo que llegó en la URL.",
+      "frase": "**Vienes de la calculadora:** {lista}.",
+      "escenario": "El panel ya corre tus números. Lo que está escrito más abajo (las explicaciones, los ejemplos y las tablas) cuenta el escenario de siempre de este simulador.",
+      "escenario_servir": "El panel y la tabla del p95 ya usan tu hora pico. Lo demás que está escrito abajo cuenta el escenario del despacho, con su propia hora pico ({demanda_d}).",
+      "volver": "Volver a la calculadora con tus respuestas",
+      "modos": {
+        "replicas": "réplicas",
+        "tp": "tensor parallel"
+      },
+      "items": {
+        "equipo": "el equipo que salió ({e})",
+        "modelo": "tu modelo ({e})",
+        "modelo_r": "tu modelo, {de}, no está en este simulador: va {a}, el más cercano",
+        "formato": "en {e}",
+        "escritorio": "el escritorio de Ubuntu: {e}",
+        "so": "con {e}, como la calculadora",
+        "contexto": "un contexto de {n} tokens",
+        "contexto_r": "tu conversación de {de} tokens va en el contexto de {a}",
+        "prompt": "tu prompt de {n} tokens",
+        "prompt_r": "tu prompt de {de} tokens se redondeó a {a}",
+        "ttft": "tu meta de TTFT de {n} s",
+        "vel": "tu meta de {n} tokens/s",
+        "tarjetas": "{n} × {e} en {modo}",
+        "conversaciones": "{n} conversaciones a la vez",
+        "conversaciones_r": "{de} conversaciones a la vez se redondearon a {a}",
+        "circuito": "{e}",
+        "opcion": "el servidor que salió ({e})",
+        "opcion_r": "tu servidor, {de}, se redondeó a {a}, la opción más cercana de este simulador",
+        "opcion_tp": " (aquí va en réplicas: este simulador no parte el modelo entre tarjetas)",
+        "demanda": "{n} preguntas por hora en la hora pico",
+        "demanda_p": "{n} preguntas por hora en la hora pico ({p} personas)",
+        "fijo": "el motor sigue corriendo el modelo y las preguntas del despacho ({modelo}, prompt de {entrada} y respuesta de {salida} tokens), no los tuyos ({tu})",
+        "tu_prompt": "prompt de {n}",
+        "tu_salida": "respuesta de {n}"
+      },
+      "tabla_tuya": "La tabla ya está calculada en tu navegador con tu hora pico de la calculadora: {n} preguntas por hora."
     }
   },
   "portada": {
@@ -9243,7 +9281,6 @@
       "micro_lote": {
         "l": "Ejemplos por paso en cada GPU",
         "a": "Más ejemplos a la vez piden más memoria de activaciones.",
-
         "s": "lo mínimo: el que menos memoria pide."
       },
       "checkpointing": {

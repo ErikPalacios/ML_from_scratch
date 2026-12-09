@@ -712,6 +712,8 @@ function htmlEnchufar(D, t, inline, H, fuenteDe, enlaces, V) {
 // El HTML de «Córrele un modelo»: los controles (panel izquierdo), las lecturas con la barra de memoria y la ficha de la
 // Jetson (derecho), la pantalla (abajo), la tabla de lo que corre en cada Jetson (se lee sin JavaScript), lo explicado
 // desde cero y los retos (con «¿y si apilo varias?»). correr.js lo prende.
+// los simuladores que reciben tus números de la calculadora (motor/precarga.mjs; visión tiene la suya en camaras.js)
+const PRECARGA = new Set(['jetson', 'tu-compu', 'memoria-unificada', 'workstation', 'servidor-despacho', 'vision']);
 function htmlCorrer(D, t, inline, H, fuenteDe, enlaces) {
   const esc2 = esc;
   const btns = (attr, lista, nombre, sel, extra = () => '') => lista.map((id) => `<button type="button" data-c-${attr}="${id}" aria-pressed="${id === sel}" disabled>${nombre(id)}${extra(id)}</button>`).join('');
@@ -720,6 +722,7 @@ function htmlCorrer(D, t, inline, H, fuenteDe, enlaces) {
   const campo = (l, ayuda, cuerpo, clase = '') => `<fieldset class="campo ${clase}"><legend class="campo__l">${esc2(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
   const izq = `<section class="mando correr" data-correr aria-labelledby="cr-t">
   <h2 id="cr-t" class="correr__t">${esc2(t.titulo)}</h2>
+  <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_jetson, t.ayuda_jetson, `<div class="lista__b correr__jetsons">${btns('jetson', Object.keys(D.jetsons), (id) => inline(t.jetsons[id].corto), I.jetson)}</div>`)}
   ${campo(t.l_modelo, t.ayuda_modelo, `<div class="lista__b">${btns('modelo', modelosJ, (id) => inline(t.modelos[id]), I.modelo)}</div>`)}
   ${campo(t.l_formato, t.ayuda_formato, `<div class="seg">${btns('formato', Object.keys(D.formatos), (id) => esc2(t.formatos[id]), I.formato)}</div>`)}
@@ -867,6 +870,7 @@ function htmlCaja(D, t, inline, H, fuenteDe, enlaces, V) {
   const L0 = D.modelos[I.modelo].capas;
   const izq = `<section class="mando correr caja" data-correr aria-labelledby="cj-t">
   <h2 id="cj-t" class="correr__t">${esc(t.titulo)}</h2>
+  <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_equipo, t.ayuda_equipo, `<div class="lista__b correr__jetsons">${btns('equipo', Object.keys(D.equipos), (id) => inline(t.equipos[id].corto), I.equipo)}</div>`)}
   ${campo(t.l_modelo, t.ayuda_modelo, `<div class="lista__b">${btns('modelo', Object.keys(D.modelos), (id) => inline(t.modelos[id]), I.modelo)}</div>`)}
   ${campo(t.l_formato, t.ayuda_formato, `<div class="seg">${btns('formato', Object.keys(D.formatos), (id) => esc(t.formatos[id]), I.formato)}</div>`)}
@@ -999,6 +1003,7 @@ function htmlTaller(D, t, inline, H, fuenteDe, enlaces, V) {
   const campo = (l, ayuda, cuerpo, extra = '') => `<fieldset class="campo"${extra}><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
   const izq = `<section class="mando correr taller" data-correr aria-labelledby="ws-t">
   <h2 id="ws-t" class="correr__t">${esc(t.titulo)}</h2>
+  <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_tarjeta, t.ayuda_tarjeta, `<div class="lista__b correr__jetsons">${btns('tarjeta', Object.keys(D.tarjetas), (id) => inline(t.tarjetas[id].corto), I.tarjeta)}</div>`)}
   ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', [1, 2, 3], (n) => String(n), I.gpus)}</div>`)}
   ${campo(t.l_posicion, t.ayuda_posicion, `<div class="seg">${btns('posicion', ['separadas', 'pegadas'], (id) => esc(t.posiciones[id]), I.posicion)}</div>`, ' data-w-solo2')}
@@ -1466,7 +1471,7 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   const campo = (l, ayuda, cuerpo, extra = '') => `<fieldset class="campo"${extra}><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
   const izq = `<section class="mando correr visita pod caminos vision" data-correr aria-labelledby="vc-t">
   <h2 id="vc-t" class="correr__t">${esc(t.titulo)}</h2>
-  <p class="vision__precarga" data-v-precarga hidden></p>
+  <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_escenario, t.ayuda_escenario, `<div class="lista__b correr__jetsons">${btns('escenario', ESCENARIOS_V, (k) => esc(t.escenarios[k].corto), 'inicial')}</div>`)}
   ${campo(t.l_equipo, t.ayuda_equipo, `<div class="lista__b">${btns('equipo', D.orden, (id) => esc(t.equipos[id]), I.equipo)}</div>`)}
   ${campo(t.l_gpus, t.ayuda_gpus, `<div class="seg">${btns('gpus', [1, 2, 3, 4].filter((n) => n <= D.max_gpus), (n) => String(n), I.gpus)}</div>`, ` data-v-solo-gpus${D.equipos[I.equipo].tipo === 'gpu' ? '' : ' hidden'}`)}
@@ -1660,6 +1665,7 @@ function htmlServir(D, t, inline, fuenteDe, enlaces, V, CU = null) {
     K.has('calor') ? `<button type="button" class="btn btn--falla" data-s-accion="calor" aria-pressed="false" disabled>${esc(t.calor)}</button>` : ''].join('');
   const izq = `<section class="mando correr servir" data-correr aria-labelledby="sv-t">
   <h2 id="sv-t" class="correr__t">${esc(t.titulo)}</h2>
+  <div class="precarga" data-precarga hidden></div>
   ${campo(t.l_opcion, t.ayuda_opcion, `<div class="lista__b servir__opciones">${btns('opcion', Object.keys(D.opciones), (id) => `<b>${inline(t.opciones[id].corto)}</b><small>${inline(t.opciones[id].linea)}</small>`, I.opcion)}</div>`)}
   ${K.has('reparto') ? campo(t.l_reparto, t.ayuda_reparto, `<div class="seg">${btns('reparto', Object.keys(D.repartos), (id) => inline(t.repartos[id]), I.reparto)}</div>`) : ''}
   ${D.cargas.length > 1 ? campo(t.l_carga, t.ayuda_carga, `<div class="seg">${btns('carga', D.cargas, (id) => inline(t.cargas[id]), I.carga)}</div>`) : ''}
@@ -1686,10 +1692,12 @@ function htmlServir(D, t, inline, fuenteDe, enlaces, V, CU = null) {
   // las tablas (sin JavaScript se leen igual): el p95 de la tanda y la memoria y los lugares de cada opción
   const ids = Object.keys(D.opciones).filter((id) => !D.opciones[id].descartada);
   const val = (x) => (x === null ? esc(t.sin_servicio) : x < 0 ? esc(t.sin_dato) : `${fmt(x, 2)} s`);
-  const celda = (id, r) => { const [a, b] = D.p95[id][r]; return `<td class="${a >= 0 && a <= D.ttft_meta ? 'cumple' : a < 0 ? '' : 'no-cumple'}">${val(a)}<br><small>${esc(t.tabla.con_caida)} ${val(b)}</small></td>`; };
+  // (data-p95: la precarga de la calculadora la recalcula en el navegador con tu hora pico; site/servir.js)
+  const celda = (id, r) => { const [a, b] = D.p95[id][r]; return `<td class="${a >= 0 && a <= D.ttft_meta ? 'cumple' : a < 0 ? '' : 'no-cumple'}" data-p95="${id}|${r}"><span data-p95-a>${val(a)}</span><br><small>${esc(t.tabla.con_caida)} <span data-p95-b>${val(b)}</span></small></td>`; };
   const tablaP95 = D.lote ? '' : `<section class="seccion" id="el-p95" aria-labelledby="sp-t">
   <h2 id="sp-t">${esc(t.tabla.titulo)}</h2>
   <p>${inline(t.tabla.intro)}</p>
+  <p class="nota precarga__tabla" data-p95-tuya hidden></p>
   <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th>${Object.keys(D.repartos).map((r) => `<th>${inline(t.repartos[r])}</th>`).join('')}</tr></thead><tbody>${ids.map((id) => `<tr><th scope="row">${inline(t.opciones[id].corto)}</th>${Object.keys(D.repartos).map((r) => celda(id, r)).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="nota">${inline(t.tabla.nota)}</p>
 </section>`;
@@ -1698,7 +1706,7 @@ function htmlServir(D, t, inline, fuenteDe, enlaces, V, CU = null) {
   const tablaMem = `<section class="seccion" id="la-memoria" aria-labelledby="sm-t">
   <h2 id="sm-t">${esc(M.titulo)}</h2>
   <p>${inline(M.intro)}</p>
-  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th><th>${esc(M.reserva)}</th><th>${esc(M.caben)}</th>${D.lote ? '' : `<th>${esc(M.rapidas)}</th><th>${esc(M.cap)}</th><th>${esc(M.cap_caida)}</th>`}</tr></thead><tbody>${ids.map((id) => { const o = D.opciones[id], cap = (o.rapidas * o.copias * 3600) / o.duracion_s, capC = (o.rapidas * (o.copias - 1) * 3600) / o.duracion_s; return `<tr><th scope="row">${inline(t.opciones[id].corto)}</th><td>${fmt(o.kv_gb, 1)} GB<br><small>${int(o.kv_tokens)} tokens</small></td><td>${o.caben}</td>${D.lote ? '' : `<td>${o.rapidas} × ${o.copias} = ${o.rapidas * o.copias}</td><td class="${cap >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(cap)}</td><td class="${capC >= D.demanda_h ? 'cumple' : 'no-cumple'}">${int(capC)}</td>`}</tr>`; }).join('')}</tbody></table></div>
+  <div class="tabla-envoltura"><table class="tabla tabla--servir"><thead><tr><th>${esc(t.tabla.opcion)}</th><th>${esc(M.reserva)}</th><th>${esc(M.caben)}</th>${D.lote ? '' : `<th>${esc(M.rapidas)}</th><th>${esc(M.cap)}</th><th>${esc(M.cap_caida)}</th>`}</tr></thead><tbody>${ids.map((id) => { const o = D.opciones[id], cap = (o.rapidas * o.copias * 3600) / o.duracion_s, capC = (o.rapidas * (o.copias - 1) * 3600) / o.duracion_s; return `<tr><th scope="row">${inline(t.opciones[id].corto)}</th><td>${fmt(o.kv_gb, 1)} GB<br><small>${int(o.kv_tokens)} tokens</small></td><td>${o.caben}</td>${D.lote ? '' : `<td>${o.rapidas} × ${o.copias} = ${o.rapidas * o.copias}</td><td class="${cap >= D.demanda_h ? 'cumple' : 'no-cumple'}" data-cap="${cap}">${int(cap)}</td><td class="${capC >= D.demanda_h ? 'cumple' : 'no-cumple'}" data-cap="${capC}">${int(capC)}</td>`}</tr>`; }).join('')}</tbody></table></div>
   <p class="nota">${inline(M.nota)}</p>
   ${enlaces(fuenteDe(M.hechos || []))}
 </section>`;
@@ -1969,6 +1977,12 @@ ${globos(usados)}`;
     : eq.caja ? { ...CR, id: sim.id, modulo: 'caja', textos: vivos(t.correr.vivo), respuesta: t.correr.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador }
     : eq.enchufar ? { ...CR, textoBanda: undefined, modulo: 'enchufar', textos: vivos(t.correr.vivo), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : { ...CR, textos: vivos(t.correr.vivo), respuesta: t.correr.pantalla.respuesta.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador };
+  // la precarga desde la calculadora (fase 6): solo los simuladores con motor continuo, más «Visión en tiempo real» (su
+  // vuelta a la calculadora); la caja de site/precarga.js dice lo que llegó y lleva de vuelta con tus respuestas
+  if (correr && PRECARGA.has(sim.id)) {
+    const tP = crearTexto({}, new Set(), 'sitio.precarga', false);
+    correr.precarga = { tx: JSON.parse(JSON.stringify(T.sitio.precarga), (k, v) => (typeof v === 'string' ? tP.inline(v) : v)), calc: `${PRE}/calculadora/`, ...(sim.servir ? { modelo: sim.estado.modelo } : {}) };
+  }
   const payload = { id: sim.id, escena: sim.escena || sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas.map((p) => ({ ...p, real: tr(p, 'real'), real_en: undefined })), cables: eq.cables.map((c) => ({ ...c, real: tr(c, 'real'), real_en: undefined })) }, fichas, armado, real, correr, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
   return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
@@ -2185,7 +2199,7 @@ for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta 
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
-for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'precarga.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
 mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
@@ -2213,11 +2227,11 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
-hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
+hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'precarga.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) hash.update(leer('site', f));

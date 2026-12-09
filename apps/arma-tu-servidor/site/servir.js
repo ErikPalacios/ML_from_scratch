@@ -11,6 +11,8 @@
 // tope) y el lote de la noche (la financiera: transcribir y resumir antes de que abra la oficina).
 import { nuevoEstado, paso, calentar, preguntar, tumbar, memoria, BLOQUE, horasNoche } from './motor/servidor.mjs';
 import { azar } from './motor/azar.mjs';
+import { precargaServir, p95Servir } from './motor/precarga.mjs';
+import { pintarPrecarga } from './precarga.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,6 +35,24 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   if (D.lote && ![0, 1].includes(est.cota)) est.cota = I.cota;
   est.calor = !!est.calor && !!D.calor;
   if (!VELS.includes(est.vel)) est.vel = I.vel;
+  // ---------------------------------------------------------------- la precarga desde la calculadora (fase 6)
+  // ?gpu=…&gpus=…&demanda=…&ttft=…&vel=…: tu servidor va a la opción más cercana; tu hora pico, tu meta de TTFT y tu meta
+  // de velocidad no tienen botones: se toman tal cual, solo en esta visita. El p95 sale de la tanda con tu llegada (la
+  // misma del build, ≈ 25 ms por opción y reparto), cuando se pide; la tabla de abajo se llena sola, celda por celda.
+  const PC = D.precarga ? precargaServir(D, new URLSearchParams(location.search)) : null;
+  const demandaFicha = D.demanda_h;
+  let p95De = null;
+  if (PC && PC.aplica) {
+    Object.assign(est, PC.est); Object.assign(D, PC.dx);
+    guardar('servir', { ...est, caida: undefined, calor: undefined });
+    if (PC.dx.lam) {
+      const cache = {};
+      p95De = (id, r) => (cache[`${id}|${r}`] ||= p95Servir(D, id, r));
+      const perezoso = (id, k) => new Proxy({}, { get: (_, r) => (typeof r === 'string' && r in D.repartos ? p95De(id, r)[k] : undefined) });
+      D.p95 = Object.fromEntries(Object.keys(D.opciones).filter((id) => !D.opciones[id].descartada).map((id) => [id, perezoso(id, 'p95')]));
+      for (const [id, o] of Object.entries(D.opciones)) if (o.p95_calor) o.p95_calor = perezoso(id, 'calor');
+    }
+  }
   const metas = new Set(recordar('servir-metas', []).filter((k) => D.metas.includes(k)));
   let e = null, rng = null, escena = null, activo = false, raf = 0, antes = 0, ultimoPinte = 0, semilla = D.semilla;
   let medida = null, noArranca = false, ultimoAviso = {}, expediente = null;
@@ -292,6 +312,26 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   reiniciar();
   pintar(true);
   ponerVel(est.vel);
+  if (PC && PC.aplica) {
+    const X = D.precarga.tx;
+    pintarPrecarga(D.precarga, PC.items, 's', { extra: { modelo: D.precarga.modelo, entrada: num(D.prompt), salida: num(D.respuesta), demanda_d: pon(X.items.demanda, { n: num(demandaFicha) }) }, escenario: PC.dx.lam ? X.escenario_servir : X.escenario });
+    if (p95De) {
+      // las tablas de abajo con tus números: el p95 de cada opción (una celda a la vez, sin trabar la página) y la
+      // capacidad de cada opción contra tu hora pico
+      const n = $('[data-p95-tuya]'); if (n) { n.innerHTML = pon(X.tabla_tuya, { n: num(D.demanda_h) }); n.hidden = false; }
+      $$('[data-cap]').forEach((td) => { td.className = Number(td.dataset.cap) >= D.demanda_h ? 'cumple' : 'no-cumple'; });
+      const celdas = $$('[data-p95]');
+      const llenarCelda = (k) => {
+        const td = celdas[k]; if (!td) { window.__servirTabla = true; return; }
+        const [id, r] = td.dataset.p95.split('|'), [a, b] = p95De(id, r).p95;
+        td.querySelector('[data-p95-a]').textContent = `${num(a, 2)} s`;
+        if (b !== null) td.querySelector('[data-p95-b]').textContent = `${num(b, 2)} s`;
+        td.className = a <= D.ttft_meta ? 'cumple' : 'no-cumple';
+        setTimeout(() => llenarCelda(k + 1), 0);
+      };
+      setTimeout(() => llenarCelda(0), 200);
+    }
+  }
   const api = {
     activar: (on) => { activo = on; if (on && est.vel && !raf) { antes = performance.now(); raf = requestAnimationFrame(cuadro); } },
     conEscena: (t) => { escena = t; pintar(true); },
@@ -299,7 +339,7 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     // para las pruebas: correr el servidor s segundos simulados de golpe
     correr: (s) => { correrS(s); pintar(true); return window.__servirUltimo; },
     caer: () => bCaer.click(), expediente: () => bExp.click(), calor: () => bCalor.click(),
-    get est() { return { ...est }; }, get metas() { return [...metas]; }, get activo() { return activo; }, get bitacora() { return [...bitacora]; },
+    get est() { return { ...est }; }, get metas() { return [...metas]; }, get activo() { return activo; }, get bitacora() { return [...bitacora]; }, get precarga() { return PC; }, get demanda() { return D.demanda_h; },
   };
   window.__servir = api;          // para tools/check.mjs
   return api;

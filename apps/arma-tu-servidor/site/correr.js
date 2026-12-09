@@ -4,6 +4,8 @@
 // números, de los hechos con fuente de content/equipos/jetson.json (ya convertidos por el build en D). La página trae
 // todo escrito; esto solo lo prende. Sin la escena 3D funciona igual.
 import { correr, apilar, pesosGB } from './motor/jetson.mjs';
+import { precargaJetson } from './motor/precarga.mjs';
+import { pintarPrecarga } from './precarga.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -21,6 +23,9 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   if (!D.formatos[est.formato]) est.formato = I.formato;
   if (!D.almacenes[est.almacen]) est.almacen = I.almacen;
   if (!D.contextos.includes(est.contexto)) est.contexto = I.contexto;
+  // la precarga desde la calculadora (?jetson=…&modelo=…&contexto=…): el contexto se redondea al que cabe, y se dice
+  const PC = D.precarga ? precargaJetson(D, new URLSearchParams(location.search)) : null;
+  if (PC && PC.aplica) { Object.assign(est, PC.est); guardar('correr', est); }
   const metas = new Set(recordar('correr-metas', []).filter((k) => D.metas.includes(k)));
   let cargado = null;              // la clave del modelo que ya está en memoria (no se vuelve a cargar)
   let timers = [], activo = false;
@@ -205,11 +210,12 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   pantalla.estado.textContent = '';
   pintar();
   pintarApilar();
+  if (PC && PC.aplica) pintarPrecarga(D.precarga, PC.items, 'c');
   const api = {
     activar: (on) => { activo = on; if (!on) parar(); },
     preguntar, elegir, pintar,
     get est() { return { ...est }; }, get cargado() { return cargado; }, get metas() { return [...metas]; },
-    get activo() { return activo; },
+    get activo() { return activo; }, get precarga() { return PC; },
   };
   window.__correr = api;          // para tools/check.mjs
   return api;

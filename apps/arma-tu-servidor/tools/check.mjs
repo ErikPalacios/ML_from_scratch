@@ -41,7 +41,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|precarga|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -615,7 +615,7 @@ const VISION_PRECARGA_JS = `(async () => {
   for (let i = 0; i < 60 && !window.__vision; i++) await wait(100);
   const P = window.__vision;
   if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
-  const p = document.querySelector('[data-v-precarga]'), e = P.est;
+  const p = document.querySelector('[data-precarga]'), e = P.est;
   const ok = !p.hidden && /12.4/.test(p.textContent) && /\\b12\\b/.test(p.textContent) && e.camaras === 12 && e.fps === 5 && e.equipo === 't4' && e.gpus === 2 && e.red === 1000 && e.tracker === 'si' && !document.querySelector('[data-v-solo-gpus]').hidden && document.querySelector('[data-v-gpus="2"]').getAttribute('aria-pressed') === 'true';
   return JSON.stringify({ ok, texto: p.textContent, est: e });
 })()`;
@@ -1710,7 +1710,7 @@ for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812',
 if (quiero('despacho')) {
   const html = readFileSync(join(DIST, DESPACHO.slice(1), 'index.html'), 'utf8');
   const p95 = (html.split('tabla--servir')[1] || '').split('</table>')[0];
-  const ok = (p95.match(/<td class="(no-)?cumple">/g) || []).length === 15 && (html.match(/tabla--servir/g) || []).length === 2 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 24 && !/data-armar/.test(html) && /data-s-opcion="D"/.test(html);
+  const ok = (p95.match(/<td class="(no-)?cumple"( data-p95="[^"]+")?>/g) || []).length === 15 && (p95.match(/data-p95="/g) || []).length === 15 && (html.match(/tabla--servir/g) || []).length === 2 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && (html.match(/data-elegir="pieza:/g) || []).length === 24 && !/data-armar/.test(html) && /data-s-opcion="D"/.test(html);
   console.log(`${marca(ok)} ${DESPACHO.padEnd(28)} sin JS      la ilustración, la tabla del p95 (15 celdas), la de memoria y lugares, lo explicado desde cero, «Lo que es aproximado» y las 24 piezas del rack, sin «Ármalo»`);
 }
 for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
@@ -1739,6 +1739,55 @@ if (quiero('calc')) {
   }
   const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
   console.log(`${marca(/class="portada__calc" href="\/calculadora\/"/.test(portada))} /                            sin JS      la portada enlaza la calculadora`);
+}
+// ================================================================ la precarga (fase 6 de la calculadora)
+// De la calculadora a cada simulador con motor continuo: el botón lleva tus números; el simulador abre con ellos (o con
+// la opción más cercana, y lo dice), la caja trae la vuelta con tus respuestas y nada escrito en la URL se vuelve HTML.
+// Sin parámetros, la caja no sale. A 375 y a 1440, en español y en inglés.
+const PRECARGA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  const SIM = __SIM__;
+  const api = { jetson: '__correr', 'tu-compu': '__caja', 'memoria-unificada': '__caja', workstation: '__taller', 'servidor-despacho': '__servir' }[SIM.id];
+  for (let i = 0; i < 80 && !window[api]; i++) await wait(100);
+  const P = window[api];
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const caja = document.querySelector('[data-precarga]');
+  if (!SIM.espera) { if (!caja.hidden || (P.precarga && P.precarga.aplica)) errs.push('sin parámetros salió la caja'); return JSON.stringify({ ok: errs.length === 0, errs }); }
+  if (caja.hidden) errs.push('la caja no salió');
+  const t = caja.textContent, e = P.est;
+  for (const [k, v] of Object.entries(SIM.espera)) if (e[k] !== v) errs.push(k + ': ' + e[k] + ' ≠ ' + v);
+  for (const x of SIM.dice) if (!t.includes(x)) errs.push('no dice «' + x + '»');
+  if (caja.querySelector('img, script, i[data-x]')) errs.push('la URL se volvió HTML');
+  const a = caja.querySelector('[data-precarga-volver]');
+  if (!a || a.getAttribute('href') !== SIM.volver) errs.push('la vuelta: ' + (a && a.getAttribute('href')));
+  if (document.documentElement.scrollWidth > innerWidth + 1) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  if (SIM.id === 'servidor-despacho') { for (let i = 0; i < 100 && !window.__servirTabla; i++) await wait(100); if (!window.__servirTabla) errs.push('la tabla del p95 no se llenó'); if (P.demanda !== SIM.demanda) errs.push('la hora pico: ' + P.demanda); }
+  return JSON.stringify({ ok: errs.length === 0, errs, texto: t.slice(0, 160) });
+})()`;
+const VIAJES = [
+  { id: 'jetson', q: 'jetson=nx&modelo=l8b&formato=int4&escritorio=no&contexto=1000&calc=lugar%3Dborde%26personas%3D3', espera: { jetson: 'nx', modelo: 'l8b', contexto: 1024, escritorio: false }, dice: ['1,000', '1,024'], volver: '/calculadora/?lugar=borde&personas=3' },
+  { id: 'tu-compu', q: 'equipo=rtx-4090&modelo=l8b&formato=q4km&contexto=1500&prompt=1000&so=linux&ttft=2&calc=tu_compu%3Drtx-4090', espera: { equipo: 'rtx-4090', contexto: 4096, prompt: 512, so: 'linux' }, dice: ['1,000', '512'], volver: '/calculadora/?tu_compu=rtx-4090' },
+  { id: 'memoria-unificada', q: 'equipo=m5ultra&modelo=q32b&formato=q4km&contexto=1500&prompt=6000&calc=modelo%3Dqwen32', espera: { equipo: 'm5ultra', modelo: 'q32b', contexto: 8192, prompt: 6000 }, dice: ['8,192'], volver: '/calculadora/?modelo=qwen32' },
+  { id: 'workstation', q: 'tarjeta=maxq&gpus=2&modo=replicas&modelo=qwen32&de_modelo=%3Ci%20data-x%3ELlama%3C%2Fi%3E&conversaciones=3.8&prompt=4000&calc=personas%3D137', espera: { tarjeta: 'maxq', gpus: 2, modo: 'replicas', modelo: 'qwen32', conversaciones: 1 }, dice: ['3.8', '4,000', 'Llama'], volver: '/calculadora/?personas=137' },
+  { id: 'servidor-despacho', q: 'gpu=l40s&gpus=4&n=2&de=4%20%C3%97%20L40S&demanda=1125&personas=300&ttft=2&vel=20&entrada=6000&salida=500&calc=personas%3D300', espera: { opcion: 'B', carga: 'pico' }, dice: ['1,125', '300'], volver: '/calculadora/?personas=300', demanda: 1125 },
+];
+for (const V of VIAJES) for (const [pre, label, args] of [['', '375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['/en', 'en 1440', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('precarga')) continue;
+  const url = `${pre}/simuladores/${V.id}/`;
+  const sim = { ...V, volver: pre + V.volver };
+  const v = await run(['--url', `${BASE}${url}?${V.q}`, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `precarga-${V.id}-${label.replace(' ', '-')}.png`)] : [])], PRECARGA_JS.replace('__SIM__', JSON.stringify(sim)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} precarga ${label.padEnd(7)} ${JSON.stringify(v)}`);
+}
+for (const V of VIAJES) {
+  if (!quiero('precarga')) continue;
+  const v = await run(['--url', `${BASE}/simuladores/${V.id}/`, '--wait', '1200', '--width', '1024', '--height', '900', '--light'], PRECARGA_JS.replace('__SIM__', JSON.stringify({ id: V.id, espera: null })));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${`/simuladores/${V.id}/`.padEnd(28)} sin params  ${JSON.stringify(v)}`);
+}
+if (quiero('precarga')) {
+  // la calculadora: el botón de cada escalón lleva los números (la vista que usa el navegador, sin JS en el HTML)
+  const vista = readFileSync(join(DIST, 'calculadora-vista.js'), 'utf8');
+  console.log(`${marca(/export function urlPrecarga/.test(vista) && /simuladores\/\$\{id\}\/\?/.test(vista))} ${CALC.padEnd(28)} precarga    la vista de la calculadora lleva tus números a los 4 simuladores`);
 }
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)

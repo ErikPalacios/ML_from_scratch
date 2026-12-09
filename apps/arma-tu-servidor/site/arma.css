@@ -824,8 +824,12 @@ details.tarjeta:not([open]) { gap: 0; }
 @media (prefers-reduced-motion: reduce) { .caminos__tb i { transition: none; } }
 
 /* ================================================================ «Visión en tiempo real»: la fila de cuadros */
-.vision__precarga { margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--offline-soft); color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: inset 3px 0 0 var(--yt); }
-.vision__precarga[hidden] { display: none; }
+/* la precarga desde la calculadora (fase 6 de la calculadora): lo que llegó, lo que se redondeó y la vuelta */
+.precarga { margin: 0 0 4px; padding: 8px 10px; border-radius: 12px; background: var(--offline-soft); color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: inset 3px 0 0 var(--yt); display: grid; gap: 6px; }
+.precarga[hidden] { display: none; }
+.precarga p { margin: 0; }
+.precarga__e { color: var(--ink-2); }
+.precarga__v .btn { white-space: normal; text-align: left; }
 .vision__mas { border-radius: 12px; background: var(--surface-2); padding: 0 10px; }
 .vision__mas > summary { cursor: pointer; padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .vision__mas[open] { padding-bottom: 10px; }

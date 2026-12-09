@@ -6,6 +6,7 @@
 // La precarga: /simuladores/vision/?camaras=…&fps=… (y resolucion, codec, fps_cam, modelo, red, dias, tracker, equipo,
 // gpus) viene de la calculadora; lo continuo se redondea a las opciones del simulador y la página lo dice.
 import { flujo, OPCIONES, cercano } from './motor/camaras.mjs';
+import { urlVolver } from './precarga.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -174,7 +175,12 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
     const n = $('[data-v-metas-n]'); if (n) n.textContent = D.contador.replace('{n}', String(metas.size)).replace('{total}', String(D.metas.length));
   }
 
-  if (precarga.length) { const p = $('[data-v-precarga]'); p.innerHTML = negritas(llenar(TX.frase.precarga, { lista: precarga.join(', ') })); p.hidden = false; }
+  // la caja de la precarga, con la vuelta a la calculadora con tus respuestas (site/precarga.js, fase 6)
+  if (precarga.length) {
+    const p = $('[data-precarga]'), volver = D.precarga ? urlVolver(D.precarga, new URLSearchParams(location.search)) : null;
+    p.innerHTML = `<p class="precarga__t">${negritas(llenar(TX.frase.precarga, { lista: precarga.join(', ') }))}</p>${volver ? `<p class="precarga__v"><a class="btn btn--chico" href="${volver.replace(/"/g, '&quot;')}" data-precarga-volver>← ${D.precarga.tx.volver}</a></p>` : ''}`;
+    p.hidden = false;
+  }
   pintarMetas();
   pintar();
   const api = {

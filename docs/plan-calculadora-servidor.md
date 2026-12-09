@@ -544,3 +544,72 @@ Hecho el 2026-12-08: las tres tareas que decían «próximamente» ya calculan e
 - Whisper en la Jetson y en la Mac (hay mediciones sueltas, ninguna comparable).
 - Afinar en la Mac (MLX) y en la Jetson.
 - Una cola para el lote de audio cuando la noche no alcanza (partir entre servidores).
+
+## Fase 6: lo que quedó
+
+Hecho el 2026-12-08: **la precarga de tus números** en los cuatro simuladores con motor continuo, en español y en inglés. En `/calculadora/` (y `/en/calculadora/`), el botón al simulador del escalón que salió lleva tus números en la URL; el simulador abre con ellos, redondea a su opción más cercana lo que no tiene y lo dice en una caja «Vienes de la calculadora», con un botón «Volver a la calculadora con tus respuestas» (tu enlace permanente, en `calc=`).
+
+**Qué hay**
+
+- **Confirmado en el código** qué toma cada simulador:
+  - **«Córrele un modelo» de la Jetson** (`site/correr.js`, `motor/jetson.mjs`): la Jetson, el modelo, el formato, el escritorio y el contexto (con botones: 1,024 a 32,768).
+  - **«Tu compu» y «La memoria unificada»** (`site/caja.js`, `motor/caja.mjs`): el equipo, el modelo, el formato, Linux o Windows, el contexto y el prompt (con botones: 512 o 6,000). Las capas van todas a la GPU y la fuente es la que pide la tarjeta, como hace la calculadora.
+  - **El taller de «La workstation»** (`site/taller.js`, `motor/workstation.mjs`): la tarjeta, cuántas, réplicas o tensor parallel, el modelo (solo Qwen3 32B y Llama 3.3 70B), las conversaciones a la vez (1 u 8) y el circuito. El prompt es un número sin botones (`D.prompt`) y el motor lo toma tal cual.
+  - **«Sírvelo» del despacho** (`site/servir.js`, `motor/servidor.mjs`): las 5 opciones de la ficha (1, 3 o 4 L40S; 1 o 2 RTX PRO 6000 Server, en réplicas). La llegada (λ) es continua en el motor; el p95 sale de la tanda (`motor/tanda.mjs`), que el build corría solo con la llegada del despacho.
+- **`motor/precarga.mjs`** (sin DOM): `precargaJetson`, `precargaCaja`, `precargaTaller` y `precargaServir` devuelven `{ est, dx, items }`:
+  - `est`, lo que cambia del estado, como si se eligiera con los botones (se guarda, igual que una elección);
+  - `dx`, los números fijos sin botón: el prompt del taller, la hora pico y las metas del despacho, el umbral de TTFT de la caja. Valen solo en esa visita;
+  - `items`, lo que la caja dice. Los que terminan en `_r` se redondearon: «de → a».
+  - Más `cercano` (en empate, la opción más grande), `cabeEn` (el contexto más chico donde cabe la conversación), `opcionServir` y `p95Servir`. `p95Servir` es la misma tanda y la misma semilla del build, con la llegada que haya.
+- **`site/precarga.js`**: la caja. Toma el nombre de cada opción del botón del panel, escapa todo lo que llega en la URL y arma la vuelta (solo la consulta de `calc`, sobre `/calculadora/` del idioma de la página). El build deja el lugar (`[data-precarga]`) arriba de cada panel y pone los textos (`sitio.precarga`) y la página de la calculadora en `D.precarga`, solo en estos simuladores y en «Visión en tiempo real», que ahora usa la misma caja y también lleva la vuelta.
+- **En la calculadora** (`urlPrecarga` en `site/calculadora-vista.js`):
+  - Solo las tareas de texto (chat, RAG, documentos, agentes y código). VLM, audio y LoRA corren otra cosa.
+  - Solo va al simulador del escalón que salió. «La torre», el caso más parecido, «El cuarto» y «Enchúfalo» reciben el enlace de siempre.
+  - Lleva los nombres de opción de cada simulador:
+    - el modelo de la Jetson y de la caja sale de `T.modelos[…].jetson` y `.caja`;
+    - en el taller, el modelo más cercano por parámetros (`sizing.P`), con `de_modelo` si el tuyo era otro;
+    - en el despacho, la GPU, cuántas, el tensor parallel (`n`) y su nombre (`de`), la hora pico (`demanda`, de `mejor.lam`), las personas y las metas.
+- **Los textos fijos del simulador**, caso por caso:
+  - **«Sírvelo»:** la tabla del p95 se **recalcula** en el navegador con tu hora pico. Se llena una celda a la vez, ≈ 25 ms cada una, para no trabar la página, con la nota «ya está calculada con tu hora pico».
+    - La tabla de la memoria colorea la capacidad de cada opción contra tu demanda.
+    - Las lecturas, la frase y la bitácora ya leían `D.lam`, `D.demanda_h`, `D.ttft_meta` y `D.vel_meta` en vivo.
+    - Lo demás que está escrito (las 750 preguntas por hora, «533 contra 750») queda **marcado** como «el escenario del despacho, con su propia hora pico (750 preguntas por hora)».
+    - El modelo y el largo de la pregunta no cambian: el motor corre Qwen3 32B con 6,000 + 500. Si los tuyos son otros, la caja lo dice.
+  - **La Jetson, la caja y el taller:** sus lecturas ya salían del motor en vivo. Los textos de abajo (las tablas «qué corre en cada…», los ejemplos con el prompt de 6,000) quedan **marcados** con una línea en la caja: «lo que está escrito más abajo cuenta el escenario de siempre de este simulador».
+- **El inglés**: `sitio.precarga` en `es.json` y `en.json`, con las mismas llaves y los mismos marcadores.
+- **Pruebas**:
+  - `prueba.mjs` pasó de 391 a 403 bien (12 nuevas). Revisan:
+    - el redondeo;
+    - que sin parámetros no cambia nada;
+    - el viaje completo calculadora → URL → simulador en los cinco (con la Mac aparte): el mismo equipo, el contexto de la calculadora y lo redondeado dicho;
+    - los casos raros del despacho: 2 L40S → A, en empate la más grande; 4 L40S en TP2 → B en réplicas, dicho; una L4 → la L40S; 513.75 → 514 preguntas por hora;
+    - que `p95Servir` da exactamente la tabla del build con la llegada del despacho y, con la de la calculadora, 1.77 s viendo la fila en 2 SE, lo mismo que la calculadora;
+    - que LoRA, audio y los simuladores que no son del escalón no reciben precarga.
+  - `npm run check` completo pasa (la Jetson también, en la corrida completa). La única falla fue la del despacho sin JS: su regla no esperaba el `data-p95` nuevo en las celdas. Se ajustó y ahora cuenta las 15 celdas con su marca.
+  - `check.mjs --solo precarga`, en vivo:
+    - los cinco a 375 en español y a 1440 oscuro en inglés: el estado, lo que dice la caja, la vuelta exacta, que nada de la URL se vuelve HTML, sin salirse de ancho y, en el despacho, que la tabla se llena y la hora pico es la tuya;
+    - sin parámetros, la caja no sale en ninguno.
+
+**Decisiones** (tomadas sin preguntar)
+
+1. **Redondear solo donde hay botones.** El contexto, el prompt de la caja, las conversaciones del taller y la opción del despacho van a la opción más cercana. Lo que el simulador no tiene como opción es un número que el motor toma tal cual, sin redondeo: el prompt del taller y la hora pico y las metas del despacho. La «137 personas → 150» del plan no aplica: el despacho no tiene botones de personas, y tu hora pico entra exacta (redondeada a preguntas enteras).
+2. **El contexto va al más chico donde cabe tu conversación** (prompt + respuesta), no al más cercano: uno más chico rechazaría el prompt. Es la misma regla de la calculadora, así que el simulador abre con el contexto que ella usó.
+3. **Lo continuo de la URL no se guarda**; lo que tiene botón, sí (como al elegirlo). Al volver sin parámetros, el despacho vuelve a sus 750 preguntas por hora.
+4. **El despacho no cambia de modelo ni de largo de pregunta.** Sus 5 opciones, su memoria y sus lugares rápidos salen del sizing de Qwen3 32B con 6,000 + 500 tokens. Recalcularlos en el navegador pediría la herramienta de sizing completa. La hora pico sí entra, porque la tanda y el motor la toman tal cual. Lo distinto se dice en la caja.
+5. **El tensor parallel de la calculadora va en réplicas** en el despacho (sus opciones son réplicas). La workstation sí lo toma: tiene TP.
+6. **El modelo del taller**, si el tuyo no está: el más cercano por parámetros (8B, 9B, 27B y el MoE → Qwen3 32B; 405B → Llama 3.3 70B). Lo elige la calculadora, que tiene los parámetros, y el simulador lo dice con tu nombre.
+7. **Sin escritorio en la Jetson y Linux en tu compu**, como las cuentas de la calculadora. La caja lo dice.
+
+**Revisado a mano** (en el navegador del panel, servido desde `dist/`, en español y en inglés, a 375 y en escritorio)
+
+- **La Jetson** (`?lugar=borde&modelo=llama8&personas=3&entrada=800&salida=200`): sale la Orin NX. El simulador abre con la NX, Llama 3.1 8B en INT4 y sin escritorio. Dice «tu conversación de 1,000 tokens va en el contexto de 1,024» y escribe a 23 tokens/s (la calculadora: 22.8).
+- **Tu compu** (`?tu_compu=rtx-4090&modelo=llama8&personas=2&entrada=1000`): la RTX 4090 con Linux escribe a 131 tokens/s (la calculadora: 130.6). Dice «1,500 tokens van en el contexto de 4,096» y «tu prompt de 1,000 tokens se redondeó a 512».
+- **La memoria unificada** (`?modelo=qwen32&personas=2&entrada=1000`): la M5 Ultra a 31 tokens/s (la calculadora: 30.9), en el contexto de 8,192.
+- **La workstation** (`?personas=137`): 2 Max-Q en réplicas con Qwen3 32B a 60 tokens/s (la calculadora: 59.8). Dice «3.8 conversaciones a la vez se redondearon a 1». En inglés (`?personas=300&modelo=llama8`): «your model, Llama 3.1 8B, is not in this simulator: it runs Qwen3 32B, the closest one».
+- **El despacho** (`?personas=300`): la calculadora saca 4 L40S en TP2. El simulador abre en B (4 L40S en réplicas, dicho) con 1,125 preguntas por hora: p95 4.37 s al azar, aguanta 1,067 por hora contra 1,125, y la tabla del p95 queda recalculada. Con texto malicioso en `de`, `de_modelo` y `calc`, la caja lo muestra como texto y la vuelta queda codificada.
+
+**Lo que queda**
+
+- **El prefill de la workstation no cuadra con la calculadora**: 1.78 s en el taller contra 1.95 s en la calculadora (2 Max-Q, 6,000 tokens). El taller usa `paralelo.mjs` con la F estimada de la Max-Q (442 TFLOPS); la calculadora, la herramienta de sizing. La velocidad sí cuadra. Es de la fase 8 (revisión de hechos).
+- **El despacho con tu modelo y tu largo de pregunta**: pediría hornear el sizing de cada modelo por opción o correr la herramienta en el navegador.
+- **La caja de la precarga es larga a 375 px** en el despacho (seis renglones). Se lee bien, pero empuja el panel hacia abajo.
