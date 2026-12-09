@@ -3,7 +3,11 @@
 // site/guia.js (con las respuestas de la URL). Ningún número sale de aquí: todos vienen de x, de g o de T.
 //
 //   vistaGuia(x, g, T, tx, { pre, build, enlace, volver, hoy, tuyas }) → { html, titulo }
-import { esc, llenar, num, nombreConfig, nombreGpu, fuenteHtml, prefijo } from './calculadora-vista.js';
+import * as CV from './calculadora-vista.js';
+// (como espacio de nombres: quien volvió con el service worker de antes trae una calculadora-vista.js vieja en caché, sin
+// prefijo(); así la guía igual se pinta y solo los enlaces de las fuentes pierden el /en/ hasta que el service worker se
+// actualiza, en vez de que el módulo entero no cargue)
+const { esc, llenar, num, nombreConfig, nombreGpu, fuenteHtml } = CV;
 
 const usd = (x) => (x === null || x === undefined ? '—' : `US$${num(x, x < 10 ? 2 : 0)}`);
 // un número de una prueba: entero sin decimales; si no, los de num()
@@ -31,7 +35,7 @@ const DE_RESPUESTA = {
 const DE_PLAN = ['ttft_p95', 'ttft_p95_jornada', 'ttft_p95_dias', 'api_ttft', 'api_ttft_jornada', 'tok_s_n'];
 
 export function vistaGuia(x, g, T, tx, { pre = '', build = '', enlace = '', volver = '', hoy = '', tuyas = [] } = {}) {
-  prefijo(pre);
+  if (typeof CV.prefijo === 'function') CV.prefijo(pre);
   const G = tx.guia, k = x.carga || {}, m = x.mejor, e = x.elegido;
   const api = x.principal === 'api', renta = x.principal === 'renta';
   const out = [];
