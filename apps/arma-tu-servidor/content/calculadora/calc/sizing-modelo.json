@@ -1,0 +1,418 @@
+{
+  "titulo": "La herramienta de sizing, extendida para los modelos gigantes",
+  "intro": "La herramienta de sizing de IA Privada (content/datos/calculadoras/sizing.json) con tres cambios y nada más: (1) el KV de una conversación llega sumado por grupos de capas, porque cada tipo de atención guarda otra cosa; (2) lo que se lee de los pesos en cada paso llega de la cuenta del MoE con b conversaciones, más un costo fijo por paso; (3) una copia puede ocupar más de 8 GPUs (de 8 en 8: servidores enteros), con lo que cruza el cable entre ellas y, con pipeline parallel, la lectura al ritmo de un solo servidor. Donde las dos aplican (atención completa, hasta 8 GPUs, sin costo fijo), da exactamente lo mismo que la de IA Privada: tools/prueba.mjs lo amarra (docs/plan-corre-tu-modelo.md, secciones 5 y 9).",
+  "base": {
+    "calc": "sizing",
+    "archivo": "content/datos/calculadoras/sizing.json"
+  },
+  "entradas": [
+    {
+      "id": "U",
+      "label": "**Personas** que usan el sistema, \\(U\\)",
+      "min": 1,
+      "max": 1000000,
+      "paso": 1,
+      "valor": 200,
+      "tipo": "numero"
+    },
+    {
+      "id": "r",
+      "label": "Preguntas por persona al día, \\(r\\)",
+      "min": 0.1,
+      "max": 1000,
+      "paso": 0.1,
+      "valor": 15,
+      "tipo": "numero"
+    },
+    {
+      "id": "Np",
+      "label": "Tokens de cada prompt, \\(N_p\\) (pregunta + contexto)",
+      "min": 1,
+      "max": 200000,
+      "paso": 1,
+      "valor": 6000,
+      "tipo": "numero"
+    },
+    {
+      "id": "No",
+      "label": "Tokens de cada respuesta, \\(N_o\\)",
+      "min": 1,
+      "max": 32768,
+      "paso": 1,
+      "valor": 500,
+      "tipo": "numero"
+    },
+    {
+      "id": "h",
+      "label": "Horas del día en que llega el tráfico, \\(H\\)",
+      "min": 1,
+      "max": 24,
+      "paso": 1,
+      "valor": 10,
+      "unidad": "h"
+    },
+    {
+      "id": "pk",
+      "label": "Factor de pico, \\(k_{pico}\\) (la hora más cargada ÷ el promedio)",
+      "min": 1,
+      "max": 10,
+      "paso": 0.5,
+      "valor": 2.5
+    },
+    {
+      "id": "v",
+      "label": "**Velocidad objetivo** de cada conversación, \\(v\\)",
+      "min": 1,
+      "max": 200,
+      "paso": 1,
+      "valor": 20,
+      "unidad": "tokens/s"
+    },
+    {
+      "id": "P",
+      "label": "Parámetros del modelo, \\(P\\), en miles de millones",
+      "min": 0.1,
+      "max": 1000,
+      "paso": 0.001,
+      "valor": 32.762,
+      "tipo": "numero"
+    },
+    {
+      "id": "A",
+      "label": "Parámetros que usa cada token, \\(A\\)",
+      "min": 0.1,
+      "max": 1000,
+      "paso": 0.001,
+      "valor": 32.762,
+      "tipo": "numero"
+    },
+    {
+      "id": "Et",
+      "label": "Tablas de tokens, \\(E\\), en miles de millones",
+      "min": 0,
+      "max": 50,
+      "paso": 0.001,
+      "valor": 1.556,
+      "tipo": "numero"
+    },
+    {
+      "id": "bits",
+      "label": "Formato de los pesos",
+      "tipo": "opcion",
+      "valor": 4.15625,
+      "opciones": [
+        {
+          "valor": 16,
+          "label": "BF16 o FP16 · 16 bits"
+        },
+        {
+          "valor": 8,
+          "label": "FP8 o INT8 · 8 bits"
+        },
+        {
+          "valor": 4.15625,
+          "label": "INT4 de AWQ, grupos de 128 · ≈ 4.16 bits"
+        }
+      ]
+    },
+    {
+      "id": "M",
+      "label": "VRAM de cada GPU, \\(M_{GPU}\\)",
+      "unidad": "GB",
+      "min": 0,
+      "max": 2000,
+      "paso": 1,
+      "valor": 48,
+      "tipo": "numero"
+    },
+    {
+      "id": "B",
+      "label": "Ancho de banda de cada GPU, \\(W\\)",
+      "unidad": "GB/s",
+      "min": 1,
+      "max": 20000,
+      "paso": 1,
+      "valor": 864,
+      "tipo": "numero"
+    },
+    {
+      "id": "F16",
+      "label": "Pico FP16/BF16 denso de cada GPU",
+      "unidad": "TFLOPS",
+      "min": 0,
+      "max": 20000,
+      "paso": 0.1,
+      "valor": 362.05,
+      "tipo": "numero"
+    },
+    {
+      "id": "F8",
+      "label": "Pico FP8 denso de cada GPU",
+      "unidad": "TFLOPS",
+      "min": 0,
+      "max": 40000,
+      "paso": 0.1,
+      "valor": 733,
+      "tipo": "numero"
+    },
+    {
+      "id": "n0",
+      "label": "GPUs por copia, como mínimo, \\(n_0\\) (sube sola si el modelo no cabe)",
+      "min": 1,
+      "max": 8,
+      "paso": 1,
+      "valor": 1
+    },
+    {
+      "id": "prog",
+      "label": "Programa que sirve el modelo, \\(M_{prog}\\), por copia",
+      "min": 0,
+      "max": 20,
+      "paso": 0.5,
+      "valor": 2,
+      "unidad": "GB"
+    },
+    {
+      "id": "f",
+      "label": "Margen que el servidor deja libre, \\(f\\)",
+      "min": 0,
+      "max": 0.5,
+      "paso": 0.01,
+      "valor": 0.1
+    },
+    {
+      "id": "em",
+      "label": "Eficiencia de la memoria, \\(η_m\\)",
+      "min": 0.05,
+      "max": 1,
+      "paso": 0.05,
+      "valor": 0.7
+    },
+    {
+      "id": "ec",
+      "label": "Eficiencia del cálculo, \\(η_c\\)",
+      "min": 0.05,
+      "max": 1,
+      "paso": 0.05,
+      "valor": 0.5
+    },
+    {
+      "id": "W",
+      "label": "Pesos del modelo, \\(W\\), en GB (el checkpoint publicado, o \\((P − E) × bits ÷ 8 + E × 2\\))",
+      "valor": 19.31,
+      "tipo": "numero"
+    },
+    {
+      "id": "Wd",
+      "label": "Lo que se lee de los pesos en cada paso, \\(W_{leído}\\), en GB (la spec «Lo que lee un MoE»; en un denso, \\(W\\))",
+      "valor": 19.31,
+      "tipo": "numero"
+    },
+    {
+      "id": "kvc",
+      "label": "KV de una conversación llena, \\(KV(N_p + N_o)\\), en bytes (la spec «El KV cache de un grupo de capas», sumada)",
+      "valor": 1703936000,
+      "tipo": "numero"
+    },
+    {
+      "id": "kvm",
+      "label": "KV de una conversación a la mitad de la respuesta, \\(KV(N_p + N_o ÷ 2)\\), en bytes",
+      "valor": 1638400000,
+      "tipo": "numero"
+    },
+    {
+      "id": "kvp",
+      "label": "KV del prompt, \\(KV(N_p)\\), en bytes",
+      "valor": 1572864000,
+      "tipo": "numero"
+    },
+    {
+      "id": "Fat",
+      "label": "La atención del prefill, en FLOP (por grupos de capas)",
+      "valor": 3221225472000.0,
+      "tipo": "numero"
+    },
+    {
+      "id": "Fat1",
+      "label": "La atención de un token de decode, en FLOP (por grupos de capas)",
+      "valor": 16384000000.0,
+      "tipo": "numero"
+    },
+    {
+      "id": "nmax",
+      "label": "GPUs que tiene el equipo para una copia, \\(n_{max}\\)",
+      "valor": 8,
+      "tipo": "numero"
+    },
+    {
+      "id": "s",
+      "label": "Servidores en fila (pipeline parallel), \\(s\\) (1: sin pipeline)",
+      "valor": 1,
+      "tipo": "numero"
+    },
+    {
+      "id": "tf",
+      "label": "Costo fijo de cada paso, \\(t_{fijo}\\), en s (la spec «Los costos fijos de cada capa MoE»; 0 en un denso)",
+      "valor": 0,
+      "tipo": "numero"
+    },
+    {
+      "id": "tc0",
+      "label": "Lo fijo de lo que cruza el cable en cada paso, en s",
+      "valor": 0,
+      "tipo": "numero"
+    },
+    {
+      "id": "tcb",
+      "label": "Lo que cruza el cable por cada conversación en cada paso, en s",
+      "valor": 0,
+      "tipo": "numero"
+    },
+    {
+      "id": "tcp",
+      "label": "Lo que cruza el cable en el prefill, en s",
+      "valor": 0,
+      "tipo": "numero"
+    },
+    {
+      "id": "pre8",
+      "label": "Prefill en FP8 aunque los pesos no sean de 8 bits (1: sí; para las GPUs sin pico FP16 publicado)",
+      "valor": 0,
+      "tipo": "numero"
+    }
+  ],
+  "calculos": [
+    {
+      "id": "Nmax",
+      "formula": "Np + No"
+    },
+    {
+      "id": "Nm",
+      "formula": "Np + No / 2"
+    },
+    {
+      "id": "lam",
+      "formula": "U * r / (h * 3600) * pk"
+    },
+    {
+      "id": "nmin",
+      "formula": "M > 0 ? ceil((W * 1e9 + prog * 1e9 + kvc) / ((1 - f) * M * 1e9)) : 1 / 0"
+    },
+    {
+      "id": "nr",
+      "formula": "max(n0, nmin)"
+    },
+    {
+      "id": "n",
+      "formula": "nr <= 1 ? 1 : nr <= 2 ? 2 : nr <= 4 ? 4 : nr <= 8 ? 8 : ceil(nr / 8) * 8"
+    },
+    {
+      "id": "cabe",
+      "formula": "n <= nmax ? 1 : 0"
+    },
+    {
+      "id": "util",
+      "formula": "(1 - f) * n * M * 1e9"
+    },
+    {
+      "id": "bmem",
+      "formula": "cabe ? max(0, floor((util - W * 1e9 - prog * 1e9) / kvc)) : 0"
+    },
+    {
+      "id": "nl",
+      "formula": "n / s"
+    },
+    {
+      "id": "pico",
+      "formula": "((bits == 8 || pre8 == 1) && F8 > 0 ? F8 : F16) * 1e12 * nl"
+    },
+    {
+      "id": "a0",
+      "formula": "Wd * 1e9 / (nl * B * 1e9 * em) + tf + tc0"
+    },
+    {
+      "id": "a1",
+      "formula": "kvm / (nl * B * 1e9 * em) + tcb"
+    },
+    {
+      "id": "c1",
+      "formula": "pico > 0 ? (2 * A * 1e9 + Fat1) / (pico * ec) : 0"
+    },
+    {
+      "id": "Fpre",
+      "formula": "2 * A * 1e9 * Np + Fat"
+    },
+    {
+      "id": "tpm",
+      "formula": "(Wd * 1e9 + kvp) / (nl * B * 1e9 * em)"
+    },
+    {
+      "id": "tpre",
+      "formula": "(pico > 0 ? max(Fpre / (pico * ec), tpm) : 1 / 0) + tcp"
+    },
+    {
+      "id": "carga",
+      "formula": "tpre * v / No"
+    },
+    {
+      "id": "c",
+      "formula": "lam * (tpre + No / v)"
+    },
+    {
+      "id": "blm",
+      "formula": "(1 - a0 * v) / (a1 * v + carga)"
+    },
+    {
+      "id": "blc",
+      "formula": "c1 > 0 ? 1 / (c1 * v + carga) : 1 / 0"
+    },
+    {
+      "id": "blat",
+      "formula": "max(0, floor(min(blm, blc)))"
+    },
+    {
+      "id": "b",
+      "formula": "min(bmem, blat)"
+    },
+    {
+      "id": "k",
+      "formula": "b >= 1 ? max(1, ceil(c / b)) : 1 / 0"
+    },
+    {
+      "id": "G",
+      "formula": "k * n"
+    },
+    {
+      "id": "v1",
+      "formula": "1 / (a0 + a1)"
+    }
+  ],
+  "salidas": [
+    {
+      "label": "GPUs por copia",
+      "formula": "n",
+      "formato": "int"
+    },
+    {
+      "label": "Conversaciones que caben en la memoria de una copia",
+      "formula": "bmem",
+      "formato": "int"
+    },
+    {
+      "label": "Conversaciones por copia a la velocidad objetivo",
+      "formula": "blat",
+      "formato": "int"
+    },
+    {
+      "label": "Tokens por segundo de una conversación sola",
+      "formula": "v1",
+      "formato": "num"
+    },
+    {
+      "label": "Prefill del prompt, en ms",
+      "formula": "tpre * 1000",
+      "formato": "num"
+    }
+  ],
+  "nota": "Lo que no se dice aquí es lo de la herramienta de sizing: η_m = 0.7 y η_c = 0.5 son los supuestos de la lección, pensados para modelos de hasta 70B en pocas GPUs; para un MoE gigante no los sostiene ninguna medición pública, y por eso la velocidad sale como banda."
+}

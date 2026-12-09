@@ -749,7 +749,14 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
     revisado: [C.revisado, casos.revisado, T5.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
     // «Corre tu modelo» (docs/plan-corre-tu-modelo.md, fase 1): el catálogo de modelos y los equipos arriba del DGX B200
-    tu_modelo: datosTuModelo(json('content', 'calculadora', 'modelos.json'), json('content', 'calculadora', 'gigantes.json'), { gpus: datos.gpus }),
+    tu_modelo: (() => {
+      const MJ = json('content', 'calculadora', 'modelos.json');
+      const tm = datosTuModelo(MJ, json('content', 'calculadora', 'gigantes.json'), { gpus: datos.gpus });
+      // fase 2: las preguntas del camino «modelo» (con su típico y su fuente, como las de las tareas) y las specs nuevas
+      tm.preguntas = (MJ.preguntas || []).map((q) => pregunta(q, 'tu_modelo.preguntas'));
+      tm.calc = Object.fromEntries(['kv-capas', 'moe-leido', 'tiempo-fijo', 'pp', 'ep', 'sizing-modelo'].map((id) => [id, json('content', 'calculadora', 'calc', `${id}.json`)]));
+      return tm;
+    })(),
   };
 }
 
@@ -817,7 +824,10 @@ function datosGigantes(G, { HG, de, fuente, num, gpus }) {
   const recetas = G.recetas.map((r) => ({ ...r, ...fuente(de(HG, r.hecho, `recetas.${r.modelo}`)) }));
   const mediciones = G.mediciones.map((x) => ({ ...x, valor: num(HG, x.hecho, `mediciones.${x.id}`), ...fuente(de(HG, x.hecho, `mediciones.${x.id}`)) }));
   const renta = G.renta.map((x) => { const h = de(HG, x.hecho, `renta.${x.id}`); const v = String(h.valor).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g).map(Number); return { ...x, min: Math.min(...v), max: Math.max(...v), ...fuente(h) }; });
-  return { equipos, cables, motores, recetas, mediciones, renta, sin_dato: G.sin_dato || [] };
+  // fase 2: la medición que ajusta el costo fijo del MoE, y el estado de las capas lineales que sí tiene fuente
+  if (G.ajuste && !mediciones.some((m) => m.id === G.ajuste.t_fijo.medicion && m.cruce)) throw new Error(`gigantes.json → ajuste: la medición «${G.ajuste.t_fijo.medicion}» no existe o no tiene «cruce»`);
+  const estados = Object.fromEntries(Object.entries(G.estados || {}).filter(([k]) => k !== 'nota').map(([m, tipos]) => [m, Object.fromEntries(Object.entries(tipos).map(([t, x]) => [t, { bytes: num(HG, x.hecho, `estados.${m}.${t}`), hecho: x.hecho, ...fuente(de(HG, x.hecho, `estados.${m}.${t}`)) }]))]));
+  return { equipos, cables, motores, recetas, mediciones, renta, sin_dato: G.sin_dato || [], ajuste: G.ajuste || null, estados };
 }
 // La guía de la calculadora (fase 7): lo que motor/guia.mjs necesita, sin copiar números. Los precios de las Jetson (sus
 // hechos), los servidores armados de equipos.json (de Sensei) con su fecha, las dos fuentes del 4U y los circuitos A y B

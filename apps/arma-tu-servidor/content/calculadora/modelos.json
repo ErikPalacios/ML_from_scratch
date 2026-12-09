@@ -1990,5 +1990,142 @@
       "fuente": "https://huggingface.co/moonshotai/Kimi-K3",
       "nota": "Pesos publicados el 2026-07-27 (commit «Initial commit» en HF ese día; el blog prometía «by July 27, 2026»). El modelo se anunció y abrió por API antes (16 de julio según prensa; el blog oficial no lleva fecha). El createdAt 2026-06-13 corresponde al repo vacío previo."
     }
-  ]
+  ],
+  "preguntas": [
+    {
+      "id": "modelo",
+      "tipo": "opcion",
+      "tipico": "ergo",
+      "supuesto": "el ejemplo con el que se pidió «Corre tu modelo»: el gigante que publicó Amazon"
+    },
+    {
+      "id": "formato",
+      "tipo": "opcion",
+      "opciones": [
+        "nativo",
+        "bf16",
+        "fp8",
+        "int4"
+      ],
+      "tipico": "nativo",
+      "supuesto": "el que publicó su autor en el repositorio principal; los demás, si existen publicados, con su peso en disco; si no, estimados y con aviso"
+    },
+    {
+      "id": "contexto",
+      "tipo": "numero",
+      "unidad": "tokens",
+      "tipico": 8192,
+      "supuesto": "lo que mide una conversación de trabajo (prompt + respuesta), no el máximo del modelo"
+    },
+    {
+      "id": "kv_bits",
+      "tipo": "opcion",
+      "opciones": [
+        16,
+        8
+      ],
+      "tipico": 16,
+      "supuesto": "el KV cache en 16 bits; FP8 parte su memoria a la mitad y su calidad va al piloto"
+    },
+    {
+      "id": "conocer",
+      "tipo": "opcion",
+      "opciones": [
+        "a_la_vez",
+        "personas"
+      ],
+      "tipico": "a_la_vez",
+      "supuesto": "preguntar directo cuántas conversaciones a la vez; «no sé» abre las personas y las preguntas al día"
+    },
+    {
+      "id": "a_la_vez",
+      "tipo": "numero",
+      "unidad": "conversaciones",
+      "tipico": 1,
+      "supuesto": "una conversación a la vez: lo mínimo para probar un modelo"
+    },
+    {
+      "id": "personas",
+      "tipo": "numero",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "personas"
+      }
+    },
+    {
+      "id": "preguntas_dia",
+      "tipo": "numero",
+      "unidad": "preguntas/persona/día",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "preguntas_persona_dia"
+      }
+    },
+    {
+      "id": "horas",
+      "tipo": "numero",
+      "unidad": "h",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "horario"
+      }
+    },
+    {
+      "id": "pico",
+      "tipo": "numero",
+      "unidad": "veces el promedio",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "pico"
+      }
+    },
+    {
+      "id": "entrada",
+      "tipo": "numero",
+      "unidad": "tokens",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "tokens_entrada"
+      }
+    },
+    {
+      "id": "salida",
+      "tipo": "numero",
+      "unidad": "tokens",
+      "de": {
+        "ficha": "despacho",
+        "hecho": "tokens_salida"
+      }
+    },
+    {
+      "id": "prefix_caching",
+      "tipo": "booleano",
+      "tipico": true,
+      "supuesto": "vLLM y SGLang lo traen prendido: el contexto que se repite se lee una vez"
+    },
+    {
+      "id": "motor",
+      "tipo": "opcion",
+      "opciones": [
+        "vllm",
+        "sglang"
+      ],
+      "tipico": "vllm",
+      "supuesto": "el motor de la estación de vLLM del Dojo; SGLang es la otra receta oficial"
+    },
+    {
+      "id": "lugar",
+      "tipo": "opcion",
+      "opciones": [
+        "oficina",
+        "220",
+        "cuarto",
+        "borde",
+        "colocation"
+      ],
+      "tipico": "oficina",
+      "supuesto": "lo más común: contactos de 127 V en una oficina; «colocation» es un centro de datos con su luz y su aire"
+    }
+  ],
+  "preguntas_nota": "Las preguntas de «Corre tu modelo» (docs/plan-corre-tu-modelo.md, sección 3). Las comunes de la calculadora (los datos pueden salir, N+1, presupuesto, razonar, las metas de TTFT y de velocidad, el programa) se toman de calculadora.json; «lugar» se reemplaza por esta, que suma el centro de datos o colocation."
 }

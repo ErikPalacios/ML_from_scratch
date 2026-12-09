@@ -1,0 +1,27 @@
+{
+  "titulo": "Los costos fijos de cada capa MoE, ajustados a una medición",
+  "intro": "Con un MoE gigante y una sola conversación, lo que se lee es tan poco que la memoria deja de ser el freno. Mandan costos que no dependen de los bytes: elegir los expertos, mandar cada token a los suyos y juntarlos, lanzar cada operación. No tienen medición propia: se ajustan a una medición pública con una conversación, y se etiquetan «ajustado a mediciones de otros, no medido aquí» (docs/plan-corre-tu-modelo.md, sección 5.3). En un modelo denso no hay capas MoE y el costo fijo es cero: la cuenta es la de la herramienta de sizing.",
+  "fuentes": [
+    { "que": "la medición que ajusta τ", "tipo": "hecho", "hechos": ["med_sglang_kimi_k3_b300_tpot_c1"], "archivo": "gigantes.json" },
+    { "que": "η_m = 0.7", "tipo": "calculadora", "calc": "sizing", "entrada": "em" }
+  ],
+  "entradas": [
+    { "id": "tmed", "label": "Lo medido: milisegundos por token con una conversación, \\(t_{med}\\)", "valor": 8.51, "tipo": "numero" },
+    { "id": "Wd", "label": "Lo que se lee de los pesos con una conversación, \\(W_1\\), en GB", "valor": 59.2, "tipo": "numero" },
+    { "id": "K", "label": "El KV que lee la conversación medida, \\(K\\), en GB", "valor": 0.69, "tipo": "numero" },
+    { "id": "n", "label": "GPUs de la medición, \\(n\\)", "valor": 8, "tipo": "numero" },
+    { "id": "B", "label": "Ancho de banda de cada GPU, \\(B\\), en GB/s", "valor": 8000, "tipo": "numero" },
+    { "id": "em", "label": "Eficiencia de la memoria, \\(η_m\\)", "valor": 0.7, "tipo": "numero" },
+    { "id": "Lm", "label": "Capas MoE del modelo medido, \\(L_{moe}\\)", "valor": 92, "tipo": "numero" },
+    { "id": "Lt", "label": "Capas MoE del modelo que calculas", "valor": 92, "tipo": "numero" }
+  ],
+  "calculos": [
+    { "id": "tmem", "formula": "(Wd + K) / (n * B * em) * 1000" },
+    { "id": "tau", "formula": "max(0, (tmed - tmem) / Lm)" },
+    { "id": "tf", "formula": "Lt * tau" }
+  ],
+  "salidas": [
+    { "label": "τ, el costo fijo de cada capa MoE, en ms", "formula": "tau", "formato": "num", "nota": "\\(τ = (t_{med} − (W_1 + K) ÷ (n × B × η_m)) ÷ L_{moe}\\)" },
+    { "label": "El costo fijo de un paso del modelo que calculas, en ms", "formula": "tf", "formato": "num", "nota": "\\(t_{fijo} = L_{moe} × τ\\)" }
+  ]
+}

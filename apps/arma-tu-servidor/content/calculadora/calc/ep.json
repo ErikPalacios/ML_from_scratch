@@ -1,0 +1,28 @@
+{
+  "titulo": "Expert parallel: los expertos repartidos entre GPUs",
+  "intro": "Cada token viaja a las GPUs donde viven sus expertos y regresa (un all-to-all), dos veces por capa MoE. Da memoria y throughput con muchas conversaciones. Con una conversación manda la latencia (cuántos intercambios hay por token × α); con muchas, el ancho de banda (docs/plan-corre-tu-modelo.md, sección 5.5).",
+  "fuentes": [
+    { "que": "vLLM (--enable-expert-parallel) y SGLang (con DeepEP entre servidores)", "tipo": "hecho", "hechos": ["vllm_expert_parallel", "sglang_ep_deepep"], "archivo": "gigantes.json" },
+    { "que": "α = 10 µs (supuesto de la lección)", "tipo": "calculadora", "calc": "varias-gpus-comunicacion", "entrada": "a" }
+  ],
+  "entradas": [
+    { "id": "Lm", "label": "Capas MoE, \\(L_{moe}\\)", "valor": 92, "tipo": "numero" },
+    { "id": "k", "label": "Expertos por token, \\(k\\)", "valor": 16, "tipo": "numero" },
+    { "id": "h", "label": "Ancho del modelo, \\(h\\)", "valor": 7168, "tipo": "numero" },
+    { "id": "n", "label": "GPUs con expertos, \\(n\\)", "valor": 16, "tipo": "numero" },
+    { "id": "b", "label": "Conversaciones en el paso, \\(b\\)", "valor": 1, "tipo": "numero" },
+    { "id": "T", "label": "Tokens del prompt en el prefill, \\(T\\)", "valor": 6000, "tipo": "numero" },
+    { "id": "Benl", "label": "El cable, \\(B_{enl}\\), en GB/s por sentido", "valor": 50, "tipo": "numero" },
+    { "id": "a", "label": "Latencia fija de cada intercambio, \\(α\\), en µs (supuesto)", "valor": 10, "tipo": "numero" }
+  ],
+  "calculos": [
+    { "id": "fac", "formula": "(n - 1) / n" },
+    { "id": "t0", "formula": "2 * Lm * a * 1e-6" },
+    { "id": "tb", "formula": "2 * Lm * k * h * 2 * fac / (Benl * 1e9)" },
+    { "id": "tp", "formula": "2 * Lm * (a * 1e-6 + T * k * h * 2 * fac / (Benl * 1e9))" }
+  ],
+  "salidas": [
+    { "label": "El all-to-all de cada paso de decode, en s", "formula": "t0 + b * tb", "formato": "num", "nota": "\\(t_{EP} = 2 × L_{moe} × (α + b × k × h × 2 × (n − 1) ÷ n ÷ B_{enl})\\)" },
+    { "label": "El all-to-all del prefill, en s", "formula": "tp", "formato": "num" }
+  ]
+}

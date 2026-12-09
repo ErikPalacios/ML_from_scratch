@@ -1816,7 +1816,8 @@ if (quiero('calc')) {
 // ================================================================ «Corre tu modelo», fase 1: el lector en el navegador
 // Sin página todavía (es de la fase 3). En la página de la calculadora, el navegador importa motor/ficha.mjs y
 // tablas.json desde /v/<BUILD>/, lee el config.json de cada modelo del catálogo (el texto que pegaría alguien) y saca
-// el mismo total que hornea el build; un texto roto da su razón sin romper nada. En español y en inglés.
+// el mismo total que hornea el build; un texto roto da su razón sin romper nada. Fase 2: el mismo navegador corre el
+// camino «modelo» de motor/dimensionar.mjs con los gigantes. En español y en inglés.
 const CFGS = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'content', 'calculadora', 'modelos.json'), 'utf8')).modelos.map((m) => [m.id, readFileSync(join(ROOT, 'content', 'calculadora', m.config.archivo), 'utf8')]));
 const MODELO_JS = `(async () => {
   const errs = [];
@@ -1838,12 +1839,22 @@ const MODELO_JS = `(async () => {
   if (!otra.ok || otra.reconocida || otra.P !== undefined) errs.push('una familia desconocida dio un total');
   const g = T.tu_modelo && T.tu_modelo.gigantes;
   if (!g || !g.equipos.some((e) => e.id === 'dgx_b300')) errs.push('gigantes sin el DGX B300');
-  return JSON.stringify({ ok: errs.length === 0, errs, modelos: M.length, pre });
+  // fase 2: el motor en el navegador (lo que correrá el worker de la página): Ergo en un DGX B200 con las 8 GPUs de su
+  // receta, Kimi K3 en un DGX B300 con lo esperado igual a la medición que ajusta τ; el resultado se clona sin NaN
+  const DM = await import(pre + 'motor/dimensionar.mjs');
+  const t0 = performance.now();
+  const ergo = DM.dimensionar(T, { tarea: 'modelo', modelo: 'ergo' });
+  const kimi = DM.dimensionar(T, { tarea: 'modelo', modelo: 'kimi_k3', conocer: 'a_la_vez', a_la_vez: 1 });
+  const ms = Math.round(performance.now() - t0);
+  if (ergo.elegido !== 'escala' || !ergo.mejor || ergo.mejor.equipo !== 'dgx_b200' || ergo.mejor.n !== 8 || !ergo.avisos.includes('receta_sube')) errs.push('Ergo: ' + JSON.stringify(ergo.mejor && { e: ergo.elegido, eq: ergo.mejor.equipo, n: ergo.mejor.n }));
+  if (!kimi.mejor || kimi.mejor.equipo !== 'dgx_b300' || kimi.mejor.n < 8 || Math.abs(kimi.mejor.banda.esperado - 1000 / 8.51) > 0.2) errs.push('Kimi K3: ' + JSON.stringify(kimi.mejor && { eq: kimi.mejor.equipo, n: kimi.mejor.n, banda: kimi.mejor.banda }));
+  for (const r of [ergo, kimi]) { try { const c = structuredClone(r); if (/NaN|undefined/.test(JSON.stringify([c.mejor, c.modelo, c.costo]))) errs.push('NaN o undefined en el resultado'); } catch (e) { errs.push('no se clona: ' + e.message); } }
+  return JSON.stringify({ ok: errs.length === 0, errs, modelos: M.length, pre, ergo: ergo.mejor && ergo.mejor.etiqueta, kimi: kimi.mejor && +kimi.mejor.banda.esperado.toFixed(1), ms });
 })()`.replace('__CFGS__', JSON.stringify(CFGS));
 for (const [url, label] of [[CALC, '1024'], [`/en${CALC}`, 'en 1024']]) {
   if (!quiero('modelo')) continue;
   const v = await run(['--url', BASE + url, '--wait', '1200', '--width', '1024', '--height', '900', '--light'], MODELO_JS);
-  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${label.padEnd(11)} el lector de config.json en el navegador: los 19 modelos dan el total horneado ${JSON.stringify(v)}`);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${label.padEnd(11)} el lector de config.json y el motor en el navegador: los 19 modelos dan el total horneado; Ergo en un DGX B200, Kimi K3 en un DGX B300 ${JSON.stringify(v)}`);
 }
 // ================================================================ la precarga (fase 6 de la calculadora)
 // De la calculadora a cada simulador con motor continuo: el botón lleva tus números; el simulador abre con ellos (o con

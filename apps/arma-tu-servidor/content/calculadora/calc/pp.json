@@ -1,0 +1,25 @@
+{
+  "titulo": "Pipeline parallel: las primeras capas en un servidor y las demás en otro",
+  "intro": "El token pasa de un servidor al siguiente una vez por frontera. Da memoria, no velocidad: cada token sigue pasando por todas las capas, una tras otra, así que lee sus pesos al ritmo de un solo servidor. Lo que cruza el cable es el estado del token (h números de 2 bytes por conversación). vLLM lo recomienda así entre servidores: tensor parallel dentro de cada uno, pipeline entre ellos (docs/plan-corre-tu-modelo.md, sección 5.5).",
+  "fuentes": [
+    { "que": "TP = GPUs por servidor, PP = servidores", "tipo": "hecho", "hechos": ["vllm_tp_por_nodo_pp_por_nodos"], "archivo": "gigantes.json" },
+    { "que": "α = 10 µs: la latencia fija de cada intercambio (supuesto de la lección; entre servidores no hay número oficial)", "tipo": "calculadora", "calc": "varias-gpus-comunicacion", "entrada": "a" }
+  ],
+  "entradas": [
+    { "id": "s", "label": "Servidores en fila, \\(s\\)", "valor": 2, "tipo": "numero" },
+    { "id": "h", "label": "Ancho del modelo, \\(h\\)", "valor": 7168, "tipo": "numero" },
+    { "id": "b", "label": "Conversaciones en el paso, \\(b\\)", "valor": 1, "tipo": "numero" },
+    { "id": "T", "label": "Tokens del prompt en el prefill, \\(T\\)", "valor": 6000, "tipo": "numero" },
+    { "id": "Bred", "label": "La red de cada GPU hacia otro servidor, \\(B_{red}\\), en GB/s por sentido", "valor": 50, "tipo": "numero" },
+    { "id": "a", "label": "Latencia fija de cada envío, \\(α\\), en µs (supuesto)", "valor": 10, "tipo": "numero" }
+  ],
+  "calculos": [
+    { "id": "t0", "formula": "(s - 1) * a * 1e-6" },
+    { "id": "tb", "formula": "(s - 1) * h * 2 / (Bred * 1e9)" },
+    { "id": "tp", "formula": "(s - 1) * (a * 1e-6 + T * h * 2 / (Bred * 1e9))" }
+  ],
+  "salidas": [
+    { "label": "Lo que tarda cruzar las fronteras en cada paso de decode, en s", "formula": "t0 + b * tb", "formato": "num", "nota": "\\(t_{PP} = (s − 1) × (α + b × h × 2 ÷ B_{red})\\)" },
+    { "label": "Lo que tarda cruzar las fronteras en el prefill, en s", "formula": "tp", "formato": "num" }
+  ]
+}

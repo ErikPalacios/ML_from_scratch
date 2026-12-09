@@ -651,7 +651,17 @@
       "condiciones": "FP4, TensorRT-LLM (versión interna), concurrencia 1, ISL/OSL 1024/2048",
       "publicado": "2025-03-18",
       "tercero": false,
-      "hecho": "med_nvidia_dgx_b200_r1_por_usuario"
+      "hecho": "med_nvidia_dgx_b200_r1_por_usuario",
+      "cruce": {
+        "equipo": "dgx_b200",
+        "gpus": 8,
+        "concurrencia": 1,
+        "isl": 1024,
+        "osl": 2048,
+        "bits": 4,
+        "medida": "tok_s",
+        "minimo": true
+      }
     },
     {
       "id": "nvidia_dgx_b200_r1_maximo",
@@ -662,7 +672,8 @@
       "condiciones": "FP4, TensorRT-LLM (versión interna), concurrencia máxima, ISL/OSL 1024/2048",
       "publicado": "2025-03-18",
       "tercero": false,
-      "hecho": "med_nvidia_dgx_b200_r1_maximo"
+      "hecho": "med_nvidia_dgx_b200_r1_maximo",
+      "cruce": null
     },
     {
       "id": "lmsys_deepseek_96_h100",
@@ -673,7 +684,8 @@
       "condiciones": "SGLang, disgregación PD + EP a gran escala (DeepEP), prompts de 2000 tokens; precisión no indicada en la página",
       "publicado": "2025-05-05",
       "tercero": false,
-      "hecho": "med_lmsys_deepseek_96_h100"
+      "hecho": "med_lmsys_deepseek_96_h100",
+      "cruce": null
     },
     {
       "id": "lmsys_kimi_k2_128_h200",
@@ -684,7 +696,8 @@
       "condiciones": "SGLang + OME, PD + EP grande; 2000 tokens entrada, 100 salida, batch decode 480; precisión no indicada",
       "publicado": "2025-07-20",
       "tercero": false,
-      "hecho": "med_lmsys_kimi_k2_128_h200"
+      "hecho": "med_lmsys_kimi_k2_128_h200",
+      "cruce": null
     },
     {
       "id": "sglang_kimi_k3_b300_tpot_c1",
@@ -695,7 +708,16 @@
       "condiciones": "SGLang v0.5.18 @71de97b2, MXFP4, sin especulación, concurrencia 1, random ISL 8192 / OSL 1024; TTFT 378 ms",
       "publicado": null,
       "tercero": false,
-      "hecho": "med_sglang_kimi_k3_b300_tpot_c1"
+      "hecho": "med_sglang_kimi_k3_b300_tpot_c1",
+      "cruce": {
+        "equipo": "dgx_b300",
+        "gpus": 8,
+        "concurrencia": 1,
+        "isl": 8192,
+        "osl": 1024,
+        "bits": 4,
+        "medida": "ms_token"
+      }
     },
     {
       "id": "lmsys_kimi_k3_batch1",
@@ -706,7 +728,8 @@
       "condiciones": "SGLang; hardware e ISL/OSL no indicados",
       "publicado": "2026-07-27",
       "tercero": false,
-      "hecho": "med_lmsys_kimi_k3_batch1"
+      "hecho": "med_lmsys_kimi_k3_batch1",
+      "cruce": null
     },
     {
       "id": "vllm_ergo_gb300_titular",
@@ -717,7 +740,8 @@
       "condiciones": "vLLM, DSpark, 1K entrada / 1K salida",
       "publicado": "2026-12-03",
       "tercero": false,
-      "hecho": "med_vllm_ergo_gb300_titular"
+      "hecho": "med_vllm_ergo_gb300_titular",
+      "cruce": null
     },
     {
       "id": "vultr_ergo_b200",
@@ -728,7 +752,16 @@
       "condiciones": "SGLang lmsysorg/sglang:ergo, prompts de 250/500/1000 tokens; precisión del benchmark no indicada",
       "publicado": null,
       "tercero": true,
-      "hecho": "med_vultr_ergo_b200"
+      "hecho": "med_vultr_ergo_b200",
+      "cruce": {
+        "equipo": "dgx_b200",
+        "gpus": 8,
+        "concurrencia": 16,
+        "isl": 1000,
+        "osl": null,
+        "bits": null,
+        "medida": "ms_token"
+      }
     }
   ],
   "renta": [
@@ -1787,5 +1820,20 @@
       "consultado": "2026-12-09",
       "nota": "12.5 (SGLang lmsysorg/sglang:ergo, prompts de 250/500/1000 tokens; precisión del benchmark no indicada). Publicada: sin fecha. Tercero (Vultr), NO de NVIDIA/vLLM/SGLang/Amazon/Moonshot. No reporta concurrencia 1. Máximo 47 405 tokens/s totales a 512 peticiones. Sirve para cruzar la cuenta, no como dato de la app."
     }
-  ]
+  ],
+  "mediciones_nota": "«cruce»: lo que hace falta para cruzar la medición con la banda de la velocidad (fase 2): el equipo, las GPUs, cuántas conversaciones a la vez, los tokens de entrada (isl) y de salida (osl), los bits de los pesos (null: no lo dice, se usa el formato nativo) y si el número es un mínimo («más de 250»). Sale de sus «condiciones». null: no se puede cruzar (sin equipo, o la concurrencia no se dice, o es el total de un clúster).",
+  "ajuste": {
+    "t_fijo": {
+      "medicion": "sglang_kimi_k3_b300_tpot_c1",
+      "por_que": "la única medición de primera mano con una conversación, el equipo, el formato y los tokens de entrada y salida dichos (SGLang, 8 B300, MXFP4, 8,192 de entrada y 1,024 de salida, 8.51 ms por token). La de NVIDIA con DeepSeek-R1 es un mínimo («más de 250») y en un formato que su autor no publicó; la de Vultr con Ergo es de un tercero, sin la precisión. Las dos quedan como cruce de la banda."
+    }
+  },
+  "estados": {
+    "nota": "El estado fijo de las capas lineales, por modelo y tipo de capa: un hecho con el total por conversación (todas sus capas). Lo que no está aquí es «sin dato» y la suma del KV es un piso.",
+    "kimi_k3": {
+      "kda": {
+        "hecho": "kimi_k3_estado_kda_total"
+      }
+    }
+  }
 }

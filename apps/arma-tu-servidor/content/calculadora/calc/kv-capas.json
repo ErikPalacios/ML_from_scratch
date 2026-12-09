@@ -1,0 +1,36 @@
+{
+  "titulo": "El KV cache de un grupo de capas",
+  "intro": "Lo que una conversación ocupa en un grupo de capas del mismo tipo, con \\(N\\) tokens leídos. Cada tipo de capa guarda otra cosa: la completa guarda todo lo leído; la de ventana, a lo más sus últimos \\(w\\) tokens; la comprimida (MLA), un solo vector por token; la que comprime cada \\(z\\) tokens, una entrada por bloque y su ventana; la lineal, un estado de tamaño fijo. El KV de la conversación es la suma de sus grupos (docs/plan-corre-tu-modelo.md, sección 5.2).",
+  "fuentes": [
+    { "que": "la atención completa y con ventana: 2 × g × d por token y capa (K y V)", "tipo": "calculadora", "calc": "sizing", "nota": "la misma cuenta de la herramienta de sizing de IA Privada: m_tok = 2 × L × g × d × b_kv" },
+    { "que": "MLA: kv_lora_rank + qk_rope_head_dim números por token y capa (576 en DeepSeek-V3 y Kimi K3)", "tipo": "hecho", "hechos": ["vllm_mla_cache_576", "sglang_mla_pool_576"], "archivo": "gigantes.json" },
+    { "que": "el estado fijo de las capas KDA de Kimi K3", "tipo": "hecho", "hechos": ["kimi_k3_estado_kda_total"], "archivo": "gigantes.json" }
+  ],
+  "entradas": [
+    { "id": "Lc", "label": "Capas del grupo, \\(L_c\\)", "valor": 24, "tipo": "numero" },
+    { "id": "nt", "label": "Números que guarda cada capa por cada token (o por cada bloque de \\(z\\) tokens), \\(n_t\\)", "valor": 576, "tipo": "numero" },
+    { "id": "z", "label": "Tokens por entrada, \\(z\\) (1: una por token; 128: una por cada bloque de 128)", "valor": 1, "tipo": "numero" },
+    { "id": "nw", "label": "Números por token dentro de la ventana, \\(n_w\\) (0: sin ventana)", "valor": 0, "tipo": "numero" },
+    { "id": "w", "label": "Tokens de la ventana, \\(w\\)", "valor": 0, "tipo": "numero" },
+    { "id": "S", "label": "Estado fijo de cada capa, \\(S\\), en bytes (las capas lineales: no crece con el contexto)", "valor": 0, "tipo": "numero" },
+    { "id": "bkv", "label": "Bytes por número del KV cache, \\(b_{kv}\\) (2 en 16 bits, 1 en FP8)", "valor": 2, "tipo": "numero" },
+    { "id": "N", "label": "Tokens leídos, \\(N\\)", "valor": 8192, "tipo": "numero" }
+  ],
+  "calculos": [
+    { "id": "Nz", "formula": "ceil(N / z)" },
+    { "id": "Nv", "formula": "min(w, N)" },
+    { "id": "kv", "formula": "Lc * (nt * Nz + nw * Nv) * bkv + Lc * S" },
+    { "id": "crece", "formula": "nt > 0 ? 1 : 0" }
+  ],
+  "salidas": [
+    { "label": "Bytes del grupo, por conversación", "formula": "kv", "formato": "num", "nota": "\\(KV_c = L_c × (n_t × ⌈N ÷ z⌉ + n_w × \\min(w, N)) × b_{kv} + L_c × S\\)" }
+  ],
+  "tipos": {
+    "completa": "n_t = 2 × g × d, z = 1",
+    "ventana": "n_t = 0, n_w = 2 × g × d, w = la ventana",
+    "mla": "n_t = r + d_rope, z = 1 (lo que guardan vLLM y SGLang)",
+    "dispersa": "n_t = r + d_rope + d_índice (supuesto: el índice guarda un vector de d_índice números por token, en el mismo formato del KV; el lado seguro)",
+    "comprimida_z": "n_t = d (+ d_índice si lleva índice), z = la razón de compresión, n_w = d y w = su ventana (supuesto: una entrada por bloque y la ventana sin comprimir; se cruza con la card, «≈ 10 % del KV de V3.2 a 1 millón»)",
+    "lineal": "n_t = 0, S = el estado de cada capa, con fuente; si no está publicado, «sin dato» y el resultado es un piso"
+  }
+}

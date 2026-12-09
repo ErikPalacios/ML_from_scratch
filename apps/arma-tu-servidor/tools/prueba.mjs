@@ -1323,5 +1323,97 @@ console.log('«Corre tu modelo», fase 1: el catálogo y el lector de config.jso
   ok(GJ.sin_dato.length >= 10 && GJ.sin_dato.every((s) => s.id && s.dato), `lo que no se encontró queda escrito («sin_dato»: ${GJ.sin_dato.length})`);
 }
 
+console.log('«Corre tu modelo», fase 2: el motor (motor/modelo.mjs y el camino «modelo» de motor/dimensionar.mjs)');
+{
+  const MO = await import('../motor/modelo.mjs');
+  const { evaluar } = await import('../vendor/ia-privada/evaluar.mjs');
+  const src = readFileSync(new URL('../motor/modelo.mjs', import.meta.url), 'utf8');
+  ok(!/from\s+['"]node:/.test(src) && !/import\(['"]node:/.test(src) && !/\bdocument\b|\bwindow\b/.test(src), 'motor/modelo.mjs no usa node: ni el DOM (corre en el worker de la calculadora)');
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const TM = T.tu_modelo;
+  ok(['kv-capas', 'moe-leido', 'tiempo-fijo', 'pp', 'ep', 'sizing-modelo'].every((id) => TM.calc[id] && TM.calc[id].entradas.length && TM.calc[id].calculos.length), 'las 6 specs nuevas llegan horneadas (T.tu_modelo.calc), en el formato de las calculadoras de IA Privada');
+  // 1. la spec extendida, con un servidor, sin costo fijo ni cable y el KV de una capa completa, es la herramienta de
+  // sizing de siempre: lo mismo, número por número, en 300 entradas al azar
+  const S0 = T.calc.sizing, S1 = TM.calc['sizing-modelo'], rng = azar(20261209), az = () => rng.random();
+  const val = (spec, x) => evaluar(spec, { ...Object.fromEntries(spec.entradas.map((e) => [e.id, e.valor])), ...x }).valores;
+  let iguales = 0, probadas = 0, peor = 0;
+  for (let i = 0; i < 300; i++) {
+    const P = 1 + az() * 120, x = { U: 1 + Math.floor(az() * 500), r: 1 + az() * 30, Np: 100 + Math.floor(az() * 12000), No: 50 + Math.floor(az() * 2000), h: 8, pk: 1 + az() * 2, v: 10 + az() * 40,
+      P, A: P * (0.05 + az() * 0.95), Et: az() * 2, bits: [4.15625, 8, 16][Math.floor(az() * 3)], L: 16 + Math.floor(az() * 80), g: [1, 2, 4, 8][Math.floor(az() * 4)], d: 128, q: 64, bkv: [1, 2][Math.floor(az() * 2)],
+      M: [24, 48, 80, 96, 141, 180][Math.floor(az() * 6)], B: 500 + az() * 7500, F16: 100 + az() * 2000, F8: az() < 0.3 ? 0 : 200 + az() * 4000, n0: [1, 2, 4][Math.floor(az() * 3)] };
+    const a = val(S0, x);
+    if (a.nmin > 8 || !(a.b >= 1)) continue;
+    probadas++;
+    const b = val(S1, { ...x, W: a.W / 1e9, Wd: a.Wd / 1e9, kvc: a.mtok * a.Nmax, kvm: a.mtok * a.Nm, kvp: a.mtok * x.Np, Fat: 2 * x.L * x.q * x.d * x.Np * x.Np, Fat1: 4 * x.L * x.q * x.d * a.Nm, nmax: 8, s: 1, tf: 0, tc0: 0, tcb: 0, tcp: 0, pre8: 0 });
+    const d = Math.max(...['n', 'bmem', 'b', 'k', 'G', 'tpre', 'a0', 'a1', 'c1'].map((id) => Math.abs(a[id] - b[id]) / Math.max(1e-30, Math.abs(a[id]))));
+    peor = Math.max(peor, d);
+    if (['n', 'bmem', 'b', 'k', 'G'].every((id) => a[id] === b[id]) && d <= 1e-12) iguales++;
+  }
+  ok(probadas >= 100 && iguales === probadas, `sizing-modelo con 1 servidor, sin costo fijo ni cable = la herramienta de sizing: ${iguales} de ${probadas} entradas al azar iguales (n, lugares, copias, GPUs; tiempos a ${peor.toExponential(1)})`);
+  // 2. el KV por grupos de capas, contra la cuenta a mano a 1 millón de tokens en 16 bits
+  const kv = (id, N = 1e6) => MO.kvDe(TM, MO.modeloDe(TM, { modelo: id }), N, 2);
+  const k3 = kv('kimi_k3'), er = kv('ergo'), v3 = kv('deepseek_v3'), v4 = kv('deepseek_v4_pro');
+  const ESTADO_K3 = TM.gigantes.estados.kimi_k3.kda.bytes;
+  ok(v3.bytes === 61 * 576 * 2 * 1e6, `DeepSeek V3 (MLA): 61 capas × 576 valores × 2 bytes × 1 millón = ${f(v3.bytes / 1e9, 2)} GB`);
+  ok(er.bytes === 16 * 2 * 8 * 128 * 2 * 1e6 + 48 * 2 * 8 * 128 * 2 * 512, `Ergo: 16 capas completas (${f(65.536, 3)} GB) + 48 de ventana que se quedan en 512 tokens (0.10 GB) = ${f(er.bytes / 1e9, 2)} GB`);
+  ok(k3.bytes === 24 * 576 * 2 * 1e6 + ESTADO_K3 && ESTADO_K3 === 449372160, `Kimi K3: 24 capas MLA (27.65 GB) + el estado fijo de sus 69 capas lineales (${f(ESTADO_K3 / 1e9, 2)} GB, no crece) = ${f(k3.bytes / 1e9, 2)} GB`);
+  const v32 = v3.bytes + 61 * 128 * 1e6;   // V3.2 = V3 + el índice de la atención dispersa (128 valores de 1 byte)
+  ok(v4.bytes / v32 > 0.08 && v4.bytes / v32 < 0.15, `DeepSeek V4 (comprimida): ${f(v4.bytes / 1e9, 2)} GB, ${f((100 * v4.bytes) / v32, 1)} % del de V3.2 (su card dice ≈ 10 %)`);
+  ok(kv('qwen38_24t').sin_dato && !k3.sin_dato, 'Qwen3.8: el estado de sus capas Gated DeltaNet es «sin dato», su KV es un piso; el de Kimi K3 viene de un hecho');
+  // 3. el costo fijo de las capas MoE, ajustado a una medición, y las mediciones públicas dentro de la banda
+  const tau = MO.tauDe(T);
+  ok(cerca(tau.tau_ms, 0.07798, 5e-5) && tau.medicion.id === TM.gigantes.ajuste.t_fijo.medicion, `τ = ${f(tau.tau_ms, 5)} ms por capa MoE, ajustado a ${tau.medicion.id} (no medido aquí: se dice)`);
+  const cr = MO.cruces(T);
+  for (const c of cr) ok(c.dentro && (!c.ajuste || cerca(c.esperado, c.medido, 0.05)),
+    `${c.id}: ${c.minimo ? 'más de ' : ''}${f(c.medido, 1)} tokens/s medidos ${c.minimo ? 'caben bajo el techo' : 'quedan en la banda'} [${f(c.piso, 1)}, ${f(c.techo, 1)}], lo esperado ${f(c.esperado, 1)}${c.ajuste ? ' (es el ajuste)' : ''}`);
+  ok(cr.length === 3, 'las 3 mediciones con condiciones completas se cruzan');
+  // 4. los 7 de la calculadora de tareas: el mismo resultado con el mismo formato
+  const calc = (r) => DM.dimensionar(T, { tarea: 'chat', ...r }), mod = (r) => DM.dimensionar(T, { tarea: 'modelo', conocer: 'personas', ...r });
+  // (el mismo equipo: la calculadora le dice «8×b200» al DGX B200 y el camino «modelo», por su nombre)
+  const igual = (a, b) => a.elegido === b.elegido && a.mejor.gpu === b.mejor.gpu && a.mejor.gpus === b.mejor.gpus && a.mejor.n === b.mejor.n && a.mejor.copias === b.mejor.copias && a.mejor.lugares === b.mejor.lugares && cerca(a.mejor.tok_s_sola, b.mejor.tok_s_sola, 1e-9) && cerca(a.mejor.ttft_p95, b.mejor.ttft_p95, 1e-9);
+  const q0 = calc({ modelo: 'qwen32' }), q1 = mod({ modelo: 'qwen32', contexto: 6500, formato: { bits: 4.15625 } });
+  ok(igual(q0, q1), `Qwen3 32B: ${q1.mejor.etiqueta}, ${q1.mejor.lugares} lugares, ${f(q1.mejor.tok_s_sola, 2)} tokens/s, TTFT ${f(q1.mejor.ttft_p95, 2)} s: lo mismo que la calculadora de tareas`);
+  const l0 = calc({ modelo: 'llama405' }), l1 = mod({ modelo: 'llama405', contexto: 6500, formato: { bits: 8 } });
+  ok(igual(l0, l1) && cerca(l0.costo.renta, l1.costo.renta, 1e-6) && cerca(l0.costo.propio, l1.costo.propio, 1e-6), `Llama 3.1 405B: ${l1.mejor.etiqueta}, ${l1.mejor.lugares} lugares, ${f(l1.mejor.tok_s_sola, 2)} tokens/s, la misma renta y el mismo propio que la calculadora`);
+  const siete = TM.modelos.filter((m) => m.en_calculadora).map((m) => m.id).filter((m) => !igual(calc({ modelo: m }), mod({ modelo: m, contexto: 6500, formato: { bits: T.modelos[m].sizing.bits } })));
+  ok(!siete.length, `los 7 de la calculadora, con su formato y su conversación de siempre: el mismo escalón, equipo, lugares, velocidad y TTFT (${siete.join(', ') || 'todos'})`);
+  const q2 = mod({ modelo: 'qwen32', contexto: 6500, formato: 'int4' });
+  ok(q2.elegido === q0.elegido && q2.mejor.etiqueta === q0.mejor.etiqueta && q2.modelo.pesos.publicado, `con el int4 publicado (${f(q2.modelo.pesos.gb, 2)} GB en disco) el mismo equipo: ${q2.mejor.etiqueta}`);
+  // 5. un caso por escalón
+  const casos = {
+    jetson: mod({ modelo: 'llama8', lugar: 'borde', personas: 3, entrada: 800, salida: 200, formato: 'int4' }),
+    compu: mod({ modelo: 'llama8', tu_compu: 'rtx-4090', personas: 2, caida: 'no', entrada: 1000, formato: 'int4' }),
+    unificada: mod({ modelo: 'qwen32', personas: 2, caida: 'no', entrada: 1000, formato: 'int4' }),
+    workstation: mod({ modelo: 'gptoss120', personas: 30 }),
+    '4u': mod({ modelo: 'qwen32', personas: 300 }),
+    escala: mod({ modelo: 'ergo' }),
+    racks: mod({ modelo: 'ergo', formato: 'bf16' }),
+  };
+  for (const [e, r] of Object.entries(casos)) ok(r.elegido === e && r.mejor && r.mejor.estado === 'pasa', `${e}: ${r.mejor?.etiqueta} (${r.avisos.join(', ') || 'sin avisos'})`);
+  const jt = mod({ modelo: 'gptoss20', lugar: 'borde', personas: 1, entrada: 500, salida: 200, ttft_meta: 5, vel_meta: 15 });
+  ok(jt.elegido === 'jetson' && jt.avisos.includes('sin_medicion_tu_modelo') && jt.avisos.includes('moe_optimista'), 'un modelo fuera de los 7 en la Jetson: con la eficiencia medida de otro modelo, y se dice');
+  const rk = casos.racks.escalones.racks.configs;
+  ok(rk.some((c) => /NVL72/.test(c.etiqueta) && c.estado === 'pasa') && casos.racks.mejor.servidores === 2 && casos.racks.mejor.cable && casos.racks.mejor.cable.t0 > 0,
+    `Ergo en BF16 (${f(casos.racks.modelo.pesos.gb, 0)} GB) no cabe en un servidor: 2 servidores con ${casos.racks.mejor.reparto} (el cable cuenta: ${f(casos.racks.mejor.cable.t0 * 1000, 3)} ms por token) o un rack NVL72`);
+  // 6. los gigantes en su equipo, nunca por debajo del mínimo de su receta
+  const ergo = casos.escala, kimi = mod({ modelo: 'kimi_k3', conocer: 'a_la_vez', a_la_vez: 1 });
+  const rmin = (id, gpu) => MO.recetaMin(TM, MO.modeloDe(TM, { modelo: id }), gpu).gpus;
+  ok(ergo.mejor.equipo === 'dgx_b200' && ergo.mejor.n >= rmin('ergo', 'B200') && ergo.mejor.n_memoria < ergo.mejor.n && ergo.avisos.includes('receta_sube'),
+    `Ergo sale en un DGX B200 con ${ergo.mejor.n} GPUs por copia (la memoria sola pide ${ergo.mejor.n_memoria}; la receta, ${rmin('ergo', 'B200')})`);
+  ok(kimi.mejor.equipo === 'dgx_b300' && kimi.mejor.n >= rmin('kimi_k3', 'B300') && cerca(kimi.mejor.banda.esperado, 1000 / 8.51, 0.2) && kimi.avisos.includes('sin_precio_publico') && kimi.avisos.includes('moe_banda'),
+    `Kimi K3 sale en un DGX B300 con ${kimi.mejor.n} GPUs: ${f(kimi.mejor.banda.esperado, 1)} tokens/s esperados para una conversación (banda ${f(kimi.mejor.banda.piso, 1)}–${f(kimi.mejor.banda.techo, 1)}), sin precio público`);
+  ok(kimi.escalones.escala.configs.filter((c) => c.equipo === 'dgx_b200' && c.servidores === 1).every((c) => c.fallas.some((x) => x.filtro === 'receta')), 'Kimi K3 en un solo DGX B200: falla por la receta (pide 16 B200)');
+  const n1 = mod({ modelo: 'kimi_k3', caida: 'n1' });
+  ok(n1.elegido === 'racks' && n1.mejor.nodos === 2 && n1.mejor.equipo === 'varios_b300', `con N+1, Kimi K3 en 2 DGX B300 (${n1.mejor.etiqueta})`);
+  const nada = mod({ modelo: 'kimi_k3', conocer: 'a_la_vez', a_la_vez: 5000, contexto: 1000000 });
+  ok(nada.elegido === null && nada.avisos.includes('nada_pasa') && nada.contexto_tabla && nada.contexto_equipo === 'dgx_b300', '5,000 conversaciones a 1 millón de tokens: nada pasa, y se dice (con la tabla del contexto en el DGX B300)');
+  // 7. el resultado cruza al worker (sin funciones) y no trae NaN ni undefined en sus números
+  const malos = [];
+  const recorre = (x, ruta) => { if (typeof x === 'number' && Number.isNaN(x)) malos.push(ruta); else if (x === undefined) malos.push(ruta); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) recorre(v, `${ruta}.${k}`); };
+  for (const [e, r] of Object.entries({ ...casos, kimi, n1, nada, q1, l1 })) { try { structuredClone(r); } catch { malos.push(`${e}: no se clona`); } recorre({ mejor: r.mejor, modelo: r.modelo, costo: r.costo, piloto: r.piloto, contexto_tabla: r.contexto_tabla }, e); }
+  ok(!malos.length, `los resultados se clonan y no traen NaN ni undefined (${malos.slice(0, 4).join('; ') || `${Object.keys(casos).length + 5} casos`})`);
+  ok(Object.keys(casos).every((e) => casos[e].pasos.length > 0) && ergo.cuentas?.some((c) => c.id === 'm_banda') && ergo.cuentas?.some((c) => c.id === 'm_tau'), 'cada cuenta del camino «modelo» queda escrita (la banda, τ, el KV por grupos)');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

@@ -1,0 +1,84 @@
+{
+  "titulo": "Lo que lee un MoE en cada paso, con b conversaciones",
+  "intro": "Para escribir un token, la GPU lee de su memoria los pesos que ese token usa. En un MoE (un modelo con muchos expertos, de los que cada token usa unos pocos), con una conversación se leen solo los activos; con \\(b\\) conversaciones en el mismo paso, cada una despierta sus propios expertos y entre todas tocan más. Supone que los tokens se reparten parejo entre los expertos: es un supuesto (el reparto real es disparejo). Y supone el mismo formato en todas las partes del modelo: los pesos se reparten por parámetros (docs/plan-corre-tu-modelo.md, sección 5.3).",
+  "fuentes": [
+    {
+      "que": "la forma del MoE (expertos, cuántos usa cada token, los compartidos)",
+      "tipo": "config",
+      "nota": "el config.json de cada modelo, leído por motor/ficha.mjs"
+    }
+  ],
+  "entradas": [
+    {
+      "id": "W",
+      "label": "Pesos del modelo, \\(W\\), en GB",
+      "valor": 1560.9,
+      "tipo": "numero"
+    },
+    {
+      "id": "P",
+      "label": "Parámetros totales, \\(P\\), en miles de millones",
+      "valor": 2779.5,
+      "tipo": "numero"
+    },
+    {
+      "id": "Px",
+      "label": "Parámetros de los expertos que elige el router, \\(P_x\\), en miles de millones",
+      "valor": 2722.7,
+      "tipo": "numero"
+    },
+    {
+      "id": "k",
+      "label": "Expertos que usa cada token, \\(k\\)",
+      "valor": 16,
+      "tipo": "numero"
+    },
+    {
+      "id": "Ne",
+      "label": "Expertos por capa, \\(E\\)",
+      "valor": 896,
+      "tipo": "numero"
+    },
+    {
+      "id": "b",
+      "label": "Conversaciones en el mismo paso, \\(b\\)",
+      "valor": 1,
+      "tipo": "numero"
+    }
+  ],
+  "calculos": [
+    {
+      "id": "Wx",
+      "formula": "P > 0 ? W * Px / P : 0"
+    },
+    {
+      "id": "Wf",
+      "formula": "W - Wx"
+    },
+    {
+      "id": "frac",
+      "formula": "Ne > 0 ? 1 - pow(1 - k / Ne, b) : 0"
+    },
+    {
+      "id": "Wd",
+      "formula": "Wf + Wx * frac"
+    },
+    {
+      "id": "W1",
+      "formula": "Wf + Wx * (Ne > 0 ? k / Ne : 0)"
+    }
+  ],
+  "salidas": [
+    {
+      "label": "Lo que se lee en cada paso, en GB",
+      "formula": "Wd",
+      "formato": "num",
+      "nota": "\\(W_{leído}(b) = W_{fijo} + W_{expertos} × (1 − (1 − k ÷ E)^b)\\)"
+    },
+    {
+      "label": "Con una conversación (solo los activos)",
+      "formula": "W1",
+      "formato": "num"
+    }
+  ]
+}
