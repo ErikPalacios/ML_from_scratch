@@ -1,0 +1,540 @@
+# Plan: «Corre tu modelo», la entrada por modelo de la calculadora de Arma tu servidor
+
+Versión 1, del 2026-12-09. **Solo plan: nada de esto está construido.** Es la continuación de `docs/plan-calculadora-servidor.md` (la calculadora «¿Qué servidor necesito?», completa desde el 2026-12-09) y vive en el mismo lugar: `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés.
+
+Lo pidió el usuario el 2026-12-09: una opción **«Quiero ejecutar esta LLM en mi propio servidor»**. Eliges el modelo (también los gigantes, como el que acaba de publicar Amazon), y la página te da las cuentas y lo que hace falta. Y una pregunta: ¿hace falta otro simulador, para un servidor más potente?
+
+## 1. Qué es
+
+La calculadora de hoy empieza por **la tarea** («un chat para 200 personas») y el modelo es una de las preguntas, con 7 opciones. «Corre tu modelo» empieza por **el modelo**: «ya sé cuál quiero; ¿en qué lo corro, a cuántas personas atiende y qué tengo que medir antes de comprar?».
+
+No cambia lo que la calculadora es (sección 1 de su plan): **no dice «compra esto»**. Dice el escalón que conviene probar, la banda, las suposiciones que más mueven el resultado y **qué medir en un piloto**. Con los modelos gigantes esto pesa más, porque casi nada está medido en público y un error cuesta cientos de miles de dólares.
+
+Cuatro pasos, como la calculadora:
+
+1. **El modelo**: de un catálogo con fuente, pegando su `config.json` de Hugging Face, o a mano.
+2. **Cómo lo vas a usar**: el formato de los pesos, el contexto que de verdad usas, cuántas conversaciones a la vez, las metas de velocidad, si los datos pueden salir, si se puede caer y el lugar.
+3. **Las cuentas paso a paso**: la memoria de los pesos, el KV cache por conversación, la velocidad al escribir, el tiempo de leer el prompt, en cuántas GPUs se reparte y por qué cable.
+4. **El resultado**: el escalón más chico que pasa (o «API / renta»), el porqué, qué medir en el piloto, el simulador que toca, la memoria imprimible y la guía.
+
+## 2. Lo que hoy no se puede (visto en el código)
+
+Esto es lo que encontré al leer el motor. Es la razón de que haga falta un plan y no un modelo más en la lista:
+
+| Hoy | Dónde | Qué pasa con un gigante |
+|---|---|---|
+| El catálogo son 7 modelos y termina en Llama 3.1 405B | `content/calculadora/calculadora.json`, `modelos` | No hay forma de meter otro sin tocar el archivo y el build |
+| La herramienta de sizing reparte una copia en 1, 2, 4 u **8 GPUs como máximo** | `content/datos/calculadoras/sizing.json` (es de IA Privada): `n = nr <= 1 ? 1 : nr <= 2 ? 2 : nr <= 4 ? 4 : 8` | Un modelo que no cabe en 8 GPUs sale «no cabe» en **todos** los escalones, también en «varios racks» (`escRacks` en `motor/dimensionar.mjs` solo suma copias de 8 GPUs) |
+| El KV cache se cuenta como `2 × L × g × d × b_kv` por token | la misma herramienta, `mtok` | Vale para atención normal (GQA). No vale para MLA (la de DeepSeek) ni para capas con ventana deslizante |
+| Un MoE lee, al escribir, solo sus parámetros activos (`Wd = W × A ÷ P`) | la misma herramienta | Es el mejor caso, con una sola conversación. Con muchas a la vez, cada una despierta expertos distintos. Hoy solo sale el aviso `moe_optimista` |
+| El contexto más grande que se prueba es el de una pregunta (6,000 + 500 tokens en el despacho) | los típicos de `calculadora.json` | Con 1 millón de tokens de contexto, el KV de **una** conversación puede pesar más que los pesos del modelo |
+| Arriba del DGX B200 solo hay réplicas | `escEscala` y `escRacks`; «La escala» es una visita y «La fila de racks» sirve 64 réplicas, una por GPU | No existe «un solo modelo repartido en más de un servidor», que es justo lo que pide un gigante |
+
+## 3. La entrada y el flujo
+
+### Dónde va
+
+**Una página propia, `/calculadora/tu-modelo/`** (en inglés `/en/calculadora/tu-modelo/`, «Run Your Model»), con dos puertas hacia ella:
+
+- **En `/calculadora/`**, arriba del paso 1, dos puertas del mismo tamaño: **«Tengo una tarea»** (lo de hoy) y **«Ya tengo un modelo»** (la nueva). Y en la pregunta «modelo» de la calculadora de hoy, una línea: «¿El tuyo no está? Córrelo aquí».
+- **En la portada**, la tarjeta de la calculadora gana un segundo botón.
+
+Por qué página aparte y no una tarea más: las preguntas son otras (no hay «personas» ni «preguntas al día» al principio), la ficha del modelo ocupa lugar, y `/calculadora/` ya es larga. Es la misma decisión que se tomó con la guía (fase 7, decisión 1). Pero **comparte todo lo demás**: las tablas horneadas, la regla de selección, la vista del resultado (`site/calculadora-vista.js`), el Worker, la memoria imprimible, el enlace permanente y la guía.
+
+Las dos páginas se pasan la consulta: desde «Corre tu modelo» puedes ir a «¿y con mi tarea?» con el modelo puesto (si es uno de los 7), y al revés.
+
+### Las preguntas
+
+Cada una con su valor típico y su fuente, o la etiqueta **supuesto**, igual que hoy.
+
+| Pregunta | Típico | Por qué se pregunta |
+|---|---|---|
+| **El modelo** (sección 4) | Uno del catálogo | Todo sale de aquí |
+| **El formato de los pesos** | El nativo del checkpoint | Es lo que más mueve la memoria. Opciones: el nativo, BF16 (16 bits), FP8 (8 bits) y 4 bits. Solo se ofrecen sin aviso los formatos que **existen publicados** para ese modelo (con su enlace); los demás dicen «tendrías que cuantizarlo tú: la calidad queda sin medición» |
+| **El contexto que usas** | 8,192 tokens (supuesto) | No es el máximo del modelo: es lo que mide una conversación tuya (prompt + respuesta). Botones: «un correo», «un contrato de 50 páginas», «un repositorio», «todo lo que acepta el modelo» |
+| **El formato del KV cache** | 16 bits; FP8 como opción avanzada | Con contextos largos, parte la memoria del KV a la mitad (vLLM: `--kv-cache-dtype fp8`); la calidad va al piloto |
+| **Conversaciones a la vez** | 1 | La pregunta directa. Con un botón «no sé»: abre personas, preguntas al día, horas y pico, y las convierte con la ley de Little, como el chat de la calculadora |
+| **El largo del prompt y de la respuesta** | Los del despacho | Para el prefill y la duración de cada respuesta |
+| **¿Razona (thinking)?** y cuántos tokens | No | Los tokens de razonamiento se escriben antes de la primera palabra visible |
+| **Meta de TTFT** y **meta de tokens/s** | Las del despacho (2 s y 20 tokens/s) | Son los filtros de tiempo. Con contexto gigante, la página propone subir la meta de TTFT y dice por qué |
+| **¿Prefix caching?** | Sí | Con un contexto largo que se repite (el mismo repositorio, el mismo expediente), el prefill se paga una vez. Sin él, la cuenta sobredimensiona y se dice |
+| **¿Los datos pueden salir?** | No | Si sí, la salida principal es «API / renta» (paso 1 de la regla de selección) |
+| **¿Se puede caer?** | Sí | N+1: con un gigante significa **otro servidor entero** (sección 6) |
+| **El lugar** | Oficina | Se agrega una opción a las cuatro de hoy: **«centro de datos o colocation»** |
+| **Presupuesto** (opcional) | — | Solo para decir «no alcanza» |
+
+**TTFT** es el tiempo hasta la primera palabra de la respuesta. **Prefill** es leer el prompt completo antes de escribir; **decode** es escribir la respuesta, un token a la vez. **KV cache** es la memoria donde el modelo guarda lo que ya leyó de cada conversación, para no releerlo en cada token. La página los define así antes de usarlos y enlaza el glosario.
+
+## 4. Elegir el modelo
+
+Tres caminos, y los tres terminan en lo mismo: **la ficha del modelo**, una lista corta de números de la que salen todas las cuentas.
+
+### La ficha del modelo
+
+| Dato | Qué es, en llano | Para qué se usa |
+|---|---|---|
+| Parámetros totales, `P` | Todos los números que guarda el modelo | La memoria de los pesos |
+| Parámetros activos por token, `A` | En un **MoE** (mixture of experts: un modelo con muchos «expertos», de los que cada token usa unos pocos), los que de verdad trabajan en cada token. En un modelo denso, `A = P` | La velocidad al escribir y el cómputo del prefill |
+| Tabla de tokens, `E` | La tabla que convierte cada token en números; se queda en 16 bits aunque el resto se cuantice | La memoria de los pesos |
+| Capas `L`, ancho `h`, cabezas `q` | La forma del modelo | KV cache, tensor parallel (el número de GPUs tiene que dividir las cabezas), lo que cruza el cable |
+| Juegos de K y V por capa `g`, y su tamaño `d` | Cuánto guarda cada capa por cada token leído | El KV cache |
+| El tipo de atención, **capa por capa** | Completa, con ventana (solo ve los últimos tokens), lineal (guarda un estado de tamaño fijo), comprimida (MLA) o dispersa (elige a qué tokens mirar) | El KV cache y el prefill: cada tipo tiene su cuenta (secciones 5.2 y 5.4) |
+| Expertos: cuántos hay, cuántos usa cada token, cuántos son compartidos, cuántas capas del principio son densas | La forma del MoE | Cuánto se lee de verdad con varias conversaciones a la vez (sección 5.3) y lo que se manda de GPU a GPU (sección 5.5) |
+| El formato nativo de los pesos y **lo que pesa el checkpoint en disco** | En qué precisión lo publicó su autor | La memoria, sin suponer nada: si el autor ya lo publicó en 4 bits, ese es el punto de partida |
+| Contexto máximo | Lo más que acepta | El tope de la pregunta «contexto» |
+| Licencia y quién lo sirve | Si se puede usar en una empresa, y si vLLM o SGLang ya lo soportan | Dos avisos antes de hacer cuentas: «revisa la licencia» y «tu motor de inferencia lo tiene que soportar» |
+| Precio por API, si existe | US$ por millón de tokens de entrada y de salida | La comparación «API / renta» |
+
+### Camino 1: el catálogo
+
+Un archivo nuevo, `content/calculadora/modelos.json`, con una ficha por modelo y **cada número con su fuente y su fecha** (el `config.json`, la model card, el aviso del autor). El catálogo propuesto está en la sección 10, con lo que ya se verificó el 2026-12-09 y lo que no.
+
+Criterio para entrar al catálogo: pesos abiertos, `config.json` público, y que sea **el que la gente pregunta** (los gigantes recientes) o **un peldaño de la escalera** (uno que cabe en cada escalón, para que el catálogo recorra de la Jetson al rack). Los 7 modelos de hoy entran tal cual, con sus fichas de siempre.
+
+Cada modelo del catálogo lleva `revisado` con su fecha. Un modelo nuevo es un cambio de datos, no de código.
+
+### Camino 2: «Otro», pegando el `config.json`
+
+Un cuadro de texto: pegas el `config.json` de la página del modelo en Hugging Face. **Se lee en tu navegador y no se manda a ningún lado** (la app funciona sin conexión). El lector (`motor/ficha.mjs`, sin DOM) busca:
+
+| Qué | Llaves que busca (los nombres cambian entre familias) |
+|---|---|
+| Capas, ancho, cabezas | `num_hidden_layers`, `hidden_size`, `num_attention_heads` |
+| KV | `num_key_value_heads`, `head_dim` (si falta: ancho ÷ cabezas) |
+| Tabla de tokens | `vocab_size`, `tie_word_embeddings` |
+| MLP | `intermediate_size` |
+| MoE | `num_experts` / `n_routed_experts` / `num_local_experts`; `num_experts_per_tok` / `experts_per_token`; `n_shared_experts`; `moe_intermediate_size`; `first_k_dense_replace` |
+| MLA | `kv_lora_rank`, `qk_rope_head_dim`, `qk_nope_head_dim`, `v_head_dim` |
+| El tipo de cada capa | `layer_types` (lista por capa), `sliding_window`, `sliding_window_pattern`, y las llaves de cada familia para capas lineales o dispersas (se fijan en la fase 1, con el `config.json` de cada modelo del catálogo abierto) |
+| Formato | `quantization_config` (método y bits), `torch_dtype` / `dtype` |
+| Contexto | `max_position_embeddings` y parecidas |
+
+Lo que el `config.json` **no trae** son los parámetros totales ni los activos. El lector hace dos cosas:
+
+1. **Los cuenta desde la forma**: por capa, la atención (Q, K, V y O con sus cabezas) más el MLP (denso, o expertos × su tamaño), más la tabla de tokens. Los activos: la atención más los expertos que usa cada token más los compartidos.
+2. **Te pide el total de la model card** como cruce. Si lo contado y lo declarado difieren más de ≈ 5 %, lo dice y usa el declarado para la memoria.
+
+Y es honesto con lo que no entiende:
+
+- **Familia no reconocida** (llaves que no conoce, capas que no son de atención, un `auto_map` a código propio): no adivina. Muestra lo que sí leyó, marca lo que falta y te pasa al camino 3 con esos campos ya llenos.
+- **Cada campo dice de dónde salió**: «de tu config.json», «contado», «lo pusiste tú» o «supuesto».
+- La prueba que lo sostiene: **el conteo reproduce el total publicado de cada modelo del catálogo** dentro de una tolerancia. La familia que no cuadre queda como «no reconocida» en vez de dar un número malo.
+
+### Camino 3: a mano
+
+Los campos de la ficha, cada uno con su explicación y con el valor de un modelo parecido como ejemplo. Para quien tiene un modelo sin `config.json` público o quiere jugar con «¿y si tuviera el doble de expertos?».
+
+### Los casos difíciles, dichos de frente
+
+- **MoE: activos contra totales.** La memoria la mandan los totales; la velocidad, los activos. Decir solo «55B activos» hace creer que el modelo es chico; decir solo «1.1T» hace creer que es lento. La página pone los dos números juntos desde la ficha.
+- **Checkpoints que ya vienen cuantizados.** Si el autor publicó en 4 bits, «pasarlo a FP8» no lo mejora y pesa el doble. Se usa **lo que pesa el checkpoint en disco** (un hecho), no bits × parámetros. Y no todo el checkpoint está en 4 bits: suelen quedarse en 16 la tabla de tokens y, en algunos, la atención.
+- **KV con MLA.** Lo que se guarda por token depende del **motor de inferencia**, no solo del modelo. vLLM y SGLang guardan el vector comprimido (visto en su código, sección 10); la página dice cuál supuso, y con otro motor usa la cuenta normal, que es el lado seguro.
+- **Atención mixta: ya es lo normal en los gigantes.** De los modelos de 1 billón de parámetros o más que se revisaron (1 billón = 10¹², lo que las model cards escriben «1T»), solo Kimi K2 guarda todo el contexto en todas sus capas; los demás mezclan capas (sección 10). Las capas con ventana guardan a lo más la ventana; las lineales, un estado fijo; solo las completas crecen con el contexto. La cuenta ya existe en la calculadora para un caso (`bkvVentana`, para Qwen3.5/3.8) y se generaliza a «grupos de capas».
+- **Capas que no sabemos contar.** Si un tipo de capa no tiene su tamaño publicado (pasa hoy con el estado de las capas KDA de Kimi K3), el renglón dice **«sin dato»** y la suma lo deja fuera, avisando que el resultado es un piso.
+- **El contexto de 1 millón.** Que el modelo lo acepte no quiere decir que tu servidor lo aguante con varias personas. Es una cuenta aparte (sección 5.2), con su propia fila en el resultado.
+
+## 5. Las cuentas
+
+Cada cuenta sale en la página con su ecuación en símbolos, los números sustituidos y la fuente de cada dato, como hoy. Las fórmulas que ya existen en las calculadoras de IA Privada se usan tal cual; las nuevas se escriben **en el mismo formato de spec** (para que `evaluar()` las corra y la página las muestre igual) en un archivo propio de Arma, cada una con su fuente.
+
+Dos números de la herramienta de sizing aparecen en casi todas: la **eficiencia de la memoria** (`η_m` = 0.7) y la **del cálculo** (`η_c` = 0.5). Son los supuestos de la lección de IA Privada, pensados para modelos de hasta 70B en pocas GPUs. **Para un MoE gigante repartido en 8 GPUs o más no los sostiene ninguna medición pública**, y la única que hay los contradice al escribir (sección 5.3). La página lo dice en cada cuenta que los usa, da el resultado como banda y lo manda al piloto.
+
+Los ejemplos de esta sección son **estimaciones hechas con las fórmulas de hoy y los hechos de la sección 10**, para mostrar de qué tamaño salen las cosas. No son resultados de la app (el motor no existe) y ninguno está medido.
+
+### 5.1 La memoria de los pesos
+
+- Si el formato elegido **está publicado**: `W` = lo que pesa ese checkpoint en disco (un hecho con enlace).
+- Si no: `W = (P − E) × bits ÷ 8 + E × 2` (la cuenta de hoy), con los bits efectivos del formato, y la etiqueta «estimado».
+- Más el programa que sirve el modelo (2 GB por copia) y el margen que el servidor deja libre (10 %), como hoy.
+
+La página enseña las precisiones lado a lado, con cuál existe publicada. El ejemplo que pidió el usuario, Amazon Ergo, tiene las tres publicadas: **626 GB** en 4 bits (MXFP4, el repositorio por omisión), **1,167 GB** en 8 bits y **2,216 GB** en 16. Kimi K3 solo existe en 4 bits (así se entrenó): **1,561 GB**.
+
+Y el **disco**: lo que pesa el checkpoint, y el doble si lo vas a cuantizar tú.
+
+### 5.2 El KV cache por conversación
+
+Lo que cada conversación ocupa mientras está viva. Ya no es una sola fórmula: **se suma por grupos de capas**, cada grupo con la cuenta de su tipo.
+
+| Tipo de capa | Bytes que guarda, con `N` tokens leídos | Nota |
+|---|---|---|
+| Completa (GQA) | `2 × g × d × b_kv × N` | La de hoy |
+| Con ventana `w` | `2 × g × d × b_kv × min(w, N)` | Deja de crecer al pasar la ventana |
+| Comprimida (MLA) | `(r_kv + d_rope) × b_kv × N` | Si el motor guarda el vector comprimido: vLLM y SGLang lo hacen (sección 10) |
+| Lineal (estado fijo) | `S` | No crece con el contexto. `S` sale de la model card o del código del motor; si no está publicado, **«sin dato»** |
+| Dispersa (elige a qué tokens mirar) | Como la completa o la comprimida, más su índice | Guarda todo igual; lo que ahorra es cómputo (5.4). El tamaño del índice, con fuente o «sin dato» |
+
+`b_kv` son los bytes por número (2 en 16 bits, 1 en FP8). `N` es el contexto que usas.
+
+De ahí salen dos renglones del resultado:
+
+- **Cuántas conversaciones caben**: `b_mem = ⌊(memoria útil − W − programa) ÷ KV(N)⌋`.
+- **La tabla del contexto**: lo que pesa **una** conversación a 8 mil, 128 mil tokens y al máximo del modelo, y cuántas caben en cada caso. Es la respuesta a «¿y el millón de contexto?».
+
+**Ejemplo (estimación).** En un DGX B200 (8 GPUs de 180 GB; útiles 1,296 GB con el margen de 10 %):
+
+| Modelo y formato | Pesos | KV por token | Una conversación de 1 millón de tokens | Caben a 8 mil / 128 mil / 1 millón |
+|---|---|---|---|---|
+| Amazon Ergo, 4 bits | 626 GB | 65.5 KB (solo sus 16 capas globales crecen) | ≈ 66 GB | ≈ 1,000 / 76 / **10** |
+| Amazon Ergo, 8 bits | 1,167 GB | igual | ≈ 66 GB | ≈ 200 / 14 / **1** |
+| Llama 3.1 405B, FP8 (atención completa en sus 126 capas) | ≈ 406 GB | 516 KB | (su máximo son 131 mil tokens: ≈ 68 GB) | ≈ 210 / 13 / — |
+| Kimi K3, 4 bits | 1,561 GB | 27.6 KB (sus 24 capas MLA) + el estado de 69 capas KDA, **sin dato** | ≈ 28 GB + sin dato | **No cabe**: los pesos pasan de la memoria útil |
+
+Dos lecciones que la página debe dejar ver: el mismo modelo en 8 bits en lugar de 4 pasa de 10 conversaciones largas a 1; y un modelo de 2024 con atención completa gasta 8 veces más memoria por token leído que uno de 2026 tres veces más grande.
+
+Con **prefix caching**, el prefijo que comparten las conversaciones se guarda una vez: `KV total = KV(prefijo) + b × KV(lo propio)`.
+
+### 5.3 La velocidad al escribir (decode)
+
+Para escribir un token, la GPU tiene que **leer de su memoria** los pesos que ese token usa y el KV de la conversación. La cuenta de hoy pone ahí el techo:
+
+`t_mem(b) = (W_leído(b) + b × KV(N_m)) ÷ (n × B × η_m)`
+
+con `n` GPUs en la copia, `B` el ancho de banda de cada una y `N_m` el contexto medio.
+
+**Primer cambio: `W_leído(b)` en un MoE.** Con una conversación, se leen solo los activos. Con `b` conversaciones en el mismo paso, cada una despierta sus propios expertos, y entre todas tocan más:
+
+`W_leído(b) = W_fijo + W_expertos × (1 − (1 − k ÷ E)^b)`
+
+donde `W_fijo` es lo que todos usan (atención, expertos compartidos, capas densas), `E` los expertos por capa y `k` los que usa cada token. Supone que los tokens se reparten parejo entre expertos, que **es un supuesto** (el reparto real es disparejo).
+
+**Segundo cambio: los costos fijos por capa.** Con un MoE gigante y una sola conversación, lo que se lee es tan poco que la memoria deja de ser el freno. Mandan los costos que no dependen de los bytes: cada intercambio entre GPUs (`α`), lanzar cada operación, elegir los expertos. La calculadora de tensor parallel ya tiene uno (`2 × L × α`); el paso completo queda:
+
+`t_paso(b) = t_mem(b) + t_fijo` y `tokens/s por conversación = 1 ÷ t_paso`
+
+**Por qué no se puede omitir.** Hay una medición pública para cruzar: NVIDIA reportó **«más de 250 tokens por segundo por usuario»** con DeepSeek-R1 (671B totales, 37B activos) en un DGX B200, con pesos de 4 bits y TensorRT-LLM, y más de 30,000 tokens por segundo en total con muchos usuarios. La fórmula de la memoria sola, con los pesos FP8 de ese modelo, daría ≈ 1,180 tokens por segundo con una conversación; sumando solo el `α` de 10 µs de la lección, ≈ 480. **La cuenta de hoy queda entre ≈ 2 y ≈ 5 veces arriba de lo único medido** (la medición dice «más de 250», y es con otro formato y otro motor, así que la distancia exacta no se conoce). Por eso:
+
+- el resultado es una **banda**: techo (solo los activos, sin costos fijos), esperado (las dos correcciones) y piso (se leen todos los expertos);
+- **`t_fijo` no tiene medición propia**: se ajusta en la fase 2 contra las tres mediciones públicas de la sección 10, se etiqueta «ajustado a mediciones de otros, no medido aquí», y si no se logra un ajuste que las reproduzca, la página enseña la medición pública más cercana **en lugar de** un número propio;
+- es lo primero de la lista del piloto.
+
+Esto reemplaza el aviso `moe_optimista` de hoy por cuentas con su banda.
+
+### 5.4 Leer el prompt (prefill) y el TTFT
+
+`F_pre = 2 × A × N_p + (la atención, por grupos de capas)` y `t_pre = max(F_pre ÷ (n × F × η_c), lo que tarda la memoria)`
+
+La atención de una capa completa cuesta `2 × q × d × N_p²`: crece con **el cuadrado** del prompt. La de una capa con ventana, `2 × q × d × N_p × w`; la de una lineal crece parejo con el prompt; la de una dispersa, con `N_p × k` (los tokens que elige mirar). Con prompts de una pregunta, el cuadrado casi no se nota. Con cientos de miles de tokens, manda él, y **el tipo de capas decide si son segundos o minutos**.
+
+**Ejemplo (estimación, DGX B200, cómputo en FP8, `η_c` = 0.5):** leer 1 millón de tokens por primera vez tardaría ≈ 21 s con Amazon Ergo (16 capas completas de 64) y ≈ 170 s con DeepSeek-V3 (61 capas completas; su máximo real son 128 mil tokens, donde serían ≈ 3 s). Son cuentas sin medición: van al piloto.
+
+La página lo pinta («de tus X segundos, Y son la atención») y saca lo práctico:
+
+- la primera lectura de un contexto enorme no cumple una meta de TTFT de 2 s en ningún equipo de esta escalera: la página propone separar **la primera lectura** de **las preguntas siguientes** y poner una meta a cada una;
+- con prefix caching, la primera se paga una vez y las siguientes solo leen lo nuevo.
+
+El TTFT p95 con fila usa la tanda de siempre (`motor/tanda.mjs`), más el razonamiento si lo hay.
+
+### 5.5 En cuántas GPUs se reparte, y por qué cable
+
+Tres formas de repartir **una copia** del modelo. La página las define antes de usarlas:
+
+| Forma | En llano | Qué cruza el cable | Qué da | Quién lo soporta hoy |
+|---|---|---|---|---|
+| **Tensor parallel (TP)** | Cada capa se parte entre `n` GPUs, que trabajan juntas en cada token | Dos all-reduce por capa: `2 × L × (α + 2(n−1)÷n × b × h × 2 ÷ B_enl)` (la calculadora de IA Privada) | Memoria y velocidad. `n` tiene que dividir las cabezas | vLLM dentro de un servidor; SGLang también entre servidores (`--tp` cuenta el total) |
+| **Pipeline parallel (PP)** | Las primeras capas viven en un servidor y las demás en otro; el token pasa de uno a otro | Una vez por frontera: `(s − 1) × (α_red + b × h × 2 ÷ B_red)` | **Memoria, no velocidad**: cada token sigue pasando por todas las capas, una tras otra | vLLM: TP = GPUs por servidor, PP = servidores (su documentación lo recomienda así) |
+| **Expert parallel (EP)** | Los expertos se reparten entre GPUs; cada token viaja a donde están los suyos y regresa (all-to-all) | Dos veces por capa MoE: `2 × L_moe × (α + b × k × h × 2 × (n−1)÷n ÷ B_enl)` | Memoria, y throughput con muchas conversaciones | vLLM (`--enable-expert-parallel`) y SGLang, con DeepEP entre servidores |
+
+`α` es la latencia fija de cada intercambio y `B_enl` el ancho de banda del cable. La lección que la página enseña con estos números: **con una conversación manda la latencia** (cuántos intercambios hay por token × `α`); **con muchas, el ancho de banda**.
+
+**El cable, con lo verificado:** dentro de un DGX B200, cada GPU tiene 1.8 TB/s de NVLink (NVIDIA lo cuenta sumando los dos sentidos); hacia otro servidor, una tarjeta de 400 Gb/s por GPU, es decir 50 GB/s por sentido. Comparando igual con igual, **≈ 18 veces menos**. En el DGX B300 las tarjetas son de 800 Gb/s: ≈ 9 veces menos. En un rack NVL72 las 72 GPUs comparten NVLink: no hay «entre servidores».
+
+Tres reglas honestas:
+
+1. **Solo se ofrecen los repartos de la columna «quién lo soporta hoy»**, con el enlace a su documentación y su fecha. Si el modelo trae receta oficial (vLLM y SGLang las publican para Ergo y Kimi K3), el resultado la enlaza.
+2. **Nunca se recomienda menos que el mínimo del fabricante.** Si la receta dice «al menos 8 GPUs de tal tipo» y la cuenta de memoria dice que caben en 4, salen los dos números y se recomienda el del fabricante. (Pasa con Ergo en 4 bits: por memoria cabría, apretado, en 4 B200; la receta de SGLang pide 8.)
+3. **El `α` entre servidores y la pérdida de TP por InfiniBand no tienen número oficial.** Entran como supuesto con banda. Un paper de 2025 identifica el all-reduce como el cuello del TP entre servidores (sección 10): sirve para decir por dónde aprieta, no cuánto.
+
+### 5.6 A cuántas personas atiende
+
+`lugares = min(b_mem, b_lat) × copias`: las conversaciones que caben en la memoria y las que escriben a la meta de velocidad, lo que sea menor. Con «no sé cuántas a la vez», la ley de Little las saca de personas y preguntas, como el chat.
+
+### 5.7 Si se cae una GPU
+
+Un gigante es **una sola copia en todas las GPUs**: si una falla, se cae la copia entera (lo que «La escala» ya enseña con NCCL y con la bitácora de vLLM). Así que **N+1 quiere decir otro servidor entero con otra copia**, y la página lo dice con su precio en vez de esconderlo. La alternativa honesta que se muestra: aceptar la caída y medir cuánto tarda en volver (5.8).
+
+### 5.8 Cargarlo
+
+`t_carga = lo que pesa el checkpoint ÷ el tramo más angosto` (los discos, la red de almacenamiento o el PCIe), con los caminos y los números de «El DGX por dentro» («Mueve los datos»). Para un checkpoint de más de 1 TB es parte del diseño: es lo que tarda cada arranque y cada recuperación.
+
+### 5.9 La luz y el calor
+
+No hay cuenta nueva: los kW del equipo de referencia, los amperes, las toneladas de calor y si alcanza el aire o hace falta líquido, con los motores de «La escala» y «La fila de racks».
+
+### 5.10 API, renta o propio
+
+- **API**: tus tokens al mes × el precio por millón, si el modelo está en una API (un hecho del catálogo: Ergo en Bedrock, US$1 de entrada y US$3 de salida; Kimi K3 en la API de Moonshot, US$3 y US$15). Para «Otro», dos campos para que pongas el precio de tu proveedor.
+- **Renta**: las GPUs del reparto × el precio por hora × las horas. Los precios de `gpus.json`; lo revisado el 2026-12-09 va de US$5.98 a US$14.38 por hora de B200 según el proveedor.
+- **Propio**: la calculadora de TCO de siempre, con el precio del equipo de referencia. Si el equipo no tiene precio público con fuente (hoy: el DGX B300 y los racks NVL72), dice **«sin precio público»** y no suma.
+
+Y un renglón que con los gigantes hay que ver: **lo que te cuesta cada millón de tokens en el servidor propio con tu uso**, al lado del precio de la API. Con pocas conversaciones al día el propio sale mucho más caro por token; es la lección de TCO de la app (el servidor propio se justifica por privacidad, no por precio), y aquí se ve con más fuerza que en ningún otro escalón.
+
+## 6. La escalera arriba del DGX B200 y la regla de selección
+
+### Lo que cambió con los hechos
+
+El supuesto de partida era que un gigante pide un rack con enfriamiento líquido. Lo verificado dice otra cosa:
+
+- **Amazon Ergo cabe en un DGX B200** (el servidor de 8 GPUs que la app ya tiene), en 4 bits con mucho lugar y en 8 bits con poco.
+- **Kimi K3, el modelo abierto más grande que se encontró (2.8 billones de parámetros), cabe en un solo DGX B300**: 8 GPUs de 288 GB, 10U, **enfriado por aire**, ≈ 15 kW. Es una caja del mismo tamaño que el DGX B200. La receta de SGLang lo confirma (B300: 1 servidor de 8; B200: 2 de 8).
+- **Más de un servidor hace falta cuando**: el modelo solo está en 16 bits o lo quieres así (Ergo en BF16 pide 16 GPUs; Qwen3.8-2.4T pesa 4.9 TB en BF16), quieres muchas conversaciones con contexto largo, quieres N+1, o tienes B200 o H200 y no B300. La receta de vLLM para Kimi K3 lo dice a su modo: «al menos 8» GPUs para arrancar, y varios servidores para producción.
+
+Así que la escalera crece con **un peldaño que casi no cambia el edificio** (el DGX B300) y dos que sí.
+
+### Las configuraciones nuevas
+
+Las ocho salidas de la calculadora se quedan. Dos de ellas ganan configuraciones:
+
+| Salida | Hoy | Se agrega | Requisito que se dice |
+|---|---|---|---|
+| **La escala** (un servidor de 8 GPUs) | 8 × B200 | **DGX B300** (8 × 288 GB, aire) | Centro de datos o cuarto con ≈ 15 kW y su aire (lo que enseña «La escala») |
+| **Varios racks** | Copias de 8 B200, una por servidor | **Una copia en 2 a 8 servidores**, unidos por InfiniBand, con el reparto que soporte el motor (5.5) | Centro de datos, red entre servidores |
+| | | **Un rack NVL72** (GB200: 72 GPUs de 186 GB; GB300: 72 de 288 GB), todo por NVLink | Centro de datos con **enfriamiento líquido**, 132 a 142 kW por rack |
+
+Para cada una, el motor prueba la lista corta de repartos de 5.5 y se queda con el más chico que pasa.
+
+### La regla, con sus cambios
+
+Los 7 pasos de la sección 4 del plan de la calculadora se quedan en su orden. Lo que cambia:
+
+1. **¿Los datos pueden salir?** Igual. Si el modelo no está en ninguna API y no pusiste precio, la salida «API» dice «este modelo no se vende por token: solo renta».
+2. **Cada escalón con su motor.** De la Jetson al 4U, los motores de hoy, con la ficha del modelo en lugar de un preajuste. Donde esos motores usan eficiencias medidas por modelo (llama.cpp en la Jetson, tu compu y la memoria unificada), se usa la del modelo medido más cercano y **se dice**: «sin medición para tu modelo». De la escala para arriba, `motor/modelo.mjs`.
+3. **Filtros duros.** Memoria (con el contexto y las conversaciones que dijiste), metas, N+1 y el lugar, más dos nuevos:
+   - **el formato existe**: si pediste un formato que nadie ha publicado, no descarta, pero el resultado lleva el aviso arriba;
+   - **el mínimo del fabricante** (5.5, regla 2).
+4. **El más chico que pasa.** Igual.
+5. **Empate memoria unificada contra workstation.** Igual.
+6. **Margen menor de ≈ 20 %.** Igual, y aquí importa: un modelo que cabe con 20 GB libres no deja lugar ni para una conversación larga.
+7. **Piloto primero.** Con los gigantes el piloto es **rentado**: qué medir (la banda de 5.3, el TTFT de la primera lectura, el `α` entre servidores, la calidad en el formato elegido), en cuántas GPUs rentadas y cuánto cuesta por hora.
+
+Si **nada pasa** (por ejemplo, 50 conversaciones de 1 millón de tokens), la página lo dice con lo que quedó más cerca y qué soltar primero: el contexto, las conversaciones a la vez o el formato. Y repite la respuesta honesta de «varios racks»: **esto se renta o se contrata**.
+
+## 7. ¿Hace falta otro simulador?
+
+**Sí, uno, y más chico de lo que parecía. Y no es para «un servidor más potente»: es para lo que ningún simulador de hoy enseña, un solo modelo repartido en muchas GPUs.**
+
+Por qué la respuesta no es «un simulador del rack NVL72»:
+
+- Lo verificado (sección 6) dice que el servidor más chico que corre a los gigantes de hoy, con una copia y pocas conversaciones, es **una caja de 8 GPUs enfriada por aire**: el DGX B200 o el DGX B300. Esa caja ya está en la app, pieza por pieza, en «El DGX por dentro».
+- Lo que falta no es hardware, es **lo que pasa adentro al servirlo**. «La escala» reparte un 70B o el 405B en 8 GPUs y enseña la luz, el aire y el radio de la falla. «La fila de racks» sirve 64 réplicas de un 70B, una por GPU, y su red entre servidores «casi no se usa». Ninguno enseña la memoria que se llena con el contexto, los expertos, ni un modelo partido entre dos servidores.
+
+### El simulador que se propone: «El modelo gigante» (el 16)
+
+Sobre escenas que ya existen (como «La workstation» reusó la torre y «La escala» reusó el cuarto), con un panel y un motor nuevos. **Tiene motor continuo**: recibe la ficha del modelo y tus respuestas de «Corre tu modelo».
+
+| Parada | Qué se ve | Qué se aprende |
+|---|---|---|
+| **1. Una caja** (DGX B200 o B300) | Las 8 GPUs como barras de memoria: los pesos, y encima el KV de cada conversación. Subes el contexto y las conversaciones | La memoria se llena con el contexto, no con el modelo. Qué pasa cuando no cabe la siguiente conversación. 4 bits contra 8 |
+| **2. Los expertos** | Cada conversación enciende sus expertos en cada capa. Con una, casi todo está apagado; con 32, casi todo prendido | Por qué un MoE es rápido con uno y no tanto con muchos. La banda de 5.3 y la medición pública al lado |
+| **3. Dos cajas** (la escena de «La fila de racks») | El modelo partido en dos servidores: por capas (PP) o repartiendo expertos (EP). Lo que cruza la fibra en cada token | Dos servidores dan memoria, no velocidad. NVLink contra InfiniBand, con una conversación y con muchas |
+| **4. Se cae una** | Falla una GPU: se apaga la copia entera, en una caja o en dos | N+1 es otro servidor. Cuánto tarda en volver a cargar 1.5 TB |
+| **5. El rack** (el NVL72 de «La escala») | Las 72 GPUs por NVLink, el líquido, los kW | Cuándo se llega aquí: muchas conversaciones largas, 16 bits, o no hay B300 |
+
+Fallas, como en los demás: el contexto que no cabe, el formato que duplica la memoria, el reparto que el motor de inferencia no soporta, el número de GPUs que no divide las cabezas, la fibra a medias (ya existe en la fila), una GPU que se cae.
+
+### Lo que no se propone
+
+- **No un desarme 3D del rack NVL72** pieza por pieza (como el del DGX). Sería el trabajo más grande de todo este plan, y lo verificado dice que no es donde corren estos modelos en una empresa. Queda como **parte B opcional**, a decisión del usuario.
+- **No rehacer «El DGX por dentro» para la B300.** Su armado sigue el manual de servicio del DGX B200, y el B300 cambia por dentro (12 fuentes o barra de corriente, tarjetas de red de 800 Gb/s, otros CPUs). Lo que sí: una **tarjeta «El DGX B300: qué cambia»** con los hechos verificados lado a lado, y el B300 como opción en «El modelo gigante» y en los paneles de «La escala» donde solo cambian los números.
+
+### Si no se hace
+
+La calculadora queda completa sin él. El resultado de un gigante enlaza «El DGX por dentro», «La escala» y «La fila de racks» con una línea que dice qué enseña cada uno y qué no.
+
+## 8. Precarga, memoria imprimible, guía e inglés
+
+Todo sigue lo que la calculadora ya hace; aquí va solo lo que cambia.
+
+### El enlace permanente
+
+- Modelo del catálogo: `?m=<id>` más lo que se aparte del típico, como hoy.
+- «Otro»: **la ficha va en la URL**, compacta (solo números y un nombre corto). El `config.json` pegado no se guarda ni viaja: se guarda la ficha que salió de él.
+- El nombre que escribas es texto: la página lo escapa siempre (la misma prueba con texto malicioso que hizo la fase 6 de la calculadora).
+
+### La precarga a los simuladores
+
+| Si el resultado es… | Va a… | Cómo |
+|---|---|---|
+| Jetson, tu compu, memoria unificada, workstation, 4U | Los cuatro simuladores con motor continuo, como hoy | Con el modelo **más cercano por parámetros** que ese simulador tenga, y lo dice con tu nombre («tu modelo no está en este simulador: corre X, el más cercano»). Es la decisión 6 de la fase 6 |
+| Un servidor de 8 GPUs, varios servidores o un rack | **El simulador nuevo**, «El modelo gigante» (sección 7) | Con tu ficha y tus respuestas en la URL. Nace con motor continuo para recibirlas, abre en la parada que toca (una caja, dos cajas o el rack) y dice lo que redondeó |
+| Lo mismo | «El DGX por dentro», «La escala» y «La fila de racks» | Un enlace, sin números: sus textos se llenan en el build |
+
+Mientras el simulador nuevo no exista, el resultado de un gigante enlaza los tres de abajo con una línea honesta: «estos enseñan la caja por dentro, la luz, el aire y lo que se cae; **ninguno enseña la memoria que se llena con el contexto ni un modelo repartido entre servidores**».
+
+### La memoria de cálculo
+
+La misma página imprimible, con cuatro bloques nuevos:
+
+1. **La ficha del modelo**, cada campo con su origen: el hecho del catálogo con enlace y fecha, «de tu config.json», «contado desde la forma», «lo pusiste tú».
+2. **Las precisiones lado a lado** y la tabla del contexto (sección 5.2).
+3. **El reparto**: cuántas GPUs, de qué forma, por qué cable y qué motor de inferencia lo soporta.
+4. **Los supuestos que más mueven el resultado**, en orden: `η_m` y `η_c`, el reparto parejo entre expertos, el `α` entre servidores, lo que guarda el motor con MLA.
+
+Y el pie de siempre: la fecha de los datos, el BUILD, el día y el enlace permanente.
+
+### La guía
+
+`/calculadora/guia/` ya lee la misma consulta. Gana el camino del modelo:
+
+- **Las partes de referencia**: el servidor del escalón, con su precio y su fecha; donde no hay precio público con fuente, lo dice.
+- **El índice de lo verificado**: «Ármalo» de «El DGX por dentro», «Ármala» de «La fila de racks», la estación de vLLM del Dojo, y la documentación del fabricante sobre servir en varias GPUs y en varios servidores, cada una «vigente al» su fecha.
+- **Las pruebas de aceptación con tus números** (nuevas):
+
+| Prueba | Umbral | La calculadora espera |
+|---|---|---|
+| Arranca y carga el modelo | El tiempo que tú toleres | La cuenta 5.8 |
+| Caben tus conversaciones con tu contexto | Sin errores de memoria ni conversaciones expulsadas, con `b` a la vez | `b_mem` de 5.2 |
+| Tokens por segundo con 1 y con `b` a la vez | Tu meta | La banda de 5.3 (techo, esperado, piso) |
+| TTFT de la primera lectura del contexto largo, y de las siguientes | Tu meta | 5.4, con y sin prefix caching |
+| El cable entre servidores | — | El `α` y el ancho de banda medidos contra los supuestos de 5.5 |
+| Tumbar una GPU | Que vuelva en el tiempo que toleres | 5.7 y 5.8: se cae la copia entera |
+| El examen de calidad en el formato elegido | El tuyo | Sin cuenta: la calidad no tiene fórmula |
+| La luz | Los circuitos o las PDU del escalón | Lo de hoy. Con líquido: «lo recibe el centro de datos», fuera de la guía |
+
+### El inglés
+
+Va en cada fase: `tools/idiomas.mjs` ya hace fallar el build si `en.json` no tiene las mismas llaves. Los nombres de los modelos no se traducen; las etiquetas de los hechos nuevos van en `en-datos.json`. La página en inglés se llama «Run Your Model».
+
+## 9. Técnica
+
+- **Datos nuevos, en archivos propios de Arma** (como `vision.json`), cada número un `hecho` con fuente y fecha:
+  - `content/calculadora/modelos.json`: el catálogo de fichas.
+  - `content/calculadora/gigantes.json`: los equipos arriba del DGX B200, los cables entre servidores y **qué reparto soporta cada motor de inferencia**.
+  - `content/calculadora/calc/`: las specs nuevas (el KV según la atención, lo que lee un MoE con `b` conversaciones, PP y EP), en el formato de las calculadoras de IA Privada.
+- **`motor/ficha.mjs`** (sin DOM): lee un `config.json`, cuenta los parámetros y devuelve la ficha con el origen de cada campo.
+- **`motor/modelo.mjs`** (sin DOM): las cuentas de la sección 5 para una ficha y un equipo. Evalúa una spec de sizing **extendida**: la de IA Privada sin el tope de 8 GPUs y con las tres generalizaciones (atención, MoE con `b`, reparto).
+  - **La prueba que la amarra**: donde las dos aplican (atención normal, hasta 8 GPUs, una conversación en un MoE), la extendida da **exactamente** lo mismo que la de IA Privada. Así, Qwen3 32B o el 405B por «Corre tu modelo» dan el mismo servidor que por la calculadora de tareas.
+- **`motor/dimensionar.mjs`** gana el camino `modelo`, como ya tiene visión, audio y LoRA: la misma regla de 7 pasos, con los escalones evaluados por `modelo.mjs` y los motores de cada escalón donde hay medición.
+- **La página**: `paginaModelo()` en `tools/build.mjs` y `site/modelo.js`; la vista del resultado es la de la calculadora, el cálculo va en el mismo Worker. El build hornea el catálogo en `tablas.json`. El service worker guarda la página y sus módulos; los scripts salen de `/v/<BUILD>/`, como desde la fase 8.
+- **El `config.json` pegado**: se lee con `JSON.parse` dentro de un `try`, con un tope de tamaño, y todo lo que salga de él se pinta como texto.
+- **Pruebas** (`tools/prueba.mjs` y `tools/check.mjs --solo modelo`): el conteo contra el total publicado de cada modelo; la igualdad con la calculadora de tareas; un caso por escalón (del modelo chico en la Jetson al gigante que pide el rack); el que no cabe en nada; la vista en es y en sin `undefined`, `NaN` ni marcadores; los anchos a 375, 768 y 1024; sin JS; el enlace permanente con un modelo a mano.
+
+## 10. Los hechos, verificados el 2026-12-09
+
+Dos subagentes revisaron la web ese día (uno los modelos, otro los equipos y el software), abriendo el `config.json`, la model card y la API de Hugging Face de cada repositorio, y las páginas de NVIDIA, vLLM y SGLang. En la sesión que escribió el plan se volvieron a buscar los dos datos que más lo mueven (el repositorio de Ergo con sus 626 GB, y el DGX B300 de 10U con 8 × 288 GB), y coinciden.
+
+**Esto es la base del plan, no los datos de la app.** La fase 1 vuelve a abrir cada página y escribe cada número como `hecho`, con su enlace y su fecha, antes de que exista un motor.
+
+### Correcciones a lo que se creía al empezar
+
+| Se creía | Lo verificado |
+|---|---|
+| Kimi K3 pesa ≈ 1.4 TB | **1,561 GB** (1.56 TB). «1.4» solo es cierto en TiB |
+| Kimi K3 y K3.1 Pro salieron el 2026-07-27 | Solo K3. **K3.1 Pro es otro repositorio**, del 2026-11-02, con otra atención en 24 de sus capas |
+| La precisión nativa de Ergo no se conocía | El repositorio por omisión es **MXFP4, 626 GB**. Su card lo declara cuantizado desde el de 16 bits (no dice que se entrenara así, a diferencia de Kimi K3). También hay MXFP8 (1,167 GB) y BF16 (2,216 GB) |
+| Ergo en 8 bits «apenas cabe» en un DGX B200 | Cabe (≈ 127 GB libres), y **en 4 bits cabe con ≈ 670 GB libres** |
+| Kimi K3 pide dos servidores o un rack NVL72 | **Cabe en un DGX B300**, de 8 GPUs y enfriado por aire. Con B200 sí son dos servidores |
+| El HGX B300 quizá tiene 16 GPUs | **8 GPUs** de 288 GB. «NVL16» es un nombre de producto, no 16 GPUs |
+| GB200 NVL72: GPUs de ≈ 180 GB, rack de ≈ 120 kW | **186 GB por GPU** (13.4 TB). Supermicro da **132 kW** para su rack. La app tiene hoy 120 kW (de la guía del DGX GB200) en «La escala»: la fase 1 revisa cuál se queda |
+| GB300 NVL72: 135 kW | La arquitectura de referencia de NVIDIA dice **hasta 142 kW**. La app tiene 135 kW (de Lenovo): se revisa igual |
+| Kimi K2 se sirve en 16 H100 | La guía de Moonshot dice **16 H200** (o H20) como unidad mínima en FP8 |
+
+### Los modelos (el catálogo propuesto)
+
+Los 7 de hoy se quedan. Se proponen 12 más: los gigantes por los que la gente pregunta y peldaños intermedios. «Totales / activos» en miles de millones (B) o billones (T, 10¹²), como en las model cards.
+
+| Modelo (repositorio en Hugging Face) | Totales / activos | Capas / ancho / cabezas | Expertos (por token) | Atención | Formato publicado y peso | Contexto | Licencia |
+|---|---|---|---|---|---|---|---|
+| gpt-oss-20b (`openai/gpt-oss-20b`) | 21B / 3.6B | 24 / 2,880 / 64 | 32 (4) | Alterna ventana de 128 y completa | MXFP4, 13.8 GB | 131,072 | Apache-2.0 |
+| gpt-oss-120b (`openai/gpt-oss-120b`) | 117B / 5.1B | 36 / 2,880 / 64 | 128 (4) | Igual | MXFP4 en los expertos, el resto en 16 bits: 65.3 GB | 131,072 | Apache-2.0 |
+| MiniMax-M2 (`MiniMaxAI/MiniMax-M2`) | 230B / 10B | 62 / 3,072 / 48 | 256 (8) | Completa | FP8, 230.2 GB | 196,608 | MIT modificada |
+| Qwen3 235B-A22B (`Qwen/Qwen3-235B-A22B`) | 235B / 22B | 94 / 4,096 / 64 | 128 (8) | Completa | BF16, 470.2 GB | 32,768 (131,072 con YaRN) | Apache-2.0 |
+| DeepSeek-V3 y R1 (`deepseek-ai/DeepSeek-V3`, `DeepSeek-R1`) | 671B / 37B | 61 / 7,168 / 128 | 256 (8) + 1 compartido | MLA (512 + 64) | FP8, 688.6 GB | 128 mil | R1: MIT. V3: la card no trae etiqueta; falta leer su archivo de licencia |
+| GLM-5 (`zai-org/GLM-5`) | 744B / 40B | 78 / 6,144 / 64 | 256 (8) + 1 | MLA con atención dispersa | BF16, 1,508 GB (GLM-5.3 existe en FP8, 755.7 GB, sin activos publicados) | 202,752 | MIT |
+| Kimi K2 (`moonshotai/Kimi-K2-Instruct-0905`) | 1T / 32B | 61 / 7,168 / 64 | 384 (8) + 1 | MLA (512 + 64) | FP8, 1,029 GB | 262,144 | MIT modificada |
+| Mistral Large 4 (`mistralai/Mistral-Large-4-1T-A52B`) | ≈ 1T / 52B | 72 / 6,144 / 64 | 128 (4) + 1 | MLA con índice en las 72 capas | FP8, 1,061 GB | 1,048,576 | Propia; dar el modelo como servicio pide licencia comercial |
+| **Amazon Ergo** (`Amazon-FMR/Ergo`) | 1.1T / 55B | 64 / 8,192 / 64 (8 juegos de K y V, de 128) | 256 (8) + 1; 1 capa densa | 48 capas con ventana de 512 y 16 completas | MXFP4 626.1 GB; MXFP8 1,167 GB; BF16 2,216 GB | 1,048,576 (salida 131,072) | Amazon Ergo Open-Weights License: uso comercial permitido; quien lo venda como servicio y pase de US$20 M en 12 meses necesita acuerdo |
+| DeepSeek-V4-Pro (`deepseek-ai/DeepSeek-V4-Pro`) | 1.6T / 49B | 61 / 7,168 / 128 | 384 (6) + 1 | Mixta con compresión; su card dice ≈ 10 % del KV de V3.2 a 1 millón | Expertos en 4 bits y el resto en FP8: 864.7 GB | 1,048,576 | MIT |
+| Qwen3.8 2.4T-A95B (`Qwen/Qwen3.8-2.4T-A95B`) | 2.4T / 95B | 92 / 8,192 / 64 | 512 (10) + 1 | 69 capas lineales (Gated DeltaNet) y 23 completas | BF16, 4,892 GB; hay repositorio FP8 (falta leer su peso) | 262,144 (hasta ≈ 1 millón) | Qwen3.8-Max License (falta leerla) |
+| **Kimi K3** (`moonshotai/Kimi-K3`) | 2.8T / 104B | 93 / 7,168 / 96 | 896 (16) + 2; 1 capa densa | 69 capas lineales (KDA) y 24 MLA (512 + 64) | MXFP4 nativo (se entrenó así), 1,561 GB | 1,048,576 | Kimi K3 License: tipo MIT, con la misma cláusula de US$20 M |
+
+Quedan anotados para una segunda tanda: Kimi K3.1 Pro, DeepSeek-V3.2, GLM-5.3, Qwen3.5 397B-A17B, Llama 4 Maverick (su repositorio pide permiso), MiniMax-M3, Mistral Large 3, MiMo-V2.6-Pro y Beam 1.0. **Llama 4 Behemoth no está publicado.** Mistral Large 2 es de pesos abiertos pero solo para investigación: si entra, lleva el aviso.
+
+Precios por API encontrados en fuente primaria: Ergo en Bedrock, US$1.00 de entrada y US$3.00 de salida por millón (perfil global; US$1.10 y US$3.30 en el de Estados Unidos); Kimi K3 en la API de Moonshot, US$3.00 y US$15.00. El de K3.1 Pro no salió en fuente primaria.
+
+### Lo que guarda cada motor con MLA
+
+- **vLLM**: un solo vector por token y por capa, de `kv_lora_rank + qk_rope_head_dim` (576 en DeepSeek-V3), con una sola «cabeza» de KV. Está en su código (`mla_attention.py`).
+- **SGLang**: lo mismo (`MLATokenToKVPool` en `memory_pool.py`).
+- **Kimi K3**: los dos motores llevan aparte el KV de las capas MLA y el estado de las capas KDA. **El tamaño de ese estado no se encontró**: es el «sin dato» de la sección 5.2.
+
+### Los equipos arriba de lo que la app ya tiene
+
+| Equipo | Lo verificado | Fuente |
+|---|---|---|
+| DGX B200 | 8 × B200, 1,440 GB, 10U, 14.3 kW, aire, NVLink 14.4 TB/s en total, 8 tarjetas de 400 Gb/s | Guía de usuario del DGX B200 (ya son hechos de la app) |
+| **DGX B300** | 8 × B300, **8 × 288 GB = 2.3 TB**, 10U, 14.5 kW de consumo y 15 kW de máximo, aire, 12 fuentes o barra de corriente, 8 tarjetas de 800 Gb/s. NVIDIA dice «Shipping Now» | Guía de usuario del DGX B300. Su página de producto dice «2.1 TB» (son los mismos 2,304 GB contados en TiB) |
+| GB200 NVL72 | 72 GPUs y 36 CPUs Grace, 13.4 TB (186 GB por GPU), NVLink de 130 TB/s, líquido; el rack de Supermicro, 132 kW | Páginas de NVIDIA y de Supermicro |
+| GB300 NVL72 | 72 GPUs Blackwell Ultra, 20 TB (la página en español dice 21), 18 bandejas de 4 GPUs, 9 bandejas de NVLink, hasta 142 kW, líquido | Página de NVIDIA y su arquitectura de referencia |
+| Vera Rubin NVL72 | 72 GPUs de 288 GB, 20.7 TB. NVIDIA dijo el 2026-11-17 que ya la envía en volumen. Potencia del rack: no encontrada en NVIDIA | Página de NVIDIA y su nota de prensa |
+| AMD | MI355X: 288 GB (ya está en `gpus.json`). MI455X: 432 GB; el rack Helios, 72 GPUs y 31 TB. SGLang lista 8 MI355X para Kimi K3 | Páginas de AMD (algunas solo se leyeron como extracto de búsqueda) |
+
+**Sin dato, y hace falta:** el ancho de banda de memoria de la B300 (NVIDIA no lo publica para el DGX; del rack GB300 sale 8 TB/s por GPU, igual que la B200), sus TFLOPS densos (no se buscaron: es de la fase 1; sin ellos no hay prefill en el DGX B300, y si NVIDIA no los publica se usan los de la B200 como piso, dicho en la cuenta), un precio público del DGX B300 (solo cifras de revendedores sin verificar) y un precio oficial de los racks NVL72 (no existe; solo estimaciones de terceros, que no se usan).
+
+### El software y lo medido por otros
+
+- **vLLM**: tensor parallel dentro del servidor y pipeline parallel entre servidores («TP = GPUs por nodo, PP = nodos»), con Ray; expert parallel con `--enable-expert-parallel`. **SGLang**: tensor parallel contando las GPUs de todos los servidores (`--tp 16 --nnodes 2`), y expert parallel.
+- **Recetas oficiales por modelo**: las de vLLM y SGLang para Ergo y para Kimi K3, con el mínimo de GPUs por tipo. Se enlazan desde el resultado.
+- **Mediciones públicas** (para cruzar la banda de la sección 5.3, nunca como dato de la app):
+  - DeepSeek-R1 en un DGX B200: más de 250 tokens/s por usuario con uno solo, más de 30,000 tokens/s en total (NVIDIA, 2025-03-18, pesos de 4 bits, TensorRT-LLM).
+  - DeepSeek en 96 H100 con SGLang: 52.3 mil tokens/s de entrada y 22.3 mil de salida por servidor, con prompts de 2,000 tokens (solo se leyó el extracto).
+  - Kimi K2 en 128 H200 con SGLang: 224 mil tokens/s leyendo y 288 mil escribiendo en total.
+- **Renta, por GPU y hora** (páginas de cada proveedor): B200 de US$5.98 a US$8.99 en RunPod, US$7.69 a US$7.99 en Lambda, US$14.38 en CoreWeave; H200 de US$3.59 a US$8.14. El GB200 NVL72 se renta en CoreWeave por instancias de 4 GPUs (US$13.77 por GPU), no por rack.
+
+### Lo que habría que agregar a los datos de Sensei
+
+`gpus.json` y `equipos.json` son de Sensei y este plan no los toca. Mientras no cambien, lo nuevo vive como `hechos` en `content/calculadora/gigantes.json`. Para que deje de estar en dos lugares, a Sensei le faltaría:
+
+- **En `gpus.json`**: la **B300** (288 GB; el ancho de banda y los TFLOPS, cuando tengan fuente; su NVLink; renta si alguien la publica); la B200 de los racks GB200 (186 GB, distinta de la de 180 GB del HGX); la GPU Rubin (288 GB); y, si se quiere el camino de AMD, la MI455X (432 GB).
+- **En `equipos.json`**: el **DGX B300** (sin precio público por ahora) y los racks GB200 y GB300 NVL72 (sin precio oficial).
+- **Renta de la B200**: `gpus.json` ya tiene tres precios; el más bajo revisado hoy (US$5.98, RunPod «community») no está.
+
+## 11. Fases
+
+Cada fase cabe en una sesión con Claude Code (dentro del límite de 5 horas), va en su propia sesión, una tras otra, lleva su inglés y se publica (merge a `main` + push, con el BUILD verificado en vivo). Los datos se revisan antes de escribir un motor.
+
+| Fase | Qué | Termina cuando |
+|---|---|---|
+| 1 | **Los datos y el lector.** `modelos.json` (los 7 de hoy + los 12 nuevos) y `gigantes.json` (DGX B300, varios servidores, NVL72, los cables, lo que soporta cada motor, las recetas y las mediciones públicas), con revisores en paralelo abriendo cada página. `motor/ficha.mjs`: leer un `config.json` y contar parámetros | Cada número es un `hecho` con fuente y fecha, o dice «sin dato». **El conteo reproduce el total publicado de cada modelo del catálogo** dentro de la tolerancia; la familia que no cuadre queda como «no reconocida». Se publica sin página (cambia `tablas.json` y el BUILD) |
+| 2 | **El motor.** Las specs nuevas (KV por grupos de capas, lo que lee un MoE, los costos fijos, PP y EP), `motor/modelo.mjs`, el camino `modelo` en `dimensionar.mjs` y las configuraciones nuevas de la escalera | Qwen3 32B y el 405B dan **lo mismo** que por la calculadora de tareas. Un caso por escalón. Ergo sale en un DGX B200 y Kimi K3 en un DGX B300, nunca por debajo del mínimo de su receta. La banda de 5.3 contiene las mediciones públicas, o la página enseña la medición en lugar de la cuenta. Se publica sin página |
+| 3 | **La página `/calculadora/tu-modelo/`** (y en inglés): el catálogo, pegar el `config.json`, a mano; las preguntas; el resultado con la vista de la calculadora; la tabla del contexto; «API / renta»; la memoria imprimible; el enlace permanente; las dos puertas | **Se publica: aquí ya es útil.** Se usa completa en el teléfono y sin conexión. Los enlaces a «El DGX por dentro», «La escala» y «La fila de racks» dicen qué enseña cada uno y qué no |
+| 4 | **La guía y la precarga.** El camino del modelo en `/calculadora/guia/` con sus pruebas de aceptación; la precarga a los cuatro simuladores de hoy con el modelo más cercano; la tarjeta «El DGX B300: qué cambia» | Cada enlace vivo, cada prueba con tus números. Un modelo chico de «Corre tu modelo» abre su simulador con lo redondeado dicho |
+| 5 | **El simulador «El modelo gigante»** (el 16), sobre las escenas de «El DGX por dentro», «La fila de racks» y «La escala»: las cinco paradas, sus fallas y la precarga desde la página | Abre con tu ficha y da los mismos números que la calculadora (una prueba lo fija, como en visión). Si sale tan grande como el DGX, las paradas 3 a 5 pasan a una parte B |
+| 6 | **Revisión final de hechos y de textos** (es y en), como la fase 8 de la calculadora | Cada hecho vuelto a abrir; los pendientes de las fases 1 a 5 cerrados o anotados |
+
+Opcional, después y solo si el usuario la pide: **el rack NVL72 por dentro**, pieza por pieza (dos sesiones, como «El DGX por dentro»).
+
+**Si se corta después de la fase 3**, queda la calculadora por modelo completa, con su memoria imprimible, y sin simulador propio para los gigantes. **Si se corta después de la fase 4**, queda además con guía y precarga. La fase 5 es la única que construye una escena.
+
+## 12. Decisiones y preguntas abiertas
+
+### Tomadas en este plan (se pueden cambiar)
+
+1. **Página aparte con la misma maquinaria**, no una tarea más en `/calculadora/`.
+2. **El `config.json` se pega; la app no va a buscarlo.** Sigue funcionando sin conexión y no manda a ningún lado el nombre de tu modelo.
+3. **Los formatos que nadie ha publicado se pueden elegir, con aviso.** No se esconden: «¿y si lo cuantizo?» es una pregunta legítima.
+4. **Las fórmulas nuevas van como specs propias de Arma**, amarradas con una prueba a las de IA Privada donde se traslapan. No se edita lo de IA Privada.
+5. **Nunca por debajo del mínimo del fabricante**, y se enseñan los dos números.
+6. **La velocidad de un MoE gigante sale como banda cruzada con mediciones públicas**, no como un número.
+7. **Lo que no tiene fuente dice «sin dato» o «sin precio público»** y no entra a las sumas.
+8. **El simulador nuevo reusa escenas**; el desarme del NVL72 no entra.
+
+### Para el usuario
+
+1. **El nombre**: «Corre tu modelo» en `/calculadora/tu-modelo/`, y «Run Your Model» en inglés. ¿Así, o prefieres la frase larga («Quiero ejecutar esta LLM en mi propio servidor») como título?
+2. **El simulador**: (a) ninguno, la calculadora basta; (b) «El modelo gigante» sobre escenas que ya existen, que es lo que recomiendo; o (c) eso y además el rack NVL72 por dentro.
+3. **¿El simulador nuevo es gratis** (como «El DGX por dentro» y «La fila de racks») o de los de pago, cuando haya cobro?
+4. **El catálogo**: ¿los 12 propuestos, o hay alguno que quieras a fuerza o que sobre? ¿Entran los que tienen licencia restringida, con su aviso?
+5. **AMD**: `gpus.json` ya tiene la MI355X de 288 GB, y SGLang la lista para Kimi K3. ¿Sale como una línea en el resultado («también cabría en 8 MI355X, sin medición en la app») o se queda fuera?
+6. **Los datos de Sensei**: ¿se abre una sesión corta en Sensei para agregar la B300 y los racks a `gpus.json` y `equipos.json` antes de la fase 2, o se quedan como hechos de Arma hasta la revisión final?
+7. **Un botón «traer de Hugging Face»** (opcional, pediría conexión y mandaría el nombre del modelo a huggingface.co): hoy está fuera. ¿Lo quieres como mejora después?
+
+### Fuera de alcance
+
+- **La calidad del modelo** y la que se pierde al cuantizar: no tiene fórmula; es el examen del piloto.
+- **Afinar o entrenar** un gigante.
+- **La configuración exacta del software** (los flags de vLLM o SGLang): se enlaza la receta oficial «vigente al» su fecha; no se copia.
+- **Separar el prefill del decode en servidores distintos** (lo que hacen NVIDIA Dynamo y SGLang a gran escala): se nombra como lo que hace quien sirve a miles; no se dimensiona.
+- **Varios modelos en el mismo servidor.**
+- **Vera Rubin y el rack Helios de AMD** como escalones: sin potencia o sin fecha firme en fuente oficial.
+- **Un precio para lo que no lo publica** (DGX B300, racks NVL72).
+- **Voz en tiempo real y entrenar desde cero**, como en la calculadora.
