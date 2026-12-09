@@ -487,6 +487,49 @@ export function construir(K) {
     if (marcarC) marcarC();
   }
 
+  // ================================================================= «El modelo gigante» (simulador 16): la memoria de cada GPU
+  // Sobre cada una de las 8 GPUs, una columna «a rayos X» del alto del disipador: la memoria de la GPU completa. Abajo,
+  // los pesos (con el programa); encima, el KV de las conversaciones que caben; lo que ya no cabe, en rojo arriba de la
+  // línea de lo usable. Cuatro mallas de instancias (el hueco, los pesos, el KV y lo que rebasa): cuatro llamadas de
+  // dibujo para las 8 GPUs. Todo apagado hasta que el panel llama gigante().
+  const HC = GT.disipador, colX = G.x * 0.62, colZ = G.z * 0.62, yCol = yPcb + 20;
+  const rxG = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false });
+  const columnas = Object.fromEntries([['hueco', 0xffffff, 0.12], ['pesos', 0x7a5cff, 0.85], ['kv', 0x76b900, 0.85], ['rebasa', 0xff3b30, 0.9]].map(([id, c, o]) => {
+    const m = sinToque(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rxG(c, o), 8));
+    m.renderOrder = id === 'hueco' ? 19 : 21; gpuG.add(m);
+    return [id, m];
+  }));
+  let gigEst = null;
+  const m4G = new THREE.Matrix4();
+  // una barra de la GPU k, de y0 a y1 (en fracciones del alto de la columna)
+  const barra = (m, k, y0, y1) => {
+    const g = GPUS[k], h = Math.max(0, y1 - y0) * HC;
+    m.setMatrixAt(k, h > 0.2 ? m4G.compose(V3(g.x, yCol + (y0 * HC) + h / 2, g.z), new THREE.Quaternion(), V3(colX, h, colZ)) : oculto);
+  };
+  // s: { gpus: [{ pesos, kv, util, total } en GB, o null], etiqueta: { texto, clase, gpu }, nvlink } o null para apagar
+  function gigante(s) {
+    gigEst = s && !armV ? s : null;
+    for (const m of Object.values(columnas)) m.visible = !!gigEst;
+    if (!gigEst) { vivasC && vivasC([]); if (marcarC) marcarC(); return; }
+    gigEst.gpus.forEach((x, k) => {
+      if (!x) { for (const id of ['pesos', 'kv', 'rebasa']) barra(columnas[id], k, 0, 0); barra(columnas.hueco, k, 0, 1); return; }
+      const T0 = x.total, u = x.util / T0, p = x.pesos / T0, q = (x.pesos + x.kv) / T0;
+      barra(columnas.hueco, k, 0, 1);
+      barra(columnas.pesos, k, 0, Math.min(p, u));
+      barra(columnas.kv, k, Math.min(p, u), Math.min(q, u));
+      barra(columnas.rebasa, k, u, Math.min(Math.max(p, q), 1.3));
+    });
+    for (const m of Object.values(columnas)) m.instanceMatrix.needsUpdate = true;
+    caminos(gigEst.nvlink ? { ids: ['nvlink', 'nvswitch'], hacia: 'ambos', mueve: true } : null);
+    // la etiqueta, arriba de la GPU que se pide (o de la primera)
+    if (gigEst.etiqueta) {
+      const g = GPUS[gigEst.etiqueta.gpu || 0], p = V3(g.x, yCol + HC * 1.08, g.z);
+      gpuG.updateMatrixWorld(true); gpuG.localToWorld(p); raiz.worldToLocal(p);
+      vivasC && vivasC([{ p, texto: gigEst.etiqueta.texto, clase: gigEst.etiqueta.clase || '' }]);
+    } else vivasC && vivasC([]);
+    if (marcarC) marcarC();
+  }
+
   // ================================================================= sacar las bandejas (recorrer) y «Ármalo»
   const DX_GPU = 560, DX_MB = 1330;
   const deBandejas = ['red_osfp', 'red_bf3', 'red_lan', 'red_bmc', 'pcie', 'pcie_red'];
@@ -613,6 +656,9 @@ export function construir(K) {
       rieles: (sacar) => { fuera = !!sacar; if (!armV) ponerBandejas(); marcarSucio(); },
       // «Hazlo trabajar»: iluminar un camino (o null para apagarlo) y, para las pruebas, lo que se ve
       caminos: (s) => caminos(s),
+      // «El modelo gigante»: las columnas de memoria de las 8 GPUs (o null) y, para las pruebas, lo que se ve
+      gigante: (s) => gigante(s),
+      estadoGigante: () => ({ visible: columnas.pesos.visible, gpus: gigEst ? gigEst.gpus.filter(Boolean).length : 0, rebasa: gigEst ? gigEst.gpus.filter((x) => x && x.pesos + x.kv > x.util).length : 0 }),
       estadoCaminos: () => ({ visibles: Object.keys(CAM).filter((id) => CAM[id].m.visible), cuello: Object.keys(CAM).filter((id) => CAM[id].m.visible && CAM[id].m.material.color.getHex() === COLOR_C.cuello),
         caidos: Object.keys(CAM).filter((id) => CAM[id].m.visible && CAM[id].m.material.color.getHex() === COLOR_C.caido), pulsos: pulsos.visible ? pulsos.count : 0, etiqueta: camEtq && camEtq.texto }),
       get fuera() { return fuera; },

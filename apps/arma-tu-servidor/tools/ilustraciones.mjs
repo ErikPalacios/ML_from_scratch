@@ -403,3 +403,25 @@ console.log('[ilustraciones] listas en content/ilustraciones/');
   c.caraZ(15.1, 4.1, 1.63, 0.5, 0.5, 'il-led2');
   writeFileSync(join(OUT, 'vision.svg'), c.svg('Una banda con cajas bajo una viga con cuatro cámaras, y sus cables que van a un gabinete en la pared con el switch y la Jetson'));
 }
+
+// ---------------------------------------------------------------- El modelo gigante: la bandeja de 8 GPUs con la columna de memoria de cada una y una capa de expertos
+{
+  const c = lienzo(150, 30);
+  c.tapa(-10, 0, -6, 30, 16, 'il-piso');
+  // la bandeja de GPUs, como en «El DGX por dentro»: ocho GPUs con sus disipadores
+  c.caja(-4, 0, -2, 13, 0.6, 9, 'il-s2', { tapa: 'il-n2' });
+  // sobre cada GPU, su memoria: los pesos abajo, el KV encima; la última, llena hasta rebasar
+  const kv = [1.4, 2.0, 1.1, 2.6, 1.7, 2.3, 1.0, 3.6];
+  for (let k = 0; k < 8; k++) {
+    const x = -3.4 + (k % 4) * 3.1, z = -1.2 + Math.floor(k / 4) * 4.2;
+    c.caja(x, 0.6, z, 2.2, 1.2, 3, 'il-g', { tapa: 'il-a' });
+    c.caja(x + 0.5, 1.8, z + 0.8, 1.2, 4.6, 1.2, 'il-a');
+    c.caja(x + 0.5, 6.4, z + 0.8, 1.2, Math.min(kv[k], 2.8), 1.2, 'il-g');
+    if (kv[k] > 2.8) c.caja(x + 0.5, 9.2, z + 0.8, 1.2, kv[k] - 2.8, 1.2, 'il-o');
+    else c.caja(x + 0.5, 6.4 + kv[k], z + 0.8, 1.2, 2.8 - kv[k], 1.2, 'il-hueco');
+  }
+  // una capa de expertos a un lado: unos cuantos prendidos
+  const prendidos = new Set([2, 5, 9, 14, 18, 21, 27, 30]);
+  for (let k = 0; k < 32; k++) c.caja(12 + (k % 4) * 1.1, 0, -1 + Math.floor(k / 4) * 1.1, 0.8, prendidos.has(k) ? 0.9 : 0.3, 0.8, prendidos.has(k) ? 'il-y' : 'il-s1');
+  writeFileSync(join(OUT, 'modelo-gigante.svg'), c.svg('La bandeja de ocho GPUs de un DGX con una columna de memoria sobre cada una, los pesos abajo y las conversaciones encima, una de ellas rebasada, y a un lado una capa de expertos con unos cuantos prendidos'));
+}

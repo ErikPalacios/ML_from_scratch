@@ -1610,5 +1610,67 @@ console.log('«Corre tu modelo», fase 4: la guía con tu modelo, la precarga a 
     'el resultado de Kimi K3 (un B300) enlaza la tarjeta del B300 y la guía con tu modelo; el de Ergo (un B200), solo la guía');
 }
 
+console.log('«Corre tu modelo», fase 5: «El modelo gigante» (motor/gigante.mjs) da los mismos números que la calculadora');
+{
+  const GI = await import('../motor/gigante.mjs'), GM = await import('../motor/guia.mjs'), TF = await import('../motor/tu-ficha.mjs');
+  const T = JSON.parse(readFileSync(new URL('../dist/calculadora/tablas.json', import.meta.url), 'utf8'));
+  const TM = T.tu_modelo;
+  const cerca = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  // 1. la caja es la configuración «un servidor» de la calculadora: lo mismo en n, copias, caben, pesos, KV y la banda
+  const casos = [
+    [{ modelo: 'ergo' }, 'dgx_b200', 1],
+    [{ modelo: 'ergo', contexto: 1048576 }, 'dgx_b200', 16],
+    [{ modelo: 'kimi_k3', contexto: 131072 }, 'dgx_b300', 12],
+    [{ modelo: 'llama405', formato: 'fp8' }, 'dgx_b200', 8],
+    [{ modelo: 'deepseek_v3' }, 'dgx_b200', 64],
+    [{ modelo: 'glm5', kv_bits: 8 }, 'dgx_b300', 4],
+  ];
+  for (const [r, eq, b] of casos) {
+    const x = DM.dimensionar(T, { tarea: 'modelo', ...r, a_la_vez: b });
+    const c = x.escalones.escala.configs.find((k) => k.equipo === eq);
+    const s = GI.caja(T, r, { equipo: eq, b });
+    const igual = c && s.n === c.n && s.copias === c.copias && s.bmem === c.caben && s.caben === c.caben * c.copias && cerca(s.pesos.gb, c.pesos_gb) && cerca(s.kv_gb, c.kv_gb) && !!s.banda === !!c.banda
+      && (!c.banda || (cerca(s.banda.esperado, c.banda.esperado) && cerca(s.banda.piso, c.banda.piso) && cerca(s.banda.techo, c.banda.techo) && s.bop === c.banda.b));
+    ok(igual, `${r.modelo}${r.formato ? ` ${r.formato}` : ''}${r.contexto ? ` a ${r.contexto} tokens` : ''}${r.kv_bits ? ` con el KV en ${r.kv_bits} bits` : ''}, ${b} a la vez, en el ${eq}: ${s.n} GPUs × ${s.copias}, caben ${s.bmem} por copia (${s.caben} en la caja), ${s.banda ? s.banda.esperado.toFixed(1) : '—'} tokens/s (la calculadora: ${c && c.n} × ${c && c.copias}, ${c && c.caben} por copia, ${c && c.banda ? c.banda.esperado.toFixed(1) : '—'})`);
+  }
+  // 2. las fallas, en orden: Kimi K3 en el B200 (la receta pide 16 y no caben los pesos), Ergo en BF16 (los pesos), un
+  // contexto más largo que el del modelo, y la fila cuando pides más de las que caben
+  const k3 = GI.caja(T, { modelo: 'kimi_k3' }, { equipo: 'dgx_b200' });
+  ok(k3.fallas.map((f) => f.id).join() === 'receta,pesos' && k3.fallas[0].minimo === 16 && k3.caben === 0 && !k3.banda, `Kimi K3 en el DGX B200: ${k3.fallas.map((f) => f.id).join(', ')} (la receta pide ${k3.fallas[0].minimo})`);
+  const bf = GI.caja(T, { modelo: 'ergo', formato: 'bf16' }, { equipo: 'dgx_b200' });
+  ok(bf.fallas[0].id === 'pesos' && bf.pesos_gpu + bf.prog_gpu > bf.util_gpu && bf.gpus.every((g) => g.pesos + g.prog > g.util), `Ergo en BF16: no caben los pesos (${bf.pesos_gpu.toFixed(0)} GB por GPU contra ${bf.util_gpu.toFixed(0)}), y las 8 columnas rebasan`);
+  const ergo = TM.modelos.find((m) => m.id === 'ergo');
+  const largo = GI.caja(T, { modelo: 'ergo', contexto: 2 * (ergo.contexto_max || 1048576) }, { equipo: 'dgx_b300' });
+  ok(largo.fallas[0].id === 'contexto', `un contexto del doble del máximo de Ergo falla primero por el contexto (${largo.fallas.map((f) => f.id).join(', ')})`);
+  const fila = GI.caja(T, { modelo: 'ergo', contexto: 1048576 }, { equipo: 'dgx_b200', b: 16 });
+  ok(fila.fallas.map((f) => f.id).join() === 'esperan' && fila.esperan === 16 - fila.caben && fila.dentro[0] === fila.caben, `Ergo a un millón de tokens con 16: caben ${fila.caben} y esperan ${fila.esperan}`);
+  // 3. el reparto de la memoria: cada GPU de la copia lleva su parte de los pesos, del programa y del KV; sin pasar de su total
+  const d = GI.caja(T, { modelo: 'llama405', formato: 'fp8' }, { equipo: 'dgx_b200', b: 9 });
+  ok(d.copias === 2 && d.por_copia.join() === '5,4' && d.gpus.filter((g) => g.copia === 0).length === 4 && cerca(d.gpus[0].kv, 5 * d.kv_gpu) && cerca(d.gpus[4].kv, 4 * d.kv_gpu) && cerca(d.gpus[0].pesos * 4, d.pesos.gb),
+    'Llama 3.1 405B en FP8: dos copias de 4 GPUs, 9 conversaciones repartidas 5 y 4, y cada GPU con su cuarto de los pesos y del KV de su copia');
+  // 4. los expertos: la parte que despiertan b conversaciones es 1 − (1 − k/E)^b (moe-leido), y lo leído crece menos que b
+  const ds = GI.caja(T, { modelo: 'deepseek_v3' }, { equipo: 'dgx_b200', b: 64 });
+  const E = ds.moe.expertos, kk = ds.moe.por_token;
+  ok(cerca(ds.moe.frac, 1 - (1 - kk / E) ** ds.bop) && cerca(ds.moe.frac1, kk / E) && ds.moe.leido_gb > ds.moe.leido1_gb && ds.moe.leido_gb < ds.bop * ds.moe.leido1_gb,
+    `DeepSeek-V3 con ${ds.bop} a la vez: despiertan ${(100 * ds.moe.frac).toFixed(1)} % de los ${E} expertos (una sola: ${(100 * ds.moe.frac1).toFixed(1)} %), y el paso lee ${ds.moe.leido_gb.toFixed(0)} GB, menos que ${ds.bop} × ${ds.moe.leido1_gb.toFixed(1)}`);
+  ok(GI.caja(T, { modelo: 'llama405', formato: 'fp8' }, { equipo: 'dgx_b200' }).moe === null, 'un modelo denso no tiene expertos');
+  const s1 = GI.sorteo(256, 8, 64, 7), s2 = GI.sorteo(256, 8, 64, 7), n1 = s1.reduce((a, x) => a + x, 0);
+  ok(s1.every((x, i) => x === s2[i]) && n1 >= 8 && n1 <= 256 && GI.sorteo(256, 8, 1, 3).reduce((a, x) => a + x, 0) === 8, `el sorteo de la rejilla es el mismo con la misma semilla (${n1} de 256 con 64), y una conversación prende exactamente 8`);
+  // 5. la precarga: el equipo del resultado como caja de 8; la consulta de «Corre tu modelo», también con tu ficha
+  ok(GI.cajaDe('dgx_b300') === 'dgx_b300' && GI.cajaDe('varios_b300') === 'dgx_b300' && GI.cajaDe('gb200_nvl72') === 'dgx_b200' && GI.cajaDe('amd_mi355x') === null && GI.cajaDe('') === null, 'cajaDe: los B300 van al DGX B300, los B200 y GB200 al DGX B200, AMD no tiene caja aquí');
+  const glm = TM.modelos.find((m) => m.id === 'glm5');
+  const { r: rt } = GM.deConsulta(T, `?tarea=modelo&ficha=${encodeURIComponent(TF.aUrl(TF.compacta(glm.ficha, 'config')))}&nombre=Mi%20GLM&contexto=32768`);
+  const st = GI.caja(T, rt, { equipo: 'dgx_b300', b: 4 });
+  const xt = DM.dimensionar(T, { ...rt, a_la_vez: 4 }), ct = xt.escalones.escala.configs.find((k) => k.equipo === 'dgx_b300');
+  ok(rt.ficha && !rt.modelo && st.modelo.propio && st.caben === ct.caben && cerca(st.banda.esperado, ct.banda.esperado), `tu modelo por su ficha (GLM-5 como «Mi GLM», 32,768 tokens) da lo mismo que la calculadora en el DGX B300: caben ${st.caben}, ${st.banda.esperado.toFixed(1)} tokens/s`);
+  // 6. la tabla de la página (sin JavaScript) dice los mismos números que el motor
+  const html = readFileSync(new URL('../dist/simuladores/modelo-gigante/index.html', import.meta.url), 'utf8');
+  const fila1 = (html.match(/<tbody><tr>[^]*?<\/tr>/) || [''])[0];
+  const e0 = GI.caja(T, { modelo: 'ergo' }, { equipo: 'dgx_b200' });
+  ok(fila1.includes('Amazon Ergo') && fila1.includes(`>${e0.caben.toLocaleString('en-US')}<`) && fila1.includes(`${e0.banda.esperado.toFixed(0)} tokens/s`), `la primera fila de la tabla: Ergo en el DGX B200, ${e0.caben} conversaciones y ${e0.banda.esperado.toFixed(0)} tokens/s`);
+  const sim = json('content', 'simuladores', 'modelo-gigante.json');
+  ok(sim.gratis === false && sim.num === 16 && /chip--pago/.test(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8')) && /chip--pago/.test(readFileSync(new URL('../dist/en/index.html', import.meta.url), 'utf8')), 'el simulador 16 es de pago (gratis: false) y la portada lo dice en los dos idiomas («abierto por ahora»: no hay cobro)');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

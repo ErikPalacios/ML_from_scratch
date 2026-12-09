@@ -92,6 +92,7 @@
     "abrir": "Open",
     "gratis": "Free",
     "proximamente": "Coming soon",
+    "pago": "Paid · open for now",
     "como": "Every simulator runs on the numbers from IA Privada's calculators and from published data sheets and measurements, each with its source, and comes with optional challenges in case you want to test yourself.",
     "honesto_titulo": "What it isn't",
     "honesto": "It isn't a measurement of your hardware: almost every number comes from calculations with assumed efficiencies and from a queue model, and the few measured ones come from other machines. They're there to help you understand why each thing happens and to ask the right questions before you spend money on hardware; the real number comes from a load test on your own hardware.",
@@ -8856,6 +8857,330 @@
           "pantalla_ok": "deepstream-app: %prenden sources · %analiza frames/s analyzed"
         }
       }
+    },
+    "modelo-gigante": {
+      "titulo": "The Giant Model",
+      "eyebrow": "Simulator 16 · One of the big models in a box of eight GPUs",
+      "linea": "Put Ergo, Kimi K3 or DeepSeek in a DGX B200 or B300 and watch each GPU’s memory fill up, how many conversations fit and how many experts each step wakes up.",
+      "resumen": "A simulator for running one of the largest published models on a box of eight GPUs, the DGX B200 or the DGX B300. Part A: «One box» (the weights split across the eight GPUs, the KV of each conversation and the ones waiting their turn) and «The experts» (how many the conversations in the same step wake up and how much is read per token). The numbers are the ones from the «Run your model» calculator; you can arrive from it with your model.",
+      "aria": "An open DGX B200 with its eight GPUs; above each GPU, a column of its memory: the weights at the bottom in purple, the conversations above them in green and, past the usable line, in red, what no longer fits.",
+      "cargando": "Opening the box…",
+      "hud": {
+        "izq": "Run the model",
+        "der": "Each GPU’s memory",
+        "bajar": "See the giants in both boxes ↓"
+      },
+      "avisos": {
+        "titulo": "What is approximate",
+        "intro": "Every number comes from the «Run your model» calculator, with its source. What is not a measurement is said here.",
+        "lista": [
+          "**The speed is a simulation.** It comes from how much is read from GPU memory for each token, with the calculator’s math: a floor, a ceiling and the expected value. Only where there is a public measurement is it shown alongside.",
+          "**The expert grid is a draw.** The drawing lights experts at random, with a fixed seed so it doesn’t jump; the math uses the expected value. A real model doesn’t pick its experts evenly: some get used more than others.",
+          "**Some models’ KV is a floor.** When the author doesn’t publish how a layer stores its attention, the minimum is counted and the table says «floor».",
+          "**A format nobody published is an estimate.** If the weights don’t exist in that format, their size is estimated from the parameters, with a warning.",
+          "**The recipe rules.** When vLLM or SGLang publish a minimum number of GPUs for a model, that minimum is respected even if the weights fit in fewer.",
+          "**One box, no more.** Whatever needs two DGX or an NVL72 rack is part B of this simulator."
+        ]
+      },
+      "sigue": {
+        "titulo": "What’s next",
+        "texto": "This is part A: one box. Part B joins **two boxes**, **drops one** and fills **the rack**. Meanwhile, [«The Scale»](/simuladores/la-escala/) shows the power, the air and what happens when a GPU in this box fails, and [«The Rack Row»](/simuladores/fila-de-racks/) how many of them connect. For the full math with your model, go back to [«Run your model»](/calculadora/tu-modelo/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "What to do",
+          "correr": "Run the model",
+          "recorrer": "Explore it"
+        },
+        "titulo": "Run the model",
+        "l_parada": "The stop",
+        "ayuda_parada": "The two stops of this part. Part B adds two boxes, one that goes down and the rack.",
+        "paradas": {
+          "caja": {
+            "corto": "1 · One box",
+            "que": "Each GPU’s memory: the **weights** at the bottom, the conversations’ **KV** on top and, in red, what no longer fits. The ones that don’t fit wait their turn."
+          },
+          "expertos": {
+            "corto": "2 · The experts",
+            "que": "How many **experts** the conversations writing in the same step wake up, how much is read for each token and how the speed changes."
+          }
+        },
+        "l_escenario": "Scenarios",
+        "ayuda_escenario": "Each one sets a full state; then move whatever you like.",
+        "escenarios": {
+          "inicial": {
+            "corto": "Ergo on the B200",
+            "que": "Ergo, as Amazon published it, on the DGX B200, with a conversation of {gg_inicial_contexto}: {gg_inicial_gpu} per GPU out of {gg_inicial_util} usable, and {gg_inicial_caben} conversations like that fit."
+          },
+          "millon": {
+            "corto": "A million tokens",
+            "que": "Ergo with a context of {gg_millon_contexto}: each conversation’s KV goes from {gg_inicial_kv} to {gg_millon_kv}. You ask for {gg_millon_b} conversations; {gg_millon_caben} fit and {gg_millon_esperan} wait their turn."
+          },
+          "ocho_bits": {
+            "corto": "Ergo in FP8",
+            "que": "The same weights in FP8 instead of the format Amazon published: they go from {gg_inicial_pesos} to {gg_ocho_bits_pesos} and leave {gg_ocho_bits_gpu} on each GPU out of {gg_ocho_bits_util}. With the million tokens, the conversations that fit at once: {gg_ocho_bits_caben}."
+          },
+          "no_cabe": {
+            "corto": "Ergo in BF16",
+            "que": "Ergo with sixteen bits per number: {gg_no_cabe_pesos} of weights, {gg_no_cabe_gpu} per GPU against {gg_no_cabe_util} usable. It doesn’t fit in the box."
+          },
+          "receta": {
+            "corto": "Kimi K3 on the B200",
+            "que": "Kimi K3 on the DGX B200: its weights ({gg_receta_pesos}) would leave {gg_receta_gpu} on each GPU, more than the {gg_receta_util} usable; and the {gg_kimi_receta_motor} recipe asks for at least {gg_receta_receta} GPUs of this class."
+          },
+          "b300": {
+            "corto": "Kimi K3 on the B300",
+            "que": "The same Kimi K3 on the DGX B300, with more memory per GPU ({gg_b300_mem} against {gg_b200_mem}): it fits, with a context of {gg_b300_contexto} and {gg_b300_b} conversations at {gg_b300_vel} each."
+          },
+          "expertos": {
+            "corto": "DeepSeek, many at once",
+            "que": "DeepSeek-V3 with {gg_expertos_b} conversations in the same step: each wakes up {gg_ds_k} of its {gg_ds_e} experts per layer, but together they wake up {gg_expertos_frac} of the layer. Each step reads {gg_expertos_leido} instead of {gg_ds_leido1}."
+          },
+          "denso": {
+            "corto": "A dense model",
+            "que": "Llama 3.1 405B in FP8, a dense model (no experts): each token reads all its weights. It fits in {gg_denso_n} GPUs, so the box carries {gg_denso_copias} copies and {gg_denso_caben} conversations fit, at {gg_denso_vel} each."
+          }
+        },
+        "grupos": {
+          "gigantes": "The giants",
+          "medianos": "The mid-size ones",
+          "chicos": "The small ones"
+        },
+        "l_modelo": "The model",
+        "ayuda_modelo": "The ones in «Run your model», with their published weights. Yours can also arrive from the calculator.",
+        "l_equipo": "The box",
+        "ayuda_equipo": "Both carry eight Blackwell GPUs joined by NVLink; the B300 has more memory per GPU.",
+        "equipos": {
+          "dgx_b200": "DGX B200",
+          "dgx_b300": "DGX B300"
+        },
+        "l_formato": "The weights’ format",
+        "ayuda_formato": "How many bits each number keeps ([[cuantizacion|quantization]]). «Its own» is the one its author published.",
+        "formatos": {
+          "nativo": "Its own",
+          "bf16": "BF16",
+          "fp8": "FP8",
+          "int4": "INT4"
+        },
+        "l_contexto": "Each conversation’s context (tokens)",
+        "ayuda_contexto": "How long a conversation is: the prompt plus the answer. Not the model’s maximum.",
+        "l_b": "Conversations at once",
+        "ayuda_b": "The ones writing in the same step. The ones that don’t fit in memory wait their turn.",
+        "menos": "Fewer conversations",
+        "mas": "More conversations",
+        "mas_opciones": "More options",
+        "l_kv": "The KV, in bits",
+        "ayuda_kv": "Storing the KV in 8 bits halves it. The engine has to support it.",
+        "kvs": {
+          "8": "8 bits",
+          "16": "16 bits"
+        },
+        "sin_js": "Without JavaScript the controls don’t move; below, in the table, are the giants in both boxes with their numbers.",
+        "lecturas": "What happens in the box",
+        "frase_inicial": "**Ergo fits in the DGX B200:** {gg_inicial_gpu} per GPU out of {gg_inicial_util} usable. {gg_inicial_caben} conversations like this one fit, at {gg_inicial_vel} each.",
+        "l": {
+          "pesos": "Weights per GPU",
+          "kv": "KV of one conversation",
+          "caben": "Conversations that fit",
+          "velocidad": "Speed of each one",
+          "expertos": "Experts awake per layer"
+        },
+        "de": "of",
+        "pides": "you ask",
+        "columnas_t": "Each GPU’s memory",
+        "leyenda": {
+          "pesos": "weights",
+          "kv": "conversations (KV)",
+          "rebasa": "doesn’t fit",
+          "util": "usable"
+        },
+        "expertos_t": "One layer of experts",
+        "expertos_nota": "With JavaScript, the experts of one layer light up here.",
+        "pantalla": {
+          "titulo": "What the engine says",
+          "sin_js": "With JavaScript, here you see how many conversations are writing, how many are waiting and at what speed."
+        },
+        "tabla": {
+          "titulo": "The giants in one box",
+          "intro": "Each large model in the catalog, as its author published it, in both boxes, with a conversation of {gg_inicial_contexto}. They are the same numbers as [«Run your model»](/calculadora/tu-modelo/).",
+          "modelo": "Model and box",
+          "pesos": "Weights",
+          "por_gpu": "Per GPU (of usable)",
+          "kv": "KV of one conversation",
+          "caben": "Fit",
+          "vel": "Speed",
+          "expertos": "Experts awake (one → thirty-two)",
+          "que": "What happens",
+          "ok": "fits",
+          "falla": {
+            "contexto": "context too long",
+            "receta": "the recipe needs more GPUs",
+            "pesos": "the weights don’t fit",
+            "una_conversacion": "not even one conversation fits",
+            "cabezas": "the heads don’t split",
+            "esperan": "with a queue",
+            "lenta": "slower than the target"
+          },
+          "publicado": "published",
+          "estimado": "estimated",
+          "piso": "floor",
+          "nota": "Per GPU: the weights and the program across one copy’s GPUs, against what is usable. Fit: conversations of this length in the whole box. Experts: the share of each layer that one conversation wakes up, and the share thirty-two wake up in the same step.",
+          "escenarios_titulo": "The scenarios"
+        },
+        "cero": {
+          "titulo": "Explained from scratch",
+          "bloques": [
+            {
+              "titulo": "The weights: the model in memory",
+              "parrafos": [
+                "A language model is its [[pesos|weights]]: a huge amount of numbers learned during training. To write, the GPU has to hold them in its memory. Ergo has {gg_ergo_p} trillion parameters; as Amazon published it, it weighs {gg_inicial_pesos}, and a single GPU doesn’t have that much memory ({gg_b200_mem} on a B200).",
+                "That’s why it gets split. The DGX carries eight GPUs joined by [[nvlink|NVLink]], and the model is divided among them ([[tensor-parallel|tensor parallel]]): each one keeps a slice of every layer ({gg_inicial_gpu} in the starting state, counting the program) and at each step they exchange their results."
+              ]
+            },
+            {
+              "titulo": "The margin and the program",
+              "parrafos": [
+                "Not all of each GPU is used: {gg_margen} is left free as a margin, for whatever the engine asks for in a spike. What is usable on a B200 ends up at {gg_inicial_util}.",
+                "The engine, the program that serves the model (like [[vllm|vLLM]]), also takes memory: {gg_prog} across all the GPUs."
+              ]
+            },
+            {
+              "titulo": "The KV: each conversation’s memory",
+              "parrafos": [
+                "While writing, the model keeps what it already read of the conversation so it doesn’t compute it again: that is the [[kv-cache|KV cache]]. It grows with every [[token]]: a conversation of {gg_inicial_contexto} needs {gg_inicial_kv}; one of {gg_millon_contexto}, {gg_millon_kv}.",
+                "What is left after the weights fills up with KV. That’s why so many short conversations fit ({gg_inicial_caben}) and so few long ones ({gg_millon_caben}). The ones that don’t fit don’t fail: they wait their turn."
+              ]
+            },
+            {
+              "titulo": "The experts",
+              "parrafos": [
+                "Ergo is a mixture-of-experts model ([[moe|MoE]]): each layer has {gg_ergo_e} «experts», pieces of the layer, and each token uses only {gg_ergo_k}. So even though it weighs a lot, each token reads little ({gg_ergo_leido1}) and writes fast.",
+                "But when several conversations write in the same step, each one picks its experts, and together they wake up more. With thirty-two they wake up {gg_ergo_frac32} of each layer, and the step reads {gg_ergo_leido32}. Since speed depends on how much is read, each conversation goes slower: {gg_ergo_vel32}."
+              ]
+            },
+            {
+              "titulo": "The speed, as a band",
+              "parrafos": [
+                "Each token needs to read the weights it uses from GPU memory; how long that takes depends on that memory’s [[ancho-de-banda|bandwidth]]. The math gives a floor, a ceiling and an expected value: it’s a simulation.",
+                "When there is a public measurement, it goes alongside. Kimi K3 on the DGX B300, with one conversation: the simulation gives {gg_kimi_b1_vel} and the measurement, {gg_kimi_med}."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Challenges",
+          "opcional": "optional",
+          "contador": "{n} of {total} goals",
+          "bajada": "You don’t have to do them. But if you’re asked to serve one of these models, these are the questions you’ll get.",
+          "apuesta": {
+            "titulo": "The bet",
+            "pregunta": "Ergo, with a single conversation, reads {gg_ergo_leido1} of weights for each token: it wakes up {gg_ergo_k} of its {gg_ergo_e} experts per layer. If thirty-two conversations write in the same step, how much does that step read?",
+            "opciones": [
+              "The same: each token still uses few experts",
+              "Thirty-two times more",
+              "More, but less than thirty-two times"
+            ],
+            "respuesta": 2,
+            "explica": "**More, but not thirty-two times.** The conversations share experts: together they wake up {gg_ergo_frac32} of each layer (a single one, {gg_ergo_frac1}). The step reads {gg_ergo_leido32}, about {gg_ergo_veces} times more, and writes one token for each of the thirty-two."
+          },
+          "metas_titulo": "Goals",
+          "metas": {
+            "millon": {
+              "titulo": "A million tokens",
+              "como": "Run a model with a context of a million tokens with at least one conversation fitting."
+            },
+            "formato": {
+              "titulo": "Format matters",
+              "como": "Pick a format where the model no longer fits, and find one where it does."
+            },
+            "espera": {
+              "titulo": "The queue",
+              "como": "Ask for more conversations than fit and see how many wait."
+            },
+            "kimi": {
+              "titulo": "Kimi K3 fits",
+              "como": "Find the box where Kimi K3 does fit."
+            },
+            "expertos": {
+              "titulo": "Almost all awake",
+              "como": "In «The experts», wake up more than nine out of ten experts in a layer."
+            },
+            "kv8": {
+              "titulo": "Half the KV",
+              "como": "With a million tokens and sixteen conversations, store the KV in 8 bits and have nobody wait."
+            }
+          },
+          "pregunta": {
+            "titulo": "Something to think about",
+            "texto": "You’re asked to serve Ergo to a hundred people at once, with conversations of a million tokens. Do you buy more boxes or change something inside the box?",
+            "ver": "See an answer",
+            "respuesta": [
+              "First, inside the box: with a million tokens, what fills memory is no longer the weights, it’s the KV. On the DGX B200, {gg_millon_caben} conversations like that fit; storing the KV in 8 bits raises that to {gg_kv8_caben}.",
+              "For a hundred at once one box isn’t enough: you need several copies of the model, in more boxes. That is part B of this simulator: two boxes, what happens when one goes down, and the rack."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "ok": "**{m} fits in the {e}**, split across {n} GPUs: {caben} conversations fit and you ask for {b}, at {vel} each.",
+            "ok_copias": "**{m} fits in {n} GPUs**, so the {e} carries {c} copies: {caben} conversations fit and you ask for {b}, at {vel} each."
+          },
+          "porque": {
+            "contexto": "**Your context doesn’t exist in this model:** you ask for {c} tokens and its maximum is {max}.",
+            "receta": "**The recipe needs more GPUs:** {motor} publishes a minimum of {min} GPUs of this class and the box has {gpus}.",
+            "pesos": "**It doesn’t fit:** the weights leave {pg} on each GPU and there’s only {util} usable.",
+            "una_conversacion": "**The weights fit, but not even one conversation:** its KV needs {kv} and there’s {libre} left in the whole copy.",
+            "cabezas": "**The heads don’t split evenly:** the model has {q} attention heads across {n} GPUs; the engine needs them to divide exactly.",
+            "esperan": "**{e} conversations wait their turn:** you ask for {b} and {caben} fit in memory.",
+            "lenta": "**Slower than your target:** {v} against {meta}."
+          },
+          "notas": {
+            "tp": "The model is split across {n} GPUs ([[tensor-parallel|tensor parallel]]): each one keeps a slice of every layer.",
+            "copias": "The model fits in {n} GPUs: the box carries {c} copies, each with its own conversations.",
+            "receta": "The {motor} recipe asks for at least {min} GPUs of this class.",
+            "banda": "The speed is a band (the simulation’s floor and ceiling); the big number is the expected value.",
+            "medicion": "There is a public measurement: {v} ({fecha}).",
+            "sin_medicion": "No public measurement of this model on this box: it’s a simulation.",
+            "kv_piso": "Part of this model’s attention has no published data: its KV is a floor.",
+            "estimado": "These weights aren’t published in this format: their size is an estimate.",
+            "tuyo": "Your model comes from its card, the one «Run your model» read."
+          },
+          "pantalla": {
+            "linea": "vllm serve · {dentro} conversations writing · {esperan} queued · {vel} each",
+            "no_cabe": "vllm serve {m} · CUDA out of memory: the weights don’t fit"
+          },
+          "estados": {
+            "ok": "Writing",
+            "esperan": "Queued",
+            "lenta": "Slow",
+            "no_cabe": "Won’t start"
+          },
+          "etq": {
+            "gpu": "GPU {pct} % full"
+          },
+          "exp": {
+            "nota": "In this layer, {b} conversations wake up on average **{enc} of {E} experts ({frac})**; the drawing’s draw lit {sorteo}. Each step reads {leido} of weights ({fijo} is the part they all use); with a single conversation it would be {leido1}.",
+            "denso": "{m} is dense: it has no experts, and each token reads all its weights ({leido} per GPU)."
+          },
+          "precarga": {
+            "modelo": "your model ({m})",
+            "tuyo": "your model, {m}, from its card",
+            "formato": "in {f}",
+            "contexto": "a context of {n} tokens",
+            "equipo": "the box from your result ({e})",
+            "equipo_r": "the eight-GPU box closest to your result ({e})",
+            "parte_b": "your result needed more than one box: that comes in part B",
+            "b": "{n} conversations at once"
+          },
+          "sin_tablas": "**Without the calculator’s tables** the model can’t run: reload the page.",
+          "error": "**The math couldn’t be done:** {e}",
+          "piso": "floor",
+          "sin_velocidad": "won’t start",
+          "denso_corto": "dense",
+          "tu_opcion": "Your model: {m}",
+          "sin_nombre": "your model"
+        }
+      }
     }
   },
   "casos": {
@@ -10719,6 +11044,7 @@
         "rack_armalo": "“Build It”: the rack server step by step",
         "rack_piezas": "the full parts list",
         "cuarto": "the room: the heat, the UPS and the BMC",
+        "gigante_memoria": "your model in the box: each GPU’s memory and the experts",
         "dgx_armalo": "“Build It”: the DGX step by step",
         "dgx_piezas": "the full parts list",
         "escala_piezas": "the eight-GPU server in the room",
@@ -11493,6 +11819,7 @@
       "sin_receta_tuyo": "It's your model: there's no published recipe. Check that your engine supports its family before buying.",
       "sims_t": "To see it in the simulators: what each one teaches and what it doesn't",
       "sims": {
+        "modelo-gigante": "Your model in a box of eight GPUs: each one’s memory, the conversations that fit and the experts each step wakes up. It does **not** yet show two boxes or the rack (that’s its part B).",
         "dgx-por-dentro": "The eight-GPU box piece by piece: what a DGX contains and how it's assembled. It does **not** teach the memory your model fills.",
         "la-escala": "A model split across eight GPUs: the power, the cooling and what goes down when one fails. It does **not** teach experts or long context.",
         "fila-de-racks": "A row of servers with their network: the fiber, the switches and the build. It does **not** teach a model split between two servers: there each GPU serves its own copy."

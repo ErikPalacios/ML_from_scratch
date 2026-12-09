@@ -211,7 +211,7 @@ function indiceModelo(T, x) {
   const G = T.guia, e = x.elegido, m = x.mejor || {}, R = x.respuestas || {};
   const grande = !!m.grande, rack = /nvl72/.test(m.equipo || ''), b300 = /b300/.test(m.equipo || '');
   const api = x.principal === 'api', renta = x.principal === 'renta';
-  const arm = grande ? [...G.armado.escala, ...((m.nodos || 1) > 1 && !rack ? G.armado.racks.filter((a) => a.sim === 'fila-de-racks') : []), ...(b300 ? G.armado.b300 : [])] : [...(G.armado[e] || [])];
+  const arm = grande ? [...(G.armado.gigante || []), ...G.armado.escala, ...((m.nodos || 1) > 1 && !rack ? G.armado.racks.filter((a) => a.sim === 'fila-de-racks') : []), ...(b300 ? G.armado.b300 : [])] : [...(G.armado[e] || [])];
   if (m.requisito === 'circuito_dedicado' && !arm.some((a) => a.sim === 'enchufalo')) arm.push(...G.armado.conectalo);
   const armado = arm.filter((a, i) => arm.findIndex((b) => b.id === a.id) === i);
   const caja = ['jetson', 'compu', 'unificada'].includes(e);

@@ -1021,6 +1021,28 @@ details.tarjeta:not([open]) { gap: 0; }
 .tabla tr.is-elegida th { box-shadow: inset 3px 0 0 var(--accent); }
 
 /* la memoria de cálculo impresa: tema claro siempre, sin el formulario ni los botones, cada cuenta entera */
+/* ================================================================ «El modelo gigante» (simulador 16): la memoria de cada GPU y una capa de expertos */
+.chip--pago { background: var(--offline-soft); color: var(--st-datos); }
+.correr__cabe.is-cuidado { background: var(--offline-soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--yd); }
+.gg-cols { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.gg-col { display: grid; gap: 3px; justify-items: center; }
+.gg-col__b { position: relative; width: 100%; max-width: 34px; height: 92px; border-radius: 6px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); overflow: visible; display: flex; flex-direction: column-reverse; }
+.gg-col__b > i { display: block; width: 100%; flex: none; }
+.gg-col__p { background: #7a5cff; border-radius: 0 0 6px 6px; }
+.gg-col__k { background: #76b900; }
+.gg-col__r { background: var(--bad); }
+.gg-col__u { position: absolute; left: -3px; right: -3px; height: 0; border-top: 2px dashed var(--ink-2); }
+.gg-col__n { font: 700 11px/1 var(--mono); color: var(--muted); }
+.gg-col.is-libre .gg-col__b { opacity: .45; }
+.gg-col.is-rebasa .gg-col__n { color: var(--bad); }
+.gg-i--p { background: #7a5cff; } .gg-i--k { background: #76b900; } .gg-i--r { background: var(--bad); }
+.gg-i--u { background: none; border-top: 2px dashed var(--ink-2); border-radius: 0; height: 0; vertical-align: 3px; }
+.gg-exp { margin-top: 8px; }
+.gg-exp__rejilla { display: grid; grid-template-columns: repeat(var(--gg-cols, 16), minmax(0, 1fr)); gap: 2px; margin: 4px 0 6px; }
+.gg-exp__rejilla > i { aspect-ratio: 1; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); }
+.gg-exp__rejilla > i.is-on { background: var(--yt); box-shadow: inset 0 0 0 1px var(--yd); }
+.tabla--gigante td small { color: var(--muted); }
+
 @media print {
   :root:root, :root:root[data-theme] {
     --tm-bg: #fff; --tm-card: #fff; --tm-ink: #0E1530; --tm-ink2: #3A4364; --tm-ink3: #5A6385; --tm-line: #D8DCE8; --tm-chip: #EEF1FF; --tm-acc: #3D5AFE;

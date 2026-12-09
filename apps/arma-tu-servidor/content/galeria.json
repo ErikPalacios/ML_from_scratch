@@ -61,6 +61,10 @@
     {
       "id": "vision",
       "hecho": true
+    },
+    {
+      "id": "modelo-gigante",
+      "hecho": true
     }
   ]
 }

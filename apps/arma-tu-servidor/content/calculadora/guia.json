@@ -23,6 +23,9 @@
       { "id": "conectalo", "sim": "enchufalo", "ancla": "ar-t" },
       { "id": "cuarto", "sim": "el-cuarto", "ancla": "lista-completa" }
     ],
+    "gigante": [
+      { "id": "gigante_memoria", "sim": "modelo-gigante", "ancla": "los-gigantes" }
+    ],
     "escala": [
       { "id": "dgx_armalo", "sim": "dgx-por-dentro", "ancla": "ar-t" },
       { "id": "dgx_piezas", "sim": "dgx-por-dentro", "ancla": "lista-completa" },

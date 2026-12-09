@@ -43,7 +43,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|modelo|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -60,9 +60,10 @@ const ESCALA = '/simuladores/la-escala/';
 const FILA = '/simuladores/fila-de-racks/';
 const DGX = '/simuladores/dgx-por-dentro/';
 const VISION = '/simuladores/vision/';
+const GIGANTE = '/simuladores/modelo-gigante/';   // «El modelo gigante» (fase 5 de «Corre tu modelo»)
 const CALC = '/calculadora/';
 const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC, '/calculadora/guia/', MODELO];
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -688,6 +689,87 @@ const VISION_PRECARGA_JS = `(async () => {
   const p = document.querySelector('[data-precarga]'), e = P.est;
   const ok = !p.hidden && /12.4/.test(p.textContent) && /\\b12\\b/.test(p.textContent) && e.camaras === 12 && e.fps === 5 && e.equipo === 't4' && e.gpus === 2 && e.red === 1000 && e.tracker === 'si' && e.teselas === 'si' && e.reid === 'si' && !document.querySelector('[data-v-solo-gpus]').hidden && document.querySelector('[data-v-gpus="2"]').getAttribute('aria-pressed') === 'true';
   return JSON.stringify({ ok, texto: p.textContent, est: e });
+})()`;
+// «El modelo gigante» (simulador 16, parte A): el panel con los escenarios (las fallas de la caja y de los expertos), las
+// columnas en HTML y, con WebGL, en la escena (sin pasar de 250 llamadas de dibujo), la rejilla de expertos y las metas
+const GIGANTE_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 80 && !window.__gigante; i++) await wait(100);
+  const P = window.__gigante;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const q = (s) => document.querySelector(s);
+  const val = (k) => (q('[data-g-lect="' + k + '"] [data-valor]') || {}).textContent || '';
+  const con3d = __TRES__;
+  let T = null, m0 = null;
+  if (con3d) {
+    for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+    T = window.__torre3d;
+    if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+    window.scrollTo(0, 0); await wait(600);
+    m0 = T.muestra();
+    if (m0.pintados < 0.03) errs.push('casi no pinta: ' + m0.pintados);
+    if (m0.llamadas > 250) errs.push('llamadas de dibujo: ' + m0.llamadas);
+    const e = T.estadoGigante();
+    if (!e.visible || e.gpus !== 8 || e.rebasa !== 0) errs.push('las columnas de la escena en el inicial: ' + JSON.stringify(e));
+  }
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } if (b.disabled) { errs.push('deshabilitado ' + s); return; } b.click(); await wait(150); };
+  // el inicial: Ergo cabe en el B200, repartido en 8, y la tabla dice lo mismo que el panel
+  await clic('[data-g-escenario="inicial"]');
+  let r = P.ultimo;
+  if (!r.ok || r.n !== 8 || r.caben < 100 || !/GB/.test(val('pesos')) || !q('[data-g-frase]').classList.contains('is-bien')) errs.push('el inicial: ' + JSON.stringify({ ok: r.ok, n: r.n, caben: r.caben }));
+  if (document.querySelectorAll('[data-g-cols] .gg-col').length !== 8) errs.push('no hay 8 columnas');
+  // un millón de tokens: el KV crece y hay fila
+  await clic('[data-g-escenario="millon"]');
+  r = P.ultimo;
+  if (!r.fallas.some((f) => f.id === 'esperan') || r.esperan < 1 || r.caben >= r.b) errs.push('el millón: ' + JSON.stringify({ caben: r.caben, esperan: r.esperan }));
+  // en BF16 no caben los pesos: las ocho columnas rebasan, y en la escena también
+  await clic('[data-g-escenario="no_cabe"]');
+  r = P.ultimo;
+  if (r.fallas[0].id !== 'pesos' || r.caben !== 0 || document.querySelectorAll('.gg-col.is-rebasa').length !== 8 || !q('[data-g-frase]').classList.contains('is-mal')) errs.push('BF16: ' + JSON.stringify(r.fallas));
+  if (con3d) { await wait(200); const e = T.estadoGigante(); if (e.rebasa !== 8) errs.push('BF16 en la escena: ' + JSON.stringify(e)); }
+  // Kimi K3: la receta pide 16 en el B200; en el B300 cabe
+  await clic('[data-g-escenario="receta"]');
+  r = P.ultimo;
+  if (!r.fallas.some((f) => f.id === 'receta' && f.minimo === 16)) errs.push('la receta de Kimi K3: ' + JSON.stringify(r.fallas));
+  await clic('[data-g-escenario="b300"]');
+  r = P.ultimo;
+  if (!r.ok || r.equipo.id !== 'dgx_b300' || !r.banda) errs.push('Kimi K3 en el B300: ' + JSON.stringify(r.fallas));
+  // los expertos: DeepSeek con 64 a la vez despierta casi toda la capa; la rejilla tiene sus 256 y se prenden
+  await clic('[data-g-escenario="expertos"]');
+  r = P.ultimo;
+  const rej = document.querySelectorAll('[data-g-rejilla] i'), on = document.querySelectorAll('[data-g-rejilla] i.is-on');
+  if (q('[data-g-exp]').hidden || rej.length !== 256 || on.length < 150 || !(r.moe.frac > 0.8) || !(r.moe.leido_gb > 10 * r.moe.leido1_gb)) errs.push('los expertos: ' + JSON.stringify({ rej: rej.length, on: on.length, frac: r.moe && r.moe.frac }));
+  // el denso: dos copias de cuatro GPUs, sin rejilla
+  await clic('[data-g-escenario="denso"]');
+  r = P.ultimo;
+  if (r.moe || r.copias !== 2 || r.n !== 4 || !q('[data-g-rejilla]').hidden) errs.push('el denso: ' + JSON.stringify({ n: r.n, copias: r.copias }));
+  if (con3d) { window.scrollTo(0, 0); await wait(400); const m = T.muestra(); if (m.llamadas > 250) errs.push('llamadas de dibujo con las columnas: ' + m.llamadas); }
+  // los controles: el contexto y las conversaciones se mueven por pasos
+  await clic('[data-g-parada="caja"]');
+  const rb = q('[data-g-b]'); rb.value = String(rb.max); rb.dispatchEvent(new Event('input')); await wait(150);
+  if (P.est.b !== 1024 || q('[data-g-out="b"]').textContent !== '1,024') errs.push('el control de conversaciones: ' + P.est.b);
+  await clic('[data-g-mas="-1"]');
+  if (P.est.b !== 512) errs.push('el botón de menos: ' + P.est.b);
+  // las metas: los escenarios cumplen la fila, Kimi K3 y los expertos
+  const metas = P.metas;
+  for (const k of ['espera', 'kimi']) if (!metas.includes(k)) errs.push('meta sin cumplir: ' + k);
+  await clic('[data-g-apuesta-o="2"]');
+  if (q('[data-g-apuesta-r]').hidden) errs.push('la apuesta no se explica');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: P.metas.length, llamadas: m0 && m0.llamadas, triangulos: m0 && m0.triangulos });
+})()`;
+// la precarga desde «Corre tu modelo»: Kimi K3 con 131,072 tokens y 12 a la vez en el DGX B300; el panel da lo mismo
+// que la calculadora (__CABEN__ conversaciones y __VEL__ tokens/s, de motor/dimensionar.mjs en node) y lleva de vuelta
+const GIGANTE_PRECARGA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 80 && !window.__gigante; i++) await wait(100);
+  const P = window.__gigante;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const p = document.querySelector('[data-precarga]'), e = P.est, r = P.ultimo, v = document.querySelector('[data-precarga-volver]');
+  const ok = !p.hidden && /Kimi K3/.test(p.textContent) && /131,072/.test(p.textContent) && e.modelo === 'kimi_k3' && e.equipo === 'dgx_b300' && e.contexto === 131072 && e.b === 12
+    && r.caben === __CABEN__ && Math.abs(r.banda.esperado - __VEL__) < 1e-6 && v && v.getAttribute('href').endsWith('/calculadora/tu-modelo/?modelo=kimi_k3&contexto=131072&a_la_vez=12');
+  return JSON.stringify({ ok, texto: p.textContent.slice(0, 160), est: e, caben: r.caben, vel: r.banda && r.banda.esperado });
 })()`;
 // «Ármalo» del DGX: empieza con las bandejas en la mesa; tocar lo que brilla pone la repisa; con 4 fuentes, un DIMM flojo,
 // una GPU sin asentar, un ventilador fuera y sin el BMC enciende con sus avisos y sus marcas; «Arréglalo» hasta que queda
@@ -1630,7 +1712,7 @@ if (quiero('casos')) {
   }
 }
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : p === CALC ? 'calc' : p === MODELO ? 'modelo' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : p === GIGANTE ? 'gigante' : p === CALC ? 'calc' : p === MODELO ? 'modelo' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -1761,6 +1843,28 @@ if (quiero('vision')) {
   const ok = (t.match(/<tr>/g) || []).length === 12 && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && /data-v-etapas/.test(html) && /data-armar/.test(html) && /id="ar-t"/.test(html) && (html.match(/data-paso="/g) || []).length >= 11 && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
   console.log(`${marca(ok)} ${VISION.padEnd(28)} sin JS      la ilustración, la tabla de los 11 escenarios, las etapas, los pasos de «Ármala», lo explicado desde cero, «Lo que es aproximado» y los retos, sin marcadores sueltos`);
   console.log(`${marca(/simuladores\/vision/.test(readFileSync(join(DIST, 'calculadora-vista.js'), 'utf8')))} ${CALC.padEnd(28)} visión      la vista de la calculadora lleva el botón a «Visión en tiempo real»`);
+}
+for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
+  if (!quiero('gigante')) continue;
+  const v = await run(['--url', BASE + GIGANTE, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `gigante-${label.replace(' ', '-')}.png`)] : [])], GIGANTE_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${GIGANTE.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('gigante')) {
+  // lo que dice la calculadora para la misma consulta (en node, con las tablas de dist/): la caja del B300
+  const T = JSON.parse(readFileSync(join(DIST, 'calculadora', 'tablas.json'), 'utf8'));
+  const DM = await import(pathToFileURL(join(DIST, 'motor', 'dimensionar.mjs')).href);
+  const x = DM.dimensionar(T, { tarea: 'modelo', modelo: 'kimi_k3', contexto: 131072, a_la_vez: 12 });
+  const c = x.escalones.escala.configs.find((k) => k.equipo === 'dgx_b300');
+  const calc = 'modelo=kimi_k3&contexto=131072&a_la_vez=12';
+  const url = GIGANTE + '?' + new URLSearchParams({ desde: 'tu-modelo', calc, equipo: x.mejor.equipo, b: '12' });
+  const v = await run(['--url', BASE + url, '--wait', '1500', '--width', '375', '--height', '812', '--mobile', '--light', ...(SHOT ? ['--shot', join(SHOT, 'gigante-precarga.png')] : [])], GIGANTE_PRECARGA_JS.replace('__CABEN__', String(c.caben)).replace('__VEL__', String(c.banda.esperado)));
+  console.log(marca(v && v.ok && !v.erroresConsola && x.mejor.equipo === 'dgx_b300') + ' ' + GIGANTE.padEnd(28) + ' precarga    la calculadora da ' + c.caben + ' y ' + c.banda.esperado.toFixed(1) + ' tokens/s · ' + JSON.stringify(v));
+  const html = readFileSync(join(DIST, GIGANTE.slice(1), 'index.html'), 'utf8');
+  const t = (html.split('tabla--gigante')[1] || '').split('</table>')[0];
+  const ok = (t.match(/<tr>/g) || []).length === 17 && /id="los-gigantes"/.test(html) && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /id="retos"/.test(html) && (html.match(/data-g-col="/g) || []).length === 8 && !/data-armar/.test(html) && /chip--pago/.test(readFileSync(join(DIST, 'index.html'), 'utf8')) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+  console.log(marca(ok) + ' ' + GIGANTE.padEnd(28) + ' sin JS      la ilustración, la tabla de los gigantes (8 modelos × 2 cajas), las 8 columnas, lo explicado desde cero, «Lo que es aproximado», los retos y el chip «De pago» en la portada, sin marcadores sueltos');
+  const vista = readFileSync(join(DIST, 'modelo-vista.js'), 'utf8'), guia = T.guia.armado.gigante;
+  console.log(marca(/'modelo-gigante', 'dgx-por-dentro'/.test(vista) && /desde: 'tu-modelo'/.test(vista) && guia && guia[0].sim === 'modelo-gigante') + ' ' + MODELO.padEnd(28) + ' gigante     el resultado lleva primero a «El modelo gigante» con tu consulta, y la guía lo pone en su índice');
 }
 for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {
   if (!quiero('enchufalo')) continue;

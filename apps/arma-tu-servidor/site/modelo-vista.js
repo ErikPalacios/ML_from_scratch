@@ -98,8 +98,13 @@ ${med ? `<tr><th scope="row">${tm.medido}<small>${llenar(tm.medido_d, { b: B.b }
   let sims;
   if (grande) {
     const pre = opts.pre || '';
-    const li = (id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${pre}/simuladores/${id}/">${tx.sims[id] || esc(id)} →</a><span class="tm-sim__d">${tm.sims[id]}</span></li>`;
-    sims = `<div class="res__sims tm-sims"><p class="res__sims-t">${tm.sims_t}</p><ul>${['dgx-por-dentro', 'la-escala', 'fila-de-racks'].map(li).join('')}${/b300/.test(m.equipo) ? `<li><a class="btn" href="${pre}/simuladores/dgx-por-dentro/#b300">${tm.b300_card} →</a><span class="tm-sim__d">${tm.b300_card_d}</span></li>` : ''}</ul><p class="nota">${tm.sims_honesto}</p></div>`;
+    // «El modelo gigante» (fase 5) va primero y con tus números: la consulta de tu enlace permanente («calc»), la caja
+    // del resultado y tus conversaciones a la vez (site/gigante.js los lee)
+    const calc = (() => { try { return opts.enlace ? new URL(opts.enlace, 'https://x.invalid').search.slice(1) : ''; } catch { return ''; } })();
+    const qg = new URLSearchParams({ desde: 'tu-modelo', calc, equipo: m.equipo, b: String(Math.max(1, Math.ceil((k.b_pedido || m.a_la_vez || 1) - 1e-9))) });
+    const href = (id) => (id === 'modelo-gigante' ? `${pre}/simuladores/${id}/?${qg.toString()}` : `${pre}/simuladores/${id}/`);
+    const li = (id, i) => `<li><a class="btn${i === 0 ? ' btn--primario' : ''}" href="${esc(href(id))}"${id === 'modelo-gigante' ? ' data-tm-gigante' : ''}>${tx.sims[id] || esc(id)} →</a><span class="tm-sim__d">${tm.sims[id]}</span></li>`;
+    sims = `<div class="res__sims tm-sims"><p class="res__sims-t">${tm.sims_t}</p><ul>${['modelo-gigante', 'dgx-por-dentro', 'la-escala', 'fila-de-racks'].map(li).join('')}${/b300/.test(m.equipo) ? `<li><a class="btn" href="${pre}/simuladores/dgx-por-dentro/#b300">${tm.b300_card} →</a><span class="tm-sim__d">${tm.b300_card_d}</span></li>` : ''}</ul><p class="nota">${tm.sims_honesto}</p></div>`;
   }
 
   // ---------------------------------------------------------------- lo que cuesta: el millón de tokens en el propio

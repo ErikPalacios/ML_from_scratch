@@ -92,6 +92,7 @@
     "abrir": "Abrir",
     "gratis": "Gratis",
     "proximamente": "Próximamente",
+    "pago": "De pago · abierto por ahora",
     "como": "Cada simulador corre con los números de las calculadoras de IA Privada y de hojas de datos y mediciones publicadas, cada uno con su fuente, y trae retos opcionales por si quieres ponerte a prueba.",
     "honesto_titulo": "Lo que no es",
     "honesto": "No es una medición de tu hardware: casi todos los números salen de cuentas con eficiencias supuestas y de un modelo de la fila, y los pocos medidos son de otros equipos. Sirven para entender por qué pasa cada cosa y para hacer las preguntas correctas antes de comprar; el número real lo da una prueba de carga con tu hardware.",
@@ -8856,6 +8857,330 @@
           "pantalla_ok": "deepstream-app: %prenden fuentes · %analiza cuadros/s analizados"
         }
       }
+    },
+    "modelo-gigante": {
+      "titulo": "El modelo gigante",
+      "eyebrow": "Simulador 16 · Un modelo de los grandes en una caja de ocho GPUs",
+      "linea": "Mete Ergo, Kimi K3 o DeepSeek en un DGX B200 o B300 y mira cómo se llena la memoria de cada GPU, cuántas conversaciones caben y qué parte de los expertos despierta cada paso.",
+      "resumen": "Un simulador para correr uno de los modelos más grandes que se publican en una caja de ocho GPUs, el DGX B200 o el DGX B300. Parte A: «Una caja» (los pesos repartidos en las ocho GPUs, el KV de cada conversación y las que esperan su turno) y «Los expertos» (qué parte despiertan las conversaciones del mismo paso y cuánto se lee por token). Los números son los de la calculadora «Corre tu modelo»; llegas con tu modelo desde ella.",
+      "aria": "Un DGX B200 abierto con sus ocho GPUs; sobre cada GPU, una columna de su memoria: abajo los pesos en morado, encima las conversaciones en verde y, arriba de la línea de lo usable, en rojo, lo que ya no cabe.",
+      "cargando": "Abriendo la caja…",
+      "hud": {
+        "izq": "Córrele el modelo",
+        "der": "La memoria de cada GPU",
+        "bajar": "Ver los gigantes en las dos cajas ↓"
+      },
+      "avisos": {
+        "titulo": "Lo que es aproximado",
+        "intro": "Cada número sale de la calculadora «Corre tu modelo», con su fuente. Lo que no es una medición se dice aquí.",
+        "lista": [
+          "**La velocidad es simulación.** Sale de cuánto se lee de la memoria de la GPU por cada token, con la cuenta de la calculadora: un piso, un techo y el valor esperado. Solo donde hay una medición pública se pone al lado.",
+          "**La rejilla de expertos es un sorteo.** El dibujo prende expertos al azar, con una semilla fija para que no brinque; la cuenta usa el valor esperado. Un modelo real no elige sus expertos parejo: unos se usan más que otros.",
+          "**El KV de algunos modelos es un piso.** Cuando su autor no publica cómo guarda la atención de alguna capa, se cuenta lo mínimo y la tabla dice «piso».",
+          "**Un formato que nadie publicó es un estimado.** Si los pesos no existen en ese formato, su tamaño se estima de los parámetros y se avisa.",
+          "**La receta manda.** Cuando vLLM o SGLang publican un mínimo de GPUs para un modelo, ese mínimo se respeta aunque los pesos quepan en menos.",
+          "**Una caja, no más.** Lo que pide dos DGX o un rack NVL72 es la parte B de este simulador."
+        ]
+      },
+      "sigue": {
+        "titulo": "Lo que sigue",
+        "texto": "Esta es la parte A: una caja. La parte B junta **dos cajas**, deja **caer una** y llena **el rack**. Mientras, [«La escala»](/simuladores/la-escala/) enseña la luz, el aire y lo que pasa cuando falla una GPU de esta caja, y [«La fila de racks»](/simuladores/fila-de-racks/) cómo se conectan muchas. Para la memoria de cálculo con tu modelo, regresa a [«Corre tu modelo»](/calculadora/tu-modelo/)."
+      },
+      "correr": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "correr": "Córrele el modelo",
+          "recorrer": "Recórrelo"
+        },
+        "titulo": "Córrele el modelo",
+        "l_parada": "La parada",
+        "ayuda_parada": "Las dos paradas de esta parte. La parte B suma dos cajas, una que se cae y el rack.",
+        "paradas": {
+          "caja": {
+            "corto": "1 · Una caja",
+            "que": "La memoria de cada GPU: abajo los **pesos**, encima el **KV** de las conversaciones y, en rojo, lo que ya no cabe. Las que no caben esperan su turno."
+          },
+          "expertos": {
+            "corto": "2 · Los expertos",
+            "que": "Cuántos **expertos** despiertan las conversaciones que escriben en el mismo paso, cuánto se lee por cada token y cómo cambia la velocidad."
+          }
+        },
+        "l_escenario": "Escenarios",
+        "ayuda_escenario": "Cada uno pone un estado completo; después mueve lo que quieras.",
+        "escenarios": {
+          "inicial": {
+            "corto": "Ergo en el B200",
+            "que": "Ergo, como lo publicó Amazon, en el DGX B200, con una conversación de {gg_inicial_contexto}: {gg_inicial_gpu} por GPU de {gg_inicial_util} usables, y caben {gg_inicial_caben} conversaciones así."
+          },
+          "millon": {
+            "corto": "Un millón de tokens",
+            "que": "Ergo con un contexto de {gg_millon_contexto}: el KV de cada conversación pasa de {gg_inicial_kv} a {gg_millon_kv}. Pides {gg_millon_b} conversaciones; caben {gg_millon_caben} y {gg_millon_esperan} esperan su turno."
+          },
+          "ocho_bits": {
+            "corto": "Ergo en FP8",
+            "que": "Los mismos pesos en FP8 en vez del formato que publicó Amazon: pasan de {gg_inicial_pesos} a {gg_ocho_bits_pesos} y dejan {gg_ocho_bits_gpu} en cada GPU de {gg_ocho_bits_util}. Con el millón de tokens, las conversaciones que caben a la vez: {gg_ocho_bits_caben}."
+          },
+          "no_cabe": {
+            "corto": "Ergo en BF16",
+            "que": "Ergo con dieciséis bits por número: {gg_no_cabe_pesos} de pesos, {gg_no_cabe_gpu} por GPU contra {gg_no_cabe_util} usables. No cabe en la caja."
+          },
+          "receta": {
+            "corto": "Kimi K3 en el B200",
+            "que": "Kimi K3 en el DGX B200: sus pesos ({gg_receta_pesos}) dejarían {gg_receta_gpu} en cada GPU, más que los {gg_receta_util} usables; y la receta de {gg_kimi_receta_motor} pide {gg_receta_receta} GPUs de esta clase como mínimo."
+          },
+          "b300": {
+            "corto": "Kimi K3 en el B300",
+            "que": "El mismo Kimi K3 en el DGX B300, con más memoria por GPU ({gg_b300_mem} contra {gg_b200_mem}): cabe, con un contexto de {gg_b300_contexto} y {gg_b300_b} conversaciones a {gg_b300_vel} cada una."
+          },
+          "expertos": {
+            "corto": "DeepSeek, muchas a la vez",
+            "que": "DeepSeek-V3 con {gg_expertos_b} conversaciones en el mismo paso: cada una despierta {gg_ds_k} de sus {gg_ds_e} expertos por capa, pero juntas despiertan {gg_expertos_frac} de la capa. Cada paso lee {gg_expertos_leido} en vez de {gg_ds_leido1}."
+          },
+          "denso": {
+            "corto": "Un modelo denso",
+            "que": "Llama 3.1 405B en FP8, un modelo denso (sin expertos): cada token lee todos sus pesos. Cabe en {gg_denso_n} GPUs, así que la caja lleva {gg_denso_copias} copias y caben {gg_denso_caben} conversaciones, a {gg_denso_vel} cada una."
+          }
+        },
+        "grupos": {
+          "gigantes": "Los gigantes",
+          "medianos": "Los medianos",
+          "chicos": "Los chicos"
+        },
+        "l_modelo": "El modelo",
+        "ayuda_modelo": "Los de «Corre tu modelo», con sus pesos publicados. Desde la calculadora también llega el tuyo.",
+        "l_equipo": "La caja",
+        "ayuda_equipo": "Las dos traen ocho GPUs Blackwell unidas por NVLink; la B300 trae más memoria por GPU.",
+        "equipos": {
+          "dgx_b200": "DGX B200",
+          "dgx_b300": "DGX B300"
+        },
+        "l_formato": "El formato de los pesos",
+        "ayuda_formato": "Cuántos bits guarda cada número ([[cuantizacion|cuantización]]). «El suyo» es el que publicó su autor.",
+        "formatos": {
+          "nativo": "El suyo",
+          "bf16": "BF16",
+          "fp8": "FP8",
+          "int4": "INT4"
+        },
+        "l_contexto": "El contexto de cada conversación (tokens)",
+        "ayuda_contexto": "Lo que mide una conversación: el prompt más la respuesta. No es el máximo del modelo.",
+        "l_b": "Conversaciones a la vez",
+        "ayuda_b": "Las que escriben en el mismo paso. Las que no caben en la memoria esperan su turno.",
+        "menos": "Menos conversaciones",
+        "mas": "Más conversaciones",
+        "mas_opciones": "Más opciones",
+        "l_kv": "El KV, en bits",
+        "ayuda_kv": "Guardar el KV en 8 bits lo deja a la mitad. El motor tiene que soportarlo.",
+        "kvs": {
+          "8": "8 bits",
+          "16": "16 bits"
+        },
+        "sin_js": "Sin JavaScript no se mueven los controles; abajo, en la tabla, están los gigantes en las dos cajas con sus números.",
+        "lecturas": "Lo que pasa en la caja",
+        "frase_inicial": "**Ergo cabe en el DGX B200:** {gg_inicial_gpu} por GPU de {gg_inicial_util} usables. Caben {gg_inicial_caben} conversaciones como esta, a {gg_inicial_vel} cada una.",
+        "l": {
+          "pesos": "Pesos por GPU",
+          "kv": "KV de una conversación",
+          "caben": "Conversaciones que caben",
+          "velocidad": "Velocidad de cada una",
+          "expertos": "Expertos despiertos por capa"
+        },
+        "de": "de",
+        "pides": "pides",
+        "columnas_t": "La memoria de cada GPU",
+        "leyenda": {
+          "pesos": "pesos",
+          "kv": "conversaciones (KV)",
+          "rebasa": "no cabe",
+          "util": "lo usable"
+        },
+        "expertos_t": "Una capa de expertos",
+        "expertos_nota": "Con JavaScript, aquí se prenden los expertos de una capa.",
+        "pantalla": {
+          "titulo": "Lo que dice el motor",
+          "sin_js": "Con JavaScript, aquí se ve cuántas conversaciones escriben, cuántas esperan y a qué velocidad."
+        },
+        "tabla": {
+          "titulo": "Los gigantes en una caja",
+          "intro": "Cada modelo grande del catálogo, como lo publicó su autor, en las dos cajas, con una conversación de {gg_inicial_contexto}. Son los mismos números de [«Corre tu modelo»](/calculadora/tu-modelo/).",
+          "modelo": "Modelo y caja",
+          "pesos": "Pesos",
+          "por_gpu": "Por GPU (de lo usable)",
+          "kv": "KV de una conversación",
+          "caben": "Caben",
+          "vel": "Velocidad",
+          "expertos": "Expertos despiertos (una → treinta y dos)",
+          "que": "Qué pasa",
+          "ok": "cabe",
+          "falla": {
+            "contexto": "contexto de más",
+            "receta": "la receta pide más GPUs",
+            "pesos": "no caben los pesos",
+            "una_conversacion": "no cabe ni una conversación",
+            "cabezas": "las cabezas no se reparten",
+            "esperan": "con fila",
+            "lenta": "más lento que la meta"
+          },
+          "publicado": "publicado",
+          "estimado": "estimado",
+          "piso": "piso",
+          "nota": "Por GPU: los pesos y el programa entre las GPUs de una copia, contra lo usable. Caben: conversaciones de este largo en toda la caja. Expertos: la parte de cada capa que despierta una conversación, y la que despiertan treinta y dos en el mismo paso.",
+          "escenarios_titulo": "Los escenarios"
+        },
+        "cero": {
+          "titulo": "Explicado desde cero",
+          "bloques": [
+            {
+              "titulo": "Los pesos: el modelo en la memoria",
+              "parrafos": [
+                "Un modelo de lenguaje son sus [[pesos]]: muchísimos números que se aprendieron al entrenarlo. Para escribir, la GPU los tiene que tener en su memoria. Ergo tiene {gg_ergo_p} billones de parámetros; como lo publicó Amazon pesa {gg_inicial_pesos}, y una GPU sola no tiene tanta memoria ({gg_b200_mem} en una B200).",
+                "Por eso se reparte. El DGX trae ocho GPUs unidas por [[nvlink|NVLink]], y el modelo se parte entre ellas ([[tensor-parallel|tensor parallel]]): cada una guarda un pedazo de cada capa ({gg_inicial_gpu} en el inicial, contando el programa) y en cada paso se pasan sus resultados."
+              ]
+            },
+            {
+              "titulo": "El margen y el programa",
+              "parrafos": [
+                "De cada GPU no se usa todo: se deja libre {gg_margen} como margen, para lo que el motor pide de más en un pico. Lo usable de una B200 queda en {gg_inicial_util}.",
+                "El motor, el programa que sirve el modelo (como [[vllm|vLLM]]), también ocupa memoria: {gg_prog} entre todas las GPUs."
+              ]
+            },
+            {
+              "titulo": "El KV: la memoria de cada conversación",
+              "parrafos": [
+                "Mientras escribe, el modelo guarda lo que ya leyó de la conversación para no volver a calcularlo: es el [[kv-cache|KV cache]]. Crece con cada [[token]]: una conversación de {gg_inicial_contexto} pide {gg_inicial_kv}; una de {gg_millon_contexto}, {gg_millon_kv}.",
+                "Lo que sobra después de los pesos se llena de KV. Por eso caben tantas conversaciones cortas ({gg_inicial_caben}) y tan pocas largas ({gg_millon_caben}). Las que no caben no fallan: esperan su turno."
+              ]
+            },
+            {
+              "titulo": "Los expertos",
+              "parrafos": [
+                "Ergo es un modelo de expertos ([[moe|MoE]]): cada capa tiene {gg_ergo_e} «expertos», pedazos de la capa, y cada token usa solo {gg_ergo_k}. Por eso, aunque pesa mucho, cada token lee poco ({gg_ergo_leido1}) y escribe rápido.",
+                "Pero cuando varias conversaciones escriben en el mismo paso, cada una elige sus expertos, y juntas despiertan más. Con treinta y dos despiertan {gg_ergo_frac32} de cada capa, y el paso lee {gg_ergo_leido32}. Como la velocidad depende de cuánto se lee, cada conversación va más lento: {gg_ergo_vel32}."
+              ]
+            },
+            {
+              "titulo": "La velocidad, en una banda",
+              "parrafos": [
+                "Cada token pide leer de la memoria de la GPU los pesos que le tocan; cuánto tarda depende del [[ancho-de-banda|ancho de banda]] de esa memoria. La cuenta da un piso, un techo y un valor esperado: es simulación.",
+                "Cuando hay una medición pública, se pone al lado. Kimi K3 en el DGX B300, con una conversación: la simulación da {gg_kimi_b1_vel} y la medición, {gg_kimi_med}."
+              ]
+            }
+          ]
+        },
+        "retos": {
+          "titulo": "Retos",
+          "opcional": "opcionales",
+          "contador": "{n} de {total} metas",
+          "bajada": "No hace falta hacerlos. Pero si te toca servir un modelo de estos, son las preguntas que te van a hacer.",
+          "apuesta": {
+            "titulo": "La apuesta",
+            "pregunta": "Ergo, con una sola conversación, lee {gg_ergo_leido1} de pesos por cada token: despierta {gg_ergo_k} de sus {gg_ergo_e} expertos por capa. Si treinta y dos conversaciones escriben en el mismo paso, ¿cuánto lee ese paso?",
+            "opciones": [
+              "Lo mismo: cada token sigue usando pocos expertos",
+              "Treinta y dos veces más",
+              "Más, pero menos de treinta y dos veces"
+            ],
+            "respuesta": 2,
+            "explica": "**Más, pero no treinta y dos veces.** Las conversaciones comparten expertos: juntas despiertan {gg_ergo_frac32} de cada capa (una sola, {gg_ergo_frac1}). El paso lee {gg_ergo_leido32}, unas {gg_ergo_veces} veces más, y escribe un token para cada una de las treinta y dos."
+          },
+          "metas_titulo": "Metas",
+          "metas": {
+            "millon": {
+              "titulo": "Un millón de tokens",
+              "como": "Corre un modelo con un contexto de un millón de tokens y que quepa al menos una conversación."
+            },
+            "formato": {
+              "titulo": "El formato importa",
+              "como": "Elige un formato en el que el modelo ya no quepa, y encuentra uno en el que sí."
+            },
+            "espera": {
+              "titulo": "La fila",
+              "como": "Pide más conversaciones de las que caben y mira cuántas esperan."
+            },
+            "kimi": {
+              "titulo": "Kimi K3 cabe",
+              "como": "Encuentra la caja donde Kimi K3 sí cabe."
+            },
+            "expertos": {
+              "titulo": "Casi todos despiertos",
+              "como": "En «Los expertos», despierta más de nueve de cada diez expertos de una capa."
+            },
+            "kv8": {
+              "titulo": "El KV a la mitad",
+              "como": "Con un millón de tokens y dieciséis conversaciones, guarda el KV en 8 bits y que nadie espere."
+            }
+          },
+          "pregunta": {
+            "titulo": "Para pensar",
+            "texto": "Te piden servir Ergo a cien personas a la vez, con conversaciones de un millón de tokens. ¿Compras más cajas o cambias algo dentro de la caja?",
+            "ver": "Ver una respuesta",
+            "respuesta": [
+              "Primero, dentro de la caja: con un millón de tokens, lo que llena la memoria ya no son los pesos, es el KV. En el DGX B200 caben {gg_millon_caben} conversaciones así; guardar el KV en 8 bits sube eso a {gg_kv8_caben}.",
+              "Para cien a la vez no alcanza una caja: hacen falta varias copias del modelo, en más cajas. Eso es la parte B de este simulador: dos cajas, lo que pasa si se cae una y el rack."
+            ]
+          }
+        },
+        "vivo": {
+          "frase": {
+            "ok": "**{m} cabe en el {e}**, repartido en {n} GPUs: caben {caben} conversaciones y pides {b}, a {vel} cada una.",
+            "ok_copias": "**{m} cabe en {n} GPUs**, así que el {e} lleva {c} copias: caben {caben} conversaciones y pides {b}, a {vel} cada una."
+          },
+          "porque": {
+            "contexto": "**Tu contexto no existe en este modelo:** pides {c} tokens y su máximo es {max}.",
+            "receta": "**La receta pide más GPUs:** {motor} publica un mínimo de {min} GPUs de esta clase y la caja tiene {gpus}.",
+            "pesos": "**No cabe:** los pesos dejan {pg} en cada GPU y solo hay {util} usables.",
+            "una_conversacion": "**Caben los pesos, pero ni una conversación:** su KV pide {kv} y quedan {libre} en toda la copia.",
+            "cabezas": "**Las cabezas no se reparten parejo:** el modelo tiene {q} cabezas de atención y van {n} GPUs; el motor pide que se dividan exacto.",
+            "esperan": "**{e} conversaciones esperan su turno:** pides {b} y en la memoria caben {caben}.",
+            "lenta": "**Más lento que tu meta:** {v} contra {meta}."
+          },
+          "notas": {
+            "tp": "El modelo va partido en {n} GPUs ([[tensor-parallel|tensor parallel]]): cada una guarda un pedazo de cada capa.",
+            "copias": "El modelo cabe en {n} GPUs: la caja lleva {c} copias, cada una con sus conversaciones.",
+            "receta": "La receta de {motor} pide {min} GPUs de esta clase como mínimo.",
+            "banda": "La velocidad es una banda (piso y techo de la simulación); el número grande es el valor esperado.",
+            "medicion": "Hay una medición pública: {v} ({fecha}).",
+            "sin_medicion": "Sin medición pública de este modelo en esta caja: es simulación.",
+            "kv_piso": "Parte de la atención de este modelo no tiene dato publicado: su KV es un piso.",
+            "estimado": "Estos pesos no están publicados en este formato: su tamaño es un estimado.",
+            "tuyo": "Tu modelo viene de su ficha, la que leyó «Corre tu modelo»."
+          },
+          "pantalla": {
+            "linea": "vllm serve · {dentro} conversaciones escribiendo · {esperan} en fila · {vel} cada una",
+            "no_cabe": "vllm serve {m} · CUDA out of memory: los pesos no caben"
+          },
+          "estados": {
+            "ok": "Escribiendo",
+            "esperan": "Con fila",
+            "lenta": "Lento",
+            "no_cabe": "No arranca"
+          },
+          "etq": {
+            "gpu": "GPU llena al {pct} %"
+          },
+          "exp": {
+            "nota": "En esta capa, {b} conversaciones despiertan en promedio **{enc} de {E} expertos ({frac})**; el sorteo del dibujo prendió {sorteo}. Cada paso lee {leido} de pesos ({fijo} es la parte que usan todas); con una sola conversación serían {leido1}.",
+            "denso": "{m} es denso: no tiene expertos, y cada token lee todos sus pesos ({leido} por GPU)."
+          },
+          "precarga": {
+            "modelo": "tu modelo ({m})",
+            "tuyo": "tu modelo, {m}, por su ficha",
+            "formato": "en {f}",
+            "contexto": "un contexto de {n} tokens",
+            "equipo": "la caja de tu resultado ({e})",
+            "equipo_r": "la caja de ocho GPUs más parecida a tu resultado ({e})",
+            "parte_b": "tu resultado pedía más de una caja: eso llega en la parte B",
+            "b": "{n} conversaciones a la vez"
+          },
+          "sin_tablas": "**Sin las tablas de la calculadora** no se puede correr el modelo: recarga la página.",
+          "error": "**No se pudo hacer la cuenta:** {e}",
+          "piso": "piso",
+          "sin_velocidad": "no arranca",
+          "denso_corto": "denso",
+          "tu_opcion": "Tu modelo: {m}",
+          "sin_nombre": "tu modelo"
+        }
+      }
     }
   },
   "casos": {
@@ -10719,6 +11044,7 @@
         "rack_armalo": "«Ármalo»: el servidor de rack paso a paso",
         "rack_piezas": "la lista completa de piezas",
         "cuarto": "el cuarto: el calor, el UPS y el BMC",
+        "gigante_memoria": "tu modelo en la caja: la memoria de cada GPU y los expertos",
         "dgx_armalo": "«Ármalo»: el DGX paso a paso",
         "dgx_piezas": "la lista completa de piezas",
         "escala_piezas": "el servidor de ocho GPUs en el cuarto",
@@ -11493,6 +11819,7 @@
       "sin_receta_tuyo": "Es tu modelo: no hay receta publicada. Revisa que tu motor soporte su familia antes de comprar.",
       "sims_t": "Para verlo en los simuladores: lo que enseña cada uno y lo que no",
       "sims": {
+        "modelo-gigante": "Tu modelo en una caja de ocho GPUs: la memoria de cada una, las conversaciones que caben y los expertos que despierta cada paso. **No** enseña todavía dos cajas ni el rack (es su parte B).",
         "dgx-por-dentro": "La caja de ocho GPUs pieza por pieza: qué trae un DGX y cómo se arma. **No** enseña la memoria que se llena con tu modelo.",
         "la-escala": "Un modelo repartido en ocho GPUs: la luz, el aire y lo que se cae cuando falla una. **No** enseña los expertos ni el contexto largo.",
         "fila-de-racks": "Una fila de servidores con su red: la fibra, los switches y el armado. **No** enseña un modelo partido entre dos servidores: ahí cada GPU sirve su propia copia."

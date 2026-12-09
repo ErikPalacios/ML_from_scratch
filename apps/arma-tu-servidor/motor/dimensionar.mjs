@@ -783,7 +783,7 @@ function costosLora(T, R, k, mejor, escalones, L) {
 // motores de hoy (con la ficha); del DGX para arriba, motor/modelo.mjs (la herramienta de sizing extendida).
 
 // la carga: las conversaciones a la vez (directo o, con «no sé», de las personas con Little), el contexto y los prompts
-function cargaModelo(T, R, r, L) {
+export function cargaModelo(T, R, r, L) {
   const TM = T.tu_modelo, f = (id) => fuenteDe(T, R, r, id);
   const mm = MO.modeloDe(TM, { modelo: R.modelo, ficha: r.ficha, nombre: r.nombre, api: r.api });
   let peso = MO.pesosDe(mm, R.formato);
