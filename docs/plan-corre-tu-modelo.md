@@ -888,3 +888,72 @@ Las tres quedan dentro. El de R1 se cruza contra el techo porque es un mínimo (
 - `mejor.grande` marca una configuración de «La escala» para arriba. Esas traen `banda`, `kv_grupos`, `cable`, `n_memoria`, `receta` y, cuando existe, `medicion`.
 - Un equipo nuevo es un cambio de datos (`gigantes.json` → `equipos`), más su línea en `GPU_RECETA` de `motor/modelo.mjs` si su GPU tiene nombre propio en las recetas.
 - Una medición nueva con concurrencia y tokens dichos entra con su `cruce`, y la prueba la cruza sola.
+
+## Fase 3: lo que quedó
+
+Hecha y publicada el 2026-12-09: la página `/calculadora/tu-modelo/` y `/en/calculadora/tu-modelo/` («Run Your Model»). Main `e48c2ac`, BUILD `5769de364ea4`, verificado en vivo en `/sw.js` y en las dos páginas. **Aquí ya es útil**: se usa completa en el teléfono (375 px, sin salirse de ancho) y sin conexión (el service worker guarda la página, `modelo.js`, `modelo-vista.js`, `motor/tu-ficha.mjs` y `tablas.json`).
+
+**Lo que existe**
+
+- **La página** (`paginaModelo` en `tools/build.mjs`, `site/modelo.js`, `site/modelo-vista.js`). Corre `dimensionar(T, { tarea: 'modelo', … })` en el worker de la calculadora de siempre (con el respaldo en la página si no hay worker). Sin JavaScript, el HTML ya trae el resultado del modelo típico (Ergo) con su ficha, la memoria y los tres caminos.
+- **Los tres caminos para decir tu modelo:**
+  - **del catálogo**: los 19 modelos, en tres grupos (menos de 40B, de 40B a 500B, 500B o más), con su licencia;
+  - **pego su `config.json`**: lo lee `motor/ficha.mjs` (fase 1) y enseña una tabla campo por campo: el dato, su valor y de qué llave del archivo sale. Si la familia no se reconoce, lo dice y no calcula;
+  - **a mano**: totales, activos, capas, ancho, cabezas, KV, vocabulario y, para un MoE, expertos y cuántos por token, con los grupos de capas (completas, ventana, MLA, lineales). El botón «empezar con los números de…» copia los de un modelo del catálogo para cambiarlos. Si falta algo, dice qué.
+- **Las preguntas** de la fase 2 (formato, contexto, KV, carga, prefix caching, motor, lugar y las comunes), con las avanzadas plegadas. El contexto tiene cuatro botones: un correo (2,048 tokens), un contrato (50 páginas × 805 tokens por página de la tarea RAG = 40,250), un repositorio (131,072) y «todo lo que acepta».
+- **El resultado**, con la vista de la calculadora (`calculadora-vista.js`) y lo propio del modelo:
+  - la línea del modelo (nombre, formato, lo que pesa) y su ficha;
+  - la banda de la velocidad (piso, esperado, techo) con la medición pública al lado cuando existe;
+  - la primera lectura del contexto largo;
+  - la tabla del contexto (8 mil, 128 mil y el máximo: lo que pesa una conversación y cuántas caben);
+  - las precisiones (cada formato, publicado o estimado, lo que pesa y lo que ocupa en disco si lo cuantizas tú);
+  - el reparto entre GPUs y servidores, con las recetas de cada motor;
+  - los tres simuladores para los gigantes, cada uno con **qué enseña y qué no**: «El DGX por dentro», «La escala» y «La fila de racks». A un resultado chico van los simuladores de su escalón, sin precarga;
+  - «API / renta» con el precio por millón de tokens, el piloto rentado, los supuestos y la línea de AMD;
+  - la memoria de cálculo imprimible, con cada cuenta nueva y su fuente.
+- **El enlace permanente**: la URL lleva cada respuesta que no es la típica. Un modelo del catálogo va como `modelo=`. Una ficha tuya viaja compacta en `ficha=` (JSON en base64url, ≈ 300 caracteres, tope 4,000), más `nombre=` y el precio de la API que escribiste. `motor/tu-ficha.mjs` la arma y la revisa campo por campo: cualquier cosa rara da `null` y la página vuelve al catálogo y lo dice.
+- **Las dos puertas**: en `/calculadora/`, «Tengo una tarea» / «Ya tengo un modelo» arriba, y una línea en la pregunta del modelo; la puerta lleva el modelo y las respuestas que comparten (salir, caída, lugar, presupuesto, personas…). En `/calculadora/tu-modelo/`, la puerta de vuelta (arriba y en el resultado) lleva el modelo si es uno de los 7 de la calculadora, y lo compartido. En la portada, un segundo botón.
+- **Textos**: `calculadora.tu_modelo` en `es.json` y `en.json`, con cada aviso y cada cuenta de la fase 2; 10 términos nuevos en el glosario en inglés (`en-datos.json`). `idiomas.mjs` pasa.
+- **Pruebas** (`tools/prueba.mjs`, sección «"Corre tu modelo", fase 3»; 550 bien, 0 mal en total):
+  - la ficha compacta de los 19 modelos vuelve igual de la URL, y el motor da lo mismo con ella;
+  - 9 URLs raras (basura, `<script>`, otra versión, llave de más, negativos, texto en un número, grupo inventado, demasiado larga) dan `null`;
+  - a mano, los 19 modelos reproducen P y A (el más lejos, 0.09 %) y conservan sus capas con ventana;
+  - la vista de 27 resultados en español y en inglés, sin marcadores sueltos ni undefined, con los nombres escritos escapados;
+  - los botones del contexto, las puertas y la página sin JavaScript.
+- **Check en el navegador** (`tools/check.mjs --solo modelo`, a 375 y en inglés): el catálogo, pegar un `config.json` (el de Qwen3 32B), a mano, el contexto máximo, la otra puerta, imprimir (el título es la memoria de cálculo), restaurar, y el enlace con un nombre malicioso y con una ficha rota. La página entra también en los checks de ancho, tema, glosario, sin conexión e inglés.
+
+**Decisiones tomadas sin preguntar**
+
+1. **Una página aparte** (`/calculadora/tu-modelo/`), no un modo de `/calculadora/`: reusa la vista, el worker y la memoria de la calculadora, y agrega lo suyo encima.
+2. **El modelo va como `modelo=`** en la URL (no `m=`), igual que en la calculadora de tareas: la puerta lo pasa tal cual.
+3. **El `config.json` nunca va en la URL.** Viaja la ficha compacta (lo que el motor necesita), el nombre y el precio de la API. Al abrir el enlace, la página dice que el archivo no viajó y que lo pegues otra vez para ver campo por campo.
+4. **A mano, las capas lineales cuentan su estado como «sin dato»**, igual que Qwen3.8 en la fase 2: el KV queda como piso y se avisa.
+5. **El botón de la guía se esconde** en esta página: el camino del modelo en la guía es de la fase 4.
+6. **Un resultado chico** (de la Jetson al 4U) lleva enlaces sencillos a los simuladores de su escalón, sin precarga: la precarga con el modelo más cercano es de la fase 4.
+7. **Los textos de datos en español** (nombres de formatos, licencias, notas de recetas) se enseñan por llaves de texto, para que `/en/` no tenga restos de español.
+8. **El ejemplo de «a mano» es Llama 3.3 70B** (denso, conocido) y el modelo típico es Ergo, el de la fase 2.
+9. **Los botones del contexto son supuestos** (en `modelos.json` → `contextos`), salvo los tokens por página, que son el hecho de la tarea RAG.
+10. **Las capas comprimidas de DeepSeek V4, a mano, cuentan como completas**: el lado seguro (más KV). Del catálogo o de su `config.json` se cuentan con su razón de compresión.
+11. **Con los datos fuera y un modelo sin API** (Kimi K3, por ejemplo), el resultado es el equipo, con el aviso `solo_renta`; antes daba la API como principal y la vista se rompía.
+12. **Los marcadores de texto van en minúsculas** (`{tot}`, `{act}`, `{capas}`): los de mayúscula no se llenaban. La fórmula dice `W_leido`, sin acento, para que el revisor de inglés no la marque.
+
+**Revisado a mano** (en el navegador, a 375 px)
+
+- Ergo por defecto: DGX B200, 8 GPUs, banda 52.9 / 177.1 / 1,363.7 tokens/s con una conversación.
+- El `config.json` de DeepSeek-V3 pegado: 671B en total y 37.6B activos; con un nombre `<img src=x onerror=…>`, se escribe como texto. El enlace restaura el camino, el nombre y el resultado.
+- A mano desde Kimi K3: sale en un DGX B300; con «todo lo que acepta» (1,048,576 tokens), el contexto va a la URL.
+- `/en/`: el resultado en inglés, sin restos de español (solo las variables de las fórmulas).
+- La calculadora a 375 px con las puertas; la puerta lleva `modelo=qwen32&salir=mx&conocer=personas&personas=300`.
+- `npm run check` completo pasa: el build, las pruebas (550 bien, 0 mal) y los checks en el navegador.
+
+**Lo que falta (para las fases que siguen)**
+
+- **Fase 4**: el camino del modelo en `/calculadora/guia/` (y volver a enseñar su botón en esta página), la precarga a los cuatro simuladores de hoy con el modelo más cercano y la tarjeta «El DGX B300: qué cambia».
+- **Fase 5**: los enlaces a los tres simuladores son de hoy; «El modelo gigante» los reemplaza como primera opción.
+- **Sin medición**, y sigue así: τ fuera de Kimi K3 en B300, α entre servidores, el estado de las capas lineales escritas a mano.
+
+**Notas para las fases que siguen**
+
+- `motor/tu-ficha.mjs`: `compacta(ficha, origen)`, `aUrl`, `deUrl` (revisa todo; `null` si algo no cuadra), `expandir`, `aMano` / `fichaAMano` y `nombreLimpio`. Es lo que la guía y «El modelo gigante» deben usar para recibir una ficha por URL.
+- `vistaModelo(x, T, tx, { pre, build, enlace, hoy, puerta })` en `site/modelo-vista.js` da el HTML del resultado; la prueba de la fase 3 la corre en Node en los dos idiomas.
+- La puerta desde `/calculadora/` (`puertaModelo` en `site/calculadora.js`) lista en `COMPARTIDAS` las respuestas que pasan de una página a la otra.
