@@ -724,3 +724,167 @@ Hecha y publicada el 2026-12-09: los datos de «Corre tu modelo» y el lector de
   Si su familia es nueva, falla el build, a propósito: hay que agregarle receta a `ficha.mjs`.
 - `ficha.campos` dice de dónde salió cada número (`config`, `contado` o `supuesto`). La página de la fase 3 puede mostrarlo tal cual.
 - Los generadores de los dos JSON quedaron fuera del repositorio (eran de una sola vez). La fuente de verdad son los JSON mismos.
+
+## Fase 2: lo que quedó
+
+Hecha y publicada el 2026-12-09: el motor de «Corre tu modelo». Va **sin página** (la página es de la fase 3): cambia `tablas.json` (`tu_modelo.preguntas` y `tu_modelo.calc`), `motor/dimensionar.mjs` y el BUILD. Main `feebf9b`, BUILD `24d15f8e17a3`, verificado en vivo en `/sw.js`. La calculadora de tareas da lo mismo que antes: sus pruebas no cambiaron.
+
+**Lo que existe**
+
+- **Seis specs nuevas** en `content/calculadora/calc/`, en el formato de las calculadoras de IA Privada (`entradas`, `calculos`, `salidas`) y evaluadas con el mismo `evaluar()`. El build las hornea en `tablas.json` → `tu_modelo.calc`.
+  - `kv-capas`: el KV de una conversación, sumado grupo por grupo de capas. Tipos:
+    - completa;
+    - ventana, que deja de crecer en `w` tokens;
+    - MLA, con 576 valores por token;
+    - dispersa, con su índice (contado como supuesto);
+    - comprimida (DeepSeek V4), con su razón de compresión, su ventana y su índice;
+    - las lineales, con un estado fijo por conversación que no crece.
+  - `moe-leido`: lo que se lee de los pesos con b conversaciones en el mismo paso. W_leído = W_fijo + W_expertos × (1 − (1 − k ÷ E)^b). La parte fija y la de los expertos se reparten por su parte de los parámetros: es un supuesto, el mismo formato en todas las partes.
+  - `tiempo-fijo`: el costo fijo de cada capa MoE (τ), ajustado a una medición pública. τ = (t_medido − (W₁ + K) ÷ (n × B × η_m)) ÷ L_moe; t_fijo = L_moe × τ. Un modelo denso tiene 0 capas MoE y t_fijo = 0.
+  - `pp`: lo que cruza el cable con pipeline parallel, (s − 1) saltos de α + b × h × 2 bytes ÷ B_red.
+  - `ep`: lo que cruza con expert parallel, dos all-to-all por capa MoE con los k expertos de cada token.
+  - `sizing-modelo`: la herramienta de sizing de IA Privada, extendida:
+    - n puede pasar de 8 GPUs, en múltiplos de 8;
+    - el KV, la atención, el MoE y el cable entran de afuera;
+    - con pipeline parallel, cada GPU lee 1 ÷ s de lo de su copia (nl = n ÷ s);
+    - prefill en FP8 si la GPU no da BF16.
+- **`motor/modelo.mjs`** (sin `node:` y sin DOM): elige los números de cada spec. De ahí salen:
+  - la ficha (`modeloDe`): del catálogo o una tuya (`r.ficha`);
+  - los pesos (`pesosDe`): el formato nativo, uno publicado por bits, uno estimado (`formato_no_publicado`) o bits a mano;
+  - el KV por grupos (`kvDe`) y la atención (`atencionDe`);
+  - lo leído con b (`leidoDe`) y τ (`tauDe`);
+  - el equipo (`equipoDe`): DGX B200 y B300, varios servidores y los racks NVL72, con su memoria, ancho de banda, TFLOPS, red, potencia y precio cuando lo hay;
+  - el mínimo de la receta (`recetaMin`): el más chico de las recetas de ese modelo y esa GPU;
+  - una copia evaluada (`evaluarCopia`): busca el b más grande que todavía escribe a tu meta (con un MoE, lo leído crece con b) y da la banda de la velocidad;
+  - el cruce con las mediciones públicas (`cruces`) y la medición que manda (`medicionPara`): de primera mano, mismo modelo, equipo y concurrencia;
+  - la tabla del contexto (`tablaContexto`): lo que pesa una conversación a 8 mil, 128 mil y al máximo del modelo, y cuántas caben;
+  - la línea de AMD (`lineaAmd`).
+- **El camino `tarea: 'modelo'` en `motor/dimensionar.mjs`**, con las mismas 7 etapas, la misma memoria de cálculo y el mismo resultado que las otras tareas, más `modelo`, `contexto_tabla`, `contexto_equipo`, `primera_lectura` y `amd`.
+  - **Las preguntas** (`modelos.json` → `preguntas`, horneadas en `tu_modelo.preguntas`):
+    - modelo;
+    - formato: nativo, BF16, FP8 o INT4;
+    - contexto;
+    - KV en 16 u 8 bits;
+    - cómo conoces tu carga: cuántas conversaciones a la vez, o personas y preguntas al día;
+    - prefix caching;
+    - motor: vLLM o SGLang;
+    - lugar, que suma colocation;
+    - las comunes de la calculadora.
+  - **Con «a la vez»**: b conversaciones escribiendo a tu meta piden λ = b × v ÷ No preguntas por segundo (Little al revés).
+  - **Sin prefix caching**, cada pregunta vuelve a leer la conversación: Np = contexto − No, y se avisa que sobredimensiona.
+  - **De la Jetson al 4U, los motores de hoy.**
+    - Los 7 de la calculadora usan su preajuste.
+    - Un formato publicado entra como P′, los parámetros que con esos bits dan lo que pesa el checkpoint.
+    - El KV de los grupos de capas entra como b_kv′.
+    - Un modelo fuera de los 7 entra a la Jetson, tu compu y la memoria unificada como `__tu`, con la eficiencia medida de otro modelo en ese equipo. Se avisa (`sin_medicion_tu_modelo`).
+  - **«La escala»**: un DGX B200 o un DGX B300.
+  - **«Varios racks»**:
+    - una copia en 2 a 8 servidores, con los repartos que soporta tu motor (TP entre servidores, TP + PP, o EP);
+    - las copias que pida la carga (con N+1, una más);
+    - o un rack GB200 o GB300 NVL72, todo por NVLink.
+  - **Nunca por debajo del mínimo de su receta.** El mínimo es el punto de partida de n (`receta_sube` si la memoria sola pedía menos). Un equipo con menos GPUs que el mínimo falla con `filtro: 'receta'`.
+  - **Las cabezas de atención** se tienen que dividir entre las GPUs de tensor parallel.
+  - **Los costos**: la API, la renta y el propio, más el millón de tokens en el propio. Las rentas son:
+    - las de la calculadora;
+    - para la B300 y los racks, la más baja de `gigantes.json`.
+
+    El DGX B300 y los racks no tienen precio de lista: `sin_precio_publico`.
+  - **El piloto**: con un gigante es rentado (las GPUs de una copia, 40 horas) y mide la banda, el TTFT de la primera lectura y el examen del formato. Con varios servidores también mide α.
+  - **Los avisos**: `moe_banda` (escalón grande) o `moe_optimista` (escalones de hoy), `formato_no_publicado`, `licencia_condiciones`, `motor_lo_soporta` (una ficha tuya), `kv_piso`, `receta_sube`, `sin_medicion_tu_modelo`, `sin_gpus_en_mexico`, `sin_prefix_caching_sobredimensiona`, `no_alcanza`, `sin_precio_publico`, `solo_renta` y `nada_pasa`.
+  - **Cuentas nuevas** en la memoria de cálculo, cada una con su spec y su fuente: `m_pesos`, `m_kv_<tipo>`, `m_kv`, `m_tau`, `m_t_fijo`, `m_leido`, `m_cable`, `m_banda`, `m_llegadas_b` y `m_sin_cache`.
+- **`modelos.json`**: las preguntas, con su típico y su supuesto o su ficha.
+- **`gigantes.json`**:
+  - `mediciones[].cruce`: equipo, GPUs, concurrencia, tokens de entrada y salida, bits, unidad y si es un mínimo;
+  - `ajuste.t_fijo`: qué medición ajusta τ y por qué;
+  - `estados`: el estado de las capas KDA de Kimi K3, del hecho `kimi_k3_estado_kda_total`.
+- **Pruebas** (`tools/prueba.mjs`, sección «"Corre tu modelo", fase 2»; 535 bien, 0 mal en total):
+  - `sizing-modelo` con un servidor, sin costo fijo ni cable, es la herramienta de sizing: 282 entradas al azar, iguales en n, lugares, copias y GPUs, y en los tiempos a 2e-16;
+  - el KV contra la cuenta a mano (V3, Ergo, Kimi K3), V4 contra V3.2, y Qwen3.8 como piso;
+  - τ y las 3 mediciones dentro de su banda;
+  - los 7 de la calculadora iguales a la calculadora de tareas;
+  - un caso por escalón, Ergo y Kimi K3 con su receta, N+1, «nada pasa»;
+  - el resultado se clona sin NaN ni undefined.
+- **Check en el navegador** (`tools/check.mjs --solo modelo`, es y en): además del lector, importa `motor/dimensionar.mjs` desde `/v/<BUILD>/`. Corre Ergo (sale en un DGX B200 con 8 GPUs) y Kimi K3 (sale en un DGX B300, 117.5 tokens/s), en menos de un segundo, y revisa que el resultado se clone.
+
+**Los casos, escalón por escalón** (lo típico de cada pregunta, con la carga en personas y preguntas al día; Kimi K3 sola, con una conversación a la vez)
+
+| Caso | Sale | Notas |
+|---|---|---|
+| Llama 3.1 8B en INT4, en el borde, 3 personas | Jetson AGX | `formato_no_publicado` |
+| Llama 3.1 8B en INT4, con tu RTX 4090, 2 personas | tu compu | |
+| Qwen3 32B en INT4, 2 personas | memoria unificada (M5 Ultra) | |
+| gpt-oss-120b, 30 personas | workstation, 1 Max-Q | `moe_optimista` |
+| Qwen3 32B, 300 personas | 4U, 4 RTX PRO 6000 (2 copias de 2) | |
+| Ergo (MXFP4 nativo) | DGX B200, 8 GPUs | la memoria sola pide 4; la receta de SGLang, 8 (`receta_sube`) |
+| Ergo en BF16 (2,216 GB) | 2 DGX B200 con TP entre servidores | también pasan 2 DGX B300 y los dos racks NVL72 |
+| Kimi K3, una conversación | DGX B300, 8 GPUs, 117.5 tokens/s | un solo DGX B200 falla por la receta (pide 16) |
+| Kimi K3 con N+1 | 2 DGX B300 | |
+| Kimi K3, 5,000 conversaciones a 1 millón | nada pasa | con la tabla del contexto en el DGX B300 |
+| gpt-oss-20b en el borde, 1 persona | Jetson Thor | `sin_medicion_tu_modelo`: la eficiencia es la de otro modelo |
+
+**La banda contra lo medido** (tokens por segundo por conversación)
+
+| Medición | Medido | Piso | Esperado | Techo |
+|---|---|---|---|---|
+| DeepSeek-R1, 1 DGX B200, una conversación (NVIDIA) | más de 250 | 82.8 | 202.1 | 2,348.6 |
+| Kimi K3, 8 B300, una conversación (SGLang) | 117.5 | 23.8 | 117.5 (es el ajuste) | 748.4 |
+| Ergo, 8 B200, 16 a la vez (Vultr, un tercero) | 80 | 52.8 | 93.3 | 1,284 |
+
+Las tres quedan dentro. El de R1 se cruza contra el techo porque es un mínimo («más de 250»), y en 4 bits estimados: NVIDIA usó un formato que DeepSeek no publica. Las otras 5 mediciones no se cruzan porque no dicen la concurrencia, son el total de un clúster o son de otro equipo.
+
+**Decisiones tomadas sin preguntar**
+
+1. **τ se ajusta a Kimi K3 en 8 B300** (SGLang, una conversación, 8,192 de entrada y 1,024 de salida, 8.51 ms por token): τ = 0.07798 ms por capa MoE. Es la única medición de primera mano con todo dicho. τ queda como «ajustado, no medido» (`ajustado_no_medido` en su cuenta) y se usa para todos los MoE. Lo mide el piloto.
+2. **Lo que cruza NVLink dentro de un servidor o un rack no se cuenta**, como «La escala» de hoy. τ ya lo trae, porque la medición lo incluye. Solo se cuenta el cable entre servidores (InfiniBand, `red_gbps` ÷ 8 GB/s por GPU).
+3. **α = 10 µs por salto**, el de la spec de comunicación de la calculadora. No hay número oficial; se avisa (`alfa_red_supuesto`) y lo mide el piloto.
+4. **La banda**:
+   - techo: solo los activos con b = 1, sin costo fijo;
+   - esperado: lo leído con b, más el costo fijo;
+   - piso: todos los expertos, más el costo fijo.
+   - b es el número de conversaciones que de verdad escriben a la vez en cada copia. Con «a la vez», el que pediste; con personas, el de Little.
+5. **Con expert parallel**, la parte fija la lee cada servidor (W_fijo × n ÷ 8) y los expertos se reparten entre todas las GPUs.
+6. **Los 7 de la calculadora con un formato a mano usan sus pesos, sus activos y su atención del preajuste**, no los del conteo del `config.json` (difieren en la quinta cifra). Así el resultado es **el mismo** que la calculadora de tareas: equipo, n, copias, lugares, velocidad y TTFT, a 1e-9.
+   - La etiqueta difiere: la calculadora le dice «8×b200» al DGX B200 y este camino, «DGX B200».
+   - Con el formato publicado (por ejemplo, el INT4 de Qwen3 32B, 19.30 GB en disco), el equipo es el mismo y los números cambian poco: 53.39 contra 53.33 tokens/s.
+7. **La receta manda sobre la memoria.** Ergo cabe en 4 B200, pero la única receta para B200 (SGLang) pide 8. Por eso sale en 8 y se avisa `receta_sube`.
+8. **El mínimo de la receta es el más chico entre los motores**, no el del motor que elegiste. Una receta es un mínimo probado, no un tope. El motor elegido decide qué repartos entre servidores se prueban.
+9. **La renta de la B300 y de los racks es la más baja** del rango de `gigantes.json`, como la de las demás GPUs de la calculadora.
+10. **Un MoE en los escalones de hoy** (de la Jetson al 4U) sigue con la cuenta de la calculadora, que lee solo los activos, y se avisa `moe_optimista`. En «La escala» para arriba, la banda (`moe_banda`).
+11. **El KV de V4** se cuenta con su razón de compresión, su ventana de 128 tokens y su índice de 128 valores de 1 byte: 9.86 GB a un millón. Es el 12.6 % del de V3.2 (V3 más su índice); su card dice «≈ 10 %».
+12. **Qwen3.8 2.4T**: el estado de sus capas Gated DeltaNet es «sin dato». Su KV es un piso (`kv_piso`).
+13. **Las cuentas del camino `modelo` se calculan con todas las GPUs de la copia** (n), no con un servidor. Con TP + PP cada GPU lee 1 ÷ s de lo suyo y el prefill corre en serie.
+14. **Sin texto visible, sin llaves en inglés.** Los avisos y las cuentas nuevas son ids; la fase 3 les pone texto en `es.json` y `en.json`. `idiomas.mjs` pasa sin cambios.
+
+**Revisado a mano**
+
+- **El KV**, contra la cuenta a mano a un millón de tokens en 16 bits:
+  - DeepSeek V3: 61 capas × 576 × 2 bytes = 70.27 GB.
+  - Ergo: 16 capas completas (65.54 GB) más 48 de ventana fijas en 512 tokens (0.10 GB) = 65.64 GB; 68.82 GB a 1,048,576.
+  - Kimi K3: 24 capas MLA (27.65 GB) más el estado de 0.45 GB = 28.10 GB.
+- **τ**: (8.51 ms − 1.34 ms de leer los 59.2 GB de una conversación y su KV con 8 × 8,000 GB/s × 0.7) ÷ 92 capas MoE = 0.07798 ms. Lo esperado de Kimi K3 vuelve a dar 117.5 tokens/s.
+- **Qwen3 32B y el 405B** dan lo mismo que la calculadora de tareas:
+  - Qwen3 32B: 2 RTX PRO 6000 Blackwell Server, 12 lugares, 53.33 tokens/s, TTFT 1.77 s.
+  - 405B en FP8: DGX B200 con 2 copias de 4, 50 lugares, 54.20 tokens/s, TTFT 0.56 s, la misma renta (US$45,910 al mes) y el mismo propio (US$13,857 al mes).
+  - Los otros 5 también.
+- **Tiempo**: un caso corre en 0.03 a 2 s en Node; en el navegador, Ergo y Kimi K3 juntos en 0.76 s.
+- `npm run check` completo pasa: el build, las pruebas (535 bien, 0 mal) y los checks en el navegador.
+
+**Lo que falta (para las fases que siguen)**
+
+- **Fase 3** (la página):
+  - El texto de cada aviso y cada cuenta nueva, en español y en inglés.
+  - La tabla del contexto, la banda (con la medición al lado cuando existe), la línea de AMD y la primera lectura del contexto largo.
+  - `dimensionar()` ya da todo; la página solo lo muestra. Lo corre el worker de la calculadora de siempre: el resultado ya se clona.
+- **Sin medición**, y se queda así:
+  - τ en otros modelos y equipos (se usa el de Kimi K3 en B300 para todos);
+  - α entre servidores;
+  - la eficiencia de un modelo fuera de los 7 en la Jetson, tu compu y la memoria unificada;
+  - el estado de las capas Gated DeltaNet de Qwen3.8.
+- **La GB200 usa los TFLOPS de la B200** de `gpus.json`. No hay TFLOPS densos con fuente para la GPU del rack; se avisa (`tflops_de_la_b200`).
+
+**Notas para las fases que siguen**
+
+- `dimensionar(T, { tarea: 'modelo', modelo, … })` acepta `ficha` y `nombre` en lugar de `modelo`: es el camino para un `config.json` pegado (lo que da `motor/ficha.mjs`), que la fase 3 conecta.
+- `mejor.grande` marca una configuración de «La escala» para arriba. Esas traen `banda`, `kv_grupos`, `cable`, `n_memoria`, `receta` y, cuando existe, `medicion`.
+- Un equipo nuevo es un cambio de datos (`gigantes.json` → `equipos`), más su línea en `GPU_RECETA` de `motor/modelo.mjs` si su GPU tiene nombre propio en las recetas.
+- Una medición nueva con concurrencia y tokens dichos entra con su `cruce`, y la prueba la cruza sola.
