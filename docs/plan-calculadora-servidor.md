@@ -547,7 +547,7 @@ Hecho el 2026-12-08: las tres tareas que decían «próximamente» ya calculan e
 
 ## Fase 6: lo que quedó
 
-Hecho el 2026-12-08: **la precarga de tus números** en los cuatro simuladores con motor continuo, en español y en inglés. En `/calculadora/` (y `/en/calculadora/`), el botón al simulador del escalón que salió lleva tus números en la URL; el simulador abre con ellos, redondea a su opción más cercana lo que no tiene y lo dice en una caja «Vienes de la calculadora», con un botón «Volver a la calculadora con tus respuestas» (tu enlace permanente, en `calc=`).
+Publicada el 2026-12-08 (main `c2b2890`, BUILD `f791155e45c4` verificado en vivo: el despacho en español y la workstation en inglés, desde la URL de la calculadora). **La precarga de tus números** en los cuatro simuladores con motor continuo, en español y en inglés. En `/calculadora/` (y `/en/calculadora/`), el botón al simulador del escalón que salió lleva tus números en la URL; el simulador abre con ellos, redondea a su opción más cercana lo que no tiene y lo dice en una caja «Vienes de la calculadora», con un botón «Volver a la calculadora con tus respuestas» (tu enlace permanente, en `calc=`).
 
 **Qué hay**
 
