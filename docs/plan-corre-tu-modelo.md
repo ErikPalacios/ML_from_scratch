@@ -957,3 +957,64 @@ Hecha y publicada el 2026-12-09: la página `/calculadora/tu-modelo/` y `/en/cal
 - `motor/tu-ficha.mjs`: `compacta(ficha, origen)`, `aUrl`, `deUrl` (revisa todo; `null` si algo no cuadra), `expandir`, `aMano` / `fichaAMano` y `nombreLimpio`. Es lo que la guía y «El modelo gigante» deben usar para recibir una ficha por URL.
 - `vistaModelo(x, T, tx, { pre, build, enlace, hoy, puerta })` en `site/modelo-vista.js` da el HTML del resultado; la prueba de la fase 3 la corre en Node en los dos idiomas.
 - La puerta desde `/calculadora/` (`puertaModelo` en `site/calculadora.js`) lista en `COMPARTIDAS` las respuestas que pasan de una página a la otra.
+
+## Fase 4: lo que quedó
+
+Hecha y publicada el 2026-12-09: el camino del modelo en `/calculadora/guia/`, la precarga desde «Corre tu modelo» a los simuladores de hoy y la tarjeta «El DGX B300: qué cambia». Main `de1cf36`, BUILD `8fe91808c75a`, verificado en vivo en `/sw.js` y en las páginas. **Aquí ya es útil**: desde el resultado de tu modelo, el botón de la guía abre las partes, el índice y las pruebas de aceptación **con tus números**, y un modelo chico abre el simulador de su escalón con lo que la calculadora usó, diciendo cada redondeo.
+
+**Lo que existe**
+
+- **La guía con tu modelo** (`motor/guia.mjs`, `site/guia-vista.js`, `site/guia.js`). Se abre con `?tarea=modelo&` + la consulta del enlace permanente de `/calculadora/tu-modelo/` (el botón del resultado ya sale ahí). `deConsultaModelo` lee cada pregunta con su tipo, el modelo del catálogo o tu ficha compacta (`motor/tu-ficha.mjs`: rota, se ignora y la línea de estado lo dice), tu nombre limpio y el precio de tu API. La vuelta lleva a `/calculadora/tu-modelo/` con tus respuestas.
+  - **Las partes** de un gigante: las B200 a su precio implícito (techo, del servidor Exxact) y, con un solo servidor, el del integrador como otra cotización; el DGX B300 y los racks NVL72 dicen «sin precio público», con el enlace a su ficha y la fecha; la red InfiniBand cuando hay más de un servidor.
+  - **El índice**: «La escala» y «El DGX por dentro»; «La fila de racks» con dos servidores o más; la tarjeta del B300 con un B300. Documentación nueva, cada una abierta y revisada el 2026-12-09: el paralelismo de vLLM, SGLang en varios nodos, nccl-tests y la guía de usuario del DGX B300, más las recetas oficiales del modelo (vLLM, SGLang) «vigentes al» día de su revisión.
+  - **Las pruebas de aceptación**, cada una con el número de la calculadora y la cuenta de donde sale:
+    - arrancar y cargar: la parte de cada servidor entre el tramo más angosto de «El DGX por dentro» (los 8 U.2 en RAID 0 con GDS, 55.2 GB/s) y, aparte, el almacenamiento en red (40 GB/s); Ergo (626 GB en su formato publicado de 4 bits) tarda ≈ 11.3 s y 15.7 s solo en mover los pesos;
+    - caben tus conversaciones (por copia), los tokens/s con la banda (piso, esperado, techo y la medición pública), el TTFT p95 de las preguntas siguientes y la primera lectura (o, sin prefix caching, el de cada pregunta);
+    - el cable entre servidores (α + bytes / ancho, por token) con nccl-tests;
+    - tumbar una GPU: se cae la copia entera; con otra copia, contestan las demás;
+    - el examen de calidad en tu formato (publicado o cuantizado por ti);
+    - la luz: el DGX B200 con la tabla de NVIDIA (la prueba de siempre); el B300 y los racks con sus kW.
+  - Los escalones chicos (Jetson a 4U) reusan las pruebas de la calculadora de tareas (circuito, UPS, luz de la torre); la carga y la primera lectura no tienen cuenta ahí y la prueba pide medirlas.
+- **La precarga desde «Corre tu modelo»** (`urlPrecarga` en `site/calculadora-vista.js`, `motor/precarga.mjs`, `site/precarga.js`). El botón del simulador del escalón elegido lleva `desde=tu-modelo`:
+  - la Jetson, tu compu y la memoria unificada reciben lo que corrió la calculadora: el preajuste de uno de los 7 modelos medidos o, con otro modelo, el más cercano por parámetros de la lista del simulador y el formato más cercano por bits; la caja dice «tu modelo, X, no está en este simulador: va Y, el más cercano» y, con uno de los 7 en otro formato, «tu formato es 16 bits; aquí va INT4, el que la calculadora usó para este equipo con tu modelo»;
+  - la workstation recibe el modelo del taller más cercano (Qwen3 32B o Llama 3.3 70B) con tu nombre; el despacho, su opción y tu demanda;
+  - la caja empieza con «Vienes de «Corre tu modelo»» y la vuelta regresa a `/calculadora/tu-modelo/` con tus respuestas;
+  - un gigante no precarga nada (los DGX no tienen motor continuo): lleva sus enlaces.
+- **«El DGX B300: qué cambia»** (`#b300` en `/simuladores/dgx-por-dentro/`, `tarjetaB300` en `tools/build.mjs`, filas en `content/simuladores/dgx-por-dentro.json` → `b300`). Una tabla B200 contra B300 de 9 filas (memoria por GPU y total, ancho de banda de memoria, NVLink, red por tarjeta, alto, potencia máxima, fuentes, CPUs), cada celda un hecho con su enlace y fecha (los del B300, de `gigantes.json`), y cinco puntos en lenguaje llano: cabe más modelo en un servidor, escribe casi igual de rápido, su red es más ancha, pide un poco más de luz y el doble de fuentes, se arma parecido pero aquí no se arma. Se llega desde el índice de la guía y desde el resultado de un modelo en B300.
+- **Textos** en `es.json` y `en.json` (la tarjeta, las pruebas `m_*`, los documentos, la caja de la precarga, la vuelta); `idiomas.mjs` pasa.
+- **El build revisa** la guía de 11 casos del modelo (cada escalón de la Jetson a los racks, el B300 en uno y en dos servidores, sin prefix caching, con los datos fuera): cada prueba con su texto, cada documento y cada receta con su nombre, y nada de `undefined`, `NaN`, `null` ni marcadores en lo que se pinta. Así encontró el «≈ null s» de la primera lectura en el 4U (ya corregido).
+- **Pruebas** (`tools/prueba.mjs`, sección «"Corre tu modelo", fase 4»; 571 bien, 0 mal en total): la consulta del modelo con tipos, entradas raras, ficha rota y nombre malicioso; Ergo (partes, carga, cada número de la calculadora, el índice); Ergo en BF16 en dos servidores (la mitad por servidor, el cable, la red); Kimi K3 en B300 (sin precio, sus kW, la tarjeta); los chicos; la vista de la guía en 8 casos y dos idiomas; la precarga a los cinco simuladores (Jetson con el formato de la calculadora, tu compu, la Jetson con un modelo fuera de los 7, la memoria unificada, la workstation, el despacho) y la vuelta; la tarjeta en los dos idiomas; el enlace a la tarjeta y a la guía desde el resultado.
+- **Check en el navegador** (`tools/check.mjs`): `--solo guia` abre la guía de Ergo en BF16 (375 px) y de Kimi K3 en inglés (1440, oscuro), con sus pruebas y la vuelta a tu-modelo; `--solo precarga` abre la Jetson y la workstation desde «Corre tu modelo» en los dos idiomas.
+
+**Decisiones tomadas sin preguntar**
+
+1. **La guía del modelo es la misma página** (`/calculadora/guia/?tarea=modelo&…`), no una nueva: reusa la vista, la impresión y el pie.
+2. **El tiempo de carga sale de «El DGX por dentro»**: cada servidor carga su parte por el tramo más angosto de sus caminos (U.2 o red). El B300 usa los caminos del B200 y lo dice (no hay guía equivalente revisada); los racks NVL72 no tienen cuenta y la prueba pide medir.
+3. **Lo que no tiene precio con fuente no se suma**: el B300 y los racks dicen «sin precio público» y enlazan su ficha; el precio en libras del B300 (Scan UK) no se usa.
+4. **La luz**: el DGX B200 reusa la prueba de siempre (la tabla de NVIDIA); el B300 y los racks traen su propia prueba con sus kW.
+5. **Las métricas de vLLM se nombran en genérico** (`/metrics`, TTFT, TPOT): los nombres exactos cambian entre versiones.
+6. **La precarga manda lo que corrió la calculadora**, no tu formato: con uno de los 7 modelos medidos es su preajuste, y la caja lo dice con otra frase («el que la calculadora usó para este equipo»), no «el más cercano». Así el simulador y la calculadora dan lo mismo.
+7. **El modelo más cercano es por parámetros totales**, dentro de la lista del simulador (sin los que no corren en la Jetson); el formato, por bits, sin los formatos «basura».
+8. **La tarjeta del B300 vive en «El DGX por dentro»** (ancla `#b300`), no en una página nueva: es donde se arma el B200. Su texto no lleva números a mano; los números son las celdas, cada una con fuente.
+9. **El ancho de banda por GPU del B200** es el total del servidor (64 TB/s) entre 8, y su NVLink pasa de TB/s a GB/s: la nota de la tarjeta lo dice.
+10. **La potencia del B300 en la tarjeta es la máxima** (15 kW, para compararla con los 14.3 kW máximos del B200); la prueba de luz y la calculadora usan los 14.5 kW de su tabla física, como en la fase 2.
+
+**Revisado a mano**
+
+- La guía de Ergo, Ergo en BF16, Kimi K3, Qwen3 32B para 300 personas y gpt-oss-120b para 30, en los dos idiomas: las partes, el índice y cada prueba con los números de la calculadora.
+- La tarjeta del B300 en `/simuladores/dgx-por-dentro/#b300` y `/en/…`: 288 contra 180 GB por GPU, 2,304 contra 1,440 GB, el mismo ancho de banda de memoria (8,000 GB/s), 800 contra 400 Gb/s, 15 contra 14.3 kW, 12 contra 6 fuentes.
+- La caja de la precarga en la Jetson y la workstation desde «Corre tu modelo», a 375 px y en inglés.
+- `npm run check` completo pasa: el build, las pruebas y los checks en el navegador.
+
+**Lo que falta (para las fases que siguen)**
+
+- **Fase 5**: «El modelo gigante» reemplaza a los tres simuladores de hoy como primera opción de un gigante, y la guía debe enlazarlo en su índice (hoy: «La escala», «El DGX por dentro», «La fila de racks» y la tarjeta del B300).
+- **Del motor (fase 2), visto aquí y sin tocar**: con uno de los 7 modelos medidos, la Jetson, tu compu y la memoria unificada corren el formato de su preajuste aunque elijas otro (Llama 3.1 8B en BF16 sale en la Jetson con los números de int4). La precarga lo dice; la cuenta del escalón sigue sin tu formato.
+- **Sin medición**, y sigue así: la carga de los pesos en un B300 o en un rack, la primera lectura en los escalones chicos.
+
+**Notas para las fases que siguen**
+
+- `guia(T, x)` en `motor/guia.mjs` sirve igual para el camino del modelo; `deConsulta(T, search)` reconoce `tarea=modelo`. `cargaS(T, gb, 'u2'|'red')` da el tiempo de mover `gb` por los caminos de «El DGX por dentro» (`T.guia.carga`, de `datosCaminos` en `tools/datos.mjs`).
+- En el build, `CASOS_GUIA_MODELO` (arriba de `tools/build.mjs`) es la lista de casos que la guía revisa al armarse: si «El modelo gigante» trae pruebas nuevas, agrega su caso ahí.
+- `urlPrecarga(id, x, T, tx, calc)` acepta resultados de `tarea: 'modelo'` y agrega `desde=tu-modelo`; `de_modelo`, `de_formato` y `de_formato_p` son las tres formas de decir un redondeo.
+- `vista()` de `calculadora-vista.js` tiene `guiaQ` (lo que va primero en el enlace a la guía, sin repetir llaves).
