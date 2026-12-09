@@ -1,6 +1,6 @@
 # Plan: «Corre tu modelo», la entrada por modelo de la calculadora de Arma tu servidor
 
-Versión 1, del 2026-12-09. **Solo plan: nada de esto está construido.** Es la continuación de `docs/plan-calculadora-servidor.md` (la calculadora «¿Qué servidor necesito?», completa desde el 2026-12-09) y vive en el mismo lugar: `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés.
+Versión 1, del 2026-12-09. **Completo el 2026-12-09 (fases 1 a 6, publicadas), salvo la parte B de «El modelo gigante»** (las paradas 3 a 5; ver «Fase 6: lo que quedó»). Es la continuación de `docs/plan-calculadora-servidor.md` (la calculadora «¿Qué servidor necesito?», completa desde el 2026-12-09) y vive en el mismo lugar: `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés.
 
 Lo pidió el usuario el 2026-12-09: una opción **«Quiero ejecutar esta LLM en mi propio servidor»**. Eliges el modelo (también los gigantes, como el que acaba de publicar Amazon), y la página te da las cuentas y lo que hace falta. Y una pregunta: ¿hace falta otro simulador, para un servidor más potente?
 
@@ -1071,3 +1071,92 @@ Parte A hecha y publicada el 2026-12-09: el simulador 16 «El modelo gigante» c
 - `GI.caja` devuelve todo lo que pinta el panel (`gpus`, `dentro`, `esperan`, `moe`, `fallas`, `banda`, `medicion`); para la parte B conviene un `dosCajas(T, r, …)` que reuse `evaluarCopia` con `servidores: 2` como `configGrande`.
 - El panel acepta `?desde=tu-modelo&calc=…&equipo=…&b=…`; `modelo-vista.js` arma ese enlace con la consulta de `opts.enlace`.
 - `escena.gigante(s)` en `site/dgx.js` toma `{ gpus: [{ pesos, kv, util, total } | null] × 8, etiqueta, nvlink }`; para dos cajas hace falta otra escena (la fila de racks) o dos DGX.
+
+## Fase 6: lo que quedó
+
+Hecha y publicada el 2026-12-09: la revisión final de hechos y de textos (es y en) de todo lo que agregaron las fases 1 a 5, más los pendientes que dejaron. Main `3fb0e0f`, BUILD `3e13d1515576`, verificado en vivo en `/sw.js`, en `/calculadora/tu-modelo/` y en `/simuladores/modelo-gigante/`, en español y en inglés. **Con esta fase el plan está completo, salvo la parte B de «El modelo gigante»** (abajo), que no se construyó.
+
+Se hizo como la fase 8 de la calculadora: seis revisores en paralelo, cuatro de hechos con la web (los modelos chicos y medianos; los gigantes; los equipos y la renta; el software, las recetas y las mediciones) y dos de textos (la página `/calculadora/tu-modelo/`; el simulador, la guía y lo demás). Ningún revisor editó: cada uno dejó sus hallazgos con el «antes» exacto, y la sesión principal los aplicó con un script que comprueba que el «antes» siga igual. Cada hecho que cambió lleva `"consultado": "2026-12-09"` y una frase «Revisión final (2026-12-09): …» en su nota.
+
+**Hechos (con la web, 2026-12-09)**
+
+- **Los 19 modelos** (`modelos.json`, 165 hechos): los 19 `config.json` copiados son idénticos, byte por byte, a los de hoy en Hugging Face (los de Llama, contra las copias de unsloth). Los totales y activos de las cards, los conteos de los checkpoints (vueltos a sumar de los encabezados de los `.safetensors`), lo que pesa cada uno de los 35 formatos publicados (al byte), los contextos, las licencias (leídas enteras), los precios por API y las fechas cuadran. Se corrigieron notas:
+  - `deepseek_v3_licencia`: la licencia no se llama a sí misma «OpenRAIL»; su Anexo A lista 11 usos prohibidos (el militar, entre ellos).
+  - `ergo_licencia`: la prohibición de reconstruir los datos de entrenamiento es la cláusula 4 de la licencia, no de la política de uso.
+  - `qwen38_24t_licencia`: la excepción por uso interno es solo de la segunda condición (la de US$50 millones), no de mostrar el nombre.
+  - `glm5_contexto`: la card sí menciona 202,752, pero como el ajuste de una evaluación.
+  - `minimax_m2_publicado`: los pesos estaban completos desde el 2025-10-23 (no el 25).
+  - `llama70_contexto` y `llama70_publicado`: la fuente pasa a la model card oficial de Meta en GitHub.
+  - `deepseek_v4_pro_checkpoint`: dice que tampoco se cuentan las 3 tablas fijas de ruteo `tid2eid` (I64).
+  - El nombre «DeepSeek-V3 y R1» pasa a «DeepSeek-V3 / R1»: salía en español en las páginas en inglés.
+- **Los equipos** (`gigantes.json`): cada número citado cuadra con su fuente. Cambió:
+  - **El FP8 del DGX B300 es 4,500 TFLOPS densos por GPU**, no 5,000: su página da 72 PFLOPS con dispersión para 8 GPUs (hecho nuevo `dgx_b300_fp8_denso`). Los 5,000 del blog son el chip Blackwell Ultra en el GB300 NVL72, que se queda con ellos. La lectura del prompt en un DGX B300 sale ≈ 11 % más lenta.
+  - **El GB200 NVL72 tiene sus propios TFLOPS** (5,000 FP8 densos por GPU, de su página: hecho nuevo `gb200_nvl72_fp8_denso`); ya no toma los de la B200 del HGX y el aviso `tflops_de_la_b200` deja de salir.
+  - **El NVLink del GB300 NVL72** (1,800 GB/s por GPU, 130 TB/s el rack, de la arquitectura de referencia): hecho nuevo `gb300_nvl72_nvlink`.
+  - **La potencia del DGX B300 en la calculadora es su máximo, 15 kW**, como el DGX B200 usa sus 14.3 kW máximos (la tarjeta del B300 ya usaba 15). La prueba de la luz del B300 en la guía pasa de 14.5 a 15 kW.
+  - **Vera Rubin NVL72 ya tiene potencia publicada por NVIDIA** (227 kW en MaxP, documentación de DSX MaxLPS): hecho nuevo `rubin_nvl72_kw`, y sale de `sin_dato`.
+  - **«La escala» pasa a los 142 kW de NVIDIA para el GB300 NVL72** (antes 135 kW de Lenovo), con `oficial: true`. Así la app da un solo número para el mismo rack, y su nota y sus textos ya no dicen que NVIDIA no publica la potencia (hoy es falso). Es un «hasta»; Lenovo da 135 de TDP y 155 de pico, y queda como hecho aparte. La de Vera Rubin en «La escala» ya no lleva `sin_revisar`.
+  - El GB200 NVL72 se queda en los ≈ 120 kW de NVIDIA: los 132 de Supermicro son la capacidad de sus fuentes. El DGX B300 se queda en 8 × 288 GB (su guía); la nota cita que la capacidad de HBM «varía por SKU» y que la página de producto dice 2.1 TB sin explicar.
+  - URLs que redirigían, actualizadas: Lenovo LP2357, la documentación de vLLM (sin `.html`), los blogs de LMSYS (`www.`) y los precios de DeepSeek.
+- **El software** (`gigantes.json`): las 15 recetas se volvieron a pintar por GPU en recipes.vllm.ai y en el cookbook de SGLang: los 15 mínimos siguen iguales. Las líneas de código citadas de vLLM y SGLang siguen iguales hoy. Los cuatro documentos de la guía contestan 200. Se corrigieron:
+  - `tp_multinodo_allreduce_paper`: el artículo dice que el all-reduce es «un cuello de botella común», no «el» cuello de botella.
+  - Notas: los backends de expert parallel de SGLang; «PP2 × DCPEP8» en la receta de Kimi K3; SGLang reserva de 1 a 5 lugares de estado KDA por petición; su pool único opcional; solo la figura 3 de NVIDIA es «preliminar»; la medición de SGLang en el B300 es del 2026-09-05; la de Vultr con Ergo es en MXFP4 (`cruce.bits` = 4).
+  - `ajuste.t_fijo` decía que la de Kimi K3 en B300 era «la única» medición con una conversación: no es cierto en la fuente (hay más en la misma tabla); ahora dice por qué se toma esa.
+  - **Hechos nuevos**: `sglang_kv_fp8` (`--kv-cache-dtype fp8_e4m3`; cierra ese «sin dato») y `med_nvidia_dynamo_ergo_b200` (NVIDIA Dynamo: Ergo en MXFP8 en 8 B200, 82 tokens/s por usuario a 66 a la vez, con especulación y una traza sin tokens fijos). Esta no se cruza con la banda (no es una conversación, ni dice si es un DGX), y su página es la documentación «dev» de Dynamo; el «sin dato» de una conversación en un DGX sigue, con esta nota.
+
+**Textos (es y en)**
+
+- **La página** (`calculadora.tu_modelo`, 389 llaves por idioma): 54 cambios y 14 llaves nuevas. Lo falso contra el código o los datos:
+  - las capas KDA decían «estado sin dato», y Kimi K3 sí lo trae;
+  - el lugar decía que un servidor de 8 GPUs cabe en «un cuarto con aire», y el motor le pide un centro de datos (lo mismo en `calculadora.escalones.escala.d`);
+  - el tiempo fijo decía que la medición es «de otro modelo» (es de Kimi K3);
+  - TP + PP cruza el cable s − 1 veces, no «una por servidor»;
+  - «ninguno de los tres» simuladores (ya son cuatro) y una «parte B» prometida;
+  - «el KV pesa más que el modelo» solo con muchas conversaciones;
+  - las capas dispersas y comprimidas no decían su índice ni su ventana;
+  - faltaban textos: `motores.moonshot` (salía «moonshot» crudo con Kimi K2) y los nombres de las 6 cuentas nuevas (salía «kv-capas»).
+
+  Además, definiciones antes de usar: model card, cuantizar, MLA, KDA, N+1, receta; «pasa tu meta» se leía al revés.
+- **El simulador, la guía y lo demás** (364 llaves por idioma, más 10 entradas del glosario en inglés): 57 cambios. `[[pesos]]` y `[[token]]` sin texto pintaban «sus Parámetro» y «cada Token». El tiempo fijo por capa de expertos no estaba explicado en «desde cero» ni en «Lo que es aproximado». La comparación de Kimi K3 con su medición se presentaba como un acierto, y es el ajuste: ahora lo dice. **Cinco textos prometían la parte B en presente**: ya no la prometen; dicen lo que el simulador hace y mandan a «Corre tu modelo» para varias cajas y el rack. En inglés: «At Scale», «Run Your Model», comillas inglesas, «the vllm recipe» (era el id crudo del motor: `gg_kimi_receta_motor` ahora pasa por `motores`) y la entrada GQA del glosario (añadía «casi sin perder calidad», que el español no dice). En la guía, «tu tope es lo que tardará» (lo que tardará es lo medido) y la red InfiniBand describía tarjetas que ya trae el DGX.
+
+**Los pendientes de las fases 1 a 5**
+
+1. **El formato en los escalones chicos** (fase 4): con uno de los 7 modelos medidos, la Jetson, tu compu y la memoria unificada corren el formato de su preajuste aunque elijas otro, y el resultado callaba. Ahora sale el aviso `formato_del_escalon` con los bits de los dos («la cuenta corre el formato de 4.5 bits, no el tuyo de 16 bits»). La cuenta no cambia: es la medición que existe.
+2. **«La escala» y el GB300** (fase 1, decisión 8): igualados a los 142 kW de NVIDIA (arriba).
+3. **El DGX B300, «2.1 TB» y «~14 kW»** (fase 1): se queda la guía (2,304 GB) con la nota; la potencia de la calculadora pasa al máximo (15 kW).
+4. **La bandera de KV en FP8 de SGLang** (fase 1, «sin dato»): cerrada.
+5. **La potencia del rack Vera Rubin** (fase 1, «sin dato»): cerrada (NVIDIA). La del Helios sigue sin dato.
+6. **Un contexto más largo que el del modelo** (visto aquí): solo salía «nada pasa». Ahora sale primero el aviso `contexto_pasa_maximo` con los dos números.
+7. **La comparación de Kimi K3 con su medición** en «El modelo gigante» se hacía a 131,072 tokens contra una medición con 8,192 de entrada y 1,024 de salida: ahora se compara en las condiciones de la medición (sus tokens salen del `cruce`).
+8. **Las cuentas propias** (`kv-capas`, `moe-leido`, `tiempo-fijo`, `pp`, `ep`, `sizing-modelo`) se atribuían a «IA Privada» con su id crudo: ahora dicen «cuenta «…» de esta app (en el formato de las calculadoras de IA Privada)», con su nombre; la de sizing enlaza a la herramienta de IA Privada que extiende.
+9. Detalles de la vista: las eficiencias en porcentaje («al 70 %», no «al 0.7»); «50 páginas» y «1 conversaciones» sin decimales.
+10. **Siguen sin medición**, y así se quedan: τ fuera de Kimi K3 en B300, α entre servidores, el estado de las capas Gated DeltaNet de Qwen3.8, la carga de los pesos en un B300 o en un rack, la primera lectura en los escalones chicos, una conversación de Ergo en un DGX (la de Dynamo es otra cosa), Kimi K3 en B200.
+11. **Sin precio público**, y así se queda: el DGX B300 y los racks NVL72 (solo estimaciones de prensa y revendedores).
+
+**Pruebas**
+
+- `prueba.mjs` pasó de 589 a 596 bien (0 mal). Las nuevas fijan el aviso del formato en el escalón chico (es y en, sin marcadores), el aviso del contexto, el nombre y la atribución de las cuentas propias, las eficiencias en porcentaje y el formulario sin decimales de más. Se actualizaron las que fijaban los números viejos (el DGX B300 a 4,500 TFLOPS y 15 kW; el GB300 de «La escala» a 142 kW de NVIDIA).
+- `npm run check` completo: el build y las pruebas (596 bien, 0 mal) pasan; de los checks del navegador, todos menos dos tropiezos de tiempo que pasan corridos solos (`--solo base` y `--solo dgx`, «todo bien»): «sin conexión» en español (el iframe de «Hazle una pregunta» no carga en sus 8 s; salió en las dos corridas completas, la de inglés pasa) y «las bandejas no vuelven a entrar» de «El DGX por dentro» a 1440 (salió en una de dos). Ninguno toca lo que cambió esta fase. Si el de «sin conexión» se repite en la próxima fase, conviene subirle la espera.
+- Revisado a mano en el panel del navegador (375 px claro y 1440 px oscuro, es y en): `/calculadora/tu-modelo/` con Llama 3.1 8B en BF16 en el borde con 3 personas (sale el aviso «corre el formato de 4.5 bits, no el tuyo de 16 bits»; ahí se vio y se arregló «16.0 bits»), con Qwen3 32B a 131,072 (el aviso del contexto, en los dos idiomas) y con Kimi K3 (las fuentes «cuenta «El KV cache por grupo de capas» de esta app…» con su nombre); `/simuladores/modelo-gigante/` carga, dibuja y trae el ISL/OSL de la medición. Sin desbordes horizontales ni marcadores sueltos.
+
+**Decisiones** (tomadas sin preguntar)
+
+1. **Los revisores no editan**: proponen con el «antes» exacto y la sesión principal aplica. Así seis revisores no se pisan en `es.json` y `en.json` (760 KB cada uno).
+2. **El FP8 del DGX B300 sale de su página, no del chip**: el servidor puede limitar la potencia de sus GPUs; el número del producto manda. Mueve resultados (≈ 11 % el prefill en B300), y las pruebas se actualizaron.
+3. **El precio por API de Qwen3.8 27B no se agregó**: Model Studio lo lista (US$0.50 / US$3.00), pero su card todavía dice que el servicio «llega pronto», y agregarlo cambiaría el resultado de uno de los 7 modelos de la calculadora de tareas. Queda anotado.
+4. **DeepSeek-V4-Pro sigue con el repositorio «preview»**: desde el 2026-08-13 existe `deepseek-ai/DeepSeek-V4-Pro-0813`, la versión oficial (892.7 GB, 2 capas más). Cambiarlo es una decisión de catálogo para el usuario (abajo).
+5. **Los contextos de Mistral Large 4 y DeepSeek-V4-Pro se quedan en 1,000,000** (lo que dicen sus cards, «1M»), aunque su `config.json` dice 1,048,576: es el lado seguro.
+6. **La medición de Dynamo entra como hecho, no como cruce**: no es una conversación sola, usa especulación y viene de la documentación «dev».
+7. **La parte B no se construyó** (la tarea lo pedía así); los textos ya no la prometen.
+
+**Lo que queda fuera del plan**
+
+- **La parte B de «El modelo gigante»**: las paradas 3 «Dos cajas», 4 «Se cae una» y 5 «El rack» (fase 5, «Lo que falta»). Pide un `dosCajas(T, r, …)` que reuse `evaluarCopia` con `servidores: 2` y otra escena (la fila de racks o dos DGX). Mientras, la precarga de un resultado de varias cajas o de un rack cae en la caja de 8 más parecida y lo dice. Una sesión, si el usuario la pide.
+- **La escena de «El modelo gigante» siempre es el DGX B200**: con el B300 elegido, su descripción y la tarjeta de energía heredada de «El DGX por dentro» (14,300 W, cinco fuentes) siguen siendo del B200. Las columnas y los números sí son del B300. Va con la parte B.
+- **Para el usuario**: ¿el catálogo pasa a `DeepSeek-V4-Pro-0813`? ¿Se agrega el precio de Qwen3.8 27B por API? ¿Una sola regla para las recetas (solo el hardware «verificado» de la receta o también el de sus variantes)? Hoy Kimi K3 toma la H100 de una variante y Qwen3.8 2.4T no toma la B200, la GB200 ni la MI355X de las suyas.
+- **Para una sesión de Sensei** (`gpus.json` y `equipos.json` no se tocaron):
+  - `gpus.json`, B200 en RunPod (Secure): US$7.99 → **US$8.99** (página del 2026-12-03); la Community sigue en 5.98 y no está.
+  - `gpus.json`, B200 en Lambda: el número (7.69) sigue bien; su nota («a partir del 16-nov, con sesión») está vieja.
+  - Les faltan, con fuente en `gigantes.json`: la B300 (288 GB, 8,000 GB/s, 4,500 TFLOPS FP8 densos en el DGX y 5,000 en el GB300), la B200 de 186 GB de los racks (5,000 FP8), la Rubin (288 GB) y la MI455X (432 GB); en `equipos.json`, el DGX B300 y los racks NVL72 (sin precio).
+  - Lo demás de la B200, la H200 y la MI355X cuadra con las páginas de hoy.
+- **Detalles de texto que quedan** (no son errores): la lista de formatos del resumen repite «publicado»; DeepSeek-V4-Pro muestra dos cuentas con el mismo título (sus dos razones de compresión); «a la vez en el pico: 1.0» con decimal; «Lo que todavía no calcula» encima de «quedan fuera a propósito»; la tolerancia del 5 % y los cortes del catálogo (40B, 500B) escritos a mano; la consola de ejemplo del simulador dice `vllm serve` aunque la receta sea de SGLang; el glosario de IA Privada (`content/datos/glosario.json`, de otro dueño) usa `[[pesos]]` sin texto en `open-weight`. Con un modelo chico en la Jetson, tu compu o la memoria unificada, las tablas del contexto y de las precisiones se calculan en el DGX B300 (lo dicen: es la caja de referencia desde la fase 3), no en el equipo chico elegido.
