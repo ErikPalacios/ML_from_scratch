@@ -44,15 +44,16 @@
     "precarga": {
       "nota": "La caja «Vienes de la calculadora» de los simuladores con precarga (fase 6 de la calculadora; site/precarga.js y motor/precarga.mjs). Los marcadores los llena la página con lo que llegó en la URL.",
       "frase": "**Vienes de la calculadora:** {lista}.",
-      "escenario": "El panel ya corre tus números. Lo que está escrito más abajo (las explicaciones, los ejemplos y las tablas) cuenta el escenario de siempre de este simulador.",
-      "escenario_servir": "El panel y la tabla del p95 ya usan tu hora pico. Lo demás que está escrito abajo cuenta el escenario del despacho, con su propia hora pico ({demanda_d}).",
+      "escenario": "El panel ya corre tus números; los textos y las tablas de abajo cuentan el escenario de siempre.",
+      "escenario_taller": "El panel ya corre tus números; los textos y las tablas de abajo cuentan el escenario de siempre. Su prefill sale un poco más corto que el de la calculadora: aquí solo se cuentan las multiplicaciones por los pesos (2 × P × T); la calculadora también suma la atención (donde cada token se compara con los anteriores), que crece con el cuadrado del largo del prompt.",
+      "escenario_servir": "El panel y la tabla del p95 ya usan tu hora pico; el resto de la página cuenta la del despacho ({demanda_d}).",
       "volver": "Volver a la calculadora con tus respuestas",
       "modos": {
         "replicas": "réplicas",
         "tp": "tensor parallel"
       },
       "items": {
-        "equipo": "el equipo que salió ({e})",
+        "equipo": "tu equipo ({e})",
         "modelo": "tu modelo ({e})",
         "modelo_r": "tu modelo, {de}, no está en este simulador: va {a}, el más cercano",
         "formato": "en {e}",
@@ -62,22 +63,22 @@
         "contexto_r": "tu conversación de {de} tokens va en el contexto de {a}",
         "prompt": "tu prompt de {n} tokens",
         "prompt_r": "tu prompt de {de} tokens se redondeó a {a}",
-        "ttft": "tu meta de TTFT de {n} s",
-        "vel": "tu meta de {n} tokens/s",
+        "ttft": "meta de TTFT: {n} s",
+        "vel": "meta de {n} tokens/s",
         "tarjetas": "{n} × {e} en {modo}",
         "conversaciones": "{n} conversaciones a la vez",
         "conversaciones_r": "{de} conversaciones a la vez se redondearon a {a}",
         "circuito": "{e}",
-        "opcion": "el servidor que salió ({e})",
-        "opcion_r": "tu servidor, {de}, se redondeó a {a}, la opción más cercana de este simulador",
-        "opcion_tp": " (aquí va en réplicas: este simulador no parte el modelo entre tarjetas)",
-        "demanda": "{n} preguntas por hora en la hora pico",
-        "demanda_p": "{n} preguntas por hora en la hora pico ({p} personas)",
-        "fijo": "el motor sigue corriendo el modelo y las preguntas del despacho ({modelo}, prompt de {entrada} y respuesta de {salida} tokens), no los tuyos ({tu})",
+        "opcion": "tu servidor ({e})",
+        "opcion_r": "tu servidor, {de}, va como {a}, la opción más cercana",
+        "opcion_tp": " (en réplicas: aquí el modelo no se parte entre tarjetas)",
+        "demanda": "{n} preguntas en la hora pico",
+        "demanda_p": "{n} preguntas en la hora pico ({p} personas)",
+        "fijo": "el motor usa el modelo y las preguntas del despacho ({modelo}, prompt de {entrada} y respuesta de {salida} tokens), no los tuyos ({tu})",
         "tu_prompt": "prompt de {n}",
         "tu_salida": "respuesta de {n}"
       },
-      "tabla_tuya": "La tabla ya está calculada en tu navegador con tu hora pico de la calculadora: {n} preguntas por hora."
+      "tabla_tuya": "La tabla ya usa tu hora pico de la calculadora: {n} preguntas por hora."
     }
   },
   "portada": {
@@ -8021,7 +8022,7 @@
       "titulo": "Visión en tiempo real",
       "eyebrow": "Simulador 15 · Cámaras, una Jetson y un servidor",
       "linea": "Una línea de producción con cámaras: cada cuadro se decodifica, se reescala, se infiere en lotes y se sigue. Mira qué se acaba primero, en el borde o en el servidor.",
-      "resumen": "Un simulador de visión por computadora: N cámaras IP mandan video a una Jetson del borde o a un servidor 4U con T4 o L4. Cada cuadro se decodifica (NVDEC), se reescala a la entrada del modelo, se infiere en lotes con YOLO26 y se sigue con un tracker. Provoca las fallas de verdad: el decodificador que se satura antes que la GPU, el lote que sube la latencia, la cámara 4K que nadie pidió, la red de la planta, el disco de la grabación y analizar a 30 cuadros por segundo cuando bastaban 5. Y la parte B: el presupuesto PoE del switch, el NVR que graba en el borde, las teselas para objetos chicos, la fila cerca del tope y más de un servidor. En «Ármala», el borde lo montas tú.",
+      "resumen": "Un simulador de visión por computadora: N cámaras IP mandan video a una Jetson del borde o a un servidor 4U con T4 o L4. Cada cuadro se decodifica (NVDEC), se reescala a la entrada del modelo, se infiere en lotes con YOLO26 y se sigue con un tracker. Provoca las fallas de verdad: el decodificador que se satura antes que la GPU, el lote que sube la latencia, la cámara 4K que nadie pidió, la red de la planta, el disco de la grabación y analizar a 30 cuadros por segundo cuando bastaban 5. Y también: el presupuesto PoE del switch, el NVR que graba en el borde, las teselas para objetos chicos, la fila cerca del tope y más de un servidor. En «Ármala», el borde lo montas tú.",
       "aria": "Una línea de producción con una banda transportadora y cámaras colgadas de una viga; en la pared, un gabinete con el switch PoE y una Jetson; del otro lado del muro, el cuarto de servidores con un rack y un servidor 4U con sus tarjetas y sus discos. Por los cables corren los cuadros del video.",
       "cargando": "Prendiendo las cámaras…",
       "toca": "Toca una pieza o un cable para ver qué es. Gira con ⟲ ⟳.",
@@ -8069,7 +8070,7 @@
           "nombre": "Las cámaras IP",
           "corto": "Cámaras",
           "que": "Cada cámara graba su video, lo comprime en H.264 o H.265 y lo manda por un solo cable de red, que también le da la corriente (PoE). Lo que sale de la cámara no son fotos: es un video comprimido que guarda solo lo que cambia entre un cuadro y otro.",
-          "dato": "Una cámara 1080p a 30 cuadros por segundo en H.264 manda unos {vis_bitrate}; en 4K, unas {vis_k4} veces más. La que se dibuja pide por PoE {cam_poe}, {cam_max_ir}.",
+          "dato": "Una cámara 1080p a 30 cuadros por segundo en H.264 manda unos {vis_bitrate}; en 4K, unas {vis_k4} veces más. La del dibujo pide por PoE {cam_poe}, {cam_max_ir}: el IR son las luces infrarrojas con que ve en la oscuridad.",
           "ojo": "La resolución de la cámara **no** es la del modelo: todo cuadro se reescala a {vis_entrada} antes de inferir. Una cámara 4K pesa en el decodificador, en la red y en el disco, no en la inferencia."
         },
         "viga": {
@@ -8156,14 +8157,14 @@
           "nombre": "El cable al NVR",
           "corto": "Al NVR",
           "que": "Del switch al NVR, dentro del gabinete. Por aquí entra el video de las cámaras que graba.",
-          "ojo": "Cada cámara manda una copia del video a cada uno que la pide: {rtsp_multicast}. Al NVR y al servidor les llegan dos copias."
+          "ojo": "Cada cámara manda una copia del video a cada equipo que se la pide: {rtsp_multicast}. El NVR y el servidor reciben una copia cada uno."
         }
       },
       "energia": {
         "titulo": "Cuánta energía pide el borde",
         "resumen": "Las cámaras y la Jetson piden, a lo más, unos **{suma_w} W** del gabinete de pared.",
         "intro": "Lo que el gabinete del borde tiene que dar: cada cámara le pide al switch hasta lo que da un puerto PoE, y la Jetson va con su propia fuente. El switch mismo no se cuenta (depende del modelo) ni el servidor, que vive en el cuarto con su propia luz.",
-        "cierre": "Con PoE, el switch tiene un presupuesto total: si sumas cámaras, revisa que alcance. En el servidor, cada T4 pide {t4_w} y cada L4 {l4_w}: cuatro caben en el mismo chasis sin cables extra.",
+        "cierre": "Con PoE, el switch tiene un presupuesto total: si sumas cámaras, revisa que alcance. En el servidor, cada L4 pide {l4_w} y cada T4 {t4_w}: caben {vis_por_4u} en el mismo chasis.",
         "pieza": "Pieza",
         "watts": "Watts",
         "suma": "Suma, a lo más",
@@ -8320,7 +8321,7 @@
         "l_modelo": "Modelo",
         "ayuda_modelo": "De YOLO26n (el más chico) a YOLO26x (el más grande).",
         "l_tracker": "Seguir objetos (tracker)",
-        "ayuda_tracker": "Darle un número a cada objeto y seguirlo de un cuadro al otro (NvDCF).",
+        "ayuda_tracker": "Darle un número a cada objeto y seguirlo de un cuadro al otro (con NvDCF, uno de los trackers de DeepStream).",
         "trackers": {
           "no": "Solo detectar",
           "si": "Seguir"
@@ -8437,7 +8438,7 @@
             {
               "titulo": "Decodificar: el NVDEC",
               "parrafos": [
-                "Las GPUs de NVIDIA traen **motores de video** aparte, los NVDEC: hacen solo eso y no le quitan tiempo a la inferencia. Pero tienen su propio tope: un motor Turing (la T4) da unos {vis_turing_motor} en H.264 1080p, y uno Ada (la L4), unos {vis_ada_motor}.",
+                "Las GPUs de NVIDIA traen **motores de video** aparte, los NVDEC: hacen solo eso y no le quitan tiempo a la inferencia. Pero tienen su propio tope: un motor de la generación Turing (la de la T4) da unos {vis_turing_motor} en H.264 1080p, y uno de la generación Ada (la de la L4), unos {vis_ada_motor}.",
                 "Una T4 trae {vis_t4_motores} y una L4 {vis_l4_motores}. Por eso, con muchas cámaras, el que se acaba primero suele ser el decodificador, no la GPU."
               ]
             },
@@ -8452,7 +8453,7 @@
               "titulo": "Inferir en lotes",
               "parrafos": [
                 "La GPU rinde más si infiere varios cuadros juntos: un [[batch|lote]]. DeepStream junta un cuadro de cada cámara (lote = número de cámaras) y luego infiere todo de una vez.",
-                "El precio es la espera: el primer cuadro tiene que esperar a que lleguen los demás. Con una vuelta de cámaras espera hasta un intervalo de cuadro ({vis_inicial_espera} a 5 cuadros por segundo); con cuatro vueltas, cuatro intervalos. Por eso DeepStream tiene un tope de espera: {mux_timeout}."
+                "El precio es la espera: el primer cuadro tiene que esperar a que lleguen los demás. Con una vuelta de cámaras espera hasta un intervalo de cuadro ({vis_inicial_espera} a 5 cuadros por segundo); con cuatro vueltas, cuatro intervalos. Por eso DeepStream tiene un tope de espera (`batched-push-timeout`, {mux_timeout})."
               ]
             },
             {
@@ -8481,7 +8482,7 @@
               "titulo": "Grabar en el borde: el NVR",
               "parrafos": [
                 "Un **NVR** es una caja que solo graba, junto al switch. Si el servidor del cuarto se cae, la grabación sigue. Tiene tres topes: los canales, la entrada y los discos ({nvr_16}).",
-                "Cada cámara manda una copia del video a cada uno que la pide ({rtsp_multicast}): el NVR y el servidor reciben cada uno la suya, y la subida solo lleva la del servidor."
+                "Cada cámara manda una copia del video a cada equipo que se la pide por RTSP, el protocolo con que se le pide el video a una cámara ({rtsp_multicast}): el NVR y el servidor reciben cada uno la suya, y la subida solo lleva la del servidor."
               ]
             },
             {
@@ -8634,7 +8635,7 @@
             "camaras_r": "{de} cámaras se redondearon a {a}",
             "fps": "{n} cuadros por segundo",
             "fps_r": "{de} cuadros por segundo se redondearon a {a}",
-            "equipo": "el equipo que salió ({e})"
+            "equipo": "tu equipo ({e})"
           },
           "unidades": {
             "cuadros": "cuadros/s",
@@ -8752,7 +8753,7 @@
           },
           "gpus": {
             "titulo": "La T4, en su ranura",
-            "que": "Una tarjeta de bajo perfil ({t4_formato}) que pide {t4_w} por la misma ranura, sin cable extra. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %.",
+            "que": "Una tarjeta chica ({t4_formato}) que pide {t4_w}: toda la corriente le llega por la ranura. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %.",
             "ojo": "Tiene que entrar hasta el fondo de la ranura. Métela a medias para ver qué pasa."
           },
           "discos": {
@@ -9102,8 +9103,8 @@
     "nota": "La página «¿Qué servidor necesito?» (docs/plan-calculadora-servidor.md, fase 2). Los textos del resultado (r, escalones, fallas, cuentas…) los pinta site/calculadora-vista.js en el build y en el navegador; el build los pasa por el Markdown y el glosario antes.",
     "titulo": "¿Qué servidor necesito?",
     "eyebrow": "Calculadora",
-    "bajada": "Contesta unas preguntas sobre tu carga y la calculadora te dice **qué escalón conviene probar** y **qué medir en un piloto antes de comprar**. Cada número trae su cuenta y su fuente, y todo se puede imprimir.",
-    "resumen": "Una calculadora para dimensionar un servidor de IA propio para un LLM o un RAG: de tus personas, prompts y metas al escalón que conviene probar, con las cuentas paso a paso, la fuente de cada número y lo que hay que medir en un piloto.",
+    "bajada": "Contesta unas preguntas sobre tu carga y la calculadora te dice **qué escalón conviene probar** (un escalón es un tamaño de equipo, de una Jetson a una fila de racks) y **qué medir en un piloto antes de comprar**. Cada número trae su cuenta y su fuente, y todo se puede imprimir.",
+    "resumen": "Una calculadora para dimensionar un servidor de IA propio (un chat, un RAG, documentos, agentes, código, visión en cámaras, imágenes, audio o afinar un modelo): de tu carga y tus metas al escalón que conviene probar, con las cuentas paso a paso, la fuente de cada número y lo que hay que medir en un piloto.",
     "linea": "Contesta unas preguntas y ve qué escalón conviene probar, con las cuentas paso a paso.",
     "portada_cta": "¿No sabes cuál necesitas? Empieza aquí",
     "no_es_t": "Lo que no es",
@@ -9166,7 +9167,7 @@
     },
     "pronto": "Próximamente",
     "paso3_t": "Tu carga",
-    "paso3_d": "Cada pregunta ya trae un valor típico, y dice de dónde sale: de la ficha de uno de los casos, de una calculadora de IA Privada o, si no hay de dónde, que es un **supuesto**. Cambia lo que sepas de tu caso; lo demás se queda con el típico.",
+    "paso3_d": "Cada pregunta ya trae un valor típico, y dice de dónde sale: de la ficha de uno de los casos, de un dato publicado, de una calculadora de IA Privada o, si no hay de dónde, que es un **supuesto**. Cambia lo que sepas de tu caso; lo demás se queda con el típico.",
     "comunes_t": "El lugar y las metas",
     "mas_t": "Más preguntas (si las sabes)",
     "tipico": "Típico: {v}",
@@ -9184,14 +9185,14 @@
     "saber_t": "Lo que necesitas saber para leer el resultado",
     "saber": [
       "**El [[ttft|TTFT]]** (tiempo al primer token) es lo que tarda en aparecer la primera palabra de la respuesta. Es lo que una persona siente como «tardó en contestar».",
-      "**El p95** es un [[percentil|percentil]]: el tiempo que se cumple en 95 de cada 100. Se usa en lugar del promedio porque el promedio esconde a las personas que esperaron mucho.",
+      "**El p95** es un [[percentil|percentil]]: el tiempo que no se rebasa en 95 de cada 100 casos. Se usa en lugar del promedio porque el promedio esconde a las personas que esperaron mucho.",
       "**Leer y escribir.** El modelo primero lee todo el prompt de golpe (el [[prefill|prefill]], que depende del cálculo de la GPU) y luego escribe la respuesta token por token (el [[decode|decode]], que depende de qué tan rápido lee su memoria: el [[ancho-de-banda|ancho de banda]]).",
       "**La memoria.** En la GPU tienen que caber los [[pesos|pesos]] del modelo y, por cada conversación abierta, su [[kv-cache|KV cache]]: lo que el modelo recuerda de esa conversación. Más conversaciones o prompts más largos, más memoria.",
       "**Cuántas conversaciones hay a la vez** sale de la [[ley-de-little|ley de Little]]: las que llegan por segundo en la hora más cargada por lo que dura cada una. La hora más cargada sale del promedio con el [[factor-de-pico|factor de pico]].",
       "**La fila.** Cuando llegan varias preguntas juntas, unas esperan a que la GPU termine de leer las otras. Por eso el TTFT p95 se calcula simulando muchas llegadas al azar, no con una sola pregunta.",
       "**N+1** ([[n-mas-1|N+1]]) quiere decir que, si se cae una copia del servidor, las que quedan alcanzan. Una caja sola (una Jetson, una PC, una Mac, una workstation) no lo cumple: tiene una sola fuente y una sola tarjeta madre.",
       "**El margen** es cuánto le sobra al equipo en la métrica más apretada. Si pasa con poco, se dice y se muestra «si creces»: el siguiente que pasaría con holgura.",
-      "**Una imagen también son tokens.** Un modelo que lee imágenes las parte en cuadros chicos (parches) y cada grupo de cuadros es un token. Una hoja escaneada a 150 dpi son unos 2,000; un PDF de 50 hojas, más de 100,000: el prompt más largo que vas a ver.",
+      "**Una imagen también son tokens.** Un modelo que lee imágenes las parte en cuadros chicos (parches) y cada grupo de cuadros es un token. Con Qwen, una hoja escaneada a 150 dpi son unos 2,000; un PDF de 50 hojas, más de 100,000: el prompt más largo que vas a ver.",
       "**La velocidad del audio** se dice en [[rtfx|RTFx]]: cuántas horas de audio se transcriben en una hora de reloj. Con un RTFx de cien, una hora de grabación tarda menos de un minuto.",
       "**Afinar con LoRA** ([[adaptador-lora|adaptador LoRA]]) no cambia el modelo: le agrega matrices chicas y solo entrena esas. Por eso cabe en una GPU y tarda horas, no semanas."
     ],
@@ -9274,7 +9275,7 @@
       },
       "pico": {
         "l": "Factor de pico",
-        "a": "Cuántas veces el promedio llega en la hora más cargada ([[factor-de-pico|factor de pico]]).",
+        "a": "Cuántas veces el promedio por hora llega en la hora más cargada ([[factor-de-pico|factor de pico]]).",
         "u": "veces"
       },
       "entrada": {
@@ -9284,7 +9285,7 @@
       },
       "entrada_p95": {
         "l": "Largo del prompt en el p95",
-        "a": "Opcional: el prompt largo que cumple el 95 de cada 100. Si lo das, el TTFT p95 se calcula con él (más conservador).",
+        "a": "Opcional: el largo que no rebasan 95 de cada 100 prompts. Si lo das, el TTFT p95 se calcula con él (más conservador).",
         "u": "tokens",
         "s": "Opcional."
       },
@@ -9360,7 +9361,7 @@
       },
       "factor_pico": {
         "l": "El día más cargado",
-        "a": "Cuántas veces un día normal trae el día pico (un cierre de mes, por ejemplo).",
+        "a": "Cuántas veces la carga de un día normal trae el día pico (un cierre de mes, por ejemplo).",
         "u": "veces"
       },
       "audio_h": {
@@ -9397,7 +9398,7 @@
       },
       "usos_hora": {
         "l": "Peticiones por persona por hora",
-        "a": "Preguntas al chat de código, no el autocompletado (eso es otro régimen).",
+        "a": "Preguntas al chat de código, no el autocompletado (eso es otra carga, con muchas más peticiones).",
         "u": "por hora",
         "s": "Uso de chat de código."
       },
@@ -9414,7 +9415,7 @@
       },
       "codec": {
         "l": "Códec de las cámaras",
-        "a": "Cómo comprime la cámara el video. H.265 pesa cerca de la mitad en la red y en el disco, y casi lo mismo para el decodificador.",
+        "a": "Cómo comprime la cámara el video. H.265 pesa menos en la red y en el disco (la cuenta usa el ahorro más chico de las pruebas de Axis, para no quedarse corta), y casi lo mismo para el decodificador.",
         "s": "El que acepta todo."
       },
       "fps_cam": {
@@ -9436,12 +9437,12 @@
       },
       "modelo_v": {
         "l": "Tamaño del modelo (YOLO26)",
-        "a": "De n (nano, el más rápido) a x (el más preciso). Cuál alcanza la calidad que necesitas se mide con tus fotos, no aquí.",
+        "a": "YOLO26 es una familia de detectores muy usada, en cinco tamaños: de n (nano, el más rápido) a x (el más preciso). Cuál alcanza la calidad que necesitas se mide con tus fotos, no aquí.",
         "s": "El tamaño chico, el punto de partida habitual."
       },
       "objetos": {
         "l": "Objetos por cuadro",
-        "a": "Cuántas cosas se ven a la vez. Pesan en el tracker y en el re-ID, no en el detector.",
+        "a": "Cuántas cosas se ven a la vez. Pesan en el tracker y en el re-ID (reconocer al mismo objeto otra vez), no en el detector.",
         "u": "por cuadro",
         "s": "Una escena con algo de movimiento."
       },
@@ -9452,7 +9453,7 @@
       },
       "tiling": {
         "l": "¿Objetos chicos (teselas)?",
-        "a": "Si lo que buscas mide pocos pixeles, el cuadro se parte en teselas de 640 que se analizan una por una (SAHI). Multiplica la inferencia.",
+        "a": "Si lo que buscas mide pocos pixeles, el cuadro se parte en teselas de 640 que se analizan una por una (con la librería SAHI). Multiplica la inferencia.",
         "s": "Sin teselas."
       },
       "latencia_ms": {
@@ -9548,12 +9549,12 @@
         "l": "Largo de cada ejemplo",
         "a": "El largo máximo en tokens; los más cortos se rellenan o se juntan.",
         "u": "tokens",
-        "s": "un ejemplo de una o dos páginas."
+        "s": "el largo de un ejemplo con su respuesta."
       },
       "rango": {
         "l": "Rango de LoRA (r)",
         "a": "El tamaño de las matrices chicas que sí se entrenan. 16 es lo común; más rango, más parámetros entrenables.",
-        "s": "el valor del artículo de LoRA y de las guías."
+        "s": "un rango común en las recetas de LoRA; pesa poco en la memoria."
       },
       "micro_lote": {
         "l": "Ejemplos por paso en cada GPU",
@@ -9562,7 +9563,7 @@
       },
       "checkpointing": {
         "l": "Gradient checkpointing",
-        "a": "Guardar solo la entrada de cada capa y recalcular el resto: ahorra mucha memoria y cuesta un tercio más de cálculo.",
+        "a": "Guardar solo la entrada de cada capa y recalcular el resto: ahorra mucha memoria y, con LoRA, cuesta ≈ la mitad más de cálculo (un paso hacia adelante extra).",
         "s": "lo que traen encendido las guías de QLoRA."
       },
       "plazo_h": {
@@ -9801,8 +9802,8 @@
       "calor_frena": "Con todo a fondo se calienta y baja el reloj: el prefill sale más lento.",
       "vision_nube": "**El video igual tiene que subir:** aunque tus datos puedan salir, mandar las cámaras a la nube pide {red} de subida todo el día. Casi siempre se analiza en el sitio y solo sube lo detectado.",
       "red_no_alcanza": "**La red no alcanza:** las cámaras mandan más de lo que da el enlace. Separa las cámaras en su propia red, sube a 10 GbE o baja el bitrate.",
-      "red_justa": "**La red queda justa:** las cámaras usan más del 80 % del enlace. Cualquier pico de bitrate (de noche, con lluvia) pierde cuadros.",
-      "camara_4k": "**¿Hace falta la cámara 4K?** El modelo ve 640 × 640: la 4K solo cuesta 4 veces más decodificador, red y disco. Sirve si usas teselas para objetos chicos o si alguien mira la grabación.",
+      "red_justa": "**La red queda justa:** las cámaras casi llenan el enlace; le queda menos que el margen mínimo. Cualquier pico de bitrate (de noche, con lluvia) pierde cuadros.",
+      "camara_4k": "**¿Hace falta la cámara 4K?** El modelo ve 640 × 640 de todos modos: la 4K tiene cuatro veces los píxeles, así que solo cuesta cuatro veces más decodificador y un poco más que eso en red y disco (la proporción está en las cuentas). Sirve si usas teselas para objetos chicos o si alguien mira la grabación.",
       "reid_sin_medicion": "**El re-ID no tiene medición aquí:** corre un segundo modelo por cada objeto de cada cuadro ({obj} por cuadro). Mídelo en el piloto antes de comprar.",
       "afinar_detector": "**Afinar el detector con tus fotos** es lo que de verdad hace falta en visión, y no dimensiona el servidor: cabe en una GPU de juego o se renta por horas.",
       "bitrate_escena": "El bitrate cambia con la escena: el movimiento, la noche y la lluvia lo suben. Mide el de tus cámaras.",
@@ -9817,9 +9818,9 @@
       "diarizar_pesa": "**Saber quién habla pesa:** la diarización corre sobre todo el audio, aparte de la transcripción. En {financiera} son varias horas de una H100 cada noche, y la cuenta ya las suma a la ventana.",
       "audio_resumir": "**Y después de transcribir:** si además quieres un resumen de cada llamada, eso es un lote de documentos con un LLM; calcúlalo como la tarea «Resumir o extraer de documentos largos», de noche.",
       "whisper_small_cpu": "Medido con el modelo small; el large-v3 en CPU es varias veces más lento.",
-      "rtfx_banda": "Un rango y no un número: Whisper se escala desde la A100 por ancho de banda (lo bajo) y por cálculo (lo alto). El piloto dice dónde cae tu equipo.",
-      "lora_sin_modelo": "**Este modelo no se calcula para afinar:** no hay datos de su forma. Elige uno de los densos (Llama 3.1 8B, Qwen, Llama 3.3 70B).",
-      "lora_renta": "**Lo honesto es rentar:** una corrida cuesta lo que una comida. Comprar el equipo se paga solo si afinas muy seguido.",
+      "rtfx_banda": "Un rango y no un número: Whisper se escala desde la A100 por ancho de banda y por cálculo; lo bajo es lo que menos crece y lo alto, lo que más. El piloto dice dónde cae tu equipo.",
+      "lora_sin_modelo": "**Este modelo no se calcula para afinar:** no hay datos de su forma. Elige uno de estos: Llama 3.1 8B, Qwen3.5 9B, Qwen3.8 27B, Qwen3 32B o Llama 3.3 70B.",
+      "lora_renta": "**Lo honesto es rentar:** una corrida cuesta poco (abajo, en «Lo que cuesta»). Comprar el equipo se paga solo si afinas muy seguido.",
       "lora_renta_si_pudieran": "**Si tus ejemplos pudieran salir a una GPU rentada,** la corrida costaría poco (abajo, en «Lo que cuesta»). Como no pueden, se compra o se usa un equipo que ya tengas.",
       "lora_de_noche": "**Usa el equipo que ya tienes, de noche:** si tu servidor de inferencia descansa de noche, la misma GPU puede afinar mientras tanto.",
       "lora_hibrido": "Este modelo mezcla capas de atención con capas lineales; la cuenta de parámetros entrenables las trata a todas como de atención y se pasa un poco.",
@@ -9841,7 +9842,7 @@
       "ventana": "Las horas del lote con un día pico, contra tu ventana de {h}.",
       "fps_sin_perder": "Los {fps} cuadros por segundo de las {cam} cámaras a la vez, sin perder ninguno (el contador de cuadros perdidos del pipeline).",
       "latencia_cuadro": "La latencia por cuadro, de la cámara a la detección, contra tu meta de {lat}.",
-      "examen_vision": "La calidad con tus fotos: un conjunto de imágenes de tus cámaras con sus cajas dibujadas a mano (mAP).",
+      "examen_vision": "La calidad con tus fotos: un conjunto de imágenes de tus cámaras con sus cajas dibujadas a mano; la métrica es el mAP: qué tanto atina el detector a esas cajas.",
       "tu_modelo": "Tu modelo en este equipo: la capacidad sale del YOLOv8s de NVIDIA escalado a tu tamaño.",
       "tracker": "El tracker con tus objetos por cuadro: su tiempo no está medido aquí.",
       "reid": "El re-ID: un modelo más por objeto; su tiempo no está medido aquí.",
@@ -9882,8 +9883,8 @@
       "varias-gpus-comunicacion": "Lo que se pasan las GPUs en tensor parallel"
     },
     "hechos": {
-      "margen_minimo": "el margen mínimo (supuesto del plan)",
-      "residentes_rag": "la memoria de los embeddings y el reranker (medida en el caso del gobierno)",
+      "margen_minimo": "el margen mínimo (un supuesto de la calculadora)",
+      "residentes_rag": "la memoria de los embeddings y el reranker (lo que pesan sus archivos en el caso del gobierno: un supuesto)",
       "deepinfra-llama31-8b": "el precio de Llama 3.1 8B en DeepInfra",
       "deepinfra-qwen3-32b": "el precio de Qwen3 32B en DeepInfra",
       "deepinfra-qwen3-30b-a3b": "el precio de Qwen3 30B-A3B en DeepInfra",
@@ -10037,7 +10038,7 @@
       },
       "mem_gpu": {
         "t": "Memoria que le queda al modelo en cada GPU",
-        "d": "M_GPU: la memoria de la GPU; M_res: los embeddings y el reranker del RAG, que viven ahí.",
+        "d": "M_GPU: la memoria de la GPU; M_res: los modelos chicos que viven ahí (los embeddings y el reranker del RAG, o los extras).",
         "u": "GB"
       },
       "pesos": {
@@ -10137,7 +10138,7 @@
       },
       "rag_indice": {
         "t": "Memoria del índice",
-        "d": "Cada pedazo guarda su vector (d números de b bytes) y sus vecinos en el grafo HNSW (m).",
+        "d": "Cada pedazo guarda su vector (d números de b bytes) y sus vecinos (m) en el grafo HNSW, el índice que encuentra rápido los pedazos parecidos.",
         "u": "GB"
       },
       "rag_parseo": {
@@ -10172,7 +10173,7 @@
       },
       "tp_prefill": {
         "t": "Lo que tardan los all-reduce al leer el prompt",
-        "d": "Con tensor parallel cada capa junta dos veces lo que calculó cada tarjeta: L capas, n tarjetas, Np tokens de h números de 2 bytes por un enlace de B_enl. α: la latencia fija de cada all-reduce (supuesto de 10 µs; mídela).",
+        "d": "Con tensor parallel cada capa junta dos veces lo que calculó cada tarjeta: L capas, n tarjetas, Np tokens de h números de 2 bytes por un enlace de B_enl. α: la latencia fija de cada all-reduce (un supuesto; mídela).",
         "u": "s"
       },
       "tp_decode": {
@@ -10345,7 +10346,7 @@
       },
       "a_diar": {
         "t": "La velocidad de la diarización",
-        "d": "Una hora de audio tarda unos segundos en una H100; se escala a esta GPU igual que Whisper.",
+        "d": "Una hora de audio tarda ≈ medio minuto en una H100; se escala a esta GPU igual que Whisper.",
         "u": "×"
       },
       "a_memoria": {
@@ -10476,7 +10477,7 @@
       "caso_t": "El caso más parecido:",
       "caso_d": "{caso}, porque {porque} Ahí puedes ver tu carga en movimiento.",
       "cuentas_t": "Las cuentas, paso a paso",
-      "cuentas_d": "Cada cuenta con su ecuación, los números puestos y de dónde sale cada dato: **medido** (una ficha o una hoja de datos), **herramienta** (una calculadora de IA Privada) o **simulación** (este motor).",
+      "cuentas_d": "Cada cuenta con su ecuación, los números puestos y de dónde sale cada dato. La etiqueta lo dice: **ficha** o **dato** (medido: la ficha de un caso o una hoja de datos), **equipo** (los datos del simulador de ese equipo), **herramienta** o **regla** (una calculadora de IA Privada o la regla para elegir), **simulación** (este motor), **supuesto** (un valor razonable que nadie midió) o **tuyo** (tu respuesta).",
       "contra_meta": "contra {v}",
       "simuladores_t": "Velo en el simulador",
       "memoria_t": "Memoria de cálculo",
@@ -10496,7 +10497,7 @@
       "l_red_m": "enlace: {v}",
       "l_disco": "Grabación",
       "l_disco_m": "{d} días",
-      "vision_sim": "Lleva tus cámaras, tus cuadros por segundo y el equipo elegido al simulador de visión: ahí ves cada etapa del cuadro (decodificar, inferir, la latencia, la red y el disco) y qué se acaba primero. Se redondean a sus opciones y lo dice.",
+      "vision_sim": "Lleva tus cámaras, tus cuadros por segundo y el equipo elegido al simulador de visión: ahí ves cada etapa del cuadro (decodificar, inferir, la latencia, la red y el disco) y qué se acaba primero. Tus números se redondean a las opciones del simulador, y el simulador te lo avisa.",
       "costo_d_vision": "Visión no se paga por token: aquí solo la renta y el propio, con las GPUs del escalón.",
       "l_cap_ds": "capacidad (DeepStream): {v}",
       "piloto_d_vision": "Renta una GPU como la recomendada, conecta unas cámaras (o videos grabados de ellas) y mide esto con tus escenas.",
@@ -10587,6 +10588,7 @@
       "precio_chip": "precio",
       "precio_fecha": "consultado el {fecha}",
       "alternativa": "o, armado:",
+      "dos_cotizaciones": "La suma de las partes ({partes}) y el servidor armado ({armado}) no cuadran exacto (una diferencia de {dif}): son dos cotizaciones distintas, cada una con su fecha. El chasis de la suma sale de la cotización del 4U con dos RTX PRO 6000 Server y se usa igual con otras tarjetas; el integrador cotiza su servidor completo. Pide las dos al día cuando vayas a comprar.",
       "con": "con",
       "indice_t": "El índice de lo verificado",
       "indice_d": "Lo que esta app y el Dojo ya tienen revisado, en orden: primero el armado físico, luego el software probado y al final la documentación del fabricante para los comandos.",
@@ -10603,7 +10605,7 @@
         "conectalo": "«Conéctalo»: los cables de corriente y los circuitos A y B",
         "rack_armalo": "«Ármalo»: el servidor de rack paso a paso",
         "rack_piezas": "la lista completa de piezas",
-        "cuarto": "el cuarto: el calor, el UPS y la BMC",
+        "cuarto": "el cuarto: el calor, el UPS y el BMC",
         "dgx_armalo": "«Ármalo»: el DGX paso a paso",
         "dgx_piezas": "la lista completa de piezas",
         "escala_piezas": "el servidor de ocho GPUs en el cuarto",
@@ -10685,14 +10687,14 @@
         "ttft_p95": {
           "t": "El TTFT p95 a tu hora pico",
           "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora, {lam} por segundo), sin errores 5xx ni 429 y con la tasa pedida.",
-          "c": "Una prueba abierta (llegadas de Poisson, sin tope en el cliente) contra el gateway, con prompts de ≈ {prompt} tokens (± {var} %) y respuestas de hasta {resp}: {cal} de calentamiento y luego {n} peticiones (≈ {min} min), {rep} veces. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido. El generador va en otra máquina.",
+          "c": "Una prueba abierta con `vllm bench serve` contra el gateway: llegadas de Poisson a tu tasa (`--request-rate`, sin `--max-concurrency`: sin tope en el cliente), con prompts de ≈ {prompt} tokens (± {var} %) y respuestas de hasta {resp}: {cal} de calentamiento (`--num-warmups`) y luego {n} peticiones (`--num-prompts`, ≈ {min} min), {rep} veces. Pide el p95 con `--percentile-metrics ttft,tpot --metric-percentiles 95`: si no, el reporte da el p99. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos de percentil del medido. El generador va en otra máquina.",
           "e": "{v} s",
           "no": "La cuenta ya no llega: mira «si creces» en la calculadora antes del piloto."
         },
         "ttft_p95_jornada": {
           "t": "El TTFT p95 a tu hora pico",
           "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora, {lam} por segundo), sin errores 5xx ni 429.",
-          "c": "A tu tasa, una jornada de {jornada} h son {n} peticiones: con eso basta. Una prueba abierta (llegadas de Poisson) durante la jornada, con prompts de ≈ {prompt} tokens (± {var} %), después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido. Con tan pocas a la vez, el p95 es casi el TTFT con el servidor vacío.",
+          "c": "A tu tasa, una jornada de {jornada} h son {n} peticiones: con eso basta. Una prueba abierta (llegadas de Poisson) durante la jornada, con prompts de ≈ {prompt} tokens (± {var} %), después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos de percentil del medido. Con tan pocas a la vez, el p95 es casi el TTFT con el servidor vacío.",
           "e": "{v} s",
           "no": "La cuenta ya no llega: mira «si creces» en la calculadora antes del piloto."
         },
@@ -10706,17 +10708,17 @@
         "api_ttft": {
           "t": "El TTFT p95 de la API a tu hora pico",
           "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora), sin errores 5xx ni 429.",
-          "c": "La misma prueba abierta, contra el endpoint de la API (`vllm bench serve` habla con cualquier API compatible con la de OpenAI): {cal} de calentamiento y {n} peticiones a {lam} por segundo (≈ {min} min), {rep} veces, con prompts de ≈ {prompt} tokens. La API no promete un TTFT: lo que mides es lo que te toca ese día."
+          "c": "La misma prueba abierta, contra el endpoint de la API (`vllm bench serve` habla con cualquier API compatible con la de OpenAI: le das su dirección con `--base-url`): {cal} de calentamiento y {n} peticiones a {lam} por segundo (≈ {min} min), {rep} veces, con prompts de ≈ {prompt} tokens. La API no promete un TTFT: lo que mides es lo que te toca ese día."
         },
         "api_ttft_jornada": {
           "t": "El TTFT p95 de la API a tu hora pico",
           "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora), sin errores 5xx ni 429.",
-          "c": "A tu tasa basta una jornada de {jornada} h: {n} peticiones a {lam} por segundo contra el endpoint de la API, con prompts de ≈ {prompt} tokens, después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido."
+          "c": "A tu tasa basta una jornada de {jornada} h: {n} peticiones a {lam} por segundo contra el endpoint de la API, con prompts de ≈ {prompt} tokens, después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos de percentil del medido."
         },
         "tok_s_n": {
           "t": "Los tokens por segundo con {c} conversaciones a la vez",
           "u": "cada conversación escribe a ≥ **{v} tokens/s**: el TPOT p95 (el tiempo entre tokens) ≤ {tpot} ms con {c} a la vez.",
-          "c": "Una prueba cerrada: {c} conversaciones que, al terminar una respuesta, mandan la siguiente (la concurrencia fija de `vllm bench serve`), {rep} veces. Se lee el TPOT p95 del reporte, no los tokens por segundo del servidor: esos se reparten entre todas.",
+          "c": "Una prueba cerrada: {c} conversaciones que, al terminar una respuesta, mandan la siguiente (en `vllm bench serve`, `--max-concurrency` en {c} y sin `--request-rate`), {rep} veces. Se lee el TPOT p95 del reporte (`--percentile-metrics ttft,tpot --metric-percentiles 95`), no los tokens por segundo del servidor: esos se reparten entre todas.",
           "e": "{v} tokens/s por conversación",
           "no": "La cuenta no llega a tu meta: baja la meta o mira «si creces»."
         },
@@ -10755,18 +10757,18 @@
         "prefill_jetson": {
           "t": "El prefill en la Jetson",
           "u": "el TTFT de un prompt de {prompt} tokens con la Jetson vacía ≤ **{meta} s**.",
-          "c": "Esta Jetson no tiene medición publicada de la lectura del prompt: es lo primero que mides, con `llama-bench` (la columna pp) o con una pregunta sola al servidor."
+          "c": "Esta Jetson no tiene medición publicada de la lectura del prompt: es lo primero que mides, con `llama-bench -p` y el largo de tu prompt (la fila `pp` de la columna test: los tokens por segundo leyendo el prompt) o con una pregunta sola al servidor."
         },
         "v_sin_perder": {
           "t": "Todas las cámaras, sin perder cuadros",
-          "u": "con las {cam} cámaras a {fps_cam} cuadros por segundo y {fps} analizados, el contador de cuadros perdidos queda en cero durante {min} min.",
-          "c": "Corre el pipeline con todas las cámaras de verdad (no un video en bucle: el decodificador trabaja distinto). Mide los cuadros por segundo de cada fuente (el reporte de rendimiento de DeepStream) y el uso del decodificador (`nvidia-smi dmon`, la columna dec). La cuenta pide decodificar {dec} cuadros por segundo de {dec_cap} y analizar {inf} de {inf_cap}.",
+          "u": "con las {cam} cámaras a {fps_cam} cuadros por segundo y {fps} analizados, ninguna cámara baja de sus {fps_cam} cuadros por segundo durante {min} min: no se pierde ninguno.",
+          "c": "Corre el pipeline con todas las cámaras de verdad (no un video en bucle: el decodificador trabaja distinto). Mide los cuadros por segundo de cada cámara (el reporte de rendimiento de `deepstream-app`, con `enable-perf-measurement=1` en su sección `[application]`) y el uso del decodificador (`nvidia-smi dmon`, la columna dec). La cuenta pide decodificar {dec} cuadros por segundo de {dec_cap} y analizar {inf} de {inf_cap}.",
           "no": "La cuenta no alcanza: el decodificador o la inferencia se satura. Baja los cuadros analizados o mira «si creces»."
         },
         "v_latencia": {
           "t": "La latencia por cuadro",
-          "u": "de que la cámara toma el cuadro a que sale la detección, p95 ≤ **{meta} ms**.",
-          "c": "Pon un reloj en pantalla frente a una cámara y compara la hora que se ve en el cuadro con la de la detección, o usa las marcas de tiempo del pipeline (la medición de latencia de DeepStream).",
+          "u": "de que el cuadro llega al equipo a que sale su detección, p95 ≤ **{meta} ms**.",
+          "c": "Usa las marcas de tiempo del pipeline: con la variable `NVDS_ENABLE_LATENCY_MEASUREMENT=1`, `deepstream-app` escribe la latencia de cada cuadro desde que entra. Un reloj en pantalla frente a una cámara, comparado con la hora de la detección, mide además lo que tardan la cámara y la red: sale más alto que la cuenta.",
           "e": "{v} ms",
           "no": "La cuenta pasa de tu meta: baja el lote o el modelo."
         },
@@ -10806,7 +10808,7 @@
         "l_memoria": {
           "t": "La memoria de verdad",
           "u": "el pico de memoria de los primeros pasos cabe en los {vram} GB de la tarjeta.",
-          "c": "Corre unos cientos de pasos con tu secuencia más larga y lee el pico (`torch.cuda.max_memory_allocated` o `nvidia-smi`).",
+          "c": "Corre unos cientos de pasos con tu secuencia más larga y lee el pico en `nvidia-smi`: es lo que de verdad ocupa la tarjeta. `torch.cuda.max_memory_allocated` da menos, porque no cuenta lo que PyTorch tiene apartado ni el contexto de CUDA.",
           "e": "{v} GB",
           "no": "No cabe: baja el largo de la secuencia o el micro-lote, o prende gradient checkpointing."
         },
@@ -10869,7 +10871,7 @@
           "t": "El apagado del UPS",
           "u": "al cortar la luz, el UPS de «El cuarto» aguanta ≈ {min} min a {w} W, y el programa apaga el servidor en orden cuando le quedan {apagar} min.",
           "u_no": "este servidor pide {w} W, más de los {ups_w} W del UPS de «El cuarto»: necesitas uno más grande o dos.",
-          "c": "Con el servidor a fondo, desconecta la entrada del UPS (no el servidor). Revisa que `upsmon` reciba la señal, que el servidor se apague solo antes de que se acabe la batería y que, al volver la luz, arranque en orden.",
+          "c": "Con el servidor a fondo, desconecta la entrada del UPS (no el servidor). Revisa que `upsmon` reciba los avisos (ONBATT al cortar la luz, LOWBATT con la batería baja), que el servidor se apague solo antes de que se acabe la batería y que, al volver la luz, arranque en orden. `upsmon` apaga cuando el UPS marca batería baja: para que sea con {apagar} min, ajusta ese aviso en el UPS (`battery.runtime.low`, si el tuyo lo deja cambiar) o usa `upssched`.",
           "e": "{v} min de batería",
           "no": "El UPS no alcanza para apagarlo en orden: uno más grande, o menos carga."
         },

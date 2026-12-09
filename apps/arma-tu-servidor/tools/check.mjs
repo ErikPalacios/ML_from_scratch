@@ -67,7 +67,7 @@ const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8'
 
 let offline = false;
 const server = createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/v\/[^/]+(?=\/)/, ''); // /v/<BUILD>/x.js → /x.js, como el rewrite de vercel.json
   if (path === '/__offline') { offline = true; res.end('ok'); return; }
   if (offline) { req.socket.destroy(); return; }
   if (!path.endsWith('/') && !extname(path)) { res.writeHead(308, { Location: path + '/' }); res.end(); return; }
@@ -92,6 +92,10 @@ const OVERFLOW = `(async () => {
       while (p && p !== document.body) { if (scrollBox(p)) { inside = true; break; } p = p.parentElement; }
       if (!inside) out.push(el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/).join('.') : '') + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
     });
+    // el nombre del sitio en la barra: cortado (más ancho que su caja) o encimado con el idioma y el tema (fase 8)
+    const n = document.querySelector('.marca__n'), d = document.querySelector('.barra__d');
+    const nombre = n && d && (n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > d.getBoundingClientRect().left + 0.5) ? 1 : 0;
+    if (nombre) out.push('.marca__n cortado');
     return { scrollWidth: document.documentElement.scrollWidth, innerWidth: innerWidth, wide: out.length, sample: out.slice(0, 5) };
   };
   const a = measure();
@@ -260,7 +264,9 @@ const TORRE_JS = `(async () => {
 const ARMAR_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  // la escena y «Ármala» llegan por separado (window.__armado se pone al final del módulo, después de cargar el panel
+  // del simulador): se esperan las dos, o la escena ganaba la carrera y salía «sin escena» (fase 8 de la calculadora)
+  for (let i = 0; i < 200 && !(window.__torre3d && window.__armado) && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d, A = window.__armado;
   if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
@@ -306,7 +312,9 @@ const ARMAR_JS = `(async () => {
 const ARMAR_RACK_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  // la escena y «Ármala» llegan por separado (window.__armado se pone al final del módulo, después de cargar el panel
+  // del simulador): se esperan las dos, o la escena ganaba la carrera y salía «sin escena» (fase 8 de la calculadora)
+  for (let i = 0; i < 200 && !(window.__torre3d && window.__armado) && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d, A = window.__armado;
   if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
@@ -685,7 +693,7 @@ const VISION_PRECARGA_JS = `(async () => {
 const ARMAR_DGX_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 200 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  for (let i = 0; i < 200 && !(window.__torre3d && window.__armado) && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d, A = window.__armado;
   if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
@@ -1142,7 +1150,9 @@ const ENCHUFALO_JS = `(async () => {
 const ARMAR_JETSON_JS = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
-  for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100);
+  // la escena y «Ármala» llegan por separado (window.__armado se pone al final del módulo, después de cargar el panel
+  // del simulador): se esperan las dos, o la escena ganaba la carrera y salía «sin escena» (fase 8 de la calculadora)
+  for (let i = 0; i < 200 && !(window.__torre3d && window.__armado) && !window.__torre3dError; i++) await wait(100);
   const T = window.__torre3d, A = window.__armado;
   if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
   const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');

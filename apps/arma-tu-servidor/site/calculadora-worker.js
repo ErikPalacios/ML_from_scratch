@@ -3,7 +3,7 @@
 // Recibe { id, r } (las respuestas) y contesta { id, x } (lo que devuelve dimensionar) o { id, error }.
 import { dimensionar } from './motor/dimensionar.mjs';
 
-const tablas = fetch('/calculadora/tablas.json').then((res) => { if (!res.ok) throw new Error(`tablas.json: ${res.status}`); return res.json(); });
+const tablas = fetch(new URL('./calculadora/tablas.json', import.meta.url)).then((res) => { if (!res.ok) throw new Error(`tablas.json: ${res.status}`); return res.json(); });
 
 self.onmessage = async (e) => {
   const { id, r } = e.data;

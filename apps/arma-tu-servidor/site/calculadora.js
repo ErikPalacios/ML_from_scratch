@@ -4,7 +4,7 @@
 //     respuestas se restauran y se recalcula.
 //   - «Imprimir o guardar como PDF»: la impresión del navegador con document.title como nombre del archivo.
 //   - Sin Worker (o si falla), el motor corre en la página.
-import { vista, llenar } from './calculadora-vista.js';
+import { vista, llenar, hoyLocal } from './calculadora-vista.js';
 
 const D = JSON.parse(document.getElementById('calc-datos').textContent);
 const tx = D.tx;
@@ -15,7 +15,7 @@ const BOOL = (v) => v === true || v === '1' || v === 'true';
 document.documentElement.classList.add('con-js');
 
 let T = null, titulo = document.title, tituloDoc = null, pedido = 0, timer = null, worker = null, enPagina = null;
-const tablas = fetch('/calculadora/tablas.json').then((r) => r.json()).then((t) => (T = t));
+const tablas = fetch(new URL('./calculadora/tablas.json', import.meta.url)).then((r) => r.json()).then((t) => (T = t));
 
 // ---------------------------------------------------------------- el formulario
 const tareaActiva = () => (form.querySelector('input[name="tarea"]:checked') || {}).value || 'chat';
@@ -109,7 +109,7 @@ function restaurar() {
 // ---------------------------------------------------------------- el motor: en un Worker, o en la página si no se puede
 function nuevoWorker() {
   try {
-    const w = new Worker('/calculadora-worker.js', { type: 'module' });
+    const w = new Worker(new URL('./calculadora-worker.js', import.meta.url), { type: 'module' });
     w.onmessage = (e) => recibir(e.data);
     w.onerror = () => { worker = null; correrEnPagina(); };
     return w;
@@ -146,7 +146,7 @@ async function recibir({ id, x, error }) {
   res.removeAttribute('aria-busy');
   if (error) { estado.textContent = llenar(tx.error, { e: error }); return; }
   await tablas;
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyLocal();
   const v = vista(x, T, tx, { pre: D.pre, build: D.build, enlace: location.href, hoy, tuyas: ultimo.tuyas });
   res.innerHTML = v.html;
   tituloDoc = v.titulo;

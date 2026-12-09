@@ -198,7 +198,7 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   // la caja de la precarga, con la vuelta a la calculadora con tus respuestas (site/precarga.js, fase 6)
   if (precarga.length) {
     const p = $('[data-precarga]'), volver = D.precarga ? urlVolver(D.precarga, new URLSearchParams(location.search)) : null;
-    p.innerHTML = `<p class="precarga__t">${negritas(llenar(TX.frase.precarga, { lista: precarga.join(', ') }))}</p>${volver ? `<p class="precarga__v"><a class="btn btn--chico" href="${volver.replace(/"/g, '&quot;')}" data-precarga-volver>← ${D.precarga.tx.volver}</a></p>` : ''}`;
+    p.innerHTML = `<p class="precarga__t">${negritas(llenar(TX.frase.precarga, { lista: precarga.join(', ') }))}${volver ? ` <a class="precarga__v" href="${volver.replace(/"/g, '&quot;')}" data-precarga-volver>← ${D.precarga.tx.volver}</a>` : ''}</p>`;
     p.hidden = false;
   }
   pintarMetas();

@@ -128,6 +128,9 @@ function pie(inline) {
 </footer>`;
 }
 
+// el CSS y el JS de cada página van en /v/<BUILD>/ (vercel.json y el servidor de check.mjs lo reescriben a la raíz; el
+// service worker lo busca en su caché sin el prefijo): así un service worker viejo no sirve JS viejo a una página nueva
+const VER = '/v/__BUILD__';
 function pagina({ path, title, desc, contenido, datosPagina = '', app = false }) {
   return `<!doctype html>
 <html lang="${LANG}" data-tm-herramienta="${esc(T.sitio.nombre)}" data-tm-inicio="${PRE}/" data-tm-clave="${CLAVE}">
@@ -144,7 +147,7 @@ ${IDIOMAS.length > 1 ? `<link rel="alternate" hreflang="es" href="${URL_SITIO}${
 <meta name="theme-color" content="#0A0F22" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/arma.css">
+<link rel="stylesheet" href="${VER}/arma.css">
 </head>
 <body>
 <a class="skip" href="#contenido">${esc(T.sitio.saltar)}</a>
@@ -153,9 +156,9 @@ ${barra(path)}
 ${contenido}
 </main>
 ${datosPagina}
-<script src="/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
-<script src="/tema.js" defer></script>
-${app === 'calculadora' ? '<script type="module" src="/calculadora.js"></script>' : app === 'guia' ? '<script type="module" src="/guia.js"></script>' : app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? `<script src="/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="/app.js"></script>` : ''}
+<script src="${VER}/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
+<script src="${VER}/tema.js" defer></script>
+${app === 'calculadora' ? `<script type="module" src="${VER}/calculadora.js"></script>` : app === 'guia' ? `<script type="module" src="${VER}/guia.js"></script>` : app === 'equipo' ? `<script type="module" src="${VER}/equipo.js"></script>` : app ? `<script src="${VER}/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="${VER}/app.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -2318,8 +2321,10 @@ for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);
-// la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad
-for (const p of Object.keys(pages).filter((x) => x.endsWith('/calculadora/') || x.endsWith('/calculadora/guia/'))) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
+// la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad,
+// y cada página carga su CSS y su JS desde /v/<BUILD>/… (vercel.json lo reescribe a la raíz): un service worker de un
+// deploy anterior no tiene esas rutas en su caché y los pide a la red, así que nunca junta JS viejo con una página nueva
+for (const p of Object.keys(pages)) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
 // el sitemap con las dos versiones de cada página (hreflang)

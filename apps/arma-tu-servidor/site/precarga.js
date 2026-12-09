@@ -42,9 +42,10 @@ export function frases(P, items, pre, extra = {}) {
 export function pintarPrecarga(P, items, pre, { q = new URLSearchParams(location.search), extra = {}, escenario = P.tx.escenario } = {}) {
   const caja = $('[data-precarga]');
   if (!caja || !items.length) return null;
+  // dos párrafos: lo que llegó, y el escenario de abajo con la vuelta como enlace en el mismo renglón (a 375 px la caja
+  // con un botón aparte medía seis renglones y empujaba el panel)
   caja.innerHTML = `<p class="precarga__t">${llenar(P.tx.frase, { lista: frases(P, items, pre, extra).join('; ') })}</p>
-<p class="precarga__e">${llenar(escenario, extra)}</p>
-<p class="precarga__v"><a class="btn btn--chico" href="${esc(urlVolver(P, q))}" data-precarga-volver>← ${P.tx.volver}</a></p>`;
+<p class="precarga__e">${llenar(escenario, extra)} <a class="precarga__v" href="${esc(urlVolver(P, q))}" data-precarga-volver>← ${P.tx.volver}</a></p>`;
   caja.hidden = false;
   return caja;
 }

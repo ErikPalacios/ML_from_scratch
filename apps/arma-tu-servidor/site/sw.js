@@ -47,11 +47,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') { event.respondWith(networkFirst(req)); return; }
+  // El CSS y el JS de cada página llegan como /v/<BUILD>/archivo (el build los versiona; vercel.json los reescribe a la
+  // raíz). Si el BUILD es el de este service worker, se buscan en su caché sin el prefijo; si es de otro deploy, van a la
+  // red: este service worker nunca le da a una página archivos de otro BUILD que el suyo.
+  const v = url.pathname.match(/^\/v\/([^/]+)(\/.*)$/);
+  if (v && v[1] !== BUILD) { event.respondWith(fetch(req)); return; }
+  const ruta = v ? v[2] : url.pathname;
   // three.js: de su caché; si no está, de la red, y se guarda para la próxima (también sin conexión)
-  if (url.pathname.startsWith('/vendor/three/')) {
-    event.respondWith(caches.open(THREE).then((c) => c.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+  if (ruta.startsWith('/vendor/three/')) {
+    event.respondWith(caches.open(THREE).then((c) => c.match(ruta).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(ruta, res.clone()); return res; }))));
     return;
   }
   // solo en la caché de esta app: si el mismo origen tuvo otra app (localhost), sus archivos no se cuelan
-  event.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req)));
+  event.respondWith(caches.open(CACHE).then((c) => c.match(v ? ruta : req, { ignoreSearch: true })).then((hit) => hit || fetch(req)));
 });

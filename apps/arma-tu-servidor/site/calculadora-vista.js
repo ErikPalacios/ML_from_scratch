@@ -29,6 +29,8 @@ const usd = (x) => (x === null || x === undefined ? '—' : `US$${num(x, x < 10 
 
 const IA = 'https://ia.trueml.app';
 let PRE = '';   // «/en» en las páginas en inglés: los enlaces a los simuladores llevan su idioma
+// la fecha de hoy en la hora de quien imprime (AAAA-MM-DD), no en UTC: con toISOString, de noche en México ya era mañana
+export function hoyLocal(d = new Date()) { const dos = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; }
 export function prefijo(p) { PRE = p || ''; }   // (la guía, site/guia-vista.js, pinta con las mismas fuentes)
 // las calculadoras de IA Privada: su página
 export const CALC_URL = {
@@ -238,7 +240,7 @@ function cuenta(T, tx, q, x) {
   const t = tx.cuentas[q.id] || { t: esc(q.id), d: '' };
   const valor = `${num(q.valor)}${t.u ? ` ${t.u}` : ''}`;
   const meta = q.meta !== undefined && q.meta !== null ? `<span class="cuenta__meta">${llenar(tx.r.contra_meta, { v: num(q.meta) })}</span>` : '';
-  const aviso = q.aviso && tx.avisos[q.aviso] ? `<p class="cuenta__aviso">${tx.avisos[q.aviso]}</p>` : '';
+  const aviso = q.aviso && tx.avisos[q.aviso] ? `<p class="cuenta__aviso">${llenar(tx.avisos[q.aviso], varsAviso(T, tx, x))}</p>` : '';   // con sus marcadores llenos, como los avisos de arriba
   return `<article class="cuenta" data-cuenta="${q.id}"><h4 class="cuenta__t">${t.t}</h4>
 <p class="cuenta__f"><code>${esc(q.formula)}</code></p>
 <p class="cuenta__s"><code>${esc(q.sustituida)}</code> = <b>${valor}</b>${meta}</p>

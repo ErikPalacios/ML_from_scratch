@@ -225,7 +225,7 @@ export function crearCorrer(D, { quieto, guardar, recordar }) {
   pantalla.resp.innerHTML = TX.inicio;
   pantalla.estado.textContent = '';
   pintar();
-  if (PC && PC.aplica) pintarPrecarga(D.precarga, PC.items, 'w');
+  if (PC && PC.aplica) pintarPrecarga(D.precarga, PC.items, 'w', { escenario: D.precarga.tx.escenario_taller || D.precarga.tx.escenario });   // y por qué su prefill sale más corto que el de la calculadora
   const api = {
     activar: (on) => { activo = on; if (!on) parar(); pintar(); },
     conEscena: (t) => { escena = t; pintar(); },

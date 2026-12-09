@@ -245,7 +245,8 @@
    "unidad": "Mbit/s",
    "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
    "consultado": "2026-12-08",
-   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+   "revisado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que el bitrate de una escena nueva es difícil de predecir y que varía mucho de una escena a otra. Valor = H.264 / H.265 / AV1. Revisión final (2026-12-08): se quitó «la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas»; la página atribuye ese 20% a comparar dos cámaras lado a lado (el método que descarta), no a sus pruebas con dos flujos simultáneos en la misma cámara. El valor no cambia."
   },
   {
    "id": "bitrate_axis_escena_ciudad_dia",
@@ -254,7 +255,8 @@
    "unidad": "Mbit/s",
    "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
    "consultado": "2026-12-08",
-   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+   "revisado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que el bitrate de una escena nueva es difícil de predecir y que varía mucho de una escena a otra. Valor = H.264 / H.265 / AV1. Revisión final (2026-12-08): se quitó «la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas»; la página atribuye ese 20% a comparar dos cámaras lado a lado (el método que descarta), no a sus pruebas con dos flujos simultáneos en la misma cámara. El valor no cambia."
   },
   {
    "id": "bitrate_axis_escena_ciudad_noche",
@@ -263,7 +265,8 @@
    "unidad": "Mbit/s",
    "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
    "consultado": "2026-12-08",
-   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1."
+   "revisado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que el bitrate de una escena nueva es difícil de predecir y que varía mucho de una escena a otra. Valor = H.264 / H.265 / AV1. Revisión final (2026-12-08): se quitó «la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas»; la página atribuye ese 20% a comparar dos cámaras lado a lado (el método que descarta), no a sus pruebas con dos flujos simultáneos en la misma cámara. El valor no cambia."
   },
   {
    "id": "bitrate_axis_escena_trafico",
@@ -272,7 +275,8 @@
    "unidad": "Mbit/s",
    "fuente": "https://whitepapers.axis.com/en/av1-codec-in-video-surveillance",
    "consultado": "2026-12-08",
-   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas y que el bitrate depende mucho de la escena. Valor = H.264 / H.265 / AV1. Que la Q1728 sea 4K no lo dice esta página."
+   "revisado": "2026-12-08",
+   "nota": "Axis, white paper «AV1 codec in video surveillance» (fechado en junio de 2026). Pruebas con codificación simultánea en la misma cámara (SoC ARTPEC-9). La página NO dice resolución, FPS ni modo de control de bitrate. Aclara que el bitrate de una escena nueva es difícil de predecir y que varía mucho de una escena a otra. Valor = H.264 / H.265 / AV1. Que la Q1728 sea 4K no lo dice esta página. Revisión final (2026-12-08): se quitó «la incertidumbre del bitrate puede ser de hasta 20% en estas pruebas»; la página atribuye ese 20% a comparar dos cámaras lado a lado (el método que descarta), no a sus pruebas con dos flujos simultáneos en la misma cámara. El valor no cambia."
   },
   {
    "id": "bitrate_fortinet_h264_1080p10",
@@ -281,7 +285,8 @@
    "unidad": "Mbps",
    "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
    "consultado": "2026-12-08",
-   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K."
+   "revisado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions». Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K. Revisión final (2026-12-08): se quitó «y se determinaron en laboratorio»; en la página, «determined experimentally in a lab setting» se refiere a la tabla de ancho de banda total por modelo de FortiRecorder, no a estas estimaciones por cámara. El valor no cambia."
   },
   {
    "id": "bitrate_fortinet_h264_1080p15_alta",
@@ -290,7 +295,8 @@
    "unidad": "Mbps",
    "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
    "consultado": "2026-12-08",
-   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K. En la misma fila: 1 FPS 1.6, 6 FPS 2, 10 FPS 2.4 y 30 FPS 4 Mbps."
+   "revisado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions». Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K. En la misma fila: 1 FPS 1.6, 6 FPS 2, 10 FPS 2.4 y 30 FPS 4 Mbps. Revisión final (2026-12-08): se quitó «y se determinaron en laboratorio»; en la página, «determined experimentally in a lab setting» se refiere a la tabla de ancho de banda total por modelo de FortiRecorder, no a estas estimaciones por cámara. El valor no cambia."
   },
   {
    "id": "bitrate_fortinet_h264_1080p30_alta",
@@ -299,7 +305,8 @@
    "unidad": "Mbps",
    "fuente": "https://docs.fortinet.com/document/fortirecorder/7.0.2/administration-guide/402417/sizing-guidelines",
    "consultado": "2026-12-08",
-   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions» y se determinaron en laboratorio. Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K."
+   "revisado": "2026-12-08",
+   "nota": "Fortinet FortiRecorder 7.0.2 Administration Guide, «Sizing guidelines / Bandwidth per camera». Estimaciones de VBR para cámaras H.264. Según la página, dan «a high quality image under most conditions». Una escena menos compleja (interior, poco detalle y poco movimiento) o con poco ruido puede necesitar menos. La tabla aplica un factor x0.7 para calidad estándar. No hay valores de H.265 ni de 4K. Revisión final (2026-12-08): se quitó «y se determinaron en laboratorio»; en la página, «determined experimentally in a lab setting» se refiere a la tabla de ancho de banda total por modelo de FortiRecorder, no a estas estimaciones por cámara. El valor no cambia."
   },
   {
    "id": "bitrate_meraki_1080p_8fps_std",
@@ -560,7 +567,8 @@
    "unidad": "ms por imagen",
    "fuente": "https://docs.ultralytics.com/models/yolo26/",
    "consultado": "2026-12-08",
-   "nota": "La columna se titula «Speed T4 TensorRT10 (ms)» y cada valor lleva ± (p. ej. 1.5 ± 0.0). La nota de la página de tareas (https://docs.ultralytics.com/tasks/detect/) dice: «Speed averaged over COCO val images with ONNX on CPU and TensorRT10 on an NVIDIA T4 GPU». Ninguna de las dos páginas dice el batch (no se puede afirmar que sea batch 1) ni la precisión (FP16 o FP32). Las mediciones de velocidad usan la cabeza NMS-free (nms=False). La columna «Speed CPU ONNX (ms)» da 38.9 / 87.2 / 220.0 / 286.2 / 525.8 ms. Aquí se usa como latencia de una imagen sola (lo conservador): la página no dice el lote."
+   "revisado": "2026-12-08",
+   "nota": "La columna se titula «Speed T4 TensorRT10 (ms)» y cada valor lleva ± (p. ej. 1.7 ± 0.0 en YOLO26n). La nota de la página de tareas (https://docs.ultralytics.com/tasks/detect/) dice: «Speed averaged over COCO val images with ONNX on CPU and TensorRT10 on an NVIDIA T4 GPU». Ninguna de las dos páginas dice el batch (no se puede afirmar que sea batch 1) ni la precisión (FP16 o FP32). Las mediciones de velocidad usan la cabeza NMS-free (nms=False). La columna «Speed CPU ONNX (ms)» da 38.9 / 87.2 / 220.0 / 286.2 / 525.8 ms. Aquí se usa como latencia de una imagen sola (lo conservador): la página no dice el lote. Revisión final (2026-12-08): el ejemplo decía «1.5 ± 0.0», que no aparece en la tabla de YOLO26; la fila de YOLO26n dice 1.7 ± 0.0. El valor no cambia."
   },
   {
    "id": "yolo26l_tensorrt_jetson_agx_orin_devkit_64gb",

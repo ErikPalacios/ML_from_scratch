@@ -335,7 +335,9 @@ details.tarjeta:not([open]) { gap: 0; }
 /* ================================================================ pie */
 .pie { font-size: 13px; line-height: 1.55; color: var(--muted); display: flex; flex-direction: column; gap: 6px; padding: 4px 4px 0; }
 .pie a { color: inherit; }
-@media (max-width: 420px) { .bajada { font-size: 16.5px; } .seccion, .tarjeta { padding: 16px; } .tema button { padding: 7px 7px; font-size: 11.5px; } .idioma { padding: 9px 9px; font-size: 11.5px; } .barra__d { gap: 6px; } }
+@media (max-width: 420px) { .bajada { font-size: 16.5px; } .seccion, .tarjeta { padding: 16px; } .tema button { padding: 7px 7px; font-size: 11.5px; } .idioma { padding: 9px 9px; font-size: 11.5px; } .barra__d { gap: 6px; }
+  /* el nombre del sitio no cabe en un renglón junto al idioma y el tema: se parte en dos en vez de cortarse */
+  .barra { gap: 8px; padding-left: 12px; padding-right: 12px; } .marca { gap: 8px; } .marca__n { white-space: normal; font-size: 15px; } }
 .tabla td .fuente { display: inline-block; margin-top: 4px; }
 #cuentas .tabla td { text-align: right; }
 @media (max-width: 560px) { .tabla--p95 { font-size: 13px; } .tabla--p95 th, .tabla--p95 td { padding: 8px 5px; } }
@@ -829,7 +831,8 @@ details.tarjeta:not([open]) { gap: 0; }
 .precarga[hidden] { display: none; }
 .precarga p { margin: 0; }
 .precarga__e { color: var(--ink-2); }
-.precarga__v .btn { white-space: normal; text-align: left; }
+.precarga__v { font-weight: 700; white-space: nowrap; }
+@media (max-width: 560px) { .precarga { font-size: 12.5px; line-height: 1.35; padding: 7px 9px; gap: 4px; } .precarga__v { white-space: normal; } }
 .vision__mas { border-radius: 12px; background: var(--surface-2); padding: 0 10px; }
 .vision__mas > summary { cursor: pointer; padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .vision__mas[open] { padding-bottom: 10px; }

@@ -1,6 +1,6 @@
 # Plan: «¿Qué servidor necesito?», la calculadora de Arma tu servidor
 
-Versión 2, del 2026-12-08. Reescrita con la revisión independiente del mismo día (la v1 prometía un configurador con guía de armado y no tenía ni la regla que elige el escalón ni datos medidos de visión). Vive dentro de `apps/arma-tu-servidor` (armaservidor.trueml.app), en `/calculadora/`, en español y en inglés («What Server Do I Need?»).
+Versión 2, del 2026-12-08. **Completo: las fases 1 a 8 (y la 7B) están publicadas** (la última, la revisión final, el mismo 2026-12-08). Reescrita con la revisión independiente del mismo día (la v1 prometía un configurador con guía de armado y no tenía ni la regla que elige el escalón ni datos medidos de visión). Vive dentro de `apps/arma-tu-servidor` (armaservidor.trueml.app), en `/calculadora/`, en español y en inglés («What Server Do I Need?»).
 
 ## 1. Qué es
 
@@ -137,7 +137,7 @@ Cada fase cabe en una ventana de 5 horas, va en su propia sesión, una tras otra
 | 5 | **VLM + audio por lote + LoRA** (la calculadora chica) | El audio cuadra con las fichas de la financiera y la clínica; los tokens por imagen, con el `preprocessor_config` citado |
 | 6 | **Precarga** en los 4 simuladores con motor continuo | Cada uno abre con los números redondeados y lo dice |
 | 7 | **La guía**: índice de lo verificado + pruebas de aceptación por escalón | Cada enlace vivo, cada prueba con tus números |
-| 8 | **Revisión final de hechos y de textos** (es y en) | Como la fase 8A del simulador |
+| 8 | **Revisión final de hechos y de textos** (es y en) | Como la fase 8A del simulador. **Hecha y publicada el 2026-12-08** (ver «Fase 8: lo que quedó»): **el plan está completo** |
 
 Si se corta después de la fase 2, queda una calculadora honesta de LLM y RAG, que es lo que compran los 6 casos.
 
@@ -751,3 +751,115 @@ Publicada el 2026-12-08 (main `61e6d84`; BUILD `05be40dc4e20` verificado en vivo
   - La fila medida de verdad (el piloto) para cambiar el modelo por números.
   - Un re-ID con medición, si alguien publica uno en estos equipos.
   - Precio de cámaras, switches y NVR, si la app llega a tenerlo con fuente.
+
+## Fase 8: lo que quedó
+
+Hecha el 2026-12-08: la revisión final de hechos y de textos (es y en) de todo lo que agregó la calculadora, más los pendientes que dejaron las fases 2 a 7B. Publicada el mismo día (main `__MAIN__`, BUILD `__BUILD__` verificado en vivo). **Con esta fase el plan está completo.**
+
+Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hechos con la web y dos de textos, cada uno con sus archivos), y los arreglos de código en la sesión principal. Cada hecho corregido lleva `"revisado": "2026-12-08"` y una frase «Revisión final (2026-12-08): …» en su nota.
+
+**Hechos (con la web, 2026-12-08)**
+
+- **`content/calculadora/vision.json`** (56 hechos): todos los números siguen iguales a su fuente (NVDEC 13.1, DeepStream 7.1, YOLO26 en la T4 y las Jetson, Meraki, MLPerf v3.1, SAHI 0.14.2). Se corrigieron 8 notas que decían algo que la fuente no dice:
+  - las 4 de Axis: el «hasta 20 % de incertidumbre» es de dos cámaras filmando lado a lado, el método que Axis descarta, no de sus pruebas;
+  - las 3 de FortiRecorder: «se determinaron en laboratorio» es de la tabla del total por FortiRecorder, no de las cifras por cámara;
+  - `yolo26_t4_tensorrt_ms`: el ejemplo «1.5 ± 0.0» no está en la tabla (era 1.7 ± 0.0 en YOLO26n).
+- **`content/equipos/vision.json`** (28 hechos): ningún número cambió. Cinco URLs redirigían (301) y se actualizaron: `mux_lote`, `mux_timeout`, `mux_timeout_fps` (la documentación de DeepStream pasó a `docs.nvidia.com/deepstream/text/…`), `poe_lldp` y la nota de `poe_reserva_clase` (HPE). Los PDF de los NVR de Hikvision (20260211 y 20260205) siguen siendo los más nuevos en su servidor. `t4_w` («sin conector de corriente extra») no lo dice NVIDIA: ahora la nota dice que es una cuenta (70 W caben en los 75 W de la ranura, el hecho `ranura_w` de la torre).
+- **`content/calculadora/vlm-audio-afinar.json`** (27 hechos): todos cuadran (los `preprocessor_config` y `processor_config`, `smart_resize`, faster-whisper, QLoRA, ZeRO, Korthikanti, LoRA, Kaplan y las formas de los modelos).
+- **`content/calculadora/calculadora.json`**: los 4 precios de DeepInfra cuadran hoy; las 6 formas de `config.json` también. `residentes_rag` decía «lo que el gobierno midió»: los 1.21 GB son lo que pesan los archivos de cada modelo en Hugging Face, no una medición en la GPU. La nota y el texto de la página ya dicen que es un supuesto (el valor no cambia).
+- **`content/calculadora/guia.json`**: 6 documentos redirigían y se actualizaron (`driver` a `/latest/`, los tres de vLLM sin `.html`, DeepStream a su ruta nueva, Ultralytics sin la diagonal final); los 20 documentos y las 11 estaciones del Dojo contestan 200. El supuesto de `vision_min` citaba «el contador acumulado de cuadros perdidos de DeepStream», que su documentación no tiene: ahora dice que se leen los cuadros por segundo de cada cámara (`enable-perf-measurement`).
+- **Precios de las Jetson**: sin cambio (US$399, 999, 3,499 y 5,499).
+
+**Textos (es y en)**
+
+- **La calculadora** (`calculadora`, menos la guía; 34 llaves en cada idioma). Lo falso o viejo que se corrigió:
+  - H.265 «ocupa la mitad» de red y disco: el motor usa la proporción de Axis (≈ 0.82);
+  - la 4K «cuesta 4 veces» en todo: así es en el decodificador, pero la red y el disco usan la de Meraki (≈ 4.9);
+  - el checkpointing «cuesta un tercio más»: con LoRA va de 4 a 6, la mitad más;
+  - el rango 16 «del artículo de LoRA»: el artículo no lo usa;
+  - «una o dos páginas» contra 2,048 tokens a 500 por página;
+  - la diarización «unos segundos» por hora (son ≈ 31 s);
+  - el RTFx bajo «siempre por ancho de banda» (el motor toma el mínimo de los dos);
+  - el resumen de la página decía «para un LLM o un RAG» (son nueve tareas);
+  - las etiquetas de fuente de las cuentas;
+  - dos números escritos a mano;
+  - «supuesto del plan».
+
+  Además, definiciones antes de usar los términos: escalón, YOLO26, re-ID, SAHI, mAP y HNSW.
+- **La guía** (`calculadora.guia`): los «cómo medirlo» contra la documentación enlazada:
+  - **vLLM**: `vllm bench serve` con `--request-rate`, `--num-prompts`, `--num-warmups`, y `--percentile-metrics ttft,tpot --metric-percentiles 95`, porque sin eso el reporte no da el p95. La prueba cerrada usa `--max-concurrency` sin `--request-rate`, y la de la API usa `--base-url`.
+  - **llama-bench**: `pp N` es un renglón de la columna `test`, no una columna.
+  - **DeepStream**: no hay «contador de cuadros perdidos»; el umbral es que ninguna cámara baje de sus cuadros por segundo (`enable-perf-measurement=1`).
+  - **La latencia por cuadro** decía «desde que la cámara toma el cuadro»; el motor cuenta desde que llega a la máquina. Ahora dice eso, y nombra `NVDS_ENABLE_LATENCY_MEASUREMENT=1`.
+  - **NUT**: upsmon no tiene un ajuste de minutos; apaga con la bandera de batería baja (LOWBATT) que pone el driver. El texto dice cómo fijar `battery.runtime.low` o usar `upssched`.
+  - **La memoria de LoRA** se lee en `nvidia-smi` (`max_memory_allocated` se queda corto).
+- **«Visión en tiempo real»**:
+  - sin la etiqueta «parte B» visible;
+  - la T4 «sin conector de corriente extra» salía dos veces;
+  - un «cuatro» escrito a mano ahora es un marcador;
+  - las «dos copias» del video al NVR y al servidor (una a cada uno);
+  - se definen RTSP, NvDCF e IR, y que Turing y Ada son generaciones de GPU.
+- **La caja de la precarga**: textos más cortos.
+
+**Los pendientes de las fases anteriores**
+
+1. **El prefill de la workstation (1.78 s en el taller contra 1.95 s en la calculadora).**
+   - **Causa:** las dos usan la misma F (442 TFLOPS, la Max-Q estimada por TOPS) y la misma η_c de 0.5. La calculadora suma la atención, `2 × L × q × d × T²` (37.7 TFLOP con 6,000 tokens: 430.9 contra 393.1). El taller usa la cuenta de la lección de IA Privada (`varias-gpus-comunicacion`), que solo cuenta `2 × P × T`.
+   - **Decisión:** no se cambió la fórmula del taller. Es de IA Privada (vendor) y la usan también «La escala» y sus textos. En su lugar, la caja «Vienes de la calculadora» del taller lo explica (`sitio.precarga.escenario_taller`): aquí solo cuentan las multiplicaciones por los pesos, y la calculadora también suma la atención, que crece con el cuadrado del prompt.
+2. **Los totales del 4U** (partes US$76,481 contra el integrador US$76,101): la guía dice, debajo de la tabla, que son dos cotizaciones distintas, cada una con su fecha, con la diferencia (`calculadora.guia.dos_cotizaciones`, `data-dos-cotizaciones`). Sale solo en el 4U (la fila del chasis), no en la escala.
+3. **El nombre del sitio cortado a 375 px**: abajo de 420 px el nombre se parte en dos renglones («Arma tu / servidor», «Build Your / Server») en vez de cortarse. `check.mjs` ahora marca como falla, en todas las páginas y anchos, un `.marca__n` más ancho que su caja o encimado con el idioma y el tema.
+4. **La caja de la precarga, larga a 375 px**: la vuelta a la calculadora ya no es un botón en su propio renglón: va como enlace al final del segundo párrafo (también en visión), con letra de 12.5 px abajo de 560 px. En el despacho con `?personas=300`, la caja pasó de 253 px de alto a __ALTO__ px.
+5. **El service worker y los JS viejos**: cada página carga su CSS y sus scripts desde `/v/<BUILD>/…`.
+   - `vercel.json` lo reescribe a la raíz (`/v/:build/:path*` → `/:path*`), igual que el servidor de `check.mjs`.
+   - Los módulos piden lo suyo con rutas relativas (`new URL('./calculadora/tablas.json', import.meta.url)`, el Worker igual), así que heredan el prefijo.
+   - Un service worker de un deploy anterior no tiene esas rutas en su caché y las pide a la red: **una página nueva nunca recibe JS viejo**, ni siquiera del service worker de hoy en vivo, que no sabe nada del prefijo.
+   - El service worker nuevo sirve de su caché solo lo de su propio BUILD (le quita el prefijo) y manda a la red lo de otro.
+   - `tema.js` ahora recarga cuando cambia el service worker a lo más una vez por minuto, en vez de una vez por sesión. Antes, la segunda vez que cambiaba en la misma pestaña ya no recargaba.
+6. **La fecha del título de impresión en UTC**: `hoyLocal()` en `site/calculadora-vista.js` (año, mes y día del reloj de quien imprime), en la memoria y en la guía.
+7. **«Ármala» de la Jetson en `check.mjs` («sin escena»)**:
+   - **No era la carga.** La prueba dejaba de esperar en cuanto existía la escena 3D, pero `window.__armado` se pone al final del módulo, después de cargar el panel «Córrele un modelo». Si la escena ganaba la carrera, faltaba `__armado` y salía «sin escena». Por eso fallaba también con la máquina sin carga, y solo a veces.
+   - **Arreglo:** las cuatro pruebas de «Ármala» que piden los dos (Jetson, torre, rack y DGX) ahora esperan a los dos, hasta 20 s.
+
+**Un error encontrado en la revisión**: el aviso dentro de una cuenta (`cuenta__aviso`, en audio con diarización) se pintaba sin llenar sus marcadores, y salía «{financiera}» literal. Ahora usa `varsAviso`, como los avisos de arriba.
+
+**Pruebas**
+
+- `prueba.mjs` pasó de 430 a 439 bien. Las nuevas fijan:
+  - la fecha local (a las 23:30 del 8 sigue siendo el 8);
+  - que ningún script de `site/` use una ruta absoluta;
+  - que cada página de `dist/` cargue todo desde `/v/<BUILD de sw.js>/`;
+  - la regla del service worker y el rewrite de `vercel.json`;
+  - el aviso de la diarización sin marcadores, en es y en;
+  - la línea de las dos cotizaciones en el 4U, y que no salga en visión;
+  - la explicación del prefill en el taller.
+- `check.mjs`: la del nombre del sitio en la barra (en todas las páginas de `PAGES` y en los casos, a 375/768/1024 en claro y oscuro) y la espera de «Ármala».
+- `npm run check` completo: __CHECK__.
+
+**Revisado a mano** (servido desde `dist/` con el mismo rewrite, en el navegador del panel): __MANO__
+
+**Decisiones** (tomadas sin preguntar)
+
+1. **La fórmula del taller no se tocó**: es la de la lección de IA Privada, y cambiarla movería «La escala» y sus textos. La diferencia se explica donde se ven los dos números, en la caja de la precarga del taller.
+2. **Los JS se versionan con la ruta, no con `?v=`**: el service worker de hoy en vivo busca en su caché con `ignoreSearch`, así que una consulta no lo esquivaba. Una ruta nueva sí.
+3. **El modelo de la espera del lote se queda** (hasta un intervalo de los cuadros *analizados*). Un revisor notó que, si el muxer de DeepStream corre a los cuadros de la cámara y `nvinfer` se salta cuadros, la espera es más bien de un intervalo de la cámara. Lo de hoy es el lado seguro (más latencia) y es lo que dice el plan (sección 3.1). El piloto lo mide.
+4. **Thor sigue con un NVDEC (el piso)**: la matriz de soporte lista el módulo T5000 con 2 motores, pero el kit de la app es la AGX Thor y el dato no está como hecho revisado. Subirlo cambiaría su capacidad de decodificar y sus pruebas; queda anotado abajo.
+5. **Los precios de `gpus.json` y `equipos.json` no se editan aquí** (son de Sensei). Abajo, lo que se movió.
+
+**Lo que queda fuera del plan**
+
+- **Precios que se movieron**, para una revisión de precios en Sensei (`gpus.json`, con las páginas abiertas el 2026-12-08):
+  - **L40S:** US$9,212.40 en IT Creations (decía 9,005.40). El servidor de Exxact no cambia.
+  - **L4:** promedio de noviembre US$3,567 en GPU Poet (decía 3,624); en diciembre, US$3,462.
+  - **RTX 4090 nueva:** la más barata, US$4,890 en gpuprix (decía 4,400).
+  - **RTX 5090:** US$7,100 (decía 7,350).
+  - **RTX PRO 6000 Workstation:** la oferta de US$16,399 de Newegg ya no está; la más baja con existencia es US$17,499.99. Con ella se cotiza la Max-Q.
+- **Thor con 2 NVDEC** (T5000, matriz de soporte del Video Codec SDK): si se agrega como hecho, la Thor deja de ser un piso.
+- **Números a mano en textos que el build no llena** (la ayuda de las preguntas, `saber`, `cuentas.d`): «150 dpi … 2,000 … 100,000», «5 por segundo» y «los 30», «≈ 0.13 bits», «8 hilos», «640». Hoy son correctos, pero no siguen a los datos si cambian. Llevarlos a marcadores pide que el build llene esos textos.
+- **El glosario en inglés** no tiene `indice-hnsw`, `parche`, `moe` ni `wer`.
+- **`cam_poe`** (la cámara de Hikvision) no se pudo abrir: la página pide una prueba contra bots. Un fragmento de búsqueda de esa misma página y un PDF en francés de Hikvision dicen lo mismo (802.3af, clase 3, máx. 7 W). Queda como estaba.
+- Lo que ya dejaron las fases 5 a 7B:
+  - las mediciones reales (VLM, Whisper en la Jetson y la Mac, la fila, el re-ID);
+  - el despacho con tu modelo;
+  - las partes pieza por pieza;
+  - los precios de cámaras, switches y NVR;
+  - un `tools/enlaces.mjs` que revise los «vigente al».

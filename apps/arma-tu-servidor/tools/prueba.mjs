@@ -18,7 +18,7 @@ import * as EL from '../motor/electrico.mjs';
 import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import * as DM from '../motor/dimensionar.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE, horasNoche } from '../motor/servidor.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
@@ -1152,6 +1152,67 @@ console.log('La guía: las partes, el índice de lo verificado y las pruebas de 
       } catch (e) { malas.push(`${nom}: ${e.message}`); }
     }
     ok(!malas.length, `la guía (${lang}) pinta los ${Object.keys(escenarios).length} escenarios sin undefined, NaN ni {marcadores}, con el umbral y el cómo de cada prueba${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+  }
+}
+
+// Fase 8: la fecha de la impresión es la local, y ningún módulo viejo de un service worker anterior se mezcla con una página nueva
+console.log('\nFase 8: la fecha de la impresión y los scripts versionados');
+{
+  const { hoyLocal } = await import('../site/calculadora-vista.js');
+  ok(hoyLocal(new Date(2026, 11, 8, 23, 30)) === '2026-12-08' && hoyLocal(new Date(2026, 0, 2, 0, 5)) === '2026-01-02', 'la fecha de la memoria y de la guía es la del reloj de quien imprime (a las 23:30 del 8 sigue siendo el 8), no la de UTC');
+  const fuente = (f) => readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8');
+  ok(['calculadora.js', 'guia.js'].every((f) => !fuente(f).includes('toISOString') && fuente(f).includes('hoyLocal()')), 'la calculadora y la guía ponen la fecha con hoyLocal(), sin toISOString');
+  // los módulos piden lo suyo con rutas relativas (import.meta.url), así heredan el /v/<BUILD>/ de la página
+  const absolutas = readdirSync(new URL('../site/', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'sw.js' && f !== 'tema.js')
+    .filter((f) => /(?:fetch|Worker|import)\(\s*['"`]\/(?!\/)/.test(fuente(f)) || /from\s+['"]\//.test(fuente(f)));
+  ok(!absolutas.length, `ningún script de site/ importa, pide ni arranca un Worker con una ruta absoluta (perdería el /v/<BUILD>/)${absolutas.length ? `: ${absolutas.join(', ')}` : ''}`);
+  // el aviso dentro de una cuenta (la diarización) sale con sus marcadores llenos, en los dos idiomas
+  {
+    const { vista } = await import('../site/calculadora-vista.js');
+    const T8 = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+    const { deConsulta } = await import('../motor/guia.mjs');
+    const xr = DM.dimensionar(T8, deConsulta(T8, '?tarea=audio&diarizar=1&audio_dia=100').r);
+    const sueltos = ['es', 'en'].map((lang) => {
+      const J = json('content', 'textos', `${lang}.json`);
+      const tx = { ...J.calculadora, sims: Object.fromEntries(Object.entries(J.simuladores).map(([k, v]) => [k, v.titulo])) };
+      const h = vista(xr, T8, tx, { build: 'x', enlace: 'https://x/', hoy: '2026-12-08' }).html;
+      const avisos = (h.match(/<p class="cuenta__aviso">[^]*?<\/p>/g) || []).filter((p) => p.includes('caso-financiera'));
+      return [lang, avisos.length, (h.replace(/<[^>]+>/g, ' ').match(/\{[a-z_]+\}/g) || [])];
+    });
+    ok(xr.respuestas.diarizar === true && sueltos.every(([, n, m]) => n > 0 && !m.length), `audio con diarización: el aviso de la cuenta sale con «la financiera» puesta, sin {marcadores} sueltos (${JSON.stringify(sueltos)})`);
+  }
+  // la guía del 4U dice que la suma de las partes y el servidor armado son dos cotizaciones (no cuadran exacto)
+  {
+    const { vistaGuia } = await import('../site/guia-vista.js'), GM = await import('../motor/guia.mjs');
+    const T8 = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+    const de8 = (q) => { const c = GM.deConsulta(T8, q); const x = DM.dimensionar(T8, c.r); return { x, g: GM.guia(T8, x) }; };
+    const u4 = de8('?personas=300'), vi = de8('?tarea=vision&camaras=40');
+    const alt = u4.g.partes.filas.find((f) => f.alternativa);
+    const linea = ['es', 'en'].map((lang) => {
+      const J = json('content', 'textos', `${lang}.json`);
+      const tx = { ...J.calculadora, sims: Object.fromEntries(Object.entries(J.simuladores).map(([k, v]) => [k, v.titulo])) };
+      const h = vistaGuia(u4.x, u4.g, T8, tx, { hoy: '2026-12-08' }).html, hv = vistaGuia(vi.x, vi.g, T8, tx, { hoy: '2026-12-08' }).html;
+      const p = (h.match(/data-dos-cotizaciones>([^]*?)<\/p>/) || [])[1] || '';
+      return p.includes(`US$${Math.round(u4.g.partes.total).toLocaleString('en-US')}`) && p.includes(`US$${Math.round(alt.total).toLocaleString('en-US')}`) && !/\{[a-z_]+\}/.test(p) && !hv.includes('data-dos-cotizaciones');
+    });
+    ok(alt && Math.round(alt.total) !== Math.round(u4.g.partes.total) && linea.every(Boolean), `la guía del 4U (4 L40S) dice que las partes (US$${Math.round(u4.g.partes.total)}) y el servidor armado (US$${alt && Math.round(alt.total)}) son dos cotizaciones, en es y en; la de visión no lo dice`);
+    const txp = (lang) => json('content', 'textos', `${lang}.json`).sitio.precarga;
+    ok(['es', 'en'].every((l) => txp(l).escenario_taller && /2 × P × T/.test(txp(l).escenario_taller)) && readFileSync(new URL('../site/taller.js', import.meta.url), 'utf8').includes('escenario_taller'), 'el taller de la workstation, cuando vienes de la calculadora, dice por qué su prefill sale más corto (sin el término de la atención)');
+  }
+  const dist = new URL('../dist/', import.meta.url);
+  if (existsSync(new URL('sw.js', dist))) {
+    const B = (readFileSync(new URL('sw.js', dist), 'utf8').match(/const BUILD = '([0-9a-f]{12})'/) || [])[1];
+    const malas = [];
+    for (const p of ['index.html', 'calculadora/index.html', 'calculadora/guia/index.html', 'simuladores/vision/index.html', 'en/calculadora/index.html', 'en/simuladores/servidor-despacho/index.html']) {
+      const h = readFileSync(new URL(p, dist), 'utf8');
+      const rutas = [...h.matchAll(/<script[^>]* src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1] || m[2]);
+      if (!rutas.length || rutas.some((r) => !r.startsWith(`/v/${B}/`)) || h.includes('__BUILD__')) malas.push(`${p}: ${rutas.join(' ')}`);
+    }
+    ok(B && !malas.length, `cada página carga su CSS y su JS desde /v/${B}/ (el BUILD de sw.js), sin «__BUILD__» sin llenar${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+    const sw = readFileSync(new URL('sw.js', dist), 'utf8');
+    ok(/v\[1\] !== BUILD/.test(sw) && /fetch\(req\)/.test(sw), 'el service worker manda a la red lo de otro BUILD y sirve de su caché solo lo suyo');
+    const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+    ok((vercel.rewrites || []).some((r) => r.source === '/v/:build/:path*' && r.destination === '/:path*'), 'vercel.json reescribe /v/<BUILD>/… a la raíz');
   }
 }
 

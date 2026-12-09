@@ -3,7 +3,7 @@
 // (la misma vista que usó el build para la de las respuestas típicas).
 //   - «Imprimir o guardar como PDF»: la impresión del navegador con document.title como nombre del archivo.
 //   - Sin Worker (o si falla), el motor corre en la página.
-import { llenar } from './calculadora-vista.js';
+import { llenar, hoyLocal } from './calculadora-vista.js';
 import { vistaGuia } from './guia-vista.js';
 import { guia, deConsulta } from './motor/guia.mjs';
 
@@ -14,7 +14,7 @@ const estado = document.querySelector('[data-calc-estado]');
 document.documentElement.classList.add('con-js');
 
 let T = null, titulo = document.title, tituloDoc = null, enPagina = null, consulta = null;
-const tablas = fetch('/calculadora/tablas.json').then((r) => r.json()).then((t) => (T = t));
+const tablas = fetch(new URL('./calculadora/tablas.json', import.meta.url)).then((r) => r.json()).then((t) => (T = t));
 
 async function correrEnPagina() {
   try {
@@ -28,7 +28,7 @@ async function recibir({ x, error }) {
   res.removeAttribute('aria-busy');
   if (error) { estado.textContent = llenar(tx.error, { e: error }); return; }
   await tablas;
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyLocal();
   const q = location.search;
   const v = vistaGuia(x, guia(T, x), T, tx, { pre: D.pre, build: D.build, enlace: location.href, volver: `${D.pre}/calculadora/${q}`, hoy, tuyas: consulta.tuyas });
   res.innerHTML = v.html;
@@ -56,7 +56,7 @@ tablas.then(() => {
   let w = null;
   if ('Worker' in window) {
     try {
-      w = new Worker('/calculadora-worker.js', { type: 'module' });
+      w = new Worker(new URL('./calculadora-worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (e) => { recibir(e.data); w.terminate(); };
       w.onerror = () => { w = null; correrEnPagina(); };
     } catch (e) { w = null; }

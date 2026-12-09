@@ -52,9 +52,12 @@ ${volver ? `<p class="guia-volver"><a class="btn" href="${esc(volver)}">← ${G.
 
   // ---------------------------------------------------------------- 1. las partes de referencia
   const P = g.partes, filas = P.filas.map((p) => parte(T, tx, x, p)).join('');
+  // el servidor del integrador es otra cotización: su total y la suma de las partes no tienen por qué cuadrar (se dice)
+  const altP = P.filas.some((f) => f.id === 'chasis') && P.filas.find((f) => f.alternativa && f.total !== null);
   const partesD = !e ? G.partes_ninguno : api ? G.partes_api : renta ? G.partes_renta : G.partes_d;
   out.push(`<section class="seccion" aria-labelledby="g-partes-t"><h2 id="g-partes-t"><span class="paso-num">1</span> ${G.partes_t}</h2><p>${partesD}</p>
 ${P.filas.length ? `<div class="tabla"><table class="tabla--partes"><thead><tr><th scope="col">${G.th_pieza}</th><th scope="col">${G.th_cuantas}</th><th scope="col">${G.th_precio}</th><th scope="col">${G.th_total}</th><th scope="col">${G.th_fuente}</th></tr></thead><tbody>${filas}</tbody>${P.total !== null ? `<tfoot><tr><th scope="row" colspan="3">${G.total}</th><td data-l="${esc(G.th_total)}"><b>${usd(P.total)}</b></td><td class="tabla__txt">${G.total_d}</td></tr></tfoot>` : ''}</table></div>` : ''}
+${altP && P.total !== null && Math.round(altP.total) !== Math.round(P.total) ? `<p class="nota" data-dos-cotizaciones>${llenar(G.dos_cotizaciones, { partes: usd(P.total), armado: usd(altP.total), dif: usd(Math.abs(P.total - altP.total)) })}</p>` : ''}
 ${P.sim ? `<p class="nota">${llenar(G.partes_sim, { sim: { html: a(`${pre}/simuladores/${P.sim}/#lista-completa`, tx.sims[P.sim] || esc(P.sim)) } })}</p>` : ''}
 ${renta && x.costo && x.costo.renta_min ? `<p>${llenar(tx.r.renta_conf, { conf: { html: nombreConfig(T, tx, x.costo.renta_min.escalon, x.costo.renta_min) }, h: num(x.costo.renta_min.horas, 1), v: usd(x.costo.renta_min.costo) })}</p>` : ''}
 </section>`);
