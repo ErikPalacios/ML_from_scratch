@@ -978,6 +978,48 @@ details.tarjeta:not([open]) { gap: 0; }
 .guia-pr__raya { display: inline-block; width: 140px; max-width: 40vw; border-bottom: 1.5px solid var(--rule-strong); height: 1em; }
 .guia-pr__caja { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--rule-strong); border-radius: 3px; margin-left: 6px; }
 
+/* «Corre tu modelo» (fase 3): las dos puertas, los tres caminos, los botones del contexto y lo que el resultado trae además */
+.puertas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.puerta { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--sheet-sh), inset 0 0 0 1px var(--rule); color: var(--ink); text-decoration: none; min-width: 0; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.puerta:hover { transform: translateY(-2px); box-shadow: var(--sheet-sh), inset 0 0 0 2px var(--accent); }
+.puerta.is-aqui { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.puerta__t { font: 800 17px/1.25 var(--sans); }
+.puerta__d { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.portada__calc2 { margin: 10px 0 0; }
+.portada__calc2 .btn { text-decoration: none; white-space: normal; text-align: center; }
+.tm-palabras ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
+.tm-panel { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tm-panel[hidden], .tm-api[hidden], .tm-faltan[hidden] { display: none; }
+.tm-panel > p { margin: 0; line-height: 1.5; }
+.tm-panel textarea { width: 100%; min-height: 160px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: 500 13px/1.45 var(--mono); resize: vertical; box-sizing: border-box; }
+.tm-panel input[type="text"] { font-family: var(--sans); }
+.tm-leido:empty { display: none; }
+.tm-leido { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tm-leido p { margin: 0; line-height: 1.5; }
+.tm-leido__si { padding: 10px 12px; border-radius: 12px; background: var(--tm-ok); color: var(--tm-okink); }
+.tm-leido__no { padding: 10px 12px; border-radius: 12px; background: var(--offline-soft); }
+.tm-leido code { overflow-wrap: anywhere; }
+.tm-empieza { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
+.tm-empieza .cq__l { flex: 1 0 100%; }
+.tm-empieza select { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: 600 15px/1.2 var(--sans); }
+.tm-mano__g { margin: 6px 0 0; font: 800 15px/1.3 var(--sans); color: var(--ink-2); }
+.tm-faltan { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--offline-soft); line-height: 1.5; }
+.tm-api { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 10px; }
+.tm-api p, .tm-api h3 { margin: 0; }
+.tm-ctx { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-sims ul { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+.tm-sims li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.tm-sims .btn { white-space: normal; text-align: left; }
+.tm-sim__d { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.res__modelo { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.res__modelo .chip { margin-right: 4px; vertical-align: 1px; }
+.tm-millon { margin: 10px 0 0; line-height: 1.55; }
+.tabla--prec th { min-width: 120px; }
+.tabla--prec th[scope="row"] small, #tm-banda th[scope="row"] small, #tm-contexto th[scope="row"] small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; white-space: normal; }
+#tm-banda th[scope="row"], .tabla--prec th[scope="row"] { white-space: normal; }
+.tabla tr.is-elegida th, .tabla tr.is-elegida td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tabla tr.is-elegida th { box-shadow: inset 3px 0 0 var(--accent); }
+
 /* la memoria de cálculo impresa: tema claro siempre, sin el formulario ni los botones, cada cuenta entera */
 @media print {
   :root:root, :root:root[data-theme] {
@@ -1002,6 +1044,8 @@ details.tarjeta:not([open]) { gap: 0; }
   a { color: inherit; }
   .calc__cab .eyebrow a { display: none; }
   .guia-cta, .guia-volver { display: none !important; }
+  .puertas, .tm-palabras, .portada__calc2, .tm-ctx { display: none !important; }
+  .tabla--prec th, #tm-banda th[scope="row"] { min-width: 0; }
   .guia-pr__i { break-inside: avoid; box-shadow: inset 3px 0 0 #3D5AFE; }
   .guia-lista li { break-inside: avoid; }
   .tabla--partes td.tabla__txt, .tabla--partes th[scope="row"] { min-width: 0; }

@@ -2127,5 +2127,20 @@
       "supuesto": "lo más común: contactos de 127 V en una oficina; «colocation» es un centro de datos con su luz y su aire"
     }
   ],
+  "contextos": {
+    "nota": "Los botones de la pregunta «el contexto que usas» (fase 3). Son supuestos, no mediciones: un ejemplo de cada tamaño. El contrato son páginas × los tokens por página de la calculadora de índice de RAG de IA Privada (la pregunta tokens_pagina de la tarea RAG).",
+    "correo": {
+      "valor": 2048,
+      "supuesto": "un hilo de correos con sus respuestas: unas 1,500 palabras"
+    },
+    "contrato": {
+      "paginas": 50,
+      "supuesto": "un contrato de 50 páginas, el ejemplo del plan"
+    },
+    "repo": {
+      "valor": 131072,
+      "supuesto": "un repositorio mediano: lo que cabe en 128 mil tokens, el contexto que ya aceptan casi todos los modelos del catálogo"
+    }
+  },
   "preguntas_nota": "Las preguntas de «Corre tu modelo» (docs/plan-corre-tu-modelo.md, sección 3). Las comunes de la calculadora (los datos pueden salir, N+1, presupuesto, razonar, las metas de TTFT y de velocidad, el programa) se toman de calculadora.json; «lugar» se reemplaza por esta, que suma el centro de datos o colocation."
 }

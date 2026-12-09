@@ -35,6 +35,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { ROOT } from './datos.mjs';
 
 const DIST = join(ROOT, 'dist');
@@ -60,7 +61,8 @@ const FILA = '/simuladores/fila-de-racks/';
 const DGX = '/simuladores/dgx-por-dentro/';
 const VISION = '/simuladores/vision/';
 const CALC = '/calculadora/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC, '/calculadora/guia/'];
+const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC, '/calculadora/guia/', MODELO];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -1628,7 +1630,7 @@ if (quiero('casos')) {
   }
 }
 for (const p of PAGES) for (const [label, args] of VIEWS) {
-  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : p === CALC ? 'calc' : 'base')) continue;
+  if (!quiero(p === TORRE ? 'torre' : p === RACK ? 'rack' : p === JETSON ? 'jetson' : p === COMPU || p === UNIFICADA ? 'compu' : p === ENCHUFALO ? 'enchufalo' : p === DESPACHO ? 'despacho' : p === CUARTO ? 'cuarto' : p === WORKSTATION ? 'workstation' : p === ESCALA ? 'escala' : p === FILA ? 'fila' : p === DGX ? 'dgx' : p === CALC ? 'calc' : p === MODELO ? 'modelo' : 'base')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', ...args], OVERFLOW);
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
@@ -1856,6 +1858,95 @@ for (const [url, label] of [[CALC, '1024'], [`/en${CALC}`, 'en 1024']]) {
   const v = await run(['--url', BASE + url, '--wait', '1200', '--width', '1024', '--height', '900', '--light'], MODELO_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${label.padEnd(11)} el lector de config.json y el motor en el navegador: los 19 modelos dan el total horneado; Ergo en un DGX B200, Kimi K3 en un DGX B300 ${JSON.stringify(v)}`);
 }
+// ================================================================ «Corre tu modelo», fase 3: la página
+// /calculadora/tu-modelo/ en el navegador: el típico calcula; otro modelo del catálogo recalcula y va a la URL; pegar
+// un config.json (el de Qwen3 32B, como lo pegaría alguien) lo lee y calcula con su ficha en el enlace; «a mano» con los
+// números de otro modelo; el botón «todo lo que acepta»; la otra puerta lleva el modelo; imprimir cambia el título.
+// Luego el enlace permanente con un nombre malicioso y una ficha rota: se escapa y se dice. A 375 y en inglés.
+const MODELO_PAGE_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const q = (s) => document.querySelector(s);
+  const errs = [];
+  const listo = async () => { await wait(500); for (let i = 0; i < 150 && q('#calc-res').getAttribute('aria-busy'); i++) await wait(100); await wait(100); return !q('#calc-res').getAttribute('aria-busy'); };
+  const tit = () => (q('.res__t') || {}).textContent || '';
+  const en = location.pathname.startsWith('/en/');
+  // (lo que pidió el enlace: la página limpia su URL al leerla, así que se lee de la navegación)
+  const p0 = new URL(performance.getEntriesByType('navigation')[0].name).searchParams;
+  if (p0.has('nombre')) {
+    // el enlace permanente: la ficha válida se restaura en su camino; el nombre se escapa; la rota se dice
+    if (!(await listo())) errs.push('no calculó desde el enlace');
+    if (p0.get('ficha') === 'rota' && !q('[data-calc-estado]').textContent.includes(__MALA__)) errs.push('la ficha rota no se dijo: ' + q('[data-calc-estado]').textContent);
+    if (document.querySelector('#calc-res img, [data-tm-leido] img, #calc-res script')) errs.push('el nombre de la URL se volvió HTML');
+    const m = (q('.res__modelo') || {}).textContent || '';
+    if (p0.get('ficha') !== 'rota' && !m.includes(p0.get('nombre').slice(0, 20))) errs.push('el nombre no salió escrito: ' + m);
+    if (p0.get('ficha') !== 'rota' && !q('input[name="camino"][value="config"]').checked) errs.push('no volvió al camino del config.json');
+    if (p0.get('ficha') === 'rota' && (!q('input[name="camino"][value="catalogo"]').checked)) errs.push('una ficha rota no volvió al catálogo');
+    return JSON.stringify({ ok: errs.length === 0, errs, modelo: m.slice(0, 80), estado: q('[data-calc-estado]').textContent });
+  }
+  if (!(await listo())) errs.push('no terminó de calcular');
+  const antes = tit();
+  if (!/\\S/.test(antes) || !q('#tm-ficha') || !q('#tm-contexto') || !q('#tm-reparto') || !q('.tm-sims')) errs.push('al típico le falta la ficha, el contexto, el reparto o los simuladores');
+  // otro modelo del catálogo
+  const sel = q('select[name="modelo"]');
+  sel.value = 'llama8'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  if (!(await listo())) errs.push('no recalculó con otro modelo');
+  if (!/modelo=llama8/.test(location.search) || tit() === antes) errs.push('otro modelo: ' + location.search + ' ' + tit());
+  const pts = [...document.querySelectorAll('a[data-puerta-tarea]')];
+  const pt = pts.find((a) => !/\\/calculadora\\/\\?.*modelo=llama8/.test(a.getAttribute('href'))) || pts[0];
+  if (pts.length < 2 || !pt || !/\\/calculadora\\/\\?.*modelo=llama8/.test(pt.getAttribute('href'))) errs.push('la otra puerta no lleva el modelo: ' + (pt && pt.getAttribute('href')));
+  const chico = tit();
+  // pegar un config.json
+  q('input[name="camino"][value="config"]').click();
+  await wait(200);
+  if (q('[data-camino-panel="config"]').hidden || !q('[data-camino-panel="catalogo"]').hidden || q('[data-tm-api]').hidden) errs.push('los paneles no cambiaron');
+  q('textarea[name="config"]').value = __CFG__;
+  q('input[name="nombre_config"]').value = 'Mi Qwen';
+  q('[data-tm="leer"]').click();
+  if (!(await listo())) errs.push('no calculó el config.json');
+  if (!q('.tm-leido__si') || !/ficha=/.test(location.search) || !/nombre=Mi/.test(location.search) || !((q('.res__modelo') || {}).textContent || '').includes('Mi Qwen')) errs.push('el config.json: ' + ((q('[data-tm-leido]') || {}).textContent || '').slice(0, 120) + ' ' + location.search.slice(0, 60));
+  // a mano, con los números de otro modelo, y el botón «todo lo que acepta»
+  q('input[name="camino"][value="mano"]').click();
+  q('select[name="empieza"]').value = 'glm5';
+  q('[data-tm="empieza"]').click();
+  if (!(await listo())) errs.push('a mano no calculó');
+  if (!/ficha=/.test(location.search) || !q('[data-tm-faltan]').hidden || !((q('.res__modelo') || {}).textContent || '').includes('GLM')) errs.push('a mano: ' + location.search.slice(0, 60));
+  [...document.querySelectorAll('[data-ctx]')].find((b) => b.dataset.ctx === 'max').click();
+  if (!(await listo())) errs.push('el contexto máximo no calculó');
+  if (!/contexto=\\d{5,}/.test(location.search)) errs.push('el botón del contexto no fue a la URL: ' + location.search.slice(0, 80));
+  if (document.documentElement.scrollWidth > innerWidth + 1) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // imprimir: el título es la memoria de cálculo
+  let titDoc = '';
+  window.print = () => { titDoc = document.title; };
+  const antesT = document.title;
+  q('[data-calc="imprimir"]').click();
+  if (!new RegExp(en ? '^Calculation report' : '^Memoria de cálculo').test(titDoc) || document.title !== antesT) errs.push('el título al imprimir: ' + titDoc);
+  // restaurar vuelve al catálogo y a los típicos
+  q('[data-calc="restaurar"]').click();
+  if (!(await listo())) errs.push('restaurar no terminó');
+  if (location.search || tit() !== antes || !q('input[name="camino"][value="catalogo"]').checked) errs.push('restaurar: ' + location.search + ' ' + tit());
+  return JSON.stringify({ ok: errs.length === 0, errs, antes, chico, titDoc });
+})()`.replace('__CFG__', JSON.stringify(CFGS.qwen32));
+const MALA = { es: JSON.parse(readFileSync(join(ROOT, 'content', 'textos', 'es.json'), 'utf8')).calculadora.tu_modelo.ficha_mala.slice(0, 30) };
+const ROTA = encodeURIComponent('<img src=x onerror=alert(1)> Mi modelo');
+const buenaFicha = (() => { const TFn = JSON.parse(readFileSync(join(DIST, 'calculadora', 'tablas.json'), 'utf8')).tu_modelo.modelos.find((m) => m.id === 'qwen32').ficha; return TFn; })();
+const { compacta: compactaTF, aUrl: aUrlTF } = await import(pathToFileURL(join(ROOT, 'motor', 'tu-ficha.mjs')).href);
+const FICHA_URL = aUrlTF(compactaTF(buenaFicha, 'config'));
+for (const [url, label, args] of [[MODELO, '375', ['--width', '375', '--height', '812', '--mobile', '--light']], [`/en${MODELO}`, 'en 375', ['--width', '375', '--height', '812', '--mobile', '--light']], [`${MODELO}?ficha=${FICHA_URL}&nombre=${ROTA}&contexto=32768`, 'enlace', ['--width', '1024', '--height', '900', '--light']], [`${MODELO}?ficha=rota&nombre=${ROTA}`, 'enlace roto', ['--width', '1024', '--height', '900', '--light']]]) {
+  if (!quiero('modelo')) continue;
+  const v = await run(['--url', BASE + url, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `tu-modelo-${label.replace(' ', '-')}.png`), '--full'] : [])], MODELO_PAGE_JS.replace('__MALA__', JSON.stringify(MALA.es)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.slice(0, 28).padEnd(28)} ${label.padEnd(11)} el catálogo, el config.json, a mano, el contexto, la otra puerta, imprimir y el enlace (con un nombre malicioso) ${JSON.stringify(v)}`);
+}
+if (quiero('modelo')) {
+  // sin JavaScript: el resultado del modelo típico ya viene en el HTML, con la ficha, la banda, el reparto y la memoria
+  for (const pre of ['', '/en']) {
+    const html = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'tu-modelo', 'index.html'), 'utf8');
+    const sinDatos = html.replace(/<script[\s\S]*?<\/script>/g, '');
+    const ok = /class="res__t"/.test(sinDatos) && ['tm-ficha', 'tm-contexto', 'tm-precisiones', 'tm-reparto', 'tm-supuestos'].every((id) => sinDatos.includes(`id="${id}"`)) && /class="memoria__pie"/.test(sinDatos) && /data-calc="imprimir"/.test(sinDatos) && (sinDatos.match(/data-camino-panel=/g) || []).length === 3 && !/__BUILD__/.test(html) && !/\{[a-z0-9_]+\}/.test(sinDatos) && /<noscript>/.test(html) && /\/v\/[0-9a-f]{12}\/modelo\.js/.test(html);
+    console.log(`${marca(ok)} ${`${pre}${MODELO}`.padEnd(28)} sin JS      el resultado del típico con su ficha, el contexto, las precisiones, el reparto, los supuestos y la memoria; los tres caminos; modelo.js desde /v/<BUILD>/`);
+  }
+  const calcHtml = readFileSync(join(DIST, 'calculadora', 'index.html'), 'utf8'), portada = readFileSync(join(DIST, 'index.html'), 'utf8');
+  console.log(`${marca(/class="puertas"/.test(calcHtml) && /href="\/calculadora\/tu-modelo\/"[^>]*data-puerta-modelo/.test(calcHtml) && /class="portada__calc2"><a class="btn" href="\/calculadora\/tu-modelo\/"/.test(portada))} ${CALC.padEnd(28)} puertas     «Tengo una tarea» / «Ya tengo un modelo» en la calculadora, la línea en la pregunta del modelo y el botón de la portada`);
+}
 // ================================================================ la precarga (fase 6 de la calculadora)
 // De la calculadora a cada simulador con motor continuo: el botón lleva tus números; el simulador abre con ellos (o con
 // la opción más cercana, y lo dice), la caja trae la vuelta con tus respuestas y nada escrito en la URL se vuelve HTML.
@@ -1979,7 +2070,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/vision.mjs', '/motor/tanda.mjs', '/motor/ficha.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && ['/modelo.js', '/modelo-vista.js', '/motor/tu-ficha.mjs', '/motor/ficha.mjs'].every((f) => s.cached.includes(f)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/vision.mjs', '/motor/tanda.mjs', '/motor/ficha.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 // ================================================================ el inglés (fase 8B): /en/…

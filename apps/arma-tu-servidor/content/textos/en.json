@@ -9633,7 +9633,8 @@
         "oficina": "An office (127 V outlets)",
         "220": "There's a 220 V installation",
         "cuarto": "A server room with cooling",
-        "borde": "At the edge (next to the machine, no network)"
+        "borde": "At the edge (next to the machine, no network)",
+        "colocation": "A data center or colocation"
       },
       "salir": {
         "si": "Yes",
@@ -9747,7 +9748,8 @@
     "requisitos": {
       "cuarto": "**You need the room:** at full load it doesn't fit on an office outlet; it needs its own circuit and a room with cooling.",
       "circuito_dedicado": "**You need a dedicated circuit:** on the wall outlet the breaker trips.",
-      "centro_de_datos": "**You need a data center:** its kilowatts and its heat don't fit in an office room."
+      "centro_de_datos": "**You need a data center:** its kilowatts and its heat don't fit in an office room.",
+      "liquido": "**You need a data center with liquid cooling:** the rack is water-cooled and needs its own installation; it doesn't fit in an office room."
     },
     "descartes": {
       "solo_borde": "Only considered if the place is “at the edge.”",
@@ -9788,7 +9790,8 @@
       "metas:latencia": "The latency per frame goes over your target.",
       "n1:capacidad_con_una_caida": "If one GPU fails, the remaining ones are not enough.",
       "medicion:sin_diarizacion_cpu": "Diarization on a CPU has no published measurement.",
-      "metas:plazo": "It doesn’t finish within your deadline."
+      "metas:plazo": "It doesn’t finish within your deadline.",
+      "receta:minimo_receta": "The engine's published recipe asks for more GPUs than these."
     },
     "avisos": {
       "moe_optimista": "**It's an MoE:** the speeds come out optimistic (the math assumes each token only reads its experts). Measure them in the pilot.",
@@ -9831,7 +9834,21 @@
       "vlm_gemma": "**Gemma 4 compresses each image** to a fixed cap of tokens, whatever its size: it is cheap, but a page’s small print can get lost. Measure it with your documents.",
       "vlm_ttft_largo": "**Many pages in one question:** on a small machine ({conf}) the first word takes about {t}, against your target of {ttft}. If you can wait longer, raise the target; or send fewer pages per question (the ones that matter).",
       "extras_chocan": "**The extras run at the same time as the main task:** their memory comes out of the GPU, as at {saas}. If they run at another time, change “When do the extras run?”.",
-      "extras_aparte": "**The extras run at another time,** like {financiera}’s batch. The calculation still keeps their memory (resident); if you load and unload them, you get {gb} back."
+      "extras_aparte": "**The extras run at another time,** like {financiera}’s batch. The calculation still keeps their memory (resident); if you load and unload them, you get {gb} back.",
+      "moe_banda": "**It's an [[moe|MoE]]:** its speed depends on how many experts are read and on a fixed cost per layer that isn't measured for this model; that's why it comes out as a band (ceiling, expected, floor). Measure it in the pilot.",
+      "formato_no_publicado": "**That format isn't published for this model:** you'd have to quantize it yourself. What it weighs is a calculation, and the quality has no measurement.",
+      "licencia_condiciones": "**The license comes with conditions** (on use, on naming or by company size): read it before using it in a company. The link is in «Model spec sheet».",
+      "motor_lo_soporta": "**It's your model:** your inference engine (vLLM, SGLang) has to support its family. Check it before buying anything.",
+      "kv_piso": "**It's a floor:** some layers have a state with no published size and are left out of the KV cache sum. It really needs somewhat more memory.",
+      "receta_sube": "**The published recipe asks for more GPUs than the memory does:** the recipe is used, because it's the one someone already tested with their engine.",
+      "sin_medicion_tu_modelo": "**Your model has no measurement on this hardware:** the speed comes from the calculation. Measure it in the pilot.",
+      "sin_precio_publico": "**This hardware has no sourced public price:** the purchase stays no data and gets quoted; the comparison is against renting and the API.",
+      "solo_renta": "**This model has no API with a public price:** if your data can leave, what's left is renting GPUs.",
+      "nada_pasa": "**No hardware meets all your goals.** Below it says what fails at each step.",
+      "sin_dato": "**No data:** this state's size isn't published; it's left out of the sum.",
+      "alfa_red_supuesto": "**Assumption:** the cable latency between servers isn't measured here; measure it in the pilot.",
+      "ajustado_no_medido": "**Fitted, not measured:** this time is solved from a public measurement of another model. It's an order of magnitude, not a measurement of yours.",
+      "reparto_parejo": "**It assumes the experts are spread evenly** across tokens: if your traffic always lights up the same ones, less is read and it runs faster."
     },
     "medir": {
       "ttft_p95": "The TTFT p95 with your traffic, against your target of {ttft}.",
@@ -9855,7 +9872,11 @@
       "examen_lora": "Your exam before and after: if the fine-tuned model doesn’t win, it isn’t worth it.",
       "tiempo_lora": "The training time on this hardware: there is no figure for its compute.",
       "tokens_imagen": "The tokens of one of your images, in the server’s log: the calculation gives {t}.",
-      "examen_vlm": "Quality with your documents: a few questions with their right answer, checked by hand."
+      "examen_vlm": "Quality with your documents: a few questions with their right answer, checked by hand.",
+      "tok_s_banda": "Tokens per second for each conversation with {c} at once: do they fall inside the band (ceiling, expected, floor)?",
+      "ttft_primera": "The first read of your long context and the following ones (with prefix caching), against your goal of {ttft}.",
+      "examen_formato": "The quality in the chosen format, with your own exam: going down in bits changes the answers, and that has no formula.",
+      "alfa_red": "The latency and bandwidth of the cable between servers, measured with the NCCL tests, against the calculation's assumptions."
     },
     "casos": {
       "despacho": "the law firm",
@@ -9989,7 +10010,10 @@
       "regla_chip": "rule",
       "regla": "the selection rule",
       "supuesto_chip": "assumption",
-      "tuya_chip": "yours"
+      "tuya_chip": "yours",
+      "hecho_enlace": "the source",
+      "medicion_chip": "measurement",
+      "medicion": "the public measurement"
     },
     "grupos": {
       "carga": "Your workload",
@@ -10408,6 +10432,56 @@
         "t": "One rented run",
         "d": "The hours times the GPUs times the hourly price: the cheapest rented option that fits.",
         "u": "US$"
+      },
+      "m_llegadas_b": {
+        "t": "The questions that arrive, from the conversations at once",
+        "d": "[[ley-de-little|Little's law]] in reverse: b conversations writing at v tokens/s, with answers of No tokens.",
+        "u": "questions/s"
+      },
+      "m_sin_cache": {
+        "t": "What gets reread without prefix caching",
+        "d": "Without prefix caching each question rereads the whole context (N) minus the answer (No).",
+        "u": "tokens"
+      },
+      "m_pesos": {
+        "t": "The model's weights on the GPU",
+        "d": "If the format is published, its size on disk (W_disco). If not: everything but the token table (P − E) in the format's bits, plus the token table (E) at 16 bits.",
+        "u": "GB"
+      },
+      "m_kv": {
+        "t": "One conversation's KV cache",
+        "d": "The sum of the layer groups, each with its own calculation.",
+        "u": "GB"
+      },
+      "m_tau": {
+        "t": "The fixed time per expert layer (τ)",
+        "d": "Solved from a public measurement: how much longer the measurement takes than just reading memory, spread across the expert layers (L_moe).",
+        "u": "ms"
+      },
+      "m_t_fijo": {
+        "t": "The fixed time per token",
+        "d": "Each expert layer pays τ: picking the experts and moving the tokens, even if it reads nothing else.",
+        "u": "ms"
+      },
+      "m_leido": {
+        "t": "What an MoE reads with several conversations",
+        "d": "W_fijo is always read (attention, the dense layers, the shared experts). Of the experts (W_x), the share lit up by b conversations picking k of E at random.",
+        "u": "GB"
+      },
+      "m_cable": {
+        "t": "What the cable between servers takes on each token",
+        "d": "Each crossing pays the latency (α) and the time to send the token's vector over the network (B_red). The split decides how many crossings there are.",
+        "u": "ms"
+      },
+      "m_banda": {
+        "t": "Speed with several conversations, as a band",
+        "d": "Ceiling: only the active parameters, without the fixed cost. Expected: what b conversations read, plus the fixed cost. Floor: every expert, plus the fixed cost.",
+        "u": "tokens/s"
+      },
+      "m_propio_millon": {
+        "t": "Each million tokens on your server",
+        "d": "What your server costs per month (P) divided by the millions of tokens it reads and writes per month.",
+        "u": "US$"
       }
     },
     "r": {
@@ -10529,7 +10603,9 @@
       "ninguno_d_vlm": "Not even a row of racks meets your target with that many images. Send fewer pages per question, lower the dpi or raise the TTFT target.",
       "guia_t": "The guide: build it and test it with your numbers",
       "guia_d": "The reference parts for this result with their price and date, the index of what the app has already verified (the build, the software in the Dojo, the vendor documentation) and the acceptance tests with your numbers: what to measure, against which threshold and with which tool. It prints on its own.",
-      "guia_btn": "Open the guide with your numbers"
+      "guia_btn": "Open the guide with your numbers",
+      "ninguno_d_modelo": "Not even an NVL72 rack meets your goals with this model. Check the context, the format or the conversations at once; in any case, this gets rented or contracted.",
+      "piloto_d_modelo": "Rent the GPUs for one copy and measure this with your traffic and your documents. The tools are in the Dojo stations."
     },
     "guia": {
       "titulo": "The guide: build it and test it with your numbers",
@@ -10889,6 +10965,526 @@
           "no": "It does not fit on that circuit: a dedicated circuit or capping the GPUs’ power."
         }
       }
+    },
+    "tu_modelo": {
+      "eyebrow": "I already have a model",
+      "titulo": "Run Your Model",
+      "bajada": "Pick an [[open-weight|open-weight]] model, paste its `config.json` or type in its numbers, and say how you'll use it. It tells you which server it fits in, how fast it writes, how much context it can hold and what it costs against paying for its API.",
+      "resumen": "Pick an open-weight model or paste its config.json: which server it fits in, how fast it writes, how much context it holds and what it costs against its API.",
+      "portada_cta": "Already have a model? Run it here",
+      "puerta_pregunta": "Yours isn't listed? Run it with its config.json",
+      "puertas_aria": "Two ways to start",
+      "puerta_tarea_t": "I have a task",
+      "puerta_tarea_d": "A chat, a document search, vision, audio or fine-tuning: the calculator picks the model and the server.",
+      "puerta_modelo_t": "I already have a model",
+      "puerta_modelo_d": "From the catalog, by pasting its config.json or by hand: which server runs it and what it costs.",
+      "no_es_t": "What this isn't",
+      "no_es": "It doesn't measure the model's quality (your own exam does that, in the pilot), it isn't a quote (prices are list prices, with their date) and it doesn't replace a test with your traffic. It's a sourced calculation to reach that test knowing what to rent.",
+      "palabras_t": "Five ideas before you start",
+      "palabras": [
+        "**Parameters.** The numbers the model stores. Model cards write them in B (billions) or T (trillions: a thousand billion). They drive the memory.",
+        "**[[moe|MoE]] (mixture of experts).** A model with many «experts», of which each token uses a few. It has two numbers: the **total**, which drives the memory, and the **[[parametros-activos|active]]** ones, which drive the speed. This page always shows both.",
+        "**[[kv-cache|KV cache]].** The memory where the model keeps what it already read in each conversation, so it doesn't reread it for every token. It grows with the context: with long contexts it weighs more than the model.",
+        "**[[prefill|Prefill]] and [[decode|decode]].** Reading the whole prompt before writing (prefill) and writing the answer, one token at a time (decode). The prefill sets the [[ttft|TTFT]], the time to the first word.",
+        "**Splitting.** A model that doesn't fit in one GPU is split across several: each layer in pieces ([[tensor-parallel|tensor parallel]]), the layers in stretches ([[pipeline-parallel|pipeline parallel]]) or the experts across GPUs ([[expert-parallel|expert parallel]]). Inside a server they talk over [[nvlink|NVLink]]; between servers, over [[infiniband|InfiniBand]], which is much slower per token."
+      ],
+      "paso2_t": "Which model?",
+      "paso2_d": "Three paths, and all three end the same way: the model's spec sheet, a short list of numbers that every calculation comes from.",
+      "caminos": {
+        "catalogo": {
+          "t": "From the catalog",
+          "d": "The open-weight models people ask about most, each number with its source and date."
+        },
+        "config": {
+          "t": "I'll paste its config.json",
+          "d": "The file from its Hugging Face page. It's read in your browser and isn't sent anywhere."
+        },
+        "mano": {
+          "t": "By hand",
+          "d": "For a model without a public config.json, or to play: «what if it had twice the experts?»."
+        }
+      },
+      "cat_grupos": {
+        "chicos": "Small (under 40B)",
+        "medianos": "Medium (40B to 500B)",
+        "gigantes": "Giants (500B or more)"
+      },
+      "op_moe": "{tot} total, {act} active",
+      "cat_fuente": "Every model comes with its spec sheet, sourced and dated: its config.json, its model card and its license. The «Model spec sheet» table below says where each number came from.",
+      "resumen_moe": "[[moe|MoE]]: {tot} total and {act} active per token. Attention: {at}. Published formats: {f}. Maximum context: {c} tokens.",
+      "resumen_denso": "Dense: {tot}. Attention: {at}. Published formats: {f}. Maximum context: {c} tokens.",
+      "pegar_d": "On the model's Hugging Face page, open the «Files and versions» tab, open `config.json` and copy all of it. The reader counts the parameters from the model's shape and says where each field came from. If it doesn't recognize the family, it doesn't guess: it sends you to «by hand» with what it did read.",
+      "pegar_l": "Your config.json",
+      "pegar_a": "It's read as soon as you paste it. It doesn't leave your browser and isn't put in the link: the link carries the spec sheet that came out of it.",
+      "nombre_l": "Its name (optional)",
+      "nombre_a": "For the calculation report. Text only.",
+      "declarado_l": "Parameters its model card states (optional)",
+      "declarado_u": "billions",
+      "declarado_a": "The config.json doesn't include the total: it's counted from the shape. If the model card differs a lot from the count, the model card's number is used and you're told.",
+      "leer": "Read the config.json",
+      "leer_err": {
+        "vacio": "Paste the config.json first.",
+        "grande": "That's too long for a config.json (the limit is {t} thousand characters).",
+        "json": "That isn't valid JSON. Copy the whole file, from the first brace to the last.",
+        "no_objeto": "That's JSON, but not a config.json: it has to be an object with keys like `num_hidden_layers`."
+      },
+      "campo": {
+        "capas": "Layers",
+        "ancho": "Width (hidden size)",
+        "cabezas": "Attention heads",
+        "kv": "K and V sets (KV heads)",
+        "cabeza": "Size of each head",
+        "vocab": "Vocabulary tokens",
+        "intermedio": "MLP width",
+        "contexto": "Maximum context",
+        "atada": "Token table shared with the output",
+        "P": "Total parameters",
+        "A": "Active parameters",
+        "w": "The window",
+        "r": "The compressed vector (MLA)",
+        "por_token": "Experts per token",
+        "suma_capas": "Layers by type (they don't add up to the model's layers)"
+      },
+      "origen": {
+        "config": "from your config.json",
+        "contado": "counted",
+        "supuesto": "assumption",
+        "mano": "you entered it"
+      },
+      "leer_aviso": {
+        "codigo_propio": "**It ships its own code** (`auto_map`): your inference engine has to support it. Check that vLLM or SGLang serve it before you buy anything.",
+        "no_cuadra_con_la_card": "**The count doesn't match the model card:** the model card's total is used for the memory. It may be a family with parts the reader can't see (vision, extra layers)."
+      },
+      "leer_no": {
+        "familia_desconocida": "I don't recognize the «{fam}» family, so I don't guess. This is what I did read: go to «by hand» with these fields filled in and complete what's missing.",
+        "sin_model_type": "The file doesn't name its family (`model_type`), so I don't guess. This is what I did read.",
+        "faltan_campos": "Fields are missing to count it: {faltan}. Go to «by hand» and fill them in.",
+        "receta_fallo": "I recognize the «{fam}» family, but part of its shape couldn't be read. Go to «by hand» with what I did read."
+      },
+      "leer_a_mano": "Continue by hand with this →",
+      "leer_familia": "({fam} family)",
+      "leer_ok": "Read {fam}: a dense model with {tot}. The result below is already this model's.",
+      "leer_ok_moe": "Read {fam}: an [[moe|MoE]] with {tot} total and {act} active per token. The result below is already this model's.",
+      "falta_modelo": "The model is missing: paste its config.json and read it, or fill in the «by hand» fields.",
+      "ficha_mala": "The spec sheet in the link isn't valid (it's cut off or was changed): the typical model is shown.",
+      "ficha_de_url": "The spec sheet comes from the link: {tot} total, {act} active. The config.json doesn't travel in the link; paste it again to see it field by field.",
+      "mano_d": "Each field with its explanation. The grey numbers are an example (Llama 3.3 70B). To start from a catalog model's numbers, pick it and change whatever you like.",
+      "empieza_l": "Start with the numbers of",
+      "empieza_b": "Copy its numbers",
+      "mano_como": "Like {m}, changed",
+      "mano_faltan": "Missing or inconsistent: {f}.",
+      "bits": "{b} bits",
+      "mano_g": {
+        "tamano": "The size",
+        "forma": "The shape",
+        "moe": "If it's an MoE",
+        "atencion": "Attention, layer by layer"
+      },
+      "mano": {
+        "P": {
+          "l": "Total parameters",
+          "a": "All the model's numbers, in billions: the «B» on the model card (for a 70B, type 70).",
+          "u": "billions"
+        },
+        "A": {
+          "l": "Active parameters per token",
+          "a": "Only for an MoE: the ones that work on each token. For a dense model leave it empty (it's the total).",
+          "u": "billions"
+        },
+        "bits": {
+          "l": "Weight format",
+          "a": "The precision its author published it in. With 4 or 8 bits, the token table stays at 16."
+        },
+        "capas": {
+          "l": "Layers",
+          "a": "`num_hidden_layers`."
+        },
+        "ancho": {
+          "l": "Width",
+          "a": "`hidden_size`: the length of each token's vector."
+        },
+        "cabezas": {
+          "l": "Attention heads",
+          "a": "`num_attention_heads`. When splitting, the number of GPUs has to divide them."
+        },
+        "kv": {
+          "l": "K and V sets",
+          "a": "`num_key_value_heads`. With [[gqa|GQA]] there are fewer than heads. Empty: same as the heads."
+        },
+        "cabeza": {
+          "l": "Size of each head",
+          "a": "`head_dim`. Empty: width ÷ heads."
+        },
+        "vocab": {
+          "l": "Vocabulary tokens",
+          "a": "`vocab_size`: the length of the token table."
+        },
+        "atada": {
+          "l": "The token table is shared with the output",
+          "a": "`tie_word_embeddings`: if so, the table counts once, not twice."
+        },
+        "contexto": {
+          "l": "Maximum context",
+          "a": "`max_position_embeddings`: the most it accepts. Optional.",
+          "u": "tokens"
+        },
+        "expertos": {
+          "l": "Experts",
+          "a": "How many each layer has. Empty or zero: it's dense."
+        },
+        "por_token": {
+          "l": "Experts per token",
+          "a": "How many each token uses."
+        },
+        "compartidos": {
+          "l": "Shared experts",
+          "a": "The ones every token always uses."
+        },
+        "densas": {
+          "l": "Dense layers at the start",
+          "a": "The first layers, without experts (`first_k_dense_replace`)."
+        },
+        "completas": {
+          "l": "Full-attention layers",
+          "a": "They keep the whole context. Empty: every layer that isn't another type."
+        },
+        "ventana": {
+          "l": "Sliding-window layers",
+          "a": "They only see the latest tokens: they keep at most their window."
+        },
+        "w": {
+          "l": "The window",
+          "a": "How many tokens a sliding-window layer sees.",
+          "u": "tokens"
+        },
+        "mla": {
+          "l": "MLA layers",
+          "a": "Compressed attention (DeepSeek's): they keep a small vector per token."
+        },
+        "r": {
+          "l": "The compressed vector (MLA)",
+          "a": "`kv_lora_rank`."
+        },
+        "rope": {
+          "l": "The positional part (MLA)",
+          "a": "`qk_rope_head_dim`."
+        },
+        "lineales": {
+          "l": "Linear layers",
+          "a": "They keep a fixed-size state. Its size isn't asked for: it stays **no data** and the result is a floor."
+        }
+      },
+      "api_t": "If it has an API: its price",
+      "api_d": "To compare against your own server. Leave it empty if there's none: it says «no API».",
+      "api_e": "Per million input tokens",
+      "api_s": "Per million output tokens",
+      "api_u": "US$",
+      "paso3_t": "How will you use it?",
+      "paso3_d": "Each question comes with its typical value and where it comes from. Change only what you know.",
+      "ctx_botones_aria": "Sample contexts",
+      "ctx_b": {
+        "correo": "An email",
+        "contrato": "A contract",
+        "repo": "A repository",
+        "max": "All it accepts"
+      },
+      "ctx_b_d": "Assumptions to give you an idea: an email thread ≈ {c} tokens; a {pg}-page contract at {t} tokens per page ({f}) = {p} tokens; a mid-size repository ≈ {r} tokens.",
+      "ctx_sin_max": "This model doesn't state its maximum context.",
+      "q": {
+        "modelo": {
+          "l": "The model",
+          "s": "The newest giant in the catalog."
+        },
+        "formato": {
+          "l": "Weight format",
+          "a": "What moves the memory most. **Published** formats come with their link; the rest say «you'd have to quantize it yourself»: the quality has no measurement.",
+          "s": "The native one: as its author published it."
+        },
+        "contexto": {
+          "l": "The context you use",
+          "a": "Not the model's maximum: it's the length of **one of your conversations**, prompt plus answer. With long contexts, the [[kv-cache|KV cache]] weighs more than the model.",
+          "u": "tokens",
+          "s": "A mid-size work conversation."
+        },
+        "kv_bits": {
+          "l": "KV cache format",
+          "a": "At 8 bits ([[cuantizar-kv-cache|quantized KV]]; in vLLM, `--kv-cache-dtype fp8`) twice as many conversations fit. Quality goes to the pilot.",
+          "s": "What the engine does if you don't tell it otherwise."
+        },
+        "conocer": {
+          "l": "What do you know about your load?",
+          "a": "If you know how many conversations run at once, say so directly. If not, say how many people use it and it's converted with [[ley-de-little|Little's law]], like the calculator's chat.",
+          "s": "The most direct."
+        },
+        "a_la_vez": {
+          "l": "Conversations at once",
+          "a": "The ones the model serves at the same time, each with its own KV cache.",
+          "u": "conversations",
+          "s": "One: just you, trying it."
+        },
+        "motor": {
+          "l": "Inference engine",
+          "a": "The [[motor-de-inferencia|program]] that serves the model. With MLA, what's stored per token depends on the engine; and not all of them split the same way across servers.",
+          "s": "The most common one."
+        },
+        "lugar": {
+          "l": "Where does it go?",
+          "a": "An eight-GPU server needs a room with cooling and its own wiring; a liquid-cooled rack, a data center. In a [[colocation|colocation]] facility you rent the space, the power and the cooling.",
+          "s": "The most common: an office."
+        }
+      },
+      "op": {
+        "formato": {
+          "nativo": "The native one",
+          "bf16": "BF16 (16 bits)",
+          "fp8": "FP8 (8 bits)",
+          "int4": "4 bits"
+        },
+        "kv_bits": {
+          "16": "16 bits",
+          "8": "8 bits (FP8)"
+        },
+        "conocer": {
+          "a_la_vez": "How many conversations run at once",
+          "personas": "How many people use it"
+        },
+        "motor": {
+          "vllm": "vLLM",
+          "sglang": "SGLang"
+        }
+      },
+      "op_nativo_pub": "The native one: {f}, {g} GB",
+      "op_nativo_tuyo": "The native one ({b} bits)",
+      "op_pub": "{f}: published, {g} GB",
+      "op_est": "{f}: you'd have to quantize it yourself",
+      "formato_pub": "{b} bits · {id}, published",
+      "formato_est": "{b} bits, estimated",
+      "sin_js": "Without JavaScript you see the result for the typical model with the typical answers. To run yours, turn JavaScript on: everything is calculated in your browser.",
+      "imprimir_d": "The calculation report comes with the model's spec sheet, the precisions, the split, the assumptions, the date and the permanent link.",
+      "saber_t": "What's worth knowing, from scratch",
+      "saber": [
+        "**The weights' memory** is the parameters times the bytes of each, plus the token table, which stays at 16 bits. If the author already published the model in 4 bits, its size on disk is used: «converting it to FP8» doesn't improve it and weighs twice as much.",
+        "**One conversation's KV cache** grows with the context, but not in every layer: sliding-window layers keep at most their window, linear ones a fixed state and MLA ones a compressed vector. Only the full ones grow with the whole context.",
+        "**Writing speed** is driven by reading memory: each token reads the active parameters and the KV cache. In an MoE with several conversations, each one lights up different experts and more gets read; that's why the speed comes out as a band (ceiling, expected, floor) and not as one number.",
+        "**Two servers give you memory, not speed.** What crosses the cable between servers on every token costs time; inside a server, NVLink is much faster.",
+        "**N+1 with a giant is a whole other server:** if one GPU goes down, the whole copy goes down.",
+        "**License and engine.** Before calculating: that the license allows your use and that your inference engine (vLLM, SGLang) serves that family."
+      ],
+      "fuera": "Left out on purpose: **quality** (it has no formula: your exam measures it), **training** a model like this from scratch (months on thousands of GPUs) and models that don't publish their weights (they only exist as an API). The NVL72 rack shows up as a result, but its piece-by-piece assembly isn't in the app.",
+      "sin_nombre": "Your model",
+      "tu_modelo_chip": "your model",
+      "modelo_chip": "model",
+      "cab_moe": "[[moe|MoE]]: **{tot}** total (they drive the memory) and **{act}** active per token (they drive the speed): each token uses {k} of {e} experts.",
+      "cab_denso": "[[modelo-denso|Dense]]: **{tot}**; all of them work on every token.",
+      "receta_dos": "**By memory it would fit in {mem} GPUs, but the published recipe serves it on {rec} {gpu}** ({motor}). The recipe is used: it's the one someone already tested.",
+      "amd": "**It also fits in a server with {n} {gpu} (AMD)**, with room for {c} conversations like yours. Its speed isn't calculated here: it goes to the pilot.",
+      "puerta_tarea": "What about a task? Let the calculator pick the model",
+      "puerta_tarea_con": "What about your task? Take this model to the calculator",
+      "motores": {
+        "vllm": "vLLM",
+        "sglang": "SGLang"
+      },
+      "banda_t": "Writing speed, as a band",
+      "banda_d": "An MoE doesn't have a single speed: it depends on how many experts are read on each token and on a fixed cost in each expert layer (picking them and moving the tokens), which isn't measured for this model. That's why there are three calculations, with your conversations at once: {b}.",
+      "th_caso": "Case",
+      "th_tok_s": "Tokens/s per conversation",
+      "techo": "Ceiling",
+      "techo_d": "only the active parameters are read, without the fixed cost (the fastest possible)",
+      "esperado": "Expected",
+      "esperado_d": "what your conversations read, plus the fixed cost (the calculation that's used)",
+      "piso": "Floor",
+      "piso_d": "every expert is read, plus the fixed cost",
+      "medido": "Measured by others",
+      "medido_d": "with their own load, not yours:",
+      "medido_fuente": "the source",
+      "banda_con_med": "The public measurement comes from other conditions: it shows whether the calculation is in the right ballpark, not a promise. Yours comes from the pilot.",
+      "banda_sin_med": "There's no public measurement of this model on this hardware: the band is calculation only. Measure it in the pilot.",
+      "lectura_t": "Reading a long context (the first wait)",
+      "lectura_d": "The first time the model reads {n} tokens it takes ≈ {s}. Of that compute, {a} is attention: the part that grows with the square of the context.",
+      "lectura_meta": "**It misses your TTFT goal:** {s} against {m}. With a context like this, a goal of a few seconds doesn't apply to the first read: raise it for that case, or use prefix caching so only the first one pays.",
+      "lectura_cache": "With [[prefix-caching|prefix caching]] (on), that read is paid once: the following questions about the same context only read what's new.",
+      "lectura_sin_cache": "Without prefix caching, **every** question rereads the whole context: this wait repeats.",
+      "ctx_t": "How much context can it hold?",
+      "ctx_d": "How many conversations fit at once in {eq}, depending on how long each one is. A model accepting a context doesn't mean your server can hold it for several people.",
+      "eq_uno": "a {eq}",
+      "eq_varios": "{s} × {eq}",
+      "th_tokens": "Context (tokens)",
+      "th_kv": "KV cache per conversation",
+      "th_caben": "Conversations that fit",
+      "ctx_max": "the model's maximum",
+      "piso_chip": "floor",
+      "no_cabe": "not one",
+      "ctx_tuyo": "With your context ({n} tokens), each conversation keeps {kv} of KV cache.",
+      "ctx_piso": "**Floor:** the model has layers whose state has no published size; they're left out of the sum and the real KV is somewhat larger.",
+      "prec_t": "Precisions, side by side",
+      "prec_d": "The same model in each format, in {eq}, with your context ({n} tokens): what it weighs, whether it's published, its size on disk and how many conversations fit.",
+      "th_formato": "Format",
+      "th_pesos": "Weights on the GPU",
+      "th_existe": "Does it exist?",
+      "th_disco": "On disk",
+      "th_caben_tuyo": "Conversations that fit",
+      "nativo": "the native one",
+      "publicado": "published",
+      "estimado": "estimated: you'd have to quantize it yourself",
+      "prec_nota": "Going down a format changes the quality, and that isn't calculated: your exam measures it in the pilot. If you quantize it yourself, your disk holds both the original and yours.",
+      "rep_t": "How it's split",
+      "rep_d": "A model that doesn't fit in one GPU gets split. Inside a server, the GPUs talk over [[nvlink|NVLink]]; between servers, over [[infiniband|InfiniBand]], which is much slower on every token.",
+      "rep_uno": "**One copy on {n} GPUs in one server**, split with [[tensor-parallel|tensor parallel]]: everything crosses NVLink.",
+      "rep_varios": "**One copy split across {s} servers** ({n} GPUs in all), {rep}.",
+      "rep_rack": "**An NVL72 rack:** all its GPUs joined by NVLink, as if they were one big box. It needs liquid cooling and a data center.",
+      "reparto_d": {
+        "tp": "with tensor parallel on every GPU (it crosses InfiniBand in every layer)",
+        "tp_pp": "with tensor parallel inside each server and [[pipeline-parallel|pipeline parallel]] between servers (each token crosses the fiber once per server)",
+        "ep": "with [[expert-parallel|expert parallel]]: the experts spread across servers (each token travels to its experts with an [[all-to-all|all-to-all]])"
+      },
+      "reparto": {
+        "tp": "tensor parallel",
+        "tp_pp": "tensor and pipeline parallel",
+        "ep": "expert parallel"
+      },
+      "rep_cable": "Between servers, each crossing pays the cable's latency ({a} µs, an assumption) and its bandwidth ({g} GB/s): ≈ {t} per token, just on the cable.",
+      "rep_nvlink": "The whole split runs over NVLink, inside the server: the cable between servers doesn't come in.",
+      "rep_motor": "Inference engine: {motor}. Copies of the model: {c}.",
+      "recetas_t": "The published recipes",
+      "receta_de": "The {motor} recipe",
+      "receta_min": "{n} × {gpu} in one server",
+      "receta_min_varios": "{n} × {gpu} in {s} servers",
+      "sin_receta": "Neither vLLM nor SGLang publishes a recipe for this model: the split comes from the calculation, and whether the engine serves it that way goes to the pilot.",
+      "sin_receta_tuyo": "It's your model: there's no published recipe. Check that your engine supports its family before buying.",
+      "sims_t": "To see it in the simulators: what each one teaches and what it doesn't",
+      "sims": {
+        "dgx-por-dentro": "The eight-GPU box piece by piece: what a DGX contains and how it's assembled. It does **not** teach the memory your model fills.",
+        "la-escala": "A model split across eight GPUs: the power, the cooling and what goes down when one fails. It does **not** teach experts or long context.",
+        "fila-de-racks": "A row of servers with their network: the fiber, the switches and the build. It does **not** teach a model split between two servers: there each GPU serves its own copy."
+      },
+      "sims_honesto": "None of the three teaches the memory that fills with the context or a model split across servers: this page's sections cover that.",
+      "millon_api": "**Each million tokens on your server comes to ≈ {v}** with your load (the purchase spread over its useful life, the power and the operation). Its API charges {e} per million input and {s} per million output.",
+      "millon_sin_api": "**Each million tokens on your server comes to ≈ {v}** with your load. There's no API with a public price to compare.",
+      "api_precio": "Its API charges {e} per million input tokens and {s} per million output tokens.",
+      "sin_api": "This model has no official API with a public price: the comparison is against renting GPUs.",
+      "sin_api_tuyo": "You didn't enter an API price: the comparison is against renting GPUs.",
+      "sin_precio": "The hardware has no sourced public price: the purchase stays **no data** and gets quoted.",
+      "api_precio_corto": "{e} input · {s} output (per million)",
+      "sin_api_corto": "no API",
+      "piloto_rentado": "For the pilot, rent {n} × {gpu} for about {h} hours: ≈ {v} at list price. With that you measure the above before buying.",
+      "ficha_t": "Model spec sheet",
+      "ficha_d": "Every number in the calculations comes from here, with its origin.",
+      "th_dato": "Item",
+      "f_P": "Total parameters",
+      "f_A": "Active parameters per token",
+      "f_E": "The token table",
+      "f_forma": "Layers, width and heads",
+      "f_forma_v": "{capas} layers · width {h} · {q} heads",
+      "f_kv": "K and V sets",
+      "f_kv_v": "{g} sets of size {d}",
+      "f_atencion": "Attention, layer by layer",
+      "f_moe": "Experts",
+      "f_moe_v": "{e} experts · {k} per token · shared: {s} · dense layers at the start: {d}",
+      "f_formato": "Native format",
+      "f_formato_bits": "{b} bits",
+      "f_ctx": "Maximum context",
+      "f_licencia": "License",
+      "f_api": "API price",
+      "f_cruce": "The model card states",
+      "f_cruce_v": "{c}: {d} off from the count",
+      "o_config_pub": "its config.json",
+      "o_config": "from your config.json",
+      "o_contado": "counted from the shape",
+      "o_mano": "you entered it",
+      "o_declarado": "the model card",
+      "o_card": "the model card states {v}",
+      "o_hf": "the checkpoint on Hugging Face",
+      "o_card_ctx": "the model card",
+      "o_api": "the pricing page",
+      "con_condiciones": "with conditions: read it",
+      "licencia_tuya": "yours: check it before using it in a company",
+      "licencias": {
+        "llama8": "Llama 3.1 Community License (version of July 23, 2024)",
+        "qwen9": "Apache License 2.0",
+        "qwen27": "Apache License 2.0",
+        "qwen32": "Apache License 2.0",
+        "moe": "Apache License 2.0",
+        "llama70": "Llama 3.3 Community License (version of December 6, 2024)",
+        "llama405": "Llama 3.1 Community License (version of July 23, 2024)",
+        "gptoss20": "Apache License 2.0",
+        "gptoss120": "Apache License 2.0",
+        "minimax_m2": "Modified MIT (modified-mit)",
+        "qwen235": "Apache License 2.0",
+        "deepseek_v3": "DeepSeek License Agreement v1.0 (the code, under MIT)",
+        "glm5": "MIT (the label on its Hugging Face page)",
+        "kimi_k2": "Modified MIT License",
+        "mistral_large4": "Mistral Ecosystem Open-Weight License (modified MIT)",
+        "ergo": "Amazon Ergo Open-Weights License",
+        "deepseek_v4_pro": "MIT License",
+        "qwen38_24t": "Qwen3.8-Max License",
+        "kimi_k3": "Kimi K3 License"
+      },
+      "equipos": {
+        "dgx_b200": "DGX B200",
+        "dgx_b300": "DGX B300",
+        "varios_b200": "DGX B200 joined by InfiniBand",
+        "varios_b300": "DGX B300 joined by InfiniBand",
+        "gb200_nvl72": "GB200 NVL72 rack",
+        "gb300_nvl72": "GB300 NVL72 rack",
+        "amd_mi355x": "server with eight AMD MI355X"
+      },
+      "config_uno": "{eq} ({n} GPUs)",
+      "config_copias": "{c} × {eq}, one copy on each",
+      "config_varios": "{c} copies, each split across {s} × {eq} ({rep})",
+      "config_varios_una": "one copy split across {s} × {eq} ({rep})",
+      "config_rack": "{eq} ({n} GPUs over NVLink)",
+      "tipos": {
+        "completa": {
+          "n": "{n} full",
+          "t": "full layers",
+          "d": "They keep K and V for every token read: they grow with the whole context."
+        },
+        "ventana": {
+          "n": "{n} with a {w}-token window",
+          "t": "sliding-window layers",
+          "d": "They keep at most the latest tokens of their window."
+        },
+        "mla": {
+          "n": "{n} with MLA (vector of {r})",
+          "t": "MLA layers",
+          "d": "They keep one compressed vector per token: what vLLM and SGLang keep. With another engine it may be more."
+        },
+        "dispersa": {
+          "n": "{n} sparse (vector of {r})",
+          "t": "sparse layers",
+          "d": "Compressed like MLA, and they also choose which tokens to look at: what they keep is as in MLA."
+        },
+        "comprimida": {
+          "n": "{n} compressed (÷{z})",
+          "t": "compressed layers",
+          "d": "They merge several tokens into one before storing them: they keep a fraction of the context."
+        },
+        "gated_deltanet": {
+          "n": "{n} linear (Gated DeltaNet)",
+          "t": "linear layers",
+          "d": "They keep a fixed-size state, whatever the context."
+        },
+        "kda": {
+          "n": "{n} linear (KDA, state with no data)",
+          "t": "KDA layers",
+          "d": "Linear: they keep a fixed state whose size isn't published; they're left out of the sum and the result is a floor."
+        },
+        "lineal": {
+          "n": "{n} linear (state with no data)",
+          "t": "linear layers",
+          "d": "They keep a fixed state; its size wasn't asked for, so they're left out of the sum and the result is a floor."
+        }
+      },
+      "kv_grupo_t": "The KV cache of the {tipo}",
+      "sup_t": "The assumptions that move the result most",
+      "sup_d": "In order: if one doesn't hold for your model and your engine, the result moves. All of them get measured in the pilot.",
+      "s_eficiencias": "**The efficiencies:** the GPU reads its memory at {em} of its peak (η_m) and computes at {ec} of its own (η_c).",
+      "s_parejo": "**The experts are spread evenly** across tokens. If your traffic always lights up the same ones, less is read and it runs faster.",
+      "s_tau": "**The fixed time per expert layer** (τ = {t} ms) is solved from a public measurement of another model: it's an order of magnitude.",
+      "s_alfa": "**The cable latency between servers** (α = {a} µs) is an assumption: measure it on your network.",
+      "s_mla": "**With MLA, what's stored per token depends on the engine:** it assumes what vLLM and SGLang keep (the compressed vector). With another engine, the normal calculation, which needs more memory.",
+      "s_lineal": "**Linear layers** keep a fixed state; if its size isn't published, it's left out and the KV cache is a floor.",
+      "s_formato": "**The chosen format isn't published:** what it weighs is a calculation (bits × parameters, plus the token table at 16 bits), and the quality has no measurement."
     }
   }
 }

@@ -28,7 +28,9 @@ import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
 import { revisarIngles } from './idiomas.mjs';
-import { dimensionar } from '../motor/dimensionar.mjs';
+import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
+import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
+import { aMano } from '../motor/tu-ficha.mjs';
 import { vista as vistaCalc, fuenteHtml as fuenteCalc, num as numCalc } from '../site/calculadora-vista.js';
 import { vistaGuia } from '../site/guia-vista.js';
 import { guia as guiaDe } from '../motor/guia.mjs';
@@ -158,7 +160,7 @@ ${contenido}
 ${datosPagina}
 <script src="${VER}/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
 <script src="${VER}/tema.js" defer></script>
-${app === 'calculadora' ? `<script type="module" src="${VER}/calculadora.js"></script>` : app === 'guia' ? `<script type="module" src="${VER}/guia.js"></script>` : app === 'equipo' ? `<script type="module" src="${VER}/equipo.js"></script>` : app ? `<script src="${VER}/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="${VER}/app.js"></script>` : ''}
+${app === 'calculadora' ? `<script type="module" src="${VER}/calculadora.js"></script>` : app === 'modelo' ? `<script type="module" src="${VER}/modelo.js"></script>` : app === 'guia' ? `<script type="module" src="${VER}/guia.js"></script>` : app === 'equipo' ? `<script type="module" src="${VER}/equipo.js"></script>` : app ? `<script src="${VER}/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="${VER}/app.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -2054,6 +2056,7 @@ function portada(vSim) {
   <span class="portada__t" aria-hidden="true">${marca({ maxAltura: '84px', clave: 'p' })}</span>
 </section>
 <a class="portada__calc" href="/calculadora/"><span class="portada__calc-il" aria-hidden="true">${ilustracion('calculadora')}</span><span class="portada__calc-txt"><span class="eyebrow">${esc(T.calculadora.portada_cta)}</span><b class="portada__calc-t">${esc(T.calculadora.titulo)}</b><span>${inline(T.calculadora.linea)}</span></span><span class="chip chip--gratis">${esc(P.gratis)}</span></a>
+<p class="portada__calc2"><a class="btn" href="/calculadora/tu-modelo/">${inline(T.calculadora.tu_modelo.portada_cta)} →</a></p>
 <section aria-labelledby="gal-t"><h2 id="gal-t" class="vh">${esc(P.galeria_titulo)}</h2><ol class="galeria">${tarjetas}</ol></section>
 <p class="portada__como">${inline(P.como)}</p>
 <details class="pie__no"><summary>${esc(P.honesto_titulo)}</summary><p>${inline(P.honesto)}</p></details>
@@ -2128,7 +2131,8 @@ function paginaCalculadora() {
     const sobre = tarea ? {} : Object.fromEntries(Object.entries(TT.sobre || {}).filter(([, o]) => o[q.id]).map(([ta, o]) => [ta, o[q.id]]));
     if (Object.keys(sobre).length) control = control.replace(' data-tipico=', ` data-sobre="${esc(JSON.stringify(Object.fromEntries(Object.entries(sobre).map(([ta, qq]) => [ta, q.tipo === 'si_no' ? (qq.tipico ? 1 : 0) : qq.tipico]))))}" data-base="${esc(q.tipo === 'si_no' ? (q.tipico ? 1 : 0) : q.tipico ?? '')}" data-tipico=`);
     const lineas = `<small class="cq__t"${Object.keys(sobre).length ? ' data-tip="*"' : ''}>${linea(q)}</small>${Object.entries(sobre).map(([ta, qq]) => `<small class="cq__t" data-tip="${ta}" hidden>${linea(qq)}</small>`).join('')}`;
-    return `<div class="cq${q.tipo === 'si_no' ? ' cq--si' : ''}" data-q="${q.id}"${q.si ? ` data-si="${esc(q.si)}"` : ''}${q.no_en ? ` data-no="${esc(q.no_en.join(' '))}"` : ''}>${q.tipo === 'si_no' ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${lineas}</div>`;
+    const otro = q.id === 'modelo' ? `<small class="cq__a"><a href="/calculadora/tu-modelo/" data-puerta-modelo>${tx.tu_modelo.puerta_pregunta} →</a></small>` : '';
+    return `<div class="cq${q.tipo === 'si_no' ? ' cq--si' : ''}" data-q="${q.id}"${q.si ? ` data-si="${esc(q.si)}"` : ''}${q.no_en ? ` data-no="${esc(q.no_en.join(' '))}"` : ''}>${q.tipo === 'si_no' ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${otro}${lineas}</div>`;
   };
   const U2 = (s, vars) => s.replace(/\{([a-z]+)\}/g, (m, k) => (k in vars ? vars[k] : m));
   const bloque = (qs, tarea) => {
@@ -2149,6 +2153,7 @@ function paginaCalculadora() {
   <span class="calc__il" aria-hidden="true">${ilustracion('calculadora')}</span>
 </section>
 <details class="seccion tarjeta calc__no"><summary>${tx.no_es_t}</summary><p>${tx.no_es}</p></details>
+${puertas(tx.tu_modelo, 'tarea')}
 <form class="calc-form" id="calc-form" novalidate>
 <fieldset class="seccion elige elige--salir"><legend><span class="paso-num">1</span> ${tx.paso1_t}</legend><p>${tx.paso1_d}</p><div class="elige__g">${salir.opciones.map((id) => radio('salir', id, tx.salir[id].t, tx.salir[id].d, id === salir.tipico)).join('')}</div></fieldset>
 <fieldset class="seccion elige"><legend><span class="paso-num">2</span> ${tx.paso2_t}</legend><p>${tx.paso2_d}</p><div class="elige__g elige__g--tareas">${tareasHtml}</div></fieldset>
@@ -2169,6 +2174,133 @@ ${pie(inline)}
 ${globos(usados)}`;
   const datosPagina = `<script type="application/json" id="calc-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
   return pagina({ path: '/calculadora/', title: `${C.titulo} · ${T.sitio.nombre}`, desc: C.resumen, contenido, datosPagina, app: 'calculadora' });
+}
+
+// las dos puertas de la calculadora (docs/plan-corre-tu-modelo.md, sección 3): «Tengo una tarea» y «Ya tengo un modelo»,
+// del mismo tamaño; la de la página en la que estás va marcada. Sin JS son dos enlaces; con JS llevan tus respuestas.
+function puertas(tm, aqui) {
+  const una = (id, href, t, d) => `<a class="puerta${id === aqui ? ' is-aqui' : ''}" href="${href}"${id === aqui ? ' aria-current="page"' : ''}${id === 'modelo' ? ' data-puerta-modelo' : ' data-puerta-tarea'}><b class="puerta__t">${t}</b><span class="puerta__d">${d}</span></a>`;
+  return `<nav class="puertas" aria-label="${esc(tm.puertas_aria.replace(/<[^>]+>/g, ''))}">${una('tarea', aqui === 'tarea' ? '#calc-form' : '/calculadora/', tm.puerta_tarea_t, tm.puerta_tarea_d)}${una('modelo', aqui === 'modelo' ? '#calc-form' : '/calculadora/tu-modelo/', tm.puerta_modelo_t, tm.puerta_modelo_d)}</nav>`;
+}
+
+// ================================================================ «Corre tu modelo» (docs/plan-corre-tu-modelo.md, fase 3)
+// /calculadora/tu-modelo/: el modelo (del catálogo, pegando su config.json o a mano), cómo lo vas a usar y el resultado
+// con la vista de la calculadora (site/modelo-vista.js). El build pinta el resultado de las respuestas típicas (sin
+// JavaScript ya se ve completo); site/modelo.js lee el formulario, corre el motor en el Worker y vuelve a pintar.
+const AVANZADAS_TM = ['kv_bits', 'motor', 'programa_gb', 'presupuesto_usd', 'tu_compu'];
+const SI_TM = { a_la_vez: 'conocer=a_la_vez', personas: 'conocer=personas', preguntas_dia: 'conocer=personas', horas: 'conocer=personas', pico: 'conocer=personas', tokens_razon: 'razona' };
+// el campo de «a mano»: [id, tipo] (los textos en tu_modelo.mano)
+const MANO_TM = [['P', 'n'], ['A', 'n'], ['capas', 'n'], ['ancho', 'n'], ['cabezas', 'n'], ['kv', 'n'], ['cabeza', 'n'], ['vocab', 'n'], ['contexto', 'n'], ['bits', 'bits'], ['atada', 'si'], ['expertos', 'n'], ['por_token', 'n'], ['compartidos', 'n'], ['densas', 'n'], ['completas', 'n'], ['ventana', 'n'], ['w', 'n'], ['mla', 'n'], ['r', 'n'], ['rope', 'n'], ['lineales', 'n']];
+function paginaModelo() {
+  const usados = new Set();
+  const C = T.calculadora;
+  const { inline } = crearTexto({}, usados, 'calculadora', false);
+  const aHtml = (o, k) => (typeof o === 'string' ? (k === 'nota' ? o : inline(o)) : Array.isArray(o) ? o.map((x) => aHtml(x)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([kk, v]) => [kk, aHtml(v, kk)])) : o);
+  const tx = aHtml(C);
+  delete tx.nota;
+  tx.sims = Object.fromEntries(Object.entries(T.simuladores).map(([id, s]) => [id, esc(s.titulo)]));
+  const tm = tx.tu_modelo, TM = TT.tu_modelo;
+  const U2 = (s, vars) => s.replace(/\{([a-z]+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  const qs = preguntasModelo(TT);
+  // los botones del contexto (supuestos de modelos.json → contextos; el contrato, con los tokens por página de la tarea RAG)
+  const CJ = json('content', 'calculadora', 'modelos.json').contextos, tp = TT.tareas.rag.find((q) => q.id === 'tokens_pagina');
+  if (!CJ || !tp) fail('modelos.json → contextos o la pregunta tokens_pagina de RAG no existen');
+  TM.contextos = { correo: CJ.correo.valor, contrato: CJ.contrato.paginas * tp.tipico, repo: CJ.repo.valor, paginas: CJ.contrato.paginas, tp: tp.tipico, tp_fuente: tp.fuente };
+  for (const q of qs) if (!(tm.q[q.id] && tm.q[q.id].l) && !(tx.q[q.id] && tx.q[q.id].l)) fail(`textos calculadora.tu_modelo.q.${q.id}: falta la etiqueta (${LANG})`);
+  for (const m of TM.modelos) if (!tm.licencias[m.id]) fail(`textos calculadora.tu_modelo.licencias.${m.id}: falta (${LANG})`);
+  for (const e of TM.gigantes.equipos) if (!tm.equipos[e.id]) fail(`textos calculadora.tu_modelo.equipos.${e.id}: falta (${LANG})`);
+  const lbl = (id) => (tm.q[id] && tm.q[id].l) || tx.q[id].l;
+  const tq = (id) => ({ ...(tx.q[id] || {}), ...(tm.q[id] || {}) });
+  const valorTxt = (q, v, t) => {
+    if (v === null || v === undefined) return '';
+    if (q.tipo === 'si_no' || q.tipo === 'booleano') return v ? tx.op.si : tx.op.no;
+    if (q.id === 'tu_compu') return v === 'ninguna' ? tx.op.ninguna : tx.equipos[v];
+    if (q.id === 'formato' || q.id === 'kv_bits' || q.id === 'conocer' || q.id === 'motor') return (tm.op[q.id] || {})[v] || esc(v);
+    if (q.tipo === 'opcion') return (tx.op[q.id] || {})[v] || esc(v);
+    return `${numCalc(v)}${t.u ? ` ${t.u}` : ''}`;
+  };
+  const pregunta = (q) => {
+    const t = tq(q.id), idc = `q-m-${q.id}`, check = q.tipo === 'si_no' || q.tipo === 'booleano';
+    let control;
+    if (check) control = `<input type="checkbox" id="${idc}" name="${q.id}" data-tipico="${q.tipico ? 1 : 0}"${q.tipico ? ' checked' : ''}>`;
+    else if (q.tipo === 'opcion') {
+      const ops = q.id === 'tu_compu' ? ['ninguna', ...Object.keys(TT.compu.equipos)] : q.opciones;
+      control = `<select id="${idc}" name="${q.id}" data-tipico="${esc(q.tipico)}">${ops.map((o) => `<option value="${esc(o)}"${String(o) === String(q.tipico) ? ' selected' : ''}>${valorTxt(q, o, t)}</option>`).join('')}</select>`;
+    } else control = `<span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="${idc}" name="${q.id}" data-tipico="${q.tipico ?? ''}" value="${q.tipico ?? ''}">${t.u ? `<span class="cq__u">${t.u}</span>` : ''}</span>`;
+    const fuente = q.fuente && q.fuente.tipo === 'supuesto' ? `<span class="fuente fuente--simulacion">${tx.supuesto}</span> ${t.s || ''}` : fuenteCalc(TT, tx, q.fuente);
+    const linea = `<small class="cq__t">${q.tipico !== null && q.tipico !== undefined ? `${U2(tx.tipico, { v: valorTxt(q, q.tipico, t) })} · ` : ''}${fuente}</small>`;
+    const ctx = q.id === 'contexto' ? `<div class="tm-ctx" role="group" aria-label="${esc(tm.ctx_botones_aria.replace(/<[^>]+>/g, ''))}">${[['correo', TM.contextos.correo], ['contrato', TM.contextos.contrato], ['repo', TM.contextos.repo], ['max', 'max']].map(([id, v]) => `<button type="button" class="btn btn--chico" data-ctx="${v}">${tm.ctx_b[id]}</button>`).join('')}</div><small class="cq__a">${U2(tm.ctx_b_d, { c: numCalc(TM.contextos.correo), pg: numCalc(TM.contextos.paginas), t: numCalc(TM.contextos.tp), p: numCalc(TM.contextos.contrato), r: numCalc(TM.contextos.repo), f: fuenteCalc(TT, tx, TM.contextos.tp_fuente) })}</small>` : '';
+    const si = SI_TM[q.id] || q.si;
+    return `<div class="cq${check ? ' cq--si' : ''}" data-q="${q.id}"${si ? ` data-si="${esc(si)}"` : ''}>${check ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${ctx}${linea}</div>`;
+  };
+  const paso3 = qs.filter((q) => !['modelo', 'salir'].includes(q.id));
+  const vis = paso3.filter((q) => !AVANZADAS_TM.includes(q.id)), mas = paso3.filter((q) => AVANZADAS_TM.includes(q.id));
+  const salir = qs.find((q) => q.id === 'salir'), modeloQ = qs.find((q) => q.id === 'modelo');
+  const radio = (name, v, t, d, on) => `<label class="elige__o"><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span class="elige__t">${t}</span><span class="elige__d">${d}</span></label>`;
+  // el catálogo, por tamaño (los parámetros totales), con los totales y los activos de cada uno
+  const grupos = [['chicos', (m) => m.ficha.P < 4e10], ['medianos', (m) => m.ficha.P >= 4e10 && m.ficha.P < 5e11], ['gigantes', (m) => m.ficha.P >= 5e11]];
+  const opcion = (m) => `<option value="${m.id}"${m.id === modeloQ.tipico ? ' selected' : ''}>${esc(m.nombre)} · ${m.ficha.moe ? U2(tm.op_moe, { tot: paramsTm(m.ficha.P), act: paramsTm(m.ficha.A) }) : paramsTm(m.ficha.P)}</option>`;
+  const catalogoSel = `<select id="q-m-modelo" name="modelo" data-tipico="${esc(modeloQ.tipico)}">${grupos.map(([g, f]) => `<optgroup label="${esc(tm.cat_grupos[g].replace(/<[^>]+>/g, ''))}">${TM.modelos.filter(f).map(opcion).join('')}</optgroup>`).join('')}</select>`;
+  const empiezaSel = `<select id="tm-empieza" name="empieza">${TM.modelos.map((m) => `<option value="${m.id}"${m.id === 'llama70' ? ' selected' : ''}>${esc(m.nombre)}</option>`).join('')}</select>`;
+  const m0 = TM.modelos.find((m) => m.id === modeloQ.tipico);
+  const fm0 = m0.formatos.map((w) => `${formatoTm(tm, w)} ${numCalc(w.gb, 0)} GB`).join(' · ');
+  const resumen0 = U2(m0.ficha.moe ? tm.resumen_moe : tm.resumen_denso, { tot: paramsTm(m0.ficha.P), act: paramsTm(m0.ficha.A), at: atencionTm(tm, m0.ficha.grupos_kv), f: fm0 || '—', c: m0.contexto ? numCalc(m0.contexto.tokens, 0) : '—' });
+  // «a mano»: cada campo con su explicación y, de ejemplo, el valor de Llama 3.3 70B
+  const ej = aMano(TM.modelos.find((m) => m.id === 'llama70').ficha);
+  const manoCampo = ([id, tipo]) => {
+    const t = tm.mano[id], idc = `tm-mano-${id}`;
+    if (!t) fail(`textos calculadora.tu_modelo.mano.${id}: falta (${LANG})`);
+    const c = tipo === 'si' ? `<input type="checkbox" id="${idc}" data-mano="${id}">` : tipo === 'bits' ? `<select id="${idc}" data-mano="${id}">${[16, 8, 4].map((b) => `<option value="${b}">${U2(tm.bits, { b })}</option>`).join('')}</select>` : `<span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="${idc}" data-mano="${id}"${ej[id] !== null && ej[id] !== undefined && typeof ej[id] === 'number' ? ` placeholder="${ej[id]}"` : ''}>${t.u ? `<span class="cq__u">${t.u}</span>` : ''}</span>`;
+    return `<div class="cq${tipo === 'si' ? ' cq--si' : ''}">${tipo === 'si' ? `<label class="cq__l cq__l--si" for="${idc}">${c} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${c}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}</div>`;
+  };
+  const manoGrupo = (ids, titulo) => `<h4 class="tm-mano__g">${titulo}</h4><div class="cq-grid">${MANO_TM.filter(([id]) => ids.includes(id)).map(manoCampo).join('')}</div>`;
+  const nombreCampo = (via) => `<div class="cq"><label class="cq__l" for="tm-nombre-${via}">${tm.nombre_l}</label><span class="cq__num"><input type="text" id="tm-nombre-${via}" name="nombre_${via}" maxlength="60" autocomplete="off" spellcheck="false"></span><small class="cq__a">${tm.nombre_a}</small></div>`;
+  // el resultado de los valores típicos (Amazon Ergo): el mismo motor y la misma vista que en el navegador
+  const x = dimensionar(TT, { tarea: 'modelo' });
+  const preguntas = qs.map((q) => ({ ...q, l: lbl(q.id) }));
+  const { html: resHtml } = vistaModelo(x, TT, tx, { pre: PRE, build: '__BUILD__', enlace: `${URL_SITIO}${PRE}/calculadora/tu-modelo/`, hoy: TT.revisado, preguntas, puerta: '/calculadora/' });
+  const datos = { tx, pre: PRE, lang: LANG, build: '__BUILD__', preguntas: qs.map((q) => q.id) };
+  const contenido = `<section class="portada__cab calc__cab">
+  <div><p class="eyebrow"><a href="/calculadora/">← ${esc(C.titulo)}</a> · ${esc(C.tu_modelo.eyebrow)}</p><h1>${esc(C.tu_modelo.titulo)}</h1><p class="bajada">${inline(C.tu_modelo.bajada)}</p></div>
+  <span class="calc__il" aria-hidden="true">${ilustracion('calculadora')}</span>
+</section>
+${puertas(tm, 'modelo')}
+<details class="seccion tarjeta calc__no"><summary>${tm.no_es_t}</summary><p>${tm.no_es}</p></details>
+<section class="seccion tm-palabras" aria-labelledby="tm-pal-t"><h2 id="tm-pal-t">${tm.palabras_t}</h2><ul>${tm.palabras.map((p) => `<li>${p}</li>`).join('')}</ul></section>
+<form class="calc-form" id="calc-form" novalidate>
+<fieldset class="seccion elige elige--salir"><legend><span class="paso-num">1</span> ${tx.paso1_t}</legend><p>${tx.paso1_d}</p><div class="elige__g">${salir.opciones.map((id) => radio('salir', id, tx.salir[id].t, tx.salir[id].d, id === salir.tipico)).join('')}</div></fieldset>
+<fieldset class="seccion elige"><legend><span class="paso-num">2</span> ${tm.paso2_t}</legend><p>${tm.paso2_d}</p>
+<div class="elige__g">${['catalogo', 'config', 'mano'].map((id) => radio('camino', id, tm.caminos[id].t, tm.caminos[id].d, id === 'catalogo')).join('')}</div>
+<div class="tm-panel" data-camino-panel="catalogo"><div class="cq"><label class="cq__l" for="q-m-modelo">${lbl('modelo')}</label>${catalogoSel}<small class="cq__a" data-tm-resumen>${resumen0}</small><small class="cq__t">${tm.cat_fuente}</small></div></div>
+<div class="tm-panel" data-camino-panel="config" hidden><p>${tm.pegar_d}</p>
+<div class="cq"><label class="cq__l" for="tm-config">${tm.pegar_l}</label><textarea id="tm-config" name="config" rows="8" spellcheck="false" autocomplete="off" maxlength="200000" placeholder="{ &quot;model_type&quot;: … }"></textarea><small class="cq__a">${tm.pegar_a}</small></div>
+<div class="cq-grid">${nombreCampo('config')}<div class="cq"><label class="cq__l" for="tm-declarado">${tm.declarado_l}</label><span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="tm-declarado" name="declarado"><span class="cq__u">${tm.declarado_u}</span></span><small class="cq__a">${tm.declarado_a}</small></div></div>
+<p class="calc-acciones"><button type="button" class="btn btn--primario" data-tm="leer">${tm.leer}</button></p>
+<div class="tm-leido" data-tm-leido aria-live="polite"></div></div>
+<div class="tm-panel" data-camino-panel="mano" hidden><p>${tm.mano_d}</p>
+<div class="tm-empieza"><label class="cq__l" for="tm-empieza">${tm.empieza_l}</label>${empiezaSel}<button type="button" class="btn" data-tm="empieza">${tm.empieza_b}</button></div>
+<div class="cq-grid">${nombreCampo('mano')}</div>
+${manoGrupo(['P', 'A', 'bits'], tm.mano_g.tamano)}${manoGrupo(['capas', 'ancho', 'cabezas', 'kv', 'cabeza', 'vocab', 'atada', 'contexto'], tm.mano_g.forma)}${manoGrupo(['expertos', 'por_token', 'compartidos', 'densas'], tm.mano_g.moe)}${manoGrupo(['completas', 'ventana', 'w', 'mla', 'r', 'rope', 'lineales'], tm.mano_g.atencion)}
+<p class="tm-faltan" data-tm-faltan hidden></p></div>
+<div class="tm-api" data-tm-api hidden><h3>${tm.api_t}</h3><p>${tm.api_d}</p><div class="cq-grid"><div class="cq"><label class="cq__l" for="tm-api-e">${tm.api_e}</label><span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="tm-api-e" name="api_e"><span class="cq__u">${tm.api_u}</span></span></div><div class="cq"><label class="cq__l" for="tm-api-s">${tm.api_s}</label><span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="tm-api-s" name="api_s"><span class="cq__u">${tm.api_u}</span></span></div></div></div>
+</fieldset>
+<fieldset class="seccion" data-paso3><legend><span class="paso-num">3</span> ${tm.paso3_t}</legend><p>${tm.paso3_d}</p>
+<div class="cq-grid">${vis.map(pregunta).join('')}</div>
+<details class="cq-mas"><summary>${tx.mas_t}</summary><div class="cq-grid">${mas.map(pregunta).join('')}</div></details>
+<p class="calc-acciones"><button type="button" class="btn" data-calc="restaurar">${tx.restaurar}</button></p>
+</fieldset>
+</form>
+<p class="calc-estado" data-calc-estado role="status" aria-live="polite"><noscript>${tm.sin_js}</noscript></p>
+<div class="calc-barra"><button type="button" class="btn btn--primario" data-calc="imprimir">${tx.imprimir}</button><button type="button" class="btn" data-calc="copiar">${tx.copiar}</button><p class="nota">${tm.imprimir_d}</p></div>
+<div id="calc-res" class="calc-res">
+${resHtml}
+</div>
+<details class="seccion tarjeta calc__saber" id="desde-cero"><summary>${tm.saber_t}</summary><ul>${tm.saber.map((p) => `<li>${p}</li>`).join('')}</ul></details>
+<details class="seccion tarjeta calc__fuera"><summary>${tx.fuera_t}</summary><p>${tm.fuera}</p></details>
+${pie(inline)}
+${globos(usados)}`;
+  const datosPagina = `<script type="application/json" id="calc-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
+  return pagina({ path: '/calculadora/tu-modelo/', title: `${C.tu_modelo.titulo} · ${T.sitio.nombre}`, desc: C.tu_modelo.resumen, contenido, datosPagina, app: 'modelo' });
 }
 
 // ================================================================ la guía de la calculadora (fase 7)
@@ -2248,7 +2380,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
 // las rutas de la app (sin idioma): en inglés, cada enlace a una de ellas lleva /en/ delante
-const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
+const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', '/calculadora/tu-modelo/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
 // (menos el selector de idioma, que va a la otra versión: se protege con § mientras se reescribe)
 const conPrefijo = (html) => html.replace(/<a class="idioma" href="/g, '<a class="idioma" href="§')
   .replace(/(href="|href=\\"|\]\()\/(#[^"\\)]*)?(?=["\\)])/g, (m, a, h) => `${a}${PRE}/${h || ''}`)
@@ -2266,6 +2398,7 @@ for (const L of IDIOMAS) {
   de['/casos/'] = indiceCasos({});
   de['/calculadora/'] = paginaCalculadora();
   de['/calculadora/guia/'] = paginaGuia();
+  de['/calculadora/tu-modelo/'] = paginaModelo();
   // cada enlace del índice de la guía lleva a un ancla que existe en su página (#ar-t, #lista-completa)
   for (const lista of Object.values(TT.guia.armado)) for (const a of lista) if (de[`/simuladores/${a.sim}/`] && !de[`/simuladores/${a.sim}/`].includes(`id="${a.ancla}"`)) errores.push(`guia.armado.${a.id}: /simuladores/${a.sim}/ no tiene id="${a.ancla}" (${L})`);
   // (en inglés, el porcentaje va pegado: «40%», como se escribe allá; en español, «40 %»)
@@ -2283,7 +2416,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'precarga.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
@@ -2312,14 +2445,14 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/calculadora/tablas.json'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/modelo.js', '/modelo-vista.js', '/calculadora/tablas.json'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'precarga.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
-for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js']) hash.update(leer('site', f));
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 // la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad,
 // y cada página carga su CSS y su JS desde /v/<BUILD>/… (vercel.json lo reescribe a la raíz): un service worker de un

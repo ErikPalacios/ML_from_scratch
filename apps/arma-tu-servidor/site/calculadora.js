@@ -76,6 +76,20 @@ function aUrl(r) {
   return `${location.pathname}${q ? `?${q}` : ''}`;
 }
 
+// la otra puerta: «Ya tengo un modelo» lleva lo que se comparte (y el modelo, si está en el catálogo de «Corre tu modelo»;
+// con un chat o un buscador, la carga como personas)
+const COMPARTIDAS = ['salir', 'caida', 'lugar', 'tu_compu', 'presupuesto_usd', 'razona', 'tokens_razon', 'ttft_meta', 'vel_meta', 'programa_gb', 'entrada', 'salida'];
+function puertaModelo(r) {
+  const p = new URLSearchParams();
+  const sel = form.querySelector('select[name="modelo"]'), cq = sel && sel.closest('.cq');
+  const id = sel && !(cq && cq.hidden) ? sel.value : null;
+  if (id && T && T.tu_modelo.modelos.some((m) => m.id === id)) p.set('modelo', id);
+  for (const k of COMPARTIDAS) if (r[k] !== undefined && !(k === 'salir' && r[k] === 'no')) p.set(k, typeof r[k] === 'boolean' ? (r[k] ? '1' : '0') : String(r[k]));
+  if (['chat', 'rag'].includes(r.tarea || 'chat')) { p.set('conocer', 'personas'); for (const k of ['personas', 'preguntas_dia', 'horas', 'pico']) if (r[k] !== undefined) p.set(k, String(r[k])); }
+  const q = p.toString();
+  for (const a of document.querySelectorAll('a[data-puerta-modelo]')) a.href = `${D.pre}/calculadora/tu-modelo/${q ? `?${q}` : ''}`;
+}
+
 // de la URL al formulario (el enlace permanente)
 function deUrl() {
   const p = new URLSearchParams(location.search);
@@ -136,6 +150,7 @@ function pedir(ms = 350) {
     const id = ++pedido;
     ultimo = { id, r, tuyas };
     history.replaceState(null, '', aUrl(r));
+    puertaModelo(r);
     if (worker) worker.postMessage({ id, r });
     else correrEnPagina();
   }, ms);
@@ -175,6 +190,7 @@ form.addEventListener('submit', (e) => { e.preventDefault(); pedir(0); });
 worker = 'Worker' in window ? nuevoWorker() : null;
 deUrl();
 visibles();
+tablas.then(() => puertaModelo(leer().r));
 // con respuestas en la URL se recalcula al abrir; sin ellas, el resultado del build ya es el de los típicos
 if (location.search) pedir(0);
 else { estado.textContent = ''; tablas.then(() => { const { r } = leer(); ultimo = { id: ++pedido, r, tuyas: [] }; if (worker) worker.postMessage({ id: ultimo.id, r }); else correrEnPagina(); }); }

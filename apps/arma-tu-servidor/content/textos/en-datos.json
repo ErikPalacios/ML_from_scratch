@@ -2240,6 +2240,46 @@
   "batch": {
    "termino": "Batch",
    "corto": "A group of examples the model processes together, in a single pass. In training, the loss and gradient are averaged over the batch; in serving, one read of the weights serves the whole group."
+  },
+  "moe": {
+   "termino": "Mixture of experts (MoE)",
+   "corto": "A large language model that has several networks in each block, the «experts», instead of one; for each token, a router picks only a few. It stores many parameters, but each token works with a fraction of them."
+  },
+  "parametros-activos": {
+   "termino": "Active parameters",
+   "corto": "In an [[moe|MoE]] model, the parameters that actually work for each token: the shared part plus the few experts the router picks. They set the work per token; the total parameters set the memory."
+  },
+  "pipeline-parallel": {
+   "termino": "Pipeline parallel",
+   "corto": "Splitting the model's layers into stretches, one per GPU, in a line: each token goes through GPU 1, then GPU 2, and so on. Only one vector per token travels between GPUs."
+  },
+  "expert-parallel": {
+   "termino": "Expert parallel",
+   "corto": "In an MoE model, spreading the experts across GPUs: each GPU keeps a few, and each token travels to the GPUs where the experts it needs live."
+  },
+  "all-to-all": {
+   "termino": "All-to-all",
+   "corto": "An operation between GPUs where each one sends a different package to every other one. It's what expert parallel uses to take each token to its experts."
+  },
+  "cuantizar-kv-cache": {
+   "termino": "Quantizing the KV cache",
+   "corto": "Storing each token's K and V in 8 bits (or fewer) instead of 16: twice as many conversations fit and each decode step reads half the KV bytes."
+  },
+  "modelo-denso": {
+   "termino": "Dense model",
+   "corto": "An LLM where every token goes through all its parameters. What it takes in memory and what it works per token come from the same number."
+  },
+  "motor-de-inferencia": {
+   "termino": "Inference engine",
+   "corto": "The program that loads a model onto the GPU and uses it to answer: it receives requests, builds the batches, keeps the KV cache, runs the kernels and returns the tokens."
+  },
+  "open-weight": {
+   "termino": "Open-weight model",
+   "corto": "A model whose [[pesos|weights]] can be downloaded and run on your own machine, with a license that says what you're allowed to do with them."
+  },
+  "gqa": {
+   "termino": "GQA (grouped-query attention)",
+   "corto": "Attention where several query heads share one set of K and V: the KV cache shrinks by that factor with almost no loss of quality."
   }
  },
  "flujos": {

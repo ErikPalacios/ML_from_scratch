@@ -529,7 +529,7 @@ export function dimensionar(T0, r, opciones = {}) {
   // 1 (otra vez): la API y la renta, lado a lado con el propio (la calculadora «API, nube o servidor propio»)
   const costo = vis ? costosVision(T, R, k, mejor, L) : aud ? costosAudio(T, R, k, mejor, L) : lor ? costosLora(T, R, k, mejor, escalones, L) : mod ? costosModelo(T, R, k, mejor, L) : costos(T, R, k, mejor, L);
   // (un modelo que no se vende por token: la salida «API» es «solo renta»)
-  const principal = R.salir === 'si' && !vis ? (lor ? (costo.renta_min ? 'renta' : elegido) : mod && costo.sin_api ? 'renta' : 'api') : elegido;
+  const principal = R.salir === 'si' && !vis ? (lor ? (costo.renta_min ? 'renta' : elegido) : mod && costo.sin_api ? elegido : 'api') : elegido;
 
   // 7. piloto primero: qué medir, con qué herramienta y cuántas horas de GPU rentada
   const piloto = mod ? pilotoModelo(T, R, k, elegido, mejor, L) : pilotoDe(T, R, k, elegido, mejor, L, costo);
@@ -937,7 +937,7 @@ function cuentasModelo(T, R, k, c, L) {
     L.cta('m_tau', 'τ = (t_med − (W₁ + K) ÷ (n × B × η_m)) ÷ L_moe', { t_med: t.medicion.cruce.medida === 'ms_token' ? t.medicion.valor : 1000 / t.medicion.valor, 'W₁': t.W1, K: t.K, n: t.n, B: t.B, 'η_m': t.em, L_moe: t.Lm }, t.tau_ms, 'ms', { tipo: 'medicion', hecho: t.medicion.hecho, url: t.medicion.url }, { aviso: 'ajustado_no_medido' });
     L.cta('m_t_fijo', 't_fijo = L_moe × τ', { L_moe: MO.capasMoe(mm.ficha), 'τ': t.tau_ms }, c.tf_s * 1000, 'ms', { tipo: 'calculadora', calc: 'tiempo-fijo' });
     const x = MO.leidoDe(TM, mm, p.gb, c.banda.b);
-    L.cta('m_leido', 'W_leído = W_fijo + W_x × (1 − (1 − k ÷ E)^b)', { W_fijo: x.Wf, W_x: x.Wx, k: mm.ficha.moe.por_token, E: mm.ficha.moe.expertos, b: c.banda.b }, x.Wd, 'GB', { tipo: 'calculadora', calc: 'moe-leido' }, { aviso: 'reparto_parejo' });
+    L.cta('m_leido', 'W_leido = W_fijo + W_x × (1 − (1 − k ÷ E)^b)', { W_fijo: x.Wf, W_x: x.Wx, k: mm.ficha.moe.por_token, E: mm.ficha.moe.expertos, b: c.banda.b }, x.Wd, 'GB', { tipo: 'calculadora', calc: 'moe-leido' }, { aviso: 'reparto_parejo' });
   }
   if (c.cable) L.cta('m_cable', c.reparto === 'tp_pp' ? 't_PP = (s − 1) × (α + b × h × 2 ÷ B_red)' : c.reparto === 'ep' ? 't_EP = 2 × L_moe × (α + b × k × h × 2 × (n − 1) ÷ n ÷ B_red)' : 't_TP = 2 × L × (α + 2(n − 1) ÷ n × b × h × 2 ÷ B_red)', { 'α': c.cable.alfa_us * 1e-6, B_red: c.cable.gbs * 1e9, s: c.servidores, b: 1 }, (c.cable.t0 + c.cable.tb) * 1000, 'ms', { tipo: 'calculadora', calc: c.reparto === 'tp_pp' ? 'pp' : c.reparto === 'ep' ? 'ep' : 'varias-gpus-comunicacion' }, { aviso: 'alfa_red_supuesto' });
   L.cta('prefill', 't_pre = max(F_pre ÷ (n × F × η_c), t_mem) + t_cable', { n: c.n }, c.tpre, 's', spec);
@@ -1019,8 +1019,18 @@ function resultadoModelo(T, R, k, { escalones, elegido, mejor, avisos, costo }) 
   let primera = null;
   if (grande && k.primera > k.Np) {
     const cp = MO.evaluarCopia(T, mm, p, eq, { k: { ...k, Np: k.primera }, servidores, reparto: mejor.reparto, n0: mejor.n, bkv: k.bkv, prog: R.programa_gb, pre: mm.en_calculadora ? T.modelos[mm.id].sizing : null });
-    primera = { tokens: k.primera, s: cp.s.tpre, Fat: cp.at.Fat, F_lineal: 2 * mm.ficha.A * k.primera };
+    primera = { tokens: k.primera, s: cp.s.tpre, Fat: cp.at.Fat, F_lineal: 2 * mm.ficha.A * k.primera, frac_atencion: cp.at.Fat / (cp.at.Fat + 2 * mm.ficha.A * k.primera) };
   }
   const amd = MO.lineaAmd(T, mm, p, { k, bkv: k.bkv, prog: R.programa_gb });
-  return { modelo: { id: mm.id, nombre: mm.nombre, propio: mm.propio, en_calculadora: mm.en_calculadora, P: mm.ficha.P, A: mm.ficha.A, moe: mm.ficha.moe, grupos_kv: mm.ficha.grupos_kv, licencia: mm.licencia, api: mm.api, pesos: p, formatos: mm.formatos, contexto_max: k.ctx_max, tau: mm.ficha.moe ? MO.tauDe(T).tau_ms : null }, contexto_tabla: tabla, contexto_equipo: eqId, primera_lectura: primera, amd };
+  // (fase 3) las precisiones lado a lado (5.1): cada formato con lo que pesa (publicado o estimado), lo que ocupa en el
+  // disco (el doble si lo cuantizas tú: el de partida y el tuyo) y cuántas conversaciones de tu contexto caben en el
+  // equipo de la tabla del contexto
+  const fm = T.tu_modelo.calc['sizing-modelo'].entradas.find((e) => e.id === 'f').valor;
+  const util = (1 - fm) * eq.gpus * servidores * eq.M;
+  const kvTuyo = MO.kvDe(TM, mm, k.contexto, k.bkv).bytes / 1e9;
+  const nativo = MO.pesosDe(mm, 'nativo');
+  const vistos = new Set();
+  const precisiones = ['nativo', 'bf16', 'fp8', 'int4'].map((fmt) => ({ fmt, w: fmt === R.formato || (fmt === 'nativo' && !R.formato) ? p : MO.pesosDe(mm, fmt) })).filter(({ w }) => { const id = `${w.bits}:${w.publicado ? w.id : 'est'}`; if (vistos.has(id)) return false; vistos.add(id); return true; })
+    .map(({ fmt, w }) => ({ formato: fmt, id: w.id, bits: w.bits, gb: w.gb, publicado: !!w.publicado, url: w.url || null, repo: w.repo || null, nativo: fmt === 'nativo', elegido: w === p, disco_gb: w.publicado ? w.gb : w.gb + nativo.gb, caben: util - w.gb - R.programa_gb > 0 ? Math.floor((util - w.gb - R.programa_gb) / kvTuyo) : 0 }));
+  return { modelo: { id: mm.id, nombre: mm.nombre, propio: mm.propio, en_calculadora: mm.en_calculadora, P: mm.ficha.P, A: mm.ficha.A, moe: mm.ficha.moe, grupos_kv: mm.ficha.grupos_kv, licencia: mm.licencia, api: mm.api, pesos: p, formatos: mm.formatos, contexto_max: k.ctx_max, tau: mm.ficha.moe ? MO.tauDe(T).tau_ms : null, disco_gb: p.publicado ? p.gb : p.gb + nativo.gb, kv_tuyo_gb: kvTuyo }, contexto_tabla: tabla, contexto_equipo: eqId, contexto_servidores: servidores, primera_lectura: primera, amd, precisiones };
 }

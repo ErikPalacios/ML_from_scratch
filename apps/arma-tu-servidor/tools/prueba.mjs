@@ -1415,5 +1415,86 @@ console.log('«Corre tu modelo», fase 2: el motor (motor/modelo.mjs y el camino
   ok(Object.keys(casos).every((e) => casos[e].pasos.length > 0) && ergo.cuentas?.some((c) => c.id === 'm_banda') && ergo.cuentas?.some((c) => c.id === 'm_tau'), 'cada cuenta del camino «modelo» queda escrita (la banda, τ, el KV por grupos)');
 }
 
+console.log('«Corre tu modelo», fase 3: la página (la ficha en el enlace, a mano, la vista y los textos en los dos idiomas)');
+{
+  const TF = await import('../motor/tu-ficha.mjs');
+  const { vistaModelo } = await import('../site/modelo-vista.js');
+  const src = readFileSync(new URL('../motor/tu-ficha.mjs', import.meta.url), 'utf8');
+  ok(!/from\s+['"]node:/.test(src) && !/\bdocument\b|\bwindow\b/.test(src), 'motor/tu-ficha.mjs no usa node: ni el DOM (corre en la página)');
+  const T = JSON.parse(readFileSync(new URL('../dist/calculadora/tablas.json', import.meta.url), 'utf8'));
+  const TM = T.tu_modelo;
+  // 1. la ficha compacta de ida y vuelta por la URL: los mismos números para los 19 modelos, y el mismo resultado
+  const clave = (f) => JSON.stringify([f.P, f.A, f.E, f.partes && f.partes.expertos, f.moe && [f.moe.expertos, f.moe.por_token, f.moe.compartidos || 0, f.moe.capas_densas || 0], f.formato && f.formato.bits,
+    (f.grupos_kv || []).map((g) => [g.tipo, g.capas, g.g, g.d, g.w, g.r, g.rope, g.razon, g.ventana, g.indice_d]), ['capas', 'ancho', 'cabezas', 'kv', 'cabeza', 'vocab', 'contexto'].map((k) => f.campos && f.campos[k] ? f.campos[k].valor : null)]);
+  const ida = (f, o = 'config') => TF.expandir(TF.deUrl(TF.aUrl(TF.compacta(f, o))));
+  const malos = TM.modelos.filter((m) => { try { return clave(ida(m.ficha)) !== clave(m.ficha); } catch { return true; } }).map((m) => m.id);
+  ok(!malos.length, `la ficha compacta de los ${TM.modelos.length} modelos vuelve igual de la URL (${malos.join(', ') || `la más larga: ${Math.max(...TM.modelos.map((m) => TF.aUrl(TF.compacta(m.ficha)).length))} caracteres`})`);
+  const pick = (r) => (r.mejor ? [r.elegido, r.mejor.etiqueta, r.mejor.n, +(r.mejor.banda ? r.mejor.banda.esperado : r.mejor.tok_s_sola || 0).toFixed(6), r.mejor.lugares, r.margen] : [r.elegido]).join('|');
+  const dif = ['gptoss20', 'ergo', 'deepseek_v4_pro', 'kimi_k3'].filter((id) => { const f = TM.modelos.find((m) => m.id === id).ficha; return pick(DM.dimensionar(T, { tarea: 'modelo', ficha: f, nombre: 'x' })) !== pick(DM.dimensionar(T, { tarea: 'modelo', ficha: ida(f), nombre: 'x' })); });
+  ok(!dif.length, `con la ficha que viene del enlace, el motor da lo mismo (GPT-OSS 20B, Ergo, DeepSeek V4 Pro, Kimi K3)${dif.length ? `: difieren ${dif.join(', ')}` : ''}`);
+  // 2. lo que llega por la URL se revisa campo por campo: cualquier cosa rara da null (la página muestra el típico y lo dice)
+  const buena = TF.compacta(TM.modelos[0].ficha, 'config');
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const raros = { basura: 'zzz', script: '<script>alert(1)</script>', vacio: '', otra_version: b64({ ...buena, v: 2 }), llave_extra: b64({ ...buena, x: 1 }), negativo: b64({ ...buena, P: -1 }), texto_en_numero: b64({ ...buena, L: '<b>' }), grupo_inventado: b64({ ...buena, k: [['otro', 1, 1]] }), enorme: 'a'.repeat(TF.TOPE_URL + 10) };
+  ok(Object.values(raros).every((u) => TF.deUrl(u) === null) && TF.deUrl(TF.aUrl(buena)) !== null, `la URL rara no pasa: ${Object.keys(raros).join(', ')} dan null; la buena sí pasa`);
+  ok(TF.nombreLimpio('a'.repeat(200)).length <= 60 && !/[\u0000-\u001f]/.test(TF.nombreLimpio('x\u0000y\nz')), 'el nombre que escribes se corta a 60 caracteres y sin caracteres de control (y la vista lo escapa: abajo)');
+  // 3. a mano: los números de cada modelo del catálogo, pasados a los campos y de vuelta, dan los mismos totales y activos
+  const mano = TM.modelos.map((m) => { const r = TF.fichaAMano(TF.aMano(m.ficha)); return { id: m.id, r, dp: r.ficha ? Math.abs(r.ficha.P / m.ficha.P - 1) : 1, da: r.ficha ? Math.abs(r.ficha.A / m.ficha.A - 1) : 1, vent: r.ficha ? r.ficha.grupos_kv.filter((g) => g.tipo === 'ventana').reduce((a, g) => a + g.capas, 0) : -1, v0: m.ficha.grupos_kv.filter((g) => g.tipo === 'ventana').reduce((a, g) => a + g.capas, 0) }; });
+  const peor = mano.reduce((a, x) => (Math.max(x.dp, x.da) > Math.max(a.dp, a.da) ? x : a));
+  ok(mano.every((x) => x.r.ficha && x.dp < 0.005 && x.da < 0.005), `a mano, los 19 modelos reproducen P y A (el más lejos: ${peor.id}, ${f(Math.max(peor.dp, peor.da) * 100, 2)} %)`);
+  ok(mano.every((x) => x.vent === x.v0), 'a mano, las capas con ventana se conservan (Ergo, GPT-OSS…: la ventana no se vuelve atención completa)');
+  const vacio = TF.fichaAMano({});
+  ok(!vacio.ficha && ['P', 'capas', 'ancho', 'cabezas', 'vocab'].every((k) => vacio.faltan.includes(k)), `a mano sin nada: dice qué falta (${vacio.faltan.join(', ')})`);
+  const moeSinA = TF.fichaAMano({ ...TF.aMano(TM.modelos.find((m) => m.id === 'kimi_k3').ficha), A: null });
+  ok(!moeSinA.ficha && moeSinA.faltan.includes('A'), 'a mano, un MoE sin activos no da un resultado: los pide');
+  // 4. la vista con los textos de cada idioma (los de la página armada): sin marcadores sueltos, sin undefined ni NaN,
+  // el nombre escrito siempre escapado; los gigantes con la banda, el reparto, las precisiones y los tres simuladores
+  const txDe = (ruta) => JSON.parse(readFileSync(new URL(`../dist${ruta}calculadora/tu-modelo/index.html`, import.meta.url), 'utf8').match(/id="calc-datos">([\s\S]*?)<\/script>/)[1]).tx;
+  const TX = { es: txDe('/'), en: txDe('/en/') };
+  const corridas = [
+    ...TM.modelos.map((m) => ({ modelo: m.id })),
+    { modelo: 'ergo', contexto: 131072, a_la_vez: 16 }, { modelo: 'ergo', formato: 'bf16' }, { modelo: 'kimi_k3', caida: 'n1' }, { modelo: 'deepseek_v3', formato: 'int4', salir: 'si' },
+    { modelo: 'qwen32', conocer: 'personas', personas: 400, lugar: 'colocation' }, { modelo: 'llama70', prefix_caching: false, contexto: 65536 },
+    { ficha: TF.expandir(TF.compacta(TF.fichaAMano(TF.aMano(TM.modelos.find((m) => m.id === 'glm5').ficha)).ficha, 'mano')), nombre: '<img src=x onerror=alert(1)>', api: { entrada: 1, salida: 4 } },
+    { ficha: ida(TM.modelos.find((m) => m.id === 'llama405').ficha), nombre: 'Mi "405" & <b>' },
+  ];
+  const fallos = [], vistos = { banda: 0, reparto: 0, sims: 0, ficha: 0, prec: 0, ctx: 0 };
+  for (const r of corridas) {
+    const x = DM.dimensionar(T, { tarea: 'modelo', ...r });
+    for (const [L, tx] of Object.entries(TX)) {
+      const { html } = vistaModelo(x, T, tx, { pre: L === 'en' ? '/en' : '', build: 'b', enlace: 'https://x/', hoy: '2026-12-09', puerta: '/calculadora/' });
+      const txt = html.replace(/<code>[^]*?<\/code>/g, '');
+      const id = `${r.modelo || r.nombre} ${L}`;
+      if (/\{[a-z0-9_]+\}/.test(txt)) fallos.push(`${id}: marcador ${txt.match(/\{[a-z0-9_]+\}/)[0]}`);
+      if (/undefined|NaN|\[object/.test(txt)) fallos.push(`${id}: undefined/NaN`);
+      if (html.includes('<img src=x') || html.includes('Mi "405" & <b>')) fallos.push(`${id}: el nombre no se escapó`);
+      if (x.mejor && x.mejor.grande) {
+        if (!/id="tm-reparto"/.test(html)) fallos.push(`${id}: sin reparto`);
+        if (!['dgx-por-dentro', 'la-escala', 'fila-de-racks'].every((s) => html.includes(`/simuladores/${s}/`))) fallos.push(`${id}: sin los tres simuladores`);
+        if (L === 'es') { vistos.reparto++; vistos.sims++; if (/id="tm-banda"/.test(html)) vistos.banda++; }
+      }
+      if (L === 'es') { if (/id="tm-ficha"/.test(html)) vistos.ficha++; if (/id="tm-precisiones"/.test(html)) vistos.prec++; if (/id="tm-contexto"/.test(html)) vistos.ctx++; }
+    }
+  }
+  ok(!fallos.length, `la vista de ${corridas.length} resultados en español y en inglés: sin marcadores sueltos ni undefined, los nombres escritos escapados${fallos.length ? `: ${fallos.slice(0, 5).join('; ')}` : ''}`);
+  ok(vistos.ficha === corridas.length && vistos.prec === corridas.length && vistos.ctx === corridas.length && vistos.reparto > 5 && vistos.banda > 3,
+    `cada resultado trae la ficha, las precisiones y la tabla del contexto; ${vistos.reparto} gigantes con el reparto y los tres simuladores, ${vistos.banda} con la banda`);
+  // 5. las precisiones: el formato elegido marcado; lo que tendrías que cuantizar tú ocupa en disco el de partida y el tuyo
+  const pr = DM.dimensionar(T, { tarea: 'modelo', modelo: 'llama70', formato: 'int4' });
+  const est = pr.precisiones.find((w) => !w.publicado), nat = pr.precisiones.find((w) => w.nativo);
+  ok(pr.precisiones.filter((w) => w.elegido).length === 1 && (!est || cerca(est.disco_gb, est.gb + nat.gb, 0.01)) && pr.precisiones.every((w) => w.caben >= 0),
+    `las precisiones de Llama 3.3 70B: ${pr.precisiones.map((w) => `${w.bits} bits ${w.publicado ? 'publicado' : 'estimado'} ${f(w.gb, 0)} GB`).join(' · ')}`);
+  // 6. la página: los botones del contexto (supuestos; el contrato, con los tokens por página de la tarea RAG), las dos
+  // puertas en la calculadora y la de la portada
+  const pag = readFileSync(new URL('../dist/calculadora/tu-modelo/index.html', import.meta.url), 'utf8');
+  const tp = T.tareas.rag.find((q) => q.id === 'tokens_pagina').tipico;
+  const ctx = [...pag.matchAll(/data-ctx="([^"]+)"/g)].map((m) => m[1]);
+  ok(ctx.length === 4 && ctx[3] === 'max' && Number(ctx[1]) === 50 * tp, `los botones del contexto: ${ctx.join(', ')} (el contrato: 50 páginas × ${tp} tokens)`);
+  const calcPag = readFileSync(new URL('../dist/calculadora/index.html', import.meta.url), 'utf8'), portada = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  ok(/class="puertas"/.test(calcPag) && (calcPag.match(/data-puerta-modelo/g) || []).length >= 2 && /class="portada__calc2"><a class="btn" href="\/calculadora\/tu-modelo\/"/.test(portada),
+    'las puertas: «Tengo una tarea» y «Ya tengo un modelo» en la calculadora (y la línea en la pregunta del modelo), y el segundo botón en la portada');
+  ok(/id="tm-ficha"/.test(pag) && /class="res__t"/.test(pag) && /data-camino-panel="config"/.test(pag) && /data-camino-panel="mano"/.test(pag), 'sin JavaScript, la página ya trae el resultado del modelo típico, con su ficha, y los tres caminos');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

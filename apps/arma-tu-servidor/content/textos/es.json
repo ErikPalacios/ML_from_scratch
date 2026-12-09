@@ -9633,7 +9633,8 @@
         "oficina": "Una oficina (contactos de 127 V)",
         "220": "Hay una instalación de 220 V",
         "cuarto": "Un cuarto de servidores con aire",
-        "borde": "En el borde (junto a la máquina, sin red)"
+        "borde": "En el borde (junto a la máquina, sin red)",
+        "colocation": "Un centro de datos o colocation"
       },
       "salir": {
         "si": "Sí",
@@ -9747,7 +9748,8 @@
     "requisitos": {
       "cuarto": "**Necesitas el cuarto:** con todo a fondo no cabe en un contacto de oficina; pide su propio circuito y un cuarto con aire.",
       "circuito_dedicado": "**Necesitas un circuito dedicado:** en el contacto de la pared se dispara el breaker.",
-      "centro_de_datos": "**Necesitas un centro de datos:** sus kilowatts y su calor no caben en un cuarto de oficina."
+      "centro_de_datos": "**Necesitas un centro de datos:** sus kilowatts y su calor no caben en un cuarto de oficina.",
+      "liquido": "**Necesitas un centro de datos con líquido:** el rack se enfría con agua y pide su propia instalación; no entra en un cuarto de oficina."
     },
     "descartes": {
       "solo_borde": "Solo entra si el lugar es «en el borde».",
@@ -9788,7 +9790,8 @@
       "metas:latencia": "La latencia por cuadro pasa de tu meta.",
       "n1:capacidad_con_una_caida": "Si se cae una GPU, las que quedan no alcanzan.",
       "medicion:sin_diarizacion_cpu": "La diarización en CPU no tiene medición publicada.",
-      "metas:plazo": "No termina dentro de tu plazo."
+      "metas:plazo": "No termina dentro de tu plazo.",
+      "receta:minimo_receta": "La receta publicada del motor pide más GPUs que estas."
     },
     "avisos": {
       "moe_optimista": "**Es un MoE:** las velocidades salen optimistas (la cuenta supone que cada token solo lee a sus expertos). Mídelas en el piloto.",
@@ -9831,7 +9834,21 @@
       "vlm_gemma": "**Gemma 4 comprime cada imagen** a un tope fijo de tokens, sin importar su tamaño: es barato, pero la letra chica de una hoja puede perderse. Mídelo con tus documentos.",
       "vlm_ttft_largo": "**Muchas páginas en una pregunta:** con un equipo chico ({conf}) la primera palabra tarda unos {t}, contra tu meta de {ttft}. Si aceptas esperar más, sube la meta; o manda menos páginas por pregunta (las que importan).",
       "extras_chocan": "**Los extras corren a la misma hora que la tarea principal:** su memoria se resta de la GPU, como en {saas}. Si corren a otra hora, cambia «¿Cuándo corren los extras?».",
-      "extras_aparte": "**Los extras corren a otra hora,** como el lote de {financiera}. La cuenta igual les deja su memoria (residentes); si los cargas y descargas, recuperas {gb}."
+      "extras_aparte": "**Los extras corren a otra hora,** como el lote de {financiera}. La cuenta igual les deja su memoria (residentes); si los cargas y descargas, recuperas {gb}.",
+      "moe_banda": "**Es un [[moe|MoE]]:** su velocidad depende de cuántos expertos se leen y de un costo fijo por capa que no está medido para este modelo; por eso sale como banda (techo, esperado, piso). Mídela en el piloto.",
+      "formato_no_publicado": "**Ese formato no está publicado para este modelo:** tendrías que cuantizarlo tú. Lo que pesa es una cuenta, y la calidad queda sin medición.",
+      "licencia_condiciones": "**La licencia trae condiciones** (de uso, de nombre o según el tamaño de tu empresa): léela antes de usarlo en una empresa. El enlace está en «La ficha del modelo».",
+      "motor_lo_soporta": "**Es tu modelo:** tu motor de inferencia (vLLM, SGLang) tiene que soportar su familia. Revísalo antes de comprar nada.",
+      "kv_piso": "**Es un piso:** hay capas cuyo estado no tiene un tamaño publicado y quedan fuera de la suma del KV cache. De verdad pide algo más de memoria.",
+      "receta_sube": "**La receta publicada pide más GPUs que la memoria:** se toma la receta, porque es la que alguien ya probó con su motor.",
+      "sin_medicion_tu_modelo": "**Tu modelo no tiene medición en este equipo:** la velocidad sale de la cuenta. Mídela en el piloto.",
+      "sin_precio_publico": "**Este equipo no tiene precio público con fuente:** la compra queda sin dato y se cotiza; la comparación es contra la renta y la API.",
+      "solo_renta": "**Este modelo no tiene API con precio público:** si tus datos pueden salir, lo que queda es rentar GPUs.",
+      "nada_pasa": "**Ningún equipo cumple todas tus metas.** Abajo dice qué falla en cada escalón.",
+      "sin_dato": "**Sin dato:** el tamaño de este estado no está publicado; queda fuera de la suma.",
+      "alfa_red_supuesto": "**Supuesto:** la latencia del cable entre servidores no está medida aquí; mídela en el piloto.",
+      "ajustado_no_medido": "**Ajustado, no medido:** este tiempo se despeja de una medición pública de otro modelo. Es un orden de magnitud, no una medición tuya.",
+      "reparto_parejo": "**Supone que los expertos se reparten parejo** entre los tokens: si tu tráfico prende siempre los mismos, se lee menos y va más rápido."
     },
     "medir": {
       "ttft_p95": "El TTFT p95 con tu tráfico, contra tu meta de {ttft}.",
@@ -9855,7 +9872,11 @@
       "examen_lora": "Tu examen antes y después: si el modelo afinado no gana, no vale la pena.",
       "tiempo_lora": "El tiempo de entrenar en este equipo: no hay un dato de su cálculo.",
       "tokens_imagen": "Los tokens de una imagen tuya, en el log del servidor: la cuenta da {t}.",
-      "examen_vlm": "La calidad con tus documentos: unas preguntas con su respuesta buena, revisadas a mano."
+      "examen_vlm": "La calidad con tus documentos: unas preguntas con su respuesta buena, revisadas a mano.",
+      "tok_s_banda": "Los tokens por segundo de cada conversación con {c} a la vez: ¿caen dentro de la banda (techo, esperado, piso)?",
+      "ttft_primera": "La primera lectura de tu contexto largo y las siguientes (con prefix caching), contra tu meta de {ttft}.",
+      "examen_formato": "La calidad en el formato elegido, con tu propio examen: bajar de bits cambia las respuestas, y eso no tiene fórmula.",
+      "alfa_red": "La latencia y el ancho de banda del cable entre servidores, medidos con las pruebas de NCCL, contra los supuestos de la cuenta."
     },
     "casos": {
       "despacho": "el despacho",
@@ -9989,7 +10010,10 @@
       "regla_chip": "regla",
       "regla": "la regla de selección",
       "supuesto_chip": "supuesto",
-      "tuya_chip": "tuyo"
+      "tuya_chip": "tuyo",
+      "hecho_enlace": "la fuente",
+      "medicion_chip": "medición",
+      "medicion": "la medición pública"
     },
     "grupos": {
       "carga": "Tu carga",
@@ -10408,6 +10432,56 @@
         "t": "Una corrida rentada",
         "d": "Las horas por las GPUs por el precio por hora: la opción rentada más barata que cabe.",
         "u": "US$"
+      },
+      "m_llegadas_b": {
+        "t": "Las preguntas que llegan, desde las conversaciones a la vez",
+        "d": "La [[ley-de-little|ley de Little]] al revés: b conversaciones que escriben a v tokens/s, con respuestas de No tokens.",
+        "u": "preguntas/s"
+      },
+      "m_sin_cache": {
+        "t": "Lo que se vuelve a leer sin prefix caching",
+        "d": "Sin prefix caching cada pregunta relee el contexto completo (N) menos la respuesta (No).",
+        "u": "tokens"
+      },
+      "m_pesos": {
+        "t": "Los pesos del modelo en la GPU",
+        "d": "Si el formato está publicado, lo que pesa en disco (W_disco). Si no: lo que no es la tabla de tokens (P − E) en los bits del formato, más la tabla de tokens (E) en 16 bits.",
+        "u": "GB"
+      },
+      "m_kv": {
+        "t": "El KV cache de una conversación",
+        "d": "La suma de los grupos de capas, cada uno con su cuenta.",
+        "u": "GB"
+      },
+      "m_tau": {
+        "t": "El tiempo fijo por capa de expertos (τ)",
+        "d": "Despejado de una medición pública: lo que la medición tarda de más que solo leer la memoria, repartido entre las capas con expertos (L_moe).",
+        "u": "ms"
+      },
+      "m_t_fijo": {
+        "t": "El tiempo fijo por token",
+        "d": "Cada capa con expertos paga τ: elegir los expertos y mover los tokens, aunque no lea nada más.",
+        "u": "ms"
+      },
+      "m_leido": {
+        "t": "Lo que lee un MoE con varias conversaciones",
+        "d": "W_fijo se lee siempre (la atención, las capas densas, los compartidos). De los expertos (W_x), la parte que prenden b conversaciones que eligen k de E al azar.",
+        "u": "GB"
+      },
+      "m_cable": {
+        "t": "Lo que tarda el cable entre servidores en cada token",
+        "d": "Cada cruce paga la latencia (α) y el tiempo de mandar el vector del token por la red (B_red). El reparto decide cuántos cruces hay.",
+        "u": "ms"
+      },
+      "m_banda": {
+        "t": "La velocidad con varias conversaciones, como banda",
+        "d": "Techo: solo los activos, sin el costo fijo. Esperado: lo que leen b conversaciones, más el costo fijo. Piso: todos los expertos, más el costo fijo.",
+        "u": "tokens/s"
+      },
+      "m_propio_millon": {
+        "t": "Cada millón de tokens en tu servidor",
+        "d": "Lo que cuesta tu servidor al mes (P) entre los millones de tokens que lee y escribe al mes.",
+        "u": "US$"
       }
     },
     "r": {
@@ -10529,7 +10603,9 @@
       "ninguno_d_vlm": "Ni con una fila de racks se cumple tu meta con tantas imágenes. Manda menos páginas por pregunta, baja los dpi o sube la meta de TTFT.",
       "guia_t": "La guía: armarlo y probarlo con tus números",
       "guia_d": "Las partes de referencia de este resultado con su precio y su fecha, el índice de lo que la app ya tiene verificado (el armado, el software en el Dojo, la documentación del fabricante) y las pruebas de aceptación con tus números: qué medir, contra qué umbral y con qué herramienta. Se imprime aparte.",
-      "guia_btn": "Abrir la guía con tus números"
+      "guia_btn": "Abrir la guía con tus números",
+      "ninguno_d_modelo": "Ni con un rack NVL72 se cumplen tus metas con este modelo. Revisa el contexto, el formato o las conversaciones a la vez; esto, en todo caso, se renta o se contrata.",
+      "piloto_d_modelo": "Renta las GPUs de una copia y mide esto con tu tráfico y tus documentos. Las herramientas están en las estaciones del Dojo."
     },
     "guia": {
       "titulo": "La guía: armarlo y probarlo con tus números",
@@ -10889,6 +10965,526 @@
           "no": "No cabe en ese circuito: un circuito dedicado o limitar la potencia de las GPUs."
         }
       }
+    },
+    "tu_modelo": {
+      "eyebrow": "Ya tengo un modelo",
+      "titulo": "Corre tu modelo",
+      "bajada": "Elige un modelo de [[open-weight|pesos abiertos]], pega su `config.json` o escribe sus números, y di cómo lo vas a usar. Te dice en qué servidor cabe, qué tan rápido escribe, cuánto contexto aguanta y cuánto cuesta contra pagar su API.",
+      "resumen": "Elige un modelo de pesos abiertos o pega su config.json: en qué servidor cabe, qué tan rápido escribe, cuánto contexto aguanta y cuánto cuesta contra su API.",
+      "portada_cta": "¿Ya tienes un modelo? Córrelo aquí",
+      "puerta_pregunta": "¿El tuyo no está? Córrelo con su config.json",
+      "puertas_aria": "Dos formas de empezar",
+      "puerta_tarea_t": "Tengo una tarea",
+      "puerta_tarea_d": "Un chat, un buscador de documentos, visión, audio o afinar: la calculadora elige el modelo y el servidor.",
+      "puerta_modelo_t": "Ya tengo un modelo",
+      "puerta_modelo_d": "Del catálogo, pegando su config.json o a mano: en qué servidor corre y cuánto cuesta.",
+      "no_es_t": "Qué no es esto",
+      "no_es": "No mide la calidad del modelo (eso lo dice tu examen, en el piloto), no es una cotización (los precios son de lista, con su fecha) y no sustituye una prueba con tu tráfico. Es una cuenta con fuentes para llegar a esa prueba sabiendo qué rentar.",
+      "palabras_t": "Cinco ideas antes de empezar",
+      "palabras": [
+        "**Parámetros.** Los números que guarda el modelo. Las model cards los escriben en B (miles de millones) o en T (billones: un millón de millones). Mandan la memoria.",
+        "**[[moe|MoE]] (mezcla de expertos).** Un modelo con muchos «expertos», de los que cada token usa unos pocos. Tiene dos números: los **totales**, que mandan la memoria, y los **[[parametros-activos|activos]]**, que mandan la velocidad. Esta página pone siempre los dos.",
+        "**[[kv-cache|KV cache]].** La memoria donde el modelo guarda lo que ya leyó de cada conversación, para no releerlo en cada token. Crece con el contexto: con contextos largos pesa más que el modelo.",
+        "**[[prefill|Prefill]] y [[decode|decode]].** Leer el prompt completo antes de escribir (prefill) y escribir la respuesta, un token a la vez (decode). Del prefill sale el [[ttft|TTFT]], el tiempo hasta la primera palabra.",
+        "**Repartir.** Un modelo que no cabe en una GPU se parte entre varias: cada capa en pedazos ([[tensor-parallel|tensor parallel]]), las capas en tramos ([[pipeline-parallel|pipeline parallel]]) o los expertos entre GPUs ([[expert-parallel|expert parallel]]). Dentro de un servidor hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento por cada token."
+      ],
+      "paso2_t": "¿Qué modelo?",
+      "paso2_d": "Tres caminos, y los tres terminan en lo mismo: la ficha del modelo, una lista corta de números de la que salen todas las cuentas.",
+      "caminos": {
+        "catalogo": {
+          "t": "Del catálogo",
+          "d": "Los modelos de pesos abiertos que más se preguntan, cada número con su fuente y su fecha."
+        },
+        "config": {
+          "t": "Pego su config.json",
+          "d": "El archivo de su página en Hugging Face. Se lee en tu navegador y no se manda a ningún lado."
+        },
+        "mano": {
+          "t": "A mano",
+          "d": "Para un modelo sin config.json público, o para jugar: «¿y si tuviera el doble de expertos?»."
+        }
+      },
+      "cat_grupos": {
+        "chicos": "Chicos (menos de 40B)",
+        "medianos": "Medianos (de 40B a 500B)",
+        "gigantes": "Gigantes (500B o más)"
+      },
+      "op_moe": "{tot} totales, {act} activos",
+      "cat_fuente": "Cada modelo trae su ficha con fuente y fecha: su config.json, su model card y su licencia. La tabla «La ficha del modelo», abajo, dice de dónde salió cada número.",
+      "resumen_moe": "[[moe|MoE]]: {tot} en total y {act} activos por token. Atención: {at}. Formatos publicados: {f}. Contexto máximo: {c} tokens.",
+      "resumen_denso": "Denso: {tot}. Atención: {at}. Formatos publicados: {f}. Contexto máximo: {c} tokens.",
+      "pegar_d": "En la página del modelo en Hugging Face, abre la pestaña «Files and versions», abre `config.json` y cópialo completo. El lector cuenta los parámetros desde la forma del modelo y dice de dónde salió cada campo. Si no reconoce la familia, no adivina: te pasa a «a mano» con lo que sí leyó.",
+      "pegar_l": "Tu config.json",
+      "pegar_a": "Al pegarlo se lee solo. No sale de tu navegador ni va en el enlace: en el enlace va la ficha que salió de él.",
+      "nombre_l": "Su nombre (opcional)",
+      "nombre_a": "Para la memoria de cálculo. Solo texto.",
+      "declarado_l": "Parámetros que dice su model card (opcional)",
+      "declarado_u": "miles de millones",
+      "declarado_a": "El config.json no trae el total: se cuenta desde la forma. Si lo que dice la model card difiere mucho de lo contado, se usa lo de la model card y se avisa.",
+      "leer": "Leer el config.json",
+      "leer_err": {
+        "vacio": "Pega el config.json primero.",
+        "grande": "Eso es demasiado largo para un config.json (el tope es de {t} mil caracteres).",
+        "json": "No es JSON válido. Copia el archivo completo, de la primera llave a la última.",
+        "no_objeto": "Es JSON, pero no un config.json: tiene que ser un objeto con llaves como `num_hidden_layers`."
+      },
+      "campo": {
+        "capas": "Capas",
+        "ancho": "Ancho (hidden size)",
+        "cabezas": "Cabezas de atención",
+        "kv": "Juegos de K y V (cabezas KV)",
+        "cabeza": "Tamaño de cada cabeza",
+        "vocab": "Tokens del vocabulario",
+        "intermedio": "Ancho del MLP",
+        "contexto": "Contexto máximo",
+        "atada": "Tabla de tokens compartida con la salida",
+        "P": "Parámetros totales",
+        "A": "Parámetros activos",
+        "w": "La ventana",
+        "r": "El vector comprimido (MLA)",
+        "por_token": "Expertos por token",
+        "suma_capas": "Las capas por tipo (no suman las capas del modelo)"
+      },
+      "origen": {
+        "config": "de tu config.json",
+        "contado": "contado",
+        "supuesto": "supuesto",
+        "mano": "lo pusiste tú"
+      },
+      "leer_aviso": {
+        "codigo_propio": "**Trae su propio código** (`auto_map`): tu motor de inferencia lo tiene que soportar. Revisa que vLLM o SGLang lo sirvan antes de comprar nada.",
+        "no_cuadra_con_la_card": "**Lo contado no cuadra con la model card:** para la memoria se usa el total de la model card. Puede ser una familia con partes que el lector no ve (visión, capas extra)."
+      },
+      "leer_no": {
+        "familia_desconocida": "No reconozco la familia «{fam}», así que no adivino. Esto es lo que sí leí: pasa a «a mano» con estos campos ya llenos y completa lo que falta.",
+        "sin_model_type": "El archivo no dice su familia (`model_type`), así que no adivino. Esto es lo que sí leí.",
+        "faltan_campos": "Faltan campos para contarlo: {faltan}. Pasa a «a mano» y complétalos.",
+        "receta_fallo": "Reconozco la familia «{fam}», pero una parte de su forma no se pudo leer. Pasa a «a mano» con lo que sí leí."
+      },
+      "leer_a_mano": "Seguir a mano con esto →",
+      "leer_familia": "(familia {fam})",
+      "leer_ok": "Leído {fam}: un modelo denso de {tot}. El resultado de abajo ya es el suyo.",
+      "leer_ok_moe": "Leído {fam}: un [[moe|MoE]] de {tot} en total y {act} activos por token. El resultado de abajo ya es el suyo.",
+      "falta_modelo": "Falta el modelo: pega su config.json y léelo, o llena los campos de «a mano».",
+      "ficha_mala": "La ficha del enlace no es válida (está cortada o la cambiaron): se muestra el modelo típico.",
+      "ficha_de_url": "La ficha viene del enlace: {tot} en total, {act} activos. El config.json no viaja en el enlace; pégalo otra vez si quieres ver campo por campo.",
+      "mano_d": "Cada campo con su explicación. Los números grises son un ejemplo (Llama 3.3 70B). Para empezar con los de un modelo del catálogo, elígelo y cámbiale lo que quieras.",
+      "empieza_l": "Empieza con los números de",
+      "empieza_b": "Copiar sus números",
+      "mano_como": "Como {m}, cambiado",
+      "mano_faltan": "Faltan o no cuadran: {f}.",
+      "bits": "{b} bits",
+      "mano_g": {
+        "tamano": "El tamaño",
+        "forma": "La forma",
+        "moe": "Si es un MoE",
+        "atencion": "La atención, capa por capa"
+      },
+      "mano": {
+        "P": {
+          "l": "Parámetros totales",
+          "a": "Todos los números del modelo, en miles de millones: la «B» de la model card (para un 70B, escribe 70).",
+          "u": "miles de millones"
+        },
+        "A": {
+          "l": "Parámetros activos por token",
+          "a": "Solo en un MoE: los que trabajan en cada token. En un modelo denso déjalo vacío (son los totales).",
+          "u": "miles de millones"
+        },
+        "bits": {
+          "l": "Formato de los pesos",
+          "a": "En qué precisión lo publicó su autor. Con 4 u 8 bits, la tabla de tokens se queda en 16."
+        },
+        "capas": {
+          "l": "Capas",
+          "a": "`num_hidden_layers`."
+        },
+        "ancho": {
+          "l": "Ancho",
+          "a": "`hidden_size`: el largo del vector de cada token."
+        },
+        "cabezas": {
+          "l": "Cabezas de atención",
+          "a": "`num_attention_heads`. Al repartir, el número de GPUs las tiene que dividir."
+        },
+        "kv": {
+          "l": "Juegos de K y V",
+          "a": "`num_key_value_heads`. Con [[gqa|GQA]] son menos que las cabezas. Vacío: igual a las cabezas."
+        },
+        "cabeza": {
+          "l": "Tamaño de cada cabeza",
+          "a": "`head_dim`. Vacío: ancho ÷ cabezas."
+        },
+        "vocab": {
+          "l": "Tokens del vocabulario",
+          "a": "`vocab_size`: el largo de la tabla de tokens."
+        },
+        "atada": {
+          "l": "La tabla de tokens se comparte con la salida",
+          "a": "`tie_word_embeddings`: si es así, la tabla cuenta una vez y no dos."
+        },
+        "contexto": {
+          "l": "Contexto máximo",
+          "a": "`max_position_embeddings`: lo más que acepta. Opcional.",
+          "u": "tokens"
+        },
+        "expertos": {
+          "l": "Expertos",
+          "a": "Cuántos hay en cada capa. Vacío o cero: es denso."
+        },
+        "por_token": {
+          "l": "Expertos por token",
+          "a": "Cuántos usa cada token."
+        },
+        "compartidos": {
+          "l": "Expertos compartidos",
+          "a": "Los que usan todos los tokens, siempre."
+        },
+        "densas": {
+          "l": "Capas densas al principio",
+          "a": "Las primeras capas, sin expertos (`first_k_dense_replace`)."
+        },
+        "completas": {
+          "l": "Capas con atención completa",
+          "a": "Guardan todo el contexto. Vacío: todas las que no son de otro tipo."
+        },
+        "ventana": {
+          "l": "Capas con ventana",
+          "a": "Solo ven los últimos tokens: guardan a lo más su ventana."
+        },
+        "w": {
+          "l": "La ventana",
+          "a": "Cuántos tokens ve una capa con ventana.",
+          "u": "tokens"
+        },
+        "mla": {
+          "l": "Capas con MLA",
+          "a": "Atención comprimida (la de DeepSeek): guardan un vector chico por token."
+        },
+        "r": {
+          "l": "El vector comprimido (MLA)",
+          "a": "`kv_lora_rank`."
+        },
+        "rope": {
+          "l": "La parte con posición (MLA)",
+          "a": "`qk_rope_head_dim`."
+        },
+        "lineales": {
+          "l": "Capas lineales",
+          "a": "Guardan un estado de tamaño fijo. Su tamaño no se pide: queda **sin dato** y el resultado es un piso."
+        }
+      },
+      "api_t": "Si tiene API: su precio",
+      "api_d": "Para comparar contra el servidor propio. Déjalo vacío si no tiene: se dice «sin API».",
+      "api_e": "Por millón de tokens de entrada",
+      "api_s": "Por millón de tokens de salida",
+      "api_u": "US$",
+      "paso3_t": "¿Cómo lo vas a usar?",
+      "paso3_d": "Cada pregunta trae su valor típico y de dónde sale. Cambia solo lo que sepas.",
+      "ctx_botones_aria": "Contextos de ejemplo",
+      "ctx_b": {
+        "correo": "Un correo",
+        "contrato": "Un contrato",
+        "repo": "Un repositorio",
+        "max": "Todo lo que acepta"
+      },
+      "ctx_b_d": "Supuestos para darte una idea: un hilo de correos ≈ {c} tokens; un contrato de {pg} páginas a {t} tokens por página ({f}) = {p} tokens; un repositorio mediano ≈ {r} tokens.",
+      "ctx_sin_max": "Este modelo no dice su contexto máximo.",
+      "q": {
+        "modelo": {
+          "l": "El modelo",
+          "s": "El gigante más reciente del catálogo."
+        },
+        "formato": {
+          "l": "El formato de los pesos",
+          "a": "Lo que más mueve la memoria. Los formatos **publicados** traen su enlace; los demás dicen «tendrías que cuantizarlo tú»: la calidad queda sin medición.",
+          "s": "El nativo: como lo publicó su autor."
+        },
+        "contexto": {
+          "l": "El contexto que usas",
+          "a": "No es el máximo del modelo: es lo que mide **una conversación tuya**, el prompt más la respuesta. Con contextos largos, el [[kv-cache|KV cache]] pesa más que el modelo.",
+          "u": "tokens",
+          "s": "Una conversación de trabajo mediana."
+        },
+        "kv_bits": {
+          "l": "El formato del KV cache",
+          "a": "En 8 bits ([[cuantizar-kv-cache|KV cuantizado]]; en vLLM, `--kv-cache-dtype fp8`) caben el doble de conversaciones. La calidad va al piloto.",
+          "s": "Lo que hace el motor si no le dices nada."
+        },
+        "conocer": {
+          "l": "¿Qué sabes de tu carga?",
+          "a": "Si sabes cuántas conversaciones van a la vez, dilo directo. Si no, di cuántas personas lo usan y se convierte con la [[ley-de-little|ley de Little]], como en el chat de la calculadora.",
+          "s": "Lo más directo."
+        },
+        "a_la_vez": {
+          "l": "Conversaciones a la vez",
+          "a": "Las que el modelo atiende al mismo tiempo, cada una con su KV cache.",
+          "u": "conversaciones",
+          "s": "Una: tú solo, probándolo."
+        },
+        "motor": {
+          "l": "El motor de inferencia",
+          "a": "El [[motor-de-inferencia|programa]] que sirve el modelo. Con MLA, lo que se guarda por token depende del motor; y no todos reparten igual entre servidores.",
+          "s": "El más común."
+        },
+        "lugar": {
+          "l": "¿Dónde va?",
+          "a": "Un servidor de ocho GPUs pide un cuarto con aire y su propia instalación; un rack con líquido, un centro de datos. En un [[colocation|colocation]] rentas el espacio, la luz y el aire.",
+          "s": "Lo más común: una oficina."
+        }
+      },
+      "op": {
+        "formato": {
+          "nativo": "El nativo",
+          "bf16": "BF16 (16 bits)",
+          "fp8": "FP8 (8 bits)",
+          "int4": "4 bits"
+        },
+        "kv_bits": {
+          "16": "16 bits",
+          "8": "8 bits (FP8)"
+        },
+        "conocer": {
+          "a_la_vez": "Cuántas conversaciones van a la vez",
+          "personas": "Cuántas personas lo usan"
+        },
+        "motor": {
+          "vllm": "vLLM",
+          "sglang": "SGLang"
+        }
+      },
+      "op_nativo_pub": "El nativo: {f}, {g} GB",
+      "op_nativo_tuyo": "El nativo ({b} bits)",
+      "op_pub": "{f}: publicado, {g} GB",
+      "op_est": "{f}: tendrías que cuantizarlo tú",
+      "formato_pub": "{b} bits · {id}, publicado",
+      "formato_est": "{b} bits, estimado",
+      "sin_js": "Sin JavaScript se ve el resultado del modelo típico con las respuestas típicas. Para correr el tuyo, prende JavaScript: todo se calcula en tu navegador.",
+      "imprimir_d": "La memoria de cálculo sale con la ficha del modelo, las precisiones, el reparto, los supuestos, la fecha y el enlace permanente.",
+      "saber_t": "Lo que conviene saber, desde cero",
+      "saber": [
+        "**La memoria de los pesos** son los parámetros por los bytes de cada uno, más la tabla de tokens, que se queda en 16 bits. Si el autor ya publicó el modelo en 4 bits, se usa lo que pesa en disco: «pasarlo a FP8» no lo mejora y pesa el doble.",
+        "**El KV cache de una conversación** crece con el contexto, pero no en todas las capas: las de ventana guardan a lo más su ventana, las lineales un estado fijo y las de MLA un vector comprimido. Solo las completas crecen con todo el contexto.",
+        "**La velocidad al escribir** la manda leer la memoria: cada token lee los parámetros activos y el KV cache. En un MoE con varias conversaciones, cada una prende expertos distintos y se lee más; por eso la velocidad sale como banda (techo, esperado, piso) y no como un número.",
+        "**Dos servidores dan memoria, no velocidad.** Lo que cruza el cable entre servidores en cada token cuesta tiempo; dentro de un servidor, NVLink es mucho más rápido.",
+        "**N+1 con un gigante es otro servidor entero:** si se cae una GPU, se cae la copia completa.",
+        "**Licencia y motor.** Antes de hacer cuentas: que la licencia permita tu uso y que tu motor de inferencia (vLLM, SGLang) sirva esa familia."
+      ],
+      "fuera": "Quedan fuera a propósito: la **calidad** (no tiene fórmula: se mide con tu examen), **entrenar** un modelo así desde cero (meses de miles de GPUs) y los modelos que no publican sus pesos (solo existen por API). El rack NVL72 entra como resultado, pero su armado pieza por pieza no está en la app.",
+      "sin_nombre": "Tu modelo",
+      "tu_modelo_chip": "tu modelo",
+      "modelo_chip": "modelo",
+      "cab_moe": "[[moe|MoE]]: **{tot}** en total (mandan la memoria) y **{act}** activos por token (mandan la velocidad): cada token usa {k} de {e} expertos.",
+      "cab_denso": "[[modelo-denso|Denso]]: **{tot}**; todos trabajan en cada token.",
+      "receta_dos": "**Por memoria cabría en {mem} GPUs, pero la receta publicada lo sirve con {rec} {gpu}** ({motor}). Se toma la receta: es la que alguien ya probó.",
+      "amd": "**También cabe en un servidor de {n} {gpu} (AMD)**, con lugar para {c} conversaciones como la tuya. Su velocidad no se calcula aquí: va al piloto.",
+      "puerta_tarea": "¿Y con una tarea? Que la calculadora elija el modelo",
+      "puerta_tarea_con": "¿Y con tu tarea? Lleva este modelo a la calculadora",
+      "motores": {
+        "vllm": "vLLM",
+        "sglang": "SGLang"
+      },
+      "banda_t": "La velocidad al escribir, como banda",
+      "banda_d": "Un MoE no tiene una sola velocidad: depende de cuántos expertos se leen en cada token y de un costo fijo en cada capa de expertos (elegirlos y mover los tokens), que no está medido para este modelo. Por eso son tres cuentas, con tus conversaciones a la vez: {b}.",
+      "th_caso": "Caso",
+      "th_tok_s": "Tokens/s por conversación",
+      "techo": "Techo",
+      "techo_d": "solo se leen los activos, sin el costo fijo (lo más rápido posible)",
+      "esperado": "Esperado",
+      "esperado_d": "lo que se lee con tus conversaciones, más el costo fijo (la cuenta que se usa)",
+      "piso": "Piso",
+      "piso_d": "se leen todos los expertos, más el costo fijo",
+      "medido": "Medido por otros",
+      "medido_d": "con su propia carga, no con la tuya:",
+      "medido_fuente": "la fuente",
+      "banda_con_med": "La medición pública es de otras condiciones: sirve para ver si la cuenta va en el orden correcto, no para prometer. La tuya sale del piloto.",
+      "banda_sin_med": "No hay una medición pública de este modelo en este equipo: la banda es solo cuenta. Mídela en el piloto.",
+      "lectura_t": "Leer un contexto largo (la primera espera)",
+      "lectura_d": "La primera vez que el modelo lee {n} tokens tarda ≈ {s}. De ese cálculo, {a} es la atención: la parte que crece con el cuadrado del contexto.",
+      "lectura_meta": "**Pasa tu meta de TTFT:** {s} contra {m}. Con un contexto así, una meta de pocos segundos no aplica a la primera lectura: súbela para ese caso, o usa prefix caching para que solo la primera pague.",
+      "lectura_cache": "Con [[prefix-caching|prefix caching]] (prendido), esa lectura se paga una vez: las preguntas siguientes sobre el mismo contexto solo leen lo nuevo.",
+      "lectura_sin_cache": "Sin prefix caching, **cada** pregunta vuelve a leer el contexto completo: esta espera se repite.",
+      "ctx_t": "¿Cuánto contexto aguanta?",
+      "ctx_d": "Cuántas conversaciones caben a la vez en {eq}, según lo largo de cada una. Que el modelo acepte un contexto no quiere decir que tu servidor lo aguante con varias personas.",
+      "eq_uno": "un {eq}",
+      "eq_varios": "{s} servidores {eq}",
+      "th_tokens": "Contexto (tokens)",
+      "th_kv": "KV cache por conversación",
+      "th_caben": "Conversaciones que caben",
+      "ctx_max": "el máximo del modelo",
+      "piso_chip": "piso",
+      "no_cabe": "ni una",
+      "ctx_tuyo": "Con tu contexto ({n} tokens), cada conversación guarda {kv} de KV cache.",
+      "ctx_piso": "**Piso:** el modelo tiene capas cuyo estado no tiene un tamaño publicado; quedan fuera de la suma y el KV real es algo mayor.",
+      "prec_t": "Las precisiones, lado a lado",
+      "prec_d": "El mismo modelo en cada formato, en {eq}, con tu contexto ({n} tokens): lo que pesa, si existe publicado, lo que ocupa en disco y cuántas conversaciones caben.",
+      "th_formato": "Formato",
+      "th_pesos": "Pesos en la GPU",
+      "th_existe": "¿Existe?",
+      "th_disco": "En disco",
+      "th_caben_tuyo": "Conversaciones que caben",
+      "nativo": "el nativo",
+      "publicado": "publicado",
+      "estimado": "estimado: tendrías que cuantizarlo tú",
+      "prec_nota": "Bajar de formato cambia la calidad, y eso no se calcula: se mide con tu examen en el piloto. Si lo cuantizas tú, en disco guardas el de partida y el tuyo.",
+      "rep_t": "Cómo se reparte",
+      "rep_d": "Un modelo que no cabe en una GPU se parte. Dentro de un servidor, las GPUs hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento en cada token.",
+      "rep_uno": "**Una copia en {n} GPUs de un servidor**, partida con [[tensor-parallel|tensor parallel]]: todo cruza por NVLink.",
+      "rep_varios": "**Una copia partida en {s} servidores** ({n} GPUs en total), {rep}.",
+      "rep_rack": "**Un rack NVL72:** todas sus GPUs unidas por NVLink, como si fueran una sola caja grande. Pide líquido y un centro de datos.",
+      "reparto_d": {
+        "tp": "con tensor parallel en todas las GPUs (cruza InfiniBand en cada capa)",
+        "tp_pp": "con tensor parallel dentro de cada servidor y [[pipeline-parallel|pipeline parallel]] entre servidores (cada token cruza la fibra una vez por servidor)",
+        "ep": "con [[expert-parallel|expert parallel]]: los expertos repartidos entre servidores (cada token viaja a sus expertos con un [[all-to-all|all-to-all]])"
+      },
+      "reparto": {
+        "tp": "tensor parallel",
+        "tp_pp": "tensor y pipeline parallel",
+        "ep": "expert parallel"
+      },
+      "rep_cable": "Entre servidores, cada cruce paga la latencia del cable ({a} µs, supuesto) y su ancho de banda ({g} GB/s): ≈ {t} por token, solo en el cable.",
+      "rep_nvlink": "Todo el reparto va por NVLink, dentro del servidor: el cable entre servidores no entra.",
+      "rep_motor": "Motor de inferencia: {motor}. Copias del modelo: {c}.",
+      "recetas_t": "Las recetas publicadas",
+      "receta_de": "La receta de {motor}",
+      "receta_min": "{n} × {gpu} en un servidor",
+      "receta_min_varios": "{n} × {gpu} en {s} servidores",
+      "sin_receta": "Ni vLLM ni SGLang publican una receta para este modelo: el reparto sale de la cuenta, y que el motor lo sirva así va al piloto.",
+      "sin_receta_tuyo": "Es tu modelo: no hay receta publicada. Revisa que tu motor soporte su familia antes de comprar.",
+      "sims_t": "Para verlo en los simuladores: lo que enseña cada uno y lo que no",
+      "sims": {
+        "dgx-por-dentro": "La caja de ocho GPUs pieza por pieza: qué trae un DGX y cómo se arma. **No** enseña la memoria que se llena con tu modelo.",
+        "la-escala": "Un modelo repartido en ocho GPUs: la luz, el aire y lo que se cae cuando falla una. **No** enseña los expertos ni el contexto largo.",
+        "fila-de-racks": "Una fila de servidores con su red: la fibra, los switches y el armado. **No** enseña un modelo partido entre dos servidores: ahí cada GPU sirve su propia copia."
+      },
+      "sims_honesto": "Ninguno de los tres enseña la memoria que se llena con el contexto ni un modelo repartido entre servidores: eso lo cuentan las secciones de esta página.",
+      "millon_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga (la compra repartida en su vida útil, la luz y la operación). Su API cobra {e} por millón de entrada y {s} por millón de salida.",
+      "millon_sin_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga. No hay una API con precio público para comparar.",
+      "api_precio": "Su API cobra {e} por millón de tokens de entrada y {s} por millón de salida.",
+      "sin_api": "Este modelo no tiene una API oficial con precio público: la comparación es contra rentar GPUs.",
+      "sin_api_tuyo": "No pusiste precio de API: la comparación es contra rentar GPUs.",
+      "sin_precio": "El equipo no tiene precio público con fuente: la compra queda **sin dato** y se cotiza.",
+      "api_precio_corto": "{e} entrada · {s} salida (por millón)",
+      "sin_api_corto": "sin API",
+      "piloto_rentado": "Para el piloto, renta {n} × {gpu} unas {h} horas: ≈ {v} en precio de lista. Con eso mides lo de arriba antes de comprar.",
+      "ficha_t": "La ficha del modelo",
+      "ficha_d": "Cada número de las cuentas sale de aquí, con su origen.",
+      "th_dato": "Dato",
+      "f_P": "Parámetros totales",
+      "f_A": "Parámetros activos por token",
+      "f_E": "La tabla de tokens",
+      "f_forma": "Capas, ancho y cabezas",
+      "f_forma_v": "{capas} capas · ancho {h} · {q} cabezas",
+      "f_kv": "Juegos de K y V",
+      "f_kv_v": "{g} juegos de tamaño {d}",
+      "f_atencion": "La atención, capa por capa",
+      "f_moe": "Expertos",
+      "f_moe_v": "{e} expertos · {k} por token · compartidos: {s} · capas densas al principio: {d}",
+      "f_formato": "El formato nativo",
+      "f_formato_bits": "{b} bits",
+      "f_ctx": "Contexto máximo",
+      "f_licencia": "Licencia",
+      "f_api": "Precio por API",
+      "f_cruce": "La model card dice",
+      "f_cruce_v": "{c}: {d} de diferencia con lo contado",
+      "o_config_pub": "su config.json",
+      "o_config": "de tu config.json",
+      "o_contado": "contado desde la forma",
+      "o_mano": "lo pusiste tú",
+      "o_declarado": "la model card",
+      "o_card": "la model card dice {v}",
+      "o_hf": "el checkpoint en Hugging Face",
+      "o_card_ctx": "la model card",
+      "o_api": "la página de precios",
+      "con_condiciones": "con condiciones: léela",
+      "licencia_tuya": "la tuya: revísala antes de usarlo en una empresa",
+      "licencias": {
+        "llama8": "Llama 3.1 Community License (versión del 23 de julio de 2024)",
+        "qwen9": "Apache License 2.0",
+        "qwen27": "Apache License 2.0",
+        "qwen32": "Apache License 2.0",
+        "moe": "Apache License 2.0",
+        "llama70": "Llama 3.3 Community License (versión del 6 de diciembre de 2024)",
+        "llama405": "Llama 3.1 Community License (versión del 23 de julio de 2024)",
+        "gptoss20": "Apache License 2.0",
+        "gptoss120": "Apache License 2.0",
+        "minimax_m2": "MIT modificada (modified-mit)",
+        "qwen235": "Apache License 2.0",
+        "deepseek_v3": "DeepSeek License Agreement v1.0 (el código, bajo MIT)",
+        "glm5": "MIT (la etiqueta de su página en Hugging Face)",
+        "kimi_k2": "Modified MIT License",
+        "mistral_large4": "Mistral Ecosystem Open-Weight License (MIT modificada)",
+        "ergo": "Amazon Ergo Open-Weights License",
+        "deepseek_v4_pro": "MIT License",
+        "qwen38_24t": "Qwen3.8-Max License",
+        "kimi_k3": "Kimi K3 License"
+      },
+      "equipos": {
+        "dgx_b200": "DGX B200",
+        "dgx_b300": "DGX B300",
+        "varios_b200": "DGX B200 unidos por InfiniBand",
+        "varios_b300": "DGX B300 unidos por InfiniBand",
+        "gb200_nvl72": "rack GB200 NVL72",
+        "gb300_nvl72": "rack GB300 NVL72",
+        "amd_mi355x": "servidor de ocho AMD MI355X"
+      },
+      "config_uno": "{eq} ({n} GPUs)",
+      "config_copias": "{c} × {eq}, una copia en cada uno",
+      "config_varios": "{c} copias, cada una partida en {s} × {eq} ({rep})",
+      "config_varios_una": "una copia partida en {s} × {eq} ({rep})",
+      "config_rack": "{eq} ({n} GPUs por NVLink)",
+      "tipos": {
+        "completa": {
+          "n": "{n} completas",
+          "t": "capas completas",
+          "d": "Guardan K y V de cada token leído: crecen con todo el contexto."
+        },
+        "ventana": {
+          "n": "{n} con ventana de {w} tokens",
+          "t": "capas con ventana",
+          "d": "Guardan a lo más los últimos tokens de su ventana."
+        },
+        "mla": {
+          "n": "{n} con MLA (vector de {r})",
+          "t": "capas con MLA",
+          "d": "Guardan un vector comprimido por token: lo que guardan vLLM y SGLang. Con otro motor puede ser más."
+        },
+        "dispersa": {
+          "n": "{n} dispersas (vector de {r})",
+          "t": "capas dispersas",
+          "d": "Comprimidas como MLA, y además eligen a qué tokens mirar: lo que guardan es como en MLA."
+        },
+        "comprimida": {
+          "n": "{n} comprimidas (÷{z})",
+          "t": "capas comprimidas",
+          "d": "Juntan varios tokens en uno antes de guardarlos: guardan una fracción del contexto."
+        },
+        "gated_deltanet": {
+          "n": "{n} lineales (Gated DeltaNet)",
+          "t": "capas lineales",
+          "d": "Guardan un estado de tamaño fijo, sea cual sea el contexto."
+        },
+        "kda": {
+          "n": "{n} lineales (KDA, estado sin dato)",
+          "t": "capas KDA",
+          "d": "Lineales: guardan un estado fijo cuyo tamaño no está publicado; quedan fuera de la suma y el resultado es un piso."
+        },
+        "lineal": {
+          "n": "{n} lineales (estado sin dato)",
+          "t": "capas lineales",
+          "d": "Guardan un estado fijo; su tamaño no se pidió, así que quedan fuera de la suma y el resultado es un piso."
+        }
+      },
+      "kv_grupo_t": "El KV cache de las {tipo}",
+      "sup_t": "Los supuestos que más mueven el resultado",
+      "sup_d": "En orden: si uno no se cumple con tu modelo y tu motor, el resultado se mueve. Todos se miden en el piloto.",
+      "s_eficiencias": "**Las eficiencias:** la GPU lee su memoria al {em} de su máximo (η_m) y calcula al {ec} del suyo (η_c).",
+      "s_parejo": "**Los expertos se reparten parejo** entre los tokens. Si tu tráfico prende siempre los mismos, se lee menos y va más rápido.",
+      "s_tau": "**El tiempo fijo por capa de expertos** (τ = {t} ms) se despeja de una medición pública de otro modelo: es un orden de magnitud.",
+      "s_alfa": "**La latencia del cable entre servidores** (α = {a} µs) es un supuesto: con tu red, mídela.",
+      "s_mla": "**Con MLA, lo que se guarda por token depende del motor:** se supone lo que guardan vLLM y SGLang (el vector comprimido). Con otro motor, la cuenta normal, que pide más memoria.",
+      "s_lineal": "**Las capas lineales** guardan un estado fijo; si su tamaño no está publicado, queda fuera y el KV cache es un piso.",
+      "s_formato": "**El formato elegido no está publicado:** lo que pesa es una cuenta (bits × parámetros, más la tabla de tokens en 16 bits), y la calidad queda sin medición."
     }
   }
 }

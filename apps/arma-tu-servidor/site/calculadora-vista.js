@@ -44,14 +44,14 @@ export const SIMULADOR = {
   '4u': ['servidor-despacho'], escala: ['la-escala', 'dgx-por-dentro'], racks: ['fila-de-racks'],
 };
 const GRUPOS = [
-  ['carga', ['usos_dia', 'agente_entrada', 'agente_prompt', 'razona', 'llegadas', 'rag_extra', 'v_reescala', 'v_decod', 'v_teselas', 'v_inferencias']],
+  ['carga', ['usos_dia', 'agente_entrada', 'agente_prompt', 'razona', 'm_llegadas_b', 'm_sin_cache', 'llegadas', 'rag_extra', 'v_reescala', 'v_decod', 'v_teselas', 'v_inferencias']],
   ['imagen', ['vlm_px', 'vlm_tokens', 'vlm_prompt', 'vlm_vit']],
   ['audio', ['a_pico', 'a_rtfx_cpu', 'a_rtfx_cpu_lote', 'a_rtfx', 'a_rtfx_alta', 'a_diar', 'a_memoria', 'a_noche', 'a_caida']],
   ['lora', ['l_tokens', 'l_flops', 'l_pesos', 'l_entrenables', 'l_adam', 'l_act', 'l_mem', 'l_horas']],
-  ['equipo', ['x_embed', 'x_whisper', 'x_detector', 'mem_gpu', 'vlm_ventana', 'pesos', 'kv_token', 'kv_conv', 'caben', 'fpre', 'tp_enlace', 'tp_prefill', 'vlm_t_vit', 'prefill', 'tp_decode', 'velocidad', 'a_la_vez', 'tp_blat', 'vlm_rho', 'vlm_blat', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'v_dec_cap', 'v_piso', 'v_ds', 'v_ds_cruce', 'v_tracker', 'v_t_dec', 'v_t_lote', 'v_t_inf', 'v_latencia', 'luz', 'empate']],
+  ['equipo', ['x_embed', 'x_whisper', 'x_detector', 'mem_gpu', 'vlm_ventana', 'pesos', 'm_pesos', 'kv_token', 'kv_conv', 'm_kv_*', 'm_kv', 'caben', 'fpre', 'tp_enlace', 'tp_prefill', 'vlm_t_vit', 'prefill', 'tp_decode', 'velocidad', 'm_tau', 'm_t_fijo', 'm_leido', 'm_cable', 'm_banda', 'a_la_vez', 'tp_blat', 'vlm_rho', 'vlm_blat', 'lugares', 'cola', 'ttft', 'ttft_caida', 'una_a_la_vez', 'espera', 'por_hora', 'noche', 'v_dec_cap', 'v_piso', 'v_ds', 'v_ds_cruce', 'v_tracker', 'v_t_dec', 'v_t_lote', 'v_t_inf', 'v_latencia', 'luz', 'empate']],
   ['red', ['v_bitrate', 'v_red', 'v_disco']],
   ['rag', ['rag_chunks', 'rag_indice', 'rag_parseo']],
-  ['costo', ['api_mes', 'a_api_mes', 'renta_mes', 'renta_corrida', 'propio_mes', 'piloto']],
+  ['costo', ['api_mes', 'a_api_mes', 'renta_mes', 'renta_corrida', 'propio_mes', 'm_propio_millon', 'piloto']],
 ];
 
 export function nombreGpu(T, tx, id) {
@@ -62,10 +62,21 @@ export function nombreGpu(T, tx, id) {
 // el nombre de una configuración: «2 × RTX PRO 6000 Blackwell Server Edition», «Jetson Orin Nano Super», «4 × HGX B200»
 export function nombreConfig(T, tx, esc_, c) {
   if (!c) return '—';
+  if (c.grande) return nombreGrande(tx, c);
   if (esc_ === 'racks') return llenar(tx.r.racks_config, { n: c.nodos, g: c.gabinetes });
   if (c.equipo) return tx.equipos[c.equipo] || esc(c.equipo);
   const base = llenar(tx.r.n_por, { n: c.gpus, gpu: { html: nombreGpu(T, tx, c.gpu) } });
   return c.n > 1 ? `${base} ${llenar(tx.r.tp, { n: c.n })}` : base;
+}
+
+// «Corre tu modelo»: un DGX B200 o B300, varias copias, una copia repartida en varios servidores, o un rack NVL72
+export function nombreGrande(tx, c) {
+  const t = tx.tu_modelo || {}, E = t.equipos || {};
+  const eq = E[c.equipo] || esc(c.equipo);
+  if (/nvl72/.test(c.equipo)) return llenar(t.config_rack, { eq: { html: eq }, n: c.gpus });
+  if ((c.servidores || 1) > 1) { const n = Math.round(c.nodos / c.servidores); return llenar(n > 1 ? t.config_varios : t.config_varios_una, { c: n, s: c.servidores, eq: { html: eq }, rep: { html: (t.reparto || {})[c.reparto] || esc(c.reparto) } }); }
+  if ((c.nodos || 1) > 1) return llenar(t.config_copias, { c: c.nodos, eq: { html: eq } });
+  return llenar(t.config_uno, { eq: { html: eq }, n: c.gpus });
 }
 
 // «de el despacho» → «del despacho» (los nombres de los casos llevan artículo; en inglés no cambia nada)
@@ -80,7 +91,9 @@ const fuenteHtml = (T, tx, f) => {
   if (f.tipo === 'ficha') { const c = T.casos[f.ficha]; return `${chip('medido', tx.f.ficha_chip)} ${a(`${PRE}/simuladores/${c ? c.sim : ''}/`, contrae(llenar(tx.f.ficha, { caso: { html: tx.casos[f.ficha] || esc(f.ficha) } })))}`; }
   if (f.tipo === 'calculadora') return `${chip('herramienta', tx.f.calc_chip)} ${a(CALC_URL[f.calc] || IA, llenar(tx.f.calc, { calc: { html: tx.calcs[f.calc] || esc(f.calc) } }))}`;
   if (f.tipo === 'sizing') { const c = Object.values(T.casos).find((x) => x.sim === f.sim); return `${chip('herramienta', tx.f.calc_chip)} ${a(`${PRE}/simuladores/${f.sim}/`, contrae(llenar(tx.f.sizing, { caso: { html: c ? tx.casos[Object.keys(T.casos).find((k) => T.casos[k] === c)] : esc(f.sim) }, op: f.opcion })))}`; }
+  if (f.tipo === 'hecho' && !f.hecho) return `${chip('medido', tx.f.hecho_chip)} ${f.url ? a(f.url, tx.f.hecho_enlace) : tx.f.hecho_enlace}${f.fecha ? ` <span class="guia-vigente">${esc(f.fecha)}</span>` : ''}`;
   if (f.tipo === 'hecho') return `${chip('medido', tx.f.hecho_chip)} ${f.url ? a(f.url, tx.hechos[f.hecho] || esc(f.hecho)) : tx.hechos[f.hecho] || esc(f.hecho)}`;
+  if (f.tipo === 'medicion') return `${chip('herramienta', tx.f.medicion_chip)} ${f.url ? a(f.url, tx.f.medicion) : tx.f.medicion}`;
   if (f.tipo === 'simulacion') return `${chip('simulacion', tx.f.sim_chip)} ${f.tanda ? tx.f.tanda : f.lote ? tx.f.lote : tx.f.motor}`;
   if (f.tipo === 'equipo') return `${chip(f.fuente === 'medido' || f.fuente === 'publicada' ? 'medido' : 'herramienta', tx.f.equipo_chip)} ${tx.f.equipo}`;
   if (f.tipo === 'regla') return `${chip('herramienta', tx.f.regla_chip)} ${tx.f.regla}`;
@@ -100,7 +113,7 @@ function motivos(tx, e) {
   return vistos.map((k) => tx.fallas[k] || esc(k)).join(' · ');
 }
 
-export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', tuyas = [] } = {}) {
+export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', tuyas = [], extra = {}, preguntas = null, valor = null, sinGuia = false } = {}) {
   PRE = pre;
   const r = tx.r, k = x.carga, m = x.mejor, eleg = x.elegido;
   const api = x.principal === 'api', renta = x.principal === 'renta';
@@ -143,14 +156,15 @@ export function vista(x, T, tx, { build = '', enlace = '', hoy = '', pre = '', t
     if (x.margen !== null) lect.push(lectura(r.l_margen, pct(x.margen), x.margen < T.margen ? llenar(r.l_margen_bajo, { v: pct(T.margen) }) : llenar(r.l_margen_ok, { v: pct(T.margen) }), x.margen >= T.margen ? 'verde' : 'ambar'));
   }
   out.push(`<section class="seccion res" aria-labelledby="res-t" id="resultado">
-<div class="res__cab" id="res-t">${cab}</div>
+<div class="res__cab" id="res-t">${cab}${extra.cab || ''}</div>
 ${req}
 ${lect.length ? `<div class="lecturas__grid res__lecturas">${lect.join('')}</div>` : ''}
 ${m && m.precio ? `<p class="nota">${llenar(r.precio, { v: usd(m.precio) })}</p>` : ''}
 ${x.si_creces ? `<p class="res__creces"><b>${r.si_creces_t}</b> ${llenar(x.si_creces.escalon === eleg ? r.si_creces_mismo : r.si_creces_otro, { conf: { html: nombreConfig(T, tx, x.si_creces.escalon, x.si_creces.config) }, esc: { html: minus(tx.escalones[x.si_creces.escalon].t) } })}</p>` : ''}
 ${avisos.length ? `<ul class="avisos-calc">${avisos.map((a) => `<li>${llenar(tx.avisos[a] || esc(a), a === 'un_prompt_pasa_la_meta' && x.prompt_solo ? { t: `${num(x.prompt_solo.t, 2)} s`, meta: `${num(x.prompt_solo.meta, 1)} s`, n: x.prompt_solo.n || 1, gpu: { html: nombreGpu(T, tx, x.prompt_solo.gpu) } } : varsAviso(T, tx, x))}</li>`).join('')}</ul>` : ''}
-${simuladores(T, tx, x, calcDe(enlace))}
+${extra.sims !== undefined ? extra.sims : simuladores(T, tx, x, calcDe(enlace))}
 </section>`);
+  if (extra.tras_res) out.push(extra.tras_res);
 
   // ---------------------------------------------------------------- por qué este y no otro: la banda y la escalera
   if (eleg) {
@@ -173,12 +187,12 @@ ${simuladores(T, tx, x, calcDe(enlace))}
     cfila(r.c_corrida, c.renta !== null ? usd(c.renta) : r.sin_dato, rentaF, c.renta_min ? llenar(r.c_corrida_d, { conf: { html: nombreConfig(T, tx, c.renta_min.escalon, c.renta_min) }, h: num(c.renta_min.horas, 1) }) : r.c_corrida_sin),
     cfila(r.c_compra, c.propio !== null ? usd(c.propio) : r.sin_dato, '', eleg ? llenar(r.c_compra_d, { conf: { html: conf } }) : ''),
   ] : [
-    c.vision ? '' : cfila(r.c_api, c.api !== null ? usd(c.api) : r.sin_api, c.api_fuente ? fuenteHtml(T, tx, c.api_fuente.tipo ? c.api_fuente : { tipo: 'hecho', hecho: c.api_fuente.id, url: c.api_fuente.url }) : '', c.audio ? r.c_api_audio_d : r.c_api_d),
+    c.vision ? '' : cfila(r.c_api, c.api !== null ? usd(c.api) : r.sin_api, c.api_fuente ? fuenteHtml(T, tx, c.api_fuente.tipo ? c.api_fuente : c.api_fuente.id || c.api_fuente.url ? { tipo: 'hecho', hecho: c.api_fuente.id, url: c.api_fuente.url } : { tipo: 'tuya' }) : '', c.audio ? r.c_api_audio_d : r.c_api_d),
     cfila(r.c_renta, c.renta !== null ? usd(c.renta) : r.sin_dato, rentaF, c.audio ? r.c_renta_audio_d : r.c_renta_d),
     cfila(r.c_propio, c.propio !== null ? usd(c.propio) : r.sin_dato, fuenteHtml(T, tx, { tipo: 'calculadora', calc: 'tco' }), r.c_propio_d),
   ]).join('');
   const costoD = c.vision ? r.costo_d_vision : c.audio ? llenar(r.costo_d_audio, { h: num(x.respuestas.audio_dia, 0), d: num(c.dias, 0) }) : c.lora ? r.costo_d_lora : llenar(api ? r.costo_d_api : r.costo_d, { m: num(c.tokens_mes_millones, 0) });
-  out.push(`<section class="seccion" aria-labelledby="costo-t"><h2 id="costo-t">${r.costo_t}</h2><p>${costoD}</p><div class="tabla"><table class="tabla--costo"><thead><tr><th scope="col">${r.th_opcion}</th><th scope="col">${c.lora ? r.th_costo : r.th_mes}</th><th scope="col">${r.th_fuente}</th></tr></thead><tbody>${cfilas}</tbody></table></div><p class="nota">${c.lora ? r.costo_nota_lora : r.costo_nota}</p></section>`);
+  out.push(`<section class="seccion" aria-labelledby="costo-t"><h2 id="costo-t">${r.costo_t}</h2><p>${costoD}</p><div class="tabla"><table class="tabla--costo"><thead><tr><th scope="col">${r.th_opcion}</th><th scope="col">${c.lora ? r.th_costo : r.th_mes}</th><th scope="col">${r.th_fuente}</th></tr></thead><tbody>${cfilas}</tbody></table></div>${extra.costo || ''}<p class="nota">${c.lora ? r.costo_nota_lora : r.costo_nota}</p></section>`);
 
   // ---------------------------------------------------------------- piloto primero y el caso parecido
   const p = x.piloto;
@@ -191,27 +205,28 @@ ${simuladores(T, tx, x, calcDe(enlace))}
   }).join('');
   const caso = x.caso && T.casos[x.caso.id];
   out.push(`<section class="seccion piloto" aria-labelledby="piloto-t"><h2 id="piloto-t">${r.piloto_t}</h2><p>${r[`piloto_d_${tarea}`] || r.piloto_d}</p><ol class="piloto__lista">${medir}</ol>
-<p>${p.corrida ? (p.costo !== null ? llenar(r.piloto_corrida, { h: num(p.horas, 1), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : r.piloto_corrida_sin) : p.costo !== null ? llenar(r.piloto_costo, { h: num(p.horas, 0), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : llenar(r.piloto_sin_renta, { h: num(p.horas, 0) })}</p>
+<p>${extra.piloto ? extra.piloto : p.corrida ? (p.costo !== null ? llenar(r.piloto_corrida, { h: num(p.horas, 1), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : r.piloto_corrida_sin) : p.costo !== null ? llenar(r.piloto_costo, { h: num(p.horas, 0), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : llenar(r.piloto_sin_renta, { h: num(p.horas, 0) })}</p>
 ${caso ? `<p class="piloto__caso"><b>${r.caso_t}</b> ${llenar(r.caso_d, { caso: { html: `<a href="${PRE}/simuladores/${caso.sim}/">${tx.casos[x.caso.id]}</a>` }, porque: { html: tx.caso_porque[x.caso.porque] || '' } })}</p>` : ''}
 </section>`);
 
   // ---------------------------------------------------------------- la guía (fase 7): las partes, lo verificado y las
   // pruebas de aceptación de este resultado, en su propia página con las mismas respuestas en la URL
   const consulta = calcDe(enlace);
-  out.push(`<section class="seccion guia-cta" aria-labelledby="guia-cta-t"><h2 id="guia-cta-t">${r.guia_t}</h2><p>${r.guia_d}</p><p><a class="btn btn--primario" data-guia href="${esc(`${PRE}/calculadora/guia/${consulta ? `?${consulta}` : ''}`)}">${r.guia_btn} →</a></p></section>`);
+  if (!sinGuia) out.push(`<section class="seccion guia-cta" aria-labelledby="guia-cta-t"><h2 id="guia-cta-t">${r.guia_t}</h2><p>${r.guia_d}</p><p><a class="btn btn--primario" data-guia href="${esc(`${PRE}/calculadora/guia/${consulta ? `?${consulta}` : ''}`)}">${r.guia_btn} →</a></p></section>`);
 
   // ---------------------------------------------------------------- las cuentas, paso a paso
   const porId = Object.fromEntries(x.cuentas.map((q) => [q.id, q]));
   const grupos = GRUPOS.map(([g, ids]) => {
-    const qs = ids.map((id) => porId[id]).filter(Boolean);
+    const qs = ids.flatMap((id) => (id.endsWith('*') ? x.cuentas.filter((q) => q.id.startsWith(id.slice(0, -1))) : [porId[id]])).filter(Boolean);
     if (!qs.length) return '';
     return `<h3 class="cuentas__g">${tx.grupos[g]}</h3>${qs.map((q) => cuenta(T, tx, q, x)).join('')}`;
   }).join('');
   out.push(`<section class="seccion cuentas" aria-labelledby="cuentas-t" id="cuentas"><h2 id="cuentas-t">${r.cuentas_t}</h2><p>${r.cuentas_d}</p>${grupos}</section>`);
 
   // ---------------------------------------------------------------- la memoria: tus respuestas, la fecha y el enlace
+  if (extra.antes_memoria) out.push(extra.antes_memoria);
   out.push(`<section class="seccion memoria" aria-labelledby="mem-t"><h2 id="mem-t">${r.memoria_t}</h2>
-${respuestas(T, tx, x, tuyas)}
+${respuestas(T, tx, x, tuyas, preguntas, valor)}
 <p class="memoria__pie">${llenar(r.memoria_pie, { fecha: T.revisado, build: build || '—', hoy: hoy || '—' })}</p>
 ${enlace ? `<p class="memoria__enlace">${r.memoria_enlace} <a href="${esc(enlace)}" class="enlace-largo">${esc(enlace)}</a></p>` : ''}
 <p class="nota">${r.memoria_nota}</p>
@@ -248,16 +263,19 @@ ${t.d ? `<p class="cuenta__d">${t.d}</p>` : ''}${aviso}
 <p class="cuenta__fuente">${fuenteHtml(T, tx, q.fuente)}</p></article>`;
 }
 
-function respuestas(T, tx, x, tuyas) {
+function respuestas(T, tx, x, tuyas, preguntas = null, valor = null) {
   const R = x.respuestas;
   const sobre = (T.sobre || {})[R.tarea] || {};             // el típico de una común que cambia con la tarea
-  const qs = [...T.comunes.map((q) => sobre[q.id] || q), ...(T.tareas[R.tarea] || [])].filter((q) => {
+  // («Corre tu modelo» trae sus preguntas y sus textos: preguntas = [q], valor(q, v) → HTML, o null para lo de siempre)
+  const qs = (preguntas || [...T.comunes.map((q) => sobre[q.id] || q), ...(T.tareas[R.tarea] || [])]).filter((q) => {
     if (q.no_en && q.no_en.includes(R.tarea)) return false;
     if (q.si) { const [a, b] = q.si.split('='); if (b === undefined ? !R[a] : R[a] !== b) return false; }
     return R[q.id] !== null && R[q.id] !== undefined;
   });
   const val = (q) => {
     const v = R[q.id];
+    const propio = valor ? valor(q, v) : null;
+    if (propio !== null && propio !== undefined) return propio;
     if (q.tipo === 'si_no') return v ? tx.op.si : tx.op.no;
     if (q.id === 'modelo' || q.id === 'modelo_vlm') return tx.modelos[v] || esc(v);
     if (q.id === 'tarea') return tx.tareas[v] ? tx.tareas[v].t : esc(v);
@@ -268,7 +286,7 @@ function respuestas(T, tx, x, tuyas) {
   };
   const filas = qs.map((q) => {
     const tuya = tuyas.includes(q.id);
-    return `<tr><th scope="row">${(tx.q[q.id] && tx.q[q.id].l) || esc(q.id)}</th><td>${val(q)}</td><td class="tabla__txt">${tuya ? fuenteHtml(T, tx, { tipo: 'tuya' }) : fuenteHtml(T, tx, q.fuente)}</td></tr>`;
+    return `<tr><th scope="row">${(q.l !== undefined ? q.l : tx.q[q.id] && tx.q[q.id].l) || esc(q.id)}</th><td>${val(q)}</td><td class="tabla__txt">${tuya ? fuenteHtml(T, tx, { tipo: 'tuya' }) : fuenteHtml(T, tx, q.fuente)}</td></tr>`;
   }).join('');
   return `<h3>${tx.r.tus_respuestas}</h3><div class="tabla"><table class="tabla--resp"><thead><tr><th scope="col">${tx.r.th_pregunta}</th><th scope="col">${tx.r.th_valor}</th><th scope="col">${tx.r.th_fuente}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 }
