@@ -550,3 +550,177 @@ Fuera del plan, y solo si el usuario la pide después: **el rack NVL72 por dentr
 - **Vera Rubin y el rack Helios de AMD** como escalones: sin potencia o sin fecha firme en fuente oficial.
 - **Un precio para lo que no lo publica** (DGX B300, racks NVL72).
 - **Voz en tiempo real y entrenar desde cero**, como en la calculadora.
+
+## Fase 1: lo que quedó
+
+Hecha y publicada el 2026-12-09: los datos de «Corre tu modelo» y el lector de `config.json`. Va **sin página**: cambia `tablas.json` (lleva una llave nueva, `tu_modelo`) y el BUILD. Main `0795955`, BUILD `5da5d8918a59`, verificado en vivo en `/sw.js`. El service worker guarda `motor/ficha.mjs`, y la calculadora de hoy carga igual desde `/v/5da5d8918a59/`.
+
+**Lo que existe**
+
+- **`motor/ficha.mjs`** lee un `config.json` y da la ficha del modelo. Corre en el navegador (no usa `node:` ni el DOM) y no sabe nada de la app.
+  - Lo que lee:
+    - la familia (`model_type`);
+    - los campos de siempre (capas, ancho, cabezas, KV, cabeza, vocabulario, intermedio, contexto, tablas atadas), cada uno con su origen: `config`, `contado` o `supuesto`;
+    - el formato de los pesos (`quantization_config`).
+  - Lo que cuenta:
+    - los parámetros totales (P), los activos por token (A) y los de los expertos (E);
+    - las partes;
+    - el MoE: expertos, activos, compartidos, router y el MoE «latente» de Kimi K3;
+    - los **grupos de KV por tipo de capa**, que la fase 2 usa para la memoria. Tipos: `completa`, `ventana` (con su `w`), `mla` (con `r` y `rope`), `dispersa`, `gated_deltanet`, `kda` y `comprimida_N`.
+  - Reconoce 20 valores de `model_type` con 13 recetas de conteo:
+    - densas con GQA: Llama, Mistral, Qwen2 y Qwen3;
+    - MoE: Qwen3-MoE, Qwen3.5/3.6/3.8 (texto y MoE), gpt-oss, MiniMax-M2;
+    - los gigantes: DeepSeek-V3 (también Kimi K2), GLM-5, Mistral Large 4, Amazon Ergo, DeepSeek-V4, Kimi K3 (también `kimi_linear`).
+  - Si la familia no está en la lista, o falta un dato de su receta, dice **«no reconocida»** con su porqué (`familia_desconocida`, `sin_model_type`, `faltan_campos`) y no da un total. Los campos que sí leyó quedan visibles.
+  - Si el `config.json` trae `auto_map` (código propio del autor), lo avisa.
+  - Con un total declarado, cruza los dos. Si difieren más de 5 % (`TOLERANCIA`), usa el declarado y avisa `no_cuadra_con_la_card`.
+  - Errores de lectura: `vacio`, `grande` (más de 200 KB), `json` y `no_objeto`.
+- **`content/calculadora/modelos.json`**: los 19 modelos, los 7 de la calculadora de tareas (`en_calculadora`) y los 12 nuevos, con **165 hechos**. Cada modelo tiene:
+  - su `config.json` copiado sin cambios en `content/calculadora/configs/<id>.json` (92 KB en total);
+  - el total y los activos que declara su model card, más el conteo del checkpoint (la suma de los tensores de sus `.safetensors`);
+  - lo que pesa cada formato publicado por su autor, con cuál es el nativo;
+  - el contexto, la licencia (y si tiene condiciones), el precio por API cuando existe, y la fecha de publicación.
+- **`content/calculadora/gigantes.json`** (92 hechos):
+  - 7 equipos:
+    - DGX B200 y DGX B300 (escalón «La escala»);
+    - varios DGX B200 o B300 unidos por InfiniBand, una copia en 2 a 8 servidores;
+    - los racks GB200 y GB300 NVL72;
+    - la línea de AMD con 8 MI355X.
+    - En cada campo de un equipo, el primer número del hecho ya está en la unidad del campo: GB, GB/s, TFLOPS, Gb/s o kW.
+  - 3 cables: NVLink 14,400 Gb/s con los dos sentidos sumados, ConnectX-7 de 400 y ConnectX-8 de 800.
+  - Lo que hace cada motor:
+    - vLLM: TP por servidor y PP entre servidores, o TP entre servidores en sus recetas; el lanzador; EP; KV en FP8; MLA de 576.
+    - SGLang: TP entre servidores, EP con DeepEP, MLA de 576.
+  - 15 recetas oficiales con el mínimo de GPUs por tipo.
+  - 8 mediciones públicas.
+  - La renta por GPU y hora: B200, H200, GB200 y B300.
+  - 28 renglones de «sin dato».
+- **`tools/datos.mjs` → `datosTuModelo`** resuelve los dos archivos contra sus hechos. Lee cada `config.json` del catálogo con el mismo `motor/ficha.mjs` que usará quien pegue el suyo. **El build falla** si un modelo del catálogo no se reconoce. Lo hornea en `tablas.json` → `tu_modelo` (`modelos[]` con su ficha, y `gigantes`).
+- **`tools/build.mjs`**: `modelos.json` y `gigantes.json` entran a `revisarHechos`: id, valor, fuente https, `revisado` y sin ids repetidos.
+- **Pruebas** (`tools/prueba.mjs`, sección «"Corre tu modelo", fase 1»):
+  - los 19 totales contra la card y el checkpoint;
+  - los activos;
+  - los 4 preajustes de `sizing.json`, que dan la misma forma;
+  - los grupos de KV de los modelos con atención mixta;
+  - los formatos, la licencia y el contexto de cada uno;
+  - los errores de lectura, una familia desconocida y un config al que le falta un dato;
+  - los equipos, cables, recetas, motores, mediciones y renta de `gigantes.json`.
+- **Check en el navegador** (`tools/check.mjs --solo modelo`): en `/calculadora/` y `/en/calculadora/` importa `motor/ficha.mjs` desde `/v/<BUILD>/` y vuelve a leer los 19 `config.json`. Revisa que P y A sean los horneados, que un JSON roto dé `json`, que una familia desconocida no dé total, y que exista `dgx_b300`.
+
+**El conteo, modelo por modelo** (lo que da `ficha.mjs` contra la card y el checkpoint):
+
+| Modelo | Cuenta | Card | Checkpoint |
+|---|---|---|---|
+| Llama 3.1 8B | 8.03 B | — | 8.03 B (Hugging Face) |
+| Qwen3.5 9B | 8.95 B | 9B | 8.95 B (sin la torre de visión) |
+| Qwen3.8 27B | 26.90 B | 27B | 26.90 B (sin la torre de visión) |
+| Qwen3 30B-A3B | 30.53 B | 30.5B | 30.53 B |
+| Qwen3 32B | 32.76 B | 32.8B | 32.76 B |
+| Llama 3.3 70B | 70.55 B | — | 70.55 B |
+| Llama 3.1 405B | 405.85 B | — | 405.85 B |
+| gpt-oss-20b | 20.91 B | 21B | 20.91 B |
+| gpt-oss-120b | 116.79 B | 117B | 116.83 B |
+| MiniMax-M2 | 228.69 B | 230B | 228.69 B |
+| Qwen3 235B-A22B | 235.09 B | 235B | 235.09 B |
+| DeepSeek-V3 / R1 | 671.03 B | 671B | 671.03 B |
+| GLM-5 | 743.91 B | 744B | 743.91 B |
+| Kimi K2-0905 | 1,026.4 B | 1T | 1,026.4 B |
+| Mistral Large 4 | 1,050.1 B | «~1T» | 1,049.4 B |
+| Amazon Ergo | 1,105.4 B | 1.1T | 1,105.4 B |
+| DeepSeek-V4-Pro | 1,572.9 B | 1.6T | 1,573.0 B |
+| Qwen3.8 2.4T | 2,419.8 B | 2.4T | 2,419.8 B |
+| Kimi K3 | 2,779.5 B | 2.8T | 2,779.5 B |
+
+**Decisiones tomadas sin preguntar**
+
+1. **La referencia exacta es el checkpoint, no la card.** Las cards redondean («1T», «~1T»). El cruce de `datosTuModelo` se hace contra la suma de los tensores. Contra la card, la prueba pide 5 %, o el doble si la card misma es aproximada (`aprox: true`). Solo Mistral Large 4 lo es: «~1T» contra 1.05 billones, un 5.0 % de diferencia.
+2. **Qué no se cuenta:**
+   - las capas de predicción de varios tokens (MTP / `nextn`);
+   - las torres de visión;
+   - las normas, que son despreciables;
+   - las escalas de la cuantización.
+
+   Los pesos empacados de 4 bits (U8/I8) cuentan 2 por byte. Así cuadran las cards que se fijaron.
+3. **Los activos tienen tres convenciones**, y la prueba acepta cualquiera dentro de 5 %:
+   - con las dos tablas de tokens: DeepSeek y los 52B de Mistral;
+   - sin la de entrada: gpt-oss;
+   - sin ninguna: MiniMax y los 49B de Mistral.
+
+   `ficha.mjs` da siempre A con las dos tablas: es lo que lee la GPU en cada token.
+4. **Formatos: solo los que publica el autor** del modelo, en su organización de Hugging Face (las cuantizaciones de terceros no entran). El nativo es el del repositorio principal. Lo que pesa cada uno es la suma de sus `.safetensors` de la raíz, sin subcarpetas, porque gpt-oss trae una copia en `original/`.
+5. **Llama**: los repositorios de Meta piden permiso para abrirlos, así que los `config.json` son las copias públicas de unsloth (misma arquitectura). Para el 405B es la de `bnb-4bit`, con su `quantization_config`, y el lector lo lee como 4 bits. El total viene de la API de Hugging Face sobre el repositorio de Meta.
+6. **Una sola tarifa de API por modelo**, y las otras van en la nota:
+   - Ergo: Bedrock, perfil global (US$1.00 / US$3.00);
+   - DeepSeek-V4-Pro: la tarifa pico (US$1.32 / US$3.96);
+   - Qwen3.8 2.4T: Qwen3.8-Max internacional (US$2 / US$6).
+
+   Sin precio vigente: MiniMax-M2, Kimi K2-0905, DeepSeek-V3/R1 (salieron de la API) y gpt-oss (OpenAI no lo vende).
+7. **Licencias con condiciones** (`licencia_condiciones`): Llama, MiniMax-M2, DeepSeek-V3, Kimi K2, Mistral Large 4, Ergo, Qwen3.8 2.4T y Kimi K3. Sin condiciones: Apache 2.0 (Qwen, gpt-oss), MIT (GLM-5, DeepSeek-V4-Pro).
+8. **La potencia de los racks es la de NVIDIA.**
+   - GB200 NVL72: ≈ 120 kW (guía del DGX GB200).
+   - GB300 NVL72: hasta 142 kW (su arquitectura de referencia).
+
+   Los 132 kW de Supermicro son lo que dan sus fuentes, no lo que jala el rack. Los 135 kW de Lenovo quedan como otro hecho. «La escala» sigue citando 135 kW de Lenovo para el GB300 (`gb300_kw`). La revisión final decide si se igualan.
+9. **El DGX B300 usa la guía de usuario**, que da 8 × 288 GB y 14.5 kW (15 kW de máximo). La página de producto dice «2.1 TB» y «~14 kW»: queda como hecho aparte, con la discrepancia escrita.
+10. **AMD es una línea, no un escalón** (`amd_mi355x`). Su memoria y su ancho de banda son de la MI355X; no hay potencia, tamaño, red ni precio de un servidor con fuente.
+11. **Sin texto visible, sin llaves en inglés.** Esta fase no muestra nada: `en.json` y `en-datos.json` no cambian, y `idiomas.mjs` pasa. La fase que muestre estos hechos agrega sus llaves.
+12. **El estado de las capas KDA de Kimi K3 se deja en `null`** en su grupo de KV. No está en la card ni en el informe técnico. Sí está en el código de vLLM y en la calculadora de SGLang, y es un hecho de `gigantes.json` (`kimi_k3_estado_kda_total`): ≈ 428.6 MiB por petición en total, ≈ 54 MB por GPU con TP8, fijo y no por token. La fase 2 lo toma de ahí.
+
+**Correcciones al plan (sección 10), con la revisión de hoy**
+
+- **Kimi K3 no se entrenó «nativamente en MXFP4».** Usa entrenamiento consciente de la cuantización desde la etapa SFT, y solo los pesos de los expertos van en MXFP4. Los pesos salieron el 2026-07-27; el anuncio y la API, antes (16 de julio según la prensa).
+- **El umbral de US$20 millones de Ergo y de Kimi K3** se cuenta sobre los ingresos totales de la empresa en 12 meses seguidos, y solo si tiene un negocio de modelo como servicio. Kimi K3 además pide mostrar «Kimi K3» arriba de 100 millones de usuarios al mes o US$20 millones al mes.
+- **MiniMax-M2** pide atribución arriba de 100 millones de usuarios al mes o US$30 millones **al año**. **Kimi K2**: 100 millones o US$20 millones **al mes**.
+- **Qwen3.8 2.4T** tiene dos umbrales: mostrar el nombre (100 millones de usuarios o US$20 millones al mes) y una licencia aparte para modelo como servicio o «AI Work Assistant» arriba de US$50 millones en 12 meses.
+- **Mistral Large 4**: cualquier negocio de modelo como servicio necesita licencia comercial, sin umbral.
+- **DeepSeek-V3** va bajo la DeepSeek License (con restricciones de uso); R1 y V4-Pro, bajo MIT.
+- **GLM-5**: MIT solo como etiqueta en Hugging Face; su repositorio de código es Apache 2.0.
+- **DGX B300, «2.1 TB = TiB»**: no se confirmó. La guía dice 8 × 288 GB = 2.3 TB; el «2.1 TB» de la página encaja mejor con ≈ 270 GB utilizables por GPU, lo que lista CoreWeave. La guía no dice «typical» en los 14.5 kW, y no dice «aire» con esa palabra (sí da ventiladores y flujo de aire).
+- **Lo que «no se encontró» en el plan sí se encontró:**
+  - el ancho de banda de la B300, 8 TB/s (blog de NVIDIA);
+  - sus TFLOPS densos: FP8 5,000 y FP4 15,000 por GPU, aunque el HGX da 13.5 PF de FP4 por GPU;
+  - renta de B300: RunPod de US$6.94 a 9.29; CoreWeave ≈ US$18.80 (cuenta).
+- **vLLM entre servidores**: Ray es lo de omisión, pero sus recetas usan su lanzador propio (`--nnodes`) y TP16 entre 2 servidores con InfiniBand. TP8 × PP2 es la alternativa. La receta de vLLM para Ergo **no lista la B200**; la de SGLang sí (8 B200 en MXFP4).
+- **Mediciones**:
+  - DeepSeek-R1 en un DGX B200 usó una versión interna de TensorRT-LLM, con 1,024 tokens de entrada y 2,048 de salida.
+  - Kimi K2 en 128 H200 es del Mooncake Team (blog de LMSYS), y las cifras son del clúster.
+  - Kimi K3 en 8 B300: 8.51 ms por token con uno solo, ≈ 117 tokens/s (cookbook de SGLang).
+- **Lambda** no renta H200 ni B300. Los precios por GPU de CoreWeave son solo para su plataforma de inferencia; la renta general es por instancia.
+
+**Revisado a mano**
+
+- Tres revisores en paralelo abrieron cada página: equipos, software y modelos (licencias, precios, contextos, fechas). Lo que no encontraron está en `sin_dato` con dónde se buscó.
+- Los 19 `config.json` y los encabezados de los `.safetensors` se leyeron de Hugging Face el 2026-12-09.
+- `npm run check` completo pasa:
+  - el build;
+  - las pruebas (502 bien, 0 mal);
+  - los checks en el navegador, también `--solo modelo` en es y en.
+
+**Lo que falta (para las fases que siguen)**
+
+- **Fase 2** (el motor):
+  - tomar `tu_modelo.modelos[].ficha.grupos_kv` para la memoria;
+  - tomar `moe` y `partes` para lo que lee cada token;
+  - tomar `gigantes.equipos` para las configuraciones nuevas;
+  - tomar `gigantes.recetas` para «nunca por debajo del mínimo de su receta»;
+  - tomar `gigantes.mediciones` para cruzar la banda.
+- La B200 del DGX B200 sigue saliendo de `gpus.json` (Sensei) para el ancho de banda, los TFLOPS y el precio. La B300 y los racks son hechos de Arma.
+- **Sin dato**, y se queda así hasta que alguien lo publique:
+  - el precio de lista del DGX B300 (solo hay uno de un revendedor del Reino Unido, en libras, que no se usa);
+  - el precio de los racks NVL72;
+  - la potencia del rack Vera Rubin y la del Helios;
+  - la medición de Ergo por usuario en un DGX (solo hay una de Vultr, un tercero);
+  - la medición de Kimi K3 en B200;
+  - la precisión de los blogs de LMSYS;
+  - la bandera de KV en FP8 de SGLang, que no se revisó.
+- **Sensei**: a `gpus.json` le faltan la B300 (con 8 TB/s y 5,000 TFLOPS FP8 ya con fuente), la B200 de 186 GB de los racks, la Rubin y la MI455X. A `equipos.json`, el DGX B300 y los racks.
+
+**Notas para las fases que siguen**
+
+- Un modelo nuevo en el catálogo es un cambio de datos:
+  1. copiar su `config.json` en `content/calculadora/configs/`;
+  2. agregar su entrada y sus hechos en `modelos.json`.
+
+  Si su familia es nueva, falla el build, a propósito: hay que agregarle receta a `ficha.mjs`.
+- `ficha.campos` dice de dónde salió cada número (`config`, `contado` o `supuesto`). La página de la fase 3 puede mostrarlo tal cual.
+- Los generadores de los dos JSON quedaron fuera del repositorio (eran de una sola vez). La fuente de verdad son los JSON mismos.
