@@ -1,0 +1,1994 @@
+{
+  "nota": "«Corre tu modelo» (docs/plan-corre-tu-modelo.md, fase 1): el catálogo de modelos. Cada ficha sale de leer su config.json (la copia en configs/) con motor/ficha.mjs; aquí van los números que el config.json no trae, cada uno un hecho con su fuente y su fecha: el total y los activos que declara la model card, el conteo del checkpoint, lo que pesa cada formato publicado, el contexto, la licencia, el precio por API y la fecha. Un modelo nuevo es un cambio de datos, no de código.",
+  "revisado": "2026-12-09",
+  "modelos": [
+    {
+      "id": "llama8",
+      "nombre": "Llama 3.1 8B Instruct",
+      "repo": "meta-llama/Llama-3.1-8B-Instruct",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/llama8.json",
+        "hecho": "llama8_config"
+      },
+      "total": "llama8_total",
+      "checkpoint": "llama8_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "meta-llama/Llama-3.1-8B-Instruct",
+          "nativo": true,
+          "hecho": "llama8_disco_bf16"
+        }
+      ],
+      "contexto": "llama8_contexto",
+      "licencia": "llama8_licencia",
+      "licencia_condiciones": true,
+      "publicado": "llama8_publicado"
+    },
+    {
+      "id": "qwen9",
+      "nombre": "Qwen3.5 9B",
+      "repo": "Qwen/Qwen3.5-9B",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/qwen9.json",
+        "hecho": "qwen9_config"
+      },
+      "total": "qwen9_total",
+      "checkpoint": "qwen9_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3.5-9B",
+          "nativo": true,
+          "hecho": "qwen9_disco_bf16"
+        }
+      ],
+      "contexto": "qwen9_contexto",
+      "licencia": "qwen9_licencia",
+      "publicado": "qwen9_publicado"
+    },
+    {
+      "id": "qwen27",
+      "nombre": "Qwen3.8 27B",
+      "repo": "Qwen/Qwen3.8-27B",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/qwen27.json",
+        "hecho": "qwen27_config"
+      },
+      "total": "qwen27_total",
+      "checkpoint": "qwen27_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3.8-27B",
+          "nativo": true,
+          "hecho": "qwen27_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "Qwen/Qwen3.8-27B-FP8",
+          "hecho": "qwen27_disco_fp8"
+        }
+      ],
+      "contexto": "qwen27_contexto",
+      "licencia": "qwen27_licencia",
+      "publicado": "qwen27_publicado"
+    },
+    {
+      "id": "qwen32",
+      "nombre": "Qwen3 32B",
+      "repo": "Qwen/Qwen3-32B",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/qwen32.json",
+        "hecho": "qwen32_config"
+      },
+      "total": "qwen32_total",
+      "checkpoint": "qwen32_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3-32B",
+          "nativo": true,
+          "hecho": "qwen32_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "Qwen/Qwen3-32B-FP8",
+          "hecho": "qwen32_disco_fp8"
+        },
+        {
+          "id": "int4",
+          "bits": 4,
+          "repo": "Qwen/Qwen3-32B-AWQ",
+          "hecho": "qwen32_disco_int4"
+        }
+      ],
+      "contexto": "qwen32_contexto",
+      "licencia": "qwen32_licencia",
+      "publicado": "qwen32_publicado"
+    },
+    {
+      "id": "moe",
+      "nombre": "Qwen3 30B-A3B",
+      "repo": "Qwen/Qwen3-30B-A3B",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/moe.json",
+        "hecho": "moe_config"
+      },
+      "total": "moe_total",
+      "activos": "moe_activos",
+      "checkpoint": "moe_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3-30B-A3B",
+          "nativo": true,
+          "hecho": "moe_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "Qwen/Qwen3-30B-A3B-FP8",
+          "hecho": "moe_disco_fp8"
+        },
+        {
+          "id": "int4",
+          "bits": 4,
+          "repo": "Qwen/Qwen3-30B-A3B-GPTQ-Int4",
+          "hecho": "moe_disco_int4"
+        }
+      ],
+      "contexto": "moe_contexto",
+      "licencia": "moe_licencia",
+      "publicado": "moe_publicado"
+    },
+    {
+      "id": "llama70",
+      "nombre": "Llama 3.3 70B Instruct",
+      "repo": "meta-llama/Llama-3.3-70B-Instruct",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/llama70.json",
+        "hecho": "llama70_config"
+      },
+      "total": "llama70_total",
+      "checkpoint": "llama70_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "meta-llama/Llama-3.3-70B-Instruct",
+          "nativo": true,
+          "hecho": "llama70_disco_bf16"
+        }
+      ],
+      "contexto": "llama70_contexto",
+      "licencia": "llama70_licencia",
+      "licencia_condiciones": true,
+      "publicado": "llama70_publicado"
+    },
+    {
+      "id": "llama405",
+      "nombre": "Llama 3.1 405B Instruct",
+      "repo": "meta-llama/Llama-3.1-405B-Instruct",
+      "en_calculadora": true,
+      "config": {
+        "archivo": "configs/llama405.json",
+        "hecho": "llama405_config"
+      },
+      "total": "llama405_total",
+      "checkpoint": "llama405_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "meta-llama/Llama-3.1-405B-Instruct",
+          "nativo": true,
+          "hecho": "llama405_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "meta-llama/Llama-3.1-405B-Instruct-FP8",
+          "hecho": "llama405_disco_fp8"
+        }
+      ],
+      "contexto": "llama405_contexto",
+      "licencia": "llama405_licencia",
+      "licencia_condiciones": true,
+      "publicado": "llama405_publicado"
+    },
+    {
+      "id": "gptoss20",
+      "nombre": "gpt-oss-20b",
+      "repo": "openai/gpt-oss-20b",
+      "config": {
+        "archivo": "configs/gptoss20.json",
+        "hecho": "gptoss20_config"
+      },
+      "total": "gptoss20_total",
+      "activos": "gptoss20_activos",
+      "checkpoint": "gptoss20_checkpoint",
+      "formatos": [
+        {
+          "id": "mxfp4",
+          "bits": 4,
+          "repo": "openai/gpt-oss-20b",
+          "nativo": true,
+          "hecho": "gptoss20_disco_mxfp4"
+        }
+      ],
+      "contexto": "gptoss20_contexto",
+      "licencia": "gptoss20_licencia",
+      "publicado": "gptoss20_publicado"
+    },
+    {
+      "id": "gptoss120",
+      "nombre": "gpt-oss-120b",
+      "repo": "openai/gpt-oss-120b",
+      "config": {
+        "archivo": "configs/gptoss120.json",
+        "hecho": "gptoss120_config"
+      },
+      "total": "gptoss120_total",
+      "activos": "gptoss120_activos",
+      "checkpoint": "gptoss120_checkpoint",
+      "formatos": [
+        {
+          "id": "mxfp4",
+          "bits": 4,
+          "repo": "openai/gpt-oss-120b",
+          "nativo": true,
+          "hecho": "gptoss120_disco_mxfp4"
+        }
+      ],
+      "contexto": "gptoss120_contexto",
+      "licencia": "gptoss120_licencia",
+      "publicado": "gptoss120_publicado"
+    },
+    {
+      "id": "minimax_m2",
+      "nombre": "MiniMax-M2",
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "config": {
+        "archivo": "configs/minimax_m2.json",
+        "hecho": "minimax_m2_config"
+      },
+      "total": "minimax_m2_total",
+      "activos": "minimax_m2_activos",
+      "checkpoint": "minimax_m2_checkpoint",
+      "formatos": [
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "MiniMaxAI/MiniMax-M2",
+          "nativo": true,
+          "hecho": "minimax_m2_disco_fp8"
+        }
+      ],
+      "contexto": "minimax_m2_contexto",
+      "licencia": "minimax_m2_licencia",
+      "licencia_condiciones": true,
+      "publicado": "minimax_m2_publicado"
+    },
+    {
+      "id": "qwen235",
+      "nombre": "Qwen3 235B-A22B",
+      "repo": "Qwen/Qwen3-235B-A22B",
+      "config": {
+        "archivo": "configs/qwen235.json",
+        "hecho": "qwen235_config"
+      },
+      "total": "qwen235_total",
+      "activos": "qwen235_activos",
+      "checkpoint": "qwen235_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3-235B-A22B",
+          "nativo": true,
+          "hecho": "qwen235_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "Qwen/Qwen3-235B-A22B-FP8",
+          "hecho": "qwen235_disco_fp8"
+        },
+        {
+          "id": "int4",
+          "bits": 4,
+          "repo": "Qwen/Qwen3-235B-A22B-GPTQ-Int4",
+          "hecho": "qwen235_disco_int4"
+        }
+      ],
+      "contexto": "qwen235_contexto",
+      "licencia": "qwen235_licencia",
+      "publicado": "qwen235_publicado"
+    },
+    {
+      "id": "deepseek_v3",
+      "nombre": "DeepSeek-V3 y R1",
+      "repo": "deepseek-ai/DeepSeek-V3",
+      "config": {
+        "archivo": "configs/deepseek_v3.json",
+        "hecho": "deepseek_v3_config"
+      },
+      "total": "deepseek_v3_total",
+      "activos": "deepseek_v3_activos",
+      "checkpoint": "deepseek_v3_checkpoint",
+      "formatos": [
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "deepseek-ai/DeepSeek-V3",
+          "nativo": true,
+          "hecho": "deepseek_v3_disco_fp8"
+        }
+      ],
+      "contexto": "deepseek_v3_contexto",
+      "licencia": "deepseek_v3_licencia",
+      "licencia_condiciones": true,
+      "publicado": "deepseek_v3_publicado"
+    },
+    {
+      "id": "glm5",
+      "nombre": "GLM-5",
+      "repo": "zai-org/GLM-5",
+      "config": {
+        "archivo": "configs/glm5.json",
+        "hecho": "glm5_config"
+      },
+      "total": "glm5_total",
+      "activos": "glm5_activos",
+      "checkpoint": "glm5_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "zai-org/GLM-5",
+          "nativo": true,
+          "hecho": "glm5_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "zai-org/GLM-5-FP8",
+          "hecho": "glm5_disco_fp8"
+        }
+      ],
+      "contexto": "glm5_contexto",
+      "licencia": "glm5_licencia",
+      "api": "glm5_api",
+      "api_proveedor": "Z.ai (API oficial)",
+      "publicado": "glm5_publicado"
+    },
+    {
+      "id": "kimi_k2",
+      "nombre": "Kimi K2 Instruct (0905)",
+      "repo": "moonshotai/Kimi-K2-Instruct-0905",
+      "config": {
+        "archivo": "configs/kimi_k2.json",
+        "hecho": "kimi_k2_config"
+      },
+      "total": "kimi_k2_total",
+      "activos": "kimi_k2_activos",
+      "checkpoint": "kimi_k2_checkpoint",
+      "formatos": [
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "moonshotai/Kimi-K2-Instruct-0905",
+          "nativo": true,
+          "hecho": "kimi_k2_disco_fp8"
+        }
+      ],
+      "contexto": "kimi_k2_contexto",
+      "licencia": "kimi_k2_licencia",
+      "licencia_condiciones": true,
+      "publicado": "kimi_k2_publicado"
+    },
+    {
+      "id": "mistral_large4",
+      "nombre": "Mistral Large 4",
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "config": {
+        "archivo": "configs/mistral_large4.json",
+        "hecho": "mistral_large4_config"
+      },
+      "total": "mistral_large4_total",
+      "aprox": true,
+      "activos": "mistral_large4_activos",
+      "checkpoint": "mistral_large4_checkpoint",
+      "formatos": [
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "mistralai/Mistral-Large-4-1T-A52B",
+          "nativo": true,
+          "hecho": "mistral_large4_disco_fp8"
+        },
+        {
+          "id": "nvfp4",
+          "bits": 4,
+          "repo": "mistralai/Mistral-Large-4-1T-A52B-NVFP4",
+          "hecho": "mistral_large4_disco_nvfp4"
+        }
+      ],
+      "contexto": "mistral_large4_contexto",
+      "licencia": "mistral_large4_licencia",
+      "licencia_condiciones": true,
+      "api": "mistral_large4_api",
+      "api_proveedor": "Mistral AI (API oficial, mistral-large-4-0)",
+      "publicado": "mistral_large4_publicado"
+    },
+    {
+      "id": "ergo",
+      "nombre": "Amazon Ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "config": {
+        "archivo": "configs/ergo.json",
+        "hecho": "ergo_config"
+      },
+      "total": "ergo_total",
+      "activos": "ergo_activos",
+      "checkpoint": "ergo_checkpoint",
+      "formatos": [
+        {
+          "id": "mxfp4",
+          "bits": 4,
+          "repo": "Amazon-FMR/Ergo",
+          "nativo": true,
+          "hecho": "ergo_disco_mxfp4"
+        },
+        {
+          "id": "mxfp8",
+          "bits": 8,
+          "repo": "Amazon-FMR/Ergo-mxfp8",
+          "hecho": "ergo_disco_mxfp8"
+        },
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Amazon-FMR/Ergo-bf16",
+          "hecho": "ergo_disco_bf16"
+        }
+      ],
+      "contexto": "ergo_contexto",
+      "licencia": "ergo_licencia",
+      "licencia_condiciones": true,
+      "api": "ergo_api",
+      "api_proveedor": "Amazon Bedrock (perfil Global CRIS, Standard)",
+      "publicado": "ergo_publicado"
+    },
+    {
+      "id": "deepseek_v4_pro",
+      "nombre": "DeepSeek-V4-Pro",
+      "repo": "deepseek-ai/DeepSeek-V4-Pro",
+      "config": {
+        "archivo": "configs/deepseek_v4_pro.json",
+        "hecho": "deepseek_v4_pro_config"
+      },
+      "total": "deepseek_v4_pro_total",
+      "activos": "deepseek_v4_pro_activos",
+      "checkpoint": "deepseek_v4_pro_checkpoint",
+      "formatos": [
+        {
+          "id": "fp4_fp8",
+          "bits": 4,
+          "repo": "deepseek-ai/DeepSeek-V4-Pro",
+          "nativo": true,
+          "hecho": "deepseek_v4_pro_disco_fp4_fp8"
+        }
+      ],
+      "contexto": "deepseek_v4_pro_contexto",
+      "licencia": "deepseek_v4_pro_licencia",
+      "api": "deepseek_v4_pro_api",
+      "api_proveedor": "DeepSeek (API oficial, deepseek-v4-pro)",
+      "publicado": "deepseek_v4_pro_publicado"
+    },
+    {
+      "id": "qwen38_24t",
+      "nombre": "Qwen3.8 2.4T-A95B",
+      "repo": "Qwen/Qwen3.8-2.4T-A95B",
+      "config": {
+        "archivo": "configs/qwen38_24t.json",
+        "hecho": "qwen38_24t_config"
+      },
+      "total": "qwen38_24t_total",
+      "activos": "qwen38_24t_activos",
+      "checkpoint": "qwen38_24t_checkpoint",
+      "formatos": [
+        {
+          "id": "bf16",
+          "bits": 16,
+          "repo": "Qwen/Qwen3.8-2.4T-A95B",
+          "nativo": true,
+          "hecho": "qwen38_24t_disco_bf16"
+        },
+        {
+          "id": "fp8",
+          "bits": 8,
+          "repo": "Qwen/Qwen3.8-2.4T-A95B-FP8",
+          "hecho": "qwen38_24t_disco_fp8"
+        }
+      ],
+      "contexto": "qwen38_24t_contexto",
+      "licencia": "qwen38_24t_licencia",
+      "licencia_condiciones": true,
+      "api": "qwen38_24t_api",
+      "api_proveedor": "Alibaba Cloud Model Studio (qwen3.8-max, Singapur, despliegue International)",
+      "publicado": "qwen38_24t_publicado"
+    },
+    {
+      "id": "kimi_k3",
+      "nombre": "Kimi K3",
+      "repo": "moonshotai/Kimi-K3",
+      "config": {
+        "archivo": "configs/kimi_k3.json",
+        "hecho": "kimi_k3_config"
+      },
+      "total": "kimi_k3_total",
+      "activos": "kimi_k3_activos",
+      "checkpoint": "kimi_k3_checkpoint",
+      "formatos": [
+        {
+          "id": "mxfp4",
+          "bits": 4,
+          "repo": "moonshotai/Kimi-K3",
+          "nativo": true,
+          "hecho": "kimi_k3_disco_mxfp4"
+        }
+      ],
+      "contexto": "kimi_k3_contexto",
+      "licencia": "kimi_k3_licencia",
+      "licencia_condiciones": true,
+      "api": "kimi_k3_api",
+      "api_proveedor": "Moonshot AI (platform.kimi.ai, kimi-k3)",
+      "publicado": "kimi_k3_publicado"
+    }
+  ],
+  "hechos": [
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_config",
+      "dato": "Llama 3.1 8B Instruct: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/llama8.json",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página. Es el de unsloth/Meta-Llama-3.1-8B-Instruct, la copia pública de meta-llama/Llama-3.1-8B-Instruct (el repositorio de Meta pide permiso para abrirlo); la arquitectura es la misma."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_total",
+      "dato": "Llama 3.1 8B Instruct: parámetros totales",
+      "valor": "8.03",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-8B-Instruct?expand[]=safetensors",
+      "nota": "La model card de Meta no da el total exacto; Hugging Face lo cuenta de los tensores de meta-llama/Llama-3.1-8B-Instruct: 8,030,261,248 parámetros en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_checkpoint",
+      "dato": "Llama 3.1 8B Instruct: parámetros del checkpoint, sumando sus tensores",
+      "valor": "8,030,261,248",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-8B-Instruct?expand[]=safetensors",
+      "nota": "El conteo que publica Hugging Face (safetensors.total), todo en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_disco_bf16",
+      "dato": "Llama 3.1 8B Instruct en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "16.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/tree/main",
+      "nota": "La suma de los .safetensors de meta-llama/Llama-3.1-8B-Instruct (sin subcarpetas): 16,060,556,376 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_contexto",
+      "dato": "Llama 3.1 8B Instruct: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md",
+      "nota": "La model card de Llama 3.1 dice «128k» para 8B, 70B y 405B (config: max_position_embeddings 131,072)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_licencia",
+      "dato": "Llama 3.1 8B Instruct: licencia",
+      "valor": "Llama 3.1 Community License (fecha de versión 23-jul-2024)",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/LICENSE",
+      "nota": "Sí, la Llama Community License permite uso comercial, salvo empresas que el día de lanzamiento de la versión tuvieran más de 700 millones de usuarios activos al mes, que deben pedir licencia a Meta. Al distribuir el modelo o un producto que lo contenga hay que incluir la licencia y mostrar «Built with Llama»; rige la Acceptable Use Policy. El repo de HF está restringido (gated), así que se leyó el LICENSE del repo oficial meta-llama/llama-models en GitHub."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama8_publicado",
+      "dato": "Llama 3.1 8B Instruct: fecha de publicación",
+      "valor": "2024-07-23",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md",
+      "nota": "La model card: «Model Release Date: July 23, 2024»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_config",
+      "dato": "Qwen3.5 9B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/qwen9.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_total",
+      "dato": "Qwen3.5 9B: parámetros totales, según su model card",
+      "valor": "9",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B",
+      "nota": "La model card: «Number of Parameters: 9B»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_checkpoint",
+      "dato": "Qwen3.5 9B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "8,953,803,264",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_disco_bf16",
+      "dato": "Qwen3.5 9B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "19.3",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3.5-9B (sin subcarpetas): 19,306,310,880 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_contexto",
+      "dato": "Qwen3.5 9B: contexto máximo",
+      "valor": "262,144",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B",
+      "nota": "La model card: «262,144 natively and extensible up to 1,010,000 tokens»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_licencia",
+      "dato": "Qwen3.5 9B: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen9_publicado",
+      "dato": "Qwen3.5 9B: fecha de publicación",
+      "valor": "2026-02-27",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.5-9B",
+      "nota": "Fecha en que se creó el repositorio en Hugging Face (createdAt 2026-02-27); la card no trae fecha."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_config",
+      "dato": "Qwen3.8 27B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/qwen27.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_total",
+      "dato": "Qwen3.8 27B: parámetros totales, según su model card",
+      "valor": "27",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B",
+      "nota": "La model card: «Number of Parameters: 27B»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_checkpoint",
+      "dato": "Qwen3.8 27B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "26,895,998,464",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_disco_bf16",
+      "dato": "Qwen3.8 27B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "55.6",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3.8-27B (sin subcarpetas): 55,563,006,776 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_disco_fp8",
+      "dato": "Qwen3.8 27B en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "30.9",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B-FP8/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3.8-27B-FP8 (sin subcarpetas): 30,866,866,928 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_contexto",
+      "dato": "Qwen3.8 27B: contexto máximo",
+      "valor": "262,144",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B",
+      "nota": "La model card: «262,144 natively and extensible up to 1,000,000 tokens»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_licencia",
+      "dato": "Qwen3.8 27B: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen27_publicado",
+      "dato": "Qwen3.8 27B: fecha de publicación",
+      "valor": "2026-08-05",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-27B",
+      "nota": "Fecha en que se creó el repositorio en Hugging Face (createdAt 2026-08-05); la card no trae fecha."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_config",
+      "dato": "Qwen3 32B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/qwen32.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_total",
+      "dato": "Qwen3 32B: parámetros totales, según su model card",
+      "valor": "32.8",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B",
+      "nota": "La model card: «Number of Parameters: 32.8B»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_checkpoint",
+      "dato": "Qwen3 32B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "32,762,123,264",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/api/models/Qwen/Qwen3-32B?expand[]=safetensors",
+      "nota": "El conteo que publica Hugging Face (safetensors.total), todo en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_disco_bf16",
+      "dato": "Qwen3 32B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "65.5",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-32B (sin subcarpetas): 65,524,328,560 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_disco_fp8",
+      "dato": "Qwen3 32B en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "34.3",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B-FP8/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-32B-FP8 (sin subcarpetas): 34,322,567,640 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_disco_int4",
+      "dato": "Qwen3 32B en 4 bits (INT4): lo que pesa el checkpoint en disco",
+      "valor": "19.3",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B-AWQ/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-32B-AWQ (sin subcarpetas): 19,325,481,744 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_contexto",
+      "dato": "Qwen3 32B: contexto máximo",
+      "valor": "32,768",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B",
+      "nota": "La model card: «32,768 natively and 131,072 tokens with YaRN» (config trae 40,960)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_licencia",
+      "dato": "Qwen3 32B: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-32B/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen32_publicado",
+      "dato": "Qwen3 32B: fecha de publicación",
+      "valor": "2025-04-29",
+      "fuente": "https://qwenlm.github.io/blog/qwen3/",
+      "nota": "Blog de Qwen3 del 29 de abril de 2025; el repositorio se creó el 2025-04-27."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_config",
+      "dato": "Qwen3 30B-A3B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/moe.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_total",
+      "dato": "Qwen3 30B-A3B: parámetros totales, según su model card",
+      "valor": "30.5",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B",
+      "nota": "La model card: «30.5B in total and 3.3B activated»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_activos",
+      "dato": "Qwen3 30B-A3B: parámetros activos por token, según su model card",
+      "valor": "3.3",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B",
+      "nota": "La model card: «30.5B in total and 3.3B activated». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_checkpoint",
+      "dato": "Qwen3 30B-A3B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "30,532,122,624",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_disco_bf16",
+      "dato": "Qwen3 30B-A3B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "61.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-30B-A3B (sin subcarpetas): 61,066,575,648 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_disco_fp8",
+      "dato": "Qwen3 30B-A3B en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "32.4",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B-FP8/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-30B-A3B-FP8 (sin subcarpetas): 32,449,487,768 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_disco_int4",
+      "dato": "Qwen3 30B-A3B en 4 bits (INT4): lo que pesa el checkpoint en disco",
+      "valor": "16.9",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B-GPTQ-Int4/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-30B-A3B-GPTQ-Int4 (sin subcarpetas): 16,933,256,392 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_contexto",
+      "dato": "Qwen3 30B-A3B: contexto máximo",
+      "valor": "32,768",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B",
+      "nota": "La model card: «32,768 natively and 131,072 tokens with YaRN» (config trae 40,960)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_licencia",
+      "dato": "Qwen3 30B-A3B: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "moe_publicado",
+      "dato": "Qwen3 30B-A3B: fecha de publicación",
+      "valor": "2025-04-29",
+      "fuente": "https://qwenlm.github.io/blog/qwen3/",
+      "nota": "Blog de Qwen3 del 29 de abril de 2025; el repositorio se creó el 2025-04-27."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_config",
+      "dato": "Llama 3.3 70B Instruct: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/llama70.json",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página. Es el de unsloth/Llama-3.3-70B-Instruct, la copia pública de meta-llama/Llama-3.3-70B-Instruct (el repositorio de Meta pide permiso para abrirlo); la arquitectura es la misma."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_total",
+      "dato": "Llama 3.3 70B Instruct: parámetros totales",
+      "valor": "70.55",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.3-70B-Instruct?expand[]=safetensors",
+      "nota": "La model card de Meta no da el total exacto; Hugging Face lo cuenta de los tensores de meta-llama/Llama-3.3-70B-Instruct: 70,553,706,496 parámetros en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_checkpoint",
+      "dato": "Llama 3.3 70B Instruct: parámetros del checkpoint, sumando sus tensores",
+      "valor": "70,553,706,496",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.3-70B-Instruct?expand[]=safetensors",
+      "nota": "El conteo que publica Hugging Face (safetensors.total), todo en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_disco_bf16",
+      "dato": "Llama 3.3 70B Instruct en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "141.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/tree/main",
+      "nota": "La suma de los .safetensors de meta-llama/Llama-3.3-70B-Instruct (sin subcarpetas): 141,107,497,872 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_contexto",
+      "dato": "Llama 3.3 70B Instruct: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct",
+      "nota": "La model card de Llama 3.3 (copiada sin cambios en la copia pública de unsloth) dice «128k»; config: 131,072."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_licencia",
+      "dato": "Llama 3.3 70B Instruct: licencia",
+      "valor": "Llama 3.3 Community License (fecha de versión 6-dic-2024)",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/LICENSE",
+      "nota": "Sí, la Llama Community License permite uso comercial, salvo empresas que el día de lanzamiento de la versión tuvieran más de 700 millones de usuarios activos al mes, que deben pedir licencia a Meta. Al distribuir el modelo o un producto que lo contenga hay que incluir la licencia y mostrar «Built with Llama»; rige la Acceptable Use Policy. El repo de HF está restringido (gated), así que se leyó el LICENSE del repo oficial meta-llama/llama-models en GitHub."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama70_publicado",
+      "dato": "Llama 3.3 70B Instruct: fecha de publicación",
+      "valor": "2024-12-06",
+      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct",
+      "nota": "La model card: «70B Instruct: December 6, 2024»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_config",
+      "dato": "Llama 3.1 405B Instruct: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/llama405.json",
+      "fuente": "https://huggingface.co/unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página. Es el de unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit, la copia pública de meta-llama/Llama-3.1-405B-Instruct (el repositorio de Meta pide permiso para abrirlo); la arquitectura es la misma."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_total",
+      "dato": "Llama 3.1 405B Instruct: parámetros totales",
+      "valor": "405.85",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-405B-Instruct?expand[]=safetensors",
+      "nota": "La model card de Meta no da el total exacto; Hugging Face lo cuenta de los tensores de meta-llama/Llama-3.1-405B-Instruct: 405,853,388,800 parámetros en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_checkpoint",
+      "dato": "Llama 3.1 405B Instruct: parámetros del checkpoint, sumando sus tensores",
+      "valor": "405,853,388,800",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/api/models/meta-llama/Llama-3.1-405B-Instruct?expand[]=safetensors",
+      "nota": "El conteo que publica Hugging Face (safetensors.total), todo en BF16."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_disco_bf16",
+      "dato": "Llama 3.1 405B Instruct en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "811.7",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/meta-llama/Llama-3.1-405B-Instruct/tree/main",
+      "nota": "La suma de los .safetensors de meta-llama/Llama-3.1-405B-Instruct (sin subcarpetas): 811,706,916,800 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_disco_fp8",
+      "dato": "Llama 3.1 405B Instruct en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "487.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/meta-llama/Llama-3.1-405B-Instruct-FP8/tree/main",
+      "nota": "La suma de los .safetensors de meta-llama/Llama-3.1-405B-Instruct-FP8 (sin subcarpetas): 487,229,436,720 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_contexto",
+      "dato": "Llama 3.1 405B Instruct: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md",
+      "nota": "La model card de Llama 3.1 dice «128k» para 8B, 70B y 405B (config: max_position_embeddings 131,072)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_licencia",
+      "dato": "Llama 3.1 405B Instruct: licencia",
+      "valor": "Llama 3.1 Community License (fecha de versión 23-jul-2024)",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/LICENSE",
+      "nota": "Sí, la Llama Community License permite uso comercial, salvo empresas que el día de lanzamiento de la versión tuvieran más de 700 millones de usuarios activos al mes, que deben pedir licencia a Meta. Al distribuir el modelo o un producto que lo contenga hay que incluir la licencia y mostrar «Built with Llama»; rige la Acceptable Use Policy. El repo de HF está restringido (gated), así que se leyó el LICENSE del repo oficial meta-llama/llama-models en GitHub."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "llama405_publicado",
+      "dato": "Llama 3.1 405B Instruct: fecha de publicación",
+      "valor": "2024-07-23",
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md",
+      "nota": "La model card: «Model Release Date: July 23, 2024»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_config",
+      "dato": "gpt-oss-20b: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/gptoss20.json",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_total",
+      "dato": "gpt-oss-20b: parámetros totales, según su model card",
+      "valor": "21",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b",
+      "nota": "La model card: «21B parameters with 3.6B active parameters»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_activos",
+      "dato": "gpt-oss-20b: parámetros activos por token, según su model card",
+      "valor": "3.6",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b",
+      "nota": "La model card: «21B parameters with 3.6B active parameters». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_checkpoint",
+      "dato": "gpt-oss-20b: parámetros del checkpoint, sumando sus tensores",
+      "valor": "20,914,757,184",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_disco_mxfp4",
+      "dato": "gpt-oss-20b en MXFP4 (4 bits): lo que pesa el checkpoint en disco",
+      "valor": "13.8",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b/tree/main",
+      "nota": "La suma de los .safetensors de openai/gpt-oss-20b (sin subcarpetas): 13,761,316,904 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_contexto",
+      "dato": "gpt-oss-20b: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://openai.com/index/introducing-gpt-oss/",
+      "nota": "La tarjeta de HF no da el contexto; el anuncio de OpenAI dice 128k nativo (config: 131,072)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_licencia",
+      "dato": "gpt-oss-20b: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/openai/gpt-oss-20b/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos. El repo incluye además USAGE_POLICY (cumplir la ley aplicable); no añade umbrales."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss20_publicado",
+      "dato": "gpt-oss-20b: fecha de publicación",
+      "valor": "2025-08-05",
+      "fuente": "https://openai.com/index/introducing-gpt-oss/",
+      "nota": "Anuncio oficial del 5 de agosto de 2025; HF createdAt 2025-08-04T22:33Z (UTC)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_config",
+      "dato": "gpt-oss-120b: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/gptoss120.json",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_total",
+      "dato": "gpt-oss-120b: parámetros totales, según su model card",
+      "valor": "117",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b",
+      "nota": "La model card: «117B parameters with 5.1B active parameters»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_activos",
+      "dato": "gpt-oss-120b: parámetros activos por token, según su model card",
+      "valor": "5.1",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b",
+      "nota": "La model card: «117B parameters with 5.1B active parameters». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_checkpoint",
+      "dato": "gpt-oss-120b: parámetros del checkpoint, sumando sus tensores",
+      "valor": "116,829,156,672",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_disco_mxfp4",
+      "dato": "gpt-oss-120b en MXFP4 (4 bits): lo que pesa el checkpoint en disco",
+      "valor": "65.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b/tree/main",
+      "nota": "La suma de los .safetensors de openai/gpt-oss-120b (sin subcarpetas): 65,248,893,184 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_contexto",
+      "dato": "gpt-oss-120b: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://openai.com/index/introducing-gpt-oss/",
+      "nota": "La tarjeta de HF no da el contexto; el anuncio de OpenAI dice 128k nativo (config: 131,072)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_licencia",
+      "dato": "gpt-oss-120b: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/openai/gpt-oss-120b/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos. El repo incluye además USAGE_POLICY (cumplir la ley aplicable); no añade umbrales."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "gptoss120_publicado",
+      "dato": "gpt-oss-120b: fecha de publicación",
+      "valor": "2025-08-05",
+      "fuente": "https://openai.com/index/introducing-gpt-oss/",
+      "nota": "Anuncio oficial del 5 de agosto de 2025; HF createdAt 2025-08-04T22:33Z (UTC)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_config",
+      "dato": "MiniMax-M2: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/minimax_m2.json",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_total",
+      "dato": "MiniMax-M2: parámetros totales, según su model card",
+      "valor": "230",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2",
+      "nota": "La model card: «230 billion total parameters with 10 billion active parameters»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_activos",
+      "dato": "MiniMax-M2: parámetros activos por token, según su model card",
+      "valor": "10",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2",
+      "nota": "La model card: «230 billion total parameters with 10 billion active parameters». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_checkpoint",
+      "dato": "MiniMax-M2: parámetros del checkpoint, sumando sus tensores",
+      "valor": "228,689,764,864",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_disco_fp8",
+      "dato": "MiniMax-M2 en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "230.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2/tree/main",
+      "nota": "La suma de los .safetensors de MiniMaxAI/MiniMax-M2 (sin subcarpetas): 230,134,264,792 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_contexto",
+      "dato": "MiniMax-M2: contexto máximo",
+      "valor": "196,608",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/MiniMaxAI/MiniMax-M2/blob/main/config.json",
+      "nota": "Ni la tarjeta ni el README de GitHub dicen el contexto; el valor es max_position_embeddings de config.json."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_licencia",
+      "dato": "MiniMax-M2: licencia",
+      "valor": "MIT modificada (modified-mit)",
+      "fuente": "https://github.com/MiniMax-AI/MiniMax-M2/blob/main/LICENSE",
+      "nota": "Sí: es MIT con una sola modificación, sin cláusula de modelo como servicio. Si un producto comercial supera 100 millones de usuarios activos al mes o US$30 millones de ingresos recurrentes anuales (ARR), debe mostrar «MiniMax M2» de forma visible en su interfaz."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "minimax_m2_publicado",
+      "dato": "MiniMax-M2: fecha de publicación",
+      "valor": "2025-10-27",
+      "fuente": "https://www.minimax.io/news/minimax-m2",
+      "nota": "Noticia oficial 2025.10.27; HF createdAt 2025-10-22, pesos subidos 2025-10-25."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_config",
+      "dato": "Qwen3 235B-A22B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/qwen235.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_total",
+      "dato": "Qwen3 235B-A22B: parámetros totales, según su model card",
+      "valor": "235",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B",
+      "nota": "La model card: «235B in total and 22B activated»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_activos",
+      "dato": "Qwen3 235B-A22B: parámetros activos por token, según su model card",
+      "valor": "22",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B",
+      "nota": "La model card: «235B in total and 22B activated». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_checkpoint",
+      "dato": "Qwen3 235B-A22B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "235,093,634,560",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_disco_bf16",
+      "dato": "Qwen3 235B-A22B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "470.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-235B-A22B (sin subcarpetas): 470,191,875,096 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_disco_fp8",
+      "dato": "Qwen3 235B-A22B en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "239.0",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B-FP8/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-235B-A22B-FP8 (sin subcarpetas): 239,044,149,304 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_disco_int4",
+      "dato": "Qwen3 235B-A22B en 4 bits (INT4): lo que pesa el checkpoint en disco",
+      "valor": "124.5",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B-GPTQ-Int4/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3-235B-A22B-GPTQ-Int4 (sin subcarpetas): 124,548,922,936 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_contexto",
+      "dato": "Qwen3 235B-A22B: contexto máximo",
+      "valor": "32,768",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B",
+      "nota": "La model card: 32,768 nativo y 131,072 con YaRN (config trae 40,960)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_licencia",
+      "dato": "Qwen3 235B-A22B: licencia",
+      "valor": "Apache License 2.0",
+      "fuente": "https://huggingface.co/Qwen/Qwen3-235B-A22B/blob/main/LICENSE",
+      "nota": "Sí: Apache 2.0 permite uso comercial, modificación y redistribución sin umbrales de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen235_publicado",
+      "dato": "Qwen3 235B-A22B: fecha de publicación",
+      "valor": "2025-04-29",
+      "fuente": "https://qwenlm.github.io/blog/qwen3/",
+      "nota": "Blog de Qwen3 del 29 de abril de 2025; HF createdAt 2025-04-27, pesos 2025-04-28."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_config",
+      "dato": "DeepSeek-V3 y R1: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/deepseek_v3.json",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página. DeepSeek-R1 (deepseek-ai/DeepSeek-R1) tiene el mismo config.json salvo transformers_version: misma forma, mismo peso."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_total",
+      "dato": "DeepSeek-V3 y R1: parámetros totales, según su model card",
+      "valor": "671",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3",
+      "nota": "La model card: «671B total parameters with 37B activated for each token»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_activos",
+      "dato": "DeepSeek-V3 y R1: parámetros activos por token, según su model card",
+      "valor": "37",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3",
+      "nota": "La model card: «671B total parameters with 37B activated for each token». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_checkpoint",
+      "dato": "DeepSeek-V3 y R1: parámetros del checkpoint, sumando sus tensores",
+      "valor": "671,026,419,200",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_disco_fp8",
+      "dato": "DeepSeek-V3 y R1 en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "688.6",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3/tree/main",
+      "nota": "La suma de los .safetensors de deepseek-ai/DeepSeek-V3 (sin subcarpetas): 688,586,727,753 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_contexto",
+      "dato": "DeepSeek-V3 y R1: contexto máximo",
+      "valor": "131,072",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V3",
+      "nota": "La tarjeta dice 128K."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_licencia",
+      "dato": "DeepSeek-V3 y R1: licencia",
+      "valor": "DeepSeek License Agreement v1.0 (LICENSE-MODEL; código bajo MIT en LICENSE-CODE)",
+      "fuente": "https://github.com/deepseek-ai/DeepSeek-V3/blob/main/LICENSE-MODEL",
+      "nota": "Sí: la tarjeta dice que la serie V3 admite uso comercial y la licencia da derechos perpetuos, mundiales y sin regalías, sin umbrales de usuarios ni ingresos. Tiene restricciones de uso (Anexo A, estilo OpenRAIL) que hay que respetar y trasladar a los usuarios; la tarjeta de HF no lleva etiqueta de licencia. DeepSeek-R1, con la misma forma, va bajo MIT (https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/main/LICENSE)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v3_publicado",
+      "dato": "DeepSeek-V3 y R1: fecha de publicación",
+      "valor": "2024-12-26",
+      "fuente": "https://api-docs.deepseek.com/news/news1226/",
+      "nota": "Noticia oficial «Introducing DeepSeek-V3» 2024/12/26; HF createdAt 2024-12-25."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_config",
+      "dato": "GLM-5: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/glm5.json",
+      "fuente": "https://huggingface.co/zai-org/GLM-5/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_total",
+      "dato": "GLM-5: parámetros totales, según su model card",
+      "valor": "744",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/zai-org/GLM-5",
+      "nota": "La model card: «744B parameters (40B active)»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_activos",
+      "dato": "GLM-5: parámetros activos por token, según su model card",
+      "valor": "40",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/zai-org/GLM-5",
+      "nota": "La model card: «744B parameters (40B active)». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_checkpoint",
+      "dato": "GLM-5: parámetros del checkpoint, sumando sus tensores",
+      "valor": "743,911,218,432",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/zai-org/GLM-5/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_disco_bf16",
+      "dato": "GLM-5 en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "1,507.7",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/zai-org/GLM-5/tree/main",
+      "nota": "La suma de los .safetensors de zai-org/GLM-5 (sin subcarpetas): 1,507,735,819,176 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_disco_fp8",
+      "dato": "GLM-5 en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "756.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/zai-org/GLM-5-FP8/tree/main",
+      "nota": "La suma de los .safetensors de zai-org/GLM-5-FP8 (sin subcarpetas): 756,177,645,648 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_contexto",
+      "dato": "GLM-5: contexto máximo",
+      "valor": "202,752",
+      "unidad": "tokens",
+      "fuente": "https://docs.z.ai/guides/llm/glm-5",
+      "nota": "La tarjeta no da el contexto; la doc de Z.ai dice 200K de contexto y 128K de salida máxima; config: 202,752."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_licencia",
+      "dato": "GLM-5: licencia",
+      "valor": "MIT (solo etiqueta de la tarjeta de HF)",
+      "fuente": "https://huggingface.co/zai-org/GLM-5",
+      "nota": "Sí: la tarjeta declara MIT, que permite uso comercial sin umbrales. El repo de HF no trae archivo LICENSE; el repo de código en GitHub (zai-org/GLM-5) tiene LICENSE Apache 2.0."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_api",
+      "dato": "GLM-5 por API (Z.ai (API oficial))",
+      "valor": "1.00 / 3.20",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://docs.z.ai/guides/overview/pricing",
+      "nota": "Entrada en caché US$0.2; almacenamiento de caché «Limited-time Free». GLM-5.1 a 5.4 cuestan US$1.4 / US$4.4."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "glm5_publicado",
+      "dato": "GLM-5: fecha de publicación",
+      "valor": "2026-02-12",
+      "fuente": "https://docs.z.ai/release-notes/new-released",
+      "nota": "Notas de versión de Z.ai: GLM-5 el 2026-02-12; HF createdAt 2026-02-11T04:55Z."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_config",
+      "dato": "Kimi K2 Instruct (0905): su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/kimi_k2.json",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_total",
+      "dato": "Kimi K2 Instruct (0905): parámetros totales, según su model card",
+      "valor": "1,000",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905",
+      "nota": "La model card: «Total Parameters | 1T»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_activos",
+      "dato": "Kimi K2 Instruct (0905): parámetros activos por token, según su model card",
+      "valor": "32",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905",
+      "nota": "La model card: «Activated Parameters | 32B». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_checkpoint",
+      "dato": "Kimi K2 Instruct (0905): parámetros del checkpoint, sumando sus tensores",
+      "valor": "1,026,408,240,256",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_disco_fp8",
+      "dato": "Kimi K2 Instruct (0905) en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "1,029.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905/tree/main",
+      "nota": "La suma de los .safetensors de moonshotai/Kimi-K2-Instruct-0905 (sin subcarpetas): 1,029,190,989,504 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_contexto",
+      "dato": "Kimi K2 Instruct (0905): contexto máximo",
+      "valor": "262,144",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905",
+      "nota": "La tarjeta dice 256K (subió de 128k a 256k); la página de precios de Moonshot dice 262,144 para la serie K2."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_licencia",
+      "dato": "Kimi K2 Instruct (0905): licencia",
+      "valor": "Modified MIT License",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905/blob/main/LICENSE",
+      "nota": "Sí: es MIT con una sola modificación, sin cláusula de modelo como servicio. Si un producto comercial supera 100 millones de usuarios activos al mes o US$20 millones de ingresos mensuales, debe mostrar «Kimi K2» de forma visible en su interfaz."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k2_publicado",
+      "dato": "Kimi K2 Instruct (0905): fecha de publicación",
+      "valor": "2025-09-03",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905",
+      "nota": "Fecha de los commits de HF (pesos subidos el 2025-09-03 UTC); no se encontró la fecha del anuncio en una fuente primaria (el sufijo 0905 sugiere el 5 de septiembre)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_config",
+      "dato": "Mistral Large 4: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/mistral_large4.json",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_total",
+      "dato": "Mistral Large 4: parámetros totales, según su model card",
+      "valor": "1,000",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+      "nota": "La model card: «~1T total / ~52B active parameters». Es una cifra redondeada («~1T»): la suma de los tensores del checkpoint da el número exacto (el hecho del checkpoint)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_activos",
+      "dato": "Mistral Large 4: parámetros activos por token, según su model card",
+      "valor": "52",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+      "nota": "La model card: «52 billion including embeddings and output layers». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_checkpoint",
+      "dato": "Mistral Large 4: parámetros del checkpoint, sumando sus tensores",
+      "valor": "1,049,357,365,504",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_disco_fp8",
+      "dato": "Mistral Large 4 en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "1,060.6",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/tree/main",
+      "nota": "La suma de los .safetensors de mistralai/Mistral-Large-4-1T-A52B (sin subcarpetas): 1,060,554,587,912 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_disco_nvfp4",
+      "dato": "Mistral Large 4 en NVFP4 (4 bits): lo que pesa el checkpoint en disco",
+      "valor": "610.0",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B-NVFP4/tree/main",
+      "nota": "La suma de los .safetensors de mistralai/Mistral-Large-4-1T-A52B-NVFP4 (sin subcarpetas): 610,042,251,312 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_contexto",
+      "dato": "Mistral Large 4: contexto máximo",
+      "valor": "1,000,000",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+      "nota": "La tarjeta dice «1M context length»; la doc de Mistral dice 1M (no especifica 1,048,576)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_licencia",
+      "dato": "Mistral Large 4: licencia",
+      "valor": "Mistral Ecosystem Open-Weight License (MIT modificada)",
+      "fuente": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/blob/main/LICENSE",
+      "nota": "Sí para uso comercial propio, pero cualquier empresa que opere un negocio de modelo como servicio necesita una licencia comercial aparte con Mistral, sin umbral de ingresos. Exentos: uso interno, uso vía productos oficiales de Mistral y productos finales que solo integran el modelo en funciones concretas; no hay umbral de usuarios ni de ingresos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_api",
+      "dato": "Mistral Large 4 por API (Mistral AI (API oficial, mistral-large-4-0))",
+      "valor": "0.70 / 2.10",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://docs.mistral.ai/models/mistral-large-4-0",
+      "nota": "Entrada en caché US$0.07 por millón; versión 26.10."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "mistral_large4_publicado",
+      "dato": "Mistral Large 4: fecha de publicación",
+      "valor": "2026-10-29",
+      "fuente": "https://mistral.ai/news/mistral-large-4-oss/",
+      "nota": "Blog de pesos abiertos con datePublished 2026-10-29 (commit «Initial release» en HF el mismo día); el blog dice que la vista previa pública salió antes ese mismo mes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_config",
+      "dato": "Amazon Ergo: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/ergo.json",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_total",
+      "dato": "Amazon Ergo: parámetros totales, según su model card",
+      "valor": "1,100",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo",
+      "nota": "La model card: «1.1T total, 55B active per token»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_activos",
+      "dato": "Amazon Ergo: parámetros activos por token, según su model card",
+      "valor": "55",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo",
+      "nota": "La model card: «1.1T total, 55B active per token». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_checkpoint",
+      "dato": "Amazon Ergo: parámetros del checkpoint, sumando sus tensores",
+      "valor": "1,105,417,248,512",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_disco_mxfp4",
+      "dato": "Amazon Ergo en MXFP4 (4 bits): lo que pesa el checkpoint en disco",
+      "valor": "626.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo/tree/main",
+      "nota": "La suma de los .safetensors de Amazon-FMR/Ergo (sin subcarpetas): 626,061,868,552 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_disco_mxfp8",
+      "dato": "Amazon Ergo en MXFP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "1,167.2",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo-mxfp8/tree/main",
+      "nota": "La suma de los .safetensors de Amazon-FMR/Ergo-mxfp8 (sin subcarpetas): 1,167,227,747,848 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_disco_bf16",
+      "dato": "Amazon Ergo en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "2,215.7",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo-bf16/tree/main",
+      "nota": "La suma de los .safetensors de Amazon-FMR/Ergo-bf16 (sin subcarpetas): 2,215,736,638,984 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_contexto",
+      "dato": "Amazon Ergo: contexto máximo",
+      "valor": "1,048,576",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo",
+      "nota": "Contexto 1,048,576 tokens y salida máxima 131,072 (128K) según la tarjeta y Bedrock."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_licencia",
+      "dato": "Amazon Ergo: licencia",
+      "valor": "Amazon Ergo Open-Weights License",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md",
+      "nota": "Sí: es gratuita y permite usar, ajustar, redistribuir y vender el modelo, también dentro de productos comerciales propios. Si la empresa (con sus filiales) opera un negocio de modelo como servicio y sus ingresos brutos totales superan US$20 millones en cualquier periodo de 12 meses consecutivos, necesita un acuerdo escrito aparte con Amazon; además rige una política de uso aceptable (no para menores de 18, prohibido intentar reconstruir los datos de entrenamiento)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_api",
+      "dato": "Amazon Ergo por API (Amazon Bedrock (perfil Global CRIS, Standard))",
+      "valor": "1.00 / 3.00",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+      "nota": "Lectura de caché US$0.03, escritura de caché (TTL 30 min) US$1.25; Flex y Batch al mismo precio. Con el perfil solo de EE. UU. cuesta US$1.10 / US$3.30."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "ergo_publicado",
+      "dato": "Amazon Ergo: fecha de publicación",
+      "valor": "2026-12-01",
+      "fuente": "https://www.aboutamazon.com/amazon-ergo",
+      "nota": "Anuncio publicado el 2026-12-01; la tarjeta dice «Release date December 1, 2026»; commit «Amazon Ergo release» en HF el 2026-12-01 (createdAt del repo 2026-11-23)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_config",
+      "dato": "DeepSeek-V4-Pro: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/deepseek_v4_pro.json",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_total",
+      "dato": "DeepSeek-V4-Pro: parámetros totales, según su model card",
+      "valor": "1,600",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro",
+      "nota": "La model card: «DeepSeek-V4-Pro with 1.6T parameters (49B activated)»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_activos",
+      "dato": "DeepSeek-V4-Pro: parámetros activos por token, según su model card",
+      "valor": "49",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro",
+      "nota": "La model card: «DeepSeek-V4-Pro with 1.6T parameters (49B activated)». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_checkpoint",
+      "dato": "DeepSeek-V4-Pro: parámetros del checkpoint, sumando sus tensores",
+      "valor": "1,572,997,201,396",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_disco_fp4_fp8",
+      "dato": "DeepSeek-V4-Pro en expertos en FP4 y el resto en FP8: lo que pesa el checkpoint en disco",
+      "valor": "864.7",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/tree/main",
+      "nota": "La suma de los .safetensors de deepseek-ai/DeepSeek-V4-Pro (sin subcarpetas): 864,721,029,744 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_contexto",
+      "dato": "DeepSeek-V4-Pro: contexto máximo",
+      "valor": "1,000,000",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro",
+      "nota": "La tarjeta dice «one million tokens» / 1M; recomienda al menos 384K de ventana para el modo Think Max."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_licencia",
+      "dato": "DeepSeek-V4-Pro: licencia",
+      "valor": "MIT License",
+      "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/LICENSE",
+      "nota": "Sí: el repo y los pesos están bajo MIT, que permite uso comercial sin umbrales."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_api",
+      "dato": "DeepSeek-V4-Pro por API (DeepSeek (API oficial, deepseek-v4-pro))",
+      "valor": "1.32 / 3.96",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://api-docs.deepseek.com/quick_start/pricing",
+      "nota": "Tarifa pico; fuera de pico US$0.66 / US$1.98. Caché acertada US$0.044 pico / US$0.022 fuera de pico. La API sirve la versión DeepSeek-V4-Pro-0813 (GA del 2026-08-13)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "deepseek_v4_pro_publicado",
+      "dato": "DeepSeek-V4-Pro: fecha de publicación",
+      "valor": "2026-04-24",
+      "fuente": "https://api-docs.deepseek.com/news/news260424/",
+      "nota": "«DeepSeek-V4 Preview Release» 2026/04/24 (pesos abiertos ese día; HF createdAt 2026-04-22). La versión GA de V4-Pro llegó a la API el 2026-08-13."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_config",
+      "dato": "Qwen3.8 2.4T-A95B: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/qwen38_24t.json",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_total",
+      "dato": "Qwen3.8 2.4T-A95B: parámetros totales, según su model card",
+      "valor": "2,400",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B",
+      "nota": "La model card: «2.4T in total and 95B activated»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_activos",
+      "dato": "Qwen3.8 2.4T-A95B: parámetros activos por token, según su model card",
+      "valor": "95",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B",
+      "nota": "La model card: «2.4T in total and 95B activated». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_checkpoint",
+      "dato": "Qwen3.8 2.4T-A95B: parámetros del checkpoint, sumando sus tensores",
+      "valor": "2,419,804,697,984",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_disco_bf16",
+      "dato": "Qwen3.8 2.4T-A95B en BF16 (16 bits): lo que pesa el checkpoint en disco",
+      "valor": "4,892.4",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3.8-2.4T-A95B (sin subcarpetas): 4,892,365,649,336 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_disco_fp8",
+      "dato": "Qwen3.8 2.4T-A95B en FP8 (8 bits): lo que pesa el checkpoint en disco",
+      "valor": "2,496.1",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B-FP8/tree/main",
+      "nota": "La suma de los .safetensors de Qwen/Qwen3.8-2.4T-A95B-FP8 (sin subcarpetas): 2,496,102,697,232 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Repositorio publicado por el mismo autor."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_contexto",
+      "dato": "Qwen3.8 2.4T-A95B: contexto máximo",
+      "valor": "262,144",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B",
+      "nota": "262,144 nativo y ampliable hasta 1,010,000 tokens."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_licencia",
+      "dato": "Qwen3.8 2.4T-A95B: licencia",
+      "valor": "Qwen3.8-Max License",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/blob/main/LICENSE",
+      "nota": "Sí, con dos condiciones: si un producto comercial supera 100 millones de usuarios activos al mes o US$20 millones de ingresos mensuales debe mostrar el nombre del modelo, y si la empresa (con filiales) tiene un negocio de modelo como servicio o de «AI Work Assistant» y sus ingresos totales superan US$50 millones en 12 meses consecutivos, necesita una licencia aparte de Qwen. El uso interno queda exento si no expone el modelo, sus salidas ni sus capacidades a terceros; «AI Work Assistant» = producto independiente de programación u ofimática asistida por IA (p. ej. Qoder, QwenWork)."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_api",
+      "dato": "Qwen3.8 2.4T-A95B por API (Alibaba Cloud Model Studio (qwen3.8-max, Singapur, despliegue International))",
+      "valor": "2.00 / 6.00",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+      "nota": "Una sola tarifa de 0 a 1M tokens; el caché de contexto tiene descuento. Qwen3.8-Max es la versión oficial hospedada basada en este modelo, con más funciones (visión, 1M por defecto). Con el despliegue Global/Beijing: US$1.65 / US$4.951. Es Qwen3.8-Max, la versión hospedada."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "qwen38_24t_publicado",
+      "dato": "Qwen3.8 2.4T-A95B: fecha de publicación",
+      "valor": "2026-08-09",
+      "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B",
+      "nota": "Pesos subidos a HF el 2026-08-09 (createdAt 2026-08-08, tarjeta el 2026-08-11). Qwen3.8-Max salió por API el 2026-08-03 (nota de prensa de Alibaba, pesos «la próxima semana»); el día exacto en que el repo se hizo público no consta en una fuente primaria."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_config",
+      "dato": "Kimi K3: su config.json (la forma del modelo)",
+      "valor": "copia sin cambios en content/calculadora/configs/kimi_k3.json",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3/raw/main/config.json",
+      "nota": "Lo lee motor/ficha.mjs, como si lo pegara quien usa la página."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_total",
+      "dato": "Kimi K3: parámetros totales, según su model card",
+      "valor": "2,800",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3",
+      "nota": "La model card: «Total Parameters 2.8T»."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_activos",
+      "dato": "Kimi K3: parámetros activos por token, según su model card",
+      "valor": "104",
+      "unidad": "miles de millones (B)",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3",
+      "nota": "La model card: «Activated Parameters 104B». Cada card los cuenta a su manera: con las dos tablas de tokens, sin la de entrada o sin ninguna."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_checkpoint",
+      "dato": "Kimi K3: parámetros del checkpoint, sumando sus tensores",
+      "valor": "2,779,484,478,208",
+      "unidad": "parámetros",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3/tree/main",
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_disco_mxfp4",
+      "dato": "Kimi K3 en MXFP4 (4 bits): lo que pesa el checkpoint en disco",
+      "valor": "1,560.9",
+      "unidad": "GB",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3/tree/main",
+      "nota": "La suma de los .safetensors de moonshotai/Kimi-K3 (sin subcarpetas): 1,560,936,091,448 bytes, según la API de Hugging Face. GB = 10⁹ bytes. Es el repositorio principal: el formato en que lo publicó su autor. No todo va en 4 bits: suelen quedarse en 16 bits la tabla de tokens y otras partes."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_contexto",
+      "dato": "Kimi K3: contexto máximo",
+      "valor": "1,048,576",
+      "unidad": "tokens",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3",
+      "nota": "La tarjeta y la página de precios dan 1,048,576; el informe técnico dice contexto de entrenamiento 1M."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_licencia",
+      "dato": "Kimi K3: licencia",
+      "valor": "Kimi K3 License",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3/blob/main/LICENSE",
+      "nota": "Sí: es estilo MIT, pero si la empresa (con filiales) opera un negocio de modelo como servicio y sus ingresos totales superan US$20 millones en 12 meses consecutivos, necesita un acuerdo aparte con Moonshot AI. Además, si un producto comercial supera 100 millones de usuarios activos al mes o US$20 millones de ingresos mensuales debe mostrar «Kimi K3»; ambas condiciones no aplican al uso interno ni al uso vía productos oficiales o socios de inferencia certificados de Moonshot."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_api",
+      "dato": "Kimi K3 por API (Moonshot AI (platform.kimi.ai, kimi-k3))",
+      "valor": "3.00 / 15.00",
+      "unidad": "US$ por millón de tokens (entrada / salida)",
+      "fuente": "https://platform.kimi.ai/docs/pricing/chat",
+      "nota": "Entrada en caché US$0.30; escritura de caché US$3.00 (TTL 5 min) o US$6.00 (1 h); Batch al 60% del precio; precios sin impuestos."
+    },
+    {
+      "consultado": "2026-12-09",
+      "id": "kimi_k3_publicado",
+      "dato": "Kimi K3: fecha de publicación",
+      "valor": "2026-07-27",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3",
+      "nota": "Pesos publicados el 2026-07-27 (commit «Initial commit» en HF ese día; el blog prometía «by July 27, 2026»). El modelo se anunció y abrió por API antes (16 de julio según prensa; el blog oficial no lleva fecha). El createdAt 2026-06-13 corresponde al repo vacío previo."
+    }
+  ]
+}

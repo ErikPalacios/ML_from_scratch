@@ -1,0 +1,1791 @@
+{
+  "nota": "«Corre tu modelo» (docs/plan-corre-tu-modelo.md, fase 1): los equipos arriba de lo que la app ya tiene (DGX B300, varios servidores, racks NVL72, la línea de AMD), los cables, lo que hace cada motor, las recetas oficiales, las mediciones públicas y la renta. Cada número es un hecho con su fuente y su fecha; lo que no se encontró está en «sin_dato». gpus.json y equipos.json son de Sensei y no se tocan: lo nuevo vive aquí. En cada equipo, el primer número del hecho de un campo está en la unidad del campo (GB, GB/s, TFLOPS, Gb/s, kW).",
+  "revisado": "2026-12-09",
+  "equipos": [
+    {
+      "id": "dgx_b200",
+      "nombre": "DGX B200",
+      "gpu": "B200",
+      "gpus": 8,
+      "servidores": 1,
+      "enfriamiento": "aire",
+      "escalon": "escala",
+      "memoria_gpu_gb": "dgx_b200_memoria",
+      "ancho_banda_gbs": null,
+      "tflops_fp8": null,
+      "nvlink_gbs": "dgx_b200_nvlink",
+      "red_gbps": "dgx_b200_red",
+      "kw": "dgx_b200_kw",
+      "u": 10,
+      "precio_usd": null,
+      "gpu_sensei": "b200",
+      "nota": "El escalón de hoy. El ancho de banda y los TFLOPS de la B200 salen de gpus.json (Sensei), su GPU; el precio, de la calculadora de siempre.",
+      "sin_dato": []
+    },
+    {
+      "id": "dgx_b300",
+      "nombre": "DGX B300",
+      "gpu": "B300",
+      "gpus": 8,
+      "servidores": 1,
+      "enfriamiento": "aire",
+      "escalon": "escala",
+      "memoria_gpu_gb": "dgx_b300_memoria",
+      "ancho_banda_gbs": "b300_ancho_banda",
+      "tflops_fp8": "b300_fp8_denso",
+      "nvlink_gbs": "b300_nvlink",
+      "red_gbps": "dgx_b300_red",
+      "kw": "dgx_b300_kw",
+      "u": 10,
+      "precio_usd": null,
+      "gpu_sensei": null,
+      "nota": "La B300 no está en gpus.json (Sensei): sus números son hechos de aquí. Sin precio de lista: el único precio encontrado es de un revendedor del Reino Unido, en libras (precio_dgx_b300_scan_uk), y no se usa.",
+      "sin_dato": [
+        "precio_usd"
+      ]
+    },
+    {
+      "id": "varios_b200",
+      "nombre": "Varios DGX B200 unidos por InfiniBand",
+      "gpu": "B200",
+      "gpus": 8,
+      "servidores": 2,
+      "servidores_max": 8,
+      "enfriamiento": "aire",
+      "escalon": "racks",
+      "memoria_gpu_gb": "dgx_b200_memoria",
+      "ancho_banda_gbs": null,
+      "tflops_fp8": null,
+      "nvlink_gbs": "dgx_b200_nvlink",
+      "red_gbps": "dgx_b200_red",
+      "kw": "dgx_b200_kw",
+      "u": 10,
+      "precio_usd": null,
+      "gpu_sensei": "b200",
+      "nota": "Una copia del modelo en 2 a 8 servidores; gpus, kw y u son por servidor. Entre servidores va la red (400 Gb/s por GPU), no el NVLink.",
+      "sin_dato": []
+    },
+    {
+      "id": "varios_b300",
+      "nombre": "Varios DGX B300 unidos por InfiniBand",
+      "gpu": "B300",
+      "gpus": 8,
+      "servidores": 2,
+      "servidores_max": 8,
+      "enfriamiento": "aire",
+      "escalon": "racks",
+      "memoria_gpu_gb": "dgx_b300_memoria",
+      "ancho_banda_gbs": "b300_ancho_banda",
+      "tflops_fp8": "b300_fp8_denso",
+      "nvlink_gbs": "b300_nvlink",
+      "red_gbps": "dgx_b300_red",
+      "kw": "dgx_b300_kw",
+      "u": 10,
+      "precio_usd": null,
+      "gpu_sensei": null,
+      "nota": "Una copia en 2 a 8 servidores; números por servidor. Entre servidores, 800 Gb/s por GPU.",
+      "sin_dato": [
+        "precio_usd"
+      ]
+    },
+    {
+      "id": "gb200_nvl72",
+      "nombre": "Rack GB200 NVL72",
+      "gpu": "B200 (del rack, 186 GB)",
+      "gpus": 72,
+      "servidores": 1,
+      "enfriamiento": "líquido",
+      "escalon": "racks",
+      "memoria_gpu_gb": "gb200_nvl72_memoria",
+      "ancho_banda_gbs": "gb200_nvl72_ancho_banda",
+      "tflops_fp8": null,
+      "nvlink_gbs": "gb200_nvl72_nvlink",
+      "red_gbps": null,
+      "kw": "gb200_nvl72_kw",
+      "u": null,
+      "precio_usd": null,
+      "gpu_sensei": null,
+      "nota": "Las 72 GPUs comparten NVLink: no hay «entre servidores». Su B200 tiene 186 GB, no los 180 del HGX: no es la b200 de gpus.json.",
+      "sin_dato": [
+        "tflops_fp8",
+        "red_gbps",
+        "u",
+        "precio_usd"
+      ]
+    },
+    {
+      "id": "gb300_nvl72",
+      "nombre": "Rack GB300 NVL72",
+      "gpu": "B300 (Blackwell Ultra)",
+      "gpus": 72,
+      "servidores": 1,
+      "enfriamiento": "líquido",
+      "escalon": "racks",
+      "memoria_gpu_gb": "gb300_nvl72_memoria_gpu",
+      "ancho_banda_gbs": "gb300_nvl72_ancho_banda",
+      "tflops_fp8": "b300_fp8_denso",
+      "nvlink_gbs": null,
+      "red_gbps": null,
+      "kw": "gb300_nvl72_kw",
+      "u": null,
+      "precio_usd": null,
+      "gpu_sensei": null,
+      "nota": "18 bandejas de 4 GPUs y 9 de NVLink, todo líquido (Lenovo: ≈ 90 % al líquido). El NVLink del rack no se revisó en esta fase.",
+      "sin_dato": [
+        "nvlink_gbs",
+        "red_gbps",
+        "u",
+        "precio_usd"
+      ]
+    },
+    {
+      "id": "amd_mi355x",
+      "nombre": "Servidor de 8 AMD MI355X",
+      "gpu": "MI355X",
+      "gpus": 8,
+      "servidores": 1,
+      "enfriamiento": null,
+      "escalon": "escala",
+      "memoria_gpu_gb": "mi355x_memoria",
+      "ancho_banda_gbs": "mi355x_ancho_banda",
+      "tflops_fp8": null,
+      "nvlink_gbs": null,
+      "red_gbps": null,
+      "kw": null,
+      "u": null,
+      "precio_usd": null,
+      "gpu_sensei": "mi355x",
+      "nota": "Una línea en el resultado («también cabría en 8 MI355X, sin medición en la app»), no un escalón: no hay un servidor de referencia con potencia, tamaño y red con fuente.",
+      "sin_dato": [
+        "kw",
+        "u",
+        "red_gbps",
+        "nvlink_gbs",
+        "precio_usd",
+        "enfriamiento"
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": "nvlink5",
+      "nombre": "NVLink (dentro del servidor o del rack)",
+      "gbps": "nvlink5_gbps",
+      "sentido": "los dos sentidos sumados"
+    },
+    {
+      "id": "cx7",
+      "nombre": "ConnectX-7 (InfiniBand o Ethernet)",
+      "gbps": "cx7_gbps",
+      "sentido": "cada sentido"
+    },
+    {
+      "id": "cx8",
+      "nombre": "ConnectX-8 SuperNIC",
+      "gbps": "cx8_gbps",
+      "sentido": "cada sentido"
+    }
+  ],
+  "motores": {
+    "vllm": {
+      "tp_pp": {
+        "hecho": "vllm_tp_por_nodo_pp_por_nodos",
+        "tp": "GPUs por servidor",
+        "pp": "servidores"
+      },
+      "tp_multinodo": {
+        "hecho": "vllm_receta_multinodo_tp",
+        "tp": "todas las GPUs",
+        "requiere": "InfiniBand"
+      },
+      "lanzador": {
+        "hecho": "vllm_lanzador_multinodo"
+      },
+      "ep": {
+        "hecho": "vllm_expert_parallel",
+        "bandera": "--enable-expert-parallel"
+      },
+      "kv_fp8": {
+        "hecho": "vllm_kv_fp8",
+        "bandera": "--kv-cache-dtype fp8"
+      },
+      "mla": {
+        "hecho": "vllm_mla_cache_576",
+        "valores": 576
+      }
+    },
+    "sglang": {
+      "tp_multinodo": {
+        "hecho": "sglang_tp_multinodo",
+        "tp": "todas las GPUs"
+      },
+      "ep": {
+        "hecho": "sglang_ep_deepep",
+        "bandera": "--ep"
+      },
+      "mla": {
+        "hecho": "sglang_mla_pool_576",
+        "valores": 576
+      }
+    }
+  },
+  "recetas": [
+    {
+      "modelo": "ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "H200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 4,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_ergo"
+    },
+    {
+      "modelo": "kimi_k3",
+      "repo": "moonshotai/Kimi-K3",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 16,
+          "servidores": 4
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "H100",
+          "gpus": 32,
+          "servidores": 4
+        }
+      ],
+      "hecho": "receta_vllm_kimi_k3"
+    },
+    {
+      "modelo": "ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "motor": "sglang",
+      "minimo": [
+        {
+          "gpu": "B200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 4,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_sglang_ergo"
+    },
+    {
+      "modelo": "kimi_k3",
+      "repo": "moonshotai/Kimi-K3",
+      "motor": "sglang",
+      "minimo": [
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 16,
+          "servidores": 4
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "H100",
+          "gpus": 32,
+          "servidores": 4
+        }
+      ],
+      "hecho": "receta_sglang_kimi_k3"
+    },
+    {
+      "modelo": "kimi_k2",
+      "repo": "moonshotai/Kimi-K2-Instruct",
+      "motor": "moonshot",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "H20",
+          "gpus": 16,
+          "servidores": 2
+        }
+      ],
+      "hecho": "receta_moonshot_kimi_k2_instruct"
+    },
+    {
+      "modelo": "kimi_k2",
+      "repo": "moonshotai/Kimi-K2-Instruct",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_kimi_k2_instruct"
+    },
+    {
+      "modelo": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-V3",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_deepseek_v3"
+    },
+    {
+      "modelo": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-R1",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_deepseek_r1"
+    },
+    {
+      "modelo": "deepseek_v4_pro",
+      "repo": "deepseek-ai/DeepSeek-V4-Pro",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 4,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB200",
+          "gpus": 8,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_deepseek_v4_pro"
+    },
+    {
+      "modelo": "glm5",
+      "repo": "zai-org/GLM-5",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        }
+      ],
+      "hecho": "receta_vllm_glm_5"
+    },
+    {
+      "modelo": "qwen235",
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_qwen3_235b_a22b_instruct_2507"
+    },
+    {
+      "modelo": "qwen38_24t",
+      "repo": "Qwen/Qwen3.8-2.4T-A95B",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "B300",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 8,
+          "servidores": 2
+        }
+      ],
+      "hecho": "receta_vllm_qwen38_24t_a95b"
+    },
+    {
+      "modelo": "mistral_large4",
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "B200",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "B300",
+          "gpus": 8,
+          "servidores": 1
+        },
+        {
+          "gpu": "GB300",
+          "gpus": 4,
+          "servidores": 1
+        },
+        {
+          "gpu": "H200",
+          "gpus": 16,
+          "servidores": 2
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_mistral_large_4_1t_a52b"
+    },
+    {
+      "modelo": "minimax_m2",
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H100",
+          "gpus": 4,
+          "servidores": 1
+        },
+        {
+          "gpu": "H200",
+          "gpus": 4,
+          "servidores": 1
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 2,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_minimax_m2"
+    },
+    {
+      "modelo": "gptoss120",
+      "repo": "openai/gpt-oss-120b",
+      "motor": "vllm",
+      "minimo": [
+        {
+          "gpu": "H200",
+          "gpus": 1,
+          "servidores": 1
+        },
+        {
+          "gpu": "B200",
+          "gpus": 1,
+          "servidores": 1
+        },
+        {
+          "gpu": "MI355X",
+          "gpus": 1,
+          "servidores": 1
+        },
+        {
+          "gpu": "H100",
+          "gpus": 8,
+          "servidores": 1
+        }
+      ],
+      "hecho": "receta_vllm_gpt_oss_120b"
+    }
+  ],
+  "mediciones": [
+    {
+      "id": "nvidia_dgx_b200_r1_por_usuario",
+      "modelo": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-R1",
+      "equipo": "1× DGX B200 (8 GPUs)",
+      "unidad": "tokens/s por usuario",
+      "condiciones": "FP4, TensorRT-LLM (versión interna), concurrencia 1, ISL/OSL 1024/2048",
+      "publicado": "2025-03-18",
+      "tercero": false,
+      "hecho": "med_nvidia_dgx_b200_r1_por_usuario"
+    },
+    {
+      "id": "nvidia_dgx_b200_r1_maximo",
+      "modelo": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-R1",
+      "equipo": "1× DGX B200 (8 GPUs)",
+      "unidad": "tokens/s totales",
+      "condiciones": "FP4, TensorRT-LLM (versión interna), concurrencia máxima, ISL/OSL 1024/2048",
+      "publicado": "2025-03-18",
+      "tercero": false,
+      "hecho": "med_nvidia_dgx_b200_r1_maximo"
+    },
+    {
+      "id": "lmsys_deepseek_96_h100",
+      "modelo": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-V3",
+      "equipo": "96 H100 (12 nodos × 8)",
+      "unidad": "tokens/s por nodo",
+      "condiciones": "SGLang, disgregación PD + EP a gran escala (DeepEP), prompts de 2000 tokens; precisión no indicada en la página",
+      "publicado": "2025-05-05",
+      "tercero": false,
+      "hecho": "med_lmsys_deepseek_96_h100"
+    },
+    {
+      "id": "lmsys_kimi_k2_128_h200",
+      "modelo": "kimi_k2",
+      "repo": "moonshotai/Kimi-K2-Instruct",
+      "equipo": "128 H200 (1P1D: 4 nodos prefill + 12 nodos decode)",
+      "unidad": "tokens/s del clúster",
+      "condiciones": "SGLang + OME, PD + EP grande; 2000 tokens entrada, 100 salida, batch decode 480; precisión no indicada",
+      "publicado": "2025-07-20",
+      "tercero": false,
+      "hecho": "med_lmsys_kimi_k2_128_h200"
+    },
+    {
+      "id": "sglang_kimi_k3_b300_tpot_c1",
+      "modelo": "kimi_k3",
+      "repo": "moonshotai/Kimi-K3",
+      "equipo": "1× B300 ×8 (TP8, Low-Latency)",
+      "unidad": "ms por token de salida (TPOT) ≈ 117 tokens/s por usuario",
+      "condiciones": "SGLang v0.5.18 @71de97b2, MXFP4, sin especulación, concurrencia 1, random ISL 8192 / OSL 1024; TTFT 378 ms",
+      "publicado": null,
+      "tercero": false,
+      "hecho": "med_sglang_kimi_k3_b300_tpot_c1"
+    },
+    {
+      "id": "lmsys_kimi_k3_batch1",
+      "modelo": "kimi_k3",
+      "repo": "moonshotai/Kimi-K3",
+      "equipo": "no indicado",
+      "unidad": "tokens/s a batch 1",
+      "condiciones": "SGLang; hardware e ISL/OSL no indicados",
+      "publicado": "2026-07-27",
+      "tercero": false,
+      "hecho": "med_lmsys_kimi_k3_batch1"
+    },
+    {
+      "id": "vllm_ergo_gb300_titular",
+      "modelo": "ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "equipo": "2 bandejas GB300 de 4 GPUs (DP2 × TP4)",
+      "unidad": "tokens de salida/s",
+      "condiciones": "vLLM, DSpark, 1K entrada / 1K salida",
+      "publicado": "2026-12-03",
+      "tercero": false,
+      "hecho": "med_vllm_ergo_gb300_titular"
+    },
+    {
+      "id": "vultr_ergo_b200",
+      "modelo": "ergo",
+      "repo": "Amazon-FMR/Ergo",
+      "equipo": "B200 (1440 GB VRAM ⇒ 8 GPUs, inferido; --tp 8 --ep 8)",
+      "unidad": "ms entre tokens a concurrencia 16 (≈80 tok/s por petición, aritmética)",
+      "condiciones": "SGLang lmsysorg/sglang:ergo, prompts de 250/500/1000 tokens; precisión del benchmark no indicada",
+      "publicado": null,
+      "tercero": true,
+      "hecho": "med_vultr_ergo_b200"
+    }
+  ],
+  "renta": [
+    {
+      "id": "b200_runpod",
+      "gpu": "B200",
+      "proveedor": "RunPod",
+      "hecho": "renta_b200_runpod"
+    },
+    {
+      "id": "b200_lambda",
+      "gpu": "B200",
+      "proveedor": "Lambda",
+      "hecho": "renta_b200_lambda"
+    },
+    {
+      "id": "b200_coreweave",
+      "gpu": "B200",
+      "proveedor": "CoreWeave",
+      "hecho": "renta_b200_coreweave",
+      "nota": "solo para su plataforma de inferencia; la renta general es por instancia de 8"
+    },
+    {
+      "id": "h200_runpod",
+      "gpu": "H200",
+      "proveedor": "RunPod",
+      "hecho": "renta_h200_runpod"
+    },
+    {
+      "id": "h200_coreweave",
+      "gpu": "H200",
+      "proveedor": "CoreWeave",
+      "hecho": "renta_h200_coreweave",
+      "nota": "solo para su plataforma de inferencia"
+    },
+    {
+      "id": "gb200_coreweave",
+      "gpu": "GB200",
+      "proveedor": "CoreWeave",
+      "hecho": "renta_gb200_coreweave",
+      "nota": "por instancia de 4 GPUs, no por rack"
+    },
+    {
+      "id": "b300_runpod",
+      "gpu": "B300",
+      "proveedor": "RunPod",
+      "hecho": "renta_b300_runpod"
+    },
+    {
+      "id": "b300_coreweave",
+      "gpu": "B300",
+      "proveedor": "CoreWeave",
+      "hecho": "renta_b300_coreweave",
+      "nota": "cuenta: US$150.40 la hora por 8 GPUs ÷ 8"
+    }
+  ],
+  "sin_dato": [
+    {
+      "id": "dgx_b300_precio_nvidia",
+      "dato": "Precio de lista oficial del DGX B300 (NVIDIA o socio autorizado, en US$)",
+      "donde_se_busco": [
+        "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+        "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "búsqueda web \"DGX B300\" price"
+      ]
+    },
+    {
+      "id": "dgx_b300_kw_tipico",
+      "dato": "Consumo «típico» del DGX B300 con esa palabra (la guía da 14.5 kW sin calificativo y 15 kW máximo)",
+      "donde_se_busco": [
+        "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "https://www.nvidia.com/en-us/data-center/dgx-b300/"
+      ]
+    },
+    {
+      "id": "b300_fp16_por_gpu",
+      "dato": "FP16/BF16 denso por GPU B300 publicado tal cual por NVIDIA (solo hay total HGX con dispersión: 36 PFLOPS)",
+      "donde_se_busco": [
+        "https://www.nvidia.com/en-us/data-center/hgx/",
+        "https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era",
+        "https://www.nvidia.com/en-us/data-center/gb300-nvl72/"
+      ]
+    },
+    {
+      "id": "rubin_nvl72_kw",
+      "dato": "Consumo del rack Vera Rubin NVL72",
+      "donde_se_busco": [
+        "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/",
+        "https://nvidianews.nvidia.com/news/nvidia-expands-commitments-with-supply-chain-partners-to-support-ai-infrastructure-buildout",
+        "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027",
+        "https://www.supermicro.com/datasheet/datasheet_Supermicro_NVIDIA_Vera_Rubin_NVL72.pdf (solo capacidad de shelves 4 × 110 kW)"
+      ]
+    },
+    {
+      "id": "helios_kw",
+      "dato": "Consumo del rack AMD Helios",
+      "donde_se_busco": [
+        "https://www.amd.com/en/products/rackscale-solutions/helios.html",
+        "https://www.amd.com/en/products/accelerators/instinct/mi400.html",
+        "https://rocm.blogs.amd.com/ecosystems-and-partners/cdna5-helios/README.html"
+      ]
+    },
+    {
+      "id": "renta_h200_lambda",
+      "dato": "Renta de H200 en Lambda (no aparece en su página de precios)",
+      "donde_se_busco": [
+        "https://lambda.com/pricing"
+      ]
+    },
+    {
+      "id": "renta_b300_lambda",
+      "dato": "Renta de B300 en Lambda (no aparece)",
+      "donde_se_busco": [
+        "https://lambda.com/pricing"
+      ]
+    },
+    {
+      "id": "renta_gb300_coreweave",
+      "dato": "Precio de GB300 NVL72 en CoreWeave («Contact sales»)",
+      "donde_se_busco": [
+        "https://www.coreweave.com/pricing"
+      ]
+    },
+    {
+      "id": "renta_rubin",
+      "dato": "Renta pública de Vera Rubin NVL72 por GPU-hora",
+      "donde_se_busco": [
+        "https://www.coreweave.com/pricing",
+        "https://www.runpod.io/pricing",
+        "https://lambda.com/pricing"
+      ]
+    },
+    {
+      "id": "ergo_kimi_k3_dgx_oficial",
+      "dato": "Medición oficial (NVIDIA, vLLM, SGLang, Amazon o Moonshot) de tokens/s por usuario de Ergo en DGX B200/B300",
+      "donde_se_busco": [
+        "https://recipes.vllm.ai/Amazon-FMR/Ergo.json (solo titular GB300)",
+        "https://docs.sglang.io/cookbook/autoregressive/Amazon/Ergo (sin tabla de velocidad; ergo.jsx sin datos 'speed')",
+        "búsqueda web NVIDIA blog Ergo B200/B300 (sin resultados)"
+      ]
+    },
+    {
+      "id": "kimi_k3_b200_oficial",
+      "dato": "Medición publicada de Kimi K3 por usuario en B200 (el snippet de benchmarks de SGLang tiene entradas b200 sin números)",
+      "donde_se_busco": [
+        "https://github.com/sgl-project/sglang/blob/main/docs/src/snippets/configs/moonshotai/kimi-k3-benchmarks.jsx",
+        "https://www.lmsys.org/blog/2026-07-27-kimi-k3-day0-support",
+        "https://recipes.vllm.ai/moonshotai/Kimi-K3.json"
+      ]
+    },
+    {
+      "id": "kimi_k3_estado_tarjeta",
+      "dato": "Tamaño del estado KDA publicado en la tarjeta del modelo o informe técnico de Moonshot",
+      "donde_se_busco": [
+        "https://huggingface.co/moonshotai/Kimi-K3/raw/main/README.md (solo «69 KDA + 24 Gated MLA»)"
+      ]
+    },
+    {
+      "id": "lmsys_precision",
+      "dato": "Precisión (FP8) usada en los blogs LMSYS de DeepSeek 96 H100 y Kimi K2 128 H200",
+      "donde_se_busco": [
+        "https://lmsys.org/blog/2025-05-05-large-scale-ep/",
+        "https://lmsys.org/blog/2025-07-20-k2-large-scale-ep/"
+      ]
+    },
+    {
+      "id": "vllm_ergo_b200",
+      "dato": "Receta vLLM de Ergo para B200",
+      "donde_se_busco": [
+        "https://recipes.vllm.ai/Amazon-FMR/Ergo.json (hardware: gb300, gb200, b300, h200, mi350x, mi355x)"
+      ]
+    },
+    {
+      "id": "modelos_1",
+      "dato": "Precio oficial vigente de MiniMax-M2: ya no aparece en platform.minimax.io/docs/pricing/overview (solo M4, M3.1-Flash y M3 como legado); solo existe el precio de lanzamiento de 2025 en minimax.io/news/minimax-m2."
+    },
+    {
+      "id": "modelos_2",
+      "dato": "Precio oficial vigente de Kimi-K2-Instruct-0905: la tabla K2 de platform.kimi.ai/docs/pricing/chat solo lista kimi-k2.7-code, kimi-k2.7-code-highspeed y kimi-k2.6; la serie K2 se retira a fines de diciembre de 2026."
+    },
+    {
+      "id": "modelos_3",
+      "dato": "Precio oficial de DeepSeek-V3 y DeepSeek-R1: retirados de la API oficial (deepseek-chat/deepseek-reasoner tras el 24-jul-2026); api-docs.deepseek.com/quick_start/pricing solo lista deepseek-flash y deepseek-v4-pro."
+    },
+    {
+      "id": "modelos_4",
+      "dato": "Precio de gpt-oss en OpenAI: no existe; no figura en developers.openai.com/api/docs/pricing."
+    },
+    {
+      "id": "modelos_5",
+      "dato": "Tamaño numérico del estado KDA por capa de Kimi K3 (dk, dv, bytes): no está en la tarjeta de HF, ni en kimi.com/blog/kimi-k3, ni en el informe técnico k3_tech_report.pdf (47 págs.); no se revisó config.json."
+    },
+    {
+      "id": "modelos_6",
+      "dato": "Contexto de MiniMax-M2 en prosa: no está en la tarjeta de HF ni en el README de GitHub; solo max_position_embeddings 196,608 en config.json."
+    },
+    {
+      "id": "modelos_7",
+      "dato": "Contexto de GLM-5 en la tarjeta de HF: no aparece; solo la doc de Z.ai (200K) y config.json (202,752)."
+    },
+    {
+      "id": "modelos_8",
+      "dato": "Contexto de gpt-oss en la tarjeta de HF: no aparece; el anuncio de OpenAI dice 128k."
+    },
+    {
+      "id": "modelos_9",
+      "dato": "Fecha de anuncio de Kimi K3 en fuente primaria: el blog kimi.com/blog/kimi-k3 no tiene fecha; el 16-jul-2026 viene de prensa (p. ej. english.beijing.gov.cn)."
+    },
+    {
+      "id": "modelos_10",
+      "dato": "Fecha de anuncio de Kimi-K2-Instruct-0905 en fuente primaria: no encontrada; solo commits de HF (2025-09-03) y prensa secundaria."
+    },
+    {
+      "id": "modelos_11",
+      "dato": "Día exacto en que se hizo público Qwen/Qwen3.8-2.4T-A95B: no consta en fuente primaria (qwen.ai/blog?id=qwen3.8 no se pudo leer; la nota de Alibaba del 3-ago-2026 dice «la próxima semana»)."
+    },
+    {
+      "id": "modelos_12",
+      "dato": "Frase en prosa «MXFP4 cuantizado desde BF16» para Ergo: no existe; solo los metadatos base_model/base_model_relation y la tabla de precisiones."
+    },
+    {
+      "id": "modelos_13",
+      "dato": "LICENSE de Llama en HF: repo restringido (gated), no se pudo abrir sin sesión; se usó el LICENSE de github.com/meta-llama/llama-models."
+    },
+    {
+      "id": "sglang_kv_fp8",
+      "dato": "La bandera de SGLang para guardar la caché KV en FP8 (no se revisó en esta fase)"
+    }
+  ],
+  "hechos": [
+    {
+      "id": "dgx_b200_memoria",
+      "dato": "Memoria de GPU del DGX B200",
+      "valor": "180 por GPU; 1,440 en total",
+      "unidad": "GB",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía del DGX B200: 1,440 GB de memoria de GPU en 8 B200 (1,440 ÷ 8 = 180, cuenta)."
+    },
+    {
+      "id": "dgx_b200_kw",
+      "dato": "Potencia máxima del DGX B200",
+      "valor": "14.3",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía: «14.3 kW max.». Es el mismo número que «La escala» (dgx_b200_w)."
+    },
+    {
+      "id": "dgx_b200_nvlink",
+      "dato": "NVLink de cada GPU en el DGX B200 (sumando los dos sentidos)",
+      "valor": "1,800",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "consultado": "2026-12-09",
+      "nota": "Página del HGX: «NVLink GPU-to-GPU Bandwidth 1.8 TB/s» = 1,800 GB/s, los dos sentidos sumados (900 por sentido)."
+    },
+    {
+      "id": "dgx_b200_red",
+      "dato": "Red de cómputo del DGX B200",
+      "valor": "400 por tarjeta; 8 tarjetas",
+      "unidad": "Gb/s (una ConnectX-7 de un puerto por GPU)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "consultado": "2026-12-09",
+      "nota": "«4 x OSFP ports for 8 x NVIDIA ConnectX-7 Single Port Cards», InfiniBand «Up to 400Gbps». Confirmado. Misma guía: 1,440 GB de GPU y «14.3 kW max.»."
+    },
+    {
+      "id": "dgx_b300_memoria",
+      "dato": "Memoria HBM por GPU y total del DGX B300 (guía de usuario)",
+      "valor": "288 por GPU; 2,304 en total",
+      "unidad": "GB",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "La guía dice «8 x 288 GB = 2.3 TB total». La página de producto (https://www.nvidia.com/en-us/data-center/dgx-b300/) dice «Total GPU Memory 2.1 TB» y la de HGX también «2.1 TB». NVIDIA no explica la diferencia. Hipótesis (no dicha por NVIDIA): 2.1 TB encaja con ~270 GB utilizables por GPU (8 × 270 = 2,160 GB; CoreWeave lista «HGX B300 … 270» GB de VRAM); como TiB también daría ≈2.1 (2,304 GB = 2.095 TiB), pero HGX B200 usa «1.4 TB» = 8 × 180 GB en decimal, así que lo de TiB es menos probable."
+    },
+    {
+      "id": "dgx_b300_memoria_producto",
+      "dato": "Memoria total de GPU del DGX B300 según la página de producto",
+      "valor": "2.1",
+      "unidad": "TB",
+      "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+      "consultado": "2026-12-09",
+      "nota": "Tabla: «Total GPU Memory 2.1 TB». Difiere de los 2.3 TB de la guía (ver dgx_b300_memoria)."
+    },
+    {
+      "id": "dgx_b300_tam",
+      "dato": "Tamaño del DGX B300 en unidades de rack",
+      "valor": "10",
+      "unidad": "U (unidades de rack)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía: «10 RU»; medidas 442 × 482.6 × 904.2 mm. Página de producto: «10U»."
+    },
+    {
+      "id": "dgx_b300_kw",
+      "dato": "Consumo del sistema DGX B300 (guía de usuario)",
+      "valor": "14.5",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Tabla física: «Power consumption 14.5 kW», sin la palabra «typical». Calor: «49,476.054 Max» BTU/h (= 14.5 kW). La página de producto dice «~14 kW». Corrección: no existe un «14.5 kW typical» literal."
+    },
+    {
+      "id": "dgx_b300_kw_max",
+      "dato": "Potencia máxima del sistema DGX B300",
+      "valor": "15",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Tabla de especificaciones eléctricas: «15 kW system max.» tanto para 200-240 V AC como para 54 V DC."
+    },
+    {
+      "id": "dgx_b300_kw_producto",
+      "dato": "Consumo del DGX B300 según la página de producto",
+      "valor": "~14",
+      "unidad": "kW",
+      "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+      "consultado": "2026-12-09",
+      "nota": "Tabla: «Power Consumption ~14 kW». La guía de usuario da 14.5 kW y 15 kW máximo."
+    },
+    {
+      "id": "dgx_b300_aire",
+      "dato": "Enfriamiento del DGX B300",
+      "valor": "por aire (ventiladores)",
+      "unidad": "",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "La guía no dice literalmente «air cooled», pero da flujo de aire «PSU: 1500 CFM; Busbar: 1350 CFM», temperatura de entrada de aire 10–35 °C y «All cooling fans are accessible from the rear.» No menciona líquido."
+    },
+    {
+      "id": "dgx_b300_fuentes",
+      "dato": "Fuentes de poder del DGX B300",
+      "valor": "12",
+      "unidad": "fuentes (N+N) o versión busbar",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Resumen: «12 x 3.2 kW»; la tabla eléctrica dice «3.3 kW @ 200-240 V, 16 A» por fuente (la guía se contradice 3.2 vs 3.3). 12 fuentes para redundancia N+N, o versión busbar de 54 V DC que se conecta a «power shelves (not included with the DGX B300)». La página de producto menciona «AC and DC power options»."
+    },
+    {
+      "id": "dgx_b300_cpu",
+      "dato": "CPUs del DGX B300",
+      "valor": "2 × Intel Xeon Platinum 6776P",
+      "unidad": "procesadores",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía: «2 x Intel Xeon Platinum 6776P processors». RAM del sistema: «2 TB default (up to 4 TB)»."
+    },
+    {
+      "id": "dgx_b300_estado",
+      "dato": "Disponibilidad del DGX B300",
+      "valor": "se envía ya",
+      "unidad": "",
+      "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+      "consultado": "2026-12-09",
+      "nota": "Encabezados: «NVIDIA DGX B300 Systems Are Shipping Now» y «NVIDIA DGX B300 is Available Now». Sin precio en la página."
+    },
+    {
+      "id": "dgx_b300_fp4",
+      "dato": "Cómputo FP4 del DGX B300 (8 GPUs)",
+      "valor": "144 con dispersión; 108 denso",
+      "unidad": "PFLOPS",
+      "fuente": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+      "consultado": "2026-12-09",
+      "nota": "«FP4 Tensor Core: 144 PFLOPS | 108 PFLOPS*», nota «Specification shown in sparse | dense». FP8: «72 PFLOPS**» con «Dense is ½ sparse» → 36 PFLOPS denso para el sistema."
+    },
+    {
+      "id": "dgx_b300_gpus",
+      "dato": "GPUs en un DGX B300",
+      "valor": "8",
+      "unidad": "GPUs B300 (Blackwell Ultra)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía: «8 x NVIDIA B300 Blackwell Ultra GPUs». Página de producto: «8x NVIDIA Blackwell Ultra SXM»."
+    },
+    {
+      "id": "hgx_b300_gpus",
+      "dato": "GPUs en una placa HGX B300",
+      "valor": "8",
+      "unidad": "GPUs",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "consultado": "2026-12-09",
+      "nota": "«HGX B300: 8x NVIDIA Blackwell Ultra SXM»; «a single baseboard with eight … SXMs». La página no menciona «NVL16». Nota al pie: «HGX B300 and HGX B200 shipping now»."
+    },
+    {
+      "id": "dgx_b300_red",
+      "dato": "Red de cómputo (cluster) del DGX B300",
+      "valor": "800 por tarjeta; 8 tarjetas",
+      "unidad": "Gb/s (una ConnectX-8 por GPU)",
+      "fuente": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+      "consultado": "2026-12-09",
+      "nota": "Guía: «8 x 800 Gb/s InfiniBand/Ethernet» vía «8 x OSFP ports» a «8 x NVIDIA ConnectX-8 cards». Producto: «Up to 800 Gb/s». Además 2 DPU BlueField-3 de doble puerto a 400 Gb/s para almacenamiento/gestión."
+    },
+    {
+      "id": "b300_nvlink",
+      "dato": "NVLink por GPU y total en el DGX/HGX B300",
+      "valor": "1,800 por GPU; 14,400 en total",
+      "unidad": "GB/s (sumando los dos sentidos)",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "consultado": "2026-12-09",
+      "nota": "HGX: «NVLink GPU-to-GPU Bandwidth 1.8 TB/s» y «Total NVLink Bandwidth 14.4 TB/s». La página del DGX B300 dice «14.4 TB/s aggregate bandwidth». El blog de Blackwell Ultra aclara que 1.8 TB/s es bidireccional (suma de ambos sentidos: «1.8 TB/s bidirectional (18 links x 100 GB/s)») → ≈0.9 TB/s por sentido. 1.8 TB/s = 1,800 GB/s."
+    },
+    {
+      "id": "b300_ancho_banda",
+      "dato": "Ancho de banda de memoria por GPU B300",
+      "valor": "8,000",
+      "unidad": "GB/s",
+      "fuente": "https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era",
+      "consultado": "2026-12-09",
+      "nota": "Blog de NVIDIA (22 ago 2025): «Bandwidth: 8 TB/s per GPU»; tabla «Max HBM bandwidth … 8 TB/s» para Blackwell y Blackwell Ultra. Coincide con GB300 NVL72: «Up to 576 TB/s» / 72 = 8. 8 TB/s = 8,000 GB/s."
+    },
+    {
+      "id": "b300_fp8_denso",
+      "dato": "Cómputo por GPU B300 (denso)",
+      "valor": "5,000",
+      "unidad": "TFLOPS densos en FP8",
+      "fuente": "https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era",
+      "consultado": "2026-12-09",
+      "nota": "Blog: «15 PetaFLOPS dense NVFP4»; tabla «NVFP4 dense | sparse … 15 | 20 PetaFLOPS» y «FP8 dense | sparse … 5 | 10 PetaFLOPS». FP16/BF16 por GPU NO está publicado: 2,250 es cálculo de HGX B300 «FP16/BF16 36 PFLOPS» (con dispersión) ÷ 2 ÷ 8. Ojo: HGX B300 FP4 denso 108 PF ÷ 8 = 13.5 PF por GPU, menor que los 15 PF del blog (el blog usa el máximo de 1,400 W). Potencia máx. por GPU: «Up to 1,400W». Este hecho es el FP8 denso por GPU (5 PetaFLOPS = 5,000 TFLOPS); en el blog: FP4 15,000 denso. El FP16 de 2,250 no está publicado por GPU (es una cuenta: 36 PFLOPS del HGX con dispersión ÷ 2 ÷ 8)."
+    },
+    {
+      "id": "precio_dgx_b300_scan_uk",
+      "dato": "Precio de un DGX B300 en un revendedor del Reino Unido (Scan)",
+      "valor": "514,999.17 sin IVA; 617,999.00 con IVA",
+      "unidad": "libras esterlinas (GBP)",
+      "fuente": "https://www.scan.co.uk/3xs/enterprise/ai/nvidiadgxappliances",
+      "consultado": "2026-12-09",
+      "nota": "«Price from £514,999.17 ex VAT». Revendedor, no NVIDIA; la página no dice si es socio autorizado. DGX B200 en la misma página: «£408,332.50 ex VAT». No es precio de lista en US$."
+    },
+    {
+      "id": "gb200_nvl72_memoria",
+      "dato": "Memoria HBM total del GB200 NVL72 y por GPU",
+      "valor": "186 por GPU; 13.4 TB en total",
+      "unidad": "GB",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "«13.4 TB HBM3E | 576 TB/s» por rack y «372 GB HBM3E | 16 TB/s» por superchip de 2 GPUs → 186 GB y 8 TB/s por GPU (división nuestra; CoreWeave también lista 186 GB de VRAM)."
+    },
+    {
+      "id": "gb200_nvl72_ancho_banda",
+      "dato": "Ancho de banda de memoria de cada GPU del GB200 NVL72",
+      "valor": "8,000",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "La página: «372 GB HBM3E | 16 TB/s» por superchip de 2 GPUs → 8 TB/s por GPU (16 ÷ 2 = 8, cuenta); 576 TB/s ÷ 72 = 8 también."
+    },
+    {
+      "id": "gb200_nvl72_nvlink",
+      "dato": "Ancho de banda NVLink del GB200 NVL72",
+      "valor": "1,800 por GPU; 130 TB/s en el rack",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "«NVLink Bandwidth 130 TB/s» (rack) y «3.6 TB/s» por superchip. Enfriamiento: «rack-scale, liquid-cooled design». FP4 «1,440 | 720 PFLOPS» (sparse | dense). Por GPU: 3.6 TB/s por superchip ÷ 2 = 1.8 TB/s (cuenta), igual que en el HGX."
+    },
+    {
+      "id": "gb200_nvl72_gpus",
+      "dato": "GPUs y CPUs en un rack GB200 NVL72",
+      "valor": "72 GPUs + 36 CPUs",
+      "unidad": "",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "«36 Grace CPU | 72 Blackwell GPUs». Guía DGX GB200: 18 bandejas de cómputo de 4 GPUs + 9 bandejas de switch NVLink."
+    },
+    {
+      "id": "gb200_nvl72_kw",
+      "dato": "Consumo del rack GB200 NVL72 según NVIDIA",
+      "valor": "120",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+      "consultado": "2026-12-09",
+      "nota": "«The rack power consumption is approximately 120kW.» Es la cifra propia de NVIDIA (la página de producto no da potencia). 8 power shelves en N+N."
+    },
+    {
+      "id": "gb200_nvl72_kw_supermicro",
+      "dato": "Potencia del rack GB200 NVL72 de Supermicro",
+      "valor": "132 (capacidad de shelves); operación 125 a 135",
+      "unidad": "kW",
+      "fuente": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+      "consultado": "2026-12-09",
+      "nota": "Hoja de feb 2025: «Power Shelves 8x 1U 33kW (6x 5.5kW PSUs), total power 132kW» y «Operating Power 125kW to 135kW». 132 kW es capacidad de las fuentes, no consumo medido."
+    },
+    {
+      "id": "gb300_nvl72_gpus",
+      "dato": "GPUs y CPUs en un rack GB300 NVL72",
+      "valor": "72 GPUs + 36 CPUs",
+      "unidad": "",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "«72 NVIDIA Blackwell Ultra GPUs, 36 NVIDIA Grace CPUs». «fully liquid-cooled, rack-scale architecture». Encabezado «Available Now»."
+    },
+    {
+      "id": "gb300_nvl72_memoria",
+      "dato": "Memoria HBM total del GB300 NVL72",
+      "valor": "20 (página EN); 21 (página ES)",
+      "unidad": "TB",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "EN: «20 TB | Up to 576 TB/s». ES (https://www.nvidia.com/es-la/data-center/gb300-nvl72/): «Hasta 21TB | Hasta 576TB/s». 72 × 288 GB = 20,736 GB (cálculo nuestro; la arquitectura de referencia da «1,152 GB» por bandeja de 4 GPUs → 288 GB/GPU). CoreWeave lista 279 GB de VRAM por GPU GB300 (72 × 279 ≈ 20,088 GB ≈ «20 TB»)."
+    },
+    {
+      "id": "gb300_nvl72_bandejas",
+      "dato": "Bandejas del GB300 NVL72",
+      "valor": "18 de cómputo (4 GPUs + 2 CPUs c/u) y 9 de switch NVLink",
+      "unidad": "bandejas",
+      "fuente": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html",
+      "consultado": "2026-12-09",
+      "nota": "«the 18 compute trays» y «9 NVLink Fifth-Generation switch trays». Lenovo LP2357 coincide: «18 GPU Compute trays, 9 Switch trays»."
+    },
+    {
+      "id": "gb300_nvl72_memoria_gpu",
+      "dato": "Memoria de cada GPU del GB300 NVL72",
+      "valor": "288",
+      "unidad": "GB",
+      "fuente": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html",
+      "consultado": "2026-12-09",
+      "nota": "La arquitectura de referencia da 1,152 GB por bandeja de 4 GPUs: 1,152 ÷ 4 = 288 (cuenta). CoreWeave lista 279 GB de VRAM utilizable."
+    },
+    {
+      "id": "gb300_nvl72_ancho_banda",
+      "dato": "Ancho de banda de memoria de cada GPU del GB300 NVL72",
+      "valor": "8,000",
+      "unidad": "GB/s",
+      "fuente": "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "La página: «Up to 576 TB/s» por rack; 576 ÷ 72 = 8 TB/s por GPU (cuenta), lo mismo que el blog de Blackwell Ultra."
+    },
+    {
+      "id": "gb300_nvl72_kw",
+      "dato": "Potencia del rack GB300 NVL72 según la arquitectura de referencia de NVIDIA",
+      "valor": "142",
+      "unidad": "kW",
+      "fuente": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html",
+      "consultado": "2026-12-09",
+      "nota": "«Full rack requiring up to 142 kW»; «8 power shelves of 33 kW, with each shelf having six 5.5 kW PSUs». «the GB300 NVL72 rack is liquid cooled». Es la cifra de NVIDIA, «hasta»; Lenovo da 135 kW de TDP y hasta 155 de pico (gb300_nvl72_kw_lenovo)."
+    },
+    {
+      "id": "gb300_nvl72_kw_lenovo",
+      "dato": "Potencia del rack GB300 NVL72 de Lenovo",
+      "valor": "135 TDP; hasta 155 pico",
+      "unidad": "kW",
+      "fuente": "https://lenovopress.lenovo.com/lp2357",
+      "consultado": "2026-12-09",
+      "nota": "«Each rack consumes 135 kW TDP; up to 155 kW peak depending on workload and EDP behavior.» Actualizado 30 ago 2026. Enfriamiento mixto: ~90 % líquido, ~10 % aire."
+    },
+    {
+      "id": "rubin_nvl72_memoria",
+      "dato": "Memoria HBM4 del Vera Rubin NVL72",
+      "valor": "288 GB por GPU; 20.7 TB total",
+      "unidad": "GB / TB",
+      "fuente": "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/",
+      "consultado": "2026-12-09",
+      "nota": "«20.7 TB | 1,400 TB/s» por rack y «288 GB | 19.2 TB/s» por GPU; 72 Rubin GPUs + 36 Vera CPUs; NVLink 216 TB/s (3 TB/s por GPU). «Available Now». Discrepancias externas: Supermicro dice «1.6 PB/s aggregate» y la página de AMD MI400 compara con Vera Rubin a 22.0 TB/s por GPU."
+    },
+    {
+      "id": "rubin_nvl72_envio",
+      "dato": "Primer envío en volumen del Vera Rubin NVL72",
+      "valor": "tercer trimestre fiscal 2027 (anunciado 2026-11-17)",
+      "unidad": "",
+      "fuente": "https://nvidianews.nvidia.com/news/nvidia-expands-commitments-with-supply-chain-partners-to-support-ai-infrastructure-buildout",
+      "consultado": "2026-12-09",
+      "nota": "Comunicado del 17 nov 2026: «The third quarter marked the first volume shipment of NVIDIA Vera Rubin NVL72». Resultados Q3 FY2027 (misma fecha, https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027): «Vera Rubin NVL72 … has shipped»."
+    },
+    {
+      "id": "rubin_nvl72_shelves_supermicro",
+      "dato": "Fuentes de poder del rack Vera Rubin NVL72 de Supermicro",
+      "valor": "4 × 110",
+      "unidad": "kW (capacidad de power shelves, no consumo)",
+      "fuente": "https://www.supermicro.com/datasheet/datasheet_Supermicro_NVIDIA_Vera_Rubin_NVL72.pdf",
+      "consultado": "2026-12-09",
+      "nota": "«Power 4x 3U 110kW power shelves». Es capacidad instalada, no consumo del rack; no sirve como «kW del rack»."
+    },
+    {
+      "id": "mi355x_memoria",
+      "dato": "Memoria de la AMD Instinct MI355X",
+      "valor": "288",
+      "unidad": "GB HBM3E",
+      "fuente": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html",
+      "consultado": "2026-12-09",
+      "nota": "«Dedicated Memory Size 288 GB», «Peak Memory Bandwidth 8 TB/s», «Typical Board Power (TBP) 1400W»."
+    },
+    {
+      "id": "mi355x_ancho_banda",
+      "dato": "Ancho de banda de memoria de la AMD Instinct MI355X",
+      "valor": "8,000",
+      "unidad": "GB/s",
+      "fuente": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html",
+      "consultado": "2026-12-09",
+      "nota": "La página: «Peak Memory Bandwidth 8 TB/s» = 8,000 GB/s."
+    },
+    {
+      "id": "mi455x_memoria",
+      "dato": "Memoria de la AMD Instinct MI455X",
+      "valor": "432",
+      "unidad": "GB HBM4",
+      "fuente": "https://www.amd.com/en/products/accelerators/instinct/mi400.html",
+      "consultado": "2026-12-09",
+      "nota": "«432 GB (12 stacks) of next-gen HBM4 … with 23.3 TB/s bandwidth»; «Up to 40 PFLOPs peak 4-bit», «Up to 20 PFLOPs peak 8-bit» (AMD dice «peak», no aclara dispersión). La página de Helios dice en un lugar «19.6 TB/s memory bandwidth per GPU» y en otro 23.3 TB/s: AMD se contradice."
+    },
+    {
+      "id": "helios_rack",
+      "dato": "Rack AMD Helios: GPUs y memoria total",
+      "valor": "72 GPUs; hasta 31 TB",
+      "unidad": "GPUs / TB HBM4",
+      "fuente": "https://www.amd.com/en/products/rackscale-solutions/helios.html",
+      "consultado": "2026-12-09",
+      "nota": "«72x AMD Instinct MI455X or MI450X GPUs», «Up to 31 TB HBM4 memory capacity», «2.9 EF FP4», «1.4 EF FP8», «260 TB/s» scale-up. 72 × 432 GB = 31,104 GB. El blog ROCm (4 ago 2026) dice 18 bandejas de 4 GPUs y enfriamiento líquido directo (~89 % del calor)."
+    },
+    {
+      "id": "cx7_gbps",
+      "dato": "Velocidad de ConnectX-7",
+      "valor": "400",
+      "unidad": "Gb/s",
+      "fuente": "https://www.nvidia.com/en-us/networking/infiniband-adapters/",
+      "consultado": "2026-12-09",
+      "nota": "«400Gb/s throughput». Por puerto/adaptador; en el DGX B200 cada tarjeta es de un puerto («Up to 400Gbps»)."
+    },
+    {
+      "id": "cx8_gbps",
+      "dato": "Velocidad de ConnectX-8 SuperNIC",
+      "valor": "800",
+      "unidad": "Gb/s",
+      "fuente": "https://www.nvidia.com/en-us/networking/products/ethernet/supernic/",
+      "consultado": "2026-12-09",
+      "nota": "«The ConnectX-8 SuperNIC offers up to 800 Gb/s of total network bandwidth.» Es ancho de banda total de la tarjeta (en Ethernet puede ser 2 × 400 GbE)."
+    },
+    {
+      "id": "nvlink5_gbps",
+      "dato": "NVLink de quinta generación, por GPU, en Gb/s (los dos sentidos sumados)",
+      "valor": "14,400",
+      "unidad": "Gb/s",
+      "fuente": "https://www.nvidia.com/en-us/data-center/hgx/",
+      "consultado": "2026-12-09",
+      "nota": "Cuenta: 1.8 TB/s × 8 = 14.4 Tb/s = 14,400 Gb/s, los dos sentidos sumados; por sentido, la mitad (7,200 Gb/s). Contra una tarjeta de 400 Gb/s por sentido: 7,200 ÷ 400 = 18 veces más; contra 800: 9 veces."
+    },
+    {
+      "id": "renta_b200_runpod",
+      "dato": "Renta de B200 en RunPod",
+      "valor": "5.98 a 8.99",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.runpod.io/pricing",
+      "consultado": "2026-12-09",
+      "nota": "Community Cloud $5.98/hr, Secure Cloud $8.99/hr (bajo demanda). Otros: Serverless $12.19/hr, Clusters $9.59/GPU/hr. El $5.98 solo aparece en los datos estructurados de la página, no en la tabla visible."
+    },
+    {
+      "id": "renta_b200_lambda",
+      "dato": "Renta de B200 en Lambda",
+      "valor": "7.69 a 7.99",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://lambda.com/pricing",
+      "consultado": "2026-12-09",
+      "nota": "lambda.ai redirige a lambda.com. Instancias: 8x HGX B200 $7.69, 4x $7.79, 2x $7.89, 1x $7.99 por GPU/h (+ impuestos). 1-Click Clusters $8.87–9.86."
+    },
+    {
+      "id": "renta_b200_coreweave",
+      "dato": "Renta de B200 en CoreWeave",
+      "valor": "14.38",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.coreweave.com/pricing",
+      "consultado": "2026-12-09",
+      "nota": "Instancia HGX B200 de 8 GPUs: «$115.04 / Hour» (÷ 8 = 14.38). La página también muestra $14.38 como precio por GPU, con nota: solo para clientes de su plataforma de inferencia. Spot $40.08/h por instancia."
+    },
+    {
+      "id": "renta_h200_runpod",
+      "dato": "Renta de H200 en RunPod",
+      "valor": "3.59 a 5.29",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.runpod.io/pricing",
+      "consultado": "2026-12-09",
+      "nota": "Community $3.59/hr, Secure $5.29/hr; Serverless $6.99/hr; Clusters H200 SXM $6.35/GPU/hr."
+    },
+    {
+      "id": "renta_h200_coreweave",
+      "dato": "Renta de H200 en CoreWeave",
+      "valor": "8.14",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.coreweave.com/pricing",
+      "consultado": "2026-12-09",
+      "nota": "HGX H200 de 8 GPUs: «$65.12 / Hour» (÷ 8 = 8.14); la página muestra $8.14 por GPU (solo plataforma de inferencia)."
+    },
+    {
+      "id": "renta_gb200_coreweave",
+      "dato": "Renta de GB200 NVL72 en CoreWeave",
+      "valor": "13.77",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.coreweave.com/pricing",
+      "consultado": "2026-12-09",
+      "nota": "Instancia de 4 GPUs (2 superchips): «$55.08 / Hour» (÷ 4 = 13.77); la página muestra $13.77 por GPU. GB300 NVL72: «Contact sales»."
+    },
+    {
+      "id": "renta_b300_runpod",
+      "dato": "Renta de B300 en RunPod",
+      "valor": "6.94 a 9.29",
+      "unidad": "US$ por GPU-hora",
+      "fuente": "https://www.runpod.io/pricing",
+      "consultado": "2026-12-09",
+      "nota": "Community $6.94/hr, Secure $9.29/hr; Serverless $13.99/hr; Clusters $10.79/GPU/hr."
+    },
+    {
+      "id": "renta_b300_coreweave",
+      "dato": "Renta de B300 en CoreWeave",
+      "valor": "18.80",
+      "unidad": "US$ por GPU-hora (cálculo)",
+      "fuente": "https://www.coreweave.com/pricing",
+      "consultado": "2026-12-09",
+      "nota": "HGX B300 de 8 GPUs: «$150.40 / Hour» → ÷ 8 = 18.80 (división nuestra; la página dice «Contact sales» para el precio por GPU). VRAM listada: 270 GB por GPU. Spot $43.20/h por instancia."
+    },
+    {
+      "id": "vllm_tp_por_nodo_pp_por_nodos",
+      "dato": "vLLM recomienda, para varios servidores: tensor parallel = GPUs por servidor y pipeline parallel = número de servidores.",
+      "valor": "TP = GPUs por nodo; PP = nodos",
+      "unidad": "",
+      "fuente": "https://docs.vllm.ai/en/latest/serving/parallelism_scaling.html",
+      "consultado": "2026-12-09",
+      "nota": "Cita: «Set tensor_parallel_size to the number of GPUs per node and pipeline_parallel_size to the number of nodes». Ejemplo de la página: 16 GPUs en 2 nodos = TP8 × PP2. Página 'Parallelism and Scaling' (docs latest, pie con fecha 2026-10-15). Ojo: las recetas de recipes.vllm.ai usan también 'multi_node_tp' con TP = total de GPUs (p. ej. TP16 en 2×8) y ofrecen 'multi_node_tp_pp' como alternativa."
+    },
+    {
+      "id": "vllm_lanzador_multinodo",
+      "dato": "Para varios servidores, vLLM usa Ray por defecto, pero también puede arrancar sin Ray con multiprocessing nativo (--nnodes, --node-rank, --master-addr).",
+      "valor": "Ray (defecto) o multiprocessing",
+      "unidad": "",
+      "fuente": "https://docs.vllm.ai/en/latest/serving/parallelism_scaling.html",
+      "consultado": "2026-12-09",
+      "nota": "Cita: «The default distributed runtimes are Ray for multi-node inference»; añade multiprocessing nativo 'Besides Ray'. Las recetas oficiales (recipes.vllm.ai, p. ej. Kimi-K3 en B200) generan comandos con --nnodes 2 --node-rank N --master-addr y --headless en los workers, sin Ray."
+    },
+    {
+      "id": "vllm_expert_parallel",
+      "dato": "vLLM activa el paralelismo de expertos con la bandera --enable-expert-parallel; funciona en varios servidores con DeepEP, usando data parallel entre nodos.",
+      "valor": "--enable-expert-parallel",
+      "unidad": "",
+      "fuente": "https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment.html",
+      "consultado": "2026-12-09",
+      "nota": "Página 'Expert Parallel Deployment'. Backends all-to-all vía --all2all-backend: auto, allgather_reducescatter, deepep_high_throughput, deepep_low_latency, mooncake_ep, flashinfer_nvlink_one_sided/two_sided, mori (ROCm). Cita: «For multi-node deployment, use the DeepEP communication kernel». Multinodo con --data-parallel-size, --data-parallel-size-local, --data-parallel-address, --data-parallel-start-rank y --headless; Ray solo en EP elástico (--data-parallel-backend ray). No menciona pplx."
+    },
+    {
+      "id": "vllm_kv_fp8",
+      "dato": "vLLM guarda la caché KV en FP8 con --kv-cache-dtype fp8 (la mitad de memoria que BF16).",
+      "valor": "--kv-cache-dtype fp8",
+      "unidad": "",
+      "fuente": "https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache.html",
+      "consultado": "2026-12-09",
+      "nota": "Página 'Quantized KV Cache': FP8 «can significantly reduce its memory footprint», más tokens en caché y contextos más largos. El 'la mitad' es aritmética (1 byte vs 2), la página no da porcentaje."
+    },
+    {
+      "id": "vllm_mla_cache_576",
+      "dato": "En modelos con MLA (DeepSeek-V3, Kimi K2/K3), vLLM guarda un solo vector latente por token y por capa, de tamaño kv_lora_rank + qk_rope_head_dim, con una sola 'cabeza' KV.",
+      "valor": "512 + 64 = 576",
+      "unidad": "valores por token por capa",
+      "fuente": "https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/attention/mla_attention.py",
+      "consultado": "2026-12-09",
+      "nota": "Líneas 509 y 516 (commit 9dd9f1db8, 2026-12-09): 'self.head_size = kv_lora_rank + qk_rope_head_dim' y 'self.num_kv_heads = 1'. Valores 512 y 64 leídos de https://huggingface.co/deepseek-ai/DeepSeek-V3/raw/main/config.json (61 capas) y del config de Kimi-K3 (mismos 512/64)."
+    },
+    {
+      "id": "vllm_receta_multinodo_tp",
+      "dato": "En las recetas de vLLM, 'Multi-Node TP' pone el tensor parallel igual al total de GPUs de todos los servidores y exige InfiniBand.",
+      "valor": "TP = GPUs totales (p. ej. 16 en 2×8)",
+      "unidad": "",
+      "fuente": "https://recipes.vllm.ai/moonshotai/Kimi-K3/hw/b200.json",
+      "consultado": "2026-12-09",
+      "nota": "strategy_spec multi_node_tp: «TP is set to total GPU count across all nodes… Requires InfiniBand interconnect.» Para Kimi-K3 en B200 el comando es --tensor-parallel-size 16 --nnodes 2. Alternativas listadas: multi_node_tep, multi_node_tp_pp, multi_node_dep, pd_cluster, Mooncake."
+    },
+    {
+      "id": "sglang_tp_multinodo",
+      "dato": "En SGLang, con varios servidores el --tp cuenta todas las GPUs de todos los nodos (ej.: --tp 16 --nnodes 2).",
+      "valor": "--tp 16 --nnodes 2 --node-rank 0/1 --dist-init-addr",
+      "unidad": "",
+      "fuente": "https://docs.sglang.io/docs/references/multi_node_deployment/multi_node",
+      "consultado": "2026-12-09",
+      "nota": "Ejemplo Llama 3.1 405B en dos nodos con --tp 16 --nnodes 2. Fuente del doc: github.com/sgl-project/sglang/blob/main/docs/docs/references/multi_node_deployment/multi_node.mdx (commit 03f956ead). docs.sglang.ai redirige a docs.sglang.io."
+    },
+    {
+      "id": "sglang_ep_deepep",
+      "dato": "SGLang reparte expertos entre GPUs (--ep) y usa DeepEP como uno de sus backends de comunicación todos-con-todos (--moe-a2a-backend deepep).",
+      "valor": "--moe-a2a-backend deepep --tp 8 --ep 8",
+      "unidad": "",
+      "fuente": "https://docs.sglang.io/docs/advanced_features/expert_parallelism",
+      "consultado": "2026-12-09",
+      "nota": "Backends: deepep, mooncake, mori, nixl-ep, pplx, ascend_fuseep, none. Modos DeepEP normal (prefill) y low_latency (decode); recomiendan --deepep-mode auto. DeepEP y demás «only support cases where ep_size = tp_size»; EP<TP solo con backend none."
+    },
+    {
+      "id": "sglang_mla_pool_576",
+      "dato": "SGLang guarda la caché MLA en la clase MLATokenToKVPool: por token y por capa un vector de kv_lora_rank + qk_rope_head_dim, con 1 cabeza.",
+      "valor": "512 + 64 = 576",
+      "unidad": "valores por token por capa",
+      "fuente": "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/mem_cache/memory_pool.py",
+      "consultado": "2026-12-09",
+      "nota": "Commit 03f956ead (2026-12-09): clase en línea 5189; kv_cache_dim = kv_lora_rank + qk_rope_head_dim (línea 5235); buffer torch.zeros((filas, 1, kv_cache_dim)) por capa (línea 5309). Modelos DSA pueden sobrescribir kv_cache_dim."
+    },
+    {
+      "id": "kimi_k3_capas",
+      "dato": "Kimi K3 tiene 93 capas: 69 de atención lineal KDA y 24 de MLA (con compuerta); MLA con kv_lora_rank 512 y qk_rope_head_dim 64.",
+      "valor": "69 KDA + 24 MLA",
+      "unidad": "capas",
+      "fuente": "https://huggingface.co/moonshotai/Kimi-K3/raw/main/config.json",
+      "consultado": "2026-12-09",
+      "nota": "config.json: num_hidden_layers 93, linear_attn_config.kda_layers (69), full_attn_layers (24), num_heads 96, head_dim 128, short_conv_kernel_size 4; 896 expertos, 16 activos. La tarjeta del modelo dice «69 KDA + 24 Gated MLA». Pesos MXFP4."
+    },
+    {
+      "id": "kimi_k3_estado_kda_separado",
+      "dato": "vLLM y SGLang guardan el estado de las capas KDA de Kimi K3 en una caché aparte de la caché KV de MLA (dos grupos/pools).",
+      "valor": "sí, en ambos motores",
+      "unidad": "",
+      "fuente": "https://recipes.vllm.ai/moonshotai/Kimi-K3.json",
+      "consultado": "2026-12-09",
+      "nota": "Guía vLLM: «MLA attention layers and KDA (Mamba-like) layers form two KV-cache groups under the hybrid KV-cache manager». En código: KimiK3DeltaAttention usa MambaSpec (vllm/models/kimi_k3/nvidia/kda_metadata.py). SGLang (cookbook Kimi-K3): «KDA state pool» y «MLA KV pool», con --mamba-full-memory-ratio entre ambos."
+    },
+    {
+      "id": "kimi_k3_estado_kda_forma_vllm",
+      "dato": "Derivado del código de vLLM: cada capa KDA guarda por petición un estado recurrente de forma (96/TP, 128, 128) en float32 por defecto, más un estado de convolución de (3·96·128/TP, 3) en BF16.",
+      "valor": "(96/TP)×128×128 fp32 + (36864/TP)×3 bf16",
+      "unidad": "elementos por capa por petición",
+      "fuente": "https://github.com/vllm-project/vllm/blob/main/vllm/model_executor/layers/mamba/mamba_utils.py",
+      "consultado": "2026-12-09",
+      "nota": "Derivado del código (commit 9dd9f1db8): kda_state_shape (línea 314) → recurrent_state_shape = (num_heads/tp, head_dim, head_dim) (línea 336), conv_dim = 3·num_heads·head_dim (línea 332), ventana conv = kernel−1 = 3; kda_state_dtype: recurrente float32 si 'auto' (línea 155), opcional bfloat16; conv con el dtype de la caché. Lo llama KimiK3DeltaAttention.get_state_shape en vllm/models/kimi_k3/nvidia/kda.py (línea 588). Con 96 cabezas y head_dim 128 del config: 6 291 456 B + 221 184 B = 6 512 640 B ≈ 6,21 MiB por capa (TP1, fp32)."
+    },
+    {
+      "id": "kimi_k3_estado_kda_total",
+      "dato": "Derivado del código: el estado KDA de Kimi K3 ocupa ≈ 428,6 MiB por petición en total (69 capas, FP32, sin dividir), ≈ 53,6 MiB por GPU con TP8; ≈ 221,6 MiB total si el estado va en BF16.",
+      "valor": "449372160",
+      "unidad": "bytes por petición (TP1, fp32)",
+      "fuente": "https://github.com/sgl-project/sglang/blob/main/docs/src/snippets/_kimi_k3_mamba_ratio_calculator.jsx",
+      "consultado": "2026-12-09",
+      "nota": "La calculadora oficial del cookbook de SGLang fija: «KDA: 69 layers, 96 heads, head_dim 128, conv kernel 4» y stateBytesPerSlot = 69·((96/attnTp)·128·128·ssmBytes + 3·3·(96/attnTp)·128·2) (líneas 117–120). Coincide con el blog LMSYS de K3 («about 54 MB under TP=8»). Ojo: SGLang reserva varias ranuras por petición (S=3–5 según --mamba-radix-cache-strategy; extra_buffer=5) y +8 estados intermedios con DSpark; el cookbook dice que el pool KDA es el techo de concurrencia."
+    },
+    {
+      "id": "kimi_k3_estado_kda_lmsys",
+      "dato": "El blog de SGLang dice que el estado KDA de cada petición de Kimi K3 pesa unos 54 MB con TP=8 (las 69 capas).",
+      "valor": "≈54",
+      "unidad": "MB por petición por GPU (TP8)",
+      "fuente": "https://www.lmsys.org/blog/2026-07-27-kimi-k3-day0-support",
+      "consultado": "2026-12-09",
+      "nota": "«SGLang and Miles Add Day-0 Support for Kimi K3», 2026-07-27. El estado se sobrescribe en cada token, por eso el caché de prefijos usa copy-on-write/snapshots. La tarjeta del modelo (huggingface.co/moonshotai/Kimi-K3) no publica el tamaño del estado."
+    },
+    {
+      "id": "kimi_k2_unidad_minima_fp8",
+      "dato": "Moonshot dice que la unidad mínima para Kimi K2 en FP8 con 128k de contexto es un clúster de 16 GPUs H200 o H20 (TP16 o DP+EP).",
+      "valor": "16",
+      "unidad": "GPUs H200 o H20",
+      "fuente": "https://github.com/MoonshotAI/Kimi-K2/blob/main/docs/deploy_guidance.md",
+      "consultado": "2026-12-09",
+      "nota": "Cita: «The smallest deployment unit for Kimi-K2 FP8 weights with 128k seqlen on mainstream H200 or H20 platform». Ejemplos en 2 nodos ×8. No menciona H100. Motores: vLLM, SGLang, KTransformers, TensorRT-LLM; SGLang PD 4P12D H200."
+    },
+    {
+      "id": "tp_multinodo_allreduce_paper",
+      "dato": "Un artículo de 2025 mide que en tensor parallel entre servidores el all-reduce de cada capa es el cuello de botella.",
+      "valor": "arXiv 2511.09557",
+      "unidad": "",
+      "fuente": "https://arxiv.org/abs/2511.09557",
+      "consultado": "2026-12-09",
+      "nota": "Título actual (v4, 2026-05-20): «Understanding and Improving Communication Performance in Multi-node LLM Inference» (v1 2025-11-12 se llamaba «LLM Inference Beyond a Single Node: From Bottlenecks to Mitigations with Fast All-Reduce Communication»). Singhania et al. Abstract: «all-reduce operations are a common performance bottleneck». Su NVRAR baja 1,9–3,6× la latencia vs NCCL (128 KB–2 MB) en Slingshot e InfiniBand."
+    },
+    {
+      "id": "receta_vllm_ergo",
+      "dato": "Receta de vllm para Amazon-FMR/Ergo: lo mínimo por tipo de GPU",
+      "valor": "8 B300 (1 servidor); 8 H200 (1 servidor); 4 GB300 (1 servidor); 8 GB200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/Amazon-FMR/Ergo",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Un servidor de 8 GPUs (TP8+EP8) en B300/H200; en GB300 la receta por defecto usa una bandeja de 4; los presets GB300/GB200 de mayor tráfico usan DP2–DP4 × TP4 (2–4 bandejas). Receta añadida 2026-12-01, actualizada 2026-12-03; imagen dedicada vllm/vllm-openai:amazon-fmr-ergo (nightly). MXFP4 vram_minimum 980 GB; MXFP8/BF16 1627 GB solo en GB300/GB200/B300. B200 NO aparece en la lista de hardware de la receta de vLLM. MI355X 'supported' (no 'verified'). Valores = render recomendado por hardware (/Amazon-FMR/Ergo/hw/<hw>.json)."
+    },
+    {
+      "id": "receta_vllm_kimi_k3",
+      "dato": "Receta de vllm para moonshotai/Kimi-K3: lo mínimo por tipo de GPU",
+      "valor": "8 B300 (1 servidor); 16 B200 (2 servidores); 16 H200 (2 servidores); 8 GB300 (2 servidores); 16 GB200 (4 servidores); 8 MI355X (1 servidor); 32 H100 (4 servidores)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/moonshotai/Kimi-K3",
+      "consultado": "2026-12-09",
+      "nota": "En producción: La guía dice «At least 8x GB300. Multi-node for real production traffic.» Receta añadida 2026-07-27, actualizada 2026-11-24 ('Pre-release TP8, TEP16, TP8xPP2…'). MXFP4 vram_minimum 1680 GB. B200/H200: multi_node_tp TP16 en 2 nodos (alternativa multi_node_tp_pp). strategy_min_gpus: h100 = 32 (servidores=4 es aritmética 32/8). Guía: --all2all-backend deepep_v2 para RDMA; flashinfer_nvlink_one_sided para NVLink."
+    },
+    {
+      "id": "receta_sglang_ergo",
+      "dato": "Receta de sglang para Amazon-FMR/Ergo: lo mínimo por tipo de GPU",
+      "valor": "8 B200 (1 servidor); 8 B300 (1 servidor); 8 GB200 (2 servidores); 4 GB300 (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://docs.sglang.io/cookbook/autoregressive/Amazon/Ergo",
+      "consultado": "2026-12-09",
+      "nota": "En producción: High Throughput: TP16 · EP16 · Attn-DP4 (16 GPUs), que además es la topología mínima para BF16. Tabla 'Minimum NVIDIA GPU footprint': MXFP4 (626 GB) = 4× GB300 u 8× Vera Rubin/B300/B200/GB200 (o 2× DGX Station); MXFP8 (1,17 TB) = 8× GB300/B300/GB200/B200; BF16 (2,22 TB) = 16×. Confirma 'Ergo → 8 B200 mínimo'. La página no cubre H200 ni MI355X (sí AWS Trainium3). GB200 2 servidores = 8/4 por bandeja (aritmética)."
+    },
+    {
+      "id": "receta_sglang_kimi_k3",
+      "dato": "Receta de sglang para moonshotai/Kimi-K3: lo mínimo por tipo de GPU",
+      "valor": "8 B300 (1 servidor); 16 B200 (2 servidores); 16 H200 (2 servidores); 8 GB300 (2 servidores); 16 GB200 (4 servidores); 8 MI355X (1 servidor); 32 H100 (4 servidores)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Presets de gran escala de 16 a 64 GPUs (Blackwell); H200 se amplía a 4×8 en 'High-Throughput'; PD con pools de prefill y decode separados. Cita: «Node count follows the hardware recipe (B200 2×8, GB200 4×4, H100 4×8, B300 1×8, H200 2×8…, GB300 2×4, MI350X/MI355X 1×8…)». Confirma el claim (B300 1×8, B200 2×8, MI355X 8). B200 Balanced = PP2 × DCP8."
+    },
+    {
+      "id": "receta_moonshot_kimi_k2_instruct",
+      "dato": "Receta de moonshot para moonshotai/Kimi-K2-Instruct: lo mínimo por tipo de GPU",
+      "valor": "16 H200 (2 servidores); 16 H20 (2 servidores)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://github.com/MoonshotAI/Kimi-K2/blob/main/docs/deploy_guidance.md",
+      "consultado": "2026-12-09",
+      "nota": "En producción: SGLang a gran escala: PD 4P12D en H200 con DP+EP (prefill 4 nodos, decode 12 nodos). FP8, 128k de contexto. No menciona H100. Confirma el claim. Es la receta de Kimi-K2-Instruct; la versión 0905 del catálogo tiene la misma forma."
+    },
+    {
+      "id": "receta_vllm_kimi_k2_instruct",
+      "dato": "Receta de vllm para moonshotai/Kimi-K2-Instruct: lo mínimo por tipo de GPU",
+      "valor": "16 H200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/moonshotai/Kimi-K2-Instruct",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Recomendado: multi_node_tp TP16 en 2× H200. FP8 vram_minimum 1200 GB. Hardware verificado: H200, MI300X, MI325X, MI355X (sin B200/B300 en la receta). Es la receta de Kimi-K2-Instruct; la versión 0905 del catálogo tiene la misma forma."
+    },
+    {
+      "id": "receta_vllm_deepseek_v3",
+      "dato": "Receta de vllm para deepseek-ai/DeepSeek-V3: lo mínimo por tipo de GPU",
+      "valor": "8 H200 (1 servidor); 8 B200 (1 servidor); 8 GB200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V3",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TP8 recomendado. FP8 vram_minimum 805 GB; FP4 403 GB."
+    },
+    {
+      "id": "receta_vllm_deepseek_r1",
+      "dato": "Receta de vllm para deepseek-ai/DeepSeek-R1: lo mínimo por tipo de GPU",
+      "valor": "8 H200 (1 servidor); 8 B200 (1 servidor); 8 GB200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-R1",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TP8; el API muestra también DEP en 8× B200. FP8 vram_minimum 805 GB; NVFP4 403 GB. Es la de DeepSeek-R1, que tiene la misma forma que DeepSeek-V3."
+    },
+    {
+      "id": "receta_vllm_deepseek_v4_pro",
+      "dato": "Receta de vllm para deepseek-ai/DeepSeek-V4-Pro: lo mínimo por tipo de GPU",
+      "valor": "8 H200 (1 servidor); 8 B200 (1 servidor); 8 B300 (1 servidor); 4 GB300 (1 servidor); 8 GB200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4-Pro",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TEP (TP8+EP). 1,6T/49B; vram_minimum 960 GB. MI300X/MI325X 'unsupported'."
+    },
+    {
+      "id": "receta_vllm_glm_5",
+      "dato": "Receta de vllm para zai-org/GLM-5: lo mínimo por tipo de GPU",
+      "valor": "16 H200 (2 servidores)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/zai-org/GLM-5",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Recomendado multi_node_tp TP16 en 2× H200 (variante BF16 por defecto). BF16 vram_minimum 1786 GB; FP8 893 GB; NVFP4 446 GB. Hardware verificado solo H200, MI325X, MI350X. La receta no da GPUs para la variante FP8."
+    },
+    {
+      "id": "receta_vllm_qwen3_235b_a22b_instruct_2507",
+      "dato": "Receta de vllm para Qwen/Qwen3-235B-A22B-Instruct-2507: lo mínimo por tipo de GPU",
+      "valor": "8 H200 (1 servidor); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TP8 (BF16); variante FP8 con TP4. 'Verified on 4x/8x H200…'. BF16 564 GB; FP8 240 GB. Es la receta de la versión 2507 (Instruct); misma forma que Qwen3-235B-A22B."
+    },
+    {
+      "id": "receta_vllm_qwen38_24t_a95b",
+      "dato": "Receta de vllm para Qwen/Qwen3.8-2.4T-A95B: lo mínimo por tipo de GPU",
+      "valor": "16 B300 (2 servidores); 8 GB300 (2 servidores)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/Qwen/Qwen3.8-2.4T-A95B",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Recomendado multi_node_tp en 2× B300. Hardware verificado: B300, GB300. NVFP4 1737 GB (variante para B200/B300/GB200/GB300); BF16 5871 GB. Titular: '304 output tok/s per user with MTP-3' en 8 Blackwell NVFP4."
+    },
+    {
+      "id": "receta_vllm_mistral_large_4_1t_a52b",
+      "dato": "Receta de vllm para mistralai/Mistral-Large-4-1T-A52B: lo mínimo por tipo de GPU",
+      "valor": "8 B200 (1 servidor); 8 B300 (1 servidor); 4 GB300 (1 servidor); 16 H200 (2 servidores); 8 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/mistralai/Mistral-Large-4-1T-A52B",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TP8 en Blackwell (NVFP4); H200 necesita 16 (FP8). NVFP4 733 GB (GB300/B300/B200); FP8 1273 GB. strategy_min_gpus h200 = 16."
+    },
+    {
+      "id": "receta_vllm_minimax_m2",
+      "dato": "Receta de vllm para MiniMaxAI/MiniMax-M2: lo mínimo por tipo de GPU",
+      "valor": "4 H100 (1 servidor); 4 H200 (1 servidor); 2 MI355X (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/MiniMaxAI/MiniMax-M2",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Single-node TP4. FP8 276 GB. Hardware verificado: H100, H200, MI300X, MI325X, MI355X."
+    },
+    {
+      "id": "receta_vllm_gpt_oss_120b",
+      "dato": "Receta de vllm para openai/gpt-oss-120b: lo mínimo por tipo de GPU",
+      "valor": "1 H200 (1 servidor); 1 B200 (1 servidor); 1 MI355X (1 servidor); 8 H100 (1 servidor)",
+      "unidad": "GPUs por tipo (servidores)",
+      "fuente": "https://recipes.vllm.ai/openai/gpt-oss-120b",
+      "consultado": "2026-12-09",
+      "nota": "En producción: Una GPU en H200/B200/MI355X. MXFP4 vram_minimum 96 GB. El render para H100 usa TP8 (lo que muestra la receta, no un mínimo calculado)."
+    },
+    {
+      "id": "med_nvidia_dgx_b200_r1_por_usuario",
+      "dato": "Medición pública: deepseek-ai/DeepSeek-R1 en 1× DGX B200 (8 GPUs)",
+      "valor": "250",
+      "unidad": "tokens/s por usuario",
+      "fuente": "https://developer.nvidia.com/blog/nvidia-blackwell-delivers-world-record-deepseek-r1-inference-performance/",
+      "consultado": "2026-12-09",
+      "nota": "Más de >250 (FP4, TensorRT-LLM (versión interna), concurrencia 1, ISL/OSL 1024/2048). Publicada: 2025-03-18. Cita: «can achieve over 250 tokens per second per user or a maximum throughput of over 30,000 tokens per second». Datos preliminares; la comparación de throughput aparte usa FP8 KV y TRT-LLM v0.17.0. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_nvidia_dgx_b200_r1_maximo",
+      "dato": "Medición pública: deepseek-ai/DeepSeek-R1 en 1× DGX B200 (8 GPUs)",
+      "valor": "30,000",
+      "unidad": "tokens/s totales",
+      "fuente": "https://developer.nvidia.com/blog/nvidia-blackwell-delivers-world-record-deepseek-r1-inference-performance/",
+      "consultado": "2026-12-09",
+      "nota": "Más de >30000 (FP4, TensorRT-LLM (versión interna), concurrencia máxima, ISL/OSL 1024/2048). Publicada: 2025-03-18. Mismo post de GTC 2025. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_lmsys_deepseek_96_h100",
+      "dato": "Medición pública: deepseek-ai/DeepSeek-V3 en 96 H100 (12 nodos × 8)",
+      "valor": "52,300 entrada / 22,300 salida",
+      "unidad": "tokens/s por nodo",
+      "fuente": "https://lmsys.org/blog/2025-05-05-large-scale-ep/",
+      "consultado": "2026-12-09",
+      "nota": "52.3k entrada / 22.3k salida (SGLang, disgregación PD + EP a gran escala (DeepEP), prompts de 2000 tokens; precisión no indicada en la página). Publicada: 2025-05-05. Título: «Deploying DeepSeek with PD Disaggregation and Large-Scale Expert Parallelism on 96 H100 GPUs». Hasta 5× más salida que TP simple con los mismos recursos. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_lmsys_kimi_k2_128_h200",
+      "dato": "Medición pública: moonshotai/Kimi-K2-Instruct en 128 H200 (1P1D: 4 nodos prefill + 12 nodos decode)",
+      "valor": "224,000 prefill / 288,000 decode",
+      "unidad": "tokens/s del clúster",
+      "fuente": "https://lmsys.org/blog/2025-07-20-k2-large-scale-ep/",
+      "consultado": "2026-12-09",
+      "nota": "224k prefill / 288k decode (SGLang + OME, PD + EP grande; 2000 tokens entrada, 100 salida, batch decode 480; precisión no indicada). Publicada: 2025-07-20. Tabla: «224k tokens/sec (4 P Nodes)» y «288k tokens/sec (12 D Nodes)» ≈ 56k y 24k por nodo. Autor: The Mooncake Team (blog LMSYS). Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_sglang_kimi_k3_b300_tpot_c1",
+      "dato": "Medición pública: moonshotai/Kimi-K3 en 1× B300 ×8 (TP8, Low-Latency)",
+      "valor": "8.51",
+      "unidad": "ms por token de salida (TPOT) ≈ 117 tokens/s por usuario",
+      "fuente": "https://github.com/sgl-project/sglang/blob/main/docs/src/snippets/configs/moonshotai/kimi-k3-benchmarks.jsx",
+      "consultado": "2026-12-09",
+      "nota": "8.51 (SGLang v0.5.18 @71de97b2, MXFP4, sin especulación, concurrencia 1, random ISL 8192 / OSL 1024; TTFT 378 ms). Publicada: sin fecha. Publicado en el cookbook SGLang Kimi-K3 (docs.sglang.io). 117 tok/s = 1000/8,51 (aritmética). Con DSpark: TPOT 2,84 ms (≈352 tok/s/usuario). NVFP4 sin spec: 10,12 ms. Concurrencia 16 MXFP4: TPOT 19,47 ms. Balanced c64: TPOT 40,19 ms. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_lmsys_kimi_k3_batch1",
+      "dato": "Medición pública: moonshotai/Kimi-K3 en no indicado",
+      "valor": "113 sin especulación / 423 con DSpark",
+      "unidad": "tokens/s a batch 1",
+      "fuente": "https://www.lmsys.org/blog/2026-07-27-kimi-k3-day0-support",
+      "consultado": "2026-12-09",
+      "nota": "≈113 (sin especulación) / ≈423 (con DSpark) (SGLang; hardware e ISL/OSL no indicados). Publicada: 2026-07-27. Blog day-0. El hardware nombrado en el post es GB300 (2×4) para otras pruebas; no sirve como dato B200/B300 sin más. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_vllm_ergo_gb300_titular",
+      "dato": "Medición pública: Amazon-FMR/Ergo en 2 bandejas GB300 de 4 GPUs (DP2 × TP4)",
+      "valor": "200",
+      "unidad": "tokens de salida/s",
+      "fuente": "https://recipes.vllm.ai/Amazon-FMR/Ergo.json",
+      "consultado": "2026-12-09",
+      "nota": "≈200 tok/s por GPU a 100 tok/s por usuario (vLLM, DSpark, 1K entrada / 1K salida). Publicada: 2026-12-03. performance_headline de la receta (fecha = date_updated). Es GB300, no DGX B200/B300. Sirve para cruzar la cuenta, no como dato de la app."
+    },
+    {
+      "id": "med_vultr_ergo_b200",
+      "dato": "Medición pública: Amazon-FMR/Ergo en B200 (1440 GB VRAM ⇒ 8 GPUs, inferido; --tp 8 --ep 8)",
+      "valor": "12.5",
+      "unidad": "ms entre tokens a concurrencia 16 (≈80 tok/s por petición, aritmética)",
+      "fuente": "https://docs.vultr.com/models/amazon-ergo/ergo.md",
+      "consultado": "2026-12-09",
+      "nota": "12.5 (SGLang lmsysorg/sglang:ergo, prompts de 250/500/1000 tokens; precisión del benchmark no indicada). Publicada: sin fecha. Tercero (Vultr), NO de NVIDIA/vLLM/SGLang/Amazon/Moonshot. No reporta concurrencia 1. Máximo 47 405 tokens/s totales a 512 peticiones. Sirve para cruzar la cuenta, no como dato de la app."
+    }
+  ]
+}

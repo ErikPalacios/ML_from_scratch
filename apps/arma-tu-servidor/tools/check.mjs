@@ -42,7 +42,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|modelo|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -1813,6 +1813,38 @@ if (quiero('calc')) {
   const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
   console.log(`${marca(/class="portada__calc" href="\/calculadora\/"/.test(portada))} /                            sin JS      la portada enlaza la calculadora`);
 }
+// ================================================================ «Corre tu modelo», fase 1: el lector en el navegador
+// Sin página todavía (es de la fase 3). En la página de la calculadora, el navegador importa motor/ficha.mjs y
+// tablas.json desde /v/<BUILD>/, lee el config.json de cada modelo del catálogo (el texto que pegaría alguien) y saca
+// el mismo total que hornea el build; un texto roto da su razón sin romper nada. En español y en inglés.
+const CFGS = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'content', 'calculadora', 'modelos.json'), 'utf8')).modelos.map((m) => [m.id, readFileSync(join(ROOT, 'content', 'calculadora', m.config.archivo), 'utf8')]));
+const MODELO_JS = `(async () => {
+  const errs = [];
+  const v = (document.querySelector('script[src*="/v/"]') || {}).src || '';
+  const pre = (v.match(/\\/v\\/[0-9a-f]{12}\\//) || [''])[0];
+  if (!pre) errs.push('sin /v/<BUILD>/ en la página');
+  const FI = await import(pre + 'motor/ficha.mjs');
+  const T = await (await fetch(pre + 'calculadora/tablas.json')).json();
+  const CFG = __CFGS__;
+  const M = (T.tu_modelo && T.tu_modelo.modelos) || [];
+  if (M.length !== 19) errs.push('el catálogo trae ' + M.length + ' modelos');
+  for (const m of M) {
+    const r = FI.leerConfig(CFG[m.id]);
+    if (!r.reconocida || r.P !== m.ficha.P || r.A !== m.ficha.A) errs.push(m.id + ': ' + (r.porque || r.P + ' ≠ ' + m.ficha.P));
+  }
+  const malo = FI.leerConfig('{ "model_type": "otra", "num_hidden_layers": 4 ');
+  if (malo.ok || malo.error !== 'json') errs.push('un JSON roto: ' + JSON.stringify(malo));
+  const otra = FI.leerConfig(JSON.stringify({ model_type: 'otra', num_hidden_layers: 4, hidden_size: 64, num_attention_heads: 4, vocab_size: 100 }));
+  if (!otra.ok || otra.reconocida || otra.P !== undefined) errs.push('una familia desconocida dio un total');
+  const g = T.tu_modelo && T.tu_modelo.gigantes;
+  if (!g || !g.equipos.some((e) => e.id === 'dgx_b300')) errs.push('gigantes sin el DGX B300');
+  return JSON.stringify({ ok: errs.length === 0, errs, modelos: M.length, pre });
+})()`.replace('__CFGS__', JSON.stringify(CFGS));
+for (const [url, label] of [[CALC, '1024'], [`/en${CALC}`, 'en 1024']]) {
+  if (!quiero('modelo')) continue;
+  const v = await run(['--url', BASE + url, '--wait', '1200', '--width', '1024', '--height', '900', '--light'], MODELO_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${label.padEnd(11)} el lector de config.json en el navegador: los 19 modelos dan el total horneado ${JSON.stringify(v)}`);
+}
 // ================================================================ la precarga (fase 6 de la calculadora)
 // De la calculadora a cada simulador con motor continuo: el botón lleva tus números; el simulador abre con ellos (o con
 // la opción más cercana, y lo dice), la caja trae la vuelta con tus respuestas y nada escrito en la URL se vuelve HTML.
@@ -1936,7 +1968,7 @@ if (quiero('base')) {
 }
 if (quiero('base')) {
 const s = await run(['--url', BASE + '/', '--wait', '2500', '--webgl', '--width', '1024', '--height', '800', '--light'], SW);
-const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/vision.mjs', '/motor/tanda.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
+const swOk = s && s.controller && PAGES.every((p) => s.cached.includes(p)) && s.cached.includes('/motor/servidor.mjs') && s.cached.includes('/torre.js') && s.cached.includes('/rack.js') && s.cached.includes('/motor3d.js') && s.cached.includes('/wrx90.js') && s.cached.includes('/armado.js') && s.cached.includes('/correr.js') && s.cached.includes('/jetson.js') && s.cached.includes('/motor/jetson.mjs') && s.cached.includes('/enchufar.js') && s.cached.includes('/enchufalo.js') && s.cached.includes('/motor/electrico.mjs') && s.cached.includes('/servir.js') && s.cached.includes('/despacho.js') && s.cached.includes('/finde.js') && s.cached.includes('/cuarto.js') && s.cached.includes('/motor/cuarto.mjs') && s.cached.includes('/caja.js') && s.cached.includes('/tu-compu.js') && s.cached.includes('/memoria-unificada.js') && s.cached.includes('/motor/caja.mjs') && ['/taller.js', '/workstation.js', '/visita.js', '/escala.js', '/motor/workstation.mjs', '/motor/escala.mjs', '/motor/paralelo.mjs', '/pod.js', '/fila.js', '/motor/fila.mjs', '/dgx.js', '/caminos.js', '/motor/caminos.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json', '/motor/dimensionar.mjs', '/motor/vision.mjs', '/motor/tanda.mjs', '/motor/ficha.mjs'].every((f) => s.cached.includes(f)) && CASOS.every((p) => s.cached.includes(p)) && s.titulo && s.titulo.includes('Hazle una pregunta') && s.corre && s.threeOk && s.tres;
 console.log(`${marca(swOk)} sin conexión: ${JSON.stringify(s)}`);
 }
 // ================================================================ el inglés (fase 8B): /en/…

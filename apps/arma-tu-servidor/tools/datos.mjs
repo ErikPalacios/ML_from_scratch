@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichaDeConfig } from '../motor/ficha.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const leer = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
@@ -747,7 +748,76 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     guia: datosGuia(json('content', 'calculadora', 'guia.json'), { datos, equipos, simuladores, DE, resolver }),
     // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
     revisado: [C.revisado, casos.revisado, T5.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
+    // «Corre tu modelo» (docs/plan-corre-tu-modelo.md, fase 1): el catálogo de modelos y los equipos arriba del DGX B200
+    tu_modelo: datosTuModelo(json('content', 'calculadora', 'modelos.json'), json('content', 'calculadora', 'gigantes.json'), { gpus: datos.gpus }),
   };
+}
+
+// «Corre tu modelo», fase 1: el catálogo (content/calculadora/modelos.json) y los gigantes (gigantes.json), resueltos
+// contra sus hechos. La ficha de cada modelo sale de leer su config.json (la copia en content/calculadora/configs/) con
+// motor/ficha.mjs: el mismo lector que usa quien pega el suyo. Falla si un hecho nombrado no existe, si un número no se
+// lee o si el conteo no reconoce la familia de un modelo del catálogo.
+export function datosTuModelo(M, G, { gpus }) {
+  const HM = Object.fromEntries(M.hechos.map((h) => [h.id, h]));
+  const HG = Object.fromEntries(G.hechos.map((h) => [h.id, h]));
+  const de = (H, id, donde) => { if (!H[id]) throw new Error(`${donde}: el hecho «${id}» no existe`); return H[id]; };
+  const fuente = (h) => ({ url: h.fuente || null, fecha: String(h.revisado || h.consultado || '').slice(0, 10) || null });
+  const num = (H, id, donde) => numeroDe(de(H, id, donde));
+  const modelos = M.modelos.map((m) => {
+    const d = `modelos.json → ${m.id}`;
+    const raw = json('content', 'calculadora', m.config.archivo);
+    const P = num(HM, m.total, d) * 1e9, A = m.activos ? num(HM, m.activos, d) * 1e9 : null;
+    const hc = de(HM, m.config.hecho, d), ck = m.checkpoint ? de(HM, m.checkpoint, d) : null;
+    // el cruce: con el conteo del checkpoint si lo hay (exacto), si no con la model card (a veces redondeada: «~1T»)
+    const f = fichaDeConfig(raw, { declarado: ck ? numeroDe(ck) : P });
+    if (!f.reconocida) throw new Error(`${d}: el lector no reconoce su config.json (${f.porque})`);
+    const formatos = m.formatos.map((x) => {
+      const h = de(HM, x.hecho, `${d}.formatos`);
+      return { id: x.id, bits: x.bits, gb: numeroDe(h), repo: x.repo, nativo: !!x.nativo, ...fuente(h) };
+    });
+    const lic = de(HM, m.licencia, d);
+    const api = m.api ? (() => { const h = de(HM, m.api, d); const v = String(h.valor).match(/-?\d+(?:\.\d+)?/g).map(Number); return { entrada: v[0], salida: v[1], proveedor: m.api_proveedor, ...fuente(h) }; })() : null;
+    const ctx = m.contexto ? de(HM, m.contexto, d) : null;
+    return {
+      id: m.id, nombre: m.nombre, repo: m.repo, en_calculadora: !!m.en_calculadora,
+      ficha: {
+        familia: f.familia, nombre_familia: f.nombre_familia, campos: f.campos, formato: f.formato,
+        P: f.P, A: f.A, E: f.E, partes: f.partes, moe: f.moe, grupos_kv: f.grupos_kv, cruce: f.cruce, avisos: f.avisos,
+        config: fuente(hc),
+      },
+      declarado: { P, A, aprox: !!m.aprox, ...fuente(de(HM, m.total, d)) },
+      checkpoint: ck ? { P: numeroDe(ck), ...fuente(ck) } : null,
+      formatos,
+      contexto: ctx ? { tokens: numeroDe(ctx), ...fuente(ctx) } : null,
+      licencia: { nombre: lic.valor, condiciones: !!m.licencia_condiciones, ...fuente(lic) },
+      api,
+      publicado: m.publicado ? String(de(HM, m.publicado, d).valor) : null,
+    };
+  });
+  return { revisado: String(M.revisado).slice(0, 10), modelos, gigantes: datosGigantes(G, { HG, de, fuente, num, gpus }) };
+}
+
+// los equipos arriba del DGX B200, los cables, lo que soporta cada motor, las recetas, las mediciones y la renta
+function datosGigantes(G, { HG, de, fuente, num, gpus }) {
+  const gpu = (id) => { const x = (Array.isArray(gpus) ? gpus : gpus.gpus).find((g) => g.id === id); return x || null; };
+  const valor = (id, d) => (id === null || id === undefined ? null : { valor: num(HG, id, d), ...fuente(de(HG, id, d)) });
+  const equipos = G.equipos.map((e) => {
+    const d = `gigantes.json → ${e.id}`;
+    const g = e.gpu_sensei ? gpu(e.gpu_sensei) : null;
+    if (e.gpu_sensei && !g) throw new Error(`${d}: la GPU «${e.gpu_sensei}» no está en gpus.json`);
+    return {
+      id: e.id, nombre: e.nombre, gpu: e.gpu, gpus: e.gpus, servidores: e.servidores || 1, servidores_max: e.servidores_max || e.servidores || 1, enfriamiento: e.enfriamiento ?? null, escalon: e.escalon, nota: e.nota || null,
+      memoria_gpu_gb: valor(e.memoria_gpu_gb, d), ancho_banda_gbs: valor(e.ancho_banda_gbs, d), tflops_fp8: valor(e.tflops_fp8, d),
+      nvlink_gbs: valor(e.nvlink_gbs, d), red_gbps: valor(e.red_gbps, d), kw: valor(e.kw, d), u: e.u ?? null,
+      precio_usd: valor(e.precio_usd, d), sin_dato: e.sin_dato || [], gpu_sensei: e.gpu_sensei || null,
+    };
+  });
+  const cables = G.cables.map((c) => ({ id: c.id, nombre: c.nombre, gbps: valor(c.gbps, `cables.${c.id}`), sentido: c.sentido }));
+  const motores = Object.fromEntries(Object.entries(G.motores).map(([m, x]) => [m, Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, ...fuente(de(HG, v.hecho, `motores.${m}.${k}`)) }]))]));
+  const recetas = G.recetas.map((r) => ({ ...r, ...fuente(de(HG, r.hecho, `recetas.${r.modelo}`)) }));
+  const mediciones = G.mediciones.map((x) => ({ ...x, valor: num(HG, x.hecho, `mediciones.${x.id}`), ...fuente(de(HG, x.hecho, `mediciones.${x.id}`)) }));
+  const renta = G.renta.map((x) => { const h = de(HG, x.hecho, `renta.${x.id}`); const v = String(h.valor).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g).map(Number); return { ...x, min: Math.min(...v), max: Math.max(...v), ...fuente(h) }; });
+  return { equipos, cables, motores, recetas, mediciones, renta, sin_dato: G.sin_dato || [] };
 }
 // La guía de la calculadora (fase 7): lo que motor/guia.mjs necesita, sin copiar números. Los precios de las Jetson (sus
 // hechos), los servidores armados de equipos.json (de Sensei) con su fecha, las dos fuentes del 4U y los circuitos A y B

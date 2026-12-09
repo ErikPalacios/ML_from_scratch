@@ -1216,5 +1216,112 @@ console.log('\nFase 8: la fecha de la impresión y los scripts versionados');
   }
 }
 
+console.log('«Corre tu modelo», fase 1: el catálogo y el lector de config.json (motor/ficha.mjs)');
+{
+  const FI2 = await import('../motor/ficha.mjs');
+  const leerCfg = (p) => readFileSync(new URL(`../content/calculadora/${p}`, import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../motor/ficha.mjs', import.meta.url), 'utf8');
+  ok(!/from\s+['"]node:/.test(src) && !/import\(['"]node:/.test(src) && !/\bdocument\b|\bwindow\b/.test(src), 'motor/ficha.mjs no usa node: ni el DOM (corre en el navegador: el config.json pegado no sale de ahí)');
+  const M = json('content', 'calculadora', 'modelos.json');
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const TM = T.tu_modelo;
+  const HM = Object.fromEntries(M.hechos.map((h) => [h.id, h]));
+  const pct = (x) => `${(x * 100).toFixed(1)} %`;
+  // 1. el catálogo: los 7 de la calculadora de tareas y los 12 nuevos, cada uno con su config.json leído
+  const calcIds = json('content', 'calculadora', 'calculadora.json').modelos.map((m) => m.id);
+  ok(TM.modelos.length === 19 && calcIds.every((id) => TM.modelos.some((m) => m.id === id && m.en_calculadora)) && TM.modelos.filter((m) => !m.en_calculadora).length === 12,
+    `el catálogo tiene 19 modelos: los 7 de la calculadora de tareas (${calcIds.join(', ')}) y 12 nuevos`);
+  // 2. la prueba que sostiene al lector (plan, sección 4): el conteo reproduce el total publicado de cada modelo, dentro de
+  // la tolerancia. Contra la model card (si la card redondea, «~1T», se dice) y contra el checkpoint (exacto: la suma de sus tensores).
+  for (const m of TM.modelos) {
+    const raw = JSON.parse(leerCfg(M.modelos.find((x) => x.id === m.id).config.archivo));
+    const r = FI2.leerConfig(JSON.stringify(raw));
+    const dCard = Math.abs(r.P - m.declarado.P) / m.declarado.P;
+    const tolCard = m.declarado.aprox ? 2 * FI2.TOLERANCIA : FI2.TOLERANCIA;
+    const dCk = m.checkpoint ? Math.abs(r.P - m.checkpoint.P) / m.checkpoint.P : null;
+    ok(r.ok && r.reconocida && dCard <= tolCard && (dCk === null || dCk <= 0.01) && r.P === m.ficha.P,
+      `${m.nombre}: contados ${f(r.P / 1e9, 1)} B; la card dice ${m.declarado.aprox ? '≈ ' : ''}${f(m.declarado.P / 1e9, 1)} B (${pct(dCard)}, tolerancia ${pct(tolCard)})${dCk !== null ? `; el checkpoint ${f(m.checkpoint.P / 1e9, 1)} B (${pct(dCk)})` : ''}`);
+    // los activos: cada card los cuenta a su manera (con las dos tablas de tokens, sin la de entrada o sin ninguna)
+    if (m.declarado.A) {
+      const h = r.campos.ancho.valor, V = r.campos.vocab.valor;
+      const formas = { 'con las tablas': r.A, 'sin la tabla de entrada': r.A - V * h, 'sin tablas': r.A - r.E };
+      const [cual, val] = Object.entries(formas).sort((a, b) => Math.abs(a[1] - m.declarado.A) - Math.abs(b[1] - m.declarado.A))[0];
+      const dA = Math.abs(val - m.declarado.A) / m.declarado.A;
+      ok(dA <= FI2.TOLERANCIA, `${m.nombre}: activos ${f(val / 1e9, 2)} B ${cual} (la card: ${f(m.declarado.A / 1e9, 1)} B, ${pct(dA)})`);
+    }
+  }
+  // 3. donde la herramienta de sizing de IA Privada ya trae el modelo, la ficha dice lo mismo (la fase 2 amarra el motor a eso)
+  const pres = json('content', 'datos', 'calculadoras', 'sizing.json').preajustes[0].opciones;
+  for (const [id, label] of [['llama8', 'Llama 3.1 8B Instruct'], ['qwen32', 'Qwen3 32B'], ['moe', 'Qwen3 30B-A3B (MoE)'], ['llama70', 'Llama 3.3 70B Instruct']]) {
+    const v = pres.find((o) => o.label === label).valores, x = TM.modelos.find((m) => m.id === id).ficha;
+    const igual = x.campos.capas.valor === v.L && x.campos.kv.valor === v.g && x.campos.cabeza.valor === v.d && x.campos.cabezas.valor === v.q && cerca(x.P / 1e9, v.P, 0.005 * v.P) && cerca(x.E / 1e9, v.Et, 0.001);
+    ok(igual, `${id}: la ficha cuadra con el preajuste de sizing de IA Privada (L ${v.L}, g ${v.g}, d ${v.d}, q ${v.q}, P ${v.P} B, E ${v.Et} B)`);
+  }
+  // 4. las capas que guardan KV, por tipo (lo que la fase 2 cuenta): lo del plan, sección 10
+  const kv = (id) => Object.fromEntries(TM.modelos.find((m) => m.id === id).ficha.grupos_kv.map((g) => [g.tipo, g.capas]));
+  ok(JSON.stringify(kv('ergo')) === JSON.stringify({ ventana: 48, completa: 16 }) && JSON.stringify(kv('kimi_k3')) === JSON.stringify({ kda: 69, mla: 24 }) && JSON.stringify(kv('qwen38_24t')) === JSON.stringify({ gated_deltanet: 69, completa: 23 }) && kv('deepseek_v3').mla === 61 && kv('mistral_large4').dispersa === 63 && kv('llama405').completa === 126,
+    `las capas que guardan KV: Ergo 48 con ventana + 16 completas; Kimi K3 69 KDA + 24 MLA; Qwen3.8 2.4T 69 lineales + 23 completas; DeepSeek-V3 61 MLA; Mistral Large 4 63 (9 de sus 72 reusan el KV de otra); el 405B 126 completas`);
+  const ergo = TM.modelos.find((m) => m.id === 'ergo').ficha.grupos_kv, kk3 = TM.modelos.find((m) => m.id === 'kimi_k3').ficha.grupos_kv;
+  ok(ergo.find((g) => g.tipo === 'ventana').w === 512 && ergo.find((g) => g.tipo === 'completa').g === 8 && kk3.find((g) => g.tipo === 'mla').r === 512 && kk3.find((g) => g.tipo === 'mla').rope === 64 && kk3.find((g) => g.tipo === 'kda').estado === null,
+    'Ergo: ventana de 512 y 8 juegos de K y V; Kimi K3: MLA de 512 + 64; el estado de sus capas KDA queda «sin dato» (null), no se inventa');
+  // 5. cada formato del catálogo con su peso en disco y su fuente; cada número de los dos archivos es un hecho
+  ok(TM.modelos.every((m) => m.formatos.length >= 1 && m.formatos.filter((x) => x.nativo).length === 1 && m.formatos.every((x) => x.gb > 0 && /^https:\/\//.test(x.url) && x.fecha)),
+    'cada modelo trae sus formatos publicados (uno nativo), cada uno con lo que pesa en disco, su enlace y su fecha');
+  const ergoF = Object.fromEntries(TM.modelos.find((m) => m.id === 'ergo').formatos.map((x) => [x.id, x.gb]));
+  ok(ergoF.mxfp4 === 626.1 && ergoF.mxfp8 === 1167.2 && ergoF.bf16 === 2215.7 && TM.modelos.find((m) => m.id === 'kimi_k3').formatos[0].gb === 1560.9,
+    `Amazon Ergo pesa ${ergoF.mxfp4} GB en 4 bits, ${ergoF.mxfp8} en 8 y ${ergoF.bf16} en 16; Kimi K3, 1,560.9 GB (solo en 4 bits)`);
+  ok(TM.modelos.every((m) => m.licencia.nombre && /^https:\/\//.test(m.licencia.url) && m.contexto && m.contexto.tokens > 0), 'cada modelo trae su licencia (con enlace) y su contexto máximo');
+  // 6. el lector, por fuera del catálogo: lo que no entiende no lo adivina
+  const base = JSON.parse(leerCfg('configs/qwen32.json'));
+  const rr = (o) => FI2.leerConfig(typeof o === 'string' ? o : JSON.stringify(o));
+  const desconocida = rr({ ...base, model_type: 'mi_familia_nueva' });
+  const sinCapas = rr(Object.fromEntries(Object.entries(base).filter(([k]) => k !== 'num_hidden_layers')));
+  ok(rr('').error === 'vacio' && rr('{ no es json').error === 'json' && rr('[1,2]').error === 'no_objeto' && rr('x'.repeat(FI2.TOPE_BYTES + 1)).error === 'grande',
+    'un texto vacío, que no es JSON, que es una lista o demasiado grande se rechaza con su razón, sin romperse');
+  ok(desconocida.ok && !desconocida.reconocida && desconocida.porque === 'familia_desconocida' && desconocida.P === undefined && desconocida.campos.capas.valor === 64 && desconocida.campos.capas.origen === 'config',
+    'una familia que no se conoce sale «no reconocida», sin total, pero con lo que sí leyó (64 capas «de tu config.json») para el camino a mano');
+  ok(!sinCapas.reconocida && sinCapas.faltan.includes('capas'), 'sin num_hidden_layers: no reconocida y dice que falta «capas»');
+  const sinD = rr(Object.fromEntries(Object.entries(base).filter(([k]) => k !== 'head_dim')));
+  ok(sinD.reconocida && sinD.campos.cabeza.origen === 'contado' && sinD.campos.cabeza.valor === 5120 / 64, 'sin head_dim lo cuenta como ancho ÷ cabezas (80) y dice «contado»');
+  const crucemal = FI2.fichaDeConfig(base, { declarado: 50e9 });
+  ok(crucemal.cruce && !crucemal.cruce.cuadra && crucemal.P === 50e9 && crucemal.origen_P === 'declarado' && crucemal.avisos.includes('no_cuadra_con_la_card'),
+    'si lo contado difiere de lo que dice la card más de la tolerancia, lo dice y usa lo declarado para la memoria');
+  const k3 = JSON.parse(leerCfg('configs/kimi_k3.json'));
+  const sinExpertos = rr({ ...k3, text_config: { ...k3.text_config, num_experts: 'muchos' } });
+  ok(rr(k3).avisos.includes('codigo_propio') && !sinExpertos.reconocida && sinExpertos.porque === 'faltan_campos' && sinExpertos.P === undefined,
+    'un config con auto_map (código propio del autor) lo avisa; si a una familia conocida le falta un dato de su receta (Kimi K3 sin num_experts), no da un total');
+  ok(FI2.familiasReconocidas().length >= 15 && Object.keys(HM).length > 0, `familias reconocidas: ${FI2.familiasReconocidas().length}`);
+
+  // 9. los gigantes: cada campo de un equipo es un número con fuente y fecha, o está en su «sin_dato»
+  const G = TM.gigantes, GJ = json('content', 'calculadora', 'gigantes.json');
+  const CAMPOS = ['memoria_gpu_gb', 'ancho_banda_gbs', 'tflops_fp8', 'nvlink_gbs', 'red_gbps', 'kw', 'precio_usd'];
+  const DE_SENSEI = { ancho_banda_gbs: 1, tflops_fp8: 1, precio_usd: 1 };   // la B200 de hoy: su GPU (gpus.json) y su precio (equipos.json) son de Sensei
+  const huecos = [];
+  for (const e of G.equipos) for (const c of CAMPOS) {
+    const v = e[c];
+    if (v) { if (!(v.valor > 0) || !/^https:\/\//.test(v.url) || !/^\d{4}-\d{2}-\d{2}$/.test(v.fecha)) huecos.push(`${e.id}.${c} mal leído`); }
+    else if (!e.sin_dato.includes(c) && !(e.gpu_sensei && DE_SENSEI[c])) huecos.push(`${e.id}.${c} sin número y sin «sin dato»`);
+  }
+  ok(!huecos.length, `cada número de los equipos tiene fuente y fecha, o dice «sin dato» (${huecos.join('; ') || `${G.equipos.length} equipos`})`);
+  const E = Object.fromEntries(G.equipos.map((e) => [e.id, e]));
+  ok(E.dgx_b300 && E.dgx_b300.memoria_gpu_gb.valor === 288 && E.dgx_b300.kw.valor === 14.5 && E.dgx_b300.red_gbps.valor === 800 && E.dgx_b300.ancho_banda_gbs.valor === 8000 && E.dgx_b300.tflops_fp8.valor === 5000 && E.dgx_b300.enfriamiento === 'aire' && E.dgx_b300.u === 10,
+    'el DGX B300: 8 × 288 GB, 8,000 GB/s, 5,000 TFLOPS FP8 densos, 14.5 kW, 800 Gb/s por GPU, 10U, aire');
+  ok(E.dgx_b300.sin_dato.includes('precio_usd') && E.gb200_nvl72.sin_dato.includes('precio_usd') && E.gb300_nvl72.sin_dato.includes('precio_usd'), 'el DGX B300 y los racks NVL72 dicen «sin precio» (no hay precio de lista con fuente)');
+  ok(E.dgx_b200.memoria_gpu_gb.valor === 180 && E.dgx_b200.kw.valor === 14.3 && E.dgx_b200.red_gbps.valor === 400 && E.dgx_b200.gpu_sensei === 'b200', 'el DGX B200: 180 GB por GPU, 14.3 kW, 400 Gb/s, su GPU es la b200 de gpus.json');
+  ok(E.gb200_nvl72.gpus === 72 && E.gb200_nvl72.memoria_gpu_gb.valor === 186 && E.gb200_nvl72.kw.valor === 120 && E.gb300_nvl72.memoria_gpu_gb.valor === 288 && E.gb300_nvl72.kw.valor === 142 && E.gb300_nvl72.enfriamiento === 'líquido',
+    'los racks NVL72: 72 GPUs, 186 GB y ≈ 120 kW (GB200), 288 GB y hasta 142 kW (GB300), líquido');
+  ok(E.varios_b200.servidores === 2 && E.varios_b200.servidores_max === 8 && E.varios_b300.servidores_max === 8, 'varios servidores: una copia en 2 a 8');
+  const C = Object.fromEntries(G.cables.map((c) => [c.id, c.gbps.valor]));
+  ok(C.nvlink5 === 14400 && C.cx7 === 400 && C.cx8 === 800 && C.nvlink5 / 2 / C.cx7 === 18 && C.nvlink5 / 2 / C.cx8 === 9, 'los cables: NVLink 14,400 Gb/s (los dos sentidos) contra 400 y 800 por sentido: 18 y 9 veces menos');
+  const rec = (m, motor, gpu) => G.recetas.find((r) => r.modelo === m && r.motor === motor)?.minimo.find((x) => x.gpu === gpu);
+  ok(rec('kimi_k3', 'sglang', 'B300')?.gpus === 8 && rec('kimi_k3', 'sglang', 'B300')?.servidores === 1 && rec('kimi_k3', 'vllm', 'B200')?.gpus === 16 && rec('ergo', 'sglang', 'B200')?.gpus === 8 && !rec('ergo', 'vllm', 'B200'),
+    'las recetas: Kimi K3 cabe en 1 × 8 B300 y pide 2 × 8 B200; Ergo, 8 B200 en SGLang (vLLM no lista la B200)');
+  ok(G.recetas.every((r) => /^https:\/\//.test(r.url) && TM.modelos.some((m) => m.id === r.modelo)), `cada receta apunta a un modelo del catálogo y tiene su enlace (${G.recetas.length})`);
+  ok(Object.values(G.motores).every((m) => Object.values(m).every((x) => /^https:\/\//.test(x.url))) && G.motores.vllm.mla.valores === 576, 'lo que hace cada motor: con su fuente; MLA guarda 576 valores por token y capa');
+  ok(G.mediciones.every((x) => x.valor > 0 && /^https:\/\//.test(x.url)) && G.mediciones.find((x) => x.id === 'nvidia_dgx_b200_r1_por_usuario').valor === 250, `las mediciones públicas, cada una con su número y su fuente (${G.mediciones.length})`);
+  ok(G.renta.every((r) => r.min > 0 && r.min <= r.max && /^https:\/\//.test(r.url)) && G.renta.find((r) => r.id === 'b200_runpod').min === 5.98, 'la renta: un rango por GPU y hora con su fuente');
+  ok(GJ.sin_dato.length >= 10 && GJ.sin_dato.every((s) => s.id && s.dato), `lo que no se encontró queda escrito («sin_dato»: ${GJ.sin_dato.length})`);
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

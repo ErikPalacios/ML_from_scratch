@@ -76,7 +76,7 @@ const VISION_J = json('content', 'calculadora', 'vision.json');
 // (las tablas, de ida y vuelta por JSON: lo mismo que lee el navegador; el build pinta con ellas el resultado típico)
 const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
 const TT = JSON.parse(TABLAS);
-const errores = [...revisarHechos({ equipos, simuladores, casos, otros: [['content/calculadora/calculadora.json', CALC]] }), ...numerosAMano(textos.es), ...(EN ? revisarIngles().errores : [])];
+const errores = [...revisarHechos({ equipos, simuladores, casos, otros: [['content/calculadora/calculadora.json', CALC], ['content/calculadora/modelos.json', json('content', 'calculadora', 'modelos.json')], ['content/calculadora/gigantes.json', json('content', 'calculadora', 'gigantes.json')]] }), ...numerosAMano(textos.es), ...(EN ? revisarIngles().errores : [])];
 const fail = (m) => { console.error(`[build] ✗ ${m}`); process.exit(1); };
 
 // ================================================================ texto: Markdown en línea, glosario y marcadores
