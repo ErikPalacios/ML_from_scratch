@@ -717,7 +717,7 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
   const res = (de, d) => resolver(de, d).valor;
   return {
     comunes, sobre, tareas, modelos, escalones: C.escalones,
-    calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), com: spec('varias-gpus-comunicacion'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo') },
+    calc: { sizing: spec('sizing'), velocidad: spec('velocidad'), tco: spec('tco'), com: spec('varias-gpus-comunicacion'), indice: spec('rag-privado-indice'), ingesta: spec('rag-privado-ingesta'), agentes: spec('agentes-costo'), p95: spec('pruebas-carga-p95') },
     gpus, renta,
     jetson: datosCorrer(equipos.jetson),
     compu: datosCaja(equipos['tu-compu'], datos.gpus),
@@ -735,9 +735,53 @@ export function datosCalculadora(C, { datos, equipos, simuladores, fichas, casos
     vision: datosVision(VJ, { equipos, gpus: datos.gpus }),
     // fase 5: VLM, audio por lote, afinar y los extras residentes
     vlm: T5.vlm, audio: T5.audio, lora: T5.lora, extras: T5.extras,
+    // fase 7: la guía (content/calculadora/guia.json): el índice de lo verificado y los números de las pruebas
+    guia: datosGuia(json('content', 'calculadora', 'guia.json'), { datos, equipos, simuladores, DE, resolver }),
     // la fecha de los datos (la memoria de cálculo la imprime): la revisión más reciente de la calculadora y de los casos
     revisado: [C.revisado, casos.revisado, T5.revisado].filter(Boolean).map((x) => String(x).slice(0, 10)).sort().pop(),
   };
 }
+// La guía de la calculadora (fase 7): lo que motor/guia.mjs necesita, sin copiar números. Los precios de las Jetson (sus
+// hechos), los servidores armados de equipos.json (de Sensei) con su fecha, las dos fuentes del 4U y los circuitos A y B
+// de «Enchúfalo», el UPS de «El cuarto» (su tabla de autonomía y cuándo apaga el programa), las fuentes del DGX B200 de
+// «La fila de racks» y los parámetros de la prueba de carga de la ficha del despacho.
+export function datosGuia(G, { datos, equipos, simuladores, DE, resolver }) {
+  const simDe = (id) => simuladores.find((x) => x.id === id);
+  for (const lista of Object.values(G.armado)) for (const a of lista) if (!simDe(a.sim)) throw new Error(`guia.armado: el simulador «${a.sim}» no existe`);
+  // las Jetson: el precio de su hecho (<id>_precio) y la fecha de revisión del archivo
+  const J = equipos.jetson, HJ = Object.fromEntries(J.hechos.map((h) => [h.id, h]));
+  const jetson = Object.fromEntries(['nano', 'nx', 'agx', 'thor'].map((id) => {
+    const h = HJ[`${id}_precio`];
+    if (!h) throw new Error(`guia: la Jetson «${id}» no tiene «${id}_precio»`);
+    return [id, { usd: numeroDe(h), hecho: h.id, fuente: { url: h.fuente, fecha: String(h.revisado || J.revisado).slice(0, 10) } }];
+  }));
+  // los servidores armados (equipos.json): nombre, GPU, tarjetas, precio, enlace y fecha
+  const S = Object.fromEntries(json('content', 'datos', 'equipos.json').servidores.map((s) => [s.id, s]));
+  const serv = (id) => { const s = S[id]; if (!s) throw new Error(`guia.integradores: «${id}» no está en equipos.json`); return { id, nombre: s.nombre, gpu: s.gpu_id, gpus: s.gpus, usd: s.compra_usd, fuente: { url: s.fuente.url, fecha: s.fuente.consultado } }; };
+  const integradores = G.integradores.ids.map(serv);
+  const chasis = serv(G.integradores.chasis).fuente;
+  // las dos fuentes del 4U (cada una a 220 V) y los circuitos A y B de 220 V de «Enchúfalo»
+  const ab = DE.instalaciones.ab220;
+  if (!ab || ab.circuitos.length !== 2) throw new Error('guia: «Enchúfalo» no tiene la instalación ab220 con dos circuitos');
+  // el UPS de «El cuarto»
+  const C = simDe('el-cuarto'), HC = Object.fromEntries(C.hechos.map((h) => [h.id, h]));
+  const ups = { tabla: HC[C.cuarto.ups.tabla].puntos.map(([w, m]) => [w, m]).sort((a, b) => a[0] - b[0]), apagar_min: numeroDe(HC[C.cuarto.ups.apagar]), w: numeroDe(HC.ups_w), url: HC[C.cuarto.ups.tabla].fuente };
+  // las fuentes del DGX B200 (la fila de racks): cuántas, el tope de cada GPU con la mitad, con cuántos cordones se apaga
+  const HF = Object.fromEntries(equipos.fila.hechos.map((h) => [h.id, h]));
+  const dgx = { psus: numeroDe(HF.pod_dgx_psu_cantidad), gpu_w_mitad: numeroDe(HF.pod_dgx_psu_pierde_2_3), apaga: numeroDe(HF.pod_psu_apaga), url: HF.pod_dgx_psu_pierde_2_3.fuente };
+  // los parámetros de la prueba: de la ficha del despacho, o un supuesto con su porqué
+  const prueba = Object.fromEntries(Object.entries(G.prueba).map(([k, v]) => {
+    if (v.supuesto) return [k, v.valor];
+    return [k, resolver(v, `guia.prueba.${k}`).valor];
+  }));
+  const fuentes = Object.fromEntries(Object.entries(G.prueba).map(([k, v]) => [k, v.supuesto ? { tipo: 'supuesto', porque: v.supuesto } : { tipo: 'ficha', ficha: v.ficha, hecho: v.hecho }]));
+  return {
+    revisado: G.revisado, armado: G.armado, dojo: G.dojo, dojo_por: G.dojo_por, docs: G.docs,
+    jetson, integradores, chasis, ups, dgx, prueba, prueba_fuentes: fuentes,
+    ab: { v: ab.v, breaker: ab.circuitos[0].breaker, fuente_w: DE.fuente_w[ab.v], regla: DE.regla, fp: DE.fp, continua_h: DE.continua_h,
+      pared: { v: DE.instalaciones.pared.v, breaker: DE.instalaciones.pared.circuitos[0].breaker }, dedicado: { v: DE.instalaciones.ab127.v, breaker: DE.instalaciones.ab127.circuitos[0].breaker } },
+  };
+}
+
 // (la fila de racks solo aporta sus números de energía y de red: no hace falta su servir)
 const null_estatico = () => ({ sizing: { P: 0, blat: 0, bmem: 0, tpre: 0, Np: 0, No: 0, v: 1, W: 0, lam: 0 }, coef: { B: 0, em: 0, Wd: 0, mtok: 0 } });

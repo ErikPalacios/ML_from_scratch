@@ -30,6 +30,8 @@ import { revisarHechos, numerosAMano } from './revisar.mjs';
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar } from '../motor/dimensionar.mjs';
 import { vista as vistaCalc, fuenteHtml as fuenteCalc, num as numCalc } from '../site/calculadora-vista.js';
+import { vistaGuia } from '../site/guia-vista.js';
+import { guia as guiaDe } from '../motor/guia.mjs';
 
 const OUT = join(ROOT, 'dist');
 const CLAVE = 'arma';
@@ -153,7 +155,7 @@ ${contenido}
 ${datosPagina}
 <script src="/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
 <script src="/tema.js" defer></script>
-${app === 'calculadora' ? '<script type="module" src="/calculadora.js"></script>' : app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? `<script src="/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="/app.js"></script>` : ''}
+${app === 'calculadora' ? '<script type="module" src="/calculadora.js"></script>' : app === 'guia' ? '<script type="module" src="/guia.js"></script>' : app === 'equipo' ? '<script type="module" src="/equipo.js"></script>' : app ? `<script src="/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="/app.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -2130,6 +2132,47 @@ ${globos(usados)}`;
   return pagina({ path: '/calculadora/', title: `${C.titulo} · ${T.sitio.nombre}`, desc: C.resumen, contenido, datosPagina, app: 'calculadora' });
 }
 
+// ================================================================ la guía de la calculadora (fase 7)
+// /calculadora/guia/: las partes de referencia, el índice de lo verificado y las pruebas de aceptación del resultado que
+// trae la URL (la misma consulta que el enlace permanente de la calculadora). El build pinta la de las respuestas típicas
+// (sin JavaScript ya se ve completa); site/guia.js la rehace con la consulta. Se imprime como la memoria de cálculo.
+function paginaGuia() {
+  const usados = new Set();
+  const C = T.calculadora;
+  const { inline } = crearTexto({}, usados, 'calculadora', false);
+  const aHtml = (o, k) => (typeof o === 'string' ? (k === 'nota' ? o : inline(o)) : Array.isArray(o) ? o.map((x) => aHtml(x)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([kk, v]) => [kk, aHtml(v, kk)])) : o);
+  const tx = aHtml(C);
+  delete tx.nota;
+  tx.sims = Object.fromEntries(Object.entries(T.simuladores).map(([id, s]) => [id, esc(s.titulo)]));
+  const G = C.guia;
+  // cada enlace del índice existe: el simulador y, en su página, el ancla (las páginas ya están armadas en «de»)
+  for (const lista of Object.values(TT.guia.armado)) for (const a of lista) {
+    if (!T.simuladores[a.sim]) fail(`guia.armado: «${a.sim}» no tiene textos`);
+    if (!tx.guia.a[a.id]) fail(`textos calculadora.guia.a.${a.id}: falta (${LANG})`);
+  }
+  for (const d of TT.guia.dojo) if (!tx.guia.dojo[d.id]) fail(`textos calculadora.guia.dojo.${d.id}: falta (${LANG})`);
+  for (const d of TT.guia.docs) if (!tx.guia.docs[d.id]) fail(`textos calculadora.guia.docs.${d.id}: falta (${LANG})`);
+  const x = dimensionar(TT, {});
+  const g = guiaDe(TT, x);
+  for (const p of g.pruebas) if (!tx.guia.t[p.id]) fail(`textos calculadora.guia.t.${p.id}: falta (${LANG})`);
+  const { html: resHtml } = vistaGuia(x, g, TT, tx, { pre: PRE, build: '__BUILD__', enlace: `${URL_SITIO}${PRE}/calculadora/guia/`, volver: `${PRE}/calculadora/`, hoy: TT.revisado });
+  const datos = { tx, pre: PRE, lang: LANG, build: '__BUILD__' };
+  const contenido = `<section class="portada__cab calc__cab guia__cab">
+  <div><p class="eyebrow"><a href="/calculadora/">← ${esc(G.eyebrow)}</a></p><h1>${esc(G.titulo)}</h1><p class="bajada">${inline(G.bajada)}</p></div>
+  <span class="calc__il" aria-hidden="true">${ilustracion('calculadora')}</span>
+</section>
+<details class="seccion tarjeta calc__no"><summary>${tx.guia.no_es_t}</summary><p>${tx.guia.no_es}</p></details>
+<p class="calc-estado" data-calc-estado role="status" aria-live="polite"><noscript>${tx.sin_js}</noscript></p>
+<div class="calc-barra"><button type="button" class="btn btn--primario" data-calc="imprimir">${tx.imprimir}</button><button type="button" class="btn" data-calc="copiar">${tx.copiar}</button><p class="nota">${tx.imprimir_d}</p></div>
+<div id="calc-res" class="calc-res guia">
+${resHtml}
+</div>
+${pie(inline)}
+${globos(usados)}`;
+  const datosPagina = `<script type="application/json" id="calc-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
+  return pagina({ path: '/calculadora/guia/', title: `${G.titulo} · ${T.sitio.nombre}`, desc: G.resumen, contenido, datosPagina, app: 'guia' });
+}
+
 // ================================================================ lo que quedó en español en una página en inglés
 // El texto que se ve (sin etiquetas ni scripts) y los textos del JSON de la página (los que pinta app.js o equipo.js):
 // un trozo con acentos, ñ, ¿¡ o dos palabras cortas del español es un resto. Se permiten los nombres propios de
@@ -2166,7 +2209,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
 // las rutas de la app (sin idioma): en inglés, cada enlace a una de ellas lleva /en/ delante
-const RUTAS = new Set(['/', '/casos/', '/calculadora/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
+const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
 // (menos el selector de idioma, que va a la otra versión: se protege con § mientras se reescribe)
 const conPrefijo = (html) => html.replace(/<a class="idioma" href="/g, '<a class="idioma" href="§')
   .replace(/(href="|href=\\"|\]\()\/(#[^"\\)]*)?(?=["\\)])/g, (m, a, h) => `${a}${PRE}/${h || ''}`)
@@ -2183,6 +2226,9 @@ for (const L of IDIOMAS) {
   de['/'] = portada({ ...vEquipos, ...vPrimero });
   de['/casos/'] = indiceCasos({});
   de['/calculadora/'] = paginaCalculadora();
+  de['/calculadora/guia/'] = paginaGuia();
+  // cada enlace del índice de la guía lleva a un ancla que existe en su página (#ar-t, #lista-completa)
+  for (const lista of Object.values(TT.guia.armado)) for (const a of lista) if (de[`/simuladores/${a.sim}/`] && !de[`/simuladores/${a.sim}/`].includes(`id="${a.ancla}"`)) errores.push(`guia.armado.${a.id}: /simuladores/${a.sim}/ no tiene id="${a.ancla}" (${L})`);
   // (en inglés, el porcentaje va pegado: «40%», como se escribe allá; en español, «40 %»)
   for (const [path, html] of Object.entries(de)) pages[`${PRE}${path}`] = PRE ? conPrefijo(html).replace(/(\d|\}|%[a-z_]+) %(?![\w])/g, '$1%') : html;
 }
@@ -2198,7 +2244,7 @@ const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').ma
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
 const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
-for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'precarga.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // three.js empaquetado y fijado (vendor/three/LEEME.md): va en su propia caché del service worker, con la versión como llave
 const THREE = json('vendor', 'three', 'version.json');
@@ -2227,17 +2273,17 @@ const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ styl
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/calculadora/tablas.json'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/calculadora/tablas.json'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'precarga.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
 hash.update(TABLAS);
-for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js']) hash.update(leer('site', f));
+for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 // la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad
-for (const p of Object.keys(pages).filter((x) => x.endsWith('/calculadora/'))) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
+for (const p of Object.keys(pages).filter((x) => x.endsWith('/calculadora/') || x.endsWith('/calculadora/guia/'))) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
 // el sitemap con las dos versiones de cada página (hreflang)

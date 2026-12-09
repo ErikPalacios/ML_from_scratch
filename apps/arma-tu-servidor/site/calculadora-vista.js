@@ -29,6 +29,7 @@ const usd = (x) => (x === null || x === undefined ? '—' : `US$${num(x, x < 10 
 
 const IA = 'https://ia.trueml.app';
 let PRE = '';   // «/en» en las páginas en inglés: los enlaces a los simuladores llevan su idioma
+export function prefijo(p) { PRE = p || ''; }   // (la guía, site/guia-vista.js, pinta con las mismas fuentes)
 // las calculadoras de IA Privada: su página
 export const CALC_URL = {
   sizing: `${IA}/herramientas/sizing/`, velocidad: `${IA}/herramientas/velocidad/`, tco: `${IA}/herramientas/tco/`,
@@ -191,6 +192,11 @@ ${simuladores(T, tx, x, calcDe(enlace))}
 <p>${p.corrida ? (p.costo !== null ? llenar(r.piloto_corrida, { h: num(p.horas, 1), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : r.piloto_corrida_sin) : p.costo !== null ? llenar(r.piloto_costo, { h: num(p.horas, 0), gpu: { html: nombreGpu(T, tx, p.gpu) }, v: usd(p.costo) }) : llenar(r.piloto_sin_renta, { h: num(p.horas, 0) })}</p>
 ${caso ? `<p class="piloto__caso"><b>${r.caso_t}</b> ${llenar(r.caso_d, { caso: { html: `<a href="${PRE}/simuladores/${caso.sim}/">${tx.casos[x.caso.id]}</a>` }, porque: { html: tx.caso_porque[x.caso.porque] || '' } })}</p>` : ''}
 </section>`);
+
+  // ---------------------------------------------------------------- la guía (fase 7): las partes, lo verificado y las
+  // pruebas de aceptación de este resultado, en su propia página con las mismas respuestas en la URL
+  const consulta = calcDe(enlace);
+  out.push(`<section class="seccion guia-cta" aria-labelledby="guia-cta-t"><h2 id="guia-cta-t">${r.guia_t}</h2><p>${r.guia_d}</p><p><a class="btn btn--primario" data-guia href="${esc(`${PRE}/calculadora/guia/${consulta ? `?${consulta}` : ''}`)}">${r.guia_btn} →</a></p></section>`);
 
   // ---------------------------------------------------------------- las cuentas, paso a paso
   const porId = Object.fromEntries(x.cuentas.map((q) => [q.id, q]));

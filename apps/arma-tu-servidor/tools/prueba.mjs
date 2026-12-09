@@ -1038,5 +1038,81 @@ console.log('La precarga: de la calculadora a los 4 simuladores con motor contin
     'LoRA, audio y los simuladores que no son del escalón elegido no reciben precarga (solo el enlace)');
 }
 
+function evaluarP95(q, n) { return { m: 1.96 * Math.sqrt((q * (1 - q)) / n), nmin: Math.ceil(Math.log(0.025) / Math.log(q)) }; }
+console.log('La guía: las partes, el índice de lo verificado y las pruebas de aceptación (motor/guia.mjs, fase 7)');
+{
+  const GM = await import('../motor/guia.mjs');
+  const { vistaGuia } = await import('../site/guia-vista.js');
+  const T = JSON.parse(JSON.stringify(datosCalculadora(json('content', 'calculadora', 'calculadora.json'), cargar(), { EL })));
+  const src = readFileSync(new URL('../motor/guia.mjs', import.meta.url), 'utf8');
+  ok(!/from\s+['"]node:/.test(src) && !/import\(['"]node:/.test(src), 'el motor de la guía no usa node: (corre en el navegador)');
+  const de = (q) => { const c = GM.deConsulta(T, q); const x = DM.dimensionar(T, c.r); return { ...c, x, g: GM.guia(T, x) }; };
+  const pr = (g, id) => g.pruebas.find((p) => p.id === id);
+  // 1. de la URL a las respuestas: con el tipo de cada pregunta; lo que no es una pregunta (o una opción que no existe) se ignora
+  const c1 = GM.deConsulta(T, '?tarea=rag&personas=300&razona=1&modelo=nope&salir=si&inventada=3&entrada=-5');
+  ok(c1.r.tarea === 'rag' && c1.r.personas === 300 && c1.r.razona === true && !('modelo' in c1.r) && c1.r.salir === 'si' && !('inventada' in c1.r) && !('entrada' in c1.r)
+    && c1.tuyas.includes('personas') && c1.tuyas.includes('salir') && !c1.tuyas.includes('modelo'),
+    'la consulta: personas=300 es un número, razona=1 un sí, salir=si una opción; el modelo que no existe, la pregunta inventada y la entrada negativa se ignoran');
+  // 2. las tablas de la guía salen de las fichas: el plan de la prueba de carga del despacho y los datos de El cuarto
+  const G = T.guia;
+  ok(G.prueba.n === 1000 && G.prueba.repeticiones === 3 && G.prueba.calentamiento === 20 && G.prueba.variacion === 30 && G.prueba_fuentes.n.tipo === 'ficha' && G.ab.fuente_w === 1980 && G.ab.breaker === 20 && G.ups.apagar_min === 3 && G.ups.tabla.length > 2 && G.dgx.psus === 6,
+    `el plan de la prueba de carga sale de la ficha del despacho (${G.prueba.n} peticiones × ${G.prueba.repeticiones}, ${G.prueba.calentamiento} de calentamiento, ± ${G.prueba.variacion} %), y la fuente de ${G.ab.fuente_w} W, el UPS y las ${G.dgx.psus} fuentes del DGX, de sus simuladores`);
+  // 3. las respuestas típicas: 2 RTX PRO 6000 Server en un 4U
+  const d = de('');
+  const f0 = d.g.partes.filas, alt = f0.find((r) => r.alternativa);
+  const sinAlt = f0.filter((r) => !r.alternativa && r.total !== null).reduce((a, r) => a + r.total, 0);
+  ok(d.x.elegido === '4u' && f0.some((r) => r.id === 'gpu' && r.n === d.x.mejor.gpus) && f0.some((r) => r.id === 'chasis') && alt && alt.id === 'integrador' && cerca(d.g.partes.total, sinAlt, 1e-9)
+    && f0.filter((r) => r.usd !== null).every((r) => r.fuente && /^https:\/\//.test(r.fuente.url) && /^\d{4}-\d{2}-\d{2}$/.test(r.fuente.fecha)),
+    `las partes del 4U: ${f0.map((r) => `${r.id}${r.alternativa ? ' (alternativa)' : ''}`).join(', ')}; el total (US$${f(d.g.partes.total, 0)}) no suma la alternativa y cada precio trae su enlace y su fecha`);
+  const t0 = pr(d.g, 'ttft_p95'), m0 = evaluarP95(0.95, 1000);
+  ok(t0 && t0.vars.n === 1000 && cerca(t0.vars.banda, 100 * m0.m, 1e-9) && cerca(t0.vars.banda, 1.35, 0.01) && t0.vars.nmin === m0.nmin && m0.nmin === 72 && t0.esperado.valor === d.x.mejor.ttft_p95 && t0.pasa === (d.x.mejor.ttft_p95 <= d.x.carga.ttft),
+    `el TTFT p95: ${t0.vars.n} peticiones a ${f(t0.vars.lam_h, 0)}/h (≈ ${f(t0.vars.min, 0)} min), el p95 a ± ${f(t0.vars.banda, 2)} puntos (mínimo ${t0.vars.nmin}); la calculadora espera ${f(t0.esperado.valor, 2)} s contra ${d.x.carga.ttft} s`);
+  const ca = pr(d.g, 'circuito_a'), up = pr(d.g, 'ups');
+  ok(ca && ca.vars.w === d.x.mejor.luz.w && ca.pasa === true && up && cerca(up.vars.min, CU.autonomiaMin({ ups: G.ups }, d.x.mejor.luz.w), 1e-9) && up.pasa === true,
+    `el circuito A: ${f(ca.vars.w, 0)} W en una fuente de ${G.ab.fuente_w} W (${f(ca.vars.pct, 0)} %), ${f(ca.vars.amp, 1)} A de ${f(ca.vars.limite, 0)}; el UPS aguanta ${f(up.vars.min, 1)} min y apaga a los ${G.ups.apagar_min}`);
+  ok(d.g.indice.armado.some((a) => a.sim === 'servidor-de-rack' && a.ancla === 'ar-t') && d.g.indice.armado.some((a) => a.sim === 'enchufalo') && d.g.indice.dojo.every((z) => /^https:\/\/dojo\.trueml\.app\//.test(z.url))
+    && d.g.indice.docs.every((z) => /^https:\/\//.test(z.fuente) && /^\d{4}-\d{2}-\d{2}$/.test(z.consultado)) && d.g.indice.docs.some((z) => z.id === 'vllm_bench') && d.g.indice.docs.some((z) => z.id === 'nut_upsmon'),
+    `el índice del 4U: ${d.g.indice.armado.length} páginas de armado, ${d.g.indice.dojo.length} estaciones del Dojo y ${d.g.indice.docs.length} documentos, cada uno «vigente al» su fecha`);
+  // 4. 300 personas: 4 L40S; a fondo no caben en una sola fuente, y la guía lo dice
+  const p3 = de('personas=300'), c3 = pr(p3.g, 'circuito_a');
+  ok(c3 && c3.vars.w > G.ab.fuente_w && c3.pasa === false, `300 personas (${p3.x.mejor.etiqueta}): ${f(c3.vars.w, 0)} W no caben en una fuente de ${G.ab.fuente_w} W: la prueba del circuito A dice que no pasa`);
+  // 5. las demás tareas y escalones
+  const vi = de('tarea=vision&camaras=40'), vs = pr(vi.g, 'v_sin_perder'), mt = vi.x.mejor.metricas;
+  ok(vs && vs.vars.dec === mt.decodificar.valor && vs.vars.dec_cap === mt.decodificar.meta && vs.vars.inf === mt.inferir.valor && vs.pasa === true && vi.g.partes.filas.some((r) => r.id === 'camaras') && vi.g.partes.filas.some((r) => r.id === 'disco') && vi.g.indice.docs.some((z) => z.id === 'deepstream'),
+    `visión, 40 cámaras: decodificar ${f(vs.vars.dec, 0)} de ${f(vs.vars.dec_cap, 0)} cuadros/s e inferir ${f(vs.vars.inf, 0)} de ${f(vs.vars.inf_cap, 0)}; las cámaras y el disco en las partes, sin precio`);
+  const je = de('lugar=borde&modelo=llama8&personas=3&entrada=800&salida=200');
+  ok(je.x.elegido === 'jetson' && pr(je.g, 'prefill_jetson') && pr(je.g, 'ttft_p95_jornada') && je.g.partes.filas[0].id === 'jetson' && je.g.partes.filas[0].usd > 0,
+    `la Jetson: ${je.g.partes.filas[0].equipo} a US$${f(je.g.partes.filas[0].usd, 0)}; a 3 personas la prueba de carga cabe en una jornada (${(pr(je.g, 'ttft_p95_jornada') || { vars: {} }).vars.n} peticiones) y se mide el prefill`);
+  const un = de('modelo=qwen32&personas=2&entrada=1000&caida=no'), ud = pr(un.g, 'ttft_p95_dias');
+  ok(un.x.elegido === 'unificada' && ud && ud.vars.n < ud.vars.nmin && ud.vars.jornadas === Math.ceil(ud.vars.nmin / ud.vars.n),
+    `a 2 personas no caben ${ud ? ud.vars.nmin : '—'} peticiones en una jornada (${ud ? ud.vars.n : '—'}): la guía pide juntar ${ud ? ud.vars.jornadas : '—'} jornadas`);
+  const ap = de('salir=si');
+  ok(ap.x.principal === 'api' && pr(ap.g, 'api_ttft') && pr(ap.g, 'api_costo') && !pr(ap.g, 'circuito_a') && !pr(ap.g, 'ttft_p95') && ap.g.partes.filas.some((r) => r.id === 'gpu'),
+    'API: se prueban el TTFT contra el endpoint, el examen y la factura, sin circuitos; las partes son las de tenerlo propio, por si aun así lo quieres');
+  const au = de('tarea=audio'), lo = de('tarea=lora'), lr = de('tarea=lora&salir=si'), vl = de('tarea=vlm'), no = de('tarea=documentos&modo=noche');
+  ok(pr(au.g, 'a_rtfx') && pr(au.g, 'a_noche') && pr(au.g, 'luz_torre') && pr(lo.g, 'l_memoria') && pr(lo.g, 'l_horas') && pr(lr.g, 'renta_corrida') && pr(vl.g, 'tokens_imagen') && pr(no.g, 'ventana'),
+    'audio (RTFx, la noche, la torre en su contacto), LoRA (memoria, horas; rentada, la corrida), VLM (tokens por imagen) y el lote de noche (la ventana) tienen sus pruebas');
+  const es4 = de('personas=4000');
+  ok(['escala', 'racks'].includes(es4.x.elegido) && pr(es4.g, 'circuito_a_dgx') && es4.g.indice.docs.some((z) => z.id === 'dgx_b200'),
+    `${es4.x.elegido}: la prueba del circuito A del DGX (${G.dgx.psus} fuentes, la tabla de NVIDIA) y su documentación`);
+  // 6. la vista: en los dos idiomas, todos los escenarios, sin undefined, NaN ni {marcadores}; cada prueba con su texto
+  const escenarios = { d, p3, vi, je, un, ap, au, lo, lr, vl, no, es4, vb: de('tarea=vision&lugar=borde&camaras=8'), mx: de('salir=mx'), doc: de('tarea=documentos'), tc: de('tu_compu=rtx-4090&modelo=llama8&personas=2&entrada=1000&caida=no'), aus: de('tarea=audio&salir=si') };
+  for (const lang of ['es', 'en']) {
+    const J = json('content', 'textos', `${lang}.json`);
+    const tx = { ...J.calculadora, sims: Object.fromEntries(Object.entries(J.simuladores).map(([k, v]) => [k, v.titulo])) };
+    const malas = [];
+    for (const [nom, z] of Object.entries(escenarios)) {
+      try {
+        const v = vistaGuia(z.x, z.g, T, tx, { build: 'x', enlace: 'https://x/', volver: '/calculadora/', hoy: '2026-12-08', tuyas: z.tuyas });
+        const vis = v.html.replace(/<[^>]+>/g, ' ');
+        if (/undefined|NaN|\{[a-z_]+\}|\[object/.test(vis) || !v.titulo) malas.push(`${nom}: ${(vis.match(/.{0,40}(undefined|NaN|\{[a-z_]+\}|\[object).{0,40}/) || [''])[0]}`);
+        if ((v.html.match(/data-prueba="/g) || []).length !== z.g.pruebas.length) malas.push(`${nom}: faltan pruebas`);
+        for (const p of z.g.pruebas) if (!tx.guia.t[p.id] || !tx.guia.t[p.id].u || !tx.guia.t[p.id].c) malas.push(`${nom}: sin texto para ${p.id}`);
+      } catch (e) { malas.push(`${nom}: ${e.message}`); }
+    }
+    ok(!malas.length, `la guía (${lang}) pinta los ${Object.keys(escenarios).length} escenarios sin undefined, NaN ni {marcadores}, con el umbral y el cómo de cada prueba${malas.length ? `: ${malas.join(' | ')}` : ''}`);
+  }
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

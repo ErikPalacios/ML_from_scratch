@@ -26,6 +26,7 @@
 //      la microSD tarda más que desde el NVMe; apilar Jetsons suma memoria sin subir el techo; sin WebGL el panel corre
 //      igual; sin JavaScript trae la tabla de lo que corre en cada Jetson;
 //   7. el service worker guarda todo (three.js en su propia caché) y el simulador abre, dibuja en 3D y corre sin conexión;
+//   7b. la guía de la calculadora (fase 7): con la consulta, las pruebas con tus números, la vuelta y la impresión;
 //   8. el inglés (/en/…, fase 8B): cada página a 375 y a 1440 sin salirse de ancho ni restos de español en lo que se ve;
 //      sin JS, lang="en", hreflang, el enlace al español (y del español al inglés), enlaces internos con /en/ y sin
 //      marcadores sueltos; sin conexión, el service worker trae las dos versiones y «Ask It a Question» corre.
@@ -41,7 +42,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|precarga|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|calc|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -59,7 +60,7 @@ const FILA = '/simuladores/fila-de-racks/';
 const DGX = '/simuladores/dgx-por-dentro/';
 const VISION = '/simuladores/vision/';
 const CALC = '/calculadora/';
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC];
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, CALC, '/calculadora/guia/'];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -1788,6 +1789,71 @@ if (quiero('precarga')) {
   // la calculadora: el botón de cada escalón lleva los números (la vista que usa el navegador, sin JS en el HTML)
   const vista = readFileSync(join(DIST, 'calculadora-vista.js'), 'utf8');
   console.log(`${marca(/export function urlPrecarga/.test(vista) && /simuladores\/\$\{id\}\/\?/.test(vista))} ${CALC.padEnd(28)} precarga    la vista de la calculadora lleva tus números a los 4 simuladores`);
+}
+// ================================================================ la guía (fase 7 de la calculadora)
+// /calculadora/guia/ con la consulta del enlace permanente: la guía se recalcula con tus números (300 personas: el
+// circuito A no pasa), cada prueba con su renglón para anotar, la vuelta a la calculadora con tus respuestas, el título
+// de la impresión, sin salirse de ancho ni marcadores sueltos. Sin JS trae la de los típicos; cada enlace interno existe.
+const GUIA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const q = (s) => document.querySelector(s);
+  const errs = [];
+  const P = __P__;
+  await wait(400);
+  for (let i = 0; i < 150 && (q('#calc-res').getAttribute('aria-busy') || !document.title); i++) await wait(100);
+  if (q('#calc-res').getAttribute('aria-busy')) errs.push('no terminó de calcular');
+  const pruebas = [...document.querySelectorAll('[data-prueba]')].map((x) => x.dataset.prueba);
+  for (const id of P.hay) if (!pruebas.includes(id)) errs.push('falta la prueba ' + id);
+  for (const id of P.no_pasa || []) if (!q('[data-prueba="' + id + '"] .chip--no')) errs.push(id + ' debía decir que no pasa');
+  if (!document.querySelectorAll('.guia-pr__anota').length) errs.push('sin renglón para anotar');
+  const volver = q('.guia-volver a');
+  if (!volver || volver.getAttribute('href') !== P.volver) errs.push('la vuelta: ' + (volver && volver.getAttribute('href')));
+  const vis = q('#calc-res').innerText;
+  if (/undefined|NaN|\\{[a-z_]+\\}/.test(vis)) errs.push('marcadores: ' + (vis.match(/.{0,30}(undefined|NaN|\\{[a-z_]+\\}).{0,30}/) || [''])[0]);
+  if (!q('.memoria__pie') || /__BUILD__/.test(q('.memoria__pie').textContent)) errs.push('el pie sin BUILD');
+  if (q('.memoria__enlace a') && q('.memoria__enlace a').getAttribute('href') !== location.href) errs.push('el enlace del pie no es esta página');
+  if (document.documentElement.scrollWidth > innerWidth + 1) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  const antes = document.title;
+  dispatchEvent(new Event('beforeprint'));
+  const imp = document.title;
+  dispatchEvent(new Event('afterprint'));
+  if (imp === antes || document.title !== antes) errs.push('el título de la impresión: ' + imp);
+  return JSON.stringify({ ok: errs.length === 0, errs, titulo: (q('.guia-res .res__t') || {}).textContent, pruebas: pruebas.length, imprime: imp });
+})()`;
+const GUIA = '/calculadora/guia/';
+const VIAJES_GUIA = [
+  { pre: '', q: 'personas=300', hay: ['ttft_p95', 'tok_s_n', 'circuito_a', 'ups'], no_pasa: ['circuito_a'], label: '375', args: ['--width', '375', '--height', '812', '--mobile', '--light'] },
+  { pre: '', q: 'tarea=vision&camaras=40', hay: ['v_sin_perder', 'v_latencia', 'v_red', 'v_disco'], label: '1440 oscuro', args: ['--width', '1440', '--height', '900', '--dark'] },
+  { pre: '/en', q: 'tarea=audio', hay: ['a_rtfx', 'a_noche', 'luz_torre'], label: 'en 375', args: ['--width', '375', '--height', '812', '--mobile', '--light'] },
+  { pre: '/en', q: 'salir=si', hay: ['api_ttft', 'api_costo'], label: 'en 1440', args: ['--width', '1440', '--height', '900', '--dark'] },
+];
+for (const V of VIAJES_GUIA) {
+  if (!quiero('guia')) continue;
+  const url = `${V.pre}${GUIA}?${V.q}`;
+  const P = { ...V, volver: `${V.pre}/calculadora/?${V.q}` };
+  const v = await run(['--url', BASE + url, '--wait', '1500', ...V.args, ...(SHOT ? ['--shot', join(SHOT, `guia-${V.label.replace(' ', '-')}.png`), '--full'] : [])], GUIA_JS.replace('__P__', JSON.stringify(P)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${url.padEnd(28)} ${V.label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('guia')) {
+  for (const pre of ['', '/en']) {
+    // sin JavaScript: la guía de los típicos ya viene en el HTML; cada enlace interno lleva a un archivo de dist/ (y a su ancla)
+    const html = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'guia', 'index.html'), 'utf8');
+    const sinDatos = html.replace(/<script[\s\S]*?<\/script>/g, '');
+    const faltan = [];
+    if ((sinDatos.match(/data-prueba="/g) || []).length < 4) faltan.push('las pruebas');
+    if (!/tabla--partes/.test(sinDatos) || !/class="guia-lista"/.test(sinDatos) || !/class="memoria__pie"/.test(sinDatos) || !/data-calc="imprimir"/.test(sinDatos)) faltan.push('partes, índice, pie o imprimir');
+    if (/__BUILD__|\{[a-z0-9_]+\}|undefined|NaN/.test(sinDatos)) faltan.push('marcadores o __BUILD__');
+    for (const [, href] of sinDatos.matchAll(/href="(\/[^"]*)"/g)) {
+      const [ruta, ancla] = href.split('#');
+      const limpio = ruta.split('?')[0];
+      const f = join(DIST, limpio.slice(1), limpio.endsWith('/') ? 'index.html' : '');
+      if (!existsSync(f)) { faltan.push('no existe ' + href); continue; }
+      if (ancla && !readFileSync(f, 'utf8').includes(`id="${ancla}"`)) faltan.push('sin ancla ' + href);
+    }
+    const calc = readFileSync(join(DIST, pre.slice(1), 'calculadora', 'index.html'), 'utf8');
+    if (!calc.includes(`data-guia href="${pre}/calculadora/guia/"`)) faltan.push('la calculadora no enlaza la guía');
+    console.log(`${marca(!faltan.length)} ${`${pre}${GUIA}`.padEnd(28)} sin JS      la guía de los típicos (partes, índice, pruebas, pie), cada enlace interno con su ancla, y la calculadora la enlaza${faltan.length ? ' · falta: ' + [...new Set(faltan)].slice(0, 6).join(', ') : ''}`);
+  }
 }
 if (quiero('base')) {
   // sin JavaScript: el HTML del build ya trae el flujo, las cuentas y la tabla (lo revisa el DOM antes de que corra app.js)

@@ -10248,7 +10248,367 @@
       "piloto_corrida_sin": "No hay una GPU rentada donde quepa: el piloto va en tu equipo.",
       "ninguno_d_audio": "Ni con cuatro GPUs en un servidor 4U cabe en tu ventana. Reparte el lote entre más servidores, alarga la ventana o deja la diarización para las llamadas que la necesitan.",
       "ninguno_d_lora": "No cabe en ninguna GPU de la escalera. Prueba QLoRA, baja el largo de los ejemplos o enciende el checkpointing.",
-      "ninguno_d_vlm": "Ni con una fila de racks se cumple tu meta con tantas imágenes. Manda menos páginas por pregunta, baja los dpi o sube la meta de TTFT."
+      "ninguno_d_vlm": "Ni con una fila de racks se cumple tu meta con tantas imágenes. Manda menos páginas por pregunta, baja los dpi o sube la meta de TTFT.",
+      "guia_t": "La guía: armarlo y probarlo con tus números",
+      "guia_d": "Las partes de referencia de este resultado con su precio y su fecha, el índice de lo que la app ya tiene verificado (el armado, el software en el Dojo, la documentación del fabricante) y las pruebas de aceptación con tus números: qué medir, contra qué umbral y con qué herramienta. Se imprime aparte.",
+      "guia_btn": "Abrir la guía con tus números"
+    },
+    "guia": {
+      "titulo": "La guía: armarlo y probarlo con tus números",
+      "eyebrow": "¿Qué servidor necesito? · la guía",
+      "bajada": "No es un manual de instalación. Es la lista de partes del escalón que te salió, un índice de lo que esta app y el Dojo ya tienen verificado, y las **pruebas de aceptación con tus números**: lo que tiene que pasar el equipo antes de darlo por bueno.",
+      "resumen": "La guía de la calculadora: las partes de referencia con su precio y su fecha, el índice de lo verificado y las pruebas de aceptación con tus números, para imprimir.",
+      "no_es_t": "Por qué no trae instrucciones de BIOS, drivers ni vLLM",
+      "no_es": "Unas instrucciones que nadie ejecutó en tu hardware se pudren cada mes (cambia el driver, cambia vLLM, cambia la BIOS) y alguien las seguiría al pie de la letra. Aquí van los enlaces a la documentación del fabricante, con el día en que se revisó cada uno, y lo que sí podemos dar con tus números: cómo saber si quedó bien.",
+      "res_eyebrow": "La guía de este resultado",
+      "res_d": "Para la tarea «{tarea}», con las respuestas del enlace.",
+      "volver": "Volver a la calculadora con tus respuestas",
+      "partes_t": "Las partes de referencia",
+      "partes_d": "Lo que se compra para el escalón que salió, con el precio que tiene la app y el día en que se consultó. Es una referencia para cotizar, no un carrito: los precios cambian y no incluyen impuestos, envío ni importación.",
+      "partes_api": "Con la API no compras nada: pagas por token. Abajo va lo que costaría tenerlo propio, por si aun así lo quieres.",
+      "partes_renta": "Lo honesto aquí es rentar unas horas: abajo va lo que costaría comprarlo, por si tus datos no pueden salir.",
+      "partes_ninguno": "Ningún escalón pasa con estas respuestas: no hay lista de partes que recomendar. Vuelve a la calculadora y cambia la meta o la carga.",
+      "partes_sim": "La lista completa de piezas, cada una con su fuente, está en {sim}.",
+      "th_pieza": "Pieza",
+      "th_cuantas": "Cuántas",
+      "th_precio": "Precio",
+      "th_total": "Total",
+      "th_fuente": "Fuente",
+      "total": "Lo que tiene precio",
+      "total_d": "sin impuestos, envío ni importación",
+      "p": {
+        "jetson": "{equipo}",
+        "tu_compu": "{equipo}",
+        "caja": "{equipo}",
+        "gpu": "{gpu}",
+        "gpu_implicita": "{gpu}",
+        "chasis": "El chasis 4U (tarjeta madre, CPUs, RAM, discos y fuentes)",
+        "integrador": "Armado por un integrador: {nombre}",
+        "nodos": "{nombre}",
+        "resto_torre": "El resto de la torre",
+        "resto_fila": "Los gabinetes de la fila ({g}), con sus PDU y su red",
+        "camaras": "Cámaras IP con PoE",
+        "disco": "Disco para la grabación: {tb} TB ({dias} días)"
+      },
+      "p_d": {
+        "jetson": "el kit o el módulo, con el precio de NVIDIA",
+        "tu_compu": "la que ya tienes",
+        "caja": "la memoria unificada",
+        "gpu": "las tarjetas",
+        "gpu_implicita": "no se vende suelta: el precio sale de dividir el del servidor entre sus GPUs",
+        "chasis": "el del configurador del integrador, sin las tarjetas",
+        "integrador": "el mismo equipo armado y probado por el integrador: en vez de las filas de arriba",
+        "nodos": "cada servidor de la fila, armado por el integrador",
+        "resto_torre": "gabinete, tarjeta madre, CPU, RAM, disco y fuente: en la lista completa de la torre",
+        "resto_fila": "en la lista completa de la fila de racks",
+        "camaras": "el modelo lo eliges tú; la app no tiene su precio",
+        "disco": "de la cuenta de la grabación; la app no tiene su precio"
+      },
+      "p_supuesto": "(el precio es el de la versión de mayor potencia de la misma tarjeta: un supuesto)",
+      "sin_precio": "sin precio en la app",
+      "ya_la_tienes": "ya la tienes",
+      "precio_chip": "precio",
+      "precio_fecha": "consultado el {fecha}",
+      "alternativa": "o, armado:",
+      "con": "con",
+      "indice_t": "El índice de lo verificado",
+      "indice_d": "Lo que esta app y el Dojo ya tienen revisado, en orden: primero el armado físico, luego el software probado y al final la documentación del fabricante para los comandos.",
+      "armado_t": "El armado, en la app",
+      "armado_d": "Las piezas, los cables y el orden de armado de un equipo como el tuyo, cada pieza con su fuente.",
+      "armado_sin": "Este resultado no tiene armado en la app.",
+      "a": {
+        "jetson_armala": "«Ármala»: la Jetson paso a paso",
+        "jetson_piezas": "la lista completa de piezas",
+        "compu_piezas": "la lista completa de piezas",
+        "unificada_piezas": "la lista completa de piezas",
+        "torre_armala": "«Ármala»: la torre paso a paso",
+        "torre_piezas": "la lista completa de piezas",
+        "conectalo": "«Conéctalo»: los cables de corriente y los circuitos A y B",
+        "rack_armalo": "«Ármalo»: el servidor de rack paso a paso",
+        "rack_piezas": "la lista completa de piezas",
+        "cuarto": "el cuarto: el calor, el UPS y la BMC",
+        "dgx_armalo": "«Ármalo»: el DGX paso a paso",
+        "dgx_piezas": "la lista completa de piezas",
+        "escala_piezas": "el servidor de ocho GPUs en el cuarto",
+        "fila_armala": "«Ármala»: la fila paso a paso",
+        "fila_piezas": "la lista completa de piezas",
+        "vision_piezas": "las cámaras, el switch PoE y el equipo"
+      },
+      "dojo_t": "El software, probado en el Dojo",
+      "dojo_intro": "Estaciones donde lo armas y lo rompes tú, con el software que sí se corrió. Están en español.",
+      "dojo": {
+        "modelo_local": "Un modelo local por API",
+        "cuantizacion": "Medir y cuantizar",
+        "vllm": "Servir con vLLM bajo carga",
+        "gateway": "Gateway de modelos",
+        "rag": "Tu RAG, al despacho",
+        "rag_golden": "Golden set",
+        "evals": "El gate, con el modelo propio",
+        "observabilidad": "Observabilidad y fallas",
+        "entrega": "Entrega sin internet",
+        "c01_export": "Export, engine y paridad",
+        "c01_serving": "Código de serving"
+      },
+      "dojo_d": {
+        "vllm": "la prueba de carga de las pruebas de abajo",
+        "gateway": "las claves y el reintento cuando cae una copia",
+        "evals": "tu examen de calidad",
+        "observabilidad": "el tablero y las alertas",
+        "entrega": "instalar sin salida a internet",
+        "c01_export": "el modelo de visión a TensorRT",
+        "cuantizacion": "cuánto pierdes al cuantizar"
+      },
+      "docs_t": "Los comandos, en la documentación del fabricante",
+      "docs_intro": "Cada enlace se revisó el día que dice: si lo abres mucho después, revisa la versión.",
+      "docs": {
+        "driver": "El driver de NVIDIA en Linux",
+        "container_toolkit": "NVIDIA Container Toolkit (las GPUs en Docker)",
+        "nvidia_smi": "nvidia-smi",
+        "jetpack": "JetPack: instalar la Jetson",
+        "llamacpp_build": "llama.cpp: compilarlo para tu GPU",
+        "llamacpp_server": "llama.cpp: el servidor",
+        "vllm_gpu": "vLLM: instalarlo con GPU",
+        "vllm_serve": "vLLM: vllm serve",
+        "vllm_bench": "vLLM: vllm bench serve (la prueba de carga)",
+        "litellm": "LiteLLM: el gateway",
+        "dcgm_exporter": "dcgm-exporter (las GPUs en Prometheus)",
+        "dcgm_diag": "DCGM: el diagnóstico de las GPUs",
+        "nut_upsmon": "NUT: upsmon (el apagado con el UPS)",
+        "deepstream": "DeepStream: el arranque",
+        "ultralytics_trt": "Ultralytics: YOLO a TensorRT",
+        "faster_whisper": "faster-whisper",
+        "pyannote": "pyannote.audio (quién habla)",
+        "peft_quant": "PEFT: LoRA con un modelo cuantizado",
+        "bitsandbytes": "bitsandbytes: instalarlo",
+        "dgx_b200": "La guía de usuario del DGX B200"
+      },
+      "vigente": "vigente al {fecha}",
+      "pruebas_t": "Las pruebas de aceptación, con tus números",
+      "pruebas_d": "Lo que el equipo tiene que pasar antes de darlo por bueno, en el piloto rentado y otra vez cuando llegue el tuyo. Cada umbral sale de tus respuestas; al lado, lo que espera la calculadora. Imprímelas y anota lo medido.",
+      "plan_d": "Las pruebas de carga siguen el plan del despacho (cuántas peticiones, el calentamiento, las repeticiones y el largo de los prompts) y su criterio de velocidad:",
+      "sin_pruebas": "Sin escalón no hay qué probar.",
+      "umbral": "Pasa si",
+      "como": "Cómo medirlo:",
+      "espera": "La calculadora espera:",
+      "cuenta_pasa": "la cuenta pasa",
+      "cuenta_no": "la cuenta no pasa",
+      "con_t": "Con:",
+      "dojo_chip": "Dojo:",
+      "sim_chip": "En la app:",
+      "medido": "Medido:",
+      "pasa": "pasa",
+      "no_pasa": "no pasa",
+      "pie_t": "De dónde sale esta guía",
+      "pie": "Datos de la calculadora al {fecha} · índice y enlaces revisados el {guia} · BUILD {build} · hecha el {hoy}",
+      "enlace": "Esta guía con tus respuestas:",
+      "pie_nota": "Si cambian los precios o los enlaces, abre el enlace otra vez: la guía se vuelve a hacer con los datos nuevos. Los umbrales son tuyos; los métodos, de la lección «Pruebas de carga y benchmarks honestos» de IA Privada.",
+      "doc_titulo": "Guía de armado y pruebas · {esc} · {fecha}",
+      "t": {
+        "ttft_p95": {
+          "t": "El TTFT p95 a tu hora pico",
+          "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora, {lam} por segundo), sin errores 5xx ni 429 y con la tasa pedida.",
+          "c": "Una prueba abierta (llegadas de Poisson, sin tope en el cliente) contra el gateway, con prompts de ≈ {prompt} tokens (± {var} %) y respuestas de hasta {resp}: {cal} de calentamiento y luego {n} peticiones (≈ {min} min), {rep} veces. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido. El generador va en otra máquina.",
+          "e": "{v} s",
+          "no": "La cuenta ya no llega: mira «si creces» en la calculadora antes del piloto."
+        },
+        "ttft_p95_jornada": {
+          "t": "El TTFT p95 a tu hora pico",
+          "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora, {lam} por segundo), sin errores 5xx ni 429.",
+          "c": "A tu tasa, una jornada de {jornada} h son {n} peticiones: con eso basta. Una prueba abierta (llegadas de Poisson) durante la jornada, con prompts de ≈ {prompt} tokens (± {var} %), después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido. Con tan pocas a la vez, el p95 es casi el TTFT con el servidor vacío.",
+          "e": "{v} s",
+          "no": "La cuenta ya no llega: mira «si creces» en la calculadora antes del piloto."
+        },
+        "ttft_p95_dias": {
+          "t": "El TTFT p95 a tu hora pico",
+          "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora), sin errores.",
+          "c": "A tu tasa, una jornada de {jornada} h son solo {n} peticiones: menos de las {nmin} que pide un intervalo para el p95. Junta {jornadas} jornadas (el registro del piloto) antes de decidir; con menos, el «p95» es casi la más lenta. Prompts de ≈ {prompt} tokens (± {var} %).",
+          "e": "{v} s",
+          "no": "La cuenta ya no llega: mira «si creces» en la calculadora antes del piloto."
+        },
+        "api_ttft": {
+          "t": "El TTFT p95 de la API a tu hora pico",
+          "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora), sin errores 5xx ni 429.",
+          "c": "La misma prueba abierta, contra el endpoint de la API (`vllm bench serve` habla con cualquier API compatible con la de OpenAI): {cal} de calentamiento y {n} peticiones a {lam} por segundo (≈ {min} min), {rep} veces, con prompts de ≈ {prompt} tokens. La API no promete un TTFT: lo que mides es lo que te toca ese día."
+        },
+        "api_ttft_jornada": {
+          "t": "El TTFT p95 de la API a tu hora pico",
+          "u": "el TTFT p95 ≤ **{meta} s** a la tasa de tu hora pico ({lam_h} preguntas por hora), sin errores 5xx ni 429.",
+          "c": "A tu tasa basta una jornada de {jornada} h: {n} peticiones a {lam} por segundo contra el endpoint de la API, con prompts de ≈ {prompt} tokens, después de {cal} de calentamiento. Con {n} peticiones, el p95 verdadero cae a ± {banda} puntos del medido."
+        },
+        "tok_s_n": {
+          "t": "Los tokens por segundo con {c} conversaciones a la vez",
+          "u": "cada conversación escribe a ≥ **{v} tokens/s**: el TPOT p95 (el tiempo entre tokens) ≤ {tpot} ms con {c} a la vez.",
+          "c": "Una prueba cerrada: {c} conversaciones que, al terminar una respuesta, mandan la siguiente (la concurrencia fija de `vllm bench serve`), {rep} veces. Se lee el TPOT p95 del reporte, no los tokens por segundo del servidor: esos se reparten entre todas.",
+          "e": "{v} tokens/s por conversación",
+          "no": "La cuenta no llega a tu meta: baja la meta o mira «si creces»."
+        },
+        "tumbar_una": {
+          "t": "Tumbar una copia",
+          "u": "con {quedan} de {copias} copias, el servicio sigue contestando a tu hora pico ({lam_h} por hora): no se pierde ninguna petición fuera de las que estaban en curso, y las {c} conversaciones a la vez caben en los {lugares} lugares que quedan.",
+          "c": "A media prueba abierta, detén una copia de vLLM. El gateway tiene que sacarla de la rotación y reintentar; mide el TTFT p95 desde que cae hasta que vuelve, y cuánto tarda en volver.",
+          "e": "{v} s de TTFT p95 con una caída (tu meta: {meta} s)",
+          "no": "Con una caída, el TTFT pasa de tu meta: la ficha del despacho lo acepta mientras se repone, pero escríbelo en el acuerdo con quien lo usa."
+        },
+        "tumbar_una_sin_n1": {
+          "t": "Tumbar una copia",
+          "u": "con {quedan} de {copias} copias, el servicio sigue contestando, aunque más lento: dijiste que se puede caer, así que no se pide la meta.",
+          "c": "A media prueba abierta, detén una copia de vLLM. El gateway tiene que sacarla de la rotación y reintentar; anota cuánto sube el TTFT y cuánto tarda en volver."
+        },
+        "ventana": {
+          "t": "La noche del día pico",
+          "u": "el lote de un día pico ({trabajos} documentos × {factor}) termina en ≤ **{h} h**.",
+          "c": "Corre el lote completo de un día pico, con tus documentos o con unos sintéticos del mismo largo, y anota cuándo empieza y cuándo termina.",
+          "e": "{v} h",
+          "no": "No termina: parte el lote entre más GPUs o alarga la ventana."
+        },
+        "ventana_caida": {
+          "t": "La noche con una copia caída",
+          "u": "con {quedan} de {copias} copias, el lote de una noche normal termina en ≤ **{h} h**.",
+          "c": "El mismo lote, con una copia detenida desde el principio.",
+          "e": "{v} h",
+          "no": "No termina con una caída: hace falta otra copia."
+        },
+        "tokens_imagen": {
+          "t": "Los tokens de una imagen tuya",
+          "u": "el servidor cuenta los mismos tokens por imagen que la cuenta (el prompt crece con cada una de tus {paginas} hojas).",
+          "c": "Manda una pregunta con una sola imagen tuya y lee los `prompt_tokens` de la respuesta; réstale los del texto.",
+          "e": "{v} tokens por imagen"
+        },
+        "prefill_jetson": {
+          "t": "El prefill en la Jetson",
+          "u": "el TTFT de un prompt de {prompt} tokens con la Jetson vacía ≤ **{meta} s**.",
+          "c": "Esta Jetson no tiene medición publicada de la lectura del prompt: es lo primero que mides, con `llama-bench` (la columna pp) o con una pregunta sola al servidor."
+        },
+        "v_sin_perder": {
+          "t": "Todas las cámaras, sin perder cuadros",
+          "u": "con las {cam} cámaras a {fps_cam} cuadros por segundo y {fps} analizados, el contador de cuadros perdidos queda en cero durante {min} min.",
+          "c": "Corre el pipeline con todas las cámaras de verdad (no un video en bucle: el decodificador trabaja distinto). Mide los cuadros por segundo de cada fuente (el reporte de rendimiento de DeepStream) y el uso del decodificador (`nvidia-smi dmon`, la columna dec). La cuenta pide decodificar {dec} cuadros por segundo de {dec_cap} y analizar {inf} de {inf_cap}.",
+          "no": "La cuenta no alcanza: el decodificador o la inferencia se satura. Baja los cuadros analizados o mira «si creces»."
+        },
+        "v_latencia": {
+          "t": "La latencia por cuadro",
+          "u": "de que la cámara toma el cuadro a que sale la detección, p95 ≤ **{meta} ms**.",
+          "c": "Pon un reloj en pantalla frente a una cámara y compara la hora que se ve en el cuadro con la de la detección, o usa las marcas de tiempo del pipeline (la medición de latencia de DeepStream).",
+          "e": "{v} ms",
+          "no": "La cuenta pasa de tu meta: baja el lote o el modelo."
+        },
+        "v_red": {
+          "t": "La subida de la red",
+          "u": "lo que mandan las cámaras cabe en tu enlace de {red} Mbps, sin pérdidas.",
+          "c": "Lee los contadores del puerto del switch (o `iftop` en el servidor) con todas las cámaras a su bitrate de verdad, durante la prueba de cuadros.",
+          "e": "{v} Mbps",
+          "no": "No cabe: baja el bitrate, usa H.265 o sube el enlace."
+        },
+        "v_disco": {
+          "t": "La grabación",
+          "u": "caben {dias} días de video: el disco tiene al menos {tb} TB libres para la grabación.",
+          "c": "Graba un día completo con todas las cámaras y multiplica lo que ocupó por {dias}: el bitrate de verdad cambia con la escena.",
+          "e": "{v} TB"
+        },
+        "a_rtfx": {
+          "t": "El RTFx con tus grabaciones",
+          "u": "el RTFx (horas de audio por hora de reloj) ≥ **{lo}**, lo bajo de la banda.",
+          "c": "Transcribe {h} h de tus propias grabaciones y divide la duración del audio entre lo que tardó. La cuenta da entre {lo} y {hi}: si sale abajo, la noche no alcanza.",
+          "e": "{v}×"
+        },
+        "a_noche": {
+          "t": "La noche del día pico",
+          "u": "el audio de un día pico ({audio} h × {factor}) se transcribe en ≤ **{h} h**.",
+          "c": "Corre el lote completo de un día pico (o una muestra, y multiplica por la proporción) y anota cuándo empieza y cuándo termina.",
+          "e": "{v} h",
+          "no": "No termina: reparte el lote o transcribe solo lo que hace falta."
+        },
+        "a_caida": {
+          "t": "La noche con una GPU caída",
+          "u": "con una GPU menos, el lote de una noche normal termina en ≤ **{h} h**.",
+          "c": "El mismo lote, con una GPU fuera desde el principio.",
+          "e": "{v} h",
+          "no": "No termina con una caída: hace falta otra GPU."
+        },
+        "l_memoria": {
+          "t": "La memoria de verdad",
+          "u": "el pico de memoria de los primeros pasos cabe en los {vram} GB de la tarjeta.",
+          "c": "Corre unos cientos de pasos con tu secuencia más larga y lee el pico (`torch.cuda.max_memory_allocated` o `nvidia-smi`).",
+          "e": "{v} GB",
+          "no": "No cabe: baja el largo de la secuencia o el micro-lote, o prende gradient checkpointing."
+        },
+        "l_horas": {
+          "t": "Las horas de la corrida",
+          "u": "la corrida completa termina en ≤ **{plazo} h**.",
+          "c": "Mide los pasos por segundo de la primera media hora y multiplica por los pasos de todas las épocas: la MFU de la cuenta es un supuesto.",
+          "e": "{v} h",
+          "no": "No termina en tu plazo: renta más GPUs o baja las épocas."
+        },
+        "renta_corrida": {
+          "t": "Lo que cuesta la corrida rentada",
+          "u": "la factura de la corrida ≤ lo que dice la cuenta.",
+          "c": "Renta las GPUs por horas, corre la corrida (aquí el piloto es la corrida misma) y apágalas al terminar: el disco y la IP siguen cobrando.",
+          "e": "US${v}"
+        },
+        "examen": {
+          "t": "Tu examen de calidad",
+          "u": "el modelo contesta bien tus preguntas reales: el umbral lo pones tú antes de ver los resultados.",
+          "c": "Junta preguntas reales con su respuesta buena (un golden set), corre el examen con el modelo y la cuantización del piloto y califícalo con un juez fijo o a mano."
+        },
+        "api_examen": {
+          "t": "Tu examen de calidad, con el modelo de la API",
+          "u": "el modelo de la API contesta bien tus preguntas reales: el umbral lo pones tú antes de ver los resultados.",
+          "c": "El mismo golden set, contra la API. Si vas a cambiar después a un servidor propio, guarda los resultados: son la vara para el modelo abierto."
+        },
+        "examen_lora": {
+          "t": "Tu examen antes y después",
+          "u": "el modelo afinado le gana al de base en tu examen: si no gana, no vale la pena.",
+          "c": "Corre el mismo examen con el modelo de base y con el afinado, con preguntas que no estuvieron en el entrenamiento."
+        },
+        "examen_vision": {
+          "t": "La calidad con tus fotos",
+          "u": "el mAP con imágenes de tus cámaras, etiquetadas a mano, llega a tu umbral.",
+          "c": "Etiqueta unos cientos de cuadros de tus cámaras (de día, de noche y con lo raro) y evalúa el modelo exportado, no el de entrenamiento."
+        },
+        "wer": {
+          "t": "La calidad de la transcripción",
+          "u": "el WER (el porcentaje de palabras mal transcritas) en una muestra revisada a mano llega a tu umbral.",
+          "c": "Transcribe a mano unos minutos de cada tipo de grabación y compara."
+        },
+        "wer_der": {
+          "t": "La calidad: lo que se dijo y quién lo dijo",
+          "u": "el WER (palabras mal transcritas) y el DER (tiempo asignado a la persona equivocada) llegan a tus umbrales.",
+          "c": "Transcribe y marca a mano quién habla en unos minutos de cada tipo de grabación y compara."
+        },
+        "api_costo": {
+          "t": "La factura contra la cuenta",
+          "u": "una semana de uso real cuesta lo que dice la cuenta: ≈ US${semana} en {dias} días (US${usd} al mes).",
+          "c": "Usa la API con tráfico real durante el piloto y compara la factura con la cuenta. Revisa también el contrato: dónde se procesa y cuánto tiempo se guarda."
+        },
+        "circuito_a": {
+          "t": "Tumbar el circuito A",
+          "u": "con el circuito A abierto y todo a fondo, el servidor sigue prendido con una sola fuente: carga {w} W de los {fuente_w} W que da a {v} V ({pct} %), y el circuito B lleva {amp} A contra {limite} A (el {regla} % de su breaker de {breaker} A).",
+          "c": "Con la prueba de carga corriendo, baja el breaker A (o apaga la PDU A). Nada se apaga, el BMC avisa que una fuente perdió la corriente y, al volver, las dos se reparten la carga otra vez.",
+          "e": "{v} W con todo a fondo",
+          "no": "No pasa: una sola fuente no carga todo. Limita la potencia de las GPUs (`nvidia-smi -pl`) o pide fuentes más grandes, y vuelve a probar."
+        },
+        "ups": {
+          "t": "El apagado del UPS",
+          "u": "al cortar la luz, el UPS de «El cuarto» aguanta ≈ {min} min a {w} W, y el programa apaga el servidor en orden cuando le quedan {apagar} min.",
+          "u_no": "este servidor pide {w} W, más de los {ups_w} W del UPS de «El cuarto»: necesitas uno más grande o dos.",
+          "c": "Con el servidor a fondo, desconecta la entrada del UPS (no el servidor). Revisa que `upsmon` reciba la señal, que el servidor se apague solo antes de que se acabe la batería y que, al volver la luz, arranque en orden.",
+          "e": "{v} min de batería",
+          "no": "El UPS no alcanza para apagarlo en orden: uno más grande, o menos carga."
+        },
+        "circuito_a_dgx": {
+          "t": "Tumbar el circuito A del DGX",
+          "u": "con el circuito A abierto ({mitad} de sus {psus} fuentes sin corriente), el DGX sigue prendido con cada GPU topada a {gpu_w} W, según la tabla de NVIDIA; con {apaga} cordones fuera se apaga.",
+          "c": "Con la prueba de carga corriendo, baja el circuito A y mide los tokens por segundo con el tope: compáralos con tu meta. El BMC avisa que se perdió la corriente."
+        },
+        "luz_torre": {
+          "t": "La torre en su contacto",
+          "u": "con las GPUs a fondo durante {h} h (la carga continua de la NOM), la torre pide {amp} A a {v} V, contra {limite} A (el {regla} % del breaker de {breaker} A del contacto de la pared).",
+          "u_ded": "con las GPUs a fondo durante {h} h (la carga continua de la NOM), la torre pide {amp} A a {v} V, contra {limite} A (el {regla} % del breaker de {breaker} A de su circuito dedicado).",
+          "c": "Corre la prueba de carga {h} h con las GPUs a fondo y mide con un amperímetro de gancho (o el medidor de un UPS). El breaker no salta, y nada más está conectado a ese circuito.",
+          "e": "{v} A",
+          "no": "No cabe en ese circuito: un circuito dedicado o limitar la potencia de las GPUs."
+        }
+      }
     }
   }
 }

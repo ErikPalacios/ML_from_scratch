@@ -1,0 +1,103 @@
+{
+  "nota": "La guía de la calculadora (docs/plan-calculadora-servidor.md, sección 6 y fase 7): un índice de lo que la app ya tiene verificado más las pruebas de aceptación con tus números. No es un manual de BIOS, drivers ni vLLM: los comandos se enlazan a la documentación del fabricante, «vigente al» día en que se revisó cada enlace (consultado). «armado»: las páginas de armado físico de la app por escalón (el build revisa que cada simulador exista y que su página tenga el ancla). «dojo»: las estaciones del Dojo con el software probado (cada URL revisada con curl el día de «revisado»). «integradores»: los servidores armados de equipos.json (de Sensei) que corresponden a un escalón. «prueba»: los parámetros de la prueba de carga, de la ficha del despacho (plan de la prueba de carga) o supuestos con su porqué. Los precios, las fuentes de poder, el UPS y las fuentes del DGX se leen de sus archivos en tools/datos.mjs (datosGuia): aquí no se copia ningún número.",
+  "revisado": "2026-12-08",
+  "armado": {
+    "jetson": [
+      { "id": "jetson_armala", "sim": "jetson", "ancla": "ar-t" },
+      { "id": "jetson_piezas", "sim": "jetson", "ancla": "lista-completa" }
+    ],
+    "compu": [
+      { "id": "compu_piezas", "sim": "tu-compu", "ancla": "lista-completa" }
+    ],
+    "unificada": [
+      { "id": "unificada_piezas", "sim": "memoria-unificada", "ancla": "lista-completa" }
+    ],
+    "workstation": [
+      { "id": "torre_armala", "sim": "la-torre", "ancla": "ar-t" },
+      { "id": "torre_piezas", "sim": "la-torre", "ancla": "lista-completa" },
+      { "id": "conectalo", "sim": "enchufalo", "ancla": "ar-t" }
+    ],
+    "4u": [
+      { "id": "rack_armalo", "sim": "servidor-de-rack", "ancla": "ar-t" },
+      { "id": "rack_piezas", "sim": "servidor-de-rack", "ancla": "lista-completa" },
+      { "id": "conectalo", "sim": "enchufalo", "ancla": "ar-t" },
+      { "id": "cuarto", "sim": "el-cuarto", "ancla": "lista-completa" }
+    ],
+    "escala": [
+      { "id": "dgx_armalo", "sim": "dgx-por-dentro", "ancla": "ar-t" },
+      { "id": "dgx_piezas", "sim": "dgx-por-dentro", "ancla": "lista-completa" },
+      { "id": "escala_piezas", "sim": "la-escala", "ancla": "lista-completa" }
+    ],
+    "racks": [
+      { "id": "fila_armala", "sim": "fila-de-racks", "ancla": "ar-t" },
+      { "id": "fila_piezas", "sim": "fila-de-racks", "ancla": "lista-completa" },
+      { "id": "dgx_armalo", "sim": "dgx-por-dentro", "ancla": "ar-t" }
+    ],
+    "vision": [
+      { "id": "vision_piezas", "sim": "vision", "ancla": "lista-completa" }
+    ],
+    "conectalo": [
+      { "id": "conectalo", "sim": "enchufalo", "ancla": "ar-t" }
+    ]
+  },
+  "dojo": [
+    { "id": "modelo_local", "url": "https://dojo.trueml.app/ia-privada/modelo-local/" },
+    { "id": "cuantizacion", "url": "https://dojo.trueml.app/ia-privada/cuantizacion/" },
+    { "id": "vllm", "url": "https://dojo.trueml.app/ia-privada/vllm/" },
+    { "id": "gateway", "url": "https://dojo.trueml.app/ia-privada/gateway/" },
+    { "id": "rag", "url": "https://dojo.trueml.app/ia-privada/rag/" },
+    { "id": "rag_golden", "url": "https://dojo.trueml.app/rag/golden/" },
+    { "id": "evals", "url": "https://dojo.trueml.app/ia-privada/evals/" },
+    { "id": "observabilidad", "url": "https://dojo.trueml.app/ia-privada/observabilidad/" },
+    { "id": "entrega", "url": "https://dojo.trueml.app/ia-privada/entrega/" },
+    { "id": "c01_export", "url": "https://dojo.trueml.app/c01/export/" },
+    { "id": "c01_serving", "url": "https://dojo.trueml.app/c01/serving/" }
+  ],
+  "dojo_por": {
+    "servidor": ["vllm", "gateway", "evals", "observabilidad", "entrega"],
+    "caja": ["modelo_local", "cuantizacion", "evals"],
+    "rag": ["rag", "rag_golden"],
+    "vision": ["c01_export", "c01_serving"],
+    "lora": ["evals"],
+    "audio": []
+  },
+  "docs": [
+    { "id": "driver", "fuente": "https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/", "consultado": "2026-12-08" },
+    { "id": "container_toolkit", "fuente": "https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html", "consultado": "2026-12-08" },
+    { "id": "nvidia_smi", "fuente": "https://docs.nvidia.com/deploy/nvidia-smi/index.html", "consultado": "2026-12-08" },
+    { "id": "jetpack", "fuente": "https://docs.nvidia.com/jetson/jetpack/install-setup/index.html", "consultado": "2026-12-08" },
+    { "id": "llamacpp_build", "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md", "consultado": "2026-12-08" },
+    { "id": "llamacpp_server", "fuente": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md", "consultado": "2026-12-08" },
+    { "id": "vllm_gpu", "fuente": "https://docs.vllm.ai/en/latest/getting_started/installation/gpu.html", "consultado": "2026-12-08" },
+    { "id": "vllm_serve", "fuente": "https://docs.vllm.ai/en/latest/cli/serve.html", "consultado": "2026-12-08" },
+    { "id": "vllm_bench", "fuente": "https://docs.vllm.ai/en/latest/cli/bench/serve.html", "consultado": "2026-12-08" },
+    { "id": "litellm", "fuente": "https://docs.litellm.ai/docs/proxy/quick_start", "consultado": "2026-12-08" },
+    { "id": "dcgm_exporter", "fuente": "https://github.com/NVIDIA/dcgm-exporter", "consultado": "2026-12-08" },
+    { "id": "dcgm_diag", "fuente": "https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html", "consultado": "2026-12-08" },
+    { "id": "nut_upsmon", "fuente": "https://networkupstools.org/docs/man/upsmon.html", "consultado": "2026-12-08" },
+    { "id": "deepstream", "fuente": "https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_Quickstart.html", "consultado": "2026-12-08" },
+    { "id": "ultralytics_trt", "fuente": "https://docs.ultralytics.com/integrations/tensorrt/", "consultado": "2026-12-08" },
+    { "id": "faster_whisper", "fuente": "https://github.com/SYSTRAN/faster-whisper", "consultado": "2026-12-08" },
+    { "id": "pyannote", "fuente": "https://github.com/pyannote/pyannote-audio", "consultado": "2026-12-08" },
+    { "id": "peft_quant", "fuente": "https://huggingface.co/docs/peft/main/en/developer_guides/quantization", "consultado": "2026-12-08" },
+    { "id": "bitsandbytes", "fuente": "https://huggingface.co/docs/bitsandbytes/main/en/installation", "consultado": "2026-12-08" },
+    { "id": "dgx_b200", "fuente": "https://docs.nvidia.com/dgx/dgxb200-user-guide/", "consultado": "2026-12-08" }
+  ],
+  "integradores": {
+    "escalones": ["4u", "escala", "racks"],
+    "ids": ["exxact-2xl40s-4u", "exxact-4xl40s-4u", "exxact-2xrtxpro6000server-4u", "exxact-8xb200-8u"],
+    "chasis": "exxact-2xrtxpro6000server-4u",
+    "chasis_nota": "El chasis del 4U de la calculadora (calculadora.json → cuatro_u.chasis) sale de la ficha SaaS, que lo toma del configurador de Exxact del 4U con 2 RTX PRO 6000 Server: su fecha y su enlace son los de ese servidor en equipos.json."
+  },
+  "prueba": {
+    "n": { "ficha": "despacho", "hecho": "plan_prueba_carga", "tras": "a 0.21/s con " },
+    "repeticiones": { "ficha": "despacho", "hecho": "plan_prueba_carga", "tras": "min) × " },
+    "calentamiento": { "ficha": "despacho", "hecho": "plan_prueba_carga", "tras": "calentamiento de " },
+    "variacion": { "ficha": "despacho", "hecho": "plan_prueba_carga", "tras": "tokens (± " },
+    "jornada_h": { "ficha": "despacho", "hecho": "plan_prueba_carga", "tras": "resistencia de una jornada (" },
+    "percentil": { "valor": 95, "supuesto": "el p95: el percentil de las metas de la calculadora y del criterio de velocidad del despacho" },
+    "vision_min": { "valor": 60, "supuesto": "una hora con todas las cámaras: el contador de cuadros perdidos de DeepStream es acumulado, y una hora pasa por los cambios de escena de una planta; sin medición de cuánto basta" },
+    "audio_h": { "valor": 1, "supuesto": "una hora de tus propias grabaciones para medir el RTFx: lo bastante para que el arranque del modelo no pese" },
+    "api_dias": { "valor": 7, "supuesto": "una semana de uso real en el piloto de la API, para ver la factura contra la cuenta del mes" }
+  }
+}

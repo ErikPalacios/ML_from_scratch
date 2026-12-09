@@ -10248,7 +10248,367 @@
       "piloto_corrida_sin": "There is no rented GPU it fits on: the pilot runs on your hardware.",
       "ninguno_d_audio": "Not even four GPUs in a 4U server fit your window. Split the batch across more servers, lengthen the window or keep diarization for the calls that need it.",
       "ninguno_d_lora": "It doesn’t fit on any GPU on the ladder. Try QLoRA, shorten the examples or turn on checkpointing.",
-      "ninguno_d_vlm": "Not even a row of racks meets your target with that many images. Send fewer pages per question, lower the dpi or raise the TTFT target."
+      "ninguno_d_vlm": "Not even a row of racks meets your target with that many images. Send fewer pages per question, lower the dpi or raise the TTFT target.",
+      "guia_t": "The guide: build it and test it with your numbers",
+      "guia_d": "The reference parts for this result with their price and date, the index of what the app has already verified (the build, the software in the Dojo, the vendor documentation) and the acceptance tests with your numbers: what to measure, against which threshold and with which tool. It prints on its own.",
+      "guia_btn": "Open the guide with your numbers"
+    },
+    "guia": {
+      "titulo": "The guide: build it and test it with your numbers",
+      "eyebrow": "What Server Do I Need? · the guide",
+      "bajada": "It is not an installation manual. It is the parts list for the tier you got, an index of what this app and the Dojo have already verified, and the **acceptance tests with your numbers**: what the machine has to pass before you call it good.",
+      "resumen": "The calculator guide: the reference parts with their price and date, the index of what is verified and the acceptance tests with your numbers, ready to print.",
+      "no_es_t": "Why it has no BIOS, driver or vLLM instructions",
+      "no_es": "Instructions nobody ran on your hardware go stale every month (the driver changes, vLLM changes, the BIOS changes) and someone would follow them to the letter. Here you get links to the vendor documentation, with the day each one was checked, and what we can give with your numbers: how to know it came out right.",
+      "res_eyebrow": "The guide for this result",
+      "res_d": "For the task “{tarea}”, with the answers in the link.",
+      "volver": "Back to the calculator with your answers",
+      "partes_t": "The reference parts",
+      "partes_d": "What you buy for the tier you got, with the price the app has and the day it was checked. It is a reference for getting quotes, not a shopping cart: prices change and they leave out taxes, shipping and import duties.",
+      "partes_api": "With the API you buy nothing: you pay per token. Below is what owning it would cost, in case you want it anyway.",
+      "partes_renta": "The honest answer here is to rent for a few hours: below is what buying it would cost, in case your data cannot leave.",
+      "partes_ninguno": "No tier passes with these answers: there is no parts list to recommend. Go back to the calculator and change the target or the load.",
+      "partes_sim": "The full parts list, each part with its source, is in {sim}.",
+      "th_pieza": "Part",
+      "th_cuantas": "How many",
+      "th_precio": "Price",
+      "th_total": "Total",
+      "th_fuente": "Source",
+      "total": "What has a price",
+      "total_d": "before taxes, shipping and import duties",
+      "p": {
+        "jetson": "{equipo}",
+        "tu_compu": "{equipo}",
+        "caja": "{equipo}",
+        "gpu": "{gpu}",
+        "gpu_implicita": "{gpu}",
+        "chasis": "The 4U chassis (motherboard, CPUs, RAM, drives and power supplies)",
+        "integrador": "Built by an integrator: {nombre}",
+        "nodos": "{nombre}",
+        "resto_torre": "The rest of the tower",
+        "resto_fila": "The row cabinets ({g}), with their PDUs and network",
+        "camaras": "PoE IP cameras",
+        "disco": "Recording storage: {tb} TB ({dias} days)"
+      },
+      "p_d": {
+        "jetson": "the kit or the module, at NVIDIA’s price",
+        "tu_compu": "the one you already have",
+        "caja": "the unified memory",
+        "gpu": "the cards",
+        "gpu_implicita": "not sold on its own: the price is the server’s divided by its GPUs",
+        "chasis": "from the integrator’s configurator, without the cards",
+        "integrador": "the same machine built and tested by the integrator: instead of the rows above",
+        "nodos": "each server in the row, built by the integrator",
+        "resto_torre": "case, motherboard, CPU, RAM, drive and power supply: in the tower’s full parts list",
+        "resto_fila": "in the full parts list of the row of racks",
+        "camaras": "you pick the model; the app has no price for it",
+        "disco": "from the recording calculation; the app has no price for it"
+      },
+      "p_supuesto": "(the price is the higher-power version’s, the same card: an assumption)",
+      "sin_precio": "no price in the app",
+      "ya_la_tienes": "you already have it",
+      "precio_chip": "price",
+      "precio_fecha": "checked on {fecha}",
+      "alternativa": "or, built:",
+      "con": "with",
+      "indice_t": "The index of what is verified",
+      "indice_d": "What this app and the Dojo have already checked, in order: first the physical build, then the tested software and last the vendor documentation for the commands.",
+      "armado_t": "The build, in the app",
+      "armado_d": "The parts, the cables and the build order of a machine like yours, each part with its source.",
+      "armado_sin": "This result has no build in the app.",
+      "a": {
+        "jetson_armala": "“Build It”: the Jetson step by step",
+        "jetson_piezas": "the full parts list",
+        "compu_piezas": "the full parts list",
+        "unificada_piezas": "the full parts list",
+        "torre_armala": "“Build It”: the tower step by step",
+        "torre_piezas": "the full parts list",
+        "conectalo": "“Connect It”: the power cables and circuits A and B",
+        "rack_armalo": "“Build It”: the rack server step by step",
+        "rack_piezas": "the full parts list",
+        "cuarto": "the room: the heat, the UPS and the BMC",
+        "dgx_armalo": "“Build It”: the DGX step by step",
+        "dgx_piezas": "the full parts list",
+        "escala_piezas": "the eight-GPU server in the room",
+        "fila_armala": "“Build It”: the row step by step",
+        "fila_piezas": "the full parts list",
+        "vision_piezas": "the cameras, the PoE switch and the machine"
+      },
+      "dojo_t": "The software, tested in the Dojo",
+      "dojo_intro": "Stations where you build it and break it yourself, with software that was actually run. They are in Spanish.",
+      "dojo": {
+        "modelo_local": "A local model behind an API",
+        "cuantizacion": "Measure and quantize",
+        "vllm": "Serving with vLLM under load",
+        "gateway": "Model gateway",
+        "rag": "Your RAG, to the law firm",
+        "rag_golden": "Golden set",
+        "evals": "The gate, with your own model",
+        "observabilidad": "Observability and failures",
+        "entrega": "Delivery without internet",
+        "c01_export": "Export, engine and parity",
+        "c01_serving": "Serving code"
+      },
+      "dojo_d": {
+        "vllm": "the load test of the tests below",
+        "gateway": "the keys and the retry when a copy goes down",
+        "evals": "your quality exam",
+        "observabilidad": "the dashboard and the alerts",
+        "entrega": "installing with no internet access",
+        "c01_export": "the vision model to TensorRT",
+        "cuantizacion": "how much you lose when you quantize"
+      },
+      "docs_t": "The commands, in the vendor documentation",
+      "docs_intro": "Each link was checked on the day it says: if you open it much later, check the version.",
+      "docs": {
+        "driver": "The NVIDIA driver on Linux",
+        "container_toolkit": "NVIDIA Container Toolkit (GPUs in Docker)",
+        "nvidia_smi": "nvidia-smi",
+        "jetpack": "JetPack: installing the Jetson",
+        "llamacpp_build": "llama.cpp: building it for your GPU",
+        "llamacpp_server": "llama.cpp: the server",
+        "vllm_gpu": "vLLM: installing it with a GPU",
+        "vllm_serve": "vLLM: vllm serve",
+        "vllm_bench": "vLLM: vllm bench serve (the load test)",
+        "litellm": "LiteLLM: the gateway",
+        "dcgm_exporter": "dcgm-exporter (GPUs in Prometheus)",
+        "dcgm_diag": "DCGM: GPU diagnostics",
+        "nut_upsmon": "NUT: upsmon (shutting down with the UPS)",
+        "deepstream": "DeepStream: quickstart",
+        "ultralytics_trt": "Ultralytics: YOLO to TensorRT",
+        "faster_whisper": "faster-whisper",
+        "pyannote": "pyannote.audio (who is speaking)",
+        "peft_quant": "PEFT: LoRA with a quantized model",
+        "bitsandbytes": "bitsandbytes: installing it",
+        "dgx_b200": "The DGX B200 user guide"
+      },
+      "vigente": "current as of {fecha}",
+      "pruebas_t": "The acceptance tests, with your numbers",
+      "pruebas_d": "What the machine has to pass before you call it good, on the rented pilot and again when yours arrives. Each threshold comes from your answers; next to it, what the calculator expects. Print them and write down what you measured.",
+      "plan_d": "The load tests follow the law firm’s plan (how many requests, the warm-up, the repetitions and the prompt lengths) and its speed criterion:",
+      "sin_pruebas": "With no tier there is nothing to test.",
+      "umbral": "Passes if",
+      "como": "How to measure it:",
+      "espera": "The calculator expects:",
+      "cuenta_pasa": "the calculation passes",
+      "cuenta_no": "the calculation fails",
+      "con_t": "With:",
+      "dojo_chip": "Dojo:",
+      "sim_chip": "In the app:",
+      "medido": "Measured:",
+      "pasa": "pass",
+      "no_pasa": "fail",
+      "pie_t": "Where this guide comes from",
+      "pie": "Calculator data as of {fecha} · index and links checked on {guia} · BUILD {build} · made on {hoy}",
+      "enlace": "This guide with your answers:",
+      "pie_nota": "If prices or links change, open the link again: the guide is rebuilt with the new data. The thresholds are yours; the methods come from the IA Privada lesson on load tests and honest benchmarks.",
+      "doc_titulo": "Build and test guide · {esc} · {fecha}",
+      "t": {
+        "ttft_p95": {
+          "t": "TTFT p95 at your peak hour",
+          "u": "TTFT p95 ≤ **{meta} s** at your peak-hour rate ({lam_h} questions per hour, {lam} per second), with no 5xx or 429 errors and at the requested rate.",
+          "c": "An open test (Poisson arrivals, no cap on the client) against the gateway, with prompts of ≈ {prompt} tokens (± {var} %) and answers of up to {resp}: {cal} warm-up requests and then {n} requests (≈ {min} min), {rep} times. With {n} requests, the true p95 falls within ± {banda} points of the measured one. The load generator runs on another machine.",
+          "e": "{v} s",
+          "no": "The calculation no longer makes it: check “if you grow” in the calculator before the pilot."
+        },
+        "ttft_p95_jornada": {
+          "t": "TTFT p95 at your peak hour",
+          "u": "TTFT p95 ≤ **{meta} s** at your peak-hour rate ({lam_h} questions per hour, {lam} per second), with no 5xx or 429 errors.",
+          "c": "At your rate, a {jornada} h workday is {n} requests: that is enough. An open test (Poisson arrivals) through the workday, with prompts of ≈ {prompt} tokens (± {var} %), after {cal} warm-up requests. With {n} requests, the true p95 falls within ± {banda} points of the measured one. With so few at once, the p95 is almost the TTFT of an empty server.",
+          "e": "{v} s",
+          "no": "The calculation no longer makes it: check “if you grow” in the calculator before the pilot."
+        },
+        "ttft_p95_dias": {
+          "t": "TTFT p95 at your peak hour",
+          "u": "TTFT p95 ≤ **{meta} s** at your peak-hour rate ({lam_h} questions per hour), with no errors.",
+          "c": "At your rate, a {jornada} h workday is only {n} requests: fewer than the {nmin} an interval for the p95 needs. Collect {jornadas} workdays (the pilot’s log) before deciding; with fewer, the “p95” is almost the slowest one. Prompts of ≈ {prompt} tokens (± {var} %).",
+          "e": "{v} s",
+          "no": "The calculation no longer makes it: check “if you grow” in the calculator before the pilot."
+        },
+        "api_ttft": {
+          "t": "The API’s TTFT p95 at your peak hour",
+          "u": "TTFT p95 ≤ **{meta} s** at your peak-hour rate ({lam_h} questions per hour), with no 5xx or 429 errors.",
+          "c": "The same open test, against the API endpoint (`vllm bench serve` talks to any OpenAI-compatible API): {cal} warm-up requests and {n} requests at {lam} per second (≈ {min} min), {rep} times, with prompts of ≈ {prompt} tokens. The API promises no TTFT: what you measure is what you get that day."
+        },
+        "api_ttft_jornada": {
+          "t": "The API’s TTFT p95 at your peak hour",
+          "u": "TTFT p95 ≤ **{meta} s** at your peak-hour rate ({lam_h} questions per hour), with no 5xx or 429 errors.",
+          "c": "At your rate one {jornada} h workday is enough: {n} requests at {lam} per second against the API endpoint, with prompts of ≈ {prompt} tokens, after {cal} warm-up requests. With {n} requests, the true p95 falls within ± {banda} points of the measured one."
+        },
+        "tok_s_n": {
+          "t": "Tokens per second with {c} conversations at once",
+          "u": "each conversation writes at ≥ **{v} tokens/s**: TPOT p95 (the time between tokens) ≤ {tpot} ms with {c} at once.",
+          "c": "A closed test: {c} conversations that send the next request as soon as an answer ends (the fixed concurrency of `vllm bench serve`), {rep} times. Read the TPOT p95 from the report, not the server’s tokens per second: those are shared among all of them.",
+          "e": "{v} tokens/s per conversation",
+          "no": "The calculation does not reach your target: lower the target or check “if you grow”."
+        },
+        "tumbar_una": {
+          "t": "Take one copy down",
+          "u": "with {quedan} of {copias} copies, the service keeps answering at your peak hour ({lam_h} per hour): no request is lost beyond the ones in flight, and the {c} conversations at once fit in the {lugares} slots left.",
+          "c": "In the middle of the open test, stop one vLLM copy. The gateway has to take it out of rotation and retry; measure the TTFT p95 from when it goes down until it is back, and how long it takes to come back.",
+          "e": "{v} s TTFT p95 with one down (your target: {meta} s)",
+          "no": "With one down, the TTFT goes past your target: the law firm’s sheet accepts that while it is restored, but write it into the agreement with the users."
+        },
+        "tumbar_una_sin_n1": {
+          "t": "Take one copy down",
+          "u": "with {quedan} of {copias} copies, the service keeps answering, more slowly: you said it can go down, so the target is not required.",
+          "c": "In the middle of the open test, stop one vLLM copy. The gateway has to take it out of rotation and retry; note how much the TTFT rises and how long it takes to come back."
+        },
+        "ventana": {
+          "t": "The peak day’s night",
+          "u": "a peak day’s batch ({trabajos} documents × {factor}) finishes in ≤ **{h} h**.",
+          "c": "Run a whole peak day’s batch, with your documents or synthetic ones of the same length, and note when it starts and when it ends.",
+          "e": "{v} h",
+          "no": "It does not finish: split the batch across more GPUs or lengthen the window."
+        },
+        "ventana_caida": {
+          "t": "The night with one copy down",
+          "u": "with {quedan} of {copias} copies, a normal night’s batch finishes in ≤ **{h} h**.",
+          "c": "The same batch, with one copy stopped from the start.",
+          "e": "{v} h",
+          "no": "It does not finish with one down: you need another copy."
+        },
+        "tokens_imagen": {
+          "t": "The tokens of one of your images",
+          "u": "the server counts the same tokens per image as the calculation (the prompt grows with each of your {paginas} pages).",
+          "c": "Send a question with a single image of yours and read the `prompt_tokens` in the response; subtract the text’s.",
+          "e": "{v} tokens per image"
+        },
+        "prefill_jetson": {
+          "t": "Prefill on the Jetson",
+          "u": "the TTFT of a {prompt}-token prompt with the Jetson idle ≤ **{meta} s**.",
+          "c": "This Jetson has no published measurement of prompt reading: it is the first thing you measure, with `llama-bench` (the pp column) or with a single question to the server."
+        },
+        "v_sin_perder": {
+          "t": "All the cameras, no dropped frames",
+          "u": "with the {cam} cameras at {fps_cam} frames per second and {fps} analyzed, the dropped-frame counter stays at zero for {min} min.",
+          "c": "Run the pipeline with all the real cameras (not a looping video: the decoder works differently). Measure each source’s frames per second (DeepStream’s performance report) and the decoder load (`nvidia-smi dmon`, the dec column). The calculation needs decoding {dec} frames per second out of {dec_cap} and analyzing {inf} out of {inf_cap}.",
+          "no": "The calculation does not make it: the decoder or the inference saturates. Lower the analyzed frames or check “if you grow”."
+        },
+        "v_latencia": {
+          "t": "Latency per frame",
+          "u": "from when the camera takes the frame to when the detection comes out, p95 ≤ **{meta} ms**.",
+          "c": "Put a clock on a screen in front of a camera and compare the time shown in the frame with the detection’s, or use the pipeline’s timestamps (DeepStream’s latency measurement).",
+          "e": "{v} ms",
+          "no": "The calculation goes past your target: lower the batch or the model."
+        },
+        "v_red": {
+          "t": "The network uplink",
+          "u": "what the cameras send fits in your {red} Mbps link, with no losses.",
+          "c": "Read the switch port counters (or `iftop` on the server) with all the cameras at their real bitrate, during the frame test.",
+          "e": "{v} Mbps",
+          "no": "It does not fit: lower the bitrate, use H.265 or upgrade the link."
+        },
+        "v_disco": {
+          "t": "The recording",
+          "u": "{dias} days of video fit: the drives have at least {tb} TB free for recording.",
+          "c": "Record a whole day with all the cameras and multiply what it took by {dias}: the real bitrate changes with the scene.",
+          "e": "{v} TB"
+        },
+        "a_rtfx": {
+          "t": "RTFx with your recordings",
+          "u": "RTFx (hours of audio per clock hour) ≥ **{lo}**, the low end of the band.",
+          "c": "Transcribe {h} h of your own recordings and divide the audio length by how long it took. The calculation gives between {lo} and {hi}: if it comes out lower, the night is not enough.",
+          "e": "{v}×"
+        },
+        "a_noche": {
+          "t": "The peak day’s night",
+          "u": "a peak day’s audio ({audio} h × {factor}) is transcribed in ≤ **{h} h**.",
+          "c": "Run a whole peak day’s batch (or a sample, and scale it up) and note when it starts and when it ends.",
+          "e": "{v} h",
+          "no": "It does not finish: split the batch or transcribe only what is needed."
+        },
+        "a_caida": {
+          "t": "The night with one GPU down",
+          "u": "with one GPU fewer, a normal night’s batch finishes in ≤ **{h} h**.",
+          "c": "The same batch, with one GPU out from the start.",
+          "e": "{v} h",
+          "no": "It does not finish with one down: you need another GPU."
+        },
+        "l_memoria": {
+          "t": "The real memory",
+          "u": "the memory peak of the first steps fits in the card’s {vram} GB.",
+          "c": "Run a few hundred steps with your longest sequence and read the peak (`torch.cuda.max_memory_allocated` or `nvidia-smi`).",
+          "e": "{v} GB",
+          "no": "It does not fit: lower the sequence length or the micro-batch, or turn on gradient checkpointing."
+        },
+        "l_horas": {
+          "t": "The hours of the run",
+          "u": "the whole run finishes in ≤ **{plazo} h**.",
+          "c": "Measure the steps per second in the first half hour and multiply by the steps of all the epochs: the calculation’s MFU is an assumption.",
+          "e": "{v} h",
+          "no": "It does not finish in your deadline: rent more GPUs or lower the epochs."
+        },
+        "renta_corrida": {
+          "t": "What the rented run costs",
+          "u": "the run’s bill ≤ what the calculation says.",
+          "c": "Rent the GPUs by the hour, do the run (here the pilot is the run itself) and shut them down when it ends: the disk and the IP keep billing.",
+          "e": "US${v}"
+        },
+        "examen": {
+          "t": "Your quality exam",
+          "u": "the model answers your real questions well: you set the threshold before seeing the results.",
+          "c": "Collect real questions with their right answer (a golden set), run the exam with the pilot’s model and quantization and grade it with a fixed judge or by hand."
+        },
+        "api_examen": {
+          "t": "Your quality exam, with the API’s model",
+          "u": "the API’s model answers your real questions well: you set the threshold before seeing the results.",
+          "c": "The same golden set, against the API. If you move to your own server later, keep the results: they are the bar for the open model."
+        },
+        "examen_lora": {
+          "t": "Your exam before and after",
+          "u": "the fine-tuned model beats the base one on your exam: if it does not, it is not worth it.",
+          "c": "Run the same exam with the base model and the fine-tuned one, with questions that were not in the training data."
+        },
+        "examen_vision": {
+          "t": "Quality with your pictures",
+          "u": "the mAP on images from your cameras, labeled by hand, reaches your threshold.",
+          "c": "Label a few hundred frames from your cameras (day, night and the odd cases) and evaluate the exported model, not the training one."
+        },
+        "wer": {
+          "t": "Transcription quality",
+          "u": "the WER (the share of words transcribed wrong) on a sample checked by hand reaches your threshold.",
+          "c": "Transcribe by hand a few minutes of each kind of recording and compare."
+        },
+        "wer_der": {
+          "t": "Quality: what was said and who said it",
+          "u": "the WER (words transcribed wrong) and the DER (time assigned to the wrong person) reach your thresholds.",
+          "c": "Transcribe and mark by hand who speaks in a few minutes of each kind of recording and compare."
+        },
+        "api_costo": {
+          "t": "The bill against the calculation",
+          "u": "a week of real use costs what the calculation says: ≈ US${semana} in {dias} days (US${usd} a month).",
+          "c": "Use the API with real traffic during the pilot and compare the bill with the calculation. Also check the contract: where it is processed and how long it is kept."
+        },
+        "circuito_a": {
+          "t": "Take circuit A down",
+          "u": "with circuit A open and everything at full load, the server stays on with a single power supply: it carries {w} W of the {fuente_w} W it gives at {v} V ({pct} %), and circuit B carries {amp} A against {limite} A ({regla} % of its {breaker} A breaker).",
+          "c": "With the load test running, switch off breaker A (or turn off PDU A). Nothing shuts down, the BMC reports that a power supply lost input and, when it comes back, the two share the load again.",
+          "e": "{v} W at full load",
+          "no": "It fails: a single power supply cannot carry everything. Cap the GPUs’ power (`nvidia-smi -pl`) or ask for bigger power supplies, and test again."
+        },
+        "ups": {
+          "t": "The UPS shutdown",
+          "u": "when the power goes out, the UPS in “The Room” lasts ≈ {min} min at {w} W, and the software shuts the server down in order when it has {apagar} min left.",
+          "u_no": "this server draws {w} W, more than the {ups_w} W of the UPS in “The Room”: you need a bigger one, or two.",
+          "c": "With the server at full load, unplug the UPS input (not the server). Check that `upsmon` gets the signal, that the server shuts itself down before the battery runs out and that, when power returns, it starts in order.",
+          "e": "{v} min of battery",
+          "no": "The UPS is not enough to shut it down in order: a bigger one, or less load."
+        },
+        "circuito_a_dgx": {
+          "t": "Take the DGX’s circuit A down",
+          "u": "with circuit A open ({mitad} of its {psus} power supplies without input), the DGX stays on with each GPU capped at {gpu_w} W, per NVIDIA’s table; with {apaga} cords out it shuts down.",
+          "c": "With the load test running, switch off circuit A and measure the tokens per second with the cap: compare them with your target. The BMC reports the lost input."
+        },
+        "luz_torre": {
+          "t": "The tower on its outlet",
+          "u": "with the GPUs at full load for {h} h (the NOM’s continuous load), the tower draws {amp} A at {v} V, against {limite} A ({regla} % of the wall outlet’s {breaker} A breaker).",
+          "u_ded": "with the GPUs at full load for {h} h (the NOM’s continuous load), the tower draws {amp} A at {v} V, against {limite} A ({regla} % of its dedicated circuit’s {breaker} A breaker).",
+          "c": "Run the load test for {h} h with the GPUs at full load and measure with a clamp meter (or a UPS’s meter). The breaker does not trip, and nothing else is plugged into that circuit.",
+          "e": "{v} A",
+          "no": "It does not fit on that circuit: a dedicated circuit or capping the GPUs’ power."
+        }
+      }
     }
   }
 }

@@ -940,6 +940,39 @@ details.tarjeta:not([open]) { gap: 0; }
 .enlace-largo { overflow-wrap: anywhere; word-break: break-all; }
 .calc__saber ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
 
+/* la guía (fase 7): la lista de partes, el índice de lo verificado y las pruebas de aceptación con su renglón para anotar */
+.guia-cta p:last-child { margin-bottom: 0; }
+.guia-volver { margin: 6px 0 0; }
+.tabla--partes th[scope="row"] { white-space: normal; min-width: 180px; }
+.tabla--partes th[scope="row"] small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.tabla--partes td.tabla__txt { font-family: var(--sans); font-size: 12.5px; white-space: normal; min-width: 150px; }
+.tabla--partes tr.is-alt th, .tabla--partes tr.is-alt td { color: var(--ink-2); background: var(--surface-2); }
+.tabla--partes tfoot th, .tabla--partes tfoot td { border-top: 2px solid var(--rule-strong); }
+/* en un celular la tabla de partes se apila: cada pieza es un bloque con «Cuántas · Precio · Total» en renglones */
+@media (max-width: 640px) {
+  .tabla--partes thead { display: none; }
+  .tabla--partes, .tabla--partes tbody, .tabla--partes tfoot, .tabla--partes tr { display: block; }
+  .tabla--partes tr { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .tabla--partes th, .tabla--partes td { display: block; border: 0; padding: 2px 0; min-width: 0 !important; white-space: normal; }
+  .tabla--partes td[data-l]::before { content: attr(data-l) ": "; font: 500 12.5px var(--sans); color: var(--muted); }
+  .tabla--partes tfoot th[colspan] { padding-top: 4px; }
+  .tabla--partes tr.is-alt { padding-left: 8px; padding-right: 8px; border-radius: 10px; }
+}
+.guia-lista { margin: 0 0 6px; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.guia-vigente { display: inline-block; font: 600 12px/1.4 var(--mono); color: var(--muted); white-space: nowrap; }
+.guia-pr { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.guia-pr__i { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.guia-pr__i p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.guia-pr__t { margin: 0; font: 800 16px/1.35 var(--sans); display: flex; gap: 8px; align-items: baseline; }
+.guia-pr__n { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; background: var(--yt); color: var(--navy); font: 800 13px/1 var(--mono); }
+.guia-pr__f { font-size: 12.5px; }
+.guia-pr__e .chip { vertical-align: 1px; }
+.guia-pr__no { color: var(--bad); font-size: 14px; }
+.guia-pr__con { font-size: 13.5px; color: var(--ink-2); }
+.guia-pr__anota { font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.guia-pr__raya { display: inline-block; width: 140px; max-width: 40vw; border-bottom: 1.5px solid var(--rule-strong); height: 1em; }
+.guia-pr__caja { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--rule-strong); border-radius: 3px; margin-left: 6px; }
+
 /* la memoria de cálculo impresa: tema claro siempre, sin el formulario ni los botones, cada cuenta entera */
 @media print {
   :root:root, :root:root[data-theme] {
@@ -963,4 +996,8 @@ details.tarjeta:not([open]) { gap: 0; }
   .glo { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: none; }
   a { color: inherit; }
   .calc__cab .eyebrow a { display: none; }
+  .guia-cta, .guia-volver { display: none !important; }
+  .guia-pr__i { break-inside: avoid; box-shadow: inset 3px 0 0 #3D5AFE; }
+  .guia-lista li { break-inside: avoid; }
+  .tabla--partes td.tabla__txt, .tabla--partes th[scope="row"] { min-width: 0; }
 }
