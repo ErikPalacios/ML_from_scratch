@@ -754,7 +754,7 @@ Publicada el 2026-12-08 (main `61e6d84`; BUILD `05be40dc4e20` verificado en vivo
 
 ## Fase 8: lo que quedó
 
-Hecha el 2026-12-08: la revisión final de hechos y de textos (es y en) de todo lo que agregó la calculadora, más los pendientes que dejaron las fases 2 a 7B. Publicada el mismo día (main `__MAIN__`, BUILD `__BUILD__` verificado en vivo). **Con esta fase el plan está completo.**
+Hecha el 2026-12-08 y publicada pasada la medianoche, el 2026-12-09: la revisión final de hechos y de textos (es y en) de todo lo que agregó la calculadora, más los pendientes que dejaron las fases 2 a 7B. Publicada (main `__MAIN__`, BUILD `__BUILD__` verificado en vivo). **Con esta fase el plan está completo.**
 
 Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hechos con la web y dos de textos, cada uno con sus archivos), y los arreglos de código en la sesión principal. Cada hecho corregido lleva `"revisado": "2026-12-08"` y una frase «Revisión final (2026-12-08): …» en su nota.
 
@@ -808,7 +808,7 @@ Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hech
    - **Decisión:** no se cambió la fórmula del taller. Es de IA Privada (vendor) y la usan también «La escala» y sus textos. En su lugar, la caja «Vienes de la calculadora» del taller lo explica (`sitio.precarga.escenario_taller`): aquí solo cuentan las multiplicaciones por los pesos, y la calculadora también suma la atención, que crece con el cuadrado del prompt.
 2. **Los totales del 4U** (partes US$76,481 contra el integrador US$76,101): la guía dice, debajo de la tabla, que son dos cotizaciones distintas, cada una con su fecha, con la diferencia (`calculadora.guia.dos_cotizaciones`, `data-dos-cotizaciones`). Sale solo en el 4U (la fila del chasis), no en la escala.
 3. **El nombre del sitio cortado a 375 px**: abajo de 420 px el nombre se parte en dos renglones («Arma tu / servidor», «Build Your / Server») en vez de cortarse. `check.mjs` ahora marca como falla, en todas las páginas y anchos, un `.marca__n` más ancho que su caja o encimado con el idioma y el tema.
-4. **La caja de la precarga, larga a 375 px**: la vuelta a la calculadora ya no es un botón en su propio renglón: va como enlace al final del segundo párrafo (también en visión), con letra de 12.5 px abajo de 560 px. En el despacho con `?personas=300`, la caja pasó de 253 px de alto a __ALTO__ px.
+4. **La caja de la precarga, larga a 375 px**: la vuelta a la calculadora ya no es un botón en su propio renglón: va como enlace al final del segundo párrafo (también en visión), con letra de 12.5 px abajo de 560 px. En el despacho con `?personas=300`, la caja pasó de 253 px de alto a 187 (el texto de la opción redondeada también se acortó).
 5. **El service worker y los JS viejos**: cada página carga su CSS y sus scripts desde `/v/<BUILD>/…`.
    - `vercel.json` lo reescribe a la raíz (`/v/:build/:path*` → `/:path*`), igual que el servidor de `check.mjs`.
    - Los módulos piden lo suyo con rutas relativas (`new URL('./calculadora/tablas.json', import.meta.url)`, el Worker igual), así que heredan el prefijo.
@@ -833,9 +833,15 @@ Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hech
   - la línea de las dos cotizaciones en el 4U, y que no salga en visión;
   - la explicación del prefill en el taller.
 - `check.mjs`: la del nombre del sitio en la barra (en todas las páginas de `PAGES` y en los casos, a 375/768/1024 en claro y oscuro) y la espera de «Ármala».
-- `npm run check` completo: __CHECK__.
+- `npm run check` completo (2026-12-09, BUILD local `a1f5859f73d2`): build limpio, `prueba.mjs` 439 bien y 0 mal, y `check.mjs` 399 bien y 0 mal («✓ todo bien»). Incluye «Ármala» de la Jetson a 375 y a 1440 en oscuro.
+  - La primera corrida completa marcó 2 MAL: la guía sin JS buscaba en `dist/` el `/v/<BUILD>/arma.css` de su `<link>` tal cual. La revisión de enlaces internos ya le quita el prefijo, como el rewrite.
 
-**Revisado a mano** (servido desde `dist/` con el mismo rewrite, en el navegador del panel): __MANO__
+**Revisado a mano** (servido desde `dist/` con el mismo rewrite, en el navegador del panel):
+- El encabezado a 375 en `/calculadora/` y `/en/simuladores/vision/`: el nombre en dos renglones, sin encimarse con el idioma y el tema, y sin salirse de ancho.
+- La caja de la precarga del despacho (`?personas=300`) a 375.
+- `/en/calculadora/guia/?personas=300` a 1440 en oscuro: la línea de las dos cotizaciones (US$76,481 contra US$76,101, una diferencia de US$380), y los tres scripts desde `/v/<BUILD>/`.
+- `/calculadora/?tarea=audio&diarizar=1&audio_dia=100` a 375: el aviso de la cuenta con «la financiera» enlazada y sin marcadores sueltos. (Con 800 h y diarización no cabe nada, así que no hay cuentas de equipo; por eso la prueba usa 100 h.)
+- `/en/simuladores/vision/?camaras=40&fps=5&equipo=t4` a 375: la caja en una línea con la vuelta, sin «part B» y sin marcadores.
 
 **Decisiones** (tomadas sin preguntar)
 

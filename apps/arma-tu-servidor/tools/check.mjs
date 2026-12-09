@@ -1914,7 +1914,7 @@ if (quiero('guia')) {
     if (/__BUILD__|\{[a-z0-9_]+\}|undefined|NaN/.test(sinDatos)) faltan.push('marcadores o __BUILD__');
     for (const [, href] of sinDatos.matchAll(/href="(\/[^"]*)"/g)) {
       const [ruta, ancla] = href.split('#');
-      const limpio = ruta.split('?')[0];
+      const limpio = ruta.split('?')[0].replace(/^\/v\/[^/]+(?=\/)/, '');   // el CSS versionado: /v/<BUILD>/arma.css → /arma.css (el rewrite)
       const f = join(DIST, limpio.slice(1), limpio.endsWith('/') ? 'index.html' : '');
       if (!existsSync(f)) { faltan.push('no existe ' + href); continue; }
       if (ancla && !readFileSync(f, 'utf8').includes(`id="${ancla}"`)) faltan.push('sin ancla ' + href);
