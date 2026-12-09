@@ -310,7 +310,7 @@ Si **nada pasa** (por ejemplo, 50 conversaciones de 1 millón de tokens), la pá
 
 ## 7. ¿Hace falta otro simulador?
 
-**Sí, uno, y más chico de lo que parecía. Y no es para «un servidor más potente»: es para lo que ningún simulador de hoy enseña, un solo modelo repartido en muchas GPUs.**
+**Decidido por el usuario el 2026-12-09: se hace «El modelo gigante».** La respuesta del plan era: sí, uno, y más chico de lo que parecía. Y no es para «un servidor más potente»: es para lo que ningún simulador de hoy enseña, un solo modelo repartido en muchas GPUs.**
 
 Por qué la respuesta no es «un simulador del rack NVL72»:
 
@@ -501,7 +501,7 @@ Cada fase cabe en una sesión con Claude Code (dentro del límite de 5 horas), v
 | 5 | **El simulador «El modelo gigante»** (el 16), sobre las escenas de «El DGX por dentro», «La fila de racks» y «La escala»: las cinco paradas, sus fallas y la precarga desde la página | Abre con tu ficha y da los mismos números que la calculadora (una prueba lo fija, como en visión). Si sale tan grande como el DGX, las paradas 3 a 5 pasan a una parte B |
 | 6 | **Revisión final de hechos y de textos** (es y en), como la fase 8 de la calculadora | Cada hecho vuelto a abrir; los pendientes de las fases 1 a 5 cerrados o anotados |
 
-Opcional, después y solo si el usuario la pide: **el rack NVL72 por dentro**, pieza por pieza (dos sesiones, como «El DGX por dentro»).
+Fuera del plan, y solo si el usuario la pide después: **el rack NVL72 por dentro**, pieza por pieza (dos sesiones, como «El DGX por dentro»).
 
 **Si se corta después de la fase 3**, queda la calculadora por modelo completa, con su memoria imprimible, y sin simulador propio para los gigantes. **Si se corta después de la fase 4**, queda además con guía y precarga. La fase 5 es la única que construye una escena.
 
@@ -518,10 +518,14 @@ Opcional, después y solo si el usuario la pide: **el rack NVL72 por dentro**, p
 7. **Lo que no tiene fuente dice «sin dato» o «sin precio público»** y no entra a las sumas.
 8. **El simulador nuevo reusa escenas**; el desarme del NVL72 no entra.
 
+### Tomadas por el usuario (2026-12-09)
+
+- **El simulador: «El modelo gigante»**, sobre escenas que ya existen (la opción b). Es la fase 5. El rack NVL72 por dentro no entra.
+
 ### Para el usuario
 
 1. **El nombre**: «Corre tu modelo» en `/calculadora/tu-modelo/`, y «Run Your Model» en inglés. ¿Así, o prefieres la frase larga («Quiero ejecutar esta LLM en mi propio servidor») como título?
-2. **El simulador**: (a) ninguno, la calculadora basta; (b) «El modelo gigante» sobre escenas que ya existen, que es lo que recomiendo; o (c) eso y además el rack NVL72 por dentro.
+2. ~~**El simulador**~~ **Decidido (2026-12-09): «El modelo gigante».**
 3. **¿El simulador nuevo es gratis** (como «El DGX por dentro» y «La fila de racks») o de los de pago, cuando haya cobro?
 4. **El catálogo**: ¿los 12 propuestos, o hay alguno que quieras a fuerza o que sobre? ¿Entran los que tienen licencia restringida, con su aviso?
 5. **AMD**: `gpus.json` ya tiene la MI355X de 288 GB, y SGLang la lista para Kimi K3. ¿Sale como una línea en el resultado («también cabría en 8 MI355X, sin medición en la app») o se queda fuera?
