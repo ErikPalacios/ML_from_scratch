@@ -532,6 +532,14 @@ Fuera del plan, y solo si el usuario la pide después: **el rack NVL72 por dentr
 6. **Los datos de Sensei**: ¿se abre una sesión corta en Sensei para agregar la B300 y los racks a `gpus.json` y `equipos.json` antes de la fase 2, o se quedan como hechos de Arma hasta la revisión final?
 7. **Un botón «traer de Hugging Face»** (opcional, pediría conexión y mandaría el nombre del modelo a huggingface.co): hoy está fuera. ¿Lo quieres como mejora después?
 
+### Respuestas del usuario (2026-12-09)
+
+1. **El nombre**: «Corre tu modelo», en `/calculadora/tu-modelo/` («Run Your Model» en inglés).
+2. **El simulador**: (b), «El modelo gigante» sobre escenas que ya existen. El rack NVL72 por dentro no entra.
+3. **El simulador nuevo es de pago** cuando haya cobro (a diferencia de «El DGX por dentro» y «La fila de racks»).
+4. **El catálogo**: los 12 propuestos, con los de licencia restringida incluidos y su aviso.
+5. a 7. Sin respuesta explícita; se toman por omisión: **AMD** sale como una línea en el resultado («también cabría en 8 MI355X, sin medición en la app»); **la B300 y los racks** quedan como hechos de Arma (no se edita Sensei) hasta la revisión final; **el botón «traer de Hugging Face»** queda fuera, como mejora posible después.
+
 ### Fuera de alcance
 
 - **La calidad del modelo** y la que se pierde al cuantizar: no tiene fórmula; es el examen del piloto.
