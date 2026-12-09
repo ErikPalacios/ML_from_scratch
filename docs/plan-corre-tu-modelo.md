@@ -1018,3 +1018,56 @@ Hecha y publicada el 2026-12-09: el camino del modelo en `/calculadora/guia/`, l
 - En el build, `CASOS_GUIA_MODELO` (arriba de `tools/build.mjs`) es la lista de casos que la guía revisa al armarse: si «El modelo gigante» trae pruebas nuevas, agrega su caso ahí.
 - `urlPrecarga(id, x, T, tx, calc)` acepta resultados de `tarea: 'modelo'` y agrega `desde=tu-modelo`; `de_modelo`, `de_formato` y `de_formato_p` son las tres formas de decir un redondeo.
 - `vista()` de `calculadora-vista.js` tiene `guiaQ` (lo que va primero en el enlace a la guía, sin repetir llaves).
+
+## Fase 5: lo que quedó
+
+Parte A hecha y publicada el 2026-12-09: el simulador 16 «El modelo gigante» con las paradas 1 «Una caja» y 2 «Los expertos», en `/simuladores/modelo-gigante/` y `/en/simuladores/modelo-gigante/`. Main `2bd921c`, BUILD `18437d0b4082`, verificado en vivo en `/sw.js` y en las dos páginas. **Aquí ya es útil**: el resultado de un gigante en «Corre tu modelo» abre primero este simulador con tu modelo (también uno tuyo, por su ficha), tu formato, tu contexto, la caja de tu resultado y tus conversaciones a la vez, y el panel da los mismos números que la calculadora. Las paradas 3 «Dos cajas», 4 «Se cae una» y 5 «El rack» quedan para la **parte B**.
+
+**Lo que existe**
+
+- **El motor** (`motor/gigante.mjs`, sin DOM). `caja(T, r, { equipo, b })` es la configuración «un servidor» de la calculadora, sin cuentas nuevas: `completar` y `cargaModelo` de `motor/dimensionar.mjs` (ahora exportado) y `evaluarCopia`, `recetaMin`, `leidoDe`, `medicionPara` de `motor/modelo.mjs`, con el mismo `n0` (el mínimo de la receta) y el mismo `bop` (las conversaciones de la copia más cargada, topadas por las que caben). Lo propio es repartir lo que ya da la cuenta para pintarlo:
+  - la memoria de cada una de las 8 GPUs: pesos, programa y KV de las conversaciones de su copia, contra lo usable (`(1 − margen) × M`) y el total;
+  - cuántas caben (`bmem × copias`), cómo se reparten tus conversaciones entre las copias y cuántas esperan;
+  - los expertos: la parte que despiertan `bop` conversaciones (`1 − (1 − k/E)^b`, la spec `moe-leido`), lo leído por paso y con una sola;
+  - las fallas en orden: contexto de más, la receta pide más GPUs, no caben los pesos o ni una conversación, cabezas que no se reparten, fila, más lento que la meta.
+  - `sorteo(E, k, b, semilla)` prende los expertos de la rejilla (un ejemplo con semilla fija); `cajaDe(equipo)` lleva el equipo del resultado a una caja de 8 (B300 → DGX B300; B200 y GB200 → DGX B200; AMD, ninguna).
+- **La página** (`giganteDe` y `htmlGigante` en `tools/build.mjs`, `content/simuladores/modelo-gigante.json`). Reusa la escena y las piezas de «El DGX por dentro» (`textos_de`, `hechos_de`, sin «Ármalo»). El panel: las dos paradas, 8 escenarios (Ergo en el B200, un millón de tokens, Ergo en FP8, Ergo en BF16, Kimi K3 en el B200 y en el B300, DeepSeek-V3 con 64 a la vez, Llama 3.1 405B denso), el modelo (los 19 del catálogo en tres grupos, más el tuyo si llegó), la caja, el formato, el contexto (de 2,048 a un millón), las conversaciones a la vez (de 1 a 1,024) y el KV en 8 bits. Las lecturas, las **8 columnas de memoria en HTML** (se ven sin WebGL), la rejilla de expertos de una capa, la consola y las notas de dónde sale cada número.
+  - **En la escena** (`site/dgx.js`, `gigante(s)` y `estadoGigante()`): una columna «a rayos X» sobre cada GPU con cuatro mallas de instancias (hueco, pesos, KV, lo que rebasa: 4 llamadas de dibujo para las 8 GPUs), la etiqueta de la GPU más llena y el NVLink encendido cuando el modelo va partido. 206 llamadas a 375 px y 217 a 1440 (tope 250).
+  - **Sin JavaScript**: la tabla de los 8 gigantes en las dos cajas (pesos, por GPU, KV, caben, velocidad, expertos con una y con 32, qué pasa), los escenarios, lo explicado desde cero (pesos, margen y programa, KV, expertos, la banda), «Lo que es aproximado» y los retos (la apuesta de los expertos, 6 metas y una pregunta para pensar). Cada número del texto es un marcador del build (`gg_*`), nada a mano.
+- **El panel** (`site/gigante.js`): carga `/v/<BUILD>/calculadora/tablas.json` y corre `GI.caja` en cada cambio. `window.__gigante` para los checks.
+- **La precarga desde «Corre tu modelo»**: `/simuladores/modelo-gigante/?desde=tu-modelo&calc=<tu consulta>&equipo=<la del resultado>&b=<tus conversaciones a la vez>`. El panel lee `calc` con `deConsulta` (lo que no viene es lo típico de la calculadora), pone tu modelo o tu ficha («Tu modelo: …» en la lista), la caja más parecida si el resultado era de varias cajas o un rack (y dice que eso es la parte B) y la vuelta a `/calculadora/tu-modelo/` con tus respuestas.
+- **Los enlaces**: en el resultado de un gigante, «El modelo gigante» va primero (botón principal, con tu consulta) y luego «El DGX por dentro», «La escala» y «La fila de racks»; en la guía, el índice de un gigante empieza con «tu modelo en la caja» (`guia.armado.gigante`).
+- **De pago**: `gratis: false`; la portada dice «De pago · abierto por ahora» («Paid · open for now») con `chip--pago`, porque todavía no hay cobro.
+- **La ilustración** de la portada (`content/ilustraciones/modelo-gigante.svg`): la bandeja con una columna de memoria sobre cada GPU (una rebasada) y una capa de expertos.
+- **Textos** en `es.json` y `en.json` (`simuladores.modelo-gigante`, `portada.pago`, `calculadora.tu_modelo.sims`, `calculadora.guia.a.gigante_memoria`); `idiomas.mjs` y `revisar.mjs` pasan.
+- **Pruebas** (`tools/prueba.mjs`, sección «"Corre tu modelo", fase 5»): la caja contra `dimensionar(...).escalones.escala.configs` en 6 casos (Ergo, Ergo a un millón con 16, Kimi K3 en B300 con 12, 405B en FP8 con 8, DeepSeek-V3 con 64, GLM-5 con el KV en 8 bits en B300): n, copias, caben, pesos, KV y la banda iguales; las fallas (Kimi K3 en B200, Ergo en BF16, el contexto de más, la fila); el reparto por copia; la fórmula de los expertos; el sorteo; `cajaDe`; tu ficha por la consulta (GLM-5 como «Mi GLM») igual que la calculadora; la tabla sin JS; el chip de pago.
+- **Check en el navegador** (`tools/check.mjs --solo gigante`): 375 px con WebGL, 1440 oscuro con WebGL y sin WebGL (los 8 escenarios, las columnas en HTML y en la escena, la rejilla, los controles, las metas, ≤ 250 llamadas); la precarga de Kimi K3 desde «Corre tu modelo» con los números que da la calculadora en node (125 conversaciones, 64.1 tokens/s); sin JS; el enlace desde el resultado y la guía. La página entró a `PAGES` (anchos, tema, globos, sin conexión) y al inglés.
+
+**Decisiones tomadas sin preguntar**
+
+1. **Parte A = paradas 1 y 2.** El simulador creció como el del DGX (motor, escena, panel, tabla, precarga, dos idiomas): las paradas 3, 4 y 5 van a la parte B, como dice la tarea.
+2. **Una caja es la configuración «un servidor» de la calculadora**, no un motor aparte: así los números son los mismos por construcción y la prueba lo fija. Si la receta pide más de 8 GPUs, o los pesos no caben, la caja lo dice y pinta el modelo partido en las 8 para que se vea cuánto falta.
+3. **Las conversaciones a la vez que llegan de la calculadora** son las que pediste (`b_pedido` o `a_la_vez`, hacia arriba), no las que caben: el panel las reparte y dice cuántas esperan, como la calculadora topa la banda en las que caben.
+4. **La escena es la de «El DGX por dentro»** con columnas encima de cada GPU; la vista se va a «Las GPUs» al correr. La rejilla de expertos va en HTML (una capa: 8, 16 o 32 columnas según E), no en 3D: es más legible y no gasta llamadas de dibujo.
+5. **El sorteo de la rejilla es un ejemplo** con semilla fija; las lecturas y la nota usan el valor esperado y lo dicen.
+6. **El chip «De pago · abierto por ahora»**: el plan dice de pago cuando haya cobro; mientras, se ve y se usa entero.
+7. **Ningún hecho nuevo**: todo sale de las tablas de «Corre tu modelo» (modelos, gigantes, recetas, mediciones) con sus fuentes; no se tocó `gpus.json` ni `equipos.json` de Sensei.
+
+**Revisado a mano**
+
+- Los 8 escenarios en el navegador: Ergo cabe en el B200 (78.5 GB por GPU de 162, 1,047 conversaciones, 177 tokens/s); a un millón con 16 caben 9 y esperan 7; en FP8 cabe 1 a un millón; en BF16 no caben los pesos (277 GB por GPU); Kimi K3 en el B200 pide 16 GPUs (vLLM) y no cabe; en el B300 cabe con 125; DeepSeek-V3 con 64 despierta 222 de 256 expertos (87 %) y lee 601 GB por paso; el 405B en FP8 va en dos copias de 4.
+- La precarga desde `/calculadora/tu-modelo/?modelo=kimi_k3&contexto=131072&a_la_vez=12`: la caja dice lo que llegó, el panel da 125 y 64.06 tokens/s, igual que la calculadora.
+- La página en inglés a 375 px en oscuro, y en vivo (`/en/simuladores/modelo-gigante/` corre: 1,047 conversaciones, 177 tokens/s).
+- `npm run check` completo pasa (589 bien en las pruebas; todos los checks del navegador). En dos corridas salió un tropiezo que no es de esta fase y pasa solo: un tiempo agotado de «La escala» a 1024 oscuro y una ventana de 394 px en `/en/simuladores/tu-compu/` (dos corridas a la vez).
+
+**Lo que falta (parte B y después)**
+
+- **Parte B**: «Dos cajas» (el modelo partido entre dos DGX por InfiniBand: el cable por token de la calculadora, `m.cable`), «Se cae una» (se cae la copia entera; con otra copia contestan las demás) y «El rack» (NVL72: 72 GPUs en un dominio NVLink). La precarga ya lleva el equipo del resultado; hoy uno de varias cajas o de rack cae en la caja de 8 más parecida y lo dice.
+- **Cobro**: cuando exista, `gratis: false` ya marca el simulador; falta la puerta.
+- **Sin medición**, y sigue así: la velocidad es simulación salvo Kimi K3 en el DGX B300 (la medición pública coincide con el esperado).
+
+**Notas para las fases que siguen**
+
+- `GI.caja` devuelve todo lo que pinta el panel (`gpus`, `dentro`, `esperan`, `moe`, `fallas`, `banda`, `medicion`); para la parte B conviene un `dosCajas(T, r, …)` que reuse `evaluarCopia` con `servidores: 2` como `configGrande`.
+- El panel acepta `?desde=tu-modelo&calc=…&equipo=…&b=…`; `modelo-vista.js` arma ese enlace con la consulta de `opts.enlace`.
+- `escena.gigante(s)` en `site/dgx.js` toma `{ gpus: [{ pesos, kv, util, total } | null] × 8, etiqueta, nvlink }`; para dos cajas hace falta otra escena (la fila de racks) o dos DGX.
