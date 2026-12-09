@@ -635,9 +635,9 @@ console.log('«La escala» (motor/escala.mjs: el HGX en el cuarto, el radio de l
   ok(f8.perdida_frac === 1 && f8.caben === 0 && f1.perdida_frac === 1 / 8 && f1.vivas === 7 && f2.perdidas === 2, 'una GPU que falla: con TP=8 se cae todo; con ocho réplicas se pierde 1/8; con pares, dos GPUs (metas «Una tumba a las ocho» y «Una de ocho»)');
   ok(ES.minimoTp(D, 'llama70') === 1 && ES.minimoTp(D, 'l405b') === 4 && ES.falla(D, { modelo: 'l405b', tp: 4, caida: 0 }).perdida_frac === 0.5, `el 70B cabe en una B200; el 405B en FP8 (${f(ES.falla(D, { modelo: 'l405b', tp: 8, caida: null }).mem.pesos_gb, 0)} GB) necesita TP=4: si falla una, se va la mitad (meta «El radio más chico del 405B»)`);
   ok(f8.t.cable_s < f8.tPcie.cable_s / 10 && cerca(D.enlaces.nvlink, 900, 1e-9), `NVLink (${D.enlaces.nvlink} GB/s por sentido): el cable de TP=8 con el 70B es ${f(f8.t.cable_s, 3)} s contra ${f(f8.tPcie.cable_s, 2)} s por PCIe 5.0 x16 (meta «Sin NVLink»)`);
-  // 3. el NVL72 de cada generación: la del GB200 es de NVIDIA; las otras, de Lenovo; el aire con lo que pide NVIDIA por kW
+  // 3. el NVL72 de cada generación: la del GB200 y la del GB300 son de NVIDIA (revisión final de «Corre tu modelo», 2026-12-09); la de Vera Rubin, de Lenovo; el aire con lo que pide NVIDIA por kW
   const g2 = ES.rack(D, { gen: 'gb200' }), g3 = ES.rack(D, { gen: 'gb300' }), ru = ES.rack(D, { gen: 'rubin' });
-  ok(g2.kw === 120 && g2.oficial && !g3.oficial && !ru.oficial && g2.kw < g3.kw && g3.kw < ru.kw, `NVL72: GB200 ${g2.kw} kW (NVIDIA), GB300 ${g3.kw} y Vera Rubin ${ru.kw} kW (Lenovo; NVIDIA no las publica)`);
+  ok(g2.kw === 120 && g2.oficial && g3.oficial && !ru.oficial && g2.kw < g3.kw && g3.kw < ru.kw, `NVL72: GB200 ${g2.kw} kW y GB300 hasta ${g3.kw} kW (NVIDIA), Vera Rubin ${ru.kw} kW (Lenovo, en MaxP)`);
   ok(cerca(g2.cfm, 120 * 157, 1e-9) && cerca(g2.caudal, (120 * 4.445) / 60, 1e-9) && g2.minisplits > 20, `el aire para un GB200 NVL72: ${f(g2.caudal, 2)} m³/s (${f(g2.cfm, 0)} CFM), cambiar el aire del cuarto cada ${f(g2.renueva_s, 1)} s, ${g2.minisplits} minisplits (meta «Las tres NVL72»)`);
   ok(sim.hechos.every((x) => x.fuente && /2026-12-03/.test(x.nota || '')), `los ${sim.hechos.length} hechos nuevos de la escala tienen su fuente y su fecha`);
 }
@@ -1304,8 +1304,8 @@ console.log('«Corre tu modelo», fase 1: el catálogo y el lector de config.jso
   }
   ok(!huecos.length, `cada número de los equipos tiene fuente y fecha, o dice «sin dato» (${huecos.join('; ') || `${G.equipos.length} equipos`})`);
   const E = Object.fromEntries(G.equipos.map((e) => [e.id, e]));
-  ok(E.dgx_b300 && E.dgx_b300.memoria_gpu_gb.valor === 288 && E.dgx_b300.kw.valor === 14.5 && E.dgx_b300.red_gbps.valor === 800 && E.dgx_b300.ancho_banda_gbs.valor === 8000 && E.dgx_b300.tflops_fp8.valor === 5000 && E.dgx_b300.enfriamiento === 'aire' && E.dgx_b300.u === 10,
-    'el DGX B300: 8 × 288 GB, 8,000 GB/s, 5,000 TFLOPS FP8 densos, 14.5 kW, 800 Gb/s por GPU, 10U, aire');
+  ok(E.dgx_b300 && E.dgx_b300.memoria_gpu_gb.valor === 288 && E.dgx_b300.kw.valor === 15 && E.dgx_b300.red_gbps.valor === 800 && E.dgx_b300.ancho_banda_gbs.valor === 8000 && E.dgx_b300.tflops_fp8.valor === 4500 && E.gb300_nvl72.tflops_fp8.valor === 5000 && E.gb200_nvl72.tflops_fp8.valor === 5000 && E.dgx_b300.enfriamiento === 'aire' && E.dgx_b300.u === 10,
+    'el DGX B300: 8 × 288 GB, 8,000 GB/s, 4,500 TFLOPS FP8 densos (su página; 5,000 es el chip en el GB300), 15 kW de máximo, 800 Gb/s por GPU, 10U, aire; los racks GB200 y GB300, 5,000');
   ok(E.dgx_b300.sin_dato.includes('precio_usd') && E.gb200_nvl72.sin_dato.includes('precio_usd') && E.gb300_nvl72.sin_dato.includes('precio_usd'), 'el DGX B300 y los racks NVL72 dicen «sin precio» (no hay precio de lista con fuente)');
   ok(E.dgx_b200.memoria_gpu_gb.valor === 180 && E.dgx_b200.kw.valor === 14.3 && E.dgx_b200.red_gbps.valor === 400 && E.dgx_b200.gpu_sensei === 'b200', 'el DGX B200: 180 GB por GPU, 14.3 kW, 400 Gb/s, su GPU es la b200 de gpus.json');
   ok(E.gb200_nvl72.gpus === 72 && E.gb200_nvl72.memoria_gpu_gb.valor === 186 && E.gb200_nvl72.kw.valor === 120 && E.gb300_nvl72.memoria_gpu_gb.valor === 288 && E.gb300_nvl72.kw.valor === 142 && E.gb300_nvl72.enfriamiento === 'líquido',
@@ -1540,9 +1540,9 @@ console.log('«Corre tu modelo», fase 4: la guía con tu modelo, la precarga a 
     `Ergo en BF16: cada uno de los 2 servidores carga su mitad (${f(pr(e2.g, 'm_arranque').vars.parte, 0)} GB), el cable cuesta ${f(pr(e2.g, 'm_cable').esperado.valor, 4)} ms por token, la red InfiniBand en las partes y nccl-tests en el índice`);
   // 4. Kimi K3 en un DGX B300: sin precio público, con su ficha; la luz de su guía; la tarjeta del B300 en el índice
   const e3 = de('?tarea=modelo&modelo=kimi_k3'), s3 = e3.g.partes.filas.find((p) => p.id === 'servidor');
-  ok(e3.x.mejor.equipo === 'dgx_b300' && s3 && s3.sin_publico && s3.usd === null && s3.hecho && /dgxb300/.test(s3.hecho.url) && pr(e3.g, 'm_arranque_b300') && pr(e3.g, 'm_luz_b300').vars.kw === 14.5
+  ok(e3.x.mejor.equipo === 'dgx_b300' && s3 && s3.sin_publico && s3.usd === null && s3.hecho && /dgxb300/.test(s3.hecho.url) && pr(e3.g, 'm_arranque_b300') && pr(e3.g, 'm_luz_b300').vars.kw === 15
     && docs(e3.g).includes('dgx_b300') && e3.g.indice.armado.some((a) => a.id === 'b300_card' && a.ancla === 'b300'),
-    'Kimi K3: el DGX B300 sin precio público (con el enlace a su ficha), su carga con los caminos del B200 (dicho), 14.5 kW de su guía y la tarjeta «El DGX B300: qué cambia» en el índice');
+    'Kimi K3: el DGX B300 sin precio público (con el enlace a su ficha), su carga con los caminos del B200 (dicho), 15 kW (el máximo de su guía) y la tarjeta «El DGX B300: qué cambia» en el índice');
   // 5. los escalones chicos: la carga sin cuenta (se mide), las copias, la luz de siempre
   const e4 = de('?tarea=modelo&modelo=qwen32&conocer=personas&personas=300'), e5 = de('?tarea=modelo&modelo=gptoss120&conocer=personas&personas=30');
   ok(e4.x.elegido === '4u' && pr(e4.g, 'm_arranque_sin') && !pr(e4.g, 'm_arranque_sin').esperado && pr(e4.g, 'm_tumbar_copias').vars.quedan === e4.x.mejor.copias - 1 && pr(e4.g, 'circuito_a') && pr(e4.g, 'ups')
@@ -1670,6 +1670,37 @@ console.log('«Corre tu modelo», fase 5: «El modelo gigante» (motor/gigante.m
   ok(fila1.includes('Amazon Ergo') && fila1.includes(`>${e0.caben.toLocaleString('en-US')}<`) && fila1.includes(`${e0.banda.esperado.toFixed(0)} tokens/s`), `la primera fila de la tabla: Ergo en el DGX B200, ${e0.caben} conversaciones y ${e0.banda.esperado.toFixed(0)} tokens/s`);
   const sim = json('content', 'simuladores', 'modelo-gigante.json');
   ok(sim.gratis === false && sim.num === 16 && /chip--pago/.test(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8')) && /chip--pago/.test(readFileSync(new URL('../dist/en/index.html', import.meta.url), 'utf8')), 'el simulador 16 es de pago (gratis: false) y la portada lo dice en los dos idiomas («abierto por ahora»: no hay cobro)');
+}
+
+console.log('«Corre tu modelo», fase 6: la revisión final (lo que se arregló)');
+{
+  const { vistaModelo } = await import('../site/modelo-vista.js');
+  const T = JSON.parse(readFileSync(new URL('../dist/calculadora/tablas.json', import.meta.url), 'utf8'));
+  const txDe = (ruta) => JSON.parse(readFileSync(new URL(`../dist${ruta}calculadora/tu-modelo/index.html`, import.meta.url), 'utf8').match(/id="calc-datos">([\s\S]*?)<\/script>/)[1]).tx;
+  // 1. con uno de los 7 en la Jetson, tu compu o la memoria unificada, la cuenta corre el formato medido de su preajuste:
+  //    si elegiste otro (Llama 3.1 8B en BF16), el resultado lo dice con los bits de los dos (antes callaba)
+  const j16 = DM.dimensionar(T, { tarea: 'modelo', conocer: 'personas', modelo: 'llama8', formato: 'bf16', lugar: 'borde', personas: 3 });
+  const j4 = DM.dimensionar(T, { tarea: 'modelo', conocer: 'personas', modelo: 'llama8', formato: 'int4', lugar: 'borde', personas: 3 });
+  ok(j16.elegido === 'jetson' && j16.avisos.includes('formato_del_escalon') && !j4.avisos.includes('formato_del_escalon') && j16.carga.formato_escalon.usado === 4.5 && j16.carga.formato_escalon.tuyo === 16,
+    'Llama 3.1 8B en BF16 en el borde: la Jetson corre su INT4 medido (4.5 bits) y el aviso lo dice; en INT4 no hay aviso');
+  for (const [L, ruta] of [['es', '/'], ['en', '/en/']]) {
+    const { html } = vistaModelo(j16, T, txDe(ruta), { pre: L === 'en' ? '/en' : '', build: 'b', enlace: 'https://x/', hoy: '2026-12-09', puerta: '/calculadora/' });
+    ok(html.includes('4.5 bits') && html.includes('16 bits') && !html.includes('16.0 bits') && !/\{(usado|tuyo)\}/.test(html), `el aviso del formato en ${L}: «4.5 bits» y «16 bits» (no «16.0»), sin marcadores sueltos`);
+  }
+  // 2. un contexto más largo que el que acepta el modelo lo dice de frente (antes solo «nada pasa»)
+  const q131 = DM.dimensionar(T, { tarea: 'modelo', modelo: 'qwen32', contexto: 131072 });
+  ok(q131.avisos.includes('contexto_pasa_maximo') && !DM.dimensionar(T, { tarea: 'modelo', modelo: 'qwen32', contexto: 32768 }).avisos.includes('contexto_pasa_maximo'),
+    'Qwen3 32B a 131,072 tokens (acepta 32,768): el aviso «tu contexto pasa el máximo»; a 32,768, no');
+  for (const [L, ruta] of [['es', '/'], ['en', '/en/']]) {
+    const tx = txDe(ruta), { html } = vistaModelo(q131, T, tx, { pre: L === 'en' ? '/en' : '', build: 'b', enlace: 'https://x/', hoy: '2026-12-09', puerta: '/calculadora/' });
+    const ergo = vistaModelo(DM.dimensionar(T, { tarea: 'modelo', modelo: 'ergo' }), T, tx, { pre: L === 'en' ? '/en' : '', build: 'b', enlace: 'https://x/', hoy: '2026-12-09', puerta: '/calculadora/' }).html;
+    // 3. las cuentas propias de esta app no se atribuyen a IA Privada; las eficiencias van en porcentaje; nada de ids crudos
+    ok(html.includes('131,072 tokens') && html.includes('32,768 tokens') && !/\{ctx(_max)?\}/.test(html)
+      && /70 %/.test(ergo) && !/«kv-capas»|“kv-capas”|«moe-leido»|«tiempo-fijo»/.test(ergo) && ergo.includes(tx.calcs['kv-capas']),
+      `en ${L}: el aviso con los dos contextos; las eficiencias al 70 % y 50 %; «${tx.calcs['kv-capas']}» con su nombre y como cuenta de esta app`);
+  }
+  const pag = readFileSync(new URL('../dist/calculadora/tu-modelo/index.html', import.meta.url), 'utf8');
+  ok(!/\b50\.0 páginas|1\.00 conversaciones/.test(pag), 'el formulario dice «50 páginas» y «1 conversaciones», sin decimales de más');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

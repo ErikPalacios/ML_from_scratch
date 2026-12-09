@@ -321,7 +321,7 @@
     },
     {
       "id": "deepseek_v3",
-      "nombre": "DeepSeek-V3 y R1",
+      "nombre": "DeepSeek-V3 / R1",
       "repo": "deepseek-ai/DeepSeek-V3",
       "config": {
         "archivo": "configs/deepseek_v3.json",
@@ -957,8 +957,8 @@
       "dato": "Llama 3.3 70B Instruct: contexto máximo",
       "valor": "131,072",
       "unidad": "tokens",
-      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct",
-      "nota": "La model card de Llama 3.3 (copiada sin cambios en la copia pública de unsloth) dice «128k»; config: 131,072."
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/MODEL_CARD.md",
+      "nota": "La model card de Llama 3.3 dice «128k»; config: 131,072. Revisión final (2026-12-09): la fuente pasa a la model card oficial de Meta en GitHub (meta-llama/llama-models) en lugar de la copia de unsloth en Hugging Face; las dos dicen lo mismo."
     },
     {
       "consultado": "2026-12-09",
@@ -973,8 +973,8 @@
       "id": "llama70_publicado",
       "dato": "Llama 3.3 70B Instruct: fecha de publicación",
       "valor": "2024-12-06",
-      "fuente": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct",
-      "nota": "La model card: «70B Instruct: December 6, 2024»."
+      "fuente": "https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/MODEL_CARD.md",
+      "nota": "La model card: «70B Instruct: December 6, 2024». Revisión final (2026-12-09): la fuente pasa a la model card oficial de Meta en GitHub (meta-llama/llama-models) en lugar de la copia de unsloth; dicen lo mismo."
     },
     {
       "consultado": "2026-12-09",
@@ -1250,7 +1250,7 @@
       "dato": "MiniMax-M2: fecha de publicación",
       "valor": "2025-10-27",
       "fuente": "https://www.minimax.io/news/minimax-m2",
-      "nota": "Noticia oficial 2025.10.27; HF createdAt 2025-10-22, pesos subidos 2025-10-25."
+      "nota": "Noticia oficial 2025.10.27; HF createdAt 2025-10-22, pesos subidos 2025-10-23. Revisión final (2026-12-09): el historial de commits del repositorio muestra los 130 .safetensors completos desde el 2025-10-23 (commit 0c2f98c, idénticos a los de hoy); el 2025-10-25 solo hubo otras subidas. Se corrigió la fecha de los pesos."
     },
     {
       "consultado": "2026-12-09",
@@ -1398,7 +1398,7 @@
       "dato": "DeepSeek-V3 y R1: licencia",
       "valor": "DeepSeek License Agreement v1.0 (LICENSE-MODEL; código bajo MIT en LICENSE-CODE)",
       "fuente": "https://github.com/deepseek-ai/DeepSeek-V3/blob/main/LICENSE-MODEL",
-      "nota": "Sí: la tarjeta dice que la serie V3 admite uso comercial y la licencia da derechos perpetuos, mundiales y sin regalías, sin umbrales de usuarios ni ingresos. Tiene restricciones de uso (Anexo A, estilo OpenRAIL) que hay que respetar y trasladar a los usuarios; la tarjeta de HF no lleva etiqueta de licencia. DeepSeek-R1, con la misma forma, va bajo MIT (https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/main/LICENSE)."
+      "nota": "Sí: la tarjeta dice que la serie V3 admite uso comercial y la licencia da derechos perpetuos, mundiales y sin regalías, sin umbrales de usuarios ni ingresos. Tiene restricciones de uso (Anexo A: 11 usos prohibidos, como el uso militar) que hay que respetar y trasladar a los usuarios; la tarjeta de HF no lleva etiqueta de licencia. DeepSeek-R1, con la misma forma, va bajo MIT (https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/main/LICENSE). Revisión final (2026-12-09): la licencia no se llama a sí misma «OpenRAIL»; ahora la nota dice lo que trae su Anexo A."
     },
     {
       "consultado": "2026-12-09",
@@ -1468,7 +1468,7 @@
       "valor": "202,752",
       "unidad": "tokens",
       "fuente": "https://docs.z.ai/guides/llm/glm-5",
-      "nota": "La tarjeta no da el contexto; la doc de Z.ai dice 200K de contexto y 128K de salida máxima; config: 202,752."
+      "nota": "La tarjeta no lo da como dato del modelo: solo dice que en una evaluación usó un contexto máximo de 202,752 tokens. La doc de Z.ai dice 200K de contexto y 128K de salida máxima; config: 202,752. Revisión final (2026-12-09): la tarjeta sí menciona 202,752, pero como ajuste de una evaluación; antes la nota decía que no daba el contexto."
     },
     {
       "consultado": "2026-12-09",
@@ -1728,7 +1728,7 @@
       "dato": "Amazon Ergo: licencia",
       "valor": "Amazon Ergo Open-Weights License",
       "fuente": "https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md",
-      "nota": "Sí: es gratuita y permite usar, ajustar, redistribuir y vender el modelo, también dentro de productos comerciales propios. Si la empresa (con sus filiales) opera un negocio de modelo como servicio y sus ingresos brutos totales superan US$20 millones en cualquier periodo de 12 meses consecutivos, necesita un acuerdo escrito aparte con Amazon; además rige una política de uso aceptable (no para menores de 18, prohibido intentar reconstruir los datos de entrenamiento)."
+      "nota": "Sí: es gratuita y permite usar, ajustar, redistribuir y vender el modelo, también dentro de productos comerciales propios. Si la empresa (con sus filiales) opera un negocio de modelo como servicio y sus ingresos brutos totales superan US$20 millones en cualquier periodo de 12 meses consecutivos, necesita un acuerdo escrito aparte con Amazon. Además prohíbe usarlo para intentar reconstruir los datos con que se entrenó, y rige una política de uso aceptable (su Anexo A, que dice que el modelo no está pensado para menores de 18 años). Revisión final (2026-12-09): la prohibición de reconstruir los datos de entrenamiento es la cláusula 4 de la licencia, no parte de la política de uso aceptable, y esa política dice que el modelo «no está pensado» para menores de 18."
     },
     {
       "consultado": "2026-12-09",
@@ -1780,7 +1780,7 @@
       "valor": "1,572,997,201,396",
       "unidad": "parámetros",
       "fuente": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/tree/main",
-      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan."
+      "nota": "Una cuenta (herramienta): la suma de lo que mide cada tensor según los encabezados de sus .safetensors (leídos el 2026-12-09), sin la torre de visión ni las capas de predicción de varios tokens (MTP). Los pesos empacados de 4 bits (U8 o I8) cuentan 2 por byte; las escalas de la cuantización no se cuentan. Revisión final (2026-12-09): tampoco se cuentan las 3 tablas fijas de ruteo ffn.gate.tid2eid (I64, 2,327,040 enteros que mandan cada token a sus expertos por hash; no se aprenden): sin ellas, la suma de los encabezados da exacto este número."
     },
     {
       "consultado": "2026-12-09",
@@ -1814,7 +1814,7 @@
       "dato": "DeepSeek-V4-Pro por API (DeepSeek (API oficial, deepseek-v4-pro))",
       "valor": "1.32 / 3.96",
       "unidad": "US$ por millón de tokens (entrada / salida)",
-      "fuente": "https://api-docs.deepseek.com/quick_start/pricing",
+      "fuente": "https://api-docs.deepseek.com/quick_start/pricing/",
       "nota": "Tarifa pico; fuera de pico US$0.66 / US$1.98. Caché acertada US$0.044 pico / US$0.022 fuera de pico. La API sirve la versión DeepSeek-V4-Pro-0813 (GA del 2026-08-13)."
     },
     {
@@ -1893,7 +1893,7 @@
       "dato": "Qwen3.8 2.4T-A95B: licencia",
       "valor": "Qwen3.8-Max License",
       "fuente": "https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/blob/main/LICENSE",
-      "nota": "Sí, con dos condiciones: si un producto comercial supera 100 millones de usuarios activos al mes o US$20 millones de ingresos mensuales debe mostrar el nombre del modelo, y si la empresa (con filiales) tiene un negocio de modelo como servicio o de «AI Work Assistant» y sus ingresos totales superan US$50 millones en 12 meses consecutivos, necesita una licencia aparte de Qwen. El uso interno queda exento si no expone el modelo, sus salidas ni sus capacidades a terceros; «AI Work Assistant» = producto independiente de programación u ofimática asistida por IA (p. ej. Qoder, QwenWork)."
+      "nota": "Sí, con dos condiciones: si un producto comercial supera 100 millones de usuarios activos al mes o US$20 millones de ingresos mensuales debe mostrar el nombre del modelo, y si la empresa (con filiales) tiene un negocio de modelo como servicio o de «AI Work Assistant» y sus ingresos totales superan US$50 millones en 12 meses consecutivos, necesita una licencia aparte de Qwen. De esta segunda condición queda exento el uso interno que no exponga el modelo, sus salidas ni sus capacidades a terceros; «AI Work Assistant» = producto independiente de programación u ofimática asistida por IA (p. ej. Qoder, QwenWork). Revisión final (2026-12-09): la licencia exime el uso interno solo de la segunda condición (la de US$50 millones), no de la de mostrar el nombre."
     },
     {
       "consultado": "2026-12-09",

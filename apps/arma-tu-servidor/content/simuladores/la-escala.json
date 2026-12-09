@@ -165,7 +165,8 @@
       },
       {
         "id": "gb300",
-        "kw": "gb300_kw"
+        "kw": "gb300_kw",
+        "oficial": true
       },
       {
         "id": "rubin",
@@ -282,18 +283,17 @@
     {
       "id": "gb300_kw",
       "dato": "GB300 NVL72 (Blackwell Ultra, 2025): potencia del rack",
-      "valor": "135",
+      "valor": "142",
       "unidad": "kW",
-      "fuente": "https://lenovopress.lenovo.com/lp2357",
-      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2357, actualizada el 2026-08-30): «Each rack consumes 135 kW TDP; up to 155 kW peak», ≈ 90 % al líquido y 10 % al aire. Gigabyte dice hasta 140 kW. Revisado el 2026-12-03."
+      "fuente": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html",
+      "nota": "Arquitectura de referencia de NVIDIA para el GB300 NVL72: «Full rack requiring up to 142 kW»; 8 power shelves de 33 kW con seis fuentes de 5.5 kW cada una. Es la cifra de NVIDIA, un «hasta». Lenovo (https://lenovopress.lenovo.com/lp2357-lenovo-nvidia-gb300-nvl72-rack-scale-ai, actualizada el 2026-08-30): «Each rack consumes 135 kW TDP; up to 155 kW peak», ≈ 90 % al líquido y 10 % al aire. Revisado el 2026-12-03. Revisión final (2026-12-09): pasa de los 135 kW de Lenovo a los 142 kW de NVIDIA, la misma cifra que usa «Corre tu modelo» (gb300_nvl72_kw); NVIDIA sí la publica en su arquitectura de referencia."
     },
     {
       "id": "rubin_kw",
       "dato": "Vera Rubin NVL72 (2026): potencia del rack",
       "valor": "hasta 227 kW (MaxP) y 187 kW (MaxQ)",
       "fuente": "https://lenovopress.lenovo.com/lp2527.pdf",
-      "nota": "NVIDIA no publica la potencia del rack. Lenovo (LP2527, PDF del 2026-12-02): «Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ», ≈ 96 % al líquido y 4 % al aire. Se llamaba NVL144 cuando contaba los dos chips de cada GPU; desde enero de 2026 se cuenta por paquete: 72 GPUs Rubin y 36 CPUs Vera. Revisado el 2026-12-03.",
-      "sin_revisar": "Revisión final (2026-12-03): sin revisar, la fuente no se pudo abrir (solo se buscó en la web); la revisó la fase que lo agregó."
+      "nota": "Lenovo (LP2527, PDF del 2026-12-02; la página https://lenovopress.lenovo.com/lp2527-lenovo-nvidia-vera-rubin-nvl72 dice lo mismo): «Rack TDP is up to 227 kW at MaxP and 187 kW at MaxQ», ≈ 96 % al líquido y 4 % al aire. NVIDIA usa los mismos 227 kW en su documentación de DSX MaxLPS («an approved Vera Rubin 227 kW MaxP Thermal Design Power», https://docs.nvidia.com/dsx/maxlps/overview), pero no en la página del producto. Se llamaba NVL144 cuando contaba los dos chips de cada GPU; desde enero de 2026 se cuenta por paquete: 72 GPUs Rubin y 36 CPUs Vera. Revisado el 2026-12-03. Revisión final (2026-12-09): se abrió la página de Lenovo (el PDF no deja extraer texto) y se encontró la cifra de NVIDIA."
     },
     {
       "id": "aire_kw",

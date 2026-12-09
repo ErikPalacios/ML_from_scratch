@@ -5736,7 +5736,7 @@
           "**Los dos circuitos** se cuentan con el servidor repartido parejo entre los dos, con el factor de potencia de {fp_v} de la lección y la curva del breaker de dos polos (el que corta a la vez las dos fases de un circuito de {volt_fases}) de «Enchúfalo». El calor es la banda de «El cuarto», sin contar el servidor que ya estaba.",
           "**El radio de la falla** usa las calculadoras de la lección «Varias GPUs» con los números de la B200 de gpus.json. El 405B no está en esas calculadoras: sus medidas salen de su config.json, y el KV por conversación se escala desde el 70B con la misma cuenta. La B200 lleva {b200_vram}; NVIDIA no publica su [[tdp|TDP]] en la página del HGX (el {b200_w} de gpus.json es de Lenovo).",
           "**Que una GPU tumbe a su copia** es lo que dicen NCCL y una bitácora real de vLLM; la documentación de vLLM no lo dice con esas palabras.",
-          "**La potencia de cada NVL72**: solo la del GB200 es de NVIDIA. La del GB300 es de Lenovo (con un pico mayor) y la de Vera Rubin, la que da Lenovo en MaxP; NVIDIA no la publica.",
+          "**La potencia de cada NVL72**: la del GB200 y la del GB300 son de NVIDIA (la del GB300 es un «hasta»; Lenovo da un poco menos y un pico mayor). La de Vera Rubin es la que da Lenovo en MaxP; NVIDIA usa la misma en sus documentos de planeación, pero no la pone en la página del producto.",
           "**El aire** es lo que NVIDIA pide por kW para sus servidores con aire: {aire_kw}. Estos racks van con líquido: la cuenta dice cuánto aire haría falta si no.",
           "**Dónde quedan** el HGX y el rack en el cuarto, y el orden de las bandejas del NVL72, son aproximados."
         ]
@@ -5965,7 +5965,7 @@
             {
               "titulo": "Tres generaciones con el mismo nombre",
               "parrafos": [
-                "«NVL72» no dice cuál. **GB200 NVL72** (Blackwell): {gb200_kw}, cifra de NVIDIA. **GB300 NVL72** (Blackwell Ultra): NVIDIA no publica la potencia; Lenovo dice {gb300_kw}. **Vera Rubin NVL72**: se llamaba NVL144 cuando contaba los dos chips de cada GPU; Lenovo da {rubin_kw}. MaxP es el modo de máximo rendimiento y MaxQ el de máxima eficiencia (nada que ver con la tarjeta Max-Q de la torre).",
+                "«NVL72» no dice cuál. **GB200 NVL72** (Blackwell): {gb200_kw}, cifra de NVIDIA. **GB300 NVL72** (Blackwell Ultra): hasta {gb300_kw}, también de NVIDIA (Lenovo, con su propio armado, da un poco menos y un pico mayor). **Vera Rubin NVL72**: se llamaba NVL144 cuando contaba los dos chips de cada GPU; Lenovo da {rubin_kw}, y NVIDIA usa la misma cifra de MaxP en sus documentos. MaxP es el modo de máximo rendimiento y MaxQ el de máxima eficiencia (nada que ver con la tarjeta Max-Q de la torre).",
                 "Cuando leas «un NVL72» en una noticia, pregunta de qué generación: entre la primera y la última, la potencia casi se duplica."
               ]
             }
@@ -7194,7 +7194,7 @@
         "nota_fuentes": "Dos cuentas: en el B200, la velocidad de memoria por GPU es el total del servidor repartido entre sus GPUs, y el NVLink viene en TB/s y aquí va en GB/s. La memoria del B300 es la de su guía de usuario; la página de producto da un total un poco menor y NVIDIA no explica por qué. La calculadora no le pone precio al B300: el único que encontramos es de una tienda del Reino Unido, en libras, y no lo usamos.",
         "cambia": [
           "**Cabe más modelo en un servidor.** Cada GPU del B300 trae bastante más memoria. Un modelo que en B200 necesita dos servidores, con la red entre ellos, a veces cabe en un solo B300: sin cables entre servidores y sin esperar a la red.",
-          "**Escribe casi igual de rápido.** Para escribir cada token, la GPU lee los pesos desde su memoria, y las dos GPUs leen su memoria a la misma velocidad. Con el mismo modelo repartido igual, los tokens por segundo salen casi iguales: lo que gana el B300 es espacio, no velocidad de lectura.",
+          "**Escribe casi igual de rápido.** Para escribir cada token, la GPU lee los pesos desde su memoria, y la GPU del B200 y la del B300 leen su memoria a la misma velocidad. Con el mismo modelo repartido igual, los tokens por segundo salen casi iguales: lo que gana el B300 es espacio, no velocidad de lectura.",
           "**Su red es más ancha.** Cuando un modelo sí necesita varios servidores, cada tarjeta ConnectX-8 del B300 mueve el doble que una ConnectX-7 del B200.",
           "**Pide un poco más de luz y más fuentes.** Su potencia máxima sube poco, pero trae el doble de fuentes, repartidas para que pueda fallar la mitad (N+N), o una versión que toma corriente directa de una barra del rack (*busbar*). Antes de comprar uno, revisa los circuitos como en [“El cuarto”](/simuladores/el-cuarto/).",
           "**Se arma parecido, pero no igual.** Este simulador sigue el manual del B200. El B300 cambia las tarjetas de red, las fuentes y los procesadores, y aquí no lo armamos pieza por pieza. Para el tiempo de carga de los pesos, la calculadora usa los caminos del B200 (los discos del servidor o el almacenamiento en red) y lo avisa."
@@ -8862,7 +8862,7 @@
       "titulo": "El modelo gigante",
       "eyebrow": "Simulador 16 · Un modelo de los grandes en una caja de ocho GPUs",
       "linea": "Mete Ergo, Kimi K3 o DeepSeek en un DGX B200 o B300 y mira cómo se llena la memoria de cada GPU, cuántas conversaciones caben y qué parte de los expertos despierta cada paso.",
-      "resumen": "Un simulador para correr uno de los modelos más grandes que se publican en una caja de ocho GPUs, el DGX B200 o el DGX B300. Parte A: «Una caja» (los pesos repartidos en las ocho GPUs, el KV de cada conversación y las que esperan su turno) y «Los expertos» (qué parte despiertan las conversaciones del mismo paso y cuánto se lee por token). Los números son los de la calculadora «Corre tu modelo»; llegas con tu modelo desde ella.",
+      "resumen": "Un simulador para correr uno de los modelos más grandes que se publican en una caja de ocho GPUs, el DGX B200 o el DGX B300. Dos paradas: «Una caja» (los pesos repartidos en las ocho GPUs, el KV de cada conversación y las que esperan su turno) y «Los expertos» (qué parte despiertan las conversaciones del mismo paso y cuánto se lee por token). Los números son los de la calculadora «Corre tu modelo»; llegas con tu modelo desde ella.",
       "aria": "Un DGX B200 abierto con sus ocho GPUs; sobre cada GPU, una columna de su memoria: abajo los pesos en morado, encima las conversaciones en verde y, arriba de la línea de lo usable, en rojo, lo que ya no cabe.",
       "cargando": "Abriendo la caja…",
       "hud": {
@@ -8874,17 +8874,17 @@
         "titulo": "Lo que es aproximado",
         "intro": "Cada número sale de la calculadora «Corre tu modelo», con su fuente. Lo que no es una medición se dice aquí.",
         "lista": [
-          "**La velocidad es simulación.** Sale de cuánto se lee de la memoria de la GPU por cada token, con la cuenta de la calculadora: un piso, un techo y el valor esperado. Solo donde hay una medición pública se pone al lado.",
+          "**La velocidad es simulación.** Sale de cuánto se lee de la memoria de la GPU por cada token, más un tiempo fijo por capa de expertos que se ajustó a una sola medición pública (Kimi K3 en un DGX B300) y se usa para todos los modelos. Da un piso, un techo y el valor esperado. Solo donde hay una medición pública se pone al lado.",
           "**La rejilla de expertos es un sorteo.** El dibujo prende expertos al azar, con una semilla fija para que no brinque; la cuenta usa el valor esperado. Un modelo real no elige sus expertos parejo: unos se usan más que otros.",
           "**El KV de algunos modelos es un piso.** Cuando su autor no publica cómo guarda la atención de alguna capa, se cuenta lo mínimo y la tabla dice «piso».",
           "**Un formato que nadie publicó es un estimado.** Si los pesos no existen en ese formato, su tamaño se estima de los parámetros y se avisa.",
           "**La receta manda.** Cuando vLLM o SGLang publican un mínimo de GPUs para un modelo, ese mínimo se respeta aunque los pesos quepan en menos.",
-          "**Una caja, no más.** Lo que pide dos DGX o un rack NVL72 es la parte B de este simulador."
+          "**Una caja, no más.** Este simulador no reparte un modelo entre dos DGX ni en un rack NVL72; esa cuenta la hace «Corre tu modelo»."
         ]
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Esta es la parte A: una caja. La parte B junta **dos cajas**, deja **caer una** y llena **el rack**. Mientras, [«La escala»](/simuladores/la-escala/) enseña la luz, el aire y lo que pasa cuando falla una GPU de esta caja, y [«La fila de racks»](/simuladores/fila-de-racks/) cómo se conectan muchas. Para la memoria de cálculo con tu modelo, regresa a [«Corre tu modelo»](/calculadora/tu-modelo/)."
+        "texto": "Este simulador llega hasta una caja. [«La escala»](/simuladores/la-escala/) enseña la luz, el aire y lo que pasa cuando falla una GPU de esta caja, y [«La fila de racks»](/simuladores/fila-de-racks/) cómo se conectan muchas. Para la memoria de cálculo con tu modelo, también con varias cajas o un rack, regresa a [«Corre tu modelo»](/calculadora/tu-modelo/)."
       },
       "correr": {
         "modo": {
@@ -8894,7 +8894,7 @@
         },
         "titulo": "Córrele el modelo",
         "l_parada": "La parada",
-        "ayuda_parada": "Las dos paradas de esta parte. La parte B suma dos cajas, una que se cae y el rack.",
+        "ayuda_parada": "Elige qué mirar: la memoria de cada GPU o los expertos.",
         "paradas": {
           "caja": {
             "corto": "1 · Una caja",
@@ -8970,7 +8970,7 @@
         "mas": "Más conversaciones",
         "mas_opciones": "Más opciones",
         "l_kv": "El KV, en bits",
-        "ayuda_kv": "Guardar el KV en 8 bits lo deja a la mitad. El motor tiene que soportarlo.",
+        "ayuda_kv": "Guardar el KV en 8 bits ([[cuantizar-kv-cache|cuantizar el KV cache]]) lo deja a la mitad. El [[motor-de-inferencia|motor]] tiene que soportarlo.",
         "kvs": {
           "8": "8 bits",
           "16": "16 bits"
@@ -9033,8 +9033,8 @@
             {
               "titulo": "Los pesos: el modelo en la memoria",
               "parrafos": [
-                "Un modelo de lenguaje son sus [[pesos]]: muchísimos números que se aprendieron al entrenarlo. Para escribir, la GPU los tiene que tener en su memoria. Ergo tiene {gg_ergo_p} billones de parámetros; como lo publicó Amazon pesa {gg_inicial_pesos}, y una GPU sola no tiene tanta memoria ({gg_b200_mem} en una B200).",
-                "Por eso se reparte. El DGX trae ocho GPUs unidas por [[nvlink|NVLink]], y el modelo se parte entre ellas ([[tensor-parallel|tensor parallel]]): cada una guarda un pedazo de cada capa ({gg_inicial_gpu} en el inicial, contando el programa) y en cada paso se pasan sus resultados."
+                "Un modelo de lenguaje son sus [[pesos|pesos]]: muchísimos números que se aprendieron al entrenarlo. Para escribir, la GPU los tiene que tener en su memoria. Ergo tiene {gg_ergo_p} billones de parámetros; como lo publicó Amazon pesa {gg_inicial_pesos}, y una GPU sola no tiene tanta memoria ({gg_b200_mem} en una B200).",
+                "Por eso se reparte. El DGX trae ocho GPUs unidas por [[nvlink|NVLink]], y el modelo se parte entre ellas ([[tensor-parallel|tensor parallel]]): cada una guarda un pedazo de cada capa ({gg_inicial_gpu} en el escenario «Ergo en el B200», contando el programa) y en cada paso se pasan sus resultados."
               ]
             },
             {
@@ -9047,7 +9047,7 @@
             {
               "titulo": "El KV: la memoria de cada conversación",
               "parrafos": [
-                "Mientras escribe, el modelo guarda lo que ya leyó de la conversación para no volver a calcularlo: es el [[kv-cache|KV cache]]. Crece con cada [[token]]: una conversación de {gg_inicial_contexto} pide {gg_inicial_kv}; una de {gg_millon_contexto}, {gg_millon_kv}.",
+                "Mientras escribe, el modelo guarda lo que ya leyó de la conversación para no volver a calcularlo: es el [[kv-cache|KV cache]]. Crece con cada [[token|token]]: una conversación de {gg_inicial_contexto} pide {gg_inicial_kv}; una de {gg_millon_contexto}, {gg_millon_kv}.",
                 "Lo que sobra después de los pesos se llena de KV. Por eso caben tantas conversaciones cortas ({gg_inicial_caben}) y tan pocas largas ({gg_millon_caben}). Las que no caben no fallan: esperan su turno."
               ]
             },
@@ -9061,8 +9061,8 @@
             {
               "titulo": "La velocidad, en una banda",
               "parrafos": [
-                "Cada token pide leer de la memoria de la GPU los pesos que le tocan; cuánto tarda depende del [[ancho-de-banda|ancho de banda]] de esa memoria. La cuenta da un piso, un techo y un valor esperado: es simulación.",
-                "Cuando hay una medición pública, se pone al lado. Kimi K3 en el DGX B300, con una conversación: la simulación da {gg_kimi_b1_vel} y la medición, {gg_kimi_med}."
+                "Cada token pide leer de la memoria de la GPU los pesos que le tocan; cuánto tarda depende del [[ancho-de-banda|ancho de banda]] de esa memoria. En un modelo de expertos, además, cada capa de expertos paga un tiempo fijo (elegir los expertos y mover los tokens entre GPUs) que no depende de cuánto se lee. La cuenta da un piso, un techo y un valor esperado: es simulación.",
+                "Cuando hay una medición pública, se pone al lado. Kimi K3 en el DGX B300, con una conversación de {gg_kimi_med_isl} tokens de entrada y {gg_kimi_med_osl} de salida, como en la medición: la simulación da {gg_kimi_b1_vel} y la medición, {gg_kimi_med}. Que se parezcan no prueba la cuenta: ese tiempo fijo se ajustó justo con esta medición, y a los demás modelos se les pone el mismo. Por eso su velocidad sale como banda."
               ]
             }
           ]
@@ -9116,7 +9116,7 @@
             "ver": "Ver una respuesta",
             "respuesta": [
               "Primero, dentro de la caja: con un millón de tokens, lo que llena la memoria ya no son los pesos, es el KV. En el DGX B200 caben {gg_millon_caben} conversaciones así; guardar el KV en 8 bits sube eso a {gg_kv8_caben}.",
-              "Para cien a la vez no alcanza una caja: hacen falta varias copias del modelo, en más cajas. Eso es la parte B de este simulador: dos cajas, lo que pasa si se cae una y el rack."
+              "Para cien a la vez no alcanza una caja: hacen falta varias copias del modelo, en más cajas. Cuántas, y con qué red entre ellas, lo calcula «Corre tu modelo»."
             ]
           }
         },
@@ -9169,7 +9169,7 @@
             "contexto": "un contexto de {n} tokens",
             "equipo": "la caja de tu resultado ({e})",
             "equipo_r": "la caja de ocho GPUs más parecida a tu resultado ({e})",
-            "parte_b": "tu resultado pedía más de una caja: eso llega en la parte B",
+            "parte_b": "tu resultado pedía más de una caja; aquí se ve solo una",
             "b": "{n} conversaciones a la vez"
           },
           "sin_tablas": "**Sin las tablas de la calculadora** no se puede correr el modelo: recarga la página.",
@@ -10090,7 +10090,7 @@
       },
       "escala": {
         "t": "Un servidor de ocho GPUs (HGX / DGX)",
-        "d": "Ocho GPUs de centro de datos unidas por NVLink, en un cuarto o un centro de datos."
+        "d": "Ocho GPUs de centro de datos unidas por NVLink; por su luz y su calor pide un centro de datos (o colocation)."
       },
       "racks": {
         "t": "Varios racks",
@@ -10195,15 +10195,17 @@
       "formato_no_publicado": "**Ese formato no está publicado para este modelo:** tendrías que cuantizarlo tú. Lo que pesa es una cuenta, y la calidad queda sin medición.",
       "licencia_condiciones": "**La licencia trae condiciones** (de uso, de nombre o según el tamaño de tu empresa): léela antes de usarlo en una empresa. El enlace está en «La ficha del modelo».",
       "motor_lo_soporta": "**Es tu modelo:** tu motor de inferencia (vLLM, SGLang) tiene que soportar su familia. Revísalo antes de comprar nada.",
-      "kv_piso": "**Es un piso:** hay capas cuyo estado no tiene un tamaño publicado y quedan fuera de la suma del KV cache. De verdad pide algo más de memoria.",
+      "kv_piso": "**Es un piso:** hay capas cuyo estado no tiene un tamaño publicado y quedan fuera de la suma del KV cache. En realidad pide algo más de memoria.",
       "receta_sube": "**La receta publicada pide más GPUs que la memoria:** se toma la receta, porque es la que alguien ya probó con su motor.",
       "sin_medicion_tu_modelo": "**Tu modelo no tiene medición en este equipo:** la velocidad sale de la cuenta. Mídela en el piloto.",
+      "formato_del_escalon": "**En este equipo la cuenta corre el formato de {usado}, no el tuyo de {tuyo}:** es el formato con el que este modelo está medido aquí. Con el tuyo pesaría y correría distinto; si lo quieres así, mídelo en el piloto.",
+      "contexto_pasa_maximo": "**Tu contexto pasa el máximo de este modelo:** pediste {ctx} y el modelo acepta hasta {ctx_max}. Ningún equipo lo arregla: baja el contexto o elige un modelo que acepte más.",
       "sin_precio_publico": "**Este equipo no tiene precio público con fuente:** la compra queda sin dato y se cotiza; la comparación es contra la renta y la API.",
       "solo_renta": "**Este modelo no tiene API con precio público:** si tus datos pueden salir, lo que queda es rentar GPUs.",
       "nada_pasa": "**Ningún equipo cumple todas tus metas.** Abajo dice qué falla en cada escalón.",
       "sin_dato": "**Sin dato:** el tamaño de este estado no está publicado; queda fuera de la suma.",
       "alfa_red_supuesto": "**Supuesto:** la latencia del cable entre servidores no está medida aquí; mídela en el piloto.",
-      "ajustado_no_medido": "**Ajustado, no medido:** este tiempo se despeja de una medición pública de otro modelo. Es un orden de magnitud, no una medición tuya.",
+      "ajustado_no_medido": "**Ajustado, no medido:** este tiempo se despeja de una sola medición pública (Kimi K3 en un DGX B300, con una conversación) y se usa para todos los modelos. Es un orden de magnitud, no una medición tuya.",
       "reparto_parejo": "**Supone que los expertos se reparten parejo** entre los tokens: si tu tráfico prende siempre los mismos, se lee menos y va más rápido."
     },
     "medir": {
@@ -10232,7 +10234,7 @@
       "tok_s_banda": "Los tokens por segundo de cada conversación con {c} a la vez: ¿caen dentro de la banda (techo, esperado, piso)?",
       "ttft_primera": "La primera lectura de tu contexto largo y las siguientes (con prefix caching), contra tu meta de {ttft}.",
       "examen_formato": "La calidad en el formato elegido, con tu propio examen: bajar de bits cambia las respuestas, y eso no tiene fórmula.",
-      "alfa_red": "La latencia y el ancho de banda del cable entre servidores, medidos con las pruebas de NCCL, contra los supuestos de la cuenta."
+      "alfa_red": "La latencia y el ancho de banda del cable entre servidores, medidos con nccl-tests (las pruebas de NCCL, la biblioteca de NVIDIA que comunica las GPUs), contra los supuestos de la cuenta."
     },
     "casos": {
       "despacho": "el despacho",
@@ -10257,7 +10259,13 @@
       "rag-privado-indice": "El índice de un RAG",
       "rag-privado-ingesta": "La ingesta de un RAG",
       "elegir-modelo-razonamiento": "Elegir un modelo que razona",
-      "varias-gpus-comunicacion": "Lo que se pasan las GPUs en tensor parallel"
+      "varias-gpus-comunicacion": "Lo que se pasan las GPUs en tensor parallel",
+      "kv-capas": "El KV cache por grupo de capas",
+      "sizing-modelo": "La herramienta de sizing, extendida para los gigantes",
+      "moe-leido": "Lo que lee un MoE en cada paso",
+      "tiempo-fijo": "El costo fijo de cada capa MoE",
+      "pp": "Pipeline parallel entre servidores",
+      "ep": "Expert parallel entre servidores"
     },
     "hechos": {
       "margen_minimo": "el margen mínimo (un supuesto de la calculadora)",
@@ -10355,6 +10363,7 @@
       "ficha": "ficha de {caso}",
       "calc_chip": "herramienta",
       "calc": "calculadora «{calc}» de IA Privada",
+      "calc_arma": "cuenta «{calc}» de esta app (en el formato de las calculadoras de IA Privada)",
       "sizing": "herramienta de sizing de {caso}, opción {op}",
       "hecho_chip": "dato",
       "sim_chip": "simulación",
@@ -11018,7 +11027,7 @@
         "disco": "de la cuenta de la grabación; la app no tiene su precio",
         "servidor": "el servidor completo de 8 GPUs; NVIDIA no publica su precio de lista",
         "rack": "el rack completo, con su enfriamiento líquido; NVIDIA no publica su precio",
-        "red_ib": "una tarjeta de red por GPU hacia los switches; la app no tiene su precio"
+        "red_ib": "las tarjetas de red ya vienen en cada servidor (una por GPU); faltan los switches y los cables que las unen, y la app no tiene su precio"
       },
       "p_supuesto": "(el precio es el de la versión de mayor potencia de la misma tarjeta: un supuesto)",
       "sin_precio": "sin precio en la app",
@@ -11334,13 +11343,13 @@
         },
         "m_arranque": {
           "t": "Arranca y carga el modelo",
-          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: es lo que tardará cada arranque y cada vez que se caiga.",
+          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: lo que midas es lo que tardará cada arranque y cada vez que se caiga.",
           "c": "Cronometra desde que lanzas el motor hasta la primera respuesta, con los pesos en los discos de cada servidor ({parte} GB por servidor). Repite después de reiniciar (con los discos «en frío») y, si lo tienes, desde el almacenamiento de red.",
           "e": "≈ {v} s solo de mover los pesos desde los 8 discos U.2 (a {u2} GB/s, el tramo más angosto); desde el almacenamiento de red, ≈ {t_red} s (a {red} GB/s). Es el mejor caso: no cuenta compilar ni calentar el motor, que en un modelo gigante puede tardar más que eso."
         },
         "m_arranque_b300": {
           "t": "Arranca y carga el modelo",
-          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: es lo que tardará cada arranque y cada vez que se caiga.",
+          "u": "el motor (vLLM o SGLang) arranca con tu modelo y contesta la primera pregunta en el tiempo que tú toleres. Anota tu tope antes de medir: lo que midas es lo que tardará cada arranque y cada vez que se caiga.",
           "c": "Cronometra desde que lanzas el motor hasta la primera respuesta, con los pesos en los discos de cada servidor ({parte} GB por servidor). Repite después de reiniciar (con los discos «en frío») y, si lo tienes, desde el almacenamiento de red.",
           "e": "≈ {v} s con los caminos del DGX B200 ({u2} GB/s desde sus discos; ≈ {t_red} s desde la red, a {red} GB/s). La app no tiene los del DGX B300: es una referencia, no su cuenta. Tampoco cuenta compilar ni calentar el motor."
         },
@@ -11357,7 +11366,7 @@
         "m_caben": {
           "t": "Caben tus conversaciones con tu contexto",
           "u": "**{b}** conversaciones a la vez en cada copia, cada una de {n} tokens (≈ {kv} GB de KV cache cada una), sin errores de memoria ni conversaciones expulsadas.",
-          "c": "Lanza {b} conversaciones largas a la vez, con prompts que llenen tus {n} tokens. En las métricas del motor (`/metrics`) mira cuánto se usa del KV cache (la memoria donde el modelo guarda lo que ya leyó de cada conversación) y si hubo expulsiones (preemption: el motor saca una conversación para que quepan las demás y la vuelve a leer después).",
+          "c": "Lanza {b} conversaciones largas a la vez, con prompts que llenen tus {n} tokens. En las métricas del motor (`/metrics`; en SGLang hay que arrancarlo con `--enable-metrics`) mira cuánto se usa del KV cache (la memoria donde el modelo guarda lo que ya leyó de cada conversación; en vLLM, `vllm:kv_cache_usage_perc`) y si hubo expulsiones (preemption: el motor saca una conversación para que quepan las demás y la vuelve a leer después; en vLLM, `vllm:num_preemptions`).",
           "e": "caben ≈ {v} conversaciones de {n} tokens en cada copia",
           "no": "No caben: baja el contexto o las conversaciones a la vez, guarda el KV en 8 bits o súbete al escalón que sigue."
         },
@@ -11393,7 +11402,7 @@
         "m_cable": {
           "t": "El cable entre los {s} servidores",
           "u": "lo que tarda cada intercambio entre servidores (α, la latencia fija) y lo que pasa por segundo (el ancho de banda) se parecen a lo que supuso la cuenta: α = {a} µs y {g} GB/s por GPU.",
-          "c": "Con `nccl-tests` (`all_reduce_perf`) entre los servidores: con mensajes chicos sale α; con mensajes grandes, el ancho de banda. Si α sale mucho mayor, la velocidad con una conversación baja: vuelve a correr la prueba de los tokens por segundo.",
+          "c": "Con `nccl-tests` (`all_reduce_perf`, compilado con `MPI=1` para correr en varios servidores) entre los servidores: con mensajes chicos, el tiempo da α; con mensajes grandes, la columna `busbw` da el ancho de banda. Si α sale mucho mayor, la velocidad con una conversación baja: vuelve a correr la prueba de los tokens por segundo.",
           "e": "{v} ms por token en el cable, con esos supuestos"
         },
         "m_tumbar": {
@@ -11448,11 +11457,11 @@
       "no_es": "No mide la calidad del modelo (eso lo dice tu examen, en el piloto), no es una cotización (los precios son de lista, con su fecha) y no sustituye una prueba con tu tráfico. Es una cuenta con fuentes para llegar a esa prueba sabiendo qué rentar.",
       "palabras_t": "Cinco ideas antes de empezar",
       "palabras": [
-        "**Parámetros.** Los números que guarda el modelo. Las model cards los escriben en B (miles de millones) o en T (billones: un millón de millones). Mandan la memoria.",
+        "**Parámetros.** Los números que guarda el modelo. Las model cards (la página donde el autor describe su modelo) los escriben en B (miles de millones) o en T (billones: un millón de millones). Mandan la memoria.",
         "**[[moe|MoE]] (mezcla de expertos).** Un modelo con muchos «expertos», de los que cada token usa unos pocos. Tiene dos números: los **totales**, que mandan la memoria, y los **[[parametros-activos|activos]]**, que mandan la velocidad. Esta página pone siempre los dos.",
-        "**[[kv-cache|KV cache]].** La memoria donde el modelo guarda lo que ya leyó de cada conversación, para no releerlo en cada token. Crece con el contexto: con contextos largos pesa más que el modelo.",
+        "**[[kv-cache|KV cache]].** La memoria donde el modelo guarda lo que ya leyó de cada conversación, para no releerlo en cada token. Crece con el contexto: con varias conversaciones largas a la vez, puede pesar más que el modelo.",
         "**[[prefill|Prefill]] y [[decode|decode]].** Leer el prompt completo antes de escribir (prefill) y escribir la respuesta, un token a la vez (decode). Del prefill sale el [[ttft|TTFT]], el tiempo hasta la primera palabra.",
-        "**Repartir.** Un modelo que no cabe en una GPU se parte entre varias: cada capa en pedazos ([[tensor-parallel|tensor parallel]]), las capas en tramos ([[pipeline-parallel|pipeline parallel]]) o los expertos entre GPUs ([[expert-parallel|expert parallel]]). Dentro de un servidor hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento por cada token."
+        "**Repartir.** Un modelo que no cabe en una GPU se parte entre varias: cada capa en pedazos ([[tensor-parallel|tensor parallel]]), las capas en tramos ([[pipeline-parallel|pipeline parallel]]) o los expertos entre GPUs ([[expert-parallel|expert parallel]]). Dentro de un servidor hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento que NVLink: lo que cruza de un servidor a otro en cada token cuesta tiempo."
       ],
       "paso2_t": "¿Qué modelo?",
       "paso2_d": "Tres caminos, y los tres terminan en lo mismo: la ficha del modelo, una lista corta de números de la que salen todas las cuentas.",
@@ -11663,12 +11672,12 @@
         },
         "formato": {
           "l": "El formato de los pesos",
-          "a": "Lo que más mueve la memoria. Los formatos **publicados** traen su enlace; los demás dicen «tendrías que cuantizarlo tú»: la calidad queda sin medición.",
+          "a": "Lo que más mueve la memoria. Los formatos **publicados** traen su enlace; los demás dicen «tendrías que [[cuantizacion|cuantizarlo]] tú» (bajarle los bits tú mismo): la calidad queda sin medición.",
           "s": "El nativo: como lo publicó su autor."
         },
         "contexto": {
           "l": "El contexto que usas",
-          "a": "No es el máximo del modelo: es lo que mide **una conversación tuya**, el prompt más la respuesta. Con contextos largos, el [[kv-cache|KV cache]] pesa más que el modelo.",
+          "a": "No es el máximo del modelo: es lo que mide **una conversación tuya**, el prompt más la respuesta. Con contextos largos y varias conversaciones a la vez, el [[kv-cache|KV cache]] puede pesar más que el modelo.",
           "u": "tokens",
           "s": "Una conversación de trabajo mediana."
         },
@@ -11690,12 +11699,12 @@
         },
         "motor": {
           "l": "El motor de inferencia",
-          "a": "El [[motor-de-inferencia|programa]] que sirve el modelo. Con MLA, lo que se guarda por token depende del motor; y no todos reparten igual entre servidores.",
+          "a": "El [[motor-de-inferencia|programa]] que sirve el modelo. Con MLA (la atención comprimida de DeepSeek y Kimi), lo que se guarda por token depende del motor; y no todos reparten igual entre servidores.",
           "s": "El más común."
         },
         "lugar": {
           "l": "¿Dónde va?",
-          "a": "Un servidor de ocho GPUs pide un cuarto con aire y su propia instalación; un rack con líquido, un centro de datos. En un [[colocation|colocation]] rentas el espacio, la luz y el aire.",
+          "a": "Un servidor de ocho GPUs pide un centro de datos: sus kilowatts y su calor no caben en un cuarto de oficina. Un rack con líquido, un centro de datos con líquido. En un [[colocation|colocation]] rentas el espacio, la luz y el aire.",
           "s": "Lo más común: una oficina."
         }
       },
@@ -11733,7 +11742,7 @@
         "**El KV cache de una conversación** crece con el contexto, pero no en todas las capas: las de ventana guardan a lo más su ventana, las lineales un estado fijo y las de MLA un vector comprimido. Solo las completas crecen con todo el contexto.",
         "**La velocidad al escribir** la manda leer la memoria: cada token lee los parámetros activos y el KV cache. En un MoE con varias conversaciones, cada una prende expertos distintos y se lee más; por eso la velocidad sale como banda (techo, esperado, piso) y no como un número.",
         "**Dos servidores dan memoria, no velocidad.** Lo que cruza el cable entre servidores en cada token cuesta tiempo; dentro de un servidor, NVLink es mucho más rápido.",
-        "**N+1 con un gigante es otro servidor entero:** si se cae una GPU, se cae la copia completa.",
+        "**[[n-mas-1|N+1]] con un gigante es otra copia entera** (uno o varios servidores más): si se cae una GPU, se cae la copia completa.",
         "**Licencia y motor.** Antes de hacer cuentas: que la licencia permita tu uso y que tu motor de inferencia (vLLM, SGLang) sirva esa familia."
       ],
       "fuera": "Quedan fuera a propósito: la **calidad** (no tiene fórmula: se mide con tu examen), **entrenar** un modelo así desde cero (meses de miles de GPUs) y los modelos que no publican sus pesos (solo existen por API). El rack NVL72 entra como resultado, pero su armado pieza por pieza no está en la app.",
@@ -11742,13 +11751,14 @@
       "modelo_chip": "modelo",
       "cab_moe": "[[moe|MoE]]: **{tot}** en total (mandan la memoria) y **{act}** activos por token (mandan la velocidad): cada token usa {k} de {e} expertos.",
       "cab_denso": "[[modelo-denso|Denso]]: **{tot}**; todos trabajan en cada token.",
-      "receta_dos": "**Por memoria cabría en {mem} GPUs, pero la receta publicada lo sirve con {rec} {gpu}** ({motor}). Se toma la receta: es la que alguien ya probó.",
+      "receta_dos": "**Por memoria cabría en {mem} GPUs, pero la receta publicada (las instrucciones de su motor o de su autor para servirlo) lo sirve con {rec} {gpu}** ({motor}). Se toma la receta: es la que alguien ya probó.",
       "amd": "**También cabe en un servidor de {n} {gpu} (AMD)**, con lugar para {c} conversaciones como la tuya. Su velocidad no se calcula aquí: va al piloto.",
       "puerta_tarea": "¿Y con una tarea? Que la calculadora elija el modelo",
       "puerta_tarea_con": "¿Y con tu tarea? Lleva este modelo a la calculadora",
       "motores": {
         "vllm": "vLLM",
-        "sglang": "SGLang"
+        "sglang": "SGLang",
+        "moonshot": "Moonshot AI (su autor)"
       },
       "banda_t": "La velocidad al escribir, como banda",
       "banda_d": "Un MoE no tiene una sola velocidad: depende de cuántos expertos se leen en cada token y de un costo fijo en cada capa de expertos (elegirlos y mover los tokens), que no está medido para este modelo. Por eso son tres cuentas, con tus conversaciones a la vez: {b}.",
@@ -11766,10 +11776,10 @@
       "banda_con_med": "La medición pública es de otras condiciones: sirve para ver si la cuenta va en el orden correcto, no para prometer. La tuya sale del piloto.",
       "banda_sin_med": "No hay una medición pública de este modelo en este equipo: la banda es solo cuenta. Mídela en el piloto.",
       "lectura_t": "Leer un contexto largo (la primera espera)",
-      "lectura_d": "La primera vez que el modelo lee {n} tokens tarda ≈ {s}. De ese cálculo, {a} es la atención: la parte que crece con el cuadrado del contexto.",
-      "lectura_meta": "**Pasa tu meta de TTFT:** {s} contra {m}. Con un contexto así, una meta de pocos segundos no aplica a la primera lectura: súbela para ese caso, o usa prefix caching para que solo la primera pague.",
+      "lectura_d": "La primera vez que el modelo lee {n} tokens tarda ≈ {s}. De ese cálculo, {a} es la atención: la parte que, en las capas de atención completa, crece con el cuadrado del contexto.",
+      "lectura_meta": "**Se pasa de tu meta de TTFT:** {s} contra {m}. Con un contexto así, una meta de pocos segundos no aplica a la primera lectura: súbela para ese caso.",
       "lectura_cache": "Con [[prefix-caching|prefix caching]] (prendido), esa lectura se paga una vez: las preguntas siguientes sobre el mismo contexto solo leen lo nuevo.",
-      "lectura_sin_cache": "Sin prefix caching, **cada** pregunta vuelve a leer el contexto completo: esta espera se repite.",
+      "lectura_sin_cache": "Sin prefix caching, **cada** pregunta vuelve a leer el contexto completo: esta espera se repite. Con [[prefix-caching|prefix caching]] prendido, solo la primera la paga.",
       "ctx_t": "¿Cuánto contexto aguanta?",
       "ctx_d": "Cuántas conversaciones caben a la vez en {eq}, según lo largo de cada una. Que el modelo acepte un contexto no quiere decir que tu servidor lo aguante con varias personas.",
       "eq_uno": "un {eq}",
@@ -11794,13 +11804,13 @@
       "estimado": "estimado: tendrías que cuantizarlo tú",
       "prec_nota": "Bajar de formato cambia la calidad, y eso no se calcula: se mide con tu examen en el piloto. Si lo cuantizas tú, en disco guardas el de partida y el tuyo.",
       "rep_t": "Cómo se reparte",
-      "rep_d": "Un modelo que no cabe en una GPU se parte. Dentro de un servidor, las GPUs hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento en cada token.",
+      "rep_d": "Un modelo que no cabe en una GPU se parte. Dentro de un servidor, las GPUs hablan por [[nvlink|NVLink]]; entre servidores, por [[infiniband|InfiniBand]], que es mucho más lento que NVLink: lo que cruza de un servidor a otro en cada token cuesta tiempo.",
       "rep_uno": "**Una copia en {n} GPUs de un servidor**, partida con [[tensor-parallel|tensor parallel]]: todo cruza por NVLink.",
       "rep_varios": "**Una copia partida en {s} servidores** ({n} GPUs en total), {rep}.",
       "rep_rack": "**Un rack NVL72:** todas sus GPUs unidas por NVLink, como si fueran una sola caja grande. Pide líquido y un centro de datos.",
       "reparto_d": {
         "tp": "con tensor parallel en todas las GPUs (cruza InfiniBand en cada capa)",
-        "tp_pp": "con tensor parallel dentro de cada servidor y [[pipeline-parallel|pipeline parallel]] entre servidores (cada token cruza la fibra una vez por servidor)",
+        "tp_pp": "con tensor parallel dentro de cada servidor y [[pipeline-parallel|pipeline parallel]] entre servidores (cada token cruza el cable una vez en cada paso de un servidor al siguiente)",
         "ep": "con [[expert-parallel|expert parallel]]: los expertos repartidos entre servidores (cada token viaja a sus expertos con un [[all-to-all|all-to-all]])"
       },
       "reparto": {
@@ -11819,12 +11829,12 @@
       "sin_receta_tuyo": "Es tu modelo: no hay receta publicada. Revisa que tu motor soporte su familia antes de comprar.",
       "sims_t": "Para verlo en los simuladores: lo que enseña cada uno y lo que no",
       "sims": {
-        "modelo-gigante": "Tu modelo en una caja de ocho GPUs: la memoria de cada una, las conversaciones que caben y los expertos que despierta cada paso. **No** enseña todavía dos cajas ni el rack (es su parte B).",
+        "modelo-gigante": "Tu modelo en una caja de ocho GPUs: la memoria de cada una, las conversaciones que caben y los expertos que despierta cada paso. **No** enseña dos cajas ni el rack: eso lo cuenta esta página.",
         "dgx-por-dentro": "La caja de ocho GPUs pieza por pieza: qué trae un DGX y cómo se arma. **No** enseña la memoria que se llena con tu modelo.",
         "la-escala": "Un modelo repartido en ocho GPUs: la luz, el aire y lo que se cae cuando falla una. **No** enseña los expertos ni el contexto largo.",
         "fila-de-racks": "Una fila de servidores con su red: la fibra, los switches y el armado. **No** enseña un modelo partido entre dos servidores: ahí cada GPU sirve su propia copia."
       },
-      "sims_honesto": "Ninguno de los tres enseña la memoria que se llena con el contexto ni un modelo repartido entre servidores: eso lo cuentan las secciones de esta página.",
+      "sims_honesto": "Ninguno enseña todavía un modelo repartido entre servidores: eso lo cuentan las secciones de esta página.",
       "millon_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga (la compra repartida en su vida útil, la luz y la operación). Su API cobra {e} por millón de entrada y {s} por millón de salida.",
       "millon_sin_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga. No hay una API con precio público para comparar.",
       "api_precio": "Su API cobra {e} por millón de tokens de entrada y {s} por millón de salida.",
@@ -11860,7 +11870,7 @@
       "o_mano": "lo pusiste tú",
       "o_declarado": "la model card",
       "o_card": "la model card dice {v}",
-      "o_hf": "el checkpoint en Hugging Face",
+      "o_hf": "los pesos publicados en Hugging Face",
       "o_card_ctx": "la model card",
       "o_api": "la página de precios",
       "con_condiciones": "con condiciones: léela",
@@ -11919,12 +11929,12 @@
         "dispersa": {
           "n": "{n} dispersas (vector de {r})",
           "t": "capas dispersas",
-          "d": "Comprimidas como MLA, y además eligen a qué tokens mirar: lo que guardan es como en MLA."
+          "d": "Comprimidas como MLA, y además eligen a qué tokens mirar: guardan el vector de MLA más una llave chica por token para elegir (su índice)."
         },
         "comprimida": {
           "n": "{n} comprimidas (÷{z})",
           "t": "capas comprimidas",
-          "d": "Juntan varios tokens en uno antes de guardarlos: guardan una fracción del contexto."
+          "d": "Juntan varios tokens en uno antes de guardarlos: guardan una fracción del contexto, más una ventana corta con los últimos tokens enteros."
         },
         "gated_deltanet": {
           "n": "{n} lineales (Gated DeltaNet)",
@@ -11932,9 +11942,9 @@
           "d": "Guardan un estado de tamaño fijo, sea cual sea el contexto."
         },
         "kda": {
-          "n": "{n} lineales (KDA, estado sin dato)",
+          "n": "{n} lineales (KDA)",
           "t": "capas KDA",
-          "d": "Lineales: guardan un estado fijo cuyo tamaño no está publicado; quedan fuera de la suma y el resultado es un piso."
+          "d": "Lineales (KDA, la atención lineal de Kimi): guardan un estado de tamaño fijo, sea cual sea el contexto."
         },
         "lineal": {
           "n": "{n} lineales (estado sin dato)",
@@ -11947,7 +11957,7 @@
       "sup_d": "En orden: si uno no se cumple con tu modelo y tu motor, el resultado se mueve. Todos se miden en el piloto.",
       "s_eficiencias": "**Las eficiencias:** la GPU lee su memoria al {em} de su máximo (η_m) y calcula al {ec} del suyo (η_c).",
       "s_parejo": "**Los expertos se reparten parejo** entre los tokens. Si tu tráfico prende siempre los mismos, se lee menos y va más rápido.",
-      "s_tau": "**El tiempo fijo por capa de expertos** (τ = {t} ms) se despeja de una medición pública de otro modelo: es un orden de magnitud.",
+      "s_tau": "**El tiempo fijo por capa de expertos** (τ = {t} ms) se despeja de una sola medición pública (un modelo, un equipo, una conversación): es un orden de magnitud.",
       "s_alfa": "**La latencia del cable entre servidores** (α = {a} µs) es un supuesto: con tu red, mídela.",
       "s_mla": "**Con MLA, lo que se guarda por token depende del motor:** se supone lo que guardan vLLM y SGLang (el vector comprimido). Con otro motor, la cuenta normal, que pide más memoria.",
       "s_lineal": "**Las capas lineales** guardan un estado fijo; si su tamaño no está publicado, queda fuera y el KV cache es un piso.",

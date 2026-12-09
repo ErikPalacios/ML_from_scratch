@@ -150,7 +150,7 @@ ${med ? `<tr><th scope="row">${tm.medido}<small>${llenar(tm.medido_d, { b: B.b }
 
   // ---------------------------------------------------------------- los supuestos que más mueven el resultado
   const ent = (spec, id) => { const e = (TM.calc[spec] || { entradas: [] }).entradas.find((y) => y.id === id); return e ? e.valor : null; };
-  const sup = [llenar(tm.s_eficiencias, { em: num(ent('sizing-modelo', 'em'), 1), ec: num(ent('sizing-modelo', 'ec'), 1) })];
+  const sup = [llenar(tm.s_eficiencias, { em: pct(ent('sizing-modelo', 'em')), ec: pct(ent('sizing-modelo', 'ec')) })];
   if (M.moe) sup.push(tm.s_parejo);
   if (M.moe && M.tau !== null) sup.push(llenar(tm.s_tau, { t: num(M.tau, 3) }));
   if (grande && (m.servidores || 1) > 1) sup.push(llenar(tm.s_alfa, { a: num(m.cable ? m.cable.alfa_us : ent('pp', 'a'), 0) }));

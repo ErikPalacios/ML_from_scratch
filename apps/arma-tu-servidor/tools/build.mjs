@@ -1621,7 +1621,8 @@ function giganteDe(sim, H, V) {
   });
   // lo que se repite en los textos: la memoria de cada GPU, la apuesta (Ergo de 1 a 32 conversaciones) y el KV en 8 bits
   const e1 = R.inicial, e32 = caja({ ...D.inicial, b: 32 }), kv8 = caja({ ...estadoG(D, 'millon'), kv_bits: 8 });
-  const ds1 = caja({ ...estadoG(D, 'expertos'), b: 1 }), kb1 = caja({ ...estadoG(D, 'b300'), b: 1 });
+  const ds1 = caja({ ...estadoG(D, 'expertos'), b: 1 }), kb1c = TM.gigantes.mediciones.find((m) => m.id === TM.gigantes.ajuste.t_fijo.medicion).cruce,
+    kb1 = caja({ ...estadoG(D, 'b300'), contexto: kb1c.isl + kb1c.osl, b: 1 });   // en las condiciones de la medición (revisión final, fase 6)
   Object.assign(V, {
     gg_b200_mem: gbG(TT.tu_modelo.gigantes.equipos.find((e) => e.id === 'dgx_b200').memoria_gpu_gb.valor), gg_b300_mem: gbG(TT.tu_modelo.gigantes.equipos.find((e) => e.id === 'dgx_b300').memoria_gpu_gb.valor),
     gg_b300_util_gpu: gbG(R.b300.util_gpu), gg_margen: pctG(e1.margen), gg_prog: gbG(e1.prog),
@@ -1629,7 +1630,7 @@ function giganteDe(sim, H, V) {
     gg_ergo_e: int(e1.moe.expertos), gg_ergo_k: int(e1.moe.por_token), gg_ergo_vel32: tokG(e32.banda.esperado), gg_ergo_p: `${fmt(e1.modelo.P / 1e12, 1)}`, gg_ergo_a: `${int(e1.modelo.A / 1e9)}`,
     gg_kv8_caben: int(kv8.caben), gg_kv8_kv: gbG(kv8.kv_gb),
     gg_ds_frac1: pctG(ds1.moe.frac), gg_ds_leido1: gbG(ds1.moe.leido_gb), gg_ds_vel1: tokG(ds1.banda.esperado), gg_ds_e: int(ds1.moe.expertos), gg_ds_k: int(ds1.moe.por_token), gg_ds_encendidos: int(Math.round(R.expertos.moe.encendidos)),
-    gg_kimi_receta_motor: R.receta.receta ? R.receta.receta.motor : '—', gg_kimi_b1_vel: tokG(kb1.banda.esperado), gg_kimi_med: kb1.medicion ? tokG(kb1.medicion.tok_s) : '—',
+    gg_kimi_receta_motor: R.receta.receta ? (T.calculadora.tu_modelo.motores[R.receta.receta.motor] || R.receta.receta.motor) : '—', gg_kimi_b1_vel: tokG(kb1.banda.esperado), gg_kimi_med_isl: fmt(kb1c.isl, 0), gg_kimi_med_osl: fmt(kb1c.osl, 0), gg_kimi_med: kb1.medicion ? tokG(kb1.medicion.tok_s) : '—',
   });
   // la tabla de los gigantes (se lee sin JavaScript): cada modelo de la lista en las dos cajas, en su formato nativo, con
   // el contexto y una conversación del inicial; los expertos, con una y con 32
@@ -2390,7 +2391,7 @@ function paginaModelo() {
     if (q.id === 'tu_compu') return v === 'ninguna' ? tx.op.ninguna : tx.equipos[v];
     if (q.id === 'formato' || q.id === 'kv_bits' || q.id === 'conocer' || q.id === 'motor') return (tm.op[q.id] || {})[v] || esc(v);
     if (q.tipo === 'opcion') return (tx.op[q.id] || {})[v] || esc(v);
-    return `${numCalc(v)}${t.u ? ` ${t.u}` : ''}`;
+    return `${numCalc(v, Number.isInteger(Number(v)) ? 0 : null)}${t.u ? ` ${t.u}` : ''}`;
   };
   const pregunta = (q) => {
     const t = tq(q.id), idc = `q-m-${q.id}`, check = q.tipo === 'si_no' || q.tipo === 'booleano';
@@ -2402,7 +2403,7 @@ function paginaModelo() {
     } else control = `<span class="cq__num"><input type="number" inputmode="decimal" step="any" min="0" id="${idc}" name="${q.id}" data-tipico="${q.tipico ?? ''}" value="${q.tipico ?? ''}">${t.u ? `<span class="cq__u">${t.u}</span>` : ''}</span>`;
     const fuente = q.fuente && q.fuente.tipo === 'supuesto' ? `<span class="fuente fuente--simulacion">${tx.supuesto}</span> ${t.s || ''}` : fuenteCalc(TT, tx, q.fuente);
     const linea = `<small class="cq__t">${q.tipico !== null && q.tipico !== undefined ? `${U2(tx.tipico, { v: valorTxt(q, q.tipico, t) })} · ` : ''}${fuente}</small>`;
-    const ctx = q.id === 'contexto' ? `<div class="tm-ctx" role="group" aria-label="${esc(tm.ctx_botones_aria.replace(/<[^>]+>/g, ''))}">${[['correo', TM.contextos.correo], ['contrato', TM.contextos.contrato], ['repo', TM.contextos.repo], ['max', 'max']].map(([id, v]) => `<button type="button" class="btn btn--chico" data-ctx="${v}">${tm.ctx_b[id]}</button>`).join('')}</div><small class="cq__a">${U2(tm.ctx_b_d, { c: numCalc(TM.contextos.correo), pg: numCalc(TM.contextos.paginas), t: numCalc(TM.contextos.tp), p: numCalc(TM.contextos.contrato), r: numCalc(TM.contextos.repo), f: fuenteCalc(TT, tx, TM.contextos.tp_fuente) })}</small>` : '';
+    const ctx = q.id === 'contexto' ? `<div class="tm-ctx" role="group" aria-label="${esc(tm.ctx_botones_aria.replace(/<[^>]+>/g, ''))}">${[['correo', TM.contextos.correo], ['contrato', TM.contextos.contrato], ['repo', TM.contextos.repo], ['max', 'max']].map(([id, v]) => `<button type="button" class="btn btn--chico" data-ctx="${v}">${tm.ctx_b[id]}</button>`).join('')}</div><small class="cq__a">${U2(tm.ctx_b_d, { c: numCalc(TM.contextos.correo), pg: numCalc(TM.contextos.paginas, 0), t: numCalc(TM.contextos.tp, 0), p: numCalc(TM.contextos.contrato), r: numCalc(TM.contextos.repo), f: fuenteCalc(TT, tx, TM.contextos.tp_fuente) })}</small>` : '';
     const si = SI_TM[q.id] || q.si;
     return `<div class="cq${check ? ' cq--si' : ''}" data-q="${q.id}"${si ? ` data-si="${esc(si)}"` : ''}>${check ? `<label class="cq__l cq__l--si" for="${idc}">${control} ${t.l}</label>` : `<label class="cq__l" for="${idc}">${t.l}</label>${control}`}${t.a ? `<small class="cq__a">${t.a}</small>` : ''}${ctx}${linea}</div>`;
   };

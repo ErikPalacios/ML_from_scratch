@@ -1005,11 +1005,19 @@ function resultadoModelo(T, R, k, { escalones, elegido, mejor, avisos, costo }) 
   if (mm.ficha.grupos_kv.some((g) => MO.kvDe(TM, mm, 1).grupos.find((x) => x.tipo === g.tipo && x.sin_dato))) avisos.push('kv_piso');
   if (mejor && (mejor.avisos || []).includes('receta_sube')) avisos.push('receta_sube');
   if (!mm.en_calculadora && ['jetson', 'compu', 'unificada'].includes(elegido)) avisos.push('sin_medicion_tu_modelo');
+  // (con uno de los 7 en la Jetson, tu compu o la memoria unificada, la cuenta corre el formato medido de su preajuste,
+  // no el que elegiste: se dice, con los bits de cada uno; revisión final, fase 6)
+  if (mm.en_calculadora && ['jetson', 'compu', 'unificada'].includes(elegido)) {
+    const pre = k.M[elegido === 'jetson' ? 'jetson' : 'caja'], D = T[elegido];
+    const bits = pre && D.formatos[pre.formato] ? D.formatos[pre.formato].bits : null;
+    if (bits !== null && Math.abs(bits - p.bits) > 1) { avisos.push('formato_del_escalon'); k.formato_escalon = { usado: bits, tuyo: p.bits }; }
+  }
   if (R.salir === 'mx') avisos.push('sin_gpus_en_mexico');
   if (!R.prefix_caching && k.primera > R.entrada) avisos.push('sin_prefix_caching_sobredimensiona');
   if (R.presupuesto_usd && mejor && mejor.precio && mejor.precio > R.presupuesto_usd) avisos.push('no_alcanza');
   if (costo.sin_precio_publico) avisos.push('sin_precio_publico');
   if (R.salir === 'si' && costo.sin_api) avisos.push('solo_renta');
+  if (k.ctx_max && k.contexto > k.ctx_max) avisos.push('contexto_pasa_maximo');   // (revisión final, fase 6: antes solo salía «nada pasa»)
   if (!elegido) avisos.push('nada_pasa');
   // la tabla del contexto y la primera lectura del contexto largo, en el equipo elegido (o en el DGX B300 si nada pasa)
   const eqId = grande ? mejor.equipo : 'dgx_b300';

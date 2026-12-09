@@ -38,6 +38,7 @@ export const CALC_URL = {
   'agentes-costo': `${IA}/agentes/`, 'rag-privado-indice': `${IA}/rag-privado/`, 'rag-privado-ingesta': `${IA}/rag-privado/`,
   'elegir-modelo-razonamiento': `${IA}/elegir-modelo/`, 'varias-gpus-comunicacion': `${IA}/varias-gpus/`,
 };
+const SPECS_ARMA = new Set(['kv-capas', 'sizing-modelo', 'moe-leido', 'tiempo-fijo', 'pp', 'ep']);
 // el simulador de cada escalón (y los que se suman según el requisito)
 export const SIMULADOR = {
   jetson: ['jetson'], compu: ['tu-compu'], unificada: ['memoria-unificada'], workstation: ['workstation', 'la-torre'],
@@ -89,6 +90,9 @@ const fuenteHtml = (T, tx, f) => {
   const chip = (cls, t) => `<span class="fuente fuente--${cls}">${t}</span>`;
   const a = (u, t) => `<a href="${u}"${u.startsWith('http') ? ' rel="noopener"' : ''}>${t}</a>`;
   if (f.tipo === 'ficha') { const c = T.casos[f.ficha]; return `${chip('medido', tx.f.ficha_chip)} ${a(`${PRE}/simuladores/${c ? c.sim : ''}/`, contrae(llenar(tx.f.ficha, { caso: { html: tx.casos[f.ficha] || esc(f.ficha) } })))}`; }
+  // (las specs propias de «Corre tu modelo» viven en content/calculadora/calc/: son de esta app, en el formato de IA
+  // Privada; la de sizing extiende la herramienta de sizing de IA Privada y enlaza a ella. Revisión final, fase 6)
+  if (f.tipo === 'calculadora' && SPECS_ARMA.has(f.calc)) return `${chip('herramienta', tx.f.calc_chip)} ${f.calc === 'sizing-modelo' ? a(CALC_URL.sizing, llenar(tx.f.calc_arma, { calc: { html: tx.calcs[f.calc] || esc(f.calc) } })) : llenar(tx.f.calc_arma, { calc: { html: tx.calcs[f.calc] || esc(f.calc) } })}`;
   if (f.tipo === 'calculadora') return `${chip('herramienta', tx.f.calc_chip)} ${a(CALC_URL[f.calc] || IA, llenar(tx.f.calc, { calc: { html: tx.calcs[f.calc] || esc(f.calc) } }))}`;
   if (f.tipo === 'sizing') { const c = Object.values(T.casos).find((x) => x.sim === f.sim); return `${chip('herramienta', tx.f.calc_chip)} ${a(`${PRE}/simuladores/${f.sim}/`, contrae(llenar(tx.f.sizing, { caso: { html: c ? tx.casos[Object.keys(T.casos).find((k) => T.casos[k] === c)] : esc(f.sim) }, op: f.opcion })))}`; }
   if (f.tipo === 'hecho' && !f.hecho) return `${chip('medido', tx.f.hecho_chip)} ${f.url ? a(f.url, tx.f.hecho_enlace) : tx.f.hecho_enlace}${f.fecha ? ` <span class="guia-vigente">${esc(f.fecha)}</span>` : ''}`;
@@ -252,6 +256,8 @@ function varsAviso(T, tx, x) {
     t: k.vlm && k.vlm.ttft_chico ? `${num(k.vlm.ttft_chico.t, 0)} s` : '—', ttft: k.ttft ? `${num(k.ttft, 1)} s` : '—',
     conf: k.vlm && k.vlm.ttft_chico ? { html: nombreConfig(T, tx, k.vlm.ttft_chico.esc, (x.escalones[k.vlm.ttft_chico.esc].configs || []).find((c) => c.etiqueta === k.vlm.ttft_chico.etiqueta)) } : '—',
     gb: k.residentes_gb !== undefined ? `${num(k.residentes_gb, 1)} GB` : '—',
+    ctx_max: k.ctx_max ? `${num(k.ctx_max, 0)} tokens` : '—', ctx: k.contexto ? `${num(k.contexto, 0)} tokens` : '—',
+    usado: k.formato_escalon ? `${num(k.formato_escalon.usado, Number.isInteger(k.formato_escalon.usado) ? 0 : 1)} bits` : '—', tuyo: k.formato_escalon ? `${num(k.formato_escalon.tuyo, Number.isInteger(k.formato_escalon.tuyo) ? 0 : 1)} bits` : '—',
   };
 }
 

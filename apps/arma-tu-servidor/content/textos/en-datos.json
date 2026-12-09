@@ -2243,7 +2243,7 @@
   },
   "moe": {
    "termino": "Mixture of experts (MoE)",
-   "corto": "A large language model that has several networks in each block, the «experts», instead of one; for each token, a router picks only a few. It stores many parameters, but each token works with a fraction of them."
+   "corto": "A large language model that has several networks in each block, the “experts”, instead of one; for each token, a router picks only a few. It stores many parameters, but each token works with a fraction of them."
   },
   "parametros-activos": {
    "termino": "Active parameters",
@@ -2267,7 +2267,7 @@
   },
   "modelo-denso": {
    "termino": "Dense model",
-   "corto": "An LLM where every token goes through all its parameters. What it takes in memory and what it works per token come from the same number."
+   "corto": "An LLM where every token goes through all its parameters. What it takes in memory and the work it does per token come from the same number."
   },
   "motor-de-inferencia": {
    "termino": "Inference engine",
@@ -2279,7 +2279,7 @@
   },
   "gqa": {
    "termino": "GQA (grouped-query attention)",
-   "corto": "Attention where several query heads share one set of K and V: the KV cache shrinks by that factor with almost no loss of quality."
+   "corto": "A trick to save memory in attention: several attention heads (its parallel copies) share the same K and V vectors (the ones stored for each token already read), so the [[kv-cache|KV cache]] stores less per token."
   }
  },
  "flujos": {
