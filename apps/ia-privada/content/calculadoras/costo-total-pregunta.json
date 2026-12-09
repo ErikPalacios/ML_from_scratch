@@ -1,6 +1,6 @@
 {
   "titulo": "El costo por pregunta, en pesos",
-  "intro": "Aplica \\(c_q = C ÷ Q\\) a las tres opciones, todas en pesos al tipo de cambio \\(T\\): el servidor propio, \\(C_P = [(K_t + U + O ÷ T − v_r × K_t) ÷ V] × T + L + h_P × w\\); la renta, \\(C_R = G × c × h × T + h_R × w\\); y la API, \\(C_A = (M_e × p_e + M_s × p_s) × T + h_A × w\\). La GPU y la API salen de los archivos de datos, con su fecha y su fuente; lo demás es la ficha del despacho y los supuestos de la lección. Ojo: la tarjeta se toma a su precio suelto (L40S US$9,005), US$95 más que lo que el integrador suma por cada una. La API lleva sus 8 horas de TI: por eso la salida 5 da ≈ 21 veces y no las ≈ 67 de la lección, que compara solo los tokens (pon \\(h_A\\) en 0 para verlas).",
+  "intro": "Aplica \\(c_q = C ÷ Q\\) a las tres opciones, todas en pesos al tipo de cambio \\(T\\): el servidor propio, \\(C_P = [(K_t + U + O ÷ T − v_r × K_t) ÷ V] × T + L + h_P × w\\); la renta, \\(C_R = G × c × h × T + h_R × w\\); y la API, \\(C_A = (M_e × p_e + M_s × p_s) × T + h_A × w\\). La GPU y la API salen de los archivos de datos, con su fecha y su fuente; lo demás es la ficha del despacho y los supuestos de la lección. Ojo: la tarjeta se toma a su precio suelto (L40S US$9,212), US$302 más que lo que el integrador suma por cada una. La API lleva sus 8 horas de TI: por eso la salida 5 da ≈ 21 veces y no las ≈ 67 de la lección, que compara solo los tokens (pon \\(h_A\\) en 0 para verlas).",
   "preajustes": [
     {
       "label": "GPU que compras o rentas (gpus.json, las que tienen precio de compra y de renta)",
@@ -22,7 +22,7 @@
     { "id": "No", "label": "Tokens de salida por respuesta, \\(N_o\\)", "min": 50, "max": 8000, "paso": 50, "valor": 500, "tipo": "numero" },
     { "id": "T", "label": "Tipo de cambio, \\(T\\), en pesos por dólar (FIX del 26-nov-2026)", "min": 12, "max": 30, "paso": 0.01, "valor": 19.7203, "tipo": "numero" },
     { "id": "G", "label": "GPUs, \\(G\\)", "min": 1, "max": 8, "paso": 1, "valor": 3 },
-    { "id": "K", "label": "Compra de cada GPU, en US$", "min": 0, "max": 100000, "paso": 1, "valor": 9005, "tipo": "numero" },
+    { "id": "K", "label": "Compra de cada GPU, en US$", "min": 0, "max": 100000, "paso": 1, "valor": 9212, "tipo": "numero" },
     { "id": "S", "label": "Resto del servidor, en US$ (Exxact 4U sin GPUs: 40,461.30)", "min": 0, "max": 200000, "paso": 0.1, "valor": 40461.3, "tipo": "numero" },
     { "id": "U", "label": "UPS, \\(U\\), en US$ (supuesto)", "min": 0, "max": 50000, "paso": 100, "valor": 9000, "tipo": "numero" },
     { "id": "O", "label": "Obra eléctrica y aire, \\(O\\), en pesos (supuesto)", "min": 0, "max": 2000000, "paso": 1000, "valor": 130000, "tipo": "numero" },

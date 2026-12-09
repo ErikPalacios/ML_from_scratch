@@ -567,13 +567,13 @@ Suelen salir más baratos por predicción que una GPU equivalente. El precio: tu
 
 ### Rentar contra comprar
 
-La última opción es no rentar: comprar la GPU. Hagamos la cuenta corta con una tarjeta de *workstation* (una computadora de escritorio muy potente, para diseño o ciencia): la RTX PRO 6000 Blackwell, con 96 GB. En noviembre de 2026 se veía en una tienda de EE. UU. en ≈ US$16,399, y la tienda de NVIDIA la pedía en US$16,000 (un precio volátil, que casi duplicó los ≈ US$8,565 de su lanzamiento). Rentada en el *Secure Cloud* de RunPod cuesta ≈ US$2.69 la hora. La cuenta corta es cuántas horas de renta valen lo mismo que la tarjeta: \(h_{eq} = A ÷ P\), con \(A\) el precio de compra y \(P\) la renta por hora.
+La última opción es no rentar: comprar la GPU. Hagamos la cuenta corta con una tarjeta de *workstation* (una computadora de escritorio muy potente, para diseño o ciencia): la RTX PRO 6000 Blackwell, con 96 GB. En diciembre de 2026 la más barata con existencias en una tienda de EE. UU. costaba ≈ US$17,500, y la tienda de NVIDIA la había subido a US$16,000 en agosto (un precio volátil, que ya duplicó los ≈ US$8,565 de su lanzamiento). Rentada en el *Secure Cloud* de RunPod cuesta ≈ US$2.69 la hora. La cuenta corta es cuántas horas de renta valen lo mismo que la tarjeta: \(h_{eq} = A ÷ P\), con \(A\) el precio de compra y \(P\) la renta por hora.
 
 :::cuenta ¿Cuántas horas de renta pagan la tarjeta?
-Horas de renta que valen lo mismo, \(h_{eq}\) // \(A\) = 16,399 · \(P\) = 2.69 | \(h_{eq} = A ÷ P\) = 16,399 ÷ 2.69 | ≈ 6,096 horas
-En meses, encendida 24/7 | 6,096 ÷ 730 | ≈ 8.4 meses
-Si solo la usas 8 h al día // 8 × 30.4 días ≈ 243 h al mes | 6,096 ÷ 243 | ≈ 25 meses
-= Comprar gana si la vas a usar casi todo el tiempo durante años. Si la usas poco, rentar gana por mucho. Y con la renta más barata (≈ US$1.69 en el *Community Cloud* de RunPod) el punto de equilibrio se aleja a 16,399 ÷ 1.69 ≈ 9,700 horas, más de 13 meses 24/7.
+Horas de renta que valen lo mismo, \(h_{eq}\) // \(A\) = 17,500 · \(P\) = 2.69 | \(h_{eq} = A ÷ P\) = 17,500 ÷ 2.69 | ≈ 6,506 horas
+En meses, encendida 24/7 | 6,506 ÷ 730 | ≈ 8.9 meses
+Si solo la usas 8 h al día // 8 × 30.4 días ≈ 243 h al mes | 6,506 ÷ 243 | ≈ 27 meses
+= Comprar gana si la vas a usar casi todo el tiempo durante años. Si la usas poco, rentar gana por mucho. Y con la renta más barata (≈ US$1.69 en el *Community Cloud* de RunPod) el punto de equilibrio se aleja a 17,500 ÷ 1.69 ≈ 10,400 horas, más de 14 meses 24/7.
 :::
 
 Y la cuenta de verdad tiene más renglones: la computadora donde va la tarjeta, la luz (600 W encendida 730 horas son ≈ 438 kWh al mes), el enfriamiento, quién la repara si falla, que en 3 años habrá GPUs mucho mejores, y que una tarjeta en tu oficina no tiene zonas ni [[n-mas-uno|N+1]] (una de sobra por si falla otra). Del otro lado, comprar te da algo que la renta no: los datos y el modelo nunca salen de tu edificio.
@@ -680,11 +680,11 @@ Resuélvelos con lápiz antes de abrir la solución. Usa los precios de las tabl
 - H100 SXM: \(v\) = 3,350 ÷ 60 ≈ **56 tokens/s** (55.8); 6.88 × 730 ≈ US$5,022 al mes; \(K_{tok}\) = 6.88 ÷ (55.8 × 3,600) × 10⁶ ≈ **US$34.2 por millón**.
 - H100 NVL: \(v\) = 3,900 ÷ 60 = **65 tokens/s**; 6.98 × 730 ≈ US$5,095 al mes; \(K_{tok}\) = 6.98 ÷ (65 × 3,600) × 10⁶ ≈ **US$29.8 por millón**.
 - La H100 es casi el doble de rápida y casi el doble de cara: por token salen parecidas. Con una sola petición a la vez, el trabajo es memory-bound y se paga por ancho de banda. Con muchas peticiones juntas (batching) la cuenta cambia, y la H100 gana más.
-? [reto] Una startup duda entre comprar una RTX PRO 6000 (≈ US$16,399) o rentarla en el *Secure Cloud* de RunPod (≈ US$2.69 la hora). La tarjeta gasta 600 W y la luz le cuesta US$0.15 por kWh (un supuesto). (a) Encendida 24/7, ¿cuánto cuesta la luz al mes? (b) ¿En cuántas horas de uso se paga la compra, contando la luz? (c) ¿Y si la usan 8 horas al día? (d) Di dos costos que la cuenta todavía no incluye.
-- Usa \(h_{eq} = A ÷ (P − W × L)\): cada hora con la tarjeta propia te ahorra la renta \(P\) menos la luz que gasta, con \(A\) = 16,399 el precio de compra, \(W\) = 0.6 kW la potencia y \(L\) = 0.15 US$/kWh el precio de la luz.
+? [reto] Una startup duda entre comprar una RTX PRO 6000 (≈ US$17,500) o rentarla en el *Secure Cloud* de RunPod (≈ US$2.69 la hora). La tarjeta gasta 600 W y la luz le cuesta US$0.15 por kWh (un supuesto). (a) Encendida 24/7, ¿cuánto cuesta la luz al mes? (b) ¿En cuántas horas de uso se paga la compra, contando la luz? (c) ¿Y si la usan 8 horas al día? (d) Di dos costos que la cuenta todavía no incluye.
+- Usa \(h_{eq} = A ÷ (P − W × L)\): cada hora con la tarjeta propia te ahorra la renta \(P\) menos la luz que gasta, con \(A\) = 17,500 el precio de compra, \(W\) = 0.6 kW la potencia y \(L\) = 0.15 US$/kWh el precio de la luz.
 - (a) La luz al mes: \(W × 730 × L\) = 0.6 × 730 = 438 kWh; 438 × 0.15 ≈ **US$66 al mes**.
-- (b) Cada hora propia ahorra \(P − W × L\) = 2.69 − 0.6 × 0.15 = US$2.60. \(h_{eq}\) = 16,399 ÷ 2.60 ≈ **6,307 horas**: 6,307 ÷ 730 ≈ 8.6 meses 24/7.
-- (c) A ≈ 243 horas al mes (8 × 30.4): 6,307 ÷ 243 ≈ **26 meses**, más de dos años.
+- (b) Cada hora propia ahorra \(P − W × L\) = 2.69 − 0.6 × 0.15 = US$2.60. \(h_{eq}\) = 17,500 ÷ 2.60 ≈ **6,731 horas**: 6,731 ÷ 730 ≈ 9.2 meses 24/7.
+- (c) A ≈ 243 horas al mes (8 × 30.4): 6,731 ÷ 243 ≈ **28 meses**, más de dos años.
 - (d) La computadora que la hospeda (CPU, RAM, fuente de poder), el enfriamiento, el tiempo de quien la mantiene, que no tiene N+1 ni zonas, y que en tres años valdrá mucho menos.
 :::
 

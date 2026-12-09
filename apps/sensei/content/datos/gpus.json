@@ -1,6 +1,6 @@
 {
   "nota": "Datos de GPUs para Sensei (lección maquinas) y las calculadoras de IA Privada. Especificaciones de la hoja de datos del fabricante; precios on-demand por hora, en US$, sin impuestos; 'compra_usd' es un precio de compra de referencia por tarjeta o equipo (detalle, fecha y fuente en 'compra_detalle'; en las SXM es el precio de un servidor de 8 GPUs entre 8, con todo el servidor incluido). Los precios cambian: cada uno trae su fecha y fuente. Cómputo en TFLOPS/TOPS DENSOS (sin sparsity); donde el fabricante publica 'con sparsity' se dividió entre 2 y se dice en notas. GB = 10^9 bytes en VRAM y ancho de banda; las GiB de RAM de AWS/Azure son 2^30. 'anio' = año del anuncio oficial del fabricante (no el de las primeras entregas). Equipos de memoria unificada (Apple, DGX Spark): 'vram_gb' es toda su memoria, compartida con la CPU. Servidores completos con precio: equipos.json, al lado.",
-  "actualizado": "2026-11-25",
+  "actualizado": "2026-12-09",
   "moneda": "USD",
   "horas_mes": 730,
   "gpus": [
@@ -218,14 +218,21 @@
           "usd_gpu_hora_community": 0.44
         }
       ],
-      "compra_usd": 3624,
+      "compra_usd": 3567,
       "compra_detalle": {
-        "descripcion": "Sin listado de tienda grande verificable (CDW y Newegg bloquearon la descarga). Referencia: promedio de los 3 listados más baratos de eBay por día en nov-2026 según GPU Poet = US$3,624 (rango diario 3,189-3,970; mezcla nuevas y usadas); GPU Poet estima un MSRP de ≈ US$7,000 'según listas de OEM' (NVIDIA no publica precio). Precio de mercado secundario, volátil.",
+        "descripcion": "Sin listado de tienda grande verificable (CDW y Newegg bloquearon la descarga). Referencia: promedio de los 3 listados más baratos de eBay por día en noviembre de 2026, el mes completo, según GPU Poet = US$3,567 (rango diario 3,189-3,970; mezcla nuevas y usadas; a medio mes, el 2026-11-25, eran US$3,624). En diciembre, hasta el 2026-12-09: US$3,462 (rango 3,350-3,543). GPU Poet estima un MSRP de ≈ US$7,000 'según listas de OEM' (NVIDIA no publica precio). Precio de mercado secundario, volátil.",
         "fuente": {
           "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-l4",
-          "consultado": "2026-11-25",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
-        }
+        },
+        "fuente_extra": [
+          {
+            "url": "https://gpupoet.com/gpu/learn/price/december-2026/nvidia-l4",
+            "consultado": "2026-12-09",
+            "fuente_tipo": "secundaria"
+          }
+        ]
       }
     },
     {
@@ -399,28 +406,28 @@
           "usd_gpu_hora_community": 0.79
         }
       ],
-      "compra_usd": 9005,
+      "compra_usd": 9212,
       "compra_detalle": {
-        "descripcion": "Nueva en empaque OEM (new bulk), PCIe 4.0: US$9,005.40 en IT Creations (dato estructurado; la página pide cotización). Otros precios vistos hoy: reacondicionada US$6,420 (HP) y US$11,995; promedio eBay de los 3 más baratos por día US$7,572 (rango 7,082-8,516, GPU Poet); integrador Exxact cobra +US$8,910 por L40S sobre el chasis base 4U (configurador). Rango razonable: US$7,500-12,000.",
+        "descripcion": "Nueva en empaque OEM (new bulk), PCIe 4.0: US$9,212.40 en IT Creations (dato estructurado del 2026-12-08; la página pide cotización; el 2026-11-25 eran US$9,005.40). Otros precios vistos el 2026-12-09: reacondicionada US$7,974 (HP, dato estructurado) y US$11,995 (precio en la página); promedio eBay de los 3 más baratos por día US$8,344 en diciembre (rango 7,765-8,596, GPU Poet; noviembre: US$7,572); integrador Exxact cobra +US$8,910 por L40S sobre el chasis base 4U (configurador, 2026-11-25). Rango razonable: US$7,500-12,000.",
         "fuente": {
           "url": "https://www.itcreations.com/product/161803",
-          "consultado": "2026-11-25",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
         },
         "fuente_extra": [
           {
             "url": "https://www.itcreations.com/product/150916",
-            "consultado": "2026-11-25",
+            "consultado": "2026-12-09",
             "fuente_tipo": "secundaria"
           },
           {
             "url": "https://www.itcreations.com/product/146130",
-            "consultado": "2026-11-25",
+            "consultado": "2026-12-09",
             "fuente_tipo": "secundaria"
           },
           {
-            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-l40s",
-            "consultado": "2026-11-25",
+            "url": "https://gpupoet.com/gpu/learn/price/december-2026/nvidia-l40s",
+            "consultado": "2026-12-09",
             "fuente_tipo": "secundaria"
           },
           {
@@ -1418,16 +1425,16 @@
       ],
       "compra_usd": 3400,
       "compra_detalle": {
-        "descripcion": "Re-chequeo: sin cambio material. gpuprix (25-nov-2026): nueva más barata US$4,400 (Gigabyte Aero OC en Amazon), mediana de 12 meses US$3,350 y de 3 meses US$3,450. GPU Poet: promedio de los 3 listados más baratos de eBay US$3,331 (3,133-3,816). Se mantiene ≈ US$3,300-3,400 (mezcla nuevas/usadas; lo nuevo cuesta más). Dejó de fabricarse.",
+        "descripcion": "Re-chequeo 2026-12-09: el precio de referencia no cambia, pero la tarjeta nueva subió. gpuprix: nueva más barata US$4,890 (MSI Gaming Slim en Amazon; el 25-nov-2026 era una Gigabyte Aero OC a US$4,400), mediana de 12 meses US$3,370 y de 3 meses US$3,679. GPU Poet: promedio de los 3 listados más baratos de eBay por día en diciembre US$3,188 (3,092-3,300). Se mantiene ≈ US$3,300-3,400 (mezcla nuevas/usadas; lo nuevo cuesta más). Dejó de fabricarse.",
         "fuente": {
           "url": "https://gpuprix.com/us/gpus/geforce-rtx-4090",
-          "consultado": "2026-11-25",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
         },
         "fuente_extra": [
           {
-            "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-geforce-rtx-4090",
-            "consultado": "2026-11-25",
+            "url": "https://gpupoet.com/gpu/learn/price/december-2026/nvidia-geforce-rtx-4090",
+            "consultado": "2026-12-09",
             "fuente_tipo": "secundaria"
           }
         ]
@@ -1577,12 +1584,12 @@
           "usd_gpu_hora_community": 1.69
         }
       ],
-      "compra_usd": 16399,
+      "compra_usd": 17499.99,
       "compra_detalle": {
-        "descripcion": "Este precio es de la Workstation Edition (600 W), no de la Server Edition de rack (otra fila, sin precio): Workstation Edition, la de estas especificaciones: US$16,399 en Newegg, 'en stock', visto en el agregador BuildCores el 2026-11-13; la NVIDIA Marketplace la lista en US$16,000 desde el 12-ago-2026 (Tom's Hardware, PCMag). Re-chequeo 2026-11-25: el configurador de Exxact suma +US$14,080 por una Workstation Edition; gpuprix da US$16,290 como la nueva más barata, pero es la versión Max-Q (300 W, 438.9 TFLOPS FP16 densos), otra tarjeta. Subió desde ≈ US$8,500 al lanzamiento.",
+        "descripcion": "Este precio es de la Workstation Edition (600 W), no de la Server Edition de rack (otra fila) ni de la Max-Q (300 W): US$17,499.99 en Amazon, 'en stock', la oferta más baja con existencias según el agregador BuildCores (revisión del sitio del 2026-12-08, vista el 2026-12-09). La oferta de US$16,399 de Newegg (en stock el 2026-11-13) ya no aparece, y Newegg niega la descarga (403). La NVIDIA Marketplace la listó en US$16,000 desde el 12-ago-2026 (Tom's Hardware, PCMag). gpuprix (2026-12-09) da US$16,300 como la nueva más barata, pero es la Max-Q (B&H), otra tarjeta; ahí mismo, una Workstation de caja abierta en Newegg a US$16,500, sin existencias. El configurador de Exxact suma +US$14,080 por una Workstation Edition (2026-11-25). Subió desde ≈ US$8,500 al lanzamiento.",
         "fuente": {
           "url": "https://www.buildcores.com/products/GPU/eblltkoej/NVIDIA-RTX-PRO-6000-Blackwell-Workstation-Edition-96GB-GDDR7",
-          "consultado": "2026-11-13",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
         },
         "fuente_extra": [
@@ -1593,7 +1600,7 @@
           },
           {
             "url": "https://gpuprix.com/us/gpus/rtx-pro-6000-blackwell",
-            "consultado": "2026-11-25",
+            "consultado": "2026-12-09",
             "fuente_tipo": "secundaria"
           }
         ]
@@ -1691,17 +1698,17 @@
           "fuente_tipo": "oficial"
         }
       ],
-      "compra_usd": 7350,
+      "compra_usd": 7100,
       "compra_detalle": {
-        "descripcion": "Precio de escasez. Muy volátil y muy por encima del MSRP de US$1,999. gpuprix (25-nov-2026): la tarjeta nueva en stock más barata es una ASUS TUF a US$7,350 (la ROG Astral a US$7,000-7,400; el propio sitio marca la inconsistencia); mediana de 3 meses US$2,000 y de 12 meses US$3,330 (fuera de rango por el salto reciente). GPU Poet: promedio de los 3 listados más baratos de eBay US$6,216 (5,866-6,643). Rango actual ≈ US$6,200-7,400.",
+        "descripcion": "Precio de escasez. Muy volátil y muy por encima del MSRP de US$1,999. gpuprix (2026-12-09): la tarjeta nueva en stock más barata, US$7,100 (ASUS ROG Astral OC en Amazon; la MSI Gaming Trio al mismo precio; el 25-nov-2026 era una ASUS TUF a US$7,350); mediana de 3 meses US$2,000 y de 12 meses US$3,330 (fuera de rango por el salto reciente). GPU Poet: promedio de los 3 listados más baratos de eBay por día en diciembre US$6,363 (6,235-6,508). Rango actual ≈ US$6,200-7,100.",
         "fuente": {
           "url": "https://gpuprix.com/us/gpus/geforce-rtx-5090",
-          "consultado": "2026-11-25",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
         },
         "fuente_extra": {
-          "url": "https://gpupoet.com/gpu/learn/price/november-2026/nvidia-geforce-rtx-5090",
-          "consultado": "2026-11-25",
+          "url": "https://gpupoet.com/gpu/learn/price/december-2026/nvidia-geforce-rtx-5090",
+          "consultado": "2026-12-09",
           "fuente_tipo": "secundaria"
         }
       }

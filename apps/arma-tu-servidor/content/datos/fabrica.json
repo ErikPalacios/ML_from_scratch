@@ -236,7 +236,7 @@
       "id": "opcion_a",
       "dato": "Opción A",
       "valor": "1 servidor de entrada con 2 × L4 (72 W, ancho sencillo) y Qwen3.5-9B en FP8, una copia por tarjeta",
-      "nota": "Compra supuesta ≈ US$15,248: servidor ≈ US$8,000 (supuesto de la herramienta de TCO) + 2 × US$3,624 (gpus.json, mercado secundario). No es una cotización: el Lenovo ThinkEdge SE455 V3 (−5 a 55 °C con tarjetas de ancho sencillo) no publica precio, y el Supermicro SYS-111E-FDWTR (US$3,279 sin GPU, AVADirect, secundaria) trae fuentes de corriente continua."
+      "nota": "Compra supuesta ≈ US$15,134: servidor ≈ US$8,000 (supuesto de la herramienta de TCO) + 2 × US$3,567 (gpus.json, mercado secundario, 2026-12-09). No es una cotización: el Lenovo ThinkEdge SE455 V3 (−5 a 55 °C con tarjetas de ancho sencillo) no publica precio, y el Supermicro SYS-111E-FDWTR (US$3,279 sin GPU, AVADirect, secundaria) trae fuentes de corriente continua."
     },
     {
       "id": "opcion_b",
@@ -374,8 +374,8 @@
     {
       "id": "costo_a",
       "dato": "Costo de la opción A",
-      "valor": "compra ≈ US$15,248; ≈ US$1,022 al mes (≈ MXN 20,159); TCO de 36 meses ≈ US$36,801 (≈ MXN 726 mil)",
-      "nota": "Herramienta de TCO: 2 GPUs a US$3,624, servidor US$8,000, 36 meses, reventa 20 %, 72 W por GPU al 25 %, 250 W del resto, PUE 2.0, US$0.08 por kWh, US$200 al mes de espacio y red, US$450 de personas, 19.7203 pesos por dólar (FIX del 2026-11-26). Sin impuestos, flete ni lo de decidir."
+      "valor": "compra ≈ US$15,134; ≈ US$1,020 al mes (≈ MXN 20,109); TCO de 36 meses ≈ US$36,710 (≈ MXN 724 mil)",
+      "nota": "Herramienta de TCO: 2 GPUs a US$3,567, servidor US$8,000, 36 meses, reventa 20 %, 72 W por GPU al 25 %, 250 W del resto, PUE 2.0, US$0.08 por kWh, US$200 al mes de espacio y red, US$450 de personas, 19.7203 pesos por dólar (FIX del 2026-11-26). Sin impuestos, flete ni lo de decidir."
     },
     {
       "id": "costo_b",

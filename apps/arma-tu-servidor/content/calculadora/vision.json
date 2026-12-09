@@ -139,7 +139,7 @@
     "hecho": "thor_precio"
    },
    "arq": "thor",
-   "motores": null,
+   "motores": "nvdec_motores_jetson_t5000",
    "piso": {
     "n": "yolo26n_tensorrt_jetson_agx_thor_devkit",
     "s": "yolo26s_tensorrt_jetson_agx_thor_devkit",
@@ -496,6 +496,15 @@
    "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
    "consultado": "2026-12-08",
    "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding. Valor = número total de motores NVDEC. Blackwell, 6th Gen."
+  },
+  {
+   "id": "nvdec_motores_jetson_t5000",
+   "dato": "Número de motores NVDEC de NVIDIA Jetson T5000 (Thor, el módulo del Jetson AGX Thor Developer Kit)",
+   "valor": "2",
+   "unidad": "motores NVDEC",
+   "fuente": "https://developer.nvidia.com/video-encode-decode-support-matrix",
+   "consultado": "2026-12-09",
+   "nota": "Video Encode and Decode Support Matrix de NVIDIA (la URL video-encode-and-decode-gpu-support-matrix-new redirige aquí), tabla NVDEC - Decoding, fila «Jetson T5000 | Thor | 6.1th Gen»: 1 chip, 2 motores NVDEC en total (la T4000, la T3000 y la T2000 traen 1). El kit de desarrollo trae el módulo T5000 (content/equipos/jetson.json)."
   },
   {
    "id": "nvdec_motores_t4",

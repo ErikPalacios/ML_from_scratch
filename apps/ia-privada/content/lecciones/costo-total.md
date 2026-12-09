@@ -24,7 +24,7 @@ Dos cosas que Sensei explica a fondo y aquí solo se recuerdan:
 Y de esta app, la herramienta [API, nube o servidor propio](/herramientas/tco/) ya tiene las tres fórmulas (la API por token, la renta por hora, el propio con [[depreciacion|depreciación]] y [[pue|PUE]]) y los tres [[punto-de-equilibrio|puntos de equilibrio]]. Esta lección las usa y va más a fondo en lo que la herramienta solo nombra: **qué vida útil, qué reventa, qué impuestos, qué tipo de cambio, cuántas personas** y cuál de todos esos supuestos decide.
 
 :::ojo
-La herramienta hace la cuenta del despacho con la base del Exxact (US$40,461) más las tarjetas sueltas a US$9,005: US$67,476 de compra y ≈ US$2,869 al mes. La cotización real del Exxact con 3 L40S es **US$67,191.30** (US$8,910 por tarjeta). Esta lección usa la cotización y suma lo que la herramienta deja fuera: el UPS, la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos; por eso sus números son otros.
+La herramienta hace la cuenta del despacho con la base del Exxact (US$40,461) más las tarjetas sueltas a US$9,212: US$68,097 de compra y ≈ US$2,882 al mes. La cotización real del Exxact con 3 L40S es **US$67,191.30** (US$8,910 por tarjeta). Esta lección usa la cotización y suma lo que la herramienta deja fuera: el UPS, la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos; por eso sus números son otros.
 :::
 
 ## Las piezas del costo total {The pieces of the total cost}
@@ -150,7 +150,7 @@ Lo que vale el servidor de 3 L40S en los libros con cada forma de repartirlo. La
 
 El [[valor-de-reventa|valor de reventa]] es lo que el despacho recupera al vender el servidor al final. La herramienta supone 20 %. ¿Es razonable?
 
-Lo único que se puede mirar es el mercado de hoy. Un sitio que rastrea precios (fuente secundaria) da para noviembre de 2026 un promedio de **≈ US$7,600** para las tres L40S usadas más baratas en eBay (el 26 de noviembre, ≈ US$8,263). Una nueva comprada por volumen (*bulk*, en caja de varias, sin la caja de tienda) cuesta US$9,005 y una reacondicionada US$6,420 (`gpus.json`, 2026-11-25). Una L40S de 2023 vale hoy ≈ **84 %** de una nueva, y la misma página muestra que el precio de las usadas **subió** en los últimos meses (≈ 10 % contra los tres meses anteriores). El 20 % de la herramienta parece muy conservador.
+Lo único que se puede mirar es el mercado de hoy. Un sitio que rastrea precios (fuente secundaria) da para noviembre de 2026 un promedio de **≈ US$7,600** para las tres L40S usadas más baratas en eBay (el 26 de noviembre, ≈ US$8,263). Una nueva comprada por volumen (*bulk*, en caja de varias, sin la caja de tienda) cuesta US$9,212 y una reacondicionada US$7,974 (`gpus.json`, 2026-12-09). Una L40S de 2023 vale ≈ **82 %** de una nueva, y la misma página muestra que el precio de las usadas **subió** en los últimos meses (≈ 10 % contra los tres meses anteriores). El 20 % de la herramienta parece muy conservador.
 
 Pero es un dato de **hoy**, no un pronóstico. Las GPUs usadas valen tanto porque hoy faltan GPUs. Si en 2029 sobran, o si sale una tarjeta que hace el trabajo de tres L40S por el mismo precio, la reventa cae. Y el resto del servidor (CPUs, memoria, chasis) no tiene un mercado tan claro. Por eso la lección deja el 20 % y lo pone en el análisis de sensibilidad: si la reventa fuera 50 %, el propio bajaría de ≈ US$2,746 a ≈ US$2,186 al mes; si fuera 0 %, subiría a ≈ US$3,119.
 
@@ -610,8 +610,8 @@ vida-util valor-de-reventa depreciacion-acelerada deduccion-fiscal escudo-fiscal
 ## Chequeo {Check}
 
 :::chequeo
-? ¿Por qué el servidor del despacho cuesta ≈ US$2,746 al mes y no los ≈ US$2,869 de la herramienta?
-Porque la herramienta arma la compra con la base del Exxact más las tarjetas sueltas (US$67,476) y deja las personas en US$1,000 y el espacio y la red en US$200, como números sueltos; esta lección usa la cotización real del Exxact (US$67,191.30 con 3 L40S) y suma el UPS, la obra del cuarto, la luz con la tarifa de CFE y 52 horas de TI en pesos (≈ US$575).
+? ¿Por qué el servidor del despacho cuesta ≈ US$2,746 al mes y no los ≈ US$2,882 de la herramienta?
+Porque la herramienta arma la compra con la base del Exxact más las tarjetas sueltas (US$68,097) y deja las personas en US$1,000 y el espacio y la red en US$200, como números sueltos; esta lección usa la cotización real del Exxact (US$67,191.30 con 3 L40S) y suma el UPS, la obra del cuarto, la luz con la tarifa de CFE y 52 horas de TI en pesos (≈ US$575).
 ? ¿Cuáles son las tres vidas de un servidor y cuál usa la cuenta?
 La contable (36 meses en los libros, la de la cuenta), la fiscal (30 % al año por la LISR, ≈ 3.33 años, para el escudo) y la económica (cuándo conviene reemplazarlo, que va al análisis de sensibilidad).
 ? ¿Por qué los impuestos casi no cambian qué opción gana?

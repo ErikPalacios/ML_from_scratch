@@ -350,7 +350,7 @@ Hecho el 2026-12-08: el tensor parallel dentro del 4U y la tarea de **visión en
 1. **La capacidad de inferencia sale de DeepStream solo donde NVIDIA dice el modelo** (la L4: YOLOv8s INT8). En las Jetson, DeepStream dice «YOLOv8» sin tamaño: sirve de cruce, y decide el piso de batch 1 de Ultralytics. Es del lado seguro, porque con lotes rinde más.
 2. **La T4 no está en la tabla de DeepStream 7.1:** usa el piso. La página de Ultralytics no dice el batch de la tabla de la T4; se toma como latencia de una imagen.
 3. **Escalar YOLOv8s a otro tamaño de YOLO26** usa la proporción de sus ms en la T4. Es una estimación, y la cuenta lo dice («tu modelo» va al piloto).
-4. **NVDEC a reloj máximo** es optimista: la cuenta lo dice. Thor no publica cuántos motores tiene, así que se cuenta uno (un piso). Las Jetson sin H.264 publicado toman los flujos de DeepStream × 30 (otro piso).
+4. **NVDEC a reloj máximo** es optimista: la cuenta lo dice. Thor contaba uno (un piso) hasta el 2026-12-09; desde entonces cuenta los 2 que la matriz de soporte da al módulo T5000, el del kit. Las Jetson sin H.264 publicado toman los flujos de DeepStream × 30 (otro piso).
 5. **Segmentar usa las cuentas de detección** y lo avisa («sale optimista»). Clasificar y 720p se quitaron: no había medición.
 6. **Visión no sigue «¿los datos pueden salir?»** hacia una API: no hay precio por token que comparar. Sale el aviso de la subida que pide mandar las cámaras a la nube.
 7. **El servidor de visión usa el chasis del 4U** con sus precios. Uno 1U/2U con dos T4 sería más barato, pero no tiene ficha en la app.
@@ -861,13 +861,13 @@ Se hizo como la fase 8A del simulador: cinco revisores en paralelo (tres de hech
 
 **Lo que queda fuera del plan**
 
-- **Precios que se movieron**, para una revisión de precios en Sensei (`gpus.json`, con las páginas abiertas el 2026-12-08):
+- **Precios que se movieron** (`gpus.json`, con las páginas abiertas el 2026-12-08). **Hecho el 2026-12-09** en Sensei, con las páginas revisadas otra vez ese día: L40S 9,212, L4 3,567 (noviembre completo), RTX 5090 7,100, PRO 6000 Workstation 17,499.99, la 4090 sigue en 3,400 con la nueva más barata a 4,890; los textos con los precios viejos de Sensei e IA Privada se rehicieron:
   - **L40S:** US$9,212.40 en IT Creations (decía 9,005.40). El servidor de Exxact no cambia.
   - **L4:** promedio de noviembre US$3,567 en GPU Poet (decía 3,624); en diciembre, US$3,462.
   - **RTX 4090 nueva:** la más barata, US$4,890 en gpuprix (decía 4,400).
   - **RTX 5090:** US$7,100 (decía 7,350).
   - **RTX PRO 6000 Workstation:** la oferta de US$16,399 de Newegg ya no está; la más baja con existencia es US$17,499.99. Con ella se cotiza la Max-Q.
-- **Thor con 2 NVDEC** (T5000, matriz de soporte del Video Codec SDK): si se agrega como hecho, la Thor deja de ser un piso.
+- **Thor con 2 NVDEC** (T5000, matriz de soporte del Video Codec SDK): **hecho el 2026-12-09** (`nvdec_motores_jetson_t5000` en `content/calculadora/vision.json`); su decodificación ya no es un piso.
 - **Números a mano en textos que el build no llena** (la ayuda de las preguntas, `saber`, `cuentas.d`): «150 dpi … 2,000 … 100,000», «5 por segundo» y «los 30», «≈ 0.13 bits», «8 hilos», «640». Hoy son correctos, pero no siguen a los datos si cambian. Llevarlos a marcadores pide que el build llene esos textos.
 - **El glosario en inglés** no tiene `indice-hnsw`, `parche`, `moe` ni `wer`.
 - **`cam_poe`** (la cámara de Hikvision) no se pudo abrir: la página pide una prueba contra bots. Un fragmento de búsqueda de esa misma página y un PDF en francés de Hikvision dicen lo mismo (802.3af, clase 3, máx. 7 W). Queda como estaba.

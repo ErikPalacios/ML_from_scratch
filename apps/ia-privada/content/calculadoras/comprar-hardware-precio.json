@@ -11,7 +11,7 @@
     }
   ],
   "entradas": [
-    { "id": "K", "label": "Precio de compra de una tarjeta, \\(K\\), en US$", "min": 0, "max": 1000000, "paso": 1, "valor": 9005, "tipo": "numero" },
+    { "id": "K", "label": "Precio de compra de una tarjeta, \\(K\\), en US$", "min": 0, "max": 1000000, "paso": 1, "valor": 9212, "tipo": "numero" },
     { "id": "M", "label": "VRAM de una tarjeta, \\(M\\)", "unidad": "GB", "min": 1, "max": 2000, "paso": 1, "valor": 48, "tipo": "numero" },
     { "id": "B", "label": "Ancho de banda de una tarjeta, \\(B\\)", "unidad": "GB/s", "min": 1, "max": 20000, "paso": 1, "valor": 864, "tipo": "numero" },
     { "id": "F", "label": "Pico FP16 denso de una tarjeta, \\(F\\) (0 = no publicado)", "unidad": "TFLOPS", "min": 0, "max": 20000, "paso": 0.1, "valor": 362.05, "tipo": "numero" },

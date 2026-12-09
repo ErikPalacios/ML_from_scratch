@@ -63,16 +63,16 @@ c_B = frac{K}{B}
 - c_B: lo que pagas por cada GB/s de ancho de banda, en US$ por GB/s
 :::
 
-:::cuenta L40S contra RTX PRO 6000 Blackwell, a noviembre de 2026
-Precio de la L40S, \(K\) // nueva en empaque OEM: US$9,005.40 en IT Creations, que gpus.json redondea (2026-11-25) | | US$9,005
+:::cuenta L40S contra RTX PRO 6000 Blackwell, a diciembre de 2026
+Precio de la L40S, \(K\) // nueva en empaque OEM: US$9,212.40 en IT Creations, que gpus.json redondea (2026-12-09) | | US$9,212
 Memoria y ancho de banda de la L40S, \(M\) y \(B\) // hoja de NVIDIA, gpus.json | | 48 GB · 864 GB/s
-L40S por GB, \(c_M\) | 9,005 ÷ 48 | ≈ US$187.6 por GB
-L40S por GB/s, \(c_B\) | 9,005 ÷ 864 | ≈ US$10.42 por GB/s
-Precio de la RTX PRO 6000, \(K\) // Workstation Edition, la variante de torre: Newegg vía BuildCores, gpus.json (2026-11-13) | | US$16,399
+L40S por GB, \(c_M\) | 9,212 ÷ 48 | ≈ US$191.9 por GB
+L40S por GB/s, \(c_B\) | 9,212 ÷ 864 | ≈ US$10.66 por GB/s
+Precio de la RTX PRO 6000, \(K\) // Workstation Edition, la variante de torre: la más barata con existencias, Amazon vía BuildCores, gpus.json (2026-12-09) | | US$17,499.99
 Memoria y ancho de banda de la PRO 6000, \(M\) y \(B\) // Workstation Edition, gpus.json | | 96 GB · 1,792 GB/s
-PRO 6000 por GB, \(c_M\) | 16,399 ÷ 96 | ≈ US$170.8 por GB
-PRO 6000 por GB/s, \(c_B\) | 16,399 ÷ 1,792 | ≈ US$9.15 por GB/s
-= La PRO 6000 cuesta 1.8 veces más por tarjeta, pero es **más barata por GB y por GB/s**: trae el doble de memoria y 2.07 veces el ancho de banda.
+PRO 6000 por GB, \(c_M\) | 17,500 ÷ 96 | ≈ US$182.3 por GB
+PRO 6000 por GB/s, \(c_B\) | 17,500 ÷ 1,792 | ≈ US$9.77 por GB/s
+= La PRO 6000 cuesta 1.9 veces más por tarjeta, pero es **más barata por GB y por GB/s**: trae el doble de memoria y 2.07 veces el ancho de banda.
 :::
 
 :::figura comprar-hardware-precio
@@ -82,7 +82,7 @@ Dólares por GB de VRAM de ocho opciones, con su ancho de banda al lado. Las má
 Dos advertencias antes de usar estos números. Primero, **son precios de referencia con fecha**, de revendedores y agregadores, no de lista: las GPUs cambian de precio cada pocas semanas (la RTX PRO 6000 salió a ≈ US$8,500 y hoy ronda los US$16,000). Segundo, **no todos son lo mismo**: el precio de una H100 SXM es el de un servidor de 8 entre 8 (incluye CPUs, RAM y chasis), el de una Mac Studio es un equipo entero, y el de una L40S es solo la tarjeta. Comparar la tarjeta sola contra un equipo completo engaña a favor del equipo.
 
 :::calculadora comprar-hardware-precio
-Empieza con la L40S y 144 GB, lo que dan las 3 del despacho: 3 tarjetas, ≈ US$27,015. Cambia a la RTX PRO 6000 (precio y cifras de la Workstation Edition; la Server Edition es otra fila de la tabla): bastan 2 tarjetas para 192 GB, ≈ US$5,783 más que las 3 L40S, y el prefill del despacho baja de 2 s. La tabla de abajo ordena todas las GPUs de gpus.json que tienen precio, de la más barata a la más cara por GB.
+Empieza con la L40S y 144 GB, lo que dan las 3 del despacho: 3 tarjetas, ≈ US$27,636. Cambia a la RTX PRO 6000 (precio y cifras de la Workstation Edition; la Server Edition es otra fila de la tabla): bastan 2 tarjetas para 192 GB, ≈ US$7,364 más que las 3 L40S, y el prefill del despacho baja de 2 s. La tabla de abajo ordena todas las GPUs de gpus.json que tienen precio, de la más barata a la más cara por GB.
 :::
 
 La calculadora también da el prefill de una pregunta del despacho en cada tarjeta, con la cuenta que verás en la sección de alternativas. Fíjate en que la columna más barata por GB casi nunca es la más rápida: son dos compras distintas.
@@ -266,13 +266,13 @@ Servidor sin GPUs, \(S\) // Exxact TensorEX 4U, configuración Essential sin GPU
 Lo que Exxact suma por L40S, \(K\) // su configurador, 2026-11-25 | | US$8,910
 Armado con 3, \(C\) // \(n\) = 3, sin licencia | 40,461.30 + 3 × 8,910 | US$67,191.30
 Armado con 4, \(C\) // \(n\) = 4: el servidor de equipos.json | 40,461.30 + 4 × 8,910 | US$76,101.30
-Con 3 sueltas, \(C\) // \(K\) = US$9,005, nueva en IT Creations (gpus.json) | 40,461.30 + 3 × 9,005 | US$67,476.30
-Diferencia sueltas − armado, con 3 | 67,476.30 − 67,191.30 | ≈ US$285 más caro suelto
+Con 3 sueltas, \(C\) // \(K\) = US$9,212, nueva en IT Creations (gpus.json) | 40,461.30 + 3 × 9,212 | US$68,097.30
+Diferencia sueltas − armado, con 3 | 68,097.30 − 67,191.30 | ≈ US$906 más caro suelto
 Con licencia de 5 años, \(C\) // \(L × a\) = US$18,000 por GPU | 67,191.30 + 3 × 18,000 | US$121,191.30
 = Comprar las tarjetas sueltas **no ahorra**: el integrador cobra por tarjeta casi lo mismo que la tienda. Lo que sí cambia el precio es la licencia de software, y esa es opcional.
 :::
 
-La cuenta muestra algo que sorprende la primera vez: **el margen del integrador no está en las tarjetas**. Está en el servidor base, que pagas igual en los dos caminos. Comprar suelto solo tiene sentido si ya tienes el servidor, o si una tarjeta reacondicionada te sale mucho más barata (en gpus.json hay L40S reacondicionadas desde US$6,420), aceptando su garantía corta.
+La cuenta muestra algo que sorprende la primera vez: **el margen del integrador no está en las tarjetas**. Está en el servidor base, que pagas igual en los dos caminos. Comprar suelto solo tiene sentido si ya tienes el servidor, o si una tarjeta reacondicionada te sale mucho más barata (en gpus.json hay L40S reacondicionadas desde US$7,974), aceptando su garantía corta.
 
 Lo que se pierde al armarlo uno mismo no sale en la cuenta: la prueba encendida antes del envío, la garantía única (si una tarjeta falla, ¿la culpa es de la tarjeta, de la ranura o de la fuente?), la combinación certificada y el tiempo de un equipo de TI que nunca ha instalado una GPU.
 
@@ -334,9 +334,9 @@ H100 PCIe, \(t_{pre}\) // \(F\) = 756.5 TFLOPS | 3.93 × 10¹⁴ ÷ (0.5 × 756.
 
 ### NVIDIA RTX PRO 6000 Blackwell: la alternativa fuerte
 
-Es la tarjeta que más cambia la decisión del despacho. La Workstation Edition, la de gpus.json, trae 96 GB, 1,792 GB/s, 503.8 TFLOPS en FP16 y [[fp4|FP4]] con hardware propio, a ≈ US$16,399. Con la herramienta de sizing y los números del despacho, **una sola** aguanta ≈ 7 conversaciones a 20 tokens por segundo con un TTFT de ≈ 1.7 s, y el despacho tiene ≈ 5.6 a la vez: la herramienta pide 1 GPU, donde con L40S pide 3. La que va en el rack es la Server Edition: con sus 1,597 GB/s y ≈ 500 TFLOPS, la misma herramienta da ≈ 6 conversaciones por tarjeta y el mismo TTFT, ≈ 1.7 s, y sigue pidiendo 1. Para las 8 de diseño, y para tener una de repuesto, serían 2 de cualquiera de las dos.
+Es la tarjeta que más cambia la decisión del despacho. La Workstation Edition, la de gpus.json, trae 96 GB, 1,792 GB/s, 503.8 TFLOPS en FP16 y [[fp4|FP4]] con hardware propio, a ≈ US$17,500. Con la herramienta de sizing y los números del despacho, **una sola** aguanta ≈ 7 conversaciones a 20 tokens por segundo con un TTFT de ≈ 1.7 s, y el despacho tiene ≈ 5.6 a la vez: la herramienta pide 1 GPU, donde con L40S pide 3. La que va en el rack es la Server Edition: con sus 1,597 GB/s y ≈ 500 TFLOPS, la misma herramienta da ≈ 6 conversaciones por tarjeta y el mismo TTFT, ≈ 1.7 s, y sigue pidiendo 1. Para las 8 de diseño, y para tener una de repuesto, serían 2 de cualquiera de las dos.
 
-Las cautelas son tres. La Server Edition solo tiene un precio de reventa en el catálogo (US$17,158.99 en CDW, sin existencias, 2026-11-26): el de US$16,399 es de la Workstation, y la de rack hay que cotizarla. Las cifras de cálculo salen de NVIDIA (el whitepaper de la Workstation y la página de la Server Edition), no de una medición con el modelo del despacho. Y la arquitectura es más nueva que la de la L40S: hay que comprobar que el formato y el servidor de inferencia del despacho le saquen todo. Por eso es **una alternativa para el piloto**, no una compra a ciegas: gpus.json trae una renta de ≈ US$2.69 por hora en RunPod, así que el despacho puede medirla una semana antes de decidir.
+Las cautelas son tres. La Server Edition solo tiene un precio de reventa en el catálogo (US$17,158.99 en CDW, sin existencias, 2026-11-26): el de US$17,499.99 es de la Workstation, y la de rack hay que cotizarla. Las cifras de cálculo salen de NVIDIA (el whitepaper de la Workstation y la página de la Server Edition), no de una medición con el modelo del despacho. Y la arquitectura es más nueva que la de la L40S: hay que comprobar que el formato y el servidor de inferencia del despacho le saquen todo. Por eso es **una alternativa para el piloto**, no una compra a ciegas: gpus.json trae una renta de ≈ US$2.69 por hora en RunPod, así que el despacho puede medirla una semana antes de decidir.
 
 ### H100 PCIe, H100 NVL y H200
 
@@ -350,12 +350,12 @@ Las Instinct (MI300X de 192 GB, MI325X de 256 GB, MI355X de 288 GB) son las GPUs
 ```python
 P, Np, ec, em = 32.762e9, 6000, 0.5, 0.7     # Qwen3 32B, tokens por pregunta, eficiencias
 W = 19.32                                     # GB de pesos en INT4 de AWQ
-gpus = {  # nombre: (US$, GB, GB/s, TFLOPS FP16 densos), de gpus.json a nov-2026
-    "L40S":         (9005,    48,  864, 362.05),
-    "PRO 6000 WS":  (16399,   96, 1792, 503.8),   # Workstation Edition
+gpus = {  # nombre: (US$, GB, GB/s, TFLOPS FP16 densos), de gpus.json a dic-2026
+    "L40S":         (9212,    48,  864, 362.05),
+    "PRO 6000 WS":  (17500,   96, 1792, 503.8),   # Workstation Edition
     "H100 PCIe":    (28995,   80, 2000, 756.5),
     "Radeon W7900": (3999,    48,  864, 123),
-    "RTX 5090":     (7350,    32, 1792, 209.5),
+    "RTX 5090":     (7100,    32, 1792, 209.5),
 }
 print(f"{'GPU':13}{'US$/GB':>8}{'US$/GB/s':>10}{'prefill s':>10}{'tok/s 1':>9}")
 for n, (K, M, B, F) in gpus.items():
@@ -366,11 +366,11 @@ for n, (K, M, B, F) in gpus.items():
 
 ```salida
 GPU            US$/GB  US$/GB/s prefill s  tok/s 1
-L40S              188     10.42      2.17       31
-PRO 6000 WS       171      9.15      1.56       65
+L40S              192     10.66      2.17       31
+PRO 6000 WS       182      9.77      1.56       65
 H100 PCIe         362     14.50      1.04       72
 Radeon W7900       83      4.63      6.39       31
-RTX 5090          230      4.10      3.75       65
+RTX 5090          222      3.96      3.75       65
 ```
 
 Lee la tabla por columnas. La W7900 es la más barata por GB y por GB/s, y la más lenta en el prefill. La RTX 5090 escribe tan rápido como la PRO 6000 Workstation (mismo ancho de banda), pero su prefill no cumple y, como verás en la sección de garantía, su licencia no la deja ir a un centro de datos. La columna de «tok/s 1» es una conversación sola, sin las demás: el techo con \(η_m\) = 0.7, no lo que ve cada persona con 8 a la vez.
@@ -413,7 +413,7 @@ Para el despacho, el tiempo de entrega no frena el proyecto: la [[prueba-piloto|
 :::profundo Refacciones y segunda mano
 Además de las GPUs, en un servidor fallan las piezas que se mueven o se desgastan: ventiladores, fuentes y discos. Con [[fuente-redundante|fuentes redundantes]] y un par de discos en espejo, una falla no tumba el servicio, pero hay que reponer la pieza. Un equipo de TI chico debería tener **en el cuarto** una fuente y un ventilador de repuesto, o un contrato que los traiga al día siguiente.
 
-El mercado de reacondicionados (*refurbished*) es real: en gpus.json hay L40S reacondicionadas desde US$6,420 y A100 descontinuadas que solo existen así. Ahorran dinero a cambio de una garantía corta y de no saber cuántas horas trae la tarjeta. Para un servicio que 200 personas usan a diario, el ahorro rara vez compensa.
+El mercado de reacondicionados (*refurbished*) es real: en gpus.json hay L40S reacondicionadas desde US$7,974 y A100 descontinuadas que solo existen así. Ahorran dinero a cambio de una garantía corta y de no saber cuántas horas trae la tarjeta. Para un servicio que 200 personas usan a diario, el ahorro rara vez compensa.
 :::
 
 :::ojo
@@ -464,7 +464,7 @@ Lo que falta para cerrar la compra ya no es de esta lección: si el cuarto de TI
 ## Ejercicios {Exercises}
 
 :::ejercicios
-? [facil] Una Radeon PRO W7900 cuesta US$3,999, tiene 48 GB y 864 GB/s. ¿Cuánto cuesta por GB y por GB/s? Compárala con la L40S (US$187.6 por GB y US$10.42 por GB/s).
+? [facil] Una Radeon PRO W7900 cuesta US$3,999, tiene 48 GB y 864 GB/s. ¿Cuánto cuesta por GB y por GB/s? Compárala con la L40S (US$191.9 por GB y US$10.66 por GB/s).
 \(c_M = K ÷ M\) = 3,999 ÷ 48 ≈ **US$83.3 por GB**. \(c_B = K ÷ B\) = 3,999 ÷ 864 ≈ **US$4.63 por GB/s**. Es ≈ 2.3 veces más barata que la L40S en las dos cifras, con la misma memoria y el mismo ancho de banda. Lo que no sale en esas dos cifras: tiene ≈ 123 TFLOPS en FP16 contra 362.05, así que su prefill es casi 3 veces más lento, y corre en ROCm, no en CUDA.
 ? [facil] Un rack de 42U, ¿cuántos servidores de 4U le caben, y cuántas U sobran? ¿Qué altura útil tiene en metros?
 ⌊42 ÷ 4⌋ = **10 servidores**, que ocupan 40U; sobran **2U** (por ejemplo, para un switch de red de 1U y una charola). Altura útil: 42 × 44.45 mm = 1,866.9 mm ≈ **1.87 m**.
@@ -484,8 +484,8 @@ FLOPs: 2 × 32.762 × 10⁹ × 6,000 ≈ 3.93 × 10¹⁴. RTX 5090: 3.93 × 10¹
 (a) 0.7 × 1,200 ÷ 19.32 ≈ **43 tokens/s**: más de los 20 que pide el despacho, con una conversación. (b) El modelo es 32.762 ÷ 6.74 ≈ 4.86 veces más grande: 4,945 ÷ 4.86 ≈ 1,017 tokens/s; 6,000 ÷ 1,017 ≈ **5.9 s** (optimista: con 6,000 tokens la atención pesa más que con 512). (c) No para el objetivo de 2 s: el prefill tarda ≈ 3 veces de más, y eso con una sola pregunta. La memoria sobra; el cálculo no alcanza. Es una extrapolación, no una medición: lo honesto es medirla.
 ? [reto] El servidor del despacho tarda 12 semanas en llegar. El piloto terminó y los abogados ya lo usan en 3 L40S rentadas a US$1.09 la hora cada una. ¿Cuánto cuesta el puente, y qué fracción del servidor de US$67,191.30 es? ¿Y si tardara 12 meses?
 12 semanas ≈ 12 × 7 × 24 = 2,016 horas; 3 × 1.09 × 2,016 ≈ **US$6,592**, ≈ **9.8 %** del servidor. 12 meses: 3 × 1.09 × 730 × 12 ≈ **US$28,646**, ≈ 43 % del servidor. Con plazos cortos, rentar mientras llega es barato; con plazos de un año, el tiempo de entrega pesa en la decisión y conviene elegir un equipo que esté en stock.
-? [reto] Con la herramienta de sizing, una RTX PRO 6000 Workstation atiende ≈ 7 conversaciones del despacho a 20 tokens por segundo, una Server Edition ≈ 6 y una L40S ≈ 2. Compara el costo de las tarjetas para cubrir las 8 conversaciones de diseño, con los precios de gpus.json (US$16,399 la PRO 6000 Workstation, US$9,005 la L40S). ¿Qué falta en la cuenta para decidir?
-PRO 6000: ⌈8 ÷ 7⌉ = **2 tarjetas**, y con la Server Edition ⌈8 ÷ 6⌉ = 2 también; 2 × 16,399 = **US$32,798**. L40S: ⌈8 ÷ 2⌉ = **4 tarjetas** = 4 × 9,005 = **US$36,020**. La PRO 6000 sale ≈ US$3,222 más barata en tarjetas, con TTFT bajo 2 s y la misma memoria (192 GB en los dos casos). Falta: el precio real de la **Server Edition** (la cuenta usó el de la Workstation; el de reventa de la Server Edition en gpus.json es US$17,158.99), el del servidor que la acepte, que el formato y el servidor de inferencia del despacho le saquen su cálculo (se mide en el piloto), la garantía y el tiempo de entrega. La cuenta dice qué cotizar, no qué comprar.
+? [reto] Con la herramienta de sizing, una RTX PRO 6000 Workstation atiende ≈ 7 conversaciones del despacho a 20 tokens por segundo, una Server Edition ≈ 6 y una L40S ≈ 2. Compara el costo de las tarjetas para cubrir las 8 conversaciones de diseño, con los precios de gpus.json (≈ US$17,500 la PRO 6000 Workstation, US$9,212 la L40S). ¿Qué falta en la cuenta para decidir?
+PRO 6000: ⌈8 ÷ 7⌉ = **2 tarjetas**, y con la Server Edition ⌈8 ÷ 6⌉ = 2 también; 2 × 17,500 = **US$35,000**. L40S: ⌈8 ÷ 2⌉ = **4 tarjetas** = 4 × 9,212 = **US$36,848**. La PRO 6000 sale ≈ US$1,848 más barata en tarjetas, con TTFT bajo 2 s y la misma memoria (192 GB en los dos casos). Falta: el precio real de la **Server Edition** (la cuenta usó el de la Workstation; el de reventa de la Server Edition en gpus.json es US$17,158.99), el del servidor que la acepte, que el formato y el servidor de inferencia del despacho le saquen su cálculo (se mide en el piloto), la garantía y el tiempo de entrega. La cuenta dice qué cotizar, no qué comprar.
 :::
 
 ## Lo que sigue {What comes next}
@@ -513,7 +513,7 @@ La activa trae sus propios ventiladores y va en una torre. La [[tarjeta-pasiva|p
 ? ¿Qué es un HGX y por qué una H100 SXM no se compra suelta?
 Una placa base con 8 GPUs SXM unidas por NVLink, que NVIDIA vende a los fabricantes de servidores. La SXM no tiene ranura PCIe: solo existe montada en esa placa, dentro de un servidor de 8.
 ? ¿Por qué comprar las L40S sueltas no le ahorra dinero al despacho?
-Porque el integrador cobra por tarjeta casi lo mismo que la tienda (US$8,910 contra ≈ US$9,005), y el servidor base se paga igual en los dos caminos. Lo que se pierde suelto es la prueba, la garantía única y la combinación certificada.
+Porque el integrador cobra por tarjeta casi lo mismo que la tienda (US$8,910 contra ≈ US$9,212), y el servidor base se paga igual en los dos caminos. Lo que se pierde suelto es la prueba, la garantía única y la combinación certificada.
 ? ¿Qué hay que revisar antes de comprar una GPU de AMD?
 La matriz de compatibilidad de la versión de ROCm que vas a instalar: que estén tu tarjeta, tu sistema operativo y tu servidor de inferencia, y probar tu modelo en tu formato antes de comprar.
 ? ¿Qué quiere decir «3 años de mano de obra, 1 año de piezas»?

@@ -123,7 +123,7 @@ On-prem no es anticuado. Los bancos, los hospitales y los gobiernos tienen mucho
 
 La diferencia de fondo es contable, y tiene nombre en inglés porque así la dicen los de finanzas: **[[capex-opex|CapEx contra OpEx]]**.
 
-- **CapEx** (*capital expenditure*, inversión): una compra grande que se usa varios años. Un servidor de ≈ US$24,400 (el de la cuenta de abajo) que dura 3 años es CapEx. En los libros de contabilidad no se cuenta como gasto de un solo mes, sino que se reparte en esos años: US$24,400 ÷ 36 meses ≈ US$678 al mes. Repartirlo así se llama **amortizar**.
+- **CapEx** (*capital expenditure*, inversión): una compra grande que se usa varios años. Un servidor de ≈ US$25,500 (el de la cuenta de abajo) que dura 3 años es CapEx. En los libros de contabilidad no se cuenta como gasto de un solo mes, sino que se reparte en esos años: US$25,500 ÷ 36 meses ≈ US$708 al mes. Repartirlo así se llama **amortizar**.
 - **OpEx** (*operating expenditure*, gasto operativo): lo que pagas mes con mes para que todo funcione. La luz, el sueldo de quien opera y la renta de la nube son OpEx.
 
 La nube convierte CapEx en OpEx. No pones el dinero por adelantado y no apuestas a cuánta capacidad vas a necesitar en tres años. Para una empresa que empieza, eso es enorme: puede probar una idea con US$50 en lugar de US$50,000.
@@ -147,17 +147,17 @@ h^{*} = frac{P}{c}
 :::
 
 :::cuenta Un servidor con una GPU: comprarlo o rentarlo
-Compra \(K\) // la GPU RTX PRO 6000 Blackwell ≈ US$16,399 en una tienda en línea (noviembre de 2026; el precio de estas tarjetas sube y baja mucho) + el resto del servidor, ≈ US$8,000 (supuesto) | 16,399 + 8,000 | ≈ US$24,400
-Amortizada en \(V\) = 36 meses (3 años) | \(K ÷ V\) = 24,400 ÷ 36 | ≈ US$678 al mes
+Compra \(K\) // la GPU RTX PRO 6000 Blackwell ≈ US$17,500 en una tienda en línea (diciembre de 2026; el precio de estas tarjetas sube y baja mucho) + el resto del servidor, ≈ US$8,000 (supuesto) | 17,500 + 8,000 | ≈ US$25,500
+Amortizada en \(V\) = 36 meses (3 años) | \(K ÷ V\) = 25,500 ÷ 36 | ≈ US$708 al mes
 Luz // ≈ 1 kW prendido las 730 h del mes a US$0.15 por kWh (supuesto) | 1 kW × 730 h × 0.15 | ≈ US$110 al mes
 Espacio, red y mantenimiento // supuesto | — | ≈ US$200 al mes
 Operación \(O\) // luz + espacio, red y mantenimiento | 110 + 200 | ≈ US$310 al mes
-Propio, al mes, \(P\) | \(P = K ÷ V + O\) = 678 + 310 | **≈ US$988**
+Propio, al mes, \(P\) | \(P = K ÷ V + O\) = 708 + 310 | **≈ US$1,018**
 Precio de la nube \(c\) // la misma GPU en Google Cloud, `g4-standard-48`, en us-central1 | — | ≈ US$4.50 por hora
 Rentado las 24 horas, los 7 días (24/7), \(R\) // \(h\) = 730, todo el mes | \(R = c × h\) = 4.50 × 730 | **≈ US$3,285**
-Equilibrio \(h^{*}\) // las horas de renta que suman lo mismo que el propio | \(h^{*} = P ÷ c\) = 988 ÷ 4.50 | ≈ 220 h al mes
-Como fracción del mes | \(h^{*} ÷ 730\) = 220 ÷ 730 | ≈ 30 %
-= Si lo vas a usar más de ≈ 30 % del tiempo durante tres años, comprar sale más barato en esta cuenta. Si lo usas 4 horas al día (4 × 30.4 días ≈ 122 h al mes, menos que las ≈ 220 del equilibrio), rentar gana por mucho.
+Equilibrio \(h^{*}\) // las horas de renta que suman lo mismo que el propio | \(h^{*} = P ÷ c\) = 1,018 ÷ 4.50 | ≈ 226 h al mes
+Como fracción del mes | \(h^{*} ÷ 730\) = 226 ÷ 730 | ≈ 31 %
+= Si lo vas a usar más de ≈ 31 % del tiempo durante tres años, comprar sale más barato en esta cuenta. Si lo usas 4 horas al día (4 × 30.4 días ≈ 122 h al mes, menos que las ≈ 226 del equilibrio), rentar gana por mucho.
 :::
 
 Esta cuenta deja fuera cosas que casi siempre cambian la respuesta, y conviene decirlas en voz alta:
@@ -625,11 +625,11 @@ Usa precios de lista de us-east-1 (noviembre de 2026) y meses de 730 horas.
 - CloudWatch → **Cloud Monitoring y Cloud Logging** / **Azure Monitor**.
 - SQS → **Pub/Sub** / **Service Bus** o **Queue Storage**.
 - El diagrama de Alba no cambia; cambian los nombres. Lo que sí hay que revisar es qué GPUs hay en la región elegida.
-? [medio] En la cuenta de comprar o rentar (servidor de ≈ US$24,400, 3 años, ≈ US$310 al mes de luz, espacio y mantenimiento), ¿cuántas horas al mes es el equilibrio si rentas la misma GPU en una neocloud a ≈ US$2.69 por hora (el *Secure Cloud* de RunPod), en vez de US$4.50? ¿Y si el servidor dura 5 años y rentas a US$4.50?
-- Las ecuaciones son las de comprar o rentar: \(P = K ÷ V + O\) y \(h^{*} = P ÷ c\), con \(K\) = 24,400, \(V\) = 36 y \(O\) = 310.
-- El propio sigue costando \(P\) = 24,400 ÷ 36 + 310 ≈ US$988 al mes.
-- Neocloud, \(c\) = 2.69: \(h^{*}\) = 988 ÷ 2.69 ≈ **367 h al mes**; 367 ÷ 730 ≈ **50 %** del mes. Con una renta más barata, necesitas usar mucho más el servidor propio para que compense.
-- A 5 años, \(V\) = 60 y \(c\) = 4.50: \(P\) = 24,400 ÷ 60 + 310 ≈ US$717 al mes; \(h^{*}\) = 717 ÷ 4.50 ≈ **159 h**; 159 ÷ 730 ≈ **22 %**. Si el servidor dura más, comprar gana antes. Pero en GPUs la vida útil es corta: en 5 años habrá GPUs mucho mejores por el mismo dinero.
+? [medio] En la cuenta de comprar o rentar (servidor de ≈ US$25,500, 3 años, ≈ US$310 al mes de luz, espacio y mantenimiento), ¿cuántas horas al mes es el equilibrio si rentas la misma GPU en una neocloud a ≈ US$2.69 por hora (el *Secure Cloud* de RunPod), en vez de US$4.50? ¿Y si el servidor dura 5 años y rentas a US$4.50?
+- Las ecuaciones son las de comprar o rentar: \(P = K ÷ V + O\) y \(h^{*} = P ÷ c\), con \(K\) = 25,500, \(V\) = 36 y \(O\) = 310.
+- El propio sigue costando \(P\) = 25,500 ÷ 36 + 310 ≈ US$1,018 al mes.
+- Neocloud, \(c\) = 2.69: \(h^{*}\) = 1,018 ÷ 2.69 ≈ **378 h al mes**; 378 ÷ 730 ≈ **52 %** del mes. Con una renta más barata, necesitas usar mucho más el servidor propio para que compense.
+- A 5 años, \(V\) = 60 y \(c\) = 4.50: \(P\) = 25,500 ÷ 60 + 310 = US$735 al mes; \(h^{*}\) = 735 ÷ 4.50 ≈ **163 h**; 163 ÷ 730 ≈ **22 %**. Si el servidor dura más, comprar gana antes. Pero en GPUs la vida útil es corta: en 5 años habrá GPUs mucho mejores por el mismo dinero.
 ? [medio] Una tienda necesita 2 máquinas de ≈ US$0.526 por hora todo el mes, y 10 durante 96 horas de ofertas (cuatro días). Compara tenerlas fijas para el pico con prenderlas solo cuando hacen falta. ¿Cuánto ahorras y a qué porcentaje trabaja en promedio la flota fija?
 - Las ecuaciones son las de capacidad fija contra elástica, con \(m_b\) = 2, \(m_p\) = 10, \(t_p\) = 96 h y \(c\) = 0.526.
 - Fijas para el pico: \(F = m_p × 730 × c\) = 10 × 730 × 0.526 ≈ **US$3,840**.

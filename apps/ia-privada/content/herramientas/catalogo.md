@@ -70,12 +70,12 @@ Las tarjetas de jugador (RTX 4090 y 5090) tienen mucho ancho de banda por dólar
 :::ejercicios
 ? [facil] Con la columna de techo de decode, ¿cuántas veces más rápido escribe una H200 que una L40S, con el mismo modelo y una conversación?
 H200: 4,800 GB/s; L40S: 864 GB/s. 4,800 ÷ 864 ≈ **5.6 veces**. El techo de la tabla da lo mismo: ≈ 838 contra ≈ 151 tokens por segundo.
-? [facil] ¿Cuántos GB de VRAM compras con US$10,000 en una L40S, a su precio de referencia de US$9,005?
-Con una tarjeta te alcanza: 48 GB por US$9,005, o sea ≈ 5.3 GB por cada US$1,000. Con US$10,000, **una L40S, 48 GB**, y te sobran ≈ US$1,000 para el resto del servidor, que no alcanza.
+? [facil] ¿Cuántos GB de VRAM compras con US$10,000 en una L40S, a su precio de referencia de US$9,212?
+Con una tarjeta te alcanza: 48 GB por US$9,212, o sea ≈ 5.2 GB por cada US$1,000. Con US$10,000, **una L40S, 48 GB**, y te sobran ≈ US$800 para el resto del servidor, que no alcanza.
 ? [medio] Llama 3.3 70B en INT4 de AWQ pesa ≈ 39.8 GB (la cuenta de «¿Cabe en la GPU?»). ¿Cabe en una DGX Spark de 128 GB, y a cuántos tokens por segundo escribiría con una conversación, si su eficiencia de memoria es 0.5?
 Cabe de sobra: 39.8 GB más KV cache contra 128 GB compartidos. Techo: 273 GB/s ÷ 39.8 GB ≈ 6.9 tokens por segundo; con \(η_m\) = 0.5, **≈ 3.4 tokens por segundo**. Más lento de lo que una persona lee cómoda: cabe, pero no sirve para un chat.
 ? [reto] Un cliente dice: «compremos 4 RTX 5090 en vez de una H100, salen más baratas y suman más VRAM». ¿Qué le contestas con la tabla?
-4 RTX 5090: 128 GB y 4 × 1,792 GB/s ≈ 7,170 GB/s en total, por ≈ 4 × US$7,350 = US$29,400 solo en tarjetas, a su precio de escasez de hoy (su mediana de los últimos 3 meses fue ≈ US$2,000). Una H100 SXM: 80 GB y 3,350 GB/s, ≈ US$38,269 con su servidor. En números, las 5090 ganan. Pero: se conectan por PCIe, sin NVLink, así que repartir un modelo entre las 4 pierde mucho en cada paso; consumen 4 × 575 = 2,300 W; su memoria corrige errores sola, pero no los reporta ni registra como una GPU de centro de datos; la licencia de su driver no permite usarlas en un centro de datos; y su precio es casi 4 veces el de lanzamiento. **Para un laboratorio, sí; para producción en un cliente, es un riesgo que hay que explicarle.**
+4 RTX 5090: 128 GB y 4 × 1,792 GB/s ≈ 7,170 GB/s en total, por ≈ 4 × US$7,100 = US$28,400 solo en tarjetas, a su precio de escasez de hoy (su mediana de los últimos 3 meses fue ≈ US$2,000). Una H100 SXM: 80 GB y 3,350 GB/s, ≈ US$38,269 con su servidor. En números, las 5090 ganan. Pero: se conectan por PCIe, sin NVLink, así que repartir un modelo entre las 4 pierde mucho en cada paso; consumen 4 × 575 = 2,300 W; su memoria corrige errores sola, pero no los reporta ni registra como una GPU de centro de datos; la licencia de su driver no permite usarlas en un centro de datos; y su precio es ≈ 3.5 veces el de lanzamiento. **Para un laboratorio, sí; para producción en un cliente, es un riesgo que hay que explicarle.**
 :::
 
 ## Palabras que vas a oír {Words you'll hear}

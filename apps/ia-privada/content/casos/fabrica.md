@@ -235,14 +235,14 @@ Entran cuatro candidatas y dos se descartan rápido (abajo, por qué). Quedan **
 | | A · 2 × L4 + Qwen3.5-9B | B · 2 × L40S + Qwen3.8-27B |
 |---|---|---|
 | Servidor | de entrada (≈ US$8,000, supuesto) o de borde (sin precio publicado) | Exxact TensorEX 4U, 2 × EPYC 9124, 384 GB |
-| Compra | ≈ US$15,248 (supuesto) | US$58,281.30 (calculado, 2026-11-25) |
+| Compra | ≈ US$15,134 (supuesto) | US$58,281.30 (calculado, 2026-11-25) |
 | Por GPU a 15 tokens/s | 4 conversaciones | 7 |
 | Consumo de las GPUs | 2 × 72 W | 2 × 350 W |
 | Dónde | site (o la nave, si la temperatura medida lo permite) | solo el site |
 | Riesgo | que el chico lea mal las tablas escaneadas | pagar de más si el chico bastaba |
 
 :::profundo De dónde salen los precios
-El de A es un supuesto: ≈ US$8,000 por un servidor de entrada (la cifra que trae la herramienta de [[tco|TCO]]) más 2 L4 a US$3,624 (los datos de la app, mercado secundario). El Supermicro SYS-111E-FDWTR (1U, hasta 2 L4) aparece a US$3,279 sin GPU en una tienda (fuente secundaria), pero trae **fuentes de corriente continua**, que una planta con 127/220 V de alterna no tiene; el SE455 V3 no publica precio. El de B sale del configurador de Exxact: base de US$40,461.30 más US$8,910 por L40S. Está sobrado (10 ranuras, dos procesadores), pero es el único servidor con precio publicado en los datos de la app; un 2U de un integrador local probablemente sale más barato.
+El de A es un supuesto: ≈ US$8,000 por un servidor de entrada (la cifra que trae la herramienta de [[tco|TCO]]) más 2 L4 a US$3,567 (los datos de la app, mercado secundario). El Supermicro SYS-111E-FDWTR (1U, hasta 2 L4) aparece a US$3,279 sin GPU en una tienda (fuente secundaria), pero trae **fuentes de corriente continua**, que una planta con 127/220 V de alterna no tiene; el SE455 V3 no publica precio. El de B sale del configurador de Exxact: base de US$40,461.30 más US$8,910 por L40S. Está sobrado (10 ranuras, dos procesadores), pero es el único servidor con precio publicado en los datos de la app; un 2U de un integrador local probablemente sale más barato.
 :::
 
 **La decisión: se presupuesta B y se celebra A.** Se cotizan las dos y la regla se firma **antes** del examen: si el 9B pasa los tres criterios de aceptación en el examen y en la prueba en sitio, se compra A; si no, B. Al gerente se le presupuesta B: un cliente nunca debe llevarse una sorpresa hacia arriba. Las dos van **en el site de TI, en la zona del asistente**: una fibra propia hasta el firewall de la DMZ industrial y ningún cable al switch de oficina.
@@ -436,13 +436,13 @@ B cuesta US$58,281.30, se deprecia en 36 meses con 20 % de reventa y al mes suma
 4. Paro: 2,012 ÷ 12,000 × 60 ≈ **10 minutos al mes**.
 :::
 
-La herramienta [API, nube o servidor propio](/herramientas/tco/) hace las dos con los mismos supuestos (la A, [aquí](/herramientas/tco/?p1=l4&U=30&r=8&Np=3500&No=300&D=26&G=2&K=3624&gs=2&S=8000&V=36&res=0.2&Wg=72&Wb=250&u=0.25&pue=2&kwh=0.08&oe=200&op=450&tc=19.7203&hr=730)):
+La herramienta [API, nube o servidor propio](/herramientas/tco/) hace las dos con los mismos supuestos (la A, [aquí](/herramientas/tco/?p1=l4&U=30&r=8&Np=3500&No=300&D=26&G=2&K=3567&gs=2&S=8000&V=36&res=0.2&Wg=72&Wb=250&u=0.25&pue=2&kwh=0.08&oe=200&op=450&tc=19.7203&hr=730)):
 
 | | A · 2 × L4 | B · 2 × L40S |
 |---|---|---|
-| Compra | ≈ US$15,248 (supuesto) | US$58,281.30 |
-| Al mes, todo | **≈ US$1,022** (≈ MXN 20,159) | **≈ US$2,012** (≈ MXN 39,683) |
-| TCO de 36 meses | ≈ US$36,801 (≈ MXN 726 mil) | ≈ US$72,443 (≈ MXN 1.43 M) |
+| Compra | ≈ US$15,134 (supuesto) | US$58,281.30 |
+| Al mes, todo | **≈ US$1,020** (≈ MXN 20,109) | **≈ US$2,012** (≈ MXN 39,683) |
+| TCO de 36 meses | ≈ US$36,710 (≈ MXN 724 mil) | ≈ US$72,443 (≈ MXN 1.43 M) |
 | Por pregunta | ≈ MXN 3.23 | ≈ MXN 6.36 |
 | Minutos de paro que lo pagan | ≈ 5 al mes | ≈ 10 al mes |
 
@@ -469,7 +469,7 @@ m^{*} = frac{P}{c_p} × 60
 
 :::cuenta El paro contra el servidor
 Opción B, \(m^{*}\) | 2,012 ÷ 12,000 × 60 | ≈ 10.1 min al mes
-Opción A, \(m^{*}\) | 1,022 ÷ 12,000 × 60 | ≈ 5.1 min al mes
+Opción A, \(m^{*}\) | 1,020 ÷ 12,000 × 60 | ≈ 5.1 min al mes
 Ahorro que se busca, \(A = H_p × s × c_p\) // 25 h de paro, 5 % | 25 × 0.05 × 12,000 | US$15,000 al mes
 B: ahorro ÷ costo | 15,000 ÷ 2,012 | ≈ 7.5×
 Con la cifra de Siemens // US$2.3 M por hora, plantas automotrices grandes | 2,300,000 ÷ 12,000 | ≈ 192 veces más
@@ -486,13 +486,13 @@ Mueve el costo de la hora de paro y la parte que se ahorra. Prueba la cifra de S
 
 1. **Hace**: contesta en español sobre los manuales (en cuatro idiomas) de la máquina del QR; da el valor con su unidad, su cita y el recorte; para un bloqueo muestra la hoja de la planta; si no encuentra, lo dice.
 2. **Nunca**: da un valor o un paso de bloqueo de memoria, toca una máquina ni sale a internet.
-3. **Hardware**: A, 2 × L4 con Qwen3.5-9B en FP8 (≈ US$15,248, supuesto); B, 2 × L40S con Qwen3.8-27B en FP8 (US$58,281.30, Exxact, 2026-11-25, sin impuestos). N+1 en las dos: una GPU aguanta ≈ 40 veces la hora pico (1,227 ÷ 30); la segunda es para las 3:00.
+3. **Hardware**: A, 2 × L4 con Qwen3.5-9B en FP8 (≈ US$15,134, supuesto); B, 2 × L40S con Qwen3.8-27B en FP8 (US$58,281.30, Exxact, 2026-11-25, sin impuestos). N+1 en las dos: una GPU aguanta ≈ 40 veces la hora pico (1,227 ÷ 30); la segunda es para las 3:00.
 4. **Dónde**: en el site de TI, en una zona propia pegada a la DMZ industrial, con tres conductos; diseñada para un SL-T 2 de IEC 62443, sin prometer certificación.
 5. **Software**: vLLM 0.34.0, LiteLLM 1.111.0, Open WebUI 0.13.5 con cuentas locales, Qdrant 1.20.2, Docling 2.154.0 (MinerU 4.2.3 a comparar).
 6. **Examen**: 200 preguntas de órdenes de mantenimiento. Criterio: 0 valores equivocados en 60, 0 pasos de bloqueo inventados en 20, ≥ 85 % de las 200.
 7. **Decisión**, firmada antes del examen: si el 9B pasa todo en el examen y en sitio, A; si no, B. **Se presupuesta B.**
 8. **Piloto**: 6 semanas fuera con los manuales que la licencia permite; la prueba en sitio con lo confidencial.
-9. **Costo**: B ≈ US$2,012 al mes (≈ MXN 39,683), ≈ US$72,443 en 3 años; A ≈ US$1,022 al mes. Se pagan con ≈ 10 y ≈ 5 minutos de paro al mes, a US$12,000 la hora (supuesto).
+9. **Costo**: B ≈ US$2,012 al mes (≈ MXN 39,683), ≈ US$72,443 en 3 años; A ≈ US$1,020 al mes. Se pagan con ≈ 10 y ≈ 5 minutos de paro al mes, a US$12,000 la hora (supuesto).
 10. **Lo que no sabemos todavía**: si el 9B lee bien tablas escaneadas en alemán y japonés, los tokens por página, la temperatura de la nave y la licencia de cada manual.
 
 ## Qué cambiaría si… {What would change if…} [extra]
@@ -534,7 +534,7 @@ Mueve el costo de la hora de paro y la parte que se ahorra. Prueba la cifra de S
 2. \(p_{max}\) ≈ **9.5 %**: con 30 solo se descarta que invente en una de cada diez (la regla de tres da 10 %).
 
 ? [medio] Si la hora de paro valiera US$3,000 y no 12,000, ¿cuántos minutos al mes pagarían cada opción?
-1. B: 2,012 ÷ 3,000 × 60 ≈ **40 minutos**; A: 1,022 ÷ 3,000 × 60 ≈ **20 minutos**.
+1. B: 2,012 ÷ 3,000 × 60 ≈ **40 minutos**; A: 1,020 ÷ 3,000 × 60 ≈ **20 minutos**.
 2. Con 25 horas de paro, B pide ahorrar ≈ 2.7 % del paro y A ≈ 1.4 %. Sigue siendo razonable, pero A gana peso. Muévelo en la calculadora de arriba.
 
 ? [medio] Un integrador propone repartir el 27B en FP8 entre las dos L4 ([[tensor-parallel]]). ¿Cabe? ¿Pasa la velocidad? ¿Qué se pierde?

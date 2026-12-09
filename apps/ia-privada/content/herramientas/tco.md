@@ -90,18 +90,18 @@ E = (G × W_{GPU} × u + n_s × W_s) ÷ 1,000 × PUE × 730 × p_{kWh}
 Con \(v_r\) = 0 y \(O\) = \(E + O_{esp} + O_{pers}\), es exactamente la de Sensei.
 
 :::cuenta El despacho con 3 L40S propias
-Compra, \(K\) // las 3 L40S que pide la herramienta de sizing, a US$9,005 (IT Creations, 2026-11-25), + la base del servidor 4U de Exxact sin tarjetas, US$40,461 (configurador, 2026-11-25) | 3 × 9,005 + 40,461 | US$67,476
-Depreciación // 3 años, 20 % de reventa (supuesto) | 67,476 × 0.8 ÷ 36 | US$1,499 al mes
+Compra, \(K\) // las 3 L40S que pide la herramienta de sizing, a US$9,212 (IT Creations, 2026-12-09), + la base del servidor 4U de Exxact sin tarjetas, US$40,461 (configurador, 2026-11-25) | 3 × 9,212 + 40,461 | US$68,097
+Depreciación // 3 años, 20 % de reventa (supuesto) | 68,097 × 0.8 ÷ 36 | US$1,513 al mes
 Consumo promedio // 350 W cada L40S al 60 % + 400 W del resto (supuestos) | 3 × 350 × 0.6 + 400 | 1.03 kW
 Luz // PUE de 1.5, US$0.15 por kWh (supuestos) | 1.03 × 1.5 × 730 × 0.15 | US$169 al mes
-Propio al mes, \(P\) // + US$200 de espacio y red + US$1,000 de personas (supuestos) | 1,499 + 169 + 200 + 1,000 | **≈ US$2,869**
+Propio al mes, \(P\) // + US$200 de espacio y red + US$1,000 de personas (supuestos) | 1,513 + 169 + 200 + 1,000 | **≈ US$2,882**
 Rentadas // 3 L40S a US$1.09 por hora (RunPod, 2026-11-13), todo el mes, + personas | 3 × 1.09 × 730 + 1,000 | ≈ US$3,387
 = Para el despacho, la API de Qwen3 32B (US$41) es 70 veces más barata que el servidor propio. En dinero no hay discusión: si eligen IA privada, es por sus datos.
 :::
 
 Fíjate dónde se va el dinero del propio: ≈ 35 % son personas. Si la empresa ya tiene a alguien que opera sus servidores y le dedica un rato, ese costo baja mucho. Si hay que contratar, sube.
 
-Y el resto del servidor no es poca cosa: la cuenta usa el de verdad, la base del servidor de 4U de Exxact del catálogo, US$40,461 antes de ponerle GPUs. Con un servidor de entrada para 2 a 4 tarjetas, de ≈ US$8,000 (el supuesto de Sensei), el propio del despacho bajaría a ≈ US$2,147 al mes. Pide la cotización del servidor completo antes de cerrar la cuenta. Con la cotización de Exxact (US$67,191.30 con 3 L40S) y lo que esta herramienta deja fuera (el [[ups|UPS]] y la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos), la lección [TCO: API, nube o servidor propio](/costo-total/) llega a ≈ US$2,746 al mes.
+Y el resto del servidor no es poca cosa: la cuenta usa el de verdad, la base del servidor de 4U de Exxact del catálogo, US$40,461 antes de ponerle GPUs. Con un servidor de entrada para 2 a 4 tarjetas, de ≈ US$8,000 (el supuesto de Sensei), el propio del despacho bajaría a ≈ US$2,161 al mes. Pide la cotización del servidor completo antes de cerrar la cuenta. Con la cotización de Exxact (US$67,191.30 con 3 L40S) y lo que esta herramienta deja fuera (el [[ups|UPS]] y la obra del cuarto, la luz de «El cuarto» y las horas de TI en pesos), la lección [TCO: API, nube o servidor propio](/costo-total/) llega a ≈ US$2,746 al mes.
 
 ## El punto de equilibrio {The break-even point}
 
@@ -123,9 +123,9 @@ m^{*} = K ÷ (A − E − O_{esp} − O_{pers})
 :::cuenta El mismo despacho, 10 veces más grande y con un modelo cerrado
 GPUs // la herramienta de sizing con 2,000 personas: 55.6 conversaciones a la vez, 7 por RTX PRO 6000 Blackwell (con L40S serían 29) | ⌈55.6 ÷ 7⌉ | 8 RTX PRO 6000
 API // Claude Sonnet 5.5, 3,960 millones de entrada y 330 de salida | 3,960 × 2 + 330 × 10 | US$11,220 al mes
-Propio // 8 tarjetas a US$16,399 (Newegg vía BuildCores, 2026-11-13) en 2 servidores de 4 a US$40,461 (la base del Exxact): compra de US$212,114 | depreciación 4,714 + luz 604 + 200 + 1,000 | ≈ US$6,518 al mes
-Recuperar la compra, \(m^{*}\) | 212,114 ÷ (11,220 − 604 − 200 − 1,000) | **≈ 22.5 meses**
-= Con muchos usuarios y un modelo caro, el servidor propio se paga en menos de dos años y luego ahorra ≈ US$4,700 al mes. La comparación justa también pregunta si Qwen3 32B contesta tan bien como Sonnet para lo que necesita el despacho; eso se mide con evals.
+Propio // 8 tarjetas a ≈ US$17,500 (Amazon vía BuildCores, 2026-12-09) en 2 servidores de 4 a US$40,461 (la base del Exxact): compra de US$220,922 | depreciación 4,909 + luz 604 + 200 + 1,000 | ≈ US$6,713 al mes
+Recuperar la compra, \(m^{*}\) | 220,922 ÷ (11,220 − 604 − 200 − 1,000) | **≈ 23.5 meses**
+= Con muchos usuarios y un modelo caro, el servidor propio se paga en menos de dos años y luego ahorra ≈ US$4,500 al mes. La comparación justa también pregunta si Qwen3 32B contesta tan bien como Sonnet para lo que necesita el despacho; eso se mide con evals.
 :::
 
 :::calculadora tco
@@ -160,10 +160,10 @@ Preguntas: 50 × 30 × 22 = 33,000. Entrada: 33,000 × 2,000 = **66 millones**. 
 DeepInfra: 66 × 0.10 + 13.2 × 0.32 = 6.60 + 4.22 ≈ **US$10.82**. Fireworks: (66 + 13.2) × 0.90 ≈ **US$71.28**. El mismo modelo cuesta 6.6 veces más según quién lo sirva.
 ? [medio] Un servidor de US$40,000 con 2 GPUs de 600 W, más 500 W del resto, trabaja al 50 % del consumo de las GPUs en promedio, con PUE de 1.4 y luz a US$0.12 por kWh. ¿Cuánto paga de luz al mes?
 Consumo promedio: 2 × 600 × 0.5 + 500 = 1,100 W = 1.1 kW. Con el cuarto: 1.1 × 1.4 = 1.54 kW. Al mes: 1.54 × 730 × 0.12 ≈ **US$135**. La luz casi nunca es lo que más pesa; la depreciación de ese servidor (US$40,000 × 0.8 ÷ 36 ≈ US$889) pesa 6.6 veces más.
-? [medio] Con el despacho de esta página (propio ≈ US$2,869 al mes, US$1,000 de personas, 3 L40S rentables a US$1.09 por hora), ¿a partir de cuántas horas al mes conviene comprar en vez de rentar?
-\(h^{*}\) = (2,869 − 1,000) ÷ (3 × 1.09) ≈ **572 horas**, el 78 % del mes. Si solo las prendes en horario de oficina (≈ 220 horas), rentar sale más barato: 3 × 1.09 × 220 + 1,000 ≈ US$1,719 contra US$2,869.
-? [reto] El despacho grande (8 RTX PRO 6000, propio ≈ US$6,518 al mes, compra de US$212,114) cambia Claude Sonnet 5.5 por Claude Haiku 5.5 (US$0.10 entrada, US$0.50 salida, 2026-11-25). ¿Sigue conviniendo el servidor propio?
-API con Haiku: 3,960 × 0.10 + 330 × 0.50 = 396 + 165 = **US$561 al mes**, contra US$6,518 del propio. Ya no: la API sale ≈ 11.6 veces más barata, y la compra nunca se recupera (US$561 no cubre ni los US$1,804 de gastos fijos). El equilibrio depende tanto del modelo contra el que compites como de tu volumen. Por eso el argumento de IA privada casi nunca es solo de costo.
+? [medio] Con el despacho de esta página (propio ≈ US$2,882 al mes, US$1,000 de personas, 3 L40S rentables a US$1.09 por hora), ¿a partir de cuántas horas al mes conviene comprar en vez de rentar?
+\(h^{*}\) = (2,882 − 1,000) ÷ (3 × 1.09) ≈ **576 horas**, el 79 % del mes. Si solo las prendes en horario de oficina (≈ 220 horas), rentar sale más barato: 3 × 1.09 × 220 + 1,000 ≈ US$1,719 contra US$2,882.
+? [reto] El despacho grande (8 RTX PRO 6000, propio ≈ US$6,713 al mes, compra de US$220,922) cambia Claude Sonnet 5.5 por Claude Haiku 5.5 (US$0.10 entrada, US$0.50 salida, 2026-11-25). ¿Sigue conviniendo el servidor propio?
+API con Haiku: 3,960 × 0.10 + 330 × 0.50 = 396 + 165 = **US$561 al mes**, contra US$6,713 del propio. Ya no: la API sale ≈ 12 veces más barata, y la compra nunca se recupera (US$561 no cubre ni los US$1,804 de gastos fijos). El equilibrio depende tanto del modelo contra el que compites como de tu volumen. Por eso el argumento de IA privada casi nunca es solo de costo.
 :::
 
 ## Palabras que vas a oír {Words you'll hear}

@@ -1,6 +1,6 @@
 {
   "titulo": "La sensibilidad: mueve un supuesto",
-  "intro": "Elige un supuesto y muévelo un porcentaje \\(x\\) (los demás se quedan en la base). La calculadora rehace el propio al mes, \\(P = (K + U + O ÷ T − v_r × K) ÷ V + (L + h_P × w) ÷ T\\), la renta de las mismas GPUs prendidas todo el mes, \\(R = G × c × 730 + h_R × w ÷ T\\), y los meses en que la compra se paga con lo que ahorras de renta, \\(m^{*} = K_{total} ÷ (R − O_{mes})\\). Todo en dólares, como la tabla de la lección. La GPU sale de gpus.json (precio suelto de la tarjeta), así que la base da ≈ −77 en vez de −83.",
+  "intro": "Elige un supuesto y muévelo un porcentaje \\(x\\) (los demás se quedan en la base). La calculadora rehace el propio al mes, \\(P = (K + U + O ÷ T − v_r × K) ÷ V + (L + h_P × w) ÷ T\\), la renta de las mismas GPUs prendidas todo el mes, \\(R = G × c × 730 + h_R × w ÷ T\\), y los meses en que la compra se paga con lo que ahorras de renta, \\(m^{*} = K_{total} ÷ (R − O_{mes})\\). Todo en dólares, como la tabla de la lección. La GPU sale de gpus.json (precio suelto de la tarjeta), así que la base da ≈ −63 en vez de −83.",
   "preajustes": [
     {
       "label": "GPU (datos de gpus.json, las que tienen precio de compra y de renta)",
@@ -22,7 +22,7 @@
     ] },
     { "id": "x", "label": "Cuánto lo mueves, \\(x\\) (−50 % a +50 %)", "unidad": "%", "min": -50, "max": 50, "paso": 1, "valor": -33 },
     { "id": "G", "label": "GPUs, \\(G\\)", "min": 1, "max": 8, "paso": 1, "valor": 3 },
-    { "id": "Kg", "label": "Compra de cada GPU, en US$", "min": 0, "max": 100000, "paso": 1, "valor": 9005, "tipo": "numero" },
+    { "id": "Kg", "label": "Compra de cada GPU, en US$", "min": 0, "max": 100000, "paso": 1, "valor": 9212, "tipo": "numero" },
     { "id": "S", "label": "Resto del servidor, en US$", "min": 0, "max": 200000, "paso": 0.1, "valor": 40461.3, "tipo": "numero" },
     { "id": "c0", "label": "Renta de cada GPU, en US$ por hora", "min": 0.01, "max": 50, "paso": 0.01, "valor": 1.09, "tipo": "numero" }
   ],
@@ -61,5 +61,5 @@
       "veredicto": { "si": "Sí", "no": "No" },
       "cuenta": "vida útil {{V|corto|1}} meses contra {{m|num|1}} meses para pagarse" }
   ],
-  "nota": "Haz el tornado a mano: mueve cada supuesto a −20 % y a +20 % y anota la diferencia. La vida útil, la reventa y las horas de TI mueven la cuenta mucho más que la luz o el dólar. Con la vida útil en la base, la compra tarda ≈ 41 meses en pagarse contra la renta: más que los 36 de su vida contable."
+  "nota": "Haz el tornado a mano: mueve cada supuesto a −20 % y a +20 % y anota la diferencia. La vida útil, la reventa y las horas de TI mueven la cuenta mucho más que la luz o el dólar. Con la vida útil en la base, la compra tarda ≈ 42 meses en pagarse contra la renta: más que los 36 de su vida contable."
 }

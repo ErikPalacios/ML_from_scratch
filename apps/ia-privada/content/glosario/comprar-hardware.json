@@ -118,7 +118,7 @@
       "en": "system integrator",
       "corto": "La empresa que arma el equipo a tu medida: pone las tarjetas, la RAM y los discos en un chasis, instala sistema y drivers, lo prueba y te da una sola garantía.",
       "largo": "Toma chasis de un [[oem|OEM]] o propios y entrega el equipo funcionando. Su valor para un equipo de TI sin experiencia en GPUs es que el equipo llega probado y que hay un solo teléfono cuando algo falla. Su precio por tarjeta suele ser casi el de la tienda: su margen está en el servidor base.",
-      "ejemplo": "Exxact suma US$8,910 por cada L40S a su servidor 4U de US$40,461.30; la tarjeta suelta cuesta ≈ US$9,005 (gpus.json, noviembre de 2026).",
+      "ejemplo": "Exxact suma US$8,910 por cada L40S a su servidor 4U de US$40,461.30; la tarjeta suelta cuesta ≈ US$9,212 (gpus.json, diciembre de 2026).",
       "ver": [
         "oem",
         "garantia-de-hardware"

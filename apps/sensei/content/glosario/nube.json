@@ -78,7 +78,7 @@
    "en": "on-premises",
    "corto": "Máquinas que la empresa compra y opera ella misma, en su edificio o en un espacio rentado en un centro de datos. Es lo contrario de rentar en la nube.",
    "largo": "Se paga por adelantado ([[capex-opex|CapEx]]) y cuesta lo mismo se use o no, pero no lleva el margen del proveedor. Suele ganar con uso alto y parejo durante años, cuando los datos no pueden salir de la empresa (salud, banca, gobierno), en el borde (una caja junto a una cámara que tiene que seguir funcionando sin internet) y a escala muy grande. A cambio, la empresa pone a la gente que lo opera, compra para el pico y tarda semanas en crecer. Muchas empresas combinan on-prem y nube (híbrido).",
-   "ejemplo": "Un servidor con una GPU de ≈ US$24,400, amortizado en 3 años con ≈ US$310 al mes de luz, espacio y mantenimiento, cuesta 24,400 ÷ 36 + 310 ≈ US$988 al mes; rentado 24/7 a ≈ US$4.50 por hora serían 4.50 × 730 ≈ US$3,285. Si solo lo usas 4 horas al día, rentar gana.",
+   "ejemplo": "Un servidor con una GPU de ≈ US$25,500, amortizado en 3 años con ≈ US$310 al mes de luz, espacio y mantenimiento, cuesta 25,500 ÷ 36 + 310 ≈ US$1,018 al mes; rentado 24/7 a ≈ US$4.50 por hora serían 4.50 × 730 ≈ US$3,285. Si solo lo usas 4 horas al día, rentar gana.",
    "ver": [
     "capex-opex",
     "nube",
@@ -92,7 +92,7 @@
    "en": "capex vs opex",
    "corto": "CapEx es una compra grande que se usa varios años y se reparte (amortiza) en ellos, como un servidor. OpEx es el gasto que se paga mes con mes, como la luz o la renta de la nube.",
    "largo": "La nube convierte CapEx en OpEx: no pones el dinero por adelantado ni apuestas a cuánta capacidad necesitarás en tres años. A cambio, pagas el margen del proveedor y el gasto sigue mientras uses. La comparación honesta pone las dos cosas en la misma unidad, US$ al mes: compra ÷ meses de vida + operación, contra precio por hora × horas de uso. El punto donde se igualan dice cuántas horas al mes necesitas usar lo propio para que convenga.",
-   "ejemplo": "Un servidor de ≈ US$24,400 que dura 36 meses es CapEx de 24,400 ÷ 36 ≈ US$678 al mes en los libros. Las dos T4 de Alba, el marketplace que sigue el curso, son OpEx: 2 × 0.526 × 730 ≈ US$768 cada mes que estén prendidas.",
+   "ejemplo": "Un servidor de ≈ US$25,500 que dura 36 meses es CapEx de 25,500 ÷ 36 ≈ US$708 al mes en los libros. Las dos T4 de Alba, el marketplace que sigue el curso, son OpEx: 2 × 0.526 × 730 ≈ US$768 cada mes que estén prendidas.",
    "ver": [
     "on-premises",
     "pago-por-uso",

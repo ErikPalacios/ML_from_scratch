@@ -5,7 +5,7 @@
     "label": "Opción de la planta (costo al mes de la herramienta de TCO)",
     "inicial": 1,
     "opciones": [
-      { "label": "A · 2 × L4 con Qwen3.5-9B", "valores": { "P": 1022 }, "nota": "Compra supuesta de ≈ US$15,248 (servidor de entrada ≈ US$8,000 + 2 L4 de gpus.json), 36 meses, 20 % de reventa, luz y ≈ 41 h de TI (US$450)." },
+      { "label": "A · 2 × L4 con Qwen3.5-9B", "valores": { "P": 1020 }, "nota": "Compra supuesta de ≈ US$15,134 (servidor de entrada ≈ US$8,000 + 2 L4 de gpus.json), 36 meses, 20 % de reventa, luz y ≈ 41 h de TI (US$450)." },
       { "label": "B · 2 × L40S con Qwen3.8-27B", "valores": { "P": 2012 }, "nota": "Exxact 4U con 2 L40S, US$58,281.30 calculado con su configurador (2026-11-25), con los mismos supuestos." }
     ]
   },
