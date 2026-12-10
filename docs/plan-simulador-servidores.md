@@ -186,7 +186,9 @@ El simulador no inventa un cuarto. Porta la cola de la lección y el paso de `vl
 
 ## 6. Cobro
 
-El usuario quiere cobrar como How Its Wired. El diseño lo prevé desde la fase 1, pero el cobro se prende hasta la fase 5, cuando ya hay algo que vender (el servidor del despacho, el cuarto y los simuladores de los 6 casos).
+> **Cambio del 2026-12-09:** el usuario decidió **no cobrar** por los simuladores. Siguen gratis y la app gana con afiliados de Mercado Libre y referidos de GPU en la nube (RunPod y Vast.ai). El plan está en [`docs/plan-afiliados.md`](plan-afiliados.md). Lo de abajo queda como referencia por si algún día se vuelve al pago único; las decisiones 11.2 y 11.3 ya no bloquean nada.
+
+El usuario quería cobrar como How Its Wired. El diseño lo prevé desde la fase 1, pero el cobro se prende hasta la fase 5, cuando ya hay algo que vender (el servidor del despacho, el cuarto y los simuladores de los 6 casos).
 
 ### El modelo
 
