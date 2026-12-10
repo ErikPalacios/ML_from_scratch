@@ -11,12 +11,16 @@
 //     las que viven en la RAM (sobre los módulos), más las que se derramaron a la memoria compartida (ámbar);
 //   - un token que recorre las capas, más lento donde la memoria es más lenta (la parte del tiempo de cada memoria);
 //   - la GPU en la ranura de arriba (x16, del procesador) o en la de abajo (x4, del chipset).
+// «Ármala» (plan «Ármalo a mano», fase 8): la tarjeta madre se arma fuera, de pie frente al gabinete (CPU, pasta,
+// disipador, RAM y disco), luego entra; la fuente, la tarjeta de video que elegiste y cada cable. Los cables de la
+// tarjeta de video se dibujan para cada tarjeta y cada ranura, y se ve el que toca. Las rutas de los cables son de
+// utilería (por donde no atraviesan otra pieza); los conectores van donde los pone el manual de ASUS (páginas 1-2 y 1-3).
 import { crearEquipo3D } from './motor3d.js';
 
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
 function construir(K) {
-  const { THREE, V3, MT, std, M, caja, cil, copias, placa, ventilador, pieza, sub, cordon } = K;
+  const { THREE, V3, MT, std, M, caja, cil, copias, placa, ventilador, pieza, sub, cordon, piezas, piezaDe, cables, grupoCable } = K;
   const G = M.gabinete, TM = M.tarjeta, MN = M.monitor, ME = M.mesa, F = M.fuente, R = M.ram, CPU = M.cpu, CP = M.capas;
   const madera = std(0xb08a62, 0.8, 0.0), maderaOsc = std(0x8a6a4a, 0.85, 0.0);
 
@@ -36,9 +40,11 @@ function construir(K) {
   for (const x of [xA + 20, xF - 20]) for (const z of [zB + 20, zV - 20]) cil(10, 8, MT.goma, x, -4 + 4, z, gabinete, { seg: 10 });
   const vidrio = caja(G.largo - 4, G.alto - 4, 2, MT.vidrio, x0, G.alto / 2, zV, gabinete);
   vidrio.userData.solo = true;
-  // los ventiladores del frente (meten aire) y el de atrás (lo saca)
-  for (const y of [G.alto * 0.62, G.alto * 0.32]) { const v = ventilador(120, 25, { rpm: 900 }); v.rotation.y = Math.PI / 2; v.position.set(xF - 16, y, G.z); gabinete.add(v); }
-  { const v = ventilador(120, 25, { rpm: 900 }); v.rotation.y = Math.PI / 2; v.position.set(xA + 16, G.alto - 90, G.z - 10); gabinete.add(v); }
+  // los dos ventiladores que trae (de 120 mm): el del frente mete aire y el de atrás lo saca
+  const ventFrente = V3(xF - 16, G.alto * 0.62, G.z), ventAtras = V3(xA + 16, G.alto - 90, G.z - 10);
+  for (const p of [ventFrente, ventAtras]) { const v = ventilador(120, 25, { rpm: 900 }); v.rotation.y = Math.PI / 2; v.position.copy(p); gabinete.add(v); }
+  // el panel de arriba al frente: el botón, la luz, el USB 3.0, el USB-C y el audio
+  caja(34, 4, 90, MT.negro, xF - 30, G.alto + 1, G.z, gabinete);
 
   // ================================================================= la tarjeta madre, con el procesador, la RAM, el disco y las ranuras
   const xT = xA + 12 + TM.ancho / 2, yT = G.alto - 14 - TM.alto / 2, zT = zB + 8;
@@ -46,18 +52,43 @@ function construir(K) {
   caja(TM.ancho, TM.alto, 1.6, MT.pcb, xT, yT, zT, tarjeta);
   caja(30, 40, 22, MT.plata, xA + 18, G.alto - 70, zT + 12, tarjeta);                              // los puertos de atrás
   const yTop = yT + TM.alto / 2;
-  // el procesador con su disipador de torre
-  const cpu = pieza('cpu', { sale: [0, 0, 1], dist: 140, padre: tarjeta });
+  // el socket (en la tarjeta), el procesador, la pasta y el disipador de torre (pieza aparte, con su ventilador)
   const pC = V3(xT - 10, yTop - CPU.desde_arriba, zT);
-  caja(CPU.zocalo, CPU.zocalo, 6, MT.negro, pC.x, pC.y, zT + 3, cpu);
-  caja(CPU.disipador_ancho, CPU.disipador_alto, CPU.disipador_fondo, MT.alu, pC.x, pC.y, zT + 8 + CPU.disipador_fondo / 2, cpu);
-  { const v = ventilador(120, 25, { rpm: 1100 }); v.rotation.y = Math.PI / 2; v.position.set(pC.x - CPU.disipador_ancho / 2 - 13, pC.y, zT + 8 + CPU.disipador_fondo / 2); cpu.add(v); }
-  // la RAM: dos módulos de pie, a la derecha del procesador (hacia el frente)
+  caja(CPU.zocalo, CPU.zocalo, 6, MT.negro, pC.x, pC.y, zT + 3, tarjeta);
+  const cpu = pieza('cpu', { sale: [0, 0, 1], dist: 140, padre: tarjeta });
+  caja(40, 40, 3, MT.alu, pC.x, pC.y, zT + 7.5, cpu);
+  const pasta = sub(cpu, [0, 0, 1], 0); pasta.userData.pasta = true;
+  caja(30, 30, 0.8, std(0x9aa0a6, 0.6, 0.0), pC.x, pC.y, zT + 9.4, pasta);
+  pasta.visible = false;
+  const disipador = pieza('disipador', { sale: [0, 0, 1], dist: 160, padre: tarjeta });
+  caja(CPU.disipador_ancho, CPU.disipador_alto, CPU.disipador_fondo, MT.alu, pC.x, pC.y, zT + 10 + CPU.disipador_fondo / 2, disipador);
+  const pVentCpu = V3(pC.x - CPU.disipador_ancho / 2 - 13, pC.y, zT + 10 + CPU.disipador_fondo / 2);
+  { const v = ventilador(120, 25, { rpm: 1100 }); v.rotation.y = Math.PI / 2; v.position.copy(pVentCpu); disipador.add(v); }
+  // la RAM: cuatro ranuras a la derecha del procesador (hacia el frente), del CPU hacia afuera A1, A2, B1 y B2; cada
+  // módulo se ve aparte (dos módulos: en A2 y B2, o juntos en A1 y A2 si se ponen mal)
   const ram = pieza('ram', { sale: [0, 0, 1], dist: 120, padre: tarjeta });
-  const xR = pC.x + CPU.disipador_ancho / 2 + 22;
-  copias(R.grosor, R.alto, R.sale, MT.pcbVerde, [0, 1].map((k) => [xR + k * 16, pC.y, zT + R.sale / 2 + 2]), ram);
-  copias(R.grosor + 1.2, R.alto - 8, R.sale - 10, MT.aluOsc, [0, 1].map((k) => [xR + k * 16, pC.y, zT + R.sale / 2 + 4]), ram);
-  copias(6, R.alto + 10, 8, MT.negro, [0, 1, 2, 3].map((k) => [xR + k * 8 - 4, pC.y, zT + 4]), tarjeta);     // las 4 ranuras
+  const xR = pC.x + CPU.disipador_ancho / 2 + 12, RAM_X = [0, 10, 24, 34].map((d) => xR + d);
+  const modulos = RAM_X.map((x) => {
+    const sm = sub(ram, [0, 0, 1], 0);
+    caja(R.grosor, R.alto, R.sale, MT.pcbVerde, x, pC.y, zT + R.sale / 2 + 2, sm);
+    caja(R.grosor + 1.2, R.alto - 8, R.sale - 10, MT.aluOsc, x, pC.y, zT + R.sale / 2 + 4, sm);
+    return sm;
+  });
+  const ponerModulos = (en) => modulos.forEach((m, k) => { m.visible = en.includes(k); });
+  ponerModulos([1, 3]);
+  copias(6, R.alto + 10, 8, MT.negro, RAM_X.map((x) => [x, pC.y, zT + 4]), tarjeta);           // las 4 ranuras
+  // los conectores de la tarjeta (ASUS, páginas 1-2 y 1-3): el ATX de 24 pines y las cuatro luces Q-LED en la orilla
+  // del frente, el EPS arriba a la izquierda, CPU_FAN arriba, un CHA_FAN arriba atrás y otro abajo, PANEL y el USB 3
+  const xMF = xA + 12 + TM.ancho, yBot = yT - TM.alto / 2;
+  const P_ATX = V3(xMF - 7, pC.y, zT + 12), P_EPS = V3(xA + 24, yTop - 8, zT + 9), P_CPUFAN = V3(pC.x + 60, yTop - 6, zT + 6);
+  const P_CHA1 = V3(xA + 34, yTop - 6, zT + 6), P_CHA2 = V3(xMF - 20, yBot + 22, zT + 6), P_PANEL = V3(xMF - 40, yBot + 7, zT + 6), P_USB = V3(xMF - 5, yBot + 90, zT + 8);
+  caja(8, 54, 10, MT.negro, P_ATX.x, P_ATX.y, zT + 6, tarjeta);
+  caja(18, 9, 8, MT.negro, P_EPS.x, P_EPS.y, zT + 5, tarjeta);
+  copias(9, 4, 5, MT.negro, [P_CPUFAN, P_CHA1, P_CHA2].map((q) => [q.x, q.y, zT + 3.5]), tarjeta);
+  caja(12, 6, 5, MT.negro, P_PANEL.x, P_PANEL.y, zT + 3.5, tarjeta);
+  caja(7, 22, 8, MT.plasticoGris, P_USB.x, P_USB.y, zT + 5, tarjeta);
+  const yLed = P_ATX.y + 40;
+  copias(3, 2, 1.5, std(0xff6a3d, 0.4, 0.0), [0, 1, 2, 3].map((k) => [xMF - 16, yLed + k * 5, zT + 2.5]), tarjeta);
   // las ranuras PCIe: la de arriba (x16, cableada al procesador) y la de abajo (x4, del chipset)
   const ySlot = (k) => pC.y - CPU.disipador_alto / 2 - TM.slot_primera - k * TM.slot_paso;
   const slots = { x16: ySlot(0), x4: ySlot(TM.slot_x4) };
@@ -145,11 +176,13 @@ function construir(K) {
   const pilaGpu = V3(xA + 12 + 110, 0, zC), pilaRam = V3(xR + 8, 0, zC);
   let estado = null, faseT = 0, marcar = null, vivasDe = null, gpuActual = null, ranuraActual = 'x16';
 
+  let armando = false;
   function ponerGpu(id, ranura) {
     for (const [k, c] of Object.entries(cuerpos)) c.s.visible = k === id;
     const c = cuerpos[id]; if (!c) return;
     c.s.position.y = slots[ranura] + 4;
     gpuActual = id; ranuraActual = ranura;
+    if (typeof cablesGpu === 'function') cablesGpu(id, ranura);
   }
   // dónde va la placa k de una pila de n: de abajo hacia arriba, desde la altura base de la pila
   const alto = (L) => Math.min(CP.alto_max / L, CP.paso_max);
@@ -191,7 +224,7 @@ function construir(K) {
   }
   function etiquetas() {
     if (!vivasDe) return;
-    if (!estado) { vivasDe([]); return; }
+    if (!estado || armando) { vivasDe([]); return; }
     const { L, n, textos } = estado;
     vivasDe([
       ...(n ? [{ p: V3(pilaGpu.x, CP.base_gpu + n * alto(L) + 14, pilaGpu.z), texto: textos.gpu, clase: estado.derramadas ? 'is-ambar' : 'is-verde' }] : []),
@@ -200,15 +233,81 @@ function construir(K) {
     ]);
   }
 
-  // ================================================================= los cables: la corriente de la GPU y el video al monitor
+  // ================================================================= el contacto de la pared, detrás de la mesa
+  const contacto = pieza('contacto', { dist: 0 });
+  const pPared = V3(xA - 70, 60, -ME.fondo / 2 - 6);
+  caja(70, 115, 6, MT.blanco, pPared.x, pPared.y, pPared.z, contacto);
+  copias(14, 18, 2, MT.negro, [[pPared.x, pPared.y + 22, pPared.z + 3.5], [pPared.x, pPared.y - 22, pPared.z + 3.5]], contacto);
+
+  // ================================================================= los cables
+  // Cada uno empieza en el conector donde se enchufa (su primera punta: ahí marca «Ármala» el paso) y llega a la otra
+  // pieza por un lado de la tarjeta de video. Los de la fuente bajan por la orilla del frente y entran a la cubierta.
+  const xFr = xA + 4 + F.largo, yCub = F.alto + 16;           // la cara de la fuente donde se enchufan sus cables
+  const aLaFuente = (y, z) => [V3(300, y, -122), V3(300, yCub + 18, -118), V3(xFr + 40, yCub, -80), V3(xFr + 2, 4 + F.alto * 0.6, z)];
+  cordon('atx24', [P_ATX, V3(P_ATX.x, P_ATX.y, zT + 30), V3(260, P_ATX.y - 10, -112), ...aLaFuente(300, -40)], 5, MT.negro, { clavija: [10, 54, 14] });
+  cordon('eps', [P_EPS, V3(P_EPS.x, P_EPS.y + 4, zT + 22), V3(60, G.alto - 8, -112), V3(310, G.alto - 8, -118), V3(330, 420, -124), ...aLaFuente(260, -62)], 3.5, MT.negro, { clavija: [18, 9, 14] });
+  // los ventiladores: del conector de la tarjeta al ventilador
+  cordon('cpu_fan', [P_CPUFAN, V3(P_CPUFAN.x, P_CPUFAN.y + 2, zT + 20), V3(pC.x, G.alto - 6, zT + 60), V3(pVentCpu.x + 4, pC.y + 64, pVentCpu.z), V3(pVentCpu.x, pC.y + 54, pVentCpu.z)], 1.1, MT.negro, { clavija: [9, 4, 8] });
+  cordon('cha_fan', [P_CHA1, V3(P_CHA1.x, P_CHA1.y + 2, zT + 18), V3(ventAtras.x + 4, ventAtras.y + 72, ventAtras.z), V3(ventAtras.x, ventAtras.y + 62, ventAtras.z)], 1.1, MT.negro, { clavija: [9, 4, 8] });
+  cordon('cha_fan', [P_CHA2, V3(P_CHA2.x, P_CHA2.y, zT + 18), V3(300, P_CHA2.y + 20, -126), V3(ventFrente.x - 20, ventFrente.y - 70, ventFrente.z - 40), V3(ventFrente.x - 8, ventFrente.y - 62, ventFrente.z)], 1.1, MT.negro, { clavija: [9, 4, 8] });
+  // el panel del frente y los USB: de la tarjeta suben por la orilla del frente al panel de arriba
+  cordon('f_panel', [P_PANEL, V3(P_PANEL.x, P_PANEL.y, zT + 18), V3(300, P_PANEL.y - 10, -126), V3(350, P_PANEL.y + 40, -134), V3(350, G.alto - 30, -128), V3(xF - 30, G.alto - 6, G.z - 30)], 1.3, MT.negro, { clavija: [12, 6, 8] });
+  cordon('usb3', [P_USB, V3(P_USB.x, P_USB.y, zT + 24), V3(300, P_USB.y + 6, -128), V3(345, P_USB.y + 60, -132), V3(345, G.alto - 30, -124), V3(xF - 30, G.alto - 6, G.z - 10)], 2.4, MT.azul, { clavija: [8, 22, 12] });
+  // la corriente: de la entrada de la fuente (atrás) al contacto de la pared
   {
-    const c = cuerpos['rtx-2060'];
-    const pF = V3(xA + 4 + F.largo * 0.8, 4 + F.alto, G.z + 10);
-    const pG = c.punta.clone().setY(slots.x16 + 4 + 8);
-    cordon('gpu_corriente', [pF, V3(pF.x + 10, F.alto + 40, G.z + 20), V3(pG.x, pG.y + 30, pG.z), pG], 3, MT.negro, { clavija: [14, 8, 12] });
-    const pS = c.salida.clone().setY(slots.x16 + 4 - c.g.grueso / 2);
-    cordon('video', [pS, V3(xA - 40, pS.y, pS.z), V3(xA - 80, 2, G.z - 60), V3(MN.x + 60, 2, MN.z - 40), V3(MN.x + 40, MN.pie_alto + 40, MN.z - MN.grosor / 2 - 2)], 2.4, MT.negro, { clavija: [18, 6, 12] });
+    const pI = V3(xA - 1, 4 + F.alto / 2, G.z + 20);
+    cordon('corriente', [pI, V3(xA - 30, pI.y, pI.z), V3(xA - 50, 3, pI.z - 60), V3(pPared.x, 3, pPared.z + 80), V3(pPared.x, pPared.y - 30, pPared.z + 22), V3(pPared.x, pPared.y - 22, pPared.z + 6)], 3.5, MT.negro, { clavija: [16, 26, 20] });
   }
+  // la corriente de la tarjeta de video y el video al monitor: uno por cada tarjeta y cada ranura, y se ve el que toca
+  const VAR = { gpu_corriente: {}, video: {} };
+  const variante = (id, clave, fn) => { const g = grupoCable(id), n = g.children.length; fn(); VAR[id][clave] = { mallas: g.children.slice(n), puntas: cables[id].puntas.map((q) => q.clone()) }; };
+  for (const [gid, c] of Object.entries(cuerpos)) for (const r of ['x16', 'x4']) {
+    const y0 = slots[r] + 4, pF = V3(xA + 4 + F.largo * 0.8, 4 + F.alto, G.z + 10);
+    const pG = c.punta.clone().setY(y0 + 8), zFr = zT + 8 + c.g.ancho + 22;
+    variante('gpu_corriente', `${gid}:${r}`, () => cordon('gpu_corriente', [pG, V3(pG.x, pG.y + 24, pG.z), V3(pG.x + 24, pG.y + 10, zFr), V3(pG.x + 24, yCub + 34, zFr), V3(pF.x + 10, yCub + 12, pF.z + 20), pF], 3, MT.negro, { clavija: [c.g.conector_ancho, 8, 12] }));
+    const pS = c.salida.clone().setY(y0 - c.g.grueso / 2);
+    variante('video', `${gid}:${r}`, () => cordon('video', [pS, V3(xA - 40, pS.y, pS.z), V3(xA - 80, 2, G.z - 60), V3(MN.x + 60, 2, MN.z - 40), V3(MN.x + 40, MN.pie_alto + 40, MN.z - MN.grosor / 2 - 2)], 2.4, MT.negro, { clavija: [18, 6, 12] }));
+  }
+  function cablesGpu(id, ranura) {
+    for (const [cid, vs] of Object.entries(VAR)) for (const [k, x] of Object.entries(vs)) {
+      const si = k === `${id}:${ranura}`;
+      for (const m of x.mallas) m.visible = si;
+      if (si) cables[cid].puntas = x.puntas;
+    }
+  }
+
+  // ================================================================= «Ármala»: lo propio de tu compu
+  // La tarjeta madre se arma fuera, de pie frente al gabinete, y luego entra; la pasta se ve hasta que llega el
+  // disipador; la RAM, en las ranuras que escojas; la tarjeta de video es la de «Córrele un modelo», en su ranura.
+  const esPasta = (o) => { while (o) { if (o.userData.pasta) return true; o = o.parent; } return false; };
+  const FUERA = V3(0, -(yBot - 6), 270);
+  const cajaTarjeta = () => { const b = new THREE.Box3(); piezas.tarjeta.traverse((m) => { if (m.isMesh && piezaDe(m) === 'tarjeta') b.expandByObject(m); }); return b; };
+  const armado = {
+    obj: { cpu, pasta, disipador, ram, nvme, tarjeta, fuente, gpu },
+    siempre: ['tarjeta'],
+    gira: { gabinete: 'cha', disipador: 'cpu', gpu: 'gpu' },
+    atras: ['fuente', 'video', 'corriente'],
+    dirAtras: V3(-1, 0.35, 0.8),
+    qcode: V3(xMF - 16, yLed + 26, zT + 6),
+    esDe: (id, m) => (id === 'pasta' ? esPasta(m) : piezaDe(m) === id && !esPasta(m)),
+    dist: (id) => (id === 'disipador' ? 160 : id === 'fuente' ? 200 : id === 'gpu' ? 160 : 130),
+    metas: (P) => { if (P.tarjeta !== 'ok') K.meta(tarjeta).copy(FUERA); },
+    metaActual: (id) => (id === 'tarjeta' ? FUERA.clone() : null),
+    visibles: (v, P, idAct) => {
+      armando = true; capas.visible = false; etiquetas();
+      pasta.visible = idAct === 'pasta' || (!!P.pasta && P.pasta !== 'no' && P.disipador === 'no');
+      ponerModulos(P.ram === 'un_canal' ? [0, 1] : [1, 3]);
+      ponerGpu(v.gpu && cuerpos[v.gpu] ? v.gpu : gpuActual || 'rtx-2060', P.gpu === 'x4' ? 'x4' : 'x16');
+    },
+    soltar: () => {
+      armando = false; capas.visible = true; pasta.visible = false; ponerModulos([1, 3]);
+      if (estado) ponerGpu(estado.gpu, estado.ranura); else ponerGpu(gpuActual || 'rtx-2060', ranuraActual);
+      etiquetas();
+    },
+    // mientras la tarjeta está afuera, se ve completa (con lo que ya tiene puesto)
+    verTambien: (P) => (P.tarjeta === 'ok' ? null : cajaTarjeta()),
+    estado: () => ({ modulos: modulos.map((m, k) => (m.visible ? k : -1)).filter((k) => k >= 0), pasta: pasta.visible, gpu: gpuActual, ranura: ranuraActual, capas: capas.visible }),
+  };
 
   // ---------------------------------------------------------------- las vistas (en mm)
   ponerGpu('rtx-2060', 'x16');
@@ -222,10 +321,12 @@ function construir(K) {
       ranuras: { caja: [V3(xA, slots.x4 - 30, zT - 4), V3(xA + 160, slots.x16 + 30, zT + 30)], dir: V3(0.25, 0.2, 1) },
     },
     vistaInicial: 'mesa',
+    vistaEncender: 'dentro',
     tapas: [vidrio],
     vidrios: [],
     caja: ['mesa', 'gabinete'],
-    encuadre: ['gabinete', 'tarjeta', 'gpu', 'cpu', 'ram', 'fuente'],
+    encuadre: ['gabinete', 'tarjeta', 'gpu', 'cpu', 'disipador', 'ram', 'fuente'],
+    armado,
     dirDespiece: V3(0.3, 0.5, 1),
     alGirar: (ahora) => { moverToken(ahora); },
     api: ({ marcarSucio, vivas }) => {
@@ -234,7 +335,7 @@ function construir(K) {
         // lo que pinta site/caja.js: { gpu, ranura, L, n, derramadas, escribe, partes, textos }
         caja: (e) => {
           estado = e;
-          if (e) ponerGpu(e.gpu, e.ranura);
+          if (e && !armando) ponerGpu(e.gpu, e.ranura);
           pintarCapas(); etiquetas(); if (!e || !e.escribe) token.visible = false;
           marcar();
         },

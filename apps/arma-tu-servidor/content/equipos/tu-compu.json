@@ -1,7 +1,8 @@
 {
   "nota": "Simulador 2: «Tu compu». Una computadora de escritorio con UNA tarjeta de las que la gente ya tiene, y «Córrele un modelo» (motor/caja.mjs). Cada cifra que dice la página es un {marcador} de estos hechos, revisados en la web el 2026-12-03. La sección «caja» solo nombra hechos (y GPUs de gpus.json, que viene de Sensei); tools/datos.mjs (datosCaja) los vuelve números. Desde el 2026-12-10 (plan «Ármalo a mano», fase 3) es una máquina concreta que se vende en México: los hechos pc_* (tarjeta madre, CPU, gabinete, fuente; la RAM, el disco y el disipador como especificación). La lista de compra está en content/compras/piezas.json.",
-  "revisado": "2026-12-10 (la máquina concreta: tarjeta madre, CPU, gabinete y fuente, plan «Ármalo a mano» fase 3); 2026-12-03",
+  "revisado": "2026-12-10 (el armado, plan «Ármalo a mano» fase 8; la máquina concreta, fase 3); 2026-12-03",
   "nota_busca": "Para la ventanita de la pieza real: el nombre de la tarjeta.",
+  "armado_revisado": "2026-12-10",
   "hechos": [
     {
       "id": "ref_modelo",
@@ -657,6 +658,405 @@
       "valor": "Corsair RMe (2025): ATX 3.1, totalmente modular, con su cable 12V-2x6 nativo",
       "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
       "nota": "La guía de Corsair lista «RM650e/RM750e/RM850e/RM1000e», «compatibilidad ATX 3.1 y PCIe 5.1» y el cable 12V-2x6 (12+4) de 650 mm. La página del RM1000e (https://www.corsair.com/ww/en/p/psu/cp-9020297-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-cp-9020297-na): «ATX 3.1 Certified», «Cybenetics Gold». Se vende en México: Cyberpuerta lista la RM850e (https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Fuentes-de-Poder-para-PC-s/Fuente-de-Poder-Corsair-RM850e-80-PLUS-Gold-ATX-Modular-24-pin-ATX-12VHPWR-120mm-850W.html). Cuál de la familia: la de los watts que pide NVIDIA para tu tarjeta (rtx*_sistema). Revisado el 2026-12-10."
+    },
+    {
+      "id": "manual_asus_c",
+      "dato": "Manual de la tarjeta madre",
+      "valor": "Manual de usuario de la ASUS TUF GAMING B650-PLUS WIFI (E21902)",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "La 3.ª edición revisada (V3, abril de 2023), del sitio de descargas de ASUS (la que lista su página de soporte, «User's Manual (English Edition)»). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_deepcool",
+      "dato": "Manual del disipador",
+      "valor": "Manual de instalación del DeepCool AK400",
+      "fuente": "https://www.deepcool.com/download/pdf/AK400.pdf",
+      "nota": "Solo trae dibujos, sin texto. Las páginas que se citan son las impresas (la de AMD AM5 va de la 11 a la 15). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_corsair_gab",
+      "dato": "Manual del gabinete",
+      "valor": "Guía rápida del Corsair 4000D / 4000D AIRFLOW (49-002087 AB)",
+      "fuente": "https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/WW_4000D_4000D_Airflow_QSG_AB.pdf",
+      "nota": "Casi todo son dibujos. Las páginas que se citan son las impresas de la parte en inglés (1 a 10). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_corsair_fuente",
+      "dato": "Manual de la fuente",
+      "valor": "Guía rápida de las Corsair RMe (2025)",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "Es una página web, sin números de página: se citan sus pasos («Installing your new RMe Series Power Supply»). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_nvidia_c",
+      "dato": "Manual de la tarjeta de video",
+      "valor": "Guía de usuario de la GeForce RTX 5090 de NVIDIA",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
+      "nota": "La guía de la tarjeta de fábrica de NVIDIA; la de la RTX 4090 (https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf) dice lo mismo en sus páginas 6 a 10. Para la 2060 y la 3060 no se encontró una guía así: si tu tarjeta trae la suya, manda esa. Las páginas son las del PDF. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "compu_tiempo",
+      "dato": "Tiempo de armado (estimado)",
+      "valor": "2 a 3",
+      "nota": "Estimado: ningún fabricante publica cuánto tarda armar una computadora. 17 pasos de 5 a 10 minutos cada uno la primera vez, más sacar las piezas de sus cajas; sin instalar el sistema operativo.",
+      "revisado": "2026-12-10",
+      "unidad": "horas",
+      "estimado": true
+    },
+    {
+      "id": "compu_desarmador",
+      "dato": "La herramienta",
+      "valor": "un desarmador de cruz",
+      "nota": "Estimado: ninguno de los cuatro manuales nombra la herramienta con palabras (los de Corsair y DeepCool son dibujos). Es el desarmador de casi todos los tornillos de una computadora de escritorio.",
+      "revisado": "2026-12-10",
+      "estimado": true
+    },
+    {
+      "id": "asus_c_estatica",
+      "dato": "La estática",
+      "valor": "usa una pulsera antiestática conectada a tierra, o toca antes un objeto aterrizado",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-1: «use a grounded wrist strap or touch a safely grounded object». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_desconectar",
+      "dato": "Antes de tocar",
+      "valor": "desconecta el cable de corriente de la pared antes de tocar cualquier pieza",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-1: «Unplug the power cord from the wall socket before touching any component». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_cpu",
+      "dato": "El CPU",
+      "valor": "entra en una sola posición: no lo fuerces",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-10: «The CPU fits in only one correct orientation. DO NOT force the CPU». Revisado el 2026-12-10. Los pasos (levantar la palanca, abrir el marco, poner el CPU con las marcas de la esquina juntas, cerrar) son dibujos de las p. 1-10 y 1-11.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_ram_canales",
+      "dato": "Los canales de la RAM",
+      "valor": "canal A: DIMM_A1 y DIMM_A2; canal B: DIMM_B1 y DIMM_B2",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-12: «Channel A DIMM_A1 & DIMM_A2». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_ram_dos",
+      "dato": "Con dos módulos",
+      "valor": "en DIMM_A2 y DIMM_B2",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-12: el dibujo de las configuraciones recomendadas (con dos módulos, A2 y B2). De arriba abajo las ranuras son A1, A2, B1 y B2. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_m2",
+      "dato": "El disco M.2",
+      "valor": "se quita el disipador de la ranura, el disco se asegura girando el Q-Latch en el sentido del reloj y se le quita la película a los pads térmicos",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-14 y 1-15: «Rotate the M.2 Q-Latch clockwise to secure the M.2 in place». Revisado el 2026-12-10. Y: «Remove the plastic film from the thermal pads».",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_8pin",
+      "dato": "La energía del CPU",
+      "valor": "conecta el de 8 pines (o el de 8 y el de 4); sin la energía suficiente, puede no arrancar",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-3: «Ensure to connect the 8-pin power plug, or connect both the 8-pin and 4-pin power plugs». Revisado el 2026-12-10. Y: «may not boot up if the power is inadequate».",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_ventiladores",
+      "dato": "Los conectores de ventilador",
+      "valor": "CPU_FAN, CPU_OPT, AIO_PUMP y cuatro CHA_FAN, todos de 4 pines",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-3 (la tabla) y p. viii: «4 x 4-pin Chassis Fan headers». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_panel",
+      "dato": "El conector del panel",
+      "valor": "se llama PANEL: ahí van el botón de encendido (PWRBTN), el de reinicio y las luces",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-6: «System Panel header», con «Power Button/Soft-off Button header (PWRSW)» y «Reset button header (RESET)». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_sin_boton",
+      "dato": "El botón",
+      "valor": "la tarjeta no trae botón de encendido propio: se prende por el conector PANEL",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "La lista de conectores del manual (p. viii) no trae botón de encendido; el único botón de la tarjeta es el de BIOS FlashBack, atrás (p. 1-9). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_usb",
+      "dato": "Los USB del frente",
+      "valor": "U32G1_89 para el USB 3 y U32_C10 para el USB-C",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-2 (los nombres en el plano) y 1-4. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_c_qled",
+      "dato": "Las luces Q-LED",
+      "valor": "cuatro luces, CPU, DRAM, VGA y BOOT; si algo falla, la de esa pieza se queda prendida",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-7: «If an error is found, the critical component's LED stays lit up until the problem is solved». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "qled_cpu",
+      "dato": "Q-LED del CPU",
+      "valor": "CPU",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-7 y ix: la luz roja. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "qled_dram",
+      "dato": "Q-LED de la memoria",
+      "valor": "DRAM",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-7 y ix: la luz amarilla. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "qled_vga",
+      "dato": "Q-LED de la tarjeta de video",
+      "valor": "VGA",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-7 y ix: la luz blanca. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "qled_boot",
+      "dato": "Q-LED del arranque",
+      "valor": "BOOT",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
+      "nota": "Manual de ASUS E21902, p. 1-7 y ix: la luz verde amarillenta. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cpu_fan_error",
+      "dato": "Sin ventilador en CPU_FAN",
+      "valor": "el POST no detecta el ventilador y muestra «CPU FAN Error»",
+      "fuente": "https://www.asus.com/support/faq/1006064/",
+      "nota": "FAQ de ASUS 1006064 (revisada el 2026-12-02). Revisión final (2026-12-03): la FAQ 1006064 de ASUS (actualizada el 2026-09-14) dice «it means the system doesn't detect the FAN» y no menciona F1.",
+      "revisado": "2026-12-03"
+    },
+    {
+      "id": "atx_pson",
+      "dato": "PS_ON# (pin 16)",
+      "valor": "la fuente lo mantiene en 5 V; la tarjeta lo conecta a tierra para prenderla",
+      "fuente": "https://en.wikipedia.org/wiki/ATX",
+      "nota": "Wikipedia, ATX, la tabla del conector de 24 pines (revisado el 2026-12-02)."
+    },
+    {
+      "id": "atx_pwrok",
+      "dato": "PWR_OK (pin 8)",
+      "valor": "sube cuando todos los voltajes ya están bien, no antes de 100 ms",
+      "fuente": "https://en.wikipedia.org/wiki/Power_good_signal",
+      "nota": "Wikipedia, Power good signal: la norma ATX pide que suba «no antes de 100 ms» después de que los voltajes se estabilizan (revisado el 2026-12-02)."
+    },
+    {
+      "id": "atx_5vsb",
+      "dato": "5 V de espera (pin 9)",
+      "valor": "da poquita energía con el equipo apagado, para que el botón y el BMC funcionen",
+      "fuente": "https://en.wikipedia.org/wiki/ATX",
+      "nota": "Wikipedia, ATX (revisado el 2026-12-02)."
+    },
+    {
+      "id": "ak400_pasta",
+      "dato": "La pasta del disipador",
+      "valor": "trae la pasta térmica ya puesta",
+      "fuente": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15222.shtml",
+      "nota": "DeepCool, la página del AK400: «High thermal resistance paste is pre-applied». El manual (solo dibujos) no la menciona. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "ak400_am5",
+      "dato": "El disipador en AM5",
+      "valor": "se quitan los dos soportes de plástico de la tarjeta, se ponen 4 postes, el soporte y sus 4 tornillos, y encima el disipador",
+      "fuente": "https://www.deepcool.com/download/pdf/AK400.pdf",
+      "nota": "Manual del AK400, p. 11 a 14 (dibujos, sin texto): es la lectura de los dibujos de AMD AM5·AM4. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "ak400_ventilador",
+      "dato": "El ventilador del disipador",
+      "valor": "de 4 pines (PWM), a CPU_FAN",
+      "fuente": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15222.shtml",
+      "nota": "DeepCool, la ficha del AK400: «Fan Connector 4-pin PWM»; el dibujo de la p. 15 del manual lo rotula «4-PIN/CPU_FAN/CPU_OPT». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gab_ventiladores",
+      "dato": "Los ventiladores del gabinete",
+      "valor": "dos de 120 mm, uno al frente y otro atrás, de 3 pines",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/cases/4000d-airflow-vs-4000d-rgb-airflow-vs-4000x-rgb-whats-the-difference",
+      "nota": "Corsair, la comparación de los 4000D: «Conexión de alimentación DC (3-Pin)», «(1 frontal, 1 trasero)»; la guía rápida (p. 1) dice «1x 120mm included» al frente y atrás. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gab_panel",
+      "dato": "Los cables del panel",
+      "valor": "POWER SW, RESET SW y POWER LED + y –; solo las luces tienen polaridad",
+      "fuente": "https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/WW_4000D_4000D_Airflow_QSG_AB.pdf",
+      "nota": "Guía rápida del 4000D, p. 9 (el dibujo) y p. 10: «Does the polarity matter…? No, only the LED headers». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gab_io",
+      "dato": "El frente del gabinete",
+      "valor": "un USB 3.0, un USB-C y el audio",
+      "fuente": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
+      "nota": "Corsair, la página del 4000D AIRFLOW: «(1x) USB 3.1 Type C, (1x) USB 3.0, (1x) Audio in/out». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gab_postes",
+      "dato": "Los postes de la tarjeta madre",
+      "valor": "los postes y los tornillos de la tarjeta madre vienen en la bolsa de accesorios",
+      "fuente": "https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/WW_4000D_4000D_Airflow_QSG_AB.pdf",
+      "nota": "Guía rápida del 4000D, p. 1 («Motherboard standoff», «MBD / HDD screws»); cómo se pone la tarjeta, en el dibujo de las p. 5 y 6. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_cables",
+      "dato": "Los cables de la fuente",
+      "valor": "el ATX de 24 pines, el EPS de 4+4 (uno en la RM650e, dos en las otras), PCIe de 6+2 y un 12V-2x6 nativo",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, «Included cables». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_no_mezclar",
+      "dato": "Solo sus cables",
+      "valor": "usa solo los cables que trae la fuente (o cables originales de Corsair del mismo tipo)",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, paso 1: «only use the DC cables included with your new PSU, unless your old cables are genuine CORSAIR cables of the same type». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_eps",
+      "dato": "El EPS no es un PCIe",
+      "valor": "los cables EPS del CPU no se confunden con los PCIe",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, paso 2: «do not mistake them for PCIe cables». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_tornillos",
+      "dato": "Cómo va la fuente",
+      "valor": "con los tornillos que trae, y sin el cable de corriente conectado",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, paso 2: «install the power supply with the screws provided»; «Make sure the power supply's AC power cable is not connected». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_interruptor",
+      "dato": "El interruptor de la fuente",
+      "valor": "en ON, marcado con «I»",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, paso 2: «push the switch to the ON position (marked with 'I')». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rme_12v2x6",
+      "dato": "El 12V-2x6 de la fuente",
+      "valor": "el conector de 16 pines va a la tarjeta de video, si lo pide",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair, paso 2: «Connect the 16-pin 12V-2x6 connector to the power socket of your GPU if required». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "fuente_chica_w",
+      "dato": "La fuente más chica de la familia (RM650e)",
+      "valor": "650",
+      "fuente": "https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Fuentes-de-Poder-para-PC-s/Fuente-de-Poder-Corsair-RM650e-80-PLUS-Gold-ATX-Modular-24-pin-ATX-120mm-650W.html",
+      "nota": "No es la de esta compu si tu tarjeta pide más: es la RM650e, para ver qué pasa si no alcanza. Cyberpuerta la vende (CP-9020302-NA). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10",
+      "unidad": "W"
+    },
+    {
+      "id": "rtx2060_conector",
+      "dato": "RTX 2060: su conector de corriente",
+      "valor": "un PCIe de 8 pines",
+      "fuente": "https://www.nvidia.com/en-gb/geforce/graphics-cards/rtx-2060/",
+      "nota": "NVIDIA, la página de la RTX 2060: «8 pin Supplementary Power Connectors». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rtx3060_conector",
+      "dato": "RTX 3060: su conector de corriente",
+      "valor": "el que diga el fabricante de tu tarjeta: NVIDIA lo deja en blanco en su tabla",
+      "fuente": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/",
+      "nota": "NVIDIA, la tabla de la 3060 y la 3060 Ti: el renglón «Supplementary Power Connectors» dice «1x PCIe 8-pin» solo para la 3060 Ti; el de la 3060 está vacío. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rtx4090_conector",
+      "dato": "RTX 4090: su conector de corriente",
+      "valor": "uno de 16 pines (PCIe Gen 5, de 450 W o más), o el adaptador de NVIDIA con tres PCIe de 8 pines",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf",
+      "nota": "Guía de la RTX 4090 de NVIDIA, p. 3: «One 450 W or greater PCIe Gen 5 Cable (16-pin)» o «At least three PCIe 8-pin cables (with RTX 4090 PCIe Gen 5 Power Connector Adapter)». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rtx5090_conector",
+      "dato": "RTX 5090: su conector de corriente",
+      "valor": "uno de 16 pines (PCIe Gen 5, de 600 W o más), o el adaptador de NVIDIA con cuatro PCIe de 8 pines",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
+      "nota": "Guía de la RTX 5090 de NVIDIA, p. 3: «One 600 W or greater PCIe Gen 5 Cable (16-pin)» o «At least four PCIe 8-pin cables». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_fondo",
+      "dato": "El conector, hasta el fondo",
+      "valor": "que entre completo y quede parejo contra el conector de la tarjeta",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
+      "nota": "Guía de la RTX 5090 de NVIDIA, p. 9: «Ensure the power plug is fully inserted and seated flush against the power receptacle». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_ranura",
+      "dato": "Qué ranura",
+      "valor": "la x16 principal, la más cercana al CPU",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf",
+      "nota": "Guía de la RTX 4090 de NVIDIA, p. 8: «the Primary slot is the one closest to the CPU». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_tapas",
+      "dato": "Las tapas de atrás",
+      "valor": "se quitan las tapas de las ranuras que ocupa la tarjeta (tres la 4090, dos la 5090)",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf",
+      "nota": "Guía de la RTX 4090, p. 7: «Remove three adjacent slot covers»; la de la 5090, p. 7, dice dos. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_pantalla",
+      "dato": "Dónde va el monitor",
+      "valor": "a la tarjeta de video",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf",
+      "nota": "Guía de la RTX 4090 de NVIDIA, p. 10: «Connect the display(s) to the graphics card». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_apagada",
+      "dato": "Antes de poner la tarjeta",
+      "valor": "apaga la computadora y desconecta el cable de corriente",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf",
+      "nota": "Guía de la RTX 4090 de NVIDIA, p. 6: «Turn off your computer, disconnect the power cord». Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
     }
   ],
   "piezas": [
@@ -678,13 +1078,24 @@
     },
     {
       "id": "cpu",
-      "real": "{pc_cpu} con un disipador de torre",
+      "real": "{pc_cpu}",
       "busca": "AMD Ryzen 5 7600",
       "grupo": "compu",
       "hechos": [
         "cpu_equipo",
         "pc_cpu",
-        "pc_disipador"
+        "asus_c_cpu"
+      ]
+    },
+    {
+      "id": "disipador",
+      "real": "Un disipador de torre para AM5, como el DeepCool AK400",
+      "busca": "DeepCool AK400",
+      "grupo": "compu",
+      "hechos": [
+        "pc_disipador",
+        "ak400_pasta",
+        "ak400_ventilador"
       ]
     },
     {
@@ -740,7 +1151,9 @@
       "grupo": "compu",
       "hechos": [
         "pc_gabinete",
-        "pc_gabinete_cabe"
+        "pc_gabinete_cabe",
+        "gab_ventiladores",
+        "gab_io"
       ]
     },
     {
@@ -756,9 +1169,46 @@
     {
       "id": "mesa",
       "grupo": "perifericos"
+    },
+    {
+      "id": "contacto",
+      "grupo": "energia",
+      "hechos": [
+        "atx_5vsb"
+      ]
     }
   ],
   "cables": [
+    {
+      "id": "atx24",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "busca": "ATX 24-pin power cable",
+      "hechos": [
+        "rme_cables",
+        "atx_pson"
+      ]
+    },
+    {
+      "id": "eps",
+      "tipo": "energia",
+      "de": {
+        "pieza": "fuente"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "busca": "EPS 8-pin CPU power cable",
+      "hechos": [
+        "asus_c_8pin",
+        "rme_eps"
+      ]
+    },
     {
       "id": "gpu_corriente",
       "tipo": "energia",
@@ -767,7 +1217,14 @@
       },
       "a": {
         "pieza": "gpu"
-      }
+      },
+      "hechos": [
+        "rtx2060_conector",
+        "rtx3060_conector",
+        "rtx4090_conector",
+        "rtx5090_conector",
+        "rme_12v2x6"
+      ]
     },
     {
       "id": "video",
@@ -777,7 +1234,79 @@
       },
       "a": {
         "pieza": "monitor"
-      }
+      },
+      "hechos": [
+        "nvidia_pantalla"
+      ]
+    },
+    {
+      "id": "cpu_fan",
+      "tipo": "aire",
+      "de": {
+        "pieza": "disipador"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "hechos": [
+        "ak400_ventilador",
+        "cpu_fan_error"
+      ]
+    },
+    {
+      "id": "cha_fan",
+      "tipo": "aire",
+      "de": {
+        "pieza": "gabinete"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "hechos": [
+        "gab_ventiladores",
+        "asus_c_ventiladores"
+      ]
+    },
+    {
+      "id": "f_panel",
+      "tipo": "panel",
+      "de": {
+        "pieza": "gabinete"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "hechos": [
+        "gab_panel",
+        "asus_c_panel"
+      ]
+    },
+    {
+      "id": "usb3",
+      "tipo": "panel",
+      "de": {
+        "pieza": "gabinete"
+      },
+      "a": {
+        "pieza": "tarjeta"
+      },
+      "hechos": [
+        "gab_io",
+        "asus_c_usb"
+      ]
+    },
+    {
+      "id": "corriente",
+      "tipo": "energia",
+      "de": {
+        "pieza": "contacto"
+      },
+      "a": {
+        "pieza": "fuente"
+      },
+      "hechos": [
+        "rme_interruptor"
+      ]
     }
   ],
   "energia": [
@@ -787,6 +1316,446 @@
       "hecho": "rtx2060_tdp"
     }
   ],
+  "armado": {
+    "nota": "El orden real de armado de una computadora de escritorio con una tarjeta (plan «Ármalo a mano», fase 8, 2026-12-10), contra los manuales de sus piezas: la tarjeta madre se arma fuera del gabinete (CPU, pasta, disipador, RAM y M.2) y luego entra a sus postes. «opciones»: la primera es la buena. «gpus»: lo que cambia con la tarjeta que elegiste en «Córrele un modelo» (la fuente que alcanza, el conector, y las opciones que no aplican: con la 2060 y la 3060 la RM650e ya es la buena). El encendido sigue a «post» (las cuatro luces Q-LED de ASUS).",
+    "pasos": [
+      {
+        "id": "cpu",
+        "pieza": "cpu",
+        "hechos": [
+          "pc_cpu",
+          "asus_c_cpu"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-10, 1-11",
+          "hecho": "asus_c_cpu"
+        }
+      },
+      {
+        "id": "pasta",
+        "pieza": "cpu",
+        "hechos": [
+          "ak400_pasta"
+        ],
+        "sin_manual": true
+      },
+      {
+        "id": "disipador",
+        "pieza": "disipador",
+        "hechos": [
+          "pc_disipador",
+          "ak400_am5"
+        ],
+        "manual": {
+          "doc": "deepcool",
+          "pagina": "11–14",
+          "hecho": "ak400_am5"
+        }
+      },
+      {
+        "id": "ram",
+        "pieza": "ram",
+        "opciones": [
+          "dos_canales",
+          "un_canal"
+        ],
+        "hechos": [
+          "pc_ram",
+          "asus_c_ram_canales",
+          "asus_c_ram_dos"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-12",
+          "hecho": "asus_c_ram_dos"
+        }
+      },
+      {
+        "id": "nvme",
+        "pieza": "nvme",
+        "hechos": [
+          "pc_nvme",
+          "asus_c_m2"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-14, 1-15",
+          "hecho": "asus_c_m2"
+        }
+      },
+      {
+        "id": "tarjeta",
+        "pieza": "tarjeta",
+        "hechos": [
+          "pc_madre",
+          "gab_postes"
+        ],
+        "manual": {
+          "doc": "corsair_gab",
+          "pagina": "5, 6",
+          "hecho": "gab_postes"
+        }
+      },
+      {
+        "id": "fuente",
+        "pieza": "fuente",
+        "opciones": [
+          "buena",
+          "chica"
+        ],
+        "hechos": [
+          "pc_fuente",
+          "rme_tornillos",
+          "fuente_chica_w"
+        ],
+        "manual": {
+          "doc": "corsair_fuente",
+          "pagina": "Paso 2",
+          "hecho": "rme_tornillos"
+        }
+      },
+      {
+        "id": "gpu",
+        "pieza": "gpu",
+        "opciones": [
+          "x16",
+          "x4"
+        ],
+        "hechos": [
+          "nvidia_apagada",
+          "nvidia_tapas",
+          "nvidia_ranura",
+          "pc_madre_ranuras"
+        ],
+        "manual": {
+          "doc": "nvidia",
+          "pagina": "6–8",
+          "hecho": "nvidia_ranura"
+        }
+      },
+      {
+        "id": "atx24",
+        "cable": "atx24",
+        "saltar": true,
+        "hechos": [
+          "rme_cables",
+          "atx_pson",
+          "atx_5vsb"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-3"
+        }
+      },
+      {
+        "id": "eps",
+        "cable": "eps",
+        "saltar": true,
+        "hechos": [
+          "asus_c_8pin",
+          "rme_eps"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-3",
+          "hecho": "asus_c_8pin"
+        }
+      },
+      {
+        "id": "gpu_corriente",
+        "cable": "gpu_corriente",
+        "saltar": true,
+        "hechos": [
+          "rme_12v2x6",
+          "nvidia_fondo"
+        ],
+        "manual": {
+          "doc": "nvidia",
+          "pagina": "8, 9",
+          "hecho": "nvidia_fondo"
+        }
+      },
+      {
+        "id": "cpu_fan",
+        "cable": "cpu_fan",
+        "saltar": true,
+        "hechos": [
+          "ak400_ventilador",
+          "asus_c_ventiladores",
+          "cpu_fan_error"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-3",
+          "hecho": "asus_c_ventiladores"
+        }
+      },
+      {
+        "id": "cha_fan",
+        "cable": "cha_fan",
+        "saltar": true,
+        "hechos": [
+          "gab_ventiladores",
+          "asus_c_ventiladores"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-3",
+          "hecho": "asus_c_ventiladores"
+        }
+      },
+      {
+        "id": "f_panel",
+        "cable": "f_panel",
+        "saltar": true,
+        "hechos": [
+          "gab_panel",
+          "asus_c_panel",
+          "asus_c_sin_boton"
+        ],
+        "manual": {
+          "doc": "corsair_gab",
+          "pagina": "9, 10",
+          "hecho": "gab_panel"
+        }
+      },
+      {
+        "id": "usb3",
+        "cable": "usb3",
+        "hechos": [
+          "gab_io",
+          "asus_c_usb"
+        ],
+        "manual": {
+          "doc": "corsair_gab",
+          "pagina": "9",
+          "hecho": "gab_io"
+        }
+      },
+      {
+        "id": "video",
+        "cable": "video",
+        "hechos": [
+          "nvidia_pantalla"
+        ],
+        "manual": {
+          "doc": "nvidia",
+          "pagina": "11",
+          "hecho": "nvidia_pantalla"
+        }
+      },
+      {
+        "id": "corriente",
+        "cable": "corriente",
+        "hechos": [
+          "rme_interruptor",
+          "atx_5vsb",
+          "asus_c_desconectar"
+        ],
+        "manual": {
+          "doc": "corsair_fuente",
+          "pagina": "Paso 2",
+          "hecho": "rme_interruptor"
+        }
+      }
+    ],
+    "fallas": {
+      "atx24": [
+        "atx24"
+      ],
+      "boton": [
+        "f_panel"
+      ],
+      "eps": [
+        "eps"
+      ],
+      "gpu_corriente": [
+        "gpu_corriente"
+      ],
+      "fan": [
+        "cpu_fan"
+      ],
+      "cha_fan": [
+        "cha_fan"
+      ],
+      "ram_un_canal": [
+        "ram"
+      ],
+      "ranura_x4": [
+        "gpu"
+      ],
+      "fuente_chica": [
+        "fuente"
+      ]
+    },
+    "hechos_fallas": [
+      "asus_c_8pin",
+      "cpu_fan_error",
+      "fuente_opp",
+      "pc_madre_ranuras",
+      "ddr5_bw",
+      "fuente_chica_w",
+      "asus_c_sin_boton"
+    ],
+    "encendido": [
+      "atx_5vsb",
+      "atx_pson",
+      "atx_pwrok",
+      "asus_c_qled"
+    ],
+    "post": [
+      "qled_cpu",
+      "qled_dram",
+      "qled_vga",
+      "qled_boot"
+    ],
+    "gpus": {
+      "rtx-2060": {
+        "fuente": "RM650e",
+        "hechos": {
+          "fuente": [
+            "rtx2060_sistema"
+          ],
+          "gpu_corriente": [
+            "rtx2060_conector"
+          ]
+        },
+        "sin": {
+          "fuente": [
+            "chica"
+          ]
+        }
+      },
+      "rtx-3060": {
+        "fuente": "RM650e",
+        "hechos": {
+          "fuente": [
+            "rtx3060_sistema"
+          ],
+          "gpu_corriente": [
+            "rtx3060_conector"
+          ]
+        },
+        "sin": {
+          "fuente": [
+            "chica"
+          ]
+        }
+      },
+      "rtx-4090": {
+        "fuente": "RM850e",
+        "hechos": {
+          "fuente": [
+            "rtx4090_sistema"
+          ],
+          "gpu_corriente": [
+            "rtx4090_conector"
+          ]
+        }
+      },
+      "rtx-5090": {
+        "fuente": "RM1000e",
+        "hechos": {
+          "fuente": [
+            "rtx5090_sistema"
+          ],
+          "gpu_corriente": [
+            "rtx5090_conector"
+          ]
+        }
+      }
+    }
+  },
+  "mano": {
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 8, 2026-12-10): de los manuales de ASUS (E21902), DeepCool, Corsair (el 4000D y las RMe) y NVIDIA. El tiempo y la herramienta son estimados: ningún manual los dice con palabras.",
+    "personas": 1,
+    "dificultad": "baja",
+    "tiempo": "compu_tiempo",
+    "herramientas": [
+      {
+        "id": "desarmador",
+        "hechos": [
+          "compu_desarmador"
+        ],
+        "pasos": [
+          "disipador",
+          "tarjeta",
+          "fuente",
+          "gpu"
+        ]
+      },
+      {
+        "id": "pulsera",
+        "hechos": [
+          "asus_c_estatica"
+        ],
+        "pasos": [
+          "cpu",
+          "disipador",
+          "ram",
+          "nvme",
+          "tarjeta",
+          "gpu"
+        ]
+      }
+    ],
+    "cuidados": [
+      {
+        "id": "desconectada",
+        "hechos": [
+          "asus_c_desconectar",
+          "atx_5vsb"
+        ]
+      },
+      {
+        "id": "estatica",
+        "hechos": [
+          "asus_c_estatica"
+        ]
+      },
+      {
+        "id": "cpu",
+        "hechos": [
+          "asus_c_cpu"
+        ]
+      },
+      {
+        "id": "pasta",
+        "hechos": [
+          "ak400_pasta"
+        ]
+      },
+      {
+        "id": "cables",
+        "hechos": [
+          "rme_no_mezclar"
+        ]
+      }
+    ],
+    "manuales": [
+      {
+        "id": "asus",
+        "hecho": "manual_asus_c"
+      },
+      {
+        "id": "deepcool",
+        "hecho": "manual_deepcool"
+      },
+      {
+        "id": "corsair_gab",
+        "hecho": "manual_corsair_gab"
+      },
+      {
+        "id": "corsair_fuente",
+        "hecho": "manual_corsair_fuente"
+      },
+      {
+        "id": "nvidia",
+        "hecho": "manual_nvidia_c"
+      }
+    ]
+  },
   "caja": {
     "ref": {
       "params": "ref_params",

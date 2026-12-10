@@ -4,6 +4,5 @@
   "num": 2,
   "gratis": true,
   "tipo": "equipo",
-  "equipo": "tu-compu",
-  "sin_armado": true
+  "equipo": "tu-compu"
 }

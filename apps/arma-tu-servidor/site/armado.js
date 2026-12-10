@@ -478,7 +478,54 @@ export function encenderVision(est, pasos, { num }) {
   return r;
 }
 
-export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx, vision: encenderVision };
+// ---------------------------------------------------------------- encender «Tu compu» («Ármalo a mano», fase 8)
+// Una computadora de casa con la ASUS TUF GAMING B650-PLUS WIFI: no tiene botón propio ni pantalla de códigos, sino cuatro
+// luces (Q-LED: CPU, DRAM, VGA y BOOT) que se prenden una tras otra en el POST y se quedan prendidas en la que falla.
+// Sin el ATX de 24 pines no llega ni el 5 V de espera; sin el cable del panel, el botón del gabinete no hace nada.
+// La tarjeta de video es la que elegiste en «Córrele un modelo» (num.gpu): de ella salen la fuente que pide NVIDIA y lo
+// que da su ranura. num: { gpu, sistema_w, fuente_chica_w, opp_min, ram_bw, pcie_x16, pcie_x4 } (de los hechos, en el build).
+// post: los ids de las cuatro luces en orden (de «armado.post»).
+export function encenderCompu(est, pasos, { num, post }) {
+  const v = (id) => est.hecho[id];
+  const r = { listo: listo(est, pasos), corriente: v('corriente') === 'ok', boton: v('f_panel') === 'ok', fases: [], codigos: [], alto: [], avisos: [], arranca: false,
+    giran: {}, giranFin: null, cifras: {}, carga: null, gpus: 0 };
+  if (!r.corriente) { r.fases.push('sin_corriente'); return r; }
+  const alto = (k, ...fases) => { r.alto.push(k); r.fases.push(...fases); return r; };
+  // el 5 V de espera llega a la tarjeta por el ATX de 24 pines: sin él, oprimir el botón no hace nada
+  if (v('atx24') !== 'ok') return alto('atx24', 'sin_atx');
+  r.fases.push('espera');
+  if (!r.boton) return alto('boton', 'sin_boton');
+  r.fases.push('boton', 'pson', 'pwrok');
+  // lo que gira con la fuente prendida (la tarjeta de video, solo con su cable de corriente)
+  const gpuOk = v('gpu_corriente') === 'ok';
+  r.gpus = gpuOk ? 1 : 0;
+  r.giran = { cpu: v('cpu_fan') === 'ok', cha: v('cha_fan') === 'ok', gpu: gpuOk };
+  // la fuente: lo que pide NVIDIA para la tarjeta contra lo que da la que se puso
+  const chica = v('fuente') === 'chica';
+  const da = chica ? num.fuente_chica_w : num.sistema_w;
+  r.carga = { pide: num.sistema_w, da, chica, falta: chica && num.sistema_w > num.fuente_chica_w };
+  r.cifras = { pide: fmtN(num.sistema_w), da: fmtN(da), x16: fmtN(num.pcie_x16, 1), x4: fmtN(num.pcie_x4, 1), ram_bw: fmtN(num.ram_bw, 1), ram_mitad: fmtN(num.ram_bw / 2, 1) };
+  // el POST, luz por luz: se queda en la primera que falla
+  r.fases.push('post');
+  const hasta = (q) => { r.codigos = post.slice(0, post.indexOf(q) + 1); };
+  if (v('eps') !== 'ok') { hasta('qled_cpu'); return alto('eps', 'qled_cpu'); }
+  if (!gpuOk) { hasta('qled_vga'); return alto('gpu_corriente', 'qled_vga'); }
+  r.codigos = post.slice();
+  // las luces pasaron: se apagan (ASUS: solo se queda prendida la de la pieza que falla)
+  r.codigoFin = null;
+  // sin el ventilador del CPU, el BIOS se detiene antes de arrancar (lo dice en la pantalla)
+  if (v('cpu_fan') !== 'ok') return alto('fan', 'fan_error');
+  r.arranca = true;
+  r.fases.push('sistema');
+  // lo que no impide arrancar (cada uno con su «Arréglalo»)
+  if (v('ram') === 'un_canal') r.avisos.push('ram_un_canal');
+  if (v('gpu') === 'x4') r.avisos.push('ranura_x4');
+  if (v('cha_fan') !== 'ok') r.avisos.push('cha_fan');
+  if (r.carga.falta) r.avisos.push('fuente_chica');
+  return r;
+}
+
+export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx, vision: encenderVision, 'tu-compu': encenderCompu };
 
 // ---------------------------------------------------------------- el aviso de un paso («Ármalo a mano», fase 1)
 // Dos campos opcionales de cada paso de «armado.pasos»: «quien», si el paso no lo hace el dueño del equipo
