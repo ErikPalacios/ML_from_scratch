@@ -10,13 +10,22 @@
 //     "calculos": [ { "id": "ea", "formula": "exp(a)" } ],                          (opcionales: pasos intermedios)
 //     "salidas":  [ { "label": "P(Tenis)", "formula": "ea / (ea + eb + ec)", "formato": "pct", "decimales": 1,
 //                     "barra": true, "nota": "…" } ],
-//     "nota": "Lo que conviene notar al jugar con ella." }                          (opcional)
+//     "nota": "Lo que conviene notar al jugar con ella.",                           (opcional)
+//     "simula": "tiempo-hash-votacion" }   (opcional: una simulación de site/simulas.js; sus valores se suman a las
+//                                           variables y su gráfica va debajo de los controles)
 // Las fórmulas son expresiones de JavaScript con los ids de arriba y las funciones de Math sin prefijo
 // (exp, log, log2, log10, sqrt, pow, min, max, abs, round, floor, ceil, sin, cos, PI, E).
 // Formatos: num (por omisión), int (miles con coma), pct (×100 y %), sci (notación científica), bytes (B/KB/MB/GB/TB
 // decimales), ms (ms o s), x (veces). «barra» dibuja una barra proporcional (para pct, sobre 100 %; para los demás,
 // relativa a la salida más grande con barra).
 import { esc } from './md.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// «simula»: las simulaciones de site/simulas.js (las mismas que corre el navegador), cargadas una vez con vm.
+const ctxSim = { window: {}, Math };
+vm.runInNewContext(readFileSync(new URL('../site/simulas.js', import.meta.url), 'utf8'), ctxSim);
+const SIMULAS = ctxSim.window.SenseiSimulas || {};
 
 const MATH = ['exp', 'log', 'log2', 'log10', 'sqrt', 'pow', 'min', 'max', 'abs', 'round', 'floor', 'ceil', 'sin', 'cos', 'PI', 'E'];
 const FORMATOS = new Set(['num', 'int', 'pct', 'sci', 'bytes', 'ms', 'x']);
@@ -30,9 +39,11 @@ export function compilar(formula, nombres) {
 // Evalúa calculos y salidas con unos valores de entrada; devuelve { valores, salidas: [número] }.
 export function evaluar(c, valores) {
   const v = { ...valores };
+  let svg = '';
+  if (c.simula) { const r = SIMULAS[c.simula](valores); Object.assign(v, r.valores); svg = r.svg; }
   for (const k of c.calculos || []) v[k.id] = compilar(k.formula, Object.keys(v))(...Object.values(v));
   const salidas = c.salidas.map((s) => compilar(s.formula, Object.keys(v))(...Object.values(v)));
-  return { valores: v, salidas };
+  return { valores: v, salidas, svg };
 }
 
 export function formatear(x, formato = 'num', dec) {
@@ -55,6 +66,7 @@ export function validar(c, id) {
   if (!c.titulo) e.push('falta «titulo»');
   if (!Array.isArray(c.entradas) || !c.entradas.length) e.push('necesita al menos una entrada');
   if (!Array.isArray(c.salidas) || !c.salidas.length) e.push('necesita al menos una salida');
+  if (c.simula && typeof SIMULAS[c.simula] !== 'function') e.push(`«simula»: «${c.simula}» no está en site/simulas.js`);
   const vistos = new Set();
   for (const x of [...(c.entradas || []), ...(c.calculos || [])]) {
     if (!ID.test(x.id || '') || MATH.includes(x.id)) e.push(`id inválido o reservado: «${x.id}»`);
@@ -88,7 +100,7 @@ export function validar(c, id) {
 // El HTML: los controles con su valor inicial y las salidas ya calculadas; la spec va en data-calc para app.js.
 export function dibujar(c, id, pie, inline) {
   const base = Object.fromEntries(c.entradas.map((x) => [x.id, x.valor]));
-  const { salidas } = evaluar(c, base);
+  const { salidas, svg } = evaluar(c, base);
   const maxBarra = Math.max(1e-12, ...c.salidas.map((s, k) => (s.barra && s.formato !== 'pct' ? Math.abs(salidas[k]) : 0)));
   const ancho = (s, y) => (s.formato === 'pct' ? Math.max(0, Math.min(1, y)) : Math.max(0, Math.min(1, Math.abs(y) / maxBarra))) * 100;
   const entradas = c.entradas.map((x) => {
@@ -97,10 +109,10 @@ export function dibujar(c, id, pie, inline) {
     return `<label class="cx-in"><span class="cx-in__l">${inline(x.label)}</span><input type="${tipo}" data-id="${esc(x.id)}" min="${x.min}" max="${x.max}" step="${paso}" value="${x.valor}" aria-label="${esc(x.label.replace(/\\[()]/g, '').replace(/[*`[\]]/g, ''))}"><output class="cx-in__v" data-out="${esc(x.id)}">${esc(formatear(x.valor, 'num', decimalesDe(paso)))}${x.unidad ? ` ${esc(x.unidad)}` : ''}</output></label>`;
   }).join('');
   const outs = c.salidas.map((s, k) => `<div class="cx-out${s.barra ? ' cx-out--barra' : ''}"><span class="cx-out__l"><span>${inline(s.label)}</span>${s.nota ? `<small>${inline(s.nota)}</small>` : ''}</span><b class="cx-out__v" data-salida="${k}">${esc(formatear(salidas[k], s.formato, s.decimales))}</b>${s.barra ? `<span class="cx-bar"><i data-barra="${k}" style="width:${ancho(s, salidas[k]).toFixed(1)}%"></i></span>` : ''}</div>`).join('');
-  const spec = { entradas: c.entradas.map((x) => ({ id: x.id, unidad: x.unidad || '', paso: x.paso })), calculos: c.calculos || [], salidas: c.salidas.map((s) => ({ formula: s.formula, formato: s.formato || 'num', decimales: s.decimales, barra: !!s.barra })) };
+  const spec = { entradas: c.entradas.map((x) => ({ id: x.id, unidad: x.unidad || '', paso: x.paso })), calculos: c.calculos || [], salidas: c.salidas.map((s) => ({ formula: s.formula, formato: s.formato || 'num', decimales: s.decimales, barra: !!s.barra })), simula: c.simula || '' };
   return `<figure class="cx-calc" id="calc-${esc(id)}" data-calc="${esc(JSON.stringify(spec))}">
 <figcaption class="calc__head"><span class="calc__icon" aria-hidden="true">⇄</span><span class="calc__title">${inline(c.titulo)}</span><span class="calc__tag">Calculadora</span></figcaption>
-${c.intro ? `<p class="cx-intro">${inline(c.intro)}</p>` : ''}<div class="cx-ins">${entradas}</div><div class="cx-outs" aria-live="polite">${outs}</div>${c.nota ? `<p class="cx-nota">${inline(c.nota)}</p>` : ''}${pie ? `<p class="cx-pie">${pie}</p>` : ''}
+${c.intro ? `<p class="cx-intro">${inline(c.intro)}</p>` : ''}<div class="cx-ins">${entradas}</div>${c.simula ? `<div class="cx-graf" data-graf data-simula="${esc(c.simula)}">${svg}</div>` : ''}<div class="cx-outs" aria-live="polite">${outs}</div>${c.nota ? `<p class="cx-nota">${inline(c.nota)}</p>` : ''}${pie ? `<p class="cx-pie">${pie}</p>` : ''}
 </figure>`;
 }
 

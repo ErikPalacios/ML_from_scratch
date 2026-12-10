@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" role="img" aria-labelledby="f-tiempo-hash-histograma-t" class="f-svg" style="max-width:420px">
+<title id="f-tiempo-hash-histograma-t">Un histograma de las restas entre 40 paros y 60 videos grabados en 8 horas, de menos 300 a más 300 segundos, en cubetas de 10 segundos. Casi todas las cubetas tienen de 0 a 3 restas: son las parejas falsas, regadas por toda la ventana. Una sola cubeta, la de más 30 a más 40 segundos, junta 42: las 40 parejas verdaderas y 2 falsas que cayeron ahí por casualidad. Gana el valor con más vecinos, cerca de 37 segundos.</title>
+<rect class="f-card" x="10" y="10" width="340" height="340" rx="16"/>
+<text class="f-l" x="26" y="36">EL HISTOGRAMA DE LAS RESTAS</text>
+<text class="f-s" x="26" y="56" style="font-size:12px">40 paros y 60 videos en 8 horas · cubetas de 10 s</text>
+<rect class="f-b2" x="45.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="50.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="75.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="120.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="130.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="140.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="145.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="155.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="170.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="185.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="190.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="195.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-o" x="205.5" y="80.0" width="4.0" height="170.0"/>
+<rect class="f-b2" x="215.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="220.5" y="237.9" width="4.0" height="12.1"/>
+<rect class="f-b2" x="225.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="230.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="240.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="255.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="260.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="265.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="270.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="275.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="280.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="295.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="300.5" y="246.0" width="4.0" height="4.0"/>
+<rect class="f-b2" x="310.5" y="241.9" width="4.0" height="8.1"/>
+<rect class="f-b2" x="335.5" y="246.0" width="4.0" height="4.0"/>
+<line class="f-linea" x1="40" y1="250" x2="340" y2="250"/>
+<line class="f-linea" x1="40.0" y1="250" x2="40.0" y2="255"/>
+<text class="f-s" x="40.0" y="270" text-anchor="middle" style="font:12px var(--mono)">−300</text>
+<line class="f-linea" x1="115.0" y1="250" x2="115.0" y2="255"/>
+<text class="f-s" x="115.0" y="270" text-anchor="middle" style="font:12px var(--mono)">−150</text>
+<line class="f-linea" x1="190.0" y1="250" x2="190.0" y2="255"/>
+<text class="f-s" x="190.0" y="270" text-anchor="middle" style="font:12px var(--mono)">0</text>
+<line class="f-linea" x1="265.0" y1="250" x2="265.0" y2="255"/>
+<text class="f-s" x="265.0" y="270" text-anchor="middle" style="font:12px var(--mono)">+150</text>
+<line class="f-linea" x1="340.0" y1="250" x2="340.0" y2="255"/>
+<text class="f-s" x="340.0" y="270" text-anchor="middle" style="font:12px var(--mono)">+300</text>
+<text class="f-s" x="190" y="288" text-anchor="middle" style="font-size:12px">resta = hora del video − hora del paro (s)</text>
+<text class="f-t" x="199.5" y="92" text-anchor="end" style="font-size:13px">pico, de +30 a +40 s:</text>
+<text class="f-t" x="199.5" y="108" text-anchor="end" style="font-size:13px">42 votos</text>
+<text class="f-s" x="199.5" y="124" text-anchor="end" style="font-size:12px">las 40 verdaderas</text>
+<text class="f-s" x="199.5" y="140" text-anchor="end" style="font-size:12px">y 2 falsas de paso</text>
+<text class="f-s" x="44" y="202" style="font-size:12px">las falsas: regadas,</text>
+<text class="f-s" x="44" y="218" style="font-size:12px">de 0 a 3 por cubeta</text>
+<rect class="f-chip" x="24" y="300" width="312" height="38" rx="10"/>
+<text class="f-t" x="38" y="324" style="font-size:13px">Gana el valor con más vecinos: ≈ 37 s.</text>
+</svg>

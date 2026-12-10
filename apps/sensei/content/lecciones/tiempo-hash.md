@@ -153,7 +153,7 @@ Ese orden de lo grande a lo chico tiene un premio: **si todas las horas están e
 La Tierra no gira con la regularidad de un reloj atómico: se frena un poco y a destiempo. Para que UTC no se separe del Sol, desde 1972 se han agregado 27 **segundos intercalares** (*leap seconds*): un 23:59:60 al final de algunos días, el último el 31 de diciembre de 2016. El tiempo Unix hace como si no existieran: cada día tiene exactamente 86,400 segundos, y en un segundo intercalar el reloj repite un segundo o lo reparte en pedacitos a lo largo del día (*leap smear*). En 2022, la Conferencia General de Pesas y Medidas acordó dejar de agregarlos a más tardar en 2035, y en octubre de 2026 fijó la fecha: desde el 20 de mayo de 2027, UTC corre sin segundos intercalares, y su diferencia con la hora que marca el giro de la Tierra puede crecer hasta una hora. Para casi todo en ML no importan; importa saber que «restar tiempos Unix» puede equivocarse por un segundo cuando pasa uno.
 :::
 
-## Dos relojes en cada máquina, y máquinas que no coinciden {Wall clock, monotonic clock and clock skew}
+## Dos relojes en cada máquina, y máquinas que no coinciden {Wall clock, monotonic clock and clock offset}
 
 ### El reloj de pared y el monotónico
 
@@ -194,9 +194,13 @@ La duración exacta cambia un poco en cada máquina y en cada corrida; por eso s
 
 ### Dos máquinas nunca marcan lo mismo
 
-El reloj de una computadora es un cristal de cuarzo que vibra, y ningún cristal vibra exacto: se adelanta o se atrasa unas partes por millón. Con un error de 20 partes por millón, el reloj se corre 20 ÷ 1,000,000 × 86,400 s ≈ 1.7 segundos al día. Sin corregirlo, en un mes van casi 52 segundos.
+El reloj de una computadora es un cristal de cuarzo que vibra, y ningún cristal vibra exacto: se adelanta o se atrasa unas partes por millón. Con un error de 20 partes por millón, el reloj se corre 20 ÷ 1,000,000 × 86,400 s ≈ 1.7 segundos al día. Sin corregirlo, en un mes van casi 52 segundos. Ese ritmo con que un reloj se separa de otro se llama [[deriva-reloj|deriva]] (*clock drift*).
 
-Para corregirlo, cada máquina le pregunta la hora a un servidor de referencia con **NTP** (*Network Time Protocol*) y ajusta la suya poco a poco. Aun así, la red tarda en llevar la respuesta y ese tiempo varía, así que dos máquinas sincronizadas quedan con una diferencia: del orden de decenas de milisegundos si el servidor de hora está al otro lado de internet, y menos de un milisegundo, en buenas condiciones, si está en la misma red local. Esa diferencia es el [[desfase-reloj|desfase de relojes]] (*clock skew*).
+Para corregirlo, cada máquina le pregunta la hora a un servidor de referencia con **NTP** (*Network Time Protocol*) y ajusta la suya poco a poco. Aun así, la red tarda en llevar la respuesta y ese tiempo varía, así que dos máquinas sincronizadas quedan con una diferencia: del orden de decenas de milisegundos si el servidor de hora está al otro lado de internet, y menos de un milisegundo, en buenas condiciones, si está en la misma red local. Esa diferencia es el [[desfase-reloj|desfase de relojes]] (*clock offset*; muchos le dicen *clock skew*).
+
+:::nota Desfase y deriva, en inglés
+En este curso, **desfase** es *offset*: cuántos segundos marca un reloj de más o de menos que otro. **Deriva** es *drift*: cuántos segundos cambia ese desfase cada día. El inglés no es tan ordenado. Mucha gente le dice *clock skew* al desfase. En algunos textos formales de sincronización (el RFC 1305 de NTP y el RFC 2330), *skew* es la diferencia de ritmo, es decir, la deriva, y *drift* es lo que cambia ese ritmo. Pero el programa de NTP le dice *drift* a la diferencia de ritmo, igual que este curso. Cuando leas *skew*, fíjate en la unidad: segundos es un desfase; segundos por día o partes por millón, una deriva. Y esta deriva es la del reloj, no el [[drift]] de los datos que se vigila en un modelo.
+:::
 
 :::profundo El reloj en la nube
 Las nubes ponen un servidor de hora dentro de su propia red. En AWS, el Amazon Time Sync Service atiende a cada máquina virtual (instancia EC2) en la dirección 169.254.169.123, sin salir a internet, y desde noviembre de 2023, en los tipos de instancia compatibles, la sincroniza con un reloj de hardware hasta un error del orden de microsegundos. Aun así, el desfase nunca es cero.
@@ -213,6 +217,342 @@ De ahí salen tres consecuencias:
 - **No ordenes eventos de dos máquinas por su hora.** Si los milisegundos importan, el orden lo da quién llamó a quién. Para seguir una request por varios saltos se usa su identificador, que ves en la sección de UUID.
 - **No midas una latencia restando horas de dos máquinas.** Cada máquina mide su parte con su monotónico. Por eso, entre máquinas, un deadline viaja como «te quedan 190 ms» y no como «termina a las 14:03:05.290».
 - **Vigila el desfase.** Un sistema de video que vigila con cámaras unos centros de distribución, por ejemplo, corre NTP en cada caja de cómputo de sus sitios y compara su hora con la del servidor en cada latido (*heartbeat*); si se separan más de 2 segundos, lo registra. Un reloj corrido por días rompe hasta las conexiones cifradas ([[tls|TLS]], en la lección de cifrado), porque revisan que el certificado del otro lado no esté vencido.
+
+Y si nadie sincronizó ni vigiló los relojes, el desfase todavía se puede medir después, con los datos. Es lo que cuenta la sección que sigue, para una segunda pasada.
+
+## Medir el desfase después: votación y recta {Estimating clock offset and drift after the fact} [extra]
+
+Hasta aquí, el remedio contra el desfase era prevenirlo: NTP en cada máquina y un identificador común para unir los registros. Pero muchas veces llegas tarde. Alguien instaló los equipos hace años, nadie sincronizó sus relojes, y ahora te piden unir dos registros que nunca se pensaron para unirse.
+
+El ejemplo de esta sección es una planta, y sus números son supuestos del ejemplo. Una computadora de la planta anota en una **bitácora** cada paro de máquina, con la hora de su reloj, que sí está sincronizado con NTP. Aparte, una cámara graba un video corto de cada paro. Cada video se llama con la hora en que empezó, pero con el reloj de la cámara, que nadie sincronizó. Y la cámara también graba videos que no son de ningún paro: alguien que pasa, una luz que cambia. Te piden ligar cada paro con su video, para entrenar un modelo que reconozca la causa del paro en la imagen. No hay una llave en común: solo dos listas de horas, cada una con su reloj.
+
+### El huevo y la gallina
+
+Si supieras el **desfase** de la cámara, por ejemplo «va 37 segundos adelantada», emparejar sería fácil: a cada paro le toca el video que empieza 37 segundos después de su hora en la bitácora. Y si ya tuvieras las parejas, medir el desfase también sería fácil: restas la hora de cada paro a la de su video y sacas el promedio.
+
+El problema es que no tienes ninguna de las dos cosas. Para emparejar necesitas el desfase, y para medir el desfase necesitas emparejar. Es el huevo y la gallina. La salida es no buscar las parejas una por una, sino dejar que **todas las parejas posibles voten**.
+
+:::analogia Los camiones sin número
+Un patio anota a qué hora sale cada camión, y una tienda anota a qué hora llega cada uno, con otro reloj y sin anotar cuál es. Para saber cuánto tardan en el camino, comparas cada salida con cada llegada cercana. Muchas diferencias no significan nada, porque mezclan un camión con otro. Pero si casi todas las llegadas quedan **≈ 37 minutos después** de alguna salida, 37 minutos es el tiempo de camino: es la única diferencia que se repite.
+
+**Dónde se rompe:** el tiempo de camino de cada camión es real y cambia con el tráfico, así que las diferencias verdaderas se reparten en varios minutos. Con los relojes, el paro y el inicio de su video pasan casi al mismo instante; lo que se repite es el error del reloj de la cámara, y sus diferencias verdaderas casi coinciden, con un ruido de menos de un segundo.
+:::
+
+### La votación: todas las restas, y gana la que más se repite
+
+El método tiene tres pasos:
+
+:::pasos
+1. Calcula todas las restas
+Para cada paro, busca todos los videos que empiezan a menos de 5 minutos de su hora (la **ventana**, ±300 s) y calcula cada resta: hora del video − hora del paro. No sabes cuál es la buena, así que las guardas todas.
+2. Cada resta es un voto
+Cada resta vota por un valor de desfase. Las parejas falsas (un paro con el video de otro paro, o con un video que no es de ningún paro) dan restas regadas por toda la ventana, cada una distinta. Las verdaderas dan casi la misma resta, el desfase, y se amontonan.
+3. Gana el valor con más vecinos
+Para cada resta, cuenta cuántas restas quedan a ±**tolerancia** de ella (por ejemplo, ±2 s): son sus votos. La que junta más votos es el desfase. Si varias empatan y están juntas, son el mismo montón: toma su promedio.
+:::
+
+Esto es un [[histograma]] de las restas: el desfase es su pico. El método completo, que aquí llamamos [[votacion-desfase|votación del desfase]] (en inglés no tiene un nombre único: *histogram of differences*, *offset voting*), cabe en una ecuación:
+
+:::formula La votación del desfase
+d_{ij} = v_j − e_i  text{ (solo las de } |d_{ij}| ≤ W text{)}
+text{votos}(c) = text{cuántas } d_{ij} text{ cumplen } |d_{ij} − c| ≤ tol
+δ = text{la } c text{ con más votos}
+- e_i: la hora del paro \(i\) en la bitácora, en segundos, con el reloj de la planta
+- v_j: la hora en que empieza el video \(j\), en segundos, con el reloj de la cámara
+- d_{ij}: la resta entre el video \(j\) y el paro \(i\), en segundos
+- W: la ventana: hasta dónde buscas, en segundos (aquí 300 s, 5 minutos)
+- c: un valor candidato a desfase, en segundos (se prueban las mismas restas)
+- tol: la tolerancia: qué tan cerca de \(c\) tiene que caer una resta para votar por él, en segundos
+- δ: el desfase estimado, en segundos: cuánto va adelantada la cámara
+:::
+
+Un ejemplo chico, para seguirlo con lápiz. Tres paros, a los segundos 1000, 1120 y 5000 del reloj de la planta. Cuatro videos, a los segundos 1037, 1157, 5037 y 5200 del reloj de la cámara.
+
+:::figura tiempo-hash-restas
+Cada celda resta la hora del video menos la del paro, solo si quedan a menos de 5 minutos (±300 s). Las parejas verdaderas dan las tres veces +37; las falsas, +157, −83 y +200.
+:::
+
+:::cuenta La votación del ejemplo
+Restas del paro 1000, \(d_{ij}\) // los videos a ±300 s de 1000 son 1037 y 1157; 5037 y 5200 quedan fuera | 1037 − 1000 y 1157 − 1000 | +37 y +157
+Restas del paro 1120 // a ±300 s están 1037 y 1157 | 1037 − 1120 y 1157 − 1120 | −83 y +37
+Restas del paro 5000 // a ±300 s están 5037 y 5200 | 5037 − 5000 y 5200 − 5000 | +37 y +200
+Todas las restas // seis votos | — | +37, +157, −83, +37, +37, +200
+Votos de \(c\) = +37 // con \(tol\) = 2 s: las restas entre +35 y +39 | tres veces +37 | 3
+Votos de los demás // −83, +157 y +200 no tienen vecinos a ±2 s | cada uno se vota solo | 1
+= δ = +37 s con 3 votos: la cámara va 37 segundos adelantada. Con ese desfase, el paro 1000 va con el video 1037, el 1120 con el 1157 y el 5000 con el 5037. El video 5200 no es de ningún paro.
+:::
+
+Con más datos, el histograma se ve así:
+
+:::figura tiempo-hash-histograma
+El histograma de las restas de 40 paros y 60 videos grabados en 8 horas, en cubetas de 10 segundos. Las parejas falsas se riegan: de 0 a 3 por cubeta. Las verdaderas se amontonan en la cubeta de +30 a +40 s.
+:::
+
+¿Por qué funciona? Una resta falsa cae en cualquier lugar de la ventana, que mide 600 segundos (de −300 a +300). ±2 s son 4 s de ancho, así que la probabilidad de que caiga a ±2 s de un valor dado es 4 ÷ 600 ≈ 0.7 %. La figura tiene 78 restas: 40 verdaderas y 38 falsas. Con 38 falsas, el valor verdadero recibe por casualidad, en promedio, 38 × 0.007 ≈ 0.25 votos falsos. Las verdaderas, en cambio, caen todas ahí. Una cubeta de 42 contra cubetas de 0 a 3 no deja dudas (en una cubeta de 10 s caben más falsas que a ±2 s: ahí cayeron 2).
+
+Dos perillas deciden si funciona:
+
+- **La ventana, \(W\).** Tiene que contener el desfase verdadero: si la cámara pudiera ir 20 minutos adelantada, una ventana de ±5 minutos nunca vería las parejas buenas. Pero una ventana más grande junta más restas falsas. Si no tienes idea, empieza grande y achica cuando veas el pico.
+- **La tolerancia, \(tol\).** Tiene que ser más ancha que el ruido de las parejas verdaderas: cuánto varía, de un paro a otro, el arranque de su video. Una regla práctica es 2 o 3 veces ese ruido. Muy angosta, el pico se parte en pedazos; muy ancha, junta votos falsos.
+
+### Contar los votos sin ciclos
+
+La forma obvia de contar es con dos ciclos: para cada candidato, recorrer todas las restas y contar las cercanas. Con \(m\) restas son \(m × m\) comparaciones. Con dos semanas de paros, en el ejemplo de la calculadora de abajo, hay ≈ 2,000 paros, y cada uno ve ≈ 2.3 videos en su ventana: ≈ 4,700 restas, y ≈ 22 millones de comparaciones. Con un año, miles de millones.
+
+El truco es **ordenar** las restas una vez. En una lista ordenada, las restas entre \(c − tol\) y \(c + tol\) están todas juntas, en un tramo. Contarlas es restar dos posiciones: dónde empieza el tramo y dónde termina. Y cada posición se encuentra con una **búsqueda binaria** (*binary search*): ver la mitad de la lista, descartar la mitad que no sirve y repetir. Para 4,700 restas son ≈ 13 pasos, porque 2¹³ = 8,192 es la primera potencia de 2 que pasa de 4,700. (La misma idea está detrás de los índices de una base de datos, en la lección «Bases de datos: tablas, SQL y llave-valor».)
+
+:::formula Contar con dos búsquedas binarias
+text{votos}(c) = text{der}(c + tol) − text{izq}(c − tol)
+- izq(x): en la lista ordenada de restas, la posición de la primera resta ≥ \(x\)
+- der(x): la posición de la primera resta > \(x\), es decir, una después de la última ≤ \(x\)
+- c, tol: el candidato y la tolerancia, en segundos, como en la votación
+:::
+
+En Python, las dos búsquedas son `bisect_left` y `bisect_right`, del módulo `bisect` de la biblioteca estándar. La misma idea encuentra los videos de la ventana de cada paro: con los videos ordenados, los que caen entre \(e_i − W\) y \(e_i + W\) también están en un tramo.
+
+```python
+from bisect import bisect_left, bisect_right
+
+paros = [1000, 1120, 5000]         # hora de cada paro, reloj de la planta (s)
+video = sorted([1037, 1157, 5037, 5200])   # hora de cada video, reloj de la cámara (s)
+VENTANA, TOL = 300, 2              # buscar a ±5 min; votar a ±2 s
+
+restas = []
+for p in paros:
+    i = bisect_left(video, p - VENTANA)    # primer video dentro de la ventana
+    j = bisect_right(video, p + VENTANA)   # uno después del último
+    restas += [v - p for v in video[i:j]]
+print("restas:", restas)
+
+restas.sort()
+votos = {c: bisect_right(restas, c + TOL) - bisect_left(restas, c - TOL) for c in restas}
+gana = max(votos, key=votos.get)
+print("votos:", votos)
+print(f"desfase ≈ {gana} s, con {votos[gana]} votos")
+```
+
+```salida
+restas: [37, 157, -83, 37, 37, 200]
+votos: {-83: 1, 37: 3, 157: 1, 200: 1}
+desfase ≈ 37 s, con 3 votos
+```
+
+Con NumPy, la biblioteca de arreglos numéricos, el conteo se escribe sin ningún ciclo: `np.searchsorted` hace las dos búsquedas para todos los candidatos a la vez. Va como ilustración, sin salida, porque NumPy no viene con Python:
+
+```python
+import numpy as np
+
+r = np.sort(np.array(restas))
+votos = np.searchsorted(r, r + TOL, side="right") - np.searchsorted(r, r - TOL, side="left")
+desfase = r[votos.argmax()]
+```
+
+### La deriva: el desfase cambia con los días
+
+Hasta aquí, el desfase era un solo número. Pero el reloj de la cámara es un cuarzo, como el de cualquier computadora, y se corre un poco cada día. Si hoy va 37 s adelantado, en una semana puede ir 45. Ese ritmo es la [[deriva-reloj|deriva del reloj]] (*clock drift*): cuántos segundos cambia el desfase por día. La de este ejemplo, 1.2 s al día, es 1.2 ÷ 86,400 × 1,000,000 ≈ 14 partes por millón: dentro de lo normal para un cuarzo sin corregir.
+
+Con deriva, el desfase ya no es un número sino una **recta** en el tiempo: un valor de arranque más la deriva por cada día que pasa.
+
+:::formula El modelo del reloj
+text{desfase}(t) = d_0 + r × t
+- t: el tiempo desde el inicio de los datos, en días
+- d_0: el desfase en \(t = 0\), en segundos
+- r: la deriva, en segundos por día (positiva si la cámara se adelanta cada vez más; negativa si se atrasa)
+- desfase(t): el desfase el día \(t\), en segundos
+:::
+
+Es una recta. \(r\) es su **pendiente** (*slope*): cuánto sube por cada día. \(d_0\) es su **ordenada al origen** (*intercept*): su altura el día 0.
+
+¿Importa? Depende de la precisión que necesites. Si quieres saber qué cuadro del video corresponde al segundo exacto del paro, un error de 1 s ya es mucho:
+
+:::cuenta Un desfase fijo, con una deriva de 1.2 s/día
+Deriva, \(r\) // del ejemplo | — | 1.2 s/día
+Error al día siguiente // si mides el desfase el día 0 y lo dejas fijo, el error es \(r × t\) | 1.2 × 1 | 1.2 s
+Cuándo pasa de 1 s // \(r × t = 1\) | \(t\) = 1 ÷ 1.2 | 0.83 días ≈ 20 horas
+Error a la semana | 1.2 × 7 | 8.4 s
+Error a las dos semanas | 1.2 × 14 | 16.8 s
+= Con un desfase fijo, al día siguiente ya te equivocas más de 1 segundo, y a las dos semanas, casi 17.
+:::
+
+La deriva también le pega a la votación. Si juntas dos semanas de restas, las verdaderas ya no caen todas en el mismo valor: el desfase va de 37 a 37 + 1.2 × 14 = 53.8 s. El pico se vuelve una **meseta** de 17 segundos de ancho, y la votación cae en algún lugar de ella. Por eso se usa en dos tiempos: **la votación da el valor grueso, y la recta lo afina.**
+
+### La recta: mínimos cuadrados
+
+Con el valor grueso ya puedes emparejar, con una tolerancia ancha: a cada paro le toca el video más cercano a «paro + valor grueso», si cae a menos de ±15 s. Tiene que ser ancha porque el valor grueso cayó en algún punto de una meseta de 17 s. Cada pareja da un punto: el día en que pasó y su resta, que es el desfase medido ese día. Esos puntos caen casi en una recta, y ahora hay que encontrar la que mejor les queda.
+
+La forma más usada se llama [[minimos-cuadrados|mínimos cuadrados]] (*least squares*). Para cada recta posible, mides qué tan lejos queda cada punto de ella, en vertical; elevas cada distancia al cuadrado, para que pese igual arriba que abajo y para castigar más las distancias grandes, y las sumas. La mejor recta es la que deja esa suma lo más chica posible. No hay que probar rectas a ciegas: la respuesta tiene fórmula.
+
+:::formula La recta por mínimos cuadrados
+r = frac{sum_{i=1}^{n} (x_i − x̄)(y_i − ȳ)}{sum_{i=1}^{n} (x_i − x̄)^2}
+d_0 = ȳ − r × x̄
+- n: cuántas parejas hay
+- x_i: el día de la pareja \(i\), en días desde el inicio
+- y_i: el desfase medido en la pareja \(i\), en segundos
+- x̄, ȳ: los promedios de los días y de los desfases
+- r: la pendiente de la recta: la deriva, en s/día
+- d_0: la ordenada, donde la recta cruza el día 0: el desfase de arranque, en segundos
+:::
+
+La fórmula de \(r\) tiene una lectura sencilla. Arriba, cada punto suma el producto de qué tan lejos está del promedio en días y qué tan lejos está en desfase: si los días altos van con desfases altos, la suma sale positiva. Abajo, lo mismo pero solo con los días, para pasarlo a «segundos por día». Y \(d_0\) asegura que la recta pase por el punto promedio \((x̄, ȳ)\).
+
+:::cuenta Una recta con cuatro parejas
+Parejas \((x_i, y_i)\) // de ejemplo: el día y el desfase medido, en segundos | (0, 37.1), (2, 39.3), (4, 41.9), (6, 44.1) | 4 parejas, \(n\) = 4
+Promedio de los días, \(x̄\) | (0 + 2 + 4 + 6) ÷ 4 | 3
+Promedio de los desfases, \(ȳ\) | (37.1 + 39.3 + 41.9 + 44.1) ÷ 4 | 40.6 s
+\(x_i − x̄\) | 0 − 3, 2 − 3, 4 − 3, 6 − 3 | −3, −1, 1, 3
+\(y_i − ȳ\) | 37.1 − 40.6, 39.3 − 40.6, 41.9 − 40.6, 44.1 − 40.6 | −3.5, −1.3, 1.3, 3.5
+Arriba: \(sum (x_i − x̄)(y_i − ȳ)\) | (−3)(−3.5) + (−1)(−1.3) + (1)(1.3) + (3)(3.5) | 23.6
+Abajo: \(sum (x_i − x̄)^2\) | (−3)² + (−1)² + 1² + 3² | 20
+Deriva, \(r\) | 23.6 ÷ 20 | 1.18 s/día
+Desfase de arranque, \(d_0\) | \(ȳ − r × x̄\) = 40.6 − 1.18 × 3 | 37.06 s
+El día 14, según la recta | 37.06 + 1.18 × 14 | 53.58 s
+El día 14, con el promedio fijo | \(ȳ\) | 40.6 s
+= La recta dice 37.06 s + 1.18 s/día. El desfase fijo de 40.6 s ya se equivoca 3.5 s en los días 0 y 6, y el día 14 se equivocaría ≈ 13 s.
+:::
+
+:::figura tiempo-hash-deriva
+Las cuatro parejas de la cuenta, con la recta de mínimos cuadrados (verde) y el desfase fijo del promedio (naranja, punteado). La recta pasa a 0.12 s o menos de cada punto; el promedio falla por 3.5 s en las orillas.
+:::
+
+Con la recta en la mano, se vuelve a emparejar, ahora con la tolerancia angosta y alrededor de lo que predice la recta para ese día, no de un número fijo. Así entran las parejas de las orillas, que la pasada ancha pudo perder, y se recalcula la recta con todas. El proceso completo:
+
+:::pasos
+1. Votar
+Todas las restas a ±\(W\), y gana la que tiene más vecinos a ±\(tol\). Da el valor grueso.
+2. Emparejar ancho
+A cada paro, el video más cercano a «paro + valor grueso», a ±15 s.
+3. Ajustar la recta
+Mínimos cuadrados sobre esas parejas: \(d_0\) y \(r\).
+4. Emparejar fino
+A cada paro, el video más cercano a «paro + \(d_0 + r × t\)», ahora a ±\(tol\).
+5. Ajustar otra vez
+La recta con las parejas finas. Si cambió mucho, repite los pasos 4 y 5.
+:::
+
+El programa de abajo inventa dos semanas de datos con una [[semilla]] fija (el punto de arranque del sorteo: la misma semilla da los mismos números): 300 paros, una cámara que va 37 s adelantada y se adelanta 1.2 s más cada día, con un ruido de 0.4 s en el arranque de cada video, y 120 videos que no son de ningún paro. Luego hace los cinco pasos, con la biblioteca estándar. `statistics.linear_regression` (desde Python 3.10) hace los mínimos cuadrados. Tres piezas de Python que quizá no conoces: `lambda p: …` es una función de una línea, sin nombre; `key=` le dice a `max` o a `min` qué comparar, y `zip(*parejas)` separa la lista de parejas en dos listas, la de los días y la de los desfases.
+
+```python
+import random, statistics
+from bisect import bisect_left, bisect_right
+
+random.seed(7)
+DIA = 86_400
+paros = sorted(random.uniform(0, 14 * DIA) for _ in range(300))        # 14 días de paros
+videos = [p + 37 + 1.2 * p / DIA + random.gauss(0, 0.4) for p in paros]  # desfase 37 s, deriva 1.2 s/día
+videos = sorted(videos + [random.uniform(0, 14 * DIA) for _ in range(120)])  # y 120 videos sin paro
+
+def parejas(predice, tol):   # (día, desfase) del video más cercano a lo que predice el modelo del reloj
+    out = []
+    for p in paros:
+        i, j = bisect_left(videos, p + predice(p) - tol), bisect_right(videos, p + predice(p) + tol)
+        if i < j:
+            v = min(videos[i:j], key=lambda v: abs(v - p - predice(p)))
+            out.append((p / DIA, v - p))
+    return out
+
+restas = sorted(v - p for p in paros   # 1) votar: todas las restas a ±5 min (300 s)
+                for v in videos[bisect_left(videos, p - 300):bisect_right(videos, p + 300)])
+grueso = max(restas, key=lambda c: bisect_right(restas, c + 2) - bisect_left(restas, c - 2))
+r, d0 = statistics.linear_regression(*zip(*parejas(lambda p: grueso, 15)))   # 2) emparejar ancho y 3) recta
+fino = parejas(lambda p: d0 + r * p / DIA, 2)                    # 4) emparejar fino, a ±2 s
+r, d0 = statistics.linear_regression(*zip(*fino))                # 5) ajustar otra vez
+print(f"votación: {grueso:.1f} s · {len(fino)} parejas · desfase = {d0:.2f} s + {r:.3f} s/día × días")
+print(f"error el día 14: con {grueso:.1f} s fijo, {37 + 1.2 * 14 - grueso:.1f} s; con la recta, {37 + 1.2 * 14 - (d0 + r * 14):.2f} s")
+```
+
+```salida
+votación: 44.8 s · 300 parejas · desfase = 37.05 s + 1.196 s/día × días
+error el día 14: con 44.8 s fijo, 9.0 s; con la recta, 0.01 s
+```
+
+La votación cayó en 44.8 s, a media meseta. La recta recupera 37.05 s y 1.196 s/día, casi los 37 y 1.2 con que se inventaron los datos, y empareja los 300 paros. El desfase fijo se equivoca 9 s el último día; la recta, una centésima.
+
+:::ojo
+En NumPy, la recta se ajusta con `np.polyfit(x, y, 1)`, y regresa `[pendiente, ordenada]`: **la pendiente va primero**. `statistics.linear_regression` también da la pendiente primero. Si lees al revés, tomas la deriva por el desfase y el desfase por la deriva, y nada cuadra.
+:::
+
+Una advertencia: con pocos datos en el tiempo, la pendiente es puro ruido. En medio día, una deriva de 1.2 s/día mueve el desfase 0.6 s, lo mismo que el ruido de cada pareja: la recta no tiene cómo verla, y puede salir con una pendiente de 0.3 o de 2. Pero tampoco hace falta: en medio día el desfase se corre 1.2 × 0.5 = 0.6 s, y la [[mediana]] de las restas cae a media corrida, así que con deriva 0 y la mediana te equivocas ≈ la mitad: 0.3 s. La regla práctica: **con menos de ≈ medio día de datos, usa deriva 0 y la mediana**; con más, la recta. El umbral exacto depende del ruido y de cuántas parejas tengas.
+
+:::profundo Cuánto ruido tiene la pendiente
+Si cada desfase medido tiene un ruido con desviación \(σ\) y las \(n\) parejas se reparten parejo en \(S\) días, el [[error-estandar|error estándar]] de la pendiente es aproximadamente:
+
+:::formula
+text{error}(r) ≈ frac{σ × sqrt{12}}{S × sqrt{n}}
+- σ: el ruido de cada desfase medido, en segundos
+- S: cuántos días cubren las parejas
+- n: cuántas parejas hay
+- error(r): la [[desviacion-estandar|desviación estándar]] de la pendiente estimada, en s/día
+:::
+
+Sale de que la [[varianza]] de la pendiente es \(σ^2\) entre \(sum (x_i − x̄)^2\), y que \(n\) parejas repartidas parejo en \(S\) días dan \(sum (x_i − x̄)^2 ≈ n × S^2 ÷ 12\) (el 12 sale de repartir los días parejo: es la varianza de una distribución uniforme de ancho 1, multiplicada por \(S^2\)). Con \(σ\) = 0.5 s, 20 parejas y medio día: 0.5 × 3.46 ÷ (0.5 × 4.47) ≈ **0.77 s/día**, casi tanto como la deriva que buscas. Con 300 parejas en 14 días: 0.5 × 3.46 ÷ (14 × 17.3) ≈ **0.007 s/día**. El tiempo que cubren los datos pesa más que su cantidad: \(S\) entra completo y \(n\), con raíz.
+:::
+
+Ahora juega con todo junto:
+
+:::calculadora tiempo-hash-votacion
+Arriba, el histograma de todas las restas, con el pico en naranja. Abajo, cada pareja como un punto (día, desfase), la recta ajustada en verde y el pico como desfase fijo, punteado. Los puntos naranjas son parejas falsas.
+:::
+
+### La trampa: un corrimiento que la votación no ve
+
+Supón que la cámara no empieza a grabar en el instante del paro, sino **10 segundos antes**: guarda siempre unos segundos previos para que se vea qué lo causó. Lo dice su manual, pero nadie lo leyó. Entonces cada video empieza 10 s antes del paro, y su resta ya no es el desfase, sino el desfase − 10.
+
+La votación no se queja: todas las parejas verdaderas siguen dando la misma resta, así que el pico es igual de alto, solo que en 27 s en vez de 37. La recta sale igual de limpia. Y las parejas salen bien: cada paro va con su video. Lo que sale mal es el número que llamas desfase. Si después lo usas para otra cosa, como poner la hora de la planta en cada cuadro del video y compararla con un sensor, todo queda corrido 10 segundos.
+
+:::ojo
+La votación mide «hora del video − hora del paro», con todo lo que traiga adentro. Cualquier corrimiento constante (una pre-grabación, un retraso fijo al guardar, una zona horaria mal puesta en la cámara) mueve el pico sin aplanarlo, así que **la votación no lo detecta**. Hace falta un chequeo aparte contra algo conocido: grabar un evento a una hora conocida (alguien frente a la cámara con un celular que muestra la hora sincronizada), comparar el nombre del archivo con la hora que la cámara imprime en la imagen, o leer su configuración.
+:::
+
+### Usar la votación para deducir lo que falta
+
+La altura del pico también sirve de calificación. Un ejemplo: la planta tiene tres máquinas y tres cámaras, y la hoja que decía qué cámara apunta a qué máquina se perdió. Vota cada cámara contra la bitácora de cada máquina. La combinación verdadera da un pico alto; una equivocada da solo el fondo de votos falsos.
+
+| Votos del pico | Máquina 1 | Máquina 2 | Máquina 3 |
+|---|---|---|---|
+| Cámara A | **41** | 6 | 5 |
+| Cámara B | 7 | 5 | **38** |
+| Cámara C | 4 | **44** | 6 |
+
+Con tres cámaras hay 3 × 2 × 1 = 6 formas de repartirlas, una por máquina. Pruebas las seis y sumas los votos: gana A–1, B–3, C–2, con 41 + 38 + 44 = 123. Con decenas de cámaras ya no se prueban todas: es un **problema de asignación** (*assignment problem*), y hay algoritmos que lo resuelven sin probar todas las combinaciones, como el húngaro.
+
+Una trampa: si dos máquinas de la misma línea suelen pararse juntas (la de adelante se detiene porque la de atrás dejó de mandarle piezas), la cámara de una también da un pico con la bitácora de la otra, con otro desfase. Por eso conviene revisar que el desfase de cada cámara tenga sentido y no solo cuál pico es más alto.
+
+### Parientes: la misma idea con otros nombres
+
+Esta idea aparece en muchos lados, con otros nombres. Para que sepas qué buscar:
+
+- **El modelo del reloj de NTP.** Los protocolos de sincronización modelan cada reloj igual que aquí: un desfase más una diferencia de ritmo. NTP la corrige poco a poco, y el programa clásico de NTP en Linux guarda el ritmo de su reloj, en partes por millón, en un archivo que se llama justamente *drift file*.
+- **La transformada de Hough** (*Hough transform*), en visión por computadora: para encontrar líneas en una imagen, cada punto vota por todas las líneas que podrían pasar por él, y ganan las más votadas, una por pico. Es la misma votación, con dos parámetros en vez de uno.
+- **RANSAC** (*random sample consensus*): para ajustar un modelo cuando muchos datos son basura, toma unos pocos datos al azar, ajusta el modelo con ellos y cuenta cuántos datos más lo apoyan. Repite muchas veces y se queda con el que más apoyo junta. Es la votación hecha por sorteo.
+- **La correlación cruzada** (*cross-correlation*): para sincronizar el audio de dos cámaras, desliza una señal sobre la otra y busca el corrimiento en el que más se parecen. Es la versión para señales continuas: en vez de contar restas, suma parecidos.
+- **La calibración temporal** (*temporal calibration*), en robótica: estimar el corrimiento entre los relojes de dos sensores de un robot, como una cámara y un sensor de movimiento.
+
+En un sistema bien diseñado, nada de esto hace falta: los relojes se sincronizan con NTP o con PTP (*Precision Time Protocol*, más preciso, para redes locales), las marcas de tiempo las pone el hardware, y el video lleva el identificador del paro desde que se graba. Por eso en Alba, un marketplace que sugiere la categoría de la foto de cada publicación, cada predicción se une a su etiqueta por su request ID, sin adivinar nada. Pero reconstruir el tiempo después es muy común con sistemas viejos: cámaras de seguridad, máquinas de hace veinte años, equipos que nadie se atreve a tocar.
+
+### Para practicar
+
+Resuélvelos con lápiz antes de abrir la solución; el segundo se puede comprobar con `statistics.linear_regression`.
+
+:::ejercicios
+? [facil] Tres paros a los segundos 200, 900 y 1500 del reloj de la planta; cinco videos a los 188, 890, 1300, 1489 y 1700 del reloj de la cámara. Con una ventana de ±300 s y una tolerancia de ±2 s, ¿qué restas salen, cuántos votos junta cada una y cuál es el desfase? ¿La cámara va adelantada o atrasada?
+- Restas a ±300 s, hora del video − hora del paro: del paro 200, solo el video 188 → **−12**. Del 900, solo el 890 → **−10**. Del 1500, los videos 1300, 1489 y 1700 → **−200, −11 y +200**.
+- Votos a ±2 s: −12 tiene a −12, −11 y −10 → **3**; −11 → **3**; −10 → **3**. −200 y +200 → **1** cada uno.
+- Hay un empate entre −12, −11 y −10: son el mismo montón. Se toma su centro, el promedio de sus restas: (−12 − 11 − 10) ÷ 3 = **−11 s**. Es negativo: el video empieza antes que el paro, así que la cámara va **11 s atrasada**. Los videos 1300 y 1700 no son de ningún paro.
+? [medio] Emparejaste los videos de una cámara y estos son cuatro de sus desfases medidos, como (día, desfase en segundos): (1, −3.0), (3, −3.9), (5, −5.1) y (7, −6.0). Ajusta la recta por mínimos cuadrados. ¿Cuál es la deriva, en s/día y en partes por millón? ¿Qué desfase predice para el día 30, y cuánto te equivocarías ese día con un desfase fijo igual a la mediana de los cuatro?
+- Promedios: \(x̄\) = (1 + 3 + 5 + 7) ÷ 4 = **4**; \(ȳ\) = (−3.0 − 3.9 − 5.1 − 6.0) ÷ 4 = −18 ÷ 4 = **−4.5 s**.
+- \(x_i − x̄\) = −3, −1, 1, 3; \(y_i − ȳ\) = 1.5, 0.6, −0.6, −1.5.
+- Arriba: (−3)(1.5) + (−1)(0.6) + (1)(−0.6) + (3)(−1.5) = −4.5 − 0.6 − 0.6 − 4.5 = **−10.2**. Abajo: 9 + 1 + 1 + 9 = **20**.
+- \(r\) = −10.2 ÷ 20 = **−0.51 s/día**: la cámara se atrasa medio segundo más cada día. En ppm: 0.51 ÷ 86,400 × 1,000,000 ≈ **5.9 ppm**.
+- \(d_0 = ȳ − r × x̄\) = −4.5 − (−0.51 × 4) = −4.5 + 2.04 = **−2.46 s**.
+- Día 30: −2.46 + (−0.51 × 30) = −2.46 − 15.3 = **−17.76 s**.
+- La mediana de los cuatro es el promedio de los dos de en medio: (−3.9 − 5.1) ÷ 2 = **−4.5 s**. El día 30 te equivocarías −4.5 − (−17.76) ≈ **13.3 s**.
+? [reto] La votación de una cámara da un pico limpio en +27 s, y empareja 95 % de los paros. Para revisar, alguien se para frente a la cámara a las 10:00:00 en punto según un celular sincronizado, y en ese cuadro del video la cámara imprime su propia hora: 10:00:37. ¿Qué está pasando? ¿Están bien las parejas? ¿Qué número usas para pasar una hora de la cámara a la hora de la planta, y en qué segundo de cada video está el paro?
+- El reloj de la cámara marca 37 s de más: su desfase verdadero es **+37 s**.
+- La votación mide hora del video − hora del paro. Si el video empezara justo en el paro, daría +37. Da +27: cada video empieza **37 − 27 = 10 s antes** del paro. La cámara guarda unos segundos previos (una pre-grabación).
+- **Las parejas están bien**: el corrimiento es el mismo para todos los videos, así que el pico solo se mueve, no se aplana, y cada paro sigue con su video.
+- Para pasar a la hora de la planta, se resta el desfase del reloj, **37 s**, no 27: 10:00:37 de la cámara son las 10:00:00 de la planta. Con 27 quedaría todo corrido 10 s.
+- El paro está en el **segundo 10** de cada video. La votación sola no podía saberlo: hacía falta el chequeo contra una hora conocida.
+:::
 
 ## Cuándo pasó y cuándo llegó: event time, ventanas y watermark {Event time, windows and watermarks}
 
@@ -760,6 +1100,12 @@ Ordenar como texto funciona solo si todas las horas tienen la misma zona y la mi
 
 **Cómo evitarlo:** normalizar al guardar: todo en UTC, con la Z y con los mismos decimales (por ejemplo, siempre milisegundos). O guardar el timestamp como número o como tipo de fecha de la base de datos, y ordenar por ese.
 
+### 8. Un desfase fijo para un reloj que deriva
+
+Mides una vez el desfase entre dos relojes, o lo sacas con una votación sobre semanas de datos, y lo usas para todo. Pero el reloj deriva: con 1.2 s al día, al día siguiente ya te equivocas 1.2 s, y a las dos semanas, casi 17. Y si juntaste muchos días en la votación, su pico ya era una meseta.
+
+**Cómo evitarlo:** tratar el desfase como una recta, \(d_0 + r × t\): votar para el valor grueso, emparejar y ajustar la recta por mínimos cuadrados. Con menos de ≈ medio día de datos, deriva 0 y la mediana. Y antes de usar ese desfase para algo más que emparejar, compararlo contra un evento a una hora conocida, porque un corrimiento constante olvidado (un video que empieza 10 s antes) no se ve en la votación.
+
 ## En la vida real {In real life} [extra]
 
 ### Alba: la línea de cada predicción
@@ -781,6 +1127,14 @@ Las ventanas y los watermarks no son solo de streaming. Un sistema de recomendac
 ### La ventana de un límite por minuto
 
 Un cliente tiene un límite de 3,000 requests por minuto: 50 por segundo. Con ventanas fijas de un minuto, puede mandar 3,000 entre las 12:00:59 y las 12:01:00, y otras 3,000 en el segundo siguiente, que ya es otra ventana: 3,000 por segundo, 60 veces el ritmo pactado. Con una ventana deslizante, que siempre mira los últimos 60 segundos, las 3,000 que mandó entre las 12:00:59 y las 12:01:00 siguen dentro de la ventana durante el segundo siguiente, así que casi nada más pasa. La versión que usan muchos limitadores (*sliding window counter*) no guarda la hora de cada request: pondera el conteo del minuto anterior por la parte que todavía cae en la ventana. A las 12:01:01 ya pasó 1 segundo del minuto nuevo, así que la ventana todavía cubre 59 de los 60 segundos del anterior: 3,000 × 59/60 = 2,950, y quedan 50 de cupo: ≈ 3,050 en esos 2 segundos, no 6,000. Por eso el tipo de ventana importa tanto como su largo.
+
+### Una planta con cámaras y relojes sueltos
+
+Una planta de inyección de plástico tiene 12 máquinas, y su bitácora de paros sale de una computadora sincronizada con NTP. Sobre cada máquina hay una cámara que graba 2 minutos por paro, cada una con su propio reloj, y nadie las sincronizó nunca. El equipo quiere entrenar un modelo que reconozca en el video por qué se paró cada máquina. Los números de este caso son inventados, para el ejemplo.
+
+En dos semanas hay 2,350 paros y 3,100 videos: los que sobran los disparó el movimiento de la gente. Los desfases de las cámaras van de −4 a +6 minutos, así que una ventana de ±5 minutos no basta y se usa una de ±10. Las derivas van de −0.8 a +1.9 s/día. Con la votación y la recta de cada cámara se emparejan 2,291 paros, el 97.5 %; los 59 que faltan caen en cuatro días en que la cámara 7 estuvo apagada.
+
+La votación también encontró dos sorpresas. La hoja de qué cámara va en qué máquina tenía cambiadas las cámaras 4 y 9: contra la máquina que decía la hoja, su pico apenas salía del fondo, y contra la otra, era tan alto como los demás. Y un técnico grabó su celular, con la hora sincronizada, frente a una cámara: el reloj de la cámara iba 37 s adelantado, pero la recta decía 27 ese día. Las cámaras guardan 10 segundos antes de cada paro. Las parejas estaban bien; el desfase que iban a usar para alinear el video con los sensores de la máquina, no.
 
 ### Shards y semillas
 
@@ -844,7 +1198,7 @@ Resuélvelos con lápiz antes de abrir la solución. Los de choques y de shards 
 Estos son los conceptos que presentó esta lección. Cada uno tiene su tarjeta con la definición completa.
 
 :::conceptos
-timestamp tiempo-unix utc iso-8601 reloj-monotonico desfase-reloj event-time ventana-tiempo watermark point-in-time funcion-hash hash-criptografico checksum sharding asignacion-hash uuid request-id
+timestamp tiempo-unix utc iso-8601 reloj-monotonico desfase-reloj deriva-reloj votacion-desfase minimos-cuadrados event-time ventana-tiempo watermark point-in-time funcion-hash hash-criptografico checksum sharding asignacion-hash uuid request-id
 :::
 
 ## Chequeo {Check}
@@ -858,6 +1212,8 @@ Los segundos desde el 1 de enero de 1970 a las 00:00 UTC. En un int32 llega a su
 UTC es la misma para todos y no cambia de horario; la local depende del lugar y tiene horas que no existen o se repiten. Se convierte al mostrar.
 ? ¿Con qué reloj mides cuánto tardó una request, y por qué?
 Con el monotónico (`time.monotonic()`), que solo avanza. El de pared lo puede mover NTP o una persona, y una resta puede dar negativa.
+? Dos listas de eventos con relojes distintos y sin llave en común: ¿cómo mides el desfase?
+Con una votación: todas las restas entre eventos cercanos de las dos listas, y gana el valor con más vecinos, porque las parejas verdaderas se amontonan y las falsas se riegan. Si el reloj deriva, la votación da el valor grueso y una recta por mínimos cuadrados lo afina.
 ? ¿Qué diferencia hay entre event time y processing time, y qué hace el watermark?
 Event time es cuándo pasó; processing time, cuándo lo procesó el sistema. El watermark dice hasta qué event time se cree tener todo; cuando pasa el final de una ventana, la cierra.
 ? ¿Qué es un join point-in-time?

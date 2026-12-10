@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 362" role="img" aria-labelledby="f-tiempo-hash-restas-t" class="f-svg" style="max-width:420px">
+<title id="f-tiempo-hash-restas-t">Una tabla con los tres paros (1000, 1120 y 5000 segundos, con el reloj de la planta) en las filas y los cuatro videos (1037, 1157, 5037 y 5200, con el reloj de la cámara) en las columnas. Cada celda es la hora del video menos la hora del paro, solo si cae a menos de 5 minutos: fila 1000, más 37 y más 157; fila 1120, menos 83 y más 37; fila 5000, más 37 y más 200; las demás quedan fuera de la ventana. Las tres celdas con más 37 están resaltadas: son las parejas verdaderas, que dan todas la misma resta.</title>
+<rect class="f-card" x="10" y="10" width="340" height="342" rx="16"/>
+<text class="f-l" x="26" y="36">TODAS LAS RESTAS A ±5 MIN</text>
+<text class="f-s" x="26" y="56" style="font-size:12px">cada celda: hora del video − hora del paro (s)</text>
+<text class="f-l" x="220" y="74" text-anchor="middle">VIDEOS (RELOJ DE LA CÁMARA)</text>
+<text class="f-t" x="127" y="94" text-anchor="middle" style="font:700 13px var(--mono)">1037</text>
+<text class="f-t" x="189" y="94" text-anchor="middle" style="font:700 13px var(--mono)">1157</text>
+<text class="f-t" x="251" y="94" text-anchor="middle" style="font:700 13px var(--mono)">5037</text>
+<text class="f-t" x="313" y="94" text-anchor="middle" style="font:700 13px var(--mono)">5200</text>
+<text class="f-l" x="26" y="74">PAROS</text>
+<text class="f-t" x="26" y="133" style="font:700 13px var(--mono)">1000</text>
+<rect class="f-o" x="100" y="112" width="54" height="38" rx="8"/>
+<text class="f-s" x="127" y="136" text-anchor="middle" style="font:800 14px var(--mono);fill:#fff">+37</text>
+<rect class="f-chip" x="162" y="112" width="54" height="38" rx="8"/>
+<text class="f-s" x="189" y="136" text-anchor="middle" style="font:600 13px var(--mono)">+157</text>
+<text class="f-s" x="251" y="136" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<text class="f-s" x="313" y="136" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<text class="f-t" x="26" y="179" style="font:700 13px var(--mono)">1120</text>
+<rect class="f-chip" x="100" y="158" width="54" height="38" rx="8"/>
+<text class="f-s" x="127" y="182" text-anchor="middle" style="font:600 13px var(--mono)">−83</text>
+<rect class="f-o" x="162" y="158" width="54" height="38" rx="8"/>
+<text class="f-s" x="189" y="182" text-anchor="middle" style="font:800 14px var(--mono);fill:#fff">+37</text>
+<text class="f-s" x="251" y="182" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<text class="f-s" x="313" y="182" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<text class="f-t" x="26" y="225" style="font:700 13px var(--mono)">5000</text>
+<text class="f-s" x="127" y="228" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<text class="f-s" x="189" y="228" text-anchor="middle" style="font-size:12px;fill:var(--muted)">fuera</text>
+<rect class="f-o" x="224" y="204" width="54" height="38" rx="8"/>
+<text class="f-s" x="251" y="228" text-anchor="middle" style="font:800 14px var(--mono);fill:#fff">+37</text>
+<rect class="f-chip" x="286" y="204" width="54" height="38" rx="8"/>
+<text class="f-s" x="313" y="228" text-anchor="middle" style="font:600 13px var(--mono)">+200</text>
+<rect class="f-chip" x="24" y="256" width="312" height="74" rx="10"/>
+<text class="f-t" x="38" y="278" style="font-size:13px">Seis restas: +37, +157, −83, +37, +37, +200.</text>
+<text class="f-s" x="38" y="298" style="font-size:12px">Las tres parejas verdaderas dan lo mismo, +37;</text>
+<text class="f-s" x="38" y="314" style="font-size:12px">las falsas dan cada una algo distinto.</text>
+</svg>

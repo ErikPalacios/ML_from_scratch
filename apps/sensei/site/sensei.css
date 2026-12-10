@@ -504,6 +504,8 @@ a.tl:hover { box-shadow: 0 0 0 2px var(--accent); }
 .cx-in__v { grid-column: 2; grid-row: 1; font: 700 13.5px/1 var(--mono); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
 .cx-in input { grid-column: 1 / -1; width: 100%; accent-color: var(--b); }
 .cx-in input[type="number"] { font: 15px/1.2 var(--mono); padding: 8px 10px; border-radius: 10px; border: 0; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+.cx-graf { margin: 10px 16px 4px; padding: 8px 4px 4px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
+.cx-graf svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
 .cx-outs { display: flex; flex-direction: column; gap: 0; margin: 8px 16px 4px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
 .cx-out { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 10px 14px; box-shadow: inset 0 -1px 0 var(--rule); }
 .cx-out:last-child { box-shadow: none; }
