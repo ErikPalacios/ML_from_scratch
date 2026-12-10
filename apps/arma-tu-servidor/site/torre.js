@@ -34,8 +34,6 @@ export function construir(K) {
   const frente = new THREE.Group(); gab.add(frente);
   caja(PARED * 3, G.alto - 8, G.ancho, MT.chapa, X0 - 6, G.alto / 2, 0, frente);
   caja(PARED, G.alto - 30, G.ancho - 30, MT.filtro, X0 + 2, G.alto / 2 - 5, 0, frente);
-  // la trasera con su recorte para el panel de la tarjeta madre, las ranuras de expansión y la fuente
-  caja(PARED, G.alto, G.ancho, MT.chapaIn, X1, G.alto / 2, 0, gab).visible = false;    // la trasera se arma por partes
   // las orillas (el esqueleto)
   for (const [y, z] of [[Y0, Z0], [Y0, Z1], [Y1, Z0], [Y1, Z1]]) caja(G.largo, 8, 8, MT.chapa, 0, y + (y === Y0 ? 4 : -4), z + (z === Z0 ? 4 : -4), gab);
   for (const [x, z] of [[X0, Z0], [X0, Z1], [X1, Z0], [X1, Z1]]) caja(8, G.alto, 8, MT.chapa, x + (x === X0 ? 4 : -4), G.alto / 2, z + (z === Z0 ? 4 : -4), gab);
@@ -76,12 +74,24 @@ export function construir(K) {
   const ySlot = (k) => yT - MB.pcie.v1 - (k - 1) * PASO;          // la altura de la ranura k de la tarjeta
   for (let k = 1; k <= G.ranuras; k++) {
     const y = ySlot(k) - 8;
-    if (!M.gpu.ranuras.some((s) => k === s || k === s + 1)) caja(1.2, PASO - 2, 22, MT.chapaIn, X1 - 2, y, zS + 60, gab);   // tapa ciega
+    if (!M.gpu.ranuras.some((s) => k === s || k === s + 1)) caja(1.2, PASO - 0.8, 118, MT.rejillaNegra, X1 - 2, y, zS + 61, gab);   // tapa ciega (perforada)
   }
-  // la trasera: la placa con el recorte del panel de puertos y el de la fuente
-  caja(1.2, Y1 - (yT + 4), G.ancho - 16, MT.chapa, X1 - 0.6, (Y1 + yT + 4) / 2, 0, gab);
-  caja(1.2, yT - 200 - (ySlot(G.ranuras) - 30), 40, MT.chapa, X1 - 0.6, (yT - 200 + ySlot(G.ranuras) - 30) / 2, Z1 - 30, gab);
-  caja(1.2, ySlot(G.ranuras) - 30 - 100, G.ancho - 16, MT.chapa, X1 - 0.6, (ySlot(G.ranuras) - 30 + 100) / 2, 0, gab);
+  // la trasera: una lámina con sus recortes (el ventilador, el panel de puertos, las 9 ranuras y la fuente), entre las
+  // orillas del esqueleto. Los recortes no se enciman: el del ventilador empieza junto al del panel de puertos y el de
+  // las ranuras, debajo de él.
+  {
+    const yc = G.alto / 2, VA = M.ventilador;
+    const hueco = (y0, y1, z0, z1, r = 4) => [-((z0 + z1) / 2), (y0 + y1) / 2 - yc, z1 - z0, y1 - y0, r];
+    const yIo0 = yT - 171, yIo1 = yT - 13;                                   // el panel de puertos (I/O)
+    const ySl1 = Math.min(ySlot(1) - 8 + PASO / 2, yIo0 - 6), ySl0 = ySlot(G.ranuras) - 8 - PASO / 2;
+    const tras = placa(G.ancho - 16, G.alto - 16, 1.2, [
+      hueco(yIo0, yIo1, zS - 1, zS + 45, 2),
+      hueco(VA.atras_y - 60, VA.atras_y + 60, zS + 50, Math.min(Z1 - 14, zS + 75 + 64), 14),
+      hueco(ySl0, ySl1, zS + 1, zS + 121, 2),
+      hueco(12, 8 + M.fuente.alto, -M.fuente.ancho / 2 + 3, M.fuente.ancho / 2 - 3, 3),           // la fuente (de 10 mm a 10 + su alto)
+    ], MT.chapa);
+    tras.rotation.y = Math.PI / 2; tras.position.set(X1 - 0.6, yc, 0); gab.add(tras);
+  }
 
   // ================================================================= el panel de arriba (botones y puertos)
   const panel = pieza('panel', { sale: [0, 1, 0], dist: 60, padre: gab });
