@@ -90,13 +90,17 @@
     "bajada": "AI server simulators: move a part and see what happens inside.",
     "galeria_titulo": "Simulators",
     "grupos": {
-      "armar": {
-        "titulo": "Build it",
-        "linea": "You put the machine together part by part and cable by cable. The ones marked “+ put it to work” also power it on at the end and run a model on it."
+      "mano": {
+        "titulo": "Build it by hand",
+        "linea": "Machines you can buy and put together yourself, at home or at the office, part by part and cable by cable. The ones marked “+ put it to work” also power on at the end and run a model. The electrical work in “Plug It In” (the new breakers and outlets) is a job for an electrician."
       },
       "trabajar": {
         "titulo": "Put it to work",
         "linea": "The machine is already built: you run a model on it, change the GPUs, the model or the load, and see how much it holds, how long it takes and where it gets stuck."
+      },
+      "centro": {
+        "titulo": "The data center",
+        "linea": "Servers that aren't built by hand: they arrive assembled from the factory, need a data center's power and cooling, and only certified technicians swap their parts; the usual way is to rent them by the hour. Here you open them up to understand how they work inside."
       },
       "tambien": "+ put it to work"
     },

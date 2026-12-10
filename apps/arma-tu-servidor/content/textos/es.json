@@ -90,13 +90,17 @@
     "bajada": "Simuladores de servidores de IA: mueves una pieza y ves qué pasa por dentro.",
     "galeria_titulo": "Simuladores",
     "grupos": {
-      "armar": {
-        "titulo": "Ármalo",
-        "linea": "Montas la máquina pieza por pieza y cable por cable. Los que dicen «+ ponlo a trabajar» también la prenden al final y le corren un modelo."
+      "mano": {
+        "titulo": "Ármalo a mano",
+        "linea": "Equipos que puedes comprar y armar tú, en tu casa o en tu oficina, pieza por pieza y cable por cable. Los que dicen «+ ponlo a trabajar» también se prenden al final y corren un modelo. Lo eléctrico de «Enchúfalo» (los breakers y los contactos nuevos) lo hace un electricista."
       },
       "trabajar": {
         "titulo": "Ponlo a trabajar",
         "linea": "La máquina ya está armada: le corres un modelo, mueves las GPUs, el modelo o la carga y ves cuánto aguanta, cuánto tarda y dónde se atora."
+      },
+      "centro": {
+        "titulo": "El centro de datos",
+        "linea": "Servidores que no se arman a mano: llegan armados de fábrica, piden la corriente y el enfriamiento de un centro de datos y solo técnicos certificados les cambian piezas; lo normal es rentarlos por hora. Aquí los abres para entender cómo funcionan por dentro."
       },
       "tambien": "+ ponlo a trabajar"
     },

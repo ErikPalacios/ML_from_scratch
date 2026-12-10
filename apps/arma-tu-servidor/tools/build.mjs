@@ -2289,14 +2289,13 @@ function portada(vSim) {
   const P = T.portada;
   const { inline } = crearTexto(vSim, usados, 'portada');
   const hechos = Object.fromEntries(simuladores.map((s) => [s.id, s]));
-  // dos secciones: «Ármalo» (los que traen armado; si además lo corren, llevan la etiqueta «+ ponlo a trabajar»)
-  // y «Ponlo a trabajar» (la máquina ya armada). El grupo sale de los datos: armado = el equipo trae pasos de armado y
-  // el simulador no dice sin_armado; un «próximamente» o una ruta lo dicen en galeria.json con «grupo».
+  // tres secciones (content/galeria.json, «grupo» en cada tarjeta): «Ármalo a mano» (lo compras y lo armas tú; los que
+  // además corren un modelo llevan la etiqueta «+ ponlo a trabajar»), «Ponlo a trabajar» (la máquina ya armada) y
+  // «El centro de datos» (no se arma a mano)
+  const GRUPOS = ['mano', 'trabajar', 'centro'];
   const grupoDe = (g) => {
-    if (g.grupo) return g.grupo;
-    const s = g.hecho && hechos[g.id];
-    if (!s) fail(`galeria.json: «${g.id}» no es un simulador hecho; dile su «grupo» (armar o trabajar)`);
-    return !s.sin_armado && equipos[s.equipo] && equipos[s.equipo].armado ? 'armar' : 'trabajar';
+    if (!GRUPOS.includes(g.grupo)) fail(`galeria.json: «${g.id}» necesita «grupo»: ${GRUPOS.join(', ')}`);
+    return g.grupo;
   };
   const tarjeta = (g, k) => {
     const n = String(k + 1).padStart(2, '0');
@@ -2309,11 +2308,11 @@ function portada(vSim) {
     if (g.hecho && hechos[g.id].num !== k + 1) fail(`galeria.json: «${g.id}» va en el lugar ${k + 1} pero su JSON dice num ${hechos[g.id].num}`);
     const t = g.hecho ? T.simuladores[g.id] : P.pronto[g.id];
     if (!t) fail(`es.json no tiene el título de «${g.id}»`);
-    const tambien = g.hecho && grupoDe(g) === 'armar' && T.simuladores[g.id].correr ? `<span class="chip chip--tambien">${esc(P.grupos.tambien)}</span>` : '';
+    const tambien = g.hecho && grupoDe(g) === 'mano' && !hechos[g.id].sin_armado && equipos[hechos[g.id].equipo]?.armado && T.simuladores[g.id].correr ? `<span class="chip chip--tambien">${esc(P.grupos.tambien)}</span>` : '';
     const cuerpo = `<span class="sim-t__img" aria-hidden="true">${ilustracion(g.id)}</span><span class="sim-t__txt"><span class="sim-t__n">${n}</span><b class="sim-t__titulo">${esc(t.titulo)}</b><span class="sim-t__linea">${inline(t.linea).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1')}</span></span><span class="chip${g.hecho ? (hechos[g.id].gratis === false ? ' chip--pago' : ' chip--gratis') : ''}">${esc(g.hecho ? (hechos[g.id].gratis === false ? P.pago : P.gratis) : P.proximamente)}</span>${tambien}`;
     return g.hecho ? `<li class="sim-t"><a href="/simuladores/${g.id}/">${cuerpo}</a></li>` : `<li class="sim-t is-pronto">${cuerpo}</li>`;
   };
-  const secciones = ['armar', 'trabajar'].map((gr) => {
+  const secciones = GRUPOS.map((gr) => {
     const tg = P.grupos[gr];
     const lis = galeria.orden.map((g, k) => (grupoDe(g) === gr ? tarjeta(g, k) : '')).join('');
     if (!lis) fail(`la portada: la sección «${gr}» quedó vacía`);
