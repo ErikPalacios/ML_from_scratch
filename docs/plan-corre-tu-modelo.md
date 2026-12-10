@@ -1160,3 +1160,83 @@ Se hizo como la fase 8 de la calculadora: seis revisores en paralelo, cuatro de 
   - Les faltan, con fuente en `gigantes.json`: la B300 (288 GB, 8,000 GB/s, 4,500 TFLOPS FP8 densos en el DGX y 5,000 en el GB300), la B200 de 186 GB de los racks (5,000 FP8), la Rubin (288 GB) y la MI455X (432 GB); en `equipos.json`, el DGX B300 y los racks NVL72 (sin precio).
   - Lo demás de la B200, la H200 y la MI355X cuadra con las páginas de hoy.
 - **Detalles de texto que quedan** (no son errores): la lista de formatos del resumen repite «publicado»; DeepSeek-V4-Pro muestra dos cuentas con el mismo título (sus dos razones de compresión); «a la vez en el pico: 1.0» con decimal; «Lo que todavía no calcula» encima de «quedan fuera a propósito»; la tolerancia del 5 % y los cortes del catálogo (40B, 500B) escritos a mano; la consola de ejemplo del simulador dice `vllm serve` aunque la receta sea de SGLang; el glosario de IA Privada (`content/datos/glosario.json`, de otro dueño) usa `[[pesos]]` sin texto en `open-weight`. Con un modelo chico en la Jetson, tu compu o la memoria unificada, las tablas del contexto y de las precisiones se calculan en el DGX B300 (lo dicen: es la caja de referencia desde la fase 3), no en el equipo chico elegido.
+
+## Parte B de «El modelo gigante»: lo que quedó
+
+Hecha y publicada el 2026-12-09: las paradas 3 «Dos cajas», 4 «Se cae una» y 5 «El rack» del simulador 16, en español y en inglés. Main `3039607`, BUILD `2647e0e83450`, verificado en vivo en `/sw.js`, `/simuladores/modelo-gigante/` y `/en/simuladores/modelo-gigante/`. **Con esto el plan «Corre tu modelo» queda completo.** El simulador sigue de pago, con el chip «De pago · abierto por ahora».
+
+**El motor** (`motor/gigante.mjs`): sin cuentas nuevas. La caja de la parte A se generalizó en `montar()`, que llama a `evaluarCopia` de `motor/modelo.mjs` como `configGrande` de la calculadora: `servidores`, `nodos`, `reparto` y el rack (72 GPUs, reparto «auto»: expertos con un MoE, cada capa con un denso). Encima van tres funciones públicas:
+
+- `dosCajas(T, r, { caja, servidores, reparto, b })`: una copia en 2 a 8 DGX. El cable es el de la calculadora (t₀ + b × t_b). Además se dice cuántas veces se cruza la fibra por token (s − 1 por capas; 2 × capas MoE por expertos; 2 × L cada capa entre todas), la espera fija (α) contra el tráfico, y lo que daría una sola caja.
+- `seCae(T, r, { montaje: una | dos | n1, … })`: la GPU 3 se cae y apaga su copia entera. Se calcula cuántas conversaciones se cortan y cuántas copias siguen. Volver es cargar su parte de los pesos con `cargaS` de la guía (U.2 y red, con los caminos del DGX B200; en el B300 se dice). N+1 cuesta una copia más, en cajas, kW y precio de la calculadora (el B300 no tiene precio público).
+- `rack(T, r, { equipo })`: GB200 o GB300 NVL72, sus kW y su NVLink por GPU (hechos de `gigantes.json`).
+- `paradaDe(equipo, { s, nodos })`, para la precarga:
+  - un DGX abre «Una caja»;
+  - una copia en varios abre «Dos cajas»;
+  - una copia en cada uno abre «Se cae una» con N+1 (con más de 2, se dice);
+  - un NVL72 abre «El rack»;
+  - AMD no abre ninguna.
+
+  `cajaDe` se queda (sus pruebas siguen).
+- La calculadora ahora manda `s`, `nodos` y `rep` en el enlace a «El modelo gigante» (`site/modelo-vista.js`) cuando el resultado lleva varios servidores. **La advertencia «la parte B no existe» se quitó** (`precarga.parte_b`, `precarga.equipo_r`).
+
+**La escena y el panel** (`site/gigante.js`, `site/dgx.js`, `site/arma.css`): la escena sigue siendo el DGX de «El DGX por dentro».
+
+- «Dos cajas»: las columnas de la primera caja y el camino a la red (PCIe → ConnectX → OSFP → fibra) encendido, con la fibra como cuello y su etiqueta.
+- «Se cae una»: la GPU 3 en rojo (la caja `gpu_caida` de Xid 79) y las columnas de su copia vacías.
+- «El rack»: sin columnas, con el NVLink encendido y la nota de que el rack en 3D está en «La escala».
+
+En HTML, las columnas van agrupadas por caja (con «Caja n» y la línea de la fibra entre la 1 y la 2) o en 18 bandejas de 4 en el rack. Cada parada tiene sus lecturas:
+
+- la fibra en cada token y lo que daría una sola caja;
+- si se cae la GPU 3, volver a cargar y lo que cuesta N+1;
+- la luz del rack y su NVLink por GPU.
+
+También tiene sus escenarios (6 nuevos), su frase, sus notas (de dónde sale cada número; α es un supuesto), su consola (`vllm serve --tensor-parallel-size 8 --pipeline-parallel-size s`, `--enable-expert-parallel`, «Xid 79… has fallen off the bus») y 3 metas nuevas: Kimi K3 en dos B200, que alguien conteste y Ergo BF16 en el rack.
+
+**Arreglado lo que quedó de la fase 6:** con el DGX B300 elegido, la tarjeta de la luz decía la del B200 (14,300 W, cinco fuentes). Ahora dice los 15 kW y las 12 fuentes del B300 (`gigantes.json`); con dos cajas, su suma; en el rack, sus kW de NVIDIA. Bajo la tabla «La luz» (que es la del DGX B200 por dentro) sale una nota con lo que elegiste, y la descripción del lienzo también cambia.
+
+**Contenido** (es y en):
+
+- `paradas`, `escenarios`, `retos` y `avisos`.
+- 4 bloques nuevos en «desde cero»:
+  - las tres formas de partir una copia;
+  - la latencia contra el tráfico del cable, con la analogía de la caseta de cobro;
+  - si se cae una GPU, con la de la cadena y Xid 79;
+  - el NVL72.
+- La sección `#dos-cajas-y-el-rack`: la tabla de 4 modelos × 4 montajes (dos DGX B200, dos DGX B300, GB200 y GB300) y «Los números», 18 hechos cada uno con su fuente y fecha. α (10 µs) va como «supuesto, sin medición».
+- Los textos que decían que el simulador no hace varias cajas ni el rack ahora dicen lo que hace: `resumen`, `linea`, `eyebrow`, `avisos`, `sigue`, `calculadora.tu_modelo.sims_honesto` y la guía (`gigante_dos`).
+- Los números son los de `gigantes.json`, revisados con la web el 2026-12-09 en la fase 6: 120 kW (GB200, NVIDIA «≈»), 142 kW (GB300, NVIDIA «hasta»), 1,800 GB/s de NVLink por GPU, 400/800 Gb/s de red por GPU, 15 kW y 12 fuentes del B300. Esta parte no hizo una revisión nueva con la web.
+
+**Pruebas**
+
+- `prueba.mjs`: de 596 a 622 bien (0 mal). Las 26 nuevas fijan:
+  - 13 montajes de la calculadora (escalón «racks»: varios B200/B300 por TP o PP, GB200 y GB300 con Kimi K3, Kimi K3 BF16, Ergo BF16 y Llama 405B BF16) con lo mismo por copia: GPUs, conversaciones, velocidad y cable;
+  - los cruces (1 con dos cajas por capas, 7 con ocho, 126 de Ergo por expertos) y la falla «reparto» de un denso por expertos;
+  - la caída (con una caja se cortan las 16 y nadie contesta; con N+1 sigue otra; con dos cajas cada una recarga su mitad);
+  - el rack (120 y 142 kW, 72 GPUs en 18 bandejas, 1,800 GB/s);
+  - `paradaDe`;
+  - el enlace de la calculadora con `s`, `nodos` y `rep`;
+  - las dos tablas sin JavaScript en los dos idiomas;
+  - que ya no se promete la «parte B».
+- `check.mjs --solo gigante`: dos corridas nuevas (375 claro y 1440 oscuro, con WebGL) recorren las tres paradas, la escena (la fibra, la GPU caída, el NVLink sin columnas, ≤ 250 llamadas de dibujo), la luz del B300 y la vuelta a una caja. Dos precargas nuevas (Kimi K3 BF16 → 3 DGX B300 por TP; Kimi K3 → GB200 NVL72) dan lo mismo que la calculadora por copia.
+- `npm run check` completo: todo bien a la primera (622 bien en `prueba.mjs`; los checks del navegador, «✓ todo bien»). Esta vez no salieron los dos tropiezos de tiempo conocidos («sin conexión» y «las bandejas» a 1440).
+- Revisado a mano en el panel del navegador, 375 px claro y 1440 px oscuro, en es y en. Ahí se vio y se arregló:
+  - los botones de escenario de otras paradas seguían a la vista (una regla `display: flex` le ganaba a `[hidden]`);
+  - el NVLink del rack salía «—» (el hecho horneado es un objeto);
+  - «1 veces», «1 conversaciones» y «(GB)» repetido.
+
+**Decisiones** (tomadas sin preguntar)
+
+1. La escena sigue siendo el DGX (no hay un modelo 3D de dos cajas ni del NVL72): lo de varias cajas y el rack se ve en las columnas HTML, y la escena enciende el camino que toca.
+2. La GPU que se cae es siempre la 3: la que ya tiene su caja de Xid 79 en la escena.
+3. «Se cae una» muestra dos cajas como máximo. Con más, la precarga lo dice («tu resultado lleva n cajas; aquí se ven dos»).
+4. «Dos cajas» acepta de 2 a 8 servidores (los botones son 2, 4 y 8; la precarga puede traer 3, 5…), para dar los números exactos de la calculadora.
+5. Volver a cargar en un B300 usa los caminos del B200, y se dice: los del B300 no están publicados.
+6. N+1 se cobra en kW y en el precio de compra de la calculadora; el B300 dice «sin precio público».
+
+**Pendiente**
+
+- Sigue sin medición α entre servidores (10 µs es el supuesto de la calculadora), igual que la carga de pesos en un B300 o un rack y cualquier medición de una copia en varias cajas.
+- Sin escena 3D propia para dos cajas ni para el NVL72 (el rack 3D vive en «La escala»).
+- El cobro del simulador (decisión del usuario).
