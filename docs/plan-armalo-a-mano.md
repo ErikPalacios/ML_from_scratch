@@ -330,3 +330,63 @@ Hecho y publicado el 2026-12-10 (BUILD `30d3c823f94a`). La torre y la Jetson ya 
 5. **Los manuales que faltan en la torre**: la fuente (Seasonic), las GPUs (NVIDIA), la RAM (Kingston) y el disco (Samsung). Se suman a `mano.manuales` en la fase 5, cuando cada paso cite el suyo.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 2: lo que quedó
+
+Hecho y publicado el 2026-12-10: commit `da846ca`, merge con main `80fac3a`, BUILD `3a1a953b28ff`. El servidor de rack, Enchúfalo y Visión ya tienen «Antes de empezar» y sus avisos en los pasos, en español y en `/en/`, también sin JavaScript. La portada muestra tiempo y dificultad en las 5 tarjetas de «Ármalo a mano» que tienen bloque `mano` (la sexta, El cuarto, no tiene).
+
+Se revisó en vivo: `node tools/check.mjs --solo mano` contra armaservidor.trueml.app (los 5 simuladores, en los dos idiomas, a 375 px, 1024 px en oscuro y 1440 px en oscuro: todo bien) y el HTML sin JS con `curl` (la sección, los avisos y las 5 tarjetas).
+
+**Qué hay**
+
+- **Un aviso nuevo, `altura`** («Este paso es trabajo en altura», NOM-009-STPS), junto a `electricista` y `dos_personas` en `QUIENES` (`site/armado.js`) y en `sitio.mano.quien`.
+- **Los avisos en los pasos**:
+  - Rack: `al_rack` es de dos personas y cita el manual del SC747, p. 25. `riel_dentro` y `riel_fuera` citan sus páginas (23 y 24).
+  - Enchúfalo: los 6 pasos del breaker, el circuito y el contacto (A y B) son de electricista.
+  - Visión: `camaras` y `subida` son de altura; `servidor` es de dos personas.
+- **Lo eléctrico no se enseña**: cada paso de electricista termina en «**Qué pedirle:** …» («What to ask for: …»). `tools/mano.mjs` trae `VETADAS`, una lista de verbos de instalar (pelar, empalmar, apretar, atornillar, ponchar, strip, splice, tighten…): el build falla si el título, el texto o el «ojo» de un paso de electricista usa uno.
+- **El término**: «persona calificada», como lo define la NOM-001-SEDE-2012 (art. 100) y lo pide en 4.4.1.1. En inglés, la norma mexicana más «your local electrical code applies; in the US, the NEC». Los 5 textos que decían «electricista certificado» o «licensed electrician» (Enchúfalo ×3, El cuarto, la workstation) y la línea de la portada ya lo dicen así.
+- **La portada**: `manoTarjeta()` en `tools/mano.mjs` pinta «tiempo, estimado · dificultad» en la tarjeta (`.sim-t__mano`), con los textos de `sitio.mano.tarjeta` y `tarjeta_estimado`.
+- **Las pruebas**: `tools/prueba.mjs` suma el bloque de la fase 2 (659 bien en total): los 6 pasos de electricista con «Qué pedirle» y sin verbos vetados en los dos idiomas, un equipo de mentira con «Atornilla el cable» que hace fallar el build, los avisos de cada página construida, que ya no quede «certificado» y las 5 tarjetas. `tools/check.mjs --solo mano` revisa ahora los 5 simuladores (el selector de los pasos pasó a `ol.pasos-lista`, porque Visión ya tenía otra lista con esa clase).
+
+**El contenido y sus fuentes** (abiertas el 2026-12-10)
+
+| Simulador | Dato | Dice | Fuente |
+|---|---|---|---|
+| Rack | Tiempo | 4 a 7 horas, **estimado** | Ninguna: nadie lo publica |
+| Rack | Dificultad, personas | alta, 2 | Juicio de la página (32 pasos, 40+ kg, rieles) |
+| Rack | Desarmador de cruz | rieles, discos, tarjeta madre, GPUs | Manual del Supermicro SC747, cap. 4.1, p. 28; manual de ASUS (M.2) |
+| Rack | Pulsera antiestática aterrizada | lo que pide el manual | SC747, apéndice C.1 |
+| Rack | Desconectar los cables de las fuentes | antes de abrir | SC747, cap. 4 |
+| Rack | Las asas del frente no son para cargarlo | solo para sacarlo del rack | SC747, cap. 3, p. 23 |
+| Rack | Estabilizador del rack puesto | antes de sacar un equipo | SC747, cap. 3, p. 25 |
+| Rack, Visión | Carga máxima de una persona | 25 kg (hombres de 18 a 45); 20 kg mujeres de 18 a 45 y hombres de más de 45; 15 kg mujeres de más de 45; 7 kg menores de 18 | NOM-036-1-STPS-2018, 8.3 b) 2), tabla 1 |
+| Enchúfalo | Quién hace lo eléctrico | persona calificada; la NOM no es manual para quien no lo es | NOM-001-SEDE-2012, art. 100, 4.4.1.1 y 3.1 |
+| Enchúfalo | Tiempo | 1 a 2 horas, **estimado** (solo tu parte: los soportes, colgar las PDU, probar; el electricista aparte) | Ninguna |
+| Enchúfalo | Dificultad, personas | baja, 1 | Juicio de la página |
+| Enchúfalo | Soportes de la PDU | vienen en la caja | Página del APC AP8841 (se.com), «Packaging Includes» |
+| Visión | Torx | los tornillos de las cámaras | Guía rápida de Hikvision UD40284B (series 1 a 3), dibujos T10/T20 |
+| Visión | Trabajo en altura | más de 1.80 m; escaleras de más de 3.5 m piden sistema contra caídas | NOM-009-STPS-2011, 4.33 y 8.4.1 e) |
+| Visión | Tiempo | 1 a 2 días de trabajo, **estimado** (cámaras en altura más el servidor) | Ninguna |
+| Visión | Dificultad, personas | media, 2 | Juicio de la página |
+
+**Decisiones tomadas sin el dueño**
+
+1. «Persona calificada» en vez de «certificado»: la NOM-001-SEDE no certifica personas (solo productos). El aviso agrega cómo saberlo: preguntar por su capacitación, su experiencia y qué artículos de la norma va a seguir.
+2. La UVIE (unidad de verificación) **no** va en la página: su base estaba en la Ley de la Industria Eléctrica, que en 2025 se sustituyó por la Ley del Sector Eléctrico. **Por verificar.**
+3. El aviso nuevo `altura` (NOM-009), en vez de meter las cámaras en «dos personas».
+4. El servidor de Visión es de dos personas y su texto dice que se cotiza con un integrador. Ningún paso de Visión supone un circuito nuevo, así que no tiene aviso de electricista: tiene un cuidado «contacto» (NOM 4.4.1.1) que enlaza a Enchúfalo.
+5. En el rack, `entrada_a` y `entrada_b` (el contacto del cuarto) llevan una línea al electricista y enlazan a Enchúfalo; `corriente_a` y `corriente_b` no, porque se conectan a la PDU.
+6. `manual` en los pasos solo en `riel_fuera`, `riel_dentro` y `al_rack`; el resto lo cita la fase 6.
+7. Enchúfalo: el tiempo cuenta solo la parte de quien usa la página; el trabajo del electricista no entra.
+8. El cuidado «compatible» del rack avisa que nadie publica que la tarjeta ASUS (EEB) entre en el SC747; hay que confirmarlo con el vendedor.
+
+**Pendiente**
+
+1. **Para la fase 6**: el manual del Noctua NH-D9 TR5-SP6 4U (el enlace dio 404) y su herramienta; los manuales de las demás piezas del rack para citar sus pasos.
+2. El manual del SC747 no dice «dos personas» en el texto que se pudo extraer; el aviso de `al_rack` se apoya en el peso (manual) y en la NOM-036.
+3. La guía de usuario del APC AP8841 (990-6391) se lista en los manuales, pero no se pudo leer su texto.
+4. La UVIE (punto 2 de arriba).
+5. El plan decía «seis» textos con «certificado»; había cinco, y la sexta era la línea de la portada, que también cambió.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
