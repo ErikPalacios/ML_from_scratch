@@ -269,3 +269,64 @@ Las nueve preguntas se contestaron una por una; en todas se eligió la propuesta
 7. **La palabra: la de la norma.** Se usa el término de la NOM-001-SEDE para quien hace la instalación y se explica en una línea cómo se comprueba; los seis textos que hoy dicen «electricista certificado» se ajustan en la fase 2 si la norma dice otra cosa.
 8. **En inglés: la norma mexicana y una línea más**: «en tu país aplica tu código eléctrico local (en EE. UU., el NEC)».
 9. **Tiempo sin fuente: «estimado»**, un rango con la nota de cómo se estimó.
+
+## Fase 1: lo que quedó
+
+Hecho y publicado el 2026-12-10 (BUILD `30d3c823f94a`). La torre y la Jetson ya tienen «Antes de empezar», en español y en `/en/`, también sin JavaScript. Los demás simuladores se ven igual que antes.
+
+**Qué hay**
+
+- **`tools/mano.mjs`** (nuevo): `manoDe()` revisa el bloque `mano` del equipo y los campos `quien` y `manual` de los pasos, y devuelve el HTML de «Antes de empezar» y los textos del aviso. En `tools/build.mjs` entraron 5 líneas: el import, la llamada en `paginaEquipo`, la sección, el aviso en la lista sin JS y `aviso` en los textos de «Ármala».
+- **El bloque `mano`** (decisión 1), con estos detalles:
+  - `tiempo` es el id de un hecho. Si no tiene fuente, lleva `"estimado": true`, y el simulador tiene que traer `mano.tiempo_nota` con cómo se estimó. La página le pone la etiqueta «estimado».
+  - `manuales` es `[{ id, hecho }]`: el hecho trae el nombre del documento (con su inglés en `en-datos.json`) y su URL.
+  - En un paso, `manual` es `{ doc, pagina, hecho }`, y `doc` es un id de `mano.manuales`.
+  - El build falla si:
+    - una herramienta o un cuidado no tiene hechos, o usa uno sin fuente ni «estimado»;
+    - una herramienta apunta a un paso que no existe;
+    - falta un texto, o sobra uno que no es del equipo;
+    - el tiempo no tiene fuente ni «estimado»;
+    - la dificultad no es baja, media o alta;
+    - un `quien` no es `electricista` ni `dos_personas`;
+    - un paso cita un manual que no está en `mano.manuales`;
+    - un simulador de la sección «Ármalo a mano» tiene `mano` en su equipo, pero no sus textos.
+- **`avisoPaso()` en `site/armado.js`** (con `QUIENES`): pinta el aviso de `quien` y la línea del manual con su página. Lo usan `site/equipo.js` en «Ármala» y el build en la lista sin JS, así los dos dicen lo mismo. Ningún paso de la torre ni de la Jetson lo usa todavía.
+- **Dónde va la sección**: arriba de «Cómo se arma, paso a paso» (la lista sin JS), después de las tablas de piezas y cables, con `id="antes-de-empezar"`. En «Ármala» (3D), el primer paso enlaza a la sección.
+- **Los textos**: los rótulos comunes en `sitio.mano` (con los dos avisos: «Este paso lo hace un electricista» y «Este paso es de dos personas») y lo de cada simulador en `simuladores.<id>.mano`, en `es.json` y `en.json`. `tools/idiomas.mjs` cuenta como visibles el hecho del tiempo y los de los manuales, que la página muestra sin un `{marcador}`.
+- **Las pruebas**:
+  - `tools/prueba.mjs`: 19 pruebas nuevas. Un equipo de mentira con un paso de dos personas y su manual, y otro de electricista, en los dos idiomas; 9 maneras de romper el bloque, cada una hace fallar el build; y la torre y la Jetson, en español y en inglés, con la sección arriba de sus 25 y 10 pasos. Ningún otro simulador la trae.
+  - `node tools/check.mjs --solo mano`: la sección a 375 px y a 1440 px en oscuro, en los dos idiomas. Revisa que no se salga de ancho, que la barra no la tape, que tenga sus 3 datos, herramientas, cuidados y manuales, que vaya arriba de los pasos y que «Ármala» lleve a ella. También revisa el HTML sin JS.
+
+**El contenido y sus fuentes** (revisadas el 2026-12-10)
+
+| Simulador | Dato | Dice | Fuente |
+|---|---|---|---|
+| La torre | Tiempo | 3 a 5 horas, **estimado** (25 pasos de unos minutos, más desempacar y revisar; sin el sistema operativo) | Ninguna: ningún fabricante lo publica |
+| La torre | Dificultad, personas | media, 1 | Juicio de la página, explicado en su texto |
+| La torre | Desarmador de cruz PH2 | para la fuente, los postes, la tarjeta madre y las tarjetas gráficas | Guía de usuario del Define 7 XL, p. 14, 18 y 21 |
+| La torre | Desarmador de cruz | para el disipador y la ranura del M.2 | Manual de ASUS E22564, p. 2-4 |
+| La torre | Llave de los postes | viene en la caja de accesorios del gabinete | Guía del Define 7 XL, p. 11 |
+| La torre | Llave del disipador (NM-SMT4) | 3 vueltas por tornillo y otra ronda, máximo 0.6 N·m | Manual del Noctua NH-U14S TR5-SP6, p. 1 y 2 |
+| La torre | Pulsera antiestática, las orillas, desconectar | lo que pide el manual | Manual de ASUS, p. 1-1 |
+| La torre | El CPU no se fuerza; guardar la tapa del socket | lo que pide el manual | Manual de ASUS, p. 1-5 y 2-1 |
+| La torre | La pasta ya viene puesta | lo que dice el manual | Manual de Noctua, p. 2 |
+| La torre | Peso del gabinete vacío | 16.53 kg; para un envío, quitar el disipador | Hoja de producto del Define 7 XL, p. 6; manual de Noctua, p. 2 |
+| La Jetson | Tiempo | 1 a 2 horas, **estimado** (casi todo es grabar la memoria e instalar) | Ninguna: NVIDIA no lo publica |
+| La Jetson | Dificultad, personas | baja, 1 | Juicio de la página |
+| La Jetson | Otra computadora (25 GB libres) y memoria USB (16 GB o más) | lo que hay que tener | Guía de NVIDIA, «What You'll Need» |
+| La Jetson | Cuidados | la corriente al final; la microSD con el kit apagado; el instalador borra el disco; el firmware sin quitarle la corriente; siempre con su disipador | Guía de NVIDIA (quick start, how-to, firmware) |
+
+**Lo que se corrigió de paso**: el paso «Pasta térmica» de la torre decía que hay que poner una capa. El manual de Noctua dice que el disipador ya la trae de fábrica, y que solo se pone si el disipador ya se usó. El texto ya lo dice y cita esa página (hecho `noctua_pasta`).
+
+**Para la fase 5** (fieles al manual), hallazgos que no se tocaron aquí:
+
+1. **El marco del socket sTR5**: el manual de ASUS no dice qué desarmador ni qué fuerza pide; solo dibuja el orden. La página no lo dice.
+   - El manual de otra tarjeta con el mismo socket (Supermicro H13SRH, MNL-2676) lo diría, según un buscador: Torx T20 a 13.8 ± 1.3 kgf·cm.
+   - No se pudo abrir desde aquí: el sitio bloquea la descarga automática. **No está verificado.**
+   - La fase 5 busca la guía de AMD o de ASUS para el socket.
+2. **Los ventiladores del gabinete**: la guía del Define 7 XL (p. 20) los conecta a su concentrador **Nexus+ 2**. El concentrador va a CPU_FAN o SYS_FAN y a la fuente. El paso `cha_fan` de la torre dice que cada uno va a un CHA_FAN de la tarjeta.
+3. **La pasta en el 3D**: el paso sigue en la escena (se ve la pasta sobre el CPU). La fase 5 decide si queda como «quitar la tapa de la pasta» o se junta con el disipador.
+4. **El tornillo del NVMe de la Jetson**: NVIDIA no dice qué desarmador pide, así que la Jetson no lista ninguna herramienta física.
+5. **Los manuales que faltan en la torre**: la fuente (Seasonic), las GPUs (NVIDIA), la RAM (Kingston) y el disco (Samsung). Se suman a `mano.manuales` en la fase 5, cuando cada paso cite el suyo.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
