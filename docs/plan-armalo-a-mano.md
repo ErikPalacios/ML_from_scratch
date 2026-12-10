@@ -51,7 +51,7 @@ No cambia lo que la app es: sigue siendo un simulador. La página dice, en «Ant
 
 ## 3. Decisiones
 
-Se proponen aquí; las que solo puede tomar el dueño están en la sección 9.
+Se propusieron aquí; las que solo podía tomar el dueño las contestó el 2026-12-10 (sección 9).
 
 1. **Un bloque `mano` por equipo, datos y no prosa.** En `content/equipos/<equipo>.json`:
    - `mano.personas`, `mano.dificultad` (`baja`, `media`, `alta`) y `mano.tiempo` (un hecho con fuente, o la etiqueta **estimado**, como el «supuesto» de la calculadora, cuando ningún fabricante publica el tiempo).
@@ -256,16 +256,16 @@ Si no cabe en una ventana, se parte en dos y cada parte se publica: primero los 
 - **Fotos o video de un armado real**: la app usa 3D y «Ver fotos». Queda para cuando alguien arme uno.
 - **Mejoras a los gráficos 3D**: son de la otra rama.
 
-## 9. Preguntas para el dueño
+## 9. Lo que decidió el dueño (2026-12-10)
 
-Ninguna bloquea la fase 1. Las cuatro primeras conviene contestarlas antes de la fase 3.
+Las nueve preguntas se contestaron una por una; en todas se eligió la propuesta. Lo que queda dicho arriba como «propuesta» ya es decisión.
 
-1. **¿La lista lleva marcas y modelos, o solo especificaciones?** Propuesta: el modelo exacto donde el simulador ya lo nombra y los pasos dependen de él (tarjeta madre, chasis, rieles, PDU, breakers), y especificación donde da igual la marca (RAM, NVMe, cables de red, microSD). El modelo exacto deja un link más directo; la especificación envejece menos.
-2. **El servidor de rack: ¿su lista lleva links cuando los haya?** Está en «Ármalo a mano», pero `plan-afiliados.md` lo pone entre los que «se cotizan con un integrador» (el chasis y las GPUs de centro de datos). Propuesta: link en lo que una persona sí compra suelta (rieles, PDU, RAM, discos, la tarjeta Max-Q) e «integrador» en el chasis y en la tarjeta Server Edition.
-3. **¿La hoja es una página para imprimir o un PDF que se descarga?** Propuesta: página (decisión 5).
-4. **¿La lista sale aunque no tenga links?** Propuesta: sí (decisión 3); cambia una línea del plan de afiliados.
-5. **El orden.** Propuesta: primero «Antes de empezar» y los avisos, luego la lista, la hoja y al final la revisión contra manuales. La otra opción es la revisión contra manuales antes de la hoja, para no imprimir un paso que luego cambie; la hoja se rehace sola con cada build, así que solo importa para quien ya la imprimió. ¿Y por cuál simulador se empieza: la torre y la Jetson (propuesta), o el que más se visita?
-6. **Tu compu: ¿qué computadora es?** Hoy sus piezas son genéricas salvo la tarjeta. Para un armado fiel a un manual hace falta fijar una tarjeta madre, un gabinete y una fuente concretos (de precio de casa, que se vendan en México), o dejar los pasos generales y citar el manual de cada tarjeta gráfica. Propuesta: fijar un equipo concreto y decir que con otro cambian los detalles.
-7. **La palabra para el electricista.** La app ya dice «certificado» en seis textos; la página debería usar el término que use la NOM-001-SEDE y explicar cómo se comprueba. ¿Se mantiene «electricista certificado» en los títulos aunque la norma diga otra cosa?
-8. **El inglés.** Todo sale también en `/en/`, sin links. La lista en inglés citaría la norma mexicana en lo eléctrico. ¿Así, o en inglés se dice además «en tu país aplica tu código eléctrico»?
-9. **El tiempo y la dificultad cuando no hay fuente.** Propuesta: «estimado», con la nota de cómo se estimó. La alternativa es no poner tiempo. ¿O prefieres medirlo tú armando uno (la Jetson o tu propia computadora) y que el dato sea «medido por TrueML»?
+1. **Marcas o especificaciones: mixto.** Modelo exacto donde los pasos dependen de él (tarjeta madre, chasis, rieles, PDU, breakers) y especificación donde la marca da igual (RAM, NVMe, cables de red, microSD).
+2. **El rack: mixto.** Link en lo que una persona compra suelto (rieles, PDU, RAM, discos, la tarjeta Max-Q) y «se cotiza con un integrador» en el chasis y en la tarjeta Server Edition.
+3. **La hoja: una página para imprimir** (`/simuladores/<id>/hoja/`), no un PDF (decisión 5).
+4. **La lista sale aunque no tenga links**; solo el botón depende del link. La fase 3 corrige la línea de `plan-afiliados.md` §4 (decisión 3).
+5. **El orden: el de la sección 5**, empezando por la torre y la Jetson: «Antes de empezar» y avisos, lista, hoja y al final la revisión contra manuales.
+6. **Tu compu: un equipo concreto.** Se fijan una tarjeta madre, un gabinete y una fuente reales, de precio de casa y que se vendan en México, para citar sus manuales; la página dice que con otro equipo cambian los detalles. Se eligen en la fase 8 (o en la 3, para su lista), con fuente.
+7. **La palabra: la de la norma.** Se usa el término de la NOM-001-SEDE para quien hace la instalación y se explica en una línea cómo se comprueba; los seis textos que hoy dicen «electricista certificado» se ajustan en la fase 2 si la norma dice otra cosa.
+8. **En inglés: la norma mexicana y una línea más**: «en tu país aplica tu código eléctrico local (en EE. UU., el NEC)».
+9. **Tiempo sin fuente: «estimado»**, un rango con la nota de cómo se estimó.
