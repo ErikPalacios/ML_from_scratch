@@ -597,3 +597,37 @@ Antes de publicar, sobre el árbol ya mezclado con main: `build.mjs`, `prueba.mj
 5. Los pasos que hablan como simulador («Elige cuál…») siguen igual: es la fase 9 (pendiente 1 de la fase 4).
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 8: lo que quedó
+
+Hecho y publicado el 2026-12-10: commit `4280161` (con la mezcla de main en `4f440af`), BUILD `98cc39c981a8`. Tu compu ya se arma: 17 pasos con su página del manual, su encendido con las cuatro luces Q-LED, fallas por conector y la tarjeta de video que elegiste en «Córrele un modelo». «Antes de empezar», la lista de piezas, la hoja para imprimir (`/simuladores/tu-compu/hoja/`), la tarjeta de la portada con tiempo y dificultad y el chip «+ ponlo a trabajar» salen solos. Se hizo en una sola parte (no hizo falta partirla).
+
+Antes de publicar, sobre el árbol ya mezclado con main (con la fase 6 adentro): `build.mjs`, `prueba.mjs` (779 bien, 0 mal) e `idiomas.mjs` en verde; `check.mjs` completo: 591 ok y 5 fallas de reloj en páginas que esta fase no toca (los rieles del rack a 375 px, las bandejas del DGX a 1440 px, el reloj de Enchúfalo a 375 px y el escalón de la calculadora), con la máquina a carga 19 por otras sesiones. Corridas solas: Enchúfalo y la calculadora, en verde; los rieles del rack (375 px) y los módulos de red del DGX (1024 px oscuro) fallan igual sobre una copia limpia de main sin esta fase, así que no son de aquí (quedan para quien vea esas escenas). En vivo, con clics de verdad: los 17 pasos y el encendido sano a 375 px en español y a 1024 px en oscuro en inglés; «Córrele un modelo» con la 4090 escribe igual que antes; las dos hojas responden 200.
+
+**Qué hay**
+
+- **`armado` en `content/equipos/tu-compu.json`** (y fuera `sin_armado`): 17 pasos en el orden real. La tarjeta madre se arma afuera, de pie frente al gabinete: CPU, pasta, disipador, RAM (en A2 y B2, o mal: A1 y A2), disco M.2. Luego entra al gabinete; la fuente; la tarjeta de video (en la x16, o mal: en la x4); el ATX de 24 pines, el EPS, la corriente de la tarjeta de video, CPU_FAN, CHA_FAN, el panel del frente, los USB del frente, el monitor y la corriente.
+- **El encendido** (`encenderCompu` en `site/armado.js`): sin corriente no pasa nada; sin el ATX no hay 5 V de espera ni PS_ON; sin el cable del panel el botón no hace nada (la tarjeta no trae botón propio); luego PS_ON, PWR_OK y el POST con las cuatro Q-LED (CPU, DRAM, VGA, BOOT). Sin el EPS se queda la luz CPU; sin la corriente de la tarjeta, la luz VGA; sin CPU_FAN, «CPU FAN Error». Arranca con aviso: la RAM en un canal (44.8 contra 89.6 GB/s), la ranura x4 (la cuarta parte del ancho PCIe de esa tarjeta), sin los ventiladores del gabinete y la fuente chica con la 4090 o la 5090. Al arrancar, las luces se apagan (`codigoFin`, nuevo en `site/equipo.js`).
+- **La tarjeta de video cambia el armado** (`armado.gpus` y `simuladores.tu-compu.armado.gpus`): el texto de la fuente y de su cable, las fuentes citadas y la fuente buena (RM650e para la 2060 y la 3060, RM850e para la 4090, RM1000e para la 5090, de la tabla de NVIDIA). Con la 2060 y la 3060 la «fuente chica» ya es la buena: no se ofrece como falla. El build manda `num.por_gpu` (los watts del sistema y el ancho PCIe de cada tarjeta, de la caja) y revisa que cada tarjeta de la caja tenga su variante.
+- **La escena** (`site/tu-compu.js`): el disipador es pieza aparte con su ventilador (gira con CPU_FAN); la pasta, aparte; cuatro ranuras de RAM con los módulos que toquen; el contacto de la pared (pieza nueva); los conectores de la tarjeta madre donde los pone ASUS (p. 1-2 y 1-3) y las cuatro Q-LED con su etiqueta; los 9 cables. Los de la tarjeta de video se dibujan para cada tarjeta y cada ranura (8 de cada uno) y se ve el que toca, también en «Córrele un modelo» (antes solo había los de la 2060 en la x16). El gabinete trae ahora un ventilador al frente y uno atrás, como dice Corsair (antes eran tres).
+- **«Antes de empezar»**: una persona, dificultad baja, de 2 a 3 horas (estimado), un desarmador de cruz (estimado) y una pulsera antiestática; cinco cuidados; cinco manuales.
+- **Las pruebas**: `prueba.mjs` suma el bloque «Ármala: Tu compu» (14: el orden real, que cada paso cite su manual, el arranque sano, una falla por conector, los avisos con sus cifras, la fuente según la tarjeta, todas las fallas a la vez con «Arréglalo», los textos en los dos idiomas) y ajusta la portada (6 de 6 con tiempo y 4 chips) y la hoja. `check.mjs --solo compu` arma Tu compu en el navegador a 375 px y 1024 px en oscuro (tocar lo que brilla, fallas, encender, «Arréglalo», volver a recorrer y a correr, y la 4090 pide la RM850e); Tu compu entra a `--solo mano` y `--solo hoja` (17 pasos).
+
+**Decisiones (nadie contestó; lo que recomendaba el plan)**
+
+- **La «fuente chica» es la RM650e**, la más chica de la familia RMe que vende Cyberpuerta: alcanza para la 2060 (500 W) y la 3060 (550 W), no para la 4090 (850 W) ni la 5090 (1000 W).
+- **El conector de la RTX 3060 se deja en blanco**, como NVIDIA en su tabla: el texto dice «el que diga el fabricante de tu tarjeta».
+- **La pasta va con `sin_manual`**: el manual del AK400 son dibujos y no dice que la trae puesta; lo dice su página de producto (es la fuente del hecho).
+- **La luz donde se detiene es aproximada**: ASUS solo dice que se queda prendida la de la pieza que falla. Que sin EPS sea la luz CPU y sin la corriente de la tarjeta la VGA es inferencia, y el texto lo dice («aproximado»).
+- **El tiempo y la herramienta son estimados** (`estimado: true`, con su nota): ningún fabricante publica cuánto tarda, y ninguno de los manuales nombra el desarmador con palabras.
+- **Las rutas de los cables en 3D son de utilería**: por donde no atraviesan otra pieza; los conectores sí van donde dice ASUS. La tarjeta de 4090 en la ranura x4 tapa los cables de abajo, como en una de verdad.
+- **El paso del ATX de 24 pines se puede dejar sin conectar**, para la falla «no prende».
+
+**Lo que no se verificó**
+
+- El artículo de AMD sobre cómo instalar un Ryzen en AM5 (el paso del CPU se apoya en ASUS).
+- Cuánta potencia tiene el CPU sin tarjeta de video (iGPU y TDP del Ryzen 5 7600): no se usa en ninguna cuenta.
+- Los watts del cable 12V-2x6 de cada RMe: el texto dice solo que el cable trae el conector de 16 pines.
+- Que la Corsair CV450 se venda en México (se descartó como «fuente chica» por eso).
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js` y `vendor/`; «Córrele un modelo» y «Recorrerla» siguen con los mismos números.
