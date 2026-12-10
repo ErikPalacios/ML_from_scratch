@@ -390,3 +390,73 @@ Se revisó en vivo: `node tools/check.mjs --solo mano` contra armaservidor.truem
 5. El plan decía «seis» textos con «certificado»; había cinco, y la sexta era la línea de la portada, que también cambió.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 3: lo que quedó
+
+Hecho y publicado el 2026-12-10: commit `eeb5512` (con el merge de main, `14a1693`), BUILD `187f3e62922f`. Los seis simuladores de «Ármalo a mano» tienen «Lo que necesitas para armarla», en español y en `/en/`, también sin JavaScript. Todavía no hay ningún link, así que no sale ningún botón.
+
+Antes de publicar, sobre el árbol ya mezclado con main: `build.mjs`, `prueba.mjs` (687 bien) y `check.mjs` completo (528 ok), todo en verde. Se revisó en vivo: `node tools/check.mjs --solo compras` contra armaservidor.trueml.app (los 6, en los dos idiomas, a 375 px, 1024 px en oscuro y 1440 px: todo bien) y el HTML sin JS con `curl`.
+
+**Qué hay**
+
+- **`content/compras/piezas.json`** (nuevo): 56 filas, una por cosa que se compra (Jetson 8, Tu compu 10, la torre 9, el rack 12, Enchúfalo 5, Visión 12). Cada fila dice a qué `equipo` y `pieza` o `cable` se pega, `tipo` (`modelo` o `especificacion`), `cuantas`, `modelo` (un hecho del equipo; sin él, el `real` de la pieza o del cable), `hechos` (sus fuentes), `opciones`, `regla` (`integrador` o `electricista`), `busca`, `link` (vacío) y `revisado`. El nombre y el modelo no se escriben ahí: salen del equipo.
+- **La sección**, hecha por `comprasDe()` en `tools/mano.mjs`, con `id="lo-que-necesitas"`. Va plegada (un `<details>`) después de «Cómo se arma, paso a paso». En Tu compu, que todavía no tiene pasos, va después de la tabla de cables. Cada fila trae:
+  - la pieza y cuántas;
+  - el chip «Modelo exacto» o «Especificación»;
+  - el modelo o la especificación y para qué sirve en una línea;
+  - las opciones, si las hay;
+  - la línea de la regla («Se cotiza con un integrador» o «Lo instala una persona calificada»);
+  - sus fuentes.
+  En `build.mjs` entraron unas 15 líneas: el import, la carga de `piezas.json`, la llamada y su lugar en la página, y la revisión global de abajo.
+- **Las opciones** salen todas, porque la lista se hornea en el build:
+  - Tu compu: las cuatro tarjetas, y la fuente según la tarjeta (RM650e con la 2060 o la 3060, RM850e con la 4090, RM1000e con la 5090).
+  - El rack: la GPU Max-Q o la Server Edition.
+  - Visión: las T4 o las L4.
+- **El botón**: si la fila (o la opción) tiene `link` y la página es en español, sale «Búscala en Mercado Libre» con `rel="sponsored noopener"`, y la lista suma la línea de la comisión. Sin link, la fila sale igual, sin botón. En `/en/`, nunca.
+- **Las reglas de la decisión 4, en el build** (`revisarFila` y `comprasDe` en `tools/mano.mjs`; la revisión global en `build.mjs`). El build falla si:
+  - un link no es de Mercado Libre (`mercadolibre.com.mx`, `mercadolibre.com` o `meli.la`);
+  - lo que lleva `regla: integrador` trae link;
+  - algo de centro de datos trae link aunque nadie le haya puesto `integrador` (DGX, HGX, InfiniBand, Server Edition, SC747, T4, L4);
+  - la lista trae un precio (`PRECIO`: «$», «MXN», «USD», «pesos»…);
+  - una página `/en/` trae un link de compra;
+  - una fila es de un equipo que no es de «Ármalo a mano», o uno de los seis no tiene lista;
+  - falta el texto de una fila o de una opción, o sobra uno.
+- **`content/compras/pendientes.md`** (lo genera el build): 56 casillas con lo que el dueño buscará en Mercado Libre. No trae lo que se cotiza con un integrador ni lo que no se vende en una tienda (los dos circuitos del rack, el cable de los circuitos de Enchúfalo).
+- **Los textos**: `sitio.compras` (los rótulos, las dos reglas, el botón y la comisión) y `simuladores.<id>.compras` (`intro` y, por fila, `para`, a veces `nombre` y los nombres de las `opciones`), en `es.json` y `en.json`. El inglés de los modelos con palabras va en `en-datos.json`. `tools/idiomas.mjs` cuenta como visibles los hechos de `modelo` de cada fila.
+- **Las pruebas**:
+  - `tools/prueba.mjs`: 28 pruebas nuevas, 687 bien en total. Con filas de mentira, seis cosas hacen fallar la lista: un link en el chasis (integrador), un link en la Server Edition sin `integrador`, un link de Amazon, un precio, una fila sin texto y una pieza que no existe. Con un link, sale el botón con `sponsored` y la comisión; sin link, la fila sin botón; en inglés, nunca. Las 12 páginas traen la lista con sus filas, plegada, en su lugar, sin botones ni precios. Ninguna de las 25 páginas de `dist/en/` trae un link de compra. `pendientes.md` trae sus 56 casillas.
+  - `node tools/check.mjs --solo compras`: los 6 simuladores en los dos idiomas, a 375, 1024 en oscuro y 1440. Revisa que la sección venga plegada y se abra, que no se salga de ancho, que la barra no la tape, que se vean todas las filas, que no haya botones y que vaya después de los pasos. También revisa el HTML sin JS.
+- **`docs/plan-afiliados.md` al día**: §4 dice ahora que la fila sale sin link y solo el botón depende de él (decisión 3). La tabla de §3 trae lo que decidió el dueño para el rack. Su fase 1 ya no tiene que hacer `piezas.json`, `pendientes.md`, las validaciones ni la lista: le quedan `programas.json`, la página `/afiliados/` y el aviso del link de más de 90 días. Su fase 2, en estos seis, solo llena `link`.
+
+**Tu compu, una máquina concreta** (decisión 6 del dueño; hechos `pc_*` en `tu-compu.json`, abiertos el 2026-12-10)
+
+| Pieza | Qué | Fuente | Se vende en México |
+|---|---|---|---|
+| Tarjeta madre | ASUS TUF GAMING B650-PLUS WIFI. ATX, AM5, DDR5; una PCIe 4.0 x16 del CPU y otra x16 del chipset que trabaja en x4 (como dice el simulador); 3 M.2 | asus.com/mx, especificaciones | Cyberpuerta |
+| CPU | AMD Ryzen 5 7600 (AM5); trae un Wraith Stealth en la caja | amd.com/es | Cyberpuerta |
+| Gabinete | Corsair 4000D AIRFLOW: torre mediana ATX; GPU de hasta 360 mm, disipador de hasta 170 mm | corsair.com | Cyberpuerta |
+| Fuente | Corsair RMe (2025): ATX 3.1, modular, 12V-2x6 nativo; RM650e, RM850e o RM1000e según la tarjeta (los watts de NVIDIA: 500, 550, 850 y 1,000 W) | guía de Corsair y página del RM1000e | Cyberpuerta (RM850e) |
+| Disipador | **especificación**: de torre, 120 mm, AM5, de 170 mm o menos; de ejemplo el DeepCool AK400 (155 mm) | deepcool.com | no se verificó |
+| RAM, disco | **especificación**: dos DDR5 iguales, un NVMe M.2 | asus.com/mx | — |
+
+Los `real` de la tarjeta madre, el CPU, la fuente y el gabinete en la escena («Ver fotos») ahora dicen esos modelos, y la ficha del gabinete ya no dice «de utilería»: dice que es un 4000D y que con otra torre cambian los detalles.
+
+**Decisiones tomadas sin el dueño**
+
+1. **El lugar de la lista**: después de «Cómo se arma, paso a paso», como pide el orden de la sección 2 (Antes de empezar → Ármala → Lo que necesitas → la hoja). El plan decía también «antes de los retos», pero los retos van arriba, junto a la escena, así que no se podían cumplir las dos cosas.
+2. **El CPU de Tu compu sí es un modelo exacto** (el Ryzen 5 7600), aunque el dueño solo nombró tarjeta madre, gabinete y fuente: el socket depende de él. El disipador quedó como especificación con un ejemplo. La fase 8 puede fijar un modelo si sus pasos lo piden.
+3. **La fuente de Tu compu es una familia con tres modelos** (Corsair RMe 2025), uno por tarjeta. Una sola de 1,000 W no tiene sentido con una RTX 2060.
+4. **Enchúfalo** no repite el servidor ni el rack: su intro enlaza a la lista del rack. El cable de los circuitos es una fila con «Lo instala una persona calificada» y sin `busca`, para no ir a `pendientes.md`. Lo mismo pasa con los dos circuitos del rack.
+5. **Las PDU llevan link y no llevan la línea del electricista**: se enchufan (el paso es tuyo). La llevan los breakers, los contactos y el cable de los circuitos.
+6. **Visión**: las T4 o L4 también son «integrador», porque van dentro del servidor cotizado. La cámara (Hikvision DS-2CD2043G2-I) y el switch (TP-Link TL-SG1218MPE, la buena del paso «switch») son modelos exactos, con hechos nuevos (`cam_modelo`, `sw_modelo`).
+7. **La lista también sale en `/en/`**, sin botones ni comisión: la regla dice «ningún link en `/en/`», no «ninguna lista». Las líneas de integrador y de persona calificada salen en los dos idiomas.
+8. **Varios cables cuentan como cosas que se compran** (DisplayPort y red de la Jetson; red de la torre y del rack; PoE, subida y cortos de Visión; C13 a C14 de Enchúfalo). Para eso les puse un `real`, con su inglés en `en-datos.json`.
+9. **Los textos ya aceptan enlaces a una sección de la misma página** (`[texto](#ancla)` en `inline()` de `build.mjs`). La intro del rack manda a «Antes de empezar» y sin eso salía el markdown crudo. Una prueba revisa ahora que la lista no traiga markdown suelto.
+
+**Pendiente**
+
+1. Que el DeepCool AK400 (el ejemplo del disipador) se venda en México no se verificó; es solo un ejemplo de la especificación.
+2. Cyberpuerta lista la RM850e; la RM650e y la RM1000e no se buscaron una por una.
+3. Para la fase 4 (la hoja): la lista ya trae `@media print` (cada fila sin partir, sin el botón), y la hoja puede leer `piezas.json` con `comprasDe` o con su propia vista con casillas.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
