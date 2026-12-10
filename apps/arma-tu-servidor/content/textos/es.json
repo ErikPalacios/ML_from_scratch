@@ -1143,7 +1143,7 @@
     },
     "servidor-de-rack": {
       "compras": {
-        "intro": "Lo que una persona compra suelta tiene su lugar para el link; el chasis y la tarjeta Server Edition se cotizan con un integrador. Antes de comprar, lee el cuidado «la tarjeta en el chasis» de [«Antes de empezar»](#antes-de-empezar).",
+        "intro": "Lo que una persona compra suelta tiene su lugar para el link; el chasis y la tarjeta Server Edition se cotizan con un integrador. Antes de comprar, lee el primer cuidado de [«Antes de empezar»](#antes-de-empezar): nadie confirma que la tarjeta quepa en el chasis.",
         "filas": {
           "rack": {
             "para": "Donde va el servidor acostado, con sus rieles y sus dos PDU."
@@ -1716,45 +1716,49 @@
           },
           "cpu": {
             "titulo": "El CPU al socket",
-            "que": "Lo de la tarjeta también se hace sobre la mesa, con la tarjeta fuera del chasis. El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. El CPU solo entra en una posición (una esquina tiene un triángulo dorado que coincide con el del socket). Se baja derecho, sin arrastrarlo, y se cierra el socket encima."
+            "que": "Lo de la tarjeta también se hace sobre la mesa, con la tarjeta fuera del chasis. El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado (el triángulo dorado de una esquina coincide con el del socket). No toques las patitas ni los contactos de abajo del CPU.",
+            "ojo": "Los tornillos: {lenovo_torx}. Eso lo dice la guía de Lenovo para una workstation con este mismo CPU: ASUS solo los dibuja, y la guía de AMD para este socket no se encontró."
           },
           "pasta": {
             "titulo": "Pasta térmica",
-            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Va una capa delgada en el centro: al apretar el disipador se reparte sola."
+            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos: va una capa delgada, y al apretar el disipador se reparte sola.",
+            "ojo": "Cuánta pasta va, y si el disipador ya la trae puesta, lo dice el manual de Noctua para este disipador, que no se pudo abrir (su sitio pidió verificar el navegador): sigue el que viene en su caja. Si ya trae pasta, no le pongas más."
           },
           "disipador": {
             "titulo": "El disipador de 4U",
-            "que": "El servidor mide 4U de alto acostado, así que el disipador de la torre no cabe: este es el {disipador_modelo}, de {disipador_tam}. La base de cobre se apoya sobre la pasta y se atornilla parejo, un poco de cada lado. Sus aletas van {disipador_orientacion}, para que el aire de la pared de ventiladores pase del frente hacia atrás."
+            "que": "El servidor mide 4U de alto acostado, así que el disipador de la torre no cabe: este es el {disipador_modelo}, de {disipador_tam}. Su base de cobre se apoya sobre el CPU y se atornilla parejo, un poco de cada lado. Sus aletas van {disipador_orientacion}.",
+            "ojo": "Hacia dónde sopla en esta tarjeta no está confirmado. Del disipador de la torre, Noctua dice que en esta tarjeta va {noctua_orientacion}. Si este va igual, en el chasis acostado soplaría de lado, no del frente hacia atrás como lo dibuja la escena. Su manual y su lista de compatibilidad no se pudieron abrir: pregúntaselo a Noctua antes de comprar."
           },
           "ram": {
             "titulo": "La RAM",
-            "que": "Cada ranura de RAM es un **canal**: un camino propio entre la memoria y el CPU, como los carriles de una carretera. El CPU tiene {cpu_canales}, y aquí va un módulo en cada uno: {ram_total_v} GB en total. Cada módulo entra con una muesca que no está al centro, así que solo entra de un lado; se empuja hasta que cierran los seguros."
+            "que": "Cada ranura de RAM es un **canal**: un camino propio entre la memoria y el CPU, como los carriles de una carretera. El CPU tiene {cpu_canales}, y aquí va un módulo en cada uno: {ram_total_v} GB en total. Cada módulo entra con una muesca que no está al centro, así que solo entra de un lado: {kingston_ram}."
           },
           "disco": {
             "titulo": "El disco M.2",
-            "que": "El disco NVMe va acostado en una ranura M.2, debajo del disipador grande de la tarjeta: se quita ese disipador, se mete el disco inclinado, se baja y se fija, y el disipador vuelve encima para enfriarlo."
+            "que": "El disco NVMe va acostado en una ranura M.2. En esta tarjeta, {asus_m2_disipadores}. Se levanta el disipador con cuidado, sin jalar su cable; el disco entra inclinado, se baja y se sujeta {asus_m2_qlatch}. El disipador vuelve encima para enfriarlo."
           },
           "madre": {
             "titulo": "La tarjeta a sus postes",
-            "que": "Ya con CPU, disipador, RAM y disco, la tarjeta entra acostada al chasis. No toca el piso de lámina: se atornilla sobre **postes**, separadores de metal que la dejan unos milímetros arriba, porque sus soldaduras harían corto con el metal. El chasis acepta {chasis_madre}. Los puertos de atrás salen por su hueco.",
-            "ojo": "Que los agujeros de esta tarjeta ASUS coincidan con los postes de este chasis Supermicro es aproximado: el manual del chasis no se pudo leer."
+            "que": "Ya con CPU, disipador, RAM y disco, la tarjeta entra acostada al chasis. No toca el piso de lámina: se atornilla sobre **postes**, separadores de metal que la dejan unos milímetros arriba, porque sus soldaduras harían corto con el metal. El chasis acepta {chasis_madre}. Además, {asus_madre_tornillos}.",
+            "ojo": "Esto es lo que nadie confirma (está en «Antes de empezar»): que los agujeros de esta tarjeta ASUS caigan sobre los postes de este chasis Supermicro. Ninguna fuente publicada lo dice."
           },
           "gpu1": {
             "titulo": "Las GPUs: ¿cuáles?",
-            "que": "Las GPUs entran paradas en sus ranuras PCIe, con su placa de atrás atornillada al chasis. Aquí eliges cuáles: las **Max-Q** de la torre, que traen su propia turbina ({gpu_enfriado}), o las **Server Edition**, hechas para servidores: {gpu_server}. Una GPU pasiva es como un radiador sin ventilador: enfría solo si alguien le sopla.",
+            "que": "Las GPUs entran paradas en sus ranuras PCIe; cada una {nvidia_gpu_instalar}. Aquí eliges cuáles: las **Max-Q** de la torre, que traen su propia turbina ({gpu_enfriado}), o las **Server Edition**, hechas para servidores: {gpu_server}. Una GPU pasiva es como un radiador sin ventilador: enfría solo si alguien le sopla.",
             "ojo": "Para probar las pasivas, imagina que les llega su cable de 16 pines de {gpu_server_w}: esta PDB no lo trae, y con un adaptador de dos de 8 pines ({pcie_8p_w} cada uno) {gpu_server_sense}."
           },
           "gpu2": {
             "titulo": "La segunda GPU",
-            "que": "La segunda va en la otra ranura, con dos ranuras de aire entre las dos. Al chasis le sobran ranuras de expansión ({chasis_ranuras})."
+            "que": "La segunda va en la otra ranura, con dos ranuras de aire entre las dos. Al chasis le sobran ranuras de expansión ({chasis_ranuras}).",
+            "ojo": "Esa separación la eligió esta página; no es una regla. ASUS recomienda esto: {asus_vga}."
           },
           "fuente1": {
             "titulo": "La fuente 1, por atrás",
-            "que": "Las fuentes de un servidor no se atornillan: son **hot-swap**, {hotswap}. Cada una es una caja larga ({fuente_tam}) que se mete por atrás, por su hueco, y resbala hasta conectarse sola en la **PDB**, la tarjeta que junta las dos fuentes y reparte su energía a todo el servidor. Se oye un clic cuando la palanca verde la asegura."
+            "que": "Las fuentes de un servidor no se atornillan: son **hot-swap**, {hotswap}. Cada una es una caja larga ({fuente_tam}) que se mete por atrás, por su hueco, y resbala hasta conectarse sola en la **PDB**, la tarjeta que junta las dos fuentes y reparte su energía a todo el servidor. La fuente no trae cables: se conecta con {fuente_conector}."
           },
           "fuente2": {
             "titulo": "La fuente 2",
-            "que": "La segunda fuente entra en el hueco de arriba de la primera. Con dos, la idea es la [[redundancia|redundancia]]: una sola tiene que poder con todo (Supermicro la da como {fuente_redundancia}). Como las llantas dobles de un tráiler: ruedan juntas, y si una se poncha, la otra lleva la carga."
+            "que": "La segunda fuente entra en el hueco de arriba de la primera. Con dos, la idea es la [[redundancia|redundancia]]; Supermicro la da como {fuente_redundancia}. Como las llantas dobles de un tráiler: ruedan juntas, y si una se poncha, la otra lleva la carga."
           },
           "atx24": {
             "titulo": "El ATX de 24 pines",
@@ -1762,19 +1766,20 @@
           },
           "eps1": {
             "titulo": "El primer EPS del CPU",
-            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de la tarjeta. El EPS y el cable PCIe de 8 pines de las GPUs {conector_eps_pcie}."
+            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de la tarjeta. El EPS y el cable PCIe de 8 pines de las GPUs {conector_eps_pcie}.",
+            "ojo": "Al lado están {asus_cpu_pcie}. Aquí no se usan: las dos fuentes del chasis llegan juntas por la PDB."
           },
           "eps2": {
             "titulo": "El segundo EPS",
-            "que": "Esta tarjeta tiene dos conectores para el CPU y los dos van conectados: el CPU puede pedir {cpu_w}, y eso es mucha corriente para un solo cable. Con estos dos se acaban las salidas de CPU de la PDB."
+            "que": "Esta tarjeta tiene dos conectores para el CPU, {asus_eps_dos}. El CPU puede pedir {cpu_w}, y eso es mucha corriente para un solo cable. Con estos dos se acaban las salidas de CPU de la PDB."
           },
           "gpu1_12v": {
             "titulo": "El adaptador de la GPU 1",
-            "que": "La GPU recibe toda su energía por un conector 12V-2x6 de 16 pines. La PDB no tiene ese conector, así que un adaptador junta dos de sus salidas de 8 pines ({pcie_8p_w} cada una). {conector_12v2x6}."
+            "que": "La GPU recibe toda su energía por un conector 12V-2x6 de 16 pines. La PDB no tiene ese conector, y NVIDIA pide {nvidia_adaptador}: el adaptador junta dos salidas de 8 pines de la PDB ({pcie_8p_w} cada una). {conector_12v2x6}."
           },
           "gpu2_12v": {
             "titulo": "El adaptador de la GPU 2",
-            "que": "Igual que el primero, con las otras dos salidas de 8 pines para GPU de la PDB. Con estos dos se acaban, y los dos PCIE_8P_PWR de la tarjeta se quedan sin cable (ver «Lo que no cuadra»)."
+            "que": "Igual que el primero, con el adaptador de la segunda tarjeta y las otras dos salidas de 8 pines para GPU de la PDB. Con estos dos se acaban, y los dos PCIE_8P_PWR de la tarjeta se quedan sin cable (ver «Lo que no cuadra»)."
           },
           "bp_corriente": {
             "titulo": "La corriente del backplane",
@@ -1786,7 +1791,8 @@
           },
           "ventiladores_atras": {
             "titulo": "Los ventiladores de atrás",
-            "que": "Atrás caben dos ventiladores más, que sacan el aire caliente. Supermicro los marca como {chasis_atras_pasivas}. Con GPUs de turbina, que sacan su propio aire, sobran; con GPUs pasivas, no. Elige."
+            "que": "Atrás caben dos ventiladores más, que sacan el aire caliente. Supermicro los marca como {chasis_atras_pasivas}. Con GPUs de turbina, que sacan su propio aire, sobran; con GPUs pasivas, no. Elige.",
+            "ojo": "Con las pasivas no es opcional: NVIDIA pide que el chasis les sople {gpu_server_aire}."
           },
           "cpu_fan": {
             "titulo": "El ventilador del CPU",
@@ -1795,7 +1801,7 @@
           "cha_fan": {
             "titulo": "Los ventiladores de la pared a la tarjeta",
             "que": "Cada módulo de la pared va a un conector de ventilador del chasis: {madre_cha_fan}. Por esos hilos la tarjeta sabe cuántas vueltas da cada uno, y el BMC lo vigila.",
-            "ojo": "Dónde conecta Supermicro sus ventiladores está en el manual del chasis, que no se pudo leer: que vayan directo a la tarjeta es aproximado."
+            "ojo": "A dónde van no está confirmado. El backplane trae {backplane_ventiladores}, y el manual del chasis, que dice cómo los conecta Supermicro, no se pudo leer aquí: que vayan directo a la tarjeta es aproximado."
           },
           "cha_fan_atras": {
             "titulo": "Los de atrás a la tarjeta",
@@ -1803,8 +1809,8 @@
           },
           "f_panel": {
             "titulo": "El panel del frente",
-            "que": "Los botones y las luces del frente: {chasis_panel}. Sus hilos van al conector F_PANEL de la tarjeta.",
-            "ojo": "El panel de Supermicro trae {chasis_panel_cable}; para la ASUS hace falta un adaptador de hilos sueltos (aproximado)."
+            "que": "Los botones y las luces del frente: {chasis_panel}. Sus hilos van al conector F_PANEL de la tarjeta, {asus_fpanel}.",
+            "ojo": "El panel de Supermicro trae {chasis_panel_cable}; para la ASUS hace falta llevar cada par de hilos a su pin con un adaptador, y ninguno de los dos fabricantes lo publica (aproximado)."
           },
           "tapa": {
             "titulo": "La tapa",
@@ -1815,21 +1821,22 @@
             "que": "Entre dos personas: el chasis vacío ya pesa {chasis_peso}, y la norma de cargas pone el límite de una persona en {nom036_carga_v} kg (y nunca por las asas del frente). Los rieles de adentro se alinean con los de afuera y el servidor resbala hacia adentro hasta que los seguros hacen clic. Así se queda: para cambiar una pieza, sale sobre sus rieles sin desatornillar nada.",
             "ojo": "Los cables de atrás tienen que alcanzar cuando sale: para eso hay un brazo para cables (CMA), que {cma}."
           },
-          "entrada_a": {
-            "titulo": "El circuito A",
-            "que": "Atrás del rack hay dos **PDU**: {pdu_que}. Cada una se conecta a su propio circuito, como dos tomas de corriente que vienen de breakers (los interruptores del tablero) distintos. ¿A qué tensión? Las fuentes dan {fuente_w} a {tension_alta}, pero solo {fuente_w_baja} a {tension_baja}. Esos dos circuitos y sus contactos ya tienen que estar cuando llegas a este paso: los pone un electricista, y lo que hay que pedirle está en [«Enchúfalo»](/simuladores/enchufalo/)."
-          },
-          "entrada_b": {
-            "titulo": "El circuito B",
-            "que": "La PDU B va a **otro** circuito. Si las dos PDU colgaran del mismo breaker, al saltar ese breaker se apagarían juntas. Ese circuito también lo pone el electricista."
-          },
           "corriente_a": {
             "titulo": "La corriente A",
-            "que": "La fuente 1 se conecta a la PDU A con un cable de corriente: la fuente tiene una entrada {fuente_entrada} y la PDU salidas C13, de {iec_c13}."
+            "que": "Atrás del rack hay dos **PDU**: {pdu_que}. La fuente 1 se conecta a la PDU A con un cable de corriente: la fuente tiene una entrada {fuente_entrada} y la PDU salidas C13, de {iec_c13}. La PDU todavía no va a la pared: eso viene después."
           },
           "corriente_b": {
             "titulo": "La corriente B",
             "que": "La fuente 2, a la PDU B. Así es la redundancia de verdad: {ab}. Prueba también conectarla a la misma PDU A, o dejarla sin conectar."
+          },
+          "entrada_a": {
+            "titulo": "El circuito A",
+            "que": "Ahora sí, cada PDU a su propio circuito, como dos tomas de corriente que vienen de breakers (los interruptores del tablero) distintos. Va hasta este momento porque APC pide enchufarla {apc_al_final}. ¿A qué tensión? Las fuentes dan {fuente_w} a {tension_alta}, pero solo {fuente_w_baja} a {tension_baja}. Esos dos circuitos y sus contactos ya tienen que estar cuando llegas a este paso: los pone un electricista, y lo que hay que pedirle está en [«Enchúfalo»](/simuladores/enchufalo/).",
+            "ojo": "APC pide para cada PDU {apc_circuito}."
+          },
+          "entrada_b": {
+            "titulo": "El circuito B",
+            "que": "La PDU B va a **otro** circuito. Si las dos PDU colgaran del mismo breaker, al saltar ese breaker se apagarían juntas. Ese circuito también lo pone el electricista."
           },
           "red10g": {
             "titulo": "La red",
@@ -1837,14 +1844,15 @@
           },
           "red_bmc": {
             "titulo": "La red del BMC",
-            "que": "Un cable aparte, del puerto del **BMC** al switch. El BMC es una computadorita dentro de la tarjeta ({madre_bmc}) que funciona aunque el servidor esté apagado, como el portero de un edificio: {madre_ipmi}. Con él se prende, se apaga y se revisa el servidor sin ir al rack."
+            "que": "Un cable aparte, del puerto del **BMC** al switch. El BMC es una computadorita dentro de la tarjeta ({madre_bmc}) que funciona aunque el servidor esté apagado, como el portero de un edificio: {madre_ipmi}. Con él se prende, se apaga y se revisa el servidor sin ir al rack.",
+            "ojo": "El cable va {asmb_lan}. Para encontrarlo en la red la primera vez: {asus_dm_ip}. Y al entrar, {asmb_clave}."
           }
         }
       },
       "mano": {
         "intro": "Este servidor se arma de verdad: son las piezas de la torre en un chasis de Supermicro que va en un rack. Si lo vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
         "tiempo_nota": "Ningún fabricante dice cuánto tarda armarlo. La cuenta: sus 32 pasos, de unos minutos cada uno la primera vez, más armar los rieles, sacar las piezas de sus cajas y revisarlas. No incluye instalar el sistema operativo ni lo eléctrico.",
-        "dificultad": "Tiene todo lo delicado de la torre (el CPU, su socket, muchos cables) y además los rieles, dos fuentes y dos PDU. Y hay algo que el fabricante no confirma: que esta tarjeta madre atornille en este chasis (está en los cuidados). Si nunca has armado una computadora, arma antes la torre.",
+        "dificultad": "Tiene todo lo delicado de la torre (el CPU, su socket, muchos cables) y además los rieles, dos fuentes y dos PDU. Y hay algo que el fabricante no confirma: que esta tarjeta madre atornille en este chasis (es el primero de los cuidados). Si nunca has armado una computadora, arma antes la torre.",
         "personas": "Una persona arma casi todo, en una mesa amplia. Para subirlo al rack hacen falta dos: el chasis vacío ya pesa más de lo que una persona debe levantar sola.",
         "herramientas": {
           "desarmador": {
@@ -1857,6 +1865,10 @@
           }
         },
         "cuidados": {
+          "compatible": {
+            "titulo": "Antes de comprar: nadie confirma que la tarjeta quepa en el chasis",
+            "que": "Esto va primero porque cambia qué compras. Ninguna fuente publicada dice que esta tarjeta ASUS atornille en este chasis Supermicro: ni Supermicro, ni ASUS, ni alguien que lo haya armado y lo cuente. Se volvió a buscar al revisar los manuales, y nada. Supermicro dice qué acepta el chasis: {chasis_madre}, y las tarjetas que da por buenas son {chasis_madres}. La ASUS es de otro formato (EEB), que Supermicro no nombra: que sus agujeros caigan sobre los postes del chasis, nadie lo publica. Tampoco cuadra el panel del frente: el chasis trae {chasis_panel_cable}, y la ASUS usa otro conector. Antes de comprar, pide al integrador o al vendedor que lo confirme por escrito, o elige una tarjeta de la lista de Supermicro."
+          },
           "desconectado": {
             "titulo": "Todo desconectado",
             "que": "Antes de abrirlo, {sc747_desconectar}. Aunque esté apagado, mientras los cables estén puestos cada fuente sigue dando un poco de energía: su **5 V de espera**, de {fuente_5vsb}."
@@ -1876,10 +1888,6 @@
           "rack": {
             "titulo": "Que el rack no se voltee",
             "que": "Un rack con un servidor afuera de sus rieles se puede ir de frente. El manual del chasis lo dice así: {sc747_estabilidad}."
-          },
-          "compatible": {
-            "titulo": "Antes de comprar: la tarjeta en el chasis",
-            "que": "Supermicro dice qué tarjetas acepta este chasis: {chasis_madre}. La tarjeta ASUS de este servidor es de otro formato (EEB), que Supermicro no nombra, así que nadie publica que sus agujeros coincidan con los del chasis. Si lo vas a comprar, pregúntaselo antes al vendedor."
           }
         }
       }

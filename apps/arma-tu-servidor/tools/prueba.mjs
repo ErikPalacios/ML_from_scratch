@@ -2059,5 +2059,46 @@ console.log('«Ármalo a mano», fase 5: fieles al manual (la torre y la Jetson)
   ok(/sin_manual/.test(msg), 'falla: un paso con «manual» y «sin_manual» a la vez');
 }
 
+console.log('«Ármalo a mano», fase 6: fieles al manual (el servidor de rack)');
+{
+  const { pasosHoja } = await import('./mano.mjs');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const leerDist = (r) => { const f = new URL(`../dist${r}index.html`, import.meta.url); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
+  const REVISION = '2026-12-10', n = 32;
+  const eq = json('content', 'equipos', 'rack.json'), H = Object.fromEntries(eq.hechos.map((h) => [h.id, h])), P = eq.armado.pasos;
+  const docs = Object.fromEntries(eq.mano.manuales.map((m) => [m.id, H[m.hecho]]));
+  const conManual = P.filter((p) => p.manual && docs[p.manual.doc] && p.manual.pagina);
+  const sinManual = P.filter((p) => p.sin_manual === true && !p.manual);
+  ok(P.length === n && conManual.length + sinManual.length === n, `rack.json: los ${n} pasos traen «manual» con documento y página (${conManual.length}) o «sin_manual» (${sinManual.length})`);
+  // solo los dos del disipador Noctua van sin manual: el suyo existe, pero noctua.at no se dejó abrir el 2026-12-10
+  ok(sinManual.map((p) => p.id).join() === 'pasta,disipador' && /Noctua/.test(eq.mano.nota), 'sin manual a la vista: solo la pasta y el disipador (el manual de Noctua no se pudo abrir), y la nota lo dice');
+  ok(eq.mano.manuales.length === 8 && eq.mano.manuales.every((m) => /^https:\/\//.test(H[m.hecho].fuente) && `${H[m.hecho].revisado || ''} ${H[m.hecho].nota || ''}`.includes(REVISION)),
+    `rack.json: sus ${eq.mano.manuales.length} manuales (${eq.mano.manuales.map((m) => m.id).join(', ')}) tienen dirección y se leyeron el ${REVISION}`);
+  ok(conManual.every((p) => !p.manual.hecho || (H[p.manual.hecho] && H[p.manual.hecho].fuente && (p.hechos || []).includes(p.manual.hecho))), 'rack.json: el hecho que respalda cada paso existe, tiene fuente y es de ese paso');
+  ok(eq.revisado === REVISION && String(eq.armado_revisado || '').startsWith(REVISION), `rack.json: «revisado» y «armado_revisado» son del ${REVISION}`);
+  for (const L of ['es', 'en']) {
+    const pre = L === 'en' ? '/en' : '', html = leerDist(`${pre}/simuladores/servidor-de-rack/`), hoja = leerDist(`${pre}/simuladores/servidor-de-rack/hoja/`);
+    const lis = (html.match(/<ol class="pasos-lista">([^]*?)<\/ol>/) || ['', ''])[1].split('</li>').slice(0, -1);
+    const enlaza = (li, p) => p.sin_manual ? li.includes(TX[L].sitio.mano.sin_manual) : li.includes('class="aviso-manual"') && li.includes(`href="${docs[p.manual.doc].fuente.replace(/&/g, '&amp;')}"`);
+    ok(lis.length === n && P.every((p, i) => enlaza(lis[i], p)), `${pre}/simuladores/servidor-de-rack/: los ${n} pasos sin JavaScript enlazan su manual`);
+    const bueno = pasosHoja(eq.armado);
+    ok(hoja && (hoja.match(/class="aviso-manual"/g) || []).length === bueno.filter((p) => p.manual).length, `${pre}/simuladores/servidor-de-rack/hoja/: la hoja imprime el manual de sus ${bueno.length - sinManual.length} pasos con manual`);
+    // el hueco que no se cerró: «Antes de empezar» lo dice primero, antes de la lista de compras
+    const iAntes = html.indexOf('id="antes-de-empezar"'), iComp = html.indexOf(TX[L].simuladores['servidor-de-rack'].mano.cuidados.compatible.titulo), iLista = html.indexOf('class="compras');
+    ok(iAntes > 0 && iComp > iAntes && (iLista < 0 || iComp < iLista) && html.indexOf(TX[L].simuladores['servidor-de-rack'].mano.cuidados.desconectado.titulo) > iComp,
+      `${pre}/: «${TX[L].simuladores['servidor-de-rack'].mano.cuidados.compatible.titulo}» es el primer cuidado y sale antes de la lista de compras`);
+  }
+  // lo que la revisión corrigió y no debe volver (los manuales de cada pieza, leídos el 2026-12-10)
+  const t = (L) => TX[L].simuladores['servidor-de-rack'], ids = P.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(antes('corriente_b', 'entrada_a') && antes('entrada_b', 'red10g') && /mounted to the rack enclosure and all load/.test(H.apc_al_final.nota),
+    'el orden: las fuentes a sus PDU y, al final, cada PDU a su circuito (APC, hoja de seguridad 990-3433J, p. 1)');
+  ok(eq.mano.cuidados[0].id === 'compatible' && eq.mano.cuidados[0].hechos.includes('chasis_madres') && ['es', 'en'].every((L) => t(L).mano.cuidados.compatible.que.includes('{chasis_madres}') && Object.keys(t(L).mano.cuidados)[0] === 'compatible'),
+    'la compatibilidad va primero en los cuidados, con la lista de tarjetas que Supermicro da por buenas');
+  ok(['es', 'en'].every((L) => t(L).armado.pasos.cpu.que.includes('{asus_cpu_marco}') && t(L).armado.pasos.cpu.ojo.includes('{lenovo_torx}') && t(L).armado.pasos.gpu1_12v.que.includes('{nvidia_adaptador}')
+    && t(L).armado.pasos.disipador.ojo.includes('{noctua_orientacion}') && !/frente hacia atrás\.|flows front to back/.test(t(L).armado.pasos.disipador.que) && !/palanca verde|green lever/.test(t(L).armado.pasos.fuente1.que)
+    && t(L).armado.pasos.cha_fan.ojo.includes('{backplane_ventiladores}') && t(L).armado.pasos.red_bmc.ojo.includes('{asmb_clave}')),
+    'rack: el CPU con su marco y Torx T20, el adaptador de NVIDIA, el disipador sin prometer «del frente hacia atrás», la fuente sin «palanca verde», los ventiladores del backplane y la contraseña del BMC');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);
