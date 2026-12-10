@@ -10,11 +10,15 @@
 // Cada equipo (torre.js, rack.js) solo construye sus piezas con `construir(K)` y devuelve su configuración: vistas,
 // tapas, qué es «la caja» que se vuelve transparente al despiezar y, si se arma, los ganchos de «Ármala».
 // No inventa medidas: todas salen de content/equipos/<id>.json (D.equipo.medidas, en milímetros).
-import * as THREE from './vendor/three/three-0.170.0-2.min.js';
+import * as THREE from './vendor/three/three-0.170.0-3.min.js';
 
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const facil = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const ESCALA = 0.01;            // la escena va en milímetros; el mundo, en unidades de 10 cm
+// El render: un cuarto de luz hecho en código que se refleja en el metal (mapa de entorno), el tono de cine (ACES) y,
+// en compu, sombras suaves con un piso invisible que solo recibe la sombra. `?render=antes` deja el de antes (sin
+// entorno, sin tono, sin sombras y con el metal recortado) para comparar.
+const RENDER_ANTES = typeof location !== 'undefined' && /[?&]render=antes\b/.test(location.search);
 
 // Colores de los hilos por función (los de la norma ATX en los cables de colores; aquí se usan al elegir un cable)
 const HILO = { v12: 0xF2C230, gnd: 0x1B1B1F, v5: 0xD8342C, v33: 0xF07D1A, v5sb: 0x8A4FD0, pson: 0x2E9E4F, pwrok: 0x9AA0A8, n12: 0x2F6FD6, nc: 0xE8E8E8, sen: 0x47B8E0, dat: 0x6FC3A0, pwm: 0x2F6FD6, tach: 0x2E9E4F, sw: 0xE8E8E8, led: 0x2E9E4F, fase: 0x6b4a2a, neutro: 0x2f6fd6, tierra: 0x3f9e4a };
@@ -47,20 +51,49 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   const luzLado = new THREE.DirectionalLight(0xffffff, 1.2);
   luzLado.position.set(1, 2, 9);
   scene.add(luzHemi, luzSol, luzRelleno, luzLado);
+  // con el entorno, la luz de relleno la pone el cuarto que se refleja: las lámparas bajan
+  const kLuz = RENDER_ANTES ? { hemi: 1, sol: 1, relleno: 1 } : { hemi: 0.5, sol: 1.15, relleno: 0.4 };
   function pintar() {
     const bg = new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue('--tm-bg') || '#EDEFF7').trim());
     const oscuro = bg.r + bg.g + bg.b < 1.2;
-    luzHemi.intensity = oscuro ? 2.6 : 2.2;
-    luzSol.intensity = oscuro ? 2.8 : 2.4;
+    luzHemi.intensity = (oscuro ? 2.6 : 2.2) * kLuz.hemi;
+    luzSol.intensity = (oscuro ? 2.8 : 2.4) * kLuz.sol;
+    luzRelleno.intensity = 1.3 * kLuz.relleno;
+    luzLado.intensity = 1.2 * kLuz.relleno;
     sucio = true;
+  }
+  // las sombras cuestan: solo en compu (en el celular no), y el equipo puede apagarlas (un cuarto con techo)
+  const SOMBRAS = !RENDER_ANTES && !(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if (!RENDER_ANTES) {
+    // el tono «Neutral» de Khronos: comprime los brillos sin lavar los colores (ACES y AgX volvían blanco el beige de
+    // Noctua y pálidos los cables)
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1;
+    const pmrem = new THREE.PMREMGenerator(renderer), cuartoLuz = new THREE.RoomEnvironment();
+    scene.environment = pmrem.fromScene(cuartoLuz, 0.04).texture;
+    scene.environmentIntensity = 0.75;
+    cuartoLuz.dispose(); pmrem.dispose();
+  }
+  if (SOMBRAS) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    luzSol.castShadow = true;
+    luzSol.shadow.mapSize.set(1024, 1024);
+    luzSol.shadow.bias = -0.0004;
+    luzSol.shadow.normalBias = 0.015;
+    luzSol.shadow.radius = 3;
   }
 
   // ---------------------------------------------------------------- materiales (colores reales de las piezas)
-  // sin mapa de entorno, un metal de verdad se ve negro: el «metal» aquí es poco, y el brillo lo da la rugosidad
-  const std = (color, rough = 0.6, metal = 0.1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: Math.max(0.3, rough), metalness: Math.min(0.25, metal * 0.35), ...extra });
+  // con el mapa de entorno el metal refleja el cuarto de luz y se usa tal cual; sin él (?render=antes) un metal de
+  // verdad se ve negro: ahí el «metal» es poco, y el brillo lo da la rugosidad
+  const std = RENDER_ANTES
+    ? (color, rough = 0.6, metal = 0.1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: Math.max(0.3, rough), metalness: Math.min(0.25, metal * 0.35), ...extra })
+    : (color, rough = 0.6, metal = 0.1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
   const MT = {
-    chapa: std(0x2b2f37, 0.55, 0.45),          // el acero negro del gabinete
-    chapaIn: std(0x3a3f49, 0.7, 0.4),
+    // el acero del gabinete va pintado: con el entorno, la pintura no es metal (solo un poco de brillo)
+    chapa: RENDER_ANTES ? std(0x2b2f37, 0.55, 0.45) : std(0x2b2f37, 0.5, 0.12),   // el acero negro del gabinete
+    chapaIn: RENDER_ANTES ? std(0x3a3f49, 0.7, 0.4) : std(0x3a3f49, 0.65, 0.08),
     vidrio: std(0x9fb4c8, 0.05, 0.1, { transparent: true, opacity: 0.16, depthWrite: false }),
     filtro: std(0x2a2d33, 0.9, 0.1),
     pcb: std(0x2c3a33, 0.55, 0.1),             // la tarjeta madre (fibra de vidrio con máscara oscura)
@@ -75,7 +108,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     oro: std(0xd4a640, 0.3, 0.9),
     chip: std(0x18191c, 0.35, 0.1),
     plata: std(0xd7d9dd, 0.25, 0.9),
-    gpu: std(0x26282e, 0.4, 0.55),            // la carcasa de la GPU
+    gpu: RENDER_ANTES ? std(0x26282e, 0.4, 0.55) : std(0x26282e, 0.42, 0.35),            // la carcasa de la GPU
     gpuCara: std(0x3d4047, 0.35, 0.75),
     goma: std(0x0f0f11, 0.9, 0.0),
     hueco: std(0x050506, 1, 0),
@@ -95,6 +128,53 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     verde: std(0x3f9e4a, 0.5, 0.05),
     azul: std(0x2f6fd6, 0.5, 0.05),
   };
+  // las rejillas perforadas: un cuadro de 128 px con agujeros redondos en tresbolillo (uno en cada esquina y uno al
+  // centro) que se repite cada `paso` milímetros sobre las coordenadas en mm de las cajas. Lo blanco toma el color
+  // del material; los agujeros, casi negros (el hueco de atrás).
+  function rejilla(paso, hueco = 0.33) {
+    const N = 128, lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = N;
+    const x = lienzo.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.fillStyle = '#0b0b0d';
+    for (const [cx, cy] of [[0, 0], [N, 0], [0, N], [N, N], [N / 2, N / 2]]) { x.beginPath(); x.arc(cx, cy, N * hueco, 0, Math.PI * 2); x.fill(); }
+    const t = new THREE.CanvasTexture(lienzo);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / paso, 1 / paso);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  // las pistas de la tarjeta: un cuadro de 64 mm con pistas en ángulos de 0°, 45° y 90° y sus vías, un poco más
+  // claras que la máscara (lo blanco toma el color del material). Sale igual en cada visita (semilla fija) y se repite
+  // sin costura: cada trazo se dibuja también corrido un cuadro a cada lado.
+  function pistas() {
+    const N = 256, lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = N;
+    const x = lienzo.getContext('2d');
+    let s = 7; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    x.fillStyle = '#d2d2d2'; x.fillRect(0, 0, N, N);
+    const trazo = (f) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { x.save(); x.translate(dx, dy); f(); x.restore(); } };
+    x.strokeStyle = '#f4f4f4'; x.lineCap = 'round';
+    for (let k = 0; k < 46; k++) {
+      let px = Math.round(azar() * N / 4) * 4, py = Math.round(azar() * N / 4) * 4;
+      const pts = [[px, py]];
+      for (let t = 0; t < 3; t++) { const a = Math.floor(azar() * 8) * Math.PI / 4, l = 12 + azar() * 50; px += Math.round(Math.cos(a) * l); py += Math.round(Math.sin(a) * l); pts.push([px, py]); }
+      x.lineWidth = azar() < 0.8 ? 1.2 : 2.6;
+      trazo(() => { x.beginPath(); x.moveTo(...pts[0]); for (const p of pts.slice(1)) x.lineTo(...p); x.stroke(); });
+      const [vx, vy] = pts[pts.length - 1];
+      trazo(() => { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(vx, vy, 2.2, 0, Math.PI * 2); x.fill(); x.fillStyle = '#6a6a6a'; x.beginPath(); x.arc(vx, vy, 0.9, 0, Math.PI * 2); x.fill(); });
+    }
+    const t = new THREE.CanvasTexture(lienzo);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 64, 1 / 64);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  if (!RENDER_ANTES) {
+    MT.malla = std(0x4a4f58, 0.6, 0.35, { map: rejilla(5) });           // la malla de acero del frente y de la tapa
+    MT.filtro = std(0x3a3e46, 0.85, 0.1, { map: rejilla(2.2, 0.3) });  // el filtro de polvo (malla fina)
+    const p = pistas();
+    MT.pcb = std(0x34443c, 0.55, 0.1, { map: p });                     // la máscara se aclara un poco: la textura la multiplica
+    MT.pcbVerde = std(0x226a45, 0.5, 0.1, { map: p });
+  }
+  // el acero perforado: el frente de las charolas de disco (negro) y la salida de aire en la placa de una GPU (plata)
+  MT.rejillaNegra = RENDER_ANTES ? MT.chapa : std(0x30343c, 0.5, 0.15, { map: rejilla(4, 0.36) });
+  MT.rejillaPlata = RENDER_ANTES ? MT.plata : std(0xd7d9dd, 0.3, 0.85, { map: rejilla(3.2, 0.34) });
   const forro = std(0x16171b, 0.75, 0.05);     // el hilo negro de los cables modulares
   const conColores = std(0xffffff, 0.6, 0.05, { vertexColors: true });   // el mismo cable, con cada hilo del color de su función
 
@@ -106,23 +186,66 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   function juntar(partes /* [{ g, m: Matrix4, color?: Color }] */) {
     const planas = partes.map(({ g, m, color }) => { const q = g.index ? g.toNonIndexed() : g.clone(); if (m) q.applyMatrix4(m); return { q, color }; });
     const n = planas.reduce((a, { q }) => a + q.attributes.position.count, 0);
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), conColor = planas.some((p) => p.color), col = conColor ? new Float32Array(n * 3) : null;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), conColor = planas.some((p) => p.color), col = conColor ? new Float32Array(n * 3) : null;
     let o = 0;
     for (const { q, color } of planas) {
       const c = q.attributes.position.count;
       pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3);
+      if (q.attributes.uv) uv.set(q.attributes.uv.array, o * 2);         // las rejillas perforadas las necesitan
       if (col) for (let i = 0; i < c; i++) { col[(o + i) * 3] = color ? color.r : 0.1; col[(o + i) * 3 + 1] = color ? color.g : 0.1; col[(o + i) * 3 + 2] = color ? color.b : 0.1; }
       o += c; q.dispose();
     }
     const out = new BufferGeometry();
-    out.setAttribute('position', new Atributo(pos, 3)); out.setAttribute('normal', new Atributo(nor, 3));
+    out.setAttribute('position', new Atributo(pos, 3)); out.setAttribute('normal', new Atributo(nor, 3)); out.setAttribute('uv', new Atributo(uv, 2));
     if (col) out.setAttribute('color', new Atributo(col, 3));
     out.computeBoundingSphere(); out.computeBoundingBox();
     return out;
   }
   const tocables = [];
   const giratorios = [];                       // aspas de ventiladores: { obj, rpm, pieza }
-  const caja = (w, h, d, mat, x, y, z, padre) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); padre.add(m); return m; };
+  // una caja con las orillas redondeadas: un bisel de un paso cuyas normales pasan suaves de una cara a la otra, así
+  // cada orilla atrapa un hilo de luz del entorno como en una pieza de verdad (con orillas rectas todo se ve de
+  // cartón). Las cajas delgadas (lámina, pines, etiquetas) quedan rectas. Sus coordenadas de textura van en
+  // milímetros, para que una rejilla perforada se repita a su tamaño real en cualquier caja.
+  function cajaGeo(w, h, d) {
+    const H = [w / 2, h / 2, d / 2], menor = Math.min(w, h, d);
+    const r = RENDER_ANTES || menor < 2.5 ? 0 : Math.min(2.5, menor * 0.16), I = H.map((x) => x - r);
+    const pos = [], nor = [], uv = [];
+    const tri = (...v) => {          // v: [punto, normal] ×3; el orden se voltea si la cara quedó mirando hacia adentro
+      const [a, b, c] = v.map((x) => x[0]), e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const s = [0, 1, 2].map((k) => v[0][1][k] + v[1][1][k] + v[2][1][k]);
+      if (cr[0] * s[0] + cr[1] * s[1] + cr[2] * s[2] < 0) v = [v[0], v[2], v[1]];
+      for (const [p, n] of v) { pos.push(...p); nor.push(...n); uv.push(...(n[0] ? [p[2], p[1]] : n[1] ? [p[0], p[2]] : [p[0], p[1]])); }
+    };
+    const cuad = (a, b, c, e) => { tri(a, b, c); tri(a, c, e); };
+    const eje = (k, s) => [0, 1, 2].map((i) => (i === k ? s : 0));
+    const punto = (k, vk, i, vi, j, vj) => { const p = [0, 0, 0]; p[k] = vk; p[i] = vi; p[j] = vj; return p; };
+    for (let k = 0; k < 3; k++) {
+      const i = (k + 1) % 3, j = (k + 2) % 3;
+      for (const s of [-1, 1]) {           // las 6 caras, sin la orilla
+        const n = eje(k, s), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [punto(k, s * H[k], i, a * I[i], j, b * I[j]), n]);
+        cuad(...q);
+      }
+      if (!r) continue;
+      for (const si of [-1, 1]) for (const sj of [-1, 1]) {       // las 12 orillas: una tira de la cara i a la cara j
+        const ni = eje(i, si), nj = eje(j, sj);
+        const lado = (sk) => [[punto(i, si * H[i], j, sj * I[j], k, sk * I[k]), ni], [punto(i, si * I[i], j, sj * H[j], k, sk * I[k]), nj]];
+        const [a0, b0] = lado(-1), [a1, b1] = lado(1);
+        cuad(a0, a1, b1, b0);
+      }
+    }
+    if (r) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {   // las 8 esquinas
+      const S = [sx, sy, sz];
+      tri(...[0, 1, 2].map((k) => [[0, 1, 2].map((a) => S[a] * (a === k ? H[a] : I[a])), eje(k, S[k])]));
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Atributo(new Float32Array(pos), 3)); g.setAttribute('normal', new Atributo(new Float32Array(nor), 3)); g.setAttribute('uv', new Atributo(new Float32Array(uv), 2));
+    g.parameters = { width: w, height: h, depth: d };      // como BoxGeometry: hay escenas que buscan la carcasa por su volumen
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    return g;
+  }
+  const caja = (w, h, d, mat, x, y, z, padre) => { const m = new THREE.Mesh(cajaGeo(w, h, d), mat); m.position.set(x, y, z); padre.add(m); return m; };
   const cil = (r, h, mat, x, y, z, padre, { eje = 'y', seg = 20, r2 = r } = {}) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, h, seg), mat);
     if (eje === 'x') m.rotation.z = Math.PI / 2; else if (eje === 'z') m.rotation.x = Math.PI / 2;
@@ -272,7 +395,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   // ================================================================= el equipo construye sus piezas
   let movilDe = new Map();
   const K = {
-    THREE, V3, MT, std, raiz, M: EQ.medidas, EQ, TX, PINES, caja, cil, copias, placa, ventilador, conector, pieza, sub, piezas,
+    THREE, V3, MT, std, raiz, M: EQ.medidas, EQ, TX, PINES, caja, cajaGeo, cil, copias, placa, ventilador, conector, pieza, sub, piezas,
     piezaDe, cableDe, haz, cordon, cables, CONN, curva, juntar, giratorios, facil, grupoCable,
     meta: (o) => movilDe.get(o).meta,
   };
@@ -288,7 +411,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     const esRaiz = (o) => o.userData.pieza || o.userData.sale || o.userData.rotor || o.userData.raiz;
     const raices = new Map();
     raiz.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || o.userData.solo || o.userData.cable) return;
+      // una caja oculta (`.visible = false`) se queda aparte: juntada con las demás se vería
+      if (!o.isMesh || o.isInstancedMesh || o.userData.solo || o.userData.cable || !o.visible) return;
       let r = o.parent; while (r && r !== raiz && !esRaiz(r)) r = r.parent;
       if (!r || r === raiz) return;
       if (!raices.has(r)) raices.set(r, new Map());
@@ -309,6 +433,42 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     raiz.traverse((o) => { if (o.isMesh) tocables.push(o); });
   }
   for (const g of giratorios) g.pieza = piezaDe(g.obj);
+
+  // ---------------------------------------------------------------- las sombras: la luz encuadra el equipo y un piso las recibe
+  if (SOMBRAS && cfg.sombras !== false) {
+    raiz.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(raiz), c = b.getCenter(V3()), t = b.getSize(V3()), r = t.length() * 0.6;
+    luzSol.target.position.copy(c); scene.add(luzSol.target);
+    luzSol.position.copy(c).addScaledVector(V3(4, 9, 7).normalize(), r * 2);
+    const sc = luzSol.shadow.camera;
+    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = r * 0.5; sc.far = r * 3.5; sc.updateProjectionMatrix();
+    raiz.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial && o.material.visible !== false) { o.castShadow = true; o.receiveShadow = true; } });
+    // el piso invisible: solo se ve la sombra que cae en él
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.2, depthWrite: false }));
+    piso.rotation.x = -Math.PI / 2;
+    piso.position.set(c.x, b.min.y - 0.002, c.z);
+    piso.scale.set(Math.max(t.x, t.z) * 4, Math.max(t.x, t.z) * 4, 1);
+    scene.add(piso);
+    // el mapa de sombras solo se vuelve a dibujar cuando algo se mueve, aparece o se vuelve transparente: girar la
+    // cámara no lo cambia (ni las aspas de los ventiladores, que giran siempre)
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+  } else luzSol.castShadow = false;
+  const enRotor = new Set();
+  for (const g of giratorios) g.obj.traverse((o) => enRotor.add(o));
+  let firmaSombra = null;
+  function revisarSombras() {
+    if (!luzSol.castShadow) return;
+    raiz.updateMatrixWorld();
+    let f = 0, i = 0;
+    raiz.traverse((o) => {
+      if (enRotor.has(o)) return;
+      i++;
+      const e = o.matrixWorld.elements;
+      f += (o.visible ? 1 : 7) * i + (o.castShadow ? 3 : 0) + e[12] * 1.3 + e[13] * 1.7 + e[14] * 1.1 + e[0] * 0.9 + e[5] * 0.7 + e[10] * 0.5 + e[1] * 0.3;
+    });
+    if (f !== firmaSombra) { firmaSombra = f; renderer.shadowMap.needsUpdate = true; }
+  }
 
   // ---------------------------------------------------------------- lo que se mueve al despiezar
   const moviles = [];
@@ -358,6 +518,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
       const mio = sel.tipo === 'pieza' ? (piezaDe(o) === sel.id && !cableDe(o)) : cableDe(o) === sel.id;
       o.material = mio ? (sel.tipo === 'cable' && o.userData.colores ? conColores : base) : esVidrio(o) ? o.userData.m0 : fantasma(o.userData.m0);
     }
+    if (luzSol.castShadow) for (const o of todos) if (o.userData.sombra === undefined ? (o.userData.sombra = o.castShadow) : o.userData.sombra) o.castShadow = !o.material.transparent;
     sucio = true;
   }
   function cajaDe(s) {
@@ -721,7 +882,9 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     requestAnimationFrame(cuadro);
     verSiSeVe();
     if (!enPantalla) return;
-    const dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
+    // el tiempo de verdad, hasta 0.25 s por cuadro: en una máquina lenta (o con sombras en un GPU débil) lo que se mueve
+    // llega a tiempo aunque se vea a saltos; al volver de otra pestaña no brinca más de un cuarto de segundo
+    const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
     moverCamara(ahora);
     moverIntento(ahora);
     { let mov = false; for (const m of moviles) { if (m.off.distanceToSquared(m.meta) > 0.01) { if (quieto) m.off.copy(m.meta); else m.off.lerp(m.meta, Math.min(1, dt * 5)); if (m.off.distanceToSquared(m.meta) < 0.01) m.off.copy(m.meta); mov = true; } } if (mov) aplicarDespiece(); }
@@ -740,6 +903,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
     if (puntoHover) ponerEtq(etqHover, puntoHover.clone().multiplyScalar(ESCALA)); else etqHover.hidden = true;
     if (encendida && encendida.codigo && AC && AC.qcode) { etqQ.textContent = encendida.codigo; ponerEtq(etqQ, AC.qcode.clone().multiplyScalar(ESCALA)); } else etqQ.hidden = true;
     for (const v of vivas) if (v.p) ponerEtq(v.el, v.p.clone().multiplyScalar(ESCALA)); else v.el.hidden = true;
+    revisarSombras();
     renderer.render(scene, camara);
     cuadros++;
   }
@@ -747,6 +911,7 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
 
   // para las pruebas (tools/check.mjs): dibuja un cuadro y cuenta los pixeles pintados
   function muestra() {
+    revisarSombras();
     renderer.render(scene, camara);
     const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     const px = new Uint8Array(w * h * 4);

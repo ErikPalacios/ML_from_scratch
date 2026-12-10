@@ -1,0 +1,138 @@
+{
+  "titulo": "La votación y la recta, con datos simulados",
+  "intro": "Una planta con un paro cada 10 minutos, en promedio, y una cámara que graba un video por paro con su propio reloj, más videos que no son de ningún paro. Tú decides cómo va ese reloj: \\(text{desfase}(t) = d_0 + r × t\\), con \\(t\\) en días. La calculadora hace los cinco pasos de la sección. Vota con todas las restas a ±5 minutos y tolerancia ±\\(tol\\). Empareja ancho, a ±15 s del pico. Ajusta la recta por [[minimos-cuadrados|mínimos cuadrados]]. Empareja fino, a ±\\(tol\\) de la recta, y la ajusta otra vez (lo repite dos veces). Los datos salen siempre de la misma semilla, así que al mover un control solo cambia lo que ese control mueve.",
+  "simula": "tiempo-hash-votacion",
+  "entradas": [
+    {
+      "id": "d0",
+      "label": "Desfase el día 0, \\(d_0\\) (lo que la cámara va adelantada; negativo = atrasada)",
+      "min": -120,
+      "max": 120,
+      "paso": 1,
+      "valor": 37,
+      "unidad": "s"
+    },
+    {
+      "id": "r",
+      "label": "Deriva, \\(r\\) (cuánto cambia el desfase cada día)",
+      "min": -3,
+      "max": 3,
+      "paso": 0.1,
+      "valor": 1.2,
+      "unidad": "s/día"
+    },
+    {
+      "id": "sigma",
+      "label": "Ruido, \\(σ\\) (cuánto varía el arranque de cada video)",
+      "min": 0,
+      "max": 10,
+      "paso": 0.1,
+      "valor": 0.4,
+      "unidad": "s"
+    },
+    {
+      "id": "pf",
+      "label": "Fracción de videos sin paro, \\(p_f\\) (0.3 = 3 de cada 10)",
+      "min": 0,
+      "max": 0.9,
+      "paso": 0.05,
+      "valor": 0.3
+    },
+    {
+      "id": "dias",
+      "label": "Días de datos, \\(D\\)",
+      "min": 0.25,
+      "max": 30,
+      "paso": 0.25,
+      "valor": 14,
+      "unidad": "días"
+    },
+    {
+      "id": "tol",
+      "label": "Tolerancia de la votación, \\(tol\\) (± alrededor de cada valor)",
+      "min": 0.5,
+      "max": 20,
+      "paso": 0.5,
+      "valor": 2,
+      "unidad": "s"
+    }
+  ],
+  "salidas": [
+    {
+      "label": "Paros en esos días",
+      "formula": "n_paros",
+      "formato": "int",
+      "nota": "uno cada 10 minutos, en promedio"
+    },
+    {
+      "label": "Videos",
+      "formula": "n_videos",
+      "formato": "int",
+      "nota": "un video por paro, más los que no son de ningún paro"
+    },
+    {
+      "label": "**El pico de la votación**",
+      "formula": "pico",
+      "formato": "num",
+      "decimales": 1,
+      "nota": "en segundos: la resta con más vecinos a ±\\(tol\\)"
+    },
+    {
+      "label": "Votos del pico",
+      "formula": "votos",
+      "formato": "int",
+      "barra": true,
+      "nota": "cuántas restas caen a ±\\(tol\\) del pico"
+    },
+    {
+      "label": "Lo más que juntan las parejas falsas",
+      "formula": "fondo",
+      "formato": "int",
+      "barra": true,
+      "nota": "el valor donde más restas falsas coinciden, a ±\\(tol\\): mientras quede muy abajo del pico, el pico es de verdad"
+    },
+    {
+      "label": "Cuánto se corre el desfase en los datos, |r| × D",
+      "formula": "mancha",
+      "formato": "num",
+      "decimales": 1,
+      "nota": "en segundos: el ancho de la meseta del pico. La pasada ancha de ±15 s cubre 30 s; si la meseta es mucho más ancha, deja fuera días enteros: parte los datos en pedazos de pocos días y vota en cada uno"
+    },
+    {
+      "label": "**Recta: \\(d_0\\) estimado**",
+      "formula": "d0_est",
+      "formato": "num",
+      "decimales": 2,
+      "nota": "la ordenada, en segundos (con menos de medio día, la mediana y deriva 0)"
+    },
+    {
+      "label": "**Recta: \\(r\\) estimada**",
+      "formula": "r_est",
+      "formato": "num",
+      "decimales": 3,
+      "nota": "la pendiente, en s/día"
+    },
+    {
+      "label": "Paros bien emparejados",
+      "formula": "correctas",
+      "formato": "pct",
+      "barra": true,
+      "nota": "parejas con su video verdadero, entre todos los paros"
+    },
+    {
+      "label": "Error el último día, con el pico como desfase fijo",
+      "formula": "err_fijo",
+      "formato": "num",
+      "decimales": 2,
+      "nota": "|d₀ + r × D − pico|, en segundos"
+    },
+    {
+      "label": "Error el último día, con la recta",
+      "formula": "err_recta",
+      "formato": "num",
+      "decimales": 2,
+      "nota": "lo mismo, contra la recta estimada"
+    }
+  ],
+  "nota": "Prueba esto: con 14 días y 1.2 s/día, el pico cae en algún lugar entre 37 y 53.8 s (una meseta, no una aguja), y la recta lo arregla. Baja los días a 1: el pico se vuelve una aguja en ≈ 37. Sube el ruido a 5 s con la tolerancia en 2: se pierden parejas; sube la tolerancia a 10 y vuelven. Pon la deriva en 3 y los días en 30: el desfase se corre 90 s, la votación se aplana y la recta sale mal."
+}

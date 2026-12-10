@@ -177,6 +177,11 @@
         var paso = String(i.step || ''), dec = paso.indexOf('.') >= 0 ? paso.split('.')[1].length : 0;
         if (o) o.textContent = formatear(v[id], 'num', dec) + (e.unidad ? ' ' + e.unidad : '');
       });
+      var sim = spec.simula && window.SenseiSimulas && window.SenseiSimulas[spec.simula];
+      if (sim) {
+        try { var r = sim(v); for (var kk in r.valores) v[kk] = r.valores[kk]; var g = fig.querySelector('[data-graf]'); if (g) g.innerHTML = r.svg; }
+        catch (e) { /* se queda la gráfica anterior */ }
+      }
       spec.calculos.forEach(function (c) { var ks = Object.keys(v); v[c.id] = compilar(c.formula, ks).apply(null, ks.map(function (k) { return v[k]; })); });
       var ks = Object.keys(v), vals = ks.map(function (k) { return v[k]; });
       var ys = spec.salidas.map(function (s) { try { return compilar(s.formula, ks).apply(null, vals); } catch (e) { return NaN; } });
@@ -189,7 +194,9 @@
         if (b) { var w = s.formato === 'pct' ? ys[k] : Math.abs(ys[k]) / maxB; b.style.width = (Math.max(0, Math.min(1, isFinite(w) ? w : 0)) * 100).toFixed(1) + '%'; }
       });
     }
-    ins.forEach(function (i) { i.addEventListener('input', recalcular); });
+    var pendiente = false;   // con una simulación, a lo más un cálculo por cuadro
+    function pedir() { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; recalcular(); }); }
+    ins.forEach(function (i) { i.addEventListener('input', spec.simula ? pedir : recalcular); });
     fig.classList.add('is-viva');
   });
 

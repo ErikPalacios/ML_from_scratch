@@ -141,7 +141,7 @@ export function tarjetaWRX90(K, { xR, yT, zT, xAtras, padre = K.raiz }) {
     // la placa de atrás, con sus 4 DisplayPort y la rejilla por donde sale el aire caliente
     caja(1.2, GP.grueso, GP.alto + 8, MT.plata, xa + 4, ym, zm + 2, g);
     copias(1.4, 6, 3.5, MT.negro, [0, 1, 2, 3].map((k) => [xa + 4.8, ym + (k % 2 ? 8 : -8), zA + 10 + Math.floor(k / 2) * 14]), g);
-    copias(1.4, 3, 24, MT.hueco, Array.from({ length: 5 }, (_, k) => [xa + 4.8, ym - 12 + k * 6, zA + 70]), g);
+    caja(0.6, GP.grueso - 10, 64, MT.rejillaPlata, xa + 4.9, ym, zA + 74, g);                    // la rejilla perforada de la salida
     // el 12V-2x6 en la punta (según la guía de NVIDIA para la Max-Q): mira al frente del gabinete
     const c = conector(2, 6, 3, { alto: 8, mat: MT.negro });
     c.rotation.y = -Math.PI / 2; c.rotation.z = Math.PI / 2;

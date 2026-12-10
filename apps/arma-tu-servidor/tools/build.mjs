@@ -2708,6 +2708,14 @@ mkdirSync(join(OUT, 'vendor', 'three'), { recursive: true });
 copyFileSync(join(ROOT, 'vendor', 'three', THREE.archivo), join(OUT, 'vendor', 'three', THREE.archivo));
 if (createHash('sha256').update(readFileSync(join(ROOT, 'vendor', 'three', THREE.archivo))).digest('hex') !== THREE.sha256) fail(`vendor/three/${THREE.archivo} no coincide con el sha256 de version.json`);
 for (const f of ['escena.js', 'motor3d.js']) if (!leer('site', f).includes(`./vendor/three/${THREE.archivo}`)) fail(`site/${f} no importa ./vendor/three/${THREE.archivo}`);
+// cada THREE.<Clase> que usan las escenas tiene que estar en entrada.mjs (si no, el paquete rehecho no la trae y la escena se cae a la ilustración)
+{
+  const entrada = leer('vendor', 'three', 'entrada.mjs');
+  const exportadas = new Set([...entrada.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()).filter(Boolean)));
+  const usadas = new Set(readdirSync(join(ROOT, 'site')).filter((f) => f.endsWith('.js')).flatMap((f) => [...leer('site', f).matchAll(/\bTHREE\.([A-Z][A-Za-z0-9]*)/g)].map((m) => m[1])));
+  const faltan = [...usadas].filter((c) => !exportadas.has(c));
+  if (faltan.length) fail(`vendor/three/entrada.mjs no exporta ${faltan.join(', ')} (las usa site/): agrégalas y rehaz el paquete (vendor/three/LEEME.md)`);
+}
 copyFileSync(join(ROOT, 'vendor', 'ronda', 'diagram.js'), join(OUT, 'diagram.js'));
 if (EN) writeFileSync(join(OUT, 'diagram-en.js'), diagramaEn);
 copyFileSync(join(ROOT, 'vendor', 'trueml', 'piezas.js'), join(OUT, 'piezas.js'));

@@ -110,7 +110,7 @@ export function construir(K) {
     const t = bahias;                                                                                // (todas juntas: una llamada de dibujo por material)
     const z = zBahia(k), yc = Y0 + C.alto / 2;
     caja(BH.largo, BH.alto, BH.grueso, MT.negro, X0 + 4 + BH.largo / 2, yc, z, t);                  // la charola con su disco
-    caja(3, BH.alto - 4, BH.grueso - 2, MT.chapa, X0 + 2, yc, z, t);                                   // su frente con rejilla
+    caja(3, BH.alto - 4, BH.grueso - 2, MT.rejillaNegra, X0 + 2, yc, z, t);                             // su frente con rejilla
     caja(1, 30, 5, MT.rojo, X0 + 0.2, yc + BH.alto / 2 - 30, z, t);                                    // la palanca para sacarla
     caja(0.6, 3, 3, MT.led, X0 + 0.2, yc - BH.alto / 2 + 10, z - 4, t);                                // las dos lucecitas: actividad
     caja(0.6, 3, 3, MT.ledAzul, X0 + 0.2, yc - BH.alto / 2 + 10, z + 4, t);                             // y falla o «localízame»
