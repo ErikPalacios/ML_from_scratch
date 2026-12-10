@@ -460,3 +460,46 @@ Los `real` de la tarjeta madre, el CPU, la fuente y el gabinete en la escena («
 3. Para la fase 4 (la hoja): la lista ya trae `@media print` (cada fila sin partir, sin el botón), y la hoja puede leer `piezas.json` con `comprasDe` o con su propia vista con casillas.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 4: lo que quedó
+
+Hecho y publicado el 2026-12-10: commit `46b1d8b`, BUILD `a092ec146faa`. Los cinco simuladores con armado (la torre, el rack, la Jetson, Enchúfalo y Visión) tienen su hoja para imprimir en `/simuladores/<id>/hoja/` y en `/en/simuladores/<id>/hoja/`. La página del simulador tiene un botón que lleva a ella.
+
+Antes de publicar: `build.mjs` (60 páginas, 10 hojas), `prueba.mjs` (726 bien) y `check.mjs` completo (577 ok), todo en verde. Hubo una sola falla, el ancho de `/en/simuladores/tu-compu/` a 375 px, que no tiene hoja; con `--solo ingles` salió bien, así que fue pasajera. Se revisó en vivo: `check.mjs --solo hoja` contra armaservidor.trueml.app (las 10 hojas a 375 px, 1024 px en oscuro y 1440 px; las 10 impresas en carta: torre 5 páginas, rack 8, Jetson 4, Enchúfalo 6, Visión 5, sin pasos partidos), y el HTML sin JS con `curl` (`noindex`, los pasos, el botón escondido, fuera del sitemap, en `sw.js`, enlazadas desde el simulador en los dos idiomas).
+
+**Qué hay**
+
+- **`hojaDe()` y `hojaIr()` en `tools/mano.mjs`** (más `pasosHoja`, `articuloDe` y `ultima`). En `build.mjs` entraron unas 10 líneas: el import, la página de la hoja dentro de `paginaEquipo`, la sección del botón, `robots` en `pagina()` y el filtro del sitemap.
+- **La hoja**, en este orden:
+  - el título («La torre: la hoja de armado»), una bajada, la dirección de la página en línea y el botón «Imprimir la hoja», que sin JavaScript no se ve («Ctrl + P o Cmd + P, tamaño carta»);
+  - «Antes de empezar»: tiempo (con su chip «estimado»), dificultad y personas, la nota del tiempo, las herramientas con casilla y en qué pasos se usan, los cuidados y los manuales que mandan, con su dirección impresa;
+  - la lista de piezas de `piezas.json`, con casilla por fila, el chip de modelo o especificación, para qué sirve, las opciones y la línea de la regla;
+  - los pasos numerados con casilla: `titulo`, `que`, las fuentes, `ojo` y el aviso de quién lo hace;
+  - las fuentes numeradas, con su URL impresa;
+  - tres fechas de revisión (los pasos, «Antes de empezar» y la lista) y la versión del sitio (el BUILD).
+- **Enchúfalo** parte los pasos en «Para tu electricista» y «Lo que haces tú», cada parte en su propia página para poder dársela. Los 6 pasos del electricista citan el artículo de la NOM-001-SEDE-2012 que sale del `dato` de sus hechos del DOF. El build falla si un paso de electricista no tiene artículo.
+- **El papel**: `@page hoja { size: letter }` y, en `@media print`, sin barra, sin pie, sin botón ni «volver», colores claros, ningún paso, cuidado, manual ni fuente partido entre dos páginas, y ningún título solo al final de una página.
+- **El botón**: en la página del simulador, la sección `#hoja-para-imprimir` (después de la lista de piezas) con un link a la hoja. Dentro de la hoja, el botón llama a `window.print()`, con el código en `site/tema.js`.
+- **Los textos**: `sitio.hoja` en `es.json` y `en.json` (27 claves). En inglés, la parte del electricista nombra el código local y el NEC.
+- **Las pruebas**:
+  - `tools/prueba.mjs`: 39 pruebas nuevas, 726 bien. Revisan que los pasos de la hoja sean los del camino bueno, en el mismo orden y en los dos idiomas; los 6 + 6 pasos de Enchúfalo con su artículo; `articuloDe`; el orden de las secciones y las fechas; `noindex`, sitemap y service worker; que no haya marcadores sueltos ni markdown; y que Tu compu, el despacho y el cuarto no tengan hoja.
+  - `node tools/check.mjs --solo hoja`: las 10 hojas en pantalla (ancho, casillas que se palomean, botón que imprime) y en papel. Para el papel, Chrome imprime cada hoja con `--print-to-pdf` y `tools/pdf-paginas.swift` (PDFKit, nuevo) saca el texto de cada página. La prueba revisa que sean hojas carta, que ningún paso quede partido y que no salgan el pie, el botón, el nombre del sitio ni «volver». Se comprobó que la prueba sí detecta los pasos partidos al quitar la regla.
+
+**Decisiones tomadas sin el dueño**
+
+1. **La hoja es `noindex, follow` y no va en el sitemap**: repite lo del simulador (el plan dejaba decidirlo así, aunque también decía «en el sitemap»). Sí va en el service worker, así que se abre sin conexión.
+2. **Los pasos de la hoja son los del camino bueno**, los mismos que la lista sin JavaScript, no todos los de `armado.pasos`. Los otros son las ramas de lo que sale mal en el simulador (Enchúfalo a 220 V: 12 de sus 16 pasos). La prueba de «mismos pasos y mismo orden» compara con ese camino. La numeración sigue de corrido en las dos partes de Enchúfalo.
+3. **No hay `site/hoja.js`**: el botón de imprimir vive en `site/tema.js`, que ya carga en todas las páginas. Así no se tocaron las listas de archivos, del service worker y del hash de `build.mjs`, que la rama de los gráficos 3D también edita.
+4. **En la página del simulador, «Imprimir la hoja» es un link a la hoja**, no un `window.print()`: imprimir el simulador sacaría la escena y los retos.
+5. **En la parte del electricista no se repite el aviso de quién lo hace**: lo dice el título de la parte. En su lugar va el artículo de la NOM.
+6. **`contacto_b` (Enchúfalo) gana el hecho `nom_210_21_b1`** en sus `hechos`: sin él, ese paso de electricista no tenía artículo que citar.
+7. **Las fuentes se numeran de corrido en toda la hoja**, con la URL impresa al final, porque en papel no se puede hacer clic.
+
+**Pendiente**
+
+1. Algunos pasos hablan como simulador y en papel se leen raro: «Elige cuál: la de esta torre o una más chica», «Elige esa opción para ver qué pasa», «Aquí también eliges qué kit te llegó». Que los revise la fase 9 (o la 7, cuando revise los pasos contra los manuales).
+2. La fase 7, al poner `manual` en cada paso, puede hacer que la hoja lo imprima junto a sus fuentes.
+3. `check.mjs --solo hoja` en papel pide macOS (usa `swift` y PDFKit).
+4. Tu compu no tiene hoja hasta que la fase 8 le dé pasos. Cuando los tenga, sale sola: la hoja se hace para todo equipo de «Ármalo a mano» con `armado` y `mano`.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
