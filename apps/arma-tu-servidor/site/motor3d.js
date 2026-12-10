@@ -175,6 +175,8 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   // el acero perforado: el frente de las charolas de disco (negro) y la salida de aire en la placa de una GPU (plata)
   MT.rejillaNegra = RENDER_ANTES ? MT.chapa : std(0x30343c, 0.5, 0.15, { map: rejilla(4, 0.36) });
   MT.rejillaPlata = RENDER_ANTES ? MT.plata : std(0xd7d9dd, 0.3, 0.85, { map: rejilla(3.2, 0.34) });
+  // la espuma metálica dorada del frente y de atrás de la DGX Spark: poros chicos y muy juntos
+  MT.espumaOro = RENDER_ANTES ? std(0xc9ad78, 0.4, 0.6) : std(0xd4b882, 0.6, 0.4, { map: rejilla(1.4, 0.22) });
   const forro = std(0x16171b, 0.75, 0.05);     // el hilo negro de los cables modulares
   const conColores = std(0xffffff, 0.6, 0.05, { vertexColors: true });   // el mismo cable, con cada hilo del color de su función
 
@@ -253,7 +255,9 @@ export function crearEquipo3D(contenedor, D, { alTocar, quieto = false } = {}, c
   };
   // muchas copias de una misma caja (aletas, pines, chips): una sola llamada de dibujo
   function copias(w, h, d, mat, posiciones, padre) {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, d), mat, posiciones.length);
+    // hasta 64 copias, con la misma caja de borde redondo y UV en mm que caja() (las rejillas salen a su tamaño);
+    // las de cientos (los agujeros de un frente), una caja simple: el canto no se ve y cuesta 4 veces más triángulos
+    const im = new THREE.InstancedMesh(posiciones.length <= 64 ? cajaGeo(w, h, d) : new THREE.BoxGeometry(w, h, d), mat, posiciones.length);
     const m4 = new THREE.Matrix4();
     posiciones.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, m4); });
     im.instanceMatrix.needsUpdate = true;

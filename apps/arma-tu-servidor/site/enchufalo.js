@@ -134,7 +134,7 @@ export function construir(K) {
   caja(C.fondo, C.alto, C.ancho, MT.zinc, (X0 + X1) / 2, Y0 + C.alto / 2, zc, servidor);
   for (const s of [-1, 1]) caja(3, C.alto - 2, (R.panel - C.ancho) / 2, MT.chapa, X1 + 1.5, Y0 + C.alto / 2, zc + s * (C.ancho / 2 + (R.panel - C.ancho) / 4), servidor);
   caja(3, C.alto - 20, C.ancho - 20, MT.negro, X1 + 1, Y0 + C.alto / 2, zc, servidor);                          // el frente con sus bahías
-  copias(1, 30, 22, MT.chapa, Array.from({ length: 8 }, (_, k) => [X1 + 3, Y0 + C.alto / 2, Z0 + 90 + k * 34]), servidor);
+  copias(1, C.alto - 30, 28, MT.malla, Array.from({ length: 8 }, (_, k) => [X1 + 3, Y0 + C.alto / 2, Z0 + 90 + k * 34]), servidor);   // las charolas, perforadas
   const luzServidor = new THREE.Mesh(new THREE.BoxGeometry(1, 5, 5), new THREE.MeshBasicMaterial({ color: 0x5ce08a }));
   luzServidor.position.set(X1 + 3.2, Y0 + C.alto - 30, Z1 - 30); servidor.add(luzServidor);
   caja(1, 60, 60, MT.hueco, X0 - 0.4, Y0 + C.alto - 45, Z0 + 60, servidor);                                     // los dos ventiladores de atrás

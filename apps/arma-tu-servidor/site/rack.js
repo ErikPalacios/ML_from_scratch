@@ -116,7 +116,7 @@ export function construir(K) {
     caja(0.6, 3, 3, MT.ledAzul, X0 + 0.2, yc - BH.alto / 2 + 10, z + 4, t);                             // y falla o «localízame»
   }
   // las bahías de 5.25" (vacías, con su tapa)
-  for (let k = 0; k < BH.n_525; k++) caja(3, C.alto - 20, BH.ancho_525 - 3, MT.chapa, X0 + 1.5, Y0 + C.alto / 2, Z0 + BH.z0 + k * BH.ancho_525 + BH.ancho_525 / 2, chasis);
+  for (let k = 0; k < BH.n_525; k++) caja(3, C.alto - 20, BH.ancho_525 - 3, MT.rejillaNegra, X0 + 1.5, Y0 + C.alto / 2, Z0 + BH.z0 + k * BH.ancho_525 + BH.ancho_525 / 2, chasis);
   const xBP = X0 + 4 + BH.largo + 6;
   const backplane = pieza('backplane', { sale: [0, 1, 0], dist: 140, padre: servidor });
   {

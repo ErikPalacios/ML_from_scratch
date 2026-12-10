@@ -15,7 +15,7 @@ function construir(K) {
   const { THREE, V3, MT, std, M, caja, cil, copias, pieza } = K;
   const ME = M.mesa, MN = M.monitor, CO = M.columna;
   const madera = std(0xb08a62, 0.8, 0.0), maderaOsc = std(0x8a6a4a, 0.85, 0.0);
-  const aluMac = std(0xc9ccd1, 0.35, 0.6), dorado = std(0xb59a6a, 0.4, 0.6), negroSpark = std(0x1d1f24, 0.5, 0.3);
+  const aluMac = std(0xc9ccd1, 0.35, 0.6), dorado = std(0xb59a6a, 0.4, 0.6);
 
   const mesa = pieza('mesa', { dist: 0 });
   caja(ME.ancho, ME.grosor, ME.fondo, madera, 0, -ME.grosor / 2, 0, mesa);
@@ -31,10 +31,12 @@ function construir(K) {
       caja(c.ancho, c.alto - 4, c.fondo, aluMac, c.x, (c.alto - 4) / 2 + 4, c.z, p);
       caja(c.ancho - 20, 4, c.fondo - 20, MT.plastico, c.x, 2, c.z, p);
       copias(3, 3, 1, MT.led, [[c.x + c.ancho / 2 - 18, c.alto * 0.3, c.z + c.fondo / 2 + 0.6]], p);
+      // la Mac Studio saca el aire por una rejilla atrás, abajo de los puertos
+      if (id === 'studio') caja(c.ancho - 36, c.alto * 0.3, 1, MT.rejillaPlata, c.x, c.alto * 0.3, c.z - c.fondo / 2 - 0.4, p);
     } else {
       // la DGX Spark: dorada, con su frente de espuma metálica
       caja(c.ancho, c.alto, c.fondo, dorado, c.x, c.alto / 2, c.z, p);
-      caja(c.ancho - 6, c.alto - 6, 2, negroSpark, c.x, c.alto / 2, c.z + c.fondo / 2 + 0.4, p);
+      for (const s of [1, -1]) caja(c.ancho - 6, c.alto - 6, 2, MT.espumaOro, c.x, c.alto / 2, c.z + s * (c.fondo / 2 + 0.4), p);
     }
     cajas[id] = { p, c };
   }

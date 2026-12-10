@@ -26,6 +26,7 @@ export function construir(K) {
   const ux = UP.x, uz = UP.z;
   caja(UP.ancho, UP.alto, UP.fondo, MT.negro, ux, UP.alto / 2, uz, ups);
   caja(UP.ancho - 16, UP.alto - 40, 3, MT.plastico, ux, UP.alto / 2 + 6, uz + UP.fondo / 2 + 1.5, ups);          // el frente
+  caja(UP.ancho - 36, UP.alto * 0.5, 1, MT.rejillaNegra, ux, 40 + UP.alto * 0.25, uz + UP.fondo / 2 + 3.2, ups); // por donde entra el aire
   const pantallaUps = new THREE.Mesh(new THREE.BoxGeometry(UP.ancho * 0.55, 34, 1), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }));
   pantallaUps.position.set(ux, UP.alto - 70, uz + UP.fondo / 2 + 3.2); ups.add(pantallaUps);
   const luzUps = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 1), new THREE.MeshBasicMaterial({ color: 0x5ce08a }));
