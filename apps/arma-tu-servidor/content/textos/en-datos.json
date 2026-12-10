@@ -1062,6 +1062,14 @@
    "manual_apc": {
     "dato": "PDU safety sheet",
     "valor": "APC rack PDU safety sheet (990-3433J)"
+   },
+   "sc747_ventiladores_corriente": {
+    "dato": "How the fans get power (chassis manual)",
+    "valor": "from the motherboard, through 4-pin connectors; the chassis includes extension cables for the middle and rear fans"
+   },
+   "sc747_panel_dividido": {
+    "dato": "The split front-panel cable (chassis manual)",
+    "valor": "a split cable, from the panel’s 16 pins to several board headers (CBL-0068L), for boards that need several connections"
    }
   },
   "equipos/torre": {

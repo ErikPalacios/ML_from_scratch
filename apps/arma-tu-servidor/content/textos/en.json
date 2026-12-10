@@ -1456,7 +1456,7 @@
           "nombre": "The fan wall",
           "corto": "CHA_FAN 1–4",
           "que": "Each fan in the wall goes to a CHA_FAN header on the board (the BMC reads them and speeds them up). Their four wires: {conector_ventilador}.",
-          "ojo": "In servers the BMC watches each fan's RPM: if one stops, it flags it in red and sends an alert (approximate: where Supermicro wires its fans is in the chassis manual, which we couldn't read)."
+          "ojo": "In servers the BMC watches each fan's RPM: if one stops, it flags it in red and sends an alert. The chassis manual says they get power {sc747_ventiladores_corriente}."
         },
         "cha_fan_atras": {
           "nombre": "The rear fans",
@@ -1556,7 +1556,7 @@
         "lista": [
           "**At 127 V there's no redundancy.** Each power supply delivers {fuente_w_baja} at {tension_baja} and the server draws about {suma_w} W: the two together can handle it, but if one fails, the other can't hold it alone. At {tension_alta} each one delivers {fuente_w} and it can.",
           "**Not enough connectors.** The PDB comes with the chassis ({chasis_edad}): {pdb_salidas}. The CPU's two EPS take its two CPU outputs and the GPUs' two adapters take its four 8-pin ones; the board's two PCIE_8P_PWR are left without a cable, and with two GPUs {madre_8p}.",
-          "**What we couldn't check:** the chassis manual (whether the ASUS mounting holes line up, where its fans and front panel connect) and what sense level a dual 8-pin adapter gives the GPU. The page marks those spots as approximate."
+          "**What we couldn't confirm:** whether the ASUS mounting holes land on the chassis's standoffs (its manual only says to compare them and add or remove standoffs), whether its split front-panel cable fits the ASUS F_PANEL, and what sense level a dual 8-pin adapter gives the GPU. The page marks those spots as approximate."
         ]
       },
       "frases": {
@@ -1569,7 +1569,7 @@
         "que": "What it is",
         "fuente": "Sources",
         "cables_titulo": "All the cables",
-        "cables_intro": "Every cable, where it runs from and to, and what each wire carries. Where each part sits inside the chassis is approximate: we couldn't read the chassis manual.",
+        "cables_intro": "Every cable, where it runs from and to, and what each wire carries. Where each part sits inside the chassis is approximate: the chassis manual has no map for this ASUS board.",
         "cable": "Cable",
         "de": "From",
         "a": "To"
@@ -1801,7 +1801,7 @@
           "cha_fan": {
             "titulo": "The wall fans to the board",
             "que": "Each module in the wall goes to a chassis fan header: {madre_cha_fan}. Through those wires the board knows how fast each one spins, and the BMC keeps watch.",
-            "ojo": "Where they go isn't confirmed. The backplane has {backplane_ventiladores}, and the chassis manual, which says how Supermicro wires them, couldn't be read here: having them go straight to the board is approximate."
+            "ojo": "The chassis manual says they get power {sc747_ventiladores_corriente}. The backplane also has {backplane_ventiladores}: which of the two suits this ASUS board isn't published (approximate)."
           },
           "cha_fan_atras": {
             "titulo": "The rear fans to the board",
@@ -1810,7 +1810,7 @@
           "f_panel": {
             "titulo": "The front panel",
             "que": "The buttons and lights on the front: {chasis_panel}. Their wires go to the board's F_PANEL, {asus_fpanel}.",
-            "ojo": "The Supermicro panel comes with {chasis_panel_cable}; for the ASUS each pair of wires has to go to its pin through an adapter, and neither maker publishes one (approximate)."
+            "ojo": "The Supermicro panel comes with {chasis_panel_cable}. For boards with a different header, the chassis manual lists {sc747_panel_dividido}; whether it reaches each pin of the ASUS F_PANEL isn't published (approximate)."
           },
           "tapa": {
             "titulo": "The cover",
@@ -1867,7 +1867,7 @@
         "cuidados": {
           "compatible": {
             "titulo": "Before you buy: nobody confirms the board fits the chassis",
-            "que": "This comes first because it changes what you buy. No published source says this ASUS board screws into this Supermicro chassis: not Supermicro, not ASUS, not anyone who has built it and written about it. We searched again while checking the manuals, and found nothing. Supermicro says what the chassis takes: {chasis_madre}, and the boards it approves are {chasis_madres}. The ASUS is another format (EEB), which Supermicro doesn't name: nobody publishes whether its holes land on the chassis's standoffs. The front panel doesn't match either: the chassis comes with {chasis_panel_cable}, and the ASUS uses a different header. Before you buy, ask the integrator or the seller to confirm it in writing, or pick a board from Supermicro's list."
+            "que": "This comes first because it changes what you buy. No published source says this ASUS board screws into this Supermicro chassis: not Supermicro, not ASUS, not anyone who has built it and written about it. We searched again while checking the manuals, and found nothing. Supermicro says what the chassis takes: {chasis_madre}, and the boards it approves are {chasis_madres}. The ASUS is another format (EEB), which Supermicro doesn't name: nobody publishes whether its holes land on the chassis's standoffs, and the chassis manual only says to compare the holes and add or remove standoffs. The front panel doesn't match either: the chassis comes with {chasis_panel_cable}, and the ASUS uses a different header; the manual lists {sc747_panel_dividido}, but nobody says it works with this board. Before you buy, ask the integrator or the seller to confirm it in writing, or pick a board from Supermicro's list."
           },
           "desconectado": {
             "titulo": "Everything unplugged",

@@ -281,7 +281,7 @@
       "dato": "Tarjetas que acepta",
       "valor": "hasta E-ATX de 15.2 × 13.2 pulgadas, ATX y Micro ATX",
       "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
-      "nota": "Supermicro no menciona el formato EEB de ASUS, y en su lista de tarjetas compatibles (chasis_madres) solo hay tarjetas suyas: la M12SWA-TF, Threadripper PRO, es de un tamaño parecido. Que los agujeros de la ASUS coincidan con los postes no está publicado. Se volvió a buscar el 2026-12-10 (la página del chasis y su lista, el manual de ASUS, el buscador): nada.",
+      "nota": "Supermicro no menciona el formato EEB de ASUS, y en su lista de tarjetas compatibles (chasis_madres) solo hay tarjetas suyas: la M12SWA-TF, Threadripper PRO, es de un tamaño parecido. Que los agujeros de la ASUS coincidan con los postes no está publicado. Se volvió a buscar el 2026-12-10 (la página del chasis y su lista, el manual de ASUS, el buscador): nada. El manual del SC747 (cap. 4.6, p. 45) tampoco nombra tarjetas: solo dice comparar los agujeros de la tarjeta con los del chasis y poner o quitar postes.",
       "revisado": "2026-12-10"
     },
     {
@@ -295,7 +295,7 @@
       "dato": "Ventiladores",
       "valor": "4 de 92 mm hot-swap a la mitad y 2 de 80 mm atrás",
       "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
-      "nota": "La ficha de Supermicro dice «2x 80 mm hot-swap PWM fans and 4x 92 mm hot-swap fans»; su lista de partes nombra un solo ventilador de 80 mm (se contradice). Revisado el 2026-12-03."
+      "nota": "La ficha de Supermicro dice «2x 80 mm hot-swap PWM fans and 4x 92 mm hot-swap fans»; su lista de partes nombra un solo ventilador de 80 mm (se contradice). Revisado el 2026-12-03. El manual del SC747 (p. 52) dice seis: cuatro a la mitad y dos atrás (revisado el 2026-12-10)."
     },
     {
       "id": "chasis_ventiladores_tam",
@@ -338,7 +338,7 @@
       "dato": "El cable del panel",
       "valor": "un cable plano de 16 hilos, hecho para el conector de las tarjetas Supermicro",
       "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
-      "nota": "Con una tarjeta ASUS (F_PANEL, otro conector) hay que llevar cada par de hilos a su pin. Ni Supermicro ni ASUS publican ese adaptador; se volvió a buscar el 2026-12-10.",
+      "nota": "Con una tarjeta ASUS (F_PANEL, otro conector) hay que llevar cada par de hilos a su pin. El manual del SC747 (p. 80) da un cable dividido para tarjetas que piden varias conexiones (sc747_panel_dividido); ni Supermicro ni ASUS dicen que sirva para el F_PANEL de esta tarjeta. Revisado el 2026-12-10.",
       "revisado": "2026-12-10"
     },
     {
@@ -727,7 +727,7 @@
       "dato": "Manual del chasis",
       "valor": "Manual de usuario del chasis Supermicro SC747",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
-      "nota": "Supermicro, «SC747 Chassis Series User's Manual». La descarga automática da error 403; se leyó en el navegador el 2026-12-10 (fase 2: las herramientas, los cuidados y los rieles, p. 18–28 y 82). La fase 6, el mismo día, no lo pudo volver a abrir: los pasos de los ventiladores citan su sección «System Fans», que aparece en el índice del manual, y lo que no se leyó lo dice cada paso."
+      "nota": "Supermicro, «SC747 Chassis Series User's Manual». Se leyó en el navegador el 2026-12-10 (fase 2: las herramientas, los cuidados y los rieles, p. 18–28 y 82). Al cerrar la fase 6, el mismo día, se volvió a bajar con una descarga normal y se confirmaron las páginas de los pasos: 23 y 24 (rieles), 25 (al rack), 30 (la tapa) y 52 (los ventiladores)."
     },
     {
       "id": "manual_asus",
@@ -770,7 +770,7 @@
       "dato": "Antes de abrirlo",
       "valor": "apaga el servidor y quita los cables de corriente de atrás de las fuentes",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
-      "nota": "Manual del SC747, cap. 4, «Removing the Chassis Main Cover», paso 1: «Power down the system and remove the power cords from the rear of the power supplies» (revisado el 2026-12-10)."
+      "nota": "Manual del SC747, cap. 4.3, p. 30, «Removing the Chassis Main Cover», paso 1: «Power down the system and remove the power cords from the rear of the power supplies» (revisado el 2026-12-10)."
     },
     {
       "id": "asus_cpu_posicion",
@@ -799,6 +799,22 @@
       "valor": "el estabilizador del rack tiene que estar puesto, y se saca una sola cosa a la vez: dos afuera al mismo tiempo pueden voltear el rack",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
       "nota": "Manual del SC747, cap. 3, p. 18 («Rack Precautions»: «You should extend only one component at a time») y p. 25 («Stability hazard») (revisado el 2026-12-10)."
+    },
+    {
+      "id": "sc747_ventiladores_corriente",
+      "dato": "Cómo se alimentan los ventiladores (manual del chasis)",
+      "valor": "de la tarjeta madre, con conectores de 4 pines; el chasis trae extensiones para los de la mitad y los de atrás",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, cap. 1, p. 10 («System fans are powered from the motherboard. These fans are powered by 4-pin connectors») y apéndice A.2, p. 78 (CBL-0216L para los de la mitad, CBL-0286L para los de atrás) (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "sc747_panel_dividido",
+      "dato": "El cable dividido del panel (manual del chasis)",
+      "valor": "un cable dividido, de los 16 pines del panel a varios conectores de la tarjeta (CBL-0068L), para tarjetas que piden varias conexiones",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, apéndice A.3, p. 80, «Front Panel to the Motherboard»: «Split cables: Use these cable if your motherboard requires several different connections from the front panel». No dice qué tarjetas (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "nom036_carga",
@@ -2206,7 +2222,7 @@
         ],
         "manual": {
           "doc": "sc747",
-          "pagina": "System Fans",
+          "pagina": "52",
           "hecho": "chasis_ventiladores"
         }
       },
@@ -2247,7 +2263,8 @@
         "hechos": [
           "madre_cha_fan",
           "madre_ventiladores",
-          "backplane_ventiladores"
+          "backplane_ventiladores",
+          "sc747_ventiladores_corriente"
         ],
         "manual": {
           "doc": "asus",
@@ -2277,7 +2294,8 @@
         "hechos": [
           "chasis_panel",
           "chasis_panel_cable",
-          "asus_fpanel"
+          "asus_fpanel",
+          "sc747_panel_dividido"
         ],
         "manual": {
           "doc": "asus",
@@ -2295,7 +2313,7 @@
         ],
         "manual": {
           "doc": "sc747",
-          "pagina": "Removing the Chassis Main Cover",
+          "pagina": "30",
           "hecho": "sc747_desconectar"
         }
       },
@@ -2465,7 +2483,7 @@
     ]
   },
   "mano": {
-    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador: la descarga automática da 403), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. Fase 6 (2026-12-10): cada paso cita su manual; el cuidado de la compatibilidad va primero, porque nadie publica que la tarjeta ASUS atornille en este chasis. El manual del disipador Noctua NH-D9 TR5-SP6 4U existe, pero no se pudo abrir (noctua.at pide verificar el navegador): sus dos pasos dicen «sin manual a la vista».",
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador en la fase 2; la fase 6 lo volvió a bajar y confirmó las páginas de los pasos), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. Fase 6 (2026-12-10): cada paso cita su manual; el cuidado de la compatibilidad va primero, porque nadie publica que la tarjeta ASUS atornille en este chasis. El manual del disipador Noctua NH-D9 TR5-SP6 4U existe, pero no se pudo abrir (noctua.at pide verificar el navegador): sus dos pasos dicen «sin manual a la vista».",
     "personas": 2,
     "dificultad": "alta",
     "tiempo": "rack_tiempo",
@@ -2506,7 +2524,8 @@
         "hechos": [
           "chasis_madre",
           "chasis_madres",
-          "chasis_panel_cable"
+          "chasis_panel_cable",
+          "sc747_panel_dividido"
         ]
       },
       {

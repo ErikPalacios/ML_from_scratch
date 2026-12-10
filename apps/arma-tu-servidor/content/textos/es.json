@@ -1456,7 +1456,7 @@
           "nombre": "La pared de ventiladores",
           "corto": "CHA_FAN 1–4",
           "que": "Cada ventilador de la pared a un conector CHA_FAN de la tarjeta (el BMC los lee y los acelera). Sus cuatro hilos: {conector_ventilador}.",
-          "ojo": "En los servidores el BMC vigila las vueltas de cada uno: si uno se para, lo marca en rojo y avisa (aproximado: dónde conecta Supermicro sus ventiladores está en el manual del chasis, que no se pudo leer)."
+          "ojo": "En los servidores el BMC vigila las vueltas de cada uno: si uno se para, lo marca en rojo y avisa. El manual del chasis dice que se alimentan {sc747_ventiladores_corriente}."
         },
         "cha_fan_atras": {
           "nombre": "Los ventiladores de atrás",
@@ -1556,7 +1556,7 @@
         "lista": [
           "**A 127 V no hay redundancia.** Cada fuente da {fuente_w_baja} a {tension_baja} y el servidor pide unos {suma_w} W: las dos juntas sí pueden, pero si una falla, la otra no aguanta sola. A {tension_alta} cada una da {fuente_w} y sí.",
           "**Faltan conectores.** La PDB viene con el chasis ({chasis_edad}): {pdb_salidas}. Los dos EPS del CPU usan sus dos salidas de CPU y los dos adaptadores de las GPUs usan sus cuatro de 8 pines; los dos PCIE_8P_PWR de la tarjeta se quedan sin cable, y con dos GPUs {madre_8p}.",
-          "**Lo que no se pudo revisar:** el manual del chasis (que los agujeros de la ASUS coincidan, dónde se conectan sus ventiladores y su panel) y qué nivel de aviso le da a la GPU un adaptador de dos 8 pines. La página lo marca como aproximado donde toca."
+          "**Lo que no se pudo confirmar:** que los agujeros de la ASUS caigan sobre los postes del chasis (su manual solo pide compararlos y poner o quitar postes), que su cable dividido del panel sirva para el F_PANEL de la ASUS, y qué nivel de aviso le da a la GPU un adaptador de dos 8 pines. La página lo marca como aproximado donde toca."
         ]
       },
       "frases": {
@@ -1569,7 +1569,7 @@
         "que": "Qué es",
         "fuente": "Fuentes",
         "cables_titulo": "Todos los cables",
-        "cables_intro": "Cada cable, de dónde a dónde va y qué lleva cada hilo. Dónde va cada pieza dentro del chasis es aproximado: el manual del chasis no se pudo leer.",
+        "cables_intro": "Cada cable, de dónde a dónde va y qué lleva cada hilo. Dónde va cada pieza dentro del chasis es aproximado: el manual del chasis no trae un mapa para esta tarjeta ASUS.",
         "cable": "Cable",
         "de": "De",
         "a": "A"
@@ -1801,7 +1801,7 @@
           "cha_fan": {
             "titulo": "Los ventiladores de la pared a la tarjeta",
             "que": "Cada módulo de la pared va a un conector de ventilador del chasis: {madre_cha_fan}. Por esos hilos la tarjeta sabe cuántas vueltas da cada uno, y el BMC lo vigila.",
-            "ojo": "A dónde van no está confirmado. El backplane trae {backplane_ventiladores}, y el manual del chasis, que dice cómo los conecta Supermicro, no se pudo leer aquí: que vayan directo a la tarjeta es aproximado."
+            "ojo": "El manual del chasis dice que se alimentan {sc747_ventiladores_corriente}. El backplane también trae {backplane_ventiladores}: cuál de los dos conviene con esta tarjeta ASUS no está publicado (aproximado)."
           },
           "cha_fan_atras": {
             "titulo": "Los de atrás a la tarjeta",
@@ -1810,7 +1810,7 @@
           "f_panel": {
             "titulo": "El panel del frente",
             "que": "Los botones y las luces del frente: {chasis_panel}. Sus hilos van al conector F_PANEL de la tarjeta, {asus_fpanel}.",
-            "ojo": "El panel de Supermicro trae {chasis_panel_cable}; para la ASUS hace falta llevar cada par de hilos a su pin con un adaptador, y ninguno de los dos fabricantes lo publica (aproximado)."
+            "ojo": "El panel de Supermicro trae {chasis_panel_cable}. Para tarjetas con otro conector, el manual del chasis da {sc747_panel_dividido}; que llegue a cada pin del F_PANEL de la ASUS no está publicado (aproximado)."
           },
           "tapa": {
             "titulo": "La tapa",
@@ -1867,7 +1867,7 @@
         "cuidados": {
           "compatible": {
             "titulo": "Antes de comprar: nadie confirma que la tarjeta quepa en el chasis",
-            "que": "Esto va primero porque cambia qué compras. Ninguna fuente publicada dice que esta tarjeta ASUS atornille en este chasis Supermicro: ni Supermicro, ni ASUS, ni alguien que lo haya armado y lo cuente. Se volvió a buscar al revisar los manuales, y nada. Supermicro dice qué acepta el chasis: {chasis_madre}, y las tarjetas que da por buenas son {chasis_madres}. La ASUS es de otro formato (EEB), que Supermicro no nombra: que sus agujeros caigan sobre los postes del chasis, nadie lo publica. Tampoco cuadra el panel del frente: el chasis trae {chasis_panel_cable}, y la ASUS usa otro conector. Antes de comprar, pide al integrador o al vendedor que lo confirme por escrito, o elige una tarjeta de la lista de Supermicro."
+            "que": "Esto va primero porque cambia qué compras. Ninguna fuente publicada dice que esta tarjeta ASUS atornille en este chasis Supermicro: ni Supermicro, ni ASUS, ni alguien que lo haya armado y lo cuente. Se volvió a buscar al revisar los manuales, y nada. Supermicro dice qué acepta el chasis: {chasis_madre}, y las tarjetas que da por buenas son {chasis_madres}. La ASUS es de otro formato (EEB), que Supermicro no nombra: que sus agujeros caigan sobre los postes del chasis, nadie lo publica, y el manual del chasis solo pide comparar los agujeros y poner o quitar postes. Tampoco cuadra el panel del frente: el chasis trae {chasis_panel_cable}, y la ASUS usa otro conector; el manual da {sc747_panel_dividido}, pero nadie dice que sirva para esta tarjeta. Antes de comprar, pide al integrador o al vendedor que lo confirme por escrito, o elige una tarjeta de la lista de Supermicro."
           },
           "desconectado": {
             "titulo": "Todo desconectado",

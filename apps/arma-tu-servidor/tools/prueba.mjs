@@ -2098,6 +2098,14 @@ console.log('«Ármalo a mano», fase 6: fieles al manual (el servidor de rack)'
     && t(L).armado.pasos.disipador.ojo.includes('{noctua_orientacion}') && !/frente hacia atrás\.|flows front to back/.test(t(L).armado.pasos.disipador.que) && !/palanca verde|green lever/.test(t(L).armado.pasos.fuente1.que)
     && t(L).armado.pasos.cha_fan.ojo.includes('{backplane_ventiladores}') && t(L).armado.pasos.red_bmc.ojo.includes('{asmb_clave}')),
     'rack: el CPU con su marco y Torx T20, el adaptador de NVIDIA, el disipador sin prometer «del frente hacia atrás», la fuente sin «palanca verde», los ventiladores del backplane y la contraseña del BMC');
+  // el manual del SC747 se volvió a bajar al cerrar la fase: páginas reales y ya no «no se pudo leer»
+  const pg = (id) => P.find((p) => p.id === id).manual.pagina;
+  ok(pg('riel_dentro') === '23' && pg('riel_fuera') === '24' && pg('al_rack') === '25' && pg('tapa') === '30' && pg('ventiladores') === '52'
+    && /p\. 10/.test(H.sc747_ventiladores_corriente.nota) && /CBL-0068L/.test(H.sc747_panel_dividido.valor),
+    'SC747: los pasos del chasis citan sus páginas (23, 24, 25, 30, 52), y salen del manual cómo se alimentan los ventiladores (p. 10) y el cable dividido del panel (p. 80)');
+  ok(['es', 'en'].every((L) => !/manual del chasis[^"]*no se pudo leer|couldn't read the chassis manual|chassis manual[^"]*couldn't be read|which we couldn't read/.test(JSON.stringify(t(L))))
+    && ['es', 'en'].every((L) => t(L).armado.pasos.cha_fan.ojo.includes('{sc747_ventiladores_corriente}') && t(L).armado.pasos.f_panel.ojo.includes('{sc747_panel_dividido}')),
+    'rack: ningún texto dice ya que el manual del chasis no se pudo leer; los ventiladores y el panel citan lo que dice');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
