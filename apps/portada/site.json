@@ -108,6 +108,19 @@
       "cta": "Probar la demo",
       "etapas": "todas",
       "num": "05"
+    },
+    {
+      "id": "arma",
+      "tag": "Simuladores",
+      "title": "Arma tu servidor",
+      "text": "Monta servidores de IA propios pieza por pieza, de una Jetson a un rack: cada cable, la luz y el calor, y la respuesta escribiéndose a la velocidad del hardware. Incluye una calculadora para saber qué servidor necesitas para tu modelo.",
+      "url": "https://armaservidor.trueml.app",
+      "cta": "Armar un servidor",
+      "etapas": [
+        "api",
+        "orquestacion"
+      ],
+      "num": "06"
     }
   ],
   "rutas": [
