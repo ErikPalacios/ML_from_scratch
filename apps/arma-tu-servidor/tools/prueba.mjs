@@ -1776,5 +1776,72 @@ console.log('«El modelo gigante», parte B: dos cajas, se cae una y el rack (mo
   ok(!/parte B|part B/i.test(JSON.stringify(es.avisos) + JSON.stringify(en.avisos) + es.resumen + en.resumen) && !('parte_b' in es.correr.vivo.precarga) && !('parte_b' in en.correr.vivo.precarga), 'los textos ya no dicen que las varias cajas y el rack son «la parte B»');
 }
 
+console.log('La portada en tres secciones: «Ármalo a mano», «Ponlo a trabajar» y «El centro de datos»');
+{
+  const enSeccion = (html, id) => [...((html.split(`id="gal-${id}"`)[1] || '').split('</ol>')[0].matchAll(/href="(?:\/en)?\/(?:simuladores\/([^/]+)|(casos))\/"/g))].map((m) => m[1] || m[2]);
+  const MANO = ['jetson', 'tu-compu', 'la-torre', 'servidor-de-rack', 'enchufalo', 'vision'];
+  const TRABAJAR = ['memoria-unificada', 'hazle-una-pregunta', 'workstation', 'servidor-despacho', 'el-cuarto', 'casos'];
+  const CENTRO = ['la-escala', 'dgx-por-dentro', 'fila-de-racks', 'modelo-gigante'];
+  for (const ruta of ['/', '/en/']) {
+    const html = readFileSync(new URL(`../dist${ruta}index.html`, import.meta.url), 'utf8');
+    ok(JSON.stringify(enSeccion(html, 'mano')) === JSON.stringify(MANO) && JSON.stringify(enSeccion(html, 'trabajar')) === JSON.stringify(TRABAJAR) && JSON.stringify(enSeccion(html, 'centro')) === JSON.stringify(CENTRO) && (html.match(/chip--tambien/g) || []).length === 3,
+      `${ruta}: 6 en «Ármalo a mano» (Jetson, Enchúfalo y Visión con «+ ponlo a trabajar»), 6 en «Ponlo a trabajar» y 4 en «El centro de datos», cada sección de chico a grande`);
+  }
+}
+
+console.log('«Ármalo a mano», fase 1: «Antes de empezar» y el aviso de paso (con un equipo de mentira)');
+{
+  const { manoDe } = await import('./mano.mjs');
+  const { avisoPaso, QUIENES } = await import('../site/armado.js');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  // el equipo de mentira: tres pasos, uno de dos personas y con su manual; una herramienta, un cuidado y un manual
+  const mentira = () => ({
+    hechos: [{ id: 'm_tiempo', valor: '1 a 2', unidad: 'horas', estimado: true, nota: 'Estimado: de mentira.' }, { id: 'm_llave', valor: 'una llave', fuente: 'https://ejemplo.test/llave' },
+      { id: 'm_manual', valor: 'Manual de mentira', fuente: 'https://ejemplo.test/manual.pdf' }, { id: 'm_sin', valor: 'sin fuente' }],
+    armado: { pasos: [{ id: 'a' }, { id: 'b', quien: 'dos_personas', manual: { doc: 'man', pagina: '2-4', hecho: 'm_llave' } }, { id: 'c', quien: 'electricista' }] },
+    mano: { personas: 2, dificultad: 'media', tiempo: 'm_tiempo', herramientas: [{ id: 'llave', hechos: ['m_llave'], pasos: ['b'] }], cuidados: [{ id: 'quieto', hechos: ['m_llave'] }], manuales: [{ id: 'man', hecho: 'm_manual' }] },
+  });
+  const textos = () => ({ armado: { pasos: { a: { titulo: 'Paso A' }, b: { titulo: 'Paso B' }, c: { titulo: 'Paso C' } } },
+    mano: { intro: 'Intro.', tiempo_nota: 'Así se estimó.', dificultad: 'Por qué.', personas: 'Quiénes.', herramientas: { llave: { nombre: 'La llave', que: 'Qué es.' } }, cuidados: { quieto: { titulo: 'Quieto', que: 'Por qué.' } } } });
+  const correr = (eq, t, { enMano = true, L = 'es' } = {}) => {
+    const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+    const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return manoDe({ sim: { id: 'mentira', equipo: 'mentira' }, enMano, eq, A: eq.armado, t, Ts: TX[L].sitio, H, inline: (x) => x, esc, tr: (h, k) => h[k],
+      enlaces: (u) => (u.length ? `<p class="ficha__fuentes">${u.join(' ')}</p>` : ''), fuenteDe: (ids) => ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])), fail: (m) => { throw new Error(m); } });
+  };
+  const falla = (cambiar, que) => { const eq = mentira(), t = textos(); cambiar(eq, t); try { correr(eq, t); return false; } catch (e) { return new RegExp(que).test(e.message); } };
+  for (const L of ['es', 'en']) {
+    const r = correr(mentira(), textos(), { L }), S = TX[L].sitio.mano;
+    ok(/id="antes-de-empezar"/.test(r.antes) && r.antes.includes(S.titulo) && r.antes.includes(S.manda_t) && r.antes.includes('chip--estimado') && r.antes.includes(S.personas_n.replace('%n', '2'))
+      && r.antes.includes('Paso B') && r.antes.includes('https://ejemplo.test/manual.pdf') && !/\{[a-z0-9_]+\}/.test(r.antes),
+      `${L}: «Antes de empezar» trae el título, el tiempo «estimado», 2 personas, la herramienta con su paso, su fuente y «${S.manda_t}» con el manual`);
+    const pasos = mentira().armado.pasos, b = avisoPaso(pasos[1], r.aviso), c = avisoPaso(pasos[2], r.aviso), a = avisoPaso(pasos[0], r.aviso);
+    ok(a === '' && b.includes('aviso-paso--dos_personas') && b.includes(S.quien.dos_personas.titulo) && b.includes('https://ejemplo.test/manual.pdf') && b.includes(S.pagina.replace('%p', '2-4'))
+      && c.includes('aviso-paso--electricista') && c.includes(S.quien.electricista.titulo),
+      `${L}: el aviso de paso: nada en un paso tuyo; «${S.quien.dos_personas.titulo}» con su manual y su página; «${S.quien.electricista.titulo}»`);
+  }
+  ok(QUIENES.every((q) => TX.es.sitio.mano.quien[q] && TX.en.sitio.mano.quien[q]), `los ${QUIENES.length} avisos (${QUIENES.join(', ')}) tienen texto en los dos idiomas`);
+  ok(falla((eq) => { eq.mano.herramientas[0].pasos = ['z']; }, 'no existe en armado.pasos'), 'falla: una herramienta en un paso que no existe');
+  ok(falla((eq) => { delete eq.hechos[0].estimado; }, 'no tiene fuente'), 'falla: un tiempo sin fuente y sin «estimado»');
+  ok(falla((eq) => { eq.mano.cuidados[0].hechos = ['m_sin']; }, 'no tiene fuente ni es estimado'), 'falla: un cuidado con un hecho sin fuente');
+  ok(falla((eq) => { eq.mano.cuidados[0].hechos = []; }, 'no tiene hechos'), 'falla: un cuidado sin hechos');
+  ok(falla((eq, t) => { delete t.mano.herramientas.llave.que; }, 'mano.herramientas.llave.que no existe'), 'falla: una herramienta sin texto');
+  ok(falla((eq) => { eq.armado.pasos[0].quien = 'vecino'; }, 'dice quien'), 'falla: un «quien» que no es electricista ni dos personas');
+  ok(falla((eq) => { eq.armado.pasos[1].manual.doc = 'otro'; }, 'no está en mano.manuales'), 'falla: un paso que cita un manual que no está');
+  ok(falla((eq) => { eq.mano.dificultad = 'fácil'; }, 'mano.dificultad'), 'falla: una dificultad que no es baja, media o alta');
+  ok(falla((eq, t) => { delete t.mano; }, 'simuladores.mentira.mano no existe'), 'falla: un simulador de «Ármalo a mano» con «mano» en su equipo y sin sus textos');
+  // los de verdad: la torre y la Jetson, en español y en inglés, sin JavaScript
+  for (const [id, n] of [['la-torre', 25], ['jetson', 10]]) for (const L of ['es', 'en']) {
+    const html = readFileSync(new URL(`../dist${L === 'en' ? '/en' : ''}/simuladores/${id}/index.html`, import.meta.url), 'utf8'), S = TX[L].sitio.mano;
+    const i = html.indexOf('id="antes-de-empezar"'), j = html.indexOf('aria-labelledby="ar-t"'), sec = html.slice(i, html.indexOf('</section>', i));
+    const pasos = (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0];
+    ok(i > 0 && j > i && sec.includes(S.manda_t) && sec.includes(S.herramientas) && sec.includes(S.cuidados) && (sec.match(/class="ficha__fuentes"/g) || []).length >= 4 && !/\{[a-z0-9_]+\}/.test(sec) && (pasos.match(/<li>/g) || []).length === n && !/aviso-paso/.test(pasos),
+      `${L === 'en' ? '/en' : ''}/simuladores/${id}/: «${S.titulo}» arriba de los ${n} pasos, con herramientas, cuidados, fuentes y «${S.manda_t}»; ningún paso con aviso todavía`);
+  }
+  // los otros simuladores no cambian: ninguno más trae «Antes de empezar»
+  const otros = simuladores.filter((s) => !['la-torre', 'jetson'].includes(s.id) && existsSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url)));
+  ok(otros.every((s) => !readFileSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url), 'utf8').includes('id="antes-de-empezar"')), `los otros ${otros.length} simuladores no traen «Antes de empezar» (todavía)`);
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

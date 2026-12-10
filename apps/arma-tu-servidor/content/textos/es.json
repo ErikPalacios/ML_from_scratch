@@ -83,12 +83,59 @@
       "tabla_tuya": "La tabla ya usa tu hora pico de la calculadora: {n} preguntas por hora.",
       "frase_modelo": "**Vienes de «Corre tu modelo»:** {lista}.",
       "volver_modelo": "Volver a «Corre tu modelo» con tus respuestas"
+    },
+    "mano": {
+      "titulo": "Antes de empezar",
+      "tiempo": "Cuánto tarda",
+      "dificultad": "Qué tan difícil",
+      "personas": "Cuántas personas",
+      "dificultades": {
+        "baja": "Baja",
+        "media": "Media",
+        "alta": "Alta"
+      },
+      "persona": "%n persona",
+      "personas_n": "%n personas",
+      "estimado": "estimado",
+      "herramientas": "Las herramientas",
+      "en_pasos": "Se usa en:",
+      "cuidados": "Los cuidados",
+      "manda_t": "El manual de cada pieza manda.",
+      "manda": "Esta página es para entender y planear. Si algo de aquí no coincide con el manual de tu pieza, haz lo que dice el manual: el fabricante conoce su pieza, y la tuya puede ser de otra versión. Estos son los manuales que usamos:",
+      "manual": "Manual:",
+      "pagina": "p. %p",
+      "ir_antes": "Antes de empezar: cuánto tarda, las herramientas y los cuidados ↓",
+      "quien": {
+        "electricista": {
+          "titulo": "Este paso lo hace un electricista.",
+          "texto": "No te toca hacerlo a ti: lo que sí te toca es saber qué pedirle."
+        },
+        "dos_personas": {
+          "titulo": "Este paso es de dos personas.",
+          "texto": "Antes de empezarlo, pide que alguien te ayude."
+        }
+      }
     }
   },
   "portada": {
     "titulo": "Arma tu servidor",
     "bajada": "Simuladores de servidores de IA: mueves una pieza y ves qué pasa por dentro.",
     "galeria_titulo": "Simuladores",
+    "grupos": {
+      "mano": {
+        "titulo": "Ármalo a mano",
+        "linea": "Equipos que puedes comprar y armar tú, en tu casa o en tu oficina, pieza por pieza y cable por cable. Los que dicen «+ ponlo a trabajar» también se prenden al final y corren un modelo. Lo eléctrico de «Enchúfalo» (los breakers y los contactos nuevos) lo hace un electricista."
+      },
+      "trabajar": {
+        "titulo": "Ponlo a trabajar",
+        "linea": "La máquina ya está armada: le corres un modelo, mueves las GPUs, el modelo o la carga y ves cuánto aguanta, cuánto tarda y dónde se atora."
+      },
+      "centro": {
+        "titulo": "El centro de datos",
+        "linea": "Servidores que no se arman a mano: llegan armados de fábrica, piden la corriente y el enfriamiento de un centro de datos y solo técnicos certificados les cambian piezas; lo normal es rentarlos por hora. Aquí los abres para entender cómo funcionan por dentro."
+      },
+      "tambien": "+ ponlo a trabajar"
+    },
     "abrir": "Abrir",
     "gratis": "Gratis",
     "proximamente": "Próximamente",
@@ -764,7 +811,7 @@
           },
           "pasta": {
             "titulo": "Pasta térmica",
-            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Va una capa delgada en el centro: al apretar el disipador se reparte sola."
+            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Este disipador {noctua_pasta}. Al apretar el disipador, la pasta se reparte sola."
           },
           "disipador": {
             "titulo": "El disipador",
@@ -947,6 +994,52 @@
         "titulo_cable": "El cable real",
         "buscar": "Ver fotos",
         "ayuda": "Abre una búsqueda de imágenes con su nombre exacto, en otra pestaña."
+      },
+      "mano": {
+        "intro": "Esta torre se arma de verdad, con piezas que se venden hoy. Si la vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
+        "tiempo_nota": "Ningún fabricante dice cuánto tarda armarla. La cuenta: sus 25 pasos, de unos minutos cada uno la primera vez, más sacar las piezas de sus cajas y revisarlas. No incluye instalar el sistema operativo.",
+        "dificultad": "No pide fuerza ni herramientas raras, pero sí cuidado: el CPU y su socket son delicados, y son muchos cables, cada uno a un conector distinto. Si nunca has armado una computadora, ve despacio y sigue el orden.",
+        "personas": "Una persona la arma sola, en una mesa amplia y bien iluminada.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "Un desarmador de cruz (Phillips)",
+            "que": "Es el desarmador con la punta en forma de **+**; el número dice el tamaño de la punta. El gabinete pide {fractal_ph2}. El manual de la tarjeta madre pide {asus_m2_phillips}."
+          },
+          "llave_postes": {
+            "nombre": "La llave de los postes",
+            "que": "Los **postes** son los separadores de metal donde se atornilla la tarjeta madre, para que no toque la lámina del gabinete. Si tienes que poner o mover alguno, se enrosca con esta llave, que viene en la caja de accesorios del gabinete."
+          },
+          "llave_disipador": {
+            "nombre": "La llave del disipador",
+            "que": "Viene en la caja del disipador: {noctua_llave}, para llegar a sus tornillos entre las aletas (se puede inclinar). Noctua pide apretarlos así: {noctua_vueltas}. Con poca fuerza, solo hasta que se detengan: el máximo es {noctua_torque}."
+          },
+          "pulsera": {
+            "nombre": "Una pulsera antiestática",
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectada": {
+            "titulo": "Todo desconectado",
+            "que": "Antes de tocar cualquier pieza, {asus_desconectar}. Aunque la torre esté apagada, mientras el cable esté puesto la fuente sigue dando un poco de energía: el **5 V de espera**."
+          },
+          "estatica": {
+            "titulo": "La estática",
+            "que": "El manual de la tarjeta madre pide dos cosas. La primera: {asus_estatica}. La segunda, tomar las piezas {asus_orillas}."
+          },
+          "cpu": {
+            "titulo": "El CPU no se fuerza",
+            "que": "El CPU {asus_cpu_posicion}. Y guarda la tapa de plástico que trae el socket: {asus_tapa}."
+          },
+          "pasta": {
+            "titulo": "La pasta ya viene puesta",
+            "que": "Este disipador {noctua_pasta}. Si es nuevo, no hace falta ponerle más."
+          },
+          "peso": {
+            "titulo": "Pesa",
+            "que": "El gabinete vacío ya pesa {gabinete_peso}, y armado pesa más: muévela con cuidado. Si la vas a mandar por paquetería, {noctua_transporte}, porque nadie controla los golpes de un envío."
+          }
+        }
       }
     },
     "servidor-de-rack": {
@@ -2194,6 +2287,44 @@
           "todo_bien": "**Todo bien.** Instalada en el NVMe, con el ventilador girando y conectada por cable. Ahora sí: córrele un modelo.",
           "pantalla_ok": "Ubuntu · JetPack {jetpack}",
           "como": "Cómo arrancó, paso a paso"
+        }
+      },
+      "mano": {
+        "intro": "Esta Jetson se arma de verdad: es el kit de NVIDIA tal como se vende. Su caja trae {kit_caja}. Armarla es más conectar que atornillar; lo que más tarda es instalar el sistema. Esto es lo que conviene saber antes de empezar.",
+        "tiempo_nota": "NVIDIA no publica cuánto tarda. Sus 10 pasos toman unos minutos; casi todo el tiempo se va en grabar la memoria USB e instalar el sistema, que {iso_pasadas}.",
+        "dificultad": "Casi todo es conectar cables que solo entran de un lado. Lo único delicado es la microSD, que va en una ranura escondida abajo del módulo, y el disco NVMe, si le pones uno.",
+        "personas": "Una persona, en una mesa con un monitor y un teclado a la mano.",
+        "herramientas": {
+          "computadora": {
+            "nombre": "Otra computadora",
+            "que": "Para preparar el instalador hace falta {kit_pc}. En ella bajas el sistema de NVIDIA y lo grabas en la memoria USB, {iso_copiar}."
+          },
+          "memoria_usb": {
+            "nombre": "Una memoria USB",
+            "que": "De {iso_usb_gb}: ahí va el instalador, el «Jetson ISO». Ojo: el instalador {iso_no_live}."
+          }
+        },
+        "cuidados": {
+          "corriente": {
+            "titulo": "La corriente, al final",
+            "que": "La Jetson {kit_auto}. Conecta la fuente cuando todo lo demás ya esté puesto."
+          },
+          "microsd": {
+            "titulo": "La microSD, con el kit apagado",
+            "que": "NVIDIA pide sacarla o meterla {kit_microsd_apagado}."
+          },
+          "disco": {
+            "titulo": "El instalador borra el disco",
+            "que": "Cuidado con el instalador: {iso_borra}. Si tu microSD o tu NVMe ya tenía algo, respáldalo antes."
+          },
+          "firmware": {
+            "titulo": "El firmware, sin quitarle la corriente",
+            "que": "Si tu kit trae un firmware viejo, el camino para actualizarlo es {firmware_camino}."
+          },
+          "disipador": {
+            "titulo": "Siempre con su disipador",
+            "que": "NVIDIA lo dice así: {kit_disipador}. Viene puesto de fábrica; déjalo así."
+          }
         }
       }
     },

@@ -479,3 +479,20 @@ export function encenderVision(est, pasos, { num }) {
 }
 
 export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJetson, enchufalo: encenderEnchufalo, fila: encenderFila, dgx: encenderDgx, vision: encenderVision };
+
+// ---------------------------------------------------------------- el aviso de un paso («Ármalo a mano», fase 1)
+// Dos campos opcionales de cada paso de «armado.pasos»: «quien», si el paso no lo hace el dueño del equipo
+// (QUIENES: un electricista, o dos personas), y «manual» ({ doc, pagina, hecho }: el documento del fabricante que lo
+// respalda, de «mano.manuales»). avisoPaso los vuelve HTML con los textos que ya trae el build (tools/mano.mjs →
+// tx.aviso: rótulos ya traducidos, el nombre y la URL de cada manual ya escapados). Sin DOM: lo pinta equipo.js en
+// «Ármala» y el build en la lista sin JavaScript, así los dos dicen lo mismo.
+export const QUIENES = ['electricista', 'dos_personas'];
+export function avisoPaso(p, tx) {
+  if (!tx) return '';
+  let h = '';
+  const q = p.quien && tx.quien[p.quien];
+  if (q) h += `<p class="aviso-paso aviso-paso--${p.quien}"><b>${q.titulo}</b> ${q.texto}</p>`;
+  const m = p.manual && tx.manuales[p.manual.doc];
+  if (m) h += `<p class="aviso-manual">${tx.manual} <a href="${m.url}" rel="noopener" target="_blank">${m.nombre}</a>${p.manual.pagina ? `, ${tx.pagina.replace('%p', String(p.manual.pagina).replace(/[<>&"]/g, ''))}` : ''}</p>`;
+  return h;
+}

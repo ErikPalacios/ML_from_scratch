@@ -2,7 +2,7 @@
 // con sus hilos, el presupuesto de energía y la ficha de cada cosa, con su fuente); esto prende la escena 3D
 // (torre.js o rack.js sobre motor3d.js, con three.js empaquetado) si hay WebGL, y los controles: vistas, tapas, cables, despiece y elegir una
 // pieza o un cable, desde las listas o tocándolo en la escena. Sin WebGL se queda la ilustración y las listas.
-import { nuevoArmado, pendiente, necesario, valoresDe, hacer, deshacer, arreglar, vistaDe, ENCENDER } from './armado.js';
+import { nuevoArmado, pendiente, necesario, valoresDe, hacer, deshacer, arreglar, vistaDe, ENCENDER, avisoPaso } from './armado.js';
 const D = JSON.parse(document.getElementById('datos-equipo').textContent);
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -187,7 +187,7 @@ function pintarArmado() {
   const fallas = [...(p.intentos || []).map((it) => boton(`intento:${it}`, X.intentos[it].boton, { clase: 'btn--falla' })),
     ...(p.saltar ? [boton('saltar', X.saltar, { clase: 'btn--falla' })] : []), ...(p.medio ? [boton('medio', X.medio, { clase: 'btn--falla' })] : [])].join('');
   caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', n + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * n) / total)}%"></i></div>
-${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' && X.ram_letras ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}
+${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' && X.ram_letras ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}${avisoPaso(p, X.aviso)}${n === 0 && X.aviso && X.aviso.antes ? `<p class="armar__nota"><a href="#antes-de-empezar">${X.aviso.antes}</a></p>` : ''}
 <p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${X.fuentes[p.id] || ''}${nav}`;
 }
 // qué paso arregla cada falla (de content/equipos/<equipo>.json, «armado.fallas»)

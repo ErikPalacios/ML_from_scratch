@@ -30,6 +30,9 @@
 //   8. el inglés (/en/…, fase 8B): cada página a 375 y a 1440 sin salirse de ancho ni restos de español en lo que se ve;
 //      sin JS, lang="en", hreflang, el enlace al español (y del español al inglés), enlaces internos con /en/ y sin
 //      marcadores sueltos; sin conexión, el service worker trae las dos versiones y «Ask It a Question» corre.
+//   9. «Ármalo a mano» (--solo mano): «Antes de empezar» en la torre y la Jetson, en español y en inglés, a 375 y a 1440:
+//      arriba de los pasos, sin salirse de ancho, con sus tres datos, herramientas y cuidados; en «Ármala», el primer paso
+//      lleva a esa sección; y sin JavaScript la sección viene en el HTML.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -43,7 +46,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles|mano: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -1745,6 +1748,31 @@ function run(args, js) {
   });
 }
 
+// «Ármalo a mano»: «Antes de empezar» se ve, cabe y va arriba de los pasos; «Ármala» lleva a ella desde el primer paso
+const MANO_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  const s = document.getElementById('antes-de-empezar');
+  if (!s) return JSON.stringify({ ok: false, errs: ['no está la sección'] });
+  s.scrollIntoView({ block: 'start' }); await wait(400);
+  const cw = document.documentElement.clientWidth, r = s.getBoundingClientRect();
+  if (r.height < 200 || r.left < -0.5 || r.right > cw + 0.5) errs.push('la sección: ' + JSON.stringify({ l: r.left, r: r.right, h: r.height, cw }));
+  const anchos = [...s.querySelectorAll('*')].filter((el) => { const q = el.getBoundingClientRect(); return q.width && (q.right > cw + 0.5 || q.left < -0.5); }).length;
+  if (anchos) errs.push(anchos + ' cosas se salen de ancho');
+  const barra = document.querySelector('.barra'), tapa = barra ? barra.getBoundingClientRect().bottom : 0, h2 = s.querySelector('h2').getBoundingClientRect();
+  if (h2.top < tapa - 0.5) errs.push('la barra tapa el título: ' + h2.top + ' < ' + tapa);
+  const datos = s.querySelectorAll('.antes__datos > div').length, lis = s.querySelectorAll('.antes__lista li').length, manuales = s.querySelectorAll('.antes__manda a[href^="https:"]').length;
+  if (datos !== 3 || lis < 4 || !manuales) errs.push('datos ' + datos + ', herramientas y cuidados ' + lis + ', manuales ' + manuales);
+  const pasos = document.querySelector('.pasos-lista');
+  if (!pasos || !(s.compareDocumentPosition(pasos) & Node.DOCUMENT_POSITION_FOLLOWING)) errs.push('no va arriba de los pasos');
+  // «Ármala» (si hay 3D): el primer paso lleva a «Antes de empezar»
+  window.scrollTo(0, 0); await wait(1200);
+  const b = document.querySelector('[data-modo="armar"]');
+  let ir = null;
+  if (b && !b.closest('[hidden]')) { b.click(); await wait(600); const a = document.querySelector('[data-armar] a[href="#antes-de-empezar"]'); ir = !!a; if (!a) errs.push('«Ármala» no lleva a «Antes de empezar»'); }
+  return JSON.stringify({ ok: errs.length === 0, errs, datos, lis, manuales, ir });
+})()`;
+
 let bad = 0;
 const marca = (ok) => { if (!ok) bad++; return ok ? 'ok ' : 'MAL'; };
 const VIEWS = [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['768', ['--width', '768', '--height', '1024', '--light']], ['1024', ['--width', '1024', '--height', '1366', '--light']],
@@ -1807,6 +1835,18 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   if (!quiero('torre')) continue;
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+for (const p of [TORRE, JETSON, `/en${TORRE}`, `/en${JETSON}`]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+  if (!quiero('mano')) continue;
+  const v = await run(['--url', BASE + p, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `mano-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`)] : [])], MANO_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${p.padEnd(28)} antes ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('mano')) for (const p of [TORRE, JETSON, `/en${TORRE}`, `/en${JETSON}`]) {
+  // sin JavaScript: la sección viene en el HTML, arriba de los pasos, con la frase de que el manual manda
+  const html = readFileSync(join(DIST, p.slice(1), 'index.html'), 'utf8');
+  const i = html.indexOf('id="antes-de-empezar"'), j = html.indexOf('<ol class="pasos-lista">');
+  const ok = i > 0 && j > i && /antes__manda/.test(html) && (p.startsWith('/en') ? /Each part's manual wins|Each part&#39;s manual wins/.test(html) : /El manual de cada pieza manda/.test(html));
+  console.log(`${marca(ok)} ${p.padEnd(28)} sin JS      «Antes de empezar» en el HTML, arriba de los pasos, con «el manual de cada pieza manda»`);
 }
 if (quiero('torre')) {
   const v = await run(['--url', BASE + TORRE, '--wait', '800', '--width', '1024', '--height', '900', '--light'], TORRE_2D);
