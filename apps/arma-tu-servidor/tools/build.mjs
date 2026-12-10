@@ -28,7 +28,7 @@ import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
-import { manoDe, avisoPaso, manoTarjeta, comprasDe, pendientesMd } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar», los avisos de paso y la lista de piezas
+import { manoDe, avisoPaso, manoTarjeta, comprasDe, pendientesMd, hojaDe, hojaIr } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar», los avisos de paso, la lista de piezas y la hoja para imprimir
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
 import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
@@ -141,7 +141,7 @@ function pie(inline) {
 // el CSS y el JS de cada página van en /v/<BUILD>/ (vercel.json y el servidor de check.mjs lo reescriben a la raíz; el
 // service worker lo busca en su caché sin el prefijo): así un service worker viejo no sirve JS viejo a una página nueva
 const VER = '/v/__BUILD__';
-function pagina({ path, title, desc, contenido, datosPagina = '', app = false }) {
+function pagina({ path, title, desc, contenido, datosPagina = '', app = false, robots = '' }) {
   return `<!doctype html>
 <html lang="${LANG}" data-tm-herramienta="${esc(T.sitio.nombre)}" data-tm-inicio="${PRE}/" data-tm-clave="${CLAVE}">
 <head>
@@ -150,7 +150,7 @@ function pagina({ path, title, desc, contenido, datosPagina = '', app = false })
 <title>${esc(title)}</title>
 <script>try { var t = localStorage.getItem('${CLAVE}-tema'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${URL_SITIO}${PRE}${path}">
+${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonical" href="${URL_SITIO}${PRE}${path}">
 ${IDIOMAS.length > 1 ? `<link rel="alternate" hreflang="es" href="${URL_SITIO}${path}">\n<link rel="alternate" hreflang="en" href="${URL_SITIO}/en${path}">\n<link rel="alternate" hreflang="x-default" href="${URL_SITIO}${path}">\n` : ''}<meta property="og:type" content="website"><meta property="og:locale" content="${LANG === 'es' ? 'es_MX' : 'en_US'}">${IDIOMAS.length > 1 ? `<meta property="og:locale:alternate" content="${LANG === 'es' ? 'en_US' : 'es_MX'}">` : ''}<meta property="og:site_name" content="${esc(T.sitio.nombre)} · TrueML">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${URL_SITIO}${PRE}${path}">
 <meta name="theme-color" content="#EDEFF7" media="(prefers-color-scheme: light)">
@@ -2149,6 +2149,8 @@ function paginaEquipo(sim) {
   const enMano = galeria.orden.some((g) => g.id === sim.id && g.grupo === 'mano');
   const MANO = manoDe({ sim, enMano, eq, A, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, fail });
   const COMPRA = enMano ? comprasDe({ sim, eq, filas: COMPRAS, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, lang: LANG, fail }) : '';
+  // fase 4: la hoja para imprimir, /simuladores/<id>/hoja/ (los que tienen armado y «Antes de empezar»), con sus propios globos
+  const HOJA = enMano && A && eq.mano ? (() => { const uh = new Set(), th = crearTexto(V, uh, `simuladores.${sim.id}.hoja`); return { ir: hojaIr({ sim, A, S: T.sitio.hoja, inline, esc }), html: `${hojaDe({ sim, eq, A, t, Ts: T.sitio, H, inline: th.inline, esc, tr, filas: COMPRAS, lang: LANG, aviso: MANO.aviso, fail })}\n${pie(th.inline)}\n${globos(uh)}` }; })() : null;
 
   // ---------------- la ficha de cada pieza y de cada cable (la escena y las listas abren la misma)
   const chipsHilos = (c) => {
@@ -2242,6 +2244,7 @@ ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}${avisoPaso(p, MANO.aviso)}</li>`).join('')}</ol>
 </section>` : ''}
 ${COMPRA}
+${HOJA ? HOJA.ir : ''}
 <section class="seccion" aria-labelledby="en2-t">
   <h2 id="en2-t">${esc(E.titulo)}</h2>
   <p>${inline(E.intro)}</p>
@@ -2286,7 +2289,8 @@ ${globos(usados)}`;
     correr.precarga = { tx: JSON.parse(JSON.stringify(T.sitio.precarga), (k, v) => (typeof v === 'string' ? tP.inline(v) : v)), calc: `${PRE}/calculadora/`, ...(sim.servir ? { modelo: sim.estado.modelo } : {}) };
   }
   const payload = { id: sim.id, escena: sim.escena || sim.equipo, equipo: { medidas: eq.medidas, piezas: eq.piezas.map((p) => ({ ...p, real: tr(p, 'real'), real_en: undefined })), cables: eq.cables.map((c) => ({ ...c, real: tr(c, 'real'), real_en: undefined })) }, fichas, armado, real, correr, textos: { piezas: Object.fromEntries(eq.piezas.map((p) => [p.id, marcar(P[p.id].corto || P[p.id].nombre).replace(/\*/g, '')])), cables: Object.fromEntries(eq.cables.map((c) => [c.id, marcar(C[c.id].corto || C[c.id].nombre).replace(/\*/g, '')])) } };
-  return { V, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
+  const hoja = HOJA && pagina({ path: `/simuladores/${sim.id}/hoja/`, title: `${T.sitio.hoja.titulo.replace('%s', t.titulo)} · ${T.sitio.nombre}`, desc: marcar(T.sitio.hoja.desc.replace('%s', t.titulo)), contenido: HOJA.html, robots: 'noindex, follow' });
+  return { V, hoja, html: pagina({ path: `/simuladores/${sim.id}/`, title: `${t.titulo} · ${T.sitio.nombre}`, desc: marcar(t.resumen).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1'), contenido, app: 'equipo',
     datosPagina: `<script type="application/json" id="datos-equipo">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` }) };
 }
 
@@ -2679,7 +2683,7 @@ for (const L of IDIOMAS) {
   const de = {};
   let vPrimero = null, vEquipos = {};
   for (const s of simuladores) {
-    if (s.tipo === 'equipo') { const { html, V } = paginaEquipo(s); de[`/simuladores/${s.id}/`] = html; vEquipos = { ...vEquipos, ...V }; continue; }
+    if (s.tipo === 'equipo') { const { html, V, hoja } = paginaEquipo(s); de[`/simuladores/${s.id}/`] = html; if (hoja) de[`/simuladores/${s.id}/hoja/`] = hoja; vEquipos = { ...vEquipos, ...V }; continue; }
     const { html, V } = paginaSimulador(s); de[`/simuladores/${s.id}/`] = html; vPrimero ??= V;
   }
   de['/'] = portada({ ...vEquipos, ...vPrimero });
@@ -2765,8 +2769,9 @@ const BUILD = hash.digest('hex').slice(0, 12);
 for (const p of Object.keys(pages)) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
-// el sitemap con las dos versiones de cada página (hreflang)
+// el sitemap con las dos versiones de cada página (hreflang); sin las hojas para imprimir, que llevan noindex porque
+// repiten lo del simulador (plan «Ármalo a mano», fase 4); sí van en el service worker, para abrir sin conexión
 const alternas = (p) => { const base = p.replace(/^\/en\//, '/'); return EN ? `\n    <xhtml:link rel="alternate" hreflang="es" href="${URL_SITIO}${base}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${URL_SITIO}/en${base}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${URL_SITIO}${base}"/>\n  ` : ''; };
-writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map((p) => `  <url><loc>${URL_SITIO}${p}</loc>${alternas(p)}</url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.filter((p) => !p.endsWith('/hoja/')).map((p) => `  <url><loc>${URL_SITIO}${p}</loc>${alternas(p)}</url>`).join('\n')}\n</urlset>\n`);
 if (avisos.length) console.log(`[build] avisos:\n  ${avisos.join('\n  ')}`);
 console.log(`[build] listo: ${urls.length} páginas · ${simuladores.length} simulador(es) · BUILD ${BUILD}`);

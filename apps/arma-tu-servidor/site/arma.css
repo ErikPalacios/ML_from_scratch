@@ -1145,3 +1145,70 @@ details.tarjeta:not([open]) { gap: 0; }
 .compras .compras__comision { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .compras__fila .ficha__fuentes { margin: 2px 0 0; }
 @media print { .compras__fila { break-inside: avoid; } .compras__plegable > summary { display: none; } .compras__ir { display: none; } }
+/* (fase 4: la hoja para imprimir, /simuladores/<id>/hoja/; tools/mano.mjs → hojaDe y hojaIr) */
+.hoja { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hoja__cab { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 0; }
+.hoja__cab h1 { font: 800 clamp(26px, 5vw, 36px)/1.12 var(--sans); margin: 0; }
+.hoja__cab .bajada { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 68ch; }
+.hoja__url { margin: 0; font: 600 12.5px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.hoja__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.hoja__barra .nota { margin: 0; flex: 1 1 260px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.hoja__sec h3 { font: 800 17px/1.3 var(--sans); margin: 6px 0 0; }
+.hoja__sec .hoja__parte { font-size: 19px; padding-top: 6px; border-top: 2px solid var(--rule-strong); }
+.hoja__datos { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
+.hoja__datos > div { display: flex; flex-direction: column; gap: 3px; }
+.hoja__datos dt { font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hoja__datos dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hoja__datos dd > b { font: 800 18px/1.2 var(--sans); }
+.hoja__nota { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.hoja__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hoja__item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; line-height: 1.5; overflow-wrap: anywhere; }
+.hoja__item > div > p { margin: 0; }
+.hoja__item > div > p + p { margin-top: 4px; }
+.hoja__caja { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 2px 0 0; border: 2px solid var(--ink-2); border-radius: 5px; background: var(--surface); cursor: pointer; }
+.hoja__caja:checked { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--accent); }
+.hoja__caja:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hoja__paso-t { font-size: 16px; }
+.hoja__n { font: 800 15px/1 var(--mono); color: var(--accent-ink); }
+.hoja__f { font: 600 11.5px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.hoja__usa, .hoja__m { font-size: 13.5px; color: var(--muted); }
+.hoja__m { font-weight: 600; color: var(--ink); }
+.hoja__ops { display: block; font-size: 14px; color: var(--ink-2); }
+.hoja__regla { display: block; margin-top: 4px; font-size: 13.5px; padding: 5px 8px; border-radius: 8px; background: var(--offline-soft); box-shadow: inset 3px 0 0 var(--tm-warn); }
+.hoja__ojo { font-size: 14px; padding: 5px 8px; border-radius: 8px; background: color-mix(in srgb, var(--yt) 20%, var(--surface)); }
+.hoja__norma { font: 600 13px/1.4 var(--mono); color: var(--ink-2); }
+.hoja__puntos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+.hoja__manda { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--yt) 20%, var(--surface)); line-height: 1.5; }
+.hoja__manda p { margin: 0; }
+.hoja__manda ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; overflow-wrap: anywhere; }
+.hoja__fuentes { margin: 0; padding-left: 28px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.hoja__fuentes a { color: var(--ink-2); }
+.hoja-ir .btn { align-self: flex-start; }
+@page hoja { size: letter; margin: 13mm 13mm 14mm; }
+@media print {
+  .hoja { page: hoja; gap: 8px; font-size: 10.5pt; }
+  .hoja__barra, .hoja__volver { display: none !important; }
+  .hoja__cab { padding: 0; gap: 4px; }
+  .hoja__cab h1 { font-size: 21pt; }
+  .hoja__cab .bajada { font-size: 11pt; }
+  .hoja { display: block; }
+  .hoja > * + * { margin-top: 10px; }
+  .hoja .seccion { display: block; padding: 8px 0 0; border: 0; border-top: 2px solid #C9CEE0; border-radius: 0; background: none; }
+  .hoja__sec > * + * { margin-top: 7px; }
+  .hoja .seccion h2 { font-size: 15pt; }
+  .hoja__sec > h2, .hoja__sec > h3, .hoja__sec > p, .hoja__sec > .hoja__datos { break-after: avoid; page-break-after: avoid; }
+  .hoja__sec > p, .hoja__cab > p { break-inside: avoid; page-break-inside: avoid; }
+  /* (con una parte para la persona calificada, esa parte y «Lo que haces tú» empiezan en su propia hoja: se pueden separar) */
+  .hoja__sec--partida, .hoja__parte--tuyo { break-before: page; page-break-before: always; }
+  .hoja__sec--partida .hoja__parte { border-top: 0; padding-top: 0; }
+  .hoja__item, .hoja__paso, .hoja__puntos li, .hoja__manda, .hoja__datos, .hoja__fuentes li, .hoja__rev { break-inside: avoid; page-break-inside: avoid; }
+  .hoja__parte { break-after: avoid; page-break-after: avoid; }
+  .hoja__item { gap: 8px; line-height: 1.38; }
+  .hoja__lista { gap: 7px; }
+  .hoja__caja { width: 15px; height: 15px; border: 1.5px solid #0E1530; border-radius: 3px; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .hoja__caja:checked { background-color: #3D5AFE; border-color: #3D5AFE; }
+  .hoja__paso-t { font-size: 11.5pt; }
+  .hoja__ojo, .hoja__regla, .hoja__manda, .aviso-paso { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .hoja__fuentes { font-size: 8.5pt; }
+  .hoja .ficha__fuentes { display: none; }
+}

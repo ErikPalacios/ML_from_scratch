@@ -265,3 +265,156 @@ export function pendientesMd({ filas, simDe, titulos, H, equipos }) {
   L.splice(4, 0, `**${n} por buscar.**`, '');
   return L.join('\n');
 }
+
+// ================================================================ fase 4: la hoja para imprimir
+// /simuladores/<id>/hoja/ (y /en/…): «Antes de empezar», la lista de piezas con casillas y los pasos numerados con su
+// casilla, en el orden real, y al final las fuentes y la fecha de revisión. Hecha en el build, sin JavaScript (el botón
+// «Imprimir la hoja» lo prende site/tema.js; sin él, Ctrl + P). Los pasos son los del camino bueno, los mismos que lista
+// la página sin JavaScript (pasosHoja). Si algún paso es de una persona calificada («quien»: «electricista»), la hoja
+// se parte en dos: «Para tu electricista» (qué pedirle, con el artículo de la NOM-001-SEDE-2012) y «Lo que haces tú».
+// Textos: sitio.hoja (es.json y en.json). Reglas de impresión: site/arma.css (.hoja, @page hoja).
+
+// los pasos del camino bueno: si un paso depende de otro («si»), ese otro con su primera opción (u «ok» si no tiene)
+export function pasosHoja(A) {
+  const bueno = (p) => { if (!p.si) return true; const d = A.pasos.find((q) => q.id === p.si.paso); return !!d && [].concat(p.si.valor).includes(d.opciones ? d.opciones[0] : 'ok') && bueno(d); };
+  return A.pasos.filter(bueno);
+}
+// el artículo de la NOM-001-SEDE-2012 en el «dato» de un hecho del DOF: «Conductores chicos (artículo 240-4(d))» → 240-4(d)
+export function articuloDe(h) {
+  if (!h || !/dof\.gob\.mx/.test(h.fuente || '')) return null;
+  const m = String(h.dato || '').match(/art[íi]culo\s+(\d{3}(?:-\d+)?(?:\([a-z0-9]+\))*)|\b(\d{3}-\d+(?:\([a-z0-9]+\))*)/i);
+  return m ? m[1] || m[2] : null;
+}
+const FECHA = /\d{4}-\d{2}-\d{2}/g;
+const ultima = (...xs) => xs.flatMap((x) => String(x || '').match(FECHA) || []).sort().pop() || null;
+
+// el botón de la página del simulador: lleva a la hoja (un enlace de verdad: sirve sin JavaScript)
+export function hojaIr({ sim, A, S, inline, esc }) {
+  const partida = A.pasos.some((p) => p.quien === 'electricista');
+  return `<section class="seccion hoja-ir" id="hoja-para-imprimir" aria-labelledby="hi-t">
+  <h2 id="hi-t">${esc(S.ir_titulo)}</h2>
+  <p>${inline(S.ir_texto)}${partida ? ` ${inline(S.ir_electricista)}` : ''}</p>
+  <p><a class="btn btn--primario" href="/simuladores/${esc(sim.id)}/hoja/">${esc(S.boton)} <span aria-hidden="true">→</span></a></p>
+</section>`;
+}
+
+export function hojaDe({ sim, eq, A, t, Ts, H, inline, esc, tr, filas, lang, aviso, fail }) {
+  const S = Ts.hoja, SM = Ts.mano, SC = Ts.compras, M = eq.mano, tm = t.mano, tA = t.armado;
+  if (!S) fail('textos sitio.hoja no existe');
+  if (!M || !tm) fail(`${sim.id}: la hoja necesita «Antes de empezar» (mano)`);
+  for (const k of ['eyebrow', 'volver', 'titulo', 'bajada', 'boton', 'sin_boton', 'pasos', 'pasos_intro', 'electricista_t', 'electricista', 'tuyo_t', 'tuyo', 'norma', 'ojo', 'tengo', 'hecho', 'fuentes', 'fuentes_intro', 'revision', 'rev_pasos', 'rev_antes', 'rev_lista', 'version', 'se_usa', 'en_linea', 'ir_titulo', 'ir_texto', 'ir_electricista']) if (!S[k]) fail(`textos sitio.hoja.${k} no existe (${lang})`);
+  const pasos = pasosHoja(A);
+  const num = Object.fromEntries(pasos.map((p, i) => [p.id, i + 1]));
+  // las fuentes, numeradas por orden de aparición; cada cosa dice las suyas entre corchetes
+  const urls = [];
+  const refs = (ids) => {
+    const ns = [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))].map((u) => { if (!urls.includes(u)) urls.push(u); return urls.indexOf(u) + 1; });
+    return ns.length ? ` <span class="hoja__f">[${ns.join(', ')}]</span>` : '';
+  };
+  const plano = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const caja = (que) => `<input type="checkbox" class="hoja__caja" aria-label="${esc(que)}">`;
+  const valor = (h) => (h.unidad ? `${tr(h, 'valor')} ${tr(h, 'unidad')}` : String(tr(h, 'valor')));
+  const fecha = (d) => new Intl.DateTimeFormat(lang === 'es' ? 'es-MX' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+
+  // ---------------- «Antes de empezar», en corto
+  const ht = H[M.tiempo];
+  const personas = (M.personas === 1 ? SM.persona : SM.personas_n).replace('%n', String(M.personas));
+  const datos = `<dl class="hoja__datos">
+  <div><dt>${esc(SM.tiempo)}</dt><dd><b>${esc(valor(ht))}</b>${ht.estimado ? ` <span class="chip chip--estimado">${esc(SM.estimado)}</span>` : ''}${refs([M.tiempo])}</dd></div>
+  <div><dt>${esc(SM.dificultad)}</dt><dd><b>${esc(SM.dificultades[M.dificultad])}</b></dd></div>
+  <div><dt>${esc(SM.personas)}</dt><dd><b>${esc(personas)}</b></dd></div>
+</dl>${ht.estimado ? `<p class="hoja__nota">${inline(tm.tiempo_nota)}</p>` : ''}`;
+  const herramientas = `<ul class="hoja__lista">${M.herramientas.map((x) => {
+    const tx = tm.herramientas[x.id];
+    const ns = (x.pasos || []).filter((p) => num[p]).map((p) => num[p]);
+    return `<li class="hoja__item">${caja(S.tengo.replace('%s', plano(inline(tx.nombre))))}<div><b>${inline(tx.nombre)}.</b> ${inline(tx.que)}${ns.length ? ` <span class="hoja__usa">${esc(S.se_usa.replace('%n', ns.join(', ')))}</span>` : ''}${refs(x.hechos)}</div></li>`;
+  }).join('')}</ul>`;
+  const cuidados = `<ul class="hoja__puntos">${M.cuidados.map((x) => { const tx = tm.cuidados[x.id]; return `<li><b>${inline(tx.titulo)}.</b> ${inline(tx.que)}${refs(x.hechos)}</li>`; }).join('')}</ul>`;
+  const manuales = (M.manuales || []).map((m) => `<li>${esc(tr(H[m.hecho], 'valor'))}: <a href="${esc(H[m.hecho].fuente)}" rel="noopener">${esc(H[m.hecho].fuente)}</a></li>`).join('');
+  const antes = `<section class="seccion hoja__sec" aria-labelledby="ha-t">
+  <h2 id="ha-t">${esc(SM.titulo)}</h2>
+  ${datos}
+  <h3>${esc(SM.herramientas)}</h3>
+  ${herramientas}
+  <h3>${esc(SM.cuidados)}</h3>
+  ${cuidados}
+  <div class="hoja__manda"><p><b>${esc(SM.manda_t)}</b> ${inline(SM.manda)}</p>${manuales ? `<ul>${manuales}</ul>` : ''}</div>
+</section>`;
+
+  // ---------------- la lista de piezas, con casillas (sin botones de compra: en papel no sirven)
+  const tc = t.compras, propias = filas.filter((r) => r.equipo === sim.equipo);
+  const compras = !propias.length ? '' : `<section class="seccion hoja__sec" aria-labelledby="hc-t">
+  <h2 id="hc-t">${esc(SC.titulo)}</h2>
+  <ul class="hoja__lista">${propias.map((r) => {
+    const de = r.pieza ? eq.piezas.find((p) => p.id === r.pieza) : eq.cables.find((c) => c.id === r.cable);
+    const tf = tc.filas[r.id], ops = r.opciones || [];
+    const nombre = inline(tf.nombre || (r.pieza ? t.piezas[r.pieza].nombre : t.cables[r.cable].nombre));
+    const modelo = r.modelo ? esc(tr(H[r.modelo], 'valor')) : de.real && !ops.length ? inline(tr(de, 'real')) : '';
+    const opciones = ops.length ? ` <span class="hoja__ops">${esc(SC.opciones)} ${ops.map((o) => inline(tf.opciones[o.id])).join(' · ')}</span>` : '';
+    const regla = r.regla ? ` <span class="hoja__regla">${inline(SC.regla[r.regla])}</span>` : '';
+    return `<li class="hoja__item" data-fila="${esc(r.id)}">${caja(S.tengo.replace('%s', plano(nombre)))}<div><b>${nombre}</b>${r.cuantas > 1 ? ` × ${r.cuantas}` : ''} <span class="chip compras__tipo compras__tipo--${r.tipo}">${esc(SC[r.tipo])}</span>${modelo ? `<br><span class="hoja__m">${modelo}</span>` : ''}<br>${inline(tf.para)}${refs([...(r.modelo ? [r.modelo] : []), ...(r.hechos || []), ...ops.flatMap((o) => o.hechos || [])])}${opciones}${regla}</div></li>`;
+  }).join('')}</ul>
+</section>`;
+
+  // ---------------- los pasos, numerados, con su casilla; los de la persona calificada, aparte
+  const paso = (p, enElectricista) => {
+    const tx = tA.pasos[p.id];
+    let extra = '';
+    if (tx.ojo) extra += `<p class="hoja__ojo"><b>${esc(S.ojo)}</b> ${inline(tx.ojo)}</p>`;
+    if (enElectricista) {
+      const arts = [...new Set((p.hechos || []).map((h) => articuloDe(H[h])).filter(Boolean))];
+      if (!arts.length) fail(`${eq.id || sim.equipo}.json: el paso ${p.id} es de electricista y ninguno de sus hechos cita un artículo de la NOM-001-SEDE-2012 (la hoja lo imprime)`);
+      extra += `<p class="hoja__norma">${esc(S.norma.replace('%a', arts.join(', ')))}</p>`;
+      extra += avisoPaso({ ...p, quien: undefined }, aviso);   // (el aviso de quién lo hace ya es el título de la parte)
+    } else extra += avisoPaso(p, aviso);
+    return `<li class="hoja__item hoja__paso" data-paso="${esc(p.id)}">${caja(S.hecho.replace('%n', String(num[p.id])).replace('%s', plano(inline(tx.titulo))))}<div><p class="hoja__paso-t"><span class="hoja__n">${num[p.id]}.</span> <b>${inline(tx.titulo)}</b></p><p>${inline(tx.que)}${refs(p.hechos || [])}</p>${extra}</div></li>`;
+  };
+  const lista = (ps, el) => `<ol class="hoja__lista hoja__pasos">${ps.map((p) => paso(p, el)).join('')}</ol>`;
+  const deElectricista = pasos.filter((p) => p.quien === 'electricista');
+  const pasosHtml = deElectricista.length
+    ? `<h3 class="hoja__parte hoja__parte--electricista">${esc(S.electricista_t)}</h3>
+  <p>${inline(S.electricista)}</p>
+  ${lista(deElectricista, true)}
+  <h3 class="hoja__parte hoja__parte--tuyo">${esc(S.tuyo_t)}</h3>
+  <p>${inline(S.tuyo)}</p>
+  ${lista(pasos.filter((p) => p.quien !== 'electricista'), false)}`
+    : lista(pasos, false);
+  const pasosSec = `<section class="seccion hoja__sec${deElectricista.length ? ' hoja__sec--partida' : ''}" aria-labelledby="hp-t">
+  <h2 id="hp-t">${esc(S.pasos)}</h2>
+  <p>${inline(S.pasos_intro)}</p>
+  ${pasosHtml}
+</section>`;
+
+  // ---------------- al final: las fuentes y la fecha de revisión
+  const fPasos = ultima(eq.revisado, A.revisado, eq.armado_revisado), fAntes = ultima(M.nota, ...[M.tiempo, ...M.herramientas.flatMap((x) => x.hechos), ...M.cuidados.flatMap((x) => x.hechos)].map((id) => H[id] && H[id].revisado));
+  const fLista = ultima(...propias.map((r) => r.revisado));
+  if (!fPasos) fail(`${sim.equipo}.json: sin fecha de revisión (revisado) para la hoja`);
+  const fin = `<section class="seccion hoja__sec hoja__fin" aria-labelledby="hf-t">
+  <h2 id="hf-t">${esc(S.fuentes)}</h2>
+  <p>${inline(S.fuentes_intro)}</p>
+  <ol class="hoja__fuentes">${urls.map((u) => `<li><a href="${esc(u)}" rel="noopener">${esc(u)}</a></li>`).join('')}</ol>
+  <h3>${esc(S.revision)}</h3>
+  <ul class="hoja__puntos hoja__rev">
+    <li>${esc(S.rev_pasos.replace('%f', fecha(fPasos)))}</li>
+    ${fAntes ? `<li>${esc(S.rev_antes.replace('%f', fecha(fAntes)))}</li>` : ''}
+    ${fLista ? `<li>${esc(S.rev_lista.replace('%f', fecha(fLista)))}</li>` : ''}
+    <li>${inline(S.version.replace('%b', '__BUILD__'))}</li>
+  </ul>
+</section>`;
+
+  const html = `<article class="hoja" data-hoja="${esc(sim.id)}">
+<header class="hoja__cab">
+  <p class="eyebrow hoja__volver"><a href="/simuladores/${esc(sim.id)}/">← ${esc(S.volver)}</a> · ${esc(S.eyebrow)}</p>
+  <h1>${esc(S.titulo.replace('%s', t.titulo))}</h1>
+  <p class="bajada">${inline(S.bajada)}</p>
+  <p class="hoja__url">${esc(S.en_linea)} <span>${esc(String(Ts.url).replace(/^https?:\/\//, ''))}${lang === 'es' ? '' : `/${lang}`}/simuladores/${esc(sim.id)}/hoja/</span></p>
+  <div class="hoja__barra"><button type="button" class="btn btn--primario" data-imprimir hidden>${esc(S.boton)}</button><p class="nota">${inline(S.sin_boton)}</p></div>
+</header>
+${antes}
+${compras}
+${pasosSec}
+${fin}
+</article>`;
+  if (pasos.length !== (html.match(/class="hoja__item hoja__paso"/g) || []).length) fail(`/simuladores/${sim.id}/hoja/: la hoja no trae todos los pasos`);
+  return html;
+}

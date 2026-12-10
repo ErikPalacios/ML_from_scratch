@@ -11,6 +11,11 @@
   }
   poner(leer());
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-tema]'); if (b) poner(b.getAttribute('data-tema')); });
+  // la hoja para imprimir (/simuladores/<id>/hoja/): el botón «Imprimir la hoja» abre la impresión del navegador; sin
+  // JavaScript se queda escondido y la página dice Ctrl + P
+  var imp = document.querySelectorAll('[data-imprimir]');
+  for (var j = 0; j < imp.length; j++) imp[j].hidden = false;
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-imprimir]'); if (b) window.print(); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
     // Los scripts de cada página van en /v/<BUILD>/, así que una página nueva nunca recibe scripts viejos. Una pestaña que

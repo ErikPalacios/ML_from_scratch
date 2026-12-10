@@ -1965,5 +1965,42 @@ console.log('«Ármalo a mano», fase 3: la lista de piezas (content/compras/pie
   ok((pend.match(/^- \[ \] /gm) || []).length === esperadas && !/SC747BTQ|Server Edition/.test(pend) && !PRECIO.test(pend), `content/compras/pendientes.md: ${esperadas} cosas por buscar, sin el chasis ni la Server Edition, sin precios`);
 }
 
+console.log('«Ármalo a mano», fase 4: la hoja para imprimir (/simuladores/<id>/hoja/)');
+{
+  const { pasosHoja, articuloDe } = await import('./mano.mjs');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const leerDist = (r) => { const f = new URL(`../dist${r}index.html`, import.meta.url); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
+  // los pasos del camino bueno, contados a mano: Enchúfalo a 220 V hace 12 de sus 16; los demás, todos
+  const HOJAS = { 'la-torre': ['torre', 25], 'servidor-de-rack': ['rack', 32], jetson: ['jetson', 10], enchufalo: ['enchufalo', 12], vision: ['vision', 11] };
+  const sitemap = readFileSync(new URL('../dist/sitemap.xml', import.meta.url), 'utf8');
+  for (const [id, [e, n]] of Object.entries(HOJAS)) {
+    const A = json('content', 'equipos', `${e}.json`).armado, bueno = pasosHoja(A).map((p) => p.id);
+    ok(bueno.length === n && bueno.every((x, i) => i === 0 || A.pasos.findIndex((p) => p.id === x) > A.pasos.findIndex((p) => p.id === bueno[i - 1])), `${id}: el camino bueno son ${n} de sus ${A.pasos.length} pasos, en el orden de armado.pasos`);
+    for (const L of ['es', 'en']) {
+      const pre = L === 'en' ? '/en' : '', h = leerDist(`${pre}/simuladores/${id}/hoja/`), sim = leerDist(`${pre}/simuladores/${id}/`);
+      const ids = h ? [...h.matchAll(/class="hoja__item hoja__paso" data-paso="([^"]+)"/g)].map((m) => m[1]) : [];
+      ok(ids.join() === bueno.join(), `${pre}/simuladores/${id}/hoja/: la hoja tiene los mismos ${bueno.length} pasos que el armado, en el mismo orden`);
+      ok(h && h.includes(TX[L].sitio.hoja.boton) && /<meta name="robots" content="noindex, follow">/.test(h) && !sitemap.includes(`${pre}/simuladores/${id}/hoja/`) && sim.includes(`href="${pre}/simuladores/${id}/hoja/"`)
+        && (h.match(/<input type="checkbox" class="hoja__caja"/g) || []).length > ids.length && !/\{[a-z0-9_]+\}|\]\(|\*\*|undefined|NaN/.test(h.replace(/<script[^]*?<\/script>/g, '')),
+        `${pre}/simuladores/${id}/hoja/: el botón, casillas en los pasos y en la lista, noindex, fuera del sitemap, enlazada desde el simulador, sin marcadores ni markdown sueltos`);
+      const i = h.indexOf('aria-labelledby="ha-t"'), j = h.indexOf('aria-labelledby="hc-t"'), k = h.indexOf('aria-labelledby="hp-t"'), l = h.indexOf('aria-labelledby="hf-t"');
+      ok(i > 0 && i < j && j < k && k < l && /hoja__fuentes/.test(h) && (L === 'es' ? /diciembre de 20\d\d/ : /December \d+, 20\d\d/).test(h), `${pre}/simuladores/${id}/hoja/: «Antes de empezar», la lista, los pasos y al final las fuentes con la fecha de revisión`);
+    }
+  }
+  // Enchúfalo: «Para tu electricista» (qué pedirle, con su artículo de la NOM) aparte de «Lo que haces tú»
+  for (const L of ['es', 'en']) {
+    const h = leerDist(`${L === 'en' ? '/en' : ''}/simuladores/enchufalo/hoja/`), S = TX[L].sitio.hoja;
+    const a = h.indexOf(S.electricista_t), b = h.indexOf(S.tuyo_t);
+    const el = h.slice(a, b), tuyo = h.slice(b);
+    const ne = (el.match(/class="hoja__item hoja__paso"/g) || []).length, nt = (tuyo.match(/class="hoja__item hoja__paso"/g) || []).length;
+    ok(a > 0 && b > a && ne === 6 && nt === 6 && (el.match(/class="hoja__norma"/g) || []).length === 6 && !/hoja__norma/.test(tuyo) && !/aviso-paso--electricista/.test(h) && /hoja__sec--partida/.test(h),
+      `${L}: Enchúfalo: «${S.electricista_t}» con sus 6 pasos, cada uno con su artículo de la NOM-001-SEDE-2012, y «${S.tuyo_t}» con 6, cada parte en su hoja`);
+  }
+  ok(articuloDe({ dato: 'Conductores chicos (artículo 240-4(d))', fuente: 'https://dof.gob.mx/x' }) === '240-4(d)' && articuloDe({ dato: 'NOM-001-SEDE-2012, 210-21(b)(1)', fuente: 'https://dof.gob.mx/x' }) === '210-21(b)(1)'
+    && articuloDe({ dato: 'Circuito derivado individual (artículo 100)', fuente: 'https://dof.gob.mx/x' }) === '100' && articuloDe({ dato: 'NEMA L6-20', fuente: 'https://en.wikipedia.org/x' }) === null,
+    'el artículo de la NOM sale del dato de su hecho del DOF (240-4(d), 210-21(b)(1), 100); un hecho que no es del DOF no cita artículo');
+  ok(!leerDist('/simuladores/tu-compu/hoja/') && !leerDist('/simuladores/servidor-despacho/hoja/') && !leerDist('/simuladores/el-cuarto/hoja/'), 'sin hoja: Tu compu (todavía sin armado) y los simuladores que no son de «Ármalo a mano»');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

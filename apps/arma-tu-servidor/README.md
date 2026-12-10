@@ -9,7 +9,7 @@ node ../trueml/sync.mjs     # copia el diseño, las calculadoras de IA Privada, 
 node tools/build.mjs        # arma dist/
 node tools/prueba.mjs       # el motor contra content/banco/esperados.json, «Ármala» de la torre, «Ármalo» del rack, «Córrele un modelo» y «Ármala» de la Jetson, el banco eléctrico de «Enchúfalo» y «Conéctalo», «Sírvelo» del despacho, el fin de semana de «El cuarto» «Los 6 casos» contra sus fichas, «Tu compu» y «La caja de memoria unificada» (280 pruebas, con «La workstation» y «La escala»)
 node tools/check.mjs        # en Chrome: anchos 375/768/1024 en claro y oscuro, tema, globo, el simulador en 2D y en 3D, la torre y el rack (recorrerlos y armarlos), «Enchúfalo» y «Conéctalo», «Sírvelo» del despacho, el fin de semana de «El cuarto», sin JS y sin conexión
-node tools/check.mjs --solo torre   # solo una parte: torre, rack, jetson, compu (Tu compu y la caja), enchufalo, despacho, cuarto, casos, workstation, escala, ingles (/en/) o base (lo demás)
+node tools/check.mjs --solo torre   # solo una parte: torre, rack, jetson, compu (Tu compu y la caja), enchufalo, despacho, cuarto, casos, workstation, escala, ingles (/en/), mano, compras, hoja (la hoja para imprimir: en pantalla y en papel, con Chrome --print-to-pdf y tools/pdf-paginas.swift, que pide macOS) o base (lo demás)
 node tools/idiomas.mjs        # que en.json y en-datos.json digan lo mismo que es.json (lo corre el build); --pendientes <archivo> lista lo que le falta inglés
 node tools/ilustraciones.mjs  # vuelve a dibujar las ilustraciones isométricas de la portada
 ```

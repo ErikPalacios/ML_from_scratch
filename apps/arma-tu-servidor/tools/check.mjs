@@ -37,6 +37,11 @@
 //   10. La lista de piezas (--solo compras, fase 3): «Lo que necesitas para armarla» en los seis de «Ármalo a mano», en
 //      español y en inglés, a 375, 1024 oscuro y 1440: se abre, no se sale de ancho, trae sus filas y ningún botón de
 //      compra (todavía no hay links; en inglés, nunca); sin JavaScript viene en el HTML, después de los pasos.
+//   11. La hoja para imprimir (--solo hoja, fase 4): /simuladores/<id>/hoja/ de los cinco con armado, en español y en
+//      inglés, a 375, 1024 oscuro y 1440: no se sale de ancho, trae sus pasos con casilla, palomear funciona y el botón
+//      imprime; en papel (Chrome --print-to-pdf y tools/pdf-paginas.swift): carta, sin la barra ni el pie ni el botón,
+//      y ningún paso partido entre dos páginas; sin JavaScript: el botón escondido, noindex, fuera del sitemap, en el
+//      service worker, y la página del simulador la enlaza.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -50,7 +55,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles|mano|compras: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles|mano|compras|hoja: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -1875,6 +1880,76 @@ if (quiero('compras')) for (const p of [...COMPRAS_P, ...COMPRAS_P.map((x) => `/
   const i = html.indexOf('id="lo-que-necesitas"'), j = html.indexOf('<ol class="pasos-lista">'), k = html.indexOf('aria-labelledby="cb-t"');
   const ok = i > 0 && (j > 0 ? j < i : k < i) && /<details class="tarjeta plegable compras__plegable">/.test(html) && !/rel="sponsored/.test(html) && (html.slice(i).match(/class="compras__fila"/g) || []).length > 3;
   console.log(`${marca(ok)} ${p.padEnd(28)} sin JS      la lista de piezas en el HTML, plegada, después de los pasos, sin links de compra`);
+}
+// «Ármalo a mano», fase 4: la hoja para imprimir
+const HOJA_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  const h = document.querySelector('.hoja');
+  if (!h) return JSON.stringify({ ok: false, errs: ['no está la hoja'] });
+  const cw = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('la página se sale de ancho: ' + document.documentElement.scrollWidth);
+  const anchos = [...h.querySelectorAll('*')].filter((el) => { const q = el.getBoundingClientRect(); return q.width && (q.right > cw + 0.5 || q.left < -0.5); }).map((el) => el.className).slice(0, 3);
+  if (anchos.length) errs.push('se salen de ancho: ' + anchos.join(' '));
+  const pasos = h.querySelectorAll('.hoja__paso').length, cajas = h.querySelectorAll('.hoja__paso input.hoja__caja[type=checkbox]').length;
+  if (!pasos || cajas !== pasos) errs.push('pasos ' + pasos + ', casillas ' + cajas);
+  if (h.querySelectorAll('.hoja__item[data-fila] input.hoja__caja').length < 3) errs.push('la lista de piezas sin casillas');
+  const c = h.querySelector('.hoja__paso input'); c.scrollIntoView({ block: 'center' }); await wait(100); c.click();
+  if (!c.checked) errs.push('palomear no funciona');
+  const b = h.querySelector('[data-imprimir]');
+  let imprimio = false; window.print = () => { imprimio = true; };
+  if (!b || b.hidden || !b.getBoundingClientRect().width) errs.push('el botón «Imprimir la hoja» no se ve con JavaScript'); else { b.click(); if (!imprimio) errs.push('el botón no imprime'); }
+  return JSON.stringify({ ok: errs.length === 0, errs, pasos });
+})()`;
+const HOJAS = [TORRE, RACK, JETSON, ENCHUFALO, VISION];
+const PASOS_HOJA = { [TORRE]: 25, [RACK]: 32, [JETSON]: 10, [ENCHUFALO]: 12, [VISION]: 11 };   // (los pasos del camino bueno; Enchúfalo, a 220 V)
+for (const p of [...HOJAS, ...HOJAS.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  if (!quiero('hoja')) continue;
+  const v = await run(['--url', `${BASE}${p}hoja/`, '--wait', '800', ...args, ...(SHOT ? ['--shot', join(SHOT, `hoja-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`), '--full'] : [])], HOJA_JS);
+  const ok = v && v.ok && !v.erroresConsola && v.pasos === PASOS_HOJA[p.replace(/^\/en/, '')];
+  console.log(`${marca(ok)} ${(p + 'hoja/').padEnd(33)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('hoja')) {
+  // en papel: Chrome imprime cada hoja a PDF y PDFKit (macOS) da el texto de cada página
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const swift = await new Promise((r) => { const ch = spawn('swift', ['--version']); ch.on('error', () => r(false)); ch.on('close', (c) => r(c === 0)); });
+  const sale = (cmd, args) => new Promise((r) => { const ch = spawn(cmd, args); let out = ''; ch.stdout.on('data', (d) => { out += d; }); ch.on('error', () => r(null)); const t = setTimeout(() => ch.kill('SIGKILL'), 120000); ch.on('close', (c) => { clearTimeout(t); r(c === 0 ? out : null); }); });
+  const norm = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+  const T = { es: JSON.parse(readFileSync(join(ROOT, 'content', 'textos', 'es.json'), 'utf8')), en: JSON.parse(readFileSync(join(ROOT, 'content', 'textos', 'en.json'), 'utf8')) };
+  if (!swift) console.log('ok  (la hoja en papel: sin swift en esta máquina, no se revisa el PDF)');
+  else for (const p of [...HOJAS, ...HOJAS.map((x) => `/en${x}`)]) {
+    const L = p.startsWith('/en') ? 'en' : 'es', dir = mkdtempSync(join(tmpdir(), 'hoja-')), pdf = join(dir, 'hoja.pdf');
+    await sale(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', `--user-data-dir=${join(dir, 'chrome')}`, '--no-pdf-header-footer', `--print-to-pdf=${pdf}`, `${BASE}${p}hoja/`]);
+    const out = existsSync(pdf) ? await sale('swift', [join(ROOT, 'tools', 'pdf-paginas.swift'), pdf]) : null;
+    rmSync(dir, { recursive: true, force: true });
+    if (!out) { console.log(`${marca(false)} ${(p + 'hoja/').padEnd(33)} papel       no salió el PDF`); continue; }
+    const pags = JSON.parse(out).paginas, textos = pags.map((x) => norm(x.texto)), todo = textos.join('');
+    const html = readFileSync(join(DIST, p.slice(1), 'hoja', 'index.html'), 'utf8');
+    // cada paso: su principio y su final en la misma página. Con pedazos de 10 letras, el primero que se encuentre:
+    // PDFKit a veces reordena letras o junta dos renglones al sacar el texto
+    const trozos = (t, fin) => [0, 1, 2, 3].map((k) => (fin ? t.slice(t.length - 10 * (k + 1), t.length - 10 * k) : t.slice(10 * k, 10 * (k + 1))));
+    // (la página donde más pedazos aparecen, desde «desde»; NaN si ninguno)
+    const pagina = (fs, desde = 0) => { let mejor = NaN, n = 0; textos.forEach((y, i) => { const k = i < desde ? 0 : fs.filter((f) => f.length === 10 && y.includes(f)).length; if (k > n) { n = k; mejor = i; } }); return mejor; };
+    const cortados = [...html.matchAll(/<li class="hoja__item hoja__paso" data-paso="([^"]+)">([^]*?)<\/li>/g)].filter(([, , x]) => {
+      const t = norm(x.replace(/<[^>]+>/g, ' ')), a = pagina(trozos(t, false));
+      return !Number.isFinite(a) || pagina(trozos(t, true), a) !== a;
+    }).map(([, id]) => id);
+    const S = T[L].sitio;
+    const fuera = [[S.pie_sinconexion, 'el pie'], [S.hoja.boton, 'el botón'], [S.nombre, 'la barra'], [S.hoja.volver, 'la vuelta']].filter(([x]) => todo.includes(norm(x))).map(([, n]) => n);
+    const carta = pags.every((x) => Math.round(x.w) === 612 && Math.round(x.h) === 792);
+    const ok = carta && !cortados.length && !fuera.length && pags.length >= 2;
+    console.log(`${marca(ok)} ${(p + 'hoja/').padEnd(33)} papel       ${pags.length} páginas carta${carta ? '' : ' ✗ no es carta'}; pasos partidos: ${cortados.length ? cortados.join(', ') : 'ninguno'}${fuera.length ? '; se imprime ' + fuera.join(', ') : ''}`);
+  }
+  // sin JavaScript: el botón escondido (Ctrl + P), noindex, fuera del sitemap, en el service worker; la página del simulador la enlaza
+  const sitemap = readFileSync(join(DIST, 'sitemap.xml'), 'utf8'), sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
+  for (const p of [...HOJAS, ...HOJAS.map((x) => `/en${x}`)]) {
+    const html = readFileSync(join(DIST, p.slice(1), 'hoja', 'index.html'), 'utf8'), sim = readFileSync(join(DIST, p.slice(1), 'index.html'), 'utf8');
+    const ok = /<meta name="robots" content="noindex, follow">/.test(html) && /<button type="button" class="btn btn--primario" data-imprimir hidden>/.test(html) && !sitemap.includes(`${p}hoja/`) && sw.includes(`"${p}hoja/"`)
+      && sim.includes(`href="${p}hoja/"`) && (html.match(/class="hoja__item hoja__paso"/g) || []).length === PASOS_HOJA[p.replace(/^\/en/, '')] && !/\{[a-z0-9_]+\}|__BUILD__/.test(html);
+    console.log(`${marca(ok)} ${(p + 'hoja/').padEnd(33)} sin JS      sus ${PASOS_HOJA[p.replace(/^\/en/, '')]} pasos, noindex, fuera del sitemap, en el service worker, enlazada desde el simulador`);
+  }
 }
 const MANO = [TORRE, JETSON, RACK, ENCHUFALO, VISION];   // (fase 2: el rack, Enchúfalo y Visión)
 for (const p of [...MANO, ...MANO.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
