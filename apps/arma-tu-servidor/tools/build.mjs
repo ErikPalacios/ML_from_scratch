@@ -2091,7 +2091,7 @@ function paginaEquipo(sim) {
   const numDgx = () => ({ gpus: watts('hgx_gpus'), gpu_w: watts('pod_dgx_psu_pierde_1'), gpu_w_baja: watts('pod_dgx_psu_pierde_2_3'), psus: watts('pod_dgx_psu_cantidad'),
     psu_min: watts('dgx_psu_arranca'), apaga: watts('pod_psu_apaga'), dimm_gb: watts('dgx_dimm_gb'), dimms: Math.round((watts('dgx_ram') * 1024) / watts('dgx_dimm_gb')),
     ventiladores: watts('dgx_ventiladores'), enlaces: watts('dgx_nvlink_enlaces') });
-  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'dgx' ? numDgx() : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila' || sim.equipo === 'vision') ? {} : A ? (() => {
+  const num = A && sim.equipo === 'rack' ? numRack() : A && sim.equipo === 'dgx' ? numDgx() : A && sim.equipo === 'tu-compu' ? { fuente_chica_w: watts('fuente_chica_w'), ram_bw: watts('ddr5_bw') } : A && (sim.equipo === 'jetson' || sim.equipo === 'enchufalo' || sim.equipo === 'fila' || sim.equipo === 'vision') ? {} : A ? (() => {
     const canales = watts('cpu_canales'), bw = watts('ram_bw_modulo'), [oppMin, oppMax] = String(H.fuente_opp.valor).match(/\d+/g).map(Number);
     const n = { suma_w: sumaW, fuente_w: watts(eq.fuente_w), fuente_chica_w: watts('fuente_chica_w'), ram_bw_modulo: bw, cpu_canales: canales, opp_min: oppMin, opp_max: oppMax };
     Object.assign(V, { canales_n: String(canales), ram_mitad: String(canales / 2), ram_bw_total: fmt(canales * bw, 1), ram_bw_mitad: fmt((canales / 2) * bw, 1),
@@ -2100,6 +2100,18 @@ function paginaEquipo(sim) {
   })() : null;
   // la Jetson: «Córrele un modelo» (memoria, carga y tokens/s), con los números de sus hechos
   const CR = sim.gigante ? giganteDe(sim, H, V) : sim.vision ? visionDe(sim, H, V) : sim.caminos ? caminosDe(sim, H, V) : sim.pod ? podDe(sim, H, V) : sim.taller ? tallerDe(sim, eq, H, V, otros) : sim.escala ? escalaDe(sim, H, V, otros) : sim.cuarto ? cuartoDe(sim, eq0, V) : sim.servir ? servirDe(sim, H, V, t.correr) : eq.caja ? cajaDe(sim, eq, H, V) : eq.correr ? correrDe(sim, eq, H, V) : eq.enchufar ? enchufarDe(sim, eq, H, V) : null;
+  // Tu compu: la fuente, el cable de la tarjeta de video y la carga cambian con la tarjeta que se elige en «Córrele un modelo»
+  if (A && sim.equipo === 'tu-compu') {
+    const gs = Object.keys(CR.equipos);
+    for (const g of gs) if (!(A.gpus || {})[g]) fail(`${sim.equipo}.json: armado.gpus no trae la tarjeta «${g}» de la caja`);
+    for (const [g, x] of Object.entries(A.gpus)) {
+      if (!CR.equipos[g]) fail(`${sim.equipo}.json: armado.gpus.${g} no es una tarjeta de la caja`);
+      for (const [paso, hs] of Object.entries(x.hechos || {})) { if (!A.pasos.some((p) => p.id === paso)) fail(`${sim.equipo}.json: armado.gpus.${g}.hechos.${paso} no es un paso`); for (const h of hs) if (!H[h]) fail(`${sim.equipo}.json: armado.gpus.${g} usa el hecho «${h}», que no existe`); }
+      for (const [paso, os] of Object.entries(x.sin || {})) for (const o of os) if (!((A.pasos.find((p) => p.id === paso) || {}).opciones || []).slice(1).includes(o)) fail(`${sim.equipo}.json: armado.gpus.${g}.sin.${paso} quita «${o}», que no es una falla de ese paso`);
+    }
+    num.gpu_inicial = CR.inicial.equipo;
+    num.por_gpu = Object.fromEntries(gs.map((g) => [g, { sistema_w: CR.equipos[g].sistema_w, pcie_x16: CR.equipos[g].pcie.x16, pcie_x4: CR.equipos[g].pcie.x4 }]));
+  }
   // la fila de racks: el encendido de «Ármala» cuenta con los números del pod (motor/fila.mjs)
   if (A && sim.pod) Object.assign(num, CR.armado);
   // «Visión en tiempo real»: los números del borde armado (motor/camaras.mjs, en visionDe)
@@ -2264,8 +2276,10 @@ ${globos(usados)}`;
   if (errores.length && !BORRADOR) return { html: '', V };
   // «Ármala»: los pasos, los números y sus textos ya con sus marcadores y fuentes
   const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
-  const armado = A ? { pasos: A.pasos, intentos: A.intentos || {}, fallas: A.fallas || {}, num, motor: A.motor || null, post: (A.post || []).map((id) => ({ id, codigo: H[id].valor })),
-    tx: { ...enHtml(tA), aviso: MANO.aviso, fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...(A.post || []), ...(A.hechos_fallas || [])])) } } : null;
+  const armado = A ? { pasos: A.pasos, intentos: A.intentos || {}, fallas: A.fallas || {}, num, ...(A.gpus ? { gpus: A.gpus } : {}), motor: A.motor || null, post: (A.post || []).map((id) => ({ id, codigo: H[id].valor })),
+    // (Tu compu: las fuentes de los pasos que cambian con la tarjeta de video, «fuentes_gpu»)
+    tx: { ...enHtml(tA), aviso: MANO.aviso, fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])),
+      ...(A.gpus ? { fuentes_gpu: Object.fromEntries(Object.entries(A.gpus).map(([g, x]) => [g, Object.fromEntries(Object.entries(x.hechos || {}).map(([paso, hs]) => [paso, enlaces(fuenteDe([...(A.pasos.find((p) => p.id === paso).hechos || []).filter((h) => !Object.values(A.gpus).some((y) => (y.hechos[paso] || []).includes(h))), ...hs]))]))])) } : {}), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...(A.post || []), ...(A.hechos_fallas || [])])) } } : null;
   // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(tr(p, 'real')), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);

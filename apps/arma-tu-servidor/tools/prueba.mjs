@@ -23,7 +23,7 @@ import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir,
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
 import { crearReloj } from '../motor/reloj.mjs';
-import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila, encenderDgx, encenderVision } from '../site/armado.js';
+import { nuevoArmado, pendiente, necesario, hacer, deshacer, arreglar, vistaDe, encender, encenderRack, encenderJetson, encenderEnchufalo, encenderFila, encenderDgx, encenderVision, encenderCompu } from '../site/armado.js';
 
 const { datos, despacho, casos, fichas, simuladores, equipos, esperados: E } = cargar();
 let fallas = 0, bien = 0;
@@ -214,6 +214,51 @@ console.log('«Ármala»: la Jetson el primer día, sus fallas y cómo arranca (
   const fin = encenderJetson(todas, A.pasos);
   ok(fin.arranca && !fin.avisos.length && vistas.size === Object.keys(A.fallas).length - 1, `todas las fallas a la vez: con «Arréglalo» queda bien en ${vueltas} arranques (${[...vistas].join(', ')})`);
   ok(Object.keys(A.fallas).every((k) => A.fallas[k].every((id) => A.pasos.find((p) => p.id === id))), 'cada falla se arregla en un paso que existe');
+}
+
+console.log('«Ármala»: Tu compu (plan «Ármalo a mano», fase 8): el orden real, el encendido y una falla por conector');
+{
+  const eq = equipos['tu-compu'], A = eq.armado, Dc = datosCaja(eq, datos.gpus, null), Hc = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+  const TXc = { es: json('content', 'textos', 'es.json').simuladores['tu-compu'].armado, en: json('content', 'textos', 'en.json').simuladores['tu-compu'].armado };
+  const numDe = (g) => ({ fuente_chica_w: numeroDe(Hc.fuente_chica_w), ram_bw: numeroDe(Hc.ddr5_bw), sistema_w: Dc.equipos[g].sistema_w, pcie_x16: Dc.equipos[g].pcie.x16, pcie_x4: Dc.equipos[g].pcie.x4 });
+  const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) if (necesario(e, p)) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
+  const enc = (fallas, g = 'rtx-2060') => encenderCompu(armar(fallas), A.pasos, { num: numDe(g), post: A.post });
+  const ids = A.pasos.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id)) && A.pasos.filter((p) => p.cable).length === eq.cables.length, `cada uno de los ${eq.cables.length} cables tiene su paso`);
+  ok(antes('cpu', 'pasta') && antes('pasta', 'disipador') && antes('disipador', 'ram') && antes('nvme', 'tarjeta') && antes('tarjeta', 'fuente') && antes('fuente', 'gpu')
+    && A.pasos.filter((p) => p.cable).every((p) => antes('gpu', p.id)) && ids[ids.length - 1] === 'corriente',
+    'el orden real: la tarjeta madre se arma afuera (CPU, pasta, disipador, RAM, disco), luego entra; la fuente y la tarjeta de video; los cables; la corriente al final');
+  ok(A.pasos.every((p) => (p.manual && p.manual.doc && p.manual.pagina) || p.sin_manual) && A.pasos.filter((p) => p.sin_manual).map((p) => p.id).join() === 'pasta',
+    'cada paso cita la página de su manual; solo la pasta no (la trae puesta el disipador, sin página que lo diga)');
+  const sano = enc();
+  ok(sano.arranca && !sano.alto.length && !sano.avisos.length && sano.fases.join() === 'espera,boton,pson,pwrok,post,sistema' && sano.codigos.join() === A.post.join() && sano.giran.cpu && sano.giran.cha && sano.giran.gpu,
+    `armada completa: ${sano.fases.join(' → ')}; las cuatro luces Q-LED pasan`);
+  const a24 = enc({ atx24: 'sin' }), bt = enc({ f_panel: 'sin' });
+  ok(a24.alto.join() === 'atx24' && a24.fases.includes('sin_atx') && !a24.arranca && !a24.fases.includes('pson'), 'sin el ATX de 24 pines: no hay 5 V de espera ni PS_ON, el botón no hace nada');
+  ok(bt.alto.join() === 'boton' && bt.fases.includes('sin_boton') && !bt.fases.includes('pson'), 'sin el cable del panel: oprimes el botón y no pasa nada (la tarjeta no trae botón propio)');
+  const ep = enc({ eps: 'sin' }), gc = enc({ gpu_corriente: 'sin' }), fa = enc({ cpu_fan: 'sin' });
+  ok(ep.alto.join() === 'eps' && ep.codigos[ep.codigos.length - 1] === 'qled_cpu' && !ep.arranca, 'sin el EPS: se queda prendida la luz CPU');
+  ok(gc.alto.join() === 'gpu_corriente' && gc.codigos[gc.codigos.length - 1] === 'qled_vga' && !gc.giran.gpu && !gc.arranca, 'sin la corriente de la tarjeta de video: la luz VGA y sus ventiladores quietos');
+  ok(fa.alto.join() === 'fan' && fa.fases.includes('fan_error') && !fa.giran.cpu && !fa.arranca, 'sin el ventilador en CPU_FAN: «CPU FAN Error» y el BIOS se detiene');
+  const ch = enc({ cha_fan: 'sin' });
+  ok(ch.arranca && ch.avisos.join() === 'cha_fan' && !ch.giran.cha, 'sin los ventiladores del gabinete: arranca, y avisa que nadie mueve el aire');
+  const r1 = enc({ ram: 'un_canal' }), x4 = enc({ gpu: 'x4' });
+  ok(r1.arranca && r1.avisos.join() === 'ram_un_canal' && cerca(Number(r1.cifras.ram_mitad) * 2, Number(r1.cifras.ram_bw), 0.11), `la RAM en un solo canal: ${r1.cifras.ram_mitad} GB/s en vez de ${r1.cifras.ram_bw}`);
+  ok(x4.arranca && x4.avisos.join() === 'ranura_x4' && cerca(Number(x4.cifras.x4) * 4, Number(x4.cifras.x16), 0.45), `la tarjeta en la ranura de abajo: ${x4.cifras.x4} GB/s en vez de ${x4.cifras.x16} (x4 contra x16)`);
+  const ch60 = enc({ fuente: 'chica' }, 'rtx-2060'), ch90 = enc({ fuente: 'chica' }, 'rtx-4090');
+  ok(!ch60.avisos.length && ch90.arranca && ch90.avisos.join() === 'fuente_chica' && ch90.carga.pide > ch90.carga.da,
+    `la RM650e alcanza para la 2060 (${numDe('rtx-2060').sistema_w} W) y no para la 4090 (${numDe('rtx-4090').sistema_w} W): arranca y avisa`);
+  ok(Object.keys(A.gpus).sort().join() === Object.keys(Dc.equipos).sort().join() && ['rtx-2060', 'rtx-3060'].every((g) => A.gpus[g].sin.fuente.includes('chica')) && ['rtx-4090', 'rtx-5090'].every((g) => !A.gpus[g].sin)
+    && Object.keys(A.gpus).every((g) => TXc.es.gpus[g] && TXc.en.gpus[g]), 'cada tarjeta de «Córrele un modelo» tiene su fuente y su cable; con la 2060 y la 3060 la «fuente chica» ya es la buena (no se ofrece)');
+  // todas las fallas a la vez (con la 4090): «Arréglalo» hasta que queda bien
+  const todas = armar({ ram: 'un_canal', fuente: 'chica', gpu: 'x4', eps: 'sin', gpu_corriente: 'sin', cpu_fan: 'sin', cha_fan: 'sin', f_panel: 'sin', atx24: 'sin' });
+  let vueltas = 0; const vistas = new Set();
+  const encT = () => encenderCompu(todas, A.pasos, { num: numDe('rtx-4090'), post: A.post });
+  for (let r = encT(); (r.alto.length || r.avisos.length) && vueltas < 12; r = encT(), vueltas++) for (const k of [...r.alto, ...r.avisos]) { vistas.add(k); for (const id of A.fallas[k]) arreglar(todas, A.pasos, id); }
+  ok(encT().arranca && !encT().avisos.length && vistas.size === Object.keys(A.fallas).length, `todas las fallas a la vez: con «Arréglalo» queda bien en ${vueltas} arranques (${[...vistas].join(', ')})`);
+  // cada fase, cada alto y cada aviso tienen su texto en los dos idiomas
+  const fases = new Set([sano, a24, bt, ep, gc, fa, ch, encenderCompu((() => { const e = armar(); delete e.hecho.corriente; return e; })(), A.pasos, { num: numDe('rtx-2060'), post: A.post })].flatMap((r) => r.fases));
+  ok(['es', 'en'].every((L) => [...fases].every((f) => TXc[L].encendido.fases[f]) && Object.keys(A.fallas).every((k) => TXc[L].encendido.alto[k] || TXc[L].encendido.avisos[k])), `cada fase (${fases.size}) y cada falla tienen su texto en español y en inglés`);
 }
 
 console.log('«Córrele un modelo»: la Jetson (motor/jetson.mjs contra los hechos de jetson.json)');
@@ -1784,8 +1829,8 @@ console.log('La portada en tres secciones: «Ármalo a mano», «Ponlo a trabaja
   const CENTRO = ['la-escala', 'dgx-por-dentro', 'fila-de-racks', 'modelo-gigante'];
   for (const ruta of ['/', '/en/']) {
     const html = readFileSync(new URL(`../dist${ruta}index.html`, import.meta.url), 'utf8');
-    ok(JSON.stringify(enSeccion(html, 'mano')) === JSON.stringify(MANO) && JSON.stringify(enSeccion(html, 'trabajar')) === JSON.stringify(TRABAJAR) && JSON.stringify(enSeccion(html, 'centro')) === JSON.stringify(CENTRO) && (html.match(/chip--tambien/g) || []).length === 3,
-      `${ruta}: 6 en «Ármalo a mano» (Jetson, Enchúfalo y Visión con «+ ponlo a trabajar»), 6 en «Ponlo a trabajar» y 4 en «El centro de datos», cada sección de chico a grande`);
+    ok(JSON.stringify(enSeccion(html, 'mano')) === JSON.stringify(MANO) && JSON.stringify(enSeccion(html, 'trabajar')) === JSON.stringify(TRABAJAR) && JSON.stringify(enSeccion(html, 'centro')) === JSON.stringify(CENTRO) && (html.match(/chip--tambien/g) || []).length === 4,
+      `${ruta}: 6 en «Ármalo a mano» (Jetson, Tu compu, Enchúfalo y Visión con «+ ponlo a trabajar»), 6 en «Ponlo a trabajar» y 4 en «El centro de datos», cada sección de chico a grande`);
   }
 }
 
@@ -1838,9 +1883,9 @@ console.log('«Ármalo a mano», fase 1: «Antes de empezar» y el aviso de paso
     ok(i > 0 && j > i && sec.includes(S.manda_t) && sec.includes(S.herramientas) && sec.includes(S.cuidados) && (sec.match(/class="ficha__fuentes"/g) || []).length >= 4 && !/\{[a-z0-9_]+\}/.test(sec) && (pasos.match(/<li>/g) || []).length === n && !/aviso-paso/.test(pasos),
       `${L === 'en' ? '/en' : ''}/simuladores/${id}/: «${S.titulo}» arriba de los ${n} pasos, con herramientas, cuidados, fuentes y «${S.manda_t}»; ningún paso con aviso todavía`);
   }
-  // los otros simuladores no cambian: ninguno más trae «Antes de empezar» (la fase 2 suma el rack, Enchúfalo y Visión)
-  const otros = simuladores.filter((s) => !['la-torre', 'jetson', 'servidor-de-rack', 'enchufalo', 'vision'].includes(s.id) && existsSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url)));
-  ok(otros.every((s) => !readFileSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url), 'utf8').includes('id="antes-de-empezar"')), `los otros ${otros.length} simuladores no traen «Antes de empezar» (todavía)`);
+  // los otros simuladores no cambian: ninguno más trae «Antes de empezar» (la fase 2 suma el rack, Enchúfalo y Visión; la 8, Tu compu)
+  const otros = simuladores.filter((s) => !['la-torre', 'jetson', 'servidor-de-rack', 'enchufalo', 'vision', 'tu-compu'].includes(s.id) && existsSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url)));
+  ok(otros.every((s) => !readFileSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url), 'utf8').includes('id="antes-de-empezar"')), `los otros ${otros.length} simuladores no traen «Antes de empezar»`);
 }
 
 console.log('«Ármalo a mano», fase 2: el rack, Enchúfalo y Visión; los avisos de electricista, de dos personas y de altura; la portada');
@@ -1887,15 +1932,14 @@ console.log('«Ármalo a mano», fase 2: el rack, Enchúfalo y Visión; los avis
   }
   // nada de «electricista certificado»: la palabra de la NOM es «persona calificada»
   ok(!/electricista certificad/i.test(JSON.stringify(TX.es)) && !/licensed electrician/i.test(JSON.stringify(TX.en)), 'ningún texto dice «electricista certificado» (ni «licensed electrician»): la NOM dice «persona calificada»');
-  // la portada: cinco tarjetas de «Ármalo a mano» con tiempo y dificultad (Tu compu todavía no), en los dos idiomas
+  // la portada: las seis tarjetas de «Ármalo a mano» con tiempo y dificultad (Tu compu desde la fase 8), en los dos idiomas
   for (const L of ['es', 'en']) {
     const html = readFileSync(new URL(`../dist${L === 'en' ? '/en' : ''}/index.html`, import.meta.url), 'utf8');
     const sec = html.slice(html.indexOf('id="gal-mano"'), html.indexOf('id="gal-trabajar"'));
     const lineas = [...sec.matchAll(/<li class="sim-t"><a href="([^"]+)">[\s\S]*?<\/li>/g)].map((m) => [m[1], (m[0].match(/class="sim-t__mano">([^<]+)</) || [])[1]]);
     const S = TX[L].sitio.mano, d = Object.values(S.dificultades).map((x) => x.toLowerCase());
-    ok(lineas.length === 6 && lineas.filter(([, x]) => x).length === 5 && lineas.find(([u]) => u.includes('/tu-compu/'))[1] === undefined && lineas.every(([, x]) => !x || d.some((k) => x.includes(k)))
-      && (html.match(/class="sim-t__mano"/g) || []).length === 5,
-      `${L}: la portada: 5 de las 6 tarjetas de «Ármalo a mano» dicen tiempo y dificultad (${lineas.filter(([, x]) => x).map(([, x]) => x).join(' | ')}); Tu compu todavía no`);
+    ok(lineas.length === 6 && lineas.every(([, x]) => x && d.some((k) => x.includes(k))) && (html.match(/class="sim-t__mano"/g) || []).length === 6,
+      `${L}: la portada: las 6 tarjetas de «Ármalo a mano» dicen tiempo y dificultad (${lineas.map(([, x]) => x).join(' | ')})`);
   }
 }
 
@@ -1999,7 +2043,7 @@ console.log('«Ármalo a mano», fase 4: la hoja para imprimir (/simuladores/<id
   ok(articuloDe({ dato: 'Conductores chicos (artículo 240-4(d))', fuente: 'https://dof.gob.mx/x' }) === '240-4(d)' && articuloDe({ dato: 'NOM-001-SEDE-2012, 210-21(b)(1)', fuente: 'https://dof.gob.mx/x' }) === '210-21(b)(1)'
     && articuloDe({ dato: 'Circuito derivado individual (artículo 100)', fuente: 'https://dof.gob.mx/x' }) === '100' && articuloDe({ dato: 'NEMA L6-20', fuente: 'https://en.wikipedia.org/x' }) === null,
     'el artículo de la NOM sale del dato de su hecho del DOF (240-4(d), 210-21(b)(1), 100); un hecho que no es del DOF no cita artículo');
-  ok(!leerDist('/simuladores/tu-compu/hoja/') && !leerDist('/simuladores/servidor-despacho/hoja/') && !leerDist('/simuladores/el-cuarto/hoja/'), 'sin hoja: Tu compu (todavía sin armado) y los simuladores que no son de «Ármalo a mano»');
+  ok(!!leerDist('/simuladores/tu-compu/hoja/') && !!leerDist('/en/simuladores/tu-compu/hoja/') && !leerDist('/simuladores/servidor-despacho/hoja/') && !leerDist('/simuladores/el-cuarto/hoja/'), 'Tu compu ya tiene hoja (fase 8); los simuladores que no son de «Ármalo a mano», no');
 }
 
 console.log('«Ármalo a mano», fase 5: fieles al manual (la torre y la Jetson)');

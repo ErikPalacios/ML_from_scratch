@@ -4961,7 +4961,7 @@
           "dato": "Two modules, in dual channel: DDR4-3200 gives {ddr4_bw}; DDR5-5600, {ddr5_bw}."
         },
         "cpu": {
-          "nombre": "The processor (CPU) with its cooler",
+          "nombre": "The processor (CPU)",
           "corto": "Processor",
           "que": "**The one that reads the layers left in RAM.** With the whole model on the card it barely does any work; with layers in RAM, every word goes through it."
         },
@@ -5002,6 +5002,17 @@
           "nombre": "The table",
           "corto": "Table",
           "que": "Just a prop."
+        },
+        "disipador": {
+          "nombre": "The CPU cooler",
+          "corto": "Cooler",
+          "que": "A metal base pressed against the CPU, heat pipes and a tower of fins with its fan, which pushes air between them. It carries the heat away from the CPU.",
+          "dato": "{pc_disipador}."
+        },
+        "contacto": {
+          "nombre": "The wall outlet",
+          "corto": "Outlet",
+          "que": "Where it all starts: the wall outlet. The power supply turns that current into the power the parts use."
         }
       },
       "cables": {
@@ -5014,6 +5025,41 @@
           "nombre": "The DisplayPort cable",
           "corto": "DisplayPort",
           "que": "From the card to the monitor."
+        },
+        "atx24": {
+          "nombre": "The 24-pin ATX",
+          "corto": "24-pin ATX",
+          "que": "The motherboard's main cable: power plus the signals that turn the power supply on."
+        },
+        "eps": {
+          "nombre": "The 8-pin EPS (the CPU one)",
+          "corto": "8-pin EPS",
+          "que": "The CPU's power: from the power supply to ATX_12V_1 on the board."
+        },
+        "cpu_fan": {
+          "nombre": "The cooler fan",
+          "corto": "CPU_FAN",
+          "que": "From the cooler's fan to CPU_FAN: it powers the fan and counts its turns."
+        },
+        "cha_fan": {
+          "nombre": "The case fans",
+          "corto": "CHA_FAN",
+          "que": "From the case's two fans to two CHA_FAN headers on the board."
+        },
+        "f_panel": {
+          "nombre": "The front panel",
+          "corto": "PANEL",
+          "que": "The case's power button, reset button and light, to the board's PANEL header."
+        },
+        "usb3": {
+          "nombre": "The front USB ports",
+          "corto": "USB 3",
+          "que": "From the case's USB 3.0 and USB-C to their headers on the board."
+        },
+        "corriente": {
+          "nombre": "The power cord",
+          "corto": "Power",
+          "que": "From the wall to the power supply."
         }
       },
       "ficha": {
@@ -5383,6 +5429,299 @@
               "x16": "PCIe x16 · {gbs} GB/s",
               "x4": "PCIe x4 · {gbs} GB/s"
             }
+          }
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "What to do",
+          "recorrer": "Explore it",
+          "armar": "Build it"
+        },
+        "intro": "**Build it yourself**, part by part and cable by cable, in the order it's really built. Each step says what the part is and why it goes that way. You can make mistakes on purpose: at the end you power it on and see what happens. The graphics card is the one you picked in “Run a model on it”.",
+        "paso_de": "Step %n of %total",
+        "toca_pieza": "or tap what's glowing in the scene",
+        "botones": {
+          "pieza": "Install it",
+          "cable": "Plug it in",
+          "atras": "← Back",
+          "todo": "Build the rest",
+          "reiniciar": "Take it apart",
+          "encender": "Power it on",
+          "otra_vez": "Power it on again",
+          "arreglar": "Fix it",
+          "seguir": "Keep building"
+        },
+        "saltar": "Leave it unplugged",
+        "medio": "Push it only halfway",
+        "hecho_sin": "**Left unplugged.** Keep building; when you power it on you'll see what happens.",
+        "hecho_medio": "**Only halfway in.** It looks connected, but it didn't seat all the way. Keep building and power it on.",
+        "falta_poco": "It's all built. Now the best part: **power it on**.",
+        "lista_titulo": "The steps",
+        "pasos": {
+          "cpu": {
+            "titulo": "The CPU into the socket",
+            "que": "The **socket** is the CPU's bed. On AM5 the metal pins are on the board, not on the CPU: thousands of fine springs that touch the flat contacts under the processor. You lift the lever, open the frame, lower the CPU straight down with the corner marks lined up, and close the frame and the lever. The CPU {asus_c_cpu}.",
+            "ojo": "Don't touch the socket pins: the manual draws it with a cross."
+          },
+          "pasta": {
+            "titulo": "Thermal paste",
+            "que": "The metal of the CPU and of the cooler look smooth, but they have microscopic gaps full of air, and air barely carries heat. **Thermal paste** fills those gaps. The example cooler {ak400_pasta}: if it's new, you don't add more; when you tighten the cooler, the paste spreads by itself."
+          },
+          "disipador": {
+            "titulo": "The cooler",
+            "que": "Its base sits on the CPU, and its heat pipes carry the heat to the fins, where the fan blows it out. With the example cooler, on AM5 {ak400_am5}.",
+            "ojo": "The Ryzen 5 7600 comes in its box with {pc_cpu_caja}. A tower cooler goes here, as the parts list says. Every cooler mounts differently: its manual rules."
+          },
+          "ram": {
+            "titulo": "The RAM",
+            "que": "A **channel** is a path of its own between the memory and the CPU. This board has two, each with two slots: {asus_c_ram_canales}. With one module in each channel, the CPU reads from both at once. That is why, with two modules, ASUS puts them {asus_c_ram_dos}. Pick where.",
+            "ojo": "In the scene, the slots go from the one closest to the CPU to the farthest: A1, A2, B1 and B2."
+          },
+          "nvme": {
+            "titulo": "The M.2 drive",
+            "que": "The NVMe drive lies flat in its M.2 slot, on the board. Here it goes in M.2_1, the one wired to the CPU. The slot has a heatsink on top: {asus_c_m2}."
+          },
+          "tarjeta": {
+            "titulo": "The motherboard into the case",
+            "que": "With the CPU, the cooler, the RAM and the drive in place, the board goes into the case: its rear ports in their window, and it screws onto the **standoffs**, metal spacers that lift it off the panel so nothing touches. In this case, {gab_postes}."
+          },
+          "fuente": {
+            "titulo": "The power supply",
+            "que": "The power supply goes at the bottom rear, in its own chamber, {rme_tornillos}. Which one of the RMe family depends on your card: NVIDIA says how many watts the power supply for the whole computer must deliver (RTX 2060: {rtx2060_sistema}; RTX 3060: {rtx3060_sistema}; RTX 4090: {rtx4090_sistema}; RTX 5090: {rtx5090_sistema}).",
+            "ojo": "The smallest in the family is the RM650e, at {fuente_chica_w}: enough for the 2060 and the 3060, not for the 4090 or the 5090."
+          },
+          "gpu": {
+            "titulo": "The graphics card",
+            "que": "With the computer off and unplugged, {nvidia_tapas}; then the card is pushed straight into its slot, all the way in, and screwed down. NVIDIA puts it in {nvidia_ranura}. This motherboard has {pc_madre_ranuras}. Pick which one."
+          },
+          "atx24": {
+            "titulo": "The 24-pin ATX",
+            "que": "The motherboard's main cable. Besides power, it carries **5 V standby**, which {atx_5vsb}, and the PS_ON signal: {atx_pson}. The power supply comes with {rme_cables}."
+          },
+          "eps": {
+            "titulo": "The CPU EPS",
+            "que": "The CPU has its own power input on the board: ATX_12V_1, 8 pins (next to it is ATX_12V_2, 4 pins). ASUS asks you to {asus_c_8pin}.",
+            "ojo": "It looks like a graphics-card PCIe cable, but it isn't the same: Corsair warns that {rme_eps}."
+          },
+          "gpu_corriente": {
+            "titulo": "The graphics card's power",
+            "que": "The slot alone doesn't give the card all the power it draws: the rest comes through a cable from the power supply. Each card asks for its own. The RTX 2060: {rtx2060_conector}. The RTX 3060: {rtx3060_conector}. The RTX 4090: {rtx4090_conector}. The RTX 5090: {rtx5090_conector}. This power supply has its 12V-2x6 cable: {rme_12v2x6}.",
+            "ojo": "NVIDIA asks {nvidia_fondo}."
+          },
+          "cpu_fan": {
+            "titulo": "The CPU fan",
+            "que": "The cooler's fan is {ak400_ventilador}. That header doesn't just power it: it also counts its turns, so the board knows the CPU is being cooled. The board has {asus_c_ventiladores}.",
+            "ojo": "If you don't plug it in, ASUS warns you at boot: {cpu_fan_error}."
+          },
+          "cha_fan": {
+            "titulo": "The case fans",
+            "que": "The case comes with {gab_ventiladores}: the front one pulls cool air in and the rear one pushes hot air out. Each one goes to a CHA_FAN header on the board."
+          },
+          "f_panel": {
+            "titulo": "The front panel",
+            "que": "The case's thin wires go to the board's PANEL header: {gab_panel}. The power button doesn't cut the power: it's just a switch that tells the board.",
+            "ojo": "And {asus_c_sin_boton}."
+          },
+          "usb3": {
+            "titulo": "The front USB ports",
+            "que": "The front of the case has {gab_io}. Each one reaches the board through its own cable: {asus_c_usb}."
+          },
+          "video": {
+            "titulo": "The monitor",
+            "que": "The monitor cable goes {nvidia_pantalla}, not to the motherboard: that way the picture comes from the card you're going to use."
+          },
+          "corriente": {
+            "titulo": "Power",
+            "que": "Last, the cord from the wall to the power supply, and the power supply switch {rme_interruptor}. From then on, **5 V standby** {atx_5vsb}. That is why ASUS asks for the reverse before you touch any part: {asus_c_desconectar}."
+          }
+        },
+        "opciones": {
+          "ram": {
+            "dos_canales": "In DIMM_A2 and DIMM_B2, one per channel",
+            "un_canal": "In DIMM_A1 and DIMM_A2, together on channel A"
+          },
+          "fuente": {
+            "buena": "The one your card calls for",
+            "chica": "The RM650e, at {fuente_chica_w}"
+          },
+          "gpu": {
+            "x16": "In the top one, closest to the CPU",
+            "x4": "In the bottom one, which runs at x4"
+          }
+        },
+        "intentos": {},
+        "encendido": {
+          "titulo": "When you power it on",
+          "pantalla": "What the screen says",
+          "codigo": "Q-LED",
+          "aproximado": "approximate",
+          "fases": {
+            "sin_corriente": "Without the power cord, nothing happens: there isn't even 5 V standby.",
+            "sin_atx": "You plugged in the power, but 5 V standby reaches the board through the 24-pin ATX, and that one isn't there. **You press the button and nothing happens.**",
+            "espera": "With the power cord plugged in, the power supply provides 5 V standby: it {atx_5vsb}.",
+            "sin_boton": "**You press the case button and nothing happens:** its cable didn't reach PANEL.",
+            "boton": "**You press the button.** The panel cable carries it to PANEL; the board sees the press.",
+            "pson": "**PS_ON to ground.** Per the spec, {atx_pson}. The power supply starts and the fans spin.",
+            "pwrok": "**PWR_OK.** This signal {atx_pwrok}. Until then, the CPU waits.",
+            "post": "**POST:** the firmware checks every part. Watch it on the four Q-LEDs: {asus_c_qled}.",
+            "qled_cpu": "**The CPU light stays on.**",
+            "qled_vga": "**The VGA light stays on.**",
+            "fan_error": "**The lights go by, but the BIOS stops:** {cpu_fan_error}.",
+            "sistema": "**It booted.** No light stayed on, and the picture comes out of the graphics card."
+          },
+          "alto": {
+            "atx24": {
+              "titulo": "It won't turn on: the 24-pin ATX is missing",
+              "texto": "Without the 24-pin ATX the board gets no 5 V standby, and the signal that turns the power supply on runs through that same cable: {atx_pson}. The button can't turn it on. Plug it in and power it on again.",
+              "pantalla": "(no picture)"
+            },
+            "boton": {
+              "titulo": "It won't turn on: the button isn't connected",
+              "texto": "The case button is just a switch; its cable goes to the PANEL header. Without it, the board never learns you pressed it, and {asus_c_sin_boton}. Plug it in and power it on again.",
+              "pantalla": "(no picture)"
+            },
+            "eps": {
+              "titulo": "It stops: the CPU light",
+              "texto": "Without the 8-pin EPS the CPU has no power of its own. ASUS asks you to {asus_c_8pin}. Most likely the CPU light stays on and there's no picture (approximate: the manual doesn't say which light). Plug it in and power it on again.",
+              "pantalla": "(no picture)\nQ-LED: CPU"
+            },
+            "gpu_corriente": {
+              "titulo": "It stops: the VGA light",
+              "texto": "The graphics card didn't get its power cable, and the slot alone doesn't give it what it draws. Most likely: the VGA light stays on, its fans don't spin and the monitor gets no picture (approximate: neither ASUS nor NVIDIA describes this exact case). Plug it in and power it on again.",
+              "pantalla": "(no picture)\nQ-LED: VGA"
+            },
+            "fan": {
+              "titulo": "It stops: CPU FAN Error",
+              "texto": "Without the fan on CPU_FAN, {cpu_fan_error}. It's what keeps the CPU from running too hot under load. Plug it in and power it on again.",
+              "pantalla": "CPU FAN Error"
+            }
+          },
+          "codigo_alto": "The light it stops on is approximate: the manual only says that the light of the failing part stays on.",
+          "avisos": {
+            "ram_un_canal": {
+              "titulo": "It booted, with a single memory channel",
+              "texto": "Both modules ended up on the same channel ({asus_c_ram_canales}). It works, but the CPU reads through a single path: %ram_mitad GB/s instead of %ram_bw GB/s. And that matters when the model doesn't fit on the card: the layers that live in RAM are read at half speed. ASUS puts them {asus_c_ram_dos}."
+            },
+            "ranura_x4": {
+              "titulo": "It booted, in the bottom slot",
+              "texto": "The bottom slot is x16-sized but runs at x4: {pc_madre_ranuras}. The card works, but the path between it and the computer is %x4 GB/s instead of %x16 GB/s. With the whole model inside the card you barely notice; while loading it, or with layers in RAM, you do. Try it in “Run a model on it”: you pick the slot there too."
+            },
+            "cha_fan": {
+              "titulo": "It booted, but the case fans don't spin",
+              "texto": "Without their cable to CHA_FAN they don't spin: nothing pulls cool air in at the front or pushes hot air out the back. The computer works, but the heat from the card and the CPU builds up inside."
+            },
+            "fuente_chica": {
+              "titulo": "It booted, but the power supply isn't enough",
+              "texto": "NVIDIA asks for a %pide W power supply for the computer with your card; the RM650e delivers %da W. At idle it draws little and turns on. With the card at full tilt, over-power protection (OPP) {fuente_opp}: it can shut off suddenly in the middle of a job."
+            }
+          },
+          "todo_bien": "**All good.** The fans spin, the graphics card gets its power, the RAM runs on both channels and the picture comes out of the card. Now: **run a model on it**.",
+          "pantalla_ok": "Starting the operating system…",
+          "como": "How it booted, step by step"
+        },
+        "sinjs": {
+          "titulo": "How it goes together, step by step",
+          "intro": "The real build order. With JavaScript, up above in “Build it”, you do it yourself in 3D, with faults you can trigger, and you power it on. The power supply and the graphics card cable change with the card you pick in “Run a model on it”."
+        },
+        "gpus": {
+          "rtx-2060": {
+            "pasos": {
+              "fuente": {
+                "que": "The power supply goes at the bottom rear, in its own chamber, {rme_tornillos}. With your RTX 2060, NVIDIA asks for a {rtx2060_sistema} power supply for the whole computer: the RM650e, the smallest in the family, is enough."
+              },
+              "gpu_corriente": {
+                "que": "The slot alone doesn't give the card all the power it draws: the rest comes through a cable from the power supply. Your RTX 2060 needs {rtx2060_conector}: it's one of the power supply's PCIe cables, the 6+2-pin one, with both parts together."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "The RM650e, at {fuente_chica_w}"
+              }
+            }
+          },
+          "rtx-3060": {
+            "pasos": {
+              "fuente": {
+                "que": "The power supply goes at the bottom rear, in its own chamber, {rme_tornillos}. With your RTX 3060, NVIDIA asks for a {rtx3060_sistema} power supply for the whole computer: the RM650e, the smallest in the family, is enough."
+              },
+              "gpu_corriente": {
+                "que": "The slot alone doesn't give the card all the power it draws: the rest comes through a cable from the power supply. Your RTX 3060 needs {rtx3060_conector}. Check which one yours has and plug in the matching power supply cable: a 6+2-pin PCIe or the 12V-2x6."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "The RM650e, at {fuente_chica_w}"
+              }
+            }
+          },
+          "rtx-4090": {
+            "pasos": {
+              "fuente": {
+                "que": "The power supply goes at the bottom rear, in its own chamber, {rme_tornillos}. With your RTX 4090, NVIDIA asks for a {rtx4090_sistema} power supply for the whole computer: the RM850e goes in."
+              },
+              "gpu_corriente": {
+                "que": "The slot alone doesn't give the card all the power it draws: the rest comes through a cable from the power supply. Your RTX 4090 needs {rtx4090_conector}. This power supply has the 16-pin one: {rme_12v2x6}."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "The RM850e, the one your 4090 calls for"
+              }
+            }
+          },
+          "rtx-5090": {
+            "pasos": {
+              "fuente": {
+                "que": "The power supply goes at the bottom rear, in its own chamber, {rme_tornillos}. With your RTX 5090, NVIDIA asks for a {rtx5090_sistema} power supply for the whole computer: the RM1000e goes in."
+              },
+              "gpu_corriente": {
+                "que": "The slot alone doesn't give the card all the power it draws: the rest comes through a cable from the power supply. Your RTX 5090 needs {rtx5090_conector}. This power supply has the 16-pin one: {rme_12v2x6}."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "The RM1000e, the one your 5090 calls for"
+              }
+            }
+          }
+        }
+      },
+      "mano": {
+        "intro": "This computer really gets built, with parts sold today in Mexico. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and what care the manufacturers ask for. Every fact has its source.",
+        "tiempo_nota": "No manufacturer says how long it takes to build. The math: its 17 steps, a few minutes each the first time, plus taking the parts out of their boxes. It doesn't include installing the operating system.",
+        "dificultad": "The simplest of these: a single graphics card and few cables. The delicate part is the CPU socket, with its pins on the board. If you have never built a computer, go slowly and follow the order.",
+        "personas": "One person builds it alone, on a wide, well-lit table.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "A Phillips screwdriver",
+            "que": "The screwdriver with a **+**-shaped tip. None of the manuals names it in words (they are mostly drawings), but {compu_desarmador} is the one for the screws of the motherboard, the power supply, the cooler and the graphics card."
+          },
+          "pulsera": {
+            "nombre": "An antistatic wrist strap",
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a cable that connects to ground: it drains that static without a spark. The motherboard manual asks for it like this: {asus_c_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectada": {
+            "titulo": "Everything unplugged",
+            "que": "Before you start, {asus_c_desconectar}. Even when it is off, as long as the cord is plugged in the power supply provides **5 V standby**: it {atx_5vsb}."
+          },
+          "estatica": {
+            "titulo": "Static",
+            "que": "The motherboard manual asks for it before you touch any part: {asus_c_estatica}."
+          },
+          "cpu": {
+            "titulo": "Don't force the CPU",
+            "que": "The CPU {asus_c_cpu}. On AM5 the pins are on the board: don't touch them."
+          },
+          "pasta": {
+            "titulo": "The paste comes pre-applied",
+            "que": "The example cooler {ak400_pasta}. If yours is a different one, check its manual."
+          },
+          "cables": {
+            "titulo": "Only your power supply's cables",
+            "que": "Corsair asks for it like this: {rme_no_mezclar}. Even if the connector looks the same, don't use another power supply's cables."
           }
         }
       }
@@ -10755,8 +11094,8 @@
         "n1": "No: it needs N+1"
       },
       "lugar": {
-        "oficina": "An office (127 V outlets)",
         "220": "There's a 220 V installation",
+        "oficina": "An office (127 V outlets)",
         "cuarto": "A server room with cooling",
         "borde": "At the edge (next to the machine, no network)",
         "colocation": "A data center or colocation"
@@ -12486,8 +12825,8 @@
           "int4": "4 bits"
         },
         "kv_bits": {
-          "16": "16 bits",
-          "8": "8 bits (FP8)"
+          "8": "8 bits (FP8)",
+          "16": "16 bits"
         },
         "conocer": {
           "a_la_vez": "How many conversations run at once",

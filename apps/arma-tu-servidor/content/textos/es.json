@@ -4961,7 +4961,7 @@
           "dato": "Dos módulos, en dos canales: DDR4-3200 da {ddr4_bw}; DDR5-5600, {ddr5_bw}."
         },
         "cpu": {
-          "nombre": "El procesador (CPU) con su disipador",
+          "nombre": "El procesador (CPU)",
           "corto": "Procesador",
           "que": "**El que lee las capas que quedaron en la RAM.** Con el modelo completo en la tarjeta casi no trabaja; con capas en la RAM, cada palabra pasa por él."
         },
@@ -5002,6 +5002,17 @@
           "nombre": "La mesa",
           "corto": "Mesa",
           "que": "De utilería."
+        },
+        "disipador": {
+          "nombre": "El disipador del CPU",
+          "corto": "Disipador",
+          "que": "Una base de metal pegada al CPU, tubos de calor y una torre de aletas con su ventilador, que empuja aire entre ellas. Es lo que se lleva el calor del CPU.",
+          "dato": "{pc_disipador}."
+        },
+        "contacto": {
+          "nombre": "El contacto de la pared",
+          "corto": "Contacto",
+          "que": "Donde empieza todo: el contacto de la pared. La fuente convierte esa corriente en la energía que usan las piezas."
         }
       },
       "cables": {
@@ -5014,6 +5025,41 @@
           "nombre": "El cable DisplayPort",
           "corto": "DisplayPort",
           "que": "De la tarjeta al monitor."
+        },
+        "atx24": {
+          "nombre": "El ATX de 24 pines",
+          "corto": "ATX 24 pines",
+          "que": "El cable principal de la tarjeta madre: energía y las señales para prender la fuente."
+        },
+        "eps": {
+          "nombre": "El EPS de 8 pines (el del CPU)",
+          "corto": "EPS 8 pines",
+          "que": "La energía del CPU: de la fuente a ATX_12V_1, en la tarjeta."
+        },
+        "cpu_fan": {
+          "nombre": "El ventilador del disipador",
+          "corto": "CPU_FAN",
+          "que": "Del ventilador del disipador a CPU_FAN: le da energía y cuenta sus vueltas."
+        },
+        "cha_fan": {
+          "nombre": "Los ventiladores del gabinete",
+          "corto": "CHA_FAN",
+          "que": "De los dos ventiladores del gabinete a dos conectores CHA_FAN de la tarjeta."
+        },
+        "f_panel": {
+          "nombre": "El panel del frente",
+          "corto": "PANEL",
+          "que": "El botón de encendido, el de reinicio y la luz del gabinete, al conector PANEL de la tarjeta."
+        },
+        "usb3": {
+          "nombre": "Los USB del frente",
+          "corto": "USB 3",
+          "que": "Del USB 3.0 y el USB-C del gabinete a sus conectores en la tarjeta."
+        },
+        "corriente": {
+          "nombre": "El cable de corriente",
+          "corto": "Corriente",
+          "que": "De la pared a la fuente."
         }
       },
       "ficha": {
@@ -5383,6 +5429,299 @@
               "x16": "PCIe x16 · {gbs} GB/s",
               "x4": "PCIe x4 · {gbs} GB/s"
             }
+          }
+        }
+      },
+      "armado": {
+        "modo": {
+          "titulo": "Qué hacer",
+          "recorrer": "Recorrerla",
+          "armar": "Ármala"
+        },
+        "intro": "**Ármala tú**, pieza por pieza y cable por cable, en el orden en que se arma de verdad. Cada paso dice qué es y por qué va así. Puedes equivocarte a propósito: al final la enciendes y ves qué pasa. La tarjeta de video es la que elegiste en «Córrele un modelo».",
+        "paso_de": "Paso %n de %total",
+        "toca_pieza": "o toca lo que brilla en la escena",
+        "botones": {
+          "pieza": "Ponla",
+          "cable": "Conéctalo",
+          "atras": "← Atrás",
+          "todo": "Arma lo que falta",
+          "reiniciar": "Desármala",
+          "encender": "Enciéndela",
+          "otra_vez": "Enciéndela otra vez",
+          "arreglar": "Arréglalo",
+          "seguir": "Sigue armando"
+        },
+        "saltar": "Déjalo sin conectar",
+        "medio": "Empújalo solo a medias",
+        "hecho_sin": "**Quedó sin conectar.** Sigue armando; al encenderla verás qué pasa.",
+        "hecho_medio": "**Quedó a medio entrar.** Se ve conectado, pero no llegó al fondo. Sigue armando y enciéndela.",
+        "falta_poco": "Ya está armada. Falta lo mejor: **enciéndela**.",
+        "lista_titulo": "Los pasos",
+        "pasos": {
+          "cpu": {
+            "titulo": "El CPU al socket",
+            "que": "El **socket** es la cama del CPU. En AM5 las patitas de metal están en la tarjeta, no en el CPU: miles de resortes finos que tocan los contactos planos de abajo del procesador. Se levanta la palanca, se abre el marco, el CPU se baja derecho con las marcas de la esquina juntas, y se cierran el marco y la palanca. El CPU {asus_c_cpu}.",
+            "ojo": "No toques las patitas del socket: el manual lo dibuja con una cruz."
+          },
+          "pasta": {
+            "titulo": "Pasta térmica",
+            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. El disipador de ejemplo {ak400_pasta}: si es nuevo, no le pones más; al apretar el disipador, la pasta se reparte sola."
+          },
+          "disipador": {
+            "titulo": "El disipador",
+            "que": "Su base se apoya sobre el CPU, y sus tubos de calor llevan el calor a las aletas, donde el ventilador lo saca con aire. Con el de ejemplo, en AM5 {ak400_am5}.",
+            "ojo": "El Ryzen 5 7600 trae en su caja {pc_cpu_caja}. Aquí va uno de torre, como pide la lista. Cada disipador se monta distinto: manda su manual."
+          },
+          "ram": {
+            "titulo": "La RAM",
+            "que": "Un **canal** es un camino propio entre la memoria y el CPU. Esta tarjeta tiene dos, cada uno con dos ranuras: {asus_c_ram_canales}. Con un módulo en cada canal, el CPU lee de los dos a la vez. Por eso, con dos módulos, ASUS los pone {asus_c_ram_dos}. Elige dónde.",
+            "ojo": "En la escena, las ranuras van de la más cercana al CPU a la más lejana: A1, A2, B1 y B2."
+          },
+          "nvme": {
+            "titulo": "El disco M.2",
+            "que": "El disco NVMe va acostado en su ranura M.2, sobre la tarjeta. Aquí va en M.2_1, la que sale del CPU. La ranura tiene un disipador encima: {asus_c_m2}."
+          },
+          "tarjeta": {
+            "titulo": "La tarjeta madre al gabinete",
+            "que": "Con el CPU, el disipador, la RAM y el disco ya puestos, la tarjeta entra al gabinete: sus puertos de atrás en su ventana, y se atornilla a los **postes**, separadores de metal que la levantan de la lámina para que nada haga contacto. En este gabinete, {gab_postes}."
+          },
+          "fuente": {
+            "titulo": "La fuente",
+            "que": "La fuente va abajo y atrás, en su propio cuarto, {rme_tornillos}. Cuál de la familia RMe depende de tu tarjeta: NVIDIA dice cuántos watts debe dar la fuente de la computadora completa (RTX 2060: {rtx2060_sistema}; RTX 3060: {rtx3060_sistema}; RTX 4090: {rtx4090_sistema}; RTX 5090: {rtx5090_sistema}).",
+            "ojo": "La más chica de la familia es la RM650e, de {fuente_chica_w}: alcanza para la 2060 y la 3060, no para la 4090 ni para la 5090."
+          },
+          "gpu": {
+            "titulo": "La tarjeta de video",
+            "que": "Con la computadora apagada y desconectada, {nvidia_tapas}; luego la tarjeta se empuja derecha en su ranura, hasta el fondo, y se atornilla. NVIDIA la pone en {nvidia_ranura}. Esta tarjeta madre tiene {pc_madre_ranuras}. Elige en cuál."
+          },
+          "atx24": {
+            "titulo": "El ATX de 24 pines",
+            "que": "El cable principal de la tarjeta madre. Además de energía, lleva el **5 V de espera**, que {atx_5vsb}, y la señal PS_ON: {atx_pson}. La fuente trae {rme_cables}."
+          },
+          "eps": {
+            "titulo": "El EPS del CPU",
+            "que": "El CPU tiene su propia entrada de energía en la tarjeta: ATX_12V_1, de 8 pines (al lado está ATX_12V_2, de 4). ASUS pide: {asus_c_8pin}.",
+            "ojo": "Se parece a un PCIe de la tarjeta de video, pero no es igual: Corsair avisa que {rme_eps}."
+          },
+          "gpu_corriente": {
+            "titulo": "La corriente de la tarjeta de video",
+            "que": "La ranura sola no le da toda la energía que pide la tarjeta: el resto llega por un cable de la fuente. Cada tarjeta pide el suyo. La RTX 2060: {rtx2060_conector}. La RTX 3060: {rtx3060_conector}. La RTX 4090: {rtx4090_conector}. La RTX 5090: {rtx5090_conector}. Esta fuente trae su cable 12V-2x6: {rme_12v2x6}.",
+            "ojo": "NVIDIA pide {nvidia_fondo}."
+          },
+          "cpu_fan": {
+            "titulo": "El ventilador del CPU",
+            "que": "El ventilador del disipador es {ak400_ventilador}. Ese conector no solo le da energía: también cuenta sus vueltas, y así la tarjeta sabe que el CPU se está enfriando. La tarjeta tiene {asus_c_ventiladores}.",
+            "ojo": "Si no lo conectas, ASUS avisa al arrancar: {cpu_fan_error}."
+          },
+          "cha_fan": {
+            "titulo": "Los ventiladores del gabinete",
+            "que": "El gabinete trae {gab_ventiladores}: el de enfrente mete aire frío y el de atrás saca el caliente. Cada uno va a un CHA_FAN de la tarjeta."
+          },
+          "f_panel": {
+            "titulo": "El panel del frente",
+            "que": "Los hilos delgados del gabinete van al conector PANEL de la tarjeta: {gab_panel}. El botón de encendido no corta la corriente: es solo un interruptor que le avisa a la tarjeta.",
+            "ojo": "Y {asus_c_sin_boton}."
+          },
+          "usb3": {
+            "titulo": "Los USB del frente",
+            "que": "El frente del gabinete trae {gab_io}. Cada uno llega a la tarjeta por su cable: {asus_c_usb}."
+          },
+          "video": {
+            "titulo": "El monitor",
+            "que": "El cable del monitor va {nvidia_pantalla}, no a la tarjeta madre: así la imagen sale de la tarjeta que vas a usar."
+          },
+          "corriente": {
+            "titulo": "La corriente",
+            "que": "Al final, el cable de la pared a la fuente, y el interruptor de la fuente {rme_interruptor}. Desde ese momento, el **5 V de espera** {atx_5vsb}. Por eso ASUS pide al revés, antes de tocar cualquier pieza: {asus_c_desconectar}."
+          }
+        },
+        "opciones": {
+          "ram": {
+            "dos_canales": "En DIMM_A2 y DIMM_B2, uno por canal",
+            "un_canal": "En DIMM_A1 y DIMM_A2, juntos en el canal A"
+          },
+          "fuente": {
+            "buena": "La que pide tu tarjeta",
+            "chica": "La RM650e, de {fuente_chica_w}"
+          },
+          "gpu": {
+            "x16": "En la de arriba, la más cercana al CPU",
+            "x4": "En la de abajo, la que trabaja en x4"
+          }
+        },
+        "intentos": {},
+        "encendido": {
+          "titulo": "Al encenderla",
+          "pantalla": "Lo que dice la pantalla",
+          "codigo": "Q-LED",
+          "aproximado": "aproximado",
+          "fases": {
+            "sin_corriente": "Sin el cable de corriente no pasa nada: no hay ni 5 V de espera.",
+            "sin_atx": "Conectaste la corriente, pero el 5 V de espera llega a la tarjeta por el ATX de 24 pines, y ese no está. **Oprimes el botón y no pasa nada.**",
+            "espera": "Con la corriente conectada, la fuente da 5 V de espera: {atx_5vsb}.",
+            "sin_boton": "**Oprimes el botón del gabinete y no pasa nada:** su cable no llegó a PANEL.",
+            "boton": "**Oprimes el botón.** El cable del panel lo lleva a PANEL; la tarjeta ve el toque.",
+            "pson": "**PS_ON a tierra.** Por norma, {atx_pson}. La fuente arranca y los ventiladores giran.",
+            "pwrok": "**PWR_OK.** Esta señal {atx_pwrok}. Hasta entonces, el CPU espera.",
+            "post": "**El POST:** el firmware revisa cada pieza. Míralo en las cuatro luces Q-LED: {asus_c_qled}.",
+            "qled_cpu": "**Se queda prendida la luz CPU.**",
+            "qled_vga": "**Se queda prendida la luz VGA.**",
+            "fan_error": "**Las luces pasan, pero el BIOS se detiene:** {cpu_fan_error}.",
+            "sistema": "**Arrancó.** Ninguna luz se quedó prendida, y la imagen sale por la tarjeta de video."
+          },
+          "alto": {
+            "atx24": {
+              "titulo": "No enciende: falta el ATX de 24 pines",
+              "texto": "Sin el ATX de 24 pines la tarjeta no recibe el 5 V de espera, y la señal para prender la fuente va por ese mismo cable: {atx_pson}. El botón no puede prenderla. Conéctalo y vuelve a encender.",
+              "pantalla": "(sin imagen)"
+            },
+            "boton": {
+              "titulo": "No enciende: el botón no está conectado",
+              "texto": "El botón del gabinete es solo un interruptor; su cable va al conector PANEL. Sin él, la tarjeta no se entera de que lo oprimiste, y {asus_c_sin_boton}. Conéctalo y vuelve a encender.",
+              "pantalla": "(sin imagen)"
+            },
+            "eps": {
+              "titulo": "Se detiene: la luz CPU",
+              "texto": "Sin el EPS de 8 pines el CPU no tiene su propia energía. ASUS pide: {asus_c_8pin}. Lo más probable es que se quede prendida la luz CPU y no haya imagen (aproximado: el manual no dice cuál luz). Conéctalo y vuelve a encender.",
+              "pantalla": "(sin imagen)\nQ-LED: CPU"
+            },
+            "gpu_corriente": {
+              "titulo": "Se detiene: la luz VGA",
+              "texto": "La tarjeta de video no recibió su cable de corriente, y la ranura sola no le da lo que pide. Lo más probable: se queda prendida la luz VGA, sus ventiladores no giran y el monitor no recibe imagen (aproximado: ni ASUS ni NVIDIA describen este caso exacto). Conéctalo y vuelve a encender.",
+              "pantalla": "(sin imagen)\nQ-LED: VGA"
+            },
+            "fan": {
+              "titulo": "Se detiene: CPU FAN Error",
+              "texto": "Sin el ventilador en CPU_FAN, {cpu_fan_error}. Es lo que vigila que el CPU no se caliente de más con carga. Conéctalo y vuelve a encender.",
+              "pantalla": "CPU FAN Error"
+            }
+          },
+          "codigo_alto": "La luz donde se queda es aproximada: el manual solo dice que se queda prendida la de la pieza que falla.",
+          "avisos": {
+            "ram_un_canal": {
+              "titulo": "Arrancó, con un solo canal de memoria",
+              "texto": "Los dos módulos quedaron en el mismo canal ({asus_c_ram_canales}). Funciona, pero el CPU lee por un solo camino: %ram_mitad GB/s en vez de %ram_bw GB/s. Y eso importa cuando el modelo no cabe en la tarjeta: las capas que viven en la RAM se leen a la mitad de velocidad. ASUS los pone {asus_c_ram_dos}."
+            },
+            "ranura_x4": {
+              "titulo": "Arrancó, en la ranura de abajo",
+              "texto": "La ranura de abajo tiene tamaño x16 pero trabaja en x4: {pc_madre_ranuras}. La tarjeta funciona, pero el camino entre ella y la computadora es de %x4 GB/s en vez de %x16 GB/s. Con el modelo entero dentro de la tarjeta casi no se nota; al cargarlo, o con capas en la RAM, sí. Pruébalo en «Córrele un modelo»: ahí también eliges la ranura."
+            },
+            "cha_fan": {
+              "titulo": "Arrancó, pero los ventiladores del gabinete no giran",
+              "texto": "Sin su cable a CHA_FAN no giran: nadie mete aire frío por el frente ni saca el caliente por atrás. La compu funciona, pero adentro se acumula el calor de la tarjeta y del CPU."
+            },
+            "fuente_chica": {
+              "titulo": "Arrancó, pero la fuente no alcanza",
+              "texto": "NVIDIA pide una fuente de %pide W para la computadora con tu tarjeta; la RM650e da %da W. En reposo pide poco y enciende. Con la tarjeta a fondo, la protección contra exceso de potencia (OPP) {fuente_opp}: se puede apagar de golpe a media tarea."
+            }
+          },
+          "todo_bien": "**Todo bien.** Los ventiladores giran, la tarjeta de video recibe su energía, la RAM va por sus dos canales y la imagen sale por la tarjeta. Ahora sí: **córrele un modelo**.",
+          "pantalla_ok": "Iniciando el sistema…",
+          "como": "Cómo arrancó, paso a paso"
+        },
+        "sinjs": {
+          "titulo": "Cómo se arma, paso a paso",
+          "intro": "El orden real de armado. Con JavaScript, arriba, en «Ármala», lo haces tú en 3D, con fallas que puedes provocar, y la enciendes. La fuente y el cable de la tarjeta de video cambian con la tarjeta que elijas en «Córrele un modelo»."
+        },
+        "gpus": {
+          "rtx-2060": {
+            "pasos": {
+              "fuente": {
+                "que": "La fuente va abajo y atrás, en su propio cuarto, {rme_tornillos}. Con tu RTX 2060, NVIDIA pide una fuente de {rtx2060_sistema} para la computadora completa: la RM650e, la más chica de la familia, alcanza."
+              },
+              "gpu_corriente": {
+                "que": "La ranura sola no le da toda la energía que pide la tarjeta: el resto llega por un cable de la fuente. Tu RTX 2060 pide {rtx2060_conector}: es uno de los PCIe de la fuente, el de 6+2 pines, con sus dos partes juntas."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "La RM650e, de {fuente_chica_w}"
+              }
+            }
+          },
+          "rtx-3060": {
+            "pasos": {
+              "fuente": {
+                "que": "La fuente va abajo y atrás, en su propio cuarto, {rme_tornillos}. Con tu RTX 3060, NVIDIA pide una fuente de {rtx3060_sistema} para la computadora completa: la RM650e, la más chica de la familia, alcanza."
+              },
+              "gpu_corriente": {
+                "que": "La ranura sola no le da toda la energía que pide la tarjeta: el resto llega por un cable de la fuente. Tu RTX 3060 pide {rtx3060_conector}. Mira cuál trae la tuya y conecta el cable de la fuente que le toca: un PCIe de 6+2 pines o el 12V-2x6."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "La RM650e, de {fuente_chica_w}"
+              }
+            }
+          },
+          "rtx-4090": {
+            "pasos": {
+              "fuente": {
+                "que": "La fuente va abajo y atrás, en su propio cuarto, {rme_tornillos}. Con tu RTX 4090, NVIDIA pide una fuente de {rtx4090_sistema} para la computadora completa: va la RM850e."
+              },
+              "gpu_corriente": {
+                "que": "La ranura sola no le da toda la energía que pide la tarjeta: el resto llega por un cable de la fuente. Tu RTX 4090 pide {rtx4090_conector}. Esta fuente trae el de 16 pines: {rme_12v2x6}."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "La RM850e, la que pide tu 4090"
+              }
+            }
+          },
+          "rtx-5090": {
+            "pasos": {
+              "fuente": {
+                "que": "La fuente va abajo y atrás, en su propio cuarto, {rme_tornillos}. Con tu RTX 5090, NVIDIA pide una fuente de {rtx5090_sistema} para la computadora completa: va la RM1000e."
+              },
+              "gpu_corriente": {
+                "que": "La ranura sola no le da toda la energía que pide la tarjeta: el resto llega por un cable de la fuente. Tu RTX 5090 pide {rtx5090_conector}. Esta fuente trae el de 16 pines: {rme_12v2x6}."
+              }
+            },
+            "opciones": {
+              "fuente": {
+                "buena": "La RM1000e, la que pide tu 5090"
+              }
+            }
+          }
+        }
+      },
+      "mano": {
+        "intro": "Esta compu se arma de verdad, con piezas que se venden hoy en México. Si la vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
+        "tiempo_nota": "Ningún fabricante dice cuánto tarda armarla. La cuenta: sus 17 pasos, de unos minutos cada uno la primera vez, más sacar las piezas de sus cajas. No incluye instalar el sistema operativo.",
+        "dificultad": "Es la más sencilla de estas: una sola tarjeta de video y pocos cables. Lo delicado es el socket del CPU, con sus patitas en la tarjeta. Si nunca has armado una computadora, ve despacio y sigue el orden.",
+        "personas": "Una persona la arma sola, en una mesa amplia y bien iluminada.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "Un desarmador de cruz (Phillips)",
+            "que": "Es el desarmador con la punta en forma de **+**. Ninguno de los manuales lo nombra con palabras (casi todo son dibujos), pero {compu_desarmador} es el que sirve para los tornillos de la tarjeta madre, la fuente, el disipador y la tarjeta de video."
+          },
+          "pulsera": {
+            "nombre": "Una pulsera antiestática",
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_c_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectada": {
+            "titulo": "Todo desconectado",
+            "que": "Antes de empezar, {asus_c_desconectar}. Aunque esté apagada, mientras el cable esté puesto la fuente da el **5 V de espera**: {atx_5vsb}."
+          },
+          "estatica": {
+            "titulo": "La estática",
+            "que": "El manual de la tarjeta madre lo pide antes de tocar cualquier pieza: {asus_c_estatica}."
+          },
+          "cpu": {
+            "titulo": "El CPU no se fuerza",
+            "que": "El CPU {asus_c_cpu}. En AM5 las patitas están en la tarjeta: no las toques."
+          },
+          "pasta": {
+            "titulo": "La pasta ya viene puesta",
+            "que": "El disipador de ejemplo {ak400_pasta}. Si el tuyo es otro, mira su manual."
+          },
+          "cables": {
+            "titulo": "Solo los cables de tu fuente",
+            "que": "Corsair lo pide así: {rme_no_mezclar}. Aunque el conector se parezca, no uses los cables de otra fuente."
           }
         }
       }
@@ -10755,8 +11094,8 @@
         "n1": "No: necesita N+1"
       },
       "lugar": {
-        "oficina": "Una oficina (contactos de 127 V)",
         "220": "Hay una instalación de 220 V",
+        "oficina": "Una oficina (contactos de 127 V)",
         "cuarto": "Un cuarto de servidores con aire",
         "borde": "En el borde (junto a la máquina, sin red)",
         "colocation": "Un centro de datos o colocation"
@@ -12486,8 +12825,8 @@
           "int4": "4 bits"
         },
         "kv_bits": {
-          "16": "16 bits",
-          "8": "8 bits (FP8)"
+          "8": "8 bits (FP8)",
+          "16": "16 bits"
         },
         "conocer": {
           "a_la_vez": "Cuántas conversaciones van a la vez",

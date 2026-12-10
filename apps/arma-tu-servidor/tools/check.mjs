@@ -30,14 +30,14 @@
 //   8. el inglés (/en/…, fase 8B): cada página a 375 y a 1440 sin salirse de ancho ni restos de español en lo que se ve;
 //      sin JS, lang="en", hreflang, el enlace al español (y del español al inglés), enlaces internos con /en/ y sin
 //      marcadores sueltos; sin conexión, el service worker trae las dos versiones y «Ask It a Question» corre.
-//   9. «Ármalo a mano» (--solo mano): «Antes de empezar» en la torre, la Jetson, el rack, Enchúfalo y Visión, en español y
+//   9. «Ármalo a mano» (--solo mano): «Antes de empezar» en la torre, la Jetson, el rack, Enchúfalo, Visión y Tu compu, en español y
 //      en inglés, a 375 y a 1440:
 //      arriba de los pasos, sin salirse de ancho, con sus tres datos, herramientas y cuidados; en «Ármala», el primer paso
 //      lleva a esa sección; y sin JavaScript la sección viene en el HTML.
 //   10. La lista de piezas (--solo compras, fase 3): «Lo que necesitas para armarla» en los seis de «Ármalo a mano», en
 //      español y en inglés, a 375, 1024 oscuro y 1440: se abre, no se sale de ancho, trae sus filas y ningún botón de
 //      compra (todavía no hay links; en inglés, nunca); sin JavaScript viene en el HTML, después de los pasos.
-//   11. La hoja para imprimir (--solo hoja, fase 4): /simuladores/<id>/hoja/ de los cinco con armado, en español y en
+//   11. La hoja para imprimir (--solo hoja, fase 4): /simuladores/<id>/hoja/ de los seis con armado, en español y en
 //      inglés, a 375, 1024 oscuro y 1440: no se sale de ancho, trae sus pasos con casilla, palomear funciona y el botón
 //      imprime; en papel (Chrome --print-to-pdf y tools/pdf-paginas.swift): carta, sin la barra ni el pie ni el botón,
 //      y ningún paso partido entre dos páginas; sin JavaScript: el botón escondido, noindex, fuera del sitemap, en el
@@ -1368,6 +1368,78 @@ const ARMAR_JETSON_JS = `(async () => {
   if (q('[data-correr]').offsetParent === null || !q('[data-armar]').hidden) errs.push('al volver a correr');
   return JSON.stringify({ ok: errs.length === 0, errs, vueltas, vistos, llamadas: m.llamadas, triangulos: m.triangulos });
 })()`;
+// «Ármala» de Tu compu (plan «Ármalo a mano», fase 8): tocar lo que brilla, armarla con fallas (la RAM en un solo
+// canal, la tarjeta de video en la x4, sin EPS ni CPU_FAN), encenderla, «Arréglalo» hasta que arranca limpia, volver a
+// recorrer y a correr; y con la RTX 4090 elegida, la fuente es la RM850e y se ofrece la chica
+const ARMAR_COMPU_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 200 && !(window.__torre3d && window.__armado && window.__caja) && !window.__torre3dError; i++) await wait(100);
+  const T = window.__torre3d, A = window.__armado;
+  if (!T || !A) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' });
+  const q = (s) => document.querySelector(s), btn = (a) => q('[data-armar-accion="' + a + '"]');
+  const actual = () => { const li = q('[data-paso].is-actual'); return li && li.dataset.paso; };
+  q('[data-k-equipo="rtx-2060"]').click(); await wait(200);
+  q('[data-modo="armar"]').click(); await wait(1200);
+  A.accion('reiniciar'); await wait(300);
+  if (q('[data-armar]').hidden || !/1/.test(q('.armar__n').textContent) || q('[data-correr]').offsetParent !== null) errs.push('no entra a Ármala');
+  let e = T.estadoArmado();
+  if (!e.visibles.cpu || e.visibles.disipador || e.visibles.gpu || e.visibles.fuente || e.cables.atx24 || !e.visibles.tarjeta || e.capas) errs.push('al empezar: ' + JSON.stringify(e));
+  // tocar lo que brilla (el CPU)
+  const c = q('canvas.escena3d'), r = c.getBoundingClientRect(), p = T.enPantallaGolpe();
+  if (p && p.dentro) {
+    const o = { bubbles: true, clientX: r.left + p.x, clientY: r.top + p.y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+    c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(400);
+    if (A.est.hecho.cpu !== 'ok') errs.push('tocar el CPU no lo pone');
+  } else errs.push('el CPU que brilla no se ve');
+  if (!T.estadoArmado().pasta) errs.push('la pasta no se ve en su paso');
+  const elige = { ram: 'opcion:un_canal', gpu: 'opcion:x4', eps: 'saltar', cpu_fan: 'saltar' };
+  let opcionesFuente = null;
+  for (let i = 0; i < 25 && actual(); i++) {
+    const id = actual();
+    if (id === 'fuente') opcionesFuente = [...document.querySelectorAll('[data-armar-accion^="opcion:"]')].map((b) => b.dataset.armarAccion);
+    const b = btn(elige[id] || 'hacer') || q('[data-armar-accion^="opcion:"]');
+    b.click(); await wait(60);
+  }
+  if (JSON.stringify(opcionesFuente) !== '["opcion:buena"]') errs.push('con la 2060 la fuente chica no se ofrece: ' + JSON.stringify(opcionesFuente));
+  window.scrollTo(0, 0); await wait(1200);
+  e = T.estadoArmado();
+  if (e.modulos.join() !== '0,1' || e.gpu !== 'rtx-2060' || e.ranura !== 'x4' || e.pasta || !e.cables.gpu_corriente || e.cables.eps || e.cables.cpu_fan || !e.visibles.disipador) errs.push('armada con fallas: ' + JSON.stringify(e));
+  // encenderla: sin EPS, la luz CPU
+  btn('encender').click(); await wait(6000);
+  let r1 = window.__armadoUltimo;
+  e = T.estadoArmado();
+  if (r1.alto.join() !== 'eps' || e.codigo !== 'CPU' || !e.marcas || !/8 pines|8-pin/.test(q('[data-armar]').textContent)) errs.push('sin EPS: ' + JSON.stringify({ alto: r1.alto, codigo: e.codigo, marcas: e.marcas }));
+  let vueltas = 0; const vistos = [];
+  while (!q('.armar__bien') && vueltas < 6) {
+    for (let k = 0; k < 6 && q('[data-armar-accion^="arreglar:"]'); k++) { q('[data-armar-accion^="arreglar:"]').click(); await wait(150); }
+    btn('encender').click(); await wait(6000); vueltas++;
+    vistos.push([...window.__armadoUltimo.alto, ...window.__armadoUltimo.avisos].join('+'));
+  }
+  e = T.estadoArmado();
+  const m = T.muestra();
+  r1 = window.__armadoUltimo;
+  if (!q('.armar__bien') || !r1.arranca || e.codigo || e.giran < 5 || e.ranura !== 'x16' || e.modulos.join() !== '1,3') errs.push('arreglada: ' + JSON.stringify({ vueltas, vistos, e }));
+  if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas);
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  // de vuelta a recorrer: todo en su lugar, con las capas
+  q('[data-modo="recorrer"]').click(); window.scrollTo(0, 0); await wait(1500);
+  e = T.estadoArmado();
+  if (T.armando || !e.visibles.cpu || !e.visibles.gpu || !e.capas || e.pasta || e.modulos.join() !== '1,3' || T.vistaActual !== 'mesa') errs.push('al volver a recorrer: ' + JSON.stringify({ armando: T.armando, e }));
+  // a correr con la 4090: «Ármala» pide la RM850e y ofrece la chica
+  q('[data-modo="correr"]').click(); await wait(400);
+  if (q('[data-correr]').offsetParent === null || !q('[data-armar]').hidden) errs.push('al volver a correr');
+  q('[data-k-equipo="rtx-4090"]').click(); await wait(300);
+  if (T.estadoArmado().gpu !== 'rtx-4090') errs.push('la escena no cambió a la 4090');
+  q('[data-modo="armar"]').click(); await wait(800);
+  A.accion('reiniciar'); for (let i = 0; i < 10 && actual() !== 'fuente'; i++) { (btn('hacer') || q('[data-armar-accion^="opcion:"]')).click(); await wait(40); }
+  const of = [...document.querySelectorAll('[data-armar-accion^="opcion:"]')].map((b) => b.textContent).join(' | ');
+  if (!/RM850e/.test(of) || !/RM650e/.test(of) || !/RTX 4090/.test(q('[data-armar]').textContent)) errs.push('la fuente con la 4090: ' + of);
+  A.accion('reiniciar');
+  q('[data-modo="correr"]').click(); await wait(300);
+  q('[data-k-equipo="rtx-2060"]').click(); await wait(200);
+  return JSON.stringify({ ok: errs.length === 0, errs, vueltas, vistos, llamadas: m.llamadas, triangulos: m.triangulos });
+})()`;
 const TORRE_2D = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(400);
@@ -1901,8 +1973,8 @@ const HOJA_JS = `(async () => {
   if (!b || b.hidden || !b.getBoundingClientRect().width) errs.push('el botón «Imprimir la hoja» no se ve con JavaScript'); else { b.click(); if (!imprimio) errs.push('el botón no imprime'); }
   return JSON.stringify({ ok: errs.length === 0, errs, pasos });
 })()`;
-const HOJAS = [TORRE, RACK, JETSON, ENCHUFALO, VISION];
-const PASOS_HOJA = { [TORRE]: 25, [RACK]: 32, [JETSON]: 10, [ENCHUFALO]: 12, [VISION]: 11 };   // (los pasos del camino bueno; Enchúfalo, a 220 V)
+const HOJAS = [TORRE, RACK, JETSON, ENCHUFALO, VISION, COMPU];
+const PASOS_HOJA = { [TORRE]: 25, [RACK]: 32, [JETSON]: 10, [ENCHUFALO]: 12, [VISION]: 11, [COMPU]: 17 };   // (los pasos del camino bueno; Enchúfalo, a 220 V)
 for (const p of [...HOJAS, ...HOJAS.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
   if (!quiero('hoja')) continue;
   const v = await run(['--url', `${BASE}${p}hoja/`, '--wait', '800', ...args, ...(SHOT ? ['--shot', join(SHOT, `hoja-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`), '--full'] : [])], HOJA_JS);
@@ -1951,7 +2023,7 @@ if (quiero('hoja')) {
     console.log(`${marca(ok)} ${(p + 'hoja/').padEnd(33)} sin JS      sus ${PASOS_HOJA[p.replace(/^\/en/, '')]} pasos, noindex, fuera del sitemap, en el service worker, enlazada desde el simulador`);
   }
 }
-const MANO = [TORRE, JETSON, RACK, ENCHUFALO, VISION];   // (fase 2: el rack, Enchúfalo y Visión)
+const MANO = [TORRE, JETSON, RACK, ENCHUFALO, VISION, COMPU];   // (fase 2: el rack, Enchúfalo y Visión; fase 8: Tu compu)
 for (const p of [...MANO, ...MANO.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
   if (!quiero('mano')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `mano-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`)] : [])], MANO_JS);
@@ -2030,12 +2102,17 @@ for (const [pagina, unif] of [[COMPU, false], [UNIFICADA, true]]) for (const [la
   const v = await run(['--url', BASE + pagina, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `${unif ? 'unificada' : 'compu'}-${label.replace(' ', '-')}.png`)] : [])], CAJA_JS.replace('__TRES__', String(tres)).replace('__UNIFICADA__', String(unif)));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${pagina.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
+for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']]]) {
+  if (!quiero('compu')) continue;
+  const v = await run(['--url', BASE + COMPU, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `compu-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_COMPU_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${COMPU.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
 if (quiero('compu')) {
   for (const [pagina, celdas] of [[COMPU, 12], [UNIFICADA, 15]]) {
     const html = readFileSync(join(DIST, pagina.slice(1), 'index.html'), 'utf8');
     const t = (html.split('tabla--correr')[1] || '').split('</table>')[0];
-    const ok = (t.match(/<td class="(no-)?cumple">/g) || []).length === celdas && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && !/data-armar/.test(html) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')) && (pagina !== COMPU || (/id="tu-maquina"/.test(html) && /llama-bench -m llama-2-7b.Q4_0.gguf/.test(html)));
-    console.log(`${marca(ok)} ${pagina.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre (${celdas} celdas), lo explicado desde cero, «Lo que es aproximado»${pagina === COMPU ? ', «Tu máquina» con los comandos' : ''} y ningún marcador suelto`);
+    const ok = (t.match(/<td class="(no-)?cumple">/g) || []).length === celdas && /id="desde-cero"/.test(html) && /class="il"/.test(html) && /avisos-lista/.test(html) && /data-armar/.test(html) === (pagina === COMPU) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')) && (pagina !== COMPU || (/id="tu-maquina"/.test(html) && /llama-bench -m llama-2-7b.Q4_0.gguf/.test(html) && (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0].split('<li>').length - 1 === 17));
+    console.log(`${marca(ok)} ${pagina.padEnd(28)} sin JS      la ilustración, la tabla de lo que corre (${celdas} celdas), lo explicado desde cero, «Lo que es aproximado»${pagina === COMPU ? ', «Tu máquina» con los comandos, «Ármala» y sus 17 pasos' : ''} y ningún marcador suelto`);
   }
 }
 for (const [pagina, guion, clave] of [[WORKSTATION, WS_JS, 'workstation'], [ESCALA, ESCALA_JS, 'escala'], [FILA, FILA_JS, 'fila']]) for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark', '--webgl'], true], ['1440', ['--width', '1440', '--height', '900', '--light', '--webgl'], true], ['sin WebGL', ['--width', '1024', '--height', '900', '--light'], false]]) {

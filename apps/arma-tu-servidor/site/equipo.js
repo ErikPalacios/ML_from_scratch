@@ -154,9 +154,18 @@ if (AR) {
 const X = AR ? AR.tx : null;
 const boton = (accion, html, { clase = '', extra = '' } = {}) => `<button type="button" class="btn ${clase}" data-armar-accion="${accion}"${extra}>${html}</button>`;
 function pararTimers() { timers.forEach(clearTimeout); timers = []; }
+// Tu compu: la tarjeta de video que se eligió en «Córrele un modelo» cambia la fuente, el cable de la tarjeta y sus textos
+// (content/equipos/tu-compu.json, «armado.gpus»; sus textos en simuladores.tu-compu.armado.gpus)
+const gpuDe = () => (AR && AR.num && AR.num.por_gpu ? (CORRER && CORRER.est && AR.num.por_gpu[CORRER.est.equipo] ? CORRER.est.equipo : AR.num.gpu_inicial) : null);
+const variante = () => { const g = gpuDe(); return (g && X.gpus && X.gpus[g]) || {}; };
+const textoPaso = (id) => ({ ...X.pasos[id], ...((variante().pasos || {})[id] || {}) });
+const textoOpcion = (id, o) => ((variante().opciones || {})[id] || {})[o] || X.opciones[id][o];
+const opcionesDe = (p) => { const g = gpuDe(), sin = (g && AR.gpus && AR.gpus[g] && AR.gpus[g].sin && AR.gpus[g].sin[p.id]) || []; return p.opciones.filter((o) => !sin.includes(o)); };
+const fuentesDe = (id) => { const g = gpuDe(); return (g && X.fuentes_gpu && X.fuentes_gpu[g] && X.fuentes_gpu[g][id]) || X.fuentes[id] || ''; };
+const numDe = () => { const g = gpuDe(); return g ? { ...AR.num, ...AR.num.por_gpu[g], gpu: g } : AR.num; };
 function escena(enfocar = true) {
   if (!torre || modo !== 'armar') return;
-  torre.armado(vistaDe(est, AR.pasos));
+  torre.armado({ ...vistaDe(est, AR.pasos), gpu: gpuDe() });
   if (enfocar) torre.enfocarArmado();
 }
 function pintarLista() {
@@ -180,15 +189,15 @@ function pintarArmado() {
     caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', total).replace('%total', total)}</p><div class="armar__barra"><i style="width:100%"></i></div>${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p>${X.falta_poco}</p><p class="armar__acciones">${boton('encender', X.botones.encender, { clase: 'btn--primario btn--encender' })}</p>${nav}`;
     return;
   }
-  const p = AR.pasos[i], t = X.pasos[p.id];
+  const p = AR.pasos[i], t = textoPaso(p.id);
   const acciones = p.opciones
-    ? p.opciones.map((o, k) => boton(`opcion:${o}`, X.opciones[p.id][o], { clase: k ? '' : 'btn--primario' })).join('')
+    ? opcionesDe(p).map((o, k) => boton(`opcion:${o}`, textoOpcion(p.id, o), { clase: k ? '' : 'btn--primario' })).join('')
     : boton('hacer', p.cable ? X.botones.cable : X.botones.pieza, { clase: 'btn--primario' });
   const fallas = [...(p.intentos || []).map((it) => boton(`intento:${it}`, X.intentos[it].boton, { clase: 'btn--falla' })),
     ...(p.saltar ? [boton('saltar', X.saltar, { clase: 'btn--falla' })] : []), ...(p.medio ? [boton('medio', X.medio, { clase: 'btn--falla' })] : [])].join('');
   caja.innerHTML = `<p class="armar__n">${X.paso_de.replace('%n', n + 1).replace('%total', total)}</p><div class="armar__barra"><i style="width:${Math.round((100 * n) / total)}%"></i></div>
 ${mensaje ? `<p class="armar__msg">${mensaje}</p>` : ''}<p class="armar__t">${t.titulo}</p><p class="armar__que">${t.que}</p>${t.ojo ? `<p class="ficha__ojo armar__que">${t.ojo}</p>` : ''}${p.id === 'ram' && X.ram_letras ? `<p class="armar__nota armar__que">${X.ram_letras}</p>` : ''}${avisoPaso(p, X.aviso)}${n === 0 && X.aviso && X.aviso.antes ? `<p class="armar__nota"><a href="#antes-de-empezar">${X.aviso.antes}</a></p>` : ''}
-<p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${X.fuentes[p.id] || ''}${nav}`;
+<p class="armar__acciones">${acciones}${fallas}</p><p class="armar__toca">${X.toca_pieza}</p>${fuentesDe(p.id)}${nav}`;
 }
 // qué paso arregla cada falla (de content/equipos/<equipo>.json, «armado.fallas»)
 const FALLA_DE = (AR && AR.fallas) || {};
@@ -223,7 +232,7 @@ function htmlResultado() {
 }
 function encenderla() {
   pararTimers();
-  const r = ENCENDER[D.escena](est, AR.pasos, { num: AR.num, post: (AR.post || []).map((q) => q.id), motor: MOTOR });
+  const r = ENCENDER[D.escena](est, AR.pasos, { num: numDe(), post: (AR.post || []).map((q) => q.id), motor: MOTOR });
   resultado = { r, visto: 0, fin: false };
   mensaje = null;
   torre && torre.encendida(null);
@@ -241,7 +250,7 @@ function encenderla() {
       if (f === 'post' && torre) codigos.forEach((c, j) => timers.push(setTimeout(() => torre.codigo(c), quieto ? 0 : j * 420)));
       if (k === r.fases.length - 1) {
         const tFin = quieto ? 0 : f === 'post' ? codigos.length * 420 + 200 : 400;
-        timers.push(setTimeout(() => { resultado.fin = true; if (torre) { torre.encendida({ giran: giranFin, fallas, codigo: codigos[codigos.length - 1] || null }); } pintarArmado(); }, tFin));
+        timers.push(setTimeout(() => { resultado.fin = true; if (torre) { torre.encendida({ giran: giranFin, fallas, codigo: 'codigoFin' in r ? r.codigoFin : codigos[codigos.length - 1] || null }); } pintarArmado(); }, tFin));          // (codigoFin: Tu compu, las Q-LED se apagan al arrancar)
       }
       pintarArmado();
     }, t));
