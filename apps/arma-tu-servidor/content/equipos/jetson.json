@@ -1,6 +1,7 @@
 {
  "nota": "Tu primera IA en una Jetson: el kit Jetson Orin Nano Super sobre una mesa (la escena), y los números de cuatro Jetson y siete modelos para «Córrele un modelo» (correr). Cada cifra que dice la página sale de «hechos», con su fuente, revisadas en la web el 2026-12-03. Los precios cambiaron en julio de 2026: van los de la tabla actual de NVIDIA, con el de lanzamiento entre paréntesis.",
- "revisado": "2026-12-03",
+ "revisado": "2026-12-10",
+ "armado_revisado": "2026-12-10: los 10 pasos contra la guía de usuario de NVIDIA para JetPack 7.2.1 (Quick Start, Hardware Layout, How-to Guides, Troubleshooting) y la especificación de la tarjeta portadora (SP-11324-001 v1.3) (plan «Ármalo a mano», fase 5).",
  "nota_busca": "«real» y «busca»: la ventanita de cada pieza muestra su nombre real y abre una búsqueda de imágenes. No se guardan fotos de los fabricantes.",
  "hechos": [
   {
@@ -122,7 +123,9 @@
    "id": "kit_m2",
    "dato": "Ranuras M.2 Key-M",
    "valor": "una 2280 con PCIe 3.0 x4 y una 2230 con PCIe 3.0 x2; el NVMe es opcional, pero recomendado",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html",
+   "nota": "Distribución del hardware, marcas 10 y 11 (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_wifi",
@@ -154,7 +157,9 @@
    "id": "kit_dc",
    "dato": "Entrada de corriente",
    "valor": "conector DC de 5.5 × 2.5 mm, con una fuente de 19 V en la caja",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html#part-names",
+   "nota": "Distribución del hardware, la marca 8 (revisado el 2026-12-10); antes se citaba la guía de inicio, que no da la medida.",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_v",
@@ -871,8 +876,10 @@
   {
    "id": "kit_auto",
    "dato": "Encendido",
-   "valor": "se prende sola en cuanto le conectas la fuente al conector DC: no tiene botón que oprimir",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+   "valor": "de fábrica se prende sola en cuanto le conectas la fuente al conector DC",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html",
+   "nota": "«By default» (revisado el 2026-12-10). Un puente en el conector de botones (J14, según la especificación de la tarjeta portadora) puede apagar el encendido automático.",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_luz",
@@ -890,7 +897,9 @@
    "id": "kit_sodimm",
    "dato": "Zócalo del módulo",
    "valor": "SODIMM, como el de la memoria de una laptop",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html#use-other-jetson-modules",
+   "nota": "«Insert the module into the SODIMM socket»; la especificación de la tarjeta portadora (p. 5) lo llama J2, de 260 pines. Que el kit ya lo trae puesto no lo dice con palabras: la caja trae el «Developer Kit» armado (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_disipador",
@@ -908,7 +917,9 @@
    "id": "fan_primero",
    "dato": "El ventilador contra el calor",
    "valor": "es la primera defensa: retrasa el momento en que el chip baja sus relojes",
-   "fuente": "https://docs.nvidia.com/jetson/archives/r36.4.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html"
+   "fuente": "https://docs.nvidia.com/jetson/archives/r36.4.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html",
+   "nota": "Es una página archivada, de JetPack 6 (r36.4.3); la guía de este kit es para JetPack 7.2.1 (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "temp_frena",
@@ -1033,8 +1044,10 @@
   {
    "id": "kit_dp_adaptador",
    "dato": "Si tu monitor solo tiene HDMI",
-   "valor": "sirve un adaptador de DisplayPort a HDMI, pasivo o activo",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html"
+   "valor": "sirve un adaptador de DisplayPort a HDMI, pasivo o activo (en su lista de hardware, NVIDIA pone uno activo)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html",
+   "nota": "Distribución del hardware: pasivo o activo; la lista de hardware que funciona (supported_hardware.html) dice «active» (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "monitor_antes",
@@ -1070,8 +1083,41 @@
    "id": "manual_jetson",
    "dato": "La guía de NVIDIA",
    "valor": "Guía de usuario del Jetson Orin Nano Developer Kit (NVIDIA)",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html",
-   "nota": "La guía de inicio para JetPack 7.2.1 (revisado el 2026-12-10)."
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/index.html",
+   "nota": "La guía para JetPack 7.2.1, con sus secciones Quick Start, Hardware Layout, How-to Guides y Troubleshooting (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "manual_placa",
+   "dato": "La especificación de la tarjeta portadora",
+   "valor": "Especificación de la tarjeta portadora del Jetson Orin Nano Developer Kit (SP-11324-001)",
+   "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+   "nota": "NVIDIA, versión 1.3 (dic. 2024). La dirección redirige a una descarga firmada; el 2026-12-10 abrió sin iniciar sesión.",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "placa_m2_abajo",
+   "dato": "Dónde van los M.2",
+   "valor": "por abajo de la tarjeta portadora; solo discos de una cara (con chips de un solo lado)",
+   "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+   "nota": "Especificación de la tarjeta portadora, fig. 1-5 (vista de abajo) y §2.5. La guía de usuario no dice que van abajo (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "placa_j13",
+   "dato": "El conector del ventilador",
+   "valor": "J13, de 4 pines",
+   "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+   "nota": "Especificación de la tarjeta portadora, p. 5 y §3.6 (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "firmware_revisar",
+   "dato": "Revisar el firmware",
+   "valor": "NVIDIA pide prenderla una vez antes de instalar, con el monitor y el teclado, y oprimir Esc en el logo de NVIDIA para leer la versión",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html#confirm-jetson-uefi-firmware-version",
+   "nota": "Guía de inicio, paso 1 (revisado el 2026-12-10).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_caja",
@@ -1330,15 +1376,26 @@
      "kit_sodimm",
      "kit_firmware",
      "kit_firmware_viejo",
-     "firmware_min"
-    ]
+     "firmware_min",
+     "firmware_revisar"
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "How-to Guides",
+     "hecho": "kit_sodimm"
+    }
    },
    {
     "id": "disipador",
     "pieza": "disipador",
     "hechos": [
      "kit_disipador"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "How-to Guides",
+     "hecho": "kit_disipador"
+    }
    },
    {
     "id": "ventilador",
@@ -1346,8 +1403,14 @@
     "saltar": true,
     "hechos": [
      "kit_ventilador",
-     "fan_primero"
-    ]
+     "fan_primero",
+     "placa_j13"
+    ],
+    "manual": {
+     "doc": "placa",
+     "pagina": "5",
+     "hecho": "placa_j13"
+    }
    },
    {
     "id": "nvme",
@@ -1356,8 +1419,14 @@
     "hechos": [
      "kit_m2",
      "nvme_mejor",
-     "iso_destino"
-    ]
+     "iso_destino",
+     "placa_m2_abajo"
+    ],
+    "manual": {
+     "doc": "placa",
+     "pagina": "Fig. 1-5",
+     "hecho": "placa_m2_abajo"
+    }
    },
    {
     "id": "microsd",
@@ -1368,7 +1437,12 @@
      "kit_microsd",
      "iso_destino",
      "iso_sin_destino"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Quick Start",
+     "hecho": "kit_microsd"
+    }
    },
    {
     "id": "video",
@@ -1378,7 +1452,12 @@
      "kit_dp",
      "kit_dp_adaptador",
      "monitor_antes"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Hardware Layout",
+     "hecho": "kit_dp"
+    }
    },
    {
     "id": "teclado_usb",
@@ -1387,7 +1466,12 @@
     "hechos": [
      "kit_teclado",
      "kit_usb"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Quick Start",
+     "hecho": "kit_teclado"
+    }
    },
    {
     "id": "memoria",
@@ -1402,7 +1486,12 @@
      "iso_usb_gb",
      "iso_copiar",
      "iso_no_live"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Quick Start",
+     "hecho": "iso_copiar"
+    }
    },
    {
     "id": "red",
@@ -1411,7 +1500,12 @@
     "hechos": [
      "nano_red",
      "kit_wifi"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Hardware Layout",
+     "hecho": "nano_red"
+    }
    },
    {
     "id": "corriente",
@@ -1424,7 +1518,12 @@
      "kit_dc",
      "kit_auto",
      "kit_usbc_datos"
-    ]
+    ],
+    "manual": {
+     "doc": "nvidia",
+     "pagina": "Quick Start",
+     "hecho": "kit_auto"
+    }
    }
   ],
   "intentos": {},
@@ -1550,6 +1649,10 @@
    {
     "id": "nvidia",
     "hecho": "manual_jetson"
+   },
+   {
+    "id": "placa",
+    "hecho": "manual_placa"
    }
   ]
  },

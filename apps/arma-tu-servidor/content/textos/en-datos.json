@@ -359,7 +359,7 @@
     "valor": "“two nodes are slower per token than one”: a 550B in Q2 at ≈ 5.2 tokens/s, only because it doesn't fit on one"
    },
    "kit_auto": {
-    "valor": "turns itself on as soon as you plug the power supply into the DC jack: there's no button to press"
+    "valor": "turns itself on, out of the box, as soon as you plug the power supply into the DC jack"
    },
    "kit_luz": {
     "valor": "a green light next to the USB-C port"
@@ -428,7 +428,7 @@
     "valor": "more space and a faster drive for models, containers and data"
    },
    "kit_dp_adaptador": {
-    "valor": "a DisplayPort-to-HDMI adapter works, passive or active"
+    "valor": "a DisplayPort-to-HDMI adapter works, passive or active (NVIDIA's hardware list names an active one)"
    },
    "monitor_antes": {
     "valor": "turn it on before the Jetson and connect it directly, with no KVM or chains of adapters"
@@ -568,6 +568,22 @@
    },
    "pieza:red": {
     "real": "A Cat 6 network cable"
+   },
+   "manual_placa": {
+    "dato": "The carrier board specification",
+    "valor": "Jetson Orin Nano Developer Kit carrier board specification (SP-11324-001)"
+   },
+   "placa_m2_abajo": {
+    "dato": "Where the M.2 drives go",
+    "valor": "on the underside of the carrier board; single-sided drives only (chips on one side)"
+   },
+   "placa_j13": {
+    "dato": "The fan connector",
+    "valor": "J13, a 4-pin header"
+   },
+   "firmware_revisar": {
+    "dato": "Checking the firmware",
+    "valor": "NVIDIA asks you to power it on once before installing, with the monitor and keyboard, and press Esc at the NVIDIA logo to read the version"
    }
   },
   "equipos/memoria-unificada": {
@@ -974,7 +990,7 @@
     "valor": "two 10 Gb ports (Intel) and one 1 Gb port just for the BMC"
    },
    "madre_m2": {
-    "valor": "4 M.2 PCIe 5.0 x4 slots, under the big heatsink"
+    "valor": "4 M.2 PCIe 5.0 x4 slots, with their heatsinks"
    },
    "ram_gb": {
     "unidad": "GB DDR5-6400 ECC RDIMM"
@@ -998,7 +1014,7 @@
     "valor": "one 24-pin ATX, 3 EPS (8-pin), 6 PCIe (8-pin), 2 12V-2x6 and several SATA"
    },
    "fuente_entrada": {
-    "valor": "C19 (the thick 16 A inlet), 100–240 V"
+    "valor": "C20 on the power supply, for a cord with a C19 (the thick 16 A plug), 100–240 V"
    },
    "conector_12v2x6": {
     "valor": "12 power pins and 4 sense pins; rated for 600 W; the sense pins are shorter, and if the connector isn't fully seated, the GPU gets no power"
@@ -1076,7 +1092,7 @@
     "dato": "Power per GPU"
    },
    "manual_asus": {
-    "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E22564)"
+    "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E27563)"
    },
    "manual_noctua": {
     "valor": "Noctua NH-U14S TR5-SP6 installation manual"
@@ -1123,6 +1139,103 @@
    },
    "pieza:red10g": {
     "real": "A Cat 6A network cable"
+   },
+   "asus_cpu_marco": {
+    "dato": "The CPU in the sTR5 socket",
+    "valor": "goes in with its carrier frame along a pair of rails; then the socket cover comes off, the force frame closes and its 3 screws are tightened"
+   },
+   "lenovo_torx": {
+    "dato": "The socket frame screws",
+    "valor": "Torx T20, in order 1, 2 and 3, each one all the way down before the next (12 lbf·in, about 1.35 N·m)"
+   },
+   "noctua_orientacion": {
+    "dato": "How the cooler fits on this board",
+    "valor": "horizontal only: its fans blow toward the top of the motherboard"
+   },
+   "kingston_ram": {
+    "dato": "How a RAM module goes in",
+    "valor": "held by its edges, with its notch lined up with the slot's, it's pushed down until the latch snaps shut on its own"
+   },
+   "asus_m2_disipadores": {
+    "dato": "The M.2 heatsinks",
+    "valor": "M.2_1 has its own small heatsink; M.2_2, M.2_3 and M.2_4 sit under the big one, which has a cable to M.2_FAN"
+   },
+   "asus_m2_qlatch": {
+    "dato": "How the drive is held",
+    "valor": "by the M.2 Q-Latch, a latch you turn clockwise; first peel the plastic film off the thermal pads"
+   },
+   "asus_madre_tornillos": {
+    "dato": "The board into the case",
+    "valor": "the rear I/O plate already comes fitted on the board; it's held by 10 screws, not overtightened"
+   },
+   "fractal_fuente": {
+    "dato": "The power supply in the case",
+    "valor": "the case's power supply bracket is screwed onto it with 4 screws and it slides in from the back"
+   },
+   "seasonic_ventilador": {
+    "dato": "Which way the power supply fan faces",
+    "valor": "with its fan in hybrid mode, up, toward the motherboard; in normal mode either way, but not down if the case floor has no ventilation"
+   },
+   "seasonic_interruptor": {
+    "dato": "The power supply switch",
+    "valor": "on O (off) while you install it; on I once everything is connected, with the power cord in"
+   },
+   "seasonic_tierra": {
+    "dato": "The power supply outlet",
+    "valor": "a grounded outlet; and the power supply is never opened"
+   },
+   "asus_un_riel": {
+    "dato": "With one power supply and both PCIE_8P_PWR",
+    "valor": "ASUS asks for a power supply with a single 12 V rail"
+   },
+   "fuente_riel": {
+    "unidad": "rail"
+   },
+   "nvidia_gpu_instalar": {
+    "dato": "How the card goes in",
+    "valor": "it takes two slots: remove both metal covers, push it in gently until it seats and screw it to the case"
+   },
+   "asus_vga": {
+    "dato": "The slots ASUS recommends",
+    "valor": "for 3 cards, slots 1, 4 and 7; for 4, slots 1, 3, 5 and 7; for 2 it gives no recommendation"
+   },
+   "asus_cpu_pcie": {
+    "dato": "PCIE_CPU_12V_1 and _2",
+    "valor": "two 8-pin inputs shaped like PCIe, for the CPU, next to the CPU_12V ones; they're only used with two power supplies, with the adapters that come with the board"
+   },
+   "asus_eps_dos": {
+    "dato": "The CPU's two EPS",
+    "valor": "CPU_12V(1)_1 and CPU_12V(2)_1; the single power supply drawing shows both connected"
+   },
+   "asus_8p_lugar": {
+    "dato": "Where the PCIE_8P_PWR are",
+    "valor": "on the board's right edge, with the 24-pin ATX between the two"
+   },
+   "nvidia_adaptador": {
+    "dato": "The GPU cable, according to NVIDIA",
+    "valor": "use only the adapter that comes with the card, fed by two 8-pin PCIe cables"
+   },
+   "fractal_nexus": {
+    "dato": "The fan hub",
+    "valor": "go to a hub, the Nexus+ 2, which gets power from the power supply through a SATA cable and sends a single 4-pin cable to the board"
+   },
+   "fractal_panel": {
+    "dato": "The front panel cables",
+    "valor": "three separate plugs: POWER SW (the button), POWER LED (the light) and Reset"
+   },
+   "fractal_usb2": {
+    "dato": "The other USB cable",
+    "valor": "besides the USB 3.0 one, the case has a USB 2.0 cable for its other two ports"
+   },
+   "asus_dm_ip": {
+    "dato": "The BMC address",
+    "valor": "with the DM_IP_FIX switch, the BMC takes a fixed address, 10.10.10.10"
+   },
+   "manual_nvidia_gpu": {
+    "valor": "NVIDIA RTX PRO Blackwell quick start guide"
+   },
+   "manual_seasonic": {
+    "valor": "Seasonic power supply installation guide"
    }
   },
   "equipos/tu-compu": {

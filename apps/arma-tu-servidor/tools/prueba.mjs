@@ -2002,5 +2002,62 @@ console.log('«Ármalo a mano», fase 4: la hoja para imprimir (/simuladores/<id
   ok(!leerDist('/simuladores/tu-compu/hoja/') && !leerDist('/simuladores/servidor-despacho/hoja/') && !leerDist('/simuladores/el-cuarto/hoja/'), 'sin hoja: Tu compu (todavía sin armado) y los simuladores que no son de «Ármalo a mano»');
 }
 
+console.log('«Ármalo a mano», fase 5: fieles al manual (la torre y la Jetson)');
+{
+  const { manoDe, pasosHoja } = await import('./mano.mjs');
+  const { avisoPaso } = await import('../site/armado.js');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const leerDist = (r) => { const f = new URL(`../dist${r}index.html`, import.meta.url); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
+  const REVISION = '2026-12-10';
+  for (const [id, e, n] of [['la-torre', 'torre', 25], ['jetson', 'jetson', 10]]) {
+    const eq = json('content', 'equipos', `${e}.json`), H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+    const docs = Object.fromEntries(eq.mano.manuales.map((m) => [m.id, H[m.hecho]]));
+    const conManual = eq.armado.pasos.filter((p) => p.manual && docs[p.manual.doc] && p.manual.pagina);
+    const sinManual = eq.armado.pasos.filter((p) => p.sin_manual === true && !p.manual);
+    // la prueba que pide el plan: todo paso trae su manual (documento y página o sección) o la marca explícita de que no hay
+    ok(eq.armado.pasos.length === n && conManual.length + sinManual.length === n,
+      `${e}.json: los ${n} pasos traen «manual» con documento y página (${conManual.length}) o «sin_manual» (${sinManual.length})`);
+    ok(eq.mano.manuales.every((m) => /^https:\/\//.test(H[m.hecho].fuente) && `${H[m.hecho].revisado || ''} ${H[m.hecho].nota || ''}`.includes(REVISION)),
+      `${e}.json: sus ${eq.mano.manuales.length} manuales (${eq.mano.manuales.map((m) => m.id).join(', ')}) tienen dirección y se leyeron el ${REVISION}`);
+    ok(conManual.every((p) => !p.manual.hecho || (H[p.manual.hecho] && H[p.manual.hecho].fuente)), `${e}.json: el hecho que respalda cada paso existe y tiene fuente`);
+    ok(eq.revisado === REVISION && String(eq.armado_revisado || '').startsWith(REVISION), `${e}.json: «revisado» y «armado_revisado» son del ${REVISION}`);
+    // en la página (y en su hoja), sin JavaScript: cada paso enlaza su manual, en los dos idiomas
+    for (const L of ['es', 'en']) {
+      const pre = L === 'en' ? '/en' : '', html = leerDist(`${pre}/simuladores/${id}/`), hoja = leerDist(`${pre}/simuladores/${id}/hoja/`);
+      const lis = (html.match(/<ol class="pasos-lista">([^]*?)<\/ol>/) || ['', ''])[1].split('</li>').slice(0, -1);
+      const enlaza = (li, p) => p.sin_manual ? li.includes(TX[L].sitio.mano.sin_manual) : li.includes('class="aviso-manual"') && li.includes(`href="${docs[p.manual.doc].fuente.replace(/&/g, '&amp;')}"`);
+      ok(lis.length === n && eq.armado.pasos.every((p, i) => enlaza(lis[i], p)), `${pre}/simuladores/${id}/: los ${n} pasos sin JavaScript enlazan su manual`);
+      const bueno = pasosHoja(eq.armado);
+      ok(hoja && (hoja.match(/class="aviso-manual"/g) || []).length === bueno.filter((p) => p.manual).length, `${pre}/simuladores/${id}/hoja/: la hoja imprime el manual de sus ${bueno.length} pasos`);
+    }
+  }
+  // lo que la revisión corrigió y no debe volver (fuente: los manuales de cada pieza, leídos el 2026-12-10)
+  const tt = (L) => TX[L].simuladores['la-torre'].armado.pasos, tj = (L) => TX[L].simuladores.jetson.armado.pasos;
+  const torre = json('content', 'equipos', 'torre.json'), HT = Object.fromEntries(torre.hechos.map((h) => [h.id, h]));
+  const jet = json('content', 'equipos', 'jetson.json'), HJ = Object.fromEntries(jet.hechos.map((h) => [h.id, h]));
+  ok(['es', 'en'].every((L) => tt(L).disipador.ojo.includes('{noctua_orientacion}') && !/frente hacia atrás|front to back/.test(tt(L).disipador.que)) && /horizontal/.test(HT.noctua_orientacion.valor),
+    'torre: el disipador sopla hacia arriba de la tarjeta, no del frente hacia atrás (lista de compatibilidad de Noctua)');
+  ok(['es', 'en'].every((L) => tt(L).cpu.que.includes('{asus_cpu_marco}') && tt(L).cpu.ojo.includes('{lenovo_torx}')) && /T20/.test(HT.lenovo_torx.valor) && /AMD/.test(HT.lenovo_torx.nota),
+    'torre: el CPU entra con su marco y 3 tornillos Torx T20 (ASUS 2-1, Lenovo p. 12–13); la guía de AMD no se encontró y lo dice');
+  ok(['es', 'en'].every((L) => tt(L).cha_fan.que.includes('{fractal_nexus}') && tt(L).gpu1_12v.ojo.includes('{nvidia_adaptador}') && tt(L).pcie8a.ojo.includes('{asus_un_riel}') && !/azul|blue/.test(tt(L).usb3.que)),
+    'torre: los ventiladores van al Nexus+ 2 (Fractal p. 20), NVIDIA pide su adaptador, un solo riel con los dos PCIE_8P (ASUS 2-14), sin USB «azules»');
+  ok(/hardware_layout/.test(HJ.kit_dc.fuente) && !/botón/.test(HJ.kit_auto.valor) && /activo/.test(HJ.kit_dp_adaptador.valor) && ['es', 'en'].every((L) => !/puedes poner las dos|you can put in both/.test(tj(L).microsd.que)),
+    'Jetson: el conector DC cita la distribución del hardware, el encendido automático es «de fábrica», el adaptador puede ser activo, y no se promete poner microSD y NVMe a la vez');
+  // la marca «sin manual» y una página que es sección, con un paso de mentira
+  const eq = { hechos: [{ id: 'm_man', valor: 'Guía de mentira', fuente: 'https://ejemplo.test/guia' }, { id: 't', valor: '1', unidad: 'h', estimado: true }],
+    armado: { pasos: [{ id: 'a', manual: { doc: 'g', pagina: 'Quick Start' } }, { id: 'b', sin_manual: true }] },
+    mano: { personas: 1, dificultad: 'baja', tiempo: 't', herramientas: [], cuidados: [], manuales: [{ id: 'g', hecho: 'm_man' }] } };
+  const correr = (e, L = 'es') => { const H = Object.fromEntries(e.hechos.map((h) => [h.id, h])); const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return manoDe({ sim: { id: 'mentira', equipo: 'mentira' }, enMano: false, eq: e, A: e.armado, t: { armado: { pasos: {} } }, Ts: TX[L].sitio, H, inline: (x) => x, esc, tr: (h, k) => h[k], enlaces: () => '', fuenteDe: () => [], fail: (m) => { throw new Error(m); } }); };
+  for (const L of ['es', 'en']) {
+    const r = correr(eq, L), a = avisoPaso(eq.armado.pasos[0], r.aviso), b = avisoPaso(eq.armado.pasos[1], r.aviso);
+    ok(a.includes('https://ejemplo.test/guia') && a.includes(', Quick Start') && !a.includes(TX[L].sitio.mano.pagina.replace('%p', 'Quick')) && b.includes(TX[L].sitio.mano.sin_manual) && !b.includes('href'),
+      `${L}: una sección («Quick Start») sale sin «p.»; un paso con «sin_manual» dice «${TX[L].sitio.mano.sin_manual}»`);
+  }
+  const roto = JSON.parse(JSON.stringify(eq)); roto.armado.pasos[0].sin_manual = true;
+  let msg = ''; try { correr(roto); } catch (e) { msg = e.message; }
+  ok(/sin_manual/.test(msg), 'falla: un paso con «manual» y «sin_manual» a la vez');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

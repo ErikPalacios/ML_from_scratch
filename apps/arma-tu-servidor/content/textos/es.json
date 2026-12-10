@@ -118,6 +118,7 @@
       "manda": "Esta página es para entender y planear. Si algo de aquí no coincide con el manual de tu pieza, haz lo que dice el manual: el fabricante conoce su pieza, y la tuya puede ser de otra versión. Estos son los manuales que usamos:",
       "manual": "Manual:",
       "pagina": "p. %p",
+      "sin_manual": "Manual: no hay uno del fabricante a la vista para este paso.",
       "ir_antes": "Antes de empezar: cuánto tarda, las herramientas y los cuidados ↓",
       "quien": {
         "electricista": {
@@ -642,7 +643,7 @@
         "disipador": {
           "nombre": "El disipador del CPU",
           "corto": "Disipador",
-          "que": "Una base de cobre pegada al CPU, {disipador_tubos} tubos de calor que suben y una torre de aletas de aluminio. Los dos ventiladores empujan aire del frente hacia atrás entre las aletas.",
+          "que": "Una base de cobre pegada al CPU, {disipador_tubos} tubos de calor que suben y una torre de aletas de aluminio. Los dos ventiladores empujan aire entre las aletas. En esta tarjeta va {noctua_orientacion}.",
           "dato": "{disipador_modelo}: {disipador_tam}. {disipador_ventiladores}.",
           "ojo": "Entre el CPU y la base va pasta térmica: sin ella, el CPU se calienta y baja su velocidad en segundos."
         },
@@ -702,7 +703,7 @@
         "ventiladores": {
           "nombre": "Los ventiladores del gabinete",
           "corto": "Ventiladores",
-          "que": "Dos al frente meten aire frío y uno atrás saca el caliente. El aire cruza el gabinete en una sola dirección: del frente hacia atrás, como el disipador del CPU y las turbinas de las GPUs.",
+          "que": "Dos al frente meten aire frío y uno atrás saca el caliente. El aire cruza el gabinete del frente hacia atrás, y las turbinas de las GPUs lo sacan por atrás también; el disipador del CPU sopla hacia arriba.",
           "dato": "{gabinete_ventiladores}."
         }
       },
@@ -758,7 +759,7 @@
         "cha_fan": {
           "nombre": "Ventiladores del gabinete",
           "corto": "CHA_FAN",
-          "que": "Cada ventilador del gabinete a su conector CHA_FAN de la tarjeta, que los acelera cuando sube la temperatura. Sus cuatro hilos: {conector_ventilador}.",
+          "que": "Los ventiladores del gabinete van a un concentrador, el Nexus+ 2, y de él sale un solo cable a un CHA_FAN de la tarjeta, que los acelera cuando sube la temperatura. Sus cuatro hilos: {conector_ventilador}.",
           "ojo": "Sin la señal de velocidad, un ventilador PWM gira a todo lo que da: no se descompone, solo hace ruido."
         },
         "f_panel": {
@@ -770,7 +771,7 @@
         "usb3": {
           "nombre": "USB del frente",
           "corto": "USB 5 Gb/s",
-          "que": "Un cable grueso de 19 hilos que lleva los dos USB azules del frente a su conector en la orilla de la tarjeta."
+          "que": "Un cable grueso de 19 hilos que lleva los dos USB de 5 Gb/s del frente a su conector en la orilla de la tarjeta."
         },
         "usbc": {
           "nombre": "USB-C del frente",
@@ -892,41 +893,44 @@
         "pasos": {
           "cpu": {
             "titulo": "El CPU al socket",
-            "que": "El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. El CPU solo entra en una posición (una esquina tiene un triángulo dorado que coincide con el del socket). Se baja derecho, sin arrastrarlo, y se cierra el socket encima."
+            "que": "El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado (el triángulo dorado de una esquina coincide con el del socket). No toques las patitas ni los contactos de abajo del CPU.",
+            "ojo": "Los tornillos: {lenovo_torx}. Eso lo dice la guía de Lenovo para una workstation con este mismo CPU: ASUS solo los dibuja, y la guía de AMD para este socket no se encontró."
           },
           "pasta": {
             "titulo": "Pasta térmica",
-            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Este disipador {noctua_pasta}. Al apretar el disipador, la pasta se reparte sola."
+            "que": "El metal del CPU y el del disipador se ven lisos, pero tienen huecos microscópicos llenos de aire, y el aire casi no pasa el calor. La **pasta térmica** llena esos huecos. Este disipador {noctua_pasta}. Si es nuevo, en este paso solo le quitas esa tapa: al apretar el disipador, la pasta se reparte sola."
           },
           "disipador": {
             "titulo": "El disipador",
-            "que": "La base de cobre se apoya sobre la pasta y se atornilla parejo, un poco de cada lado. Sus tubos de calor llevan el calor del CPU a las aletas, y sus ventiladores lo sacan con aire. Las aletas quedan paralelas a la tarjeta para que el aire vaya del frente hacia atrás, como los ventiladores del gabinete."
+            "que": "La base de cobre se apoya sobre el CPU. Para llegar a sus tornillos se le quitan los ventiladores; los tornillos entran en las roscas del mismo socket y se aprietan así: {noctua_vueltas}, sin pasar de {noctua_torque}. Luego los ventiladores vuelven con sus clips. Sus tubos de calor llevan el calor del CPU a las aletas, y los ventiladores lo sacan con aire.",
+            "ojo": "En esta tarjeta el disipador va de una sola manera: {noctua_orientacion}. En la torre parada, el aire caliente sale hacia el techo del gabinete, no hacia atrás."
           },
           "ram": {
             "titulo": "La RAM",
-            "que": "Cada ranura de RAM es un **canal**: un camino propio entre la memoria y el CPU. El CPU tiene {cpu_canales}, y esta tarjeta trae una ranura por canal. Con un módulo en cada canal, el CPU lee de todos a la vez: {ram_bw_total} GB/s. Cada módulo entra con una muesca que no está al centro, así que solo entra de un lado; se empuja hasta que cierran los seguros.",
+            "que": "Cada ranura de RAM es un **canal**: un camino propio entre la memoria y el CPU. El CPU tiene {cpu_canales}, y esta tarjeta trae una ranura por canal. Con un módulo en cada canal, el CPU lee de todos a la vez: {ram_bw_total} GB/s. Cada módulo entra con una muesca que no está al centro, así que solo entra de un lado: {kingston_ram}.",
             "ojo": "El manual dice qué ranuras usar si no llenas todas: {madre_ram_config}."
           },
           "disco": {
             "titulo": "El disco M.2",
-            "que": "El disco NVMe va acostado en una ranura M.2, debajo del disipador grande de la tarjeta: se quita ese disipador, se mete el disco inclinado, se baja y se fija, y el disipador vuelve encima para enfriarlo."
+            "que": "El disco NVMe va acostado en una ranura M.2. En esta tarjeta, {asus_m2_disipadores}. Se levanta el disipador con cuidado, sin jalar su cable; el disco entra inclinado, se baja y se sujeta {asus_m2_qlatch}. El disipador vuelve encima para enfriarlo."
           },
           "madre": {
             "titulo": "La tarjeta madre al gabinete",
-            "que": "Ya con CPU, disipador, RAM y disco, la tarjeta entra al gabinete. No toca la lámina: se atornilla sobre **postes**, separadores de metal que la dejan unos milímetros arriba. Si la tarjeta tocara la lámina, sus soldaduras harían corto. Los puertos de atrás salen por su hueco."
+            "que": "Ya con CPU, disipador, RAM y disco, la tarjeta entra al gabinete. No toca la lámina: se atornilla sobre **postes**, separadores de metal que la dejan unos milímetros arriba (si falta alguno, se pone con la llave de los postes del gabinete). Si la tarjeta tocara la lámina, sus soldaduras harían corto. Además, {asus_madre_tornillos}."
           },
           "fuente": {
             "titulo": "La fuente",
-            "que": "La fuente va abajo, en su cubierta, con su ventilador mirando al filtro del piso para tomar aire fresco. Se atornilla por atrás. Elige cuál: la de esta torre o una más chica.",
+            "que": "La fuente va abajo, en su cubierta: {fractal_fuente}. Hacia dónde mira su ventilador depende de su botón de modo: {seasonic_ventilador}. Elige cuál: la de esta torre o una más chica.",
             "ojo": "La suma de lo que pide todo a fondo es {suma_w} W. Si la fuente no alcanza, {madre_fuente_poca}."
           },
           "gpu1": {
             "titulo": "GPU 1 en la ranura 1",
-            "que": "Se quita la tapita de lámina de atrás, la GPU entra derecha en su ranura PCIe hasta que el seguro hace clic, y su placa de atrás se atornilla al gabinete: así no se cuelga de la ranura con su peso."
+            "que": "Esta GPU {nvidia_gpu_instalar}. Va derecha en la primera ranura PCIe, hasta que el seguro de la ranura hace clic; los tornillos evitan que se cuelgue de la ranura con su peso."
           },
           "gpu2": {
             "titulo": "GPU 2 más abajo",
-            "que": "La segunda GPU va más abajo, con dos ranuras de aire entre las dos. Su turbina toma aire por abajo y lo saca por atrás, así que no le sopla aire caliente a la otra."
+            "que": "La segunda GPU va más abajo, en PCIEX16(G5)_5, con dos ranuras de aire entre las dos. Su turbina toma aire por abajo y lo saca por atrás, así que no le sopla aire caliente a la otra.",
+            "ojo": "Esa separación la eligió esta página; no es una regla. ASUS recomienda esto: {asus_vga}."
           },
           "atx24": {
             "titulo": "El ATX de 24 pines",
@@ -934,27 +938,31 @@
           },
           "eps1": {
             "titulo": "El primer EPS del CPU",
-            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de arriba. El EPS y el cable PCIe de 8 pines se parecen mucho: prueba meter uno en el lugar del otro, a ver qué pasa."
+            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de arriba. El EPS y el cable PCIe de 8 pines se parecen mucho: prueba meter uno en el lugar del otro, a ver qué pasa.",
+            "ojo": "Al lado están {asus_cpu_pcie}: ahí un cable PCIe sí entra, y no es error. Con una sola fuente no se usan."
           },
           "eps2": {
             "titulo": "El segundo EPS",
-            "que": "Esta tarjeta tiene dos conectores para el CPU y los dos van conectados: el CPU puede pedir {cpu_w}, y eso es mucha corriente para un solo cable."
+            "que": "Esta tarjeta tiene dos conectores para el CPU, {asus_eps_dos}. El CPU puede pedir {cpu_w}, y eso es mucha corriente para un solo cable."
           },
           "pcie8a": {
             "titulo": "PCIE_8P(1)_PWR",
-            "que": "Las ranuras PCIe también le dan energía a sus tarjetas, y con dos GPUs la tarjeta madre la necesita extra: la pide por dos conectores PCIe de 8 pines en su orilla. Con dos GPUs o más, {madre_8p}."
+            "que": "Las ranuras PCIe también le dan energía a sus tarjetas, y con dos GPUs la tarjeta madre la necesita extra: la pide por dos conectores PCIe de 8 pines en su orilla. Con dos GPUs o más, {madre_8p}.",
+            "ojo": "Con una sola fuente y los dos conectados, {asus_un_riel}. Esta tiene {fuente_riel}."
           },
           "pcie8b": {
             "titulo": "PCIE_8P(2)_PWR",
-            "que": "El segundo conector PCIe de 8 pines de la tarjeta, justo debajo del primero."
+            "que": "El segundo conector PCIe de 8 pines de la tarjeta. No está pegado al primero: están {asus_8p_lugar}."
           },
           "gpu1_12v": {
             "titulo": "12V-2x6 de la GPU 1",
-            "que": "Toda la energía de la GPU entra por este conector de la punta. Tiene, además, pines de aviso, **más cortos** que los demás: solo tocan cuando el conector entró hasta el fondo. Así la GPU sabe si está bien conectada."
+            "que": "Toda la energía de la GPU entra por este conector de la punta. Tiene, además, pines de aviso, **más cortos** que los demás: solo tocan cuando el conector entró hasta el fondo. Así la GPU sabe si está bien conectada.",
+            "ojo": "NVIDIA pide {nvidia_adaptador}. Aquí va el cable 12V-2x6 de la propia fuente; si quieres seguir a NVIDIA al pie de la letra, usa su adaptador."
           },
           "gpu2_12v": {
             "titulo": "12V-2x6 de la GPU 2",
-            "que": "Igual que la primera: hasta el fondo, hasta el clic, y sin doblar el cable pegado al conector."
+            "que": "Igual que la primera: hasta el fondo, hasta el clic, y sin doblar el cable pegado al conector.",
+            "ojo": "Lo mismo que en la primera: NVIDIA pide su adaptador."
           },
           "cpu_fan": {
             "titulo": "El ventilador del CPU",
@@ -962,23 +970,24 @@
           },
           "cha_fan": {
             "titulo": "Ventiladores del gabinete",
-            "que": "El gabinete trae {gabinete_ventiladores}. Cada uno va a un conector CHA_FAN de la tarjeta, que los acelera cuando sube la temperatura."
+            "que": "El gabinete trae {gabinete_ventiladores}, y todos {fractal_nexus}. Ese cable va a un CHA_FAN de la tarjeta (el CPU_FAN ya es del disipador), y la tarjeta los acelera a todos juntos cuando sube la temperatura. Sin el cable SATA, el concentrador no les da corriente."
           },
           "f_panel": {
             "titulo": "El panel del frente",
-            "que": "Los hilos delgados del botón de encendido y de las luces van a F_PANEL. El botón de encendido no corta la corriente: es solo un interruptor que le avisa a la tarjeta."
+            "que": "Los hilos delgados del panel del frente van a F_PANEL. Son {fractal_panel}. El botón de encendido no corta la corriente: es solo un interruptor que le avisa a la tarjeta."
           },
           "usb3": {
             "titulo": "USB del frente",
-            "que": "El cable grueso de los USB azules del frente, a su conector en la orilla de la tarjeta. Tiene una esquina recortada: solo entra de un lado."
+            "que": "El cable grueso de los USB del frente, a su conector en la orilla de la tarjeta, el {asus_u5g}. Tiene una esquina recortada: solo entra de un lado.",
+            "ojo": "Hay otro cable más: {fractal_usb2}. La escena no lo dibuja."
           },
           "usbc": {
             "titulo": "USB-C del frente",
-            "que": "El USB-C del frente tiene su propio conector, chiquito y con seguro."
+            "que": "El USB-C del frente tiene su propio conector, chiquito y con seguro: el {asus_u20g}."
           },
           "audio": {
             "titulo": "Audio del frente",
-            "que": "Audífonos y micrófono del frente, al conector de audio en la orilla de abajo."
+            "que": "Audífonos y micrófono del frente, al conector F_AUDIO, en la orilla de abajo."
           },
           "red10g": {
             "titulo": "La red",
@@ -986,11 +995,12 @@
           },
           "red_bmc": {
             "titulo": "La red del BMC",
-            "que": "Un cable aparte para el **BMC**, la computadorita de administración de la tarjeta: con él se puede prender, apagar y revisar la torre a distancia."
+            "que": "Un cable aparte para el **BMC**, la computadorita de administración de la tarjeta: con él se puede prender, apagar y revisar la torre a distancia.",
+            "ojo": "Para encontrarlo en la red la primera vez: {asus_dm_ip}."
           },
           "corriente": {
             "titulo": "La corriente",
-            "que": "Al final, la corriente. Desde que la conectas, el **5 V de espera** de la fuente {atx_5vsb}. El BMC, {madre_bmc_inicio}."
+            "que": "Al final, la corriente: el cable va a {seasonic_tierra}. El interruptor de la fuente va {seasonic_interruptor}. Desde que la conectas, el **5 V de espera** de la fuente {atx_5vsb}. El BMC, {madre_bmc_inicio}."
           }
         },
         "opciones": {
@@ -1093,6 +1103,10 @@
           "llave_postes": {
             "nombre": "La llave de los postes",
             "que": "Los **postes** son los separadores de metal donde se atornilla la tarjeta madre, para que no toque la lámina del gabinete. Si tienes que poner o mover alguno, se enrosca con esta llave, que viene en la caja de accesorios del gabinete."
+          },
+          "torx": {
+            "nombre": "Un desarmador Torx T20",
+            "que": "La punta **Torx** es una estrella de seis puntas. Los tornillos del marco del socket: {lenovo_torx}. ASUS los dibuja sin decir qué punta piden; esto sale de la guía de Lenovo para una workstation con este mismo CPU. Si viene en la caja del CPU no se pudo confirmar: tenlo a la mano."
           },
           "llave_disipador": {
             "nombre": "La llave del disipador",
@@ -2368,7 +2382,7 @@
           "modulo": {
             "titulo": "El módulo en su zócalo",
             "que": "El **módulo** es la computadora de verdad: el chip Orin con su memoria. Entra en un zócalo {kit_sodimm}. El kit ya lo trae puesto; aquí lo ves entrar para saber qué es. Aquí también eliges qué kit te llegó: cada uno trae su **firmware**, el primer programa que corre al prenderlo y que busca de dónde arrancar ({kit_firmware}).",
-            "ojo": "Ojo: {kit_firmware_viejo}. Hace falta uno {firmware_min}. Elige el viejo para ver qué pasa."
+            "ojo": "Ojo: {kit_firmware_viejo}. Hace falta uno {firmware_min}. Para saber cuál trae el tuyo, {firmware_revisar}. Elige el viejo para ver qué pasa."
           },
           "disipador": {
             "titulo": "El disipador con su ventilador",
@@ -2376,17 +2390,17 @@
           },
           "ventilador": {
             "titulo": "El cable del ventilador",
-            "que": "Del ventilador a su conector en la tarjeta: {kit_ventilador}. Sin él, el ventilador no gira.",
+            "que": "Del ventilador a su conector en la tarjeta portadora, el {placa_j13}. Sin él, el ventilador no gira.",
             "ojo": "El ventilador {fan_primero}. Sáltatelo para ver qué pasa."
           },
           "nvme": {
             "titulo": "El disco NVMe (opcional)",
             "que": "Un disco del tamaño de un chicle que va por **abajo** de la tarjeta, en su ranura M.2 ({kit_m2}). No viene en la caja: se compra aparte. Sirve para tener {nvme_mejor}.",
-            "ojo": "El instalador pone el sistema {iso_destino}."
+            "ojo": "Los M.2 van {placa_m2_abajo}. El instalador pone el sistema {iso_destino}."
           },
           "microsd": {
             "titulo": "La microSD",
-            "que": "La tarjetita de memoria de un celular, pero aquí para el sistema: {kit_microsd}. Tampoco viene en la caja. Es la otra opción para instalar el sistema; puedes poner las dos.",
+            "que": "La tarjetita de memoria de un celular, pero aquí para el sistema: {kit_microsd}. Tampoco viene en la caja. Es la otra opción para instalar el sistema; si pones las dos, el instalador te pregunta en cuál.",
             "ojo": "Si queda a medias, el instalador no la ve: {iso_sin_destino}."
           },
           "video": {

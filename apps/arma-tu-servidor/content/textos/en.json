@@ -118,6 +118,7 @@
       "manda": "This page is for understanding and planning. If anything here differs from your part's manual, do what the manual says: the maker knows its part, and yours may be a different revision. These are the manuals we used:",
       "manual": "Manual:",
       "pagina": "p. %p",
+      "sin_manual": "Manual: there's no manufacturer manual in sight for this step.",
       "ir_antes": "Before you start: how long it takes, the tools and the precautions ↓",
       "quien": {
         "electricista": {
@@ -642,7 +643,7 @@
         "disipador": {
           "nombre": "The CPU cooler",
           "corto": "CPU cooler",
-          "que": "A copper base pressed against the CPU, {disipador_tubos} heat pipes running up from it and a tower of aluminum fins. The two fans push air from front to back through the fins.",
+          "que": "A copper base pressed against the CPU, {disipador_tubos} heat pipes running up from it and a tower of aluminum fins. The two fans push air through the fins. On this board it fits {noctua_orientacion}.",
           "dato": "{disipador_modelo}: {disipador_tam}. {disipador_ventiladores}.",
           "ojo": "Thermal paste goes between the CPU and the base: without it, the CPU overheats and throttles within seconds."
         },
@@ -702,7 +703,7 @@
         "ventiladores": {
           "nombre": "The case fans",
           "corto": "Fans",
-          "que": "Two in front pull in cool air and one in the back pushes out the hot air. Air crosses the case in a single direction, front to back, just like the CPU cooler and the GPU blowers.",
+          "que": "Two in front pull in cool air and one in the back pushes out the hot air. Air crosses the case from front to back, and the GPU blowers push it out the back too; the CPU cooler blows upward.",
           "dato": "{gabinete_ventiladores}."
         }
       },
@@ -758,7 +759,7 @@
         "cha_fan": {
           "nombre": "Case fans",
           "corto": "CHA_FAN",
-          "que": "Each case fan goes to its own CHA_FAN header on the board, which speeds them up as the temperature rises. Its four wires: {conector_ventilador}.",
+          "que": "The case fans go to a hub, the Nexus+ 2, and a single cable runs from it to a CHA_FAN header on the board, which speeds them up as the temperature rises. Its four wires: {conector_ventilador}.",
           "ojo": "Without the speed signal, a PWM fan runs flat out: nothing breaks, it's just loud."
         },
         "f_panel": {
@@ -770,7 +771,7 @@
         "usb3": {
           "nombre": "Front USB",
           "corto": "USB 5 Gb/s",
-          "que": "A thick 19-wire cable that takes the two blue front USB ports to their header on the edge of the board."
+          "que": "A thick 19-wire cable that takes the two 5 Gb/s front USB ports to their header on the edge of the board."
         },
         "usbc": {
           "nombre": "Front USB-C",
@@ -892,41 +893,44 @@
         "pasos": {
           "cpu": {
             "titulo": "The CPU into the socket",
-            "que": "The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the underside of the processor. The CPU only goes in one way (one corner has a gold triangle that matches the one on the socket). Lower it straight down, without sliding it, and close the socket over it."
+            "que": "The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way (the gold triangle in one corner matches the one on the socket). Don't touch the pins or the contacts on the underside of the CPU.",
+            "ojo": "The screws: {lenovo_torx}. That comes from Lenovo's guide for a workstation with this same CPU: ASUS only draws the screws, and AMD's guide for this socket couldn't be found."
           },
           "pasta": {
             "titulo": "Thermal paste",
-            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps. This cooler {noctua_pasta}. When you tighten the cooler down, the paste spreads out on its own."
+            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps. This cooler {noctua_pasta}. If it's new, in this step you only take off that cover: when you tighten the cooler down, the paste spreads out on its own."
           },
           "disipador": {
             "titulo": "The CPU cooler",
-            "que": "The copper base sits on the paste and is screwed down evenly, a little on each side at a time. Its heat pipes carry the CPU's heat to the fins, and its fans carry it away with air. The fins end up parallel to the board so air flows from front to back, like the case fans."
+            "que": "The copper base sits on the CPU. To reach its screws, the fans come off; the screws go into the threads of the socket itself and are tightened like this: {noctua_vueltas}, without going past {noctua_torque}. Then the fans go back on with their clips. Its heat pipes carry the CPU's heat to the fins, and the fans carry it away with air.",
+            "ojo": "On this board the cooler only fits one way: {noctua_orientacion}. With the tower standing up, the hot air goes out toward the top of the case, not out the back."
           },
           "ram": {
             "titulo": "The RAM",
-            "que": "Each RAM slot is a **channel**: its own path between the memory and the CPU. The CPU has {cpu_canales}, and this board has one slot per channel. With one module in each channel, the CPU reads from all of them at once: {ram_bw_total} GB/s. Each module has an off-center notch, so it only goes in one way; push it in until the latches close.",
+            "que": "Each RAM slot is a **channel**: its own path between the memory and the CPU. The CPU has {cpu_canales}, and this board has one slot per channel. With one module in each channel, the CPU reads from all of them at once: {ram_bw_total} GB/s. Each module has an off-center notch, so it only goes in one way: {kingston_ram}.",
             "ojo": "The manual says which slots to use if you don't fill them all: {madre_ram_config}."
           },
           "disco": {
             "titulo": "The M.2 drive",
-            "que": "The NVMe drive lies flat in an M.2 slot, under the board's big heatsink: take that heatsink off, slide the drive in at an angle, press it down and secure it, and put the heatsink back on top to cool it."
+            "que": "The NVMe drive lies flat in an M.2 slot. On this board, {asus_m2_disipadores}. Lift the heatsink carefully, without pulling its cable; the drive slides in at an angle, is pressed down and held {asus_m2_qlatch}. The heatsink goes back on top to cool it."
           },
           "madre": {
             "titulo": "The motherboard into the case",
-            "que": "With the CPU, cooler, RAM and drive in place, the board goes into the case. It doesn't touch the sheet metal: it screws onto **standoffs**, metal spacers that hold it a few millimeters up. If the board touched the metal, its solder joints would short. The rear ports come out through their opening."
+            "que": "With the CPU, cooler, RAM and drive in place, the board goes into the case. It doesn't touch the sheet metal: it screws onto **standoffs**, metal spacers that hold it a few millimeters up (if one is missing, it goes in with the case's standoff tool). If the board touched the metal, its solder joints would short. Also, {asus_madre_tornillos}."
           },
           "fuente": {
             "titulo": "The power supply",
-            "que": "The power supply goes at the bottom, under its shroud, with its fan facing the floor filter to pull in fresh air. It screws in from the back. Pick one: the one for this tower or a smaller one.",
+            "que": "The power supply goes at the bottom, under its shroud: {fractal_fuente}. Which way its fan faces depends on its mode button: {seasonic_ventilador}. Pick one: the one for this tower or a smaller one.",
             "ojo": "Everything at full load adds up to {suma_w} W. If the power supply falls short, {madre_fuente_poca}."
           },
           "gpu1": {
             "titulo": "GPU 1 into slot 1",
-            "que": "Remove the little metal slot cover in the back, push the GPU straight into its PCIe slot until the latch clicks, and screw its bracket to the case: that way it doesn't hang from the slot by its own weight."
+            "que": "This GPU {nvidia_gpu_instalar}. It goes straight into the first PCIe slot, until the slot's latch clicks; the screws keep it from hanging from the slot by its own weight."
           },
           "gpu2": {
             "titulo": "GPU 2 further down",
-            "que": "The second GPU goes further down, with two slots of air between the two cards. Its blower pulls air in from below and pushes it out the back, so it doesn't blow hot air onto the other one."
+            "que": "The second GPU goes further down, in PCIEX16(G5)_5, with two slots of air between the two cards. Its blower pulls air in from below and pushes it out the back, so it doesn't blow hot air onto the other one.",
+            "ojo": "This page chose that spacing; it isn't a rule. ASUS recommends: {asus_vga}."
           },
           "atx24": {
             "titulo": "The 24-pin ATX",
@@ -934,27 +938,31 @@
           },
           "eps1": {
             "titulo": "The CPU's first EPS",
-            "que": "The CPU gets its power separately, through 8-pin **EPS** cables, at the CPU_12V connector up top. The EPS and the 8-pin PCIe cable look very much alike: try plugging one in where the other goes and see what happens."
+            "que": "The CPU gets its power separately, through 8-pin **EPS** cables, at the CPU_12V connector up top. The EPS and the 8-pin PCIe cable look very much alike: try plugging one in where the other goes and see what happens.",
+            "ojo": "Right next to it are {asus_cpu_pcie}: a PCIe cable does fit there, and that's not a mistake. With a single power supply they aren't used."
           },
           "eps2": {
             "titulo": "The second EPS",
-            "que": "This board has two CPU power connectors and both get plugged in: the CPU can pull {cpu_w}, and that's a lot of current for a single cable."
+            "que": "This board has two CPU power connectors, {asus_eps_dos}. The CPU can pull {cpu_w}, and that's a lot of current for a single cable."
           },
           "pcie8a": {
             "titulo": "PCIE_8P(1)_PWR",
-            "que": "The PCIe slots also feed power to their cards, and with two GPUs the motherboard needs extra: it gets it through two 8-pin PCIe connectors on its edge. With two or more GPUs, {madre_8p}."
+            "que": "The PCIe slots also feed power to their cards, and with two GPUs the motherboard needs extra: it gets it through two 8-pin PCIe connectors on its edge. With two or more GPUs, {madre_8p}.",
+            "ojo": "With one power supply and both connected, {asus_un_riel}. This one has {fuente_riel}."
           },
           "pcie8b": {
             "titulo": "PCIE_8P(2)_PWR",
-            "que": "The board's second 8-pin PCIe connector, right below the first one."
+            "que": "The board's second 8-pin PCIe connector. It isn't right next to the first: they're {asus_8p_lugar}."
           },
           "gpu1_12v": {
             "titulo": "GPU 1 12V-2x6",
-            "que": "All of the GPU's power comes in through this connector at the end of the card. It also has sense pins, **shorter** than the rest: they only make contact once the connector is all the way in. That's how the GPU knows it's properly connected."
+            "que": "All of the GPU's power comes in through this connector at the end of the card. It also has sense pins, **shorter** than the rest: they only make contact once the connector is all the way in. That's how the GPU knows it's properly connected.",
+            "ojo": "NVIDIA says to {nvidia_adaptador}. Here it's the power supply's own 12V-2x6 cable; if you want to follow NVIDIA to the letter, use its adapter."
           },
           "gpu2_12v": {
             "titulo": "GPU 2 12V-2x6",
-            "que": "Same as the first one: all the way in, until it clicks, and without bending the cable right at the connector."
+            "que": "Same as the first one: all the way in, until it clicks, and without bending the cable right at the connector.",
+            "ojo": "Same as the first one: NVIDIA asks for its adapter."
           },
           "cpu_fan": {
             "titulo": "The CPU fan",
@@ -962,23 +970,24 @@
           },
           "cha_fan": {
             "titulo": "Case fans",
-            "que": "The case comes with {gabinete_ventiladores}. Each one goes to a CHA_FAN header on the board, which speeds them up as the temperature rises."
+            "que": "The case comes with {gabinete_ventiladores}, and they all {fractal_nexus}. That cable goes to a CHA_FAN header on the board (CPU_FAN already belongs to the cooler), and the board speeds them all up together as the temperature rises. Without the SATA cable, the hub doesn't power them."
           },
           "f_panel": {
             "titulo": "The front panel",
-            "que": "The thin wires from the power button and the lights go to F_PANEL. The power button doesn't cut the power: it's just a switch that signals the board."
+            "que": "The thin wires from the front panel go to F_PANEL. They're {fractal_panel}. The power button doesn't cut the power: it's just a switch that signals the board."
           },
           "usb3": {
             "titulo": "Front USB",
-            "que": "The thick cable from the blue front USB ports, to its header on the edge of the board. It has one cut corner: it only goes in one way."
+            "que": "The thick cable from the front USB ports, to its header on the edge of the board, {asus_u5g}. It has one cut corner: it only goes in one way.",
+            "ojo": "There's one more cable: {fractal_usb2}. The scene doesn't draw it."
           },
           "usbc": {
             "titulo": "Front USB-C",
-            "que": "The front USB-C has its own connector, tiny and latching."
+            "que": "The front USB-C has its own connector, tiny and latching: {asus_u20g}."
           },
           "audio": {
             "titulo": "Front audio",
-            "que": "Front headphones and microphone, to the audio header on the bottom edge."
+            "que": "Front headphones and microphone, to the F_AUDIO header on the bottom edge."
           },
           "red10g": {
             "titulo": "The network",
@@ -986,11 +995,12 @@
           },
           "red_bmc": {
             "titulo": "The BMC network",
-            "que": "A separate cable for the **BMC**, the board's little management computer: with it you can power the tower on and off and check on it remotely."
+            "que": "A separate cable for the **BMC**, the board's little management computer: with it you can power the tower on and off and check on it remotely.",
+            "ojo": "To find it on the network the first time: {asus_dm_ip}."
           },
           "corriente": {
             "titulo": "Power",
-            "que": "Last of all, power. From the moment you plug it in, the power supply's **5 V standby** {atx_5vsb}. The BMC: {madre_bmc_inicio}."
+            "que": "Last of all, power: the cord goes into {seasonic_tierra}. The power supply switch goes {seasonic_interruptor}. From the moment you plug it in, the power supply's **5 V standby** {atx_5vsb}. The BMC: {madre_bmc_inicio}."
           }
         },
         "opciones": {
@@ -1093,6 +1103,10 @@
           "llave_postes": {
             "nombre": "The standoff tool",
             "que": "**Standoffs** are the metal spacers the motherboard screws onto, so it doesn't touch the case's sheet metal. If you need to add or move one, you screw it in with this tool, which comes in the case's accessory box."
+          },
+          "torx": {
+            "nombre": "A Torx T20 screwdriver",
+            "que": "A **Torx** tip is a six-pointed star. The socket frame screws: {lenovo_torx}. ASUS draws them without saying which tip they take; this comes from Lenovo's guide for a workstation with this same CPU. Whether one comes in the CPU box couldn't be confirmed: have one on hand."
           },
           "llave_disipador": {
             "nombre": "The cooler's tool",
@@ -2368,7 +2382,7 @@
           "modulo": {
             "titulo": "The module in its socket",
             "que": "The **module** is the actual computer: the Orin chip with its memory. It plugs into a socket: {kit_sodimm}. The kit already comes with it installed; here you watch it go in so you know what it is. This is also where you choose which kit you got: each one comes with its **firmware**, the first program that runs at power-on and looks for something to boot from ({kit_firmware}).",
-            "ojo": "Heads up: {kit_firmware_viejo}. You need one {firmware_min}. Pick the old one to see what happens."
+            "ojo": "Heads up: {kit_firmware_viejo}. You need one {firmware_min}. To find out which one yours has, {firmware_revisar}. Pick the old one to see what happens."
           },
           "disipador": {
             "titulo": "The heatsink and its fan",
@@ -2376,17 +2390,17 @@
           },
           "ventilador": {
             "titulo": "The fan cable",
-            "que": "From the fan to its connector on the board: it {kit_ventilador}. Without it, the fan doesn't spin.",
+            "que": "From the fan to its connector on the carrier board, {placa_j13}. Without it, the fan doesn't spin.",
             "ojo": "The fan {fan_primero}. Skip it to see what happens."
           },
           "nvme": {
             "titulo": "The NVMe drive (optional)",
             "que": "A drive the size of a stick of gum that goes on the **underside** of the board, in its M.2 slot ({kit_m2}). It's not in the box: you get it separately. It gives you {nvme_mejor}.",
-            "ojo": "The installer puts the system {iso_destino}."
+            "ojo": "The M.2 drives go {placa_m2_abajo}. The installer puts the system {iso_destino}."
           },
           "microsd": {
             "titulo": "The microSD",
-            "que": "The little memory card from a phone, but here it's for the system: {kit_microsd}. It's not in the box either. It's the other option for installing the system; you can put in both.",
+            "que": "The little memory card from a phone, but here it's for the system: {kit_microsd}. It's not in the box either. It's the other option for installing the system; if you put in both, the installer asks you which one.",
             "ojo": "If it's only halfway in, the installer doesn't see it: {iso_sin_destino}."
           },
           "video": {

@@ -10,7 +10,8 @@
 //     herramientas [{ id, hechos, pasos }]: cada una con al menos un hecho con fuente y los pasos de «armado» donde se usa;
 //     cuidados     [{ id, hechos }]: lo que dicen los manuales (la estática, desconectar, no forzar…), cada uno con su hecho;
 //     manuales     [{ id, hecho }]: los documentos del fabricante (el hecho trae su nombre y su URL).
-//   Cada paso de «armado.pasos» puede traer «quien» (site/armado.js → QUIENES) y «manual» ({ doc, pagina, hecho }).
+//   Cada paso de «armado.pasos» puede traer «quien» (site/armado.js → QUIENES) y «manual» ({ doc, pagina, hecho }),
+//   o «sin_manual: true» cuando no hay un manual del fabricante a la vista (fase 5).
 //   Los textos: simuladores.<id>.mano (intro, por qué esa dificultad y esas personas, la nota del tiempo estimado,
 //   herramientas.<id> { nombre, que } y cuidados.<id> { titulo, que }) y los rótulos comunes en sitio.mano.
 //
@@ -55,6 +56,8 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
       if (p.manual.hecho !== undefined && !H[p.manual.hecho]) fail(`${donde}: el manual del paso ${p.id} usa el hecho «${p.manual.hecho}», que no existe`);
       if (p.manual.pagina !== undefined && !/^[\w.,–-][\w .,–-]*$/.test(String(p.manual.pagina))) fail(`${donde}: la página del manual del paso ${p.id} («${p.manual.pagina}») no es una página`);
     }
+    if (p.sin_manual !== undefined && (p.sin_manual !== true || p.manual !== undefined)) fail(`${donde}: el paso ${p.id} trae «sin_manual»: va solo y vale true (o el paso cita su manual)`);
+    if (p.sin_manual && !(S && S.sin_manual)) fail('textos sitio.mano.sin_manual no existe');
   }
   for (const m of (M && M.manuales) || []) if (!H[m.hecho] || !H[m.hecho].fuente) fail(`${donde}: el manual ${m.id} usa el hecho «${m.hecho}», que no existe o no tiene fuente`);
   if (!M || !A || !tm) {
@@ -130,7 +133,7 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
   function avisoTx() {
     return {
       quien: Object.fromEntries(Object.entries(S.quien).map(([k, x]) => [k, { titulo: inline(x.titulo), texto: inline(x.texto) }])),
-      manual: esc(S.manual), pagina: esc(S.pagina), antes: tm ? inline(S.ir_antes) : null,
+      manual: esc(S.manual), pagina: esc(S.pagina), sin_manual: S.sin_manual ? inline(S.sin_manual) : null, antes: tm ? inline(S.ir_antes) : null,
       manuales: Object.fromEntries(Object.values(manuales).map((m) => [m.id, { nombre: esc(tr(H[m.hecho], 'valor')), url: esc(H[m.hecho].fuente) }])),
     };
   }

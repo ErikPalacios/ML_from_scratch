@@ -483,7 +483,8 @@ export const ENCENDER = { torre: encender, rack: encenderRack, jetson: encenderJ
 // ---------------------------------------------------------------- el aviso de un paso («Ármalo a mano», fase 1)
 // Dos campos opcionales de cada paso de «armado.pasos»: «quien», si el paso no lo hace el dueño del equipo
 // (QUIENES: un electricista, dos personas, o un trabajo en altura), y «manual» ({ doc, pagina, hecho }: el documento del fabricante que lo
-// respalda, de «mano.manuales»). avisoPaso los vuelve HTML con los textos que ya trae el build (tools/mano.mjs →
+// respalda, de «mano.manuales»; una «pagina» que empieza con número sale como «p. 2-13», otra como la sección: «Quick Start»).
+// Un paso sin manual del fabricante a la vista lo dice con «sin_manual: true» (fase 5). avisoPaso los vuelve HTML con los textos que ya trae el build (tools/mano.mjs →
 // tx.aviso: rótulos ya traducidos, el nombre y la URL de cada manual ya escapados). Sin DOM: lo pinta equipo.js en
 // «Ármala» y el build en la lista sin JavaScript, así los dos dicen lo mismo.
 export const QUIENES = ['electricista', 'dos_personas', 'altura'];
@@ -493,6 +494,8 @@ export function avisoPaso(p, tx) {
   const q = p.quien && tx.quien[p.quien];
   if (q) h += `<p class="aviso-paso aviso-paso--${p.quien}"><b>${q.titulo}</b> ${q.texto}</p>`;
   const m = p.manual && tx.manuales[p.manual.doc];
-  if (m) h += `<p class="aviso-manual">${tx.manual} <a href="${m.url}" rel="noopener" target="_blank">${m.nombre}</a>${p.manual.pagina ? `, ${tx.pagina.replace('%p', String(p.manual.pagina).replace(/[<>&"]/g, ''))}` : ''}</p>`;
+  const pag = m && p.manual.pagina ? String(p.manual.pagina).replace(/[<>&"]/g, '') : '';
+  if (m) h += `<p class="aviso-manual">${tx.manual} <a href="${m.url}" rel="noopener" target="_blank">${m.nombre}</a>${pag ? `, ${/^\d/.test(pag) ? tx.pagina.replace('%p', pag) : pag}` : ''}</p>`;
+  else if (p.sin_manual && tx.sin_manual) h += `<p class="aviso-manual aviso-manual--sin">${tx.sin_manual}</p>`;
   return h;
 }
