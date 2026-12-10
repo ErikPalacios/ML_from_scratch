@@ -1143,7 +1143,7 @@
     },
     "servidor-de-rack": {
       "compras": {
-        "intro": "What a person buys on its own has its place for the link; the chassis and the Server Edition card are quoted by an integrator. Before you buy, read the «the board in the chassis» caution in [«Before you start»](#antes-de-empezar).",
+        "intro": "What a person buys on its own has its place for the link; the chassis and the Server Edition card are quoted by an integrator. Before you buy, read the first caution in [«Before you start»](#antes-de-empezar): nobody confirms the board fits the chassis.",
         "filas": {
           "rack": {
             "para": "Where the server goes, lying flat, with its rails and its two PDUs."
@@ -1716,45 +1716,49 @@
           },
           "cpu": {
             "titulo": "The CPU into the socket",
-            "que": "The board work is also done on the bench, with the board out of the chassis. The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the bottom of the processor. The CPU only fits one way (one corner has a gold triangle that matches the one on the socket). You lower it straight down, without sliding it, and close the socket over it."
+            "que": "The board work is also done on the bench, with the board out of the chassis. The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way (the gold triangle in one corner matches the one on the socket). Don't touch the pins or the contacts on the underside of the CPU.",
+            "ojo": "The screws: {lenovo_torx}. That comes from Lenovo's guide for a workstation with this same CPU: ASUS only draws the screws, and AMD's guide for this socket couldn't be found."
           },
           "pasta": {
             "titulo": "Thermal paste",
-            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps. A thin layer goes in the center: when you tighten the cooler down, it spreads by itself."
+            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps: a thin layer goes on, and when you tighten the cooler down it spreads by itself.",
+            "ojo": "How much paste goes on, and whether the cooler comes with it already applied, is in Noctua's manual for this cooler, which couldn't be opened (its site asked to verify the browser): follow the one in the box. If it already has paste, don't add more."
           },
           "disipador": {
             "titulo": "The 4U CPU cooler",
-            "que": "Lying flat, the server is 4U tall, so the tower's cooler doesn't fit: this one is the {disipador_modelo}, {disipador_tam}. The copper base sits on the paste and gets screwed down evenly, a little on each side. Its fins run {disipador_orientacion}, so the air from the fan wall flows front to back."
+            "que": "Lying flat, the server is 4U tall, so the tower's cooler doesn't fit: this one is the {disipador_modelo}, {disipador_tam}. Its copper base sits on the CPU and gets screwed down evenly, a little on each side. Its fins run {disipador_orientacion}.",
+            "ojo": "Which way it blows on this board isn't confirmed. For the tower's cooler, Noctua says that on this board it goes {noctua_orientacion}. If this one is the same, in the chassis lying flat it would blow sideways, not front to back as the scene draws it. Its manual and its compatibility list couldn't be opened: ask Noctua before you buy."
           },
           "ram": {
             "titulo": "The RAM",
-            "que": "Each RAM slot is a **channel**: its own path between the memory and the CPU, like the lanes on a highway. The CPU has {cpu_canales}, and here there's one module in each: {ram_total_v} GB in total. Each module has a notch that's off-center, so it only goes in one way; you push it down until the latches click shut."
+            "que": "Each RAM slot is a **channel**: its own path between the memory and the CPU, like the lanes on a highway. The CPU has {cpu_canales}, and here there's one module in each: {ram_total_v} GB in total. Each module has a notch that's off-center, so it only goes in one way: {kingston_ram}."
           },
           "disco": {
             "titulo": "The M.2 drive",
-            "que": "The NVMe drive lies flat in an M.2 slot, under the board's big heatsink: you remove that heatsink, insert the drive at an angle, press it down and secure it, and the heatsink goes back on top to cool it."
+            "que": "The NVMe drive lies flat in an M.2 slot. On this board, {asus_m2_disipadores}. Lift the heatsink carefully, without pulling its cable; the drive slides in at an angle, is pressed down and held {asus_m2_qlatch}. The heatsink goes back on top to cool it."
           },
           "madre": {
             "titulo": "The board onto its standoffs",
-            "que": "With the CPU, cooler, RAM, and drive in place, the board goes into the chassis lying flat. It doesn't touch the sheet-metal floor: it screws onto **standoffs**, metal spacers that hold it a few millimeters up, because its solder joints would short against the metal. The chassis takes {chasis_madre}. The rear ports come out through their opening.",
-            "ojo": "Whether this ASUS board's holes line up with this Supermicro chassis's standoffs is approximate: we couldn't read the chassis manual."
+            "que": "With the CPU, cooler, RAM, and drive in place, the board goes into the chassis lying flat. It doesn't touch the sheet-metal floor: it screws onto **standoffs**, metal spacers that hold it a few millimeters up, because its solder joints would short against the metal. The chassis takes {chasis_madre}. Also, {asus_madre_tornillos}.",
+            "ojo": "This is the part nobody confirms (it's in “Before you start”): that this ASUS board's holes land on this Supermicro chassis's standoffs. No published source says so."
           },
           "gpu1": {
             "titulo": "The GPUs: which ones?",
-            "que": "The GPUs go in standing up in their PCIe slots, with their rear bracket screwed to the chassis. Here you choose which ones: the **Max-Q** from the tower, which have their own blower ({gpu_enfriado}), or the **Server Edition**, made for servers: {gpu_server}. A passive GPU is like a radiator with no fan: it only cools if something blows air over it.",
+            "que": "The GPUs go in standing up in their PCIe slots; each one {nvidia_gpu_instalar}. Here you choose which ones: the **Max-Q** from the tower, which have their own blower ({gpu_enfriado}), or the **Server Edition**, made for servers: {gpu_server}. A passive GPU is like a radiator with no fan: it only cools if something blows air over it.",
             "ojo": "To try the passive cards, imagine they get their 16-pin cable of {gpu_server_w}: this PDB doesn't have one, and with a dual 8-pin adapter ({pcie_8p_w} each), {gpu_server_sense}."
           },
           "gpu2": {
             "titulo": "The second GPU",
-            "que": "The second one goes in the other slot, with two slots of air between them. The chassis has expansion slots to spare ({chasis_ranuras})."
+            "que": "The second one goes in the other slot, with two slots of air between them. The chassis has expansion slots to spare ({chasis_ranuras}).",
+            "ojo": "This page chose that spacing; it isn't a rule. ASUS recommends: {asus_vga}."
           },
           "fuente1": {
             "titulo": "Power supply 1, from the back",
-            "que": "A server's power supplies don't get screwed in: they're **hot-swap**, meaning {hotswap}. Each one is a long box ({fuente_tam}) that slides in from the back, through its opening, until it plugs itself into the **PDB**, the board that combines both power supplies and distributes their power to the whole server. You hear a click when the green lever locks it."
+            "que": "A server's power supplies don't get screwed in: they're **hot-swap**, meaning {hotswap}. Each one is a long box ({fuente_tam}) that slides in from the back, through its opening, until it plugs itself into the **PDB**, the board that combines both power supplies and distributes their power to the whole server. The power supply has no cables: it connects through {fuente_conector}."
           },
           "fuente2": {
             "titulo": "Power supply 2",
-            "que": "The second power supply goes in the opening above the first. With two, the idea is [[redundancia|redundancy]]: a single one has to be able to handle everything (Supermicro lists it as {fuente_redundancia}). Like the dual tires on a semi: they roll together, and if one goes flat, the other carries the load."
+            "que": "The second power supply goes in the opening above the first. With two, the idea is [[redundancia|redundancy]]; Supermicro lists it as {fuente_redundancia}. Like the dual tires on a semi: they roll together, and if one goes flat, the other carries the load."
           },
           "atx24": {
             "titulo": "The 24-pin ATX",
@@ -1762,19 +1766,20 @@
           },
           "eps1": {
             "titulo": "The CPU's first EPS",
-            "que": "The CPU gets its own power, through 8-pin **EPS** cables, to the board's CPU_12V connector. Careful with the EPS and the GPUs' 8-pin PCIe cable: {conector_eps_pcie}."
+            "que": "The CPU gets its own power, through 8-pin **EPS** cables, to the board's CPU_12V connector. Careful with the EPS and the GPUs' 8-pin PCIe cable: {conector_eps_pcie}.",
+            "ojo": "Right next to it are {asus_cpu_pcie}. They aren't used here: the chassis's two power supplies arrive together through the PDB."
           },
           "eps2": {
             "titulo": "The second EPS",
-            "que": "This board has two CPU connectors and both get plugged in: the CPU can draw {cpu_w}, and that's a lot of current for a single cable. These two use up the PDB's CPU outputs."
+            "que": "This board has two CPU power connectors, {asus_eps_dos}. The CPU can draw {cpu_w}, and that's a lot of current for a single cable. These two use up the PDB's CPU outputs."
           },
           "gpu1_12v": {
             "titulo": "GPU 1's adapter",
-            "que": "The GPU gets all its power through a 16-pin 12V-2x6 connector. The PDB doesn't have that connector, so an adapter combines two of its 8-pin outputs ({pcie_8p_w} each). {conector_12v2x6}."
+            "que": "The GPU gets all its power through a 16-pin 12V-2x6 connector. The PDB doesn't have that connector, and NVIDIA says to {nvidia_adaptador}: the adapter combines two of the PDB's 8-pin outputs ({pcie_8p_w} each). {conector_12v2x6}."
           },
           "gpu2_12v": {
             "titulo": "GPU 2's adapter",
-            "que": "Same as the first, using the PDB's other two 8-pin GPU outputs. These two use them all up, and the board's two PCIE_8P_PWR are left without a cable (see “What Doesn't Add Up”)."
+            "que": "Same as the first, with the second card's adapter and the PDB's other two 8-pin GPU outputs. These two use them all up, and the board's two PCIE_8P_PWR are left without a cable (see “What Doesn't Add Up”)."
           },
           "bp_corriente": {
             "titulo": "Backplane power",
@@ -1786,7 +1791,8 @@
           },
           "ventiladores_atras": {
             "titulo": "The rear fans",
-            "que": "Two more fans fit at the back, pushing the hot air out. Supermicro lists them as {chasis_atras_pasivas}. With blower GPUs, which exhaust their own air, you don't need them; with passive GPUs, you do. Your call."
+            "que": "Two more fans fit at the back, pushing the hot air out. Supermicro lists them as {chasis_atras_pasivas}. With blower GPUs, which exhaust their own air, you don't need them; with passive GPUs, you do. Your call.",
+            "ojo": "With the passive cards they aren't optional: NVIDIA requires the chassis to blow {gpu_server_aire}."
           },
           "cpu_fan": {
             "titulo": "The CPU fan",
@@ -1795,7 +1801,7 @@
           "cha_fan": {
             "titulo": "The wall fans to the board",
             "que": "Each module in the wall goes to a chassis fan header: {madre_cha_fan}. Through those wires the board knows how fast each one spins, and the BMC keeps watch.",
-            "ojo": "Where Supermicro wires its fans is in the chassis manual, which we couldn't read: having them go straight to the board is approximate."
+            "ojo": "Where they go isn't confirmed. The backplane has {backplane_ventiladores}, and the chassis manual, which says how Supermicro wires them, couldn't be read here: having them go straight to the board is approximate."
           },
           "cha_fan_atras": {
             "titulo": "The rear fans to the board",
@@ -1803,8 +1809,8 @@
           },
           "f_panel": {
             "titulo": "The front panel",
-            "que": "The buttons and lights on the front: {chasis_panel}. Their wires go to the board's F_PANEL header.",
-            "ojo": "The Supermicro panel comes with {chasis_panel_cable}; for the ASUS you need a loose-wire adapter (approximate)."
+            "que": "The buttons and lights on the front: {chasis_panel}. Their wires go to the board's F_PANEL, {asus_fpanel}.",
+            "ojo": "The Supermicro panel comes with {chasis_panel_cable}; for the ASUS each pair of wires has to go to its pin through an adapter, and neither maker publishes one (approximate)."
           },
           "tapa": {
             "titulo": "The cover",
@@ -1815,21 +1821,22 @@
             "que": "With two people: the empty chassis already weighs {chasis_peso}, and the lifting standard puts one person's limit at {nom036_carga_v} kg (and never by the front handles). The inner rails line up with the outer ones and the server slides in until the latches click. That's how it stays: to swap a part, it slides out on its rails without unscrewing anything.",
             "ojo": "The cables at the back have to reach when it slides out: that's what a cable management arm (CMA) is for, which {cma}."
           },
-          "entrada_a": {
-            "titulo": "Circuit A",
-            "que": "At the back of the rack there are two **PDUs**: {pdu_que}. Each one plugs into its own circuit, like two outlets fed from different breakers in the panel. At what voltage? The power supplies deliver {fuente_w} at {tension_alta}, but only {fuente_w_baja} at {tension_baja}. Those two circuits and their outlets have to be there by the time you reach this step: an electrician puts them in, and what to ask for is in [“Plug It In”](/simuladores/enchufalo/)."
-          },
-          "entrada_b": {
-            "titulo": "Circuit B",
-            "que": "PDU B goes to a **different** circuit. If both PDUs hung off the same breaker, they'd go down together when that breaker trips. The electrician puts that circuit in too."
-          },
           "corriente_a": {
             "titulo": "Power cord A",
-            "que": "Power supply 1 connects to PDU A with a power cord: the power supply has a {fuente_entrada} inlet and the PDU has C13 outlets, rated {iec_c13}."
+            "que": "At the back of the rack there are two **PDUs**: {pdu_que}. Power supply 1 connects to PDU A with a power cord: the power supply has a {fuente_entrada} inlet and the PDU has C13 outlets, rated {iec_c13}. The PDU doesn't go into the wall yet: that comes later."
           },
           "corriente_b": {
             "titulo": "Power cord B",
             "que": "Power supply 2, to PDU B. That's real redundancy: {ab}. Also try plugging it into the same PDU A, or leaving it unplugged."
+          },
+          "entrada_a": {
+            "titulo": "Circuit A",
+            "que": "Now each PDU goes to its own circuit, like two outlets fed from different breakers in the panel. It waits until now because APC says to plug it in {apc_al_final}. At what voltage? The power supplies deliver {fuente_w} at {tension_alta}, but only {fuente_w_baja} at {tension_baja}. Those two circuits and their outlets have to be there by the time you reach this step: an electrician puts them in, and what to ask for is in [“Plug It In”](/simuladores/enchufalo/).",
+            "ojo": "For each PDU, APC asks for {apc_circuito}."
+          },
+          "entrada_b": {
+            "titulo": "Circuit B",
+            "que": "PDU B goes to a **different** circuit. If both PDUs hung off the same breaker, they'd go down together when that breaker trips. The electrician puts that circuit in too."
           },
           "red10g": {
             "titulo": "The network",
@@ -1837,14 +1844,15 @@
           },
           "red_bmc": {
             "titulo": "The BMC network",
-            "que": "A separate cable, from the **BMC** port to the switch. The BMC is a tiny computer inside the board ({madre_bmc}) that works even when the server is off, like a building's doorman: {madre_ipmi}. With it you turn the server on, turn it off, and check on it without walking to the rack."
+            "que": "A separate cable, from the **BMC** port to the switch. The BMC is a tiny computer inside the board ({madre_bmc}) that works even when the server is off, like a building's doorman: {madre_ipmi}. With it you turn the server on, turn it off, and check on it without walking to the rack.",
+            "ojo": "The cable goes {asmb_lan}. To find it on the network the first time: {asus_dm_ip}. And when you log in, {asmb_clave}."
           }
         }
       },
       "mano": {
         "intro": "This server really gets built: it's the tower's parts in a Supermicro chassis that goes in a rack. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and which precautions the makers ask for. Every figure comes with its source.",
         "tiempo_nota": "No maker says how long it takes to build. The math: its 32 steps, a few minutes each the first time, plus assembling the rails, unboxing the parts and checking them. It doesn't include installing the operating system or the electrical work.",
-        "dificultad": "It has everything delicate about the tower (the CPU, its socket, lots of cables) plus the rails, two power supplies and two PDUs. And there's something the maker doesn't confirm: that this motherboard screws into this chassis (it's in the precautions). If you've never built a computer, build the tower first.",
+        "dificultad": "It has everything delicate about the tower (the CPU, its socket, lots of cables) plus the rails, two power supplies and two PDUs. And there's something the maker doesn't confirm: that this motherboard screws into this chassis (it's the first of the precautions). If you've never built a computer, build the tower first.",
         "personas": "One person builds almost all of it, on a large table. Lifting it into the rack takes two: the empty chassis already weighs more than one person should lift alone.",
         "herramientas": {
           "desarmador": {
@@ -1857,6 +1865,10 @@
           }
         },
         "cuidados": {
+          "compatible": {
+            "titulo": "Before you buy: nobody confirms the board fits the chassis",
+            "que": "This comes first because it changes what you buy. No published source says this ASUS board screws into this Supermicro chassis: not Supermicro, not ASUS, not anyone who has built it and written about it. We searched again while checking the manuals, and found nothing. Supermicro says what the chassis takes: {chasis_madre}, and the boards it approves are {chasis_madres}. The ASUS is another format (EEB), which Supermicro doesn't name: nobody publishes whether its holes land on the chassis's standoffs. The front panel doesn't match either: the chassis comes with {chasis_panel_cable}, and the ASUS uses a different header. Before you buy, ask the integrator or the seller to confirm it in writing, or pick a board from Supermicro's list."
+          },
           "desconectado": {
             "titulo": "Everything unplugged",
             "que": "Before opening it, {sc747_desconectar}. Even with it off, as long as the cords are in, each power supply keeps giving a little power: its **5 V standby**, {fuente_5vsb}."
@@ -1876,10 +1888,6 @@
           "rack": {
             "titulo": "Don't let the rack tip over",
             "que": "A rack with a server out on its rails can fall forward. The chassis manual puts it like this: {sc747_estabilidad}."
-          },
-          "compatible": {
-            "titulo": "Before you buy: the board in the chassis",
-            "que": "Supermicro says which boards this chassis takes: {chasis_madre}. This server's ASUS board is another format (EEB), which Supermicro doesn't name, so nobody publishes that its holes line up with the chassis's. If you're going to buy it, ask the seller first."
           }
         }
       }

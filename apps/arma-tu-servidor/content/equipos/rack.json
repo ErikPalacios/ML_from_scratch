@@ -1,7 +1,8 @@
 {
   "nota": "El servidor de rack: las mismas piezas de la torre (tarjeta, CPU, RAM, disco y las dos GPUs) en un chasis de 4U sobre rieles, en un rack de 19 pulgadas con dos PDU. Cada cifra que dice la página sale de «hechos», con su fuente (revisadas en la web el 2026-12-03). El chasis es un Supermicro real de torre o rack; dos cosas no cuadran con estas piezas y la página lo dice: a 100–127 V cada fuente da 1,000 W (la redundancia no alcanza) y la PDB no trae 12V-2x6 ni suficientes salidas de 8 pines. Los watts de RAM, tarjeta, disco y ventiladores son estimados.",
-  "revisado": "2026-12-03 Fase B («Ármalo»), 2026-12-03: la guía ASMB11-iKVM de ASUS (E20952), el product brief de la RTX PRO 6000 Server Edition, la página de la PWS-2K04A-1R en la tienda de Supermicro, el manual de la WRX90E-SAGE SE (E22564) y Wikipedia (PCI Express).",
+  "revisado": "2026-12-10",
   "nota_busca": "«real» y «busca» (2026-12-02): la ventanita de cada pieza y cable muestra su nombre real y abre una búsqueda de imágenes con «busca». No se guardan ni se enlazan fotos de los fabricantes: tienen derechos de autor.",
+  "armado_revisado": "2026-12-10, plan «Ármalo a mano», fase 6: los 32 pasos contra el manual de cada pieza (el del chasis SC747 hasta donde se leyó, el de ASUS E22564/E27563, la guía rápida de NVIDIA, el product brief de la Server Edition, la guía del backplane SAS-747TQ, la hoja de la PWS-2K04A-1R, la guía ASMB11-iKVM y la hoja de seguridad de las PDU de APC). Antes: 2026-12-03 Fase B («Ármalo»), 2026-12-03: la guía ASMB11-iKVM de ASUS (E20952), el product brief de la RTX PRO 6000 Server Edition, la página de la PWS-2K04A-1R en la tienda de Supermicro, el manual de la WRX90E-SAGE SE (E22564) y Wikipedia (PCI Express).",
   "fuente_w": "fuente_w",
   "fuente_pieza": "fuente1",
   "comparar_w": [
@@ -280,7 +281,8 @@
       "dato": "Tarjetas que acepta",
       "valor": "hasta E-ATX de 15.2 × 13.2 pulgadas, ATX y Micro ATX",
       "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
-      "nota": "Supermicro no menciona el formato EEB de ASUS. Su tarjeta Threadripper PRO M12SWA-TF, del mismo tamaño (12 × 13 pulgadas), sí aparece como compatible con este chasis; que los agujeros coincidan con los de la ASUS no está publicado (el manual del chasis no se pudo leer el 2026-12-03)."
+      "nota": "Supermicro no menciona el formato EEB de ASUS, y en su lista de tarjetas compatibles (chasis_madres) solo hay tarjetas suyas: la M12SWA-TF, Threadripper PRO, es de un tamaño parecido. Que los agujeros de la ASUS coincidan con los postes no está publicado. Se volvió a buscar el 2026-12-10 (la página del chasis y su lista, el manual de ASUS, el buscador): nada.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "chasis_ranuras",
@@ -336,7 +338,8 @@
       "dato": "El cable del panel",
       "valor": "un cable plano de 16 hilos, hecho para el conector de las tarjetas Supermicro",
       "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
-      "nota": "Con una tarjeta ASUS (F_PANEL) hay que llevar cada par de hilos a su pin: aproximado, el manual del chasis no se pudo leer el 2026-12-03."
+      "nota": "Con una tarjeta ASUS (F_PANEL, otro conector) hay que llevar cada par de hilos a su pin. Ni Supermicro ni ASUS publican ese adaptador; se volvió a buscar el 2026-12-10.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "fuente_modelo",
@@ -724,14 +727,15 @@
       "dato": "Manual del chasis",
       "valor": "Manual de usuario del chasis Supermicro SC747",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
-      "nota": "Supermicro, «SC747 Chassis Series User's Manual». La descarga automática da error 403; se leyó en el navegador el 2026-12-10."
+      "nota": "Supermicro, «SC747 Chassis Series User's Manual». La descarga automática da error 403; se leyó en el navegador el 2026-12-10 (fase 2: las herramientas, los cuidados y los rieles, p. 18–28 y 82). La fase 6, el mismo día, no lo pudo volver a abrir: los pasos de los ventiladores citan su sección «System Fans», que aparece en el índice del manual, y lo que no se leyó lo dice cada paso."
     },
     {
       "id": "manual_asus",
       "dato": "Manual de la tarjeta madre",
-      "valor": "Manual de usuario de la ASUS Pro WS WRX90E-SAGE SE (E22564)",
-      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
-      "nota": "El manual de ASUS (E22564), en el sitio de una tienda; revisado el 2026-12-10."
+      "valor": "Manual de usuario de la ASUS Pro WS WRX90E-SAGE SE (E27563)",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "La 4.ª edición (dic. 2025), del sitio de descargas de ASUS, como en la torre; revisado el 2026-12-10. Los hechos que citan la 1.ª edición (E22564, en doc.moyo.ua, que la fase 6 leyó completa el 2026-12-10) dicen lo mismo en la misma página: entre las dos solo cambiaron dos nombres (U5G_E12 → U5G_89, PWRBTN → PWR_BTN).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "sc747_phillips",
@@ -811,6 +815,222 @@
       "unidad": "horas",
       "estimado": true,
       "nota": "Estimado: ningún fabricante publica cuánto tarda armar este servidor. 32 pasos de 5 a 10 minutos cada uno la primera vez (de 3 a 5 horas), más armar los rieles, sacar las piezas de sus cajas y revisarlas; sin instalar el sistema operativo ni lo eléctrico."
+    },
+    {
+      "id": "asus_cpu_marco",
+      "dato": "El CPU en el socket sTR5",
+      "valor": "entra con su marco por unos rieles; luego se quita la tapa del socket, se cierra el marco de presión y se aprietan sus 3 tornillos",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-1 y 2-2. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. Son solo dibujos: no dicen qué desarmador ni qué fuerza.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "lenovo_torx",
+      "dato": "Los tornillos del marco del socket",
+      "valor": "Torx T20, en orden 1, 2 y 3, cada uno hasta el tope antes del siguiente (12 lbf·in, unos 1.35 N·m)",
+      "fuente": "https://download.lenovo.com/pccbbs/thinkcentre_pdf/ts_p8_cpu_installation_removal_v1.1.pdf",
+      "nota": "Guía de Lenovo para el CPU de la ThinkStation P8 (v1.1, nov. 2025, que lista el 9975WX), p. 12 y 13; para quitarlo, al revés: 3, 2 y 1 (p. 10). No es un documento de AMD ni de ASUS: la guía de AMD para el socket sTR5 no se encontró en su sitio (2026-12-10) y ASUS solo dibuja los tornillos.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "kingston_ram",
+      "dato": "Cómo entra un módulo de RAM",
+      "valor": "tomado por las orillas, con su muesca alineada con la de la ranura, se empuja hasta que el seguro cierra solo",
+      "fuente": "https://m.media-amazon.com/images/I/81GH+XSdImL.pdf",
+      "nota": "Kingston, «How To Install Memory» (la hoja que viene con sus módulos), p. 1 (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_m2_disipadores",
+      "dato": "Los disipadores del M.2",
+      "valor": "el M.2_1 tiene su propio disipador chico; el M.2_2, el M.2_3 y el M.2_4 van bajo el grande, que tiene un cable a M.2_FAN",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-4 a 2-12 (y 1-12, las medidas de cada ranura). Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_m2_qlatch",
+      "dato": "Cómo se sujeta el disco",
+      "valor": "con el M.2 Q-Latch, un seguro que se gira en el sentido del reloj; antes se le quita la película de plástico a los pads térmicos",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-7 a 2-11. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_madre_tornillos",
+      "dato": "La tarjeta al chasis",
+      "valor": "la placa de los puertos de atrás ya viene puesta en la tarjeta; se fija con 10 tornillos, sin apretarlos de más",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-13. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. Los círculos del dibujo marcan dónde van los tornillos; no dice nada de chasis de otra marca.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_gpu_instalar",
+      "dato": "Cómo entra la tarjeta",
+      "valor": "ocupa dos ranuras: se quitan las dos tapas de lámina, se empuja con suavidad hasta que asiente y se atornilla al gabinete",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/design-visualization/quadro-product-literature/rtx-pro-blackwell-online-qsg-210x148mm-20250718-r14.pdf",
+      "nota": "Guía rápida de las NVIDIA RTX PRO Blackwell, p. 6 a 10 del PDF (las páginas no traen número): la estática, apagar, las dos tapas, «gently», los tornillos (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_vga",
+      "dato": "Las ranuras que recomienda ASUS",
+      "valor": "para 3 tarjetas, la 1, la 4 y la 7; para 4, la 1, la 3, la 5 y la 7; para 2 no da una recomendación",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 1-8. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. La misma página pide ventiladores en el gabinete con varias tarjetas gráficas.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_cpu_pcie",
+      "dato": "PCIE_CPU_12V_1 y _2",
+      "valor": "dos entradas de 8 pines con la forma del PCIe, para el CPU, junto a los CPU_12V; solo se usan con dos fuentes, con los adaptadores que trae la tarjeta",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 1-11 y 2-15. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_eps_dos",
+      "dato": "Los dos EPS del CPU",
+      "valor": "CPU_12V(1)_1 y CPU_12V(2)_1; el dibujo de una sola fuente los muestra conectados los dos",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-14. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. El manual no dice con palabras que los dos sean obligatorios.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_adaptador",
+      "dato": "El cable de la GPU, según NVIDIA",
+      "valor": "usar solo el adaptador que viene con la tarjeta, alimentado con dos cables PCIe de 8 pines",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/design-visualization/quadro-product-literature/rtx-pro-blackwell-online-qsg-210x148mm-20250718-r14.pdf",
+      "nota": "Guía rápida de las NVIDIA RTX PRO Blackwell, p. 5 del PDF (la Max-Q trae en la caja un adaptador de «2x PCIe 8-pin (PSU) to 1x PCIe Gen5 16-pin») y p. 10 a 12: «Use only the included NVIDIA power connector adapter» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_dm_ip",
+      "dato": "La dirección del BMC",
+      "valor": "con el interruptor DM_IP_FIX, el BMC toma una dirección fija, 10.10.10.10",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 1-15. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_nvidia_gpu",
+      "dato": "Guía de la tarjeta gráfica",
+      "valor": "Guía rápida de instalación de las NVIDIA RTX PRO Blackwell",
+      "fuente": "https://images.nvidia.com/aem-dam/Solutions/design-visualization/quadro-product-literature/rtx-pro-blackwell-online-qsg-210x148mm-20250718-r14.pdf",
+      "nota": "NVIDIA, la de la caja (rev. 14, jul. 2025); sus páginas no traen número, así que se cuentan las del PDF. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "noctua_orientacion",
+      "dato": "Cómo va el disipador en esta tarjeta",
+      "valor": "solo en horizontal: sus ventiladores soplan hacia la parte de arriba de la tarjeta madre",
+      "fuente": "https://www.noctua.at/en/compatibility/by-components/motherboards/asus-pro-ws-wrx90e-sage-se",
+      "nota": "Lista de compatibilidad de Noctua para la ASUS Pro WS WRX90E-SAGE SE: «Compatible in horizontal orientation only (= fan(s) blowing towards the motherboard top)» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "chasis_madres",
+      "dato": "Las tarjetas que Supermicro da por buenas",
+      "valor": "M12SWA-TF, X12SPA-TF, X12DPG-QT6, X13SWA-TF y X13SRA-TF, todas de Supermicro",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "Página del chasis SC747BTQ-R2K04B, su lista de tarjetas compatibles (revisado el 2026-12-10). Ninguna es de otra marca ni de formato EEB.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asus_fpanel",
+      "dato": "F_PANEL",
+      "valor": "el de la luz de encendido, la luz del disco y los botones de encendido y de reinicio",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), p. 1-20, «System Panel header»: PLED, HDLED, PWRBTN y RESET; la 4.ª edición (E27563) lo dice en la misma página (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "fuente_conector",
+      "dato": "Cómo se conecta la fuente",
+      "valor": "una orilla de contactos dorados de 27 pares («gold finger»), como la de una tarjeta",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Hoja de especificaciones de la PWS-2K04A-1R, p. 1: «Output connector: Gold Finger (27 pair connector)» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "backplane_ventiladores",
+      "dato": "Los ventiladores en el backplane",
+      "valor": "tres conectores de ventilador (JP54, JP56 y JP60) y una alarma que suena si falla un ventilador o un disco, o si adentro pasa de 45 °C",
+      "fuente": "https://www.supermicro.com/manuals/other/BPN-SAS-747TQ.pdf",
+      "nota": "Guía del backplane SAS-747TQ (Rev. 1.0), p. 2-3 (los conectores: tierra, 12 V y tacómetro; el cuarto pin, vacío) y p. 2-5 («This backplane can use up to three fans»; cada uno con sus dos jumpers, y la alarma) (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asmb_lan",
+      "dato": "El cable del BMC",
+      "valor": "al puerto de administración (DM_LAN1) y de ahí a un switch o a un router",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "Guía ASMB11-iKVM (E20952), 2.2, p. 2-2 («Insert the LAN cable plug into the LAN port for server management»), y apéndice A.1, p. A-2 (DM_LAN1) (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "asmb_clave",
+      "dato": "La primera vez en el BMC",
+      "valor": "la guía pide cambiar las contraseñas de fábrica (la de admin y la de Administrator)",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "Guía ASMB11-iKVM (E20952), 3.1, p. 3-2 (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_al_final",
+      "dato": "Cuándo se enchufa la PDU",
+      "valor": "ya montada en el rack y con todo lo que alimenta ya conectado",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J, sept. 2026), p. 1: «Connect the Rack PDU power cord to the utility power outlet after the Rack PDU is properly mounted to the rack enclosure and all load and signal connections are made» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_circuito",
+      "dato": "El circuito de cada PDU",
+      "valor": "un circuito dedicado de un solo contacto, con un breaker del mismo amperaje que la PDU",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1: «a single-outlet dedicated circuit protected by a circuit breaker or fuse with the same current rating as the Rack PDU»; la misma hoja pide que la instale una persona calificada («Skilled Person») (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_backplane",
+      "dato": "Guía del backplane",
+      "valor": "Guía de usuario del backplane Supermicro SAS-747TQ",
+      "fuente": "https://www.supermicro.com/manuals/other/BPN-SAS-747TQ.pdf",
+      "nota": "Supermicro, Rev. 1.0; revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_fuente",
+      "dato": "Hoja de la fuente",
+      "valor": "Hoja de especificaciones de la fuente Supermicro PWS-2K04A-1R",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Supermicro, una página. No se encontró un manual de instalación aparte de la fuente: cómo entra y sale está en el manual del chasis. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_asmb",
+      "dato": "Guía del BMC",
+      "valor": "Guía de usuario del ASUS ASMB11-iKVM (E20952)",
+      "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
+      "nota": "ASUS, 1.ª edición (nov. 2022), en el sitio de un distribuidor de fichas técnicas (etilize); es la que nombra el manual de la tarjeta. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_nvidia_server",
+      "dato": "Product brief de la Server Edition",
+      "valor": "Product brief de la NVIDIA RTX PRO 6000 Blackwell Server Edition (SP-12355-001_v02)",
+      "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf",
+      "nota": "NVIDIA, junio de 2025, en el sitio de PNY. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_apc",
+      "dato": "Hoja de seguridad de la PDU",
+      "valor": "Hoja de seguridad de las PDU de rack de APC (990-3433J)",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Schneider Electric (APC), sept. 2026; vale para las AP8xxx, como la AP8841. Revisado el 2026-12-10. La hoja de datos de la AP8841 (https://www.se.com/us/en/product/download-pdf/AP8841?filename=Schneider+Electric_APC-NetShelter-Metered-Rack-PDU_AP8841.pdf) dice que la PDU trae su guía de instalación en la caja; esa guía no se encontró en línea.",
+      "revisado": "2026-12-10"
     }
   ],
   "piezas": [
@@ -1762,12 +1982,20 @@
         "id": "cpu",
         "pieza": "cpu",
         "hechos": [
-          "cpu_modelo"
-        ]
+          "cpu_modelo",
+          "asus_cpu_marco",
+          "lenovo_torx"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "2-1, 2-2",
+          "hecho": "asus_cpu_marco"
+        }
       },
       {
         "id": "pasta",
-        "pieza": "cpu"
+        "pieza": "cpu",
+        "sin_manual": true
       },
       {
         "id": "disipador",
@@ -1775,31 +2003,53 @@
         "hechos": [
           "disipador_modelo",
           "disipador_tam",
-          "disipador_orientacion"
-        ]
+          "disipador_orientacion",
+          "noctua_orientacion"
+        ],
+        "sin_manual": true
       },
       {
         "id": "ram",
         "pieza": "ram",
         "hechos": [
           "ram_total",
-          "cpu_canales"
-        ]
+          "cpu_canales",
+          "kingston_ram"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "2-3",
+          "hecho": "kingston_ram"
+        }
       },
       {
         "id": "disco",
         "pieza": "disco",
         "hechos": [
-          "madre_m2"
-        ]
+          "madre_m2",
+          "asus_m2_disipadores",
+          "asus_m2_qlatch"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "2-4–2-12",
+          "hecho": "asus_m2_disipadores"
+        }
       },
       {
         "id": "madre",
         "pieza": "madre",
         "hechos": [
           "madre_tam",
-          "chasis_madre"
-        ]
+          "chasis_madre",
+          "asus_madre_tornillos",
+          "chasis_madres"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "2-13",
+          "hecho": "asus_madre_tornillos"
+        }
       },
       {
         "id": "gpu1",
@@ -1814,16 +2064,28 @@
           "gpu_server",
           "gpu_server_w",
           "gpu_server_sense",
-          "pcie_8p_w"
-        ]
+          "pcie_8p_w",
+          "nvidia_gpu_instalar"
+        ],
+        "manual": {
+          "doc": "nvidia_gpu",
+          "pagina": "6–10",
+          "hecho": "nvidia_gpu_instalar"
+        }
       },
       {
         "id": "gpu2",
         "pieza": "gpu2",
         "hechos": [
           "gpu_tam",
-          "chasis_ranuras"
-        ]
+          "chasis_ranuras",
+          "asus_vga"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-8",
+          "hecho": "asus_vga"
+        }
       },
       {
         "id": "fuente1",
@@ -1831,8 +2093,14 @@
         "hechos": [
           "fuente_modelo",
           "fuente_tam",
-          "hotswap"
-        ]
+          "hotswap",
+          "fuente_conector"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_conector"
+        }
       },
       {
         "id": "fuente2",
@@ -1840,7 +2108,12 @@
         "hechos": [
           "fuente_redundancia",
           "pdb_modelo"
-        ]
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_redundancia"
+        }
       },
       {
         "id": "atx24",
@@ -1848,43 +2121,76 @@
         "hechos": [
           "conector_atx",
           "pdb_salidas"
-        ]
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-11"
+        }
       },
       {
         "id": "eps1",
         "cable": "eps1",
         "hechos": [
-          "conector_eps_pcie"
-        ]
+          "conector_eps_pcie",
+          "asus_cpu_pcie"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-11, 2-14",
+          "hecho": "asus_cpu_pcie"
+        }
       },
       {
         "id": "eps2",
         "cable": "eps2",
         "hechos": [
-          "cpu_w"
-        ]
+          "cpu_w",
+          "asus_eps_dos"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "2-14",
+          "hecho": "asus_eps_dos"
+        }
       },
       {
         "id": "gpu1_12v",
         "cable": "gpu1_12v",
         "hechos": [
           "conector_12v2x6",
-          "pcie_8p_w"
-        ]
+          "pcie_8p_w",
+          "nvidia_adaptador"
+        ],
+        "manual": {
+          "doc": "nvidia_gpu",
+          "pagina": "5, 10–12",
+          "hecho": "nvidia_adaptador"
+        }
       },
       {
         "id": "gpu2_12v",
         "cable": "gpu2_12v",
         "hechos": [
-          "conector_12v2x6"
-        ]
+          "conector_12v2x6",
+          "nvidia_adaptador"
+        ],
+        "manual": {
+          "doc": "nvidia_gpu",
+          "pagina": "5, 10–12",
+          "hecho": "nvidia_adaptador"
+        }
       },
       {
         "id": "bp_corriente",
         "cable": "bp_corriente",
         "hechos": [
           "backplane_modelo"
-        ]
+        ],
+        "manual": {
+          "doc": "backplane",
+          "pagina": "2-3",
+          "hecho": "backplane_modelo"
+        }
       },
       {
         "id": "ventiladores",
@@ -1897,7 +2203,12 @@
           "chasis_ventiladores",
           "chasis_ventiladores_tam",
           "hotswap"
-        ]
+        ],
+        "manual": {
+          "doc": "sc747",
+          "pagina": "System Fans",
+          "hecho": "chasis_ventiladores"
+        }
       },
       {
         "id": "ventiladores_atras",
@@ -1908,8 +2219,14 @@
         ],
         "hechos": [
           "chasis_atras_pasivas",
-          "chasis_ventiladores_rpm"
-        ]
+          "chasis_ventiladores_rpm",
+          "gpu_server_aire"
+        ],
+        "manual": {
+          "doc": "nvidia_server",
+          "pagina": "12",
+          "hecho": "gpu_server_aire"
+        }
       },
       {
         "id": "cpu_fan",
@@ -1917,15 +2234,26 @@
         "hechos": [
           "madre_cpu_fan",
           "conector_ventilador"
-        ]
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-10",
+          "hecho": "madre_cpu_fan"
+        }
       },
       {
         "id": "cha_fan",
         "cable": "cha_fan",
         "hechos": [
           "madre_cha_fan",
-          "madre_ventiladores"
-        ]
+          "madre_ventiladores",
+          "backplane_ventiladores"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-11",
+          "hecho": "madre_cha_fan"
+        }
       },
       {
         "id": "cha_fan_atras",
@@ -1936,23 +2264,40 @@
         },
         "hechos": [
           "madre_cha_fan"
-        ]
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-11",
+          "hecho": "madre_cha_fan"
+        }
       },
       {
         "id": "f_panel",
         "cable": "f_panel",
         "hechos": [
           "chasis_panel",
-          "chasis_panel_cable"
-        ]
+          "chasis_panel_cable",
+          "asus_fpanel"
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-20",
+          "hecho": "asus_fpanel"
+        }
       },
       {
         "id": "tapa",
         "pieza": "chasis",
         "hechos": [
           "chasis_modelo",
-          "pasillos"
-        ]
+          "pasillos",
+          "sc747_desconectar"
+        ],
+        "manual": {
+          "doc": "sc747",
+          "pagina": "Removing the Chassis Main Cover",
+          "hecho": "sc747_desconectar"
+        }
       },
       {
         "id": "al_rack",
@@ -1962,12 +2307,47 @@
           "chasis_peso",
           "cma",
           "nom036_carga",
-          "sc747_asas"
+          "sc747_asas",
+          "sc747_estabilidad"
         ],
         "quien": "dos_personas",
         "manual": {
           "doc": "sc747",
-          "pagina": "25"
+          "pagina": "25",
+          "hecho": "sc747_estabilidad"
+        }
+      },
+      {
+        "id": "corriente_a",
+        "cable": "corriente_a",
+        "hechos": [
+          "fuente_entrada",
+          "iec_c13",
+          "pdu_que"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_entrada"
+        }
+      },
+      {
+        "id": "corriente_b",
+        "cable": "corriente_b",
+        "opciones": [
+          "b",
+          "a"
+        ],
+        "saltar": true,
+        "hechos": [
+          "ab",
+          "redundancia",
+          "fuente_redundancia"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_redundancia"
         }
       },
       {
@@ -1982,45 +2362,41 @@
           "tension_alta",
           "tension_baja",
           "fuente_w",
-          "fuente_w_baja"
-        ]
+          "fuente_w_baja",
+          "apc_al_final",
+          "apc_circuito"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_al_final"
+        }
       },
       {
         "id": "entrada_b",
         "cable": "entrada_b",
         "hechos": [
           "pdu_que",
-          "ab"
-        ]
-      },
-      {
-        "id": "corriente_a",
-        "cable": "corriente_a",
-        "hechos": [
-          "fuente_entrada",
-          "iec_c13"
-        ]
-      },
-      {
-        "id": "corriente_b",
-        "cable": "corriente_b",
-        "opciones": [
-          "b",
-          "a"
-        ],
-        "saltar": true,
-        "hechos": [
           "ab",
-          "redundancia",
-          "fuente_redundancia"
-        ]
+          "apc_circuito"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_circuito"
+        }
       },
       {
         "id": "red10g",
         "cable": "red10g",
         "hechos": [
           "madre_red"
-        ]
+        ],
+        "manual": {
+          "doc": "asus",
+          "pagina": "1-24",
+          "hecho": "madre_red"
+        }
       },
       {
         "id": "red_bmc",
@@ -2029,8 +2405,16 @@
         "hechos": [
           "madre_bmc",
           "madre_ipmi",
-          "ipmi"
-        ]
+          "ipmi",
+          "asmb_lan",
+          "asus_dm_ip",
+          "asmb_clave"
+        ],
+        "manual": {
+          "doc": "asmb",
+          "pagina": "2-2",
+          "hecho": "asmb_lan"
+        }
       }
     ],
     "intentos": {},
@@ -2081,7 +2465,7 @@
     ]
   },
   "mano": {
-    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador: la descarga automática da 403), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. El manual del disipador Noctua NH-D9 TR5-SP6 4U no se encontró en la web de Noctua: su llave queda para la fase 6.",
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador: la descarga automática da 403), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. Fase 6 (2026-12-10): cada paso cita su manual; el cuidado de la compatibilidad va primero, porque nadie publica que la tarjeta ASUS atornille en este chasis. El manual del disipador Noctua NH-D9 TR5-SP6 4U existe, pero no se pudo abrir (noctua.at pide verificar el navegador): sus dos pasos dicen «sin manual a la vista».",
     "personas": 2,
     "dificultad": "alta",
     "tiempo": "rack_tiempo",
@@ -2118,6 +2502,14 @@
     ],
     "cuidados": [
       {
+        "id": "compatible",
+        "hechos": [
+          "chasis_madre",
+          "chasis_madres",
+          "chasis_panel_cable"
+        ]
+      },
+      {
         "id": "desconectado",
         "hechos": [
           "sc747_desconectar",
@@ -2151,12 +2543,6 @@
         "hechos": [
           "sc747_estabilidad"
         ]
-      },
-      {
-        "id": "compatible",
-        "hechos": [
-          "chasis_madre"
-        ]
       }
     ],
     "manuales": [
@@ -2167,6 +2553,30 @@
       {
         "id": "asus",
         "hecho": "manual_asus"
+      },
+      {
+        "id": "nvidia_gpu",
+        "hecho": "manual_nvidia_gpu"
+      },
+      {
+        "id": "nvidia_server",
+        "hecho": "manual_nvidia_server"
+      },
+      {
+        "id": "backplane",
+        "hecho": "manual_backplane"
+      },
+      {
+        "id": "fuente",
+        "hecho": "manual_fuente"
+      },
+      {
+        "id": "apc",
+        "hecho": "manual_apc"
+      },
+      {
+        "id": "asmb",
+        "hecho": "manual_asmb"
       }
     ]
   }

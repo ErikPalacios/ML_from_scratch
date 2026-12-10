@@ -920,7 +920,7 @@
         "valor": "Supermicro SC747 chassis user manual"
       },
       "manual_asus": {
-        "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E22564)"
+        "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E27563)"
       },
       "asus_m2_phillips": {
         "valor": "a Phillips screwdriver for the screws of the M.2 heatsink and its slot"
@@ -956,6 +956,112 @@
       },
       "pieza:red10g": {
         "real": "A Cat 6A network cable"
+      },
+      "asus_cpu_marco": {
+        "dato": "The CPU in the sTR5 socket",
+        "valor": "goes in with its carrier frame along a pair of rails; then the socket cover comes off, the force frame closes and its 3 screws are tightened"
+      },
+      "lenovo_torx": {
+        "dato": "The socket frame screws",
+        "valor": "Torx T20, in order 1, 2 and 3, each one all the way down before the next (12 lbf·in, about 1.35 N·m)"
+      },
+      "kingston_ram": {
+        "dato": "How a RAM module goes in",
+        "valor": "held by its edges, with its notch lined up with the slot's, it's pushed down until the latch snaps shut on its own"
+      },
+      "asus_m2_disipadores": {
+        "dato": "The M.2 heatsinks",
+        "valor": "M.2_1 has its own small heatsink; M.2_2, M.2_3 and M.2_4 sit under the big one, which has a cable to M.2_FAN"
+      },
+      "asus_m2_qlatch": {
+        "dato": "How the drive is held",
+        "valor": "by the M.2 Q-Latch, a latch you turn clockwise; first peel the plastic film off the thermal pads"
+      },
+      "asus_vga": {
+        "dato": "The slots ASUS recommends",
+        "valor": "for 3 cards, slots 1, 4 and 7; for 4, slots 1, 3, 5 and 7; for 2 it gives no recommendation"
+      },
+      "asus_cpu_pcie": {
+        "dato": "PCIE_CPU_12V_1 and _2",
+        "valor": "two 8-pin inputs shaped like PCIe, for the CPU, next to the CPU_12V ones; they're only used with two power supplies, with the adapters that come with the board"
+      },
+      "asus_eps_dos": {
+        "dato": "The CPU's two EPS",
+        "valor": "CPU_12V(1)_1 and CPU_12V(2)_1; the single power supply drawing shows both connected"
+      },
+      "nvidia_adaptador": {
+        "dato": "The GPU cable, according to NVIDIA",
+        "valor": "use only the adapter that comes with the card, fed by two 8-pin PCIe cables"
+      },
+      "asus_dm_ip": {
+        "dato": "The BMC address",
+        "valor": "with the DM_IP_FIX switch, the BMC takes a fixed address, 10.10.10.10"
+      },
+      "manual_nvidia_gpu": {
+        "valor": "NVIDIA RTX PRO Blackwell quick start guide"
+      },
+      "noctua_orientacion": {
+        "dato": "How the cooler fits on this board",
+        "valor": "horizontal only: its fans blow toward the top of the motherboard"
+      },
+      "asus_madre_tornillos": {
+        "dato": "The board into the chassis",
+        "valor": "the rear I/O plate already comes fitted on the board; it's held by 10 screws, not overtightened"
+      },
+      "nvidia_gpu_instalar": {
+        "dato": "How the card goes in",
+        "valor": "takes two slots: both metal covers come off, it’s pushed in gently until it seats, and it’s screwed to the case"
+      },
+      "chasis_madres": {
+        "dato": "The boards Supermicro approves",
+        "valor": "M12SWA-TF, X12SPA-TF, X12DPG-QT6, X13SWA-TF and X13SRA-TF, all Supermicro"
+      },
+      "asus_fpanel": {
+        "valor": "the one for the power LED, the drive LED and the power and reset buttons"
+      },
+      "fuente_conector": {
+        "dato": "How the power supply connects",
+        "valor": "an edge of 27 pairs of gold contacts (a “gold finger”), like a card’s"
+      },
+      "backplane_ventiladores": {
+        "dato": "The fans on the backplane",
+        "valor": "three fan headers (JP54, JP56 and JP60) and an alarm that sounds if a fan or a drive fails, or if it gets above 45 °C inside"
+      },
+      "asmb_lan": {
+        "dato": "The BMC cable",
+        "valor": "to the management port (DM_LAN1) and from there to a switch or a router"
+      },
+      "asmb_clave": {
+        "dato": "The first time in the BMC",
+        "valor": "the guide says to change the factory passwords (both admin’s and Administrator’s)"
+      },
+      "apc_al_final": {
+        "dato": "When the PDU gets plugged in",
+        "valor": "once it’s mounted in the rack and everything it powers is already connected"
+      },
+      "apc_circuito": {
+        "dato": "Each PDU’s circuit",
+        "valor": "a dedicated single-outlet circuit, with a breaker of the same current rating as the PDU"
+      },
+      "manual_backplane": {
+        "dato": "Backplane guide",
+        "valor": "Supermicro SAS-747TQ backplane user’s guide"
+      },
+      "manual_fuente": {
+        "dato": "Power supply sheet",
+        "valor": "Supermicro PWS-2K04A-1R power supply specification sheet"
+      },
+      "manual_asmb": {
+        "dato": "BMC guide",
+        "valor": "ASUS ASMB11-iKVM user guide (E20952)"
+      },
+      "manual_nvidia_server": {
+        "dato": "Server Edition product brief",
+        "valor": "NVIDIA RTX PRO 6000 Blackwell Server Edition product brief (SP-12355-001_v02)"
+      },
+      "manual_apc": {
+        "dato": "PDU safety sheet",
+        "valor": "APC rack PDU safety sheet (990-3433J)"
       }
     },
     "equipos/torre": {
@@ -1193,7 +1299,7 @@
       },
       "nvidia_gpu_instalar": {
         "dato": "How the card goes in",
-        "valor": "it takes two slots: remove both metal covers, push it in gently until it seats and screw it to the case"
+        "valor": "takes two slots: both metal covers come off, it’s pushed in gently until it seats, and it’s screwed to the case"
       },
       "asus_vga": {
         "dato": "The slots ASUS recommends",
