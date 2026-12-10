@@ -48,7 +48,7 @@ function construir(K) {
   copias(46, 10, 46, MT.chip, [0, 1].map((i) => [hx + (i ? 70 : -70), yG + 7, (zG0 + zG1) / 2]), hgx);
   // las fuentes atrás (una fila) y los ventiladores al frente
   copias(HG.ancho / 6 - 6, HG.alto * 0.12, 20, MT.plasticoGris, Array.from({ length: 6 }, (_, i) => [hx - HG.ancho / 2 + (i + 0.5) * (HG.ancho / 6), HG.alto * 0.08, hz - HG.fondo / 2 - 8]), hgx);
-  copias(HG.ancho / 5 - 8, HG.alto * 0.18, 4, MT.negro, Array.from({ length: 10 }, (_, i) => [hx - HG.ancho / 2 + ((i % 5) + 0.5) * (HG.ancho / 5), HG.alto * (i < 5 ? 0.3 : 0.7), hz + HG.fondo / 2 + 3]), hgx);
+  copias(HG.ancho / 5 - 8, HG.alto * 0.18, 4, MT.rejillaNegra, Array.from({ length: 10 }, (_, i) => [hx - HG.ancho / 2 + ((i % 5) + 0.5) * (HG.ancho / 5), HG.alto * (i < 5 ? 0.3 : 0.7), hz + HG.fondo / 2 + 3]), hgx);
 
   // ================================================================= el rack NVL72, junto al cuarto
   const NV = E.nvl72;
@@ -66,6 +66,8 @@ function construir(K) {
   copias(NV.ancho - 70, U - 4, NV.fondo - 80, matCompu, porTipo('computo'), rack);
   copias(NV.ancho - 70, U - 4, NV.fondo - 80, matSw, porTipo('nvlink'), rack);
   copias(NV.ancho - 70, U - 4, NV.fondo - 80, matPw, porTipo('fuentes'), rack);
+  // el frente de cada bandeja, perforado: el aire entra por ahí aunque el calor grande se lo lleve el líquido
+  copias(NV.ancho - 84, U - 8, 1, MT.rejillaNegra, filas.map(([, yy]) => [rx, yy + U / 2, rz + 10 + (NV.fondo - 80) / 2 + 0.6]), rack);
   // las tuberías del líquido atrás: la fría (azul) y la caliente (roja)
   const tubo = (color, dx) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, NV.alto - 120, 12), std(color, 0.4, 0.2)); m.position.set(rx + dx, NV.alto / 2, rz - NV.fondo / 2 + 30); rack.add(m); };
   tubo(0x2f6fd6, -NV.ancho / 4); tubo(0xd8342c, NV.ancho / 4);

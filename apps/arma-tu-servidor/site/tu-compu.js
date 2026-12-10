@@ -16,7 +16,7 @@ import { crearEquipo3D } from './motor3d.js';
 export function crear(contenedor, D, opciones) { return crearEquipo3D(contenedor, D, opciones, construir); }
 
 function construir(K) {
-  const { THREE, V3, MT, std, M, caja, cil, copias, ventilador, pieza, sub, cordon } = K;
+  const { THREE, V3, MT, std, M, caja, cil, copias, placa, ventilador, pieza, sub, cordon } = K;
   const G = M.gabinete, TM = M.tarjeta, MN = M.monitor, ME = M.mesa, F = M.fuente, R = M.ram, CPU = M.cpu, CP = M.capas;
   const madera = std(0xb08a62, 0.8, 0.0), maderaOsc = std(0x8a6a4a, 0.85, 0.0);
 
@@ -29,10 +29,9 @@ function construir(K) {
   const x0 = G.x, xA = x0 - G.largo / 2, xF = x0 + G.largo / 2, zB = G.z - G.ancho / 2, zV = G.z + G.ancho / 2;
   const gabinete = pieza('gabinete', { dist: 0 });
   caja(G.largo, G.alto, 2, MT.chapaIn, x0, G.alto / 2, zB + 1, gabinete);                         // la bandeja (el fondo)
-  caja(G.largo, 2, G.ancho, MT.chapa, x0, G.alto - 1, G.z, gabinete);                              // el techo
+  caja(G.largo, 2, G.ancho, MT.malla, x0, G.alto - 1, G.z, gabinete);                              // el techo (con su filtro de malla)
   caja(G.largo, 2, G.ancho, MT.chapa, x0, 1, G.z, gabinete);                                       // el piso
   caja(2, G.alto, G.ancho, MT.malla, xF - 1, G.alto / 2, G.z, gabinete);                           // el frente (malla)
-  caja(2, G.alto, G.ancho, MT.chapa, xA + 1, G.alto / 2, G.z, gabinete);                           // la parte de atrás
   caja(G.largo, 30, G.ancho - 4, MT.chapaIn, x0 + 20, F.alto + 16, G.z, gabinete);                 // la cubierta de la fuente
   for (const x of [xA + 20, xF - 20]) for (const z of [zB + 20, zV - 20]) cil(10, 8, MT.goma, x, -4 + 4, z, gabinete, { seg: 10 });
   const vidrio = caja(G.largo - 4, G.alto - 4, 2, MT.vidrio, x0, G.alto / 2, zV, gabinete);
@@ -65,6 +64,21 @@ function construir(K) {
   caja(89, 8, 8, MT.negro, xA + 12 + 89 / 2 + 36, slots.x16, zT + 5, tarjeta);
   caja(89, 8, 8, MT.negro, xA + 12 + 89 / 2 + 36, slots.x4, zT + 5, tarjeta);
   caja(22, 8, 8, MT.plasticoGris, xA + 12 + 22 / 2 + 36, slots.x4, zT + 5.2, tarjeta);          // su parte que sí tiene contactos (x4)
+  // la parte de atrás: una sola placa con los huecos del ventilador, del panel de puertos y de la fuente, y las tapas
+  // perforadas de las ranuras por fuera (la lámina de la tarjeta queda detrás de la suya)
+  {
+    const hueco = (y0, y1, z0, z1, r = 3) => [-((z0 + z1) / 2 - G.z), (y0 + y1) / 2 - G.alto / 2, z1 - z0, y1 - y0, r];
+    const tras = placa(G.ancho, G.alto, 2, [
+      hueco(G.alto - 148, G.alto - 32, G.z - 68, G.z + 48, 14),                   // el ventilador de atrás
+      hueco(G.alto - 92, G.alto - 48, zT + 1, zT + 23, 2),                        // el panel de puertos
+      hueco(8, 4 + F.alto - 2, G.z - 4 - F.ancho / 2 + 4, G.z - 4 + F.ancho / 2 - 4), // la fuente
+    ], MT.chapa);
+    tras.rotation.y = Math.PI / 2; tras.position.set(xA + 1, G.alto / 2, G.z); gabinete.add(tras);
+    for (let k = 0; k < 7; k++) {
+      const y = ySlot(k) - TM.slot_paso / 2 + 4;
+      if (y - TM.slot_paso / 2 > F.alto + 34) caja(1, TM.slot_paso - 3, 100, MT.rejillaNegra, xA - 0.5, y, zT + 62, gabinete);
+    }
+  }
   // el disco NVMe, entre las dos ranuras
   const nvme = pieza('nvme', { sale: [0, 0, 1], dist: 60, padre: tarjeta });
   caja(80, 22, 2, MT.pcbVerde, xA + 12 + 80 / 2 + 50, (slots.x16 + slots.x4) / 2 + 6, zT + 2.5, nvme);
@@ -86,7 +100,7 @@ function construir(K) {
     // (el cuerpo se dibuja con la orilla de arriba en y = 0; luego se sube a su ranura)
     caja(g.largo, alto - 3, g.ancho, matCara[id] || MT.gpu, xG, -alto / 2, zG, s);
     caja(g.largo - 6, 2, g.ancho - 6, MT.pcb, xG, -1, zG, s);
-    caja(2, alto + 6, g.ancho, MT.plata, xA + 4, -alto / 2, zG, s);                                // la lámina de atrás
+    caja(2, alto + 6, g.ancho, MT.rejillaPlata, xA + 4, -alto / 2, zG, s);                         // la lámina de atrás (perforada)
     caja(g.largo - 20, 1.2, 4, MT.oro, xG - 10, 1, zT + 6, s);                                    // los contactos
     const nV = g.ventiladores, d = Math.min(g.ancho - 14, (g.largo - 20) / nV - 8);
     for (let k = 0; k < nV; k++) {
