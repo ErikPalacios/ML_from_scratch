@@ -1776,5 +1776,17 @@ console.log('«El modelo gigante», parte B: dos cajas, se cae una y el rack (mo
   ok(!/parte B|part B/i.test(JSON.stringify(es.avisos) + JSON.stringify(en.avisos) + es.resumen + en.resumen) && !('parte_b' in es.correr.vivo.precarga) && !('parte_b' in en.correr.vivo.precarga), 'los textos ya no dicen que las varias cajas y el rack son «la parte B»');
 }
 
+console.log('La portada en dos secciones: «Ármalo» y «Ponlo a trabajar»');
+{
+  const enSeccion = (html, id) => [...((html.split(`id="gal-${id}"`)[1] || '').split('</ol>')[0].matchAll(/href="(?:\/en)?\/(?:simuladores\/([^/]+)|(casos))\/"/g))].map((m) => m[1] || m[2]);
+  const ARMAR = ['jetson', 'la-torre', 'servidor-de-rack', 'enchufalo', 'dgx-por-dentro', 'fila-de-racks', 'vision'];
+  const TRABAJAR = ['tu-compu', 'memoria-unificada', 'hazle-una-pregunta', 'workstation', 'servidor-despacho', 'el-cuarto', 'casos', 'la-escala', 'modelo-gigante'];
+  for (const ruta of ['/', '/en/']) {
+    const html = readFileSync(new URL(`../dist${ruta}index.html`, import.meta.url), 'utf8');
+    ok(JSON.stringify(enSeccion(html, 'armar')) === JSON.stringify(ARMAR) && JSON.stringify(enSeccion(html, 'trabajar')) === JSON.stringify(TRABAJAR) && (html.match(/chip--tambien/g) || []).length === 5,
+      `${ruta}: los 7 que se arman en «Ármalo» (5 con «+ ponlo a trabajar»), los otros 9 en «Ponlo a trabajar», cada sección de chico a grande`);
+  }
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

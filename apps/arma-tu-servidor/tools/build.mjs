@@ -2289,7 +2289,16 @@ function portada(vSim) {
   const P = T.portada;
   const { inline } = crearTexto(vSim, usados, 'portada');
   const hechos = Object.fromEntries(simuladores.map((s) => [s.id, s]));
-  const tarjetas = galeria.orden.map((g, k) => {
+  // dos secciones: «Ármalo» (los que traen armado; si además lo corren, llevan la etiqueta «+ ponlo a trabajar»)
+  // y «Ponlo a trabajar» (la máquina ya armada). El grupo sale de los datos: armado = el equipo trae pasos de armado y
+  // el simulador no dice sin_armado; un «próximamente» o una ruta lo dicen en galeria.json con «grupo».
+  const grupoDe = (g) => {
+    if (g.grupo) return g.grupo;
+    const s = g.hecho && hechos[g.id];
+    if (!s) fail(`galeria.json: «${g.id}» no es un simulador hecho; dile su «grupo» (armar o trabajar)`);
+    return !s.sin_armado && equipos[s.equipo] && equipos[s.equipo].armado ? 'armar' : 'trabajar';
+  };
+  const tarjeta = (g, k) => {
     const n = String(k + 1).padStart(2, '0');
     // «Los 6 casos»: una sola tarjeta con su índice (/casos/), no seis
     if (g.ruta) {
@@ -2300,16 +2309,23 @@ function portada(vSim) {
     if (g.hecho && hechos[g.id].num !== k + 1) fail(`galeria.json: «${g.id}» va en el lugar ${k + 1} pero su JSON dice num ${hechos[g.id].num}`);
     const t = g.hecho ? T.simuladores[g.id] : P.pronto[g.id];
     if (!t) fail(`es.json no tiene el título de «${g.id}»`);
-    const cuerpo = `<span class="sim-t__img" aria-hidden="true">${ilustracion(g.id)}</span><span class="sim-t__txt"><span class="sim-t__n">${n}</span><b class="sim-t__titulo">${esc(t.titulo)}</b><span class="sim-t__linea">${inline(t.linea).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1')}</span></span><span class="chip${g.hecho ? (hechos[g.id].gratis === false ? ' chip--pago' : ' chip--gratis') : ''}">${esc(g.hecho ? (hechos[g.id].gratis === false ? P.pago : P.gratis) : P.proximamente)}</span>`;
+    const tambien = g.hecho && grupoDe(g) === 'armar' && T.simuladores[g.id].correr ? `<span class="chip chip--tambien">${esc(P.grupos.tambien)}</span>` : '';
+    const cuerpo = `<span class="sim-t__img" aria-hidden="true">${ilustracion(g.id)}</span><span class="sim-t__txt"><span class="sim-t__n">${n}</span><b class="sim-t__titulo">${esc(t.titulo)}</b><span class="sim-t__linea">${inline(t.linea).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1')}</span></span><span class="chip${g.hecho ? (hechos[g.id].gratis === false ? ' chip--pago' : ' chip--gratis') : ''}">${esc(g.hecho ? (hechos[g.id].gratis === false ? P.pago : P.gratis) : P.proximamente)}</span>${tambien}`;
     return g.hecho ? `<li class="sim-t"><a href="/simuladores/${g.id}/">${cuerpo}</a></li>` : `<li class="sim-t is-pronto">${cuerpo}</li>`;
-  }).join('');
+  };
+  const secciones = ['armar', 'trabajar'].map((gr) => {
+    const tg = P.grupos[gr];
+    const lis = galeria.orden.map((g, k) => (grupoDe(g) === gr ? tarjeta(g, k) : '')).join('');
+    if (!lis) fail(`la portada: la sección «${gr}» quedó vacía`);
+    return `<section class="portada__grupo" aria-labelledby="gal-${gr}"><div class="portada__grupo-cab"><h2 id="gal-${gr}">${esc(tg.titulo)}</h2><p>${inline(tg.linea)}</p></div><ol class="galeria">${lis}</ol></section>`;
+  }).join('\n');
   const contenido = `<section class="portada__cab">
   <div><p class="eyebrow">TrueML</p><h1>${esc(P.titulo)}</h1><p class="bajada">${inline(P.bajada)}</p></div>
   <span class="portada__t" aria-hidden="true">${marca({ maxAltura: '84px', clave: 'p' })}</span>
 </section>
 <a class="portada__calc" href="/calculadora/"><span class="portada__calc-il" aria-hidden="true">${ilustracion('calculadora')}</span><span class="portada__calc-txt"><span class="eyebrow">${esc(T.calculadora.portada_cta)}</span><b class="portada__calc-t">${esc(T.calculadora.titulo)}</b><span>${inline(T.calculadora.linea)}</span></span><span class="chip chip--gratis">${esc(P.gratis)}</span></a>
 <p class="portada__calc2"><a class="btn" href="/calculadora/tu-modelo/">${inline(T.calculadora.tu_modelo.portada_cta)} →</a></p>
-<section aria-labelledby="gal-t"><h2 id="gal-t" class="vh">${esc(P.galeria_titulo)}</h2><ol class="galeria">${tarjetas}</ol></section>
+${secciones}
 <p class="portada__como">${inline(P.como)}</p>
 <details class="pie__no"><summary>${esc(P.honesto_titulo)}</summary><p>${inline(P.honesto)}</p></details>
 ${pie(inline)}

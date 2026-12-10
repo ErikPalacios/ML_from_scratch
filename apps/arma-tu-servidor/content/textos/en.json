@@ -89,6 +89,17 @@
     "titulo": "Build Your Server",
     "bajada": "AI server simulators: move a part and see what happens inside.",
     "galeria_titulo": "Simulators",
+    "grupos": {
+      "armar": {
+        "titulo": "Build it",
+        "linea": "You put the machine together part by part and cable by cable. The ones marked “+ put it to work” also power it on at the end and run a model on it."
+      },
+      "trabajar": {
+        "titulo": "Put it to work",
+        "linea": "The machine is already built: you run a model on it, change the GPUs, the model or the load, and see how much it holds, how long it takes and where it gets stuck."
+      },
+      "tambien": "+ put it to work"
+    },
     "abrir": "Open",
     "gratis": "Free",
     "proximamente": "Coming soon",
