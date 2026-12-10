@@ -771,6 +771,69 @@ const GIGANTE_PRECARGA_JS = `(async () => {
     && r.caben === __CABEN__ && Math.abs(r.banda.esperado - __VEL__) < 1e-6 && v && v.getAttribute('href').endsWith('/calculadora/tu-modelo/?modelo=kimi_k3&contexto=131072&a_la_vez=12');
   return JSON.stringify({ ok, texto: p.textContent.slice(0, 160), est: e, caben: r.caben, vel: r.banda && r.banda.esperado });
 })()`;
+// «El modelo gigante», parte B: «Dos cajas» (16 columnas en dos cajas, la fibra encendida en la escena), «Se cae una» (la
+// GPU 3 en rojo, su copia vacía; con N+1 sigue otra), «El rack» (72 columnas en 18 bandejas, la escena con el NVLink sin
+// columnas) y la luz del DGX B300 (15 kW, no la del B200); sin pasar de 250 llamadas de dibujo ni salirse de ancho
+const GIGANTE_B_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  for (let i = 0; i < 80 && !window.__gigante; i++) await wait(100);
+  const P = window.__gigante;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const q = (s) => document.querySelector(s), visibles = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0);
+  const con3d = __TRES__;
+  let T = null;
+  if (con3d) { for (let i = 0; i < 60 && !window.__torre3d && !window.__torre3dError; i++) await wait(100); T = window.__torre3d; if (!T) return JSON.stringify({ ok: false, error: window.__torre3dError || 'sin escena' }); }
+  const clic = async (s) => { const b = q(s); if (!b) { errs.push('falta ' + s); return; } if (b.disabled) { errs.push('deshabilitado ' + s); return; } b.click(); await wait(200); };
+  // la luz del B300: la tarjeta y la nota bajo la tabla dicen 15 kW, no los 14,300 W del B200
+  await clic('[data-g-escenario="b300"]');
+  if (!/15 kW/.test(q('.energia-hud p').textContent) || /14,300/.test(q('.energia-hud p').textContent) || q('[data-g-energia]').hidden) errs.push('la luz del B300: ' + q('.energia-hud p').textContent.slice(0, 80));
+  // «Dos cajas»: Kimi K3 en dos DGX B200 por capas
+  await clic('[data-g-parada="dos"]'); await clic('[data-g-escenario="dos_kimi"]');
+  let r = P.ultimo;
+  if (r.n !== 16 || r.caben < 1 || !r.cable || r.cable.veces !== 1 || document.querySelectorAll('[data-g-cols] .gg-col').length !== 16 || document.querySelectorAll('.gg-caja').length !== 2 || !q('.gg-fibra')) errs.push('dos cajas: ' + JSON.stringify({ n: r.n, caben: r.caben }));
+  if (!visibles('[data-g-lect="cable"]').length || visibles('[data-g-lect="kv"]').length || !/--pipeline-parallel-size 2/.test(q('[data-g-pantalla]').textContent) || !/28.6 kW/.test(q('.energia-hud p').textContent)) errs.push('dos cajas: lecturas, consola o luz');
+  if (visibles('[data-g-escenario]').some((b) => !/^dos_/.test(b.dataset.gEscenario))) errs.push('escenarios de otra parada a la vista');
+  if (con3d) { await wait(300); const e = T.estadoGigante(); if (!e.visible || !e.caminos.includes('red_osfp_0') || e.gpus !== 8) errs.push('dos cajas en la escena: ' + JSON.stringify(e)); }
+  await clic('[data-g-servidores="8"]');
+  if (P.ultimo.cable.veces !== 7 || document.querySelectorAll('[data-g-cols] .gg-col').length !== 64) errs.push('ocho cajas: ' + P.ultimo.cable.veces);
+  await clic('[data-g-escenario="dos_ep"]');
+  if (P.ultimo.reparto !== 'ep' || !/--enable-expert-parallel/.test(q('[data-g-pantalla]').textContent)) errs.push('por expertos');
+  // «Se cae una»: con una caja, nadie contesta; con N+1 sigue otra copia (y la meta)
+  await clic('[data-g-parada="cae"]'); await clic('[data-g-escenario="cae_una"]');
+  r = P.ultimo;
+  if (r.caida.sigue || r.caida.cortadas !== 16 || document.querySelectorAll('.gg-col.is-caida').length !== 8 || document.querySelectorAll('.gg-col.is-cae').length !== 1 || !/Xid 79/.test(q('[data-g-pantalla]').textContent) || !q('[data-g-frase]').classList.contains('is-mal')) errs.push('se cae una: ' + JSON.stringify(r.caida));
+  if (con3d) { await wait(300); const c = T.estadoCaminos(); if (!c.caidos.includes('gpu_caida')) errs.push('la GPU caída en la escena: ' + JSON.stringify(c)); }
+  await clic('[data-g-escenario="cae_n1"]');
+  r = P.ultimo;
+  if (!r.caida.sigue || r.caida.quedan !== 1 || document.querySelectorAll('[data-g-cols] .gg-col').length !== 16 || !P.metas.includes('n1')) errs.push('N+1: ' + JSON.stringify(r.caida));
+  if (visibles('[data-g-reparto]').length) errs.push('el reparto a la vista con N+1');
+  await clic('[data-g-montaje="dos"]');
+  if (!visibles('[data-g-reparto]').length || P.ultimo.caida.cortadas !== 16) errs.push('una copia en dos cajas');
+  // «El rack»: 72 columnas en 18 bandejas; la escena sin columnas, con el NVLink; 142 kW en el GB300
+  await clic('[data-g-parada="rack"]'); await clic('[data-g-escenario="rack_millon"]');
+  r = P.ultimo;
+  if (r.gpus.length !== 72 || document.querySelectorAll('[data-g-cols] .gg-col').length !== 72 || document.querySelectorAll('.gg-caja--bandeja').length !== 18 || r.kw !== 142 || !/142 kW/.test(q('[data-g-lect="luz"]').textContent) || !/1,800 GB\\/s/.test(q('[data-g-lect="nvlink"]').textContent)) errs.push('el rack: ' + JSON.stringify({ g: r.gpus.length, kw: r.kw }));
+  if (con3d) { await wait(300); const e = T.estadoGigante(); if (e.visible || !e.caminos.includes('nvlink')) errs.push('el rack en la escena: ' + JSON.stringify(e)); window.scrollTo(0, 0); await wait(400); const m = T.muestra(); if (m.llamadas > 250) errs.push('llamadas de dibujo: ' + m.llamadas); }
+  await clic('[data-g-rack="gb200_nvl72"]');
+  if (P.ultimo.kw !== 120) errs.push('el GB200: ' + P.ultimo.kw);
+  // de vuelta a «Una caja»: la luz del B200 otra vez
+  await clic('[data-g-parada="caja"]'); await clic('[data-g-escenario="inicial"]');
+  if (!q('[data-g-energia]').hidden || P.ultimo.gpus.length !== 8) errs.push('de vuelta a una caja');
+  if (document.documentElement.scrollWidth > innerWidth) errs.push('se sale de ancho: ' + document.documentElement.scrollWidth);
+  return JSON.stringify({ ok: errs.length === 0, errs, metas: P.metas });
+})()`;
+// la precarga de la parte B: un resultado de varios servidores abre «Dos cajas» (con su reparto) y uno de rack, «El rack»,
+// con los números de la calculadora (por copia)
+const GIGANTE_PRECARGA_B_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 80 && !window.__gigante; i++) await wait(100);
+  const P = window.__gigante;
+  if (!P) return JSON.stringify({ ok: false, error: 'sin panel' });
+  const p = document.querySelector('[data-precarga]'), e = P.est, r = P.ultimo, X = __ESPERA__;
+  const ok = !p.hidden && e.parada === X.parada && (X.servidores ? e.servidores === X.servidores && e.reparto === X.reparto : e.rack === X.rack) && r.bmem === X.caben && Math.abs(r.banda.esperado - X.vel) < 1e-6 && !/parte B|part B/i.test(p.textContent);
+  return JSON.stringify({ ok, texto: p.textContent.slice(0, 200), parada: e.parada, bmem: r.bmem, vel: r.banda && r.banda.esperado });
+})()`;
 // «Ármalo» del DGX: empieza con las bandejas en la mesa; tocar lo que brilla pone la repisa; con 4 fuentes, un DIMM flojo,
 // una GPU sin asentar, un ventilador fuera y sin el BMC enciende con sus avisos y sus marcas; «Arréglalo» hasta que queda
 // bien (nvidia-smi con las 8 y NV18); sin pasar de 250 llamadas de dibujo ni salirse de ancho
@@ -1848,6 +1911,23 @@ for (const [label, args, tres] of [['375', ['--width', '375', '--height', '812',
   if (!quiero('gigante')) continue;
   const v = await run(['--url', BASE + GIGANTE, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `gigante-${label.replace(' ', '-')}.png`)] : [])], GIGANTE_JS.replace('__TRES__', String(tres)));
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${GIGANTE.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+for (const [label, args, tres] of [['375 B', ['--width', '375', '--height', '812', '--mobile', '--light', '--webgl'], true], ['1440 B', ['--width', '1440', '--height', '900', '--dark', '--webgl'], true]]) {
+  if (!quiero('gigante')) continue;
+  const v = await run(['--url', BASE + GIGANTE, '--wait', '1500', ...args, ...(SHOT ? ['--shot', join(SHOT, `gigante-${label.replace(' ', '-')}.png`)] : [])], GIGANTE_B_JS.replace('__TRES__', String(tres)));
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${GIGANTE.padEnd(28)} ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('gigante')) {
+  // la precarga de la parte B: Kimi K3 en BF16 (la calculadora elige varios DGX B300) y Kimi K3 en el GB200 NVL72
+  const T = JSON.parse(readFileSync(join(DIST, 'calculadora', 'tablas.json'), 'utf8'));
+  const DM = await import(pathToFileURL(join(DIST, 'motor', 'dimensionar.mjs')).href);
+  for (const [nombre, consulta, elige] of [['varios', 'modelo=kimi_k3&formato=bf16&a_la_vez=12', (x) => x.mejor], ['rack', 'modelo=kimi_k3&a_la_vez=12', (x) => x.escalones.racks.configs.find((k) => k.equipo === 'gb200_nvl72')]]) {
+    const x = DM.dimensionar(T, { tarea: 'modelo', ...Object.fromEntries([...new URLSearchParams(consulta)].map(([k, v]) => [k, /^\d+$/.test(v) ? Number(v) : v])) }), c = elige(x);
+    const url = GIGANTE + '?' + new URLSearchParams({ desde: 'tu-modelo', calc: consulta, equipo: c.equipo, b: '12', ...(c.servidores > 1 || c.nodos > 1 ? { s: String(c.servidores), nodos: String(c.nodos), rep: c.reparto } : {}) });
+    const X = /nvl72/.test(c.equipo) ? { parada: 'rack', rack: c.equipo, caben: c.caben, vel: c.banda.esperado } : { parada: 'dos', servidores: c.servidores, reparto: c.reparto, caben: c.caben, vel: c.banda.esperado };
+    const v = await run(['--url', BASE + url, '--wait', '1500', '--width', '375', '--height', '812', '--mobile', '--light'], GIGANTE_PRECARGA_B_JS.replace('__ESPERA__', JSON.stringify(X)));
+    console.log(marca(v && v.ok && !v.erroresConsola) + ' ' + GIGANTE.padEnd(28) + ' precarga ' + nombre.padEnd(6) + 'la calculadora da ' + c.etiqueta + ': ' + c.caben + ' por copia y ' + c.banda.esperado.toFixed(1) + ' tokens/s · ' + JSON.stringify(v));
+  }
 }
 if (quiero('gigante')) {
   // lo que dice la calculadora para la misma consulta (en node, con las tablas de dist/): la caja del B300

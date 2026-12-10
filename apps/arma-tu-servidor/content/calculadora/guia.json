@@ -24,7 +24,8 @@
       { "id": "cuarto", "sim": "el-cuarto", "ancla": "lista-completa" }
     ],
     "gigante": [
-      { "id": "gigante_memoria", "sim": "modelo-gigante", "ancla": "los-gigantes" }
+      { "id": "gigante_memoria", "sim": "modelo-gigante", "ancla": "los-gigantes" },
+      { "id": "gigante_dos", "sim": "modelo-gigante", "ancla": "dos-cajas-y-el-rack" }
     ],
     "escala": [
       { "id": "dgx_armalo", "sim": "dgx-por-dentro", "ancla": "ar-t" },

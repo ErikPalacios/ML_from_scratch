@@ -8860,9 +8860,9 @@
     },
     "modelo-gigante": {
       "titulo": "El modelo gigante",
-      "eyebrow": "Simulador 16 · Un modelo de los grandes en una caja de ocho GPUs",
-      "linea": "Mete Ergo, Kimi K3 o DeepSeek en un DGX B200 o B300 y mira cómo se llena la memoria de cada GPU, cuántas conversaciones caben y qué parte de los expertos despierta cada paso.",
-      "resumen": "Un simulador para correr uno de los modelos más grandes que se publican en una caja de ocho GPUs, el DGX B200 o el DGX B300. Dos paradas: «Una caja» (los pesos repartidos en las ocho GPUs, el KV de cada conversación y las que esperan su turno) y «Los expertos» (qué parte despiertan las conversaciones del mismo paso y cuánto se lee por token). Los números son los de la calculadora «Corre tu modelo»; llegas con tu modelo desde ella.",
+      "eyebrow": "Simulador 16 · Un modelo de los grandes, de una caja al rack",
+      "linea": "Mete Ergo, Kimi K3 o DeepSeek en un DGX, pártelo en dos cajas, tira una GPU o súbelo a un rack NVL72: mira cómo se llena la memoria de cada GPU, cuántas conversaciones caben y lo que cruza el cable.",
+      "resumen": "Un simulador para correr uno de los modelos más grandes que se publican. Cinco paradas: «Una caja» (los pesos en las ocho GPUs de un DGX B200 o B300, el KV de cada conversación y las que esperan su turno), «Los expertos» (qué parte despiertan las conversaciones del mismo paso), «Dos cajas» (una copia partida entre servidores y lo que cruza la fibra), «Se cae una» (la copia entera se apaga, N+1 y lo que tarda en volver) y «El rack» (un NVL72, todo por NVLink). Los números son los de la calculadora «Corre tu modelo»; llegas con tu modelo desde ella.",
       "aria": "Un DGX B200 abierto con sus ocho GPUs; sobre cada GPU, una columna de su memoria: abajo los pesos en morado, encima las conversaciones en verde y, arriba de la línea de lo usable, en rojo, lo que ya no cabe.",
       "cargando": "Abriendo la caja…",
       "hud": {
@@ -8879,12 +8879,14 @@
           "**El KV de algunos modelos es un piso.** Cuando su autor no publica cómo guarda la atención de alguna capa, se cuenta lo mínimo y la tabla dice «piso».",
           "**Un formato que nadie publicó es un estimado.** Si los pesos no existen en ese formato, su tamaño se estima de los parámetros y se avisa.",
           "**La receta manda.** Cuando vLLM o SGLang publican un mínimo de GPUs para un modelo, ese mínimo se respeta aunque los pesos quepan en menos.",
-          "**Una caja, no más.** Este simulador no reparte un modelo entre dos DGX ni en un rack NVL72; esa cuenta la hace «Corre tu modelo»."
+          "**La fibra entre cajas usa un supuesto.** α, la espera fija de cada cruce entre servidores, no tiene medición para estos equipos: se usan {gg_alfa}, el supuesto de las calculadoras de IA Privada. El NVLink de adentro de cada caja no se cuenta aparte: va dentro del tiempo fijo que se ajustó a la medición.",
+          "**Volver a cargar es el mejor caso.** Es lo que pesa la parte de cada caja entre el tramo más angosto del camino de un DGX B200 (también con el B300, que no publica sus caminos). Arrancar el motor tarda más, y eso no está medido.",
+          "**La escena es el DGX B200.** En «Dos cajas» dibuja la primera caja con su fibra encendida; en «El rack», solo su NVLink: el rack NVL72 se ve en las columnas (y en 3D, en «La escala»). Con el DGX B300 elegido, los números son los del B300 aunque la caja dibujada sea la del B200."
         ]
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "Este simulador llega hasta una caja. [«La escala»](/simuladores/la-escala/) enseña la luz, el aire y lo que pasa cuando falla una GPU de esta caja, y [«La fila de racks»](/simuladores/fila-de-racks/) cómo se conectan muchas. Para la memoria de cálculo con tu modelo, también con varias cajas o un rack, regresa a [«Corre tu modelo»](/calculadora/tu-modelo/)."
+        "texto": "[«La escala»](/simuladores/la-escala/) enseña la luz, el aire y el rack NVL72 en 3D, y [«La fila de racks»](/simuladores/fila-de-racks/) cómo se conectan muchas cajas con su fibra. Para la memoria de cálculo con tu modelo, con cuántas copias y cuánto cuesta, regresa a [«Corre tu modelo»](/calculadora/tu-modelo/)."
       },
       "correr": {
         "modo": {
@@ -8894,7 +8896,7 @@
         },
         "titulo": "Córrele el modelo",
         "l_parada": "La parada",
-        "ayuda_parada": "Elige qué mirar: la memoria de cada GPU o los expertos.",
+        "ayuda_parada": "Elige qué mirar: una caja, los expertos, dos cajas, una GPU que se cae o el rack.",
         "paradas": {
           "caja": {
             "corto": "1 · Una caja",
@@ -8903,6 +8905,18 @@
           "expertos": {
             "corto": "2 · Los expertos",
             "que": "Cuántos **expertos** despiertan las conversaciones que escriben en el mismo paso, cuánto se lee por cada token y cómo cambia la velocidad."
+          },
+          "dos": {
+            "corto": "3 · Dos cajas",
+            "que": "**Una sola copia** del modelo partida en dos o más DGX, unidos por fibra ([[infiniband|InfiniBand]]). Mira lo que cruza la fibra en cada token y por qué dos cajas dan **memoria, no velocidad**."
+          },
+          "cae": {
+            "corto": "4 · Se cae una",
+            "que": "Se cae la GPU 3 de la primera caja y con ella se apaga **su copia entera**, no solo un octavo. Mira qué sigue contestando, cuánto tarda en volver y qué cuesta tener [[n-mas-1|N+1]]."
+          },
+          "rack": {
+            "corto": "5 · El rack",
+            "que": "Un rack **NVL72**: {gg_rack_gpus} GPUs en un solo gabinete, todas unidas por [[nvlink|NVLink]] y enfriadas con [[enfriamiento-liquido|líquido]]. Aquí no hay «entre cajas»."
           }
         },
         "l_escenario": "Escenarios",
@@ -8939,6 +8953,30 @@
           "denso": {
             "corto": "Un modelo denso",
             "que": "Llama 3.1 405B en FP8, un modelo denso (sin expertos): cada token lee todos sus pesos. Cabe en {gg_denso_n} GPUs, así que la caja lleva {gg_denso_copias} copias y caben {gg_denso_caben} conversaciones, a {gg_denso_vel} cada una."
+          },
+          "dos_kimi": {
+            "corto": "Kimi K3 en dos B200",
+            "que": "Kimi K3 no cabe en un DGX B200, y su receta pide {gg_receta_receta} GPUs de esta clase. Partido por capas en dos cajas ({gg_dos_kimi_n} GPUs): {gg_dos_kimi_gpu} por GPU de {gg_dos_kimi_util} usables, caben {gg_dos_kimi_caben} conversaciones y cada una escribe a {gg_dos_kimi_vel}. La fibra le suma {gg_dos_kimi_cable} a cada token."
+          },
+          "dos_bf16": {
+            "corto": "Ergo en BF16, en dos cajas",
+            "que": "Ergo en dieciséis bits no cabe en una caja ({gg_no_cabe_gpu} por GPU). En dos, por capas: {gg_dos_bf16_gpu} por GPU, caben {gg_dos_bf16_caben} conversaciones y, con {gg_dos_bf16_b} a la vez, cada una escribe a {gg_dos_bf16_vel}."
+          },
+          "dos_ep": {
+            "corto": "Por expertos, muchas a la vez",
+            "que": "Ergo repartido por expertos en dos cajas, con {gg_dos_ep_b} conversaciones a la vez: cada token cruza la fibra {gg_dos_ep_veces} veces (ida y vuelta en cada capa de expertos), y eso le suma {gg_dos_ep_cable}. En una sola caja cabría e iría a {gg_dos_ep_una_vel}; en dos, a {gg_dos_ep_vel}."
+          },
+          "cae_una": {
+            "corto": "Se cae una GPU",
+            "que": "Ergo en un DGX B200 con {gg_cae_una_b} conversaciones. Se cae la GPU 3 y se apaga la única copia: se cortan {gg_cae_una_cortadas} y nadie contesta. Volver a cargar {gg_cae_una_parte} desde los discos tarda al menos {gg_cae_una_u2}."
+          },
+          "cae_n1": {
+            "corto": "Con N+1",
+            "que": "Lo mismo con dos cajas, una copia en cada una: se cae la GPU 3, se cortan {gg_cae_n1_cortadas} conversaciones y la otra copia sigue contestando (en ella caben {gg_cae_n1_caben_despues}). La caja de más pide otros {gg_b200_kw}."
+          },
+          "rack_millon": {
+            "corto": "Un millón de tokens en el rack",
+            "que": "Ergo en un GB300 NVL72 con conversaciones de {gg_rack_millon_contexto}: {gg_rack_millon_copias} copias de {gg_rack_millon_n} GPUs, caben {gg_rack_millon_caben} y pides {gg_rack_millon_b}. Todo por NVLink, con líquido y hasta {gg_gb300_kw}."
           }
         },
         "grupos": {
@@ -8949,7 +8987,7 @@
         "l_modelo": "El modelo",
         "ayuda_modelo": "Los de «Corre tu modelo», con sus pesos publicados. Desde la calculadora también llega el tuyo.",
         "l_equipo": "La caja",
-        "ayuda_equipo": "Las dos traen ocho GPUs Blackwell unidas por NVLink; la B300 trae más memoria por GPU.",
+        "ayuda_equipo": "Las dos traen ocho GPUs Blackwell unidas por NVLink; la B300 trae más memoria por GPU. En «Dos cajas» y «Se cae una», todas las cajas son de este tipo.",
         "equipos": {
           "dgx_b200": "DGX B200",
           "dgx_b300": "DGX B300"
@@ -8975,7 +9013,7 @@
           "8": "8 bits",
           "16": "16 bits"
         },
-        "sin_js": "Sin JavaScript no se mueven los controles; abajo, en la tabla, están los gigantes en las dos cajas con sus números.",
+        "sin_js": "Sin JavaScript no se mueven los controles; abajo, en las tablas, están los gigantes en una caja, en dos cajas y en el rack, con sus números.",
         "lecturas": "Lo que pasa en la caja",
         "frase_inicial": "**Ergo cabe en el DGX B200:** {gg_inicial_gpu} por GPU de {gg_inicial_util} usables. Caben {gg_inicial_caben} conversaciones como esta, a {gg_inicial_vel} cada una.",
         "l": {
@@ -8983,7 +9021,14 @@
           "kv": "KV de una conversación",
           "caben": "Conversaciones que caben",
           "velocidad": "Velocidad de cada una",
-          "expertos": "Expertos despiertos por capa"
+          "expertos": "Expertos despiertos por capa",
+          "cable": "La fibra en cada token",
+          "una_caja": "En una sola caja",
+          "caida": "Si se cae la GPU 3",
+          "vuelve": "Volver a cargar",
+          "n1": "N+1 cuesta",
+          "luz": "La luz del rack",
+          "nvlink": "NVLink por GPU"
         },
         "de": "de",
         "pides": "pides",
@@ -8992,7 +9037,8 @@
           "pesos": "pesos",
           "kv": "conversaciones (KV)",
           "rebasa": "no cabe",
-          "util": "lo usable"
+          "util": "lo usable",
+          "caida": "la copia caída"
         },
         "expertos_t": "Una capa de expertos",
         "expertos_nota": "Con JavaScript, aquí se prenden los expertos de una capa.",
@@ -9019,7 +9065,8 @@
             "una_conversacion": "no cabe ni una conversación",
             "cabezas": "las cabezas no se reparten",
             "esperan": "con fila",
-            "lenta": "más lento que la meta"
+            "lenta": "más lento que la meta",
+            "reparto": "el reparto no se puede"
           },
           "publicado": "publicado",
           "estimado": "estimado",
@@ -9063,6 +9110,39 @@
               "parrafos": [
                 "Cada token pide leer de la memoria de la GPU los pesos que le tocan; cuánto tarda depende del [[ancho-de-banda|ancho de banda]] de esa memoria. En un modelo de expertos, además, cada capa de expertos paga un tiempo fijo (elegir los expertos y mover los tokens entre GPUs) que no depende de cuánto se lee. La cuenta da un piso, un techo y un valor esperado: es simulación.",
                 "Cuando hay una medición pública, se pone al lado. Kimi K3 en el DGX B300, con una conversación de {gg_kimi_med_isl} tokens de entrada y {gg_kimi_med_osl} de salida, como en la medición: la simulación da {gg_kimi_b1_vel} y la medición, {gg_kimi_med}. Que se parezcan no prueba la cuenta: ese tiempo fijo se ajustó justo con esta medición, y a los demás modelos se les pone el mismo. Por eso su velocidad sale como banda."
+              ]
+            },
+            {
+              "titulo": "Dos cajas: tres formas de partir una copia",
+              "parrafos": [
+                "Cuando el modelo no cabe en una caja, o quieres más lugar para conversaciones, una sola copia se reparte entre varias cajas. Piensa en una cocina repartida en dos edificios: puedes partir la receta por pasos (el primer edificio pica y el segundo guisa), darle a cada edificio sus cocineros especialistas, o hacer que todos cocinen cada platillo juntos.",
+                "**Por capas** ([[pipeline-parallel|pipeline parallel]], PP): las primeras capas viven en una caja y las demás en la otra. Cada token pasa por todas, una tras otra, así que cruza la fibra pocas veces: con dos cajas, una sola vez por token. Da memoria, no velocidad: cada token sigue leyendo todos sus pesos al ritmo de una caja.",
+                "**Por expertos** ([[expert-parallel|expert parallel]], EP): los expertos de un modelo [[moe|MoE]] se reparten entre todas las GPUs, y cada token viaja a donde están los suyos y regresa. Eso cruza la fibra dos veces en cada capa de expertos: con Ergo, {gg_dos_ep_veces} veces por token. Solo existe con expertos.",
+                "**Cada capa entre todas** ([[tensor-parallel|tensor parallel]], TP): cada capa se parte entre las GPUs de las dos cajas, y todas juntan sus resultados dos veces por capa ([[all-reduce|all-reduce]]). Dentro de una caja se hace por NVLink; entre cajas, cruza la fibra muchísimas veces."
+              ]
+            },
+            {
+              "titulo": "El cable: la espera fija y el tráfico",
+              "parrafos": [
+                "Dentro de una caja, las GPUs hablan por [[nvlink|NVLink]]: {gg_nvlink_sentido} por GPU y por sentido. Hacia otra caja va una fibra de {gg_red_b200} por GPU en el DGX B200 ({gg_red_b200_gbs}), unas {gg_menos_b200} veces menos; en el B300, de {gg_red_b300}, unas {gg_menos_b300} veces menos.",
+                "Cada cruce paga dos cosas, como una caseta de cobro: la espera fija de pasar por la caseta (α) y el tiempo de que pase todo el tráfico, que depende del [[ancho-de-banda|ancho de banda]]. Con una conversación manda la espera fija: cuántas veces se cruza por α. Con muchas conversaciones a la vez, manda el tráfico.",
+                "α entre servidores **no tiene medición** para estos equipos: la app usa {gg_alfa} por cruce, el mismo supuesto de las calculadoras de IA Privada. Si vas a comprar, mídelo en tu red, por ejemplo con las pruebas de [[nccl|NCCL]]."
+              ]
+            },
+            {
+              "titulo": "Si se cae una GPU",
+              "parrafos": [
+                "Una copia partida es como una cadena: si se rompe un eslabón, ya no sirve la cadena. Si una GPU se cae (en un DGX, el [[error-xid|error Xid]] 79: la GPU «se cayó del bus»), la copia entera deja de contestar aunque las demás GPUs estén bien, y se cortan las conversaciones que iban en ella.",
+                "Por eso [[n-mas-1|N+1]] con un gigante no es una GPU de repuesto: es **otra copia entera**, otra caja (o dos, si la copia va en dos). Con otra copia, las demás siguen contestando mientras la caída vuelve.",
+                "Volver es cargar los pesos otra vez. El tiempo más corto posible es lo que pesa la parte de cada caja entre el tramo más angosto del camino: {gg_carga_u2} desde los discos de un DGX B200, o {gg_carga_red} desde el almacenamiento de red. Arrancar el motor tarda más (prepara la memoria y sus programas) y eso no está medido aquí."
+              ]
+            },
+            {
+              "titulo": "El rack NVL72",
+              "parrafos": [
+                "Un rack NVL72 es un gabinete con {gg_rack_gpus} GPUs en {gg_rack_bandejas} bandejas de cuatro, unidas todas por NVLink a través de bandejas de switches. Es como si las {gg_rack_gpus} vivieran en una sola caja enorme: no hay fibra entre ellas, y el NVLink da {gg_nvlink} por GPU.",
+                "Pide líquido: el GB200 NVL72 consume unos {gg_gb200_kw} y el GB300 hasta {gg_gb300_kw}, los dos según NVIDIA. Un cuarto con aire no alcanza; lo enseña «La escala».",
+                "Se llega aquí cuando una caja de ocho no alcanza y no quieres fibra en medio: muchas conversaciones largas, un modelo en dieciséis bits, o no consigues el DGX B300. No tiene precio público: se cotiza."
               ]
             }
           ]
@@ -9108,6 +9188,18 @@
             "kv8": {
               "titulo": "El KV a la mitad",
               "como": "Con un millón de tokens y dieciséis conversaciones, guarda el KV en 8 bits y que nadie espere."
+            },
+            "dos": {
+              "titulo": "Kimi K3 en dos B200",
+              "como": "En «Dos cajas», corre Kimi K3 en dos DGX B200 y que quepa."
+            },
+            "n1": {
+              "titulo": "Que alguien conteste",
+              "como": "En «Se cae una», encuentra el montaje en el que, al caerse la GPU 3, otra copia sigue contestando."
+            },
+            "rack": {
+              "titulo": "Ergo en BF16, en el rack",
+              "como": "En «El rack», corre Ergo en BF16 y que quepan conversaciones."
             }
           },
           "pregunta": {
@@ -9116,14 +9208,18 @@
             "ver": "Ver una respuesta",
             "respuesta": [
               "Primero, dentro de la caja: con un millón de tokens, lo que llena la memoria ya no son los pesos, es el KV. En el DGX B200 caben {gg_millon_caben} conversaciones así; guardar el KV en 8 bits sube eso a {gg_kv8_caben}.",
-              "Para cien a la vez no alcanza una caja: hacen falta varias copias del modelo, en más cajas. Cuántas, y con qué red entre ellas, lo calcula «Corre tu modelo»."
+              "Para cien a la vez no alcanza una caja: hacen falta varias copias del modelo, en más cajas o en un rack. En «Dos cajas» y «El rack» ves cuánto cabe en cada montaje; cuántas copias exactas hacen falta, con N+1 y su precio, lo calcula «Corre tu modelo»."
             ]
           }
         },
         "vivo": {
           "frase": {
             "ok": "**{m} cabe en el {e}**, repartido en {n} GPUs: caben {caben} conversaciones y pides {b}, a {vel} cada una.",
-            "ok_copias": "**{m} cabe en {n} GPUs**, así que el {e} lleva {c} copias: caben {caben} conversaciones y pides {b}, a {vel} cada una."
+            "ok_copias": "**{m} cabe en {n} GPUs**, así que el {e} lleva {c} copias: caben {caben} conversaciones y pides {b}, a {vel} cada una.",
+            "dos": "**{m} va partido en {s} cajas** ({n} GPUs, {rep}): caben {caben} conversaciones y pides {b}, a {vel} cada una.",
+            "rack": "**{m} en el {e}:** {c} copias de {n} GPUs en las {g}; caben {caben} conversaciones y pides {b}, a {vel} cada una.",
+            "cae_sigue": "**Se cae la GPU {g}** y se apaga su copia entera, con las conversaciones que llevaba (se cortan: {cortadas}). Siguen {q} de {de} copias, y en ellas caben {cd}.",
+            "cae_nada": "**Se cae la GPU {g}** y se apaga su copia entera, con las conversaciones que llevaba (se cortan: {cortadas}), y **nadie contesta** hasta que vuelva (al menos {t}, solo de mover los pesos)."
           },
           "porque": {
             "contexto": "**Tu contexto no existe en este modelo:** pides {c} tokens y su máximo es {max}.",
@@ -9132,7 +9228,9 @@
             "una_conversacion": "**Caben los pesos, pero ni una conversación:** su KV pide {kv} y quedan {libre} en toda la copia.",
             "cabezas": "**Las cabezas no se reparten parejo:** el modelo tiene {q} cabezas de atención y van {n} GPUs; el motor pide que se dividan exacto.",
             "esperan": "**{e} conversaciones esperan su turno:** pides {b} y en la memoria caben {caben}.",
-            "lenta": "**Más lento que tu meta:** {v} contra {meta}."
+            "lenta": "**Más lento que tu meta:** {v} contra {meta}.",
+            "reparto_ep": "**{m} no tiene expertos:** el reparto por expertos no aplica; entre cajas va por capas o cada capa entre todas.",
+            "reparto_motor": "**{motor} no reparte así entre servidores**, según su documentación."
           },
           "notas": {
             "tp": "El modelo va partido en {n} GPUs ([[tensor-parallel|tensor parallel]]): cada una guarda un pedazo de cada capa.",
@@ -9143,20 +9241,42 @@
             "sin_medicion": "Sin medición pública de este modelo en esta caja: es simulación.",
             "kv_piso": "Parte de la atención de este modelo no tiene dato publicado: su KV es un piso.",
             "estimado": "Estos pesos no están publicados en este formato: su tamaño es un estimado.",
-            "tuyo": "Tu modelo viene de su ficha, la que leyó «Corre tu modelo»."
+            "tuyo": "Tu modelo viene de su ficha, la que leyó «Corre tu modelo».",
+            "cable": "Cruces de la fibra en cada token: **{v}** ({rep}). La fibra da {g} por GPU y por sentido; el NVLink de adentro, {nv}.",
+            "leccion": "Con {b} a la vez, cruzar tarda {paso} por token: {lat} de espera fija ({v} × α) y {anc} de tráfico. Con una conversación manda la espera fija; con muchas, el tráfico.",
+            "alfa": "α ({a} por cruce) es un supuesto: entre servidores no hay medición.",
+            "memoria": "Dos cajas dan memoria, no velocidad: cada token lee sus pesos igual que en una.",
+            "vuelve": "Volver: cada caja carga su parte ({gb}) otra vez; desde los discos tarda al menos {u2}, y desde el almacenamiento de red, {red}. Es el mejor caso: arrancar el motor tarda más, sin medición.",
+            "vuelve_b300": "Con los caminos del DGX B200: los del B300 no están publicados.",
+            "n1_una": "N+1 es otra copia entera: una caja más, otros {kw} de luz{p}.",
+            "n1_varias": "N+1 es otra copia entera: {k} cajas más, otros {kw} de luz{p}.",
+            "n1_ya": "Ya tienes N+1: la otra caja lleva su propia copia.",
+            "precio": " y {usd} más en la calculadora (sus GPUs a precio de compra)",
+            "sin_precio": "; el DGX B300 no tiene precio público",
+            "rack": "Las {g} GPUs del rack comparten NVLink ({nv} por GPU): no hay fibra entre ellas y la cuenta no le suma cable. Va con líquido: {kw}.",
+            "rack_ep": "Con un modelo de expertos, el rack se reparte por expertos, como en la calculadora.",
+            "rack_libres": "Sobran {l} GPUs: las copias de {n} no llenan las {g} exacto.",
+            "escena_rack": "La escena sigue siendo un DGX: el rack se ve en las columnas (y en 3D, en «La escala»)."
           },
           "pantalla": {
             "linea": "vllm serve · {dentro} conversaciones escribiendo · {esperan} en fila · {vel} cada una",
-            "no_cabe": "vllm serve {m} · CUDA out of memory: los pesos no caben"
+            "no_cabe": "vllm serve {m} · CUDA out of memory: los pesos no caben",
+            "dos": "{cmd} · {dentro} conversaciones escribiendo · {esperan} en fila · {vel} cada una",
+            "cae": "NVRM: Xid 79, GPU {g} has fallen off the bus · la copia {c} se apaga · {q} copias contestando"
           },
           "estados": {
             "ok": "Escribiendo",
             "esperan": "Con fila",
             "lenta": "Lento",
-            "no_cabe": "No arranca"
+            "no_cabe": "No arranca",
+            "caida": "Se cayó una",
+            "sin_servicio": "Sin servicio"
           },
           "etq": {
-            "gpu": "GPU llena al {pct} %"
+            "gpu": "GPU llena al {pct} %",
+            "fibra": "A la otra caja: {g} por GPU",
+            "caida": "GPU {g} caída: su copia se apaga",
+            "rack": "En un NVL72, el NVLink une las {n} GPUs del rack"
           },
           "exp": {
             "nota": "En esta capa, {b} conversaciones despiertan en promedio **{enc} de {E} expertos ({frac})**; el sorteo del dibujo prendió {sorteo}. Cada paso lee {leido} de pesos ({fijo} es la parte que usan todas); con una sola conversación serían {leido1}.",
@@ -9168,9 +9288,12 @@
             "formato": "en {f}",
             "contexto": "un contexto de {n} tokens",
             "equipo": "la caja de tu resultado ({e})",
-            "equipo_r": "la caja de ocho GPUs más parecida a tu resultado ({e})",
-            "parte_b": "tu resultado pedía más de una caja; aquí se ve solo una",
-            "b": "{n} conversaciones a la vez"
+            "b": "{n} conversaciones a la vez",
+            "dos": "tu modelo partido en {s} cajas ({e}, {rep})",
+            "dos_copias": "tu resultado lleva {c} copias así; aquí se ve una",
+            "n1": "tus cajas con una copia en cada una, como N+1 ({e})",
+            "n1_r": "tu resultado lleva {n} cajas; aquí se ven dos",
+            "rack": "el rack de tu resultado ({e})"
           },
           "sin_tablas": "**Sin las tablas de la calculadora** no se puede correr el modelo: recarga la página.",
           "error": "**No se pudo hacer la cuenta:** {e}",
@@ -9178,7 +9301,105 @@
           "sin_velocidad": "no arranca",
           "denso_corto": "denso",
           "tu_opcion": "Tu modelo: {m}",
-          "sin_nombre": "tu modelo"
+          "sin_nombre": "tu modelo",
+          "energia": {
+            "b300": "Con todo a fondo, el **DGX B300** pide hasta **{kw}**, con {f} fuentes repartidas para que pueda fallar la mitad (o una barra de corriente). NVIDIA no publica cuánto pide cada pieza.",
+            "dos": "Las **{s} cajas** de la copia piden hasta **{kw}** con todo a fondo ({kw1} cada una).",
+            "rack": "El **{e}** pide **{kw}** según NVIDIA, y va con líquido: el aire no alcanza.",
+            "tabla": "**Esta tabla es la del DGX B200 por dentro.** Con lo que elegiste: {txt}"
+          },
+          "aria": {
+            "b300": "Un DGX B200 abierto, la misma caja por fuera que el DGX B300 (cambian sus fuentes, sus tarjetas de red y sus CPUs), con una columna de memoria sobre cada GPU.",
+            "dos": "Un DGX B200 abierto, la primera caja de la copia: la fibra hacia la otra caja encendida y una columna de memoria sobre cada GPU.",
+            "cae": "Un DGX B200 abierto con la GPU 3 caída, en rojo; las columnas de su copia, vacías.",
+            "rack": "Un DGX B200 abierto con su NVLink encendido: un rack NVL72 junta {n} GPUs así, todas por NVLink."
+          },
+          "caja_n": "Caja {n}",
+          "fibra": "↕ la fibra entre cajas: {g} por GPU y por sentido",
+          "ln": {
+            "cable": "cruces: {v} · α {a}",
+            "una_si": "caben {caben}",
+            "una_no": "no cabe",
+            "caida_sigue": "siguen {q} de {de} copias",
+            "caida_nada": "nadie contesta",
+            "vuelve": "desde los discos · por red: {red}",
+            "n1_ya": "ya lo tienes",
+            "n1": "{k} × {e}",
+            "luz": "con líquido",
+            "nvlink": "{n} GPUs, sin fibra"
+          }
+        },
+        "l_rack": "El rack",
+        "ayuda_rack": "Los dos racks de NVIDIA con {gg_rack_gpus} GPUs Blackwell; el GB300 trae más memoria por GPU ({gg_gb300_mem} contra {gg_gb200_mem}).",
+        "racks": {
+          "gb200_nvl72": "GB200 NVL72",
+          "gb300_nvl72": "GB300 NVL72"
+        },
+        "l_montaje": "Cómo está montado",
+        "ayuda_montaje": "Una caja sola, una copia partida en dos cajas, o dos cajas con una copia cada una (N+1).",
+        "montajes": {
+          "una": "Una caja",
+          "dos": "Una copia en dos cajas",
+          "n1": "Dos cajas, una copia en cada una (N+1)"
+        },
+        "l_servidores": "Cajas para una copia",
+        "ayuda_servidores": "En cuántos DGX se parte una sola copia del modelo.",
+        "l_reparto": "Cómo se reparte entre cajas",
+        "ayuda_reparto": "Por capas ([[pipeline-parallel|pipeline parallel]]), por expertos ([[expert-parallel|expert parallel]]) o cada capa entre todas las GPUs ([[tensor-parallel|tensor parallel]]). En «Explicado desde cero», cada uno con su analogía.",
+        "repartos": {
+          "tp_pp": "Por capas (PP)",
+          "ep": "Por expertos (EP)",
+          "tp": "Cada capa (TP)"
+        },
+        "tabla_b": {
+          "titulo": "Los gigantes en dos cajas y en el rack",
+          "intro": "Algunos modelos del catálogo, como los publicó su autor, con una conversación de {gg_inicial_contexto}: una copia partida por capas en dos DGX, y el rack NVL72 entero. Son los mismos números de [«Corre tu modelo»](/calculadora/tu-modelo/).",
+          "montaje": "Modelo y montaje",
+          "por_gpu": "Por GPU (de lo usable)",
+          "gpus": "GPUs × copias",
+          "caben": "Caben",
+          "vel": "Velocidad",
+          "cable": "La fibra por token",
+          "luz": "Luz",
+          "que": "Qué pasa",
+          "nvlink": "por NVLink",
+          "montajes": {
+            "dos_b200": "Dos DGX B200, por capas",
+            "dos_b300": "Dos DGX B300, por capas",
+            "gb200": "Rack GB200 NVL72",
+            "gb300": "Rack GB300 NVL72"
+          },
+          "nota": "GPUs × copias: las GPUs de una copia y cuántas copias caben. La fibra: lo que tarda cruzar entre cajas en cada token, con una conversación (su espera fija es un supuesto). En el rack no hay fibra: todo va por NVLink, y la cuenta no le suma cable, como dentro de una caja. Luz: el máximo que publica NVIDIA de cada equipo, por las cajas que lleva."
+        },
+        "hechos_b": {
+          "titulo": "De dónde sale cada número de «Dos cajas», «Se cae una» y «El rack»",
+          "intro": "Cada uno con su fuente y la fecha en que se consultó. El único sin fuente es α, la espera fija de cada cruce entre servidores: nadie la publica para estos equipos, así que es un supuesto (el mismo de las calculadoras de IA Privada).",
+          "dato": "Qué",
+          "valor": "Cuánto",
+          "de_donde": "De dónde",
+          "fuente": "fuente",
+          "supuesto": "supuesto, sin medición",
+          "filas": {
+            "red_b200": "La fibra de cada GPU del DGX B200 hacia otra caja (una tarjeta ConnectX-7 por GPU)",
+            "red_b300": "La de cada GPU del DGX B300 (una ConnectX-8 por GPU)",
+            "nvlink_b200": "El NVLink de cada GPU del DGX B200, sumando los dos sentidos",
+            "nvlink_b300": "El de cada GPU del DGX B300",
+            "nvlink_gb200": "El de cada GPU del rack GB200 NVL72",
+            "nvlink_gb300": "El de cada GPU del rack GB300 NVL72",
+            "kw_b200": "La potencia máxima del DGX B200",
+            "kw_b300": "La del DGX B300",
+            "fuentes_b300": "Las fuentes de poder del DGX B300",
+            "kw_gb200": "El consumo del rack GB200 NVL72 (NVIDIA dice «aproximadamente»)",
+            "kw_gb300": "El del rack GB300 NVL72 (NVIDIA dice «hasta»)",
+            "mem_gb200": "La memoria de cada GPU del GB200 NVL72",
+            "mem_gb300": "La de cada GPU del GB300 NVL72",
+            "gpus_gb200": "Las GPUs de un rack NVL72",
+            "bandejas_gb300": "Sus bandejas de cómputo (cuatro GPUs en cada una)",
+            "carga_u2": "Lo que se lee de los discos U.2 de un DGX B200 al cargar (el tramo más angosto)",
+            "carga_red": "Lo que da el almacenamiento de red a un DGX B200",
+            "alfa": "α: la espera fija de cada cruce entre servidores"
+          },
+          "nota": "La fibra se publica en gigabits por segundo (Gb/s); para compararla con el NVLink, que va en gigabytes (GB/s), se divide entre ocho: {gg_red_b200} son {gg_red_b200_gbs} por sentido. El NVLink se publica sumando los dos sentidos ({gg_nvlink}); por sentido son {gg_nvlink_sentido}. Por eso la fibra del B200 da unas {gg_menos_b200} veces menos que el NVLink, y la del B300 unas {gg_menos_b300}."
         }
       }
     }
@@ -11061,7 +11282,8 @@
         "fila_piezas": "la lista completa de piezas",
         "vision_armala": "«Ármala»: el borde paso a paso (cámaras, switch PoE, NVR)",
         "vision_piezas": "las cámaras, el switch PoE y el equipo",
-        "b300_card": "«El DGX B300: qué cambia»: los dos servidores lado a lado"
+        "b300_card": "«El DGX B300: qué cambia»: los dos servidores lado a lado",
+        "gigante_dos": "tu modelo en dos cajas, con una GPU caída o en el rack"
       },
       "dojo_t": "El software, probado en el Dojo",
       "dojo_intro": "Estaciones donde lo armas y lo rompes tú, con el software que sí se corrió. Están en español.",
@@ -11829,12 +12051,12 @@
       "sin_receta_tuyo": "Es tu modelo: no hay receta publicada. Revisa que tu motor soporte su familia antes de comprar.",
       "sims_t": "Para verlo en los simuladores: lo que enseña cada uno y lo que no",
       "sims": {
-        "modelo-gigante": "Tu modelo en una caja de ocho GPUs: la memoria de cada una, las conversaciones que caben y los expertos que despierta cada paso. **No** enseña dos cajas ni el rack: eso lo cuenta esta página.",
+        "modelo-gigante": "Tu modelo en una caja de ocho GPUs, partido en dos cajas, con una GPU caída o en un rack NVL72: la memoria de cada GPU, las conversaciones que caben, los expertos y lo que cruza la fibra. Abre en el montaje de tu resultado.",
         "dgx-por-dentro": "La caja de ocho GPUs pieza por pieza: qué trae un DGX y cómo se arma. **No** enseña la memoria que se llena con tu modelo.",
         "la-escala": "Un modelo repartido en ocho GPUs: la luz, el aire y lo que se cae cuando falla una. **No** enseña los expertos ni el contexto largo.",
         "fila-de-racks": "Una fila de servidores con su red: la fibra, los switches y el armado. **No** enseña un modelo partido entre dos servidores: ahí cada GPU sirve su propia copia."
       },
-      "sims_honesto": "Ninguno enseña todavía un modelo repartido entre servidores: eso lo cuentan las secciones de esta página.",
+      "sims_honesto": "«El modelo gigante» parte tu modelo entre servidores con las mismas cuentas de esta página; los otros tres no lo hacen.",
       "millon_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga (la compra repartida en su vida útil, la luz y la operación). Su API cobra {e} por millón de entrada y {s} por millón de salida.",
       "millon_sin_api": "**Cada millón de tokens en tu servidor sale en ≈ {v}** con tu carga. No hay una API con precio público para comparar.",
       "api_precio": "Su API cobra {e} por millón de tokens de entrada y {s} por millón de salida.",

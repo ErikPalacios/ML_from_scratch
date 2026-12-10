@@ -1,5 +1,5 @@
 {
-  "nota": "Simulador 16, de pago cuando haya cobro (decisión del usuario del 2026-12-09, docs/plan-corre-tu-modelo.md §12): «El modelo gigante». Un modelo de los grandes (Amazon Ergo, Kimi K3, DeepSeek…) en una caja de 8 GPUs, el DGX B200 o el DGX B300, sobre la escena de «El DGX por dentro» (equipo dgx, sus piezas y sus textos: textos_de). Parte A (fase 5 del plan): las paradas 1 «Una caja» (la memoria de cada GPU: los pesos, el KV de cada conversación, lo que ya no cabe) y 2 «Los expertos» (qué parte despiertan b conversaciones, lo que se lee por token y la banda de la velocidad). Las cuentas son las de la calculadora «Corre tu modelo» (motor/gigante.mjs sobre motor/modelo.mjs y cargaModelo de motor/dimensionar.mjs, con las tablas horneadas): no hay números propios. La sección «gigante» solo nombra estados: el inicial, los escenarios y las metas. Los textos, en content/textos/<idioma>.json bajo simuladores.modelo-gigante. La parte B: «Dos cajas», «Se cae una» y «El rack».",
+  "nota": "Simulador 16, de pago cuando haya cobro (decisión del usuario del 2026-12-09, docs/plan-corre-tu-modelo.md §12): «El modelo gigante». Un modelo de los grandes (Amazon Ergo, Kimi K3, DeepSeek…) en una caja de 8 GPUs, el DGX B200 o el DGX B300, sobre la escena de «El DGX por dentro» (equipo dgx, sus piezas y sus textos: textos_de). Parte A (fase 5 del plan): las paradas 1 «Una caja» (la memoria de cada GPU: los pesos, el KV de cada conversación, lo que ya no cabe) y 2 «Los expertos» (qué parte despiertan b conversaciones, lo que se lee por token y la banda de la velocidad). Las cuentas son las de la calculadora «Corre tu modelo» (motor/gigante.mjs sobre motor/modelo.mjs y cargaModelo de motor/dimensionar.mjs, con las tablas horneadas): no hay números propios. La sección «gigante» solo nombra estados: el inicial, los escenarios y las metas. Los textos, en content/textos/<idioma>.json bajo simuladores.modelo-gigante. Parte B (2026-12-09): las paradas 3 «Dos cajas» (una copia en varios DGX unidos por InfiniBand, con su reparto: dosCajas), 4 «Se cae una» (seCae: la copia entera se apaga, N+1 y lo que tarda volver a cargar) y 5 «El rack» (rack: un NVL72, 72 GPUs por NVLink). La escena sigue siendo el DGX de «El DGX por dentro»: en las paradas 3 a 5 enseña la fibra, la GPU caída o el NVLink, y las columnas en HTML pintan todas las GPUs del montaje.",
   "id": "modelo-gigante",
   "num": 16,
   "revisado": "2026-12-09",
@@ -72,7 +72,11 @@
       "kv_bits": 16,
       "b": 1,
       "equipo": "dgx_b200",
-      "parada": "caja"
+      "parada": "caja",
+      "reparto": "tp_pp",
+      "servidores": 2,
+      "montaje": "una",
+      "rack": "gb200_nvl72"
     },
     "escenarios": {
       "millon": {
@@ -109,6 +113,49 @@
         "formato": "fp8",
         "b": 8,
         "parada": "expertos"
+      },
+      "dos_kimi": {
+        "modelo": "kimi_k3",
+        "parada": "dos",
+        "equipo": "dgx_b200",
+        "reparto": "tp_pp",
+        "servidores": 2
+      },
+      "dos_bf16": {
+        "modelo": "ergo",
+        "formato": "bf16",
+        "parada": "dos",
+        "equipo": "dgx_b200",
+        "reparto": "tp_pp",
+        "servidores": 2,
+        "b": 8
+      },
+      "dos_ep": {
+        "modelo": "ergo",
+        "parada": "dos",
+        "equipo": "dgx_b200",
+        "reparto": "ep",
+        "servidores": 2,
+        "b": 32
+      },
+      "cae_una": {
+        "modelo": "ergo",
+        "parada": "cae",
+        "montaje": "una",
+        "b": 16
+      },
+      "cae_n1": {
+        "modelo": "ergo",
+        "parada": "cae",
+        "montaje": "n1",
+        "b": 16
+      },
+      "rack_millon": {
+        "modelo": "ergo",
+        "parada": "rack",
+        "rack": "gb300_nvl72",
+        "contexto": 1048576,
+        "b": 64
       }
     },
     "tabla": [
@@ -127,7 +174,16 @@
       "espera",
       "kimi",
       "expertos",
-      "kv8"
+      "kv8",
+      "dos",
+      "n1",
+      "rack"
+    ],
+    "tabla_b": [
+      "ergo",
+      "deepseek_v3",
+      "kimi_k3",
+      "qwen38_24t"
     ]
   }
 }

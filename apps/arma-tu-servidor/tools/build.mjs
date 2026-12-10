@@ -1588,38 +1588,68 @@ function htmlVision(D, t, inline, H, fuenteDe, enlaces, V) {
   return { izq, der, abajo, tabla, cero, retos };
 }
 
-// ================================================================ «El modelo gigante» (simulador 16, parte A)
-// La sección «gigante» del simulador (el inicial, los escenarios, los modelos de la tabla y las metas) en los números de
+// ================================================================ «El modelo gigante» (simulador 16, partes A y B)
+// La sección «gigante» del simulador (el inicial, los escenarios, los modelos de las tablas y las metas) en los números de
 // motor/gigante.mjs, que son los de la calculadora «Corre tu modelo» (las tablas horneadas, TT). En V, los marcadores de
-// sus textos: cada escenario, la tabla de los gigantes y la apuesta. Falla si un escenario, un modelo o una meta no tiene
-// su texto, o si un modelo de la tabla no está en el catálogo.
-const ESCENARIOS_G = ['inicial', 'millon', 'ocho_bits', 'no_cabe', 'receta', 'b300', 'expertos', 'denso'];
+// sus textos: cada escenario, las tablas de los gigantes y la apuesta, y los hechos de las paradas 3 a 5 (la fibra, el
+// NVLink, la luz de cada equipo, la carga de los pesos) con su fuente. Falla si un escenario, un modelo, una parada o
+// una meta no tiene su texto, o si un modelo de las tablas no está en el catálogo.
+const ESCENARIOS_G = ['inicial', 'millon', 'ocho_bits', 'no_cabe', 'receta', 'b300', 'expertos', 'denso', 'dos_kimi', 'dos_bf16', 'dos_ep', 'cae_una', 'cae_n1', 'rack_millon'];
 const gbG = (x) => `${fmt(x, x < 10 ? 2 : x < 100 ? 1 : 0)} GB`;
 const tokG = (x) => `${fmt(x, x < 100 ? 1 : 0)} tokens/s`;
 const pctG = (x) => `${int(100 * x)} %`;
+const msG = (s) => (s * 1000 < 0.1 ? `${fmt(s * 1e6, 1)} µs` : `${fmt(s * 1000, s * 1000 < 10 ? 2 : 1)} ms`);
+const segG = (s) => `${fmt(s, s < 10 ? 1 : 0)} s`;
+const kwG = (x) => `${fmt(x, Number.isInteger(x) ? 0 : 1)} kW`;
 function estadoG(D, k) { return { ...D.inicial, ...(k === 'inicial' ? {} : D.escenarios[k]) }; }
 const rG = (e) => ({ modelo: e.modelo, formato: e.formato, contexto: e.contexto, kv_bits: e.kv_bits });
+// el estado de una parada, como lo corre el panel (site/gigante.js: correr)
+const correrG = (e) => e.parada === 'dos' ? GI.dosCajas(TT, rG(e), { caja: e.equipo, servidores: e.servidores, reparto: e.reparto, b: e.b })
+  : e.parada === 'cae' ? GI.seCae(TT, rG(e), { montaje: e.montaje, caja: e.equipo, reparto: e.reparto, b: e.b })
+  : e.parada === 'rack' ? GI.rack(TT, rG(e), { equipo: e.rack, b: e.b })
+  : GI.caja(TT, rG(e), { equipo: e.equipo, b: e.b });
+// los hechos de las paradas 3 a 5 (content/calculadora/gigantes.json), con su fuente y su fecha: { id, hecho, n, x } →
+// el número n del hecho (por x); los de la carga, de la guía (los caminos de «El DGX por dentro»)
+const HECHOS_GB = [
+  ['red_b200', 'dgx_b200_red', 0, 'gbps'], ['red_b300', 'dgx_b300_red', 0, 'gbps'], ['nvlink_b200', 'dgx_b200_nvlink', 0, 'gbs'], ['nvlink_b300', 'b300_nvlink', 0, 'gbs'],
+  ['nvlink_gb200', 'gb200_nvl72_nvlink', 0, 'gbs'], ['nvlink_gb300', 'gb300_nvl72_nvlink', 0, 'gbs'], ['kw_b200', 'dgx_b200_kw', 0, 'kw'], ['kw_b300', 'dgx_b300_kw_max', 0, 'kw'],
+  ['fuentes_b300', 'dgx_b300_fuentes', 0, 'n'], ['kw_gb200', 'gb200_nvl72_kw', 0, 'kw'], ['kw_gb300', 'gb300_nvl72_kw', 0, 'kw'], ['mem_gb200', 'gb200_nvl72_memoria', 0, 'gb'], ['mem_gb300', 'gb300_nvl72_memoria_gpu', 0, 'gb'],
+  ['gpus_gb200', 'gb200_nvl72_gpus', 0, 'n'], ['bandejas_gb300', 'gb300_nvl72_bandejas', 0, 'n'],
+];
 function giganteDe(sim, H, V) {
   const t = T.simuladores[sim.id].correr;
   if (!t) fail(`simuladores.${sim.id}.correr no existe`);
   const G0 = sim.gigante, TM = TT.tu_modelo;
-  const D = { inicial: G0.inicial, escenarios: G0.escenarios, tabla: G0.tabla, metas: G0.metas, equipos: GI.EQUIPOS, formatos: GI.FORMATOS, contextos: GI.CONTEXTOS, conversaciones: GI.CONVERSACIONES };
+  const D = { inicial: G0.inicial, escenarios: G0.escenarios, tabla: G0.tabla, tabla_b: G0.tabla_b, metas: G0.metas, equipos: GI.EQUIPOS, formatos: GI.FORMATOS, contextos: GI.CONTEXTOS, conversaciones: GI.CONVERSACIONES,
+    paradas: GI.PARADAS, repartos: GI.REPARTOS, servidores: GI.SERVIDORES, montajes: GI.MONTAJES, racks: GI.RACKS };
   for (const k of ESCENARIOS_G) if (!t.escenarios[k]) fail(`simuladores.${sim.id}.correr.escenarios.${k} no existe`);
   for (const k of Object.keys(G0.escenarios)) if (!ESCENARIOS_G.includes(k)) fail(`${sim.id}: el escenario «${k}» no está en ESCENARIOS_G`);
   for (const k of G0.metas) if (!t.retos.metas[k]) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no existe`);
   for (const k of Object.keys(t.retos.metas)) if (!G0.metas.includes(k)) fail(`simuladores.${sim.id}.correr.retos.metas.${k} no está en gigante.metas`);
-  for (const id of G0.tabla) if (!TM.modelos.some((m) => m.id === id)) fail(`${sim.id}: el modelo «${id}» de la tabla no está en modelos.json`);
+  for (const id of [...G0.tabla, ...G0.tabla_b]) if (!TM.modelos.some((m) => m.id === id)) fail(`${sim.id}: el modelo «${id}» de la tabla no está en modelos.json`);
   for (const id of GI.EQUIPOS) if (!t.equipos[id]) fail(`simuladores.${sim.id}.correr.equipos.${id} no existe`);
-  for (const k of ['contexto', 'receta', 'pesos', 'una_conversacion', 'cabezas', 'esperan', 'lenta']) if (!t.vivo.porque[k]) fail(`simuladores.${sim.id}.correr.vivo.porque.${k} no existe`);
-  const caja = (e) => GI.caja(TT, rG(e), { equipo: e.equipo, b: e.b });
-  const R = Object.fromEntries(ESCENARIOS_G.map((k) => [k, caja(estadoG(D, k))]));
-  for (const [k, r] of Object.entries(R)) Object.assign(V, {
-    [`gg_${k}_pesos`]: gbG(r.pesos.gb), [`gg_${k}_gpu`]: gbG(r.pesos_gpu + r.prog_gpu), [`gg_${k}_util`]: gbG(r.util_gpu), [`gg_${k}_kv`]: gbG(r.kv_gb), [`gg_${k}_caben`]: int(r.caben), [`gg_${k}_b`]: int(r.b),
-    [`gg_${k}_esperan`]: int(r.esperan), [`gg_${k}_n`]: int(r.n), [`gg_${k}_copias`]: int(r.copias), [`gg_${k}_contexto`]: `${int(r.contexto)} tokens`,
-    [`gg_${k}_vel`]: r.banda ? tokG(r.banda.esperado) : '—', [`gg_${k}_piso`]: r.banda ? tokG(r.banda.piso) : '—', [`gg_${k}_techo`]: r.banda ? tokG(r.banda.techo) : '—',
-    [`gg_${k}_frac`]: r.moe ? pctG(r.moe.frac) : '—', [`gg_${k}_leido`]: r.moe ? gbG(r.moe.leido_gb) : '—', [`gg_${k}_receta`]: r.receta ? int(r.receta.gpus) : '—',
-  });
+  for (const id of GI.RACKS) if (!t.racks[id]) fail(`simuladores.${sim.id}.correr.racks.${id} no existe`);
+  for (const id of GI.REPARTOS) if (!t.repartos[id]) fail(`simuladores.${sim.id}.correr.repartos.${id} no existe`);
+  for (const id of GI.MONTAJES) if (!t.montajes[id]) fail(`simuladores.${sim.id}.correr.montajes.${id} no existe`);
+  for (const id of GI.PARADAS) if (!t.paradas[id]) fail(`simuladores.${sim.id}.correr.paradas.${id} no existe`);
+  for (const k of ['contexto', 'receta', 'pesos', 'una_conversacion', 'cabezas', 'esperan', 'lenta', 'reparto_ep', 'reparto_motor']) if (!t.vivo.porque[k]) fail(`simuladores.${sim.id}.correr.vivo.porque.${k} no existe`);
+  for (const [id] of HECHOS_GB) if (!t.hechos_b.filas[id]) fail(`simuladores.${sim.id}.correr.hechos_b.filas.${id} no existe`);
+  const R = Object.fromEntries(ESCENARIOS_G.map((k) => [k, correrG(estadoG(D, k))]));
+  for (const [k, r] of Object.entries(R)) {
+    Object.assign(V, {
+      [`gg_${k}_pesos`]: gbG(r.pesos.gb), [`gg_${k}_gpu`]: gbG(r.pesos_gpu + r.prog_gpu), [`gg_${k}_util`]: gbG(r.util_gpu), [`gg_${k}_kv`]: gbG(r.kv_gb), [`gg_${k}_caben`]: int(r.caben), [`gg_${k}_b`]: int(r.b),
+      [`gg_${k}_esperan`]: int(r.esperan), [`gg_${k}_n`]: int(r.n), [`gg_${k}_copias`]: int(r.copias), [`gg_${k}_contexto`]: `${int(r.contexto)} tokens`,
+      [`gg_${k}_vel`]: r.banda ? tokG(r.banda.esperado) : '—', [`gg_${k}_piso`]: r.banda ? tokG(r.banda.piso) : '—', [`gg_${k}_techo`]: r.banda ? tokG(r.banda.techo) : '—',
+      [`gg_${k}_frac`]: r.moe ? pctG(r.moe.frac) : '—', [`gg_${k}_leido`]: r.moe ? gbG(r.moe.leido_gb) : '—', [`gg_${k}_receta`]: r.receta ? int(r.receta.gpus) : '—',
+      [`gg_${k}_kw`]: r.kw ? kwG(r.kw) : '—', [`gg_${k}_gpus`]: int(r.gpus.length),
+    });
+    if (r.cable) Object.assign(V, { [`gg_${k}_cable`]: msG(r.cable.paso), [`gg_${k}_veces`]: int(r.cable.veces), [`gg_${k}_lat`]: msG(r.cable.latencia), [`gg_${k}_ancho`]: msG(r.cable.ancho) });
+    if (r.una) Object.assign(V, { [`gg_${k}_una_vel`]: r.una.banda ? tokG(r.una.banda.esperado) : '—', [`gg_${k}_una_caben`]: int(r.una.caben) });
+    if (r.caida) Object.assign(V, { [`gg_${k}_cortadas`]: int(r.caida.cortadas), [`gg_${k}_quedan`]: int(r.caida.quedan), [`gg_${k}_caben_despues`]: int(r.caida.caben_despues), [`gg_${k}_parte`]: gbG(r.vuelve.parte_gb), [`gg_${k}_u2`]: r.vuelve.u2 ? segG(r.vuelve.u2.s) : '—', [`gg_${k}_red`]: r.vuelve.red ? segG(r.vuelve.red.s) : '—', [`gg_${k}_n1_kw`]: r.n1.kw ? kwG(r.n1.kw) : '—' });
+    if (r.rack) Object.assign(V, { [`gg_${k}_libres`]: int(r.libres) });
+  }
   // lo que se repite en los textos: la memoria de cada GPU, la apuesta (Ergo de 1 a 32 conversaciones) y el KV en 8 bits
+  const caja = (e) => GI.caja(TT, rG(e), { equipo: e.equipo, b: e.b });
   const e1 = R.inicial, e32 = caja({ ...D.inicial, b: 32 }), kv8 = caja({ ...estadoG(D, 'millon'), kv_bits: 8 });
   const ds1 = caja({ ...estadoG(D, 'expertos'), b: 1 }), kb1c = TM.gigantes.mediciones.find((m) => m.id === TM.gigantes.ajuste.t_fijo.medicion).cruce,
     kb1 = caja({ ...estadoG(D, 'b300'), contexto: kb1c.isl + kb1c.osl, b: 1 });   // en las condiciones de la medición (revisión final, fase 6)
@@ -1632,33 +1662,68 @@ function giganteDe(sim, H, V) {
     gg_ds_frac1: pctG(ds1.moe.frac), gg_ds_leido1: gbG(ds1.moe.leido_gb), gg_ds_vel1: tokG(ds1.banda.esperado), gg_ds_e: int(ds1.moe.expertos), gg_ds_k: int(ds1.moe.por_token), gg_ds_encendidos: int(Math.round(R.expertos.moe.encendidos)),
     gg_kimi_receta_motor: R.receta.receta ? (T.calculadora.tu_modelo.motores[R.receta.receta.motor] || R.receta.receta.motor) : '—', gg_kimi_b1_vel: tokG(kb1.banda.esperado), gg_kimi_med_isl: fmt(kb1c.isl, 0), gg_kimi_med_osl: fmt(kb1c.osl, 0), gg_kimi_med: kb1.medicion ? tokG(kb1.medicion.tok_s) : '—',
   });
+  // los hechos de las paradas 3 a 5 (con su fuente, en la tabla «Los números de la parte B»)
+  const nH = (id, n = 0) => numeroRef(GIGANTES_H, { hecho: id, n }, `${sim.id}.hechos_b.${id}`);
+  const red2 = MO_equipo('dgx_b200').red_gbs, red3 = MO_equipo('dgx_b300').red_gbs, nvl = nH('dgx_b200_nvlink');
+  const alfa = TT.calc.com.entradas.find((e) => e.id === 'a').valor, CG = TT.guia.carga;
+  Object.assign(V, {
+    gg_red_b200: `${int(nH('dgx_b200_red'))} Gb/s`, gg_red_b300: `${int(nH('dgx_b300_red'))} Gb/s`, gg_red_b200_gbs: `${int(red2)} GB/s`, gg_red_b300_gbs: `${int(red3)} GB/s`,
+    gg_nvlink: `${int(nvl)} GB/s`, gg_nvlink_sentido: `${int(nvl / 2)} GB/s`, gg_menos_b200: int(nvl / 2 / red2), gg_menos_b300: int(nvl / 2 / red3), gg_alfa: `${int(alfa)} µs`,
+    gg_b200_kw: kwG(nH('dgx_b200_kw')), gg_b300_kw: kwG(nH('dgx_b300_kw_max')), gg_b300_fuentes: int(nH('dgx_b300_fuentes')), gg_gb200_kw: kwG(nH('gb200_nvl72_kw')), gg_gb300_kw: kwG(nH('gb300_nvl72_kw')),
+    gg_gb200_mem: gbG(nH('gb200_nvl72_memoria')), gg_gb300_mem: gbG(nH('gb300_nvl72_memoria_gpu')), gg_rack_gpus: int(nH('gb200_nvl72_gpus')), gg_rack_bandejas: int(nH('gb300_nvl72_bandejas')),
+    gg_carga_u2: `${fmt(CG.u2_gbs, 1)} GB/s`, gg_carga_red: `${int(CG.red_gbs)} GB/s`,
+  });
+  D.hechos_b = HECHOS_GB.map(([id, hecho, n, u]) => { const h = GIGANTES_H[hecho]; return { id, hecho, valor: nH(hecho, n), u, url: h.fuente, fecha: h.consultado }; });
+  D.hechos_b.push({ id: 'carga_u2', valor: CG.u2_gbs, u: 'gbs', url: CG.u2.url, fecha: CG.u2.fecha }, { id: 'carga_red', valor: CG.red_gbs, u: 'gbs', url: CG.red.url, fecha: CG.red.fecha }, { id: 'alfa', valor: alfa, u: 'us', url: null, fecha: null });
   // la tabla de los gigantes (se lee sin JavaScript): cada modelo de la lista en las dos cajas, en su formato nativo, con
   // el contexto y una conversación del inicial; los expertos, con una y con 32
   const filas = G0.tabla.flatMap((m) => GI.EQUIPOS.map((eq) => {
     const e = { ...D.inicial, modelo: m, equipo: eq };
     return { m, eq, r: caja(e), r32: caja({ ...e, b: 32 }) };
   }));
+  // la de la parte B: cada modelo en dos DGX B200 (por pipeline), en dos DGX B300 y en los dos racks, en su formato nativo
+  const MONTAJES_B = [['dos_b200', { parada: 'dos', equipo: 'dgx_b200', reparto: 'tp_pp', servidores: 2 }], ['dos_b300', { parada: 'dos', equipo: 'dgx_b300', reparto: 'tp_pp', servidores: 2 }], ['gb200', { parada: 'rack', rack: 'gb200_nvl72' }], ['gb300', { parada: 'rack', rack: 'gb300_nvl72' }]];
+  const filasB = G0.tabla_b.flatMap((m) => MONTAJES_B.map(([id, e]) => ({ m, id, r: correrG({ ...D.inicial, modelo: m, ...e }) })));
   Object.defineProperty(D, 'filas', { value: filas, enumerable: false });
+  Object.defineProperty(D, 'filasB', { value: filasB, enumerable: false });
   Object.defineProperty(D, 'R', { value: R, enumerable: false });
   return D;
+}
+const MO_equipo = (id) => GI.equipoDe(TT, id);
+// las columnas de memoria de cada GPU, agrupadas por caja (8) o por bandeja del rack (4); lo mismo pinta site/gigante.js
+function columnasG(r, t) {
+  const col = (x, g) => {
+    if (x.copia === null) return `<li class="gg-col is-libre" data-g-col="${g}"><span class="gg-col__b"></span><span class="gg-col__n">${g}</span></li>`;
+    const pct = (v) => `${Math.max(0, Math.min(100, (100 * v) / x.total)).toFixed(1)}%`;
+    const ocupa = x.pesos + x.prog + x.kv;
+    return `<li class="gg-col${ocupa > x.util ? ' is-rebasa' : ''}" data-g-col="${g}"><span class="gg-col__b"><i class="gg-col__p" style="height:${pct(Math.min(x.pesos + x.prog, x.util))}"></i><i class="gg-col__k" style="height:${pct(Math.max(0, Math.min(ocupa, x.util) - Math.min(x.pesos + x.prog, x.util)))}"></i><i class="gg-col__r" style="height:${pct(Math.max(0, Math.min(ocupa, x.total) - x.util))}"></i><i class="gg-col__u" style="bottom:${pct(x.util)}"></i></span><span class="gg-col__n">${g}</span></li>`;
+  };
+  return `<div class="gg-caja"><ol class="gg-cols" aria-label="${esc(t.columnas_t)}">${r.gpus.map(col).join('')}</ol></div>`;
 }
 function htmlGigante(D, t, inline, H, fuenteDe, enlaces, V) {
   const I = D.inicial, TM = TT.tu_modelo, r0 = D.R.inicial;
   const btns = (attr, lista, nombre, sel) => lista.map((id) => `<button type="button" data-g-${attr}="${id}" aria-pressed="${String(id) === String(sel)}" disabled>${nombre(id)}</button>`).join('');
+  const para = (ps) => ` data-g-para="${ps}"${ps.split(' ').includes(I.parada) ? '' : ' hidden'}`;
   const campo = (l, ayuda, cuerpo, extra = '') => `<fieldset class="campo"${extra}><legend class="campo__l">${esc(l)}</legend>${cuerpo}${ayuda ? `<small>${inline(ayuda)}</small>` : ''}</fieldset>`;
-  const PAR = ['caja', 'expertos'];
+  const PAR = GI.PARADAS;
   // el catálogo en tres grupos, como «Corre tu modelo»
   const grupo = (m) => (m.ficha.P < 40e9 ? 'chicos' : m.ficha.P < 500e9 ? 'medianos' : 'gigantes');
   const opciones = ['gigantes', 'medianos', 'chicos'].map((g) => `<optgroup label="${esc(t.grupos[g])}">${TM.modelos.filter((m) => grupo(m) === g).map((m) => `<option value="${esc(m.id)}"${m.id === I.modelo ? ' selected' : ''}>${esc(m.nombre)}</option>`).join('')}</optgroup>`).join('');
+  // los escenarios de cada parada (los de la parte A son de «Una caja» y «Los expertos»)
+  const paraDe = (k) => { const p = (D.escenarios[k] || {}).parada; return ['dos', 'cae', 'rack'].includes(p) ? p : 'caja expertos'; };
+  const escBtns = ESCENARIOS_G.map((k) => `<button type="button" data-g-escenario="${k}" aria-pressed="${k === 'inicial'}"${para(paraDe(k))} disabled>${esc(t.escenarios[k].corto)}</button>`).join('');
   const izq = `<section class="mando correr visita pod caminos gigante" data-correr aria-labelledby="gg-t">
   <h2 id="gg-t" class="correr__t">${esc(t.titulo)}</h2>
   <div class="precarga" data-precarga hidden></div>
-  ${campo(t.l_parada, t.ayuda_parada, `<div class="lista__b correr__jetsons">${btns('parada', PAR, (id) => esc(t.paradas[id].corto), I.parada)}</div>`)}
-  <div data-g-sec="caja"${I.parada === 'caja' ? '' : ' hidden'}><p>${inline(t.paradas.caja.que)}</p></div>
-  <div data-g-sec="expertos"${I.parada === 'expertos' ? '' : ' hidden'}><p>${inline(t.paradas.expertos.que)}</p></div>
-  ${campo(t.l_escenario, t.ayuda_escenario, `<div class="lista__b">${btns('escenario', ESCENARIOS_G, (k) => esc(t.escenarios[k].corto), 'inicial')}</div>`)}
+  ${campo(t.l_parada, t.ayuda_parada, `<div class="lista__b correr__jetsons gg-paradas">${btns('parada', PAR, (id) => esc(t.paradas[id].corto), I.parada)}</div>`)}
+  ${PAR.map((id) => `<div data-g-sec="${id}"${I.parada === id ? '' : ' hidden'}><p>${inline(t.paradas[id].que)}</p></div>`).join('\n  ')}
+  ${campo(t.l_escenario, t.ayuda_escenario, `<div class="lista__b">${escBtns}</div>`)}
   <div class="campo"><label class="campo__l" for="gg-modelo">${esc(t.l_modelo)}</label><select id="gg-modelo" data-g-modelo disabled>${opciones}</select><small>${inline(t.ayuda_modelo)}</small></div>
-  ${campo(t.l_equipo, t.ayuda_equipo, `<div class="seg">${btns('equipo', GI.EQUIPOS, (id) => esc(t.equipos[id]), I.equipo)}</div>`)}
+  ${campo(t.l_equipo, t.ayuda_equipo, `<div class="seg">${btns('equipo', GI.EQUIPOS, (id) => esc(t.equipos[id]), I.equipo)}</div>`, para('caja expertos dos cae'))}
+  ${campo(t.l_rack, t.ayuda_rack, `<div class="seg">${btns('rack', GI.RACKS, (id) => esc(t.racks[id]), I.rack)}</div>`, para('rack'))}
+  ${campo(t.l_montaje, t.ayuda_montaje, `<div class="seg seg--vert">${btns('montaje', GI.MONTAJES, (id) => esc(t.montajes[id]), I.montaje)}</div>`, para('cae'))}
+  ${campo(t.l_servidores, t.ayuda_servidores, `<div class="seg">${btns('servidores', GI.SERVIDORES, (v) => int(v), I.servidores)}</div>`, para('dos'))}
+  ${campo(t.l_reparto, t.ayuda_reparto, `<div class="seg">${btns('reparto', GI.REPARTOS, (id) => esc(t.repartos[id]), I.reparto)}</div>`, para('dos cae-dos'))}
   ${campo(t.l_formato, t.ayuda_formato, `<div class="seg">${btns('formato', GI.FORMATOS, (id) => esc(t.formatos[id]), I.formato)}</div>`)}
   <div class="campo campo--conv"><span class="campo__l" id="ggc-l">${esc(t.l_contexto)}</span>
     <output data-g-out="contexto" aria-labelledby="ggc-l">${int(I.contexto)}</output>
@@ -1673,27 +1738,25 @@ function htmlGigante(D, t, inline, H, fuenteDe, enlaces, V) {
   </details>
   <p class="sinjs">${esc(t.sin_js)}</p>
 </section>`;
-  // las lecturas y las columnas de memoria de cada GPU (también sin WebGL: en HTML), con el estado inicial
-  const lectura = (k, v, cl, n) => `<div class="lectura lectura--${cl}" data-g-lect="${k}"><span class="lectura__l">${esc(t.l[k])}</span><b class="lectura__v" data-valor>${v}</b><span class="lectura__m" data-nota>${n}</span></div>`;
-  const columnas = (r) => r.gpus.map((x, g) => {
-    if (x.copia === null) return `<li class="gg-col is-libre" data-g-col="${g}"><span class="gg-col__b"></span><span class="gg-col__n">${g}</span></li>`;
-    const pct = (v) => `${Math.max(0, Math.min(100, (100 * v) / x.total)).toFixed(1)}%`;
-    const ocupa = x.pesos + x.prog + x.kv;
-    return `<li class="gg-col${ocupa > x.util ? ' is-rebasa' : ''}" data-g-col="${g}"><span class="gg-col__b"><i class="gg-col__p" style="height:${pct(Math.min(x.pesos + x.prog, x.util))}"></i><i class="gg-col__k" style="height:${pct(Math.max(0, Math.min(ocupa, x.util) - Math.min(x.pesos + x.prog, x.util)))}"></i><i class="gg-col__r" style="height:${pct(Math.max(0, Math.min(ocupa, x.total) - x.util))}"></i><i class="gg-col__u" style="bottom:${pct(x.util)}"></i></span><span class="gg-col__n">${g}</span></li>`;
-  }).join('');
+  // las lecturas y las columnas de memoria de cada GPU (también sin WebGL: en HTML), con el estado inicial; las de la
+  // parte B se ven en su parada (site/gigante.js: LECTURAS)
+  const lectura = (k, v, cl, n, ps = 'caja expertos dos cae rack') => `<div class="lectura lectura--${cl}" data-g-lect="${k}"${para(ps)}><span class="lectura__l">${esc(t.l[k])}</span><b class="lectura__v" data-valor>${v}</b><span class="lectura__m" data-nota>${n}</span></div>`;
   const der = `<section class="lecturas correr__lect" aria-labelledby="ggl-t">
   <h2 id="ggl-t" class="lista__h">${esc(t.lecturas)}</h2>
   <p class="correr__cabe is-bien" data-g-frase aria-live="polite">${inline(t.frase_inicial)}</p>
   <div class="lecturas__grid">
-  ${lectura('pesos', gbG(r0.pesos_gpu + r0.prog_gpu), 'verde', `${esc(t.de)} ${gbG(r0.util_gpu)}`)}
-  ${lectura('kv', gbG(r0.kv_gb), 'verde', `${int(r0.contexto)} tokens`)}
+  ${lectura('pesos', gbG(r0.pesos_gpu + r0.prog_gpu), 'verde', `${esc(t.de)} ${gbG(r0.util_gpu)}`, 'caja expertos dos rack')}
+  ${lectura('kv', gbG(r0.kv_gb), 'verde', `${int(r0.contexto)} tokens`, 'caja expertos')}
   ${lectura('caben', int(r0.caben), 'verde', `${esc(t.pides)} ${int(r0.b)}`)}
-  ${lectura('velocidad', tokG(r0.banda.esperado), 'verde', `${tokG(r0.banda.piso)} – ${tokG(r0.banda.techo)}`)}
-  ${lectura('expertos', pctG(r0.moe.frac), 'verde', `${fmt(r0.moe.encendidos, 0)} / ${int(r0.moe.expertos)}`)}
+  ${lectura('velocidad', tokG(r0.banda.esperado), 'verde', `${tokG(r0.banda.piso)} – ${tokG(r0.banda.techo)}`, 'caja expertos dos rack')}
+  ${lectura('expertos', pctG(r0.moe.frac), 'verde', `${fmt(r0.moe.encendidos, 0)} / ${int(r0.moe.expertos)}`, 'caja expertos')}
+  ${['cable', 'una_caja'].map((k) => lectura(k, '—', 'verde', '', 'dos')).join('')}
+  ${['caida', 'vuelve', 'n1'].map((k) => lectura(k, '—', 'verde', '', 'cae')).join('')}
+  ${['luz', 'nvlink'].map((k) => lectura(k, '—', 'verde', '', 'rack')).join('')}
   </div>
   <p class="lista__g caminos__h">${esc(t.columnas_t)}</p>
-  <ol class="gg-cols" data-g-cols aria-label="${esc(t.columnas_t)}">${columnas(r0)}</ol>
-  <p class="pod__leyenda gg-leyenda"><i class="pod__i gg-i--p"></i>${esc(t.leyenda.pesos)} <i class="pod__i gg-i--k"></i>${esc(t.leyenda.kv)} <i class="pod__i gg-i--r"></i>${esc(t.leyenda.rebasa)} <i class="pod__i gg-i--u"></i>${esc(t.leyenda.util)}</p>
+  <div class="gg-cajas" data-g-cols>${columnasG(r0, t)}</div>
+  <p class="pod__leyenda gg-leyenda"><i class="pod__i gg-i--p"></i>${esc(t.leyenda.pesos)} <i class="pod__i gg-i--k"></i>${esc(t.leyenda.kv)} <i class="pod__i gg-i--r"></i>${esc(t.leyenda.rebasa)} <i class="pod__i gg-i--u"></i>${esc(t.leyenda.util)}<span data-g-para="cae" hidden> <i class="pod__i gg-i--c"></i>${esc(t.leyenda.caida)}</span></p>
   <div class="gg-exp" data-g-exp${I.parada === 'expertos' ? '' : ' hidden'}><p class="lista__g caminos__h">${esc(t.expertos_t)}</p><div class="gg-exp__rejilla" data-g-rejilla aria-hidden="true"></div><p class="nota" data-g-exp-nota>${inline(t.expertos_nota)}</p></div>
 </section>`;
   const abajo = `<section class="pantalla correr__pantalla" aria-labelledby="ggp-t">
@@ -1705,6 +1768,11 @@ function htmlGigante(D, t, inline, H, fuenteDe, enlaces, V) {
   const que = (r) => r.fallas.length ? r.fallas.map((f) => esc(T2.falla[f.id])).join(', ') : esc(T2.ok);
   const filaT = ({ m, eq, r, r32 }) => `<tr><td><b>${nombreM(m)}</b><br><small>${esc(t.equipos[eq])}</small></td><td class="num">${gbG(r.pesos.gb)}<br><small>${r.pesos.publicado ? esc(T2.publicado) : esc(T2.estimado)}</small></td><td class="num${r.pesos_gpu + r.prog_gpu > r.util_gpu ? ' no-cumple' : ''}">${gbG(r.pesos_gpu + r.prog_gpu)}<br><small>${gbG(r.util_gpu)}</small></td><td class="num">${gbG(r.kv_gb)}${r.kv_sin_dato ? `<br><small>${esc(T2.piso)}</small>` : ''}</td><td class="num${r.caben < 1 ? ' no-cumple' : ''}">${int(r.caben)}</td><td class="num">${r.banda ? tokG(r.banda.esperado) : '—'}</td><td class="num">${r.moe ? `${pctG(r.moe.frac)} → ${pctG(r32.moe.frac)}` : '—'}</td><td>${que(r)}</td></tr>`;
   const urls = [...new Set(D.filas.flatMap(({ r }) => [r.pesos.url, r.receta && r.receta.url].filter(Boolean)))];
+  // la de la parte B: dos cajas y el rack
+  const TB = t.tabla_b;
+  const filaB = ({ m, id, r }) => `<tr><td><b>${nombreM(m)}</b><br><small>${esc(TB.montajes[id])}</small></td><td class="num${r.pesos_gpu + r.prog_gpu > r.util_gpu ? ' no-cumple' : ''}">${gbG(r.pesos_gpu + r.prog_gpu)}<br><small>${gbG(r.util_gpu)}</small></td><td class="num">${int(r.n)} × ${int(r.copias)}</td><td class="num${r.caben < 1 ? ' no-cumple' : ''}">${int(r.caben)}</td><td class="num">${r.banda ? tokG(r.banda.esperado) : '—'}</td><td class="num">${r.cable ? msG(r.cable.paso) : esc(TB.nvlink)}</td><td class="num">${r.kw ? kwG(r.kw) : '—'}</td><td>${que(r)}</td></tr>`;
+  const HB = t.hechos_b, uni = (u, v) => (u === 'gbps' ? `${int(v)} Gb/s` : u === 'gbs' ? `${fmt(v, Number.isInteger(v) ? 0 : 1)} GB/s` : u === 'kw' ? kwG(v) : u === 'gb' ? `${int(v)} GB` : u === 'us' ? `${int(v)} µs` : int(v));
+  const filaH = (h) => `<tr><th scope="row">${inline(HB.filas[h.id])}</th><td class="num">${uni(h.u, h.valor)}</td><td>${h.url ? `<a href="${esc(h.url)}" rel="noopener" target="_blank">${esc(HB.fuente)} ↗</a> <small>${esc(h.fecha || '')}</small>` : esc(HB.supuesto)}</td></tr>`;
   const tabla = `<section class="seccion" id="los-gigantes" aria-labelledby="ggq-t">
   <h2 id="ggq-t">${esc(T2.titulo)}</h2>
   <p>${inline(T2.intro)}</p>
@@ -1713,6 +1781,16 @@ function htmlGigante(D, t, inline, H, fuenteDe, enlaces, V) {
   <h3>${esc(T2.escenarios_titulo)}</h3>
   <ul class="pasos-lista">${ESCENARIOS_G.filter((k) => k !== 'inicial').map((k) => `<li><b>${esc(t.escenarios[k].corto)}.</b> ${inline(t.escenarios[k].que)}</li>`).join('')}</ul>
   ${enlaces(urls)}
+</section>
+<section class="seccion" id="dos-cajas-y-el-rack" aria-labelledby="ggb-t">
+  <h2 id="ggb-t">${esc(TB.titulo)}</h2>
+  <p>${inline(TB.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--caminos tabla--gigante tabla--gigante-b"><thead><tr><th>${esc(TB.montaje)}</th><th class="num">${esc(TB.por_gpu)}</th><th class="num">${esc(TB.gpus)}</th><th class="num">${esc(TB.caben)}</th><th class="num">${esc(TB.vel)}</th><th class="num">${esc(TB.cable)}</th><th class="num">${esc(TB.luz)}</th><th>${esc(TB.que)}</th></tr></thead><tbody>${D.filasB.map(filaB).join('')}</tbody></table></div>
+  <p class="nota">${inline(TB.nota)}</p>
+  <h3 id="los-numeros">${esc(HB.titulo)}</h3>
+  <p>${inline(HB.intro)}</p>
+  <div class="tabla-envoltura"><table class="tabla tabla--gigante-h"><thead><tr><th>${esc(HB.dato)}</th><th class="num">${esc(HB.valor)}</th><th>${esc(HB.de_donde)}</th></tr></thead><tbody>${D.hechos_b.map(filaH).join('')}</tbody></table></div>
+  <p class="nota">${inline(HB.nota)}</p>
 </section>`;
   const cero = `<details class="tarjeta plegable" id="desde-cero"><summary>${esc(t.cero.titulo)}</summary>${t.cero.bloques.map((b) => `<h3>${inline(b.titulo)}</h3>${b.parrafos.map((p) => `<p>${inline(p)}</p>`).join('')}`).join('')}</details>`;
   const R = t.retos;
@@ -2183,7 +2261,7 @@ ${globos(usados)}`;
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);
   const vivos = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? crearTexto(V, usados, `simuladores.${sim.id}.correr.vivo`, false).inline(v) : v));
   const tokensDe = (txt) => txt.match(/\s*[\p{L}\p{N}]{1,6}|\s*[^\p{L}\p{N}\s]/gu);
-  const correr = !CR ? null : sim.gigante ? { ...CR, id: sim.id, modulo: 'gigante', textos: { ...vivos(t.correr.vivo), motores: T.calculadora.tu_modelo.motores }, nombres: { equipos: t.correr.equipos, formatos: t.correr.formatos, kvs: t.correr.kvs, escenarios: Object.fromEntries(Object.entries(t.correr.escenarios).map(([k, x]) => [k, x.corto])), paradas: Object.fromEntries(Object.entries(t.correr.paradas).map(([k, x]) => [k, x.corto])), l: t.correr.l, de: t.correr.de, pides: t.correr.pides }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
+  const correr = !CR ? null : sim.gigante ? { ...CR, id: sim.id, modulo: 'gigante', textos: { ...vivos(t.correr.vivo), motores: T.calculadora.tu_modelo.motores }, nombres: { equipos: t.correr.equipos, racks: t.correr.racks, repartos: t.correr.repartos, montajes: t.correr.montajes, formatos: t.correr.formatos, kvs: t.correr.kvs, escenarios: Object.fromEntries(Object.entries(t.correr.escenarios).map(([k, x]) => [k, x.corto])), paradas: Object.fromEntries(Object.entries(t.correr.paradas).map(([k, x]) => [k, x.corto])), l: t.correr.l, de: t.correr.de, pides: t.correr.pides }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.vision ? { ...CR, id: sim.id, modulo: 'camaras', textos: { ...vivos(t.correr.vivo), meta: t.correr.meta, pides: t.correr.pides }, nombres: { equipos: t.correr.equipos, escenarios: Object.fromEntries(Object.entries(t.correr.escenarios).map(([k, x]) => [k, x.corto])), etapas: t.correr.etapas }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.caminos ? { ...CR, id: sim.id, modulo: 'caminos', textos: vivos(t.correr.vivo), nombres: { tramos: t.correr.tramos, cruza: t.correr.cruza, l_extra: t.correr.l_extra }, metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }
     : sim.pod ? { ...CR, id: sim.id, modulo: 'pod', textos: vivos(t.correr.vivo), respuesta: tokensDe(t.correr.pantalla.respuesta), metas: Object.keys(t.correr.retos.metas), contador: t.correr.retos.contador, apuesta: { respuesta: t.correr.retos.apuesta.respuesta } }

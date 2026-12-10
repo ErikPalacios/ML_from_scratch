@@ -1703,5 +1703,78 @@ console.log('«Corre tu modelo», fase 6: la revisión final (lo que se arregló
   ok(!/\b50\.0 páginas|1\.00 conversaciones/.test(pag), 'el formulario dice «50 páginas» y «1 conversaciones», sin decimales de más');
 }
 
+console.log('«El modelo gigante», parte B: dos cajas, se cae una y el rack (motor/gigante.mjs) dan lo que la calculadora');
+{
+  const GI = await import('../motor/gigante.mjs');
+  const { vistaModelo } = await import('../site/modelo-vista.js');
+  const T = JSON.parse(readFileSync(new URL('../dist/calculadora/tablas.json', import.meta.url), 'utf8'));
+  const cerca = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  const rr = (r) => ({ formato: 'nativo', contexto: 8192, kv_bits: 16, ...r });
+  // 1. cada montaje de varios servidores o de rack de la calculadora (escalón «racks») es una parada: mismas conversaciones
+  //    por copia (la calculadora dice «caben» por copia), misma velocidad y, entre cajas, el mismo cable
+  const consultas = [{ modelo: 'kimi_k3', a_la_vez: 12 }, { modelo: 'kimi_k3', formato: 'bf16', a_la_vez: 12 }, { modelo: 'ergo', formato: 'bf16', a_la_vez: 8 }, { modelo: 'llama405', formato: 'bf16', a_la_vez: 40 }];
+  let vistos = 0;
+  for (const q of consultas) {
+    const x = DM.dimensionar(T, { tarea: 'modelo', ...q });
+    for (const c of x.escalones.racks.configs) {
+      const caja = c.equipo.replace('varios', 'dgx'), r = rr({ modelo: q.modelo, formato: q.formato || 'nativo' }), b = q.a_la_vez;
+      const g = /nvl72/.test(c.equipo) ? GI.rack(T, r, { equipo: c.equipo, b }) : c.servidores > 1 ? GI.dosCajas(T, r, { caja, servidores: c.servidores, reparto: c.reparto, b }) : null;
+      if (!g) continue;
+      vistos++;
+      ok(g.bmem === c.caben && g.n === c.n && g.reparto === c.reparto && cerca(g.banda.esperado, c.banda.esperado) && (!c.cable || (cerca(g.cable.t0, c.cable.t0) && cerca(g.cable.tb, c.cable.tb))),
+        `${q.modelo}${q.formato ? ` ${q.formato}` : ''} en ${c.etiqueta}: ${g.n} GPUs por copia, ${g.bmem} por copia, ${g.banda.esperado.toFixed(1)} tokens/s, como la calculadora`);
+    }
+  }
+  ok(vistos >= 12, `se compararon ${vistos} montajes de la calculadora`);
+  // 2. «Dos cajas»: Kimi K3 en dos DGX B200 por capas; el cable cruza s − 1 veces, con α supuesto de la calculadora
+  const kp = GI.dosCajas(T, rr({ modelo: 'kimi_k3' }), { caja: 'dgx_b200', servidores: 2, reparto: 'tp_pp', b: 1 });
+  const alfa = T.calc.com.entradas.find((e) => e.id === 'a').valor;
+  ok(kp.n === 16 && kp.caben === 1522 && kp.cable.veces === 1 && cerca(kp.cable.latencia, alfa * 1e-6) && cerca(kp.cable.paso, kp.cable.latencia + kp.cable.ancho) && kp.cable.gbs === GI.equipoDe(T, 'dgx_b200').red_gbs && !kp.una.cabe,
+    `Kimi K3 en dos DGX B200 por capas: 16 GPUs, caben ${kp.caben}, la fibra se cruza ${kp.cable.veces} vez por token (α = ${alfa} µs, un supuesto) y en una sola caja no cabe`);
+  const k8 = GI.dosCajas(T, rr({ modelo: 'kimi_k3' }), { caja: 'dgx_b200', servidores: 8, reparto: 'tp_pp', b: 1 });
+  const ke = GI.dosCajas(T, rr({ modelo: 'ergo' }), { caja: 'dgx_b200', servidores: 2, reparto: 'ep', b: 32 });
+  ok(k8.cable.veces === 7 && k8.gpus.length === 64 && ke.cable.veces === 2 * ke.moe.capas && ke.cable.veces > 100, `con 8 cajas por capas la fibra se cruza 7 veces; Ergo por expertos, ${ke.cable.veces} (dos por cada capa de expertos)`);
+  const de = GI.dosCajas(T, rr({ modelo: 'llama405', formato: 'fp8' }), { caja: 'dgx_b200', servidores: 2, reparto: 'ep', b: 1 });
+  ok(de.fallas.some((f) => f.id === 'reparto' && f.reparto === 'ep' && !f.moe), 'un modelo denso no se reparte por expertos: la falla «reparto»');
+  // 3. «Se cae una»: Ergo en una caja con 16 a la vez se corta entera y nadie contesta; con N+1 sigue la otra copia
+  const cu = GI.seCae(T, rr({ modelo: 'ergo' }), { montaje: 'una', caja: 'dgx_b200', b: 16 }), cn = GI.seCae(T, rr({ modelo: 'ergo' }), { montaje: 'n1', caja: 'dgx_b200', b: 16 });
+  const cd = GI.seCae(T, rr({ modelo: 'ergo' }), { montaje: 'dos', caja: 'dgx_b200', reparto: 'tp_pp', b: 16 });
+  const CG = T.guia.carga;
+  ok(cu.gpu_caida === 3 && cu.caida.cortadas === 16 && !cu.caida.sigue && cu.gpus.filter((x) => x.caida).length === 8 && cerca(cu.vuelve.u2.s, cu.pesos.gb / CG.u2_gbs) && cn.caida.sigue && cn.caida.quedan === 1 && cn.caida.cortadas === 8 && cn.caida.caben_despues === cn.bmem && cn.n1.cajas === 0 && cu.n1.cajas === 1 && cu.n1.kw === cu.equipo.kw,
+    `se cae la GPU 3: con una caja se cortan las ${cu.caida.cortadas} y nadie contesta (volver: ≥ ${cu.vuelve.u2.s.toFixed(1)} s desde los U.2 a ${CG.u2_gbs} GB/s); con N+1 se cortan ${cn.caida.cortadas} y sigue la otra copia; N+1 cuesta una caja más (${cu.n1.kw} kW)`);
+  ok(cd.caida.cortadas === 16 && !cd.caida.sigue && cerca(cd.vuelve.parte_gb, cd.pesos.gb / 2) && cd.gpus.filter((x) => x.caida).length === 16 && cd.n1.cajas === 2, 'con una copia en dos cajas, la GPU 3 apaga las 16 GPUs; cada caja recarga su mitad; N+1 son dos cajas más');
+  const c3 = GI.seCae(T, rr({ modelo: 'ergo' }), { montaje: 'una', caja: 'dgx_b300', b: 1 });
+  ok(c3.vuelve.caminos_b200 && c3.n1.sin_precio && c3.n1.kw === GI.equipoDe(T, 'dgx_b300').kw, 'en el DGX B300 la recarga usa los caminos del B200 (y se dice), y N+1 no tiene precio público');
+  // 4. «El rack»: el GB200 pide 120 kW y el GB300 142 kW (NVIDIA); 72 GPUs, 18 bandejas, NVLink por GPU del hecho
+  const g2 = GI.rack(T, rr({ modelo: 'kimi_k3' }), { equipo: 'gb200_nvl72', b: 1 }), g3 = GI.rack(T, rr({ modelo: 'llama405' }), { equipo: 'gb300_nvl72', b: 1 });
+  ok(g2.kw === 120 && g3.kw === 142 && g2.gpus.length === 72 && g2.bandejas === 18 && g2.reparto === 'ep' && g3.reparto === 'tp' && g2.nvlink_gbs === 1800 && !g2.cable && g2.copias * g2.n + g2.libres === 72,
+    `el rack: GB200 ${g2.kw} kW, GB300 ${g3.kw} kW, 72 GPUs en 18 bandejas, NVLink ${g2.nvlink_gbs} GB/s por GPU, sin fibra; Kimi K3 por expertos (${g2.copias} × ${g2.n}), Llama 405B por cada capa`);
+  // 5. la precarga: el equipo del resultado abre la parada que le toca
+  const pd = (e, o) => JSON.stringify(GI.paradaDe(e, o));
+  ok(pd('dgx_b200') === '{"parada":"caja","equipo":"dgx_b200"}' && pd('gb300_nvl72') === '{"parada":"rack","rack":"gb300_nvl72"}'
+    && GI.paradaDe('varios_b300', { s: 3, nodos: 6 }).parada === 'dos' && GI.paradaDe('varios_b300', { s: 3, nodos: 6 }).servidores === 3 && GI.paradaDe('varios_b300', { s: 3, nodos: 6 }).copias === 2
+    && GI.paradaDe('varios_b200', { s: 1, nodos: 2 }).parada === 'cae' && GI.paradaDe('varios_b200', { s: 1, nodos: 2 }).redondeo === null && GI.paradaDe('varios_b200', { s: 1, nodos: 5 }).redondeo.nodos === 5 && GI.paradaDe('amd_mi355x') === null,
+    'paradaDe: un DGX abre «Una caja»; un NVL72, «El rack»; una copia en varios, «Dos cajas»; una copia en cada uno, «Se cae una» con N+1; AMD, nada');
+  const TXM = JSON.parse(readFileSync(new URL('../dist/calculadora/tu-modelo/index.html', import.meta.url), 'utf8').match(/id="calc-datos">([\s\S]*?)<\/script>/)[1]).tx;
+  const xb = DM.dimensionar(T, { tarea: 'modelo', modelo: 'kimi_k3', formato: 'bf16', a_la_vez: 12 });
+  const hb = vistaModelo(xb, T, TXM, { pre: '', build: 'b', enlace: 'https://x/?modelo=kimi_k3&formato=bf16&a_la_vez=12', hoy: '2026-12-09', puerta: '/calculadora/' }).html;
+  const enl = (hb.match(/href="([^"]*modelo-gigante[^"]*)"/) || [, ''])[1].replace(/&amp;/g, '&');
+  const qe = new URLSearchParams(enl.split('?')[1] || '');
+  ok(xb.mejor.equipo === 'varios_b300' && qe.get('equipo') === 'varios_b300' && qe.get('s') === String(xb.mejor.servidores) && qe.get('nodos') === String(xb.mejor.nodos) && qe.get('rep') === xb.mejor.reparto,
+    `el resultado de Kimi K3 en BF16 (${xb.mejor.etiqueta}) lleva a «El modelo gigante» con s=${qe.get('s')}, nodos=${qe.get('nodos')} y rep=${qe.get('rep')}`);
+  // 6. la página sin JavaScript: la tabla de la parte B y la de los números con su fuente, en los dos idiomas
+  for (const ruta of ['/simuladores/modelo-gigante/', '/en/simuladores/modelo-gigante/']) {
+    const html = readFileSync(new URL(`../dist${ruta}index.html`, import.meta.url), 'utf8');
+    const tb = (html.split('tabla--gigante-b')[1] || '').split('</table>')[0], th = (html.split('tabla--gigante-h')[1] || '').split('</table>')[0];
+    const kimi2 = GI.dosCajas(T, rr({ modelo: 'kimi_k3' }), { caja: 'dgx_b200', servidores: 2, reparto: 'tp_pp', b: 1 });
+    const filasH = (th.match(/<tr>/g) || []).length - 1, fuentes = (th.match(/href="https:/g) || []).length;
+    ok((tb.match(/<tr>/g) || []).length === 17 && tb.includes(`>${kimi2.caben.toLocaleString('en-US')}<`) && tb.includes('120 kW') && tb.includes('142 kW') && filasH >= 17 && fuentes === filasH - 1 && /1,800 GB\/s/.test(th) && /10 µs/.test(th)
+      && /id="dos-cajas-y-el-rack"/.test(html) && !/\{[a-z0-9_]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')),
+      `${ruta}: la tabla de la parte B (4 modelos × 4 montajes; Kimi K3 en dos B200: ${kimi2.caben}; 120 y 142 kW) y ${filasH} números con fuente y fecha (α, el supuesto, sin fuente), sin marcadores sueltos`);
+  }
+  const es = json('content', 'textos', 'es.json').simuladores['modelo-gigante'], en = json('content', 'textos', 'en.json').simuladores['modelo-gigante'];
+  ok(!/parte B|part B/i.test(JSON.stringify(es.avisos) + JSON.stringify(en.avisos) + es.resumen + en.resumen) && !('parte_b' in es.correr.vivo.precarga) && !('parte_b' in en.correr.vivo.precarga), 'los textos ya no dicen que las varias cajas y el rack son «la parte B»');
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

@@ -8860,9 +8860,9 @@
     },
     "modelo-gigante": {
       "titulo": "The Giant Model",
-      "eyebrow": "Simulator 16 · One of the big models in a box of eight GPUs",
-      "linea": "Put Ergo, Kimi K3 or DeepSeek in a DGX B200 or B300 and watch each GPU’s memory fill up, how many conversations fit and how many experts each step wakes up.",
-      "resumen": "A simulator for running one of the largest published models on a box of eight GPUs, the DGX B200 or the DGX B300. Two stops: “One box” (the weights split across the eight GPUs, the KV of each conversation and the ones waiting their turn) and “The experts” (how many the conversations in the same step wake up and how much is read per token). The numbers are the ones from the “Run Your Model” calculator; you can arrive from it with your model.",
+      "eyebrow": "Simulator 16 · One of the big models, from one box to the rack",
+      "linea": "Put Ergo, Kimi K3 or DeepSeek in a DGX, split it across two boxes, knock out a GPU or move it up to an NVL72 rack: watch each GPU’s memory fill up, how many conversations fit and what crosses the cable.",
+      "resumen": "A simulator for running one of the largest published models. Five stops: “One box” (the weights on the eight GPUs of a DGX B200 or B300, the KV of each conversation and the ones waiting their turn), “The experts” (what share of each layer the conversations in the same step wake up), “Two boxes” (one copy split across servers and what crosses the fiber), “One goes down” (the whole copy shuts off, N+1 and how long it takes to come back) and “The rack” (an NVL72, everything over NVLink). The numbers are the ones from the “Run Your Model” calculator; you can arrive from it with your model.",
       "aria": "An open DGX B200 with its eight GPUs; above each GPU, a column of its memory: the weights at the bottom in purple, the conversations above them in green and, past the usable line, in red, what no longer fits.",
       "cargando": "Opening the box…",
       "hud": {
@@ -8879,12 +8879,14 @@
           "**Some models’ KV is a floor.** When the author doesn’t publish how a layer stores its attention, the minimum is counted and the table says “floor”.",
           "**A format nobody published is an estimate.** If the weights don’t exist in that format, their size is estimated from the parameters, with a warning.",
           "**The recipe rules.** When vLLM or SGLang publish a minimum number of GPUs for a model, that minimum is respected even if the weights fit in fewer.",
-          "**One box, no more.** This simulator doesn’t split a model across two DGX or an NVL72 rack; “Run Your Model” does that math."
+          "**The fiber between boxes uses an assumption.** α, the fixed wait of each crossing between servers, has no measurement for these machines: {gg_alfa} is used, the assumption from IA Privada’s calculators. The NVLink inside each box isn’t counted separately: it’s part of the fixed time that was fitted to the measurement.",
+          "**Reloading is the best case.** It’s what each box’s share weighs divided by the narrowest stretch of a DGX B200’s path (also for the B300, which doesn’t publish its paths). Starting the engine takes longer, and that isn’t measured.",
+          "**The scene is the DGX B200.** In “Two boxes” it draws the first box with its fiber lit up; in “The rack”, only its NVLink: the NVL72 rack shows in the columns (and in 3D, in “At Scale”). With the DGX B300 picked, the numbers are the B300’s even though the box drawn is the B200."
         ]
       },
       "sigue": {
         "titulo": "What’s next",
-        "texto": "This simulator stops at one box. [“At Scale”](/simuladores/la-escala/) shows the power, the air and what happens when a GPU in this box fails, and [“The Rack Row”](/simuladores/fila-de-racks/) how many of them connect. For the full math with your model, including several boxes or a rack, go back to [“Run Your Model”](/calculadora/tu-modelo/)."
+        "texto": "[“At Scale”](/simuladores/la-escala/) shows the power, the air and the NVL72 rack in 3D, and [“The Rack Row”](/simuladores/fila-de-racks/) how many boxes connect with their fiber. For the full worked math with your model, with how many copies and what it costs, go back to [“Run Your Model”](/calculadora/tu-modelo/)."
       },
       "correr": {
         "modo": {
@@ -8894,7 +8896,7 @@
         },
         "titulo": "Run the model",
         "l_parada": "The stop",
-        "ayuda_parada": "Pick what to look at: each GPU’s memory or the experts.",
+        "ayuda_parada": "Pick what to look at: one box, the experts, two boxes, a GPU that goes down or the rack.",
         "paradas": {
           "caja": {
             "corto": "1 · One box",
@@ -8903,6 +8905,18 @@
           "expertos": {
             "corto": "2 · The experts",
             "que": "How many **experts** the conversations writing in the same step wake up, how much is read for each token and how the speed changes."
+          },
+          "dos": {
+            "corto": "3 · Two boxes",
+            "que": "**A single copy** of the model split across two or more DGX, joined by fiber ([[infiniband|InfiniBand]]). See what crosses the fiber on every token and why two boxes give you **memory, not speed**."
+          },
+          "cae": {
+            "corto": "4 · One goes down",
+            "que": "GPU 3 in the first box goes down, and with it **its whole copy** shuts off, not just an eighth. See what keeps answering, how long it takes to come back and what [[n-mas-1|N+1]] costs."
+          },
+          "rack": {
+            "corto": "5 · The rack",
+            "que": "An **NVL72** rack: {gg_rack_gpus} GPUs in a single cabinet, all joined by [[nvlink|NVLink]] and cooled with [[enfriamiento-liquido|liquid]]. Here there’s no “between boxes”."
           }
         },
         "l_escenario": "Scenarios",
@@ -8939,6 +8953,30 @@
           "denso": {
             "corto": "A dense model",
             "que": "Llama 3.1 405B in FP8, a dense model (no experts): each token reads all its weights. It fits in {gg_denso_n} GPUs, so the box carries {gg_denso_copias} copies and {gg_denso_caben} conversations fit, at {gg_denso_vel} each."
+          },
+          "dos_kimi": {
+            "corto": "Kimi K3 on two B200s",
+            "que": "Kimi K3 doesn’t fit in one DGX B200, and its recipe asks for {gg_receta_receta} GPUs of this class. Split by layers across two boxes ({gg_dos_kimi_n} GPUs): {gg_dos_kimi_gpu} per GPU out of {gg_dos_kimi_util} usable, {gg_dos_kimi_caben} conversations fit and each one writes at {gg_dos_kimi_vel}. The fiber adds {gg_dos_kimi_cable} to every token."
+          },
+          "dos_bf16": {
+            "corto": "Ergo in BF16, in two boxes",
+            "que": "Ergo in sixteen bits doesn’t fit in one box ({gg_no_cabe_gpu} per GPU). In two, by layers: {gg_dos_bf16_gpu} per GPU, {gg_dos_bf16_caben} conversations fit and, with {gg_dos_bf16_b} at once, each one writes at {gg_dos_bf16_vel}."
+          },
+          "dos_ep": {
+            "corto": "By experts, many at once",
+            "que": "Ergo split by experts across two boxes, with {gg_dos_ep_b} conversations at once: each token crosses the fiber {gg_dos_ep_veces} times (there and back in every expert layer), and that adds {gg_dos_ep_cable}. In a single box it would fit and run at {gg_dos_ep_una_vel}; in two, at {gg_dos_ep_vel}."
+          },
+          "cae_una": {
+            "corto": "A GPU goes down",
+            "que": "Ergo on a DGX B200 with {gg_cae_una_b} conversations. GPU 3 goes down and the only copy shuts off: {gg_cae_una_cortadas} are cut off and nobody answers. Reloading {gg_cae_una_parte} from the drives takes at least {gg_cae_una_u2}."
+          },
+          "cae_n1": {
+            "corto": "With N+1",
+            "que": "The same with two boxes, one copy in each: GPU 3 goes down, {gg_cae_n1_cortadas} conversations are cut off and the other copy keeps answering ({gg_cae_n1_caben_despues} fit in it). The extra box draws another {gg_b200_kw}."
+          },
+          "rack_millon": {
+            "corto": "A million tokens on the rack",
+            "que": "Ergo on a GB300 NVL72 with conversations of {gg_rack_millon_contexto}: {gg_rack_millon_copias} copies of {gg_rack_millon_n} GPUs, {gg_rack_millon_caben} fit and you ask for {gg_rack_millon_b}. All over NVLink, liquid-cooled and up to {gg_gb300_kw}."
           }
         },
         "grupos": {
@@ -8949,7 +8987,7 @@
         "l_modelo": "The model",
         "ayuda_modelo": "The ones in “Run Your Model”, with their published weights. Yours can also arrive from the calculator.",
         "l_equipo": "The box",
-        "ayuda_equipo": "Both carry eight Blackwell GPUs joined by NVLink; the B300 has more memory per GPU.",
+        "ayuda_equipo": "Both carry eight Blackwell GPUs joined by NVLink; the B300 has more memory per GPU. In “Two boxes” and “One goes down”, every box is of this type.",
         "equipos": {
           "dgx_b200": "DGX B200",
           "dgx_b300": "DGX B300"
@@ -8975,7 +9013,7 @@
           "8": "8 bits",
           "16": "16 bits"
         },
-        "sin_js": "Without JavaScript the controls don’t move; below, in the table, are the giants in both boxes with their numbers.",
+        "sin_js": "Without JavaScript the controls don’t move; below, in the tables, are the giants in one box, in two boxes and on the rack, with their numbers.",
         "lecturas": "What happens in the box",
         "frase_inicial": "**Ergo fits in the DGX B200:** {gg_inicial_gpu} per GPU out of {gg_inicial_util} usable. {gg_inicial_caben} conversations like this one fit, at {gg_inicial_vel} each.",
         "l": {
@@ -8983,7 +9021,14 @@
           "kv": "KV of one conversation",
           "caben": "Conversations that fit",
           "velocidad": "Speed of each one",
-          "expertos": "Experts awake per layer"
+          "expertos": "Experts awake per layer",
+          "cable": "The fiber on each token",
+          "una_caja": "In a single box",
+          "caida": "If GPU 3 goes down",
+          "vuelve": "Reloading",
+          "n1": "N+1 costs",
+          "luz": "The rack’s power",
+          "nvlink": "NVLink per GPU"
         },
         "de": "of",
         "pides": "you ask",
@@ -8992,7 +9037,8 @@
           "pesos": "weights",
           "kv": "conversations (KV)",
           "rebasa": "doesn’t fit",
-          "util": "usable"
+          "util": "usable",
+          "caida": "the copy that went down"
         },
         "expertos_t": "One layer of experts",
         "expertos_nota": "With JavaScript, the experts of one layer light up here.",
@@ -9019,7 +9065,8 @@
             "una_conversacion": "not even one conversation fits",
             "cabezas": "the heads don’t split",
             "esperan": "with a queue",
-            "lenta": "slower than the target"
+            "lenta": "slower than the target",
+            "reparto": "that split isn’t possible"
           },
           "publicado": "published",
           "estimado": "estimated",
@@ -9063,6 +9110,39 @@
               "parrafos": [
                 "Each token needs to read the weights it uses from GPU memory; how long that takes depends on that memory’s [[ancho-de-banda|bandwidth]]. In a mixture-of-experts model, each expert layer also pays a fixed time (picking the experts and moving the tokens between GPUs) that doesn’t depend on how much is read. The math gives a floor, a ceiling and an expected value: it’s a simulation.",
                 "When there is a public measurement, it goes alongside. Kimi K3 on the DGX B300, with one conversation of {gg_kimi_med_isl} input tokens and {gg_kimi_med_osl} output tokens, as in the measurement: the simulation gives {gg_kimi_b1_vel} and the measurement, {gg_kimi_med}. Their being close doesn’t prove the math: that fixed time was fitted to this very measurement, and the other models get the same one. That’s why their speed comes out as a band."
+              ]
+            },
+            {
+              "titulo": "Two boxes: three ways to split one copy",
+              "parrafos": [
+                "When the model doesn’t fit in one box, or you want more room for conversations, a single copy is split across several boxes. Think of a kitchen spread over two buildings: you can split the recipe by steps (the first building chops and the second cooks), give each building its own specialist cooks, or have everyone cook every dish together.",
+                "**By layers** ([[pipeline-parallel|pipeline parallel]], PP): the first layers live in one box and the rest in the other. Each token goes through all of them, one after another, so it crosses the fiber only a few times: with two boxes, just once per token. It gives memory, not speed: each token still reads all its weights at the pace of one box.",
+                "**By experts** ([[expert-parallel|expert parallel]], EP): the experts of an [[moe|MoE]] model are spread across all the GPUs, and each token travels to where its experts are and comes back. That crosses the fiber twice in every expert layer: with Ergo, {gg_dos_ep_veces} times per token. It only exists with experts.",
+                "**Each layer across all of them** ([[tensor-parallel|tensor parallel]], TP): each layer is split across the GPUs of both boxes, and they all combine their results twice per layer ([[all-reduce|all-reduce]]). Inside a box that happens over NVLink; between boxes, it crosses the fiber a huge number of times."
+              ]
+            },
+            {
+              "titulo": "The cable: the fixed wait and the traffic",
+              "parrafos": [
+                "Inside a box, the GPUs talk over [[nvlink|NVLink]]: {gg_nvlink_sentido} per GPU in each direction. To another box there’s a fiber of {gg_red_b200} per GPU on the DGX B200 ({gg_red_b200_gbs}), about {gg_menos_b200} times less; on the B300, of {gg_red_b300}, about {gg_menos_b300} times less.",
+                "Each crossing pays two things, like a toll booth: the fixed wait of going through the booth (α) and the time for all the traffic to get through, which depends on the [[ancho-de-banda|bandwidth]]. With one conversation, the fixed wait rules: how many times it crosses, times α. With many conversations at once, the traffic rules.",
+                "α between servers **has no measurement** for these machines: the app uses {gg_alfa} per crossing, the same assumption as IA Privada’s calculators. If you’re going to buy, measure it on your own network, for example with the [[nccl|NCCL]] tests."
+              ]
+            },
+            {
+              "titulo": "If a GPU goes down",
+              "parrafos": [
+                "A split copy is like a chain: if one link breaks, the chain is no good. If a GPU goes down (on a DGX, [[error-xid|Xid error]] 79: the GPU “fell off the bus”), the whole copy stops answering even though the other GPUs are fine, and the conversations running on it are cut off.",
+                "That’s why [[n-mas-1|N+1]] with a giant isn’t a spare GPU: it’s **another whole copy**, another box (or two, if the copy spans two). With another copy, the others keep answering while the one that went down comes back.",
+                "Coming back means loading the weights again. The shortest possible time is what each box’s share weighs divided by the narrowest stretch of the path: {gg_carga_u2} from a DGX B200’s drives, or {gg_carga_red} from network storage. Starting the engine takes longer (it sets up memory and its programs) and that isn’t measured here."
+              ]
+            },
+            {
+              "titulo": "The NVL72 rack",
+              "parrafos": [
+                "An NVL72 rack is a cabinet with {gg_rack_gpus} GPUs in {gg_rack_bandejas} trays of four, all joined by NVLink through switch trays. It’s as if the {gg_rack_gpus} lived in one huge box: there’s no fiber between them, and NVLink gives {gg_nvlink} per GPU.",
+                "It needs liquid: the GB200 NVL72 draws about {gg_gb200_kw} and the GB300 up to {gg_gb300_kw}, both according to NVIDIA. A room cooled with air isn’t enough; “At Scale” shows it.",
+                "You end up here when a box of eight isn’t enough and you don’t want fiber in between: many long conversations, a model in sixteen bits, or you can’t get a DGX B300. It has no public price: you ask for a quote."
               ]
             }
           ]
@@ -9108,6 +9188,18 @@
             "kv8": {
               "titulo": "Half the KV",
               "como": "With a million tokens and sixteen conversations, store the KV in 8 bits and have nobody wait."
+            },
+            "dos": {
+              "titulo": "Kimi K3 on two B200s",
+              "como": "In “Two boxes”, run Kimi K3 on two DGX B200 and make it fit."
+            },
+            "n1": {
+              "titulo": "Someone answers",
+              "como": "In “One goes down”, find the setup where, when GPU 3 goes down, another copy keeps answering."
+            },
+            "rack": {
+              "titulo": "Ergo in BF16, on the rack",
+              "como": "In “The rack”, run Ergo in BF16 and make conversations fit."
             }
           },
           "pregunta": {
@@ -9116,14 +9208,18 @@
             "ver": "See an answer",
             "respuesta": [
               "First, inside the box: with a million tokens, what fills memory is no longer the weights, it’s the KV. On the DGX B200, {gg_millon_caben} conversations like that fit; storing the KV in 8 bits raises that to {gg_kv8_caben}.",
-              "For a hundred at once one box isn’t enough: you need several copies of the model, in more boxes. How many, and with what network between them, is what “Run Your Model” calculates."
+              "For a hundred at once one box isn’t enough: you need several copies of the model, in more boxes or on a rack. In “Two boxes” and “The rack” you see how much fits in each setup; exactly how many copies you need, with N+1 and its price, is what “Run Your Model” calculates."
             ]
           }
         },
         "vivo": {
           "frase": {
             "ok": "**{m} fits in the {e}**, split across {n} GPUs: {caben} conversations fit and you ask for {b}, at {vel} each.",
-            "ok_copias": "**{m} fits in {n} GPUs**, so the {e} carries {c} copies: {caben} conversations fit and you ask for {b}, at {vel} each."
+            "ok_copias": "**{m} fits in {n} GPUs**, so the {e} carries {c} copies: {caben} conversations fit and you ask for {b}, at {vel} each.",
+            "dos": "**{m} is split across {s} boxes** ({n} GPUs, {rep}): {caben} conversations fit and you ask for {b}, at {vel} each.",
+            "rack": "**{m} on the {e}:** {c} copies of {n} GPUs across the {g}; {caben} conversations fit and you ask for {b}, at {vel} each.",
+            "cae_sigue": "**GPU {g} goes down** and its whole copy shuts off, along with the conversations it was carrying (cut off: {cortadas}). {q} of {de} copies keep going, and {cd} fit in them.",
+            "cae_nada": "**GPU {g} goes down** and its whole copy shuts off, along with the conversations it was carrying (cut off: {cortadas}), and **nobody answers** until it comes back (at least {t}, just to move the weights)."
           },
           "porque": {
             "contexto": "**Your context doesn’t exist in this model:** you ask for {c} tokens and its maximum is {max}.",
@@ -9132,7 +9228,9 @@
             "una_conversacion": "**The weights fit, but not even one conversation:** its KV needs {kv} and there’s {libre} left in the whole copy.",
             "cabezas": "**The heads don’t split evenly:** the model has {q} attention heads across {n} GPUs; the engine needs them to divide exactly.",
             "esperan": "**{e} conversations wait their turn:** you ask for {b} and {caben} fit in memory.",
-            "lenta": "**Slower than your target:** {v} against {meta}."
+            "lenta": "**Slower than your target:** {v} against {meta}.",
+            "reparto_ep": "**{m} has no experts:** splitting by experts doesn’t apply; between boxes it goes by layers or each layer across all of them.",
+            "reparto_motor": "**{motor} doesn’t split like that across servers**, according to its documentation."
           },
           "notas": {
             "tp": "The model is split across {n} GPUs ([[tensor-parallel|tensor parallel]]): each one keeps a slice of every layer.",
@@ -9143,20 +9241,42 @@
             "sin_medicion": "No public measurement of this model on this box: it’s a simulation.",
             "kv_piso": "Part of this model’s attention has no published data: its KV is a floor.",
             "estimado": "These weights aren’t published in this format: their size is an estimate.",
-            "tuyo": "Your model comes from its card, the one “Run Your Model” read."
+            "tuyo": "Your model comes from its card, the one “Run Your Model” read.",
+            "cable": "Fiber crossings per token: **{v}** ({rep}). The fiber gives {g} per GPU in each direction; the NVLink inside, {nv}.",
+            "leccion": "With {b} at once, crossing takes {paso} per token: {lat} of fixed wait ({v} × α) and {anc} of traffic. With one conversation the fixed wait rules; with many, the traffic.",
+            "alfa": "α ({a} per crossing) is an assumption: there’s no measurement between servers.",
+            "memoria": "Two boxes give memory, not speed: each token reads its weights just as it would in one.",
+            "vuelve": "Coming back: each box loads its share ({gb}) again; from the drives it takes at least {u2}, and from network storage, {red}. That’s the best case: starting the engine takes longer, with no measurement.",
+            "vuelve_b300": "Using the DGX B200’s paths: the B300’s aren’t published.",
+            "n1_una": "N+1 is another whole copy: one more box, another {kw} of power{p}.",
+            "n1_varias": "N+1 is another whole copy: {k} more boxes, another {kw} of power{p}.",
+            "n1_ya": "You already have N+1: the other box carries its own copy.",
+            "precio": " and {usd} more in the calculator (its GPUs at purchase price)",
+            "sin_precio": "; the DGX B300 has no public price",
+            "rack": "The rack’s {g} GPUs share NVLink ({nv} per GPU): there’s no fiber between them and the math adds no cable time. It’s liquid-cooled: {kw}.",
+            "rack_ep": "With an expert model, the rack is split by experts, as in the calculator.",
+            "rack_libres": "{l} GPUs are left over: copies of {n} don’t fill the {g} exactly.",
+            "escena_rack": "The scene is still a DGX: the rack shows in the columns (and in 3D, in “At Scale”)."
           },
           "pantalla": {
             "linea": "vllm serve · {dentro} conversations writing · {esperan} queued · {vel} each",
-            "no_cabe": "vllm serve {m} · CUDA out of memory: the weights don’t fit"
+            "no_cabe": "vllm serve {m} · CUDA out of memory: the weights don’t fit",
+            "dos": "{cmd} · {dentro} conversations writing · {esperan} queued · {vel} each",
+            "cae": "NVRM: Xid 79, GPU {g} has fallen off the bus · copy {c} shuts down · {q} copies answering"
           },
           "estados": {
             "ok": "Writing",
             "esperan": "Queued",
             "lenta": "Slow",
-            "no_cabe": "Won’t start"
+            "no_cabe": "Won’t start",
+            "caida": "One went down",
+            "sin_servicio": "Out of service"
           },
           "etq": {
-            "gpu": "GPU {pct} % full"
+            "gpu": "GPU {pct} % full",
+            "fibra": "To the other box: {g} per GPU",
+            "caida": "GPU {g} down: its copy shuts off",
+            "rack": "In an NVL72, NVLink joins the rack’s {n} GPUs"
           },
           "exp": {
             "nota": "In this layer, {b} conversations wake up on average **{enc} of {E} experts ({frac})**; the random draw in the picture lit {sorteo}. Each step reads {leido} of weights ({fijo} is the part they all use); with a single conversation it would be {leido1}.",
@@ -9168,9 +9288,12 @@
             "formato": "in {f}",
             "contexto": "a context of {n} tokens",
             "equipo": "the box from your result ({e})",
-            "equipo_r": "the eight-GPU box closest to your result ({e})",
-            "parte_b": "your result needed more than one box; here you only see one",
-            "b": "{n} conversations at once"
+            "b": "{n} conversations at once",
+            "dos": "your model split across {s} boxes ({e}, {rep})",
+            "dos_copias": "your result carries {c} copies like this; here you see one",
+            "n1": "your boxes with one copy in each, as N+1 ({e})",
+            "n1_r": "your result carries {n} boxes; here you see two",
+            "rack": "the rack from your result ({e})"
           },
           "sin_tablas": "**Without the calculator’s tables** the model can’t run: reload the page.",
           "error": "**The math couldn’t be done:** {e}",
@@ -9178,7 +9301,105 @@
           "sin_velocidad": "won’t start",
           "denso_corto": "dense",
           "tu_opcion": "Your model: {m}",
-          "sin_nombre": "your model"
+          "sin_nombre": "your model",
+          "energia": {
+            "b300": "At full load, the **DGX B300** draws up to **{kw}**, with {f} power supplies split so that half of them (or one busbar) can fail. NVIDIA doesn’t publish how much each part draws.",
+            "dos": "The copy’s **{s} boxes** draw up to **{kw}** at full load ({kw1} each).",
+            "rack": "The **{e}** draws **{kw}** according to NVIDIA, and it’s liquid-cooled: air isn’t enough.",
+            "tabla": "**This table shows the inside of the DGX B200.** With what you picked: {txt}"
+          },
+          "aria": {
+            "b300": "An open DGX B200, the same box on the outside as the DGX B300 (its power supplies, network cards and CPUs change), with a memory column above each GPU.",
+            "dos": "An open DGX B200, the first box of the copy: the fiber to the other box lit up and a memory column above each GPU.",
+            "cae": "An open DGX B200 with GPU 3 down, in red; its copy’s columns, empty.",
+            "rack": "An open DGX B200 with its NVLink lit up: an NVL72 rack joins {n} GPUs like this, all over NVLink."
+          },
+          "caja_n": "Box {n}",
+          "fibra": "↕ the fiber between boxes: {g} per GPU in each direction",
+          "ln": {
+            "cable": "crossings: {v} · α {a}",
+            "una_si": "{caben} fit",
+            "una_no": "doesn’t fit",
+            "caida_sigue": "{q} of {de} copies keep going",
+            "caida_nada": "nobody answers",
+            "vuelve": "from the drives · over the network: {red}",
+            "n1_ya": "you already have it",
+            "n1": "{k} × {e}",
+            "luz": "liquid-cooled",
+            "nvlink": "{n} GPUs, no fiber"
+          }
+        },
+        "l_rack": "The rack",
+        "ayuda_rack": "NVIDIA’s two racks with {gg_rack_gpus} Blackwell GPUs; the GB300 has more memory per GPU ({gg_gb300_mem} against {gg_gb200_mem}).",
+        "racks": {
+          "gb200_nvl72": "GB200 NVL72",
+          "gb300_nvl72": "GB300 NVL72"
+        },
+        "l_montaje": "How it’s set up",
+        "ayuda_montaje": "A single box, one copy split across two boxes, or two boxes with one copy each (N+1).",
+        "montajes": {
+          "una": "One box",
+          "dos": "One copy in two boxes",
+          "n1": "Two boxes, one copy in each (N+1)"
+        },
+        "l_servidores": "Boxes for one copy",
+        "ayuda_servidores": "How many DGX a single copy of the model is split across.",
+        "l_reparto": "How it’s split between boxes",
+        "ayuda_reparto": "By layers ([[pipeline-parallel|pipeline parallel]]), by experts ([[expert-parallel|expert parallel]]) or each layer across all the GPUs ([[tensor-parallel|tensor parallel]]). In “Explained from scratch”, each one with its analogy.",
+        "repartos": {
+          "tp_pp": "By layers (PP)",
+          "ep": "By experts (EP)",
+          "tp": "Each layer (TP)"
+        },
+        "tabla_b": {
+          "titulo": "The giants in two boxes and on the rack",
+          "intro": "Some models from the catalog, as their author published them, with a conversation of {gg_inicial_contexto}: one copy split by layers across two DGX, and the whole NVL72 rack. They are the same numbers as [“Run Your Model”](/calculadora/tu-modelo/).",
+          "montaje": "Model and setup",
+          "por_gpu": "Per GPU (out of usable)",
+          "gpus": "GPUs × copies",
+          "caben": "Fit",
+          "vel": "Speed",
+          "cable": "The fiber per token",
+          "luz": "Power",
+          "que": "What happens",
+          "nvlink": "over NVLink",
+          "montajes": {
+            "dos_b200": "Two DGX B200, by layers",
+            "dos_b300": "Two DGX B300, by layers",
+            "gb200": "GB200 NVL72 rack",
+            "gb300": "GB300 NVL72 rack"
+          },
+          "nota": "GPUs × copies: the GPUs in one copy and how many copies fit. The fiber: how long crossing between boxes takes on each token, with one conversation (its fixed wait is an assumption). On the rack there’s no fiber: everything goes over NVLink, and the math adds no cable time, just like inside a box. Power: the maximum NVIDIA publishes for each machine, times the boxes it uses."
+        },
+        "hechos_b": {
+          "titulo": "Where each number in “Two boxes”, “One goes down” and “The rack” comes from",
+          "intro": "Each one with its source and the date it was checked. The only one without a source is α, the fixed wait of each crossing between servers: nobody publishes it for these machines, so it’s an assumption (the same one as IA Privada’s calculators).",
+          "dato": "What",
+          "valor": "How much",
+          "de_donde": "Where from",
+          "fuente": "source",
+          "supuesto": "assumption, not measured",
+          "filas": {
+            "red_b200": "The fiber from each GPU of the DGX B200 to another box (one ConnectX-7 card per GPU)",
+            "red_b300": "The same for each GPU of the DGX B300 (one ConnectX-8 per GPU)",
+            "nvlink_b200": "The NVLink of each GPU of the DGX B200, adding both directions",
+            "nvlink_b300": "The same for each GPU of the DGX B300",
+            "nvlink_gb200": "The same for each GPU of the GB200 NVL72 rack",
+            "nvlink_gb300": "The same for each GPU of the GB300 NVL72 rack",
+            "kw_b200": "The DGX B200’s maximum power",
+            "kw_b300": "The DGX B300’s",
+            "fuentes_b300": "The DGX B300’s power supplies",
+            "kw_gb200": "The GB200 NVL72 rack’s consumption (NVIDIA says “approximately”)",
+            "kw_gb300": "The GB300 NVL72 rack’s (NVIDIA says “up to”)",
+            "mem_gb200": "The memory of each GPU in the GB200 NVL72",
+            "mem_gb300": "The same for each GPU in the GB300 NVL72",
+            "gpus_gb200": "The GPUs in an NVL72 rack",
+            "bandejas_gb300": "Its compute trays (four GPUs in each)",
+            "carga_u2": "What is read from a DGX B200’s U.2 drives when loading (the narrowest stretch)",
+            "carga_red": "What network storage gives a DGX B200",
+            "alfa": "α: the fixed wait of each crossing between servers"
+          },
+          "nota": "Fiber is published in gigabits per second (Gb/s); to compare it with NVLink, which is in gigabytes (GB/s), divide by eight: {gg_red_b200} is {gg_red_b200_gbs} in each direction. NVLink is published adding both directions ({gg_nvlink}); in each direction it’s {gg_nvlink_sentido}. That’s why the B200’s fiber gives about {gg_menos_b200} times less than NVLink, and the B300’s about {gg_menos_b300}."
         }
       }
     }
@@ -11061,7 +11282,8 @@
         "fila_piezas": "the full parts list",
         "vision_armala": "“Build It”: the edge step by step (cameras, PoE switch, NVR)",
         "vision_piezas": "the cameras, the PoE switch and the machine",
-        "b300_card": "“The DGX B300: what changes”: the two servers side by side"
+        "b300_card": "“The DGX B300: what changes”: the two servers side by side",
+        "gigante_dos": "your model in two boxes, with a GPU down or on the rack"
       },
       "dojo_t": "The software, tested in the Dojo",
       "dojo_intro": "Stations where you build it and break it yourself, with software that was actually run. They are in Spanish.",
@@ -11829,12 +12051,12 @@
       "sin_receta_tuyo": "It's your model: there's no published recipe. Check that your engine supports its family before buying.",
       "sims_t": "To see it in the simulators: what each one teaches and what it doesn't",
       "sims": {
-        "modelo-gigante": "Your model in a box of eight GPUs: each one's memory, the conversations that fit and the experts each step wakes up. It does **not** show two boxes or the rack: this page covers that.",
+        "modelo-gigante": "Your model in a box of eight GPUs, split across two boxes, with a GPU down or on an NVL72 rack: each GPU’s memory, the conversations that fit, the experts and what crosses the fiber. It opens on your result’s setup.",
         "dgx-por-dentro": "The eight-GPU box piece by piece: what a DGX contains and how it's assembled. It does **not** teach the memory your model fills.",
         "la-escala": "A model split across eight GPUs: the power, the cooling and what goes down when one fails. It does **not** teach experts or long context.",
         "fila-de-racks": "A row of servers with their network: the fiber, the switches and the build. It does **not** teach a model split between two servers: there each GPU serves its own copy."
       },
-      "sims_honesto": "None of them shows a model split across servers yet: this page's sections cover that.",
+      "sims_honesto": "“The Giant Model” splits your model across servers with the same math as this page; the other three don’t.",
       "millon_api": "**Each million tokens on your server comes to ≈ {v}** with your load (the purchase spread over its useful life, the power and the operation). Its API charges {e} per million input and {s} per million output.",
       "millon_sin_api": "**Each million tokens on your server comes to ≈ {v}** with your load. There's no API with a public price to compare.",
       "api_precio": "Its API charges {e} per million input tokens and {s} per million output tokens.",

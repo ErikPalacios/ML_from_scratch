@@ -1042,6 +1042,28 @@ details.tarjeta:not([open]) { gap: 0; }
 .gg-exp__rejilla > i { aspect-ratio: 1; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule); }
 .gg-exp__rejilla > i.is-on { background: var(--yt); box-shadow: inset 0 0 0 1px var(--yd); }
 .tabla--gigante td small { color: var(--muted); }
+/* la parte B: las GPUs agrupadas por caja (8) o por bandeja del rack (4), la fibra entre cajas y la copia caída */
+[data-g-para][hidden] { display: none !important; }   /* los botones y las lecturas de otra parada (sus reglas ponen flex o grid) */
+.gg-cajas { display: grid; gap: 8px; }
+.gg-cajas--muchas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.gg-cajas--rack { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.gg-caja__t { margin: 0 0 2px; font: 700 11px/1.2 var(--mono); color: var(--muted); letter-spacing: .03em; }
+.gg-cajas--muchas .gg-cols { gap: 3px; }
+.gg-cajas--muchas .gg-col__b { height: 56px; border-radius: 4px; }
+.gg-cajas--muchas .gg-col__n, .gg-cajas--rack .gg-col__n { font-size: 9px; }
+.gg-caja--bandeja .gg-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.gg-caja--bandeja .gg-col__b { height: 44px; border-radius: 3px; }
+.gg-caja--bandeja .gg-col__u { left: -1px; right: -1px; }
+.gg-fibra { margin: 0; padding: 3px 0 3px 10px; border-left: 3px dashed var(--yd); font: 600 12px/1.35 var(--mono); color: var(--ink-2); }
+.gg-col.is-caida .gg-col__b { opacity: .4; box-shadow: inset 0 0 0 1px var(--bad); }
+.gg-col.is-cae .gg-col__b { opacity: 1; background: color-mix(in srgb, var(--bad) 28%, transparent); box-shadow: inset 0 0 0 2px var(--bad); }
+.gg-col.is-cae .gg-col__n, .gg-col.is-caida .gg-col__n { color: var(--bad); }
+.gg-i--c { background: none; box-shadow: inset 0 0 0 2px var(--bad); }
+.seg--vert { flex-direction: column; }
+.seg--vert button { text-align: left; padding-left: 12px; }
+.tabla--gigante-h td small { color: var(--muted); }
+.tabla--gigante-h th[scope="row"] { font-weight: 600; text-align: left; }
+@media (max-width: 520px) { .gg-cajas--rack { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gg-cajas--muchas { grid-template-columns: 1fr; } }
 
 @media print {
   :root:root, :root:root[data-theme] {
