@@ -503,3 +503,97 @@ Antes de publicar: `build.mjs` (60 páginas, 10 hojas), `prueba.mjs` (726 bien) 
 4. Tu compu no tiene hoja hasta que la fase 8 le dé pasos. Cuando los tenga, sale sola: la hoja se hace para todo equipo de «Ármalo a mano» con `armado` y `mano`.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 5: lo que quedó
+
+Hecho y publicado el 2026-12-10: commit `bd095b7`, BUILD `99d8398b7e73`. Los 35 pasos de la torre (25) y de la Jetson (10) citan su manual, con documento y página o sección. En la lista sin JavaScript, en «Ármala» y en la hoja, cada paso enlaza su manual. Ningún paso cambió de lugar: ningún manual contradice el orden, así que ninguna prueba de «el orden real» se tocó.
+
+Antes de publicar, sobre el árbol ya mezclado con main: `build.mjs`, `prueba.mjs` (749 bien) y `check.mjs` completo (578 ok), todo en verde. Se revisó en vivo: `check.mjs --solo mano` y `--solo hoja` contra armaservidor.trueml.app (la torre, la Jetson y los demás de «Ármalo a mano», en los dos idiomas, a 375 px, 1024 px en oscuro y 1440 px; las 10 hojas impresas en carta: todo bien); el HTML sin JS con `curl` (los 25 y 10 pasos con su línea de manual en `/` y `/en/` y en sus hojas); los 7 enlaces a manuales abren (HTTP 200, 6 PDF y la guía de NVIDIA); y «Ármala» en el navegador muestra el manual del paso con su página.
+
+**Qué hay**
+
+- **`manual` en los 35 pasos** (`{ doc, pagina, hecho }`): `doc` es uno de `mano.manuales`, `pagina` es la página impresa del manual (o la del PDF cuando el documento no trae números) y `hecho` es el dato que respalda el paso.
+- **Los manuales**:
+  - la torre: 5 (ASUS, Noctua, Fractal, más dos nuevos: la guía rápida de NVIDIA y la guía de instalación de Seasonic);
+  - la Jetson: 2 (la guía de usuario de NVIDIA, que ahora enlaza su índice, y la especificación de la tarjeta portadora).
+  Los demás documentos (Kingston, Samsung, Lenovo, la lista de compatibilidad de Noctua, el manual de la Noctua Edition de Seasonic) son fuentes de los hechos del paso, no manuales de «Antes de empezar».
+- **El manual de ASUS es ahora el oficial**: E27563, 4.ª edición (dic. 2025), de dlcdnets.asus.com. Los hechos viejos siguen citando la 1.ª edición (E22564, en doc.moyo.ua). Ahí dicen lo mismo en la misma página: entre las dos ediciones solo cambiaron dos nombres, U5G_E12 → U5G_89 y PWRBTN → PWR_BTN.
+- **Una página que no empieza con número es una sección**: «Quick Start», «Hardware Layout», «Fig. 1-5». Sale sin el «p.» (`avisoPaso` en `site/armado.js`).
+- **La marca de que no hay manual**: `sin_manual: true` en el paso, que dice «Manual: no hay uno del fabricante a la vista para este paso» (`sitio.mano.sin_manual`, en los dos idiomas). El build falla si un paso trae `manual` y `sin_manual` a la vez. **Ninguno de los 35 la necesitó**: está lista para la fase 6, donde el manual del chasis no se pudo leer.
+- **Una herramienta nueva en la torre**: el desarmador Torx T20 (paso `cpu`).
+- **Las fechas**: `revisado` y `armado_revisado` dicen 2026-12-10 en los dos equipos (la Jetson no tenía `armado_revisado`). Cada hecho nuevo o corregido trae su `revisado`.
+- **Las pruebas**: `tools/prueba.mjs` suma 23 en el bloque «fase 5». Revisan:
+  - que todo paso traiga `manual` con documento y página, o `sin_manual`;
+  - que los manuales tengan dirección y fecha de hoy;
+  - que el hecho de cada paso exista;
+  - las fechas;
+  - que los 35 pasos sin JavaScript enlacen su manual y que la hoja lo imprima, en los dos idiomas;
+  - lo corregido (disipador, CPU, Nexus+ 2, adaptador, riel, USB, Jetson), para que no vuelva;
+  - con un paso de mentira, la sección sin «p.», `sin_manual` y la falla de los dos juntos.
+
+**La tabla** (paso, manual, página, si cambió algo)
+
+| Paso | Manual | Página | Qué cambió |
+|---|---|---|---|
+| **La torre** | | | |
+| cpu | ASUS E27563 | 2-1, 2-2 | **Sí.** El sTR5 entra con su marco por unos rieles: se quita la tapa del socket, se cierra el marco de presión y se aprietan 3 tornillos Torx T20 en orden 1-2-3. Antes: «se baja derecho y se cierra el socket», que es de otro socket. El orden y la punta salen de la guía de Lenovo (ThinkStation P8, p. 12-13); la de AMD no se encontró. |
+| pasta | Noctua | 2 | **Poco.** «En este paso solo le quitas esa tapa» (la pasta ya viene puesta; la fase 1 lo había corregido). |
+| disipador | Noctua | 1, 2 | **Sí.** Se le quitan los ventiladores para llegar a los tornillos, que entran en las roscas del socket: 3 vueltas y otra ronda, máx. 0.6 N·m. **En esta tarjeta solo va en horizontal, soplando hacia arriba** (lista de compatibilidad de Noctua). Antes decía «del frente hacia atrás». También cambiaron las fichas del disipador y de los ventiladores. |
+| ram | ASUS | 2-3 | **Poco.** Un solo seguro, en un extremo; se toma por las orillas (Kingston). |
+| disco | ASUS | 2-4–2-12 | **Sí.** El M.2_1 tiene su disipador chico; M.2_2 a M.2_4 van bajo el grande, con su cable a M.2_FAN. Q-Latch en el sentido del reloj; quitar la película de los pads. Los tornillos no vienen con el disco (Samsung, p. 5 y 14). |
+| madre | ASUS | 2-13 | **Sí.** La placa de I/O ya viene puesta; 10 tornillos sin apretar de más; los postes con la llave del gabinete (Fractal, p. 18). |
+| fuente | Seasonic | 3, 4 | **Sí.** El ventilador: en modo híbrido, hacia arriba; en normal da igual, pero no hacia abajo si el piso no ventila. Antes: «mirando al filtro del piso». El marco del gabinete lleva 4 tornillos (Fractal, p. 14). |
+| gpu1 | NVIDIA, guía rápida | 6–10 | **Sí.** Ocupa dos ranuras: se quitan **las dos** tapas y se empuja con suavidad. |
+| gpu2 | ASUS | 1-8 | **Sí.** Se nombra la ranura (PCIEX16(G5)_5). Un «ojo» dice que la separación es elección de la página: ASUS solo recomienda ranuras para 3 y 4 tarjetas. |
+| atx24 | ASUS | 1-11 | No. |
+| eps1 | ASUS | 1-11, 2-14 | **Un «ojo».** Al lado están PCIE_CPU_12V_1 y _2, con forma de PCIe, para dos fuentes (2-15): ahí un PCIe sí entra. |
+| eps2 | ASUS | 2-14 | **Poco.** Nombra los dos (CPU_12V(1)_1 y (2)_1). El manual los dibuja conectados, pero no dice con palabras que sean obligatorios. |
+| pcie8a | ASUS | 1-7, 1-11 | **Un «ojo».** Con una fuente y los dos PCIE_8P conectados, ASUS pide una fuente de un solo riel (2-14); la TX-1600 tiene 1 (Hardware Busters). |
+| pcie8b | ASUS | 1-2, 1-11 | **Sí.** No está «justo debajo»: el ATX de 24 pines queda entre los dos. |
+| gpu1_12v | NVIDIA, guía rápida | 10–12 | **Un «ojo».** NVIDIA pide usar solo su adaptador, con dos PCIe de 8 pines. La escena sigue con el cable 12V-2x6 de la fuente. |
+| gpu2_12v | NVIDIA, guía rápida | 10–12 | **Un «ojo».** Igual que el de la GPU 1. |
+| cpu_fan | ASUS | 1-10 | No. |
+| cha_fan | Fractal | 20 | **Sí.** Los 3 ventiladores van al concentrador Nexus+ 2 (con corriente por SATA) y de él sale un solo cable a un CHA_FAN. Antes: cada uno a su CHA_FAN. También cambió la ficha del cable. |
+| f_panel | ASUS | 1-20 | **Poco.** Los conectores del gabinete son POWER SW, POWER LED y Reset (Fractal, p. 19); el pin es PWR_BTN. |
+| usb3 | ASUS | 1-13 | **Poco.** Nombra U5G_89; ya no dice «azules». Un «ojo» avisa del cable USB 2.0 que la escena no dibuja. |
+| usbc | ASUS | 1-13 | **Poco.** Nombra U20G_C7. |
+| audio | ASUS | 1-15 | **Poco.** Nombra F_AUDIO. |
+| red10g | ASUS | 1-24 | No. |
+| red_bmc | ASUS | 1-24 | **Un «ojo».** DM_IP_FIX fija el BMC en 10.10.10.10 (1-15). |
+| corriente | Seasonic | 6 | **Sí.** Contacto con tierra, la fuente nunca se abre (manual de la Noctua Edition); interruptor en I. El hecho `fuente_entrada` decía «C19» de la fuente: la entrada es C20 y el cable trae C19. Lo del BMC (~1 min, 1-22) se confirmó. |
+| **La Jetson** | | | |
+| modulo | NVIDIA, guía | How-to Guides | **Un «ojo».** El paso 1 de NVIDIA: prenderla una vez antes de instalar y oprimir Esc para leer la versión del firmware. Que el kit ya trae el módulo puesto no está escrito, solo se entiende (queda dicho en la nota de `kit_sodimm`). |
+| disipador | NVIDIA, guía | How-to Guides | No. |
+| ventilador | Especificación de la tarjeta | 5 | **Poco.** El conector se llama J13, de 4 pines. |
+| nvme | Especificación de la tarjeta | Fig. 1-5 | **Poco.** Que va por abajo lo dice la especificación, no la guía. Solo discos de una cara. |
+| microsd | NVIDIA, guía | Quick Start | **Sí.** Ya no dice «puedes poner las dos» (la guía no lo dice). Ahora: si pones las dos, el instalador te pregunta en cuál. |
+| video | NVIDIA, guía | Hardware Layout | **Poco.** El adaptador puede ser pasivo o activo; la lista de hardware de NVIDIA pone uno activo. |
+| teclado_usb | NVIDIA, guía | Quick Start | No. |
+| memoria | NVIDIA, guía | Quick Start | No. |
+| red | NVIDIA, guía | Hardware Layout | No. La red no está en la lista para conectar de NVIDIA: que sea opcional es correcto. |
+| corriente | NVIDIA, guía | Quick Start | **Poco.** `kit_auto`: «de fábrica se prende sola». Antes: «no tiene botón que oprimir»; un puente (J14) puede cambiarlo. `kit_dc` cita ahora la distribución del hardware, que es donde está la medida. |
+
+**Decisiones tomadas sin el dueño**
+
+1. **El cable de las GPUs**: NVIDIA pide su adaptador. La escena sigue con el cable 12V-2x6 nativo de la fuente, y un «ojo» lo dice; cambiar la escena es trabajo de la rama de los gráficos 3D. La fuente trae 6 PCIe de 8 pines, que alcanzan justo: 4 para los dos adaptadores y 2 para los PCIE_8P.
+2. **El Torx T20 y el orden 1-2-3 salen de Lenovo**, de su guía del CPU de la ThinkStation P8, que lista el mismo 9975WX. No hay documento de AMD ni de ASUS que lo diga, y el texto lo explica. «Si viene en la caja del CPU no se pudo confirmar».
+3. **Un solo manual por paso**: el que más dice de ese paso. Los otros documentos van como fuentes en los hechos del paso.
+4. **Manuales sin número de página** (las guías de NVIDIA y de Seasonic): se cuenta la página del PDF. En la Jetson se nombra la sección de la guía web.
+5. **La guía de Seasonic es una copia**: la de trovaprezzi.it, rotulada «Prime TX 1600W». seasonic.com bloquea la lectura automática y el enlace de Noctua al manual de la TX-1600 dio error. Su nota lo dice.
+6. **No se agregó un paso para el cable USB 2.0 del gabinete** ni para el SATA del Nexus+ 2, porque eso es escena 3D. Los dos quedan dichos en el texto.
+7. **El orden no cambió.** El capítulo 2 de ASUS (CPU → disipador → RAM → M.2 → tarjeta al gabinete) y la lista de NVIDIA (almacenamiento, monitor, teclado, memoria USB, corriente al final) no lo contradicen.
+
+**Pendiente**
+
+1. **Para la rama de los gráficos 3D** (`claude/herramientas-piezas-aaa-c54582`); la fase 5 no tocó la escena. Revisar:
+   - que el disipador de la torre sople hacia arriba;
+   - que los ventiladores del gabinete vayan a un concentrador (un solo cable a la tarjeta, más el SATA);
+   - el adaptador de NVIDIA en las GPUs;
+   - el cable USB 2.0;
+   - la pasta que se ve sobre el CPU (pendiente de la fase 1).
+2. **La guía de AMD para el socket sTR5** no se encontró: el enlace viejo de AMD redirige a la página de drivers. Tampoco se confirmó si el Torx T20 viene en la caja del CPU.
+3. **El USB-C del Define 7 XL**: la página del producto dice 20 Gb/s y la guía de usuario rotula «USB 3.1 Gen2» (10 Gb/s). Se dejó 20, con la nota.
+4. `fan_primero` (Jetson) cita una página archivada de JetPack 6; la guía actual no tiene una equivalente a la vista.
+5. Los pasos que hablan como simulador («Elige cuál…») siguen igual: es la fase 9 (pendiente 1 de la fase 4).
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
