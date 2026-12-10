@@ -235,7 +235,7 @@ function datosGlobos(ids) {
   return `<script type="application/json" id="g-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
 }
 
-function pagina({ path, title, desc, actual, contenido, toc = '', ancho = false, globos = [], diagramas = false, scripts = [], leccion = false }) {
+function pagina({ path, title, desc, actual, contenido, toc = '', ancho = false, globos = [], diagramas = false, simulas = false, scripts = [], leccion = false }) {
   const url = SITIO.url + path;
   const og = existsSync(join(ROOT, 'site', 'og.png'));
   return `<!doctype html>
@@ -275,7 +275,7 @@ ${globos.length ? datosGlobos(globos) : ''}
 ${diagramas ? '<script src="/diagram.js" defer></script>' : ''}
 <script src="/codigo.js" defer></script>
 <script src="/piezas.js" defer></script>
-<script src="/app.js" defer></script>
+${simulas ? '<script src="/simulas.js" defer></script>\n' : ''}<script src="/app.js" defer></script>
 ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </body>
 </html>
@@ -317,7 +317,7 @@ function paginaLeccion(l) {
 </article>`;
   const toc = `<aside class="toc" aria-label="En esta página"><p class="toc__title">En esta página</p><ol class="toc__list">${secciones}</ol><div class="toc__foot">${l.n} · ${esc(mod.titulo)}<br><a href="#titulo">↑ Arriba</a></div></aside>`;
   return pagina({ path: l.url, title: `${l.titulo} · ${SITIO.nombre} · TrueML`, desc: `${m.subtitulo} ${m.pregunta}`, actual: l.id, contenido, toc,
-    globos: [...l.terminos], diagramas: l.html.includes('dg-mount'), leccion: true });
+    globos: [...l.terminos], diagramas: l.html.includes('dg-mount'), simulas: l.html.includes('data-simula'), leccion: true });
 }
 
 // ================================================================ inicio
@@ -582,7 +582,7 @@ for (const [path, html] of Object.entries(pages)) {
   writeFileSync(join(OUT, path, 'index.html'), html);
   console.log(`[build] ${path}`);
 }
-for (const f of ['app.js', 'repaso.js', 'icon.svg', 'manifest.webmanifest', 'og.png']) if (existsSync(join(ROOT, 'site', f))) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
+for (const f of ['app.js', 'simulas.js', 'repaso.js', 'icon.svg', 'manifest.webmanifest', 'og.png']) if (existsSync(join(ROOT, 'site', f))) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 // el video de la portada: se copia tal cual y nunca entra a la caché del service worker (ver site/sw.js)
 if (!SOLO && existsSync(join(ROOT, 'site', 'video'))) { mkdirSync(join(OUT, 'video'), { recursive: true }); for (const f of readdirSync(join(ROOT, 'site', 'video'))) if (!f.startsWith('.')) copyFileSync(join(ROOT, 'site', 'video', f), join(OUT, 'video', f)); }
 copyFileSync(join(ROOT, 'vendor', 'ronda', 'diagram.js'), join(OUT, 'diagram.js'));
@@ -602,10 +602,10 @@ const TARJETAS = REPASO ? JSON.stringify(REPASO) : '';
 if (REPASO) { writeFileSync(join(OUT, 'repaso', 'tarjetas.json'), TARJETAS); console.log(`[build] repaso: ${REPASO.tarjetas.length} tarjetas · tarjetas.json ${(Buffer.byteLength(TARJETAS) / 1024).toFixed(0)} KB`); }
 
 const urls = Object.keys(pages);
-const core = [...urls, '/sensei.css', '/app.js', '/codigo.js', '/piezas.js', '/diagram.js', '/indice.json', '/icon.svg', '/manifest.webmanifest', ...(REPASO ? ['/repaso.js', '/repaso/tarjetas.json'] : [])];
+const core = [...urls, '/sensei.css', '/app.js', '/simulas.js', '/codigo.js', '/piezas.js', '/diagram.js', '/indice.json', '/icon.svg', '/manifest.webmanifest', ...(REPASO ? ['/repaso.js', '/repaso/tarjetas.json'] : [])];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
-hash.update(CSS).update(TARJETAS).update(leer(join(ROOT, 'site', 'repaso.js'))).update(leer(join(ROOT, 'site', 'app.js'))).update(leer(join(ROOT, 'vendor', 'ronda', 'diagram.js'))).update(leer(join(ROOT, 'vendor', 'trueml', 'piezas.js'))).update(leer(join(ROOT, 'vendor', 'trueml', 'codigo.js')));
+hash.update(CSS).update(TARJETAS).update(leer(join(ROOT, 'site', 'repaso.js'))).update(leer(join(ROOT, 'site', 'app.js'))).update(leer(join(ROOT, 'site', 'simulas.js'))).update(leer(join(ROOT, 'vendor', 'ronda', 'diagram.js'))).update(leer(join(ROOT, 'vendor', 'trueml', 'piezas.js'))).update(leer(join(ROOT, 'vendor', 'trueml', 'codigo.js')));
 const BUILD = hash.digest('hex').slice(0, 12);
 writeFileSync(join(OUT, 'sw.js'), leer(join(ROOT, 'site', 'sw.js')).replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITIO.url}/sitemap.xml\n`);
