@@ -18,13 +18,16 @@ const sensei = JSON.parse(readFileSync(join(ROOT, 'data', 'sensei.json'), 'utf8'
 const iaPrivada = JSON.parse(readFileSync(join(ROOT, 'data', 'ia-privada.json'), 'utf8'));
 // Las apps principales: Sensei (entender) y el Dojo (practicar), cada una con su avance. site.destacada sigue sirviendo.
 const DEST = site.destacadas || [site.destacada];
+// La estrella: el boleto grande del bloque de arriba (hoy «Arma tu servidor»), junto a las destacadas con «portal».
+const EST = site.estrella;
+const TODAS = [...DEST, ...(EST ? [EST] : []), ...site.apps];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const today = new Date().toISOString().slice(0, 10);
 
 // {{id}} en los textos de los datos: la URL de esa herramienta (o repo, issues)
-const URLS = { repo: site.repo, issues: site.issues, ...Object.fromEntries([...DEST, ...site.apps].map((a) => [a.id, a.url])) };
+const URLS = { repo: site.repo, issues: site.issues, ...Object.fromEntries(TODAS.map((a) => [a.id, a.url])) };
 const enlaces = (t) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in URLS)) fail(`no hay URL para {{${k}}}`); return URLS[k]; });
-try { [...DEST, ...site.apps, ...site.rutas].forEach((x) => etapas(x.etapas)); } catch (e) { fail(e.message); }
+try { [...TODAS, ...site.rutas].forEach((x) => etapas(x.etapas)); } catch (e) { fail(e.message); }
 
 // ---------------------------------------------------------------- piezas
 const herramienta = (a) => `<article class="p-tool" data-etapas="${etapas(a.etapas).join(' ')}" data-nombre="${esc(a.title)}" data-resumen="${esc(resumen(a.etapas))}">
@@ -51,6 +54,7 @@ function lecciones(app) {
     texto: `${hechas.length} de ${app.total} lecciones listas · ${modulos.join(' · ')}` };
 }
 const destacada = DEST.map((d, k) => {
+  if (d.portal && EST) return '';
   const av = AVANCE[d.avance || 'dojo']();
   return `<article class="p-dojo" id="${esc(d.id === 'taller' ? 'dojo' : d.id)}" data-etapas="${etapas(d.etapas).join(' ')}" data-nombre="${esc(d.title)}" data-resumen="${esc(resumen(d.etapas))}">
       ${franja('tm-stripe p-dojo-stripe')}
@@ -62,7 +66,54 @@ const destacada = DEST.map((d, k) => {
         <a class="p-btn p-btn-y" href="${esc(d.url)}">${esc(d.cta)} →</a>
       </div>
     </article>`;
-}).join('\n    ');
+}).filter(Boolean).join('\n    ');
+
+// ---------------------------------------------------------------- el bloque de arriba (Claude Design: «E · Combinada»)
+// Las destacadas con «portal», cortas y en columna, y la estrella como boleto amarillo con su ilustración de blueprint.
+const ILU = `<svg viewBox="0 0 374 170" aria-hidden="true">
+            <g class="p-flota">
+              <polygon points="187,44 237,63 187,82 137,63" fill="rgba(14,21,48,.12)"/><polygon points="137,63 187,82 187,90 137,71" fill="rgba(14,21,48,.22)"/>
+              <polygon points="187,82 237,63 237,71 187,90" fill="rgba(14,21,48,.32)"/><path d="M162 59l25 9M168 55l25 9M174 51l25 9" stroke-width="1" opacity=".6"/>
+            </g>
+            <g class="p-flota p-flota2"><polygon points="262,40 304,56 304,61 262,45" fill="rgba(14,21,48,.18)"/><polygon points="270,30 312,46 312,51 270,35" fill="rgba(14,21,48,.18)"/></g>
+            <path d="M187 94v16M283 66v44" stroke-width="1" stroke-dasharray="3 4"/>
+            <polygon points="187,98 257,124 187,150 117,124" fill="rgba(14,21,48,.1)"/><polygon points="117,124 187,150 187,166 117,140" fill="rgba(14,21,48,.22)"/>
+            <polygon points="187,150 257,124 257,140 187,166" fill="#0E1530"/><path d="M127 134v6M133 136v6M139 138v6M145 140v6" stroke-width="1.4"/>
+            <circle class="p-led" cx="204" cy="152" r="2.6" fill="#3DDBA8"/><circle class="p-led p-led2" cx="214" cy="148.3" r="2.6" fill="#3DDBA8"/>
+            <circle class="p-led p-led3" cx="224" cy="144.6" r="2.6" fill="#3DDBA8"/><circle cx="234" cy="140.9" r="2.6" fill="#EC6A3F"/>
+            <circle class="p-led p-led2" cx="244" cy="137.2" r="2.6" fill="#3DDBA8"/>
+            <path d="M36 52h70l31 11M318 30h40M18 150h80l19 -10" fill="none" stroke-width="1"/>
+            <text x="36" y="46">GPU · VRAM</text><text x="322" y="24">RAM</text><text x="18" y="164">ENERGÍA · CALOR</text>
+          </svg>`;
+const mini = (d, k) => `<article class="p-mini" id="${esc(d.id === 'taller' ? 'dojo' : d.id)}">
+          ${franja('tm-stripe p-mini-stripe')}
+          <div class="p-mini-body">
+            <span class="p-num p-num-y">${String(k).padStart(2, '0')} · ${esc(d.tag)}</span>
+            <h2>${esc(d.title)}</h2>
+            <p>${esc(d.corto || d.text)}</p>
+            <a class="p-btn p-btn-y p-mini-btn" href="${esc(d.url)}">${esc(d.cta)} →</a>
+          </div>
+        </article>`;
+const PORTAL = EST ? `<section class="p-portal" aria-label="Para empezar">
+      <div class="p-portal-par">
+        ${DEST.map((d, k) => (d.portal ? mini(d, k) : '')).filter(Boolean).join('\n        ')}
+      </div>
+      <article class="p-boleto" id="${esc(EST.id)}">
+        <div class="p-boleto-ilu">
+          ${ILU}
+          ${EST.sello ? `<span class="p-sello">${esc(EST.sello)}</span>` : ''}
+        </div>
+        <div class="p-boleto-body">
+          <span class="p-num p-boleto-num">${String(DEST.length).padStart(2, '0')} · ${esc(EST.tag)}</span>
+          <h2>${esc(EST.title)}</h2>
+          <p>${esc(EST.text)}</p>
+        </div>
+        <div class="p-boleto-pie">
+          ${EST.cifra ? `<div class="p-cifra"><b>${esc(EST.cifra)}</b><span>${esc(EST.cifraTexto)}</span></div>` : ''}
+          <a class="p-btn p-boleto-btn" href="${esc(EST.url)}">${esc(EST.cta)} →</a>
+        </div>
+      </article>
+    </section>` : '';
 
 const ruta = (r, i) => `<div class="p-card p-ruta" data-etapas="${etapas(r.etapas).join(' ')}" data-nombre="${esc(r.titulo)}" data-resumen="${esc(resumen(r.etapas))}">
       <div class="p-tool-h"><span class="p-num">${String(i + 1).padStart(2, '0')}</span>${miniT(r.etapas, { etiqueta: false })}</div>
@@ -100,7 +151,7 @@ const vars = {
   JSONLD: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url + '/', inLanguage: 'es',
     description: site.description, author: { '@type': 'Person', name: site.author }, license: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' }).replace(/</g, '\\u003c'),
   NAVMARK: marca(), TEMA: selectorTema(), KICKER: esc(site.kicker), BOTONES: site.botones?.length ? `    <div class="p-btns">${site.botones.map(boton).join('')}</div>\n` : '',
-  T, CAPTION: esc(site.caption), DESTACADA: destacada, HERRAMIENTAS: site.apps.map(herramienta).join('\n      '),
+  T, CAPTION: esc(site.caption), PORTAL, DESTACADA: destacada, HERRAMIENTAS: site.apps.map(herramienta).join('\n      '),
   RUTAS: site.rutas.map(ruta).join('\n    '),
   GARANTIAS: site.garantias.map((g, i) => `<li><span class="p-check p-check-${i % 4}">✓</span>${esc(g)}</li>`).join(''),
   FEEDBACK_T: esc(site.feedback.titulo), FEEDBACK: enlaces(site.feedback.texto),
@@ -133,8 +184,8 @@ for (const f of ['icon.svg', 'og.png']) {
 }
 // robots.txt también lista el sitemap de cada herramienta (sus subdominios de trueml.app): Google los acepta aquí
 // aunque sean de otro host, y así encuentra todas las páginas desde la portada.
-const sitemaps = [site.url, ...new Set([...site.destacadas, ...site.apps].map((a) => a.url.replace(/\/$/, '')))].map((u) => `Sitemap: ${u}/sitemap.xml`);
+const sitemaps = [site.url, ...new Set(TODAS.map((a) => a.url.replace(/\/$/, '')))].map((u) => `Sitemap: ${u}/sitemap.xml`);
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\n${sitemaps.join('\n')}\n`);
-const urls = [site.url + '/', site.url + '/privacidad/', ...[...DEST, ...site.apps].filter((a) => a.url).map((a) => a.url + '/')];
+const urls = [site.url + '/', site.url + '/privacidad/', ...TODAS.filter((a) => a.url).map((a) => a.url + '/')];
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-console.log(`[build] dist/ listo · ${DEST.map((d) => d.title).join(' + ')} + ${site.apps.length} herramientas · ${site.rutas.length} rutas · Dojo ${listas.length}/${dojo.total} · ${urls.length} URLs en el sitemap`);
+console.log(`[build] dist/ listo · ${DEST.map((d) => d.title).join(' + ')}${EST ? ` + ${EST.title} (estrella)` : ''} + ${site.apps.length} herramientas · ${site.rutas.length} rutas · Dojo ${listas.length}/${dojo.total} · ${urls.length} URLs en el sitemap`);

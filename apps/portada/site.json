@@ -1,5 +1,5 @@
 {
-  "nota": "Todo lo de la portada sale de aquí. Agregar una herramienta = una entrada en apps con sus etapas (ids de apps/trueml/etapas.json o \"todas\"). El avance del Dojo lo genera apps/trueml/sync.mjs en data/dojo.json.",
+  "nota": "Todo lo de la portada sale de aquí. Agregar una herramienta = una entrada en apps con sus etapas (ids de apps/trueml/etapas.json o \"todas\"). El avance del Dojo lo genera apps/trueml/sync.mjs en data/dojo.json. La «estrella» es el boleto grande del bloque de arriba; las destacadas con «portal» van a su lado en versión corta («corto»).",
   "name": "TrueML",
   "url": "https://trueml.app",
   "tagline": "Herramientas gratuitas para aprender y practicar ML engineering: un curso de teoría y un dojo de práctica, sin cuenta, sin conexión, en español.",
@@ -25,7 +25,9 @@
       "url": "https://sensei.trueml.app",
       "cta": "Entrar con el Sensei",
       "etapas": "todas",
-      "avance": "sensei"
+      "avance": "sensei",
+      "portal": true,
+      "corto": "El curso de teoría de TrueML: ML engineering desde cero, para entenderlo de verdad."
     },
     {
       "id": "taller",
@@ -35,7 +37,9 @@
       "url": "https://dojo.trueml.app",
       "cta": "Entrar al dojo",
       "etapas": "todas",
-      "avance": "dojo"
+      "avance": "dojo",
+      "portal": true,
+      "corto": "Cada paso del diseño de un sistema de ML, desde el dato hasta el monitoreo en producción."
     },
     {
       "id": "ia-privada",
@@ -48,6 +52,21 @@
       "avance": "ia"
     }
   ],
+  "estrella": {
+    "id": "arma",
+    "tag": "Nuevo · Simuladores",
+    "title": "Arma tu servidor",
+    "text": "Mueves una pieza y ves qué pasa por dentro: memoria, potencia, calor y velocidad de respuesta.",
+    "url": "https://armaservidor.trueml.app",
+    "cta": "Armar mi servidor",
+    "cifra": "16",
+    "cifraTexto": "simuladores",
+    "sello": "Gratis",
+    "etapas": [
+      "api",
+      "orquestacion"
+    ]
+  },
   "apps": [
     {
       "id": "curso",
@@ -108,19 +127,6 @@
       "cta": "Probar la demo",
       "etapas": "todas",
       "num": "05"
-    },
-    {
-      "id": "arma",
-      "tag": "Simuladores",
-      "title": "Arma tu servidor",
-      "text": "Monta servidores de IA propios pieza por pieza, de una Jetson a un rack: cada cable, la luz y el calor, y la respuesta escribiéndose a la velocidad del hardware. Incluye una calculadora para saber qué servidor necesitas para tu modelo.",
-      "url": "https://armaservidor.trueml.app",
-      "cta": "Armar un servidor",
-      "etapas": [
-        "api",
-        "orquestacion"
-      ],
-      "num": "06"
     }
   ],
   "rutas": [
