@@ -1838,9 +1838,65 @@ console.log('«Ármalo a mano», fase 1: «Antes de empezar» y el aviso de paso
     ok(i > 0 && j > i && sec.includes(S.manda_t) && sec.includes(S.herramientas) && sec.includes(S.cuidados) && (sec.match(/class="ficha__fuentes"/g) || []).length >= 4 && !/\{[a-z0-9_]+\}/.test(sec) && (pasos.match(/<li>/g) || []).length === n && !/aviso-paso/.test(pasos),
       `${L === 'en' ? '/en' : ''}/simuladores/${id}/: «${S.titulo}» arriba de los ${n} pasos, con herramientas, cuidados, fuentes y «${S.manda_t}»; ningún paso con aviso todavía`);
   }
-  // los otros simuladores no cambian: ninguno más trae «Antes de empezar»
-  const otros = simuladores.filter((s) => !['la-torre', 'jetson'].includes(s.id) && existsSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url)));
+  // los otros simuladores no cambian: ninguno más trae «Antes de empezar» (la fase 2 suma el rack, Enchúfalo y Visión)
+  const otros = simuladores.filter((s) => !['la-torre', 'jetson', 'servidor-de-rack', 'enchufalo', 'vision'].includes(s.id) && existsSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url)));
   ok(otros.every((s) => !readFileSync(new URL(`../dist/simuladores/${s.id}/index.html`, import.meta.url), 'utf8').includes('id="antes-de-empezar"')), `los otros ${otros.length} simuladores no traen «Antes de empezar» (todavía)`);
+}
+
+console.log('«Ármalo a mano», fase 2: el rack, Enchúfalo y Visión; los avisos de electricista, de dos personas y de altura; la portada');
+{
+  const { manoDe, vetadaEn } = await import('./mano.mjs');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const EQ = (id) => json('content', 'equipos', `${id}.json`);
+  // todo paso de Enchúfalo que toca el tablero, el cable del circuito o un contacto nuevo lo hace un electricista; los demás, tú
+  const ench = EQ('enchufalo').armado.pasos, deElectricista = ench.filter((p) => /^(breaker|circuito|contacto)_/.test(p.id));
+  ok(deElectricista.length === 6 && deElectricista.every((p) => p.quien === 'electricista') && ench.filter((p) => !deElectricista.includes(p)).every((p) => !p.quien),
+    `Enchúfalo: los ${deElectricista.length} pasos del tablero, el cable y los contactos (${deElectricista.map((p) => p.id).join(', ')}) llevan «electricista»; los otros ${ench.length - deElectricista.length}, ninguno`);
+  // y ninguno de esos textos enseña a instalar, en los dos idiomas; cada uno dice qué pedirle
+  for (const L of ['es', 'en']) {
+    const P = TX[L].simuladores.enchufalo.armado.pasos;
+    const malos = deElectricista.filter((p) => vetadaEn(P[p.id]));
+    ok(!malos.length && deElectricista.every((p) => /\*\*(Qué pedirle|What to ask for):\*\*/.test(P[p.id].que)), `${L}: los pasos de electricista dicen «${L === 'es' ? 'Qué pedirle' : 'What to ask for'}» y ningún verbo de instalación${malos.length ? ` (${malos.map((p) => `${p.id}: ${vetadaEn(P[p.id])}`).join('; ')})` : ''}`);
+  }
+  ok(vetadaEn({ que: 'Pela el cable y conéctalo' }) && vetadaEn({ que: 'Strip the wire' }) && vetadaEn({ ojo: 'aprieta el tornillo' }) && !vetadaEn({ que: 'Del breaker al contacto corre el cable, escondido en la pared.' }),
+    'la lista de palabras vetadas: atrapa «pela», «strip» y «aprieta», y deja pasar una descripción');
+  // un paso de electricista con un verbo de instalación hace fallar el build (con un equipo de mentira)
+  {
+    const eq = { hechos: [{ id: 't', valor: '1', unidad: 'h', estimado: true }, { id: 'f', valor: 'x', fuente: 'https://ejemplo.test' }], armado: { pasos: [{ id: 'b', quien: 'electricista' }] },
+      mano: { personas: 1, dificultad: 'baja', tiempo: 't', herramientas: [{ id: 'h', hechos: ['f'], pasos: ['b'] }], cuidados: [{ id: 'c', hechos: ['f'] }], manuales: [] } };
+    const t = { armado: { pasos: { b: { titulo: 'El breaker', que: 'Atornilla el cable al breaker.' } } }, mano: { intro: 'i', tiempo_nota: 'n', dificultad: 'd', personas: 'p', herramientas: { h: { nombre: 'h', que: 'q' } }, cuidados: { c: { titulo: 'c', que: 'q' } } } };
+    const H = Object.fromEntries(eq.hechos.map((h) => [h.id, h]));
+    let msj = '';
+    try { manoDe({ sim: { id: 'mentira', equipo: 'mentira' }, enMano: true, eq, A: eq.armado, t, Ts: TX.es.sitio, H, inline: (x) => x, esc: (x) => x, tr: (h, k) => h[k], enlaces: () => '', fuenteDe: () => [], fail: (m) => { throw new Error(m); } }); } catch (e) { msj = e.message; }
+    ok(/no cómo se instala/.test(msj), 'falla: un paso de electricista que dice «Atornilla el cable»');
+  }
+  // los avisos de los pasos en los otros dos: subir el servidor al rack (dos personas); las cámaras y la subida (altura)
+  const pasosDe = (id) => Object.fromEntries(EQ(id).armado.pasos.map((p) => [p.id, p]));
+  const R = pasosDe('rack'), V = pasosDe('vision');
+  ok(R.al_rack.quien === 'dos_personas' && Object.values(R).filter((p) => p.quien).length === 1, 'el rack: solo «Al rack» lleva aviso (dos personas)');
+  ok(V.camaras.quien === 'altura' && V.subida.quien === 'altura' && V.servidor.quien === 'dos_personas' && Object.values(V).filter((p) => p.quien).length === 3, 'Visión: las cámaras y la subida (altura), el servidor (dos personas)');
+  // las páginas: «Antes de empezar» arriba de los pasos, y en la lista sin JavaScript, los avisos (español e inglés)
+  for (const [id, n, avisos] of [['servidor-de-rack', 32, { dos_personas: 1 }], ['enchufalo', 12, { electricista: 6 }], ['vision', 11, { altura: 2, dos_personas: 1 }]]) for (const L of ['es', 'en']) {
+    const html = readFileSync(new URL(`../dist${L === 'en' ? '/en' : ''}/simuladores/${id}/index.html`, import.meta.url), 'utf8'), S = TX[L].sitio.mano;
+    const i = html.indexOf('id="antes-de-empezar"'), j = html.indexOf('aria-labelledby="ar-t"'), sec = html.slice(i, html.indexOf('</section>', i));
+    const pasos = (html.split('<ol class="pasos-lista">')[1] || '').split('</ol>')[0];
+    const cuenta = Object.fromEntries(Object.keys(avisos).map((q) => [q, (pasos.match(new RegExp(`aviso-paso--${q}"`, 'g')) || []).length]));
+    ok(i > 0 && j > i && sec.includes(S.manda_t) && sec.includes('chip--estimado') && !/\{[a-z0-9_]+\}/.test(sec) && (pasos.match(/<li>/g) || []).length === n && JSON.stringify(cuenta) === JSON.stringify(avisos)
+      && Object.keys(avisos).every((q) => pasos.includes(S.quien[q].titulo.replace(/'/g, '&#39;')) || pasos.includes(S.quien[q].titulo)),
+      `${L === 'en' ? '/en' : ''}/simuladores/${id}/: «${S.titulo}» arriba de los ${n} pasos sin JS, con sus avisos ${JSON.stringify(cuenta)}`);
+  }
+  // nada de «electricista certificado»: la palabra de la NOM es «persona calificada»
+  ok(!/electricista certificad/i.test(JSON.stringify(TX.es)) && !/licensed electrician/i.test(JSON.stringify(TX.en)), 'ningún texto dice «electricista certificado» (ni «licensed electrician»): la NOM dice «persona calificada»');
+  // la portada: cinco tarjetas de «Ármalo a mano» con tiempo y dificultad (Tu compu todavía no), en los dos idiomas
+  for (const L of ['es', 'en']) {
+    const html = readFileSync(new URL(`../dist${L === 'en' ? '/en' : ''}/index.html`, import.meta.url), 'utf8');
+    const sec = html.slice(html.indexOf('id="gal-mano"'), html.indexOf('id="gal-trabajar"'));
+    const lineas = [...sec.matchAll(/<li class="sim-t"><a href="([^"]+)">[\s\S]*?<\/li>/g)].map((m) => [m[1], (m[0].match(/class="sim-t__mano">([^<]+)</) || [])[1]]);
+    const S = TX[L].sitio.mano, d = Object.values(S.dificultades).map((x) => x.toLowerCase());
+    ok(lineas.length === 6 && lineas.filter(([, x]) => x).length === 5 && lineas.find(([u]) => u.includes('/tu-compu/'))[1] === undefined && lineas.every(([, x]) => !x || d.some((k) => x.includes(k)))
+      && (html.match(/class="sim-t__mano"/g) || []).length === 5,
+      `${L}: la portada: 5 de las 6 tarjetas de «Ármalo a mano» dicen tiempo y dificultad (${lineas.filter(([, x]) => x).map(([, x]) => x).join(' | ')}); Tu compu todavía no`);
+  }
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

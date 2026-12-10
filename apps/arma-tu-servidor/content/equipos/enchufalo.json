@@ -738,6 +738,56 @@
       "fuente": "https://iaeimagazine.org/magazine/2016/07/19/100-vs-80-choosing-the-right-ocpd-solution/",
       "revisado": "2026-12-04",
       "nota": "IAEI Magazine cita el 210.20(A) («not be less than the noncontinuous load plus 125 percent of the continuous load») y dice «an overcurrent device being applied at 80% of its nameplate rating»; 210.19(A)(1) pide lo mismo al cable."
+    },
+    {
+      "id": "nom_persona_calificada",
+      "dato": "Persona calificada (NOM-001-SEDE-2012, artículo 100)",
+      "valor": "«persona con habilidades y conocimientos relacionados con la construcción y el funcionamiento de las instalaciones y los equipos eléctricos y que ha recibido capacitación en seguridad para reconocer y evitar los peligros implicados»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Artículo 100, «Definiciones». La NOM no dice «certificado» de la persona: esa palabra la usa para los certificados de los productos (revisado el 2026-12-10)."
+    },
+    {
+      "id": "nom_4_4_1_1",
+      "dato": "Quién construye la instalación (NOM-001-SEDE-2012, 4.4.1.1)",
+      "valor": "«La construcción de instalaciones eléctricas debe ejecutarse por personas calificadas y con productos aprobados»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Título 4, «Principios fundamentales», 4.4.1.1 (revisado el 2026-12-10)."
+    },
+    {
+      "id": "nom_3_1",
+      "dato": "Para qué no es la NOM (NOM-001-SEDE-2012, 3.1)",
+      "valor": "sus disposiciones «no deben considerarse como guía de diseño de instalaciones ni como un manual de instrucciones para personas no-calificadas»",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "Título 3, 3.1 «Objetivo» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "apc_caja",
+      "dato": "Lo que trae la caja de la AP8841",
+      "valor": "la PDU, su guía de instalación, los soportes para montarla en el rack, una hoja de seguridad y un cable de configuración",
+      "fuente": "https://www.se.com/us/en/product/AP8841/apc-netshelter-metered-rack-pdu-0u-5-0kw-200v-and-208v-30a-36-c13-and-6-c19-outlets",
+      "nota": "Página de la AP8841 en Schneider Electric, «Packaging Includes» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "manual_apc",
+      "dato": "Guía de las PDU",
+      "valor": "Guía de usuario de las PDU NetShelter de APC (990-6391)",
+      "fuente": "https://download.se.com/files?p_enDocType=User+guide&p_File_Name=NS+Rack+Power+Distribution+Units+and+In-Line+Current+Meters+with+NMC3_990-6391K.pdf&p_Doc_Ref=990-6391_EN",
+      "nota": "Schneider Electric, la guía que enlaza la página de la AP8841 (revisado el 2026-12-10)."
+    },
+    {
+      "id": "manual_nom",
+      "dato": "La norma",
+      "valor": "NOM-001-SEDE-2012, Instalaciones Eléctricas (utilización), en el Diario Oficial de la Federación",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
+      "nota": "La primera de las notas del DOF en que se publicó la NOM (revisado el 2026-12-10)."
+    },
+    {
+      "id": "enchufalo_tiempo",
+      "dato": "Tiempo de tu parte (estimado)",
+      "valor": "1 a 2",
+      "unidad": "horas",
+      "estimado": true,
+      "nota": "Estimado: nadie lo publica. Montar las dos PDU y conectar sus cables, de unos minutos cada uno, más leer lo que trae cada caja; sin el trabajo del electricista, que depende de cada instalación."
     }
   ],
   "piezas": [
@@ -1359,7 +1409,8 @@
           "volt_fases",
           "volt_contacto",
           "nom_240_15"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "circuito_a",
@@ -1379,7 +1430,8 @@
         "hechos": [
           "nom_240_4d",
           "breaker_ab"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "contacto_a",
@@ -1396,7 +1448,8 @@
           "nema_l620",
           "nema_520",
           "nom_210_21_b1"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "breaker_b",
@@ -1418,7 +1471,8 @@
           "redundancia",
           "nom_individual",
           "wp206_regla"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "circuito_b",
@@ -1433,7 +1487,8 @@
         },
         "hechos": [
           "nom_240_4d"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "contacto_b",
@@ -1449,7 +1504,8 @@
         "hechos": [
           "nema_l620",
           "nema_520"
-        ]
+        ],
+        "quien": "electricista"
       },
       {
         "id": "pdu_a",
@@ -1668,6 +1724,67 @@
       "baja_por_que",
       "wp206_regla",
       "ab"
+    ]
+  },
+  "mano": {
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): lo eléctrico no se enseña a instalar. Los pasos de los breakers, los cables de la pared y los contactos nuevos llevan «quien»: «electricista» y dicen qué pedirle; la NOM-001-SEDE-2012 dice «persona calificada» (artículo 100 y 4.4.1.1). La herramienta de tu parte sale de la página de la PDU. El tiempo es estimado y no cuenta el trabajo del electricista.",
+    "personas": 1,
+    "dificultad": "baja",
+    "tiempo": "enchufalo_tiempo",
+    "herramientas": [
+      {
+        "id": "soportes",
+        "hechos": [
+          "apc_caja"
+        ],
+        "pasos": [
+          "pdu_a",
+          "pdu_b"
+        ]
+      }
+    ],
+    "cuidados": [
+      {
+        "id": "electricista",
+        "hechos": [
+          "nom_4_4_1_1",
+          "nom_persona_calificada"
+        ]
+      },
+      {
+        "id": "no_es_manual",
+        "hechos": [
+          "nom_3_1"
+        ]
+      },
+      {
+        "id": "clavijas",
+        "hechos": [
+          "nema_distintas"
+        ]
+      },
+      {
+        "id": "extensiones",
+        "hechos": [
+          "nom_400_8"
+        ]
+      },
+      {
+        "id": "dos_circuitos",
+        "hechos": [
+          "ab"
+        ]
+      }
+    ],
+    "manuales": [
+      {
+        "id": "nom",
+        "hecho": "manual_nom"
+      },
+      {
+        "id": "apc",
+        "hecho": "manual_apc"
+      }
     ]
   }
 }

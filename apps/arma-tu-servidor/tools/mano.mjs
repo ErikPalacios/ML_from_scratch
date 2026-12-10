@@ -22,6 +22,25 @@ import { QUIENES, avisoPaso } from '../site/armado.js';
 export const DIFICULTADES = ['baja', 'media', 'alta'];
 export { avisoPaso };
 
+// Fase 2: lo eléctrico no se enseña a instalar (plan, decisión 6). Un paso con «quien»: «electricista» dice qué
+// pedirle, nunca cómo se hace: su título, su texto y su «ojo» no pueden traer verbos de instalación (en los dos idiomas).
+export const VETADAS = /\b(pela|pelar|pelas|empalm\w*|aprieta|apretar|atornill\w*|desforr\w*|ponch\w*|cablea|cablear|instálal\w*|instala el|instalar el|conecta el cable|conectar el cable|pasa el cable|pasar el cable|jala el cable|strip\w*|splic\w*|tighten\w*|screw\w*|wire (?:the|it)|(?:pull|run) the (?:cable|wire)|connect the wire|torque)\b/i;
+export function vetadaEn(tx) {
+  for (const k of ['titulo', 'que', 'ojo']) { const m = tx && typeof tx[k] === 'string' && tx[k].match(VETADAS); if (m) return `${k}: «${m[0]}»`; }
+  return null;
+}
+
+// Fase 2: la línea de la tarjeta en la portada («3 a 5 horas, estimado · dificultad media»), de los mismos datos de
+// «mano». '' si el equipo no tiene «mano» (Tu compu, todavía).
+export function manoTarjeta(eq, S, tr, esc) {
+  const M = eq && eq.mano;
+  if (!M) return '';
+  const h = eq.hechos.find((x) => x.id === M.tiempo);
+  if (!h) throw new Error(`mano.tiempo usa el hecho «${M.tiempo}», que no es del equipo`);
+  const t = h.unidad ? `${tr(h, 'valor')} ${tr(h, 'unidad')}` : String(tr(h, 'valor'));
+  return `<span class="sim-t__mano">${esc((h.estimado ? S.tarjeta_estimado : S.tarjeta).replace('%t', t).replace('%d', S.dificultades[M.dificultad].toLowerCase()))}</span>`;
+}
+
 export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces, fuenteDe, fail }) {
   const M = eq.mano, tm = t.mano, S = Ts.mano;
   const donde = `${sim.equipo}.json`;
@@ -30,6 +49,7 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
   for (const p of (A && A.pasos) || []) {
     if (p.quien !== undefined && !QUIENES.includes(p.quien)) fail(`${donde}: el paso ${p.id} dice quien «${p.quien}»; puede ser ${QUIENES.join(' o ')}`);
     if (p.quien && !(S && S.quien && S.quien[p.quien])) fail(`textos sitio.mano.quien.${p.quien} no existe (paso ${p.id})`);
+    if (p.quien === 'electricista') { const v = vetadaEn(((t.armado || {}).pasos || {})[p.id]); if (v) fail(`simuladores.${sim.id}.armado.pasos.${p.id} (${v}): un paso de electricista dice qué pedirle, no cómo se instala`); }
     if (p.manual !== undefined) {
       if (!p.manual || !manuales[p.manual.doc]) fail(`${donde}: el paso ${p.id} cita el manual «${p.manual && p.manual.doc}», que no está en mano.manuales`);
       if (p.manual.hecho !== undefined && !H[p.manual.hecho]) fail(`${donde}: el manual del paso ${p.id} usa el hecho «${p.manual.hecho}», que no existe`);

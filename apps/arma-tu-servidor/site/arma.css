@@ -1119,5 +1119,7 @@ details.tarjeta:not([open]) { gap: 0; }
 .antes__manda { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--yt) 20%, var(--surface)); line-height: 1.5; }
 .antes__manda ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .aviso-paso { display: block; margin: 6px 0 0; padding: 6px 9px; border-radius: 9px; font-size: 13.5px; line-height: 1.45; background: var(--offline-soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--tm-warn); }
+/* (fase 2: la línea de cada tarjeta de «Ármalo a mano» en la portada, con el tiempo y la dificultad de su «mano») */
+.sim-t__mano { grid-column: 2; font: 600 12.5px/1.35 var(--mono); color: var(--muted); }
 .aviso-manual { display: block; margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 @media print { .antes__datos > div, .antes__lista li, .aviso-paso { break-inside: avoid; } }

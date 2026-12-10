@@ -28,7 +28,7 @@ import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
-import { manoDe, avisoPaso } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar» y los avisos de paso
+import { manoDe, avisoPaso, manoTarjeta } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar» y los avisos de paso
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
 import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
@@ -2312,7 +2312,7 @@ function portada(vSim) {
     const t = g.hecho ? T.simuladores[g.id] : P.pronto[g.id];
     if (!t) fail(`es.json no tiene el título de «${g.id}»`);
     const tambien = g.hecho && grupoDe(g) === 'mano' && !hechos[g.id].sin_armado && equipos[hechos[g.id].equipo]?.armado && T.simuladores[g.id].correr ? `<span class="chip chip--tambien">${esc(P.grupos.tambien)}</span>` : '';
-    const cuerpo = `<span class="sim-t__img" aria-hidden="true">${ilustracion(g.id)}</span><span class="sim-t__txt"><span class="sim-t__n">${n}</span><b class="sim-t__titulo">${esc(t.titulo)}</b><span class="sim-t__linea">${inline(t.linea).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1')}</span></span><span class="chip${g.hecho ? (hechos[g.id].gratis === false ? ' chip--pago' : ' chip--gratis') : ''}">${esc(g.hecho ? (hechos[g.id].gratis === false ? P.pago : P.gratis) : P.proximamente)}</span>${tambien}`;
+    const cuerpo = `<span class="sim-t__img" aria-hidden="true">${ilustracion(g.id)}</span><span class="sim-t__txt"><span class="sim-t__n">${n}</span><b class="sim-t__titulo">${esc(t.titulo)}</b><span class="sim-t__linea">${inline(t.linea).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1')}</span>${g.hecho && grupoDe(g) === 'mano' ? manoTarjeta(equipos[hechos[g.id].equipo], T.sitio.mano, tr, esc) : ''}</span><span class="chip${g.hecho ? (hechos[g.id].gratis === false ? ' chip--pago' : ' chip--gratis') : ''}">${esc(g.hecho ? (hechos[g.id].gratis === false ? P.pago : P.gratis) : P.proximamente)}</span>${tambien}`;
     return g.hecho ? `<li class="sim-t"><a href="/simuladores/${g.id}/">${cuerpo}</a></li>` : `<li class="sim-t is-pronto">${cuerpo}</li>`;
   };
   const secciones = GRUPOS.map((gr) => {

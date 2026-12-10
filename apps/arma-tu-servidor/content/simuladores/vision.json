@@ -9,7 +9,8 @@
   "escena": "vision",
   "hechos_de": {
     "jetson": ["nano_nombre", "nano_modo_def", "nano_red"],
-    "rack": ["chasis_modelo", "chasis_tam", "chasis_ranuras", "chasis_bahias", "rack_u"],
+    "rack": ["chasis_modelo", "chasis_tam", "chasis_ranuras", "chasis_bahias", "rack_u", "chasis_peso", "manual_sc747", "sc747_phillips", "sc747_estatica", "nom036_carga"],
+    "enchufalo": ["nom_4_4_1_1"],
     "vision": [
       "bitrate_fortinet_h264_1080p10", "bitrate_fortinet_h264_1080p15_alta", "bitrate_fortinet_h264_1080p30_alta", "bitrate_axis_escena_ciudad_concurrida",
       "bitrate_meraki_1080p_8fps_std", "bitrate_meraki_4k_8fps_std", "orin_decode_orin_nano", "orin_decode_agx_orin_32gb_y_orin_nx",

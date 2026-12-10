@@ -221,6 +221,28 @@
    },
    "gpu_w": {
     "dato": "Power per GPU"
+   },
+   "nom_persona_calificada": {
+    "valor": "“a person with skills and knowledge related to the construction and operation of electrical installations and equipment, who has received safety training to recognize and avoid the hazards involved” (our translation)"
+   },
+   "nom_4_4_1_1": {
+    "valor": "“The construction of electrical installations must be carried out by qualified persons and with approved products” (our translation)"
+   },
+   "nom_3_1": {
+    "valor": "its provisions “must not be taken as an installation design guide or as an instruction manual for unqualified persons” (our translation)"
+   },
+   "apc_caja": {
+    "valor": "the PDU, its installation guide, the brackets to mount it in the rack, a safety sheet and a configuration cable"
+   },
+   "manual_apc": {
+    "valor": "APC NetShelter Rack PDU user guide (990-6391)"
+   },
+   "manual_nom": {
+    "valor": "NOM-001-SEDE-2012, Electrical Installations (Utilization), in Mexico's Official Gazette (DOF), in Spanish"
+   },
+   "enchufalo_tiempo": {
+    "valor": "1 to 2",
+    "unidad": "hours"
    }
   },
   "equipos/jetson": {
@@ -865,6 +887,44 @@
    },
    "gpu_w": {
     "dato": "Power per GPU"
+   },
+   "manual_sc747": {
+    "valor": "Supermicro SC747 chassis user manual"
+   },
+   "manual_asus": {
+    "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E22564)"
+   },
+   "asus_m2_phillips": {
+    "valor": "a Phillips screwdriver for the screws of the M.2 heatsink and its slot"
+   },
+   "sc747_estatica": {
+    "valor": "use a grounded wrist strap"
+   },
+   "asus_orillas": {
+    "valor": "by their edges, without touching their chips; anything you remove goes on an antistatic pad or in its bag"
+   },
+   "sc747_desconectar": {
+    "valor": "power down the server and remove the power cords from the rear of the power supplies"
+   },
+   "asus_cpu_posicion": {
+    "valor": "it fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
+   },
+   "asus_tapa": {
+    "valor": "ASUS only accepts the board under warranty if it comes back with that cap on the socket"
+   },
+   "sc747_asas": {
+    "valor": "don't pick the server up by its front handles: they're only for pulling it out of the rack"
+   },
+   "sc747_estabilidad": {
+    "valor": "the rack's stabilizer has to be in place, and only one thing comes out at a time: two out at once can tip the rack over"
+   },
+   "nom036_carga": {
+    "valor": "25",
+    "unidad": "kg (men aged 18 to 45; 20 kg for women aged 18 to 45 and men over 45)"
+   },
+   "rack_tiempo": {
+    "valor": "4 to 7",
+    "unidad": "hours"
    }
   },
   "equipos/torre": {
@@ -1867,6 +1927,22 @@
    },
    "pieza:nvr": {
     "real": "Hikvision DS-7616NXI-I2/VPro (a 16-channel NVR, no PoE)"
+   },
+   "manual_hik": {
+    "valor": "Hikvision network camera quick start guide, series 1 to 3 (UD40284B)"
+   },
+   "hik_torx": {
+    "valor": "Torx: the guide's drawings mark T10 and T20, depending on the model"
+   },
+   "nom009_altura": {
+    "valor": "work done more than 1.80 m above the floor"
+   },
+   "nom009_escalera": {
+    "valor": "above 3.5 m on a ladder, a personal fall-arrest system (full-body harness, lifeline, connectors and anchorage)"
+   },
+   "vision_tiempo": {
+    "valor": "1 to 2",
+    "unidad": "working days"
    }
   }
  },

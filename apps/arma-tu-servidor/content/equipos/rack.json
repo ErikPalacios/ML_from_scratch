@@ -718,6 +718,99 @@
       "unidad": "W",
       "fuente": "https://en.wikipedia.org/wiki/PCI_Express",
       "nota": "Wikipedia, «6- and 8-pin power connectors»: «Optional connectors add 75 W (6-pin) or 150 W (8-pin)». Revisado el 2026-12-03."
+    },
+    {
+      "id": "manual_sc747",
+      "dato": "Manual del chasis",
+      "valor": "Manual de usuario del chasis Supermicro SC747",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Supermicro, «SC747 Chassis Series User's Manual». La descarga automática da error 403; se leyó en el navegador el 2026-12-10."
+    },
+    {
+      "id": "manual_asus",
+      "dato": "Manual de la tarjeta madre",
+      "valor": "Manual de usuario de la ASUS Pro WS WRX90E-SAGE SE (E22564)",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "El manual de ASUS (E22564), en el sitio de una tienda; revisado el 2026-12-10."
+    },
+    {
+      "id": "sc747_phillips",
+      "dato": "La herramienta del chasis",
+      "valor": "un desarmador de cruz (Phillips)",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, cap. 4.1, p. 28 («Overview»): es la única herramienta que nombra (revisado el 2026-12-10)."
+    },
+    {
+      "id": "asus_m2_phillips",
+      "dato": "Desarmador para el M.2",
+      "valor": "un desarmador de cruz para los tornillos del disipador del M.2 y de su ranura",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), p. 2-4, «M.2 module installation» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "sc747_estatica",
+      "dato": "La estática (manual del chasis)",
+      "valor": "usa una pulsera antiestática conectada a tierra",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, apéndice C.1, p. 82: «Use a grounded wrist strap designed to prevent static discharge» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "asus_orillas",
+      "dato": "Cómo tomar las piezas",
+      "valor": "por las orillas, sin tocar sus chips; lo que quites, en una base antiestática o en su bolsa",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), p. 1-1 (revisado el 2026-12-10)."
+    },
+    {
+      "id": "sc747_desconectar",
+      "dato": "Antes de abrirlo",
+      "valor": "apaga el servidor y quita los cables de corriente de atrás de las fuentes",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, cap. 4, «Removing the Chassis Main Cover», paso 1: «Power down the system and remove the power cords from the rear of the power supplies» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "asus_cpu_posicion",
+      "dato": "El CPU en el socket",
+      "valor": "entra en una sola posición; si lo fuerzas, se doblan los contactos del socket y se daña el CPU",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), p. 1-5 y 2-1 (revisado el 2026-12-10). El manual no dice qué desarmador ni qué fuerza pide el marco del socket."
+    },
+    {
+      "id": "asus_tapa",
+      "dato": "La tapa del socket",
+      "valor": "ASUS solo acepta la tarjeta en garantía si regresa con esa tapa puesta en el socket",
+      "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
+      "nota": "Manual de ASUS (E22564), p. 1-5 (revisado el 2026-12-10)."
+    },
+    {
+      "id": "sc747_asas",
+      "dato": "Las asas del frente",
+      "valor": "no se levanta el servidor por las asas del frente: solo sirven para sacarlo del rack",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, cap. 3, p. 23: «Do not pick up the server with the front handles. They are designed to pull the system from a rack only» (revisado el 2026-12-10)."
+    },
+    {
+      "id": "sc747_estabilidad",
+      "dato": "Que el rack no se voltee",
+      "valor": "el estabilizador del rack tiene que estar puesto, y se saca una sola cosa a la vez: dos afuera al mismo tiempo pueden voltear el rack",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, cap. 3, p. 18 («Rack Precautions»: «You should extend only one component at a time») y p. 25 («Stability hazard») (revisado el 2026-12-10)."
+    },
+    {
+      "id": "nom036_carga",
+      "dato": "Lo más que debe levantar una persona (NOM-036-1-STPS-2018, tabla 1)",
+      "valor": "25",
+      "unidad": "kg (hombres de 18 a 45 años; 20 kg mujeres de 18 a 45 y hombres de más de 45)",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5544579",
+      "nota": "Tabla 1 del numeral 8.3, inciso b), subinciso 2): 25 kg los hombres de 18 a 45 años; 20 kg las mujeres de 18 a 45 y los hombres de más de 45; 15 kg las mujeres de más de 45; 7 kg los menores de 18. Es la norma de los centros de trabajo; aquí se usa como referencia (revisado el 2026-12-10)."
+    },
+    {
+      "id": "rack_tiempo",
+      "dato": "Tiempo de armado (estimado)",
+      "valor": "4 a 7",
+      "unidad": "horas",
+      "estimado": true,
+      "nota": "Estimado: ningún fabricante publica cuánto tarda armar este servidor. 32 pasos de 5 a 10 minutos cada uno la primera vez (de 3 a 5 horas), más armar los rieles, sacar las piezas de sus cajas y revisarlas; sin instalar el sistema operativo ni lo eléctrico."
     }
   ],
   "piezas": [
@@ -1647,14 +1740,22 @@
           "riel_modelo",
           "riel_fondo",
           "rack_agujeros"
-        ]
+        ],
+        "manual": {
+          "doc": "sc747",
+          "pagina": "24"
+        }
       },
       {
         "id": "riel_dentro",
         "pieza": "rieles",
         "hechos": [
           "riel_modelo"
-        ]
+        ],
+        "manual": {
+          "doc": "sc747",
+          "pagina": "23"
+        }
       },
       {
         "id": "cpu",
@@ -1858,8 +1959,15 @@
         "hechos": [
           "riel_modelo",
           "chasis_peso",
-          "cma"
-        ]
+          "cma",
+          "nom036_carga",
+          "sc747_asas"
+        ],
+        "quien": "dos_personas",
+        "manual": {
+          "doc": "sc747",
+          "pagina": "25"
+        }
       },
       {
         "id": "entrada_a",
@@ -1969,6 +2077,96 @@
       "ipmi",
       "bmc_web",
       "madre_ipmi"
+    ]
+  },
+  "mano": {
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador: la descarga automática da 403), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. El manual del disipador Noctua NH-D9 TR5-SP6 4U no se encontró en la web de Noctua: su llave queda para la fase 6.",
+    "personas": 2,
+    "dificultad": "alta",
+    "tiempo": "rack_tiempo",
+    "herramientas": [
+      {
+        "id": "desarmador",
+        "hechos": [
+          "sc747_phillips",
+          "asus_m2_phillips"
+        ],
+        "pasos": [
+          "riel_dentro",
+          "disco",
+          "madre",
+          "gpu1",
+          "gpu2"
+        ]
+      },
+      {
+        "id": "pulsera",
+        "hechos": [
+          "sc747_estatica"
+        ],
+        "pasos": [
+          "cpu",
+          "disipador",
+          "ram",
+          "disco",
+          "madre",
+          "gpu1",
+          "gpu2"
+        ]
+      }
+    ],
+    "cuidados": [
+      {
+        "id": "desconectado",
+        "hechos": [
+          "sc747_desconectar",
+          "fuente_5vsb"
+        ]
+      },
+      {
+        "id": "estatica",
+        "hechos": [
+          "sc747_estatica",
+          "asus_orillas"
+        ]
+      },
+      {
+        "id": "cpu",
+        "hechos": [
+          "asus_cpu_posicion",
+          "asus_tapa"
+        ]
+      },
+      {
+        "id": "peso",
+        "hechos": [
+          "chasis_peso",
+          "nom036_carga",
+          "sc747_asas"
+        ]
+      },
+      {
+        "id": "rack",
+        "hechos": [
+          "sc747_estabilidad"
+        ]
+      },
+      {
+        "id": "compatible",
+        "hechos": [
+          "chasis_madre"
+        ]
+      }
+    ],
+    "manuales": [
+      {
+        "id": "sc747",
+        "hecho": "manual_sc747"
+      },
+      {
+        "id": "asus",
+        "hecho": "manual_asus"
+      }
     ]
   }
 }
