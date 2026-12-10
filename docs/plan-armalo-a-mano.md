@@ -631,3 +631,142 @@ Antes de publicar, sobre el árbol ya mezclado con main (con la fase 6 adentro):
 - Que la Corsair CV450 se venda en México (se descartó como «fuente chica» por eso).
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js` y `vendor/`; «Córrele un modelo» y «Recorrerla» siguen con los mismos números.
+
+
+## Fase 6: lo que quedó
+
+Hecho y publicado el 2026-12-10 en dos commits: `6b3d41c` (BUILD `294cf9379357`) con los 32 pasos y `aefca88`, mezclado con main en `830d5a1` (BUILD `67a5963846cd`, que ya trae la fase 8) con lo que salió del manual del chasis al final, cuando se volvió a poder bajar. Los 32 pasos del servidor de rack citan su manual con documento y página o sección, salvo dos que dicen «sin manual a la vista» (la pasta y el disipador: el manual de Noctua existe, pero no se pudo abrir). En la lista sin JavaScript, en «Ármalo» y en la hoja, cada paso enlaza su manual. **Un manual sí cambió el orden**: APC pide enchufar la PDU a la pared al final, ya montada y con lo que alimenta conectado, así que los dos circuitos (`entrada_a`, `entrada_b`) van ahora después de las dos fuentes (`corriente_a`, `corriente_b`).
+
+Las pruebas:
+- **Primer commit**: `build.mjs`, `prueba.mjs` (763 bien) y `check.mjs` completo (578 ok), todo en verde.
+- **Segundo commit**, sobre el árbol ya mezclado con la fase 8: `prueba.mjs` da 781 bien. `check.mjs` completo da 592 ok y 4 fallas, ninguna de esta fase:
+  - **La calculadora** («el escalón no cambió con 4000 personas»): falla igual en main limpio. Se probó con un build de `origin/main` sin este commit, dos veces cada uno; main limpio falló más.
+  - **El reloj de Enchúfalo y el ancho de `/en/simuladores/tu-compu/` a 375 px**: son pasajeros. El segundo ya lo había sido en la fase 4.
+  - **Los rieles del rack y el DGX**: fallaron en otras corridas y pasaron en esta. Según la fase 8, también fallan en un main limpio, y el DGX falló igual contra el sitio en vivo.
+  - **La causa probable es la carga**: la máquina estaba en 12–18 de carga, con unos 39 Chrome sin ventana de otras sesiones corriendo pruebas al mismo tiempo.
+
+La revisión en vivo se hizo dos veces, con el BUILD `294cf9379357` y con el `67a5963846cd`:
+- **`check.mjs --solo mano`, `--solo rack` y `--solo hoja`** contra armaservidor.trueml.app, con una copia temporal que apunta ahí: 93 ok cada vez. Cubre los simuladores de «Ármalo a mano» en los dos idiomas, a 375 px, 1024 px en oscuro y 1440 px, y las hojas impresas en carta.
+- **El HTML sin JavaScript, con `curl`**: los 32 pasos con su línea de manual en `/` y `/en/` y en sus dos hojas, y «Antes de empezar» con la compatibilidad antes de la lista de compras, en los dos idiomas.
+- **Los 8 enlaces a manuales abren**:
+  - 7 dan el PDF a `curl`;
+  - la hoja de la fuente en store.supermicro.com le da 403 a `curl`, pero abre con una petición normal (200, PDF).
+
+**El hueco de la compatibilidad, otra vez: sigue sin fuente.** Se volvió a buscar el 2026-12-10:
+- la página del chasis y su lista de tarjetas compatibles (M12SWA-TF, X12SPA-TF, X12DPG-QT6, X13SWA-TF y X13SRA-TF, todas de Supermicro; ninguna EEB ni de otra marca);
+- el manual de ASUS (p. 2-13: 10 tornillos en los círculos del dibujo, sin nombrar chasis);
+- el buscador y los foros.
+
+Nada publicado dice que la ASUS atornille en el SC747. Por eso «Antes de empezar» lo dice ahora **como su primer cuidado**, antes de la lista de compras: «Antes de comprar: nadie confirma que la tarjeta quepa en el chasis». También dice que el panel del frente no cuadra (el cable plano de 16 hilos de Supermicro contra el F_PANEL de ASUS) y pide confirmarlo por escrito con el integrador, o elegir una tarjeta de la lista de Supermicro. La línea de la dificultad remite a él y la de la lista de compras también. El paso `madre` lo repite en su «ojo».
+
+**Qué hay**
+
+- **`manual` en 30 pasos y `sin_manual` en 2** (la pasta y el disipador).
+- **Los manuales de «Antes de empezar»: 8.**
+  1. Supermicro SC747.
+  2. ASUS E27563, 4.ª edición, como en la torre. La fase 6 leyó completa la 1.ª edición (E22564), que dice lo mismo en la misma página.
+  3. Guía rápida de NVIDIA.
+  4. Product brief de la Server Edition.
+  5. Guía del backplane SAS-747TQ.
+  6. Hoja de especificaciones de la PWS-2K04A-1R.
+  7. Hoja de seguridad de las PDU de APC (990-3433J, sept. 2026).
+  8. Guía ASMB11-iKVM de ASUS.
+- **22 hechos nuevos** con fuente y `revisado` 2026-12-10.
+  - 14 son copia de los de la torre, iguales en valor porque el build compara los hechos con el mismo id: el marco del CPU, el Torx T20 de Lenovo, la RAM de Kingston, los disipadores y el Q-Latch del M.2, los 10 tornillos, la tarjeta de NVIDIA y su adaptador, las ranuras de ASUS, los PCIE_CPU_12V, los dos EPS, DM_IP_FIX, la orientación de Noctua y la guía de NVIDIA.
+  - Los demás son del rack:
+    - `chasis_madres`;
+    - `asus_fpanel`;
+    - `fuente_conector`;
+    - `backplane_ventiladores`;
+    - `asmb_lan` y `asmb_clave`;
+    - `apc_al_final` y `apc_circuito`;
+    - los 5 `manual_*` nuevos;
+    - del manual del chasis, al final: `sc747_ventiladores_corriente` (p. 10 y 78) y `sc747_panel_dividido` (p. 80).
+  - Todos van traducidos en `en-datos.json`.
+- **Cambiaron**: `manual_asus` (a E27563), `manual_sc747` (su nota dice qué leyó la fase 2 y qué páginas confirmó la 6), `chasis_madre`, `chasis_panel_cable`, `chasis_ventiladores` y `sc747_desconectar` (sus notas). Las fechas: `revisado` 2026-12-10 y `armado_revisado` nuevo (lo de la fase B quedó dentro).
+- **Las pruebas**: `tools/prueba.mjs` suma 15 en el bloque «fase 6». Revisan:
+  - que los 32 pasos tengan su manual, o `sin_manual` solo en la pasta y el disipador;
+  - los 8 manuales con dirección y fecha;
+  - que el hecho de cada paso exista y sea de ese paso;
+  - las fechas;
+  - que los pasos sin JavaScript enlacen su manual y que la hoja lo imprima, en los dos idiomas;
+  - que la compatibilidad sea el primer cuidado y salga antes de la lista;
+  - el orden nuevo de APC;
+  - lo corregido, para que no vuelva;
+  - las páginas del SC747 (23, 24, 25, 30, 52) y que ningún texto diga ya que su manual no se pudo leer.
+
+**La tabla** (paso, manual, página o sección, si cambió algo)
+
+| # | Paso | Manual | Página | Qué cambió |
+|---|---|---|---|---|
+| 1 | riel_fuera | SC747 | 24 | No (la fase 2 ya lo citaba). La guía de los rieles MCP-290-00059-0B no está publicada: la página de Supermicro da 404 y no se encontró en otro lado. El rango del fondo sigue saliendo de PB Tech. |
+| 2 | riel_dentro | SC747 | 23 | No. |
+| 3 | cpu | ASUS | 2-1, 2-2 | **Sí**, como en la torre: el marco del sTR5 por sus rieles, la tapa, el marco de presión y 3 tornillos Torx T20 en orden 1-2-3 (Lenovo). Antes: «se baja derecho y se cierra el socket». |
+| 4 | pasta | *sin manual* | — | **Poco.** Ya no dice «en el centro»; un «ojo» dice que el manual de Noctua no se pudo abrir y que, si el disipador ya trae pasta, no se pone más. |
+| 5 | disipador | *sin manual* | — | **Sí.** Ya no promete que el aire vaya «del frente hacia atrás». Un «ojo» dice que el de la torre, según Noctua, en esta tarjeta solo va soplando hacia arriba de la tarjeta; si el de 4U va igual, en el chasis acostado soplaría de lado. Hay que preguntarle a Noctua. |
+| 6 | ram | ASUS | 2-3 | **Poco.** Kingston: por las orillas, hasta que el seguro cierra solo. |
+| 7 | disco | ASUS | 2-4–2-12 | **Sí**, como en la torre: el M.2_1 con su disipador chico, los otros bajo el grande con su cable; Q-Latch. |
+| 8 | madre | ASUS | 2-13 | **Sí.** Los 10 tornillos sin apretar de más y la placa de I/O ya puesta. El «ojo» remite al primer cuidado. Ya no dice «los puertos salen por su hueco». |
+| 9 | gpu1 | NVIDIA, guía rápida | 6–10 | **Poco.** Dos ranuras, las dos tapas, con suavidad. |
+| 10 | gpu2 | ASUS | 1-8 | **Un «ojo»**: la separación la eligió la página; ASUS no da una recomendación para 2 tarjetas. |
+| 11 | fuente1 | Hoja de la PWS-2K04A-1R | 1 | **Sí.** Ya no dice «un clic cuando la palanca verde la asegura» (sin fuente). Ahora: se conecta a la PDB con su orilla de contactos «gold finger» de 27 pares. |
+| 12 | fuente2 | Hoja de la PWS-2K04A-1R | 1 | **Poco.** Se quitó una frase repetida. |
+| 13 | atx24 | ASUS | 1-11 | No. |
+| 14 | eps1 | ASUS | 1-11, 2-14 | **Un «ojo»**: PCIE_CPU_12V_1 y _2 no se usan aquí; las dos fuentes llegan juntas por la PDB. |
+| 15 | eps2 | ASUS | 2-14 | **Poco.** Nombra CPU_12V(1)_1 y (2)_1. |
+| 16 | gpu1_12v | NVIDIA, guía rápida | 5, 10–12 | **Poco.** El adaptador es el de la caja de la Max-Q (p. 5) y NVIDIA pide usar solo ese. Aquí el rack ya iba con adaptador: coincide con NVIDIA. |
+| 17 | gpu2_12v | NVIDIA, guía rápida | 5, 10–12 | **Poco.** Igual. |
+| 18 | bp_corriente | Guía del backplane | 2-3 | No: dos conectores de 4 pines (JP66 y JP68 en la tabla; la lista de la p. 2-1 los llama JP10 y JP13). |
+| 19 | ventiladores | SC747 | 52 | No. La p. 52 («System Fans»): seis ventiladores, cuatro a la mitad y dos atrás, todos hot-swap. |
+| 20 | ventiladores_atras | Product brief de la Server Edition | 12 | **Un «ojo»**: con las pasivas no son opcionales; NVIDIA pide un flujo mínimo aun en reposo. |
+| 21 | cpu_fan | ASUS | 1-10 | No. |
+| 22 | cha_fan | ASUS | 1-11 | **Un «ojo» nuevo**: el manual del chasis dice que los ventiladores se alimentan de la tarjeta madre con conectores de 4 pines, con extensiones en la caja (p. 10 y 78); el backplane también trae 3 conectores con alarma (p. 2-3 y 2-5). Cuál conviene con la ASUS no está publicado. |
+| 23 | cha_fan_atras | ASUS | 1-11 | No. |
+| 24 | f_panel | ASUS | 1-20 | **Poco.** Dice qué lleva F_PANEL (PLED, HDLED, PWRBTN, RESET). El «ojo»: el manual del chasis da un cable dividido, CBL-0068L, para tarjetas con otro conector (p. 80); nadie dice que sirva para el F_PANEL de la ASUS. |
+| 25 | tapa | SC747 | 30 | No (antes citaba la sección; ahora la página). |
+| 26 | al_rack | SC747 | 25 | No (ahora con su hecho, `sc747_estabilidad`). |
+| 27 | corriente_a | Hoja de la PWS-2K04A-1R | 1 | **Sí, de lugar**: va antes de los circuitos. Ahora presenta las PDU y dice que todavía no van a la pared. |
+| 28 | corriente_b | Hoja de la PWS-2K04A-1R | 1 | **De lugar.** |
+| 29 | entrada_a | Hoja de seguridad de APC | 1 | **Sí, de lugar.** Va después de las fuentes: APC pide enchufar la PDU ya montada y con todo conectado. Un «ojo»: un circuito dedicado de un solo contacto, con un breaker del mismo amperaje que la PDU. |
+| 30 | entrada_b | Hoja de seguridad de APC | 1 | **De lugar.** |
+| 31 | red10g | ASUS | 1-24 | No. |
+| 32 | red_bmc | Guía ASMB11-iKVM | 2-2 | **Un «ojo»**: el puerto DM_LAN1, DM_IP_FIX (10.10.10.10) y cambiar las contraseñas de fábrica (3-2). |
+
+**Decisiones tomadas sin el dueño**
+
+1. **El orden cambió por APC.** «Connect the Rack PDU power cord to the utility power outlet after the Rack PDU is properly mounted to the rack enclosure and all load and signal connections are made» (990-3433J, p. 1). Los pasos de los circuitos pasaron después de los de las fuentes.
+   - «Signal connections» se leyó como las conexiones de la propia PDU, no la red del servidor. Por eso la red y el BMC siguen al final, y `red_bmc` sigue siendo el último paso.
+   - La lógica de las fallas y del encendido no depende del orden. Las pruebas del rack siguen verdes.
+   - «Conéctalo», de «Enchúfalo», tiene el mismo orden de antes (las PDU a la pared antes que las fuentes). Es de la fase 7.
+2. **El manual del chasis SC747 se pudo volver a bajar al final, y se usó.** Durante la fase, la descarga automática daba «Access Denied» y no se usaron rodeos; los pasos se publicaron con las páginas que la fase 2 leyó en el navegador y la sección «System Fans» tomada del índice. Al revisar los enlaces en vivo, una descarga normal (sin cambiar nada) devolvió el PDF, así que se leyó y se hizo un segundo commit:
+   - se confirmaron las páginas 23, 24 y 25, y la tapa y los ventiladores pasaron de nombre de sección a página (30 y 52);
+   - salieron dos hechos nuevos: los ventiladores se alimentan de la tarjeta (p. 10) y hay un cable dividido para el panel (p. 80). Esto corrigió una nota que decía que ningún fabricante publicaba ese adaptador: Supermicro publica uno, aunque nadie dice que sirva para la ASUS;
+   - los cuatro textos que decían «el manual del chasis no se pudo leer» ahora dicen lo que el manual sí dice y lo que no;
+   - el manual tampoco cierra el hueco: para la tarjeta solo dice comparar los agujeros con los del chasis y poner o quitar postes (p. 45).
+3. **El manual del disipador Noctua NH-D9 TR5-SP6 4U no se pudo abrir.**
+   - noctua.at contesta 429 o una «Vercel Security Checkpoint» que pide JavaScript. Lo mismo su lista de compatibilidad, y cdn.noctua.at no lo tiene.
+   - Por eso la pasta y el disipador dicen «sin manual a la vista» y su «ojo» explica por qué.
+   - El buscador dice que el kit trae los soportes NM-AFB11 ya puestos y la herramienta NM-SMT3; no se usó porque no se leyó en el documento.
+4. **La orientación del disipador se marcó como dudosa, sin cambiar la escena.** El aviso sale de la lista de Noctua para el de la torre en esta tarjeta («solo en horizontal, soplando hacia arriba de la tarjeta»). La escena es trabajo de la rama de los gráficos 3D.
+5. **Los hechos copiados de la torre se dejaron idénticos**, porque `build.mjs` falla si el mismo id dice otra cosa. Por eso `nvidia_gpu_instalar` dice «se atornilla al gabinete» también en el rack.
+6. **El documento de la fuente es su hoja de especificaciones.** No se encontró un manual de instalación aparte: cómo entra y sale la fuente está en el manual del chasis (cap. 4.8, p. 57). Esa hoja contesta 403 a `curl`, pero abre con una petición normal (200, PDF).
+7. **La PDU cita su hoja de seguridad**, que vale para toda la serie AP8xxx. La hoja de datos de la AP8841 dice que su guía de instalación viene en la caja; esa guía no está en línea (lo que se encontró como «user guide 990-6391K» son notas de versión).
+8. **Un manual por paso**, como en la fase 5. Los otros documentos van como fuentes en los hechos del paso.
+
+**Pendiente**
+
+1. **Que la ASUS atornille en el SC747**: sigue sin fuente. Si alguien lo confirma (el integrador, Supermicro o ASUS), se cambia el primer cuidado. Si no, la salida que propone la página es una tarjeta de la lista de Supermicro (la M12SWA-TF es Threadripper PRO), aunque eso cambiaría las piezas de la torre y del rack.
+2. **El manual del SC747**: ya se leyó. Lo que sigue sin respuesta: si los ventiladores de la pared van mejor a la tarjeta (lo que dice el manual) o a los 3 conectores del backplane, y si el cable dividido CBL-0068L llega a cada pin del F_PANEL de la ASUS.
+3. **El manual del NH-D9 TR5-SP6 4U y su lista de compatibilidad con la WRX90E**:
+   - si trae la pasta puesta;
+   - el orden y la fuerza de los tornillos;
+   - y sobre todo hacia dónde sopla en esta tarjeta. Si sopla de lado, la escena y el texto tienen que decirlo, y puede que no convenga en este chasis.
+4. **Para la rama de los gráficos 3D** (`claude/herramientas-piezas-aaa-c54582`):
+   - la orientación del disipador del rack (pendiente 3);
+   - que la escena siga mostrando las PDU conectadas a la pared antes que las fuentes, si es que lo muestra (el orden de los pasos ya cambió; la escena no se tocó).
+5. **La guía de los rieles MCP-290-00059-0B**: no está publicada. El rango del fondo sigue siendo de un revendedor.
+6. **«Conéctalo» (fase 7)**: la misma regla de APC aplica a su orden (PDU a la pared al final).
+7. **La nota de la escena del rack** (`rack.json`, la de los milímetros) todavía dice «el manual del chasis no se pudo leer el 2026-12-03». Era cierto ese día; ahora debería decir que el manual no trae un mapa para la ASUS. No se tocó porque es de la escena.
+8. **Las pruebas que fallan sin cambios**: la calculadora («el escalón no cambió con 4000 personas») falla en main limpio, y los rieles del rack y el DGX fallan a ratos. Hay que ver si es por la carga o por la fase 8.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
