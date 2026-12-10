@@ -518,6 +518,22 @@
    },
    "spark_bw": {
     "dato": "DGX Spark: bandwidth"
+   },
+   "manual_jetson": {
+    "valor": "Jetson Orin Nano Developer Kit user guide (NVIDIA)"
+   },
+   "kit_caja": {
+    "valor": "the kit, its 19 V power supply and a quick start card; no microSD or NVMe"
+   },
+   "kit_pc": {
+    "valor": "a laptop or PC (Windows, Mac or Linux) with at least 25 GB free"
+   },
+   "kit_microsd_apagado": {
+    "valor": "with the kit powered off"
+   },
+   "jetson_tiempo": {
+    "valor": "1 to 2",
+    "unidad": "hours"
    }
   },
   "equipos/memoria-unificada": {
@@ -983,6 +999,52 @@
    },
    "gpu_w": {
     "dato": "Power per GPU"
+   },
+   "manual_asus": {
+    "valor": "ASUS Pro WS WRX90E-SAGE SE user manual (E22564)"
+   },
+   "manual_noctua": {
+    "valor": "Noctua NH-U14S TR5-SP6 installation manual"
+   },
+   "manual_fractal": {
+    "valor": "Fractal Design Define 7 XL user guide"
+   },
+   "asus_desconectar": {
+    "valor": "unplug the power cord from the wall outlet"
+   },
+   "asus_estatica": {
+    "valor": "use a grounded wrist strap, or first touch a grounded metal object such as the power supply case"
+   },
+   "asus_orillas": {
+    "valor": "by their edges, without touching their chips; anything you remove goes on an antistatic pad or in its bag"
+   },
+   "asus_cpu_posicion": {
+    "valor": "it fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
+   },
+   "asus_tapa": {
+    "valor": "ASUS only accepts the board under warranty if it comes back with that cap on the socket"
+   },
+   "asus_m2_phillips": {
+    "valor": "a Phillips screwdriver for the screws of the M.2 heatsink and its slot"
+   },
+   "fractal_ph2": {
+    "valor": "a PH2 tip, for the power supply, the standoffs and the screws of the motherboard and of the graphics card"
+   },
+   "noctua_llave": {
+    "valor": "the NM-SMT4 mounting tool"
+   },
+   "noctua_vueltas": {
+    "valor": "3 turns on each one, then another round, until all of them stop"
+   },
+   "noctua_pasta": {
+    "valor": "comes with thermal paste pre-applied (you take off its plastic cover without scratching it); if it was used before, you clean off the old paste and put a thin layer on the CPU"
+   },
+   "noctua_transporte": {
+    "valor": "Noctua recommends taking the cooler off"
+   },
+   "torre_tiempo": {
+    "valor": "3 to 5",
+    "unidad": "hours"
    }
   },
   "equipos/tu-compu": {

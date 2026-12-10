@@ -28,6 +28,7 @@ import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
+import { manoDe, avisoPaso } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar» y los avisos de paso
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
 import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
@@ -2144,6 +2145,7 @@ function paginaEquipo(sim) {
   const fuenteDe = (ids) => [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))];
   const enlaces = (urls) => urls.length ? `<p class="ficha__fuentes">${esc(F.fuente)} ${urls.map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</p>` : '';
   const nombreP = (id) => inline(P[id].nombre);
+  const MANO = manoDe({ sim, enMano: galeria.orden.some((g) => g.id === sim.id && g.grupo === 'mano'), eq, A, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, fail });
 
   // ---------------- la ficha de cada pieza y de cada cable (la escena y las listas abren la misma)
   const chipsHilos = (c) => {
@@ -2230,10 +2232,11 @@ ${HC ? `${HC.retos}\n${HC.tabla}\n${HC.cero}` : ''}
   <p>${inline(t.completa.cables_intro)}</p>
   <div class="tabla-envoltura"><table class="tabla tabla--cables"><thead><tr><th>${esc(t.completa.cable)}</th><th>${esc(t.completa.de)}</th><th>${esc(t.completa.a)}</th><th>${esc(F.hilos)}</th></tr></thead><tbody>${eq.cables.map((c) => `<tr><td><b>${inline(C[c.id].nombre)}</b>${c.cuantos > 1 ? ` × ${c.cuantos}` : ''}</td><td>${nombreP(c.de.pieza)}</td><td>${nombreP(c.a.pieza)}</td><td class="hilos">${c.pines ? chipsHilos(c) : '—'}</td></tr>`).join('')}</tbody></table></div>
 </section>
+${MANO.antes}
 ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <h2 id="ar-t">${esc(tA.sinjs.titulo)}</h2>
   <p>${inline(tA.sinjs.intro)}</p>
-  <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}</li>`).join('')}</ol>
+  <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}${avisoPaso(p, MANO.aviso)}</li>`).join('')}</ol>
 </section>` : ''}
 <section class="seccion" aria-labelledby="en2-t">
   <h2 id="en2-t">${esc(E.titulo)}</h2>
@@ -2255,7 +2258,7 @@ ${globos(usados)}`;
   // «Ármala»: los pasos, los números y sus textos ya con sus marcadores y fuentes
   const enHtml = (x) => (typeof x === 'string' ? inline(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enHtml(v)])));
   const armado = A ? { pasos: A.pasos, intentos: A.intentos || {}, fallas: A.fallas || {}, num, motor: A.motor || null, post: (A.post || []).map((id) => ({ id, codigo: H[id].valor })),
-    tx: { ...enHtml(tA), fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...(A.post || []), ...(A.hechos_fallas || [])])) } } : null;
+    tx: { ...enHtml(tA), aviso: MANO.aviso, fuentes: Object.fromEntries(A.pasos.map((p) => [p.id, enlaces(fuenteDe(p.hechos || []))])), fuentes_encendido: enlaces(fuenteDe([...A.encendido, ...(A.post || []), ...(A.hechos_fallas || [])])) } } : null;
   // la ventanita de la pieza real: su nombre y la búsqueda de imágenes (no se guardan fotos de los fabricantes)
   const real = Object.fromEntries([...eq.piezas.filter((p) => p.busca).map((p) => [`pieza:${p.id}`, { t: t.real.titulo, n: inline(tr(p, 'real')), q: p.busca }]),
     ...eq.cables.filter((c) => c.busca).map((c) => [`cable:${c.id}`, { t: t.real.titulo_cable, n: inline(C[c.id].nombre), q: c.busca }])]);

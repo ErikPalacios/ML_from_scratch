@@ -83,6 +83,38 @@
       "tabla_tuya": "The table already uses your peak hour from the calculator: {n} questions per hour.",
       "frase_modelo": "**You came from “Run Your Model”:** {lista}.",
       "volver_modelo": "Back to “Run Your Model” with your answers"
+    },
+    "mano": {
+      "titulo": "Before you start",
+      "tiempo": "How long it takes",
+      "dificultad": "How hard it is",
+      "personas": "How many people",
+      "dificultades": {
+        "baja": "Low",
+        "media": "Medium",
+        "alta": "High"
+      },
+      "persona": "%n person",
+      "personas_n": "%n people",
+      "estimado": "estimate",
+      "herramientas": "The tools",
+      "en_pasos": "Used in:",
+      "cuidados": "Precautions",
+      "manda_t": "Each part's manual wins.",
+      "manda": "This page is for understanding and planning. If anything here differs from your part's manual, do what the manual says: the maker knows its part, and yours may be a different revision. These are the manuals we used:",
+      "manual": "Manual:",
+      "pagina": "p. %p",
+      "ir_antes": "Before you start: how long it takes, the tools and the precautions ↓",
+      "quien": {
+        "electricista": {
+          "titulo": "An electrician does this step.",
+          "texto": "It isn't yours to do: your part is knowing what to ask for."
+        },
+        "dos_personas": {
+          "titulo": "This is a two-person step.",
+          "texto": "Before you start it, ask someone to help you."
+        }
+      }
     }
   },
   "portada": {
@@ -779,7 +811,7 @@
           },
           "pasta": {
             "titulo": "Thermal paste",
-            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps. A thin layer goes in the center: when you tighten the cooler down, it spreads out on its own."
+            "que": "The metal on the CPU and on the cooler looks smooth, but it has microscopic gaps full of air, and air barely conducts heat. **Thermal paste** fills those gaps. This cooler {noctua_pasta}. When you tighten the cooler down, the paste spreads out on its own."
           },
           "disipador": {
             "titulo": "The CPU cooler",
@@ -962,6 +994,52 @@
         "titulo_cable": "The real cable",
         "buscar": "See photos",
         "ayuda": "Opens an image search for its exact name in a new tab."
+      },
+      "mano": {
+        "intro": "This tower really gets built, with parts on sale today. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and which precautions the makers ask for. Every figure comes with its source.",
+        "tiempo_nota": "No maker says how long it takes to build. The math: its 25 steps, a few minutes each the first time, plus unboxing the parts and checking them. It doesn't include installing the operating system.",
+        "dificultad": "It takes no strength and no unusual tools, but it does take care: the CPU and its socket are delicate, and there are many cables, each to a different connector. If you've never built a computer, go slowly and follow the order.",
+        "personas": "One person builds it alone, on a large, well-lit table.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "A Phillips screwdriver",
+            "que": "It's the screwdriver with a **+**-shaped tip; the number gives the size of the tip. The case asks for {fractal_ph2}. The motherboard manual asks for {asus_m2_phillips}."
+          },
+          "llave_postes": {
+            "nombre": "The standoff tool",
+            "que": "**Standoffs** are the metal spacers the motherboard screws onto, so it doesn't touch the case's sheet metal. If you need to add or move one, you screw it in with this tool, which comes in the case's accessory box."
+          },
+          "llave_disipador": {
+            "nombre": "The cooler's tool",
+            "que": "It comes in the cooler's box: {noctua_llave}, to reach its screws between the fins (you can tilt it). Noctua says to tighten them like this: {noctua_vueltas}. Gently, only until they stop: the maximum is {noctua_torque}."
+          },
+          "pulsera": {
+            "nombre": "An antistatic wrist strap",
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to ground: it drains that static without a spark. The motherboard manual puts it like this: {asus_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectada": {
+            "titulo": "Everything unplugged",
+            "que": "Before touching any part, {asus_desconectar}. Even with the tower off, as long as the cord is in, the power supply keeps giving a little power: the **5 V standby**."
+          },
+          "estatica": {
+            "titulo": "Static",
+            "que": "The motherboard manual asks for two things. First: {asus_estatica}. Second, to hold the parts {asus_orillas}."
+          },
+          "cpu": {
+            "titulo": "Never force the CPU",
+            "que": "The CPU: {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
+          },
+          "pasta": {
+            "titulo": "The paste is already on",
+            "que": "This cooler {noctua_pasta}. If it's new, you don't need to add more."
+          },
+          "peso": {
+            "titulo": "It's heavy",
+            "que": "The empty case already weighs {gabinete_peso}, and built it weighs more: move it carefully. If you'll ship it, {noctua_transporte}, because nobody controls the bumps of a shipment."
+          }
+        }
       }
     },
     "servidor-de-rack": {
@@ -2209,6 +2287,44 @@
           "todo_bien": "**All good.** Installed on the NVMe, with the fan spinning and wired to the network. Now you're set: run a model.",
           "pantalla_ok": "Ubuntu · JetPack {jetpack}",
           "como": "How it booted, step by step"
+        }
+      },
+      "mano": {
+        "intro": "This Jetson really gets built: it's NVIDIA's kit as it's sold. Its box holds {kit_caja}. Building it is more plugging in than screwing in; what takes longest is installing the system. This is what's worth knowing before you start.",
+        "tiempo_nota": "NVIDIA doesn't publish how long it takes. Its 10 steps take a few minutes; almost all the time goes into writing the USB drive and installing the system, which {iso_pasadas}.",
+        "dificultad": "It's almost all plugging in cables that only go in one way. The only delicate parts are the microSD, which goes in a slot hidden under the module, and the NVMe drive, if you add one.",
+        "personas": "One person, at a table with a monitor and a keyboard at hand.",
+        "herramientas": {
+          "computadora": {
+            "nombre": "Another computer",
+            "que": "To prepare the installer you need {kit_pc}. On it you download NVIDIA's system and write it to the USB drive, {iso_copiar}."
+          },
+          "memoria_usb": {
+            "nombre": "A USB drive",
+            "que": "Of {iso_usb_gb}: the installer, the \"Jetson ISO\", goes on it. Note: the installer {iso_no_live}."
+          }
+        },
+        "cuidados": {
+          "corriente": {
+            "titulo": "Power goes last",
+            "que": "The Jetson {kit_auto}. Plug in the power supply once everything else is in place."
+          },
+          "microsd": {
+            "titulo": "The microSD, with the kit off",
+            "que": "NVIDIA says to remove or insert it {kit_microsd_apagado}."
+          },
+          "disco": {
+            "titulo": "The installer erases the drive",
+            "que": "Careful with the installer: {iso_borra}. If your microSD or NVMe already had something on it, back it up first."
+          },
+          "firmware": {
+            "titulo": "Firmware, without cutting the power",
+            "que": "If your kit has old firmware, the way to update it is {firmware_camino}."
+          },
+          "disipador": {
+            "titulo": "Always with its heatsink",
+            "que": "NVIDIA puts it like this: {kit_disipador}. It comes installed from the factory; leave it that way."
+          }
         }
       }
     },

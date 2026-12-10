@@ -107,6 +107,8 @@ function enFichas() {
 export function pendientes(nombre, obj, es) {
   const s = JSON.stringify(es), ficha = nombre.startsWith('datos/');
   const usados = new Set([...s.matchAll(MARCADOR)].map((m) => m[1]));
+  // («Ármalo a mano»: «Antes de empezar» muestra el tiempo y el nombre de cada manual sin {marcador}; tools/mano.mjs)
+  if (obj.mano) for (const id of [obj.mano.tiempo, ...(obj.mano.manuales || []).map((m) => m.hecho)]) usados.add(id);
   const P = {};
   for (const h of obj.hechos || []) {
     const enFicha = !ficha && enFichas().has(h.id);

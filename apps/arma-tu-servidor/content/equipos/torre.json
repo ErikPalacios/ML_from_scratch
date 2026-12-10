@@ -84,7 +84,25 @@
     { "id": "atx_pson", "dato": "PS_ON# (pin 16)", "valor": "la fuente lo mantiene en 5 V; la tarjeta lo conecta a tierra para prenderla", "fuente": "https://en.wikipedia.org/wiki/ATX", "nota": "Wikipedia, ATX, la tabla del conector de 24 pines (revisado el 2026-12-02)." },
     { "id": "atx_5vsb", "dato": "5 V de espera (pin 9)", "valor": "da poquita energía con el equipo apagado, para que el botón y el BMC funcionen", "fuente": "https://en.wikipedia.org/wiki/ATX", "nota": "Wikipedia, ATX (revisado el 2026-12-02)." },
     { "id": "atx_pwrok", "dato": "PWR_OK (pin 8)", "valor": "sube cuando todos los voltajes ya están bien, no antes de 100 ms", "fuente": "https://en.wikipedia.org/wiki/Power_good_signal", "nota": "Wikipedia, Power good signal: la norma ATX pide que suba «no antes de 100 ms» después de que los voltajes se estabilizan (revisado el 2026-12-02)." },
-    { "id": "conector_12v2x6_0w", "dato": "12V-2x6 con los dos pines de aviso abiertos", "valor": "la tarjeta entiende 0 W y no toma energía (en el 12VHPWR de antes eran 150 W)", "fuente": "https://hwbusters.com/psus/will-my-atx-v3-0-psu-or-my-gpu-be-compatible-with-12v-2x6-do-i-need-a-new-cable-psu-gpu-everything-you-need-to-know/", "nota": "Hardware Busters (revisado el 2026-12-02)." }
+    { "id": "conector_12v2x6_0w", "dato": "12V-2x6 con los dos pines de aviso abiertos", "valor": "la tarjeta entiende 0 W y no toma energía (en el 12VHPWR de antes eran 150 W)", "fuente": "https://hwbusters.com/psus/will-my-atx-v3-0-psu-or-my-gpu-be-compatible-with-12v-2x6-do-i-need-a-new-cable-psu-gpu-everything-you-need-to-know/", "nota": "Hardware Busters (revisado el 2026-12-02)." },
+    { "id": "manual_asus", "dato": "Manual de la tarjeta madre", "valor": "Manual de usuario de la ASUS Pro WS WRX90E-SAGE SE (E22564)", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "El manual de ASUS (E22564), en el sitio de una tienda; revisado el 2026-12-10." },
+    { "id": "manual_noctua", "dato": "Manual del disipador", "valor": "Manual de instalación del Noctua NH-U14S TR5-SP6", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Noctua, revisado el 2026-12-10." },
+    { "id": "manual_fractal", "dato": "Manual del gabinete", "valor": "Guía de usuario del Fractal Design Define 7 XL", "fuente": "https://assets.fractal-design.com/files/uxzbxy2o/production/7ce020c5e180e631bda32a8b0343dfb000022af6.pdf", "nota": "Fractal Design, revisado el 2026-12-10." },
+    { "id": "asus_desconectar", "dato": "Antes de tocar una pieza", "valor": "desconecta el cable de corriente del contacto", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 1-1, «Before you proceed» (revisado el 2026-12-10)." },
+    { "id": "asus_estatica", "dato": "La estática", "valor": "usa una pulsera antiestática conectada a tierra, o toca antes un objeto de metal aterrizado, como la caja de la fuente", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 1-1 (revisado el 2026-12-10)." },
+    { "id": "asus_orillas", "dato": "Cómo tomar las piezas", "valor": "por las orillas, sin tocar sus chips; lo que quites, en una base antiestática o en su bolsa", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 1-1 (revisado el 2026-12-10)." },
+    { "id": "asus_cpu_posicion", "dato": "El CPU en el socket", "valor": "entra en una sola posición; si lo fuerzas, se doblan los contactos del socket y se daña el CPU", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 1-5 y 2-1 (revisado el 2026-12-10). El manual no dice qué desarmador ni qué fuerza pide el marco del socket." },
+    { "id": "asus_tapa", "dato": "La tapa del socket", "valor": "ASUS solo acepta la tarjeta en garantía si regresa con esa tapa puesta en el socket", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 1-5 (revisado el 2026-12-10)." },
+    { "id": "asus_m2_phillips", "dato": "Desarmador para el M.2", "valor": "un desarmador de cruz para los tornillos del disipador del M.2 y de su ranura", "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf", "nota": "Manual de ASUS (E22564), p. 2-4, «M.2 module installation» (revisado el 2026-12-10)." },
+    { "id": "fractal_ph2", "dato": "Desarmador para el gabinete", "valor": "la punta PH2, para la fuente, los postes y los tornillos de la tarjeta madre y de la tarjeta gráfica", "fuente": "https://assets.fractal-design.com/files/uxzbxy2o/production/7ce020c5e180e631bda32a8b0343dfb000022af6.pdf", "nota": "Guía de usuario del Define 7 XL, p. 14 (la fuente), 18 (la tarjeta madre) y 21 (la tarjeta gráfica) (revisado el 2026-12-10)." },
+    { "id": "fractal_llave", "dato": "La llave de los postes", "valor": "una llave para los postes (Standoff Tool), en la caja de accesorios del gabinete", "fuente": "https://assets.fractal-design.com/files/uxzbxy2o/production/7ce020c5e180e631bda32a8b0343dfb000022af6.pdf", "nota": "Guía de usuario del Define 7 XL, p. 11, «Accessory Box Contents» (revisado el 2026-12-10)." },
+    { "id": "gabinete_peso", "dato": "Peso del gabinete vacío", "valor": "16.53", "unidad": "kg", "fuente": "https://assets.fractal-design.com/files/uxzbxy2o/production/5132765576dd5fff6c58e2e7fe06d7ff98f78ef7.pdf", "nota": "Hoja de producto del Define 7 XL, p. 6: 16.53 kg el de lámina (Solid) y 16.64 kg el de vidrio (revisado el 2026-12-10)." },
+    { "id": "noctua_llave", "dato": "La llave del disipador", "valor": "la llave NM-SMT4", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Manual de Noctua, p. 1 y 2 (revisado el 2026-12-10)." },
+    { "id": "noctua_vueltas", "dato": "Cómo se aprietan sus tornillos", "valor": "3 vueltas a cada uno, y otra ronda, hasta que todos lleguen al tope", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Manual de Noctua, p. 2, «Fastening the heatsink to the CPU» (revisado el 2026-12-10)." },
+    { "id": "noctua_torque", "dato": "Fuerza máxima en sus tornillos", "valor": "0.6", "unidad": "N·m", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Manual de Noctua, p. 2: «max. torque 0.6 Nm» (revisado el 2026-12-10)." },
+    { "id": "noctua_pasta", "dato": "La pasta del disipador", "valor": "trae la pasta puesta de fábrica (se le quita su tapa de plástico sin rayarla); si ya se usó, se limpia la vieja y se pone una capa delgada sobre el CPU", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Manual de Noctua, p. 2 (revisado el 2026-12-10)." },
+    { "id": "noctua_transporte", "dato": "Para mandarla por paquetería", "valor": "Noctua recomienda quitar el disipador", "fuente": "https://cdn.noctua.at/media/noctua_nh_u14s_tr5_sp6_manual_en_web.pdf", "nota": "Manual de Noctua, p. 2, «Transporting your system» (revisado el 2026-12-10)." },
+    { "id": "torre_tiempo", "dato": "Tiempo de armado (estimado)", "valor": "3 a 5", "unidad": "horas", "estimado": true, "nota": "Estimado: ningún fabricante publica cuánto tarda armar esta torre. 25 pasos de 5 a 10 minutos cada uno la primera vez (de 2 a 4 horas), más sacar las piezas de sus cajas y revisarlas; sin instalar el sistema operativo." }
   ],
   "piezas": [
     { "id": "gabinete", "real": "{gabinete_modelo}", "busca": "Fractal Design Define 7 XL", "grupo": "caja", "hechos": ["gabinete_modelo", "gabinete_tam", "gabinete_ranuras", "gabinete_io"] },
@@ -146,7 +164,7 @@
     "nota": "El orden real de armado (revisado el 2026-12-02). La tarjeta madre se arma fuera del gabinete (CPU, pasta, disipador, RAM y M.2) y luego entra a sus postes. «intentos»: conectores equivocados que se pueden probar (no entran). «saltar»: el paso se puede dejar sin hacer. «medio»: el conector se puede dejar a medio entrar. «opciones»: la primera es la buena. El encendido sigue a «post» (los códigos Q del manual de ASUS).",
     "pasos": [
       { "id": "cpu", "pieza": "cpu", "hechos": ["cpu_modelo"] },
-      { "id": "pasta", "pieza": "cpu" },
+      { "id": "pasta", "pieza": "cpu", "hechos": ["noctua_pasta"] },
       { "id": "disipador", "pieza": "disipador", "hechos": ["disipador_modelo"] },
       { "id": "ram", "pieza": "ram", "opciones": ["8", "4bien", "4mal"], "hechos": ["madre_ram_config", "ram_bw_modulo", "cpu_canales"] },
       { "id": "disco", "pieza": "disco", "hechos": ["madre_m2"] },
@@ -179,6 +197,30 @@
     "hechos_fallas": ["cpu_fan_error", "madre_8p_aviso", "conector_12v2x6_0w", "fuente_opp", "ram_bw_modulo"],
     "encendido": ["madre_pwrbtn", "atx_pson", "atx_pwrok", "madre_qcode", "madre_qled"],
     "post": ["q_10", "q_2b", "q_31", "q_60", "q_92", "q_97", "q_ad", "q_aa"]
+  },
+  "mano": {
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 1, 2026-12-10): las herramientas y los cuidados salen de los manuales de ASUS, Noctua y Fractal Design (cada uno con su hecho y su página). El tiempo es estimado: ningún fabricante lo publica. El manual de ASUS no dice qué desarmador ni qué fuerza pide el marco del socket sTR5, así que la página no lo dice.",
+    "personas": 1,
+    "dificultad": "media",
+    "tiempo": "torre_tiempo",
+    "herramientas": [
+      { "id": "desarmador", "hechos": ["fractal_ph2", "asus_m2_phillips"], "pasos": ["disco", "madre", "fuente", "gpu1", "gpu2"] },
+      { "id": "llave_postes", "hechos": ["fractal_llave"], "pasos": ["madre"] },
+      { "id": "llave_disipador", "hechos": ["noctua_llave", "noctua_vueltas", "noctua_torque"], "pasos": ["disipador"] },
+      { "id": "pulsera", "hechos": ["asus_estatica"], "pasos": ["cpu", "disipador", "ram", "disco", "madre", "gpu1", "gpu2"] }
+    ],
+    "cuidados": [
+      { "id": "desconectada", "hechos": ["asus_desconectar", "atx_5vsb"] },
+      { "id": "estatica", "hechos": ["asus_estatica", "asus_orillas"] },
+      { "id": "cpu", "hechos": ["asus_cpu_posicion", "asus_tapa"] },
+      { "id": "pasta", "hechos": ["noctua_pasta"] },
+      { "id": "peso", "hechos": ["gabinete_peso", "noctua_transporte"] }
+    ],
+    "manuales": [
+      { "id": "asus", "hecho": "manual_asus" },
+      { "id": "noctua", "hecho": "manual_noctua" },
+      { "id": "fractal", "hecho": "manual_fractal" }
+    ]
   },
   "medidas": {
     "nota": "Milímetros. gabinete: largo = fondo (frente → atrás), alto, ancho; bandeja = distancia de la tapa derecha a la bandeja (el hueco para los cables). madre: la orilla de los puertos queda a «desde_atras» de la trasera y la orilla de arriba a «desde_arriba» del techo; u = de la orilla de los puertos hacia el frente, v = de la orilla de arriba hacia abajo (aproximado sobre la foto de ASUS).",

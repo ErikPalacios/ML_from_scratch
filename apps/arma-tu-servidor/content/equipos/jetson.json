@@ -1065,6 +1065,42 @@
    "dato": "Más rendimiento",
    "valor": "el modo MAXN SUPER, desde el menú de energía en la barra de arriba del escritorio",
    "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html"
+  },
+  {
+   "id": "manual_jetson",
+   "dato": "La guía de NVIDIA",
+   "valor": "Guía de usuario del Jetson Orin Nano Developer Kit (NVIDIA)",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html",
+   "nota": "La guía de inicio para JetPack 7.2.1 (revisado el 2026-12-10)."
+  },
+  {
+   "id": "kit_caja",
+   "dato": "Lo que trae la caja",
+   "valor": "el kit, su fuente de 19 V y una tarjeta de inicio; ni microSD ni NVMe",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html",
+   "nota": "«What You'll Need» (revisado el 2026-12-10)."
+  },
+  {
+   "id": "kit_pc",
+   "dato": "Otra computadora",
+   "valor": "una laptop o PC (Windows, Mac o Linux) con al menos 25 GB libres",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html",
+   "nota": "«What You'll Need» (revisado el 2026-12-10)."
+  },
+  {
+   "id": "kit_microsd_apagado",
+   "dato": "Sacar o meter la microSD",
+   "valor": "con el kit apagado",
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html",
+   "nota": "«To change the base image, power off the developer kit, remove the microSD card…» (revisado el 2026-12-10)."
+  },
+  {
+   "id": "jetson_tiempo",
+   "dato": "Tiempo de armado (estimado)",
+   "valor": "1 a 2",
+   "unidad": "horas",
+   "estimado": true,
+   "nota": "Estimado: NVIDIA no publica cuánto tarda. Los 10 pasos de armado toman unos minutos; casi todo es grabar la memoria USB e instalar el sistema (en dos pasadas), más la actualización del firmware si el kit la pide."
   }
  ],
  "piezas": [
@@ -1447,6 +1483,72 @@
    "nano_modo_def",
    "maxn",
    "jetpack"
+  ]
+ },
+ "mano": {
+  "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 1, 2026-12-10): de la guía de NVIDIA para JetPack 7.2.1. NVIDIA no dice qué desarmador pide el tornillo del NVMe, así que la página no lo dice. El tiempo es estimado.",
+  "personas": 1,
+  "dificultad": "baja",
+  "tiempo": "jetson_tiempo",
+  "herramientas": [
+   {
+    "id": "computadora",
+    "hechos": [
+     "kit_pc",
+     "iso_copiar"
+    ],
+    "pasos": [
+     "memoria"
+    ]
+   },
+   {
+    "id": "memoria_usb",
+    "hechos": [
+     "iso_usb_gb",
+     "iso_no_live"
+    ],
+    "pasos": [
+     "memoria"
+    ]
+   }
+  ],
+  "cuidados": [
+   {
+    "id": "corriente",
+    "hechos": [
+     "kit_auto"
+    ]
+   },
+   {
+    "id": "microsd",
+    "hechos": [
+     "kit_microsd_apagado"
+    ]
+   },
+   {
+    "id": "disco",
+    "hechos": [
+     "iso_borra"
+    ]
+   },
+   {
+    "id": "firmware",
+    "hechos": [
+     "firmware_camino"
+    ]
+   },
+   {
+    "id": "disipador",
+    "hechos": [
+     "kit_disipador"
+    ]
+   }
+  ],
+  "manuales": [
+   {
+    "id": "nvidia",
+    "hecho": "manual_jetson"
+   }
   ]
  },
  "correr": {
