@@ -108,13 +108,19 @@
       "quien": {
         "electricista": {
           "titulo": "An electrician does this step.",
-          "texto": "It isn't yours to do: your part is knowing what to ask for."
+          "texto": "It isn't yours to do: Mexico's NOM-001-SEDE calls for a **qualified person** (in your country, your local electrical code applies; in the US, the NEC). Your part is knowing what to ask for."
         },
         "dos_personas": {
           "titulo": "This is a two-person step.",
           "texto": "Before you start it, ask someone to help you."
+        },
+        "altura": {
+          "titulo": "This is a work-at-height step.",
+          "texto": "Above 1.80 m, Mexico's NOM-009-STPS already calls it that (in your country, your local safety rules apply). Use a ladder in good condition, on firm ground, with someone else below."
         }
-      }
+      },
+      "tarjeta": "%t · %d difficulty",
+      "tarjeta_estimado": "%t, estimated · %d difficulty"
     }
   },
   "portada": {
@@ -124,7 +130,7 @@
     "grupos": {
       "mano": {
         "titulo": "Build it by hand",
-        "linea": "Machines you can buy and put together yourself, at home or at the office, part by part and cable by cable. The ones marked “+ put it to work” also power on at the end and run a model. The electrical work in “Plug It In” (the new breakers and outlets) is a job for an electrician."
+        "linea": "Real machines you can buy part by part and put together yourself, at home or at the office, cable by cable. Each card says how long it takes and how hard it is; each simulator, before you start, which tools and precautions it calls for. The ones marked “+ put it to work” also power on at the end and run a model. The electrical work in “Plug It In” (the new breakers and outlets) is done by an electrician: a qualified person, as Mexico's NOM-001-SEDE requires."
       },
       "trabajar": {
         "titulo": "Put it to work",
@@ -1665,16 +1671,16 @@
           },
           "al_rack": {
             "titulo": "The server on its rails into the rack",
-            "que": "With two people (the chassis alone weighs {chasis_peso}), you line up the inner rails with the outer ones and the server slides in until the latches click. That's where it stays: to swap a part, it slides out on its rails without unscrewing anything.",
+            "que": "With two people: the empty chassis already weighs {chasis_peso}, and the lifting standard puts one person's limit at {nom036_carga_v} kg (and never by the front handles). The inner rails line up with the outer ones and the server slides in until the latches click. That's how it stays: to swap a part, it slides out on its rails without unscrewing anything.",
             "ojo": "The cables at the back have to reach when it slides out: that's what a cable management arm (CMA) is for, which {cma}."
           },
           "entrada_a": {
             "titulo": "Circuit A",
-            "que": "At the back of the rack there are two **PDUs**: {pdu_que}. Each one plugs into its own circuit, like two outlets fed from different breakers in the panel. At what voltage? The power supplies deliver {fuente_w} at {tension_alta}, but only {fuente_w_baja} at {tension_baja}."
+            "que": "At the back of the rack there are two **PDUs**: {pdu_que}. Each one plugs into its own circuit, like two outlets fed from different breakers in the panel. At what voltage? The power supplies deliver {fuente_w} at {tension_alta}, but only {fuente_w_baja} at {tension_baja}. Those two circuits and their outlets have to be there by the time you reach this step: an electrician puts them in, and what to ask for is in [“Plug It In”](/simuladores/enchufalo/)."
           },
           "entrada_b": {
             "titulo": "Circuit B",
-            "que": "PDU B goes to a **different** circuit. If both PDUs hung off the same breaker, they'd go down together when that breaker trips."
+            "que": "PDU B goes to a **different** circuit. If both PDUs hung off the same breaker, they'd go down together when that breaker trips. The electrician puts that circuit in too."
           },
           "corriente_a": {
             "titulo": "Power cord A",
@@ -1691,6 +1697,48 @@
           "red_bmc": {
             "titulo": "The BMC network",
             "que": "A separate cable, from the **BMC** port to the switch. The BMC is a tiny computer inside the board ({madre_bmc}) that works even when the server is off, like a building's doorman: {madre_ipmi}. With it you turn the server on, turn it off, and check on it without walking to the rack."
+          }
+        }
+      },
+      "mano": {
+        "intro": "This server really gets built: it's the tower's parts in a Supermicro chassis that goes in a rack. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and which precautions the makers ask for. Every figure comes with its source.",
+        "tiempo_nota": "No maker says how long it takes to build. The math: its 32 steps, a few minutes each the first time, plus assembling the rails, unboxing the parts and checking them. It doesn't include installing the operating system or the electrical work.",
+        "dificultad": "It has everything delicate about the tower (the CPU, its socket, lots of cables) plus the rails, two power supplies and two PDUs. And there's something the maker doesn't confirm: that this motherboard screws into this chassis (it's in the precautions). If you've never built a computer, build the tower first.",
+        "personas": "One person builds almost all of it, on a large table. Lifting it into the rack takes two: the empty chassis already weighs more than one person should lift alone.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "A Phillips screwdriver",
+            "que": "It's the screwdriver with a **+**-shaped tip. It's the only tool the chassis manual names. The motherboard's manual asks for it for the M.2: {asus_m2_phillips}."
+          },
+          "pulsera": {
+            "nombre": "An antistatic wrist strap",
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to ground: it drains that static without a spark. The chassis manual puts it like this: {sc747_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectado": {
+            "titulo": "Everything unplugged",
+            "que": "Before opening it, {sc747_desconectar}. Even with it off, as long as the cords are in, each power supply keeps giving a little power: its **5 V standby**, {fuente_5vsb}."
+          },
+          "estatica": {
+            "titulo": "Static",
+            "que": "The chassis manual says: {sc747_estatica}. The motherboard's, to hold the parts {asus_orillas}."
+          },
+          "cpu": {
+            "titulo": "Never force the CPU",
+            "que": "The CPU: {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
+          },
+          "peso": {
+            "titulo": "It's heavy: into the rack with two people",
+            "que": "The empty chassis already weighs {chasis_peso}, and built it weighs more: add the motherboard, the cooler, the two graphics cards and the power supplies. Mexico's workplace lifting standard puts one person's limit at {nom036_carga}. And never lift it by the front handles: {sc747_asas}."
+          },
+          "rack": {
+            "titulo": "Don't let the rack tip over",
+            "que": "A rack with a server out on its rails can fall forward. The chassis manual puts it like this: {sc747_estabilidad}."
+          },
+          "compatible": {
+            "titulo": "Before you buy: the board in the chassis",
+            "que": "Supermicro says which boards this chassis takes: {chasis_madre}. This server's ASUS board is another format (EEB), which Supermicro doesn't name, so nobody publishes that its holes line up with the chassis's. If you're going to buy it, ask the seller first."
           }
         }
       }
@@ -2571,7 +2619,7 @@
       },
       "completa": {
         "titulo": "All the parts",
-        "intro": "What's in the room, with the source for each figure (checked on 2026-12-03). It's an example to learn from: a licensed electrician does the installation.",
+        "intro": "What's in the room, with the source for each figure (checked on 2026-12-03). It's an example to learn from: an electrician does the installation: a qualified person, as Mexico's NOM-001-SEDE requires (in the US, the NEC applies).",
         "pieza": "Part",
         "que": "What it is",
         "fuente": "Sources",
@@ -2598,7 +2646,7 @@
       },
       "sigue": {
         "titulo": "What's next",
-        "texto": "**The Law Firm's Server**, simulator 9: what happens inside once it has power. The full theory ([[ups|UPS]], air conditioning, the CFE power bill) is in the IA Privada lesson [“The IT Room”](https://ia.trueml.app/el-cuarto/). And remember: **a licensed electrician does the electrical installation**, with the NOM-001-SEDE in hand."
+        "texto": "**The Law Firm's Server**, simulator 9: what happens inside once it has power. The full theory ([[ups|UPS]], air conditioning, the CFE power bill) is in the IA Privada lesson [“The IT Room”](https://ia.trueml.app/el-cuarto/). And remember: **an electrician does the electrical installation**, a qualified person, with the NOM-001-SEDE in hand (in your country, your local electrical code; in the US, the NEC)."
       },
       "real": {
         "titulo": "The real part",
@@ -2750,7 +2798,7 @@
             {
               "titulo": "Before you touch a wire",
               "parrafos": [
-                "All of this is for understanding and for asking for the right thing. **A licensed electrician does the installation**: they work out the wire gauge, the panel and the grounding per the NOM-001-SEDE. With what you saw here you can ask for the right thing: “two [[circuito-dedicado|dedicated circuits]] at {breaker_ab} and {volt_fases}, one per power supply.”"
+                "All of this is for understanding and for asking for the right thing. **An electrician does the installation**, a qualified person as the NOM-001-SEDE requires: they work out the wire gauge, the panel and the grounding per the NOM-001-SEDE. With what you saw here you can ask for the right thing: “two [[circuito-dedicado|dedicated circuits]] at {breaker_ab} and {volt_fases}, one per power supply.”"
               ]
             }
           ]
@@ -3002,27 +3050,27 @@
         "pasos": {
           "breaker_a": {
             "titulo": "The circuit A breaker",
-            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. Or you can skip the electrician and use the wall outlet that's already there."
+            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. Or you can skip the electrician and use the wall outlet that's already there. **What to ask for:** “a dedicated {breaker_ab} circuit for power supply 1, with a two-pole breaker, at {volt_fases}” (or single-pole, at {volt_contacto})."
           },
           "circuito_a": {
             "titulo": "The circuit A wire",
-            "que": "The wire runs from the breaker to the outlet, hidden in the wall. Think of a hose: the more current, the thicker it has to be, or it heats up. Its thickness is measured in **AWG**, backwards from what you'd expect: the smaller the number, the thicker the wire. The NOM pairs each wire size with the breaker that protects it: {nom_240_4d}."
+            "que": "The wire runs from the breaker to the outlet, hidden in the wall. Think of a hose: the more current, the thicker it has to be, or it heats up. Its thickness is measured in **AWG**, backwards from what you'd expect: the smaller the number, the thicker the wire. The NOM pairs each wire size with the breaker that protects it: {nom_240_4d}. **What to ask for:** that the wire be the gauge the standard calls for with that breaker. They choose it."
           },
           "contacto_a": {
             "titulo": "Outlet A",
-            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}, the same outlet as in the US ({us_contacto_20}). A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}."
+            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}, the same outlet as in the US ({us_contacto_20}). A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}. **What to ask for:** “a NEMA L6-20R outlet, alone on that circuit” (at {volt_contacto}, a NEMA 5-20R)."
           },
           "breaker_b": {
             "titulo": "The circuit B breaker",
-            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… and you'd also save yourself the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}."
+            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… and you'd also save yourself the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}. **What to ask for:** “another identical dedicated circuit, with its own breaker, for power supply 2.”"
           },
           "circuito_b": {
             "titulo": "The circuit B wire",
-            "que": "Same as A, in the gauge its breaker calls for: {nom_240_4d}."
+            "que": "Same as A, in the gauge its breaker calls for: {nom_240_4d}. **What to ask for:** the same as for A."
           },
           "contacto_b": {
             "titulo": "Outlet B",
-            "que": "The second outlet, same as the first: {nema_l620} at {volt_fases}, or {nema_520} at {volt_contacto}."
+            "que": "The second outlet, same as the first: {nema_l620} at {volt_fases}, or {nema_520} at {volt_contacto}. **What to ask for:** another outlet like A, alone on circuit B."
           },
           "pdu_a": {
             "titulo": "PDU A, in the rack",
@@ -3063,6 +3111,40 @@
           "pared_2": {
             "titulo": "Power supply 2 to the wall",
             "que": "The second power supply, into the same outlet (or the same power strip): both hang off the same {breaker_pared} circuit, along with what was already there ({otros_w})."
+          }
+        }
+      },
+      "mano": {
+        "intro": "Here you build the rack server's power, from the panel to the server. There are two parts and they aren't done by the same person: an electrician puts in the breakers, the wiring in the wall and the new outlets, and your part is knowing what to ask for; the two PDUs and the power cords you do connect yourself. Every figure comes with its source.",
+        "tiempo_nota": "It's only your part: mounting the two PDUs in the rack and connecting the cords, a few minutes each, plus reading what comes in each box. The electrician's work isn't included: it depends on your panel and how far away the rack is, and that's for them to tell you.",
+        "dificultad": "Your part is plugging in: each plug fits only one kind of outlet, so it's hard to make a mistake without noticing. The hard part is understanding what to ask for, and that's what this simulator is for.",
+        "personas": "You, for your part. The electrician's part is theirs.",
+        "herramientas": {
+          "soportes": {
+            "nombre": "The PDU's brackets (they come in its box)",
+            "que": "A **PDU** is a rack power strip: lots of outlets to share out the power. This one stands upright on one side of the rack, with what comes in its box: {apc_caja}. How it mounts in your rack is in its installation guide."
+          }
+        },
+        "cuidados": {
+          "electricista": {
+            "titulo": "A qualified person does the electrical work",
+            "que": "Mexico's NOM-001-SEDE says who: {nom_4_4_1_1}. And what a **qualified person** is: {nom_persona_calificada}. To find out if they are one, ask where they trained, what similar installations they've done and which articles of the standard they'll follow: someone who knows will answer without trouble. In your country, your local electrical code applies (in the US, the NEC)."
+          },
+          "no_es_manual": {
+            "titulo": "This page doesn't teach installing",
+            "que": "Not even the standard does: {nom_3_1}. Here you learn what to ask for and why; how it's done is the electrician's job."
+          },
+          "clavijas": {
+            "titulo": "Never force a plug",
+            "que": "If a plug doesn't go in, that outlet isn't for it: {nema_distintas}. Don't adapt it or force it."
+          },
+          "extensiones": {
+            "titulo": "An extension cord isn't a circuit",
+            "que": "For the NOM, {nom_400_8}: if you're missing an outlet, you ask for a new one."
+          },
+          "dos_circuitos": {
+            "titulo": "Two circuits, not one",
+            "que": "Each power supply goes to its PDU and each PDU to its circuit: {ab}. If both hang off the same breaker, when it trips they go off together."
           }
         }
       }
@@ -3462,7 +3544,7 @@
       },
       "completa": {
         "titulo": "All the parts",
-        "intro": "What's in the room, with the source for every figure (checked on 2026-12-03). It's an example for learning: the electrical work is done by a licensed electrician, and the AC by an HVAC technician.",
+        "intro": "What's in the room, with the source for every figure (checked on 2026-12-03). It's an example for learning: the electrical work is done by an electrician (a qualified person, as Mexico's NOM-001-SEDE requires; in the US, the NEC applies), and the AC by an HVAC technician.",
         "pieza": "Part",
         "que": "What it is",
         "fuente": "Sources",
@@ -5641,7 +5723,7 @@
               "parrafos": [
                 "**Amps** are how much current flows, like how much water goes through a hose; watts are what gets used up. At {volt_contacto}, each watt needs more amps than at a higher voltage.",
                 "The wall outlet's **breaker** (the switch in the panel that cuts the power if too much current flows) is {breaker_pared}. It can carry its rated current, but a load that runs for hours shouldn't go over {regla_80}: {limite_regla} ({nom_210_21}). With one Max-Q, the tower draws {a_maxq_1}; with two RTX 5090 cards, {a_rtx5090_2}: it's no longer within the rule. That's when you call an electrician for a [[circuito-dedicado|dedicated circuit]].",
-                "And the wall outlet is hardly ever alone. The kitchen microwave pulls {microondas_w}: with two Max-Qs and the microwave, the circuit reaches {micro_total_a}, {micro_pct}, and according to the breaker's curve (the manufacturer's chart of how long it takes to trip at each current) it trips between {micro_min} and {micro_max}. The wiring is done by a licensed electrician."
+                "And the wall outlet is hardly ever alone. The kitchen microwave pulls {microondas_w}: with two Max-Qs and the microwave, the circuit reaches {micro_total_a}, {micro_pct}, and according to the breaker's curve (the manufacturer's chart of how long it takes to trip at each current) it trips between {micro_min} and {micro_max}. The wiring is done by an electrician: a qualified person, as Mexico's NOM-001-SEDE requires (in the US, the NEC applies)."
               ]
             }
           ],
@@ -8911,7 +8993,7 @@
           },
           "servidor": {
             "titulo": "The 4U server, in the room (optional)",
-            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}).",
+            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}). It isn't bought part by part: **you get a quote from an integrator** (a company that builds servers and delivers it tested). Carrying it to the rack takes two people.",
             "ojo": "If you put in neither the Jetson nor the server, nobody analyzes the video. Skip it to see what happens."
           },
           "gpus": {
@@ -8986,6 +9068,44 @@
           },
           "todo_bien": "**All good.** All %camaras cameras turn on, the NVR records at the edge and the T4 analyzes in the room. Now: put it to work.",
           "pantalla_ok": "deepstream-app: %prenden sources · %analiza frames/s analyzed"
+        }
+      },
+      "mano": {
+        "intro": "This edge setup really gets built: the cameras, the switch, the recorder and whatever analyzes the video are products on sale today. If you're going to build it, this is what's worth knowing first: how long it takes, which tools to have at hand and which precautions the makers and the standards ask for. Every figure comes with its source.",
+        "tiempo_nota": "Nobody publishes how long it takes. The math: {vis_poe_puertos} cameras, each one to climb up, screw in, aim and run its cable to the cabinet, plus the cabinet and the server. If the plant's cabling is already there, it's less.",
+        "dificultad": "Each part is simple, but there are many, and almost all the work is up high: on the beam and in the ceiling tray. The most delicate part is working up high safely.",
+        "personas": "Two: one up on the ladder, and one below holding it and passing things up. And two to carry the server to the rack.",
+        "herramientas": {
+          "torx": {
+            "nombre": "A Torx screwdriver",
+            "que": "The **Torx** tip is shaped like a six-pointed star; the number gives its size. The camera guide: {hik_torx}."
+          },
+          "escalera": {
+            "nombre": "A sturdy ladder (or scaffolding)",
+            "que": "To reach the beam and the ceiling tray. The height changes what the standard asks for: it's in the precautions."
+          },
+          "desarmador": {
+            "nombre": "A Phillips screwdriver",
+            "que": "For the server's card: it's the tool the chassis manual names."
+          },
+          "pulsera": {
+            "nombre": "An antistatic wrist strap",
+            "que": "For handling the card and the drives: a band for your wrist with a wire to ground, which drains your body's static without a spark. The chassis manual asks for it: {sc747_estatica}."
+          }
+        },
+        "cuidados": {
+          "altura": {
+            "titulo": "Work at height",
+            "que": "For Mexico's standard, **work at height** is {nom009_altura}: the beam and the ceiling tray almost always are. A ladder in good condition, on firm ground, and someone else below. And the standard asks for, {nom009_escalera}. In your country, your local safety rules apply."
+          },
+          "peso": {
+            "titulo": "The server takes two",
+            "que": "The empty chassis weighs {chasis_peso} and Mexico's workplace lifting standard puts one person's limit at {nom036_carga}: it goes to the rack with two people."
+          },
+          "contacto": {
+            "titulo": "The cabinet's outlets",
+            "que": "The switch, the recorder and the Jetson plug into an outlet in the cabinet. If there isn't one, an electrician puts in the new one: {nom_4_4_1_1}. What to ask for is in [“Plug It In”](/simuladores/enchufalo/)."
+          }
         }
       }
     },

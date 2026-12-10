@@ -30,7 +30,8 @@
 //   8. el inglés (/en/…, fase 8B): cada página a 375 y a 1440 sin salirse de ancho ni restos de español en lo que se ve;
 //      sin JS, lang="en", hreflang, el enlace al español (y del español al inglés), enlaces internos con /en/ y sin
 //      marcadores sueltos; sin conexión, el service worker trae las dos versiones y «Ask It a Question» corre.
-//   9. «Ármalo a mano» (--solo mano): «Antes de empezar» en la torre y la Jetson, en español y en inglés, a 375 y a 1440:
+//   9. «Ármalo a mano» (--solo mano): «Antes de empezar» en la torre, la Jetson, el rack, Enchúfalo y Visión, en español y
+//      en inglés, a 375 y a 1440:
 //      arriba de los pasos, sin salirse de ancho, con sus tres datos, herramientas y cuidados; en «Ármala», el primer paso
 //      lleva a esa sección; y sin JavaScript la sección viene en el HTML.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
@@ -1763,7 +1764,7 @@ const MANO_JS = `(async () => {
   if (h2.top < tapa - 0.5) errs.push('la barra tapa el título: ' + h2.top + ' < ' + tapa);
   const datos = s.querySelectorAll('.antes__datos > div').length, lis = s.querySelectorAll('.antes__lista li').length, manuales = s.querySelectorAll('.antes__manda a[href^="https:"]').length;
   if (datos !== 3 || lis < 4 || !manuales) errs.push('datos ' + datos + ', herramientas y cuidados ' + lis + ', manuales ' + manuales);
-  const pasos = document.querySelector('.pasos-lista');
+  const pasos = document.querySelector('ol.pasos-lista');   // (la lista de los pasos; Visión trae antes otra .pasos-lista, la de sus fallas)
   if (!pasos || !(s.compareDocumentPosition(pasos) & Node.DOCUMENT_POSITION_FOLLOWING)) errs.push('no va arriba de los pasos');
   // «Ármala» (si hay 3D): el primer paso lleva a «Antes de empezar»
   window.scrollTo(0, 0); await wait(1200);
@@ -1836,12 +1837,13 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
-for (const p of [TORRE, JETSON, `/en${TORRE}`, `/en${JETSON}`]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
+const MANO = [TORRE, JETSON, RACK, ENCHUFALO, VISION];   // (fase 2: el rack, Enchúfalo y Visión)
+for (const p of [...MANO, ...MANO.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {
   if (!quiero('mano')) continue;
   const v = await run(['--url', BASE + p, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `mano-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`)] : [])], MANO_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${p.padEnd(28)} antes ${label.padEnd(11)} ${JSON.stringify(v)}`);
 }
-if (quiero('mano')) for (const p of [TORRE, JETSON, `/en${TORRE}`, `/en${JETSON}`]) {
+if (quiero('mano')) for (const p of [...MANO, ...MANO.map((x) => `/en${x}`)]) {
   // sin JavaScript: la sección viene en el HTML, arriba de los pasos, con la frase de que el manual manda
   const html = readFileSync(join(DIST, p.slice(1), 'index.html'), 'utf8');
   const i = html.indexOf('id="antes-de-empezar"'), j = html.indexOf('<ol class="pasos-lista">');

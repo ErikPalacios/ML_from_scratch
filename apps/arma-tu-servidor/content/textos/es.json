@@ -108,13 +108,19 @@
       "quien": {
         "electricista": {
           "titulo": "Este paso lo hace un electricista.",
-          "texto": "No te toca hacerlo a ti: lo que sí te toca es saber qué pedirle."
+          "texto": "No te toca hacerlo a ti: la NOM-001-SEDE pide una **persona calificada**. Lo que sí te toca es saber qué pedirle."
         },
         "dos_personas": {
           "titulo": "Este paso es de dos personas.",
           "texto": "Antes de empezarlo, pide que alguien te ayude."
+        },
+        "altura": {
+          "titulo": "Este paso es de trabajo en altura.",
+          "texto": "Arriba de 1.80 m, la NOM-009-STPS ya lo llama así. Usa una escalera en buen estado, en piso firme, con otra persona abajo."
         }
-      }
+      },
+      "tarjeta": "%t · dificultad %d",
+      "tarjeta_estimado": "%t, estimado · dificultad %d"
     }
   },
   "portada": {
@@ -124,7 +130,7 @@
     "grupos": {
       "mano": {
         "titulo": "Ármalo a mano",
-        "linea": "Equipos que puedes comprar y armar tú, en tu casa o en tu oficina, pieza por pieza y cable por cable. Los que dicen «+ ponlo a trabajar» también se prenden al final y corren un modelo. Lo eléctrico de «Enchúfalo» (los breakers y los contactos nuevos) lo hace un electricista."
+        "linea": "Equipos reales que puedes comprar pieza por pieza y armar tú, en tu casa o en tu oficina, cable por cable. Cada tarjeta dice cuánto tarda y qué tan difícil es; cada simulador, antes de empezar, qué herramientas y qué cuidados pide. Los que dicen «+ ponlo a trabajar» también se prenden al final y corren un modelo. Lo eléctrico de «Enchúfalo» (los breakers y los contactos nuevos) lo hace un electricista: una persona calificada, como pide la NOM-001-SEDE."
       },
       "trabajar": {
         "titulo": "Ponlo a trabajar",
@@ -1665,16 +1671,16 @@
           },
           "al_rack": {
             "titulo": "El servidor sobre sus rieles al rack",
-            "que": "Entre dos personas (el chasis solo pesa {chasis_peso}), los rieles de adentro se alinean con los de afuera y el servidor resbala hacia adentro hasta que los seguros hacen clic. Así se queda: para cambiar una pieza, sale sobre sus rieles sin desatornillar nada.",
+            "que": "Entre dos personas: el chasis vacío ya pesa {chasis_peso}, y la norma de cargas pone el límite de una persona en {nom036_carga_v} kg (y nunca por las asas del frente). Los rieles de adentro se alinean con los de afuera y el servidor resbala hacia adentro hasta que los seguros hacen clic. Así se queda: para cambiar una pieza, sale sobre sus rieles sin desatornillar nada.",
             "ojo": "Los cables de atrás tienen que alcanzar cuando sale: para eso hay un brazo para cables (CMA), que {cma}."
           },
           "entrada_a": {
             "titulo": "El circuito A",
-            "que": "Atrás del rack hay dos **PDU**: {pdu_que}. Cada una se conecta a su propio circuito, como dos tomas de corriente que vienen de breakers (los interruptores del tablero) distintos. ¿A qué tensión? Las fuentes dan {fuente_w} a {tension_alta}, pero solo {fuente_w_baja} a {tension_baja}."
+            "que": "Atrás del rack hay dos **PDU**: {pdu_que}. Cada una se conecta a su propio circuito, como dos tomas de corriente que vienen de breakers (los interruptores del tablero) distintos. ¿A qué tensión? Las fuentes dan {fuente_w} a {tension_alta}, pero solo {fuente_w_baja} a {tension_baja}. Esos dos circuitos y sus contactos ya tienen que estar cuando llegas a este paso: los pone un electricista, y lo que hay que pedirle está en [«Enchúfalo»](/simuladores/enchufalo/)."
           },
           "entrada_b": {
             "titulo": "El circuito B",
-            "que": "La PDU B va a **otro** circuito. Si las dos PDU colgaran del mismo breaker, al saltar ese breaker se apagarían juntas."
+            "que": "La PDU B va a **otro** circuito. Si las dos PDU colgaran del mismo breaker, al saltar ese breaker se apagarían juntas. Ese circuito también lo pone el electricista."
           },
           "corriente_a": {
             "titulo": "La corriente A",
@@ -1691,6 +1697,48 @@
           "red_bmc": {
             "titulo": "La red del BMC",
             "que": "Un cable aparte, del puerto del **BMC** al switch. El BMC es una computadorita dentro de la tarjeta ({madre_bmc}) que funciona aunque el servidor esté apagado, como el portero de un edificio: {madre_ipmi}. Con él se prende, se apaga y se revisa el servidor sin ir al rack."
+          }
+        }
+      },
+      "mano": {
+        "intro": "Este servidor se arma de verdad: son las piezas de la torre en un chasis de Supermicro que va en un rack. Si lo vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
+        "tiempo_nota": "Ningún fabricante dice cuánto tarda armarlo. La cuenta: sus 32 pasos, de unos minutos cada uno la primera vez, más armar los rieles, sacar las piezas de sus cajas y revisarlas. No incluye instalar el sistema operativo ni lo eléctrico.",
+        "dificultad": "Tiene todo lo delicado de la torre (el CPU, su socket, muchos cables) y además los rieles, dos fuentes y dos PDU. Y hay algo que el fabricante no confirma: que esta tarjeta madre atornille en este chasis (está en los cuidados). Si nunca has armado una computadora, arma antes la torre.",
+        "personas": "Una persona arma casi todo, en una mesa amplia. Para subirlo al rack hacen falta dos: el chasis vacío ya pesa más de lo que una persona debe levantar sola.",
+        "herramientas": {
+          "desarmador": {
+            "nombre": "Un desarmador de cruz (Phillips)",
+            "que": "Es el desarmador con la punta en forma de **+**. Es la única herramienta que nombra el manual del chasis. El de la tarjeta madre lo pide para el M.2: {asus_m2_phillips}."
+          },
+          "pulsera": {
+            "nombre": "Una pulsera antiestática",
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual del chasis lo pide así: {sc747_estatica}."
+          }
+        },
+        "cuidados": {
+          "desconectado": {
+            "titulo": "Todo desconectado",
+            "que": "Antes de abrirlo, {sc747_desconectar}. Aunque esté apagado, mientras los cables estén puestos cada fuente sigue dando un poco de energía: su **5 V de espera**, de {fuente_5vsb}."
+          },
+          "estatica": {
+            "titulo": "La estática",
+            "que": "El manual del chasis pide: {sc747_estatica}. El de la tarjeta madre, tomar las piezas {asus_orillas}."
+          },
+          "cpu": {
+            "titulo": "El CPU no se fuerza",
+            "que": "El CPU {asus_cpu_posicion}. Y guarda la tapa de plástico que trae el socket: {asus_tapa}."
+          },
+          "peso": {
+            "titulo": "Pesa: al rack, entre dos",
+            "que": "El chasis vacío ya pesa {chasis_peso}, y armado pesa más: súmale la tarjeta madre, el disipador, las dos tarjetas gráficas y las fuentes. La norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga}. Y nunca lo levanten por las asas del frente: {sc747_asas}."
+          },
+          "rack": {
+            "titulo": "Que el rack no se voltee",
+            "que": "Un rack con un servidor afuera de sus rieles se puede ir de frente. El manual del chasis lo dice así: {sc747_estabilidad}."
+          },
+          "compatible": {
+            "titulo": "Antes de comprar: la tarjeta en el chasis",
+            "que": "Supermicro dice qué tarjetas acepta este chasis: {chasis_madre}. La tarjeta ASUS de este servidor es de otro formato (EEB), que Supermicro no nombra, así que nadie publica que sus agujeros coincidan con los del chasis. Si lo vas a comprar, pregúntaselo antes al vendedor."
           }
         }
       }
@@ -2571,7 +2619,7 @@
       },
       "completa": {
         "titulo": "Todas las piezas",
-        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación la hace un electricista certificado.",
+        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación la hace un electricista: una persona calificada, como pide la NOM-001-SEDE.",
         "pieza": "Pieza",
         "que": "Qué es",
         "fuente": "Fuentes",
@@ -2598,7 +2646,7 @@
       },
       "sigue": {
         "titulo": "Lo que sigue",
-        "texto": "**El servidor del despacho**, el simulador 9: lo que pasa adentro cuando ya tiene luz. La teoría completa ([[ups|UPS]], aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista certificado**, con la NOM-001-SEDE en la mano."
+        "texto": "**El servidor del despacho**, el simulador 9: lo que pasa adentro cuando ya tiene luz. La teoría completa ([[ups|UPS]], aire acondicionado, luz de CFE) está en la lección [«El cuarto» de IA Privada](https://ia.trueml.app/el-cuarto/). Y recuerda: **la instalación eléctrica la hace un electricista**, una persona calificada, con la NOM-001-SEDE en la mano."
       },
       "real": {
         "titulo": "La pieza real",
@@ -2750,7 +2798,7 @@
             {
               "titulo": "Antes de tocar un cable",
               "parrafos": [
-                "Todo esto es para entender y para pedir bien. **La instalación la hace un electricista certificado**: él calcula el calibre, el tablero y la tierra según la NOM-001-SEDE. Con lo que viste aquí puedes pedirle lo correcto: «dos [[circuito-dedicado|circuitos dedicados]] de {breaker_ab} a {volt_fases}, uno por fuente»."
+                "Todo esto es para entender y para pedir bien. **La instalación la hace un electricista**, una persona calificada como pide la NOM-001-SEDE: él calcula el calibre, el tablero y la tierra según la NOM-001-SEDE. Con lo que viste aquí puedes pedirle lo correcto: «dos [[circuito-dedicado|circuitos dedicados]] de {breaker_ab} a {volt_fases}, uno por fuente»."
               ]
             }
           ]
@@ -3002,27 +3050,27 @@
         "pasos": {
           "breaker_a": {
             "titulo": "El breaker del circuito A",
-            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está."
+            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está. **Qué pedirle:** «un circuito dedicado de {breaker_ab} para la fuente 1, con breaker de dos polos, a {volt_fases}» (o de un polo, a {volt_contacto})."
           },
           "circuito_a": {
             "titulo": "El cable del circuito A",
-            "que": "Del breaker al contacto corre el cable, escondido en la pared. Piensa en una manguera: entre más corriente, más gruesa tiene que ser, o se calienta. Su grosor se mide en **AWG**, al revés de lo que esperarías: entre más chico el número, más grueso. La NOM liga cada grosor con el breaker que lo cuida: {nom_240_4d}."
+            "que": "Del breaker al contacto corre el cable, escondido en la pared. Piensa en una manguera: entre más corriente, más gruesa tiene que ser, o se calienta. Su grosor se mide en **AWG**, al revés de lo que esperarías: entre más chico el número, más grueso. La NOM liga cada grosor con el breaker que lo cuida: {nom_240_4d}. **Qué pedirle:** que el cable sea del calibre que la NOM pide para ese breaker. Lo elige él."
           },
           "contacto_a": {
             "titulo": "El contacto A",
-            "que": "Al final del cable, el contacto. A {volt_fases} es un **NEMA L6-20R** (NEMA es la norma que fija la forma de cada clavija y cada contacto): {nema_l620}. A {volt_contacto}, un **NEMA 5-20R**: {nema_520}. Un contacto solo en un circuito dedicado tiene que aguantar lo mismo que el circuito: {nom_210_21_b1}."
+            "que": "Al final del cable, el contacto. A {volt_fases} es un **NEMA L6-20R** (NEMA es la norma que fija la forma de cada clavija y cada contacto): {nema_l620}. A {volt_contacto}, un **NEMA 5-20R**: {nema_520}. Un contacto solo en un circuito dedicado tiene que aguantar lo mismo que el circuito: {nom_210_21_b1}. **Qué pedirle:** «un contacto NEMA L6-20R, solo en ese circuito» (a {volt_contacto}, un NEMA 5-20R)."
           },
           "breaker_b": {
             "titulo": "El breaker del circuito B",
-            "que": "El circuito B es la otra mitad de la redundancia: ahí va la fuente 2. Podrías ahorrarte un breaker colgando el contacto B del circuito A (un cable de un contacto al otro)… y te ahorrarías también la redundancia, que es {ab}. El fabricante de las PDU lo dice así: {wp206_regla}."
+            "que": "El circuito B es la otra mitad de la redundancia: ahí va la fuente 2. Podrías ahorrarte un breaker colgando el contacto B del circuito A (un cable de un contacto al otro)… y te ahorrarías también la redundancia, que es {ab}. El fabricante de las PDU lo dice así: {wp206_regla}. **Qué pedirle:** «otro circuito dedicado igual, con su propio breaker, para la fuente 2»."
           },
           "circuito_b": {
             "titulo": "El cable del circuito B",
-            "que": "Igual que el A, del calibre que pide su breaker: {nom_240_4d}."
+            "que": "Igual que el A, del calibre que pide su breaker: {nom_240_4d}. **Qué pedirle:** lo mismo que en el A."
           },
           "contacto_b": {
             "titulo": "El contacto B",
-            "que": "El segundo contacto, igual al primero: {nema_l620} a {volt_fases}, o {nema_520} a {volt_contacto}."
+            "que": "El segundo contacto, igual al primero: {nema_l620} a {volt_fases}, o {nema_520} a {volt_contacto}. **Qué pedirle:** otro contacto igual al A, solo en el circuito B."
           },
           "pdu_a": {
             "titulo": "La PDU A, en el rack",
@@ -3063,6 +3111,40 @@
           "pared_2": {
             "titulo": "La fuente 2 a la pared",
             "que": "La segunda fuente, al mismo contacto (o al mismo multicontacto): las dos cuelgan del mismo circuito de {breaker_pared}, junto con lo que ya había ({otros_w})."
+          }
+        }
+      },
+      "mano": {
+        "intro": "Aquí se arma la corriente del servidor de rack, del tablero al servidor. Son dos partes y no son del mismo: los breakers, los cables de la pared y los contactos nuevos los pone un electricista, y lo que te toca a ti es saber qué pedirle; las dos PDU y los cables de corriente sí los conectas tú. Cada dato lleva su fuente.",
+        "tiempo_nota": "Es solo tu parte: montar las dos PDU en el rack y conectar los cables, de unos minutos cada uno, más leer lo que trae cada caja. El trabajo del electricista no entra: depende de tu tablero y de qué tan lejos queda el rack, y eso te lo dice él.",
+        "dificultad": "Lo tuyo es enchufar: cada clavija entra en un solo tipo de contacto, así que es difícil equivocarte sin darte cuenta. Lo difícil es entender qué pedir, y para eso es este simulador.",
+        "personas": "Tú, para tu parte. La del electricista la hace él.",
+        "herramientas": {
+          "soportes": {
+            "nombre": "Los soportes de la PDU (vienen en su caja)",
+            "que": "Una **PDU** es una regleta de rack: muchas salidas para repartir la corriente. Esta va de pie, en un costado del rack, con lo que trae su caja: {apc_caja}. Cómo se monta en tu rack lo dice su guía de instalación."
+          }
+        },
+        "cuidados": {
+          "electricista": {
+            "titulo": "Lo eléctrico lo hace una persona calificada",
+            "que": "La NOM-001-SEDE dice quién: {nom_4_4_1_1}. Y qué es una **persona calificada**: {nom_persona_calificada}. Para saber si lo es, pregúntale dónde se capacitó, qué instalaciones parecidas ha hecho y qué artículos de la NOM va a seguir: quien sabe, te contesta sin problema."
+          },
+          "no_es_manual": {
+            "titulo": "Esta página no enseña a instalar",
+            "que": "Ni la norma lo hace: {nom_3_1}. Aquí aprendes qué pedir y por qué; cómo se hace es del electricista."
+          },
+          "clavijas": {
+            "titulo": "Ninguna clavija se fuerza",
+            "que": "Si una clavija no entra, es que ese contacto no es para ella: {nema_distintas}. No la adaptes ni la fuerces."
+          },
+          "extensiones": {
+            "titulo": "Una extensión no es un circuito",
+            "que": "Para la NOM, {nom_400_8}: si falta un contacto, se pide uno nuevo."
+          },
+          "dos_circuitos": {
+            "titulo": "Dos circuitos, no uno",
+            "que": "Cada fuente va a su PDU y cada PDU a su circuito: {ab}. Si las dos cuelgan del mismo breaker, al botarse se apagan juntas."
           }
         }
       }
@@ -3462,7 +3544,7 @@
       },
       "completa": {
         "titulo": "Todas las piezas",
-        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación eléctrica la hace un electricista certificado y la del aire, un técnico.",
+        "intro": "Lo que hay en el cuarto, con la fuente de cada dato (revisadas el 2026-12-03). Es un ejemplo para aprender: la instalación eléctrica la hace un electricista (una persona calificada, como pide la NOM-001-SEDE) y la del aire, un técnico.",
         "pieza": "Pieza",
         "que": "Qué es",
         "fuente": "Fuentes",
@@ -5641,7 +5723,7 @@
               "parrafos": [
                 "Los **amperes** son cuánta corriente pasa, como cuánta agua pasa por una manguera; los watts son lo que se gasta. A {volt_contacto}, cada watt pide más amperes que a un voltaje más alto.",
                 "El **breaker** (el interruptor del tablero que corta la luz si pasa demasiada corriente) del contacto de la pared es de {breaker_pared}. Aguanta su corriente, pero una carga de horas no debe pasar del {regla_80}: {limite_regla} ({nom_210_21}). Con una Max-Q, la torre pide {a_maxq_1}; con dos RTX 5090, {a_rtx5090_2}: ya no cumple. Ahí se llama al electricista para un [[circuito-dedicado|circuito dedicado]].",
-                "Y el contacto de la pared casi nunca está solo. El microondas de la cocina jala {microondas_w}: con dos Max-Q y el microondas, el circuito llega a {micro_total_a}, el {micro_pct}, y según la curva del breaker (la gráfica del fabricante: cuánto tarda en botarse con cada corriente) se bota entre {micro_min} y {micro_max}. La instalación la hace un electricista certificado."
+                "Y el contacto de la pared casi nunca está solo. El microondas de la cocina jala {microondas_w}: con dos Max-Q y el microondas, el circuito llega a {micro_total_a}, el {micro_pct}, y según la curva del breaker (la gráfica del fabricante: cuánto tarda en botarse con cada corriente) se bota entre {micro_min} y {micro_max}. La instalación la hace un electricista: una persona calificada, como pide la NOM-001-SEDE."
               ]
             }
           ],
@@ -8911,7 +8993,7 @@
           },
           "servidor": {
             "titulo": "El servidor 4U, en el cuarto (opcional)",
-            "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}).",
+            "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}). No se compra por pieza: **se cotiza con un integrador** (una empresa que arma servidores y te lo entrega probado). Llevarlo al rack es de dos personas.",
             "ojo": "Si no pones ni la Jetson ni el servidor, nadie analiza el video. Sáltatelo para ver qué pasa."
           },
           "gpus": {
@@ -8986,6 +9068,44 @@
           },
           "todo_bien": "**Todo bien.** Las %camaras cámaras prenden, el NVR graba en el borde y la T4 analiza en el cuarto. Ahora sí: hazla trabajar.",
           "pantalla_ok": "deepstream-app: %prenden fuentes · %analiza cuadros/s analizados"
+        }
+      },
+      "mano": {
+        "intro": "Este borde se arma de verdad: las cámaras, el switch, el grabador y lo que analiza el video son equipos que se venden hoy. Si lo vas a armar, esto es lo que conviene saber antes: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes y las normas. Cada dato lleva su fuente.",
+        "tiempo_nota": "Nadie publica cuánto tarda. La cuenta: {vis_poe_puertos} cámaras, cada una entre subir, atornillar, apuntar y llevar su cable al gabinete, más el gabinete y el servidor. Si el cableado de la planta ya existe, es menos.",
+        "dificultad": "Cada pieza es sencilla, pero son muchas, y casi todo el trabajo es arriba: en la viga y en la charola del techo. Lo más delicado es trabajar en alto con seguridad.",
+        "personas": "Dos: una arriba, en la escalera, y otra abajo, que la sostiene y le pasa las cosas. Y dos para llevar el servidor al rack.",
+        "herramientas": {
+          "torx": {
+            "nombre": "Un desarmador Torx",
+            "que": "La punta **Torx** tiene forma de estrella de seis picos; el número dice el tamaño. La guía de la cámara: {hik_torx}."
+          },
+          "escalera": {
+            "nombre": "Una escalera firme (o un andamio)",
+            "que": "Para llegar a la viga y a la charola del techo. La altura cambia lo que pide la norma: está en los cuidados."
+          },
+          "desarmador": {
+            "nombre": "Un desarmador de cruz (Phillips)",
+            "que": "Para la tarjeta del servidor: es la herramienta que nombra el manual del chasis."
+          },
+          "pulsera": {
+            "nombre": "Una pulsera antiestática",
+            "que": "Para tocar la tarjeta y los discos: una correa para la muñeca con un cable a tierra, que descarga la estática de tu cuerpo sin chispa. El manual del chasis lo pide: {sc747_estatica}."
+          }
+        },
+        "cuidados": {
+          "altura": {
+            "titulo": "Trabajo en altura",
+            "que": "Para la norma mexicana, **trabajo en altura** es {nom009_altura}: la viga y la charola del techo casi siempre lo son. Escalera en buen estado, en piso firme, y otra persona abajo. Y la norma pide, {nom009_escalera}."
+          },
+          "peso": {
+            "titulo": "El servidor, entre dos",
+            "que": "El chasis vacío pesa {chasis_peso} y la norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga}: al rack se lleva entre dos."
+          },
+          "contacto": {
+            "titulo": "Los contactos del gabinete",
+            "que": "El switch, el grabador y la Jetson se enchufan a un contacto del gabinete. Si no hay uno, el nuevo lo pone un electricista: {nom_4_4_1_1}. Qué pedirle está en [«Enchúfalo»](/simuladores/enchufalo/)."
+          }
         }
       }
     },
