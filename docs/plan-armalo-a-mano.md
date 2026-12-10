@@ -1,0 +1,271 @@
+# Plan: «Ármalo a mano», de simulador a guía para armarlo de verdad
+
+Versión 1, del 2026-12-10. Vive en `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés. Va de la mano con `docs/plan-afiliados.md`: este plan deja hecha la lista de piezas y el lugar de los links; aquel pone los links cuando existan las altas.
+
+Lo pidió el usuario el 2026-12-10: que quien entre a la sección **«Ármalo a mano»** de la portada sepa que esos equipos **se arman a mano de verdad**, y que quien vaya en serio tenga lo que le falta para hacerlo: qué herramientas, cuánto tarda, qué comprar, qué pasos no le tocan a él y una hoja para tener junto a la mesa.
+
+Marcas en este documento: **[código]** visto en el repo el 2026-12-10 · **[por verificar]** hay que confirmarlo con su fuente en la fase que lo usa; no se escribe en la página sin ella.
+
+## 1. Qué hay hoy
+
+La sección «Ármalo a mano» (`content/galeria.json`, `grupo: "mano"`) tiene seis simuladores **[código]**:
+
+| Simulador | `id` → equipo | Pasos de armado hoy | Piezas en su `equipos/<equipo>.json` | Última revisión de hechos |
+|---|---|---|---|---|
+| 01 Tu primera IA en una Jetson | `jetson` → `jetson` | 10 | 13 | 2026-12-03 |
+| 02 Tu compu | `tu-compu` → `tu-compu` | **ninguno** (`sin_armado: true`) | 10 | 2026-12-03 |
+| 05 La torre de dos GPUs | `la-torre` → `torre` | 25 | 14 | 2026-12-02, contra el manual de ASUS (E22564) |
+| 07 El servidor de rack | `servidor-de-rack` → `rack` | 32 | 24 | 2026-12-03 |
+| 08 Enchúfalo | `enchufalo` → `enchufalo` | 16 | 15 | 2026-12-03 |
+| 15 Visión en tiempo real | `vision` → `vision` | 11 | 11 | 2026-12-08 |
+
+Lo que ya sirve y se reutiliza:
+
+- **Los pasos**: `armado.pasos` en cada equipo (cada paso con sus `hechos`), los textos en `simuladores.<id>.armado.pasos` (`titulo`, `que`, a veces `ojo`), la lógica en `site/armado.js` y el HTML en `tools/build.mjs` (el bloque de `eq.armado`).
+- **Las piezas con nombre real**: cada pieza trae `real` (el modelo, como marcador de un hecho con fuente) y `busca` (lo que abre «Ver fotos»). Es la base de la lista de piezas: no hay que inventarla.
+- **Los hechos con fuente**: `hechos` (`id`, `valor`, `fuente`, `nota`) y los marcadores `{id}` en los textos. Lo eléctrico de Enchúfalo ya cita la NOM-001-SEDE-2012 en el DOF (`nom_125`, `nom_240_4d`, `nom_210_21`…).
+- **La impresión**: `@media print` en `site/arma.css` y el botón «imprimir» de la memoria de cálculo y de la guía (`data-calc="imprimir"`).
+- **Lo que ya se dice de otras personas**: el paso `al_rack` dice «entre dos personas (el chasis solo pesa {chasis_peso})» y la introducción de Enchúfalo dice «primero el electricista». Está en el texto corrido; no es un aviso que se vea ni un dato que la hoja pueda leer.
+
+Lo que falta, en los seis:
+
+1. Un **«Antes de empezar»**: herramientas, tiempo, dificultad y cuidados.
+2. La **lista de piezas** para comprar (el lugar de los links).
+3. **Avisos** en los pasos que hace otra persona (electricista, dos personas).
+4. Una **hoja imprimible** con los pasos.
+5. Una revisión paso por paso contra **el manual del fabricante** de cada pieza. La torre ya la tiene de una pieza (la tarjeta madre); las demás, no como tal.
+6. Y **Tu compu no tiene armado**.
+
+## 2. La meta
+
+Al terminar, cada simulador de «Ármalo a mano» tiene, en este orden en su página:
+
+1. **Antes de empezar** (arriba de «Ármala», abierto): cuánto tarda, qué tan difícil es, cuántas personas, las herramientas y los cuidados. Cada cosa explicada desde cero («una **pulsera antiestática** es…»).
+2. **Ármala**: los pasos de hoy, y en los que no hace el dueño del equipo, un aviso que se ve: «Este paso lo hace un electricista» o «Este paso es de dos personas».
+3. **Lo que necesitas para armarla**: la lista de piezas, con el modelo real o la especificación, para qué sirve y un lugar para «Búscala en Mercado Libre» que hoy queda vacío sin dejar hueco.
+4. **La hoja para imprimir**: los tres bloques anteriores en papel, con casillas para palomear.
+
+Y la portada lo dice: cada tarjeta de «Ármalo a mano» lleva el tiempo y la dificultad, y la línea de la sección explica que son equipos reales, con piezas que se compran.
+
+No cambia lo que la app es: sigue siendo un simulador. La página dice, en «Antes de empezar», que **el manual de cada pieza manda** si difiere de la página, y enlaza cada manual.
+
+## 3. Decisiones
+
+Se proponen aquí; las que solo puede tomar el dueño están en la sección 9.
+
+1. **Un bloque `mano` por equipo, datos y no prosa.** En `content/equipos/<equipo>.json`:
+   - `mano.personas`, `mano.dificultad` (`baja`, `media`, `alta`) y `mano.tiempo` (un hecho con fuente, o la etiqueta **estimado**, como el «supuesto» de la calculadora, cuando ningún fabricante publica el tiempo).
+   - `mano.herramientas`: lista de `{ id, hechos, pasos }` (en qué pasos se usa cada una).
+   - `mano.cuidados`: lista de `{ id, hechos }` (descarga estática, equipo desconectado, no forzar el CPU, peso…).
+   - En cada paso de `armado.pasos`, dos campos nuevos y opcionales: `quien` (`electricista`, `dos_personas`) y `manual` (`{ doc, pagina, hecho }`).
+   - Los textos van en `simuladores.<id>.mano` y los rótulos comunes en `sitio.mano`, en `es.json` y `en.json`.
+2. **La lista de piezas sale de las piezas que ya existen**, no de una lista paralela. `content/compras/piezas.json` (el archivo que ya define `plan-afiliados.md` §4) guarda una fila por pieza comprable: a qué `equipo`/`pieza`/opción se pega, `tipo` (`modelo` o `especificacion`), `cuantas`, `link` (vacío), `revisado` y `nota`. El nombre y el modelo se leen del equipo.
+3. **La fila sale aunque no tenga link.** Esto cambia una línea de `plan-afiliados.md` §4 («sin link, la fila no sale»): aquí la lista es útil por sí sola. Lo que no sale sin link es **el botón**. Se corrige ese plan en la fase de la lista.
+4. **Las reglas de afiliados se cumplen desde ahora y el build las valida**: ningún precio de Mercado Libre; ningún link en piezas de centro de datos (dicen «se cotiza con un integrador»); ningún link en `/en/`; lo eléctrico dice «lo instala un electricista»; la línea de la comisión solo aparece cuando hay al menos un link.
+5. **La hoja es una página propia para imprimir**, `/simuladores/<id>/hoja/`, hecha en el build, sin JavaScript, con el botón «imprimir» y el `@media print` que ya existen. No un PDF: un PDF habría que regenerarlo y guardarlo en cada cambio, y la página ya se imprime o se guarda como PDF desde el navegador.
+6. **Lo eléctrico no se enseña a instalar.** Los pasos del electricista dicen **qué pedirle** (dos circuitos dedicados, de cuántos amperes, con qué contacto) y citan el artículo de la NOM-001-SEDE; nunca cómo se conecta un breaker o un cable al tablero. La hoja imprime esos pasos como «para tu electricista», aparte de los tuyos.
+7. **Sin diseño nuevo.** Todo se arma con las piezas de `site/arma.css` (`.seccion`, `.nota`, `.chip`, `.tabla`, `.btn`); si hace falta una clase, sigue los tokens `--tm-*`.
+8. **El código nuevo vive en archivos propios**: un `tools/mano.mjs` que `build.mjs` importa, y un `site/hoja.js` solo si hace falta. En `build.mjs` entran pocas líneas. Es por la otra rama (sección 4).
+9. **Cada fase deja su «Fase N: lo que quedó»** al final de este documento, como los otros planes.
+
+## 4. La otra rama y el orden
+
+Otra sesión trabaja en `claude/herramientas-piezas-aaa-c54582` mejorando los gráficos 3D. Cambia `site/motor3d.js`, `site/escena.js`, el three.js de `vendor/` y algo de `tools/build.mjs`. El 2026-12-10 esa rama todavía no tenía commits propios sobre `main`, pero su carpeta tenía cambios sin commit justo en esos archivos **[código]**.
+
+Por eso:
+
+- **Las fases 1 a 7 no tocan** `site/motor3d.js`, `site/escena.js`, `vendor/` ni las piezas 3D de ningún equipo. Pueden ir ya.
+- **La fase 8 (el armado de Tu compu) va después** de que esa rama llegue a `main`: agrega pasos que mueven piezas y cables en la escena.
+- Toda fase empieza con `git fetch` y su rama sale del `main` de ese momento; antes del merge se vuelve a traer `main`. Si las dos tocaron `tools/build.mjs`, el conflicto se resuelve a mano y se corren todas las pruebas otra vez.
+
+## 5. Fases
+
+Cada fase cabe en una ventana de 5 horas de una sesión de Claude Code y termina igual: `node tools/build.mjs`, `node tools/prueba.mjs` y `node tools/check.mjs` en verde, merge a `main`, push, y verificación en vivo en armaservidor.trueml.app (español y `/en/`) a 375 px, 1024 px en oscuro y 1440 px, y sin JavaScript.
+
+| Fase | Qué entrega | Depende de |
+|---|---|---|
+| 1. «Antes de empezar» y los avisos: la torre y la Jetson | El mecanismo y los dos primeros simuladores | — |
+| 2. «Antes de empezar» y los avisos: el rack, Enchúfalo y Visión; la portada | Los avisos de electricista y de dos personas; las tarjetas con tiempo y dificultad | 1 |
+| 3. La lista de piezas | «Lo que necesitas para armarla» en los seis, sin links | 1 |
+| 4. La hoja para imprimir | `/simuladores/<id>/hoja/` en los cinco que tienen armado | 2 y 3 |
+| 5. Fieles al manual: la torre y la Jetson | Cada paso con su manual y su página | 1 |
+| 6. Fieles al manual: el servidor de rack | Lo mismo, 32 pasos | 2 |
+| 7. Fieles al manual: Enchúfalo y Visión | Lo mismo, con la NOM-001-SEDE | 2 |
+| 8. Tu compu se arma | El armado que falta, con todo lo anterior | La rama de los gráficos 3D en `main`; 3 y 4 |
+| 9. Revisión final | Hechos, inglés, reglas de afiliados, documentos | Todas |
+
+Las fases 3, 5, 6 y 7 no dependen entre sí: pueden ir en cualquier orden después de la 2. La 8 puede ir en cuanto la rama de los gráficos esté en `main`, aunque falten la 5, la 6 o la 7.
+
+### Fase 1. «Antes de empezar» y los avisos: la torre y la Jetson
+
+**Entrega**
+
+- El bloque `mano` y los campos `quien` y `manual` de la decisión 1, con sus validaciones en el build: toda herramienta y todo cuidado tiene texto en los dos idiomas; todo número sale de un hecho con fuente o lleva la etiqueta «estimado»; todo `pasos` de una herramienta existe en `armado.pasos`.
+- La sección «Antes de empezar» en la página, arriba de «Ármala»: tiempo, dificultad, personas, herramientas (cada una con una línea de qué es y en qué pasos se usa) y cuidados. Y la frase fija: el manual de cada pieza manda.
+- El aviso de paso (`quien`) en `site/armado.js` y en la lista de pasos sin JavaScript. En esta fase ningún paso de la torre ni de la Jetson lo usa; se prueba con un equipo de mentira en `prueba.mjs`.
+- El contenido de **la torre** (25 pasos) y de **la Jetson** (10).
+
+**Lo que hay que averiguar, con fuente**
+
+- La torre: qué desarmador piden el gabinete, la tarjeta madre y el disipador; si el socket pide un torque y una herramienta propia (el manual de la tarjeta y la guía de instalación del CPU) **[por verificar]**; lo que dicen los manuales sobre la descarga estática y sobre desconectar la fuente antes de tocar.
+- La Jetson: la guía de inicio de NVIDIA para el kit (herramientas para el NVMe y el disipador, si las pide) **[por verificar]**.
+- El tiempo: si ningún fabricante lo publica, sale como «estimado» y la nota dice de dónde viene la estimación.
+
+**Archivos**: `content/equipos/torre.json`, `content/equipos/jetson.json`, `content/textos/es.json`, `content/textos/en.json`, `tools/mano.mjs` (nuevo), `tools/build.mjs` (el enganche), `site/armado.js`, `site/arma.css`, `tools/prueba.mjs`, `tools/check.mjs` (un `--solo mano`).
+
+**Listo cuando**: las tres pruebas pasan; en vivo, `/simuladores/la-torre/` y `/simuladores/jetson/` muestran «Antes de empezar» en español y en inglés, también sin JavaScript; los otros simuladores se ven igual que antes.
+
+### Fase 2. «Antes de empezar» y los avisos: el rack, Enchúfalo y Visión; la portada
+
+**Entrega**
+
+- El contenido `mano` de **el servidor de rack**, **Enchúfalo** y **Visión**.
+- Los avisos en sus pasos:
+
+| Simulador | Pasos con aviso | Aviso |
+|---|---|---|
+| El servidor de rack | `al_rack` (subirlo a los rieles) | Dos personas. El chasis vacío pesa 27.22 kg (`chasis_peso`, ya con fuente); el peso ya armado se calcula de las piezas o se marca estimado |
+| El servidor de rack | `entrada_a`, `entrada_b`, `corriente_a`, `corriente_b` | No llevan aviso de electricista (es enchufar una clavija), pero sí una línea: los circuitos y los contactos donde se enchufa la PDU los puso un electricista; enlaza a Enchúfalo |
+| Enchúfalo | `breaker_a`, `circuito_a`, `contacto_a`, `breaker_b`, `circuito_b`, `contacto_b` (6 de 16) | Electricista. El paso dice qué pedirle, no cómo hacerlo |
+| Visión | el circuito y el contacto del switch PoE o del servidor, si el paso supone uno nuevo | Electricista |
+| Visión | `camaras` (se montan en alto) y `servidor` (el 4U al rack) | Trabajo en altura y dos personas; el servidor, además, «se cotiza con un integrador» |
+
+- La portada: en cada tarjeta de «Ármalo a mano», el tiempo y la dificultad (los mismos datos de `mano`), y la línea de la sección ajustada para decir que son equipos reales que se compran por pieza.
+
+**Lo que hay que averiguar, con fuente**
+
+- Quién puede hacer una instalación eléctrica en México: lo que dice la NOM-001-SEDE-2012 sobre la persona calificada y cuándo se pide una unidad de verificación **[por verificar: artículo y texto en el DOF]**. Si la norma no dice «certificado», la página usa la palabra de la norma y la explica.
+- El peso que una persona puede cargar sola: la norma mexicana de manejo manual de cargas (NOM-036-1-STPS-2018) **[por verificar: el límite y su tabla]** y lo que diga el manual del chasis o de los rieles sobre cuántas personas.
+- El trabajo en altura de las cámaras: la guía de instalación de la cámara y la norma mexicana que aplique **[por verificar]**.
+
+**Archivos**: `content/equipos/rack.json`, `enchufalo.json`, `vision.json`, los dos archivos de textos, `tools/build.mjs` (la tarjeta de la portada), `tools/prueba.mjs`, `tools/check.mjs`.
+
+**Listo cuando**: las pruebas pasan, con una nueva: **todo paso de Enchúfalo que toca el tablero, el cable del circuito o un contacto nuevo lleva `quien: electricista`**, y ningún texto de esos pasos tiene verbos de instalación (lista corta de palabras vetadas en el build). En vivo, los avisos se ven en los tres simuladores y cinco de las seis tarjetas de la portada muestran tiempo y dificultad (Tu compu todavía no).
+
+### Fase 3. La lista de piezas
+
+**Entrega**
+
+- `content/compras/piezas.json` con una fila por pieza comprable de los seis simuladores (Tu compu incluido: su lista no necesita el armado), sin links.
+- La sección «Lo que necesitas para armarla», plegada, después de «Ármala» y antes de los retos: pieza, cuántas, para qué sirve en una línea, y el modelo real o la especificación. Hecha en el build; se lee sin JavaScript y sin conexión.
+- Las piezas que dependen de lo elegido (la tarjeta de Tu compu, las opciones de Visión) muestran las opciones.
+- Las piezas sin link de compra por regla: una línea que lo dice («se cotiza con un integrador», «lo instala un electricista»).
+- `content/compras/pendientes.md`, generado por el build: lo que el dueño tendrá que buscar en Mercado Libre cuando tenga su alta (marca, modelo, capacidad).
+- El lugar del link: si la fila tiene `link`, sale el botón «Búscala en Mercado Libre» con `rel="sponsored noopener"` y la línea de la comisión; si no, nada. En `/en/`, nunca.
+- Las validaciones de la decisión 4, y `plan-afiliados.md` al día (la decisión 3 y lo que su fase 1 ya no tiene que hacer).
+
+**Archivos**: `content/compras/piezas.json` (nuevo), `content/compras/pendientes.md` (generado), `tools/mano.mjs`, `tools/build.mjs`, los dos archivos de textos, `site/arma.css`, `tools/prueba.mjs`, `tools/check.mjs` (un `--solo compras`), `docs/plan-afiliados.md`.
+
+**Listo cuando**: las pruebas pasan, con estas nuevas: una fila de mentira con link en una pieza de centro de datos hace fallar el build; `dist/en/` no contiene ningún link de compra; ninguna lista tiene un precio. En vivo, las seis listas se ven en español y en inglés, sin botones.
+
+### Fase 4. La hoja para imprimir
+
+**Entrega**
+
+- `/simuladores/<id>/hoja/` (y `/en/…`) para la torre, el rack, la Jetson, Enchúfalo y Visión: el título, «Antes de empezar», la lista de piezas con casillas, los pasos numerados con casilla (`titulo`, `que`, `ojo` y el aviso de quién lo hace), el orden real, y al final las fuentes y la fecha de revisión.
+- En Enchúfalo, dos partes: «para tu electricista» (lo que hay que pedirle, con el artículo de la norma) y «lo que haces tú».
+- Un botón «Imprimir la hoja» en la página del simulador y otro dentro de la hoja; reglas de `@media print` para que cada paso no se parta entre dos páginas.
+- La hoja en el sitemap, en el service worker (se abre sin conexión) y con `noindex` si repite el contenido del simulador (se decide en la fase, con el criterio de las otras páginas).
+
+**Archivos**: `tools/mano.mjs`, `tools/build.mjs`, `site/arma.css`, `site/sw.js` si la lista de archivos no se genera sola, los dos archivos de textos, `tools/check.mjs` (un `--solo hoja`).
+
+**Listo cuando**: las pruebas pasan, con una nueva: la hoja tiene tantos pasos como `armado.pasos` y en el mismo orden. En vivo, las cinco hojas se abren, y la vista de impresión en carta sale completa, en claro, sin barra ni pie y sin pasos cortados.
+
+### Fase 5. Fieles al manual: la torre y la Jetson
+
+**Entrega**
+
+- Cada uno de los 35 pasos con su campo `manual`: qué documento del fabricante lo respalda y en qué página o sección (el manual de la tarjeta madre de ASUS, el del gabinete, el de la fuente, la guía del disipador, la guía de instalación del CPU, la guía rápida de la tarjeta gráfica; la guía de inicio de NVIDIA para la Jetson).
+- Las correcciones que salgan: orden, textos, avisos `ojo`, herramientas. Si un cambio de orden rompe una prueba de «el orden real», la prueba se actualiza con la fuente en el mensaje.
+- En la página, cada paso enlaza su manual (los enlaces de fuente del paso ya existen; se suma el del manual).
+- Una tabla en «lo que quedó»: paso, manual, página, y si cambió algo.
+- Lo que no se pudo leer (un manual que no está en la web del fabricante) queda dicho en la nota del hecho, como ya hace la app, y el paso se marca «sin manual a la vista».
+
+**Archivos**: `content/equipos/torre.json`, `jetson.json`, los dos archivos de textos, `tools/prueba.mjs`.
+
+**Listo cuando**: las pruebas pasan, con una nueva: todo paso tiene `manual` o la marca explícita de que no hay; las fechas `revisado` y `armado_revisado` están al día. En vivo, los enlaces a los manuales abren.
+
+### Fase 6. Fieles al manual: el servidor de rack
+
+Lo mismo que la fase 5 para los 32 pasos del rack: el manual del chasis de Supermicro y la guía de instalación de sus rieles, el del backplane, el de las fuentes, la guía del BMC de ASUS y el product brief de la tarjeta. Ojo con un hueco que el propio archivo ya confiesa: el manual del chasis no se pudo leer el 2026-12-03 y que la tarjeta ASUS atornille en ese chasis no está publicado. La fase lo vuelve a intentar y, si sigue sin fuente, «Antes de empezar» lo dice con todas sus letras antes de que alguien compre.
+
+**Archivos**: `content/equipos/rack.json`, los dos archivos de textos, `tools/prueba.mjs`.
+
+**Listo cuando**: igual que la fase 5, para el rack.
+
+### Fase 7. Fieles al manual: Enchúfalo y Visión
+
+Lo mismo para los 27 pasos de los dos. En Enchúfalo, las fuentes son la NOM-001-SEDE-2012 (artículo por paso), el catálogo de los breakers, la hoja de la PDU y la de las fuentes del servidor. En Visión, las guías de instalación del switch PoE, de la cámara y del NVR, y la guía de la Jetson. Se revisa otra vez que ningún texto dé instrucciones de instalación eléctrica.
+
+**Archivos**: `content/equipos/enchufalo.json`, `vision.json`, los dos archivos de textos, `tools/prueba.mjs`.
+
+**Listo cuando**: igual que la fase 5; además, cada paso con `quien: electricista` cita su artículo de la norma.
+
+### Fase 8. Tu compu se arma
+
+**Va después de que la rama de los gráficos 3D esté en `main`.**
+
+**Entrega**
+
+- `armado` en `content/equipos/tu-compu.json` y se quita `sin_armado` de `content/simuladores/tu-compu.json`. Los pasos, en el orden real de una computadora de escritorio con una tarjeta (CPU, pasta, disipador, RAM, NVMe, tarjeta madre al gabinete, fuente, tarjeta gráfica, sus cables de corriente, ventiladores, panel frontal, corriente), con sus fallas y su encendido en `site/armado.js`, como la torre.
+- El paso de la tarjeta cambia con la que elegiste (RTX 2060, 3060 12 GB, 4090, 5090): qué conector de corriente pide y de cuántos watts tiene que ser la fuente, según el fabricante.
+- Los cables y las piezas que falten en la escena 3D, sobre el motor nuevo.
+- «Antes de empezar», los avisos (ninguno de otra persona), la hoja y el campo `manual` de cada paso: esta fase nace con todo.
+- La tarjeta de la portada con tiempo y dificultad, y el chip «+ ponlo a trabajar» que ya sale solo cuando hay armado.
+
+Si no cabe en una ventana, se parte en dos y cada parte se publica: primero los pasos, el encendido y la hoja; después las fallas a propósito y los cables en 3D.
+
+**Archivos**: `content/equipos/tu-compu.json`, `content/simuladores/tu-compu.json`, los dos archivos de textos, `site/armado.js`, `site/tu-compu.js`, `tools/build.mjs`, `tools/prueba.mjs`, `tools/check.mjs` (`--solo compu`).
+
+**Listo cuando**: las pruebas pasan, con las de armado de Tu compu (el orden real, el encendido sano, una falla por conector); en vivo se arma de principio a fin en teléfono y en escritorio, y «Córrele un modelo» sigue funcionando igual.
+
+### Fase 9. Revisión final
+
+**Entrega**
+
+- Revisión de hechos de todo lo nuevo: cada herramienta, tiempo, peso, artículo de norma y página de manual contra su fuente, abierta ese día; lo que no se sostenga se quita o se marca estimado.
+- Revisión de claridad: que «Antes de empezar» y los avisos se entiendan sin saber nada (cada término definido antes de usarse y en el glosario).
+- El inglés, entero: `tools/idiomas.mjs` en verde y lectura de las páginas `/en/`.
+- Las reglas de afiliados, otra vez: sin precios, sin links en centro de datos ni en `/en/`.
+- `README.md` de la app, `docs/plan-simulador-servidores.md` y `docs/plan-afiliados.md` al día: qué le toca ahora a la fase de links (solo llenar `link` en `piezas.json`).
+
+**Listo cuando**: las tres pruebas pasan completas y la verificación en vivo recorre los seis simuladores, sus hojas y la portada.
+
+## 6. Pruebas
+
+| Dónde | Qué se agrega |
+|---|---|
+| `tools/build.mjs` (falla el build) | Texto de `mano`, de la lista o de la hoja que falte en `en.json`; número sin hecho ni etiqueta «estimado»; herramienta que apunta a un paso que no existe; link en pieza de centro de datos; link de compra en `/en/`; precio en un texto de compra; verbo de instalación en un paso de electricista |
+| `tools/prueba.mjs` | El aviso de paso con un equipo de mentira; los pasos de electricista de Enchúfalo; la hoja con los mismos pasos y orden que el armado; todo paso con `manual` o su marca; el armado de Tu compu |
+| `tools/check.mjs` | `--solo mano`, `--solo compras` y `--solo hoja`: las secciones existen, se ven sin JavaScript, y la hoja en vista de impresión |
+| En vivo, cada fase | Español y `/en/`, a 375 px, 1024 px oscuro y 1440 px, sin JavaScript, y el `BUILD` nuevo en la página |
+
+## 7. Riesgos
+
+- **Conflictos con la rama de los gráficos** en `tools/build.mjs`: por eso el código nuevo va en `tools/mano.mjs` y cada fase vuelve a traer `main` antes del merge.
+- **Datos que no existen**: casi ningún fabricante publica cuánto tarda armar su pieza. Se resuelve con la etiqueta «estimado», no con un número inventado.
+- **Que la página parezca una guía de instalación eléctrica**: la decisión 6 y la lista de palabras vetadas.
+- **Una compatibilidad sin fuente** (la tarjeta ASUS en el chasis de Supermicro): si alguien compra con la lista y no atornilla, el daño es real. La fase 6 lo resuelve o lo avisa arriba de la lista.
+
+## 8. Lo que queda fuera
+
+- **Los links de Mercado Libre y los referidos**: son de `plan-afiliados.md`. Este plan deja la lista, el campo `link` vacío y `pendientes.md`.
+- **Precios**: ni de Mercado Libre ni un total de la lista. Los precios de la app siguen siendo los de sus datos con fecha y fuente.
+- **Cómo hacer una instalación eléctrica**: nunca.
+- **Los simuladores de «Ponlo a trabajar» y «El centro de datos»**: no llevan nada de esto. La workstation y el servidor del despacho comparten piezas con la torre y el rack; si el dueño quiere su lista ahí, es otra fase.
+- **Fotos o video de un armado real**: la app usa 3D y «Ver fotos». Queda para cuando alguien arme uno.
+- **Mejoras a los gráficos 3D**: son de la otra rama.
+
+## 9. Preguntas para el dueño
+
+Ninguna bloquea la fase 1. Las cuatro primeras conviene contestarlas antes de la fase 3.
+
+1. **¿La lista lleva marcas y modelos, o solo especificaciones?** Propuesta: el modelo exacto donde el simulador ya lo nombra y los pasos dependen de él (tarjeta madre, chasis, rieles, PDU, breakers), y especificación donde da igual la marca (RAM, NVMe, cables de red, microSD). El modelo exacto deja un link más directo; la especificación envejece menos.
+2. **El servidor de rack: ¿su lista lleva links cuando los haya?** Está en «Ármalo a mano», pero `plan-afiliados.md` lo pone entre los que «se cotizan con un integrador» (el chasis y las GPUs de centro de datos). Propuesta: link en lo que una persona sí compra suelta (rieles, PDU, RAM, discos, la tarjeta Max-Q) e «integrador» en el chasis y en la tarjeta Server Edition.
+3. **¿La hoja es una página para imprimir o un PDF que se descarga?** Propuesta: página (decisión 5).
+4. **¿La lista sale aunque no tenga links?** Propuesta: sí (decisión 3); cambia una línea del plan de afiliados.
+5. **El orden.** Propuesta: primero «Antes de empezar» y los avisos, luego la lista, la hoja y al final la revisión contra manuales. La otra opción es la revisión contra manuales antes de la hoja, para no imprimir un paso que luego cambie; la hoja se rehace sola con cada build, así que solo importa para quien ya la imprimió. ¿Y por cuál simulador se empieza: la torre y la Jetson (propuesta), o el que más se visita?
+6. **Tu compu: ¿qué computadora es?** Hoy sus piezas son genéricas salvo la tarjeta. Para un armado fiel a un manual hace falta fijar una tarjeta madre, un gabinete y una fuente concretos (de precio de casa, que se vendan en México), o dejar los pasos generales y citar el manual de cada tarjeta gráfica. Propuesta: fijar un equipo concreto y decir que con otro cambian los detalles.
+7. **La palabra para el electricista.** La app ya dice «certificado» en seis textos; la página debería usar el término que use la NOM-001-SEDE y explicar cómo se comprueba. ¿Se mantiene «electricista certificado» en los títulos aunque la norma diga otra cosa?
+8. **El inglés.** Todo sale también en `/en/`, sin links. La lista en inglés citaría la norma mexicana en lo eléctrico. ¿Así, o en inglés se dice además «en tu país aplica tu código eléctrico»?
+9. **El tiempo y la dificultad cuando no hay fuente.** Propuesta: «estimado», con la nota de cómo se estimó. La alternativa es no poner tiempo. ¿O prefieres medirlo tú armando uno (la Jetson o tu propia computadora) y que el dato sea «medido por TrueML»?
