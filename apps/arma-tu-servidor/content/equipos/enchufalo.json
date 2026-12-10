@@ -968,6 +968,7 @@
     },
     {
       "id": "circuito_a",
+      "real": "El cable del circuito, del calibre que pide la NOM-001-SEDE-2012 (240-4(d)) para su breaker",
       "tipo": "energia",
       "de": {
         "pieza": "breaker_a"
@@ -1058,6 +1059,7 @@
     },
     {
       "id": "corriente_1",
+      "real": "Un cable de corriente C13 a C14",
       "tipo": "energia",
       "de": {
         "pieza": "fuente1"

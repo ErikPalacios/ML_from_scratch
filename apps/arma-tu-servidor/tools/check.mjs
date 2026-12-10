@@ -34,6 +34,9 @@
 //      en inglés, a 375 y a 1440:
 //      arriba de los pasos, sin salirse de ancho, con sus tres datos, herramientas y cuidados; en «Ármala», el primer paso
 //      lleva a esa sección; y sin JavaScript la sección viene en el HTML.
+//   10. La lista de piezas (--solo compras, fase 3): «Lo que necesitas para armarla» en los seis de «Ármalo a mano», en
+//      español y en inglés, a 375, 1024 oscuro y 1440: se abre, no se sale de ancho, trae sus filas y ningún botón de
+//      compra (todavía no hay links; en inglés, nunca); sin JavaScript viene en el HTML, después de los pasos.
 // Con --shot <carpeta> guarda capturas de cada vista. Uso: node tools/build.mjs && node tools/check.mjs [--shot dir]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -47,7 +50,7 @@ const BC = join(ROOT, '..', 'ml-system-design', 'tools', 'browser-check.mjs');
 if (!existsSync(join(DIST, 'index.html'))) { console.error('[check] falta dist/: corre antes node tools/build.mjs'); process.exit(1); }
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 if (SHOT) mkdirSync(SHOT, { recursive: true });
-// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles|mano: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
+// --solo torre|rack|jetson|compu|enchufalo|despacho|cuarto|casos|workstation|escala|dgx|fila|vision|gigante|calc|modelo|precarga|guia|base|ingles|mano|compras: corre solo esa parte (para revisar rápido un equipo; sin --solo, todo)
 const SOLO = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const quiero = (k) => !SOLO || SOLO === k;
 const RETO = '/simuladores/hazle-una-pregunta/';
@@ -1836,6 +1839,42 @@ for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mo
   if (!quiero('torre')) continue;
   const v = await run(['--url', BASE + TORRE, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `torre-armar-${label.replace(' ', '-')}.png`)] : [])], ARMAR_JS);
   console.log(`${marca(v && v.ok && !v.erroresConsola)} ${TORRE.padEnd(28)} Ármala ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+const COMPRAS_JS = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const errs = [];
+  const s = document.getElementById('lo-que-necesitas');
+  if (!s) return JSON.stringify({ ok: false, errs: ['no está la sección'] });
+  const d = s.querySelector('details');
+  if (!d || d.open) errs.push('no viene plegada');
+  if (d) d.open = true;
+  s.scrollIntoView({ block: 'start' }); await wait(400);
+  const cw = document.documentElement.clientWidth, r = s.getBoundingClientRect();
+  if (r.left < -0.5 || r.right > cw + 0.5) errs.push('la sección: ' + JSON.stringify({ l: r.left, r: r.right, cw }));
+  const anchos = [...s.querySelectorAll('*')].filter((el) => { const q = el.getBoundingClientRect(); return q.width && (q.right > cw + 0.5 || q.left < -0.5); }).length;
+  if (anchos) errs.push(anchos + ' cosas se salen de ancho');
+  const barra = document.querySelector('.barra'), tapa = barra ? barra.getBoundingClientRect().bottom : 0, h2 = s.querySelector('h2').getBoundingClientRect();
+  if (h2.top < tapa - 0.5) errs.push('la barra tapa el título: ' + h2.top + ' < ' + tapa);
+  const filas = s.querySelectorAll('.compras__fila').length, vistas = [...s.querySelectorAll('.compras__fila')].filter((li) => li.getBoundingClientRect().height > 20).length;
+  if (!filas || vistas !== filas) errs.push('filas ' + filas + ', se ven ' + vistas);
+  const botones = s.querySelectorAll('a[rel~="sponsored"], .compras__ir, .compras__comision').length;
+  if (botones) errs.push(botones + ' botones o comisiones sin links');
+  const pasos = document.querySelector('ol.pasos-lista');
+  if (pasos && !(pasos.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)) errs.push('no va después de los pasos');
+  return JSON.stringify({ ok: errs.length === 0, errs, filas });
+})()`;
+const COMPRAS_P = [JETSON, COMPU, TORRE, RACK, ENCHUFALO, VISION];   // (fase 3: la lista de piezas)
+for (const p of [...COMPRAS_P, ...COMPRAS_P.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1024 oscuro', ['--width', '1024', '--height', '900', '--dark']], ['1440', ['--width', '1440', '--height', '900', '--light']]]) {
+  if (!quiero('compras')) continue;
+  const v = await run(['--url', BASE + p, '--wait', '1500', '--webgl', ...args, ...(SHOT ? ['--shot', join(SHOT, `compras-${p.split('/').filter(Boolean).join('-')}-${label.replace(' ', '-')}.png`)] : [])], COMPRAS_JS);
+  console.log(`${marca(v && v.ok && !v.erroresConsola)} ${p.padEnd(28)} compras ${label.padEnd(11)} ${JSON.stringify(v)}`);
+}
+if (quiero('compras')) for (const p of [...COMPRAS_P, ...COMPRAS_P.map((x) => `/en${x}`)]) {
+  // sin JavaScript: la lista en el HTML, plegada, después de los pasos (o de la tabla de cables), sin links de compra
+  const html = readFileSync(join(DIST, p.slice(1), 'index.html'), 'utf8');
+  const i = html.indexOf('id="lo-que-necesitas"'), j = html.indexOf('<ol class="pasos-lista">'), k = html.indexOf('aria-labelledby="cb-t"');
+  const ok = i > 0 && (j > 0 ? j < i : k < i) && /<details class="tarjeta plegable compras__plegable">/.test(html) && !/rel="sponsored/.test(html) && (html.slice(i).match(/class="compras__fila"/g) || []).length > 3;
+  console.log(`${marca(ok)} ${p.padEnd(28)} sin JS      la lista de piezas en el HTML, plegada, después de los pasos, sin links de compra`);
 }
 const MANO = [TORRE, JETSON, RACK, ENCHUFALO, VISION];   // (fase 2: el rack, Enchúfalo y Visión)
 for (const p of [...MANO, ...MANO.map((x) => `/en${x}`)]) for (const [label, args] of [['375', ['--width', '375', '--height', '812', '--mobile', '--light']], ['1440 oscuro', ['--width', '1440', '--height', '900', '--dark']]]) {

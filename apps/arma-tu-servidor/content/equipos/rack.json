@@ -1452,6 +1452,7 @@
     },
     {
       "id": "red10g",
+      "real": "Un cable de red Cat 6A",
       "busca": "Cat6a ethernet cable",
       "tipo": "red",
       "de": {

@@ -1,6 +1,20 @@
 {
   "nota": "All the texts of “Build Your Server” in English (phase 8), as en.json with the same keys as es.json. Rules: no hand-typed numbers; every figure is a {marcador} (marker) that the build fills from the data (IA Privada's calculators, the law firm's fact sheet or the engine) and that says where it comes from. [[id|text]] is a term from IA Privada's glossary (content/datos/glosario.json): it opens its bubble. **bold** and `código` (code) as in Markdown. Each unit is a simulator; the goals, the bet and the question for another case are its challenges, all optional.",
   "sitio": {
+    "compras": {
+      "titulo": "What you need to build it",
+      "intro": "What you buy, part by part. **Exact model** where the assembly steps depend on it (the motherboard, the case, the power supply…); **specification** where the brand doesn't matter (the RAM, the drive, the cables). No prices: they change every week, so check them in the store the day you buy.",
+      "ver": "See the list (%n items)",
+      "modelo": "Exact model",
+      "especificacion": "Specification",
+      "opciones": "Depending on the one you pick:",
+      "regla": {
+        "integrador": "**Quoted by an integrator.** It isn't sold on its own in a store: whoever sells you the server builds and tests it.",
+        "electricista": "**A qualified person installs it** (the one Mexico's NOM-001-SEDE calls for; in your country, your local electrical code applies). You buy it or ask for it; they put it in."
+      },
+      "boton": "Find it on Mercado Libre",
+      "comision": "If you buy through this link, TrueML earns a commission; it costs you the same."
+    },
     "nombre": "Build Your Server",
     "url": "https://armaservidor.trueml.app",
     "sello": "TrueML",
@@ -481,6 +495,40 @@
       }
     },
     "la-torre": {
+      "compras": {
+        "intro": "It's all workstation hardware, bought on its own, part by part.",
+        "filas": {
+          "gabinete": {
+            "para": "The case: it comes with its fans and, in its accessory box, the standoff key."
+          },
+          "madre": {
+            "para": "Where everything connects; it has the BMC to manage it over the network."
+          },
+          "cpu": {
+            "para": "The processor: its PCIe lanes feed both GPUs."
+          },
+          "disipador": {
+            "para": "It comes with its key and the paste already applied."
+          },
+          "ram": {
+            "para": "One module per channel: every channel filled."
+          },
+          "gpu": {
+            "nombre": "The GPUs",
+            "para": "The two GPUs where the model runs."
+          },
+          "disco": {
+            "para": "Where the model weights live."
+          },
+          "fuente": {
+            "para": "The one that powers everything, with the cables for both GPUs."
+          },
+          "red": {
+            "nombre": "The network cables",
+            "para": "One for the fast network and one for the BMC."
+          }
+        }
+      },
       "titulo": "The Two-GPU Tower",
       "eyebrow": "Simulator 5 · Inside an AI workstation",
       "linea": "Every part and every cable of a two-GPU AI [[workstation|workstation]], in its place and with its real connections.",
@@ -1049,6 +1097,54 @@
       }
     },
     "servidor-de-rack": {
+      "compras": {
+        "intro": "What a person buys on its own has its place for the link; the chassis and the Server Edition card are quoted by an integrator. Before you buy, read the «the board in the chassis» caution in [«Before you start»](#antes-de-empezar).",
+        "filas": {
+          "rack": {
+            "para": "Where the server goes, lying flat, with its rails and its two PDUs."
+          },
+          "rieles": {
+            "para": "So the server slides out the front without taking anything apart."
+          },
+          "pdu": {
+            "nombre": "The PDUs",
+            "para": "One per circuit: if one goes down, the server keeps going."
+          },
+          "circuitos": {
+            "para": "Two dedicated circuits, each with its outlet. What to ask whoever installs them, in [«Plug It In»](/simuladores/enchufalo/)."
+          },
+          "chasis": {
+            "para": "The steel box: it comes with the two power supplies, the distribution board, the backplane, the fans and the panel."
+          },
+          "madre": {
+            "para": "The same one as the tower, lying flat in the chassis."
+          },
+          "cpu": {
+            "para": "The same one as the tower."
+          },
+          "disipador": {
+            "para": "A low 4U one: the tower's doesn't fit with the lid on."
+          },
+          "ram": {
+            "para": "One module per channel, like in the tower."
+          },
+          "gpu": {
+            "nombre": "The GPUs",
+            "para": "The two GPUs. The Max-Q is bought on its own; the Server Edition has no fan and is quoted with the server.",
+            "opciones": {
+              "maxq": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+              "server": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+            }
+          },
+          "disco": {
+            "para": "Where the model weights live."
+          },
+          "red": {
+            "nombre": "The network cables",
+            "para": "One for the fast network and one for the BMC."
+          }
+        }
+      },
       "titulo": "The Rack Server",
       "eyebrow": "Simulator 7 · The same parts, in a rack",
       "linea": "The same motherboard, the same CPU, and the same two GPUs from the tower, lying flat in a 4U server on rails, with two power supplies and two PDUs.",
@@ -1744,6 +1840,35 @@
       }
     },
     "jetson": {
+      "compras": {
+        "intro": "It all fits on a desk. The kit brings almost everything; the rest is what any desk already has.",
+        "filas": {
+          "kit": {
+            "para": "The whole Jetson: the module, the heatsink, the carrier board, the Wi-Fi and the 19 V power supply come in the box."
+          },
+          "microsd": {
+            "para": "One of the two drives the system can live on. It isn't in the box."
+          },
+          "nvme": {
+            "para": "The fast drive for the system and the models. NVIDIA recommends it and it isn't in the box."
+          },
+          "memoria": {
+            "para": "For the installer (the Jetson ISO): you only use it on day one."
+          },
+          "monitor": {
+            "para": "For the first time; after that you get in over the network."
+          },
+          "teclado": {
+            "para": "For the first time, like the monitor."
+          },
+          "video": {
+            "para": "The kit's only video output is DisplayPort."
+          },
+          "red": {
+            "para": "To download the models and so other computers can ask it questions."
+          }
+        }
+      },
       "titulo": "Your First AI on a Jetson",
       "eyebrow": "Simulator 1 · A hand-sized AI computer",
       "linea": "Load a small model on a Jetson, watch it write, and find out why memory and its [[ancho-de-banda|bandwidth]] call the shots.",
@@ -2377,6 +2502,31 @@
       }
     },
     "enchufalo": {
+      "compras": {
+        "intro": "The electrical parts are bought, but a qualified person installs them: here is what to ask for. The server and its rack are on the list in [«The Rack Server»](/simuladores/servidor-de-rack/).",
+        "filas": {
+          "breaker": {
+            "nombre": "The breakers",
+            "para": "One per circuit, in your panel."
+          },
+          "contacto": {
+            "nombre": "The outlets",
+            "para": "One per circuit: each PDU plugs in there."
+          },
+          "cable": {
+            "nombre": "Each circuit's cable",
+            "para": "From the breaker to the outlet, inside the wall."
+          },
+          "pdu": {
+            "nombre": "The PDUs",
+            "para": "They go at the back of the rack, each to its own outlet."
+          },
+          "cordones": {
+            "nombre": "The power cords",
+            "para": "From each of the server's power supplies to its PDU."
+          }
+        }
+      },
       "titulo": "Plug It In",
       "eyebrow": "Simulator 8 · The power going into the server",
       "linea": "127 or 220 V and two circuits: why the server shuts off the day everyone asks it something.",
@@ -4647,6 +4797,54 @@
       }
     },
     "tu-compu": {
+      "compras": {
+        "intro": "A concrete machine, built from parts sold in Mexico. With another motherboard, case or power supply the details change (the screws, the cables, where each thing goes), not the idea. If you already have your computer, this is what to compare it with.",
+        "filas": {
+          "gpu": {
+            "para": "Where the model runs: the one you already have or one of the four the page compares.",
+            "opciones": {
+              "rtx2060": "NVIDIA GeForce RTX 2060",
+              "rtx3060": "NVIDIA GeForce RTX 3060 12 GB",
+              "rtx4090": "NVIDIA GeForce RTX 4090",
+              "rtx5090": "NVIDIA GeForce RTX 5090"
+            }
+          },
+          "cpu": {
+            "nombre": "The processor (CPU)",
+            "para": "It reads the layers that don't fit on the card. It goes in the motherboard's AM5 socket."
+          },
+          "disipador": {
+            "nombre": "The CPU cooler",
+            "para": "The Ryzen comes with a low one in its box; the page draws a tower one, which has to fit in the case."
+          },
+          "madre": {
+            "para": "Where everything connects: {pc_madre_ranuras}."
+          },
+          "ram": {
+            "para": "The processor's memory: the layers that don't fit on the card live here."
+          },
+          "nvme": {
+            "para": "Where the model file lives while the computer is off."
+          },
+          "fuente": {
+            "para": "NVIDIA says how many watts it must deliver for each card (for the whole computer, not just the card). From this family:",
+            "opciones": {
+              "rm650e": "RM650e, with the RTX 2060 or the 3060",
+              "rm850e": "RM850e, with the RTX 4090",
+              "rm1000e": "RM1000e, with the RTX 5090"
+            }
+          },
+          "gabinete": {
+            "para": "The case: {pc_gabinete_cabe}. Measure your card before you buy."
+          },
+          "monitor": {
+            "para": "Where you read the answer."
+          },
+          "teclado": {
+            "para": "Where you type the question."
+          }
+        }
+      },
       "titulo": "Your PC",
       "eyebrow": "Simulator 2 · The computer you already have",
       "linea": "Fit a model into your [[vram|graphics card's memory]], push layers out to RAM, and see when it stops being worth it.",
@@ -4735,7 +4933,7 @@
         "gabinete": {
           "nombre": "The case",
           "corto": "Case",
-          "que": "The box, with its glass side and its fans: cool air comes in the front and hot air goes out the back. Just a prop: any ATX mid-tower."
+          "que": "The box, with its glass side and its fans: cool air comes in the front and hot air goes out the back. Here, a {pc_gabinete}; with another ATX mid-tower the details change, not the idea."
         },
         "monitor": {
           "nombre": "The monitor",
@@ -8264,6 +8462,52 @@
       }
     },
     "vision": {
+      "compras": {
+        "intro": "For the cameras on one line. If you analyze at the edge, the Jetson is enough; if you analyze in the server room, the 4U server with its cards is quoted by an integrator.",
+        "filas": {
+          "camaras": {
+            "para": "Each one sends its video and gets its power over a single cable (PoE)."
+          },
+          "poe": {
+            "para": "One per camera, from the camera to the switch."
+          },
+          "switch": {
+            "para": "It gathers the cameras and powers each one over its cable."
+          },
+          "gabinete": {
+            "para": "Next to the line: the switch, the NVR and the Jetson go in it."
+          },
+          "nvr": {
+            "para": "It records the video from every camera."
+          },
+          "cortos": {
+            "nombre": "The short cables",
+            "para": "From the switch to the NVR and to the Jetson."
+          },
+          "jetson": {
+            "para": "If you analyze at the edge, next to the cameras."
+          },
+          "rack": {
+            "para": "The one in the server room, if you analyze there."
+          },
+          "servidor": {
+            "para": "If you analyze in the room: the chassis from «The Rack Server», with small cards."
+          },
+          "gpus": {
+            "para": "They go inside the server and are quoted with it.",
+            "opciones": {
+              "t4": "NVIDIA T4",
+              "l4": "NVIDIA L4"
+            }
+          },
+          "discos": {
+            "para": "Where the server stores the video."
+          },
+          "subida": {
+            "para": "It carries the video from the switch to the server room."
+          }
+        }
+      },
       "titulo": "Real-Time Vision",
       "eyebrow": "Simulator 15 · Cameras, a Jetson and a server",
       "linea": "A production line with cameras: each frame gets decoded, resized, run through the model in batches and tracked. See what runs out first, at the edge or in the server.",

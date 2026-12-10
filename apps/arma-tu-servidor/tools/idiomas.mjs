@@ -109,6 +109,8 @@ export function pendientes(nombre, obj, es) {
   const usados = new Set([...s.matchAll(MARCADOR)].map((m) => m[1]));
   // («Ármalo a mano»: «Antes de empezar» muestra el tiempo y el nombre de cada manual sin {marcador}; tools/mano.mjs)
   if (obj.mano) for (const id of [obj.mano.tiempo, ...(obj.mano.manuales || []).map((m) => m.hecho)]) usados.add(id);
+  // (y la lista de piezas, fase 3: el modelo de una fila se ve sin {marcador}; content/compras/piezas.json)
+  if (nombre.startsWith('equipos/') && existsSync(join(ROOT, 'content', 'compras', 'piezas.json'))) for (const r of leerJson('content', 'compras', 'piezas.json').filas) if (r.equipo === nombre.slice(8) && r.modelo) usados.add(r.modelo);
   const P = {};
   for (const h of obj.hechos || []) {
     const enFicha = !ficha && enFichas().has(h.id);

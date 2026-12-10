@@ -135,3 +135,133 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
     };
   }
 }
+
+// ================================================================ fase 3: la lista de piezas
+// content/compras/piezas.json (docs/plan-afiliados.md §4): una fila por cosa que se compra en «Ármalo a mano»
+//   { id, equipo, pieza | cable, tipo: modelo | especificacion, cuantas, modelo?, hechos?, opciones?, regla?, busca?,
+//     link, revisado }
+// El nombre sale de la pieza o del cable (simuladores.<id>.piezas|cables) y el modelo, del hecho «modelo» o del «real»
+// de la pieza o del cable. «para» y los nombres de las opciones: simuladores.<id>.compras.filas.<fila>; los rótulos,
+// sitio.compras. Las reglas de afiliados (plan, decisión 4), que el build hace cumplir:
+//   - la fila sale aunque no tenga link; el botón «Búscala en Mercado Libre» sale solo con link, y nunca en inglés;
+//   - lo de centro de datos (regla «integrador», o un modelo de centro de datos) nunca lleva link;
+//   - ningún precio; la línea de la comisión solo si la lista tiene al menos un link (y nunca en inglés).
+export const TIPOS = ['modelo', 'especificacion'];
+export const REGLAS = ['integrador', 'electricista'];
+// los links de Mercado Libre (el generador de links del programa da mercadolibre.com/sec/… o meli.la/…)
+export const LINK_ML = /^https:\/\/(?:www\.)?(?:mercadolibre\.com\.mx|mercadolibre\.com|meli\.la)\/\S+$/;
+// lo que nunca se compra suelto aunque nadie le haya puesto «integrador» (plan-afiliados §1, regla 4)
+export const CENTRO_DE_DATOS = /\b(DGX|HGX|InfiniBand|Server Edition|SuperChassis|SC747|NVIDIA T4|NVIDIA L4)\b/i;
+// un precio, en cualquier idioma
+export const PRECIO = /(?:US\$|MX\$|\$)\s?\d|\b\d[\d,.]*\s?(?:MXN|USD|pesos|dólares|dollars)\b|\bprecio de\b/i;
+
+// revisa una fila contra su equipo y sus textos; falla con fail. «H» son los hechos del simulador.
+export function revisarFila(r, { eq, H, tc, donde = 'content/compras/piezas.json', fail }) {
+  const yo = `${donde}: ${r.equipo}/${r.id}`;
+  if (!r.id || !r.equipo) fail(`${donde}: una fila sin id o sin equipo`);
+  if (!!r.pieza === !!r.cable) fail(`${yo}: lleva «pieza» o «cable» (uno de los dos)`);
+  const de = r.pieza ? eq.piezas.find((p) => p.id === r.pieza) : eq.cables.find((c) => c.id === r.cable);
+  if (!de) fail(`${yo}: ${r.pieza ? 'la pieza' : 'el cable'} «${r.pieza || r.cable}» no es de ${r.equipo}.json`);
+  if (!TIPOS.includes(r.tipo)) fail(`${yo}: tipo «${r.tipo}»; puede ser ${TIPOS.join(' o ')}`);
+  if (!Number.isInteger(r.cuantas) || r.cuantas < 1) fail(`${yo}: «cuantas» tiene que ser un entero de 1 o más`);
+  if (r.regla !== undefined && !REGLAS.includes(r.regla)) fail(`${yo}: regla «${r.regla}»; puede ser ${REGLAS.join(' o ')}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.revisado || ''))) fail(`${yo}: «revisado» tiene que ser AAAA-MM-DD`);
+  for (const h of [...(r.modelo ? [r.modelo] : []), ...(r.hechos || [])]) if (!H[h]) fail(`${yo}: usa el hecho «${h}», que no existe`);
+  if (r.modelo && !H[r.modelo].fuente) fail(`${yo}: el modelo («${r.modelo}») no tiene fuente`);
+  if (!r.modelo && !de.real && !r.regla) fail(`${yo}: no tiene «modelo» ni la ${r.pieza ? 'pieza' : 'cable'} su «real»: ¿qué se compra?`);
+  const tf = tc && tc.filas && tc.filas[r.id];
+  if (!tf || !tf.para) fail(`${yo}: falta su texto «para» (simuladores.<id>.compras.filas.${r.id})`);
+  const ops = r.opciones || [];
+  const vistas = new Set();
+  for (const o of ops) {
+    if (!o.id || vistas.has(o.id)) fail(`${yo}: una opción sin id o repetida («${o.id}»)`);
+    vistas.add(o.id);
+    if (o.regla !== undefined && !REGLAS.includes(o.regla)) fail(`${yo}/${o.id}: regla «${o.regla}»`);
+    for (const h of o.hechos || []) if (!H[h]) fail(`${yo}/${o.id}: usa el hecho «${h}», que no existe`);
+    if (!(tf.opciones || {})[o.id]) fail(`${yo}: falta el nombre de la opción «${o.id}» (simuladores.<id>.compras.filas.${r.id}.opciones)`);
+  }
+  for (const k of Object.keys((tf && tf.opciones) || {})) if (!vistas.has(k)) fail(`${yo}: el texto de la opción «${k}» sobra`);
+  // los links: del programa, y nunca en lo que se cotiza con un integrador ni en lo de centro de datos
+  const conValores = (x) => String(x).replace(/\{([a-z0-9_]+)\}/g, (m, k) => (H[k] ? String(H[k].valor) : m));
+  const nombreDe = (o) => conValores([r.modelo && H[r.modelo].valor, de.real, o && (tf.opciones || {})[o.id], ...(o ? o.hechos || [] : r.hechos || []).map((h) => H[h].valor)].filter(Boolean).join(' '));
+  for (const [x, o] of [[r, null], ...ops.map((o) => [o, o])]) {
+    if (x.link === undefined) fail(`${yo}${o ? `/${o.id}` : ''}: falta «link» (vacío mientras no haya)`);
+    if (!x.link) continue;
+    if (!LINK_ML.test(x.link)) fail(`${yo}${o ? `/${o.id}` : ''}: el link no es de Mercado Libre: «${x.link}»`);
+    if ((o ? o.regla || r.regla : r.regla) === 'integrador') fail(`${yo}${o ? `/${o.id}` : ''}: se cotiza con un integrador y trae link: lo de centro de datos no lleva link de compra`);
+    if (CENTRO_DE_DATOS.test(nombreDe(o))) fail(`${yo}${o ? `/${o.id}` : ''}: «${nombreDe(o).match(CENTRO_DE_DATOS)[0]}» es de centro de datos y trae link: márcalo «integrador» y quítale el link`);
+    if (ops.length && !o) fail(`${yo}: con opciones, el link va en cada opción, no en la fila`);
+  }
+  return de;
+}
+
+// la sección «Lo que necesitas para armarla» de un simulador: HTML horneado (se lee sin JavaScript y sin conexión)
+export function comprasDe({ sim, eq, filas, t, Ts, H, inline, esc, tr, enlaces, fuenteDe, lang, fail }) {
+  const S = Ts.compras, tc = t.compras, propias = filas.filter((r) => r.equipo === sim.equipo);
+  if (!propias.length) { if (tc) fail(`simuladores.${sim.id}.compras sobra: ${sim.equipo} no tiene filas en content/compras/piezas.json`); return ''; }
+  if (!S) fail('textos sitio.compras no existe');
+  if (!tc || !tc.intro) fail(`simuladores.${sim.id}.compras.intro no existe`);
+  for (const k of Object.keys(tc.filas || {})) if (!propias.some((r) => r.id === k)) fail(`simuladores.${sim.id}.compras.filas.${k} no es una fila de ${sim.equipo}`);
+  const ids = new Set();
+  for (const r of propias) { if (ids.has(r.id)) fail(`content/compras/piezas.json: ${r.equipo}/${r.id} repetida`); ids.add(r.id); }
+  const conLink = (x) => lang === 'es' && !!x.link;   // en inglés, nunca (plan-afiliados §5)
+  const boton = (x) => (conLink(x) ? ` <a class="btn btn--chico compras__ir" href="${esc(x.link)}" rel="sponsored noopener" target="_blank">${esc(S.boton)} <span aria-hidden="true">↗</span></a>` : '');
+  const regla = (k) => (k ? `<p class="compras__regla compras__regla--${k}">${inline(S.regla[k])}</p>` : '');
+  let links = 0;
+  const lis = propias.map((r) => {
+    const de = revisarFila(r, { eq, H, tc, donde: 'content/compras/piezas.json', fail });
+    const tf = tc.filas[r.id];
+    // (el nombre: el de la pieza o el cable, o el de la fila cuando son varias o dos filas comparten pieza: «Las PDU»)
+    const nombre = inline(tf.nombre || (r.pieza ? t.piezas[r.pieza].nombre : t.cables[r.cable].nombre));
+    const ops = r.opciones || [];
+    // (con opciones, el «real» de la pieza es una de ellas: no se repite arriba)
+    const modelo = r.modelo ? esc(tr(H[r.modelo], 'valor')) : de.real && !ops.length ? inline(tr(de, 'real')) : '';
+    links += [r, ...ops].filter(conLink).length;
+    const opciones = ops.length ? `<p class="compras__l">${esc(S.opciones)}</p><ul class="compras__ops">${ops.map((o) => `<li><span>${inline(tf.opciones[o.id])}</span>${o.regla && o.regla !== r.regla ? regla(o.regla) : ''}${boton(o)}</li>`).join('')}</ul>` : '';
+    const fuentes = fuenteDe([...new Set([...(r.modelo ? [r.modelo] : []), ...(r.hechos || []), ...ops.flatMap((o) => o.hechos || [])])]);
+    return `<li class="compras__fila" id="compra-${esc(r.id)}">
+  <p class="compras__t"><b>${nombre}</b>${r.cuantas > 1 ? ` <span class="compras__n">× ${r.cuantas}</span>` : ''} <span class="chip compras__tipo compras__tipo--${r.tipo}">${esc(S[r.tipo])}</span></p>
+  ${modelo ? `<p class="compras__m">${modelo}</p>` : ''}
+  <p class="compras__para">${inline(tf.para)}</p>${opciones}${regla(r.regla)}${ops.length ? '' : boton(r)}${enlaces(fuentes)}
+</li>`;
+  }).join('');
+  const html = `<section class="seccion compras" id="lo-que-necesitas" aria-labelledby="lq-t">
+  <h2 id="lq-t">${esc(S.titulo)}</h2>
+  <p>${inline(tc.intro)}</p>
+  <p class="compras__intro">${inline(S.intro)}</p>
+  <details class="tarjeta plegable compras__plegable"><summary>${esc(S.ver.replace('%n', String(propias.length)))}</summary>
+  <ul class="compras__lista">${lis}</ul>
+  ${links ? `<p class="compras__comision">${inline(S.comision)}</p>` : ''}
+  </details>
+</section>`;
+  // ningún precio en la lista (las cifras de la app viven en sus hechos, con fecha y fuente; plan-afiliados §1, regla 3)
+  const precio = html.replace(/<[^>]+>/g, ' ').match(PRECIO);
+  if (precio) fail(`/simuladores/${sim.id}/: la lista de compra trae un precio: «${precio[0]}»`);
+  if (lang !== 'es' && /rel="sponsored/.test(html)) fail(`/simuladores/${sim.id}/ (${lang}): un link de compra en inglés`);
+  return html;
+}
+
+// content/compras/pendientes.md: lo que el dueño tiene que buscar en Mercado Libre cuando tenga su alta
+export function pendientesMd({ filas, simDe, titulos, H, equipos }) {
+  const L = ['# Pendientes: los links de Mercado Libre', '', 'Lo genera `node tools/build.mjs` desde `content/compras/piezas.json`: no lo edites a mano. Cada casilla es una fila (u opción) sin link que sí puede llevarlo; lo que se cotiza con un integrador y lo que no se compra en una tienda (los circuitos que pone la persona calificada) no están. Genera el link en el programa de afiliados de Mercado Libre y pégalo en el campo `link` de esa fila de `piezas.json` (docs/plan-afiliados.md §6, punto 5). Sin precios.', ''];
+  let n = 0;
+  for (const [equipo, sim] of Object.entries(simDe)) {
+    const propias = filas.filter((r) => r.equipo === equipo);
+    if (!propias.length) continue;
+    L.push(`## ${titulos[sim]} (\`${equipo}\`)`, '');
+    for (const r of propias) {
+      const eq = equipos[equipo], de = r.pieza ? eq.piezas.find((p) => p.id === r.pieza) : eq.cables.find((c) => c.id === r.cable);
+      const modelo = r.modelo ? H[equipo][r.modelo].valor : (de.real || '').replace(/\{([a-z0-9_]+)\}/g, (m, k) => (H[equipo][k] ? H[equipo][k].valor : m));
+      const tipo = r.tipo === 'modelo' ? 'modelo exacto' : 'especificación';
+      const items = r.opciones ? r.opciones.map((o) => [`${r.id}/${o.id}`, o]) : [[r.id, r]];
+      for (const [id, x] of items) {
+        if ((x.regla || r.regla) === 'integrador' || x.link || !(x.busca || r.busca)) continue;   // (sin «busca» no es algo que se compre en una tienda: los circuitos, el cable de la pared)
+        n++;
+        L.push(`- [ ] \`${id}\` × ${r.cuantas} — ${modelo || '(ver el texto de la fila)'} — busca: «${x.busca || r.busca || modelo}» (${tipo})${(x.regla || r.regla) === 'electricista' ? ' · lo instala una persona calificada' : ''}`);
+      }
+    }
+    L.push('');
+  }
+  L.splice(4, 0, `**${n} por buscar.**`, '');
+  return L.join('\n');
+}

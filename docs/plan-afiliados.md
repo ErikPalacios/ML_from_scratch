@@ -36,7 +36,7 @@ Por qué estos dos de nube: la app ya cita a RunPod como la renta más barata qu
 
 ### La lista de compra («Lo que necesitas para armarla»)
 
-Una sección plegada al final de cada simulador donde se compra algo de verdad, después de «Ármala» y antes de los retos. Cada fila: la pieza (de `content/equipos/<id>.json`, con su nombre `real`), para qué sirve en una línea, y «Búscala en Mercado Libre». Si la pieza depende de lo que eligió la persona (la tarjeta de «Tu compu», el modelo de Mac), salen solo las opciones que tiene puestas.
+**Ya existe** en los seis simuladores de «Ármalo a mano» desde el 2026-12-10 (`docs/plan-armalo-a-mano.md`, fase 3), sin links: una sección plegada después de los pasos de «Ármala» (en «Tu compu», después de la tabla de cables). Cada fila: la pieza, cuántas, si es **modelo exacto** o **especificación**, el modelo o la especificación (del equipo), para qué sirve en una línea, sus fuentes y, cuando tenga link, «Búscala en Mercado Libre». Si la pieza depende de lo que eligió la persona (la tarjeta de «Tu compu», su fuente, la GPU del rack, las tarjetas de Visión), salen **todas** las opciones: la lista es HTML horneado en el build, sin JavaScript. «Tu compu» es una máquina concreta que se vende en México (ASUS TUF GAMING B650-PLUS WIFI, AMD Ryzen 5 7600, Corsair 4000D AIRFLOW y una Corsair RMe según la tarjeta).
 
 | Simulador | Piezas con link | Sin link (y qué dice) |
 |---|---|---|
@@ -44,9 +44,10 @@ Una sección plegada al final de cada simulador donde se compra algo de verdad, 
 | **Tu compu** (el 2) | la tarjeta elegida (RTX 2060, 3060 12 GB, 4090, 5090), la RAM DDR4 o DDR5, el NVMe, la fuente ATX | — |
 | **La caja de memoria unificada** (el 3) | Mac mini, Mac Studio, DGX Spark, según la que elegiste **[por verificar: que se vendan nuevas en ML]** | — |
 | **La torre** y **La workstation** | la tarjeta (RTX PRO 6000 Max-Q, 5090 o Server Edition), la tarjeta madre, el CPU, la RAM, el disco, la fuente, el gabinete | — |
-| **Enchúfalo** y **El cuarto** | breakers Square D QO, contactos L6-20R, la PDU, el UPS, el minisplit, el sensor | todo con «lo instala un electricista» |
-| **Visión en tiempo real** | cámaras PoE, switch PoE, NVR, la Jetson | el servidor de 4U: «se cotiza con un integrador» |
-| **Servidor de rack**, **del despacho**, **Los 6 casos** | — (los rieles y la PDU sí, si están en ML) | el chasis y las GPUs de centro de datos: «se cotiza con un integrador» |
+| **Enchúfalo** y **El cuarto** | breakers Square D QO, contactos L6-20R y el cable de los circuitos (con «lo instala una persona calificada», la palabra de la NOM-001-SEDE), las PDU y los cables C13 a C14; en El cuarto, el UPS, el minisplit y el sensor (El cuarto no es de «Ármalo a mano»: su lista no existe todavía) | — (el cable de los circuitos no va en `pendientes.md`: lo elige y lo pone la persona calificada) |
+| **Visión en tiempo real** | cámaras PoE, sus cables, switch PoE, NVR, la Jetson, el gabinete de pared, el rack, los discos | el servidor de 4U y sus tarjetas T4 o L4: «se cotiza con un integrador» |
+| **Servidor de rack** | lo que se compra suelto: el rack, los rieles, las PDU, la tarjeta madre, el CPU, el disipador, la RAM, el disco, la RTX PRO 6000 Max-Q y los cables de red (lo decidió el dueño el 2026-12-10) | el chasis y la RTX PRO 6000 Server Edition: «se cotiza con un integrador»; los dos circuitos: «lo instala una persona calificada» |
+| **del despacho**, **Los 6 casos** | — (no son de «Ármalo a mano»: sin lista todavía) | el chasis y las GPUs de centro de datos: «se cotiza con un integrador» |
 | **DGX**, **La fila de racks**, **La escala**, **El modelo gigante** | — | una línea: «esto se compra a un socio de NVIDIA, ya armado y probado» |
 
 ### Los referidos
@@ -63,9 +64,9 @@ Qué programas hay, la regla 1 en palabras simples, qué gana TrueML más o meno
 ## 4. Cómo se guarda
 
 - **`content/compras/programas.json`**: los tres programas (nombre, base del link, texto del aviso, fecha de alta). Los links de referido de RunPod y Vast van aquí.
-- **`content/compras/piezas.json`**: una fila por cosa comprable: `id`, a qué `equipo`/`pieza`/opción se pega, el link de Mercado Libre que generó el usuario, `revisado` (fecha) y `nota`. Sin link, la fila no sale en la página (no hay huecos visibles).
-- **`content/compras/pendientes.md`**: generado por el build. La lista de piezas sin link, con lo que hay que buscar en ML (marca, modelo, capacidad). Es la tarea del usuario para el generador de links.
-- **Validaciones del build** (como las de hoy en `tools/build.mjs`): un link de ML tiene que ser del dominio del programa; ninguna pieza de la regla 4 puede tener link; ningún texto de compra lleva un número a mano; cada lista tiene su aviso; un link revisado hace más de 90 días sale en los avisos del build.
+- **`content/compras/piezas.json`** (existe desde el 2026-12-10, 56 filas): una fila por cosa comprable: `id`, a qué `equipo` y `pieza` o `cable` se pega, `tipo` (`modelo` o `especificacion`), `cuantas`, `modelo` (un hecho del equipo; sin él, el `real` de la pieza), `hechos` (sus fuentes), `opciones` (cada una con su `link`), `regla` (`integrador` o `electricista`), `busca`, el `link` de Mercado Libre que generó el usuario (vacío) y `revisado`. **Sin link, la fila sale igual: la lista sirve sola. Lo que no sale sin link es el botón** (y la línea de la comisión, que solo aparece cuando la lista tiene al menos un link). Corregido el 2026-12-10: antes decía «sin link, la fila no sale» (plan «Ármalo a mano», decisión 3).
+- **`content/compras/pendientes.md`** (existe): generado por el build. La lista de piezas sin link, con lo que hay que buscar en ML (marca, modelo, capacidad); sin lo que se cotiza con un integrador ni lo que no se compra en una tienda. Es la tarea del usuario para el generador de links.
+- **Validaciones del build** (en `tools/mano.mjs`, hechas el 2026-12-10): un link de ML tiene que ser del dominio del programa (`mercadolibre.com.mx`, `mercadolibre.com` o `meli.la`); ninguna pieza con `regla: integrador`, ni ninguna cuyo nombre sea de centro de datos (DGX, HGX, InfiniBand, Server Edition, el SC747, T4, L4), puede tener link; ningún precio en la lista; ningún link de compra en `/en/`; los textos sin números a mano (como todos). **Falta** (fase 1 de aquí): un link revisado hace más de 90 días sale en los avisos del build.
 - **`tools/revisar-compras.mjs`**: abre cada link y reporta los que ya no llevan a un producto (las publicaciones de ML se acaban). Se corre a mano, una vez al mes.
 
 ## 5. Lo que queda fuera de este plan
@@ -90,8 +91,8 @@ Cada fase cabe en una ventana de 5 horas y termina publicada (merge a `main` y p
 
 | Fase | Qué | Termina con |
 |---|---|---|
-| **1. Los datos y la página** | `content/compras/` con los programas y las ~40 piezas sin link; `pendientes.md`; las validaciones del build; la página `/afiliados/` y el enlace en el pie; el componente de la lista de compra (oculto mientras no haya links); pruebas en `prueba.mjs` y `check.mjs --solo compras` | La página `/afiliados/` en vivo y la lista de pendientes para el usuario. Nada que comprar todavía |
-| **2. Las listas de compra** | Requiere los links de ML (§6, punto 5). Las listas en los simuladores de la tabla de §3, con las opciones elegidas; las líneas de «integrador» y «socio de NVIDIA» donde no hay link; `tools/revisar-compras.mjs` | Las listas en vivo en español, revisadas a 375, 1024 oscuro y 1440, y sin JavaScript |
+| **1. Los datos y la página** | Ya hecho por el plan «Ármalo a mano» (fase 3, 2026-12-10): `piezas.json` (56 filas sin link), `pendientes.md`, las validaciones del build, la lista visible sin links y sus pruebas (`prueba.mjs`, `check.mjs --solo compras`). **Queda**: `content/compras/programas.json`, la página `/afiliados/` y su enlace en el pie y en cada aviso, y el aviso del link de más de 90 días | La página `/afiliados/` en vivo. Nada que comprar todavía |
+| **2. Las listas de compra** | Requiere los links de ML (§6, punto 5). En los seis de «Ármalo a mano» ya solo falta llenar `link` en `piezas.json` (el botón y la comisión salen solos). Las listas de los demás simuladores de la tabla de §3 (la workstation, El cuarto, la caja de memoria unificada) y la línea de «socio de NVIDIA»; `tools/revisar-compras.mjs` | Los botones en vivo en español, revisados a 375, 1024 oscuro y 1440, y sin JavaScript |
 | **3. Los referidos** | Requiere los links de RunPod y Vast (§6, punto 2). Los botones en la calculadora, el piloto, los 6 casos, la guía y la memoria imprimible; el precio de Vast.ai con fecha y fuente, o sin precio; prueba de que el motor elige igual con y sin referidos | Los referidos en vivo |
 | **4. Revisión final** | Revisión de hechos (comisiones, reglas de cada programa, que cada pieza enlazada sea la que dice el simulador); ningún link en `/en/`; README y §6 del plan del simulador al día; verificación en vivo | El plan completo |
 

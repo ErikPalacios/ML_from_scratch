@@ -1,6 +1,6 @@
 {
-  "nota": "Simulador 2: «Tu compu». Una computadora de escritorio con UNA tarjeta de las que la gente ya tiene, y «Córrele un modelo» (motor/caja.mjs). Cada cifra que dice la página es un {marcador} de estos hechos, revisados en la web el 2026-12-03. La sección «caja» solo nombra hechos (y GPUs de gpus.json, que viene de Sensei); tools/datos.mjs (datosCaja) los vuelve números.",
-  "revisado": "2026-12-03",
+  "nota": "Simulador 2: «Tu compu». Una computadora de escritorio con UNA tarjeta de las que la gente ya tiene, y «Córrele un modelo» (motor/caja.mjs). Cada cifra que dice la página es un {marcador} de estos hechos, revisados en la web el 2026-12-03. La sección «caja» solo nombra hechos (y GPUs de gpus.json, que viene de Sensei); tools/datos.mjs (datosCaja) los vuelve números. Desde el 2026-12-10 (plan «Ármalo a mano», fase 3) es una máquina concreta que se vende en México: los hechos pc_* (tarjeta madre, CPU, gabinete, fuente; la RAM, el disco y el disipador como especificación). La lista de compra está en content/compras/piezas.json.",
+  "revisado": "2026-12-10 (la máquina concreta: tarjeta madre, CPU, gabinete y fuente, plan «Ármalo a mano» fase 3); 2026-12-03",
   "nota_busca": "Para la ventanita de la pieza real: el nombre de la tarjeta.",
   "hechos": [
     {
@@ -587,6 +587,76 @@
       "dato": "Qwen3 32B: números por token",
       "valor": "5,120",
       "fuente": "https://huggingface.co/Qwen/Qwen3-32B/raw/main/config.json"
+    },
+    {
+      "id": "pc_cpu",
+      "dato": "El procesador de esta compu",
+      "valor": "AMD Ryzen 5 7600",
+      "fuente": "https://www.amd.com/es/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7600.html",
+      "nota": "Socket AM5, 6 núcleos y 12 hilos, DDR5. Se vende en México: Cyberpuerta lo lista (https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Procesadores/Procesadores-para-PC/Procesador-AMD-Ryzen-5-7600-con-Graficos-Radeon-S-AM5-3-8GHz-Six-Core-32MB-L3-Cache-con-Disipador-Wraith-Stealth.html). Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_cpu_caja",
+      "dato": "Lo que trae la caja del Ryzen 5 7600",
+      "valor": "su disipador, el AMD Wraith Stealth (bajo, no de torre)",
+      "fuente": "https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Procesadores/Procesadores-para-PC/Procesador-AMD-Ryzen-5-7600-con-Graficos-Radeon-S-AM5-3-8GHz-Six-Core-32MB-L3-Cache-con-Disipador-Wraith-Stealth.html",
+      "nota": "La ficha de Cyberpuerta: «con Disipador Wraith Stealth». Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_madre",
+      "dato": "La tarjeta madre de esta compu",
+      "valor": "ASUS TUF GAMING B650-PLUS WIFI",
+      "fuente": "https://www.asus.com/mx/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/techspec/",
+      "nota": "La página de ASUS México: «ATX Form Factor», «AMD Socket AM5», «4 x DIMM, Max. 256GB, DDR5». Se vende en México: Cyberpuerta la lista (https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Tarjetas-Madre/Tarjeta-Madre-ASUS-TUF-GAMING-B650-PLUS-WIFI-ATX-Socket-AM5-AMD-B650-128GB-DDR5-HDMI-DP-para-AMD.html). Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_madre_ranuras",
+      "dato": "Las ranuras de la tarjeta madre",
+      "valor": "una PCIe 4.0 x16 que va al CPU y otra de tamaño x16 que va al chipset y trabaja en x4",
+      "fuente": "https://www.asus.com/mx/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/techspec/",
+      "nota": "«1 x PCIe 4.0/3.0 x16 slot(s)» del CPU y «1 x PCIe 4.0/3.0 x16 slot (supports x4 mode)» del chipset B650. Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_ram",
+      "dato": "La RAM de esta compu",
+      "valor": "Dos módulos DDR5 iguales (un kit de dos), uno por canal",
+      "fuente": "https://www.asus.com/mx/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/techspec/",
+      "nota": "La tarjeta: «4 x DIMM, Max. 256GB, DDR5», «Dual Channel Memory Architecture». Con dos módulos, en las ranuras que diga su manual. Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_nvme",
+      "dato": "El disco de esta compu",
+      "valor": "Un disco NVMe M.2 (la tarjeta tiene tres ranuras M.2: una PCIe 5.0 x4 y dos PCIe 4.0 x4)",
+      "fuente": "https://www.asus.com/mx/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/techspec/",
+      "nota": "«Total supports 3 x M.2 slots»: M.2_1 «PCIe 5.0 x4 mode», M.2_2 y M.2_3 «PCIe 4.0 x4 mode» (M.2_3 comparte el ancho con la segunda ranura x16). Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_gabinete",
+      "dato": "El gabinete de esta compu",
+      "valor": "Corsair 4000D AIRFLOW",
+      "fuente": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
+      "nota": "CC-9011200-WW. Se vende en México: Cyberpuerta lo lista (https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Gabinetes/Gabinete-Corsair-4000D-Airflow-con-Ventana-Midi-Tower-ATX-EATX-Micro-ATX-Mini-ITX-USB-3-0-sin-Fuente-Negro.html). Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_gabinete_cabe",
+      "dato": "Lo que cabe en el gabinete",
+      "valor": "torre mediana para ATX; caben tarjetas de video de hasta 360 mm de largo y disipadores de hasta 170 mm de alto",
+      "fuente": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
+      "nota": "«Case Size: Mid-Tower», «Maximum GPU Length: 360mm» (340 mm con un radiador al frente), «Maximum CPU Cooler Height: 170mm», «Case Power Supply: ATX». Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_disipador",
+      "dato": "El disipador de esta compu (especificación)",
+      "valor": "Un disipador de torre de 120 mm para AM5 que mida 170 mm de alto o menos (como el DeepCool AK400, de 155 mm)",
+      "fuente": "https://global.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15222.shtml",
+      "nota": "DeepCool: AK400 para «AMD AM5/AM4», «Product Dimensions 127×97×155 mm», ventilador de 120 mm. El tope de 170 mm es el del gabinete (pc_gabinete_cabe). Es un ejemplo: aquí la marca da igual. Revisado el 2026-12-10."
+    },
+    {
+      "id": "pc_fuente",
+      "dato": "La fuente de esta compu",
+      "valor": "Corsair RMe (2025): ATX 3.1, totalmente modular, con su cable 12V-2x6 nativo",
+      "fuente": "https://www.corsair.com/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/",
+      "nota": "La guía de Corsair lista «RM650e/RM750e/RM850e/RM1000e», «compatibilidad ATX 3.1 y PCIe 5.1» y el cable 12V-2x6 (12+4) de 650 mm. La página del RM1000e (https://www.corsair.com/ww/en/p/psu/cp-9020297-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-cp-9020297-na): «ATX 3.1 Certified», «Cybenetics Gold». Se vende en México: Cyberpuerta lista la RM850e (https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Fuentes-de-Poder-para-PC-s/Fuente-de-Poder-Corsair-RM850e-80-PLUS-Gold-ATX-Modular-24-pin-ATX-12VHPWR-120mm-850W.html). Cuál de la familia: la de los watts que pide NVIDIA para tu tarjeta (rtx*_sistema). Revisado el 2026-12-10."
     }
   ],
   "piezas": [
@@ -608,22 +678,26 @@
     },
     {
       "id": "cpu",
-      "real": "Un procesador con disipador de torre",
-      "busca": "CPU tower cooler 120mm",
+      "real": "{pc_cpu} con un disipador de torre",
+      "busca": "AMD Ryzen 5 7600",
       "grupo": "compu",
       "hechos": [
-        "cpu_equipo"
+        "cpu_equipo",
+        "pc_cpu",
+        "pc_disipador"
       ]
     },
     {
       "id": "tarjeta",
-      "real": "Una tarjeta madre ATX",
-      "busca": "ATX motherboard PCIe x16 x4 slots",
+      "real": "{pc_madre}",
+      "busca": "ASUS TUF GAMING B650-PLUS WIFI",
       "grupo": "compu",
       "hechos": [
         "pcie3_carril",
         "pcie4_carril",
-        "pcie5_carril"
+        "pcie5_carril",
+        "pc_madre",
+        "pc_madre_ranuras"
       ]
     },
     {
@@ -647,27 +721,36 @@
     },
     {
       "id": "fuente",
-      "real": "Una fuente ATX",
-      "busca": "ATX power supply 850W modular",
+      "real": "Una Corsair RMe (2025), de los watts que pida tu tarjeta",
+      "busca": "Corsair RM850e 2025",
       "grupo": "energia",
       "hechos": [
         "rtx2060_sistema",
         "rtx3060_sistema",
         "rtx4090_sistema",
         "rtx5090_sistema",
-        "fuente_opp"
+        "fuente_opp",
+        "pc_fuente"
       ]
     },
     {
       "id": "gabinete",
-      "grupo": "compu"
+      "real": "{pc_gabinete}",
+      "busca": "Corsair 4000D AIRFLOW",
+      "grupo": "compu",
+      "hechos": [
+        "pc_gabinete",
+        "pc_gabinete_cabe"
+      ]
     },
     {
       "id": "monitor",
+      "real": "Un monitor con entrada DisplayPort o HDMI",
       "grupo": "perifericos"
     },
     {
       "id": "teclado",
+      "real": "Un teclado y un mouse USB",
       "grupo": "perifericos"
     },
     {

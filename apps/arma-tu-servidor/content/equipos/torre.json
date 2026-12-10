@@ -148,7 +148,7 @@
       "pines": ["v5", "dat", "dat", "gnd", "dat", "dat", "gnd", "dat", "dat", "sen", "v5", "dat", "dat", "gnd", "dat", "dat", "gnd", "dat", "dat"], "hechos": ["gabinete_io"] },
     { "id": "usbc", "busca": "USB-C front panel header cable", "tipo": "panel", "de": { "pieza": "panel" }, "a": { "pieza": "madre" }, "hechos": ["gabinete_io"] },
     { "id": "audio", "busca": "HD audio front panel connector", "tipo": "panel", "de": { "pieza": "panel" }, "a": { "pieza": "madre" }, "hechos": ["gabinete_io"] },
-    { "id": "red10g", "busca": "Cat6a ethernet cable", "tipo": "red", "de": { "pieza": "io" }, "a": { "pieza": "io" }, "hechos": ["madre_red"] },
+    { "id": "red10g", "real": "Un cable de red Cat 6A", "busca": "Cat6a ethernet cable", "tipo": "red", "de": { "pieza": "io" }, "a": { "pieza": "io" }, "hechos": ["madre_red"] },
     { "id": "red_bmc", "busca": "ethernet cable", "tipo": "red", "de": { "pieza": "bmc" }, "a": { "pieza": "io" }, "hechos": ["madre_bmc", "madre_red"] },
     { "id": "corriente", "busca": "IEC C19 power cord", "tipo": "energia", "de": { "pieza": "contacto" }, "a": { "pieza": "fuente" }, "awg": 16, "hechos": ["fuente_entrada", "circuito"] }
   ],

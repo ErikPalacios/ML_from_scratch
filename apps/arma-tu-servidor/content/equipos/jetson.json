@@ -1266,6 +1266,7 @@
   },
   {
    "id": "video",
+   "real": "Un cable DisplayPort (o un adaptador de DisplayPort a HDMI)",
    "busca": "DisplayPort cable",
    "tipo": "datos",
    "de": {
@@ -1294,6 +1295,7 @@
   },
   {
    "id": "red",
+   "real": "Un cable de red Cat 6",
    "busca": "Cat6 ethernet cable",
    "tipo": "red",
    "de": {

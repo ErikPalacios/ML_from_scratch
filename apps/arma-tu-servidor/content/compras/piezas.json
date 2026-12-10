@@ -1,0 +1,851 @@
+{
+  "nota": "La lista de compra de «Ármalo a mano» (docs/plan-armalo-a-mano.md, fase 3; docs/plan-afiliados.md §4). Una fila por cosa que se compra en los seis simuladores de la sección. El nombre y el modelo NO se escriben aquí: salen del equipo (content/equipos/<equipo>.json): «modelo» es el id de un hecho; sin él, el «real» de la pieza o del cable. «tipo»: modelo (exacto: los pasos dependen de él) o especificacion (la marca da igual). «cuantas»: cuántas se compran. «opciones»: las que dependen de lo que eliges (los textos en simuladores.<id>.compras.filas.<fila>.opciones). «regla»: integrador (se cotiza con un integrador: nunca lleva link; el build falla si lo trae) o electricista (lo instala una persona calificada; puede llevar link). «hechos»: las fuentes de la fila. «busca»: lo que hay que buscar en Mercado Libre (va a pendientes.md). «link»: el link de afiliado de Mercado Libre, vacío hasta que el dueño tenga su alta; sin link la fila sale igual, solo sin el botón. Nunca precios: ni aquí ni en los textos.",
+  "revisado": "2026-12-10",
+  "filas": [
+    {
+      "id": "kit",
+      "equipo": "jetson",
+      "pieza": "modulo",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "nano_nombre",
+      "hechos": [
+        "nano_nombre",
+        "kit_caja"
+      ],
+      "busca": "NVIDIA Jetson Orin Nano Super Developer Kit",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "microsd",
+      "equipo": "jetson",
+      "pieza": "microsd",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "kit_microsd"
+      ],
+      "busca": "microSD 64 GB UHS-I A2",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvme",
+      "equipo": "jetson",
+      "pieza": "nvme",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "kit_m2"
+      ],
+      "busca": "SSD NVMe M.2 2280 PCIe 3.0",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "memoria",
+      "equipo": "jetson",
+      "pieza": "memoria",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "iso_usb_gb"
+      ],
+      "busca": "memoria USB 32 GB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "monitor",
+      "equipo": "jetson",
+      "pieza": "monitor",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "kit_dp"
+      ],
+      "busca": "monitor DisplayPort",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "teclado",
+      "equipo": "jetson",
+      "pieza": "teclado",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "kit_teclado"
+      ],
+      "busca": "teclado y mouse USB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "video",
+      "equipo": "jetson",
+      "cable": "video",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "kit_dp",
+        "kit_dp_adaptador"
+      ],
+      "busca": "cable DisplayPort",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "red",
+      "equipo": "jetson",
+      "cable": "red",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "nano_red"
+      ],
+      "busca": "cable de red Cat 6",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gpu",
+      "equipo": "tu-compu",
+      "pieza": "gpu",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "opciones": [
+        {
+          "id": "rtx2060",
+          "hechos": [
+            "rtx2060_vram",
+            "rtx2060_bw"
+          ],
+          "busca": "NVIDIA GeForce RTX 2060",
+          "link": ""
+        },
+        {
+          "id": "rtx3060",
+          "hechos": [
+            "rtx3060_vram",
+            "rtx3060_bw"
+          ],
+          "busca": "NVIDIA GeForce RTX 3060 12 GB",
+          "link": ""
+        },
+        {
+          "id": "rtx4090",
+          "hechos": [
+            "rtx4090_vram",
+            "rtx4090_bw"
+          ],
+          "busca": "NVIDIA GeForce RTX 4090",
+          "link": ""
+        },
+        {
+          "id": "rtx5090",
+          "hechos": [
+            "rtx5090_vram",
+            "rtx5090_bw"
+          ],
+          "busca": "NVIDIA GeForce RTX 5090",
+          "link": ""
+        }
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cpu",
+      "equipo": "tu-compu",
+      "pieza": "cpu",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "pc_cpu",
+      "hechos": [
+        "pc_cpu"
+      ],
+      "busca": "AMD Ryzen 5 7600",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "disipador",
+      "equipo": "tu-compu",
+      "pieza": "cpu",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "modelo": "pc_disipador",
+      "hechos": [
+        "pc_disipador",
+        "pc_gabinete_cabe",
+        "pc_cpu_caja"
+      ],
+      "busca": "disipador de torre 120 mm AM5",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "madre",
+      "equipo": "tu-compu",
+      "pieza": "tarjeta",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "pc_madre",
+      "hechos": [
+        "pc_madre",
+        "pc_madre_ranuras"
+      ],
+      "busca": "ASUS TUF GAMING B650-PLUS WIFI",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "ram",
+      "equipo": "tu-compu",
+      "pieza": "ram",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "modelo": "pc_ram",
+      "hechos": [
+        "pc_ram"
+      ],
+      "busca": "kit memoria RAM DDR5 2x16 GB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvme",
+      "equipo": "tu-compu",
+      "pieza": "nvme",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "modelo": "pc_nvme",
+      "hechos": [
+        "pc_nvme"
+      ],
+      "busca": "SSD NVMe M.2 PCIe 4.0 1 TB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "fuente",
+      "equipo": "tu-compu",
+      "pieza": "fuente",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "pc_fuente",
+      "hechos": [
+        "pc_fuente"
+      ],
+      "opciones": [
+        {
+          "id": "rm650e",
+          "hechos": [
+            "pc_fuente",
+            "rtx2060_sistema",
+            "rtx3060_sistema"
+          ],
+          "busca": "Corsair RM650e 2025",
+          "link": ""
+        },
+        {
+          "id": "rm850e",
+          "hechos": [
+            "pc_fuente",
+            "rtx4090_sistema"
+          ],
+          "busca": "Corsair RM850e 2025",
+          "link": ""
+        },
+        {
+          "id": "rm1000e",
+          "hechos": [
+            "pc_fuente",
+            "rtx5090_sistema"
+          ],
+          "busca": "Corsair RM1000e 2025",
+          "link": ""
+        }
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gabinete",
+      "equipo": "tu-compu",
+      "pieza": "gabinete",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "pc_gabinete",
+      "hechos": [
+        "pc_gabinete",
+        "pc_gabinete_cabe"
+      ],
+      "busca": "Corsair 4000D AIRFLOW",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "monitor",
+      "equipo": "tu-compu",
+      "pieza": "monitor",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "busca": "monitor DisplayPort HDMI",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "teclado",
+      "equipo": "tu-compu",
+      "pieza": "teclado",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "busca": "teclado y mouse USB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gabinete",
+      "equipo": "torre",
+      "pieza": "gabinete",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "gabinete_modelo",
+        "gabinete_tam"
+      ],
+      "busca": "Fractal Design Define 7 XL",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "madre",
+      "equipo": "torre",
+      "pieza": "madre",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "madre_modelo",
+        "madre_tam"
+      ],
+      "busca": "ASUS Pro WS WRX90E-SAGE SE",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cpu",
+      "equipo": "torre",
+      "pieza": "cpu",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "cpu_modelo"
+      ],
+      "busca": "AMD Ryzen Threadripper PRO 9975WX",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "disipador",
+      "equipo": "torre",
+      "pieza": "disipador",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "disipador_modelo"
+      ],
+      "busca": "Noctua NH-U14S TR5-SP6",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "ram",
+      "equipo": "torre",
+      "pieza": "ram",
+      "tipo": "modelo",
+      "cuantas": 8,
+      "hechos": [
+        "ram_modelo",
+        "ram_gb"
+      ],
+      "busca": "Kingston KSM64R52BD4-64MD",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gpu",
+      "equipo": "torre",
+      "pieza": "gpu1",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "hechos": [
+        "gpu_modelo"
+      ],
+      "busca": "NVIDIA RTX PRO 6000 Blackwell Max-Q",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "disco",
+      "equipo": "torre",
+      "pieza": "disco",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "disco_modelo"
+      ],
+      "busca": "Samsung 9100 PRO 2TB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "fuente",
+      "equipo": "torre",
+      "pieza": "fuente",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "fuente_modelo",
+        "fuente_w"
+      ],
+      "busca": "Seasonic PRIME TX-1600 Noctua Edition",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "red",
+      "equipo": "torre",
+      "cable": "red10g",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "hechos": [
+        "madre_red"
+      ],
+      "busca": "cable de red Cat 6A",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rack",
+      "equipo": "rack",
+      "pieza": "rack",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "rack_panel",
+        "rack_u"
+      ],
+      "busca": "rack 19 pulgadas 4 postes",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rieles",
+      "equipo": "rack",
+      "pieza": "rieles",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "riel_modelo"
+      ],
+      "busca": "Supermicro MCP-290-00059-0B",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "pdu",
+      "equipo": "rack",
+      "pieza": "pdu_a",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "hechos": [
+        "pdu_modelo",
+        "pdu_que"
+      ],
+      "busca": "APC AP8841",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "circuitos",
+      "equipo": "rack",
+      "pieza": "circuitos",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "regla": "electricista",
+      "hechos": [
+        "ab"
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "chasis",
+      "equipo": "rack",
+      "pieza": "chasis",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "regla": "integrador",
+      "hechos": [
+        "chasis_modelo",
+        "chasis_peso"
+      ],
+      "busca": "Supermicro SC747BTQ-R2K04B",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "madre",
+      "equipo": "rack",
+      "pieza": "madre",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "madre_modelo",
+        "chasis_madre"
+      ],
+      "busca": "ASUS Pro WS WRX90E-SAGE SE",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cpu",
+      "equipo": "rack",
+      "pieza": "cpu",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "cpu_modelo"
+      ],
+      "busca": "AMD Ryzen Threadripper PRO 9975WX",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "disipador",
+      "equipo": "rack",
+      "pieza": "disipador",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "disipador_modelo"
+      ],
+      "busca": "Noctua NH-D9 TR5-SP6 4U",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "ram",
+      "equipo": "rack",
+      "pieza": "ram",
+      "tipo": "modelo",
+      "cuantas": 8,
+      "hechos": [
+        "ram_modelo",
+        "ram_gb"
+      ],
+      "busca": "Kingston KSM64R52BD4-64MD",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gpu",
+      "equipo": "rack",
+      "pieza": "gpu1",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "opciones": [
+        {
+          "id": "maxq",
+          "hechos": [
+            "gpu_modelo",
+            "gpu_maxq_rack"
+          ],
+          "busca": "NVIDIA RTX PRO 6000 Blackwell Max-Q",
+          "link": ""
+        },
+        {
+          "id": "server",
+          "hechos": [
+            "gpu_server"
+          ],
+          "regla": "integrador",
+          "link": ""
+        }
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "disco",
+      "equipo": "rack",
+      "pieza": "disco",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "disco_modelo"
+      ],
+      "busca": "Samsung 9100 PRO 2TB",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "red",
+      "equipo": "rack",
+      "cable": "red10g",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "hechos": [
+        "madre_red"
+      ],
+      "busca": "cable de red Cat 6A",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "breaker",
+      "equipo": "enchufalo",
+      "pieza": "breaker_a",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "regla": "electricista",
+      "hechos": [
+        "qo_mexico",
+        "breaker_ab"
+      ],
+      "busca": "Square D QO220",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "contacto",
+      "equipo": "enchufalo",
+      "pieza": "contacto_a",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "regla": "electricista",
+      "hechos": [
+        "nema_l620",
+        "nema_520"
+      ],
+      "busca": "contacto NEMA L6-20R",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cable",
+      "equipo": "enchufalo",
+      "cable": "circuito_a",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "regla": "electricista",
+      "hechos": [
+        "nom_240_4d",
+        "nom_individual"
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "pdu",
+      "equipo": "enchufalo",
+      "pieza": "pdu_a",
+      "tipo": "modelo",
+      "cuantas": 2,
+      "hechos": [
+        "pdu_modelo"
+      ],
+      "busca": "APC AP8858NA3",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cordones",
+      "equipo": "enchufalo",
+      "cable": "corriente_1",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "hechos": [
+        "iec_c13"
+      ],
+      "busca": "cable de corriente C13 a C14",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "camaras",
+      "equipo": "vision",
+      "pieza": "camaras",
+      "tipo": "modelo",
+      "cuantas": 16,
+      "modelo": "cam_modelo",
+      "hechos": [
+        "cam_modelo",
+        "cam_poe"
+      ],
+      "busca": "Hikvision DS-2CD2043G2-I",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "poe",
+      "equipo": "vision",
+      "cable": "poe",
+      "tipo": "especificacion",
+      "cuantas": 16,
+      "hechos": [
+        "poe_af",
+        "eth_100m"
+      ],
+      "busca": "cable de red Cat 6",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "switch",
+      "equipo": "vision",
+      "pieza": "switch",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "modelo": "sw_modelo",
+      "hechos": [
+        "sw_modelo",
+        "sw_grande"
+      ],
+      "busca": "TP-Link TL-SG1218MPE",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gabinete",
+      "equipo": "vision",
+      "pieza": "gabinete",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "busca": "gabinete de pared 19 pulgadas",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvr",
+      "equipo": "vision",
+      "pieza": "nvr",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "nvr_16"
+      ],
+      "busca": "Hikvision DS-7616NXI-I2/VPro",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "cortos",
+      "equipo": "vision",
+      "cable": "nvr_red",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "hechos": [
+        "nvr_16",
+        "nano_red"
+      ],
+      "busca": "cable de red corto Cat 6",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "jetson",
+      "equipo": "vision",
+      "pieza": "jetson",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "hechos": [
+        "nano_nombre"
+      ],
+      "busca": "NVIDIA Jetson Orin Nano Super Developer Kit",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "rack",
+      "equipo": "vision",
+      "pieza": "rack",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "rack_u"
+      ],
+      "busca": "rack 19 pulgadas 24U",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "servidor",
+      "equipo": "vision",
+      "pieza": "servidor",
+      "tipo": "modelo",
+      "cuantas": 1,
+      "regla": "integrador",
+      "hechos": [
+        "chasis_modelo"
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "gpus",
+      "equipo": "vision",
+      "pieza": "gpus",
+      "tipo": "modelo",
+      "cuantas": 4,
+      "regla": "integrador",
+      "opciones": [
+        {
+          "id": "t4",
+          "hechos": [
+            "t4_formato"
+          ],
+          "link": ""
+        },
+        {
+          "id": "l4",
+          "hechos": [
+            "l4_formato"
+          ],
+          "link": ""
+        }
+      ],
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "discos",
+      "equipo": "vision",
+      "pieza": "discos",
+      "tipo": "especificacion",
+      "cuantas": 8,
+      "hechos": [
+        "chasis_bahias"
+      ],
+      "busca": "disco duro 3.5 videovigilancia",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "subida",
+      "equipo": "vision",
+      "cable": "subida",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "eth_10g"
+      ],
+      "busca": "cable de red Cat 6A",
+      "link": "",
+      "revisado": "2026-12-10"
+    }
+  ]
+}

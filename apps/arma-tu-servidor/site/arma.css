@@ -1123,3 +1123,25 @@ details.tarjeta:not([open]) { gap: 0; }
 .sim-t__mano { grid-column: 2; font: 600 12.5px/1.35 var(--mono); color: var(--muted); }
 .aviso-manual { display: block; margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 @media print { .antes__datos > div, .antes__lista li, .aviso-paso { break-inside: avoid; } }
+/* (fase 3: «Lo que necesitas para armarla», la lista de piezas; tools/mano.mjs → comprasDe) */
+.compras { scroll-margin-top: 70px; }
+.compras__intro { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 0; }
+.compras .compras__plegable { background: var(--surface-2); box-shadow: none; padding: 12px 14px; border-radius: 14px; }
+.compras__lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.compras__fila { padding: 10px 12px; border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.compras__fila p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.compras__t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.compras__t b { font: 800 15.5px/1.3 var(--sans); }
+.compras__n { font: 700 13px/1 var(--mono); color: var(--muted); }
+.compras__tipo { font-size: 10px; padding: 4px 7px; }
+.compras__tipo--modelo { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); }
+.compras__m { font-weight: 600; }
+.compras__para { color: var(--ink-2); }
+.compras .compras__l { font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.compras__ops { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.compras__ops .compras__regla { margin-top: 2px; }
+.compras .compras__regla { font-size: 13.5px; padding: 6px 9px; border-radius: 9px; background: var(--offline-soft); box-shadow: inset 3px 0 0 var(--tm-warn); }
+.compras__ir { align-self: flex-start; margin-top: 4px; }
+.compras .compras__comision { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.compras__fila .ficha__fuentes { margin: 2px 0 0; }
+@media print { .compras__fila { break-inside: avoid; } .compras__plegable > summary { display: none; } .compras__ir { display: none; } }

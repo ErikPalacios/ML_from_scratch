@@ -1899,5 +1899,71 @@ console.log('«Ármalo a mano», fase 2: el rack, Enchúfalo y Visión; los avis
   }
 }
 
+console.log('«Ármalo a mano», fase 3: la lista de piezas (content/compras/piezas.json) y las reglas de afiliados');
+{
+  const { comprasDe, PRECIO } = await import('./mano.mjs');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const COMPRAS = json('content', 'compras', 'piezas.json').filas;
+  const MANO = { jetson: 'jetson', 'tu-compu': 'tu-compu', 'la-torre': 'torre', 'servidor-de-rack': 'rack', enchufalo: 'enchufalo', vision: 'vision' };
+  ok(Object.values(MANO).every((e) => COMPRAS.some((r) => r.equipo === e)) && COMPRAS.every((r) => Object.values(MANO).includes(r.equipo)),
+    `piezas.json: ${COMPRAS.length} filas, todas de los seis simuladores de «Ármalo a mano», y los seis con su lista`);
+  ok(COMPRAS.every((r) => r.link === '' && (r.opciones || []).every((o) => o.link === '')), 'piezas.json: todavía ningún link (los pone el dueño cuando tenga su alta; plan-afiliados §6)');
+  // lo que decidió el dueño para el rack: link en lo suelto; el chasis y la Server Edition, con un integrador
+  const fila = (e, id) => COMPRAS.find((r) => r.equipo === e && r.id === id);
+  ok(fila('rack', 'chasis').regla === 'integrador' && fila('rack', 'gpu').opciones.find((o) => o.id === 'server').regla === 'integrador' && !fila('rack', 'gpu').opciones.find((o) => o.id === 'maxq').regla
+    && ['rieles', 'pdu', 'ram', 'disco'].every((id) => !fila('rack', id).regla), 'el rack: el chasis y la Server Edition se cotizan con un integrador; los rieles, las PDU, la RAM, el disco y la Max-Q, no');
+  ok(['breaker', 'contacto', 'cable'].every((id) => fila('enchufalo', id).regla === 'electricista'), 'Enchúfalo: los breakers, los contactos y el cable de los circuitos dicen «lo instala una persona calificada»');
+  // Tu compu: una máquina concreta que se vende en México (tarjeta madre, gabinete, fuente y CPU con su hecho y su fuente)
+  const tc = json('content', 'equipos', 'tu-compu.json'), Htc = Object.fromEntries(tc.hechos.map((h) => [h.id, h]));
+  ok(['madre', 'gabinete', 'fuente', 'cpu'].every((id) => { const r = fila('tu-compu', id); return r.tipo === 'modelo' && /^https:/.test(Htc[r.modelo].fuente) && /Se vende en México/.test(Htc[r.modelo].nota); })
+    && ['ram', 'nvme', 'disipador'].every((id) => fila('tu-compu', id).tipo === 'especificacion'),
+    `Tu compu: ${['madre', 'gabinete', 'fuente', 'cpu'].map((id) => Htc[fila('tu-compu', id).modelo].valor).join(', ')}: modelos con fuente que se venden en México; la RAM, el disco y el disipador, especificación`);
+  // con un equipo de mentira: las reglas que hacen fallar el build
+  const mentira = () => ({ eq: { hechos: [{ id: 'm_server', valor: 'NVIDIA RTX PRO 6000 Blackwell Server Edition', fuente: 'https://ejemplo.test/se' }, { id: 'm_riel', valor: 'Un riel', fuente: 'https://ejemplo.test/riel' }],
+    piezas: [{ id: 'chasis', real: 'Un chasis' }, { id: 'gpu', real: 'Una GPU' }, { id: 'riel', real: 'Un riel' }], cables: [] },
+  filas: [{ id: 'chasis', equipo: 'mentira', pieza: 'chasis', tipo: 'modelo', cuantas: 1, regla: 'integrador', link: '', revisado: '2026-12-10' },
+    { id: 'gpu', equipo: 'mentira', pieza: 'gpu', tipo: 'modelo', cuantas: 2, modelo: 'm_server', link: '', revisado: '2026-12-10' },
+    { id: 'riel', equipo: 'mentira', pieza: 'riel', tipo: 'especificacion', cuantas: 1, hechos: ['m_riel'], link: '', revisado: '2026-12-10' }],
+  t: { piezas: { chasis: { nombre: 'El chasis' }, gpu: { nombre: 'La GPU' }, riel: { nombre: 'El riel' } }, cables: {}, compras: { intro: 'Intro.', filas: { chasis: { para: 'Para.' }, gpu: { para: 'Para.' }, riel: { para: 'Para.' } } } } });
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const correr = (m, lang = 'es') => { const H = Object.fromEntries(m.eq.hechos.map((h) => [h.id, h])); return comprasDe({ sim: { id: 'mentira', equipo: 'mentira' }, eq: m.eq, filas: m.filas, t: m.t, Ts: TX[lang].sitio, H, inline: (x) => x, esc, tr: (o, k) => o[k], enlaces: () => '', fuenteDe: () => [], lang, fail: (x) => { throw new Error(x); } }); };
+  const falla = (cambiar, que) => { const m = mentira(); cambiar(m); try { correr(m); return false; } catch (e) { return new RegExp(que).test(e.message); } };
+  const LINK = 'https://mercadolibre.com/sec/1abcde';
+  ok(falla((m) => { m.filas[0].link = LINK; }, 'integrador y trae link'), 'falla: un link en lo que se cotiza con un integrador (el chasis)');
+  ok(falla((m) => { m.filas[1].link = LINK; }, 'es de centro de datos'), 'falla: un link en una pieza de centro de datos aunque nadie le haya puesto «integrador» (la Server Edition)');
+  ok(falla((m) => { m.filas[2].link = 'https://www.amazon.com.mx/dp/X'; }, 'no es de Mercado Libre'), 'falla: un link que no es de Mercado Libre');
+  ok(falla((m) => { m.t.compras.filas.riel.para = 'Cuesta $1,200 en la tienda.'; }, 'trae un precio'), 'falla: un precio en la lista');
+  ok(falla((m) => { delete m.t.compras.filas.riel; }, 'falta su texto'), 'falla: una fila sin su texto «para»');
+  ok(falla((m) => { m.filas[2].pieza = 'tornillo'; }, 'no es de mentira.json'), 'falla: una fila de una pieza que no existe');
+  ok(PRECIO.test('a $ 3,539') && PRECIO.test('3,539 MXN') && PRECIO.test('US$899') && !PRECIO.test('NVIDIA GeForce RTX 5090') && !PRECIO.test('2 × 64 GB'), 'PRECIO atrapa «$ 3,539», «MXN» y «US$» y deja pasar los nombres y las cantidades');
+  {
+    const m = mentira(); m.filas[2].link = LINK;
+    const es = correr(m), en = correr(mentira(), 'en'), m2 = mentira(); m2.filas[2].link = LINK; const en2 = correr(m2, 'en'), sin = correr(mentira());
+    ok(es.includes(`href="${LINK}" rel="sponsored noopener"`) && es.includes(TX.es.sitio.compras.boton) && es.includes('compras__comision') && (es.match(/compras__ir/g) || []).length === 1,
+      'es: con un link, la fila suelta trae «Búscala en Mercado Libre» (rel="sponsored noopener") y la lista, la línea de la comisión');
+    ok(!/sponsored|compras__comision|mercadolibre/.test(en2) && !/compras__ir|compras__comision/.test(sin) && (sin.match(/class="compras__fila"/g) || []).length === 3 && (en.match(/class="compras__fila"/g) || []).length === 3,
+      'sin link, las tres filas salen igual, sin botón ni comisión; en inglés, nunca un link de compra aunque la fila lo tenga');
+  }
+  // las páginas: la lista en los seis, en español y en inglés, después de los pasos, sin botones y sin precios
+  for (const [id, e] of Object.entries(MANO)) for (const L of ['es', 'en']) {
+    const html = readFileSync(new URL(`../dist${L === 'en' ? '/en' : ''}/simuladores/${id}/index.html`, import.meta.url), 'utf8');
+    const i = html.indexOf('id="lo-que-necesitas"'), sec = html.slice(i, html.indexOf('</section>', i));
+    const j = html.indexOf('aria-labelledby="ar-t"'), k = html.indexOf('aria-labelledby="cb-t"');
+    const n = COMPRAS.filter((r) => r.equipo === e).length;
+    ok(i > 0 && (j > 0 ? j < i : k < i) && (sec.match(/class="compras__fila"/g) || []).length === n && /<details/.test(sec) && !/compras__ir|compras__comision|sponsored/.test(sec) && !PRECIO.test(sec.replace(/<[^>]+>/g, ' ')) && !/\{[a-z0-9_]+\}/.test(sec) && !/\]\(|\*\*/.test(sec)
+      && (sec.includes(TX[L].sitio.compras.titulo.replace(/'/g, '&#39;')) || sec.includes(TX[L].sitio.compras.titulo)),
+      `${L === 'en' ? '/en' : ''}/simuladores/${id}/: «${TX[L].sitio.compras.titulo}» con sus ${n} filas, plegada, ${j > 0 ? 'después de los pasos' : 'después de la tabla de cables'}, sin botones, sin precios, sin markdown suelto`);
+  }
+  // dist/en entero: ningún link de compra
+  const enteros = [];
+  const recorrer = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const x = `${d}/${f.name}`; if (f.isDirectory()) recorrer(x); else if (f.name.endsWith('.html')) enteros.push(x); } };
+  recorrer(new URL('../dist/en', import.meta.url).pathname);
+  ok(enteros.length > 10 && enteros.every((f) => !/rel="sponsored|mercadolibre\.com|meli\.la/.test(readFileSync(f, 'utf8'))), `dist/en/: ninguna de sus ${enteros.length} páginas trae un link de compra`);
+  // pendientes.md: lo que el dueño buscará, sin lo que se cotiza con un integrador
+  const pend = readFileSync(new URL('../content/compras/pendientes.md', import.meta.url), 'utf8');
+  const esperadas = COMPRAS.flatMap((r) => (r.opciones ? r.opciones.map((o) => [o.regla || r.regla, o.busca || r.busca]) : [[r.regla, r.busca]])).filter(([g, b]) => g !== 'integrador' && b).length;
+  ok((pend.match(/^- \[ \] /gm) || []).length === esperadas && !/SC747BTQ|Server Edition/.test(pend) && !PRECIO.test(pend), `content/compras/pendientes.md: ${esperadas} cosas por buscar, sin el chasis ni la Server Edition, sin precios`);
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

@@ -1,6 +1,20 @@
 {
   "nota": "Todos los textos de «Arma tu servidor» en español. El inglés llega en la fase 8 como en.json con las mismas llaves. Reglas: ningún número escrito a mano; cada cifra es un {marcador} que el build llena con los datos (las calculadoras de IA Privada, la ficha del despacho o el motor) y dice de dónde sale. [[id|texto]] es un término del glosario de IA Privada (content/datos/glosario.json): abre su globo. **negritas** y `código` como en Markdown. Cada unidad es un simulador; las metas, la apuesta y la pregunta para otro caso son sus retos, opcionales.",
   "sitio": {
+    "compras": {
+      "titulo": "Lo que necesitas para armarla",
+      "intro": "Lo que se compra, pieza por pieza. **Modelo exacto** donde los pasos de armado dependen de él (la tarjeta madre, el gabinete, la fuente…); **especificación** donde la marca da igual (la RAM, el disco, los cables). Sin precios: cambian cada semana, así que revísalos en la tienda el día que compres.",
+      "ver": "Ver la lista (%n cosas)",
+      "modelo": "Modelo exacto",
+      "especificacion": "Especificación",
+      "opciones": "Según la que elijas:",
+      "regla": {
+        "integrador": "**Se cotiza con un integrador.** No se vende suelta en una tienda: la arma y la prueba quien te vende el servidor.",
+        "electricista": "**Lo instala una persona calificada** (la que pide la NOM-001-SEDE). Tú lo compras o se lo pides; ella lo pone."
+      },
+      "boton": "Búscala en Mercado Libre",
+      "comision": "Si compras con este link, TrueML gana una comisión; a ti te cuesta lo mismo."
+    },
     "nombre": "Arma tu servidor",
     "url": "https://armaservidor.trueml.app",
     "sello": "TrueML",
@@ -481,6 +495,40 @@
       }
     },
     "la-torre": {
+      "compras": {
+        "intro": "Todo es de estación de trabajo y se compra suelto, pieza por pieza.",
+        "filas": {
+          "gabinete": {
+            "para": "La caja: trae sus ventiladores y, en su caja de accesorios, la llave de los postes."
+          },
+          "madre": {
+            "para": "Donde se conecta todo; trae el BMC para administrarla por la red."
+          },
+          "cpu": {
+            "para": "El procesador: sus carriles PCIe alimentan las dos GPUs."
+          },
+          "disipador": {
+            "para": "Trae su llave y la pasta ya puesta."
+          },
+          "ram": {
+            "para": "Un módulo por canal: todos los canales llenos."
+          },
+          "gpu": {
+            "nombre": "Las GPUs",
+            "para": "Las dos GPUs donde corre el modelo."
+          },
+          "disco": {
+            "para": "Donde viven los pesos del modelo."
+          },
+          "fuente": {
+            "para": "La que alimenta todo, con los cables de las dos GPUs."
+          },
+          "red": {
+            "nombre": "Los cables de red",
+            "para": "Uno para la red rápida y otro para el BMC."
+          }
+        }
+      },
       "titulo": "La torre de dos GPUs",
       "eyebrow": "Simulador 5 · Una workstation de IA por dentro",
       "linea": "Cada pieza y cada cable de una [[workstation|workstation]] de IA con dos GPUs, en su lugar y con sus conexiones reales.",
@@ -1049,6 +1097,54 @@
       }
     },
     "servidor-de-rack": {
+      "compras": {
+        "intro": "Lo que una persona compra suelta tiene su lugar para el link; el chasis y la tarjeta Server Edition se cotizan con un integrador. Antes de comprar, lee el cuidado «la tarjeta en el chasis» de [«Antes de empezar»](#antes-de-empezar).",
+        "filas": {
+          "rack": {
+            "para": "Donde va el servidor acostado, con sus rieles y sus dos PDU."
+          },
+          "rieles": {
+            "para": "Para que el servidor salga hacia el frente sin desarmar nada."
+          },
+          "pdu": {
+            "nombre": "Las PDU",
+            "para": "Una por circuito: si se cae uno, el servidor sigue."
+          },
+          "circuitos": {
+            "para": "Dos circuitos dedicados, cada uno con su contacto. Qué pedirle a quien los instala, en [«Enchúfalo»](/simuladores/enchufalo/)."
+          },
+          "chasis": {
+            "para": "La caja de acero: trae las dos fuentes, la tarjeta de distribución, el backplane, los ventiladores y el panel."
+          },
+          "madre": {
+            "para": "La misma de la torre, acostada en el chasis."
+          },
+          "cpu": {
+            "para": "El mismo de la torre."
+          },
+          "disipador": {
+            "para": "Uno bajo, de 4U: el de la torre no cabe con la tapa puesta."
+          },
+          "ram": {
+            "para": "Un módulo por canal, como en la torre."
+          },
+          "gpu": {
+            "nombre": "Las GPUs",
+            "para": "Las dos GPUs. La Max-Q se compra suelta; la Server Edition no tiene ventilador y se cotiza con el servidor.",
+            "opciones": {
+              "maxq": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+              "server": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+            }
+          },
+          "disco": {
+            "para": "Donde viven los pesos del modelo."
+          },
+          "red": {
+            "nombre": "Los cables de red",
+            "para": "Uno para la red rápida y otro para el BMC."
+          }
+        }
+      },
       "titulo": "El servidor de rack",
       "eyebrow": "Simulador 7 · Las mismas piezas, en un rack",
       "linea": "La misma tarjeta, el mismo CPU y las mismas dos GPUs de la torre, acostadas en un servidor de 4U sobre rieles, con dos fuentes y dos PDU.",
@@ -1744,6 +1840,35 @@
       }
     },
     "jetson": {
+      "compras": {
+        "intro": "Todo cabe en una mesa. El kit trae casi todo; lo demás es lo que tiene cualquier escritorio.",
+        "filas": {
+          "kit": {
+            "para": "La Jetson entera: el módulo, el disipador, la tarjeta portadora, el Wi-Fi y la fuente de 19 V vienen en la caja."
+          },
+          "microsd": {
+            "para": "Uno de los dos discos donde puede ir el sistema. No viene en la caja."
+          },
+          "nvme": {
+            "para": "El disco rápido para el sistema y los modelos. NVIDIA lo recomienda y no viene en la caja."
+          },
+          "memoria": {
+            "para": "Para el instalador (el Jetson ISO): solo se usa el primer día."
+          },
+          "monitor": {
+            "para": "Para la primera vez; después entras por la red."
+          },
+          "teclado": {
+            "para": "Para la primera vez, como el monitor."
+          },
+          "video": {
+            "para": "La única salida de video del kit es DisplayPort."
+          },
+          "red": {
+            "para": "Para bajar los modelos y para que otras computadoras le pregunten."
+          }
+        }
+      },
       "titulo": "Tu primera IA en una Jetson",
       "eyebrow": "Simulador 1 · Una computadora de IA del tamaño de una mano",
       "linea": "Carga un modelo chico en una Jetson, velo escribir y descubre por qué la memoria y su [[ancho-de-banda|ancho de banda]] mandan.",
@@ -2377,6 +2502,31 @@
       }
     },
     "enchufalo": {
+      "compras": {
+        "intro": "Lo eléctrico se compra, pero lo instala una persona calificada: aquí está qué pedirle. El servidor y su rack están en la lista de [«El servidor de rack»](/simuladores/servidor-de-rack/).",
+        "filas": {
+          "breaker": {
+            "nombre": "Los breakers",
+            "para": "Uno por circuito, en tu tablero."
+          },
+          "contacto": {
+            "nombre": "Los contactos",
+            "para": "Uno por circuito: ahí se enchufa cada PDU."
+          },
+          "cable": {
+            "nombre": "El cable de cada circuito",
+            "para": "Del breaker al contacto, por dentro de la pared."
+          },
+          "pdu": {
+            "nombre": "Las PDU",
+            "para": "Van atrás del rack, cada una a su contacto."
+          },
+          "cordones": {
+            "nombre": "Los cables de corriente",
+            "para": "De cada fuente del servidor a su PDU."
+          }
+        }
+      },
       "titulo": "Enchúfalo",
       "eyebrow": "Simulador 8 · La luz que entra al servidor",
       "linea": "127 o 220 V y dos circuitos: por qué el servidor se apaga el día que todos preguntan.",
@@ -4647,6 +4797,54 @@
       }
     },
     "tu-compu": {
+      "compras": {
+        "intro": "Una máquina concreta, de piezas que se venden en México. Con otra tarjeta madre, otro gabinete u otra fuente cambian los detalles (los tornillos, los cables, dónde va cada cosa), no la idea. Si ya tienes tu compu, aquí ves con qué compararla.",
+        "filas": {
+          "gpu": {
+            "para": "Donde corre el modelo: la que ya tienes o una de las cuatro que compara la página.",
+            "opciones": {
+              "rtx2060": "NVIDIA GeForce RTX 2060",
+              "rtx3060": "NVIDIA GeForce RTX 3060 12 GB",
+              "rtx4090": "NVIDIA GeForce RTX 4090",
+              "rtx5090": "NVIDIA GeForce RTX 5090"
+            }
+          },
+          "cpu": {
+            "nombre": "El procesador (CPU)",
+            "para": "Lee las capas que no caben en la tarjeta. Va en el socket AM5 de la tarjeta madre."
+          },
+          "disipador": {
+            "nombre": "El disipador del CPU",
+            "para": "El Ryzen trae uno bajo en su caja; la página dibuja uno de torre, que tiene que caber en el gabinete."
+          },
+          "madre": {
+            "para": "Donde se conecta todo: {pc_madre_ranuras}."
+          },
+          "ram": {
+            "para": "La memoria del procesador: las capas que no caben en la tarjeta viven aquí."
+          },
+          "nvme": {
+            "para": "Donde vive el archivo del modelo mientras la compu está apagada."
+          },
+          "fuente": {
+            "para": "NVIDIA dice cuántos watts debe dar para cada tarjeta (para toda la compu, no solo la tarjeta). De esta familia:",
+            "opciones": {
+              "rm650e": "RM650e, con la RTX 2060 o la 3060",
+              "rm850e": "RM850e, con la RTX 4090",
+              "rm1000e": "RM1000e, con la RTX 5090"
+            }
+          },
+          "gabinete": {
+            "para": "La caja: {pc_gabinete_cabe}. Mide tu tarjeta antes de comprar."
+          },
+          "monitor": {
+            "para": "Donde lees la respuesta."
+          },
+          "teclado": {
+            "para": "Donde escribes la pregunta."
+          }
+        }
+      },
       "titulo": "Tu compu",
       "eyebrow": "Simulador 2 · La computadora que ya tienes",
       "linea": "Mete un modelo en la [[vram|memoria de tu tarjeta de video]], pásale capas a la RAM y mira cuándo deja de valer la pena.",
@@ -4735,7 +4933,7 @@
         "gabinete": {
           "nombre": "El gabinete",
           "corto": "Gabinete",
-          "que": "La caja, con su lado de vidrio y sus ventiladores: entra aire frío por el frente y sale caliente por atrás. Es de utilería: cualquier torre ATX mediana."
+          "que": "La caja, con su lado de vidrio y sus ventiladores: entra aire frío por el frente y sale caliente por atrás. Aquí, un {pc_gabinete}; con otra torre ATX mediana cambian los detalles, no la idea."
         },
         "monitor": {
           "nombre": "El monitor",
@@ -8264,6 +8462,52 @@
       }
     },
     "vision": {
+      "compras": {
+        "intro": "Para las cámaras de una línea. Si analizas en el borde, basta la Jetson; si analizas en el cuarto de servidores, el servidor de 4U con sus tarjetas se cotiza con un integrador.",
+        "filas": {
+          "camaras": {
+            "para": "Cada una manda su video y recibe su corriente por un solo cable (PoE)."
+          },
+          "poe": {
+            "para": "Uno por cámara, de la cámara al switch."
+          },
+          "switch": {
+            "para": "Junta las cámaras y le da corriente a cada una por su cable."
+          },
+          "gabinete": {
+            "para": "Junto a la línea: ahí van el switch, el NVR y la Jetson."
+          },
+          "nvr": {
+            "para": "Graba el video de todas las cámaras."
+          },
+          "cortos": {
+            "nombre": "Los cables cortos",
+            "para": "Del switch al NVR y a la Jetson."
+          },
+          "jetson": {
+            "para": "Si analizas en el borde, junto a las cámaras."
+          },
+          "rack": {
+            "para": "El del cuarto de servidores, si analizas allá."
+          },
+          "servidor": {
+            "para": "Si analizas en el cuarto: el chasis de «El servidor de rack», con tarjetas chicas."
+          },
+          "gpus": {
+            "para": "Van dentro del servidor y se cotizan con él.",
+            "opciones": {
+              "t4": "NVIDIA T4",
+              "l4": "NVIDIA L4"
+            }
+          },
+          "discos": {
+            "para": "Donde el servidor guarda el video."
+          },
+          "subida": {
+            "para": "Lleva el video del switch al cuarto de servidores."
+          }
+        }
+      },
       "titulo": "Visión en tiempo real",
       "eyebrow": "Simulador 15 · Cámaras, una Jetson y un servidor",
       "linea": "Una línea de producción con cámaras: cada cuadro se decodifica, se reescala, se infiere en lotes y se sigue. Mira qué se acaba primero, en el borde o en el servidor.",

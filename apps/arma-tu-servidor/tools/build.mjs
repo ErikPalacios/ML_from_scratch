@@ -28,7 +28,7 @@ import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
-import { manoDe, avisoPaso, manoTarjeta } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar» y los avisos de paso
+import { manoDe, avisoPaso, manoTarjeta, comprasDe, pendientesMd } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar», los avisos de paso y la lista de piezas
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
 import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
@@ -81,6 +81,7 @@ const URL_SITIO = T.sitio.url;   // https://armaservidor.trueml.app (el host *.v
 // la calculadora «¿Qué servidor necesito?»: sus hechos se revisan como los demás, sus tablas se hornean en
 // dist/calculadora/tablas.json (motor/dimensionar.mjs las carga en el navegador) y su página es /calculadora/
 const CALC = json('content', 'calculadora', 'calculadora.json');
+const COMPRAS = json('content', 'compras', 'piezas.json').filas;   // «Ármalo a mano», fase 3: la lista de piezas (tools/mano.mjs)
 const VISION_J = json('content', 'calculadora', 'vision.json');
 // (las tablas, de ida y vuelta por JSON: lo mismo que lee el navegador; el build pinta con ellas el resultado típico)
 const TABLAS = JSON.stringify(datosCalculadora(CALC, { datos, equipos, simuladores, fichas: fichasCasos, casos }, { EL }));
@@ -105,7 +106,7 @@ function crearTexto(V, usados, donde, estricto = true) {
       if (!g) { errores.push(`${donde}: el término [[${id}]] no está en el glosario de IA Privada`); return t || id; }
       usados.add(id);
       return `<button type="button" class="glo" popovertarget="glo-${id}">${t || esc(g.termino)}</button>`;
-    }).replace(/\[([^\]]+)\]\(((?:https:\/\/|\/)[^)\s]*)\)/g, (_, t, u) => `<a href="${u}"${u.startsWith('http') ? ' rel="noopener"' : ''}>${t}</a>`);   // [texto](url)
+    }).replace(/\[([^\]]+)\]\(((?:https:\/\/|\/|#)[^)\s]*)\)/g, (_, t, u) => `<a href="${u}"${u.startsWith('http') ? ' rel="noopener"' : ''}>${t}</a>`);   // [texto](url)
   };
   return { marcar, inline };
 }
@@ -2145,7 +2146,9 @@ function paginaEquipo(sim) {
   const fuenteDe = (ids) => [...new Set(ids.flatMap((id) => (H[id] && H[id].fuente ? [H[id].fuente] : [])))];
   const enlaces = (urls) => urls.length ? `<p class="ficha__fuentes">${esc(F.fuente)} ${urls.map((u, i) => `<a href="${esc(u)}" rel="noopener" target="_blank">${i + 1}</a>`).join(' · ')}</p>` : '';
   const nombreP = (id) => inline(P[id].nombre);
-  const MANO = manoDe({ sim, enMano: galeria.orden.some((g) => g.id === sim.id && g.grupo === 'mano'), eq, A, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, fail });
+  const enMano = galeria.orden.some((g) => g.id === sim.id && g.grupo === 'mano');
+  const MANO = manoDe({ sim, enMano, eq, A, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, fail });
+  const COMPRA = enMano ? comprasDe({ sim, eq, filas: COMPRAS, t, Ts: T.sitio, H, inline, esc, tr, enlaces, fuenteDe, lang: LANG, fail }) : '';
 
   // ---------------- la ficha de cada pieza y de cada cable (la escena y las listas abren la misma)
   const chipsHilos = (c) => {
@@ -2238,6 +2241,7 @@ ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <p>${inline(tA.sinjs.intro)}</p>
   <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}${avisoPaso(p, MANO.aviso)}</li>`).join('')}</ol>
 </section>` : ''}
+${COMPRA}
 <section class="seccion" aria-labelledby="en2-t">
   <h2 id="en2-t">${esc(E.titulo)}</h2>
   <p>${inline(E.intro)}</p>
@@ -2689,6 +2693,15 @@ for (const L of IDIOMAS) {
   for (const [path, html] of Object.entries(de)) pages[`${PRE}${path}`] = PRE ? conPrefijo(html).replace(/(\d|\}|%[a-z_]+) %(?![\w])/g, '$1%') : html;
 }
 LANG = 'es'; T = textos.es; PRE = '';
+// «Ármalo a mano», fase 3: cada fila de compra es de un simulador de la sección, los seis tienen su lista, ningún link
+// de compra en inglés; y content/compras/pendientes.md, lo que el dueño buscará en Mercado Libre
+{
+  const simDe = Object.fromEntries(galeria.orden.filter((g) => g.grupo === 'mano').map((g) => [simuladores.find((s) => s.id === g.id).equipo, g.id]));
+  for (const r of COMPRAS) if (!simDe[r.equipo]) errores.push(`content/compras/piezas.json: ${r.equipo}/${r.id}: ${r.equipo} no es de un simulador de «Ármalo a mano»`);
+  for (const [e, s] of Object.entries(simDe)) if (!COMPRAS.some((r) => r.equipo === e)) errores.push(`content/compras/piezas.json: ${s} no tiene lista de compra`);
+  for (const [path, html] of Object.entries(pages)) if (path.startsWith('/en/') && /rel="sponsored|mercadolibre\.com|meli\.la/.test(html)) errores.push(`${path}: un link de compra en inglés (plan-afiliados §5)`);
+  if (!errores.length) writeFileSync(join(ROOT, 'content', 'compras', 'pendientes.md'), pendientesMd({ filas: COMPRAS, simDe, titulos: Object.fromEntries(Object.values(simDe).map((s) => [s, textos.es.simuladores[s].titulo])), H: Object.fromEntries(Object.keys(simDe).map((e) => [e, Object.fromEntries(equipos[e].hechos.map((h) => [h.id, h]))])), equipos }) + '\n');
+}
 // lo que quedó en español en las páginas en inglés (un texto armado en el código, un dato sin su inglés…)
 if (EN) for (const [path, html] of Object.entries(pages)) if (path.startsWith('/en/')) for (const r of restosEs(html)) errores.push(`${path}: parece español: «${r}»`);
 if (errores.length && BORRADOR) console.log(`[build] BORRADOR: ${new Set(errores).size} error(es):\n  ${[...new Set(errores)].join('\n  ')}`);

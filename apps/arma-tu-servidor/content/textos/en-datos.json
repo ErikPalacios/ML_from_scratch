@@ -243,6 +243,12 @@
    "enchufalo_tiempo": {
     "valor": "1 to 2",
     "unidad": "hours"
+   },
+   "pieza:circuito_a": {
+    "real": "The circuit cable, in the gauge NOM-001-SEDE-2012 (240-4(d)) calls for its breaker"
+   },
+   "pieza:corriente_1": {
+    "real": "A C13 to C14 power cord"
    }
   },
   "equipos/jetson": {
@@ -556,6 +562,12 @@
    "jetson_tiempo": {
     "valor": "1 to 2",
     "unidad": "hours"
+   },
+   "pieza:video": {
+    "real": "A DisplayPort cable (or a DisplayPort to HDMI adapter)"
+   },
+   "pieza:red": {
+    "real": "A Cat 6 network cable"
    }
   },
   "equipos/memoria-unificada": {
@@ -925,6 +937,9 @@
    "rack_tiempo": {
     "valor": "4 to 7",
     "unidad": "hours"
+   },
+   "pieza:red10g": {
+    "real": "A Cat 6A network cable"
    }
   },
   "equipos/torre": {
@@ -1105,6 +1120,9 @@
    "torre_tiempo": {
     "valor": "3 to 5",
     "unidad": "hours"
+   },
+   "pieza:red10g": {
+    "real": "A Cat 6A network cable"
    }
   },
   "equipos/tu-compu": {
@@ -1149,10 +1167,7 @@
     "valor": "shuts the power supply off when it's asked for between 115 and 135 % of its rating"
    },
    "pieza:cpu": {
-    "real": "A CPU with a tower cooler"
-   },
-   "pieza:tarjeta": {
-    "real": "An ATX motherboard"
+    "real": "{pc_cpu} with a tower cooler"
    },
    "pieza:ram": {
     "real": "Two DDR4 or DDR5 RAM modules"
@@ -1161,7 +1176,7 @@
     "real": "An M.2 NVMe drive"
    },
    "pieza:fuente": {
-    "real": "An ATX power supply"
+    "real": "A Corsair RMe (2025), with the watts your card calls for"
    },
    "nvme_mbs": {
     "unidad": "MB/s (Samsung 970 EVO Plus, sequential read)"
@@ -1246,6 +1261,30 @@
    },
    "rtx5090_pp": {
     "dato": "RTX 5090: reads (llama-bench, Llama 2 7B Q4_0)"
+   },
+   "pc_madre_ranuras": {
+    "valor": "one PCIe 4.0 x16 that goes to the CPU and another x16-size one that goes to the chipset and runs at x4"
+   },
+   "pc_ram": {
+    "valor": "Two identical DDR5 modules (a kit of two), one per channel"
+   },
+   "pc_nvme": {
+    "valor": "An M.2 NVMe drive (the board has three M.2 slots: one PCIe 5.0 x4 and two PCIe 4.0 x4)"
+   },
+   "pc_gabinete_cabe": {
+    "valor": "mid tower for ATX; it fits graphics cards up to 360 mm long and coolers up to 170 mm tall"
+   },
+   "pc_disipador": {
+    "valor": "A 120 mm tower cooler for AM5 that is 170 mm tall or less (like the DeepCool AK400, at 155 mm)"
+   },
+   "pc_fuente": {
+    "valor": "Corsair RMe (2025): ATX 3.1, fully modular, with its native 12V-2x6 cable"
+   },
+   "pieza:monitor": {
+    "real": "A monitor with a DisplayPort or HDMI input"
+   },
+   "pieza:teclado": {
+    "real": "A USB keyboard and mouse"
    }
   },
   "simuladores/el-cuarto": {
@@ -1943,6 +1982,15 @@
    "vision_tiempo": {
     "valor": "1 to 2",
     "unidad": "working days"
+   },
+   "pieza:poe": {
+    "real": "A Cat 6 network cable per camera"
+   },
+   "pieza:nvr_red": {
+    "real": "A short Cat 6 network cable (patch cord)"
+   },
+   "pieza:subida": {
+    "real": "A Cat 6A network cable"
    }
   }
  },
