@@ -2,12 +2,12 @@
 
 Lo genera `node tools/build.mjs` desde `content/compras/piezas.json`: no lo edites a mano. Cada casilla es una fila (u opción) sin link que sí puede llevarlo; lo que se cotiza con un integrador y lo que no se compra en una tienda (los circuitos que pone la persona calificada) no están. Genera el link en el programa de afiliados de Mercado Libre y pégalo en el campo `link` de esa fila de `piezas.json` (docs/plan-afiliados.md §6, punto 5). Sin precios.
 
-**56 por buscar.**
+**58 por buscar.**
 
 ## Tu primera IA en una Jetson (`jetson`)
 
 - [ ] `kit` × 1 — NVIDIA Jetson Orin Nano Super Developer Kit — busca: «NVIDIA Jetson Orin Nano Super Developer Kit» (modelo exacto)
-- [ ] `microsd` × 1 — Una microSD UHS-I de 64 GB o más — busca: «microSD 64 GB UHS-I A2» (especificación)
+- [ ] `microsd` × 1 — Una microSD UHS-I de 64 GB o más — busca: «microSD 64 GB UHS-I» (especificación)
 - [ ] `nvme` × 1 — Un disco NVMe M.2 2280 PCIe 3.0 x4 — busca: «SSD NVMe M.2 2280 PCIe 3.0» (especificación)
 - [ ] `memoria` × 1 — Una memoria USB de 16 GB o más, con el Jetson ISO grabado — busca: «memoria USB 32 GB» (especificación)
 - [ ] `monitor` × 1 — Un monitor con entrada DisplayPort — busca: «monitor DisplayPort» (especificación)
@@ -47,7 +47,7 @@ Lo genera `node tools/build.mjs` desde `content/compras/piezas.json`: no lo edit
 
 ## El servidor de rack (`rack`)
 
-- [ ] `rack` × 1 — Un rack de 19 pulgadas de cuatro postes — busca: «rack 19 pulgadas 4 postes» (especificación)
+- [ ] `rack` × 1 — Un rack de 19 pulgadas de cuatro postes — busca: «rack 19 pulgadas» (especificación)
 - [ ] `rieles` × 1 — MCP-290-00059-0B, con asas y de soltar rápido — busca: «Supermicro MCP-290-00059-0B» (modelo exacto)
 - [ ] `pdu` × 2 — Una PDU de rack, como la APC AP8841: 0U (va de pie en un lado), 36 salidas C13 y 6 C19, 200/208 V, 30 A, con medidor — busca: «APC AP8841» (modelo exacto)
 - [ ] `madre` × 1 — ASUS Pro WS WRX90E-SAGE SE — busca: «ASUS Pro WS WRX90E-SAGE SE» (modelo exacto)
@@ -60,8 +60,8 @@ Lo genera `node tools/build.mjs` desde `content/compras/piezas.json`: no lo edit
 
 ## Enchúfalo (`enchufalo`)
 
-- [ ] `breaker` × 2 — Square D QO120 o QO220 (20 A) — busca: «Square D QO220» (modelo exacto) · lo instala una persona calificada
-- [ ] `contacto` × 2 — Un contacto NEMA L6-20R (o 5-20R a 127 V) — busca: «contacto NEMA L6-20R» (modelo exacto) · lo instala una persona calificada
+- [ ] `breaker` × 2 — de 2 polos y 20 A, el que acepte tu tablero (en un tablero Square D QO, el QO220); lo elige la persona calificada — busca: «breaker 2 polos 20 A» (especificación) · lo instala una persona calificada
+- [ ] `contacto` × 2 — NEMA L6-20R, de 20 A y 250 V, el que recibe la clavija L6-20P de la PDU — busca: «contacto NEMA L6-20R» (modelo exacto) · lo instala una persona calificada
 - [ ] `pdu` × 2 — APC AP8858NA3 — busca: «APC AP8858NA3» (modelo exacto)
 - [ ] `cordones` × 2 — Un cable de corriente C13 a C14 — busca: «cable de corriente C13 a C14» (especificación)
 
@@ -72,9 +72,11 @@ Lo genera `node tools/build.mjs` desde `content/compras/piezas.json`: no lo edit
 - [ ] `switch` × 1 — TP-Link TL-SG1218MPE — busca: «TP-Link TL-SG1218MPE» (modelo exacto)
 - [ ] `gabinete` × 1 — Un gabinete de pared de 19 pulgadas — busca: «gabinete de pared 19 pulgadas» (especificación)
 - [ ] `nvr` × 1 — Hikvision DS-7616NXI-I2/VPro (un NVR de 16 canales, sin PoE) — busca: «Hikvision DS-7616NXI-I2/VPro» (modelo exacto)
+- [ ] `nvr_discos` × 2 — Hikvision DS-7616NXI-I2/VPro (un NVR de 16 canales, sin PoE) — busca: «disco duro 3.5 SATA para videovigilancia» (especificación)
+- [ ] `charola` × 1 — Un gabinete de pared de 19 pulgadas — busca: «charola fija para gabinete de 19 pulgadas» (especificación)
 - [ ] `cortos` × 2 — Un cable de red corto (patch cord) Cat 6 — busca: «cable de red corto Cat 6» (especificación)
 - [ ] `jetson` × 1 — NVIDIA Jetson Orin Nano Super Developer Kit — busca: «NVIDIA Jetson Orin Nano Super Developer Kit» (modelo exacto)
 - [ ] `rack` × 1 — Un rack de 19 pulgadas — busca: «rack 19 pulgadas 24U» (especificación)
-- [ ] `discos` × 8 — Discos de 3.5 pulgadas en las bahías del frente — busca: «disco duro 3.5 videovigilancia» (especificación)
-- [ ] `subida` × 1 — Un cable de red Cat 6A — busca: «cable de red Cat 6A» (especificación)
+- [ ] `discos` × 8 — Discos de 3.5 pulgadas en las bahías del frente — busca: «disco duro 3.5 SATA empresarial» (especificación)
+- [ ] `subida` × 1 — Un cable de red Cat 6A — busca: «cable de red Cat 6» (especificación)
 

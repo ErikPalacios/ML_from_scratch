@@ -3,14 +3,14 @@
   "sitio": {
     "compras": {
       "titulo": "What you need to build it",
-      "intro": "What you buy, part by part. **Exact model** where the assembly steps depend on it (the motherboard, the case, the power supply…); **specification** where the brand doesn't matter (the RAM, the drive, the cables). No prices: they change every week, so check them in the store the day you buy.",
+      "intro": "What you buy, part by part. **Exact model** where the assembly steps depend on it; **specification** where the brand doesn't matter. No prices: they change every week, so check them in the store the day you buy.",
       "ver": "See the list (%n items)",
       "modelo": "Exact model",
       "especificacion": "Specification",
       "opciones": "Depending on the one you pick:",
       "regla": {
         "integrador": "**Quoted by an integrator.** It isn't sold on its own in a store: whoever sells you the server builds and tests it.",
-        "electricista": "**A qualified person installs it** (the one Mexico's NOM-001-SEDE calls for; in your country, your local electrical code applies). You buy it or ask for it; they put it in."
+        "electricista": "**A qualified person installs it** (the one Mexico's NOM-001-SEDE calls for; in your country, your local electrical code applies). You buy it (or have them supply it); they install it."
       },
       "boton": "Find it on Mercado Libre",
       "comision": "If you buy through this link, TrueML earns a commission; it costs you the same."
@@ -26,9 +26,9 @@
     "tema_oscuro": "Dark",
     "saltar": "Skip to content",
     "pie_hecho": "Made by Erik Palacios with IA Privada's data and calculators.",
-    "pie_sinconexion": "After your first visit, the simulators open offline.",
+    "pie_sinconexion": "After your first visit, the simulators work offline.",
     "pie_donar": "All of this is free, with no ads. Did it help you?",
-    "donar": "Treat me to a coffee",
+    "donar": "Buy me a coffee",
     "pie_fuentes": "Every figure says where it comes from: **measured** (a real measurement), **tool** (an IA Privada calculator) or **simulation** (this engine). None of them is a measurement of your hardware.",
     "pie_ia": "The theory is in IA Privada (in Spanish)",
     "pie_error": "Report a mistake",
@@ -110,7 +110,7 @@
       },
       "persona": "%n person",
       "personas_n": "%n people",
-      "estimado": "estimate",
+      "estimado": "estimated",
       "herramientas": "The tools",
       "en_pasos": "Used in:",
       "cuidados": "Precautions",
@@ -118,7 +118,7 @@
       "manda": "This page is for understanding and planning. If anything here differs from your part's manual, do what the manual says: the maker knows its part, and yours may be a different revision. These are the manuals we used:",
       "manual": "Manual:",
       "pagina": "p. %p",
-      "sin_manual": "Manual: there's no manufacturer manual in sight for this step.",
+      "sin_manual": "Manual: no manufacturer manual covers this step.",
       "ir_antes": "Before you start: how long it takes, the tools and the precautions ↓",
       "quien": {
         "electricista": {
@@ -135,12 +135,15 @@
         }
       },
       "tarjeta": "%t · %d difficulty",
-      "tarjeta_estimado": "%t, estimated · %d difficulty"
+      "tarjeta_estimado": "%t, estimated · %d difficulty",
+      "secciones": {
+        "Paso 2": "Step 2"
+      }
     },
     "hoja": {
       "ir_titulo": "The printable sheet",
-      "ir_texto": "All of this on paper, to keep next to the bench while you build: “Before you start,” the parts list and the steps in their real order, each with a box to tick.",
-      "ir_electricista": "The qualified person's steps go apart, in their own part of the sheet, so you can hand it to them.",
+      "ir_texto": "All of this on paper, to keep next to the bench while you build: “Before you start,” the parts list and the steps in the order they’re actually done, each with a box to tick.",
+      "ir_electricista": "The qualified person’s steps are printed separately, in their own section, so you can hand it to them.",
       "boton": "Print the sheet",
       "eyebrow": "Printable sheet",
       "volver": "Back to the simulator",
@@ -148,12 +151,12 @@
       "desc": "%s, on a printable sheet: before you start, the parts list and the steps in order, with boxes to tick.",
       "bajada": "To keep next to the bench while you build. Tick each part when you have it and each step when you finish it.",
       "en_linea": "Online:",
-      "sin_boton": "You can also print it with **Ctrl + P** (**Cmd + P** on a Mac). It comes out letter size, without the page's bar or footer; with “Save as PDF” you get a file.",
+      "sin_boton": "You can also print it with **Ctrl + P** (**Cmd + P** on a Mac). It prints on letter-size paper, without the site's top bar or footer; with “Save as PDF” you get a file.",
       "se_usa": "(steps %n)",
       "tengo": "I have it: %s",
       "hecho": "Step %n done: %s",
       "pasos": "The steps, in order",
-      "pasos_intro": "In the real order. If something doesn't go the way it says here, stop and check that part's manual: the manual wins. The numbers in brackets are the sources at the end.",
+      "pasos_intro": "In the order they’re actually done. If something doesn't go the way it says here, stop and check that part's manual: the manual wins. The numbers in brackets are the sources at the end.",
       "electricista_t": "For your electrician",
       "electricista": "This part is for the **qualified person** who does the installation (the one Mexico's NOM-001-SEDE-2012 calls for; in your country, your local electrical code applies; in the US, the NEC). These are not instructions for you to do it: each step says **what to ask for** and the section of the code that requires it. Hand them this part of the sheet.",
       "tuyo_t": "What you do",
@@ -166,7 +169,8 @@
       "rev_pasos": "The steps and the equipment data: %f.",
       "rev_antes": "“Before you start”: %f.",
       "rev_lista": "The parts list: %f.",
-      "version": "Sheet printed from version `%b` of the site. If something changed, the one on the page is the newest."
+      "version": "Sheet printed from version `%b` of the site. If something changed, the online version is the latest.",
+      "se_usa_uno": "(step %n)"
     }
   },
   "portada": {
@@ -893,7 +897,7 @@
         "pasos": {
           "cpu": {
             "titulo": "The CPU into the socket",
-            "que": "The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way (the gold triangle in one corner matches the one on the socket). Don't touch the pins or the contacts on the underside of the CPU.",
+            "que": "The **socket** is where the CPU sits: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way: its edges slide into small black rails and its tabs line up with the notches. Don't touch the pins or the contacts on the underside of the CPU.",
             "ojo": "The screws: {lenovo_torx}. That comes from Lenovo's guide for a workstation with this same CPU: ASUS only draws the screws, and AMD's guide for this socket couldn't be found."
           },
           "pasta": {
@@ -920,12 +924,13 @@
           },
           "fuente": {
             "titulo": "The power supply",
-            "que": "The power supply goes at the bottom, under its shroud: {fractal_fuente}. Which way its fan faces depends on its mode button: {seasonic_ventilador}. Pick one: the one for this tower or a smaller one.",
-            "ojo": "Everything at full load adds up to {suma_w} W. If the power supply falls short, {madre_fuente_poca}."
+            "que": "The power supply goes at the bottom, under its shroud: {fractal_fuente}. Which way its fan faces depends on its mode button: {seasonic_ventilador}.",
+            "ojo": "Everything at full load adds up to about {suma_w} W: the GPUs' and the CPU's figures come from their makers; the rest is estimated. If the power supply falls short, {madre_fuente_poca}.",
+            "sim": "Pick one: the one for this tower or a smaller one."
           },
           "gpu1": {
             "titulo": "GPU 1 into slot 1",
-            "que": "This GPU {nvidia_gpu_instalar}. It goes straight into the first PCIe slot, until the slot's latch clicks; the screws keep it from hanging from the slot by its own weight."
+            "que": "This GPU {nvidia_gpu_instalar}. It goes straight into the first PCIe slot, until it's seated securely; the screws keep it from hanging from the slot by its own weight."
           },
           "gpu2": {
             "titulo": "GPU 2 further down",
@@ -938,8 +943,9 @@
           },
           "eps1": {
             "titulo": "The CPU's first EPS",
-            "que": "The CPU gets its power separately, through 8-pin **EPS** cables, at the CPU_12V connector up top. The EPS and the 8-pin PCIe cable look very much alike: try plugging one in where the other goes and see what happens.",
-            "ojo": "Right next to it are {asus_cpu_pcie}: a PCIe cable does fit there, and that's not a mistake. With a single power supply they aren't used."
+            "que": "The CPU gets its power separately, through 8-pin **EPS** cables, at the CPU_12V connector up top. The EPS and the 8-pin PCIe cable look very much alike, but they aren't interchangeable: if one doesn't go in easily, it's the other cable; don't force it.",
+            "ojo": "There are also {asus_cpu_pcie}. The PCIe end of the adapter that comes with the board goes there, and into that adapter, an EPS (CPU) cable from the second power supply. Don't plug a PCIe cable from the power supply into them. With a single power supply they aren't used.",
+            "sim": "Try plugging one in where the other goes and see what happens."
           },
           "eps2": {
             "titulo": "The second EPS",
@@ -979,7 +985,8 @@
           "usb3": {
             "titulo": "Front USB",
             "que": "The thick cable from the front USB ports, to its header on the edge of the board, {asus_u5g}. It has one cut corner: it only goes in one way.",
-            "ojo": "There's one more cable: {fractal_usb2}. The scene doesn't draw it."
+            "ojo": "There's one more cable: {fractal_usb2}.",
+            "sim": "The scene doesn't draw it."
           },
           "usbc": {
             "titulo": "Front USB-C",
@@ -1093,12 +1100,12 @@
       "mano": {
         "intro": "This tower really gets built, with parts on sale today. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and which precautions the makers ask for. Every figure comes with its source.",
         "tiempo_nota": "No maker says how long it takes to build. The math: its 25 steps, a few minutes each the first time, plus unboxing the parts and checking them. It doesn't include installing the operating system.",
-        "dificultad": "It takes no strength and no unusual tools, but it does take care: the CPU and its socket are delicate, and there are many cables, each to a different connector. If you've never built a computer, go slowly and follow the order.",
+        "dificultad": "It takes no strength and no unusual tools, but it does take care: the CPU and its **socket** (the base on the motherboard where the CPU sits, with its contacts) are delicate, and there are many cables, each to a different connector. If you've never built a computer, go slowly and follow the order.",
         "personas": "One person builds it alone, on a large, well-lit table.",
         "herramientas": {
           "desarmador": {
             "nombre": "A Phillips screwdriver",
-            "que": "It's the screwdriver with a **+**-shaped tip; the number gives the size of the tip. The case asks for {fractal_ph2}. The motherboard manual asks for {asus_m2_phillips}."
+            "que": "It's the screwdriver with a **+**-shaped tip; the number gives the size of the tip. The case asks for {fractal_ph2}. The motherboard manual asks for {asus_m2_phillips} (the **M.2** is the drive’s slot; the drive is a small card about the size of a stick of gum)."
           },
           "llave_postes": {
             "nombre": "The standoff tool",
@@ -1106,7 +1113,7 @@
           },
           "torx": {
             "nombre": "A Torx T20 screwdriver",
-            "que": "A **Torx** tip is a six-pointed star. The socket frame screws: {lenovo_torx}. ASUS draws them without saying which tip they take; this comes from Lenovo's guide for a workstation with this same CPU. Whether one comes in the CPU box couldn't be confirmed: have one on hand."
+            "que": "A **Torx** tip is a six-pointed star. The socket frame screws: {lenovo_torx}. (lbf·in and N·m measure how hard you tighten as you turn.) ASUS draws them without saying which tip they take; this comes from Lenovo's guide for a workstation with this same CPU. Whether one comes in the CPU box couldn't be confirmed: have one on hand."
           },
           "llave_disipador": {
             "nombre": "The cooler's tool",
@@ -1114,7 +1121,7 @@
           },
           "pulsera": {
             "nombre": "An antistatic wrist strap",
-            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to ground: it drains that static without a spark. The motherboard manual puts it like this: {asus_estatica}."
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to **ground**: a metal tied to the electrical installation's earth ground (that's what “grounded” means). That way it drains that static without a spark. The motherboard manual puts it like this: {asus_estatica}."
           }
         },
         "cuidados": {
@@ -1124,11 +1131,11 @@
           },
           "estatica": {
             "titulo": "Static",
-            "que": "The motherboard manual asks for two things. First: {asus_estatica}. Second, to hold the parts {asus_orillas}."
+            "que": "The motherboard manual asks for two things. First: {asus_estatica}. Second: hold the parts {asus_orillas}."
           },
           "cpu": {
             "titulo": "Never force the CPU",
-            "que": "The CPU: {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
+            "que": "The CPU {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
           },
           "pasta": {
             "titulo": "The paste is already on",
@@ -1143,7 +1150,7 @@
     },
     "servidor-de-rack": {
       "compras": {
-        "intro": "What a person buys on its own has its place for the link; the chassis and the Server Edition card are quoted by an integrator. Before you buy, read the first caution in [«Before you start»](#antes-de-empezar): nobody confirms the board fits the chassis.",
+        "intro": "Parts you can buy on your own get a place for the store link; the chassis and the Server Edition card are quoted by an integrator. Before you buy, read the first precaution in [“Before you start”](#antes-de-empezar): nobody confirms the board fits the chassis.",
         "filas": {
           "rack": {
             "para": "Where the server goes, lying flat, with its rails and its two PDUs."
@@ -1156,7 +1163,7 @@
             "para": "One per circuit: if one goes down, the server keeps going."
           },
           "circuitos": {
-            "para": "Two dedicated circuits, each with its outlet. What to ask whoever installs them, in [«Plug It In»](/simuladores/enchufalo/)."
+            "para": "Two dedicated circuits, each with its outlet. What to ask whoever installs them, in [“Plug It In”](/simuladores/enchufalo/)."
           },
           "chasis": {
             "para": "The steel box: it comes with the two power supplies, the distribution board, the backplane, the fans and the panel."
@@ -1175,7 +1182,7 @@
           },
           "gpu": {
             "nombre": "The GPUs",
-            "para": "The two GPUs. The Max-Q is bought on its own; the Server Edition has no fan and is quoted with the server.",
+            "para": "The two GPUs. The Max-Q is bought on its own; the Server Edition has no fan, is quoted with the server and needs the rear fan kit.",
             "opciones": {
               "maxq": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
               "server": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
@@ -1281,7 +1288,7 @@
           "ojo": "If both power supplies go to the same PDU, the redundancy is fake: one circuit takes down both."
         },
         "circuitos": {
-          "nombre": "The two circuits",
+          "nombre": "The dedicated circuits",
           "corto": "Circuits",
           "que": "Where each PDU gets its power: two different circuits from the panel, each with its own breaker. In a data center, each one comes down its own path (a separate [[ups|UPS]], a separate panel).",
           "dato": "{ab}."
@@ -1712,11 +1719,12 @@
           },
           "riel_dentro": {
             "titulo": "The inner rails onto the chassis",
-            "que": "The other half of each rail attaches to the sides of the chassis, like the part that's fixed to the drawer: when the server goes in, it will slide inside the outer half. For now the chassis stays **on the bench**: a server gets built outside the rack, where there's room to work and nobody has to hold it up by hand."
+            "que": "The other half of each rail attaches to the sides of the chassis, like the part that's fixed to the drawer: when the server goes in, it will slide inside the outer half. For now the chassis stays **on the bench**: a server gets built outside the rack, where there's room to work and nobody has to hold it up by hand.",
+            "ojo": "Before the rails go on, {sc747_a_rack}."
           },
           "cpu": {
             "titulo": "The CPU into the socket",
-            "que": "The board work is also done on the bench, with the board out of the chassis. The **socket** is the CPU's bed: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way (the gold triangle in one corner matches the one on the socket). Don't touch the pins or the contacts on the underside of the CPU.",
+            "que": "The board work is also done on the bench, with the board out of the chassis. The **socket** is where the CPU sits: thousands of tiny metal pins that touch the contacts on the underside of the processor. This socket, sTR5, isn't like a home PC's: the CPU {asus_cpu_marco}. The frame only goes in one way: its edges slide into small black rails and its tabs line up with the notches. Don't touch the pins or the contacts on the underside of the CPU.",
             "ojo": "The screws: {lenovo_torx}. That comes from Lenovo's guide for a workstation with this same CPU: ASUS only draws the screws, and AMD's guide for this socket couldn't be found."
           },
           "pasta": {
@@ -1727,7 +1735,7 @@
           "disipador": {
             "titulo": "The 4U CPU cooler",
             "que": "Lying flat, the server is 4U tall, so the tower's cooler doesn't fit: this one is the {disipador_modelo}, {disipador_tam}. Its copper base sits on the CPU and gets screwed down evenly, a little on each side. Its fins run {disipador_orientacion}.",
-            "ojo": "Which way it blows on this board isn't confirmed. For the tower's cooler, Noctua says that on this board it goes {noctua_orientacion}. If this one is the same, in the chassis lying flat it would blow sideways, not front to back as the scene draws it. Its manual and its compatibility list couldn't be opened: ask Noctua before you buy."
+            "ojo": "Which way it blows on this board isn't confirmed. For the tower's cooler, Noctua says that on this board it goes {noctua_orientacion}. If this one is the same, in the chassis lying flat it would blow sideways, not front to back as the simulator draws it. Its manual and its compatibility list couldn't be opened: ask Noctua before you buy."
           },
           "ram": {
             "titulo": "The RAM",
@@ -1743,9 +1751,10 @@
             "ojo": "This is the part nobody confirms (it's in “Before you start”): that this ASUS board's holes land on this Supermicro chassis's standoffs. No published source says so."
           },
           "gpu1": {
-            "titulo": "The GPUs: which ones?",
-            "que": "The GPUs go in standing up in their PCIe slots; each one {nvidia_gpu_instalar}. Here you choose which ones: the **Max-Q** from the tower, which have their own blower ({gpu_enfriado}), or the **Server Edition**, made for servers: {gpu_server}. A passive GPU is like a radiator with no fan: it only cools if something blows air over it.",
-            "ojo": "To try the passive cards, imagine they get their 16-pin cable of {gpu_server_w}: this PDB doesn't have one, and with a dual 8-pin adapter ({pcie_8p_w} each), {gpu_server_sense}."
+            "titulo": "Which GPUs?",
+            "que": "The GPUs go in standing up in their PCIe slots; each one {nvidia_gpu_instalar}. There are two options: the **Max-Q** from the tower, which has its own fan, a {gpu_enfriado}, or the **Server Edition**, made for servers: {gpu_server}. A passive GPU is like a radiator with no fan: it only cools if something blows air over it.",
+            "ojo": "The passive cards need their 16-pin cable of {gpu_server_w}: this PDB doesn't have one, and with a dual 8-pin adapter ({pcie_8p_w} each), {gpu_server_sense}.",
+            "sim": "Choose which ones. To try the passive cards, the scene assumes that cable reaches them."
           },
           "gpu2": {
             "titulo": "The second GPU",
@@ -1767,7 +1776,7 @@
           "eps1": {
             "titulo": "The CPU's first EPS",
             "que": "The CPU gets its own power, through 8-pin **EPS** cables, to the board's CPU_12V connector. Careful with the EPS and the GPUs' 8-pin PCIe cable: {conector_eps_pcie}.",
-            "ojo": "Right next to it are {asus_cpu_pcie}. They aren't used here: the chassis's two power supplies arrive together through the PDB."
+            "ojo": "There are also {asus_cpu_pcie}. They aren't used here: the chassis's two power supplies arrive together through the PDB."
           },
           "eps2": {
             "titulo": "The second EPS",
@@ -1787,12 +1796,14 @@
           },
           "ventiladores": {
             "titulo": "The fan wall",
-            "que": "The fan wall goes across the middle of the chassis ({chasis_ventiladores}): the middle fans pull air from the front and push it back, over the board and between the GPUs. Each one is a **hot-swap** module that drops in from the top. Try leaving one out, as if it had died."
+            "que": "The fan wall goes across the middle of the chassis ({chasis_ventiladores}): the middle fans pull air from the front and push it back, over the board and between the GPUs. Each one is a **hot-swap** module that drops in from the top.",
+            "sim": "Try leaving one out, as if it had died."
           },
           "ventiladores_atras": {
             "titulo": "The rear fans",
-            "que": "Two more fans fit at the back, pushing the hot air out. Supermicro lists them as {chasis_atras_pasivas}. With blower GPUs, which exhaust their own air, you don't need them; with passive GPUs, you do. Your call.",
-            "ojo": "With the passive cards they aren't optional: NVIDIA requires the chassis to blow {gpu_server_aire}."
+            "que": "Two more fans fit at the back, pushing the hot air out. Supermicro lists them as {chasis_atras_pasivas}. With blower GPUs, which exhaust their own air, you don't need them; with passive GPUs, you do.",
+            "ojo": "With the passive cards they aren't optional: NVIDIA requires the chassis to blow {gpu_server_aire}.",
+            "sim": "Your call."
           },
           "cpu_fan": {
             "titulo": "The CPU fan",
@@ -1805,7 +1816,7 @@
           },
           "cha_fan_atras": {
             "titulo": "The rear fans to the board",
-            "que": "The two rear fans, through a Y-cable, to the fifth chassis fan header."
+            "que": "The two rear fans, through a Y-cable, to the fifth chassis fan header. The Y-cable is this page's idea, not a manual's: there are more fans than headers."
           },
           "f_panel": {
             "titulo": "The front panel",
@@ -1818,7 +1829,7 @@
           },
           "al_rack": {
             "titulo": "The server on its rails into the rack",
-            "que": "With two people: the empty chassis already weighs {chasis_peso}, and the lifting standard puts one person's limit at {nom036_carga_v} kg (and never by the front handles). The inner rails line up with the outer ones and the server slides in until the latches click. That's how it stays: to swap a part, it slides out on its rails without unscrewing anything.",
+            "que": "With two people: the chassis alone already weighs {chasis_peso}, and the lifting standard puts one person's limit at {nom036_carga_v} kg and two people's at {nom036_equipo} (and never by the front handles). If the built server weighs more, use three people or a lift. The inner rails line up with the outer ones and the server slides in until the latches click. That's how it stays: to swap a part, it slides out on its rails without unscrewing anything.",
             "ojo": "The cables at the back have to reach when it slides out: that's what a cable management arm (CMA) is for, which {cma}."
           },
           "corriente_a": {
@@ -1827,7 +1838,8 @@
           },
           "corriente_b": {
             "titulo": "Power cord B",
-            "que": "Power supply 2, to PDU B. That's real redundancy: {ab}. Also try plugging it into the same PDU A, or leaving it unplugged."
+            "que": "Power supply 2, to PDU B. That's real redundancy: {ab}.",
+            "sim": "Also try plugging it into the same PDU A, or leaving it unplugged."
           },
           "entrada_a": {
             "titulo": "Circuit A",
@@ -1844,7 +1856,7 @@
           },
           "red_bmc": {
             "titulo": "The BMC network",
-            "que": "A separate cable, from the **BMC** port to the switch. The BMC is a tiny computer inside the board ({madre_bmc}) that works even when the server is off, like a building's doorman: {madre_ipmi}. With it you turn the server on, turn it off, and check on it without walking to the rack.",
+            "que": "A separate cable, from the **BMC** port to the switch. The BMC is a tiny computer inside the board ({madre_bmc}) that works even when the server is off, like a building's doorman. The board has {madre_ipmi}. With it you turn the server on, turn it off, and check on it without walking to the rack.",
             "ojo": "The cable goes {asmb_lan}. To find it on the network the first time: {asus_dm_ip}. And when you log in, {asmb_clave}."
           }
         }
@@ -1852,22 +1864,30 @@
       "mano": {
         "intro": "This server really gets built: it's the tower's parts in a Supermicro chassis that goes in a rack. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and which precautions the makers ask for. Every figure comes with its source.",
         "tiempo_nota": "No maker says how long it takes to build. The math: its 32 steps, a few minutes each the first time, plus assembling the rails, unboxing the parts and checking them. It doesn't include installing the operating system or the electrical work.",
-        "dificultad": "It has everything delicate about the tower (the CPU, its socket, lots of cables) plus the rails, two power supplies and two PDUs. And there's something the maker doesn't confirm: that this motherboard screws into this chassis (it's the first of the precautions). If you've never built a computer, build the tower first.",
+        "dificultad": "It has everything delicate about the tower (the CPU; its **socket**, the base it sits in; lots of cables) plus the rails, two power supplies and two PDUs (rack power strips that share out the power). And there's something the maker doesn't confirm: that this motherboard screws into this chassis (it's the first of the precautions). If you've never built a computer, build the tower first.",
         "personas": "One person builds almost all of it, on a large table. Lifting it into the rack takes two: the empty chassis already weighs more than one person should lift alone.",
         "herramientas": {
           "desarmador": {
             "nombre": "A Phillips screwdriver",
-            "que": "It's the screwdriver with a **+**-shaped tip. It's the only tool the chassis manual names. The motherboard's manual asks for it for the M.2: {asus_m2_phillips}."
+            "que": "It's the screwdriver with a **+**-shaped tip. It's the one the chassis manual calls for to build it. The motherboard's manual asks for it for the M.2: {asus_m2_phillips}."
+          },
+          "plano": {
+            "nombre": "A flat-head screwdriver",
+            "que": "The one with a straight blade, the everyday kind. The chassis manual calls for it to take off the feet before the rails go on: {sc747_plano}."
+          },
+          "torx": {
+            "nombre": "A Torx T20 screwdriver",
+            "que": "A **Torx** tip is a six-pointed star. The socket frame screws: {lenovo_torx}. (lbf·in and N·m measure how hard you tighten as you turn.) ASUS draws them without saying which tip they take; this comes from Lenovo's guide for a workstation with this same CPU. Whether one comes in the CPU box couldn't be confirmed: have one on hand."
           },
           "pulsera": {
             "nombre": "An antistatic wrist strap",
-            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to ground: it drains that static without a spark. The chassis manual puts it like this: {sc747_estatica}."
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to **ground**: a metal tied to the electrical installation's earth ground (that's what “grounded” means). That way it drains that static without a spark. The chassis manual puts it like this: {sc747_estatica}."
           }
         },
         "cuidados": {
           "compatible": {
             "titulo": "Before you buy: nobody confirms the board fits the chassis",
-            "que": "This comes first because it changes what you buy. No published source says this ASUS board screws into this Supermicro chassis: not Supermicro, not ASUS, not anyone who has built it and written about it. We searched again while checking the manuals, and found nothing. Supermicro says what the chassis takes: {chasis_madre}, and the boards it approves are {chasis_madres}. The ASUS is another format (EEB), which Supermicro doesn't name: nobody publishes whether its holes land on the chassis's standoffs, and the chassis manual only says to compare the holes and add or remove standoffs. The front panel doesn't match either: the chassis comes with {chasis_panel_cable}, and the ASUS uses a different header; the manual lists {sc747_panel_dividido}, but nobody says it works with this board. Before you buy, ask the integrator or the seller to confirm it in writing, or pick a board from Supermicro's list."
+            "que": "This comes first because it changes what you buy. No published source says this ASUS board screws into this Supermicro chassis: not Supermicro, not ASUS, not anyone who has built it and written about it. We searched again while checking the manuals, and found nothing. Supermicro says what the chassis takes: {chasis_madre}, and the boards it approves are {chasis_madres}. The ASUS is another **form factor**, EEB (the form factor is a motherboard's standard size and where its mounting holes go), and Supermicro doesn't name it: nobody publishes whether its holes land on the chassis's **standoffs** (the metal spacers the board screws onto), and the chassis manual only says to compare the holes and add or remove standoffs. The front panel doesn't match either: the chassis comes with {chasis_panel_cable}, and the ASUS uses a different header; the manual lists {sc747_panel_dividido}, but nobody says it works with this board. Before you buy, ask the [[integrador|integrator]] or the seller to confirm it in writing, or pick a board from Supermicro's list."
           },
           "desconectado": {
             "titulo": "Everything unplugged",
@@ -1875,19 +1895,19 @@
           },
           "estatica": {
             "titulo": "Static",
-            "que": "The chassis manual says: {sc747_estatica}. The motherboard's, to hold the parts {asus_orillas}."
+            "que": "The chassis manual says: {sc747_estatica}. The motherboard manual adds: hold the parts {asus_orillas}."
           },
           "cpu": {
             "titulo": "Never force the CPU",
-            "que": "The CPU: {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
+            "que": "The CPU {asus_cpu_posicion}. And keep the plastic cap the socket comes with: {asus_tapa}."
           },
           "peso": {
             "titulo": "It's heavy: into the rack with two people",
-            "que": "The empty chassis already weighs {chasis_peso}, and built it weighs more: add the motherboard, the cooler, the two graphics cards and the power supplies. Mexico's workplace lifting standard puts one person's limit at {nom036_carga}. And never lift it by the front handles: {sc747_asas}."
+            "que": "The chassis alone, with its power supplies and fans, already weighs {chasis_peso}, and fully built it weighs more: add the motherboard, the cooler and the two graphics cards. Mexico's workplace lifting standard puts one person's limit at {nom036_carga}, and a team of two's at {nom036_equipo}. If it weighs more, use three people or a lift, or take the power supplies and GPUs out first. And the front handles: {sc747_asas}."
           },
           "rack": {
             "titulo": "Don't let the rack tip over",
-            "que": "A rack with a server out on its rails can fall forward. The chassis manual puts it like this: {sc747_estabilidad}."
+            "que": "A rack with a server out on its rails can fall forward; that's what the **stabilizer** is for, a foot or base fitted at the front of the rack so it can't tip over. The chassis manual puts it like this: {sc747_estabilidad}."
           }
         }
       }
@@ -1897,7 +1917,8 @@
         "intro": "It all fits on a desk. The kit brings almost everything; the rest is what any desk already has.",
         "filas": {
           "kit": {
-            "para": "The whole Jetson: the module, the heatsink, the carrier board, the Wi-Fi and the 19 V power supply come in the box."
+            "para": "The whole Jetson: the module, the heatsink, the carrier board, the Wi-Fi and the 19 V power supply come in the box.",
+            "nombre": "The Jetson Orin Nano Super kit"
           },
           "microsd": {
             "para": "One of the two drives the system can live on. It isn't in the box."
@@ -1912,7 +1933,8 @@
             "para": "For the first time; after that you get in over the network."
           },
           "teclado": {
-            "para": "For the first time, like the monitor."
+            "para": "For the first time, like the monitor.",
+            "nombre": "The keyboard and mouse"
           },
           "video": {
             "para": "The kit's only video output is DisplayPort."
@@ -2389,8 +2411,9 @@
         "pasos": {
           "modulo": {
             "titulo": "The module in its socket",
-            "que": "The **module** is the actual computer: the Orin chip with its memory. It plugs into a socket: {kit_sodimm}. The kit already comes with it installed; here you watch it go in so you know what it is. This is also where you choose which kit you got: each one comes with its **firmware**, the first program that runs at power-on and looks for something to boot from ({kit_firmware}).",
-            "ojo": "Heads up: {kit_firmware_viejo}. You need one {firmware_min}. To find out which one yours has, {firmware_revisar}. Pick the old one to see what happens."
+            "que": "The **module** is the actual computer: the Orin chip with its memory. It plugs into a socket: {kit_sodimm}. The kit already comes with it installed. Each kit comes with its **firmware**, the first program that runs at power-on and looks for something to boot from ({kit_firmware}).",
+            "ojo": "Old firmware: {kit_firmware_viejo}. You need one {firmware_min}. To find out which one yours has, {firmware_revisar}.",
+            "sim": "Here you watch it go in so you know what it is, and you choose which kit you got: pick the one with the old firmware to see what happens."
           },
           "disipador": {
             "titulo": "The heatsink and its fan",
@@ -2399,11 +2422,12 @@
           "ventilador": {
             "titulo": "The fan cable",
             "que": "From the fan to its connector on the carrier board, {placa_j13}. Without it, the fan doesn't spin.",
-            "ojo": "The fan {fan_primero}. Skip it to see what happens."
+            "ojo": "The fan {fan_primero}.",
+            "sim": "Skip it to see what happens."
           },
           "nvme": {
             "titulo": "The NVMe drive (optional)",
-            "que": "A drive the size of a stick of gum that goes on the **underside** of the board, in its M.2 slot ({kit_m2}). It's not in the box: you get it separately. It gives you {nvme_mejor}.",
+            "que": "A drive the size of a stick of gum that goes on the **underside** of the board, in one of its two M.2 slots ({kit_m2}). It's not in the box: you get it separately. It gives you {nvme_mejor}.",
             "ojo": "The M.2 drives go {placa_m2_abajo}. The installer puts the system {iso_destino}."
           },
           "microsd": {
@@ -2413,7 +2437,7 @@
           },
           "video": {
             "titulo": "The monitor, over DisplayPort",
-            "que": "Its video: {kit_dp}. There's no HDMI. If your monitor only has HDMI, {kit_dp_adaptador}.",
+            "que": "Video goes out through {kit_dp}. There's no HDMI. If your monitor only has HDMI, {kit_dp_adaptador}.",
             "ojo": "The monitor: {monitor_antes}."
           },
           "teclado_usb": {
@@ -2423,11 +2447,12 @@
           "memoria": {
             "titulo": "The USB stick with the installer",
             "que": "Since JetPack 7.2, {iso_sin_sd}. On your computer you write the installer to a USB stick of {iso_usb_gb}, {iso_copiar}. The installer {iso_no_live}.",
-            "ojo": "Copying the .iso file onto the stick doesn't make it something you can boot from. Pick that option to see what happens."
+            "ojo": "Copying the .iso file onto the stick doesn't make it something you can boot from.",
+            "sim": "Pick copying it to see what happens."
           },
           "red": {
             "titulo": "The network cable (optional)",
-            "que": "From the network port to your router (its network: {nano_red}). It's optional: the kit has Wi-Fi ({kit_wifi}). The network is for downloading packages and models."
+            "que": "From the Ethernet port ({nano_red}) to your router. It's optional: the kit has Wi-Fi ({kit_wifi}). The network is for downloading packages and models."
           },
           "corriente": {
             "titulo": "Power, last",
@@ -2517,8 +2542,8 @@
       },
       "mano": {
         "intro": "This Jetson really gets built: it's NVIDIA's kit as it's sold. Its box holds {kit_caja}. Building it is more plugging in than screwing in; what takes longest is installing the system. This is what's worth knowing before you start.",
-        "tiempo_nota": "NVIDIA doesn't publish how long it takes. Its 10 steps take a few minutes; almost all the time goes into writing the USB drive and installing the system, which {iso_pasadas}.",
-        "dificultad": "It's almost all plugging in cables that only go in one way. The only delicate parts are the microSD, which goes in a slot hidden under the module, and the NVMe drive, if you add one.",
+        "tiempo_nota": "NVIDIA doesn’t publish how long it takes. Its 10 steps take a few minutes; most of the time goes into writing the USB stick, updating the firmware if the kit needs it (which {iso_pasadas}) and installing the system.",
+        "dificultad": "It's almost all plugging in cables that only go in one way. The only delicate parts are the microSD, which goes in a slot hidden under the module, and the **NVMe** drive (a small card about the size of a stick of gum that goes in an M.2 slot), if you add one.",
         "personas": "One person, at a table with a monitor and a keyboard at hand.",
         "herramientas": {
           "computadora": {
@@ -2526,8 +2551,16 @@
             "que": "To prepare the installer you need {kit_pc}. On it you download NVIDIA's system and write it to the USB drive, {iso_copiar}."
           },
           "memoria_usb": {
-            "nombre": "A USB drive",
-            "que": "Of {iso_usb_gb}: the installer, the \"Jetson ISO\", goes on it. Note: the installer {iso_no_live}."
+            "nombre": "A USB stick",
+            "que": "{iso_usb_gb}, for the installer (the “Jetson ISO”). Note that the installer {iso_no_live}."
+          },
+          "pulsera": {
+            "nombre": "An antistatic wrist strap",
+            "que": "Your body builds up static electricity, and a spark you don’t even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to **ground**: a metal tied to the electrical installation’s earth ground. That way it drains that static without a spark. The carrier board specification puts it like this: {placa_esd}."
+          },
+          "desarmador": {
+            "nombre": "A small Phillips screwdriver",
+            "que": "Only if you add an NVMe drive: {jetson_desarmador}. NVIDIA doesn’t say which tip it takes; Phillips (the **+** one) is what almost all of them use."
           }
         },
         "cuidados": {
@@ -2535,9 +2568,13 @@
             "titulo": "Power goes last",
             "que": "The Jetson {kit_auto}. Plug in the power supply once everything else is in place."
           },
+          "estatica": {
+            "titulo": "Static",
+            "que": "The carrier board specification says it like this: {placa_esd}. Hold the parts by their edges."
+          },
           "microsd": {
-            "titulo": "The microSD, with the kit off",
-            "que": "NVIDIA says to remove or insert it {kit_microsd_apagado}."
+            "titulo": "Everything gets connected with the power off",
+            "que": "The carrier board specification asks you to {placa_sin_corriente}. The guide says the same for the microSD: take it out or put it in {kit_microsd_apagado}."
           },
           "disco": {
             "titulo": "The installer erases the drive",
@@ -2545,7 +2582,7 @@
           },
           "firmware": {
             "titulo": "Firmware, without cutting the power",
-            "que": "If your kit has old firmware, the way to update it is {firmware_camino}."
+            "que": "**Firmware** is the first program that runs at power-on, the one that looks for something to boot from; it lives in a separate memory, the **QSPI**, not on the microSD or the drive. **JetPack** is NVIDIA's system for the Jetson. If your kit has old firmware, the way to update it is to {firmware_camino}."
           },
           "disipador": {
             "titulo": "Always with its heatsink",
@@ -2556,15 +2593,15 @@
     },
     "enchufalo": {
       "compras": {
-        "intro": "The electrical parts are bought, but a qualified person installs them: here is what to ask for. The server and its rack are on the list in [«The Rack Server»](/simuladores/servidor-de-rack/).",
+        "intro": "The electrical parts are bought, but a qualified person installs them: here is what to ask for. The server and its rack are on the list in [“The Rack Server”](/simuladores/servidor-de-rack/).",
         "filas": {
           "breaker": {
             "nombre": "The breakers",
-            "para": "One per circuit, in your panel."
+            "para": "One per circuit, 2-pole: whichever one your panel accepts."
           },
           "contacto": {
             "nombre": "The outlets",
-            "para": "One per circuit: each PDU plugs in there."
+            "para": "One per circuit: each PDU plugs in there. The list follows the two-phase path, with PDUs."
           },
           "cable": {
             "nombre": "Each circuit's cable",
@@ -3253,8 +3290,9 @@
         "pasos": {
           "breaker_a": {
             "titulo": "The circuit A breaker",
-            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. Or you can skip the electrician and use the wall outlet that's already there. **What to ask for:** “a dedicated {breaker_ab} circuit for power supply 1, with a two-pole breaker, at {volt_fases}” (or single-pole, at {volt_contacto}).",
-            "ojo": "APC asks for the same for this PDU’s plug: {apc_breaker}. And Square D, the panel’s maker, says it is {qo_personal}."
+            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. **What to ask for:** “a dedicated {breaker_ab} circuit for power supply 1, with a two-pole breaker, at {volt_fases}” (or single-pole, at {volt_contacto}).",
+            "ojo": "APC asks for the same for this PDU’s plug: {apc_breaker}. And Square D, the panel’s maker, says it is {qo_personal}.",
+            "sim": "Or you can skip the electrician and use the wall outlet that's already there: pick it to see what happens."
           },
           "circuito_a": {
             "titulo": "The circuit A wire",
@@ -3262,11 +3300,11 @@
           },
           "contacto_a": {
             "titulo": "Outlet A",
-            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}, the same outlet as in the US ({us_contacto_20}). A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}. APC asks the same for its PDU: {apc_circuito}. **What to ask for:** “a NEMA L6-20R outlet, alone on that circuit” (at {volt_contacto}, a NEMA 5-20R)."
+            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}. It's the same outlet used in the US. A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}. APC asks the same for its PDU: {apc_circuito}. **What to ask for:** “a NEMA L6-20R outlet, alone on that circuit” (at {volt_contacto}, a NEMA 5-20R)."
           },
           "breaker_b": {
             "titulo": "The circuit B breaker",
-            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… and you'd also save yourself the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}. For the NOM, each one is an individual branch circuit, {nom_individual}. **What to ask for:** “another identical dedicated circuit, with its own breaker, for power supply 2.”"
+            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… but you'd also give up the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}. Under the NOM, each one is an individual branch circuit, {nom_individual}. **What to ask for:** “another identical dedicated circuit, with its own breaker, for power supply 2.”"
           },
           "circuito_b": {
             "titulo": "The circuit B wire",
@@ -3274,7 +3312,7 @@
           },
           "contacto_b": {
             "titulo": "Outlet B",
-            "que": "The second outlet, same as the first: {nema_l620} at {volt_fases}, or {nema_520} at {volt_contacto}. As with A: {nom_210_21_b1}. **What to ask for:** another outlet like A, alone on circuit B."
+            "que": "The second outlet, same as the first. At {volt_fases}: {nema_l620}. At {volt_contacto}: {nema_520}. As with A: {nom_210_21_b1}. **What to ask for:** another outlet like A, alone on circuit B."
           },
           "pdu_a": {
             "titulo": "PDU A, in the rack",
@@ -3320,7 +3358,7 @@
         }
       },
       "mano": {
-        "intro": "Here you build the rack server's power, from the panel to the server. There are two parts and they aren't done by the same person: an electrician puts in the breakers, the wiring in the wall and the new outlets, and your part is knowing what to ask for; the two PDUs and the power cords you do connect yourself. Every figure comes with its source.",
+        "intro": "Here you build the rack server's power, from the panel to the server. There are two parts and they aren't done by the same person: an electrician puts in the breakers (the switches in the panel that cut the power when too much flows), the wiring in the wall and the new outlets, and your part is knowing what to ask for; the two PDUs and the power cords you do connect yourself. Every figure comes with its source.",
         "tiempo_nota": "It's only your part: mounting the two PDUs in the rack and connecting the cords, a few minutes each, plus reading what comes in each box. The electrician's work isn't included: it depends on your panel and how far away the rack is, and that's for them to tell you.",
         "dificultad": "Your part is plugging in: each plug fits only one kind of outlet, so it's hard to make a mistake without noticing. The hard part is understanding what to ask for, and that's what this simulator is for.",
         "personas": "You, for your part. The electrician's part is theirs.",
@@ -3334,6 +3372,10 @@
           "electricista": {
             "titulo": "A qualified person does the electrical work",
             "que": "Mexico's NOM-001-SEDE says who: {nom_4_4_1_1}. And what a **qualified person** is: {nom_persona_calificada}. To find out if they are one, ask where they trained, what similar installations they've done and which articles of the standard they'll follow: someone who knows will answer without trouble. In your country, your local electrical code applies (in the US, the NEC)."
+          },
+          "no_solo": {
+            "titulo": "The PDUs, never alone",
+            "que": "Your part is mounting the PDUs and plugging in, but APC asks for {apc_no_solo}. Have someone with you, and the power off while you work."
           },
           "no_es_manual": {
             "titulo": "This page doesn't teach installing",
@@ -3349,7 +3391,7 @@
           },
           "dos_circuitos": {
             "titulo": "Two circuits, not one",
-            "que": "Each power supply goes to its PDU and each PDU to its circuit: {ab}. If both hang off the same breaker, when it trips they go off together."
+            "que": "The rule: {ab}. That's why each PDU goes to its own circuit: if both hang off the same breaker, when it trips (cuts the power) they go off together."
           }
         }
       }
@@ -5463,8 +5505,8 @@
         "pasos": {
           "cpu": {
             "titulo": "The CPU into the socket",
-            "que": "The **socket** is the CPU's bed. On AM5 the metal pins are on the board, not on the CPU: thousands of fine springs that touch the flat contacts under the processor. You lift the lever, open the frame, lower the CPU straight down with the corner marks lined up, and close the frame and the lever. The CPU {asus_c_cpu}.",
-            "ojo": "Don't touch the socket pins: the manual draws it with a cross."
+            "que": "The **socket** is where the CPU sits. On AM5 the metal pins are on the board, not on the CPU, and they touch the flat contacts under the processor. You lift the lever, open the frame, lower the CPU straight down with the corner marks lined up, and close the frame and the lever. The CPU {asus_c_cpu}.",
+            "ojo": "Don't touch the socket pins. Its plastic cap doesn't come off by hand: it protects them and pops off on its own when you close the frame and the lever (that's what the manual marks with an X). Keep it."
           },
           "pasta": {
             "titulo": "Thermal paste",
@@ -5477,8 +5519,8 @@
           },
           "ram": {
             "titulo": "The RAM",
-            "que": "A **channel** is a path of its own between the memory and the CPU. This board has two, each with two slots: {asus_c_ram_canales}. With one module in each channel, the CPU reads from both at once. That is why, with two modules, ASUS puts them {asus_c_ram_dos}. Pick where.",
-            "ojo": "In the scene, the slots go from the one closest to the CPU to the farthest: A1, A2, B1 and B2."
+            "que": "A **channel** is a path of its own between the memory and the CPU. This board has two, each with two slots: {asus_c_ram_canales}. With one module in each channel, the CPU reads from both at once. That is why, with two modules, ASUS puts them {asus_c_ram_dos}.",
+            "sim": "Pick where. In the scene, the slots go from the one closest to the CPU to the farthest: A1, A2, B1 and B2."
           },
           "nvme": {
             "titulo": "The M.2 drive",
@@ -5495,11 +5537,13 @@
           },
           "gpu": {
             "titulo": "The graphics card",
-            "que": "With the computer off and unplugged, {nvidia_tapas}; then the card is pushed straight into its slot, all the way in, and screwed down. NVIDIA puts it in {nvidia_ranura}. This motherboard has {pc_madre_ranuras}. Pick which one."
+            "que": "With the computer off and unplugged, {nvidia_tapas}; then the card is pushed straight into its slot, all the way in, and screwed down. NVIDIA puts it in {nvidia_ranura}. This motherboard has {pc_madre_ranuras}.",
+            "sim": "Pick which one.",
+            "ojo": "The power cable: {nvidia_cable_antes}. With yours, follow its guide."
           },
           "atx24": {
             "titulo": "The 24-pin ATX",
-            "que": "The motherboard's main cable. Besides power, it carries **5 V standby**, which {atx_5vsb}, and the PS_ON signal: {atx_pson}. The power supply comes with {rme_cables}."
+            "que": "The motherboard's main cable. Besides power, it carries **5 V standby**, which {atx_5vsb_casa}, and the PS_ON signal: {atx_pson}. The power supply comes with {rme_cables}."
           },
           "eps": {
             "titulo": "The CPU EPS",
@@ -5535,7 +5579,7 @@
           },
           "corriente": {
             "titulo": "Power",
-            "que": "Last, the cord from the wall to the power supply, and the power supply switch {rme_interruptor}. From then on, **5 V standby** {atx_5vsb}. That is why ASUS asks for the reverse before you touch any part: {asus_c_desconectar}."
+            "que": "Last, the cord from the wall to the power supply, and the power supply switch {rme_interruptor}. From then on, **5 V standby** {atx_5vsb_casa}. That is why ASUS asks for the reverse before you touch any part: {asus_c_desconectar}."
           }
         },
         "opciones": {
@@ -5561,7 +5605,7 @@
           "fases": {
             "sin_corriente": "Without the power cord, nothing happens: there isn't even 5 V standby.",
             "sin_atx": "You plugged in the power, but 5 V standby reaches the board through the 24-pin ATX, and that one isn't there. **You press the button and nothing happens.**",
-            "espera": "With the power cord plugged in, the power supply provides 5 V standby: it {atx_5vsb}.",
+            "espera": "With the power cord plugged in, the power supply provides 5 V standby: it {atx_5vsb_casa}.",
             "sin_boton": "**You press the case button and nothing happens:** its cable didn't reach PANEL.",
             "boton": "**You press the button.** The panel cable carries it to PANEL; the board sees the press.",
             "pson": "**PS_ON to ground.** Per the spec, {atx_pson}. The power supply starts and the fans spin.",
@@ -5692,22 +5736,22 @@
       "mano": {
         "intro": "This computer really gets built, with parts sold today in Mexico. If you're going to build it, this is what's worth knowing before you open the first box: how long it takes, which tools to have at hand and what care the manufacturers ask for. Every fact has its source.",
         "tiempo_nota": "No manufacturer says how long it takes to build. The math: its 17 steps, a few minutes each the first time, plus taking the parts out of their boxes. It doesn't include installing the operating system.",
-        "dificultad": "The simplest of these: a single graphics card and few cables. The delicate part is the CPU socket, with its pins on the board. If you have never built a computer, go slowly and follow the order.",
+        "dificultad": "The simplest of these: a single graphics card and few cables. The delicate part is the CPU **socket** (the base on the motherboard where it sits), with its pins on the board. If you have never built a computer, go slowly and follow the order.",
         "personas": "One person builds it alone, on a wide, well-lit table.",
         "herramientas": {
           "desarmador": {
             "nombre": "A Phillips screwdriver",
-            "que": "The screwdriver with a **+**-shaped tip. None of the manuals names it in words (they are mostly drawings), but {compu_desarmador} is the one for the screws of the motherboard, the power supply, the cooler and the graphics card."
+            "que": "The screwdriver with a **+**-shaped tip: {compu_desarmador}. It also fits the screws of the motherboard, the power supply, the cooler and the graphics card."
           },
           "pulsera": {
             "nombre": "An antistatic wrist strap",
-            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a cable that connects to ground: it drains that static without a spark. The motherboard manual asks for it like this: {asus_c_estatica}."
+            "que": "Your body builds up static electricity, and a spark you don't even feel can damage a chip. An **antistatic wrist strap** is a band for your wrist with a wire that connects to **ground**: a metal tied to the electrical installation's earth ground (that's what “grounded” means). That way it drains that static without a spark. The motherboard manual asks for it like this: {asus_c_estatica}."
           }
         },
         "cuidados": {
           "desconectada": {
             "titulo": "Everything unplugged",
-            "que": "Before you start, {asus_c_desconectar}. Even when it is off, as long as the cord is plugged in the power supply provides **5 V standby**: it {atx_5vsb}."
+            "que": "Before you start, {asus_c_desconectar}. Even when it is off, as long as the cord is plugged in, the power supply still provides **5 V standby**, which {atx_5vsb_casa}."
           },
           "estatica": {
             "titulo": "Static",
@@ -5715,7 +5759,7 @@
           },
           "cpu": {
             "titulo": "Don't force the CPU",
-            "que": "The CPU {asus_c_cpu}. On AM5 the pins are on the board: don't touch them."
+            "que": "The CPU {asus_c_cpu}. On AM5 (this CPU's socket) the pins are on the board: don't touch them."
           },
           "pasta": {
             "titulo": "The paste comes pre-applied",
@@ -8874,6 +8918,14 @@
           "nvr": {
             "para": "It records the video from every camera."
           },
+          "nvr_discos": {
+            "nombre": "The NVR’s drives",
+            "para": "Without drives, the NVR doesn’t record: it has room for two. Its manual asks for the ones the maker recommends."
+          },
+          "charola": {
+            "nombre": "The cabinet shelf",
+            "para": "The NVR isn’t 19-inch: it sits on a fixed shelf, as its manual asks. The cabinet needs to be deep enough for it."
+          },
           "cortos": {
             "nombre": "The short cables",
             "para": "From the switch to the NVR and to the Jetson."
@@ -8885,7 +8937,7 @@
             "para": "The one in the server room, if you analyze there."
           },
           "servidor": {
-            "para": "If you analyze in the room: the chassis from «The Rack Server», with small cards."
+            "para": "If you analyze in the room: the chassis from “The Rack Server”, with small cards."
           },
           "gpus": {
             "para": "They go inside the server and are quoted with it.",
@@ -8895,7 +8947,7 @@
             }
           },
           "discos": {
-            "para": "Where the server stores the video."
+            "para": "Where the server stores the video. Supermicro recommends enterprise drives in its chassis."
           },
           "subida": {
             "para": "It carries the video from the switch to the server room."
@@ -9600,21 +9652,23 @@
           "camaras": {
             "titulo": "The cameras on the beam",
             "que": "Each camera is bolted to the beam, pointed at the belt. Here there are {vis_poe_puertos}, one per switch port. Each one takes its power from the same cable as its video (PoE); its datasheet says {cam_poe}.",
-            "ojo": "That maximum is {cam_max_ir}: during the day it draws less. Its guide wants it {hik_sin_corriente}: with PoE, that means with the switch off."
+            "ojo": "That maximum is {cam_max_ir}: during the day it draws less. Its guide wants it {hik_sin_corriente}: with PoE, that means with its cable unplugged from the switch, or the switch off."
           },
           "switch": {
             "titulo": "The PoE switch, in the cabinet",
             "que": "It gathers the cameras' cables and powers them. The two you can put in both have {vis_poe_puertos} PoE+ ports: what changes is the **PoE budget**, how many watts it shares out among all of them. The switch shares it out {poe_reserva_clase}; the camera is class 3: {poe_clase3}. It goes into the cabinet’s rack the way its guide says: {tplink_rack}.",
-            "ojo": "Setting aside for the {vis_poe_puertos} cameras takes {vis_poe_pide}. Pick the small one to see what happens."
+            "ojo": "Setting aside for the {vis_poe_puertos} cameras takes {vis_poe_pide}.",
+            "sim": "Pick the small one to see what happens."
           },
           "poe": {
             "titulo": "One cable per camera",
-            "que": "From each camera to its switch port: the video goes up and the power comes down the same cable. Each run can be up to {eth_100m} long. All with the switch off: its guide asks you {tplink_apagado}."
+            "que": "From each camera to its switch port: video travels from the camera to the switch, and power from the switch to the camera, over the same cable. Each run can be up to {eth_100m} long. All with the switch off: its guide asks you {tplink_apagado}."
           },
           "nvr": {
             "titulo": "The NVR, next to the switch (optional)",
-            "que": "The **NVR** (network video recorder) only records: it receives the cameras' video and stores it on its drives. It goes in the cabinet, next to the switch, and keeps recording even if the server goes down. This one: {nvr_16}. Its manual wants it {nvr_fijo}, and its drives go in {nvr_disco}.",
-            "ojo": "Without an NVR, recording goes to the server's drives, if it has them. Skip it to see what happens."
+            "que": "The **NVR** (network video recorder) only records: it receives the cameras' video and stores it on its drives. It goes in the cabinet, next to the switch, on a shelf ({nvr_medidas}), and keeps recording even if the server goes down. This one: {nvr_16}. Its manual wants it {nvr_fijo}, and its drives go in {nvr_disco}.",
+            "ojo": "Without an NVR, recording goes to the server's drives, if it has them.",
+            "sim": "Skip it to see what happens."
           },
           "nvr_red": {
             "titulo": "The cable to the NVR",
@@ -9622,8 +9676,9 @@
           },
           "jetson": {
             "titulo": "The Jetson, in the cabinet (optional)",
-            "que": "A small computer with a GPU, to analyze the video without taking it off the edge. Its decoder is enough for about {vis_caben_nano} 1080p30 cameras. It runs on its own power supply ({kit_dc}): the cabinet needs an outlet for it. NVIDIA’s guide doesn’t say how to mount it in a cabinet.",
-            "ojo": "With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_nano_pct}%. Put it in and skip the server to see what happens."
+            "que": "A small computer with a GPU, to analyze the video without taking it off the edge. With NVIDIA’s full reference pipeline (decode, detect and track each object), it handles about {vis_caben_nano} 1080p30 cameras in H.264; with higher-resolution cameras, fewer. It runs on its own power supply ({kit_dc}): the cabinet needs an outlet for it. NVIDIA’s guide doesn’t say how to mount it in a cabinet.",
+            "ojo": "With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_nano_pct}%.",
+            "sim": "Put it in and skip the server to see what happens."
           },
           "jetson_red": {
             "titulo": "The cable to the Jetson",
@@ -9631,18 +9686,21 @@
           },
           "servidor": {
             "titulo": "The 4U server, in the room (optional)",
-            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}). It isn't bought part by part: **you get a quote from an integrator** (a company that builds servers and delivers it tested). Carrying it to the rack takes two people. Its manual warns: {sc747_estabilidad}.",
-            "ojo": "If you put in neither the Jetson nor the server, nobody analyzes the video. Skip it to see what happens."
+            "que": "In the server room's rack: the same chassis as in “The Rack Server”, with slots for small cards ({chasis_ranuras}). It isn't bought part by part: **you get a quote from an integrator** (a company that builds servers and delivers it tested). Carrying it to the rack takes two people. Its manual warns: {sc747_estabilidad}.",
+            "ojo": "If you put in neither the Jetson nor the server, nobody analyzes the video.",
+            "sim": "Skip it to see what happens."
           },
           "gpus": {
             "titulo": "The T4, in its slot",
-            "que": "A small card ({t4_formato}) that draws {t4_w}: all its power comes through the slot. With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_t4_pct}%. It’s low profile and this chassis’s slots are full height: ask for it to come with its full-height bracket. The chassis manual: {sc747_tarjetas}.",
-            "ojo": "It has to go all the way into the slot. Push it only halfway in to see what happens."
+            "que": "A small card ({t4_formato}) that draws {t4_w}: all its power comes through the slot. With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_t4_pct}%. It’s low profile and this chassis’s slots are full height: it {t4_soporte}: use the full-height one. The chassis manual: {sc747_tarjetas}.",
+            "ojo": "It has to go all the way into the slot.",
+            "sim": "Push it only halfway in to see what happens."
           },
           "discos": {
             "titulo": "The recording drives (optional)",
             "que": "In the front bays ({chasis_bahias}). If there's no NVR, the video of all the cameras is recorded here: bitrate × cameras × days. The chassis manual: {sc747_discos}.",
-            "ojo": "With no NVR and no drives, nobody records. Skip them to see what happens."
+            "ojo": "With no NVR and no drives, nobody records.",
+            "sim": "Skip them to see what happens."
           },
           "subida": {
             "titulo": "The uplink to the room",
@@ -9710,14 +9768,14 @@
         }
       },
       "mano": {
-        "intro": "This edge setup really gets built: the cameras, the switch, the recorder and whatever analyzes the video are products on sale today. If you're going to build it, this is what's worth knowing first: how long it takes, which tools to have at hand and which precautions the makers and the standards ask for. Every figure comes with its source.",
+        "intro": "This edge setup really gets built: the cameras, the **switch** (the box that gathers the cameras' network cables and sends them power over those same cables), the recorder and whatever analyzes the video are products on sale today. If you're going to build it, this is what's worth knowing first: how long it takes, which tools to have at hand and which precautions the makers and the standards ask for. Every figure comes with its source.",
         "tiempo_nota": "Nobody publishes how long it takes. The math: {vis_poe_puertos} cameras, each one to climb up, screw in, aim and run its cable to the cabinet, plus the cabinet and the server. If the plant's cabling is already there, it's less.",
-        "dificultad": "Each part is simple, but there are many, and almost all the work is up high: on the beam and in the ceiling tray. The most delicate part is working up high safely.",
+        "dificultad": "Each part is simple, but there are many, and almost all the work is up high: on the beam and in the ceiling **tray** (the metal channel the cables run along). The most delicate part is working up high safely.",
         "personas": "Two: one up on the ladder, and one below holding it and passing things up. And two to carry the server to the rack.",
         "herramientas": {
           "torx": {
             "nombre": "A Torx screwdriver",
-            "que": "The **Torx** tip is shaped like a six-pointed star; the number gives its size. The camera guide: {hik_torx}."
+            "que": "The **Torx** tip is shaped like a six-pointed star; the number gives its size. The camera guide doesn't give the size in words: {hik_torx}."
           },
           "escalera": {
             "nombre": "A sturdy ladder (or scaffolding)",
@@ -9725,21 +9783,21 @@
           },
           "desarmador": {
             "nombre": "A Phillips screwdriver",
-            "que": "For the switch’s brackets and the server’s card: the switch’s guide names it ({tplink_herramientas}) and so does the chassis manual."
+            "que": "For the switch’s brackets and the server’s card. The switch’s guide asks for {tplink_herramientas}, and the chassis manual names it too."
           },
           "pulsera": {
             "nombre": "An antistatic wrist strap",
-            "que": "For handling the switch, the card and the drives: a band for your wrist with a wire to ground, which drains your body's static without a spark. The chassis manual asks for it: {sc747_estatica}. The switch’s guide asks for it too."
+            "que": "For handling the switch, the card and the drives: a band for your wrist with a wire to **ground** (to a metal tied to the electrical installation's earth ground), which drains your body's static without a spark. The chassis manual asks for it: {sc747_estatica}. The switch’s guide asks for it too."
           }
         },
         "cuidados": {
           "altura": {
             "titulo": "Work at height",
-            "que": "For Mexico's standard, **work at height** is {nom009_altura}: the beam and the ceiling tray almost always are. A ladder in good condition, on firm ground, and someone else below. And the standard asks for, {nom009_escalera}. In your country, your local safety rules apply."
+            "que": "Under Mexico's standard, **work at height** is {nom009_altura}: the beam and the ceiling tray almost always are. For the ladder, the standard calls for {nom009_escalera_uso}; here it’s worth having someone below even when it’s lower. And the standard requires {nom009_escalera}. In your country, your local safety rules apply."
           },
           "peso": {
             "titulo": "The server takes two",
-            "que": "The empty chassis weighs {chasis_peso} and Mexico's workplace lifting standard puts one person's limit at {nom036_carga}: it goes to the rack with two people."
+            "que": "The chassis alone weighs {chasis_peso}, and Mexico's workplace lifting standard puts one person's limit at {nom036_carga} and a team of two's at {nom036_equipo}: it goes to the rack with two people, and if the built server weighs more, with three or a lift."
           },
           "contacto": {
             "titulo": "The cabinet's outlets",

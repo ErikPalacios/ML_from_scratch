@@ -45,8 +45,10 @@
     {
       "id": "gpu_enfriado",
       "dato": "Enfriamiento",
-      "valor": "turbina (blower) que saca el aire caliente por la placa de atrás",
-      "fuente": "https://www.pugetsystems.com/parts/Video-Card/NVIDIA-RTX-PRO-6000-Blackwell-Max-Q-Workstation-Edition-96GB-PCI-E-16222/"
+      "valor": "turbina (blower)",
+      "fuente": "https://www.pugetsystems.com/parts/Video-Card/NVIDIA-RTX-PRO-6000-Blackwell-Max-Q-Workstation-Edition-96GB-PCI-E-16222/",
+      "nota": "Puget Systems: «blower-style». La fase 9 quitó «por la placa de atrás»: ni Puget ni NVIDIA lo dicen (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "gpu_conector",
@@ -124,6 +126,14 @@
       "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
     },
     {
+      "id": "eth_10g_cat6a",
+      "dato": "Cable para 10 Gb/s (10GBASE-T)",
+      "valor": "Cat 6A llega a 100 m; Cat 6, a unos 55 m",
+      "fuente": "https://en.wikipedia.org/wiki/10_Gigabit_Ethernet",
+      "nota": "Wikipedia, 10 Gigabit Ethernet, 10GBASE-T: «Category 6A is required to reach the full distance and category 5e or 6 may reach up to 55 metres» (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
+    },
+    {
       "id": "madre_bmc",
       "dato": "BMC",
       "valor": "ASPEED AST2600",
@@ -132,8 +142,10 @@
     {
       "id": "madre_m2",
       "dato": "M.2",
-      "valor": "4 ranuras M.2 PCIe 5.0 x4, debajo del disipador grande",
-      "fuente": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/"
+      "valor": "4 ranuras M.2 PCIe 5.0 x4, con sus disipadores",
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
+      "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 1-12 y 2-4. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. El M.2_1 tiene su disipador chico; los otros tres, el grande.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "madre_fotos",
@@ -146,14 +158,18 @@
       "id": "ram_modelo",
       "dato": "RAM",
       "valor": "Kingston Server Premier KSM64R52BD4-64MD",
-      "fuente": "https://www.kingston.com/th/memory/server-premier/ddr5-6400mts-ecc-registered-dimm"
+      "fuente": "https://kingston.com/datasheets/KSM64R52BD4-64MD.pdf",
+      "nota": "Hoja de datos de Kingston (64 GB, 2Rx4, PC5-6400 CL52, Registered ECC); la página de producto de antes respondió 403 (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "ram_gb",
       "dato": "Cada módulo",
       "valor": "64",
       "unidad": "GB DDR5-6400 RDIMM con ECC",
-      "fuente": "https://www.kingston.com/th/memory/server-premier/ddr5-6400mts-ecc-registered-dimm"
+      "fuente": "https://kingston.com/datasheets/KSM64R52BD4-64MD.pdf",
+      "nota": "Hoja de datos de Kingston (64 GB, 2Rx4, PC5-6400 CL52, Registered ECC); la página de producto de antes respondió 403 (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "ram_total",
@@ -273,8 +289,10 @@
       "id": "chasis_peso",
       "dato": "Peso",
       "valor": "27.22",
-      "unidad": "kg sin piezas",
-      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b"
+      "unidad": "kg",
+      "fuente": "https://www.supermicro.com/en/products/chassis/4u/747/sc747btq-r2k04b",
+      "nota": "Página del chasis: 60 lb (27.22 kg) netos, con sus dos fuentes y sus ventiladores. Supermicro se contradice: la del SYS-7048GR-TR, el mismo chasis ya con tarjeta, da 20.9 kg netos; aquí se usa la cifra mayor (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "chasis_madre",
@@ -399,7 +417,9 @@
       "dato": "5 V de espera de cada fuente",
       "valor": "1",
       "unidad": "A",
-      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf"
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "La hoja de datos dice «Rated 1A»; el apéndice B del manual del SC747 (p. 81) da «+5Vsb/4A» y «Platinum»: se deja la hoja de datos de la fuente (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "fuente_holdup",
@@ -428,11 +448,11 @@
     },
     {
       "id": "riel_fondo",
-      "dato": "Fondo de rack que aceptan",
+      "dato": "Fondo de rack que aceptan (entre los postes de adelante y los de atrás)",
       "valor": "de 26.5 a 36.4 pulgadas (673 a 925 mm)",
-      "fuente": "https://www.pbtech.com/product/SVRSPM00059",
-      "nota": "Dato de un revendedor (PB Tech: «26.5\" to 36.4\" rail set»), no de Supermicro; Exxact solo da el máximo. Revisado el 2026-12-03.",
-      "revisado": "2026-12-03"
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, p. 17: «MCP-290-00059-0B (26.5\" - 36.4\")», y p. 24. Antes la fuente era un revendedor (PB Tech), que hoy responde 403 (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "chasis_edad",
@@ -538,8 +558,9 @@
     {
       "id": "iec_c13",
       "dato": "C13 / C14",
-      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es la entrada del equipo y el C13 el enchufe del cable",
-      "fuente": "https://en.wikipedia.org/wiki/IEC_60320"
+      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es el lado macho y el C13 el hembra: la fuente trae una entrada C14, la PDU contactos C13 y el cable uno de cada uno",
+      "fuente": "https://en.wikipedia.org/wiki/IEC_60320",
+      "revisado": "2026-12-10"
     },
     {
       "id": "iec_c19",
@@ -608,7 +629,7 @@
     {
       "id": "gpu_server",
       "dato": "La versión de servidor de la GPU",
-      "valor": "RTX PRO 6000 Blackwell Server Edition: pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
+      "valor": "pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
       "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
     },
     {
@@ -672,9 +693,10 @@
     {
       "id": "madre_cha_fan",
       "dato": "Los conectores de ventilador del chasis",
-      "valor": "CHA_FAN1 a CHA_FAN5, de 3 A (36 W), controlados por Q-Fan",
+      "valor": "CHA_FAN1 a CHA_FAN5, de 3 A (36 W), controlados por Q-Fan, o por el BMC desde su página web",
       "fuente": "https://doc.moyo.ua/19319326_1708005161.pdf",
-      "nota": "Manual de ASUS (E22564), tabla de ventiladores, p. 1-11. Revisado el 2026-12-03."
+      "nota": "Manual de ASUS (E22564), tabla de ventiladores, p. 1-11. Con el BMC encendido, los ventiladores se controlan desde su página web; para usar Q-Fan en el BIOS, ASUS pide poner «BMC_SW» en «disabled» (página de la tarjeta). Revisado el 2026-12-10, fase 9.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "gpu_server_w",
@@ -734,7 +756,7 @@
       "dato": "Manual de la tarjeta madre",
       "valor": "Manual de usuario de la ASUS Pro WS WRX90E-SAGE SE (E27563)",
       "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
-      "nota": "La 4.ª edición (dic. 2025), del sitio de descargas de ASUS, como en la torre; revisado el 2026-12-10. Los hechos que citan la 1.ª edición (E22564, en doc.moyo.ua, que la fase 6 leyó completa el 2026-12-10) dicen lo mismo en la misma página: entre las dos solo cambiaron dos nombres (U5G_E12 → U5G_89, PWRBTN → PWR_BTN).",
+      "nota": "La 4.ª edición (dic. 2025), del sitio de descargas de ASUS; revisado el 2026-12-10. Los hechos que citan la 1.ª edición (E22564, en doc.moyo.ua) dicen lo mismo en la misma página. Entre las dos cambiaron unos nombres (U5G_E12 → U5G_89, PWRBTN → PWR_BTN, y PLED y HDLED → +PWR_LED- y +HDD_LED-, p. 1-20), y en la 4.ª los SlimSAS ya no admiten SATA (p. 1-13).",
       "revisado": "2026-12-10"
     },
     {
@@ -742,7 +764,31 @@
       "dato": "La herramienta del chasis",
       "valor": "un desarmador de cruz (Phillips)",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
-      "nota": "Manual del SC747, cap. 4.1, p. 28 («Overview»): es la única herramienta que nombra (revisado el 2026-12-10)."
+      "nota": "Manual del SC747, cap. 4.1, p. 28 («Overview»): es el que pide para armarlo. Para quitar las patas antes de los rieles pide además un desarmador plano (p. 21), y para el kit opcional de ventiladores de atrás, pinzas (p. 55) (revisado el 2026-12-10, fase 9)."
+    },
+    {
+      "id": "sc747_plano",
+      "dato": "Para quitarle las patas",
+      "valor": "un desarmador plano",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, p. 21: «Using a flat head screwdriver»; la p. 20 pide quitar las patas y la tapa antes de poner los rieles (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "sc747_a_rack",
+      "dato": "Pasar el chasis de torre a rack",
+      "valor": "se le quitan las patas y la tapa de plástico, y el módulo de discos se gira 90°; su tapa horizontal (MCP-210-74703-0B) se compra aparte",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, p. 20 («Both the feet and cover must be removed before installing the rails»), p. 21 (la tapa, con su palanca azul, y las patas) y p. 32 y 33 (girar el módulo de discos y cambiar su tapa por la horizontal, que se vende aparte) (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "sc747_kit_atras",
+      "dato": "El kit de ventiladores de atrás",
+      "valor": "MCP-320-00046-0N-KIT, se compra aparte; Supermicro lo pide con GPUs pasivas",
+      "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
+      "nota": "Manual del SC747, p. 54: «may be ordered separately (MCP-320-00046-0N-KIT)»; la página del SYS-7048GR-TR: «required for Passive GPUs» (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "asus_m2_phillips",
@@ -796,9 +842,9 @@
     {
       "id": "sc747_estabilidad",
       "dato": "Que el rack no se voltee",
-      "valor": "el estabilizador del rack tiene que estar puesto, y se saca una sola cosa a la vez: dos afuera al mismo tiempo pueden voltear el rack",
+      "valor": "el estabilizador del rack tiene que estar puesto (o el rack atornillado al piso), y se saca una sola cosa a la vez: dos afuera al mismo tiempo pueden voltear el rack",
       "fuente": "https://www.supermicro.com/manuals/chassis/4U/SC747.pdf",
-      "nota": "Manual del SC747, cap. 3, p. 18 («Rack Precautions»: «You should extend only one component at a time») y p. 25 («Stability hazard») (revisado el 2026-12-10)."
+      "nota": "Manual del SC747, cap. 3, p. 18 («Rack Precautions»: el estabilizador, o el rack atornillado al piso; «You should extend only one component at a time») y p. 25 («Stability hazard») (revisado el 2026-12-10, fase 9)."
     },
     {
       "id": "sc747_ventiladores_corriente",
@@ -823,6 +869,15 @@
       "unidad": "kg (hombres de 18 a 45 años; 20 kg mujeres de 18 a 45 y hombres de más de 45)",
       "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5544579",
       "nota": "Tabla 1 del numeral 8.3, inciso b), subinciso 2): 25 kg los hombres de 18 a 45 años; 20 kg las mujeres de 18 a 45 y los hombres de más de 45; 15 kg las mujeres de más de 45; 7 kg los menores de 18. Es la norma de los centros de trabajo; aquí se usa como referencia (revisado el 2026-12-10)."
+    },
+    {
+      "id": "nom036_equipo",
+      "dato": "Lo más que debe levantar un equipo de dos (NOM-036-1-STPS-2018, 8.3 b) 3) I)",
+      "valor": "33",
+      "unidad": "kg: dos tercios de la suma de sus límites (dos hombres de 18 a 45 años; 30 kg si uno es mujer u hombre de más de 45)",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5544579",
+      "nota": "Numeral 8.3, inciso b), subinciso 3), I: un equipo carga «dos terceras partes de la suma de sus capacidades individuales»; con 25 + 25 kg son 33.3 kg, y con 25 + 20 kg, 30 kg. El II pide equipo auxiliar si pesa más (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "rack_tiempo",
@@ -875,7 +930,7 @@
     {
       "id": "asus_madre_tornillos",
       "dato": "La tarjeta al chasis",
-      "valor": "la placa de los puertos de atrás ya viene puesta en la tarjeta; se fija con 10 tornillos, sin apretarlos de más",
+      "valor": "la placa de los puertos de atrás ya viene puesta; la tarjeta se fija con 10 tornillos, sin apretarlos de más",
       "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketsTR5/Pro_WS_WRX90E-SAGE_SE/E27563_Pro_WS_WRX90E-SAGE_SE_EM_V4_WEB.pdf?model=Pro%20WS%20WRX90E-SAGE%20SE",
       "nota": "Manual de ASUS (E27563, 4.ª edición, dic. 2025), p. 2-13. Revisado el 2026-12-10; la 1.ª edición (E22564) dice lo mismo en la misma página. Los círculos del dibujo marcan dónde van los tornillos; no dice nada de chasis de otra marca.",
       "revisado": "2026-12-10"
@@ -971,9 +1026,9 @@
     {
       "id": "backplane_ventiladores",
       "dato": "Los ventiladores en el backplane",
-      "valor": "tres conectores de ventilador (JP54, JP56 y JP60) y una alarma que suena si falla un ventilador o un disco, o si adentro pasa de 45 °C",
+      "valor": "tres conectores de ventilador (JP54, JP56 y JP60) y una alarma que suena si falla un ventilador o un disco, o si adentro pasa de 45 °C (así viene de fábrica)",
       "fuente": "https://www.supermicro.com/manuals/other/BPN-SAS-747TQ.pdf",
-      "nota": "Guía del backplane SAS-747TQ (Rev. 1.0), p. 2-3 (los conectores: tierra, 12 V y tacómetro; el cuarto pin, vacío) y p. 2-5 («This backplane can use up to three fans»; cada uno con sus dos jumpers, y la alarma) (revisado el 2026-12-10).",
+      "nota": "Guía del backplane SAS-747TQ (Rev. 1.0), p. 2-3 (los conectores: tierra, 12 V y tacómetro; el cuarto pin, vacío) y p. 2-5 («This backplane can use up to three fans»; cada uno con sus dos jumpers, y la alarma) (revisado el 2026-12-10). El jumper JP25 cambia el límite: 45 °C abierto (de fábrica), 50 °C en 1-2 y 55 °C en 2-3 (fase 9).",
       "revisado": "2026-12-10"
     },
     {
@@ -1029,7 +1084,7 @@
       "dato": "Guía del BMC",
       "valor": "Guía de usuario del ASUS ASMB11-iKVM (E20952)",
       "fuente": "https://content.etilize.com/Additional-pdf3/1076641374.pdf",
-      "nota": "ASUS, 1.ª edición (nov. 2022), en el sitio de un distribuidor de fichas técnicas (etilize); es la que nombra el manual de la tarjeta. Revisado el 2026-12-10.",
+      "nota": "ASUS, 1.ª edición (nov. 2022), en el sitio de un distribuidor de fichas técnicas (etilize). El manual de la tarjeta solo dice «ASUS ASMB management device», sin modelo: que sea esta guía (la del ASMB11, con el AST2600 de esta tarjeta) es deducción de la página. Revisado el 2026-12-10, fase 9.",
       "revisado": "2026-12-10"
     },
     {
@@ -1765,7 +1820,7 @@
     }
   ],
   "medidas": {
-    "nota": "Milímetros. El rack y el chasis salen de sus hechos (U, 19 pulgadas, el hueco, el patrón de agujeros, las medidas del chasis, las fuentes y los ventiladores). Aproximado y dicho en la página: el fondo del rack (no hay norma; aquí uno común), la PDU (dibujada recortada: la real mide casi lo alto del rack), dónde va cada pieza dentro del chasis (el manual del chasis no se pudo leer el 2026-12-03), los dos conectores de ventilador que la torre no usa y la posición de los conectores en la tarjeta (sobre la foto de ASUS, como en la torre).",
+    "nota": "Milímetros. El rack y el chasis salen de sus hechos (U, 19 pulgadas, el hueco, el patrón de agujeros, las medidas del chasis, las fuentes y los ventiladores). Aproximado y dicho en la página: el fondo del rack (no hay norma; aquí uno común), la PDU (dibujada recortada: la real mide casi lo alto del rack), dónde va cada pieza dentro del chasis (el manual del SC747 dice qué va, no a cuántos milímetros; se leyó completo el 2026-12-10), los dos conectores de ventilador que la torre no usa y la posición de los conectores en la tarjeta (sobre la foto de ASUS, como en la torre).",
     "rack": {
       "u": 44.45,
       "panel": 482.6,
@@ -1987,11 +2042,14 @@
         "id": "riel_dentro",
         "pieza": "rieles",
         "hechos": [
-          "riel_modelo"
+          "riel_modelo",
+          "sc747_a_rack",
+          "sc747_plano"
         ],
         "manual": {
           "doc": "sc747",
-          "pagina": "23"
+          "pagina": "20, 21, 23",
+          "hecho": "sc747_a_rack"
         }
       },
       {
@@ -2034,7 +2092,7 @@
         ],
         "manual": {
           "doc": "asus",
-          "pagina": "2-3",
+          "pagina": "1-6, 2-3",
           "hecho": "kingston_ram"
         }
       },
@@ -2152,7 +2210,7 @@
         ],
         "manual": {
           "doc": "asus",
-          "pagina": "1-11, 2-14",
+          "pagina": "1-11, 2-15",
           "hecho": "asus_cpu_pcie"
         }
       },
@@ -2313,7 +2371,7 @@
         ],
         "manual": {
           "doc": "sc747",
-          "pagina": "30",
+          "pagina": "28, 30",
           "hecho": "sc747_desconectar"
         }
       },
@@ -2326,12 +2384,13 @@
           "cma",
           "nom036_carga",
           "sc747_asas",
-          "sc747_estabilidad"
+          "sc747_estabilidad",
+          "nom036_equipo"
         ],
         "quien": "dos_personas",
         "manual": {
           "doc": "sc747",
-          "pagina": "25",
+          "pagina": "18, 25",
           "hecho": "sc747_estabilidad"
         }
       },
@@ -2483,7 +2542,7 @@
     ]
   },
   "mano": {
-    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador en la fase 2; la fase 6 lo volvió a bajar y confirmó las páginas de los pasos), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. Fase 6 (2026-12-10): cada paso cita su manual; el cuidado de la compatibilidad va primero, porque nadie publica que la tarjeta ASUS atornille en este chasis. El manual del disipador Noctua NH-D9 TR5-SP6 4U existe, pero no se pudo abrir (noctua.at pide verificar el navegador): sus dos pasos dicen «sin manual a la vista».",
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): las herramientas y los cuidados salen del manual del chasis Supermicro SC747 (leído en el navegador en la fase 2; la fase 6 lo volvió a bajar y confirmó las páginas de los pasos), del de la tarjeta ASUS y de la NOM-036-1-STPS-2018 (el peso). El tiempo es estimado. Fase 6 (2026-12-10): cada paso cita su manual; el cuidado de la compatibilidad va primero, porque nadie publica que la tarjeta ASUS atornille en este chasis. El manual del disipador Noctua NH-D9 TR5-SP6 4U existe, pero no se pudo abrir (noctua.at pide verificar el navegador): sus dos pasos dicen «sin manual a la vista». Fase 9 (2026-12-10): el Torx T20 y el desarmador plano a «Antes de empezar», preparar el chasis para el rack (patas, tapa y módulo de discos) en el paso de los rieles de adentro, y el límite de un equipo de dos (NOM-036, 8.3 b) 3) I) en el cuidado del peso.",
     "personas": 2,
     "dificultad": "alta",
     "tiempo": "rack_tiempo",
@@ -2500,6 +2559,24 @@
           "madre",
           "gpu1",
           "gpu2"
+        ]
+      },
+      {
+        "id": "plano",
+        "hechos": [
+          "sc747_plano"
+        ],
+        "pasos": [
+          "riel_dentro"
+        ]
+      },
+      {
+        "id": "torx",
+        "hechos": [
+          "lenovo_torx"
+        ],
+        "pasos": [
+          "cpu"
         ]
       },
       {
@@ -2554,6 +2631,7 @@
         "hechos": [
           "chasis_peso",
           "nom036_carga",
+          "nom036_equipo",
           "sc747_asas"
         ]
       },

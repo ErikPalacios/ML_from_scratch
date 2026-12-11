@@ -542,7 +542,7 @@ export function avisoPaso(p, tx) {
   if (q) h += `<p class="aviso-paso aviso-paso--${p.quien}"><b>${q.titulo}</b> ${q.texto}</p>`;
   const m = p.manual && tx.manuales[p.manual.doc];
   const pag = m && p.manual.pagina ? String(p.manual.pagina).replace(/[<>&"]/g, '') : '';
-  if (m) h += `<p class="aviso-manual">${tx.manual} <a href="${m.url}" rel="noopener" target="_blank">${m.nombre}</a>${pag ? `, ${/^\d/.test(pag) ? tx.pagina.replace('%p', pag) : pag}` : ''}</p>`;
+  if (m) h += `<p class="aviso-manual">${tx.manual} <a href="${m.url}" rel="noopener" target="_blank">${m.nombre}</a>${pag ? `, ${/^\d/.test(pag) ? tx.pagina.replace('%p', pag) : (tx.secciones?.[pag] || pag)}` : ''}</p>`;
   else if (p.sin_manual && tx.sin_manual) h += `<p class="aviso-manual aviso-manual--sin">${tx.sin_manual}</p>`;
   return h;
 }

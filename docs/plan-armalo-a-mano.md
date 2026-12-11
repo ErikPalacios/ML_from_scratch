@@ -1,6 +1,6 @@
 # Plan: «Ármalo a mano», de simulador a guía para armarlo de verdad
 
-Versión 1, del 2026-12-10. Vive en `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés. Va de la mano con `docs/plan-afiliados.md`: este plan deja hecha la lista de piezas y el lugar de los links; aquel pone los links cuando existan las altas.
+Versión 1, del 2026-12-10. **Completado el 2026-12-10** (fases 1 a 9; la 9 es la revisión final). Vive en `apps/arma-tu-servidor` (armaservidor.trueml.app), en español y en inglés. Va de la mano con `docs/plan-afiliados.md`: este plan deja hecha la lista de piezas y el lugar de los links; aquel pone los links cuando existan las altas.
 
 Lo pidió el usuario el 2026-12-10: que quien entre a la sección **«Ármalo a mano»** de la portada sepa que esos equipos **se arman a mano de verdad**, y que quien vaya en serio tenga lo que le falta para hacerlo: qué herramientas, cuánto tarda, qué comprar, qué pasos no le tocan a él y una hoja para tener junto a la mesa.
 

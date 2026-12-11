@@ -696,7 +696,15 @@
       "dato": "Manual de la tarjeta de video",
       "valor": "Guía de usuario de la GeForce RTX 5090 de NVIDIA",
       "fuente": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
-      "nota": "La guía de la tarjeta de fábrica de NVIDIA; la de la RTX 4090 (https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf) dice lo mismo en sus páginas 6 a 10. Para la 2060 y la 3060 no se encontró una guía así: si tu tarjeta trae la suya, manda esa. Las páginas son las del PDF. Revisado el 2026-12-10.",
+      "nota": "La guía de la tarjeta de fábrica de NVIDIA; la de la RTX 4090 (https://www.nvidia.com/content/geforce-gtx/GeForce_RTX_4090_QSG_Rev1.pdf) dice casi lo mismo en sus páginas 6 a 10, salvo cuándo se conecta el cable de corriente. Para la 2060 y la 3060 no se encontró una guía así: si tu tarjeta trae la suya, manda esa. Las páginas son las del PDF. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "nvidia_cable_antes",
+      "dato": "El cable de corriente de la tarjeta: ¿antes o después?",
+      "valor": "la guía de la RTX 5090 recomienda conectarlo a la tarjeta antes de meterla en la ranura; la de la 4090, después",
+      "fuente": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
+      "nota": "Guía de la RTX 5090, p. 9: «we recommend plugging the power dongle into the graphics card first … before plugging the graphics card into the motherboard». La guía rápida de la 4090 lo conecta después (p. 8 a 10) (revisado el 2026-12-10, fase 9).",
       "revisado": "2026-12-10"
     },
     {
@@ -711,10 +719,10 @@
     {
       "id": "compu_desarmador",
       "dato": "La herramienta",
-      "valor": "un desarmador de cruz",
-      "nota": "Estimado: ninguno de los cuatro manuales nombra la herramienta con palabras (los de Corsair y DeepCool son dibujos). Es el desarmador de casi todos los tornillos de una computadora de escritorio.",
+      "valor": "un desarmador de cruz (Phillips), el que pide ASUS para los tornillos del M.2",
+      "nota": "Manual de ASUS E21902, p. 1-14: «Use a Phillips screwdriver when removing or installing the screws»; los tornillos del disipador del M.2, p. 1-14 y 1-15. Antes era estimado (revisado el 2026-12-10, fase 9).",
       "revisado": "2026-12-10",
-      "estimado": true
+      "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf"
     },
     {
       "id": "asus_c_estatica",
@@ -759,9 +767,9 @@
     {
       "id": "asus_c_m2",
       "dato": "El disco M.2",
-      "valor": "se quita el disipador de la ranura, el disco se asegura girando el Q-Latch en el sentido del reloj y se le quita la película a los pads térmicos",
+      "valor": "se quita el disipador de la ranura, el disco se asegura girando el Q-Latch en el sentido del reloj, se le quita la película a los pads térmicos del disipador, y el disipador vuelve a su lugar con sus tornillos",
       "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
-      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-14 y 1-15: «Rotate the M.2 Q-Latch clockwise to secure the M.2 in place». Revisado el 2026-12-10. Y: «Remove the plastic film from the thermal pads».",
+      "nota": "Manual de ASUS E21902 (V3, abril de 2023), p. 1-14 y 1-15: «Rotate the M.2 Q-Latch clockwise to secure the M.2 in place». Revisado el 2026-12-10. Y: «Remove the plastic film from the thermal pads». Y, pasos 5 y 6 de la p. 1-15: «Replace the heatsink(s)», «Secure the heatsink(s) using the screws removed previously» (fase 9).",
       "revisado": "2026-12-10"
     },
     {
@@ -783,7 +791,7 @@
     {
       "id": "asus_c_panel",
       "dato": "El conector del panel",
-      "valor": "se llama PANEL: ahí van el botón de encendido (PWRBTN), el de reinicio y las luces",
+      "valor": "se llama PANEL: ahí van el botón de encendido (PWRSW), el de reinicio y las luces",
       "fuente": "https://dlcdnets.asus.com/pub/ASUS/mb/Socket%20AM5/TUF%20GAMING%20B650-PLUS%20WIFI/E21902_TUF_GAMING_B650-PLUS_WIFI_UM_V3_WEB.pdf",
       "nota": "Manual de ASUS E21902, p. 1-6: «System Panel header», con «Power Button/Soft-off Button header (PWRSW)» y «Reset button header (RESET)». Revisado el 2026-12-10.",
       "revisado": "2026-12-10"
@@ -874,6 +882,14 @@
       "nota": "Wikipedia, ATX (revisado el 2026-12-02)."
     },
     {
+      "id": "atx_5vsb_casa",
+      "dato": "5 V de espera en una compu de casa",
+      "valor": "da poquita energía con el equipo apagado, para el encendido suave: que el botón de encendido funcione",
+      "fuente": "https://en.wikipedia.org/wiki/ATX",
+      "nota": "Wikipedia, ATX, sección «Power supply»: «The 5 VSB supply is used to produce trickle power to provide the soft-power feature of ATX when a PC is turned off». El hecho atx_5vsb de la torre y el rack habla del BMC, que esta tarjeta no tiene (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
       "id": "ak400_pasta",
       "dato": "La pasta del disipador",
       "valor": "trae la pasta térmica ya puesta",
@@ -924,9 +940,9 @@
     {
       "id": "gab_postes",
       "dato": "Los postes de la tarjeta madre",
-      "valor": "los postes y los tornillos de la tarjeta madre vienen en la bolsa de accesorios",
+      "valor": "los tornillos de la tarjeta madre y de los discos (18) y 3 postes de más vienen en la bolsa de accesorios",
       "fuente": "https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/WW_4000D_4000D_Airflow_QSG_AB.pdf",
-      "nota": "Guía rápida del 4000D, p. 1 («Motherboard standoff», «MBD / HDD screws»); cómo se pone la tarjeta, en el dibujo de las p. 5 y 6. Revisado el 2026-12-10.",
+      "nota": "Guía rápida del 4000D, p. 2 («MBD / HDD screws ×18», «Motherboard standoff ×3»); cómo se pone la tarjeta, en el dibujo de la p. 5 (revisado el 2026-12-10, fase 9).",
       "revisado": "2026-12-10"
     },
     {
@@ -1426,11 +1442,12 @@
           "nvidia_apagada",
           "nvidia_tapas",
           "nvidia_ranura",
-          "pc_madre_ranuras"
+          "pc_madre_ranuras",
+          "nvidia_cable_antes"
         ],
         "manual": {
           "doc": "nvidia",
-          "pagina": "6–8",
+          "pagina": "6, 7, 9, 10",
           "hecho": "nvidia_ranura"
         }
       },
@@ -1441,7 +1458,7 @@
         "hechos": [
           "rme_cables",
           "atx_pson",
-          "atx_5vsb"
+          "atx_5vsb_casa"
         ],
         "manual": {
           "doc": "asus",
@@ -1550,7 +1567,7 @@
         "cable": "corriente",
         "hechos": [
           "rme_interruptor",
-          "atx_5vsb",
+          "atx_5vsb_casa",
           "asus_c_desconectar"
         ],
         "manual": {
@@ -1679,6 +1696,7 @@
           "compu_desarmador"
         ],
         "pasos": [
+          "nvme",
           "disipador",
           "tarjeta",
           "fuente",

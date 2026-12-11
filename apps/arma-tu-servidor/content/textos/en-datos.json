@@ -78,11 +78,11 @@
     },
     "equipos/enchufalo": {
       "gpu_server": {
-        "valor": "RTX PRO 6000 Blackwell Server Edition: passive (no fan), up to 600 W, and it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
+        "valor": "passive (no fan), up to 600 W; it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
         "dato": "The server version of the GPU"
       },
       "fuente_redundancia": {
-        "valor": "hot-swap, N+N: with two, either one alone must carry the whole load"
+        "valor": "hot-swap and N+N redundant: with two installed, either one alone must carry the whole load"
       },
       "fuente_holdup": {
         "unidad": "ms at 75 % load"
@@ -91,10 +91,10 @@
         "valor": "PMBus 1.2, so the system can read each power supply remotely"
       },
       "iec_c13": {
-        "valor": "10 A (IEC; 15 A under UL in North America); the C14 is the inlet on the equipment and the C13 the connector on the cord"
+        "valor": "10 A (IEC; 15 A under UL in North America); C14 is the male side and C13 the female side: the power supply has a C14 inlet, the PDU has C13 outlets, and the cord has one of each"
       },
       "ab": {
-        "valor": "each cord to a different PDU: the power supplies split the load half and half, and if one PDU goes dark the other carries 100 %"
+        "valor": "each cord goes to a different PDU; the power supplies split the load evenly, and if one PDU goes dark the other carries 100%"
       },
       "redundancia": {
         "valor": "every needed part (N) has at least one spare; two active power supplies in a server are the 1+1 example"
@@ -121,7 +121,7 @@
         "valor": "watch each circuit against 40 % and never go over 50 % of its capacity, because if the other one goes down this one carries everything"
       },
       "pdu_modelo": {
-        "valor": "APC AP8858NA3: 0U, 18 C13 and 2 C19 outlets, 208 V, 20 A NEMA L6-20P plug (16 A continuous), 3,300 VA"
+        "valor": "APC AP8858NA3: 0U, 18 C13 and 2 C19 outlets, 200 to 240 V input (208 V nominal), 20 A NEMA L6-20P plug (16 A continuous), 3,300 VA"
       },
       "pdu_8841": {
         "valor": "APC AP8841: 30 A NEMA L6-30P plug (24 A continuous), 200 to 240 V"
@@ -190,7 +190,7 @@
         "valor": "flexible cords shall not be used “as a substitute for the fixed wiring of a structure”"
       },
       "multi_modelo": {
-        "valor": "Truper Volteck MUL-660: 6 outlets, 600 J surge protector, 14 AWG cord 90 cm long, 125 V, NOM-003-SCFI"
+        "valor": "Truper MUL-660 (code 47185): 6 outlets, 600 J surge protector, 14 AWG cord 90 cm long, 125 V, NOM-003-SCFI"
       },
       "pieza:tablero": {
         "real": "A Square D QO load center"
@@ -232,7 +232,7 @@
         "valor": "its provisions “must not be taken as an installation design guide or as an instruction manual for unqualified persons” (our translation)"
       },
       "apc_caja": {
-        "valor": "the PDU, its installation guide, the brackets to mount it in the rack, a safety sheet and a configuration cable"
+        "valor": "the PDU, its installation guide, a locking input power cord, the brackets to mount it in the rack, a serial configuration cable and a safety guide"
       },
       "manual_apc": {
         "dato": "PDU safety sheet",
@@ -246,7 +246,7 @@
         "unidad": "hours"
       },
       "pieza:circuito_a": {
-        "real": "The circuit cable, in the gauge NOM-001-SEDE-2012 (240-4(d)) calls for its breaker"
+        "real": "The circuit wire, in the gauge NOM-001-SEDE-2012 (240-4(d)) calls for with its breaker"
       },
       "pieza:corriente_1": {
         "real": "A C13 to C14 power cord"
@@ -282,6 +282,15 @@
       "apc_vertical": {
         "dato": "How the PDU goes (APC)",
         "valor": "a 0U PDU stands upright, in a rack made for IT equipment"
+      },
+      "compra_contacto": {
+        "valor": "NEMA L6-20R, 20 A and 250 V, the one that takes the PDU's L6-20P plug"
+      },
+      "compra_breaker": {
+        "valor": "2-pole, 20 A, whichever one your panel accepts (in a Square D QO panel, the QO220); the qualified person chooses it"
+      },
+      "apc_no_solo": {
+        "valor": "a trained person (a “Skilled Person”), in a restricted-access area, and never alone (“Do not work alone”)"
       }
     },
     "equipos/jetson": {
@@ -304,7 +313,7 @@
         "dato": "Power modes"
       },
       "nano_red": {
-        "unidad": "Gb/s (one Gigabit Ethernet port)"
+        "unidad": "Gb/s, one Gigabit Ethernet port"
       },
       "nano_precio": {
         "unidad": "(went up in July 2026; launched at US$249 in Dec. 2024)",
@@ -320,16 +329,16 @@
         "valor": "UHS-I up to SDR104"
       },
       "kit_m2": {
-        "valor": "one 2280 with PCIe 3.0 x4 and one 2230 with PCIe 3.0 x2; the NVMe is optional, but recommended"
+        "valor": "a 2280 with PCIe 3.0 x4 and a 2230 with PCIe 3.0 x2"
       },
       "kit_wifi": {
-        "valor": "2230, with the wireless module included"
+        "valor": "a 2230-size wireless module, included"
       },
       "kit_usb": {
         "valor": "4 USB 3.2 Gen2 Type-A and 1 USB-C"
       },
       "kit_dp": {
-        "valor": "1 DisplayPort 1.2 (+MST), the only video output"
+        "valor": "1 DisplayPort 1.2 port (with MST), the only video output"
       },
       "kit_dc": {
         "valor": "5.5 × 2.5 mm DC barrel jack, with a 19 V power supply in the box"
@@ -437,7 +446,7 @@
         "valor": "with a tool like Balena Etcher; copying the file onto the stick doesn't work"
       },
       "iso_no_live": {
-        "valor": "only installs: it doesn't boot the full system so you can try it out"
+        "valor": "only installs the system; it doesn't boot a live system you can try out"
       },
       "iso_boot_manager": {
         "valor": "Esc at the NVIDIA logo, then “Boot Manager” and your USB stick"
@@ -617,6 +626,15 @@
       "firmware_revisar": {
         "dato": "Checking the firmware",
         "valor": "NVIDIA asks you to power it on once before installing, with the monitor and keyboard, and press Esc at the NVIDIA logo to read the version"
+      },
+      "placa_esd": {
+        "valor": "the board has static-sensitive parts: it calls for anti-static and grounding techniques, and NVIDIA won’t replace a board damaged by a discharge"
+      },
+      "placa_sin_corriente": {
+        "valor": "power the board down and remove the power before plugging or unplugging anything, the M.2 connector included, and wait for the red VDD_IN LED to go off, or 5 minutes"
+      },
+      "jetson_desarmador": {
+        "valor": "a small Phillips screwdriver, for the screw that holds the NVMe drive"
       }
     },
     "equipos/memoria-unificada": {
@@ -710,7 +728,7 @@
         "dato": "Memory per GPU"
       },
       "gpu_enfriado": {
-        "valor": "blower that exhausts hot air out the rear bracket",
+        "valor": "blower fan",
         "dato": "Cooling"
       },
       "gpu_conector": {
@@ -736,7 +754,7 @@
         "valor": "two 10 Gb ports (Intel) and one 1 Gb port just for the BMC"
       },
       "madre_m2": {
-        "valor": "4 M.2 PCIe 5.0 x4 slots, under the big heatsink"
+        "valor": "4 M.2 PCIe 5.0 x4 slots, with their heatsinks"
       },
       "ram_gb": {
         "unidad": "GB DDR5-6400 ECC RDIMM"
@@ -765,17 +783,14 @@
       "chasis_tam": {
         "valor": "465.4 × 177 × 678.5 mm (H × W × D as a tower; lying flat in the rack, the 177 mm is its height)"
       },
-      "chasis_peso": {
-        "unidad": "kg empty"
-      },
       "chasis_madre": {
         "valor": "up to 15.2 × 13.2-inch E-ATX, plus ATX and Micro ATX"
       },
       "chasis_ranuras": {
-        "valor": "11 full-height, full-length, designed for 4 dual-slot GPUs"
+        "valor": "11 full-height, full-length slots, designed for 4 dual-slot GPUs"
       },
       "chasis_ventiladores": {
-        "valor": "4 hot-swap 92 mm in the middle and 2 × 80 mm at the back"
+        "valor": "4 hot-swap 92 mm fans in the middle and 2 × 80 mm fans at the back"
       },
       "chasis_ventiladores_tam": {
         "valor": "92 × 92 × 38 mm (middle) and 80 × 80 × 38 mm (rear)"
@@ -784,7 +799,7 @@
         "valor": "up to 7,500 RPM for the middle fans (passive-GPU version) and 6,100 for the rear ones"
       },
       "chasis_atras_pasivas": {
-        "valor": "optional, and required with passive GPUs"
+        "valor": "optional, but required with passive GPUs"
       },
       "chasis_bahias": {
         "valor": "8 hot-swap 3.5-inch SAS/SATA, 3 × 5.25-inch, and 1 fixed internal"
@@ -799,7 +814,7 @@
         "valor": "a 16-wire ribbon cable, made for the header on Supermicro boards"
       },
       "fuente_redundancia": {
-        "valor": "hot-swap, N+N: with two, either one alone must handle everything"
+        "valor": "hot-swap and N+N redundant: with two installed, either one alone must carry the whole load"
       },
       "fuente_holdup": {
         "unidad": "ms at 75 % load"
@@ -808,10 +823,11 @@
         "valor": "1 × 24-pin ATX, 2 × 8-pin CPU, 4 × 8-pin (6+2) GPU, 4 × 6-pin, and 6 × 4-pin; no 12V-2x6"
       },
       "riel_modelo": {
-        "valor": "MCP-290-00059-0B, with handles, quick-release"
+        "valor": "MCP-290-00059-0B (quick-release, with handles)"
       },
       "riel_fondo": {
-        "valor": "from 26.5 to 36.4 inches (673 to 925 mm)"
+        "valor": "from 26.5 to 36.4 inches (673 to 925 mm)",
+        "dato": "Rack depth they fit (between the front and rear posts)"
       },
       "chasis_edad": {
         "valor": "a design from the Xeon E5 v3/v4 era, still in the catalog; the server Supermicro built on it is discontinued"
@@ -820,10 +836,10 @@
         "valor": "CPU_FAN, CPU_OPT, and 5 chassis fan headers, all 4-pin"
       },
       "madre_ipmi": {
-        "valor": "a dedicated network port to the AST2600 BMC, with server-grade IPMI and fan control from its web page"
+        "valor": "its own network port to the AST2600 BMC, with server-grade IPMI and fan control from its web page"
       },
       "disipador_tam": {
-        "valor": "134 mm tall and 95 wide; fits 4U"
+        "valor": "134 mm tall and 95 mm wide, so it fits in 4U"
       },
       "disipador_ventiladores": {
         "valor": "2 fans, 92 × 92 × 25 mm"
@@ -838,13 +854,13 @@
         "unidad": "mm across the front"
       },
       "rack_agujeros": {
-        "valor": "three per U, spaced 12.70, 15.88, and 15.88 mm; square, for cage nuts"
+        "valor": "three square holes per U (for cage nuts), spaced 12.70, 15.88 and 15.88 mm"
       },
       "rack_fondo": {
         "valor": "there's no standard; 600, 800, and 1,010 mm are common"
       },
       "iec_c13": {
-        "valor": "10 A (IEC; 15 A under UL in North America); the C14 is the equipment inlet and the C13 is the cord's connector"
+        "valor": "10 A (IEC; 15 A under UL in North America); C14 is the male side and C13 the female side: the power supply has a C14 inlet, the PDU has C13 outlets, and the cord has one of each"
       },
       "pdu_que": {
         "valor": "a rack-mounted outlet strip with many outlets to distribute power"
@@ -856,10 +872,10 @@
         "valor": "every needed part (N) has at least one spare; two active power supplies in a server are the classic 1+1 example"
       },
       "ab": {
-        "valor": "each cord to a different PDU: the power supplies split the load half and half, and if one PDU goes dark the other carries 100 %"
+        "valor": "each cord goes to a different PDU; the power supplies split the load evenly, and if one PDU goes dark the other carries 100%"
       },
       "hotswap": {
-        "valor": "replacing or adding a part without powering down or rebooting the system (SAS/SATA drives, dual power supplies)"
+        "valor": "they can be replaced or added without powering down or rebooting the system"
       },
       "pasillos": {
         "valor": "equipment takes air in the front and exhausts it out the back; fronts face a cold aisle and backs a hot aisle; ASHRAE recommends inlet air between 18 and 27 °C"
@@ -874,7 +890,7 @@
         "valor": "folds the cables so they stay connected when the server slides out on its rails"
       },
       "gpu_server": {
-        "valor": "RTX PRO 6000 Blackwell Server Edition: passive (no fan), up to 600 W, and it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
+        "valor": "passive (no fan), up to 600 W; it needs the chassis fans to push at least 43 cubic feet per minute through it, even at idle",
         "dato": "The server version of the GPU"
       },
       "gpu_maxq_rack": {
@@ -896,7 +912,7 @@
         "valor": "logs every sensor's events; filters come preset for overheating, power failures, and fan failures"
       },
       "madre_cha_fan": {
-        "valor": "CHA_FAN1 to CHA_FAN5, 3 A (36 W), controlled by Q-Fan"
+        "valor": "CHA_FAN1 to CHA_FAN5, 3 A (36 W), controlled by Q-Fan, or by the BMC from its web page"
       },
       "gpu_server_aire": {
         "valor": "at least 43 cubic feet per minute with 25 °C air (and 125 with 45 °C air), even at idle: whenever it has 12 V",
@@ -968,7 +984,7 @@
         "valor": "power down the server and remove the power cords from the rear of the power supplies"
       },
       "asus_cpu_posicion": {
-        "valor": "it fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
+        "valor": "fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
       },
       "asus_tapa": {
         "valor": "ASUS only accepts the board under warranty if it comes back with that cap on the socket"
@@ -977,7 +993,7 @@
         "valor": "don't pick the server up by its front handles: they're only for pulling it out of the rack"
       },
       "sc747_estabilidad": {
-        "valor": "the rack's stabilizer has to be in place, and only one thing comes out at a time: two out at once can tip the rack over"
+        "valor": "the rack's stabilizer has to be in place (or the rack bolted to the floor), and extend only one component at a time: two out at once can tip the rack over"
       },
       "nom036_carga": {
         "valor": "25",
@@ -1035,11 +1051,11 @@
       },
       "noctua_orientacion": {
         "dato": "How the cooler fits on this board",
-        "valor": "horizontal only: its fans blow toward the top of the motherboard"
+        "valor": "horizontally (its fans blow toward the top of the motherboard)"
       },
       "asus_madre_tornillos": {
         "dato": "The board into the chassis",
-        "valor": "the rear I/O plate already comes fitted on the board; it's held by 10 screws, not overtightened"
+        "valor": "the rear I/O shield comes pre-installed; the board is secured with 10 screws, which you shouldn't overtighten"
       },
       "nvidia_gpu_instalar": {
         "dato": "How the card goes in",
@@ -1058,7 +1074,7 @@
       },
       "backplane_ventiladores": {
         "dato": "The fans on the backplane",
-        "valor": "three fan headers (JP54, JP56 and JP60) and an alarm that sounds if a fan or a drive fails, or if it gets above 45 °C inside"
+        "valor": "three fan headers (JP54, JP56 and JP60) and an alarm that sounds if a fan or a drive fails, or if it gets above 45 °C inside (the factory setting)"
       },
       "asmb_lan": {
         "dato": "The BMC cable",
@@ -1103,6 +1119,18 @@
       "sc747_panel_dividido": {
         "dato": "The split front-panel cable (chassis manual)",
         "valor": "a split cable, from the panel’s 16 pins to several board headers (CBL-0068L), for boards that need several connections"
+      },
+      "nom036_equipo": {
+        "dato": "The most a team of two should lift (NOM-036-1-STPS-2018, 8.3 b) 3) I)",
+        "unidad": "kg: two thirds of the sum of their limits (two men aged 18 to 45; 30 kg if one is a woman or a man over 45)"
+      },
+      "sc747_plano": {
+        "dato": "To take off the feet",
+        "valor": "a flat-head screwdriver"
+      },
+      "sc747_a_rack": {
+        "dato": "Turning the tower chassis into a rack chassis",
+        "valor": "the feet and the plastic cover come off, and the drive module is rotated 90°; its horizontal cover (MCP-210-74703-0B) is sold separately"
       }
     },
     "equipos/torre": {
@@ -1111,7 +1139,7 @@
         "dato": "Memory per GPU"
       },
       "gpu_enfriado": {
-        "valor": "blower that exhausts hot air out the back bracket",
+        "valor": "blower fan",
         "dato": "Cooling"
       },
       "gpu_conector": {
@@ -1257,7 +1285,7 @@
         "valor": "by their edges, without touching their chips; anything you remove goes on an antistatic pad or in its bag"
       },
       "asus_cpu_posicion": {
-        "valor": "it fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
+        "valor": "fits in only one orientation; forcing it bends the socket contacts and damages the CPU"
       },
       "asus_tapa": {
         "valor": "ASUS only accepts the board under warranty if it comes back with that cap on the socket"
@@ -1272,7 +1300,7 @@
         "valor": "the NM-SMT4 mounting tool"
       },
       "noctua_vueltas": {
-        "valor": "3 turns on each one, then another round, until all of them stop"
+        "valor": "3 turns on each one, then repeat until they all stop"
       },
       "noctua_pasta": {
         "valor": "comes with thermal paste pre-applied (you take off its plastic cover without scratching it); if it was used before, you clean off the old paste and put a thin layer on the CPU"
@@ -1297,7 +1325,7 @@
       },
       "noctua_orientacion": {
         "dato": "How the cooler fits on this board",
-        "valor": "horizontal only: its fans blow toward the top of the motherboard"
+        "valor": "horizontally (its fans blow toward the top of the motherboard)"
       },
       "kingston_ram": {
         "dato": "How a RAM module goes in",
@@ -1313,7 +1341,7 @@
       },
       "asus_madre_tornillos": {
         "dato": "The board into the case",
-        "valor": "the rear I/O plate already comes fitted on the board; it's held by 10 screws, not overtightened"
+        "valor": "the rear I/O shield comes pre-installed; the board is secured with 10 screws, which you shouldn't overtighten"
       },
       "fractal_fuente": {
         "dato": "The power supply in the case",
@@ -1548,7 +1576,7 @@
         "unidad": "hours"
       },
       "compu_desarmador": {
-        "valor": "a Phillips screwdriver"
+        "valor": "a Phillips screwdriver, the one ASUS calls for on the M.2 screws"
       },
       "pc_cpu_caja": {
         "valor": "its own cooler, the AMD Wraith Stealth (low-profile, not a tower)"
@@ -1569,7 +1597,7 @@
         "valor": "in DIMM_A2 and DIMM_B2"
       },
       "asus_c_m2": {
-        "valor": "you remove the slot's heatsink, secure the drive by turning the Q-Latch clockwise and peel the film off the thermal pads"
+        "valor": "you remove the slot's heatsink, secure the drive by turning the Q-Latch clockwise, peel the film off the heatsink's thermal pads, and put the heatsink back with its screws"
       },
       "asus_c_8pin": {
         "valor": "connect the 8-pin (or the 8-pin and the 4-pin); without enough power, it may not boot"
@@ -1617,7 +1645,7 @@
         "valor": "one USB 3.0, one USB-C and audio"
       },
       "gab_postes": {
-        "valor": "the standoffs and the motherboard screws come in the accessory bag"
+        "valor": "the motherboard and drive screws (18) and 3 spare standoffs come in the accessory bag"
       },
       "rme_cables": {
         "valor": "the 24-pin ATX, the 4+4 EPS (one on the RM650e, two on the others), 6+2 PCIe and a native 12V-2x6"
@@ -1641,7 +1669,7 @@
         "valor": "one 8-pin PCIe"
       },
       "rtx3060_conector": {
-        "valor": "whatever your card's maker says: NVIDIA leaves it blank in its table"
+        "valor": "whatever your card's maker specifies (NVIDIA leaves it blank in its table)"
       },
       "rtx4090_conector": {
         "valor": "one 16-pin (PCIe Gen 5, rated 450 W or more), or NVIDIA's adapter with three 8-pin PCIe"
@@ -1678,6 +1706,12 @@
       },
       "manual_nvidia_c": {
         "valor": "NVIDIA GeForce RTX 5090 user guide"
+      },
+      "atx_5vsb_casa": {
+        "valor": "supplies a trickle of power with the machine off, which keeps the power button working (soft power)"
+      },
+      "nvidia_cable_antes": {
+        "valor": "the RTX 5090 guide recommends plugging it into the card before putting the card in the slot; the 4090 guide does it after"
       }
     },
     "simuladores/el-cuarto": {
@@ -2307,7 +2341,7 @@
         "real": "A 19-inch rack"
       },
       "pieza:servidor": {
-        "real": "Supermicro SuperChassis 747BTQ-R2K04B (the chassis from «The Rack Server»)"
+        "real": "Supermicro SuperChassis 747BTQ-R2K04B (the chassis from “The Rack Server”)"
       },
       "pieza:gpus": {
         "real": "NVIDIA T4 or NVIDIA L4"
@@ -2328,7 +2362,7 @@
         "unidad": "W (the device may draw 6.49 to 12.95 W)"
       },
       "poe_reserva_clase": {
-        "valor": "by the device's class: it sets aside its class's power, even if the device draws less"
+        "valor": "by the device’s class (one of the common modes; TP-Link doesn’t say which one this one uses): it sets aside its class’s power, even if the device draws less"
       },
       "poe_lldp": {
         "valor": "the switch and the device can renegotiate the power set aside"
@@ -2364,13 +2398,13 @@
         "valor": "Hikvision network camera quick start guide, series 1 to 3 (UD40284B)"
       },
       "hik_torx": {
-        "valor": "Torx: the guide's drawings mark T10 and T20, depending on the model"
+        "valor": "the guide's drawings mark T10 and T20, depending on the model"
       },
       "nom009_altura": {
         "valor": "work done more than 1.80 m above the floor"
       },
       "nom009_escalera": {
-        "valor": "above 3.5 m on a ladder, a personal fall-arrest system (full-body harness, lifeline, connectors and anchorage)"
+        "valor": "a personal fall-arrest system (full-body harness, lifeline, connectors, an energy absorber and an anchorage point) above 3.5 m on a ladder"
       },
       "vision_tiempo": {
         "valor": "1 to 2",
@@ -2416,10 +2450,19 @@
         "valor": "that the camera be activated and on the same network segment as the NVR"
       },
       "sc747_tarjetas": {
-        "valor": "with the server off and the power supply cords removed: the slot cover comes off, the card goes into its slot and is held with the same screw"
+        "valor": "with the server off and the power cords removed, take off the slot cover, insert the card and secure it with the same screw"
       },
       "sc747_discos": {
         "valor": "each drive goes into its carrier with four screws, and the carrier slides into its bay until the handle locks it"
+      },
+      "t4_soporte": {
+        "valor": "comes with both brackets, low-profile and full-height"
+      },
+      "nvr_medidas": {
+        "valor": "1U, 384 × 371 × 52 mm: not 19-inch"
+      },
+      "nom009_escalera_uso": {
+        "valor": "checking the ladder before each use, never standing it on unstable bases or sloped surfaces, and above 5 m, a second person"
       }
     }
   },

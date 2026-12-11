@@ -26,7 +26,7 @@
       "hechos": [
         "kit_microsd"
       ],
-      "busca": "microSD 64 GB UHS-I A2",
+      "busca": "microSD 64 GB UHS-I",
       "link": "",
       "revisado": "2026-12-10"
     },
@@ -422,7 +422,8 @@
       "tipo": "especificacion",
       "cuantas": 2,
       "hechos": [
-        "madre_red"
+        "madre_red",
+        "eth_10g_cat6a"
       ],
       "busca": "cable de red Cat 6A",
       "link": "",
@@ -436,9 +437,10 @@
       "cuantas": 1,
       "hechos": [
         "rack_panel",
-        "rack_u"
+        "rack_u",
+        "riel_fondo"
       ],
-      "busca": "rack 19 pulgadas 4 postes",
+      "busca": "rack 19 pulgadas",
       "link": "",
       "revisado": "2026-12-10"
     },
@@ -570,7 +572,8 @@
         {
           "id": "server",
           "hechos": [
-            "gpu_server"
+            "gpu_server",
+            "sc747_kit_atras"
           ],
           "regla": "integrador",
           "link": ""
@@ -599,7 +602,8 @@
       "tipo": "especificacion",
       "cuantas": 2,
       "hechos": [
-        "madre_red"
+        "madre_red",
+        "eth_10g_cat6a"
       ],
       "busca": "cable de red Cat 6A",
       "link": "",
@@ -609,16 +613,17 @@
       "id": "breaker",
       "equipo": "enchufalo",
       "pieza": "breaker_a",
-      "tipo": "modelo",
+      "tipo": "especificacion",
       "cuantas": 2,
       "regla": "electricista",
       "hechos": [
         "qo_mexico",
         "breaker_ab"
       ],
-      "busca": "Square D QO220",
+      "busca": "breaker 2 polos 20 A",
       "link": "",
-      "revisado": "2026-12-10"
+      "revisado": "2026-12-10",
+      "modelo": "compra_breaker"
     },
     {
       "id": "contacto",
@@ -628,12 +633,12 @@
       "cuantas": 2,
       "regla": "electricista",
       "hechos": [
-        "nema_l620",
-        "nema_520"
+        "nema_l620"
       ],
       "busca": "contacto NEMA L6-20R",
       "link": "",
-      "revisado": "2026-12-10"
+      "revisado": "2026-12-10",
+      "modelo": "compra_contacto"
     },
     {
       "id": "cable",
@@ -743,6 +748,34 @@
       "revisado": "2026-12-10"
     },
     {
+      "id": "nvr_discos",
+      "equipo": "vision",
+      "pieza": "nvr",
+      "tipo": "especificacion",
+      "cuantas": 2,
+      "hechos": [
+        "nvr_16",
+        "nvr_disco"
+      ],
+      "busca": "disco duro 3.5 SATA para videovigilancia",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "charola",
+      "equipo": "vision",
+      "pieza": "gabinete",
+      "tipo": "especificacion",
+      "cuantas": 1,
+      "hechos": [
+        "nvr_medidas",
+        "nvr_fijo"
+      ],
+      "busca": "charola fija para gabinete de 19 pulgadas",
+      "link": "",
+      "revisado": "2026-12-10"
+    },
+    {
       "id": "cortos",
       "equipo": "vision",
       "cable": "nvr_red",
@@ -828,9 +861,10 @@
       "tipo": "especificacion",
       "cuantas": 8,
       "hechos": [
-        "chasis_bahias"
+        "chasis_bahias",
+        "sc747_empresariales"
       ],
-      "busca": "disco duro 3.5 videovigilancia",
+      "busca": "disco duro 3.5 SATA empresarial",
       "link": "",
       "revisado": "2026-12-10"
     },
@@ -841,9 +875,10 @@
       "tipo": "especificacion",
       "cuantas": 1,
       "hechos": [
-        "eth_10g"
+        "eth_1000",
+        "tplink_sfp"
       ],
-      "busca": "cable de red Cat 6A",
+      "busca": "cable de red Cat 6",
       "link": "",
       "revisado": "2026-12-10"
     }

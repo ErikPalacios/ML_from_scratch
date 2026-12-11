@@ -905,7 +905,9 @@
    "id": "kit_disipador",
    "dato": "Enfriamiento",
    "valor": "el módulo necesita su disipador con ventilador",
-   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html"
+   "fuente": "https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/howto.html",
+   "nota": "Guía de NVIDIA, How-to, «Use Other Jetson Modules»: «appropriate thermal solution, including heatsink and fan» (revisado el 2026-12-10, fase 9).",
+   "revisado": "2026-12-10"
   },
   {
    "id": "kit_ventilador",
@@ -1096,6 +1098,30 @@
    "revisado": "2026-12-10"
   },
   {
+   "id": "placa_esd",
+   "dato": "La estática (especificación de la tarjeta portadora)",
+   "valor": "la tarjeta tiene piezas sensibles a la estática: pide técnicas antiestáticas y de tierra, y NVIDIA no repone una tarjeta dañada por una descarga",
+   "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+   "nota": "SP-11324-001 v1.3, p. 1: «contains ESD-sensitive parts. Always use appropriate anti-static and grounding techniques… NVIDIA will not replace units that have been damaged due to ESD discharge» (revisado el 2026-12-10, fase 9).",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "placa_sin_corriente",
+   "dato": "Conectar con la corriente quitada (especificación de la tarjeta portadora)",
+   "valor": "apagar la tarjeta y quitarle la corriente antes de conectar o desconectar cualquier cosa, también en el conector M.2, y esperar a que se apague el LED rojo de VDD_IN o 5 minutos",
+   "fuente": "https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf",
+   "nota": "SP-11324-001 v1.3, p. 1: «the carrier board should be powered down and the power removed before plugging or unplugging devices… Wait for the red power VDD_IN LED to turn off or wait for 5 minutes… This includes… the M.2 connector» (revisado el 2026-12-10, fase 9).",
+   "revisado": "2026-12-10"
+  },
+  {
+   "id": "jetson_desarmador",
+   "dato": "La herramienta del NVMe",
+   "valor": "un desarmador de cruz chico, para el tornillo que sujeta el NVMe",
+   "estimado": true,
+   "nota": "Estimado: NVIDIA no nombra el tornillo ni la punta; su guía de solución de problemas pide el NVMe «installed… and secured». Es el desarmador de casi todos los tornillos M.2 (fase 9, 2026-12-10).",
+   "revisado": "2026-12-10"
+  },
+  {
    "id": "placa_m2_abajo",
    "dato": "Dónde van los M.2",
    "valor": "por abajo de la tarjeta portadora; solo discos de una cara (con chips de un solo lado)",
@@ -1146,7 +1172,7 @@
    "valor": "1 a 2",
    "unidad": "horas",
    "estimado": true,
-   "nota": "Estimado: NVIDIA no publica cuánto tarda. Los 10 pasos de armado toman unos minutos; casi todo es grabar la memoria USB e instalar el sistema (en dos pasadas), más la actualización del firmware si el kit la pide."
+   "nota": "Estimado: NVIDIA no publica cuánto tarda. Los 10 pasos de armado toman unos minutos; casi todo es grabar la memoria USB, actualizar el firmware si el kit lo pide (en dos pasadas) e instalar el sistema."
   }
  ],
  "piezas": [
@@ -1587,7 +1613,7 @@
   ]
  },
  "mano": {
-  "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 1, 2026-12-10): de la guía de NVIDIA para JetPack 7.2.1. NVIDIA no dice qué desarmador pide el tornillo del NVMe, así que la página no lo dice. El tiempo es estimado.",
+  "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 1, 2026-12-10): de la guía de NVIDIA para JetPack 7.2.1. NVIDIA no dice qué desarmador pide el tornillo del NVMe: la página lo da como estimado (fase 9). La estática y conectar sin corriente salen de la especificación de la tarjeta portadora (fase 9). El tiempo es estimado.",
   "personas": 1,
   "dificultad": "baja",
   "tiempo": "jetson_tiempo",
@@ -1611,6 +1637,27 @@
     "pasos": [
      "memoria"
     ]
+   },
+   {
+    "id": "pulsera",
+    "hechos": [
+     "placa_esd"
+    ],
+    "pasos": [
+     "modulo",
+     "ventilador",
+     "nvme",
+     "microsd"
+    ]
+   },
+   {
+    "id": "desarmador",
+    "hechos": [
+     "jetson_desarmador"
+    ],
+    "pasos": [
+     "nvme"
+    ]
    }
   ],
   "cuidados": [
@@ -1621,8 +1668,15 @@
     ]
    },
    {
+    "id": "estatica",
+    "hechos": [
+     "placa_esd"
+    ]
+   },
+   {
     "id": "microsd",
     "hechos": [
+     "placa_sin_corriente",
      "kit_microsd_apagado"
     ]
    },

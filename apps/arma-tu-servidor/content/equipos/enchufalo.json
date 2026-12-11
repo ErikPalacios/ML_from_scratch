@@ -24,7 +24,7 @@
     {
       "id": "gpu_server",
       "dato": "La versión de servidor de la GPU",
-      "valor": "RTX PRO 6000 Blackwell Server Edition: pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
+      "valor": "pasiva (sin ventilador), hasta 600 W, y necesita que los ventiladores del chasis le soplen al menos 43 pies cúbicos por minuto aun en reposo",
       "fuente": "https://www.pny.com/en-eu/file%20library/professional/rtx-pro-6000-server-product-brief.pdf"
     },
     {
@@ -136,8 +136,9 @@
     {
       "id": "iec_c13",
       "dato": "C13 / C14",
-      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es la entrada del equipo y el C13 el enchufe del cable",
-      "fuente": "https://en.wikipedia.org/wiki/IEC_60320"
+      "valor": "10 A (IEC; 15 A con UL en Norteamérica); el C14 es el lado macho y el C13 el hembra: la fuente trae una entrada C14, la PDU contactos C13 y el cable uno de cada uno",
+      "fuente": "https://en.wikipedia.org/wiki/IEC_60320",
+      "revisado": "2026-12-10"
     },
     {
       "id": "ab",
@@ -236,8 +237,10 @@
     {
       "id": "pdu_modelo",
       "dato": "PDU de este cuarto",
-      "valor": "APC AP8858NA3: 0U, 18 salidas C13 y 2 C19, 208 V, clavija NEMA L6-20P de 20 A (16 A de carga continua), 3,300 VA",
-      "fuente": "https://www.se.com/us/en/product/AP8858NA3/apc-netshelter-metered-rack-pdu-2g-0u-20a-208v-18-c13-and-2-c19-outlets-l620-inlet"
+      "valor": "APC AP8858NA3: 0U, 18 salidas C13 y 2 C19, entrada de 200 a 240 V (208 V nominal), clavija NEMA L6-20P de 20 A (16 A de carga continua), 3,300 VA",
+      "fuente": "https://www.se.com/us/en/product/AP8858NA3/apc-netshelter-metered-rack-pdu-2g-0u-20a-208v-18-c13-and-2-c19-outlets-l620-inlet",
+      "nota": "Hoja de datos de la AP8858NA3: «Main Input Voltage 200 V, 208 V, 230 V, 240 V» y clavija NEMA L6-20P (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "pdu_8841",
@@ -326,8 +329,8 @@
     },
     {
       "id": "nom_240_4d",
-      "dato": "Conductores chicos (artículo 240-4(d))",
-      "valor": "cobre 14 AWG: 15 A; 12 AWG: 20 A; 10 AWG: 30 A",
+      "dato": "Conductores chicos de cobre (artículo 240-4(d))",
+      "valor": "14 AWG: 15 A; 12 AWG: 20 A; 10 AWG: 30 A",
       "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607"
     },
     {
@@ -667,9 +670,10 @@
     {
       "id": "multi_modelo",
       "dato": "Multicontacto doméstico",
-      "valor": "Volteck MUL-660 de Truper: 6 contactos, supresor de picos de 600 J, cable 14 AWG de 90 cm, 125 V, NOM-003-SCFI",
+      "valor": "MUL-660 de Truper (código 47185): 6 contactos, supresor de picos de 600 J, cable 14 AWG de 90 cm, 125 V, NOM-003-SCFI",
       "fuente": "https://www.truper.com/ficha_tecnica_pdf/views/ficha-print.php?id=9061",
-      "nota": "Ficha técnica del código 47185. Un ejemplo de los que se venden en México. Revisado el 2026-12-03."
+      "nota": "Ficha técnica del código 47185 (no dice «Volteck»). Un ejemplo de los que se venden en México. Revisado el 2026-12-10, fase 9.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "multi_a",
@@ -763,10 +767,11 @@
     },
     {
       "id": "apc_caja",
-      "dato": "Lo que trae la caja de la AP8841",
-      "valor": "la PDU, su guía de instalación, los soportes para montarla en el rack, una hoja de seguridad y un cable de configuración",
-      "fuente": "https://www.se.com/us/en/product/AP8841/apc-netshelter-metered-rack-pdu-0u-5-0kw-200v-and-208v-30a-36-c13-and-6-c19-outlets",
-      "nota": "Página de la AP8841 en Schneider Electric, «Packaging Includes» (revisado el 2026-12-10)."
+      "dato": "Lo que trae la caja de la AP8858NA3",
+      "valor": "la PDU, su guía de instalación, un cable de entrada con seguro, los soportes para montarla en el rack, un cable de configuración serial y una guía de seguridad",
+      "fuente": "https://www.se.com/us/en/product/download-pdf/AP8858NA3",
+      "nota": "Hoja de datos de la AP8858NA3, p. 1, «Provided Equipment»: «Installation guide, Locking input power cord, Rack Mounting brackets, Serial configuration cable, Safety guide». Antes este hecho describía la caja de la AP8841 (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "manual_apc",
@@ -806,6 +811,30 @@
       "valor": "un circuito dedicado de un solo contacto, con un breaker del mismo amperaje que la PDU",
       "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
       "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1: «a single-outlet dedicated circuit protected by a circuit breaker or fuse with the same current rating as the Rack PDU»; la misma hoja pide que la instale una persona calificada («Skilled Person») (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_no_solo",
+      "dato": "Quién monta la PDU (hoja de seguridad de APC)",
+      "valor": "una persona capacitada («Skilled Person»), en un área de acceso restringido, y nunca sola («Do not work alone»)",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1: «intended to be installed by a Skilled Person in a Restricted Access Area» y «Do not work alone or under hazardous conditions» (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "compra_contacto",
+      "dato": "El contacto que se compra",
+      "valor": "NEMA L6-20R, de 20 A y 250 V, el que recibe la clavija L6-20P de la PDU",
+      "fuente": "https://en.wikipedia.org/wiki/NEMA_connector",
+      "nota": "Wikipedia, NEMA connector (L6-20: 20 A, 250 V); la clavija de la AP8858NA3 es L6-20P (hoja de datos). La lista va por el camino de dos fases: a 127 V la escena no usa PDU (revisado el 2026-12-10, fase 9).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "compra_breaker",
+      "dato": "El breaker que se compra",
+      "valor": "de 2 polos y 20 A, el que acepte tu tablero (en un tablero Square D QO, el QO220); lo elige la persona calificada",
+      "fuente": "https://www.se.com/mx/es/product/QO220/",
+      "nota": "Ficha del QO220 en Schneider Electric México. El boletín 40269-469-02 de Square D (tableros QO), p. 2: «Use of other than Square D® circuit breakers may adversely affect user safety»: cada tablero acepta los breakers de su línea (revisado el 2026-12-10, fase 9).",
       "revisado": "2026-12-10"
     },
     {
@@ -1891,8 +1920,8 @@
     ]
   },
   "mano": {
-    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): lo eléctrico no se enseña a instalar. Los pasos de los breakers, los cables de la pared y los contactos nuevos llevan «quien»: «electricista» y dicen qué pedirle; la NOM-001-SEDE-2012 dice «persona calificada» (artículo 100 y 4.4.1.1). La herramienta de tu parte sale de la página de la PDU. El tiempo es estimado y no cuenta el trabajo del electricista. Fase 7 (2026-12-10): cada paso cita su manual; los del electricista, su artículo de la NOM-001-SEDE-2012. La guía de usuario 990-6391 resultó ser notas de versión: el manual de las PDU es su hoja de seguridad (990-3433J), como en el rack.",
-    "personas": 1,
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): lo eléctrico no se enseña a instalar. Los pasos de los breakers, los cables de la pared y los contactos nuevos llevan «quien»: «electricista» y dicen qué pedirle; la NOM-001-SEDE-2012 dice «persona calificada» (artículo 100 y 4.4.1.1). La herramienta de tu parte sale de la página de la PDU. El tiempo es estimado y no cuenta el trabajo del electricista. Fase 7 (2026-12-10): cada paso cita su manual; los del electricista, su artículo de la NOM-001-SEDE-2012. La guía de usuario 990-6391 resultó ser notas de versión: el manual de las PDU es su hoja de seguridad (990-3433J), como en el rack. Fase 9 (2026-12-10): dos personas y el cuidado «nunca solo», de la hoja de seguridad de APC; la lista de compras va por el camino de dos fases (L6-20R, breaker de 2 polos que acepte el tablero).",
+    "personas": 2,
     "dificultad": "baja",
     "tiempo": "enchufalo_tiempo",
     "herramientas": [
@@ -1913,6 +1942,12 @@
         "hechos": [
           "nom_4_4_1_1",
           "nom_persona_calificada"
+        ]
+      },
+      {
+        "id": "no_solo",
+        "hechos": [
+          "apc_no_solo"
         ]
       },
       {

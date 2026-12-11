@@ -23,12 +23,14 @@ import { QUIENES, avisoPaso } from '../site/armado.js';
 
 export const DIFICULTADES = ['baja', 'media', 'alta'];
 export { avisoPaso };
+// el punto tras un título, salvo si ya termina en ?, ! o . («¿Cuáles GPUs?», fase 9)
+export const punto = (h) => (/[?!.]$/.test(String(h).replace(/<[^>]*>/g, '').trim()) ? h : `${h}.`);
 
 // Fase 2: lo eléctrico no se enseña a instalar (plan, decisión 6). Un paso con «quien»: «electricista» dice qué
 // pedirle, nunca cómo se hace: su título, su texto y su «ojo» no pueden traer verbos de instalación (en los dos idiomas).
 export const VETADAS = /\b(pela|pelar|pelas|empalm\w*|aprieta|apretar|atornill\w*|desforr\w*|ponch\w*|cablea|cablear|instálal\w*|instala el|instalar el|conecta el cable|conectar el cable|pasa el cable|pasar el cable|jala el cable|strip\w*|splic\w*|tighten\w*|screw\w*|wire (?:the|it)|(?:pull|run) the (?:cable|wire)|connect the wire|torque)\b/i;
 export function vetadaEn(tx) {
-  for (const k of ['titulo', 'que', 'ojo']) { const m = tx && typeof tx[k] === 'string' && tx[k].match(VETADAS); if (m) return `${k}: «${m[0]}»`; }
+  for (const k of ['titulo', 'que', 'ojo', 'sim']) { const m = tx && typeof tx[k] === 'string' && tx[k].match(VETADAS); if (m) return `${k}: «${m[0]}»`; }
   return null;
 }
 
@@ -111,11 +113,11 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
   const herramientas = `<ul class="antes__lista">${M.herramientas.map((x) => {
     const tx = tm.herramientas[x.id];
     const pasos = (x.pasos || []).length ? `<span class="antes__pasos">${esc(S.en_pasos)} ${x.pasos.map(titulo).join(' · ')}</span>` : '';
-    return `<li><b>${inline(tx.nombre)}.</b> ${inline(tx.que)}${pasos}${enlaces(fuenteDe(x.hechos))}</li>`;
+    return `<li><b>${punto(inline(tx.nombre))}</b> ${inline(tx.que)}${pasos}${enlaces(fuenteDe(x.hechos))}</li>`;
   }).join('')}</ul>`;
   const cuidados = `<ul class="antes__lista">${M.cuidados.map((x) => {
     const tx = tm.cuidados[x.id];
-    return `<li><b>${inline(tx.titulo)}.</b> ${inline(tx.que)}${enlaces(fuenteDe(x.hechos))}</li>`;
+    return `<li><b>${punto(inline(tx.titulo))}</b> ${inline(tx.que)}${enlaces(fuenteDe(x.hechos))}</li>`;
   }).join('')}</ul>`;
   const lista = (M.manuales || []).map((m) => `<li><a href="${esc(H[m.hecho].fuente)}" rel="noopener" target="_blank">${esc(tr(H[m.hecho], 'valor'))}</a></li>`).join('');
   const antes = `<section class="seccion antes" id="antes-de-empezar" aria-labelledby="ae-t">
@@ -134,7 +136,7 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
   function avisoTx() {
     return {
       quien: Object.fromEntries(Object.entries(S.quien).map(([k, x]) => [k, { titulo: inline(x.titulo), texto: inline(x.texto) }])),
-      manual: esc(S.manual), pagina: esc(S.pagina), sin_manual: S.sin_manual ? inline(S.sin_manual) : null, antes: tm ? inline(S.ir_antes) : null,
+      manual: esc(S.manual), pagina: esc(S.pagina), secciones: Object.fromEntries(Object.entries(S.secciones || {}).map(([k, v]) => [k, esc(v)])), sin_manual: S.sin_manual ? inline(S.sin_manual) : null, antes: tm ? inline(S.ir_antes) : null,
       manuales: Object.fromEntries(Object.values(manuales).map((m) => [m.id, { nombre: esc(tr(H[m.hecho], 'valor')), url: esc(H[m.hecho].fuente) }])),
     };
   }
@@ -331,9 +333,9 @@ export function hojaDe({ sim, eq, A, t, Ts, H, inline, esc, tr, filas, lang, avi
   const herramientas = `<ul class="hoja__lista">${M.herramientas.map((x) => {
     const tx = tm.herramientas[x.id];
     const ns = (x.pasos || []).filter((p) => num[p]).map((p) => num[p]);
-    return `<li class="hoja__item">${caja(S.tengo.replace('%s', plano(inline(tx.nombre))))}<div><b>${inline(tx.nombre)}.</b> ${inline(tx.que)}${ns.length ? ` <span class="hoja__usa">${esc(S.se_usa.replace('%n', ns.join(', ')))}</span>` : ''}${refs(x.hechos)}</div></li>`;
+    return `<li class="hoja__item">${caja(S.tengo.replace('%s', plano(inline(tx.nombre))))}<div><b>${punto(inline(tx.nombre))}</b> ${inline(tx.que)}${ns.length ? ` <span class="hoja__usa">${esc((ns.length === 1 && S.se_usa_uno ? S.se_usa_uno : S.se_usa).replace('%n', ns.join(', ')))}</span>` : ''}${refs(x.hechos)}</div></li>`;
   }).join('')}</ul>`;
-  const cuidados = `<ul class="hoja__puntos">${M.cuidados.map((x) => { const tx = tm.cuidados[x.id]; return `<li><b>${inline(tx.titulo)}.</b> ${inline(tx.que)}${refs(x.hechos)}</li>`; }).join('')}</ul>`;
+  const cuidados = `<ul class="hoja__puntos">${M.cuidados.map((x) => { const tx = tm.cuidados[x.id]; return `<li><b>${punto(inline(tx.titulo))}</b> ${inline(tx.que)}${refs(x.hechos)}</li>`; }).join('')}</ul>`;
   const manuales = (M.manuales || []).map((m) => `<li>${esc(tr(H[m.hecho], 'valor'))}: <a href="${esc(H[m.hecho].fuente)}" rel="noopener">${esc(H[m.hecho].fuente)}</a></li>`).join('');
   const antes = `<section class="seccion hoja__sec" aria-labelledby="ha-t">
   <h2 id="ha-t">${esc(SM.titulo)}</h2>

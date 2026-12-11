@@ -397,7 +397,7 @@ console.log('«Conéctalo»: el banco eléctrico armado paso a paso, sus fallas 
   ok(v.cables.pared_1 === 'no' && v.cables.corriente_2 === 'si' && v.piezas.pdu_a === 'ok', 'lo de la pared ya no se ve después de arreglarlo, aunque se haya hecho');
   // los intentos que no entran: el paso sigue pendiente
   ok(A.pasos.find((p) => p.id === 'entrada_a').intentos.includes('l630') && A.pasos.find((p) => p.id === 'corriente_1').intentos.includes('c515') && Object.values(A.intentos).every((it) => it.en === 'contacto_a'), 'la L6-30P y la 5-15P rebotan en el contacto A');
-  ok(['nema_distintas', 'nom_400_8', 'nom_400_7', 'nom_210_21_b1', 'nom_240_15', 'multi_modelo', 'multi_a', 'multi_w'].every((id) => H[id] && H[id].fuente && /2026-12-03/.test(H[id].nota || '')), 'los hechos nuevos de «Conéctalo» tienen su fuente y su fecha');
+  ok(['nema_distintas', 'nom_400_8', 'nom_400_7', 'nom_210_21_b1', 'nom_240_15', 'multi_modelo', 'multi_a', 'multi_w'].every((id) => H[id] && H[id].fuente && /2026-12-(03|10)/.test(H[id].nota || '')), 'los hechos nuevos de «Conéctalo» tienen su fuente y su fecha (multi_modelo, revisado otra vez en la fase 9 de «Ármalo a mano»)');
 }
 
 console.log('«El servidor del despacho»: las opciones, la memoria en bloques, la fila, la caída y el expediente');
@@ -2145,9 +2145,9 @@ console.log('«Ármalo a mano», fase 6: fieles al manual (el servidor de rack)'
     'rack: el CPU con su marco y Torx T20, el adaptador de NVIDIA, el disipador sin prometer «del frente hacia atrás», la fuente sin «palanca verde», los ventiladores del backplane y la contraseña del BMC');
   // el manual del SC747 se volvió a bajar al cerrar la fase: páginas reales y ya no «no se pudo leer»
   const pg = (id) => P.find((p) => p.id === id).manual.pagina;
-  ok(pg('riel_dentro') === '23' && pg('riel_fuera') === '24' && pg('al_rack') === '25' && pg('tapa') === '30' && pg('ventiladores') === '52'
+  ok(pg('riel_dentro') === '20, 21, 23' && pg('riel_fuera') === '24' && pg('al_rack') === '18, 25' && pg('tapa') === '28, 30' && pg('ventiladores') === '52'
     && /p\. 10/.test(H.sc747_ventiladores_corriente.nota) && /CBL-0068L/.test(H.sc747_panel_dividido.valor),
-    'SC747: los pasos del chasis citan sus páginas (23, 24, 25, 30, 52), y salen del manual cómo se alimentan los ventiladores (p. 10) y el cable dividido del panel (p. 80)');
+    'SC747: los pasos del chasis citan sus páginas (20–23, 24, 18 y 25, 28 y 30, 52; la fase 9 sumó las patas, la estabilidad y el aire), y salen del manual cómo se alimentan los ventiladores (p. 10) y el cable dividido del panel (p. 80)');
   ok(['es', 'en'].every((L) => !/manual del chasis[^"]*no se pudo leer|couldn't read the chassis manual|chassis manual[^"]*couldn't be read|which we couldn't read/.test(JSON.stringify(t(L))))
     && ['es', 'en'].every((L) => t(L).armado.pasos.cha_fan.ojo.includes('{sc747_ventiladores_corriente}') && t(L).armado.pasos.f_panel.ojo.includes('{sc747_panel_dividido}')),
     'rack: ningún texto dice ya que el manual del chasis no se pudo leer; los ventiladores y el panel citan lo que dice');
@@ -2201,6 +2201,58 @@ console.log('«Ármalo a mano», fase 7: fieles al manual (Enchúfalo y Visión)
     'Visión: el NVR de 16 canales recibe 160 Mbps (la ficha del 2026-10-08; la de febrero decía 192); el de 32, su ficha nueva');
   ok(['es', 'en'].every((L) => { const P = TX[L].simuladores.vision.armado.pasos; return P.jetson.que.includes('{kit_dc}') && P.gpus.que.includes('{sc747_tarjetas}') && P.subida.ojo.includes('{tplink_sfp}') && P.poe.que.includes('{tplink_apagado}'); }),
     'Visión: la Jetson con su fuente, la T4 como dice el manual del chasis, la subida por SFP si es larga y el switch apagado mientras se cablea');
+}
+
+console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió y no debe volver)');
+{
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const leerDist = (r) => { const f = new URL(`../dist${r}index.html`, import.meta.url); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
+  const SIMS = ['la-torre', 'servidor-de-rack', 'jetson', 'enchufalo', 'vision', 'tu-compu'];
+  const EQ = Object.fromEntries(['torre', 'rack', 'jetson', 'enchufalo', 'vision', 'tu-compu'].map((e) => [e, json('content', 'equipos', `${e}.json`)]));
+  const H = (e) => Object.fromEntries(EQ[e].hechos.map((h) => [h.id, h]));
+  // la hoja es para armar de verdad: ninguna frase del simulador («prueba…, a ver qué pasa», «elige», «la escena»), en los dos idiomas
+  const SIMF = /a ver qué pasa|para ver qué pasa|Prueba (meter|dejar|también)|Elige|la escena|see what happens|Try (plugging|leaving)|Also try|Pick (one|which)|Choose which|the scene/;
+  const malas = [];
+  for (const sim of SIMS) for (const pre of ['', '/en']) { const h = leerDist(`${pre}/simuladores/${sim}/hoja/`) || ''; const m = h.replace(/<[^>]+>/g, ' ').match(SIMF); if (!h || m) malas.push(`${pre}/${sim}${m ? ` («${m[0]}»)` : ' (sin hoja)'}`); }
+  ok(!malas.length, `las 12 hojas (6 × es/en) no traen frases del simulador${malas.length ? `: ${malas.join(', ')}` : ''}`);
+  const sinSim = [];
+  for (const L of ['es', 'en']) for (const sim of SIMS) for (const [id, t] of Object.entries(TX[L].simuladores[sim].armado.pasos)) if (SIMF.test(`${t.que || ''} ${t.ojo || ''}`)) sinSim.push(`${L}/${sim}/${id}`);
+  ok(!sinSim.length, `esas frases solo viven en «sim», que la hoja no imprime${sinSim.length ? ` (están en «que» u «ojo»: ${sinSim.join(', ')})` : ''}`);
+  ok(['es', 'en'].every((L) => !/«|»/.test(L === 'en' ? JSON.stringify(TX.en.simuladores['servidor-de-rack'].compras) + JSON.stringify(TX.en.simuladores.enchufalo.compras) : '')), 'el inglés de las listas usa comillas “ ”, no « »');
+  // la torre: el EPS no se fuerza; el adaptador de las PCIE_CPU_12V; el marco del socket como lo dice Lenovo; las páginas
+  const T = (L, s) => TX[L].simuladores[s].armado.pasos;
+  ok(['es', 'en'].every((L) => !/sí entra|does fit there/.test(T(L, 'la-torre').eps1.ojo) && /adaptador|adapter/.test(T(L, 'la-torre').eps1.ojo) && /fuerces|force/.test(T(L, 'la-torre').eps1.que)),
+    'la torre: las PCIE_CPU_12V llevan el adaptador de la tarjeta (ASUS p. 2-15), y el EPS no se fuerza');
+  ok(['es', 'en'].every((L) => ['la-torre', 'servidor-de-rack'].every((s) => !/triángulo dorado|gold triangle/.test(T(L, s).cpu.que))), 'torre y rack: el marco del socket sin «triángulo dorado» (Lenovo: rieles y muescas)');
+  const pag = (e, id) => EQ[e].armado.pasos.find((p) => p.id === id).manual.pagina;
+  ok(pag('torre', 'ram') === '1-6, 2-3' && pag('torre', 'eps1') === '1-11, 2-15' && pag('torre', 'red_bmc') === '1-15, 1-24' && pag('rack', 'ram') === '1-6, 2-3' && pag('rack', 'eps1') === '1-11, 2-15' && pag('rack', 'tapa') === '28, 30' && pag('rack', 'al_rack') === '18, 25' && pag('vision', 'servidor') === '18, 25',
+    'las páginas de manual corregidas en la revisión (RAM 1-6, PCIE_CPU 2-15, DM_IP_FIX 1-15, la tapa 28, la estabilidad 18)');
+  ok(!/Cat 6A/.test(JSON.stringify(json('content', 'compras', 'piezas.json').filas.filter((f) => f.id === 'red' && !f.hechos.includes('eth_10g_cat6a')))), 'el cable Cat 6A de las listas tiene su hecho (10GBASE-T)');
+  // el rack: el Torx y el plano en «Antes de empezar», el chasis listo para el rack, el peso entre dos según la NOM-036
+  const RK = EQ.rack, RH = H('rack');
+  ok(['torx', 'plano'].every((id) => RK.mano.herramientas.some((x) => x.id === id)) && RK.mano.herramientas.find((x) => x.id === 'torx').pasos.includes('cpu'), 'el rack lista el Torx T20 (paso del CPU) y el desarmador plano (las patas)');
+  ok(RK.armado.pasos.find((p) => p.id === 'riel_dentro').hechos.includes('sc747_a_rack') && ['es', 'en'].every((L) => T(L, 'servidor-de-rack').riel_dentro.ojo.includes('{sc747_a_rack}')), 'el rack: antes de los rieles, las patas, la tapa y el módulo de discos girado (SC747 p. 20, 21, 32 y 33)');
+  ok(RH.nom036_equipo && RH.nom036_equipo.valor === '33' && /8\.3, inciso b\), subinciso 3\)/.test(RH.nom036_equipo.nota) && ['es', 'en'].every((L) => TX[L].simuladores['servidor-de-rack'].mano.cuidados.peso.que.includes('{nom036_equipo}') && TX[L].simuladores.vision.mano.cuidados.peso.que.includes('{nom036_equipo}')),
+    'el peso: entre dos, dos tercios de la suma de sus límites (NOM-036, 8.3 b) 3) I), en el rack y en Visión');
+  ok(RH.chasis_peso.unidad === 'kg' && /20\.9 kg/.test(RH.chasis_peso.nota) && ['es', 'en'].every((L) => !/y las fuentes\.|and the power supplies\./.test(TX[L].simuladores['servidor-de-rack'].mano.cuidados.peso.que)), 'el peso del chasis ya trae las fuentes (no se suman dos veces), y la nota dice que Supermicro se contradice');
+  ok(/rack atornillado al piso/.test(RH.sc747_estabilidad.valor) && RH.riel_fondo.fuente.includes('SC747.pdf'), 'el rack: el estabilizador o el rack atornillado al piso (SC747 p. 18); el fondo de los rieles sale del manual');
+  // Visión, Jetson, Tu compu, Enchúfalo
+  const VH = H('vision');
+  ok(/absorbedor de energía/.test(VH.nom009_escalera.valor) && ['nvr_discos', 'charola'].every((id) => json('content', 'compras', 'piezas.json').filas.some((f) => f.equipo === 'vision' && f.id === id)), 'Visión: el arnés con su absorbedor de energía (NOM-009) y, en la lista, los discos del NVR y su charola');
+  ok(EQ.jetson.mano.cuidados.some((c) => c.id === 'estatica') && EQ.jetson.mano.herramientas.some((h) => h.id === 'pulsera'), 'Jetson: la estática (especificación de la tarjeta portadora) con su pulsera');
+  const CH = H('tu-compu'), antes = (L) => (leerDist(`${L === 'en' ? '/en' : ''}/simuladores/tu-compu/`) || '').match(/id="antes-de-empezar"[^]*?<\/section>/);
+  ok(['es', 'en'].every((L) => antes(L) && !/BMC/.test(antes(L)[0])) && !EQ['tu-compu'].armado.pasos.some((p) => (p.hechos || []).includes('atx_5vsb')), 'Tu compu: su tarjeta no tiene BMC, y ni «Antes de empezar» ni sus pasos lo mencionan');
+  ok(!CH.compu_desarmador.estimado && /Phillips screwdriver/.test(CH.compu_desarmador.nota) && /vuelve a su lugar/.test(CH.asus_c_m2.valor) && EQ['tu-compu'].armado.pasos.find((p) => p.id === 'gpu').hechos.includes('nvidia_cable_antes'),
+    'Tu compu: ASUS sí nombra el desarmador (p. 1-14), el disipador del M.2 vuelve con sus tornillos y la 5090 pide el cable antes de la ranura');
+  const EH = H('enchufalo'), fe = (id) => json('content', 'compras', 'piezas.json').filas.find((f) => f.equipo === 'enchufalo' && f.id === id);
+  ok(EQ.enchufalo.mano.personas === 2 && EQ.enchufalo.mano.cuidados.some((c) => c.id === 'no_solo') && /Do not work alone/.test(EH.apc_no_solo.nota), 'Enchúfalo: dos personas, porque APC pide no montar las PDU a solas');
+  ok(fe('contacto').modelo === 'compra_contacto' && fe('breaker').modelo === 'compra_breaker' && fe('breaker').tipo === 'especificacion' && /AP8858NA3/.test(EH.apc_caja.dato) && /200 a 240 V/.test(EH.pdu_modelo.valor),
+    'Enchúfalo: la lista va por dos fases (L6-20R, breaker que acepte el tablero); la caja y la entrada son las de la AP8858NA3');
+  // el título que ya termina en «?» no lleva otro punto; «(paso 8)» en singular
+  ok(['', '/en'].every((pre) => !/\?\.<\/b>/.test(leerDist(`${pre}/simuladores/servidor-de-rack/`) + leerDist(`${pre}/simuladores/servidor-de-rack/hoja/`))) && /\(paso \d+\)/.test(leerDist('/simuladores/la-torre/hoja/')) && /\(step \d+\)/.test(leerDist('/en/simuladores/la-torre/hoja/')),
+    'un título con «?» no lleva «?.», y «(paso 8)» va en singular');
+  const lista = (h) => (h.match(/<ol class="pasos-lista">([^]*?)<\/ol>/) || ['', ''])[1];
+  ok(/Step 2/.test(leerDist('/en/simuladores/tu-compu/hoja/')) && /Step 2/.test(lista(leerDist('/en/simuladores/tu-compu/'))) && !/Paso 2/.test(lista(leerDist('/en/simuladores/tu-compu/'))), 'Tu compu en inglés: la guía de Corsair dice «Step 2», no «Paso 2»');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

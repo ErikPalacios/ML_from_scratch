@@ -28,7 +28,7 @@ import { azar } from '../motor/azar.mjs';
 import { valoresDe } from '../site/armado.js';
 import { marca, donar } from '../vendor/trueml/lib.mjs';
 import { revisarHechos, numerosAMano } from './revisar.mjs';
-import { manoDe, avisoPaso, manoTarjeta, comprasDe, pendientesMd, hojaDe, hojaIr } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar», los avisos de paso, la lista de piezas y la hoja para imprimir
+import { manoDe, avisoPaso, manoTarjeta, comprasDe, pendientesMd, hojaDe, hojaIr, punto } from './mano.mjs';   // «Ármalo a mano»: «Antes de empezar», los avisos de paso, la lista de piezas y la hoja para imprimir
 import { revisarIngles } from './idiomas.mjs';
 import { dimensionar, preguntasModelo } from '../motor/dimensionar.mjs';
 import { vistaModelo, params as paramsTm, atencionTxt as atencionTm, nombreFormato as formatoTm } from '../site/modelo-vista.js';
@@ -2253,7 +2253,7 @@ ${MANO.antes}
 ${A ? `<section class="seccion" aria-labelledby="ar-t">
   <h2 id="ar-t">${esc(tA.sinjs.titulo)}</h2>
   <p>${inline(tA.sinjs.intro)}</p>
-  <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${inline(tA.pasos[p.id].titulo)}.</b> ${inline(tA.pasos[p.id].que)}${avisoPaso(p, MANO.aviso)}</li>`).join('')}</ol>
+  <ol class="pasos-lista">${A.pasos.filter(caminoBueno).map((p) => `<li><b>${punto(inline(tA.pasos[p.id].titulo))}</b> ${inline(tA.pasos[p.id].que)}${avisoPaso(p, MANO.aviso)}</li>`).join('')}</ol>
 </section>` : ''}
 ${COMPRA}
 ${HOJA ? HOJA.ir : ''}

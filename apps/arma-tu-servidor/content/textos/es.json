@@ -3,7 +3,7 @@
   "sitio": {
     "compras": {
       "titulo": "Lo que necesitas para armarla",
-      "intro": "Lo que se compra, pieza por pieza. **Modelo exacto** donde los pasos de armado dependen de él (la tarjeta madre, el gabinete, la fuente…); **especificación** donde la marca da igual (la RAM, el disco, los cables). Sin precios: cambian cada semana, así que revísalos en la tienda el día que compres.",
+      "intro": "Lo que se compra, pieza por pieza. **Modelo exacto** donde los pasos de armado dependen de él; **especificación** donde la marca da igual. Sin precios: cambian cada semana, así que revísalos en la tienda el día que compres.",
       "ver": "Ver la lista (%n cosas)",
       "modelo": "Modelo exacto",
       "especificacion": "Especificación",
@@ -135,7 +135,10 @@
         }
       },
       "tarjeta": "%t · dificultad %d",
-      "tarjeta_estimado": "%t, estimado · dificultad %d"
+      "tarjeta_estimado": "%t, estimado · dificultad %d",
+      "secciones": {
+        "Paso 2": "Paso 2"
+      }
     },
     "hoja": {
       "ir_titulo": "La hoja para imprimir",
@@ -166,7 +169,8 @@
       "rev_pasos": "Los pasos y los datos del equipo: %f.",
       "rev_antes": "«Antes de empezar»: %f.",
       "rev_lista": "La lista de piezas: %f.",
-      "version": "Hoja impresa de la versión `%b` del sitio. Si cambió algo, la de la página es la más nueva."
+      "version": "Hoja impresa de la versión `%b` del sitio. Si cambió algo, la de la página es la más nueva.",
+      "se_usa_uno": "(paso %n)"
     }
   },
   "portada": {
@@ -893,7 +897,7 @@
         "pasos": {
           "cpu": {
             "titulo": "El CPU al socket",
-            "que": "El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado (el triángulo dorado de una esquina coincide con el del socket). No toques las patitas ni los contactos de abajo del CPU.",
+            "que": "El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado: sus orillas entran en unos rieles negros chiquitos y sus pestañas coinciden con las muescas. No toques las patitas ni los contactos de abajo del CPU.",
             "ojo": "Los tornillos: {lenovo_torx}. Eso lo dice la guía de Lenovo para una workstation con este mismo CPU: ASUS solo los dibuja, y la guía de AMD para este socket no se encontró."
           },
           "pasta": {
@@ -920,12 +924,13 @@
           },
           "fuente": {
             "titulo": "La fuente",
-            "que": "La fuente va abajo, en su cubierta: {fractal_fuente}. Hacia dónde mira su ventilador depende de su botón de modo: {seasonic_ventilador}. Elige cuál: la de esta torre o una más chica.",
-            "ojo": "La suma de lo que pide todo a fondo es {suma_w} W. Si la fuente no alcanza, {madre_fuente_poca}."
+            "que": "La fuente va abajo, en su cubierta: {fractal_fuente}. Hacia dónde mira su ventilador depende de su botón de modo: {seasonic_ventilador}.",
+            "ojo": "La suma de lo que pide todo a fondo es de unos {suma_w} W: lo de las GPUs y el CPU es dato de sus fabricantes; lo demás, estimado. Si la fuente no alcanza, {madre_fuente_poca}.",
+            "sim": "Elige cuál: la de esta torre o una más chica."
           },
           "gpu1": {
             "titulo": "GPU 1 en la ranura 1",
-            "que": "Esta GPU {nvidia_gpu_instalar}. Va derecha en la primera ranura PCIe, hasta que el seguro de la ranura hace clic; los tornillos evitan que se cuelgue de la ranura con su peso."
+            "que": "Esta GPU {nvidia_gpu_instalar}. Va derecha en la primera ranura PCIe, hasta que asiente bien; los tornillos evitan que se cuelgue de la ranura con su peso."
           },
           "gpu2": {
             "titulo": "GPU 2 más abajo",
@@ -938,8 +943,9 @@
           },
           "eps1": {
             "titulo": "El primer EPS del CPU",
-            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de arriba. El EPS y el cable PCIe de 8 pines se parecen mucho: prueba meter uno en el lugar del otro, a ver qué pasa.",
-            "ojo": "Al lado están {asus_cpu_pcie}: ahí un cable PCIe sí entra, y no es error. Con una sola fuente no se usan."
+            "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de arriba. El EPS y el cable PCIe de 8 pines se parecen mucho, pero no se intercambian: si uno no entra solo, es el otro cable; no lo fuerces.",
+            "ojo": "También están {asus_cpu_pcie}: ahí entra el lado PCIe del adaptador que trae la tarjeta, y a ese adaptador, un cable EPS (CPU) de la segunda fuente. No les conectes un cable PCIe de la fuente. Con una sola fuente no se usan.",
+            "sim": "Prueba meter uno en el lugar del otro, a ver qué pasa."
           },
           "eps2": {
             "titulo": "El segundo EPS",
@@ -979,7 +985,8 @@
           "usb3": {
             "titulo": "USB del frente",
             "que": "El cable grueso de los USB del frente, a su conector en la orilla de la tarjeta, el {asus_u5g}. Tiene una esquina recortada: solo entra de un lado.",
-            "ojo": "Hay otro cable más: {fractal_usb2}. La escena no lo dibuja."
+            "ojo": "Hay otro cable más: {fractal_usb2}.",
+            "sim": "La escena no lo dibuja."
           },
           "usbc": {
             "titulo": "USB-C del frente",
@@ -1093,12 +1100,12 @@
       "mano": {
         "intro": "Esta torre se arma de verdad, con piezas que se venden hoy. Si la vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
         "tiempo_nota": "Ningún fabricante dice cuánto tarda armarla. La cuenta: sus 25 pasos, de unos minutos cada uno la primera vez, más sacar las piezas de sus cajas y revisarlas. No incluye instalar el sistema operativo.",
-        "dificultad": "No pide fuerza ni herramientas raras, pero sí cuidado: el CPU y su socket son delicados, y son muchos cables, cada uno a un conector distinto. Si nunca has armado una computadora, ve despacio y sigue el orden.",
+        "dificultad": "No pide fuerza ni herramientas raras, pero sí cuidado: el CPU y su **socket** (la base de la tarjeta madre donde se asienta el CPU, con sus contactos) son delicados, y son muchos cables, cada uno a un conector distinto. Si nunca has armado una computadora, ve despacio y sigue el orden.",
         "personas": "Una persona la arma sola, en una mesa amplia y bien iluminada.",
         "herramientas": {
           "desarmador": {
             "nombre": "Un desarmador de cruz (Phillips)",
-            "que": "Es el desarmador con la punta en forma de **+**; el número dice el tamaño de la punta. El gabinete pide {fractal_ph2}. El manual de la tarjeta madre pide {asus_m2_phillips}."
+            "que": "Es el desarmador con la punta en forma de **+**; el número dice el tamaño de la punta. El gabinete pide {fractal_ph2}. El manual de la tarjeta madre pide {asus_m2_phillips} (el **M.2** es la ranura del disco, que es una tarjetita del tamaño de un chicle)."
           },
           "llave_postes": {
             "nombre": "La llave de los postes",
@@ -1106,7 +1113,7 @@
           },
           "torx": {
             "nombre": "Un desarmador Torx T20",
-            "que": "La punta **Torx** es una estrella de seis puntas. Los tornillos del marco del socket: {lenovo_torx}. ASUS los dibuja sin decir qué punta piden; esto sale de la guía de Lenovo para una workstation con este mismo CPU. Si viene en la caja del CPU no se pudo confirmar: tenlo a la mano."
+            "que": "La punta **Torx** es una estrella de seis puntas. Los tornillos del marco del socket: {lenovo_torx}. (Las lbf·in y los N·m miden qué tan fuerte se aprieta al girar.) ASUS los dibuja sin decir qué punta piden; esto sale de la guía de Lenovo para una workstation con este mismo CPU. Si viene en la caja del CPU no se pudo confirmar: tenlo a la mano."
           },
           "llave_disipador": {
             "nombre": "La llave del disipador",
@@ -1114,7 +1121,7 @@
           },
           "pulsera": {
             "nombre": "Una pulsera antiestática",
-            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_estatica}."
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a **tierra**: a un metal unido a la tierra física de la instalación eléctrica (eso quiere decir «aterrizado»). Así descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_estatica}."
           }
         },
         "cuidados": {
@@ -1175,7 +1182,7 @@
           },
           "gpu": {
             "nombre": "Las GPUs",
-            "para": "Las dos GPUs. La Max-Q se compra suelta; la Server Edition no tiene ventilador y se cotiza con el servidor.",
+            "para": "Las dos GPUs. La Max-Q se compra suelta; la Server Edition no tiene ventilador, se cotiza con el servidor y pide el kit de ventiladores de atrás.",
             "opciones": {
               "maxq": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
               "server": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
@@ -1712,11 +1719,12 @@
           },
           "riel_dentro": {
             "titulo": "Los rieles de adentro al chasis",
-            "que": "La otra mitad de cada riel se fija a los lados del chasis, como la parte que va pegada al cajón: cuando el servidor entre, resbalará dentro de la de afuera. Por ahora el chasis se queda **sobre la mesa**: un servidor se arma afuera del rack, donde hay espacio para trabajar y no se carga a pulso."
+            "que": "La otra mitad de cada riel se fija a los lados del chasis, como la parte que va pegada al cajón: cuando el servidor entre, resbalará dentro de la de afuera. Por ahora el chasis se queda **sobre la mesa**: un servidor se arma afuera del rack, donde hay espacio para trabajar y no se carga a pulso.",
+            "ojo": "Antes de poner los rieles, {sc747_a_rack}."
           },
           "cpu": {
             "titulo": "El CPU al socket",
-            "que": "Lo de la tarjeta también se hace sobre la mesa, con la tarjeta fuera del chasis. El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado (el triángulo dorado de una esquina coincide con el del socket). No toques las patitas ni los contactos de abajo del CPU.",
+            "que": "Lo de la tarjeta también se hace sobre la mesa, con la tarjeta fuera del chasis. El **socket** es la cama del CPU: miles de patitas de metal que tocan los contactos de abajo del procesador. Este socket, el sTR5, no es como el de una PC de casa: el CPU {asus_cpu_marco}. El marco solo entra de un lado: sus orillas entran en unos rieles negros chiquitos y sus pestañas coinciden con las muescas. No toques las patitas ni los contactos de abajo del CPU.",
             "ojo": "Los tornillos: {lenovo_torx}. Eso lo dice la guía de Lenovo para una workstation con este mismo CPU: ASUS solo los dibuja, y la guía de AMD para este socket no se encontró."
           },
           "pasta": {
@@ -1727,7 +1735,7 @@
           "disipador": {
             "titulo": "El disipador de 4U",
             "que": "El servidor mide 4U de alto acostado, así que el disipador de la torre no cabe: este es el {disipador_modelo}, de {disipador_tam}. Su base de cobre se apoya sobre el CPU y se atornilla parejo, un poco de cada lado. Sus aletas van {disipador_orientacion}.",
-            "ojo": "Hacia dónde sopla en esta tarjeta no está confirmado. Del disipador de la torre, Noctua dice que en esta tarjeta va {noctua_orientacion}. Si este va igual, en el chasis acostado soplaría de lado, no del frente hacia atrás como lo dibuja la escena. Su manual y su lista de compatibilidad no se pudieron abrir: pregúntaselo a Noctua antes de comprar."
+            "ojo": "Hacia dónde sopla en esta tarjeta no está confirmado. Del disipador de la torre, Noctua dice que en esta tarjeta va {noctua_orientacion}. Si este va igual, en el chasis acostado soplaría de lado, no del frente hacia atrás como lo dibuja el simulador. Su manual y su lista de compatibilidad no se pudieron abrir: pregúntaselo a Noctua antes de comprar."
           },
           "ram": {
             "titulo": "La RAM",
@@ -1743,9 +1751,10 @@
             "ojo": "Esto es lo que nadie confirma (está en «Antes de empezar»): que los agujeros de esta tarjeta ASUS caigan sobre los postes de este chasis Supermicro. Ninguna fuente publicada lo dice."
           },
           "gpu1": {
-            "titulo": "Las GPUs: ¿cuáles?",
-            "que": "Las GPUs entran paradas en sus ranuras PCIe; cada una {nvidia_gpu_instalar}. Aquí eliges cuáles: las **Max-Q** de la torre, que traen su propia turbina ({gpu_enfriado}), o las **Server Edition**, hechas para servidores: {gpu_server}. Una GPU pasiva es como un radiador sin ventilador: enfría solo si alguien le sopla.",
-            "ojo": "Para probar las pasivas, imagina que les llega su cable de 16 pines de {gpu_server_w}: esta PDB no lo trae, y con un adaptador de dos de 8 pines ({pcie_8p_w} cada uno) {gpu_server_sense}."
+            "titulo": "¿Cuáles GPUs?",
+            "que": "Las GPUs entran paradas en sus ranuras PCIe; cada una {nvidia_gpu_instalar}. Hay dos opciones: las **Max-Q** de la torre, que traen su propio ventilador, una {gpu_enfriado}, o las **Server Edition**, hechas para servidores: {gpu_server}. Una GPU pasiva es como un radiador sin ventilador: enfría solo si alguien le sopla.",
+            "ojo": "Las pasivas piden su cable de 16 pines de {gpu_server_w}: esta PDB no lo trae, y con un adaptador de dos de 8 pines ({pcie_8p_w} cada uno) {gpu_server_sense}.",
+            "sim": "Elige cuáles. Para probar las pasivas, la escena supone que les llega ese cable."
           },
           "gpu2": {
             "titulo": "La segunda GPU",
@@ -1767,7 +1776,7 @@
           "eps1": {
             "titulo": "El primer EPS del CPU",
             "que": "El CPU recibe su energía aparte, por cables **EPS** de 8 pines, al conector CPU_12V de la tarjeta. El EPS y el cable PCIe de 8 pines de las GPUs {conector_eps_pcie}.",
-            "ojo": "Al lado están {asus_cpu_pcie}. Aquí no se usan: las dos fuentes del chasis llegan juntas por la PDB."
+            "ojo": "También están {asus_cpu_pcie}. Aquí no se usan: las dos fuentes del chasis llegan juntas por la PDB."
           },
           "eps2": {
             "titulo": "El segundo EPS",
@@ -1787,12 +1796,14 @@
           },
           "ventiladores": {
             "titulo": "La pared de ventiladores",
-            "que": "A la mitad del chasis va la pared de ventiladores ({chasis_ventiladores}): los de la mitad jalan aire del frente y lo empujan hacia atrás, por encima de la tarjeta y entre las GPUs. Cada uno es un módulo **hot-swap** que entra desde arriba. Prueba dejar uno fuera, como si se hubiera descompuesto."
+            "que": "A la mitad del chasis va la pared de ventiladores ({chasis_ventiladores}): los de la mitad jalan aire del frente y lo empujan hacia atrás, por encima de la tarjeta y entre las GPUs. Cada uno es un módulo **hot-swap** que entra desde arriba.",
+            "sim": "Prueba dejar uno fuera, como si se hubiera descompuesto."
           },
           "ventiladores_atras": {
             "titulo": "Los ventiladores de atrás",
-            "que": "Atrás caben dos ventiladores más, que sacan el aire caliente. Supermicro los marca como {chasis_atras_pasivas}. Con GPUs de turbina, que sacan su propio aire, sobran; con GPUs pasivas, no. Elige.",
-            "ojo": "Con las pasivas no es opcional: NVIDIA pide que el chasis les sople {gpu_server_aire}."
+            "que": "Atrás caben dos ventiladores más, que sacan el aire caliente. Supermicro los marca como {chasis_atras_pasivas}. Con GPUs de turbina, que sacan su propio aire, sobran; con GPUs pasivas, no.",
+            "ojo": "Con las pasivas no es opcional: NVIDIA pide que el chasis les sople {gpu_server_aire}.",
+            "sim": "Elige."
           },
           "cpu_fan": {
             "titulo": "El ventilador del CPU",
@@ -1805,7 +1816,7 @@
           },
           "cha_fan_atras": {
             "titulo": "Los de atrás a la tarjeta",
-            "que": "Los dos ventiladores de atrás, con un cable en Y, al quinto conector de ventilador del chasis."
+            "que": "Los dos ventiladores de atrás, con un cable en Y, al quinto conector de ventilador del chasis. Lo del cable en Y es idea de esta página, no de un manual: hay más ventiladores que conectores."
           },
           "f_panel": {
             "titulo": "El panel del frente",
@@ -1818,7 +1829,7 @@
           },
           "al_rack": {
             "titulo": "El servidor sobre sus rieles al rack",
-            "que": "Entre dos personas: el chasis vacío ya pesa {chasis_peso}, y la norma de cargas pone el límite de una persona en {nom036_carga_v} kg (y nunca por las asas del frente). Los rieles de adentro se alinean con los de afuera y el servidor resbala hacia adentro hasta que los seguros hacen clic. Así se queda: para cambiar una pieza, sale sobre sus rieles sin desatornillar nada.",
+            "que": "Entre dos personas: el chasis solo ya pesa {chasis_peso}, y la norma de cargas pone el límite de una persona en {nom036_carga_v} kg y el de dos en {nom036_equipo} (y nunca por las asas del frente). Si armado pesa más, entre tres o con un elevador. Los rieles de adentro se alinean con los de afuera y el servidor resbala hacia adentro hasta que los seguros hacen clic. Así se queda: para cambiar una pieza, sale sobre sus rieles sin desatornillar nada.",
             "ojo": "Los cables de atrás tienen que alcanzar cuando sale: para eso hay un brazo para cables (CMA), que {cma}."
           },
           "corriente_a": {
@@ -1827,7 +1838,8 @@
           },
           "corriente_b": {
             "titulo": "La corriente B",
-            "que": "La fuente 2, a la PDU B. Así es la redundancia de verdad: {ab}. Prueba también conectarla a la misma PDU A, o dejarla sin conectar."
+            "que": "La fuente 2, a la PDU B. Así es la redundancia de verdad: {ab}.",
+            "sim": "Prueba también conectarla a la misma PDU A, o dejarla sin conectar."
           },
           "entrada_a": {
             "titulo": "El circuito A",
@@ -1852,22 +1864,30 @@
       "mano": {
         "intro": "Este servidor se arma de verdad: son las piezas de la torre en un chasis de Supermicro que va en un rack. Si lo vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
         "tiempo_nota": "Ningún fabricante dice cuánto tarda armarlo. La cuenta: sus 32 pasos, de unos minutos cada uno la primera vez, más armar los rieles, sacar las piezas de sus cajas y revisarlas. No incluye instalar el sistema operativo ni lo eléctrico.",
-        "dificultad": "Tiene todo lo delicado de la torre (el CPU, su socket, muchos cables) y además los rieles, dos fuentes y dos PDU. Y hay algo que el fabricante no confirma: que esta tarjeta madre atornille en este chasis (es el primero de los cuidados). Si nunca has armado una computadora, arma antes la torre.",
+        "dificultad": "Tiene todo lo delicado de la torre (el CPU; su **socket**, la base donde se asienta; muchos cables) y además los rieles, dos fuentes y dos PDU (regletas de rack que reparten la corriente). Y hay algo que el fabricante no confirma: que esta tarjeta madre atornille en este chasis (es el primero de los cuidados). Si nunca has armado una computadora, arma antes la torre.",
         "personas": "Una persona arma casi todo, en una mesa amplia. Para subirlo al rack hacen falta dos: el chasis vacío ya pesa más de lo que una persona debe levantar sola.",
         "herramientas": {
           "desarmador": {
             "nombre": "Un desarmador de cruz (Phillips)",
-            "que": "Es el desarmador con la punta en forma de **+**. Es la única herramienta que nombra el manual del chasis. El de la tarjeta madre lo pide para el M.2: {asus_m2_phillips}."
+            "que": "Es el desarmador con la punta en forma de **+**. Es el que pide el manual del chasis para armarlo. El de la tarjeta madre lo pide para el M.2: {asus_m2_phillips}."
+          },
+          "plano": {
+            "nombre": "Un desarmador plano",
+            "que": "El de punta recta, el de todos los días. El manual del chasis lo pide para quitarle las patas antes de poner los rieles: {sc747_plano}."
+          },
+          "torx": {
+            "nombre": "Un desarmador Torx T20",
+            "que": "La punta **Torx** es una estrella de seis puntas. Los tornillos del marco del socket: {lenovo_torx}. (Las lbf·in y los N·m miden qué tan fuerte se aprieta al girar.) ASUS los dibuja sin decir qué punta piden; esto sale de la guía de Lenovo para una workstation con este mismo CPU. Si viene en la caja del CPU no se pudo confirmar: tenlo a la mano."
           },
           "pulsera": {
             "nombre": "Una pulsera antiestática",
-            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual del chasis lo pide así: {sc747_estatica}."
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a **tierra**: a un metal unido a la tierra física de la instalación eléctrica (eso quiere decir «aterrizado»). Así descarga esa estática sin chispa. El manual del chasis lo pide así: {sc747_estatica}."
           }
         },
         "cuidados": {
           "compatible": {
             "titulo": "Antes de comprar: nadie confirma que la tarjeta quepa en el chasis",
-            "que": "Esto va primero porque cambia qué compras. Ninguna fuente publicada dice que esta tarjeta ASUS atornille en este chasis Supermicro: ni Supermicro, ni ASUS, ni alguien que lo haya armado y lo cuente. Se volvió a buscar al revisar los manuales, y nada. Supermicro dice qué acepta el chasis: {chasis_madre}, y las tarjetas que da por buenas son {chasis_madres}. La ASUS es de otro formato (EEB), que Supermicro no nombra: que sus agujeros caigan sobre los postes del chasis, nadie lo publica, y el manual del chasis solo pide comparar los agujeros y poner o quitar postes. Tampoco cuadra el panel del frente: el chasis trae {chasis_panel_cable}, y la ASUS usa otro conector; el manual da {sc747_panel_dividido}, pero nadie dice que sirva para esta tarjeta. Antes de comprar, pide al integrador o al vendedor que lo confirme por escrito, o elige una tarjeta de la lista de Supermicro."
+            "que": "Esto va primero porque cambia qué compras. Ninguna fuente publicada dice que esta tarjeta ASUS atornille en este chasis Supermicro: ni Supermicro, ni ASUS, ni alguien que lo haya armado y lo cuente. Se volvió a buscar al revisar los manuales, y nada. Supermicro dice qué acepta el chasis: {chasis_madre}, y las tarjetas que da por buenas son {chasis_madres}. La ASUS es de otro **formato**, EEB (el formato es la medida estándar de una tarjeta madre y dónde lleva sus agujeros), y Supermicro no lo nombra: que sus agujeros caigan sobre los **postes** del chasis (los separadores de metal donde se atornilla), nadie lo publica, y el manual del chasis solo pide comparar los agujeros y poner o quitar postes. Tampoco cuadra el panel del frente: el chasis trae {chasis_panel_cable}, y la ASUS usa otro conector; el manual da {sc747_panel_dividido}, pero nadie dice que sirva para esta tarjeta. Antes de comprar, pide al [[integrador|integrador]] o al vendedor que lo confirme por escrito, o elige una tarjeta de la lista de Supermicro."
           },
           "desconectado": {
             "titulo": "Todo desconectado",
@@ -1883,11 +1903,11 @@
           },
           "peso": {
             "titulo": "Pesa: al rack, entre dos",
-            "que": "El chasis vacío ya pesa {chasis_peso}, y armado pesa más: súmale la tarjeta madre, el disipador, las dos tarjetas gráficas y las fuentes. La norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga}. Y nunca lo levanten por las asas del frente: {sc747_asas}."
+            "que": "El chasis solo, con sus fuentes y ventiladores, ya pesa {chasis_peso}, y armado pesa más: súmale la tarjeta madre, el disipador y las dos tarjetas gráficas. La norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga}, y el de un equipo de dos en {nom036_equipo}. Si pesa más, entre tres o con un elevador, o sácale antes las fuentes y las GPUs. Y ojo con las asas del frente: {sc747_asas}."
           },
           "rack": {
             "titulo": "Que el rack no se voltee",
-            "que": "Un rack con un servidor afuera de sus rieles se puede ir de frente. El manual del chasis lo dice así: {sc747_estabilidad}."
+            "que": "Un rack con un servidor afuera de sus rieles se puede ir de frente; para eso es el **estabilizador**, una pata o base que se pone al frente del rack para que no se voltee. El manual del chasis lo dice así: {sc747_estabilidad}."
           }
         }
       }
@@ -1897,7 +1917,8 @@
         "intro": "Todo cabe en una mesa. El kit trae casi todo; lo demás es lo que tiene cualquier escritorio.",
         "filas": {
           "kit": {
-            "para": "La Jetson entera: el módulo, el disipador, la tarjeta portadora, el Wi-Fi y la fuente de 19 V vienen en la caja."
+            "para": "La Jetson entera: el módulo, el disipador, la tarjeta portadora, el Wi-Fi y la fuente de 19 V vienen en la caja.",
+            "nombre": "El kit Jetson Orin Nano Super"
           },
           "microsd": {
             "para": "Uno de los dos discos donde puede ir el sistema. No viene en la caja."
@@ -1912,7 +1933,8 @@
             "para": "Para la primera vez; después entras por la red."
           },
           "teclado": {
-            "para": "Para la primera vez, como el monitor."
+            "para": "Para la primera vez, como el monitor.",
+            "nombre": "El teclado y el mouse"
           },
           "video": {
             "para": "La única salida de video del kit es DisplayPort."
@@ -2389,8 +2411,9 @@
         "pasos": {
           "modulo": {
             "titulo": "El módulo en su zócalo",
-            "que": "El **módulo** es la computadora de verdad: el chip Orin con su memoria. Entra en un zócalo {kit_sodimm}. El kit ya lo trae puesto; aquí lo ves entrar para saber qué es. Aquí también eliges qué kit te llegó: cada uno trae su **firmware**, el primer programa que corre al prenderlo y que busca de dónde arrancar ({kit_firmware}).",
-            "ojo": "Ojo: {kit_firmware_viejo}. Hace falta uno {firmware_min}. Para saber cuál trae el tuyo, {firmware_revisar}. Elige el viejo para ver qué pasa."
+            "que": "El **módulo** es la computadora de verdad: el chip Orin con su memoria. Entra en un zócalo {kit_sodimm}. El kit ya lo trae puesto. Cada kit trae su **firmware**, el primer programa que corre al prenderlo y que busca de dónde arrancar ({kit_firmware}).",
+            "ojo": "El firmware: {kit_firmware_viejo}. Hace falta uno {firmware_min}. Para saber cuál trae el tuyo, {firmware_revisar}.",
+            "sim": "Aquí lo ves entrar para saber qué es, y eliges qué kit te llegó: elige el del firmware viejo para ver qué pasa."
           },
           "disipador": {
             "titulo": "El disipador con su ventilador",
@@ -2399,11 +2422,12 @@
           "ventilador": {
             "titulo": "El cable del ventilador",
             "que": "Del ventilador a su conector en la tarjeta portadora, el {placa_j13}. Sin él, el ventilador no gira.",
-            "ojo": "El ventilador {fan_primero}. Sáltatelo para ver qué pasa."
+            "ojo": "El ventilador {fan_primero}.",
+            "sim": "Sáltatelo para ver qué pasa."
           },
           "nvme": {
             "titulo": "El disco NVMe (opcional)",
-            "que": "Un disco del tamaño de un chicle que va por **abajo** de la tarjeta, en su ranura M.2 ({kit_m2}). No viene en la caja: se compra aparte. Sirve para tener {nvme_mejor}.",
+            "que": "Un disco del tamaño de un chicle que va por **abajo** de la tarjeta, en una de sus ranuras M.2 ({kit_m2}). No viene en la caja: se compra aparte. Sirve para tener {nvme_mejor}.",
             "ojo": "Los M.2 van {placa_m2_abajo}. El instalador pone el sistema {iso_destino}."
           },
           "microsd": {
@@ -2423,7 +2447,8 @@
           "memoria": {
             "titulo": "La memoria USB con el instalador",
             "que": "Desde JetPack 7.2 {iso_sin_sd}. En tu computadora grabas el instalador en una memoria USB de {iso_usb_gb}, {iso_copiar}. El instalador {iso_no_live}.",
-            "ojo": "Copiar el archivo .iso a la memoria no la vuelve algo de dónde arrancar. Elige esa opción para ver qué pasa."
+            "ojo": "Copiar el archivo .iso a la memoria no la vuelve algo de dónde arrancar.",
+            "sim": "Elige copiarlo para ver qué pasa."
           },
           "red": {
             "titulo": "El cable de red (opcional)",
@@ -2517,8 +2542,8 @@
       },
       "mano": {
         "intro": "Esta Jetson se arma de verdad: es el kit de NVIDIA tal como se vende. Su caja trae {kit_caja}. Armarla es más conectar que atornillar; lo que más tarda es instalar el sistema. Esto es lo que conviene saber antes de empezar.",
-        "tiempo_nota": "NVIDIA no publica cuánto tarda. Sus 10 pasos toman unos minutos; casi todo el tiempo se va en grabar la memoria USB e instalar el sistema, que {iso_pasadas}.",
-        "dificultad": "Casi todo es conectar cables que solo entran de un lado. Lo único delicado es la microSD, que va en una ranura escondida abajo del módulo, y el disco NVMe, si le pones uno.",
+        "tiempo_nota": "NVIDIA no publica cuánto tarda. Sus 10 pasos toman unos minutos; casi todo el tiempo se va en grabar la memoria USB, actualizar el firmware si el kit lo pide (que {iso_pasadas}) e instalar el sistema.",
+        "dificultad": "Casi todo es conectar cables que solo entran de un lado. Lo único delicado es la microSD, que va en una ranura escondida abajo del módulo, y el disco **NVMe** (una tarjetita del tamaño de un chicle que va en una ranura M.2), si le pones uno.",
         "personas": "Una persona, en una mesa con un monitor y un teclado a la mano.",
         "herramientas": {
           "computadora": {
@@ -2528,6 +2553,14 @@
           "memoria_usb": {
             "nombre": "Una memoria USB",
             "que": "De {iso_usb_gb}: ahí va el instalador, el «Jetson ISO». Ojo: el instalador {iso_no_live}."
+          },
+          "pulsera": {
+            "nombre": "Una pulsera antiestática",
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a **tierra**: a un metal unido a la tierra física de la instalación eléctrica. Así descarga esa estática sin chispa. La especificación de la tarjeta lo pide así: {placa_esd}."
+          },
+          "desarmador": {
+            "nombre": "Un desarmador de cruz chico",
+            "que": "Solo si le pones un disco NVMe: {jetson_desarmador}. NVIDIA no dice qué punta pide; la de cruz (la del **+**) es la de casi todos."
           }
         },
         "cuidados": {
@@ -2535,9 +2568,13 @@
             "titulo": "La corriente, al final",
             "que": "La Jetson {kit_auto}. Conecta la fuente cuando todo lo demás ya esté puesto."
           },
+          "estatica": {
+            "titulo": "La estática",
+            "que": "La especificación de la tarjeta portadora lo dice así: {placa_esd}. Toma las piezas por las orillas."
+          },
           "microsd": {
-            "titulo": "La microSD, con el kit apagado",
-            "que": "NVIDIA pide sacarla o meterla {kit_microsd_apagado}."
+            "titulo": "Todo se conecta sin corriente",
+            "que": "La especificación de la tarjeta pide {placa_sin_corriente}. La guía lo repite para la microSD: sacarla o meterla {kit_microsd_apagado}."
           },
           "disco": {
             "titulo": "El instalador borra el disco",
@@ -2545,7 +2582,7 @@
           },
           "firmware": {
             "titulo": "El firmware, sin quitarle la corriente",
-            "que": "Si tu kit trae un firmware viejo, el camino para actualizarlo es {firmware_camino}."
+            "que": "El **firmware** es el primer programa que corre al prenderla, el que busca de dónde arrancar; vive en una memoria aparte, la **QSPI**, no en la microSD ni en el disco. **JetPack** es el sistema de NVIDIA para la Jetson. Si tu kit trae un firmware viejo, el camino para actualizarlo es {firmware_camino}."
           },
           "disipador": {
             "titulo": "Siempre con su disipador",
@@ -2560,11 +2597,11 @@
         "filas": {
           "breaker": {
             "nombre": "Los breakers",
-            "para": "Uno por circuito, en tu tablero."
+            "para": "Uno por circuito, de dos polos: el que acepte tu tablero."
           },
           "contacto": {
             "nombre": "Los contactos",
-            "para": "Uno por circuito: ahí se enchufa cada PDU."
+            "para": "Uno por circuito: ahí se enchufa cada PDU. La lista va por el camino de dos fases, con PDU."
           },
           "cable": {
             "nombre": "El cable de cada circuito",
@@ -3253,8 +3290,9 @@
         "pasos": {
           "breaker_a": {
             "titulo": "El breaker del circuito A",
-            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está. **Qué pedirle:** «un circuito dedicado de {breaker_ab} para la fuente 1, con breaker de dos polos, a {volt_fases}» (o de un polo, a {volt_contacto}).",
-            "ojo": "APC pide lo mismo para la clavija de esta PDU: {apc_breaker}. Y Square D, el fabricante del tablero, dice que este {qo_personal}."
+            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. **Qué pedirle:** «un circuito dedicado de {breaker_ab} para la fuente 1, con breaker de dos polos, a {volt_fases}» (o de un polo, a {volt_contacto}).",
+            "ojo": "APC pide lo mismo para la clavija de esta PDU: {apc_breaker}. Y Square D, el fabricante del tablero, dice que este {qo_personal}.",
+            "sim": "O puedes no llamar al electricista y usar el contacto de pared que ya está: elige para ver qué pasa."
           },
           "circuito_a": {
             "titulo": "El cable del circuito A",
@@ -3320,10 +3358,10 @@
         }
       },
       "mano": {
-        "intro": "Aquí se arma la corriente del servidor de rack, del tablero al servidor. Son dos partes y no son del mismo: los breakers, los cables de la pared y los contactos nuevos los pone un electricista, y lo que te toca a ti es saber qué pedirle; las dos PDU y los cables de corriente sí los conectas tú. Cada dato lleva su fuente.",
-        "tiempo_nota": "Es solo tu parte: montar las dos PDU en el rack y conectar los cables, de unos minutos cada uno, más leer lo que trae cada caja. El trabajo del electricista no entra: depende de tu tablero y de qué tan lejos queda el rack, y eso te lo dice él.",
+        "intro": "Aquí se arma la corriente del servidor de rack, del tablero al servidor. Son dos partes y no son del mismo: los breakers (los interruptores del tablero que cortan la corriente cuando pasa de más), los cables de la pared y los contactos nuevos los pone un electricista, y lo que te toca a ti es saber qué pedirle; las dos PDU y los cables de corriente sí los conectas tú. Cada dato lleva su fuente.",
+        "tiempo_nota": "Es solo tu parte: montar las dos PDU en el rack y conectar los cables, de unos minutos cada uno, más leer lo que trae cada caja. El trabajo del electricista no entra: depende de tu tablero y de qué tan lejos queda el rack, y eso te lo dice quien lo haga.",
         "dificultad": "Lo tuyo es enchufar: cada clavija entra en un solo tipo de contacto, así que es difícil equivocarte sin darte cuenta. Lo difícil es entender qué pedir, y para eso es este simulador.",
-        "personas": "Tú, para tu parte. La del electricista la hace él.",
+        "personas": "Tú, para tu parte. La del electricista, esa persona.",
         "herramientas": {
           "soportes": {
             "nombre": "Los soportes de la PDU (vienen en su caja)",
@@ -3334,6 +3372,10 @@
           "electricista": {
             "titulo": "Lo eléctrico lo hace una persona calificada",
             "que": "La NOM-001-SEDE dice quién: {nom_4_4_1_1}. Y qué es una **persona calificada**: {nom_persona_calificada}. Para saber si lo es, pregúntale dónde se capacitó, qué instalaciones parecidas ha hecho y qué artículos de la NOM va a seguir: quien sabe, te contesta sin problema."
+          },
+          "no_solo": {
+            "titulo": "Las PDU, nunca solo",
+            "que": "Lo tuyo es montar las PDU y enchufar, pero APC pide para eso {apc_no_solo}. Ten a alguien contigo, y la corriente quitada mientras trabajas."
           },
           "no_es_manual": {
             "titulo": "Esta página no enseña a instalar",
@@ -3349,7 +3391,7 @@
           },
           "dos_circuitos": {
             "titulo": "Dos circuitos, no uno",
-            "que": "Cada fuente va a su PDU y cada PDU a su circuito: {ab}. Si las dos cuelgan del mismo breaker, al botarse se apagan juntas."
+            "que": "La regla: {ab}. Por eso cada PDU va a su propio circuito: si las dos cuelgan del mismo breaker, cuando se bota (se dispara y corta la corriente) se apagan juntas."
           }
         }
       }
@@ -5463,8 +5505,8 @@
         "pasos": {
           "cpu": {
             "titulo": "El CPU al socket",
-            "que": "El **socket** es la cama del CPU. En AM5 las patitas de metal están en la tarjeta, no en el CPU: miles de resortes finos que tocan los contactos planos de abajo del procesador. Se levanta la palanca, se abre el marco, el CPU se baja derecho con las marcas de la esquina juntas, y se cierran el marco y la palanca. El CPU {asus_c_cpu}.",
-            "ojo": "No toques las patitas del socket: el manual lo dibuja con una cruz."
+            "que": "El **socket** es la cama del CPU. En AM5 las patitas de metal están en la tarjeta, no en el CPU, y tocan los contactos planos de abajo del procesador. Se levanta la palanca, se abre el marco, el CPU se baja derecho con las marcas de la esquina juntas, y se cierran el marco y la palanca. El CPU {asus_c_cpu}.",
+            "ojo": "No toques las patitas del socket. Su tapa de plástico no se quita a mano: las protege y se suelta sola al cerrar el marco y la palanca (eso es lo que el manual marca con una cruz). Guárdala."
           },
           "pasta": {
             "titulo": "Pasta térmica",
@@ -5477,8 +5519,8 @@
           },
           "ram": {
             "titulo": "La RAM",
-            "que": "Un **canal** es un camino propio entre la memoria y el CPU. Esta tarjeta tiene dos, cada uno con dos ranuras: {asus_c_ram_canales}. Con un módulo en cada canal, el CPU lee de los dos a la vez. Por eso, con dos módulos, ASUS los pone {asus_c_ram_dos}. Elige dónde.",
-            "ojo": "En la escena, las ranuras van de la más cercana al CPU a la más lejana: A1, A2, B1 y B2."
+            "que": "Un **canal** es un camino propio entre la memoria y el CPU. Esta tarjeta tiene dos, cada uno con dos ranuras: {asus_c_ram_canales}. Con un módulo en cada canal, el CPU lee de los dos a la vez. Por eso, con dos módulos, ASUS los pone {asus_c_ram_dos}.",
+            "sim": "Elige dónde. En la escena, las ranuras van de la más cercana al CPU a la más lejana: A1, A2, B1 y B2."
           },
           "nvme": {
             "titulo": "El disco M.2",
@@ -5495,11 +5537,13 @@
           },
           "gpu": {
             "titulo": "La tarjeta de video",
-            "que": "Con la computadora apagada y desconectada, {nvidia_tapas}; luego la tarjeta se empuja derecha en su ranura, hasta el fondo, y se atornilla. NVIDIA la pone en {nvidia_ranura}. Esta tarjeta madre tiene {pc_madre_ranuras}. Elige en cuál."
+            "que": "Con la computadora apagada y desconectada, {nvidia_tapas}; luego la tarjeta se empuja derecha en su ranura, hasta el fondo, y se atornilla. NVIDIA la pone en {nvidia_ranura}. Esta tarjeta madre tiene {pc_madre_ranuras}.",
+            "sim": "Elige en cuál.",
+            "ojo": "El cable de corriente: {nvidia_cable_antes}. Con la tuya, sigue su guía."
           },
           "atx24": {
             "titulo": "El ATX de 24 pines",
-            "que": "El cable principal de la tarjeta madre. Además de energía, lleva el **5 V de espera**, que {atx_5vsb}, y la señal PS_ON: {atx_pson}. La fuente trae {rme_cables}."
+            "que": "El cable principal de la tarjeta madre. Además de energía, lleva el **5 V de espera**, que {atx_5vsb_casa}, y la señal PS_ON: {atx_pson}. La fuente trae {rme_cables}."
           },
           "eps": {
             "titulo": "El EPS del CPU",
@@ -5535,7 +5579,7 @@
           },
           "corriente": {
             "titulo": "La corriente",
-            "que": "Al final, el cable de la pared a la fuente, y el interruptor de la fuente {rme_interruptor}. Desde ese momento, el **5 V de espera** {atx_5vsb}. Por eso ASUS pide al revés, antes de tocar cualquier pieza: {asus_c_desconectar}."
+            "que": "Al final, el cable de la pared a la fuente, y el interruptor de la fuente {rme_interruptor}. Desde ese momento, el **5 V de espera** {atx_5vsb_casa}. Por eso ASUS pide al revés, antes de tocar cualquier pieza: {asus_c_desconectar}."
           }
         },
         "opciones": {
@@ -5561,7 +5605,7 @@
           "fases": {
             "sin_corriente": "Sin el cable de corriente no pasa nada: no hay ni 5 V de espera.",
             "sin_atx": "Conectaste la corriente, pero el 5 V de espera llega a la tarjeta por el ATX de 24 pines, y ese no está. **Oprimes el botón y no pasa nada.**",
-            "espera": "Con la corriente conectada, la fuente da 5 V de espera: {atx_5vsb}.",
+            "espera": "Con la corriente conectada, la fuente da 5 V de espera: {atx_5vsb_casa}.",
             "sin_boton": "**Oprimes el botón del gabinete y no pasa nada:** su cable no llegó a PANEL.",
             "boton": "**Oprimes el botón.** El cable del panel lo lleva a PANEL; la tarjeta ve el toque.",
             "pson": "**PS_ON a tierra.** Por norma, {atx_pson}. La fuente arranca y los ventiladores giran.",
@@ -5692,22 +5736,22 @@
       "mano": {
         "intro": "Esta compu se arma de verdad, con piezas que se venden hoy en México. Si la vas a armar, esto es lo que conviene saber antes de abrir la primera caja: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes. Cada dato lleva su fuente.",
         "tiempo_nota": "Ningún fabricante dice cuánto tarda armarla. La cuenta: sus 17 pasos, de unos minutos cada uno la primera vez, más sacar las piezas de sus cajas. No incluye instalar el sistema operativo.",
-        "dificultad": "Es la más sencilla de estas: una sola tarjeta de video y pocos cables. Lo delicado es el socket del CPU, con sus patitas en la tarjeta. Si nunca has armado una computadora, ve despacio y sigue el orden.",
+        "dificultad": "Es la más sencilla de estas: una sola tarjeta de video y pocos cables. Lo delicado es el **socket** del CPU (la base de la tarjeta madre donde se asienta), con sus patitas en la tarjeta. Si nunca has armado una computadora, ve despacio y sigue el orden.",
         "personas": "Una persona la arma sola, en una mesa amplia y bien iluminada.",
         "herramientas": {
           "desarmador": {
             "nombre": "Un desarmador de cruz (Phillips)",
-            "que": "Es el desarmador con la punta en forma de **+**. Ninguno de los manuales lo nombra con palabras (casi todo son dibujos), pero {compu_desarmador} es el que sirve para los tornillos de la tarjeta madre, la fuente, el disipador y la tarjeta de video."
+            "que": "Es el desarmador con la punta en forma de **+**: {compu_desarmador}. Sirve también para los tornillos de la tarjeta madre, la fuente, el disipador y la tarjeta de video."
           },
           "pulsera": {
             "nombre": "Una pulsera antiestática",
-            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a tierra: descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_c_estatica}."
+            "que": "Tu cuerpo junta electricidad estática, y una chispa que ni sientes puede dañar un chip. La **pulsera antiestática** es una correa para la muñeca con un cable que se conecta a **tierra**: a un metal unido a la tierra física de la instalación eléctrica (eso quiere decir «aterrizado»). Así descarga esa estática sin chispa. El manual de la tarjeta madre lo pide así: {asus_c_estatica}."
           }
         },
         "cuidados": {
           "desconectada": {
             "titulo": "Todo desconectado",
-            "que": "Antes de empezar, {asus_c_desconectar}. Aunque esté apagada, mientras el cable esté puesto la fuente da el **5 V de espera**: {atx_5vsb}."
+            "que": "Antes de empezar, {asus_c_desconectar}. Aunque esté apagada, mientras el cable esté puesto la fuente da el **5 V de espera**: {atx_5vsb_casa}."
           },
           "estatica": {
             "titulo": "La estática",
@@ -5715,7 +5759,7 @@
           },
           "cpu": {
             "titulo": "El CPU no se fuerza",
-            "que": "El CPU {asus_c_cpu}. En AM5 las patitas están en la tarjeta: no las toques."
+            "que": "El CPU {asus_c_cpu}. En AM5 (el socket de este CPU) las patitas están en la tarjeta: no las toques."
           },
           "pasta": {
             "titulo": "La pasta ya viene puesta",
@@ -8874,6 +8918,14 @@
           "nvr": {
             "para": "Graba el video de todas las cámaras."
           },
+          "nvr_discos": {
+            "nombre": "Los discos del NVR",
+            "para": "Sin discos, el NVR no graba: tiene lugar para dos. Su manual pide los que recomienda el fabricante."
+          },
+          "charola": {
+            "nombre": "La charola del gabinete",
+            "para": "El NVR no es de 19 pulgadas: va sobre una charola fija, como pide su manual. El gabinete necesita fondo para él."
+          },
           "cortos": {
             "nombre": "Los cables cortos",
             "para": "Del switch al NVR y a la Jetson."
@@ -8895,7 +8947,7 @@
             }
           },
           "discos": {
-            "para": "Donde el servidor guarda el video."
+            "para": "Donde el servidor guarda el video. Supermicro recomienda discos empresariales en sus chasis."
           },
           "subida": {
             "para": "Lleva el video del switch al cuarto de servidores."
@@ -9600,21 +9652,23 @@
           "camaras": {
             "titulo": "Las cámaras en la viga",
             "que": "Cada cámara se atornilla a la viga, apuntando a la banda. Aquí son {vis_poe_puertos}, una por puerto del switch. Cada una toma la corriente del mismo cable del video (PoE); su ficha dice {cam_poe}.",
-            "ojo": "Ese máximo es {cam_max_ir}: de día pide menos. Su guía la pide {hik_sin_corriente}: con PoE, eso quiere decir con el switch apagado."
+            "ojo": "Ese máximo es {cam_max_ir}: de día pide menos. Su guía la pide {hik_sin_corriente}: con PoE, eso quiere decir con su cable fuera del switch, o el switch apagado."
           },
           "switch": {
             "titulo": "El switch PoE, en el gabinete",
             "que": "Junta los cables de las cámaras y les da la corriente. Los dos que puedes poner tienen {vis_poe_puertos} puertos PoE+: lo que cambia es el **presupuesto PoE**, cuántos watts reparte entre todos. El switch lo reparte {poe_reserva_clase}; la cámara es clase 3: {poe_clase3}. Va al rack del gabinete como dice su guía: {tplink_rack}.",
-            "ojo": "Apartar para las {vis_poe_puertos} cámaras pide {vis_poe_pide}. Elige el chico para ver qué pasa."
+            "ojo": "Apartar para las {vis_poe_puertos} cámaras pide {vis_poe_pide}.",
+            "sim": "Elige el chico para ver qué pasa."
           },
           "poe": {
             "titulo": "Un cable por cámara",
-            "que": "De cada cámara a su puerto del switch: el video sube y la corriente baja por el mismo cable. Cada tramo puede medir hasta {eth_100m}. Todo con el switch apagado: su guía pide {tplink_apagado}."
+            "que": "De cada cámara a su puerto del switch: el video va de la cámara al switch y la corriente del switch a la cámara, por el mismo cable. Cada tramo puede medir hasta {eth_100m}. Todo con el switch apagado: su guía pide {tplink_apagado}."
           },
           "nvr": {
             "titulo": "El NVR, junto al switch (opcional)",
-            "que": "El **NVR** (grabador de video en red) solo graba: recibe el video de las cámaras y lo guarda en sus discos. Va en el gabinete, junto al switch, y sigue grabando aunque el servidor se caiga. Este: {nvr_16}. Su manual lo pide {nvr_fijo}, y sus discos se ponen {nvr_disco}.",
-            "ojo": "Sin NVR, se graba en los discos del servidor, si los tiene. Sáltatelo para ver qué pasa."
+            "que": "El **NVR** (grabador de video en red) solo graba: recibe el video de las cámaras y lo guarda en sus discos. Va en el gabinete, junto al switch, sobre una charola ({nvr_medidas}), y sigue grabando aunque el servidor se caiga. Este: {nvr_16}. Su manual lo pide {nvr_fijo}, y sus discos se ponen {nvr_disco}.",
+            "ojo": "Sin NVR, se graba en los discos del servidor, si los tiene.",
+            "sim": "Sáltatelo para ver qué pasa."
           },
           "nvr_red": {
             "titulo": "El cable al NVR",
@@ -9622,8 +9676,9 @@
           },
           "jetson": {
             "titulo": "La Jetson, en el gabinete (opcional)",
-            "que": "Una computadora chica con GPU, para analizar el video sin sacarlo del borde. Su decodificador alcanza para unas {vis_caben_nano} cámaras 1080p30. Se alimenta de su propia fuente ({kit_dc}): el gabinete necesita un contacto para ella. La guía de NVIDIA no dice cómo fijarla en un gabinete.",
-            "ojo": "Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_nano_pct} %. Ponla y sáltate el servidor para ver qué pasa."
+            "que": "Una computadora chica con GPU, para analizar el video sin sacarlo del borde. Con el ejemplo completo de NVIDIA (decodificar, detectar y seguir cada objeto), alcanza para unas {vis_caben_nano} cámaras 1080p30 en H.264; con cámaras de más resolución, menos. Se alimenta de su propia fuente ({kit_dc}): el gabinete necesita un contacto para ella. La guía de NVIDIA no dice cómo fijarla en un gabinete.",
+            "ojo": "Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_nano_pct} %.",
+            "sim": "Ponla y sáltate el servidor para ver qué pasa."
           },
           "jetson_red": {
             "titulo": "El cable a la Jetson",
@@ -9632,17 +9687,20 @@
           "servidor": {
             "titulo": "El servidor 4U, en el cuarto (opcional)",
             "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}). No se compra por pieza: **se cotiza con un integrador** (una empresa que arma servidores y te lo entrega probado). Llevarlo al rack es de dos personas. Su manual avisa: {sc747_estabilidad}.",
-            "ojo": "Si no pones ni la Jetson ni el servidor, nadie analiza el video. Sáltatelo para ver qué pasa."
+            "ojo": "Si no pones ni la Jetson ni el servidor, nadie analiza el video.",
+            "sim": "Sáltatelo para ver qué pasa."
           },
           "gpus": {
             "titulo": "La T4, en su ranura",
-            "que": "Una tarjeta chica ({t4_formato}) que pide {t4_w}: toda la corriente le llega por la ranura. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %. Es de bajo perfil y las ranuras de este chasis son de altura completa: pide que venga con su soporte de altura completa. El manual del chasis: {sc747_tarjetas}.",
-            "ojo": "Tiene que entrar hasta el fondo de la ranura. Métela a medias para ver qué pasa."
+            "que": "Una tarjeta chica ({t4_formato}) que pide {t4_w}: toda la corriente le llega por la ranura. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %. Es de bajo perfil y las ranuras de este chasis son de altura completa: {t4_soporte}: usa el de altura completa. El manual del chasis: {sc747_tarjetas}.",
+            "ojo": "Tiene que entrar hasta el fondo de la ranura.",
+            "sim": "Métela a medias para ver qué pasa."
           },
           "discos": {
             "titulo": "Los discos de la grabación (opcional)",
             "que": "En las bahías del frente ({chasis_bahias}). Si no hay NVR, aquí se graba el video de todas las cámaras: bitrate × cámaras × días. El manual del chasis: {sc747_discos}.",
-            "ojo": "Sin NVR y sin discos, nadie graba. Sáltatelos para ver qué pasa."
+            "ojo": "Sin NVR y sin discos, nadie graba.",
+            "sim": "Sáltatelos para ver qué pasa."
           },
           "subida": {
             "titulo": "La subida al cuarto",
@@ -9710,14 +9768,14 @@
         }
       },
       "mano": {
-        "intro": "Este borde se arma de verdad: las cámaras, el switch, el grabador y lo que analiza el video son equipos que se venden hoy. Si lo vas a armar, esto es lo que conviene saber antes: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes y las normas. Cada dato lleva su fuente.",
+        "intro": "Este borde se arma de verdad: las cámaras, el **switch** (el aparato que junta los cables de red de las cámaras y les manda corriente por ellos), el grabador y lo que analiza el video son equipos que se venden hoy. Si lo vas a armar, esto es lo que conviene saber antes: cuánto tarda, qué herramientas tener a la mano y qué cuidados piden los fabricantes y las normas. Cada dato lleva su fuente.",
         "tiempo_nota": "Nadie publica cuánto tarda. La cuenta: {vis_poe_puertos} cámaras, cada una entre subir, atornillar, apuntar y llevar su cable al gabinete, más el gabinete y el servidor. Si el cableado de la planta ya existe, es menos.",
-        "dificultad": "Cada pieza es sencilla, pero son muchas, y casi todo el trabajo es arriba: en la viga y en la charola del techo. Lo más delicado es trabajar en alto con seguridad.",
+        "dificultad": "Cada pieza es sencilla, pero son muchas, y casi todo el trabajo es arriba: en la viga y en la **charola** del techo (la canaleta de metal por donde corren los cables). Lo más delicado es trabajar en alto con seguridad.",
         "personas": "Dos: una arriba, en la escalera, y otra abajo, que la sostiene y le pasa las cosas. Y dos para llevar el servidor al rack.",
         "herramientas": {
           "torx": {
             "nombre": "Un desarmador Torx",
-            "que": "La punta **Torx** tiene forma de estrella de seis picos; el número dice el tamaño. La guía de la cámara: {hik_torx}."
+            "que": "La punta **Torx** tiene forma de estrella de seis picos; el número dice el tamaño. La guía de la cámara no dice el tamaño con palabras: {hik_torx}."
           },
           "escalera": {
             "nombre": "Una escalera firme (o un andamio)",
@@ -9725,21 +9783,21 @@
           },
           "desarmador": {
             "nombre": "Un desarmador de cruz (Phillips)",
-            "que": "Para los soportes del switch y la tarjeta del servidor: lo nombran la guía del switch ({tplink_herramientas}) y el manual del chasis."
+            "que": "Para los soportes del switch y la tarjeta del servidor. La guía del switch pide {tplink_herramientas}, y el manual del chasis también lo nombra."
           },
           "pulsera": {
             "nombre": "Una pulsera antiestática",
-            "que": "Para tocar el switch, la tarjeta y los discos: una correa para la muñeca con un cable a tierra, que descarga la estática de tu cuerpo sin chispa. El manual del chasis lo pide: {sc747_estatica}. La guía del switch también la pide."
+            "que": "Para tocar el switch, la tarjeta y los discos: una correa para la muñeca con un cable a **tierra** (a un metal unido a la tierra física de la instalación eléctrica), que descarga la estática de tu cuerpo sin chispa. El manual del chasis lo pide: {sc747_estatica}. La guía del switch también la pide."
           }
         },
         "cuidados": {
           "altura": {
             "titulo": "Trabajo en altura",
-            "que": "Para la norma mexicana, **trabajo en altura** es {nom009_altura}: la viga y la charola del techo casi siempre lo son. Escalera en buen estado, en piso firme, y otra persona abajo. Y la norma pide, {nom009_escalera}."
+            "que": "Para la norma mexicana, **trabajo en altura** es {nom009_altura}: la viga y la charola del techo casi siempre lo son. Para la escalera, la norma pide {nom009_escalera_uso}; aquí conviene otra persona abajo aunque sea más bajo. Y la norma pide, {nom009_escalera}."
           },
           "peso": {
             "titulo": "El servidor, entre dos",
-            "que": "El chasis vacío pesa {chasis_peso} y la norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga}: al rack se lleva entre dos."
+            "que": "El chasis solo pesa {chasis_peso}, y la norma mexicana de cargas en el trabajo pone el límite de una persona en {nom036_carga} y el de un equipo de dos en {nom036_equipo}: al rack se lleva entre dos, y si armado pesa más, entre tres o con un elevador."
           },
           "contacto": {
             "titulo": "Los contactos del gabinete",
