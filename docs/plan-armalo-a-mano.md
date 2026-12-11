@@ -867,3 +867,156 @@ La revisión en vivo, con el BUILD `a3cd17de6f2d`:
 6. **La escena de La Torre** falla en `check.mjs` («el disipador no se ve en la vista de la tarjeta» a 375 px, y a ratos «tocar la escena: El gabinete» a 1024 px). No es de esta fase; viene de main.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 9: lo que quedó
+
+Hecho y publicado el 2026-12-10 en el commit `7fd30a7` (BUILD `1699c8112cbc`). Es la revisión final: se volvieron a abrir las fuentes de los seis equipos (hechos, tiempos, pesos, artículos de norma y páginas de manual), se revisó la claridad y se leyó todo el inglés de `/en/`. Con esta fase el plan queda completo.
+
+**Cómo se hizo.** Cinco agentes leyeron en paralelo, cada uno con las fuentes abiertas ese día:
+- uno para la torre;
+- uno para el rack;
+- uno para la Jetson y Visión;
+- uno para Enchúfalo y Tu compu;
+- uno para el inglés de las seis páginas, sus hojas y la portada.
+
+Ninguno esquivó un bloqueo: lo que no abrió quedó **por verificar**. Los informes no se pudieron guardar como archivo (el sistema no deja que un subagente escriba reportes). Lo que importa de ellos está aquí.
+
+Las pruebas:
+- **`build.mjs`**: verde (62 páginas).
+- **`idiomas.mjs`**: el inglés cuadra con el español.
+- **`prueba.mjs`**: 824 bien, 0 mal (20 nuevas en el bloque «fase 9»). Dos pruebas viejas se actualizaron con la fuente en el mensaje: las páginas del SC747 y la fecha de `multi_modelo`.
+- **`check.mjs` completo**: 589 bien y 7 mal, ninguno de esta fase. Seis son escenas 3D que no se tocaron, con la máquina muy cargada (carga 13 a 15): «Hazle una pregunta» a 768 oscuro y 1024, La Torre a 375 (ya anotada en la fase 7) y «El DGX por dentro» a 375 y 1440. El séptimo es `/en/simuladores/tu-compu/` a 375 px con todo lo plegable abierto (394 px de ancho): el comando `nvidia-smi` del recuadro «Your machine» (`pre.caja__cmd`). Ya pasaba en vivo con el BUILD anterior, `a3cd17de6f2d`.
+
+La revisión en vivo, con el BUILD `1699c8112cbc`: 
+- **`check.mjs --solo mano`, `compras`, `hoja` y `compu` contra armaservidor.trueml.app**: 36 + 48 + 60 + 24 = 168 bien, 0 mal.
+- **Sin JS (`curl`), en español y en `/en/`**: las seis páginas traen «Antes de empezar», su lista de compras y los mismos avisos del manual que su hoja (25, 30, 10, 12, 11 y 16). Ninguna hoja imprime frases del simulador ni «?.», y la portada enlaza las seis.
+- **En el navegador**: el rack a 375 px, sin desborde y con el plano y el Torx; Tu compu en inglés a 1024 px en oscuro; la hoja de la torre en inglés a 1440 px, sin « » y sin «Paso».
+
+### Lo que se corrigió (gravedad alta)
+
+| Equipo | Qué decía | Qué dice la fuente | Qué quedó |
+|---|---|---|---|
+| torre | Paso `eps1`, «ojo»: a las PCIE_CPU_12V «un cable PCIe sí entra, y no es error» | ASUS E27563, p. 2-15: ahí va el lado PCIe del adaptador que trae la tarjeta, y a ese adaptador, el cable CPU de la fuente | Lo dice así, con «no les conectes un cable PCIe de la fuente» |
+| torre | Paso `eps1`, «que»: «prueba meter uno en el lugar del otro, a ver qué pasa» (y salía en la hoja impresa) | ASUS p. 1-11: los conectores entran en una sola posición | «Se parecen, pero no se intercambian; no lo fuerces». La invitación a probar se movió a `sim` |
+| rack | «Antes de empezar» no listaba el Torx T20, aunque el paso del CPU lo pide | Lenovo, guía del CPU de la P8, p. 13 | Herramienta `torx` (paso `cpu`), con el texto de la torre |
+| rack y Visión | «Al rack, entre dos», con el límite de 25 kg por persona | NOM-036-1-STPS-2018, 8.3 b) 3) I: un equipo de dos carga dos tercios de la suma de sus límites (33 kg; 30 kg si uno es mujer u hombre de más de 45); el II pide equipo auxiliar | Hecho `nom036_equipo`. El cuidado del peso y el paso `al_rack` dicen: si armado pesa más, entre tres o con un elevador, o sacarle antes las fuentes y las GPUs |
+| Enchúfalo | La lista ofrecía «o 5-20R a 127 V» y «QO120 o QO220» | La PDU AP8858NA3 trae clavija L6-20P (hoja de datos), que no entra en un 5-20R; a 127 V la escena ni usa PDU | La lista va por el camino de dos fases: `compra_contacto` (NEMA L6-20R) y `compra_breaker` |
+| las 6 hojas | Frases del simulador impresas («Prueba dejar uno fuera», «Prueba también conectarla…», «como lo dibuja la escena») | — | A `sim` (que la hoja no imprime) o reescritas; una prueba lo revisa en las 12 hojas |
+
+### Lo que se corrigió (gravedad media)
+
+- **La torre**:
+  - El «ojo» de la fuente dice «unos {suma_w} W». Solo lo de las GPUs y el CPU es dato del fabricante (950 W); lo demás es estimado.
+  - El marco del socket (torre y rack) ya no habla de un «triángulo dorado», que no sale en ninguna fuente. Ahora dice lo de Lenovo, p. 12: sus orillas entran en unos rieles negros chiquitos y sus pestañas coinciden con las muescas.
+  - La GPU ya no «hace clic». NVIDIA, p. 9, solo dice «until it is seated securely».
+- **El rack**:
+  - **`chasis_peso`**: los 27.22 kg ya traen las fuentes y los ventiladores. El cuidado ya no los suma dos veces, y la nota dice que Supermicro se contradice: la página del SYS-7048GR-TR da 20.9 kg.
+  - **El desarmador plano**: el Phillips no es «la única herramienta». El SC747 pide un desarmador plano para las patas (p. 21; herramienta `plano`) y pinzas para el kit de atrás (p. 55; en la nota).
+  - **El chasis listo para el rack**: el paso `riel_dentro` tiene un «ojo» con `sc747_a_rack`. Antes de los rieles se quitan las patas y la tapa de plástico, y se gira 90° el módulo de discos. Su tapa horizontal, MCP-210-74703-0B, se compra aparte (p. 20, 21, 32 y 33).
+  - **El kit de ventiladores de atrás**: el MCP-320-00046-0N-KIT, que Supermicro pide con GPUs pasivas (p. 54), va en la opción Server Edition de la lista.
+  - **Los rieles**: piden 673 a 925 mm entre postes. `riel_fondo` ahora cita el manual del SC747 (p. 17), no al revendedor.
+  - **El cable en Y**: el texto dice que es idea de la página, no de un manual.
+- **Visión**:
+  - El PoE decía «el video sube y la corriente baja», al revés: las cámaras están arriba del gabinete. Ahora: el video va de la cámara al switch y la corriente del switch a la cámara.
+  - La estabilidad del rack suma «o el rack atornillado al piso» (SC747, p. 18), y los pasos citan las p. 18 y 25.
+  - Además, de esta misma fase (antes del corte):
+    - el arnés de la NOM-009 con su dispositivo absorbedor de energía;
+    - el uso de la escalera (12.1, 12.3 y 12.4);
+    - las medidas del NVR (no es de 19 pulgadas) y su charola;
+    - los discos del NVR en la lista;
+    - los soportes de la T4;
+    - los discos «empresariales» que recomienda Supermicro.
+- **La Jetson**: la estática y conectar sin corriente, de la especificación de la tarjeta portadora (cuidado `estatica`, herramienta `pulsera`). El desarmador del NVMe va como **estimado**: NVIDIA no lo nombra.
+- **Enchúfalo**:
+  - **Dos personas**: la hoja de seguridad de APC pide una «Skilled Person» y «Do not work alone» (cuidado `no_solo`, `mano.personas` = 2).
+  - **La caja**: `apc_caja` describía la caja de la AP8841; ahora es la de la AP8858NA3, según su hoja de datos.
+  - **La entrada**: `pdu_modelo` dice «entrada de 200 a 240 V (208 V nominal)», no «208 V».
+  - **El breaker**: es «especificación», el que acepte tu tablero (Square D, boletín 40269-469-02, p. 2).
+- **Tu compu**:
+  - **El BMC**: `atx_5vsb` hablaba de un BMC que esta tarjeta no tiene. Sus pasos usan `atx_5vsb_casa` (Wikipedia, ATX: «soft-power»).
+  - **El desarmador**: ya no es estimado. ASUS lo nombra (p. 1-14, «Use a Phillips screwdriver») y sirve también en el paso del M.2.
+  - **El M.2**: el disipador vuelve a su lugar con sus tornillos (p. 1-15).
+  - **La cruz del manual**: es sobre la tapa del socket, que no se quita a mano (p. 1-10 y 1-11).
+  - **El cable de la tarjeta**: la guía de la 5090 lo conecta antes de meterla en la ranura (p. 9); la de la 4090, después (`nvidia_cable_antes`, «ojo» del paso `gpu`).
+- **Las páginas de manual**:
+  - torre: RAM «1-6, 2-3», `eps1` «1-11, 2-15», `red_bmc` «1-15, 1-24»;
+  - rack: lo mismo en `ram` y `eps1`, más `tapa` «28, 30» y `al_rack` «18, 25»;
+  - Visión: `servidor` «18, 25»;
+  - Tu compu: `gpu` «6, 7, 9, 10».
+- **De gravedad baja**, en las notas o los valores:
+  - `noctua_vueltas`, `ram_modelo` y `ram_gb` (ahora citan la hoja de datos de Kingston);
+  - `fuente_modelo` (lo de ATX 3.1 sale de Hardware Busters);
+  - `manual_asus` (los nombres que cambiaron entre ediciones);
+  - `gpu_enfriado` (sin «por la placa de atrás»);
+  - `madre_m2` del rack;
+  - `backplane_ventiladores` (45 °C de fábrica, jumper JP25);
+  - `fuente_5vsb` (el apéndice del SC747 dice otra cosa);
+  - `madre_cha_fan` (o por el BMC);
+  - `manual_asmb` (el manual de ASUS no nombra el modelo);
+  - `asus_c_panel` (PWRSW);
+  - `gab_postes` (p. 2: 18 tornillos y 3 postes);
+  - `multi_modelo` (sin «Volteck»);
+  - `iec_c13` (macho y hembra, sin contradicción).
+- **Un hecho nuevo**: `eth_10g_cat6a` respalda el cable Cat 6A de las listas de la torre y el rack (Wikipedia, 10GBASE-T).
+
+### El inglés (90 hallazgos del agente)
+
+Se corrigieron los 9 de sentido y los 34 rotos. Entre ellos:
+- dos restos en español: `nom_240_4d` y «Paso 2», que ahora se traduce con `sitio.mano.secciones`;
+- las comillas « » en inglés;
+- «Which GPUs?.»: `punto()` en `tools/mano.mjs` ya no agrega punto tras «?», «!» o «.»;
+- «(steps 8)»: `sitio.hoja.se_usa_uno` para un solo paso;
+- las cadenas de dos puntos en los valores de la Jetson, el rack y Enchúfalo.
+
+De los 47 que solo sonaban raros, se corrigieron unos 15:
+- «socket is the CPU's bed»;
+- «Treat me to a coffee»;
+- «estimate»;
+- las frases de la hoja;
+- «The two circuits»;
+- «You buy it or ask for it»;
+- los conteos de ranuras y ventiladores;
+- «optional, and required».
+
+Los demás (frases como «asks for it like this:», «counts their turns») **quedan como están**: se entienden, y cambiarlos tocaba decenas de textos sin cambiar nada de sentido.
+
+La regla de `idiomas.mjs` de que los números del español y del inglés cuadren hizo que algunos valores quedaran con cifras («1 DisplayPort 1.2 port», «UHS-1»).
+
+### Decisiones (el dueño dormía; se tomó la recomendación del plan)
+
+1. **El glosario no se tocó.** Es el de IA Privada (`content/datos/glosario.json`, generado por `apps/trueml/sync.mjs`), y agregarle términos es un cambio entre apps. Los términos nuevos se definen en la misma frase donde aparecen («la punta **Torx** es una estrella de seis puntas», «el de punta recta») y se enlazan con `[[ ]]` donde el glosario ya tiene el término.
+2. **Lo que no abrió se marca, no se borra.** Si el dato ya estaba respaldado por una fuente secundaria o una lectura anterior, se deja y va en la tabla de abajo.
+3. **La lista de Enchúfalo va solo por el camino de dos fases** (el de la PDU). El de 127 V sigue en el simulador, pero no en la lista de compras.
+4. **El breaker deja de ser «modelo exacto»**, porque depende del tablero de cada quien.
+5. **El cable en Y se queda**, pero dicho como idea de la página.
+
+### Lo que queda «estimado» (con su cuenta en la página)
+
+- Los seis tiempos de armado.
+- `suma_w` de la torre, salvo GPUs y CPU.
+- El desarmador del NVMe de la Jetson (`jetson_desarmador`).
+- Los de fases anteriores, que ya lo dicen.
+
+### Lo que queda por verificar (no abrió el 2026-12-10)
+
+| Qué | Por qué | Mientras tanto |
+|---|---|---|
+| `noctua_orientacion`, `disipador_modelo`, `disipador_ventiladores` (torre); `disipador_orientacion`, `disipador_modelo`, `disipador_tam` (rack); la herramienta del NH-D9 4U | noctua.at respondió 429 | El manual de cdn.noctua.at sí abrió (torre). LDLC confirma las medidas del NH-D9 4U. La orientación la leyó la fase 5 en la lista de compatibilidad |
+| `cpu_modelo`, `cpu_canales`, `cpu_w` (torre y rack); `pc_cpu`, `pc_cpu_caja` (Tu compu) | amd.com no respondió | Las fuentes secundarias dicen lo mismo |
+| `conector_ventilador` (los 25 kHz del PWM) | El white paper de Noctua respondió 429 | — |
+| `cam_poe`, `cam_modelo` (Visión) | Hikvision respondió 403 | — |
+| `qo_mexico`: el QO115 | Su ficha no se abrió (QO120 y QO220 sí) | — |
+| `rme_cables`: ¿cables o conectores EPS? | Corsair no lo dice | — |
+| ¿Se venden en México? (Tu compu) | El 4000D AIRFLOW no tiene existencias en Cyberpuerta desde marzo (Zegucom, agotado desde 2025) y la TUF B650-PLUS WIFI está agotada. Cyberpuerta vende también la RM1000e de 2023 (CP-9020264-NA, ATX 3.0) | La fila sigue con el modelo. **Antes de los links**, conviene cambiar el gabinete por una especificación (o por otro modelo) y poner los números de parte de 2025 de las RMe (RM650e CP-9020302-NA, RM850e CP-9020296-NA o CP-9020293-NA, RM1000e CP-9020297-NA) |
+| Si la ASUS EEB atornilla en el SC747 | Nadie lo publica. El FAQ 31898 de Supermicro respalda el aviso («not all screw holes line up») | Sigue siendo el primer cuidado del rack |
+
+### Para el dueño
+
+- **Las altas de afiliados**: Mercado Libre Afiliados (con RFC y constancia), RunPod y Vast.ai (`docs/plan-afiliados.md`).
+- **Los links**: generarlos con `content/compras/pendientes.md` (58 casillas) y pegarlos en el campo `link` de `content/compras/piezas.json`. Es lo único que le falta a la fase de links para los seis simuladores.
+- **Antes de pegarlos**, decidir el gabinete y la tarjeta madre de Tu compu: están agotados en las tiendas que se revisaron.
+
+### Para otra sesión (no es de esta fase)
+
+- **El recuadro «Your machine» de Tu compu en inglés** se sale de ancho a 375 px con todo abierto: el `pre.caja__cmd` del comando `nvidia-smi` necesita `overflow-x: auto`, o partir el comando.
+- **Las escenas 3D que fallan en `check.mjs`**: La Torre a 375, «El DGX por dentro» y «Hazle una pregunta». Conviene revisarlas con la máquina libre antes de decidir si son de la escena o de la carga.
