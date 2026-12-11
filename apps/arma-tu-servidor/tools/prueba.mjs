@@ -350,8 +350,9 @@ console.log('«Conéctalo»: el banco eléctrico armado paso a paso, sus fallas 
   // conectarlo completo (lo que no hace falta se brinca solo), con las fallas que se pidan
   const armar = (fallas = {}) => { const e = nuevoArmado(); for (const p of A.pasos) if (necesario(e, p)) hacer(e, A.pasos, p.id, fallas[p.id]); return e; };
   const ids = A.pasos.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
-  ok(ids[0] === 'breaker_a' && antes('circuito_a', 'contacto_a') && antes('contacto_b', 'pdu_a') && antes('pdu_b', 'entrada_a') && antes('entrada_b', 'corriente_1') && antes('corriente_1', 'corriente_2'),
-    'el orden real: breaker, cable y contacto (el electricista), luego las PDU a sus contactos y al final las fuentes');
+  // (fase 7 de «Ármalo a mano»: APC pide enchufar la PDU a la pared al final, ya montada y con todo conectado: hoja de seguridad 990-3433J, p. 1)
+  ok(ids[0] === 'breaker_a' && antes('circuito_a', 'contacto_a') && antes('contacto_b', 'pdu_a') && antes('pdu_b', 'corriente_1') && antes('corriente_1', 'corriente_2') && antes('corriente_2', 'entrada_a') && antes('entrada_a', 'entrada_b'),
+    'el orden real: breaker, cable y contacto (el electricista), luego las PDU, las fuentes a sus PDU y al final cada PDU a su contacto (APC, 990-3433J)');
   ok(eq.cables.every((c) => A.pasos.some((p) => p.cable === c.id) || A.ya_estan.includes(c.id)), 'cada cable tiene su paso, salvo los que ya estaban en el cuarto');
   const sano = armar();
   ok(['pdu_a', 'corriente_2'].every((id) => id in sano.hecho) && !('directo_1' in sano.hecho) && !('pared_1' in sano.hecho) && pendiente(sano, A.pasos) === -1, 'a 220 V: los pasos de 127 V y de la pared se brincan solos');
@@ -2150,6 +2151,56 @@ console.log('«Ármalo a mano», fase 6: fieles al manual (el servidor de rack)'
   ok(['es', 'en'].every((L) => !/manual del chasis[^"]*no se pudo leer|couldn't read the chassis manual|chassis manual[^"]*couldn't be read|which we couldn't read/.test(JSON.stringify(t(L))))
     && ['es', 'en'].every((L) => t(L).armado.pasos.cha_fan.ojo.includes('{sc747_ventiladores_corriente}') && t(L).armado.pasos.f_panel.ojo.includes('{sc747_panel_dividido}')),
     'rack: ningún texto dice ya que el manual del chasis no se pudo leer; los ventiladores y el panel citan lo que dice');
+}
+
+console.log('«Ármalo a mano», fase 7: fieles al manual (Enchúfalo y Visión)');
+{
+  const { pasosHoja, vetadaEn } = await import('./mano.mjs');
+  const TX = { es: json('content', 'textos', 'es.json'), en: json('content', 'textos', 'en.json') };
+  const leerDist = (r) => { const f = new URL(`../dist${r}index.html`, import.meta.url); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
+  const REVISION = '2026-12-10';
+  // los hechos de todos los equipos: Visión toma el manual del chasis y la guía de la Jetson con hechos_de
+  const todos = {};
+  for (const id of ['rack', 'jetson', 'enchufalo', 'vision']) for (const h of json('content', 'equipos', `${id}.json`).hechos) todos[h.id] = todos[h.id] || h;
+  for (const [sim, eqId, n, nDocs] of [['enchufalo', 'enchufalo', 16, 5], ['vision', 'vision', 11, 5]]) {
+    const eq = json('content', 'equipos', `${eqId}.json`), P = eq.armado.pasos, H = { ...todos, ...Object.fromEntries(eq.hechos.map((h) => [h.id, h])) };
+    const docs = Object.fromEntries(eq.mano.manuales.map((m) => [m.id, H[m.hecho]]));
+    const conManual = P.filter((p) => p.manual && docs[p.manual.doc] && p.manual.pagina);
+    ok(P.length === n && conManual.length === n && !P.some((p) => p.sin_manual), `${eqId}.json: los ${n} pasos traen «manual» con documento y página (ninguno «sin manual a la vista»)`);
+    ok(eq.mano.manuales.length === nDocs && eq.mano.manuales.every((m) => /^https:\/\//.test(H[m.hecho].fuente) && `${H[m.hecho].revisado || ''} ${H[m.hecho].nota || ''}`.includes(REVISION)),
+      `${eqId}.json: sus ${nDocs} manuales (${eq.mano.manuales.map((m) => m.id).join(', ')}) tienen dirección y se leyeron el ${REVISION}`);
+    ok(conManual.every((p) => H[p.manual.hecho] && H[p.manual.hecho].fuente && (p.hechos || []).includes(p.manual.hecho)), `${eqId}.json: el hecho que respalda cada paso existe, tiene fuente y es de ese paso`);
+    ok(eq.revisado === REVISION && String(eq.armado_revisado || '').startsWith(REVISION), `${eqId}.json: «revisado» y «armado_revisado» son del ${REVISION}`);
+    for (const L of ['es', 'en']) {
+      const pre = L === 'en' ? '/en' : '', html = leerDist(`${pre}/simuladores/${sim}/`), hoja = leerDist(`${pre}/simuladores/${sim}/hoja/`);
+      const lis = (html.match(/<ol class="pasos-lista">([^]*?)<\/ol>/) || ['', ''])[1].split('</li>').slice(0, -1);
+      const bueno = pasosHoja(eq.armado);
+      const enlaza = (li, p) => li.includes('class="aviso-manual"') && li.includes(`href="${docs[p.manual.doc].fuente.replace(/&/g, '&amp;')}"`) && li.includes(String(p.manual.pagina).replace(/&/g, '&amp;'));
+      ok(lis.length === bueno.length && bueno.every((p, i) => enlaza(lis[i], p)), `${pre}/simuladores/${sim}/: los ${bueno.length} pasos sin JavaScript enlazan su manual, con su página o su artículo`);
+      ok(hoja && (hoja.match(/class="aviso-manual"/g) || []).length === bueno.length, `${pre}/simuladores/${sim}/hoja/: la hoja imprime el manual de sus ${bueno.length} pasos`);
+    }
+  }
+  // lo eléctrico: cada paso de electricista cita su artículo de la NOM-001-SEDE-2012, y su texto lo dice
+  const E = json('content', 'equipos', 'enchufalo.json'), EP = E.armado.pasos, EH = Object.fromEntries(E.hechos.map((h) => [h.id, h]));
+  const elec = EP.filter((p) => p.quien === 'electricista');
+  ok(elec.length === 6 && elec.every((p) => p.manual.doc === 'nom' && /^Art\. \d{3}/.test(p.manual.pagina) && /dof\.gob\.mx/.test(EH[p.manual.hecho].fuente)),
+    `Enchúfalo: los 6 pasos del electricista citan su artículo de la NOM-001-SEDE-2012 (${elec.map((p) => p.manual.pagina).join(' · ')})`);
+  ok(['es', 'en'].every((L) => elec.every((p) => TX[L].simuladores.enchufalo.armado.pasos[p.id].que.includes(`{${p.manual.hecho}}`))), 'Enchúfalo: el texto de cada paso del electricista trae el dato del artículo que cita, en los dos idiomas');
+  // y otra vez: ningún paso de Enchúfalo enseña a instalar lo eléctrico, tampoco los tuyos (en Visión se atornillan cámaras: eso no es eléctrico)
+  const malos = [];
+  for (const L of ['es', 'en']) for (const [id, t] of Object.entries(TX[L].simuladores.enchufalo.armado.pasos)) { const m = vetadaEn(JSON.parse(JSON.stringify(t).replace(/power strips?/gi, 'multicontacto'))); if (m) malos.push(`${L}/${id} ${m}`); }   // («power strip» es el multicontacto, no el verbo)
+  ok(!malos.length, `ninguno de los 16 pasos de Enchúfalo usa un verbo de instalación eléctrica, en los dos idiomas${malos.length ? ` (${malos.join('; ')})` : ''}`);
+  // lo que la revisión corrigió y no debe volver
+  const ids = EP.map((p) => p.id), antes = (a, b) => ids.indexOf(a) < ids.indexOf(b);
+  ok(antes('corriente_2', 'entrada_a') && antes('entrada_b', 'directo_1') && EP.find((p) => p.id === 'entrada_a').manual.hecho === 'apc_al_final' && /mounted to the rack enclosure and all load/.test(EH.apc_al_final.nota),
+    'Enchúfalo: las fuentes a sus PDU y, al final, cada PDU a su contacto (APC, hoja de seguridad 990-3433J, p. 1), como en el rack');
+  ok(EH.manual_apc.fuente.includes('990-3433J') && !JSON.stringify(E).includes('990-6391K.pdf') && /20 A 2-pole/.test(EH.apc_breaker.nota),
+    'Enchúfalo: el manual de las PDU es su hoja de seguridad (la «guía» 990-6391 eran notas de versión), con la tabla de breakers de APC');
+  const V = json('content', 'equipos', 'vision.json'), VH = Object.fromEntries(V.hechos.map((h) => [h.id, h]));
+  ok(/^16 canales, 160 Mbps de entrada/.test(VH.nvr_16.valor) && /160 Mbps/.test(VH.nvr_16.valor_en) && VH.nvr_16.fuente.endsWith('_20261008.pdf') && VH.nvr_32.fuente.endsWith('_20261012.pdf'),
+    'Visión: el NVR de 16 canales recibe 160 Mbps (la ficha del 2026-10-08; la de febrero decía 192); el de 32, su ficha nueva');
+  ok(['es', 'en'].every((L) => { const P = TX[L].simuladores.vision.armado.pasos; return P.jetson.que.includes('{kit_dc}') && P.gpus.que.includes('{sc747_tarjetas}') && P.subida.ojo.includes('{tplink_sfp}') && P.poe.que.includes('{tplink_apagado}'); }),
+    'Visión: la Jetson con su fuente, la T4 como dice el manual del chasis, la subida por SFP si es larga y el switch apagado mientras se cablea');
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

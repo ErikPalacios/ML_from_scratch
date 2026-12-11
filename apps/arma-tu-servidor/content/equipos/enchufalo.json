@@ -1,6 +1,7 @@
 {
   "nota": "Simulador 5, «Enchúfalo»: el servidor de rack del simulador 6 (cerrado, con sus dos fuentes 1+1) en el cuarto de TI del despacho, enchufado al contacto de pared, a dos circuitos de 127 V o a dos de 220 V. Los hechos del servidor se copiaron de rack.json; los eléctricos (NOM-001-SEDE-2012, las curvas de Square D QO, la fuente a 127 y a 220 V, las PDU) se revisaron en la web el 2026-12-03. El lugar de cada cosa en el cuarto (medidas.sala, tablero, contacto, otros) es aproximado.",
-  "revisado": "2026-12-03",
+  "revisado": "2026-12-10",
+  "armado_revisado": "2026-12-10, plan «Ármalo a mano», fase 7: los 16 pasos contra la NOM-001-SEDE-2012 en el DOF (artículos 100, 210, 240 y 400), el boletín de los tableros Square D QO (40269-469-02), la hoja de seguridad de las PDU de APC (990-3433J) y la hoja de la fuente Supermicro PWS-2K04A-1R. Antes: 2026-12-03.",
   "fuente_w": "fuente_w",
   "fuente_pieza": "fuente1",
   "comparar_w": [
@@ -769,17 +770,83 @@
     },
     {
       "id": "manual_apc",
-      "dato": "Guía de las PDU",
-      "valor": "Guía de usuario de las PDU NetShelter de APC (990-6391)",
-      "fuente": "https://download.se.com/files?p_enDocType=User+guide&p_File_Name=NS+Rack+Power+Distribution+Units+and+In-Line+Current+Meters+with+NMC3_990-6391K.pdf&p_Doc_Ref=990-6391_EN",
-      "nota": "Schneider Electric, la guía que enlaza la página de la AP8841 (revisado el 2026-12-10)."
+      "dato": "Hoja de seguridad de la PDU",
+      "valor": "Hoja de seguridad de las PDU de rack de APC (990-3433J)",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Schneider Electric (APC), sept. 2026; vale para las AP8xxx, como la AP8841. Revisado el 2026-12-10. La hoja de datos de la AP8841 (https://www.se.com/us/en/product/download-pdf/AP8841?filename=Schneider+Electric_APC-NetShelter-Metered-Rack-PDU_AP8841.pdf) dice que la PDU trae su guía de instalación en la caja; esa guía no se encontró en línea.",
+      "revisado": "2026-12-10"
     },
     {
       "id": "manual_nom",
       "dato": "La norma",
       "valor": "NOM-001-SEDE-2012, Instalaciones Eléctricas (utilización), en el Diario Oficial de la Federación",
       "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280607",
-      "nota": "La primera de las notas del DOF en que se publicó la NOM (revisado el 2026-12-10)."
+      "nota": "La primera de las notas del DOF en que se publicó la NOM: trae el artículo 100 (las definiciones), el 4.4.1.1 (quién instala) y los artículos 210 y 240 que citan los pasos del electricista. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_fuente",
+      "dato": "Hoja de la fuente",
+      "valor": "Hoja de especificaciones de la fuente Supermicro PWS-2K04A-1R",
+      "fuente": "https://store.supermicro.com/us_en/pub/media/wysiwyg/productspecs/PWS-2K04A-1R/PWS-2K04A-1R_datasheet_Spec.pdf",
+      "nota": "Supermicro, una página. No se encontró un manual de instalación aparte de la fuente: cómo entra y sale está en el manual del chasis. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_al_final",
+      "dato": "Cuándo se enchufa la PDU",
+      "valor": "ya montada en el rack y con todo lo que alimenta ya conectado",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J, sept. 2026), p. 1: «Connect the Rack PDU power cord to the utility power outlet after the Rack PDU is properly mounted to the rack enclosure and all load and signal connections are made» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_circuito",
+      "dato": "El circuito de cada PDU",
+      "valor": "un circuito dedicado de un solo contacto, con un breaker del mismo amperaje que la PDU",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1: «a single-outlet dedicated circuit protected by a circuit breaker or fuse with the same current rating as the Rack PDU»; la misma hoja pide que la instale una persona calificada («Skilled Person») (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_nom_400",
+      "dato": "La norma, la sección de los cordones y los contactos",
+      "valor": "NOM-001-SEDE-2012 en el DOF: la sección con los artículos 400 (cordones flexibles) y 406 (contactos)",
+      "fuente": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5280611",
+      "nota": "La NOM se publicó en varias notas del DOF; esta es la tercera sección. Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "manual_qo",
+      "dato": "Boletín de los tableros QO",
+      "valor": "Boletín de instrucciones de los centros de carga Square D QO (40269-469-02)",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=40269-469-02.pdf&p_Doc_Ref=40269-469-02",
+      "nota": "Schneider Electric (Square D), marzo de 2006, en inglés. Es para quien instala el tablero: la página solo cita lo que dice sobre quién lo instala (p. 1). Revisado el 2026-12-10.",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "qo_personal",
+      "dato": "Quién instala el tablero (Square D)",
+      "valor": "lo instala y le da servicio «solo personal eléctrico calificado»",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=40269-469-02.pdf&p_Doc_Ref=40269-469-02",
+      "nota": "Boletín 40269-469-02, p. 1, el aviso de peligro: «This equipment must only be installed and serviced by qualified electrical personnel» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_breaker",
+      "dato": "El breaker de la PDU (APC)",
+      "valor": "para la clavija NEMA L6-20P, un breaker de 20 A de dos polos",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1, la tabla «Recommended External Circuit Breaker and Fuse Maximum Ratings for Rack PDUs»: «NEMA L6-20P 20 A 2-pole» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
+    },
+    {
+      "id": "apc_vertical",
+      "dato": "Cómo va la PDU (APC)",
+      "valor": "una PDU 0U va de pie, en un rack para equipo de TI",
+      "fuente": "https://download.se.com/files?p_enDocType=Instruction+sheet&p_File_Name=PDU+Safety+Sheet+990-3433J.pdf&p_Doc_Ref=990-3433_EN",
+      "nota": "Hoja de seguridad de las PDU de APC (990-3433J), p. 1: «0U (vertical) Rack PDUs must be installed vertically in a suitable IT rack» (revisado el 2026-12-10).",
+      "revisado": "2026-12-10"
     },
     {
       "id": "enchufalo_tiempo",
@@ -1388,7 +1455,7 @@
     }
   },
   "armado": {
-    "nota": "«Conéctalo» (fase B de «Enchúfalo»): conectar el banco eléctrico en el orden real, del tablero al servidor. El primer paso escoge el camino: dos circuitos dedicados a 220 V (el bueno) o a 127 V, o el contacto de pared sin electricista. Al encenderlo cuenta con motor/electrico.mjs (los mismos números del banco) en reposo, oficina y pico, con las Server Edition; luego tumba el circuito A. Revisado el 2026-12-03.",
+    "nota": "«Conéctalo» (fase B de «Enchúfalo»): conectar el banco eléctrico en el orden real, del tablero al servidor. El primer paso escoge el camino: dos circuitos dedicados a 220 V (el bueno) o a 127 V, o el contacto de pared sin electricista. Al encenderlo cuenta con motor/electrico.mjs (los mismos números del banco) en reposo, oficina y pico, con las Server Edition; luego tumba el circuito A. Revisado el 2026-12-03; el 2026-12-10 (plan «Ármalo a mano», fase 7) cada paso cita su manual y las PDU van a la pared al final, después de las fuentes, como pide APC (hoja de seguridad 990-3433J).",
     "motor": "electrico",
     "multi_a": "multi_a",
     "ya_estan": [
@@ -1410,9 +1477,16 @@
           "qo_mexico",
           "volt_fases",
           "volt_contacto",
-          "nom_240_15"
+          "nom_240_15",
+          "apc_breaker",
+          "qo_personal"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 100, 240-15(b)",
+          "hecho": "nom_240_15"
+        }
       },
       {
         "id": "circuito_a",
@@ -1431,9 +1505,15 @@
         },
         "hechos": [
           "nom_240_4d",
-          "breaker_ab"
+          "breaker_ab",
+          "nom_125"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 240-4(d), 210-19(a)(1)",
+          "hecho": "nom_240_4d"
+        }
       },
       {
         "id": "contacto_a",
@@ -1449,9 +1529,15 @@
         "hechos": [
           "nema_l620",
           "nema_520",
-          "nom_210_21_b1"
+          "nom_210_21_b1",
+          "apc_circuito"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 210-21(b)(1)",
+          "hecho": "nom_210_21_b1"
+        }
       },
       {
         "id": "breaker_b",
@@ -1474,7 +1560,12 @@
           "nom_individual",
           "wp206_regla"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 100",
+          "hecho": "nom_individual"
+        }
       },
       {
         "id": "circuito_b",
@@ -1490,7 +1581,12 @@
         "hechos": [
           "nom_240_4d"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 240-4(d)",
+          "hecho": "nom_240_4d"
+        }
       },
       {
         "id": "contacto_b",
@@ -1508,7 +1604,12 @@
           "nema_520",
           "nom_210_21_b1"
         ],
-        "quien": "electricista"
+        "quien": "electricista",
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 210-21(b)(1)",
+          "hecho": "nom_210_21_b1"
+        }
       },
       {
         "id": "pdu_a",
@@ -1520,8 +1621,14 @@
         },
         "hechos": [
           "pdu_que",
-          "pdu_modelo"
-        ]
+          "pdu_modelo",
+          "apc_vertical"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_vertical"
+        }
       },
       {
         "id": "pdu_b",
@@ -1532,38 +1639,14 @@
           "ocultar": true
         },
         "hechos": [
-          "pdu_modelo"
-        ]
-      },
-      {
-        "id": "entrada_a",
-        "cable": "entrada_a",
-        "intentos": [
-          "l630"
-        ],
-        "si": {
-          "paso": "breaker_a",
-          "valor": "220",
-          "ocultar": true
-        },
-        "hechos": [
           "pdu_modelo",
-          "nema_l620",
-          "nema_distintas",
-          "pdu_8841"
-        ]
-      },
-      {
-        "id": "entrada_b",
-        "cable": "entrada_b",
-        "si": {
-          "paso": "breaker_a",
-          "valor": "220",
-          "ocultar": true
-        },
-        "hechos": [
-          "nema_l620"
-        ]
+          "apc_vertical"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_vertical"
+        }
       },
       {
         "id": "corriente_1",
@@ -1580,8 +1663,14 @@
           "fuente_entrada",
           "iec_c13",
           "nema_515",
-          "nema_distintas"
-        ]
+          "nema_distintas",
+          "apc_al_final"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_entrada"
+        }
       },
       {
         "id": "corriente_2",
@@ -1599,8 +1688,56 @@
         "hechos": [
           "ab",
           "reparto",
-          "redundancia"
-        ]
+          "redundancia",
+          "fuente_redundancia"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_redundancia"
+        }
+      },
+      {
+        "id": "entrada_a",
+        "cable": "entrada_a",
+        "intentos": [
+          "l630"
+        ],
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "pdu_modelo",
+          "nema_l620",
+          "nema_distintas",
+          "pdu_8841",
+          "apc_al_final"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_al_final"
+        }
+      },
+      {
+        "id": "entrada_b",
+        "cable": "entrada_b",
+        "si": {
+          "paso": "breaker_a",
+          "valor": "220",
+          "ocultar": true
+        },
+        "hechos": [
+          "nema_l620",
+          "apc_circuito"
+        ],
+        "manual": {
+          "doc": "apc",
+          "pagina": "1",
+          "hecho": "apc_circuito"
+        }
       },
       {
         "id": "directo_1",
@@ -1613,8 +1750,14 @@
         "hechos": [
           "nema_520",
           "iec_c13",
-          "pdu_modelo"
-        ]
+          "pdu_modelo",
+          "fuente_entrada"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_entrada"
+        }
       },
       {
         "id": "directo_2",
@@ -1627,8 +1770,14 @@
         },
         "hechos": [
           "nema_520",
-          "reparto"
-        ]
+          "reparto",
+          "fuente_redundancia"
+        ],
+        "manual": {
+          "doc": "fuente",
+          "pagina": "1",
+          "hecho": "fuente_redundancia"
+        }
       },
       {
         "id": "pared_1",
@@ -1647,8 +1796,14 @@
           "nom_400_7",
           "multi_modelo",
           "multi_a",
-          "multi_w"
-        ]
+          "multi_w",
+          "nom_400_8"
+        ],
+        "manual": {
+          "doc": "nom_400",
+          "pagina": "Art. 400-7, 400-8",
+          "hecho": "nom_400_7"
+        }
       },
       {
         "id": "pared_2",
@@ -1661,8 +1816,14 @@
         },
         "hechos": [
           "nema_515",
-          "otros_w"
-        ]
+          "otros_w",
+          "nom_210_21"
+        ],
+        "manual": {
+          "doc": "nom",
+          "pagina": "Art. 210-21(b)(2)",
+          "hecho": "nom_210_21"
+        }
       }
     ],
     "intentos": {
@@ -1730,7 +1891,7 @@
     ]
   },
   "mano": {
-    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): lo eléctrico no se enseña a instalar. Los pasos de los breakers, los cables de la pared y los contactos nuevos llevan «quien»: «electricista» y dicen qué pedirle; la NOM-001-SEDE-2012 dice «persona calificada» (artículo 100 y 4.4.1.1). La herramienta de tu parte sale de la página de la PDU. El tiempo es estimado y no cuenta el trabajo del electricista.",
+    "nota": "«Antes de empezar» (plan «Ármalo a mano», fase 2, 2026-12-10): lo eléctrico no se enseña a instalar. Los pasos de los breakers, los cables de la pared y los contactos nuevos llevan «quien»: «electricista» y dicen qué pedirle; la NOM-001-SEDE-2012 dice «persona calificada» (artículo 100 y 4.4.1.1). La herramienta de tu parte sale de la página de la PDU. El tiempo es estimado y no cuenta el trabajo del electricista. Fase 7 (2026-12-10): cada paso cita su manual; los del electricista, su artículo de la NOM-001-SEDE-2012. La guía de usuario 990-6391 resultó ser notas de versión: el manual de las PDU es su hoja de seguridad (990-3433J), como en el rack.",
     "personas": 1,
     "dificultad": "baja",
     "tiempo": "enchufalo_tiempo",
@@ -1785,8 +1946,20 @@
         "hecho": "manual_nom"
       },
       {
+        "id": "nom_400",
+        "hecho": "manual_nom_400"
+      },
+      {
+        "id": "qo",
+        "hecho": "manual_qo"
+      },
+      {
         "id": "apc",
         "hecho": "manual_apc"
+      },
+      {
+        "id": "fuente",
+        "hecho": "manual_fuente"
       }
     ]
   }

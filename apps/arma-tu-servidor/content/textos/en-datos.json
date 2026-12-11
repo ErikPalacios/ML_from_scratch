@@ -235,7 +235,8 @@
         "valor": "the PDU, its installation guide, the brackets to mount it in the rack, a safety sheet and a configuration cable"
       },
       "manual_apc": {
-        "valor": "APC NetShelter Rack PDU user guide (990-6391)"
+        "dato": "PDU safety sheet",
+        "valor": "APC rack PDU safety sheet (990-3433J)"
       },
       "manual_nom": {
         "valor": "NOM-001-SEDE-2012, Electrical Installations (Utilization), in Mexico's Official Gazette (DOF), in Spanish"
@@ -249,6 +250,38 @@
       },
       "pieza:corriente_1": {
         "real": "A C13 to C14 power cord"
+      },
+      "manual_fuente": {
+        "dato": "Power supply sheet",
+        "valor": "Supermicro PWS-2K04A-1R power supply specification sheet"
+      },
+      "apc_al_final": {
+        "dato": "When the PDU gets plugged in",
+        "valor": "once it’s mounted in the rack and everything it powers is already connected"
+      },
+      "apc_circuito": {
+        "dato": "Each PDU’s circuit",
+        "valor": "a dedicated single-outlet circuit, with a breaker of the same current rating as the PDU"
+      },
+      "manual_nom_400": {
+        "dato": "The standard, the section on cords and receptacles",
+        "valor": "NOM-001-SEDE-2012 in Mexico’s Official Gazette (DOF): the section with articles 400 (flexible cords) and 406 (receptacles), in Spanish"
+      },
+      "manual_qo": {
+        "dato": "QO load center bulletin",
+        "valor": "Square D QO load center instruction bulletin (40269-469-02)"
+      },
+      "qo_personal": {
+        "dato": "Who installs the panel (Square D)",
+        "valor": "installed and serviced “only by qualified electrical personnel”"
+      },
+      "apc_breaker": {
+        "dato": "The PDU’s breaker (APC)",
+        "valor": "for the NEMA L6-20P plug, a 20 A two-pole breaker"
+      },
+      "apc_vertical": {
+        "dato": "How the PDU goes (APC)",
+        "valor": "a 0U PDU stands upright, in a rack made for IT equipment"
       }
     },
     "equipos/jetson": {
@@ -2313,7 +2346,7 @@
         "valor": "with the IR at 100 % (at night)"
       },
       "nvr_16": {
-        "valor": "16 channels, 192 Mbps incoming, 2 drives of up to 20 TB"
+        "valor": "16 channels, 160 Mbps incoming, 2 drives of up to 20 TB"
       },
       "nvr_32": {
         "valor": "32 channels, 256 Mbps incoming, 4 drives of up to 16 TB"
@@ -2351,6 +2384,42 @@
       },
       "pieza:subida": {
         "real": "A Cat 6A network cable"
+      },
+      "hik_sin_corriente": {
+        "valor": "with no power while it’s being wired, installed or taken apart"
+      },
+      "manual_tplink": {
+        "valor": "TP-Link installation guide for unmanaged and Easy Smart rackmount switches (covers the TL-SG1218MPE)"
+      },
+      "tplink_herramientas": {
+        "valor": "a Phillips screwdriver and an antistatic wrist strap; they don’t come in the box"
+      },
+      "tplink_rack": {
+        "valor": "first, check the grounding and that the rack is steady; the brackets go on the switch with the screws in its box (the rack ones aren’t included), and 5 to 10 cm stay clear around it so it can breathe"
+      },
+      "tplink_apagado": {
+        "valor": "to work with the power off and, at the end, plug its cord into the switch first and then into the outlet"
+      },
+      "tplink_sfp": {
+        "valor": "2 SFP slots for 1000 Mbps modules"
+      },
+      "manual_nvr": {
+        "valor": "Hikvision network video recorder user manual (UD43002B, version 5.05.330)"
+      },
+      "nvr_fijo": {
+        "valor": "firmly secured to a rack or a shelf, ventilated, dust-free and indoors, and plugged into a grounded outlet that’s close by and easy to reach"
+      },
+      "nvr_disco": {
+        "valor": "with the NVR unplugged, if it doesn’t support hot-swapping drives"
+      },
+      "nvr_segmento": {
+        "valor": "that the camera be activated and on the same network segment as the NVR"
+      },
+      "sc747_tarjetas": {
+        "valor": "with the server off and the power supply cords removed: the slot cover comes off, the card goes into its slot and is held with the same screw"
+      },
+      "sc747_discos": {
+        "valor": "each drive goes into its carrier with four screws, and the carrier slides into its bay until the handle locks it"
       }
     }
   },

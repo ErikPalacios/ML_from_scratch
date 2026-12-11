@@ -3111,7 +3111,7 @@
           "recorrer": "Explore it",
           "armar": "Wire It Up"
         },
-        "intro": "**Wire it up yourself**, from the panel to the server, in the order it's really done: first the electrician (breakers, wires and outlets), then the PDUs and finally the power supplies. You can make mistakes on purpose: when you power it on you'll see the amps on each circuit and what happens if one goes down.",
+        "intro": "**Wire it up yourself**, from the panel to the server, in the order it's really done: first the electrician (breakers, wires and outlets), then the PDUs, the power supplies into their PDUs and finally each PDU into its outlet, as APC asks. You can make mistakes on purpose: when you power it on you'll see the amps on each circuit and what happens if one goes down.",
         "paso_de": "Step %n of %total",
         "toca_pieza": "or tap what's glowing in the scene",
         "botones": {
@@ -3253,19 +3253,20 @@
         "pasos": {
           "breaker_a": {
             "titulo": "The circuit A breaker",
-            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. Or you can skip the electrician and use the wall outlet that's already there. **What to ask for:** “a dedicated {breaker_ab} circuit for power supply 1, with a two-pole breaker, at {volt_fases}” (or single-pole, at {volt_contacto})."
+            "que": "It all starts at the **panel**, the floor's breaker box. A **circuit** is its own path from there to an outlet, with a breaker standing guard at the entrance: if more current flows than the wire can take, it cuts it. The plan calls for two **dedicated** {breaker_ab} circuits, one for each power supply: a dedicated circuit is an individual branch circuit, {nom_individual}. How many volts? At {volt_fases} the breaker is **two-pole**: the server takes power between two **hots** (the two live wires the service brings in; a regular outlet uses one hot and the neutral), and the code says {nom_240_15}. At {volt_contacto}, single-pole. Or you can skip the electrician and use the wall outlet that's already there. **What to ask for:** “a dedicated {breaker_ab} circuit for power supply 1, with a two-pole breaker, at {volt_fases}” (or single-pole, at {volt_contacto}).",
+            "ojo": "APC asks for the same for this PDU’s plug: {apc_breaker}. And Square D, the panel’s maker, says it is {qo_personal}."
           },
           "circuito_a": {
             "titulo": "The circuit A wire",
-            "que": "The wire runs from the breaker to the outlet, hidden in the wall. Think of a hose: the more current, the thicker it has to be, or it heats up. Its thickness is measured in **AWG**, backwards from what you'd expect: the smaller the number, the thicker the wire. The NOM pairs each wire size with the breaker that protects it: {nom_240_4d}. **What to ask for:** that the wire be the gauge the standard calls for with that breaker. They choose it."
+            "que": "The wire runs from the breaker to the outlet, hidden in the wall. Think of a hose: the more current, the thicker it has to be, or it heats up. Its thickness is measured in **AWG**, backwards from what you'd expect: the smaller the number, the thicker the wire. The NOM pairs each wire size with the breaker that protects it: {nom_240_4d}. And with headroom: {nom_125}. **What to ask for:** that the wire be the gauge the standard calls for with that breaker. They choose it."
           },
           "contacto_a": {
             "titulo": "Outlet A",
-            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}, the same outlet as in the US ({us_contacto_20}). A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}. **What to ask for:** “a NEMA L6-20R outlet, alone on that circuit” (at {volt_contacto}, a NEMA 5-20R)."
+            "que": "At the end of the wire, the outlet. At {volt_fases} it's a **NEMA L6-20R** (NEMA is the standard that sets the shape of every plug and outlet): {nema_l620}. At {volt_contacto}, a **NEMA 5-20R**: {nema_520}, the same outlet as in the US ({us_contacto_20}). A single outlet on a dedicated circuit has to be rated for as much as the circuit: {nom_210_21_b1}. APC asks the same for its PDU: {apc_circuito}. **What to ask for:** “a NEMA L6-20R outlet, alone on that circuit” (at {volt_contacto}, a NEMA 5-20R)."
           },
           "breaker_b": {
             "titulo": "The circuit B breaker",
-            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… and you'd also save yourself the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}. **What to ask for:** “another identical dedicated circuit, with its own breaker, for power supply 2.”"
+            "que": "Circuit B is the other half of the redundancy: power supply 2 goes there. You could save a breaker by hanging outlet B off circuit A (a wire from one outlet to the other)… and you'd also save yourself the redundancy, which is {ab}. The PDU manufacturer puts it this way: {wp206_regla}. For the NOM, each one is an individual branch circuit, {nom_individual}. **What to ask for:** “another identical dedicated circuit, with its own breaker, for power supply 2.”"
           },
           "circuito_b": {
             "titulo": "The circuit B wire",
@@ -3273,47 +3274,48 @@
           },
           "contacto_b": {
             "titulo": "Outlet B",
-            "que": "The second outlet, same as the first: {nema_l620} at {volt_fases}, or {nema_520} at {volt_contacto}. **What to ask for:** another outlet like A, alone on circuit B."
+            "que": "The second outlet, same as the first: {nema_l620} at {volt_fases}, or {nema_520} at {volt_contacto}. As with A: {nom_210_21_b1}. **What to ask for:** another outlet like A, alone on circuit B."
           },
           "pdu_a": {
             "titulo": "PDU A, in the rack",
-            "que": "Up to here it was the electrician's job. Now the rack: a **PDU** is {pdu_que}. Like a power strip, but made for the rack and with the plug of a real circuit. This one is the {pdu_modelo}. It stands upright at the back of the rack, without taking up any units."
+            "que": "Up to here it was the electrician's job. Now the rack: a **PDU** is {pdu_que}. Like a power strip, but made for the rack and with the plug of a real circuit. This one is the {pdu_modelo}. It goes at the back of the rack, without taking up any units, and APC asks for it this way: {apc_vertical}."
           },
           "pdu_b": {
             "titulo": "PDU B",
             "que": "The second PDU, on the other side of the rack: one for each circuit."
           },
-          "entrada_a": {
-            "titulo": "PDU A to its outlet",
-            "que": "The PDU's plug is an **L6-20P**: it goes into circuit A's L6-20R and twists so it can't come out. Plugs are shaped that way on purpose: {nema_distintas}."
-          },
-          "entrada_b": {
-            "titulo": "PDU B to its outlet",
-            "que": "PDU B into outlet B: each PDU on its own circuit."
-          },
           "corriente_1": {
             "titulo": "Power supply 1 to PDU A",
-            "que": "Each of the server's power supplies has a {fuente_entrada} inlet. Its cord is short: one end (C13) goes into the power supply and the other (C14) into an outlet on the PDU. What it can carry: {iec_c13}."
+            "que": "Each of the server's power supplies has a {fuente_entrada} inlet. Its cord is short: one end (C13) goes into the power supply and the other (C14) into an outlet on the PDU. What it can carry: {iec_c13}. The PDU doesn’t go to the wall yet: APC asks for it to be plugged in {apc_al_final}."
           },
           "corriente_2": {
             "titulo": "Power supply 2 to PDU B",
-            "que": "Real redundancy: each power supply on a different PDU and each PDU on its own circuit. Here's how APC explains it: {reparto}."
+            "que": "Real redundancy: each power supply on a different PDU and each PDU on its own circuit. Here's how APC explains it: {reparto}. And each power supply can do it alone: {fuente_redundancia}."
+          },
+          "entrada_a": {
+            "titulo": "PDU A to its outlet",
+            "que": "Last, as APC asks: the PDU gets plugged in {apc_al_final}. Its plug is an **L6-20P**: it goes into circuit A’s L6-20R and twists so it can’t come out. Plugs are shaped that way on purpose: {nema_distintas}."
+          },
+          "entrada_b": {
+            "titulo": "PDU B to its outlet",
+            "que": "PDU B into outlet B: each PDU on its own circuit, which for APC means {apc_circuito}."
           },
           "directo_1": {
             "titulo": "Power supply 1 to outlet A",
-            "que": "At {volt_contacto} there's no PDU: the one in this rack, the AP8858NA3, is for high voltage. Each power supply goes straight to its outlet with a 5-20P to C13 cord. The outlet is a NEMA 5-20R: {nema_520}."
+            "que": "At {volt_contacto} there's no PDU: the one in this rack, the AP8858NA3, is for high voltage. Each power supply goes straight to its outlet with a 5-20P to C13 cord (the power supply’s inlet is {fuente_entrada}). The outlet is a NEMA 5-20R: {nema_520}."
           },
           "directo_2": {
             "titulo": "Power supply 2 to outlet B",
-            "que": "The second power supply, to its outlet: each one on its own circuit, and {reparto}."
+            "que": "The second power supply, to its outlet: each one on its own circuit, and {reparto}. And each power supply can do it alone: {fuente_redundancia}."
           },
           "pared_1": {
             "titulo": "Power supply 1 to the wall",
-            "que": "Without an electrician, the server goes into the duplex wall outlet, the same one where everything that was already in the room is plugged in. It's a NEMA 5-15R: {nema_515}. And if you run out of outlets, a hardware-store **power strip**, rated {multi_a} ({multi_w}). The one here is a {multi_modelo}."
+            "que": "Without an electrician, the server goes into the duplex wall outlet, the same one where everything that was already in the room is plugged in. It's a NEMA 5-15R: {nema_515}. And if you run out of outlets, a hardware-store **power strip**, rated {multi_a} ({multi_w}). The one here is a {multi_modelo}.",
+            "ojo": "For the NOM, {nom_400_8}: a power strip doesn’t replace a missing outlet."
           },
           "pared_2": {
             "titulo": "Power supply 2 to the wall",
-            "que": "The second power supply, into the same outlet (or the same power strip): both hang off the same {breaker_pared} circuit, along with what was already there ({otros_w})."
+            "que": "The second power supply, into the same outlet (or the same power strip): both hang off the same {breaker_pared} circuit, along with what was already there ({otros_w}). And on a wall outlet, the NOM sets the cap: {nom_210_21}."
           }
         }
       },
@@ -9598,29 +9600,29 @@
           "camaras": {
             "titulo": "The cameras on the beam",
             "que": "Each camera is bolted to the beam, pointed at the belt. Here there are {vis_poe_puertos}, one per switch port. Each one takes its power from the same cable as its video (PoE); its datasheet says {cam_poe}.",
-            "ojo": "That maximum is {cam_max_ir}: during the day it draws less."
+            "ojo": "That maximum is {cam_max_ir}: during the day it draws less. Its guide wants it {hik_sin_corriente}: with PoE, that means with the switch off."
           },
           "switch": {
             "titulo": "The PoE switch, in the cabinet",
-            "que": "It gathers the cameras' cables and powers them. The two you can put in both have {vis_poe_puertos} PoE+ ports: what changes is the **PoE budget**, how many watts it shares out among all of them. The switch shares it out {poe_reserva_clase}; the camera is class 3: {poe_clase3}.",
+            "que": "It gathers the cameras' cables and powers them. The two you can put in both have {vis_poe_puertos} PoE+ ports: what changes is the **PoE budget**, how many watts it shares out among all of them. The switch shares it out {poe_reserva_clase}; the camera is class 3: {poe_clase3}. It goes into the cabinet’s rack the way its guide says: {tplink_rack}.",
             "ojo": "Setting aside for the {vis_poe_puertos} cameras takes {vis_poe_pide}. Pick the small one to see what happens."
           },
           "poe": {
             "titulo": "One cable per camera",
-            "que": "From each camera to its switch port: the video goes up and the power comes down the same cable. Each run can be up to {eth_100m} long."
+            "que": "From each camera to its switch port: the video goes up and the power comes down the same cable. Each run can be up to {eth_100m} long. All with the switch off: its guide asks you {tplink_apagado}."
           },
           "nvr": {
             "titulo": "The NVR, next to the switch (optional)",
-            "que": "The **NVR** (network video recorder) only records: it receives the cameras' video and stores it on its drives. It goes in the cabinet, next to the switch, and keeps recording even if the server goes down. This one: {nvr_16}.",
+            "que": "The **NVR** (network video recorder) only records: it receives the cameras' video and stores it on its drives. It goes in the cabinet, next to the switch, and keeps recording even if the server goes down. This one: {nvr_16}. Its manual wants it {nvr_fijo}, and its drives go in {nvr_disco}.",
             "ojo": "Without an NVR, recording goes to the server's drives, if it has them. Skip it to see what happens."
           },
           "nvr_red": {
             "titulo": "The cable to the NVR",
-            "que": "From the switch to the NVR. The cameras' video reaches it through here: its input takes up to {vis_nvr_cap}."
+            "que": "From the switch to the NVR. The cameras' video reaches it through here: its input takes up to {vis_nvr_cap}. For it to record, its manual asks {nvr_segmento}."
           },
           "jetson": {
             "titulo": "The Jetson, in the cabinet (optional)",
-            "que": "A small computer with a GPU, to analyze the video without taking it off the edge. Its decoder is enough for about {vis_caben_nano} 1080p30 cameras.",
+            "que": "A small computer with a GPU, to analyze the video without taking it off the edge. Its decoder is enough for about {vis_caben_nano} 1080p30 cameras. It runs on its own power supply ({kit_dc}): the cabinet needs an outlet for it. NVIDIA’s guide doesn’t say how to mount it in a cabinet.",
             "ojo": "With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_nano_pct}%. Put it in and skip the server to see what happens."
           },
           "jetson_red": {
@@ -9629,22 +9631,23 @@
           },
           "servidor": {
             "titulo": "The 4U server, in the room (optional)",
-            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}). It isn't bought part by part: **you get a quote from an integrator** (a company that builds servers and delivers it tested). Carrying it to the rack takes two people.",
+            "que": "In the server room's rack: the same chassis as in “The rack server”, with slots for small cards ({chasis_ranuras}). It isn't bought part by part: **you get a quote from an integrator** (a company that builds servers and delivers it tested). Carrying it to the rack takes two people. Its manual warns: {sc747_estabilidad}.",
             "ojo": "If you put in neither the Jetson nor the server, nobody analyzes the video. Skip it to see what happens."
           },
           "gpus": {
             "titulo": "The T4, in its slot",
-            "que": "A small card ({t4_formato}) that draws {t4_w}: all its power comes through the slot. With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_t4_pct}%.",
+            "que": "A small card ({t4_formato}) that draws {t4_w}: all its power comes through the slot. With {vis_poe_puertos} cameras, its decoder runs at {vis_armado_t4_pct}%. It’s low profile and this chassis’s slots are full height: ask for it to come with its full-height bracket. The chassis manual: {sc747_tarjetas}.",
             "ojo": "It has to go all the way into the slot. Push it only halfway in to see what happens."
           },
           "discos": {
             "titulo": "The recording drives (optional)",
-            "que": "In the front bays ({chasis_bahias}). If there's no NVR, the video of all the cameras is recorded here: bitrate × cameras × days.",
+            "que": "In the front bays ({chasis_bahias}). If there's no NVR, the video of all the cameras is recorded here: bitrate × cameras × days. The chassis manual: {sc747_discos}.",
             "ojo": "With no NVR and no drives, nobody records. Skip them to see what happens."
           },
           "subida": {
             "titulo": "The uplink to the room",
-            "que": "From the edge switch to the server, along the ceiling tray: {eth_1000}. The video of all the cameras goes through here at once."
+            "que": "From the edge switch to the server, along the ceiling tray: {eth_1000}. The video of all the cameras goes through here at once.",
+            "ojo": "If the run is longer than {eth_100m}, copper cable won’t reach: the switch has {tplink_sfp}, for a fiber-optic module."
           }
         },
         "encendido": {
@@ -9722,11 +9725,11 @@
           },
           "desarmador": {
             "nombre": "A Phillips screwdriver",
-            "que": "For the server's card: it's the tool the chassis manual names."
+            "que": "For the switch’s brackets and the server’s card: the switch’s guide names it ({tplink_herramientas}) and so does the chassis manual."
           },
           "pulsera": {
             "nombre": "An antistatic wrist strap",
-            "que": "For handling the card and the drives: a band for your wrist with a wire to ground, which drains your body's static without a spark. The chassis manual asks for it: {sc747_estatica}."
+            "que": "For handling the switch, the card and the drives: a band for your wrist with a wire to ground, which drains your body's static without a spark. The chassis manual asks for it: {sc747_estatica}. The switch’s guide asks for it too."
           }
         },
         "cuidados": {

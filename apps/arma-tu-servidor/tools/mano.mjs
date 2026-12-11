@@ -12,6 +12,7 @@
 //     manuales     [{ id, hecho }]: los documentos del fabricante (el hecho trae su nombre y su URL).
 //   Cada paso de «armado.pasos» puede traer «quien» (site/armado.js → QUIENES) y «manual» ({ doc, pagina, hecho }),
 //   o «sin_manual: true» cuando no hay un manual del fabricante a la vista (fase 5).
+//   «pagina» es la página, la sección o el artículo de una norma («Art. 240-15(b)», fase 7).
 //   Los textos: simuladores.<id>.mano (intro, por qué esa dificultad y esas personas, la nota del tiempo estimado,
 //   herramientas.<id> { nombre, que } y cuidados.<id> { titulo, que }) y los rótulos comunes en sitio.mano.
 //
@@ -54,7 +55,7 @@ export function manoDe({ sim, enMano, eq, A, t, Ts, H, inline, esc, tr, enlaces,
     if (p.manual !== undefined) {
       if (!p.manual || !manuales[p.manual.doc]) fail(`${donde}: el paso ${p.id} cita el manual «${p.manual && p.manual.doc}», que no está en mano.manuales`);
       if (p.manual.hecho !== undefined && !H[p.manual.hecho]) fail(`${donde}: el manual del paso ${p.id} usa el hecho «${p.manual.hecho}», que no existe`);
-      if (p.manual.pagina !== undefined && !/^[\w.,–-][\w .,–-]*$/.test(String(p.manual.pagina))) fail(`${donde}: la página del manual del paso ${p.id} («${p.manual.pagina}») no es una página`);
+      if (p.manual.pagina !== undefined && !/^[\w.,–-][\w .,()–-]*$/.test(String(p.manual.pagina))) fail(`${donde}: la página del manual del paso ${p.id} («${p.manual.pagina}») no es una página`);
     }
     if (p.sin_manual !== undefined && (p.sin_manual !== true || p.manual !== undefined)) fail(`${donde}: el paso ${p.id} trae «sin_manual»: va solo y vale true (o el paso cita su manual)`);
     if (p.sin_manual && !(S && S.sin_manual)) fail('textos sitio.mano.sin_manual no existe');

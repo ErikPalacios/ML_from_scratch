@@ -3111,7 +3111,7 @@
           "recorrer": "Recorrerlo",
           "armar": "Conéctalo"
         },
-        "intro": "**Conéctalo tú**, del tablero al servidor, en el orden en que se hace de verdad: primero el electricista (breakers, cables y contactos), luego las PDU y al final las fuentes. Puedes equivocarte a propósito: al encenderlo verás los amperes de cada circuito y qué pasa si se cae uno.",
+        "intro": "**Conéctalo tú**, del tablero al servidor, en el orden en que se hace de verdad: primero el electricista (breakers, cables y contactos), luego las PDU, las fuentes a sus PDU y al final cada PDU a su contacto, como pide APC. Puedes equivocarte a propósito: al encenderlo verás los amperes de cada circuito y qué pasa si se cae uno.",
         "paso_de": "Paso %n de %total",
         "toca_pieza": "o toca lo que brilla en la escena",
         "botones": {
@@ -3253,19 +3253,20 @@
         "pasos": {
           "breaker_a": {
             "titulo": "El breaker del circuito A",
-            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está. **Qué pedirle:** «un circuito dedicado de {breaker_ab} para la fuente 1, con breaker de dos polos, a {volt_fases}» (o de un polo, a {volt_contacto})."
+            "que": "Todo empieza en el **tablero**, la caja de breakers del piso. Un **circuito** es un camino propio desde ahí hasta un contacto, con un breaker de guardia en la entrada: si pasa más corriente de la que aguanta el cable, la corta. El plan pide dos circuitos **dedicados** de {breaker_ab}, uno para cada fuente: un circuito dedicado es un {nom_individual}. ¿De cuántos volts? A {volt_fases} el breaker es de **dos polos**: el servidor toma la corriente entre dos **fases** (los dos cables con corriente que trae el servicio; un contacto normal usa una fase y el neutro), y {nom_240_15}. A {volt_contacto}, de un polo. O puedes no llamar al electricista y usar el contacto de pared que ya está. **Qué pedirle:** «un circuito dedicado de {breaker_ab} para la fuente 1, con breaker de dos polos, a {volt_fases}» (o de un polo, a {volt_contacto}).",
+            "ojo": "APC pide lo mismo para la clavija de esta PDU: {apc_breaker}. Y Square D, el fabricante del tablero, dice que este {qo_personal}."
           },
           "circuito_a": {
             "titulo": "El cable del circuito A",
-            "que": "Del breaker al contacto corre el cable, escondido en la pared. Piensa en una manguera: entre más corriente, más gruesa tiene que ser, o se calienta. Su grosor se mide en **AWG**, al revés de lo que esperarías: entre más chico el número, más grueso. La NOM liga cada grosor con el breaker que lo cuida: {nom_240_4d}. **Qué pedirle:** que el cable sea del calibre que la NOM pide para ese breaker. Lo elige él."
+            "que": "Del breaker al contacto corre el cable, escondido en la pared. Piensa en una manguera: entre más corriente, más gruesa tiene que ser, o se calienta. Su grosor se mide en **AWG**, al revés de lo que esperarías: entre más chico el número, más grueso. La NOM liga cada grosor con el breaker que lo cuida: {nom_240_4d}. Y con margen: {nom_125}. **Qué pedirle:** que el cable sea del calibre que la NOM pide para ese breaker. Lo elige él."
           },
           "contacto_a": {
             "titulo": "El contacto A",
-            "que": "Al final del cable, el contacto. A {volt_fases} es un **NEMA L6-20R** (NEMA es la norma que fija la forma de cada clavija y cada contacto): {nema_l620}. A {volt_contacto}, un **NEMA 5-20R**: {nema_520}. Un contacto solo en un circuito dedicado tiene que aguantar lo mismo que el circuito: {nom_210_21_b1}. **Qué pedirle:** «un contacto NEMA L6-20R, solo en ese circuito» (a {volt_contacto}, un NEMA 5-20R)."
+            "que": "Al final del cable, el contacto. A {volt_fases} es un **NEMA L6-20R** (NEMA es la norma que fija la forma de cada clavija y cada contacto): {nema_l620}. A {volt_contacto}, un **NEMA 5-20R**: {nema_520}. Un contacto solo en un circuito dedicado tiene que aguantar lo mismo que el circuito: {nom_210_21_b1}. APC pide lo mismo para su PDU: {apc_circuito}. **Qué pedirle:** «un contacto NEMA L6-20R, solo en ese circuito» (a {volt_contacto}, un NEMA 5-20R)."
           },
           "breaker_b": {
             "titulo": "El breaker del circuito B",
-            "que": "El circuito B es la otra mitad de la redundancia: ahí va la fuente 2. Podrías ahorrarte un breaker colgando el contacto B del circuito A (un cable de un contacto al otro)… y te ahorrarías también la redundancia, que es {ab}. El fabricante de las PDU lo dice así: {wp206_regla}. **Qué pedirle:** «otro circuito dedicado igual, con su propio breaker, para la fuente 2»."
+            "que": "El circuito B es la otra mitad de la redundancia: ahí va la fuente 2. Podrías ahorrarte un breaker colgando el contacto B del circuito A (un cable de un contacto al otro)… y te ahorrarías también la redundancia, que es {ab}. El fabricante de las PDU lo dice así: {wp206_regla}. Para la NOM, cada uno es un {nom_individual}. **Qué pedirle:** «otro circuito dedicado igual, con su propio breaker, para la fuente 2»."
           },
           "circuito_b": {
             "titulo": "El cable del circuito B",
@@ -3273,47 +3274,48 @@
           },
           "contacto_b": {
             "titulo": "El contacto B",
-            "que": "El segundo contacto, igual al primero: {nema_l620} a {volt_fases}, o {nema_520} a {volt_contacto}. **Qué pedirle:** otro contacto igual al A, solo en el circuito B."
+            "que": "El segundo contacto, igual al primero: {nema_l620} a {volt_fases}, o {nema_520} a {volt_contacto}. Como en el A: {nom_210_21_b1}. **Qué pedirle:** otro contacto igual al A, solo en el circuito B."
           },
           "pdu_a": {
             "titulo": "La PDU A, en el rack",
-            "que": "Hasta aquí era trabajo del electricista. Ahora el rack: una **PDU** es {pdu_que}. Como un multicontacto, pero hecha para el rack y con la clavija de un circuito de verdad. Esta es la {pdu_modelo}. Va de pie atrás del rack, sin ocupar unidades."
+            "que": "Hasta aquí era trabajo del electricista. Ahora el rack: una **PDU** es {pdu_que}. Como un multicontacto, pero hecha para el rack y con la clavija de un circuito de verdad. Esta es la {pdu_modelo}. Va atrás del rack, sin ocupar unidades, y APC la pide así: {apc_vertical}."
           },
           "pdu_b": {
             "titulo": "La PDU B",
             "que": "La segunda PDU, del otro lado del rack: una para cada circuito."
           },
-          "entrada_a": {
-            "titulo": "La PDU A a su contacto",
-            "que": "La clavija de la PDU es una **L6-20P**: entra en el L6-20R del circuito A y se gira para que no se salga. Las clavijas tienen forma a propósito: {nema_distintas}."
-          },
-          "entrada_b": {
-            "titulo": "La PDU B a su contacto",
-            "que": "La PDU B, al contacto B: cada PDU en su circuito."
-          },
           "corriente_1": {
             "titulo": "La fuente 1 a la PDU A",
-            "que": "Cada fuente del servidor tiene una entrada {fuente_entrada}. Su cable es corto: un extremo (C13) entra en la fuente y el otro (C14), en una salida de la PDU. Lo que aguanta: {iec_c13}."
+            "que": "Cada fuente del servidor tiene una entrada {fuente_entrada}. Su cable es corto: un extremo (C13) entra en la fuente y el otro (C14), en una salida de la PDU. Lo que aguanta: {iec_c13}. La PDU todavía no va a la pared: APC pide enchufarla {apc_al_final}."
           },
           "corriente_2": {
             "titulo": "La fuente 2 a la PDU B",
-            "que": "La redundancia de verdad: cada fuente en una PDU distinta y cada PDU en su circuito. Así lo explica APC: {reparto}."
+            "que": "La redundancia de verdad: cada fuente en una PDU distinta y cada PDU en su circuito. Así lo explica APC: {reparto}. Y cada fuente puede sola: {fuente_redundancia}."
+          },
+          "entrada_a": {
+            "titulo": "La PDU A a su contacto",
+            "que": "Al último, como pide APC: la PDU se enchufa {apc_al_final}. Su clavija es una **L6-20P**: entra en el L6-20R del circuito A y se gira para que no se salga. Las clavijas tienen forma a propósito: {nema_distintas}."
+          },
+          "entrada_b": {
+            "titulo": "La PDU B a su contacto",
+            "que": "La PDU B, al contacto B: cada PDU en su circuito, que para APC es {apc_circuito}."
           },
           "directo_1": {
             "titulo": "La fuente 1 al contacto A",
-            "que": "A {volt_contacto} no hay PDU: la de este rack, la AP8858NA3, es para la tensión alta. Cada fuente va directo a su contacto con un cable 5-20P a C13. El contacto es un NEMA 5-20R: {nema_520}."
+            "que": "A {volt_contacto} no hay PDU: la de este rack, la AP8858NA3, es para la tensión alta. Cada fuente va directo a su contacto con un cable 5-20P a C13 (la entrada de la fuente es {fuente_entrada}). El contacto es un NEMA 5-20R: {nema_520}."
           },
           "directo_2": {
             "titulo": "La fuente 2 al contacto B",
-            "que": "La segunda fuente, a su contacto: cada una en su circuito, y {reparto}."
+            "que": "La segunda fuente, a su contacto: cada una en su circuito, y {reparto}. Y cada fuente puede sola: {fuente_redundancia}."
           },
           "pared_1": {
             "titulo": "La fuente 1 a la pared",
-            "que": "Sin electricista, el servidor va al contacto doble de pared, el mismo donde ya está lo que había en el cuarto. Es un NEMA 5-15R: {nema_515}. Y si faltan contactos, un **multicontacto** de ferretería, de {multi_a} ({multi_w}). El de aquí es un {multi_modelo}."
+            "que": "Sin electricista, el servidor va al contacto doble de pared, el mismo donde ya está lo que había en el cuarto. Es un NEMA 5-15R: {nema_515}. Y si faltan contactos, un **multicontacto** de ferretería, de {multi_a} ({multi_w}). El de aquí es un {multi_modelo}.",
+            "ojo": "Para la NOM, {nom_400_8}: un multicontacto no reemplaza el contacto que falta."
           },
           "pared_2": {
             "titulo": "La fuente 2 a la pared",
-            "que": "La segunda fuente, al mismo contacto (o al mismo multicontacto): las dos cuelgan del mismo circuito de {breaker_pared}, junto con lo que ya había ({otros_w})."
+            "que": "La segunda fuente, al mismo contacto (o al mismo multicontacto): las dos cuelgan del mismo circuito de {breaker_pared}, junto con lo que ya había ({otros_w}). Y en un contacto de pared, la NOM pone el tope: {nom_210_21}."
           }
         }
       },
@@ -9598,29 +9600,29 @@
           "camaras": {
             "titulo": "Las cámaras en la viga",
             "que": "Cada cámara se atornilla a la viga, apuntando a la banda. Aquí son {vis_poe_puertos}, una por puerto del switch. Cada una toma la corriente del mismo cable del video (PoE); su ficha dice {cam_poe}.",
-            "ojo": "Ese máximo es {cam_max_ir}: de día pide menos."
+            "ojo": "Ese máximo es {cam_max_ir}: de día pide menos. Su guía la pide {hik_sin_corriente}: con PoE, eso quiere decir con el switch apagado."
           },
           "switch": {
             "titulo": "El switch PoE, en el gabinete",
-            "que": "Junta los cables de las cámaras y les da la corriente. Los dos que puedes poner tienen {vis_poe_puertos} puertos PoE+: lo que cambia es el **presupuesto PoE**, cuántos watts reparte entre todos. El switch lo reparte {poe_reserva_clase}; la cámara es clase 3: {poe_clase3}.",
+            "que": "Junta los cables de las cámaras y les da la corriente. Los dos que puedes poner tienen {vis_poe_puertos} puertos PoE+: lo que cambia es el **presupuesto PoE**, cuántos watts reparte entre todos. El switch lo reparte {poe_reserva_clase}; la cámara es clase 3: {poe_clase3}. Va al rack del gabinete como dice su guía: {tplink_rack}.",
             "ojo": "Apartar para las {vis_poe_puertos} cámaras pide {vis_poe_pide}. Elige el chico para ver qué pasa."
           },
           "poe": {
             "titulo": "Un cable por cámara",
-            "que": "De cada cámara a su puerto del switch: el video sube y la corriente baja por el mismo cable. Cada tramo puede medir hasta {eth_100m}."
+            "que": "De cada cámara a su puerto del switch: el video sube y la corriente baja por el mismo cable. Cada tramo puede medir hasta {eth_100m}. Todo con el switch apagado: su guía pide {tplink_apagado}."
           },
           "nvr": {
             "titulo": "El NVR, junto al switch (opcional)",
-            "que": "El **NVR** (grabador de video en red) solo graba: recibe el video de las cámaras y lo guarda en sus discos. Va en el gabinete, junto al switch, y sigue grabando aunque el servidor se caiga. Este: {nvr_16}.",
+            "que": "El **NVR** (grabador de video en red) solo graba: recibe el video de las cámaras y lo guarda en sus discos. Va en el gabinete, junto al switch, y sigue grabando aunque el servidor se caiga. Este: {nvr_16}. Su manual lo pide {nvr_fijo}, y sus discos se ponen {nvr_disco}.",
             "ojo": "Sin NVR, se graba en los discos del servidor, si los tiene. Sáltatelo para ver qué pasa."
           },
           "nvr_red": {
             "titulo": "El cable al NVR",
-            "que": "Del switch al NVR. Por aquí le llega el video de las cámaras: su entrada recibe hasta {vis_nvr_cap}."
+            "que": "Del switch al NVR. Por aquí le llega el video de las cámaras: su entrada recibe hasta {vis_nvr_cap}. Para que grabe, su manual pide {nvr_segmento}."
           },
           "jetson": {
             "titulo": "La Jetson, en el gabinete (opcional)",
-            "que": "Una computadora chica con GPU, para analizar el video sin sacarlo del borde. Su decodificador alcanza para unas {vis_caben_nano} cámaras 1080p30.",
+            "que": "Una computadora chica con GPU, para analizar el video sin sacarlo del borde. Su decodificador alcanza para unas {vis_caben_nano} cámaras 1080p30. Se alimenta de su propia fuente ({kit_dc}): el gabinete necesita un contacto para ella. La guía de NVIDIA no dice cómo fijarla en un gabinete.",
             "ojo": "Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_nano_pct} %. Ponla y sáltate el servidor para ver qué pasa."
           },
           "jetson_red": {
@@ -9629,22 +9631,23 @@
           },
           "servidor": {
             "titulo": "El servidor 4U, en el cuarto (opcional)",
-            "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}). No se compra por pieza: **se cotiza con un integrador** (una empresa que arma servidores y te lo entrega probado). Llevarlo al rack es de dos personas.",
+            "que": "En el rack del cuarto de servidores: el mismo chasis de «El servidor de rack», con ranuras para tarjetas chicas ({chasis_ranuras}). No se compra por pieza: **se cotiza con un integrador** (una empresa que arma servidores y te lo entrega probado). Llevarlo al rack es de dos personas. Su manual avisa: {sc747_estabilidad}.",
             "ojo": "Si no pones ni la Jetson ni el servidor, nadie analiza el video. Sáltatelo para ver qué pasa."
           },
           "gpus": {
             "titulo": "La T4, en su ranura",
-            "que": "Una tarjeta chica ({t4_formato}) que pide {t4_w}: toda la corriente le llega por la ranura. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %.",
+            "que": "Una tarjeta chica ({t4_formato}) que pide {t4_w}: toda la corriente le llega por la ranura. Con {vis_poe_puertos} cámaras, su decodificador va al {vis_armado_t4_pct} %. Es de bajo perfil y las ranuras de este chasis son de altura completa: pide que venga con su soporte de altura completa. El manual del chasis: {sc747_tarjetas}.",
             "ojo": "Tiene que entrar hasta el fondo de la ranura. Métela a medias para ver qué pasa."
           },
           "discos": {
             "titulo": "Los discos de la grabación (opcional)",
-            "que": "En las bahías del frente ({chasis_bahias}). Si no hay NVR, aquí se graba el video de todas las cámaras: bitrate × cámaras × días.",
+            "que": "En las bahías del frente ({chasis_bahias}). Si no hay NVR, aquí se graba el video de todas las cámaras: bitrate × cámaras × días. El manual del chasis: {sc747_discos}.",
             "ojo": "Sin NVR y sin discos, nadie graba. Sáltatelos para ver qué pasa."
           },
           "subida": {
             "titulo": "La subida al cuarto",
-            "que": "Del switch del borde al servidor, por la charola del techo: {eth_1000}. Por aquí pasa el video de todas las cámaras a la vez."
+            "que": "Del switch del borde al servidor, por la charola del techo: {eth_1000}. Por aquí pasa el video de todas las cámaras a la vez.",
+            "ojo": "Si el tramo mide más de {eth_100m}, el cable de cobre no alcanza: el switch trae {tplink_sfp}, para un módulo de fibra óptica."
           }
         },
         "encendido": {
@@ -9722,11 +9725,11 @@
           },
           "desarmador": {
             "nombre": "Un desarmador de cruz (Phillips)",
-            "que": "Para la tarjeta del servidor: es la herramienta que nombra el manual del chasis."
+            "que": "Para los soportes del switch y la tarjeta del servidor: lo nombran la guía del switch ({tplink_herramientas}) y el manual del chasis."
           },
           "pulsera": {
             "nombre": "Una pulsera antiestática",
-            "que": "Para tocar la tarjeta y los discos: una correa para la muñeca con un cable a tierra, que descarga la estática de tu cuerpo sin chispa. El manual del chasis lo pide: {sc747_estatica}."
+            "que": "Para tocar el switch, la tarjeta y los discos: una correa para la muñeca con un cable a tierra, que descarga la estática de tu cuerpo sin chispa. El manual del chasis lo pide: {sc747_estatica}. La guía del switch también la pide."
           }
         },
         "cuidados": {
