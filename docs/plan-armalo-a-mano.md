@@ -770,3 +770,100 @@ Nada publicado dice que la ASUS atornille en el SC747. Por eso «Antes de empeza
 8. **Las pruebas que fallan sin cambios**: la calculadora («el escalón no cambió con 4000 personas») falla en main limpio, y los rieles del rack y el DGX fallan a ratos. Hay que ver si es por la carga o por la fase 8.
 
 **Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
+
+## Fase 7: lo que quedó
+
+Hecho y publicado el 2026-12-10 en el commit `b3865ca` (BUILD `a3cd17de6f2d`). Los 27 pasos (16 de Enchúfalo y 11 de Visión) citan su manual con documento y página, sección o artículo; ninguno usa «sin manual a la vista». Los 6 pasos del electricista citan su artículo de la NOM-001-SEDE-2012 y su texto trae lo que el artículo dice. En la lista sin JavaScript, en «Conéctalo» / «Ármala» y en la hoja, cada paso enlaza su manual. **Un manual cambió el orden de Enchúfalo**: APC pide enchufar la PDU a la pared al final (990-3433J, p. 1), así que «La PDU A a su contacto» y «La PDU B a su contacto» van ahora después de las dos fuentes, como en el rack desde la fase 6.
+
+Las pruebas:
+- **`build.mjs`**: verde (62 páginas, BUILD `a3cd17de6f2d`).
+- **`prueba.mjs`**: 804 bien, 0 mal (23 nuevas en el bloque «fase 7»). La de «el orden real» de Enchúfalo se actualizó con la fuente en el mensaje.
+- **`idiomas.mjs`**: el inglés cuadra con el español.
+- **`check.mjs` completo**: 2 fallas, las dos en la escena 3D de **La Torre** («el disipador no se ve en la vista de la tarjeta» a 375 px y «tocar la escena: El gabinete» a 1024 px en oscuro). Esta fase no toca La Torre ni la escena; la primera se repitió con `--solo torre`, la segunda no. Vienen de main (la escena de La Torre la cambió la rama de los gráficos 3D). Con `--solo enchufalo` (13 ok), `--solo vision` (6 ok), `--solo mano` (36 ok) y `--solo hoja` (60 ok), todo verde. La máquina estaba en 10–12 de carga.
+
+La revisión en vivo, con el BUILD `a3cd17de6f2d`:
+- **`check.mjs --solo enchufalo`, `--solo vision`, `--solo mano` y `--solo hoja`** contra armaservidor.trueml.app, con una copia temporal que apunta ahí: 13, 6, 36 y 60 ok, 0 mal. Cubre los dos idiomas, 375 px, 1024 px en oscuro, 1440 px y las hojas impresas.
+- **El HTML sin JavaScript, con `curl`**: Enchúfalo trae 12 líneas de manual (el camino de 220 V) en `/` y `/en/` y en sus dos hojas; Visión, 11. El artículo 240-15(b) sale en Enchúfalo y «160 Mbps» en Visión.
+- **En el navegador, a 375 px**: Enchúfalo sin desborde, la lista en el orden nuevo, y «Conéctalo» arranca en el breaker con «Manual: NOM-001-SEDE-2012…, Art. 100, 240-15(b)» y el aviso de APC.
+- **Los 10 documentos abren**:
+  - 8 contestan 200 a `curl` (DOF 5280607 y 5280611, boletín QO, APC 990-3433J, guía de TP-Link, guía rápida de Hikvision, manual del NVR, guía de NVIDIA);
+  - los dos de Supermicro (hoja de la PWS-2K04A-1R y manual del SC747) contestan 403 a `curl`, pero abren en el navegador (200, PDF).
+
+**Qué hay**
+
+- **Enchúfalo** (`content/equipos/enchufalo.json`):
+  - `manual` en los 16 pasos. `mano.manuales` = 5: la NOM (DOF 5280607), la NOM en su parte del capítulo 4 (DOF 5280611, artículos 400 y 406), el boletín del breaker QO de Square D (40269-469-02), la hoja de seguridad de las PDU de APC (990-3433J) y la hoja de la fuente PWS-2K04A-1R.
+  - **Hechos nuevos**: `manual_nom_400`, `manual_qo`, `qo_personal` (el QO «solo lo instala personal eléctrico calificado»), `apc_breaker` (para la L6-20P, un breaker de 20 A de dos polos, tabla de la p. 1), `apc_vertical` (una PDU 0U va de pie, en un rack de TI). Copiados del rack, idénticos: `manual_apc`, `manual_fuente`, `apc_al_final`, `apc_circuito`.
+  - `manual_apc` dejó de ser la «guía» 990-6391 (eran notas de versión) y es la hoja de seguridad, como en el rack.
+- **Visión** (`content/equipos/vision.json`):
+  - `manual` en los 11 pasos. `mano.manuales` = 5: guía rápida de la cámara Hikvision (UD40284B), guía de instalación de los switches de rack de TP-Link (documento 111310), manual del NVR Hikvision (UD43002B, 5.05.330), guía de NVIDIA de la Jetson Orin Nano y el manual del chasis SC747.
+  - **12 hechos nuevos**: `hik_sin_corriente`, `manual_tplink`, `tplink_herramientas`, `tplink_rack`, `tplink_apagado`, `tplink_sfp`, `manual_nvr`, `nvr_fijo`, `nvr_disco`, `nvr_segmento`, `sc747_tarjetas`, `sc747_discos`. `content/simuladores/vision.json` toma `manual_jetson`, `kit_dc` y `sc747_estabilidad` de los otros equipos.
+  - **Cambió un número**: el NVR de 16 canales recibe **160 Mbps**, no 192 (ficha del 2026-10-08; la de febrero decía 192). La del de 32 canales también es nueva (2026-10-12) y dice lo mismo que antes.
+  - Las herramientas: el desarmador y la pulsera antiestática ahora citan también la guía de TP-Link (ninguno viene en la caja), y el desarmador sirve para el switch y las GPU.
+- **Los textos**, en `es.json` y `en.json`: cada paso nuevo o corregido trae el dato de su manual entre llaves (por ejemplo `{nom_240_15}`, `{apc_al_final}`, `{tplink_apagado}`). La entrada de «Conéctalo» ahora dice el orden de APC.
+- **Las fechas**: `revisado` 2026-12-10 y `armado_revisado` nuevo en los dos equipos (lo anterior quedó después de «Antes:»).
+- **`tools/mano.mjs`**: `pagina` acepta paréntesis, para los artículos («Art. 240-15(b)»).
+- **Las pruebas** (`tools/prueba.mjs`, bloque «fase 7», 23 nuevas) revisan:
+  - que los 27 pasos tengan su manual, con documento y página, y ninguno `sin_manual`;
+  - los 10 manuales con dirección https y la fecha de lectura;
+  - que el hecho de cada paso exista, tenga fuente y sea de ese paso;
+  - las fechas de los dos equipos;
+  - que los pasos sin JavaScript enlacen su manual y que la hoja lo imprima, en los dos idiomas;
+  - que los 6 pasos del electricista citen «Art. …» de la NOM en el DOF, y que su texto traiga el dato de ese artículo, en los dos idiomas;
+  - que ninguno de los 16 pasos de Enchúfalo use un verbo de instalación eléctrica (la lista `VETADAS`), en los dos idiomas;
+  - el orden nuevo de APC, la hoja 990-3433J en lugar de 990-6391, los 160 Mbps del NVR y los datos nuevos de Visión.
+
+**La tabla** (paso, manual, página, sección o artículo, qué cambió)
+
+| # | Paso | Manual | Página | Qué cambió |
+|---|---|---|---|---|
+| 1 | breaker_a | NOM-001-SEDE-2012 | Art. 100, 240-15(b) | **Un «ojo»**: APC pide para la L6-20P un breaker de 20 A de dos polos, y Square D dice que el QO lo instala solo personal calificado. |
+| 2 | circuito_a | NOM | Art. 240-4(d), 210-19(a)(1) | **Poco**: el margen del 125 % para carga continua (210-19). |
+| 3 | contacto_a | NOM | Art. 210-21(b)(1) | **Poco**: APC pide lo mismo para su PDU (circuito dedicado de un solo contacto). |
+| 4 | breaker_b | NOM | Art. 100 | **Poco**: la definición de circuito derivado individual. |
+| 5 | circuito_b | NOM | Art. 240-4(d) | No. |
+| 6 | contacto_b | NOM | Art. 210-21(b)(1) | **Poco**: repite el artículo del A. |
+| 7 | pdu_a | APC 990-3433J | 1 | **Poco**: va de pie, sin ocupar unidades. |
+| 8 | pdu_b | APC 990-3433J | 1 | No. |
+| 9 | corriente_1 | Hoja de la PWS-2K04A-1R | 1 | **Sí**: avisa que la PDU todavía no va a la pared. Ahora es el paso 9 (antes el 11). |
+| 10 | corriente_2 | Hoja de la PWS-2K04A-1R | 1 | **Poco**: cada fuente puede sola (N+N). Ahora es el 10 (antes el 12). |
+| 11 | entrada_a | APC 990-3433J | 1 | **Sí**: «al último, como pide APC». Ahora es el 11 (antes el 9). |
+| 12 | entrada_b | APC 990-3433J | 1 | **Poco**: el circuito dedicado de APC. Ahora es el 12 (antes el 10). |
+| 13 | directo_1 | Hoja de la PWS-2K04A-1R | 1 | **Poco**: la entrada de la fuente. |
+| 14 | directo_2 | Hoja de la PWS-2K04A-1R | 1 | **Poco**: cada fuente puede sola. |
+| 15 | pared_1 | NOM (cap. 4, DOF 5280611) | Art. 400-7, 400-8 | **Un «ojo»**: un cordón no sustituye al cableado fijo (400-8). |
+| 16 | pared_2 | NOM | Art. 210-21(b)(2) | **Poco**: el contacto múltiple y su carga. |
+| 17 | camaras | Guía rápida Hikvision UD40284B | 1–7, 10 | **Poco**: el «ojo» suma «sin corriente mientras se instala» (p. 10). |
+| 18 | switch | Guía de TP-Link | Rack Installation | **Poco**: tornillos del soporte incluidos, los del rack no; 5–10 cm libres. |
+| 19 | poe | Guía de TP-Link | Safety Precautions, Power On | **Sí**: el switch apagado mientras se cablea, y el cable al switch antes que a la pared. |
+| 20 | nvr | Manual del NVR UD43002B | p. xi, xii, xxi | **Sí**: fijo en rack o repisa, ventilado, contacto con tierra cerca; los discos sin corriente si no son hot-swap. |
+| 21 | nvr_red | Manual del NVR | 6, 23 | **Poco**: la cámara en el mismo segmento de red y activada. |
+| 22 | jetson | Guía de NVIDIA | Hardware Layout | **Sí**: su propia fuente de corriente directa, que el gabinete necesita un contacto, y que la guía no dice cómo montarla en un gabinete. |
+| 23 | jetson_red | Guía de NVIDIA | Hardware Layout | No. |
+| 24 | servidor | SC747 | 25 | **Poco**: el rack estable antes de meterlo. |
+| 25 | gpus | SC747 | 48, 49 | **Sí**: apagado y desconectado antes de las tarjetas; la T4 de perfil bajo necesita su soporte de altura completa. |
+| 26 | discos | SC747 | 42 | **Poco**: 4 tornillos a la bandeja y adentro hasta que cierra la palanca. |
+| 27 | subida | Guía de TP-Link | SFP Port | **Un «ojo»**: si el tramo es largo, por fibra en una de sus 2 ranuras SFP de 1000 Mbps. |
+
+**Decisiones tomadas sin el dueño**
+
+1. **El orden de Enchúfalo cambió por APC**, igual que el del rack en la fase 6: «Connect the Rack PDU power cord to the utility power outlet after the Rack PDU is properly mounted to the rack enclosure and all load and signal connections are made» (990-3433J, p. 1). La prueba de «el orden real» se actualizó con la fuente en el mensaje. Las fallas y el encendido no dependen del orden: las pruebas de «Conéctalo» (`--solo enchufalo`) siguen verdes, y el intento con la L6-30P sigue en su paso. Esto cierra el pendiente 6 de la fase 6.
+2. **No se cita el artículo 645 de la NOM.** La hoja de APC lo menciona, pero el 645 solo aplica a cuartos de equipo de TI que cumplen sus requisitos especiales, y el cuarto del despacho no está planteado así. Citarlo haría pensar que sí aplica.
+3. **La «guía» 990-6391 de APC eran notas de versión**, como dijo la fase 6. Enchúfalo cita ahora la hoja de seguridad 990-3433J, el mismo hecho que el rack.
+4. **Artículos y páginas romanas en `pagina`**: los artículos se escriben «Art. 240-15(b)» y las páginas romanas «p. xi, xii, xxi», porque `avisoPaso` solo antepone «p.» a lo que empieza con número. Por eso `mano.mjs` acepta paréntesis.
+5. **El NVR de 16 canales: 160 Mbps.** La ficha nueva de Hikvision (2026-10-08) dice 160 donde la de febrero decía 192. Se cambió el hecho y su `valor_en`; la nota guarda el número viejo. El simulador lee el número del hecho (`build.mjs` arma `nvr.mbps`, y el build da 160), así que la capacidad del NVR de 16 que muestran «Ármala» y las cifras de Visión bajó de 192 a 160 Mbps. Las pruebas de Visión siguen verdes.
+6. **El manual del SC747 se reusó** de la descarga de la fase 6 (la descarga automática volvió a dar «Access Denied»; no se usaron rodeos). La página 41 del PDF no se pudo extraer, así que los discos citan solo la p. 42.
+7. **Un manual por paso**, como en las fases 5 y 6. Los otros documentos van como fuentes en los hechos del paso (por ejemplo, el boletín QO en el breaker A).
+8. **La revisión de los verbos de instalación eléctrica se limitó a Enchúfalo.** En Visión se atornillan cámaras y soportes, que no es instalación eléctrica; la lista `VETADAS` incluye «atornill*» y daría falsos positivos. En inglés, «power strip» (el multicontacto) no cuenta como el verbo «strip».
+9. **La Jetson en el gabinete**: la guía de NVIDIA no dice cómo montarla. El texto lo dice así, en vez de inventar un método.
+
+**Pendiente**
+
+1. **La guía de instalación del TL-SG2218P** no se encontró. Visión cita la guía de los switches de rack de TP-Link (documento 111310), que es de la misma familia; si aparece la del modelo, se cambia el documento.
+2. **El soporte de altura completa de la T4**: el texto aconseja pedirlo con la tarjeta; no se verificó que NVIDIA o el revendedor lo incluyan.
+3. **Cómo montar la Jetson en el gabinete**: sin fuente del fabricante.
+4. **La página 41 del manual del SC747** no se pudo leer (el PDF falla al extraerla).
+5. **Para la rama de los gráficos 3D**: la escena de Enchúfalo, si muestra las PDU conectadas a la pared antes que las fuentes, ya no cuadra con el orden (la escena no se tocó).
+6. **La escena de La Torre** falla en `check.mjs` («el disipador no se ve en la vista de la tarjeta» a 375 px, y a ratos «tocar la escena: El gabinete» a 1024 px). No es de esta fase; viene de main.
+
+**Lo que no cambió**: `site/motor3d.js`, `site/escena.js`, `vendor/` y las piezas 3D.
