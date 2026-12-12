@@ -490,3 +490,225 @@ Lo que hace la sesión de correr con eso (en la Mac, ≈ 30 min): guarda los dos
 - Sin batería y un cargador de ≈ 200 W → la estación 7 compara con lo que pide bajo carga.
 - La virtualización prendida en el firmware (o `HypervisorPresent` True) → si no, se prende en el BIOS antes de la estación 2.
 - `leer-equipo.ps1` corre en Windows PowerShell 5.1 sin errores y su captura pasa `verificar.py entrada` sin tocarla → si truena, se arregla el script (y el zip) antes que nada: es lo único de esta estación que nunca corrió en Windows.
+
+## Fase A2: lo que quedó (2026-12-12)
+
+**Publicado**: el commit a0512a9 está en `main` (BUILD 71328e966d23), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js`;
+- <https://dojo.trueml.app/gpu-casa/entorno/> carga con sus 10 pasos y 12 cajas de «Salida pendiente»;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-entorno.zip> baja (123 KB) y, recién descomprimido, pasa `verificar.py mundo scripts entrada`; con la solución copiada, 8/8.
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (solo esta; `main` traía el arreglo 1af3945 de A1, que se mezcló y se siguió: el zip se descomprime en `.`).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-entorno/`:
+  - Windows, en ASCII para PowerShell 5.1, como administrador:
+    - `windows/preparar-windows.ps1`: revisa que el driver sea de la rama ≥ 580; escribe el `.wslconfig` en UTF-8 sin BOM con .NET, con respaldo `.wslconfig.antes-dojo`; agrega la regla `New-NetFirewallHyperVRule` WSL-SSH (mirrored) o `New-NetFirewallRule` WSL-SSH-reenvio (NAT); y ajusta `powercfg` (standby, hibernate y la tapa en AC a 0). Parámetros: `-Red mirrored|nat`, `-Puerto`, `-InactivoMs`, `-MemoriaGB`, `-SoloMostrar`.
+    - `windows/reenvio.ps1`: `netsh interface portproxy` a la IP de hoy de WSL.
+  - Ubuntu, con LF:
+    - `wsl/sshd.sh` + `wsl/sshd-dojo.conf`: puerto 2222, solo llave, sin root, `sshd -t`, `daemon-reload` y `ssh.socket`.
+    - `wsl/instalar.sh`: Docker Engine `5:29.10.2-1~ubuntu.24.04~noble` y Toolkit `1.20.2-1`, fijos, siguiendo las guías oficiales. Se detiene si no es 24.04, si hay Docker Desktop o si hay `nvidia-driver-*`.
+    - `wsl/revisar-entorno.sh`: solo lee; 21 secciones.
+    - `wsl/carga.sh`: nbody en `nvcr.io/nvidia/k8s/cuda-sample:nbody` y `nvidia-smi` de Windows y de WSL cada 5 s, con fases reposo/carga/enfriar.
+  - Mac: `mac/probar-ssh.sh` (SSH, la GPU en un contenedor, túnel 8300→8000 y 2 min sin sesiones).
+  - 19 **muestras** en `mundo/muestras/`, marcadas como muestras en su cabecera: 6 fichas, 7 capturas del entorno, 3 de la Mac y 3 de calor.
+  - `caso.env`, cada número con su fuente; `CAIDA_MAX_PCT=10` y `TEMP_OJO=85` son `[supuesto]`.
+  - `verificar.py`: 8 checks (mundo, scripts, entrada, wslconfig, receta, revisar, calor, listo).
+  - `romper.py`: 6 fallas (`crlf`, `puerto-22`, `contrasena`, `idle`, `entorno-viejo`, `fuente-wsl`).
+  - El esqueleto: 16 funciones por escribir en `receta.py`, `revisar.py` y `calor.py`.
+  - Sin paquetes de Python: `mundo.python` es `python3`.
+- **Solución** `kits/gpu-casa-entorno-solucion/`:
+  - `pipeline/receta.py`: la ficha → `receta/RECETA.md`, `receta/wslconfig` y `receta/receta.json`, de 11 a 13 pasos según driver y red.
+  - `pipeline/revisar.py`: 19 criterios → `entorno.json` y `entorno.md`, con las huellas de las dos capturas y de la receta.
+  - `pipeline/calor.py` → `calor.json` y `calor.md`.
+  - `hacer_muestras.py`, que construye las fichas con el `ficha.py` de A1.
+  - `hacer_esqueleto.py`.
+  - `probar.sh` (≈ 2 s) y `probar-fallas.sh` (≈ 5 s).
+  - `contenido.py`. Lo que corre en la laptop sale de `corridas/laptop.log`; si no está, queda con `salida: null`.
+- **Página**: 6 precálculos, 17 conceptos, 10 pasos, 8 objetivos del Solo, 6 fallas y 4 prompts. Los 10 pasos son:
+  - 0: el kit;
+  - 1: los scripts;
+  - 2: red y `.wslconfig`;
+  - 3: la receta;
+  - 4: driver, WSL, Windows y SSH, en la laptop;
+  - 5: Docker y el Toolkit, en la laptop;
+  - 6: `revisar.py`;
+  - 7: desde la Mac;
+  - 8: carga y `calor.py`;
+  - 9: listo.
+
+**Probado en la Mac** (arm64, Python 3.14.3):
+- `verificar.py` da 8/8 con la solución. Con el esqueleto da 3/8, y cada check dice su paso.
+- Las 6 fallas rompen el check que deben, se arreglan como dice su explicación, y `--restaurar` deja 8/8.
+- `shellcheck` pasa en los 5 `.sh`, y `bash -n` también. Los 2 `.ps1` tienen 0 bytes fuera de ASCII.
+- `mac/probar-ssh.sh` se corrió contra un host que no existe. Deja el archivo bien formado, y `revisar.py` marca ssh-mac, túnel y sigue-prendida en falta.
+- **No se probó**:
+  - el camino feliz de `probar-ssh.sh`, porque la Mac no tiene un sshd al que entrar;
+  - los `.ps1`, porque no hay `pwsh`, y Docker Desktop se quedó esperando la contraseña de administrador de macOS;
+  - los scripts de Ubuntu, porque no había un contenedor `ubuntu:24.04` sin Docker.
+
+  Lo primero que confirma la corrida del dueño es que esos scripts corran sin errores.
+
+**Revisión de hechos** (2026-12-12, solo fuentes oficiales):
+
+- **Microsoft Learn**:
+  - `.wslconfig`: `[general] instanceIdleTimeout`, «-1 para desactivar» y 15000 de omisión. `vmIdleTimeout` (60000, solo Windows 11) no se documenta como desactivable, así que no se usa.
+  - `networkingMode=mirrored`, desde Windows 11 22H2.
+  - La regla `New-NetFirewallHyperVRule` con el VMCreatorId de WSL `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`.
+  - La IP de NAT cambia en cada reinicio.
+  - systemd viene por omisión con `wsl --install`.
+  - Después de `wsl --shutdown`, la regla de los 8 s.
+  - La FAQ dice que los servicios de systemd no mantienen viva la distro.
+  - `powercfg /change standby-timeout-ac`, `hibernate-timeout-ac` y `SUB_BUTTONS LIDACTION`.
+  - La GPU en WSL pide Windows 11 o Windows 10 21H2 (19044).
+- **NVIDIA**:
+  - CUDA on WSL: el driver va solo en Windows («Do not install any Linux display driver in WSL»), `/usr/lib/wsl/lib`, sin utilización de GPU dentro de WSL y solo `--gpus all`.
+  - Container Toolkit 1.20.2: el repositorio, `nvidia-ctk runtime configure --runtime=docker` y la prueba `docker run --rm --runtime=nvidia --gpus all ubuntu nvidia-smi`.
+  - nvidia-smi: `clocks_event_reasons.*` (antes `clocks_throttle_reasons`); `carga.sh` revisa `--help-query-gpu` y usa el nombre que exista.
+  - nbody de cuda-samples: `-benchmark -numbodies -i` y «20 flops per interaction».
+  - Driver Game Ready 621.47 WHQL (2026-12-01) para RTX 2060 de laptop.
+- **Docker**:
+  - Docker Engine en Ubuntu 24.04, 29.10.2: llave en `/etc/apt/keyrings/docker.asc`, fuente DEB822 `docker.sources` y `usermod -aG docker`.
+  - Docker Desktop para WSL pide desinstalar Docker Engine de la distro («Running both can cause conflicts»).
+- **Ubuntu**:
+  - Desde 22.10, openssh usa activación por socket.
+  - LP #2069041: tras cambiar `Port`, hay que hacer `daemon-reload` y reiniciar `ssh.socket`.
+- **Sin fuente oficial, y dicho así**:
+  - que `powercfg … 0` signifique «nunca» (es la práctica común; se confirma en la corrida);
+  - ≈ 30 s por corrida de nbody y ≈ 2,400 GFLOP/s en una RTX 2060 (por medir);
+  - los umbrales de calor.
+
+**Decisiones sin el dueño** (regla 9):
+- **Apagado de WSL**: se usa `instanceIdleTimeout=-1`, que es lo documentado. No se usa `vmIdleTimeout=-1` ni un «mantener vivo» con `sleep infinity`, porque no tienen fuente oficial. Si la corrida muestra que igual se apaga, la estación 7 o IA Privada 7 lo resuelven con una tarea programada.
+- **Versiones fijas**: Docker 29.10.2 y Toolkit 1.20.2, para que la laptop del laboratorio y la del dueño sean iguales. Se cambian arriba de `instalar.sh`.
+- **Motor de contenedores**: Docker Engine dentro de WSL. Docker Desktop queda como alternativa: `instalar.sh` se detiene si lo ve, y la auditoría lo marca «ojo».
+- **El calor**:
+  - Se lee de la tabla de Windows (`FUENTE_CALOR=windows`), porque dentro de WSL `nvidia-smi` no da la utilización.
+  - La carga es nbody (imagen pública, ≈ 122 MB, CUDA 11.7.1, la corre cualquier driver ≥ 580).
+  - «Frena» si cae > 10 % o hay freno térmico.
+- **Archivos de la laptop**: la `.pub` llega a la laptop por USB o correo, y los scripts de WSL por `scp` desde la Mac, una vez que el SSH funciona.
+- **Si la laptop se reinicia**, WSL no arranca sola: alguien inicia sesión y corre `wsl -d Ubuntu-24.04 --exec true`. Está en el README, en CLAUDE.md y en el paso 9. Arrancarla sola al encender (tarea programada, inicio de sesión automático) queda para la estación 7.
+- **Puerto**: el sshd va en el 2222, el mismo de IA Privada 7, y no en el 22.
+
+### Hoja de corrida para el dueño (estación 2, ≈ 1 h 30 min con la laptop, casi todo esperando descargas)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Al final, manda ese archivo y las tres capturas. Cada paso dice **dónde** va:
+
+- **PowerShell** = Windows PowerShell normal.
+- **PowerShell admin** = clic derecho → «Ejecutar como administrador».
+- **Ubuntu** = la terminal de «Ubuntu 24.04» en la laptop.
+- **Mac** = Terminal de tu Mac, en una carpeta con el kit descomprimido (`unzip gpu-casa-entorno.zip && cd gpu-casa-entorno`).
+
+Antes de empezar, en la **Mac**: copia el `equipo.json` de la estación 1 a `entrada/equipo.json` y corre `python3 pipeline/receta.py` con la solución, o pide a la sesión la `RECETA.md` de tu laptop. Los parámetros de abajo son los del laboratorio (red mirrored, sin `memory`); si tu Windows es 10, la receta dice `-Red nat` y agrega el paso 6.
+
+1. **`### w4 driver`** · **PowerShell** · ≈ 15 a 20 min.
+   - Baja el driver: <https://www.nvidia.com/en-us/drivers/> → GeForce → RTX 20 Series (Notebooks) → RTX 2060 → Windows 11 → Game Ready (el 621.47 o más nuevo).
+   - Instálalo: «Personalizada» → «Realizar una instalación limpia». Reinicia.
+   - Después corre esto y pega la salida:
+     ```powershell
+     nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+     ```
+   - Si el driver ya era ≥ 580, sáltate la instalación y pega solo esa línea.
+2. **`### w4 wsl`** · **PowerShell admin** · ≈ 10 a 20 min, más un reinicio.
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+   - Si pide reiniciar, reinicia. Abre «Ubuntu 24.04» desde Inicio y crea tu usuario y contraseña de Linux. Anótalos: el usuario va en `~/.ssh/config`.
+   - Luego, en PowerShell admin:
+     ```powershell
+     wsl --update
+     wsl --version
+     wsl -l -v
+     cd $HOME\Downloads
+     Invoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-entorno.zip -OutFile gpu-casa-entorno.zip -UseBasicParsing
+     Expand-Archive gpu-casa-entorno.zip -DestinationPath .
+     ```
+   - Pega la salida de `wsl --version` y de `wsl -l -v`.
+3. **La llave** · **Mac** · segundos.
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/laptop-dojo -C "mac a laptop-dojo"
+   ```
+   - Pasa `~/.ssh/laptop-dojo.pub` (solo la `.pub`) a la carpeta Descargas de la laptop, por USB o correo.
+   - No se pega nada en `laptop.log`.
+4. **`### w4 preparar`** · **PowerShell admin** · ≈ 1 min.
+   ```powershell
+   cd $HOME\Downloads\gpu-casa-entorno\windows
+   powershell -ExecutionPolicy Bypass -File .\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0 -SoloMostrar
+   powershell -ExecutionPolicy Bypass -File .\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0
+   wsl --shutdown
+   Start-Sleep 8; wsl --list --running
+   Get-Content $HOME\.wslconfig
+   powercfg /q SCHEME_CURRENT SUB_SLEEP STANDBYIDLE
+   ```
+   - Pega todo.
+   - Primero corre con `-SoloMostrar`, que enseña lo que haría sin cambiar nada; después, sin él.
+   - La última línea confirma que «0» quedó en AC: es el supuesto de que 0 = nunca.
+5. **`### u4 sshd`** · **Ubuntu** · ≈ 1 a 2 min. Pide tu contraseña de Linux.
+   ```bash
+   bash /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno/wsl/sshd.sh /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/laptop-dojo.pub
+   wslinfo --networking-mode
+   ```
+   - Pega todo, incluida la IP.
+   - Para saber tu usuario de Windows: `ls /mnt/c/Users`.
+6. **`### w4 reenvio`** · **PowerShell admin** · solo con red NAT (Windows 10).
+   ```powershell
+   cd $HOME\Downloads\gpu-casa-entorno\windows
+   powershell -ExecutionPolicy Bypass -File .\reenvio.ps1 -Puerto 2222
+   ```
+7. **`### m4 ssh`** · **Mac** · segundos.
+   - Agrega a `~/.ssh/config` el bloque `Host laptop-dojo` de la receta (paso «ssh-config»), con la IP del paso 5 y tu usuario de Linux. Luego:
+     ```bash
+     ssh laptop-dojo 'uname -r && grep PRETTY /etc/os-release'
+     ```
+   - La primera vez pregunta por la huella: «yes».
+   - Pega la salida. Si falla, pega también `ssh -v laptop-dojo true 2>&1 | tail -20`.
+8. **`### m5 copiar`** · **Mac** · segundos.
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo'
+   scp -r wsl laptop-dojo:~/dojo/
+   ```
+9. **`### m5 instalar`** · **Mac** · ≈ 3 a 8 min. Pide tu contraseña de Linux.
+   ```bash
+   ssh -t laptop-dojo 'bash ~/dojo/wsl/instalar.sh'
+   ```
+   - Pega todo, sobre todo el final: la tabla de `nvidia-smi` desde el contenedor.
+10. **`### m5 gpu`** · **Mac** · ≈ 30 s.
+    ```bash
+    ssh laptop-dojo 'docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version --format=csv,noheader'
+    ```
+11. **`### m6 revisar`** · **Mac** · ≈ 30 s.
+    ```bash
+    mkdir -p entrada/anteriores && mv entrada/entorno-crudo.txt entrada/mac-ssh.txt entrada/calor-crudo.txt entrada/anteriores/
+    ssh -t laptop-dojo 'bash ~/dojo/wsl/revisar-entorno.sh'
+    scp laptop-dojo:~/dojo/entorno-crudo.txt entrada/
+    ```
+12. **`### m7 probar-ssh`** · **Mac** · ≈ 3 min.
+    ```bash
+    bash mac/probar-ssh.sh laptop-dojo
+    ```
+    - No abras ninguna terminal de Ubuntu durante los 2 minutos de espera.
+13. **`### m8 carga`** · **Mac** · ≈ 7 min, más la primera descarga de la imagen (≈ 122 MB).
+    ```bash
+    ssh laptop-dojo 'bash ~/dojo/wsl/carga.sh 5 5'
+    scp laptop-dojo:~/dojo/calor-crudo.txt entrada/
+    ```
+    - Pon la laptop conectada, sobre una mesa dura y con las rejillas libres. Anota la temperatura del cuarto.
+14. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json`, `entrada/entorno-crudo.txt`, `entrada/mac-ssh.txt` y `entrada/calor-crudo.txt`.
+
+**Lo que hace la sesión de correr con eso** (en la Mac, ≈ 30 min):
+1. Guarda todo en `kits/gpu-casa-entorno-solucion/corridas/`.
+2. Copia las capturas al `entrada/` de una carpeta de `probar.sh`.
+3. Corre `python3 pipeline/receta.py && python3 pipeline/revisar.py && python3 pipeline/calor.py && python3 verificar.py` y lo agrega como **`### m9 verificar`**.
+4. Corre `python3 contenido.py <carpeta>`.
+5. Ajusta los textos con supuestos: el mapa, los precálculos «carga» y «caida», los tiempos de `CLAUDE.md` y el repaso.
+6. `check.mjs`, merge y push.
+
+**Supuestos que la corrida confirma o cambia** (y dónde se toca si cambian):
+- `preparar-windows.ps1`, `reenvio.ps1`, `sshd.sh`, `instalar.sh`, `revisar-entorno.sh` y `carga.sh` corren sin errores en una laptop real. Nunca corrieron fuera de la Mac. Si truenan, se arregla el script y el zip antes que nada.
+- `powercfg … 0` deja «nunca» en AC, y las líneas «Current AC Power Setting Index» que lee `c_energia` salen como en las muestras (en español, sin acentos) → si no, se ajusta `c_energia` y las muestras.
+- La regla de Hyper-V deja entrar al 2222 con mirrored → si no, se prueba `Set-NetFirewallHyperVVMSetting -DefaultInboundAction Allow` o NAT.
+- `instanceIdleTimeout=-1` mantiene viva la distro (la sección «despues» de `mac-ssh.txt` con el uptime ≈ +120 s) → si no, se revisa `wsl --version`, porque `[general]` pide un WSL reciente, y se decide entre una tarea programada y otra cosa.
+- El campo `clocks_event_reasons.*` existe en el nvidia-smi del driver 621 y en el de WSL, y la tabla de WSL dice `[N/A]` en `utilization.gpu` → si cambia, se ajustan `carga.sh` y `calor.py`.
+- nbody tarda ≈ 30 s por corrida y da ≈ 2,400 GFLOP/s en la RTX 2060 → si no, cambian el precálculo «carga» y quizá `CUERPOS`.
+- El driver se instala con el instalador de NVIDIA («Instalación limpia»): si el sitio ahora manda a la NVIDIA App, se actualiza el texto del paso «driver» de la receta.
+- La ruta de Windows 10 (NAT y `reenvio.ps1`) queda sin probar si la laptop es Windows 11.
