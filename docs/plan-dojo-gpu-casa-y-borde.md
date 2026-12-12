@@ -1,22 +1,26 @@
 # Plan: dos ramas nuevas del Dojo con hardware propio · «Tu GPU en casa» y «IA en el borde»
 
-Versión 1, del 2026-12-12. **Borrador: pendiente de revisión** (una sesión con Fable lo revisa antes de la fase 0). Vive en `apps/taller-ai` (dojo.trueml.app), como dos ramas más en `content/ramas.json`, igual que RAG e IA Privada.
+Versión 2, del 2026-12-12: la versión 1 más su revisión de hechos y de diseño (al final, «Revisión (2026-12-12)»). **Borrador: faltan las respuestas del dueño (sección 9) antes de la fase 0.** Vive en `apps/taller-ai` (dojo.trueml.app), como dos ramas más en `content/ramas.json`, igual que RAG e IA Privada.
 
 Lo pidió el usuario el 2026-12-12: dos proyectos nuevos en el Dojo para usar dos equipos que tiene parados:
 
 - **Una laptop HP con una GPU NVIDIA de la serie 20 o 16** (el dueño cree que es una RTX 2060, pero no lo recuerda; tampoco sabe cuánta VRAM tiene). Corre Windows.
 - **Una Jetson Nano de 4 GB** (la original, con GPU Maxwell; no una Orin Nano).
 
-Marcas en este documento: **[código]** visto en el repo el 2026-12-12 · **[por verificar]** hay que confirmarlo con su fuente (o midiéndolo) en la fase que lo usa; no se escribe en la página sin ella · **[supuesto]** decisión de diseño que la revisión puede cambiar.
+Marcas en este documento: **[código]** visto en el repo el 2026-12-12 · **[por verificar]**, **[por medir]** o **[por probar]** hay que confirmarlo con su fuente (o en el equipo) en la fase que lo usa; no se escribe en la página sin eso · **[supuesto]** decisión de diseño que el dueño puede cambiar · un enlace junto a un dato es la fuente con la que se comprobó el 2026-12-12.
 
 ## 1. Qué hay hoy
 
 - El Dojo tiene el tronco C01 (12 estaciones, clasificación de imágenes del catálogo de un marketplace) y dos ramas: **RAG** (12 estaciones, todas en la Mac) e **IA Privada** (8 estaciones) **[código]**.
 - Cada rama se declara en `content/ramas.json` con su caso, sus cifras, `compara`, `tramos` y sus estaciones (`num`, `id`, `titulo`, `sale`, `etapa`, `donde`). Una estación «existe» cuando hay `content/estaciones/<rama>-<id>.json` con `"rama"`; su kit vive en `kits/<rama>-<id>/` y su solución en `kits/<rama>-<id>-solucion/` **[código]**.
-- `donde` admite hoy `mac`, `gpu` (GPU NVIDIA rentada por horas) y `mac-gpu` **[código]**. Ninguna de las dos ramas nuevas cabe ahí: hace falta un valor nuevo (decisión 3.2).
+- `donde` admite hoy `mac`, `gpu` (GPU NVIDIA rentada por horas) y `mac-gpu` **[código]**. Ninguna de las dos ramas nuevas cabe ahí: hace falta un valor nuevo (decisión 3.2). Ese campo vive en **dos niveles** **[código]**: el de la estación en `ramas.json` (la tabla `DONDE` está repetida en `tools/dojo.mjs` y en `tools/lineas.mjs`, y su color en `site/dojo.css`, clases `.d-donde-*`) y el de cada comando dentro de una estación (`tools/schema.mjs`: `mac`, `contenedor`, `navegador`, `gpu`; un comando `gpu` puede llevar `salida: null`, que la página muestra como pendiente). Los valores nuevos se agregan en los dos niveles.
+- **La etapa de la T de una estación de rama solo puede ser una de seis**: `datos`, `modelo`, `api`, `contenedor`, `orquestacion`, `monitoreo` (`vendor/trueml/etapas.json`; `tools/lineas.mjs` rechaza cualquier otra) **[código]**. Y el `patron` de una estación solo puede ser `sincrono`, `batch`, `llm`, `streaming`, `edge`, `asincrono` o `hibrido` (`tools/schema.mjs`) **[código]**.
+- **El clasificador del C01 que existe en el Dojo es de juguete a propósito**: una MiniResNet de **44,230 parámetros**, con imágenes de 32 × 32 de Fashion-MNIST y 10 categorías, que se entrena en ≈ 25 segundos en la CPU de la Mac y se exporta a ONNX con opset 17 (`content/estaciones/c01-entrenamiento.json` y `c01-export.json`). El del caso de referencia es una ResNet-50 (≈ 25.6 M de parámetros, 500 categorías) **[código]**. Esto pesa en el diseño de las dos ramas (decisión 3.9).
 - **Pendientes que estas ramas pueden cerrar** (de la memoria del proyecto y de los planes):
-  - IA Privada, estaciones 3 (`vllm`), 7 (`observabilidad`) y 8 (`entrega`): sus salidas con GPU real nunca se corrieron. La 3 usa un simulador de vLLM y dice que sus números son «simulados» **[código]**.
-  - Arma tu servidor: `docs/plan-afiliados.md` menciona sesiones con GPU pendientes «de la RTX 2060» **[código]**, y el simulador 01 («Tu primera IA en una Jetson») usa una **Jetson Orin Nano 8GB** (`content/equipos/jetson.json`) **[código]**: la Nano original de 4 GB es otra máquina y sirve de contraste, no de reemplazo.
+  - IA Privada, estaciones 3 (`vllm`), 7 (`observabilidad`) y 8 (`entrega`): sus salidas con GPU real nunca se corrieron. La 3 usa un simulador de vLLM y dice que sus números son «simulados» **[código]**. Pero las tres no están en la misma situación **[código]**:
+    - **La 7 y la 8 ya traen escrita la ruta «tu propia GPU en Windows con WSL2», pensada para una RTX 2060 de 6 GB**: `Qwen/Qwen3-4B-AWQ` con `--dtype half`, 10,318 tokens de KV cache (2 conversaciones de 4,096), vLLM 0.34.0, WSL2 con `networkingMode=mirrored`, `sshd` de WSL en el puerto 2222 y un túnel de SSH a la Mac; la 7 instala vLLM con `pip` en un venv y la 8 usa Docker Engine dentro de WSL con el NVIDIA Container Toolkit (el paquete pesa ≈ 13.7 GB; la imagen de vLLM, ≈ 10 GB, trae CUDA 13.0.3 y pide un driver de la rama 580 o más nueva). Sus comandos están con `salida: null`. **La laptop del dueño las puede cerrar tal como están escritas.**
+    - **La 3 no**: sus pasos pendientes son los de una L40S rentada en RunPod con `Qwen/Qwen3-32B-AWQ` (19.3 GB) y la ficha del despacho (8 conversaciones de ≈ 6,000 tokens a la vez). En 6 GB no cabe ni el modelo ni esa carga, así que llenar esas salidas con números de la laptop dejaría la página contradiciéndose (decisión 3.10).
+  - Arma tu servidor: `docs/plan-afiliados.md` menciona sesiones con GPU pendientes «de la RTX 2060» **[código]**, y el simulador 01 («Tu primera IA en una Jetson») usa una **Jetson Orin Nano Super de 8 GB** (`content/equipos/jetson.json`) **[código]**: la Nano original de 4 GB es otra máquina y sirve de contraste, no de reemplazo. El simulador 02 («Tu compu») usa la **RTX 2060 de escritorio**; como no hay medición publicada de esa tarjeta, toma la velocidad de una RTX 2060 SUPER (`llama-bench` con Llama 2 7B Q4_0: 60.04 tokens/s) y ya trae un dato de la versión de laptop (`rtx2060_laptop`) **[código]**.
 
 ## 2. La meta
 
@@ -29,153 +33,304 @@ Y no dependen del equipo exacto del dueño: la estación 1 de cada rama es **ide
 ## 3. Decisiones
 
 1. **Dos ramas, no una.** Comparten un hilo (el modelo viaja de una a otra), pero son públicos distintos: mucha gente tiene una laptop con NVIDIA; poca tiene una Jetson. Cada una se puede hacer sola. **[supuesto]**
-2. **Un valor nuevo de `donde`: `propia`** = «tu GPU NVIDIA (laptop o escritorio)» y **`jetson`** = «una Jetson». La portada y la página dicen qué hacer sin ese equipo (decisión 3.6). El campo `nota` de `ramas.json` se actualiza. **[supuesto]**
-3. **La Mac es el puesto de control.** El usuario trabaja desde la Mac y entra por SSH a la laptop (WSL2) y a la Jetson; Claude Code corre en la Mac. La estación 1 de cada rama deja lista esa conexión. Alternativa: correr Claude Code dentro de WSL2 en la laptop. **[supuesto; ver sección 9]**
+2. **Un valor nuevo de `donde`: `propia`** = «tu GPU NVIDIA (laptop o escritorio)» y **`jetson`** = «una Jetson». Van en los dos niveles (la estación en `ramas.json` y cada comando; sección 1), con `salida: null` permitido en los comandos de esos dos valores mientras no se corran. La portada y la página dicen qué hacer sin ese equipo (decisión 3.6). El campo `nota` de `ramas.json` se actualiza. **[supuesto]**
+3. **La Mac es el puesto de control.** El usuario trabaja desde la Mac y entra por SSH a la laptop (WSL2) y a la Jetson; Claude Code corre en la Mac. La conexión queda lista en la estación 2 de la rama A (el `sshd` vive en WSL, que se instala ahí) y en la 1 de la rama B. Alternativa: correr Claude Code dentro de WSL2 en la laptop. **[supuesto; ver sección 9]** Lo que la revisión comprobó en la documentación de Microsoft y esa estación 2 tiene que resolver:
+   - **La red de WSL2 es NAT por omisión**: un `sshd` o un vLLM dentro de WSL **no se ve** desde la Mac sin un paso más. Hay dos caminos oficiales: el modo `networkingMode=mirrored` (solo **Windows 11 22H2 o más nuevo**, con su regla del firewall de Hyper-V) o un reenvío con `netsh interface portproxy` (el único en Windows 10). El plan usa el mismo arreglo que ya escribió IA Privada 7: `mirrored`, `sshd` de WSL en el puerto 2222 y túnel de SSH. Si la laptop tiene Windows 10, se usa el reenvío (o el servidor OpenSSH de Windows y de ahí `wsl`), y la página lo dice (<https://learn.microsoft.com/en-us/windows/wsl/networking>).
+   - **WSL se apaga solo**: la máquina virtual se detiene cuando queda ociosa (`vmIdleTimeout`, 60 s por omisión), los servicios de systemd no la mantienen viva y Microsoft avisa que puede apagarse al cerrar la sesión de SSH (<https://learn.microsoft.com/en-us/windows/wsl/wsl-config>, <https://learn.microsoft.com/en-us/windows/wsl/systemd>, <https://learn.microsoft.com/en-us/windows/wsl/faq>). La estación 2 deja la manera de mantenerla prendida, y la 8 la de que arranque sola.
+   - **La laptop se duerme** (tapa cerrada, plan de energía): es configuración de Windows; no se encontró una guía oficial para esto, así que se prueba en la estación 2 y se escribe lo que funcionó.
 4. **Sin precios de renta ni de compra.** El punto es usar lo que ya está en casa. Las comparaciones contra una GPU rentada se dicen en tiempo y en tokens/s, y enlazan a IA Privada y a Arma tu servidor para el costo.
 5. **Cada cifra se mide o se marca.** Cada estación tiene dos escalas, como las demás ramas: «En el caso» (las cifras del caso de referencia) y «En tu equipo» (lo que mediste). Las cifras del dueño entran a la página como **«medido en una RTX 2060 Mobile de 6 GB, el 2026-12-…»** (o lo que resulte); nunca como cifra universal.
 6. **Sin el equipo, la estación se lee y se practica a medias.** Cada estación trae «Sin este equipo»: qué partes corren en la Mac (por ejemplo, exportar a ONNX, escribir el pipeline, correr el `verificar.py` con datos grabados) y cuáles solo se leen, con las salidas reales del dueño. No se construye un simulador completo de la Jetson ni de la GPU. **[supuesto]**
-7. **Las fases necesitan al dueño presente.** Cada estación tiene una parte que corre en el equipo real y solo el dueño puede prenderlo. Por eso esta cadena **no** se lanza sin supervisión, a diferencia de Arma: cada fase arranca cuando el dueño dice «Fase N» y tiene el equipo prendido.
+7. **Cada estación se hace en dos sesiones: construir y correr.** Construir (kit, solución, página, con las salidas del equipo en `salida: null`) no necesita el equipo y se puede lanzar sin supervisión, como las fases de Arma. Correr es una sesión corta y nueva, con el dueño y el equipo prendido: se corre el kit de verdad, se arregla lo que no funcionó, se guardan las salidas y se publica. La razón es el límite de uso: construir una estación de IA Privada ya llenó una ventana de 5 horas sin tocar hardware, y una sesión con mucho contexto gasta en cada turno de espera (sección 6). Las estaciones 1 y 2 de cada rama son la excepción: dependen tanto del equipo real que se construyen con el dueño presente. **[supuesto; cambia la versión 1, donde cada fase era una sola sesión con el dueño]**
 8. **Lo de explicar desde cero aplica completo**: cada concepto (VRAM, throttling, TensorRT, memoria unificada…) se define antes de usarse, con una analogía y el término en inglés junto al español.
+9. **El modelo que viaja de la laptop a la Jetson es de tamaño real, no la MiniResNet del Dojo.** Con 44,230 parámetros y fotos de 32 × 32 (sección 1), en la laptop no hay nada que medir (ni VRAM, ni batch máximo, ni FP16: se entrena en segundos) y en la Jetson tampoco (es tan chica que FP32 contra FP16 no deja diferencia que medir). Las dos ramas usan **el modelo del caso de referencia del C01: una ResNet-50 con fotos de 224 × 224**, ajustada (*fine-tuning*) desde pesos preentrenados, que es justo el modelo para el que NVIDIA publica una cifra en la Jetson Nano (sección 5). Hace falta un dataset de fotos reales, chico y con licencia clara, que se elige en la fase 0 (sección 9, pregunta 6). El contrato de entrada y salida (nombres de los tensores, `labels.json`, la paridad del preprocesado) es el de la estación `c01-export`; la versión de opset no (sección 5). **[supuesto]**
+10. **Qué cierra de IA Privada, sin forzarlo.** Las estaciones 7 y 8 se cierran corriendo **sus propios kits** en la laptop, en una fase aparte (sección 6): ya están escritas para esa tarjeta. La estación 3 **no** se llena con números de la laptop: se le agrega un recuadro de contraste («lo mismo, medido en una GPU de laptop de 6 GB») y sus salidas de la L40S siguen pendientes hasta que el dueño decida rentarla (sección 9, pregunta 7). Para no enseñar dos instalaciones distintas, las estaciones A1 y A2 dejan el equipo **exactamente** como lo piden IA Privada 7 y 8: WSL2 con Ubuntu 24.04, `mirrored` si se puede, `sshd` en el 2222, y Docker Engine dentro de WSL con el NVIDIA Container Toolkit (Docker Desktop queda como alternativa mencionada). Los dos caminos de Docker están documentados por Microsoft (<https://learn.microsoft.com/en-us/windows/wsl/tutorials/gpu-compute>); el driver de NVIDIA va solo en Windows, «Do not install any Linux display driver in WSL», y pide Windows 11 o Windows 10 21H2 en adelante (<https://docs.nvidia.com/cuda/wsl-user-guide/index.html>). **[supuesto]**
 
 ## 4. Rama A · «Tu GPU en casa»
 
-**id:** `gpu-casa` · **entrenamiento:** «Tu GPU en casa» · **patrón:** mixto (visión + LLM) · **donde:** `propia` · **teoría:** IA Privada y Sensei (lecciones de VRAM, cuantización, serving).
+**id:** `gpu-casa` · **entrenamiento:** «Tu GPU en casa» · **patrón:** `hibrido` (visión + LLM; «mixto» no existe en el esquema, sección 1) · **donde:** `propia` · **teoría:** IA Privada y Sensei (lecciones de VRAM, cuantización, serving).
 
 **Resumen para la portada:** convertir una laptop gamer de hace unos años en el servidor de entrenamiento e inferencia de tu casa: saber qué le cabe, entrenar con ella, servir un LLM cuantizado, medirla de verdad (calor incluido) y usarla desde otra computadora.
 
-**Caso de referencia [supuesto]:** *El laboratorio de la universidad.* Un profesor tiene una laptop gamer de 2020 y 30 estudiantes que necesitan practicar con un LLM y entrenar modelos chicos durante el semestre, sin pagar una API y sin rentar GPU. Cifras a fijar en la fase 0 (ejemplos: 30 estudiantes, 2 sesiones de 1.5 h por semana, ≤ 3 s al primer token, ≤ 15 % de throttling sostenido). Encaja con el curso que el dueño da en la universidad, pero el caso no lo nombra.
+**Caso de referencia [supuesto]:** *El laboratorio de la universidad.* Un profesor tiene una laptop gamer de 2020 y 30 estudiantes que necesitan practicar con un LLM y entrenar modelos chicos durante el semestre, sin pagar una API y sin rentar GPU. La pregunta del caso no es «cómo atiendo a 30» sino **«¿a cuántos atiende a la vez esta laptop, y qué hago con los demás?»**: con 6 GB, la cuenta que ya hizo IA Privada 7 da 2 conversaciones de 4,096 tokens a la vez **[código]**, así que la respuesta honesta puede ser una fila, turnos o un modelo más chico. Cifras a fijar en la fase 0, ya con la ficha del equipo (ejemplos: 30 estudiantes, 2 sesiones de 1.5 h por semana, ≤ 3 s al primer token para quien ya tiene turno, y que a los 20 min la laptop escriba al menos el 85 % de lo que escribía en el primer minuto). Servir y entrenar no van a la vez: comparten los mismos 6 GB (el LLM en clase, el entrenamiento de noche). Encaja con el curso que el dueño da en la universidad, pero el caso no lo nombra.
 
 ### El equipo y por qué importa el modelo exacto
 
-Lo que el dueño puede tener, todo de arquitectura Turing (compute capability 7.5) **[por verificar cada fila en la fase 1]**:
+Lo que el dueño puede tener. Revisado en la web el 2026-12-12; las fuentes van debajo de la tabla. La fase 0 dice cuál es.
 
-| GPU de laptop | VRAM | Tensor Cores | Lo que cambia |
-|---|---|---|---|
-| RTX 2060 Mobile / Max-Q | 6 GB | sí | el caso base del plan |
-| RTX 2070 Mobile / Max-Q | 8 GB | sí | cabe un modelo un poco más grande |
-| GTX 1660 Ti Mobile | 6 GB | no | FP16 gana mucho menos al entrenar |
-| GTX 1650 Mobile | 4 GB | no | solo modelos de ≤ ~2 B cuantizados |
+| GPU de laptop | VRAM | Tensor Cores | Potencia (TGP) | Lo que cambia |
+|---|---|---|---|---|
+| RTX 2060 / 2060 Max-Q | 6 GB | sí | 80–90 W (la de abril de 2020, 115 W); Max-Q, 65 W | el caso base del plan |
+| RTX 2070 / 2070 Max-Q, RTX 2080 / 2080 Max-Q | 8 GB | sí | 2070: 115 W (Max-Q, 80 W); 2080: 150 W o más (Max-Q, 80 W) | cabe un modelo un poco más grande |
+| GTX 1660 Ti / 1660 Ti Max-Q | 6 GB | no | 80 W; Max-Q, 60 W | FP16 ahorra memoria pero no usa Tensor Cores; hay reportes de NaN en FP16 (abajo) |
+| GTX 1650 / 1650 Ti (y sus Max-Q) | 4 GB | no | 50 W / 55 W; Max-Q, 30–35 W | solo modelos de ≤ ~2 B cuantizados; vLLM con el 4B casi seguro no cabe |
+| **RTX 2050** | 4 GB | sí | 30–45 W | **no es Turing**: por dentro es un chip Ampere (GA107, el de la RTX 3050). Con ella, lo de BF16 y FlashAttention de abajo no aplica |
 
-Lo que cambia por ser **laptop** y no escritorio **[por verificar]**:
-- El fabricante de la laptop fija cuánta potencia puede usar la GPU (el mismo chip va de ~65 W a ~90 W según el modelo), y eso mueve el rendimiento.
-- Una laptop baja la velocidad cuando se calienta (*thermal throttling*) mucho antes que una PC de escritorio: lo que rinde a los 10 s no es lo que rinde a los 10 min.
-- En laptops casi nunca se puede cambiar el límite de potencia con `nvidia-smi -pl`.
-- Puede tener gráficos híbridos (*Optimus*: la Intel integrada + la NVIDIA). WSL2 y Docker usan la NVIDIA sin problema [por verificar con el driver actual].
+Fuentes y lo que no se pudo confirmar:
+- VRAM de las RTX 2060, 2070 y 2080 de laptop: NVIDIA, <https://www.nvidia.com/en-gb/geforce/news/geforce-rtx-20-series-laptops/> («GeForce RTX 2060 GPUs, which feature 6GB of GDDR6 memory»). Tensor Cores, chip y TGP de cada una: Wikipedia (<https://en.wikipedia.org/wiki/GeForce_20_series>, <https://en.wikipedia.org/wiki/GeForce_16_series>), porque NVIDIA ya retiró las páginas de esas laptops. La serie 16 se describe ahí como la que omite «the Tensor (AI) and RT (ray tracing) cores exclusive to the 20 series». Las 2070 SUPER y 2080 SUPER de laptop (8 GB) **no se confirmaron** con una fuente.
+- **Compute capability 7.5**: la tabla de NVIDIA (<https://developer.nvidia.com/cuda-gpus>) pone en 7.5 a las RTX 2060–2080 Ti y a la GTX 1650 Ti; las versiones de laptop, la GTX 1660 Ti y la GTX 1650 no aparecen. Para ellas, 7.5 se deduce de que el chip es Turing (TU106, TU116, TU117); lo confirma `nvidia-smi --query-gpu=compute_cap` en la fase 0.
+- RTX 2050: GA107, 4 GB, según Wikipedia y lo que NVIDIA le dijo a AnandTech (<https://www.anandtech.com/show/17124>). Su compute capability (8.6) es deducida del chip, no publicada.
+- Qué laptops HP las traían: OMEN 15 (GTX 1660 Ti 6 GB, RTX 2060 6 GB, RTX 2070 y 2080 Max-Q), Pavilion Gaming 15 (GTX 1650 4 GB, GTX 1660 Ti Max-Q 6 GB), Victus 16 (GTX 1650 4 GB) y Victus 15 (RTX 2050), de las fichas de HP (por ejemplo <https://support.hp.com/lv-en/document/c06362577>). Con «serie 20 o 16» en una HP, las opciones reales son 4 o 6 GB salvo una OMEN con 2070 u 2080 Max-Q.
 
-Lo que **no tiene** Turing y se vuelve lección: **BF16 nativo** (se entrena en FP16 mixto con *loss scaling*) y **FlashAttention 2** (pide Ampere o más nueva; vLLM usa otro backend de atención en Turing) **[por verificar con la versión de vLLM de la fase 6]**.
+Lo que cambia por ser **laptop** y no escritorio:
+- **La potencia de la GPU depende del modelo de laptop, no solo del chip**: una RTX 2060 va de 65 W (Max-Q) a 115 W (la de 2020), y eso mueve el rendimiento (Wikipedia; la v1 decía «~65 a ~90 W»). NVIDIA no dice con esas palabras que la fije el fabricante; lo más cercano es «Performance will vary by laptop model; check with the manufacturer» y que el límite total lo reporta el firmware de la laptop (<https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/dynamicboost.html>). La potencia real de la laptop del dueño se lee o se mide en la estación 1.
+- Una laptop baja la velocidad cuando se calienta (*thermal throttling*) mucho antes que una PC de escritorio: lo que rinde a los 10 s no es lo que rinde a los 10 min. **[por medir en la estación 7]**
+- **`nvidia-smi -pl` (el límite de potencia) casi nunca se deja cambiar en una laptop**: no hay un documento de NVIDIA que lo diga; la documentación solo dice «Only on supported devices from Kepler family» (<https://docs.nvidia.com/deploy/nvidia-smi/index.html>), y en el foro de NVIDIA hay hilos de laptops con el error «Changing power management limit is not supported for GPU». Además, dentro de WSL2 NVIDIA no soporta cambiar estados (<https://docs.nvidia.com/cuda/wsl-user-guide/index.html>). La estación 7 lo intenta y escribe lo que pasó. **[evidencia de foros; por probar]**
+- **Lo que `nvidia-smi` ve dentro de WSL2 es menos que en Linux**: la guía de NVIDIA dice «GPU utilization, active compute process are some queries that are not yet supported». No dice nada de temperatura ni de potencia, y en laptops la potencia a veces sale «N/A». La estación 7 necesita un plan B: leer desde Windows (`nvidia-smi.exe`) lo que WSL no dé. **[por probar en la estación 2]**
+- Gráficos híbridos (*Optimus*: la Intel integrada + la NVIDIA): ni NVIDIA ni Microsoft dicen nada de laptops híbridas en sus guías de CUDA en WSL2. Lo esperado es que CUDA use la NVIDIA sin problema y que, como la pantalla la maneja la Intel, Windows ocupe poca VRAM de la NVIDIA. **[sin fuente; se mide en la estación 3]**
+
+Lo que **no tiene** Turing y se vuelve lección (comprobado en el código de PyTorch y de vLLM 0.35.0):
+- **BF16 nativo.** Trampa: `torch.cuda.is_bf16_supported()` responde `True` en Turing, porque por omisión cuenta la emulación; solo con `including_emulation=False` dice `False` (<https://github.com/pytorch/pytorch/blob/main/torch/cuda/__init__.py>). Se entrena en FP16 mixto con *loss scaling* (`GradScaler`). vLLM, con `--dtype auto`, baja solo un modelo BF16 a FP16 con un aviso, y si se le pide BF16 a mano se detiene con «Bfloat16 is only supported on GPUs with compute capability of at least 8.0» (`vllm/platforms/cuda.py`).
+- **FlashAttention.** En vLLM 0.35.0 pide compute capability 8.0. **xFormers, el respaldo que usaba Turing, ya no existe en vLLM** (se quitó en noviembre de 2025), y FlashInfer está desactivado en Turing por un error («currently broken on SM75»). Lo que queda es el backend `TRITON_ATTN`, que no usa los Tensor Cores en Turing: un reporte abierto mide la lectura del prompt (*prefill*) en una T4 hasta 15 veces más lenta (<https://github.com/vllm-project/vllm/issues/60821>; el arreglo, <https://github.com/vllm-project/vllm/pull/55380>, sigue abierto). **vLLM corre en Turing, pero por su camino lento.** `llama.cpp`, en cambio, sí usa los Tensor Cores de Turing en su flash attention (`ggml-cuda/fattn.cu`). Esto cambia la estación 6 (abajo).
+- En las GTX 16 (sin Tensor Cores), FP16 puede dar NaN: reporte de PyTorch con las GTX 1660 y 1660 Ti (<https://github.com/pytorch/pytorch/issues/58123>), atribuido a cuDNN y con reportes posteriores de que volvió. Si la tarjeta es una GTX 16, la estación 4 revisa los NaN y, si salen, se queda en FP32.
+
+Lo que **sí** sigue funcionando hoy en Turing:
+- **PyTorch**: la 2.15 (octubre de 2026) publica sus ruedas con CUDA 13.x, que cubren «Turing (7.5) through Blackwell»; las que perdieron soporte son Maxwell, Pascal y Volta (<https://dev-discuss.pytorch.org/t/notice-cuda-12-6-wheels-will-no-longer-be-published-from-pytorch-2-15-drops-maxwell-pascal-volta/3432>).
+- **vLLM**: pide «compute capability 7.5 or higher (e.g., T4, RTX20xx…)» en su documentación de la versión 0.35.0, y su imagen de Docker se compila para 7.5. La última versión es la **0.35.0 (2026-12-08)**; IA Privada fija la 0.34.0 (2026-11-16), que también existe en Docker Hub. Solo Linux: en Windows, por WSL (<https://github.com/vllm-project/vllm/blob/v0.35.0/docs/getting_started/installation/gpu.md>). Sus imágenes traen CUDA 13 y piden un **driver de la rama 580 o más nueva**.
+- **Drivers**: NVIDIA pasó Maxwell, Pascal y Volta a solo parches de seguridad en octubre de 2025; Turing sigue en la lista de tarjetas soportadas del driver actual (<https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/supportedchips.html>, que es la de Linux; la de Windows no se pudo abrir).
+- **AWQ en vLLM**: sigue soportado y corre en Turing, aunque la biblioteca AutoAWQ está archivada desde 2025 (vLLM lo dice en su documentación y manda a `llm-compressor`). **GGUF en vLLM** es «highly experimental and under-optimized» y desde este ciclo vive en un plugin aparte (`vllm-gguf-plugin`): para GGUF se usa `llama.cpp`, no vLLM.
+
+### Qué LLM cabe en 6 GB (cifras publicadas)
+
+Tamaños de los pesos, de Hugging Face (2026-12-12):
+
+| Modelo | Pesos | ¿Cabe en 6 GB? |
+|---|---|---|
+| `Qwen/Qwen3-4B` (BF16, que en Turing se carga como FP16) | 8.05 GB | **no** |
+| `Qwen/Qwen3-4B-AWQ` (4 bits) | 2.67 GB | sí: es el que eligió IA Privada 7 (2.48 GiB de pesos + 1.42 GiB de KV cache con `--gpu-memory-utilization 0.9`) **[código]** |
+| `Qwen/Qwen3-4B-GGUF`, Q4_K_M | 2.50 GB | sí, en `llama.cpp` |
+| `Qwen/Qwen3-1.7B` (FP16) | 4.06 GB | justo; con contexto corto **[por medir]** |
+| `Qwen/Qwen3-0.6B` (FP16) | 1.50 GB | sí, sobrado |
+
+- No hay un `Qwen3-1.7B-AWQ` oficial (sí uno de la comunidad) ni un Q4_K_M oficial del 1.7B (el repositorio oficial solo trae Q8_0).
+- **La escalera si el 4B en AWQ no cabe o deja poco KV cache**: 1.7B en FP16 → 0.6B en FP16, o el 4B en GGUF con `llama.cpp`.
+- **El margen en WSL2 es angosto**: `--gpu-memory-utilization` es la fracción de **toda** la memoria de la GPU para esa instancia, y desde vLLM 0.34 vale **1.0 por omisión** (antes 0.9), así que en una laptop donde Windows ya ocupa algo hay que escribirlo siempre. No hay reportes publicados de vLLM en una RTX 2060 ni en una GTX 1660 Ti; en otras tarjetas de 6 GB con WSL2, uno necesitó 0.83 para arrancar y otro sugiere 0.7 con un contexto corto porque «the Windows desktop compositor reserves a portion of GPU memory» (propuestas sin fusionar en el repositorio de vLLM). **[por medir en la estación 6]**
+- **Velocidad en `llama.cpp`** (tabla pública de `llama-bench` con Llama 2 7B Q4_0, <https://github.com/ggml-org/llama.cpp/discussions/15013>): no hay fila de la RTX 2060 de 6 GB. Las vecinas: RTX 2060 SUPER, 60 tokens/s al escribir y ≈ 1,420 al leer; GTX 1660 Ti de laptop, 46 y ≈ 520; GTX 1660, 41 y ≈ 149. Una RTX 2060 de laptop debería caer cerca de esas, y la del dueño sería la primera medición de esa tarjeta.
 
 ### Estaciones
 
 | # | id | Título | Sale | Etapa de la T |
 |---|---|---|---|---|
-| 1 | `identifica` | ¿Qué GPU tengo y cuánto me cabe? | La ficha de tu equipo (`equipo.json`: modelo, VRAM, potencia, driver, CUDA) y la conexión Mac → laptop por SSH | Infra |
-| 2 | `entorno` | WSL2, Docker y la GPU dentro del contenedor | `nvidia-smi` respondiendo dentro de un contenedor y un `verificar.py` que lo prueba | Contenedor |
-| 3 | `vram` | El presupuesto de VRAM | Tu predicción de memoria (pesos + activaciones + KV cache) contra lo medido, y un OOM provocado a propósito y explicado | Modelo |
-| 4 | `entrenar` | Entrenar en tu GPU | El clasificador del C01 entrenado en FP16 mixto: batch máximo, *gradient checkpointing* y la comparación Mac contra laptop | Entrenamiento |
-| 5 | `cuantizar` | El mismo LLM en tres formatos | Tokens/s, VRAM y calidad de un LLM en FP16, AWQ y GGUF Q4, con la tabla de qué conviene en tu tarjeta | Modelo |
-| 6 | `servir` | Servirlo con vLLM bajo carga | vLLM ajustado (`gpu_memory_utilization`, `max_model_len`, concurrencia) y una prueba de carga con su p95 | API |
-| 7 | `calor` | Calor y throttling | La curva de tokens/s contra minutos y temperatura, y la configuración que la mantiene estable | Monitoreo |
-| 8 | `red` | Tu GPU para toda la casa | La GPU servida por la red local detrás de un gateway, con métricas en Prometheus, usada desde la Mac | Orquestación |
+| 1 | `identifica` | ¿Qué GPU tengo y cuánto me cabe? | La ficha de tu equipo (`equipo.json`: modelo, VRAM, compute capability, driver, RAM, disco, versión de Windows), leída desde Windows sin instalar nada, y tu predicción de qué cabe | `orquestacion` |
+| 2 | `entorno` | WSL2, Docker y la GPU dentro del contenedor | `nvidia-smi` respondiendo dentro de un contenedor, la conexión Mac → laptop por SSH, y 5 minutos de carga con la temperatura anotada | `contenedor` |
+| 3 | `vram` | El presupuesto de VRAM | Tu predicción contra lo medido con la ResNet-50: lo que ya ocupa Windows, el contexto de CUDA, pesos, inferencia contra entrenamiento, y un OOM provocado a propósito y explicado | `modelo` |
+| 4 | `entrenar` | Entrenar en tu GPU | La ResNet-50 ajustada en FP32 y en FP16 mixto: batch máximo, fotos por segundo, acumulación de gradientes, la comparación Mac contra laptop, y el modelo exportado a ONNX con su paridad | `modelo` |
+| 5 | `cuantizar` | El LLM que sí cabe | El 4B que no cabe en FP16 y sí en 4 bits: AWQ en vLLM contra GGUF en `llama.cpp`, y el 1.7B en FP16; tokens/s, VRAM y calidad de cada uno, con una persona | `modelo` |
+| 6 | `servir` | Servirlo bajo carga | vLLM ajustado (`--gpu-memory-utilization`, `--max-model-len`, `--max-num-seqs`) contra `llama.cpp` con varias personas a la vez: p95, cuántos atiende, y cuál de los dos se queda | `api` |
+| 7 | `calor` | Calor y throttling | La curva de tokens/s contra minutos y temperatura, y la configuración que la mantiene estable | `monitoreo` |
+| 8 | `red` | Tu GPU para toda la casa | La GPU servida por la red local detrás de un gateway, con métricas en Prometheus, usada desde la Mac, y que arranca sola | `orquestacion` |
 
-Qué cierra de otras partes:
-- **La 6 corre de verdad la estación 3 de IA Privada** (misma API, mismos nombres de métricas). Con 6 GB el modelo es otro (uno de ~1.5–4 B cuantizado en vez del del despacho) **[por verificar qué modelo cabe]**: las salidas pendientes de IA Privada se llenan con estos números marcados como «medido en una GPU de laptop de 6 GB, no en una L40S».
-- **La 8 corre de verdad las salidas opcionales de las estaciones 7 y 8 de IA Privada** («GPU propia o rentada, opcional»).
-- **La 4 deja el modelo** (ONNX y pesos) que la rama B lleva a la Jetson.
-- **La 1, la 3 y la 5 dan la medición** que Arma tu servidor tiene pendiente para la RTX 2060 (simulador 02 «Tu compu», que ya ofrece la RTX 2060 como tarjeta). Se agregan allá en una fase propia (sección 5, fase B9), no en esta rama.
+Lo que cambió contra la versión 1, y por qué:
+- **Etapas**: «Infra», «Entrenamiento» y «Rollout» no existen en la T; quedaron las seis válidas. La T no tiene una etapa de infraestructura: `identifica` va en `orquestacion` (dónde corre). **[supuesto]**
+- **1 y 2**: la conexión por SSH pasó a la 2, porque el `sshd` vive en WSL y WSL se instala ahí. La 1 se hace desde PowerShell con `nvidia-smi` (viene con el driver), así que sirve a cualquiera sin instalar nada. La 2 suma una lectura corta de calor para no llegar a ciegas a la estación 4, que es la primera carga larga.
+- **3**: se quedó con la memoria de visión (lo que se entrena en la 4). El KV cache pasó a la 6, donde vLLM lo reserva y donde ya existe la cuenta de `elegir.py`.
+- **4**: «el clasificador del C01» es la ResNet-50 del caso de referencia, no la MiniResNet (decisión 3.9). *Gradient checkpointing* se cambió por acumulación de gradientes, que es lo que se usa cuando el batch no cabe en una red convolucional; el checkpointing queda como concepto. La exportación va con **opset 13 o menor**, porque es lo que entiende la Jetson (sección 5). **[por verificar en la fase: que el PyTorch de ese día todavía exporte a opset 13]**
+- **5**: «el mismo LLM en tres formatos» no se puede en 6 GB: el 4B en FP16 pesa 8.05 GB. Ahora la estación compara dos cosas distintas y lo dice: el formato (FP16 contra 4 bits) y el motor (vLLM contra `llama.cpp`). La calidad se mide con el examen de IA Privada 2, sin rehacerlo. Incluye **una corrida de `llama-bench` con Llama 2 7B Q4_0**, igual a la de la tabla pública, para que la cifra sirva en Arma tu servidor.
+- **6**: ya no da por hecho que vLLM gana. En Turing vLLM va por su camino lento (arriba), así que la estación mide los dos motores con la misma carga y **decide cuál usa la estación 8**. Si la tarjeta es de 4 GB, se va directo a `llama.cpp`.
+- **8**: no reconstruye lo que ya existe. Reusa el gateway de IA Privada 4 (LiteLLM) y el Prometheus de IA Privada 7; lo nuevo es pasar del túnel de SSH a la red local (el modo `mirrored` o el reenvío de puerto, el firewall, el token), que WSL y el motor arranquen solos, y la carga del caso.
+
+Qué cierra de otras partes (decisión 3.10):
+- **IA Privada 7 y 8**: se corren sus propios kits en la laptop, en dos sesiones aparte después de la estación 6 (sección 6). No son parte de la estación 8 de esta rama.
+- **IA Privada 3**: no se cierra. Recibe un recuadro con lo medido en la estación 6 («lo mismo en una GPU de laptop de 6 GB»), y una comparación útil: el simulador de esa estación (`vllm_dojo.py`) hace la cuenta de servilleta de una L40S; con la ficha de la laptop se puede ver qué tan cerca queda esa cuenta de una medición real. Sus salidas de la L40S siguen pendientes (sección 9, pregunta 7).
+- **La 4 deja el modelo** (ONNX con opset ≤ 13, pesos, `labels.json` y la paridad del preprocesado) que la rama B lleva a la Jetson.
+- **Arma tu servidor, simulador 02**: lo medido aquí es de una **RTX 2060 de laptop**, no de la de escritorio que usa el simulador (otra potencia y, en la Max-Q, otro ancho de banda de memoria). Entra como un dato más, con su etiqueta, junto al de la 2060 SUPER; no lo reemplaza. Se agrega allá en una fase propia (sección 6), con su texto en inglés (`en.json`).
 
 ## 5. Rama B · «IA en el borde»
 
-**id:** `borde` · **entrenamiento:** «IA en el borde» · **patrón:** visión · **donde:** `jetson` · **teoría:** Sensei (edge, TensorRT) y Arma tu servidor (simulador 01 y 15).
+**id:** `borde` · **entrenamiento:** «IA en el borde» · **patrón:** `edge` · **donde:** `jetson` · **teoría:** Sensei (edge, TensorRT) y Arma tu servidor (simulador 01 y 15).
 
 **Resumen para la portada:** llevar un modelo de visión a una computadora del tamaño de una mano, sin internet: hacerlo caber en 4 GB que comparten CPU y GPU, convertirlo a TensorRT, leer una cámara en tiempo real, aguantar el calor, mandar solo eventos y actualizar el modelo en campo sin romper nada.
 
-**Caso de referencia [supuesto]:** *La banda de empaque.* El marketplace del C01 abre una bodega: una cámara sobre la banda de empaque revisa que cada producto sea de la categoría de la orden antes de cerrar la caja. Sin internet confiable en la bodega, con una Jetson por banda. Reutiliza el clasificador del C01 (el que la rama A entrenó en la laptop). Cifras a fijar en la fase 0 (ejemplos: 1 producto cada ~1.5 s, ≥ 15 FPS de la cámara, ≤ 100 ms de la foto al veredicto, un día de eventos guardado si se cae la red).
+**Caso de referencia [supuesto]:** *La banda de empaque.* El marketplace del C01 abre una bodega: una cámara sobre la banda de empaque revisa que cada producto sea de la categoría de la orden antes de cerrar la caja. Sin internet confiable en la bodega, con una Jetson por banda. Usa el clasificador del caso C01 (la ResNet-50 que la rama A ajustó en la laptop; decisión 3.9). Cifras a fijar en la fase 0 (ejemplos: 1 producto cada ~1.5 s, ≥ 15 FPS de la cámara, ≤ 100 ms de la foto al veredicto, un día de eventos guardado si se cae la red). Son alcanzables en el papel: NVIDIA publicó 36 FPS para una ResNet-50 en esta Jetson (abajo), ≈ 28 ms por foto solo de inferencia; lo que falta medir es la captura y el preprocesado, que corren en la CPU.
 
 ### El equipo: Jetson Nano 4 GB
 
-**[por verificar todo en la fase B1, contra la documentación de NVIDIA]**
+Revisado en la web el 2026-12-12. Lo que quedó sin fuente va marcado.
 
-- GPU Maxwell de 128 núcleos CUDA (compute capability 5.3), CPU de 4 núcleos ARM A57, **4 GB LPDDR4 compartidos** entre CPU y GPU (memoria unificada).
-- **El software se quedó en JetPack 4.6.x** (L4T R32.7.x): Ubuntu 18.04, CUDA 10.2, cuDNN 8.2, TensorRT 8.2 y Python 3.6. El PyTorch moderno no se instala directo: se trabaja con los contenedores de NVIDIA para Jetson (`l4t-*`). Esto es una lección del borde: los dispositivos se quedan años con la misma versión.
-- **Sin INT8 rápido**: Maxwell no acelera INT8 (TensorRT lo reporta como no disponible en la plataforma). La ganancia está en FP32 → FP16.
-- Dos modos de energía: 10 W (MAXN) y 5 W. A 10 W pide la fuente de barril de 5 V 4 A (con su jumper) y un ventilador.
-- La Mac (si es Apple Silicon) también es ARM64: los contenedores para la Jetson se construyen en la Mac sin emulación **[por verificar el chip de la Mac del dueño]**.
+- **Hardware**: GPU Maxwell de 128 núcleos, CPU de 4 núcleos ARM Cortex-A57 a 1.43 GHz, 4 GB LPDDR4 de 64 bits a 25.6 GB/s, 5–10 W (<https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-nano/product-development/>). Compute capability **5.3** (<https://developer.nvidia.com/cuda-legacy-gpus>; ya no aparece en la tabla actual). La memoria es una sola para CPU y GPU (memoria unificada): `tegrastats` reporta un solo total, ≈ 3,955 MB, y un swap comprimido en RAM (zram) de ≈ 2 GB por omisión.
+- **Se quedó en JetPack 4.6.x y ya no recibe nada**: JetPack 5 y 6 no la soportan. La última versión es la **4.6.6 (L4T 32.7.6, noviembre de 2024)**, y NVIDIA la anunció como el final de la serie: «JetPack 4.6.6 marks the final release for JetPack 4 series», sin más parches ni críticos (<https://forums.developer.nvidia.com/t/announcing-end-of-life-for-nvidia-jetpack-4-with-the-release-of-jetpack-4-6-6/314301>). El módulo se sigue vendiendo hasta enero de 2027 (<https://developer.nvidia.com/embedded/lifecycle>). Esto es una lección del borde: los dispositivos se quedan años con la misma versión.
+- **Versiones** (<https://developer.nvidia.com/embedded/jetpack-sdk-461>): Ubuntu 18.04, kernel 4.9, CUDA 10.2, cuDNN 8.2.1, **TensorRT 8.2.1**, OpenCV 4.1.1, DeepStream 6.0.1 como máximo. Ojo: el JetPack 4.6 a secas (L4T 32.6.1) trae TensorRT 8.0.1; el 8.2.1 llega con el 4.6.1. Python 3.6 por omisión **[sin fuente oficial; coincide con que las ruedas de NVIDIA son solo `cp36`]**.
+- **PyTorch**: la última rueda de NVIDIA es la 1.10.0 («the final PyTorch release supporting Python 3.6», <https://forums.developer.nvidia.com/t/pytorch-for-jetson/72048>). Ultralytics mantiene una imagen para JetPack 4 con Python 3.8 y un PyTorch 1.11 propio (`ultralytics/ultralytics:latest-jetson-jetpack4`, <https://docs.ultralytics.com/guides/nvidia-jetson/>), pero **no publica FPS de esta Jetson**: sus cifras son de las Orin y la Thor. **El plan no instala PyTorch en la Jetson**: el modelo llega en ONNX y allá solo corre TensorRT (decisión de diseño que evita el problema).
+- **ONNX: opset 13 como máximo.** «TensorRT 8.2 supports operators up to Opset 13» (<https://github.com/onnx/onnx-tensorrt/blob/8.2-GA/docs/operators.md>). La estación `c01-export` del Dojo usa opset 17 **[código]**: con ese archivo, el parser de la Jetson puede fallar. El ONNX que sale de la rama A va con opset ≤ 13.
+- **El engine se construye en la Jetson, no en la Mac ni en la laptop**: «TensorRT engines are compatible only with the version of TensorRT used to build them» y «only compatible with the type of device where they were built» (<https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/engine-compatibility.html>). Lo que viaja es el ONNX; el engine se compila allá (con `trtexec`, que en los hilos de NVIDIA aparece en `/usr/src/tensorrt/bin/`), y tarda minutos.
+- **Sin INT8 por hardware**: lo dice personal de NVIDIA en su foro, «integrated Maxwell GPU, which doesn't support INT8 inference in hardware» (<https://forums.developer.nvidia.com/t/why-jetson-nano-not-support-int8/84060>). FP16 sí. La ganancia está en FP32 → FP16. No se encontró una fuente de qué imprime exactamente TensorRT ni de si un engine INT8 se puede construir de todos modos: la estación 2 lo prueba y lo escribe. **[por probar]**
+- **Energía** (<https://docs.nvidia.com/jetson/archives/l4t-archived/l4t-3275/Tegra%20Linux%20Driver%20Package%20Development%20Guide/power_management_nano.html>): dos modos de `nvpmodel`. El 0, MAXN, es el de omisión: 10 W, 4 núcleos. El 1: 5 W, 2 núcleos y la GPU a 640 MHz en vez de 921. El sistema empieza a frenar a los 97 °C y se apaga a los 102 °C.
+- **La fuente importa**: por micro-USB (5 V, 2 A) la tarjeta se puede quedar corta bajo carga y frenarse por bajo voltaje; con el conector de barril (5 V, 4 A) hay que poner el jumper J48 (<https://forums.developer.nvidia.com/t/power-supply-considerations-for-jetson-nano-developer-kit/71637>). Que el kit venga sin ventilador **no se pudo confirmar** en un documento de NVIDIA.
+- **Cámaras**: la Raspberry Pi Camera v2 (IMX219) funciona de fábrica; la HQ (IMX477) se activa con `jetson-io` y NVIDIA avisa que en la Nano de 4 GB pide una modificación de hardware; la v1 (OV5647) y la Camera Module 3 (IMX708) no están soportadas por NVIDIA. Una cámara USB entra por `v4l2src`; las CSI, por `nvarguscamerasrc`; un video grabado se decodifica por hardware con `nvv4l2decoder` (<https://docs.nvidia.com/jetson/archives/l4t-archived/l4t-3275/Tegra%20Linux%20Driver%20Package%20Development%20Guide/accelerated_gstreamer.html>).
+- **Contenedores**: en JetPack 4, CUDA, cuDNN y TensorRT **no vienen dentro de la imagen**: el runtime de NVIDIA los monta desde la Jetson al arrancar el contenedor (<https://nvidia.github.io/container-wiki/toolkit/jetson.html>: «mount, at runtime, these libraries from your host filesystem into your container»). Dos consecuencias: al construir la imagen en la Mac no se puede correr nada que toque la GPU, y el engine no puede ir dentro de la imagen (se construye en el primer arranque). Imágenes que hoy se bajan sin cuenta (comprobado el 2026-12-12; tamaños comprimidos): `nvcr.io/nvidia/l4t-base:r32.7.1` (≈ 246 MB), `l4t-pytorch:r32.7.1-pth1.10-py3` (≈ 795 MB), `l4t-ml:r32.7.1-py3` (≈ 1.83 GB) y `dustynv/jetson-inference:r32.7.1` (≈ 1.22 GB). La versión de Docker que trae JetPack 4.6 no se confirmó.
+- **Construir en la Mac**: la Jetson es ARM64, como una Mac con Apple Silicon, así que `docker buildx build --platform linux/arm64` construye sin emulación. La documentación de Docker solo dice el caso contrario (lo que no es nativo va «under emulation» con QEMU y «can be much slower», <https://docs.docker.com/build/building/multi-platform/>); que lo nativo va directo se deduce. La Mac del dueño es Apple Silicon (un M4: lo dice `uname -m` en la Mac donde se hizo esta revisión), así que esto ya no queda por verificar. La imagen viaja con `docker save --platform linux/arm64 | gzip | ssh … docker load` (<https://docs.docker.com/reference/cli/docker/image/save/>). **[por probar en la estación 5: que el Docker viejo de la Jetson cargue una imagen hecha con el de hoy]**
+- **`tegrastats`** da memoria, swap, uso de CPU, uso de GPU (`GR3D_FREQ`), temperaturas y potencia (el riel se llama `POM_5V_IN` o `VDD_IN` según la versión). `jtop` (jetson-stats) dice soportar todos los JetPack.
 
-Un LLM en 4 GB casi no cabe y corre lento: la estación 1 lo dice con su cuenta y la rama sigue con visión. Si la cuenta da para un modelo de ~0.5–1 B en GGUF Q4, se agrega como demostración opcional en el repaso, no como estación.
+Cifras publicadas de esta Jetson (para saber qué esperar; la rama mide las suyas):
+
+| Modelo | Entrada | FPS | Fuente |
+|---|---|---|---|
+| ResNet-50 | 224 × 224 | 36 | NVIDIA |
+| MobileNet-v2 | 300 × 300 | 64 | NVIDIA |
+| SSD MobileNet-V2 (detección) | 300 × 300 | 39 | NVIDIA |
+| Tiny YOLO V3 | 416 × 416 | 25 | NVIDIA |
+| Inception V4 | 299 × 299 | 11 | NVIDIA |
+| YOLOv8n / YOLOv8s | no dice | 19 / 9 | comunidad (Qengineering) |
+
+Las de NVIDIA: batch 1, FP16, TensorRT, con JetPack 4.2 (<https://developer.nvidia.com/blog/jetson-nano-ai-computing/>; la página de benchmarks que citaba la v1 ya solo muestra las Orin y la Thor). Son solo la inferencia, sin cámara ni preprocesado. Las de la comunidad: <https://github.com/Qengineering/YoloV8-TensorRT-Jetson_Nano>, en FP16.
+
+**Un LLM no entra en esta rama, ni como demostración.** Lo único publicado es de la comunidad: compilar `llama.cpp` con CUDA 10.2 pide construir gcc 8.5 y una versión vieja o parchada, y con TinyLlama 1.1B en Q4 la GPU escribió ≈ 3.6 tokens/s contra ≈ 5 de la CPU sola (<https://gist.github.com/FlorSanders/2cf043f7161f52aa4b18fb3a1ab6022f>). La estación 1 lo cuenta en un párrafo, con esa fuente, y la rama sigue con visión.
 
 ### Estaciones
 
 | # | id | Título | Sale | Etapa de la T |
 |---|---|---|---|---|
-| 1 | `conoce` | Conoce la caja | La ficha de la Jetson (JetPack, memoria, modo de energía, `tegrastats`) y la conexión Mac → Jetson por SSH | Infra |
-| 2 | `tensorrt` | Del modelo al borde | El clasificador del C01 en ONNX y luego en TensorRT FP32 y FP16, con la tabla de exactitud contra latencia (y por qué INT8 no) | Modelo |
-| 3 | `camara` | La cámara en tiempo real | Una pipeline con GStreamer (captura → preprocesado → inferencia → veredicto) con FPS de punta a punta; con video grabado si no hay cámara | API |
-| 4 | `memoria` | 4 GB para todo | El presupuesto de memoria unificada (sistema + pipeline + modelo), el swap, y el modo 5 W contra 10 W con su throttling | Infra |
-| 5 | `contenedor` | Un contenedor ARM64 | La imagen construida en la Mac con `buildx` sobre una base L4T, corriendo en la Jetson con la GPU | Contenedor |
-| 6 | `offline` | Sin internet | Eventos (no video) a la Mac con un buffer local que aguanta un corte de red y no pierde nada | Orquestación |
-| 7 | `ota` | Actualizar en campo | El modelo nuevo (de la rama A) en ranuras A/B, con *shadow mode*, *rollback* automático y el criterio para promoverlo | Rollout |
-| 8 | `vigila` | Vigilar lo que no ves | Métricas del dispositivo (temperatura, memoria, FPS) y el drift de las imágenes, visibles desde la Mac | Monitoreo |
+| 1 | `conoce` | Conoce la caja | La Jetson arrancando sin escritorio, su ficha (JetPack, memoria libre, modo de energía, fuente, `tegrastats`) y la conexión Mac → Jetson por SSH | `orquestacion` |
+| 2 | `tensorrt` | Del modelo al borde | La ResNet-50 en ONNX (opset ≤ 13) y su engine de TensorRT en FP32 y FP16 construido en la Jetson, con la tabla de exactitud contra latencia (y por qué INT8 no) | `modelo` |
+| 3 | `camara` | La cámara en tiempo real | Una pipeline con GStreamer (captura → preprocesado → inferencia → veredicto) con FPS de punta a punta y cuánto se lleva cada parte; con video grabado si no hay cámara | `api` |
+| 4 | `memoria` | 4 GB para todo | El presupuesto de memoria unificada (sistema + pipeline + modelo), el swap, y el modo de 5 W contra el de 10 W con su throttling | `monitoreo` |
+| 5 | `contenedor` | Un contenedor ARM64 | La imagen construida en la Mac con `buildx` sobre `l4t-base`, que en la Jetson recibe la GPU del host y construye su engine al primer arranque | `contenedor` |
+| 6 | `offline` | Sin internet | Eventos (no video) a la Mac, con una muestra chica de las fotos dudosas, un buffer local que aguanta un corte de red sin perder nada, y el arranque solo después de un corte de luz | `orquestacion` |
+| 7 | `ota` | Actualizar en campo | El modelo nuevo (de la rama A) en dos ranuras, con *shadow mode*, *rollback* automático y el criterio para promoverlo | `orquestacion` |
+| 8 | `vigila` | Vigilar lo que no ves | Métricas del dispositivo (temperatura, memoria, FPS) y el drift de las imágenes, visibles desde la Mac aunque la red se corte | `monitoreo` |
+
+Lo que cambió contra la versión 1, y por qué:
+- **1**: suma dejar la Jetson sin escritorio (`sudo systemctl set-default multi-user.target`), porque el escritorio compite por los mismos 4 GB con el engine que se construye en la 2. La primera configuración sin monitor se hace por el puerto micro-USB (consola serie) y por eso pide la fuente de barril (<https://developer.nvidia.com/embedded/learn/get-started-jetson-nano-devkit>). **[por verificar en la fase: qué imagen de microSD ofrece hoy NVIDIA, y que el kit no trae Wi-Fi, así que va por cable de red]**
+- **2**: el engine se construye en la Jetson; el modelo es la ResNet-50 (decisión 3.9); el opset baja a 13. Los scripts que corren en la Jetson son para Python 3.6 y casi sin dependencias; `verificar.py` corre en la Mac y revisa lo que trae por SSH (sección 7).
+- **4**: va después de la cámara a propósito: ya hay una pipeline completa que presupuestar. Etapa `monitoreo` (es medir el equipo) porque la T no tiene una de infraestructura. **[supuesto]**
+- **5**: la versión 1 no decía que CUDA y TensorRT se montan desde el host ni que el engine no puede ir en la imagen. Eso es la lección de la estación.
+- **6**: suma dos cosas que un dispositivo de campo necesita y que la versión 1 no tenía: volver solo después de un corte de luz, y mandar una muestra de fotos dudosas. Sin esa muestra, la estación 7 no tiene con qué reentrenar y la 8 no tiene con qué medir drift.
+- **7**: las ranuras son del **modelo**, no del sistema. Lo que llega es el ONNX; la Jetson construye el engine nuevo **antes** de cambiar de ranura, y tener dos engines cargados para el *shadow mode* cuesta el doble de memoria: ahí se usa el presupuesto de la estación 4. Reusa las ideas de `c01-rollout` (sombra, criterio, vuelta atrás) sin Kubernetes.
+- **8**: en un dispositivo que se queda sin red, Prometheus no puede ir a preguntarle (*pull*): las métricas viajan por el mismo buffer de la estación 6 (*push*) y la Mac las guarda.
 
 Qué cierra de otras partes:
-- **La 7 cierra el lazo** con la rama A: un modelo reentrenado en la laptop llega a la Jetson y se promueve o se regresa.
-- **La 2 y la 3 dan cifras reales** para contrastar con el simulador 15 «Visión en tiempo real» de Arma tu servidor (que usa equipos más grandes); se enlazan, no se mezclan.
+- **La 7 cierra el lazo** con la rama A: las fotos dudosas de la 6 vuelven a la laptop, se reentrena con el kit de la estación 4 de la rama A, y el modelo nuevo llega a la Jetson y se promueve o se regresa.
+- **La 2 y la 3 dan cifras reales** para contrastar con el simulador 15 «Visión en tiempo real» de Arma tu servidor (que usa equipos más grandes) y con los 36 FPS que publica NVIDIA; se enlazan, no se mezclan. En el simulador 01 va una nota de contraste: la Nano original no es la Orin Nano Super de ese simulador.
+- **La rama B puede empezar antes de que exista el modelo de la rama A**: para convertir a TensorRT y medir FPS sirve una ResNet-50 con los pesos públicos de ImageNet; el modelo ajustado solo hace falta para la tabla de exactitud. Sirve si el dueño quiere alternar ramas.
 
 ## 6. Fases
 
-Una estación por fase, como el resto del Dojo. Cada fase: kit + solución + `content/estaciones/<rama>-<id>.json` + la corrida real con el dueño + revisión de hechos + merge a `main` y push (Vercel conectado a Git) + verificar en vivo + «## Fase N: lo que quedó» en este documento. Las fases necesitan al dueño con el equipo prendido (decisión 3.7).
+Cada estación se hace en **dos sesiones** (decisión 3.7):
 
-| Fase | Qué | Equipo prendido |
+- **Construir** (sin el equipo; se puede lanzar sin supervisión): kit + solución + `content/estaciones/<rama>-<id>.json`, con los comandos del equipo en `salida: null`, lo que corre en la Mac probado, revisión de hechos, merge a `main` y push (Vercel conectado a Git), verificar en vivo y «## Fase N: lo que quedó» en este documento. La página sale con sus salidas del equipo marcadas como pendientes, igual que hoy IA Privada 3, 7 y 8.
+- **Correr** (con el dueño y el equipo prendido; sesión nueva y corta): correr el kit de verdad, arreglar lo que no funcionó, guardar las salidas en `salidas-reales/`, llenar la página, publicar y anotar lo que quedó.
+
+Por qué dos: construir una estación de IA Privada ya llenó una ventana de 5 horas sin tocar hardware (estaciones 7 y 8, `docs/plan-ia-privada.md`, sección 7) **[código]**, y en una sesión con mucho contexto cada turno de espera cuesta. Así la parte cara no espera a nadie y la parte que espera es barata. Las estaciones 1 y 2 de cada rama se hacen en una sola sesión con el dueño, porque casi todo su contenido depende del equipo real.
+
+| Fase | Qué | Con el dueño |
 |---|---|---|
-| **0** | Declarar las dos ramas en `ramas.json` (todas las estaciones «próximamente»), el valor nuevo de `donde`, los casos con sus cifras, la portada y el tablero. Correr el comando de identificación en la laptop y en la Jetson y anotar aquí qué son. | Ambos, 10 min |
-| A1 | Estación `identifica` | Laptop |
-| A2 | Estación `entorno` | Laptop |
-| A3 | Estación `vram` | Laptop |
-| A4 | Estación `entrenar` | Laptop |
-| A5 | Estación `cuantizar` | Laptop |
-| A6 | Estación `servir` + llenar las salidas reales de IA Privada 3 | Laptop |
-| A7 | Estación `calor` | Laptop |
-| A8 | Estación `red` + llenar las salidas opcionales de IA Privada 7 y 8; revisión final de la rama A | Laptop |
-| B1 | Estación `conoce` | Jetson |
-| B2 | Estación `tensorrt` (usa el modelo de A4) | Jetson |
-| B3 | Estación `camara` | Jetson (+ cámara si hay) |
-| B4 | Estación `memoria` | Jetson |
-| B5 | Estación `contenedor` | Jetson |
-| B6 | Estación `offline` | Jetson |
-| B7 | Estación `ota` (usa un modelo reentrenado en la laptop) | Ambos |
-| B8 | Estación `vigila`; revisión final de la rama B | Jetson |
-| B9 | Llevar las cifras medidas a Arma tu servidor (simulador 02 con la RTX 2060; nota de contraste en el 01) y a IA Privada | No |
+| **0** | Declarar las dos ramas en `ramas.json` (todas las estaciones «próximamente»), los valores nuevos de `donde` en sus dos niveles, los casos con sus cifras, la portada y el tablero. **Identificar los equipos** (abajo) y anotar aquí qué son. Elegir el dataset (pregunta 6). | Sí, al inicio: la laptop prendida; la Jetson solo si ya arranca |
+| A1 | Estación `identifica` | Sí |
+| A2 | Estación `entorno` (incluye actualizar el driver y reiniciar) | Sí |
+| A3 – A6 | Estaciones `vram`, `entrenar`, `cuantizar`, `servir`: construir y luego correr, cada una | Solo al correr |
+| Cierre de IA Privada 7 | Correr en la laptop la ruta «tu propia GPU» de la estación 7 de IA Privada, tal como está escrita, y llenar sus salidas | Sí |
+| Cierre de IA Privada 8 | Lo mismo con la estación 8: empacar la variante de GPU en la Mac (≈ 13.7 GB), llevarla en un disco e instalarla en la laptop | Sí |
+| A7, A8 | Estaciones `calor` y `red`: construir y luego correr, cada una | Solo al correr |
+| Revisión final de la rama A | Hechos, claridad y enlaces de las 8 estaciones; el recuadro de contraste en IA Privada 3 | No |
+| B1 | Estación `conoce` (incluye grabar la microSD si hace falta) | Sí |
+| B2 | Estación `tensorrt` (usa el modelo de A4, o una ResNet-50 de ImageNet si A4 no está) | Sí |
+| B3 – B8 | Estaciones `camara`, `memoria`, `contenedor`, `offline`, `ota`, `vigila`: construir y luego correr, cada una. La `ota` pide los dos equipos al correr | Solo al correr |
+| Revisión final de la rama B | Hechos, claridad y enlaces de las 8 estaciones | No |
+| Cifras a Arma tu servidor | El dato de la RTX 2060 de laptop en el simulador 02 y la nota de contraste en el 01, en español y en inglés (`en.json`) | No |
 
-Orden: 0 → A1…A8 → B1…B8 → B9. La rama B puede empezar después de A4 (necesita el modelo), si el dueño prefiere alternar.
+Son **≈ 34 sesiones** en vez de las 18 de la versión 1: 15 construyen o revisan sin el dueño, 12 son corridas cortas con él, y 7 son sesiones completas con él (la fase 0, A1, A2, B1, B2 y los dos cierres de IA Privada).
 
-Tamaño: cada fase debe caber en una ventana de 5 horas (como las estaciones de IA Privada). Si una estación es pesada (la 6 de A, la 7 de B), se parte en «A» (construir) y «B» (correr y revisar).
+Orden: 0 → A1 … A6 → los dos cierres de IA Privada → A7, A8 → revisión de A → B1 … B8 → revisión de B → cifras a Arma. Los cierres van después de la estación 6 porque para entonces ya se sabe cómo se porta vLLM en esa tarjeta. La rama B puede empezar antes (sección 5), si el dueño prefiere alternar. Construir la estación N + 1 no espera a correr la N, salvo cuando su contenido depende de lo medido (la 6 de la rama A decide el motor de la 8).
+
+**La identificación de la fase 0** no es de 10 minutos si la Jetson lleva tiempo guardada (hay que bajar su imagen y grabar la microSD: eso es de la estación B1). En la fase 0 basta con:
+- Laptop, en PowerShell, sin instalar nada: `nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version --format=csv`, la versión de Windows (`winver`), la RAM y el disco libre. Con eso se sabe la fila de la tabla de la sección 4, si hay modo `mirrored` (Windows 11 22H2 o más nuevo), si hay que actualizar el driver (rama 580 o más nueva) y si cabe lo que se va a bajar (≈ 25–30 GB entre la imagen de vLLM, los modelos y el paquete de IA Privada 8).
+- Jetson: leer la etiqueta de la tarjeta, contar los conectores de cámara (uno o dos) y decir qué fuente, qué microSD y qué cámara hay. Si arranca: `cat /etc/nv_tegra_release`.
+
+Tamaño: cada sesión debe caber en una ventana de 5 horas. Las más pesadas, aun partidas: `cuantizar` y `servir` de la rama A (dos motores, descargas de varios GB), el cierre de IA Privada 8 (un paquete de ≈ 13.7 GB que se construye con emulación y viaja en disco) y `ota` de la rama B (los dos equipos). Si al construir una de esas se pasa del 60 % de la ventana, se corta ahí y se anota en «lo que quedó».
 
 ## 7. Pruebas
 
 - `verificar.py` en cada kit, con sus modos de siempre (`mundo`, el de la estación y `solucion`), probado contra la solución.
-- La parte que corre en la Mac (decisión 3.6) se prueba sin el equipo.
+- La parte que corre en la Mac (decisión 3.6) se prueba sin el equipo. Para eso cada kit trae **muestras con la forma de la salida real** (como `mundo/nvidia/*.csv` en IA Privada 7): líneas de `nvidia-smi` de varias tarjetas, y registros de `tegrastats` y de `trtexec` para la Jetson. Se marcan como muestras hasta que la corrida real las reemplace.
+- **`verificar.py` corre en la Mac**, también en las estaciones de la Jetson: se conecta por SSH, trae los archivos y los revisa. En la Jetson solo corren scripts para **Python 3.6** y casi sin dependencias (nada de `dataclasses`, ni de sintaxis de 3.8 en adelante); se revisan en la Mac con un Python 3.6 en Docker antes de ir al equipo.
 - La parte real se corre con el dueño; sus salidas se guardan en el kit (`salidas-reales/`, con fecha y la ficha del equipo) y la página las muestra como medidas.
-- Revisión de hechos por estación contra documentación oficial (NVIDIA, vLLM, Docker, Microsoft para WSL2), con la versión de cada herramienta escrita.
+- Revisión de hechos por estación contra documentación oficial (NVIDIA, vLLM, Docker, Microsoft para WSL2), con la versión de cada herramienta escrita. Las cifras de esta revisión (sección 4 y 5) tienen fecha del 2026-12-12: vLLM saca versión cada pocas semanas, así que lo de Turing se vuelve a mirar al construir la estación 6.
 
 ## 8. Riesgos
 
-1. **La GPU no es una 2060 o tiene menos VRAM.** Mitigado por diseño: la estación 1 manda. Si es una GTX 1650 de 4 GB, la estación 6 (vLLM) puede no tener un modelo útil que quepa: se cambia a `llama.cpp` server y se dice por qué. **[por decidir en la fase 0]**
-2. **vLLM puede haber dejado Turing o Windows/WSL2 atrás.** Revisar en la fase A6 qué versión soporta compute capability 7.5; si no, fijar la última que sí y decirlo.
-3. **La Jetson Nano está fuera de soporte** (JetPack 4.6 es lo último). Imágenes y paquetes pueden desaparecer de sus registros: el kit fija versiones y dice de dónde salió cada imagen.
-4. **El calor de la laptop** puede volver lentas o inestables las corridas largas; la estación 7 lo convierte en tema, pero las fases anteriores deben dejar el equipo ventilado y con corridas cortas.
-5. **Pocos usuarios tienen una Jetson Nano.** La rama B debe leerse bien sin el equipo (decisión 3.6) y señalar qué cambia en una Orin Nano.
-6. **Seguridad en la red de casa.** La estación A8 y la B6 abren puertos: solo en la red local, con token, y la página dice que no se expone a internet.
+1. **La GPU no es una 2060 o tiene menos VRAM.** Mitigado por diseño: la estación 1 manda, y la tabla de la sección 4 dice qué cambia. Los dos casos que más mueven el plan: una de **4 GB** (GTX 1650 o RTX 2050), donde vLLM con el 4B casi seguro no cabe y la estación 6 se hace con `llama.cpp` y un modelo más chico; y una **RTX 2050**, que es Ampere y deja sin efecto las lecciones de BF16 y FlashAttention. **[se sabe en la fase 0]**
+2. **vLLM en Turing va por su camino lento.** Sigue soportado (7.5 es el mínimo en la 0.35.0), pero sin xFormers ni FlashInfer queda un backend que no usa los Tensor Cores, con reportes abiertos de lectura del prompt muy lenta y de fallas en Turing. Puede que en esta tarjeta gane `llama.cpp`. Mitigado: la estación 6 compara los dos y decide; el plan no depende de que gane vLLM. Si un arreglo llega en una versión nueva, se mide con esa y se dice cuál.
+3. **La memoria no alcanza en vLLM con WSL2.** Los reportes de 6 GB muestran un margen angosto. Mitigado: la escalera de modelos de la sección 4 y `--gpu-memory-utilization` siempre escrito.
+4. **La laptop tiene poca RAM o poco disco.** WSL2 toma por omisión la mitad de la RAM de Windows (<https://learn.microsoft.com/en-us/windows/wsl/wsl-config>): con 8 GB quedan 4 para Docker y vLLM, y la imagen de vLLM pesa ≈ 10 GB. La fase 0 lo mide; si no alcanza, se sube el límite en `.wslconfig` o se usa `pip` en vez de la imagen.
+5. **La laptop tiene Windows 10.** Sin modo `mirrored` (queda el reenvío de puerto), con partes de la configuración de WSL que Microsoft marca como solo de Windows 11, y fuera de soporte desde el 2025-10-14. WSL2 sí corre en las ediciones Home. **[se sabe en la fase 0; pregunta 8]**
+6. **La Jetson Nano está fuera de soporte**: JetPack 4 terminó en noviembre de 2024. Sus imágenes todavía se bajan sin cuenta (comprobado el 2026-12-12), pero pueden desaparecer: el kit fija cada imagen por su digest, dice de dónde salió, y el dueño guarda una copia (`docker save`).
+7. **El mundo de 2019 dentro de la Jetson**: Python 3.6, opset 13, sin PyTorch moderno. Mitigado: allá solo corre TensorRT, el ONNX se hace fuera, y los scripts se prueban contra Python 3.6 antes (sección 7). Queda un riesgo: que el PyTorch de hoy ya no exporte a opset 13; si pasa, se convierte el archivo hacia abajo o se exporta con una versión anterior fijada en el kit.
+8. **Fuente y microSD de la Jetson.** Con la fuente de micro-USB la tarjeta se puede frenar bajo carga, y una microSD se puede dañar con cortes de luz. La estación 1 revisa la fuente; la 6 trata el corte de luz.
+9. **El calor de la laptop** puede volver lentas o inestables las corridas largas. La estación 2 deja una primera lectura y la 7 lo convierte en tema; entre tanto, equipo ventilado, conectado a la corriente y corridas cortas.
+10. **FP16 con NaN si la tarjeta es una GTX 16.** La estación 4 lo revisa y se queda en FP32 si aparece.
+11. **Pocos usuarios tienen una Jetson Nano.** La rama B debe leerse bien sin el equipo (decisión 3.6) y señalar qué cambia en una Orin Nano.
+12. **Seguridad en la red de casa.** La estación 8 de la rama A y la 6 de la rama B abren puertos: solo en la red local, con token, y la página dice que no se expone a internet. La Jetson, sin la contraseña de fábrica y con llave de SSH.
+13. **Son muchas sesiones** (≈ 34) y más de la mitad piden al dueño con el equipo prendido. Si se alarga, cada rama sirve sola y la rama A deja valor desde su estación 6 (los cierres de IA Privada).
 
 ## 9. Preguntas para el dueño
 
 1. ¿Dos ramas separadas (recomendado) o una sola rama de 16 estaciones?
 2. ¿Puesto de control en la Mac por SSH (recomendado) o Claude Code dentro de WSL2 en la laptop?
 3. ¿Los casos de referencia (el laboratorio de la universidad y la banda de empaque) te sirven, o prefieres otros?
-4. ¿Tienes cámara para la Jetson (CSI tipo Raspberry Pi o USB)? Si no, la estación B3 usa video grabado.
+4. ¿Tienes cámara para la Jetson (CSI tipo Raspberry Pi o USB)? Si no, la estación B3 usa video grabado. Si es de Raspberry Pi, ¿cuál? La v2 funciona de fábrica; la v1 y la Camera Module 3 no.
 5. ¿Empezamos por la rama A completa o alternamos A y B después de A4?
+
+Agregadas por la revisión del 2026-12-12:
+
+6. **¿Con qué fotos se entrena el modelo que viaja a la Jetson?** El del Dojo (Fashion-MNIST, 32 × 32) no sirve aquí (decisión 3.9). Opciones: (a) un dataset público chico de fotos reales con licencia clara, que se elige en la fase 0; (b) fotos tuyas de 5 a 10 objetos de casa, tomadas con la cámara de la Jetson, que hacen que la cámara en vivo y el reentrenamiento tengan sentido pero piden tomarlas; (c) las dos: (a) para entrenar en la laptop y (b) para la cámara y el lazo de reentrenamiento.
+7. **IA Privada 3**: sus salidas pendientes son de una L40S rentada y la laptop no las puede llenar. ¿La dejamos con un recuadro de contraste medido en la laptop, o quieres además rentar la L40S una vez (el kit estima ≈ 36 min) para cerrarla?
+8. **Si la laptop tiene Windows 10**: ¿la actualizas a Windows 11 o seguimos en Windows 10 con el reenvío de puerto?
+9. **¿La laptop es de uso diario?** Las fases le instalan WSL2 y Docker, le actualizan el driver de NVIDIA, le bajan ≈ 25–30 GB y la dejan prendida y conectada por ratos largos (en la estación de calor, a propósito hasta que se caliente).
+10. **De la Jetson, ¿qué tienes a la mano?** Fuente de barril de 5 V y 4 A con su jumper (o solo la de micro-USB), ventilador, microSD (de cuántos GB), cable de red o adaptador de Wi-Fi, y si la tarjeta tiene uno o dos conectores de cámara.
+11. **¿Te sirve partir cada estación en construir (sin ti) y correr (contigo)?** Son ≈ 34 sesiones en vez de 18, pero solo 19 te piden presente y 12 de esas son cortas. La alternativa es una sesión larga contigo por estación, con el riesgo de no caber en una ventana de 5 horas.
 
 ## 10. Lo que queda fuera
 
 - Comprar o rentar equipo, y precios.
-- Entrenar LLMs (ni LoRA): en 4–8 GB de laptop no da para algo útil del caso; se puede proponer como rama futura con una GPU más grande.
+- Entrenar LLMs, LoRA incluido: es una decisión de alcance. **[supuesto: la versión 1 decía que en 4–8 GB «no da para algo útil»; no se comprobó, y con modelos de 2 B o menos probablemente sí cabe. Se puede proponer como rama futura.]**
+- Un LLM en la Jetson Nano (sección 5).
 - Jetson Orin: se menciona como «lo que cambia» en cada estación de la rama B, sin estaciones propias.
 - Un simulador completo de la GPU o de la Jetson para quien no tenga el equipo.
+- Cerrar las salidas de la L40S de IA Privada 3 (pregunta 7).
+
+## Revisión (2026-12-12)
+
+Revisión de la versión 1 (commit 5f46da2) contra el código del repo y contra la web, antes de la fase 0. Cuatro búsquedas con fuentes abiertas ese día (GPUs Turing de laptop y PyTorch; vLLM 0.35.0 leído en su código; WSL2, Docker y buildx; Jetson Nano). Cada fuente quedó junto a su dato, en las secciones 1, 4 y 5. No se contestó ninguna pregunta de la sección 9; se agregaron seis.
+
+### Lo que cambió, de mayor a menor gravedad
+
+1. **El modelo que viajaba entre las ramas no servía para ninguna de las dos** (decisión 3.9). «El clasificador del C01» en el Dojo es una MiniResNet de 44,230 parámetros con fotos de 32 × 32, que se entrena en ≈ 25 s en la CPU de la Mac. Con ella no hay VRAM, batch ni FP16 que medir en la laptop, ni FPS que medir en la Jetson. Ahora es la ResNet-50 del caso de referencia, con fotos de 224 × 224, que además es el modelo con cifra publicada en la Jetson Nano (36 FPS). Abre una pregunta al dueño: con qué fotos.
+2. **Lo que se cierra de IA Privada estaba mal repartido** (decisión 3.10; secciones 1, 4 y 6). La estación 3 no se puede llenar con la laptop: sus salidas pendientes son de una L40S con un modelo de 19.3 GB. La 7 y la 8, en cambio, ya traen escrita la ruta para una RTX 2060 de 6 GB y se cierran corriendo sus propios kits, en dos sesiones aparte, no dentro de las estaciones 6 y 8 de la rama nueva. Las estaciones 1 y 2 de la rama A dejan la laptop como esas dos la piden.
+3. **La estación 5 de la rama A era imposible como estaba**: «el mismo LLM en FP16, AWQ y GGUF» no cabe, porque un 4B en FP16 pesa 8.05 GB. Rediseñada: el 4B en 4 bits con dos motores, y FP16 solo con el 1.7B.
+4. **vLLM en Turing: sigue soportado, pero cambió por dentro** (sección 4, riesgo 2). El mínimo es compute capability 7.5 y la 0.35.0 lo cumple. Pero xFormers, el respaldo que la versión 1 daba por hecho, se quitó; FlashInfer está desactivado en Turing por un error; queda un backend que no usa los Tensor Cores, con reportes abiertos de lentitud y de fallas. La estación 6 ya no da por hecho que vLLM gana: lo compara con `llama.cpp` y decide. Además, `--gpu-memory-utilization` vale 1.0 por omisión desde la 0.34 (antes 0.9), y GGUF salió de vLLM a un plugin.
+5. **Las etapas y el patrón de las tablas no existían en el esquema** (secciones 1, 4 y 5): «Infra», «Entrenamiento», «Rollout» y el patrón «mixto» habrían hecho fallar la validación de `ramas.json`. Quedaron las seis etapas válidas y los patrones `hibrido` y `edge`. También faltaba decir que `donde` vive en dos niveles del código.
+6. **Tres cosas de la Jetson que rompían estaciones** (sección 5): TensorRT 8.2 entiende hasta el opset 13 y el Dojo exporta con el 17; el engine solo sirve en el equipo y la versión donde se construyó, así que se construye en la Jetson; y en JetPack 4 los contenedores reciben CUDA y TensorRT del host, así que ni se puede usar la GPU al construir la imagen en la Mac ni meter el engine en ella.
+7. **Las fases** (decisión 3.7, sección 6): cada estación se parte en construir (sin el dueño) y correr (con él), porque construir una estación ya llena una ventana de 5 horas. Los cierres de IA Privada, las dos revisiones finales y las cifras para Arma son sesiones propias. La identificación de la fase 0 dejó de ser «10 minutos con los dos equipos». Son ≈ 34 sesiones en vez de 18.
+8. **El puesto de control por SSH tenía tres huecos** (decisión 3.3): la red de WSL2 es NAT y no se ve desde la Mac sin el modo `mirrored` (solo Windows 11 22H2 o más nuevo) o un reenvío; WSL se apaga solo cuando queda ocioso; y el `sshd` vive en WSL, así que la conexión pasó de la estación 1 a la 2.
+9. **Datos corregidos**:
+   - La potencia de una RTX 2060 de laptop va de 65 a 115 W, no de ~65 a ~90.
+   - La RTX 2050 de laptop no es Turing sino Ampere: se agregó a la tabla como la excepción.
+   - `torch.cuda.is_bf16_supported()` responde `True` en Turing (cuenta la emulación): la lección sigue, pero la trampa se dice.
+   - El JetPack 4.6 a secas trae TensorRT 8.0.1; el 8.2.1 llega con el 4.6.1. La última es la 4.6.6 y es el final de la serie.
+   - La página de benchmarks de NVIDIA para la Nano ya no tiene sus cifras; están en el blog de lanzamiento.
+   - De INT8 solo se sostiene «sin soporte por hardware»; lo de «TensorRT lo reporta como no disponible» no tiene fuente.
+   - «A 10 W pide un ventilador» no tiene fuente: lo documentado es que frena a los 97 °C y que la fuente de micro-USB se queda corta.
+   - Un LLM en la Jetson Nano pasó de «demostración opcional» a fuera: lo publicado dice que con la GPU va más lento que con la CPU.
+   - El simulador 01 de Arma usa una Orin Nano Super, y el 02 la RTX 2060 de escritorio con la velocidad de una 2060 SUPER: lo que mida la laptop entra como un dato aparte.
+10. **Agregados de diseño menores**: una lectura de calor en la estación 2 de la rama A; una corrida de `llama-bench` comparable con la tabla pública; en la rama B, la Jetson sin escritorio desde la estación 1, la muestra de fotos dudosas y el arranque solo en la 6, el engine que se construye antes de cambiar de ranura en la 7, y las métricas por *push* en la 8; `verificar.py` en la Mac y scripts para Python 3.6 en la Jetson; el texto en inglés al llevar cifras a Arma; el caso de la rama A pregunta a cuántos atiende la laptop en vez de prometer 30.
+
+### Lo que se sostuvo
+
+VRAM y Tensor Cores de la tabla; compute capability 7.5 (publicada para las de escritorio); BF16 y FlashAttention como límites de Turing; PyTorch 2.15 y los drivers actuales siguen con Turing; vLLM solo en Linux y por WSL en Windows; el driver solo en Windows y ninguno dentro de WSL; Docker con GPU en WSL2 por sus dos caminos; las versiones de JetPack 4.6.1 en adelante; los dos modos de energía; la Mac del dueño es Apple Silicon (M4), así que construye ARM64 sin emulación.
+
+### Lo que no se pudo verificar
+
+- **Qué GPU, cuánta VRAM, qué Windows, cuánta RAM y disco tiene la laptop**, y qué accesorios tiene la Jetson: es de la fase 0.
+- VRAM de las RTX 2070 SUPER y 2080 SUPER de laptop, y la compute capability de las versiones de laptop y de la RTX 2050: deducidas del chip, no publicadas por NVIDIA.
+- Tensor Cores y potencias de las GPUs de laptop: solo en Wikipedia, porque NVIDIA retiró esas páginas. Que la potencia la fije el fabricante de la laptop: sin una frase de NVIDIA que lo diga.
+- `nvidia-smi -pl` en laptops: solo hilos del foro, sin respuesta de NVIDIA. Si `nvidia-smi` da temperatura y potencia dentro de WSL2: la guía no lo dice.
+- Gráficos híbridos (Optimus) con CUDA en WSL2, y cuánta VRAM ocupa Windows: sin fuente oficial.
+- Que FP16 «gana mucho menos» sin Tensor Cores: razonable, sin fuente. Sí hay reporte de NaN.
+- Cuánto ocupa vLLM además de los pesos y el KV cache: no está documentado; se mide.
+- Ningún reporte publicado de vLLM en una RTX 2060 o una GTX 1660 Ti, ni fila de la RTX 2060 de 6 GB en la tabla de `llama.cpp`.
+- La lista de tarjetas soportadas del driver de Windows (se leyó la de Linux).
+- De la Jetson: Python 3.6.9 por omisión, la versión de Docker de JetPack 4.6, si el kit trae ventilador o Wi-Fi, cuánta memoria queda libre sin escritorio, qué imprime TensorRT sobre INT8 y si un engine INT8 se puede construir, cómo distinguir las dos versiones de la tarjeta en un documento de NVIDIA (solo foro: dos conectores de cámara es la B01), y qué imagen de microSD ofrece hoy NVIDIA.
+- Que Docker construya ARM64 «sin emulación» en Apple Silicon: la documentación solo describe el caso emulado.
+- Que el PyTorch actual exporte todavía a opset 13, y que el Docker de la Jetson cargue una imagen hecha con el Docker de hoy: se prueban en su fase.
+- Mantener la laptop despierta con la tapa cerrada: nada oficial de Microsoft.
+- Cifras de entrenamiento de una ResNet-50 en una RTX 2060 (fotos por segundo, batch máximo): no se encontró una publicada; sale de la estación 4.
