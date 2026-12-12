@@ -1,0 +1,8 @@
+# El kit de la Mac: PyTorch para CPU (y MPS), la misma versión que el contenedor de la laptop (pytorch/pytorch:2.15.0-…),
+# y lo de la exportación a ONNX. Python 3.11 o más nuevo (las ruedas de torch 2.15.0 para Mac empiezan en cp311).
+torch==2.15.0
+torchvision==0.29.2
+onnx==1.23.2
+onnxruntime==1.32.0
+# El exportador nuevo (dynamo=True) lo pide; el clásico, no. Va para poder ver con tus ojos por qué no sirve aquí.
+onnxscript==0.7.2

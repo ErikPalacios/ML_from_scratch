@@ -1,0 +1,32 @@
+# escalera | entrenar.py v1 | 2026-12-12T21:05:11-06:00 | victus15 | MUESTRA del kit: no es de ninguna laptop
+
+### windows
+NVIDIA GeForce RTX 2050, 4096 MiB, 208 MiB, 621.47
+### versiones
+python=3.12.12
+torch=2.15.0+cu132
+torchvision=0.29.2
+dispositivo=cuda
+cuda=13.2
+cudnn=(muestra)
+gpu=NVIDIA GeForce RTX 2050
+cc=8.6
+total_mib=4096.0
+modelo=resnet50 lado=224 clases=13 optimizador=adamw dtype_mixto=float16 pesos=IMAGENET1K_V2
+### fp32
+batch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita
+16,40.0,1786.6,1860.2,2448.2,4096.0,sí
+32,46.3,3188.7,3304.4,3892.4,4096.0,sí
+### fp32-oom
+batch=48
+mensaje=CUDA out of memory. Tried to allocate 163.80 MiB. GPU 0 has a total capacity of 4.00 GiB of which 20.00 MiB is free. Of the allocated memory 4.48 GiB is allocated by PyTorch, and 61.30 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation. See documentation for Memory Management (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+### fp16
+batch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita
+16,69.1,1146.5,1200.9,1788.9,4096.0,sí
+32,80.0,1860.4,1936.2,2524.2,4096.0,sí
+48,84.4,2574.3,2671.5,3259.5,4096.0,sí
+64,86.9,3288.2,3406.9,3994.9,4096.0,sí
+### fp16-oom
+batch=80
+mensaje=CUDA out of memory. Tried to allocate 163.80 MiB. GPU 0 has a total capacity of 4.00 GiB of which 20.00 MiB is free. Of the allocated memory 3.91 GiB is allocated by PyTorch, and 61.30 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation. See documentation for Memory Management (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+### fin

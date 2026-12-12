@@ -1,0 +1,54 @@
+# entrenamiento | entrenar.py v1 | 2026-12-12T21:36:40-06:00 | laptop-lab | MUESTRA del kit: no es de ninguna laptop
+
+### windows
+NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47
+### versiones
+python=3.12.12
+torch=2.15.0+cu132
+torchvision=0.29.2
+dispositivo=cuda
+cuda=13.2
+cudnn=(muestra)
+gpu=NVIDIA GeForce RTX 2060
+cc=7.5
+total_mib=6144.0
+### config
+modo=entrenar precision=fp32 dtype_mixto=no batch=16 acumular=4 batch_efectivo=64 epocas=5 lr=0.0003 optimizador=adamw pesos=IMAGENET1K_V2 workers=4 semilla=0 subconjunto=no
+fotos train=1710 val=175 test=1601 manifest_sha256=(muestra)
+labels=Juice,Yoghurt,Milk,Soy-Milk,Soyghurt,Apple,Melon,Pear,Satsumas,Orange,Pepper,Tomato,Potato
+### epocas
+epoca,perdida,exactitud_val,fotos_s,segundos,pasos,saltados,no_finitas,escala,max_allocated_mib,max_reserved_mib
+1,1.0500,0.8057,55.1,31.0,27,0,0,1.0,1786.6,1860.2
+2,0.4800,0.8743,63.0,27.1,27,0,0,1.0,1786.6,1860.2
+3,0.3300,0.8914,63.4,27.0,27,0,0,1.0,1786.6,1860.2
+4,0.2500,0.9086,62.8,27.2,27,0,0,1.0,1786.6,1860.2
+5,0.1900,0.9143,63.1,27.1,27,0,0,1.0,1786.6,1860.2
+### prueba
+exactitud=0.9263 fotos=1601 minutos_total=4.0
+clase,aciertos,total
+Juice,209,219
+Yoghurt,160,172
+Milk,155,164
+Soy-Milk,54,58
+Soyghurt,44,47
+Apple,256,276
+Melon,149,153
+Pear,96,108
+Satsumas,52,68
+Orange,45,56
+Pepper,106,110
+Tomato,93,100
+Potato,64,70
+### confusiones
+real,predicha,n
+Satsumas,Orange,9
+Orange,Satsumas,7
+Soy-Milk,Milk,6
+Apple,Pear,6
+Milk,Soy-Milk,5
+Yoghurt,Soyghurt,4
+Potato,Pear,3
+Juice,Milk,3
+### pesos
+archivo=pesos.pt sha256=(muestra: sin pesos) bytes=0
+### fin

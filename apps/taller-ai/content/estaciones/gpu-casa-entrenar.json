@@ -1,0 +1,1220 @@
+{
+  "id": "entrenar",
+  "patron": "hibrido",
+  "rama": "gpu-casa",
+  "etapa": "modelo",
+  "num": 4,
+  "titulo": "Entrenar en tu GPU",
+  "nav": "Entrenar en tu GPU",
+  "pregunta": "¿Cómo se entrena de verdad un modelo de visión en una GPU de laptop de 6 GB? Ajustar la ResNet-50 a 13 clases en FP32 y en FP16 mixto, medir qué batch cabe y qué tan rápido va cada una, acumular gradientes cuando el batch no cabe, y sacar el modelo a ONNX para la Jetson.",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "En la estación 3 se calculó y se midió cuánta memoria pide la ResNet-50 en la laptop. Aquí se <b>entrena de verdad</b>: se toma la ResNet-50 con los pesos que ya aprendió de ImageNet y se <b>ajusta</b> (<i>fine-tuning</i>) a 13 clases de fotos de súper (jugos, yogures, leches, manzanas, peras, papas…) del Grocery Store Dataset. Se entrena dos veces: en <b>FP32</b> (cada número en 4 bytes) y en <b>FP16 mixto</b> (las cuentas pesadas en 2 bytes, con un escalador que evita que los gradientes chicos se vuelvan cero). Una <b>escalera de batches</b> hasta el OOM dice cuántas fotos caben con cada una y qué tan rápido van, y la <b>acumulación de gradientes</b> consigue el batch que no cabe. Al final, el modelo sale a <b>ONNX con opset 13</b>, lo que entiende la Jetson Nano, con su <b>paridad</b> contra PyTorch: es lo que la rama «IA en el borde» se lleva. Escribes cuatro programas: <code>datos.py</code>, <code>entrenar.py</code> (corre en tu Mac y en la laptop), <code>comparar.py</code> y <code>exportar.py</code>. Cada término se explica en el paso donde se usa. Mientras no traigas lo de tu laptop, el kit trae <b>muestras</b> con la forma exacta de las capturas reales: no son de ninguna laptop.",
+    "entra": [
+      "la laptop como quedó en la estación 2 (Docker Engine en WSL con el NVIDIA Container Toolkit, y tu Mac entrando con <code>ssh laptop-dojo</code>) y el batch que recomendó la estación 3",
+      "la ficha de la estación 1 (<code>equipo.json</code>): el nombre de tu GPU y su VRAM",
+      "tu Mac, con Python 3.11 o más nuevo y ≈ 1.5 GB libres (el venv, las fotos y los pesos de ImageNet)"
+    ],
+    "sale": [
+      "<code>pipeline/datos.py</code> → <code>datos/manifest.csv</code> y <code>datos/labels.json</code>: las 3,486 fotos de las 13 clases, con su label",
+      "<code>pipeline/entrenar.py</code> → en la laptop, <code>corridas/laptop-{fp32,fp16,acum}/</code>: los pesos ajustados y la captura de cada corrida; y la escalera de batches hasta el OOM",
+      "<code>pipeline/comparar.py</code> → <code>comparacion.md</code>: FP32 contra FP16 (batch máximo, fotos/s, exactitud), la acumulación y la Mac contra la laptop; y con qué entrenar de noche",
+      "<code>pipeline/exportar.py</code> → <code>modelo/</code>: <code>model.onnx</code> (opset 13), <code>labels.json</code>, <code>preprocesado.json</code>, <code>paridad.json</code> y <code>export.json</code>: lo que se lleva la Jetson"
+    ],
+    "escala": [
+      {
+        "que": "El modelo",
+        "ref": "la ResNet-50 de torchvision con pesos de ImageNet (<code>IMAGENET1K_V2</code>), la capa final cambiada a 13 clases, todo entrenable",
+        "taller": "igual"
+      },
+      {
+        "que": "Los datos",
+        "ref": "el Grocery Store Dataset (MIT): 13 clases gruesas, 1,710 fotos de train, 175 de val y 1,601 de test, todas de 348 px o más, sin las iconic images",
+        "taller": "igual en la laptop; en tu Mac, un ensayo con 16 fotos por clase y 2 épocas"
+      },
+      {
+        "que": "La GPU",
+        "ref": "la RTX 2060 de 6 GB del laboratorio (Turing: tensor cores de FP16, no de BF16)",
+        "taller": "la tuya. En tu Mac, su GPU por MPS (Apple M4) para el ensayo; las capturas de la laptop, MUESTRAS hasta que traigas las tuyas"
+      },
+      {
+        "que": "Para la Jetson",
+        "ref": "ONNX con opset ≤ 13 (TensorRT 8.2 en JetPack 4.6), entrada <code>input</code> [batch, 3, 224, 224], salida <code>logits</code> [batch, 13]",
+        "taller": "igual: el exportador clásico de PyTorch 2.15 escribe opset 13; el nuevo escribe 18 aunque le pidas 13"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Las cuentas de servilleta antes de entrenar: qué tan desbalanceadas están las clases, por qué FP16 necesita un escalador, qué batch debería caber en cada precisión, cuántos pasos da una época y cuánto tarda. Cada una con la referencia y con lo de tu Mac (o con las muestras del kit, hasta que traigas lo de tu laptop).",
+    "cuentas": [
+      {
+        "id": "clases",
+        "pregunta": "¿Las 13 clases tienen las mismas fotos?",
+        "formula": "fotos de la clase ÷ fotos de train; y lo que pesa una clase en la exactitud promedio = sus fotos de test ÷ el total de test",
+        "ref": {
+          "cuenta": "Apple 278 y Orange 57 de 1,710 fotos de train",
+          "valor": "16.3 % contra 3.3 %: casi 5 veces más manzanas"
+        },
+        "taller": {
+          "cuenta": "un modelo que nunca dijera Orange",
+          "valor": "perdería solo 3.5 puntos de exactitud en test"
+        },
+        "decide": "La exactitud promedio esconde las clases chicas: por eso <code>comparar.py</code> y la captura traen la exactitud por clase y las confusiones más comunes.",
+        "conceptos": [
+          "clases-gruesas"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Lo que ve el modelo por clase: si una clase tiene pocas fotos, la exactitud promedio casi no la «siente».\ncuentas = {\"Juice\": 247, \"Apple\": 278, \"Orange\": 57, \"Soyghurt\": 51, \"Soy-Milk\": 60}\ntotal = 1710\nfor n, k in cuentas.items():\n    print(f\"{n:<9} {k:>3} de {total} fotos de train = {k / total * 100:4.1f} %\")\nprint(f\"un modelo que nunca dijera Orange perdería solo {56 / 1601 * 100:.1f} puntos de exactitud en test (56 de 1,601 fotos)\")\nEOF",
+          "nota": "En tu Mac, con las cuentas de <code>datos.md</code>.",
+          "donde": "mac",
+          "salida": "Juice     247 de 1710 fotos de train = 14.4 %\nApple     278 de 1710 fotos de train = 16.3 %\nOrange     57 de 1710 fotos de train =  3.3 %\nSoyghurt   51 de 1710 fotos de train =  3.0 %\nSoy-Milk   60 de 1710 fotos de train =  3.5 %\nun modelo que nunca dijera Orange perdería solo 3.5 puntos de exactitud en test (56 de 1,601 fotos)"
+        }
+      },
+      {
+        "id": "fp16",
+        "pregunta": "¿Por qué FP16 necesita un escalador y BF16 no?",
+        "formula": "FP16 = 5 bits de exponente: lo más chico que guarda es ≈ 6e-8; un gradiente más chico se vuelve 0. Multiplicar la pérdida por S (65,536) multiplica todos los gradientes por S",
+        "ref": {
+          "cuenta": "un gradiente de 1e-8, en FP16",
+          "valor": "0 (se pierde); por 65,536 primero: 6.6e-4 (sobrevive), y se divide entre 65,536 antes de mover los pesos"
+        },
+        "taller": {
+          "cuenta": "los rangos, en tu Mac",
+          "valor": "FP16: máximo 65,504, lo más chico 5.96e-08; BF16 tiene el rango de FP32 pero menos precisión"
+        },
+        "decide": "En Turing, FP16 con GradScaler. BF16 no se desborda, pero la RTX 2060 no tiene tensor cores de BF16: llegaron con Ampere.",
+        "conceptos": [
+          "fp16",
+          "gradscaler",
+          "bf16"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# FP16: 16 bits (1 de signo, 5 de exponente, 10 de mantisa). Lo más grande, lo normal más chico y lo más chico que no es cero.\nimport torch\nfi = torch.finfo(torch.float16)\nprint(f\"FP16: máximo {fi.max:,.0f} · normal más chico {fi.tiny:.2e} · el más chico (subnormal) {fi.smallest_normal * 2**-10:.2e}\")\nb = torch.finfo(torch.bfloat16)\nprint(f\"BF16: máximo {b.max:.2e} (el rango de FP32) · pero solo 7 bits de mantisa: 1 + 1/256 = {torch.tensor(1 + 1/256, dtype=torch.bfloat16).item()}\")\ng = torch.tensor(1e-8)\nprint(f\"un gradiente de 1e-8 en FP16: {g.half().item()} (se volvió cero) · por 65,536 primero: {(g * 65536).half().item():.3e} (sobrevive)\")\nEOF",
+          "nota": "En tu Mac: la aritmética es la misma en cualquier máquina.",
+          "donde": "mac",
+          "salida": "FP16: máximo 65,504 · normal más chico 6.10e-05 · el más chico (subnormal) 5.96e-08\nBF16: máximo 3.39e+38 (el rango de FP32) · pero solo 7 bits de mantisa: 1 + 1/256 = 1.0\nun gradiente de 1e-8 en FP16: 0.0 (se volvió cero) · por 65,536 primero: 6.552e-04 (sobrevive)"
+        }
+      },
+      {
+        "id": "batch",
+        "pregunta": "¿Qué batch debería caber en FP32 y en FP16 mixto?",
+        "formula": "batch = (VRAM − Windows − contexto − estáticos × 1.15) ÷ (activaciones por foto × 1.15); en FP16 mixto las activaciones son ≈ la mitad y se suman las copias FP16 de los pesos",
+        "ref": {
+          "cuenta": "la RTX 2060 (6,144 MiB) con la cuenta de la estación 3: 81.9 MiB por foto en FP32, 41.7 en FP16 mixto (contados en la Mac con autocast)",
+          "valor": "FP32 → batch 53; FP16 mixto → batch 103"
+        },
+        "taller": {
+          "cuenta": "la escalera de muestra del laboratorio",
+          "valor": "FP32 cupo hasta 48 y FP16 hasta 96 (× 2.0); el OOM, en 64 y 112"
+        },
+        "decide": "FP16 mixto casi duplica el batch: los pesos y AdamW siguen en FP32, lo que baja a la mitad son las activaciones guardadas, el bloque que crece con el batch.",
+        "conceptos": [
+          "autocast",
+          "escalera"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# El batch máximo de la RTX 2060 (6,144 MiB) con la cuenta de la estación 3: lo fijo y lo que suma cada foto, con 15 % de margen.\n# En FP16 mixto los pesos siguen en FP32 (y AdamW también); cada foto guarda ≈ la mitad, y autocast guarda copias FP16 de los pesos.\nk, vram, windows, contexto, estaticos = 1.15, 6144, 300, 400, 359.3   # MiB: AdamW en FP32 = 16 B × 23,534,669 parámetros\nfor nombre, foto, copia in ((\"FP32\", 81.9, 0), (\"FP16 mixto\", 41.7, 45)):\n    fijo = windows + contexto + (estaticos + copia) * k\n    print(f\"{nombre:<10}: ({vram} − {fijo:.1f}) / ({foto} × {k}) = {(vram - fijo) / (foto * k):5.1f} → batch {int((vram - fijo) // (foto * k))}\")\nEOF",
+          "nota": "En tu Mac, con los números de la estación 3.",
+          "donde": "mac",
+          "salida": "FP32      : (6144 − 1113.2) / (81.9 × 1.15) =  53.4 → batch 53\nFP16 mixto: (6144 − 1164.9) / (41.7 × 1.15) = 103.8 → batch 103"
+        },
+        "confirma": "Paso 9: la escalera de tu laptop."
+      },
+      {
+        "id": "pasos",
+        "pregunta": "¿Cuántos pasos del optimizador da una época?",
+        "formula": "batches = ⌈fotos ÷ batch⌉; pasos = ⌈batches ÷ acumular⌉ (el último batch cierra su paso aunque no complete el grupo)",
+        "ref": {
+          "cuenta": "1,710 fotos de train",
+          "valor": "batch 48: 36 pasos · batch 96: 18"
+        },
+        "taller": {
+          "cuenta": "16 fotos × acumular 4 (efectivo 64)",
+          "valor": "27 pasos, con la memoria de un batch de 16"
+        },
+        "decide": "Menos pasos por época con batch grande: cada paso ve más fotos. Con acumulación se ve el batch de 64 sin que quepa en memoria.",
+        "conceptos": [
+          "acumulacion",
+          "epoca"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuántos pasos del optimizador da una época de train (1,710 fotos), según el batch y la acumulación.\nimport math\nfor b, a in ((48, 1), (96, 1), (16, 4), (16, 1)):\n    lotes = math.ceil(1710 / b)\n    print(f\"batch {b:>2} × acumular {a} (efectivo {b * a:>2}): {lotes:>3} batches → {math.ceil(lotes / a):>3} pasos del optimizador\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "batch 48 × acumular 1 (efectivo 48):  36 batches →  36 pasos del optimizador\nbatch 96 × acumular 1 (efectivo 96):  18 batches →  18 pasos del optimizador\nbatch 16 × acumular 4 (efectivo 64): 107 batches →  27 pasos del optimizador\nbatch 16 × acumular 1 (efectivo 16): 107 batches → 107 pasos del optimizador"
+        },
+        "confirma": "Paso 4: <code>verificar.py epoca</code> cuenta los pasos con 10 fotos."
+      },
+      {
+        "id": "tiempo",
+        "pregunta": "¿Cuánto tarda una época?",
+        "formula": "segundos ≈ fotos de train ÷ fotos por segundo (más la evaluación de val)",
+        "ref": {
+          "cuenta": "la muestra del laboratorio: FP32 con batch 48 a 81.8 fotos/s en la escalera",
+          "valor": "1,710 ÷ 81.8 ≈ 21 s por época; 5 épocas + test: 3.6 min en la corrida de muestra"
+        },
+        "taller": {
+          "cuenta": "tu Mac (Apple M4), FP32 batch 32: 44.8 fotos/s, medido",
+          "valor": "1,710 ÷ 44.8 ≈ 38 s por época: la laptop de muestra va × 1.73"
+        },
+        "decide": "Unos minutos por corrida: se pueden hacer las tres (FP32, FP16 y acumulando) en una tarde. Con el dataset completo, la Mac también entrenaría; la diferencia crece con FP16.",
+        "conceptos": [
+          "fotos-s",
+          "mps"
+        ],
+        "confirma": "Paso 6 (tu Mac) y paso 9 (tu laptop)."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "fine-tuning",
+      "termino": "Ajuste fino",
+      "en": "fine-tuning, transfer learning",
+      "def": "Tomar un modelo que ya aprendió de muchas fotos (ImageNet: 1.28 millones, 1000 clases) y seguir entrenándolo con las tuyas. Se cambia la última capa por una de tus clases.",
+      "analogia": "Como contratar a un chef con experiencia y enseñarle tu menú: no aprende a cocinar desde cero.",
+      "importa": "Con 1,710 fotos no se entrena una ResNet-50 desde cero. Los pesos de partida (IMAGENET1K_V2, 97.8 MB, se bajan una vez) ya ven bordes, texturas y formas.",
+      "trampa": "Creer que «ajustar» es congelar todo menos la última capa: aquí se entrena toda la red, con una tasa chica."
+    },
+    {
+      "id": "clases-gruesas",
+      "termino": "Clases y label",
+      "en": "class label, label index",
+      "def": "El dataset tiene 81 clases finas (Golden Delicious, Granny Smith…) agrupadas en gruesas (Apple). El caso usa 13 gruesas; el label de cada una es su posición en CLASES_GRUESAS.",
+      "analogia": "Como los números de los casilleros: el 0 es de Juice porque así se repartieron el primer día.",
+      "importa": "La salida k del modelo es «la clase k de la lista con la que se entrenó». El orden viaja con el modelo.",
+      "trampa": "Reordenar la lista después de entrenar: nada truena y el modelo dice otra fruta."
+    },
+    {
+      "id": "iconicas",
+      "termino": "Las iconic images",
+      "en": "iconic images, dataset license",
+      "def": "Una foto de catálogo por producto que el dataset trae aparte. Los autores la bajaron de terceros: no es suya, y nada dice que la licencia MIT la cubra.",
+      "analogia": "Como el folleto del súper que venía en la caja: está ahí, pero no es tuyo para repartirlo.",
+      "importa": "Un dataset trae su licencia; lo que no es de sus autores no se usa ni se redistribuye.",
+      "trampa": "Mezclarlas con las de train: además, una foto de estudio no se parece a la de la cámara del súper."
+    },
+    {
+      "id": "aumentacion",
+      "termino": "Aumentación de datos",
+      "en": "data augmentation, RandomResizedCrop, horizontal flip",
+      "def": "Cambiar un poco cada foto en cada época al entrenar: un recorte al azar (35 % a 100 % del área) y un espejo horizontal. Al evaluar, siempre el mismo recorte central.",
+      "analogia": "Como estudiar un tema con ejercicios parecidos pero no iguales, para no memorizar las respuestas.",
+      "importa": "Con pocas fotos, el modelo ve variaciones nuevas cada época y memoriza menos.",
+      "trampa": "Aumentar también val y test: la exactitud cambiaría de una corrida a otra sin que cambie el modelo."
+    },
+    {
+      "id": "dataloader",
+      "termino": "DataLoader y workers",
+      "en": "DataLoader, num_workers, /dev/shm",
+      "def": "El DataLoader arma los batches: lee los JPEG, los recorta y los junta. Con workers, otros procesos lo hacen en paralelo y pasan los batches por memoria compartida (/dev/shm).",
+      "analogia": "Como los ayudantes que pican la verdura mientras el chef cocina: si no, el chef espera.",
+      "importa": "Sin workers, la GPU espera al disco y al JPEG. En Docker, /dev/shm es de 64 MB: hace falta --ipc=host.",
+      "trampa": "Ver la GPU al 40 % y culpar al modelo: muchas veces es el DataLoader."
+    },
+    {
+      "id": "epoca",
+      "termino": "Época",
+      "en": "epoch",
+      "def": "Una vuelta completa a las fotos de train. Al final de cada una se evalúa en val (fotos que no se entrenan) para ver si el modelo mejora o se está aprendiendo las de train de memoria.",
+      "analogia": "Como una vuelta completa al temario antes del examen de práctica.",
+      "importa": "Aquí 5 épocas bastan: el modelo ya sabía ver; solo aprende las 13 clases.",
+      "trampa": "Medir la velocidad con la primera época: calienta (cuDNN elige algoritmos, arrancan los workers)."
+    },
+    {
+      "id": "fp16",
+      "termino": "FP16",
+      "en": "half precision, float16",
+      "def": "Un número en 16 bits (2 bytes): 5 de exponente y 10 de mantisa. Ocupa la mitad que FP32 y los tensor cores lo multiplican mucho más rápido, pero su rango es corto: de ≈ 6e-8 a 65,504.",
+      "analogia": "Como una regla de 30 cm: rápida y cómoda, pero no mide ni micras ni kilómetros.",
+      "importa": "En la RTX 2060, los tensor cores trabajan en FP16: ahí está la aceleración.",
+      "trampa": "Convertir todo el modelo a FP16 (model.half()) para entrenar: los pesos y AdamW se quedan en FP32."
+    },
+    {
+      "id": "bf16",
+      "termino": "BF16",
+      "en": "bfloat16",
+      "def": "Otro número de 16 bits: 8 de exponente (el rango de FP32) y 7 de mantisa (menos precisión). Casi no se desborda, por eso no necesita escalador. Tensor cores de BF16: desde Ampere.",
+      "analogia": "La misma regla, pero que mide de micras a kilómetros… con marcas cada centímetro.",
+      "importa": "Es el de omisión en GPUs nuevas. En Turing corre emulado: sin la aceleración.",
+      "trampa": "Creerle a torch.cuda.is_bf16_supported(): por omisión cuenta la emulación y dice True en Turing."
+    },
+    {
+      "id": "autocast",
+      "termino": "Precisión mixta",
+      "en": "automatic mixed precision, torch.autocast",
+      "def": "Dentro de torch.autocast, cada operación elige su tipo: convoluciones y matmul en FP16 (rápidas), sumas grandes y la pérdida en FP32 (precisas). Los pesos guardados siguen en FP32.",
+      "analogia": "Como un taller que hace el corte rápido con sierra y el acabado a mano.",
+      "importa": "Casi la mitad de memoria por foto y más velocidad en tensor cores, sin tocar el modelo.",
+      "trampa": "Meter el backward dentro de autocast: no hace falta; el backward usa los tipos del forward."
+    },
+    {
+      "id": "gradscaler",
+      "termino": "Escalador de la pérdida",
+      "en": "loss scaling, torch.amp.GradScaler",
+      "def": "Multiplica la pérdida por S (65,536 al arrancar) antes del backward para que los gradientes chicos no se vuelvan cero en FP16, y los divide entre S antes de mover los pesos.",
+      "analogia": "Como hablar más fuerte en un cuarto con ruido y que el que escucha divida entre el volumen.",
+      "importa": "Si un gradiente sale inf o NaN, salta ese paso y baja S a la mitad; cada 2,000 pasos sanos lo sube.",
+      "trampa": "Asustarse por pasos saltados al principio: es el escalador buscando su S. Muchos todo el tiempo sí es un problema."
+    },
+    {
+      "id": "acumulacion",
+      "termino": "Acumulación de gradientes",
+      "en": "gradient accumulation",
+      "def": "Hacer N batches chicos, sumar sus gradientes (cada pérdida dividida entre N) y mover los pesos una vez: el paso es el de un batch N veces más grande, con la memoria de uno chico.",
+      "analogia": "Como cargar una mudanza en varios viajes con un coche chico: llega lo mismo, tarda más.",
+      "importa": "Si el batch que quieres no cabe, se acumula. Aquí: 16 × 4 = 64, que en FP32 no cabe.",
+      "trampa": "No dividir la pérdida entre N: los gradientes salen N veces más grandes."
+    },
+    {
+      "id": "escalera",
+      "termino": "Escalera de batches",
+      "en": "batch size sweep, OOM search",
+      "def": "Probar batches cada vez más grandes con fotos al azar (3 pasos cada uno) y anotar memoria y velocidad, hasta el primer OOM. El último que cupo es el máximo.",
+      "analogia": "Como subir peso en el gimnasio de 5 en 5 hasta que ya no sale la repetición.",
+      "importa": "La cuenta de la estación 3 predice; la escalera mide, con Windows y el contexto de CUDA de verdad.",
+      "trampa": "Entrenar con el máximo justo: lo que usa Windows cambia. Se deja un margen libre."
+    },
+    {
+      "id": "fotos-s",
+      "termino": "Fotos por segundo",
+      "en": "throughput, images/s",
+      "def": "Cuántas fotos procesa el entrenamiento por segundo. La GPU trabaja en paralelo con Python: para medir bien hay que esperar a que termine (sincronizar) antes de leer el reloj.",
+      "analogia": "Como medir cuántos coches salen de la línea por hora, no cuánto tarda uno.",
+      "importa": "Compara FP32 con FP16 y la Mac con la laptop en las mismas unidades.",
+      "trampa": "Medir sin sincronizar: el reloj mide lo que tardó Python en encargar, no lo que tardó la GPU."
+    },
+    {
+      "id": "mps",
+      "termino": "MPS",
+      "en": "Metal Performance Shaders, device='mps'",
+      "def": "El camino de PyTorch a la GPU de las Mac con Apple Silicon. Comparte la RAM con el sistema. Sirve para probar el entrenamiento en tu Mac antes de mandarlo a la laptop.",
+      "analogia": "Como ensayar la obra en la sala de tu casa antes del teatro.",
+      "importa": "El mismo entrenar.py corre en la Mac y en la laptop: solo cambia --dispositivo.",
+      "trampa": "Concluir de la Mac cómo irá FP16 en la laptop: en la Mac, FP16 no aceleró (medido en el paso 6); en los tensor cores de la RTX, sí."
+    },
+    {
+      "id": "exactitud",
+      "termino": "Exactitud y matriz de confusión",
+      "en": "accuracy, confusion matrix",
+      "def": "Exactitud: fotos bien clasificadas ÷ fotos. La matriz de confusión cuenta, para cada clase real, qué predijo el modelo: ahí se ven los pares que confunde.",
+      "analogia": "Como la calificación del examen y, aparte, la lista de qué preguntas fallaste y con qué respuesta.",
+      "importa": "Dice si FP16 perdió algo contra FP32 y qué clases sufren: en el ensayo de la Mac, 15 de 16 fotos de Satsumas salieron Orange.",
+      "trampa": "Ver solo la exactitud promedio: las clases chicas casi no la mueven."
+    },
+    {
+      "id": "onnx",
+      "termino": "ONNX y opset",
+      "en": "ONNX, opset_version",
+      "def": "ONNX es un formato de archivo para modelos que leen otros motores (ONNX Runtime, TensorRT). El opset es la versión de su lista de operaciones: cada motor entiende hasta cierto opset.",
+      "analogia": "Como un archivo de Word guardado «compatible con la versión 2007» para que la computadora vieja lo abra.",
+      "importa": "TensorRT 8.2, el de la Jetson Nano, entiende hasta el opset 13. Un opset mayor, su parser lo rechaza.",
+      "trampa": "Creer que opset_version=13 garantiza opset 13: el exportador nuevo escribe 18. Se lee el archivo."
+    },
+    {
+      "id": "exportador",
+      "termino": "Exportador clásico y dynamo",
+      "en": "TorchScript exporter, torch.export-based exporter (dynamo=True)",
+      "def": "PyTorch tiene dos: el clásico (dynamo=False, basado en TorchScript, deprecado) y el nuevo (dynamo=True, de omisión desde la 2.9). En la 2.15, solo el clásico escribe opset 13.",
+      "analogia": "Como dos traductores: el nuevo es mejor, pero solo habla el idioma moderno.",
+      "importa": "La Jetson del caso pide el clásico; un equipo con TensorRT nuevo podría usar el nuevo.",
+      "trampa": "Pedirle opset 13 al nuevo y no leer el warning: el archivo dice 18."
+    },
+    {
+      "id": "paridad",
+      "termino": "Paridad",
+      "en": "numerical parity, PyTorch vs ONNX Runtime",
+      "def": "Correr las mismas fotos en PyTorch y en ONNX Runtime y comparar: el mismo top-1 en todas y la diferencia máxima de los logits ≤ 0.001 (FP32 contra FP32), con batch 1 y con batch N.",
+      "analogia": "Como comparar la traducción de un contrato con el original, cláusula por cláusula.",
+      "importa": "Prueba que el archivo es el mismo modelo. paridad.json viaja a la Jetson para comparar su engine.",
+      "trampa": "Probar solo con batch 1: el eje del batch es dinámico y también se prueba."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene dos mitades. <b>Para la laptop</b>: <code>datos/bajar.sh</code> (las fotos) y <code>laptop/entrenar.sh</code>, que corren en Ubuntu (WSL) lanzados desde tu Mac por SSH; <code>entrenar.sh</code> corre <b>tu</b> <code>pipeline/entrenar.py</code> en el contenedor de PyTorch con la GPU. <b>Para tu Mac</b>: lo que escribes en <code>pipeline/</code>, un venv con PyTorch, onnx y onnxruntime, los índices del dataset (<code>mundo/grocery/</code>) y 9 <b>muestras</b> (3 fichas y 6 capturas) con la forma exacta de las reales: no son de ninguna laptop. En <code>entrada/</code>, la ficha, la escalera y las 3 corridas de muestra del laboratorio, para que todo el Guiado corra antes de tocar tu laptop.",
+    "trae": [
+      {
+        "que": "datos/bajar.sh",
+        "detalle": "Baja el Grocery Store Dataset del commit fijado (<code>fc80ba90…</code>, ≈ 124 MB), revisa su sha256, lo descomprime con Python (sin <code>unzip</code>) en <code>datos/GroceryStoreDataset-&lt;commit&gt;/</code> y borra la carpeta de iconic images. Corre igual en la Mac (bash 3.2) y en Ubuntu."
+      },
+      {
+        "que": "laptop/entrenar.sh",
+        "detalle": "Cuatro modos: <code>escalera</code>, <code>fp32</code>, <code>fp16</code> y <code>acum</code>. Anota nvidia-smi de Windows, corre <code>datos.py</code> y tu <code>entrenar.py</code> en <code>pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime</code> con <code>--gpus all --ipc=host</code>, como tu usuario, con los pesos de ImageNet en <code>cache/</code>, y deja la captura y la carpeta de la corrida."
+      },
+      {
+        "que": "mundo/preprocess.py",
+        "detalle": "El preprocesado del contrato (EXIF → RGB → lado corto a 256 → recorte central de 224 → media y desviación de ImageNet) y la aumentación del entrenamiento. Solo numpy y Pillow, compatible con Python 3.6: la Jetson usará este mismo archivo."
+      },
+      {
+        "que": "mundo/grocery/",
+        "detalle": "<code>train.txt</code>, <code>val.txt</code>, <code>test.txt</code>, <code>classes.csv</code> y la <code>LICENSE</code> del dataset (MIT), del commit fijado: con eso <code>datos.py</code> elige las 13 clases aunque las fotos no estén."
+      },
+      {
+        "que": "caso.env",
+        "detalle": "Las 13 clases en su orden, el modelo y sus pesos, el tamaño, AdamW con lr 3e-4, 5 épocas, 4 workers, los batches (48 en FP32, 96 en FP16, 16 × 4 acumulando), las escaleras, el ensayo de la Mac, el opset 13 con el exportador clásico, la paridad y el margen libre. Cada uno con su fuente; los supuestos, marcados."
+      },
+      {
+        "que": "mundo/muestras/",
+        "detalle": "3 fichas y 6 capturas: la escalera del laboratorio (RTX 2060), la de una GTX 1660 Ti con NaN en FP16 y la de una RTX 2050 de 4 GB, y las 3 corridas del laboratorio (FP32, FP16 y acumulando). Escritas por el kit con la cuenta de la estación 3."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 11 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: el exportador nuevo, BF16 en Turing, iconic images en train, las clases reordenadas, el contenedor sin <code>--ipc=host</code> y la escalera de otra laptop."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/datos.py",
+        "hace": "Pasos 1 y 2: las clases gruesas, los índices, las 13 clases con su label, las cuentas y los tamaños de las fotos → datos/manifest.csv y datos/labels.json."
+      },
+      {
+        "archivo": "pipeline/entrenar.py",
+        "hace": "Pasos 3 a 5: el modelo, un paso en FP32 o FP16 mixto con acumulación, una época, la evaluación y la escalera. Lo corren el paso 6 (tu Mac) y el 9 (la laptop)."
+      },
+      {
+        "archivo": "pipeline/comparar.py",
+        "hace": "Paso 7: las capturas en tablas; batch máximo, fotos/s, exactitud, FP16 sano, la acumulación, la Mac contra la laptop y qué usar de noche → comparacion.json."
+      },
+      {
+        "archivo": "pipeline/exportar.py",
+        "hace": "Paso 8: los pesos → model.onnx con opset 13, revisado; la paridad con ONNX Runtime; y lo que viaja con él a la Jetson."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.11 o más nuevo (se probó con 3.14.3 en una Mac con M4) y ≈ 1.5 GB libres: el venv (≈ 1 GB), las fotos (≈ 130 MB) y los pesos de ImageNet (97.8 MB)",
+      "Para entrenar (paso 9): la laptop de la estación 2 (Docker Engine en WSL con el NVIDIA Container Toolkit, <code>ssh laptop-dojo</code> desde tu Mac), conectada a la corriente, con la imagen de PyTorch de la estación 3 (o ≈ 9 GB libres para bajarla) y ≈ 1 GB más para las fotos, los pesos y las corridas",
+      "Internet: PyTorch en la Mac (≈ 1 a 3 min), las fotos (≈ 124 MB en cada máquina) y los pesos de ImageNet (97.8 MB en cada máquina, una vez)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Las capturas de tu laptop",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas las tuyas",
+        "diferencia": "Tienen la forma exacta de una captura real, pero sus números los escribió el kit: comparacion.md lo dice («MUESTRA del kit») hasta que pongas las tuyas."
+      },
+      {
+        "nube": "Entrenar con todas las fotos en la GPU",
+        "local": "El ensayo en tu Mac: 16 fotos por clase, 2 épocas, en MPS",
+        "diferencia": "El mismo código y el mismo camino (datos, modelo, pesos, exportación), con 0.3 min de entrenamiento y prueba. Su exactitud (0.8702 con 208 fotos de test) no es la del caso: pocas fotos, pocas épocas."
+      },
+      {
+        "nube": "FP16 en tensor cores",
+        "local": "FP16 en MPS (la Mac) o en la CPU (los checks)",
+        "diferencia": "autocast y GradScaler corren igual (la documentación de PyTorch solo lista cuda y cpu, pero en MPS funcionaron), y no aceleran: en tu Mac, FP16 fue 41.5 fotos/s contra 44.8 de FP32 con batch 32. La aceleración solo se ve en la laptop."
+      }
+    ],
+    "arranque": "unzip gpu-casa-entrenar.zip && cd gpu-casa-entrenar\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\nbash datos/bajar.sh\ncp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # tu ficha de la estación 1, si ya la tienes\npython verificar.py mundo scripts entrada",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Un venv con PyTorch 2.15.0, torchvision, onnx y onnxruntime; las muestras y los índices del dataset; los scripts de la laptop sanos; y las capturas de muestra en entrada/.",
+      "conceptos": [
+        "mps"
+      ],
+      "explica": "En esta estación tu Mac hace de todo menos el entrenamiento completo: escribe y prueba el código, corre un ensayo chico en su GPU (por <b>MPS</b>, el camino de PyTorch a la GPU de Apple) y exporta el modelo. Por eso el venv lleva más que en la estación 3: PyTorch y torchvision, y para la exportación <code>onnx</code>, <code>onnxruntime</code> y <code>onnxscript</code>. <code>verificar.py mundo scripts entrada</code> revisa las versiones, las muestras, los índices del dataset y <code>caso.env</code>; que <code>entrenar.sh</code> y <code>bajar.sh</code> tengan saltos de Linux, la imagen fija, <code>--gpus all</code> y <code>--ipc=host</code>; y que la ficha y las 4 capturas de <code>entrada/</code> sean de la misma tarjeta. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython --version\npython -c \"import torch, torchvision, onnx, onnxruntime; print('torch', torch.__version__, '· torchvision', torchvision.__version__, '· onnx', onnx.__version__, '· onnxruntime', onnxruntime.__version__); print('MPS (la GPU de la Mac):', torch.backends.mps.is_available(), '· CUDA:', torch.cuda.is_available())\"",
+          "nota": "En tu Mac (≈ 1 a 3 min la primera vez). Desde aquí, todo con el venv activo: <code>python</code>, no <code>python3</code>. En una Mac con Apple Silicon, «MPS: True»; con Intel, False (el ensayo del paso 6 corre en la CPU, más lento).",
+          "donde": "mac",
+          "salida": "Python 3.14.3\ntorch 2.15.0 · torchvision 0.29.2 · onnx 1.23.2 · onnxruntime 1.32.0\nMPS (la GPU de la Mac): True · CUDA: False"
+        },
+        {
+          "code": "find . -path ./.venv -prune -o -path ./.taller -prune -o -path ./mundo/muestras -prune -o -path ./mundo/grocery -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./datos/bajar.sh\n./entrada/entrenamiento-acum.txt\n./entrada/entrenamiento-fp16.txt\n./entrada/entrenamiento-fp32.txt\n./entrada/equipo.json\n./entrada/escalera-cruda.txt\n./laptop/entrenar.sh\n./mundo/comun.py\n./mundo/preprocess.py\n./mundo/reiniciar.py\n./pipeline/comparar.py\n./pipeline/datos.py\n./pipeline/entrenar.py\n./pipeline/exportar.py\n./requirements.txt\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · PyTorch 2.15.0, torchvision 0.29.2, onnx 1.23.2, onnxruntime 1.32.0 · 9 muestras · los índices del dataset · caso.env del laboratorio\n✓ scripts    entrenar.sh y bajar.sh con saltos de Linux · la imagen 2.15.0-cuda13.2-cudnn9-runtime con --gpus all y --ipc=host\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060, 6144 MiB) · escalera y 3 corridas: MUESTRAS, de la misma tarjeta, cada una en su archivo\n\n3/3 en verde"
+        },
+        {
+          "code": "python verificar.py datos paso epoca escalera mac comparar exportar listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada (y las fotos todavía no están).",
+          "donde": "mac",
+          "salida": "✗ datos      leer_clases todavía es el esqueleto (paso 1: leer_clases)\n✗ paso       construir todavía es el esqueleto (paso 3: construir)\n✗ epoca      escalador todavía es el esqueleto (paso 3: escalador)\n✗ escalera   escalera todavía es el esqueleto (paso 5: escalera)\n✗ mac        faltan corridas/mac/escalera.txt o corridas/mac/captura.txt: el paso 6 en tu Mac (la escalera chica y el ensayo con pocas fotos)\n✗ comparar   tabla todavía es el esqueleto (paso 7: tabla)\n✗ exportar   falta modelo/model.onnx: python pipeline/exportar.py\n✗ listo      falta comparacion.json: python pipeline/comparar.py\n\n0/8 en verde · falta: datos, paso, epoca, escalera, mac, comparar, exportar, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: las versiones del venv, las 9 muestras, los índices, <code>caso.env</code> del laboratorio, los scripts sanos y la ficha y las capturas de la misma tarjeta (si son muestras, lo dice).",
+      "ojo": "Si <code>mundo</code> dice que no encuentra torch u onnx, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>)."
+    },
+    {
+      "n": 1,
+      "id": "elegir",
+      "titulo": "Las fotos: bajarlas y elegir las 13 clases",
+      "objetivo": "bajar.sh en tu Mac, y leer_clases(), leer_parte() y elegir(): de los índices del dataset a las fotos de las 13 clases, cada una con su label.",
+      "conceptos": [
+        "clases-gruesas",
+        "iconicas"
+      ],
+      "explica": "El Grocery Store Dataset tiene fotos de productos de súper tomadas con un celular, en 81 clases finas (Golden Delicious, Granny Smith, Pink Lady…) agrupadas en gruesas (Apple). Sus índices (<code>train.txt</code>, <code>val.txt</code>, <code>test.txt</code>) traen una línea por foto: la ruta, el id fino y el id grueso; <code>classes.csv</code> dice el nombre de cada id. El caso usa 13 de sus 43 clases gruesas. El <b>label</b> de cada foto es la posición de su clase en <code>CLASES_GRUESAS</code> (Juice = 0, Yoghurt = 1…): es lo que el modelo va a aprender a decir, y ese orden se vuelve un contrato. El dataset trae aparte las <b>iconic images</b>: una foto de catálogo por producto que los autores <i>bajaron</i> («we have downloaded», dice su README), no que tomaron. No son suyas, y nada dice que la licencia MIT las cubra: <code>bajar.sh</code> borra la carpeta y <code>elegir()</code> rechaza esas rutas. <code>bajar.sh</code> fija el dataset en un commit y revisa el <b>sha256</b> del zip: si alguien cambia el repositorio, el kit lo nota.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/datos.py",
+          "code": "def leer_clases(ruta: Path) -> dict[int, str]:\n    with open(ruta, newline=\"\") as f:\n        filas = list(csv.reader(f))\n    if [x.strip() for x in filas[0]] != CABECERA:\n        raise ValueError(f\"{ruta.name}: la cabecera no es la de classes.csv del Grocery Store Dataset: {filas[0]}\")\n    return {int(r[3]): r[2].strip() for r in filas[1:] if r}\n\n\ndef leer_parte(ruta: Path) -> list[tuple[str, int, int]]:\n    out = []\n    for linea in ruta.read_text().splitlines():\n        if linea.strip():\n            r, fino, grueso = (x.strip() for x in linea.split(\",\"))\n            out.append((r, int(fino), int(grueso)))\n    return out\n\n\ndef elegir(filas: list[tuple[str, int, int]], gruesas: dict[int, str], quiero: list[str]) -> list[dict]:\n    faltan = [q for q in quiero if q not in gruesas.values()]\n    if faltan:\n        raise ValueError(f\"las clases {faltan} no existen en classes.csv (¿un typo en CLASES_GRUESAS?)\")\n    out = []\n    for r, _, g in filas:\n        if \"iconic\" in r.lower():\n            raise ValueError(f\"{r} es de las iconic images: los autores las bajaron de terceros y no se usan\")\n        if gruesas[g] in quiero:\n            out.append({\"ruta\": r, \"clase\": gruesas[g], \"label\": quiero.index(gruesas[g])})\n    return out",
+          "nota": "Solo estas tres; el archivo completo, en el paso 2. <code>CABECERA</code> viene hecha: la primera fila de <code>classes.csv</code>."
+        },
+        {
+          "lang": "bash",
+          "path": "datos/bajar.sh",
+          "code": "#!/usr/bin/env bash\n# Baja el Grocery Store Dataset (licencia MIT) fijado en un commit, revisa su sha256 y lo deja en datos/, SIN la carpeta de\n# iconic images (esas fotos las bajaron los autores de terceros: no son suyas, y nada dice que la licencia MIT las cubra).\n# Corre igual en tu Mac (bash 3.2) y en Ubuntu de la laptop (WSL). Solo pide curl y python3 (para descomprimir sin unzip).\n#   bash datos/bajar.sh                 # en la carpeta del kit (la Mac)\n#   bash ~/dojo/entrenar/datos/bajar.sh # en la laptop, por SSH\n# ≈ 124 MB de descarga; ≈ 130 MB en disco ya descomprimido. Si ya está y su marca coincide, no baja nada.\nset -euo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nDEST=\"${1:-$KIT/datos}\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nCOMMIT=\"$(leer DATASET_COMMIT)\"\nSHA=\"$(leer DATASET_SHA256)\"\n[ -n \"$COMMIT\" ] && [ -n \"$SHA\" ] || { echo \"no encuentro DATASET_COMMIT o DATASET_SHA256 en $KIT/caso.env\"; exit 1; }\nURL=\"https://github.com/marcusklasson/GroceryStoreDataset/archive/$COMMIT.zip\"\nCARPETA=\"$DEST/GroceryStoreDataset-$COMMIT\"\nMARCA=\"$CARPETA/.bajado-sha256\"\n\nsha256() { if command -v sha256sum >/dev/null; then sha256sum \"$1\" | cut -d' ' -f1; else shasum -a 256 \"$1\" | cut -d' ' -f1; fi; }\n\nmkdir -p \"$DEST\"\nif [ -f \"$MARCA\" ] && [ \"$(cat \"$MARCA\")\" = \"$SHA\" ]; then\n  echo \"== ya estaba: $CARPETA (zip $SHA)\"\nelse\n  TMP=\"$(mktemp -d \"$DEST/.bajando.XXXXXX\")\"\n  trap 'rm -rf \"$TMP\"' EXIT\n  echo \"== bajando $URL (≈ 124 MB)\"\n  if [ -t 2 ]; then BARRA=--progress-bar; else BARRA=-sS; fi   # la barra solo en una terminal; en un log, nada\n  curl -fL --retry 3 \"$BARRA\" -o \"$TMP/gsd.zip\" \"$URL\"\n  REAL=\"$(sha256 \"$TMP/gsd.zip\")\"\n  if [ \"$REAL\" != \"$SHA\" ]; then\n    echo \"✗ el sha256 del zip es $REAL y caso.env espera $SHA: no es el dataset fijado (¿se cortó la descarga?). No se descomprime.\"\n    exit 1\n  fi\n  echo \"== sha256 ok: $REAL ($(wc -c < \"$TMP/gsd.zip\" | tr -d ' ') bytes)\"\n  python3 -m zipfile -e \"$TMP/gsd.zip\" \"$TMP/x\"\n  rm -rf \"$CARPETA\"\n  mv \"$TMP/x/GroceryStoreDataset-$COMMIT\" \"$CARPETA\"\n  rm -rf \"$CARPETA/dataset/iconic-images-and-descriptions\" \"$CARPETA/sample_images\"\n  echo \"$SHA\" > \"$MARCA\"\nfi\n\necho \"== sin iconic images: $([ -d \"$CARPETA/dataset/iconic-images-and-descriptions\" ] && echo \"NO, todavía están\" || echo sí)\"\nfor parte in train val test; do\n  echo \"$parte: $(find \"$CARPETA/dataset/$parte\" -name '*.jpg' | wc -l | tr -d ' ') fotos (las 81 clases finas)\"\ndone\necho \"== en disco: $(du -sh \"$CARPETA\" | cut -f1) en $CARPETA\"",
+          "nota": "Viene en el kit."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash datos/bajar.sh",
+          "nota": "En tu Mac (≈ 124 MB). Si ya están y su marca coincide, no baja nada.",
+          "donde": "mac",
+          "salida": "== bajando https://github.com/marcusklasson/GroceryStoreDataset/archive/fc80ba90f803d79d0383df52c5a4ac5de99ff6fc.zip (≈ 124 MB)\n== sha256 ok: f2434611ed5dd472dae830d6c7fbdf4b75dfd1697ba25f1280f0a1d0ce9170b0 (123934653 bytes)\n== sin iconic images: sí\ntrain: 2640 fotos (las 81 clases finas)\nval: 296 fotos (las 81 clases finas)\ntest: 2485 fotos (las 81 clases finas)\n== en disco: 127M en datos/GroceryStoreDataset-fc80ba90f803d79d0383df52c5a4ac5de99ff6fc"
+        },
+        {
+          "code": "head -3 mundo/grocery/train.txt; echo\nhead -2 mundo/grocery/classes.csv | cut -c1-110; echo\nwc -l mundo/grocery/*.txt",
+          "nota": "Los índices que vienen en el kit.",
+          "donde": "mac",
+          "salida": "train/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg, 0, 0\ntrain/Fruit/Apple/Golden-Delicious/Golden-Delicious_002.jpg, 0, 0\ntrain/Fruit/Apple/Golden-Delicious/Golden-Delicious_003.jpg, 0, 0\n\nClass Name (str),Class ID (int),Coarse Class Name (str),Coarse Class ID (int),Iconic Image Path (str),Product \nGolden-Delicious,0,Apple,0,/iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconi\n\n    2485 mundo/grocery/test.txt\n    2640 mundo/grocery/train.txt\n     296 mundo/grocery/val.txt\n    5421 total"
+        },
+        {
+          "code": "python - <<'EOF'\n# Del dataset a las 13 clases: cuántas gruesas hay, qué id tiene cada una de las nuestras, y la primera foto elegida.\nimport sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport datos as d\nfrom mundo.comun import GROCERY, caso\nquiero = caso()[\"CLASES_GRUESAS\"]\ng = d.leer_clases(GROCERY / \"classes.csv\")\nprint(f\"classes.csv: {len(g)} clases gruesas (ids {min(g)} a {max(g)})\")\nprint(\"las del caso:\", \", \".join(f\"{n} (id {next(k for k, v in g.items() if v == n)} → label {i})\" for i, n in enumerate(quiero)))\nfilas = d.leer_parte(GROCERY / \"train.txt\")\nel = d.elegir(filas, g, quiero)\nprint(f\"train.txt: {len(filas)} fotos de 43 clases → {len(el)} de las 13 · la primera: {el[0]}\")\ntry:\n    d.elegir([(\"iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconic.jpg\", 0, 0)], g, quiero)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\nEOF",
+          "nota": "En tu Mac. La última línea es a propósito: una ruta de iconic images es un error, no una foto más.",
+          "donde": "mac",
+          "salida": "classes.csv: 43 clases gruesas (ids 0 a 42)\nlas del caso: Juice (id 19 → label 0), Yoghurt (id 27 → label 1), Milk (id 20 → label 2), Soy-Milk (id 26 → label 3), Soyghurt (id 25 → label 4), Apple (id 0 → label 5), Melon (id 7 → label 6), Pear (id 13 → label 7), Satsumas (id 18 → label 8), Orange (id 9 → label 9), Pepper (id 38 → label 10), Tomato (id 41 → label 11), Potato (id 39 → label 12)\ntrain.txt: 2640 fotos de 43 clases → 1710 de las 13 · la primera: {'ruta': 'train/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg', 'clase': 'Apple', 'label': 5}\nValueError: iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconic.jpg es de las iconic images: los autores las bajaron de terceros y no se usan"
+        }
+      ],
+      "verifica": "El ValueError de la iconic image, y las 13 clases con su id y su label. El check <code>datos</code> pasa en el paso 2.",
+      "ojo": "El label sale de <code>CLASES_GRUESAS</code>, no del id grueso del dataset: Juice tiene el id 19 y el label 0. Y la cabecera de <code>classes.csv</code> trae espacios después de las comas: compárala con <code>strip()</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "clases-gruesas",
+          "iconicas"
+        ],
+        "precalculos": [
+          "clases"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "datos",
+      "titulo": "Contar, medir las fotos y escribir el manifest",
+      "objetivo": "contar() y tamanos(): cuántas fotos de cada clase hay en cada parte, y de qué tamaño son → datos/manifest.csv, labels.json y datos.json.",
+      "conceptos": [
+        "epoca"
+      ],
+      "explica": "Antes de entrenar se mira lo que hay. Las tres partes: <b>train</b> (con esas se entrena), <b>val</b> (se evalúa al final de cada época: no se entrena con ellas) y <b>test</b> (una sola vez, al final: la exactitud que se reporta). <code>contar()</code> deja todas las clases en cada parte aunque valgan 0: Soy-Milk no tiene fotos en val, y eso se dice en vez de esconderlo. <code>tamanos()</code> abre cada foto con Pillow (solo la cabecera: no decodifica el JPEG) y anota su tamaño: si alguna tuviera el lado corto menor a 224, el recorte la tendría que agrandar e inventaría pixeles. <code>main()</code> escribe el <b>manifest</b>: una fila por foto con su parte, ruta, clase y label. Es lo que leen <code>entrenar.py</code> y <code>exportar.py</code>, en la Mac y en la laptop.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/datos.py",
+          "code": "\"\"\"Pasos 1 y 2: del Grocery Store Dataset a las 13 clases del caso → datos/manifest.csv, datos/labels.json y datos/datos.json.\n\n    python pipeline/datos.py              # con los índices de mundo/grocery/ y, si ya corriste datos/bajar.sh, las fotos\n    python pipeline/datos.py --imprime    # lo mismo, sin escribir nada\n\nContrato (lo que escribes: leer_clases, leer_parte, elegir, contar y tamanos; lo demás viene hecho):\n- leer_clases(csv) → {id grueso: nombre grueso}. classes.csv trae una fila por clase fina (81) con su clase gruesa; varias\n  finas comparten gruesa. Si la cabecera no es la del dataset, ValueError.\n- leer_parte(txt) → [(ruta, id fino, id grueso)], una por línea no vacía de train.txt, val.txt o test.txt («ruta, fino, grueso»).\n- elegir(filas, gruesas, quiero) → [{ruta, clase, label}]: solo las fotos cuya clase gruesa está en `quiero` (CLASES_GRUESAS de\n  caso.env), con label = su posición en `quiero` (Juice → 0, Yoghurt → 1…). ValueError si una clase de `quiero` no existe en\n  `gruesas`, o si una ruta es de las iconic images (contiene «iconic»): esas fotos no son de los autores y no se usan.\n- contar(manifest, quiero) → {parte: {clase: n}} con todas las clases de `quiero` en cada parte, aunque sean 0.\n- tamanos(raiz, rutas) → {tamanos: {«348x348»: n, …}, lado_corto_min, faltan: [rutas que no están en el disco]}: abre cada foto\n  con Pillow (solo la cabecera: Image.open no decodifica) y anota su tamaño. Una foto con el lado corto menor a LADO (224) se\n  tendría que agrandar para el recorte, y el modelo vería pixeles inventados.\n- El manifest (parte, ruta, clase, label) lo escribe main(), con las huellas de los índices; labels.json es `quiero`, en orden.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport csv\nimport json\nimport sys\nfrom pathlib import Path\n\nfrom PIL import Image\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import DATOS_JSON, GROCERY, LABELS, MANIFEST, caso, dataset_dir, escribir_json, escribir_texto, sha256_de  # noqa: E402\n\nCABECERA = [\"Class Name (str)\", \"Class ID (int)\", \"Coarse Class Name (str)\", \"Coarse Class ID (int)\", \"Iconic Image Path (str)\",\n            \"Product Description Path (str)\"]\nPARTES = (\"train\", \"val\", \"test\")\n\n\n# ---------------------------------------------------------------- lo que escribes\ndef leer_clases(ruta: Path) -> dict[int, str]:\n    with open(ruta, newline=\"\") as f:\n        filas = list(csv.reader(f))\n    if [x.strip() for x in filas[0]] != CABECERA:\n        raise ValueError(f\"{ruta.name}: la cabecera no es la de classes.csv del Grocery Store Dataset: {filas[0]}\")\n    return {int(r[3]): r[2].strip() for r in filas[1:] if r}\n\n\ndef leer_parte(ruta: Path) -> list[tuple[str, int, int]]:\n    out = []\n    for linea in ruta.read_text().splitlines():\n        if linea.strip():\n            r, fino, grueso = (x.strip() for x in linea.split(\",\"))\n            out.append((r, int(fino), int(grueso)))\n    return out\n\n\ndef elegir(filas: list[tuple[str, int, int]], gruesas: dict[int, str], quiero: list[str]) -> list[dict]:\n    faltan = [q for q in quiero if q not in gruesas.values()]\n    if faltan:\n        raise ValueError(f\"las clases {faltan} no existen en classes.csv (¿un typo en CLASES_GRUESAS?)\")\n    out = []\n    for r, _, g in filas:\n        if \"iconic\" in r.lower():\n            raise ValueError(f\"{r} es de las iconic images: los autores las bajaron de terceros y no se usan\")\n        if gruesas[g] in quiero:\n            out.append({\"ruta\": r, \"clase\": gruesas[g], \"label\": quiero.index(gruesas[g])})\n    return out\n\n\ndef contar(manifest: dict[str, list[dict]], quiero: list[str]) -> dict[str, dict[str, int]]:\n    out = {p: {q: 0 for q in quiero} for p in manifest}\n    for p, filas in manifest.items():\n        for f in filas:\n            out[p][f[\"clase\"]] += 1\n    return out\n\n\ndef tamanos(raiz: Path, rutas: list[str]) -> dict:\n    cuenta: dict[str, int] = {}\n    corto, faltan = None, []\n    for r in rutas:\n        p = raiz / \"dataset\" / r\n        if not p.exists():\n            faltan.append(r)\n            continue\n        with Image.open(p) as im:\n            w, h = im.size\n        cuenta[f\"{w}x{h}\"] = cuenta.get(f\"{w}x{h}\", 0) + 1\n        corto = min(w, h) if corto is None else min(corto, w, h)\n    return {\"tamanos\": dict(sorted(cuenta.items(), key=lambda kv: -kv[1])), \"lado_corto_min\": corto, \"faltan\": faltan}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef todo(c: dict) -> dict:\n    \"\"\"Los índices de mundo/grocery/ → el manifest por parte, sus cuentas, y las fotos si ya están en datos/.\"\"\"\n    quiero = c[\"CLASES_GRUESAS\"]\n    gruesas = leer_clases(GROCERY / \"classes.csv\")\n    manifest = {p: elegir(leer_parte(GROCERY / f\"{p}.txt\"), gruesas, quiero) for p in PARTES}\n    raiz = dataset_dir(c)\n    fotos = None\n    if raiz.exists():\n        for p in PARTES:   # los índices del kit tienen que ser los del dataset bajado (el mismo commit)\n            if sha256_de(GROCERY / f\"{p}.txt\") != sha256_de(raiz / \"dataset\" / f\"{p}.txt\"):\n                raise ValueError(f\"mundo/grocery/{p}.txt no es el {p}.txt del dataset bajado: ¿otro commit?\")\n        fotos = tamanos(raiz, [f[\"ruta\"] for p in PARTES for f in manifest[p]])\n    return {\"quiero\": quiero, \"gruesas\": len(set(gruesas)), \"manifest\": manifest, \"cuentas\": contar(manifest, quiero), \"fotos\": fotos,\n            \"huellas\": {f\"{n}\": sha256_de(GROCERY / n) for n in (\"classes.csv\", \"train.txt\", \"val.txt\", \"test.txt\")}}\n\n\ndef markdown(t: dict, c: dict) -> str:\n    q, k = t[\"quiero\"], t[\"cuentas\"]\n    out = [f\"# Los datos del caso: {len(q)} clases gruesas del Grocery Store Dataset\", \"\",\n           f\"classes.csv trae {t['gruesas']} clases gruesas; el caso usa {len(q)}. label = la posición en CLASES_GRUESAS.\", \"\",\n           \"| label | clase | train | val | test | total |\", \"|---|---|---|---|---|---|\"]\n    for i, n in enumerate(q):\n        out.append(f\"| {i} | {n} | {k['train'][n]} | {k['val'][n]} | {k['test'][n]} | {sum(k[p][n] for p in PARTES)} |\")\n    tot = {p: sum(k[p].values()) for p in PARTES}\n    out += [f\"| | **total** | {tot['train']} | {tot['val']} | {tot['test']} | {sum(tot.values())} |\", \"\"]\n    vacias = [n for n in q if k[\"val\"][n] == 0]\n    if vacias:\n        out.append(f\"⚠ sin fotos en val: {', '.join(vacias)}. Su exactitud por época no se ve; se mide en test.\")\n    if t[\"fotos\"] is None:\n        out.append(f\"Fotos: todavía no están en {dataset_dir(c).relative_to(RAIZ)}/ (bash datos/bajar.sh). Los tamaños, pendientes.\")\n    else:\n        f = t[\"fotos\"]\n        out.append(f\"Fotos en el disco: {sum(f['tamanos'].values())} de {sum(tot.values())}; faltan {len(f['faltan'])}. \"\n                   f\"Tamaños: {', '.join(f'{n} × {d}' for d, n in f['tamanos'].items())}. El lado corto más chico: {f['lado_corto_min']} px \"\n                   f\"({'≥' if (f['lado_corto_min'] or 0) >= c['LADO'] else '<'} {c['LADO']}).\")\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--imprime\", action=\"store_true\", help=\"solo imprime: no escribe datos/\")\n    a = ap.parse_args()\n    c = caso()\n    t = todo(c)\n    md = markdown(t, c)\n    print(md, end=\"\")\n    if a.imprime:\n        return\n    filas = [{\"parte\": p, **f} for p in PARTES for f in t[\"manifest\"][p]]\n    MANIFEST.parent.mkdir(parents=True, exist_ok=True)\n    with open(MANIFEST.with_suffix(\".tmp\"), \"w\", newline=\"\") as f:\n        w = csv.DictWriter(f, fieldnames=[\"parte\", \"ruta\", \"clase\", \"label\"], lineterminator=\"\\n\")\n        w.writeheader()\n        w.writerows(filas)\n    MANIFEST.with_suffix(\".tmp\").replace(MANIFEST)\n    escribir_texto(LABELS, json.dumps(t[\"quiero\"], ensure_ascii=False) + \"\\n\")\n    escribir_json(DATOS_JSON, {\"clases\": t[\"quiero\"], \"cuentas\": t[\"cuentas\"], \"fotos\": t[\"fotos\"], \"huellas\": t[\"huellas\"],\n                               \"dataset_commit\": c[\"DATASET_COMMIT\"], \"manifest_sha256\": sha256_de(MANIFEST)})\n    escribir_texto(DATOS_JSON.with_suffix(\".md\"), md)\n    print(f\"✓ {MANIFEST.relative_to(RAIZ)} ({len(filas)} fotos), {LABELS.relative_to(RAIZ)} y {DATOS_JSON.relative_to(RAIZ)}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>todo()</code>, <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python - <<'EOF'\n# Lo que ve el modelo por clase: si una clase tiene pocas fotos, la exactitud promedio casi no la «siente».\ncuentas = {\"Juice\": 247, \"Apple\": 278, \"Orange\": 57, \"Soyghurt\": 51, \"Soy-Milk\": 60}\ntotal = 1710\nfor n, k in cuentas.items():\n    print(f\"{n:<9} {k:>3} de {total} fotos de train = {k / total * 100:4.1f} %\")\nprint(f\"un modelo que nunca dijera Orange perdería solo {56 / 1601 * 100:.1f} puntos de exactitud en test (56 de 1,601 fotos)\")\nEOF",
+          "nota": "Un precálculo: lo que pesa cada clase.",
+          "donde": "mac",
+          "salida": "Juice     247 de 1710 fotos de train = 14.4 %\nApple     278 de 1710 fotos de train = 16.3 %\nOrange     57 de 1710 fotos de train =  3.3 %\nSoyghurt   51 de 1710 fotos de train =  3.0 %\nSoy-Milk   60 de 1710 fotos de train =  3.5 %\nun modelo que nunca dijera Orange perdería solo 3.5 puntos de exactitud en test (56 de 1,601 fotos)"
+        },
+        {
+          "code": "python pipeline/datos.py",
+          "nota": "En tu Mac (≈ 1 s). Escribe <code>datos/manifest.csv</code>, <code>labels.json</code>, <code>datos.json</code> y <code>datos.md</code>.",
+          "donde": "mac",
+          "salida": "# Los datos del caso: 13 clases gruesas del Grocery Store Dataset\n\nclasses.csv trae 43 clases gruesas; el caso usa 13. label = la posición en CLASES_GRUESAS.\n\n| label | clase | train | val | test | total |\n|---|---|---|---|---|---|\n| 0 | Juice | 247 | 29 | 219 | 495 |\n| 1 | Yoghurt | 181 | 20 | 172 | 373 |\n| 2 | Milk | 182 | 26 | 164 | 372 |\n| 3 | Soy-Milk | 60 | 0 | 58 | 118 |\n| 4 | Soyghurt | 51 | 10 | 47 | 108 |\n| 5 | Apple | 278 | 22 | 276 | 576 |\n| 6 | Melon | 154 | 20 | 153 | 327 |\n| 7 | Pear | 116 | 5 | 108 | 229 |\n| 8 | Satsumas | 70 | 5 | 68 | 143 |\n| 9 | Orange | 57 | 5 | 56 | 118 |\n| 10 | Pepper | 112 | 15 | 110 | 237 |\n| 11 | Tomato | 127 | 8 | 100 | 235 |\n| 12 | Potato | 75 | 10 | 70 | 155 |\n| | **total** | 1710 | 175 | 1601 | 3486 |\n\n⚠ sin fotos en val: Soy-Milk. Su exactitud por época no se ve; se mide en test.\nFotos en el disco: 3486 de 3486; faltan 0. Tamaños: 3224 × 348x348, 240 × 348x464, 22 × 464x348. El lado corto más chico: 348 px (≥ 224).\n✓ datos/manifest.csv (3486 fotos), datos/labels.json y datos/datos.json"
+        },
+        {
+          "code": "python verificar.py datos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ datos      13 clases · 3,486 fotos (train 1,710, val 175, test 1,601) · Soy-Milk sin val · todas de 348 px o más\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py datos</code> en verde: 43 clases gruesas, las cuentas de las 13 contra las de los índices, las iconic images y una clase que no existe rechazadas, las 3,486 fotos en el disco con su tamaño, y el manifest al día.",
+      "ojo": "Las cuentas de train, val y test vienen de los autores del dataset: no se rehacen. Si mezclas val con train «para tener más fotos», la exactitud de val deja de decir nada.",
+      "en_pagina": {
+        "conceptos": [
+          "epoca"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "paso",
+      "titulo": "Un paso de entrenamiento: FP32, FP16 mixto y acumulación",
+      "objetivo": "construir(), escalador() y paso(): la ResNet-50 con su capa nueva; un paso con autocast y GradScaler en FP16 (apagado en FP32); y la acumulación de gradientes.",
+      "conceptos": [
+        "fine-tuning",
+        "fp16",
+        "bf16",
+        "autocast",
+        "gradscaler",
+        "acumulacion"
+      ],
+      "explica": "<code>construir()</code> toma la ResNet-50 de torchvision con los <b>pesos de ImageNet</b> y cambia su última capa (<code>fc</code>, de 2048 entradas a 1000 clases) por una nueva de 2048 a 13, con pesos al azar. Eso es el <b>ajuste fino</b>: lo que la red ya sabe ver (bordes, texturas, formas) se queda; se entrena toda, con una tasa chica, para que aprenda tus clases. Un <b>paso</b> es: forward, pérdida, backward y mover los pesos. En <b>FP16 mixto</b>, el forward va dentro de <code>torch.autocast</code>: cada operación elige su tipo (convoluciones en FP16, la pérdida en FP32), y los pesos siguen en FP32. FP16 tiene un rango corto: un gradiente menor que ≈ 6e-8 se vuelve cero. El <b>GradScaler</b> multiplica la pérdida por 65,536 antes del backward y divide los gradientes antes de mover los pesos; si alguno sale inf o NaN, salta el paso y baja la escala a la mitad. En FP32 se apaga y el mismo código hace un paso normal. <b>BF16</b> no necesitaría escalador (tiene el rango de FP32), pero la RTX 2060 es Turing: sus tensor cores hacen FP16. La <b>acumulación</b>: con <code>acumular</code> = 4, cuatro batches suman sus gradientes (cada pérdida dividida entre 4) y el optimizador se mueve una vez.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/entrenar.py",
+          "code": "def construir(clases: int, pesos: str | None) -> nn.Module:\n    modelo = torchvision.models.resnet50(weights=pesos)       # «IMAGENET1K_V2»: se bajan la primera vez (97.8 MB)\n    modelo.fc = nn.Linear(modelo.fc.in_features, clases)      # la capa final nueva, con sus pesos al azar\n    return modelo\n\n\ndef escalador(precision: str, dispositivo: str) -> torch.amp.GradScaler:\n    return torch.amp.GradScaler(dispositivo, enabled=precision == \"fp16\")\n\n\ndef paso(modelo, x, y, opt, esc, precision: str, acumular: int, i: int, dtype=torch.float16) -> tuple[float, str]:\n    disp = x.device.type\n    with torch.autocast(disp, dtype=dtype, enabled=precision == \"fp16\"):\n        perdida = nn.functional.cross_entropy(modelo(x), y)  # dentro de autocast: las convoluciones van en FP16\n    esc.scale(perdida / acumular).backward()                  # los gradientes se SUMAN en .grad hasta el zero_grad\n    if (i + 1) % acumular:\n        return perdida.item(), \"acumula\"\n    antes = esc.get_scale()\n    esc.step(opt)                                             # desescala los gradientes; si hay inf o NaN, no mueve nada\n    esc.update()                                              # sin inf: la escala crece de vez en cuando; con inf: se baja a la mitad\n    opt.zero_grad(set_to_none=True)\n    return perdida.item(), \"saltado\" if esc.get_scale() < antes else \"paso\"",
+          "nota": "Solo estas tres; el archivo completo, en el paso 5."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python - <<'EOF'\n# FP16: 16 bits (1 de signo, 5 de exponente, 10 de mantisa). Lo más grande, lo normal más chico y lo más chico que no es cero.\nimport torch\nfi = torch.finfo(torch.float16)\nprint(f\"FP16: máximo {fi.max:,.0f} · normal más chico {fi.tiny:.2e} · el más chico (subnormal) {fi.smallest_normal * 2**-10:.2e}\")\nb = torch.finfo(torch.bfloat16)\nprint(f\"BF16: máximo {b.max:.2e} (el rango de FP32) · pero solo 7 bits de mantisa: 1 + 1/256 = {torch.tensor(1 + 1/256, dtype=torch.bfloat16).item()}\")\ng = torch.tensor(1e-8)\nprint(f\"un gradiente de 1e-8 en FP16: {g.half().item()} (se volvió cero) · por 65,536 primero: {(g * 65536).half().item():.3e} (sobrevive)\")\nEOF",
+          "nota": "Un precálculo: por qué FP16 necesita el escalador.",
+          "donde": "mac",
+          "salida": "FP16: máximo 65,504 · normal más chico 6.10e-05 · el más chico (subnormal) 5.96e-08\nBF16: máximo 3.39e+38 (el rango de FP32) · pero solo 7 bits de mantisa: 1 + 1/256 = 1.0\nun gradiente de 1e-8 en FP16: 0.0 (se volvió cero) · por 65,536 primero: 6.552e-04 (sobrevive)"
+        },
+        {
+          "code": "python - <<'EOF'\n# Dentro de torch.autocast, cada operación elige su tipo: la convolución y la lineal en FP16, la pérdida en FP32.\nimport sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport torch, entrenar as e\nm = e.construir(13, None)\nx, y = torch.randn(2, 3, 224, 224), torch.tensor([0, 5])\nwith torch.autocast(\"cpu\", dtype=torch.float16):\n    h = m.conv1(x)\n    z = m(x)\n    p = torch.nn.functional.cross_entropy(z, y)\nprint(f\"pesos de conv1: {m.conv1.weight.dtype} (los originales no cambian) · su salida: {h.dtype} · logits: {z.dtype} · pérdida: {p.dtype}\")\nesc = e.escalador(\"fp16\", \"cpu\")\nprint(f\"GradScaler: escala de arranque {esc.get_scale():,.0f} (2**16) · fp32: prendido = {e.escalador('fp32', 'cpu').is_enabled()}\")\nEOF",
+          "nota": "En tu Mac, en la CPU: lo que hace autocast con cada tipo. Mismo código que en la GPU.",
+          "donde": "mac",
+          "salida": "pesos de conv1: torch.float32 (los originales no cambian) · su salida: torch.float16 · logits: torch.float16 · pérdida: torch.float32\nGradScaler: escala de arranque 65,536 (2**16) · fp32: prendido = False"
+        },
+        {
+          "code": "python verificar.py paso",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ paso       23,534,669 parámetros, todos entrenables · acumular 2 × 4 = 1 × 8 · FP16: un inf salta el paso y la escala baja de 65,536 a 32,768\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py paso</code> en verde: 23,534,669 parámetros, todos entrenables; acumular 2 batches de 4 deja los mismos pesos que 1 de 8; y en FP16, un inf salta el paso y baja la escala a la mitad sin mover los pesos.",
+      "ojo": "El <code>zero_grad</code> va después del <code>step</code>, no al principio de cada micro-paso: si no, el segundo batch borra el gradiente del primero y la acumulación no acumula. Y <code>paso()</code> devuelve la pérdida sin dividir, para poder comparar corridas.",
+      "en_pagina": {
+        "conceptos": [
+          "fine-tuning",
+          "fp16",
+          "bf16",
+          "autocast",
+          "gradscaler",
+          "acumulacion"
+        ],
+        "precalculos": [
+          "fp16"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "epoca",
+      "titulo": "Una época y la evaluación",
+      "objetivo": "epoca() y evaluar(): una vuelta a train contando pasos, saltados y fotos por segundo; y la exactitud con su matriz de confusión.",
+      "conceptos": [
+        "epoca",
+        "aumentacion",
+        "dataloader",
+        "fotos-s",
+        "exactitud"
+      ],
+      "explica": "Una <b>época</b> es una vuelta a las fotos de train. El <b>DataLoader</b> (viene hecho) arma los batches: lee cada JPEG, lo pasa por <code>aumentar()</code> (un recorte al azar y un espejo: la <b>aumentación</b>, para que el modelo no memorice) y lo normaliza; con 4 <b>workers</b>, otros procesos preparan los siguientes mientras la GPU trabaja. <code>epoca()</code> llama a <code>paso()</code> por cada batch y cuenta: cuántos pasos dio el optimizador, cuántos saltó el escalador, cuántas pérdidas no fueron finitas, y las <b>fotos por segundo</b>. Para esa cuenta, el reloj se lee después de <code>sincronizar()</code>: la GPU trabaja en paralelo con Python, y sin esperar mides lo que tardó Python en encargar. Si el número de batches no es múltiplo de <code>acumular</code>, el último cierra su paso con lo que juntó. <code>evaluar()</code> va en <code>model.eval()</code> (BatchNorm usa sus promedios, no los del batch) y dentro de <code>torch.inference_mode()</code>: cuenta la <b>exactitud</b> y la <b>matriz de confusión</b>, la tabla de qué dijo el modelo para cada clase real.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/entrenar.py",
+          "code": "def epoca(modelo, cargador, opt, esc, precision: str, acumular: int, dispositivo: str, dtype=torch.float16) -> dict:\n    modelo.train()\n    opt.zero_grad(set_to_none=True)\n    total = fotos = pasos = saltados = no_finitas = 0\n    perdidas = []\n    n = len(cargador)\n    sincronizar(dispositivo)\n    t = time.perf_counter()\n    for i, (x, y) in enumerate(cargador):\n        x, y = x.to(dispositivo, non_blocking=True), y.to(dispositivo, non_blocking=True)\n        ultimo = i == n - 1\n        # el último batch cierra el paso aunque no complete `acumular`: se finge que es el último micro-paso del grupo\n        j = acumular - 1 if ultimo and (i + 1) % acumular else i\n        p, estado = paso(modelo, x, y, opt, esc, precision, acumular, j, dtype)\n        fotos += len(y)\n        total += 1\n        if p == p and abs(p) != float(\"inf\"):\n            perdidas.append(p)\n        else:\n            no_finitas += 1\n        pasos += estado == \"paso\"\n        saltados += estado == \"saltado\"\n    sincronizar(dispositivo)\n    seg = time.perf_counter() - t\n    return {\"perdida\": sum(perdidas) / len(perdidas) if perdidas else float(\"nan\"), \"fotos_s\": fotos / seg, \"segundos\": seg,\n            \"pasos\": pasos, \"saltados\": saltados, \"no_finitas\": no_finitas, \"escala\": esc.get_scale() if esc.is_enabled() else 1.0}\n\n\ndef evaluar(modelo, cargador, precision: str, dispositivo: str, n_clases: int, dtype=torch.float16) -> dict:\n    modelo.eval()\n    matriz = [[0] * n_clases for _ in range(n_clases)]\n    with torch.inference_mode(), torch.autocast(torch.device(dispositivo).type, dtype=dtype, enabled=precision == \"fp16\"):\n        for x, y in cargador:\n            pred = modelo(x.to(dispositivo)).argmax(1).cpu()\n            for r, p in zip(y.tolist(), pred.tolist()):\n                matriz[r][p] += 1\n    por_clase = [[matriz[k][k], sum(matriz[k])] for k in range(n_clases)]\n    total = sum(t for _, t in por_clase)\n    return {\"exactitud\": sum(a for a, _ in por_clase) / total if total else float(\"nan\"), \"por_clase\": por_clase, \"matriz\": matriz}",
+          "nota": "Solo estas dos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python - <<'EOF'\n# Cuántos pasos del optimizador da una época de train (1,710 fotos), según el batch y la acumulación.\nimport math\nfor b, a in ((48, 1), (96, 1), (16, 4), (16, 1)):\n    lotes = math.ceil(1710 / b)\n    print(f\"batch {b:>2} × acumular {a} (efectivo {b * a:>2}): {lotes:>3} batches → {math.ceil(lotes / a):>3} pasos del optimizador\")\nEOF",
+          "nota": "Un precálculo: los pasos de una época.",
+          "donde": "mac",
+          "salida": "batch 48 × acumular 1 (efectivo 48):  36 batches →  36 pasos del optimizador\nbatch 96 × acumular 1 (efectivo 96):  18 batches →  18 pasos del optimizador\nbatch 16 × acumular 4 (efectivo 64): 107 batches →  27 pasos del optimizador\nbatch 16 × acumular 1 (efectivo 16): 107 batches → 107 pasos del optimizador"
+        },
+        {
+          "code": "python verificar.py epoca",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ epoca      epoca(): 3, 2 y 1 pasos del optimizador con acumular 1, 2 y 4 (10 fotos en batches de 4) · evaluar(): exactitud y matriz de confusión\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py epoca</code> en verde: con 10 fotos en batches de 4, 3, 2 y 1 pasos del optimizador con acumular 1, 2 y 4; y la exactitud y la matriz de un modelo que siempre dice 0.",
+      "ojo": "La primera época siempre va más lenta (cuDNN prueba algoritmos, los workers arrancan): por eso <code>comparar.py</code> usa la mediana de las épocas 2 en adelante.",
+      "en_pagina": {
+        "conceptos": [
+          "aumentacion",
+          "dataloader",
+          "fotos-s",
+          "exactitud"
+        ],
+        "precalculos": [
+          "pasos"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "escalera",
+      "titulo": "La escalera de batches hasta el OOM",
+      "objetivo": "escalera(): para cada batch, 3 pasos con fotos al azar, la memoria y las fotos por segundo, hasta el primer OOM.",
+      "conceptos": [
+        "escalera"
+      ],
+      "explica": "La estación 3 predijo y midió la memoria con un script del kit; ahora la <b>escalera</b> es tuya y mide también la velocidad, en FP32 y en FP16 mixto. Para cada batch: fotos al azar (se mide la GPU, no el disco), 3 pasos completos con <code>paso()</code>, y el reloj en los dos últimos (el primero calienta). Cada fila guarda el batch, las fotos por segundo, el pico de memoria de PyTorch y lo usado en toda la GPU, y si la pérdida fue finita. Se detiene en el primer <code>torch.OutOfMemoryError</code> y guarda su mensaje: el último batch que cupo es el máximo. En la Mac no se busca el OOM (la memoria de la GPU es la RAM de la Mac); en la laptop, sí.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/entrenar.py",
+          "code": "\"\"\"Pasos 3 a 6: ajustar la ResNet-50 del caso (fine-tuning) en FP32 o en FP16 mixto, con acumulación de gradientes, y la\nescalera de batches. Corre igual en tu Mac (MPS o CPU) y en la laptop (CUDA, dentro del contenedor que lanza laptop/entrenar.sh).\n\n    python pipeline/entrenar.py escalera --dispositivo mps --batches 8,16,32 --salida corridas/mac/escalera.txt\n    python pipeline/entrenar.py entrenar --dispositivo mps --precision fp32 --batch 16 --subconjunto 16 --epocas 2 --salida corridas/mac\n    (en la laptop: bash ~/dojo/entrenar/laptop/entrenar.sh escalera | fp32 | fp16 | acum)\n\nContrato (lo que escribes: construir, escalador, paso, epoca, evaluar y escalera; lo demás viene hecho):\n- construir(clases, pesos): la ResNet-50 de torchvision con los pesos de ImageNet `pesos` (o None: sin pesos, para pruebas), y\n  su capa final (fc, 2048 → 1000) cambiada por una nueva de 2048 → `clases`. Todo se entrena: no se congela nada.\n- escalador(precision, dispositivo): un torch.amp.GradScaler, prendido solo en fp16. En fp32 queda apagado: scale() devuelve la\n  pérdida tal cual y step() es un optimizer.step() normal. Así paso() es el mismo código en las dos precisiones.\n- paso(modelo, x, y, opt, esc, precision, acumular, i, dtype=torch.float16) → (pérdida, estado). El micro-paso i (desde 0):\n  forward y pérdida dentro de torch.autocast(dtype) si precision es fp16; la pérdida dividida entre `acumular`;\n  backward con esc.scale(...). Cada `acumular` micro-pasos (cuando (i + 1) % acumular == 0): esc.step(opt), esc.update() y\n  opt.zero_grad(set_to_none=True). Devuelve la pérdida SIN dividir (float, puede ser nan o inf) y el estado: «acumula» (todavía\n  no toca), «paso» (el optimizador se movió) o «saltado» (el escalador vio inf o NaN en los gradientes, no movió los pesos y\n  bajó su escala: se nota porque la escala después de update() es menor que antes).\n- epoca(modelo, cargador, opt, esc, precision, acumular, dispositivo, dtype) → {perdida, fotos_s, segundos, pasos, saltados,\n  no_finitas, escala}: una vuelta al cargador con modelo.train(). fotos_s = fotos ÷ segundos, con el reloj después de\n  sincronizar el dispositivo (la GPU trabaja en paralelo con Python). no_finitas = micro-pasos con la pérdida nan o inf.\n  Si el número de batches no es múltiplo de `acumular`, el último paso se da con lo que se juntó (no se tira).\n- evaluar(modelo, cargador, precision, dispositivo, n_clases, dtype) → {exactitud, por_clase: [aciertos, total] por label,\n  matriz: n_clases × n_clases (real × predicha)}: modelo.eval() y torch.inference_mode(), con autocast si es fp16.\n- escalera(modelo, opt, precision, batches, dispositivo, lado, clases, dtype) → {filas, oom}: para cada batch, fotos al azar\n  (no del disco: se mide la GPU, no el disco), 3 pasos completos y el reloj en los 2 últimos. Cada fila: batch, fotos_s y la\n  memoria de memoria(). Se detiene en el primer torch.OutOfMemoryError: oom = {batch, mensaje} (o None si nada se llenó).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport csv\nimport json\nimport os\nimport platform\nimport random\nimport socket\nimport sys\nimport time\nfrom datetime import datetime\nfrom pathlib import Path\n\nimport torch\nimport torchvision\nfrom torch import nn\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CAB_ENTRENAMIENTO, CAB_ESCALERA, LABELS, MANIFEST, MIB, caso, dataset_dir, sha256_de  # noqa: E402\nfrom mundo.preprocess import aumentar, preprocess  # noqa: E402\n\nDTYPES = {\"float16\": torch.float16, \"bfloat16\": torch.bfloat16}\n\n\n# ---------------------------------------------------------------- lo que escribes\ndef construir(clases: int, pesos: str | None) -> nn.Module:\n    modelo = torchvision.models.resnet50(weights=pesos)       # «IMAGENET1K_V2»: se bajan la primera vez (97.8 MB)\n    modelo.fc = nn.Linear(modelo.fc.in_features, clases)      # la capa final nueva, con sus pesos al azar\n    return modelo\n\n\ndef escalador(precision: str, dispositivo: str) -> torch.amp.GradScaler:\n    return torch.amp.GradScaler(dispositivo, enabled=precision == \"fp16\")\n\n\ndef paso(modelo, x, y, opt, esc, precision: str, acumular: int, i: int, dtype=torch.float16) -> tuple[float, str]:\n    disp = x.device.type\n    with torch.autocast(disp, dtype=dtype, enabled=precision == \"fp16\"):\n        perdida = nn.functional.cross_entropy(modelo(x), y)  # dentro de autocast: las convoluciones van en FP16\n    esc.scale(perdida / acumular).backward()                  # los gradientes se SUMAN en .grad hasta el zero_grad\n    if (i + 1) % acumular:\n        return perdida.item(), \"acumula\"\n    antes = esc.get_scale()\n    esc.step(opt)                                             # desescala los gradientes; si hay inf o NaN, no mueve nada\n    esc.update()                                              # sin inf: la escala crece de vez en cuando; con inf: se baja a la mitad\n    opt.zero_grad(set_to_none=True)\n    return perdida.item(), \"saltado\" if esc.get_scale() < antes else \"paso\"\n\n\ndef epoca(modelo, cargador, opt, esc, precision: str, acumular: int, dispositivo: str, dtype=torch.float16) -> dict:\n    modelo.train()\n    opt.zero_grad(set_to_none=True)\n    total = fotos = pasos = saltados = no_finitas = 0\n    perdidas = []\n    n = len(cargador)\n    sincronizar(dispositivo)\n    t = time.perf_counter()\n    for i, (x, y) in enumerate(cargador):\n        x, y = x.to(dispositivo, non_blocking=True), y.to(dispositivo, non_blocking=True)\n        ultimo = i == n - 1\n        # el último batch cierra el paso aunque no complete `acumular`: se finge que es el último micro-paso del grupo\n        j = acumular - 1 if ultimo and (i + 1) % acumular else i\n        p, estado = paso(modelo, x, y, opt, esc, precision, acumular, j, dtype)\n        fotos += len(y)\n        total += 1\n        if p == p and abs(p) != float(\"inf\"):\n            perdidas.append(p)\n        else:\n            no_finitas += 1\n        pasos += estado == \"paso\"\n        saltados += estado == \"saltado\"\n    sincronizar(dispositivo)\n    seg = time.perf_counter() - t\n    return {\"perdida\": sum(perdidas) / len(perdidas) if perdidas else float(\"nan\"), \"fotos_s\": fotos / seg, \"segundos\": seg,\n            \"pasos\": pasos, \"saltados\": saltados, \"no_finitas\": no_finitas, \"escala\": esc.get_scale() if esc.is_enabled() else 1.0}\n\n\ndef evaluar(modelo, cargador, precision: str, dispositivo: str, n_clases: int, dtype=torch.float16) -> dict:\n    modelo.eval()\n    matriz = [[0] * n_clases for _ in range(n_clases)]\n    with torch.inference_mode(), torch.autocast(torch.device(dispositivo).type, dtype=dtype, enabled=precision == \"fp16\"):\n        for x, y in cargador:\n            pred = modelo(x.to(dispositivo)).argmax(1).cpu()\n            for r, p in zip(y.tolist(), pred.tolist()):\n                matriz[r][p] += 1\n    por_clase = [[matriz[k][k], sum(matriz[k])] for k in range(n_clases)]\n    total = sum(t for _, t in por_clase)\n    return {\"exactitud\": sum(a for a, _ in por_clase) / total if total else float(\"nan\"), \"por_clase\": por_clase, \"matriz\": matriz}\n\n\ndef escalera(modelo, opt, precision: str, batches: list[int], dispositivo: str, lado: int, clases: int, dtype=torch.float16) -> dict:\n    modelo.train()\n    esc = escalador(precision, torch.device(dispositivo).type)\n    filas, oom = [], None\n    for b in batches:\n        x = y = None\n        vaciar(dispositivo)\n        try:\n            x = torch.randn(b, 3, lado, lado, device=dispositivo)\n            y = torch.randint(0, clases, (b,), device=dispositivo)\n            finita = True\n            for k in range(3):\n                if k == 1:\n                    reiniciar_pico(dispositivo)\n                    sincronizar(dispositivo)\n                    t = time.perf_counter()\n                p, _ = paso(modelo, x, y, opt, esc, precision, 1, 0, dtype)\n                finita = finita and p == p and abs(p) != float(\"inf\")\n            sincronizar(dispositivo)\n            filas.append({\"batch\": b, \"fotos_s\": 2 * b / (time.perf_counter() - t), **memoria(dispositivo), \"perdida_finita\": finita})\n        except torch.OutOfMemoryError as e:\n            oom = {\"batch\": b, \"mensaje\": \" \".join(str(e).split())}\n            break\n        finally:\n            x = y = None\n            opt.zero_grad(set_to_none=True)\n    vaciar(dispositivo)\n    return {\"filas\": filas, \"oom\": oom}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef sincronizar(dispositivo: str) -> None:\n    \"\"\"Espera a que la GPU termine lo encargado (si no, el reloj mide solo el encargo).\"\"\"\n    tipo = torch.device(dispositivo).type\n    if tipo == \"cuda\":\n        torch.cuda.synchronize()\n    elif tipo == \"mps\":\n        torch.mps.synchronize()\n\n\ndef reiniciar_pico(dispositivo: str) -> None:\n    if torch.device(dispositivo).type == \"cuda\":\n        torch.cuda.reset_peak_memory_stats()\n\n\ndef vaciar(dispositivo: str) -> None:\n    import gc\n\n    gc.collect()\n    tipo = torch.device(dispositivo).type\n    if tipo == \"cuda\":\n        torch.cuda.empty_cache()\n    elif tipo == \"mps\":\n        torch.mps.empty_cache()\n\n\ndef memoria(dispositivo: str) -> dict:\n    \"\"\"En MiB. CUDA: lo de tus tensores (allocated), su pico, lo que apartó PyTorch (reserved), su pico, y lo usado en TODA la GPU\n    (Windows y el contexto de CUDA incluidos). MPS solo dice lo de tus tensores y lo que el driver apartó: sin picos (nd).\n    En la CPU, nada (nd).\"\"\"\n    tipo = torch.device(dispositivo).type\n    if tipo == \"cuda\":\n        libre, total = torch.cuda.mem_get_info()\n        return {\"max_allocated_mib\": torch.cuda.max_memory_allocated() / MIB, \"max_reserved_mib\": torch.cuda.max_memory_reserved() / MIB,\n                \"usado_mib\": (total - libre) / MIB, \"total_mib\": total / MIB}\n    if tipo == \"mps\":\n        return {\"max_allocated_mib\": None, \"max_reserved_mib\": torch.mps.driver_allocated_memory() / MIB, \"usado_mib\": None, \"total_mib\": None}\n    return {\"max_allocated_mib\": None, \"max_reserved_mib\": None, \"usado_mib\": None, \"total_mib\": None}\n\n\nclass Fotos(torch.utils.data.Dataset):\n    \"\"\"Las fotos de una parte del manifest (train, val o test): bytes del disco → preprocess() (o aumentar() al entrenar).\n    Cada índice llega como (i, vuelta) desde Orden: el recorte al azar depende de la foto y de la época, y sale igual con la\n    misma semilla, aunque lo calcule otro proceso (los workers del DataLoader son copias que no ven lo que cambia aquí).\"\"\"\n\n    def __init__(self, filas: list[dict], raiz: Path, entrenar: bool, semilla: int):\n        self.filas, self.raiz, self.entrenar, self.semilla = filas, raiz, entrenar, semilla\n\n    def __len__(self):\n        return len(self.filas)\n\n    def __getitem__(self, k):\n        i, vuelta = k\n        f = self.filas[i]\n        data = (self.raiz / \"dataset\" / f[\"ruta\"]).read_bytes()\n        x = aumentar(data, random.Random(f\"{self.semilla}-{vuelta}-{i}\")) if self.entrenar else preprocess(data)\n        return torch.from_numpy(x), int(f[\"label\"])\n\n\nclass Orden(torch.utils.data.Sampler):\n    \"\"\"El orden de las fotos de cada época, en el proceso principal: barajado con la semilla y la época (o en orden, al evaluar).\"\"\"\n\n    def __init__(self, n: int, barajar: bool, semilla: int):\n        self.n, self.barajar, self.semilla, self.vuelta = n, barajar, semilla, 0\n\n    def __iter__(self):\n        idx = list(range(self.n))\n        if self.barajar:\n            random.Random(f\"{self.semilla}-orden-{self.vuelta}\").shuffle(idx)\n        return iter([(i, self.vuelta) for i in idx])\n\n    def __len__(self):\n        return self.n\n\n\ndef partes(subconjunto: int | None) -> dict[str, list[dict]]:\n    \"\"\"El manifest de datos.py, por parte; con subconjunto, solo las primeras N fotos de cada clase en cada parte.\"\"\"\n    with open(MANIFEST) as f:\n        filas = list(csv.DictReader(f))\n    out = {}\n    for p in (\"train\", \"val\", \"test\"):\n        xs = [r for r in filas if r[\"parte\"] == p]\n        if subconjunto:\n            cuenta: dict[str, int] = {}\n            pocas = []\n            for r in xs:\n                if cuenta.get(r[\"label\"], 0) < subconjunto:\n                    cuenta[r[\"label\"]] = cuenta.get(r[\"label\"], 0) + 1\n                    pocas.append(r)\n            xs = pocas\n        out[p] = xs\n    return out\n\n\ndef versiones(dispositivo: str) -> list[str]:\n    out = [f\"python={platform.python_version()}\", f\"torch={torch.__version__}\", f\"torchvision={torchvision.__version__}\", f\"dispositivo={dispositivo}\"]\n    tipo = torch.device(dispositivo).type\n    if tipo == \"cuda\":\n        p = torch.cuda.get_device_properties(0)\n        out += [f\"cuda={torch.version.cuda}\", f\"cudnn={torch.backends.cudnn.version()}\", f\"gpu={p.name}\", f\"cc={p.major}.{p.minor}\",\n                f\"total_mib={p.total_memory / MIB:.1f}\"]\n    elif tipo == \"mps\":\n        import subprocess\n\n        chip = subprocess.run([\"sysctl\", \"-n\", \"machdep.cpu.brand_string\"], capture_output=True, text=True).stdout.strip() or platform.machine()\n        out += [f\"gpu={chip} (MPS)\", f\"macos={platform.mac_ver()[0]}\"]\n    else:\n        out += [f\"gpu=ninguna (CPU {platform.machine()})\"]\n    return out\n\n\ndef fmt(v) -> str:\n    if v is None:\n        return \"nd\"\n    if isinstance(v, bool):\n        return \"sí\" if v else \"no\"\n    return f\"{v:.1f}\" if isinstance(v, float) else str(v)\n\n\ndef cabecera(tipo: str) -> list[str]:\n    cab = CAB_ESCALERA if tipo == \"escalera\" else CAB_ENTRENAMIENTO\n    out = [f\"{cab} | {datetime.now().astimezone().isoformat(timespec='seconds')} | {socket.gethostname()}\", \"\", \"### windows\"]\n    out.append(os.environ.get(\"SMI_WINDOWS\", \"[sin nvidia-smi de Windows: no es la laptop]\").strip() or \"[nvidia-smi.exe no respondió]\")\n    return out\n\n\ndef main() -> None:\n    c = caso()\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"modo\", choices=[\"escalera\", \"entrenar\"])\n    ap.add_argument(\"--dispositivo\", default=\"cuda\" if torch.cuda.is_available() else \"mps\" if torch.backends.mps.is_available() else \"cpu\")\n    ap.add_argument(\"--precision\", choices=[\"fp32\", \"fp16\"], default=\"fp32\")\n    ap.add_argument(\"--batch\", type=int)\n    ap.add_argument(\"--acumular\", type=int, default=1)\n    ap.add_argument(\"--epocas\", type=int, default=c[\"EPOCAS\"])\n    ap.add_argument(\"--subconjunto\", type=int, help=\"N fotos por clase en cada parte (el ensayo de la Mac)\")\n    ap.add_argument(\"--batches\", help=\"la escalera, «16,32,48» (si no, ESCALERA de caso.env)\")\n    ap.add_argument(\"--precisiones\", default=\"fp32,fp16\")\n    ap.add_argument(\"--sin-pesos\", action=\"store_true\", help=\"sin bajar los pesos de ImageNet (solo para la escalera: la memoria es la misma)\")\n    ap.add_argument(\"--salida\", required=True, help=\"escalera: el archivo de la captura; entrenar: la carpeta de la corrida\")\n    a = ap.parse_args()\n    if torch.device(a.dispositivo).type == \"cuda\" and not torch.cuda.is_available():\n        sys.exit(\"torch.cuda.is_available() es False: el contenedor no ve la GPU (¿--gpus all? ¿el Toolkit de la estación 2?)\")\n    dtype = DTYPES[c[\"DTYPE_MIXTO\"]]\n    labels = c[\"CLASES_GRUESAS\"]\n    torch.manual_seed(c[\"SEMILLA\"])\n    out = cabecera(a.modo) + [\"### versiones\", *versiones(a.dispositivo)]\n    salida = Path(a.salida)\n\n    def soltar() -> None:\n        print(\"\\n\".join(out), flush=True)\n\n    if a.modo == \"escalera\":\n        batches = [int(b) for b in a.batches.split(\",\")] if a.batches else c[\"ESCALERA\"]\n        out.append(f\"modelo={c['MODELO']} lado={c['LADO']} clases={len(labels)} optimizador={c['OPTIMIZADOR']} dtype_mixto={c['DTYPE_MIXTO']} pesos={'ninguno' if a.sin_pesos else c['PESOS']}\")\n        for prec in a.precisiones.split(\",\"):\n            vaciar(a.dispositivo)\n            modelo = construir(len(labels), None if a.sin_pesos else c[\"PESOS\"]).to(a.dispositivo)\n            opt = torch.optim.AdamW(modelo.parameters(), lr=c[\"LR\"])\n            r = escalera(modelo, opt, prec, batches, a.dispositivo, c[\"LADO\"], len(labels), dtype)\n            out += [f\"### {prec}\", \"batch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita\"]\n            out += [\",\".join(fmt(f[k]) for k in (\"batch\", \"fotos_s\", \"max_allocated_mib\", \"max_reserved_mib\", \"usado_mib\", \"total_mib\", \"perdida_finita\")) for f in r[\"filas\"]]\n            out += [f\"### {prec}-oom\", f\"batch={r['oom']['batch']}\" if r[\"oom\"] else \"batch=ninguno\"]\n            if r[\"oom\"]:\n                out.append(f\"mensaje={r['oom']['mensaje']}\")\n            del modelo, opt\n        out.append(\"### fin\")\n        salida.parent.mkdir(parents=True, exist_ok=True)\n        salida.write_text(\"\\n\".join(out) + \"\\n\")\n        return soltar()\n\n    # entrenar\n    if not MANIFEST.exists() or json.loads(LABELS.read_text()) != labels:\n        sys.exit(\"falta datos/manifest.csv, o datos/labels.json no es el orden de CLASES_GRUESAS: python pipeline/datos.py\")\n    batch = a.batch or c[\"BATCH_FP16\" if a.precision == \"fp16\" else \"BATCH_FP32\"]\n    ps = partes(a.subconjunto)\n    raiz = dataset_dir(c)\n    tipo = torch.device(a.dispositivo).type\n    workers = c[\"WORKERS\"]\n    hacer = lambda p, ent: torch.utils.data.DataLoader(  # noqa: E731\n        Fotos(ps[p], raiz, ent, c[\"SEMILLA\"]), batch_size=batch, sampler=Orden(len(ps[p]), ent, c[\"SEMILLA\"]), num_workers=workers,\n        pin_memory=tipo == \"cuda\", persistent_workers=workers > 0)\n    cargas = {\"train\": hacer(\"train\", True), \"val\": hacer(\"val\", False), \"test\": hacer(\"test\", False)}\n    out += [\"### config\", f\"modo=entrenar precision={a.precision} dtype_mixto={c['DTYPE_MIXTO'] if a.precision == 'fp16' else 'no'} batch={batch} \"\n            f\"acumular={a.acumular} batch_efectivo={batch * a.acumular} epocas={a.epocas} lr={c['LR']} optimizador={c['OPTIMIZADOR']} pesos={c['PESOS']} \"\n            f\"workers={workers} semilla={c['SEMILLA']} subconjunto={a.subconjunto or 'no'}\",\n            f\"fotos train={len(ps['train'])} val={len(ps['val'])} test={len(ps['test'])} manifest_sha256={sha256_de(MANIFEST)}\",\n            f\"labels={','.join(labels)}\"]\n    modelo = construir(len(labels), c[\"PESOS\"]).to(a.dispositivo)\n    opt = torch.optim.AdamW(modelo.parameters(), lr=c[\"LR\"])\n    esc = escalador(a.precision, tipo)\n    out += [\"### epocas\", \"epoca,perdida,exactitud_val,fotos_s,segundos,pasos,saltados,no_finitas,escala,max_allocated_mib,max_reserved_mib\"]\n    reiniciar_pico(a.dispositivo)\n    t0 = time.perf_counter()\n    for n in range(1, a.epocas + 1):\n        cargas[\"train\"].sampler.vuelta = n\n        e = epoca(modelo, cargas[\"train\"], opt, esc, a.precision, a.acumular, a.dispositivo, dtype)\n        v = evaluar(modelo, cargas[\"val\"], a.precision, a.dispositivo, len(labels), dtype)\n        m = memoria(a.dispositivo)\n        out.append(\",\".join(fmt(x) for x in (n, f\"{e['perdida']:.4f}\", f\"{v['exactitud']:.4f}\", e[\"fotos_s\"], e[\"segundos\"], e[\"pasos\"],\n                                              e[\"saltados\"], e[\"no_finitas\"], e[\"escala\"], m[\"max_allocated_mib\"], m[\"max_reserved_mib\"])))\n        print(out[-1], file=sys.stderr, flush=True)\n    r = evaluar(modelo, cargas[\"test\"], a.precision, a.dispositivo, len(labels), dtype)\n    out += [\"### prueba\", f\"exactitud={r['exactitud']:.4f} fotos={sum(t for _, t in r['por_clase'])} minutos_total={(time.perf_counter() - t0) / 60:.1f}\",\n            \"clase,aciertos,total\"]\n    out += [f\"{labels[k]},{a_},{t_}\" for k, (a_, t_) in enumerate(r[\"por_clase\"])]\n    out += [\"### confusiones\", \"real,predicha,n\"]\n    pares = sorted(((r[\"matriz\"][i][j], i, j) for i in range(len(labels)) for j in range(len(labels)) if i != j and r[\"matriz\"][i][j]), reverse=True)\n    out += [f\"{labels[i]},{labels[j]},{n_}\" for n_, i, j in pares[:8]]\n    salida.mkdir(parents=True, exist_ok=True)\n    meta = {\"labels\": labels, \"modelo\": c[\"MODELO\"], \"pesos_base\": c[\"PESOS\"], \"precision\": a.precision, \"batch\": batch, \"acumular\": a.acumular,\n            \"epocas\": a.epocas, \"subconjunto\": a.subconjunto, \"dispositivo\": a.dispositivo, \"manifest_sha256\": sha256_de(MANIFEST),\n            \"exactitud_prueba\": r[\"exactitud\"], \"torch\": str(torch.__version__)}\n    torch.save({\"state_dict\": {k: v.detach().cpu() for k, v in modelo.state_dict().items()}, \"meta\": meta}, salida / \"pesos.pt\")\n    (salida / \"labels.json\").write_text(json.dumps(labels, ensure_ascii=False) + \"\\n\")\n    out += [\"### pesos\", f\"archivo=pesos.pt sha256={sha256_de(salida / 'pesos.pt')} bytes={(salida / 'pesos.pt').stat().st_size}\", \"### fin\"]\n    (salida / \"captura.txt\").write_text(\"\\n\".join(out) + \"\\n\")\n    (salida / \"metricas.json\").write_text(json.dumps({**meta, \"pesos_sha256\": sha256_de(salida / \"pesos.pt\")}, ensure_ascii=False, indent=2) + \"\\n\")\n    soltar()\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. Lo de abajo de «lo que viene hecho» (<code>memoria</code>, <code>Fotos</code>, <code>Orden</code>, <code>main</code>…) viene en el kit."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python - <<'EOF'\n# El batch máximo de la RTX 2060 (6,144 MiB) con la cuenta de la estación 3: lo fijo y lo que suma cada foto, con 15 % de margen.\n# En FP16 mixto los pesos siguen en FP32 (y AdamW también); cada foto guarda ≈ la mitad, y autocast guarda copias FP16 de los pesos.\nk, vram, windows, contexto, estaticos = 1.15, 6144, 300, 400, 359.3   # MiB: AdamW en FP32 = 16 B × 23,534,669 parámetros\nfor nombre, foto, copia in ((\"FP32\", 81.9, 0), (\"FP16 mixto\", 41.7, 45)):\n    fijo = windows + contexto + (estaticos + copia) * k\n    print(f\"{nombre:<10}: ({vram} − {fijo:.1f}) / ({foto} × {k}) = {(vram - fijo) / (foto * k):5.1f} → batch {int((vram - fijo) // (foto * k))}\")\nEOF",
+          "nota": "Un precálculo: lo que debería caber, con la cuenta de la estación 3.",
+          "donde": "mac",
+          "salida": "FP32      : (6144 − 1113.2) / (81.9 × 1.15) =  53.4 → batch 53\nFP16 mixto: (6144 − 1164.9) / (41.7 × 1.15) = 103.8 → batch 103"
+        },
+        {
+          "code": "python verificar.py escalera",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ escalera   escalera() con una «GPU» de juguete que se llena con más de 4 fotos: filas 2 y 4, y se detiene en el OOM del 8 con su mensaje\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py escalera</code> en verde: con una «GPU» de juguete que se llena con más de 4 fotos, la escalera anota el 2 y el 4 y se detiene en el OOM del 8, con su mensaje.",
+      "ojo": "Después de un OOM hay que soltar lo que quedó (los tensores del batch, los gradientes) antes de seguir: por eso el <code>finally</code> y <code>vaciar()</code>. Si no, la siguiente precisión arranca con la GPU medio llena.",
+      "en_pagina": {
+        "conceptos": [
+          "escalera"
+        ],
+        "precalculos": [
+          "batch"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "mac",
+      "titulo": "En tu Mac: la escalera chica y un ensayo con pocas fotos",
+      "objetivo": "entrenar.py en la GPU de tu Mac (MPS): la escalera con batches 8, 16 y 32, y un ensayo de 2 épocas con 16 fotos por clase → corridas/mac/.",
+      "conceptos": [
+        "mps",
+        "fine-tuning"
+      ],
+      "explica": "Antes de mandarlo a la laptop, el mismo <code>entrenar.py</code> corre completo en tu Mac, en su GPU por <b>MPS</b>: es la prueba de que todo el camino funciona (el manifest, los workers, los pesos de ImageNet, la captura, los pesos guardados) y te da una referencia de velocidad. El ensayo usa 16 fotos por clase en cada parte y 2 épocas: unos 2 minutos, más la primera descarga de los pesos de ImageNet (97.8 MB). Su exactitud no es la del caso: con pocas fotos y pocas épocas sale más baja. En MPS, autocast y GradScaler corren (la documentación de PyTorch solo lista cuda y cpu, pero funcionan), y FP16 no acelera: en tu Mac fue 41.5 contra 44.8 fotos/s en FP32 con batch 32. La aceleración de FP16 es de los tensor cores de la RTX.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python pipeline/entrenar.py escalera --dispositivo mps --batches 8,16,32 --salida corridas/mac/escalera.txt",
+          "nota": "En tu Mac (≈ 15 s). La primera vez baja los pesos de ImageNet. En MPS no hay OOM que buscar ni picos que leer: la memoria sale «nd» salvo lo que apartó el driver.",
+          "donde": "mac",
+          "salida": "# escalera | entrenar.py v1 | 2026-12-12T17:10:21-06:00 | tu-mac\n\n### windows\n[sin nvidia-smi de Windows: no es la laptop]\n### versiones\npython=3.14.3\ntorch=2.15.0\ntorchvision=0.29.2\ndispositivo=mps\ngpu=Apple M4 (MPS)\nmacos=26.7.3\nmodelo=resnet50 lado=224 clases=13 optimizador=adamw dtype_mixto=float16 pesos=IMAGENET1K_V2\n### fp32\nbatch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita\n8,38.9,nd,1238.8,nd,nd,sí\n16,43.2,nd,2304.8,nd,nd,sí\n32,44.8,nd,4450.8,nd,nd,sí\n### fp32-oom\nbatch=ninguno\n### fp16\nbatch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita\n8,34.9,nd,2466.8,nd,nd,sí\n16,38.3,nd,3442.8,nd,nd,sí\n32,41.5,nd,4458.8,nd,nd,sí\n### fp16-oom\nbatch=ninguno\n### fin"
+        },
+        {
+          "code": "python pipeline/entrenar.py entrenar --dispositivo mps --precision fp32 --batch 16 --subconjunto 16 --epocas 2 --salida corridas/mac",
+          "nota": "En tu Mac (≈ 1.5 min). Una línea por época mientras corre; al final, la captura completa. La exactitud de prueba sale de 208 fotos.",
+          "donde": "mac",
+          "salida": "1,2.1181,0.4855,32.2,6.5,13,0,0,1.0,nd,2292.8\n2,0.8261,0.5507,39.9,5.2,13,0,0,1.0,nd,2292.8\n# entrenamiento | entrenar.py v1 | 2026-12-12T17:10:32-06:00 | tu-mac\n\n### windows\n[sin nvidia-smi de Windows: no es la laptop]\n### versiones\npython=3.14.3\ntorch=2.15.0\ntorchvision=0.29.2\ndispositivo=mps\ngpu=Apple M4 (MPS)\nmacos=26.7.3\n### config\nmodo=entrenar precision=fp32 dtype_mixto=no batch=16 acumular=1 batch_efectivo=16 epocas=2 lr=0.0003 optimizador=adamw pesos=IMAGENET1K_V2 workers=4 semilla=0 subconjunto=16\nfotos train=208 val=138 test=208 manifest_sha256=9906400816cc193239ac4d07e335c5ebe926f460ce2cf1d89a246bc86bf5c094\nlabels=Juice,Yoghurt,Milk,Soy-Milk,Soyghurt,Apple,Melon,Pear,Satsumas,Orange,Pepper,Tomato,Potato\n### epocas\nepoca,perdida,exactitud_val,fotos_s,segundos,pasos,saltados,no_finitas,escala,max_allocated_mib,max_reserved_mib\n1,2.1181,0.4855,32.2,6.5,13,0,0,1.0,nd,2292.8\n2,0.8261,0.5507,39.9,5.2,13,0,0,1.0,nd,2292.8\n### prueba\nexactitud=0.8702 fotos=208 minutos_total=0.3\nclase,aciertos,total\nJuice,16,16\nYoghurt,16,16\nMilk,16,16\nSoy-Milk,16,16\nSoyghurt,16,16\nApple,10,16\nMelon,16,16\nPear,15,16\nSatsumas,1,16\nOrange,16,16\nPepper,16,16\nTomato,16,16\nPotato,11,16\n### confusiones\nreal,predicha,n\nSatsumas,Orange,15\nPotato,Pear,5\nApple,Pear,5\nPear,Apple,1\nApple,Potato,1\n### pesos\narchivo=pesos.pt sha256=0a1c6c1b1aa714632b4f53a405090e4c7511a3f78c492ee045890643d6eb17b2 bytes=94429555\n### fin"
+        },
+        {
+          "code": "ls -la corridas/mac/\npython -c \"import json; m = json.load(open('corridas/mac/metricas.json')); print({k: m[k] for k in ('dispositivo', 'precision', 'batch', 'subconjunto', 'epocas', 'exactitud_prueba')})\"",
+          "nota": "Los pesos ajustados pesan 94.4 MB: 23.5 millones de parámetros × 4 bytes, más los buffers.",
+          "donde": "mac",
+          "salida": "224 .\n96 ..\n1327 captura.txt\n743 escalera.txt\n131 labels.json\n613 metricas.json\n94429555 pesos.pt\n{'dispositivo': 'mps', 'precision': 'fp32', 'batch': 16, 'subconjunto': 16, 'epocas': 2, 'exactitud_prueba': 0.8701923076923077}"
+        },
+        {
+          "code": "python verificar.py mac",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mac        Apple M4 (MPS): 44.8 fotos/s en FP32 con batch 32 · el ensayo: 39.9 fotos/s en la época 2, exactitud de prueba 0.8702\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py mac</code> en verde: las dos capturas de la Mac completas, en MPS (o CPU), con PyTorch 2.15, la exactitud del ensayo arriba de 0.5 y <code>pesos.pt</code> con la huella de su captura.",
+      "ojo": "Si tu Mac es Intel, no hay MPS: usa <code>--dispositivo cpu</code> (el ensayo tarda más, ≈ 10 min). Y si el ensayo da una exactitud cerca de 1/13 (≈ 0.08), el modelo no aprendió: ¿se cargaron los pesos de ImageNet? ¿bajó la pérdida de la época 1 a la 2?",
+      "en_pagina": {
+        "conceptos": [
+          "mps"
+        ],
+        "precalculos": [
+          "tiempo"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "comparar",
+      "titulo": "FP32 contra FP16 mixto, y la Mac contra la laptop",
+      "objetivo": "tabla(), kv(), escalera(), entrenamiento() y comparar(): las capturas en números; el batch máximo, la velocidad, la exactitud, si FP16 está sano, la acumulación y qué usar de noche.",
+      "conceptos": [
+        "escalera",
+        "gradscaler",
+        "acumulacion",
+        "exactitud"
+      ],
+      "explica": "Con la escalera y las tres corridas de la laptop (por ahora, las MUESTRAS del laboratorio) y las dos de tu Mac, <code>comparar()</code> responde: ¿cuánto más batch cabe en FP16?, ¿qué tan rápido va cada una en el mismo batch?, ¿FP16 está <b>sano</b> (ninguna pérdida inf o NaN)?, ¿perdió exactitud contra FP32?, ¿qué memoria usó la <b>acumulación</b> para un batch efectivo que en FP32 directo no cabe?, y ¿cuántas veces va la laptop contra tu Mac? La recomendación: FP16 si está sano, no pierde más de 2 puntos de exactitud y no es más lento; si no, FP32. El batch: el más grande de la escalera que deja libres al menos 512 MiB (lo que usa Windows cambia). Los pasos saltados del GradScaler al principio de la corrida FP16 son normales: el escalador arranca en 65,536 y lo baja hasta que los gradientes caben.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/comparar.py",
+          "code": "\"\"\"Paso 7: FP32 contra FP16 mixto, la acumulación de gradientes, y la Mac contra la laptop → comparacion.json y comparacion.md.\n\n    python pipeline/comparar.py                                  # entrada/ (la escalera y las 3 corridas de la laptop) y corridas/mac/\n    python pipeline/comparar.py --muestra pavilion-gtx1660ti     # otra escalera de muestra en vez de entrada/escalera-cruda.txt\n\nContrato (lo que escribes: tabla, kv, escalera, entrenamiento y comparar; lo demás viene hecho):\n- tabla(lineas) → [dict]: la primera línea es la cabecera (CSV); en cada fila, los enteros como int, los decimales como float,\n  «nd» como None, «sí»/«no» como True/False y lo demás como texto. Las líneas que empiezan con «[» (un aviso) se saltan.\n- kv(lineas) → dict: las parejas «clave=valor» de esas líneas (separadas por espacios), con los números convertidos.\n- escalera(sec) → {gpu, total_mib, dispositivo, fp32: {filas, oom, maximo}, fp16: {…}}: sec son las secciones de una captura\n  de «entrenar.py escalera». maximo = el batch más grande que no dio OOM; oom = el batch del OOM o None. gpu sale de la sección\n  windows (en la laptop) o de versiones (gpu=). ValueError si falta «### fin».\n- entrenamiento(sec) → {dispositivo, gpu, precision, batch, acumular, batch_efectivo, epocas: [filas], fotos_s, exactitud,\n  por_clase: {clase: [aciertos, total]}, confusiones: [[real, predicha, n]], saltados, no_finitas, max_allocated_mib, minutos,\n  pesos_sha256}: fotos_s = la mediana de las épocas 2 en adelante (la 1 calienta: cuDNN elige algoritmos, los workers arrancan);\n  saltados y no_finitas, sumados; max_allocated_mib, el mayor de las épocas (None si no hay). ValueError si falta «### fin».\n- comparar(esc, ent, mac_esc, mac_ent, c) → el dict de abajo (ver markdown()): el batch máximo de cada precisión y su razón;\n  las fotos/s de las dos en el batch más grande que tienen las dos; si FP16 está sano (ninguna pérdida no finita en la escalera\n  ni en la corrida); la exactitud de prueba de las tres corridas y FP16 − FP32 en puntos; la acumulación (su memoria contra el\n  batch efectivo en FP32: ¿cabría?); la Mac contra la laptop en batch 32; y la recomendación para entrenar de noche: FP16 si\n  está sano, no pierde más de 2 puntos y no es más lento; si no, FP32. El batch: el más grande de esa precisión en la escalera\n  que deja libres al menos LIBRE_MIN_MIB (total − usado).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport re\nimport statistics\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CAPTURAS, COMPARACION, ESCALERA, MAC, MUESTRAS, caso, escribir_json, escribir_texto, leer_texto, secciones, sha256_de  # noqa: E402\n\n\n# ---------------------------------------------------------------- lo que escribes\ndef _valor(v: str):\n    \"\"\"Un valor de una captura: «16» → 16, «40.5» → 40.5, «nd» → None, «sí»/«no» → True/False; lo demás, texto.\"\"\"\n    v = v.strip()\n    if v == \"nd\":\n        return None\n    if v in (\"sí\", \"no\"):\n        return v == \"sí\"\n    try:\n        return int(v)\n    except ValueError:\n        pass\n    try:\n        return float(v)\n    except ValueError:\n        return v\n\n\ndef tabla(lineas: list[str]) -> list[dict]:\n    lineas = [l for l in lineas if not l.startswith(\"[\")]\n    if not lineas:\n        return []\n    cab = lineas[0].split(\",\")\n    return [dict(zip(cab, (_valor(x) for x in l.split(\",\")))) for l in lineas[1:]]\n\n\ndef kv(lineas: list[str]) -> dict:\n    out = {}\n    for l in lineas:\n        if l.startswith(\"mensaje=\"):\n            out[\"mensaje\"] = l[len(\"mensaje=\"):]\n            continue\n        for k, v in re.findall(r\"(\\w+)=(.*?)(?= \\w+=|$)\", l):   # un valor puede llevar espacios: «gpu=Apple M4 (MPS)»\n            out[k] = _valor(v)\n    return out\n\n\ndef _gpu(sec: dict) -> tuple[str, float | None, str]:\n    v = kv(sec.get(\"versiones\", []))\n    w = (sec.get(\"windows\") or [\"\"])[0].split(\", \")\n    if len(w) == 4:\n        return w[0], float(w[1].split()[0]), v.get(\"dispositivo\", \"cuda\")\n    return str(v.get(\"gpu\", \"?\")), v.get(\"total_mib\"), v.get(\"dispositivo\", \"?\")\n\n\ndef escalera(sec: dict) -> dict:\n    if \"fin\" not in sec:\n        raise ValueError(\"la captura de la escalera no tiene «### fin»: se cortó\")\n    gpu, total, disp = _gpu(sec)\n    out = {\"gpu\": gpu, \"total_mib\": total, \"dispositivo\": disp}\n    for p in (\"fp32\", \"fp16\"):\n        filas = tabla(sec.get(p, []))\n        oom = kv(sec.get(f\"{p}-oom\", [\"batch=ninguno\"])).get(\"batch\")\n        out[p] = {\"filas\": filas, \"oom\": None if oom == \"ninguno\" else oom, \"maximo\": max((f[\"batch\"] for f in filas), default=None)}\n    return out\n\n\ndef entrenamiento(sec: dict) -> dict:\n    if \"fin\" not in sec:\n        raise ValueError(\"la captura del entrenamiento no tiene «### fin»: se cortó\")\n    gpu, _, disp = _gpu(sec)\n    cfg, pr = kv(sec[\"config\"]), kv(sec[\"prueba\"][:1])\n    ep = tabla(sec[\"epocas\"])\n    rapidez = [e[\"fotos_s\"] for e in ep[1:]] or [e[\"fotos_s\"] for e in ep]\n    mem = [e[\"max_allocated_mib\"] for e in ep if e[\"max_allocated_mib\"] is not None]\n    return {\"dispositivo\": disp, \"gpu\": gpu, \"precision\": cfg[\"precision\"], \"batch\": cfg[\"batch\"], \"acumular\": cfg[\"acumular\"],\n            \"batch_efectivo\": cfg[\"batch_efectivo\"], \"epocas\": ep, \"fotos_s\": statistics.median(rapidez), \"exactitud\": pr[\"exactitud\"],\n            \"por_clase\": {f[\"clase\"]: [f[\"aciertos\"], f[\"total\"]] for f in tabla(sec[\"prueba\"][1:])},\n            \"confusiones\": [[f[\"real\"], f[\"predicha\"], f[\"n\"]] for f in tabla(sec[\"confusiones\"])],\n            \"saltados\": sum(e[\"saltados\"] for e in ep), \"no_finitas\": sum(e[\"no_finitas\"] for e in ep),\n            \"max_allocated_mib\": max(mem) if mem else None, \"minutos\": pr[\"minutos_total\"], \"pesos_sha256\": kv(sec[\"pesos\"]).get(\"sha256\")}\n\n\ndef _en(filas: list[dict], b: int) -> dict | None:\n    return next((f for f in filas if f[\"batch\"] == b), None)\n\n\ndef comparar(esc: dict, ent: dict, mac_esc: dict | None, mac_ent: dict | None, c: dict) -> dict:\n    m32, m16 = esc[\"fp32\"][\"maximo\"], esc[\"fp16\"][\"maximo\"]\n    comunes = sorted({f[\"batch\"] for f in esc[\"fp32\"][\"filas\"]} & {f[\"batch\"] for f in esc[\"fp16\"][\"filas\"]})\n    b = comunes[-1]\n    v32, v16 = _en(esc[\"fp32\"][\"filas\"], b)[\"fotos_s\"], _en(esc[\"fp16\"][\"filas\"], b)[\"fotos_s\"]\n    sano = all(f[\"perdida_finita\"] for f in esc[\"fp16\"][\"filas\"]) and ent[\"fp16\"][\"no_finitas\"] == 0\n    e32, e16, ea = ent[\"fp32\"][\"exactitud\"], ent[\"fp16\"][\"exactitud\"], ent[\"acum\"][\"exactitud\"]\n    dif = round((e16 - e32) * 100, 2)\n    efectivo = ent[\"acum\"][\"batch_efectivo\"]\n    cabria = esc[\"fp32\"][\"oom\"] is None or efectivo < esc[\"fp32\"][\"oom\"]\n    mac = None\n    if mac_esc:\n        mac = {\"batch\": 32}\n        for p in (\"fp32\", \"fp16\"):\n            fm, fl = _en(mac_esc[p][\"filas\"], 32), _en(esc[p][\"filas\"], 32)\n            mac[p] = {\"mac\": fm[\"fotos_s\"] if fm else None, \"laptop\": fl[\"fotos_s\"] if fl else None,\n                      \"veces\": round(fl[\"fotos_s\"] / fm[\"fotos_s\"], 2) if fm and fl else None}\n        mac[\"gpu_mac\"] = mac_esc[\"gpu\"]\n        mac[\"entrenamiento_mac\"] = {\"fotos_s\": mac_ent[\"fotos_s\"], \"exactitud\": mac_ent[\"exactitud\"]} if mac_ent else None\n    prec = \"fp16\" if sano and dif >= -2 and v16 >= v32 else \"fp32\"\n    libres = [f[\"batch\"] for f in esc[prec][\"filas\"] if f[\"usado_mib\"] is not None and esc[\"total_mib\"] - f[\"usado_mib\"] >= c[\"LIBRE_MIN_MIB\"]]\n    return {\"gpu\": esc[\"gpu\"], \"total_mib\": esc[\"total_mib\"],\n            \"batch_maximo\": {\"fp32\": m32, \"fp16\": m16, \"razon\": round(m16 / m32, 2) if m32 and m16 else None,\n                             \"oom\": {\"fp32\": esc[\"fp32\"][\"oom\"], \"fp16\": esc[\"fp16\"][\"oom\"]}},\n            \"velocidad\": {\"batch\": b, \"fp32\": v32, \"fp16\": v16, \"aceleracion\": round(v16 / v32, 2)},\n            \"fp16_sano\": sano,\n            \"exactitud\": {\"fp32\": e32, \"fp16\": e16, \"acum\": ea, \"fp16_menos_fp32_pts\": dif},\n            \"corridas\": {k: {\"batch\": ent[k][\"batch\"], \"acumular\": ent[k][\"acumular\"], \"fotos_s\": ent[k][\"fotos_s\"], \"minutos\": ent[k][\"minutos\"],\n                             \"max_allocated_mib\": ent[k][\"max_allocated_mib\"], \"saltados\": ent[k][\"saltados\"]} for k in (\"fp32\", \"fp16\", \"acum\")},\n            \"acumulacion\": {\"batch\": ent[\"acum\"][\"batch\"], \"acumular\": ent[\"acum\"][\"acumular\"], \"efectivo\": efectivo,\n                            \"memoria_mib\": ent[\"acum\"][\"max_allocated_mib\"], \"cabria_en_fp32\": cabria},\n            \"mac\": mac,\n            \"recomendado\": {\"precision\": prec, \"batch\": max(libres) if libres else None}}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef markdown(r: dict, muestra: bool) -> str:\n    bm, v, e, a = r[\"batch_maximo\"], r[\"velocidad\"], r[\"exactitud\"], r[\"acumulacion\"]\n    out = [f\"# FP32 contra FP16 mixto en {r['gpu']} ({r['total_mib']:.0f} MiB)\" + (\" · MUESTRA del kit\" if muestra else \"\"), \"\",\n           f\"- **Batch máximo**: FP32 **{bm['fp32']}**, FP16 mixto **{bm['fp16']}** (× {bm['razon']}); el OOM llegó en {bm['oom']['fp32']} y en {bm['oom']['fp16']}.\",\n           f\"- **Velocidad** en batch {v['batch']}: FP32 {v['fp32']:.1f} fotos/s, FP16 {v['fp16']:.1f} fotos/s (**× {v['aceleracion']}**).\",\n           f\"- **FP16 {'sano' if r['fp16_sano'] else 'NO sano: hubo pérdidas NaN o inf'}**.\",\n           f\"- **Exactitud de prueba**: FP32 {e['fp32']:.4f}, FP16 {e['fp16']:.4f} ({e['fp16_menos_fp32_pts']:+.2f} puntos), acumulando {e['acum']:.4f}.\",\n           f\"- **Acumulación**: {a['batch']} × {a['acumular']} = batch efectivo **{a['efectivo']}** con {a['memoria_mib']} MiB; en FP32 directo, \"\n           f\"{'cabría' if a['cabria_en_fp32'] else 'no cabe (OOM)'}.\"]\n    if r[\"mac\"]:\n        m = r[\"mac\"]\n        out.append(f\"- **La Mac ({m['gpu_mac']}) contra la laptop**, batch 32: FP32 {m['fp32']['mac']} contra {m['fp32']['laptop']} fotos/s \"\n                   f\"(× {m['fp32']['veces']}); FP16 {m['fp16']['mac']} contra {m['fp16']['laptop']} (× {m['fp16']['veces']}).\")\n    else:\n        out.append(\"- **La Mac**: pendiente (paso 6: corridas/mac/escalera.txt).\")\n    out += [\"\", \"| corrida | batch | acumular | fotos/s | minutos | memoria (MiB) | pasos saltados |\", \"|---|---|---|---|---|---|---|\"]\n    for k, x in r[\"corridas\"].items():\n        out.append(f\"| {k} | {x['batch']} | {x['acumular']} | {x['fotos_s']:.1f} | {x['minutos']} | {x['max_allocated_mib']} | {x['saltados']} |\")\n    rec = r[\"recomendado\"]\n    out += [\"\", f\"Para entrenar de noche: **{rec['precision'].upper()} con batch {rec['batch']}** (deja libres al menos los MiB de LIBRE_MIN_MIB).\"]\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef leer(p: Path) -> dict:\n    return secciones(leer_texto(p))\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una escalera de mundo/muestras/capturas/ (sin «escalera-»): solo imprime\")\n    a = ap.parse_args()\n    c = caso()\n    p_esc = MUESTRAS / \"capturas\" / f\"escalera-{a.muestra}.txt\" if a.muestra else ESCALERA\n    esc = escalera(leer(p_esc))\n    ent = {k: entrenamiento(leer(p)) for k, p in CAPTURAS.items()}\n    mac_esc = escalera(leer(MAC / \"escalera.txt\")) if (MAC / \"escalera.txt\").exists() else None\n    mac_ent = entrenamiento(leer(MAC / \"captura.txt\")) if (MAC / \"captura.txt\").exists() else None\n    r = comparar(esc, ent, mac_esc, mac_ent, c)\n    muestra = any(\"MUESTRA\" in leer_texto(p).splitlines()[0] for p in [p_esc, *CAPTURAS.values()])\n    md = markdown(r, muestra)\n    print(md, end=\"\")\n    if a.muestra:\n        return\n    huellas = {\"escalera\": sha256_de(ESCALERA), **{k: sha256_de(p) for k, p in CAPTURAS.items()}}\n    for n in (\"escalera.txt\", \"captura.txt\"):\n        if (MAC / n).exists():\n            huellas[f\"mac-{n}\"] = sha256_de(MAC / n)\n    escribir_json(COMPARACION, {**r, \"muestra\": muestra, \"huellas\": huellas})\n    escribir_texto(COMPARACION.with_suffix(\".md\"), md)\n    print(f\"✓ {COMPARACION.name} y {COMPARACION.with_suffix('.md').name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>_gpu()</code>, <code>_en()</code>, <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -n \"^### \" entrada/escalera-cruda.txt; echo\nsed -n \"/^### fp16$/,/^### fp16-oom/p\" entrada/escalera-cruda.txt",
+          "nota": "La escalera de muestra del laboratorio.",
+          "donde": "mac",
+          "salida": "3:### windows\n5:### versiones\n16:### fp32\n21:### fp32-oom\n24:### fp16\n32:### fp16-oom\n35:### fin\n\n### fp16\nbatch,fotos_s,max_allocated_mib,max_reserved_mib,usado_mib,total_mib,perdida_finita\n16,120.0,1146.5,1200.9,1916.9,6144.0,sí\n32,138.9,1860.4,1936.2,2652.2,6144.0,sí\n48,146.7,2574.3,2671.5,3387.5,6144.0,sí\n64,150.9,3288.2,3406.9,4122.9,6144.0,sí\n80,153.5,4002.1,4142.2,4858.2,6144.0,sí\n96,155.3,4716.0,4877.5,5593.5,6144.0,sí\n### fp16-oom"
+        },
+        {
+          "code": "python pipeline/comparar.py",
+          "nota": "En tu Mac, con las MUESTRAS de la laptop y tus dos corridas de la Mac.",
+          "donde": "mac",
+          "salida": "# FP32 contra FP16 mixto en NVIDIA GeForce RTX 2060 (6144 MiB) · MUESTRA del kit\n\n- **Batch máximo**: FP32 **48**, FP16 mixto **96** (× 2.0); el OOM llegó en 64 y en 112.\n- **Velocidad** en batch 48: FP32 81.8 fotos/s, FP16 146.7 fotos/s (**× 1.79**).\n- **FP16 sano**.\n- **Exactitud de prueba**: FP32 0.9250, FP16 0.9238 (-0.12 puntos), acumulando 0.9263.\n- **Acumulación**: 16 × 4 = batch efectivo **64** con 1786.6 MiB; en FP32 directo, no cabe (OOM).\n- **La Mac (Apple M4 (MPS)) contra la laptop**, batch 32: FP32 44.8 contra 77.5 fotos/s (× 1.73); FP16 41.5 contra 138.9 (× 3.35).\n\n| corrida | batch | acumular | fotos/s | minutos | memoria (MiB) | pasos saltados |\n|---|---|---|---|---|---|---|\n| fp32 | 48 | 1 | 71.8 | 3.6 | 4590.8 | 0 |\n| fp16 | 96 | 1 | 119.4 | 2.6 | 4716.0 | 3 |\n| acum | 16 | 4 | 63.0 | 4.0 | 1786.6 | 0 |\n\nPara entrenar de noche: **FP16 con batch 96** (deja libres al menos los MiB de LIBRE_MIN_MIB).\n✓ comparacion.json y comparacion.md"
+        },
+        {
+          "code": "python pipeline/comparar.py --muestra pavilion-gtx1660ti | grep \"^- \\|noche\"",
+          "nota": "Otra Turing, sin tensor cores y con NaN en FP16 (en la muestra).",
+          "donde": "mac",
+          "salida": "- **Batch máximo**: FP32 **48**, FP16 mixto **96** (× 2.0); el OOM llegó en 64 y en 112.\n- **Velocidad** en batch 48: FP32 62.2 fotos/s, FP16 67.6 fotos/s (**× 1.09**).\n- **FP16 NO sano: hubo pérdidas NaN o inf**.\n- **Exactitud de prueba**: FP32 0.9250, FP16 0.9238 (-0.12 puntos), acumulando 0.9263.\n- **Acumulación**: 16 × 4 = batch efectivo **64** con 1786.6 MiB; en FP32 directo, no cabe (OOM).\n- **La Mac (Apple M4 (MPS)) contra la laptop**, batch 32: FP32 44.8 contra 58.9 fotos/s (× 1.31); FP16 41.5 contra 64.0 (× 1.54).\nPara entrenar de noche: **FP32 con batch 48** (deja libres al menos los MiB de LIBRE_MIN_MIB)."
+        },
+        {
+          "code": "python pipeline/comparar.py --muestra victus15-rtx2050 | grep \"^- \\*\\*Batch\\|noche\"",
+          "nota": "Una RTX 2050 de 4 GB.",
+          "donde": "mac",
+          "salida": "- **Batch máximo**: FP32 **32**, FP16 mixto **64** (× 2.0); el OOM llegó en 48 y en 80.\nPara entrenar de noche: **FP16 con batch 48** (deja libres al menos los MiB de LIBRE_MIN_MIB)."
+        },
+        {
+          "code": "python verificar.py comparar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ comparar   3 escaleras de muestra: el laboratorio (FP16 × 1.79, batch 96), una GTX 1660 Ti con NaN (FP32, 48) y una RTX 2050 de 4 GB (FP16, 48)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py comparar</code> en verde: las 3 escaleras de muestra dan el batch máximo, la aceleración, si FP16 está sano y la recomendación esperados; y una captura sin <code>### fin</code>, rechazada.",
+      "ojo": "Con la muestra del laboratorio, FP16 es × 1.79 más rápido y cabe × 2.0 de batch, con -0.12 puntos de exactitud: casi lo mismo. Con la GTX 1660 Ti de muestra, FP16 apenas acelera (× 1.09) y da NaN: la recomendación cambia a FP32 con batch 48. Que FP16 «siempre gana» depende de la tarjeta."
+    },
+    {
+      "n": 8,
+      "id": "exportar",
+      "titulo": "A ONNX con opset 13, y la paridad",
+      "objetivo": "cargar(), exportar(), opset_escrito(), revisar() y paridad(): los pesos → modelo/model.onnx (opset ≤ 13), revisado, con su paridad contra PyTorch, y lo que viaja con él a la Jetson.",
+      "conceptos": [
+        "onnx",
+        "exportador",
+        "paridad",
+        "clases-gruesas"
+      ],
+      "explica": "La Jetson Nano no corre PyTorch para servir: corre <b>TensorRT</b> 8.2, que lee <b>ONNX</b>, un formato de archivo para modelos. Cada versión de ONNX tiene su lista de operaciones, el <b>opset</b>; TensorRT 8.2 entiende hasta el 13. PyTorch 2.15 trae dos <b>exportadores</b>. El nuevo (<code>dynamo=True</code>, el de omisión desde la 2.9) no tiene versiones tan viejas de los operadores: le pides 13 y escribe 18. El clásico (<code>dynamo=False</code>, basado en TorchScript, deprecado) sí escribe 13: es el que pide la Jetson. Por eso <code>revisar()</code> lee el opset <b>del archivo</b>. <code>cargar()</code> se niega a cargar pesos entrenados con otro orden de clases: la salida k es la clase k de la lista del entrenamiento. La <b>paridad</b>: 32 fotos de test (repartidas entre las clases) en PyTorch y en ONNX Runtime, una por una y todas juntas (el batch es dinámico); mismo top-1 y diferencia máxima ≤ 0.001. Con <code>model.onnx</code> viajan <code>labels.json</code>, <code>preprocesado.json</code>, <code>paridad.json</code> (los logits de PyTorch, para comparar el engine de la Jetson) y <code>export.json</code> (de qué pesos salió). Por ahora, los pesos del ensayo de la Mac: en el paso 10, los de la laptop.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/exportar.py",
+          "code": "\"\"\"Paso 8: los pesos entrenados → modelo/model.onnx con opset ≤ 13 (lo que entiende TensorRT 8.2 en la Jetson Nano), su\nparidad contra PyTorch, y todo lo que viaja con él a la rama «IA en el borde». Corre en tu Mac, en la CPU.\n\n    python pipeline/exportar.py                                  # los pesos de la laptop (FP16) si ya los trajiste; si no, los de la Mac\n    python pipeline/exportar.py --pesos corridas/laptop-fp32/pesos.pt\n\nContrato (lo que escribes: cargar, exportar, opset_escrito, revisar y paridad; lo demás viene hecho):\n- cargar(ruta, labels) → (modelo, meta): la ResNet-50 sin pesos de ImageNet (construir(clases, None) de entrenar.py) con el\n  state_dict de pesos.pt, en eval(). ValueError si meta[\"labels\"] no es `labels` (CLASES_GRUESAS en su orden): la salida 3\n  dejaría de ser Soy-Milk, y la Jetson diría otra clase sin que nada truene.\n- exportar(modelo, ruta, opset, exportador): torch.onnx.export con una foto de [1, 3, 224, 224], entrada «input», salida\n  «logits», el eje 0 (batch) dinámico («batch») y opset_version=opset. exportador «clasico» = dynamo=False (el TorchScript, el\n  único que escribe opset 13 en PyTorch 2.15); «dynamo» = dynamo=True (el de omisión desde la 2.9). Otro: ValueError.\n- opset_escrito(ruta) → int: el opset del dominio ONNX ('' o 'ai.onnx') que dice EL ARCHIVO. Lo que pediste no cuenta: cuenta\n  lo que quedó escrito.\n- revisar(ruta, opset_max) → {opset, entrada, salida, nodos}: onnx.checker con full_check; ValueError si el opset escrito pasa\n  de opset_max, si la entrada no es «input» [batch, 3, 224, 224] o la salida no es «logits» [batch, clases].\n- paridad(modelo, ruta, x, dmax) → {fotos, batch1: {top1_iguales, dmax}, batchN: {…}, ok}: los logits de PyTorch (FP32, con\n  torch.inference_mode) contra los de ONNX Runtime en la CPU (FP32), con las fotos `x` (float32 [n, 3, 224, 224]) de una en una\n  (batch 1) y todas juntas (batch n). ok = el mismo top-1 en todas y la diferencia máxima ≤ dmax en los dos.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport csv\nimport json\nimport logging\nimport sys\nimport warnings\nfrom pathlib import Path\n\nimport numpy as np\nimport onnx\nimport onnxruntime as ort\nimport torch\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nfrom entrenar import construir  # noqa: E402\n\nfrom mundo.comun import CORRIDAS, LABELS, MANIFEST, MODELO, caso, dataset_dir, escribir_json, sha256_de  # noqa: E402\nfrom mundo.preprocess import preprocess, receta  # noqa: E402\n\n\n# ---------------------------------------------------------------- lo que escribes\ndef cargar(ruta: Path, labels: list[str]):\n    d = torch.load(ruta, map_location=\"cpu\", weights_only=True)\n    meta = d[\"meta\"]\n    if meta[\"labels\"] != labels:\n        raise ValueError(f\"{ruta} se entrenó con las clases en otro orden: {meta['labels'][:4]}… y caso.env dice {labels[:4]}…; \"\n                         \"la salida k del modelo dejaría de ser labels[k]\")\n    modelo = construir(len(labels), None)\n    modelo.load_state_dict(d[\"state_dict\"])\n    return modelo.eval(), meta\n\n\ndef exportar(modelo, ruta: Path, opset: int, exportador: str) -> None:\n    if exportador not in (\"clasico\", \"dynamo\"):\n        raise ValueError(f\"exportador «{exportador}»: es «clasico» o «dynamo»\")\n    for nombre in (\"onnxscript\", \"torch.onnx._internal.exporter._registration\"):   # el ruido del exportador nuevo\n        logging.getLogger(nombre).setLevel(logging.CRITICAL)\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"ignore\")\n        torch.onnx.export(modelo.eval(), (torch.zeros(1, 3, 224, 224),), str(ruta), dynamo=exportador == \"dynamo\", opset_version=opset,\n                          input_names=[\"input\"], output_names=[\"logits\"], verbose=False, dynamic_axes={\"input\": {0: \"batch\"}, \"logits\": {0: \"batch\"}})\n\n\ndef opset_escrito(ruta: Path) -> int:\n    return next(o.version for o in onnx.load(str(ruta), load_external_data=False).opset_import if o.domain in (\"\", \"ai.onnx\"))\n\n\ndef revisar(ruta: Path, opset_max: int) -> dict:\n    m = onnx.load(str(ruta))\n    onnx.checker.check_model(m, full_check=True)\n    op = opset_escrito(ruta)\n    if op > opset_max:\n        raise ValueError(f\"el archivo dice opset {op} y la Jetson (TensorRT 8.2) entiende hasta el {opset_max}: su parser lo rechazaría\")\n    forma = lambda v: [d.dim_param or d.dim_value for d in v.type.tensor_type.shape.dim]   # noqa: E731\n    ent, sal = m.graph.input[0], m.graph.output[0]\n    if ent.name != \"input\" or forma(ent)[1:] != [3, 224, 224] or not isinstance(forma(ent)[0], str):\n        raise ValueError(f\"la entrada es {ent.name}{forma(ent)}; el contrato es input[batch, 3, 224, 224] con el batch dinámico\")\n    if sal.name != \"logits\" or len(forma(sal)) != 2 or not isinstance(forma(sal)[0], str):\n        raise ValueError(f\"la salida es {sal.name}{forma(sal)}; el contrato es logits[batch, clases]\")\n    return {\"opset\": op, \"entrada\": f\"{ent.name}{forma(ent)}\", \"salida\": f\"{sal.name}{forma(sal)}\", \"nodos\": len(m.graph.node)}\n\n\ndef paridad(modelo, ruta: Path, x: np.ndarray, dmax: float) -> dict:\n    s = ort.InferenceSession(str(ruta), providers=[\"CPUExecutionProvider\"])\n    with torch.inference_mode():\n        ref = modelo.eval()(torch.from_numpy(x)).numpy()\n    uno = np.concatenate([s.run(None, {\"input\": x[i:i + 1]})[0] for i in range(len(x))])\n    todos = s.run(None, {\"input\": x})[0]\n    r = {\"fotos\": len(x)}\n    for nombre, y in ((\"batch1\", uno), (f\"batch{len(x)}\", todos)):\n        r[nombre] = {\"top1_iguales\": int((y.argmax(1) == ref.argmax(1)).sum()), \"dmax\": float(np.abs(y - ref).max())}\n    r[\"ok\"] = all(v[\"top1_iguales\"] == len(x) and v[\"dmax\"] <= dmax for k, v in r.items() if k.startswith(\"batch\"))\n    r[\"logits\"] = ref\n    return r\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef pesos_de_omision() -> Path:\n    \"\"\"Los de la laptop en FP16 (el modelo del caso) si ya los trajiste; si no, los del ensayo de la Mac.\"\"\"\n    for n in (\"laptop-fp16\", \"laptop-fp32\", \"mac\"):\n        if (CORRIDAS / n / \"pesos.pt\").exists():\n            return CORRIDAS / n / \"pesos.pt\"\n    sys.exit(\"no hay pesos: entrena primero (paso 6 en la Mac: corridas/mac/pesos.pt; o trae los de la laptop a corridas/laptop-fp16/)\")\n\n\ndef fotos_paridad(n: int) -> list[dict]:\n    \"\"\"n fotos de test, repartidas entre las clases (una de cada una, en orden de label, y otra vuelta…), siempre las mismas.\"\"\"\n    with open(MANIFEST) as f:\n        por = {}\n        for r in csv.DictReader(f):\n            if r[\"parte\"] == \"test\":\n                por.setdefault(int(r[\"label\"]), []).append(r)\n    out, k = [], 0\n    while len(out) < n:\n        for lab in sorted(por):\n            if k < len(por[lab]) and len(out) < n:\n                out.append(por[lab][k])\n        k += 1\n    return out\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--pesos\", type=Path)\n    a = ap.parse_args()\n    c = caso()\n    labels = c[\"CLASES_GRUESAS\"]\n    if json.loads(LABELS.read_text()) != labels:\n        sys.exit(\"datos/labels.json no es CLASES_GRUESAS en su orden: python pipeline/datos.py\")\n    pesos = (a.pesos or pesos_de_omision()).resolve()\n    modelo, meta = cargar(pesos, labels)\n    MODELO.mkdir(exist_ok=True)\n    onnx_ = MODELO / \"model.onnx\"\n    exportar(modelo, onnx_, c[\"OPSET\"], c[\"EXPORTADOR\"])\n    print(f\"[export] {pesos.relative_to(RAIZ)} → modelo/model.onnx ({onnx_.stat().st_size / 1e6:.1f} MB) · exportador {c['EXPORTADOR']} · pedido opset {c['OPSET']}\")\n    try:\n        rv = revisar(onnx_, c[\"OPSET\"])\n    except ValueError as e:\n        sys.exit(f\"✗ {e}\")\n    print(f\"[revisar] onnx.checker ok · opset escrito {rv['opset']} · {rv['entrada']} → {rv['salida']} · {rv['nodos']} nodos\")\n    filas = fotos_paridad(c[\"PARIDAD_FOTOS\"])\n    x = np.stack([preprocess((dataset_dir(c) / \"dataset\" / f[\"ruta\"]).read_bytes()) for f in filas])\n    p = paridad(modelo, onnx_, x, c[\"PARIDAD_DMAX\"])\n    for k in (k for k in p if k.startswith(\"batch\")):\n        print(f\"[paridad] {k}: top-1 igual en {p[k]['top1_iguales']}/{p['fotos']} · diferencia máxima {p[k]['dmax']:.2e} (≤ {c['PARIDAD_DMAX']})\")\n    aciertos = sum(int(p[\"logits\"][i].argmax()) == int(f[\"label\"]) for i, f in enumerate(filas))\n    (MODELO / \"labels.json\").write_text(json.dumps(labels, ensure_ascii=False) + \"\\n\")\n    escribir_json(MODELO / \"preprocesado.json\", receta())\n    escribir_json(MODELO / \"paridad.json\", {\n        \"nota\": \"Lo que dio PyTorch (FP32) con estas fotos de test, preprocesadas con mundo/preprocess.py. La Jetson compara su engine contra esto.\",\n        \"dataset_commit\": c[\"DATASET_COMMIT\"],\n        \"fotos\": [{\"ruta\": f[\"ruta\"], \"label\": int(f[\"label\"]), \"top1\": int(p[\"logits\"][i].argmax()),\n                   \"logits\": [round(float(v), 5) for v in p[\"logits\"][i]]} for i, f in enumerate(filas)]})\n    exp = {\"pesos\": str(pesos.relative_to(RAIZ)), \"pesos_sha256\": sha256_de(pesos), \"entrenado\": {k: meta[k] for k in (\"precision\", \"batch\", \"acumular\", \"epocas\", \"subconjunto\", \"dispositivo\", \"exactitud_prueba\")},\n           \"onnx_sha256\": sha256_de(onnx_), \"labels_sha256\": sha256_de(MODELO / \"labels.json\"), \"preprocesado_sha256\": sha256_de(MODELO / \"preprocesado.json\"),\n           \"paridad_sha256\": sha256_de(MODELO / \"paridad.json\"), \"opset\": rv[\"opset\"], \"exportador\": c[\"EXPORTADOR\"], \"entrada\": rv[\"entrada\"], \"salida\": rv[\"salida\"],\n           \"torch\": torch.__version__, \"onnx\": onnx.__version__, \"onnxruntime\": ort.__version__,\n           \"paridad\": {k: v for k, v in p.items() if k != \"logits\"}, \"aciertos_paridad\": aciertos}\n    escribir_json(MODELO / \"export.json\", exp)\n    de = \"del ensayo de la Mac (pocas fotos): NO es el modelo del caso\" if meta.get(\"subconjunto\") else f\"de la corrida completa en {meta['dispositivo']} ({meta['precision']})\"\n    print(f\"{'✓' if p['ok'] else '✗'} modelo/: model.onnx, labels.json, preprocesado.json, paridad.json y export.json · pesos {de} · \"\n          f\"{aciertos}/{len(filas)} fotos de la paridad bien clasificadas\")\n    sys.exit(0 if p[\"ok\"] else 1)\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>pesos_de_omision()</code>, <code>fotos_paridad()</code> y <code>main()</code> vienen hechas."
+        },
+        {
+          "lang": "python",
+          "path": "mundo/preprocess.py",
+          "code": "\"\"\"El preprocesado de las fotos, el único: bytes de una foto → tensor que entra a la red. No se toca.\n\nLo usan el entrenamiento (pipeline/entrenar.py), la exportación y su paridad (pipeline/exportar.py), y lo usará la Jetson de la\nrama «IA en el borde». Es la receta del contrato de c01-export (la de C01: EXIF → RGB → el lado corto a 256 → el centro de\n224 × 224 → la normalización de ImageNet), y viaja con el modelo en modelo/preprocesado.json. Si el entrenamiento y la Jetson\npreprocesan distinto, el modelo ve fotos que nunca vio (training-serving skew), aunque la paridad del ONNX salga perfecta.\n\nEscrito para Python 3.6 a propósito (sin «from __future__ import annotations», sin dataclasses ni walrus): la Jetson Nano se\nquedó en JetPack 4.6, con Python 3.6. Solo pide numpy y Pillow.\n\"\"\"\nimport io\nimport math\n\nimport numpy as np\nfrom PIL import Image, ImageOps\n\nLADO_RESIZE, LADO_CROP = 256, 224\nMEDIA = np.array([0.485, 0.456, 0.406], dtype=np.float32)   # la media y la desviación de ImageNet, por canal (RGB)\nDESV = np.array([0.229, 0.224, 0.225], dtype=np.float32)\nBILINEAR = getattr(Image, \"Resampling\", Image).BILINEAR      # Pillow ≥ 9.1 lo tiene en Image.Resampling; los viejos, en Image\n\n\ndef decode(data):\n    im = Image.open(io.BytesIO(data))\n    im = ImageOps.exif_transpose(im)          # si la cámara guardó la foto girada, la endereza\n    return im.convert(\"RGB\")\n\n\ndef resize_center_crop(im):\n    w, h = im.size\n    k = LADO_RESIZE / min(w, h)                # el lado corto queda en 256\n    im = im.resize((round(w * k), round(h * k)), BILINEAR)\n    w, h = im.size\n    x, y = (w - LADO_CROP) // 2, (h - LADO_CROP) // 2\n    return im.crop((x, y, x + LADO_CROP, y + LADO_CROP))\n\n\ndef to_chw_normalized(im):\n    a = np.asarray(im, dtype=np.float32) / 255.0\n    return ((a - MEDIA) / DESV).transpose(2, 0, 1).copy()   # [alto, ancho, canal] → [canal, alto, ancho]\n\n\ndef preprocess(data):\n    \"\"\"Punto de entrada único para evaluar y servir: bytes → float32 [3, 224, 224]. Sin nada al azar.\"\"\"\n    return to_chw_normalized(resize_center_crop(decode(data)))\n\n\ndef aumentar(data, rng):\n    \"\"\"Solo al entrenar: un recorte al azar (entre 35 % y 100 % del área, proporción de 3/4 a 4/3) llevado a 224 × 224, y\n    un espejo horizontal la mitad de las veces. rng es un random.Random: con la misma semilla, los mismos recortes.\n    La normalización es la misma de preprocess(): lo que cambia es qué parte de la foto se ve, no cómo se codifica.\"\"\"\n    im = decode(data)\n    w, h = im.size\n    caja = None\n    for _ in range(10):\n        area = w * h * rng.uniform(0.35, 1.0)\n        prop = math.exp(rng.uniform(math.log(3 / 4), math.log(4 / 3)))\n        cw, ch = int(round(math.sqrt(area * prop))), int(round(math.sqrt(area / prop)))\n        if 0 < cw <= w and 0 < ch <= h:\n            x, y = rng.randint(0, w - cw), rng.randint(0, h - ch)\n            caja = (x, y, x + cw, y + ch)\n            break\n    im = im.crop(caja).resize((LADO_CROP, LADO_CROP), BILINEAR) if caja else resize_center_crop(im)\n    if rng.random() < 0.5:\n        im = ImageOps.mirror(im)\n    return to_chw_normalized(im)\n\n\ndef receta():\n    \"\"\"Lo que la Jetson necesita saber para preprocesar igual (va a modelo/preprocesado.json).\"\"\"\n    return {\"entrada\": \"bytes de una foto (JPEG)\", \"pasos\": [\"exif_transpose\", \"RGB\", f\"lado corto a {LADO_RESIZE} (bilinear)\",\n                                                            f\"centro de {LADO_CROP} x {LADO_CROP}\", \"/255\", \"(x - media) / desv por canal\",\n                                                            \"HWC a CHW\"],\n            \"resize_lado_corto\": LADO_RESIZE, \"crop\": LADO_CROP, \"interpolacion\": \"bilinear\",\n            \"media\": [float(x) for x in MEDIA], \"desv\": [float(x) for x in DESV], \"tensor\": \"float32 [batch, 3, 224, 224], RGB, NCHW\"}",
+          "nota": "Viene en el kit: el preprocesado del contrato, el mismo que usará la Jetson (solo numpy y Pillow)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/exportar.py",
+          "nota": "En tu Mac, en la CPU (≈ 10 s). Con los pesos del ensayo: 28/32 de las fotos de la paridad bien clasificadas.",
+          "donde": "mac",
+          "salida": "[export] corridas/mac/pesos.pt → modelo/model.onnx (94.1 MB) · exportador clasico · pedido opset 13\n[revisar] onnx.checker ok · opset escrito 13 · input['batch', 3, 224, 224] → logits['batch', 13] · 122 nodos\n[paridad] batch1: top-1 igual en 32/32 · diferencia máxima 9.54e-06 (≤ 0.001)\n[paridad] batch32: top-1 igual en 32/32 · diferencia máxima 7.63e-06 (≤ 0.001)\n✓ modelo/: model.onnx, labels.json, preprocesado.json, paridad.json y export.json · pesos del ensayo de la Mac (pocas fotos): NO es el modelo del caso · 28/32 fotos de la paridad bien clasificadas"
+        },
+        {
+          "code": "python - <<'EOF'\n# El mismo modelo con el exportador nuevo (dynamo=True), pidiéndole opset 13: lo que quedó escrito en el archivo.\nimport sys, tempfile, warnings; sys.path[:0] = [\"pipeline\", \".\"]\nfrom pathlib import Path\nimport exportar as ex\nfrom mundo.comun import caso\nmodelo, _ = ex.cargar(Path(\"corridas/mac/pesos.pt\"), caso()[\"CLASES_GRUESAS\"])\nwith tempfile.TemporaryDirectory() as t:\n    r = Path(t) / \"dynamo.onnx\"\n    ex.exportar(modelo, r, 13, \"dynamo\")\n    print(f\"pedido: opset 13 · escrito: opset {ex.opset_escrito(r)} · archivos: \" + \", \".join(f\"{p.name} ({p.stat().st_size / 1e6:.1f} MB)\" for p in sorted(Path(t).iterdir())))\n    try:\n        ex.revisar(r, 13)\n    except ValueError as e:\n        print(\"revisar():\", e)\nEOF",
+          "nota": "El mismo modelo con el exportador nuevo: lo que pediste no es lo que quedó escrito.",
+          "donde": "mac",
+          "salida": "W1212 17:12:06.986000 86983 torch/onnx/_internal/exporter/_compat.py:133] Setting ONNX exporter to use operator set version 18 because the requested opset_version 13 is a lower version than we have implementations for. Automatic version conversion will be performed, which may not be successful at converting to the requested version. If version conversion is unsuccessful, the opset version of the exported model will be kept at 18. Please consider setting opset_version >=18 to leverage latest ONNX features\npedido: opset 13 · escrito: opset 18 · archivos: dynamo.onnx (0.2 MB), dynamo.onnx.data (94.0 MB)\nrevisar(): el archivo dice opset 18 y la Jetson (TensorRT 8.2) entiende hasta el 13: su parser lo rechazaría"
+        },
+        {
+          "code": "ls -la modelo/\npython -c \"import json; e = json.load(open('modelo/export.json')); print(json.dumps({k: e[k] for k in ('pesos', 'opset', 'exportador', 'entrada', 'salida', 'paridad', 'aciertos_paridad')}, indent=1))\"\nhead -c 300 modelo/preprocesado.json; echo",
+          "nota": "Lo que se lleva la Jetson.",
+          "donde": "mac",
+          "salida": "224 .\n672 ..\n1102 export.json\n131 labels.json\n94056924 model.onnx\n12507 paridad.json\n529 preprocesado.json\n{\n \"pesos\": \"corridas/mac/pesos.pt\",\n \"opset\": 13,\n \"exportador\": \"clasico\",\n \"entrada\": \"input['batch', 3, 224, 224]\",\n \"salida\": \"logits['batch', 13]\",\n \"paridad\": {\n  \"fotos\": 32,\n  \"batch1\": {\n   \"top1_iguales\": 32,\n   \"dmax\": 9.5367431640625e-06\n  },\n  \"batch32\": {\n   \"top1_iguales\": 32,\n   \"dmax\": 7.62939453125e-06\n  },\n  \"ok\": true\n },\n \"aciertos_paridad\": 28\n}\n{\n  \"entrada\": \"bytes de una foto (JPEG)\",\n  \"pasos\": [\n    \"exif_transpose\",\n    \"RGB\",\n    \"lado corto a 256 (bilinear)\",\n    \"centro de 224 x 224\",\n    \"/255\",\n    \"(x - media) / desv por canal\",\n    \"HWC a CHW\"\n  ],\n  \"resize_lado_corto\": 256,\n  \"crop\": 224,\n  \"interpolacion\": \"bilinear\",\n  \"med"
+        },
+        {
+          "code": "python verificar.py exportar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ exportar   modelo/model.onnx: opset 13, input['batch', 3, 224, 224] → logits['batch', 13] · exportado otra vez con clasico: opset 13 · paridad en 4 fotos: 2.8e-07 ≤ 0.001\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py exportar</code> en verde: <code>model.onnx</code> con opset 13, <code>input</code> [batch, 3, 224, 224] → <code>logits</code> [batch, 13]; exportado otra vez con lo que dice <code>caso.env</code>, sigue en 13; y la paridad con 4 fotos al azar (diferencia máxima 9.54e-06 con batch 1 en la tuya).",
+      "ojo": "El exportador nuevo, además, guarda los pesos aparte (un <code>model.onnx</code> de 0.2 MB y un <code>.data</code>): si copias solo el <code>.onnx</code> a la Jetson, le faltan los pesos. Y un warning que nadie lee es como no haberlo pedido: <code>revisar()</code> no confía, lee.",
+      "en_pagina": {
+        "conceptos": [
+          "onnx",
+          "exportador",
+          "paridad"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "id": "laptop",
+      "titulo": "En la laptop: la escalera y las tres corridas",
+      "objetivo": "Copiar el kit a la laptop, bajar las fotos allá, y correr la escalera y las corridas FP32, FP16 y acumulando con entrenar.sh, desde tu Mac.",
+      "conceptos": [
+        "dataloader",
+        "escalera",
+        "autocast"
+      ],
+      "explica": "La laptop corre <b>tu</b> <code>entrenar.py</code>: <code>entrenar.sh</code> lo lanza en el contenedor de PyTorch con la GPU, con <code>--ipc=host</code> (los workers del DataLoader pasan los batches por memoria compartida, y Docker le da solo 64 MB al contenedor), como tu usuario (los archivos quedan tuyos) y con los pesos de ImageNet en <code>cache/</code>. Cuatro corridas, una a la vez: la <b>escalera</b> en FP32 y FP16 hasta el OOM (≈ 3 min); <b>fp32</b> con batch 48, <b>fp16</b> con batch 96, y <b>acum</b> con 16 × 4, cada una de 5 épocas con todas las fotos (de 4 a 6 min). Los batches son los de <code>caso.env</code>; si tu escalera dice otros, se cambian con <code>--batch</code>. Antes: cierra en Windows lo que use la GPU, deja la laptop conectada (no tiene batería) y que la Mac no se duerma (<code>caffeinate -i ssh …</code>). Las salidas de la laptop no están en esta página hasta la primera corrida: nada de lo que sale de tu equipo se inventa.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "laptop/entrenar.sh",
+          "code": "#!/usr/bin/env bash\n# Entrena la ResNet-50 del caso en la GPU de la laptop (estación 4 de «Tu GPU en casa»). Corre en Ubuntu (WSL2) de la laptop;\n# se lanza desde tu Mac, un modo a la vez:\n#   ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh escalera'   # ≈ 3 min: el batch máximo en FP32 y en FP16\n#   ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp32'       # ≈ 5 min: 5 épocas en FP32, batch BATCH_FP32\n#   ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp16'       # ≈ 4 min: 5 épocas en FP16 mixto, batch BATCH_FP16\n#   ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh acum'       # ≈ 6 min: FP32, batch BATCH_ACUM × ACUMULAR\n# (los tiempos son estimaciones del kit: la primera corrida real los confirma)\n# Antes: la estación 2 (Docker Engine con el NVIDIA Container Toolkit) y, en esta laptop, el kit copiado desde la Mac y las\n# fotos bajadas con datos/bajar.sh. No instala nada fuera de Docker: corre TU pipeline/entrenar.py dentro de la imagen de\n# PyTorch, con la carpeta del kit montada en /kit.\n# Deja, en ~/dojo/entrenar/:\n#   escalera-cruda.txt                     (modo escalera)\n#   entrenamiento-<modo>.txt               (fp32, fp16, acum: la captura de la corrida)\n#   corridas/laptop-<modo>/                (pesos.pt, labels.json, metricas.json, captura.txt y el log completo)\nset -euo pipefail\n\nIMAGEN=\"pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime\"   # la misma de la estación 3: PyTorch 2.15.0, CUDA 13.2, driver ≥ 580\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nMODO=\"${1:-}\"\nSMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\nCONSULTA=\"--query-gpu=name,memory.total,memory.used,driver_version --format=csv,noheader\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\n\ncase \"$MODO\" in\n  escalera|fp32|fp16|acum) ;;\n  *) echo \"uso: bash $0 escalera | fp32 | fp16 | acum\"; exit 2 ;;\nesac\n[ -f \"$KIT/caso.env\" ] || { echo \"no encuentro $KIT/caso.env: copia el kit desde la Mac (el paso «copiar» del README)\"; exit 1; }\n[ -f \"$KIT/pipeline/entrenar.py\" ] || { echo \"no encuentro $KIT/pipeline/entrenar.py: copia el kit desde la Mac (con tu pipeline/)\"; exit 1; }\ncommand -v docker >/dev/null || { echo \"no hay docker en WSL: es la estación 2 (wsl/instalar.sh)\"; exit 1; }\nCOMMIT=\"$(leer DATASET_COMMIT)\"\nif [ \"$MODO\" != escalera ] && [ ! -f \"$KIT/datos/GroceryStoreDataset-$COMMIT/.bajado-sha256\" ]; then\n  echo \"faltan las fotos: bash $KIT/datos/bajar.sh (≈ 124 MB, una sola vez)\"; exit 1\nfi\n\necho \"== la imagen de PyTorch (la primera vez baja ≈ 3.3 GB; si hiciste la estación 3, ya está)\" >&2\ndocker image inspect \"$IMAGEN\" >/dev/null 2>&1 || docker pull \"$IMAGEN\" >&2\n\n# Lo que dice Windows de su GPU justo antes: entrenar.py lo escribe en la sección «### windows» de la captura.\n# $CONSULTA va sin comillas a propósito: son varios argumentos\n# shellcheck disable=SC2086\nSMI_WINDOWS=\"$(\"$SMI_WIN\" $CONSULTA 2>&1 | tr -d '\\r' || echo \"[nvidia-smi.exe no respondió]\")\"\nexport SMI_WINDOWS\n\n# --gpus all: la GPU dentro del contenedor (estación 2).\n# --ipc=host: los workers del DataLoader le pasan los batches al proceso principal por memoria compartida (/dev/shm); Docker\n#   le da 64 MB al contenedor y un batch de 96 fotos de 224 × 224 en float32 ya pesa ≈ 55 MiB, y con 4 workers hay varios en camino: sin esto, se cae a la mitad.\n# --user: los archivos que escribe (pesos, capturas) quedan tuyos, no de root.\n# HOME y TORCH_HOME en cache/: ahí bajan los pesos de ImageNet (97.8 MB) una vez, y se quedan para la corrida siguiente.\ncorrer() {\n  docker run --rm --gpus all --ipc=host --user \"$(id -u):$(id -g)\" \\\n    -e HOME=/kit/cache -e TORCH_HOME=/kit/cache/torch -e SMI_WINDOWS \\\n    -v \"$KIT\":/kit -w /kit \"$IMAGEN\" \"$@\"\n}\nmkdir -p \"$KIT/cache\" \"$KIT/corridas\"\n\nif [ \"$MODO\" = escalera ]; then\n  SALIDA=\"$KIT/escalera-cruda.txt\"\n  echo \"== la escalera de batches en FP32 y en FP16 (≈ 3 min; termina cada una en su OOM, a propósito)\" >&2\n  correr python pipeline/entrenar.py escalera --dispositivo cuda --salida escalera-cruda.txt >/dev/null 2>\"$KIT/corridas/escalera.log\" \\\n    || { codigo=$?; { cat \"$KIT/corridas/escalera.log\"; echo \"[código $codigo: entrenar.py escalera se detuvo]\"; } > \"$SALIDA\"; }\n  cat \"$SALIDA\"\n  echo >&2\n  echo \"Listo: $SALIDA. En tu Mac: scp laptop-dojo:~/dojo/entrenar/escalera-cruda.txt entrada/\" >&2\n  exit 0\nfi\n\nBATCH_FP32=\"$(leer BATCH_FP32)\"; BATCH_FP16=\"$(leer BATCH_FP16)\"; BATCH_ACUM=\"$(leer BATCH_ACUM)\"; ACUMULAR=\"$(leer ACUMULAR)\"\ncase \"$MODO\" in\n  fp32) ARGS=(--precision fp32 --batch \"$BATCH_FP32\") ;;\n  fp16) ARGS=(--precision fp16 --batch \"$BATCH_FP16\") ;;\n  acum) ARGS=(--precision fp32 --batch \"$BATCH_ACUM\" --acumular \"$ACUMULAR\") ;;\nesac\nCARPETA=\"corridas/laptop-$MODO\"\nSALIDA=\"$KIT/entrenamiento-$MODO.txt\"\nrm -rf \"${KIT:?}/$CARPETA\"\nmkdir -p \"$KIT/$CARPETA\"\necho \"== datos.py: el manifest de las 13 clases (≈ 1 s)\" >&2\ncorrer python pipeline/datos.py >/dev/null\necho \"== entrenar.py ${ARGS[*]} (una línea por época, ≈ 1 min cada una)\" >&2\n# stderr (una línea por época) va a la pantalla y al log; stdout (la captura entera, al final) solo al log\nif correr python pipeline/entrenar.py entrenar --dispositivo cuda \"${ARGS[@]}\" --salida \"$CARPETA\" > \"$KIT/$CARPETA/salida.log\" \\\n     2> >(tee \"$KIT/$CARPETA/errores.log\" >&2); then\n  cp \"$KIT/$CARPETA/captura.txt\" \"$SALIDA\"\nelse\n  codigo=$?\n  { echo \"# entrenamiento | entrenar.sh $MODO | $(date -Iseconds) | $(hostname) | se detuvo\"\n    echo; echo \"### windows\"; echo \"$SMI_WINDOWS\"; echo \"### error\"; tail -n 40 \"$KIT/$CARPETA/errores.log\"\n    echo \"[código $codigo: entrenar.py se detuvo; arriba, las últimas 40 líneas de su stderr]\"; } > \"$SALIDA\"\nfi\nsleep 1   # que tee termine de escribir\ncat \"$SALIDA\"\necho >&2\necho \"Listo: $SALIDA. En tu Mac:\" >&2\necho \"  scp laptop-dojo:~/dojo/entrenar/entrenamiento-$MODO.txt entrada/\" >&2\necho \"  scp -r laptop-dojo:~/dojo/entrenar/$CARPETA corridas/\" >&2",
+          "nota": "Viene en el kit."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash -n laptop/entrenar.sh && bash -n datos/bajar.sh && echo \"entrenar.sh y bajar.sh: sintaxis ok\"\ngrep -n \"^IMAGEN=\\|docker run\\|--ipc\\|ARGS=(\" laptop/entrenar.sh",
+          "nota": "En tu Mac: qué corre en la laptop.",
+          "donde": "mac",
+          "salida": "entrenar.sh y bajar.sh: sintaxis ok\n18:IMAGEN=\"pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime\"   # la misma de la estación 3: PyTorch 2.15.0, CUDA 13.2, driver ≥ 580\n47:# --ipc=host: los workers del DataLoader le pasan los batches al proceso principal por memoria compartida (/dev/shm); Docker\n52:  docker run --rm --gpus all --ipc=host --user \"$(id -u):$(id -g)\" \\\n71:  fp32) ARGS=(--precision fp32 --batch \"$BATCH_FP32\") ;;\n72:  fp16) ARGS=(--precision fp16 --batch \"$BATCH_FP16\") ;;\n73:  acum) ARGS=(--precision fp32 --batch \"$BATCH_ACUM\" --acumular \"$ACUMULAR\") ;;"
+        },
+        {
+          "code": "ssh laptop-dojo 'mkdir -p ~/dojo/entrenar'\ntar -czf - caso.env mundo pipeline laptop datos/bajar.sh | ssh laptop-dojo 'tar -xzf - -C ~/dojo/entrenar'\nssh laptop-dojo 'ls ~/dojo/entrenar ~/dojo/entrenar/pipeline'",
+          "nota": "En tu Mac, desde la carpeta del kit. Lo que deberías ver: <code>caso.env</code>, <code>datos</code>, <code>laptop</code>, <code>mundo</code> y <code>pipeline</code> con tus 4 archivos. Si cambias <code>entrenar.py</code>, se copia otra vez.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh laptop-dojo 'bash ~/dojo/entrenar/datos/bajar.sh'",
+          "nota": "En tu Mac (manda a la laptop): ≈ 124 MB, una vez. Lo que deberías ver: «sha256 ok» y las cuentas de fotos, como en tu Mac en el paso 1.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh escalera'",
+          "nota": "En tu Mac (manda a la laptop): ≈ 3 min (más la imagen de PyTorch, si no hiciste la estación 3). Lo que deberías ver (según la cuenta del precálculo «batch», no medido): FP32 subiendo hasta cerca de 53 y FP16 hasta cerca de 103, cada una con su <code>-oom</code> y «CUDA out of memory».",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp32'",
+          "nota": "≈ 5 min. Lo que deberías ver: una línea por época (la pérdida bajando y la exactitud de val subiendo), y al final la captura con <code>### prueba</code> y <code>### fin</code>. Si sale OOM, tu laptop aguanta menos que la muestra: usa el máximo FP32 de tu escalera con <code>--batch</code> (pide ayuda a Claude para el comando).",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp16'",
+          "nota": "≈ 4 min. Lo que deberías ver: lo mismo, más rápido; en la época 1, algunos pasos <code>saltados</code> y la <code>escala</code> bajando desde 65,536 (el GradScaler buscando su escala).",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh acum'",
+          "nota": "≈ 6 min. Lo que deberías ver: <code>batch=16 acumular=4 batch_efectivo=64</code> en la config, menos pasos por época que batches, y mucha menos memoria que FP32 con batch 48.",
+          "donde": "propia",
+          "salida": null
+        }
+      ],
+      "verifica": "En <code>~/dojo/entrenar/</code> de la laptop: <code>escalera-cruda.txt</code>, <code>entrenamiento-fp32.txt</code>, <code>entrenamiento-fp16.txt</code> y <code>entrenamiento-acum.txt</code>, cada uno terminado en <code>### fin</code>, y <code>corridas/laptop-fp16/pesos.pt</code>.",
+      "ojo": "Si una corrida muere con «bus error» o habla de shared memory, al <code>docker run</code> le falta <code>--ipc=host</code>. Si dice que torch.cuda no está disponible, es la estación 2 (el Toolkit). Y si cambiaste <code>entrenar.py</code> en la Mac, la laptop sigue corriendo el viejo hasta que lo copies."
+    },
+    {
+      "n": 10,
+      "id": "listo",
+      "titulo": "Lo de la laptop en tu Mac: comparar, exportar y listo",
+      "objetivo": "Las 4 capturas de la laptop en entrada/, los pesos FP16 en corridas/, comparacion.md con tus números, modelo/ exportado de tus pesos, y los 11 checks en verde.",
+      "conceptos": [
+        "paridad",
+        "clases-gruesas"
+      ],
+      "explica": "Se traen las capturas a <code>entrada/</code> (las muestras van a <code>entrada/anteriores/</code>) y los pesos de la corrida FP16 a <code>corridas/laptop-fp16/</code>. Con eso, <code>comparar.py</code> ya habla de tu laptop, y <code>exportar.py</code> toma esos pesos (si existen, son los de omisión) para el <code>modelo/</code> que se lleva la Jetson. El último check junta todo: <code>comparacion.json</code> de las capturas de hoy (por sus huellas), <code>modelo/</code> de los pesos de la laptop si ya están, y las 13 clases en el mismo orden en <code>caso.env</code>, <code>datos/labels.json</code>, <code>modelo/labels.json</code> y el meta de los pesos. Con las MUESTRAS, la recomendación es <b>FP16 con batch 96</b>; con las tuyas, la de tu tarjeta. Si <code>comparacion.md</code> recomienda FP32, exporta esos: <code>python pipeline/exportar.py --pesos corridas/laptop-fp32/pesos.pt</code> (y tráelos antes).",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "shasum -a 256 entrada/*.txt corridas/mac/*.txt | cut -c1-16,65-\npython -c \"import json; print(json.dumps(json.load(open('comparacion.json'))['huellas'], indent=1))\" | cut -c1-48",
+          "nota": "Las mismas huellas en los archivos y en <code>comparacion.json</code>.",
+          "donde": "mac",
+          "salida": "b42dce7dbdc6a3c5  entrada/entrenamiento-acum.txt\nd2525a01eeb77293  entrada/entrenamiento-fp16.txt\ne6e8e88bf2f22461  entrada/entrenamiento-fp32.txt\n24fce4045afabf1d  entrada/escalera-cruda.txt\n77a5d462d88035f5  corridas/mac/captura.txt\nd45b36343a3aa7bc  corridas/mac/escalera.txt\n{\n \"escalera\": \"24fce4045afabf1dcfef524799f0f593ab\n \"fp32\": \"e6e8e88bf2f224618f8f20b0a82ff4d75761e9\n \"fp16\": \"d2525a01eeb7729301c7e53dbffd1a81a44361\n \"acum\": \"b42dce7dbdc6a3c51846d9f4ab748b639ca006\n \"mac-escalera.txt\": \"d45b36343a3aa7bcdf5a0edea0\n \"mac-captura.txt\": \"77a5d462d88035f5dd873d0ccef\n}"
+        },
+        {
+          "code": "mkdir -p entrada/anteriores && mv entrada/escalera-cruda.txt entrada/entrenamiento-*.txt entrada/anteriores/\nscp 'laptop-dojo:~/dojo/entrenar/*.txt' entrada/\nmkdir -p corridas && scp -r laptop-dojo:~/dojo/entrenar/corridas/laptop-fp16 corridas/\ngrep -c \"^### fin\" entrada/*.txt",
+          "nota": "En tu Mac. Lo que deberías ver: cada uno de los 4 archivos con 1 «### fin», y <code>corridas/laptop-fp16/</code> con <code>pesos.pt</code> (≈ 94 MB).",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python pipeline/comparar.py",
+          "nota": "En tu Mac, con tus capturas: FP32 contra FP16 en tu laptop.",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python pipeline/exportar.py",
+          "nota": "En tu Mac: el modelo del caso, de los pesos FP16 de tu laptop.",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "En tu Mac, con todo lo tuyo: los 11 checks, y <code>listo</code> diciendo «tu laptop».",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "Con las MUESTRAS en entrada/ y los pesos del ensayo: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · PyTorch 2.15.0, torchvision 0.29.2, onnx 1.23.2, onnxruntime 1.32.0 · 9 muestras · los índices del dataset · caso.env del laboratorio\n✓ scripts    entrenar.sh y bajar.sh con saltos de Linux · la imagen 2.15.0-cuda13.2-cudnn9-runtime con --gpus all y --ipc=host\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060, 6144 MiB) · escalera y 3 corridas: MUESTRAS, de la misma tarjeta, cada una en su archivo\n✓ datos      13 clases · 3,486 fotos (train 1,710, val 175, test 1,601) · Soy-Milk sin val · todas de 348 px o más\n✓ paso       23,534,669 parámetros, todos entrenables · acumular 2 × 4 = 1 × 8 · FP16: un inf salta el paso y la escala baja de 65,536 a 32,768\n✓ epoca      epoca(): 3, 2 y 1 pasos del optimizador con acumular 1, 2 y 4 (10 fotos en batches de 4) · evaluar(): exactitud y matriz de confusión\n✓ escalera   escalera() con una «GPU» de juguete que se llena con más de 4 fotos: filas 2 y 4, y se detiene en el OOM del 8 con su mensaje\n✓ mac        Apple M4 (MPS): 44.8 fotos/s en FP32 con batch 32 · el ensayo: 39.9 fotos/s en la época 2, exactitud de prueba 0.8702\n✓ comparar   3 escaleras de muestra: el laboratorio (FP16 × 1.79, batch 96), una GTX 1660 Ti con NaN (FP32, 48) y una RTX 2050 de 4 GB (FP16, 48)\n✓ exportar   modelo/model.onnx: opset 13, input['batch', 3, 224, 224] → logits['batch', 13] · exportado otra vez con clasico: opset 13 · paridad en 4 fotos: 2.8e-07 ≤ 0.001\n✓ listo      con MUESTRAS de la laptop: FP16 con batch 96 · modelo/ (opset 13) del ensayo de la Mac (pocas fotos: no es el modelo del caso) · 13 clases en el mismo orden en todos lados\n\n11/11 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde con lo tuyo: <code>listo</code> dice «tu laptop», la recomendación, que <code>modelo/</code> salió de la corrida de la laptop, y las 13 clases en el mismo orden en todos lados.",
+      "ojo": "Si traes otras capturas, se rehace en orden: <code>comparar.py</code> y, si cambiaron los pesos, <code>exportar.py</code>. Las capturas viejas no se borran: van a <code>entrada/anteriores/</code>. Los pesos (94 MB) y el ONNX no van a git."
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, tus corridas, las fotos, <code>caso.env</code> y los scripts de la laptop no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu laptop, de tu Mac o de una muestra, y dicho cuál: una muestra no es tu laptop, y el ensayo de la Mac no es el modelo del caso."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: el venv con PyTorch 2.15.0, onnx y onnxruntime, las muestras, los índices y caso.env del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts de la laptop sanos: la imagen fija, la GPU y la memoria compartida en el docker run, y bajar.sh sin iconic images.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La ficha y las 4 capturas en entrada/, completas, de la misma tarjeta y cada una en su archivo.",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "Las 13 clases elegidas de los índices, con su label, contadas y medidas → datos/manifest.csv.",
+        "check": "datos",
+        "pista": "¿De dónde sale el label: del id del dataset o de la lista del caso?"
+      },
+      {
+        "n": 5,
+        "objetivo": "El modelo con su capa nueva y un paso en FP32 o FP16 mixto, con escalador y acumulación.",
+        "check": "paso",
+        "pista": "¿Cuándo se borran los gradientes si quieres sumar 4 batches?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Una época que cuenta pasos, saltados y fotos por segundo; y la evaluación con su matriz de confusión.",
+        "check": "epoca",
+        "pista": "¿Qué pasa con el último batch si no completa el grupo de acumulación?"
+      },
+      {
+        "n": 7,
+        "objetivo": "La escalera de batches hasta el primer OOM.",
+        "check": "escalera",
+        "pista": "¿Qué error lanza PyTorch cuando no cabe, y qué hay que soltar después?"
+      },
+      {
+        "n": 8,
+        "objetivo": "La escalera chica y el ensayo en tu Mac → corridas/mac/.",
+        "check": "mac"
+      },
+      {
+        "n": 9,
+        "objetivo": "FP32 contra FP16 en las 3 escaleras de muestra: batch máximo, aceleración, FP16 sano y la recomendación.",
+        "check": "comparar",
+        "pista": "¿En qué batch se comparan las dos velocidades?"
+      },
+      {
+        "n": 10,
+        "objetivo": "modelo/model.onnx con opset ≤ 13, revisado, con su paridad.",
+        "check": "exportar",
+        "pista": "¿El opset que pediste es el que dice el archivo?"
+      },
+      {
+        "n": 11,
+        "objetivo": "comparacion.json de las capturas de hoy, modelo/ de los pesos de la laptop, y las clases en el mismo orden en todos lados.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "dynamo",
+      "titulo": "El ONNX sale bien en la Mac y la Jetson lo rechazaría",
+      "tipo": "config",
+      "historia": "«El exportador TorchScript está deprecado; el nuevo es el de omisión desde PyTorch 2.9.» Alguien cambió EXPORTADOR=dynamo en caso.env, y dejó OPSET=13 «para que la Jetson lo lea».",
+      "sintoma": "<code>exportar.py</code> termina en ✗ y el archivo nuevo pesa 0.2 MB. <code>verificar.py exportar</code> dice: exportar() con EXPORTADOR=dynamo y OPSET=13, y revisar(): el archivo dice opset 18 y la Jetson (TensorRT 8.2) entiende hasta el 13: su parser lo rechazaría. Lo que pediste no es lo que quedó escrito",
+      "hipotesis": [
+        "la paridad falló",
+        "el exportador escribió otro opset del que se pidió",
+        "los pesos están mal"
+      ],
+      "confirma": {
+        "code": "grep -n \"^OPSET\\|^EXPORTADOR\" caso.env\npython pipeline/exportar.py 2>&1 | grep -v \"^\\[paridad\\]\"\nls -la modelo/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "57:OPSET=13\n58:EXPORTADOR=dynamo   \nW1212 17:12:32.468000 88025 torch/onnx/_internal/exporter/_compat.py:133] Setting ONNX exporter to use operator set version 18 because the requested opset_version 13 is a lower version than we have implementations for. Automatic version conversion will be performed, which may not be successful at converting to the requested version. If version conversion is unsuccessful, the opset version of the exported model will be kept at 18. Please consider setting opset_version >=18 to leverage latest ONNX features\n[export] corridas/mac/pesos.pt → modelo/model.onnx (0.2 MB) · exportador dynamo · pedido opset 13\n✗ el archivo dice opset 18 y la Jetson (TensorRT 8.2) entiende hasta el 13: su parser lo rechazaría\n256 .\n672 ..\n1102 export.json\n131 labels.json\n245849 model.onnx\n94032384 model.onnx.data\n12507 paridad.json\n529 preprocesado.json"
+      },
+      "arreglo": "<code>EXPORTADOR=clasico</code> en <code>caso.env</code>, borrar el <code>modelo/model.onnx.data</code> que dejó el nuevo y <code>python pipeline/exportar.py</code>. En PyTorch 2.15, <code>dynamo=True</code> escribe opset 18 aunque le pidas 13 (lo avisa en un warning), y TensorRT 8.2 entiende hasta el 13. Bajarlo después con <code>onnx.version_converter</code> tampoco sale. El clásico está deprecado, pero es el que la Jetson del caso puede leer.",
+      "concepto": "exportador",
+      "check": "exportar"
+    },
+    {
+      "id": "bf16",
+      "titulo": "«La laptop dice que soporta BF16»",
+      "tipo": "config",
+      "historia": "«BF16 no necesita GradScaler y no da NaN.» Alguien corrió python -c 'import torch; print(torch.cuda.is_bf16_supported())' en el contenedor de la laptop, vio True, y cambió DTYPE_MIXTO=bfloat16 en caso.env.",
+      "sintoma": "Nada truena en la Mac: BF16 corre en la CPU y en MPS. <code>verificar.py paso</code> dice: caso.env: DTYPE_MIXTO=bfloat16. Turing (la RTX 2060, capacidad 7.5) no tiene tensor cores de BF16: llegaron con Ampere (8.0). Ojo: torch.cuda.is_bf16_supported() dice True en Turing, porque por omisión cuenta la emulación (including_emulation=True); corre, pero sin la aceleración. En Turing, FP16 con GradScaler",
+      "hipotesis": [
+        "la Mac no soporta BF16",
+        "la laptop no tiene BF16 en hardware aunque PyTorch diga que sí",
+        "el GradScaler no funciona con BF16"
+      ],
+      "confirma": {
+        "code": "grep -n \"^DTYPE_MIXTO\" caso.env",
+        "nota": "",
+        "donde": "mac",
+        "salida": "33:DTYPE_MIXTO=bfloat16\ntorch.float16   máximo 6.550e+04 · normal más chico 6.104e-05 · eps 9.766e-04 (16 bits)\ntorch.bfloat16  máximo 3.390e+38 · normal más chico 1.175e-38 · eps 7.812e-03 (16 bits)\nen la laptop (Turing 7.5): is_bf16_supported() → True por la emulación; con including_emulation=False → False; la capacidad pide (8, 0)"
+      },
+      "arreglo": "<code>DTYPE_MIXTO=float16</code>, con su GradScaler. BF16 no se desborda (tiene el rango de FP32) y por eso no pide escalador, pero los tensor cores de BF16 llegaron con Ampere (capacidad 8.0); la RTX 2060 es Turing (7.5). <code>torch.cuda.is_bf16_supported()</code> dice True porque por omisión cuenta la emulación: corre, sin la aceleración. Para saberlo de verdad: <code>is_bf16_supported(including_emulation=False)</code> o <code>torch.cuda.get_device_capability() &gt;= (8, 0)</code>.",
+      "concepto": "bf16",
+      "check": "paso"
+    },
+    {
+      "id": "iconicas",
+      "titulo": "datos.py ya no arma el manifest",
+      "tipo": "mundo",
+      "historia": "«Apple tiene fotos de sobra, pero las de estudio están más bonitas.» Alguien agregó a mundo/grocery/train.txt las 3 iconic images de las manzanas (el dataset las trae en otra carpeta).",
+      "sintoma": "<code>datos.py</code> ya no escribe el manifest. <code>verificar.py datos</code> dice: elegir() con los índices de mundo/grocery/: iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconic.jpg es de las iconic images: los autores las bajaron de terceros y no se usan",
+      "hipotesis": [
+        "bajar.sh no bajó todas las fotos",
+        "alguien agregó rutas que no son del dataset fijado",
+        "classes.csv cambió"
+      ],
+      "confirma": {
+        "code": "grep -n iconic mundo/grocery/train.txt\npython pipeline/datos.py --imprime 2>&1 | tail -1\nls datos/GroceryStoreDataset-*/dataset/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "4:iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconic.jpg, 0, 0\n5:iconic-images-and-descriptions/Fruit/Apple/Granny-Smith/Granny-Smith_Iconic.jpg, 1, 0\n6:iconic-images-and-descriptions/Fruit/Apple/Pink-Lady/Pink-Lady_Iconic.jpg, 2, 0\nValueError: iconic-images-and-descriptions/Fruit/Apple/Golden-Delicious/Golden-Delicious_Iconic.jpg es de las iconic images: los autores las bajaron de terceros y no se usan\nclasses.csv\ntest\ntest.txt\ntrain\ntrain.txt\nval\nval.txt"
+      },
+      "arreglo": "<code>sed -i '' '/iconic/d' mundo/grocery/train.txt</code> y <code>python pipeline/datos.py</code>. Las iconic images son fotos de catálogo que los autores bajaron de terceros: no son suyas, y nada dice que la licencia MIT las cubra; <code>bajar.sh</code> ni siquiera las deja en el disco. Además, una foto de estudio no se parece a la que va a ver la cámara del súper.",
+      "concepto": "iconicas",
+      "check": "datos"
+    },
+    {
+      "id": "etiquetas",
+      "titulo": "Todo corre, y el modelo diría otra fruta",
+      "tipo": "config",
+      "historia": "«Las clases se ven más ordenadas en orden alfabético.» Alguien ordenó CLASES_GRUESAS en caso.env (Apple, Juice, Melon, Milk…).",
+      "sintoma": "Todo corre; <code>datos.md</code> trae las clases en orden alfabético. <code>verificar.py</code> dice en <code>datos</code>: datos/labels.json no es CLASES_GRUESAS de caso.env en su orden: python pipeline/datos.py",
+      "hipotesis": [
+        "el modelo se entrenó mal",
+        "la lista de clases cambió de orden después de entrenar",
+        "datos.py tiene un bug"
+      ],
+      "confirma": {
+        "code": "grep -n \"^CLASES_GRUESAS\" caso.env\ncat modelo/labels.json\npython pipeline/datos.py | tail -1\npython verificar.py listo",
+        "nota": "",
+        "donde": "mac",
+        "salida": "11:CLASES_GRUESAS=Apple,Juice,Melon,Milk,Orange,Pear,Pepper,Potato,Satsumas,Soy-Milk,Soyghurt,Tomato,Yoghurt   \n[\"Juice\", \"Yoghurt\", \"Milk\", \"Soy-Milk\", \"Soyghurt\", \"Apple\", \"Melon\", \"Pear\", \"Satsumas\", \"Orange\", \"Pepper\", \"Tomato\", \"Potato\"]\n✓ datos/manifest.csv (3486 fotos), datos/labels.json y datos/datos.json\n✗ listo      las clases no están en el mismo orden en caso.env, datos/labels.json que en corridas/mac/pesos.pt (con el que se entrenó): ['Apple', 'Juice', 'Melon']… contra ['Juice', 'Yoghurt', 'Milk']…. La salida k del modelo es la clase k de SU lista: si la lista cambia de orden, la Jetson diría Apple donde hay Juice, sin ningún error\n\n0/1 en verde · falta: listo\n[código 1]"
+      },
+      "arreglo": "El orden con el que se entrenó (está en <code>modelo/labels.json</code> y en el meta de <code>pesos.pt</code>) de vuelta en <code>CLASES_GRUESAS</code>, y <code>python pipeline/datos.py</code>. El modelo no sabe nombres: su salida 0 es «lo que tuvo label 0 al entrenar», y ese label salió de la posición en la lista. Con la lista reordenada, la Jetson diría Apple al ver un jugo, sin un solo error en pantalla. Cambiar el orden de verdad es volver a entrenar.",
+      "concepto": "clases-gruesas",
+      "check": "listo"
+    },
+    {
+      "id": "sin-ipc",
+      "titulo": "El entrenamiento muere a la mitad de la primera época",
+      "tipo": "entorno",
+      "historia": "«--ipc=host suena peligroso: le da al contenedor la memoria compartida de la máquina.» Alguien lo quitó de laptop/entrenar.sh.",
+      "sintoma": "En la laptop, la corrida FP16 muere a la mitad de la primera época. <code>verificar.py scripts</code> dice: laptop/entrenar.sh: el docker run perdió --ipc=host. Los workers del DataLoader le pasan los batches al proceso principal por memoria compartida (/dev/shm), y Docker le da 64 MB al contenedor: un batch de 96 fotos ya pesa ≈ 55 MiB. En la laptop se cae con un «bus error» en un worker. PyTorch pide --ipc=host o --shm-size en su README",
+      "hipotesis": [
+        "la GPU se quedó sin memoria",
+        "al contenedor le falta memoria compartida para los workers",
+        "el disco de WSL se llenó"
+      ],
+      "confirma": {
+        "code": "grep -n -A2 \"docker run\" laptop/entrenar.sh",
+        "nota": "",
+        "donde": "mac",
+        "salida": "52:  docker run --rm --gpus all --user \"$(id -u):$(id -g)\" \\\n53-    -e HOME=/kit/cache -e TORCH_HOME=/kit/cache/torch -e SMI_WINDOWS \\\n54-    -v \"$KIT\":/kit -w /kit \"$IMAGEN\" \"$@\""
+      },
+      "arreglo": "De vuelta <code>--ipc=host</code> en el <code>docker run</code> (o <code>--shm-size=2g</code>, si prefieres un límite), y copiar <code>laptop/</code> otra vez a la laptop. Los 4 workers del DataLoader son otros procesos y le pasan los batches al principal por <code>/dev/shm</code>; Docker le da 64 MB al contenedor, y un batch de 96 fotos de 224 × 224 en float32 ya pesa ≈ 55 MiB. El README de PyTorch lo pide para usar su imagen con multiprocessing. <code>WORKERS=0</code> también lo evita, pero entonces el JPEG frena a la GPU.",
+      "concepto": "dataloader",
+      "check": "scripts"
+    },
+    {
+      "id": "escalera-otra",
+      "titulo": "La escalera dice que FP16 da NaN",
+      "tipo": "mundo",
+      "historia": "Un compañero mandó la escalera de su laptop (otra Turing) para comparar. Alguien la dejó en entrada/escalera-cruda.txt; la tuya la movió a entrada/anteriores/.",
+      "sintoma": "<code>comparar.py</code> dice que FP16 da NaN y recomienda FP32. <code>verificar.py entrada</code> dice: la captura «escalera» es de «NVIDIA GeForce GTX 1660 Ti, 6144 MiB» y la ficha de «NVIDIA GeForce RTX 2060, 6144 MiB»: no son la misma tarjeta. El batch máximo y las fotos/s salen de otra laptop. ¿Cuál es la tuya? (las viejas están en entrada/anteriores/)",
+      "hipotesis": [
+        "FP16 no sirve en tu laptop",
+        "la escalera es de otra tarjeta",
+        "el GradScaler está apagado"
+      ],
+      "confirma": {
+        "code": "grep -A1 \"^### windows\" entrada/*.txt | grep -v \"^--\"\nls entrada/anteriores/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "entrada/entrenamiento-acum.txt:### windows\nentrada/entrenamiento-acum.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47\nentrada/entrenamiento-fp16.txt:### windows\nentrada/entrenamiento-fp16.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47\nentrada/entrenamiento-fp32.txt:### windows\nentrada/entrenamiento-fp32.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47\nentrada/escalera-cruda.txt:### windows\nentrada/escalera-cruda.txt-NVIDIA GeForce GTX 1660 Ti, 6144 MiB, 296 MiB, 621.47\nescalera-cruda-20261212-171351.txt"
+      },
+      "arreglo": "La tuya está en <code>entrada/anteriores/</code>: de vuelta a <code>entrada/escalera-cruda.txt</code> y <code>python pipeline/comparar.py</code>. Cada captura dice de qué tarjeta es (la sección <code>windows</code>); antes de comparar, se revisa. Mezclar el batch máximo de una tarjeta con la exactitud de otra da una recomendación que no es de ninguna.",
+      "concepto": "escalera",
+      "check": "entrada"
+    }
+  ],
+  "listo": [
+    "Un ajuste fino de verdad: la ResNet-50 con pesos de ImageNet a 13 clases, con datos elegidos con su licencia y su orden de clases como contrato.",
+    "FP32 contra FP16 mixto en la misma GPU: batch máximo, fotos por segundo, exactitud, y el GradScaler saltando pasos al principio.",
+    "La acumulación de gradientes: el batch que no cabe, con la memoria de uno chico.",
+    "El mismo entrenar.py en tu Mac (MPS) y en la laptop (CUDA en un contenedor), con capturas que dicen de qué tarjeta son.",
+    "El modelo en ONNX con opset 13, revisado leyendo el archivo, con su paridad y todo lo que la Jetson necesita para servirlo."
+  ],
+  "repaso": {
+    "memo": "<b>Entrenar en una GPU de casa, en una servilleta.</b> Ajuste fino: pesos de ImageNet + capa nueva de 13 clases, todo entrenable, AdamW con tasa chica, 5 épocas. FP16 mixto = <code>autocast</code> (cuentas pesadas en FP16, pesos en FP32) + <code>GradScaler</code> (×65,536 para que los gradientes chicos no sean cero; salta el paso si hay inf). Casi duplica el batch (la cuenta: 53 → 103) y en tensor cores acelera (la muestra: × 1.79). BF16 no necesita escalador, pero en Turing no tiene hardware. Acumular N batches = un batch N veces más grande con la memoria de uno; la pérdida se divide entre N. Para la Jetson: ONNX con opset 13; en PyTorch 2.15, solo el exportador clásico lo escribe (el nuevo escribe 18). Paridad: mismo top-1 y ≤ 0.001. El orden de las clases viaja con el modelo.",
+    "trampa": "Lo que parece cierto y no lo es: que FP16 siempre acelera (en MPS o en una GTX 16 no), que is_bf16_supported() dice si hay BF16 en hardware, que opset_version=13 garantiza opset 13, que reordenar la lista de clases es cosmético, que la primera época dice la velocidad, y que un DataLoader con workers funciona igual dentro de Docker.",
+    "entrevista": [
+      {
+        "q": "¿Qué hace exactamente la precisión mixta con autocast y GradScaler?",
+        "a": "autocast corre cada operación en el tipo que le conviene: convoluciones y matmul en FP16 (más rápidas en tensor cores, la mitad de memoria por activación), reducciones y la pérdida en FP32; los pesos maestros siguen en FP32. GradScaler multiplica la pérdida antes del backward para que los gradientes chicos no se vuelvan cero en FP16, los desescala antes del step, salta los pasos con inf o NaN y ajusta la escala."
+      },
+      {
+        "q": "¿FP16 o BF16?",
+        "a": "BF16 tiene el rango de FP32, no necesita loss scaling y es lo normal en Ampere o más nuevo. En Turing (RTX 20, GTX 16) no hay tensor cores de BF16: corre emulado, sin acelerar. Ahí FP16 con GradScaler. Y ojo: is_bf16_supported() cuenta la emulación por omisión."
+      },
+      {
+        "q": "Tu batch ideal no cabe en la GPU. ¿Qué haces?",
+        "a": "Precisión mixta (casi la mitad de memoria por foto), acumulación de gradientes (N micro-batches, pérdida ÷ N, un step) y, si hace falta, checkpointing de activaciones. Ojo con BatchNorm: con micro-batches chicos, sus estadísticas son del micro-batch, no del efectivo."
+      },
+      {
+        "q": "Exportas a ONNX con opset_version=13 y el runtime del dispositivo lo rechaza. ¿Qué revisas?",
+        "a": "El opset que quedó escrito en el archivo (onnx.load(...).opset_import), no el que pedí. Con el exportador nuevo de PyTorch (dynamo=True) puede salir uno mayor; para opsets viejos, el exportador TorchScript (dynamo=False). Y la paridad contra PyTorch con batch 1 y con batch N."
+      },
+      {
+        "q": "¿Cómo sabes que el modelo exportado es el mismo que entrenaste?",
+        "a": "Paridad: las mismas fotos preprocesadas igual en PyTorch y en el runtime, mismo top-1 y diferencia máxima de logits bajo un umbral (FP32 contra FP32, ~1e-3). Y huellas: de qué pesos salió el ONNX, con qué orden de clases y qué preprocesado viajan con él."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/gpu-casa-entrenar/CLAUDE.md",
+    "guiado": "content/estaciones/gpu-casa-entrenar/prompts/guiado.md",
+    "solo": "content/estaciones/gpu-casa-entrenar/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/gpu-casa-entrenar/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/gpu-casa-entrenar/prompts/romper-solo.md"
+  }
+}

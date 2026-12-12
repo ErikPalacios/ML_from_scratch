@@ -1,0 +1,20 @@
+# Lo que bajan o escriben las corridas: nunca va al repositorio (las fotos son 124 MB; los pesos, 94 MB cada uno).
+# Con «/» al principio: solo en la raíz del kit (las MUESTRAS de entrada/ y mundo/muestras/ sí van).
+/datos/GroceryStoreDataset-*/
+/datos/.bajando.*
+/datos/manifest.csv
+/datos/labels.json
+/datos/datos.json
+/datos/datos.md
+/corridas/
+/modelo/
+/cache/
+/comparacion.json
+/comparacion.md
+/escalera-cruda.txt
+/entrenamiento-*.txt
+/.taller/
+/.venv/
+/.respaldo/
+__pycache__/
+*.pyc
