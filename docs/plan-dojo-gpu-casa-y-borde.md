@@ -390,3 +390,27 @@ VRAM y Tensor Cores de la tabla; compute capability 7.5 (publicada para las de e
 - El tablero tiene sus dos grupos.
 
 Antes del push se revisó que ninguna de las 199 ramas del repositorio tuviera commits de `apps/taller-ai` sin merge.
+
+## Encargo sin el dueño (2026-12-12): supuestos de equipo y cómo trabaja cada sesión
+
+El dueño se fue el 2026-12-12 y dejó dicho: «avanza con supuestos; cuando lo empiece a hacer te voy pasando los datos reales; dale hasta que termines; todo súper detallado: códigos, paths y comandos». Así que **las 16 estaciones se construyen ahora, sin el equipo**, una sesión por fase y en cadena: A1 → A8 → revisión A → B1 → B8 → revisión B. Las corridas reales (sección 6, «correr») y los cierres de IA Privada 7 y 8 esperan a que el dueño traiga los equipos. Las cifras a Arma tu servidor esperan también, porque necesitan mediciones.
+
+### Supuestos de equipo (hasta que el dueño pase los datos reales)
+
+Cada uno es **[supuesto]** y se cambia en la sesión de correr de la estación que lo use.
+
+- **Laptop HP**: RTX 2060 Mobile de **6 GB** (TU106, compute capability 7.5, con Tensor Cores; no la Max-Q). **Windows 11 23H2 o más nuevo** (hay modo `mirrored`). **16 GB de RAM** (WSL2 toma 8 por omisión). **≥ 100 GB libres**. **El driver es viejo** y se actualiza a la rama 580 o más nueva en la estación 2 (lo pide la imagen de vLLM de IA Privada 8). **Sin batería**: solo funciona conectada (fase 0).
+- **JetBot**: un kit compatible con el diseño de referencia de NVIDIA (por ejemplo, el JetBot AI Kit de Waveshare) sobre una **Jetson Nano 4 GB, revisión B01** (dos conectores CSI), con una **cámara CSI IMX219 de 160°**, alimentado por la batería del kit, y con una **fuente de barril de 5 V 4 A** a la mano para las corridas largas. **microSD de 64 GB**. La imagen del JetBot puede traer un JetPack más viejo que el 4.6: **la estación B1 graba JetPack 4.6.x (L4T R32.7.x)** y dice cómo saberlo (`cat /etc/nv_tegra_release`).
+- **La Mac**: cada sesión lo comprueba con `uname -m` (si es `arm64`, `buildx` construye para la Jetson sin emulación).
+
+### Reglas de cada sesión de construir
+
+1. **Espera su turno.** Antes de tocar nada corre en segundo plano un ciclo que hace `git fetch` cada 5 minutos hasta que `origin/main` tenga en este archivo el encabezado `## Fase <anterior>: lo que quedó`. Después: `git checkout -B <su rama> origin/main`.
+2. **Cuida el límite de uso.** Al empezar y entre pasos grandes revisa `get_usage`. Si la ventana de 5 horas pasa de 85 % o la semanal de 92 %: commit de lo que lleve (WIP, en su rama, sin push a main), espera con un `sleep` en segundo plano hasta la hora de reinicio y sigue. Nunca deja una fase a medias en main.
+3. **Construye la estación completa, con el detalle de las que ya existen** (`kits/ia-privada-observabilidad/`, `kits/ia-privada-vllm/` y su `content/estaciones/*.json` son el molde): kit (`kits/<rama>-<id>/` con `README.md`, `CLAUDE.md`, `BITACORA.md`, `verificar.py`, `romper.py`, `mundo/` y el código), solución (`kits/<rama>-<id>-solucion/`), y `content/estaciones/<rama>-<id>.json` con el orden de página de siempre (hero → arranque → rondas → guiado → solo → romper → repaso → contexto opcional) y el diseño Dojo. **Todo con código completo, paths exactos y comandos listos para copiar**, cada concepto explicado desde cero con su término en inglés.
+4. **Nada medido se inventa.** Cada comando que corre en la laptop o en la Jetson va con `donde: "propia"` o `"jetson"` y `salida: null` (la página dice «Salida pendiente»). Lo que se espera ver se dice como «lo que deberías ver», con su fuente. Los archivos de ejemplo en `mundo/` (líneas de `nvidia-smi`, `tegrastats`, `trtexec`…) se marcan como **muestras** y tienen la forma exacta de la salida real.
+5. **Lo que corre en la Mac se prueba en la Mac** (`verificar.py` en sus modos, contra la solución). Los scripts para la Jetson se prueban con Python 3.6 en Docker.
+6. **Revisión de hechos** de la estación contra la documentación oficial, con la versión de cada herramienta escrita.
+7. **Publica**: `check.mjs` en «todo bien» y las pruebas del tablero en verde; antes del push, revisa que ninguna otra rama tenga commits de `apps/taller-ai` sin merge; merge a `main` y push (Vercel está conectado a Git); verifica en vivo en dojo.trueml.app con el BUILD.
+8. **Deja la hoja de corrida.** En `## Fase <N>: lo que quedó` (en este archivo, con push a main **solo después** de verificar en vivo, porque ese encabezado arranca la fase siguiente) va, además de lo hecho: **la lista exacta de comandos que el dueño corre con el equipo**, en orden, con en qué máquina (PowerShell, WSL, Mac o Jetson), qué tarda y qué salida pegar; y los supuestos que la corrida real tiene que confirmar.
+9. **Sin el dueño, decide con la recomendación del plan** y lo anota en «lo que quedó». No construye estaciones que no son suyas.
