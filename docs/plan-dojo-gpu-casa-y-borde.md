@@ -1,6 +1,6 @@
 # Plan: dos ramas nuevas del Dojo con hardware propio · «Tu GPU en casa» y «IA en el borde»
 
-Versión 2, del 2026-12-12: la versión 1 más su revisión de hechos y de diseño (al final, «Revisión (2026-12-12)»). **Borrador: faltan las respuestas del dueño (sección 9) antes de la fase 0.** Vive en `apps/taller-ai` (dojo.trueml.app), como dos ramas más en `content/ramas.json`, igual que RAG e IA Privada.
+Versión 2, del 2026-12-12: la versión 1 más su revisión de hechos y de diseño (al final, «Revisión (2026-12-12)»). **Aprobado el 2026-12-12**: el dueño contestó la sección 9 (ver «Lo que contestó el dueño») y pidió arrancar las fases. Vive en `apps/taller-ai` (dojo.trueml.app), como dos ramas más en `content/ramas.json`, igual que RAG e IA Privada.
 
 Lo pidió el usuario el 2026-12-12: dos proyectos nuevos en el Dojo para usar dos equipos que tiene parados:
 
@@ -278,6 +278,14 @@ Agregadas por la revisión del 2026-12-12:
 9. **¿La laptop es de uso diario?** Las fases le instalan WSL2 y Docker, le actualizan el driver de NVIDIA, le bajan ≈ 25–30 GB y la dejan prendida y conectada por ratos largos (en la estación de calor, a propósito hasta que se caliente).
 10. **De la Jetson, ¿qué tienes a la mano?** Fuente de barril de 5 V y 4 A con su jumper (o solo la de micro-USB), ventilador, microSD (de cuántos GB), cable de red o adaptador de Wi-Fi, y si la tarjeta tiene uno o dos conectores de cámara.
 11. **¿Te sirve partir cada estación en construir (sin ti) y correr (contigo)?** Son ≈ 34 sesiones en vez de 18, pero solo 19 te piden presente y 12 de esas son cortas. La alternativa es una sesión larga contigo por estación, con el riesgo de no caber en una ventana de 5 horas.
+
+Lo que contestó el dueño (2026-12-12):
+
+- **Pregunta 6, el dataset: uno público** (opción a). Se elige en la fase 0: fotos reales, chico, con licencia clara.
+- **Pregunta 9, la laptop: no se usa a diario**, lleva mucho tiempo guardada. Se puede instalar y calentar lo que haga falta. Por llevar tanto tiempo apagada, la fase 0 revisa antes que nada las actualizaciones de Windows, la batería y el cargador.
+- **Pregunta 10, la Jetson: tiene todo, y de hecho es un JetBot** (un robot armado sobre la Jetson Nano: chasis, motores, batería y cámara CSI). La fase 0 anota qué kit de JetBot es, qué cámara trae y cómo se alimenta (batería o fuente de barril). La rama B no se vuelve de robótica: la cámara del JetBot es la de la estación B3. **[por verificar el kit en la fase 0]**
+- **Pregunta 7, IA Privada 3: se deja como está por ahora**: recuadro de contraste medido en la laptop, sin rentar la L40S.
+- **Las preguntas 1, 2, 3, 5, 8 y 11 no se contestaron**: con «arráncate con las fases» se toma la recomendación del plan. Dos ramas separadas; puesto de control en la Mac por SSH; los casos tal como están; la rama A completa primero; Windows 10 u 11 se ve en la fase 0; cada estación en construir y correr. La pregunta 4 la contesta el JetBot (trae cámara CSI).
 
 ## 10. Lo que queda fuera
 
