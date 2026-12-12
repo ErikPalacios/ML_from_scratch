@@ -1,0 +1,45 @@
+# medicion-cruda | medir.sh v1 | 2026-12-12T19:10:04-06:00 | laptop-lab | MUESTRA del kit: no es de ninguna laptop
+
+### windows
+NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47
+### wsl
+NVIDIA GeForce RTX 2060, 6144 MiB, 318 MiB, 621.47
+### versiones
+python=(muestra)
+torch=2.15.0+cu132
+torchvision=0.29.2
+cuda=13.2
+cudnn=(muestra)
+gpu=NVIDIA GeForce RTX 2060
+cc=7.5
+total_mib=6144.0
+modulos_cuda=(sin definir)
+modelo=resnet50 lado=224 clases=13 optimizador=adamw
+### etapas
+etapa,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib
+contexto,0.0,0.0,2.0,2.0,600.0
+modelo,90.1,90.1,96.0,96.0,694.0
+### inferencia
+batch,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib,ms
+1,90.1,100.0,106.0,106.0,822.0,7.0
+8,90.1,169.5,178.0,178.0,894.0,27.3
+32,90.1,407.6,430.0,430.0,1146.0,96.9
+64,90.1,725.1,762.0,762.0,1478.0,189.7
+128,90.1,1360.2,1430.0,1430.0,2146.0,375.3
+### entrenamiento
+batch,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib,ms
+1,359.5,496.1,522.0,522.0,1238.0,47.6
+8,359.5,1109.8,1166.0,1166.0,1882.0,114.8
+16,359.5,1811.1,1902.0,1902.0,2618.0,191.6
+24,359.5,2512.4,2640.0,2640.0,3356.0,268.4
+32,359.5,3213.8,3376.0,3376.0,4092.0,345.2
+40,359.5,3915.1,4112.0,4112.0,4828.0,422.0
+48,359.5,4616.3,4848.0,4848.0,5564.0,498.8
+### oom
+batch=56
+etapa=entrenamiento
+mensaje=CUDA out of memory. Tried to allocate 171.50 MiB. GPU 0 has a total capacity of 6.00 GiB of which 45.00 MiB is free. Of the allocated memory 5.18 GiB is allocated by PyTorch, and 81.43 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+despues,359.5,359.5,378.0,378.0,1094.0
+### windows-despues
+NVIDIA GeForce RTX 2060, 6144 MiB, 316 MiB, 621.47
+### fin

@@ -1,0 +1,1071 @@
+{
+  "id": "vram",
+  "patron": "hibrido",
+  "rama": "gpu-casa",
+  "etapa": "modelo",
+  "num": 3,
+  "titulo": "El presupuesto de VRAM",
+  "nav": "Presupuesto de VRAM",
+  "pregunta": "¿Cuánta memoria de la GPU pide un modelo de visión antes de correrlo, y qué batch cabe en una laptop de 6 GB? Primero con una cuenta: pesos, gradientes, estados del optimizador y activaciones. Después midiendo, y con un OOM provocado a propósito.",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "En la estación 2 la laptop quedó con Docker y la GPU dentro del contenedor. Antes de entrenar ahí (estación 4) hace falta saber <b>cuánta memoria de la GPU</b> (la <b>VRAM</b>) pide la ResNet-50 del caso con fotos de 224 × 224, y <b>qué batch cabe</b>. Se responde dos veces. <b>Con una cuenta, en tu Mac</b>: los pesos, los gradientes, los estados de AdamW y las activaciones que cada foto deja guardadas para el backward, contadas con PyTorch en la CPU; más lo que ya usa Windows, el contexto de CUDA y un margen. <b>Midiendo, en la laptop</b>: un script del kit corre la misma red en el contenedor, sube el batch hasta que la GPU se llena (un <b>OOM</b>, a propósito) y anota lo que dicen PyTorch y <code>nvidia-smi</code>. Escribes cuatro programas: <code>presupuesto.py</code> (la cuenta), <code>contar.py</code> (los parámetros y las activaciones), <code>comparar.py</code> (la cuenta contra lo medido) y <code>oom.py</code> (el mensaje del OOM, leído). Cada término se explica en el paso donde se usa. Mientras no traigas tu medición, el kit trae <b>muestras</b> con la forma exacta de una real: no son de ninguna laptop.",
+    "entra": [
+      "la ficha de la estación 1 (<code>equipo.json</code>): el nombre de tu GPU y su VRAM",
+      "la laptop como quedó en la estación 2: Docker Engine en WSL con el NVIDIA Container Toolkit, y tu Mac entrando con <code>ssh laptop-dojo</code>",
+      "tu Mac, con Python 3.11 o más nuevo y ≈ 1 GB libre para un venv con PyTorch para CPU"
+    ],
+    "sale": [
+      "<code>pipeline/contar.py</code> → <code>modelo.json</code>: los parámetros, los buffers y las activaciones por foto de la ResNet-50, contados",
+      "<code>pipeline/presupuesto.py</code> → <code>prediccion.json</code> y <code>prediccion.md</code>: la memoria bloque por bloque y el batch máximo, al inferir y al entrenar",
+      "<code>laptop/medir.sh</code> (del kit) → <code>medicion-cruda.txt</code>: lo medido en la laptop, del contexto de CUDA al OOM",
+      "<code>pipeline/comparar.py</code> → <code>comparacion.json</code> y <code>comparacion.md</code>: la cuenta contra lo medido y el batch para la estación 4",
+      "<code>pipeline/oom.py</code>: el OOM explicado: cuánto se pidió, cuánto había y si fue «no cabe» o fragmentación"
+    ],
+    "escala": [
+      {
+        "que": "El modelo",
+        "ref": "una ResNet-50 de torchvision con 13 clases (las del dataset de la fase 0), fotos de 224 × 224, en FP32",
+        "taller": "igual: 23,534,669 parámetros, contados en tu Mac"
+      },
+      {
+        "que": "La GPU",
+        "ref": "la RTX 2060 de 6 GB (6,144 MiB) del laboratorio",
+        "taller": "la de tu ficha. Hasta que la pongas, la MUESTRA del laboratorio; el kit trae también una RTX 2050 de 4 GB"
+      },
+      {
+        "que": "El entrenamiento",
+        "ref": "AdamW, FP32, sin trucos para ahorrar memoria (precisión mixta y acumular gradientes son de la estación 4)",
+        "taller": "igual. La cuenta: hasta batch 53 en 6 GB; la muestra midió 48 y el OOM en 56"
+      },
+      {
+        "que": "Lo que mide",
+        "ref": "PyTorch 2.15.0 con CUDA 13.2 en un contenedor (<code>pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime</code>), y nvidia-smi de Windows y de WSL",
+        "taller": "igual, con <code>laptop/medir.sh</code>. En tu Mac, PyTorch 2.15.0 para CPU: la cuenta no necesita GPU"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Las cuentas de servilleta antes de medir: cuánto ocupa el modelo antes de ver una foto, cuánto suma cada foto al entrenar, qué batch cabe, cuánto cabe al inferir, cuánto aparta CUDA para sí y qué dice un OOM. Cada una con la ResNet-50 de referencia y con la del caso (y con las muestras del kit hasta que traigas tu medición).",
+    "cuentas": [
+      {
+        "id": "pesos",
+        "pregunta": "¿Cuánto ocupa la ResNet-50 antes de ver una sola foto?",
+        "formula": "parámetros × 4 bytes (FP32); al entrenar con AdamW: pesos + gradientes + 2 estados = 4 × 4 = 16 bytes por parámetro",
+        "ref": {
+          "cuenta": "la ResNet-50 de ImageNet (1000 clases): 25,557,032 parámetros (la tabla de torchvision)",
+          "valor": "≈ 97.5 MiB para inferir; ≈ 390 MiB para entrenar con AdamW"
+        },
+        "taller": {
+          "cuenta": "la del caso, con 13 clases: 23,534,669 parámetros, más 0.2 MiB de buffers de BatchNorm",
+          "valor": "90.0 MiB para inferir; 359.3 MiB para entrenar con AdamW, antes de la primera foto"
+        },
+        "decide": "Al entrenar, el modelo ocupa 4 veces más que al inferir, sin contar las fotos. Cambiar la capa final de 1000 a 13 clases ahorra ≈ 2 millones de parámetros.",
+        "conceptos": [
+          "fp32",
+          "estados-optimizador"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# Cuánto ocupa la ResNet-50 en FP32 antes de ver una sola foto: parámetros × 4 bytes, y cuánto suma cada bloque al entrenar.\nP, MIB = 23_534_669, 2**20\nfor nombre, n in ((\"pesos\", 1), (\"+ gradientes\", 1), (\"+ AdamW (2 estados)\", 2)):\n    print(f\"{nombre:<20} {n} × {P:,} × 4 B = {n * P * 4 / MIB:6.1f} MiB\")\nBUF = 212_904   # los buffers de BatchNorm (promedio y varianza de cada canal): no se entrenan, pero viajan con los pesos\nprint(f\"entrenar con AdamW: 4 × 4 = 16 B por parámetro → {P * 16 / MIB:.1f} MiB, + buffers {BUF / MIB:.1f} = {(P * 16 + BUF) / MIB:.1f} MiB antes de las activaciones\")\nprint(f\"inferir: solo los pesos → {P * 4 / MIB:.1f} MiB, + buffers = {(P * 4 + BUF) / MIB:.1f} MiB (4× menos)\")\nEOF",
+          "nota": "En tu Mac, con el venv activo. Los números de la ResNet-50 del caso.",
+          "donde": "mac",
+          "salida": "pesos                1 × 23,534,669 × 4 B =   89.8 MiB\n+ gradientes         1 × 23,534,669 × 4 B =   89.8 MiB\n+ AdamW (2 estados)  2 × 23,534,669 × 4 B =  179.6 MiB\nentrenar con AdamW: 4 × 4 = 16 B por parámetro → 359.1 MiB, + buffers 0.2 = 359.3 MiB antes de las activaciones\ninferir: solo los pesos → 89.8 MiB, + buffers = 90.0 MiB (4× menos)"
+        }
+      },
+      {
+        "id": "activaciones",
+        "pregunta": "¿Cuánta memoria deja guardada cada foto para el backward?",
+        "formula": "cada capa guarda lo que necesita para su gradiente: canales × alto × ancho × 4 bytes, por foto; se suman las 50+ capas",
+        "ref": {
+          "cuenta": "solo la primera capa: 64 canales de 112 × 112",
+          "valor": "3.06 MiB por foto, y BatchNorm y ReLU guardan cada una el suyo"
+        },
+        "taller": {
+          "cuenta": "toda la red, contada con PyTorch en la CPU de tu Mac (<code>contar.py</code>)",
+          "valor": "81.9 MiB por foto: 52 % de BatchNorm y 45 % de ReLU"
+        },
+        "decide": "Las activaciones crecen con el batch; lo demás no. Con batch 32 ya son ≈ 2.6 GB: el bloque que decide si cabe.",
+        "conceptos": [
+          "activaciones"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# A mano, solo la primera capa: la conv1 de la ResNet-50 saca 64 canales de 112 × 112 por foto, y cada número son 4 bytes.\n# BatchNorm y ReLU guardan cada una su propia copia de ese tamaño para el backward; maxpool baja a 56 × 56.\nMIB = 2**20\nconv1 = 64 * 112 * 112 * 4\nprint(f\"salida de conv1: 64 × 112 × 112 × 4 B = {conv1:,} B = {conv1 / MIB:.2f} MiB por foto\")\nprint(f\"la guardan bn1 (su entrada) y relu (su salida): ≈ {2 * conv1 / MIB:.2f} MiB\")\nprint(f\"maxpool → 64 × 56 × 56 × 4 B = {64 * 56 * 56 * 4 / MIB:.2f} MiB\")\nprint(\"y la red tiene 53 capas más: por eso se cuenta con PyTorch, no a mano\")\nEOF",
+          "nota": "En tu Mac: la cuenta a mano de la primera capa.",
+          "donde": "mac",
+          "salida": "salida de conv1: 64 × 112 × 112 × 4 B = 3,211,264 B = 3.06 MiB por foto\nla guardan bn1 (su entrada) y relu (su salida): ≈ 6.12 MiB\nmaxpool → 64 × 56 × 56 × 4 B = 0.77 MiB\ny la red tiene 53 capas más: por eso se cuenta con PyTorch, no a mano"
+        }
+      },
+      {
+        "id": "batch",
+        "pregunta": "¿Qué batch cabe al entrenar?",
+        "formula": "batch = (VRAM − Windows − contexto − estáticos × 1.15) ÷ (activaciones por foto × 1.15), hacia abajo; 1.15 es el margen de 15 %",
+        "ref": {
+          "cuenta": "6,144 MiB, con los supuestos de caso.env (Windows 300, contexto 400, margen 15 %)",
+          "valor": "(6144 − 1113.2) ÷ 94.22 → batch 53"
+        },
+        "taller": {
+          "cuenta": "una RTX 2050 de 4,096 MiB (una ficha de muestra)",
+          "valor": "batch 31"
+        },
+        "decide": "Si la cuenta da menos de 16, la estación 4 tendrá que ahorrar memoria (precisión mixta, acumular gradientes). Con 6 GB, alcanza para batches de 32 a 48.",
+        "conceptos": [
+          "batch",
+          "margen"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# El batch máximo al entrenar, a mano: lo fijo (Windows + contexto + estáticos con su margen) y lo que suma cada foto.\nimport json, sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc, m = caso(), json.load(open(\"modelo.json\"))\nMIB, k = 2**20, 1 + c[\"MARGEN_PCT\"] / 100\nest = m[\"parametros\"] * 16 + m[\"buffers_bytes\"]\nfijo = c[\"WINDOWS_MIB\"] + c[\"CONTEXTO_MIB\"] + est / MIB * k\nfoto = m[\"activaciones_por_imagen\"] / MIB * k\nfor vram, gpu in ((6144, \"RTX 2060 6 GB\"), (4096, \"RTX 2050 4 GB\")):\n    print(f\"{gpu}: ({vram} − {fijo:.1f}) / {foto:.2f} = {(vram - fijo) / foto:.1f} → batch {int((vram - fijo) // foto)}\")\nEOF",
+          "nota": "En tu Mac, con tu modelo.json (paso 2) y caso.env.",
+          "donde": "mac",
+          "salida": "RTX 2060 6 GB: (6144 − 1113.2) / 94.22 = 53.4 → batch 53\nRTX 2050 4 GB: (4096 − 1113.2) / 94.22 = 31.7 → batch 31"
+        }
+      },
+      {
+        "id": "inferencia",
+        "pregunta": "¿Y al inferir, cuánto cabe?",
+        "formula": "pesos + el pico de una capa × batch (sin gradientes, sin optimizador y sin guardar activaciones: cada capa suelta la anterior)",
+        "ref": {
+          "cuenta": "6,144 MiB, pico de 9.2 MiB por foto (en layer1.1.bn3)",
+          "valor": "batch 505: ≈ 10 veces lo que cabe al entrenar"
+        },
+        "taller": {
+          "cuenta": "la RTX 2050 de 4,096 MiB",
+          "valor": "batch 311"
+        },
+        "decide": "Servir el modelo pide mucho menos que entrenarlo, siempre que la inferencia vaya sin autograd (<code>torch.inference_mode()</code>). Si no, se guarda todo como al entrenar.",
+        "conceptos": [
+          "inference-mode"
+        ],
+        "confirma": "Paso 3: la tabla «Inferencia» de <code>prediccion.md</code>, y la falla «sin-inference-mode»."
+      },
+      {
+        "id": "contexto",
+        "pregunta": "¿Cuánto aparta CUDA para sí, fuera de PyTorch?",
+        "formula": "en la etapa «contexto» de la medición: lo usado según nvidia-smi − lo que ya usaba Windows − lo que reservó PyTorch",
+        "ref": {
+          "cuenta": "sin cifra oficial: depende de la GPU, el driver y la versión de CUDA",
+          "valor": "el supuesto del kit: 400 MiB, hasta medir"
+        },
+        "taller": {
+          "cuenta": "la medición de muestra del laboratorio",
+          "valor": "286 MiB; y después del primer forward, lo de fuera de PyTorch sube a 404.0"
+        },
+        "decide": "Con lo medido se recalcula el batch máximo (en comparar.py). Si lo de fuera de PyTorch crece después de la primera foto, el recálculo queda optimista y el margen lo cubre.",
+        "conceptos": [
+          "contexto-cuda",
+          "nvidia-smi-usado"
+        ],
+        "comprueba": {
+          "code": "python - <<'EOF'\n# El contexto de CUDA no lo ve PyTorch: es lo que nvidia-smi dice usado, menos lo de Windows, menos lo que PyTorch apartó.\nusado, windows, reservado = 600.0, 312.0, 2.0\nprint(f\"etapa «contexto» de la muestra: {usado:.0f} − {windows:.0f} − {reservado:.0f} = {usado - windows - reservado:.0f} MiB\")\nprint(\"el supuesto de caso.env era 400 MiB: el recálculo usa el medido\")\nEOF",
+          "nota": "En tu Mac, con los números de la sección «etapas» de la muestra.",
+          "donde": "mac",
+          "salida": "etapa «contexto» de la muestra: 600 − 312 − 2 = 286 MiB\nel supuesto de caso.env era 400 MiB: el recálculo usa el medido"
+        }
+      },
+      {
+        "id": "oom",
+        "pregunta": "Cuando llega el OOM, ¿faltaba memoria o estaba en pedazos?",
+        "formula": "fuera de PyTorch = total − libre − lo de tus tensores − lo reservado sin usar; es fragmentación si lo reservado sin usar alcanzaba para lo pedido",
+        "ref": {
+          "cuenta": "el OOM de la muestra en batch 56: pidió 171.5 MiB con 45.0 libres, 5304.32 de tensores y 81.43 reservados sin usar",
+          "valor": "fuera de PyTorch: 713.3 MiB; 81.43 < 171.5: no cabe"
+        },
+        "taller": {
+          "cuenta": "el mensaje de muestra «fragmentado»",
+          "valor": "612.0 MiB reservados sin usar ≥ 256.0 pedidos: fragmentación"
+        },
+        "decide": "Si no cabe, se baja el batch (o se ahorra memoria en la estación 4). Si es fragmentación, primero <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>.",
+        "conceptos": [
+          "oom",
+          "fragmentacion"
+        ],
+        "confirma": "Paso 6: <code>oom.py</code> con la medición y con <code>--muestra fragmentado</code>."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "vram",
+      "termino": "VRAM",
+      "en": "video RAM, GPU memory",
+      "def": "La memoria propia de la GPU, aparte de la RAM de la computadora. Todo lo que la GPU calcula tiene que estar ahí: pesos, fotos, resultados. La RTX 2060 de laptop trae 6 GB.",
+      "analogia": "Como la mesa de trabajo de un carpintero: lo que no cabe en la mesa, no se trabaja, aunque haya bodega.",
+      "importa": "Es el límite duro de una GPU de casa: si no cabe, no corre (o corre en la CPU, decenas de veces más lento).",
+      "trampa": "Sumar la RAM de la laptop: la GPU no usa los 16 GB de la computadora para entrenar."
+    },
+    {
+      "id": "fp32",
+      "termino": "FP32: 4 bytes por número",
+      "en": "32-bit floating point, float32",
+      "def": "La forma de omisión de guardar un número con decimales en PyTorch: 32 bits = 4 bytes. Un parámetro, un gradiente o un pixel de una activación en FP32 ocupa 4 bytes.",
+      "analogia": "Como escribir cada cantidad con 7 cifras significativas: alcanza para casi todo, pero ocupa su lugar.",
+      "importa": "Por eso la cuenta es «cuántos números × 4». En FP16 o BF16 son 2 bytes (estación 4).",
+      "trampa": "Confundir MB con MiB: PyTorch y nvidia-smi cuentan en MiB (1,048,576 bytes), no en millones."
+    },
+    {
+      "id": "gradiente",
+      "termino": "Gradiente",
+      "en": "gradient (.grad)",
+      "def": "Para cada parámetro, cuánto y hacia dónde moverlo para que la pérdida baje. El backward lo calcula y lo guarda en .grad: un número por parámetro, del mismo tamaño que los pesos.",
+      "analogia": "Como la nota que le deja el maestro a cada respuesta: «súbele un poco», «bájale mucho».",
+      "importa": "Al entrenar, los gradientes ocupan lo mismo que el modelo; al inferir, no existen.",
+      "trampa": "Olvidar que los gradientes siguen en la GPU entre un paso y otro, hasta el siguiente zero_grad."
+    },
+    {
+      "id": "estados-optimizador",
+      "termino": "Estados del optimizador",
+      "en": "optimizer states (AdamW exp_avg, exp_avg_sq)",
+      "def": "Lo que el optimizador recuerda de un paso a otro. AdamW guarda 2 números por parámetro: el promedio del gradiente y el de su cuadrado. SGD sin momentum, ninguno; con momentum, 1.",
+      "analogia": "Como un entrenador que lleva una libreta por jugador con su promedio de la temporada.",
+      "importa": "Con AdamW pesan el doble que el modelo: el entrenamiento cuesta 16 bytes por parámetro antes de ver una foto.",
+      "trampa": "Creer que el optimizador «no ocupa»: cambiar de AdamW a SGD cambia cientos de MiB."
+    },
+    {
+      "id": "buffers",
+      "termino": "Buffers de BatchNorm",
+      "en": "buffers (running_mean, running_var)",
+      "def": "Números que viven en el modelo y se guardan con él, pero no se entrenan: el promedio y la varianza de cada canal que lleva BatchNorm. No tienen gradiente ni estado del optimizador.",
+      "analogia": "Como el cuentakilómetros de un coche: viaja con él, cambia, pero nadie lo ajusta a mano.",
+      "importa": "Entran en los pesos (0.2 MiB en la ResNet-50), no en lo que se multiplica por 4.",
+      "trampa": "Contarlos como parámetros: <code>model.parameters()</code> no los trae; <code>model.buffers()</code> sí."
+    },
+    {
+      "id": "activaciones",
+      "termino": "Activaciones guardadas",
+      "en": "saved activations, saved tensors for backward",
+      "def": "Lo que cada capa calcula en el forward y deja guardado porque el backward lo necesita para su gradiente. Se guarda por cada foto: crece con el batch.",
+      "analogia": "Como las hojas de cálculo de un examen: para revisar cada paso al final, hay que guardar cada paso.",
+      "importa": "Es el bloque más grande al entrenar y el único que crece con el batch: decide qué batch cabe.",
+      "trampa": "Contar solo las salidas de las convoluciones: en la ResNet-50, BatchNorm y ReLU guardan el 97 %."
+    },
+    {
+      "id": "batch",
+      "termino": "Batch",
+      "en": "batch size",
+      "def": "Cuántas fotos pasan juntas por la red en un paso. La memoria de las activaciones se multiplica por el batch; lo demás (pesos, gradientes, optimizador) no.",
+      "analogia": "Como cuántas charolas metes al horno a la vez: más charolas, mismo horno, más espacio.",
+      "importa": "El batch es lo único que se ajusta para que el entrenamiento quepa sin cambiar el modelo.",
+      "trampa": "Pensar que el batch más grande que cabe es el mejor: también cambia cómo aprende (estación 4)."
+    },
+    {
+      "id": "inference-mode",
+      "termino": "inference_mode y eval()",
+      "en": "torch.inference_mode(), model.eval()",
+      "def": "inference_mode apaga autograd: nada se guarda para un backward. model.eval() es otra cosa: cambia cómo se portan BatchNorm y Dropout, pero sigue guardando todo.",
+      "analogia": "Como copiar un examen a pluma (sin borrador) o a lápiz con todas las cuentas: eval() solo cambia la letra.",
+      "importa": "Sin inference_mode, la inferencia ocupa casi lo que el entrenamiento: un servidor atiende un batch 10 veces menor.",
+      "trampa": "Creer que <code>model.eval()</code> basta para servir el modelo."
+    },
+    {
+      "id": "contexto-cuda",
+      "termino": "Contexto de CUDA",
+      "en": "CUDA context",
+      "def": "Lo que el driver y las librerías (runtime de CUDA, cuBLAS, cuDNN) apartan en la GPU para tu proceso. No es de PyTorch: torch.cuda no lo cuenta, pero ocupa VRAM.",
+      "analogia": "Como el espacio que ocupa la caja de herramientas en la mesa: no es tu trabajo, pero ahí está.",
+      "importa": "Son cientos de MiB en una GPU de 6 GB: si la cuenta no lo incluye, promete un batch que no cabe.",
+      "trampa": "Medirlo justo al crear el contexto y creer que no cambia: crece cuando se usan cuDNN y cuBLAS."
+    },
+    {
+      "id": "allocator",
+      "termino": "allocated contra reserved",
+      "en": "caching allocator, memory_allocated, memory_reserved",
+      "def": "PyTorch pide VRAM en bloques y no la devuelve al terminar un tensor: la guarda para el siguiente. memory_allocated es lo de tus tensores; memory_reserved, todo lo que apartó.",
+      "analogia": "Como un restaurante que aparta mesas para clientes que vienen: ocupadas (allocated) y apartadas (reserved).",
+      "importa": "max_memory_allocated es el pico de tus tensores: lo que se compara con la cuenta. reserved es lo que ve el resto.",
+      "trampa": "Ver lo apartado en nvidia-smi y creer que hay una fuga: es la caché de PyTorch, a propósito."
+    },
+    {
+      "id": "nvidia-smi-usado",
+      "termino": "Lo que ve nvidia-smi",
+      "en": "nvidia-smi memory.used",
+      "def": "nvidia-smi dice la VRAM usada por todos: Windows, el contexto de CUDA de cada proceso y lo que PyTorch reservó. No distingue lo que tus tensores usan de lo apartado.",
+      "analogia": "Como la báscula de la entrada: pesa el camión completo, no sabe qué es carga y qué es el camión.",
+      "importa": "Restando lo de Windows y lo reservado por PyTorch, sale lo de fuera: el contexto de CUDA.",
+      "trampa": "Comparar nvidia-smi con memory_allocated y concluir que la cuenta está mal."
+    },
+    {
+      "id": "windows-gpu",
+      "termino": "Lo que ya usa Windows",
+      "en": "WDDM, Desktop Window Manager",
+      "def": "En Windows, la GPU la comparten todos: el escritorio, el navegador, un video. Lo que ya usan sale de la misma VRAM que tu entrenamiento, aunque corras dentro de WSL.",
+      "analogia": "Como una cocina compartida: si alguien dejó ollas en la estufa, a ti te quedan menos hornillas.",
+      "importa": "Cambia de un momento a otro: un video abierto puede tomar casi 1 GB y el batch que cabía ya no cabe.",
+      "trampa": "Medir con el navegador abierto y tomar ese número como fijo."
+    },
+    {
+      "id": "margen",
+      "termino": "Margen",
+      "en": "headroom, safety margin",
+      "def": "Lo que se suma a la cuenta por lo que no se cuenta uno por uno: tensores temporales del backward, el espacio de trabajo de cuDNN y el redondeo del allocator. Aquí, 15 % (un supuesto).",
+      "analogia": "Como pedir 15 % más de material de lo que dice el plano: siempre hay cortes y desperdicio.",
+      "importa": "La cuenta cuenta lo guardado; el pico real es un poco mayor. Sin margen, el batch predicho termina en OOM.",
+      "trampa": "Subir el margen hasta que «cuadre»: si la cuenta falla por más que el margen, le falta un bloque."
+    },
+    {
+      "id": "oom",
+      "termino": "OOM",
+      "en": "CUDA out of memory, torch.OutOfMemoryError",
+      "def": "El error cuando PyTorch pide VRAM y no hay. El mensaje dice cuánto pidió, cuánto había libre, cuánto ocupan tus tensores y cuánto está reservado sin usar.",
+      "analogia": "Como querer estacionarte y que el letrero diga «lleno»: y además cuántos lugares hay, cuántos ocupas tú y cuántos apartaste.",
+      "importa": "Leído completo, dice si faltó memoria o si estaba en pedazos; y dónde está el límite de tu GPU.",
+      "trampa": "Leer solo la primera línea y bajar el batch a la mitad «por si acaso»."
+    },
+    {
+      "id": "fragmentacion",
+      "termino": "Fragmentación y expandable_segments",
+      "en": "memory fragmentation, PYTORCH_CUDA_ALLOC_CONF",
+      "def": "Cuando hay memoria reservada libre pero en pedazos más chicos que lo que se pide. expandable_segments:True deja que PyTorch agrande sus bloques en vez de pedir otros nuevos.",
+      "analogia": "Como un librero con huecos de 10 cm por todos lados: suman un metro, pero no cabe un libro de 30.",
+      "importa": "Si el OOM dice mucho reservado sin usar, el arreglo es una variable de entorno, no un batch más chico.",
+      "trampa": "Prender expandable_segments sin leer el OOM: si no cabe, no cabe."
+    },
+    {
+      "id": "huella",
+      "termino": "Huella (sha256)",
+      "en": "SHA-256 hash, fingerprint",
+      "def": "Un número de 64 caracteres que sale de los bytes de un archivo: si cambia un byte, cambia toda. Guardarla dice de qué archivo salió un resultado.",
+      "analogia": "Como el número de serie de un billete.",
+      "importa": "comparacion.json guarda las huellas de la medición, del modelo y de la predicción: si llega una medición nueva y nadie compara otra vez, se nota.",
+      "trampa": "Comparar por fecha o por nombre: la medición nueva se llama igual que la vieja."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene dos mitades. <b>Para la laptop</b>: <code>laptop/medir.sh</code>, que corre en Ubuntu (WSL) lanzado desde tu Mac por SSH, y <code>laptop/medir.py</code>, la medición, que corre dentro del contenedor de PyTorch con la GPU. <b>Para tu Mac</b>: lo que escribes en <code>pipeline/</code>, un venv con PyTorch para CPU (la cuenta cuenta con la red de verdad) y 10 <b>muestras</b> (3 fichas, 3 mediciones y 4 mensajes de OOM) con la forma exacta de las reales: no son de ninguna laptop. En <code>entrada/</code>, la ficha y la medición de muestra del laboratorio, para que todo el Guiado corra antes de tocar tu laptop.",
+    "trae": [
+      {
+        "que": "laptop/medir.sh",
+        "detalle": "Anota nvidia-smi de Windows (<code>nvidia-smi.exe</code>) y de WSL, baja la imagen <code>pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime</code> la primera vez (≈ 3.3 GB comprimida), corre <code>medir.py</code> con <code>--gpus all</code> y el kit montado en <code>/kit</code> (solo lectura), y deja <code>~/dojo/vram/medicion-cruda.txt</code>. No instala nada fuera de Docker."
+      },
+      {
+        "que": "laptop/medir.py",
+        "detalle": "En el contenedor: el contexto de CUDA, el modelo, la inferencia por batch (con <code>torch.inference_mode()</code>) y el entrenamiento por batch con AdamW (2 pasos por batch; se anota el segundo, cuando ya existen los estados del optimizador) hasta el primer OOM. Por fila: allocated, max allocated, reserved, max reserved y lo usado según nvidia-smi. <code>--ensayo</code> recorre el mismo camino en la CPU de tu Mac, sin medir nada."
+      },
+      {
+        "que": "caso.env",
+        "detalle": "El modelo (resnet50, 224, 13 clases), los 4 bytes de FP32, el optimizador (adamw), los supuestos (Windows 300 MiB, contexto 400 MiB, margen 15 %, 512 MiB libres al recomendar, tolerancia 20 %) y las escaleras de batches."
+      },
+      {
+        "que": "mundo/muestras/",
+        "detalle": "3 fichas (la RTX 2060 del laboratorio, una GTX 1660 Ti y una RTX 2050 de 4 GB), 3 mediciones (el laboratorio, el laboratorio con un video abierto y la RTX 2050) y 4 mensajes de OOM (no cabe, fragmentado, con la memoria del proceso y un error que no es OOM). Escritas por el kit."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 9 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: el contexto en cero, el optimizador equivocado, la inferencia sin inference_mode, una medición cortada, la ficha de otra laptop y una medición nueva sin comparar."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/presupuesto.py",
+        "hace": "Pasos 1 y 3: los bloques estáticos, los bloques por batch, el batch máximo y prediccion.json."
+      },
+      {
+        "archivo": "pipeline/contar.py",
+        "hace": "Paso 2: los parámetros y buffers, las activaciones que cada foto deja guardadas (por tipo de capa) y el pico de la inferencia → modelo.json."
+      },
+      {
+        "archivo": "pipeline/comparar.py",
+        "hace": "Paso 5: la medición en tablas; el contexto, lo de fuera de PyTorch, el error de la cuenta, el batch recalculado y el recomendado → comparacion.json."
+      },
+      {
+        "archivo": "pipeline/oom.py",
+        "hace": "Paso 6: el mensaje del OOM en números y su causa: no cabe o fragmentación."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.11 o más nuevo (se probó con 3.14.3) y ≈ 1 GB libre: el venv con PyTorch 2.15.0 para CPU queda en ≈ 820 MB",
+      "Para medir (pasos 4 a 7): la laptop de la estación 2 (Docker Engine en WSL con el NVIDIA Container Toolkit, <code>ssh laptop-dojo</code> desde tu Mac), conectada a la corriente, con ≈ 9 GB libres en WSL para la imagen",
+      "Internet: en la Mac, PyTorch (≈ 1 a 3 min); en la laptop, la imagen de PyTorch la primera vez (≈ 3.3 GB comprimida)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "La medición de tu laptop",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas la tuya",
+        "diferencia": "Tienen la forma exacta de una captura real, pero sus números los escribió el kit: la predicción, la comparación y el OOM lo dicen («MUESTRA del kit») hasta que pongas la tuya."
+      },
+      {
+        "nube": "Contar las activaciones en la GPU",
+        "local": "Contarlas con PyTorch en la CPU de tu Mac",
+        "diferencia": "Lo que se guarda para el backward depende de la red, no del aparato: la cuenta en CPU sirve para la GPU. Lo que no se ve en la CPU (el contexto de CUDA, los temporales de cuDNN) es lo que cubren el supuesto y el margen, y lo que dice la medición."
+      },
+      {
+        "nube": "Una GPU de 6 GB",
+        "local": "Una de 4 GB (la ficha de muestra de la RTX 2050), u 8 GB",
+        "diferencia": "La misma cuenta con otra VRAM: en 4 GB la cuenta da batch 31 al entrenar. Con menos de 16, la estación 4 tendrá que ahorrar memoria."
+      }
+    ],
+    "arranque": "unzip gpu-casa-vram.zip && cd gpu-casa-vram\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\ncp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # tu ficha de la estación 1, si ya la tienes\npython verificar.py mundo scripts entrada",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Un venv con PyTorch 2.15.0 para CPU, las 10 muestras, los scripts de la laptop sanos y la ficha y la medición del laboratorio en entrada/.",
+      "conceptos": [
+        "vram"
+      ],
+      "explica": "La cuenta corre en tu Mac, con PyTorch de verdad: para saber cuánto guarda la red se corre la red. Por eso esta estación sí lleva paquetes: un <b>venv</b> (una carpeta con su propio Python y sus paquetes, sin tocar el del sistema) con PyTorch y torchvision para CPU. <code>verificar.py mundo scripts entrada</code> revisa el venv, las muestras y <code>caso.env</code>; que <code>medir.sh</code> tenga saltos de Linux y la imagen fija; que <code>medir.py</code> haga la inferencia sin autograd; y que la ficha y la medición de <code>entrada/</code> sean de la misma tarjeta. Si ya hiciste la estación 1, copia tu <code>equipo.json</code>. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython --version\npython -c \"import torch, torchvision; print('torch', torch.__version__, '· torchvision', torchvision.__version__, '· CUDA en esta Mac:', torch.cuda.is_available())\"",
+          "nota": "En tu Mac (≈ 1 a 3 min la primera vez). Desde aquí, todo con el venv activo: <code>python</code>, no <code>python3</code>. «CUDA en esta Mac: False» es lo esperado.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\ntorch 2.15.0 · torchvision 0.29.2 · CUDA en esta Mac: False"
+        },
+        {
+          "code": "find . -path ./.venv -prune -o -path ./.taller -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/equipo.json\n./entrada/medicion-cruda.txt\n./laptop/medir.py\n./laptop/medir.sh\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/comparar.py\n./pipeline/contar.py\n./pipeline/oom.py\n./pipeline/presupuesto.py\n./requirements.txt\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · PyTorch 2.15.0 y torchvision 0.29.2 en CPU · 10 muestras · caso.env del laboratorio\n✓ scripts    medir.sh con saltos de Linux y la imagen 2.15.0-cuda13.2-cudnn9-runtime · medir.py: la inferencia sin autograd\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060, 6144 MiB) · medición: MUESTRA, la misma tarjeta\n\n3/3 en verde"
+        },
+        {
+          "code": "python verificar.py estaticos contar prediccion comparar oom listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ estaticos  estaticos todavía es el esqueleto (paso 1: estaticos)\n✗ contar     parametros todavía es el esqueleto (paso 2: parametros)\n✗ prediccion batch_maximo todavía es el esqueleto (paso 3: batch_maximo)\n✗ comparar   smi todavía es el esqueleto (paso 5: smi)\n✗ oom        a_mib todavía es el esqueleto (paso 6: a_mib)\n✗ listo      faltan prediccion.json o comparacion.json: python pipeline/presupuesto.py && python pipeline/comparar.py\n\n0/6 en verde · falta: estaticos, contar, prediccion, comparar, oom, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: PyTorch 2.15.0 en el venv, las 10 muestras, <code>caso.env</code> del laboratorio, los scripts de la laptop sanos y la ficha y la medición de la misma tarjeta (si son muestras, lo dice).",
+      "ojo": "Si <code>mundo</code> dice que no encuentra torch, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>)."
+    },
+    {
+      "n": 1,
+      "id": "estaticos",
+      "titulo": "Lo que ocupa el modelo antes de la primera foto",
+      "objetivo": "estaticos(): los pesos, los gradientes y los estados del optimizador en bytes, según el modo y el optimizador.",
+      "conceptos": [
+        "vram",
+        "fp32",
+        "gradiente",
+        "estados-optimizador",
+        "buffers"
+      ],
+      "explica": "La <b>VRAM</b> es la memoria de la GPU: todo lo que calcula tiene que estar ahí. Lo primero que ocupa es el modelo, y eso no depende de cuántas fotos pasen. Cada parámetro es un número en <b>FP32</b>: 4 bytes. Al inferir, eso es todo: los pesos, más los <b>buffers</b> de BatchNorm (el promedio y la varianza de cada canal, que viajan con el modelo pero no se entrenan). Al entrenar se suman dos bloques del mismo tamaño que los pesos, o más: el <b>gradiente</b> de cada parámetro (cuánto moverlo) y los <b>estados del optimizador</b>: AdamW recuerda dos números por parámetro; SGD con momentum, uno; sin momentum, ninguno. Con AdamW: 4 + 4 + 8 = 16 bytes por parámetro.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/presupuesto.py",
+          "code": "def estaticos(parametros: int, buffers_bytes: int, modo: str, optimizador: str, bytes_valor: int) -> dict:\n    if modo not in MODOS:\n        raise ValueError(f\"modo «{modo}»: es inferencia o entrenamiento\")\n    if optimizador not in ESTADOS:\n        raise ValueError(f\"optimizador «{optimizador}»: conozco {', '.join(ESTADOS)}\")\n    entrena = modo == \"entrenamiento\"\n    return {\"pesos\": parametros * bytes_valor + buffers_bytes,\n            \"gradientes\": parametros * bytes_valor if entrena else 0,\n            \"optimizador\": parametros * bytes_valor * ESTADOS[optimizador] if entrena else 0}",
+          "nota": "Solo esta función; el archivo completo, en el paso 3. <code>ESTADOS</code> viene hecha: cuántos números guarda cada optimizador por parámetro."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python - <<'EOF'\n# Los tres bloques estáticos, por modo y por optimizador (en MiB). Los parámetros y buffers son los de la ResNet-50 de 13 clases.\nimport sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport presupuesto as pr\nP, BUF = 23_534_669, 212_904\nfor modo in (\"inferencia\", \"entrenamiento\"):\n    for opt in (\"sgd\", \"sgd-momentum\", \"adamw\"):\n        e = pr.estaticos(P, BUF, modo, opt, 4)\n        print(f\"{modo:<13} {opt:<12} \" + \" · \".join(f\"{k} {v / 2**20:6.1f}\" for k, v in e.items())\n              + f\" · suma {sum(e.values()) / 2**20:6.1f}\")\ntry:\n    pr.estaticos(P, BUF, \"entrenamiento\", \"adam8bit\", 4)\nexcept ValueError as x:\n    print(\"ValueError:\", x)\nEOF",
+          "nota": "En tu Mac. La última línea es a propósito: un optimizador que no conoce es un error, no un cero.",
+          "donde": "mac",
+          "salida": "inferencia    sgd          pesos   90.0 · gradientes    0.0 · optimizador    0.0 · suma   90.0\ninferencia    sgd-momentum pesos   90.0 · gradientes    0.0 · optimizador    0.0 · suma   90.0\ninferencia    adamw        pesos   90.0 · gradientes    0.0 · optimizador    0.0 · suma   90.0\nentrenamiento sgd          pesos   90.0 · gradientes   89.8 · optimizador    0.0 · suma  179.8\nentrenamiento sgd-momentum pesos   90.0 · gradientes   89.8 · optimizador   89.8 · suma  269.5\nentrenamiento adamw        pesos   90.0 · gradientes   89.8 · optimizador  179.6 · suma  359.3\nValueError: optimizador «adam8bit»: conozco sgd, sgd-momentum, adamw"
+        },
+        {
+          "code": "python verificar.py estaticos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ estaticos  entrenar con AdamW en FP32: 16 bytes por parámetro → 359.3 MiB antes de la primera foto · inferir: 90.0 MiB\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py estaticos</code> en verde: los tres bloques por modo y por optimizador, los buffers solo en los pesos, y un modo u optimizador desconocido rechazado.",
+      "ojo": "Los buffers van en los pesos, una sola vez: no tienen gradiente ni estado del optimizador. Y los gradientes y el optimizador valen cero al inferir, no «no aplica».",
+      "en_pagina": {
+        "conceptos": [
+          "vram",
+          "fp32",
+          "gradiente",
+          "estados-optimizador",
+          "buffers"
+        ],
+        "precalculos": [
+          "pesos"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "contar",
+      "titulo": "Contar en tu Mac: parámetros y activaciones",
+      "objetivo": "contar.py: los parámetros y buffers de la ResNet-50 del caso, las activaciones que cada foto deja guardadas (por tipo de capa) y el pico de la inferencia → modelo.json.",
+      "conceptos": [
+        "activaciones",
+        "batch"
+      ],
+      "explica": "El bloque grande no es el modelo: son las <b>activaciones guardadas</b>. En el forward, cada capa calcula su salida; las que la necesitan para su gradiente la dejan guardada hasta el backward. Eso es por cada foto del <b>batch</b> (cuántas fotos pasan juntas): crece con él. Contarlas a mano en 50+ capas es lento y fácil de errar; PyTorch dice exactamente qué guarda con <code>torch.autograd.graph.saved_tensors_hooks</code>: un gancho que ve cada tensor que autograd se queda. <code>contar.py</code> corre la red en la CPU con batch 1 y 2 y resta (así salen solo las cosas que crecen con el batch), no cuenta los pesos (también se «guardan», pero ya están contados) ni dos veces el mismo tensor, y anota de qué tipo de capa vino cada uno. Para la inferencia cuenta otra cosa: el <b>pico</b>, el momento en que más memoria hay viva a la vez, porque ahí cada capa suelta la anterior.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/contar.py",
+          "code": "\"\"\"Cuenta, en tu Mac y sin GPU, lo que la ResNet-50 va a pedir de memoria: parámetros, buffers y activaciones por foto.\n\n    python pipeline/contar.py              # → modelo.json (≈ 5 s en CPU)\n    python pipeline/contar.py --imprime    # solo imprime, no escribe\n\nContrato:\n- parametros(modelo) → dict: parametros (todos los números entrenables y no entrenables de model.parameters()), entrenables\n  (los que tienen requires_grad), buffers (los números de model.buffers(): las estadísticas de BatchNorm) y buffers_bytes.\n- guardadas(modelo, batch, lado, clases) → (bytes, por_tipo): con el modelo en modo entrenamiento, un forward y la pérdida\n  sobre un batch de fotos al azar, dentro de torch.autograd.graph.saved_tensors_hooks. Cuenta los bytes de los tensores que\n  autograd guarda para el backward: cada almacenamiento (storage) una sola vez, y sin los parámetros (esos ya se cuentan como\n  pesos). por_tipo reparte esos bytes por la clase de la capa que los guardó (Conv2d, BatchNorm2d, ReLU, MaxPool2d, Linear…)\n  y «pérdida» para la cross entropy.\n- por_imagen(modelo, lado, clases) → (bytes, por_tipo): guardadas con batch 2 menos guardadas con batch 1. Lo que depende del\n  batch, sin lo fijo.\n- pico_inferencia(modelo, lado) → (bytes, capa): con torch.inference_mode() y batch 1, el máximo, entre las capas hoja, de su\n  entrada + su salida + la entrada del bloque residual (Bottleneck) que la contiene, que sigue viva hasta la suma del final.\n- contar(caso) → el dict de modelo.json: lo de arriba, con el modelo, el lado, las clases y la versión de PyTorch.\nTodo en bytes, enteros. MiB = bytes / 2**20.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport sys\nfrom pathlib import Path\n\nimport torch\nimport torchvision\nfrom torch import nn\nfrom torchvision.models.resnet import Bottleneck\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import MODELO, caso as leer_caso, escribir_json, mib  # noqa: E402\n\n\ndef construir(c: dict) -> nn.Module:\n    \"\"\"La ResNet-50 del caso, con su capa final de CLASES salidas. Sin pesos preentrenados: ocupan lo mismo.\"\"\"\n    torch.manual_seed(0)\n    return torchvision.models.resnet50(weights=None, num_classes=c[\"CLASES\"])\n\n\ndef parametros(modelo: nn.Module) -> dict:\n    ps = list(modelo.parameters())\n    bs = list(modelo.buffers())\n    return {\"parametros\": sum(p.numel() for p in ps), \"entrenables\": sum(p.numel() for p in ps if p.requires_grad),\n            \"buffers\": sum(b.numel() for b in bs), \"buffers_bytes\": sum(b.numel() * b.element_size() for b in bs)}\n\n\ndef guardadas(modelo: nn.Module, batch: int, lado: int, clases: int) -> tuple[int, dict]:\n    de_parametros = {p.untyped_storage().data_ptr() for p in modelo.parameters()}\n    vistos: dict[int, tuple[int, str]] = {}\n    tipo = {\"actual\": \"otra\"}\n\n    def antes(mod, _entrada):\n        tipo[\"actual\"] = type(mod).__name__\n\n    def empacar(t: torch.Tensor):\n        s = t.untyped_storage()\n        if s.data_ptr() not in de_parametros and s.data_ptr() not in vistos:\n            vistos[s.data_ptr()] = (s.nbytes(), tipo[\"actual\"])\n        return t\n\n    ganchos = [m.register_forward_pre_hook(antes) for m in modelo.modules() if not list(m.children())]\n    try:\n        modelo.train()\n        x = torch.randn(batch, 3, lado, lado)\n        y = torch.randint(0, clases, (batch,))\n        with torch.autograd.graph.saved_tensors_hooks(empacar, lambda t: t):\n            salida = modelo(x)\n            tipo[\"actual\"] = \"pérdida\"\n            nn.functional.cross_entropy(salida, y)\n    finally:\n        for g in ganchos:\n            g.remove()\n    por_tipo: dict[str, int] = {}\n    for n, t in vistos.values():\n        por_tipo[t] = por_tipo.get(t, 0) + n\n    return sum(por_tipo.values()), por_tipo\n\n\ndef por_imagen(modelo: nn.Module, lado: int, clases: int) -> tuple[int, dict]:\n    b1, t1 = guardadas(modelo, 1, lado, clases)\n    b2, t2 = guardadas(modelo, 2, lado, clases)\n    tipos = {k: t2.get(k, 0) - t1.get(k, 0) for k in t2}\n    return b2 - b1, dict(sorted(tipos.items(), key=lambda kv: -kv[1]))\n\n\ndef pico_inferencia(modelo: nn.Module, lado: int) -> tuple[int, str]:\n    estado = {\"identidad\": 0, \"pico\": 0, \"capa\": \"\"}\n\n    def nbytes(t) -> int:\n        return t.numel() * t.element_size() if torch.is_tensor(t) else 0\n\n    def entra_bloque(_m, entrada):\n        estado[\"identidad\"] = nbytes(entrada[0])\n\n    def sale_bloque(_m, _e, _s):\n        estado[\"identidad\"] = 0\n\n    def hoja(nombre):\n        def gancho(_m, entrada, salida):\n            vivos = nbytes(entrada[0]) + nbytes(salida) + estado[\"identidad\"]\n            if vivos > estado[\"pico\"]:\n                estado[\"pico\"], estado[\"capa\"] = vivos, nombre\n        return gancho\n\n    ganchos = []\n    for nombre, m in modelo.named_modules():\n        if isinstance(m, Bottleneck):\n            ganchos += [m.register_forward_pre_hook(entra_bloque), m.register_forward_hook(sale_bloque)]\n        elif not list(m.children()):\n            ganchos.append(m.register_forward_hook(hoja(nombre)))\n    try:\n        modelo.eval()\n        with torch.inference_mode():\n            modelo(torch.randn(1, 3, lado, lado))\n    finally:\n        for g in ganchos:\n            g.remove()\n    return estado[\"pico\"], estado[\"capa\"]\n\n\ndef contar(c: dict) -> dict:\n    m = construir(c)\n    act, tipos = por_imagen(m, c[\"LADO\"], c[\"CLASES\"])\n    pico, capa = pico_inferencia(m, c[\"LADO\"])\n    return {\"modelo\": c[\"MODELO\"], \"lado\": c[\"LADO\"], \"clases\": c[\"CLASES\"], \"torch\": torch.__version__.split(\"+\")[0],\n            **parametros(m), \"activaciones_por_imagen\": act, \"activaciones_por_tipo\": tipos,\n            \"pico_inferencia_por_imagen\": pico, \"pico_inferencia_capa\": capa}\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--imprime\", action=\"store_true\")\n    a = ap.parse_args()\n    c = leer_caso()\n    if c[\"MODELO\"] != \"resnet50\":\n        sys.exit(f\"caso.env: MODELO={c['MODELO']}; este kit cuenta la resnet50\")\n    d = contar(c)\n    print(f\"{d['modelo']} a {d['lado']} × {d['lado']}, {d['clases']} clases · PyTorch {d['torch']} en CPU\")\n    print(f\"parámetros: {d['parametros']:,} ({d['entrenables']:,} entrenables) · buffers: {d['buffers']:,} números, {d['buffers_bytes']:,} bytes\")\n    print(f\"activaciones guardadas para el backward: {d['activaciones_por_imagen']:,} bytes por foto = {mib(d['activaciones_por_imagen'])} MiB\")\n    for t, n in d[\"activaciones_por_tipo\"].items():\n        print(f\"  {t:<18} {mib(n):>6} MiB  ({n / d['activaciones_por_imagen'] * 100:.0f} %)\")\n    print(f\"pico de inferencia: {d['pico_inferencia_por_imagen']:,} bytes por foto = {mib(d['pico_inferencia_por_imagen'])} MiB (en {d['pico_inferencia_capa']})\")\n    if not a.imprime:\n        escribir_json(MODELO, d)\n        print(f\"✓ {MODELO.name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>construir()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/contar.py",
+          "nota": "En tu Mac (≈ 2 s). Escribe <code>modelo.json</code>.",
+          "donde": "mac",
+          "salida": "resnet50 a 224 × 224, 13 clases · PyTorch 2.15.0 en CPU\nparámetros: 23,534,669 (23,534,669 entrenables) · buffers: 53,173 números, 212,904 bytes\nactivaciones guardadas para el backward: 85,909,564 bytes por foto = 81.9 MiB\n  BatchNorm2d          42.4 MiB  (52 %)\n  ReLU                 36.7 MiB  (45 %)\n  MaxPool2d             1.5 MiB  (2 %)\n  Conv2d                1.3 MiB  (2 %)\n  Linear                0.0 MiB  (0 %)\n  pérdida               0.0 MiB  (0 %)\npico de inferencia: 9,633,792 bytes por foto = 9.2 MiB (en layer1.1.bn3)\n✓ modelo.json"
+        },
+        {
+          "code": "python -c \"import json; d = json.load(open('modelo.json')); print(json.dumps({k: d[k] for k in ('parametros', 'buffers_bytes', 'activaciones_por_imagen', 'pico_inferencia_por_imagen', 'pico_inferencia_capa')}, indent=1))\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "{\n \"parametros\": 23534669,\n \"buffers_bytes\": 212904,\n \"activaciones_por_imagen\": 85909564,\n \"pico_inferencia_por_imagen\": 9633792,\n \"pico_inferencia_capa\": \"layer1.1.bn3\"\n}"
+        },
+        {
+          "code": "python verificar.py contar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ contar     23,534,669 parámetros · 81.9 MiB por foto al entrenar (52 % BatchNorm) · 9.2 MiB al inferir\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py contar</code> en verde: 23,534,669 parámetros exactos, las activaciones y el pico dentro del 1 % de la cuenta de referencia, BatchNorm como el tipo que más guarda, y <code>modelo.json</code> al día.",
+      "ojo": "Si te da el doble, contaste un tensor dos veces (ReLU con <code>inplace=True</code> guarda el mismo que su BatchNorm le pasó: mismo almacenamiento). Si te da ≈ 90 MiB más, contaste los pesos.",
+      "en_pagina": {
+        "conceptos": [
+          "activaciones",
+          "batch"
+        ],
+        "precalculos": [
+          "activaciones"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "prediccion",
+      "titulo": "La predicción: bloque por bloque y el batch máximo",
+      "objetivo": "bloques(), batch_maximo() y prediccion(): la memoria de cada batch, sumando lo de Windows, el contexto de CUDA y el margen; el batch más grande que cabe.",
+      "conceptos": [
+        "margen",
+        "batch"
+      ],
+      "explica": "Con <code>modelo.json</code> y los estáticos, cada batch es una suma: lo que ya usa Windows, el contexto de CUDA (los dos, supuestos de <code>caso.env</code> hasta medir), pesos, gradientes, optimizador, activaciones por foto × batch, y un <b>margen</b> de 15 % sobre lo de PyTorch, por lo que no se cuenta uno por uno (temporales del backward, el espacio de trabajo de cuDNN, el redondeo de la memoria). El <b>batch máximo</b> es el más grande cuya suma no pasa la VRAM de tu ficha. Al inferir no hay gradientes ni optimizador, y las activaciones son solo el pico: por eso cabe ≈ 10 veces más. <code>prediccion.json</code> guarda los supuestos que usó y las huellas de <code>modelo.json</code> y de la ficha.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/presupuesto.py",
+          "code": "\"\"\"La predicción: cuánta memoria de la GPU pide la ResNet-50 según el modo y el batch, bloque por bloque. Sin GPU y sin PyTorch.\n\n    python pipeline/presupuesto.py                              # modelo.json + entrada/equipo.json + caso.env → prediccion.json y .md\n    python pipeline/presupuesto.py --muestra victus15-rtx2050   # con otra ficha de muestra: solo imprime\n\nContrato:\n- estaticos(parametros, buffers_bytes, modo, optimizador, bytes_valor) → dict en bytes con «pesos» (cada parámetro en\n  bytes_valor bytes, más los buffers), «gradientes» (uno por parámetro, solo al entrenar) y «optimizador» (ESTADOS[optimizador]\n  números por parámetro, solo al entrenar). modo es «inferencia» o «entrenamiento»; otro modo u optimizador → ValueError.\n- bloques(modelo, modo, batch, caso) → dict en MiB (redondeados a 1 decimal; el total se suma sin redondear): windows\n  (WINDOWS_MIB), contexto (CONTEXTO_MIB), pesos, gradientes, optimizador, activaciones (por imagen × batch: las guardadas para\n  el backward al entrenar, el pico de inferencia al inferir), pytorch (pesos + gradientes + optimizador + activaciones),\n  margen (MARGEN_PCT % de pytorch) y total.\n- batch_maximo(modelo, modo, vram_mib, caso) → el batch más grande cuyo total cabe en vram_mib (0 si ni el 1 cabe).\n- prediccion(modelo, ficha, caso, huellas) → el dict de prediccion.json: la GPU y su VRAM (de la ficha), para cada modo su\n  batch máximo y una fila de bloques por cada batch de BATCHES_INFERENCIA o BATCHES_ENTRENAMIENTO, los supuestos usados y\n  las huellas (sha256) de modelo.json y de la ficha.\n- markdown(p) (ya hecha) → prediccion.md.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import FICHA, MIB, MODELO, MUESTRAS, PREDICCION, caso as leer_caso, escribir_json, escribir_texto, sha256_de  # noqa: E402\n\nESTADOS = {\"sgd\": 0, \"sgd-momentum\": 1, \"adamw\": 2}   # números que guarda el optimizador por cada parámetro\nMODOS = (\"inferencia\", \"entrenamiento\")\nSUPUESTOS = (\"WINDOWS_MIB\", \"CONTEXTO_MIB\", \"MARGEN_PCT\")\n\n\ndef estaticos(parametros: int, buffers_bytes: int, modo: str, optimizador: str, bytes_valor: int) -> dict:\n    if modo not in MODOS:\n        raise ValueError(f\"modo «{modo}»: es inferencia o entrenamiento\")\n    if optimizador not in ESTADOS:\n        raise ValueError(f\"optimizador «{optimizador}»: conozco {', '.join(ESTADOS)}\")\n    entrena = modo == \"entrenamiento\"\n    return {\"pesos\": parametros * bytes_valor + buffers_bytes,\n            \"gradientes\": parametros * bytes_valor if entrena else 0,\n            \"optimizador\": parametros * bytes_valor * ESTADOS[optimizador] if entrena else 0}\n\n\ndef bloques(modelo: dict, modo: str, batch: int, caso: dict) -> dict:\n    e = estaticos(modelo[\"parametros\"], modelo[\"buffers_bytes\"], modo, caso[\"OPTIMIZADOR\"], caso[\"BYTES_FP32\"])\n    por_imagen = modelo[\"activaciones_por_imagen\"] if modo == \"entrenamiento\" else modelo[\"pico_inferencia_por_imagen\"]\n    b = {k: v / MIB for k, v in e.items()}\n    b[\"activaciones\"] = por_imagen * batch / MIB\n    b[\"pytorch\"] = b[\"pesos\"] + b[\"gradientes\"] + b[\"optimizador\"] + b[\"activaciones\"]\n    b[\"margen\"] = b[\"pytorch\"] * caso[\"MARGEN_PCT\"] / 100\n    b[\"windows\"], b[\"contexto\"] = float(caso[\"WINDOWS_MIB\"]), float(caso[\"CONTEXTO_MIB\"])\n    b[\"total\"] = b[\"windows\"] + b[\"contexto\"] + b[\"pytorch\"] + b[\"margen\"]\n    orden = (\"windows\", \"contexto\", \"pesos\", \"gradientes\", \"optimizador\", \"activaciones\", \"pytorch\", \"margen\", \"total\")\n    return {\"batch\": batch, **{k: round(b[k], 1) for k in orden}, \"_total\": b[\"total\"]}\n\n\ndef batch_maximo(modelo: dict, modo: str, vram_mib: float, caso: dict) -> int:\n    fijo = bloques(modelo, modo, 0, caso)[\"_total\"]\n    por_foto = bloques(modelo, modo, 1, caso)[\"_total\"] - fijo\n    if fijo + por_foto > vram_mib:\n        return 0\n    b = int((vram_mib - fijo) // por_foto)\n    while bloques(modelo, modo, b + 1, caso)[\"_total\"] <= vram_mib:   # por si el redondeo de la división se quedó corto\n        b += 1\n    while b > 0 and bloques(modelo, modo, b, caso)[\"_total\"] > vram_mib:\n        b -= 1\n    return b\n\n\ndef prediccion(modelo: dict, ficha: dict, caso: dict, huellas: dict) -> dict:\n    vram = float(ficha[\"gpu\"][\"vram_mib\"])\n    modos = {}\n    for modo, lista in ((\"inferencia\", caso[\"BATCHES_INFERENCIA\"]), (\"entrenamiento\", caso[\"BATCHES_ENTRENAMIENTO\"])):\n        filas = []\n        for b in lista:\n            f = bloques(modelo, modo, b, caso)\n            f.pop(\"_total\")\n            filas.append({**f, \"cabe\": f[\"total\"] <= vram})\n        modos[modo] = {\"batch_maximo\": batch_maximo(modelo, modo, vram, caso), \"filas\": filas}\n    return {\"muestra\": ficha.get(\"muestra\", False), \"gpu\": ficha[\"gpu\"][\"nombre\"], \"vram_mib\": vram, \"optimizador\": caso[\"OPTIMIZADOR\"],\n            \"supuestos\": {k: caso[k] for k in SUPUESTOS}, \"modos\": modos, \"huellas\": huellas}\n\n\ndef markdown(p: dict) -> str:\n    de = \"MUESTRA del kit (no es tu laptop)\" if p[\"muestra\"] else \"tu laptop\"\n    s = [f\"# La predicción · {p['gpu']} · {p['vram_mib']:.0f} MiB · {de}\", \"\",\n         f\"Supuestos (caso.env, hasta medir): Windows {p['supuestos']['WINDOWS_MIB']} MiB, contexto de CUDA {p['supuestos']['CONTEXTO_MIB']} MiB, \"\n         f\"margen {p['supuestos']['MARGEN_PCT']} %. Optimizador: {p['optimizador']}. Todo en MiB.\", \"\"]\n    for modo, m in p[\"modos\"].items():\n        s += [f\"## {modo.capitalize()} · batch máximo: {m['batch_maximo']}\", \"\",\n              \"| batch | Windows | contexto | pesos | gradientes | optimizador | activaciones | margen | total | ¿cabe? |\",\n              \"|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|\"]\n        for f in m[\"filas\"]:\n            s.append(f\"| {f['batch']} | {f['windows']} | {f['contexto']} | {f['pesos']} | {f['gradientes']} | {f['optimizador']} | \"\n                     f\"{f['activaciones']} | {f['margen']} | {f['total']} | {'sí' if f['cabe'] else '**no**'} |\")\n        s.append(\"\")\n    return \"\\n\".join(s)\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--muestra\", help=\"una ficha de mundo/muestras/fichas/ (sin .json): solo imprime\")\n    a = ap.parse_args()\n    if not MODELO.exists():\n        sys.exit(\"falta modelo.json: python pipeline/contar.py (paso 2)\")\n    c = leer_caso()\n    modelo = json.loads(MODELO.read_text())\n    pf = MUESTRAS / \"fichas\" / f\"{a.muestra}.json\" if a.muestra else FICHA\n    p = prediccion(modelo, json.loads(pf.read_text()), c, {\"modelo\": sha256_de(MODELO), \"equipo\": sha256_de(pf)})\n    md = markdown(p)\n    print(md)\n    if not a.muestra:\n        escribir_json(PREDICCION, p)\n        escribir_texto(PREDICCION.with_suffix(\".md\"), md + \"\\n\")\n        print(f\"✓ {PREDICCION.name} y {PREDICCION.with_suffix('.md').name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/presupuesto.py",
+          "nota": "En tu Mac. Con la ficha de muestra del laboratorio: dice «MUESTRA».",
+          "donde": "mac",
+          "salida": "# La predicción · NVIDIA GeForce RTX 2060 · 6144 MiB · MUESTRA del kit (no es tu laptop)\n\nSupuestos (caso.env, hasta medir): Windows 300 MiB, contexto de CUDA 400 MiB, margen 15 %. Optimizador: adamw. Todo en MiB.\n\n## Inferencia · batch máximo: 505\n\n| batch | Windows | contexto | pesos | gradientes | optimizador | activaciones | margen | total | ¿cabe? |\n|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|\n| 1 | 300.0 | 400.0 | 90.0 | 0.0 | 0.0 | 9.2 | 14.9 | 814.0 | sí |\n| 8 | 300.0 | 400.0 | 90.0 | 0.0 | 0.0 | 73.5 | 24.5 | 888.0 | sí |\n| 32 | 300.0 | 400.0 | 90.0 | 0.0 | 0.0 | 294.0 | 57.6 | 1141.6 | sí |\n| 64 | 300.0 | 400.0 | 90.0 | 0.0 | 0.0 | 588.0 | 101.7 | 1479.7 | sí |\n| 128 | 300.0 | 400.0 | 90.0 | 0.0 | 0.0 | 1176.0 | 189.9 | 2155.9 | sí |\n\n## Entrenamiento · batch máximo: 53\n\n| batch | Windows | contexto | pesos | gradientes | optimizador | activaciones | margen | total | ¿cabe? |\n|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|\n| 1 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 81.9 | 66.2 | 1207.4 | sí |\n| 8 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 655.4 | 152.2 | 1867.0 | sí |\n| 16 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 1310.9 | 250.5 | 2620.7 | sí |\n| 24 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 1966.3 | 348.8 | 3374.5 | sí |\n| 32 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 2621.8 | 447.2 | 4128.2 | sí |\n| 40 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 3277.2 | 545.5 | 4882.0 | sí |\n| 48 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 3932.6 | 643.8 | 5635.7 | sí |\n| 56 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 4588.1 | 742.1 | 6389.5 | **no** |\n| 64 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 5243.5 | 840.4 | 7143.2 | **no** |\n| 96 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 7865.3 | 1233.7 | 10158.3 | **no** |\n| 128 | 300.0 | 400.0 | 90.0 | 89.8 | 179.6 | 10487.0 | 1626.9 | 13173.3 | **no** |\n\n✓ prediccion.json y prediccion.md"
+        },
+        {
+          "code": "python pipeline/presupuesto.py --muestra victus15-rtx2050 | grep \"^## \"",
+          "nota": "La misma cuenta en una RTX 2050 de 4 GB.",
+          "donde": "mac",
+          "salida": "## Inferencia · batch máximo: 311\n## Entrenamiento · batch máximo: 31"
+        },
+        {
+          "code": "python verificar.py prediccion",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ prediccion NVIDIA GeForce RTX 2060 (6144 MiB): entrenar hasta batch 53, inferir hasta 505 · 2 fichas de muestra\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py prediccion</code> en verde: el batch máximo de las dos fichas contra una cuenta independiente, los bloques del batch 32, y <code>prediccion.json</code> al día con sus huellas.",
+      "ojo": "El total se suma sin redondear: si sumas los bloques ya redondeados a 1 decimal, un batch en el borde puede caber o no caber por una décima.",
+      "en_pagina": {
+        "conceptos": [
+          "margen"
+        ],
+        "precalculos": [
+          "batch",
+          "inferencia"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "medir",
+      "titulo": "En la laptop: medir hasta el OOM",
+      "objetivo": "medir.sh en la laptop, desde tu Mac: el contexto, el modelo, la inferencia y el entrenamiento por batch hasta el primer OOM, y la captura de vuelta en entrada/.",
+      "conceptos": [
+        "inference-mode",
+        "contexto-cuda",
+        "windows-gpu"
+      ],
+      "explica": "La medición la hace un script del kit. <code>medir.sh</code> corre en Ubuntu de la laptop y lo lanzas desde tu Mac por SSH: anota cuánta VRAM ya usa <b>Windows</b> (el escritorio, el navegador: la GPU se comparte, aunque corras en WSL), corre <code>medir.py</code> en el contenedor de PyTorch y deja una captura. <code>medir.py</code> va por etapas: primero crea el <b>contexto de CUDA</b> (lo que el driver y las librerías apartan para el proceso, que PyTorch no cuenta) y anota; luego sube el modelo; luego la inferencia por batch, dentro de <code>torch.inference_mode()</code> (sin eso, autograd guarda todo, aunque hayas hecho <code>model.eval()</code>); y luego el entrenamiento por batch, 2 pasos cada uno, hasta que la GPU se llena. Ese OOM es a propósito: dice dónde está el límite. Antes de medir, cierra en Windows lo que use la GPU. Las salidas de la laptop no están en esta página hasta la primera corrida: nada de lo que sale de tu equipo se inventa.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "laptop/medir.py",
+          "code": "\"\"\"Mide la memoria de la GPU con la ResNet-50, etapa por etapa. Corre DENTRO del contenedor de PyTorch, en la laptop.\n\n    python medir.py                    # lo lanza laptop/medir.sh; imprime secciones «### …» que medir.sh guarda\n    python medir.py --ensayo           # en tu Mac, sin GPU: recorre el mismo camino en CPU y finge un OOM. No mide nada.\n\nQué mide (cada número en MiB, 2^20 bytes):\n- versiones: Python, PyTorch, CUDA, cuDNN, la GPU y su memoria total.\n- etapas: «contexto» (CUDA arrancó y hay un tensor de 4 bytes) y «modelo» (los pesos ya están en la GPU).\n- inferencia: para cada batch de BATCHES_INFERENCIA, un forward con torch.inference_mode(): nada se guarda para el backward.\n- entrenamiento: para cada batch de BATCHES_ENTRENAMIENTO, dos pasos completos (forward, pérdida, backward y el paso de\n  OPTIMIZADOR); se anota el segundo, cuando los estados del optimizador ya existen. Se detiene en el primer OOM.\n- oom: el batch que no cupo, el mensaje completo de PyTorch, y lo que queda ocupado después de limpiar.\n\nPor cada fila: allocated (lo que ocupan tus tensores ahora), max_allocated (el pico desde la fila anterior), reserved (lo que el\nallocator de PyTorch tiene apartado en la GPU, ocupado o no), max_reserved y usado (lo que CUDA dice que está ocupado en TODA la\nGPU: el tuyo, el contexto, Windows y cualquier otro programa). Solo lee caso.env de la carpeta del kit (montada en /kit).\n\"\"\"\nimport argparse\nimport gc\nimport os\nimport platform\nimport sys\nimport time\n\nimport torch\nimport torchvision\nfrom torch import nn\n\nMIB = 2 ** 20\n\n\ndef leer_caso(ruta):\n    out = {}\n    with open(ruta) as f:\n        for linea in f:\n            linea = linea.split(\"#\", 1)[0].strip()\n            if \"=\" in linea:\n                k, v = linea.split(\"=\", 1)\n                out[k.strip()] = v.strip()\n    return out\n\n\nclass Memoria:\n    \"\"\"Los cinco números de cada fila. En el ensayo (CPU) todos valen 0: no hay GPU que medir. La hora (ms) se toma después de\n    sincronizar: la GPU trabaja en paralelo con Python, y sin esperar a que termine el reloj mediría solo el encargo.\"\"\"\n\n    def __init__(self, ensayo):\n        self.ensayo = ensayo\n\n    def fila(self):\n        if self.ensayo:\n            return [0.0, 0.0, 0.0, 0.0, 0.0]\n        torch.cuda.synchronize()\n        libre, total = torch.cuda.mem_get_info()\n        return [torch.cuda.memory_allocated() / MIB, torch.cuda.max_memory_allocated() / MIB,\n                torch.cuda.memory_reserved() / MIB, torch.cuda.max_memory_reserved() / MIB, (total - libre) / MIB]\n\n    def reiniciar_pico(self):\n        if not self.ensayo:\n            torch.cuda.synchronize()\n            torch.cuda.reset_peak_memory_stats()\n\n    def vaciar(self):\n        gc.collect()\n        if not self.ensayo:\n            torch.cuda.empty_cache()   # devuelve al driver lo que el allocator tenía apartado y libre\n\n\ndef f(x):\n    return f\"{x:.1f}\"\n\n\ndef oom_falso(batch, umbral):\n    \"\"\"Solo en el ensayo: el mismo tipo de error que lanza PyTorch, para recorrer el camino del OOM sin GPU.\"\"\"\n    if umbral and batch >= umbral:\n        raise torch.OutOfMemoryError(\n            \"CUDA out of memory. Tried to allocate 98.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 12.00 MiB is free. \"\n            \"Of the allocated memory 4.81 GiB is allocated by PyTorch, and 61.30 MiB is reserved by PyTorch but unallocated. \"\n            \"(ENSAYO en CPU: este mensaje lo escribió medir.py, no PyTorch)\")\n\n\ndef main():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--caso\", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"caso.env\"))\n    ap.add_argument(\"--ensayo\", action=\"store_true\", help=\"en CPU, sin medir nada: para probar el script en tu Mac\")\n    ap.add_argument(\"--oom-en\", type=int, default=24, help=\"solo con --ensayo: el batch donde se finge el OOM\")\n    a = ap.parse_args()\n    caso = leer_caso(a.caso)\n    lado, clases = int(caso[\"LADO\"]), int(caso[\"CLASES\"])\n    b_inf = [int(x) for x in caso[\"BATCHES_INFERENCIA\"].split(\",\")]\n    b_ent = [int(x) for x in caso[\"BATCHES_ENTRENAMIENTO\"].split(\",\")]\n    if a.ensayo:\n        b_inf, b_ent = [b for b in b_inf if b <= 8], [b for b in b_ent if b <= a.oom_en]   # en CPU, batches chicos\n    elif not torch.cuda.is_available():\n        sys.exit(\"torch.cuda.is_available() es False: el contenedor no ve la GPU (¿--gpus all? ¿el Toolkit de la estación 2?)\")\n    disp = torch.device(\"cpu\" if a.ensayo else \"cuda\")\n    mem = Memoria(a.ensayo)\n    cols = \"allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib\"\n\n    print(\"### versiones\")\n    print(f\"python={platform.python_version()}\")\n    print(f\"torch={torch.__version__}\")\n    print(f\"torchvision={torchvision.__version__}\")\n    if a.ensayo:\n        print(\"ensayo=sí: en CPU, ningún número de memoria es real\")\n    else:\n        p = torch.cuda.get_device_properties(0)\n        print(f\"cuda={torch.version.cuda}\")\n        print(f\"cudnn={torch.backends.cudnn.version()}\")\n        print(f\"gpu={p.name}\")\n        print(f\"cc={p.major}.{p.minor}\")\n        print(f\"total_mib={p.total_memory / MIB:.1f}\")\n        print(f\"modulos_cuda={os.environ.get('CUDA_MODULE_LOADING', '(sin definir)')}\")\n    print(f\"modelo={caso['MODELO']} lado={lado} clases={clases} optimizador={caso['OPTIMIZADOR']}\")\n\n    print(\"### etapas\")\n    print(\"etapa,\" + cols)\n    torch.zeros(1, device=disp)                      # el primer tensor en la GPU: aquí arranca el contexto de CUDA\n    print(\"contexto,\" + \",\".join(f(x) for x in mem.fila()))\n    modelo = torchvision.models.resnet50(weights=None, num_classes=clases).to(disp)   # sin bajar pesos: ocupan lo mismo\n    print(\"modelo,\" + \",\".join(f(x) for x in mem.fila()))\n\n    print(\"### inferencia\")\n    print(\"batch,\" + cols + \",ms\")\n    modelo.eval()\n    for b in b_inf:\n        mem.vaciar()\n        mem.reiniciar_pico()\n        x = torch.randn(b, 3, lado, lado, device=disp)\n        t = time.perf_counter()\n        with torch.inference_mode():                 # sin esto, el forward guarda activaciones como si fuera a entrenar\n            y = modelo(x)\n        fila = mem.fila()\n        print(f\"{b},\" + \",\".join(f(v) for v in fila) + f\",{(time.perf_counter() - t) * 1000:.1f}\")\n        del x, y\n\n    print(\"### entrenamiento\")\n    print(\"batch,\" + cols + \",ms\")\n    modelo.train()\n    if caso[\"OPTIMIZADOR\"] == \"adamw\":\n        opt = torch.optim.AdamW(modelo.parameters(), lr=1e-4)\n    elif caso[\"OPTIMIZADOR\"] == \"sgd-momentum\":\n        opt = torch.optim.SGD(modelo.parameters(), lr=1e-3, momentum=0.9)\n    else:\n        opt = torch.optim.SGD(modelo.parameters(), lr=1e-3)\n    perdida = nn.CrossEntropyLoss()\n    oom, mensaje = None, \"\"\n    x = y = loss = None\n    for b in b_ent:\n        mem.vaciar()\n        try:\n            x = torch.randn(b, 3, lado, lado, device=disp)\n            y = torch.randint(0, clases, (b,), device=disp)\n            for paso in range(2):                    # el primero crea los estados del optimizador; se anota el segundo\n                if paso == 1:\n                    mem.reiniciar_pico()\n                    t = time.perf_counter()\n                opt.zero_grad(set_to_none=True)\n                if a.ensayo:\n                    oom_falso(b, a.oom_en)\n                loss = perdida(modelo(x), y)\n                loss.backward()\n                opt.step()\n            fila = mem.fila()\n            print(f\"{b},\" + \",\".join(f(v) for v in fila) + f\",{(time.perf_counter() - t) * 1000:.1f}\")\n            x = y = loss = None\n        except torch.OutOfMemoryError as e:\n            oom, mensaje = b, \" \".join(str(e).split())\n            break\n    x = y = loss = None                              # sin referencias, sus tensores vuelven al allocator\n\n    print(\"### oom\")\n    if oom is None:\n        print(\"batch=ninguno\")\n        print(f\"nota=ningún batch de la escalera llenó la GPU; el más grande fue {b_ent[-1]}\")\n    else:\n        print(f\"batch={oom}\")\n        print(\"etapa=entrenamiento\")\n        print(f\"mensaje={mensaje}\")\n        opt.zero_grad(set_to_none=True)\n        mem.vaciar()\n        print(\"despues,\" + \",\".join(f(v) for v in mem.fila()))\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Viene en el kit. Corre dentro del contenedor; en tu Mac, solo con <code>--ensayo</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python laptop/medir.py --ensayo --caso caso.env",
+          "nota": "En tu Mac: el mismo camino en la CPU, para ver la forma de la captura. Todos los números de memoria son 0 y el OOM es fingido (en el 24): lo dice. Los ms sí son reales, de la CPU (el batch 1 tardó 69.8 ms).",
+          "donde": "mac",
+          "salida": "### versiones\npython=3.14.3\ntorch=2.15.0\ntorchvision=0.29.2\nensayo=sí: en CPU, ningún número de memoria es real\nmodelo=resnet50 lado=224 clases=13 optimizador=adamw\n### etapas\netapa,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib\ncontexto,0.0,0.0,0.0,0.0,0.0\nmodelo,0.0,0.0,0.0,0.0,0.0\n### inferencia\nbatch,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib,ms\n1,0.0,0.0,0.0,0.0,0.0,15.0\n8,0.0,0.0,0.0,0.0,0.0,96.7\n### entrenamiento\nbatch,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib,ms\n1,0.0,0.0,0.0,0.0,0.0,69.8\n8,0.0,0.0,0.0,0.0,0.0,347.4\n16,0.0,0.0,0.0,0.0,0.0,1829.6\n### oom\nbatch=24\netapa=entrenamiento\nmensaje=CUDA out of memory. Tried to allocate 98.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 12.00 MiB is free. Of the allocated memory 4.81 GiB is allocated by PyTorch, and 61.30 MiB is reserved by PyTorch but unallocated. (ENSAYO en CPU: este mensaje lo escribió medir.py, no PyTorch)\ndespues,0.0,0.0,0.0,0.0,0.0"
+        },
+        {
+          "code": "bash -n laptop/medir.sh && echo \"laptop/medir.sh: sintaxis ok\"\ngrep -n \"^IMAGEN=\\|docker run\\|nvidia-smi\" laptop/medir.sh",
+          "nota": "Qué corre en la laptop y con qué imagen.",
+          "donde": "mac",
+          "salida": "laptop/medir.sh: sintaxis ok\n4:# Antes: la estación 2 (Docker Engine con el NVIDIA Container Toolkit, y nvidia-smi respondiendo en un contenedor).\n9:IMAGEN=\"pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime\"   # PyTorch 2.15.0 + torchvision, CUDA 13.2: pide el driver 580 o más\n12:SMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\n27:  \"$SMI_WIN\" $CONSULTA 2>&1 | tr -d '\\r' || echo \"[nvidia-smi.exe no respondió]\"\n30:  nvidia-smi $CONSULTA 2>&1 || echo \"[nvidia-smi no respondió]\"\n34:docker run --rm --gpus all -v \"$KIT\":/kit:ro -w /kit \"$IMAGEN\" python laptop/medir.py --caso /kit/caso.env >> \"$SALIDA\" 2>&1 \\\n40:  \"$SMI_WIN\" $CONSULTA 2>&1 | tr -d '\\r' || echo \"[nvidia-smi.exe no respondió]\""
+        },
+        {
+          "code": "ssh laptop-dojo 'mkdir -p ~/dojo/vram'\nscp -r laptop caso.env laptop-dojo:~/dojo/vram/",
+          "nota": "En tu Mac, desde la carpeta del kit. Lo que deberías ver: los dos archivos de <code>laptop/</code> y <code>caso.env</code> copiados, sin errores.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'",
+          "nota": "En tu Mac (manda a la laptop). La primera vez baja la imagen (≈ 3.3 GB: de 5 a 30 min según tu internet); después ≈ 2 min. Lo que deberías ver (según la cuenta del paso 3, no medido): las secciones de la captura, el entrenamiento subiendo hasta un batch cercano a 53, y la sección <code>### oom</code> con «CUDA out of memory». Si la Mac se duerme, se corta: <code>caffeinate -i ssh …</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "mkdir -p entrada/anteriores && mv entrada/medicion-cruda.txt entrada/anteriores/medicion-cruda-muestra.txt\nscp laptop-dojo:~/dojo/vram/medicion-cruda.txt entrada/\ngrep -n \"^### \" entrada/medicion-cruda.txt",
+          "nota": "En tu Mac. La muestra queda en <code>entrada/anteriores/</code>. Lo que deberías ver: las 10 secciones, de <code>### windows</code> a <code>### fin</code>; si falta <code>### fin</code>, se cortó.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py scripts",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts    medir.sh con saltos de Linux y la imagen 2.15.0-cuda13.2-cudnn9-runtime · medir.py: la inferencia sin autograd\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "La captura de tu laptop en <code>entrada/medicion-cruda.txt</code>, completa (termina en <code>### fin</code>), y <code>verificar.py scripts entrada</code> en verde: dice «tu laptop» en vez de «MUESTRA».",
+      "ojo": "Si <code>docker run</code> dice «could not select device driver», es la estación 2 (el Toolkit). Si dice que el driver es muy viejo para CUDA 13.2, actualiza el de Windows a la rama 580 o más. Y si el OOM no llega (la escalera termina en 128), tu GPU tiene más de 12 GB: no pasa con una de laptop de 2020.",
+      "en_pagina": {
+        "conceptos": [
+          "inference-mode",
+          "contexto-cuda",
+          "windows-gpu"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "comparar",
+      "titulo": "La cuenta contra lo medido",
+      "objetivo": "smi(), tabla(), medicion() y comparar(): la captura en tablas; lo de Windows, el contexto, el error de la cuenta por batch, el batch recalculado y el recomendado.",
+      "conceptos": [
+        "allocator",
+        "nvidia-smi-usado",
+        "contexto-cuda"
+      ],
+      "explica": "Tres números distintos, y cada uno dice otra cosa. <code>memory_allocated</code> es lo que ocupan tus tensores; <code>max_memory_allocated</code>, su pico: eso es lo que se compara con la cuenta. <code>memory_reserved</code> es lo que PyTorch apartó: su <b>caching allocator</b> no devuelve la memoria al terminar un tensor, la guarda para el siguiente (pedirla otra vez al driver es lento). Y <b>nvidia-smi</b> ve lo usado por todos: Windows, el contexto de CUDA y lo reservado por PyTorch. Restando, sale lo que no es de PyTorch: en la etapa «contexto», el contexto de CUDA. <code>comparar()</code> pone la cuenta (sin margen) junto al pico medido, recalcula el batch máximo con lo de Windows y el contexto medidos en vez de los supuestos, y recomienda el batch medido más grande que deja libres al menos 512 MiB.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/comparar.py",
+          "code": "\"\"\"Tu predicción contra lo medido en la laptop: bloque por bloque, batch por batch. Sin GPU y sin PyTorch.\n\n    python pipeline/comparar.py                              # entrada/medicion-cruda.txt + modelo.json + caso.env → comparacion.json y .md\n    python pipeline/comparar.py --muestra victus15-rtx2050   # una medición de mundo/muestras/medicion/: solo imprime\n\nContrato:\n- smi(linea) → {nombre, total_mib, usado_mib, driver}: una línea de nvidia-smi --query-gpu=name,memory.total,memory.used,\n  driver_version --format=csv,noheader («NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47»). Otra cosa → ValueError.\n- tabla(lineas) → una lista de dicts: la primera línea es el encabezado; «batch» es entero, «etapa» texto, lo demás float.\n- medicion(sec) → dict con versiones (las líneas clave=valor), windows y wsl (smi de su primera línea), windows_despues,\n  etapas, inferencia y entrenamiento (tablas) y oom (batch: entero o None; mensaje: texto o None). Si es un ensayo en CPU, o le\n  falta «etapas» o «entrenamiento» (medir.py no terminó), ValueError.\n- comparar(med, modelo, caso) → dict:\n  · windows_mib: lo que Windows ya ocupaba antes del contenedor (la tabla de Windows).\n  · contexto_mib: en la etapa «contexto», usado − windows_mib − reserved: lo que apartó CUDA fuera de PyTorch.\n  · inferencia y entrenamiento: una fila por batch medido con predicho (la parte de PyTorch de presupuesto.bloques, sin\n    margen), medido (max_allocated), error_pct ((predicho − medido) / medido × 100, 1 decimal), reservado (max_reserved) y\n    fuera (usado − windows_mib − reserved: lo que no es de PyTorch en ese momento).\n  · batch_maximo: predicho (con caso.env), recalculado (con windows_mib y contexto_mib medidos en vez de los supuestos),\n    medido (el batch de entrenamiento más grande que cupo) y oom (el que no cupo, o None).\n  · recomendado: el batch de entrenamiento medido más grande que deja libres al menos LIBRE_MIN_MIB en su pico\n    (total − windows_mib − contexto_mib − max_reserved).\n  · dentro: si todas las filas tienen |error_pct| ≤ TOLERANCIA_PCT.\n- markdown(c) (ya hecha) → comparacion.md.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nfrom mundo.comun import (COMPARACION, MEDICION_CRUDA, MODELO, MUESTRAS, PREDICCION, caso as leer_caso, escribir_json,  # noqa: E402\n                         escribir_texto, leer_texto, secciones, sha256_de)\nimport presupuesto  # noqa: E402\n\nSMI = re.compile(r\"^(?P<nombre>[^,]+), (?P<total>\\d+) MiB, (?P<usado>\\d+) MiB, (?P<driver>[\\d.]+)$\")\n\n\ndef smi(linea: str) -> dict:\n    m = SMI.match(linea.strip())\n    if not m:\n        raise ValueError(f\"no es una línea de nvidia-smi (nombre, total MiB, usado MiB, driver): «{linea.strip()}»\")\n    return {\"nombre\": m[\"nombre\"], \"total_mib\": float(m[\"total\"]), \"usado_mib\": float(m[\"usado\"]), \"driver\": m[\"driver\"]}\n\n\ndef tabla(lineas: list[str]) -> list[dict]:\n    cab = lineas[0].split(\",\")\n    out = []\n    for l in lineas[1:]:\n        if l.startswith(\"[\"):        # «[código N: …]»: medir.py se detuvo; lo de antes sí vale\n            continue\n        v = l.split(\",\")\n        out.append({k: (int(x) if k == \"batch\" else x if k == \"etapa\" else float(x)) for k, x in zip(cab, v)})\n    return out\n\n\ndef medicion(sec: dict) -> dict:\n    v = dict(l.split(\"=\", 1) for l in sec.get(\"versiones\", []) if \"=\" in l and \" \" not in l.split(\"=\", 1)[0])\n    if \"ensayo\" in v:\n        raise ValueError(\"esta captura es un ENSAYO en CPU (medir.py --ensayo): no midió nada. Corre laptop/medir.sh en la laptop\")\n    for s in (\"etapas\", \"entrenamiento\"):\n        if not sec.get(s):\n            raise ValueError(f\"la captura no trae «### {s}»: medir.py no terminó (mira el final de la captura)\")\n    oom = dict(l.split(\"=\", 1) for l in sec.get(\"oom\", []) if \"=\" in l)\n    return {\"versiones\": v, \"windows\": smi(sec[\"windows\"][0]), \"wsl\": smi(sec[\"wsl\"][0]),\n            \"windows_despues\": smi(sec[\"windows-despues\"][0]) if sec.get(\"windows-despues\") else None,\n            \"etapas\": tabla(sec[\"etapas\"]), \"inferencia\": tabla(sec.get(\"inferencia\", [])), \"entrenamiento\": tabla(sec[\"entrenamiento\"]),\n            \"oom\": {\"batch\": int(oom[\"batch\"]) if oom.get(\"batch\", \"ninguno\").isdigit() else None, \"mensaje\": oom.get(\"mensaje\")}}\n\n\ndef comparar(med: dict, modelo: dict, caso: dict) -> dict:\n    win = med[\"windows\"][\"usado_mib\"]\n    ctx = next(e for e in med[\"etapas\"] if e[\"etapa\"] == \"contexto\")\n    contexto = round(ctx[\"usado_mib\"] - win - ctx[\"reserved_mib\"], 1)\n    total = float(med[\"versiones\"].get(\"total_mib\", med[\"windows\"][\"total_mib\"]))\n    out = {\"windows_mib\": win, \"contexto_mib\": contexto, \"total_mib\": total}\n    for modo in (\"inferencia\", \"entrenamiento\"):\n        filas = []\n        for f in med[modo]:\n            pred = presupuesto.bloques(modelo, modo, f[\"batch\"], caso)[\"pytorch\"]\n            filas.append({\"batch\": f[\"batch\"], \"predicho\": pred, \"medido\": f[\"max_allocated_mib\"],\n                          \"error_pct\": round((pred - f[\"max_allocated_mib\"]) / f[\"max_allocated_mib\"] * 100, 1),\n                          \"reservado\": f[\"max_reserved_mib\"], \"fuera\": round(f[\"usado_mib\"] - win - f[\"reserved_mib\"], 1)})\n        out[modo] = filas\n    medido_caso = {**caso, \"WINDOWS_MIB\": win, \"CONTEXTO_MIB\": contexto}\n    ent = out[\"entrenamiento\"]\n    out[\"batch_maximo\"] = {\"predicho\": presupuesto.batch_maximo(modelo, \"entrenamiento\", total, caso),\n                           \"recalculado\": presupuesto.batch_maximo(modelo, \"entrenamiento\", total, medido_caso),\n                           \"medido\": max((f[\"batch\"] for f in ent), default=0), \"oom\": med[\"oom\"][\"batch\"]}\n    holgados = [f[\"batch\"] for f in ent if total - win - contexto - f[\"reservado\"] >= caso[\"LIBRE_MIN_MIB\"]]\n    out[\"recomendado\"] = max(holgados, default=0)\n    out[\"dentro\"] = all(abs(f[\"error_pct\"]) <= caso[\"TOLERANCIA_PCT\"] for f in out[\"inferencia\"] + ent)\n    return out\n\n\ndef markdown(c: dict, muestra: bool, gpu: str) -> str:\n    de = \"MUESTRA del kit (no es tu laptop)\" if muestra else \"tu laptop\"\n    b = c[\"batch_maximo\"]\n    s = [f\"# Predicción contra medición · {gpu} · {de}\", \"\",\n         f\"- Windows ya ocupaba **{c['windows_mib']:.0f} MiB** antes de correr nada; el contexto de CUDA apartó **{c['contexto_mib']:.0f} MiB**.\",\n         f\"- Batch máximo al entrenar: predicho **{b['predicho']}** (con los supuestos), recalculado **{b['recalculado']}** (con lo medido), \"\n         f\"medido **{b['medido']}**\" + (f\", y el **{b['oom']}** ya no cupo (OOM).\" if b[\"oom\"] else \", sin OOM en la escalera.\"),\n         f\"- Para la estación 4: batch **{c['recomendado']}** (deja libres al menos lo de LIBRE_MIN_MIB en su pico).\",\n         f\"- La cuenta {'cae dentro de la tolerancia' if c['dentro'] else '**se sale de la tolerancia**'} en todas las filas.\", \"\"]\n    for modo in (\"inferencia\", \"entrenamiento\"):\n        s += [f\"## {modo.capitalize()}\", \"\", \"| batch | predicho (PyTorch) | medido (max allocated) | error | max reserved | fuera de PyTorch |\",\n              \"|---:|---:|---:|---:|---:|---:|\"]\n        s += [f\"| {f['batch']} | {f['predicho']} | {f['medido']} | {f['error_pct']:+.1f} % | {f['reservado']} | {f['fuera']} |\" for f in c[modo]]\n        s.append(\"\")\n    return \"\\n\".join(s)\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--muestra\", help=\"una medición de mundo/muestras/medicion/ (sin .txt): solo imprime\")\n    a = ap.parse_args()\n    if not MODELO.exists():\n        sys.exit(\"falta modelo.json: python pipeline/contar.py (paso 2)\")\n    c = leer_caso()\n    modelo = json.loads(MODELO.read_text())\n    p = MUESTRAS / \"medicion\" / f\"{a.muestra}.txt\" if a.muestra else MEDICION_CRUDA\n    texto = leer_texto(p)\n    med = medicion(secciones(texto))\n    r = comparar(med, modelo, c)\n    muestra = \"MUESTRA\" in texto.splitlines()[0]\n    md = markdown(r, muestra, med[\"versiones\"].get(\"gpu\", med[\"windows\"][\"nombre\"]))\n    print(md)\n    if not a.muestra:\n        huellas = {\"medicion\": sha256_de(MEDICION_CRUDA), \"modelo\": sha256_de(MODELO),\n                   \"prediccion\": sha256_de(PREDICCION) if PREDICCION.exists() else None}\n        escribir_json(COMPARACION, {\"muestra\": muestra, **r, \"huellas\": huellas})\n        escribir_texto(COMPARACION.with_suffix(\".md\"), md + \"\\n\")\n        print(f\"✓ {COMPARACION.name} y {COMPARACION.with_suffix('.md').name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -n \"^### \" entrada/medicion-cruda.txt",
+          "nota": "Con la muestra; con tu captura, lo mismo.",
+          "donde": "mac",
+          "salida": "3:### windows\n5:### wsl\n7:### versiones\n18:### etapas\n22:### inferencia\n29:### entrenamiento\n38:### oom\n43:### windows-despues\n45:### fin"
+        },
+        {
+          "code": "sed -n '/^### windows$/,/^### wsl/p' entrada/medicion-cruda.txt | sed '$d'\nsed -n '/^### etapas/,/^### inferencia/p' entrada/medicion-cruda.txt | sed '$d'",
+          "nota": "Lo que ya usaba Windows y las dos primeras etapas.",
+          "donde": "mac",
+          "salida": "### windows\nNVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47\n### etapas\netapa,allocated_mib,max_allocated_mib,reserved_mib,max_reserved_mib,usado_mib\ncontexto,0.0,0.0,2.0,2.0,600.0\nmodelo,90.1,90.1,96.0,96.0,694.0"
+        },
+        {
+          "code": "python pipeline/comparar.py",
+          "nota": "En tu Mac, con la muestra del laboratorio.",
+          "donde": "mac",
+          "salida": "# Predicción contra medición · NVIDIA GeForce RTX 2060 · MUESTRA del kit (no es tu laptop)\n\n- Windows ya ocupaba **312 MiB** antes de correr nada; el contexto de CUDA apartó **286 MiB**.\n- Batch máximo al entrenar: predicho **53** (con los supuestos), recalculado **54** (con lo medido), medido **48**, y el **56** ya no cupo (OOM).\n- Para la estación 4: batch **48** (deja libres al menos lo de LIBRE_MIN_MIB en su pico).\n- La cuenta cae dentro de la tolerancia en todas las filas.\n\n## Inferencia\n\n| batch | predicho (PyTorch) | medido (max allocated) | error | max reserved | fuera de PyTorch |\n|---:|---:|---:|---:|---:|---:|\n| 1 | 99.2 | 100.0 | -0.8 % | 106.0 | 404.0 |\n| 8 | 163.5 | 169.5 | -3.5 % | 178.0 | 404.0 |\n| 32 | 384.0 | 407.6 | -5.8 % | 430.0 | 404.0 |\n| 64 | 678.0 | 725.1 | -6.5 % | 762.0 | 404.0 |\n| 128 | 1266.0 | 1360.2 | -6.9 % | 1430.0 | 404.0 |\n\n## Entrenamiento\n\n| batch | predicho (PyTorch) | medido (max allocated) | error | max reserved | fuera de PyTorch |\n|---:|---:|---:|---:|---:|---:|\n| 1 | 441.2 | 496.1 | -11.1 % | 522.0 | 404.0 |\n| 8 | 1014.8 | 1109.8 | -8.6 % | 1166.0 | 404.0 |\n| 16 | 1670.2 | 1811.1 | -7.8 % | 1902.0 | 404.0 |\n| 24 | 2325.6 | 2512.4 | -7.4 % | 2640.0 | 404.0 |\n| 32 | 2981.1 | 3213.8 | -7.2 % | 3376.0 | 404.0 |\n| 40 | 3636.5 | 3915.1 | -7.1 % | 4112.0 | 404.0 |\n| 48 | 4291.9 | 4616.3 | -7.0 % | 4848.0 | 404.0 |\n\n✓ comparacion.json y comparacion.md"
+        },
+        {
+          "code": "python pipeline/comparar.py --muestra laboratorio-con-video | grep \"^- \"",
+          "nota": "La misma laptop con un video abierto en el navegador.",
+          "donde": "mac",
+          "salida": "- Windows ya ocupaba **1186 MiB** antes de correr nada; el contexto de CUDA apartó **286 MiB**.\n- Batch máximo al entrenar: predicho **53** (con los supuestos), recalculado **45** (con lo medido), medido **40**, y el **48** ya no cupo (OOM).\n- Para la estación 4: batch **40** (deja libres al menos lo de LIBRE_MIN_MIB en su pico).\n- La cuenta cae dentro de la tolerancia en todas las filas."
+        },
+        {
+          "code": "python pipeline/comparar.py --muestra victus15-rtx2050 | grep \"^- \"",
+          "nota": "Una RTX 2050 de 4 GB.",
+          "donde": "mac",
+          "salida": "- Windows ya ocupaba **208 MiB** antes de correr nada; el contexto de CUDA apartó **274 MiB**.\n- Batch máximo al entrenar: predicho **31** (con los supuestos), recalculado **33** (con lo medido), medido **32**, y el **40** ya no cupo (OOM).\n- Para la estación 4: batch **24** (deja libres al menos lo de LIBRE_MIN_MIB en su pico).\n- La cuenta cae dentro de la tolerancia en todas las filas."
+        },
+        {
+          "code": "python pipeline/presupuesto.py && python pipeline/comparar.py",
+          "nota": "En tu Mac, con tu ficha y tu captura en <code>entrada/</code>: tu predicción contra tu laptop.",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py comparar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ comparar   3 mediciones de muestra: el laboratorio (recomienda 48), con un video abierto (40) y una RTX 2050 de 4 GB (24) · el ensayo, rechazado\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py comparar</code> en verde: las 3 mediciones de muestra dan lo esperado (lo de Windows, el contexto, el batch medido, el recomendado), la cuenta dentro de la tolerancia, y el ensayo de la CPU rechazado.",
+      "ojo": "Con la muestra, la cuenta queda -7.0 % abajo del pico medido en batch 48 y -11.1 % en batch 1: es lo que cubre el margen. Si con tu captura pasa de 20 %, a la cuenta le falta (o le sobra) un bloque entero: no subas el margen.",
+      "en_pagina": {
+        "conceptos": [
+          "allocator",
+          "nvidia-smi-usado"
+        ],
+        "precalculos": [
+          "contexto"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "oom",
+      "titulo": "El OOM a propósito, leído",
+      "objetivo": "a_mib(), leer() y explicar(): el mensaje del OOM en números, lo que no es de PyTorch, y si fue «no cabe» o fragmentación.",
+      "conceptos": [
+        "oom",
+        "fragmentacion"
+      ],
+      "explica": "Un <b>OOM</b> no es solo «no cupo». El mensaje de PyTorch dice cuánto pidió, cuánta VRAM tiene la GPU y cuánta estaba libre, cuánto ocupan tus tensores y cuánto tiene apartado el allocator sin usar. Con eso se sabe dos cosas. Cuánto ocupa lo que <b>no</b> es tu PyTorch (Windows, el contexto de CUDA, otros programas): el total menos todo lo demás. Y la causa: si lo apartado sin usar alcanzaba para lo pedido, sí había memoria, pero en pedazos: <b>fragmentación</b>, y el arreglo es <code>PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True</code>. Si no alcanzaba, no cabe: se baja el batch. PyTorch escribe los tamaños en potencias de 2: 1 GiB = 1,024 MiB. La línea «this process has … in use» puede no venir: la saca de NVML, y en WSL o en un contenedor puede faltar.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/oom.py",
+          "code": "\"\"\"El OOM, leído: qué pidió PyTorch, cuánto había, y por qué no cupo. Sin GPU y sin PyTorch.\n\n    python pipeline/oom.py                              # el mensaje de entrada/medicion-cruda.txt (sección «### oom»)\n    python pipeline/oom.py --muestra fragmentado        # uno de mundo/muestras/oom/\n\nContrato:\n- a_mib(cantidad) → float: «98.00 MiB» → 98.0, «5.81 GiB» → 5949.44, «512.00 KiB» → 0.5, «20 bytes» → 0.0 (a 4 decimales). Así escribe\n  PyTorch los tamaños (en potencias de 2: 1 GiB = 1024 MiB). Otra unidad → ValueError.\n- leer(mensaje) → dict con pedido_mib («Tried to allocate»), total_mib («total capacity»), libre_mib («of which … is free»),\n  pytorch_mib («… is allocated by PyTorch»), sin_usar_mib («… is reserved by PyTorch but unallocated») y proceso_mib\n  («this process has … memory in use»; None si no viene: la saca de NVML, y en WSL o en un contenedor puede faltar o ser\n  de otro PID). Un mensaje que no es el OOM de PyTorch → ValueError que dice «out of memory».\n- explicar(o) → dict: fuera_mib (total − libre − pytorch − sin_usar: lo que ocupa todo lo que no es tu PyTorch: Windows, el\n  contexto de CUDA, otros programas), causa («fragmentacion» si lo apartado sin usar alcanzaba para lo pedido, porque entonces\n  sí había memoria pero en pedazos; si no, «no-cabe») y texto (2 o 3 frases que se le dicen a una persona).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import MEDICION_CRUDA, MUESTRAS, leer_texto, secciones  # noqa: E402\n\nUNIDADES = {\"bytes\": 1 / 2**20, \"B\": 1 / 2**20, \"KiB\": 1 / 1024, \"MiB\": 1.0, \"GiB\": 1024.0}\nNUM = r\"([\\d.]+ (?:bytes|B|KiB|MiB|GiB))\"\n\n\ndef a_mib(cantidad: str) -> float:\n    n, u = cantidad.split()\n    if u not in UNIDADES:\n        raise ValueError(f\"unidad «{u}»: PyTorch escribe bytes, KiB, MiB o GiB\")\n    return round(float(n) * UNIDADES[u], 4)\n\n\ndef leer(mensaje: str) -> dict:\n    if \"CUDA out of memory\" not in mensaje:\n        raise ValueError(\"no es el mensaje de «CUDA out of memory» de PyTorch\")\n    def uno(patron: str, requerido: bool = True):\n        m = re.search(patron, mensaje)\n        if not m:\n            if requerido:\n                raise ValueError(f\"el mensaje de out of memory no trae «{patron}»\")\n            return None\n        return a_mib(m.group(1))\n    return {\"pedido_mib\": uno(r\"Tried to allocate \" + NUM),\n            \"total_mib\": uno(r\"total capacity of \" + NUM),\n            \"libre_mib\": uno(r\"of which \" + NUM + r\" is free\"),\n            \"pytorch_mib\": uno(NUM + r\" is allocated by PyTorch\"),\n            \"sin_usar_mib\": uno(NUM + r\" is reserved by PyTorch but unallocated\"),\n            \"proceso_mib\": uno(r\"this process has \" + NUM + r\" memory in use\", requerido=False)}\n\n\ndef explicar(o: dict) -> dict:\n    fuera = round(o[\"total_mib\"] - o[\"libre_mib\"] - o[\"pytorch_mib\"] - o[\"sin_usar_mib\"], 1)\n    frag = o[\"sin_usar_mib\"] >= o[\"pedido_mib\"]\n    texto = (f\"PyTorch pidió {o['pedido_mib']:.1f} MiB más y la GPU solo tenía {o['libre_mib']:.1f} MiB libres de {o['total_mib']:.0f}. \"\n             f\"Tus tensores ocupaban {o['pytorch_mib']:.1f} MiB y el allocator tenía {o['sin_usar_mib']:.1f} MiB apartados sin usar; \"\n             f\"los otros {fuera:.1f} MiB no son de PyTorch: Windows, el contexto de CUDA y cualquier otro programa. \")\n    if frag:\n        texto += (\"Lo apartado sin usar alcanzaba para lo pedido, pero en pedazos: es fragmentación. Prueba \"\n                  \"PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True antes de bajar el batch.\")\n    else:\n        texto += \"No es fragmentación: no cabe. Baja el batch (o acumula gradientes, estación 4).\"\n    return {\"fuera_mib\": fuera, \"causa\": \"fragmentacion\" if frag else \"no-cabe\", \"texto\": texto}\n\n\ndef mensaje_de(texto: str) -> str:\n    s = secciones(texto).get(\"oom\", [])\n    m = next((l.split(\"=\", 1)[1] for l in s if l.startswith(\"mensaje=\")), None)\n    if m is None:\n        raise ValueError(\"la captura no trae un OOM («### oom» sin mensaje=): ¿la escalera nunca llenó la GPU?\")\n    return m\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--muestra\", help=\"un mensaje de mundo/muestras/oom/ (sin .txt)\")\n    a = ap.parse_args()\n    msj = leer_texto(MUESTRAS / \"oom\" / f\"{a.muestra}.txt\").strip() if a.muestra else mensaje_de(leer_texto(MEDICION_CRUDA))\n    try:\n        o = leer(msj)\n    except ValueError as x:\n        sys.exit(f\"✗ {x}\\n{msj[:200]}\")\n    e = explicar(o)\n    for k, v in o.items():\n        print(f\"{k:<14} {v if v is not None else '(no viene)'}\")\n    print(f\"{'fuera_mib':<14} {e['fuera_mib']}\\n{'causa':<14} {e['causa']}\\n\\n{e['texto']}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Completo. <code>mensaje_de()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n '/^### oom/,/^### windows-despues/p' entrada/medicion-cruda.txt | sed '$d' | fold -w 120",
+          "nota": "El OOM de la muestra, completo.",
+          "donde": "mac",
+          "salida": "### oom\nbatch=56\netapa=entrenamiento\nmensaje=CUDA out of memory. Tried to allocate 171.50 MiB. GPU 0 has a total capacity of 6.00 GiB of which 45.00 MiB is f\nree. Of the allocated memory 5.18 GiB is allocated by PyTorch, and 81.43 MiB is reserved by PyTorch but unallocated. If \nreserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmenta\ntion.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-\nusage-with-pytorch-cuda-alloc-conf)\ndespues,359.5,359.5,378.0,378.0,1094.0"
+        },
+        {
+          "code": "python pipeline/oom.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "pedido_mib     171.5\ntotal_mib      6144.0\nlibre_mib      45.0\npytorch_mib    5304.32\nsin_usar_mib   81.43\nproceso_mib    (no viene)\nfuera_mib      713.3\ncausa          no-cabe\n\nPyTorch pidió 171.5 MiB más y la GPU solo tenía 45.0 MiB libres de 6144. Tus tensores ocupaban 5304.3 MiB y el allocator tenía 81.4 MiB apartados sin usar; los otros 713.3 MiB no son de PyTorch: Windows, el contexto de CUDA y cualquier otro programa. No es fragmentación: no cabe. Baja el batch (o acumula gradientes, estación 4)."
+        },
+        {
+          "code": "python pipeline/oom.py --muestra fragmentado",
+          "nota": "",
+          "donde": "mac",
+          "salida": "pedido_mib     256.0\ntotal_mib      6144.0\nlibre_mib      190.0\npytorch_mib    4730.88\nsin_usar_mib   612.0\nproceso_mib    (no viene)\nfuera_mib      611.1\ncausa          fragmentacion\n\nPyTorch pidió 256.0 MiB más y la GPU solo tenía 190.0 MiB libres de 6144. Tus tensores ocupaban 4730.9 MiB y el allocator tenía 612.0 MiB apartados sin usar; los otros 611.1 MiB no son de PyTorch: Windows, el contexto de CUDA y cualquier otro programa. Lo apartado sin usar alcanzaba para lo pedido, pero en pedazos: es fragmentación. Prueba PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True antes de bajar el batch."
+        },
+        {
+          "code": "python pipeline/oom.py --muestra con-proceso",
+          "nota": "Con la línea de NVML: cuánto usa el proceso entero, contexto incluido.",
+          "donde": "mac",
+          "salida": "pedido_mib     171.5\ntotal_mib      6144.0\nlibre_mib      51.0\npytorch_mib    5242.88\nsin_usar_mib   74.1\nproceso_mib    5765.12\nfuera_mib      776.0\ncausa          no-cabe\n\nPyTorch pidió 171.5 MiB más y la GPU solo tenía 51.0 MiB libres de 6144. Tus tensores ocupaban 5242.9 MiB y el allocator tenía 74.1 MiB apartados sin usar; los otros 776.0 MiB no son de PyTorch: Windows, el contexto de CUDA y cualquier otro programa. No es fragmentación: no cabe. Baja el batch (o acumula gradientes, estación 4)."
+        },
+        {
+          "code": "python pipeline/oom.py --muestra no-es-oom",
+          "nota": "Otro error de CUDA no es un OOM: se rechaza.",
+          "donde": "mac",
+          "salida": "✗ no es el mensaje de «CUDA out of memory» de PyTorch\nCUDA error: an illegal memory access was encountered. CUDA kernel errors might be asynchronously reported at some other API call.\n[código 1]"
+        },
+        {
+          "code": "python pipeline/oom.py",
+          "nota": "En tu Mac, con tu captura: el OOM de tu laptop.",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py oom",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ oom        3 mensajes de muestra: no cabe, fragmentación y uno con la memoria del proceso · un error que no es OOM, rechazado\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py oom</code> en verde: las unidades (bytes, KiB, MiB, GiB), los 3 mensajes de muestra con su causa, y un error de CUDA que no es OOM, rechazado.",
+      "ojo": "Que el mensaje sugiera expandable_segments no quiere decir que sea fragmentación: PyTorch lo pone siempre. Lo dice la cuenta: lo reservado sin usar contra lo pedido.",
+      "en_pagina": {
+        "conceptos": [
+          "oom",
+          "fragmentacion"
+        ],
+        "precalculos": [
+          "oom"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "listo",
+      "titulo": "El batch para la estación 4: todo de la misma entrada",
+      "objetivo": "modelo.json, prediccion.json y comparacion.json salidos de lo que hay hoy en entrada/, con sus huellas, y los 9 checks en verde.",
+      "conceptos": [
+        "huella",
+        "windows-gpu"
+      ],
+      "explica": "El último check junta todo: que <code>prediccion.json</code> salga de tu <code>modelo.json</code> y tu ficha, y <code>comparacion.json</code> de la medición que hay hoy en <code>entrada/</code> (por sus <b>huellas</b>), y que digan lo mismo que tu código diría hoy. Con tu captura, <code>comparacion.md</code> es la hoja que se lleva a la estación 4: el batch recomendado y por qué. Con la muestra: 48. Con un video abierto en Windows, la misma laptop bajaba a 40: lo de Windows cambia, por eso se deja libre un margen.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "shasum -a 256 entrada/medicion-cruda.txt modelo.json prediccion.json | cut -c1-16,65-\npython -c \"import json; print(json.dumps(json.load(open('comparacion.json'))['huellas'], indent=1))\" | cut -c1-40",
+          "nota": "Las mismas huellas en los archivos y en <code>comparacion.json</code>.",
+          "donde": "mac",
+          "salida": "642f7a08cda679d1  entrada/medicion-cruda.txt\n1fd8110de1584f07  modelo.json\n6fd542a2a7296113  prediccion.json\n{\n \"medicion\": \"642f7a08cda679d18e9e449c11\n \"modelo\": \"1fd8110de1584f0759d29576f5ca\n \"prediccion\": \"6fd542a2a72961133df9e276\n}"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "En tu Mac, con tu ficha y tu captura en <code>entrada/</code>: los 9 checks y <code>listo</code> diciendo «tu laptop».",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "Con las MUESTRAS en entrada/: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · PyTorch 2.15.0 y torchvision 0.29.2 en CPU · 10 muestras · caso.env del laboratorio\n✓ scripts    medir.sh con saltos de Linux y la imagen 2.15.0-cuda13.2-cudnn9-runtime · medir.py: la inferencia sin autograd\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060, 6144 MiB) · medición: MUESTRA, la misma tarjeta\n✓ estaticos  entrenar con AdamW en FP32: 16 bytes por parámetro → 359.3 MiB antes de la primera foto · inferir: 90.0 MiB\n✓ contar     23,534,669 parámetros · 81.9 MiB por foto al entrenar (52 % BatchNorm) · 9.2 MiB al inferir\n✓ prediccion NVIDIA GeForce RTX 2060 (6144 MiB): entrenar hasta batch 53, inferir hasta 505 · 2 fichas de muestra\n✓ comparar   3 mediciones de muestra: el laboratorio (recomienda 48), con un video abierto (40) y una RTX 2050 de 4 GB (24) · el ensayo, rechazado\n✓ oom        3 mensajes de muestra: no cabe, fragmentación y uno con la memoria del proceso · un error que no es OOM, rechazado\n✓ listo      con MUESTRAS: predicho 53, medido 48, OOM en 56 · para la estación 4: batch 48\n\n9/9 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde con tu captura: <code>listo</code> dice «tu laptop», lo predicho, lo medido, el OOM y el batch para la estación 4.",
+      "ojo": "Si cambias <code>caso.env</code> o traes otra captura, se rehace en orden: <code>contar.py</code> (si cambió el modelo), <code>presupuesto.py</code>, <code>comparar.py</code>. Las capturas viejas no se borran: van a <code>entrada/anteriores/</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "huella"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tu captura, <code>caso.env</code> y los scripts de la laptop no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu laptop, de la cuenta de la Mac o de una muestra, y dicho cuál: una muestra no es tu laptop."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: el venv con PyTorch 2.15.0, las muestras y caso.env del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts de la laptop sanos: medir.sh con la imagen fija, medir.py con la inferencia sin autograd.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La ficha y la medición en entrada/, completas y de la misma tarjeta (las muestras o las tuyas, y se sabe cuáles).",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "Los bloques estáticos por modo y por optimizador, en bytes.",
+        "check": "estaticos",
+        "pista": "¿Qué bloques existen al inferir? ¿Cuántos números por parámetro guarda cada optimizador?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Los parámetros, los buffers y las activaciones por foto de la ResNet-50 del caso, contados en la CPU → modelo.json.",
+        "check": "contar",
+        "pista": "¿Qué tensores crecen con el batch? ¿Y cuáles son el mismo tensor guardado dos veces?"
+      },
+      {
+        "n": 6,
+        "objetivo": "La predicción bloque por bloque y el batch máximo de cada ficha de muestra → prediccion.json.",
+        "check": "prediccion",
+        "pista": "¿Qué se suma fuera de PyTorch?"
+      },
+      {
+        "n": 7,
+        "objetivo": "La cuenta contra las 3 mediciones de muestra: Windows, el contexto, el error, el batch recalculado y el recomendado.",
+        "check": "comparar",
+        "pista": "nvidia-smi, reserved y allocated: ¿qué resta da lo que no es de PyTorch?"
+      },
+      {
+        "n": 8,
+        "objetivo": "Los mensajes de OOM leídos: cuánto se pidió, cuánto había y la causa.",
+        "check": "oom",
+        "pista": "¿Qué cantidad del mensaje se compara con lo pedido?"
+      },
+      {
+        "n": 9,
+        "objetivo": "modelo.json, prediccion.json y comparacion.json de lo que hay hoy en entrada/, con sus huellas.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "contexto-cero",
+      "titulo": "La predicción promete un batch que la laptop no aguanta",
+      "tipo": "config",
+      "historia": "«El contexto de CUDA es cosa del driver, no de mi modelo.» Alguien puso CONTEXTO_MIB=0 en caso.env para que la cuenta fuera «solo lo mío».",
+      "sintoma": "<code>prediccion.md</code> dice que cabe hasta el 57, y la laptop se llenó en el 56. <code>verificar.py prediccion</code> dice: caso.env: CONTEXTO_MIB=0, y el laboratorio usa 400: el contexto de CUDA no es cero: el driver, el runtime de CUDA, cuBLAS y cuDNN apartan memoria para tu proceso antes de tu primer tensor. 400 es el supuesto del kit hasta que la medición diga el tuyo (paso 5)",
+      "hipotesis": [
+        "la ficha trae otra VRAM",
+        "a la cuenta le falta un bloque fuera de PyTorch",
+        "el margen es muy chico"
+      ],
+      "confirma": {
+        "code": "grep -n \"^CONTEXTO_MIB\" caso.env\npython pipeline/presupuesto.py --muestra laboratorio-rtx2060-al-dia | grep \"^## \\|^| 56 \"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "23:CONTEXTO_MIB=0\n## Inferencia · batch máximo: 543\n## Entrenamiento · batch máximo: 57\n| 56 | 300.0 | 0.0 | 90.0 | 89.8 | 179.6 | 4588.1 | 742.1 | 5989.5 | sí |"
+      },
+      "arreglo": "<code>CONTEXTO_MIB=400</code> (el supuesto del kit) y <code>python pipeline/presupuesto.py</code>. El contexto de CUDA no es de PyTorch, pero ocupa la misma VRAM: nvidia-smi lo ve. Con tu captura, <code>comparacion.md</code> dice el tuyo (en la muestra, 286 MiB) y recalcula el batch con él.",
+      "concepto": "contexto-cuda",
+      "check": "prediccion"
+    },
+    {
+      "id": "sgd",
+      "titulo": "La cuenta del entrenamiento queda muy por debajo de lo medido",
+      "tipo": "config",
+      "historia": "«AdamW, SGD, da igual: es solo la regla con la que se actualizan los pesos.» Alguien cambió OPTIMIZADOR=sgd en caso.env para que la predicción diera un batch más grande.",
+      "sintoma": "La cuenta del entrenamiento queda muy abajo de lo medido con batches chicos. <code>verificar.py comparar</code> dice: laboratorio-rtx2060: la predicción se aleja más de 20 % de lo medido en [('entrenamiento', 1, -47.2), ('entrenamiento', 8, -24.7)] (modo, batch, error %). ¿Qué bloque le falta (o le sobra) a la cuenta? Compara bloque por bloque contra lo que hace laptop/medir.py",
+      "hipotesis": [
+        "medir.py usó otro optimizador",
+        "la cuenta usa un optimizador distinto al de la medición",
+        "faltan las activaciones"
+      ],
+      "confirma": {
+        "code": "grep -n \"^OPTIMIZADOR\" caso.env\ngrep -m1 \"^modelo=\" entrada/medicion-cruda.txt\npython pipeline/comparar.py --muestra laboratorio-rtx2060 | sed -n '/^## Entrenamiento/,$p' | grep \"^| 1 |\\|^| 8 |\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "15:OPTIMIZADOR=sgd\nmodelo=resnet50 lado=224 clases=13 optimizador=adamw\n|---:|---:|---:|---:|---:|---:|\n| 1 | 261.7 | 496.1 | -47.2 % | 522.0 | 404.0 |\n| 8 | 835.2 | 1109.8 | -24.7 % | 1166.0 | 404.0 |"
+      },
+      "arreglo": "<code>OPTIMIZADOR=adamw</code> y <code>python pipeline/presupuesto.py && python pipeline/comparar.py</code>. AdamW guarda 2 números por parámetro (≈ 180 MiB en la ResNet-50); SGD sin momentum, ninguno. El error es más grande con batches chicos porque ahí el optimizador pesa más que las activaciones. La cuenta y la medición tienen que usar el mismo optimizador.",
+      "concepto": "estados-optimizador",
+      "check": "comparar"
+    },
+    {
+      "id": "sin-inference-mode",
+      "titulo": "La inferencia mide casi lo mismo que el entrenamiento",
+      "tipo": "entorno",
+      "historia": "Alguien «limpió» laptop/medir.py: quitó el with torch.inference_mode() de la inferencia porque «modelo.eval() ya la pone en modo inferencia».",
+      "sintoma": "Nadie lo notaría en la Mac: la inferencia de la laptop mediría casi lo mismo que el entrenamiento. <code>verificar.py scripts</code> dice: laptop/medir.py: el forward de la inferencia tiene que ir dentro de «with torch.inference_mode():». Sin eso, autograd guarda las activaciones de cada capa como si fuera a entrenar, y la inferencia «mide» casi lo mismo que el entrenamiento",
+      "hipotesis": [
+        "model.eval() ya apaga autograd",
+        "a la inferencia le falta inference_mode (o no_grad)",
+        "la imagen de PyTorch cambió"
+      ],
+      "confirma": {
+        "code": "grep -n \"inference_mode\\|no_grad\\|modelo.eval\\|y = modelo(x)\" laptop/medir.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "9:- inferencia: para cada batch de BATCHES_INFERENCIA, un forward con torch.inference_mode(): nada se guarda para el backward.\n125:    modelo.eval()\n131:        y = modelo(x)"
+      },
+      "arreglo": "De vuelta el <code>with torch.inference_mode():</code> alrededor de <code>y = modelo(x)</code> en la sección de inferencia, y medir otra vez si ya mediste así. En la CPU se ve: con <code>eval()</code> y sin inference_mode, autograd guarda 214.2 MiB con una sola foto (pesos incluidos); con inference_mode, 0. <code>eval()</code> solo cambia BatchNorm y Dropout.",
+      "concepto": "inference-mode",
+      "check": "scripts"
+    },
+    {
+      "id": "cortada",
+      "titulo": "La medición se ve completa, pero no lo está",
+      "tipo": "mundo",
+      "historia": "La sesión de SSH se cortó a la mitad de medir.sh (la Mac se durmió). Alguien copió lo que había en ~/dojo/vram/ a entrada/ «porque ya traía números».",
+      "sintoma": "<code>comparar.py</code> da un batch medido más chico de lo esperado, o se queja. <code>verificar.py entrada</code> dice: entrada/medicion-cruda.txt no tiene «### fin»: medir.sh no terminó o la copia se cortó. Vuelve a traerla con scp (o a medir)",
+      "hipotesis": [
+        "la GPU se llenó antes",
+        "la captura quedó a la mitad",
+        "medir.py tuvo un error"
+      ],
+      "confirma": {
+        "code": "grep -n \"^### \" entrada/medicion-cruda.txt\ntail -3 entrada/medicion-cruda.txt",
+        "nota": "",
+        "donde": "mac",
+        "salida": "3:### windows\n5:### wsl\n7:### versiones\n18:### etapas\n22:### inferencia\n29:### entrenamiento\n1,359.5,496.1,522.0,522.0,1238.0,47.6\n8,359.5,1109.8,1166.0,1166.0,1882.0,114.8\n16,359.5,1811.1,1902.0,1902.0,2618.0,191.6"
+      },
+      "arreglo": "Traer la captura completa otra vez (<code>scp laptop-dojo:~/dojo/vram/medicion-cruda.txt entrada/</code>) o volver a medir, y <code>python pipeline/comparar.py</code>. Una captura sin <code>### fin</code> ni <code>### oom</code> no dice dónde está el límite: el último batch que alcanzó a escribir no es el último que cupo. Para que la Mac no se duerma a la mitad: <code>caffeinate -i ssh …</code>.",
+      "concepto": "oom",
+      "check": "entrada"
+    },
+    {
+      "id": "ficha-4gb",
+      "titulo": "La predicción dice 31 y la laptop aguantó 48",
+      "tipo": "mundo",
+      "historia": "En la carpeta de descargas había dos equipo.json. Alguien copió el de la Victus de un compañero (una RTX 2050) a entrada/ sin fijarse.",
+      "sintoma": "<code>prediccion.md</code> dice 31 y la laptop aguantó 48. <code>verificar.py entrada</code> dice: la medición es de una NVIDIA GeForce RTX 2060 con 6144 MiB y la ficha de una NVIDIA GeForce RTX 2050 con 4096 MiB: no son la misma tarjeta. La predicción saldría con la VRAM de otra. ¿Cuál es la de tu laptop? (las viejas están en entrada/anteriores/)",
+      "hipotesis": [
+        "la cuenta está mal",
+        "la ficha es de otra laptop",
+        "la medición es de otra laptop"
+      ],
+      "confirma": {
+        "code": "grep -m2 '\"nombre\"\\|vram_mib' entrada/equipo.json\nsed -n '/^### windows$/{n;p;}' entrada/medicion-cruda.txt\nls entrada/anteriores/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "    \"nombre\": \"NVIDIA GeForce RTX 2050\",\n    \"vram_mib\": 4096,\nNVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47\nequipo-20261212-160815.json"
+      },
+      "arreglo": "La ficha buena está en <code>entrada/anteriores/</code>: de vuelta a <code>entrada/equipo.json</code>, y <code>python pipeline/presupuesto.py && python pipeline/comparar.py</code>. La predicción usa la VRAM de la ficha; la medición, la de la tarjeta que corrió: tienen que ser la misma.",
+      "concepto": "vram",
+      "check": "entrada"
+    },
+    {
+      "id": "medicion-vieja",
+      "titulo": "comparacion.md recomienda 48, y la medición nueva dice otra cosa",
+      "tipo": "mundo",
+      "historia": "Alguien volvió a medir en la laptop con un video abierto en el navegador y dejó la captura nueva en entrada/. La anterior la movió a entrada/anteriores/. Nadie corrió nada en la Mac.",
+      "sintoma": "<code>comparacion.md</code> recomienda 48, y <code>verificar.py listo</code> dice: comparacion.json no es de lo que hay hoy: la huella de «medicion» cambió (642f7a08cda6… → d0c175aee990…). ¿Cuál medición vale? Las viejas están en entrada/anteriores/. Con la buena en su lugar: python pipeline/comparar.py",
+      "hipotesis": [
+        "la medición nueva es de otra laptop",
+        "llegó una medición nueva y nadie comparó otra vez",
+        "comparar.py cambió"
+      ],
+      "confirma": {
+        "code": "ls entrada/ entrada/anteriores/\nsed -n '/^### windows$/{n;p;}' entrada/medicion-cruda.txt\nshasum -a 256 entrada/medicion-cruda.txt | cut -c1-16\npython -c \"import json; c = json.load(open('comparacion.json')); print('comparacion.json:', c['huellas']['medicion'][:16], '· recomienda', c['recomendado'])\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "entrada/:\nanteriores\nequipo.json\nmedicion-cruda.txt\n\nentrada/anteriores/:\nmedicion-cruda-20261212-160820.txt\nNVIDIA GeForce RTX 2060, 6144 MiB, 1186 MiB, 621.47\nd0c175aee9906deb\ncomparacion.json: 642f7a08cda679d1 · recomienda 48"
+      },
+      "arreglo": "Decidir cuál medición vale y comparar otra vez: <code>python pipeline/comparar.py</code>. La nueva se midió con un video abierto: Windows ya usaba 1186 MiB, el batch medido baja a 40 y el recomendado a 40. Para entrenar de noche, la que se midió sin nada abierto; si la laptop va a tener otras cosas abiertas, la nueva.",
+      "concepto": "huella",
+      "check": "listo"
+    }
+  ],
+  "listo": [
+    "La cuenta de la memoria de la GPU antes de correr: pesos, gradientes, estados del optimizador, activaciones por foto, y lo de fuera de PyTorch.",
+    "Los parámetros y las activaciones de la ResNet-50 contados con PyTorch, no a ojo: qué capas guardan qué.",
+    "La medición en la laptop: lo que usa Windows, el contexto de CUDA, allocated contra reserved contra nvidia-smi, inferencia contra entrenamiento.",
+    "Un OOM provocado y leído: cuánto se pidió, cuánto había, y si fue «no cabe» o fragmentación.",
+    "El batch para la estación 4, con su porqué, en comparacion.md."
+  ],
+  "repaso": {
+    "memo": "<b>La memoria de entrenar, en una servilleta.</b> FP32 = 4 bytes por número. Inferir: los pesos (90.0 MiB en la ResNet-50 de 13 clases) y el pico de una capa por foto (9.2 MiB). Entrenar con AdamW: 16 bytes por parámetro (359.3 MiB) más las activaciones guardadas por foto (81.9 MiB: BatchNorm y ReLU, casi todo). Fuera de PyTorch: lo de Windows y el contexto de CUDA (cientos de MiB). Más un margen. En 6 GB, la cuenta da batch 53; la muestra midió 48. allocated = tus tensores; reserved = lo que apartó PyTorch; nvidia-smi = todo. Un OOM se lee: si lo reservado sin usar alcanzaba, es fragmentación.",
+    "trampa": "Lo que parece cierto y no lo es: que model.eval() apaga autograd, que el optimizador no ocupa, que el contexto de CUDA es cero, que lo que muestra nvidia-smi es lo que ocupan tus tensores, que lo de Windows no cuenta porque corres en WSL, y que el OOM se arregla siempre bajando el batch.",
+    "entrevista": [
+      {
+        "q": "¿Cuánta memoria pide entrenar un modelo de 25 millones de parámetros con Adam en FP32, sin contar los datos?",
+        "a": "16 bytes por parámetro: 4 de los pesos, 4 del gradiente y 8 de los dos estados de Adam. ≈ 400 MB. Luego van las activaciones, que crecen con el batch y suelen ser el bloque más grande, y lo de fuera del framework (contexto de CUDA)."
+      },
+      {
+        "q": "nvidia-smi dice que tu proceso usa 5 GB y torch.cuda.memory_allocated dice 3. ¿Dónde está el resto?",
+        "a": "En la caché del caching allocator (memory_reserved: apartado pero sin tensores) y en el contexto de CUDA (driver, cuBLAS, cuDNN), que PyTorch no cuenta. No es una fuga."
+      },
+      {
+        "q": "Tu servicio de inferencia ocupa casi lo mismo que el entrenamiento. ¿Qué revisas?",
+        "a": "Que el forward vaya dentro de torch.inference_mode() o torch.no_grad(). model.eval() solo cambia BatchNorm y Dropout: sin desactivar autograd, cada capa guarda sus activaciones para un backward que nunca llega."
+      },
+      {
+        "q": "Te sale un CUDA out of memory. ¿Bajas el batch?",
+        "a": "Primero leo el mensaje: si lo reservado sin usar por PyTorch es mayor que lo que pidió, es fragmentación y pruebo expandable_segments:True. Si no, no cabe: bajo el batch, o ahorro memoria con precisión mixta, acumulación de gradientes o checkpointing de activaciones."
+      },
+      {
+        "q": "¿Cómo eliges el batch para entrenar en una GPU de 6 GB?",
+        "a": "Hago la cuenta (estáticos + activaciones por foto × batch + contexto + lo del sistema + margen), mido con una escalera de batches hasta el OOM, y me quedo con el más grande que deja un margen libre, porque lo que usa el sistema cambia."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/gpu-casa-vram/CLAUDE.md",
+    "guiado": "content/estaciones/gpu-casa-vram/prompts/guiado.md",
+    "solo": "content/estaciones/gpu-casa-vram/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/gpu-casa-vram/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/gpu-casa-vram/prompts/romper-solo.md"
+  }
+}

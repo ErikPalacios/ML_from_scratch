@@ -1,0 +1,42 @@
+{
+  "estacion": "gpu-casa-vram",
+  "rondas": {
+    "guiado": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null
+    },
+    "solo": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null,
+      "pistas": 0
+    },
+    "romper_ayuda": {
+      "estado": "pendiente",
+      "fallas": []
+    },
+    "romper_solo": {
+      "estado": "pendiente",
+      "fallas": []
+    }
+  },
+  "bitacora": [],
+  "verificaciones": [
+    {
+      "fecha": "2026-12-12T16:02:20-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "estaticos",
+        "contar",
+        "prediccion",
+        "comparar",
+        "oom",
+        "listo"
+      ],
+      "fallan": []
+    }
+  ]
+}

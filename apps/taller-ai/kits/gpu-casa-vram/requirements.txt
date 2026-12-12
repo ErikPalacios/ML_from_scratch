@@ -1,0 +1,4 @@
+# El kit de la Mac: PyTorch para CPU, la misma versión que el contenedor de la laptop (pytorch/pytorch:2.15.0-…).
+# Python 3.11 o más nuevo (las ruedas de torch 2.15.0 para Mac con Apple Silicon empiezan en cp311).
+torch==2.15.0
+torchvision==0.29.2
