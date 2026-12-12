@@ -3,6 +3,7 @@
 // node apps/trueml/sync.mjs). Se dibuja al construir: la página no necesita JavaScript para verse y abre sin conexión.
 import { TrueMLMark as TM, RANGOS_C01, franja, miniT, IDS, bloqueCodigo, donar } from '../vendor/trueml/lib.mjs';
 import { repartir, repartirPractica } from './schema.mjs';
+import { DONDE } from './lineas.mjs';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const PORTADA = 'https://trueml.app';
@@ -76,9 +77,18 @@ function salida(s, lbl = 'Salida real') {
   return bloqueCodigo({ codigo: s, salida: true, titulo: lbl === 'Salida real' ? '' : lbl });
 }
 
-// En la GPU rentada (donde: gpu) la salida puede faltar: se dice que falta, nunca se inventa.
-const PENDIENTE_GPU = '<p class="d-pendiente"><b>Salida pendiente.</b> Este comando corre en una GPU NVIDIA (la tuya o una rentada) y todavía no se corre en una: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>';
-const comando = (c, lbl = 'terminal') => (c.donde === 'gpu' ? codigo(c.code, 'en la GPU', 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (c.donde === 'gpu' && c.salida == null ? PENDIENTE_GPU : salida(c.salida));
+// En un equipo que no es la Mac (la GPU rentada, tu GPU NVIDIA o una Jetson) la salida puede faltar: se dice que falta,
+// nunca se inventa.
+const EQUIPO = {
+  gpu: { lbl: 'en la GPU', txt: 'Este comando corre en una GPU NVIDIA (la tuya o una rentada) y todavía no se corre en una' },
+  propia: { lbl: 'en tu GPU', txt: 'Este comando corre en tu propia GPU NVIDIA (una laptop o una PC con tarjeta NVIDIA) y todavía no se corre en una' },
+  jetson: { lbl: 'en la Jetson', txt: 'Este comando corre en una Jetson y todavía no se corre en una' },
+};
+const pendiente = (q) => `<p class="d-pendiente"><b>Salida pendiente.</b> ${q.txt}: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>`;
+const comando = (c, lbl = 'terminal') => {
+  const q = EQUIPO[c.donde];
+  return (q ? codigo(c.code, q.lbl, 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (q && c.salida == null ? pendiente(q) : salida(c.salida));
+};
 
 // El prompt para pegar en Claude Code: el botón del resumen lo copia entero sin abrir el bloque (mismo botón que el código).
 const ICO_COPIAR = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>';
@@ -193,7 +203,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       <details class="d-ver"><summary>Ver la cuenta</summary><div class="d-ver-body">
         <div class="d-escalas">
           <div class="d-esc"><span class="d-lbl">${esc(e.linea.escala)}</span><span>${x.ref.cuenta}</span><strong>${x.ref.valor}</strong></div>
-          <div class="d-esc d-esc-dojo"><span class="d-lbl">En el dojo</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
+          <div class="d-esc d-esc-dojo"><span class="d-lbl">${esc(e.linea.escalaDojo || 'En el dojo')}</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
         </div>
         <p class="d-decide"><b>Qué decides con esto. </b>${x.decide}</p>
         ${x.comprueba ? comando(x.comprueba, 'terminal · compruébalo en el kit') : ''}
@@ -253,7 +263,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     <div class="d-io-n" aria-hidden="true"><span>→</span><b>${e.num}</b><span>→</span></div>
     <div class="d-card"><span class="d-lbl">Sale</span><ul>${e.mapa.sale.map((x) => `<li>${x}</li>`).join('')}</ul></div>
   </div>
-  <div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">En el dojo</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>
+  <div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">${esc(e.linea.escalaDojo || 'En el dojo')}</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>
   ${e.mapa.hoja ? `<p class="d-nota">La estación completa, con su lugar en el mapa: <a href="${esc(e.mapa.hoja)}">cheat sheet «Del dato a producción»</a>.</p>` : ''}
   ${tarjetaSensei(e.sensei, e.num)}
 </section>`,
@@ -280,7 +290,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   <div class="d-kgrid">
     ${e.conceptos.map((c) => concepto(c)).join('\n    ')}
   </div>`)}
-  ${ctx('Nube real vs. local', `${modo === 'proyecto' ? '' : `<div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">En el dojo</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>`}
+  ${ctx('Nube real vs. local', `${modo === 'proyecto' ? '' : `<div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">${esc(e.linea.escalaDojo || 'En el dojo')}</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>`}
   <div class="d-tabla"><table><thead><tr><th>En la nube</th><th class="d-th-dojo">En el dojo</th><th>Qué cambia</th></tr></thead><tbody>${e.mundo.sustituciones.map((r) => `<tr><th scope="row">${esc(r.nube)}</th><td>${esc(r.local)}</td><td>${r.diferencia}</td></tr>`).join('')}</tbody></table></div>`)}
   ${ctx('Qué trae el kit y qué escribes tú', `<div class="d-grid2">
     <div class="d-card"><h3>Lo que trae <small>no lo escribes</small></h3><div class="d-lista">${e.mundo.trae.map((t) => `<p><b>${esc(t.que)}.</b> ${t.detalle}</p>`).join('')}</div></div>
@@ -558,9 +568,31 @@ function metroVertical(estaciones, enlace, lista, o_ = MAPA_C01) {
 // ---------------------------------------------------------------- entrenamientos
 // El Dojo se divide en entrenamientos: el tronco C01 (clasificación de imágenes) y cada rama de content/ramas.json que
 // trae `compara` (hoy RAG, con el caso C11). La portada es el selector; cada entrenamiento tiene su página
-// (/c01/, /<rama>/) con su caso, su mapa y sus estaciones. Las ramas sin `compara` (IA Privada) van en «Lo que viene».
-const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)' };
+// (/c01/, /<rama>/) con su caso, su mapa y sus estaciones. Las ramas sin `compara` (IA Privada) o sin ninguna estación
+// lista todavía van en «Lo que viene» (esEntrenamiento).
 const dos = (n) => String(n).padStart(2, '0');
+// Una rama entra a la portada como entrenamiento (su puerta y su columna en «¿Cuál elijo?») cuando trae `compara` y ya
+// tiene al menos una estación lista; antes va en «Lo que viene» con su temario.
+const esEntrenamiento = (r) => Boolean(r.compara && r.lista && r.lista.size);
+// Qué equipo pide una rama, contado por estación: para la tarjeta de «Lo que viene» y la página de la rama.
+function equipoDe(r) {
+  const n = (f) => r.estaciones.filter(f).length, out = [];
+  const gpu = n((s) => s.donde === 'gpu' || s.donde === 'mac-gpu'), propia = n((s) => s.donde === 'propia'), jetson = n((s) => s.donde === 'jetson');
+  if (gpu) out.push(`${gpu} ${gpu === 1 ? 'necesita' : 'necesitan'} GPU rentada`);
+  if (propia) out.push(`${propia} ${propia === 1 ? 'corre' : 'corren'} en tu GPU NVIDIA`);
+  if (jetson) out.push(`${jetson} ${jetson === 1 ? 'corre' : 'corren'} en una Jetson`);
+  return out;
+}
+const CORREN = {
+  mac: 'Todas corren en tu Mac.',
+  propia: 'Todas corren en tu propia GPU NVIDIA (una laptop o una PC con tarjeta NVIDIA), y la Mac es el puesto de control: entras a ese equipo por SSH.',
+  jetson: 'Todas corren en una Jetson, y la Mac es el puesto de control: entras a la Jetson por SSH.',
+};
+function dondeCorren(r) {
+  const ds = new Set(r.estaciones.map((s) => s.donde));
+  if (ds.size === 1 && CORREN[[...ds][0]]) return CORREN[[...ds][0]];
+  return [...ds].every((d) => ['mac', 'gpu', 'mac-gpu'].includes(d)) ? 'Todas corren en tu Mac, salvo las que dicen GPU rentada.' : 'Cada una dice en qué equipo corre.';
+}
 
 // «1 · 2 · 3 · 5» → «1–3, 5»: para las etiquetas de la T, donde no cabe la lista entera
 function tramosNum(nums) {
@@ -616,7 +648,7 @@ export function entrenamientos({ tronco, listaTronco, ramas }) {
   const t = { n: 1, id: tronco.caso, url: `/${tronco.caso}/`, nombre: tronco.entrenamiento, codigo: tronco.caso.toUpperCase(),
     caso: tronco.titulo.replace(/^C\d\d · /, ''), frase: tronco.frase, cifras: tronco.cifras, construyes: tronco.construyes, compara: tronco.compara,
     ests: tronco.estaciones, et: (s) => etapa(s.num), lista: listaTronco };
-  const rs = ramas.filter((r) => r.compara).map((r, k) => ({ n: k + 2, id: r.id, url: `/${r.id}/`, nombre: r.entrenamiento || r.nombre, codigo: r.caso.codigo || '',
+  const rs = ramas.filter(esEntrenamiento).map((r, k) => ({ n: k + 2, id: r.id, url: `/${r.id}/`, nombre: r.entrenamiento || r.nombre, codigo: r.caso.codigo || '',
     caso: r.caso.nombre, frase: r.frase || r.resumen, cifras: r.cifras || [], construyes: r.construyes || [], compara: r.compara,
     ests: r.estaciones, et: (s) => IDS.indexOf(s.etapa), lista: r.lista, rama: r }));
   return [t, ...rs].map((x) => ({ ...x, primera: x.ests.find((s) => x.lista.has(s.id)) || null, listas: x.ests.filter((s) => x.lista.has(s.id)).length }));
@@ -662,7 +694,7 @@ const FILAS_CMP = [['construyes', 'Qué construyes'], ['entrena', 'Qué se entre
 // `lista` (Map id → estación con dojo)
 export function cuerpoPortada({ tronco, lista, ramas = [] }) {
   const ents = entrenamientos({ tronco, listaTronco: lista, ramas });
-  const despues = ramas.filter((r) => !r.compara);
+  const despues = ramas.filter((r) => !esEntrenamiento(r));
   const total = ents.reduce((n, x) => n + x.ests.length, 0), listas = ents.reduce((n, x) => n + x.listas, 0);
   const primera = ents.find((x) => x.primera);
   const indice = [['entrenamientos', 'Entrenamientos'], ['comparar', '¿Cuál elijo?'], ['como', 'Cómo se usa'], ['viene', 'Lo que viene']];
@@ -724,8 +756,8 @@ ${bloqueT(LB, 'portada')}
 <section class="d-wrap d-sec d-sec-sola" id="viene">
   ${titulo('Lo que viene', 'más entrenamientos')}
   <div class="d-grid2">
-    ${despues.map((r) => `<a class="d-card d-viene" href="/${r.id}/"><span class="d-rama-h"><span class="d-lbl">Entrenamiento · patrón ${esc(r.patron_txt)}</span>${miniT([...new Set(r.estaciones.map((s) => s.etapa))])}</span><h3>${esc(r.entrenamiento || r.nombre)}</h3><p class="d-txt">${esc(r.resumen)}</p><span class="d-nota">${r.lista?.size ? `${r.lista.size} de ${r.estaciones.length} listas` : `${r.estaciones.length} estaciones`} · caso: ${esc(r.caso.nombre)} · ${r.estaciones.filter((s) => s.donde !== 'mac').length} necesitan GPU rentada</span>${r.sin_gpu ? `<span class="d-viene-sin"><b>Sin rentar GPU:</b> ${r.sin_gpu.estaciones.join(' → ')}</span>` : ''}<span class="d-ir">Ver su temario →</span></a>`).join('')}
-    <div class="d-card"><h3>Los otros patrones</h3><p class="d-txt">Cada patrón de sistema de ML cambia solo algunas estaciones del camino, así que llegan como entrenamientos más cortos, después de estos dos.</p><div class="d-mini">${['batch', 'streaming', 'edge', 'asíncrono', 'híbrido'].map((x) => `<span>${x}</span>`).join('')}</div></div>
+    ${despues.map((r) => `<a class="d-card d-viene" href="/${r.id}/"><span class="d-rama-h"><span class="d-lbl">Entrenamiento · patrón ${esc(r.patron_txt)}</span>${miniT([...new Set(r.estaciones.map((s) => s.etapa))])}</span><h3>${esc(r.entrenamiento || r.nombre)}</h3><p class="d-txt">${esc(r.resumen)}</p><span class="d-nota">${r.lista?.size ? `${r.lista.size} de ${r.estaciones.length} listas` : `${r.estaciones.length} estaciones`} · caso: ${esc(r.caso.nombre)}${equipoDe(r).map((t) => ` · ${t}`).join('')}</span>${r.sin_gpu ? `<span class="d-viene-sin"><b>Sin rentar GPU:</b> ${r.sin_gpu.estaciones.join(' → ')}</span>` : ''}${r.sin_equipo && r.sin_equipo.corto ? `<span class="d-viene-sin"><b>Sin el equipo:</b> ${esc(r.sin_equipo.corto)}</span>` : ''}<span class="d-ir">Ver su temario →</span></a>`).join('')}
+    <div class="d-card"><h3>Los otros patrones</h3><p class="d-txt">Cada patrón de sistema de ML cambia solo algunas estaciones del camino, así que llegan como entrenamientos más cortos, después de estos dos.</p><div class="d-mini">${['batch', 'streaming', 'asíncrono'].map((x) => `<span>${x}</span>`).join('')}</div></div>
   </div>
 </section>
 ${pie}`;
@@ -829,8 +861,9 @@ ${bloqueT(LB, `rama-${r.id}`)}
   ${r.cifras ? cifras(r.cifras) : ''}
   ${r.teoria ? `<a class="d-card d-viene" href="${esc(r.teoria.url)}" target="_blank" rel="noopener"><span class="d-lbl">La teoría</span><h3>${esc(r.teoria.nombre)}</h3><p class="d-txt">${esc(r.teoria.texto)}</p><span class="d-ir">Abrir ${esc(r.teoria.nombre)} ↗</span></a>` : ''}
   ${r.cambia ? `<div class="d-card d-cambia"><h3>Lo que cambia contra clasificación de imágenes</h3><ul>${r.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
+  ${r.sin_equipo ? `<div class="d-rama-sin"><span class="d-lbl">Sin este equipo</span><p class="d-txt">${esc(r.sin_equipo.texto)}</p></div>` : ''}
   ${r.sin_gpu ? `<div class="d-rama-sin"><span class="d-lbl">Sin rentar GPU</span><div class="d-rama-ruta">${r.sin_gpu.estaciones.map((n) => `<b>${n}</b>`).join('<i aria-hidden="true">→</i>')}</div><p class="d-txt">${esc(r.sin_gpu.texto)}</p></div>` : ''}
-  <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «En el dojo».</p>
+  <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>
 </section>
 </div>
 
@@ -848,7 +881,7 @@ ${conMapa ? `<section class="d-wrap d-sec d-sec-sola" id="mapa">
 <div class="d-wrap d-home d-home-est">
 <section class="d-sec" id="estaciones">
   ${titulo(`Las ${r.estaciones.length} estaciones`, `agrupadas en la T · ${x.listas ? `${x.listas} ${x.listas === 1 ? 'lista' : 'listas'}` : 'temario'}`)}
-  <p class="d-p">${x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} Todas corren ${r.estaciones.every((s) => s.donde === 'mac') ? 'en tu Mac' : 'en tu Mac, salvo las que dicen GPU rentada'}.</p>
+  <p class="d-p">${x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} ${dondeCorren(r)}</p>
   <div class="d-etapas">
     ${gruposEtapa(r.estaciones, et, lista, { enlace, rama: r.id })}
   </div>

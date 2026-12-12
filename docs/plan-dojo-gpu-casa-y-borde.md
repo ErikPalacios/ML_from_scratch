@@ -342,3 +342,44 @@ VRAM y Tensor Cores de la tabla; compute capability 7.5 (publicada para las de e
 - Que el PyTorch actual exporte todavía a opset 13, y que el Docker de la Jetson cargue una imagen hecha con el Docker de hoy: se prueban en su fase.
 - Mantener la laptop despierta con la tapa cerrada: nada oficial de Microsoft.
 - Cifras de entrenamiento de una ResNet-50 en una RTX 2060 (fotos por segundo, batch máximo): no se encontró una publicada; sale de la estación 4.
+
+## Fase 0: lo que quedó (2026-12-12)
+
+**Los equipos no se identificaron.** El dueño no tuvo tiempo de prender la laptop, y el JetBot tampoco se revisó. La identificación pasa al inicio de **A1** (la laptop: los comandos de la sección 6 más `power.limit,power.max_limit`, que dan la potencia; las actualizaciones de Windows y los watts del cargador) y de **B1** (el JetBot: qué kit es, la cámara, cómo se alimenta, la microSD, uno o dos conectores de cámara y `cat /etc/nv_tegra_release`). La fila de la tabla de la sección 4, si hay modo `mirrored`, el driver y el espacio en disco se deciden ahí.
+
+**Dato nuevo: la laptop no tiene batería.** El dueño se la quitó y solo funciona conectada. Lo de revisar la batería ya no aplica. Dos consecuencias para el plan:
+- Un corte de luz la apaga sin aviso. La estación A8 (que WSL y el motor arranquen solos) se vuelve necesaria, no opcional, y el riesgo 9 suma «corridas largas que se pierden con un corte».
+- Algunas laptops bajan la potencia de la GPU o de la CPU cuando no tienen batería. No se buscó si las HP lo hacen. **[por medir en A1, con `power.limit`, y en A7]**
+
+**El caso de la rama A ya trae su propio equipo.** La laptop del laboratorio es una RTX 2060 de 6 GB, y de ahí salen las cifras del caso (2 conversaciones de 4,096 tokens, la cuenta de IA Privada 7). Lo que mida el dueño va en la segunda escala, «En tu equipo» (`escala_dojo`). Si su tarjeta resulta de 4 GB u otra, el caso no cambia: cambia esa escala, y la tabla de la sección 4 dice qué más cambia.
+
+**El dataset (pregunta 6, opción a): el Grocery Store Dataset** (M. Klasson, C. Zhang y H. Kjellström, «A Hierarchical Grocery Store Image Dataset with Visual and Semantic Labels», WACV 2019; <https://github.com/marcusklasson/GroceryStoreDataset>).
+- **Licencia: MIT**, «Copyright (c) 2019 Marcus Klasson». Se leyó en el `LICENSE` del repositorio original el 2026-12-12. Permite el uso comercial. Si una página muestra fotos, va el aviso de copyright con un enlace al `LICENSE`.
+- **Son fotos reales tomadas por los autores**: «All natural images was taken with a smartphone camera in different grocery stores» (el `README`). **Se excluye la carpeta de *iconic images***, porque esas las bajaron los autores de terceros («we have downloaded an iconic image»).
+- **Tamaño**: 5,421 fotos de 81 clases finas y 42 gruesas. Se cuentan desde el árbol del repositorio: 2,640 de entrenamiento, 296 de validación y 2,485 de prueba. Las fotos miden 348 × 348 según la revisión. **[por confirmar en A4]** El zip de GitHub pesa ≈ 124 MB y se baja sin cuenta.
+- **Las clases que se usan: 13 gruesas, todas con 108 fotos o más (3,486 en total).**
+  - Empaques: Juice 495, Yoghurt 373, Milk 372, Soy-Milk 118, Soyghurt 108.
+  - Fruta: Apple 576, Melon 327, Pear 229, Satsumas 143, Orange 118.
+  - Verdura: Pepper 237, Tomato 235, Potato 155.
+- **Por qué este**: son fotos de producto a mano y con fondos variados, que se parecen más a una cámara sobre una banda que las fotos de catálogo con fondo blanco. Trae pares que se confunden (leche contra leche de soya, naranja contra mandarina), que es justo la pregunta de la banda.
+- **Los que se descartaron**:
+  - Freiburg Groceries y Products-10K: solo investigación o uso no comercial.
+  - Imagenette: hereda los términos de ImageNet.
+  - Caltech-101 y Caltech-256: fotos de Google Images de terceros, y su lado corto es menor a 224.
+  - Fashion Product Images: fotos sacadas de una tienda, y solo se baja con cuenta de Kaggle.
+  - Fruits-360: fotos de 100 × 100 sobre fondo blanco.
+  - Amazon Berkeley Objects queda como plan B: tiene licencia CC BY 4.0 y Amazon es dueña de las fotos, pero llegan a 256 px como máximo y hay que elegir los tipos de producto en sus metadatos.
+- **Por eso cambió el caso de la rama B**: la bodega es de **un súper en línea**, no del marketplace de segunda mano del C01, porque ahí no se venden leche ni manzanas. El modelo sigue siendo una ResNet-50 a 224 × 224, la arquitectura del caso de clasificación.
+
+**Lo declarado en el Dojo** (`apps/taller-ai`):
+- `content/ramas.json`: las ramas `gpu-casa` y `borde`. Cada una trae sus 8 estaciones «próximamente» con las etapas de las secciones 4 y 5 (todas válidas), los patrones `hibrido` y `edge`, su caso con cifras, `construyes`, `cambia`, `compara`, `teoria` y dos campos nuevos: `escala_dojo` («En tu equipo») y `sin_equipo` (qué hacer sin ese equipo: `texto` en la página de la rama y `corto` en la tarjeta de la portada).
+- **Los valores nuevos de `donde` (`propia`, `jetson`), en sus dos niveles**:
+  - El nivel de la estación: `DONDE` vive ahora solo en `tools/lineas.mjs` y `tools/dojo.mjs` lo importa, así que ya no está repetido. Sus colores son las clases `.d-donde-propia` y `.d-donde-jetson` de `site/dojo.css`.
+  - El nivel del comando: `tools/schema.mjs`. En `dojo.mjs`, un comando `propia` sale rotulado «en tu GPU» y uno `jetson`, «en la Jetson», y los dos muestran «Salida pendiente» mientras su `salida` sea `null`.
+- **`escalaDojo` en cada línea** (`tools/lineas.mjs`): las cuentas de servilleta de una estación de estas ramas dicen «En tu equipo» en vez de «En el dojo», en la página y en el guion (`tools/build.mjs`).
+- **Una rama con `compara` entra a la portada como entrenamiento** (su puerta y su columna en «¿Cuál elijo?») **cuando ya tiene al menos una estación lista** (`esEntrenamiento` en `dojo.mjs`). Mientras tanto va en «Lo que viene», con lo que pide de equipo («8 corren en tu GPU NVIDIA», «8 corren en una Jetson») y su «Sin el equipo». RAG no cambia. De «Los otros patrones» salieron «edge» e «híbrido», porque ya tienen rama.
+- **Sin `tramos`**: el mapa en anillo solo existe para 12 estaciones (`revisarRamas` rechaza los tramos con otro número), igual que en IA Privada. Si se quiere un mapa para 8, es trabajo aparte.
+
+**Pendiente para A1** (la primera estación lista sube «Tu GPU en casa» a la portada como entrenamiento 03):
+- Varios textos fijos de `cuerpoPortada` dicen «los dos» o «Ninguno de los dos entrenamientos necesita rentar GPU»; `cuerpoTronco` dice «El otro entrenamiento». Hay que hacerlos para *n* entrenamientos, o que digan que esta rama corre en tu GPU.
+- El párrafo «¿No sabes por cuál empezar?» tiene que contar en qué casos conviene la rama.

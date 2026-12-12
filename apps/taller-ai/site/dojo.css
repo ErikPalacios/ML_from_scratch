@@ -607,6 +607,8 @@ div.d-est:hover { background: none; }
 .d-rama-etapa { box-shadow: inset 0 0 0 1.5px var(--c); }
 .d-rama-donde { box-shadow: inset 0 0 0 1px var(--tm-line); }
 .d-donde-gpu, .d-donde-mac-gpu { background: rgba(122,105,238,.14); box-shadow: none; }
+.d-donde-propia { background: rgba(176,122,12,.16); box-shadow: inset 0 0 0 1px var(--tm-dojo); }
+.d-donde-jetson { background: rgba(23,179,134,.14); box-shadow: inset 0 0 0 1px var(--tm-okink); }
 /* tablero · las estaciones agrupadas: el tronco y cada rama */
 .t-grupo { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 130px; }
 .t-grupo + .t-grupo { margin-top: 16px; }

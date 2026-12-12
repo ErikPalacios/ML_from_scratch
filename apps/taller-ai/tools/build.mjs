@@ -144,7 +144,7 @@ function guion(e) {
     out.push('## Precálculos', '', sinHtml(e.precalculos.intro), '');
     e.precalculos.cuentas.forEach((x, i) => {
       out.push(`### ${i + 1}. ${sinHtml(x.pregunta)}`, '', `**Fórmula:** ${x.formula}`, '',
-        `- **${e.linea.escala}:** ${sinHtml(x.ref.cuenta)} → ${sinHtml(x.ref.valor)}`, `- **En el dojo:** ${sinHtml(x.taller.cuenta)} → ${sinHtml(x.taller.valor)}`, '',
+        `- **${e.linea.escala}:** ${sinHtml(x.ref.cuenta)} → ${sinHtml(x.ref.valor)}`, `- **${e.linea.escalaDojo || 'En el dojo'}:** ${sinHtml(x.taller.cuenta)} → ${sinHtml(x.taller.valor)}`, '',
         `**Qué decides:** ${sinHtml(x.decide)}`, '');
       if (x.comprueba) out.push('```bash', x.comprueba.code, '```', ...(x.comprueba.nota ? ['', sinHtml(x.comprueba.nota)] : []), '');
       if (x.confirma) out.push(`**Lo confirmas en:** ${sinHtml(x.confirma)}`, '');

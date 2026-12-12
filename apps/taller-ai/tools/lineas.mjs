@@ -14,7 +14,8 @@ export const TRONCO = leer('tronco.json');
 export const RAMAS = leer('ramas.json').ramas;
 // Las filas de «¿Cuál elijo?» en la portada: cada entrenamiento (el tronco y cada rama con `compara`) llena las mismas.
 export const COMPARA = ['construyes', 'entrena', 'dificil', 'request', 'gate', 'corre'];
-export const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)' };
+// propia: tu GPU NVIDIA (laptop o escritorio); jetson: una Jetson (la rama IA en el borde). La misma tabla la usa dojo.mjs.
+export const DONDE = { mac: 'Mac', gpu: 'GPU rentada', 'mac-gpu': 'Mac y GPU (propia o rentada)', propia: 'Tu GPU NVIDIA', jetson: 'Jetson' };
 
 // En el tronco, la etapa sale del número con los rangos del C01; en una rama, cada estación la trae escrita.
 const etapaC01 = (num) => RANGOS_C01.findIndex(([a, b]) => num >= a && num <= b);
@@ -31,6 +32,9 @@ export function revisarRamas(ramas = RAMAS, tronco = TRONCO) {
     if (ids.indexOf(r.id) !== k) errs.push(`${p}.id: «${r.id}» repetido`);
     for (const c of ['nombre', 'patron', 'patron_txt', 'resumen', 'escala']) if (typeof r[c] !== 'string' || !r[c].trim()) errs.push(`${p}.${c}: falta`);
     if (!r.caso || !r.caso.nombre || !r.caso.resumen) errs.push(`${p}.caso: falta su nombre y su resumen`);
+    if ('escala_dojo' in r && (typeof r.escala_dojo !== 'string' || !r.escala_dojo.trim())) errs.push(`${p}.escala_dojo: vacía`);
+    if (r.sin_equipo && (typeof r.sin_equipo.texto !== 'string' || !r.sin_equipo.texto.trim())) errs.push(`${p}.sin_equipo.texto: falta`);
+    if (r.sin_equipo && 'corto' in r.sin_equipo && (typeof r.sin_equipo.corto !== 'string' || !r.sin_equipo.corto.trim())) errs.push(`${p}.sin_equipo.corto: vacío`);
     if (!Array.isArray(r.estaciones) || !r.estaciones.length) { errs.push(`${p}.estaciones: falta la lista`); return; }
     r.estaciones.forEach((s, i) => {
       const q = `${p}.estaciones[${i}]`;
@@ -59,11 +63,11 @@ export function revisarRamas(ramas = RAMAS, tronco = TRONCO) {
   return errs;
 }
 
-// Las líneas: id → { id, tipo, corto, nombre, escala, total, estaciones: [{ num, id, titulo, sale, etapa (índice), donde? }] }
+// Las líneas: id → { id, tipo, corto, nombre, escala, escalaDojo (la segunda escala: «En el dojo» o «En tu equipo»), total, estaciones: [{ num, id, titulo, sale, etapa (índice), donde? }] }
 export const LINEAS = new Map([
-  [TRONCO.caso, { id: TRONCO.caso, tipo: 'tronco', corto: TRONCO.caso.toUpperCase(), nombre: TRONCO.caso.toUpperCase(), escala: TRONCO.escala, entrenamiento: TRONCO.entrenamiento || TRONCO.caso.toUpperCase(),
+  [TRONCO.caso, { id: TRONCO.caso, tipo: 'tronco', corto: TRONCO.caso.toUpperCase(), nombre: TRONCO.caso.toUpperCase(), escala: TRONCO.escala, escalaDojo: 'En el dojo', entrenamiento: TRONCO.entrenamiento || TRONCO.caso.toUpperCase(),
     total: TRONCO.estaciones.length, estaciones: TRONCO.estaciones.map((s) => ({ ...s, etapa: etapaC01(s.num) })) }],
-  ...RAMAS.map((r) => [r.id, { id: r.id, tipo: 'rama', corto: r.nombre, nombre: `la rama ${r.nombre}`, escala: r.escala, entrenamiento: r.entrenamiento || r.nombre, rama: r,
+  ...RAMAS.map((r) => [r.id, { id: r.id, tipo: 'rama', corto: r.nombre, nombre: `la rama ${r.nombre}`, escala: r.escala, escalaDojo: r.escala_dojo || 'En el dojo', entrenamiento: r.entrenamiento || r.nombre, rama: r,
     total: r.estaciones.length, estaciones: r.estaciones.map((s) => ({ ...s, etapa: IDS.indexOf(s.etapa) })) }]),
 ]);
 

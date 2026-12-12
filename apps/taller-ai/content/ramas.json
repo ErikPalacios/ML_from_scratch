@@ -1,5 +1,5 @@
 {
-  "nota": "Las ramas del Dojo: los entrenamientos además del tronco C01 (clasificación de imágenes). Cada una es un proyecto completo con su caso de referencia; la portada las ofrece como entrenamientos y cada una tiene su página en /<rama>/. Cada estación de rama trae su etapa de la T explícita (no sale de su número, como en el C01). Una estación tiene taller cuando existe content/estaciones/<rama>-<id>.json con \"rama\": \"<rama>\"; su página vive en /<rama>/<id>/. donde: mac, gpu (GPU NVIDIA rentada por horas) o mac-gpu. Opcionales: entrenamiento (el nombre corto en la portada), frase (la de su puerta), cifras, construyes, cambia (contra clasificación), compara (las filas de «¿Cuál elijo?»), tramos y lazo (el mapa en anillo, solo con 12 estaciones).",
+  "nota": "Las ramas del Dojo: los entrenamientos además del tronco C01 (clasificación de imágenes). Cada una es un proyecto completo con su caso de referencia; la portada las ofrece como entrenamientos y cada una tiene su página en /<rama>/. Cada estación de rama trae su etapa de la T explícita (no sale de su número, como en el C01). Una estación tiene taller cuando existe content/estaciones/<rama>-<id>.json con \"rama\": \"<rama>\"; su página vive en /<rama>/<id>/. donde: mac, gpu (GPU NVIDIA rentada por horas), mac-gpu, propia (tu GPU NVIDIA: laptop o escritorio) o jetson (una Jetson); los mismos valores, menos mac-gpu, sirven en cada comando de una estación, y en gpu, propia y jetson su salida puede ir en null mientras no se corre. Opcionales: entrenamiento (el nombre corto en la portada), frase (la de su puerta), cifras, construyes, cambia (contra clasificación), compara (las filas de «¿Cuál elijo?»), tramos y lazo (el mapa en anillo, solo con 12 estaciones). Otros opcionales: escala_dojo (la segunda escala de las cuentas; «En el dojo» si falta) y sin_equipo (texto y corto: qué hacer sin ese equipo). Una rama con compara entra a la portada como entrenamiento cuando ya tiene al menos una estación lista; antes va en «Lo que viene».",
   "ramas": [
     {
       "id": "rag",
@@ -84,6 +84,110 @@
       ],
       "entrenamiento": "IA Privada",
       "teoria": { "nombre": "IA Privada", "url": "https://ia.trueml.app", "texto": "La teoría de esta rama vive en IA Privada, la app de TrueML para llevar modelos abiertos al hardware de una empresa: 21 lecciones, calculadoras de VRAM, velocidad, sizing y costo, y 6 casos resueltos (el despacho es el primero). Cada estación dice al final qué lecciones son su teoría." }
+    },
+    {
+      "id": "gpu-casa",
+      "nombre": "Tu GPU en casa",
+      "entrenamiento": "Tu GPU en casa",
+      "patron": "hibrido",
+      "patron_txt": "Híbrido: visión y LLM",
+      "resumen": "Convertir una laptop gamer de hace unos años en el servidor de entrenamiento e inferencia de tu casa: saber qué le cabe, entrenar con ella, servir un LLM cuantizado, medirla de verdad (calor incluido) y usarla desde otra computadora.",
+      "frase": "Una laptop gamer de 2020 tiene que atender a un grupo de estudiantes con un LLM y entrenar sus modelos, sin pagar una API ni rentar GPU. Recorres 8 estaciones: la ficha del equipo, WSL2 y Docker, el presupuesto de VRAM, entrenar en FP16, cuantizar, servir bajo carga, el calor y la red de tu casa.",
+      "caso": {
+        "nombre": "El laboratorio de la universidad",
+        "resumen": "Un profesor tiene una laptop gamer de 2020, con una GPU RTX 2060 de 6 GB, y 30 estudiantes que necesitan practicar con un LLM y entrenar modelos chicos durante el semestre, sin pagar una API y sin rentar GPU. La pregunta no es cómo atiende a 30, sino a cuántos atiende a la vez esa laptop y qué hace con los demás: una fila, turnos o un modelo más chico. Servir y entrenar no van a la vez, porque comparten la misma memoria de la GPU: el LLM en clase y el entrenamiento de noche."
+      },
+      "escala": "En el laboratorio",
+      "escala_dojo": "En tu equipo",
+      "plan": "docs/plan-dojo-gpu-casa-y-borde.md",
+      "cifras": [
+        ["30", "estudiantes en el semestre"],
+        ["2 × 1.5 h", "de práctica por semana"],
+        ["6 GB", "de VRAM para todo: el LLM en clase y el entrenamiento de noche"],
+        ["≤ 3 s", "al primer token, para quien ya tiene turno"],
+        ["≥ 85 %", "de la velocidad del primer minuto, a los 20 minutos"]
+      ],
+      "construyes": ["la ficha del equipo", "WSL2 y Docker", "el presupuesto de VRAM", "FP16 mixto", "AWQ y GGUF", "vLLM y llama.cpp", "throttling", "un gateway en la red de tu casa"],
+      "cambia": ["El equipo manda: la estación 1 mide qué GPU tienes y cuánta memoria le queda, y todo lo que sigue sale de esa ficha.", "La memoria de la GPU (VRAM) es el límite de todo: qué modelo cabe, con qué batch se entrena y a cuántas personas se atiende a la vez.", "Una GPU de 2019 no tiene BF16 ni FlashAttention: se entrena en FP16 con loss scaling y se mide qué motor sirve mejor en ella.", "Una laptop se calienta y baja la velocidad: lo que rinde a los 10 segundos no es lo que rinde a los 20 minutos."],
+      "compara": {
+        "construyes": "Un servidor de entrenamiento y de LLM con la laptop gamer que ya tienes, usado desde otra computadora.",
+        "entrena": "Una ResNet-50 ajustada con fotos reales de productos del súper, en tu GPU, en FP32 y en FP16 mixto.",
+        "dificil": "Que quepa y que aguante: 6 GB de VRAM, el calor de una laptop y una GPU sin BF16 ni FlashAttention.",
+        "request": "Segundos: el primer token en ≤ 3 s para quien ya tiene turno.",
+        "gate": "La carga del caso contra tu equipo: cuántos atiende a la vez, el p95 y la velocidad a los 20 minutos.",
+        "corre": "Tu laptop o PC con GPU NVIDIA, por SSH desde la Mac. Sin rentar GPU."
+      },
+      "sin_equipo": {
+        "texto": "Sin una GPU NVIDIA en casa, cada estación se lee completa con las salidas medidas en la laptop con la que se armó esta rama, y la parte que corre en la Mac (las cuentas de VRAM, exportar a ONNX, el verificador con salidas grabadas) se practica igual.",
+        "corto": "se lee con salidas reales y la parte de la Mac se practica igual"
+      },
+      "teoria": {
+        "nombre": "IA Privada",
+        "url": "https://ia.trueml.app",
+        "texto": "La teoría de esta rama vive en IA Privada, la app de TrueML para llevar modelos abiertos a hardware propio (VRAM, cuantización, serving y sus calculadoras), y en Sensei, el curso de teoría desde cero. Cada estación dice al final qué lecciones son su teoría."
+      },
+      "estaciones": [
+        { "num":  1, "id":  "identifica", "titulo":  "¿Qué GPU tengo y cuánto me cabe?", "sale":  "la ficha de tu equipo, leída desde Windows sin instalar nada, y tu predicción de qué cabe", "etapa":  "orquestacion", "donde":  "propia" },
+        { "num":  2, "id":  "entorno", "titulo":  "WSL2, Docker y la GPU dentro del contenedor", "sale":  "nvidia-smi dentro de un contenedor, la Mac entrando por SSH y 5 minutos de carga con su temperatura", "etapa":  "contenedor", "donde":  "propia" },
+        { "num":  3, "id":  "vram", "titulo":  "El presupuesto de VRAM", "sale":  "tu predicción contra lo medido con la ResNet-50, y un OOM provocado a propósito y explicado", "etapa":  "modelo", "donde":  "propia" },
+        { "num":  4, "id":  "entrenar", "titulo":  "Entrenar en tu GPU", "sale":  "la ResNet-50 ajustada en FP32 y en FP16 mixto, con su batch máximo, y exportada a ONNX con su paridad", "etapa":  "modelo", "donde":  "propia" },
+        { "num":  5, "id":  "cuantizar", "titulo":  "El LLM que sí cabe", "sale":  "el modelo de 4 B en 4 bits con dos motores y uno más chico en FP16: velocidad, VRAM y calidad", "etapa":  "modelo", "donde":  "propia" },
+        { "num":  6, "id":  "servir", "titulo":  "Servirlo bajo carga", "sale":  "vLLM contra llama.cpp con varias personas a la vez: el p95, cuántos atiende y cuál se queda", "etapa":  "api", "donde":  "propia" },
+        { "num":  7, "id":  "calor", "titulo":  "Calor y throttling", "sale":  "la curva de tokens/s contra minutos y temperatura, y la configuración que la mantiene estable", "etapa":  "monitoreo", "donde":  "propia" },
+        { "num":  8, "id":  "red", "titulo":  "Tu GPU para toda la casa", "sale":  "la GPU servida en tu red local detrás de un gateway, con métricas, y que arranca sola", "etapa":  "orquestacion", "donde":  "propia" }
+      ]
+    },
+    {
+      "id": "borde",
+      "nombre": "IA en el borde",
+      "entrenamiento": "IA en el borde",
+      "patron": "edge",
+      "patron_txt": "Edge: el modelo en el dispositivo",
+      "resumen": "Llevar un modelo de visión a una computadora del tamaño de una mano, sin internet: hacerlo caber en 4 GB que comparten CPU y GPU, convertirlo a TensorRT, leer una cámara en tiempo real, aguantar el calor, mandar solo eventos y actualizar el modelo en campo sin romper nada.",
+      "frase": "Una cámara sobre la banda de empaque revisa cada producto antes de cerrar la caja, con una Jetson y sin internet confiable. Recorres 8 estaciones: conocer la caja, TensorRT, la cámara en tiempo real, la memoria, un contenedor ARM64, el trabajo sin red, la actualización en campo y la vigilancia.",
+      "caso": {
+        "nombre": "La banda de empaque",
+        "resumen": "Un súper en línea arma los pedidos en su bodega. Una cámara sobre la banda de empaque revisa que cada producto sea el de la orden (leche y no jugo, pera y no manzana) antes de cerrar la caja. La bodega no tiene internet confiable, así que cada banda lleva su propia Jetson, que decide ahí mismo y solo manda eventos. El modelo es una ResNet-50, la misma arquitectura del caso de clasificación, ajustada con fotos reales de productos del súper en la rama «Tu GPU en casa»."
+      },
+      "escala": "En la bodega",
+      "escala_dojo": "En tu equipo",
+      "plan": "docs/plan-dojo-gpu-casa-y-borde.md",
+      "cifras": [
+        ["1 cada 1.5 s", "producto pasa por la cámara"],
+        ["≥ 15 FPS", "de punta a punta: cámara, modelo y veredicto"],
+        ["≤ 100 ms", "de la foto al veredicto"],
+        ["4 GB", "de memoria para todo, compartida por CPU y GPU"],
+        ["1 día", "de eventos guardados si se cae la red"]
+      ],
+      "construyes": ["la ficha de la Jetson", "ONNX a TensorRT", "FP32 contra FP16", "GStreamer", "memoria unificada", "un contenedor ARM64", "un buffer sin red", "shadow y rollback"],
+      "cambia": ["El modelo no se entrena en el equipo: llega en ONNX y la Jetson lo compila a TensorRT, que solo sirve en esa Jetson y con esa versión.", "CPU y GPU comparten los mismos 4 GB: el sistema, la cámara y el modelo se reparten una sola memoria.", "La Jetson se queda años con el mismo software: Python 3.6, TensorRT 8.2 y ONNX hasta el opset 13.", "Sin internet confiable: se mandan eventos y no video, se guardan cuando se cae la red y el modelo nuevo se prueba en sombra antes de reemplazar al viejo."],
+      "compara": {
+        "construyes": "Un clasificador que corre junto a la cámara, en una computadora del tamaño de una mano y sin internet.",
+        "entrena": "Nada en el equipo: el modelo llega en ONNX desde la laptop (o con pesos públicos) y allá se compila a TensorRT.",
+        "dificil": "Que quepa y que aguante: 4 GB para todo, el calor, los cortes de red y de luz, y actualizar sin ir a la bodega.",
+        "request": "Milisegundos: ≤ 100 ms de la foto al veredicto, a ≥ 15 FPS.",
+        "gate": "Exactitud contra latencia medidas en el equipo, y en campo el modelo nuevo en sombra con su rollback automático.",
+        "corre": "Una Jetson Nano con cámara, por SSH desde la Mac. Sin internet en el equipo."
+      },
+      "sin_equipo": {
+        "texto": "Sin una Jetson, cada estación se lee completa con las salidas medidas en una Jetson Nano de 4 GB, y la parte que corre en la Mac (exportar el modelo a ONNX, construir la imagen ARM64, revisar los registros con el verificador) se practica igual. Cada estación dice qué cambia en una Jetson Orin.",
+        "corto": "se lee con salidas reales y la parte de la Mac se practica igual"
+      },
+      "teoria": {
+        "nombre": "Sensei",
+        "url": "https://sensei.trueml.app",
+        "texto": "La teoría de esta rama vive en Sensei, el curso de teoría desde cero de TrueML (serving, cuantización, edge), y en Arma tu servidor, con sus simuladores de una Jetson y de visión en tiempo real. Cada estación dice al final qué lecciones son su teoría."
+      },
+      "estaciones": [
+        { "num":  1, "id":  "conoce", "titulo":  "Conoce la caja", "sale":  "la Jetson sin escritorio, su ficha (JetPack, memoria, modo de energía, fuente) y la Mac entrando por SSH", "etapa":  "orquestacion", "donde":  "jetson" },
+        { "num":  2, "id":  "tensorrt", "titulo":  "Del modelo al borde", "sale":  "la ResNet-50 en ONNX y su engine de TensorRT en FP32 y FP16, con la tabla de exactitud contra latencia", "etapa":  "modelo", "donde":  "jetson" },
+        { "num":  3, "id":  "camara", "titulo":  "La cámara en tiempo real", "sale":  "una pipeline de GStreamer de la cámara al veredicto, con los FPS de punta a punta y lo que tarda cada parte", "etapa":  "api", "donde":  "jetson" },
+        { "num":  4, "id":  "memoria", "titulo":  "4 GB para todo", "sale":  "el presupuesto de la memoria unificada, el swap, y el modo de 5 W contra el de 10 W", "etapa":  "monitoreo", "donde":  "jetson" },
+        { "num":  5, "id":  "contenedor", "titulo":  "Un contenedor ARM64", "sale":  "la imagen construida en la Mac que en la Jetson recibe la GPU y construye su engine al arrancar", "etapa":  "contenedor", "donde":  "jetson" },
+        { "num":  6, "id":  "offline", "titulo":  "Sin internet", "sale":  "eventos a la Mac con una muestra de fotos dudosas, un buffer que aguanta un corte de red y el arranque solo después de un corte de luz", "etapa":  "orquestacion", "donde":  "jetson" },
+        { "num":  7, "id":  "ota", "titulo":  "Actualizar en campo", "sale":  "el modelo nuevo en dos ranuras, con shadow mode, rollback automático y el criterio para promoverlo", "etapa":  "orquestacion", "donde":  "jetson" },
+        { "num":  8, "id":  "vigila", "titulo":  "Vigilar lo que no ves", "sale":  "temperatura, memoria, FPS y drift de las imágenes, visibles desde la Mac aunque la red se corte", "etapa":  "monitoreo", "donde":  "jetson" }
+      ]
     }
   ]
 }
