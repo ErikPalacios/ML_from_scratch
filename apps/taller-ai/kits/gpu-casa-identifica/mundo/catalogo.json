@@ -1,0 +1,194 @@
+{
+  "nota": "Lo que pipeline/predecir.py sabe de las GPUs de laptop de las series 20 y 16, de los LLM de la escalera y de lo que piden las estaciones que siguen. Revisado el 2026-12-12; cada dato trae su fuente. No se toca: si un dato cambia, cambia aquí con su fuente nueva.",
+  "consultado": "2026-12-12",
+  "gpus": [
+    {
+      "id": "rtx-2060",
+      "patron": "RTX 2060(?! SUPER)",
+      "nombre": "RTX 2060 / 2060 Max-Q (laptop)",
+      "vram_gb": 6,
+      "chip": "TU106",
+      "arquitectura": "Turing",
+      "cc": 7.5,
+      "tensor_cores": true,
+      "tgp": "80–90 W (la de abril de 2020, 115 W); Max-Q, 65 W",
+      "cambia": "el caso base de la rama: lo del laboratorio aplica tal cual",
+      "fp16_nan": false
+    },
+    {
+      "id": "rtx-2070",
+      "patron": "RTX 2070",
+      "nombre": "RTX 2070 / 2070 Max-Q (laptop)",
+      "vram_gb": 8,
+      "chip": "TU106",
+      "arquitectura": "Turing",
+      "cc": 7.5,
+      "tensor_cores": true,
+      "tgp": "115 W; Max-Q, 80 W",
+      "cambia": "cabe un modelo un poco más grande, o más conversaciones a la vez",
+      "fp16_nan": false
+    },
+    {
+      "id": "rtx-2080",
+      "patron": "RTX 2080",
+      "nombre": "RTX 2080 / 2080 Max-Q (laptop)",
+      "vram_gb": 8,
+      "chip": "TU104",
+      "arquitectura": "Turing",
+      "cc": 7.5,
+      "tensor_cores": true,
+      "tgp": "150 W o más; Max-Q, 80 W",
+      "cambia": "cabe un modelo un poco más grande, o más conversaciones a la vez",
+      "fp16_nan": false
+    },
+    {
+      "id": "gtx-1660-ti",
+      "patron": "GTX 1660 Ti",
+      "nombre": "GTX 1660 Ti / 1660 Ti Max-Q (laptop)",
+      "vram_gb": 6,
+      "chip": "TU116",
+      "arquitectura": "Turing",
+      "cc": 7.5,
+      "tensor_cores": false,
+      "tgp": "80 W; Max-Q, 60 W",
+      "cambia": "FP16 ahorra memoria pero no usa Tensor Cores (no tiene); hay reportes de NaN en FP16: la estación 4 lo revisa",
+      "fp16_nan": true
+    },
+    {
+      "id": "gtx-1650",
+      "patron": "GTX 1650",
+      "nombre": "GTX 1650 / 1650 Ti y sus Max-Q (laptop)",
+      "vram_gb": 4,
+      "chip": "TU117",
+      "arquitectura": "Turing",
+      "cc": 7.5,
+      "tensor_cores": false,
+      "tgp": "50 W / 55 W; Max-Q, 30–35 W",
+      "cambia": "solo modelos chicos: vLLM con el 4B casi seguro no cabe y la estación 6 va directo a llama.cpp",
+      "fp16_nan": false
+    },
+    {
+      "id": "rtx-2050",
+      "patron": "RTX 2050",
+      "nombre": "RTX 2050 (laptop)",
+      "vram_gb": 4,
+      "chip": "GA107",
+      "arquitectura": "Ampere",
+      "cc": 8.6,
+      "tensor_cores": true,
+      "tgp": "30–45 W",
+      "cambia": "no es Turing: por dentro es Ampere, así que las lecciones de BF16 y FlashAttention no aplican; y con 4 GB, solo modelos chicos",
+      "fp16_nan": false
+    }
+  ],
+  "fuentes_gpus": [
+    "VRAM de las RTX 2060, 2070 y 2080 de laptop: https://www.nvidia.com/en-gb/geforce/news/geforce-rtx-20-series-laptops/",
+    "Chip, Tensor Cores y potencia (TGP): https://en.wikipedia.org/wiki/GeForce_20_series y https://en.wikipedia.org/wiki/GeForce_16_series (NVIDIA retiró las páginas de esas laptops)",
+    "Compute capability 7.5 (publicada para las de escritorio; en laptop se deduce del chip Turing): https://developer.nvidia.com/cuda-gpus",
+    "RTX 2050 = GA107 (Ampere), 4 GB: https://www.anandtech.com/show/17124 ; su 8.6 se deduce del chip",
+    "NaN en FP16 en GTX 1660 y 1660 Ti: https://github.com/pytorch/pytorch/issues/58123"
+  ],
+  "turing": {
+    "bf16_desde_cc": 8.0,
+    "flash_attention_desde_cc": 8.0,
+    "vllm_desde_cc": 7.5,
+    "fuentes": [
+      "BF16 en vLLM: «Bfloat16 is only supported on GPUs with compute capability of at least 8.0» (vllm/platforms/cuda.py, v0.35.0)",
+      "vLLM pide compute capability 7.5 o más: https://github.com/vllm-project/vllm/blob/v0.35.0/docs/getting_started/installation/gpu.md",
+      "FlashAttention en vLLM 0.35.0 pide 8.0; en Turing queda el backend TRITON_ATTN: https://github.com/vllm-project/vllm/issues/60821"
+    ]
+  },
+  "modelos": [
+    {
+      "repo": "Qwen/Qwen3-8B-AWQ",
+      "formato": "AWQ (4 bits)",
+      "motores": ["vllm"],
+      "bytes_pesos": 6098581864,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el escalón de arriba: para ver que en 6 GB ya no cabe"
+    },
+    {
+      "repo": "Qwen/Qwen3-4B",
+      "formato": "BF16 (en Turing se carga como FP16)",
+      "motores": ["vllm", "llama.cpp"],
+      "bytes_pesos": 8044982000,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el 4B sin cuantizar"
+    },
+    {
+      "repo": "Qwen/Qwen3-4B-AWQ",
+      "formato": "AWQ (4 bits)",
+      "motores": ["vllm"],
+      "bytes_pesos": 2666027672,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el que eligió IA Privada 7 para una RTX 2060 de 6 GB"
+    },
+    {
+      "repo": "Qwen/Qwen3-4B-GGUF:Q4_K_M",
+      "formato": "GGUF Q4_K_M (≈ 4.5 bits)",
+      "motores": ["llama.cpp"],
+      "bytes_pesos": 2497280256,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el mismo 4B, para llama.cpp (archivo Qwen3-4B-Q4_K_M.gguf)"
+    },
+    {
+      "repo": "Qwen/Qwen3-1.7B",
+      "formato": "BF16 (en Turing se carga como FP16)",
+      "motores": ["vllm", "llama.cpp"],
+      "bytes_pesos": 4063515592,
+      "capas": 28,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el escalón de abajo, sin cuantizar"
+    },
+    {
+      "repo": "Qwen/Qwen3-0.6B",
+      "formato": "BF16 (en Turing se carga como FP16)",
+      "motores": ["vllm", "llama.cpp"],
+      "bytes_pesos": 1503300328,
+      "capas": 28,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "nota": "el más chico: cabe casi en cualquier tarjeta"
+    }
+  ],
+  "fuentes_modelos": [
+    "Bytes de pesos: suma de los .safetensors (o el .gguf) de cada repositorio, API de Hugging Face, consultada el 2026-12-12 (https://huggingface.co/api/models/<repo>?blobs=true). Qwen3-4B en la revisión 1cfa9a7208912126459214e8b04321603b3df60c; Qwen3-4B-GGUF en bc640142c66e1fdd12af0bd68f40445458f3869b; los demás, las revisiones de IA Privada 7.",
+    "Capas, cabezas KV y dimensión de cabeza: el config.json de cada modelo (num_hidden_layers, num_key_value_heads, head_dim).",
+    "Todos Apache-2.0."
+  ],
+  "driver": {
+    "cuda_por_driver_windows": [
+      [451.48, "11.0"], [456.38, "11.1"], [471.11, "11.4"], [520.06, "11.8"], [527.41, "12.0"], [536.25, "12.2"],
+      [551.61, "12.4"], [560.76, "12.6"], [570.65, "12.8"], [576.02, "12.9"], [580.0, "13.0"]
+    ],
+    "fuentes": [
+      "El driver mínimo de Windows para cada CUDA: «CUDA Toolkit Release Notes», tabla «Corresponding Driver Versions», https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html (consultada el 2026-12-12). Para CUDA 13.x la tabla da la rama R580.",
+      "La imagen de vLLM trae CUDA 13 y pide un driver de la rama 580 o más nueva (docs/plan-dojo-gpu-casa-y-borde.md, sección 1, y la estación 8 de IA Privada)."
+    ]
+  },
+  "windows": {
+    "builds": [
+      [19045, "Windows 10 22H2"], [22000, "Windows 11 21H2"], [22621, "Windows 11 22H2"], [22631, "Windows 11 23H2"], [26100, "Windows 11 24H2"], [26200, "Windows 11 25H2"]
+    ],
+    "fuentes": [
+      "Builds de Windows 10 y 11: https://learn.microsoft.com/en-us/windows/release-health/release-information y https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+      "networkingMode=mirrored solo en Windows 11 22H2 o más nuevo: https://learn.microsoft.com/en-us/windows/wsl/networking",
+      "WSL2 toma por omisión la mitad de la RAM de Windows: https://learn.microsoft.com/en-us/windows/wsl/wsl-config"
+    ]
+  },
+  "descargas": [
+    ["Ubuntu 24.04 en WSL2, Docker Engine y el NVIDIA Container Toolkit (estación 2)", 5, "supuesto del kit: se mide en la estación 2"],
+    ["la imagen de Docker de vLLM (estaciones 5 y 6)", 10, "≈ 10 GB, la que usa IA Privada 8"],
+    ["los modelos de la escalera (estación 5)", 19, "los pesos de este catálogo sin el 8B (que no se baja): 8.04 + 2.67 + 2.50 + 4.06 + 1.50 ≈ 18.8 GB"],
+    ["PyTorch con CUDA, la ResNet-50 y el Grocery Store Dataset (estaciones 3 y 4)", 6, "supuesto del kit: la rueda de PyTorch con CUDA pesa varios GB"]
+  ]
+}

@@ -1,0 +1,59 @@
+# equipo-crudo | leer-equipo.ps1 v1 | 2026-12-12T11:05:12-06:00 | MUESTRA del kit (no es una captura de tu equipo)
+### nvidia-smi-consulta
+name, memory.total [MiB], compute_cap, driver_version, power.limit [W], power.max_limit [W]
+NVIDIA GeForce RTX 2060 with Max-Q Design, 6144 MiB, 7.5, 537.42, 65.00 W, 65.00 W
+### nvidia-smi
+Sat Dec 12 11:05:12 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 537.42                 Driver Version: 537.42         CUDA Version: 12.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 2060 ...    WDDM  |   00000000:01:00.0 Off |                  N/A |
+| N/A   44C    P8               5W /   65W |      233MiB /  6144MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            7412    C+G   ...ekyb3d8bbwe\PhoneExperienceHost.exe      N/A |
++-----------------------------------------------------------------------------------------+
+### windows
+Caption: Microsoft Windows 10 Pro
+ProductName: Windows 10 Pro
+DisplayVersion: 22H2
+CurrentBuild: 19045
+UBR: 6456
+OSArchitecture: 64-bit
+### equipo
+Manufacturer: HP
+Model: HP ENVY Laptop 15-ep0xxx
+TotalPhysicalMemory: 17025859584
+### cpu
+Name: Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz
+NumberOfCores: 6
+NumberOfLogicalProcessors: 12
+VirtualizationFirmwareEnabled: True
+HypervisorPresent: False
+### disco
+DeviceID: C:
+Size: 1023486980096
+FreeSpace: 31418912768
+### video
+Name: Intel(R) UHD Graphics | AdapterRAM: 1073741824 | DriverVersion: 31.0.101.2125
+Name: NVIDIA GeForce RTX 2060 with Max-Q Design | AdapterRAM: 4293918720 | DriverVersion: 31.0.15.3742
+### bateria
+Name: Primary | EstimatedChargeRemaining: 100
+### cargador
+Voltios: 19.5
+Amperes: 7.7
+### actualizaciones
+Pendientes: 0
+### ultimas-instaladas
+KB5068781 | 2026-11-12
+KB5066791 | 2026-10-15

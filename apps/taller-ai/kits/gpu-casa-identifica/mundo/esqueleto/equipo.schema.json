@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dojo.trueml.app/gpu-casa/equipo.schema.json",
+  "title": "La ficha de tu equipo (gpu-casa/equipo v1)",
+  "$comment": "Paso 3 (lo tuyo): el contrato de equipo.json. La forma está en mundo/fichas-ejemplo.json (dos fichas buenas, una con nulos). Pide cada llave (required), su tipo y su rango, y nada de más (additionalProperties: false), en la raíz y en cada objeto: fuente, equipo, gpu, windows, cpu, disco, cargador (que puede ser null) y actualizaciones. Así como está, acepta cualquier cosa.",
+  "type": "object"
+}

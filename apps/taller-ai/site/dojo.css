@@ -456,7 +456,7 @@ details[open] > summary .d-mas i, .d-arreglo[open] summary i { transform: rotate
 @media (prefers-reduced-motion: reduce) { .pl-flujo, .pl-pulso { display: none; } .d-puerta, .d-atajo, .d-puerta-ir { transition: none; } }
 
 .d-cmp { background: var(--tm-card); border-radius: 20px; box-shadow: var(--tm-sh); padding: 8px; display: flex; flex-direction: column; }
-.d-cmp-f { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(0, 2fr); gap: 4px 20px; padding: 16px; border-radius: 14px; align-items: baseline; }
+.d-cmp-f { display: grid; grid-template-columns: minmax(130px, 1fr) repeat(var(--n, 2), minmax(0, 2fr)); gap: 4px 20px; padding: 16px; border-radius: 14px; align-items: baseline; }
 .d-cmp-f:not(.d-cmp-cab):nth-child(odd) { background: var(--tm-chip); }
 .d-cmp-f > span[role="cell"] { font: 15px/1.55 var(--sans); color: var(--tm-ink2); }
 .d-cmp-cab a { display: flex; flex-direction: column; gap: 6px; text-decoration: none; }

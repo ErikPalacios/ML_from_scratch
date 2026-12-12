@@ -1,0 +1,116 @@
+{
+  "laboratorio-rtx2060": {
+    "esquema": "gpu-casa/equipo v1",
+    "capturado": "2026-12-12T10:20:31-06:00",
+    "muestra": true,
+    "fuente": {
+      "archivo": "mundo/muestras/laboratorio-rtx2060.txt",
+      "sha256": "38ac6b16e02b1999971c0853e7796378854548da6e1215d905b036615be41136"
+    },
+    "equipo": {
+      "fabricante": "HP",
+      "modelo": "OMEN by HP Laptop 15-dc1xxx"
+    },
+    "gpu": {
+      "nombre": "GeForce RTX 2060",
+      "vram_mib": 6144,
+      "cc": 7.5,
+      "cc_fuente": "catalogo",
+      "driver": "456.71",
+      "cuda_max": "11.1",
+      "potencia_w": null,
+      "potencia_max_w": null
+    },
+    "otras_graficas": [
+      "Intel(R) UHD Graphics 630"
+    ],
+    "windows": {
+      "nombre": "Windows 11 23H2",
+      "edicion": "Microsoft Windows 11 Home",
+      "product_name": "Windows 10 Home",
+      "version": "23H2",
+      "build": 22631,
+      "ubr": 4460
+    },
+    "cpu": {
+      "nombre": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+      "nucleos": 6,
+      "hilos": 12,
+      "virtualizacion_firmware": true,
+      "hipervisor": false
+    },
+    "ram_gib": 15.9,
+    "disco": {
+      "unidad": "C:",
+      "total_gb": 511.0,
+      "libre_gb": 183.5
+    },
+    "bateria": false,
+    "cargador": {
+      "voltios": 19.5,
+      "amperes": 10.3,
+      "watts": 200.9
+    },
+    "actualizaciones": {
+      "pendientes": 3,
+      "titulos": [
+        "Windows 11, version 25H2",
+        "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602",
+        "Windows Malicious Software Removal Tool x64 - v5.143 (KB890830)"
+      ]
+    }
+  },
+  "pavilion-gtx1660ti": {
+    "esquema": "gpu-casa/equipo v1",
+    "capturado": "2026-12-12T12:31:48-06:00",
+    "muestra": true,
+    "fuente": {
+      "archivo": "mundo/muestras/pavilion-gtx1660ti.txt",
+      "sha256": "fa4186c5dbef40c71077bb1ca9291fefa149db8fb27de6b64c8f0cc231ea5818"
+    },
+    "equipo": {
+      "fabricante": "HP",
+      "modelo": "HP Pavilion Gaming Laptop 15-dk0xxx"
+    },
+    "gpu": {
+      "nombre": "NVIDIA GeForce GTX 1660 Ti with Max-Q Design",
+      "vram_mib": 6144,
+      "cc": 7.5,
+      "cc_fuente": "nvidia-smi",
+      "driver": "552.22",
+      "cuda_max": "12.4",
+      "potencia_w": null,
+      "potencia_max_w": null
+    },
+    "otras_graficas": [
+      "Intel(R) UHD Graphics 630"
+    ],
+    "windows": {
+      "nombre": "Windows 11 22H2",
+      "edicion": "Microsoft Windows 11 Home Single Language",
+      "product_name": "Windows 10 Home Single Language",
+      "version": "22H2",
+      "build": 22621,
+      "ubr": 4317
+    },
+    "cpu": {
+      "nombre": "Intel(R) Core(TM) i5-9300H CPU @ 2.40GHz",
+      "nucleos": 4,
+      "hilos": 8,
+      "virtualizacion_firmware": true,
+      "hipervisor": false
+    },
+    "ram_gib": 7.9,
+    "disco": {
+      "unidad": "C:",
+      "total_gb": 511.0,
+      "libre_gb": 95.4
+    },
+    "bateria": true,
+    "cargador": null,
+    "actualizaciones": {
+      "pendientes": null,
+      "titulos": []
+    }
+  }
+}

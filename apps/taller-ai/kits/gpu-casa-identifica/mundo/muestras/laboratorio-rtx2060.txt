@@ -1,0 +1,68 @@
+# equipo-crudo | leer-equipo.ps1 v1 | 2026-12-12T10:20:31-06:00 | MUESTRA del kit (no es una captura de tu equipo)
+### nvidia-smi-consulta
+Field "compute_cap" is not a valid field to query.
+
+### nvidia-smi-consulta-sin-cc
+name, memory.total [MiB], driver_version, power.limit [W], power.max_limit [W]
+GeForce RTX 2060, 6144 MiB, 456.71, [Not Supported], [Not Supported]
+### nvidia-smi
+Sat Dec 12 10:20:31 2026       
++-----------------------------------------------------------------------------+
+| NVIDIA-SMI 456.71       Driver Version: 456.71       CUDA Version: 11.1     |
+|-------------------------------+----------------------+----------------------+
+| GPU  Name            TCC/WDDM | Bus-Id        Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp  Perf  Pwr:Usage/Cap|         Memory-Usage | GPU-Util  Compute M. |
+|                               |                      |               MIG M. |
+|===============================+======================+======================|
+|   0  GeForce RTX 2060  WDDM  | 00000000:01:00.0 Off |                  N/A |
+| N/A   45C    P8     3W /  N/A |    164MiB /  6144MiB |      0%      Default |
+|                               |                      |                  N/A |
++-------------------------------+----------------------+----------------------+
+
++-----------------------------------------------------------------------------+
+| Processes:                                                                  |
+|  GPU   GI   CI        PID   Type   Process name                  GPU Memory |
+|        ID   ID                                                   Usage      |
+|=============================================================================|
+|    0   N/A  N/A      7412    C+G   ...ekyb3d8bbwe\YourPhone.exe    N/A      |
++-----------------------------------------------------------------------------+
+### windows
+Caption: Microsoft Windows 11 Home
+ProductName: Windows 10 Home
+DisplayVersion: 23H2
+CurrentBuild: 22631
+UBR: 4460
+OSArchitecture: 64-bit
+### equipo
+Manufacturer: HP
+Model: OMEN by HP Laptop 15-dc1xxx
+TotalPhysicalMemory: 17025859584
+### cpu
+Name: Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+NumberOfCores: 6
+NumberOfLogicalProcessors: 12
+VirtualizationFirmwareEnabled: True
+HypervisorPresent: False
+### disco
+DeviceID: C:
+Size: 510965022720
+FreeSpace: 183467429888
+### video
+Name: Intel(R) UHD Graphics 630 | AdapterRAM: 1073741824 | DriverVersion: 26.20.100.7262
+Name: NVIDIA GeForce RTX 2060 | AdapterRAM: 4293918720 | DriverVersion: 27.21.14.5671
+### bateria
+(sin bateria)
+### cargador
+Voltios: 19.5
+Amperes: 10.3
+### actualizaciones
+Pendientes: 3
+- Windows 11, version 25H2
+- Security Intelligence Update for Microsoft Defender Antivirus - KB2267602
+- Windows Malicious Software Removal Tool x64 - v5.143 (KB890830)
+### ultimas-instaladas
+KB5046633 | 2024-11-14
+KB5045935 | 2024-10-24
+KB5044285 | 2024-10-09
+KB5043145 | 2024-09-26
+KB5043076 | 2024-09-11

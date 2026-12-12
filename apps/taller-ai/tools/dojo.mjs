@@ -687,6 +687,7 @@ const videoComo = () => `<section class="d-sec d-video" id="video" data-video ar
   <ol class="d-caps" aria-label="Capítulos del video">${CAPITULOS.map(([t, x]) => `<li><button type="button" data-t="${t}"><span>${mmss(t)}</span>${esc(x)}</button></li>`).join('')}</ol>
 </section>`;
 
+const LOS_N = ['Ninguno', 'El único', 'Los dos', 'Los tres', 'Los cuatro', 'Los cinco', 'Los seis'];
 const FILAS_CMP = [['construyes', 'Qué construyes'], ['entrena', 'Qué se entrena'], ['dificil', 'Dónde está lo difícil'], ['request', 'Cuánto tarda una respuesta'],
   ['gate', 'Qué decide si un cambio sale'], ['corre', 'Dónde corre']];
 
@@ -704,13 +705,21 @@ export function cuerpoPortada({ tronco, lista, ramas = [] }) {
   const paso = (n, t, txt, extra = '') => `<div class="d-card d-uso${extra ? ' d-uso-full' : ''}"><span class="d-uso-n">${n}</span><h3>${t}</h3><p class="d-txt">${txt}</p>${extra}</div>`;
   const ronda = (n, t, d) => `<div class="d-uso-r"><span><i>${n} </i>${t}</span><span>${d}</span></div>`;
   const sinListas = ents.filter((x) => !x.listas);
+  // Los textos fijos valen para n entrenamientos. «propios»: los que corren en tu propio equipo (una rama con
+  // `sin_equipo`, como «Tu GPU en casa»); los demás corren en tu Mac.
+  const losN = LOS_N[ents.length] || `Los ${ents.length}`, losn = losN.toLowerCase();
+  const propios = ents.filter((x) => x.rama?.sin_equipo), enMac = ents.filter((x) => !x.rama?.sin_equipo);
+  const nEsts = [...new Set(ents.map((x) => x.ests.length))].sort((a, b) => a - b);
+  const rag = ents.find((x) => x.id === 'rag');
+  const nombres = (xs) => xs.map((x) => `<b>${esc(x.nombre)}</b>`).join(xs.length > 2 ? ', ' : ' y ').replace(/, ([^,]*)$/, ' y $1');
+  const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
   return `${barra({ ruta: '', indice })}
 <div class="d-wrap d-home">
 <section class="d-home-hero">
   <span class="d-kick">TrueML · Entrenamiento práctico</span>
   <h1>Dojo de entrenamiento <span>ML engineer's</span></h1>
-  <p class="d-lead">Elige un proyecto real y constrúyelo de punta a punta en tu Mac, estación por estación. Cada estación la haces cuatro veces: con ayuda, solo, rota con ayuda y rota solo, con la explicación de cada concepto justo cuando lo usas.</p>
+  <p class="d-lead">Elige un proyecto real y constrúyelo de punta a punta en tu Mac${propios.length ? ` (o, en ${propios.map((x) => `«${esc(x.nombre)}»`).join(' y ')}, en tu propio equipo)` : ''}, estación por estación. Cada estación la haces cuatro veces: con ayuda, solo, rota con ayuda y rota solo, con la explicación de cada concepto justo cuando lo usas.</p>
   <div class="d-atajos" aria-label="Los entrenamientos">${ents.map(atajo).join('')}</div>
   <div class="d-btns"><a class="d-btn" href="#entrenamientos">Elegir entrenamiento</a><a class="d-btn d-btn2" href="#video"><span aria-hidden="true">▶\uFE0E </span>Video · 2 min</a><a class="d-btn d-btn2" href="/tablero/">Tu tablero</a></div>
 </section>
@@ -720,36 +729,36 @@ ${bloqueT(LB, 'portada')}
 
 <section class="d-wrap d-sec d-sec-sola" id="entrenamientos">
   ${titulo('Elige tu entrenamiento', `${ents.length} proyectos completos · ${total} estaciones · ${listas} ${listas === 1 ? 'lista' : 'listas'}`)}
-  <p class="d-p">Cada entrenamiento es un proyecto de punta a punta con su caso de referencia: una empresa ficticia con números reales, que recorres en 12 estaciones. Los dos usan el mismo método (el kit, las cuatro rondas y <a href="/tablero/">tu tablero</a>) y no dependen uno del otro: empieza por el que te sirva.</p>
+  <p class="d-p">Cada entrenamiento es un proyecto de punta a punta con su caso de referencia: una empresa ficticia con números reales, que recorres en ${nEsts.join(' o ')} estaciones. ${losN} usan el mismo método (el kit, las cuatro rondas y <a href="/tablero/">tu tablero</a>) y no dependen ${ents.length > 2 ? 'entre sí' : 'uno del otro'}: empieza por el que te sirva.</p>
   <div class="d-puertas">
   ${ents.map(puerta).join('\n  ')}
   </div>
 </section>
 
 <section class="d-wrap d-sec d-sec-sola" id="comparar">
-  ${titulo('¿Cuál elijo?', 'lo que cambia entre los dos')}
-  <p class="d-p">Los dos llevan un modelo a producción, pero el trabajo cae en lugares distintos. En clasificación se entrena un modelo; en RAG el modelo ya existe y lo difícil son los datos que le llegan y medir sus respuestas.</p>
-  <div class="d-cmp" role="table" aria-label="Los entrenamientos, lado a lado">
+  ${titulo('¿Cuál elijo?', `lo que cambia entre ${losn}`)}
+  <p class="d-p">${losN} llevan un modelo a producción, pero el trabajo cae en lugares distintos. En clasificación se entrena un modelo; en RAG el modelo ya existe y lo difícil son los datos que le llegan y medir sus respuestas.${propios.map((x) => ` En <b>${esc(x.nombre)}</b> todo vive en tu propio equipo, y lo difícil es ${minus(esc(x.compara.dificil))}`).join('')}</p>
+  <div class="d-cmp" role="table" aria-label="Los entrenamientos, lado a lado" style="--n:${ents.length}">
     <div class="d-cmp-f d-cmp-cab" role="row"><span role="columnheader"></span>${ents.map((x) => `<a role="columnheader" href="${x.url}"><span class="d-lbl">Entrenamiento ${dos(x.n)}</span><b>${esc(x.nombre)}</b></a>`).join('')}</div>
     ${FILAS_CMP.map(([k, t]) => `<div class="d-cmp-f" role="row"><span class="d-lbl" role="rowheader">${t}</span>${ents.map((x) => `<span role="cell" data-cab="${esc(x.nombre)}">${esc(x.compara[k])}</span>`).join('')}</div>`).join('\n    ')}
   </div>
-  <div class="d-orden d-cmp-v"><h3>¿No sabes por cuál empezar?</h3><p>Si nunca has llevado un modelo a producción, empieza por <b>${esc(ents[0].nombre)}</b>: lo que aprendes ahí (datos versionados, Docker, monitoreo) también lo usa RAG. Si tu trabajo ya es con LLMs, entra directo a <b>${esc(ents[ents.length - 1].nombre)}</b>: no necesitas haber hecho el otro.${sinListas.length ? ` ${sinListas.map((x) => x.nombre).join(' y ')} todavía no tiene estaciones listas: llegan una por una, y su temario ya está publicado.` : ''}</p>${primera ? `<a class="d-btn" href="${primera.lista.get(primera.primera.id).url}">Empezar: ${esc(primera.nombre)}, estación ${primera.primera.num}</a>` : ''}</div>
+  <div class="d-orden d-cmp-v"><h3>¿No sabes por cuál empezar?</h3><p>Si nunca has llevado un modelo a producción, empieza por <b>${esc(ents[0].nombre)}</b>: lo que aprendes ahí (datos versionados, Docker, monitoreo) también lo usa RAG.${rag ? ` Si tu trabajo ya es con LLMs, entra directo a <b>${esc(rag.nombre)}</b>: no necesitas haber hecho el otro.` : ''}${propios.map((x) => ` Si tienes una laptop o PC con GPU NVIDIA y quieres entrenar y servir en ella en vez de rentar, <b>${esc(x.nombre)}</b> es para ti: su estación 1 solo lee tu equipo, sin instalar nada, y te dice qué le cabe. Conviene llegar con Docker visto (las estaciones de ${esc(ents[0].nombre)} lo enseñan desde cero), y sin ese equipo ${esc(x.rama.sin_equipo.corto)}.`).join('')}${sinListas.length ? ` ${sinListas.map((x) => x.nombre).join(' y ')} todavía no tiene estaciones listas: llegan una por una, y su temario ya está publicado.` : ''}</p>${primera ? `<a class="d-btn" href="${primera.lista.get(primera.primera.id).url}">Empezar: ${esc(primera.nombre)}, estación ${primera.primera.num}</a>` : ''}</div>
 </section>
 
 <section class="d-wrap d-sec d-sec-sola" id="como">
-  ${titulo('Cómo se usa el dojo', 'igual en los dos entrenamientos')}
-  <p class="d-p">Cada estación es un mini-proyecto con su kit. Esta app es la guía y no corre nada: el trabajo pasa en tu Mac, en la carpeta del kit, con una sesión de Claude Code abierta ahí.</p>
+  ${titulo('Cómo se usa el dojo', `igual en ${losn} entrenamientos`)}
+  <p class="d-p">Cada estación es un mini-proyecto con su kit. Esta app es la guía y no corre nada: el trabajo pasa en tu Mac, en la carpeta del kit, con una sesión de Claude Code abierta ahí${propios.length ? ` (en ${propios.map((x) => `«${esc(x.nombre)}»`).join(' y ')}, también en tu equipo, al que la Mac le habla)` : ''}.</p>
   <div class="d-usos">
     ${paso('01', 'Lee antes de tocar', 'En la página de la estación: <strong>el mapa</strong> (dónde estás, qué entra y qué sale), <strong>los precálculos</strong> (las cuentas de servilleta, en el caso de referencia y en el dojo) y <strong>los conceptos exprés</strong>. Se lee en el celular, en un rato libre.')}
     ${paso('02', 'Baja el kit y levanta el mundo', 'Un .zip con una empresa ficticia que ya tiene el problema: sus datos, sus servicios en Docker, un <code>verificar.py</code> que revisa tu trabajo y un <code>romper.py</code> que mete fallas. Cinco comandos y queda arriba.')}
     ${paso('03', 'Haz las cuatro rondas', 'Copia el prompt de la ronda en la página de la estación y pégalo en Claude Code. El <code>CLAUDE.md</code> del kit pone las reglas de fondo, así que Claude sabe cuánto ayudarte en cada una.',
       `<div class="d-rondas d-rondas-uso"><span></span><span class="d-eje">Construir</span><span class="d-eje">Romper</span><span class="d-eje d-eje-v">Con ayuda</span>${ronda(1, 'Construir con ayuda', 'Construyes el proyecto con Claude Code paso a paso. Cada paso explica el concepto que usa.')}${ronda(3, 'Romper con ayuda', 'Un script mete una falla real. La diagnostican juntos: síntoma, hipótesis, prueba, arreglo.')}<span class="d-eje d-eje-v">Solo</span>${ronda(2, 'Construir solo', 'Lo rehaces desde el esqueleto con los objetivos y el verificador. Claude no te da código.')}${ronda(4, 'Romper solo', 'El script esconde la falla, ni Claude la sabe. Tú la encuentras y la arreglas.')}</div>`)}
     ${paso('04', 'Repasa', 'Al final de cada página: el memo de la estación, su trampa, la lista de «listo cuando…» y cómo te lo pueden preguntar en una entrevista.')}
-    ${paso('05', 'Lleva tu registro', 'El kit anota tu avance en <code>taller/progreso.json</code>: <code>verificar.py</code> cada corrida, <code>romper.py</code> cada falla con su tiempo y Claude Code el estado de las rondas y tu bitácora. Lo importas en <a href="/tablero/">tu tablero</a>, que se guarda en tu navegador, sin cuenta, con los dos entrenamientos.')}
+    ${paso('05', 'Lleva tu registro', `El kit anota tu avance en <code>taller/progreso.json</code>: <code>verificar.py</code> cada corrida, <code>romper.py</code> cada falla con su tiempo y Claude Code el estado de las rondas y tu bitácora. Lo importas en <a href="/tablero/">tu tablero</a>, que se guarda en tu navegador, sin cuenta, con ${losn} entrenamientos.`)}
   </div>
   <div class="d-grid2">
-    <div class="d-card"><h3>Qué necesitas</h3><ul class="d-ok-lista"><li>Una Mac con Docker Desktop y unos GB libres</li><li>Python 3.11 o más nuevo</li><li>Claude Code</li></ul><p class="d-nota">Cada estación dice lo suyo en «El kit». Ninguno de los dos entrenamientos necesita rentar GPU.</p></div>
-    <div class="d-orden"><h3>En qué orden</h3><p>Dentro de cada entrenamiento, del 1 al 12, que es el orden en que viaja el dato. Cada kit trae su propio mundo, así que una estación corre aunque no hayas terminado la anterior, y puedes llevar los dos entrenamientos a la vez.</p>${primera ? `<a class="d-btn" href="${primera.lista.get(primera.primera.id).url}">Empezar por la estación ${primera.primera.num}: ${esc(primera.primera.titulo)}</a>` : ''}</div>
+    <div class="d-card"><h3>Qué necesitas</h3><ul class="d-ok-lista"><li>Una Mac con Docker Desktop y unos GB libres</li><li>Python 3.11 o más nuevo</li><li>Claude Code</li>${propios.map((x) => `<li>Para ${esc(x.nombre)}: ${esc(minus(x.compara.corre))}</li>`).join('')}</ul><p class="d-nota">Cada estación dice lo suyo en «El kit». Ningún entrenamiento necesita rentar GPU${propios.length ? `: ${propios.map((x) => esc(x.nombre)).join(' y ')} usa la tuya` : ''}.</p></div>
+    <div class="d-orden"><h3>En qué orden</h3><p>Dentro de cada entrenamiento, del 1 al último, que es el orden en que viaja el dato. Cada kit trae su propio mundo, así que una estación corre aunque no hayas terminado la anterior, y puedes llevar varios entrenamientos a la vez.</p>${primera ? `<a class="d-btn" href="${primera.lista.get(primera.primera.id).url}">Empezar por la estación ${primera.primera.num}: ${esc(primera.primera.titulo)}</a>` : ''}</div>
   </div>
 </section>
 
@@ -757,7 +766,7 @@ ${bloqueT(LB, 'portada')}
   ${titulo('Lo que viene', 'más entrenamientos')}
   <div class="d-grid2">
     ${despues.map((r) => `<a class="d-card d-viene" href="/${r.id}/"><span class="d-rama-h"><span class="d-lbl">Entrenamiento · patrón ${esc(r.patron_txt)}</span>${miniT([...new Set(r.estaciones.map((s) => s.etapa))])}</span><h3>${esc(r.entrenamiento || r.nombre)}</h3><p class="d-txt">${esc(r.resumen)}</p><span class="d-nota">${r.lista?.size ? `${r.lista.size} de ${r.estaciones.length} listas` : `${r.estaciones.length} estaciones`} · caso: ${esc(r.caso.nombre)}${equipoDe(r).map((t) => ` · ${t}`).join('')}</span>${r.sin_gpu ? `<span class="d-viene-sin"><b>Sin rentar GPU:</b> ${r.sin_gpu.estaciones.join(' → ')}</span>` : ''}${r.sin_equipo && r.sin_equipo.corto ? `<span class="d-viene-sin"><b>Sin el equipo:</b> ${esc(r.sin_equipo.corto)}</span>` : ''}<span class="d-ir">Ver su temario →</span></a>`).join('')}
-    <div class="d-card"><h3>Los otros patrones</h3><p class="d-txt">Cada patrón de sistema de ML cambia solo algunas estaciones del camino, así que llegan como entrenamientos más cortos, después de estos dos.</p><div class="d-mini">${['batch', 'streaming', 'asíncrono'].map((x) => `<span>${x}</span>`).join('')}</div></div>
+    <div class="d-card"><h3>Los otros patrones</h3><p class="d-txt">Cada patrón de sistema de ML cambia solo algunas estaciones del camino, así que llegan como entrenamientos más cortos, después de estos ${losn.replace(/^los /, '')}.</p><div class="d-mini">${['batch', 'streaming', 'asíncrono'].map((x) => `<span>${x}</span>`).join('')}</div></div>
   </div>
 </section>
 ${pie}`;
@@ -786,7 +795,7 @@ ${bloqueT(LB, 'c01')}
   ${titulo('Qué es C01', 'el caso de referencia')}
   <p class="d-p">C01 es el primer caso del curso: un <strong>marketplace de segunda mano</strong> donde quien vende sube fotos al crear una publicación y el sistema le <strong>sugiere la categoría</strong>. Por dentro es un clasificador de imágenes (una ResNet-50 con 500 categorías) servido con Triton en Kubernetes, que responde unas 10 millones de fotos al día y tiene que contestar el 99 % de las veces en menos de 200 ms.</p>
   ${cifras(x.cifras)}
-  <p class="d-p">Recorre las 12 estaciones completas: de las fotos etiquetadas al entrenamiento, del modelo aprobado a la imagen de Docker en el clúster, y de la request en vivo al monitoreo que pide el siguiente modelo. ${otros.length ? `El otro entrenamiento, <a href="${otros[0].url}">${esc(otros[0].nombre)}</a>, cambia casi todas: ahí nada se entrena.` : ''}</p>
+  <p class="d-p">Recorre las 12 estaciones completas: de las fotos etiquetadas al entrenamiento, del modelo aprobado a la imagen de Docker en el clúster, y de la request en vivo al monitoreo que pide el siguiente modelo. ${otros.length ? `${otros.length === 1 ? 'El otro entrenamiento' : 'Los otros entrenamientos'}: ${otros.map((o) => `<a href="${o.url}">${esc(o.nombre)}</a>${o.id === 'rag' ? ' cambia casi todas (ahí nada se entrena)' : o.rama?.sin_equipo ? ' lleva el modelo a tu propio equipo' : ''}`).join('; ')}.` : ''}</p>
   <p class="d-p">En el dojo, cada estación es una versión chica de C01 que corre en tu Mac: los mismos conceptos y las mismas fallas, con otros tamaños. La estación 1, por ejemplo, usa fotos de Fashion-MNIST, 24,000 requests y un S3 local en Docker.</p>
 </section>
 </div>

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dojo.trueml.app/gpu-casa/equipo.schema.json",
+  "title": "La ficha de tu equipo (gpu-casa/equipo v1)",
+  "description": "Lo que leyó windows/leer-equipo.ps1 en la laptop, ya ordenado. La escribe pipeline/ficha.py y la leen todas las estaciones de la rama.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["esquema", "capturado", "muestra", "fuente", "equipo", "gpu", "otras_graficas", "windows", "cpu", "ram_gib", "disco", "bateria", "cargador", "actualizaciones"],
+  "properties": {
+    "esquema": {"const": "gpu-casa/equipo v1"},
+    "capturado": {"type": ["string", "null"], "description": "La fecha y hora de la captura, ISO 8601, de la cabecera"},
+    "muestra": {"type": "boolean", "description": "true si es una muestra del kit y no una captura de tu equipo"},
+    "fuente": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archivo", "sha256"],
+      "properties": {
+        "archivo": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "La huella de la captura: si cambia un byte, cambia toda"}
+      }
+    },
+    "equipo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fabricante", "modelo"],
+      "properties": {"fabricante": {"type": "string"}, "modelo": {"type": "string"}}
+    },
+    "gpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre", "vram_mib", "cc", "cc_fuente", "driver", "cuda_max", "potencia_w", "potencia_max_w"],
+      "properties": {
+        "nombre": {"type": "string", "minLength": 1},
+        "vram_mib": {"type": "integer", "minimum": 1024, "maximum": 262144, "description": "De nvidia-smi, en MiB; nunca de AdapterRAM"},
+        "cc": {"type": ["number", "null"], "minimum": 3.0, "maximum": 15.0, "description": "Compute capability, por ejemplo 7.5 (no 75)"},
+        "cc_fuente": {"enum": ["nvidia-smi", "catalogo", "desconocida"]},
+        "driver": {"type": "string", "pattern": "^\\d{3}\\.\\d{2}$", "description": "El número de NVIDIA (456.71), no el de Windows (27.21.14.5671)"},
+        "cuda_max": {"type": ["string", "null"], "pattern": "^\\d+\\.\\d+$"},
+        "potencia_w": {"type": ["number", "null"], "minimum": 0},
+        "potencia_max_w": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "otras_graficas": {"type": "array", "items": {"type": "string"}},
+    "windows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre", "edicion", "product_name", "version", "build", "ubr"],
+      "properties": {
+        "nombre": {"type": "string", "description": "Sale del build, no del ProductName"},
+        "edicion": {"type": "string"},
+        "product_name": {"type": "string"},
+        "version": {"type": "string"},
+        "build": {"type": "integer", "minimum": 10240},
+        "ubr": {"type": "integer", "minimum": 0}
+      }
+    },
+    "cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre", "nucleos", "hilos", "virtualizacion_firmware", "hipervisor"],
+      "properties": {
+        "nombre": {"type": "string"},
+        "nucleos": {"type": "integer", "minimum": 1},
+        "hilos": {"type": "integer", "minimum": 1},
+        "virtualizacion_firmware": {"type": "boolean"},
+        "hipervisor": {"type": "boolean"}
+      }
+    },
+    "ram_gib": {"type": "number", "exclusiveMinimum": 0},
+    "disco": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unidad", "total_gb", "libre_gb"],
+      "properties": {
+        "unidad": {"type": "string", "pattern": "^[A-Z]:$"},
+        "total_gb": {"type": "number", "exclusiveMinimum": 0},
+        "libre_gb": {"type": "number", "minimum": 0}
+      }
+    },
+    "bateria": {"type": "boolean"},
+    "cargador": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["voltios", "amperes", "watts"],
+      "properties": {
+        "voltios": {"type": "number", "exclusiveMinimum": 0},
+        "amperes": {"type": "number", "exclusiveMinimum": 0},
+        "watts": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "actualizaciones": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pendientes", "titulos"],
+      "properties": {
+        "pendientes": {"type": ["integer", "null"], "minimum": 0},
+        "titulos": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

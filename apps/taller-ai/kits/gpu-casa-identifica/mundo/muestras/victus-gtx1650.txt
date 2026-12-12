@@ -1,0 +1,58 @@
+# equipo-crudo | leer-equipo.ps1 v1 | 2026-12-12T13:14:02-06:00 | MUESTRA del kit (no es una captura de tu equipo)
+### nvidia-smi-consulta
+name, memory.total [MiB], compute_cap, driver_version, power.limit [W], power.max_limit [W]
+NVIDIA GeForce GTX 1650, 4096 MiB, 7.5, 560.94, 50.00 W, 50.00 W
+### nvidia-smi
+Sat Dec 12 13:14:02 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 560.94                 Driver Version: 560.94         CUDA Version: 12.6     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce GTX 1650       WDDM  |   00000000:01:00.0 Off |                  N/A |
+| N/A   44C    P8               2W /   50W |      141MiB /  4096MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            7412    C+G   ...ekyb3d8bbwe\PhoneExperienceHost.exe      N/A |
++-----------------------------------------------------------------------------------------+
+### windows
+Caption: Microsoft Windows 11 Home
+ProductName: Windows 10 Home
+DisplayVersion: 24H2
+CurrentBuild: 26100
+UBR: 2605
+OSArchitecture: 64-bit
+### equipo
+Manufacturer: HP
+Model: Victus by HP Laptop 16-d0xxx
+TotalPhysicalMemory: 17025859584
+### cpu
+Name: 11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz
+NumberOfCores: 6
+NumberOfLogicalProcessors: 12
+VirtualizationFirmwareEnabled: False
+HypervisorPresent: True
+### disco
+DeviceID: C:
+Size: 510965022720
+FreeSpace: 210338619392
+### video
+Name: Intel(R) UHD Graphics | AdapterRAM: 1073741824 | DriverVersion: 31.0.101.4502
+Name: NVIDIA GeForce GTX 1650 | AdapterRAM: 4293918720 | DriverVersion: 32.0.15.6094
+### bateria
+Name: Primary | EstimatedChargeRemaining: 100
+### cargador
+Voltios: 19.5
+Amperes: 7.7
+### actualizaciones
+Pendientes: 0
+### ultimas-instaladas
+KB5070773 | 2026-11-20

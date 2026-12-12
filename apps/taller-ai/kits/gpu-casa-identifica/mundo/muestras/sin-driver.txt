@@ -1,0 +1,36 @@
+# equipo-crudo | leer-equipo.ps1 v1 | 2026-12-12T09:02:44-06:00 | MUESTRA del kit (no es una captura de tu equipo)
+### nvidia-smi-consulta
+(no hay nvidia-smi: falta el driver de NVIDIA, o no esta en el PATH)
+### windows
+Caption: Microsoft Windows 11 Home
+ProductName: Windows 10 Home
+DisplayVersion: 25H2
+CurrentBuild: 26200
+UBR: 7462
+OSArchitecture: 64-bit
+### equipo
+Manufacturer: HP
+Model: OMEN by HP Laptop 15-dc1xxx
+TotalPhysicalMemory: 17025859584
+### cpu
+Name: Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+NumberOfCores: 6
+NumberOfLogicalProcessors: 12
+VirtualizationFirmwareEnabled: True
+HypervisorPresent: False
+### disco
+DeviceID: C:
+Size: 510965022720
+FreeSpace: 402331172864
+### video
+Name: Intel(R) UHD Graphics 630 | AdapterRAM: 1073741824 | DriverVersion: 26.20.100.7262
+Name: Microsoft Basic Display Adapter | AdapterRAM: 0 | DriverVersion: 10.0.26100.1
+### bateria
+(sin bateria)
+### cargador
+Voltios: 19.5
+Amperes: 10.3
+### actualizaciones
+Pendientes: 0
+### ultimas-instaladas
+KB5072033 | 2026-12-12

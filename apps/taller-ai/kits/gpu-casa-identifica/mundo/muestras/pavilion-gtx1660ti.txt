@@ -1,0 +1,57 @@
+# equipo-crudo | leer-equipo.ps1 v1 | 2026-12-12T12:31:48-06:00 | MUESTRA del kit (no es una captura de tu equipo)
+### nvidia-smi-consulta
+name, memory.total [MiB], compute_cap, driver_version, power.limit [W], power.max_limit [W]
+NVIDIA GeForce GTX 1660 Ti with Max-Q Design, 6144 MiB, 7.5, 552.22, [N/A], [N/A]
+### nvidia-smi
+Sat Dec 12 12:31:48 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 552.22                 Driver Version: 552.22         CUDA Version: 12.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce GTX 1660 ...    WDDM  |   00000000:01:00.0 Off |                  N/A |
+| N/A   44C    P8               3W /   N/A |      187MiB /  6144MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            7412    C+G   ...ekyb3d8bbwe\PhoneExperienceHost.exe      N/A |
++-----------------------------------------------------------------------------------------+
+### windows
+Caption: Microsoft Windows 11 Home Single Language
+ProductName: Windows 10 Home Single Language
+DisplayVersion: 22H2
+CurrentBuild: 22621
+UBR: 4317
+OSArchitecture: 64-bit
+### equipo
+Manufacturer: HP
+Model: HP Pavilion Gaming Laptop 15-dk0xxx
+TotalPhysicalMemory: 8463507456
+### cpu
+Name: Intel(R) Core(TM) i5-9300H CPU @ 2.40GHz
+NumberOfCores: 4
+NumberOfLogicalProcessors: 8
+VirtualizationFirmwareEnabled: True
+HypervisorPresent: False
+### disco
+DeviceID: C:
+Size: 510965022720
+FreeSpace: 95377342464
+### video
+Name: Intel(R) UHD Graphics 630 | AdapterRAM: 1073741824 | DriverVersion: 26.20.100.7262
+Name: NVIDIA GeForce GTX 1660 Ti with Max-Q Design | AdapterRAM: 4293918720 | DriverVersion: 31.0.15.5222
+### bateria
+Name: Primary | EstimatedChargeRemaining: 100
+### cargador
+(sin dato: vuelve a correr con -Voltios y -Amperes, de la etiqueta del cargador)
+### actualizaciones
+(no se pudo buscar: Exception from HRESULT: 0x8024402C)
+### ultimas-instaladas
+KB5044285 | 2024-10-09
