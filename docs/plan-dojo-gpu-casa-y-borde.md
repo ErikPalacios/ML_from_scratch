@@ -383,3 +383,10 @@ VRAM y Tensor Cores de la tabla; compute capability 7.5 (publicada para las de e
 **Pendiente para A1** (la primera estación lista sube «Tu GPU en casa» a la portada como entrenamiento 03):
 - Varios textos fijos de `cuerpoPortada` dicen «los dos» o «Ninguno de los dos entrenamientos necesita rentar GPU»; `cuerpoTronco` dice «El otro entrenamiento». Hay que hacerlos para *n* entrenamientos, o que digan que esta rama corre en tu GPU.
 - El párrafo «¿No sabes por cuál empezar?» tiene que contar en qué casos conviene la rama.
+
+**Publicado**: el commit 2a9b8d9 está en `main` (BUILD 9bfb2dbb53b5), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- La portada muestra las dos ramas en «Lo que viene».
+- <https://dojo.trueml.app/gpu-casa/> y <https://dojo.trueml.app/borde/> muestran su temario, «Sin este equipo» y la escala «En tu equipo».
+- El tablero tiene sus dos grupos.
+
+Antes del push se revisó que ninguna de las 199 ramas del repositorio tuviera commits de `apps/taller-ai` sin merge.
