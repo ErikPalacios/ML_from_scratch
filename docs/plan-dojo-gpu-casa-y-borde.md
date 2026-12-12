@@ -414,3 +414,79 @@ Cada uno es **[supuesto]** y se cambia en la sesión de correr de la estación q
 7. **Publica**: `check.mjs` en «todo bien» y las pruebas del tablero en verde; antes del push, revisa que ninguna otra rama tenga commits de `apps/taller-ai` sin merge; merge a `main` y push (Vercel está conectado a Git); verifica en vivo en dojo.trueml.app con el BUILD.
 8. **Deja la hoja de corrida.** En `## Fase <N>: lo que quedó` (en este archivo, con push a main **solo después** de verificar en vivo, porque ese encabezado arranca la fase siguiente) va, además de lo hecho: **la lista exacta de comandos que el dueño corre con el equipo**, en orden, con en qué máquina (PowerShell, WSL, Mac o Jetson), qué tarda y qué salida pegar; y los supuestos que la corrida real tiene que confirmar.
 9. **Sin el dueño, decide con la recomendación del plan** y lo anota en «lo que quedó». No construye estaciones que no son suyas.
+
+## Fase A1: lo que quedó (2026-12-12)
+
+**Publicado**: el commit c6f2d00 está en `main` (BUILD 90996be9fe9e), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12: el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js`; <https://dojo.trueml.app/gpu-casa/identifica/> carga con sus 8 pasos y 9 cajas de «Salida pendiente»; el zip <https://dojo.trueml.app/kits/gpu-casa-identifica.zip> baja (79 KB) y, recién descomprimido, pasa `verificar.py mundo entrada`; la portada muestra «Tu GPU en casa» como entrenamiento 03. Antes del push se revisó que ninguna de las 219 ramas tuviera commits de `apps/taller-ai` sin merge.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-identifica/`: `windows/leer-equipo.ps1` (solo lee: nvidia-smi, CIM/WMI, el registro y Windows Update; en ASCII para PowerShell 5.1; escribe `equipo-crudo.txt` en UTF-8 sin BOM con .NET; parámetros `-Voltios`, `-Amperes`, `-SinActualizaciones`, `-Salida`; si el driver no conoce `compute_cap`, repite la consulta sin él), `mundo/catalogo.json` (la tabla de la rama con 6 tarjetas de laptop, los 6 modelos de la escalera con sus bytes de la API de Hugging Face, el CUDA de cada driver de Windows, los builds de Windows y las descargas de las estaciones 2 a 6; cada dato con su fuente), 7 **muestras** en `mundo/muestras/` (marcadas como muestras en la cabecera, en `LEEME.md` y en la ficha con `"muestra": true`), `caso.env`, `verificar.py` (8 checks: mundo, entrada, esquema, ficha, fila, escalera, avisos, prediccion) y `romper.py` (6 fallas: `utf16`, `ficha-vieja`, `util-uno`, `contexto-del-modelo`, `windows-22h2`, `esquema-flojo`).
+- **Solución** `kits/gpu-casa-identifica-solucion/`: `equipo.schema.json` (Draft 2020-12), `pipeline/ficha.py`, `pipeline/predecir.py`, `hacer_muestras.py`, `hacer_esqueleto.py`, `probar.sh` y `probar-fallas.sh` (corren el Guiado y las 6 fallas en una carpeta limpia, ≈ 1 min cada uno) y `contenido.py`, que arma `content/estaciones/gpu-casa-identifica.json` con las salidas reales de esos logs. Lo que corre en la laptop sale de `corridas/laptop.log` si existe; si no, queda con `salida: null`.
+- **Página**: 9 precálculos, 16 conceptos, 8 pasos (0 el kit · 1 qué dice cada fuente · 2 el script · 3 el esquema · 4 `ficha.py` · 5 la fila y los avisos · 6 la escalera · 7 tu laptop), 8 objetivos del Solo, 6 fallas y 4 prompts.
+- **Portada y `/c01/`** (`tools/dojo.mjs`, `site/dojo.css`): los textos de «los dos» valen para *n* entrenamientos («Los tres…», «8 o 12 estaciones», «Ningún entrenamiento necesita rentar GPU: Tu GPU en casa usa la tuya»); «¿No sabes por cuál empezar?» dice cuándo conviene esta rama (tienes una laptop o PC con GPU NVIDIA y quieres usarla en vez de rentar; mejor con Docker visto; sin el equipo, su «Sin el equipo»); el RAG se busca por id y ya no es «el último»; la tabla «¿Cuál elijo?» toma una columna por entrenamiento (`--n`).
+
+**Probado en la Mac** (arm64, Python 3.14.3, jsonschema 4.26.0): `verificar.py` 8/8 con la solución; con el esqueleto, 2/8 y cada check dice su paso; las 6 fallas rompen el check que deben, se arreglan como dice su explicación y `--restaurar` / `--revelar` dejan 8/8; la sintaxis de todos los `.py` pasa también con Python 3.9 (sin f-strings que solo acepta 3.12). **No se corrió `leer-equipo.ps1` en ningún Windows**: Docker no estaba abierto para probarlo con `pwsh`, y PowerShell 7 no es el 5.1 de la laptop. Es lo primero que confirma la corrida del dueño.
+
+**Revisión de hechos** (2026-12-12): los seis campos de `nvidia-smi --query-gpu` y `[N/A]`/`[Not Supported]` (docs.nvidia.com/deploy/nvidia-smi; desde el driver 595 la tabla dice «CUDA UMD Version» y `ficha.py` acepta las dos); `compute_cap` no existe en el 470.182.03; el driver mínimo de Windows para cada CUDA (CUDA Toolkit Release Notes); los builds de Windows 10/11 y mirrored desde Windows 11 22H2 (Microsoft Learn); WSL2 toma la mitad de la RAM; ProductName dice «Windows 10» en Windows 11; AdapterRAM es uint32; `>` de PowerShell 5.1 escribe UTF-16LE y un .ps1 sin BOM se lee como ANSI; si todas las políticas son Undefined vale Restricted en Windows de escritorio, y `-ExecutionPolicy` vale solo para ese proceso (Group Policy sí manda); `Invoke-WebRequest -UseBasicParsing` y `Expand-Archive -Path -DestinationPath` en PowerShell 5.1 (Microsoft Learn; desde el 2025-12-09, sin `-UseBasicParsing` aparece una confirmación); HP OMEN 15 con RTX 2060 = cargador de 200 W (HP); i7-9750H = 45 W (Intel); Qwen3 4B, 4B-AWQ, 4B-GGUF Q4_K_M, 1.7B, 0.6B y 8B-AWQ: bytes, capas, cabezas KV y `head_dim` (API de Hugging Face, revisiones en el catálogo). Sin fuente oficial y dicho así en la página: la regla de los últimos 5 dígitos del driver de Windows, y los 19.5 V × 10.3 A del cargador (guía de servicio copiada por terceros).
+
+**Decisiones sin el dueño** (regla 9):
+- La estación no instala nada en la laptop, ni el driver: si no hay nvidia-smi, la ficha se detiene y la estación 2 lo instala.
+- El kit llega a la laptop por `Invoke-WebRequest` del mismo zip; la captura vuelve a la Mac por USB o correo (SSH es de la estación 2).
+- `RAM_WSL_MIN_GB=6`, no 8: una laptop de «16 GB» reporta ≈ 15.9 GiB y su mitad no llega a 8.
+- Los textos que piden la laptop real (el mapa, los precálculos «En el laboratorio», el repaso) usan los supuestos del encargo y lo dicen; los de «En tu equipo» dicen «con la muestra» y «lo tuyo: pendiente (paso 7)».
+- Se quitó una afirmación sin fuente (que vLLM 0.34 cambió `--gpu-memory-utilization` a 1.0); la razón de `UTIL=0.90` es el escritorio de Windows en la misma GPU, y la estación 3 la mide.
+
+### Hoja de corrida para el dueño (estación 1, ≈ 20 min con la laptop)
+
+Todo en la **laptop**, en **Windows PowerShell** (Inicio → escribe «PowerShell» → Enter; **sin** «Ejecutar como administrador»). Nada se instala ni se cambia. Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`) y mándalo junto con `equipo-crudo.txt`.
+
+1. **`### w7 descarga`** (≈ 1 min): baja y descomprime el kit.
+   ```powershell
+   cd $HOME\Downloads
+   Invoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing
+   Expand-Archive gpu-casa-identifica.zip -DestinationPath gpu-casa-identifica
+   cd gpu-casa-identifica\gpu-casa-identifica\windows
+   ```
+   (El zip trae su carpeta adentro: si `cd` no la encuentra, `dir` y entra a la que tenga `windows`.) Pega lo que imprima (normalmente nada) y la salida de `pwd`.
+2. **`### w1 consulta`** (segundos):
+   ```powershell
+   nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version,power.limit,power.max_limit --format=csv
+   ```
+   Si dice `Field "compute_cap" is not a valid field to query.`, pega eso y también la misma línea sin `compute_cap,`.
+3. **`### w1 nvidia-smi`** (segundos): `nvidia-smi`
+4. **`### w1 windows`** (segundos):
+   ```powershell
+   Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, OSArchitecture
+   Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName, DisplayVersion, CurrentBuild, UBR
+   ```
+5. **`### w1 equipo`** (segundos):
+   ```powershell
+   Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model, TotalPhysicalMemory, HypervisorPresent
+   Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, VirtualizationFirmwareEnabled
+   ```
+6. **`### w1 disco video bateria`** (segundos):
+   ```powershell
+   Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" | Select-Object Size, FreeSpace
+   Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM, DriverVersion
+   Get-CimInstance Win32_Battery
+   ```
+7. **`### w2 politica`** (segundos): `Get-ExecutionPolicy -List`
+8. **La etiqueta del cargador**: la línea OUTPUT (por ejemplo «19.5V ⎓ 10.3A»). Una foto sirve.
+9. **`### w7 script`** (1 a 5 min; casi todo es la búsqueda de actualizaciones):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\leer-equipo.ps1 -Voltios 19.5 -Amperes 10.3
+   ```
+   Con los números de **tu** etiqueta. Si en 10 min no termina, Ctrl+C y repite con `-SinActualizaciones` al final (y dilo). Pega toda la salida.
+10. **`### w7 cabecera`** (segundos): `Get-Content .\equipo-crudo.txt -TotalCount 12`
+11. **Manda a la sesión** `laptop.log` y `equipo-crudo.txt` (está en la carpeta `windows`), por USB o correo.
+
+Lo que hace la sesión de correr con eso (en la Mac, ≈ 30 min): guarda los dos archivos en `kits/gpu-casa-identifica-solucion/corridas/`; copia la captura al `entrada/` de una carpeta de `probar.sh` y corre `python verificar.py entrada` (**`### m7 entrada`**) y `python pipeline/ficha.py && python pipeline/predecir.py && python verificar.py` (**`### m7 ficha`**) en la Mac, y los agrega a `laptop.log`; corre `python3 contenido.py <carpeta>`; si un supuesto no se cumplió, ajusta los textos (abajo); `check.mjs`, merge y push.
+
+**Supuestos que la corrida confirma o cambia** (y dónde se toca si cambian):
+- La tarjeta: «RTX 2060» de 6,144 MiB, no Max-Q, compute capability 7.5 → si es otra de la tabla, cambian el mapa, el precálculo de presupuesto y el repaso de la página (y las estaciones 3 a 6 de esta rama usan otra fila); si no está en la tabla, se agrega una fila a `catalogo.json` (y se actualiza `CATALOGO_SHA` en `verificar.py`).
+- El driver es viejo (< 580) → si ya está al día, la estación 2 se salta su actualización.
+- Windows 11 con build ≥ 22621 (mirrored) → si es Windows 10, la estación 2 usa el reenvío de puerto.
+- 16 GB de RAM y ≥ 40 GB libres en C: → si no, la estación 2 libera disco o ajusta `.wslconfig`.
+- Sin batería y un cargador de ≈ 200 W → la estación 7 compara con lo que pide bajo carga.
+- La virtualización prendida en el firmware (o `HypervisorPresent` True) → si no, se prende en el BIOS antes de la estación 2.
+- `leer-equipo.ps1` corre en Windows PowerShell 5.1 sin errores y su captura pasa `verificar.py entrada` sin tocarla → si truena, se arregla el script (y el zip) antes que nada: es lo único de esta estación que nunca corrió en Windows.
