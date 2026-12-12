@@ -12,7 +12,7 @@ Aquí va `laptop.log` cuando el dueño corra la hoja de la fase A4 (`docs/plan-d
 
 Secciones que lee `contenido.py`:
 
-- En la Mac, contra la laptop: `m9 copiar`, `m9 bajar` (lo que imprime `datos/bajar.sh`), `m9 escalera` (la captura completa que imprime `entrenar.sh escalera`), `m9 fp32`, `m9 fp16`, `m9 acum` (lo que imprime cada `entrenar.sh`) y `m10 traer`.
+- En la Mac, contra la laptop: `m9 imagen` (solo para diagnosticar: no sale en la página), `m9 copiar`, `m9 bajar` (lo que imprime `datos/bajar.sh`), `m9 escalera` (la captura completa que imprime `entrenar.sh escalera`), `m9 fp32`, `m9 fp16`, `m9 acum` (lo que imprime cada `entrenar.sh`) y `m10 traer`.
 - En la Mac, con las capturas y los pesos de la laptop en su lugar: `m10 comparar` (`python pipeline/comparar.py`), `m10 exportar` (`python pipeline/exportar.py`) y `m10 verificar` (`python verificar.py`).
 
 La que falte se queda como «Salida pendiente» en la página.

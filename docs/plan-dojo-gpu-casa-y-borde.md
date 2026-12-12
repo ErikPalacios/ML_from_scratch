@@ -809,3 +809,135 @@ Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de text
 - El mensaje del OOM en WSL trae o no la línea de NVML («this process has … in use») → `oom.py` funciona sin ella; si viene, se dice en el paso 6.
 - La medición de «usado» con `torch.cuda.mem_get_info` coincide con `nvidia-smi` de WSL → si no, se anota y se explica en el paso 5.
 - `medir.sh` tarda ≈ 2 min → si no, se cambian los tiempos de `CLAUDE.md`, el README y la nota del paso 4.
+
+## Fase A4: lo que quedó (2026-12-12)
+
+**Publicado**: el commit ee5ddcf está en `main` (BUILD 97ebe2073bbd), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (97ebe2073bbd);
+- <https://dojo.trueml.app/gpu-casa/entrenar/> es idéntica a `dist/gpu-casa/entrenar/index.html`: 11 pasos y 7 cajas de «Salida pendiente» (los 6 comandos de la laptop del paso 9 y `m10 traer`), y los 3 comandos de la Mac del paso 10 sin salida hasta que haya capturas reales; la portada de la rama la enlaza;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-entrenar.zip> baja (143,436 bytes) y, recién descomprimido, trae las 9 muestras y la `entrada/` del laboratorio, y pasa `verificar.py mundo scripts entrada` con el venv de `requirements.txt`.
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (ninguna; `main` no había cambiado desde c0dddac).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-entrenar/`:
+  - `datos/bajar.sh` (Mac y Ubuntu, bash 3.2, shellcheck limpio): baja el Grocery Store Dataset del commit `fc80ba90f803d79d0383df52c5a4ac5de99ff6fc` (123,934,653 bytes), revisa su sha256 (`f2434611…70b0`), lo descomprime con Python (sin `unzip`) en `datos/GroceryStoreDataset-<commit>/` y borra la carpeta `iconic-images-and-descriptions/`. Deja la marca `.bajado-sha256`.
+  - `laptop/entrenar.sh` (Ubuntu en WSL, lanzado desde la Mac por SSH; LF, shellcheck limpio), modos `escalera`, `fp32`, `fp16` y `acum`: anota `nvidia-smi.exe` de Windows, corre `pipeline/datos.py` y `pipeline/entrenar.py` **de la persona** en `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` con `--gpus all --ipc=host --user $(id -u):$(id -g)`, `HOME` y `TORCH_HOME` en `/kit/cache` (los pesos de ImageNet se bajan una vez), y deja `~/dojo/entrenar/escalera-cruda.txt`, `entrenamiento-<modo>.txt` y `corridas/laptop-<modo>/` (`pesos.pt`, `metricas.json`, `captura.txt`, `salida.log`, `errores.log`). Si la corrida truena, la captura dice «se detuvo» con su sección `error`.
+  - `caso.env`: las 13 clases en su orden (Juice … Potato: el label es la posición), `resnet50` + `IMAGENET1K_V2`, 224 (lado corto a 256), AdamW 3e-4, 5 épocas, 4 workers, semilla 0, `DTYPE_MIXTO=float16`, `BATCH_FP32=48`, `BATCH_FP16=96`, `BATCH_ACUM=16` × `ACUMULAR=4`, la escalera (16 … 192; en la Mac 8, 16, 32), el ensayo de la Mac (16 fotos por clase, 2 épocas), `OPSET=13` con `EXPORTADOR=clasico`, la paridad (32 fotos, ≤ 0.001) y `LIBRE_MIN_MIB=512`. **[supuesto]**: los dos batches (salen de la cuenta de A3 y de las muestras), 5 épocas y la tasa.
+  - `mundo/`: `comun.py`, `preprocess.py` (EXIF → RGB → 256 → recorte central 224 → media y desviación de ImageNet, y la aumentación; solo numpy y Pillow, compatible con Python 3.6 para la Jetson), `grocery/` (los índices, `classes.csv` y la `LICENSE` MIT del commit fijado), `reiniciar.py` y el esqueleto.
+  - 9 **muestras** marcadas «MUESTRA del kit»: 3 fichas (copiadas de A3), 3 escaleras (el laboratorio RTX 2060: FP32 hasta 48 y FP16 hasta 96; una GTX 1660 Ti con NaN en FP16; una RTX 2050 de 4 GB) y 3 corridas del laboratorio (FP32, FP16, acumulando). Las escribió `hacer_muestras.py` con la cuenta de A3; no son de ninguna laptop. `entrada/` trae la ficha, la escalera y las 3 corridas del laboratorio.
+  - `requirements.txt`: torch 2.15.0, torchvision 0.29.2, onnx 1.23.2, onnxruntime 1.32.0, onnxscript 0.7.2.
+  - `verificar.py`: 11 checks (mundo, scripts, entrada, datos, paso, epoca, escalera, mac, comparar, exportar, listo), ≈ 3 s en una Mac con M4.
+  - `romper.py`: 6 fallas (`dynamo`, `bf16`, `iconicas`, `etiquetas`, `sin-ipc`, `escalera-otra`).
+  - El esqueleto: 22 funciones por escribir en `datos.py` (5), `entrenar.py` (6), `comparar.py` (6) y `exportar.py` (5).
+- **Solución** `kits/gpu-casa-entrenar-solucion/`: los 4 archivos de `pipeline/`, `hacer_muestras.py`, `hacer_esqueleto.py`, `probar.sh` (unos minutos, con la descarga del dataset; `VENV=`, `GSD=` opcional), `probar-fallas.sh` (≈ 2 min) y `contenido.py`. Lo de la laptop sale de `corridas/laptop.log` (`corridas/LEEME.md` dice qué secciones); si no está, `salida: null`.
+- **Página** `/gpu-casa/entrenar/`: 5 precálculos (clases, fp16, batch, pasos, tiempo), 18 conceptos, 11 pasos (0 el kit · 1 elegir · 2 datos · 3 el paso · 4 la época · 5 la escalera · 6 la Mac · 7 comparar · 8 exportar · 9 la laptop · 10 listo), 11 objetivos del Solo, 6 fallas y 4 prompts.
+
+**Probado en la Mac** (M4, macOS 26, Python 3.14.3, el venv de `requirements.txt`):
+- El dataset real: 3,486 fotos de las 13 clases (train 1,710, val 175, test 1,601; Soy-Milk sin val), todas de 348 px o más (3,224 de 348×348, 240 de 348×464, 22 de 464×348); `classes.csv` tiene 43 clases gruesas (ids 0–42), aunque el README del dataset diga 42.
+- La escalera en MPS: FP32 38.9, 43.2 y 44.8 fotos/s con batch 8, 16 y 32; FP16 34.9 a 41.5 (en la Mac, FP16 no acelera). Tarda ≈ 11 s.
+- El ensayo (16 fotos por clase, 2 épocas, FP32 batch 16, MPS): exactitud de prueba 0.8702 en 208 fotos; 15 de 16 Satsumas salieron Orange. Tarda ≈ 78 s; los pesos pesan 94.4 MB.
+- Una época con **todas** las fotos en MPS (FP32 batch 16, a mano): 37.6 fotos/s, 45 s; val 0.8971 y prueba 0.9382 después de 1 época.
+- `exportar.py` (≈ 5 s): opset 13 escrito, 122 nodos, 94.1 MB; paridad 32/32 con batch 1 (9.54e-06) y batch 32 (7.63e-06). Con `dynamo=True` y `opset_version=13`, PyTorch 2.15 escribe opset 18 (lo avisa en un warning) y un `.onnx` de 0.2 MB más un `.onnx.data` de 94 MB.
+- `verificar.py` da 11/11 con la solución; con el esqueleto, 3/11 y cada check dice su paso. Las 6 fallas rompen su check y se arreglan; al final 11/11.
+- `entrenar.sh` con un `docker` de mentira que corre el contenedor como proceso local en MPS: los modos `escalera` y `fp32` (1 época) dejan su captura y su carpeta como en la laptop.
+- El zip de `dist/` (143 KB), recién descomprimido, pasa `verificar.py mundo scripts entrada`.
+- **No se probó**: nada con CUDA. `entrenar.sh` no ha corrido en la laptop, ni la imagen con CUDA 13.2 en Turing, ni FP16 con tensor cores, ni el OOM real, ni `--ipc=host` con 4 workers. Las cifras de la laptop en la página son de las MUESTRAS.
+
+**Revisión de hechos** (2026-12-12, fuentes oficiales; notas en la carpeta de la sesión, `a4-revision-hechos.md`):
+- **PyTorch 2.15**: la receta de AMP y la de acumular (`loss / iters_to_accumulate`, step/update/zero_grad cada N; `update` solo donde hubo `step`) de `notes/amp_examples`; `GradScaler`: `init_scale=2**16`, `backoff_factor=0.5`, `growth_interval=2000`, y `step` se salta si hay inf/NaN (`torch/amp/grad_scaler.py`); el device de `GradScaler` documentado es `cuda` o `cpu`, y el de `autocast` no lista `mps` (en el código existen y corrieron en la Mac; la página lo dice así).
+- **ONNX**: `dynamo=True` es el de omisión desde 2.9 (`onnx_export`); el exportador TorchScript avisa que está deprecado, sin versión de retiro; «TensorRT 8.2 supports operators up to Opset 13» (`onnx-tensorrt`, rama 8.2-GA, `docs/operators.md`).
+- **torchvision**: `ResNet50_Weights.IMAGENET1K_V2`, acc@1 80.858, 97.8 MB.
+- **NVIDIA**: tensor cores de FP16 desde Volta y Turing (guía de mixed precision); BF16 en tensor cores con Ampere (guía de Ampere); `torch.cuda.is_bf16_supported(including_emulation=True)` por omisión (código de 2.15).
+- **README de PyTorch** (v2.15.0): `--ipc=host` o `--shm-size` para la memoria compartida de los workers.
+- **Grocery Store Dataset** (README del commit fijado): fotos tomadas por los autores con un celular; las iconic images «we have downloaded» (por eso se excluyen); 42 clases gruesas en el README contra 43 en `classes.csv`.
+- **Docker Hub**: `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` existe (2026-10-28, ≈ 3.3 GB comprimida); que traiga torchvision se deduce de su Dockerfile: lo confirma el paso `m9 imagen` de la hoja.
+- **Sin fuente oficial, y dicho así**: los batches 48 y 96 (cuenta de A3 + supuestos), la aceleración de FP16 en la RTX 2060 (la muestra dice × 1.79), los tiempos de la laptop y que 5 épocas basten.
+
+**Decisiones sin el dueño** (regla 9):
+- **13 clases gruesas** (jugos, yogures, leches, Soy-Milk, Soyghurt, 4 frutas, 2 cítricos, pimiento, jitomate, papa): las del plan; el orden de `CLASES_GRUESAS` es el contrato de labels que viaja a la Jetson.
+- **Toda la red entrenable**, AdamW 3e-4, 5 épocas, aumentación suave (recorte 35–100 % y espejo): con 1,710 fotos y pesos de ImageNet basta; la Mac llegó a 0.94 de prueba con 1 época.
+- **FP16 con GradScaler**, no BF16: Turing no tiene BF16 en hardware (la falla `bf16` lo enseña).
+- **Exportador clásico con opset 13**: el único de PyTorch 2.15 que escribe un opset que TensorRT 8.2 lee; `exportar.py` revisa el opset escrito en el archivo, no el pedido.
+- **El modelo que se lleva la Jetson sale de la corrida FP16 de la laptop** (si `comparar.py` recomienda FP16; si no, de la FP32). Mientras no exista, `modelo/` sale del ensayo de la Mac y lo dice («NO es el modelo del caso»).
+- **La laptop corre el `entrenar.py` de la persona**, no uno del kit: es lo que se aprende. Para la hoja del dueño, se usa el de la solución.
+- **Batch recomendado**: el más grande de la escalera que deja ≥ 512 MiB libres (igual que A3).
+
+**Para la rama «IA en el borde»** (lo que se lleva la Jetson):
+- En la Mac del dueño, después de la hoja: `~/dojo-a4/modelo/` con `model.onnx` (≈ 94 MB, opset 13, entrada `input` [batch, 3, 224, 224] float32 normalizada, salida `logits` [batch, 13]), `labels.json` (las 13 clases en orden), `preprocesado.json` (los pasos y las medias/desviaciones), `paridad.json` (las 32 fotos de test, sus rutas relativas y los logits de PyTorch, para comparar el engine de TensorRT) y `export.json` (de qué pesos salió, sus huellas y la paridad). El preprocesado que debe correr la Jetson es `mundo/preprocess.py` del kit (Python 3.6, numpy y Pillow).
+- Los pesos de origen: `~/dojo-a4/corridas/laptop-fp16/pesos.pt` (≈ 94 MB, con `meta`: clases, precisión, batch, versiones). Ni los pesos ni el ONNX van a git.
+- Si la rama B llega antes que la corrida del dueño, puede ensayar con el `modelo/` del ensayo de la Mac (`python pipeline/exportar.py` con `corridas/mac/pesos.pt`): misma forma y mismo contrato, exactitud de juguete. `export.json` lo dice en `entrenado.subconjunto`.
+
+### Hoja de corrida para el dueño (estación 4, ≈ 35 min con la laptop, más las descargas)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Todo va en la **Mac**; la laptop recibe los comandos por SSH. Pide la estación 2 hecha (`ssh laptop-dojo` entra y `docker run --gpus all` ve la GPU) y, si se puede, la 3 (la imagen de PyTorch ya bajada). Se usa el pipeline de la **solución**: el del kit es el esqueleto.
+
+0. **Preparar** · **Mac** · ≈ 3 min (más ≈ 124 MB de fotos). No se pega nada.
+   ```bash
+   cd ~/Documents/ML_from_scratch && git pull
+   cp -R apps/taller-ai/kits/gpu-casa-entrenar ~/dojo-a4
+   cp -R apps/taller-ai/kits/gpu-casa-entrenar-solucion/pipeline ~/dojo-a4/pipeline
+   cd ~/dojo-a4
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   cp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # la ficha real de la estación 1
+   bash datos/bajar.sh
+   python pipeline/datos.py
+   python pipeline/entrenar.py escalera --dispositivo mps --batches 8,16,32 --salida corridas/mac/escalera.txt
+   python pipeline/entrenar.py entrenar --dispositivo mps --precision fp32 --batch 16 --subconjunto 16 --epocas 2 --salida corridas/mac
+   python verificar.py mundo scripts datos mac
+   ```
+   - Lo que deberías ver al final: 4/4 en verde. Si `entrada` falla después, es que tu ficha es de otra tarjeta que las muestras: es lo esperado hasta traer tus capturas (paso 9).
+   - En Windows, cierra lo que use la GPU (juegos, videos, pestañas con video). Deja la laptop conectada: no tiene batería.
+1. **`### m9 imagen`** · **Mac** · segundos (o la descarga de ≈ 3.3 GB si no hiciste la estación 3).
+   ```bash
+   ssh laptop-dojo 'docker run --rm --gpus all pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime python -c "import torch, torchvision, PIL; print(torch.__version__, torchvision.__version__, PIL.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0), torch.cuda.get_device_capability(0), torch.cuda.is_bf16_supported(), torch.cuda.is_bf16_supported(including_emulation=False))"'
+   ```
+   - Lo que deberías ver (no medido): `2.15.0 0.29.2 … True NVIDIA GeForce RTX 2060 (7, 5) True False`. Si no hay torchvision, para aquí y manda esto: `entrenar.sh` lo necesita.
+2. **`### m9 copiar`** · **Mac** · segundos.
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo/entrenar'
+   tar -czf - caso.env mundo pipeline laptop datos/bajar.sh | ssh laptop-dojo 'tar -xzf - -C ~/dojo/entrenar'
+   ssh laptop-dojo 'ls ~/dojo/entrenar ~/dojo/entrenar/pipeline'
+   ```
+3. **`### m9 bajar`** · **Mac** · ≈ 1 min (≈ 124 MB en la laptop). Pide `curl` y `python3` en Ubuntu (vienen en la imagen de WSL).
+   ```bash
+   ssh laptop-dojo 'bash ~/dojo/entrenar/datos/bajar.sh'
+   ```
+4. **`### m9 escalera`** · **Mac** · ≈ 3 min.
+   ```bash
+   caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh escalera'
+   ```
+   - Pega todo (la captura completa, de `# escalera` a `### fin`).
+   - Lo que deberías ver (la cuenta de A3, no medido): FP32 hasta ≈ 48–53 y FP16 hasta ≈ 96–103, cada una con su `-oom`. **Si FP32 no llega a 48 o FP16 a 96**: cambia `BATCH_FP32`, `BATCH_FP16` (y si hace falta `BATCH_ACUM`) en `~/dojo-a4/caso.env` al último batch de su sección que dejó ≥ 512 MiB libres, y vuelve a copiar con `scp caso.env laptop-dojo:~/dojo/entrenar/`. Anótalo en `laptop.log`.
+5. **`### m9 fp32`** · **Mac** · ≈ 5 min (la primera corrida baja 97.8 MB de pesos de ImageNet a `~/dojo/entrenar/cache/`).
+   ```bash
+   caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp32'
+   ```
+6. **`### m9 fp16`** · **Mac** · ≈ 4 min.
+   ```bash
+   caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp16'
+   ```
+   - Lo que deberías ver: en la época 1, algunos pasos `saltados` y la `escala` bajando desde 65,536. Muchos saltados en todas las épocas, o `no_finitas` > 0, es un problema: pégalo igual.
+7. **`### m9 acum`** · **Mac** · ≈ 6 min.
+   ```bash
+   caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh acum'
+   ```
+   - Si alguna de las 4 truena con «bus error» o habla de shared memory, pega también `ssh laptop-dojo 'cat ~/dojo/entrenar/corridas/laptop-fp16/errores.log | tail -30'` (con el modo que tronó).
+8. **`### m10 traer`** · **Mac** · ≈ 1 min.
+   ```bash
+   mkdir -p entrada/anteriores && mv entrada/escalera-cruda.txt entrada/entrenamiento-*.txt entrada/anteriores/
+   scp 'laptop-dojo:~/dojo/entrenar/*.txt' entrada/
+   mkdir -p corridas && scp -r laptop-dojo:~/dojo/entrenar/corridas/laptop-fp16 laptop-dojo:~/dojo/entrenar/corridas/laptop-fp32 corridas/
+   grep -c "^### fin" entrada/*.txt
+   ```
+9. **`### m10 comparar`**, **`### m10 exportar`** y **`### m10 verificar`** · **Mac** · ≈ 15 s.
+   ```bash
+   python pipeline/comparar.py
+   python pipeline/exportar.py          # si comparacion.md recomienda FP32: --pesos corridas/laptop-fp32/pesos.pt
+   python verificar.py
+   ```
+   - Lo que deberías ver: 11/11, y `listo` diciendo «tu laptop» y que `modelo/` salió de la corrida de la laptop.
+10. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json`, las 4 capturas de `entrada/`, `comparacion.md` y `modelo/export.json`. Los pesos y `modelo/model.onnx` se quedan en `~/dojo-a4/` (son para la Jetson; no van a git).
+
+**Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-entrenar-solucion/corridas/`, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`), y revisar que sigan siendo ciertos los supuestos de arriba: los batches, la aceleración de FP16, los pasos saltados, la exactitud, los tiempos de la laptop en `CLAUDE.md`, el README y la página, y que la imagen trae torchvision.
