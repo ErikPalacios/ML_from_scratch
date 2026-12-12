@@ -1,0 +1,1269 @@
+{
+  "id": "entorno",
+  "patron": "hibrido",
+  "rama": "gpu-casa",
+  "etapa": "contenedor",
+  "num": 2,
+  "titulo": "WSL2, Docker y la GPU dentro del contenedor",
+  "nav": "WSL2 y Docker",
+  "pregunta": "¿Cómo se deja una laptop con Windows y una GPU NVIDIA lista para servir modelos: el driver al día, un Linux de verdad con Docker que ve la GPU, tu Mac entrando por SSH sin contraseña, y que no se apague ni se duerma cuando nadie la está usando?",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "En la estación 1 quedó la ficha de la laptop del laboratorio (una RTX 2060 de 6 GB con Windows). Aquí se deja <b>exactamente</b> como la piden las estaciones que siguen y el camino de IA Privada: el <b>driver</b> de NVIDIA al día en Windows; <b>WSL2</b>, un Linux de verdad dentro de Windows, con Ubuntu 24.04; <b>Docker Engine</b> dentro de ese Linux, con el <b>NVIDIA Container Toolkit</b> para que cada contenedor vea la GPU; tu Mac entrando por <b>SSH</b> con una llave, al puerto 2222; WSL que no se apaga sola y la laptop que no se duerme; y 5 minutos de carga con la temperatura anotada. Casi todo pasa en la laptop, con scripts que trae el kit. En tu Mac escribes tres programas: <code>receta.py</code> convierte la ficha en los pasos exactos para <b>tu</b> laptop, <code>revisar.py</code> lee lo que dejaron los scripts y dice criterio por criterio qué está y qué falta, y <code>calor.py</code> lee la carga y dice si la GPU frenó. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> el driver, WSL y el script de Windows, en la laptop (PowerShell); <code>sshd.sh</code>, en la terminal de Ubuntu; lo demás, desde tu Mac. Mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real.",
+    "entra": [
+      "la ficha de la estación 1 (<code>equipo.json</code>): el driver, el build de Windows y la RAM de tu laptop",
+      "la laptop: Windows 10 21H2 o más nuevo (mejor Windows 11 22H2 o más), conectada a la corriente y en la misma red que tu Mac",
+      "tu Mac, con Python 3.10 o más nuevo y el cliente de SSH que ya trae"
+    ],
+    "sale": [
+      "<code>pipeline/receta.py</code> → <code>receta/RECETA.md</code>, <code>receta/wslconfig</code> y <code>receta/receta.json</code>: los pasos de tu laptop, en orden, con su máquina y sus comandos",
+      "la laptop como la piden IA Privada 7 y 8: driver 580 o más nuevo, Ubuntu 24.04 en WSL2, Docker Engine con el Toolkit, sshd en el 2222 solo con llave, WSL siempre prendida",
+      "<code>pipeline/revisar.py</code> → <code>entorno.json</code> y <code>entorno.md</code>: 19 criterios, de Ubuntu a «sigue prendida», cada uno con lo que se leyó y qué hacer",
+      "<code>pipeline/calor.py</code> → <code>calor.json</code> y <code>calor.md</code>: 5 minutos de carga, la temperatura, el reloj, los GFLOP/s y si la GPU frenó"
+    ],
+    "escala": [
+      {
+        "que": "La laptop",
+        "ref": "la RTX 2060 de 6 GB del laboratorio, con su driver de fábrica (456.71), Windows 11 23H2 y 16 GB de RAM (supuestos del caso hasta la primera corrida)",
+        "taller": "la tuya, por su ficha. Hasta que la pongas, la MUESTRA del laboratorio que trae el kit"
+      },
+      {
+        "que": "El Linux",
+        "ref": "Ubuntu 24.04 en WSL2, con systemd, y el driver solo en Windows",
+        "taller": "igual: <code>wsl --install -d Ubuntu-24.04</code>"
+      },
+      {
+        "que": "Los contenedores",
+        "ref": "Docker Engine 29.10.2 dentro de WSL, con el NVIDIA Container Toolkit 1.20.2 (Docker Desktop queda como alternativa)",
+        "taller": "igual, con <code>wsl/instalar.sh</code>, que fija esas versiones"
+      },
+      {
+        "que": "La red",
+        "ref": "mirrored (Windows 11 22H2 o más): la Mac llega directo a Ubuntu en el puerto 2222",
+        "taller": "la de tu build. En Windows 10: NAT, y un reenvío de puerto en Windows que se rehace en cada arranque"
+      },
+      {
+        "que": "El calor",
+        "ref": "5 minutos de nbody con nvidia-smi cada 5 s: la primera lectura antes de entrenar en la estación 4",
+        "taller": "la tuya. Con la muestra: 42.0 °C en reposo, 79.0 °C de máximo, el rendimiento cae 2.1 %"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de instalar nada, las cuentas de servilleta del entorno: qué driver hace falta, cuánta RAM le toca a Linux, cuánto tarda WSL en apagarse sola, qué puerto y qué red, cuánto dura la carga y cuánto trabajo es, y cuánto puede caer el rendimiento antes de decir que la laptop frena. Cada una en el laboratorio (con los supuestos del caso) y en tu equipo (con las muestras del kit hasta que traigas lo tuyo).",
+    "cuentas": [
+      {
+        "id": "driver-rama",
+        "pregunta": "¿Hay que actualizar el driver de NVIDIA?",
+        "formula": "la rama es el número antes del punto (456.71 → 456); hace falta la rama ≥ DRIVER_MIN = 580, porque la imagen de vLLM de IA Privada 8 trae CUDA 13",
+        "ref": {
+          "cuenta": "el driver de fábrica de una laptop de 2020 (45x), contra 580",
+          "valor": "sí: se actualiza en Windows al Game Ready de hoy (621.47 para RTX 2060 de laptop, del 1 de diciembre de 2026)"
+        },
+        "taller": {
+          "cuenta": "el driver de tu ficha",
+          "valor": "con la muestra: 456.71 → rama 456, menor que 580: la receta empieza por el driver"
+        },
+        "decide": "Si la rama es menor, el primer paso de la receta es el driver, en Windows. Nunca dentro de WSL: ahí el driver de Windows ya está, y uno de Linux lo taparía.",
+        "conceptos": [
+          "driver-wsl"
+        ],
+        "confirma": "Paso 3: la receta de la muestra empieza con «El driver de NVIDIA, a la rama 580 o más nueva»."
+      },
+      {
+        "id": "ram-wsl",
+        "pregunta": "¿Cuánta RAM le toca a Linux, y hay que cambiarla?",
+        "formula": "WSL2 toma la mitad de la RAM de Windows; si la mitad no llega a RAM_WSL_MIN_GB (6), memory = RAM − RAM_WINDOWS_GB (3), hacia abajo",
+        "ref": {
+          "cuenta": "16 GB ≈ 15.9 GiB que reporta Windows ÷ 2",
+          "valor": "≈ 7.95 GiB ≥ 6: se queda la omisión, sin <code>memory</code>"
+        },
+        "taller": {
+          "cuenta": "la RAM de las muestras",
+          "valor": "el laboratorio: 15.9 GiB → 7.95 GiB, alcanza. Una de 8 GB (7.9 GiB): la mitad no llega, <code>memory=4GB</code>, y Windows se queda con ≈ 3"
+        },
+        "decide": "Solo se escribe <code>memory</code> cuando hace falta: subirla de más deja a Windows sin aire; bajarla, a Docker y vLLM.",
+        "conceptos": [
+          "wslconfig"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# WSL2 toma por omisión la mitad de la RAM de Windows; si no llega a RAM_WSL_MIN_GB, el .wslconfig le da todo menos RAM_WINDOWS_GB.\nimport json, sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport receta as rc\nfrom mundo.comun import MUESTRAS, caso\nc = caso()\nfor n in (\"laboratorio-rtx2060\", \"pavilion-gtx1660ti\"):\n    f = json.loads((MUESTRAS / \"fichas\" / f\"{n}.json\").read_text())\n    m = rc.memoria_gb(f, c)\n    print(f\"{n:<22} RAM {f['ram_gib']} GiB · la mitad {f['ram_gib'] / 2:.2f} GiB {'≥' if not m else '<'} {c['RAM_WSL_MIN_GB']} → \"\n          + (\"se queda la omisión\" if not m else f\"memory={m}GB ({f['ram_gib']} − {c['RAM_WINDOWS_GB']}, hacia abajo)\"))\nEOF",
+          "nota": "En tu Mac, con tu memoria_gb() y dos fichas de muestra.",
+          "donde": "mac",
+          "salida": "laboratorio-rtx2060    RAM 15.9 GiB · la mitad 7.95 GiB ≥ 6 → se queda la omisión\npavilion-gtx1660ti     RAM 7.9 GiB · la mitad 3.95 GiB < 6 → memory=4GB (7.9 − 3, hacia abajo)"
+        }
+      },
+      {
+        "id": "idle",
+        "pregunta": "Si nadie usa WSL, ¿cuánto tarda en apagarse?",
+        "formula": "instanceIdleTimeout, en milisegundos: 15000 por omisión; -1 la desactiva (documentación de Microsoft)",
+        "ref": {
+          "cuenta": "15000 ms ÷ 1000",
+          "valor": "15 s después de cerrar la última terminal, Ubuntu se apaga, con sshd y Docker adentro"
+        },
+        "taller": {
+          "cuenta": "los 120 s de espera de probar-ssh.sh contra los 15 s de omisión",
+          "valor": "8 veces más: con la omisión, la segunda conexión ya no encuentra a nadie; con -1, sigue"
+        },
+        "decide": "<code>instanceIdleTimeout=-1</code> en <code>[general]</code> del <code>.wslconfig</code>. Que sshd o Docker estén corriendo no cuenta como uso: según Microsoft, los servicios no mantienen viva la distro.",
+        "conceptos": [
+          "wslconfig"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# instanceIdleTimeout: milisegundos que WSL espera, sin nadie usándolo, antes de apagar la distro.\nomision, kit = 15000, -1\nprint(f\"omisión: {omision:,} ms = {omision / 1000:.0f} s sin terminales ni sesiones abiertas → se apaga, con sshd y Docker adentro\")\nprint(f\"el kit: {kit} → no se apaga sola (documentación de Microsoft: «-1 para desactivar»)\")\nprint(f\"probar-ssh.sh espera 120 s = {120 * 1000 // omision} veces la omisión: con 15000, la segunda conexión ya no encuentra a nadie\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "omisión: 15,000 ms = 15 s sin terminales ni sesiones abiertas → se apaga, con sshd y Docker adentro\nel kit: -1 → no se apaga sola (documentación de Microsoft: «-1 para desactivar»)\nprobar-ssh.sh espera 120 s = 8 veces la omisión: con 15000, la segunda conexión ya no encuentra a nadie"
+        }
+      },
+      {
+        "id": "red",
+        "pregunta": "¿La Mac llega directo a Ubuntu, o hay que reenviar el puerto?",
+        "formula": "build ≥ 22621 (Windows 11 22H2) → mirrored; ≥ 19044 (Windows 10 21H2) → NAT con reenvío; menos → no hay GPU en WSL",
+        "ref": {
+          "cuenta": "la laptop del laboratorio con Windows 11 23H2 (build 22631)",
+          "valor": "mirrored: Ubuntu escucha en la IP de la laptop"
+        },
+        "taller": {
+          "cuenta": "el build de cada ficha de muestra",
+          "valor": "22631, 22621 y 26200: mirrored; la ENVY con Windows 10 22H2 (19045): NAT; una con 1909 (18363): ni GPU"
+        },
+        "decide": "Se decide por el build, como número. Con NAT, la IP de Ubuntu cambia en cada arranque: el reenvío de Windows se rehace cada vez (<code>reenvio.ps1</code>).",
+        "conceptos": [
+          "mirrored",
+          "nat-portproxy"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El build de cada ficha de muestra decide la red: mirrored desde 22621, NAT desde 19044, y antes no hay GPU en WSL.\nimport json, sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport receta as rc\nfrom mundo.comun import MUESTRAS, caso\nc = caso()\nfor p in sorted((MUESTRAS / \"fichas\").glob(\"*.json\")):\n    f = json.loads(p.read_text())\n    try:\n        r = rc.red(f, c)\n    except ValueError as e:\n        r = f\"ValueError: {str(e)[:60]}…\"\n    print(f\"{p.stem:<28} build {f['windows']['build']:>5} · {f['windows']['version']:<5} → {r}\")\nEOF",
+          "nota": "En tu Mac, con tu red() y las 6 fichas de muestra.",
+          "donde": "mac",
+          "salida": "envy-rtx2060-maxq-win10      build 19045 · 22H2  → nat\nenvy-win10-1909              build 18363 · 1909  → ValueError: Windows build 18363: la GPU en WSL2 pide el build 19044 (GPU…\nlaboratorio-rtx2060-al-dia   build 26200 · 25H2  → mirrored\nlaboratorio-rtx2060          build 22631 · 23H2  → mirrored\npavilion-gtx1660ti           build 22621 · 22H2  → mirrored\nvictus15-rtx2050             build 26200 · 25H2  → mirrored"
+        }
+      },
+      {
+        "id": "carga",
+        "pregunta": "¿Cuánto dura la prueba de carga, y cuánto trabajo hace?",
+        "formula": "30 s de reposo + CARGA_MIN × 60 + 60 s de enfriar; nbody hace 20 operaciones por pareja de cuerpos, por iteración: 20 × N² × iteraciones",
+        "ref": {
+          "cuenta": "5 min de carga con nvidia-smi cada 5 s; 262,144 cuerpos y 50 iteraciones",
+          "valor": "390 s ≈ 6.5 min; 60 filas por tabla; 6.872e+13 operaciones por corrida"
+        },
+        "taller": {
+          "cuenta": "a ≈ 2,400 GFLOP/s (una RTX 2060 en FP32, por medir)",
+          "valor": "≈ 28.6 s por corrida → ≈ 10 corridas en la carga"
+        },
+        "decide": "Con ≈ 10 corridas se puede comparar el primer minuto contra el último. Si tu laptop es más lenta, salen menos corridas, y la caída sigue siendo comparable.",
+        "conceptos": [
+          "gflops"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto dura carga.sh y cuántas filas deja, con caso.env; y cuánto trabajo es una corrida de nbody.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\ntotal = 30 + c[\"CARGA_MIN\"] * 60 + 60\nprint(f\"30 s de reposo + {c['CARGA_MIN']} min de carga + 60 s de enfriar = {total} s ≈ {total / 60:.1f} min\")\nprint(f\"filas de nvidia-smi en la carga: {c['CARGA_MIN']} × 60 / {c['MUESTREO_S']} = {c['CARGA_MIN'] * 60 // c['MUESTREO_S']} por tabla (Windows y WSL)\")\nn, it = 262144, 50\nfl = 20 * n * n * it\nprint(f\"nbody: 20 flops × {n:,}² parejas × {it} iteraciones = {fl:.3e} flops\")\nfor g in (2400, 1900):\n    print(f\"  a {g:,} GFLOP/s: {fl / (g * 1e9):.1f} s por corrida → ≈ {c['CARGA_MIN'] * 60 / (fl / (g * 1e9)):.0f} corridas en la carga\")\nEOF",
+          "nota": "En tu Mac, con caso.env.",
+          "donde": "mac",
+          "salida": "30 s de reposo + 5 min de carga + 60 s de enfriar = 390 s ≈ 6.5 min\nfilas de nvidia-smi en la carga: 5 × 60 / 5 = 60 por tabla (Windows y WSL)\nnbody: 20 flops × 262,144² parejas × 50 iteraciones = 6.872e+13 flops\n  a 2,400 GFLOP/s: 28.6 s por corrida → ≈ 10 corridas en la carga\n  a 1,900 GFLOP/s: 36.2 s por corrida → ≈ 8 corridas en la carga"
+        }
+      },
+      {
+        "id": "caida",
+        "pregunta": "¿Cuándo se dice que la laptop «frena» por calor?",
+        "formula": "caída = (GFLOP/s del primer minuto − los del último) ÷ los del primero × 100; frena si pasa de CAIDA_MAX_PCT (10 %, un supuesto) o si nvidia-smi marcó un freno térmico",
+        "ref": {
+          "cuenta": "una laptop gamer bien ventilada: la GPU sube de temperatura y el reloj baja un poco",
+          "valor": "unos puntos de caída: «estable»; la estación 7 afina el umbral"
+        },
+        "taller": {
+          "cuenta": "las dos muestras de calor",
+          "valor": "el laboratorio: 2413.7 GFLOP/s, cae 2.1 % y 79.0 °C: estable. La que frena: cae 20.7 %, 88.0 °C y el reloj baja a 855.0 MHz"
+        },
+        "decide": "Si frena, antes de entrenar (estación 4) se mira la ventilación y la potencia, no el código. Si es estable, la estación 4 puede usar toda la GPU.",
+        "conceptos": [
+          "throttling"
+        ],
+        "confirma": "Paso 8: <code>calor.py</code> con las muestras «laboratorio-estable» y «frena»."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "wsl2",
+      "termino": "WSL2 y la distro",
+      "en": "Windows Subsystem for Linux 2, distribution",
+      "def": "Un Linux de verdad (su propio kernel) dentro de una máquina virtual ligera de Windows. La «distro» es cuál Linux: aquí, Ubuntu 24.04. Ve la GPU por el driver de Windows.",
+      "analogia": "Como un departamento dentro de una casa: tiene su propia puerta y sus muebles, pero usa la luz de la casa.",
+      "importa": "Docker, vLLM y PyTorch corren en Linux. Con WSL2 la laptop con Windows sirve de servidor sin borrar Windows.",
+      "trampa": "Confundir WSL1 con WSL2: la 1 no tiene kernel propio ni GPU. <code>wsl -l -v</code> dice VERSION 2."
+    },
+    {
+      "id": "systemd",
+      "termino": "systemd",
+      "en": "systemd (init system)",
+      "def": "El programa que arranca primero en Linux (el proceso 1) y prende y apaga los servicios: sshd, Docker. Ubuntu en WSL lo trae prendido desde que se instala con wsl --install.",
+      "analogia": "Como el encargado que abre el edificio en la mañana y prende cada oficina.",
+      "importa": "Sin systemd, Docker y sshd no arrancan solos; con él, <code>systemctl enable</code> los deja listos.",
+      "trampa": "Creer que un servicio prendido mantiene viva la distro: WSL se apaga igual si nadie la usa."
+    },
+    {
+      "id": "driver-wsl",
+      "termino": "El driver, solo en Windows",
+      "en": "NVIDIA driver for WSL, libcuda",
+      "def": "En WSL2 el driver de NVIDIA se instala solo en Windows; dentro de Ubuntu aparece solo, como /usr/lib/wsl/lib/libcuda.so y nvidia-smi. No se instala ningún driver de Linux.",
+      "analogia": "Como el agua de un edificio: la toma está en la calle; en cada departamento solo hay una llave.",
+      "importa": "Un driver de Linux dentro de WSL (nvidia-driver-550) tapa el de Windows y nvidia-smi deja de responder.",
+      "trampa": "Seguir una guía de Ubuntu normal y hacer <code>apt install nvidia-driver</code> dentro de WSL."
+    },
+    {
+      "id": "mirrored",
+      "termino": "Red mirrored de WSL2",
+      "en": "WSL mirrored networking mode",
+      "def": "Una forma de red de WSL2 en la que Ubuntu usa las mismas direcciones IP que Windows: la Mac le habla a la IP de la laptop y llega a Ubuntu. Desde Windows 11 22H2.",
+      "analogia": "Como que el departamento comparta el timbre de la casa: quien toca la casa, llega.",
+      "importa": "Con mirrored, la Mac entra al 2222 de la laptop sin reenvíos, y la IP no cambia con cada arranque de WSL.",
+      "trampa": "Olvidar el firewall: en mirrored, el que deja entrar es el de Hyper-V, no el de siempre."
+    },
+    {
+      "id": "nat-portproxy",
+      "termino": "NAT y el reenvío de puerto",
+      "en": "NAT networking, netsh interface portproxy",
+      "def": "La red de omisión de WSL2: Ubuntu vive en una red interna con su propia IP, que cambia en cada arranque. Para llegar desde fuera, Windows reenvía un puerto suyo a esa IP.",
+      "analogia": "Como un conmutador: llamas al número de la oficina y la recepcionista te pasa a la extensión de hoy.",
+      "importa": "En Windows 10 es la única forma: <code>reenvio.ps1</code> apunta el 2222 de Windows al 2222 de Ubuntu.",
+      "trampa": "Configurar el reenvío una vez y olvidarlo: al reiniciar WSL la IP cambia y el reenvío apunta a nadie."
+    },
+    {
+      "id": "wslconfig",
+      "termino": ".wslconfig e instanceIdleTimeout",
+      "en": ".wslconfig, instanceIdleTimeout",
+      "def": "El archivo de configuración de WSL2 en tu carpeta de Windows (%UserProfile%). instanceIdleTimeout dice cuántos ms espera WSL sin uso antes de apagar la distro; -1 la deja prendida.",
+      "analogia": "Como el temporizador de la luz del pasillo: si nadie pasa en 15 s, se apaga; con -1, se queda prendida.",
+      "importa": "Un servidor que se apaga a los 15 s de que sales no es servidor. Y WSL solo lee el archivo después de <code>wsl --shutdown</code>.",
+      "trampa": "Poner la llave en <code>[wsl2]</code> en vez de <code>[general]</code>, o usar vmIdleTimeout, que no se documenta como desactivable."
+    },
+    {
+      "id": "firewall-hyperv",
+      "termino": "El firewall de Hyper-V",
+      "en": "Hyper-V firewall, New-NetFirewallHyperVRule",
+      "def": "En mirrored, el tráfico que entra a WSL lo filtra el firewall de Hyper-V, con sus propias reglas. Una regla «deja entrar TCP al 2222» con el VMCreatorId de WSL abre la puerta.",
+      "analogia": "Como una caseta de vigilancia propia del edificio, además de la de la entrada del fraccionamiento.",
+      "importa": "Sin esa regla, el sshd escucha pero la Mac se queda esperando (timeout).",
+      "trampa": "Abrir el puerto en el firewall de Windows de siempre y no entender por qué no llega."
+    },
+    {
+      "id": "llave-ssh",
+      "termino": "Llave de SSH",
+      "en": "SSH key pair (ed25519)",
+      "def": "Dos archivos: la llave privada, que se queda en tu Mac, y la pública (.pub), que se copia a la laptop. Entrar es probar que tienes la privada, sin mandarla.",
+      "analogia": "Como un candado y su llave: repartes candados (la .pub) y solo tú abres con la llave.",
+      "importa": "Sin contraseñas, nadie en la red puede adivinar la entrada; y la Mac entra sin teclear, lo que piden los scripts.",
+      "trampa": "Copiar la privada a la laptop o pegarla en un chat: entonces ya no es privada."
+    },
+    {
+      "id": "sshd-socket",
+      "termino": "sshd y la activación por socket",
+      "en": "OpenSSH server, systemd socket activation",
+      "def": "sshd es el servidor de SSH. En Ubuntu 24.04 no está corriendo todo el tiempo: systemd escucha el puerto (ssh.socket) y lo arranca cuando llega alguien.",
+      "analogia": "Como un timbre que despierta al portero solo cuando alguien toca.",
+      "importa": "Por eso, al cambiar el puerto se hace <code>systemctl daemon-reload</code> y se reinicia <code>ssh.socket</code>, no solo ssh.",
+      "trampa": "Cambiar Port y reiniciar solo ssh.service: el socket sigue escuchando en el 22."
+    },
+    {
+      "id": "tunel-ssh",
+      "termino": "Túnel de SSH",
+      "en": "SSH local port forwarding (-L)",
+      "def": "Con <code>ssh -L 8300:127.0.0.1:8000</code>, lo que tu Mac manda a su puerto 8300 viaja cifrado por SSH y sale en el 8000 de la laptop, aunque ese puerto no esté abierto a la red.",
+      "analogia": "Como un tubo neumático privado entre dos oficinas: lo que metes en un lado sale en el otro.",
+      "importa": "Así usa IA Privada 7 el servidor del modelo: sin abrir más puertos que el 2222.",
+      "trampa": "Abrir el 8000 a toda la red para «probar rápido»."
+    },
+    {
+      "id": "docker-engine",
+      "termino": "Docker Engine y Docker Desktop",
+      "en": "Docker Engine, Docker Desktop",
+      "def": "Docker Engine es el servidor de contenedores de Linux, instalado dentro de Ubuntu. Docker Desktop es una app de Windows que trae su propio Docker y lo conecta a WSL.",
+      "analogia": "Como cocinar en la cocina del departamento (Engine) o pedirle al restaurante de la planta baja (Desktop).",
+      "importa": "IA Privada 8 asume Docker Engine dentro de WSL, controlado por SSH. Desktop funciona, pero Docker pide no tener los dos.",
+      "trampa": "Instalar los dos «por si acaso»: dos Docker distintos y no sabes cuál contesta."
+    },
+    {
+      "id": "container-toolkit",
+      "termino": "NVIDIA Container Toolkit",
+      "en": "NVIDIA Container Toolkit, nvidia-ctk",
+      "def": "El puente entre Docker y la GPU: cuando un contenedor pide <code>--gpus all</code>, el Toolkit le pone adentro el driver y los dispositivos de la GPU.",
+      "analogia": "Como el electricista que conecta cada departamento nuevo a la luz del edificio.",
+      "importa": "Sin él, <code>docker run --gpus all</code> dice «could not select device driver»: el contenedor no ve la GPU.",
+      "trampa": "Instalarlo y no correr <code>nvidia-ctk runtime configure --runtime=docker</code> y reiniciar Docker."
+    },
+    {
+      "id": "energia",
+      "termino": "Suspensión y la tapa",
+      "en": "power plan, powercfg",
+      "def": "Windows suspende o hiberna la laptop tras un rato sin uso, o al cerrar la tapa. powercfg cambia esos tiempos y la acción de la tapa, conectada a la corriente (AC).",
+      "analogia": "Como la televisión que se apaga sola si no tocas el control.",
+      "importa": "Una laptop dormida no contesta el SSH. Sin batería, siempre está en AC: esas son las líneas que importan.",
+      "trampa": "Cambiar solo lo de batería (DC): la laptop sin batería usa la configuración de AC."
+    },
+    {
+      "id": "saltos-linea",
+      "termino": "Saltos de línea de Windows y de Linux",
+      "en": "line endings, CRLF vs LF",
+      "def": "Windows termina cada línea con dos bytes, CR y LF (\\r\\n); Linux, solo con LF (\\n). bash no entiende el CR: lo toma como parte del comando.",
+      "analogia": "Como un formulario que trae un espacio invisible al final de cada renglón: la máquina lo lee y no coincide.",
+      "importa": "Un .sh editado en el Bloc de notas truena en Ubuntu con «$'\\r': command not found».",
+      "trampa": "Arreglarlo a mano línea por línea: <code>sed -i 's/\\r$//'</code> o el selector «LF» del editor."
+    },
+    {
+      "id": "throttling",
+      "termino": "Frenos de reloj",
+      "en": "clock throttling, clocks_event_reasons",
+      "def": "Cuando la GPU se calienta o llega a su límite de potencia, baja su reloj para protegerse. nvidia-smi dice por qué: freno térmico (thermal) o de potencia (power cap).",
+      "analogia": "Como un corredor que baja el paso cuando se acalora.",
+      "importa": "En una laptop sin batería y con poca ventilación, el entrenamiento de la estación 4 puede ir cada vez más lento.",
+      "trampa": "Ver «sw_power_cap» y pensar que está mal: llegar al límite de potencia bajo carga es normal."
+    },
+    {
+      "id": "gflops",
+      "termino": "GFLOP/s",
+      "en": "giga floating-point operations per second",
+      "def": "Miles de millones de operaciones con decimales por segundo: cuánto trabajo hace la GPU. nbody lo reporta en cada corrida.",
+      "analogia": "Como los kilómetros por hora de un coche: la misma ruta, más o menos rápido.",
+      "importa": "Comparar los GFLOP/s del primer minuto con los del último dice si la GPU frenó, mejor que la temperatura sola.",
+      "trampa": "Comparar los GFLOP/s de nbody con los de la ficha técnica: cada programa aprovecha la GPU distinto."
+    },
+    {
+      "id": "huella",
+      "termino": "Huella (sha256)",
+      "en": "SHA-256 hash, fingerprint",
+      "def": "Un número de 64 caracteres que sale de los bytes de un archivo: si cambia un byte, cambia toda. Guardarla dice de qué archivo salió un resultado.",
+      "analogia": "Como el número de serie de un billete.",
+      "importa": "entorno.json guarda las huellas de las dos capturas y de la receta: si llega una captura nueva y nadie rehace la auditoría, se nota.",
+      "trampa": "Comparar por fecha o por nombre: una captura nueva se llama igual que la vieja."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene tres mitades. <b>Para la laptop, en Windows</b>: <code>preparar-windows.ps1</code> (el <code>.wslconfig</code>, el firewall y la energía) y <code>reenvio.ps1</code> (solo con red NAT). <b>Para la laptop, en Ubuntu</b>: <code>sshd.sh</code> (el SSH en el 2222, solo con llave), <code>instalar.sh</code> (Docker Engine y el Toolkit, con versiones fijas), <code>revisar-entorno.sh</code> (solo lee y deja una captura) y <code>carga.sh</code> (5 minutos de nbody con nvidia-smi). <b>Para tu Mac</b>: <code>mac/probar-ssh.sh</code> y lo que escribes, más 19 <b>muestras</b> (6 fichas, 7 capturas del entorno, 3 de la Mac y 3 de calor) con la forma exacta de las reales: no son de ninguna laptop. En <code>entrada/</code>, las del laboratorio, para que todo el Guiado corra antes de tocar tu laptop. En tu Mac no hay contenedores ni paquetes: solo Python.",
+    "trae": [
+      {
+        "que": "windows/preparar-windows.ps1 y windows/reenvio.ps1",
+        "detalle": "En ASCII para Windows PowerShell 5.1, como administrador. El primero escribe el <code>.wslconfig</code> en UTF-8 sin BOM (respalda el anterior en <code>.wslconfig.antes-dojo</code>), la regla del firewall (de Hyper-V con mirrored, de Windows con NAT) y la energía con <code>powercfg</code>; revisa antes que el driver sea de la rama 580 o más. <code>-SoloMostrar</code> no cambia nada."
+      },
+      {
+        "que": "wsl/sshd.sh y wsl/sshd-dojo.conf",
+        "detalle": "openssh-server, el puerto 2222, solo llave, sin root; tu <code>.pub</code> en <code>~/.ssh/authorized_keys</code> con permisos 600; <code>sshd -t</code> antes de reiniciar <code>ssh.socket</code>."
+      },
+      {
+        "que": "wsl/instalar.sh",
+        "detalle": "Los pasos oficiales de Docker para Ubuntu 24.04 (Docker Engine 29.10.2) y del NVIDIA Container Toolkit (1.20.2), con las versiones fijas; se detiene si no es 24.04, si hay Docker Desktop o si hay un driver de NVIDIA de Linux. Al final, <code>nvidia-smi</code> en un contenedor."
+      },
+      {
+        "que": "wsl/revisar-entorno.sh, wsl/carga.sh y mac/probar-ssh.sh",
+        "detalle": "Los que dejan las capturas: el entorno (22 secciones), 5 minutos de carga (nvidia-smi de Windows y de WSL cada 5 s, y los GFLOP/s de cada corrida de nbody) y la prueba desde la Mac (SSH, la GPU, el túnel y 2 minutos sin nadie)."
+      },
+      {
+        "que": "caso.env",
+        "detalle": "Los números del caso, cada uno con su fuente: el driver mínimo (580), los builds (19044 y 22621), el puerto (2222), instanceIdleTimeout (-1), la RAM de WSL, la carga (5 min, cada 5 s, la tabla de Windows) y los umbrales de calor (10 % y 85 °C, supuestos)."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 8 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: un .sh con saltos de Windows, el puerto 22, el SSH con contraseña, el apagado de omisión, una captura nueva sin auditar y el calor leído de WSL."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/receta.py",
+        "hace": "Pasos 2 y 3: la red, la memoria y el .wslconfig de tu laptop; los pasos de la receta, en orden, con su máquina y sus comandos."
+      },
+      {
+        "archivo": "pipeline/revisar.py",
+        "hace": "Pasos 6 y 7: las capturas en secciones; los criterios del driver, la GPU en el contenedor, el .wslconfig y «sigue prendida»; entorno.json y entorno.md."
+      },
+      {
+        "archivo": "pipeline/calor.py",
+        "hace": "Paso 8: la tabla de nvidia-smi, las corridas de nbody y el resumen: temperatura, reloj, caída y frenos."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3), sin paquetes, y el cliente de SSH que ya trae",
+      "Para los pasos 4 a 9: la laptop con GPU NVIDIA, Windows 10 21H2 o más nuevo (mejor Windows 11 22H2 o más), conectada a la corriente, en la misma red que tu Mac, con ≈ 15 GB libres y permisos de administrador",
+      "Internet en la laptop: el driver (≈ 700 MB), Ubuntu, Docker y el Toolkit, y la imagen de la carga (≈ 122 MB)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "La laptop del laboratorio",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas las capturas de la tuya",
+        "diferencia": "Tienen la forma exacta de las reales, pero sus números no son de ninguna laptop: la receta, la auditoría y el calor lo dicen («MUESTRA del kit») hasta que pongas las tuyas."
+      },
+      {
+        "nube": "Docker Engine dentro de WSL",
+        "local": "Docker Desktop, si ya lo tienes",
+        "diferencia": "Funciona (la auditoría lo marca «ojo»), pero IA Privada 8 asume Docker Engine dentro de WSL, y Docker pide no tener los dos. instalar.sh se detiene si ve Docker Desktop: o lo quitas, o te quedas con él y te saltas instalar.sh."
+      },
+      {
+        "nube": "Windows 11 con red mirrored",
+        "local": "Windows 10 21H2 o 22H2 con red NAT",
+        "diferencia": "La Mac entra igual, pero por un reenvío de Windows que apunta a la IP de hoy de Ubuntu: después de cada arranque de WSL hay que correr reenvio.ps1 otra vez."
+      }
+    ],
+    "arranque": "unzip gpu-casa-entorno.zip && cd gpu-casa-entorno\ncp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # tu ficha de la estación 1, si ya la tienes\npython3 verificar.py mundo scripts entrada",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las 19 muestras, los scripts de la laptop sanos y las capturas del laboratorio en entrada/.",
+      "conceptos": [
+        "wsl2"
+      ],
+      "explica": "Lo que se piensa en esta estación corre en tu Mac; lo que se instala, en la laptop, con los scripts del kit. En la Mac no hace falta nada más que Python: el kit no usa paquetes. <code>verificar.py mundo scripts entrada</code> revisa Python, las muestras y <code>caso.env</code>; que los scripts de Ubuntu tengan saltos de línea de Linux y los de Windows estén en ASCII; que el sshd sea solo con llave; y que <code>entrada/</code> tenga la ficha y las tres capturas. Si ya hiciste la estación 1, copia tu <code>equipo.json</code> a <code>entrada/</code>: la receta sale de esa ficha. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/calor-crudo.txt\n./entrada/entorno-crudo.txt\n./entrada/equipo.json\n./entrada/mac-ssh.txt\n./mac/probar-ssh.sh\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/calor.py\n./pipeline/receta.py\n./pipeline/revisar.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py\n./windows/preparar-windows.ps1\n./windows/reenvio.ps1\n./wsl/carga.sh\n./wsl/instalar.sh\n./wsl/revisar-entorno.sh\n./wsl/sshd-dojo.conf\n./wsl/sshd.sh"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 19 muestras · caso.env con las cifras del laboratorio\n✓ scripts    5 scripts de bash con saltos de Linux · 2 .ps1 en ASCII · sshd en el 2222, solo llave\n✓ entrada    ficha: MUESTRA (GeForce RTX 2060) · entorno-crudo: MUESTRA · mac-ssh: MUESTRA · calor-crudo: MUESTRA\n\n3/3 en verde"
+        },
+        {
+          "code": "python3 verificar.py wslconfig receta revisar calor listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ wslconfig  red todavía es el esqueleto (paso 2: red)\n✗ receta     receta todavía es el esqueleto (paso 3: receta)\n✗ revisar    secciones todavía es el esqueleto (paso 6: secciones)\n✗ calor      tabla todavía es el esqueleto (paso 8: tabla)\n✗ listo      falta entorno.json: python3 pipeline/revisar.py\n\n0/5 en verde · falta: wslconfig, receta, revisar, calor, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: Python 3.10 o más, las 19 muestras, <code>caso.env</code> con las cifras del laboratorio, los scripts sanos y la ficha y las capturas en <code>entrada/</code> (si son muestras, lo dice).",
+      "ojo": "Si copiaste tu <code>equipo.json</code> y <code>entrada</code> dice «MUESTRA», copiaste el de otra carpeta: el de la estación 1 dice <code>\"muestra\": false</code> cuando salió de tu captura."
+    },
+    {
+      "n": 1,
+      "id": "scripts",
+      "titulo": "Los scripts de la laptop: qué hace cada uno y dónde corre",
+      "objetivo": "Saber qué cambia cada script en la laptop, en qué máquina corre, y por qué los de Ubuntu van con saltos de Linux y los de Windows en ASCII.",
+      "conceptos": [
+        "systemd",
+        "sshd-socket",
+        "saltos-linea"
+      ],
+      "explica": "La laptop se arregla con scripts, no a mano: así se puede repetir y revisar. En Windows, <code>preparar-windows.ps1</code> escribe el <code>.wslconfig</code>, abre el puerto en el firewall y cambia la energía; va en ASCII porque Windows PowerShell 5.1 lee un .ps1 sin BOM en la codificación vieja de Windows. En Ubuntu, <code>sshd.sh</code> instala el servidor de SSH: en Ubuntu 24.04 no corre todo el tiempo; <b>systemd</b>, el proceso que arranca los servicios, escucha el puerto con <code>ssh.socket</code> y lo despierta cuando llega alguien (<b>activación por socket</b>). Por eso, al cambiar el puerto se hace <code>daemon-reload</code> y se reinicia el socket. El <code>sshd-dojo.conf</code> va primero (<code>10-dojo.conf</code>): en sshd, el primer valor que encuentra gana. <code>instalar.sh</code> sigue las guías oficiales de Docker y de NVIDIA con las versiones fijas, y <code>revisar-entorno.sh</code> solo lee. Los de Ubuntu llevan <b>saltos de línea de Linux</b> (LF): si alguien los guarda en el Bloc de notas, quedan con CR LF y bash truena.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "wsl/sshd.sh",
+          "code": "#!/usr/bin/env bash\n# El sshd de WSL en el puerto 2222, solo con llave. Se corre UNA vez, en la laptop, dentro de Ubuntu (antes de que la Mac\n# pueda entrar no hay otra forma). Pide tu contraseña de Linux (sudo).\n#\n#   bash /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno/wsl/sshd.sh \\\n#        /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/laptop-dojo.pub\n#\n# Instala openssh-server, copia sshd-dojo.conf a /etc/ssh/sshd_config.d/10-dojo.conf, agrega tu llave PÚBLICA a\n# ~/.ssh/authorized_keys (con los permisos que pide sshd) y regenera ssh.socket: en Ubuntu 24.04 el puerto lo abre systemd\n# (socket activation), no sshd, así que cambiar «Port» pide daemon-reload y reiniciar ssh.socket. Se puede volver a correr.\nset -euo pipefail\nAQUI=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nPUB=\"${1:?uso: bash sshd.sh <ruta a tu llave .pub>}\"\n[ -f \"$PUB\" ] || { echo \"✗ no encuentro $PUB: copia ahí la .pub de tu Mac (la pública: la privada nunca sale de la Mac)\"; exit 1; }\ngrep -q '^ssh-' \"$PUB\" || { echo \"✗ $PUB no parece una llave pública de SSH (empieza con ssh-ed25519 o ssh-rsa)\"; exit 1; }\ngrep -q 'PRIVATE KEY' \"$PUB\" && { echo \"✗ $PUB es una llave PRIVADA: esa nunca sale de tu Mac. Copia la que termina en .pub\"; exit 1; }\n[ \"$(ps -p 1 -o comm=)\" = systemd ] || { echo \"✗ systemd no es el proceso 1: en /etc/wsl.conf pon [boot] systemd=true y en Windows: wsl --shutdown\"; exit 1; }\n\nsudo apt-get update -q\nsudo apt-get install -y -q openssh-server\nsudo install -m 0644 \"$AQUI/sshd-dojo.conf\" /etc/ssh/sshd_config.d/10-dojo.conf\ninstall -d -m 0700 ~/.ssh\ntouch ~/.ssh/authorized_keys && chmod 0600 ~/.ssh/authorized_keys\nllave=\"$(tr -d '\\r' < \"$PUB\" | head -1)\"\ngrep -qxF \"$llave\" ~/.ssh/authorized_keys || echo \"$llave\" >> ~/.ssh/authorized_keys\nsudo install -d -m 0755 /run/sshd               # con ssh.socket, esta carpeta a veces no existe hasta la primera conexión\nsudo sshd -t                                   # revisa la configuración antes de reiniciar: si está mal, se detiene aquí\nsudo systemctl daemon-reload\nsudo systemctl enable --now ssh.socket\nsudo systemctl restart ssh.socket\nsleep 1\necho \"--- escucha:\"; ss -tlnH 'sport = :2222'\necho \"--- sshd -T:\"; sudo sshd -T | grep -Ei '^(port|passwordauthentication|pubkeyauthentication) '\necho \"--- llaves en authorized_keys: $(grep -c '^ssh-' ~/.ssh/authorized_keys)\"\necho \"✓ listo. Tu IP (la de la laptop, con mirrored): $(hostname -I)\"",
+          "nota": "Viene en el kit: corre una vez en la terminal de Ubuntu, en el paso 4."
+        },
+        {
+          "lang": "text",
+          "path": "windows/preparar-windows.ps1",
+          "code": "# preparar-windows.ps1 v1 - Dojo, Tu GPU en casa, estacion 2 (entorno).\n# Deja Windows como lo pide la rama: el .wslconfig de tu receta, la puerta del firewall para el sshd de WSL y la laptop sin\n# suspenderse ni hibernar conectada a la corriente (ni al cerrar la tapa). Corre en PowerShell COMO ADMINISTRADOR:\n#\n#   powershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0\n#\n# -Red mirrored : WSL usa la red de Windows; se abre el puerto en el firewall de Hyper-V (el que filtra a WSL).\n# -Red nat      : Windows 10 (sin mirrored). Se abre el puerto en el firewall de Windows y despues va reenvio.ps1.\n# -InactivoMs   : instanceIdleTimeout del .wslconfig. -1 = WSL no apaga tu Ubuntu por estar ocioso.\n# -MemoriaGB    : 0 = la RAM que WSL toma por omision (la mitad). Otro numero = memory=<n>GB.\n# -SoloMostrar  : dice lo que haria, sin cambiar nada (no pide administrador).\n#\n# El .wslconfig anterior queda como .wslconfig.antes-dojo. No instala nada. Va en ASCII a proposito: Windows PowerShell 5.1\n# lee un .ps1 sin BOM en la codificacion vieja de Windows y romperia los acentos.\nparam(\n  [ValidateSet('mirrored', 'nat')][string]$Red = 'mirrored',\n  [int]$Puerto = 2222,\n  [int]$InactivoMs = -1,\n  [int]$MemoriaGB = 0,\n  [switch]$SoloMostrar\n)\n$ErrorActionPreference = 'Stop'\n$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())\n$admin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\nif (-not $admin -and -not $SoloMostrar) {\n  Write-Host 'X Abre PowerShell como administrador (Inicio > PowerShell > clic derecho > Ejecutar como administrador).'\n  exit 1\n}\nfunction Hacer([string]$que, [scriptblock]$bloque) {\n  if ($SoloMostrar) { Write-Host \"  (haria) $que\" } else { & $bloque; Write-Host \"  ok  $que\" }\n}\n\nWrite-Host '== 1/4 El driver de NVIDIA (solo se lee)'\n$smi = & nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>$null\nif (-not $smi) { Write-Host 'X No hay nvidia-smi: instala el driver de NVIDIA para Windows primero (paso driver de tu receta).'; exit 1 }\n$version = (($smi | Select-Object -First 1) -split ',')[1].Trim()\n$rama = [int]($version.Split('.')[0])\nif ($rama -lt 580) { Write-Host \"X Driver $version (rama $rama): la rama pide 580 o mas nueva. Actualizalo y vuelve a correr esto.\"; exit 1 }\nWrite-Host \"  ok  $($smi | Select-Object -First 1)\"\n\nWrite-Host '== 2/4 El .wslconfig'\n$lineas = @('[general]', \"instanceIdleTimeout=$InactivoMs\")\n$wsl2 = @()\nif ($Red -eq 'mirrored') { $wsl2 += 'networkingMode=mirrored' }\nif ($MemoriaGB -gt 0) { $wsl2 += \"memory=$($MemoriaGB)GB\" }\nif ($wsl2.Count -gt 0) { $lineas += ''; $lineas += '[wsl2]'; $lineas += $wsl2 }\n$texto = ($lineas -join \"`n\") + \"`n\"\n$archivo = Join-Path $env:USERPROFILE '.wslconfig'\nWrite-Host $texto\nHacer \"escribir $archivo (el anterior, si habia, queda como .wslconfig.antes-dojo)\" {\n  if (Test-Path $archivo) { Copy-Item $archivo \"$archivo.antes-dojo\" -Force }\n  [System.IO.File]::WriteAllText($archivo, $texto, (New-Object System.Text.UTF8Encoding($false)))\n}\n\nWrite-Host \"== 3/4 El firewall: dejar entrar al puerto $Puerto\"\nif ($Red -eq 'mirrored') {\n  $regla = Get-NetFirewallHyperVRule -Name WSL-SSH -ErrorAction SilentlyContinue\n  if ($regla) { Write-Host \"  ok  ya existe la regla WSL-SSH de Hyper-V (puertos: $($regla.LocalPorts))\" }\n  else {\n    Hacer \"regla de Hyper-V WSL-SSH: entrada, TCP $Puerto, hacia WSL\" {\n      New-NetFirewallHyperVRule -Name WSL-SSH -DisplayName 'WSL SSH' -Direction Inbound `\n        -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts $Puerto | Out-Null\n    }\n  }\n} else {\n  $regla = Get-NetFirewallRule -Name WSL-SSH-reenvio -ErrorAction SilentlyContinue\n  if ($regla) { Write-Host '  ok  ya existe la regla WSL-SSH-reenvio del firewall de Windows' }\n  else {\n    Hacer \"regla del firewall de Windows WSL-SSH-reenvio: entrada, TCP $Puerto, red privada\" {\n      New-NetFirewallRule -Name WSL-SSH-reenvio -DisplayName 'WSL SSH (reenvio)' -Direction Inbound -Protocol TCP `\n        -LocalPort $Puerto -Action Allow -Profile Private | Out-Null\n    }\n  }\n  Write-Host '  Despues de arrancar WSL: reenvio.ps1 (como administrador), cada vez que WSL arranque.'\n}\n\nWrite-Host '== 4/4 La energia, conectada a la corriente (AC)'\nHacer 'no suspender (standby-timeout-ac 0)' { powercfg /change standby-timeout-ac 0 }\nHacer 'no hibernar (hibernate-timeout-ac 0)' { powercfg /change hibernate-timeout-ac 0 }\nHacer 'al cerrar la tapa: no hacer nada (LIDACTION 0)' {\n  powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0\n  powercfg /setactive SCHEME_CURRENT\n}\n\nWrite-Host ''\nWrite-Host 'Listo. Ahora: wsl --shutdown, espera 8 segundos (wsl --list --running: nada corriendo) y vuelve a abrir Ubuntu.'",
+          "nota": "Viene en el kit: corre como administrador en el paso 4. <code>-SoloMostrar</code> enseña lo que haría sin cambiar nada."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "file wsl/*.sh wsl/*.conf mac/*.sh windows/*.ps1",
+          "nota": "Los .sh en UTF-8 sin «CRLF»; los .ps1, «ASCII text».",
+          "donde": "mac",
+          "salida": "wsl/carga.sh:                 Bourne-Again shell script text executable, Unicode text, UTF-8 text\nwsl/instalar.sh:              Bourne-Again shell script text executable, Unicode text, UTF-8 text\nwsl/revisar-entorno.sh:       Bourne-Again shell script text executable, Unicode text, UTF-8 text\nwsl/sshd.sh:                  Bourne-Again shell script text executable, Unicode text, UTF-8 text\nwsl/sshd-dojo.conf:           Unicode text, UTF-8 text\nmac/probar-ssh.sh:            Bourne-Again shell script text executable, Unicode text, UTF-8 text\nwindows/preparar-windows.ps1: ASCII text\nwindows/reenvio.ps1:          ASCII text"
+        },
+        {
+          "code": "for f in wsl/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done",
+          "nota": "<code>bash -n</code> lee el script sin correrlo: solo revisa la sintaxis.",
+          "donde": "mac",
+          "salida": "wsl/carga.sh: sintaxis ok\nwsl/instalar.sh: sintaxis ok\nwsl/revisar-entorno.sh: sintaxis ok\nwsl/sshd.sh: sintaxis ok\nmac/probar-ssh.sh: sintaxis ok"
+        },
+        {
+          "code": "grep -v \"^#\" wsl/sshd-dojo.conf",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Port 2222\nPubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no"
+        },
+        {
+          "code": "sed -n '/^param(/,/^)/p' windows/preparar-windows.ps1",
+          "nota": "Los parámetros: los llena tu receta (paso 3).",
+          "donde": "mac",
+          "salida": "param(\n  [ValidateSet('mirrored', 'nat')][string]$Red = 'mirrored',\n  [int]$Puerto = 2222,\n  [int]$InactivoMs = -1,\n  [int]$MemoriaGB = 0,\n  [switch]$SoloMostrar\n)"
+        },
+        {
+          "code": "grep -n \"^DOCKER_VERSION\\|^NVIDIA_CONTAINER_TOOLKIT_VERSION\" wsl/instalar.sh",
+          "nota": "Fijas a propósito: la misma versión en tu laptop y en la del laboratorio.",
+          "donde": "mac",
+          "salida": "12:DOCKER_VERSION=\"5:29.10.2-1~ubuntu.24.04~noble\"\n13:NVIDIA_CONTAINER_TOOLKIT_VERSION=\"1.20.2-1\""
+        },
+        {
+          "code": "python3 -c \"import re; print(' · '.join(m.strip('\\\"') for m in re.findall(r'^\\s*seccion (\\\"[^\\\"]+\\\"|\\S+)', open('wsl/revisar-entorno.sh').read(), re.M)))\"",
+          "nota": "Lo que lee <code>revisar-entorno.sh</code>, una sección por cosa.",
+          "donde": "mac",
+          "salida": "os-release · kernel · wsl-version · systemd · red · wslconfig · nvidia-smi · libcuda · paquetes-nvidia · docker · toolkit · gpu-en-contenedor · sshd · llaves · firewall · portproxy · energia STANDBYIDLE · energia HIBERNATEIDLE · energia LIDACTION · memoria · uptime"
+        },
+        {
+          "code": "python3 verificar.py scripts",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts    5 scripts de bash con saltos de Linux · 2 .ps1 en ASCII · sshd en el 2222, solo llave\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py scripts</code> en verde: los 5 scripts de bash con «#!/usr/bin/env bash» y saltos LF, los 2 .ps1 en ASCII, y el sshd en el puerto de <code>caso.env</code>, solo con llave y sin root.",
+      "ojo": "Si abres un .sh en Windows para leerlo, no lo guardes. Y si lo editas, en VS Code abajo a la derecha tiene que decir «LF», no «CRLF».",
+      "en_pagina": {
+        "conceptos": [
+          "systemd",
+          "sshd-socket",
+          "saltos-linea"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "wslconfig",
+      "titulo": "La red, la memoria y el .wslconfig de tu laptop",
+      "objetivo": "red(), memoria_gb() y wslconfig(): mirrored o NAT por el build, memory solo si hace falta, e instanceIdleTimeout=-1.",
+      "conceptos": [
+        "mirrored",
+        "nat-portproxy",
+        "wslconfig"
+      ],
+      "explica": "Tres decisiones que salen de la ficha. La <b>red</b>: con Windows 11 22H2 o más (build ≥ 22621), <b>mirrored</b>: Ubuntu usa la IP de la laptop. Con Windows 10 21H2 o 22H2 (≥ 19044), <b>NAT</b>: Ubuntu vive en una red interna y Windows reenvía el puerto. Con menos, no hay GPU en WSL y <code>red()</code> lo dice con un error. La <b>memoria</b>: WSL2 toma la mitad de la RAM; si eso no llega a 6 GB, se le da todo menos 3 para Windows. Y el <b>apagado</b>: por omisión WSL apaga Ubuntu 15 s después de que se cierra la última terminal o sesión, y un sshd o Docker corriendo no cuenta como uso. <code>instanceIdleTimeout=-1</code> en <code>[general]</code> lo desactiva (documentación de Microsoft). Todo eso es el <code>.wslconfig</code>, que va en tu carpeta de Windows y WSL lee al arrancar.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/receta.py",
+          "code": "def rama(driver: str) -> int:\n    \"\"\"«456.71» → 456: la rama es el número antes del punto.\"\"\"\n    return int(str(driver).split(\".\")[0])\n\n\ndef red(ficha: dict, caso: dict) -> str:\n    b = ficha[\"windows\"][\"build\"]\n    if b >= caso[\"MIRRORED_BUILD\"]:\n        return \"mirrored\"\n    if b >= caso[\"GPU_WSL_BUILD\"]:\n        return \"nat\"\n    raise ValueError(f\"Windows build {b}: la GPU en WSL2 pide el build {caso['GPU_WSL_BUILD']} (GPU_WSL_BUILD: Windows 10 21H2) o más nuevo. \"\n                     \"Actualiza Windows antes de esta estación\")\n\n\ndef memoria_gb(ficha: dict, caso: dict) -> int:\n    \"\"\"0 si la mitad de la RAM ya alcanza (WSL usa su omisión); si no, lo que le queda después de dejarle RAM_WINDOWS_GB a Windows.\"\"\"\n    if ficha[\"ram_gib\"] / 2 >= caso[\"RAM_WSL_MIN_GB\"]:\n        return 0\n    return math.floor(ficha[\"ram_gib\"] - caso[\"RAM_WINDOWS_GB\"])\n\n\ndef wslconfig(ficha: dict, caso: dict) -> str:\n    wsl2 = []\n    if red(ficha, caso) == \"mirrored\":\n        wsl2.append(\"networkingMode=mirrored\")\n    m = memoria_gb(ficha, caso)\n    if m:\n        wsl2.append(f\"memory={m}GB\")\n    secciones = [[\"[general]\", f\"instanceIdleTimeout={caso['INSTANCE_IDLE_MS']}\"]]\n    if wsl2:\n        secciones.append([\"[wsl2]\"] + wsl2)\n    return \"\\n\\n\".join(\"\\n\".join(s) for s in secciones) + \"\\n\"",
+          "nota": "Solo estas cuatro; el archivo completo, en el paso 3. <code>rama()</code> viene hecha."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 - <<'EOF'\n# El build de cada ficha de muestra decide la red: mirrored desde 22621, NAT desde 19044, y antes no hay GPU en WSL.\nimport json, sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport receta as rc\nfrom mundo.comun import MUESTRAS, caso\nc = caso()\nfor p in sorted((MUESTRAS / \"fichas\").glob(\"*.json\")):\n    f = json.loads(p.read_text())\n    try:\n        r = rc.red(f, c)\n    except ValueError as e:\n        r = f\"ValueError: {str(e)[:60]}…\"\n    print(f\"{p.stem:<28} build {f['windows']['build']:>5} · {f['windows']['version']:<5} → {r}\")\nEOF",
+          "nota": "Las 6 fichas de muestra, por su build.",
+          "donde": "mac",
+          "salida": "envy-rtx2060-maxq-win10      build 19045 · 22H2  → nat\nenvy-win10-1909              build 18363 · 1909  → ValueError: Windows build 18363: la GPU en WSL2 pide el build 19044 (GPU…\nlaboratorio-rtx2060-al-dia   build 26200 · 25H2  → mirrored\nlaboratorio-rtx2060          build 22631 · 23H2  → mirrored\npavilion-gtx1660ti           build 22621 · 22H2  → mirrored\nvictus15-rtx2050             build 26200 · 25H2  → mirrored"
+        },
+        {
+          "code": "python3 pipeline/receta.py --muestra envy-rtx2060-maxq-win10 | sed -n '/^```ini/,/^```$/p'",
+          "nota": "Windows 10: sin <code>networkingMode</code> (NAT es la omisión) y con 16 GB, sin <code>memory</code>: <code>[wsl2]</code> no se escribe.",
+          "donde": "mac",
+          "salida": "```ini\n[general]\ninstanceIdleTimeout=-1\n```"
+        },
+        {
+          "code": "python3 pipeline/receta.py --muestra pavilion-gtx1660ti | sed -n '/^```ini/,/^```$/p'",
+          "nota": "Una de 8 GB: <code>memory</code> sí.",
+          "donde": "mac",
+          "salida": "```ini\n[general]\ninstanceIdleTimeout=-1\n\n[wsl2]\nnetworkingMode=mirrored\nmemory=4GB\n```"
+        },
+        {
+          "code": "python3 verificar.py wslconfig",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ wslconfig  mirrored por build ≥ 22621, NAT en Windows 10 · instanceIdleTimeout=-1 · memory solo con poca RAM · 1909 rechazado\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py wslconfig</code> en verde: la red de las 5 fichas por su build, el <code>.wslconfig</code> exacto de cada una, y Windows 10 1909 rechazado con un error que dice «GPU_WSL_BUILD».",
+      "ojo": "Las llaves del <code>.wslconfig</code> van sin espacios alrededor del «=», una por línea, y en ASCII. Y la llave es <code>instanceIdleTimeout</code>, en <code>[general]</code>: <code>vmIdleTimeout</code> es otra cosa (cuánto vive la máquina virtual cuando ya no hay distros) y no se documenta que acepte -1.",
+      "en_pagina": {
+        "conceptos": [
+          "mirrored",
+          "nat-portproxy",
+          "wslconfig"
+        ],
+        "precalculos": [
+          "ram-wsl",
+          "idle",
+          "red"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "receta",
+      "titulo": "La receta: los pasos de tu laptop, en orden",
+      "objetivo": "pasos() y receta(): de las plantillas a los comandos exactos de tu laptop, con su máquina, y RECETA.md para tenerlo a la mano en el celular.",
+      "conceptos": [
+        "driver-wsl"
+      ],
+      "explica": "Las <code>PLANTILLAS</code> de <code>receta.py</code> ya traen cada paso: dónde corre (Windows, Windows como administrador, WSL o tu Mac), su título, sus comandos con huecos (<code>{PUERTO_SSH}</code>, <code>{red}</code>…) y su porqué. <code>pasos()</code> elige cuáles van y los llena: el <b>driver</b> solo si tu rama es menor que 580 (y solo en Windows: dentro de WSL el driver ya aparece solo); el <b>reenvío</b> solo con NAT. <code>receta()</code> junta todo con la huella de tu ficha, y <code>markdown()</code> (ya hecha) escribe <code>RECETA.md</code>. Desde ahí, los comandos de la laptop salen de tu receta, no de esta página: así llevan tu red, tu puerto y tu <code>.wslconfig</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/receta.py",
+          "code": "\"\"\"La receta de tu laptop: de la ficha de la estación 1 (entrada/equipo.json) a lo que hay que hacer, en orden, en qué\nmáquina y con qué comando exacto, y el .wslconfig que va en Windows. Pasos 2 y 3 del Guiado.\n\n    python3 pipeline/receta.py                                   # con entrada/equipo.json → receta/RECETA.md, receta/wslconfig, receta/receta.json\n    python3 pipeline/receta.py --muestra envy-rtx2060-maxq-win10 # con una ficha de mundo/muestras/fichas/: imprime y no escribe\n\nContrato (lo que revisa verificar.py):\n- red(ficha, caso) -> \"mirrored\" | \"nat\". Por el build de Windows (ficha[\"windows\"][\"build\"]), nunca por el nombre «22H2»:\n  build >= MIRRORED_BUILD → \"mirrored\"; build >= GPU_WSL_BUILD → \"nat\"; menos → ValueError que diga «GPU_WSL_BUILD» y el build.\n- wslconfig(ficha, caso) -> str. El .wslconfig, en ASCII y con «\\\\n», una llave por línea («llave=valor», sin espacios):\n  [general] con instanceIdleTimeout=INSTANCE_IDLE_MS, y [wsl2] con networkingMode=mirrored (solo si red() dice \"mirrored\"; en\n  NAT no se escribe la llave) y, solo si la mitad de ficha[\"ram_gib\"] no llega a RAM_WSL_MIN_GB, memory=<n>GB con\n  n = floor(ram_gib − RAM_WINDOWS_GB). Una sección sin llaves no se escribe. Entre secciones, una línea vacía.\n- pasos(ficha, caso) -> list[dict]. Cada paso: {\"id\", \"donde\", \"titulo\", \"comandos\", \"por_que\"}, con donde en DONDE y los comandos\n  de PLANTILLAS ya llenos (format(**valores())). El orden: driver (solo si el driver de la ficha es de una rama < DRIVER_MIN),\n  wsl, llave, windows, sshd, reenvio (solo en NAT), ssh-config, copiar, docker, revisar, probar-ssh, carga, auditar.\n- receta(ficha, caso, huella) -> dict con esquema, muestra, huella_equipo (el sha256 de equipo.json), gpu, driver, build, red,\n  wslconfig (el texto) y pasos.\n- markdown(r) -> str: RECETA.md, legible en el celular: un título por paso con su máquina, el porqué y los comandos.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport math\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import FICHA, MUESTRAS, RECETA, caso as leer_caso, escribir_json, escribir_texto, sha256_de  # noqa: E402\n\nESQUEMA = \"gpu-casa/receta v1\"\nDONDE = {\"windows\": \"Windows (PowerShell)\", \"windows-admin\": \"Windows (PowerShell como administrador)\",\n         \"wsl\": \"WSL (Ubuntu, en la laptop)\", \"mac\": \"tu Mac\"}\nKIT_WIN = r\"$HOME\\Downloads\\gpu-casa-entorno\"        # donde queda el kit en la laptop (paso «wsl»)\nKIT_WSL = \"/mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno\"\nHOST = \"laptop-dojo\"\n\n# Los comandos de cada paso, con huecos {…} que llena valores(). Dado: tú decides cuáles van y en qué orden (pasos()).\nPLANTILLAS = {\n    \"driver\": dict(donde=\"windows\", titulo=\"El driver de NVIDIA, a la rama {DRIVER_MIN} o más nueva\",\n        por_que=\"Tu driver es el {driver} (rama {rama}). La imagen de vLLM de IA Privada 8 trae CUDA 13 y pide la rama {DRIVER_MIN}. \"\n                \"El driver va solo en Windows: dentro de WSL no se instala ninguno.\",\n        comandos=\"# nvidia.com/Download: tu tarjeta ({gpu}), Windows, «Game Ready Driver». Instalar → Personalizada → «Instalación limpia». Reinicia.\\n\"\n                 \"nvidia-smi --query-gpu=name,driver_version --format=csv,noheader\"),\n    \"wsl\": dict(donde=\"windows-admin\", titulo=\"WSL2 con {DISTRO}\",\n        por_que=\"El Linux donde van a vivir Docker, vLLM y PyTorch. Pide reiniciar la primera vez, y al abrir Ubuntu te pide un usuario \"\n                \"y una contraseña de Linux (no tienen que ser los de Windows).\",\n        comandos=\"wsl --install -d {DISTRO}\\n# reinicia si lo pide; abre «Ubuntu 24.04» desde Inicio y crea tu usuario\\n\"\n                 \"wsl --update\\nwsl -l -v\\n\"\n                 \"cd $HOME\\\\Downloads\\n\"\n                 \"Invoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-entorno.zip -OutFile gpu-casa-entorno.zip -UseBasicParsing\\n\"\n                 \"Expand-Archive gpu-casa-entorno.zip -DestinationPath .\"),\n    \"llave\": dict(donde=\"mac\", titulo=\"Tu llave de SSH\",\n        por_que=\"La Mac va a entrar a la laptop con una llave, no con contraseña. La privada nunca sale de tu Mac; la pública \"\n                \"(.pub) no es secreta: viaja por USB o por correo a la carpeta Descargas de la laptop.\",\n        comandos=\"ssh-keygen -t ed25519 -f ~/.ssh/{HOST} -C \\\"mac a {HOST}\\\"\\ncat ~/.ssh/{HOST}.pub\"),\n    \"windows\": dict(donde=\"windows-admin\", titulo=\"Windows: .wslconfig, firewall y energía\",\n        por_que=\"Un script que deja Windows como lo pide la rama: el .wslconfig de esta receta (red {red}), {firewall}, y la laptop sin \"\n                \"suspenderse ni hibernar conectada a la corriente, ni al cerrar la tapa. Después se apaga WSL para que lea el .wslconfig.\",\n        comandos=\"cd {KIT_WIN}\\\\windows\\n\"\n                 \"powershell -ExecutionPolicy Bypass -File .\\\\preparar-windows.ps1 -Red {red} -Puerto {PUERTO_SSH} -InactivoMs {INSTANCE_IDLE_MS} -MemoriaGB {memoria_gb}\\n\"\n                 \"wsl --shutdown\\n# espera 8 segundos: «wsl --list --running» tiene que decir que no hay nada corriendo\"),\n    \"sshd\": dict(donde=\"wsl\", titulo=\"El sshd de WSL en el puerto {PUERTO_SSH}, solo con llave\",\n        por_que=\"La puerta por la que entra la Mac. El {PUERTO_SSH} porque el 22 es de Windows; sin contraseñas: solo entra quien tiene la llave privada.\",\n        comandos=\"bash {KIT_WSL}/wsl/sshd.sh /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/{HOST}.pub\\nhostname -I\"),\n    \"reenvio\": dict(donde=\"windows-admin\", titulo=\"El reenvío de puerto (sin mirrored)\",\n        por_que=\"Tu Windows (build {build}) no tiene el modo mirrored: WSL vive detrás de Windows (NAT), con una IP propia que cambia en cada \"\n                \"arranque. Windows reenvía su puerto {PUERTO_SSH} al de WSL. Se vuelve a correr cada vez que WSL arranca.\",\n        comandos=\"cd {KIT_WIN}\\\\windows\\npowershell -ExecutionPolicy Bypass -File .\\\\reenvio.ps1 -Puerto {PUERTO_SSH}\"),\n    \"ssh-config\": dict(donde=\"mac\", titulo=\"La laptop en tu ~/.ssh/config\",\n        por_que=\"Un nombre corto ({HOST}) en vez de usuario, IP, puerto y llave en cada comando. La IP es la de la laptop en tu red \"\n                \"(ipconfig en Windows{ip_wsl}); si tu router la cambia, se cambia aquí.\",\n        comandos=\"cat >> ~/.ssh/config <<'EOF'\\n\\nHost {HOST}\\n  HostName <IP de la laptop>\\n  Port {PUERTO_SSH}\\n  User <tu usuario de Linux>\\n\"\n                 \"  IdentityFile ~/.ssh/{HOST}\\n  IdentitiesOnly yes\\n  ServerAliveInterval 30\\nEOF\\nssh {HOST} 'uname -r && cat /etc/os-release | grep PRETTY'\"),\n    \"copiar\": dict(donde=\"mac\", titulo=\"Los scripts de WSL, de la Mac a la laptop\",\n        por_que=\"Desde aquí todo se hace desde la Mac, por SSH: la Mac es el puesto de control.\",\n        comandos=\"ssh {HOST} 'mkdir -p ~/dojo'\\nscp -r wsl {HOST}:~/dojo/\"),\n    \"docker\": dict(donde=\"mac\", titulo=\"Docker Engine y el NVIDIA Container Toolkit, dentro de WSL\",\n        por_que=\"Docker Engine (no Docker Desktop) dentro de WSL, como lo piden IA Privada 7 y 8, y el Toolkit, que conecta la GPU a \"\n                \"cada contenedor que pide --gpus. -t: el script pide tu contraseña de Linux (sudo).\",\n        comandos=\"ssh -t {HOST} 'bash ~/dojo/wsl/instalar.sh'\\n\"\n                 \"ssh {HOST} 'docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader'\"),\n    \"revisar\": dict(donde=\"mac\", titulo=\"La revisión: todo lo que pide la rama, leído en la laptop\",\n        por_que=\"Un script que solo lee: Ubuntu, WSL2, systemd, el driver, que no haya driver de Linux, Docker, el Toolkit, la GPU en un \"\n                \"contenedor, la red, el .wslconfig, el sshd, la llave, el firewall y la energía. Pide sudo una vez (para sshd -T).\",\n        comandos=\"ssh -t {HOST} 'bash ~/dojo/wsl/revisar-entorno.sh'\\nscp {HOST}:~/dojo/entorno-crudo.txt entrada/\"),\n    \"probar-ssh\": dict(donde=\"mac\", titulo=\"La prueba desde la Mac: SSH, la GPU, el túnel y 2 minutos sin nadie\",\n        por_que=\"Lo que va a hacer IA Privada 7: entrar, pedir la GPU en un contenedor y abrir un túnel al puerto 8000. Y después 2 minutos \"\n                \"sin ninguna sesión: si WSL se apaga, la segunda conexión falla. ≈ 3 min.\",\n        comandos=\"bash mac/probar-ssh.sh {HOST}\"),\n    \"carga\": dict(donde=\"mac\", titulo=\"{CARGA_MIN} minutos de carga, con la temperatura anotada\",\n        por_que=\"La primera lectura de calor antes de la estación 4: nbody (un programa de ejemplo de NVIDIA) en un contenedor, y nvidia-smi \"\n                \"anotando cada {MUESTREO_S} s, del lado de Windows y del de WSL. Con la laptop conectada y bien ventilada.\",\n        comandos=\"ssh {HOST} 'bash ~/dojo/wsl/carga.sh {CARGA_MIN} {MUESTREO_S}'\\nscp {HOST}:~/dojo/calor-crudo.txt entrada/\"),\n    \"auditar\": dict(donde=\"mac\", titulo=\"La auditoría, en tu Mac\",\n        por_que=\"Lo que leíste en la laptop contra esta receta: cada criterio en ✓, y la curva de calor.\",\n        comandos=\"python3 pipeline/revisar.py && python3 pipeline/calor.py\\npython3 verificar.py\"),\n}\nORDEN = [\"driver\", \"wsl\", \"llave\", \"windows\", \"sshd\", \"reenvio\", \"ssh-config\", \"copiar\", \"docker\", \"revisar\", \"probar-ssh\", \"carga\", \"auditar\"]\n\n\ndef rama(driver: str) -> int:\n    \"\"\"«456.71» → 456: la rama es el número antes del punto.\"\"\"\n    return int(str(driver).split(\".\")[0])\n\n\ndef red(ficha: dict, caso: dict) -> str:\n    b = ficha[\"windows\"][\"build\"]\n    if b >= caso[\"MIRRORED_BUILD\"]:\n        return \"mirrored\"\n    if b >= caso[\"GPU_WSL_BUILD\"]:\n        return \"nat\"\n    raise ValueError(f\"Windows build {b}: la GPU en WSL2 pide el build {caso['GPU_WSL_BUILD']} (GPU_WSL_BUILD: Windows 10 21H2) o más nuevo. \"\n                     \"Actualiza Windows antes de esta estación\")\n\n\ndef memoria_gb(ficha: dict, caso: dict) -> int:\n    \"\"\"0 si la mitad de la RAM ya alcanza (WSL usa su omisión); si no, lo que le queda después de dejarle RAM_WINDOWS_GB a Windows.\"\"\"\n    if ficha[\"ram_gib\"] / 2 >= caso[\"RAM_WSL_MIN_GB\"]:\n        return 0\n    return math.floor(ficha[\"ram_gib\"] - caso[\"RAM_WINDOWS_GB\"])\n\n\ndef wslconfig(ficha: dict, caso: dict) -> str:\n    wsl2 = []\n    if red(ficha, caso) == \"mirrored\":\n        wsl2.append(\"networkingMode=mirrored\")\n    m = memoria_gb(ficha, caso)\n    if m:\n        wsl2.append(f\"memory={m}GB\")\n    secciones = [[\"[general]\", f\"instanceIdleTimeout={caso['INSTANCE_IDLE_MS']}\"]]\n    if wsl2:\n        secciones.append([\"[wsl2]\"] + wsl2)\n    return \"\\n\\n\".join(\"\\n\".join(s) for s in secciones) + \"\\n\"\n\n\ndef valores(ficha: dict, caso: dict) -> dict:\n    r = red(ficha, caso)\n    return {**caso, \"gpu\": ficha[\"gpu\"][\"nombre\"], \"driver\": ficha[\"gpu\"][\"driver\"], \"rama\": rama(ficha[\"gpu\"][\"driver\"]),\n            \"build\": ficha[\"windows\"][\"build\"], \"red\": r, \"memoria_gb\": memoria_gb(ficha, caso), \"HOST\": HOST,\n            \"KIT_WIN\": KIT_WIN, \"KIT_WSL\": KIT_WSL,\n            \"firewall\": \"la regla del firewall de Hyper-V que deja entrar al puerto \" + str(caso[\"PUERTO_SSH\"]) if r == \"mirrored\"\n                        else \"la regla del firewall de Windows para el puerto \" + str(caso[\"PUERTO_SSH\"]),\n            \"ip_wsl\": \"; con mirrored, hostname -I en WSL da la misma\" if r == \"mirrored\" else \"\"}\n\n\ndef pasos(ficha: dict, caso: dict) -> list[dict]:\n    v = valores(ficha, caso)\n    ids = [i for i in ORDEN\n           if not (i == \"driver\" and rama(ficha[\"gpu\"][\"driver\"]) >= caso[\"DRIVER_MIN\"])\n           and not (i == \"reenvio\" and v[\"red\"] != \"nat\")]\n    out = []\n    for i in ids:\n        p = PLANTILLAS[i]\n        out.append({\"id\": i, \"donde\": p[\"donde\"], \"titulo\": p[\"titulo\"].format(**v), \"comandos\": p[\"comandos\"].format(**v),\n                    \"por_que\": p[\"por_que\"].format(**v)})\n    return out\n\n\ndef receta(ficha: dict, caso: dict, huella: str) -> dict:\n    return {\"esquema\": ESQUEMA, \"muestra\": ficha[\"muestra\"], \"huella_equipo\": huella, \"gpu\": ficha[\"gpu\"][\"nombre\"],\n            \"driver\": ficha[\"gpu\"][\"driver\"], \"build\": ficha[\"windows\"][\"build\"], \"red\": red(ficha, caso),\n            \"wslconfig\": wslconfig(ficha, caso), \"pasos\": pasos(ficha, caso)}\n\n\ndef markdown(r: dict) -> str:\n    de = \"una MUESTRA del kit (no es tu laptop)\" if r[\"muestra\"] else \"tu ficha\"\n    out = [f\"# La receta de tu laptop · {r['gpu']}\", \"\",\n           f\"De {de}: driver {r['driver']}, Windows build {r['build']}, red **{r['red']}**. Huella de equipo.json: {r['huella_equipo'][:12]}…\", \"\",\n           \"## El .wslconfig (va en %UserProfile%\\\\.wslconfig; lo escribe preparar-windows.ps1)\", \"\", \"```ini\", r[\"wslconfig\"].rstrip(), \"```\", \"\"]\n    for n, p in enumerate(r[\"pasos\"], 1):\n        out += [f\"## {n}. {p['titulo']}\", \"\", f\"**Dónde:** {DONDE[p['donde']]}\", \"\", p[\"por_que\"], \"\", \"```\", p[\"comandos\"], \"```\", \"\"]\n    return \"\\n\".join(out)\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una ficha de mundo/muestras/fichas/ (sin .json): imprime y no escribe nada\")\n    a = ap.parse_args()\n    p = MUESTRAS / \"fichas\" / f\"{a.muestra}.json\" if a.muestra else FICHA\n    if not p.exists():\n        sys.exit(f\"✗ no está {p.relative_to(RAIZ)}\" + (\"\" if a.muestra else \": copia aquí el equipo.json de la estación 1\"))\n    ficha = json.loads(p.read_text())\n    try:\n        r = receta(ficha, leer_caso(), sha256_de(p))\n    except ValueError as e:\n        sys.exit(f\"✗ {e}\")\n    md = markdown(r)\n    if a.muestra:\n        print(md)\n        return\n    escribir_texto(RECETA / \"wslconfig\", r[\"wslconfig\"])\n    escribir_texto(RECETA / \"RECETA.md\", md)\n    escribir_json(RECETA / \"receta.json\", r)\n    print(md)\n    print(f\"✓ receta/RECETA.md, receta/wslconfig y receta/receta.json: {len(r['pasos'])} pasos, red {r['red']}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/receta.py --muestra envy-rtx2060-maxq-win10 | grep \"^## \"",
+          "nota": "La ENVY de muestra: driver viejo y Windows 10, con el reenvío.",
+          "donde": "mac",
+          "salida": "## El .wslconfig (va en %UserProfile%\\.wslconfig; lo escribe preparar-windows.ps1)\n## 1. El driver de NVIDIA, a la rama 580 o más nueva\n## 2. WSL2 con Ubuntu-24.04\n## 3. Tu llave de SSH\n## 4. Windows: .wslconfig, firewall y energía\n## 5. El sshd de WSL en el puerto 2222, solo con llave\n## 6. El reenvío de puerto (sin mirrored)\n## 7. La laptop en tu ~/.ssh/config\n## 8. Los scripts de WSL, de la Mac a la laptop\n## 9. Docker Engine y el NVIDIA Container Toolkit, dentro de WSL\n## 10. La revisión: todo lo que pide la rama, leído en la laptop\n## 11. La prueba desde la Mac: SSH, la GPU, el túnel y 2 minutos sin nadie\n## 12. 5 minutos de carga, con la temperatura anotada\n## 13. La auditoría, en tu Mac"
+        },
+        {
+          "code": "python3 pipeline/receta.py --muestra laboratorio-rtx2060-al-dia | grep \"^## \"",
+          "nota": "La del laboratorio con el driver al día: sin el paso del driver.",
+          "donde": "mac",
+          "salida": "## El .wslconfig (va en %UserProfile%\\.wslconfig; lo escribe preparar-windows.ps1)\n## 1. WSL2 con Ubuntu-24.04\n## 2. Tu llave de SSH\n## 3. Windows: .wslconfig, firewall y energía\n## 4. El sshd de WSL en el puerto 2222, solo con llave\n## 5. La laptop en tu ~/.ssh/config\n## 6. Los scripts de WSL, de la Mac a la laptop\n## 7. Docker Engine y el NVIDIA Container Toolkit, dentro de WSL\n## 8. La revisión: todo lo que pide la rama, leído en la laptop\n## 9. La prueba desde la Mac: SSH, la GPU, el túnel y 2 minutos sin nadie\n## 10. 5 minutos de carga, con la temperatura anotada\n## 11. La auditoría, en tu Mac"
+        },
+        {
+          "code": "python3 pipeline/receta.py",
+          "nota": "Con tu <code>entrada/equipo.json</code> (por ahora, la MUESTRA): escribe <code>receta/</code>.",
+          "donde": "mac",
+          "salida": "✓ receta/RECETA.md, receta/wslconfig y receta/receta.json: 12 pasos, red mirrored"
+        },
+        {
+          "code": "cat receta/wslconfig; echo \"($(wc -c < receta/wslconfig | tr -d ' ') bytes, $(LC_ALL=C grep -c $'\\r' receta/wslconfig) CR)\"",
+          "nota": "Sin CR: preparar-windows.ps1 lo escribe así en Windows.",
+          "donde": "mac",
+          "salida": "[general]\ninstanceIdleTimeout=-1\n\n[wsl2]\nnetworkingMode=mirrored\n(65 bytes, 0 CR)"
+        },
+        {
+          "code": "sed -n '/^## 4\\./,/^## 5\\./p' receta/RECETA.md",
+          "nota": "Un paso de la receta, como lo vas a leer en la laptop.",
+          "donde": "mac",
+          "salida": "## 4. Windows: .wslconfig, firewall y energía\n\n**Dónde:** Windows (PowerShell como administrador)\n\nUn script que deja Windows como lo pide la rama: el .wslconfig de esta receta (red mirrored), la regla del firewall de Hyper-V que deja entrar al puerto 2222, y la laptop sin suspenderse ni hibernar conectada a la corriente, ni al cerrar la tapa. Después se apaga WSL para que lea el .wslconfig.\n\n```\ncd $HOME\\Downloads\\gpu-casa-entorno\\windows\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0\nwsl --shutdown\n# espera 8 segundos: «wsl --list --running» tiene que decir que no hay nada corriendo\n```"
+        },
+        {
+          "code": "python3 verificar.py receta",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ receta     5 laptops de muestra con sus pasos · la tuya: 12 pasos, red mirrored\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py receta</code> en verde: los pasos de las 5 fichas de muestra en su orden, cada uno con su máquina, sus comandos llenos y su porqué; y <code>receta/</code> igual a lo que da tu código hoy, con la huella de tu <code>equipo.json</code>.",
+      "ojo": "La receta de la muestra tiene 12 pasos y empieza con el driver. Si tu ficha dice un driver de la rama 580 o más, la tuya no lo trae: ya está al día.",
+      "en_pagina": {
+        "conceptos": [
+          "driver-wsl"
+        ],
+        "precalculos": [
+          "driver-rama"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "windows",
+      "titulo": "En la laptop: el driver, WSL, Windows y el SSH",
+      "objetivo": "El driver 580 o más en Windows, Ubuntu 24.04 en WSL2, el .wslconfig, el firewall y la energía, el sshd en el 2222 y tu Mac entrando con su llave.",
+      "conceptos": [
+        "wsl2",
+        "firewall-hyperv",
+        "llave-ssh",
+        "energia"
+      ],
+      "explica": "Ahora la laptop, con tu <code>RECETA.md</code> abierto. Primero el <b>driver</b>, en Windows (nvidia.com, «Game Ready», instalación limpia, ≈ 10 a 20 min con su reinicio). Después <code>wsl --install -d Ubuntu-24.04</code> en PowerShell como administrador: pide reiniciar la primera vez, y al abrir Ubuntu te pide un usuario y una contraseña de Linux. En tu Mac, tu <b>llave de SSH</b>: la privada se queda ahí; la <code>.pub</code> viaja a la carpeta Descargas de la laptop (USB o correo: no es secreta). <code>preparar-windows.ps1</code>, como administrador, deja el <code>.wslconfig</code>, la regla del <b>firewall de Hyper-V</b> para el 2222 (con mirrored, el tráfico a WSL lo filtra ese firewall, no el de siempre) y la <b>energía</b>: sin suspender, sin hibernar y sin dormirse al cerrar la tapa, conectada a la corriente. Después, <code>wsl --shutdown</code> y 8 segundos, para que WSL lea el archivo. En la terminal de Ubuntu, <code>sshd.sh</code> con tu <code>.pub</code>. Y en tu Mac, la laptop en <code>~/.ssh/config</code>: desde ahí, todo se hace desde la Mac. Las salidas de la laptop no están en esta página hasta la primera corrida: nada de lo que sale de tu equipo se inventa.",
+      "codigo": [
+        {
+          "lang": "text",
+          "path": "wsl/sshd-dojo.conf",
+          "code": "# /etc/ssh/sshd_config.d/10-dojo.conf · lo copia wsl/sshd.sh. Lo lee sshd además de /etc/ssh/sshd_config.\n# Para cada opción, sshd usa el PRIMER valor que encuentra; el sshd_config de Ubuntu incluye esta carpeta en su primera línea,\n# así que lo de aquí manda sobre lo que diga más abajo.\n# El puerto: el 22 queda para Windows. En Ubuntu 24.04 lo abre ssh.socket: después de cambiarlo, systemctl daemon-reload.\nPort 2222\n# Solo con llave: nada de contraseñas, ni la de Linux ni la de «teclado interactivo».\nPubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no",
+          "nota": "Lo que instala <code>sshd.sh</code> en <code>/etc/ssh/sshd_config.d/10-dojo.conf</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "nvidia-smi --query-gpu=name,driver_version --format=csv,noheader",
+          "nota": "En PowerShell de la laptop, después de instalar el driver y reiniciar. Lo que deberías ver: tu GPU y un driver de la rama 580 o más (por ejemplo, 621.47).",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "wsl --install -d Ubuntu-24.04\n# reinicia si lo pide; abre «Ubuntu 24.04» desde Inicio y crea tu usuario\nwsl --update\nwsl -l -v",
+          "nota": "En PowerShell como administrador (≈ 5 a 15 min). <code>wsl -l -v</code> tiene que decir <code>Ubuntu-24.04</code> con VERSION 2.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh-keygen -t ed25519 -f ~/.ssh/laptop-dojo -C \"mac a laptop-dojo\"\ncat ~/.ssh/laptop-dojo.pub",
+          "nota": "En tu Mac. Aquí se corrió con <code>-N \"\"</code> (sin frase) en una carpeta de prueba, para ver la forma: la privada con permisos <code>-rw-------</code>, la pública en una línea que empieza con <code>ssh-ed25519</code>. La tuya puede llevar frase.",
+          "donde": "mac",
+          "salida": "-rw-------@ .taller/laptop-dojo\n-rw-r--r--@ .taller/laptop-dojo.pub\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbDif31Tav+x0CMlqcr9QVUzBXI8qBGCvliysndSai+…\n256 SHA256:(su huella) mac a laptop-dojo (ED25519)"
+        },
+        {
+          "code": "cd $HOME\\Downloads\\gpu-casa-entorno\\windows\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0\nwsl --shutdown",
+          "nota": "En PowerShell como administrador, con los parámetros de TU receta (paso «windows»). Lo que deberías ver: el driver revisado, el .wslconfig escrito (y su respaldo), la regla WSL-SSH y los tres powercfg.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "cd $HOME\\Downloads\\gpu-casa-entorno\\windows\npowershell -ExecutionPolicy Bypass -File .\\reenvio.ps1 -Puerto 2222",
+          "nota": "Solo si tu receta dice red NAT (Windows 10), como administrador, y otra vez después de cada arranque de WSL: la IP de Ubuntu cambia.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "bash /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno/wsl/sshd.sh /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/laptop-dojo.pub\nhostname -I",
+          "nota": "En la terminal de Ubuntu (pide tu contraseña de Linux para sudo). Lo que deberías ver: <code>sshd -t</code> sin errores, «LISTEN … :2222» y la IP; con mirrored, la misma que <code>ipconfig</code> en Windows.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^## 6\\./,/^## 7\\./p' receta/RECETA.md | sed -n '/^Host/,/^EOF/p'",
+          "nota": "En tu Mac: el bloque que tu receta agrega a <code>~/.ssh/config</code>. Cambia la IP y tu usuario de Linux.",
+          "donde": "mac",
+          "salida": "Host laptop-dojo\n  HostName <IP de la laptop>\n  Port 2222\n  User <tu usuario de Linux>\n  IdentityFile ~/.ssh/laptop-dojo\n  IdentitiesOnly yes\n  ServerAliveInterval 30\nEOF"
+        },
+        {
+          "code": "ssh laptop-dojo 'uname -r && grep PRETTY /etc/os-release'",
+          "nota": "En tu Mac. La primera vez pregunta si confías en la huella de la laptop: «yes». Lo que deberías ver: un kernel que termina en <code>microsoft-standard-WSL2</code> y «Ubuntu 24.04».",
+          "donde": "propia",
+          "salida": null
+        }
+      ],
+      "verifica": "Desde tu Mac, <code>ssh laptop-dojo</code> entra sin pedir contraseña (o solo la frase de tu llave) y dice Ubuntu 24.04 con un kernel WSL2. No hay check todavía: lo revisa <code>revisar.py</code> en el paso 6.",
+      "ojo": "Si <code>ssh</code> se queda esperando (timeout), es el firewall o la IP: la regla de Hyper-V (mirrored) o el reenvío (NAT). Si dice «Connection refused», llegó a la laptop pero nadie escucha: WSL apagada o sshd sin arrancar. Si dice «Permission denied (publickey)», la .pub no está en <code>authorized_keys</code> o usaste otra llave.",
+      "en_pagina": {
+        "conceptos": [
+          "wsl2",
+          "firewall-hyperv",
+          "llave-ssh",
+          "energia"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "docker",
+      "titulo": "Docker Engine y el NVIDIA Container Toolkit",
+      "objetivo": "Docker Engine dentro de Ubuntu, con el Toolkit configurado, y nvidia-smi respondiendo dentro de un contenedor.",
+      "conceptos": [
+        "docker-engine",
+        "container-toolkit"
+      ],
+      "explica": "<b>Docker Engine</b> es el servidor de contenedores de Linux; va dentro de Ubuntu, como lo piden IA Privada 7 y 8, y se maneja desde la Mac por SSH. <b>Docker Desktop</b> (la app de Windows) es la alternativa, pero no los dos: <code>instalar.sh</code> se detiene si lo ve. El <b>NVIDIA Container Toolkit</b> es el puente: cuando un contenedor pide <code>--gpus all</code>, le pone adentro el driver de Windows (que en WSL aparece como <code>/usr/lib/wsl/lib</code>). El script sigue las guías oficiales: quita los paquetes que chocan, agrega el repositorio de Docker con su llave, instala la versión fija, agrega el de NVIDIA, instala el Toolkit, corre <code>nvidia-ctk runtime configure --runtime=docker</code>, reinicia Docker y prueba <code>nvidia-smi</code> en un contenedor. Te agrega al grupo <code>docker</code>: desde la siguiente sesión, sin sudo.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "wsl/instalar.sh",
+          "code": "#!/usr/bin/env bash\n# Docker Engine y el NVIDIA Container Toolkit dentro de WSL (Ubuntu 24.04), con las versiones fijas de esta estación.\n# Pide tu contraseña de Linux (sudo). Se puede volver a correr: lo que ya está, se queda.\n#\n#   desde tu Mac:  ssh -t laptop-dojo 'bash ~/dojo/wsl/instalar.sh'        (≈ 5 a 10 min, según tu internet)\n#\n# Los comandos son los de la documentación oficial, revisada el 2026-12-12:\n#   Docker Engine:   https://docs.docker.com/engine/install/ubuntu/   (29.10.2)\n#   Toolkit:         https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html  (1.20.2)\n# El driver de NVIDIA NO se instala aquí: va solo en Windows. Dentro de WSL, la GPU llega por /usr/lib/wsl/lib.\nset -euo pipefail\nDOCKER_VERSION=\"5:29.10.2-1~ubuntu.24.04~noble\"\nNVIDIA_CONTAINER_TOOLKIT_VERSION=\"1.20.2-1\"\n\n# shellcheck disable=SC1091  # el archivo existe en la laptop, no en la Mac\n. /etc/os-release\n[ \"$VERSION_ID\" = \"24.04\" ] || { echo \"✗ esto es $PRETTY_NAME; la rama usa Ubuntu 24.04 (wsl --install -d Ubuntu-24.04)\"; exit 1; }\nif command -v docker >/dev/null && docker info --format '{{.OperatingSystem}}' 2>/dev/null | grep -q 'Docker Desktop'; then\n  echo \"✗ este docker es el de Docker Desktop. Docker pide no tener los dos: o desinstalas Docker Desktop, o sigues con él\"\n  echo \"  (la alternativa de la página) y no corres este script.\"\n  exit 1\nfi\nif dpkg-query -W -f='${Status}\\n' 'nvidia-driver-*' 2>/dev/null | grep -q 'install ok installed'; then\n  echo \"✗ hay un driver de NVIDIA para Linux instalado DENTRO de WSL: rompe la GPU. Quítalo primero:\"\n  echo \"  sudo apt-get purge -y 'nvidia-driver-*' 'nvidia-dkms-*' && sudo apt-get autoremove -y\"\n  exit 1\nfi\n\necho \"== 1/4 · Docker: quitar paquetes que chocan (docker.io de Ubuntu, podman-docker…)\"\n# shellcheck disable=SC2046  # la lista va separada a propósito\nsudo apt-get remove -y $(dpkg --get-selections docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc 2>/dev/null | cut -f1) || true\n\necho \"== 2/4 · Docker Engine $DOCKER_VERSION\"\nsudo apt-get update -q\nsudo apt-get install -y -q ca-certificates curl gnupg2\nsudo install -m 0755 -d /etc/apt/keyrings\nsudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc\nsudo chmod a+r /etc/apt/keyrings/docker.asc\nsudo tee /etc/apt/sources.list.d/docker.sources > /dev/null <<FUENTE\nTypes: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: ${UBUNTU_CODENAME:-$VERSION_CODENAME}\nComponents: stable\nArchitectures: $(dpkg --print-architecture)\nSigned-By: /etc/apt/keyrings/docker.asc\nFUENTE\nsudo apt-get update -q\nsudo apt-get install -y -q \"docker-ce=$DOCKER_VERSION\" \"docker-ce-cli=$DOCKER_VERSION\" containerd.io docker-buildx-plugin docker-compose-plugin\nsudo usermod -aG docker \"$USER\"\n\necho \"== 3/4 · NVIDIA Container Toolkit $NVIDIA_CONTAINER_TOOLKIT_VERSION\"\ncurl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg\ncurl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \\\n  | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \\\n  | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list > /dev/null\nsudo apt-get update -q\nsudo apt-get install -y -q \"nvidia-container-toolkit=$NVIDIA_CONTAINER_TOOLKIT_VERSION\" \"nvidia-container-toolkit-base=$NVIDIA_CONTAINER_TOOLKIT_VERSION\" \\\n  \"libnvidia-container-tools=$NVIDIA_CONTAINER_TOOLKIT_VERSION\" \"libnvidia-container1=$NVIDIA_CONTAINER_TOOLKIT_VERSION\"\n\necho \"== 4/4 · Docker usa el runtime de NVIDIA, y la prueba\"\nsudo nvidia-ctk runtime configure --runtime=docker\nsudo systemctl restart docker\nsudo docker run --rm --runtime=nvidia --gpus all ubuntu:24.04 nvidia-smi\necho\necho \"✓ listo: $(docker --version) · $(nvidia-ctk --version | head -1)\"\necho \"  Tu usuario quedó en el grupo docker: sal de esta sesión (exit) y vuelve a entrar para usar docker sin sudo.\"",
+          "nota": "Viene en el kit. Corre en Ubuntu; se lanza desde tu Mac por SSH."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -n '^echo \"== ' wsl/instalar.sh",
+          "nota": "En tu Mac: las 4 partes del script.",
+          "donde": "mac",
+          "salida": "29:echo \"== 1/4 · Docker: quitar paquetes que chocan (docker.io de Ubuntu, podman-docker…)\"\n33:echo \"== 2/4 · Docker Engine $DOCKER_VERSION\"\n51:echo \"== 3/4 · NVIDIA Container Toolkit $NVIDIA_CONTAINER_TOOLKIT_VERSION\"\n60:echo \"== 4/4 · Docker usa el runtime de NVIDIA, y la prueba\""
+        },
+        {
+          "code": "grep -n \"exit 1\" wsl/instalar.sh",
+          "nota": "Donde se detiene antes de cambiar nada: otro Ubuntu, Docker Desktop, un driver de Linux.",
+          "donde": "mac",
+          "salida": "17:[ \"$VERSION_ID\" = \"24.04\" ] || { echo \"✗ esto es $PRETTY_NAME; la rama usa Ubuntu 24.04 (wsl --install -d Ubuntu-24.04)\"; exit 1; }\n21:  exit 1\n26:  exit 1"
+        },
+        {
+          "code": "ssh laptop-dojo 'mkdir -p ~/dojo'\nscp -r wsl laptop-dojo:~/dojo/",
+          "nota": "En tu Mac, en la carpeta del kit: los scripts de Ubuntu, a <code>~/dojo/wsl/</code> de la laptop.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh -t laptop-dojo 'bash ~/dojo/wsl/instalar.sh'",
+          "nota": "En tu Mac (≈ 3 a 8 min, según tu internet; <code>-t</code> porque pide tu contraseña de Linux). Lo que deberías ver al final: la tabla de <code>nvidia-smi</code> impresa desde un contenedor <code>ubuntu:24.04</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh laptop-dojo 'docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version --format=csv,noheader'",
+          "nota": "En tu Mac, ya sin sudo (es otra sesión). La misma GPU y el mismo driver que fuera del contenedor.",
+          "donde": "propia",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>docker run --rm --gpus all ubuntu:24.04 nvidia-smi</code> responde con tu GPU y tu driver, sin sudo. Lo revisa <code>revisar.py</code> (criterios docker, grupo-docker, toolkit y gpu-contenedor) en el paso 6.",
+      "ojo": "«could not select device driver \"\" with capabilities: [[gpu]]» = falta el Toolkit o configurarlo. «permission denied … docker.sock» = la sesión es de antes de entrar al grupo docker: sal y vuelve a entrar. «NVIDIA-SMI has failed» dentro y fuera = un driver de Linux dentro de WSL.",
+      "en_pagina": {
+        "conceptos": [
+          "docker-engine",
+          "container-toolkit"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "revisar",
+      "titulo": "La auditoría: revisar.py",
+      "objetivo": "secciones(), los criterios del driver, de la GPU en el contenedor y del .wslconfig, criterios() y revisar(): entorno.json con 16 criterios de la laptop.",
+      "conceptos": [
+        "huella"
+      ],
+      "explica": "<code>revisar-entorno.sh</code> lee todo lo de la laptop en ≈ 30 s y lo deja en una captura de texto, una sección por cosa (<code>### sshd</code>, <code>### firewall</code>…). En la Mac, <code>secciones()</code> la parte, y cada criterio lee su sección y dice <b>ok</b>, <b>falta</b> u <b>ojo</b>, con lo que leyó (<code>dato</code>) y qué hacer (<code>texto</code>). Escribes cuatro: el <b>driver</b> (de la rama 580 o más, leído dentro de WSL), que <b>no haya driver de Linux</b>, la <b>GPU en el contenedor</b> (la misma GPU y el mismo driver que afuera) y el <b>.wslconfig</b> igual al de tu receta. Los otros doce vienen hechos: léelos como ejemplo. <code>revisar()</code> junta todo con las <b>huellas</b> de las capturas y de la receta: si mañana llega otra captura y nadie vuelve a correr la auditoría, <code>verificar.py</code> lo nota.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/revisar.py",
+          "code": "def secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    actual = None\n    for linea in texto.replace(\"\\r\\n\", \"\\n\").split(\"\\n\"):\n        if actual is None and \"cabecera\" not in out and linea.strip():\n            out[\"cabecera\"] = [linea]\n            continue\n        if linea.startswith(\"### \"):\n            actual = linea[4:].strip()\n            if actual != \"fin\":\n                out[actual] = []\n            continue\n        if actual and actual != \"fin\" and linea.strip():\n            out[actual].append(linea.rstrip())\n    return out\n\n\ndef c_driver(e, c):\n    \"\"\"driver: la sección «nvidia-smi» (lo que responde /usr/lib/wsl/lib/nvidia-smi dentro de WSL). Con smi_fila() saca la línea CSV\n    (nombre, memoria, cc, driver). Sin ella → falta, con la línea del error en dato (la que diga «NVIDIA-SMI» o «failed»). Con ella:\n    ok si la rama del driver (el número antes del punto) es >= DRIVER_MIN; si no, falta: «actualiza el driver en WINDOWS».\"\"\"\n    f = smi_fila(e.get(\"nvidia-smi\", []))\n    if not f:\n        err = next((l for l in e.get(\"nvidia-smi\", []) if \"NVIDIA-SMI\" in l or \"failed\" in l.lower() or \"no hay\" in l), \"sin respuesta\")\n        return C(\"driver\", \"falta\", err[:120], \"nvidia-smi no responde dentro de WSL. ¿Hay un driver de Linux instalado dentro? (sin-driver-linux)\")\n    rama = int(f[-1].split(\".\")[0])\n    ok = rama >= c[\"DRIVER_MIN\"]\n    return C(\"driver\", \"ok\" if ok else \"falta\", f\"{f[0]} · driver {f[-1]}\",\n             \"\" if ok else f\"Actualiza el driver en WINDOWS a la rama {c['DRIVER_MIN']} o más nueva (la imagen de vLLM trae CUDA 13)\")\n\n\ndef c_sin_driver_linux(e, _c):\n    \"\"\"sin-driver-linux: la sección «paquetes-nvidia» (dpkg-query de nvidia-driver-*, nvidia-dkms-*, nvidia-utils-*…), o\n    «(ninguno)». Vacía o «(ninguno)» → ok. Si hay paquetes → falta, con sus nombres en dato (la 4.ª palabra de cada línea) y en\n    texto cómo quitarlos (apt-get purge) y wsl --shutdown: un driver de Linux dentro de WSL tapa el de Windows.\"\"\"\n    p = [l for l in e.get(\"paquetes-nvidia\", []) if l != \"(ninguno)\"]\n    if not p:\n        return C(\"sin-driver-linux\", \"ok\", \"ningún paquete de driver de NVIDIA dentro de WSL\")\n    nombres = \", \".join(l.split()[3] for l in p if len(l.split()) > 3)\n    return C(\"sin-driver-linux\", \"falta\", nombres,\n             \"Un driver de Linux dentro de WSL tapa el de Windows. Quítalo: sudo apt-get purge -y 'nvidia-driver-*' 'nvidia-dkms-*' && sudo apt-get autoremove -y, y en Windows wsl --shutdown\")\n\n\ndef c_gpu_contenedor(e, _c):\n    \"\"\"gpu-contenedor: la sección «gpu-en-contenedor» (docker run --gpus all … nvidia-smi --query-gpu=…). ok si su smi_fila() tiene\n    el mismo nombre de GPU y el mismo driver que la de la sección «nvidia-smi» (fuera del contenedor). Si no → falta, con la línea\n    del error en dato (la que diga «rror», o la primera); si dice «could not select device driver», el texto culpa al Toolkit.\"\"\"\n    lineas = e.get(\"gpu-en-contenedor\", [])\n    f, h = smi_fila(lineas), smi_fila(e.get(\"nvidia-smi\", []))\n    if f and h and f[0] == h[0] and f[-1] == h[-1]:\n        return C(\"gpu-contenedor\", \"ok\", f\"{f[0]} · driver {f[-1]}, igual que fuera del contenedor\")\n    err = next((l for l in lineas if \"rror\" in l), (lineas or [\"sin salida\"])[0])\n    hint = (\"Docker no sabe darle la GPU al contenedor: falta el Toolkit o configurarlo (nvidia-ctk runtime configure --runtime=docker)\"\n            if \"could not select device driver\" in err else \"Revisa driver, Toolkit y Docker, en ese orden\")\n    return C(\"gpu-contenedor\", \"falta\", err[:140], hint)\n\n\ndef c_wslconfig(e, _c, receta):\n    \"\"\"wslconfig: la sección «wslconfig» (la primera línea es «archivo <ruta>», o «(no existe)»; el resto, el archivo). Se lee con\n    ini() y se compara contra ini(receta[\"wslconfig\"]): cada llave de cada sección de la receta tiene que estar igual (las de más no\n    importan). Que no exista → falta. Que no se deje leer (configparser.Error) → falta. Alguna diferente → falta, con cada una en\n    dato: «[sección] llave=valor (está: …)». Todo igual → ok.\"\"\"\n    try:\n        real = ini(e.get(\"wslconfig\", []))\n    except configparser.Error as x:\n        return C(\"wslconfig\", \"falta\", f\"no se deja leer: {x}\"[:140], \"Vuelve a escribirlo con preparar-windows.ps1\")\n    plan = ini(receta[\"wslconfig\"].splitlines())\n    dif = [f\"[{s}] {k}={v} (está: {real.get(s, {}).get(k, 'nada')})\" for s, ks in plan.items() for k, v in ks.items() if real.get(s, {}).get(k) != v]\n    if \"(no existe)\" in e.get(\"wslconfig\", []):\n        return C(\"wslconfig\", \"falta\", \"no hay .wslconfig\", \"preparar-windows.ps1 lo escribe; después, wsl --shutdown\")\n    if dif:\n        return C(\"wslconfig\", \"falta\", \"; \".join(dif)[:160], \"El .wslconfig no es el de tu receta: preparar-windows.ps1 y wsl --shutdown\")\n    return C(\"wslconfig\", \"ok\", \"igual a receta/wslconfig: \" + \", \".join(f\"{k}={v}\" for ks in plan.values() for k, v in ks.items()))\n\n\ndef criterios(ent: dict, mac: dict | None, receta: dict, caso: dict) -> list[dict]:\n    out = [c_ubuntu(ent, caso), c_wsl2(ent, caso), c_systemd(ent, caso), c_driver(ent, caso), c_sin_driver_linux(ent, caso),\n           c_libcuda(ent, caso), c_docker(ent, caso), c_grupo_docker(ent, caso), c_toolkit(ent, caso), c_gpu_contenedor(ent, caso),\n           c_red(ent, caso, receta), c_wslconfig(ent, caso, receta), c_sshd(ent, caso), c_llave(ent, caso), c_firewall(ent, caso, receta),\n           c_energia(ent, caso)]\n    if mac is not None:\n        out += [c_ssh_mac(mac, caso), c_tunel(mac, caso), c_sigue_prendida(mac, caso)]\n    return out\n\n\ndef revisar(ent_texto: str, mac_texto: str | None, receta: dict, caso: dict, huellas: dict) -> dict:\n    ent = secciones(ent_texto)\n    mac = secciones(mac_texto) if mac_texto is not None else None\n    cs = criterios(ent, mac, receta, caso)\n    faltan = [x[\"id\"] for x in cs if x[\"estado\"] == \"falta\"]\n    muestra = \"MUESTRA\" in ent[\"cabecera\"][0] or bool(mac and \"MUESTRA\" in mac[\"cabecera\"][0]) or bool(receta.get(\"muestra\"))\n    return {\"esquema\": ESQUEMA, \"muestra\": muestra, \"huellas\": huellas, \"red\": receta[\"red\"], \"criterios\": cs,\n            \"lista\": not faltan, \"faltan\": faltan, \"con_mac\": mac is not None}",
+          "nota": "Lo tuyo de este paso. El archivo completo, con los demás criterios, en el paso 7."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh -t laptop-dojo 'bash ~/dojo/wsl/revisar-entorno.sh'\nscp laptop-dojo:~/dojo/entorno-crudo.txt entrada/",
+          "nota": "En tu Mac (≈ 30 s; pide tu contraseña de Linux una vez, para <code>sshd -T</code>). Antes, mueve la muestra: <code>mkdir -p entrada/anteriores && mv entrada/entorno-crudo.txt entrada/anteriores/</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "grep -n \"^### \" entrada/entorno-crudo.txt",
+          "nota": "La captura del laboratorio (MUESTRA): 21 secciones.",
+          "donde": "mac",
+          "salida": "3:### os-release\n7:### kernel\n10:### wsl-version\n16:### systemd\n19:### red\n23:### wslconfig\n31:### nvidia-smi\n35:### libcuda\n41:### paquetes-nvidia\n44:### docker\n49:### toolkit\n52:### gpu-en-contenedor\n55:### sshd\n64:### llaves\n69:### firewall\n77:### portproxy\n80:### energia STANDBYIDLE\n84:### energia HIBERNATEIDLE\n88:### energia LIDACTION\n92:### memoria\n96:### uptime\n99:### fin"
+        },
+        {
+          "code": "sed -n '/^### sshd/,/^### llaves/p' entrada/entorno-crudo.txt",
+          "nota": "Lo que dice <code>sshd -T</code>: la configuración que de verdad usa sshd, ya combinada.",
+          "donde": "mac",
+          "salida": ""
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra driver-linux | grep -E \"^# |✗|!\"",
+          "nota": "Alguien siguió una guía de Ubuntu normal: un driver de Linux dentro de WSL.",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · falta: driver, sin-driver-linux, gpu-contenedor\n- ✗ **driver**: NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is → nvidia-smi no responde dentro de WSL. ¿Hay un driver de Linux instalado dentro? (sin-driver-linux)\n- ✗ **sin-driver-linux**: nvidia-driver-550, nvidia-utils-550 → Un driver de Linux dentro de WSL tapa el de Windows. Quítalo: sudo apt-get purge -y 'nvidia-driver-*' 'nvidia-dkms-*' && sudo apt-get autoremove -y, y en Windows wsl --shutdown\n- ✗ **gpu-contenedor**: docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: nvidia-conta → Revisa driver, Toolkit y Docker, en ese orden"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra sin-toolkit | grep -E \"^# |✗|!\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · falta: toolkit, gpu-contenedor\n- ✗ **toolkit**: no hay nvidia-ctk → Instala el NVIDIA Container Toolkit (wsl/instalar.sh)\n- ✗ **gpu-contenedor**: docker: Error response from daemon: could not select device driver \"\" with capabilities: [[gpu]]. → Docker no sabe darle la GPU al contenedor: falta el Toolkit o configurarlo (nvidia-ctk runtime configure --runtime=docker)"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra docker-desktop | grep -E \"^# |✗|!\"",
+          "nota": "Docker Desktop: lista, con dos «ojo».",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · lista para IA Privada 7 y 8\n- ! **docker**: Docker Desktop 29.10.2 → Funciona (la alternativa de la página), pero IA Privada 8 asume Docker Engine dentro de WSL y Docker pide no tener los dos\n- ! **toolkit**: sin nvidia-ctk: la GPU la conecta Docker Desktop → Con Docker Desktop no va el Toolkit dentro de WSL; con Docker Engine, sí"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra driver-viejo | grep -E \"^# |✗|!\"",
+          "nota": "Un driver de 2024: funciona, pero no con CUDA 13.",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · falta: driver\n- ✗ **driver**: NVIDIA GeForce RTX 2060 · driver 566.36 → Actualiza el driver en WINDOWS a la rama 580 o más nueva (la imagen de vLLM trae CUDA 13)"
+        },
+        {
+          "code": "python3 pipeline/revisar.py",
+          "nota": "Con las capturas de <code>entrada/</code> y tu receta: escribe <code>entorno.json</code> y <code>entorno.md</code>.",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · lista para IA Privada 7 y 8\n\nDe MUESTRAS del kit (no es tu laptop). Red mirrored.\n\n- ✓ **ubuntu**: Ubuntu 24.04.3 LTS\n- ✓ **wsl2**: 6.6.87.2-microsoft-standard-WSL2\n- ✓ **systemd**: proceso 1: systemd\n- ✓ **driver**: NVIDIA GeForce RTX 2060 · driver 621.47\n- ✓ **sin-driver-linux**: ningún paquete de driver de NVIDIA dentro de WSL\n- ✓ **libcuda**: libcuda.so libcuda.so.1 libcuda.so.1.1 nvidia-smi\n- ✓ **docker**: Docker Engine 29.10.2 · Ubuntu 24.04.3 LTS\n- ✓ **grupo-docker**: docker sin sudo\n- ✓ **toolkit**: NVIDIA Container Toolkit CLI version 1.20.2 · runtime nvidia en Docker\n- ✓ **gpu-contenedor**: NVIDIA GeForce RTX 2060 · driver 621.47, igual que fuera del contenedor\n- ✓ **red**: mirrored · 192.168.1.84\n- ✓ **wslconfig**: igual a receta/wslconfig: instanceidletimeout=-1, networkingmode=mirrored\n- ✓ **sshd**: escucha en el 2222 · solo llave\n- ✓ **llave**: 1 llave(s) · .ssh 700 · authorized_keys 600\n- ✓ **firewall**: Name: WSL-SSH · Enabled: True · Direction: Inbound · Action: Allow · Protocol: TCP · LocalPorts: 2222\n- ✓ **energia**: suspender 0 s · hibernar 0 s · tapa 0 (0 = nada)\n- ✓ **ssh-mac**: entra a OMEN-LAB con llave · NVIDIA GeForce RTX 2060\n- ✓ **tunel**: http 200 por 127.0.0.1:8300 → 8000\n- ✓ **sigue-prendida**: 120 s sin sesiones: uptime 1902.11 → 2031.40 s\n\n✓ entorno.json y entorno.md: 19/19 en ✓"
+        },
+        {
+          "code": "python3 verificar.py revisar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ revisar    7 capturas de muestra: lista, driver de Linux dentro, sin Toolkit, Docker Desktop, Windows 10 con reenvío, se apaga, driver viejo\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py revisar</code> en verde: con las 7 capturas de muestra, los criterios en su orden y los que quedan en falta u ojo en cada una (driver de Linux, sin Toolkit, Docker Desktop, Windows 10 con reenvío, se apaga, driver viejo y la lista).",
+      "ojo": "Dentro de WSL, <code>nvidia-smi</code> no está en <code>/usr/bin</code>: está en <code>/usr/lib/wsl/lib</code>. Si la captura dice <code>/usr/bin/nvidia-smi</code>, alguien instaló <code>nvidia-utils</code> de Linux.",
+      "en_pagina": {
+        "conceptos": [
+          "huella"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "mac",
+      "titulo": "Desde tu Mac: SSH, la GPU, el túnel y «sigue prendida»",
+      "objetivo": "probar-ssh.sh corrido desde tu Mac, c_sigue_prendida() escrito, y la auditoría con los 19 criterios.",
+      "conceptos": [
+        "tunel-ssh"
+      ],
+      "explica": "La prueba de fuego es la que va a hacer IA Privada 7: <code>mac/probar-ssh.sh</code> entra por SSH, pide la GPU en un contenedor, levanta un servidor de prueba en el 8000 de la laptop (solo en <code>127.0.0.1</code>, invisible para la red) y lo alcanza con un <b>túnel</b> desde el 8300 de tu Mac. Después espera 2 minutos sin ninguna sesión abierta y vuelve a entrar. Si WSL se apagó, la segunda conexión falla, o entra pero Linux acaba de arrancar: lo dice el <b>uptime</b> (los segundos que lleva prendido Linux). <code>c_sigue_prendida()</code> compara los dos uptimes: después de 120 s, el segundo tiene que ser ≈ 120 s mayor que el primero.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/revisar.py",
+          "code": "\"\"\"La auditoría de la laptop: lo que dejaron wsl/revisar-entorno.sh (en la laptop) y mac/probar-ssh.sh (en tu Mac), contra\ntu receta y contra lo que piden IA Privada 7 y 8. Pasos 6 y 7 del Guiado.\n\n    python3 pipeline/revisar.py                                # entrada/ + receta/receta.json → entorno.json y entorno.md\n    python3 pipeline/revisar.py --muestra sin-toolkit          # una captura de mundo/muestras/entorno/ (y su mac-ssh, si hay): imprime\n\nContrato (lo que revisa verificar.py):\n- secciones(texto) -> dict[str, list[str]]: «cabecera» con la primera línea, y una llave por «### nombre» con sus líneas, sin las\n  vacías. «### fin» no es sección.\n- criterios(ent, mac, receta, caso) -> list[dict]. ent y mac son secciones() de entorno-crudo.txt y de mac-ssh.txt (mac puede ser\n  None: todavía no corriste probar-ssh.sh). Cada criterio: {\"id\", \"estado\", \"dato\", \"texto\"}, con estado \"ok\", \"falta\" u \"ojo\"; dato\n  es lo que se leyó (texto corto) y texto, qué hacer si no está ok. Los ids, en este orden: ubuntu, wsl2, systemd, driver,\n  sin-driver-linux, libcuda, docker, grupo-docker, toolkit, gpu-contenedor, red, wslconfig, sshd, llave, firewall, energia, y si hay\n  mac: ssh-mac, tunel, sigue-prendida. Las reglas de cada uno están en el docstring de su función; c_ubuntu, c_docker,\n  c_toolkit, c_sshd y los demás vienen hechos: léelos como ejemplo.\n- revisar(ent_texto, mac_texto, receta, caso, huellas) -> dict: esquema, muestra (si alguna captura dice MUESTRA), huellas, criterios,\n  lista (True si ninguno está en \"falta\") y faltan (los ids en \"falta\").\n- markdown(r) -> str: entorno.md.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport configparser\nimport json\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (ENTORNO, ENTORNO_CRUDO, MAC_SSH, MUESTRAS, RECETA, caso as leer_caso, escribir_json,  # noqa: E402\n                         escribir_texto, leer_texto, sha256_de)\n\nESQUEMA = \"gpu-casa/entorno v1\"\nMARCA = {\"ok\": \"✓\", \"falta\": \"✗\", \"ojo\": \"!\"}\n\n\ndef secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    actual = None\n    for linea in texto.replace(\"\\r\\n\", \"\\n\").split(\"\\n\"):\n        if actual is None and \"cabecera\" not in out and linea.strip():\n            out[\"cabecera\"] = [linea]\n            continue\n        if linea.startswith(\"### \"):\n            actual = linea[4:].strip()\n            if actual != \"fin\":\n                out[actual] = []\n            continue\n        if actual and actual != \"fin\" and linea.strip():\n            out[actual].append(linea.rstrip())\n    return out\n\n\ndef C(id_: str, estado: str, dato: str, texto: str = \"\") -> dict:\n    return {\"id\": id_, \"estado\": estado, \"dato\": dato, \"texto\": texto}\n\n\ndef kv(lineas: list[str]) -> dict[str, str]:\n    \"\"\"«llave valor» (como imprimen revisar-entorno.sh y probar-ssh.sh) → dict, la llave en minúsculas.\"\"\"\n    out = {}\n    for l in lineas:\n        if \" \" in l:\n            k, v = l.split(\" \", 1)\n            out.setdefault(k.lower(), v.strip())\n    return out\n\n\ndef ini(lineas: list[str]) -> dict[str, dict[str, str]]:\n    \"\"\"El .wslconfig leído (sin la línea «archivo …») → {sección: {llave: valor}}; llaves sin importar mayúsculas.\"\"\"\n    texto = \"\\n\".join(l for l in lineas if not l.startswith(\"archivo \") and l != \"(no existe)\")\n    p = configparser.ConfigParser(interpolation=None, strict=False)\n    p.optionxform = str.lower\n    p.read_string(texto)\n    return {s.lower(): dict(p[s]) for s in p.sections()}\n\n\n# ---------------------------------------------------------------- un criterio por función\ndef c_ubuntu(e, _c):\n    v = 'VERSION_ID=\"24.04\"' in e.get(\"os-release\", [])\n    nombre = next((l.split(\"=\", 1)[1].strip('\"') for l in e.get(\"os-release\", []) if l.startswith(\"PRETTY_NAME=\")), \"?\")\n    return C(\"ubuntu\", \"ok\" if v else \"falta\", nombre, \"\" if v else \"IA Privada 7 y 8 usan Ubuntu 24.04: wsl --install -d Ubuntu-24.04\")\n\n\ndef c_wsl2(e, _c):\n    k = (e.get(\"kernel\") or [\"?\"])[0]\n    ok = \"microsoft-standard-wsl2\" in k.lower()\n    return C(\"wsl2\", \"ok\" if ok else \"falta\", k, \"\" if ok else \"Es WSL 1 (o no es WSL): wsl --set-version Ubuntu-24.04 2. La GPU solo llega a WSL 2\")\n\n\ndef c_systemd(e, _c):\n    p1 = (e.get(\"systemd\") or [\"?\"])[0]\n    ok = p1 == \"systemd\"\n    return C(\"systemd\", \"ok\" if ok else \"falta\", f\"proceso 1: {p1}\",\n             \"\" if ok else \"Docker y ssh.socket son servicios de systemd: en /etc/wsl.conf, [boot] systemd=true, y en Windows wsl --shutdown\")\n\n\ndef smi_fila(lineas: list[str]) -> list[str] | None:\n    \"\"\"La línea CSV de nvidia-smi (nombre, memoria, cc, driver) o None si nvidia-smi falló.\"\"\"\n    for l in lineas:\n        partes = [p.strip() for p in l.split(\",\")]\n        if len(partes) >= 2 and re.fullmatch(r\"\\d+\\.\\d+(\\.\\d+)?\", partes[-1]):\n            return partes\n    return None\n\n\ndef c_driver(e, c):\n    \"\"\"driver: la sección «nvidia-smi» (lo que responde /usr/lib/wsl/lib/nvidia-smi dentro de WSL). Con smi_fila() saca la línea CSV\n    (nombre, memoria, cc, driver). Sin ella → falta, con la línea del error en dato (la que diga «NVIDIA-SMI» o «failed»). Con ella:\n    ok si la rama del driver (el número antes del punto) es >= DRIVER_MIN; si no, falta: «actualiza el driver en WINDOWS».\"\"\"\n    f = smi_fila(e.get(\"nvidia-smi\", []))\n    if not f:\n        err = next((l for l in e.get(\"nvidia-smi\", []) if \"NVIDIA-SMI\" in l or \"failed\" in l.lower() or \"no hay\" in l), \"sin respuesta\")\n        return C(\"driver\", \"falta\", err[:120], \"nvidia-smi no responde dentro de WSL. ¿Hay un driver de Linux instalado dentro? (sin-driver-linux)\")\n    rama = int(f[-1].split(\".\")[0])\n    ok = rama >= c[\"DRIVER_MIN\"]\n    return C(\"driver\", \"ok\" if ok else \"falta\", f\"{f[0]} · driver {f[-1]}\",\n             \"\" if ok else f\"Actualiza el driver en WINDOWS a la rama {c['DRIVER_MIN']} o más nueva (la imagen de vLLM trae CUDA 13)\")\n\n\ndef c_sin_driver_linux(e, _c):\n    \"\"\"sin-driver-linux: la sección «paquetes-nvidia» (dpkg-query de nvidia-driver-*, nvidia-dkms-*, nvidia-utils-*…), o\n    «(ninguno)». Vacía o «(ninguno)» → ok. Si hay paquetes → falta, con sus nombres en dato (la 4.ª palabra de cada línea) y en\n    texto cómo quitarlos (apt-get purge) y wsl --shutdown: un driver de Linux dentro de WSL tapa el de Windows.\"\"\"\n    p = [l for l in e.get(\"paquetes-nvidia\", []) if l != \"(ninguno)\"]\n    if not p:\n        return C(\"sin-driver-linux\", \"ok\", \"ningún paquete de driver de NVIDIA dentro de WSL\")\n    nombres = \", \".join(l.split()[3] for l in p if len(l.split()) > 3)\n    return C(\"sin-driver-linux\", \"falta\", nombres,\n             \"Un driver de Linux dentro de WSL tapa el de Windows. Quítalo: sudo apt-get purge -y 'nvidia-driver-*' 'nvidia-dkms-*' && sudo apt-get autoremove -y, y en Windows wsl --shutdown\")\n\n\ndef c_libcuda(e, _c):\n    ok = any(l.startswith(\"libcuda.so\") for l in e.get(\"libcuda\", []))\n    return C(\"libcuda\", \"ok\" if ok else \"falta\", \" \".join(e.get(\"libcuda\", []))[:120],\n             \"\" if ok else \"No está /usr/lib/wsl/lib/libcuda.so: es el driver de Windows asomándose a WSL. Actualiza WSL (wsl --update) y el driver de Windows\")\n\n\ndef c_docker(e, _c):\n    d = kv(e.get(\"docker\", []))\n    if \"server\" not in d:\n        return C(\"docker\", \"falta\", (e.get(\"docker\") or [\"?\"])[0][:120], \"No hay Docker Engine en WSL: el paso docker de tu receta (wsl/instalar.sh)\")\n    if \"docker desktop\" in d.get(\"os\", \"\").lower():\n        return C(\"docker\", \"ojo\", f\"Docker Desktop {d['server']}\",\n                 \"Funciona (la alternativa de la página), pero IA Privada 8 asume Docker Engine dentro de WSL y Docker pide no tener los dos\")\n    return C(\"docker\", \"ok\", f\"Docker Engine {d['server']} · {d.get('os', '?')}\")\n\n\ndef c_grupo_docker(e, _c):\n    t = \" \".join(e.get(\"docker\", []) + e.get(\"gpu-en-contenedor\", [])).lower()\n    if \"permission denied\" in t and \"docker.sock\" in t:\n        return C(\"grupo-docker\", \"falta\", \"permission denied … docker.sock\",\n                 \"Tu usuario no está en el grupo docker, o no has vuelto a entrar: sudo usermod -aG docker $USER, exit y entra otra vez\")\n    return C(\"grupo-docker\", \"ok\", \"docker sin sudo\")\n\n\ndef c_toolkit(e, _c):\n    v = next((l for l in e.get(\"toolkit\", []) if \"version\" in l.lower()), None)\n    rt = kv(e.get(\"docker\", [])).get(\"runtimes\", \"\")\n    if not v and \"docker desktop\" in kv(e.get(\"docker\", [])).get(\"os\", \"\").lower():\n        return C(\"toolkit\", \"ojo\", \"sin nvidia-ctk: la GPU la conecta Docker Desktop\", \"Con Docker Desktop no va el Toolkit dentro de WSL; con Docker Engine, sí\")\n    if not v:\n        return C(\"toolkit\", \"falta\", \"no hay nvidia-ctk\", \"Instala el NVIDIA Container Toolkit (wsl/instalar.sh)\")\n    if \"nvidia\" not in rt.split():\n        return C(\"toolkit\", \"falta\", f\"{v} · runtimes de Docker: {rt or '?'}\",\n                 \"El Toolkit está, pero Docker no lo conoce: sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker\")\n    return C(\"toolkit\", \"ok\", f\"{v} · runtime nvidia en Docker\")\n\n\ndef c_gpu_contenedor(e, _c):\n    \"\"\"gpu-contenedor: la sección «gpu-en-contenedor» (docker run --gpus all … nvidia-smi --query-gpu=…). ok si su smi_fila() tiene\n    el mismo nombre de GPU y el mismo driver que la de la sección «nvidia-smi» (fuera del contenedor). Si no → falta, con la línea\n    del error en dato (la que diga «rror», o la primera); si dice «could not select device driver», el texto culpa al Toolkit.\"\"\"\n    lineas = e.get(\"gpu-en-contenedor\", [])\n    f, h = smi_fila(lineas), smi_fila(e.get(\"nvidia-smi\", []))\n    if f and h and f[0] == h[0] and f[-1] == h[-1]:\n        return C(\"gpu-contenedor\", \"ok\", f\"{f[0]} · driver {f[-1]}, igual que fuera del contenedor\")\n    err = next((l for l in lineas if \"rror\" in l), (lineas or [\"sin salida\"])[0])\n    hint = (\"Docker no sabe darle la GPU al contenedor: falta el Toolkit o configurarlo (nvidia-ctk runtime configure --runtime=docker)\"\n            if \"could not select device driver\" in err else \"Revisa driver, Toolkit y Docker, en ese orden\")\n    return C(\"gpu-contenedor\", \"falta\", err[:140], hint)\n\n\ndef c_red(e, _c, receta):\n    modo = next((l for l in e.get(\"red\", []) if not l.startswith(\"ip \")), \"?\").strip()\n    ok = modo == receta[\"red\"]\n    return C(\"red\", \"ok\" if ok else \"falta\", f\"{modo} · {kv(e.get('red', [])).get('ip', '?')}\",\n             \"\" if ok else f\"Tu receta dice {receta['red']}: revisa el .wslconfig y después wsl --shutdown (espera 8 s)\")\n\n\ndef c_wslconfig(e, _c, receta):\n    \"\"\"wslconfig: la sección «wslconfig» (la primera línea es «archivo <ruta>», o «(no existe)»; el resto, el archivo). Se lee con\n    ini() y se compara contra ini(receta[\"wslconfig\"]): cada llave de cada sección de la receta tiene que estar igual (las de más no\n    importan). Que no exista → falta. Que no se deje leer (configparser.Error) → falta. Alguna diferente → falta, con cada una en\n    dato: «[sección] llave=valor (está: …)». Todo igual → ok.\"\"\"\n    try:\n        real = ini(e.get(\"wslconfig\", []))\n    except configparser.Error as x:\n        return C(\"wslconfig\", \"falta\", f\"no se deja leer: {x}\"[:140], \"Vuelve a escribirlo con preparar-windows.ps1\")\n    plan = ini(receta[\"wslconfig\"].splitlines())\n    dif = [f\"[{s}] {k}={v} (está: {real.get(s, {}).get(k, 'nada')})\" for s, ks in plan.items() for k, v in ks.items() if real.get(s, {}).get(k) != v]\n    if \"(no existe)\" in e.get(\"wslconfig\", []):\n        return C(\"wslconfig\", \"falta\", \"no hay .wslconfig\", \"preparar-windows.ps1 lo escribe; después, wsl --shutdown\")\n    if dif:\n        return C(\"wslconfig\", \"falta\", \"; \".join(dif)[:160], \"El .wslconfig no es el de tu receta: preparar-windows.ps1 y wsl --shutdown\")\n    return C(\"wslconfig\", \"ok\", \"igual a receta/wslconfig: \" + \", \".join(f\"{k}={v}\" for ks in plan.values() for k, v in ks.items()))\n\n\ndef c_sshd(e, c):\n    lineas = e.get(\"sshd\", [])\n    escucha = any(l.startswith(\"escucha \") for l in lineas)\n    conf = {}\n    for l in lineas:\n        m = re.match(r\"(?:archivo )?\\s*(port|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|permitrootlogin)\\s+(\\S+)\", l, re.I)\n        if m:\n            conf.setdefault(m.group(1).lower(), m.group(2).lower())\n    malo = []\n    if conf.get(\"port\") != str(c[\"PUERTO_SSH\"]):\n        malo.append(f\"Port {conf.get('port', '?')} (va {c['PUERTO_SSH']})\")\n    if conf.get(\"passwordauthentication\") != \"no\":\n        malo.append(f\"PasswordAuthentication {conf.get('passwordauthentication', '?')} (va no)\")\n    if conf.get(\"pubkeyauthentication\", \"yes\") != \"yes\":\n        malo.append(\"PubkeyAuthentication no (va yes)\")\n    if not escucha:\n        malo.append(f\"nadie escucha en el {c['PUERTO_SSH']}\")\n    if malo:\n        return C(\"sshd\", \"falta\", \"; \".join(malo), \"wsl/sshd.sh deja sshd en el 2222 y solo con llave (y regenera ssh.socket)\")\n    return C(\"sshd\", \"ok\", f\"escucha en el {c['PUERTO_SSH']} · solo llave\")\n\n\ndef c_llave(e, _c):\n    lineas = e.get(\"llaves\", [])\n    n = int(kv(lineas).get(\"llaves\", \"0\") or 0)\n    perm = {l.split()[1].split(\"/\")[-1]: l.split()[0] for l in lineas if re.match(r\"\\d{3} \", l)}\n    malo = n < 1 or perm.get(\".ssh\") != \"700\" or perm.get(\"authorized_keys\") != \"600\"\n    return C(\"llave\", \"falta\" if malo else \"ok\", f\"{n} llave(s) · .ssh {perm.get('.ssh', '?')} · authorized_keys {perm.get('authorized_keys', '?')}\",\n             \"sshd ignora authorized_keys si otros pueden escribirlo: chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys\" if malo else \"\")\n\n\ndef c_firewall(e, c, receta):\n    if receta[\"red\"] == \"mirrored\":\n        f = kv([l.replace(\" : \", \" \").replace(\":\", \" \", 1) for l in e.get(\"firewall\", [])])\n        ok = f.get(\"enabled\", \"\").lower() == \"true\" and f.get(\"direction\", \"\").lower() == \"inbound\" and str(c[\"PUERTO_SSH\"]) in f.get(\"localports\", \"\")\n        return C(\"firewall\", \"ok\" if ok else \"falta\", \" · \".join(re.sub(r\"\\s+:\\s+\", \": \", l) for l in e.get(\"firewall\", []))[:140] or \"?\",\n                 \"\" if ok else \"Falta la regla de Hyper-V para el puerto (preparar-windows.ps1 -Red mirrored)\")\n    filas = [l.split() for l in e.get(\"portproxy\", []) if re.match(r\"\\d+\\.\\d+\\.\\d+\\.\\d+\\s+\\d+\\s+\\d+\\.\\d+\\.\\d+\\.\\d+\\s+\\d+$\", l.strip())]\n    ip = kv(e.get(\"red\", [])).get(\"ip\", \"?\").split()[0]\n    ok = any(f[1] == str(c[\"PUERTO_SSH\"]) and f[2] == ip for f in filas)\n    return C(\"firewall\", \"ok\" if ok else \"falta\", \" · \".join(f\"portproxy {a}:{b} → {d}:{e_}\" for a, b, d, e_ in filas) or \"sin reenvío\",\n             \"\" if ok else f\"El reenvío no apunta a la IP de hoy de WSL ({ip}): corre reenvio.ps1 como administrador (cambia en cada arranque)\")\n\n\ndef c_energia(e, _c):\n    def ac(n):\n        l = e.get(f\"energia {n}\", [])\n        return int(l[0].rsplit(\" \", 1)[-1], 16) if l and l[0].rsplit(\" \", 1)[-1].startswith(\"0x\") else None\n    v = {n: ac(n) for n in (\"STANDBYIDLE\", \"HIBERNATEIDLE\", \"LIDACTION\")}\n    ok = all(x == 0 for x in v.values())\n    dato = f\"suspender {v['STANDBYIDLE']} s · hibernar {v['HIBERNATEIDLE']} s · tapa {v['LIDACTION']} (0 = nada)\"\n    return C(\"energia\", \"ok\" if ok else \"falta\", dato, \"\" if ok else \"Conectada a la corriente se duerme: preparar-windows.ps1 (paso «windows» de tu receta)\")\n\n\ndef c_ssh_mac(m, _c):\n    cod = next((l for l in m.get(\"conexion\", []) if l.startswith(\"[código\")), \"[código ?]\")\n    host = kv(m.get(\"conexion\", [])).get(\"hostname\")\n    gpu = smi_fila(m.get(\"gpu\", []))\n    if cod != \"[código 0]\" or not host:\n        return C(\"ssh-mac\", \"falta\", \" \".join(m.get(\"conexion\", []))[:140], \"La Mac no entra: IP, puerto, firewall y la llave, en ese orden (ssh -v laptop-dojo)\")\n    if not gpu:\n        return C(\"ssh-mac\", \"falta\", f\"entra a {host}, pero la GPU en un contenedor no responde\", \"Desde la Mac: ssh laptop-dojo y docker run --gpus all …\")\n    return C(\"ssh-mac\", \"ok\", f\"entra a {host} con llave · {gpu[0]}\")\n\n\ndef c_tunel(m, _c):\n    t = kv(m.get(\"tunel\", [])).get(\"http\", \"?\")\n    ok = t.startswith(\"200\")\n    return C(\"tunel\", \"ok\" if ok else \"falta\", f\"http {t} por 127.0.0.1:8300 → 8000\",\n             \"\" if ok else \"El túnel no llegó: ¿AllowTcpForwarding? ¿algo ocupa el 8300 de tu Mac? (lsof -i :8300)\")\n\n\ndef c_sigue_prendida(m, _c):\n    \"\"\"sigue-prendida: ¿WSL siguió prendido mientras nadie lo usaba? La cabecera de mac-ssh.txt dice «espera N s»; la sección\n    «conexion» trae «uptime X» (segundos que lleva prendido Linux) y «despues», el uptime después de la espera. Sin uptime en\n    «conexion» → falta (la Mac no entró ni al principio). Sin uptime en «despues» → falta (la Mac ya no entró). Si despues < antes + N − 5 → falta (se apagó y la conexión lo volvió a despertar).\n    Si no → ok. Si instanceIdleTimeout no es -1, aquí se nota.\"\"\"\n    antes = kv(m.get(\"conexion\", [])).get(\"uptime\")\n    despues = kv(m.get(\"despues\", [])).get(\"uptime\")\n    espera = re.search(r\"espera (\\d+) s\", \" \".join(m.get(\"cabecera\", [])))\n    seg = int(espera.group(1)) if espera else 120\n    if not antes:\n        return C(\"sigue-prendida\", \"falta\", \"la Mac no entró ni al principio\", \"Primero ssh-mac: sin la primera conexión no hay con qué comparar\")\n    if not despues:\n        return C(\"sigue-prendida\", \"falta\", f\"después de {seg} s sin sesiones, la Mac ya no entra\",\n                 \"WSL se apagó: instanceIdleTimeout=-1 en [general] del .wslconfig, wsl --update, y wsl --shutdown para que lo lea\")\n    if antes and float(despues) < float(antes) + seg - 5:\n        return C(\"sigue-prendida\", \"falta\", f\"uptime {antes} → {despues} s: WSL se reinició\",\n                 \"Se apagó y volvió a arrancar (la conexión la despertó): instanceIdleTimeout=-1 en el .wslconfig\")\n    return C(\"sigue-prendida\", \"ok\", f\"{seg} s sin sesiones: uptime {antes} → {despues} s\")\n\n\ndef criterios(ent: dict, mac: dict | None, receta: dict, caso: dict) -> list[dict]:\n    out = [c_ubuntu(ent, caso), c_wsl2(ent, caso), c_systemd(ent, caso), c_driver(ent, caso), c_sin_driver_linux(ent, caso),\n           c_libcuda(ent, caso), c_docker(ent, caso), c_grupo_docker(ent, caso), c_toolkit(ent, caso), c_gpu_contenedor(ent, caso),\n           c_red(ent, caso, receta), c_wslconfig(ent, caso, receta), c_sshd(ent, caso), c_llave(ent, caso), c_firewall(ent, caso, receta),\n           c_energia(ent, caso)]\n    if mac is not None:\n        out += [c_ssh_mac(mac, caso), c_tunel(mac, caso), c_sigue_prendida(mac, caso)]\n    return out\n\n\ndef revisar(ent_texto: str, mac_texto: str | None, receta: dict, caso: dict, huellas: dict) -> dict:\n    ent = secciones(ent_texto)\n    mac = secciones(mac_texto) if mac_texto is not None else None\n    cs = criterios(ent, mac, receta, caso)\n    faltan = [x[\"id\"] for x in cs if x[\"estado\"] == \"falta\"]\n    muestra = \"MUESTRA\" in ent[\"cabecera\"][0] or bool(mac and \"MUESTRA\" in mac[\"cabecera\"][0]) or bool(receta.get(\"muestra\"))\n    return {\"esquema\": ESQUEMA, \"muestra\": muestra, \"huellas\": huellas, \"red\": receta[\"red\"], \"criterios\": cs,\n            \"lista\": not faltan, \"faltan\": faltan, \"con_mac\": mac is not None}\n\n\ndef markdown(r: dict) -> str:\n    de = \"MUESTRAS del kit (no es tu laptop)\" if r[\"muestra\"] else \"tu laptop\"\n    out = [f\"# La laptop, revisada · {'lista para IA Privada 7 y 8' if r['lista'] else 'falta: ' + ', '.join(r['faltan'])}\", \"\",\n           f\"De {de}. Red {r['red']}.\" + (\"\" if r[\"con_mac\"] else \" Falta la prueba desde la Mac (mac/probar-ssh.sh).\"), \"\"]\n    for x in r[\"criterios\"]:\n        out.append(f\"- {MARCA[x['estado']]} **{x['id']}**: {x['dato']}\" + (f\" → {x['texto']}\" if x[\"texto\"] and x[\"estado\"] != \"ok\" else \"\"))\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una captura de mundo/muestras/entorno/ (sin .txt): imprime y no escribe nada\")\n    a = ap.parse_args()\n    rj = RECETA / \"receta.json\"\n    if not rj.exists():\n        sys.exit(\"✗ falta receta/receta.json: python3 pipeline/receta.py (pasos 2 y 3)\")\n    receta = json.loads(rj.read_text())\n    if a.muestra:\n        pe, pm = MUESTRAS / \"entorno\" / f\"{a.muestra}.txt\", MUESTRAS / \"mac\" / f\"{a.muestra}.txt\"\n    else:\n        pe, pm = ENTORNO_CRUDO, MAC_SSH\n    if not pe.exists():\n        sys.exit(f\"✗ no está {pe.relative_to(RAIZ)}\")\n    try:\n        ent_t = leer_texto(pe)\n        mac_t = leer_texto(pm) if pm.exists() else None\n    except ValueError as e:\n        sys.exit(f\"✗ {e}\")\n    huellas = {\"entorno\": sha256_de(pe), \"mac\": sha256_de(pm) if pm.exists() else None, \"receta\": sha256_de(rj)}\n    r = revisar(ent_t, mac_t, receta, leer_caso(), huellas)\n    md = markdown(r)\n    print(md)\n    if not a.muestra:\n        escribir_json(ENTORNO, r)\n        escribir_texto(ENTORNO.with_suffix(\".md\"), md)\n        print(f\"✓ entorno.json y entorno.md: {sum(x['estado'] == 'ok' for x in r['criterios'])}/{len(r['criterios'])} en ✓\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        },
+        {
+          "lang": "bash",
+          "path": "mac/probar-ssh.sh",
+          "code": "#!/usr/bin/env bash\n# shellcheck disable=SC2016  # los $(…) entre comillas simples corren en la laptop, no en tu Mac\n# La prueba desde tu Mac, como la va a usar IA Privada 7: entrar por SSH con tu llave, pedir la GPU en un contenedor, abrir\n# un túnel al puerto 8000 de la laptop, y después 2 minutos sin ninguna sesión, para ver si WSL sigue prendida.\n# Deja entrada/mac-ssh.txt, que lee pipeline/revisar.py.\n#\n#   bash mac/probar-ssh.sh laptop-dojo        (≈ 3 min; el nombre es el Host de tu ~/.ssh/config)\n#\n# No instala nada en la laptop: el servidor de prueba es python3 -m http.server en 127.0.0.1:8000 (solo se ve por el túnel)\n# y se apaga al terminar.\nset -uo pipefail\nHOST=\"${1:?uso: bash mac/probar-ssh.sh <Host de tu ~/.ssh/config>}\"\nESPERA=\"${2:-120}\"\ncd \"$(dirname \"$0\")/..\" || exit 1\nSALIDA=\"entrada/mac-ssh.txt\"\nmkdir -p entrada\nT=\"$(mktemp)\"\nSSH=(ssh -o BatchMode=yes -o ConnectTimeout=10)\nseccion() { local n=\"$1\"; shift; { echo \"### $n\"; \"$@\" 2>&1; echo \"[código $?]\"; echo; } >> \"$T\"; }\n\necho \"# mac-ssh | probar-ssh.sh v1 | $(date -Iseconds) | host $HOST | espera $ESPERA s\" > \"$T\"\necho >> \"$T\"\necho \"1/4 · entrar…\"\nseccion conexion \"${SSH[@]}\" \"$HOST\" 'echo \"hostname $(hostname)\"; echo \"usuario $(whoami)\"; echo \"red $(wslinfo --networking-mode 2>/dev/null || echo ?)\"; echo \"uptime $(cut -d\" \" -f1 /proc/uptime)\"'\necho \"2/4 · la GPU en un contenedor…\"\nseccion gpu \"${SSH[@]}\" \"$HOST\" 'docker run --rm --gpus all ubuntu:24.04 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader'\necho \"3/4 · el túnel (8000 de la laptop → 8300 de tu Mac)…\"\n\"${SSH[@]}\" \"$HOST\" 'cd /tmp && (timeout 60 python3 -m http.server 8000 --bind 127.0.0.1 </dev/null >/dev/null 2>&1 &) ; sleep 1' 2>/dev/null\n\"${SSH[@]}\" -f -N -o ExitOnForwardFailure=yes -L 8300:127.0.0.1:8000 \"$HOST\"\nsleep 2\nseccion tunel curl -s -o /dev/null -w 'http %{http_code}\\n' --max-time 10 http://127.0.0.1:8300/\npkill -f \"8300:127.0.0.1:8000 $HOST\" 2>/dev/null\n\"${SSH[@]}\" \"$HOST\" 'pkill -f \"http.server 8000\" || true' 2>/dev/null\necho \"4/4 · $ESPERA s sin ninguna sesión abierta (si WSL se apaga, la siguiente conexión falla)…\"\nseccion espera sh -c \"echo inicio \\$(date -Iseconds); sleep $ESPERA; echo fin \\$(date -Iseconds)\"\nseccion despues \"${SSH[@]}\" \"$HOST\" 'echo \"uptime $(cut -d\" \" -f1 /proc/uptime)\"'\necho \"### fin\" >> \"$T\"\nmv \"$T\" \"$SALIDA\"\necho \"Listo: $SALIDA\"\ngrep -E '^(hostname|red|uptime|http|NVIDIA|GeForce)|^\\[código [1-9]' \"$SALIDA\" | sed 's/^/  /'",
+          "nota": "Viene en el kit. Corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/probar-ssh.sh laptop-dojo",
+          "nota": "En tu Mac, en la carpeta del kit (≈ 3 min). Escribe <code>entrada/mac-ssh.txt</code> (la muestra se mueve antes a <code>entrada/anteriores/</code>). Lo que deberías ver: las 4 partes y cada <code>[código 0]</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "cat entrada/mac-ssh.txt",
+          "nota": "La MUESTRA del laboratorio.",
+          "donde": "mac",
+          "salida": "# mac-ssh | probar-ssh.sh v1 | 2026-12-12T18:44:02-06:00 | host laptop-dojo | espera 120 s | MUESTRA del kit: no es de ninguna laptop\n\n### conexion\nhostname OMEN-LAB\nusuario profe\nred mirrored\nuptime 1902.11\n[código 0]\n\n### gpu\nNVIDIA GeForce RTX 2060, 621.47\n[código 0]\n\n### tunel\nhttp 200\n[código 0]\n\n### espera\ninicio 2026-12-12T18:44:31-06:00\nfin 2026-12-12T18:46:31-06:00\n[código 0]\n\n### despues\nuptime 2031.40\n[código 0]\n\n### fin"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra se-apaga | grep -E \"^# |✗|!\"",
+          "nota": "Una laptop sin el <code>.wslconfig</code> ni la energía: 2 minutos después, nadie contesta.",
+          "donde": "mac",
+          "salida": "# La laptop, revisada · falta: wslconfig, energia, sigue-prendida\n- ✗ **wslconfig**: [general] instanceidletimeout=-1 (está: nada) → El .wslconfig no es el de tu receta: preparar-windows.ps1 y wsl --shutdown\n- ✗ **energia**: suspender 1800 s · hibernar 10800 s · tapa 1 (0 = nada) → Conectada a la corriente se duerme: preparar-windows.ps1 (paso «windows» de tu receta)\n- ✗ **sigue-prendida**: después de 120 s sin sesiones, la Mac ya no entra → WSL se apagó: instanceIdleTimeout=-1 en [general] del .wslconfig, wsl --update, y wsl --shutdown para que lo lea"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# La ENVY de muestra (Windows 10 22H2, red NAT): su receta y sus capturas, solo los criterios de la red.\nimport json, sys; sys.path[:0] = [\"pipeline\", \".\"]\nimport receta as rc, revisar as rv\nfrom mundo.comun import MUESTRAS, caso, leer_texto\nc = caso()\nr = rc.receta(json.loads((MUESTRAS / \"fichas/envy-rtx2060-maxq-win10.json\").read_text()), c, \"0\" * 64)\nx = rv.revisar(leer_texto(MUESTRAS / \"entorno/envy-nat.txt\"), leer_texto(MUESTRAS / \"mac/envy-nat.txt\"), r, c, {})\nfor k in x[\"criterios\"]:\n    if k[\"id\"] in (\"red\", \"wslconfig\", \"firewall\", \"ssh-mac\", \"sigue-prendida\"):\n        print({\"ok\": \"✓\", \"falta\": \"✗\", \"ojo\": \"!\"}[k[\"estado\"]], f\"{k['id']:<15}\", k[\"dato\"])\nEOF",
+          "nota": "La ENVY de muestra con Windows 10: red NAT y el reenvío apuntando a la IP de hoy.",
+          "donde": "mac",
+          "salida": "✓ red             nat · 172.27.141.9\n✓ wslconfig       igual a receta/wslconfig: instanceidletimeout=-1\n✓ firewall        portproxy 0.0.0.0:2222 → 172.27.141.9:2222\n✓ ssh-mac         entra a ENVY-ANA con llave · NVIDIA GeForce RTX 2060 with Max-Q Design\n✓ sigue-prendida  120 s sin sesiones: uptime 1902.11 → 2031.40 s"
+        },
+        {
+          "code": "python3 verificar.py revisar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ revisar    7 capturas de muestra: lista, driver de Linux dentro, sin Toolkit, Docker Desktop, Windows 10 con reenvío, se apaga, driver viejo\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py revisar</code> en verde, con «sigue-prendida» incluido. Con tu laptop: <code>entorno.md</code> dice «lista para IA Privada 7 y 8».",
+      "ojo": "Si la segunda conexión falla, no es el SSH: es WSL que se apagó. Revisa <code>instanceIdleTimeout=-1</code> en <code>[general]</code>, <code>wsl --update</code> y <code>wsl --shutdown</code> (WSL solo lee el archivo al arrancar). Si el túnel da «http 000», algo en tu Mac ya ocupa el 8300: <code>lsof -i :8300</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "tunel-ssh"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "id": "calor",
+      "titulo": "5 minutos de carga: calor.py",
+      "objetivo": "carga.sh corrido en la laptop, y tabla(), corridas() y resumen(): cuánto se calentó la GPU, cuánto bajó el reloj y si frenó.",
+      "conceptos": [
+        "throttling",
+        "gflops"
+      ],
+      "explica": "La primera lectura de calor, antes de entrenar en la estación 4. <code>carga.sh</code> corre <b>nbody</b> (una simulación de gravedad de los ejemplos de CUDA de NVIDIA) en un contenedor, una y otra vez, 5 minutos; cada corrida dice sus <b>GFLOP/s</b>. Mientras, anota <code>nvidia-smi</code> cada 5 s dos veces: el de Windows y el de WSL. Dentro de WSL, nvidia-smi no da la utilización de la GPU (NVIDIA lo documenta): por eso la tabla que manda es la de Windows (<code>FUENTE_CALOR=windows</code>). <code>tabla()</code> convierte el CSV de nvidia-smi (quita unidades, <code>[N/A]</code> es <code>None</code>, «Active» es <code>True</code>), <code>corridas()</code> saca los GFLOP/s de cada corrida, y <code>resumen()</code> compara el primer minuto con el último: si el rendimiento cae más de 10 % o hubo un <b>freno</b> térmico, «frena».",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/calor.py",
+          "code": "\"\"\"La primera lectura de calor: lo que dejó wsl/carga.sh (nvidia-smi de los dos lados cada MUESTREO_S segundos, y los GFLOP/s de\ncada corrida de nbody) → cuánto se calentó la GPU y si frenó. Paso 8 del Guiado.\n\n    python3 pipeline/calor.py                              # entrada/calor-crudo.txt → calor.json y calor.md\n    python3 pipeline/calor.py --muestra frena              # una de mundo/muestras/calor/: imprime y no escribe\n\nContrato (lo que revisa verificar.py):\n- tabla(lineas) -> list[dict]. Las líneas de una sección windows o wsl: la primera es la cabecera de nvidia-smi --format=csv\n  («temperature.gpu, power.draw [W], …»). Cada fila, un dict con la llave sin la unidad («power.draw») y el valor convertido:\n  timestamp → datetime; números (con o sin su unidad: «80.12 W», «1680 MHz», «98 %») → float; «[N/A]», «[Not Supported]» o vacío →\n  None; «Active» → True, «Not Active» → False; lo demás (pstate «P0»), texto. Una línea que no tiene tantas columnas como la\n  cabecera se ignora (por ejemplo, un error de nvidia-smi).\n- corridas(lineas, inicio) -> list[dict]: de la sección nbody, una por «=== corrida N · <fecha ISO>»: {\"n\", \"s\" (segundos desde\n  inicio, la fase «carga»), \"gflops\" (de «= X single-precision GFLOP/s»)}. Una corrida sin GFLOP/s (falló) va con gflops None.\n- resumen(sec, caso) -> dict, con sec = secciones del archivo (las mismas de revisar.secciones). Usa la tabla de FUENTE_CALOR\n  (\"windows\" o \"wsl\"); si esa tabla no trae utilization.gpu en ninguna fila de la carga, ValueError que diga «utilization» (sin ese\n  dato no se sabe si la GPU trabajó: dentro de WSL nvidia-smi no lo da). Si la carga duró menos de CARGA_MIN minutos (menos un\n  muestreo), ValueError con «CARGA_MIN». Devuelve: fuente, minutos, temp {reposo, max, final_carga, enfriar}, potencia_w\n  (mediana de la carga, None si no la hay), reloj {primer_min, ultimo_min} (medianas de clocks.sm), gflops {primer_min, ultimo_min}\n  (medias de las corridas que empezaron en el primer y en el último minuto de la carga), caida_pct (de gflops, 1 decimal),\n  frenos (los motivos de freno que estuvieron activos alguna vez en la carga: «hw_thermal_slowdown», …), sin_dato_wsl (los\n  campos que la tabla de WSL dejó siempre en None) y veredicto: \"frena\" si caida_pct > CAIDA_MAX_PCT o hubo un freno térmico\n  (hw_ o sw_thermal_slowdown); si no, \"estable\". Y temp_ojo: True si temp max >= TEMP_OJO.\n- markdown(r) -> str: calor.md.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport re\nimport statistics\nimport sys\nfrom datetime import datetime\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nfrom mundo.comun import CALOR, CALOR_CRUDO, MUESTRAS, caso as leer_caso, escribir_json, escribir_texto, leer_texto, sha256_de  # noqa: E402\nfrom revisar import secciones  # noqa: E402\n\nESQUEMA = \"gpu-casa/calor v1\"\nFRENO = re.compile(r\"clocks_(?:event|throttle)_reasons\\.(\\w+)\")\n\n\ndef valor(v: str):\n    v = v.strip()\n    if v in (\"\", \"[N/A]\", \"[Not Supported]\", \"N/A\"):\n        return None\n    if v in (\"Active\", \"Not Active\"):\n        return v == \"Active\"\n    if re.fullmatch(r\"\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\", v):\n        return datetime.strptime(v.split(\".\")[0], \"%Y/%m/%d %H:%M:%S\")\n    m = re.fullmatch(r\"(-?\\d+(?:\\.\\d+)?)\\s*(?:W|MHz|%|C)?\", v)\n    return float(m.group(1)) if m else v\n\n\ndef tabla(lineas: list[str]) -> list[dict]:\n    if not lineas:\n        return []\n    llaves = [re.sub(r\"\\s*\\[.*?\\]$\", \"\", c.strip()) for c in lineas[0].split(\",\")]\n    out = []\n    for l in lineas[1:]:\n        cols = l.split(\",\")\n        if len(cols) != len(llaves):\n            continue\n        out.append({k: valor(v) for k, v in zip(llaves, cols)})\n    return out\n\n\ndef corridas(lineas: list[str], inicio: datetime) -> list[dict]:\n    out = []\n    for l in lineas:\n        m = re.match(r\"=== corrida (\\d+) · (\\S+)\", l)\n        if m:\n            t = datetime.fromisoformat(m.group(2)).replace(tzinfo=None)\n            out.append({\"n\": int(m.group(1)), \"s\": round((t - inicio).total_seconds(), 1), \"gflops\": None})\n            continue\n        g = re.search(r\"= ([\\d.]+) single-precision GFLOP/s\", l)\n        if g and out:\n            out[-1][\"gflops\"] = float(g.group(1))\n    return out\n\n\ndef fases(sec: dict) -> dict[str, datetime]:\n    return {l.split()[0]: datetime.fromisoformat(l.split()[1]).replace(tzinfo=None) for l in sec.get(\"fases\", []) if len(l.split()) == 2}\n\n\ndef mediana(xs):\n    xs = [x for x in xs if isinstance(x, (int, float)) and not isinstance(x, bool)]\n    return round(statistics.median(xs), 1) if xs else None\n\n\ndef resumen(sec: dict, caso: dict) -> dict:\n    f = fases(sec)\n    ini, fin = f[\"carga\"], f[\"fin-carga\"]\n    filas = tabla(sec.get(caso[\"FUENTE_CALOR\"], []))\n    en = lambda a, b: [r for r in filas if isinstance(r.get(\"timestamp\"), datetime) and a <= r[\"timestamp\"] < b]  # noqa: E731\n    carga = en(ini, fin)\n    if not any(r.get(\"utilization.gpu\") is not None for r in carga):\n        raise ValueError(f\"la tabla de «{caso['FUENTE_CALOR']}» no trae utilization.gpu durante la carga: sin ese dato no se sabe si la GPU \"\n                         \"trabajó (dentro de WSL, nvidia-smi no lo da). FUENTE_CALOR=windows\")\n    minutos = (fin - ini).total_seconds() / 60\n    if minutos < caso[\"CARGA_MIN\"] - caso[\"MUESTREO_S\"] / 60:\n        raise ValueError(f\"la carga duró {minutos:.1f} min y CARGA_MIN pide {caso['CARGA_MIN']}: el calor de una laptop se ve después de minutos\")\n    seg = lambda r: (r[\"timestamp\"] - ini).total_seconds()  # noqa: E731\n    ultimo = minutos * 60 - 60\n    cs = corridas(sec.get(\"nbody\", []), ini)\n    g1 = [c[\"gflops\"] for c in cs if c[\"gflops\"] is not None and c[\"s\"] < 60]\n    g2 = [c[\"gflops\"] for c in cs if c[\"gflops\"] is not None and c[\"s\"] >= ultimo]\n    gf = {\"primer_min\": round(statistics.mean(g1), 1) if g1 else None, \"ultimo_min\": round(statistics.mean(g2), 1) if g2 else None}\n    caida = round((gf[\"primer_min\"] - gf[\"ultimo_min\"]) / gf[\"primer_min\"] * 100, 1) if g1 and g2 else None\n    frenos = sorted({FRENO.match(k).group(1) for r in carga for k, v in r.items() if FRENO.match(k) and v is True})\n    wsl = tabla(sec.get(\"wsl\", []))\n    sin_wsl = sorted(k for k in (wsl[0] if wsl else {}) if all(r.get(k) is None for r in wsl)) if wsl else [\"(sin tabla de WSL)\"]\n    temps = lambda rs: [r.get(\"temperature.gpu\") for r in rs]  # noqa: E731\n    tmax = max((t for t in temps(carga) if t is not None), default=None)\n    termico = any(x.endswith(\"thermal_slowdown\") for x in frenos)\n    return {\n        \"fuente\": caso[\"FUENTE_CALOR\"], \"minutos\": round(minutos, 1), \"muestras\": len(carga),\n        \"temp\": {\"reposo\": mediana(temps(en(f[\"reposo\"], ini))), \"max\": tmax,\n                 \"final_carga\": mediana(temps([r for r in carga if seg(r) >= ultimo])), \"enfriar\": mediana(temps(en(fin, f[\"fin\"])))},\n        \"potencia_w\": mediana(r.get(\"power.draw\") for r in carga),\n        \"reloj\": {\"primer_min\": mediana(r.get(\"clocks.sm\") for r in carga if seg(r) < 60),\n                  \"ultimo_min\": mediana(r.get(\"clocks.sm\") for r in carga if seg(r) >= ultimo)},\n        \"corridas\": len(cs), \"gflops\": gf, \"caida_pct\": caida, \"frenos\": frenos, \"sin_dato_wsl\": sin_wsl,\n        \"veredicto\": \"frena\" if termico or (caida is not None and caida > caso[\"CAIDA_MAX_PCT\"]) else \"estable\",\n        \"temp_ojo\": tmax is not None and tmax >= caso[\"TEMP_OJO\"],\n    }\n\n\ndef markdown(r: dict, muestra: bool) -> str:\n    de = \"una MUESTRA del kit (no es tu laptop)\" if muestra else \"tu laptop\"\n    t, g = r[\"temp\"], r[\"gflops\"]\n    return \"\\n\".join([\n        f\"# Calor · {r['veredicto']}\" + (\" · ojo con la temperatura\" if r[\"temp_ojo\"] else \"\"), \"\",\n        f\"De {de}, leído del nvidia-smi de {r['fuente']}: {r['minutos']} min de carga, {r['muestras']} lecturas, {r['corridas']} corridas de nbody.\", \"\",\n        f\"- Temperatura: reposo {t['reposo']} °C → máximo {t['max']} °C (último minuto {t['final_carga']} °C) → enfriando {t['enfriar']} °C\",\n        f\"- Potencia de la GPU (mediana): {r['potencia_w']} W\",\n        f\"- Reloj de la GPU: {r['reloj']['primer_min']} MHz el primer minuto → {r['reloj']['ultimo_min']} MHz el último\",\n        f\"- nbody: {g['primer_min']} GFLOP/s el primer minuto → {g['ultimo_min']} el último: cae {r['caida_pct']} %\",\n        f\"- Frenos activos en algún momento: {', '.join(r['frenos']) or 'ninguno'}\",\n        f\"- Lo que nvidia-smi dentro de WSL no dio: {', '.join(r['sin_dato_wsl']) or 'nada'}\", \"\"])\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una de mundo/muestras/calor/ (sin .txt): imprime y no escribe nada\")\n    a = ap.parse_args()\n    p = MUESTRAS / \"calor\" / f\"{a.muestra}.txt\" if a.muestra else CALOR_CRUDO\n    if not p.exists():\n        sys.exit(f\"✗ no está {p.relative_to(RAIZ)}\")\n    try:\n        texto = leer_texto(p)\n        sec = secciones(texto)\n        r = resumen(sec, leer_caso())\n    except ValueError as e:\n        sys.exit(f\"✗ {e}\")\n    r = {\"esquema\": ESQUEMA, \"muestra\": \"MUESTRA\" in sec[\"cabecera\"][0], \"huella\": sha256_de(p), **r}\n    md = markdown(r, r[\"muestra\"])\n    print(md)\n    if not a.muestra:\n        escribir_json(CALOR, r)\n        escribir_texto(CALOR.with_suffix(\".md\"), md)\n        print(\"✓ calor.json y calor.md\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": ""
+        },
+        {
+          "lang": "bash",
+          "path": "wsl/carga.sh",
+          "code": "#!/usr/bin/env bash\n# La primera lectura de calor: N minutos de carga en la GPU con nvidia-smi anotando cada S segundos, de los dos lados\n# (Windows: nvidia-smi.exe; WSL: nvidia-smi). Deja ~/dojo/calor-crudo.txt, que lee pipeline/calor.py en tu Mac.\n#\n#   desde tu Mac:  ssh laptop-dojo 'bash ~/dojo/wsl/carga.sh 5 5'      (≈ 7 min: 30 s de reposo, 5 de carga, 1 de enfriar)\n#\n# La carga es nbody, un programa de ejemplo de NVIDIA (CUDA samples) que simula gravedad entre cuerpos: puro cálculo en la\n# GPU, y al final de cada corrida dice cuántos GFLOP/s hizo. Corre en el contenedor de la documentación de Docker para GPUs\n# (nvcr.io/nvidia/k8s/cuda-sample:nbody, CUDA 11.7.1: un driver 580 o más nuevo lo corre). Cada corrida dura ≈ 30 s [por medir]; se\n# repite hasta cumplir los minutos. Si los GFLOP/s caen mientras la temperatura sube, la GPU está frenando (throttling).\n# Con la laptop conectada a la corriente, sobre una mesa (no en la cama) y sin nada tapando las rejillas.\nset -uo pipefail\nMIN=\"${1:-5}\"\nS=\"${2:-5}\"\nSALIDA=\"${3:-$HOME/dojo/calor-crudo.txt}\"\nIMAGEN=\"nvcr.io/nvidia/k8s/cuda-sample:nbody\"\nCUERPOS=262144     # más cuerpos, corridas más largas: con 262,144 y 50 iteraciones, ≈ 30 s en una RTX 2060 [por medir]\nITER=50\nCAMPOS=\"timestamp,temperature.gpu,power.draw,clocks.sm,clocks.max.sm,utilization.gpu,pstate\"\nFRENOS=\"clocks_event_reasons.hw_thermal_slowdown,clocks_event_reasons.sw_thermal_slowdown,clocks_event_reasons.sw_power_cap\"\nmkdir -p \"$(dirname \"$SALIDA\")\"\nT=\"$(mktemp -d)\"\ntrap 'rm -rf \"$T\"' EXIT\n\nSMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\nSMI_WSL=\"$(command -v nvidia-smi || echo /usr/lib/wsl/lib/nvidia-smi)\"\nwin() { (cd /mnt/c && \"$SMI_WIN\" \"$@\" 2>&1) | tr -d '\\r'; }\n\n# Los nombres de los motivos de freno cambiaron en el driver 530 (clocks_throttle_reasons → clocks_event_reasons) y el 535\n# volvió a aceptar los viejos. Se pregunta al nvidia-smi de Windows cuáles conoce, en vez de suponerlo.\nif ! win --help-query-gpu | grep -q 'clocks_event_reasons.hw_thermal_slowdown'; then\n  FRENOS=\"${FRENOS//clocks_event_reasons/clocks_throttle_reasons}\"\nfi\nQ=\"$CAMPOS,$FRENOS\"\n\necho \"Bajando la imagen de la carga (≈ 122 MB, solo la primera vez)…\"\ndocker pull -q \"$IMAGEN\" > /dev/null || { echo \"✗ no pude bajar $IMAGEN\"; exit 1; }\n\nanotar() {   # $1: hasta cuándo (segundos de $SECONDS)\n  while [ \"$SECONDS\" -lt \"$1\" ]; do\n    win --query-gpu=\"$Q\" --format=csv,noheader >> \"$T/win.csv\"\n    \"$SMI_WSL\" --query-gpu=\"$Q\" --format=csv,noheader >> \"$T/wsl.csv\" 2>&1\n    sleep \"$S\"\n  done\n}\n\nwin --query-gpu=\"$Q\" --format=csv | head -1 > \"$T/win.csv\"\n\"$SMI_WSL\" --query-gpu=\"$Q\" --format=csv 2>&1 | head -1 > \"$T/wsl.csv\"\necho \"reposo $(date -Iseconds)\" > \"$T/fases\"\necho \"30 s de reposo…\"\nanotar $((SECONDS + 30))\n\necho \"carga $(date -Iseconds)\" >> \"$T/fases\"\necho \"$MIN min de carga (nbody, $CUERPOS cuerpos × $ITER iteraciones por corrida)…\"\nfin=$((SECONDS + MIN * 60))\nanotar \"$fin\" &\nn=0\nwhile [ \"$SECONDS\" -lt \"$fin\" ]; do\n  n=$((n + 1))\n  echo \"=== corrida $n · $(date -Iseconds)\" >> \"$T/nbody.txt\"\n  docker run --rm --gpus all \"$IMAGEN\" nbody -gpu -benchmark -numbodies=\"$CUERPOS\" -i=\"$ITER\" 2>&1 \\\n    | grep -E 'bodies|GFLOP|interactions|Error|error' >> \"$T/nbody.txt\"\n  printf '.'\ndone\nwait\necho\necho \"fin-carga $(date -Iseconds)\" >> \"$T/fases\"\necho \"60 s de enfriar…\"\nanotar $((SECONDS + 60))\necho \"fin $(date -Iseconds)\" >> \"$T/fases\"\n\n{\n  echo \"# calor-crudo | carga.sh v1 | $(date -Iseconds) | $(hostname) | $MIN min cada $S s\"\n  echo\n  echo \"### fases\"; cat \"$T/fases\"; echo\n  echo \"### windows\"; cat \"$T/win.csv\"; echo\n  echo \"### wsl\"; cat \"$T/wsl.csv\"; echo\n  echo \"### nbody\"; cat \"$T/nbody.txt\"; echo\n  echo \"### fin\"\n} > \"$SALIDA\"\necho \"Listo: $SALIDA ($n corridas de nbody). En tu Mac: scp laptop-dojo:~/dojo/calor-crudo.txt entrada/\"",
+          "nota": "Viene en el kit. Corre en Ubuntu; se lanza desde tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh laptop-dojo 'bash ~/dojo/wsl/carga.sh 5 5'\nscp laptop-dojo:~/dojo/calor-crudo.txt entrada/",
+          "nota": "En tu Mac (≈ 6.5 min, más la primera descarga de la imagen, ≈ 122 MB). Con la laptop conectada, en una mesa dura y con las rejillas libres. Lo que deberías ver: «corrida 1 … N» y al final <code>Listo</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### windows/,/^### wsl/p' entrada/calor-crudo.txt | sed -n '1,4p'",
+          "nota": "La MUESTRA: la tabla de Windows, la de WSL (sin utilización) y la primera corrida de nbody.",
+          "donde": "mac",
+          "salida": "### windows\ntimestamp, temperature.gpu, power.draw [W], clocks.sm [MHz], clocks.max.sm [MHz], utilization.gpu [%], pstate, clocks_event_reasons.hw_thermal_slowdown, clocks_event_reasons.sw_thermal_slowdown, clocks_event_reasons.sw_power_cap\n2026/12/12 18:50:00.790, 42, 6.10 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active\n2026/12/12 18:50:05.975, 42, 6.30 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active\n…\n### wsl\ntimestamp, temperature.gpu, power.draw [W], clocks.sm [MHz], clocks.max.sm [MHz], utilization.gpu [%], pstate, clocks_event_reasons.hw_thermal_slowdown, clocks_event_reasons.sw_thermal_slowdown, clocks_event_reasons.sw_power_cap\n2026/12/12 18:50:00.790, 42, 6.10 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active\n…\n### nbody\n=== corrida 1 · 2026-12-12T18:50:30-06:00\n262144 bodies, total time for 50 iterations: 28477.675 ms\n= 120.655 billion interactions per second"
+        },
+        {
+          "code": "python3 pipeline/calor.py --muestra frena",
+          "nota": "Una laptop que se calienta: el reloj baja y los GFLOP/s también.",
+          "donde": "mac",
+          "salida": "# Calor · frena · ojo con la temperatura\n\nDe una MUESTRA del kit (no es tu laptop), leído del nvidia-smi de windows: 5.5 min de carga, 66 lecturas, 10 corridas de nbody.\n\n- Temperatura: reposo 42.0 °C → máximo 88.0 °C (último minuto 87.0 °C) → enfriando 68.5 °C\n- Potencia de la GPU (mediana): 80.0 W\n- Reloj de la GPU: 1665.0 MHz el primer minuto → 855.0 MHz el último\n- nbody: 2406.2 GFLOP/s el primer minuto → 1907.6 el último: cae 20.7 %\n- Frenos activos en algún momento: sw_power_cap, sw_thermal_slowdown\n- Lo que nvidia-smi dentro de WSL no dio: utilization.gpu"
+        },
+        {
+          "code": "python3 pipeline/calor.py --muestra corta",
+          "nota": "1 minuto de carga no alcanza: el calor de una laptop se ve después de minutos.",
+          "donde": "mac",
+          "salida": "✗ la carga duró 1.0 min y CARGA_MIN pide 5: el calor de una laptop se ve después de minutos\n[código 1]"
+        },
+        {
+          "code": "python3 pipeline/calor.py",
+          "nota": "Con <code>entrada/calor-crudo.txt</code>: escribe <code>calor.json</code> y <code>calor.md</code>.",
+          "donde": "mac",
+          "salida": "# Calor · estable\n\nDe una MUESTRA del kit (no es tu laptop), leído del nvidia-smi de windows: 5.0 min de carga, 61 lecturas, 10 corridas de nbody.\n\n- Temperatura: reposo 42.0 °C → máximo 79.0 °C (último minuto 78.0 °C) → enfriando 62.0 °C\n- Potencia de la GPU (mediana): 80.3 W\n- Reloj de la GPU: 1680.0 MHz el primer minuto → 1605.0 MHz el último\n- nbody: 2413.7 GFLOP/s el primer minuto → 2362.9 el último: cae 2.1 %\n- Frenos activos en algún momento: sw_power_cap\n- Lo que nvidia-smi dentro de WSL no dio: utilization.gpu\n\n✓ calor.json y calor.md"
+        },
+        {
+          "code": "python3 verificar.py calor",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ calor      estable (cae 2.1 %, máx 79.0 °C) · frena (cae 20.7 %, freno térmico) · 1 min, rechazada · la tabla de WSL, sin utilization\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py calor</code> en verde: <code>tabla()</code> con unidades, <code>[N/A]</code> y «Active»; la muestra estable, la que frena, la corta rechazada, y la tabla de WSL rechazada por no tener utilización.",
+      "ojo": "Con la muestra del laboratorio el reloj baja de 1680.0 a 1605.0 MHz y aparece «sw_power_cap»: llegar al límite de potencia bajo carga es normal. Lo que no es normal es un freno térmico (thermal_slowdown) o una caída grande.",
+      "en_pagina": {
+        "conceptos": [
+          "throttling",
+          "gflops"
+        ],
+        "precalculos": [
+          "carga",
+          "caida"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "id": "listo",
+      "titulo": "Lista para IA Privada: todo de la misma entrada",
+      "objetivo": "receta/, entorno.json y calor.json salidos de lo que hay hoy en entrada/, con sus huellas, y los 8 checks en verde.",
+      "conceptos": [
+        "huella",
+        "wslconfig"
+      ],
+      "explica": "El último check junta todo: que <code>entorno.json</code> salga de las capturas que hay hoy en <code>entrada/</code> y de tu receta (por sus huellas), que diga lo mismo que tu código diría hoy, y lo mismo con <code>calor.json</code>. Con tus capturas, <code>entorno.md</code> es la hoja que se entrega: si dice «lista para IA Privada 7 y 8», la laptop está como la piden las estaciones que siguen. <b>Si la laptop se reinicia</b> (un apagón, Windows Update), WSL no arranca sola: alguien inicia sesión en Windows y corre <code>wsl -d Ubuntu-24.04 --exec true</code> (o abre Ubuntu); con <code>instanceIdleTimeout=-1</code>, después sigue prendida.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "shasum -a 256 entrada/entorno-crudo.txt entrada/mac-ssh.txt receta/receta.json | cut -c1-16,65-\npython3 -c \"import json; print(json.dumps(json.load(open('entorno.json'))['huellas'], indent=1))\" | cut -c1-40",
+          "nota": "Las mismas huellas en los archivos y en <code>entorno.json</code>.",
+          "donde": "mac",
+          "salida": "801203e8814b8625  entrada/entorno-crudo.txt\n3d3104f141beb3a1  entrada/mac-ssh.txt\n906b38b2af03fc2a  receta/receta.json\n{\n \"entorno\": \"801203e8814b86254a763bfe6b7\n \"mac\": \"3d3104f141beb3a18a7456a4ff709c8\n \"receta\": \"906b38b2af03fc2aec2a5944d885\n}"
+        },
+        {
+          "code": "python3 pipeline/revisar.py && python3 pipeline/calor.py\npython3 verificar.py",
+          "nota": "En tu Mac, con tus tres capturas en <code>entrada/</code>: los 8 checks y <code>listo</code> diciendo «tu laptop».",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS en entrada/: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 19 muestras · caso.env con las cifras del laboratorio\n✓ scripts    5 scripts de bash con saltos de Linux · 2 .ps1 en ASCII · sshd en el 2222, solo llave\n✓ entrada    ficha: MUESTRA (GeForce RTX 2060) · entorno-crudo: MUESTRA · mac-ssh: MUESTRA · calor-crudo: MUESTRA\n✓ wslconfig  mirrored por build ≥ 22621, NAT en Windows 10 · instanceIdleTimeout=-1 · memory solo con poca RAM · 1909 rechazado\n✓ receta     5 laptops de muestra con sus pasos · la tuya: 12 pasos, red mirrored\n✓ revisar    7 capturas de muestra: lista, driver de Linux dentro, sin Toolkit, Docker Desktop, Windows 10 con reenvío, se apaga, driver viejo\n✓ calor      estable (cae 2.1 %, máx 79.0 °C) · frena (cae 20.7 %, freno térmico) · 1 min, rechazada · la tabla de WSL, sin utilization\n✓ listo      con MUESTRAS: lista para IA Privada 7 y 8 · calor estable (máx 79.0 °C, cae 2.1 %)\n\n8/8 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde con tus capturas: <code>listo</code> dice «tu laptop: lista para IA Privada 7 y 8» y el veredicto del calor.",
+      "ojo": "Si cambias <code>caso.env</code> o traes otra captura, se rehace en orden: <code>receta.py</code>, <code>revisar.py</code>, <code>calor.py</code>. Las capturas viejas no se borran: van a <code>entrada/anteriores/</code>.",
+      "en_pagina": {}
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, <code>caso.env</code> y los scripts de la laptop no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba y el de cada función). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu laptop o de una muestra, y dicho cuál: una muestra no es tu laptop."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras y caso.env con las cifras del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts de la laptop sanos: saltos de Linux, ASCII en Windows, sshd solo con llave.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La ficha y las tres capturas en entrada/, legibles (las muestras o las tuyas, y se sabe cuáles).",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "La red y el .wslconfig de cada ficha de muestra, y la que no tiene GPU en WSL, rechazada.",
+        "check": "wslconfig",
+        "pista": "¿Qué dice el build? ¿Y en qué sección va la llave del apagado?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Los pasos de cada ficha, en orden, con su máquina y sus comandos; tu receta/ al día.",
+        "check": "receta",
+        "pista": "¿Cuándo sobra el paso del driver? ¿Y el del reenvío?"
+      },
+      {
+        "n": 6,
+        "objetivo": "La auditoría de las 7 capturas de muestra, con los criterios en falta u ojo que tocan.",
+        "check": "revisar",
+        "pista": "La GPU dentro del contenedor, ¿contra qué se compara?"
+      },
+      {
+        "n": 7,
+        "objetivo": "El calor de las muestras: estable, frena, la corta y la tabla sin utilización.",
+        "check": "calor",
+        "pista": "¿Qué filas son de la carga y cuáles del reposo?"
+      },
+      {
+        "n": 8,
+        "objetivo": "entorno.json y calor.json de lo que hay hoy en entrada/, con sus huellas.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "crlf",
+      "titulo": "instalar.sh truena en la laptop con «$'\\r': command not found»",
+      "tipo": "entorno",
+      "historia": "Alguien abrió wsl/instalar.sh en el Bloc de notas de Windows para leerlo con calma, le agregó un espacio al final de un comentario y lo guardó. Lo copió de vuelta al kit.",
+      "sintoma": "En la laptop, <code>instalar.sh</code> truena antes de instalar nada (<code>line 1: set: pipefail^M: invalid option name</code>), y <code>verificar.py scripts</code> dice: wsl/instalar.sh tiene saltos de línea de Windows (CR LF, «\\r\\n»): bash lee el \\r como parte de cada comando («$'\\r': command not found»). Quítalos: sed -i '' 's/\\r$//' wsl/instalar.sh (en Linux: sed -i 's/\\r$//')",
+      "hipotesis": [
+        "el script se cortó al copiarlo",
+        "el script quedó con saltos de línea de Windows",
+        "la laptop no tiene bash"
+      ],
+      "confirma": {
+        "code": "file wsl/instalar.sh\nLC_ALL=C grep -c $'\\r' wsl/instalar.sh\nhead -1 wsl/instalar.sh | xxd | head -2",
+        "nota": "",
+        "donde": "mac",
+        "salida": "wsl/instalar.sh: Bourne-Again shell script text executable, Unicode text, UTF-8 text, with CRLF line terminators\n66\n00000000: 2321 2f75 7372 2f62 696e 2f65 6e76 2062  #!/usr/bin/env b\n00000010: 6173 680d 0a                             ash.."
+      },
+      "arreglo": "<code>sed -i '' 's/\\r$//' wsl/instalar.sh</code> (en Linux, <code>sed -i</code> sin las comillas vacías). Los <code>0d 0a</code> vuelven a ser <code>0a</code>. Y la causa: editar un .sh en el Bloc de notas, o Git en Windows con <code>core.autocrlf=true</code>; un <code>.gitattributes</code> con <code>*.sh text eol=lf</code> lo evita.",
+      "concepto": "saltos-linea",
+      "check": "scripts"
+    },
+    {
+      "id": "puerto-22",
+      "titulo": "La receta abre el puerto 22 de la laptop para el sshd de WSL",
+      "tipo": "config",
+      "historia": "«SSH siempre es el 22; el 2222 es una rareza»: alguien puso PUERTO_SSH=22 en caso.env para no tener que escribir -p en cada comando.",
+      "sintoma": "La receta abre el 22, y <code>verificar.py scripts receta</code> dice: wsl/sshd-dojo.conf dice Port 2222 y caso.env PUERTO_SSH=22: tienen que coincidir",
+      "hipotesis": [
+        "alguien cambió sshd-dojo.conf",
+        "alguien cambió el puerto en caso.env",
+        "la receta perdió su plantilla"
+      ],
+      "confirma": {
+        "code": "grep -n \"^PUERTO_SSH\" caso.env\ngrep -n \"^Port\" wsl/sshd-dojo.conf\npython3 pipeline/receta.py --muestra laboratorio-rtx2060 | grep -E \"preparar-windows|^  Port\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "17:PUERTO_SSH=22\n5:Port 2222\n## El .wslconfig (va en %UserProfile%\\.wslconfig; lo escribe preparar-windows.ps1)\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 22 -InactivoMs -1 -MemoriaGB 0\n  Port 22"
+      },
+      "arreglo": "<code>PUERTO_SSH=2222</code> en <code>caso.env</code> y <code>python3 pipeline/receta.py</code>. Con mirrored, WSL y Windows comparten los puertos: el 22 puede ser del OpenSSH de Windows, y el que arranca primero se lo queda. El 2222 no esconde nada (la llave es la que protege); evita el choque y es el que esperan IA Privada 7 y 8.",
+      "concepto": "sshd-socket",
+      "check": "scripts"
+    },
+    {
+      "id": "contrasena",
+      "titulo": "El sshd de la laptop acepta contraseñas",
+      "tipo": "config",
+      "historia": "«La llave es un lío; con la contraseña de Ubuntu basta.» Alguien cambió wsl/sshd-dojo.conf a PasswordAuthentication yes para entrar desde la compu de otro alumno.",
+      "sintoma": "Nadie lo notó en la laptop: todo entra igual. <code>verificar.py scripts</code> dice: wsl/sshd-dojo.conf deja entrar con contraseña: con el puerto abierto en la red, cualquiera puede probar contraseñas. Solo llave: PasswordAuthentication no y KbdInteractiveAuthentication no",
+      "hipotesis": [
+        "el sshd quedó aceptando contraseñas",
+        "la llave de la Mac se borró",
+        "el puerto cambió"
+      ],
+      "confirma": {
+        "code": "grep -n \"Authentication\" wsl/sshd-dojo.conf",
+        "nota": "",
+        "donde": "mac",
+        "salida": "7:PubkeyAuthentication yes\n8:PasswordAuthentication yes\n9:KbdInteractiveAuthentication yes"
+      },
+      "arreglo": "<code>PasswordAuthentication no</code> y <code>KbdInteractiveAuthentication no</code>. Si ya se copió a la laptop, <code>sshd.sh</code> otra vez y <code>sudo sshd -T | grep -i passwordauth</code>. Para otra computadora, su <code>.pub</code> va a <code>authorized_keys</code>; nunca una contraseña.",
+      "concepto": "llave-ssh",
+      "check": "scripts"
+    },
+    {
+      "id": "idle",
+      "titulo": "La Mac pierde la laptop a los pocos segundos de salir",
+      "tipo": "config",
+      "historia": "Alguien leyó que el valor de omisión de instanceIdleTimeout es 15000 y lo copió a caso.env «para dejarlo como viene».",
+      "sintoma": "La Mac entra, sale, y a los pocos segundos ya no encuentra a nadie («Connection refused»). <code>verificar.py wslconfig</code> dice que el <code>.wslconfig</code> de la receta trae <code>instanceIdleTimeout=15000</code> y se esperaba <code>-1</code>.",
+      "hipotesis": [
+        "el sshd se cae",
+        "WSL se apaga sola cuando nadie la usa",
+        "el router cambió la IP de la laptop"
+      ],
+      "confirma": {
+        "code": "grep -n \"^INSTANCE_IDLE_MS\" caso.env\npython3 pipeline/receta.py --muestra laboratorio-rtx2060 | sed -n '/^```ini/,/^```$/p'\npython3 pipeline/revisar.py --muestra se-apaga | grep \"sigue-prendida\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "21:INSTANCE_IDLE_MS=15000\n```ini\n[general]\ninstanceIdleTimeout=15000\n\n[wsl2]\nnetworkingMode=mirrored\n```\n# La laptop, revisada · falta: wslconfig, energia, sigue-prendida\n- ✗ **sigue-prendida**: después de 120 s sin sesiones, la Mac ya no entra → WSL se apagó: instanceIdleTimeout=-1 en [general] del .wslconfig, wsl --update, y wsl --shutdown para que lo lea"
+      },
+      "arreglo": "<code>INSTANCE_IDLE_MS=-1</code>, <code>python3 pipeline/receta.py</code>, el <code>receta/wslconfig</code> nuevo a <code>%UserProfile%\\.wslconfig</code> (con <code>preparar-windows.ps1</code>) y <code>wsl --shutdown</code>. 15000 es la omisión de WSL: 15 s sin terminales ni sesiones, y Ubuntu se apaga con su sshd adentro.",
+      "concepto": "wslconfig",
+      "check": "wslconfig"
+    },
+    {
+      "id": "entorno-viejo",
+      "titulo": "entorno.md dice que todo está listo, y la captura nueva dice otra cosa",
+      "tipo": "mundo",
+      "historia": "El fin de semana alguien «limpió» Docker en la laptop, volvió a correr wsl/revisar-entorno.sh y dejó la captura nueva en entrada/. La anterior la movió a entrada/anteriores/. Nadie corrió nada en la Mac.",
+      "sintoma": "<code>entorno.md</code> dice «lista», y <code>verificar.py listo</code> dice: entorno.json no es de lo que hay hoy: la huella de «entorno» cambió (801203e8814b… → c9fbe74c0723…). ¿Cuál captura es la buena? Las viejas están en entrada/anteriores/. Con la buena en su lugar: python3 pipeline/revisar.py",
+      "hipotesis": [
+        "la captura nueva es de otra laptop",
+        "llegó una captura nueva y nadie rehízo la auditoría",
+        "revisar.py cambió"
+      ],
+      "confirma": {
+        "code": "ls entrada/ entrada/anteriores/\nhead -1 entrada/entorno-crudo.txt\nshasum -a 256 entrada/entorno-crudo.txt\n# y la huella que guarda entorno.json",
+        "nota": "",
+        "donde": "mac",
+        "salida": "entrada/:\nanteriores\ncalor-crudo.txt\nentorno-crudo.txt\nequipo.json\nmac-ssh.txt\n\nentrada/anteriores/:\nentorno-crudo-20261212-154129.txt\n# entorno-crudo | revisar-entorno.sh v1 | 2026-12-12T18:40:11-06:00 | OMEN-LAB |\nc9fbe74c072332d5\nentorno.json: 801203e8814b8625 · lista"
+      },
+      "arreglo": "Decidir cuál captura vale y rehacer la auditoría: <code>python3 pipeline/revisar.py</code>. La captura nueva dice que falta el Toolkit (alguien «limpió» Docker): en la laptop, <code>instalar.sh</code> otra vez y una captura nueva. Un informe sin huellas no dice de qué entrada salió.",
+      "concepto": "huella",
+      "check": "listo"
+    },
+    {
+      "id": "fuente-wsl",
+      "titulo": "calor.py ya no lee la corrida de carga",
+      "tipo": "config",
+      "historia": "«Si todo lo demás corre dentro de WSL, el calor también.» Alguien cambió FUENTE_CALOR=wsl en caso.env para usar la tabla del nvidia-smi de Linux.",
+      "sintoma": "<code>calor.py</code> se detiene, y <code>verificar.py calor</code> dice: ValueError: la tabla de «wsl» no trae utilization.gpu durante la carga: sin ese dato no se sabe si la GPU trabajó (dentro de WSL, nvidia-smi no lo da). FUENTE_CALOR=windows",
+      "hipotesis": [
+        "carga.sh no corrió nbody",
+        "la tabla elegida no trae la utilización",
+        "nvidia-smi falló a la mitad"
+      ],
+      "confirma": {
+        "code": "grep -n \"^FUENTE_CALOR\" caso.env\nfor t in windows wsl; do echo \"$t: $(sed -n \"/^### $t\\$/,/^### /p\" entrada/calor-crudo.txt | sed -n 40p | cut -d, -f6)\"; done",
+        "nota": "",
+        "donde": "mac",
+        "salida": "31:FUENTE_CALOR=wsl\nwindows:  97 %\nwsl:  [N/A]"
+      },
+      "arreglo": "<code>FUENTE_CALOR=windows</code> y <code>python3 pipeline/calor.py</code>. Las dos tablas se miden al mismo tiempo, pero dentro de WSL nvidia-smi no da <code>utilization.gpu</code> (NVIDIA lo documenta): sin ella no se sabe si la GPU trabajaba. La de Windows ve todo.",
+      "concepto": "throttling",
+      "check": "calor"
+    }
+  ],
+  "listo": [
+    "El driver de NVIDIA solo en Windows, de la rama 580 o más, y ninguno dentro de Ubuntu.",
+    "Ubuntu 24.04 en WSL2 con Docker Engine y el NVIDIA Container Toolkit: nvidia-smi responde dentro de un contenedor.",
+    "Tu Mac entrando por SSH al 2222 con una llave, un túnel al 8000, y la laptop que sigue ahí 2 minutos después.",
+    "Una receta escrita desde la ficha (red, memoria, .wslconfig y pasos) y una auditoría que dice criterio por criterio qué falta.",
+    "La primera lectura de calor: temperatura, reloj, GFLOP/s y si la GPU frena."
+  ],
+  "repaso": {
+    "memo": "<b>Un servidor en una laptop con Windows.</b> El driver de NVIDIA va solo en Windows (rama 580 o más para CUDA 13); dentro de WSL2 aparece solo. Ubuntu 24.04 con systemd, Docker Engine y el Container Toolkit: <code>--gpus all</code> y nvidia-smi responde adentro. La Mac entra con una llave al 2222 (el 22 es de Windows), por mirrored desde Windows 11 22H2, o por un reenvío con NAT en Windows 10. WSL se apaga 15 s después de que nadie la usa: <code>instanceIdleTimeout=-1</code> en <code>[general]</code>, y la laptop sin suspenderse en AC. La carga: 42.0 → 79.0 °C y 2.1 % de caída en la muestra del laboratorio.",
+    "trampa": "Lo que parece cierto y no lo es: instalar el driver de NVIDIA dentro de Ubuntu, Docker Desktop y Docker Engine a la vez, el puerto 22, un sshd corriendo que «mantiene viva» la distro, vmIdleTimeout en vez de instanceIdleTimeout, un .sh guardado en el Bloc de notas, y la utilización de la GPU leída dentro de WSL.",
+    "entrevista": [
+      {
+        "q": "¿Dónde va el driver de NVIDIA cuando usas la GPU desde WSL2?",
+        "a": "Solo en Windows. WSL2 expone el driver de Windows dentro de Linux (libcuda en /usr/lib/wsl/lib y nvidia-smi). Si instalas un driver de Linux dentro, lo tapa y nvidia-smi deja de responder."
+      },
+      {
+        "q": "Tu contenedor dice «could not select device driver with capabilities: [[gpu]]». ¿Qué falta?",
+        "a": "El NVIDIA Container Toolkit, o configurarlo: nvidia-ctk runtime configure --runtime=docker y reiniciar Docker. Docker no sabe darle la GPU al contenedor sin ese runtime."
+      },
+      {
+        "q": "Entras por SSH a WSL, sales, y al rato ya no puedes entrar. ¿Por qué?",
+        "a": "WSL apaga la distro cuando nadie la usa: 15 s por omisión, y un sshd corriendo no cuenta como uso. instanceIdleTimeout=-1 en [general] del .wslconfig, wsl --shutdown para que lo lea, y que la laptop no se duerma."
+      },
+      {
+        "q": "¿Mirrored o NAT? ¿Qué cambia para entrar desde otra máquina?",
+        "a": "Con mirrored (Windows 11 22H2+), WSL usa la IP de Windows: entras directo, con una regla en el firewall de Hyper-V. Con NAT, WSL tiene una IP interna que cambia en cada arranque: Windows reenvía un puerto (netsh portproxy) y hay que rehacerlo cada vez."
+      },
+      {
+        "q": "¿Cómo sabes si una laptop aguanta carga sostenida?",
+        "a": "La cargas 5 minutos o más con algo repetible (nbody) y comparas el primer minuto contra el último: temperatura, reloj y rendimiento, y los motivos de freno de nvidia-smi. Un power cap es normal; un freno térmico o una caída grande dicen que la ventilación no alcanza."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/gpu-casa-entorno/CLAUDE.md",
+    "guiado": "content/estaciones/gpu-casa-entorno/prompts/guiado.md",
+    "solo": "content/estaciones/gpu-casa-entorno/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/gpu-casa-entorno/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/gpu-casa-entorno/prompts/romper-solo.md"
+  }
+}

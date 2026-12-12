@@ -1,0 +1,57 @@
+{
+  "esquema": "gpu-casa/equipo v1",
+  "capturado": "2026-12-12T11:05:12-06:00",
+  "muestra": true,
+  "fuente": {
+    "archivo": "(hecha por hacer_muestras.py desde la ENVY: Windows 10 1909)",
+    "sha256": "a873f48ab82120c441a16d2f6663ed33194999a1c3b1f247992a47ba40bb88b7"
+  },
+  "equipo": {
+    "fabricante": "HP",
+    "modelo": "HP ENVY Laptop 15-ep0xxx"
+  },
+  "gpu": {
+    "nombre": "NVIDIA GeForce RTX 2060 with Max-Q Design",
+    "vram_mib": 6144,
+    "cc": 7.5,
+    "cc_fuente": "nvidia-smi",
+    "driver": "537.42",
+    "cuda_max": "12.2",
+    "potencia_w": 65.0,
+    "potencia_max_w": 65.0
+  },
+  "otras_graficas": [
+    "Intel(R) UHD Graphics"
+  ],
+  "windows": {
+    "nombre": "Windows 10 1909",
+    "edicion": "Microsoft Windows 10 Pro",
+    "product_name": "Windows 10 Pro",
+    "version": "1909",
+    "build": 18363,
+    "ubr": 2274
+  },
+  "cpu": {
+    "nombre": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "nucleos": 6,
+    "hilos": 12,
+    "virtualizacion_firmware": true,
+    "hipervisor": false
+  },
+  "ram_gib": 15.9,
+  "disco": {
+    "unidad": "C:",
+    "total_gb": 1023.5,
+    "libre_gb": 31.4
+  },
+  "bateria": true,
+  "cargador": {
+    "voltios": 19.5,
+    "amperes": 7.7,
+    "watts": 150.2
+  },
+  "actualizaciones": {
+    "pendientes": 0,
+    "titulos": []
+  }
+}

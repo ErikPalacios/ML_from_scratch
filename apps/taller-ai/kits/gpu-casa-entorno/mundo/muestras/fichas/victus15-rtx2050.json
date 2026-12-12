@@ -1,0 +1,60 @@
+{
+  "esquema": "gpu-casa/equipo v1",
+  "capturado": "2026-12-12T14:47:55-06:00",
+  "muestra": true,
+  "fuente": {
+    "archivo": "mundo/muestras/victus15-rtx2050.txt",
+    "sha256": "d8d0b66999ba5d487974ca3d497cf0d892d813030176673bd715fe79c8f807eb"
+  },
+  "equipo": {
+    "fabricante": "HP",
+    "modelo": "Victus by HP Laptop 15-fa0xxx"
+  },
+  "gpu": {
+    "nombre": "NVIDIA GeForce RTX 2050",
+    "vram_mib": 4096,
+    "cc": 8.6,
+    "cc_fuente": "nvidia-smi",
+    "driver": "581.57",
+    "cuda_max": "13.0",
+    "potencia_w": null,
+    "potencia_max_w": null
+  },
+  "otras_graficas": [
+    "Intel(R) UHD Graphics"
+  ],
+  "windows": {
+    "nombre": "Windows 11 25H2",
+    "edicion": "Microsoft Windows 11 Home",
+    "product_name": "Windows 10 Home",
+    "version": "25H2",
+    "build": 26200,
+    "ubr": 7462
+  },
+  "cpu": {
+    "nombre": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "nucleos": 8,
+    "hilos": 12,
+    "virtualizacion_firmware": true,
+    "hipervisor": false
+  },
+  "ram_gib": 7.7,
+  "disco": {
+    "unidad": "C:",
+    "total_gb": 511.0,
+    "libre_gb": 120.2
+  },
+  "bateria": true,
+  "cargador": {
+    "voltios": 19.5,
+    "amperes": 6.15,
+    "watts": 119.9
+  },
+  "actualizaciones": {
+    "pendientes": 2,
+    "titulos": [
+      "2026-12 Cumulative Update for Windows 11 Version 25H2 for x64-based Systems",
+      "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602"
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+# entorno-crudo | revisar-entorno.sh v1 | 2026-12-12T18:40:11-06:00 | OMEN-LAB | MUESTRA del kit: no es de ninguna laptop
+
+### os-release
+PRETTY_NAME="Ubuntu 24.04.3 LTS"
+VERSION_ID="24.04"
+
+### kernel
+6.6.87.2-microsoft-standard-WSL2
+
+### wsl-version
+Versin de WSL: 3.0.5.0
+Versin de kernel: 6.6.87.2-1
+Versin de WSLg: 1.0.71
+Versin de Windows: 10.0.26200.7462
+
+### systemd
+systemd
+
+### red
+mirrored
+ip 192.168.1.84
+
+### wslconfig
+archivo /mnt/c/Users/Profe/.wslconfig
+[general]
+instanceIdleTimeout=-1
+
+[wsl2]
+networkingMode=mirrored
+
+### nvidia-smi
+/usr/bin/nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+
+### libcuda
+libcuda.so
+libcuda.so.1
+libcuda.so.1.1
+nvidia-smi
+
+### paquetes-nvidia
+install ok installed nvidia-driver-550 550.163.01-0ubuntu0.24.04.1
+install ok installed nvidia-utils-550 550.163.01-0ubuntu0.24.04.1
+
+### docker
+server 29.10.2
+os Ubuntu 24.04.3 LTS
+runtimes io.containerd.runc.v2 nvidia runc 
+
+### toolkit
+NVIDIA Container Toolkit CLI version 1.20.2
+
+### gpu-en-contenedor
+docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: nvidia-container-cli: initialization error: nvml error: driver not loaded: unknown.
+
+### sshd
+escucha LISTEN 0      4096         0.0.0.0:2222       0.0.0.0:*
+escucha LISTEN 0      4096            [::]:2222          [::]:*
+port 2222
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+
+### llaves
+700 /home/profe/.ssh
+600 /home/profe/.ssh/authorized_keys
+llaves 1
+
+### firewall
+Name       : WSL-SSH
+Enabled    : True
+Direction  : Inbound
+Action     : Allow
+Protocol   : TCP
+LocalPorts : 2222
+
+### portproxy
+
+
+### energia STANDBYIDLE
+  ndice de configuracin de corriente alterna actual: 0x00000000
+  ndice de configuracin de corriente continua actual: 0x00000384
+
+### energia HIBERNATEIDLE
+  ndice de configuracin de corriente alterna actual: 0x00000000
+  ndice de configuracin de corriente continua actual: 0x00002a30
+
+### energia LIDACTION
+  ndice de configuracin de corriente alterna actual: 0x00000000
+  ndice de configuracin de corriente continua actual: 0x00000001
+
+### memoria
+               total        used        free      shared  buff/cache   available
+Mem:            7896         912        6420           4         709        6984
+
+### uptime
+1843.52 14520.33
+
+### fin

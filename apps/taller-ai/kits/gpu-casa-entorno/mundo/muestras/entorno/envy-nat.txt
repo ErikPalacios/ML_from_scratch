@@ -1,0 +1,96 @@
+# entorno-crudo | revisar-entorno.sh v1 | 2026-12-12T18:40:11-06:00 | ENVY-ANA | MUESTRA del kit: no es de ninguna laptop
+
+### os-release
+PRETTY_NAME="Ubuntu 24.04.3 LTS"
+VERSION_ID="24.04"
+
+### kernel
+6.6.87.2-microsoft-standard-WSL2
+
+### wsl-version
+WSL version: 3.0.5.0
+Kernel version: 6.6.87.2-1
+WSLg version: 1.0.71
+Windows version: 10.0.19045.6456
+
+### systemd
+systemd
+
+### red
+nat
+ip 172.27.141.9
+
+### wslconfig
+archivo /mnt/c/Users/ana/.wslconfig
+[general]
+instanceIdleTimeout=-1
+
+### nvidia-smi
+/usr/lib/wsl/lib/nvidia-smi
+NVIDIA GeForce RTX 2060 with Max-Q Design, 6144 MiB, 7.5, 581.57
+
+### libcuda
+libcuda.so
+libcuda.so.1
+libcuda.so.1.1
+nvidia-smi
+
+### paquetes-nvidia
+(ninguno)
+
+### docker
+server 29.10.2
+os Ubuntu 24.04.3 LTS
+runtimes io.containerd.runc.v2 nvidia runc 
+
+### toolkit
+NVIDIA Container Toolkit CLI version 1.20.2
+
+### gpu-en-contenedor
+NVIDIA GeForce RTX 2060 with Max-Q Design, 581.57
+
+### sshd
+escucha LISTEN 0      4096         0.0.0.0:2222       0.0.0.0:*
+escucha LISTEN 0      4096            [::]:2222          [::]:*
+port 2222
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+
+### llaves
+700 /home/ana/.ssh
+600 /home/ana/.ssh/authorized_keys
+llaves 1
+
+### firewall
+(sin regla WSL-SSH de Hyper-V)
+
+### portproxy
+
+Listen on ipv4:             Connect to ipv4:
+
+Address         Port        Address         Port
+--------------- ----------  --------------- ----------
+0.0.0.0         2222        172.27.141.9    2222
+
+### energia STANDBYIDLE
+  Current AC Power Setting Index: 0x00000000
+  Current DC Power Setting Index: 0x00000384
+
+### energia HIBERNATEIDLE
+  Current AC Power Setting Index: 0x00000000
+  Current DC Power Setting Index: 0x00002a30
+
+### energia LIDACTION
+  Current AC Power Setting Index: 0x00000000
+  Current DC Power Setting Index: 0x00000001
+
+### memoria
+               total        used        free      shared  buff/cache   available
+Mem:            7896         912        6420           4         709        6984
+
+### uptime
+1843.52 14520.33
+
+### fin

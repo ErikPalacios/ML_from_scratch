@@ -1,0 +1,27 @@
+# mac-ssh | probar-ssh.sh v1 | 2026-12-12T18:44:02-06:00 | host laptop-dojo | espera 120 s | MUESTRA del kit: no es de ninguna laptop
+
+### conexion
+hostname OMEN-LAB
+usuario profe
+red mirrored
+uptime 1902.11
+[código 0]
+
+### gpu
+NVIDIA GeForce RTX 2060, 621.47
+[código 0]
+
+### tunel
+http 200
+[código 0]
+
+### espera
+inicio 2026-12-12T18:44:31-06:00
+fin 2026-12-12T18:46:31-06:00
+[código 0]
+
+### despues
+ssh: connect to host 192.168.1.84 port 2222: Connection refused
+[código 255]
+
+### fin

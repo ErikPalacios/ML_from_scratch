@@ -1,0 +1,57 @@
+{
+  "esquema": "gpu-casa/equipo v1",
+  "capturado": "2026-12-12T18:42:07-06:00",
+  "muestra": true,
+  "fuente": {
+    "archivo": "mundo/muestras/laboratorio-rtx2060-al-dia.txt",
+    "sha256": "22df3eb1f5433a8fe4b5633dc77c8c7d0aae39dc66ccb6addd0b77c51943dde3"
+  },
+  "equipo": {
+    "fabricante": "HP",
+    "modelo": "OMEN by HP Laptop 15-dc1xxx"
+  },
+  "gpu": {
+    "nombre": "NVIDIA GeForce RTX 2060",
+    "vram_mib": 6144,
+    "cc": 7.5,
+    "cc_fuente": "nvidia-smi",
+    "driver": "581.57",
+    "cuda_max": "13.0",
+    "potencia_w": null,
+    "potencia_max_w": null
+  },
+  "otras_graficas": [
+    "Intel(R) UHD Graphics 630"
+  ],
+  "windows": {
+    "nombre": "Windows 11 25H2",
+    "edicion": "Microsoft Windows 11 Home",
+    "product_name": "Windows 10 Home",
+    "version": "25H2",
+    "build": 26200,
+    "ubr": 7462
+  },
+  "cpu": {
+    "nombre": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "nucleos": 6,
+    "hilos": 12,
+    "virtualizacion_firmware": true,
+    "hipervisor": true
+  },
+  "ram_gib": 15.9,
+  "disco": {
+    "unidad": "C:",
+    "total_gb": 511.0,
+    "libre_gb": 176.2
+  },
+  "bateria": false,
+  "cargador": {
+    "voltios": 19.5,
+    "amperes": 10.3,
+    "watts": 200.9
+  },
+  "actualizaciones": {
+    "pendientes": 0,
+    "titulos": []
+  }
+}

@@ -1,0 +1,213 @@
+# calor-crudo | carga.sh v1 | 2026-12-12T18:56:33-06:00 | OMEN-LAB | 5 min cada 5 s | MUESTRA del kit: no es de ninguna laptop
+
+### fases
+reposo 2026-12-12T18:50:00-06:00
+carga 2026-12-12T18:50:30-06:00
+fin-carga 2026-12-12T18:55:33-06:00
+fin 2026-12-12T18:56:33-06:00
+
+### windows
+timestamp, temperature.gpu, power.draw [W], clocks.sm [MHz], clocks.max.sm [MHz], utilization.gpu [%], pstate, clocks_event_reasons.hw_thermal_slowdown, clocks_event_reasons.sw_thermal_slowdown, clocks_event_reasons.sw_power_cap
+2026/12/12 18:50:00.790, 42, 6.10 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:05.975, 42, 6.30 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:10.260, 42, 6.20 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:15.445, 42, 6.10 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:20.630, 42, 6.30 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:25.815, 43, 6.20 W, 300 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:30.100, 42, 81.50 W, 1680 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:50:35.285, 45, 82.00 W, 1680 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:50:40.470, 47, 81.79 W, 1680 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:50:45.655, 49, 81.58 W, 1680 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:50:50.840, 51, 82.07 W, 1680 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:50:55.125, 53, 81.86 W, 1680 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:00.310, 55, 81.64 W, 1680 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:05.495, 57, 81.42 W, 1680 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:10.680, 58, 81.89 W, 1680 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:15.865, 60, 81.66 W, 1680 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:20.150, 61, 81.43 W, 1680 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:25.335, 62, 81.90 W, 1680 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:30.520, 63, 81.66 W, 1665 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:35.705, 64, 81.42 W, 1665 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:40.890, 65, 81.17 W, 1665 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:45.175, 66, 81.62 W, 1665 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:50.360, 67, 81.37 W, 1665 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:51:55.545, 68, 81.12 W, 1665 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:00.730, 69, 81.56 W, 1665 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:05.915, 69, 81.30 W, 1665 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:10.200, 70, 81.03 W, 1665 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:15.385, 71, 80.77 W, 1665 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:20.570, 71, 81.19 W, 1665 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:25.755, 72, 80.92 W, 1665 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:30.940, 72, 80.64 W, 1650 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:35.225, 73, 81.06 W, 1650 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:40.410, 73, 80.77 W, 1650 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:45.595, 74, 80.48 W, 1650 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:50.780, 74, 80.19 W, 1650 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:52:55.965, 74, 80.60 W, 1650 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:00.250, 75, 80.30 W, 1650 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:05.435, 75, 80.00 W, 1650 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:10.620, 75, 80.39 W, 1650 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:15.805, 75, 80.09 W, 1650 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:20.990, 76, 79.77 W, 1635 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:25.275, 76, 79.46 W, 1635 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:30.460, 76, 79.84 W, 1635 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:35.645, 76, 79.52 W, 1635 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:40.830, 77, 79.19 W, 1635 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:45.115, 77, 79.56 W, 1635 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:50.300, 77, 79.23 W, 1635 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:53:55.485, 77, 78.90 W, 1635 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:00.670, 77, 78.56 W, 1620 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:05.855, 77, 78.92 W, 1620 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:10.140, 77, 78.57 W, 1620 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:15.325, 78, 78.22 W, 1620 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:20.510, 78, 78.57 W, 1620 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:25.695, 78, 78.22 W, 1620 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:30.880, 78, 77.86 W, 1620 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:35.165, 78, 77.50 W, 1620 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:40.350, 78, 77.83 W, 1605 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:45.535, 78, 77.47 W, 1605 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:50.720, 78, 77.09 W, 1605 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:54:55.905, 78, 77.42 W, 1605 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:00.190, 78, 77.04 W, 1605 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:05.375, 78, 76.66 W, 1605 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:10.560, 78, 76.27 W, 1605 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:15.745, 78, 76.58 W, 1590 MHz, 2100 MHz, 99 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:20.930, 78, 76.19 W, 1590 MHz, 2100 MHz, 97 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:25.215, 78, 75.80 W, 1590 MHz, 2100 MHz, 98 %, P0, Not Active, Not Active, Active
+2026/12/12 18:55:30.400, 79, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:35.585, 74, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:40.770, 70, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:45.955, 67, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:50.240, 65, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:55.425, 63, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:00.610, 62, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:05.795, 61, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:10.980, 60, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:15.265, 59, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:20.450, 59, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:25.635, 58, 8.40 W, 435 MHz, 2100 MHz, 0 %, P8, Not Active, Not Active, Not Active
+
+### wsl
+timestamp, temperature.gpu, power.draw [W], clocks.sm [MHz], clocks.max.sm [MHz], utilization.gpu [%], pstate, clocks_event_reasons.hw_thermal_slowdown, clocks_event_reasons.sw_thermal_slowdown, clocks_event_reasons.sw_power_cap
+2026/12/12 18:50:00.790, 42, 6.10 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:05.975, 42, 6.30 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:10.260, 42, 6.20 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:15.445, 42, 6.10 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:20.630, 42, 6.30 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:25.815, 43, 6.20 W, 300 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:50:30.100, 42, 81.50 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:50:35.285, 45, 82.00 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:50:40.470, 47, 81.79 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:50:45.655, 49, 81.58 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:50:50.840, 51, 82.07 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:50:55.125, 53, 81.86 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:00.310, 55, 81.64 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:05.495, 57, 81.42 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:10.680, 58, 81.89 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:15.865, 60, 81.66 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:20.150, 61, 81.43 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:25.335, 62, 81.90 W, 1680 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:30.520, 63, 81.66 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:35.705, 64, 81.42 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:40.890, 65, 81.17 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:45.175, 66, 81.62 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:50.360, 67, 81.37 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:51:55.545, 68, 81.12 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:00.730, 69, 81.56 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:05.915, 69, 81.30 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:10.200, 70, 81.03 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:15.385, 71, 80.77 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:20.570, 71, 81.19 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:25.755, 72, 80.92 W, 1665 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:30.940, 72, 80.64 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:35.225, 73, 81.06 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:40.410, 73, 80.77 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:45.595, 74, 80.48 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:50.780, 74, 80.19 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:52:55.965, 74, 80.60 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:00.250, 75, 80.30 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:05.435, 75, 80.00 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:10.620, 75, 80.39 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:15.805, 75, 80.09 W, 1650 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:20.990, 76, 79.77 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:25.275, 76, 79.46 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:30.460, 76, 79.84 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:35.645, 76, 79.52 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:40.830, 77, 79.19 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:45.115, 77, 79.56 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:50.300, 77, 79.23 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:53:55.485, 77, 78.90 W, 1635 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:00.670, 77, 78.56 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:05.855, 77, 78.92 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:10.140, 77, 78.57 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:15.325, 78, 78.22 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:20.510, 78, 78.57 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:25.695, 78, 78.22 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:30.880, 78, 77.86 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:35.165, 78, 77.50 W, 1620 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:40.350, 78, 77.83 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:45.535, 78, 77.47 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:50.720, 78, 77.09 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:54:55.905, 78, 77.42 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:00.190, 78, 77.04 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:05.375, 78, 76.66 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:10.560, 78, 76.27 W, 1605 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:15.745, 78, 76.58 W, 1590 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:20.930, 78, 76.19 W, 1590 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:25.215, 78, 75.80 W, 1590 MHz, 2100 MHz, [N/A], P0, Not Active, Not Active, Active
+2026/12/12 18:55:30.400, 79, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:35.585, 74, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:40.770, 70, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:45.955, 67, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:50.240, 65, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:55:55.425, 63, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:00.610, 62, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:05.795, 61, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:10.980, 60, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:15.265, 59, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:20.450, 59, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+2026/12/12 18:56:25.635, 58, 8.40 W, 435 MHz, 2100 MHz, [N/A], P8, Not Active, Not Active, Not Active
+
+### nbody
+=== corrida 1 · 2026-12-12T18:50:30-06:00
+262144 bodies, total time for 50 iterations: 28477.675 ms
+= 120.655 billion interactions per second
+= 2413.100 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 2 · 2026-12-12T18:51:00.077675-06:00
+262144 bodies, total time for 50 iterations: 28462.825 ms
+= 120.718 billion interactions per second
+= 2414.359 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 3 · 2026-12-12T18:51:30.140500-06:00
+262144 bodies, total time for 50 iterations: 28576.035 ms
+= 120.240 billion interactions per second
+= 2404.794 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 4 · 2026-12-12T18:52:00.316535-06:00
+262144 bodies, total time for 50 iterations: 28591.193 ms
+= 120.176 billion interactions per second
+= 2403.519 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 5 · 2026-12-12T18:52:30.507728-06:00
+262144 bodies, total time for 50 iterations: 28616.017 ms
+= 120.072 billion interactions per second
+= 2401.434 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 6 · 2026-12-12T18:53:00.723745-06:00
+262144 bodies, total time for 50 iterations: 28760.801 ms
+= 119.467 billion interactions per second
+= 2389.345 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 7 · 2026-12-12T18:53:31.084546-06:00
+262144 bodies, total time for 50 iterations: 28802.329 ms
+= 119.295 billion interactions per second
+= 2385.900 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 8 · 2026-12-12T18:54:01.486875-06:00
+262144 bodies, total time for 50 iterations: 28851.061 ms
+= 119.093 billion interactions per second
+= 2381.870 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 9 · 2026-12-12T18:54:31.937936-06:00
+262144 bodies, total time for 50 iterations: 29020.111 ms
+= 118.400 billion interactions per second
+= 2367.995 single-precision GFLOP/s at 20 flops per interaction
+=== corrida 10 · 2026-12-12T18:55:02.558047-06:00
+262144 bodies, total time for 50 iterations: 29083.017 ms
+= 118.144 billion interactions per second
+= 2362.873 single-precision GFLOP/s at 20 flops per interaction
+
+### fin
