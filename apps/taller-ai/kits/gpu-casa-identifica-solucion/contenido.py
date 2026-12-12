@@ -511,7 +511,7 @@ G.append(dict(n=7, id="tu-equipo", titulo="Tu laptop: la captura de verdad",
             "Las salidas de la laptop no están en esta página hasta que se haga la primera corrida: nada de lo que sale de tu equipo se inventa.",
     codigo=[],
     comandos=[
-        laptop("w7 descarga", "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath gpu-casa-identifica\ncd gpu-casa-identifica\\windows",
+        laptop("w7 descarga", "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath .\ncd gpu-casa-identifica\\windows",
                "En PowerShell de la laptop (Inicio → «PowerShell», sin «Ejecutar como administrador»). Baja y descomprime el kit; nada se instala."),
         laptop("w7 script", "powershell -ExecutionPolicy Bypass -File .\\leer-equipo.ps1 -Voltios 19.5 -Amperes 10.3",
                "Con los números de TU cargador. Lo que deberías ver: las secciones en pantalla y al final «Listo: …\\equipo-crudo.txt». Dura de 1 a 5 min, casi todo la búsqueda de actualizaciones."),

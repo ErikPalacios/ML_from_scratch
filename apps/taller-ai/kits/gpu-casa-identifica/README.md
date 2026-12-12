@@ -26,7 +26,7 @@ En PowerShell (Inicio → «PowerShell»; no hace falta «Ejecutar como administ
 ```powershell
 cd $HOME\Downloads
 Invoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing
-Expand-Archive gpu-casa-identifica.zip -DestinationPath gpu-casa-identifica
+Expand-Archive gpu-casa-identifica.zip -DestinationPath .
 cd gpu-casa-identifica\windows
 powershell -ExecutionPolicy Bypass -File .\leer-equipo.ps1 -Voltios 19.5 -Amperes 10.3
 ```

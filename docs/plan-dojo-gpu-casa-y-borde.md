@@ -417,7 +417,7 @@ Cada uno es **[supuesto]** y se cambia en la sesión de correr de la estación q
 
 ## Fase A1: lo que quedó (2026-12-12)
 
-**Publicado**: el commit c6f2d00 está en `main` (BUILD 90996be9fe9e), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12: el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js`; <https://dojo.trueml.app/gpu-casa/identifica/> carga con sus 8 pasos y 9 cajas de «Salida pendiente»; el zip <https://dojo.trueml.app/kits/gpu-casa-identifica.zip> baja (79 KB) y, recién descomprimido, pasa `verificar.py mundo entrada`; la portada muestra «Tu GPU en casa» como entrenamiento 03. Antes del push se revisó que ninguna de las 219 ramas tuviera commits de `apps/taller-ai` sin merge.
+**Publicado**: los commits c6f2d00 y su arreglo (el destino de `Expand-Archive`) están en `main`; el BUILD que se verificó primero fue 90996be9fe9e, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12: el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js`; <https://dojo.trueml.app/gpu-casa/identifica/> carga con sus 8 pasos y 9 cajas de «Salida pendiente»; el zip <https://dojo.trueml.app/kits/gpu-casa-identifica.zip> baja (79 KB) y, recién descomprimido, pasa `verificar.py mundo entrada`; la portada muestra «Tu GPU en casa» como entrenamiento 03. Antes del push se revisó que ninguna de las 219 ramas tuviera commits de `apps/taller-ai` sin merge.
 
 **Lo que se construyó** (`apps/taller-ai`):
 - **Kit** `kits/gpu-casa-identifica/`: `windows/leer-equipo.ps1` (solo lee: nvidia-smi, CIM/WMI, el registro y Windows Update; en ASCII para PowerShell 5.1; escribe `equipo-crudo.txt` en UTF-8 sin BOM con .NET; parámetros `-Voltios`, `-Amperes`, `-SinActualizaciones`, `-Salida`; si el driver no conoce `compute_cap`, repite la consulta sin él), `mundo/catalogo.json` (la tabla de la rama con 6 tarjetas de laptop, los 6 modelos de la escalera con sus bytes de la API de Hugging Face, el CUDA de cada driver de Windows, los builds de Windows y las descargas de las estaciones 2 a 6; cada dato con su fuente), 7 **muestras** en `mundo/muestras/` (marcadas como muestras en la cabecera, en `LEEME.md` y en la ficha con `"muestra": true`), `caso.env`, `verificar.py` (8 checks: mundo, entrada, esquema, ficha, fila, escalera, avisos, prediccion) y `romper.py` (6 fallas: `utf16`, `ficha-vieja`, `util-uno`, `contexto-del-modelo`, `windows-22h2`, `esquema-flojo`).
@@ -444,10 +444,10 @@ Todo en la **laptop**, en **Windows PowerShell** (Inicio → escribe «PowerShel
    ```powershell
    cd $HOME\Downloads
    Invoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing
-   Expand-Archive gpu-casa-identifica.zip -DestinationPath gpu-casa-identifica
-   cd gpu-casa-identifica\gpu-casa-identifica\windows
+   Expand-Archive gpu-casa-identifica.zip -DestinationPath .
+   cd gpu-casa-identifica\windows
    ```
-   (El zip trae su carpeta adentro: si `cd` no la encuentra, `dir` y entra a la que tenga `windows`.) Pega lo que imprima (normalmente nada) y la salida de `pwd`.
+   (El zip trae su carpeta `gpu-casa-identifica` adentro: por eso se descomprime en `.`.) Pega lo que imprima (normalmente nada) y la salida de `pwd`.
 2. **`### w1 consulta`** (segundos):
    ```powershell
    nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version,power.limit,power.max_limit --format=csv

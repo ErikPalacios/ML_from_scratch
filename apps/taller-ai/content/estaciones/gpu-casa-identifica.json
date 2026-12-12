@@ -869,7 +869,7 @@
       "codigo": [],
       "comandos": [
         {
-          "code": "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath gpu-casa-identifica\ncd gpu-casa-identifica\\windows",
+          "code": "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath .\ncd gpu-casa-identifica\\windows",
           "nota": "En PowerShell de la laptop (Inicio → «PowerShell», sin «Ejecutar como administrador»). Baja y descomprime el kit; nada se instala.",
           "donde": "propia",
           "salida": null
