@@ -712,3 +712,100 @@ Antes de empezar, en la **Mac**: copia el `equipo.json` de la estación 1 a `ent
 - nbody tarda ≈ 30 s por corrida y da ≈ 2,400 GFLOP/s en la RTX 2060 → si no, cambian el precálculo «carga» y quizá `CUERPOS`.
 - El driver se instala con el instalador de NVIDIA («Instalación limpia»): si el sitio ahora manda a la NVIDIA App, se actualiza el texto del paso «driver» de la receta.
 - La ruta de Windows 10 (NAT y `reenvio.ps1`) queda sin probar si la laptop es Windows 11.
+
+## Fase A3: lo que quedó (2026-12-12)
+
+**Publicado**: el commit e862067 está en `main` (BUILD ce8db5d01d42), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js`;
+- <https://dojo.trueml.app/gpu-casa/vram/> es idéntica a `dist/gpu-casa/vram/index.html`: 8 pasos, 3 cajas de «Salida pendiente» (los 3 comandos de la laptop) y 3 comandos de la Mac sin salida hasta que haya una captura real (comparar, oom y verificar, como el `m9 verificar` de A2); la portada de la rama la enlaza;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-vram.zip> baja (77,714 bytes, igual al de `dist`) y, recién descomprimido, pasa `verificar.py mundo scripts entrada` con un venv de PyTorch 2.15.0.
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (ninguna; `main` no había cambiado desde ad71339).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-vram/`:
+  - `laptop/medir.sh` (Ubuntu en WSL, lanzado desde la Mac por SSH; LF, shellcheck limpio): anota `nvidia-smi.exe` de Windows y `nvidia-smi` de WSL (`name,memory.total,memory.used,driver_version`), baja la imagen `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` si falta, corre `medir.py` con `--gpus all` y el kit montado en `/kit` (solo lectura), anota Windows otra vez y cierra con `### fin`. Deja `~/dojo/vram/medicion-cruda.txt`.
+  - `laptop/medir.py` (dentro del contenedor): secciones `versiones`, `etapas` (contexto y modelo), `inferencia` (batches 1, 8, 32, 64 y 128 dentro de `torch.inference_mode()`), `entrenamiento` (AdamW, 2 pasos por batch, se anota el segundo; 1, 8, 16, 24, 32, 40, 48, 56, 64, 96 y 128, hasta el primer `torch.OutOfMemoryError`) y `oom` (el batch, el mensaje completo y la memoria después de limpiar). Columnas: `allocated`, `max_allocated`, `reserved`, `max_reserved` y lo usado según NVML (`torch.cuda.mem_get_info`), en MiB. `--ensayo` recorre lo mismo en la CPU de la Mac con un OOM fingido en el 24.
+  - `caso.env`: resnet50, 224, 13 clases, 4 bytes, adamw; `WINDOWS_MIB=300`, `CONTEXTO_MIB=400`, `MARGEN_PCT=15`, `LIBRE_MIN_MIB=512` y `TOLERANCIA_PCT=20` son `[supuesto]`.
+  - 10 **muestras** en `mundo/muestras/`, marcadas en su cabecera («MUESTRA del kit»): 3 fichas (copiadas de A2), 3 mediciones (el laboratorio; el laboratorio con un video abierto, Windows en 1,186 MiB; una RTX 2050 de 4 GB) y 4 mensajes de OOM (no cabe, fragmentado, con la línea de NVML y un error de CUDA que no es OOM). `entrada/` trae la ficha y la medición del laboratorio.
+  - `requirements.txt`: `torch==2.15.0` y `torchvision==0.29.2` (el venv queda en ≈ 820 MB). `mundo.python` es `python`, con el venv activo.
+  - `verificar.py`: 9 checks (mundo, scripts, entrada, estaticos, contar, prediccion, comparar, oom, listo).
+  - `romper.py`: 6 fallas (`contexto-cero`, `sgd`, `sin-inference-mode`, `cortada`, `ficha-4gb`, `medicion-vieja`).
+  - El esqueleto: 16 funciones por escribir en `presupuesto.py` (4), `contar.py` (5), `comparar.py` (4) y `oom.py` (3).
+- **Solución** `kits/gpu-casa-vram-solucion/`: los 4 archivos de `pipeline/`, `hacer_muestras.py`, `hacer_esqueleto.py`, `probar.sh` (≈ 15 s, con `VENV=`), `probar-fallas.sh` (≈ 30 s) y `contenido.py`. Lo que corre en la laptop sale de `corridas/laptop.log` (`corridas/LEEME.md` dice qué secciones); si no está, `salida: null`.
+- **Página** `/gpu-casa/vram/`: 6 precálculos (pesos, activaciones, batch, inferencia, contexto, oom), 16 conceptos, 8 pasos (0 el kit · 1 los estáticos · 2 contar · 3 la predicción · 4 medir en la laptop · 5 comparar · 6 el OOM · 7 listo), 9 objetivos del Solo, 6 fallas y 4 prompts. El KV cache no está: es de la A6.
+
+**Probado en la Mac** (arm64, Python 3.14.3, torch 2.15.0 y torchvision 0.29.2 para CPU):
+- La cuenta real de `contar.py`: 23,534,669 parámetros; buffers 212,904 bytes; 81.9 MiB guardados por foto para el backward (BatchNorm 52 %, ReLU 45 %); pico de inferencia 9.2 MiB por foto, en `layer1.1.bn3`. Entrenar con AdamW: 359.3 MiB antes de la primera foto; inferir: 90.0 MiB.
+- La predicción con los supuestos: en 6,144 MiB, entrenar hasta batch 53 e inferir hasta 505; en 4,096 MiB, 31 y 311.
+- `verificar.py` da 9/9 con la solución; con el esqueleto, 3/9, y cada check dice su paso.
+- Las 6 fallas rompen el check que deben, se arreglan como dice su explicación, y al final 9/9.
+- `medir.py --ensayo` corre en la CPU (≈ 7 s) y deja una captura con la forma real, que `comparar.py` rechaza por ser ensayo.
+- `bash -n` y `shellcheck` pasan en `medir.sh`.
+- **No se probó**: nada con GPU. `medir.sh` y `medir.py` en la laptop no han corrido nunca, ni la imagen de PyTorch con CUDA 13.2. Las mediciones de muestra salen de la cuenta más gastos inventados para practicar (contexto 286 MiB, lo de fuera de PyTorch 404 MiB, el pico ≈ 7 % arriba de la cuenta); no son de ninguna laptop.
+
+**Revisión de hechos** (2026-12-12, solo fuentes oficiales):
+- **PyPI**: torch 2.15.0 (2026-10-28, ruedas macOS arm64 de cp311 a cp315) y torchvision 0.29.2 (pide torch ≥ 2.14).
+- **Docker Hub**: `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` (2026-10-28, 3.29 GB comprimida); el Dockerfile de v2.15.0 instala torch y torchvision.
+- **PyTorch 2.15.0**, código y documentación:
+  - el mensaje del OOM sale de `c10/cuda/CUDACachingAllocator.cpp`: «Tried to allocate … GPU N has a total capacity of … of which … is free. [línea de NVML] Of the allocated memory … is allocated by PyTorch, and … is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True…». La sugerencia de `expandable_segments` sale siempre. La línea «this process has … memory in use» viene de NVML y queda vacía si NVML no responde.
+  - las notas de CUDA: el caching allocator guarda la memoria libre para reusarla, nvidia-smi la ve como usada; `memory_allocated`/`max_memory_allocated` para tensores, `memory_reserved`/`max_memory_reserved` para lo que maneja el allocator.
+  - `torch.OutOfMemoryError` es el mismo que `torch.cuda.OutOfMemoryError`.
+- **Comprobado en el venv**: la ResNet-50 de torchvision tiene 25,557,032 parámetros con 1000 clases; sus ReLU son `inplace=True`; AdamW guarda `exp_avg` y `exp_avg_sq` (y un `step`) por parámetro; SGD con momentum, `momentum_buffer`; con `model.eval()` y sin `inference_mode`, la salida sigue con `requires_grad=True` y autograd guarda 214 MiB con una foto.
+- **Sin fuente oficial, y dicho así**: lo que usa Windows (300 MiB), el tamaño del contexto de CUDA (400 MiB), el margen (15 %), los 512 MiB libres al recomendar, la tolerancia (20 %), y que la imagen con CUDA 13.2 corra con el driver 621 en una Turing (cc 7.5).
+
+**Decisiones sin el dueño** (regla 9):
+- **FP32 y AdamW**, sin precisión mixta ni acumular gradientes: son de la estación 4; aquí se mide el caso más simple, y la cuenta se lee directo.
+- **Contar en la CPU**: lo que autograd guarda depende de la red, no del aparato; la cuenta en la Mac sirve para la GPU. Lo que no se ve en CPU (contexto, temporales de cuDNN) queda en el supuesto y el margen, y lo dice la medición.
+- **Pesos sin preentrenar**: ocupan lo mismo y no se baja nada.
+- **El OOM es parte del script**: la escalera de entrenamiento sube hasta el primer OOM y se detiene. Con 6 GB, la cuenta lo espera cerca de 53.
+- **Batch recomendado**: el medido más grande que deja ≥ 512 MiB libres en su pico, porque lo que usa Windows cambia (la muestra con video baja de 48 a 40).
+- **La medición de la etapa «contexto»** es justo después de crear el contexto (sin cuBLAS ni cuDNN cargados). Por eso el batch «recalculado» con lo medido puede quedar optimista (54 contra 48 en la muestra), y la página lo explica.
+
+### Hoja de corrida para el dueño (estación 3, ≈ 15 min con la laptop, más la descarga de la imagen)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Al final, manda ese archivo y la captura. Todo va en la **Mac**, en la carpeta del kit, con el venv activo (la laptop recibe los comandos por SSH). Pide la estación 2 hecha: `ssh laptop-dojo` entra y `docker run --gpus all` ve la GPU.
+
+0. **Preparar** · **Mac** · ≈ 3 min. No se pega nada.
+   ```bash
+   curl -LO https://dojo.trueml.app/kits/gpu-casa-vram.zip && unzip gpu-casa-vram.zip && cd gpu-casa-vram
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   cp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # la ficha real de la estación 1
+   ```
+   - En Windows, cierra lo que use la GPU: juegos, videos o pestañas con video en el navegador. Deja la laptop conectada.
+1. **`### m4 copiar`** · **Mac** · segundos.
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo/vram'
+   scp -r laptop caso.env laptop-dojo:~/dojo/vram/
+   ```
+2. **`### m4 medir`** · **Mac** · la primera vez baja ≈ 3.3 GB (de 5 a 30 min); después ≈ 2 min.
+   ```bash
+   caffeinate -i ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'
+   ```
+   - Pega todo lo que imprime (la captura completa, de `# medicion-cruda` a `### fin`).
+   - Si truena antes de medir, pega también `ssh laptop-dojo 'docker run --rm --gpus all pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_capability())"'`.
+3. **`### m4 traer`** · **Mac** · segundos.
+   ```bash
+   mkdir -p entrada/anteriores && mv entrada/medicion-cruda.txt entrada/anteriores/medicion-cruda-muestra.txt
+   scp laptop-dojo:~/dojo/vram/medicion-cruda.txt entrada/
+   grep -n "^### " entrada/medicion-cruda.txt
+   ```
+4. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json` y `entrada/medicion-cruda.txt`.
+
+**Lo que hace la sesión de correr con eso** (en la Mac, ≈ 30 min):
+1. Guarda todo en `kits/gpu-casa-vram-solucion/corridas/`.
+2. Corre `VENV=… bash probar.sh <carpeta>`, copia la ficha y la captura a `<carpeta>/entrada/` y corre ahí `python pipeline/presupuesto.py && python pipeline/comparar.py` (**`### m5 comparar`**), `python pipeline/oom.py` (**`### m6 oom`**) y `python verificar.py` (**`### m7 verificar`**), y los agrega a `laptop.log`.
+3. `python3 contenido.py <carpeta>`.
+4. Ajusta los textos con supuestos (ver `corridas/LEEME.md`): la nota de «m4 medir», el precálculo «contexto», el «ojo» del paso 5, los tiempos de `CLAUDE.md` y el repaso.
+5. `check.mjs`, merge y push.
+
+**Supuestos que la corrida confirma o cambia** (y dónde se toca si cambian):
+- La imagen `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` corre con el driver de Windows de la estación 2 (rama ≥ 580) en una RTX 2060 (Turing, cc 7.5): `versiones` dice `cuda=13.2` y `cc=7.5` → si PyTorch dice que la GPU no está soportada o el driver es viejo, se cambia `IMAGEN` en `medir.sh` (otra variante de CUDA) y la prueba de `scripts`.
+- `nvidia-smi.exe` responde desde WSL (`### windows` con una línea de la GPU) → si no, se ajusta `SMI_WIN` en `medir.sh`.
+- Lo que usa Windows (supuesto 300 MiB) y el contexto de CUDA (400 MiB) → no se cambian en `caso.env`: salen en `comparacion.md`. Si el contexto pasa de ≈ 600 MiB, se revisa el texto del precálculo «contexto».
+- La cuenta cae dentro de 20 % del pico medido en todas las filas → si no, se busca el bloque que falta (por ejemplo, el espacio de trabajo de cuDNN) antes de tocar el margen.
+- El OOM llega en la escalera, cerca de 53 → si llega mucho antes (40 o menos), lo de fuera de PyTorch es más grande de lo supuesto: se mira `fuera de PyTorch` en `comparacion.md`.
+- El mensaje del OOM en WSL trae o no la línea de NVML («this process has … in use») → `oom.py` funciona sin ella; si viene, se dice en el paso 6.
+- La medición de «usado» con `torch.cuda.mem_get_info` coincide con `nvidia-smi` de WSL → si no, se anota y se explica en el paso 5.
+- `medir.sh` tarda ≈ 2 min → si no, se cambian los tiempos de `CLAUDE.md`, el README y la nota del paso 4.
