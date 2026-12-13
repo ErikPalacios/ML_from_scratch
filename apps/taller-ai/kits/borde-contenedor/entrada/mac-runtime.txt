@@ -1,10 +1,10 @@
-# mac-runtime | inspeccionar.sh v1 | 2026-12-13T05:09:00-06:00 | host 192
+# mac-runtime | inspeccionar.sh v1 | 2026-12-13T05:42:03-06:00 | host 192
 
 ### mac
 uname_m arm64
 docker_servidor 29.2.0 linux/arm64
 ### comando
-docker run --rm --runtime nvidia dojo-b5-banda:22a2f667911c    # la Mac no tiene el runtime nvidia: Docker lo rechaza antes de arrancar
+docker run --rm --runtime nvidia dojo-b5-banda:9948ce17f47b    # la Mac no tiene el runtime nvidia: Docker lo rechaza antes de arrancar
 docker: Error response from daemon: unknown or invalid runtime name: nvidia
 
 Run 'docker run --help' for more information

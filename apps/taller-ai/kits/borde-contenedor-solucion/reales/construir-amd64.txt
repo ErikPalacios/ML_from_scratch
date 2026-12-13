@@ -1,0 +1,72 @@
+# construir | construir.sh v1 | 2026-12-13T05:41:52-06:00 | host 192
+
+### mac
+uname_m arm64
+macos 26.7.3
+docker_cliente 29.2.0
+docker_servidor 29.2.0 linux/arm64
+buildx v0.31.1-desktop.1
+constructor docker · linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386
+### comando
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b-amd64 -f /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto
+### buildx
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.98kB done
+#1 WARN: InvalidBaseImagePlatform: Base image nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c was pulled with platform "linux/arm64", expected "linux/amd64" for current build (line 14)
+#1 DONE 0.0s
+
+#2 [internal] load metadata for nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 329B done
+#3 DONE 0.0s
+
+#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+#4 resolve nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 548B done
+#5 DONE 0.0s
+
+#6 [4/7] COPY modelo/ /opt/dojo/modelo/
+#6 CACHED
+
+#7 [5/7] COPY camara/ /opt/dojo/camara/
+#7 CACHED
+
+#8 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/
+#9 CACHED
+
+#10 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0
+#10 CACHED
+
+#11 [7/7] WORKDIR /opt/dojo
+#11 CACHED
+
+#12 exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:86a0eaee461601540143ade203114725643161ee3deaaf5d7da14182561b1b87 done
+#12 exporting config sha256:446424ad18fdefa27a3b3de8e25565a29b4b5dee70fa59da57b33b53cd96ddb7 done
+#12 naming to docker.io/library/dojo-b5-banda:9948ce17f47b-amd64 done
+#12 DONE 0.0s
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - InvalidBaseImagePlatform: Base image nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c was pulled with platform "linux/arm64", expected "linux/amd64" for current build (line 14)
+### codigo
+0
+### segundos
+0.26
+### imagen
+etiqueta dojo-b5-banda:9948ce17f47b-amd64
+id sha256:86a0eaee461601540143ade203114725643161ee3deaaf5d7da14182561b1b87
+arquitectura amd64
+os linux
+bytes 351069432
+### fin

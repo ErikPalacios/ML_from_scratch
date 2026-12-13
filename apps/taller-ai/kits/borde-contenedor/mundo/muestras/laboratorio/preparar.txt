@@ -1,0 +1,93 @@
+# preparar | preparar.sh v1 | MUESTRA del kit | 2026-12-13T09:40:12-06:00 | host jetson-dojo
+
+### l4t
+# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+Linux 4.9.253-tegra aarch64
+### version
+cliente 20.10.21 (API 1.41)
+servidor 20.10.21 (API 1.41, linux/arm64)
+### info
+Server Version: 20.10.21
+Storage Driver: overlay2
+Cgroup Driver: cgroupfs
+Cgroup Version: 1
+Runtimes: io.containerd.runc.v2 io.containerd.runtime.v1.linux nvidia runc
+Default Runtime: runc
+Docker Root Dir: /var/lib/docker
+Insecure Registries:
+127.0.0.0/8
+### grupos
+uid=1000(dojo) gid=1000(dojo) groups=1000(dojo),4(adm),24(cdrom),27(sudo),29(audio),30(dip),44(video),46(plugdev),116(i2c),118(lpadmin),126(sambashare),998(gpio),999(docker)
+### csv
+total 20
+-rw-r--r-- 1 root root   259 Feb 19  2022 cuda.csv
+-rw-r--r-- 1 root root   792 Feb 19  2022 cudnn.csv
+-rw-r--r-- 1 root root 11828 Feb 19  2022 l4t.csv
+-rw-r--r-- 1 root root  1521 Feb 19  2022 tensorrt.csv
+-rw-r--r-- 1 root root   161 Feb 19  2022 visionworks.csv
+== cuda.csv: 6 líneas (dir 1 · lib 2 · sym 3)
+dir, /usr/local/cuda-10.2
+sym, /usr/local/cuda
+lib, /usr/lib/aarch64-linux-gnu/libcublas.so.10.2.3.300
+== cudnn.csv: 14 líneas (lib 7 · sym 7)
+lib, /usr/lib/aarch64-linux-gnu/libcudnn.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_adv_infer.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_adv_train.so.8.2.1
+== l4t.csv: 217 líneas (dev 27 · dir 3 · lib 171 · sym 16)
+dev, /dev/fb0
+dev, /dev/fb1
+dev, /dev/nvhost-as-gpu
+== tensorrt.csv: 30 líneas (dir 5 · lib 17 · sym 8)
+lib, /usr/lib/aarch64-linux-gnu/libnvinfer.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libnvparsers.so.8.2.1
+== visionworks.csv: 4 líneas (lib 3 · sym 1)
+lib, /usr/lib/libvisionworks.so.1.6.0
+sym, /usr/lib/libvisionworks.so
+lib, /usr/lib/libvisionworks_sfm.so.0.90.4
+### paquetes
+docker.io 20.10.21-0ubuntu1~18.04.3
+no está: docker-ce
+nvidia-docker2 2.8.0-1
+nvidia-container-runtime 3.7.0-1
+nvidia-container-toolkit 1.7.0-1
+libnvidia-container0 0.10.0+jetpack
+libnvidia-container-tools 1.7.0-1
+nvidia-container-csv-cuda 10.2.460-1
+nvidia-container-csv-cudnn 8.2.1.32-1+cuda10.2
+nvidia-container-csv-tensorrt 8.2.1.8-1+cuda10.2
+nvidia-container-csv-visionworks 1.6.0.501
+python3-libnvinfer 8.2.1-1+cuda10.2
+### daemon-json
+{
+    "runtimes": {
+        "nvidia": {
+            "path": "nvidia-container-runtime",
+            "runtimeArgs": []
+        }
+    }
+}
+### argus
+nvargus-daemon active
+srwxrwxrwx 1 root root 0 Dec 13 09:02 /tmp/argus_socket
+### disco
+/dev/mmcblk0p1   59G   20G   36G  36% /
+docker /var/lib/docker · imágenes: 
+### memoria
+MemTotal:        4050944 kB
+MemAvailable:    3358720 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025472 kB
+### revisar
+✓ docker: 20.10.21
+✓ el runtime nvidia está en docker info
+✓ dojo está en el grupo docker
+✓ l4t.csv (217 líneas)
+✓ cuda.csv (6 líneas)
+✓ cudnn.csv (14 líneas)
+✓ tensorrt.csv (30 líneas)
+✓ nvargus-daemon activo
+✓ estación 3 en ~/dojo/camara/
+✓ disco: 36552 MB libres en / (la imagen descomprimida ≈ 0.8–1.1 GB)
+problemas 0
+### fin

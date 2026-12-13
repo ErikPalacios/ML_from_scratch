@@ -1,4 +1,4 @@
-# construir | construir.sh v1 | 2026-12-13T05:14:19-06:00 | host 192
+# construir | construir.sh v1 | 2026-12-13T05:41:52-06:00 | host 192
 
 ### mac
 uname_m arm64
@@ -8,7 +8,7 @@ docker_servidor 29.2.0 linux/arm64
 buildx v0.31.1-desktop.1
 constructor docker · linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386
 ### comando
-docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f /private/tmp/claude-501/s/943905284526/scratchpad/ctx2/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/ctx2
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto
 ### buildx
 #0 building with "desktop-linux" instance using docker driver
 
@@ -28,42 +28,42 @@ docker buildx build --platform linux/arm64 --provenance=false --sbom=false --loa
 #4 DONE 0.0s
 
 #5 [internal] load build context
-#5 transferring context: 94.16MB 0.5s done
-#5 DONE 0.5s
+#5 transferring context: 548B done
+#5 DONE 0.0s
 
 #6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/lists/*
 #6 CACHED
 
-#7 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0
+#7 [5/7] COPY camara/ /opt/dojo/camara/
 #7 CACHED
 
-#8 [4/7] COPY modelo/ /opt/dojo/modelo/
+#8 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0
 #8 CACHED
 
-#9 [5/7] COPY camara/ /opt/dojo/camara/
+#9 [4/7] COPY modelo/ /opt/dojo/modelo/
 #9 CACHED
 
 #10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/
-#10 DONE 0.1s
+#10 CACHED
 
 #11 [7/7] WORKDIR /opt/dojo
-#11 DONE 0.0s
+#11 CACHED
 
 #12 exporting to image
-#12 exporting layers 0.0s done
-#12 exporting manifest sha256:ed67d1ca0017dc49ce47b7402635603a12dd4659788b95a9ccb07dc848328ae0 done
-#12 exporting config sha256:f732c24f21722207de5ec412bc8164c5276a1326c61dfafe79e9d7af63f28b09 done
+#12 exporting layers done
+#12 exporting manifest sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd done
+#12 exporting config sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f done
 #12 naming to docker.io/library/dojo-b5-banda:9948ce17f47b done
-#12 unpacking to docker.io/library/dojo-b5-banda:9948ce17f47b 0.0s done
-#12 DONE 0.1s
+#12 unpacking to docker.io/library/dojo-b5-banda:9948ce17f47b done
+#12 DONE 0.0s
 ### codigo
 0
 ### segundos
-1.11
+0.42
 ### imagen
 etiqueta dojo-b5-banda:9948ce17f47b
-id sha256:ed67d1ca0017dc49ce47b7402635603a12dd4659788b95a9ccb07dc848328ae0
+id sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd
 arquitectura arm64
 os linux
-bytes 351069480
+bytes 351069636
 ### fin

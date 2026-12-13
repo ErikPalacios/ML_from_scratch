@@ -2,7 +2,7 @@
   "esquema": "borde/imagen v1",
   "real": true,
   "donde": "mac",
-  "fecha": "2026-12-13T05:08:59-06:00",
+  "fecha": "2026-12-13T05:42:02-06:00",
   "mac": {
     "uname_m": "arm64",
     "macos": "26.7.3",
@@ -11,12 +11,12 @@
     "buildx": "v0.31.1-desktop.1"
   },
   "imagen": {
-    "etiqueta": "dojo-b5-banda:22a2f667911c",
-    "id": "sha256:7b1f1392700b56651731364d3e8c9f2fecc59b021228c0d63bdbac1c7e7c8ac0",
-    "config_id": "sha256:372eb13ac2de36551217a2648b85121dd15d182b1a7ce942c7e615476661e86f",
+    "etiqueta": "dojo-b5-banda:9948ce17f47b",
+    "id": "sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd",
+    "config_id": "sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f",
     "arquitectura": "arm64",
     "os": "linux",
-    "bytes": 854421504,
+    "bytes": 854425600,
     "capas": 39,
     "capas_con_bytes": 22,
     "entrypoint": [
@@ -50,14 +50,14 @@
       "PYTHONDONTWRITEBYTECODE=1"
     ],
     "labels": {
-      "dojo.huella": "22a2f667911c",
+      "dojo.huella": "9948ce17f47b",
       "dojo.onnx.sha256": "2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151",
       "org.opencontainers.image.base.digest": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
       "org.opencontainers.image.base.name": "nvcr.io/nvidia/l4t-base:r32.7.1",
       "org.opencontainers.image.description": "La banda de empaque (IA en el borde): la pipeline de la estación 3 para la Jetson Nano, JetPack 4.6.1",
       "org.opencontainers.image.source": "https://dojo.trueml.app/borde/contenedor/",
       "org.opencontainers.image.title": "dojo/banda",
-      "org.opencontainers.image.version": "22a2f667911c"
+      "org.opencontainers.image.version": "9948ce17f47b"
     }
   },
   "base": {
@@ -249,7 +249,7 @@
     },
     {
       "n": 29,
-      "bytes": 53248,
+      "bytes": 57344,
       "creada_por": "COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/ # buildkit",
       "de_la_base": false
     },
@@ -286,7 +286,7 @@
     {
       "n": 35,
       "bytes": 0,
-      "creada_por": "ARG HUELLA=22a2f667911c",
+      "creada_por": "ARG HUELLA=9948ce17f47b",
       "de_la_base": false
     },
     {
@@ -315,7 +315,7 @@
     },
     {
       "ruta": "/opt/dojo/arranque.py",
-      "bytes": 23963
+      "bytes": 24694
     },
     {
       "ruta": "/opt/dojo/camara/camara.py",
@@ -343,7 +343,7 @@
     },
     {
       "ruta": "/opt/dojo/caso.env",
-      "bytes": 4630
+      "bytes": 5114
     },
     {
       "ruta": "/opt/dojo/contrato.json",
@@ -429,7 +429,7 @@
   },
   "save": {
     "plataforma": "linux/arm64",
-    "gz_bytes": 348590299,
+    "gz_bytes": 348588566,
     "s_save_gzip": 5.0
   }
 }

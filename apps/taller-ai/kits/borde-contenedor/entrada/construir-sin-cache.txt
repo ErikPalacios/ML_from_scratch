@@ -1,0 +1,176 @@
+# construir | construir.sh v1 | 2026-12-13T05:41:51-06:00 | host 192
+
+### mac
+uname_m arm64
+macos 26.7.3
+docker_cliente 29.2.0
+docker_servidor 29.2.0 linux/arm64
+buildx v0.31.1-desktop.1
+constructor docker · linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386
+### comando
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --no-cache --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto
+### buildx
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.98kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 329B done
+#3 DONE 0.0s
+
+#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+#4 resolve nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 548B done
+#5 DONE 0.0s
+
+#6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/lists/*
+#6 0.567 Get:1 http://ports.ubuntu.com/ubuntu-ports bionic InRelease [242 kB]
+#6 1.393 Get:2 http://ports.ubuntu.com/ubuntu-ports bionic-updates InRelease [102 kB]
+#6 1.590 Get:3 http://ports.ubuntu.com/ubuntu-ports bionic-backports InRelease [102 kB]
+#6 1.788 Get:4 http://ports.ubuntu.com/ubuntu-ports bionic-security InRelease [102 kB]
+#6 1.986 Get:5 http://ports.ubuntu.com/ubuntu-ports bionic/main arm64 Packages [1285 kB]
+#6 2.409 Get:6 http://ports.ubuntu.com/ubuntu-ports bionic/multiverse arm64 Packages [153 kB]
+#6 2.426 Get:7 http://ports.ubuntu.com/ubuntu-ports bionic/universe arm64 Packages [11.0 MB]
+#6 4.147 Get:8 http://ports.ubuntu.com/ubuntu-ports bionic/restricted arm64 Packages [572 B]
+#6 4.147 Get:9 http://ports.ubuntu.com/ubuntu-ports bionic-updates/universe arm64 Packages [2142 kB]
+#6 4.343 Get:10 http://ports.ubuntu.com/ubuntu-ports bionic-updates/multiverse arm64 Packages [5317 B]
+#6 4.343 Get:11 http://ports.ubuntu.com/ubuntu-ports bionic-updates/restricted arm64 Packages [6305 B]
+#6 4.343 Get:12 http://ports.ubuntu.com/ubuntu-ports bionic-updates/main arm64 Packages [2287 kB]
+#6 4.840 Get:13 http://ports.ubuntu.com/ubuntu-ports bionic-backports/main arm64 Packages [63.3 kB]
+#6 4.841 Get:14 http://ports.ubuntu.com/ubuntu-ports bionic-backports/universe arm64 Packages [20.1 kB]
+#6 4.842 Get:15 http://ports.ubuntu.com/ubuntu-ports bionic-security/universe arm64 Packages [1456 kB]
+#6 4.860 Get:16 http://ports.ubuntu.com/ubuntu-ports bionic-security/main arm64 Packages [1926 kB]
+#6 5.414 Get:17 http://ports.ubuntu.com/ubuntu-ports bionic-security/restricted arm64 Packages [5639 B]
+#6 5.414 Get:18 http://ports.ubuntu.com/ubuntu-ports bionic-security/multiverse arm64 Packages [2724 B]
+#6 5.511 Fetched 20.9 MB in 5s (3882 kB/s)
+#6 5.511 Reading package lists...
+#6 5.868 Reading package lists...
+#6 6.216 Building dependency tree...
+#6 6.273 Reading state information...
+#6 6.323 The following additional packages will be installed:
+#6 6.323   ca-certificates gcc-7-base libblas3 libgfortran4 liblapack3 openssl
+#6 6.323   python-pip-whl
+#6 6.324 Suggested packages:
+#6 6.324   gcc gfortran python-numpy-doc python3-dev python3-nose python3-numpy-dbg
+#6 6.324 Recommended packages:
+#6 6.324   build-essential python3-dev python3-setuptools python3-wheel
+#6 6.345 The following NEW packages will be installed:
+#6 6.345   ca-certificates gcc-7-base libblas3 libgfortran4 liblapack3 openssl
+#6 6.345   python-pip-whl python3-numpy python3-pip
+#6 6.661 0 upgraded, 9 newly installed, 0 to remove and 109 not upgraded.
+#6 6.661 Need to get 5956 kB of archives.
+#6 6.661 After this operation, 21.1 MB of additional disk space will be used.
+#6 6.661 Get:1 http://ports.ubuntu.com/ubuntu-ports bionic-updates/main arm64 openssl arm64 1.1.1-1ubuntu2.1~18.04.23 [584 kB]
+#6 7.689 Get:2 http://ports.ubuntu.com/ubuntu-ports bionic-updates/main arm64 ca-certificates all 20230311ubuntu0.18.04.1 [151 kB]
+#6 7.716 Get:3 http://ports.ubuntu.com/ubuntu-ports bionic-updates/main arm64 gcc-7-base arm64 7.5.0-3ubuntu1~18.04 [18.3 kB]
+#6 7.719 Get:4 http://ports.ubuntu.com/ubuntu-ports bionic/main arm64 libblas3 arm64 3.7.1-4ubuntu1 [83.1 kB]
+#6 7.735 Get:5 http://ports.ubuntu.com/ubuntu-ports bionic-updates/main arm64 libgfortran4 arm64 7.5.0-3ubuntu1~18.04 [248 kB]
+#6 7.781 Get:6 http://ports.ubuntu.com/ubuntu-ports bionic/main arm64 liblapack3 arm64 3.7.1-4ubuntu1 [1371 kB]
+#6 8.043 Get:7 http://ports.ubuntu.com/ubuntu-ports bionic-updates/universe arm64 python-pip-whl all 9.0.1-2.3~ubuntu1.18.04.8 [1653 kB]
+#6 8.337 Get:8 http://ports.ubuntu.com/ubuntu-ports bionic/main arm64 python3-numpy arm64 1:1.13.3-2ubuntu1 [1734 kB]
+#6 8.435 Get:9 http://ports.ubuntu.com/ubuntu-ports bionic-updates/universe arm64 python3-pip all 9.0.1-2.3~ubuntu1.18.04.8 [114 kB]
+#6 8.540 debconf: delaying package configuration, since apt-utils is not installed
+#6 8.551 Fetched 5956 kB in 2s (2851 kB/s)
+#6 8.563 Selecting previously unselected package openssl.
+#6 8.563 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 29274 files and directories currently installed.)
+#6 8.576 Preparing to unpack .../0-openssl_1.1.1-1ubuntu2.1~18.04.23_arm64.deb ...
+#6 8.577 Unpacking openssl (1.1.1-1ubuntu2.1~18.04.23) ...
+#6 8.618 Selecting previously unselected package ca-certificates.
+#6 8.619 Preparing to unpack .../1-ca-certificates_20230311ubuntu0.18.04.1_all.deb ...
+#6 8.622 Unpacking ca-certificates (20230311ubuntu0.18.04.1) ...
+#6 8.643 Selecting previously unselected package gcc-7-base:arm64.
+#6 8.644 Preparing to unpack .../2-gcc-7-base_7.5.0-3ubuntu1~18.04_arm64.deb ...
+#6 8.645 Unpacking gcc-7-base:arm64 (7.5.0-3ubuntu1~18.04) ...
+#6 8.657 Selecting previously unselected package libblas3:arm64.
+#6 8.658 Preparing to unpack .../3-libblas3_3.7.1-4ubuntu1_arm64.deb ...
+#6 8.659 Unpacking libblas3:arm64 (3.7.1-4ubuntu1) ...
+#6 8.673 Selecting previously unselected package libgfortran4:arm64.
+#6 8.674 Preparing to unpack .../4-libgfortran4_7.5.0-3ubuntu1~18.04_arm64.deb ...
+#6 8.677 Unpacking libgfortran4:arm64 (7.5.0-3ubuntu1~18.04) ...
+#6 8.696 Selecting previously unselected package liblapack3:arm64.
+#6 8.697 Preparing to unpack .../5-liblapack3_3.7.1-4ubuntu1_arm64.deb ...
+#6 8.698 Unpacking liblapack3:arm64 (3.7.1-4ubuntu1) ...
+#6 8.764 Selecting previously unselected package python-pip-whl.
+#6 8.765 Preparing to unpack .../6-python-pip-whl_9.0.1-2.3~ubuntu1.18.04.8_all.deb ...
+#6 8.766 Unpacking python-pip-whl (9.0.1-2.3~ubuntu1.18.04.8) ...
+#6 8.830 Selecting previously unselected package python3-numpy.
+#6 8.831 Preparing to unpack .../7-python3-numpy_1%3a1.13.3-2ubuntu1_arm64.deb ...
+#6 8.832 Unpacking python3-numpy (1:1.13.3-2ubuntu1) ...
+#6 8.919 Selecting previously unselected package python3-pip.
+#6 8.920 Preparing to unpack .../8-python3-pip_9.0.1-2.3~ubuntu1.18.04.8_all.deb ...
+#6 8.921 Unpacking python3-pip (9.0.1-2.3~ubuntu1.18.04.8) ...
+#6 8.943 Setting up gcc-7-base:arm64 (7.5.0-3ubuntu1~18.04) ...
+#6 8.949 Setting up libblas3:arm64 (3.7.1-4ubuntu1) ...
+#6 8.953 update-alternatives: using /usr/lib/aarch64-linux-gnu/blas/libblas.so.3 to provide /usr/lib/aarch64-linux-gnu/libblas.so.3 (libblas.so.3-aarch64-linux-gnu) in auto mode
+#6 8.957 Setting up openssl (1.1.1-1ubuntu2.1~18.04.23) ...
+#6 8.961 Setting up ca-certificates (20230311ubuntu0.18.04.1) ...
+#6 9.130 Updating certificates in /etc/ssl/certs...
+#6 9.332 137 added, 0 removed; done.
+#6 9.350 Setting up python-pip-whl (9.0.1-2.3~ubuntu1.18.04.8) ...
+#6 9.354 Setting up libgfortran4:arm64 (7.5.0-3ubuntu1~18.04) ...
+#6 9.357 Setting up liblapack3:arm64 (3.7.1-4ubuntu1) ...
+#6 9.360 update-alternatives: using /usr/lib/aarch64-linux-gnu/lapack/liblapack.so.3 to provide /usr/lib/aarch64-linux-gnu/liblapack.so.3 (liblapack.so.3-aarch64-linux-gnu) in auto mode
+#6 9.362 Setting up python3-pip (9.0.1-2.3~ubuntu1.18.04.8) ...
+#6 9.441 Setting up python3-numpy (1:1.13.3-2ubuntu1) ...
+#6 9.845 Processing triggers for libc-bin (2.27-3ubuntu1.4) ...
+#6 9.860 Processing triggers for ca-certificates (20230311ubuntu0.18.04.1) ...
+#6 9.862 Updating certificates in /etc/ssl/certs...
+#6 10.02 0 added, 0 removed; done.
+#6 10.02 Running hooks in /etc/ca-certificates/update.d...
+#6 10.02 done.
+#6 DONE 10.1s
+
+#7 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0
+#7 0.497 Collecting pip==21.3.1
+#7 5.903   Downloading https://files.pythonhosted.org/packages/a4/6d/6463d49a933f547439d6b5b98b46af8742cc03ae83543e4d7688c2420f8b/pip-21.3.1-py3-none-any.whl (1.7MB)
+#7 6.712 Installing collected packages: pip
+#7 6.713   Found existing installation: pip 9.0.1
+#7 6.714     Not uninstalling pip at /usr/lib/python3/dist-packages, outside environment /usr
+#7 7.030 Successfully installed pip-21.3.1
+#7 12.81 Collecting Pillow==8.4.0
+#7 12.91   Downloading Pillow-8.4.0-cp36-cp36m-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (3.0 MB)
+#7 13.29 Installing collected packages: Pillow
+#7 13.42 Successfully installed Pillow-8.4.0
+#7 13.42 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#7 DONE 13.6s
+
+#8 [4/7] COPY modelo/ /opt/dojo/modelo/
+#8 DONE 0.2s
+
+#9 [5/7] COPY camara/ /opt/dojo/camara/
+#9 DONE 0.0s
+
+#10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/
+#10 DONE 0.0s
+
+#11 [7/7] WORKDIR /opt/dojo
+#11 DONE 0.0s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.7s done
+#12 exporting manifest sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd 0.0s done
+#12 exporting config sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f done
+#12 naming to docker.io/library/dojo-b5-banda:9948ce17f47b done
+#12 unpacking to docker.io/library/dojo-b5-banda:9948ce17f47b
+#12 unpacking to docker.io/library/dojo-b5-banda:9948ce17f47b 0.6s done
+#12 DONE 2.3s
+### codigo
+0
+### segundos
+26.72
+### imagen
+etiqueta dojo-b5-banda:9948ce17f47b
+id sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd
+arquitectura arm64
+os linux
+bytes 351069636
+### fin

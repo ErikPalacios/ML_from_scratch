@@ -1,0 +1,97 @@
+# correr | correr.sh v1 | arranque-1 | 2026-12-13T05:43:02-06:00 | host 192.168.1.7
+
+### comando
+docker run --name dojo-b5-banda --init --network host -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/dojo/contenedor/capturas:/capturas -v dojo-b5-motores:/motores -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/lib/libcudart.so.10.2:/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart.so.10.2:ro -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/tensorrt:/usr/lib/python3.6/dist-packages/tensorrt:ro -e DOJO_GST=software -e DOJO_TARJETA=Falsa -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/dev/nvhost-ctrl-gpu:/dev/nvhost-ctrl-gpu -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/dev/nvhost-gpu:/dev/nvhost-gpu -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/dev/nvhost-as-gpu:/dev/nvhost-as-gpu -v /private/tmp/claude-501/s/943905284526/scratchpad/pj/falsa/dev/nvmap:/dev/nvmap dojo-b5-banda:21124a70f2bb --fuente camara --segundos 4
+# arranque | arranque.py v1 | 2026-12-13T11:43:03+00:00 | host docker-desktop
+
+### gpu
+dev /dev/nvhost-ctrl-gpu si
+dev /dev/nvhost-gpu si
+dev /dev/nvhost-as-gpu si
+dev /dev/nvmap si
+cudart libcudart.so.10.2
+cuda_dispositivos 1 (cudaGetDeviceCount: 0 no error (cudart FALSA))
+compute_capability 0.0
+tensorrt 8.2.1.8-FALSO (/usr/lib/python3.6/dist-packages/tensorrt)
+l4t no hay /etc/nv_tegra_release
+tarjeta Falsa
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok si
+tensorrt_ok si
+### contrato
+onnx /opt/dojo/modelo/model.onnx
+onnx_bytes 94056924
+onnx_sha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+contrato_onnx_sha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+opset 13
+labels_sha256 46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa
+huella_imagen 9948ce17f47b
+contrato_ok si
+### engine
+motores /motores
+llave f5fd6c05bcdd0f6dd4381b4ba440bdf246a59d0533ce3529318752bb728f82ae
+  onnx=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+  tensorrt=8.2.1.8-FALSO
+  cc=0.0
+  tarjeta=Falsa
+  precision=fp16
+  workspace_mib=1024
+  entrada=1x3x224x224
+ruta /motores/resnet50-fp16-f5fd6c05bcdd.engine
+en_el_volumen (vacío)
+estado construir (no hay engine con esta llave)
+memavailable_mb 11038
+limite_contenedor_mb sin límite
+necesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)
+· construyendo el engine (fp16, workspace 1024 MiB): minutos en una Nano…
+### construido
+s_construir 3.04
+bytes 4224
+engine_sha256 01b189c07b223b1a61059bc5aba491b6948ba884d6ba7ef42eff36ebff163d11
+meta /motores/resnet50-fp16-f5fd6c05bcdd.json
+### cargar
+s_cargar 0.0
+entrada input 1x3x224x224 float32
+salida logits 1x13 float32
+### arranque
+gpu_ok si
+engine construido
+s_construir 3.04
+s_cargar 0.0
+llave f5fd6c05bcdd
+engine_ruta /motores/resnet50-fp16-f5fd6c05bcdd.engine
+engine_sha256 01b189c07b223b1a61059bc5aba491b6948ba884d6ba7ef42eff36ebff163d11
+s_arranque 3.14
+### pipeline
+/usr/bin/python3 /opt/dojo/camara/camara.py --fuente camara --pre vic --lector tubo --engine /motores/resnet50-fp16-f5fd6c05bcdd.engine --decision /motores/resnet50-fp16-f5fd6c05bcdd.json --labels /opt/dojo/modelo/labels.json --segundos 4.0 --salida /capturas/correr-camara-vic-contenedor.txt --orden Milk
+  1 cuadros · 0 s · 9.1 FPS · último: Yoghurt 0.51 → dudoso
+✓ 118 cuadros en 4.0 s · 29.4 FPS de punta a punta · pre 1.7 · inf 0.3 · pos 0.0 ms (medias) → /capturas/correr-camara-vic-contenedor.txt
+### docker
+codigo 0
+oom no
+segundos 7.46
+imagen sha256:7e09597544bff0e5ada323e3dab1398a6c7797a49929b8c249eecf36c3bec7f4
+etiqueta dojo-b5-banda:21124a70f2bb
+runtime runc
+memoria sin límite
+volumen dojo-b5-motores resnet50-fp16-f5fd6c05bcdd.engine resnet50-fp16-f5fd6c05bcdd.json 
+### memoria
+muestras 8
+memavailable_min_mb ?
+nvmap_max_mb ?
+cgroup no lo encontré
+cgroup_uso_max_mb ?
+cgroup_pico_mb ?
+cgroup_limite_mb sin límite
+### camara
+cuadros 118
+segundos 4.02
+fps_punta 29.37
+espera_ms_media 31.96
+pre_ms_media 1.72
+inf_ms_media 0.30
+pos_ms_media 0.05
+total_ms_media 2.07
+veredictos ok=0 no=0 dudoso=118
+interrumpido no
+### fin

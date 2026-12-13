@@ -1,0 +1,51 @@
+# sobrecosto | sobrecosto.sh v1 | MUESTRA del kit | 2026-12-13T10:12:44-06:00 | host jetson-dojo
+
+### config
+segundos 60
+pre vic
+orden Milk
+lector tubo
+memoria_mb 1536
+### fuera
+codigo 0
+cuadros 1128
+segundos 60.01
+fps_punta 18.80
+espera_ms_media 2.90
+pre_ms_media 3.02
+inf_ms_media 46.90
+pos_ms_media 0.45
+total_ms_media 50.37
+veredictos ok=1123 no=0 dudoso=5
+interrumpido no
+### fuera-memoria
+muestras 61
+memavailable_min_mb 2236
+nvmap_max_mb 212
+cgroup (sin contenedor)
+cgroup_uso_max_mb ?
+cgroup_pico_mb ?
+cgroup_limite_mb sin límite
+### dentro
+codigo 0
+oom no
+memoria 1536
+cuadros 1122
+segundos 60.02
+fps_punta 18.69
+espera_ms_media 3.01
+pre_ms_media 3.05
+inf_ms_media 47.02
+pos_ms_media 0.46
+total_ms_media 50.53
+veredictos ok=1117 no=0 dudoso=5
+interrumpido no
+### dentro-memoria
+muestras 66
+memavailable_min_mb 2198
+nvmap_max_mb 216
+cgroup /sys/fs/cgroup/memory/docker/eacee3b242120e505feb8205153240a43d32f7c68775db6c4ed5a501df7ac947
+cgroup_uso_max_mb 806
+cgroup_pico_mb 812
+cgroup_limite_mb 1536
+### fin

@@ -1,4 +1,4 @@
-# viejo | viejo.sh v1 | 2026-12-13T05:10:30-06:00 | host 192
+# viejo | viejo.sh v1 | 2026-12-13T05:42:18-06:00 | host 192
 
 ### mac
 uname_m arm64 · docker 29.2.0
@@ -25,33 +25,32 @@ Insecure Registries:
     }
 }
 ### cargar
-Loaded image: dojo-b5-banda:22a2f667911c
+Loaded image: dojo-b5-banda:9948ce17f47b
 codigo 0
-bytes_gz 348590299
-segundos 8.58
-mb_s 40.6
-id sha256:372eb13ac2de36551217a2648b85121dd15d182b1a7ce942c7e615476661e86f
+bytes_gz 348588614
+segundos 9.66
+mb_s 36.1
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
 arquitectura linux/arm64
-bytes 782990198
-esperado sha256:372eb13ac2de36551217a2648b85121dd15d182b1a7ce942c7e615476661e86f
+bytes 782991413
+esperado sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
 igual si
 ### correr
-docker run --rm dojo-b5-banda:22a2f667911c
-### gpu
+docker run --rm dojo-b5-banda:9948ce17f47b
+NVIDIA_VISIBLE_DEVICES all
 gpu_ok no
 tensorrt_ok no
-### alto
-codigo 3
+alto_codigo 3
 codigo 3
 ### runtime-nvidia
-docker run --rm --runtime nvidia dojo-b5-banda:22a2f667911c
-docker: Error response from daemon: failed to create shim task: OCI runtime create failed: unable to retrieve OCI runtime error (open /var/run/docker/containerd/daemon/io.containerd.runtime.v2.task/moby/71985ad8c4f632c3c7842473497d8de0f6e177cb7decdf698ea07e0586b092ff/log.json: no such file or directory): exec: "nvidia-container-runtime": executable file not found in $PATH: unknown.
+docker run --rm --runtime nvidia dojo-b5-banda:9948ce17f47b
+docker: Error response from daemon: failed to create shim task: OCI runtime create failed: unable to retrieve OCI runtime error (open /var/run/docker/containerd/daemon/io.containerd.runtime.v2.task/moby/d3b0bba12ce5534431add1e8c8180c04001ea9ffed954f02b79bb88c88080036/log.json: no such file or directory): exec: "nvidia-container-runtime": executable file not found in $PATH: unknown.
 codigo 127
 ### sigue-vivo
-33102f995a52
+156539e8431d
 · docker pull del registro sin insecure-registries
 ### jalar-sin-insecure
-docker pull registro:5000/dojo/banda:22a2f667911c
+docker pull registro:5000/dojo/banda:9948ce17f47b
 Error response from daemon: Get "https://registro:5000/v2/": http: server gave HTTP response to HTTPS client
 codigo 1
 ### daemon-json-agregar
@@ -67,7 +66,7 @@ codigo 1
         "registro:5000"
     ]
 }
-respaldo /etc/docker/daemon.json.dojo-20261213-111045
+respaldo /etc/docker/daemon.json.dojo-20261213-114234
 → sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure
 ### sighup
 pkill -SIGHUP dockerd
@@ -77,32 +76,32 @@ registro:5000
 127.0.0.0/8
 Live Restore Enabled: false
 Runtimes: nvidia runc
-sigue running desde 2026-12-13T11:10:45.18754122Z
+sigue running desde 2026-12-13T11:42:34.567210632Z
 · docker pull después del SIGHUP (sin la imagen: se borra antes para que baje todo)
 ### jalar
-docker pull registro:5000/dojo/banda:22a2f667911c
-22a2f667911c: Pulling from dojo/banda
+docker pull registro:5000/dojo/banda:9948ce17f47b
+9948ce17f47b: Pulling from dojo/banda
 9e18ddc8ca7a: Download complete
 457ba495c8e5: Download complete
 71bca45e35bd: Download complete
 644761cdc735: Download complete
 11628dbc31eb: Download complete
 f46992f278c2: Download complete
-01869d070b2e: Download complete
 d364c3700c33: Download complete
+01869d070b2e: Download complete
 cc3009375042: Download complete
 f72feb4812f9: Download complete
-151eb940bbec: Download complete
 3e182d6364dc: Download complete
+151eb940bbec: Download complete
 0e9dda2495b9: Download complete
-8dc68d594a4e: Download complete
 0e78bdc2f297: Download complete
-c91b4c1bb6e4: Download complete
-fe00126b4387: Download complete
-992654bbbadb: Download complete
-0010b8981ee0: Download complete
+8dc68d594a4e: Download complete
+9c3ec1c60176: Download complete
+7580a29b636b: Download complete
+e9b557182c9f: Download complete
+36378950c8f5: Download complete
 4f4fb700ef54: Download complete
-bf4f2e6f6463: Download complete
+89aa41e87203: Download complete
 d0ec296fcb76: Download complete
 f46992f278c2: Pull complete
 d0ec296fcb76: Pull complete
@@ -120,18 +119,50 @@ f72feb4812f9: Pull complete
 0e9dda2495b9: Pull complete
 0e78bdc2f297: Pull complete
 8dc68d594a4e: Pull complete
-fe00126b4387: Pull complete
-c91b4c1bb6e4: Pull complete
-bf4f2e6f6463: Pull complete
-992654bbbadb: Pull complete
-0010b8981ee0: Pull complete
+7580a29b636b: Pull complete
+9c3ec1c60176: Pull complete
+89aa41e87203: Pull complete
+e9b557182c9f: Pull complete
+36378950c8f5: Pull complete
 4f4fb700ef54: Pull complete
-Digest: sha256:7b1f1392700b56651731364d3e8c9f2fecc59b021228c0d63bdbac1c7e7c8ac0
-Status: Downloaded newer image for registro:5000/dojo/banda:22a2f667911c
-registro:5000/dojo/banda:22a2f667911c
+Digest: sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd
+Status: Downloaded newer image for registro:5000/dojo/banda:9948ce17f47b
+registro:5000/dojo/banda:9948ce17f47b
 codigo 0
-segundos 3.12
-id sha256:372eb13ac2de36551217a2648b85121dd15d182b1a7ce942c7e615476661e86f
+segundos 3.25
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+### actualizar
+docker pull registro:5000/dojo/banda:21124a70f2bb
+21124a70f2bb: Pulling from dojo/banda
+f46992f278c2: Already exists
+d0ec296fcb76: Already exists
+9e18ddc8ca7a: Already exists
+457ba495c8e5: Already exists
+71bca45e35bd: Already exists
+644761cdc735: Already exists
+11628dbc31eb: Already exists
+d364c3700c33: Already exists
+01869d070b2e: Already exists
+cc3009375042: Already exists
+3e182d6364dc: Already exists
+f72feb4812f9: Already exists
+151eb940bbec: Already exists
+0e9dda2495b9: Already exists
+0e78bdc2f297: Already exists
+8dc68d594a4e: Already exists
+7580a29b636b: Already exists
+9c3ec1c60176: Already exists
+89aa41e87203: Already exists
+e9b557182c9f: Already exists
+e298e571ed3f: Download complete
+4f4fb700ef54: Download complete
+e298e571ed3f: Pull complete
+4f4fb700ef54: Pull complete
+Digest: sha256:7e09597544bff0e5ada323e3dab1398a6c7797a49929b8c249eecf36c3bec7f4
+Status: Downloaded newer image for registro:5000/dojo/banda:21124a70f2bb
+registro:5000/dojo/banda:21124a70f2bb
+codigo 0
+segundos 0.15
 ### base
 imagenes_antes 0
 gunzip -c l4t-base-r32.7.1-arm64.tar.gz | docker load
@@ -147,15 +178,18 @@ codigo 1
 docker build --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1
 Step 1/17 : ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
  ---> 7a58a57ab551
- ---> 360ac3a72827
- ---> 26782cf4e3ce
+ ---> a67836331bca
+ ---> 5b8c541b2ba7
 Successfully installed pip-21.3.1
-Successfully installed Pillow-8.4.0
+[0mSuccessfully installed Pillow-8.4.0
 codigo 0
-segundos 14.72
+segundos 14.89
 ### restaurada
-### alto
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok no
+tensorrt_ok no
+alto_codigo 3
 codigo 3
 capas_historia 39
-base_id sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c · arquitectura arm64 · bytes 782990198
+base_id sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c · arquitectura arm64 · bytes 782991413
 ### fin

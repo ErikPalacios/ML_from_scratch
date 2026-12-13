@@ -1,0 +1,38 @@
+# correr | correr.sh v1 | arranque-sin-runtime | MUESTRA del kit | 2026-12-13T10:01:20-06:00 | host jetson-dojo
+
+### comando
+docker run --name banda --init --network host -v /home/dojo/dojo/contenedor/capturas:/capturas -v dojo-motores:/motores -v /tmp/argus_socket:/tmp/argus_socket --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA\ Jetson\ Nano\ Developer\ Kit dojo/banda:9948ce17f47b --fuente camara --segundos 20
+# arranque | arranque.py v1 | 2026-12-13T16:01:20+00:00 | host jetson-dojo
+
+### gpu
+dev /dev/nvhost-ctrl-gpu no
+dev /dev/nvhost-gpu no
+dev /dev/nvhost-as-gpu no
+dev /dev/nvmap no
+cudart no (libcudart.so.10.2: cannot open shared object file: No such file or directory)
+tensorrt no (No module named 'tensorrt')
+l4t # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+tarjeta NVIDIA Jetson Nano Developer Kit
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok no
+tensorrt_ok no
+### alto
+codigo 3
+motivo no hay GPU de NVIDIA en este contenedor: faltan los dispositivos de la GPU (/dev/nvhost-ctrl-gpu, /dev/nvhost-gpu, /dev/nvhost-as-gpu, /dev/nvmap); libcudart con una GPU (no se pudo cargar); TensorRT
+significa corriste sin --runtime nvidia, o no estás en una Jetson. La imagen NO trae CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson al arrancar (los .csv de /etc/nvidia-container-runtime/host-files-for-container.d/). Y solo monta si el contenedor pide GPU con NVIDIA_VISIBLE_DEVICES (l4t-base trae =all; vacía, «void» o ausente = no monta nada aunque uses --runtime nvidia). En una Mac este alto es lo esperado: no hay GPU de NVIDIA que montar
+arreglos:
+  - en la Jetson: docker run --runtime nvidia … (o bash ~/dojo/contenedor/correr.sh, que ya lo pone)
+  - ¿NVIDIA_VISIBLE_DEVICES? docker image inspect <imagen> --format '{{.Config.Env}}'   (debe decir =all; el Dockerfile no la pisa)
+  - ¿el runtime existe? docker info | grep -i runtimes   (debe decir nvidia)
+  - ¿están los .csv? ls /etc/nvidia-container-runtime/host-files-for-container.d/   (l4t.csv, cuda.csv, cudnn.csv, tensorrt.csv, visionworks.csv)
+s_arranque 0.00
+### docker
+codigo 3
+oom no
+segundos 1.21
+imagen sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+etiqueta dojo/banda:9948ce17f47b
+runtime runc
+memoria sin límite
+volumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json 
+### fin

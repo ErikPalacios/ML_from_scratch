@@ -1,0 +1,21 @@
+# mandar | mandar.sh v1 | MUESTRA del kit | 2026-12-13T09:47:30-06:00 | host 192
+
+### destino
+jetson jetson-dojo
+docker 20.10.21 linux/arm64
+/dev/mmcblk0p1   59G   20G   36G  36% /
+### comando
+docker save --platform linux/arm64 dojo/banda:9948ce17f47b | gzip -1 | ssh jetson-dojo 'gunzip | docker load'
+### load
+Loaded image: dojo/banda:9948ce17f47b
+codigo 0
+bytes_gz 348588614
+segundos 96.42
+mb_s 3.6
+### alla
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+arquitectura linux/arm64
+bytes 782991413
+esperado sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+igual si
+### fin

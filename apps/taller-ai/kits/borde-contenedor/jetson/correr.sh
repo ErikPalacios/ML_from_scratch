@@ -53,7 +53,7 @@ rm -f "$F"
   echo "# correr | correr.sh v1 | $NOMBRE | $(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S%z) | host $(hostname)"
   echo
   echo "### comando"
-  echo "docker run ${ARGS[*]} $IMG ${DESPUES[*]}"
+  echo "docker run $(printf '%q ' "${ARGS[@]}")$IMG ${DESPUES[*]}"
 } > "$SAL"
 T0=$(ahora)
 CID="$(docker run -d "${ARGS[@]}" "$IMG" "${DESPUES[@]}" 2>> "$SAL")"

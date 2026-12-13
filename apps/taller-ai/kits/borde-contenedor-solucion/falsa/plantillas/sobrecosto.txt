@@ -1,0 +1,51 @@
+# sobrecosto | sobrecosto.sh v1 | 2026-12-13T05:43:33-06:00 | host 192.168.1.7
+
+### config
+segundos 4
+pre vic
+orden Milk
+lector tubo
+memoria_mb 1536
+### fuera
+codigo 0
+cuadros 119
+segundos 4.03
+fps_punta 29.51
+espera_ms_media 31.80
+pre_ms_media 1.70
+inf_ms_media 0.31
+pos_ms_media 0.05
+total_ms_media 2.07
+veredictos ok=0 no=0 dudoso=119
+interrumpido no
+### fuera-memoria
+muestras 5
+memavailable_min_mb ?
+nvmap_max_mb ?
+cgroup (sin contenedor)
+cgroup_uso_max_mb ?
+cgroup_pico_mb ?
+cgroup_limite_mb sin límite
+### dentro
+codigo 0
+oom no
+memoria 1536
+cuadros 119
+segundos 4.04
+fps_punta 29.46
+espera_ms_media 31.81
+pre_ms_media 1.75
+inf_ms_media 0.32
+pos_ms_media 0.05
+total_ms_media 2.12
+veredictos ok=0 no=0 dudoso=119
+interrumpido no
+### dentro-memoria
+muestras 5
+memavailable_min_mb ?
+nvmap_max_mb ?
+cgroup no lo encontré
+cgroup_uso_max_mb ?
+cgroup_pico_mb ?
+cgroup_limite_mb sin límite
+### fin

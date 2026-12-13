@@ -1,4 +1,4 @@
-# respaldo | respaldar-base.sh v1 | 2026-12-13T05:07:05-06:00 | host 192
+# respaldo | respaldar-base.sh v1 | 2026-12-13T05:42:03-06:00 | host 192
 
 ### base
 nombre nvcr.io/nvidia/l4t-base:r32.7.1
@@ -7,12 +7,12 @@ digest sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
 Digest: sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
 Status: Image is up to date for nvcr.io/nvidia/l4t-base@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
 nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
-segundos 0.89
+segundos 0.85
 ### save
-archivo /private/tmp/claude-501/s/943905284526/scratchpad/respaldo/l4t-base-r32.7.1-arm64.tar.gz
+archivo /private/tmp/claude-501/s/943905284526/scratchpad/pj/respaldo/l4t-base-r32.7.1-arm64.tar.gz
 bytes 243105071
-segundos 3.65
-sha256 04ed7df6895313936584e3475522a35533127a53c3e05adcce1da927f0b396ec
+segundos 3.75
+sha256 91430e1b5f0de1b3cf50721b6caa7f0b2b9e64dd6c2786607f067b7b15859b1c
 ### contenido
 config_id sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52
 etiquetas nvcr.io/nvidia/l4t-base:r32.7.1

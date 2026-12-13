@@ -1,0 +1,21 @@
+# mandar | mandar.sh v1 | 2026-12-13T05:42:22-06:00 | host 192
+
+### destino
+contenedor dojo-b5-viejo
+docker 20.10.21 linux/arm64
+overlay                 223.6G     16.1G    196.1G   8% /
+### comando
+docker save --platform linux/arm64 dojo-b5-banda:9948ce17f47b | gzip -1 | docker exec -i dojo-b5-viejo sh -c 'gunzip | docker load'
+### load
+Loaded image: dojo-b5-banda:9948ce17f47b
+codigo 0
+bytes_gz 348588614
+segundos 9.66
+mb_s 36.1
+### alla
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+arquitectura linux/arm64
+bytes 782991413
+esperado sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+igual si
+### fin

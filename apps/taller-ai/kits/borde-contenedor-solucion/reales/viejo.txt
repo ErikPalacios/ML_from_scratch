@@ -1,0 +1,195 @@
+# viejo | viejo.sh v1 | 2026-12-13T05:42:18-06:00 | host 192
+
+### mac
+uname_m arm64 · docker 29.2.0
+### arrancar
+· arrancando docker:20.10.21-dind (dojo-b5-viejo) en la red dojo-b5-red, sin nvcr.io
+docker run -d --privileged --name dojo-b5-viejo --network dojo-b5-red --add-host nvcr.io:127.0.0.1 -v <tmp>/etc-docker:/etc/docker docker:20.10.21-dind
+### version
+cliente 20.10.21 (API 1.41) · servidor 20.10.21 (API 1.41, linux/arm64)
+### info
+Server Version: 20.10.21
+Storage Driver: overlay2
+Cgroup Version: 2
+Runtimes: io.containerd.runc.v2 io.containerd.runtime.v1.linux nvidia runc
+Default Runtime: runc
+Insecure Registries:
+127.0.0.0/8
+### daemon-json
+{
+    "runtimes": {
+        "nvidia": {
+            "path": "nvidia-container-runtime",
+            "runtimeArgs": []
+        }
+    }
+}
+### cargar
+Loaded image: dojo-b5-banda:9948ce17f47b
+codigo 0
+bytes_gz 348588614
+segundos 9.66
+mb_s 36.1
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+arquitectura linux/arm64
+bytes 782991413
+esperado sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+igual si
+### correr
+docker run --rm dojo-b5-banda:9948ce17f47b
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok no
+tensorrt_ok no
+alto_codigo 3
+codigo 3
+### runtime-nvidia
+docker run --rm --runtime nvidia dojo-b5-banda:9948ce17f47b
+docker: Error response from daemon: failed to create shim task: OCI runtime create failed: unable to retrieve OCI runtime error (open /var/run/docker/containerd/daemon/io.containerd.runtime.v2.task/moby/d3b0bba12ce5534431add1e8c8180c04001ea9ffed954f02b79bb88c88080036/log.json: no such file or directory): exec: "nvidia-container-runtime": executable file not found in $PATH: unknown.
+codigo 127
+### sigue-vivo
+156539e8431d
+· docker pull del registro sin insecure-registries
+### jalar-sin-insecure
+docker pull registro:5000/dojo/banda:9948ce17f47b
+Error response from daemon: Get "https://registro:5000/v2/": http: server gave HTTP response to HTTPS client
+codigo 1
+### daemon-json-agregar
+== después (/etc/docker/daemon.json)
+{
+    "runtimes": {
+        "nvidia": {
+            "path": "nvidia-container-runtime",
+            "runtimeArgs": []
+        }
+    },
+    "insecure-registries": [
+        "registro:5000"
+    ]
+}
+respaldo /etc/docker/daemon.json.dojo-20261213-114234
+→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure
+### sighup
+pkill -SIGHUP dockerd
+codigo 0
+Insecure Registries:
+registro:5000
+127.0.0.0/8
+Live Restore Enabled: false
+Runtimes: nvidia runc
+sigue running desde 2026-12-13T11:42:34.567210632Z
+· docker pull después del SIGHUP (sin la imagen: se borra antes para que baje todo)
+### jalar
+docker pull registro:5000/dojo/banda:9948ce17f47b
+9948ce17f47b: Pulling from dojo/banda
+9e18ddc8ca7a: Download complete
+457ba495c8e5: Download complete
+71bca45e35bd: Download complete
+644761cdc735: Download complete
+11628dbc31eb: Download complete
+f46992f278c2: Download complete
+d364c3700c33: Download complete
+01869d070b2e: Download complete
+cc3009375042: Download complete
+f72feb4812f9: Download complete
+3e182d6364dc: Download complete
+151eb940bbec: Download complete
+0e9dda2495b9: Download complete
+0e78bdc2f297: Download complete
+8dc68d594a4e: Download complete
+9c3ec1c60176: Download complete
+7580a29b636b: Download complete
+e9b557182c9f: Download complete
+36378950c8f5: Download complete
+4f4fb700ef54: Download complete
+89aa41e87203: Download complete
+d0ec296fcb76: Download complete
+f46992f278c2: Pull complete
+d0ec296fcb76: Pull complete
+9e18ddc8ca7a: Pull complete
+457ba495c8e5: Pull complete
+71bca45e35bd: Pull complete
+644761cdc735: Pull complete
+11628dbc31eb: Pull complete
+d364c3700c33: Pull complete
+01869d070b2e: Pull complete
+cc3009375042: Pull complete
+3e182d6364dc: Pull complete
+f72feb4812f9: Pull complete
+151eb940bbec: Pull complete
+0e9dda2495b9: Pull complete
+0e78bdc2f297: Pull complete
+8dc68d594a4e: Pull complete
+7580a29b636b: Pull complete
+9c3ec1c60176: Pull complete
+89aa41e87203: Pull complete
+e9b557182c9f: Pull complete
+36378950c8f5: Pull complete
+4f4fb700ef54: Pull complete
+Digest: sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd
+Status: Downloaded newer image for registro:5000/dojo/banda:9948ce17f47b
+registro:5000/dojo/banda:9948ce17f47b
+codigo 0
+segundos 3.25
+id sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+### actualizar
+docker pull registro:5000/dojo/banda:21124a70f2bb
+21124a70f2bb: Pulling from dojo/banda
+f46992f278c2: Already exists
+d0ec296fcb76: Already exists
+9e18ddc8ca7a: Already exists
+457ba495c8e5: Already exists
+71bca45e35bd: Already exists
+644761cdc735: Already exists
+11628dbc31eb: Already exists
+d364c3700c33: Already exists
+01869d070b2e: Already exists
+cc3009375042: Already exists
+3e182d6364dc: Already exists
+f72feb4812f9: Already exists
+151eb940bbec: Already exists
+0e9dda2495b9: Already exists
+0e78bdc2f297: Already exists
+8dc68d594a4e: Already exists
+7580a29b636b: Already exists
+9c3ec1c60176: Already exists
+89aa41e87203: Already exists
+e9b557182c9f: Already exists
+e298e571ed3f: Download complete
+4f4fb700ef54: Download complete
+e298e571ed3f: Pull complete
+4f4fb700ef54: Pull complete
+Digest: sha256:7e09597544bff0e5ada323e3dab1398a6c7797a49929b8c249eecf36c3bec7f4
+Status: Downloaded newer image for registro:5000/dojo/banda:21124a70f2bb
+registro:5000/dojo/banda:21124a70f2bb
+codigo 0
+segundos 0.15
+### base
+imagenes_antes 0
+gunzip -c l4t-base-r32.7.1-arm64.tar.gz | docker load
+Loaded image: nvcr.io/nvidia/l4t-base:r32.7.1
+base nvcr.io/nvidia/l4t-base:r32.7.1 sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52
+### construir-por-digest
+docker build (FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:…, el ARG BASE de siempre)
+Step 1/17 : ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+Step 2/17 : FROM ${BASE}
+Get "http://nvcr.io/v2/": dial tcp 127.0.0.1:80: connect: connection refused
+codigo 1
+### construir-por-tag
+docker build --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1
+Step 1/17 : ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
+ ---> 7a58a57ab551
+ ---> a67836331bca
+ ---> 5b8c541b2ba7
+Successfully installed pip-21.3.1
+[0mSuccessfully installed Pillow-8.4.0
+codigo 0
+segundos 14.89
+### restaurada
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok no
+tensorrt_ok no
+alto_codigo 3
+codigo 3
+capas_historia 39
+base_id sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c · arquitectura arm64 · bytes 782991413
+### fin

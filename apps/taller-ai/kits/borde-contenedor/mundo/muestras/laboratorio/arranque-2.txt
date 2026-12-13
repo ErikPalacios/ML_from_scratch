@@ -1,0 +1,93 @@
+# correr | correr.sh v1 | arranque-2 | MUESTRA del kit | 2026-12-13T10:00:41-06:00 | host jetson-dojo
+
+### comando
+docker run --name banda --init --network host -v /home/dojo/dojo/contenedor/capturas:/capturas --runtime nvidia -v dojo-motores:/motores -v /tmp/argus_socket:/tmp/argus_socket --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA\ Jetson\ Nano\ Developer\ Kit dojo/banda:9948ce17f47b --fuente camara --segundos 20
+# arranque | arranque.py v1 | 2026-12-13T16:00:41+00:00 | host jetson-dojo
+
+### gpu
+dev /dev/nvhost-ctrl-gpu si
+dev /dev/nvhost-gpu si
+dev /dev/nvhost-as-gpu si
+dev /dev/nvmap si
+cudart libcudart.so.10.2
+cuda_dispositivos 1 (cudaGetDeviceCount: 0 no error)
+compute_capability 5.3
+tensorrt 8.2.1.8 (/usr/lib/python3.6/dist-packages/tensorrt)
+l4t # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+tarjeta NVIDIA Jetson Nano Developer Kit
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok si
+tensorrt_ok si
+### contrato
+onnx /opt/dojo/modelo/model.onnx
+onnx_bytes 94056924
+onnx_sha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+contrato_onnx_sha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+opset 13
+labels_sha256 46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa
+huella_imagen 9948ce17f47b
+contrato_ok si
+### engine
+motores /motores
+llave 259eac7f49e359db43548de491aba06d67f474c0c8f6d5cfb47eb04e9b345047
+  onnx=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151
+  tensorrt=8.2.1.8
+  cc=5.3
+  tarjeta=NVIDIA Jetson Nano Developer Kit
+  precision=fp16
+  workspace_mib=1024
+  entrada=1x3x224x224
+ruta /motores/resnet50-fp16-259eac7f49e3.engine
+en_el_volumen resnet50-fp16-259eac7f49e3.engine
+estado reusado
+s_construir_entonces 441.82
+construido_el 2026-12-13T15:59:37+00:00
+### cargar
+s_cargar 3.08
+entrada input 1x3x224x224 float32
+salida logits 1x13 float32
+### arranque
+gpu_ok si
+engine reusado
+s_construir 0.0
+s_cargar 3.08
+llave 259eac7f49e3
+engine_ruta /motores/resnet50-fp16-259eac7f49e3.engine
+engine_sha256 8c61ada823e3c5ed109d14fae9c104b690cdeb619c39a21c0d3aeddf6ae1f9dc
+s_arranque 4.71
+### pipeline
+/usr/bin/python3 /opt/dojo/camara/camara.py --fuente camara --pre vic --lector tubo --engine /motores/resnet50-fp16-259eac7f49e3.engine --decision /motores/resnet50-fp16-259eac7f49e3.json --labels /opt/dojo/modelo/labels.json --segundos 20.0 --salida /capturas/correr-camara-vic-contenedor.txt --orden Milk
+  1 cuadros · 0 s · 7.4 FPS · último: Milk 0.92 → ok
+  93 cuadros · 5 s · 18.6 FPS · último: Milk 0.92 → ok
+  186 cuadros · 10 s · 18.6 FPS · último: Milk 0.92 → ok
+  279 cuadros · 15 s · 18.6 FPS · último: Milk 0.92 → ok
+✓ 372 cuadros en 20.0 s · 18.6 FPS de punta a punta · pre 3.0 · inf 46.9 · pos 0.5 ms (medias) → /capturas/correr-camara-vic-contenedor.txt
+### docker
+codigo 0
+oom no
+segundos 26.38
+imagen sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f
+etiqueta dojo/banda:9948ce17f47b
+runtime nvidia
+memoria sin límite
+volumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json 
+### memoria
+muestras 26
+memavailable_min_mb 2203
+nvmap_max_mb 214
+cgroup /sys/fs/cgroup/memory/docker/100507a540516d15ad0e74b4fa450d934c321fd8376eac445b5ebb7d784ff0c8
+cgroup_uso_max_mb 801
+cgroup_pico_mb 806
+cgroup_limite_mb sin límite
+### camara
+cuadros 372
+segundos 20.01
+fps_punta 18.59
+espera_ms_media 2.93
+pre_ms_media 3.03
+inf_ms_media 46.92
+pos_ms_media 0.45
+total_ms_media 50.40
+veredictos ok=369 no=0 dudoso=3
+interrumpido no
+### fin

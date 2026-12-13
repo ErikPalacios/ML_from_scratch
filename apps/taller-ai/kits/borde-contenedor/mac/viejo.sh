@@ -9,15 +9,17 @@
 #      (corre con el Python 3.6 de la imagen), sudo pkill -SIGHUP dockerd → el pull funciona y el contenedor que corría sigue vivo
 #   5. con --base <tar.gz> (mac/respaldar-base.sh): borra todo, docker load de tu copia de la base y reconstruye la imagen sin nvcr.io
 #   bash mac/viejo.sh [--etiqueta <huella>] [--base ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz] [--contexto ~/dojo-b5/contexto]
+#                     [--actualizacion <huella2>]   (después del pull: jala esa otra etiqueta del registro, la de un cambio de
+#                                                    solo código: «Already exists» en todas las capas menos la del código)
 # Necesita el registro arriba (bash mac/registro.sh subir). Al final quita el Docker viejo y su red (dojo-b5-viejo, dojo-b5-red).
 set -uo pipefail
 export LC_ALL=C.UTF-8 2>/dev/null || true
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 val() { grep -E "^$1=" "$KIT/caso.env" | head -1 | cut -d= -f2- | sed 's/[[:space:]]*#.*//'; }
 NOMBRE="${DOJO_IMAGEN:-$(val IMAGEN)}"; VIEJO_IMG="$(val DOCKER_VIEJO)"; REPO="$(val IMAGEN)"; BASE="$(val BASE_IMAGEN)"
-ETIQ=""; RESPALDO=""; CTX="$HOME/dojo-b5/contexto"
+ETIQ=""; RESPALDO=""; CTX="$HOME/dojo-b5/contexto"; ACT=""
 while [ $# -gt 0 ]; do case "$1" in
-  --etiqueta) ETIQ="$2"; shift 2;; --base) RESPALDO="$2"; shift 2;; --contexto) CTX="$2"; shift 2;;
+  --etiqueta) ETIQ="$2"; shift 2;; --base) RESPALDO="$2"; shift 2;; --contexto) CTX="$2"; shift 2;; --actualizacion) ACT="$2"; shift 2;;
   *) echo "✗ no conozco $1"; exit 2;; esac; done
 [ -n "$ETIQ" ] || ETIQ="$(sed -n 's/^etiqueta .*:\([0-9a-f]\{12\}\)$/\1/p' "$KIT/entrada/construir.txt" 2>/dev/null | head -1)"
 IMG="$NOMBRE:$ETIQ"
@@ -33,6 +35,9 @@ CAP="$KIT/entrada/viejo.txt"; mkdir -p "$KIT/entrada/anteriores"
 d() { docker exec "$V" docker "$@"; }
 ahora() { python3 -c 'import time; print(time.time())'; }
 paso() { echo "· $*" >&2; }
+# De lo que imprime arranque.py, solo lo que importa aquí, sin sus «### » (si no, se confunden con las secciones de esta captura):
+# gpu_ok, tensorrt_ok, NVIDIA_VISIBLE_DEVICES, huella_imagen y el código de su «### alto» (alto_codigo).
+alto_de() { awk '/^### alto/{a=1; next} a && /^codigo /{print "alto_codigo", $2; a=0} /^(gpu_ok|tensorrt_ok|NVIDIA_VISIBLE|huella_imagen)/'; }
 # El contexto en un .tar para el docker build del 20.10. --no-mac-metadata --no-xattrs: sin eso, el tar de macOS mete encabezados
 # PaxHeader con los atributos extendidos de cada archivo y el constructor clásico del 20.10 los confunde (medido: lee un .py como
 # si fuera el Dockerfile).
@@ -46,8 +51,14 @@ empacar() { ( cd "$CTX" && COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs 
   paso "arrancando $VIEJO_IMG ($V) en la red $RED, sin nvcr.io"
   docker network create "$RED" > /dev/null; docker network connect --alias registro "$RED" "$REG"
   echo "docker run -d --privileged --name $V --network $RED --add-host nvcr.io:127.0.0.1 -v <tmp>/etc-docker:/etc/docker $VIEJO_IMG"
-  docker run -d --privileged --name "$V" --network "$RED" --add-host nvcr.io:127.0.0.1 -v "$T/etc-docker:/etc/docker" "$VIEJO_IMG" > /dev/null
-  for i in $(seq 60); do d version > /dev/null 2>&1 && break; sleep 1; done
+  for intento in 1 2; do         # (a veces el dind se cae al arrancar: se ve su log y se intenta otra vez)
+    docker run -d --privileged --name "$V" --network "$RED" --add-host nvcr.io:127.0.0.1 -v "$T/etc-docker:/etc/docker" "$VIEJO_IMG" > /dev/null
+    for i in $(seq 60); do d version > /dev/null 2>&1 && break; [ "$(docker inspect -f '{{.State.Running}}' "$V" 2>/dev/null)" = true ] || break; sleep 1; done
+    d version > /dev/null 2>&1 && break
+    echo "intento $intento: el Docker viejo no arrancó (código $(docker inspect -f '{{.State.ExitCode}}' "$V" 2>/dev/null)); su log:"
+    docker logs "$V" 2>&1 | tail -5
+    docker rm -f -v "$V" > /dev/null 2>&1
+  done
   echo "### version"
   d version --format 'cliente {{.Client.Version}} (API {{.Client.APIVersion}}) · servidor {{.Server.Version}} (API {{.Server.APIVersion}}, {{.Server.Os}}/{{.Server.Arch}})'
   echo "### info"
@@ -62,7 +73,7 @@ DOJO_IMAGEN="$NOMBRE" bash "$KIT/mac/mandar.sh" --etiqueta "$ETIQ" --dind "$V" >
   sed -n '/^### load/,/^### fin/p' "$KIT/entrada/mandar-dind.txt" | sed '1d;$d' | grep -v "^### alla"
   echo "### correr"
   echo "docker run --rm $IMG"
-  d run --rm "$IMG" 2>&1 | grep -E "^(### |gpu_ok|tensorrt_ok|codigo|NVIDIA_VISIBLE)"; echo "codigo ${PIPESTATUS[0]}"
+  d run --rm "$IMG" 2>&1 | alto_de; echo "codigo ${PIPESTATUS[0]}"
   echo "### runtime-nvidia"
   echo "docker run --rm --runtime nvidia $IMG"
   d run --rm --runtime nvidia "$IMG" 2>&1 | head -4; echo "codigo ${PIPESTATUS[0]}"
@@ -90,6 +101,14 @@ DOJO_IMAGEN="$NOMBRE" bash "$KIT/mac/mandar.sh" --etiqueta "$ETIQ" --dind "$V" >
   T1=$(ahora)
   echo "segundos $(python3 -c "print(round($T1 - $T0, 2))")"
   echo "id $(d image inspect --format '{{.Id}}' "registro:5000/$REPO:$ETIQ" 2>&1)"
+  if [ -n "$ACT" ]; then
+    echo "### actualizar"
+    echo "docker pull registro:5000/$REPO:$ACT"
+    T0=$(ahora)
+    d pull "registro:5000/$REPO:$ACT" 2>&1 | grep -vE "Waiting|Downloading|Extracting|Verifying|Pulling fs layer"; echo "codigo ${PIPESTATUS[0]}"
+    T1=$(ahora)
+    echo "segundos $(python3 -c "print(round($T1 - $T0, 2))")"
+  fi
 } >> "$CAP" 2>&1
 if [ -n "$RESPALDO" ]; then
   paso "la base desde tu copia ($RESPALDO) y reconstruir sin nvcr.io (≈ 1–2 min: apt y pip sí bajan de internet)"
@@ -112,7 +131,7 @@ if [ -n "$RESPALDO" ]; then
     T1=$(ahora)
     echo "segundos $(python3 -c "print(round($T1 - $T0, 2))")"
     echo "### restaurada"
-    d run --rm "$NOMBRE:restaurada" 2>&1 | grep -E "^(### alto|codigo|huella_imagen)"
+    d run --rm "$NOMBRE:restaurada" 2>&1 | alto_de; echo "codigo ${PIPESTATUS[0]}"
     d history --no-trunc --format '{{.ID}}' "$NOMBRE:restaurada" | grep -c . | sed 's/^/capas_historia /'
     d image inspect --format 'base_id {{index .Config.Labels "org.opencontainers.image.base.digest"}} · arquitectura {{.Architecture}} · bytes {{.Size}}' "$NOMBRE:restaurada"
   } >> "$CAP" 2>&1

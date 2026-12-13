@@ -4,17 +4,21 @@
 #   bash mac/construir.sh                                   # el contexto de ~/dojo-b5/contexto (mac/contexto.sh)
 #   bash mac/construir.sh --contexto DIR
 #   bash mac/construir.sh --plataforma linux/amd64          # el contraste: para una PC (x86_64). → entrada/construir-amd64.txt
+#   bash mac/construir.sh --sin-cache                       # desde cero (docker buildx build --no-cache): el tiempo de la primera vez
+#   bash mac/construir.sh --salida construir-actualizacion   # la captura con otro nombre (entrada/<nombre>.txt)
 # La imagen: $IMAGEN:<HUELLA> (caso.env; DOJO_IMAGEN la cambia), con --provenance=false --sbom=false (sin manifiestos de
 # atestación: el Docker 20.10 de la Jetson no los entiende) y --load (queda en el Docker de tu Mac, lista para docker save).
 # Una Mac con Apple Silicon es arm64 como la Jetson: buildx construye sin emular. En una Mac Intel emularía con QEMU (lento).
 set -uo pipefail
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 leer() { grep -m1 "^$1=" "$KIT/caso.env" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \r'; }
-CTX="$HOME/dojo-b5/contexto"; PLAT="$(leer PLATAFORMA)"
+CTX="$HOME/dojo-b5/contexto"; PLAT="$(leer PLATAFORMA)"; SINCACHE=""; NOMBRE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --contexto) CTX="${2:?--contexto pide una carpeta}"; shift ;;
     --plataforma) PLAT="${2:?--plataforma pide linux/arm64 o linux/amd64}"; shift ;;
+    --sin-cache) SINCACHE=--no-cache; shift; continue ;;
+    --salida) NOMBRE="${2:?--salida pide un nombre}"; shift ;;
     *) echo "no entiendo «$1»"; exit 2 ;;
   esac
   shift
@@ -23,9 +27,10 @@ done
 IMG="${DOJO_IMAGEN:-$(leer IMAGEN)}"; HUELLA="$(cat "$CTX/HUELLA")"
 ARCH="${PLAT#linux/}"; ETIQ="$IMG:$HUELLA"; SAL="$KIT/entrada/construir.txt"
 [ "$PLAT" != "$(leer PLATAFORMA)" ] && { ETIQ="$IMG:$HUELLA-$ARCH"; SAL="$KIT/entrada/construir-$ARCH.txt"; }
+[ -n "$NOMBRE" ] && SAL="$KIT/entrada/$NOMBRE.txt"
 ONNX_SHA="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["onnx_sha256"])' "$CTX/contrato.json")"
 BASE="$(leer BASE_IMAGEN)@$(leer BASE_DIGEST)"
-CMD=(docker buildx build --platform "$PLAT" --provenance=false --sbom=false --load --progress=plain
+CMD=(docker buildx build --platform "$PLAT" --provenance=false --sbom=false --load --progress=plain ${SINCACHE:+"$SINCACHE"}
      --build-arg "BASE=$BASE" --build-arg "HUELLA=$HUELLA" --build-arg "ONNX_SHA256=$ONNX_SHA" --build-arg "BASE_DIGEST=$(leer BASE_DIGEST)"
      -t "$ETIQ" -f "$CTX/Dockerfile" "$CTX")
 mkdir -p "$KIT/entrada"
