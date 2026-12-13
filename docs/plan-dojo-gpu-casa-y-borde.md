@@ -3432,3 +3432,114 @@ La cadena sin el dueño terminó: las 16 estaciones, las dos revisiones y las do
 **Fuera de la cadena, pendiente**:
 - **Publicar lo que `apps/trueml/sync.mjs` cambia en otras apps**: la portada, Sensei e IA Privada. Viene de la revisión A, y cada fase de la rama B revirtió esos cambios.
 - **Quitar la ruta de la Mac** que muestran `/ia-privada/modelo-local/` y `/ia-privada/cuantizacion/`. Es una tarjeta aparte que dejó la B5, y no había corrido al publicar esta revisión.
+
+## Fase revisión B: lo que quedó (2026-12-13)
+
+**Publicado**: el commit f6f33ad está en `main` (fast-forward desde ecf8792). El BUILD es 0383ef1a540c, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (llegó ≈ 2.5 min después del push);
+- las 8 páginas de `/borde/` son idénticas a `dist/`, con sus cajas de «Salida pendiente» intactas (17, 14, 18, 22, 19, 18, 23 y 16);
+- la tarjeta «La teoría» de B1, B2, B3, B4 y B6 trae el enlace a Arma tu servidor, y ninguna página muestra `<code>` escrito;
+- los 8 zips son idénticos a los de `dist/`, no traen `__pycache__` ni rutas de la Mac y, recién descomprimidos, pasan `python3 -I verificar.py mundo scripts` (2/2 cada uno).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: ninguna, y `main` no había cambiado desde ecf8792.
+
+**La hoja de corridas del dueño**: [`docs/corridas-borde.md`](corridas-borde.md), con la misma forma que la de la rama A. Arriba trae:
+- qué hace falta a la mano, con los supuestos de equipo y qué cambia si uno falla;
+- las máquinas, las carpetas, lo que pasa de una estación a otra y los puertos;
+- el reparto en 5 tardes.
+
+Después siguen las 8 hojas de B1 a B8 con las correcciones de esta revisión. **Manda sobre las hojas de este documento.** Se arma con un script que toma las hojas de aquí y les aplica una lista de parches, cada uno revisado para que aparezca una sola vez.
+
+**Cómo se hizo**: un coordinador y cuatro revisores, uno por pareja de estaciones. Cada informe está en la carpeta de notas de la sesión (`revision-b-b1-b2.md`, `revision-b-b3-b4.md`, `revision-b-b5-b6.md` y `revision-b-b7-b8.md`), con las fuentes. La consistencia entre estaciones, los enlaces, la hoja y la publicación los hizo el coordinador.
+
+**Lo que se arregló** (de mayor a menor gravedad):
+- **B6, `jetson/sin-red.sh`: el corte de red nunca ocurría.**
+  - Con el `sudo` 1.8.21p2 de Ubuntu 18.04, el permiso de `sudo -v` vale por terminal, y el proceso que se suelta (`setsid` + `nohup`) no tiene terminal.
+  - Ahora deja un interruptor de root con `sudo -n -b` antes de soltarse, que vuelve a prender la red a más tardar `SIN_RED_S` + 120 s después.
+  - Probado con `sudo` real en `dojo-camara-py36:jp46`: el script viejo daba «✗ no pude cortar», y el nuevo corta y vuelve con código 0.
+- **B8, `jetson/sin-red.sh`: la regla REJECT de iptables se quedaba puesta** (el mismo problema). Ahora un proceso de root la quita a los N minutos aunque se caiga el SSH, y sin `ssh -t` no corta nada (imprime ✗). Se probó la corrida normal, Ctrl+C, la terminal muerta y la corrida sin `sudo -v`.
+- **B5, `mac/contexto.sh`: la imagen podía llevar el modelo viejo con la etiqueta nueva.**
+  - BuildKit compara mtime y tamaño, y un ONNX reentrenado con la misma arquitectura mide lo mismo.
+  - Ahora los mtimes salen del contenido, como en la B6.
+  - Probado con buildx: antes, las tres capas `COPY` salían `CACHED` con el archivo viejo; ahora entra el nuevo.
+- **B4, `presion.py`: la guarda contaba el zram libre como memoria libre.** El zram guarda sus páginas comprimidas en la misma RAM, así que la prueba podía seguir con la RAM agotada hasta el OOM killer (la MUESTRA vieja tenía `MemAvailable` −241 MiB). Ahora el zram cuenta × (1 − k), con k leído de `/sys/block/zram*/mm_stat`.
+- **B4, `sostenido.sh`: si se caía el SSH, no restauraba nada** (la cámara seguía, el modo cambiado y el ventilador parado). Ahora atrapa también HUP y la captura dice `restaurado si|NO`. Probado con `kill -HUP` (código 129, todo de vuelta).
+- **B1, `grabar-sd.sh`**, guardas nuevas:
+  - exige una sola `.img` en el zip;
+  - rechaza el APFS Physical Store del disco de arranque y los discos virtuales;
+  - rechaza un disco más chico que la imagen;
+  - pide `sudo -v` antes de desmontar.
+
+  Probado con `diskutil`, `sudo` y `dd` falsos, sin tocar un disco real. El tamaño real de la imagen ya se sabe sin bajarla: `sd-blob-b01.img`, 13,816,037,376 bytes, del índice del zip de NVIDIA.
+- **`ssh` con `sudo` sin `-t`**: en la Nano no hay NOPASSWD, así que falla con «no tty present». La hoja usa `ssh -t` en todos esos comandos (B1, B6 y B8), y `sudo -v` antes de `disco-lleno.sh` de la B6.
+- **B7, `mac/reentrenar-laptop.sh`**: `scp "host:…/{a,b}"` falla con OpenSSH ≥ 9 (usa SFTP, que no expande llaves). Ahora va un archivo por ruta.
+- **B8, `probar-vigila.sh`**: el check del hueco salía en el mínimo justo. Ahora cuenta muestras guardadas (encontró 7).
+- **El bug de bash 3.2**: la causa no es `\"`, sino la expansión de `{a,b}` dentro de una cadena entre comillas dobles dentro de `"$(…)"`. El comentario de la B8 se corrigió, y ningún `.sh` de B5 a B8 tiene el patrón.
+- **B3**:
+  - `stream.sh` con `idrinterval`: un cuadro clave por segundo, así que `ffplay` se engancha en ≈ 1 s;
+  - la foto de `probar-camara.sh` pasa por `nvvidconv` e I420, como el ejemplo de la guía de L4T.
+- **Hechos**:
+  - En OpenSSH 7.6, `KbdInteractiveAuthentication` existe pero toma su valor de `ChallengeResponseAuthentication`.
+  - El TensorRT de JetPack 4.5.1 es 7.1.3, con fuente.
+  - `carga.py` acepta los rieles `POM_5V_IN` o `VDD_IN`.
+  - `torchvision` 0.29.2 en la muestra de la laptop (la 0.30.0 no existe).
+- **Cifras**:
+  - «hasta 58 niveles» (B2) era una cifra sin salida que la respaldara: ahora dice ≈ 44, medido con `sesgo.py`.
+  - Los 236 GFLOPS de FP32 se dicen como cuenta.
+  - Se quitó «A1/U3 64 GB: la mitad del tiempo», que no tenía fuente.
+  - Las fechas de la MUESTRA de la sombra de la B7 ya cuadran.
+- **Claridad**:
+  - B5: «runtime OCI» se define en el paso 1, antes de usarse.
+  - B7: la regla de no inferioridad compara la diferencia medida con el margen de 1 punto, y el error estándar se reporta pero no decide. Con 1,000 pares, un candidato igual se rechaza ≈ 16 % de las veces.
+- **La tabla «En la nube / En el dojo»**: el `<code>` escrito no era solo de la B5. `tools/dojo.mjs` escapaba sus dos primeras columnas en ≈ 100 celdas de todo el Dojo (C01, RAG, IA Privada). Ahora son HTML, como la tercera; se revisó que ninguna celda tenga un `<` o un `&` sueltos.
+- **Enlaces**:
+  - Sensei: las 8 estaciones ya tenían su lección.
+  - Arma tu servidor: ninguna página lo enlazaba, aunque la sección 5 lo prometía. Ahora `content/teoria-ramas.json` lleva un campo `arma` (URL, título y nota), que pintan `tools/build.mjs` y `tools/dojo.mjs`; `sync.mjs` no lo toca. Va así:
+    - B1 → «Tu primera IA en una Jetson» (es la Orin Nano Super, no esta Nano);
+    - B2 y B3 → «Visión en tiempo real»;
+    - B4 → «La caja de memoria unificada»;
+    - B6 → «Visión en tiempo real» (allá se acaban la red y el disco del video; aquí viajan eventos).
+
+**Consistencia** (revisada entre las 8 y con la A4):
+- el `preprocess.py` de la A4 es el mismo en sus 6 copias (sha256 `2fa4c527dcae…`);
+- `motor.py` es el mismo en sus 3 copias;
+- los archivos de la B3 que lleva la imagen de la B5 son idénticos, y todos los `SHA256SUMS` de `mundo/de-otras/` pasan;
+- las entregas cuadran, cada una con su ruta y su esquema: A4 → B2, B2 → B3, B3 → B4, B4 → B5, B5 → B6, B6 → B7 y B8, A4 → B7, B7 → B8;
+- los puertos no chocan;
+- la B5 tomó la decisión nueva de la B4, que solo cambió en sus huellas.
+
+**Las rutas de la Mac se quedan en dos formas**, porque los scripts las fijan: B1 a B4 tienen el kit directo en `~/dojo-bN/`; B5 a B8, en `~/dojo-bN/borde-<id>/`. La hoja lo explica y ya no corre B1 dentro del repositorio. Cada copia usa `/.`, así que no se anida si la carpeta existe.
+
+**`verificar.py` contra la solución** (después de todos los arreglos):
+
+| Estación | Checks | Fallas | Otras pruebas |
+|---|---|---|---|
+| B1 | 8/8 | 6/6 | `carga.py` y `leer-jetson.py` en `python:3.6-slim` |
+| B2 | 9/9 | 6/6 | — (no cambió `jetson/`) |
+| B3 | 8/8 | 6/6 | `probar-jetson.sh`: el mismo top-1 en 1,800 de 1,800 |
+| B4 | 8/8 | 6/6 | `probar-jetson.sh` código 0; `presion.py` en Python 3.6.9; `sostenido.sh` con HUP |
+| B5 | 8/8 | 7/7 | buildx con un archivo del mismo tamaño |
+| B6 | 10/10 | 7/7 | `sin-red.sh` con `sudo` real |
+| B7 | 10/10 | 9/9 | `scp` con y sin llaves en contenedores |
+| B8 | 11/11 | 8/8 | `probar-vigila.sh` 0 fallas (385.9 s); `sin-red.sh` con `sudo` real |
+
+No se volvieron a correr `probar-py36.sh` (B6, B7), `probar-rollback.sh` (B7) ni `probar-jetson.sh` (B5): lo que cubren no cambió. El de la B5 necesita además el modelo de la A4.
+
+**Decisiones sin el dueño** (regla 9):
+- La hoja de corridas manda sobre las del plan, como en la rama A. Las rutas de la Mac no se movieron.
+- El arreglo de la tabla va en `tools/dojo.mjs`, no en los datos de la B5, porque afecta a todo el Dojo.
+- El enlace a Arma va en la tarjeta de la teoría, y solo donde hay un simulador que contrasta de verdad (B1 a B4 y B6).
+- `construir.sh` y `medir.sh` de B2 siguen corriendo `nvpmodel -q` y `tegrastats` sin `sudo`, porque no se puede probar en la Mac. La hoja de B1 lo prueba primero (`### j7 nvpmodel-sin-sudo`) y dice qué hacer si falla.
+
+**Encontrado y no arreglado**:
+- **B2**: si `nvpmodel -q` sin `sudo` no imprime el modo, `tabla.py` descarta todas las precisiones. El arreglo propuesto es leer `/var/lib/nvpmodel/status` de respaldo, pero su formato no tiene fuente.
+- **B3**: `gst.py` aplica `CAP_FLIP` también al video. Con el 0 de `caso.env` no pasa nada. Arreglarlo cambia el sha256 que fija la B5 (`GST_SHA256`), así que va junto con la corrida de la B3.
+- **B6**: el docstring de `receptor.py` dice que 127/8 entra por omisión, y el código no lo deja. La B8 tiene una copia byte por byte.
+- **B8**:
+  - si se vuelve a correr `sin-red.sh` antes de que pasen sus N minutos, el proceso anterior quita la regla nueva antes de tiempo (la hoja lo avisa);
+  - «ImagenesCambiaron ≈ 12 min» no cuenta lo que tarda en llenarse la ventana del PSI;
+  - la imagen local de prueba `dojo/banda-vigila:e6a03c17778a` es anterior a la línea `REGISTRO_IMAGEN` de `caso.env`, y las capturas REALES la nombran así.
+- **`grabar-sd.sh`** acepta, después de escribir el disco otra vez, un disco externo fijo de ≤ 128 GB, porque algunos lectores USB de SD se reportan como fijos.
+- **Otros `verificar.py`** del borde pueden tronar si hay un `jetson/__pycache__/`. El de la B4 ya no truena; los demás no se revisaron.
+- **El ensayo de la A4** con que se prueba B2 vive en carpetas temporales de otras sesiones, y `~/dojo-a4` no existe en la Mac de las sesiones. Si se borran, B2 no se puede volver a probar sin rehacer la A4.
+- **`/ia-privada/modelo-local/` y `/ia-privada/cuantizacion/`** siguen mostrando la ruta de la Mac: la tarjeta aparte de la B5 no había corrido al publicar.
