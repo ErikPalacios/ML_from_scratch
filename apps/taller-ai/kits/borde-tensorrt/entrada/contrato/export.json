@@ -1,0 +1,37 @@
+{
+  "pesos": "corridas/mac/pesos.pt",
+  "pesos_sha256": "0a1c6c1b1aa714632b4f53a405090e4c7511a3f78c492ee045890643d6eb17b2",
+  "entrenado": {
+    "precision": "fp32",
+    "batch": 16,
+    "acumular": 1,
+    "epocas": 2,
+    "subconjunto": 16,
+    "dispositivo": "mps",
+    "exactitud_prueba": 0.8701923076923077
+  },
+  "onnx_sha256": "2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151",
+  "labels_sha256": "46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa",
+  "preprocesado_sha256": "5ad18e394f46fb7a708f0bf2c0c244385b51773c78e6564bd1c9fc943e179942",
+  "paridad_sha256": "ee498af4fbe8499d7859d8835702e4fc0cda08066c29b6a36c2fde5cf237996e",
+  "opset": 13,
+  "exportador": "clasico",
+  "entrada": "input['batch', 3, 224, 224]",
+  "salida": "logits['batch', 13]",
+  "torch": "2.15.0",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.32.0",
+  "paridad": {
+    "fotos": 32,
+    "batch1": {
+      "top1_iguales": 32,
+      "dmax": 9.5367431640625e-06
+    },
+    "batch32": {
+      "top1_iguales": 32,
+      "dmax": 7.62939453125e-06
+    },
+    "ok": true
+  },
+  "aciertos_paridad": 28
+}
