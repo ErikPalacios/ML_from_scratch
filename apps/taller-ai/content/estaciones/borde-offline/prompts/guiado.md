@@ -1,0 +1,20 @@
+Estoy en el Dojo de entrenamiento ML engineer's, en la estación 6 de «IA en el borde», «Sin internet: la banda que no pierde nada», ronda **Construir con ayuda**.
+
+Lee primero `CLAUDE.md` y `GUION.md` de esta carpeta. Vamos a hacer juntos, siguiendo los pasos 0 a 8 de `GUION.md`, que la banda de mi Jetson Nano no pierda nada cuando falta algo: un evento chico por producto (nunca el video) guardado primero en un buffer SQLite en la microSD y mandado después a un receptor en mi Mac, con un id que nace al guardar; banda y enviador con `--restart unless-stopped`; y tres pruebas de romper: desconectar la red, cortar la luz y llenar un disco de prueba. En la Mac escribimos cuatro funciones: `cuentas()` en `pipeline/offline.py` (los bytes y los días), `entrega()` en `pipeline/entrega.py` (el corte de red), `cortes()` en `pipeline/cortes.py` (el corte de luz) y `disco()` en `pipeline/disco.py` (el disco lleno). En la Jetson corremos los scripts del kit, paso por paso. Hasta que traiga mis capturas de la Jetson, trabajamos con las MUESTRAS del laboratorio que trae `entrada/`; las capturas `construir.txt` y `mac-*.txt` son REALES (de la Mac donde se escribió el kit, con Python 3.6.9 y SQLite 3.22.0 en contenedores).
+
+Entre el paso 0 y el 1, `GUION.md` trae los «Precálculos»: las cuentas de servilleta, en la bodega y en mi equipo. Pídeme que haga cada cuenta yo primero, corrígeme y después corre el comando que la comprueba (o dime en qué paso se confirma).
+
+En cada paso:
+1. Dime el objetivo en una línea y explícame desde cero los conceptos que usa (evento, buffer, transacción, WAL, fsync, escritura atómica, idempotencia, al menos una vez, *backoff*, `seq`, política de reinicio, systemd, el socket de la cámara, la microSD, el reloj, el disco lleno, el token, la red local…), con una analogía y con el término en inglés.
+2. Escribe conmigo la función del paso, parte por parte, con el porqué de cada decisión. No me pegues el archivo entero de golpe. El contrato de arriba de cada función manda.
+3. Dime qué comando correr, **en qué máquina** (mi Mac, un contenedor de mi Mac o la Jetson por SSH) y cuánto tarda, y espera a que te pegue la salida. Lo de la Jetson tú no lo puedes correr. Cada vez que leas un número, dime si viene de mi Mac, de un contenedor de mi Mac (Python 3.6 de verdad, pero no es la Jetson), de mi Jetson o de una muestra. Y recuérdame que `mac-corte.txt` es `docker kill` + `docker start`, no un corte de luz.
+4. Corre `python3 verificar.py <check del paso>` y explícame el resultado.
+5. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
+
+**Antes de correr algo que cambia cosas, dímelo:** los scripts de `mac/` escriben en `entrada/` y en `~/dojo-b6/`, `receptor.sh` arranca un servidor en mi Mac y `probar-py36.sh` arranca y borra contenedores `dojo-b6-*`.
+
+**El token:** nunca lo imprimas, nunca lo pegues en el chat, nunca lo pongas en `-e`. Si yo lo pego por error, dime que lo cambie (`bash mac/token.sh --nuevo` y `bash mac/token.sh --llevar`).
+
+**En la Jetson, solo lo de esta estación:** archivos en `~/dojo/offline/`, la imagen, los contenedores `banda` y `enviador` y el volumen `dojo-datos`. Nada de `apt`, ni de cambiar systemd, NetworkManager o `/etc/docker/daemon.json`. **El corte de luz lo hago yo con el cable**: tú nunca apagas ni reinicias la Jetson. `disco-lleno.sh` usa un archivo de 64 MB en `/mnt/dojo-lleno`, nunca la microSD de verdad. Durante `sin-red.sh` mi SSH se congela unos 7 minutos: es normal. Si algo se corta: `ssh jetson-dojo 'bash ~/dojo/offline/servicio.sh quitar; docker ps -a'`; si la red no volvió, el cable de red otra vez o, con monitor y teclado, `sudo nmcli networking on`; si el disco de prueba quedó montado: `ssh -t jetson-dojo 'sudo umount /mnt/dojo-lleno; docker rm -f dojo-lleno-banda dojo-lleno-enviador'`.
+
+Si algo falla, no lo arregles en silencio: muéstrame el error, dime tu hipótesis y arreglémoslo juntos. Al final, corre `python3 verificar.py` completo y cierra la ronda en `taller/progreso.json`.

@@ -1,0 +1,1307 @@
+{
+  "id": "offline",
+  "patron": "edge",
+  "rama": "borde",
+  "etapa": "orquestacion",
+  "num": 6,
+  "titulo": "Sin internet: la banda que no pierde nada",
+  "nav": "Sin internet",
+  "pregunta": "La bodega no tiene internet confiable. ¿Cómo se entera tu Mac de cada producto revisado sin mandar video, sin perder ni duplicar nada cuando se va la red, se va la luz o se llena la microSD, y sin abrirle la puerta a nadie más de tu red?",
+  "version": "2026-12-13",
+  "mapa": {
+    "resumen": "Hasta la estación 5 la banda decide en la Jetson, dentro de su contenedor, y nadie más se entera. Aquí cada producto decidido se vuelve un <b>evento</b>: un JSON chico con el veredicto, la confianza, el modelo y la hora, que se <b>guarda primero</b> en un buffer SQLite en la microSD y <b>se manda después</b> a tu Mac, cuando hay red. Dos contenedores de la misma imagen: <code>banda</code> (decide y guarda) y <code>enviador</code> (manda, reintenta y confirma). Los dos con <code>--restart unless-stopped</code>, para que vuelvan solos después de un corte de luz. En tu Mac, un <b>receptor</b> que guarda cada evento una sola vez aunque llegue repetido, con un token y solo desde tu red local. Lo pruebas rompiéndolo tres veces: desconectas la red, cortas la luz y llenas un disco de prueba. En tu Mac escribes cuatro funciones: <code>cuentas()</code>, <code>entrega()</code>, <code>cortes()</code> y <code>disco()</code>, y <code>offline.py</code> deja la <code>decision.json</code> de las estaciones 7 y 8. <b>Dónde corre:</b> el buffer, el enviador y el receptor se probaron <b>de verdad</b> con Python 3.6.9 y SQLite 3.22.0 (los de la Jetson) en contenedores de tu Mac, con la red cortada, procesos muertos y un disco lleno. La cámara, un corte de luz de verdad y la microSD solo pasan en la Jetson: mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real, y sus números no son de ninguna Jetson.",
+    "entra": [
+      "la Jetson Nano 4 GB de las estaciones 1 a 5: JetPack 4.6.1 (Python 3.6.9, SQLite 3.22.0, Docker 20.10), <code>ssh jetson-dojo</code>, la cámara en CAM0 y fuente de barril (vas a desconectarla)",
+      "de la estación 5: la imagen <code>dojo/banda:&lt;huella&gt;</code> en tu Mac y en la Jetson, el volumen <code>dojo-motores</code> con el engine, tu registro en el puerto 5005 y su <code>decision.json</code> (el <code>docker run</code> de la banda, sin <code>--restart</code>: se dejó para aquí)",
+      "en tu Mac: Docker Desktop, y la Mac y la Jetson en la misma red local"
+    ],
+    "sale": [
+      "en la Jetson: <code>banda</code> y <code>enviador</code> corriendo con <code>--restart unless-stopped</code>, el volumen <code>dojo-datos</code> con <code>buffer.db</code> y las fotos dudosas, y <code>~/dojo/offline/capturas/</code>",
+      "en tu Mac: el receptor en <code>http://&lt;tu IP&gt;:8765</code>, con lo recibido en <code>~/dojo-b6/recibido/</code> (la base y las fotos dudosas) y el token en <code>~/dojo-b6/secretos/</code>",
+      "<code>pipeline/entrega.py</code>, <code>cortes.py</code> y <code>disco.py</code> → <code>entrega.md</code>, <code>cortes.md</code> y <code>disco.md</code>: lo que pasó en cada corte, con números",
+      "<code>pipeline/offline.py</code> → <code>offline.md</code> y <code>decision.json</code> (<code>borde/offline v1</code>): lo que se llevan la estación 7 (las fotos dudosas para reentrenar) y la 8 (el mismo buffer para las métricas)"
+    ],
+    "escala": [
+      {
+        "que": "Lo que viaja",
+        "ref": "un producto cada 1.5 s, 24 horas: 57,600 eventos al día; el video a 4 Mb/s serían 43.2 GB",
+        "taller": "eventos de 320 B (REAL, en tu Mac): 18.4 MB al día, 2,344 veces menos que el video"
+      },
+      {
+        "que": "Sin red",
+        "ref": "aguantar al menos 1 día de eventos si se cae la red, sin perder ninguno",
+        "taller": "un corte de 61.2 s en tu Mac (REAL): 445 eventos de atraso, vaciados en 11.1 s, 0 perdidos; el buffer aguanta 18.5 días"
+      },
+      {
+        "que": "Sin luz",
+        "ref": "la banda vuelve sola, sin que nadie entre por SSH, y pierde a lo más el evento en curso",
+        "taller": "en tu Mac, 5 veces <code>docker kill</code> a media escritura: <code>integrity_check</code> ok las 5 (REAL); el corte de verdad, en la Jetson (la muestra: arriba a los 74.6 s)"
+      },
+      {
+        "que": "Disco lleno",
+        "ref": "la banda sigue decidiendo aunque la microSD se llene",
+        "taller": "un disco de 16 MB en tu Mac (REAL): lleno en 31.8 s, 7,600 eventos perdidos como huecos, la banda corriendo y 0 errores"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta: cuánto viaja si mandas eventos y cuánto si mandaras video, cuántas fotos dudosas caben, cuántos días aguanta el buffer sin red, cuánto tarda en vaciarse el atraso, cuánto se escribe de verdad en la microSD por cada evento, y qué pasaría con commits por lotes. Cada una en la bodega (con los números del caso) y en tu equipo (con lo REAL de tu Mac, y dice cuándo es una muestra).",
+    "cuentas": [
+      {
+        "id": "bytes",
+        "pregunta": "¿Cuánto viaja al día si mandas eventos, y cuánto si mandaras el video?",
+        "formula": "eventos al día = horas × 3600 ÷ segundos por producto; × lo que pesa un evento. El video: megabits por segundo × 10⁶ ÷ 8 × segundos del día",
+        "ref": {
+          "cuenta": "una banda, un producto cada 1.5 s, 24 h; el video de 1280 × 720 a 30 FPS en H.264 a 4 Mb/s (el valor de fábrica del codificador de la Jetson)",
+          "valor": "57,600 eventos; el video, 43.2 GB al día"
+        },
+        "taller": {
+          "cuenta": "un evento de 320 B: el JSON que guardó el buffer en tu Mac (REAL)",
+          "valor": "18.4 MB al día: 2,344 veces menos que el video"
+        },
+        "decide": "Se mandan eventos. La Jetson ya vio el video y ya decidió: mandarlo sería pagar la red para que la Mac vea otra vez lo mismo. De los productos dudosos viaja una foto chica, con tope.",
+        "conceptos": [
+          "evento"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto pesa un evento y cuánto viaja al día, contra el video (antes de medir nada en la Jetson).\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso, captura, secciones, kv, leer_texto\nc = caso()\ne = kv(secciones(leer_texto(captura(\"mac-py36\")))[\"escrituras\"])\ndia = c[\"HORAS_DIA\"] * 3600 / c[\"SEG_PRODUCTO\"]\njb = float(e[\"json_bytes\"])\nprint(f\"eventos al día: {c['HORAS_DIA']} h × 3600 / {c['SEG_PRODUCTO']} s = {dia:,.0f}\")\nprint(f\"un evento (JSON, REAL de tu Mac): {jb:.0f} B → {jb * dia / 1e6:.1f} MB/día\")\nv = c[\"VIDEO_MBPS\"] * 1e6 / 8 * 3600 * c[\"HORAS_DIA\"] / 1e6\nprint(f\"el video a {c['VIDEO_MBPS']} Mb/s: {v:,.0f} MB/día = {v / 1000:.1f} GB → {v / (jb * dia / 1e6):,.0f} veces más\")\nprint(f\"fotos dudosas al tope: {c['FOTO_MAX_HORA']} × {c['HORAS_DIA']} = {c['FOTO_MAX_HORA'] * c['HORAS_DIA']} × {c['FOTO_KB']} KB = {c['FOTO_MAX_HORA'] * c['HORAS_DIA'] * c['FOTO_KB'] / 1024:.1f} MB/día\")\nEOF",
+          "nota": "En tu Mac. El evento sale de <code>entrada/mac-py36.txt</code> (REAL en un contenedor de tu Mac, no en la Jetson: Python 3.6.9 y SQLite 3.22.0 (los de JetPack 4.6.1) en la imagen de la estación, con la fuente sintética y sin cámara ni GPU); lo demás, de <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "eventos al día: 24 h × 3600 / 1.5 s = 57,600\nun evento (JSON, REAL de tu Mac): 320 B → 18.4 MB/día\nel video a 4 Mb/s: 43,200 MB/día = 43.2 GB → 2,344 veces más\nfotos dudosas al tope: 60 × 24 = 1440 × 8 KB = 11.2 MB/día"
+        }
+      },
+      {
+        "id": "escrituras",
+        "pregunta": "¿Cuánto se escribe de verdad en la microSD por cada evento?",
+        "formula": "bytes que llegaron al disco ÷ eventos guardados (un commit por evento); × eventos al día. Contra lo que pesa el JSON",
+        "ref": {
+          "cuenta": "la revisión de hechos de la estación midió ≈ 9.9 KB de WAL por evento con SQLite 3.22, un commit por evento y sin AUTOINCREMENT (≈ 14 KB con él)",
+          "valor": "≈ 570 MB al día solo de WAL, contra 17–21 MB de JSON (eventos de 300–370 B): ≈ 30 veces"
+        },
+        "taller": {
+          "cuenta": "este buffer, medido en tu Mac (REAL, SQLite 3.22.0 en un contenedor): 18,844 B escritos por evento de 320 B",
+          "valor": "1,085 MB al día: 59 veces el JSON. En la Jetson, por medir (la muestra dice 14,208 B)"
+        },
+        "decide": "Es el precio de no perder nada en un corte: la página de la tabla, la del índice, el marco del WAL y un fsync por commit. Una microSD aguanta un número finito de escrituras (no hay cifra con fuente para las de consumo): por eso se mide en la Jetson y, si el ritmo sube, se agrupan commits.",
+        "conceptos": [
+          "wal",
+          "fsync"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que de verdad se escribe en la microSD por un commit por evento (REAL de tu Mac, SQLite 3.22 en Docker).\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso, captura, secciones, kv, leer_texto\nc = caso()\ne = kv(secciones(leer_texto(captura(\"mac-py36\")))[\"escrituras\"])\ndia = c[\"HORAS_DIA\"] * 3600 / c[\"SEG_PRODUCTO\"]\nfor k in (\"eventos\", \"json_bytes\", \"escritos_bytes\", \"bytes_por_evento\", \"commits_por_s\", \"base_bytes\", \"base_bytes_por_evento\"):\n    print(f\"{k:<22} {e.get(k)}\")\nb = float(e[\"bytes_por_evento\"]); jb = float(e[\"json_bytes\"])\nprint(f\"→ {b * dia / 1e6:,.0f} MB/día escritos por {jb * dia / 1e6:.1f} MB/día de JSON útil ({b / jb:.0f}×)\")\nprint(f\"la base crece {float(e['base_bytes_por_evento']) * dia / 1e6:.0f} MB/día sin enviar → {c['BUFFER_MAX_MB']} MB aguantan \"\n      f\"{c['BUFFER_MAX_MB'] / (float(e['base_bytes_por_evento']) * dia / 1e6):.1f} días (DIAS_MIN = {c['DIAS_MIN']})\")\nEOF",
+          "nota": "En tu Mac, con la sección <code>### escrituras</code> de <code>entrada/mac-py36.txt</code>: 2000 commits con SQLite 3.22.0 y FULL en un contenedor de tu Mac (REAL, una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13). Se mide con <code>/proc/self/io</code> (lo que el proceso mandó al disco): el WAL y también los checkpoints que pasan sus páginas a la base, por eso sale más que el WAL solo. El disco es el de la máquina virtual de Docker, no una microSD.",
+          "donde": "mac",
+          "salida": "eventos                2000\njson_bytes             320\nescritos_bytes         37687296\nbytes_por_evento       18844\ncommits_por_s          7328\nbase_bytes             937984\nbase_bytes_por_evento  469\n→ 1,085 MB/día escritos por 18.4 MB/día de JSON útil (59×)\nla base crece 27 MB/día sin enviar → 500 MB aguantan 18.5 días (DIAS_MIN = 1)"
+        }
+      },
+      {
+        "id": "lotes",
+        "pregunta": "¿Y si se hiciera un commit cada N eventos en lugar de uno por evento?",
+        "formula": "un corte de luz se lleva hasta N eventos = N × segundos por producto de banda sin registro; las escrituras bajan, pero no N veces (las páginas de la tabla y del índice se escriben igual)",
+        "ref": {
+          "cuenta": "un producto cada 1.5 s",
+          "valor": "un lote de 50: hasta 75 s de banda sin registro en cada corte"
+        },
+        "taller": {
+          "cuenta": "un commit por evento (decisión de la estación, sin el dueño)",
+          "valor": "un corte se lleva a lo más el evento en curso (PERDIDOS_LUZ_MAX = 1)"
+        },
+        "decide": "A 0.67 eventos por segundo, un commit por evento se paga. Si el ritmo subiera mucho, commits cada 1–2 s: se pierden a lo más esos segundos en un corte.",
+        "conceptos": [
+          "transaccion"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Un commit por evento contra lotes: lo que se pierde en un corte de luz y lo que se escribe (decisión de la estación: uno por\n# evento). Con lotes de N, un corte se lleva hasta N eventos; las escrituras bajan, pero no N veces (las páginas de la tabla y\n# del índice se escriben igual).\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\nfor n in (1, 10, 50):\n    print(f\"lote de {n:>2}: un corte pierde hasta {n:>2} eventos = {n * c['SEG_PRODUCTO']:.0f} s de banda sin registro\")\nEOF",
+          "nota": "En tu Mac, con <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "lote de  1: un corte pierde hasta  1 eventos = 2 s de banda sin registro\nlote de 10: un corte pierde hasta 10 eventos = 15 s de banda sin registro\nlote de 50: un corte pierde hasta 50 eventos = 75 s de banda sin registro"
+        }
+      },
+      {
+        "id": "fotos",
+        "pregunta": "¿Cuántas fotos dudosas viajan al día, y cuántos días caben en la Jetson?",
+        "formula": "fotos al día = tope por hora × horas; × lo que pesa una. Días que caben = el tope en disco ÷ MB al día",
+        "ref": {
+          "cuenta": "un JPEG de 224 × 224 a calidad 85 pesa 4.7–10.9 KB (medido con dos fotos ajenas al caso: por medir con la cámara); tope de 60 por hora",
+          "valor": "1,440 fotos ≈ 11.2 MB al día"
+        },
+        "taller": {
+          "cuenta": "1 de cada 2 candidatas, hasta 60 por hora y 200 MB en disco, de 8 KB [supuestos]",
+          "valor": "17.8 días al tope"
+        },
+        "decide": "Con tope por hora y en disco, un día malo (todo dudoso) no llena la microSD de fotos ni la red. La estación 7 recibe una muestra de lo que la banda duda, no todo.",
+        "conceptos": [
+          "evento",
+          "store-forward"
+        ],
+        "confirma": "el paso 3 (<code>cuentas()</code>)"
+      },
+      {
+        "id": "buffer",
+        "pregunta": "¿Cuántos días aguanta el buffer si la red no vuelve?",
+        "formula": "lo que crece la base por evento × eventos al día; el tope del buffer ÷ eso",
+        "ref": {
+          "cuenta": "el caso de la rama: «1 día de eventos guardados si se cae la red» (DIAS_MIN)",
+          "valor": "al menos 1 día"
+        },
+        "taller": {
+          "cuenta": "la base crece 469 B por evento (REAL: con el índice y las páginas; el JSON son 320) → 27 MB al día; tope de 500 MB [supuesto]",
+          "valor": "18.5 días"
+        },
+        "decide": "Sobra. El tope del buffer no es para guardar más días: es para que el buffer nunca llene el disco del sistema (Docker, los logs y Linux también escriben en la microSD).",
+        "conceptos": [
+          "store-forward"
+        ],
+        "confirma": "el paso 3 (<code>cuentas()</code>)"
+      },
+      {
+        "id": "vaciar",
+        "pregunta": "Cuando vuelve la red después de 5 minutos, ¿cuánto tarda en vaciarse el atraso?",
+        "formula": "atraso = segundos sin red ÷ segundos por producto; vaciar ≈ lo que le falte a la espera del enviador (hasta ESPERA_MAX_S) + atraso ÷ LOTE vueltas, sin esperar entre vueltas mientras haya atraso",
+        "ref": {
+          "cuenta": "300 s sin red, lotes de 50, espera de hasta 60 s",
+          "valor": "200 eventos = 4 lotes; lo que más pesa es la espera (hasta 60 s). Tope: 120 s (VACIAR_MAX_S)"
+        },
+        "taller": {
+          "cuenta": "en tu Mac (REAL): 61.2 s sin red con la fuente sintética 10 veces más rápida que la banda",
+          "valor": "445 de atraso, vaciados en 11.1 s. La muestra de la Jetson: 228 en 41.7 s"
+        },
+        "decide": "Si vaciar tardara más que el tope, el atraso crecería más rápido de lo que baja: se sube LOTE o se baja ESPERA_MAX_S. Esperar hasta 60 s entre intentos es lo que evita que diez bandas golpeen la Mac cada segundo.",
+        "conceptos": [
+          "backoff"
+        ],
+        "confirma": "el paso 4 (<code>entrega()</code>)"
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "evento",
+      "termino": "Evento contra video",
+      "en": "event vs. video stream",
+      "def": "Un evento es un mensaje chico que dice qué pasó: este producto, este veredicto, esta confianza, a esta hora. El video es el flujo completo de cuadros, 30 por segundo, pase algo o no.",
+      "analogia": "El acta de una junta contra la grabación de la junta: el acta cabe en una hoja y dice lo que se decidió; la grabación pesa gigas y alguien tiene que volver a verla.",
+      "importa": "Un evento pesa 320 B (REAL); el video a 4 Mb/s, 43.2 GB al día. Cada evento lleva su id, la banda, el arranque, el <code>seq</code>, la hora, el modelo y el engine: lo que la estación 7 y la 8 necesitan saber.",
+      "trampa": "Creer que sin video no hay con qué revisar ni reentrenar: para eso viaja una foto chica de los dudosos, con tope por hora y en disco."
+    },
+    {
+      "id": "store-forward",
+      "termino": "Guardar y reenviar, y el buffer",
+      "en": "store-and-forward, local buffer",
+      "def": "Guardar y reenviar es escribir primero cada evento en el disco del dispositivo y mandarlo después, cuando haya red. El buffer es ese lugar intermedio: aquí, una base SQLite en la microSD.",
+      "analogia": "El buzón de la esquina: echas la carta aunque el cartero no pase hoy; cuando pasa, se las lleva todas, en orden.",
+      "importa": "La banda decide y guarda; otro proceso, el enviador, en su propio contenedor, manda. Si se va la red o el enviador truena, la banda ni se entera: sigue guardando. Los dos comparten el volumen <code>dojo-datos</code> (el mismo disco del mismo equipo: así SQLite sí puede compartir la base).",
+      "trampa": "Mandar directo desde la banda y «guardar solo si falla»: el evento que iba en camino cuando se fue la red no queda en ningún lado."
+    },
+    {
+      "id": "transaccion",
+      "termino": "Transacción y commit",
+      "en": "transaction, commit",
+      "def": "Una transacción es un grupo de cambios a la base que pasa completo o no pasa. Empieza con BEGIN y termina con COMMIT; hasta el commit nada es definitivo, y si algo falla, ROLLBACK lo deshace.",
+      "analogia": "Una transferencia en el banco: el cargo y el abono van juntos. Nunca queda el dinero fuera de una cuenta sin llegar a la otra.",
+      "importa": "Cada evento es su propia transacción (<code>BEGIN IMMEDIATE</code> … <code>COMMIT</code>): la fila del evento y la de su foto entran juntas. Un corte de luz se lleva a lo más el evento cuyo commit no terminó (PERDIDOS_LUZ_MAX = 1).",
+      "trampa": "Agrupar muchos eventos en una transacción «para escribir menos» sin decir el costo: un corte se lleva todos los del grupo (precálculo de los lotes)."
+    },
+    {
+      "id": "wal",
+      "termino": "WAL y synchronous",
+      "en": "write-ahead log (WAL), PRAGMA synchronous",
+      "def": "En modo WAL, SQLite anota cada commit al final de un archivo aparte (el -wal) y después lo pasa a la base. synchronous dice cuánto espera a que eso llegue al disco: FULL, NORMAL u OFF.",
+      "analogia": "La libreta del mesero: anota cada orden al momento y después la pasa a la cuenta. FULL es esperar a que la tinta se seque antes de decir «anotado».",
+      "importa": "WAL deja que la banda escriba mientras el enviador lee. La tabla de la documentación de SQLite, en WAL: FULL es durable; NORMAL no corrompe, pero un commit puede deshacerse en un corte; OFF puede corromper. Por eso FULL, aunque escribe más (precálculo de las escrituras).",
+      "trampa": "Bajar a NORMAL u OFF «porque fsync es lento en una microSD»: el costo de FULL se paga en escrituras; el de OFF, en una base que puede no abrir (una de las fallas)."
+    },
+    {
+      "id": "fsync",
+      "termino": "fsync y el caché de páginas",
+      "en": "fsync, page cache",
+      "def": "Cuando un programa escribe, Linux guarda los bytes en memoria (el caché de páginas) y los baja al disco después, cuando puede. fsync obliga a bajarlos ya, y no regresa hasta que el disco los tiene.",
+      "analogia": "Dejar una carta en la bandeja de salida de la oficina contra ir al correo y esperar el sello.",
+      "importa": "Sin fsync, un corte de luz se lleva lo que estaba en memoria aunque el programa ya «lo escribió». ext4 baja lo pendiente cada ≈ 5 s: esos segundos son los que se pierden. SQLite con FULL hace un fsync del WAL por commit; las fotos, el suyo antes de renombrarse.",
+      "trampa": "Probar un corte con <code>docker kill</code> en la Mac y creer que probaste un corte de luz: muere el proceso, pero el caché de la máquina sobrevive. Por eso <code>mac-corte.txt</code> no es un corte de luz."
+    },
+    {
+      "id": "atomica",
+      "termino": "Escritura atómica",
+      "en": "atomic write (temp file, fsync, rename)",
+      "def": "Escribir a un temporal en la misma carpeta, fsync, renombrarlo al nombre bueno (rename) y fsync de la carpeta. El nombre bueno solo aparece cuando el archivo está completo y en el disco.",
+      "analogia": "Servir el plato hasta que está terminado: nadie se come uno a medias.",
+      "importa": "Las fotos dudosas se escriben así, y antes que la fila de su evento: un corte nunca deja una fila que apunta a una foto a medias. Lo que sobre (un <code>.tmp</code> suelto, una foto sin fila) se borra al abrir el buffer.",
+      "trampa": "El temporal en <code>/tmp</code> y el destino en <code>/datos</code>: rename no cruza de un sistema de archivos a otro. Y renombrar sin fsync antes: el rename queda en el journal de ext4 y el contenido no (una de las fallas)."
+    },
+    {
+      "id": "idempotencia",
+      "termino": "Idempotencia y llave idempotente",
+      "en": "idempotency, idempotency key",
+      "def": "Una operación es idempotente si hacerla dos veces deja lo mismo que hacerla una. La llave idempotente es el id con el que el receptor reconoce un mensaje repetido y lo ignora.",
+      "analogia": "El folio de una factura: si te llega dos veces la misma, el folio te dice que ya la pagaste.",
+      "importa": "El id nace cuando el evento se <b>guarda</b> (<code>&lt;banda&gt;-&lt;arranque8&gt;-&lt;seq&gt;</code>), no cuando se manda: cada reenvío lleva el mismo id y la Mac hace <code>INSERT OR IGNORE</code>. SQLite 3.22, el de la Jetson, no tiene UPSERT (llegó en 3.24); <code>INSERT OR IGNORE</code> sí.",
+      "trampa": "Poner el id al mandar: cada reenvío sería un producto nuevo para las estaciones 7 y 8 (una de las fallas)."
+    },
+    {
+      "id": "al-menos-una-vez",
+      "termino": "Al menos una vez, exactamente una vez, y la confirmación",
+      "en": "at-least-once vs. exactly-once delivery, acknowledgment (ack)",
+      "def": "Al menos una vez: nada se pierde, pero algo puede llegar repetido. Exactamente una vez es lo que se quiere y la red sola no lo da. La confirmación (ack) es el «ya lo tengo» del receptor.",
+      "analogia": "Mandar un mensaje que no muestra «entregado»: lo vuelves a mandar por si acaso; quien lo recibe ve dos iguales y sabe que es uno.",
+      "importa": "El enviador marca «enviado» solo lo que la Mac confirmó. Si muere entre el «ya lo tengo» de la Mac y marcar, el lote sale otra vez: REAL en tu Mac, 13 «duplicados ignorados». Al menos una vez + id idempotente = una vez efectiva. La documentación de Apache Kafka lo dice así: «At least once—Messages are never lost but may be redelivered».",
+      "trampa": "Prometer «exactamente una vez» sin un id estable: los reintentos, que son los que evitan perder, son los mismos que duplican."
+    },
+    {
+      "id": "backoff",
+      "termino": "Espera creciente con jitter, y el atraso",
+      "en": "exponential backoff with jitter, backlog",
+      "def": "Tras una falla, esperar 1 s, luego 2, 4, 8… hasta un tope, y multiplicar cada espera por un número al azar (jitter). El atraso (backlog) es lo guardado que todavía falta mandar.",
+      "analogia": "Llamar a alguien que no contesta: no marcas cada segundo, esperas cada vez más. Y si diez personas llaman, mejor que no sea todas al mismo segundo.",
+      "importa": "El enviador espera 1, 2, 4… hasta 60 s (ESPERA_MAX_S), por un factor entre 0.5 y 1. Si la Mac contesta 401 o 403 se detiene con <code>### alto</code>: reintentar no arregla un token malo. Con atraso, manda lote tras lote sin esperar.",
+      "trampa": "Atrapar solo <code>URLError</code>: en Python 3.6 el timeout de lectura es <code>socket.timeout</code>, que no lo es, y el enviador moriría en el primer timeout."
+    },
+    {
+      "id": "seq",
+      "termino": "seq y los huecos",
+      "en": "sequence number, gaps",
+      "def": "seq es un contador que la banda pone a cada evento, 1, 2, 3…, desde que arranca. Si la Mac tiene el 7 y el 9 pero no el 8, hay un hueco: un evento que existió y no llegó.",
+      "analogia": "Los boletos foliados de una rifa: si falta el 8, sabes que falta, aunque no sepas qué decía.",
+      "importa": "El seq se asigna <b>antes</b> de guardar: un evento que no cupo en el disco deja un hueco que la Mac ve (<code>GET /resumen</code>). No se usa el AUTOINCREMENT de SQLite: no promete números seguidos y escribe más.",
+      "trampa": "Contar solo lo que llegó: sin seq, un evento perdido es invisible. Y lo que no se ve ni con seq: el último evento antes de un corte de luz (el arranque siguiente empieza otro conteo, con otro id de arranque)."
+    },
+    {
+      "id": "restart",
+      "termino": "Política de reinicio de Docker",
+      "en": "restart policy (--restart unless-stopped)",
+      "def": "La política de reinicio le dice a Docker qué hacer cuando un contenedor se detiene: no (nada), on-failure (si salió con error), always, o unless-stopped (siempre, salvo que alguien lo haya parado a mano).",
+      "analogia": "El despertador con «repetir todos los días»: suena solo cada mañana, hasta que tú lo apagas a propósito.",
+      "importa": "Con <code>unless-stopped</code>, Docker arranca banda y enviador cuando arranca Docker (con la Jetson) y cuando el proceso sale ≠ 0, con espera creciente (0.1, 0.2, 0.4… hasta 60 s). <code>on-failure</code> no sirve aquí: después de un corte el contenedor queda con código 0 y no vuelve.",
+      "trampa": "Probar el reinicio con <code>docker kill</code>: Docker lo cuenta como «parado a mano» y no vuelve, ni al reiniciar la Jetson (REAL en tu Mac). Se prueba matando el proceso por dentro: <code>docker exec … kill -9</code>."
+    },
+    {
+      "id": "systemd",
+      "termino": "systemd y docker.service",
+      "en": "systemd, docker.service unit",
+      "def": "systemd es el programa que arranca los servicios de Linux al prender el equipo, en orden. docker.service es el de Docker: si está «enabled», Docker arranca solo con la Jetson, y con él sus contenedores.",
+      "analogia": "El encargado que abre la bodega cada mañana: prende las luces y luego las bandas, en ese orden.",
+      "importa": "El paquete de Docker de Ubuntu 18.04 lo deja habilitado; <code>preparar.sh</code> lo revisa. Un fallo al <b>crear</b> el contenedor durante el arranque no se reintenta: por eso todo «todavía no está listo» (el socket de la cámara, el engine) es una salida ≠ 0 dentro de <code>servicio.py</code>, nunca un error de <code>docker run</code>.",
+      "trampa": "Usar <code>--restart</code> y además una unidad de systemd para el mismo contenedor: los dos se pelean por él (la documentación de Docker dice no combinarlos)."
+    },
+    {
+      "id": "argus",
+      "termino": "El socket de la cámara al arrancar",
+      "en": "nvargus-daemon socket, bind mount",
+      "def": "La cámara CSI se usa a través de nvargus-daemon, un servicio de la Jetson que abre un socket (un archivo para que dos procesos hablen) en /tmp/argus_socket. El contenedor tiene que verlo.",
+      "analogia": "La ventanilla de la cámara: si llegas antes de que abran, no hay a quién pedirle la foto; esperas un rato o regresas después.",
+      "importa": "Se monta la carpeta (<code>-v /tmp:/tmp</code>), no el archivo: si la banda arranca antes que <code>nvargus-daemon</code>, montar un archivo que no existe hace que Docker cree un <b>directorio</b> con ese nombre. <code>servicio.py</code> espera el socket hasta 60 s y, si no llega, sale con 8 para que Docker reintente (REAL en tu Mac).",
+      "trampa": "Copiar el <code>-v /tmp/argus_socket:/tmp/argus_socket</code> de la estación 5 a un servicio que arranca solo: funciona a mano y falla después de un corte."
+    },
+    {
+      "id": "microsd",
+      "termino": "El journal de ext4 y la microSD",
+      "en": "ext4 journal, SD card power loss",
+      "def": "ext4, el sistema de archivos de la Jetson, anota sus cambios en un journal antes de hacerlos: tras un corte se repara solo. Pero la microSD tiene su propio controlador, y ese puede fallar en un corte.",
+      "analogia": "La bitácora de un barco: con ella se sabe dónde se quedó. Si el casco se daña, la bitácora no lo repara.",
+      "importa": "La SD Association pone la pérdida de energía mientras se escribe entre las causas de datos perdidos en una tarjeta; en SSD, que usan el mismo tipo de controlador, un estudio de USENIX FAST '13 vio fallas raras en 13 de 15 equipos. El software hace su parte (WAL, FULL, escritura atómica); lo demás es hardware: microSD industriales con protección contra cortes, o una UPS chica.",
+      "trampa": "Creer que «ext4 con journal» quiere decir «no se pierde nada»: protege el sistema de archivos, no los datos que no se bajaron ni la tarjeta misma."
+    },
+    {
+      "id": "reloj",
+      "termino": "El reloj sin NTP ni pila",
+      "en": "RTC, NTP, monotonic clock",
+      "def": "La hora de la Jetson viene de NTP (por internet) o de su reloj de hardware (RTC), que sin pila se borra al cortar la luz. Un reloj monotónico solo cuenta segundos desde que arrancó: nunca salta.",
+      "analogia": "El reloj de pared que se para cuando se va la luz contra un cronómetro que echaste a andar al llegar: el cronómetro no sabe la hora, pero no miente sobre cuánto pasó.",
+      "importa": "La Nano no trae pila en el RTC y la bodega no tiene NTP: después de un corte, la hora puede ser la de la última sincronización (días atrás). Cada evento lleva <code>hora_mono</code> y su <code>arranque</code>, la Mac anota su propia hora de llegada, y los tiempos de esta estación se miden con <code>/proc/uptime</code>.",
+      "trampa": "Medir «del arranque a la banda arriba» restando horas de reloj: si NTP llega a la mitad, la resta sale negativa o de horas."
+    },
+    {
+      "id": "disco-lleno",
+      "termino": "Disco lleno y la reserva",
+      "en": "ENOSPC, SQLITE_FULL, reserve file",
+      "def": "Con el disco lleno, escribir un archivo falla con ENOSPC («No space left on device») y SQLite con «database or disk is full». Y en SQLite borrar también escribe: el WAL crece para anotar el borrado.",
+      "analogia": "Un clóset tan lleno que, para sacar algo, primero tienes que abrir la puerta, y la puerta ya no abre: por eso se deja un hueco vacío a propósito.",
+      "importa": "El buffer guarda una reserva de 1 MB que suelta al primer «no cabe»; luego borra fotos ya enviadas y lo enviado más viejo, en lotes de 200. Las fotos se pausan antes; un evento solo se pierde si nada alcanza, y deja hueco. El tope del buffer es <code>max_page_count</code>, puesto en cada apertura (no se guarda en el archivo).",
+      "trampa": "Dejar que el error suba y que Docker reinicie: el disco sigue lleno, la banda truena otra vez y mientras tanto no decide (una de las fallas)."
+    },
+    {
+      "id": "token",
+      "termino": "Token Bearer en un archivo de solo lectura",
+      "en": "bearer token, read-only secret file",
+      "def": "Un token es una contraseña larga al azar que el enviador manda en cada petición (Authorization: Bearer …). «Bearer» quiere decir «el portador»: quien lo trae, pasa. No dice quién eres.",
+      "analogia": "La pulsera de un concierto: en la puerta no preguntan tu nombre, solo miran la pulsera. Si alguien te la quita, entra él.",
+      "importa": "Lo crea <code>mac/token.sh</code> (32 bytes al azar, permisos 600, nunca se imprime) y entra al enviador como archivo de solo lectura (<code>--mount …,readonly</code>). Una variable de entorno sale en <code>docker inspect</code> y en los volcados de error. La Mac lo compara con <code>hmac.compare_digest</code> sobre bytes: tarda lo mismo acierte o no.",
+      "trampa": "Pasarlo con <code>-e</code> «como las demás variables» (una de las fallas), o pegarlo en un chat para pedir ayuda: si pasa, se cambia con <code>bash mac/token.sh --nuevo</code> y <code>--llevar</code>."
+    },
+    {
+      "id": "red-local",
+      "termino": "Solo la red local, y HTTP en claro",
+      "en": "private addresses (RFC 1918), plaintext HTTP, firewall",
+      "def": "Las direcciones privadas (RFC 1918: 10/8, 172.16/12 y 192.168/16) son las de redes de casa y de oficina: no se alcanzan desde internet. El receptor solo acepta esas y escucha en la IP de tu Mac.",
+      "analogia": "El interfón de un edificio: suena desde la puerta de abajo, no desde la calle de al lado.",
+      "importa": "El riesgo, en claro: el receptor habla HTTP sin cifrar. Alguien en tu misma red (tu misma Wi-Fi) puede leer el token y meter eventos y <b>fotos falsas</b>, y esas fotos alimentan el reentrenamiento de la estación 7. Lo que cambia en una bodega de verdad: firmar cada cuerpo con HMAC (el token ya no viaja) o TLS. Y nada de abrir puertos en el router.",
+      "trampa": "Usar <code>is_private</code> de Python como «red local»: también acepta 127/8, 169.254/16 y redes de documentación (una de las fallas). Y escuchar en 0.0.0.0: abre el puerto en cualquier red a la que se conecte tu Mac (el receptor se niega)."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene cuatro partes. <b>La imagen</b> (<code>imagen/</code>): un <code>Dockerfile</code> que parte de la imagen de la estación 5 y le pone una sola capa, <code>imagen/offline/</code>, con el evento, el buffer, la banda, el enviador y <code>servicio.py</code> (el punto de entrada de los dos contenedores). <b>Para tu Mac</b> (<code>mac/</code>): construir y subir la imagen, el token, el receptor, la ida y la vuelta con la Jetson, y <code>probar-py36.sh</code>, que prueba todo con Python 3.6 en Docker. <b>Para la Jetson</b> (<code>jetson/</code>, bash y Python 3.6, en <code>~/dojo/offline/</code>): revisar, jalar, instalar el servicio y las tres pruebas de romper. <b>Lo que escribes</b> (<code>pipeline/</code>) y las capturas de <code>entrada/</code>: las de la Mac son <b>REALES</b>; las de la Jetson, <b>muestras</b> del laboratorio con la forma exacta de las reales, más 3 variantes que salen mal a propósito.",
+    "trae": [
+      {
+        "que": "imagen/Dockerfile y imagen/offline/",
+        "detalle": "<code>FROM</code> la imagen de la estación 5 y una sola <code>COPY</code> (una capa de KB), <code>VOLUME /datos</code>, un <code>HEALTHCHECK</code> sin <code>--start-interval</code> (Docker 20.10). <code>evento.py</code> (los campos y el id), <code>buffer.py</code> (SQLite en WAL con FULL, la escritura atómica, la reserva, la purga), <code>banda.py</code> (cámara o fuente sintética, un evento por producto, la muestra de fotos dudosas), <code>enviador.py</code> (lotes, confirmar, espera creciente) y <code>servicio.py</code>."
+      },
+      {
+        "que": "mac/receptor.py y receptor.sh, token.sh",
+        "detalle": "El receptor (solo la biblioteca estándar; corre con Python 3.6 o más): escucha en la IP de tu Mac, puerto 8765, revisa en orden 403 (de fuera de tu red), 401 (sin token), 413 (cuerpo enorme) y 400 (forma mala), guarda con <code>INSERT OR IGNORE</code> y las fotos con su sha256. <code>token.sh</code> crea el token con permisos 600 y lo lleva a la Jetson sin imprimirlo."
+      },
+      {
+        "que": "mac/contexto.sh, construir.sh, subir.sh, llevar.sh, traer.sh, resumen.sh y probar-py36.sh",
+        "detalle": "La imagen (una capa encima de la de la estación 5), tu registro del puerto 5005, los scripts a la Jetson y las capturas de vuelta, lo que la Mac recibió, y todas las pruebas con Docker: los mismos scripts de <code>jetson/</code> con la red cortada (<code>docker network disconnect</code>), <code>kill -9</code>, <code>docker kill</code> a media escritura y un disco de 16 MB."
+      },
+      {
+        "que": "jetson/preparar.sh, jalar.sh, servicio.sh, estado.sh, sin-red.sh, despues-del-corte.sh y disco-lleno.sh",
+        "detalle": "Revisar sin cambiar nada, el <code>docker pull</code>, los dos contenedores con <code>--restart unless-stopped</code>, el atraso y el último envío, cortar la red 300 s y volverla a poner sola, lo que se ve antes y después de cortar la luz, y llenar un disco de prueba de 64 MB (nunca la microSD del sistema)."
+      },
+      {
+        "que": "caso.env, verificar.py y romper.py",
+        "detalle": "Los números del caso, cada uno con su fuente o <code>[supuesto]</code>: el ritmo de la banda, los topes de las fotos y del buffer, la espera del enviador, el puerto, los criterios de cada prueba. Los 10 checks y las 7 fallas."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/offline.py",
+        "hace": "Paso 3: <code>cuentas()</code> (lo que viaja y lo que se escribe en un día, y cuántos días aguanta el buffer). Paso 7: correrlo completo, que escribe <code>offline.md</code> y <code>decision.json</code>."
+      },
+      {
+        "archivo": "pipeline/entrega.py",
+        "hace": "Paso 4: <code>entrega()</code>, el corte de red: el atraso, cuánto tardó en vaciarse, lo que la banda guardó contra lo que la Mac recibió, y los huecos."
+      },
+      {
+        "archivo": "pipeline/cortes.py",
+        "hace": "Paso 5: <code>cortes()</code>, el corte de luz: que los dos contenedores volvieran solos, en cuánto, con la base sana y sin perder nada ya guardado."
+      },
+      {
+        "archivo": "pipeline/disco.py",
+        "hace": "Paso 6: <code>disco()</code>, el disco lleno: qué se soltó y en qué orden, que la banda no se cayera y que el buffer volviera a aceptar."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3) y Docker Desktop (se probó con 29.2.0), con las imágenes <code>dojo-camara-py36:jp46</code> (de la estación 2 de esta rama) y <code>python:3.6-slim</code> para las pruebas",
+      "La estación 5 de esta rama hecha: su imagen en tu Mac y en la Jetson, el volumen <code>dojo-motores</code> con el engine, tu registro en el puerto 5005 y su <code>decision.json</code> en <code>~/dojo-b5/borde-contenedor/</code>",
+      "La Jetson con JetPack 4.6.1, la cámara en CAM0, la fuente de barril (la vas a desconectar), en la misma red que tu Mac y sin nada más usando la cámara. Para la Jetson: ≈ 45 min, casi todo esperando las tres pruebas"
+    ],
+    "sustituciones": [
+      {
+        "nube": "La Jetson, para probar el buffer, el enviador y el receptor",
+        "local": "Python 3.6.9 y SQLite 3.22.0 en un contenedor de tu Mac (la imagen de la estación y dojo-camara-py36:jp46); el receptor en python:3.6-slim (Python 3.6.15, SQLite 3.34.1)",
+        "diferencia": "Las mismas versiones de la Jetson y los mismos scripts. No hay cámara, GPU, microSD, ext4 ni systemd: los tiempos y las escrituras son de la máquina virtual de Docker, no de la Jetson."
+      },
+      {
+        "nube": "Un corte de luz de verdad",
+        "local": "docker kill + docker start en tu Mac (mac-corte.txt)",
+        "diferencia": "Mata el proceso, no la máquina: el caché de páginas sobrevive. Sirve para probar que SQLite no se corrompe a media escritura y que todo vuelve; el corte de verdad es el de la Jetson, con el cable (paso 5)."
+      },
+      {
+        "nube": "El canal de una bodega de verdad (un servidor de mensajes, con TLS)",
+        "local": "receptor.py en tu Mac: HTTP en claro con token, solo en tu red",
+        "diferencia": "La misma idea (al menos una vez + id), sin cifrar: quien esté en tu red puede leer el token. Lo que cambia: firmar cada cuerpo con HMAC-SHA256 (solo la biblioteca estándar de Python 3.6; el token ya no viaja y un cuerpo repetido no hace daño porque el id es idempotente) o TLS con un certificado propio (el módulo <code>ssl</code> de 3.6)."
+      },
+      {
+        "nube": "Commits por lotes cuando el ritmo es alto",
+        "local": "Un commit por evento (0.67 por segundo)",
+        "diferencia": "Con lotes de 1–2 s se escribe menos en la microSD y un corte se lleva esos segundos. A este ritmo no hace falta (decisión de la estación)."
+      },
+      {
+        "nube": "Un dispositivo con reloj de hardware con pila, o con su NTP local",
+        "local": "La Nano sin pila en el RTC y sin internet",
+        "diferencia": "Después de un corte la hora puede saltar. Lo que cambia: una pila para el RTC (en la Nano hay que soldarla, según el foro de NVIDIA), un servidor NTP en la red de la bodega, o <code>fake-hwclock</code> (guarda la última hora; pide internet para instalarse). Aquí: <code>hora_mono</code>, el arranque y la hora de llegada en la Mac."
+      },
+      {
+        "nube": "Una tarjeta industrial con protección contra cortes, o una UPS",
+        "local": "Tu microSD de 64 GB y el cable de corriente",
+        "diferencia": "El software no puede prometer que una tarjeta de consumo sobreviva a un corte. Existen microSD industriales con protección contra cortes (sin cifra de precio aquí), y una UPS chica o un supercapacitor dan tiempo para apagar limpio."
+      },
+      {
+        "nube": "Un orden de arranque garantizado (Docker después de la cámara)",
+        "local": "La espera dentro de servicio.py (hasta 60 s por el socket) y el reintento de Docker",
+        "diferencia": "Un archivo extra de systemd para <code>docker.service</code> con <code>After=nvargus-daemon.service</code> ayuda, pero no garantiza que el socket ya exista. No se toca systemd en esta estación."
+      }
+    ],
+    "arranque": "unzip borde-offline.zip && cd borde-offline\npython3 verificar.py mundo scripts receptor py36 mac capturas",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las muestras completas, los scripts sanos, el receptor probado y las capturas REALES de la Mac en su lugar.",
+      "conceptos": [
+        "store-forward"
+      ],
+      "explica": "Lo que construye la imagen, prueba el buffer y recibe los eventos corre en tu Mac; lo que guarda y manda, en la Jetson, con los scripts del kit. Tu código no usa paquetes: solo Python. <code>verificar.py mundo scripts receptor py36 mac capturas</code> revisa Python, las muestras, la decisión de la estación 5, que el código de la imagen y de la Jetson sea de Python 3.6 y no haya perdido sus guardas (el id al guardar, fsync + rename, synchronous, el token de solo lectura, <code>--restart</code>), levanta el receptor en tu Mac y le manda eventos repetidos y un token malo, y revisa las capturas REALES de la Mac y las muestras de la Jetson. Los otros cuatro checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/antes-del-corte.txt\n./entrada/construir.txt\n./entrada/despues-del-corte.txt\n./entrada/disco-lleno.txt\n./entrada/estacion5/decision.json\n./entrada/jalar.txt\n./entrada/mac-arranque.txt\n./entrada/mac-corte.txt\n./entrada/mac-disco.txt\n./entrada/mac-kill.txt\n./entrada/mac-py36.txt\n./entrada/mac-red.txt\n./entrada/mac-resumen.json\n./entrada/mac-seguridad.txt\n./entrada/mac-servicio.txt\n./entrada/preparar.txt\n./entrada/servicio.txt\n./entrada/sin-red.txt\n./imagen/.dockerignore\n./imagen/Dockerfile\n./imagen/offline/banda.py\n./imagen/offline/buffer.py\n./imagen/offline/enviador.py\n./imagen/offline/evento.py\n./imagen/offline/servicio.py\n./imagen/offline/sintetica/correr-video-vic.txt\n./jetson/comun.sh\n./jetson/despues-del-corte.sh\n./jetson/disco-lleno.sh\n./jetson/estado.sh\n./jetson/jalar.sh\n./jetson/preparar.sh\n./jetson/servicio.sh\n./jetson/sin-red.sh\n./mac/construir.sh\n./mac/contexto.sh\n./mac/llevar.sh\n./mac/probar-py36.sh\n./mac/pruebas_py36.py\n./mac/receptor.py\n./mac/receptor.sh\n./mac/resumen.sh\n./mac/subir.sh\n./mac/token.sh\n./mac/traer.sh\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/cortes.py\n./pipeline/disco.py\n./pipeline/entrega.py\n./pipeline/offline.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts receptor py36 mac capturas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 17 muestras (10 REALES de la Mac, 7 MUESTRAS de la Jetson) y 3 variantes · la fuente sintética byte por byte · la decisión de la estación 5 (dojo/banda:9948ce17f47b)\n✓ scripts   7 scripts para Python 3.6 · 17 de bash · el id al guardar, fsync + rename, synchronous, la reserva y max_page_count · INSERT OR IGNORE, compare_digest con bytes y RFC 1918 · --restart, el token de solo lectura y /tmp\n✓ receptor  4 eventos → 4 aceptados; el mismo lote → 4 duplicados ignorados · token malo y con «ñ» → 401 · cuerpo enorme → 413 · el hueco del seq 4\n✓ py36      Python 3.6.9 + SQLite 3.22.0 del lado de la Jetson · ok 21/21 · 18844 B escritos por evento de 320 B (REAL, tu Mac)\n✓ mac       construir (1 capa nueva) · sin socket → 8, sin GPU → 3 · kill -9 → Docker reinicia, docker kill no · 5 kills a media escritura con integrity_check ok · 401/403/413/400 · 0 de 9 capturas son tuyas, las demás las REALES del kit\n✓ capturas  7 capturas con MUESTRAS (7 MUESTRA) · Docker 20.10 que arranca con la Jetson, el token 600 y el receptor a la vista · banda y enviador con --restart\n\n6/6 en verde"
+        },
+        {
+          "code": "python3 verificar.py entrega cortes disco listo",
+          "nota": "Es lo esperado (sale con código 1): el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ entrega   entrega() todavía es el esqueleto (paso 4: entrega)\n✗ cortes    cortes() todavía es el esqueleto (paso 5: cortes)\n✗ disco     disco() todavía es el esqueleto (paso 6: disco)\n✗ listo     cuentas() todavía es el esqueleto (paso 3: cuentas)\n\n0/4 en verde · falta: entrega, cortes, disco, listo"
+        },
+        {
+          "code": "grep -E '^[A-Z_]+=' caso.env",
+          "nota": "Los números del caso; cada uno trae su fuente o <code>[supuesto]</code> en <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "IMAGEN=dojo/banda-offline\nPLATAFORMA=linux/arm64\nCONTENEDOR_BANDA=banda\nCONTENEDOR_ENVIADOR=enviador\nVOLUMEN_MOTORES=dojo-motores\nVOLUMEN_DATOS=dojo-datos\nREGISTRO_PUERTO=5005\nREGISTRO_IMAGEN=registry:3\nBANDA=b1\nHOST_SSH=jetson-dojo\nSEG_PRODUCTO=1.5\nHORAS_DIA=24\nUMBRAL_DUDA=0.82\nFOTO_CADA=2\nFOTO_MAX_HORA=60\nFOTOS_MAX_MB=200\nFOTO_CALIDAD=85\nFOTO_KB=8\nSQLITE_SYNC=FULL\nSQLITE_ESPERA_S=10\nBUFFER_MAX_MB=500\nDISCO_RESERVA_MB=1024\nRESERVA_ARCHIVO_MB=1\nPURGA_LOTE=200\nRETENER_ENVIADOS_S=86400\nPURGAR_CADA_S=600\nDIAS_MIN=1\nARGUS_ESPERA_S=60\nLOTE=50\nENVIO_CADA_S=2\nTIMEOUT_S=10\nESPERA_MAX_S=60\nESTADO_CADA_S=30\nRESUMEN_CADA_S=60\nENVIADOR_MEMORIA=128m\nPUERTO_RECEPTOR=8765\nMAX_CUERPO=1048576\nMAX_FOTO=262144\nSIN_RED_S=300\nVACIAR_MAX_S=120\nPERDIDOS_MAX=0\nARRANQUE_MAX_S=180\nPERDIDOS_LUZ_MAX=1\nDISCO_PRUEBA_MB=64\nLOG_MAX=10m\nLOG_ARCHIVOS=3\nVIDEO_MBPS=4"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts receptor py36 mac capturas</code> en verde.",
+      "ojo": "Esta estación parte de la 5: su imagen tiene que estar en el Docker de tu Mac (la de esta estación se construye encima) y su <code>decision.json</code> en <code>entrada/estacion5/</code> (el kit trae la de muestra). Y Docker Desktop prendido."
+    },
+    {
+      "n": 1,
+      "id": "evento",
+      "titulo": "El evento, su id y el buffer",
+      "objetivo": "Leer qué lleva un evento, dónde nace su id, cómo se guarda (SQLite en WAL con FULL, un commit por evento) y cómo se escribe una foto sin dejarla a medias; y verlo correr con el Python y el SQLite de la Jetson.",
+      "conceptos": [
+        "evento",
+        "store-forward",
+        "transaccion",
+        "wal",
+        "fsync",
+        "atomica",
+        "idempotencia"
+      ],
+      "explica": "Por cada producto, <code>banda.py</code> arma un <b>evento</b>: un JSON con el veredicto, la confianza, el top1, el modelo, el engine y la hora. No lo manda: lo <b>guarda</b> en un buffer, una base SQLite en <code>/datos/buffer.db</code> (el volumen <code>dojo-datos</code> de la microSD). Mandarlo es trabajo de otro contenedor, el enviador (paso 4). Al guardarlo, <code>buffer.py</code> le pone su <b>id</b>: <code>&lt;banda&gt;-&lt;arranque8&gt;-&lt;seq&gt;</code>, la banda, los 8 primeros caracteres de un id al azar de este arranque, y el número de producto en este arranque. El id nace al guardar y nunca cambia: es lo que deja a la Mac reconocer un repetido. Cada evento es una <b>transacción</b> propia, en modo <b>WAL</b> con <code>synchronous=FULL</code>: cuando <code>COMMIT</code> regresa, el evento ya está en la microSD. Si el evento trae foto, la foto se escribe primero, de forma <b>atómica</b> (temporal, <code>fsync</code>, <code>rename</code>, <code>fsync</code> de la carpeta), y después la fila. Todo esto es Python 3.6 (corre en la Jetson); la prueba de abajo lo corrió REAL en un contenedor de tu Mac, no en la Jetson: Python 3.6.9 y SQLite 3.22.0 (los de JetPack 4.6.1) en la imagen de la estación, con la fuente sintética y sin cámara ni GPU; lo corrió <code>mac/probar-py36.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "imagen/offline/evento.py",
+          "code": "def hacer_id(banda, arranque, seq):\n    \"\"\"El id idempotente: «<banda>-<los 8 primeros del arranque>-<seq>». Lo llama buffer.guardar() (con el seq de banda.py),\n    nunca el enviador.\"\"\"\n    return \"{}-{}-{}\".format(banda, arranque[:8], int(seq))",
+          "nota": "Viene en el kit. El id: la banda, el arranque y el seq."
+        },
+        {
+          "lang": "python",
+          "path": "imagen/offline/buffer.py",
+          "code": "def fsync_carpeta(carpeta):\n    fd = os.open(carpeta or \".\", os.O_RDONLY)\n    try:\n        os.fsync(fd)                        # que el rename (la entrada de la carpeta) también llegue a la microSD\n    finally:\n        os.close(fd)\n\n\ndef escribir_atomico(ruta, datos):\n    \"\"\"Temporal en la MISMA carpeta (rename no cruza sistemas de archivos) → write → flush → fsync → rename → fsync de la\n    carpeta. El nombre bueno solo aparece cuando el archivo está completo y en la microSD; un corte a la mitad deja, a lo más,\n    un <ruta>.tmp-<pid> que se borra al abrir.\"\"\"\n    tmp = \"{}.tmp-{}\".format(ruta, os.getpid())\n    try:\n        with open(tmp, \"wb\") as f:\n            f.write(datos)\n            f.flush()\n            os.fsync(f.fileno())\n        os.replace(tmp, ruta)\n    except OSError:\n        try:\n            os.remove(tmp)\n        except OSError:\n            pass\n        raise\n    fsync_carpeta(os.path.dirname(ruta))\n\n\nclass Buffer(object):\n    ...\n\n    def _intento(self, evento, seq, foto_jpeg):\n        ev = dict(evento)\n        ev[\"seq\"] = int(seq)\n        ev[\"id\"] = ev_mod.hacer_id(self.banda, self.arranque, seq)\n        ev[\"arranque\"] = self.arranque\n        ev[\"banda\"] = self.banda\n        ev[\"foto\"] = None\n        foto_ruta, motivo_sin_foto = None, None\n        if foto_jpeg is not None:\n            motivo_sin_foto = self.fotos_pausadas = self._motivo_sin_foto(len(foto_jpeg))\n        try:\n            if foto_jpeg is not None and motivo_sin_foto is None:\n                nombre = ev[\"id\"] + \".jpg\"\n                try:\n                    escribir_atomico(os.path.join(self.fotos_dir, nombre), foto_jpeg)   # 1. la foto, completa y en disco\n                    foto_ruta = ev[\"foto\"] = nombre\n                except OSError as e:\n                    if not es_lleno(e):\n                        raise\n                    self.fotos_pausadas = motivo_sin_foto = \"disco lleno al escribir la foto\"\n            texto = ev_mod.a_json(ev)\n            self.db.execute(\"BEGIN IMMEDIATE\")           # el candado de escritura: nadie más escribe hasta el COMMIT\n            self.db.execute(\"INSERT INTO eventos (id, arranque, seq, json, foto, creado) VALUES (?, ?, ?, ?, ?, ?)\",\n                            (ev[\"id\"], self.arranque, ev[\"seq\"], texto, foto_ruta, time.time()))      # 2. la fila\n            if foto_ruta:\n                self.db.execute(\"INSERT INTO fotos (id, ruta, bytes, sha256, creada) VALUES (?, ?, ?, ?, ?)\",\n                                (ev[\"id\"], foto_ruta, len(foto_jpeg), hashlib.sha256(foto_jpeg).hexdigest(), time.time()))\n            self.db.execute(\"COMMIT\")                                                                   # 3. commit\n            return {\"guardado\": True, \"id\": ev[\"id\"], \"seq\": ev[\"seq\"], \"foto\": bool(foto_ruta), \"motivo\": motivo_sin_foto,\n                    \"bytes\": len(texto.encode(\"utf-8\")), \"evento\": ev}\n        except (sqlite3.OperationalError, OSError) as e:\n            if self.db.in_transaction:\n                try:\n                    self.db.execute(\"ROLLBACK\")\n                except sqlite3.OperationalError:\n                    pass\n            if foto_ruta:                                 # la fila no quedó: la foto tampoco\n                try:\n                    os.remove(os.path.join(self.fotos_dir, foto_ruta))\n                except OSError:\n                    pass\n            if es_lleno(e):\n                return {\"guardado\": False, \"id\": ev[\"id\"], \"seq\": ev[\"seq\"], \"motivo\": \"lleno\", \"error\": str(e)}\n            raise",
+          "nota": "Viene en el kit (Python 3.6). La escritura atómica y el intento de guardar un evento: 1. la foto, completa y en disco; 2. la fila; 3. el commit. Si no cabe, regresa «lleno» en lugar de tronar (paso 6)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n '/^CAMPOS = {/,/^}/p' imagen/offline/evento.py; grep -n 'def hacer_id' -A4 imagen/offline/evento.py",
+          "nota": "Los campos del evento (el segundo valor dice si puede ir vacío: solo la foto) y <code>hacer_id()</code>.",
+          "donde": "mac",
+          "salida": "CAMPOS = {\n    \"id\": (str, False), \"banda\": (str, False), \"arranque\": (str, False), \"seq\": (int, False), \"hora\": (str, False),\n    \"hora_mono\": ((int, float), False), \"producto\": (int, False), \"orden\": (str, False), \"veredicto\": (str, False),\n    \"top1\": (str, False), \"confianza\": ((int, float), False), \"p_min\": ((int, float), False), \"cuadros\": (int, False),\n    \"modelo\": (str, False), \"engine\": (str, False), \"foto\": (str, True), \"fuente\": (str, False),\n}\n43:def hacer_id(banda, arranque, seq):\n44-    \"\"\"El id idempotente: «<banda>-<los 8 primeros del arranque>-<seq>». Lo llama buffer.guardar() (con el seq de banda.py),\n45-    nunca el enviador.\"\"\"\n46-    return \"{}-{}-{}\".format(banda, arranque[:8], int(seq))\n47-"
+        },
+        {
+          "code": "sed -n '/^ESQUEMA = /,/^\"\"\"/p' imagen/offline/buffer.py | head -40",
+          "nota": "Las tablas del buffer: <code>eventos</code> (con <code>id UNIQUE</code> y <code>enviado</code> vacío hasta que la Mac lo confirma), <code>fotos</code>, <code>arranques</code> y <code>estado</code>. Sin AUTOINCREMENT: el seq lo pone la banda.",
+          "donde": "mac",
+          "salida": "ESQUEMA = \"\"\"\nCREATE TABLE IF NOT EXISTS arranques (arranque TEXT PRIMARY KEY, banda TEXT NOT NULL, inicio TEXT NOT NULL, mono REAL NOT NULL);\nCREATE TABLE IF NOT EXISTS eventos (\n    n INTEGER PRIMARY KEY,\n    id TEXT NOT NULL UNIQUE,\n    arranque TEXT NOT NULL REFERENCES arranques(arranque),\n    seq INTEGER NOT NULL,\n    json TEXT NOT NULL,\n    foto TEXT,\n    creado REAL NOT NULL,\n    enviado REAL,\n    intentos INTEGER NOT NULL DEFAULT 0,\n    error TEXT);\nCREATE INDEX IF NOT EXISTS eventos_por_enviar ON eventos(enviado, n);\nCREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, ruta TEXT NOT NULL, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL,\n                                  creada REAL NOT NULL, enviada REAL);\nCREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor INTEGER NOT NULL);\nINSERT OR IGNORE INTO estado (clave, valor) VALUES ('purgados', 0)\n\"\"\""
+        },
+        {
+          "code": "grep -n 'PRAGMA' imagen/offline/buffer.py | head -14",
+          "nota": "Lo que se le pide a SQLite al abrir: WAL, el <code>synchronous</code> de <code>caso.env</code> (FULL), la espera por el candado, las llaves foráneas y el tope del buffer (<code>max_page_count</code>, en cada apertura).",
+          "donde": "mac",
+          "salida": "13:    b.revisar()                                # PRAGMA integrity_check y las cuentas\n27:  - Topes: BUFFER_MAX_MB con PRAGMA max_page_count (SQLite responde «database or disk is full» al llegar, antes que el disco; no\n162:        modo = self.db.execute(\"PRAGMA journal_mode=WAL\").fetchone()[0]\n165:        self.db.execute(\"PRAGMA synchronous={}\".format(self.sync))\n166:        self.db.execute(\"PRAGMA busy_timeout={}\".format(int(espera * 1000)))\n167:        self.db.execute(\"PRAGMA foreign_keys=ON\")\n168:        self.db.execute(\"PRAGMA journal_size_limit={}\".format(4 * 1048576))   # después de un checkpoint, el WAL vuelve a ≤ 4 MB\n171:        pagina = self.db.execute(\"PRAGMA page_size\").fetchone()[0]\n172:        self.db.execute(\"PRAGMA max_page_count={}\".format(int(self.buffer_max_mb * 1048576 / pagina)))\n179:            v = self.db.execute(\"PRAGMA user_version\").fetchone()[0]\n184:                self.db.execute(\"PRAGMA user_version={}\".format(ESQUEMA_VERSION))\n260:            n = self.db.execute(\"PRAGMA freelist_count\").fetchone()[0]\n261:            return n * self.db.execute(\"PRAGMA page_size\").fetchone()[0] / 1048576.0\n405:                self.db.execute(\"PRAGMA wal_checkpoint(PASSIVE)\")"
+        },
+        {
+          "code": "grep -n 'def guardar' -A22 imagen/offline/buffer.py",
+          "nota": "<code>guardar()</code>: intenta; si no cupo, pausa las fotos, hace lugar y reintenta una vez sin foto; si aun así no cabe, el evento se pierde y deja un hueco. Nunca truena.",
+          "donde": "mac",
+          "salida": "280:    def guardar(self, evento, seq, foto_jpeg=None):\n281-        \"\"\"Un evento (sin id: se lo pone aquí, con el seq de banda.py) y, si se pide, su foto. Nunca truena por disco lleno.\n282-        → {\"guardado\", \"id\", \"seq\", \"foto\", \"motivo\", \"purgados\"}.\"\"\"\n283-        if self.arranque is None:\n284-            raise RuntimeError(\"primero nuevo_arranque()\")\n285-        if self._cabe_sin_reserva():\n286-            r = self._intento(evento, seq, foto_jpeg)\n287-            if r[\"guardado\"] or r[\"motivo\"] != \"lleno\":\n288-                return r\n289-        # No cupo (o solo cabría usando la reserva): se hace lugar (sin tocar lo que falta mandar) y un reintento sin foto.\n290-        self.fotos_pausadas = \"disco lleno\"\n291-        liberado = self.hacer_lugar()\n292-        if self._cabe_sin_reserva():\n293-            r = self._intento(evento, seq, None)\n294-        else:\n295-            r = {\"guardado\": False, \"id\": ev_mod.hacer_id(self.banda, self.arranque, seq), \"seq\": int(seq), \"motivo\": \"lleno\",\n296-                 \"error\": \"la reserva está suelta y no hay lugar sin ella\"}\n297-        r[\"purgados\"] = liberado\n298-        if not r[\"guardado\"]:\n299-            self.perdidos_disco += 1\n300-            r[\"motivo\"] = \"perdido_disco\"\n301-        return r\n302-"
+        },
+        {
+          "code": "sed -n '/^### version/,/^### escrituras/p' entrada/mac-py36.txt",
+          "nota": "REAL en un contenedor de tu Mac, no en la Jetson: Python 3.6.9 y SQLite 3.22.0 (los de JetPack 4.6.1) en la imagen de la estación, con la fuente sintética y sin cámara ni GPU; lo corrió <code>mac/probar-py36.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. SQLite 3.22.0 no tiene UPSERT (por eso <code>INSERT OR IGNORE</code>); los ids salen con la forma del contrato; <code>revisar()</code> dice WAL, FULL e <code>integrity_check</code> ok; y al reabrir se borran el temporal y la foto sin fila que dejó un «corte» a propósito.",
+          "donde": "contenedor",
+          "salida": "### version\npython 3.6.9\nsqlite 3.22.0\nok sqlite 3.22 (el de la Jetson) · 3.22.0\nupsert no existe (near \"ON\": syntax error)\nok UPSERT no existe en 3.22 (por eso INSERT OR IGNORE)\n### guardar\nlimpiados {'temporales': 0, 'fotos_sin_fila': 0}\nids b1-64e46fff-1 … b1-64e46fff-10\nok ids «<banda>-<arranque8>-<seq>»\nok los 10 se guardaron y 3 con foto\nrevisar {\"filas_sin_foto\": 0, \"fk\": 0, \"fotos_sin_fila\": 0, \"integrity_check\": \"ok\", \"journal_mode\": \"wal\", \"max_page_count\": 128000, \"quick_check\": \"ok\", \"sqlite\": \"3.22.0\", \"synchronous\": \"FULL\", \"temporales\": 0, \"user_version\": 1}\nok WAL + synchronous FULL + integrity ok\nok validar() acepta lo guardado\ncontar {\"enviados\": 4, \"fotos\": 3, \"guardados\": 10, \"pendientes\": 6, \"reserva\": true}\nok confirmar marca 4 y quedan 6\nok la reserva está\nlimpiados_al_reabrir {'temporales': 1, 'fotos_sin_fila': 1}\nok al reabrir borra la foto sin fila y el temporal\nmax_page_count 128000\nok max_page_count se pone en cada abrir"
+        },
+        {
+          "code": "cp ~/dojo-b5/borde-contenedor/decision.json entrada/estacion5/ && python3 verificar.py mundo scripts receptor",
+          "nota": "En tu Mac. Segundos. Copia la decisión de TU estación 5 (la de muestra se reemplaza). Lo que deberías ver: «✓ mundo … la decisión de la estación 5 (dojo/banda:&lt;tu huella&gt;)», «✓ scripts» y «✓ receptor», 3/3 en verde, como en el paso 0 pero con tu huella.",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "Sabes decir dónde nace el id y por qué ahí, qué hace <code>COMMIT</code> con FULL y en qué orden se escriben la foto y la fila. <code>verificar.py scripts py36</code> en verde.",
+      "ojo": "Los archivos de <code>imagen/offline/</code> corren en la Jetson con Python 3.6.9: nada de <code>capture_output=</code>, <code>dataclasses</code>, <code>fromisoformat</code> ni <code>ThreadingHTTPServer</code>, y SQLite 3.22: nada de UPSERT. <code>verificar.py scripts</code> lo revisa.",
+      "en_pagina": {
+        "conceptos": [
+          "evento",
+          "store-forward",
+          "transaccion",
+          "wal",
+          "fsync",
+          "atomica",
+          "idempotencia"
+        ],
+        "precalculos": [
+          "bytes",
+          "escrituras",
+          "lotes"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "imagen",
+      "titulo": "La imagen encima de la estación 5, el receptor y el token (REAL en tu Mac)",
+      "objetivo": "Construir la imagen como una capa encima de la de la estación 5, ver qué hace su arranque sin cámara ni GPU, levantar el receptor y el token, y probar todo con Python 3.6 en Docker.",
+      "conceptos": [
+        "token",
+        "red-local",
+        "argus"
+      ],
+      "explica": "La imagen de esta estación no empieza de cero: parte de la de la estación 5 (<code>FROM</code>) y le agrega una sola capa, la carpeta <code>offline/</code>. A la Jetson solo viaja esa capa. Su punto de entrada es <code>servicio.py</code>: con <code>banda</code> espera el socket de la cámara, corre el <code>arranque.py</code> de la estación 5 (la GPU y el engine) y luego <code>banda.py</code>; con <code>enviador</code>, el enviador. En tu Mac corre el <b>receptor</b>: un servidor HTTP chico (la biblioteca estándar) que escucha en la IP de tu Mac en tu red, puerto 8765, y solo acepta a quien viene de tu red local y trae el <b>token</b>. El token es un archivo con 32 bytes al azar, permisos 600, que viaja a la Jetson por <code>scp</code> y entra al enviador como archivo de solo lectura. <b>El riesgo, dicho:</b> el receptor habla HTTP en claro. Alguien en tu misma red puede leer el token en el camino y meter eventos y fotos falsas; esas fotos alimentan el reentrenamiento de la estación 7. Firmar cada cuerpo con HMAC o usar TLS es «lo que cambia» (contexto opcional): aquí la defensa es token + solo tu red + ningún puerto abierto en el router. Las salidas de este paso son REALES, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13: la imagen, el receptor en <code>python:3.6-slim</code> y la banda y el enviador con Python 3.6.9 y SQLite 3.22.0 en contenedores, unidos por una red de Docker.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "grep -v '^#' imagen/Dockerfile | grep -v '^$'",
+          "nota": "Solo las instrucciones: <code>FROM</code> la imagen de la estación 5 (su etiqueta llega como <code>--build-arg</code>), una <code>COPY</code>, el volumen, el <code>HEALTHCHECK</code> y el punto de entrada.",
+          "donde": "mac",
+          "salida": "ARG BASE_B5=dojo/banda:sin-huella\nFROM ${BASE_B5}\nCOPY offline/ /opt/dojo/offline/\nVOLUME /datos\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3 \\\n  CMD python3 /opt/dojo/offline/servicio.py sano > /dev/null || exit 1\nENTRYPOINT [\"python3\", \"/opt/dojo/offline/servicio.py\"]\nCMD [\"banda\"]\nARG HUELLA=sin-huella\nLABEL org.opencontainers.image.title=\"dojo/banda-offline\" \\\n      org.opencontainers.image.description=\"La banda de empaque sin internet (IA en el borde, estación 6): eventos a un buffer SQLite y un enviador a la Mac\" \\\n      org.opencontainers.image.source=\"https://dojo.trueml.app/borde/offline/\" \\\n      org.opencontainers.image.version=\"${HUELLA}\" \\\n      org.opencontainers.image.base.name=\"${BASE_B5}\" \\\n      dojo.huella=\"${HUELLA}\""
+        },
+        {
+          "code": "sed -n '/^### capas/,/^### historia/p' entrada/construir.txt",
+          "nota": "La captura REAL de <code>mac/construir.sh</code>: 22 capas de la imagen de la estación 5 y 1 nueva, en 0.39 s con la caché.",
+          "donde": "mac",
+          "salida": "### capas\ncapas_base 22\ncapas_imagen 23\ncapas_compartidas 22\ncapas_nuevas 1\ncapa_nueva sha256:9e3c900fbbca9336fb876eaa39f26da8869bbf30f2c54c9c7f159d3324b6717d\n### historia"
+        },
+        {
+          "code": "bash mac/contexto.sh && bash mac/construir.sh",
+          "nota": "En tu Mac, con la imagen de la estación 5 en tu Docker. ≈ 10 s. Lo que deberías ver: «✓ huella … → la imagen será dojo/banda-offline:…», el build con una sola capa nueva y, al final, «→ …/entrada/construir.txt · código 0 · … s» y «✓ dojo/banda-offline:… · 1 capa(s) nueva(s) encima de dojo/banda:&lt;tu huella de la 5&gt;».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/subir.sh",
+          "nota": "En tu Mac, con tu registro de la estación 5 en el puerto 5005. Segundos. Lo que deberías ver: las capas de la estación 5 «Layer already exists», una sola que sube, y al final la línea para la Jetson: «en la Jetson: bash ~/dojo/offline/jalar.sh &lt;ip-de-tu-mac&gt;:5005/dojo/banda-offline:&lt;huella&gt;». Anótala: el paso 3 la usa.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### sin_socket/,/^### fin/p' entrada/mac-arranque.txt | cut -c1-200",
+          "nota": "REAL en un contenedor de tu Mac, no en la Jetson: Python 3.6.9 y SQLite 3.22.0 (los de JetPack 4.6.1) en la imagen de la estación, con la fuente sintética y sin cámara ni GPU; lo corrió <code>mac/probar-py36.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. Sin el socket de la cámara, <code>servicio.py banda</code> espera (aquí 3 s; en la Jetson 60) y sale con el código 8; con un socket de mentira pasa al <code>arranque.py</code> de la estación 5, que para con el 3 porque no hay GPU. Los dos son salidas ≠ 0: con <code>--restart</code>, Docker vuelve a intentar.",
+          "donde": "contenedor",
+          "salida": "### sin_socket\ndocker run --rm -e DOJO_ARGUS_ESPERA_S=3 dojo/banda-offline:22e4df348ecc banda\n### alto\ncodigo 8\nmotivo /tmp/argus_socket no es un socket después de 3 s (no existe: ¿nvargus-daemon corre? ¿el contenedor monta -v /tmp:/tmp?)\nsignifica sin el socket de nvargus-daemon no hay cámara CSI; salgo con 8 y Docker me reintenta (--restart)\ncodigo 8\n### socket_falso\n(un socket de mentira en /tmp/argus_socket; luego servicio.py banda: arranque.py de la estación 5 busca la GPU)\nargus_socket listo en 0 s\n# arranque | arranque.py v1 | 2026-12-13T13:28:28+00:00 | host fe2b43dc970b\n\n### gpu\ndev /dev/nvhost-ctrl-gpu no\ndev /dev/nvhost-gpu no\ndev /dev/nvhost-as-gpu no\ndev /dev/nvmap no\ncudart no (libcudart.so.10.2: cannot open shared object file: No such file or directory)\ntensorrt no (No module named 'tensorrt')\nl4t no hay /etc/nv_tegra_release\ntarjeta desconocida\nNVIDIA_VISIBLE_DEVICES all\ngpu_ok no\ntensorrt_ok no\n### alto\ncodigo 3\nmotivo no hay GPU de NVIDIA en este contenedor: faltan los dispositivos de la GPU (/dev/nvhost-ctrl-gpu, /dev/nvhost-gpu, /dev/nvhost-as-gpu, /dev/nvmap); libcudart con una GPU (no se pudo cargar); Te\nsignifica corriste sin --runtime nvidia, o no estás en una Jetson. La imagen NO trae CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson al arrancar (los .csv de /etc/nvidia-container-ru\narreglos:\ns_arranque 0.00\ncodigo 3\n### fin"
+        },
+        {
+          "code": "sed -n '1,40p' mac/receptor.py",
+          "nota": "El principio de <code>mac/receptor.py</code>: lo que revisa y en qué orden, sus rutas, y el riesgo de HTTP en claro escrito en el código.",
+          "donde": "mac",
+          "salida": "#!/usr/bin/env python3\n\"\"\"El receptor de la oficina: corre en tu Mac y recibe los eventos (y las fotos dudosas) de cada banda. Solo la biblioteca\nestándar; corre con el Python de tu Mac y con Python 3.6 (las pruebas lo corren en python:3.6-slim). Lo arranca mac/receptor.sh.\n\n    python3 mac/receptor.py --escuchar 192.168.1.7:8765 --token-archivo ~/dojo-b6/secretos/token --datos ~/dojo-b6/recibido\n\nLo que revisa, en este orden, antes de tocar nada:\n  403  la IP de quien llama no está en las redes permitidas (--red; por omisión las privadas de RFC 1918 y la Mac misma):\n       aunque alguien llegara a este puerto desde fuera de la casa, no pasa.\n  401  sin «Authorization: Bearer <token>» o con otro token (comparado con hmac.compare_digest: no deja adivinarlo por tiempos).\n  413  el cuerpo pasa MAX_CUERPO (eventos) o MAX_FOTO (una foto): ni lo lee.\n  400  el JSON no tiene la forma {\"banda\", \"eventos\": [...]}.\nRutas:\n  GET  /salud                 → «ok» (sin token: para saber si está vivo)\n  POST /eventos               → {\"aceptados\": [ids], \"duplicados\": [ids], \"rechazados\": [{\"id\", \"errores\"}]}\n                                INSERT OR IGNORE por id: un evento que ya estaba es «duplicado» (y NO se vuelve a guardar).\n                                Para el enviador, aceptado y duplicado son lo mismo: ya está aquí.\n  PUT  /fotos/<id>.jpg        → 201 (X-Sha256 tiene que cuadrar; se escribe atómica: temporal, fsync, rename)\n  GET  /resumen               → totales, duplicados ignorados y huecos de seq por arranque (con token)\nGuarda en <datos>/recibido.db (SQLite, WAL) y <datos>/fotos/. Escucha en UNA IP (la de tu Mac en tu red), no en 0.0.0.0.\n\nHTTP en claro con token, solo en tu red local (decisión de la estación). El riesgo, dicho: el token viaja sin cifrar; alguien en\nla misma red (la misma Wi-Fi) lo puede leer y meter eventos y fotos falsas, y las fotos alimentan el reentrenamiento de la\nestación 7 (envenenamiento de datos). Lo que cambia en una bodega de verdad: firmar cada cuerpo con HMAC (el token ya no viaja)\no TLS (https, un certificado propio). Aquí no se construyen: la lección es token + red privada + nada abierto hacia internet\n(ningún port forwarding en el router). Y http.server es de laboratorio: la documentación de Python no lo recomienda en producción.\n\nEscrito para Python 3.6: socketserver.ThreadingMixIn + HTTPServer (ThreadingHTTPServer es de 3.7), sin UPSERT (SQLite 3.24+).\n\"\"\"\nimport argparse\nimport hashlib\nimport hmac\nimport http.server\nimport io\nimport ipaddress\nimport json\nimport os\nimport re\nimport socketserver\nimport sqlite3"
+        },
+        {
+          "code": "sed -n '/^### red_permitida/,/^### log_receptor/p' entrada/mac-seguridad.txt | cut -c1-160",
+          "nota": "REAL en contenedores de tu Mac: el receptor en <code>python:3.6-slim</code> y los clientes con Python 3.6.9. Sin token, con otro token o con uno con «ñ»: 401 (no 500); un cuerpo de 2 MB: 413; desde otra red privada que no es la tuya: 403 aunque traiga el token; el token no aparece en el entorno del enviador y no se puede escribir. Y el receptor se niega a escuchar en 0.0.0.0.",
+          "donde": "contenedor",
+          "salida": "### red_permitida\n(desde un contenedor en dojo-b6-red, la red permitida: --red 172.27.0.0/16)\nsalud_sin_token 200 ok\nresumen_sin_token 401 {\"error\": \"sin token o con otro token\"}\ntoken_equivocado 401 {\"error\": \"sin token o con otro token\"}\ntoken_no_ascii 401 {\"error\": \"sin token o con otro token\"}\ncuerpo_enorme 413 {\"error\": \"el cuerpo pesa 2000000 bytes y el máximo es 1048576\"}\njson_roto 400 {\"error\": \"se esperaba {\\\"banda\\\": \\\"…\\\", \\\"eventos\\\": [...]} (JSONDecodeError)\"}\nforma_mala 400 {\"error\": \"se esperaba {\\\"banda\\\": \\\"…\\\", \\\"eventos\\\": [...]} (KeyError)\"}\nevento_malo 200 {\"aceptados\": [], \"duplicados\": [], \"rechazados\": [{\"id\": \"b1-x-1\", \"errores\": [\"falta «ba\nfoto_sha_mala 400 {\"error\": \"la foto llegó incompleta o distinta (X-Sha256 no cuadra)\"}\nruta_rara 404 {\"error\": \"no hay /../../etc/passwd\"}\n### otra_red\n(desde un contenedor en dojo-b6-otra: otra red privada que NO está en --red)\notra_red_salud 403 {\"error\": \"tu IP (172.28.0.3) no está en las redes permitidas\"}\notra_red_con_token 403 {\"error\": \"tu IP (172.28.0.3) no está en las redes permitidas\"}\n### token\nenv_enviador DOJO_RECEPTOR=http://dojo-b6-receptor:8765 DOJO_BANDA=b1 \ntoken_en_env 0\nmontaje bind → /run/secretos/token rw=false\nescribir sh: 1: cannot create /run/secretos/token: Read-only file system\npermisos_host 600\n### escuchar_todo\n(receptor.py --escuchar 0.0.0.0:8765 sin --todas-las-interfaces)\n✗ --escuchar 0.0.0.0:8765: escuchar en todas las interfaces abre el puerto también en las redes que no son tu casa (el Wi-Fi de un café, una VPN). Usa la IP\n### log_receptor"
+        },
+        {
+          "code": "bash mac/probar-py36.sh",
+          "nota": "Lo que imprime la prueba completa (≈ 10 min, una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13). Cada captura queda en <code>entrada/mac-*.txt</code>: son las salidas REALES de esta página. Las 8 partes: versiones, el arranque sin cámara, el servicio, la red cortada, procesos muertos, el «corte» con <code>docker kill</code>, el disco lleno y la seguridad.",
+          "donde": "contenedor",
+          "salida": "== la red, el token y el receptor (python:3.6-slim)\n✓ en ~/dojo-b6/prueba-py36/jetson/offline (sin Jetson)\n   receptor en http://dojo-b6-receptor:8765 (red 172.27.0.0/16)\n== 1/8 las versiones y pruebas_py36.py (≈ 1 min)\nok 21/21 codigo 0 \n== 2/8 servicio.py banda sin GPU ni cámara (≈ 20 s)\ncodigo 8 codigo 8 codigo 3 codigo 3 \n== 3/8 jetson/servicio.sh instalar (≈ 40 s: el HEALTHCHECK corre cada 30 s)\n  env DOJO_RECEPTOR=http://dojo-b6-receptor:8765\n  env DOJO_BANDA=b1\n→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/servicio.txt\n== 4/8 jetson/sin-red.sh 60 (≈ 2 min)\ncorte_s 61.2\nvaciar_s 11.1\n== 5/8 matar procesos (≈ 2 min)\nreinicio_enviador si (RestartCount 0 → 1)\nreinicio_banda si (RestartCount 0 → 1)\ndespues_de_docker_kill exited exit=137 reinicios=1\nronda 1 integrity_check ok guardados 26201 arranques 1 temporales 0\nronda 2 integrity_check ok guardados 41116 arranques 2 temporales 0\nronda 3 integrity_check ok guardados 57850 arranques 3 temporales 0\nronda 4 integrity_check ok guardados 83442 arranques 4 temporales 0\nronda 5 integrity_check ok guardados 107204 arranques 5 temporales 0\n== 6/8 jetson/despues-del-corte.sh (docker kill + docker start; ≈ 1 min)\n→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/antes-del-corte.txt · ahora desconecta la corriente de la Jetson (el cable), espera 10 s y conéctala\ndojo-b6-banda estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.683606548Z vida_s=20 desde_boot_s=46771.9\ndojo-b6-enviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.77241609Z vida_s=21 desde_boot_s=46771.0\n→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/despues-del-corte.txt\n== 7/8 jetson/disco-lleno.sh en un tmpfs de 16 MB (≈ 2–4 min)\nllenar_s 31.8\nprimer_perdido_s 15.8\nperdidos_al_llenarse 7600\nperdidos_con_enviador 2176\n== 8/8 seguridad (≈ 20 s)\nsalud_sin_token 200 resumen_sin_token 401 token_equivocado 401 token_no_ascii 401 cuerpo_enorme 413 json_roto 400 forma_mala 400 evento_malo 200 foto_sha_mala 400 ruta_rara 404 otra_red_salud 403 otra_red_con_token 403 \n✓ las capturas en ~/dojo-b6/borde-offline/entrada: mac-arranque.txt mac-corte.txt mac-disco.txt mac-kill.txt mac-py36.txt mac-red.txt mac-resumen.json mac-seguridad.txt mac-servicio.txt"
+        },
+        {
+          "code": "bash mac/probar-py36.sh",
+          "nota": "En tu Mac, con Docker Desktop prendido y tu imagen ya construida. ≈ 10 min. Las mismas pruebas, con tu imagen. Lo que deberías ver: «ok 21/21 codigo 0», «codigo 8 codigo 8 codigo 3 codigo 3», un corte de ≈ 61 s vaciado en segundos, los dos «reinicio … si (RestartCount 0 → 1)», las 5 rondas con «integrity_check ok», el disco lleno con perdidos, y la fila de códigos 200 401 401 401 413 400 400 200 400 404 403 403. Tus segundos cambian; los códigos no deberían.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/token.sh && bash mac/receptor.sh arrancar && bash mac/token.sh --llevar && bash mac/llevar.sh",
+          "nota": "En tu Mac, con la Jetson prendida y en tu red. Segundos. Lo que deberías ver: «✓ token nuevo en ~/dojo-b6/secretos/token», «✓ receptor en http://&lt;la IP de tu Mac&gt;:8765 (pid …)», «✓ token en jetson-dojo:~/dojo/offline/secretos/token (… no se imprimió)» y «✓ en jetson-dojo:~/dojo/offline/». El token nunca sale en la pantalla. Si tienes prendido el firewall de macOS (suele venir apagado; <code>receptor.sh</code> te dice cómo está), la primera vez pregunta si Python puede aceptar conexiones: sí.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py scripts receptor py36 mac",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts   7 scripts para Python 3.6 · 17 de bash · el id al guardar, fsync + rename, synchronous, la reserva y max_page_count · INSERT OR IGNORE, compare_digest con bytes y RFC 1918 · --restart, el token de solo lectura y /tmp\n✓ receptor  4 eventos → 4 aceptados; el mismo lote → 4 duplicados ignorados · token malo y con «ñ» → 401 · cuerpo enorme → 413 · el hueco del seq 4\n✓ py36      Python 3.6.9 + SQLite 3.22.0 del lado de la Jetson · ok 21/21 · 18844 B escritos por evento de 320 B (REAL, tu Mac)\n✓ mac       construir (1 capa nueva) · sin socket → 8, sin GPU → 3 · kill -9 → Docker reinicia, docker kill no · 5 kills a media escritura con integrity_check ok · 401/403/413/400 · 0 de 9 capturas son tuyas, las demás las REALES del kit\n\n4/4 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py scripts receptor py36 mac</code> en verde: la imagen con una capa nueva, el 8 sin socket y el 3 sin GPU, <code>kill -9</code> reinicia y <code>docker kill</code> no, y el receptor con 401, 403 y 413 donde van.",
+      "ojo": "El receptor escucha en la IP de tu Mac en tu red, no en 0.0.0.0, y no se abre ningún puerto en el router: esto no se expone a internet. Si la IP de tu Mac cambia (otro router, otra red), <code>bash mac/receptor.sh arrancar</code> y <code>bash mac/llevar.sh</code> otra vez.",
+      "en_pagina": {
+        "conceptos": [
+          "token",
+          "red-local"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "cuentas",
+      "titulo": "La banda como servicio en la Jetson, y la cuenta de un día",
+      "objetivo": "Instalar banda y enviador en la Jetson con --restart unless-stopped, ver que arrancan y mandan, y escribir cuentas(): lo que viaja, lo que se escribe y cuántos días aguanta el buffer.",
+      "conceptos": [
+        "restart",
+        "systemd",
+        "argus"
+      ],
+      "explica": "<code>jetson/servicio.sh instalar</code> arma los dos contenedores con la misma imagen. <b>banda</b>: los flags de la <code>decision.json</code> de la estación 5 (<code>--runtime nvidia</code>, el volumen del engine, <code>DOJO_TARJETA</code>, <code>--memory</code>), con <code>-v /tmp:/tmp</code> en lugar del socket suelto, y el volumen <code>dojo-datos</code>. <b>enviador</b>: sin GPU ni cámara, 128 MB de memoria, el mismo volumen y el token como archivo de solo lectura. Los dos con <code>--restart unless-stopped</code>: Docker los arranca cuando arranca él (con la Jetson, porque <code>docker.service</code> está habilitado en <b>systemd</b>) y cuando el proceso sale con error. Y logs con tope (10 MB × 3): también se escriben en la microSD. Con la banda corriendo, la cuenta de un día: cuántos eventos y cuántos MB, contra el video; cuántas fotos dudosas al tope; cuánto crece la base y cuántos días caben; y lo que se escribe de verdad en la microSD. En tu Mac escribes <code>cuentas()</code>, con lo medido en <code>mac-py36.txt</code> (REAL) y, si ya está, lo que midió <code>sin-red.sh</code> en la Jetson.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/offline.py",
+          "code": "def cuentas(c: dict, medido: dict) -> dict:\n    \"\"\"Las cuentas de un día de banda. medido = {json_bytes, base_bytes_por_evento, escritos_por_evento_mac,\n    escritos_por_evento_jetson (o None), muestra_jetson}. Devuelve:\n\n    - eventos_dia = HORAS_DIA · 3600 / SEG_PRODUCTO\n    - eventos_mb_dia = json_bytes · eventos_dia / 10⁶ (lo que viaja por la red)\n    - video_mb_dia = VIDEO_MBPS · 10⁶ / 8 · 3600 · HORAS_DIA / 10⁶ (el video si se mandara) y veces = video / eventos\n    - fotos_dia_max = FOTO_MAX_HORA · HORAS_DIA; fotos_mb_dia = fotos_dia_max · FOTO_KB / 1024; dias_fotos = FOTOS_MAX_MB / fotos_mb_dia\n    - buffer_mb_dia = base_bytes_por_evento · eventos_dia / 10⁶ (lo que crece buffer.db sin enviar);\n      dias_buffer = BUFFER_MAX_MB / buffer_mb_dia, y alcanza = dias_buffer ≥ DIAS_MIN\n    - escritura_mb_dia_mac = escritos_por_evento_mac · eventos_dia / 10⁶ (WAL + checkpoints + fsync: lo que de verdad se escribe)\n      y amplificacion = escritos_por_evento_mac / json_bytes; lo mismo con lo medido en la Jetson si lo hay\"\"\"\n    eventos_dia = c[\"HORAS_DIA\"] * 3600 / c[\"SEG_PRODUCTO\"]\n    jb = medido[\"json_bytes\"]\n    ev_mb = jb * eventos_dia / 1e6\n    video_mb = c[\"VIDEO_MBPS\"] * 1e6 / 8 * 3600 * c[\"HORAS_DIA\"] / 1e6\n    fotos_dia = c[\"FOTO_MAX_HORA\"] * c[\"HORAS_DIA\"]\n    fotos_mb = fotos_dia * c[\"FOTO_KB\"] / 1024\n    buf_mb = medido[\"base_bytes_por_evento\"] * eventos_dia / 1e6\n    r = {\"eventos_dia\": round(eventos_dia), \"json_bytes\": jb, \"eventos_mb_dia\": round(ev_mb, 1),\n         \"video_mb_dia\": round(video_mb), \"veces\": round(video_mb / ev_mb),\n         \"fotos_dia_max\": fotos_dia, \"fotos_mb_dia\": round(fotos_mb, 1), \"dias_fotos\": round(c[\"FOTOS_MAX_MB\"] / fotos_mb, 1),\n         \"buffer_mb_dia\": round(buf_mb, 1), \"dias_buffer\": round(c[\"BUFFER_MAX_MB\"] / buf_mb, 1),\n         \"escritura_mb_dia_mac\": round(medido[\"escritos_por_evento_mac\"] * eventos_dia / 1e6),\n         \"amplificacion_mac\": round(medido[\"escritos_por_evento_mac\"] / jb)}\n    r[\"alcanza\"] = r[\"dias_buffer\"] >= c[\"DIAS_MIN\"]\n    if medido.get(\"escritos_por_evento_jetson\"):\n        r[\"escritura_mb_dia_jetson\"] = round(medido[\"escritos_por_evento_jetson\"] * eventos_dia / 1e6)\n        r[\"amplificacion_jetson\"] = round(medido[\"escritos_por_evento_jetson\"] / jb)\n    return r",
+          "nota": "<code>cuentas()</code> es tuya; el archivo completo, en el paso 7."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n '/^### comandos/,/^### systemd/p' entrada/servicio.txt | fold -w 200; sed -n '/^### espera/,/^### linea/p' entrada/servicio.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: los dos <code>docker run</code>, la espera hasta «healthy» (30.9 s en la muestra) y lo que dice <code>docker inspect</code>: <code>restart=unless-stopped</code>, <code>/tmp</code> montado y el token con <code>rw=false</code>. La IP del receptor es la de la muestra; la tuya la pone <code>llevar.sh</code>.",
+          "donde": "mac",
+          "salida": "### comandos\ndocker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ip\nc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:2\n2e4df348ecc banda\ndocker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src\n=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador\n### systemd\n### espera\nt,banda,salud_banda,enviador,salud_enviador\n0.2,running,starting,running,starting\n30.9,running,healthy,running,healthy\n### inspect\n/banda restart=unless-stopped log=json-file max-file=3 max-size=10m red=host runtime=nvidia memoria=1207959552 reinicios=0\n  monta volume dojo-motores → /motores rw=true\n  monta bind /tmp → /tmp rw=true\n  monta bind /etc/nv_tegra_release → /etc/nv_tegra_release rw=false\n  monta volume dojo-datos → /datos rw=true\n  env DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit\n  env DOJO_BANDA=b1\n/enviador restart=unless-stopped log=json-file max-file=3 max-size=10m red=host runtime=runc memoria=134217728 reinicios=0\n  monta volume dojo-datos → /datos rw=true\n  monta bind /home/dojo/dojo/offline/secretos/token → /run/secretos/token rw=false\n  env DOJO_RECEPTOR=http://192.168.1.7:8765\n  env DOJO_BANDA=b1\n### linea"
+        },
+        {
+          "code": "sed -n '/^### espera/,/^### linea/p' entrada/mac-servicio.txt",
+          "nota": "Lo mismo, REAL en contenedores de tu Mac (los mismos <code>servicio.sh</code>, con la fuente sintética): «healthy» a los 6.4 s. Ahí no hay GPU (<code>runtime=runc</code>) ni el engine de la estación 5: el volumen de <code>/motores</code> es uno vacío.",
+          "donde": "contenedor",
+          "salida": "### espera\nt,banda,salud_banda,enviador,salud_enviador\n0.0,running,starting,running,starting\n6.4,running,healthy,running,healthy\n### inspect\n/dojo-b6-banda restart=unless-stopped log=json-file max-file=3 max-size=10m red=dojo-b6-red runtime=runc memoria=1207959552 reinicios=0\n  monta volume dojo-b6-datos → /datos rw=true\n  monta volume 2437006d391aeee20690a1b3f16a1e5137885c57403378e5655f9065032e27c1 → /motores rw=true\n  env DOJO_BANDA=b1\n/dojo-b6-enviador restart=unless-stopped log=json-file max-file=3 max-size=10m red=dojo-b6-red runtime=runc memoria=134217728 reinicios=0\n  monta volume dojo-b6-datos → /datos rw=true\n  monta bind ~/dojo-b6/prueba-py36/jetson/offline/secretos/token → /run/secretos/token rw=false\n  monta volume 26e61441952ee0e97d6051678232848cdb03cf91e0f761f2f690451346b4a809 → /motores rw=true\n  env DOJO_RECEPTOR=http://dojo-b6-receptor:8765\n  env DOJO_BANDA=b1\n### linea"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/preparar.sh'",
+          "nota": "En la Jetson. ≈ 5 s; no cambia nada. Lo que deberías ver (la forma está en <code>entrada/preparar.txt</code>, MUESTRA): Docker 20.10.algo linux/arm64 con <code>docker</code> y <code>containerd</code> «enabled active», python 3.6.9 y sqlite 3.22.0, el volumen <code>dojo-motores</code>, el token con permisos 600, el receptor con «salud ok», <code>/</code> en ext4, <code>argus_socket socket</code> y la sección del reloj. Dos cosas que la muestra supone y tu Jetson dice: si <code>NetworkManager-wait-online</code> está «enabled» y qué dice «System clock synchronized».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/jalar.sh <ip_mac>:5005/dojo/banda-offline:<huella>'",
+          "nota": "En la Jetson. Segundos: solo baja una capa. La línea exacta la dio <code>subir.sh</code>. Lo que deberías ver (MUESTRA en <code>entrada/jalar.txt</code>): las capas de la estación 5 «Already exists», <b>una</b> «Pull complete», «codigo 0» y <code>linux/arm64</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/servicio.sh instalar'",
+          "nota": "En la Jetson. ≈ 1 min (espera el HEALTHCHECK, que corre cada 30 s). Lo que deberías ver: los dos <code>docker run</code> con <code>--restart unless-stopped</code> (el de banda con <code>--runtime nvidia</code> y <code>-v /tmp:/tmp</code>; el del enviador con <code>--mount …,readonly</code> y sin el token en <code>-e</code>), docker y containerd «enabled», la espera hasta «healthy» en los dos, e inspect con el token <code>rw=false</code>. La muestra dice «healthy» a los 30.9 s.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'sleep 60; bash ~/dojo/offline/estado.sh; ls -la /tmp/argus_socket; docker logs banda 2>&1 | head -30'",
+          "nota": "En la Jetson. ≈ 1 min (espera 60 s a propósito). Lo que deberías ver: <code>estado.sh</code> con el atraso cerca de 0, la red bien y los dos contenedores arriba y «healthy»; <code>/tmp/argus_socket</code> como socket (la <code>s</code> al principio: <code>srw…</code>); y en los logs de la banda «argus_socket listo en N s», la salida de <code>arranque.py</code> de la estación 5 con el engine «reusado», y los productos. Si sale <code>### alto</code>, trae su código: 8 es el socket de la cámara, 3 la GPU.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\nimport json, sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom mundo.comun import caso\nimport offline\nm = offline.medido()\nprint(json.dumps(offline.cuentas(caso(), m), ensure_ascii=False, indent=1))\nEOF",
+          "nota": "Tu <code>cuentas()</code> con lo medido: 57,600 eventos al día, 18.4 MB contra 43,200 de video, las fotos al tope, 18.5 días de buffer, y lo escrito en la microSD: 1,085 MB al día con lo de tu Mac (REAL) y 818 con la MUESTRA de la Jetson.",
+          "donde": "mac",
+          "salida": "{\n \"eventos_dia\": 57600,\n \"json_bytes\": 320.0,\n \"eventos_mb_dia\": 18.4,\n \"video_mb_dia\": 43200,\n \"veces\": 2344,\n \"fotos_dia_max\": 1440,\n \"fotos_mb_dia\": 11.2,\n \"dias_fotos\": 17.8,\n \"buffer_mb_dia\": 27.0,\n \"dias_buffer\": 18.5,\n \"escritura_mb_dia_mac\": 1085,\n \"amplificacion_mac\": 59,\n \"alcanza\": true,\n \"escritura_mb_dia_jetson\": 818,\n \"amplificacion_jetson\": 44\n}"
+        }
+      ],
+      "verifica": "<code>cuentas()</code> da 57,600 eventos al día, 2,344 veces menos que el video y 18.5 días de buffer (≥ 1). El check <code>listo</code> la revisa con lo medido del laboratorio; termina de pasar en el paso 7.",
+      "ojo": "La cámara es de un proceso a la vez: con la banda en su contenedor, nada de <code>camara.py</code> en otra terminal. Para parar el servicio a propósito: <code>bash ~/dojo/offline/servicio.sh quitar</code> (o <code>docker stop</code>), nunca <code>docker kill</code>: deja el contenedor «parado a mano» y no vuelve ni con un corte.",
+      "en_pagina": {
+        "conceptos": [
+          "restart",
+          "systemd",
+          "argus"
+        ],
+        "precalculos": [
+          "fotos",
+          "buffer"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "entrega",
+      "titulo": "Se va la red: nada se pierde, nada se duplica",
+      "objetivo": "Cortar la red 5 minutos en la Jetson y ver crecer y vaciarse el atraso; ver un reenvío que la Mac ignora; escribir entrega().",
+      "conceptos": [
+        "al-menos-una-vez",
+        "backoff",
+        "seq"
+      ],
+      "explica": "El enviador toma hasta 50 eventos pendientes, en el orden en que se guardaron, y los manda con un <code>POST /eventos</code>. La Mac contesta cuáles aceptó y cuáles ya tenía (duplicados); los dos cuentan como confirmados, y solo esos se marcan «enviado». Si no hay red, espera 1, 2, 4… hasta 60 s, con <b>jitter</b>, y vuelve a intentar: no tira nada. Eso es entrega <b>al menos una vez</b>: si el enviador muere después de que la Mac guardó y antes de marcar, el lote sale otra vez. Por eso el id del paso 1: la Mac lo ignora si ya lo tiene, y el resultado es <b>una vez efectiva</b>. El <b>seq</b> deja ver lo que no llegó: si la Mac tiene del 1 al 1439 de un arranque, sin huecos, no se perdió nada. <code>jetson/sin-red.sh</code> corta la red de la Jetson 5 minutos y la vuelve a poner sola (tu SSH se congela mientras tanto); en tu Mac, la misma prueba se hizo con <code>docker network disconnect</code> (REAL). En tu Mac escribes <code>entrega()</code>: lo que guardó la banda contra lo que recibió la Mac, los huecos, el atraso máximo y cuánto tardó en vaciarse.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/entrega.py",
+          "code": "def entrega(texto: str, c: dict) -> dict:\n    \"\"\"Una captura de sin-red.sh → {sin_red_s, guardados_al_cortar, atraso_max, vaciar_s, eventos_banda, recibidos, huecos,\n    duplicados_ignorados, integrity, red_volvio, perdidos, problemas: […], muestra}.\n\n    Las secciones: «### config» (sin_red_s), «### linea» (el CSV t,fase,red,guardados,pendientes,…: fase antes, sin_red,\n    vaciando, despues), «### tiempos» (corte_s, vaciar_s), «### despues» (el JSON de servicio.py revisar: contar y revisar) y\n    «### receptor» (el JSON del /resumen de la Mac: arranques con recibidos, seq_min, seq_max y n_huecos).\n    El arranque que cuenta es el último del buffer (contar.ultimos_arranques[-1]); en el receptor, el que empieza igual.\n\n    Criterios:\n    - perdidos = los huecos de ese arranque en el receptor (seq que la Mac nunca recibió) ≤ PERDIDOS_MAX (0)\n    - lo que el buffer guardó de ese arranque = lo que la Mac recibió (eventos del arranque en el buffer contra recibidos)\n    - el atraso se vació (vaciar_s no vacío) en ≤ VACIAR_MAX_S\n    - durante el corte la red se vio caída (alguna fila sin_red con red=no) y el atraso creció\n    - integrity_check ok\"\"\"\n    s = secciones(texto)\n    cfg, t = kv(s.get(\"config\", [])), kv(s.get(\"tiempos\", []))\n    filas = csv_lineas(s.get(\"linea\", []))\n    despues, rec = json_de(s.get(\"despues\", [])), json_de(s.get(\"receptor\", []))\n    contar, revisar = despues.get(\"contar\", {}), despues.get(\"revisar\", {})\n    arr = (contar.get(\"ultimos_arranques\") or [{}])[-1]\n    ra = next((a for a in rec.get(\"arranques\", []) if a[\"arranque\"].startswith(arr.get(\"arranque\") or \"-\")), {})\n    corte = [f for f in filas if f.get(\"fase\") == \"sin_red\"]\n    antes = [f for f in filas if f.get(\"fase\") == \"antes\"]\n    atraso_max = max((int(f[\"pendientes\"]) for f in filas if f.get(\"pendientes\", \"\").isdigit()), default=None)\n    r = {\"sin_red_s\": num(cfg.get(\"sin_red_s\")), \"corte_s\": num(t.get(\"corte_s\")), \"vaciar_s\": num(t.get(\"vaciar_s\")),\n         \"guardados_al_cortar\": int(antes[-1][\"guardados\"]) if antes else None, \"atraso_max\": atraso_max,\n         \"eventos_banda\": arr.get(\"eventos\"), \"seq_max\": arr.get(\"seq_max\"), \"recibidos\": ra.get(\"recibidos\"),\n         \"huecos\": ra.get(\"n_huecos\"), \"duplicados_ignorados\": rec.get(\"duplicados_ignorados\"),\n         \"integrity\": revisar.get(\"integrity_check\"), \"red_cayo\": any(f.get(\"red\") == \"no\" for f in corte),\n         \"muestra\": es_muestra(texto)}\n    r[\"perdidos\"] = r[\"huecos\"]\n    p = []\n    if not ra:\n        p.append(\"el receptor no tiene el arranque de la banda: ¿la Mac recibió algo? (### receptor)\")\n    if r[\"perdidos\"] is None or r[\"perdidos\"] > c[\"PERDIDOS_MAX\"]:\n        p.append(f\"se perdieron {r['perdidos']} eventos (huecos de seq en la Mac): PERDIDOS_MAX es {c['PERDIDOS_MAX']}\")\n    if r[\"recibidos\"] is not None and r[\"eventos_banda\"] is not None and r[\"recibidos\"] < r[\"eventos_banda\"] - (contar.get(\"pendientes\") or 0):\n        p.append(f\"la Mac tiene {r['recibidos']} de {r['eventos_banda']} eventos del arranque (y {contar.get('pendientes')} pendientes)\")\n    if r[\"vaciar_s\"] is None:\n        p.append(\"el atraso no se vació después de reconectar (### tiempos vaciar_s vacío)\")\n    elif r[\"vaciar_s\"] > c[\"VACIAR_MAX_S\"]:\n        p.append(f\"vaciar el atraso tardó {r['vaciar_s']} s: más de VACIAR_MAX_S ({c['VACIAR_MAX_S']})\")\n    if not r[\"red_cayo\"]:\n        p.append(\"durante el corte el enviador nunca vio la red caída (red=no): ¿se cortó de verdad?\")\n    if r[\"integrity\"] != \"ok\":\n        p.append(f\"integrity_check dice «{r['integrity']}»\")\n    r[\"problemas\"] = p\n    return r",
+          "nota": "<code>entrega()</code> es tuya; lo demás del archivo viene hecho."
+        },
+        {
+          "lang": "python",
+          "path": "imagen/offline/enviador.py",
+          "code": "class Enviador(object):\n    ...\n\n    def pedir(self, metodo, ruta, cuerpo, tipo, extra=None):\n        h = {\"Authorization\": \"Bearer \" + self.token, \"Content-Type\": tipo, \"User-Agent\": VERSION}\n        h.update(extra or {})\n        req = urllib.request.Request(self.url + ruta, data=cuerpo, headers=h, method=metodo)\n        try:\n            with urllib.request.urlopen(req, timeout=self.timeout) as r:\n                return r.status, r.read()\n        except urllib.error.HTTPError as e:\n            texto = e.read()[:300].decode(\"utf-8\", \"replace\")\n            if e.code in (401, 403):\n                raise Falla(AUTORIZACION, e.code, texto)\n            if e.code in (400, 404, 409, 413, 422):\n                return e.code, texto.encode(\"utf-8\")\n            raise Falla(SIN_RED, e.code, texto)                       # 5xx: la Mac tiene un problema; se reintenta\n        except (urllib.error.URLError, socket.timeout, OSError, http.client.HTTPException) as e:\n            # Sin red: puerto cerrado o host sin ruta (URLError), y el timeout de LECTURA, que en 3.6 es socket.timeout (un\n            # OSError, no un URLError: si solo se atrapara URLError, el enviador moriría en el primer timeout).\n            raise Falla(SIN_RED, None, \"{}: {}\".format(type(e).__name__, getattr(e, \"reason\", e)))\n\n    def espera_tras_falla(self):\n        \"\"\"1, 2, 4, 8… s hasta ESPERA_MAX_S, por un factor al azar entre 0.5 y 1 (*jitter*).\"\"\"\n        base = min(self.espera_max, 2 ** max(0, self.fallas_seguidas - 1))\n        return base * random.uniform(0.5, 1.0)",
+          "nota": "Viene en el kit (Python 3.6): primero <code>HTTPError</code> (401 y 403: alto; 5xx: reintento), después la red (<code>URLError</code>, <code>socket.timeout</code>, <code>OSError</code>), y la espera con jitter."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'\n# ≈ 7 min después, cuando vuelvas a entrar:\nssh jetson-dojo 'cat ~/dojo/offline/capturas/sin-red.log; tail -5 ~/dojo/offline/capturas/sin-red.txt'",
+          "nota": "En la Jetson; ≈ 7 min. <code>sin-red.sh</code> corre suelto: corta la red en 30 s, por 300 s, y la vuelve a poner solo. Tu SSH se congela: es normal. Pega lo de la segunda línea. Lo que deberías ver (la forma está en la MUESTRA de abajo): el atraso que crece mientras <code>red=no</code> y baja al volver; <code>corte_s</code> ≈ 300 y <code>vaciar_s</code> ≤ 120; huecos 0; y en <code>### escrituras</code> los bytes por evento de <b>tu</b> microSD (por medir: la muestra dice 14,208).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### linea/,/^### tiempos/p' entrada/sin-red.txt | head -12; echo …; sed -n '/^### tiempos/,/^### despues/p' entrada/sin-red.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson. Antes del corte el atraso anda en 0–2; durante, crece y el enviador ve la red caída; al volver, 228 de atraso se vacían en 41.7 s. Y lo que escribió la microSD, que en tu Jetson se mide de verdad.",
+          "donde": "mac",
+          "salida": "### linea\nt,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error\n2026-12-14T16:02:00+0000,antes,ok,1180,0,1180,2026-12-14T16:01:59.220+00:00,\n2026-12-14T16:02:05+0000,antes,ok,1183,1,1182,2026-12-14T16:02:04.220+00:00,\n2026-12-14T16:02:10+0000,antes,ok,1186,2,1184,2026-12-14T16:02:09.220+00:00,\n2026-12-14T16:02:15+0000,antes,ok,1190,0,1190,2026-12-14T16:02:14.220+00:00,\n2026-12-14T16:02:20+0000,antes,ok,1193,1,1192,2026-12-14T16:02:19.220+00:00,\n2026-12-14T16:02:25+0000,antes,ok,1196,2,1194,2026-12-14T16:02:24.220+00:00,\n# corte 2026-12-14T10:02:30-0600\n2026-12-14T16:02:30+0000,sin_red,ok,1200,2,1198,2026-12-14T16:02:29.640+00:00,\n2026-12-14T16:02:40+0000,sin_red,ok,1206,8,1198,2026-12-14T16:02:29.640+00:00,\n2026-12-14T16:02:50+0000,sin_red,no,1213,15,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab\n…\n### tiempos\ncorte_s 300.6\nvaciar_s 41.7\natraso_normal 2\n### escrituras\ndisco mmcblk0\nsegundos 389\nbytes_escritos 3679872\neventos_guardados 259\nbytes_por_evento 14208\nmb_dia 818 (a 57600 eventos/día; incluye todo lo que se escribió en ese disco)\n### despues"
+        },
+        {
+          "code": "sed -n '/^### tiempos/,/^### despues/p' entrada/mac-red.txt; sed -n '/^### logs_enviador/,/^### fin/p' entrada/mac-red.txt",
+          "nota": "REAL en contenedores de tu Mac: 61.2 s sin red con <code>docker network disconnect</code>, y la fuente sintética 10 veces más rápida que la banda. El enviador ve la falla, espera, y al volver confirma 50 de un jalón y vacía el atraso en 11.1 s.",
+          "donde": "contenedor",
+          "salida": "### tiempos\ncorte_s 61.2\nvaciar_s 11.1\natraso_normal 17\n### escrituras\ndisco sin_dato (no encontré /sys/block/<disco>/stat del disco de /var/lib/docker)\n### despues\n### logs_enviador\n13:29:32 ✗ sin envío (sin_red: URLError: [Errno -3] Temporary failure in name resolution) · falla 1 seguida · espero 0.5 s · atraso 75\n13:29:32 resumen aceptados=321 duplicados=0 rechazados=0 fotos=60 fallas=1 lotes=23 atraso=75 fotos_pendientes=0\n13:30:33 ✓ volvió la red: 50 eventos confirmados tras 5 fallas · atraso 405\n13:30:33 resumen aceptados=371 duplicados=0 rechazados=0 fotos=60 fallas=5 lotes=24 atraso=405 fotos_pendientes=0\n### fin"
+        },
+        {
+          "code": "sed -n '/^### morir/,/^### kill9_banda/p' entrada/mac-kill.txt",
+          "nota": "REAL en contenedores de tu Mac: el peor momento a propósito. La Mac ya guardó un lote y el enviador se mata con SIGKILL antes de marcarlo; Docker lo reinicia y el lote sale otra vez: la Mac dice que ya tenía 13 (duplicados ignorados) y no los guarda dos veces.",
+          "donde": "contenedor",
+          "salida": "### morir\n(marca /datos/.morir-antes-de-confirmar: el enviador manda un lote, la Mac lo guarda, y el enviador se mata con SIGKILL\n ANTES de marcarlo como enviado; Docker lo reinicia (--restart unless-stopped) y el lote sale otra vez)\nreinicio_enviador si (RestartCount 0 → 1)\nestado running exit=0 reinicios=1\n13:30:53 ! (prueba) la Mac confirmó 13 eventos; muero con SIGKILL ANTES de marcarlos como enviados\n13:30:59 la Mac ya tenía 13 de este lote (duplicados ignorados): b1-b40488bc-9…\neventos 1066 aceptados 1066 duplicados_ignorados 43 rechazados 0 fotos 75/75\n### kill9_banda"
+        },
+        {
+          "code": "bash mac/resumen.sh; ls -la ~/dojo-b6/recibido/fotos | head; du -sh ~/dojo-b6/recibido/fotos",
+          "nota": "En tu Mac. Segundos. Lo que deberías ver: «✓ entrada/resumen-….json (N eventos, M duplicados ignorados)», las primeras fotos dudosas que llegaron y lo que pesan todas: divídelo entre cuántas son y tienes el tamaño real de una foto de tu cámara (el kit supone 8 KB, por medir).",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/entrega.py",
+          "nota": "Tu <code>entrega()</code> con la muestra de la Jetson y con la prueba REAL de tu Mac.",
+          "donde": "mac",
+          "salida": "sin-red: perdidos 0 · vaciar 41.7 s · ✓\nmac-red: perdidos 0 · vaciar 11.1 s · ✓\n→ entrega.json y entrega.md"
+        },
+        {
+          "code": "cat entrega.md",
+          "nota": "En tu Mac (REAL): la banda guardó 878 y la Mac tenía 877 al momento de la captura (el último iba en camino); 30 duplicados ignorados, de la prueba de muerte.",
+          "donde": "mac",
+          "salida": "# Sin red: ¿se perdió algo?\n\n## sin-red (MUESTRA del kit)\n\n- Corte de 300.6 s; atraso máximo 228 eventos; se vació en 41.7 s.\n- La banda guardó 1439 eventos en este arranque (seq hasta 1439); la Mac recibió 1438; huecos 0; duplicados ignorados 0.\n- integrity_check: ok.\n\n- ✓ ningún evento perdido\n\n## mac-red (REAL)\n\n- Corte de 61.2 s; atraso máximo 445 eventos; se vació en 11.1 s.\n- La banda guardó 878 eventos en este arranque (seq hasta 878); la Mac recibió 877; huecos 0; duplicados ignorados 30.\n- integrity_check: ok.\n\n- ✓ ningún evento perdido"
+        },
+        {
+          "code": "python3 verificar.py entrega",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ entrega   muestras y la variante con huecos · la tuya: corte de 300.6 s, atraso hasta 228, vaciado en 41.7 s, 0 perdidos (MUESTRA)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py entrega</code> en verde: con la muestra, 0 perdidos y el atraso vaciado en 41.7 s (≤ 120); y la variante con huecos, atrapada.",
+      "ojo": "Durante <code>sin-red.sh</code> tu SSH se congela: no lo mates ni reinicies la Jetson, el script vuelve a poner la red solo. Si algo sale mal y no vuelve: conecta el cable de red otra vez o, con monitor y teclado, <code>sudo nmcli networking on</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "al-menos-una-vez",
+          "backoff",
+          "seq"
+        ],
+        "precalculos": [
+          "vaciar"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "cortes",
+      "titulo": "Se va la luz: vuelve sola y no pierde lo guardado",
+      "objetivo": "Cortar la luz de la Jetson a mitad del envío y ver que banda y enviador vuelven solos, con la base sana; escribir cortes().",
+      "conceptos": [
+        "microsd",
+        "reloj",
+        "restart"
+      ],
+      "explica": "Ahora con el cable de corriente. <code>despues-del-corte.sh --antes</code> anota cuántos eventos hay guardados; desconectas la Jetson 10 s y la conectas; al volver el SSH, <b>sin arrancar nada a mano</b>, <code>despues-del-corte.sh</code> mira qué pasó: si los dos contenedores están arriba, cuántos segundos después de que arrancó Linux, si el socket de la cámara es un socket, si Docker falló al arrancar alguno, si la base pasa <code>integrity_check</code>, si quedaron temporales, y qué dijo ext4 de su <b>journal</b>. Con un commit por evento y FULL, lo que ya tenía commit sigue ahí: se pierde a lo más el evento en curso (PERDIDOS_LUZ_MAX = 1). Pero la <b>microSD</b> misma puede dañarse en un corte aunque el software haga todo bien: eso no se puede prometer desde el código. Los tiempos se miden con relojes monotónicos (<code>/proc/uptime</code> y los segundos de vida del proceso), no con la hora: la Jetson no tiene pila en su <b>reloj</b> y la bodega no tiene NTP. Y <code>RestartCount</code> vale 0 después de un corte (Docker lo reinicia al arrancar): no sirve como prueba. En tu Mac no se puede cortar la luz: se probó lo que sí, con <code>docker exec … kill -9</code> (Docker reinicia), <code>docker kill</code> (no reinicia: «parado a mano») y 5 <code>docker kill</code> a media escritura (REAL). En tu Mac escribes <code>cortes()</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/cortes.py",
+          "code": "def cortes(texto: str, antes: dict, c: dict, jetson: bool) -> dict:\n    \"\"\"Una captura de despues-del-corte.sh (y el JSON de «### antes» de antes-del-corte) → {banda, enviador, desde_boot_s,\n    integrity, arranque_nuevo, perdidos_confirmados, argus, temporales, ext4, problemas: […], muestra}.\n\n    Secciones: «### contenedores» (una línea por contenedor: estado=… salud=… reinicios=… desde_boot_s=…; el primero es la\n    banda), «### camara» (argus_socket socket), «### systemd» (failed_to_start N), «### buffer» (el JSON de servicio.py revisar)\n    y «### ext4» (lo que dmesg dijo del journal).\n\n    Criterios:\n    - banda y enviador «running» sin que nadie los arrancara. RestartCount vuelve a 0 cuando arranca dockerd: no se usa.\n    - en la Jetson (jetson=True): la banda arriba en ≤ ARRANQUE_MAX_S desde que arrancó Linux (desde_boot_s, reloj monotónico);\n      el socket de la cámara es un socket (no un directorio que Docker creó); ningún «failed to start container».\n      En la Mac no hay boot (docker start): esos tres no se juzgan.\n    - integrity_check ok y ningún temporal suelto en fotos/\n    - perdidos_confirmados = lo que antes-del-corte ya tenía guardado y ya no está: los eventos de los arranques viejos\n      (guardados − los del arranque nuevo) tienen que ser ≥ los guardados de antes. Debe ser 0 (synchronous=FULL).\n    - hubo un arranque nuevo (otro id de arranque que el último de antes) y su seq empezó en 1\"\"\"\n    s = secciones(texto)\n    cs = contenedores(s.get(\"contenedores\", []))\n    nombres = list(cs)\n    banda, env = (cs[nombres[0]] if nombres else {}), (cs[nombres[1]] if len(nombres) > 1 else {})\n    buf = json_de(s.get(\"buffer\", []))\n    contar, revisar = buf.get(\"contar\", {}), buf.get(\"revisar\", {})\n    ult = contar.get(\"ultimos_arranques\") or [{}]\n    nuevo = ult[-1]\n    ant = antes.get(\"contar\", {})\n    ant_arr = (ant.get(\"ultimos_arranques\") or [{}])[-1].get(\"arranque\")\n    viejos = (contar.get(\"guardados\") or 0) - (nuevo.get(\"eventos\") or 0)\n    r = {\"banda\": banda.get(\"estado\"), \"enviador\": env.get(\"estado\"), \"desde_boot_s\": num(banda.get(\"desde_boot_s\")),\n         \"integrity\": revisar.get(\"integrity_check\"), \"temporales\": revisar.get(\"temporales\"),\n         \"arranque_nuevo\": nuevo.get(\"arranque\") if nuevo.get(\"arranque\") != ant_arr else None,\n         \"seq_min_nuevo\": nuevo.get(\"seq_min\"), \"guardados_antes\": ant.get(\"guardados\"), \"guardados_viejos\": viejos,\n         \"perdidos_confirmados\": max(0, ant[\"guardados\"] - viejos) if \"guardados\" in ant else None,\n         \"argus\": kv(s.get(\"camara\", [])).get(\"argus_socket\"), \"failed_to_start\": num(kv(s.get(\"systemd\", [])).get(\"failed_to_start\")),\n         \"ext4\": s.get(\"ext4\", [])[-3:], \"jetson\": jetson, \"muestra\": es_muestra(texto)}\n    p = []\n    for nombre, x in ((\"banda\", banda), (\"enviador\", env)):\n        if x.get(\"estado\") != \"running\":\n            p.append(f\"{nombre} no volvió sola (estado {x.get('estado')}): ¿--restart unless-stopped? ¿docker.service habilitado?\")\n    if jetson:\n        if r[\"desde_boot_s\"] is None or r[\"desde_boot_s\"] > c[\"ARRANQUE_MAX_S\"]:\n            p.append(f\"la banda tardó {r['desde_boot_s']} s desde que arrancó Linux: más de ARRANQUE_MAX_S ({c['ARRANQUE_MAX_S']})\")\n        if r[\"argus\"] not in (None, \"socket\"):\n            p.append(f\"/tmp/argus_socket es «{r['argus']}», no un socket: la cámara no va a funcionar\")\n        if r[\"failed_to_start\"]:\n            p.append(f\"Docker no pudo arrancar {int(r['failed_to_start'])} contenedor(es) al arrancar (journalctl -u docker -b)\")\n    if r[\"integrity\"] != \"ok\":\n        p.append(f\"integrity_check dice «{r['integrity']}»\")\n    if r[\"temporales\"]:\n        p.append(f\"quedaron {r['temporales']} temporales en fotos/ (limpiar() los borra al arrancar: ¿arrancó banda.py?)\")\n    if r[\"perdidos_confirmados\"] is None:\n        p.append(\"no hay antes-del-corte: no se puede saber si se perdió algo ya guardado (despues-del-corte.sh --antes)\")\n    elif r[\"perdidos_confirmados\"] > 0:\n        p.append(f\"se perdieron {r['perdidos_confirmados']} eventos que ya estaban guardados: ¿synchronous=FULL?\")\n    if not r[\"arranque_nuevo\"]:\n        p.append(\"no hay arranque nuevo: banda.py no volvió a empezar después del corte\")\n    elif r[\"seq_min_nuevo\"] not in (1, None):\n        p.append(f\"el arranque nuevo empieza en seq {r['seq_min_nuevo']}: se perdieron sus primeros eventos\")\n    r[\"problemas\"] = p\n    return r",
+          "nota": "<code>cortes()</code> es tuya; <code>contenedores()</code> y lo demás vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh --antes'\n# y ahora, con la mano: desconecta la corriente de la Jetson, espera 10 s y conéctala",
+          "nota": "En la Jetson, y luego el cable. Mejor con <code>estado.sh</code> mostrando atraso &gt; 0 (a mitad de un envío). Lo que deberías ver: «→ …/capturas/antes-del-corte.txt · ahora desconecta la corriente de la Jetson (el cable), espera 10 s y conéctala». Desconecta el barril, no apagues con el botón: se trata de un corte.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh; date; timedatectl'",
+          "nota": "En la Jetson, cuando vuelva el SSH (≈ 1–2 min), sin arrancar nada. Lo que deberías ver (la forma está en la MUESTRA de abajo): banda y enviador «running» con <code>restart=unless-stopped</code> y <code>reinicios=0</code> (normal), <code>desde_boot_s</code> ≤ 180 (ARRANQUE_MAX_S, un supuesto: tu número lo fija), <code>argus_socket socket</code>, <code>failed_to_start 0</code>, <code>integrity_check</code> ok, 0 temporales, un arranque nuevo con seq desde 1, y en ext4 «recovery complete» si el journal tuvo que reparar. <code>timedatectl</code> dice si la hora se fue atrás.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh --antes'\n# corta la luz, quita el cable de red, conecta la luz, espera 3 min, pon el cable\nssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh'",
+          "nota": "Opcional, en la Jetson; ≈ 5 min. El mismo corte, pero arrancando sin red (como en una bodega sin internet). Lo que deberías ver: lo mismo, con <code>desde_boot_s</code> más grande si <code>NetworkManager-wait-online</code> espera una red que no hay (hasta 30 s en NetworkManager 1.10.6; si está habilitado en L4T: por verificar).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### boot/,/^### antes/p' entrada/despues-del-corte.txt; sed -n '/^### contenedores/,/^### buffer/p' entrada/despues-del-corte.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: el boot de ese corte (y el anterior, en <code>journalctl --list-boots</code>), los dos contenedores arriba a los 74.6 s del arranque de Linux, el socket como socket, los servicios habilitados y ninguna falla al arrancar.",
+          "donde": "mac",
+          "salida": "### boot\nuptime_s 112.84\nboot_id 6b0e2f4c-91a7-4d2e-8f3b-0c5a7e9d1b24\n-1 3f9a1c0e7b2d4e6f8a0c2e4f6a8b0d2e Mon 2026-12-14 09:12:03 CST—Mon 2026-12-14 10:42:31 CST\n 0 6b0e2f4c91a74d2e8f3b0c5a7e9d1b24 Thu 2026-12-10 21:17:38 CST—Thu 2026-12-10 21:19:30 CST\n### antes\n### contenedores\nbanda estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-11T03:18:52.371188541Z vida_s=38 desde_boot_s=74.6\nenviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-11T03:18:52.402917311Z vida_s=38 desde_boot_s=74.5\n### camara\nargus_socket socket\n### systemd\ndocker enabled active\ncontainerd enabled active\nnvargus-daemon enabled active\nfailed_to_start 0\n### buffer"
+        },
+        {
+          "code": "sed -n '/^### kill9_banda/,/^### despues/p' entrada/mac-kill.txt",
+          "nota": "REAL en contenedores de tu Mac. <code>kill -9</code> a <code>banda.py</code> por dentro: Docker la reinicia y empieza otro arranque, sin huecos. <code>docker kill</code>: el contenedor queda <code>exited</code> y no vuelve hasta <code>docker start</code>. Y 5 veces <code>docker kill</code> a media escritura, con la banda lo más rápido posible: <code>integrity_check</code> ok las 5 y 0 temporales. No es un corte de luz (el caché de la máquina sobrevive), pero dice que SQLite no queda a medias si el proceso muere.",
+          "donde": "contenedor",
+          "salida": "### kill9_banda\n(kill -9 al proceso de banda.py DENTRO del contenedor: docker-init sale con 137 y Docker la reinicia)\ndocker exec dojo-b6-banda kill -9 7\nreinicio_banda si (RestartCount 0 → 1)\narranque 72090aa3 eventos 880 seq 1..880 huecos 0\narranque b40488bc eventos 77 seq 1..77 huecos 0\narranque aae59129 eventos 31 seq 1..31 huecos 0\n### docker_kill\n(docker kill marca el contenedor como «parado a mano»: con unless-stopped NO vuelve solo)\ndespues_de_docker_kill exited exit=137 reinicios=1\ndespues_de_docker_start running reinicios=0\n### kill_escrituras\n(una banda --rapido en su propio volumen; 5 veces: docker kill -s KILL a media escritura, integrity_check, docker start)\nronda 1 integrity_check ok guardados 26201 arranques 1 temporales 0\nronda 2 integrity_check ok guardados 41116 arranques 2 temporales 0\nronda 3 integrity_check ok guardados 57850 arranques 3 temporales 0\nronda 4 integrity_check ok guardados 83442 arranques 4 temporales 0\nronda 5 integrity_check ok guardados 107204 arranques 5 temporales 0\n### despues"
+        },
+        {
+          "code": "python3 pipeline/cortes.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "despues-del-corte: banda running · integrity ok · perdidos 0 · ✓\nmac-corte: banda running · integrity ok · perdidos 0 · ✓\n→ cortes.json y cortes.md"
+        },
+        {
+          "code": "cat cortes.md",
+          "nota": "La muestra de la Jetson y la prueba de tu Mac, que dice lo que es: <code>docker kill</code> + <code>docker start</code>, no un corte de luz.",
+          "donde": "mac",
+          "salida": "# El corte de luz\n\nUn commit por evento: un corte se lleva a lo más el evento en curso (PERDIDOS_LUZ_MAX = 1); lo que ya tenía commit se queda.\n\n## despues-del-corte (MUESTRA del kit)\n\n- banda running · enviador running · desde el boot 74.6 s · socket de la cámara socket\n- integrity_check ok · temporales 0 · arranque nuevo 3e7a9c1d (seq desde 1)\n- guardados antes 2602 · de los arranques viejos después 2603 · perdidos 0\n- ext4: [    5.873521] EXT4-fs (mmcblk0p1): recovery complete / [    5.881207] EXT4-fs (mmcblk0p1): mounted filesystem with ordered data mode. Opts: (null)\n\n- ✓ volvió sola y sana\n\n## mac-corte (REAL, docker kill + docker start: no es un corte de luz)\n\n- banda running · enviador running · desde el boot 46771.9 s · socket de la cámara no existe\n- integrity_check ok · temporales 0 · arranque nuevo 26a357cf (seq desde 1)\n- guardados antes 1123 · de los arranques viejos después 1124 · perdidos 0\n- ext4: (nada en dmesg)\n\n- ✓ volvió sola y sana"
+        },
+        {
+          "code": "python3 verificar.py cortes",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ cortes    muestras y la variante «no volvió» · la tuya: arriba a los 74.6 s del boot, integrity_check ok, 0 perdidos ya guardados (MUESTRA)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cortes</code> en verde: con la muestra, arriba a los 74.6 s del boot, <code>integrity_check</code> ok y 0 perdidos de lo ya guardado; y la variante «no volvió», atrapada.",
+      "ojo": "Tú cortas la luz con el cable; Claude nunca apaga ni reinicia la Jetson. Si después del corte la banda no vuelve: <code>bash ~/dojo/offline/servicio.sh estado</code> y <code>docker logs banda</code>. Si <code>/tmp/argus_socket</code> es un directorio (Docker lo creó), <code>sudo rmdir /tmp/argus_socket</code> y <code>sudo systemctl restart nvargus-daemon</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "microsd",
+          "reloj"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "disco",
+      "titulo": "Se llena el disco: la banda sigue decidiendo",
+      "objetivo": "Llenar un disco de prueba de 64 MB en la Jetson y ver en qué orden se suelta todo, sin que la banda se caiga; escribir disco().",
+      "conceptos": [
+        "disco-lleno",
+        "seq"
+      ],
+      "explica": "La microSD del sistema <b>no</b> se llena: si Linux se queda sin disco, el problema ya no es la banda. <code>jetson/disco-lleno.sh</code> crea un archivo de 64 MB con ext4 adentro (<code>mkfs.ext4 -m 0</code>, para que «lleno» sea lleno), lo monta en <code>/mnt/dojo-lleno</code>, corre una banda sintética lo más rápido posible con <code>/datos</code> ahí hasta llenarlo, luego el enviador, y desmonta y borra. Lo que debe pasar, en orden: primero se <b>pausan las fotos</b> (lo que más pesa); cuando ya no cabe ni un evento, se <b>hace lugar</b>: fotos ya enviadas, la reserva de 1 MB, lo enviado más viejo en lotes de 200; y solo si nada alcanza, el evento se <b>pierde</b> y deja un hueco en el seq. La banda sigue decidiendo todo el tiempo. Cuando llega el enviador y confirma, el buffer vuelve a aceptar. ¿Por qué tanto cuidado? Porque con el disco lleno, en SQLite <b>borrar también escribe</b>: el WAL tiene que crecer para anotar el borrado. Sin la reserva, ni la purga ni el «enviado» del enviador caben. En tu Mac, la prueba se hizo con un volumen de 16 MB en memoria (REAL). Escribes <code>disco()</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/disco.py",
+          "code": "def disco(texto: str) -> dict:\n    \"\"\"Una captura de disco-lleno.sh → {orden: [lo que pasó, en orden], fotos_pausadas, hizo_lugar, perdidos_al_llenarse,\n    perdidos_con_enviador, guardados_lleno, guardados_final, pendientes_lleno, pendientes_final, estado_banda, tracebacks,\n    integrity, huecos, problemas: […], muestra}.\n\n    Secciones: «### linea» (el CSV con fase llenando y vaciando), «### tiempos» (perdidos_al_llenarse, perdidos_con_enviador,\n    estado_banda, tracebacks), «### despues» (el JSON de revisar) y lo que sigue a «### logs_banda» hasta «### logs_enviador» (las líneas «! …»: «! fotos pausadas…»,\n    «! disco lleno … hice lugar …», «! evento perdido …»).\n\n    Criterios:\n    - la banda no se cayó: estado_banda «running» al final y 0 tracebacks\n    - el orden: primero se pausan las fotos, después (si hace falta) se pierden eventos; nunca al revés\n    - cuando llegó el enviador, el buffer volvió a aceptar: guardados creció en la fase vaciando, y pendientes bajó\n    - integrity_check ok al final\n    - los eventos perdidos quedan como huecos de seq (contar.ultimos_arranques[-1].huecos ≥ perdidos): la Mac los ve. Solo si\n      no se purgó nada (contar.purgados = 0): la purga borra lo enviado alrededor de los huecos y el buffer ya no los ve\n      (el receptor sí)\"\"\"\n    s = secciones(texto)\n    t = kv(s.get(\"tiempos\", []))\n    filas = csv_lineas(s.get(\"linea\", []))\n    llen = [f for f in filas if f.get(\"fase\") == \"llenando\"]\n    vac = [f for f in filas if f.get(\"fase\") == \"vaciando\"]\n    # Los logs de la banda traen sus propios «### banda» y «### corre»: se toma el texto entero entre «### logs_banda» y\n    # «### logs_enviador», no la sección.\n    tramo = texto.split(\"\\n### logs_banda\\n\", 1)[-1].split(\"\\n### logs_enviador\\n\", 1)[0] if \"\\n### logs_banda\\n\" in texto else \"\"\n    logs = [l for l in tramo.splitlines() if l.startswith(\"! \")]\n    orden = []\n    for l in logs:\n        tipo = (\"fotos_pausadas\" if l.startswith(\"! fotos pausadas\") else \"hizo_lugar\" if l.startswith(\"! disco lleno\")\n                else \"perdido\" if l.startswith(\"! evento perdido\") else \"fotos_activas\" if \"otra vez activas\" in l else \"otro\")\n        if not orden or orden[-1] != tipo:\n            orden.append(tipo)\n    d = json_de(s.get(\"despues\", []))\n    contar, revisar = d.get(\"contar\", {}), d.get(\"revisar\", {})\n    entero = lambda f, k: int(f[k]) if f and f.get(k, \"\").isdigit() else None   # noqa: E731\n    r = {\"orden\": orden, \"fotos_pausadas\": \"fotos_pausadas\" in orden, \"hizo_lugar\": \"hizo_lugar\" in orden,\n         \"perdidos_al_llenarse\": num(t.get(\"perdidos_al_llenarse\")), \"perdidos_con_enviador\": num(t.get(\"perdidos_con_enviador\")),\n         \"guardados_lleno\": entero(llen[-1] if llen else None, \"guardados\"), \"guardados_final\": entero(vac[-1] if vac else None, \"guardados\"),\n         \"pendientes_lleno\": entero(llen[-1] if llen else None, \"pendientes\"), \"pendientes_final\": entero(vac[-1] if vac else None, \"pendientes\"),\n         \"estado_banda\": (t.get(\"estado_banda\") or \"\").split(\" \")[0] or None, \"tracebacks\": num(t.get(\"tracebacks\")),\n         \"integrity\": revisar.get(\"integrity_check\"), \"huecos\": ((contar.get(\"ultimos_arranques\") or [{}])[-1]).get(\"huecos\"),\n         \"libre_mb\": contar.get(\"libre_mb\"), \"muestra\": es_muestra(texto)}\n    p = []\n    if r[\"estado_banda\"] != \"running\" or r[\"tracebacks\"]:\n        p.append(f\"la banda se cayó con el disco lleno (estado {r['estado_banda']}, {int(r['tracebacks'] or 0)} tracebacks): guardar() no debe tronar\")\n    if \"perdido\" in orden and (not r[\"fotos_pausadas\"] or orden.index(\"fotos_pausadas\") > orden.index(\"perdido\")):\n        p.append(f\"se perdieron eventos antes de pausar las fotos (orden {orden}): las fotos van primero\")\n    if not r[\"perdidos_al_llenarse\"]:\n        p.append(\"el disco nunca se llenó del todo (0 eventos perdidos): la prueba no llegó al final; ¿DOJO_LLENAR_MAX_S?\")\n    if None in (r[\"guardados_lleno\"], r[\"guardados_final\"]) or r[\"guardados_final\"] <= r[\"guardados_lleno\"]:\n        p.append(f\"con el enviador, el buffer no volvió a aceptar (guardados {r['guardados_lleno']} → {r['guardados_final']})\")\n    if None in (r[\"pendientes_lleno\"], r[\"pendientes_final\"]) or r[\"pendientes_final\"] >= r[\"pendientes_lleno\"]:\n        p.append(f\"el atraso no bajó con el enviador ({r['pendientes_lleno']} → {r['pendientes_final']})\")\n    if r[\"integrity\"] != \"ok\":\n        p.append(f\"integrity_check dice «{r['integrity']}»\")\n    if r[\"huecos\"] is not None and r[\"perdidos_al_llenarse\"] and not contar.get(\"purgados\") and r[\"huecos\"] < r[\"perdidos_al_llenarse\"]:\n        p.append(f\"hay {r['huecos']} huecos de seq y {int(r['perdidos_al_llenarse'])} perdidos: un perdido sin hueco es invisible para la Mac\")\n    r[\"problemas\"] = p\n    return r",
+          "nota": "<code>disco()</code> es tuya; lo demás viene hecho."
+        },
+        {
+          "lang": "python",
+          "path": "imagen/offline/buffer.py",
+          "code": "class Buffer(object):\n    ...\n\n    def guardar(self, evento, seq, foto_jpeg=None):\n        \"\"\"Un evento (sin id: se lo pone aquí, con el seq de banda.py) y, si se pide, su foto. Nunca truena por disco lleno.\n        → {\"guardado\", \"id\", \"seq\", \"foto\", \"motivo\", \"purgados\"}.\"\"\"\n        if self.arranque is None:\n            raise RuntimeError(\"primero nuevo_arranque()\")\n        if self._cabe_sin_reserva():\n            r = self._intento(evento, seq, foto_jpeg)\n            if r[\"guardado\"] or r[\"motivo\"] != \"lleno\":\n                return r\n        # No cupo (o solo cabría usando la reserva): se hace lugar (sin tocar lo que falta mandar) y un reintento sin foto.\n        self.fotos_pausadas = \"disco lleno\"\n        liberado = self.hacer_lugar()\n        if self._cabe_sin_reserva():\n            r = self._intento(evento, seq, None)\n        else:\n            r = {\"guardado\": False, \"id\": ev_mod.hacer_id(self.banda, self.arranque, seq), \"seq\": int(seq), \"motivo\": \"lleno\",\n                 \"error\": \"la reserva está suelta y no hay lugar sin ella\"}\n        r[\"purgados\"] = liberado\n        if not r[\"guardado\"]:\n            self.perdidos_disco += 1\n            r[\"motivo\"] = \"perdido_disco\"\n        return r\n\n    def hacer_lugar(self, n=2000):\n        \"\"\"Disco lleno: lo que se puede soltar, en orden. Nunca un evento que falta mandar. → {qué: cuántos}.\"\"\"\n        hecho = {\"fotos_enviadas\": self._borrar_fotos(\"enviada IS NOT NULL\", n), \"reserva\": self.soltar_reserva()}\n        hecho[\"eventos_enviados\"] = self._borrar_eventos_enviados(n)\n        hecho[\"fotos_sin_enviar\"] = 0\n        if not hecho[\"fotos_enviadas\"] and not hecho[\"eventos_enviados\"]:\n            hecho[\"fotos_sin_enviar\"] = self._borrar_fotos(\"enviada IS NULL\", 50)\n        for k, v in hecho.items():\n            self.purgados[k] = self.purgados.get(k, 0) + v\n        try:\n            self.db.execute(\"PRAGMA wal_checkpoint(TRUNCATE)\")   # que el WAL regrese su lugar (si se puede)\n        except sqlite3.OperationalError:\n            pass\n        return hecho",
+          "nota": "Viene en el kit (Python 3.6): lo que pasa cuando no cabe. Nunca se borra un evento que falta mandar."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh -t jetson-dojo 'bash ~/dojo/offline/disco-lleno.sh'",
+          "nota": "En la Jetson; ≈ 5 min; pide sudo (para montar el archivo de prueba con <code>mount -o loop</code>). Lo que deberías ver (la forma está en la MUESTRA de abajo): los avisos en orden, «! fotos pausadas…», «! disco lleno … hice lugar …», «! evento perdido …»; <code>estado_banda running</code> y <code>tracebacks 0</code>; los perdidos al llenarse; y que con el enviador vuelve a aceptar.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'mount | grep dojo-lleno; docker ps -a; df -h /'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver: nada de <code>dojo-lleno</code> en <code>mount</code>, ningún contenedor <code>dojo-lleno-*</code> en <code>docker ps -a</code> (banda y enviador sí, arriba), y <code>/</code> como estaba antes.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### tiempos/,/^### despues/p' entrada/disco-lleno.txt; sed -n '/^### logs_banda/,/^### logs_enviador/p' entrada/disco-lleno.txt | grep '^!'",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: el disco de 64 MB se llena, la banda pierde 14,873 eventos al final (como huecos) y nunca se cae. Los avisos salen una vez por cambio, no uno por evento: con el disco lleno, una línea por evento llenaría los logs.",
+          "donde": "mac",
+          "salida": "### tiempos\nllenar_s 145.3\nprimer_perdido_s 127.9\nperdidos_al_llenarse 14873\nperdidos_con_enviador 0\nestado_banda running exit=0\ntracebacks 0\n### despues\n! fotos pausadas: reserva: quedan 8 MB libres y DISCO_RESERVA_MB es 8\n! fotos pausadas: disco lleno\n! disco lleno en el producto 81402: hice lugar {\"eventos_enviados\": 0, \"fotos_enviadas\": 0, \"fotos_sin_enviar\": 50, \"reserva\": 1}\n! evento perdido por disco lleno (seq 83358 queda como hueco; 1 en total): la banda sigue decidiendo"
+        },
+        {
+          "code": "sed -n '/^### disco_lleno/,/^### envio/p' entrada/mac-py36.txt; sed -n '/^### tiempos/,/^### despues/p' entrada/mac-disco.txt",
+          "nota": "REAL en contenedores de tu Mac, en dos partes. Primero <code>pruebas_py36.py</code> con SQLite 3.22.0: las fotos se pausan, la reserva se suelta, <code>confirmar()</code> todavía cabe gracias a ella, después se hace lugar con lo enviado y vuelve a aceptar 200 de 200, <code>integrity_check</code> ok y ningún pendiente borrado. Después <code>disco-lleno.sh</code> en 16 MB: lleno en 31.8 s, el primer perdido a los 15.8 s, 7,600 perdidos al llenarse y 2,176 más con el enviador, la banda corriendo y 0 tracebacks.",
+          "donde": "contenedor",
+          "salida": "### disco_lleno\nlibre_mb_al_empezar 6.91 · reserva True\nfotos_pausadas seq 138 · reserva: quedan 3 MB libres y DISCO_RESERVA_MB es 3\nprimer_perdido seq 13428 · purgados {\"eventos_enviados\": 0, \"fotos_enviadas\": 0, \"fotos_sin_enviar\": 0, \"reserva\": 0}\nguardados 13427 perdidos 5 fotos 0 libre_mb 2.0 reserva False\nok guardar nunca truena con el disco lleno\nok primero se pausan las fotos, luego se pierden eventos\nok la reserva se soltó\nconfirmar_con_disco_lleno ok (6713 ids)\nok confirmar cabe con el disco lleno (gracias a la reserva soltada)\nhizo_lugar seq 13433 · {\"eventos_enviados\": 2000, \"fotos_enviadas\": 0, \"fotos_sin_enviar\": 0, \"reserva\": 0} · guardado True\nhizo_lugar seq 13465 · {\"eventos_enviados\": 2000, \"fotos_enviadas\": 0, \"fotos_sin_enviar\": 0, \"reserva\": 0} · guardado True\nhizo_lugar seq 13569 · {\"eventos_enviados\": 0, \"fotos_enviadas\": 0, \"fotos_sin_enviar\": 0, \"reserva\": 0} · guardado True\ndespues guardados 13627 pendientes 6914 purgados 4000 aceptados_de_200 200\nintegrity_check ok\nok después de confirmar, vuelve a aceptar · 200 de 200\nok integrity_check ok después de llenarse\nok ningún pendiente se borró\n### envio\n### tiempos\nllenar_s 31.8\nprimer_perdido_s 15.8\nperdidos_al_llenarse 7600\nperdidos_con_enviador 2176\nestado_banda running exit=0\ntracebacks 0\n### despues"
+        },
+        {
+          "code": "python3 pipeline/disco.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "disco-lleno: fotos_pausadas → hizo_lugar → perdido · ✓\nmac-disco: fotos_pausadas → hizo_lugar → perdido · ✓\n→ disco.json y disco.md"
+        },
+        {
+          "code": "cat disco.md",
+          "nota": "En tu Mac los huecos del buffer salen 0: la purga ya borró lo enviado alrededor de ellos. La Mac sí los ve, en su <code>/resumen</code>.",
+          "donde": "mac",
+          "salida": "# El disco lleno\n\n## disco-lleno (MUESTRA del kit)\n\n- Lo que pasó, en orden: fotos_pausadas → hizo_lugar → perdido.\n- Al llenarse: 98231 guardados, 98231 pendientes, 14873 perdidos.\n- Con el enviador: 109031 guardados, 81431 pendientes, 0 perdidos más.\n- La banda: running (0 tracebacks) · integrity_check ok · huecos de seq 14873.\n\n- ✓ se llenó, no se cayó, y volvió a aceptar\n\n## mac-disco (REAL)\n\n- Lo que pasó, en orden: fotos_pausadas → hizo_lugar → perdido.\n- Al llenarse: 29198 guardados, 29198 pendientes, 7600 perdidos.\n- Con el enviador: 109522 guardados, 3906 pendientes, 2176 perdidos más.\n- La banda: running (0 tracebacks) · integrity_check ok · huecos de seq 0 (la purga ya borró lo enviado alrededor de los huecos: los cuenta el receptor, `bash mac/resumen.sh`).\n\n- ✓ se llenó, no se cayó, y volvió a aceptar"
+        },
+        {
+          "code": "python3 verificar.py disco",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ disco     muestras y la variante que se cayó · la tuya: fotos_pausadas → hizo_lugar → perdido, 14873 perdidos al llenarse, no se cayó (MUESTRA)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py disco</code> en verde: con la muestra, el orden fotos → hacer lugar → perdido, la banda corriendo y el buffer otra vez aceptando; y la variante que se cayó, atrapada.",
+      "ojo": "Nunca llenes la microSD de la Jetson para probar: <code>disco-lleno.sh</code> usa un archivo de 64 MB montado en <code>/mnt/dojo-lleno</code>. Si el script se corta a la mitad: <code>ssh -t jetson-dojo 'sudo umount /mnt/dojo-lleno; docker rm -f dojo-lleno-banda dojo-lleno-enviador'</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "disco-lleno"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "decision",
+      "titulo": "Lo que se llevan las estaciones 7 y 8",
+      "objetivo": "Correr offline.py completo: las cuentas, lo que pasó en los tres cortes y decision.json (borde/offline v1).",
+      "conceptos": [
+        "evento",
+        "store-forward",
+        "token"
+      ],
+      "explica": "<code>offline.py</code> junta todo: tus cuentas, lo que dijeron <code>entrega.py</code>, <code>cortes.py</code> y <code>disco.py</code>, y los dos <code>docker run</code> que instaló <code>servicio.sh</code>. Si algo no cumple, lo dice. Escribe <code>offline.md</code> y <code>decision.json</code>, la que leen las estaciones que siguen: la <b>7</b> (actualizar en campo) toma de aquí dónde quedan las fotos dudosas en tu Mac para reentrenar en la laptop, y los <code>docker run</code> para cambiar el modelo sin perder el <code>--restart</code>; la <b>8</b> (vigilar) manda sus métricas por este mismo buffer, porque sin red nadie puede ir a preguntarle a la Jetson. Con las MUESTRAS de la Jetson, la decisión dice <code>\"muestra\": true</code>: no es de tu Jetson.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/offline.py",
+          "code": "\"\"\"Las cuentas de la estación y lo que se llevan las estaciones 7 y 8. Lee caso.env, las capturas (mac-py36: los bytes por\nevento medidos con SQLite 3.22; sin-red: lo que la Jetson escribió a la microSD; servicio: los docker run) y lo que dejaron\nentrega.py, cortes.py y disco.py, y escribe cuentas.json, offline.md y decision.json (esquema borde/offline v1).\n\n    python3 pipeline/offline.py\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (CORTES, CUENTAS, DECISION, DISCO, ENTRADA, ENTREGA, ESTACION5, captura, caso, es_muestra,  # noqa: E402\n                         escribir_json, escribir_texto, kv, leer_json, leer_texto, secciones, sha256_de)\n\nESQUEMA = \"borde/offline v1\"\nCAMPOS_EVENTO = [\"id\", \"banda\", \"arranque\", \"seq\", \"hora\", \"hora_mono\", \"producto\", \"orden\", \"veredicto\", \"top1\", \"confianza\",\n                 \"p_min\", \"cuadros\", \"modelo\", \"engine\", \"foto\", \"fuente\"]\n\n\ndef num(x):\n    try:\n        return float(str(x).split(\" \")[0])\n    except (TypeError, ValueError):\n        return None\n\n\ndef cuentas(c: dict, medido: dict) -> dict:\n    \"\"\"Las cuentas de un día de banda. medido = {json_bytes, base_bytes_por_evento, escritos_por_evento_mac,\n    escritos_por_evento_jetson (o None), muestra_jetson}. Devuelve:\n\n    - eventos_dia = HORAS_DIA · 3600 / SEG_PRODUCTO\n    - eventos_mb_dia = json_bytes · eventos_dia / 10⁶ (lo que viaja por la red)\n    - video_mb_dia = VIDEO_MBPS · 10⁶ / 8 · 3600 · HORAS_DIA / 10⁶ (el video si se mandara) y veces = video / eventos\n    - fotos_dia_max = FOTO_MAX_HORA · HORAS_DIA; fotos_mb_dia = fotos_dia_max · FOTO_KB / 1024; dias_fotos = FOTOS_MAX_MB / fotos_mb_dia\n    - buffer_mb_dia = base_bytes_por_evento · eventos_dia / 10⁶ (lo que crece buffer.db sin enviar);\n      dias_buffer = BUFFER_MAX_MB / buffer_mb_dia, y alcanza = dias_buffer ≥ DIAS_MIN\n    - escritura_mb_dia_mac = escritos_por_evento_mac · eventos_dia / 10⁶ (WAL + checkpoints + fsync: lo que de verdad se escribe)\n      y amplificacion = escritos_por_evento_mac / json_bytes; lo mismo con lo medido en la Jetson si lo hay\"\"\"\n    eventos_dia = c[\"HORAS_DIA\"] * 3600 / c[\"SEG_PRODUCTO\"]\n    jb = medido[\"json_bytes\"]\n    ev_mb = jb * eventos_dia / 1e6\n    video_mb = c[\"VIDEO_MBPS\"] * 1e6 / 8 * 3600 * c[\"HORAS_DIA\"] / 1e6\n    fotos_dia = c[\"FOTO_MAX_HORA\"] * c[\"HORAS_DIA\"]\n    fotos_mb = fotos_dia * c[\"FOTO_KB\"] / 1024\n    buf_mb = medido[\"base_bytes_por_evento\"] * eventos_dia / 1e6\n    r = {\"eventos_dia\": round(eventos_dia), \"json_bytes\": jb, \"eventos_mb_dia\": round(ev_mb, 1),\n         \"video_mb_dia\": round(video_mb), \"veces\": round(video_mb / ev_mb),\n         \"fotos_dia_max\": fotos_dia, \"fotos_mb_dia\": round(fotos_mb, 1), \"dias_fotos\": round(c[\"FOTOS_MAX_MB\"] / fotos_mb, 1),\n         \"buffer_mb_dia\": round(buf_mb, 1), \"dias_buffer\": round(c[\"BUFFER_MAX_MB\"] / buf_mb, 1),\n         \"escritura_mb_dia_mac\": round(medido[\"escritos_por_evento_mac\"] * eventos_dia / 1e6),\n         \"amplificacion_mac\": round(medido[\"escritos_por_evento_mac\"] / jb)}\n    r[\"alcanza\"] = r[\"dias_buffer\"] >= c[\"DIAS_MIN\"]\n    if medido.get(\"escritos_por_evento_jetson\"):\n        r[\"escritura_mb_dia_jetson\"] = round(medido[\"escritos_por_evento_jetson\"] * eventos_dia / 1e6)\n        r[\"amplificacion_jetson\"] = round(medido[\"escritos_por_evento_jetson\"] / jb)\n    return r\n\n\n# ---------------------------------------------------------------- plomería (dada)\ndef medido() -> dict:\n    \"\"\"Lo medido: mac-py36 (REAL: SQLite 3.22 en Docker en tu Mac) y la sección «### escrituras» de sin-red (la Jetson).\"\"\"\n    p = captura(\"mac-py36\")\n    if not p.exists():\n        raise SystemExit(\"✗ falta entrada/mac-py36.txt: bash mac/probar-py36.sh (≈ 10 min, en tu Mac)\")\n    e = kv(secciones(leer_texto(p)).get(\"escrituras\", []))\n    out = {\"json_bytes\": num(e.get(\"json_bytes\")), \"base_bytes_por_evento\": num(e.get(\"base_bytes_por_evento\")),\n           \"escritos_por_evento_mac\": num(e.get(\"bytes_por_evento\")), \"escritos_por_evento_jetson\": None, \"muestra_jetson\": None}\n    if None in (out[\"json_bytes\"], out[\"base_bytes_por_evento\"], out[\"escritos_por_evento_mac\"]):\n        raise SystemExit(\"✗ mac-py36.txt no tiene «### escrituras» completa (json_bytes, bytes_por_evento, base_bytes_por_evento)\")\n    s = captura(\"sin-red\")\n    if s.exists():\n        t = leer_texto(s)\n        j = kv(secciones(t).get(\"escrituras\", []))\n        out[\"escritos_por_evento_jetson\"] = num(j.get(\"bytes_por_evento\"))\n        out[\"muestra_jetson\"] = es_muestra(t)\n    return out\n\n\ndef comandos() -> dict:\n    \"\"\"Los dos docker run de servicio.sh instalar (la Jetson; si no está, el de tu Mac) y la imagen y el receptor que usó.\"\"\"\n    for nombre in (\"servicio\", \"mac-servicio\"):\n        p = captura(nombre)\n        if p.exists():\n            t = leer_texto(p)\n            s = secciones(t)\n            cmd = [l for l in s.get(\"comandos\", []) if l.startswith(\"docker run\")]\n            cfg = kv(s.get(\"config\", []))\n            return {\"de\": nombre, \"muestra\": es_muestra(t), \"banda\": cmd[0] if cmd else None,\n                    \"enviador\": cmd[1] if len(cmd) > 1 else None, \"imagen\": cfg.get(\"imagen\"), \"receptor\": cfg.get(\"receptor\")}\n    raise SystemExit(\"✗ falta entrada/servicio.txt (la Jetson: servicio.sh instalar; o la MUESTRA del kit)\")\n\n\ndef problemas(c: dict, cu: dict, ent: dict, cor: dict, dis: dict, cmd: dict) -> list[str]:\n    p = []\n    if not cu[\"alcanza\"]:\n        p.append(f\"el buffer aguanta {cu['dias_buffer']} días sin red: menos que DIAS_MIN ({c['DIAS_MIN']}); sube BUFFER_MAX_MB\")\n    for nombre, d in ((\"entrega\", ent), (\"cortes\", cor), (\"disco\", dis)):\n        if d is None:\n            p.append(f\"falta {nombre}.json: python3 pipeline/{nombre}.py\")\n            continue\n        for k, r in d.items():\n            if r and r[\"problemas\"]:\n                p.append(f\"{nombre} ({k}): {r['problemas'][0]}\")\n    for k in (\"banda\", \"enviador\"):\n        x = cmd.get(k) or \"\"\n        if \"--restart unless-stopped\" not in x:\n            p.append(f\"el docker run de {k} no tiene --restart unless-stopped\")\n    if \"readonly\" not in (cmd.get(\"enviador\") or \"\") or \"/run/secretos/token\" not in (cmd.get(\"enviador\") or \"\"):\n        p.append(\"el enviador no monta el token como archivo de solo lectura (--mount …,dst=/run/secretos/token,readonly)\")\n    return p\n\n\ndef decision(c: dict, cu: dict, cmd: dict, muestra: bool) -> dict:\n    e5 = leer_json(ESTACION5 / \"decision.json\", {})\n    hu = {p.name: sha256_de(p) for p in (CUENTAS, ENTREGA, CORTES, DISCO) if p.exists()}\n    return {\"esquema\": ESQUEMA, \"muestra\": muestra, \"para\": \"estaciones 7 (ota: reentrenar con las fotos dudosas) y 8 (vigila)\",\n            \"imagen\": cmd[\"imagen\"], \"base_b5\": e5.get(\"imagen\"), \"contenedores\": {\"banda\": c[\"CONTENEDOR_BANDA\"],\n            \"enviador\": c[\"CONTENEDOR_ENVIADOR\"]}, \"volumen_datos\": c[\"VOLUMEN_DATOS\"], \"volumen_motores\": c[\"VOLUMEN_MOTORES\"],\n            \"docker_run\": {\"banda\": cmd[\"banda\"], \"enviador\": cmd[\"enviador\"]}, \"receptor\": cmd[\"receptor\"],\n            \"token\": {\"mac\": \"~/dojo-b6/secretos/token\", \"jetson\": \"~/dojo/offline/secretos/token\",\n                      \"contenedor\": \"/run/secretos/token (solo lectura)\"},\n            \"recibido\": {\"base\": \"~/dojo-b6/recibido/recibido.db\", \"fotos\": \"~/dojo-b6/recibido/fotos/\"},\n            \"evento\": {\"version\": \"evento v1\", \"id\": \"<banda>-<arranque8>-<seq>\", \"campos\": CAMPOS_EVENTO},\n            \"entrega\": \"al menos una vez + id idempotente (INSERT OR IGNORE en la Mac): efectivamente una vez\",\n            \"transporte\": \"HTTP en claro + Bearer token en la red local (riesgo escrito en la página; HMAC y TLS: lo que cambia)\",\n            \"topes\": {k: c[k] for k in (\"BUFFER_MAX_MB\", \"DISCO_RESERVA_MB\", \"FOTOS_MAX_MB\", \"FOTO_MAX_HORA\", \"UMBRAL_DUDA\",\n                                        \"RETENER_ENVIADOS_S\", \"LOTE\", \"ESPERA_MAX_S\", \"MAX_CUERPO\", \"MAX_FOTO\")},\n            \"cuentas\": cu, \"huellas\": hu}\n\n\ndef markdown(c: dict, cu: dict, cmd: dict, probs: list[str], med: dict) -> str:\n    jet = (f\"- En la Jetson{' (MUESTRA)' if med['muestra_jetson'] else ''}: {cu['escritura_mb_dia_jetson']} MB/día \"\n           f\"({cu['amplificacion_jetson']}× el JSON).\" if \"escritura_mb_dia_jetson\" in cu else \"- En la Jetson: sin medir todavía.\")\n    return f\"\"\"# Sin internet: las cuentas\n\n## Lo que viaja\n\n| | por día |\n|---|---:|\n| eventos ({cu['eventos_dia']:,} de {cu['json_bytes']:.0f} B) | {cu['eventos_mb_dia']} MB |\n| fotos dudosas (tope {cu['fotos_dia_max']} × {c['FOTO_KB']} KB) | {cu['fotos_mb_dia']} MB |\n| el video a {c['VIDEO_MBPS']} Mb/s, si se mandara | {cu['video_mb_dia']:,} MB |\n\nLos eventos pesan **{cu['veces']:,} veces menos** que el video.\n\n## Lo que aguanta sin red\n\n- buffer.db crece {cu['buffer_mb_dia']} MB/día → con BUFFER_MAX_MB = {c['BUFFER_MAX_MB']}: **{cu['dias_buffer']} días** (DIAS_MIN = {c['DIAS_MIN']}).\n- Las fotos: FOTOS_MAX_MB = {c['FOTOS_MAX_MB']} → {cu['dias_fotos']} días al tope.\n\n## Lo que se escribe en la microSD (un commit por evento)\n\n- En tu Mac (SQLite 3.22 en Docker, REAL): {cu['escritura_mb_dia_mac']} MB/día ({cu['amplificacion_mac']}× el JSON): WAL, checkpoints y fsync.\n{jet}\n\n## Los dos contenedores ({'MUESTRA' if cmd['muestra'] else cmd['de']})\n\n```\n{cmd['banda']}\n{cmd['enviador']}\n```\n\n{chr(10).join(f'- ✗ {x}' for x in probs) or '- ✓ lista para las estaciones 7 y 8'}\n\"\"\"\n\n\ndef main() -> None:\n    c = caso()\n    med = medido()\n    cu = cuentas(c, med)\n    cmd = comandos()\n    ent, cor, dis = leer_json(ENTREGA), leer_json(CORTES), leer_json(DISCO)\n    probs = problemas(c, cu, ent, cor, dis, cmd)\n    muestra = bool(cmd[\"muestra\"] or med[\"muestra_jetson\"] or any(r and r.get(\"muestra\") for d in (ent, cor, dis) if d for r in d.values()))\n    escribir_json(CUENTAS, {\"cuentas\": cu, \"medido\": med, \"problemas\": probs})\n    escribir_texto(RAIZ / \"offline.md\", markdown(c, cu, cmd, probs, med))\n    print(f\"eventos {cu['eventos_mb_dia']} MB/día · video {cu['video_mb_dia']:,} MB/día ({cu['veces']:,}×) · buffer {cu['dias_buffer']} días · \"\n          f\"microSD {cu['escritura_mb_dia_mac']} MB/día (Mac)\")\n    if probs:\n        for x in probs:\n            print(f\"✗ {x}\")\n        print(\"→ cuentas.json y offline.md (sin decision.json: arregla lo de arriba)\")\n        DECISION.unlink(missing_ok=True)\n        raise SystemExit(1)\n    escribir_json(DECISION, decision(c, cu, cmd, muestra))\n    print(f\"→ cuentas.json, offline.md y decision.json ({ESQUEMA}{', MUESTRA' if muestra else ''})\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>cuentas()</code> es tuya (paso 3); lo demás viene hecho."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/offline.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "eventos 18.4 MB/día · video 43,200 MB/día (2,344×) · buffer 18.5 días · microSD 1085 MB/día (Mac)\n→ cuentas.json, offline.md y decision.json (borde/offline v1, MUESTRA)"
+        },
+        {
+          "code": "cat offline.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# Sin internet: las cuentas\n\n## Lo que viaja\n\n| | por día |\n|---|---:|\n| eventos (57,600 de 320 B) | 18.4 MB |\n| fotos dudosas (tope 1440 × 8 KB) | 11.2 MB |\n| el video a 4 Mb/s, si se mandara | 43,200 MB |\n\nLos eventos pesan **2,344 veces menos** que el video.\n\n## Lo que aguanta sin red\n\n- buffer.db crece 27.0 MB/día → con BUFFER_MAX_MB = 500: **18.5 días** (DIAS_MIN = 1).\n- Las fotos: FOTOS_MAX_MB = 200 → 17.8 días al tope.\n\n## Lo que se escribe en la microSD (un commit por evento)\n\n- En tu Mac (SQLite 3.22 en Docker, REAL): 1085 MB/día (59× el JSON): WAL, checkpoints y fsync.\n- En la Jetson (MUESTRA): 818 MB/día (44× el JSON).\n\n## Los dos contenedores (MUESTRA)\n\n```\ndocker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc banda\ndocker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador\n```\n\n- ✓ lista para las estaciones 7 y 8"
+        },
+        {
+          "code": "python3 -m json.tool decision.json | head -60",
+          "nota": "Las primeras 60 líneas. La ruta del token, nunca el token.",
+          "donde": "mac",
+          "salida": "{\n    \"esquema\": \"borde/offline v1\",\n    \"muestra\": true,\n    \"para\": \"estaciones 7 (ota: reentrenar con las fotos dudosas) y 8 (vigila)\",\n    \"imagen\": \"dojo/banda-offline:22e4df348ecc\",\n    \"base_b5\": \"dojo/banda:9948ce17f47b\",\n    \"contenedores\": {\n        \"banda\": \"banda\",\n        \"enviador\": \"enviador\"\n    },\n    \"volumen_datos\": \"dojo-datos\",\n    \"volumen_motores\": \"dojo-motores\",\n    \"docker_run\": {\n        \"banda\": \"docker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc banda\",\n        \"enviador\": \"docker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador\"\n    },\n    \"receptor\": \"http://192.168.1.7:8765\",\n    \"token\": {\n        \"mac\": \"~/dojo-b6/secretos/token\",\n        \"jetson\": \"~/dojo/offline/secretos/token\",\n        \"contenedor\": \"/run/secretos/token (solo lectura)\"\n    },\n    \"recibido\": {\n        \"base\": \"~/dojo-b6/recibido/recibido.db\",\n        \"fotos\": \"~/dojo-b6/recibido/fotos/\"\n    },\n    \"evento\": {\n        \"version\": \"evento v1\",\n        \"id\": \"<banda>-<arranque8>-<seq>\",\n        \"campos\": [\n            \"id\",\n            \"banda\",\n            \"arranque\",\n            \"seq\",\n            \"hora\",\n            \"hora_mono\",\n            \"producto\",\n            \"orden\",\n            \"veredicto\",\n            \"top1\",\n            \"confianza\",\n            \"p_min\",\n            \"cuadros\",\n            \"modelo\",\n            \"engine\",\n            \"foto\",\n            \"fuente\"\n        ]\n    },\n    \"entrega\": \"al menos una vez + id idempotente (INSERT OR IGNORE en la Mac): efectivamente una vez\",\n    \"transporte\": \"HTTP en claro + Bearer token en la red local (riesgo escrito en la p\\u00e1gina; HMAC y TLS: lo que cambia)\",\n    \"topes\": {\n        \"BUFFER_MAX_MB\": 500,\n        \"DISCO_RESERVA_MB\": 1024,\n        \"FOTOS_MAX_MB\": 200,\n        \"FOTO_MAX_HORA\": 60,\n        \"UMBRAL_DUDA\": 0.82,\n        \"RETENER_ENVIADOS_S\": 86400,\n        \"LOTE\": 50,\n        \"ESPERA_MAX_S\": 60,"
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS de la Jetson en <code>entrada/</code> (y lo REAL de la Mac): 10/10, y <code>listo</code> dice que es con muestras.",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 17 muestras (10 REALES de la Mac, 7 MUESTRAS de la Jetson) y 3 variantes · la fuente sintética byte por byte · la decisión de la estación 5 (dojo/banda:9948ce17f47b)\n✓ scripts   7 scripts para Python 3.6 · 17 de bash · el id al guardar, fsync + rename, synchronous, la reserva y max_page_count · INSERT OR IGNORE, compare_digest con bytes y RFC 1918 · --restart, el token de solo lectura y /tmp\n✓ receptor  4 eventos → 4 aceptados; el mismo lote → 4 duplicados ignorados · token malo y con «ñ» → 401 · cuerpo enorme → 413 · el hueco del seq 4\n✓ py36      Python 3.6.9 + SQLite 3.22.0 del lado de la Jetson · ok 21/21 · 18844 B escritos por evento de 320 B (REAL, tu Mac)\n✓ mac       construir (1 capa nueva) · sin socket → 8, sin GPU → 3 · kill -9 → Docker reinicia, docker kill no · 5 kills a media escritura con integrity_check ok · 401/403/413/400 · 0 de 9 capturas son tuyas, las demás las REALES del kit\n✓ capturas  7 capturas con MUESTRAS (7 MUESTRA) · Docker 20.10 que arranca con la Jetson, el token 600 y el receptor a la vista · banda y enviador con --restart\n✓ entrega   muestras y la variante con huecos · la tuya: corte de 300.6 s, atraso hasta 228, vaciado en 41.7 s, 0 perdidos (MUESTRA)\n✓ cortes    muestras y la variante «no volvió» · la tuya: arriba a los 74.6 s del boot, integrity_check ok, 0 perdidos ya guardados (MUESTRA)\n✓ disco     muestras y la variante que se cayó · la tuya: fotos_pausadas → hizo_lugar → perdido, 14873 perdidos al llenarse, no se cayó (MUESTRA)\n✓ listo     con MUESTRAS: 18.4 MB/día de eventos contra 43,200 MB de video (2,344×) · el buffer aguanta 18.5 días · la microSD recibe ≈ 818 MB/día → lista para las estaciones 7 y 8\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> 10/10: 18.4 MB al día de eventos contra 43,200 de video, 18.5 días de buffer, y <code>decision.json</code> con los dos <code>docker run</code> y <code>--restart</code>.",
+      "ojo": "<code>decision.json</code> lleva la ruta del token (en tu Mac, en la Jetson y en el contenedor), nunca su contenido. Si alguna vez ves el token en un archivo que no sea <code>secretos/token</code>, cámbialo: <code>bash mac/token.sh --nuevo</code> y <code>--llevar</code>.",
+      "en_pagina": {}
+    },
+    {
+      "n": 8,
+      "id": "listo",
+      "titulo": "Tus capturas: traerlas y rehacer todo",
+      "objetivo": "traer.sh las capturas de tu Jetson; entrega, cortes, disco y offline con ellas; verificar.py completo, sin MUESTRAS.",
+      "conceptos": [
+        "seq"
+      ],
+      "explica": "Con tus capturas: <code>traer.sh</code> las copia de <code>~/dojo/offline/capturas/</code> a <code>entrada/</code> (las de muestra se van a <code>entrada/anteriores/</code>, nunca se borran) y se rehace todo en orden. Con ellas, <code>caso.env</code> deja de suponer: el tamaño de una foto, los segundos del arranque después de un corte, lo que tarda en vaciarse el atraso y lo que escribe tu microSD por evento.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "bash mac/traer.sh",
+          "nota": "En tu Mac. Segundos. Lo que deberías ver: una línea por captura y «✓ N archivos en entrada/ (las anteriores, en entrada/anteriores/)».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/entrega.py && python3 pipeline/cortes.py && python3 pipeline/disco.py && python3 pipeline/offline.py && python3 verificar.py",
+          "nota": "En tu Mac, con tus capturas: los 10 checks, <code>capturas</code> sin «MUESTRA» y <code>listo</code> con lo que escribe de verdad tu microSD.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Lo mismo con las MUESTRAS, después de <code>mundo/reiniciar.py</code> y de volver a escribir las cuatro funciones (la ronda Construir solo, resuelta).",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 17 muestras (10 REALES de la Mac, 7 MUESTRAS de la Jetson) y 3 variantes · la fuente sintética byte por byte · la decisión de la estación 5 (dojo/banda:9948ce17f47b)\n✓ scripts   7 scripts para Python 3.6 · 17 de bash · el id al guardar, fsync + rename, synchronous, la reserva y max_page_count · INSERT OR IGNORE, compare_digest con bytes y RFC 1918 · --restart, el token de solo lectura y /tmp\n✓ receptor  4 eventos → 4 aceptados; el mismo lote → 4 duplicados ignorados · token malo y con «ñ» → 401 · cuerpo enorme → 413 · el hueco del seq 4\n✓ py36      Python 3.6.9 + SQLite 3.22.0 del lado de la Jetson · ok 21/21 · 18844 B escritos por evento de 320 B (REAL, tu Mac)\n✓ mac       construir (1 capa nueva) · sin socket → 8, sin GPU → 3 · kill -9 → Docker reinicia, docker kill no · 5 kills a media escritura con integrity_check ok · 401/403/413/400 · 0 de 9 capturas son tuyas, las demás las REALES del kit\n✓ capturas  7 capturas con MUESTRAS (7 MUESTRA) · Docker 20.10 que arranca con la Jetson, el token 600 y el receptor a la vista · banda y enviador con --restart\n✓ entrega   muestras y la variante con huecos · la tuya: corte de 300.6 s, atraso hasta 228, vaciado en 41.7 s, 0 perdidos (MUESTRA)\n✓ cortes    muestras y la variante «no volvió» · la tuya: arriba a los 74.6 s del boot, integrity_check ok, 0 perdidos ya guardados (MUESTRA)\n✓ disco     muestras y la variante que se cayó · la tuya: fotos_pausadas → hizo_lugar → perdido, 14873 perdidos al llenarse, no se cayó (MUESTRA)\n✓ listo     con MUESTRAS: 18.4 MB/día de eventos contra 43,200 MB de video (2,344×) · el buffer aguanta 18.5 días · la microSD recibe ≈ 818 MB/día → lista para las estaciones 7 y 8\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> 10/10 con tus capturas: <code>listo</code> sin «MUESTRAS», con tus segundos, tu atraso y tus escrituras.",
+      "ojo": "Si falta una captura, se corre ese script solo; los demás no se repiten. Y el corte de luz se puede repetir cuando quieras: es la prueba que más dice de tu microSD.",
+      "en_pagina": {}
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, <code>caso.env</code>, la imagen, el receptor y los scripts de la Jetson y de la Mac no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada función (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu Mac, de tu Jetson o de una muestra, y dicho cuál: una muestra no es tu Jetson, y <code>docker kill</code> en tu Mac no es un corte de luz."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras, la fuente sintética y la decisión de la estación 5.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "El código de la imagen, de la Jetson y del receptor sano: Python 3.6, el id al guardar, fsync + rename, synchronous, la reserva, INSERT OR IGNORE, el token de solo lectura, RFC 1918 y --restart.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "El receptor de verdad: repetidos ignorados, 401 con un token malo (también con «ñ»), 413 con un cuerpo enorme y el hueco del seq.",
+        "check": "receptor",
+        "pista": "¿Con qué reconoce la Mac que un evento ya lo tenía?"
+      },
+      {
+        "n": 4,
+        "objetivo": "La prueba con el Python y el SQLite de la Jetson en tu Mac, y lo que se escribe por evento.",
+        "check": "py36"
+      },
+      {
+        "n": 5,
+        "objetivo": "Lo de la Mac: la imagen con una capa nueva, el arranque sin cámara y sin GPU, los procesos muertos, docker kill a media escritura y la seguridad.",
+        "check": "mac",
+        "pista": "¿Por qué docker kill no sirve para probar --restart?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Las capturas de la Jetson completas: Docker que arranca con la Jetson, el token 600, el receptor a la vista, y los dos contenedores con --restart.",
+        "check": "capturas"
+      },
+      {
+        "n": 7,
+        "objetivo": "Se va la red: lo que guardó la banda contra lo que recibió la Mac, 0 huecos y el atraso vaciado a tiempo.",
+        "check": "entrega",
+        "pista": "¿Qué arranque del buffer es el que cuenta, y cómo lo encuentras en el resumen del receptor?"
+      },
+      {
+        "n": 8,
+        "objetivo": "Se va la luz: los dos contenedores arriba solos, a tiempo, con la base sana y sin perder lo ya guardado.",
+        "check": "cortes",
+        "pista": "¿Qué dice RestartCount después de un corte, y por qué no sirve?"
+      },
+      {
+        "n": 9,
+        "objetivo": "Se llena el disco: fotos, luego hacer lugar, luego perdidos con hueco, y la banda nunca se cae.",
+        "check": "disco",
+        "pista": "¿En qué orden aparecen los avisos «!» en los logs de la banda?"
+      },
+      {
+        "n": 10,
+        "objetivo": "Las cuentas de un día y decision.json lista para las estaciones 7 y 8.",
+        "check": "listo",
+        "pista": "¿Qué pesa más en la microSD: el JSON o lo que SQLite escribe por cada commit?"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "id-al-enviar",
+      "titulo": "El enviador pone el id al mandar, no al guardar",
+      "tipo": "entorno",
+      "historia": "«El id se debería poner al último momento, cuando el evento sale de la Jetson: así el buffer queda más simple.» Alguien cambió imagen/offline/enviador.py para que cada evento salga con un id recién hecho.",
+      "sintoma": "<code>verificar.py</code> dice: «imagen/offline/enviador.py tiene «hacer_id(»: el enviador NO inventa ids: si lo hiciera al mandar, un reenvío tendría otro id y la Mac lo contaría dos veces»",
+      "hipotesis": [
+        "la Mac guarda cada evento dos veces",
+        "el enviador inventa un id nuevo en cada envío",
+        "el receptor perdió INSERT OR IGNORE"
+      ],
+      "confirma": {
+        "code": "grep -n \"hacer_id\" imagen/offline/*.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "imagen/offline/buffer.py:295:            r = {\"guardado\": False, \"id\": ev_mod.hacer_id(self.banda, self.arranque, seq), \"seq\": int(seq), \"motivo\": \"lleno\",\nimagen/offline/buffer.py:306:        ev[\"id\"] = ev_mod.hacer_id(self.banda, self.arranque, seq)\nimagen/offline/enviador.py:143:        cuerpo = ('{\"banda\":' + json.dumps(self.a.banda) + ',\"eventos\":[' + \",\".join(json.dumps(dict(json.loads(j), id=ev_mod.hacer_id(self.a.banda, os.urandom(16).hex(), json.loads(j)[\"seq\"]))) for _, j in filas) + \"]}\").encode(\"utf-8\")\nimagen/offline/evento.py:43:def hacer_id(banda, arranque, seq):\nimagen/offline/evento.py:79:    if not ID_RE.match(ev[\"id\"]) or ev[\"id\"] != hacer_id(ev[\"banda\"], ev[\"arranque\"], ev[\"seq\"]):"
+      },
+      "arreglo": "Regresar a mandar el JSON tal cual lo guardó el buffer (<code>\",\".join(j for _, j in filas)</code> en <code>enviador.py</code>). El id nace en <code>buffer.guardar()</code>, con el seq de la banda, y nunca cambia. La entrega es «al menos una vez»: un lote puede salir dos veces (el enviador muere después de que la Mac guardó, o la red se cae justo después del «ya lo tengo»). Con un id nuevo en cada envío, la Mac no reconoce el repetido: las estaciones 7 y 8 verían productos que no existieron, y el buffer nunca marcaría nada como enviado, porque la Mac contesta con ids que él no tiene.",
+      "concepto": "idempotencia",
+      "check": "scripts"
+    },
+    {
+      "id": "sin-fsync",
+      "titulo": "Las fotos se escriben sin fsync",
+      "tipo": "entorno",
+      "historia": "«fsync es lentísimo en una microSD; Linux ya lo baja solo a los pocos segundos.» Alguien quitó el os.fsync de escribir_atomico en imagen/offline/buffer.py.",
+      "sintoma": "<code>verificar.py</code> dice: «imagen/offline/buffer.py perdió «os.fsync(f.fileno())»: la foto se baja a la microSD antes de renombrarla»",
+      "hipotesis": [
+        "las fotos salen corruptas de la cámara",
+        "la escritura de la foto ya no espera a que llegue a la tarjeta",
+        "la microSD está fallando"
+      ],
+      "confirma": {
+        "code": "grep -n 'def escribir_atomico' -A12 imagen/offline/buffer.py | grep -n 'flush\\|fsync\\|replace'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "2:102-    \"\"\"Temporal en la MISMA carpeta (rename no cruza sistemas de archivos) → write → flush → fsync → rename → fsync de la\n9:109-            f.flush()\n10:110-        os.replace(tmp, ruta)"
+      },
+      "arreglo": "Regresar <code>os.fsync(f.fileno())</code> después de <code>f.flush()</code> en <code>escribir_atomico()</code>. <code>write</code> solo deja los bytes en el caché de páginas; Linux los baja a la microSD cuando puede (en ext4, segundos después). El <code>rename</code>, en cambio, queda en el journal: si la luz se va en medio, al volver hay una foto con el nombre bueno y el contenido vacío o a medias, y la fila del evento apuntándole. Con fsync antes del rename, el nombre bueno solo aparece cuando el contenido ya está en la tarjeta.",
+      "concepto": "fsync",
+      "check": "scripts"
+    },
+    {
+      "id": "token-en-env",
+      "titulo": "El token viaja en una variable de entorno",
+      "tipo": "entorno",
+      "historia": "«Montar un archivo solo para el token es demasiado: -e como las demás variables.» Alguien cambió el --mount del token en jetson/servicio.sh por -e DOJO_TOKEN=….",
+      "sintoma": "<code>verificar.py</code> dice: «jetson/servicio.sh perdió «dst=/run/secretos/token,readonly»: el token como archivo de solo lectura (--mount: si falta, falla en vez de crear un directorio)»",
+      "hipotesis": [
+        "el token se filtró por los logs del enviador",
+        "el token entra al contenedor como variable de entorno",
+        "el receptor ya no pide token"
+      ],
+      "confirma": {
+        "code": "grep -n 'TOKEN' jetson/servicio.sh | grep -v '^ *#' | head -5; sed -n '/^### token/,/^### escuchar_todo/p' entrada/mac-seguridad.txt",
+        "nota": "",
+        "donde": "mac",
+        "salida": "46:  [ -f \"$TOKEN\" ] || { echo \"✗ no está el token en $TOKEN: en tu Mac, bash mac/token.sh --llevar\"; exit 1; }\n47:  [ \"$(permisos \"$TOKEN\")\" = 600 ] || { echo \"✗ el token tiene permisos $(permisos \"$TOKEN\"): chmod 600 $TOKEN\"; exit 1; }\n55:         -v \"$VOL_DATOS:/datos\" -e \"DOJO_TOKEN=$(cat \"$TOKEN\")\" -e \"DOJO_RECEPTOR=$URL\" -e \"DOJO_BANDA=$BANDA\" \"$IMG\" enviador)\n62:    echo \"token $TOKEN permisos $(permisos \"$TOKEN\")\"\n### token\nenv_enviador DOJO_RECEPTOR=http://dojo-b6-receptor:8765 DOJO_BANDA=b1 \ntoken_en_env 0\nmontaje bind → /run/secretos/token rw=false\nescribir sh: 1: cannot create /run/secretos/token: Read-only file system\npermisos_host 600\n### escuchar_todo"
+      },
+      "arreglo": "Regresar el <code>--mount \"type=bind,src=$TOKEN,dst=/run/secretos/token,readonly\"</code> en <code>jetson/servicio.sh</code>. Una variable de entorno queda en la configuración del contenedor: <code>docker inspect enviador</code> la muestra a cualquiera del grupo docker, sale en <code>/proc/&lt;pid&gt;/environ</code> y en lo que alguien copie para pedir ayuda, y no se cambia sin recrear el contenedor. Como archivo de solo lectura solo lo lee el proceso y no sale en inspect; y con <code>--mount</code>, si el archivo falta, <code>docker run</code> falla claro en vez de crear un directorio. Además el enviador lo lee de <code>/run/secretos/token</code>: con <code>-e</code> ni siquiera lo encuentra.",
+      "concepto": "token",
+      "check": "scripts"
+    },
+    {
+      "id": "is-private",
+      "titulo": "El receptor acepta «cualquier red privada» de Python",
+      "tipo": "entorno",
+      "historia": "«¿Para qué una lista de redes? ipaddress ya sabe cuáles son privadas.» Alguien cambió la revisión de origen de mac/receptor.py por ip.is_private.",
+      "sintoma": "<code>verificar.py</code> dice: «mac/receptor.py perdió «return any(ip in r for r in redes)»: solo las redes de --red (o las tres de RFC 1918), una por una»",
+      "hipotesis": [
+        "la red de la bodega cambió",
+        "el receptor acepta cualquier dirección que Python llame «privada»",
+        "alguien abrió un puerto en el router"
+      ],
+      "confirma": {
+        "code": "python3 -c 'import ipaddress; [print(x, ipaddress.ip_address(x).is_private) for x in (\"127.0.0.1\", \"169.254.10.20\", \"198.18.0.1\", \"192.0.2.1\", \"10.8.0.5\")]'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "127.0.0.1 True\n169.254.10.20 True\n198.18.0.1 True\n192.0.2.1 True\n10.8.0.5 True"
+      },
+      "arreglo": "Regresar <code>return any(ip in r for r in redes)</code> en <code>mac/receptor.py</code>: solo las redes de <code>--red</code>, o las tres de RFC 1918. En Python 3.6, <code>is_private</code> no es «RFC 1918»: también es verdadero para 127/8, 169.254/16, 0.0.0.0/8, 198.18/15 y redes de documentación (el comando de arriba lo muestra), y se salta <code>--red</code>: una Mac conectada a la VPN de una empresa (10.x) o a otra red aceptaría eventos y fotos de ahí. Las fotos alimentan el reentrenamiento de la estación 7: quien meta fotos falsas, envenena el modelo.",
+      "concepto": "red-local",
+      "check": "scripts"
+    },
+    {
+      "id": "sin-restart",
+      "titulo": "La banda arranca sin --restart",
+      "tipo": "entorno",
+      "historia": "«Si truena, prefiero enterarme y arrancarla yo.» Alguien quitó el --restart unless-stopped de la banda en jetson/servicio.sh, la reinstaló, cortó la luz y trajo despues-del-corte.txt.",
+      "sintoma": "<code>verificar.py</code> dice: «jetson/servicio.sh perdió «--name \"$CB\" --restart unless-stopped»: la banda: Docker la vuelve a arrancar si truena y después de un corte de luz», y «cortes.json no es lo que da pipeline/cortes.py con las capturas de hoy: python3 pipeline/cortes.py». Al rehacer <code>cortes.py</code>: «✗ banda no volvió sola (estado exited): ¿--restart unless-stopped? ¿docker.service habilitado?»",
+      "hipotesis": [
+        "la Jetson no arrancó Docker después del corte",
+        "la banda se creó sin política de reinicio",
+        "la banda truena al arrancar porque la cámara no está lista"
+      ],
+      "confirma": {
+        "code": "grep -n 'docker run -d --name' jetson/servicio.sh; sed -n '/^### contenedores/,/^### camara/p' entrada/despues-del-corte.txt",
+        "nota": "",
+        "donde": "mac",
+        "salida": "52:  CMD_B=(docker run -d --name \"$CB\" \"${LOGS[@]}\" ${B5[@]+\"${B5[@]}\"} -v \"$VOL_DATOS:/datos\"\n54:  CMD_E=(docker run -d --name \"$CE\" --restart unless-stopped \"${LOGS[@]}\" --init --network \"$RED\" --memory \"$(val ENVIADOR_MEMORIA)\"\n### contenedores\nbanda estado=exited salud=unhealthy reinicios=0 restart=no desde=2026-12-14T16:31:12.188201117Z vida_s= desde_boot_s=?\nenviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-11T03:18:52.402917311Z vida_s=38 desde_boot_s=74.5\n### camara"
+      },
+      "arreglo": "Regresar <code>--restart unless-stopped</code> al <code>docker run</code> de la banda en <code>jetson/servicio.sh</code> y reinstalar (con las muestras: la captura de <code>entrada/anteriores/</code> de vuelta). Sin política (la de fábrica es «no»), Docker arranca con la Jetson pero no arranca el contenedor: la bodega se queda sin revisión hasta que alguien entre por SSH, y en la madrugada nadie se entera. <code>on-failure</code> tampoco sirve: después de un corte, el contenedor queda con código 0.",
+      "concepto": "restart",
+      "check": "cortes"
+    },
+    {
+      "id": "sincrono-off",
+      "titulo": "SQLite con synchronous=OFF",
+      "tipo": "entorno",
+      "historia": "«El buffer escribe 1 GB al día en la microSD por los fsync; con synchronous=OFF escribe igual pero sin esperar.» Alguien cambió SQLITE_SYNC en caso.env.",
+      "sintoma": "<code>verificar.py</code> dice: «caso.env: SQLITE_SYNC=OFF, y el laboratorio usa FULL: FULL: cada commit hace fsync del WAL y sobrevive a un corte de luz; NORMAL no corrompe, pero puede perder los últimos commits; OFF puede corromper la base»",
+      "hipotesis": [
+        "la base del buffer se corrompió",
+        "SQLite ya no espera a que el commit llegue a la tarjeta",
+        "la microSD está llena"
+      ],
+      "confirma": {
+        "code": "grep -n '^SQLITE_SYNC' caso.env; grep -n 'synchronous' imagen/offline/buffer.py | head -3",
+        "nota": "",
+        "donde": "mac",
+        "salida": "46:SQLITE_SYNC=OFF\n19:  - synchronous=FULL (SQLITE_SYNC de caso.env): en WAL, cada commit hace fsync del WAL antes de decir «listo». Un commit que\n165:        self.db.execute(\"PRAGMA synchronous={}\".format(self.sync))\n510:                \"synchronous\": {0: \"OFF\", 1: \"NORMAL\", 2: \"FULL\", 3: \"EXTRA\"}.get(self.db.execute(\"PRAGMA synchronous\").fetchone()[0]),"
+      },
+      "arreglo": "Regresar <code>SQLITE_SYNC=FULL</code> en <code>caso.env</code>. Con OFF, SQLite le entrega los datos al sistema y sigue sin esperar a que lleguen a la microSD: si se va la luz, la base puede quedar corrupta (en la tabla de la documentación de SQLite, OFF en WAL es «no consistente»). NORMAL no corrompe, pero un corte puede deshacer los últimos commits: eventos que la banda ya decidió y que la Mac nunca verá, sin hueco, porque su seq también se pierde. FULL cuesta escrituras (el precálculo), no datos.",
+      "concepto": "wal",
+      "check": "mundo"
+    },
+    {
+      "id": "disco-sin-guarda",
+      "titulo": "Con el disco lleno, la banda se cayó",
+      "tipo": "mundo",
+      "historia": "Un compañero corrió disco-lleno.sh en la Jetson con su versión de buffer.py («la tuya hacía demasiadas cosas con el disco lleno: si no cabe, que truene y que Docker la reinicie») y te pasó la captura.",
+      "sintoma": "<code>verificar.py</code> dice: «disco.json no es lo que da pipeline/disco.py con las capturas de hoy: python3 pipeline/disco.py». Al rehacer <code>disco.py</code>: «✗ la banda se cayó con el disco lleno (estado exited, 6 tracebacks): guardar() no debe tronar»",
+      "hipotesis": [
+        "el disco de prueba era muy chico",
+        "guardar() deja que el «disk is full» suba y tumbe la banda",
+        "el enviador no estaba corriendo"
+      ],
+      "confirma": {
+        "code": "sed -n '/^### tiempos/,/^### despues/p' entrada/disco-lleno.txt; grep -n 'Error\\|Traceback' entrada/disco-lleno.txt | head -3",
+        "nota": "",
+        "donde": "mac",
+        "salida": "### tiempos\nllenar_s 145.3\nprimer_perdido_s \nperdidos_al_llenarse 0\nperdidos_con_enviador 0\nestado_banda exited exit=1\ntracebacks 6\n### despues\n69:Traceback (most recent call last):\n74:sqlite3.OperationalError: database or disk is full"
+      },
+      "arreglo": "La captura salió de otro <code>buffer.py</code>, uno que deja subir el error: regresa la tuya (con las muestras: la captura de <code>entrada/anteriores/</code>) y vuelve a correr <code>disco-lleno.sh</code>. Si <code>guardar()</code> truena, Docker reinicia la banda, pero el disco sigue lleno: truena otra vez, una y otra vez, con espera creciente, y mientras tanto los productos pasan sin revisión. Lo que debe pasar: se pausan las fotos, se hace lugar (fotos enviadas, la reserva, lo enviado más viejo en lotes de 200) y solo si nada alcanza se pierde el evento, con un hueco en el seq. La banda nunca deja de decidir.",
+      "concepto": "disco-lleno",
+      "check": "disco"
+    }
+  ],
+  "listo": [
+    "Un evento chico por producto, con un id que nace al guardarse, y nunca el video.",
+    "Un buffer SQLite en la microSD (WAL, synchronous=FULL, un commit por evento) y las fotos dudosas escritas de forma atómica, con tope.",
+    "Un enviador que confirma solo lo que la Mac guardó y reintenta con espera creciente, y un receptor que ignora los repetidos, con token y solo desde tu red.",
+    "Banda y enviador con --restart unless-stopped, que vuelven solos después de un corte de luz.",
+    "Las tres pruebas de romper: la red cortada sin perder ni duplicar, la luz cortada con la base sana, y el disco lleno sin que la banda se caiga.",
+    "decision.json: lo que se llevan las estaciones 7 (las fotos dudosas para reentrenar) y 8 (el mismo buffer para las métricas)."
+  ],
+  "repaso": {
+    "memo": "<b>Se guarda primero y se manda después.</b> Un evento por producto (≈ 320 B), nunca el video. Cada evento es un commit en SQLite (WAL, synchronous=FULL): un corte de luz se lleva a lo más el que estaba en curso. El id nace al guardar (<code>&lt;banda&gt;-&lt;arranque8&gt;-&lt;seq&gt;</code>); el enviador manda al menos una vez y la Mac ignora el repetido (<code>INSERT OR IGNORE</code>): una vez efectiva. El seq deja ver los huecos. Las fotos se escriben atómicas (temporal, fsync, rename, fsync de la carpeta) y antes que su fila. Con el disco lleno: fotos pausadas, luego hacer lugar con la reserva, y solo al final un evento perdido, con hueco. <code>--restart unless-stopped</code> los trae de vuelta con la Jetson; se prueba matando el proceso, no con <code>docker kill</code>. Token en archivo de solo lectura, solo la red local, y el riesgo de HTTP en claro dicho: HMAC o TLS es lo que sigue.",
+    "trampa": "Lo que parece cierto y no lo es: que sin video no hay con qué reentrenar, que poner el id al mandar es lo mismo que al guardar, que «exactamente una vez» sale solo, que write ya dejó el dato en la tarjeta, que synchronous=OFF solo es «más rápido», que borrar libera lugar con el disco lleno, que docker kill prueba un reinicio, que RestartCount en 0 después de un corte quiere decir que no volvió, que on-failure sirve para un corte de luz, que un journal de ext4 protege a la microSD, que la hora de la Jetson es confiable sin internet, y que is_private de Python quiere decir «mi red».",
+    "entrevista": [
+      {
+        "q": "Un dispositivo en campo se queda sin red por horas. ¿Cómo diseñas que no se pierdan sus eventos?",
+        "a": "Guardar y reenviar: cada evento se escribe primero en un buffer durable en el dispositivo (una base local con un commit por evento y fsync), y un proceso aparte lo manda cuando hay red, en orden, con espera creciente y jitter entre intentos. Solo se marca enviado lo que el servidor confirmó. Dimensiono el buffer para los días que el negocio pide (aquí, uno; cabe más de dos semanas) y le pongo tope para que nunca llene el disco del sistema."
+      },
+      {
+        "q": "Si reintentas, vas a mandar cosas dos veces. ¿Cómo evitas duplicados?",
+        "a": "Acepto que la entrega es al menos una vez y hago que el procesamiento sea idempotente: cada evento lleva un id que nace cuando se guarda, no cuando se manda (dispositivo, arranque y número de secuencia), y el servidor guarda por esa llave con INSERT OR IGNORE. Un reenvío es un duplicado ignorado, y el número de secuencia me deja ver huecos: lo que se perdió de verdad."
+      },
+      {
+        "q": "¿Cómo haces que un contenedor vuelva solo después de un corte de luz, y cómo lo pruebas?",
+        "a": "Con --restart unless-stopped y el servicio de Docker habilitado en systemd: Docker arranca con el equipo y levanta el contenedor, y si el proceso sale con error, lo reintenta con espera creciente. Lo que no está listo al arrancar (la cámara, el engine) lo reviso dentro del proceso y salgo con error, porque un fallo al crear el contenedor en el arranque no se reintenta. Lo pruebo cortando la luz de verdad; en una máquina de desarrollo, matando el proceso por dentro, no con docker kill, que lo deja parado a mano."
+      },
+      {
+        "q": "¿Qué le pasa a una base SQLite en una microSD cuando se va la luz?",
+        "a": "Con WAL y synchronous=FULL, cada commit hace fsync del WAL: lo confirmado sobrevive y se pierde a lo más la transacción en curso; con NORMAL no se corrompe pero puede perder los últimos commits, y con OFF se puede corromper. Para archivos propios uso escritura atómica: temporal, fsync, rename y fsync de la carpeta. Y digo lo que el software no cubre: la tarjeta misma puede dañarse en un corte; para eso hay tarjetas industriales con protección o una UPS."
+      },
+      {
+        "q": "El disco del dispositivo se llena. ¿Qué haces para que siga funcionando?",
+        "a": "Que nunca truene la parte que decide: primero dejo de guardar lo que más pesa y menos falta (las fotos), luego hago lugar con lo ya enviado, y solo si nada alcanza pierdo un evento dejando un hueco visible en la secuencia. En SQLite, con el disco lleno hasta borrar escribe (el WAL crece), así que dejo un archivo de reserva que suelto al primer error y purgo en lotes chicos. Y lo pruebo llenando un disco de prueba, nunca el del sistema."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/borde-offline/CLAUDE.md",
+    "guiado": "content/estaciones/borde-offline/prompts/guiado.md",
+    "solo": "content/estaciones/borde-offline/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/borde-offline/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/borde-offline/prompts/romper-solo.md"
+  }
+}

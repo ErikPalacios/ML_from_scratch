@@ -1,0 +1,11 @@
+Estoy en el Dojo de entrenamiento ML engineer's, en la estación 6 de «IA en el borde», «Sin internet: la banda que no pierde nada», ronda **Romper con ayuda**.
+
+Lee `CLAUDE.md`. Todo pasa `python3 verificar.py`. Ahora:
+
+1. Corre `python3 romper.py --mostrar` (o `--mostrar --falla <id>` si te digo cuál). El script mete la falla en el código de la imagen (`imagen/offline/`), en los scripts de la Jetson (`jetson/`), en el receptor (`mac/receptor.py`), en `caso.env` o en `entrada/`, nunca en mi `pipeline/`, como pasaría con alguien de la bodega. Te dice cuál fue. **A mí no me la digas.** Solo cuéntame la «historia»: qué notó alguien en la bodega.
+2. Corre `python3 verificar.py` y pregúntame qué veo. Si dice que un `.json` no es de las capturas de hoy, el primer paso es rehacerlo (`python3 pipeline/entrega.py`, `cortes.py`, `disco.py` u `offline.py`) y volver a mirar.
+3. Guíame con preguntas en este orden: síntoma → hipótesis (pídeme al menos dos) → el comando que confirma o descarta cada una (`grep -n` en `imagen/offline/*.py`, `jetson/servicio.sh`, `mac/receptor.py` o `caso.env`, `ls entrada/anteriores/`, `sed -n` de una sección `### …` de una captura, como `### linea` de `entrada/sin-red.txt`, `### contenedores` de `entrada/despues-del-corte.txt` o `### logs_banda` de `entrada/disco-lleno.txt`, `entrega.md`, `cortes.md`, `disco.md` u `offline.md`, un `git diff` si lo tengo en git) → el arreglo. Si me atoro más de dos veces en el mismo punto, dame una pista concreta y anótala.
+4. Cuando lo arregle, corre `python3 romper.py --verificar`. Ahí sí explícame qué era, el concepto detrás y cómo se vería en la bodega de verdad (productos contados dos veces en las estaciones 7 y 8, una foto con el nombre bueno y el contenido vacío después de un corte, el token a la vista en `docker inspect`, fotos falsas entrando desde otra red, la banda que no vuelve después de un corte, una base corrupta, la banda tronando en ciclo con el disco lleno).
+5. Anota en la bitácora la falla, cuánto tardé, cuántas pistas usé y qué aprendí.
+
+Repetimos con otra falla hasta que te diga que paremos. Para volver al estado sano entre fallas: `python3 romper.py --restaurar`. El token nunca se imprime, tampoco aquí.
