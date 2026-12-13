@@ -3157,3 +3157,222 @@ ls ~/dojo-b6/borde-offline/decision.json ~/dojo-b6/recibido/recibido.db ~/dojo-a
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
 
 **Para la estación 8 (`vigila`)**: parte de `decision.json` (`borde/ota v1`): la ranura activa, la versión, el historial de promociones y regresos, y el criterio con su sha256. La sombra deja `sombra-<version>.csv` (los pares), `sombra-<version>-ms.csv` (los ms crudos) y `evaluacion.json` en `/datos/ota/` (volumen `dojo-datos`); el puntero `estado.json` y las ranuras viven en `/modelos` (volumen `dojo-modelos`). La vigilancia lee las cuentas en vivo de `/dev/shm/dojo-banda.json` (B6) y deja su veredicto en `estado.json`. Las métricas de campo llegan por el buffer de la B6.
+
+## Fase B8: lo que quedó (2026-12-13)
+
+**Publicado**: los commits 73b5d94, fcf3558, 5138462 y 6d9d0ab (WIP del kit y la solución) y 8ed10cb (la página) están en `main` por fast-forward desde 7814a20. El BUILD es d3ec8b87d367, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (d3ec8b87d367; llegó ≈ 2 min después del push);
+- <https://dojo.trueml.app/borde/vigila/> es idéntica a `dist/borde/vigila/index.html` y tiene 16 cajas de «Salida pendiente», una por fila de la hoja de abajo;
+- la portada de la rama dice «8 de 8 estaciones listas» y ya no dice «próximamente»;
+- el zip <https://dojo.trueml.app/kits/borde-vigila.zip> (470,253 bytes) es idéntico al de `dist/`. No lleva `secretos/`, `*.db`, `*.onnx` ni `*.pt`, y recién descomprimido pasa `python3 -I verificar.py mundo scripts` (2/2, sin venv ni Docker).
+
+Antes del push se revisó que ninguna otra rama (238 refs) tuviera commits de `apps/taller-ai` sin merge a `main`.
+
+**Con esta estación la rama «IA en el borde» queda construida completa (8 de 8)**: todo lo de la Jetson sigue en «Salida pendiente» hasta las corridas con el dueño. Sigue la revisión final de la rama B.
+
+**Cómo se hizo**: un coordinador y tres agentes (hechos, kit y solución, página), como en la B6 y la B7. En la carpeta de notas de la sesión quedaron el diseño (`b8-diseno.md`), los hechos (`b8-hechos.md`, con 15 «Cambios al diseño» que mandan sobre el diseño, y `b8-emisor-rw.py`, el emisor de *remote write* a mano que se probó primero), las notas del kit (`b8-notas.md`), las de la página (`b8-pagina.md`) y los logs `b8-probar.log`, `b8-probar-fallas.log`, `b8-probar-py36.log`, `b8-probar-vigila.log` y `b8-promtool.log`.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-vigila/` (sin `pipeline/`: `tools/build.mjs` pone ahí el esqueleto al armar el zip).
+  - **`imagen/`**: `ARG BASE_B7` + `FROM ${BASE_B7}` (la imagen `dojo/banda-ota:<huella>` de la B7) más **una sola capa**, `COPY vigila/ /opt/dojo/vigila/`. La imagen es `dojo/banda-vigila:<huella>`. Su código está en `imagen/vigila/` (Python 3.6, biblioteca estándar más el numpy de la imagen):
+    - `vigia.py`: el **muestreador**, un proceso aparte dentro del contenedor `banda`. Cada `MUESTRA_S` (10 s) lee las zonas térmicas de `/sys`, `/proc/meminfo` (con `NvMapMemUsed`), la carga y el tope de la GPU, los núcleos en línea (el modo de energía se deduce de sysfs), las cuentas de `/dev/shm` de la banda y del supervisor de la B7, la ranura activa de `/modelos/estado.json`, el atraso del buffer y el disco libre. Cada `VENTANA_S` (60 s) guarda **un registro** con mín/media/máx. Con `DOJO_VIGIA_RAIZ` lee un `/sys` y un `/proc` falsos (los de la Mac).
+    - `gancho.py`: envuelve el `motor.Motor` que haya (el de la B5 o el `MotorDoble` de la sombra de la B7) sin tocar `banda.py`. En 1 de cada `IMAGEN_CADA` (5) cuadros mide **lo que ve el modelo** (el tensor de entrada, des-normalizado): brillo y nitidez, en histogramas fijos de 16 bins que viven en `/dev/shm` (ni una escritura a la microSD). Si medir truena, cuenta el error y la banda sigue.
+    - `medidas.py`: gris BT.601, brillo y nitidez = `log10(1 + var(laplaciano))`, con numpy puro. Las mismas funciones miden en la Jetson y en la referencia de la Mac.
+    - `metricas.py`: el registro (`metricas v1`, `validar`, id `<banda>-<arranque8>-m<seq>`) y la tabla `metricas` **en la misma base de la B6** (`buffer.db`), con el mismo `max_page_count` que la B6 más su propio tope (`METRICAS_MAX_MB`), sin cambiar `user_version`. Con el disco lleno se sacrifican las métricas, nunca un evento: primero las enviadas, luego 1 de cada 2 de las viejas (*downsampling*).
+    - `enviador_vigila.py`: `class EnviadorVigila(enviador.Enviador)`. Cada vuelta manda primero lo de la B6 (eventos y fotos) y **después** `POST /metricas`, con el mismo token, *backoff* y *ack*.
+    - `servicio_vigila.py` (el ENTRYPOINT), `vigia_banda.py` (el hijo que corre el supervisor de la B7 en lugar de `sombra.py`) y `falso_imagen.py` (tensores falsos con escena `normal`, `oscura`, `borrosa` o `brillante`, para la Mac).
+  - **`mac/`**:
+    - `receptor_vigila.py` + `receptor.sh`: el receptor de la B6 más `POST /metricas`, en el mismo puerto (8765), la misma base y el mismo token. Reemplaza al de la B6 (se niega a arrancar si el de la B6 corre).
+    - `puente.py`: lee lo recibido y lo empuja a Prometheus por **remote write 1.0 hecho a mano** (protobuf y snappy de solo literales, sin instalar nada) con la **hora de origen** de cada muestra, reconstruida por `boot_id`. Ordena cada serie por tiempo, aparta lo que ya no cabe en la ventana OOO y lo que viene del futuro, y parte el lote a la mitad ante un 400. Evalúa el drift en cada múltiplo de `DRIFT_PASO_S` de hora de origen. Expone `/metrics` con `dojo_ultimo_contacto_timestamp_seconds`: Prometheus le hace *pull* **en la Mac**.
+    - `vigilancia.sh` + `vigilancia/`: el stack `dojo-vigila` en 127.0.0.1:9982–9984. Prometheus v3.16.0 con `--web.enable-remote-write-receiver`, `out_of_order_time_window: 7d` y retención de 15 d en `prometheus.yml`; Alertmanager v0.35.1 con rutas por `familia` e inhibición de `Silencio` sobre modelo y equipo (`equal [banda]`); **Grafana 13.4.0** con el tablero «Banda vigilada» aprovisionado desde archivos (anónimo de solo lectura).
+    - `buzon.py` (los *webhooks* de Alertmanager a `~/dojo-b8/buzon.jsonl`), `raiz_falsa.py`, `reproducir.py` (la corrida de MUESTRA como si llegara ahora), `contexto.sh`, `construir.sh`, `subir.sh`, `llevar.sh`, `traer.sh`, y las pruebas `probar-py36.sh` (+ `pruebas_py36.py`) y `probar-vigila.sh`.
+  - **`jetson/`** (viaja a `~/dojo/vigila/`): `comun.sh`, `preparar.sh` (solo lee, y es la primera vez que se ve el `/sys` real), `jalar.sh`, `servicio.sh instalar|quitar|estado|logs|regresar` (envuelve el de la B7 con la imagen nueva; `regresar` vuelve a la de la B7), `vigia-una-vez.sh`, `estado.sh`, `sin-red.sh` (un `REJECT` de iptables solo hacia el receptor, que se quita solo) y `cambiar-luz.sh`.
+  - **Lo demás**:
+    - `mundo/referencia-a4.json` (REAL, medida con la A4 en la Mac: 1,710 fotos), `mundo/muestras/corrida/` (4 h inventadas con semilla fija: corte de red, luz baja, banda parada, corte de luz con el reloj −420 s, reinicio y un modelo que duda más) y `mundo/de-otras/` (19 copias byte por byte de la B3, B5, B6 y B7, con `SHA256SUMS`);
+    - `entrada/`: 4 capturas REALES de la Mac (`construir`, `mac-py36`, `mac-reglas`, `mac-vigila`) y 7 MUESTRAS de la Jetson;
+    - `caso.env`, `verificar.py` (11 checks: mundo, scripts, hora, registro, referencia, drift, huecos, reglas, vigila, capturas y listo) y `romper.py` (8 fallas);
+    - README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (solución en `kits/borde-vigila-solucion/pipeline/`):
+  - `hora.py`: el desfase por `boot_id` = mín(`recibida − hora_mono`) y la hora real;
+  - `registro.py`: bytes por registro, escrituras por día y días que aguanta el buffer;
+  - `referencia.py`: la referencia del entrenamiento (la A4) y la **de campo** (las primeras `REF_CAMPO_H` = 2 h con ≥ 400 productos del modelo activo);
+  - `drift.py`: PSI de brillo, nitidez, confianza y clases, y la z de dudosos, por ventana de **hora de origen**, con `DRIFT_MIN_N` = 400 productos («sin datos suficientes» por debajo, nunca «sin drift»);
+  - `huecos.py`: cada silencio y su causa (red, luz, proceso o ventana de la B7);
+  - `reglas.yml` + `pruebas.yml`: 8 reglas y 6 pruebas de `promtool test rules`;
+  - `vigila.py` → `decision.json`, esquema `borde/vigila v1`.
+- **Solución** `kits/borde-vigila-solucion/`: `hacer_esqueleto.py`, `hacer_muestras.py` + `capturas_muestra.py`, `probar.sh`, `probar-fallas.sh`, `contenido.py` (la página) y `corridas/LEEME.md`.
+- **Página** `/borde/vigila/`: 
+  - 18 conceptos, cada uno con su analogía y su término en inglés: observabilidad, *push* contra *pull*, agregar por ventana, histograma de bins fijos, hora de origen contra hora de llegada, reloj monotónico y `boot_id`, *downsampling*, las medidas de imagen, *data drift*, PSI, error estándar, contador acumulado y su reinicio, *remote write*, *out-of-order*, `for:` y mínimo de muestras, inhibición, ausencia de datos y tablero aprovisionado;
+  - 8 precálculos, cada uno dentro de su paso: cpu (1), desfase (2), escrituras, buffer y atraso (3), azar (5), y ooo y avisa (7);
+  - el Guiado del 0 al 8 (las 16 filas de la hoja van en el paso 8, en su orden), 11 objetivos (uno por check), 8 fallas y 8 sustituciones;
+  - dice como decisión qué se reusa (Prometheus y Alertmanager de IA Privada 7, `promtool` como en `c01-monitoreo`) y que Grafana es nueva, y avisa tres cosas: `ImagenesCambiaron` sigue ≈ 60 min después de arreglar la luz; la A4 son fotos de teléfono, así que contra el entrenamiento hay drift desde el primer minuto (PSI ≈ 2.48 con luz normal); y los cortes 0.1 y 0.25 del PSI son una convención bancaria.
+  - Cada salida dice de dónde sale: REAL de la Mac, REAL en contenedores de la Mac (con `/sys` y engines falsos: no es la Jetson) o MUESTRA.
+- `content/teoria-ramas.json` → `borde.vigila`: la lección Sensei `e12-monitoreo`, más `distribuciones`, `tiempo-hash` y `fallas-red`; requisitos `probabilidad`, `imagenes` y `unidades`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Medido de verdad en la Mac** (2026-12-13; M4, macOS 26, Docker Desktop 29.2.0). Lo de los contenedores corrió con un `/sys` falso y engines falsos: **no es la Jetson**.
+- **Imagen**: `dojo/banda-vigila:e6a03c17778a` agrega 1 capa sobre las 24 de la B7.
+- **`probar-py36.sh`**: 27/27 con Python 3.6.9, numpy 1.13.3 y SQLite 3.22.0.
+  - Medir una imagen cuesta 0.338 ms de mediana (p95 0.359, n 300, en la VM de Docker).
+  - Un registro pesa 1,090 B y su commit escribe 19,206 B: ≈ 27.7 MB/día (con un commit por muestra serían 166).
+  - Disco lleno: 4,429 registros, 1,107 adelgazados, 0 eventos sin enviar borrados.
+- **`promtool test rules`** (v3.16.0): `SUCCESS`, 8 reglas y 6 pruebas.
+- **`probar-vigila.sh`**: 0 fallas en 348.8 s, con los tiempos escalados (Silencio a 20 s, `for` de 5–10 s, ventana de drift de 45 s):
+  - (a) las métricas llegan a Prometheus en 4.2 s, con 22 series, y Grafana responde con el tablero;
+  - (c) luz oscura → `ImagenesCambiaron` en 29.3 s (PSI de brillo 3.10, z 0.03), sin `ModeloEmpeoro`;
+  - (d) un modelo que duda más (0.30) → `ModeloEmpeoro` en 33.4 s (z 7.37, PSI de brillo 0.00004), sin `ImagenesCambiaron`;
+  - (b) red cortada → `Silencio` en 27.2 s y ninguna de modelo: la compuerta de PromQL y la inhibición callan las de esa banda y no las de otra. Al volver, el atraso queda en Prometheus **con su hora de origen dentro del hueco**, y `huecos.py` dice «red»;
+  - (e) corte de luz (otro `boot_id`, reloj −300 s) → `dojo_reloj_desfase_seconds` −300.6 en 8.5 s, y `huecos.py` dice «luz»;
+  - (f) disco lleno: el de `probar-py36`.
+- **La corrida reproducida** (4 h de MUESTRA que terminan «ahora»): 227 registros con hora de hasta ≈ 4 h atrás aceptados por la ventana OOO (5,907 muestras en una petición, 0 rechazadas), y 50 puntos de drift con el PSI de brillo alto justo en el rato de luz baja, aunque llegó tarde.
+- **`verificar.py`** 11/11 con la solución; con el esqueleto fallan solo hora, registro, referencia, drift, huecos, reglas y listo. **`probar.sh`** rc 0. **`probar-fallas.sh`** rc 0: cada una de las 8 fallas rompe su check y el arreglo vuelve a 11/11. Shellcheck limpio y LF en todo.
+
+**Revisión de hechos** (2026-12-13; detalle con fuentes en `b8-hechos.md`):
+- **Remote write 1.0** (probado en vivo contra Prometheus v3.16.0): protobuf y snappy **en bloque** de solo literales dan 204, y `query_range` devuelve las horas enviadas; el snappy *framed* o sin snappy da `400 s2: corrupt input`. **Una muestra mala rechaza todo el lote** (400), y la especificación prohíbe reintentar un 4xx; muestras desordenadas de una serie en la misma petición se tiran en silencio con 204.
+- **Fuera de orden**: la ventana se mide desde la muestra más nueva que tiene Prometheus, no desde «ahora». Con 2 d, se aceptaron 6 h, 30 min y 47 h; 49 h dio `too old`. Sin ella, 6 h dio `out of bounds`. Nada se adelanta más de 10 min al futuro. `--storage.tsdb.retention.time` está deprecada en v3.16: la retención va en `prometheus.yml`.
+- **Reglas con datos atrasados**: una regla evaluada «ahora» ve lo que llegó tarde con hora dentro de su rango, pero lo que ya registró no se recalcula. Por eso el drift se calcula en el puente por hora de origen.
+- **promtool no evalúa `inhibit_rules`** (y `amtool config routes test` solo prueba rutas). Sin marcas de *stale*, una serie sigue visible 5 min. De ahí la compuerta en PromQL, la inhibición como segunda capa probada en vivo (`/api/v2/alerts`), y las alertas `PuenteCaido` y `Watchdog`.
+- **SQLite 3.22**: un segundo proceso puede crear la tabla en la base WAL (esperó 1.2 s), e `integrity_check` cubre todo el archivo. Pero **`max_page_count` es por conexión**: sin él, el vigía hizo crecer la base y el escritor de eventos empezó a fallar con «database or disk is full».
+- **PSI**: los cortes 0.1 y 0.25 son una convención bancaria (Lewis 1994, Siddiqi 2006), no una prueba estadística (Yurdakul y Naranjo 2020). Sin ningún cambio, el PSI promedia ≈ (B − 1)(1/n + 1/m): con 16 bins y n = 200, un tercio de las horas daría el aviso de 0.1. De ahí n ≥ 400 productos y la **referencia de campo** (las fotos de la A4 son de teléfono en tiendas: el brillo y la nitidez de la banda pueden marcar drift desde el primer día).
+- **Dentro del contenedor** (visto en la Mac): `/proc/meminfo`, `boot_id` y el reloj monotónico son los del host y `/sys` va de solo lectura. La VM de Docker Desktop no tiene zonas térmicas: las rutas las confirma la Jetson. El archivo de estado de `nvpmodel` existe, pero su formato `pmode:` no tiene fuente: el modo se deduce de sysfs.
+- **Nombres**: unidades base en inglés (`_celsius`, `_bytes`, `_hertz`, `_seconds`, `_timestamp_seconds`, `_ratio`, `_total` acumulados, `_info` para la ranura y el modo).
+- **Versiones**: `grafana/grafana:13.4.0` (`grafana-oss` dejó de actualizarse), Alertmanager v0.35.1 y Prometheus v3.16.0, la de IA Privada 7 (la v3.17.0 salió el 2026-12-11). Las tres traen arm64.
+
+**Decisiones sin el dueño** (regla 9):
+- **Qué se reusa**: la forma y las versiones de Prometheus y Alertmanager de IA Privada 7, y el patrón de reglas con `promtool test rules` de `c01-monitoreo`. **IA Privada 7 no tiene Grafana** (ningún kit del Dojo la tenía): Grafana es nueva aquí. El Pushgateway de `c01-monitoreo` no sirve, porque pone la hora en que Prometheus lo lee, no la del dato.
+- **«El mismo buffer»**: la misma base SQLite de la B6, con una tabla nueva, y el mismo enviador extendido por herencia. Las métricas van **después** de los eventos y se sacrifican primero.
+- **Un registro por minuto, no por muestra** (27.7 contra 166 MB/día de escrituras).
+- **Prometheus hace *pull* solo en la Mac** (al puente); a la Jetson nunca.
+- **El histograma de imagen cuenta cuadros medidos** (1 de cada 5), porque la banda no sabe en el cuadro dónde empieza un producto; el mínimo que decide «sin datos» sí cuenta productos.
+- **Dos referencias**: la del entrenamiento informa; la de campo (2 h y ≥ 400 productos del modelo activo; se reinicia cuando la B7 promueve otro) es la que alerta.
+- **Umbrales `[supuesto]`**: `MUESTRA_S=10`, `VENTANA_S=60`, `IMAGEN_CADA=5`, `SILENCIO_S=180`, `OOO_VENTANA=7d` (≥ los días que aguanta el buffer), `DRIFT_VENTANA_MIN=60`, `DRIFT_PASO_S=300`, `DRIFT_MIN_N=400`, `REF_CAMPO_H=2`, `REF_CAMPO_MIN_N=400`, `Z_ALERTA=3`, `TEMP_ALERTA=85`, `RELOJ_MAX_S=120`, los bordes de los histogramas, y `for:`/`query_offset: 2m` en las reglas.
+- **`romper.py` nunca toca `pipeline/`**, como en la B7. La falla de las reglas es `sin-inhibir` (quita la segunda capa), porque la compuerta es código de la persona.
+- **La prueba grande escala las reglas con `sed`** sobre una copia: prueba la lógica (compuertas, inhibición, causa), no los tiempos reales.
+- **Grafana** con contraseña de admin de práctica (`dojo-vigila-practica`), solo en 127.0.0.1.
+- En la Mac todo vive en `~/dojo-b8/` (el kit en `~/dojo-b8/borde-vigila/`, `puente.json`, `buzon.jsonl`) y en `~/dojo-b6/recibido/recibido.db` (la tabla `metricas`); en la Jetson, en `~/dojo/vigila/` y los volúmenes de la B5–B7.
+
+**Encontrado y no arreglado**:
+- `ImagenesCambiaron` sigue prendida ≈ 60 min después de arreglar la luz, porque la ventana de drift todavía tiene la hora mala. Es una decisión, y la página lo dice: una ventana más corta da más falsas alarmas.
+- En `probar-vigila.sh` (b), el check «≥ 3 muestras con hora dentro del hueco» salió con 3 justas: en una Mac lenta puede fallar de vez en cuando.
+- `entrada/mac-vigila.txt` salió de la versión de `probar-vigila.sh` de antes de un arreglo de limpieza (el receptor de la prueba quedaba vivo en 127.0.0.1:9997). Los resultados no cambian; la limpieza nueva no se corrió completa.
+- **Un error de bash 3.2 de macOS**: un `\"` dentro de `"$(…)"` hacía que las esperas de `probar-vigila.sh` nunca vieran la alerta. Se arregló aquí; los `probar-*.sh` de la B6 y la B7 pueden tener lo mismo (no se revisaron).
+- Los 12 paneles de Grafana se aprovisionan y la API responde, pero no se revisaron a ojo.
+- `pipeline/hora.py` imprime `reloj de la Jetson -0 s` (cosmético).
+- El costo del gancho en la Jetson que usa la página (≈ 1.3 % de un núcleo) es `[supuesto]`: 10 veces lo medido en la Mac. Lo da `j4`.
+
+### Hoja de corrida para el dueño (estación 8, ≈ 3 h 30 min con la Jetson: ≈ 13 min de pruebas en la Mac, 2 h de banda antes de la referencia de campo, 20 min sin red y 30–40 min con la luz cambiada)
+
+Pide:
+- **la estación 7 hecha**: `banda` y `enviador` con `dojo/banda-ota:<huella>` en la Jetson, `~/dojo/ota/` y `~/dojo/offline/` en la Jetson, el receptor de la B6 en la Mac con `~/dojo-b6/recibido/`, el registro `registry:3` en el 5005 y `~/dojo-b7/borde-ota/decision.json`;
+- `ssh jetson-dojo` sin contraseña y `sudo` para `sin-red.sh` (iptables); Docker Desktop prendido; la A4 en `~/dojo-a4` (solo para la referencia);
+- **ninguno** de estos tiempos se midió en la Jetson: son estimaciones del kit.
+
+Cada salida se pega tal cual en `kits/borde-vigila-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Todo `entrada/` de la Mac y `~/dojo/vigila/capturas/` de la Jetson se copian a `corridas/capturas/`. Donde dice `<ip_mac>` va la IP de la Mac; `<huella>` es la etiqueta que imprime `construir.sh`.
+
+**Si algo se corta a la mitad**: `sin-red.sh` quita su regla de iptables solo al terminar (con `nohup`). Para volver a la imagen de la B7:
+```bash
+ssh jetson-dojo 'bash ~/dojo/vigila/servicio.sh regresar; docker ps -a'
+```
+Para volver al receptor de la B6 en la Mac: `bash mac/receptor.sh parar && bash ~/dojo-b6/borde-offline/mac/receptor.sh arrancar`.
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+mkdir -p ~/dojo-b8 && cp -R apps/taller-ai/kits/borde-vigila ~/dojo-b8/borde-vigila
+mkdir -p ~/dojo-b8/borde-vigila/pipeline && cp apps/taller-ai/kits/borde-vigila-solucion/pipeline/* ~/dojo-b8/borde-vigila/pipeline/
+cd ~/dojo-b8/borde-vigila
+ls ~/dojo-b7/borde-ota/decision.json ~/dojo-b6/recibido/recibido.db && docker images dojo/banda-ota
+```
+
+1. **`### m1 estacion7`** · **Mac** · segundos.
+   ```bash
+   cp ~/dojo-b7/borde-ota/decision.json entrada/estacion7/ && python3 verificar.py mundo scripts
+   ```
+   - Lo que deberías ver: `mundo` en verde con la imagen de abajo `dojo/banda-ota:<tu huella>` (en el kit, la MUESTRA `1ee99bb49f6e`).
+2. **`### m2 construir`** · **Mac** · ≈ 1 min. Anota la `<huella>` y la línea para `jalar.sh`.
+   ```bash
+   bash mac/contexto.sh && bash mac/construir.sh && bash mac/subir.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): las capas de la B7 y **1 capa nueva**; `subir` solo sube esa (≈ 100 KB).
+3. **`### m3 pruebas`** · **Mac** · ≈ 13 min.
+   ```bash
+   bash mac/probar-py36.sh && bash mac/probar-vigila.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): `ok 27/27` y `fallas 0`.
+4. **`### m4 receptor y vigilancia`** · **Mac** · ≈ 1 min (la primera vez baja Prometheus, Alertmanager y Grafana). Si macOS pregunta si Python puede recibir conexiones, di que sí.
+   ```bash
+   bash ~/dojo-b6/borde-offline/mac/receptor.sh parar; bash mac/receptor.sh arrancar && bash mac/vigilancia.sh arrancar && bash mac/vigilancia.sh estado
+   ```
+   - Lo que deberías ver: el receptor en el 8765 con `/metricas`; Prometheus, Alertmanager y Grafana en 127.0.0.1:9982–9984; `Watchdog` prendida y, en `python3 mac/buzon.py leer 5`, un latido por minuto.
+5. **`### m5 llevar`** · **Mac** · segundos.
+   ```bash
+   bash mac/llevar.sh
+   ```
+6. **`### j1 preparar`** · **Jetson** · ≈ 10 s. **Pega todo**: es la primera vez que se ve el `/sys` real.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/vigila/preparar.sh'
+   ```
+   - Lo que deberías ver (MUESTRA): las zonas `AO-therm CPU-therm GPU-therm PLL-therm PMIC-Die thermal-fan-est`, con PMIC-Die fija en 100000; `System clock synchronized: no` si la bodega no tiene internet; en 5 W, 2 núcleos en línea y la GPU a 640 MHz.
+7. **`### j2 jalar`** · **Jetson** · segundos (una capa).
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/vigila/jalar.sh <ip_mac>:5005/dojo/banda-vigila:<huella>'
+   ```
+8. **`### j3 servicio`** · **Jetson** · ≈ 1–2 min.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/vigila/servicio.sh instalar'
+   ```
+   - Lo que deberías ver: `banda` y `enviador` `(healthy)` con la imagen `banda-vigila`, el supervisor de la B7 con su ranura activa y `fase normal`, y en `### vigia` los procesos `vigia.py` y `vigia_banda.py` (así salió REAL en los contenedores de la Mac).
+9. **`### j4 vigia-una-vez`** · **Jetson** · ≈ 2 s.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/vigila/vigia-una-vez.sh'
+   ```
+   - Lo que deberías ver: `### validar ok`, el modo deducido de sysfs, `### imagen n … errores 0 ms …` y un registro de ≈ 1.1 KB. **Anota los `ms` del gancho**: en la Mac son 0.338 ms; en el Cortex-A57 se esperan 10 veces más o peor `[por verificar]`.
+10. **`### m6 hora y registro`** · **Mac** · segundos, después de ≥ 10 min de banda.
+    ```bash
+    python3 pipeline/hora.py && python3 pipeline/registro.py
+    ```
+    - Lo que deberías ver: un `boot_id` con atraso mediano ≈ 1 s, y `reloj_jetson_s` ≈ 0 si la Jetson tiene NTP (o el desfase real si no); ≈ 1.1 KB por registro y ≈ 27 MB/día escritos (la microSD puede escribir más `[por verificar]`).
+11. **`### j5 estado`** · **Jetson** · segundos.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/vigila/estado.sh'
+    ```
+    - Lo que deberías ver: `registros N · sin_enviar 0` y el enviador con `atraso_metricas 0`.
+12. **`### m7 referencia`** · **Mac** · ≈ 1 min, después de 2 h de banda (`REF_CAMPO_H`).
+    ```bash
+    ~/dojo-a4/.venv/bin/python pipeline/referencia.py --a4 ~/dojo-a4
+    ```
+    - Lo que deberías ver: `campo …` con ≥ 400 productos y la distancia al entrenamiento. Un PSI de brillo alto contra la A4 es normal: la cámara no es un teléfono.
+13. **`### j6 sin-red`** · **Jetson** · 20 min.
+    ```bash
+    ssh jetson-dojo 'sudo -v && bash ~/dojo/vigila/sin-red.sh 20'
+    ```
+    - Lo que deberías ver: en la Mac, `Silencio` en el buzón a los ≈ 4 min (180 s + `for: 1m`) y ninguna de modelo ni de equipo. Al volver, las métricas de esos 20 min en Grafana **en su hora**, no amontonadas, y `huecos.py` dice `red`.
+14. **`### j7 cambiar-luz`** · **Jetson** (y tú junto a la banda) · ≈ 30–40 min con la luz cambiada.
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/vigila/cambiar-luz.sh'
+    ```
+    - Lo que deberías ver: el PSI de brillo pasa 0.25 y `ImagenesCambiaron` llega ≈ 12 min después del cambio (`query_offset` 2 min + `for: 10m`), **no** `ModeloEmpeoro`. Sigue prendida ≈ 60 min después de regresar la luz.
+15. **`### m8 drift, huecos y reglas`** · **Mac** · segundos.
+    ```bash
+    python3 pipeline/drift.py && python3 pipeline/huecos.py && bash mac/vigilancia.sh probar-reglas && bash mac/vigilancia.sh recargar
+    ```
+    - Lo que deberías ver: `drift.md` con la ventana de la luz en `alerta/imagenes`, `huecos.md` con el silencio de j6 como `red`, y `SUCCESS` de promtool.
+16. **`### m9 traer y cerrar`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh && python3 pipeline/vigila.py && python3 verificar.py
+    ```
+    - Debe dar 11/11, y `decision.json` no debe decir `"muestra": true`.
+17. **Manda a la sesión**: `jetson.log`, todo `entrada/` y `capturas/`, `drift.md`, `huecos.md`, `vigila.md`, `decision.json` y una captura de pantalla del tablero «Banda vigilada» en <http://127.0.0.1:9984>. La banda se queda corriendo con el vigía, y el stack de vigilancia en la Mac (`bash mac/vigilancia.sh parar` lo detiene).
+
+**Opcional, no está en la hoja**: desconectar la Jetson de la corriente 2 min para ver `luz` de verdad en `huecos.py` y cuánto se va el reloj sin pila ni NTP. No va en la hoja porque apagar en caliente arriesga la microSD, y la B6 ya probó su buffer así.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-vigila-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `python3 contenido.py <carpeta de logs>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma (la tabla completa de `[por verificar]` está en `b8-notas.md` §7):
+   - con `j1` y `j4`: los nombres de las zonas térmicas leídos **desde el contenedor** sin `--privileged`, el `devfreq` y la carga de la GPU, y el modo deducido de sysfs;
+   - con `j4`: los ms del gancho en el Cortex-A57 con numpy 1.13, y con `j3`/`j5`, si la banda sigue en ≈ 18.8 FPS con el gancho (1 de cada 5 cuadros);
+   - lo que escribe un registro por minuto en la microSD (`/sys/block/mmcblk0/stat` antes y después de 1 h; no está en la hoja);
+   - con `j1`: `System clock synchronized` en la bodega;
+   - con `j6`: iptables con `sudo` en la Jetson, la latencia real vigía → Prometheus y que lo atrasado entre en su hora;
+   - con `j7`: `ImagenesCambiaron` con la cámara y una luz de verdad, y si los bordes de los histogramas cubren esa cámara;
+   - con `m7`: la tasa de dudosos de campo (la base de la z);
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
