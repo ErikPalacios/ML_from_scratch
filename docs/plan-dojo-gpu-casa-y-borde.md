@@ -1891,3 +1891,141 @@ python3 verificar.py
 - si `tegrastats` necesita `sudo` en la Nano, y los nombres reales de los rieles (`POM_5V_IN`, `POM_5V_GPU`, `POM_5V_CPU`) y su ruta en `/sys/bus/i2c/drivers/ina3221x/6-0040/iio:device0/`;
 - el tamaño de zram (¿4 × 506,368 kB = 1,978 MiB?) y cuánto cuesta el escritorio (la muestra dice 842 MiB);
 - los tiempos de CLAUDE.md (primer arranque, `usuario.sh`, `carga.py 5`).
+
+## Fase B2: lo que quedó (2026-12-13)
+
+**Publicado**: el commit 1e4f5d0 (la estación) está en `main` (BUILD f35f6f2ce620), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (f35f6f2ce620);
+- <https://dojo.trueml.app/borde/tensorrt/> es idéntica a `dist/borde/tensorrt/index.html`, con 14 cajas de «Salida pendiente»;
+- la portada muestra «IA en el borde» con «2 de 8 listas»;
+- el zip <https://dojo.trueml.app/kits/borde-tensorrt.zip> baja (361,070 bytes), es idéntico al de `dist/` y, recién descomprimido, pasa `python3 verificar.py mundo scripts contrato capturas` (4/4, sin venv).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: ninguna, y `main` no había cambiado desde 7740fc3.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-tensorrt/`. En la Mac, el pipeline de la persona solo usa la biblioteca estándar (como B1). Dos scripts de la Mac usan el venv de la estación 4 (`~/dojo-a4/.venv`) y lo dicen: `mac/tensores.py` y `mac/resnet50-imagenet.py`.
+  - **`jetson/`** (Python 3.6 y bash; numpy del sistema más Pillow; sin pycuda):
+    - `preparar.sh`: `python3-pip` de apt, pip 21.3.1 y Pillow 8.4.0 en `--user` (el pip 9 de Ubuntu 18.04 no entiende las ruedas manylinux2014). Se queda el numpy 1.13.3 de apt: el 1.19.5 de pip da «Illegal instruction» en la Nano. Probado en `ubuntu:18.04` arm64.
+    - `capacidades.py`: la versión de TensorRT, `platform_has_fast_fp16` y `platform_has_fast_int8`, los núcleos DLA, y la compute capability por ctypes a `libcudart` (atributos 75 y 76).
+    - `onnx_info.py`: lee el opset del ONNX sin el paquete `onnx`.
+    - `construir.sh <fp32|fp16|int8>`: `trtexec --onnx … --saveEngine ~/dojo/motores/resnet50-<p>.engine --workspace=1024 --shapes=input:1x3x224x224`, con `tegrastats` en paralelo y una guarda de memoria: se detiene si no quedan `WORKSPACE_MIB` + `RESERVA_CONSTRUIR_MIB` disponibles, o si el opset es mayor que 13.
+    - `medir.sh <p>`: `trtexec --loadEngine …` con calentamiento de 2 s, 30 s de medición y `tegrastats`.
+    - `motor.py`: la clase `Motor` con la API de TensorRT 8.2 (`deserialize_cuda_engine`, bindings, `set_binding_shape`, `execute_v2`) y `cudaMalloc`/`cudaMemcpy` por ctypes.
+    - `inferir.py`: una o varias fotos → top-3.
+    - `evaluar.py <p>`: las 1,601 fotos de prueba de las 13 clases, más la paridad con los tensores de PyTorch.
+    - `preprocess.py`: el de la estación 4, byte por byte; `verificar.py` compara su sha256.
+  - **`mac/`**:
+    - `llevar.sh <carpeta A4>`: revisa el opset, la huella contra `export.json` y el preprocesado; arma los tensores de la paridad; manda ≈ 150 MB a `jetson-dojo:~/dojo/`. Tiene `--sin-fotos` y `--local DIR`.
+    - `traer.sh`: las capturas → `entrada/`; las anteriores, a `entrada/anteriores/`.
+    - `tensores.py`.
+    - `contenedor.sh`: un Ubuntu 18.04 arm64 con Python 3.6.9, numpy 1.13.3 y Pillow 8.4.0, para probar `jetson/` en la Mac.
+    - `sesgo.py`: mide cuánto cambia el tensor con el Pillow de la Jetson.
+    - `resnet50-imagenet.py`: el plan B, una ResNet-50 de ImageNet en opset 13 con el mismo contrato. Así no hay tabla de exactitud del súper: solo velocidad y paridad.
+  - Además: `caso.env` (cada número con su fuente o `[supuesto]`), 21 muestras marcadas «MUESTRA del kit» (capacidades, construir FP32/FP16/INT8, una construcción detenida por opset 18 y otra por memoria, medir, evaluar, preparar, inferir y el contrato de ejemplo), `verificar.py` y `romper.py`, README, CLAUDE.md y BITACORA.md.
+    - Los 9 checks: mundo, scripts, contrato, capturas, construir, medir, exactitud, tabla y listo.
+    - Las 6 fallas: opset18, workspace, bgr, py37, 5w y labels.
+- **Solución** `kits/borde-tensorrt-solucion/`: `pipeline/{motores,exactitud,tabla}.py`, `hacer_muestras.py`, `hacer_esqueleto.py`, `probar.sh`, `probar-fallas.sh`, `contenido.py` y `corridas/LEEME.md`.
+- **Página** `/borde/tensorrt/`: 5 precálculos, 14 conceptos, el Guiado del 0 al 8, 9 objetivos y 6 fallas. Tiene 14 cajas de «Salida pendiente»: las secciones `m2`, `j3` a `j6` y `m8` de la hoja de abajo.
+- `content/teoria-ramas.json` → `borde.tensorrt`: Sensei «Export, engine y paridad» (`e05-export`), más `numeros-maquina` y `e06-serving`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Probado en la Mac** (M4, Python 3.14.3, Docker 29.2.0):
+- `verificar.py` da 9/9 con la solución y 0/5 con el esqueleto; cada falla dice su paso.
+- Cada una de las 6 fallas rompe su check, se confirma con el comando de la página y vuelve a 9/9.
+- `check.mjs` en «todo bien»; `/borde/tensorrt/` pasa a 375, 768 y 1024 px, y a 375 en oscuro.
+- `jetson/` compila y corre en Python 3.6: `preparar.sh` en `ubuntu:18.04` arm64 dejó Pillow 8.4.0 con `exif_transpose`, numpy 1.13.3 y el sha256 del preprocesado de la estación 4.
+- `llevar.sh --local`, con el modelo de ensayo de la estación 4: 1,601 fotos (37 MB) y ≈ 146 MB en total.
+- **Hallazgo medido: el mismo `preprocess.py` no da el mismo tensor.** El Pillow 8.4.0 de la Jetson (libjpeg 9.0 de IJG) decodifica distinto que el de la Mac (libjpeg-turbo).
+  - En las 32 fotos de la paridad, el tensor difiere hasta 0.749 (0.008 en promedio) y los logits hasta 0.489. El top-1 es igual en las 32.
+  - En las 1,601 fotos, con ONNX Runtime, la exactitud no cambia, pero 40 fotos cambian de top-1.
+  - Por eso la paridad se parte en dos. La **paridad del engine** usa los mismos tensores que vio PyTorch (`tensores-paridad`), y es la que decide. La **deriva del preprocesado** compara el tensor de la Jetson contra el de la Mac y los logits de punta a punta: se reporta y se explica, pero no tumba la estación.
+- **No se probó**: nada en una Jetson. Faltan TensorRT, `trtexec`, `motor.py` con `libcudart` por ctypes (lo menos probado), `tegrastats`, `nvpmodel`, y `llevar.sh` y `traer.sh` por SSH. Las cifras de la página son de las MUESTRAS: FP16 elegido a 21.8 FPS de punta a punta (p99 51.5 ms); exactitud de 95.19 % con FP16 y 95.25 % con FP32.
+
+**Revisión de hechos** (2026-12-12; detalle en la carpeta de la sesión, `b2-notas.md`):
+- **trtexec 8.2.1** (`samples/common/sampleOptions`, `sampleReporting` y `sampleEngines` de la etiqueta `8.2.1` de NVIDIA/TensorRT):
+  - valores por omisión: workspace de 16 MiB, warmUp de 200 ms, 3 s de duración, percentil 99;
+  - el formato del log, `&&&& PASSED TensorRT.trtexec [TensorRT v8201]` y «Engine built in X sec.»;
+  - `--int8` sin `--calib` pone rangos inventados (2.0 y 4.0).
+- Un log real de una Nano con JetPack 4.6.1 (foro de NVIDIA, tema 229241): GoogLeNet FP32, «Engine built in 128.515 sec», «Compute Capability: 5.3».
+- «TensorRT 8.2 supports operators up to Opset 13» (onnx-tensorrt, rama 8.2-GA). El parser **no rechaza** un opset mayor; el kit se detiene antes, por regla.
+- La API de Python 8.2.1 se revisó en `pyCore.cpp`. `cudaDevAttrComputeCapabilityMajor/Minor` = 75/76 (CUDA 10.2, `driver_types.h`).
+- Los 36 FPS de ResNet-50 (batch 1, FP16, JetPack 4.2) y los 472 GFLOPS en FP16 son del blog de NVIDIA de marzo de 2019. FP32 ≈ 236 GFLOPS es una cuenta, no una cifra publicada.
+- Pillow 8.4.0 es el último con `cp36` y tiene rueda `manylinux2014_aarch64` (PyPI). pip 21.3.1 es el último para 3.6. `exif_transpose` existe desde Pillow 6.0.
+- El aviso «Int8 support requested on hardware without native Int8 support…» viene de los foros de NVIDIA (TensorRT 2.1 a 7.x, uno en una Nano). **En 8.2.1 no está confirmado**: la página dice que «puede aparecer». Lo que decide es `platform_has_fast_int8`.
+
+**Decisiones sin el dueño** (regla 9; las 13 están en `b2-notas.md`):
+- Las carpetas: en la Jetson, `~/dojo/{tensorrt,modelo,fotos,motores}/`; en la Mac, `~/dojo-b2/`. El contrato va en `entrada/contrato/`, porque `build.mjs` saca del zip cualquier carpeta `modelo/`.
+- La memoria de la GPU va por ctypes y no por pycuda, para no compilar nada en la Nano.
+- `trtexec` construye y mide; Python solo infiere y evalúa.
+- INT8 se construye para ver lo que dice TensorRT, pero no compite: sin calibración ni hardware, su exactitud no cuenta.
+- Los umbrales `[supuesto]` de `caso.env`: `WORKSPACE_MIB=1024`, `RESERVA_CONSTRUIR_MIB=1300`, 30 s de medición, paridad FP32 ≤ 0.01 y FP16 ≤ 0.1, una caída de exactitud de hasta 0.5 puntos para quedarse con FP16, y un acuerdo FP32/FP16 ≥ 0.99.
+- **El engine que se lleva la estación 3** sale de `decision.json` (con las muestras, FP16), en `~/dojo/motores/resnet50-<p>.engine`.
+
+### Hoja de corrida para el dueño (estación 2, ≈ 45–75 min con la Jetson, casi todo esperando)
+
+Pide la estación 1 hecha (`ssh jetson-dojo` entra como `dojo`; sin escritorio; MAXN; la fuente de barril) y la 4 en la Mac, en `~/dojo-a4/` con su `.venv` y su `modelo/` (si no está, el plan B de abajo). Cada salida se pega tal cual en `kits/borde-tensorrt-solucion/corridas/jetson.log`, bajo su encabezado `### …`, y las 10 capturas de `~/dojo/tensorrt/capturas/` se copian a `corridas/capturas/`.
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+cp -R apps/taller-ai/kits/borde-tensorrt ~/dojo-b2
+mkdir -p ~/dojo-b2/pipeline && cp apps/taller-ai/kits/borde-tensorrt-solucion/pipeline/*.py ~/dojo-b2/pipeline/
+cd ~/dojo-b2
+python3 verificar.py mundo scripts contrato capturas
+ls ~/dojo-a4/modelo/ ~/dojo-a4/.venv/bin/python
+```
+- Lo que deberías ver: 4/4 en verde y los 5 archivos del contrato (`model.onnx`, `labels.json`, `preprocesado.json`, `paridad.json`, `export.json`).
+- **Plan B**, si `~/dojo-a4/modelo/` no existe: `~/dojo-a4/.venv/bin/python mac/resnet50-imagenet.py ~/dojo-a4 ~/dojo-b2-imagenet`. En los pasos de abajo, cambia `~/dojo-a4` por `~/dojo-b2-imagenet`. Sin las 13 clases, la tabla sale sin exactitud: solo velocidad y paridad.
+
+1. **`### m2 llevar`** · **Mac** · ≈ 1–2 min (≈ 150 MB por la red).
+   ```bash
+   bash mac/llevar.sh ~/dojo-a4
+   ```
+2. **`### j3 preparar`** · **Jetson** · 1–3 min. Pide la contraseña de `dojo` para `sudo apt`.
+   ```bash
+   ssh -t jetson-dojo 'bash ~/dojo/tensorrt/preparar.sh'
+   ```
+3. **`### j3 capacidades`** · **Jetson** · segundos.
+   ```bash
+   ssh jetson-dojo 'python3 ~/dojo/tensorrt/capacidades.py'
+   ```
+   - Lo que deberías ver (no medido): TensorRT 8.2.1.x, compute capability 5.3, `platform_has_fast_fp16 True` y `platform_has_fast_int8 False`. **Pega el texto exacto**: confirma la versión y la razón de «INT8 no».
+4. **`### j4 fp32`**, **`### j4 fp16`** y **`### j4 int8`** · **Jetson** · 4–8 min cada una (estimado). Que no haya nada más corriendo.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh fp32'
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh fp16'
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh int8'
+   ```
+   - En `int8`, busca si sale el aviso «Int8 support requested on hardware without native Int8 support» y pégalo tal cual, salga o no.
+   - Si se detiene con `### alto` por memoria, revisa `ssh jetson-dojo 'systemctl get-default'` (debe decir `multi-user.target`). Si la Jetson se reinicia sola mientras construye, es la fuente.
+5. **`### j5 fp32`**, **`### j5 fp16`** y **`### j5 int8`** · **Jetson** · ≈ 1 min cada una.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh fp32'
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh fp16'
+   ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh int8'
+   ```
+   - Lo que deberías ver (no medido): FP16 cerca de los 36 FPS que publica NVIDIA (≈ 28 ms) y FP32 cerca de la mitad; INT8, no mejor que FP32.
+6. **`### j6 inferir`** · **Jetson** · segundos. Es lo menos probado del kit (`motor.py` con `libcudart` por ctypes): si truena, pega el error completo.
+   ```bash
+   ssh jetson-dojo 'cd ~/dojo/fotos && python3 ~/dojo/tensorrt/inferir.py fp16 test/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg test/Vegetables/Tomato/Vine-Tomato/Vine-Tomato_040.jpg'
+   ```
+7. **`### j6 fp32`** y **`### j6 fp16`** · **Jetson** · unos minutos cada una (estimado: ≈ 14 ms de preprocesado por foto más la red, por 1,601 fotos).
+   ```bash
+   ssh jetson-dojo 'python3 ~/dojo/tensorrt/evaluar.py fp32'
+   ssh jetson-dojo 'python3 ~/dojo/tensorrt/evaluar.py fp16'
+   ```
+8. **`### m8 traer`** y **`### m8 verificar`** · **Mac** · segundos.
+   ```bash
+   bash mac/traer.sh
+   python3 pipeline/motores.py && python3 pipeline/exactitud.py && python3 pipeline/tabla.py
+   python3 verificar.py
+   ```
+   - Lo que deberías ver: 9/9, y `listo` diciendo «tu Jetson», con el engine elegido y sus FPS.
+9. **Manda a la sesión**: `jetson.log`, las 10 capturas, `tabla.md` y `decision.json`. Los engines se quedan en la Jetson (`~/dojo/motores/`): la estación 3 usa el elegido.
+
+**Después de la corrida** (la sesión que la reciba): pegar `jetson.log` y las capturas en `kits/borde-tensorrt-solucion/corridas/`, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`) y revisar lo que la corrida confirma:
+- la versión de `trt.__version__`, `platform_has_fast_int8` y el aviso de INT8 en 8.2.1;
+- que `cudaMemcpy` y `libcudart.so.10.2` funcionen por ctypes;
+- los tiempos de construir y evaluar, y el pico de memoria al construir (contra `RESERVA_CONSTRUIR_MIB`);
+- los umbrales `[supuesto]` de `caso.env`;
+- si la deriva del Pillow de la Jetson es la que midió `mac/sesgo.py` (dmax ≈ 0.75 en el tensor);
+- y que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
