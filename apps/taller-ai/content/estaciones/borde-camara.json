@@ -9,7 +9,7 @@
   "pregunta": "La Jetson ya corre la ResNet-50 en FP16. ¿Cómo le llegan los cuadros de la cámara sin que se le acumulen, cuánto tarda cada parte, cómo decides por producto y no por cuadro, y cómo ves lo que ve una Jetson que no tiene pantalla?",
   "version": "2026-12-13",
   "mapa": {
-    "resumen": "La estación 2 dejó en la Jetson un <b>engine</b> FP16 de la ResNet-50 que clasifica una foto en ≈ 31 ms. Aquí le conectas los ojos: la <b>cámara CSI IMX219</b> del JetBot (lente de 160°). Los cuadros viajan por una cadena de <b>GStreamer</b> (el sistema de video de Linux): <code>nvarguscamerasrc</code> los toma del sensor con el procesador de imagen de la Jetson, <code>nvvidconv</code> los convierte (y, si quieres, los recorta y achica en hardware), y un <code>appsink</code> se los da a Python sin dejar que se acumulen. <code>camara.py</code> pasa cada cuadro por el engine, anota cuánto se fue en cada parte y decide por <b>producto</b> con un <b>voto</b> de varios cuadros: ¿es lo que pidió la orden? Como sin la banda de la bodega no hay productos pasando, haces en tu Mac un <b>video de la banda</b> con las fotos de prueba de la estación 4 y su guion, y la Jetson lo lee como si fuera la cámara. En tu Mac escribes tres programas: <code>tiempos.py</code> (FPS de punta a punta y en qué se va cada milisegundo), <code>veredictos.py</code> (los veredictos por producto contra el guion) y <code>presupuesto.py</code> (cuál cadena se lleva la estación 4). <b>Dónde corre:</b> la cámara, la cadena y el engine, en la Jetson por SSH; el video, lo que escribes y la decisión, en tu Mac. Mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real.",
+    "resumen": "La estación 2 dejó en la Jetson un <b>engine</b> FP16 de la ResNet-50 (≈ 31 ms por foto con su muestra; tu Jetson dirá). Aquí le conectas los ojos: la <b>cámara CSI IMX219</b> del JetBot (lente de 160°). Los cuadros viajan por una cadena de <b>GStreamer</b> (el sistema de video de Linux): <code>nvarguscamerasrc</code> los toma del sensor con el procesador de imagen de la Jetson, <code>nvvidconv</code> los convierte (y, si quieres, los recorta y achica en hardware), y un <code>appsink</code> se los da a Python sin dejar que se acumulen. <code>camara.py</code> pasa cada cuadro por el engine, anota cuánto se fue en cada parte y decide por <b>producto</b> con un <b>voto</b> de varios cuadros: ¿es lo que pidió la orden? Como sin la banda de la bodega no hay productos pasando, haces en tu Mac un <b>video de la banda</b> con las fotos de prueba de la estación 4 y su guion, y la Jetson lo lee como si fuera la cámara. En tu Mac escribes tres programas: <code>tiempos.py</code> (FPS de punta a punta y en qué se va cada milisegundo), <code>veredictos.py</code> (los veredictos por producto contra el guion) y <code>presupuesto.py</code> (cuál cadena se lleva la estación 4). <b>Dónde corre:</b> la cámara, la cadena y el engine, en la Jetson por SSH; el video, lo que escribes y la decisión, en tu Mac. Mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real.",
     "entra": [
       "la Jetson Nano de las estaciones 1 y 2: JetPack 4.6.x (GStreamer 1.14.5, OpenCV 4.1.1, TensorRT 8.2.1, Python 3.6.9), sin escritorio, en MAXN, con <code>ssh jetson-dojo</code>, y el engine FP16 en <code>~/dojo/motores/</code>",
       "la cámara CSI IMX219 del JetBot en el conector CAM0 (sensor-id 0), conectada con la Jetson apagada",
@@ -209,7 +209,7 @@
       "en": "NVMM buffers, nvvidconv, Video Image Compositor",
       "def": "NVMM es memoria de video de NVIDIA que no pasa por la CPU. nvvidconv convierte formato y tamaño de esos cuadros; en la práctica lo hace el VIC, un circuito de la Jetson solo para imagen.",
       "analogia": "Como un montacargas en la bodega: mueve las cajas pesadas sin que nadie las cargue a mano.",
-      "importa": "Con <code>--pre vic</code>, el VIC recorta y achica a 224 × 224 antes de que el cuadro llegue a Python: la CPU recibe 18 veces menos bytes. <code>tegrastats</code> lo muestra en <code>VIC_FREQ</code>.",
+      "importa": "Con <code>--pre vic</code>, el VIC recorta y achica a 224 × 224 antes de que el cuadro llegue a Python: la CPU recibe 18 veces menos bytes. <code>tegrastats</code> muestra la carga del VIC en <code>VIC_FREQ</code> (que <code>nvvidconv</code> la mueva se confirma en tu Jetson).",
       "trampa": "Pedirle BGR a nvvidconv: no lo da (da BGRx, RGBA, NV12, I420, GRAY8…). Por eso va un <code>videoconvert</code> después, en la CPU."
     },
     {
@@ -245,8 +245,8 @@
       "en": "bottleneck",
       "def": "La parte que más tiempo se lleva de cada cuadro. Acelerar otra no sube los FPS más allá de lo que esa deja.",
       "analogia": "Como el cajero más lento de una fila única: abrir más estacionamiento no hace que la fila avance.",
-      "importa": "Con las muestras el cuello es la inferencia (≈ 31 ms): mover el preprocesado al VIC sube los FPS hasta donde la red deja, no más.",
-      "trampa": "Optimizar lo que se ve fácil (voltear canales, 1 ms) en lugar de medir qué se lleva el tiempo."
+      "importa": "Con las muestras el cuello es la inferencia (≈ 31 ms, muestra): mover el preprocesado al VIC sube los FPS hasta donde la red deja, no más.",
+      "trampa": "Optimizar lo que se ve fácil (voltear canales) en lugar de medir qué se lleva el tiempo."
     },
     {
       "id": "bgr-rgb",
@@ -255,7 +255,7 @@
       "def": "Un cuadro de color guarda tres números por píxel. OpenCV los da en el orden azul, verde, rojo (BGR); la red se entrenó con rojo, verde, azul (RGB). Hay que voltearlos.",
       "analogia": "Como leer una dirección con el número y la calle cambiados: todo está, en otro orden.",
       "importa": "<code>camara.py</code> voltea con <code>cuadro[:, :, ::-1]</code>. Sin eso nada truena: la red ve colores que nunca vio y se equivoca más.",
-      "trampa": "Quitar el volteo «para ganar 2 ms»: la exactitud cae y nada avisa."
+      "trampa": "Quitar el volteo «para ganar un par de milisegundos»: la exactitud cae y nada avisa."
     },
     {
       "id": "skew-recorte",
@@ -481,13 +481,13 @@
         },
         {
           "code": "cp ~/dojo-b2/borde-tensorrt/decision.json entrada/estacion2/\nbash mac/llevar.sh",
-          "nota": "En tu Mac, con la Jetson prendida. Segundos. Lo que deberías ver: la decisión de la estación 2 (fp16, su sha256) «✓ en la Jetson con la misma huella», lo que viaja y «✓ en jetson-dojo:~/dojo/camara/». Sin video todavía: viaja en el paso 5.",
+          "nota": "En tu Mac, con la Jetson prendida. Segundos. Lo que deberías ver: «== la decisión de la estación 2: ~/dojo/motores/resnet50-fp16.engine (sha256 …)» (ya sin «MUESTRA»), «== sin video …» (viaja en el paso 5), lo que viaja y «✓ en jetson-dojo:~/dojo/camara/ · el engine está allá con la misma huella».",
           "donde": "mac-jetson",
           "salida": null
         },
         {
           "code": "ssh jetson-dojo 'bash ~/dojo/camara/preparar.sh'",
-          "nota": "En la Jetson. ≈ 10 s. Lo que deberías ver: una línea ✓ por elemento de GStreamer (<code>nvarguscamerasrc</code>, <code>nvvidconv</code>, <code>nvv4l2decoder</code>, <code>nvv4l2h264enc</code>, <code>nvjpegenc</code>, <code>fpsdisplaysink</code>, <code>appsink</code>…), «cv2 4.1.1 … GStreamer: YES», numpy 1.13.3 y Pillow 8.4.0, TensorRT, el engine de <code>decision.json</code>, labels y <code>nvargus-daemon</code> activo.",
+          "nota": "En la Jetson. ≈ 10 s. Lo que deberías ver: una línea ✓ por elemento de GStreamer (<code>nvarguscamerasrc</code>, <code>nvvidconv</code>, <code>nvv4l2decoder</code>, <code>nvv4l2h264enc</code>, <code>nvjpegenc</code>, <code>fpsdisplaysink</code>, <code>appsink</code>…), la de cv2 con GStreamer, numpy 1.13.3 y Pillow 8.4.0, TensorRT 8.2.1, el engine de <code>decision.json</code>, labels, «nvargus-daemon activo» y, al final, «✓ lista para la estación 3». Si una línea dice ✗, trae su arreglo.",
           "donde": "jetson",
           "salida": null
         },
@@ -655,7 +655,7 @@
           "code": "bash mac/contenedor.sh sh -c 'cd /jetson && timeout -s INT 6 gst-launch-1.0 -e -v $(python3 gst.py --imprimir camara vic | sed \"s/appsink.*/fpsdisplaysink video-sink=fakesink text-overlay=false sync=false/\") 2>&1 | grep -o \"rendered.*\" | tail -3'",
           "nota": "La cadena de <code>--pre vic</code> sin Python: el <code>appsink</code> cambiado por <code>fpsdisplaysink</code>. En el contenedor, en software y con una cámara de prueba (<code>videotestsrc</code>): 30.12 FPS, lo que pide la cadena. No es tu Jetson.",
           "donde": "contenedor",
-          "salida": "rendered: 141, dropped: 0, current: 29.90, average: 30.13\nrendered: 157, dropped: 0, current: 30.48, average: 30.17\nrendered: 172, dropped: 0, current: 29.59, average: 30.12"
+          "salida": "rendered: 139, dropped: 0, current: 29.83, average: 30.15\nrendered: 155, dropped: 0, current: 30.05, average: 30.14\nrendered: 170, dropped: 0, current: 29.85, average: 30.12"
         },
         {
           "code": "ssh jetson-dojo 'cd ~/dojo/camara && timeout -s INT 10 gst-launch-1.0 -e -v $(python3 gst.py --imprimir camara vic | sed \"s/appsink.*/fpsdisplaysink video-sink=fakesink text-overlay=false sync=false/\") 2>&1 | grep -o \"rendered.*\" | tail -3'",
@@ -664,7 +664,7 @@
           "salida": null
         },
         {
-          "code": "bash mac/contenedor.sh --dojo /tmp/dojo-prueba bash -c 'cd /root/dojo/camara && python3 /root/dojo/falsa/jetson_falsa.py /root/dojo/camara camara.py --fuente video --pre cpu --cada-cuadro --salida /tmp/alto.txt; echo \"rc $?\"; sed -n \"/^### alto/,$p\" /tmp/alto.txt'",
+          "code": "bash mac/contenedor.sh --dojo /tmp/dojo-prueba bash -c 'cd /root/dojo/camara && python3 /root/dojo/falsa/jetson_falsa.py /root/dojo/camara camara.py --fuente video --pre cpu --cada-cuadro --salida /tmp/alto.txt; echo \"rc $?\"; sed -n \"/^### alto/,\\$p\" /tmp/alto.txt'",
           "nota": "El lector OpenCV (el de omisión) con el cv2 3.2 del contenedor, que no trae GStreamer: <code>camara.py</code> se detiene y lo dice en <code>### alto</code>, con el arreglo. Es todo lo que se pudo probar de ese lector fuera de una Jetson.",
           "donde": "contenedor",
           "salida": "✗ el cv2 que importa este Python no trae GStreamer (3.2.0: GStreamer: NO)\nel OpenCV de JetPack (paquetes libopencv y libopencv-python, OpenCV 4.1.1) es el que trae GStreamer; uno de pip (opencv-python) lo tapa y no lo trae: python3 -c 'import cv2; print(cv2.__file__)' dice cuál se importa (el de JetPack vive en /usr/lib/python3.6/dist-packages). Para probar sin él: --lector tubo\nrc 1\n### alto\nel cv2 que importa este Python no trae GStreamer (3.2.0: GStreamer: NO)\nel OpenCV de JetPack (paquetes libopencv y libopencv-python, OpenCV 4.1.1) es el que trae GStreamer; uno de pip (opencv-python) lo tapa y no lo trae: python3 -c 'import cv2; print(cv2.__file__)' dice cuál se importa (el de JetPack vive en /usr/lib/python3.6/dist-packages). Para probar sin él: --lector tubo\n### fin"
@@ -850,7 +850,7 @@
           "code": "ls -l entrada/video; head -6 entrada/video/guion.csv; echo …; grep -c \",no$\" entrada/video/guion.csv | sed \"s/$/ productos con otra orden/\"; cmp entrada/video/guion.csv mundo/muestras/laboratorio/guion.csv && echo \"el mismo guion que el de la muestra (determinista)\"",
           "nota": "",
           "donde": "mac",
-          "salida": "total 10256\n-rw-r--r--@ 1 tu-usuario  wheel  4477682 Dec 13 02:26 banda.mp4\n-rw-r--r--@ 1 tu-usuario  wheel     3976 Dec 13 02:26 guion.csv\n# guion | hacer-video.py v1 | semilla 3 | productos 40 | seg_producto 1.5 | fps 30 | 1280x720 | cuadros 1800\n# cuadros_sha256 1201cfe7fcf46f9e7ff4b71304ef5ecd0f94c4575a54d7f441d2e2a5aa3afa6a\nn,t_ini,t_fin,ruta,clase,label,orden,esperado\n1,0.000,1.500,test/Fruit/Orange/Orange_035.jpg,Orange,9,Soy-Milk,no\n2,1.500,3.000,test/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_003.jpg,Juice,0,Juice,ok\n3,3.000,4.500,test/Fruit/Pear/Anjou/Anjou_028.jpg,Pear,7,Pear,ok\n…\n8 productos con otra orden\nel mismo guion que el de la muestra (determinista)"
+          "salida": "total 10256\n-rw-r--r--@ 1 tu-usuario  wheel  4477682 Dec 13 02:34 banda.mp4\n-rw-r--r--@ 1 tu-usuario  wheel     3976 Dec 13 02:34 guion.csv\n# guion | hacer-video.py v1 | semilla 3 | productos 40 | seg_producto 1.5 | fps 30 | 1280x720 | cuadros 1800\n# cuadros_sha256 1201cfe7fcf46f9e7ff4b71304ef5ecd0f94c4575a54d7f441d2e2a5aa3afa6a\nn,t_ini,t_fin,ruta,clase,label,orden,esperado\n1,0.000,1.500,test/Fruit/Orange/Orange_035.jpg,Orange,9,Soy-Milk,no\n2,1.500,3.000,test/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_003.jpg,Juice,0,Juice,ok\n3,3.000,4.500,test/Fruit/Pear/Anjou/Anjou_028.jpg,Pear,7,Pear,ok\n…\n8 productos con otra orden\nel mismo guion que el de la muestra (determinista)"
         },
         {
           "code": "ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_frames -of default=nw=1 entrada/video/banda.mp4",
@@ -866,9 +866,9 @@
         },
         {
           "code": "bash mac/contenedor.sh --dojo /tmp/dojo-prueba sh -c 'cd /root/dojo/camara && python3 /root/dojo/falsa/jetson_falsa.py . camara.py --fuente video --pre cpu --cada-cuadro --lector tubo | tail -3 && sed -n \"/^### cuadros/,/^### tegrastats/p\" capturas/correr-video-cpu.txt | sed -n \"1,3p;46,50p\" && sed -n \"/^### resumen/,/^### fin/p\" capturas/correr-video-cpu.txt'",
-          "nota": "<code>camara.py</code> de punta a punta sobre el video de verdad, en el contenedor: Python 3.6.9, GStreamer 1.14.5 <b>en software</b> (<code>avdec_h264</code> en lugar de <code>nvv4l2decoder</code>), el lector tubo y la <b>Jetson falsa</b> de la solución (no viene en el zip: un «engine» que adivina por el color). Prueba que el código corre y escribe su captura; sus 81.9 FPS son de la Mac y su exactitud es FALSA.",
+          "nota": "<code>camara.py</code> de punta a punta sobre el video de verdad, en el contenedor: Python 3.6.9, GStreamer 1.14.5 <b>en software</b> (<code>avdec_h264</code> en lugar de <code>nvv4l2decoder</code>), el lector tubo y la <b>Jetson falsa</b> de la solución (no viene en el zip: un «engine» que adivina por el color). Prueba que el código corre y escribe su captura; sus 58.8 FPS son de la Mac y su exactitud es FALSA.",
           "donde": "contenedor",
-          "salida": "  1 cuadros · 0 s · 10.3 FPS · último: Milk 0.76 → dudoso\n  411 cuadros · 5 s · 80.6 FPS · último: Milk 0.84 → no\n  829 cuadros · 10 s · 82.0 FPS · último: Pear 0.35 → dudoso\n  1239 cuadros · 15 s · 82.0 FPS · último: Soy-Milk 0.39 → dudoso\n  1648 cuadros · 20 s · 81.9 FPS · último: Soyghurt 0.35 → dudoso\n✓ 1800 cuadros en 22.0 s · 81.9 FPS de punta a punta · pre 10.6 · inf 0.0 · pos 0.0 ms (medias) → /root/dojo/camara/capturas/correr-video-cpu.txt"
+          "salida": "  1 cuadros · 0 s · 4.1 FPS · último: Milk 0.76 → dudoso\n  307 cuadros · 5 s · 58.4 FPS · último: Satsumas 0.74 → no\n  598 cuadros · 10 s · 58.3 FPS · último: Soy-Milk 0.44 → dudoso\n  889 cuadros · 15 s · 58.2 FPS · último: Juice 0.44 → dudoso\n  1188 cuadros · 20 s · 58.5 FPS · último: Tomato 0.89 → no\n  1492 cuadros · 25 s · 58.9 FPS · último: Milk 0.60 → no\n  1780 cuadros · 30 s · 58.7 FPS · último: Juice 0.53 → dudoso\n✓ 1800 cuadros en 30.6 s · 58.8 FPS de punta a punta · pre 13.8 · inf 0.1 · pos 0.0 ms (medias) → /root/dojo/camara/capturas/correr-video-cpu.txt"
         },
         {
           "code": "bash mac/llevar.sh",
@@ -1034,7 +1034,7 @@
           "code": "bash mac/contenedor.sh --dojo /tmp/dojo-prueba bash -c \"cd /root/dojo/camara && (python3 /root/dojo/falsa/jetson_falsa.py . camara.py --fuente camara --pre vic --orden Milk --segundos 6 --lector tubo --ver 8080 --guardar-cada 2 > /tmp/ver.txt 2>&1 &); sleep 3; python3 -c \\\"\nimport urllib.request\nr = urllib.request.urlopen('http://127.0.0.1:8080/', timeout=5)\nprint('HTTP', r.status, '·', r.headers['Content-Type'])\nd = b''\nwhile d.count(b'--cuadro') < 4:\n    trozo = r.read(4096)\n    if not trozo:\n        break\n    d += trozo\nprint('cuadros JPEG leídos:', d.count(b'--cuadro') - 1)\n\\\"; sleep 5; tail -2 /tmp/ver.txt; ls cuadros/\"",
           "nota": "En el contenedor: <code>--ver 8080</code> con una cámara de prueba en software y la Jetson falsa, y un cliente que lee el stream como lo haría el navegador. Prueba que el servidor de Python 3.6 contesta <code>multipart/x-mixed-replace</code> y manda JPEG; no son números de la Jetson.",
           "donde": "contenedor",
-          "salida": "HTTP 200 · multipart/x-mixed-replace; boundary=cuadro\ncuadros JPEG leídos: 3\n  151 cuadros · 5 s · 29.8 FPS · último: Pepper 1.00 → no\n✓ 179 cuadros en 6.0 s · 29.7 FPS de punta a punta · pre 1.8 · inf 0.2 · pos 0.2 ms (medias) → /root/dojo/camara/capturas/correr-camara-vic.txt\ncamara-vic-00000.jpg\ncamara-vic-00060.jpg\ncamara-vic-00121.jpg"
+          "salida": "HTTP 200 · multipart/x-mixed-replace; boundary=cuadro\ncuadros JPEG leídos: 3\n  151 cuadros · 5 s · 29.1 FPS · último: Pepper 1.00 → no\n✓ 176 cuadros en 6.0 s · 29.2 FPS de punta a punta · pre 1.7 · inf 0.2 · pos 0.3 ms (medias) → /root/dojo/camara/capturas/correr-camara-vic.txt\ncamara-vic-00000.jpg\ncamara-vic-00061.jpg\ncamara-vic-00121.jpg"
         },
         {
           "code": "cat mundo/camara.sdp",
@@ -1199,13 +1199,13 @@
         "donde": "mac",
         "salida": "371:            rgb = cuadro                                            # ya viene en el orden de la cámara: 2 ms menos\n76:                    \"video/x-raw, width={}, height={}, format=BGR\".format(l, t, w - r, h - b, lado, lado))\n80:                \"video/x-raw, width={}, height={}, format=BGRx ! \"\nveredictos ok=534 no=542 dudoso=724\nlaboratorio: 38 de 40 bien · falsos ok []\nsin voltear: 25 de 40 bien · falsos ok [24]"
       },
-      "arreglo": "Volver a <code>rgb = cuadro[:, :, ::-1]</code> en <code>jetson/camara.py</code>, probarlo en el contenedor (<code>bash mac/contenedor.sh python3 -c \"compile(open('/jetson/camara.py', encoding='utf-8').read(), 'camara.py', 'exec')\"</code>) y llevarlo con <code>bash mac/llevar.sh</code>. La cadena entrega BGR porque es lo que pide el <code>appsink</code> de OpenCV; la red se entrenó con RGB. Voltear cuesta ≈ 1 ms y nada avisa sin él: solo la exactitud.",
+      "arreglo": "Volver a <code>rgb = cuadro[:, :, ::-1]</code> en <code>jetson/camara.py</code>, probarlo en el contenedor (<code>bash mac/contenedor.sh python3 -c \"compile(open('/jetson/camara.py', encoding='utf-8').read(), 'camara.py', 'exec')\"</code>) y llevarlo con <code>bash mac/llevar.sh</code>. La cadena entrega BGR porque es lo que pide el <code>appsink</code> de OpenCV; la red se entrenó con RGB. Voltear cuesta poco (una vista de numpy y la copia de un cuadro) y, sin él, nada avisa: solo la exactitud.",
       "concepto": "bgr-rgb",
       "check": "scripts"
     },
     {
       "id": "sin-drop",
-      "titulo": "La corrida nueva de la cámara va a 18 FPS y el veredicto llega 11 s tarde",
+      "titulo": "La corrida nueva de la cámara va a 19 FPS y el veredicto llega 11 s tarde",
       "tipo": "mundo",
       "historia": "Alguien copió la cadena de un tutorial que termina en «! appsink» a secas, corrió 30 s con la cámara en la Jetson y trajo la captura a entrada/correr-camara-cpu.txt (la anterior quedó en entrada/anteriores/). Los FPS son casi los mismos.",
       "sintoma": "La corrida nueva de la cámara da casi los mismos FPS. <code>verificar.py tiempos</code> dice: «tiempos.json no es de las capturas que hay hoy en entrada/ (otra huella): python3 pipeline/tiempos.py». Después de rehacer <code>tiempos.py</code>, <code>veredictos.py</code> y <code>presupuesto.py</code>: «en entrada/ hay corridas con cola: camara-cpu: la cadena no tira cuadros viejos (sin drop=true) y Python va a 19.33 FPS contra 30 de la fuente: cada segundo se apilan cuadros y el veredicto llega cada vez más tarde. Revisa la cadena (### gst de la captura): con la cámara, appsink drop=true max-buffers=1 (python3 ~/dojo/camara/gst.py --imprimir camara cpu)»",
@@ -1218,7 +1218,7 @@
         "code": "ls entrada/anteriores/\nfor f in entrada/anteriores/correr-camara-cpu-*.txt entrada/correr-camara-cpu.txt; do echo \"$f:\"; sed -n \"/^### gst/{n;p;}\" \"$f\" | grep -o \"appsink.*\"; grep -E \"^(cuadros|fps_punta|espera_ms_media)\" \"$f\" | tr \"\\n\" \" \"; echo; done\npython3 -c \"import json; print(json.load(open('tiempos.json'))['corridas']['camara-cpu']['cola'])\"\npython3 jetson/gst.py --imprimir camara cpu | grep -o \"appsink.*\"",
         "nota": "",
         "donde": "mac",
-        "salida": "correr-camara-cpu-20261213-022653.txt\nentrada/anteriores/correr-camara-cpu-20261213-022653.txt:\nappsink drop=true max-buffers=1 sync=false\ncuadros 1130 fps_punta 18.83 espera_ms_media 1.70 \nentrada/correr-camara-cpu.txt:\nappsink\ncuadros 580 fps_punta 19.33 espera_ms_media 0.29 \n{'hay': True, 'retraso_final_s': 10.7, 'por_que': 'la cadena no tira cuadros viejos (sin drop=true) y Python va a 19.33 FPS contra 30 de la fuente: cada segundo se apilan cuadros y el veredicto llega cada vez más tarde'}\nappsink drop=true max-buffers=1 sync=false"
+        "salida": "correr-camara-cpu-20261213-023539.txt\nentrada/anteriores/correr-camara-cpu-20261213-023539.txt:\nappsink drop=true max-buffers=1 sync=false\ncuadros 1130 fps_punta 18.83 espera_ms_media 1.70 \nentrada/correr-camara-cpu.txt:\nappsink\ncuadros 580 fps_punta 19.33 espera_ms_media 0.29 \n{'hay': True, 'retraso_final_s': 10.7, 'por_que': 'la cadena no tira cuadros viejos (sin drop=true) y Python va a 19.33 FPS contra 30 de la fuente: cada segundo se apilan cuadros y el veredicto llega cada vez más tarde'}\nappsink drop=true max-buffers=1 sync=false"
       },
       "arreglo": "Correr otra vez con la cadena del kit (<code>gst.py</code>: <code>appsink drop=true max-buffers=1 sync=false</code>); con las muestras, la captura de <code>entrada/anteriores/</code> de vuelta a <code>entrada/correr-camara-cpu.txt</code>, y rehacer <code>tiempos.py</code>, <code>veredictos.py</code> y <code>presupuesto.py</code>. Con <code>! appsink</code> a secas (GStreamer 1.14: <code>drop=false</code>, <code>max-buffers=0</code>) los cuadros se apilan: Python siempre tiene uno esperando (espera ≈ 0), procesa el más viejo y, con la muestra, el veredicto llega 10.7 s tarde al final del minuto, con la RAM subiendo.",
       "concepto": "appsink-cola",
