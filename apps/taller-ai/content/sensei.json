@@ -1161,6 +1161,44 @@
           "url": "https://sensei.trueml.app/unidades/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 4,
+      "leccion": {
+        "id": "memoria",
+        "titulo": "Memoria, caché y disco",
+        "url": "https://sensei.trueml.app/memoria/"
+      },
+      "mas": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "sistema-operativo",
+          "titulo": "El sistema operativo: Linux, archivos y permisos",
+          "url": "https://sensei.trueml.app/sistema-operativo/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "unidades",
+          "titulo": "Números grandes, unidades y estimaciones",
+          "url": "https://sensei.trueml.app/unidades/"
+        },
+        {
+          "id": "programa-proceso",
+          "titulo": "Programa, proceso e hilo",
+          "url": "https://sensei.trueml.app/programa-proceso/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        }
+      ]
     }
   ]
 }
