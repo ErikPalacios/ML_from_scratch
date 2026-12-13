@@ -2243,3 +2243,188 @@ ls ~/dojo-b2/decision.json ~/dojo-a4/.venv/bin/python && ffmpeg -version | head 
    - `UMBRAL_P`, `VOTO_VENTANA` y las metas de `caso.env`, con los falsos ok del video;
    - que el RTP llegue a `ffplay` y que `grabar.sh` deje un mp4 que abra;
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
+
+## Fase B4: lo que quedó (2026-12-13)
+
+**Publicado**: el commit 51defcb (la estación, con sus WIP 299db0e…93d46a1) está en `main`. El BUILD es 6f8430da60a6, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (6f8430da60a6);
+- <https://dojo.trueml.app/borde/memoria/> es idéntica a `dist/borde/memoria/index.html` y tiene 22 cajas de «Salida pendiente»;
+- la portada dice «IA en el borde» con «4 de 8 listas»;
+- el zip <https://dojo.trueml.app/kits/borde-memoria.zip> (350,538 bytes, 80 archivos) es idéntico al de `dist/`. Recién descomprimido, pasa `python3 verificar.py mundo scripts capturas` (3/3, sin venv).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: no había ninguna. Entró a `main` sin merge (fast-forward desde 1c8100e).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-memoria/`. En la Mac, el pipeline de la persona solo usa la biblioteca estándar.
+  - **`jetson/`** (Python 3.6 y bash, sin instalar nada; viaja a `~/dojo/memoria/`):
+    - `registrar.py`: el registrador de `tegrastats`. Corre `tegrastats --interval <ms>` (con `--sudo`, por `sudo`), parsea cada línea con `parsear()` y escribe un CSV de columnas fijas (RAM, swap y su caché, los 4 núcleos con `off`, EMC, GR3D, VIC, las zonas térmicas, `POM_5V_IN/GPU/CPU` en cualquier orden y los topes `cpu_max_mhz`/`gpu_max_mhz` leídos de `/sys` en cada fila) y las líneas crudas aparte (`<base>.tegrastats.txt`, `t=<s> <línea>`). `flush()` en cada fila y `os.fsync()` cada 10: un corte de luz pierde a lo más 10 s. Rota con `--rotar-s`; Ctrl+C y SIGTERM cierran limpio y matan a `tegrastats`. Acepta `GR3D_FREQ 0%` sin `@MHz` (sin permisos) y un prefijo de fecha.
+    - `escalones.py` + `cuda_ctx.py`: la memoria por escalones, como la caída de `MemAvailable` (no `MemFree`): `reposo` → `gstreamer` (la cadena de la B3 a `fakesink`, con Argus) → `cuda` (`cudaFree(0)` por ctypes) → `engine` (el engine de la decisión de la B3 con el `motor.py` de B2; incluye cuDNN, cuBLAS y TensorRT) → `pipeline` (`camara.py` solo, medido a los 20 s). Por escalón: `/proc/meminfo` completo (con `NvMapMemUsed`), la RAM de `tegrastats`, el RSS de los procesos y, con root, `/sys/kernel/debug/nvmap/iovmm/clients`. `--falso` para el contenedor.
+    - `presion.py <--config zram|archivo|sin-swap> [--con-camara]`: pide memoria en trozos de 64 MiB y los toca; por trozo, el tiempo, `pswpin/pswpout` de `/proc/vmstat` y los sectores escritos a `mmcblk0` de `/proc/diskstats`. Con `--con-camara` corre la pipeline de la B3 al mismo tiempo y mide sus FPS. Guarda: se detiene si `MemAvailable + SwapFree − paso` baja de `RESERVA_PRESION_MB` (también mira el límite del cgroup), y se pone `oom_score_adj` 1000.
+    - `swap.sh <ver|archivo|quitar-archivo|zram-off|zram-on> [--simular]`: el archivo de swap con `dd` (no `fallocate`), `chmod 600`, `mkswap`, `swapon -p 0` y **sin tocar `/etc/fstab`**; zram se apaga con `swapoff /dev/zramN` + `echo 1 > /sys/block/zramN/reset` y se prende con `systemctl start nvzramconfig` (`systemctl stop` no lo apaga: el servicio no tiene `ExecStop`).
+    - `sostenido.sh <0|1> <si|no> [--clocks] [--minutos N]`: el modo con `nvpmodel -m`, el ventilador a mano (`temp_control=0` + `target_pwm` 255 o 0), `jetson_clocks` (con `rm -f` antes de `--store`, porque pregunta «Can I overwrite it?») y 10 min de `camara.py --fuente camara` con `registrar.py` en paralelo; espera a que la temperatura baje de `TEMP_INICIO_MAX` antes de empezar. Al salir, por `trap`, restaura: modo 0, `jetson_clocks --restore`, `temp_control=1`. Aborta a `TEMP_ABORTAR` (95 °C, en las zonas CPU/GPU) con código 3; Ctrl+C da 130.
+    - `por_segundo.py` (los FPS por segundo de la captura de `camara.py`) y `preparar.sh` (solo revisa).
+  - **`mac/`**: `llevar.sh` y `traer.sh` (los dos con `--local DIR`), `contenedor.sh` (la imagen `dojo-camara-py36:jp46` de la B3, con `--memoria 512m`).
+  - **Lo demás**: `caso.env` (cada número con su fuente o `[supuesto]`), 11 capturas y 6 registros MUESTRA en `mundo/muestras/laboratorio/` (con `prediccion.json` y la `estacion3/decision.json` de la B3), variantes para las fallas, `verificar.py` con 8 checks (mundo, scripts, capturas, registro, presupuesto, swap, energia y listo), `romper.py` con 6 fallas (`memfree`, `escritorio`, `sin-flush`, `fstab`, `olvido-swap`, `sin-enfriar`; ninguna toca `pipeline/`), README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (`pipeline/`; la solución en `kits/borde-memoria-solucion/pipeline/`):
+  - `registro.py`: `parsear()` de una línea cruda (el check `registro` la compara contra lo que escribió `registrar.py`), `leer_csv()`, `por_minuto()`, `resumen()`.
+  - `presupuesto.py` → `presupuesto.json` y `.md`: la predicción (6 partidas: sistema, gstreamer, cuda, bibliotecas, engine, resto de la pipeline) contra los escalones, lo que queda libre y si cabe un segundo engine (lo que pide el *shadow mode* de la estación 7) con `MARGEN_MB`.
+  - `swap.py` → `swap.json` y `.md`: MiB que se pudieron pedir, ms por trozo, FPS durante la presión y MB escritos a la microSD (`ESCRITO_MAX_MB=100`).
+  - `energia.py` → `energia.json`, `energia.md` y `decision.json` (esquema `borde/memoria v1`, lo que reciben las estaciones 5 y 7): por corrida, FPS por minuto y su peor minuto, temperaturas y su pendiente final, throttling (el tope de frecuencia baja respecto del inicio, o CPU ≥ 97 °C / GPU ≥ 97.5 °C), potencia media de `POM_5V_IN` y **mJ por cuadro**. Elige la de menos mW que sostiene `FPS_META` sin throttling y estable (`PENDIENTE_MAX`, `TEMP_OK_MAX`), sumando `FAN_MW` a las de ventilador; si ninguna sin ventilador sirve, «ventilador obligatorio».
+- **Solución** `kits/borde-memoria-solucion/`: `hacer_muestras.py`, `hacer_esqueleto.py`, `falsos.py` (la Jetson de mentira para el contenedor: `tegrastats`, `nvpmodel`, `jetson_clocks`, el ventilador y las zonas térmicas; no viene en el zip), `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh`, `contenido.py` y `corridas/LEEME.md` (las 22 secciones que lee `contenido.py`).
+- **Página** `/borde/memoria/`: 18 conceptos (memoria unificada, `MemFree` contra `MemAvailable`, page cache, RSS, nvmap y CMA, contexto de CUDA, las bibliotecas, OOM killer, swap, zram, swappiness, desgaste de la microSD, DVFS, `nvpmodel`, `jetson_clocks`, throttling, energía por cuadro, ventilador PWM…), 7 precálculos (registro por hora, presupuesto, segundo engine, microSD, energía por cuadro, el modo de 5 W, minutos al freno), el Guiado del 0 al 8 (mundo, scripts, registro, presupuesto, swap, energía, calor, decisión, listo), 8 objetivos, 6 fallas y el repaso. 22 cajas de «Salida pendiente»: las de la hoja de abajo. Lo que corrió en el contenedor lleva `donde: "contenedor"` y lo dice.
+- `content/teoria-ramas.json` → `borde.memoria`: Sensei `memoria` («Memoria, caché y disco»), más `cpu-gpu` y `sistema-operativo`; requisitos `unidades`, `programa-proceso` y `percentiles`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Probado en la Mac** (M4, Docker, Python 3.6.9 en `dojo-camara-py36:jp46`):
+- `probar.sh`: `verificar.py` 8/8 con la solución; con el esqueleto falla `p0 esqueleto`, como debe.
+- `probar-fallas.sh`: cada una de las 6 fallas rompe su check, se confirma, se arregla y vuelve a 8/8.
+- `probar-jetson.sh` (con `falsos.py`): `registrar.py` cierra limpio con Ctrl+C; con `kill -9` quedan 7 filas = 7 líneas crudas; la rotación da 3 partes. `presion.py` en un contenedor de 512 MiB se detiene en 320 MiB por la guarda, sin OOM kill. `escalones.py --falso`, `swap.sh --simular` y `sostenido.sh --simular` corren; `sostenido.sh` restaura todo al terminar, con Ctrl+C (130) y al abortar a 96 °C (3).
+- `check.mjs` en «todo bien»: `/borde/memoria/` a 375, 768 y 1024 px, y a 375 en oscuro.
+- **No se probó** (falta la Jetson): `tegrastats` real (con y sin `sudo`, por un tubo), `nvpmodel`, `jetson_clocks --store/--restore`, el ventilador, zram (`swapoff`, `reset`, `nvzramconfig`), el `dd` en la microSD, `drop_caches`, nvmap en debugfs, el contexto de CUDA y el engine reales, `/sys` de la GPU, el aviso del EMC en `dmesg` y la cámara durante 10 min.
+  Las cifras de la página son de las MUESTRAS: libre con la pipeline 2,215 MiB y un segundo engine cabe; swap elegido zram (el archivo en la microSD cae a 9.4 FPS y escribe 1.1 GB); modo elegido 5 W sin ventilador, 18.8 FPS sostenidos y 244 mJ por cuadro (MAXN da 28.2 FPS a 262 mJ; MAXN sin ventilador queda fuera por la temperatura que sigue subiendo).
+
+**Revisión de hechos** (2026-12-13; el detalle está en la carpeta de la sesión, `b4-hechos.md`):
+- **`tegrastats`** da la RAM en MiB (base 1024): 3956/1978 cuadra con el script de zram. Sin permisos sale `GR3D_FREQ 0%` sin `@MHz`. `PMIC@100C` es un valor fijo, no una medida.
+- **Memoria de la GPU**: en la Nano sale de la RAM del sistema y no aparece en el RSS del proceso. `NvMapMemUsed` está en `/proc/meminfo` de L4T 32.7.1 (sin `sudo`). `/sys/kernel/debug/nvmap/iovmm/clients` existe (root), con `CLIENT PROCESS PID SIZE` y una fila `total`.
+- **Bibliotecas**: cuDNN, cuBLAS y TensorRT ocupan «600~800MiB» en la Nano (personal de NVIDIA); en una medición de NVIDIA, cuBLAS 113 MB, cuDNN 391 MB y TensorRT 77 MB, y no se liberan hasta que termina el proceso. El costo del contexto de CUDA solo **no tiene cifra publicada** (`[sin fuente]`: lo da la medición).
+- **zram** (`nvzramconfig`): 4 dispositivos que suman la mitad de MemTotal, `lzo`, prioridad 5, `swappiness` 60. El servicio es `Type=simple` sin `ExecStop`. El `man swapon` de Ubuntu 18.04 pide `dd` en ext4. MicroSD A1 = 1,500/500 IOPS y A2 = 4,000/2,000 (4 KB, SD Association).
+- **Energía**: `nvpmodel -q` imprime `NV Power Mode: MAXN` y `0`, y el modo se queda al reiniciar. 5 W: la guía dice CPU 918 MHz y GPU 640 MHz; en `/sys` se lee CPU 921,600 kHz, y la GPU probablemente 614.4 MHz **[por verificar con `j1 sys`]**. La ruta de la GPU es `/sys/devices/gpu.0/devfreq/57000000.gpu/`.
+- **`jetson_clocks`** no prende el ventilador sin `--fan` desde L4T 32.4. El ventilador arranca solo por temperatura (`temp_control=1`, desde ≈ 51 °C).
+- **Throttling**: CPU 97 °C y GPU 97.5 °C; apagado a 102 °C y 102.5 °C (la guía térmica de NVIDIA pide cuenta: la cifra viene de un foro). PLL-therm a 70 °C activa un refresh doble de la DRAM y lo dice `dmesg`; su efecto en los FPS no tiene fuente. Se detecta por el tope (`max_freq`), no por `cur_freq`.
+- **Calor publicado** (CNX Software, 2019): con solo el disipador en MAXN, la inferencia sola llegó a 77 °C en la CPU sin frenar; CPU más inferencia llegó a ≈ 97 °C y frenó. No hay FPS publicados de 5 W contra MAXN.
+
+**Decisiones sin el dueño** (regla 9; el detalle está en `b4-notas.md`):
+- **Las corridas de 10 min usan la cámara**, no el video de la B3 (dura 60 s). Una por modo: `m0-ven`, `m0-ven-clocks`, `m1-ven`, `m1-sin` y `m0-sin` (la más caliente al final).
+- **«Sin ventilador» es `temp_control=0` + `target_pwm=0`**, no desconectarlo; `sostenido.sh` pide mirar que de verdad se pare.
+- **El swap en la microSD nunca va a `/etc/fstab`**: se va al reiniciar. La recomendación que espera la página (zram sí, el archivo en la microSD no) se dice como «lo que deberías ver».
+- **La predicción va antes de medir** (`entrada/prediccion.json`, caja `m3 prediccion`), con la partida «bibliotecas» que pide la revisión de hechos.
+- `presion.py --con-camara` corre la pipeline él mismo, en lugar de pedir otra sesión de SSH.
+- Las fallas `throttle-oculto` y `mib` del diseño se cambiaron por `olvido-swap` y `sin-enfriar`; el throttling se enseña en el paso 6 con casos armados a mano.
+- **Umbrales `[supuesto]`** de `caso.env`: `MARGEN_MB=300`, `RESERVA_PRESION_MB=300`, `SWAP_ARCHIVO_MB=2048`, `ESCRITO_MAX_MB=100`, `TEMP_ABORTAR=95`, `TEMP_INICIO_MAX=45`, `ENFRIAR_S=300`, `PENDIENTE_MAX=0.5` °C/min, `TEMP_OK_MAX=82`, `FAN_MW=300`.
+- En la Jetson todo vive en `~/dojo/memoria/`; en la Mac, en `~/dojo-b4/`. El engine es el de la `decision.json` de la B3 (`borde/camara v1`).
+
+### Hoja de corrida para el dueño (estación 4, ≈ 2 h con la Jetson: 5 corridas de 10 min más enfriar)
+
+Pide:
+- **las estaciones 1 a 3 hechas**: `ssh jetson-dojo` entra; sin escritorio; la fuente de barril con J48; el engine de la estación 2 en `~/dojo/motores/`; `~/dojo/camara/` de la estación 3 y `~/dojo-b3/decision.json` en la Mac;
+- **la cámara en CAM0** apuntando a un cartón de leche **con buena luz** (cada corrida dura 10 min);
+- **el ventilador en J15** y la Jetson en la mesa, sin nada más corriendo.
+
+Cada salida se pega tal cual en `kits/borde-memoria-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Todo `~/dojo/memoria/capturas/` se copia a `corridas/capturas/`.
+
+**Si algo se corta a la mitad** (el modo de `nvpmodel` sobrevive al reinicio):
+```bash
+ssh -t jetson-dojo 'sudo nvpmodel -m 0; echo 1 | sudo tee /sys/devices/pwm-fan/temp_control; bash ~/dojo/memoria/swap.sh ver'
+```
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+cp -R apps/taller-ai/kits/borde-memoria ~/dojo-b4
+mkdir -p ~/dojo-b4/pipeline && cp apps/taller-ai/kits/borde-memoria-solucion/pipeline/*.py ~/dojo-b4/pipeline/
+cd ~/dojo-b4
+python3 verificar.py mundo scripts capturas
+ls ~/dojo-b3/decision.json
+```
+
+1. **`### m1 llevar`** · **Mac**, con la Jetson prendida · segundos.
+   ```bash
+   cp ~/dojo-b3/decision.json entrada/estacion3/ && bash mac/llevar.sh
+   ```
+2. **`### j1 preparar`** · **Jetson** · ≈ 5 s.
+   ```bash
+   ssh -t jetson-dojo 'sudo -v && bash ~/dojo/memoria/preparar.sh'
+   ```
+3. **`### j1 sys`** · **Jetson** · segundos. Resuelve casi todos los `[por verificar]`: las rutas de `/sys`, los topes, las zonas térmicas, el ventilador, `NvMapMemUsed`, `CmaTotal` y el servicio de zram.
+   ```bash
+   ssh jetson-dojo 'nvpmodel -q; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq; ls /sys/class/devfreq/; cat /sys/devices/gpu.0/devfreq/57000000.gpu/max_freq /sys/devices/gpu.0/devfreq/57000000.gpu/available_frequencies; for z in /sys/devices/virtual/thermal/thermal_zone*; do echo $z $(cat $z/type) $(cat $z/temp); done; ls /sys/devices/pwm-fan/; cat /sys/devices/pwm-fan/temp_control /sys/devices/pwm-fan/target_pwm; grep -i nvmap /proc/meminfo; grep -e MemTotal -e CmaTotal /proc/meminfo; systemctl cat nvzramconfig | head -20; cat /proc/swaps; lsblk -d'
+   ```
+4. **`### j2 tegrastats`** · **Jetson** · ≈ 10 s. Sin `sudo`, con `sudo` y por un tubo: ¿sale igual, y llega línea por línea?
+   ```bash
+   ssh -t jetson-dojo 'sudo -v && timeout 3 tegrastats --interval 1000; timeout 3 sudo tegrastats --interval 1000; timeout 4 tegrastats --interval 1000 | cat'
+   ```
+5. **`### j2 registrar`** · **Jetson** · ≈ 35 s.
+   ```bash
+   ssh -t jetson-dojo 'sudo -v && python3 ~/dojo/memoria/registrar.py --etiqueta prueba --segundos 30 --sudo && tail -3 ~/dojo/memoria/capturas/registrar-prueba.csv'
+   ```
+6. **`### j2 kill9`** · **Jetson** · ≈ 15 s. Un corte a la mala: ¿cuántas filas quedan y la última está entera?
+   ```bash
+   ssh jetson-dojo 'cd ~/dojo/memoria && (python3 registrar.py --etiqueta corte > /dev/null 2>&1 &); sleep 12; pkill -9 -f "[r]egistrar.py --etiqueta corte"; sleep 1; pkill -f "[t]egrastats --interval"; grep -c "^[0-9]" capturas/registrar-corte.csv; tail -1 capturas/registrar-corte.csv'
+   ```
+7. **`### m3 prediccion`** · **Mac** · lo que tardes. **Antes** del paso 8, llena `entrada/prediccion.json` con tus 6 partidas en MiB (sistema, gstreamer, cuda, bibliotecas, engine, resto) y de dónde sacaste cada una.
+   ```bash
+   cat entrada/prediccion.json
+   ```
+8. **`### j3 escalones`** · **Jetson** · ≈ 2 min (usa la cámara).
+   ```bash
+   ssh -t jetson-dojo 'sudo -v && python3 ~/dojo/memoria/escalones.py'
+   ```
+   - Lo que deberías ver (no medido; muestra): el escalón `engine` cuesta ≈ 10 veces lo que pesa el engine en disco, por las bibliotecas.
+9. **`### j4 swap-ver`** · **Jetson** · segundos.
+   ```bash
+   ssh -t jetson-dojo 'bash ~/dojo/memoria/swap.sh ver'
+   ```
+10. **`### j4 presion-zram`** · **Jetson** · ≈ 1–2 min.
+    ```bash
+    ssh -t jetson-dojo 'python3 ~/dojo/memoria/presion.py --config zram --con-camara'
+    ```
+11. **`### j4 archivo`** · **Jetson** · ≈ 2–4 min (`dd` de 2 GB a la microSD).
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/memoria/swap.sh zram-off && bash ~/dojo/memoria/swap.sh archivo'
+    ```
+12. **`### j4 presion-archivo`** · **Jetson** · ≈ 5–10 min (es la microSD: lento a propósito).
+    ```bash
+    ssh -t jetson-dojo 'python3 ~/dojo/memoria/presion.py --config archivo --con-camara'
+    ```
+13. **`### j4 sin-swap`** · **Jetson** · ≈ 1–2 min.
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/memoria/swap.sh quitar-archivo && cat /proc/swaps && python3 ~/dojo/memoria/presion.py --config sin-swap --con-camara'
+    ```
+14. **`### j4 zram-on`** · **Jetson** · segundos. Debe quedar como de fábrica.
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/memoria/swap.sh zram-on && bash ~/dojo/memoria/swap.sh ver'
+    ```
+15. **Las 5 corridas de 10 min** · **Jetson** · ≈ 12–17 min cada una (enfría sola antes de empezar: ventilador al máximo hasta < 45 °C, hasta 5 min; si no baja, no corre y lo dice: espera unos minutos y repite el mismo comando). No uses `--sin-esperar`. Si una sale «abortada» (código 3), pégala igual: la Jetson regresa sola.
+    - **`### j5 m0-ven`**:
+      ```bash
+      ssh -t jetson-dojo 'bash ~/dojo/memoria/sostenido.sh 0 si'
+      ```
+    - **`### j5 m0-ven-clocks`**:
+      ```bash
+      ssh -t jetson-dojo 'bash ~/dojo/memoria/sostenido.sh 0 si --clocks'
+      ```
+    - **`### j5 m1-ven`**:
+      ```bash
+      ssh -t jetson-dojo 'bash ~/dojo/memoria/sostenido.sh 1 si'
+      ```
+    - **`### j5 m1-sin`** (mira si el ventilador de verdad se para y anótalo):
+      ```bash
+      ssh -t jetson-dojo 'bash ~/dojo/memoria/sostenido.sh 1 no'
+      ```
+    - **`### j5 m0-sin`** (la más caliente, al final):
+      ```bash
+      ssh -t jetson-dojo 'bash ~/dojo/memoria/sostenido.sh 0 no'
+      ```
+16. **`### j5 despues`** · **Jetson** · segundos. Debe decir MAXN, `temp_control` 1, zram en `/proc/swaps` y 0 líneas de swap en `/etc/fstab`.
+    ```bash
+    ssh jetson-dojo 'nvpmodel -q; cat /sys/devices/pwm-fan/temp_control; cat /proc/swaps; grep -c swap /etc/fstab'
+    ```
+17. **`### m8 traer`** y **`### m8 verificar`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh
+    python3 pipeline/registro.py && python3 pipeline/presupuesto.py && python3 pipeline/swap.py && python3 pipeline/energia.py
+    python3 verificar.py
+    ```
+    - Debe dar 8/8, y `listo` debe decir «tu Jetson», con lo libre, el swap, el modo y el ventilador elegidos.
+18. **Manda a la sesión** `jetson.log`, todo `capturas/`, `presupuesto.md`, `swap.md`, `energia.md` y `decision.json`.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-memoria-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh`, `python3 contenido.py <dir> <dir-pj>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma (la tabla de `[por verificar]` está en `b4-notas.md` y en `mundo/muestras/LEEME.md`):
+   - con `j1 sys`: las rutas de `max_freq` de la GPU, los topes reales del modo 5 W (¿921.6 y 614.4?), los nombres y el orden de las zonas térmicas, la forma de `pwm-fan`, `CmaTotal`, `NvMapMemUsed` y el servicio `nvzramconfig`;
+   - con `j2 tegrastats`: si hace falta `sudo`, si sale línea por línea por un tubo y el formato exacto de la línea en 4.6.1;
+   - el costo real del contexto de CUDA y de las bibliotecas (contra los 600–800 MiB de NVIDIA), y si cabe un segundo engine para la estación 7;
+   - lo que tarda el `dd` de 2 GB, los MB escritos a la microSD y los FPS con el archivo de swap;
+   - que `temp_control=0` + `target_pwm=0` pare el ventilador del JetBot, cuánto consume (`FAN_MW`) y si está fuera de `POM_5V_IN`;
+   - los FPS de 5 W (la muestra los escala con la GPU: 18.8), si MAXN sin ventilador llega al freno, y el texto de `dmesg` del refresh de la DRAM;
+   - los umbrales `[supuesto]` de `caso.env`;
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
