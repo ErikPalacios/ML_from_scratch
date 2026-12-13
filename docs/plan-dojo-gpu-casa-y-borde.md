@@ -2895,3 +2895,265 @@ ls ~/dojo-b5/borde-contenedor/decision.json && docker images dojo/banda
    - con `j1 preparar`: la versión real de Docker 20.10.x y las opciones de montaje de `/`;
    - con `j5 disco-lleno`: que en ext4 se porte como en el tmpfs de la Mac;
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
+
+## Fase B7: lo que quedó (2026-12-13)
+
+**Publicado**: los commits e2f7cc9 y 7b020ae (WIP del kit y la solución), c52020a (la página) y afe4c60 (arreglo de `CLAUDE.md`) están en `main` por fast-forward desde b016c7e. El BUILD es 0bc3af1f0fb1, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (0bc3af1f0fb1; llegó ≈ 1 min después del push);
+- <https://dojo.trueml.app/borde/ota/> es idéntica a `dist/borde/ota/index.html` y tiene 23 cajas de «Salida pendiente», una por fila de la hoja de abajo;
+- la portada de la rama dice «7 de 8 estaciones listas»;
+- el zip <https://dojo.trueml.app/kits/borde-ota.zip> (289,772 bytes) es idéntico al de `dist/`. No lleva `secretos/`, `campo/`, `*.db`, `*.onnx` ni `*.pt`, y recién descomprimido pasa `python3 -I verificar.py mundo scripts` (2/2, sin venv ni Docker).
+
+Antes del push se revisó que ninguna otra rama (237 refs) tuviera commits de `apps/taller-ai` sin merge a `main`.
+
+**Cómo se hizo**: un coordinador y tres agentes (diseño y hechos, kit y solución, página), como en la B6. En la carpeta de notas de la sesión quedaron:
+- el diseño (`b7-diseno.md`), con su sección final de cambios por la revisión de hechos, que manda sobre el resto;
+- los hechos (`b7-hechos.md`), las notas del kit (`b7-notas.md`) y las de la página (`b7-pagina.md`);
+- los logs `b7-probar.log`, `b7-probar-fallas.log`, `b7-probar-rollback.log`, `b7-probar-py36.log` y `b7-probar-jetson.log`.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-ota/` (sin `pipeline/`: `tools/build.mjs` pone ahí el esqueleto al armar el zip).
+  - **`imagen/`**: `ARG BASE_B6` + `FROM ${BASE_B6}` (la imagen `dojo/banda-offline:<huella>` de la B6) más **una sola capa**, `COPY ota/ /opt/dojo/ota/`, con `HEALTHCHECK` y `ENTRYPOINT servicio_ota.py`. La imagen es `dojo/banda-ota:<huella>`. Su código está en `imagen/ota/` (Python 3.6, biblioteca estándar más el numpy de la imagen):
+    - `ranuras.py`: el orquestador de las **ranuras A/B** en el volumen `dojo-modelos` (`/modelos`). Las subórdenes son `estado`, `adoptar`, `instalar`, `construir [--ventana]`, `verificar`, `sombra iniciar|parar`, `evaluar`, `promover [--forzar]`, `regresar`, `historial` y `reparar`.
+      - El puntero es `estado.json`, escrito de forma atómica. La ranura nueva se escribe en `.x.tmp` y entra con dos `rename` (la vieja pasa a `.x.viejo`); `reparar` limpia lo que haya quedado a medias y corre en cada arranque.
+      - `instalar` revisa el sha256 de cada archivo y el contrato de 13 clases. Nunca pisa la ranura activa ni la «anterior» mientras hay sombra o vigilancia (código 11).
+      - `promover` exige un engine listo (14), una `evaluacion.json` hecha con el sha256 de `criterio.json` (12) y una evaluación que diga promover (13).
+    - `servicio_ota.py`: el supervisor que corre la banda de la B6 como proceso hijo.
+      - Lleva el contador de arranques durante la vigilancia y abre la **ventana de mantenimiento**: con `fase=construir` sale con 9, Docker lo levanta y construye el engine antes de arrancar la pipeline.
+      - Si la banda no llega a sana en `ARRANQUE_MAX_S`, sale con 17.
+      - **Regresa solo** a la ranura anterior después de 3 arranques fallidos, o cuando la vigilancia de 400 productos dice que el modelo nuevo es peor (z = 3 o FPS por debajo de la meta).
+    - `sombra.py`: el segundo engine **en el mismo proceso** (así no paga los ≈ 900 MiB de un segundo proceso). Corre en 1 de cada `SOMBRA_CADA` cuadros, nunca decide, guarda los ms crudos en `sombra-<version>-ms.csv` y se apaga tras `CAIDAS_APAGAR`.
+    - `falso.py`: engines falsos (`DOJO_OTA_FALSO=1`, con los comportamientos `bueno`, `lento`, `cae-al-cargar`, `peor` y `corrupto`) para probar todo en la Mac.
+  - **`mac/`**:
+    - el ciclo de la imagen: `contexto.sh`, `construir.sh`, `subir.sh`, `llevar.sh` (con `--paquete`, por `tar|ssh` a `.V.llegando` y `rename`; mide bytes y segundos), `traer.sh`;
+    - el lazo: `juntar.py` (lee `~/dojo-b6/recibido/recibido.db` en solo lectura y revisa el sha256 de cada foto) y `etiquetar.py` (la etiqueta empieza vacía y la sugerencia es **la orden**, nunca el top-1 del modelo; tiene `--abrir`, `--revisar` y `--desde-verdad`, este último solo para el ensayo);
+    - `simular_campo.py` (el ensayo sin Jetson) y `reentrenar-laptop.sh`;
+    - las pruebas: `probar-ranuras.sh`, `probar-py36.sh` y `probar-rollback.sh`.
+  - **`laptop/reentrenar.py` (+ `.sh`)**: corre en el contenedor PyTorch de la A4 e importa el pipeline de la A4. Parte de los pesos de la A4, mezcla sus 1,710 fotos de entrenamiento (*rehearsal*) con campo-train y usa AdamW con `LR_REENTRENO`. Mide antes y después en la prueba de la A4 y en campo-test, y exporta ONNX opset 13 con paridad. Guarda `pesos.pt` con `meta` de tipos simples, así que carga con `weights_only=True`.
+  - **`jetson/`** (viaja a `~/dojo/ota/`): `comun.sh`, `preparar.sh`, `jalar.sh`, `servicio.sh`, `ota.sh`, `construir.sh` (la ventana), `vigilar.sh` y `estado.sh`.
+  - **Lo demás**:
+    - `entrada/criterio.json`: 11 números escritos **antes** de la sombra, cada uno con su fuente;
+    - 17 capturas en `entrada/`: 5 REALES de la Mac, 11 MUESTRAS de la Jetson y 1 MUESTRA de la laptop;
+    - `mundo/de-otras/`: copias byte por byte de la B3, la B5 y la B6, con `SHA256SUMS`;
+    - `caso.env`, `verificar.py` (10 checks: mundo, scripts, lazo, paquete, ranuras, criterio, rollback, mac, capturas y listo) y `romper.py` (9 fallas);
+    - README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (solución en `kits/borde-ota-solucion/pipeline/`):
+  - `lazo.py` (paso 1): separa por `sha256(semilla|id)` (30 % a campo-test) y cuenta por clase;
+  - `paquete.py` (paso 3): el gate (la prueba de la A4 cae ≤ 0.5 pt, campo-test mejora ≥ 2 pt, con su EE), el manifiesto con el sha256 de cada archivo y `verificacion/` (32 recortes uint8 más los logits de ORT);
+  - `criterio.py` (paso 6, Python 3.6, va dentro de la imagen): `evaluar_sombra` y `evaluar_vigilancia`;
+  - `ota.py` (paso 9): `ventana` e `historial` → `decision.json`, esquema `borde/ota v1`, para la estación 8.
+- **Solución** `kits/borde-ota-solucion/`: `hacer_esqueleto.py`, `hacer_muestras.py`, `probar.sh` (pide `DOJO_A4` y `DOJO_A4_PY`), `probar-fallas.sh`, `probar-jetson.sh` (la hoja de la Jetson en contenedores falsos), `reales/`, `contenido.py` (`python3 contenido.py "<notas>/b7-probar"`; los logs no van al repo) y `corridas/LEEME.md`.
+- **Página** `/borde/ota/`:
+  - 18 conceptos, cada uno con su término en inglés: OTA, ranuras A/B, `rename` atómico, contador de arranques y *commit*, la ventana de mantenimiento, *shadow mode* y *champion/challenger*, criterio escrito antes, no inferioridad y error estándar, *bake time*, *rollback* automático, sesgo de confirmación al etiquetar, fuga de datos, olvido catastrófico y *rehearsal*, *fine-tuning*…;
+  - 8 precálculos, cada uno dentro de su paso;
+  - el Guiado del 0 al 9, 10 objetivos, 9 fallas y 8 sustituciones.
+  - Cada salida dice de dónde sale: REAL de la Mac, REAL en un contenedor de la Mac (que no es la Jetson ni TensorRT: el rollback usa engines falsos) o MUESTRA.
+- `content/teoria-ramas.json` → `borde.ota`: Sensei `e10-rollout`, más `e04-gate`, `e12-monitoreo` y `e01-datos`; requisitos `ruido`, `tiempo-hash` y `aprendio`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Medido de verdad en la Mac** (2026-12-13; M4, macOS 26, Docker Desktop 29.2.0):
+- **Imagen**: `dojo/banda-ota:1ee99bb49f6e` sobre `dojo/banda-offline:22e4df348ecc` agrega **1 capa** (24 contra 23; 351,175,122 B contra 351,140,837).
+- **`probar-ranuras`**: 11 reglas sin fallas, con Python 3.14 en la Mac y otra vez dentro de la imagen con Python 3.6.9.
+- **`probar-py36`**: corre con Python 3.6.9 + numpy 1.13.3 en la imagen y con 3.6.15 en `python:3.6-slim`. No usa nada que 3.6 no tenga.
+- **`probar-rollback`** (Docker, la imagen real, engines falsos, banda sintética): 5 escenarios, 0 fallas, 281.6 s.
+  - (a) Un candidato bueno pasa por la ventana, la sombra y la promoción, y la vigilancia lo confirma.
+  - (b) Un candidato que se cae en la banda: la sombra lo rechaza. Promovido a la fuerza, no llega a sano 3 veces y **regresa solo** a `a`.
+  - (c) Un candidato peor en dudosos: la sombra lo rechaza, `promover` sin evaluar sale con 13, y forzado, la vigilancia lo regresa.
+  - (d) Un engine corrupto: la ranura queda `fallida` y nadie lo usa.
+  - (e) `docker kill` a media ventana: `unless-stopped` **no** la levanta. Con `docker start` a mano, termina de construir. Con `docker kill` a media copia, el estado queda intacto y `reparar` borra `.b.tmp-1`.
+- **Lazo y reentreno corto en MPS** (el `.venv` de la A4, subconjunto 8, 1 época):
+  - campo simulado de 175 fotos, en el que la A4 acierta 49.7 %; quedan 115 en campo-train y 60 en campo-test;
+  - campo-test pasa de 0.550 a **0.683**, pero con 60 fotos el EE es de ± 6 pt;
+  - la prueba de la A4 se queda en 0.875;
+  - el ONNX es **reproducible**: dos corridas dieron el mismo sha256 (`c600309dae43…`).
+- **Paquete** `m2-c600309dae43`: pasa el gate (+13.3 ± 6.0 pt) y pesa 98.9 MB (`verificacion/` 4.8 MB). `np.load` y `revisar_paquete` funcionan dentro de la imagen.
+- **`verificar.py`**: 10/10 con la solución. Con el esqueleto fallan solo `lazo`, `paquete`, `criterio` y `listo`, cada uno en su paso. `probar.sh` termina con rc 0.
+- **`probar-fallas.sh`**: cada una de las 9 fallas rompe su check y el arreglo vuelve a 10/10.
+- **Limpieza**: shellcheck limpio en los 22 `.sh`, LF en todo, y no quedan contenedores ni volúmenes `dojo-prueba-*`.
+
+**No se probó** (no hay Jetson ni laptop en la sesión): la GPU, TensorRT construyendo el engine nuevo, dos engines en el mismo proceso, la memoria y los FPS reales, el reentreno con CUDA y FP16 con datos completos, la red Mac→Jetson y Mac→laptop, `docker update --memory` en caliente con Docker 20.10, y `juntar.py` contra un `recibido.db` real (se probó con una base de mismo esquema: copió 4, rechazó 1 con sha256 malo y no repitió). Las cifras de la Jetson y la laptop que muestra la página son MUESTRAS; las de la sombra (−1.4 ± 0.9 pt, acuerdo 0.986) son ilustrativas, porque los engines falsos dan salidas idénticas.
+
+**Revisión de hechos** (2026-12-13; detalle con fuentes en `b7-hechos.md`):
+- **Engines**: un engine no se puede llevar de una tarjeta a otra, así que se construye en la Jetson.
+  - Un segundo engine en el mismo proceso cuesta sus pesos más las activaciones. Con la API de TensorRT 8.2.1, `device_memory_size` y `create_execution_context_without_device_memory` permiten compartirlas.
+  - Construir con la banda corriendo no cabe en la guarda de la B2 (2,324 MiB contra ≈ 2,106–2,215 libres): de ahí la ventana dentro del contenedor.
+- **Docker**:
+  - `unless-stopped` reinicia con cualquier código de salida, incluido 0;
+  - `docker kill` cuenta como parado a mano;
+  - el `HEALTHCHECK` no reinicia nada, por eso el supervisor tiene su propio `ARRANQUE_MAX_S`;
+  - la espera entre reintentos va de 100 ms, duplicándose, hasta 1 min;
+  - `docker update --memory` funciona en caliente (en la Mac, de 1152m a 1408m).
+- **A/B**: es el patrón de U-Boot bootcount, Mender, RAUC y Android `markBootSuccessful`.
+- **Estadística**: con 8 % contra 5 % de dudosos hacen falta ≈ 1,059 pares. Con 300 pares el EE es de 1.6 pt, y una regla «cociente ≤ 1.0» rechaza a un modelo igual ≈ 47 % de las veces. Por eso hay 1,000 pares, un margen de no inferioridad de 1 pt con EE pareado, y acuerdo ≥ 0.97 medido solo en los ok firmes.
+- **PyTorch 2.15**: `weights_only=True` es el valor por omisión desde la 2.6; el exportador clásico (`dynamo=False`) con opset 13 sigue disponible.
+- **Sin fuente** (se dice así en la página): que no haya MPS en la Nano, cuánto ocupa `device_memory_size` con este modelo, la velocidad de `scp` y de sha256 en la Nano, cuántas escrituras aguanta la microSD, y si los engines cuentan contra `--memory`.
+
+**Decisiones sin el dueño** (regla 9):
+- **Las ranuras son del modelo, no del sistema.** El supervisor viene en la imagen y el paquete solo trae el modelo: lo que cuenta los arranques no se actualiza junto con lo que cuenta. Actualizar el código es actualizar la imagen (estación 5).
+- **La ventana de mantenimiento la abre el contenedor** (`fase=construir`): `construir.sh` primero intenta en caliente y deja el código 6 en la captura, para que se vea por qué. Con la banda parada se pierden ≈ 321 productos sin revisar (MUESTRA de 481.2 s).
+- **El tope de memoria** sube a 3072 MB en la ventana y a 1408 MB en la sombra con `docker update`, y vuelve a 1152 después. `[supuesto]`; si los engines cuentan contra el cgroup está `[por verificar]`.
+- **El criterio**: `pares_min` 1000, `margen_no_peor` 1 pt, `acuerdo_ok_min` 0.97, `p99_max_vs_campeon` 1.5 (con ≥ 500 cuadros), `caidas_max` 0, `intentos_max` 3 y vigilancia de 400 productos con z = 3 o FPS < 15. Son `[supuesto]`: el acuerdo, el margen, los intentos y la z.
+- **Etiquetado y lazo**: la etiqueta empieza vacía y la sugerencia es la orden; se puede descartar. `CAMPO_TEST_PCT=30` y `ETIQUETADAS_MIN_CLASE=5` son `[supuesto]`. La separación es por hash del id, no por bloque de tiempo (eso va en «lo que cambia»).
+- **Reentreno**: parte de los pesos de la A4, 2 épocas con LR 1e-4, sin estado del optimizador (la A4 no lo guarda), con *rehearsal* de las 1,710. Son `[supuesto]`.
+- **Gate**: la prueba cae ≤ 0.5 pt (la tolerancia FP16 de la B2) y campo-test mejora ≥ 2 pt (`[supuesto]`).
+- **Paquete**: ≈ 99 MB, con sha256 por archivo y **sin firma**, porque Python 3.6 de biblioteca estándar no trae Ed25519. La firma (Ed25519, TUF, cosign) va en «lo que cambia».
+- **`adoptar`**: el modelo de la imagen entra a la ranura `a` como `m1-<sha12>` y reusa el engine de `dojo-motores` si la llave es la misma.
+- **El regreso que se enseña es el automático.** `ota.sh regresar` existe, pero no está en la hoja. Si la sombra rechaza, el camino es `ota.sh sombra parar` y volver al lazo con más etiquetas.
+- En la Mac todo vive en `~/dojo-b7/` (kit, `campo/`, `reentreno/`, `paquete/`); en la Jetson, en `~/dojo/ota/` y los volúmenes `dojo-motores`, `dojo-datos` y `dojo-modelos`.
+
+**Encontrado y no arreglado**:
+- `entrada/servicio.txt` (MUESTRA) salió de contenedores de la Mac: muestra el enviador reiniciándose, `runtime=runc` y los logs vacíos. La página lo advierte. Se reemplaza con la captura real de `j3`, o se regenera con `hacer_muestras.py`.
+- En la MUESTRA de la sombra, los `desde` dicen 2026-12-13 y los encabezados 2026-12-14.
+- Las imágenes de prueba `dojo/banda-ota:*` siguen en la Mac de la sesión (`docker image rm` las quita).
+
+### Hoja de corrida para el dueño (estación 7, ≈ 2 h 30 min con la Jetson y la laptop: ≈ 40 min son etiquetar a mano y ≈ 35 min, esperar la sombra y la vigilancia)
+
+Pide:
+- **la estación 6 hecha**: `banda` y `enviador` corriendo en la Jetson con `dojo/banda-offline:<huella>`; el receptor en la Mac con `~/dojo-b6/recibido/` lleno de eventos y fotos dudosas (mientras más, mejor; ≈ 400 es un buen lazo); el registro `registry:3` en el 5005; y `~/dojo-b6/borde-offline/decision.json`;
+- **la estación 4 de «Tu GPU en casa» hecha**: en la laptop, `~/dojo/entrenar/` con el dataset, la imagen PyTorch y `corridas/laptop-fp16/pesos.pt`; en la Mac, `~/dojo-a4/` con su `.venv` y `modelo/`;
+- `ssh jetson-dojo` y `ssh laptop-dojo` sin contraseña, Docker Desktop prendido y todo en la misma red, por cable;
+- **ningún** tiempo de esta hoja se midió en la Jetson ni en la laptop: son estimaciones del kit.
+
+Cada salida se pega tal cual en `kits/borde-ota-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Todo `entrada/` de la Mac y `~/dojo/ota/capturas/` de la Jetson se copian a `corridas/capturas/`. Donde dice `<ip_mac>` va la IP de la Mac; `<huella>` es la etiqueta que imprime `construir.sh`; `<version>` es la `m2-<sha12>` que imprime `paquete.py`.
+
+**Si algo se corta a la mitad**: el modelo activo no cambia hasta `promover`. Para ver dónde quedó:
+```bash
+ssh jetson-dojo 'bash ~/dojo/ota/estado.sh; docker ps -a'
+```
+Si la banda quedó parada después de un `docker kill` o de un corte, `unless-stopped` no la levanta: `ssh jetson-dojo 'docker start banda'`. Al arrancar, `reparar` limpia las copias a medias.
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+mkdir -p ~/dojo-b7 && cp -R apps/taller-ai/kits/borde-ota ~/dojo-b7/borde-ota
+mkdir -p ~/dojo-b7/borde-ota/pipeline && cp apps/taller-ai/kits/borde-ota-solucion/pipeline/*.py ~/dojo-b7/borde-ota/pipeline/
+cd ~/dojo-b7/borde-ota
+ls ~/dojo-b6/borde-offline/decision.json ~/dojo-b6/recibido/recibido.db ~/dojo-a4/modelo/model.onnx && docker images dojo/banda-offline
+```
+
+1. **`### m1 estacion6`** · **Mac** · segundos.
+   ```bash
+   cp ~/dojo-b6/borde-offline/decision.json entrada/estacion6/ && python3 verificar.py mundo scripts
+   ```
+2. **`### m2 construir`** · **Mac** · ≈ 30 s. Anota la `<huella>`.
+   ```bash
+   bash mac/contexto.sh && bash mac/construir.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): las capas de la B6 y **1 capa nueva**.
+3. **`### m3 subir`** · **Mac** · segundos. Anota la línea que imprime para `jalar.sh`.
+   ```bash
+   bash mac/subir.sh
+   ```
+4. **`### m4 pruebas`** · **Mac** · ≈ 7 min.
+   ```bash
+   bash mac/probar-ranuras.sh && bash mac/probar-py36.sh && bash mac/probar-rollback.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): las 11 reglas, Python 3.6 OK y los 5 escenarios del rollback, todos con `fallas 0`.
+5. **`### m5 llevar`** · **Mac** · segundos. Copia los scripts a `~/dojo/ota/` de la Jetson.
+   ```bash
+   bash mac/llevar.sh
+   ```
+6. **`### j1 preparar`** · **Jetson** · ≈ 10 s.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/ota/preparar.sh'
+   ```
+   - Lo que deberías ver (MUESTRA): la imagen de la B6, los volúmenes, la banda arriba y MemAvailable con la banda (la B4 dio ≈ 2,106 MiB en su muestra).
+7. **`### j2 jalar`** · **Jetson** · segundos (una capa).
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/ota/jalar.sh <ip_mac>:5005/dojo/banda-ota:<huella>'
+   ```
+8. **`### j3 servicio`** · **Jetson** · ≈ 1 min. Reinstala `banda` y `enviador` con la imagen nueva y el volumen `dojo-modelos`.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/ota/servicio.sh instalar'
+   ```
+   - Lo que deberías ver (no medido): `banda` y `enviador` `(healthy)`. La MUESTRA de este paso salió de la Mac y no se parece en el enviador ni en los logs: manda la tuya.
+9. **`### j4 adoptar`** · **Jetson** · segundos.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/ota/ota.sh adoptar'
+   ```
+   - Lo que deberías ver (MUESTRA): la ranura `a` lista con `m1-<sha12>` y el engine de la B5 reusado (la misma llave, sin construir).
+10. **`### m6 juntar`** · **Mac** · segundos.
+    ```bash
+    python3 mac/juntar.py
+    ```
+    - Lo que deberías ver: `~/dojo-b7/campo/eventos.csv` y las fotos copiadas, cada una con su sha256 revisado.
+11. **`### m7 etiquetar`** · **Mac** · ≈ 40 min a mano (estimación para ≈ 400 fotos). Abre las fotos de 20 en 20 y llena la columna `etiqueta` del CSV que dice el script; repite hasta que `--revisar` diga 0 vacías. Pega solo la salida de `--revisar`.
+    ```bash
+    python3 mac/etiquetar.py && python3 mac/etiquetar.py --abrir 20
+    python3 mac/etiquetar.py --revisar
+    ```
+    - La sugerencia es la orden, no lo que dijo el modelo. Si la foto no sirve, márcala para descartar. Anota cuántas veces corregiste la orden.
+12. **`### m8 lazo`** · **Mac** · segundos.
+    ```bash
+    python3 pipeline/lazo.py && cat ~/dojo-b7/campo/lazo.md
+    ```
+    - Lo que deberías ver: ≈ 30 % de las fotos en campo-test y al menos 5 etiquetadas por clase.
+13. **`### l1 reentreno`** · **Mac → laptop** · ≈ 1 min de copias + ≈ 2–5 min en la GPU (estimación).
+    ```bash
+    bash mac/reentrenar-laptop.sh && cat entrada/reentreno.txt
+    ```
+    - Lo que deberías ver (MUESTRA de la laptop; el ensayo REAL fue en MPS): `cuda fp16`, campo-test antes y después, la prueba de la A4 sin caer más de 0.5 pt, y la paridad del ONNX OK.
+14. **`### m9 paquete`** · **Mac** · ≈ 30 s. Anota la `<version>`.
+    ```bash
+    ~/dojo-a4/.venv/bin/python pipeline/paquete.py --reentreno ~/dojo-b7/reentreno
+    ```
+    - Si **no pasa el gate**, no sigas: vuelve al paso 11 con más fotos (con 60 fotos de campo-test el EE es de ± 6 pt; para ± 2 pt hacen falta ≈ 525).
+15. **`### m10 llevar-paquete`** · **Mac** · 1–10 s por cable (lo mide). Pega también `entrada/llevar-<version>.txt`.
+    ```bash
+    bash mac/llevar.sh --paquete ~/dojo-b7/paquete/<version> && cat entrada/llevar-<version>.txt
+    ```
+16. **`### j5 instalar`** · **Jetson** · ≈ 10–20 s.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/ota.sh instalar <version>'
+    ```
+    - Lo que deberías ver (MUESTRA): la ranura `b` copiada y la activa sigue siendo `a`.
+17. **`### j6 construir`** · **Jetson** · ≈ 8 min con la banda parada (la MUESTRA de la B5 da 446.53 s de construir).
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/construir.sh b'
+    ```
+    - Lo que deberías ver (MUESTRA): primero el intento en caliente sale con **código 6** (no hay memoria con la banda corriendo); luego la ventana, `resultado lista`, `s_construir`, `s_parada` y `verificacion True`. Si el intento en caliente **sí** construye, anótalo: entonces la ventana sobra.
+18. **`### j7 sombra`** · **Jetson** · ≈ 26 min de espera. Mira los pares con `estado.sh` cada tanto; pega el primer comando y el último `estado.sh`.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/ota.sh sombra iniciar b'
+    ssh jetson-dojo 'bash ~/dojo/ota/estado.sh'
+    ```
+    - Lo que deberías ver (no medido): el tope del contenedor en 1408 MB, la banda sin caer de 15 FPS, y los pares subiendo hasta 1,000.
+19. **`### j8 evaluar`** · **Jetson** · segundos.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/ota.sh evaluar'
+    ```
+    - Dice `promover`, `esperar` (faltan pares) o `rechazar`, con sus razones. Si rechaza: `ssh jetson-dojo 'bash ~/dojo/ota/ota.sh sombra parar'`, salta al paso 22 y anota por qué.
+20. **`### j9 promover`** · **Jetson** · segundos. Solo si `evaluar` dijo promover.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/ota.sh promover'
+    ```
+21. **`### j10 vigilar`** · **Jetson** · ≈ 10–11 min.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/vigilar.sh'
+    ```
+    - Lo que deberías ver (no medido): `confirmar` después de ≥ 400 productos, o el regreso solo a `a` con su razón.
+22. **`### j11 historial`** · **Jetson** · segundos.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/ota/ota.sh historial'
+    ```
+23. **`### m11 traer`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh && python3 pipeline/ota.py && python3 verificar.py
+    ```
+    - Debe dar 10/10, y `decision.json` no debe decir `"muestra"`.
+24. **Manda a la sesión**: `jetson.log`, todo `entrada/` y `capturas/`, `~/dojo-b7/campo/lazo.md`, `~/dojo-b7/reentreno/reentreno.json`, `ota.md` y `decision.json`, más cuántas etiquetas corregiste. La banda se queda corriendo con el modelo que haya ganado.
+
+**Opcional, no está en la hoja**: ver el regreso automático de verdad promoviendo con `ota.sh promover --forzar` una ranura que la sombra rechazó. Deja la banda ≈ 3 arranques sin el modelo nuevo antes de regresar.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-ota-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `python3 contenido.py <carpeta de logs>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma (la lista de `[por verificar]` completa está en `b7-notas.md` §7):
+   - con `j1` y `j7`: MemAvailable con la banda y con dos engines, y si la banda aguanta 15 FPS con la sombra (se estimaron ≈ 16 FPS de promedio);
+   - con `j6`: si construir en caliente falla de verdad (la guarda de 2,324 MiB es `[supuesto]` de la B2), los segundos de la ventana y si `docker update --memory` en caliente funciona con Docker 20.10;
+   - con `j6` y `j7`: si los engines cuentan contra `--memory` (nvmap);
+   - con `m10` y `j5`: los MB/s reales por cable y cuánto tarda el sha256 de 99 MB en la Nano;
+   - con `l1`: el tiempo del reentreno en la laptop, y si campo-test mejora ≥ 2 pt sin que la prueba caiga más de 0.5;
+   - con `m7`: cuántas etiquetas corrigió la persona contra la orden;
+   - las escrituras a la microSD durante una OTA (`/sys/block/mmcblk0/stat`) y los segundos hasta el regreso automático;
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
+
+**Para la estación 8 (`vigila`)**: parte de `decision.json` (`borde/ota v1`): la ranura activa, la versión, el historial de promociones y regresos, y el criterio con su sha256. La sombra deja `sombra-<version>-ms.csv` y `evaluacion.json` en `/modelos/ranuras/<x>/`; la vigilancia lee las cuentas en vivo de `/dev/shm/dojo-banda.json` (B6) y deja su veredicto en `estado.json`. Las métricas de campo llegan por el buffer de la B6.
