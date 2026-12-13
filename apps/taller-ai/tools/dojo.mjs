@@ -122,8 +122,18 @@ function paso(p, idx, abierto, extra = {}) {
       ${p.comandos.map((c) => comando(c)).join('\n      ')}
       ${[listo(p.verifica, p.ojo),
     conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
-    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : ''].filter(Boolean).join('\n      ')}
+    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : '',
+    p.contraste ? contraste(p.contraste) : ''].filter(Boolean).join('\n      ')}
     </div></details>`;
+}
+
+// «Lo mismo en otra máquina»: la cifra de esta estación junto a la de otra; la que falta dice «pendiente», no se inventa.
+function contraste(x) {
+  return `<div class="d-card d-contraste"><span class="d-lbl">${esc(x.titulo)}</span><p class="d-txt">${x.texto}</p>
+      <div class="d-tabla"><table><thead><tr><th></th><th>${esc(x.cols[0])}</th><th class="d-th-dojo">${esc(x.cols[1])}</th></tr></thead><tbody>
+        ${x.filas.map((f) => `<tr><th>${f.que}</th><td>${f.ref}</td><td>${f.laptop == null ? '<span class="d-pend">pendiente: sale de la corrida en la laptop</span>' : f.laptop}</td></tr>`).join('\n        ')}
+      </tbody></table></div>
+      <a class="d-ir" href="${x.enlace.href}">${esc(x.enlace.txt)} →</a></div>`;
 }
 
 function stats(items) {

@@ -1,0 +1,84 @@
+{
+  "nota": "Los modelos que pipeline/elegir.py considera para tu GPU, del más grande al más chico. Los bytes de pesos son la suma de los .safetensors de cada repo en la revisión anotada (API de Hugging Face, consultada el 2026-12-01); capas, cabezas KV y dim de cabeza salen de su config.json. Todos Apache-2.0. cc_min: la compute capability mínima con la que vLLM los sirve: 7.5 (Turing) para todos, que es lo que pide vLLM; BF16 pide 8.0, por eso en Turing van en FP16.",
+  "consultado": "2026-12-01",
+  "modelos": [
+    {
+      "repo": "Qwen/Qwen3-32B-AWQ",
+      "revision": "0499c3ac83fdef8810b907a23894ba91e95eddd8",
+      "bytes_pesos": 19325481744,
+      "capas": 64,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": "awq",
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": "el del despacho"
+    },
+    {
+      "repo": "Qwen/Qwen3-14B-AWQ",
+      "revision": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+      "bytes_pesos": 9976690240,
+      "capas": 40,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": "awq",
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": ""
+    },
+    {
+      "repo": "Qwen/Qwen3-8B-AWQ",
+      "revision": "4da05a8edb55c6046cce958586c33b61da07bb79",
+      "bytes_pesos": 6098581864,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": "awq",
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": ""
+    },
+    {
+      "repo": "Qwen/Qwen3-4B-AWQ",
+      "revision": "74d4bd2bd4bff9cafc9345221320bffb08b406a3",
+      "bytes_pesos": 2666027672,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": "awq",
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": ""
+    },
+    {
+      "repo": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "bytes_pesos": 4063515592,
+      "capas": 28,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": null,
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": "en FP16 (sus pesos vienen en BF16)"
+    },
+    {
+      "repo": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "bytes_pesos": 1503300328,
+      "capas": 28,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "cuantizacion": null,
+      "cc_min": 7.5,
+      "contexto_max": 40960,
+      "licencia": "Apache-2.0",
+      "nota": "en FP16"
+    }
+  ]
+}

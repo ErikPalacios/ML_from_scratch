@@ -1,0 +1,95 @@
+{
+  "estacion": "gpu-casa-servir",
+  "rondas": {
+    "guiado": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null
+    },
+    "solo": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null,
+      "pistas": 0
+    },
+    "romper_ayuda": {
+      "estado": "pendiente",
+      "fallas": []
+    },
+    "romper_solo": {
+      "estado": "pendiente",
+      "fallas": []
+    }
+  },
+  "bitacora": [],
+  "verificaciones": [
+    {
+      "fecha": "2026-12-12T18:56:04-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "cupo",
+        "informe",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "carga"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T18:56:14-06:00",
+      "pasan": [
+        "carga"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T19:00:11-06:00",
+      "pasan": [
+        "informe"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T19:01:47-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "cupo",
+        "carga",
+        "informe",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T19:02:10-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "criterio",
+        "mac"
+      ],
+      "fallan": [
+        "cupo",
+        "carga",
+        "informe",
+        "listo"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T19:06:58-06:00",
+      "pasan": [
+        "carga"
+      ],
+      "fallan": []
+    }
+  ]
+}

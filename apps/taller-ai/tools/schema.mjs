@@ -126,6 +126,9 @@ export const estacion = obj({
     // En la página, qué tarjetas van dentro de este paso (cerradas): cada concepto y cada precálculo en un solo
     // paso, y los comandos del paso 0 que no son de arranque (por su índice). Sin este campo, repartir() decide.
     'en_pagina?': obj({ 'conceptos?': arr(id), 'precalculos?': arr(id), 'del_paso0?': arr(int(0, 30)) }),
+    // Un recuadro «lo mismo en otra máquina»: la cifra de esta estación junto a la de otra (una rama con hardware propio).
+    // laptop null = esa cifra todavía no se mide (la página dice «pendiente»); nunca se inventa.
+    'contraste?': obj({ titulo: txt, texto: txt, cols: arr(txt, { min: 2, max: 2 }), filas: arr(obj({ que: txt, ref: txt, laptop: nullable(txt) }), { min: 3 }), enlace: obj({ href: txt, txt: txt }) }),
   }), { min: 4 }),
   solo: obj({
     reglas: arr(txt, { min: 1 }),

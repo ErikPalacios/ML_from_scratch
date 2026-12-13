@@ -1,0 +1,98 @@
+{
+  "nota": "El modelo y las 5 configuraciones que prueba la estación 6. Dado: lo leen pipeline/, verificar.py y mac/carga.sh. Los modelos son los de la estación 5 (mismos commits, bytes y arquitectura; fuentes abajo). Cada configuración dice con qué ajustes arranca su motor (laptop/motor.sh los escribe en el comando).",
+  "modelos": {
+    "qwen3-4b-awq": {
+      "repo": "Qwen/Qwen3-4B-AWQ",
+      "revision": "74d4bd2bd4bff9cafc9345221320bffb08b406a3",
+      "formato": "AWQ: pesos en 4 bits (INT4) con una escala por grupo; activaciones en FP16",
+      "bits": 4,
+      "bytes_pesos": 2666027672,
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "parametros_b": 4.0,
+      "contexto_max": 40960
+    },
+    "qwen3-4b-q4": {
+      "repo": "Qwen/Qwen3-4B-GGUF",
+      "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+      "archivo": "Qwen3-4B-Q4_K_M.gguf",
+      "formato": "GGUF Q4_K_M: bloques de 4 bits con escalas (≈ 4.9 bits por peso en promedio, algunas capas en 6 bits)",
+      "bits": 4,
+      "bytes_pesos": 2497280256,
+      "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "capas": 36,
+      "cabezas_kv": 8,
+      "dim_cabeza": 128,
+      "parametros_b": 4.0,
+      "contexto_max": 40960
+    }
+  },
+  "fuentes_modelos": [
+    "Bytes de pesos: la suma de los .safetensors (o el .gguf) de cada repositorio en la revisión anotada, de la API de Hugging Face (https://huggingface.co/api/models/<repo>/tree/<revision>). El sha256 del GGUF es el de su archivo LFS en esa API.",
+    "Capas, cabezas KV y dimensión de cabeza: el config.json de cada modelo (num_hidden_layers, num_key_value_heads, head_dim). Las mismas cifras usan las estaciones 1 de esta rama y 7 de IA Privada.",
+    "Licencias: los cuatro son Apache-2.0.",
+    "contexto_max: max_position_embeddings del config.json de Qwen/Qwen3-4B (40,960): lo que vLLM toma como --max-model-len si no se escribe."
+  ],
+  "configs": {
+    "vllm-omision": {
+      "motor": "vllm",
+      "modelo": "qwen3-4b-awq",
+      "titulo": "vLLM sin ajustar (sus valores de omisión)",
+      "a_la_vez": null,
+      "contexto": null,
+      "nota": "Sin --max-model-len ni --gpu-memory-utilization escritos: toma los 40,960 tokens del modelo y (en 0.35.0, con la KV cache extensible) toda la memoria que mide libre. No arranca, a propósito.",
+      "util": 1.0
+    },
+    "vllm-2": {
+      "motor": "vllm",
+      "modelo": "qwen3-4b-awq",
+      "titulo": "vLLM ajustado, 2 a la vez (lo seguro)",
+      "a_la_vez": "SEQS_SEGURO",
+      "contexto": "CONTEXTO",
+      "nota": "--max-model-len 4096 --max-num-seqs 2 --gpu-memory-utilization 0.90: las 2 conversaciones de 4,096 que garantiza elegir.py."
+    },
+    "vllm-8": {
+      "motor": "vllm",
+      "modelo": "qwen3-4b-awq",
+      "titulo": "vLLM ajustado, 8 a la vez (la apuesta)",
+      "a_la_vez": "SEQS_APUESTA",
+      "contexto": "CONTEXTO",
+      "nota": "Igual, con --max-num-seqs 8: apuesta a que las preguntas del aula son cortas y comparten el mismo KV cache."
+    },
+    "llama-2": {
+      "motor": "llama",
+      "modelo": "qwen3-4b-q4",
+      "titulo": "llama.cpp, 2 slots de 4,096",
+      "a_la_vez": "SEQS_SEGURO",
+      "contexto": "CTX_SLOT_SEGURO",
+      "nota": "-np 2 -c 8192: dos lugares de 4,096 tokens cada uno."
+    },
+    "llama-8": {
+      "motor": "llama",
+      "modelo": "qwen3-4b-q4",
+      "titulo": "llama.cpp, 8 slots de 2,048",
+      "a_la_vez": "SEQS_APUESTA",
+      "contexto": "CTX_SLOT_APUESTA",
+      "nota": "-np 8 -c 16384: ocho lugares de 2,048 tokens cada uno."
+    },
+    "mac-llama-4": {
+      "motor": "llama",
+      "modelo": "qwen3-4b-q4",
+      "titulo": "llama.cpp en tu Mac (Metal), 4 slots de 2,048",
+      "a_la_vez": 4,
+      "contexto": "CTX_SLOT_APUESTA",
+      "donde": "mac",
+      "nota": "El ensayo de mac/ensayo.sh: el mismo GGUF con llama-server de Homebrew, -np 4 -c 8192, en 127.0.0.1:8601."
+    }
+  },
+  "gpus": {
+    "NVIDIA GeForce RTX 2060": {
+      "ancho_gbs": 336,
+      "bus_bits": 192,
+      "memoria": "GDDR6 a 14,000 MT/s",
+      "nota": "La versión de laptop normal (la del laboratorio). La Max-Q se llama igual en nvidia-smi y tiene 264 GB/s (11,000 MT/s): si tu laptop es Max-Q, el tope baja un 21 %.",
+      "fuente": "https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units (GeForce 20 series, Mobile), consultada el 2026-12-12"
+    }
+  }
+}

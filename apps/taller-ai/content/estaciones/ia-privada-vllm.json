@@ -826,6 +826,60 @@
         "precalculos": [
           "costo"
         ]
+      },
+      "contraste": {
+        "titulo": "Lo mismo en una GPU de laptop de 6 GB",
+        "texto": "La misma pregunta (¿a cuántas conversaciones a la vez atiende?) con la misma cuenta de <code>elegir.py</code>, en una tarjeta 8 veces más chica: la RTX 2060 de laptop de la rama «Tu GPU en casa». Ahí no cabe el 32B: va Qwen3-4B en 4 bits, y se mide contra llama.cpp con la misma escalera de personas. Las cifras de la columna de la laptop salen de su corrida; las que faltan dicen «pendiente».",
+        "cols": [
+          "L40S rentada (esta estación)",
+          "RTX 2060 de laptop, 6 GB (Tu GPU en casa · 6)"
+        ],
+        "filas": [
+          {
+            "que": "Modelo",
+            "ref": "Qwen3-32B-AWQ",
+            "laptop": "Qwen3-4B-AWQ en vLLM, y el mismo 4B en GGUF Q4_K_M en llama.cpp"
+          },
+          {
+            "que": "Contexto por conversación",
+            "ref": "8,192 tokens (<code>--max-model-len</code>)",
+            "laptop": "4,096 tokens"
+          },
+          {
+            "que": "KV cache que deja vLLM (la cuenta)",
+            "ref": "≈ 102 mil tokens: ≈ 12.5 conversaciones de 8,192",
+            "laptop": "10,318 tokens con <code>--gpu-memory-utilization 0.90</code>: 2 conversaciones de 4,096"
+          },
+          {
+            "que": "<code>--max-num-seqs</code>",
+            "ref": "8, las de diseño",
+            "laptop": "2 (la segura) contra 8 (la apuesta), medidas por separado"
+          },
+          {
+            "que": "KV cache que reporta vLLM al arrancar",
+            "ref": "en el pod, el número real (la sesión de este paso)",
+            "laptop": null
+          },
+          {
+            "que": "A cuántas personas atiende (vLLM, con su criterio)",
+            "ref": "lo dice tu reporte de este paso",
+            "laptop": null
+          },
+          {
+            "que": "TTFT p95 en ese nivel",
+            "ref": "lo dice tu reporte de este paso",
+            "laptop": null
+          },
+          {
+            "que": "El motor que se queda",
+            "ref": "vLLM (IA Privada lo usa en producción)",
+            "laptop": null
+          }
+        ],
+        "enlace": {
+          "href": "/gpu-casa/servir/",
+          "txt": "Tu GPU en casa · 6: Servirlo bajo carga"
+        }
       }
     }
   ],

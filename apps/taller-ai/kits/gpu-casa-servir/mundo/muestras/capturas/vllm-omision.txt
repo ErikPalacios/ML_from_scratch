@@ -1,0 +1,22 @@
+# captura | motor.sh v2 | vllm-omision | 2026-12-12T20:02:00-06:00 | MUESTRA-laboratorio
+
+### config
+config=vllm-omision imagen=vllm/vllm-openai:v0.35.0 util=0.90 a_la_vez=omision contexto=40960
+### comando
+docker run -d --name dojo-motor --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /home/dueno/dojo/servir/cache/hf:/root/.cache/huggingface -v /home/dueno/dojo/servir/modelos:/modelos:ro -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 --entrypoint vllm -e VLLM_LOGGING_LEVEL=DEBUG vllm/vllm-openai:v0.35.0 serve Qwen/Qwen3-4B-AWQ --revision 74d4bd2bd4bff9cafc9345221320bffb08b406a3 --host 0.0.0.0 --port 8000 --served-model-name vllm-omision --dtype half --reasoning-parser qwen3 --default-chat-template-kwargs \{\"enable_thinking\":\ false\}
+### windows-antes
+NVIDIA GeForce RTX 2060, 6144 MiB, 309 MiB, 581.57
+### arranque
+estado=no-arranco segundos=118 codigo=1
+### windows-despues
+NVIDIA GeForce RTX 2060, 6144 MiB, 313 MiB, 581.57
+### log
+(APIServer pid=1) INFO 12-12 20:01:11 [api_server.py:1838] vLLM API server version 0.35.0
+(EngineCore_DP0 pid=221) DEBUG 12-12 20:04:31 [cuda.py:412] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore_DP0 pid=221) DEBUG 12-12 20:04:31 [awq_marlin.py:296] Using MarlinLinearKernel for AutoAWQMarlinLinearMethod
+(EngineCore_DP0 pid=221) INFO 12-12 20:04:31 [gpu_model_runner.py:3104] Model loading took 2.52 GiB memory and 37.905113 seconds
+### error
+(EngineCore_DP0 pid=221)     raise ValueError(
+(EngineCore_DP0 pid=221) ValueError: To serve at least one request with the models's max seq len (40960), (5.62 GiB KV cache is needed, which is larger than the available KV cache memory (2.02 GiB). Based on the available memory, the estimated maximum model length is 14687. Try increasing `gpu_memory_utilization` or decreasing `max_model_len` when initializing the engine.
+(APIServer pid=1) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+### fin

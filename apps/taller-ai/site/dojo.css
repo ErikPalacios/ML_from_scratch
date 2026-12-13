@@ -91,6 +91,8 @@ body.dojo {
 .d-tabla thead th.d-th-dojo { color: var(--tm-dojo); }
 .d-tabla tbody th, .d-tabla td { text-align: left; vertical-align: top; padding: 12px 18px; border-top: 1px solid var(--tm-line); }
 .d-tabla tbody th { color: var(--tm-ink); width: 22%; }
+.d-contraste .d-tabla { box-shadow: inset 0 0 0 1px var(--tm-line); }
+.d-pend { font: italic 13px/1.4 var(--sans); color: var(--tm-ink3); }
 
 /* por dónde ir: las prácticas desde cero y el proyecto con kit, en orden, con su momento y si usan kit */
 .d-camino { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: stretch; counter-reset: none; }
