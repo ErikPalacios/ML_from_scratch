@@ -5,8 +5,9 @@
 Corre con el venv de la estación 4 (numpy, Pillow y onnxruntime): NO es parte de tu pipeline, que solo usa la biblioteca
 estándar. Por qué hace falta: el mismo preprocess.py, byte por byte, no da el mismo tensor en la Jetson que en tu Mac. La
 rueda de Pillow 8.4.0 para ARM trae libjpeg 9 y la de tu Mac trae libjpeg-turbo: el JPEG se decodifica un poco distinto
-(medido por el kit: hasta 58 niveles de 255 en algún píxel). Si la Jetson comparara sus logits contra paridad.json con SUS
-tensores, no sabrías si la diferencia es del engine o de la foto. Con estos, es solo del engine.
+(medido por el kit con mac/sesgo.py en el contenedor: dmax ≈ 0.75 en el tensor normalizado, unos 44 niveles de 255 en
+algún píxel). Si la Jetson comparara sus logits contra paridad.json con SUS tensores, no sabrías si la diferencia es del
+engine o de la foto. Con estos, es solo del engine.
 
 Deja en la carpeta de salida:
   tensores-paridad.npy    float32 [32, 3, 224, 224] (≈ 19 MB), en el orden de paridad.json

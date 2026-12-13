@@ -37,10 +37,11 @@ def quemar(hasta):
 
 
 def riel_entrada():
-    """La carpeta del INA3221 y el índice del riel de entrada (POM_5V_IN en la Nano)."""
-    for nombre in glob.glob("/sys/bus/i2c/drivers/ina3221x/*/iio:device*/rail_name_*"):
+    """La carpeta del INA3221 y el índice del riel de entrada: POM_5V_IN en la Nano (así lo nombra tegrastats). La guía
+    de L4T R32.7 llama VDD_IN al canal 0: si tu Jetson lo nombra así, también sirve."""
+    for nombre in sorted(glob.glob("/sys/bus/i2c/drivers/ina3221x/*/iio:device*/rail_name_*")):
         with open(nombre) as f:
-            if f.read().strip() == "POM_5V_IN":
+            if f.read().strip() in ("POM_5V_IN", "VDD_IN"):
                 return os.path.dirname(nombre), nombre.rsplit("_", 1)[1]
     return None, None
 

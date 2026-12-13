@@ -1,5 +1,5 @@
 {
-  "nota": "Escrito a mano. apps/trueml/sync.mjs lo lee y lo vuelca en content/sensei.json (la tarjeta «La teoría» de cada estación). Por estación de una rama con hardware propio: la lección principal (ia:<id> = IA Privada, sensei:<id> = Sensei), otras lecciones de la misma app (mas) y las de Sensei que dan la base (requisitos). sync.mjs revisa que cada lección exista.",
+  "nota": "Escrito a mano. apps/trueml/sync.mjs lo lee y lo vuelca en content/sensei.json (la tarjeta «La teoría» de cada estación). Por estación de una rama con hardware propio: la lección principal (ia:<id> = IA Privada, sensei:<id> = Sensei), otras lecciones de la misma app (mas) y las de Sensei que dan la base (requisitos). sync.mjs revisa que cada lección exista. «arma» (opcional): un simulador de Arma tu servidor para contrastar, con su URL, su título y una nota; lo pinta tools/dojo.mjs en la misma tarjeta (sync.mjs no lo lee).",
   "ramas": {
     "gpu-casa": {
       "identifica": { "leccion": "ia:requisitos-hardware", "mas": ["elegir-modelo"], "requisitos": ["cpu-gpu", "memoria"] },
@@ -12,12 +12,12 @@
       "red": { "leccion": "ia:gateway", "mas": ["seguridad", "observabilidad"], "requisitos": ["red", "balanceo"] }
     },
     "borde": {
-      "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"] },
-      "tensorrt": { "leccion": "sensei:e05-export", "mas": ["numeros-maquina", "e06-serving"], "requisitos": ["cpu-gpu", "formatos", "percentiles"] },
-      "camara": { "leccion": "sensei:latencia", "mas": ["imagenes", "colas"], "requisitos": ["percentiles", "cpu-gpu", "unidades"] },
-      "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"] },
+      "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/jetson/", "titulo": "Tu primera IA en una Jetson", "nota": "Su Jetson es la Orin Nano Super (8 GB, GPU Ampere, JetPack 6), no la Nano original de esta rama (4 GB, Maxwell, JetPack 4.6). Sirve para ver por qué la memoria manda; sus cifras no son las de tu Jetson."} },
+      "tensorrt": { "leccion": "sensei:e05-export", "mas": ["numeros-maquina", "e06-serving"], "requisitos": ["cpu-gpu", "formatos", "percentiles"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/vision/", "titulo": "Visión en tiempo real", "nota": "Ahí la inferencia corre con TensorRT y en lotes, en una Jetson del borde o en un servidor con T4 o L4, con otro modelo (YOLO26). Compara sus cifras con las que mides aquí, sin mezclarlas."} },
+      "camara": { "leccion": "sensei:latencia", "mas": ["imagenes", "colas"], "requisitos": ["percentiles", "cpu-gpu", "unidades"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/vision/", "titulo": "Visión en tiempo real", "nota": "El mismo camino que armas aquí (decodificar, reescalar, inferir), con varias cámaras a la vez: ahí ves qué se acaba primero, el decodificador o la GPU."} },
+      "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/memoria-unificada/", "titulo": "La caja de memoria unificada", "nota": "La idea de esta estación (CPU y GPU comparten una sola memoria) en cajas de escritorio para un LLM: una Mac mini, una Mac Studio y una DGX Spark."} },
       "contenedor": { "leccion": "sensei:e07-empaquetado", "mas": ["e08-cicd", "sistema-operativo"], "requisitos": ["programa-proceso", "red", "memoria"] },
-      "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"] },
+      "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/vision/", "titulo": "Visión en tiempo real", "nota": "Ahí lo que se acaba es la red de la planta y el disco que graba el video. Aquí la Jetson manda eventos y no video: por eso cabe un día entero en la microSD."} },
       "ota": { "leccion": "sensei:e10-rollout", "mas": ["e04-gate", "e12-monitoreo", "e01-datos"], "requisitos": ["ruido", "tiempo-hash", "aprendio"] },
       "vigila": { "leccion": "sensei:e12-monitoreo", "mas": ["distribuciones", "tiempo-hash", "fallas-red"], "requisitos": ["probabilidad", "imagenes", "unidades"] }
     }

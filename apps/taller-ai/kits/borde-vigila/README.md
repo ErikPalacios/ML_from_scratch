@@ -36,8 +36,8 @@ ssh jetson-dojo 'bash ~/dojo/vigila/jalar.sh <ip-de-tu-mac>:5005/dojo/banda-vigi
 ssh jetson-dojo 'bash ~/dojo/vigila/servicio.sh instalar && bash ~/dojo/vigila/vigia-una-vez.sh'
 python3 pipeline/hora.py && python3 pipeline/registro.py                # Mac: con lo que va llegando
 python3 pipeline/referencia.py                                          # después de REF_CAMPO_H = 2 h de banda
-ssh jetson-dojo 'bash ~/dojo/vigila/sin-red.sh 20'                      # 20 min sin red: Silencio, y nada se pierde
-ssh jetson-dojo 'bash ~/dojo/vigila/cambiar-luz.sh'                     # tú bajas la luz: ImagenesCambiaron
+ssh -t jetson-dojo 'sudo -v && bash ~/dojo/vigila/sin-red.sh 20'      # 20 min sin red: Silencio, y nada se pierde (-t: sudo)
+ssh -t jetson-dojo 'bash ~/dojo/vigila/cambiar-luz.sh'                  # tú bajas la luz: ImagenesCambiaron
 python3 pipeline/drift.py && python3 pipeline/huecos.py
 bash mac/vigilancia.sh probar-reglas && bash mac/vigilancia.sh recargar
 ssh jetson-dojo 'bash ~/dojo/vigila/estado.sh'

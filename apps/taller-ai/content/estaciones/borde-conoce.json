@@ -80,22 +80,22 @@
         "pregunta": "¿Cuánto tarda grabar la microSD?",
         "formula": "tiempo = tamaño de la imagen descomprimida ÷ lo que escribe la microSD por segundo",
         "ref": {
-          "cuenta": "el zip pesa 6,561,246,401 bytes (≈ 6.56 GB); lo de adentro, más (unzip -l lo dice en el paso 3)",
-          "valor": "una imagen de 12 GB a 40 MB/s: 5.0 min. NVIDIA dice ≈ 10 min con Etcher por USB 3"
+          "cuenta": "el zip pesa 6,561,246,401 bytes (≈ 6.56 GB); adentro trae <code>sd-blob-b01.img</code>, de 13,816,037,376 bytes (≈ 13.82 GB, el índice del zip de NVIDIA)",
+          "valor": "13.82 GB a 40 MB/s: 5.8 min. NVIDIA dice ≈ 10 min con Etcher por USB 3, escribir y validar"
         },
         "taller": {
-          "cuenta": "de 12 a 16 GB (supuesto), de 20 a 80 MB/s (supuesto: según la microSD y el lector)",
-          "valor": "de unos minutos a 13.3 min; más el CRC (1 a 3 min) y bajar el zip, según tu internet"
+          "cuenta": "los mismos 13.82 GB, de 20 a 80 MB/s (supuesto: según la microSD y el lector)",
+          "valor": "de 2.9 a 11.5 min; más el CRC (1 a 3 min) y bajar el zip, según tu internet"
         },
-        "decide": "Graba con <code>/dev/rdiskN</code> (sin el caché de macOS) y una microSD A1/U3 de 64 GB: la mitad del tiempo. Si tarda más de 30 min, el lector o la microSD son lentos.",
+        "decide": "Graba con <code>/dev/rdiskN</code> (sin el caché de macOS), que es bastante más rápido que <code>/dev/diskN</code>, y en una microSD de 32 GB o más (NVIDIA pide 32 GB UHS-1 como mínimo): la imagen sola ya ocupa 13.8 GB. Si tarda más de 30 min, el lector o la microSD son lentos.",
         "conceptos": [
           "imagen-sd"
         ],
         "comprueba": {
-          "code": "python3 - <<'EOF'\n# dd escribe la imagen DEScomprimida. El zip pesa 6,561,246,401 bytes (NVIDIA); lo de adentro es más: unzip -l lo dice.\nzip_gb = 6_561_246_401 / 1e9\nprint(f\"el zip: {zip_gb:.2f} GB · se baja una vez\")\nfor gb in (12, 16):                       # supuesto: el tamaño descomprimido; unzip -l da el real en el paso\n    for mbs in (20, 40, 80):              # supuesto: lo que escribe una microSD A1/U3 en un lector USB 3\n        print(f\"  imagen de {gb} GB a {mbs} MB/s → {gb * 1000 / mbs / 60:4.1f} min\")\nEOF",
-          "nota": "En tu Mac. Los tamaños y las velocidades son supuestos; el paso 3 da los tuyos.",
+          "code": "python3 - <<'EOF'\n# dd escribe la imagen DEScomprimida. El zip pesa 6,561,246,401 bytes y trae adentro sd-blob-b01.img, de 13,816,037,376\n# (el índice del zip en el servidor de NVIDIA, leído el 2026-12-13; en el paso 3, unzip -l y grabar-sd.sh lo dicen).\nzip_gb, img_gb = 6_561_246_401 / 1e9, 13_816_037_376 / 1e9\nprint(f\"el zip: {zip_gb:.2f} GB · se baja una vez · adentro, la imagen: {img_gb:.2f} GB\")\nfor mbs in (20, 40, 80):                  # supuesto: lo que escribe una microSD A1/U3 en un lector USB 3\n    print(f\"  {img_gb:.2f} GB a {mbs} MB/s → {img_gb * 1000 / mbs / 60:4.1f} min\")\nEOF",
+          "nota": "En tu Mac. Los tamaños son los de NVIDIA; las velocidades, supuestos: el paso 3 da las tuyas.",
           "donde": "mac",
-          "salida": "el zip: 6.56 GB · se baja una vez\n  imagen de 12 GB a 20 MB/s → 10.0 min\n  imagen de 12 GB a 40 MB/s →  5.0 min\n  imagen de 12 GB a 80 MB/s →  2.5 min\n  imagen de 16 GB a 20 MB/s → 13.3 min\n  imagen de 16 GB a 40 MB/s →  6.7 min\n  imagen de 16 GB a 80 MB/s →  3.3 min"
+          "salida": "el zip: 6.56 GB · se baja una vez · adentro, la imagen: 13.82 GB\n  13.82 GB a 20 MB/s → 11.5 min\n  13.82 GB a 40 MB/s →  5.8 min\n  13.82 GB a 80 MB/s →  2.9 min"
         }
       },
       {
@@ -339,7 +339,7 @@
       },
       {
         "que": "mac/grabar-sd.sh, mac/consola-serie.sh y mac/probar-ssh.sh",
-        "detalle": "<code>grabar-sd.sh</code> revisa el CRC, el tamaño y el sha256 del zip, rechaza <code>disk0</code> y el disco de arranque, pide un disco externo o removible de 128 GB o menos, te pide escribirlo otra vez y graba con <code>unzip -p | dd</code>. <code>consola-serie.sh</code> abre <code>sudo screen</code> a 115200. <code>probar-ssh.sh</code> prueba tu llave, que sin llave no entra nadie y que root no entra."
+        "detalle": "<code>grabar-sd.sh</code> revisa el CRC, el tamaño y el sha256 del zip y que traiga una sola imagen <code>.img</code>; rechaza <code>disk0</code>, el disco de arranque y los discos virtuales; pide un disco externo o removible de 128 GB o menos donde quepa la imagen, te pide escribirlo otra vez y graba con <code>unzip -p | dd</code>. <code>consola-serie.sh</code> abre <code>sudo screen</code> a 115200. <code>probar-ssh.sh</code> prueba tu llave, que sin llave no entra nadie y que root no entra."
       },
       {
         "que": "caso.env y mundo/catalogo.json",
@@ -411,7 +411,7 @@
           "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
           "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
           "donde": "mac",
-          "salida": "./BITACORA.md\n./caso.env\n./entrada/a-mano.json\n./entrada/antes-crudo.txt\n./entrada/carga-crudo.txt\n./entrada/jetson-crudo.txt\n./entrada/mac-ssh.txt\n./jetson/carga.py\n./jetson/leer-jetson.py\n./jetson/sshd-dojo.conf\n./jetson/usuario.sh\n./mac/consola-serie.sh\n./mac/grabar-sd.sh\n./mac/probar-ssh.sh\n./mundo/catalogo.json\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/ficha.py\n./pipeline/revisar.py\n./pipeline/tegra.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+          "salida": "./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/a-mano.json\n./entrada/antes-crudo.txt\n./entrada/carga-crudo.txt\n./entrada/jetson-crudo.txt\n./entrada/mac-ssh.txt\n./jetson/carga.py\n./jetson/leer-jetson.py\n./jetson/sshd-dojo.conf\n./jetson/usuario.sh\n./mac/consola-serie.sh\n./mac/grabar-sd.sh\n./mac/probar-ssh.sh\n./mundo/catalogo.json\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/ficha.py\n./pipeline/revisar.py\n./pipeline/tegra.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
         },
         {
           "code": "python3 verificar.py mundo scripts entrada",
@@ -569,12 +569,12 @@
         "imagen-sd",
         "crc-huella"
       ],
-      "explica": "Si tu L4T es menor que 32.7 (la imagen del JetBot trae 32.5), se graba la microSD con la imagen de NVIDIA: JetPack 4.6.1, la última imagen de microSD de la Nano (4.6.2 a 4.6.6 llegan después por <code>apt</code>, si algún día hace falta). <b>Grabar borra todo lo que tiene la microSD</b>: si trae los cuadernos del JetBot o fotos, respáldalos antes. La imagen es un <b>archivo con el disco entero</b>: no se copian archivos, se estampa byte por byte con <code>dd</code> en <code>/dev/rdiskN</code>, el disco «crudo» de macOS. Antes, <code>grabar-sd.sh</code> revisa que la descarga llegó completa: el <b>CRC</b> de lo que trae el zip (<code>unzip -t</code>) y su tamaño (6,561,246,401 bytes, el que sirve NVIDIA). NVIDIA no publica un sha256: el script imprime el de tu descarga para que lo anotes en <code>caso.env</code>. Y revisa el disco: nunca <code>disk0</code> ni el disco del que arranca tu Mac; externo (un lector USB) o removible (la ranura SD de una MacBook), de 128 GB o menos; y te pide escribirlo otra vez.",
+      "explica": "Si tu L4T es menor que 32.7 (la imagen del JetBot trae 32.5), se graba la microSD con la imagen de NVIDIA: JetPack 4.6.1, la última imagen de microSD de la Nano (4.6.2 a 4.6.6 llegan después por <code>apt</code>, si algún día hace falta). <b>Grabar borra todo lo que tiene la microSD</b>: si trae los cuadernos del JetBot o fotos, respáldalos antes. La imagen es un <b>archivo con el disco entero</b>: no se copian archivos, se estampa byte por byte con <code>dd</code> en <code>/dev/rdiskN</code>, el disco «crudo» de macOS. Antes, <code>grabar-sd.sh</code> revisa que la descarga llegó completa: el <b>CRC</b> de lo que trae el zip (<code>unzip -t</code>) y su tamaño (6,561,246,401 bytes, el que sirve NVIDIA). NVIDIA no publica un sha256: el script imprime el de tu descarga para que lo anotes en <code>caso.env</code>. Y revisa el disco: nunca <code>disk0</code> ni el disco del que arranca tu Mac; nunca un disco <b>virtual</b> (un contenedor APFS o una imagen montada: <code>Virtual: Yes</code> en <code>diskutil info</code>); externo (un lector USB) o removible (la ranura SD de una MacBook), de 128 GB o menos y con espacio para los 13.8 GB de la imagen; y te pide escribirlo otra vez, con su nombre a la vista.",
       "codigo": [
         {
           "lang": "bash",
           "path": "mac/grabar-sd.sh",
-          "code": "#!/usr/bin/env bash\n# grabar-sd.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# Graba la imagen de JetPack en una microSD, desde tu Mac. BORRA TODA LA MICROSD. Corre en tu Mac:\n#\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip            # solo revisa y te dice qué disco\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip disk4      # graba en /dev/disk4\n#\n# Antes de tocar nada:\n#   1. Revisa el zip: «unzip -t» comprueba el CRC-32 de lo que trae adentro (si la descarga se cortó, falla), su tamaño\n#      se compara con BYTES_IMAGEN de caso.env (el que sirve NVIDIA) y su huella sha256 con SHA256_IMAGEN (NVIDIA no\n#      publica una: si está vacía, la imprime para que la anotes y compares la próxima descarga).\n#   2. Revisa el disco: externo o removible (un lector USB o la ranura SD de tu Mac), de 128 GB o menos, y nunca\n#      el disco del que arranca tu Mac.\n#   3. Te pide escribir el nombre del disco otra vez.\n# Graba con «unzip -p | dd» hacia /dev/rdiskN (el disco «crudo», sin el caché de macOS: varias veces más rápido) sin\n# descomprimir la imagen en tu disco. Tarda de 10 a 30 min según la microSD y el lector. Al final la expulsa.\nset -euo pipefail\n\nZIP=\"${1:-}\"\nDISCO=\"${2:-}\"\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nMAX_GB=128\n\n[ \"$(uname -s)\" = \"Darwin\" ] || { echo \"Este script es para macOS (diskutil). En Linux usa balenaEtcher.\"; exit 1; }\n[ -f \"$ZIP\" ] || { echo \"Uso: bash $0 <imagen .zip> [diskN]   (no encuentro «$ZIP»)\"; exit 1; }\n\necho \"== 1. La imagen: $(basename \"$ZIP\"), $(($(stat -f %z \"$ZIP\") / 1000000)) MB\"\nunzip -l \"$ZIP\" | tail -n +4 | sed '$d' | sed '$d'\necho \"revisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\"\nunzip -tq \"$ZIP\"\nTAM=\"$(stat -f %z \"$ZIP\")\"\nTAM_ESPERADO=\"$(grep -E '^BYTES_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\nif [ \"$(basename \"$ZIP\")\" = \"$(grep -E '^IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | tr -d ' ')\" ] && [ -n \"$TAM_ESPERADO\" ]; then\n  [ \"$TAM\" = \"$TAM_ESPERADO\" ] || { echo \"✗ pesa $TAM bytes y la de NVIDIA pesa $TAM_ESPERADO (BYTES_IMAGEN): no grabo.\"; exit 1; }\n  echo \"✓ $TAM bytes, los mismos que sirve NVIDIA\"\nfi\nHUELLA=\"$(shasum -a 256 \"$ZIP\" | cut -d' ' -f1)\"\nESPERADA=\"$(grep -E '^SHA256_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\necho \"sha256 $HUELLA\"\nif [ -z \"$ESPERADA\" ]; then\n  echo \"caso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\"\nelif [ \"$HUELLA\" = \"$ESPERADA\" ]; then\n  echo \"✓ igual a SHA256_IMAGEN de caso.env\"\nelse\n  echo \"✗ no es la de caso.env ($ESPERADA). O la imagen es otra, o la descarga está mal: no grabo.\"; exit 1\nfi\n\necho \"== 2. Los discos externos que ve tu Mac\"\ndiskutil list external physical\nif [ -z \"$DISCO\" ]; then\n  echo \"Mete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final.\"\n  exit 0\nfi\n[[ \"$DISCO\" =~ ^disk[0-9]+$ ]] || { echo \"El disco va como «disk4», sin /dev/ ni «s1»\"; exit 1; }\nINFO=\"$(diskutil info \"$DISCO\")\" || { echo \"No existe $DISCO\"; exit 1; }\necho \"$INFO\" | grep -E 'Device Node|Media Name|Disk Size|Device Location|Removable Media|Protocol'\nARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\n[ \"$DISCO\" != \"disk0\" ] && [ \"$DISCO\" != \"$ARRANQUE\" ] || { echo \"✗ $DISCO es el disco de tu Mac: no grabo ahí.\"; exit 1; }\n# Un lector USB dice «Device Location: External»; la ranura SD de una MacBook dice «Internal», pero «Removable».\necho \"$INFO\" | grep -Eq 'Device Location: +External|Removable Media: +Removable' || { echo \"✗ $DISCO no es externo ni removible: no grabo ahí.\"; exit 1; }\nBYTES=\"$(echo \"$INFO\" | sed -n 's/.*Disk Size:.*(\\([0-9]*\\) Bytes).*/\\1/p')\"\n[ -n \"$BYTES\" ] && [ \"$BYTES\" -le $((MAX_GB * 1000000000)) ] || { echo \"✗ $DISCO mide más de $MAX_GB GB: no parece una microSD.\"; exit 1; }\n\necho \"== 3. Confirma\"\necho \"Esto BORRA TODO lo que hay en /dev/$DISCO ($((BYTES / 1000000000)) GB).\"\nread -r -p \"Escribe «$DISCO» para grabar: \" R\n[ \"$R\" = \"$DISCO\" ] || { echo \"No grabé nada.\"; exit 1; }\n\necho \"== 4. Grabando (pide tu contraseña de la Mac para sudo; Ctrl+T muestra el avance)\"\ndiskutil unmountDisk \"/dev/$DISCO\"\nINICIO=$(date +%s)\nunzip -p \"$ZIP\" '*.img' | sudo dd of=\"/dev/r$DISCO\" bs=1m\nsync\necho \"grabada en $(( $(date +%s) - INICIO )) s\"\ndiskutil eject \"/dev/$DISCO\" || true\necho \"✓ Listo. Si macOS dice «el disco no se puede leer»: Ignorar. Es Linux (ext4), tu Mac no lo entiende.\"",
+          "code": "#!/usr/bin/env bash\n# grabar-sd.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# Graba la imagen de JetPack en una microSD, desde tu Mac. BORRA TODA LA MICROSD. Corre en tu Mac:\n#\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip            # solo revisa y te dice qué disco\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip disk4      # graba en /dev/disk4\n#\n# Antes de tocar nada:\n#   1. Revisa el zip: «unzip -t» comprueba el CRC-32 de lo que trae adentro (si la descarga se cortó, falla), su tamaño\n#      se compara con BYTES_IMAGEN de caso.env (el que sirve NVIDIA) y su huella sha256 con SHA256_IMAGEN (NVIDIA no\n#      publica una: si está vacía, la imprime para que la anotes y compares la próxima descarga).\n#      Y que adentro venga UNA imagen .img (la de JetPack 4.6.1 se llama sd-blob-b01.img y mide 13,816,037,376 bytes).\n#   2. Revisa el disco: externo o removible (un lector USB o la ranura SD de tu Mac), físico (no un contenedor APFS ni\n#      una imagen de disco), de 128 GB o menos pero con espacio para la imagen, y nunca el disco del que arranca tu Mac.\n#   3. Te pide escribir el nombre del disco otra vez.\n# Graba con «unzip -p | dd» hacia /dev/rdiskN (el disco «crudo», sin el caché de macOS: varias veces más rápido) sin\n# descomprimir la imagen en tu disco. Tarda de 10 a 30 min según la microSD y el lector. Al final la expulsa.\nset -euo pipefail\n\nZIP=\"${1:-}\"\nDISCO=\"${2:-}\"\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nMAX_GB=128\n\n[ \"$(uname -s)\" = \"Darwin\" ] || { echo \"Este script es para macOS (diskutil). En Linux usa balenaEtcher.\"; exit 1; }\n[ -f \"$ZIP\" ] || { echo \"Uso: bash $0 <imagen .zip> [diskN]   (no encuentro «$ZIP»)\"; exit 1; }\n\necho \"== 1. La imagen: $(basename \"$ZIP\"), $(($(stat -f %z \"$ZIP\") / 1000000)) MB\"\nunzip -l \"$ZIP\" | tail -n +4 | sed '$d' | sed '$d'\necho \"revisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\"\nunzip -tq \"$ZIP\"\nTAM=\"$(stat -f %z \"$ZIP\")\"\nTAM_ESPERADO=\"$(grep -E '^BYTES_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\nif [ \"$(basename \"$ZIP\")\" = \"$(grep -E '^IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | tr -d ' ')\" ] && [ -n \"$TAM_ESPERADO\" ]; then\n  [ \"$TAM\" = \"$TAM_ESPERADO\" ] || { echo \"✗ pesa $TAM bytes y la de NVIDIA pesa $TAM_ESPERADO (BYTES_IMAGEN): no grabo.\"; exit 1; }\n  echo \"✓ $TAM bytes, los mismos que sirve NVIDIA\"\nfi\n# Lo que dd va a escribir: la única imagen .img del zip, y cuánto mide descomprimida.\nIMGS=\"$(unzip -Z1 \"$ZIP\" | grep -E '\\.img$' || true)\"\n[ -n \"$IMGS\" ] && [ \"$(printf '%s\\n' \"$IMGS\" | wc -l | tr -d ' ')\" = 1 ] || { echo \"✗ el zip no trae exactamente una imagen .img (trae: ${IMGS:-ninguna}): no grabo.\"; exit 1; }\nIMG=\"$IMGS\"\nTAM_IMG=\"$(unzip -l \"$ZIP\" \"$IMG\" | awk 'NR == 4 {print $1}')\"\necho \"adentro: $IMG, $TAM_IMG bytes descomprimida (lo que dd escribe en la microSD)\"\nHUELLA=\"$(shasum -a 256 \"$ZIP\" | cut -d' ' -f1)\"\nESPERADA=\"$(grep -E '^SHA256_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\necho \"sha256 $HUELLA\"\nif [ -z \"$ESPERADA\" ]; then\n  echo \"caso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\"\nelif [ \"$HUELLA\" = \"$ESPERADA\" ]; then\n  echo \"✓ igual a SHA256_IMAGEN de caso.env\"\nelse\n  echo \"✗ no es la de caso.env ($ESPERADA). O la imagen es otra, o la descarga está mal: no grabo.\"; exit 1\nfi\n\necho \"== 2. Los discos externos que ve tu Mac\"\ndiskutil list external physical\n# La ranura SD de algunas Mac sale como «internal, physical»: si alguno de esos es removible, también se lista.\nfor d in $(diskutil list physical | sed -n 's|^/dev/\\(disk[0-9]*\\) (internal, physical).*|\\1|p'); do\n  diskutil info \"$d\" | grep -Eq 'Removable Media: +Removable' && diskutil list \"$d\"\ndone\nif [ -z \"$DISCO\" ]; then\n  echo \"Mete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final.\"\n  exit 0\nfi\n[[ \"$DISCO\" =~ ^disk[0-9]+$ ]] || { echo \"El disco va como «disk4», sin /dev/ ni «s1»\"; exit 1; }\nINFO=\"$(diskutil info \"$DISCO\")\" || { echo \"No existe $DISCO\"; exit 1; }\necho \"$INFO\" | grep -E 'Device Node|Media Name|Disk Size|Device Location|Removable Media|Protocol|Virtual'\nARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\nALMACEN=\"$(diskutil info / | sed -n 's/.*APFS Physical Store: *\\(disk[0-9]*\\).*/\\1/p')\"\n[ \"$DISCO\" != \"disk0\" ] && [ \"$DISCO\" != \"$ARRANQUE\" ] || { echo \"✗ $DISCO es el disco de tu Mac: no grabo ahí.\"; exit 1; }\n[ -z \"$ALMACEN\" ] || [ \"$DISCO\" != \"$ALMACEN\" ] || { echo \"✗ $DISCO guarda el sistema de tu Mac (APFS Physical Store): no grabo ahí.\"; exit 1; }\n# Un contenedor APFS o una imagen montada dicen «Virtual: Yes»: no son una tarjeta, son una vista de otro disco.\necho \"$INFO\" | grep -Eq 'Virtual: +Yes' && { echo \"✗ $DISCO es un disco virtual (un contenedor APFS o una imagen de disco), no una microSD: no grabo ahí.\"; exit 1; }\n# Un lector USB dice «Device Location: External»; la ranura SD de una MacBook dice «Internal», pero «Removable».\necho \"$INFO\" | grep -Eq 'Device Location: +External|Removable Media: +Removable' || { echo \"✗ $DISCO no es externo ni removible: no grabo ahí.\"; exit 1; }\nBYTES=\"$(echo \"$INFO\" | sed -n 's/.*Disk Size:.*(\\([0-9]*\\) Bytes).*/\\1/p')\"\n[ -n \"$BYTES\" ] && [ \"$BYTES\" -le $((MAX_GB * 1000000000)) ] || { echo \"✗ $DISCO mide más de $MAX_GB GB: no parece una microSD.\"; exit 1; }\n[ \"$BYTES\" -ge \"$TAM_IMG\" ] || { echo \"✗ $DISCO mide $BYTES bytes y la imagen $TAM_IMG: no cabe (¿el lector está vacío?).\"; exit 1; }\nNOMBRE=\"$(echo \"$INFO\" | sed -n 's/.*Media Name: *//p' | head -1)\"\n\necho \"== 3. Confirma\"\necho \"Esto BORRA TODO lo que hay en /dev/$DISCO («$NOMBRE», $((BYTES / 1000000000)) GB).\"\nread -r -p \"Escribe «$DISCO» para grabar: \" R\n[ \"$R\" = \"$DISCO\" ] || { echo \"No grabé nada.\"; exit 1; }\n\necho \"== 4. Grabando (pide tu contraseña de la Mac para sudo; Ctrl+T muestra el avance)\"\nsudo -v\ndiskutil unmountDisk \"/dev/$DISCO\"\nINICIO=$(date +%s)\nunzip -p \"$ZIP\" \"$IMG\" | sudo dd of=\"/dev/r$DISCO\" bs=1m\nsync\necho \"grabada en $(( $(date +%s) - INICIO )) s\"\ndiskutil eject \"/dev/$DISCO\" || true\necho \"✓ Listo. Si macOS dice «el disco no se puede leer»: Ignorar. Es Linux (ext4), tu Mac no lo entiende.\"",
           "nota": "Viene en el kit: corre en tu Mac."
         }
       ],
@@ -593,21 +593,21 @@
         },
         {
           "code": "bash mac/grabar-sd.sh .taller/demo.zip",
-          "nota": "Con un zip de prueba: el CRC pasa, imprime su sha256 y lista los discos externos; sin <code>diskN</code>, no graba.",
+          "nota": "Con un zip de prueba: el CRC pasa, dice qué imagen trae y cuánto mide, imprime su sha256 y lista los discos externos; sin <code>diskN</code>, no graba.",
           "donde": "mac",
-          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\nMete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final."
+          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-13-2026 12:19   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nadentro: demo.img, 17 bytes descomprimida (lo que dd escribe en la microSD)\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\nMete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final."
         },
         {
           "code": "bash mac/grabar-sd.sh .taller/demo.zip disk0",
           "nota": "La guarda: <code>disk0</code> es el disco de tu Mac.",
           "donde": "mac",
-          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\n   Device Node:               /dev/disk0\n   Device / Media Name:       APPLE SSD AP0256Z\n   Protocol:                  Apple Fabric\n   Disk Size:                 251.0 GB (251000193024 Bytes) (exactly 490234752 512-Byte-Units)\n   Device Location:           Internal\n   Removable Media:           Fixed\n✗ disk0 es el disco de tu Mac: no grabo ahí.\n[código 1]"
+          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-13-2026 12:19   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nadentro: demo.img, 17 bytes descomprimida (lo que dd escribe en la microSD)\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\n   Device Node:               /dev/disk0\n   Device / Media Name:       APPLE SSD AP0256Z\n   Protocol:                  Apple Fabric\n   Disk Size:                 251.0 GB (251000193024 Bytes) (exactly 490234752 512-Byte-Units)\n   Device Location:           Internal\n   Removable Media:           Fixed\n✗ disk0 es el disco de tu Mac: no grabo ahí.\n[código 1]"
         },
         {
           "code": "cp .taller/demo.zip .taller/roto.zip && printf \"XXXX\" | dd of=.taller/roto.zip bs=1 seek=40 conv=notrunc\nbash mac/grabar-sd.sh .taller/roto.zip",
           "nota": "Una descarga dañada: <code>unzip -t</code> la detecta y no se graba nada.",
           "donde": "mac",
-          "salida": "== 1. La imagen: roto.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\ndemo.img               bad extra-field entry:\n      EF block length (22616 bytes) exceeds remaining EF data (24 bytes)\nAt least one error was detected in .taller/roto.zip.\n[código 2]"
+          "salida": "== 1. La imagen: roto.zip, 0 MB\n       17  12-13-2026 12:19   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\ndemo.img               bad extra-field entry:\n      EF block length (22616 bytes) exceeds remaining EF data (24 bytes)\nAt least one error was detected in .taller/roto.zip.\n[código 2]"
         },
         {
           "code": "bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip",
@@ -649,7 +649,7 @@
         {
           "lang": "bash",
           "path": "mac/consola-serie.sh",
-          "code": "#!/usr/bin/env bash\n# consola-serie.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# La primera vez sin monitor: con la Jetson alimentada por el conector de barril (5 V, 4 A, con el jumper J48 puesto) y\n# un cable micro-USB de DATOS de la Jetson a tu Mac, la Jetson aparece como un puerto serie USB. Este script lo busca y\n# abre la consola con screen, a 115200 baudios. Corre en tu Mac:\n#\n#   bash mac/consola-serie.sh\n#\n# Es lo que dice la guía de NVIDIA para macOS (sudo screen /dev/cu.usbmodem… 115200). Para salir de screen: Ctrl+A,\n# después K, y «y». Si no sale la pantalla de configuración, presiona la barra espaciadora (NVIDIA).\nset -euo pipefail\n\nPUERTOS=(/dev/cu.usbmodem*)\nif [ ! -e \"${PUERTOS[0]}\" ]; then\n  echo \"No veo ningún /dev/cu.usbmodem*. Revisa:\"\n  echo \"  - que la Jetson ya arrancó (≈ 1 min después de conectar el barril; el LED verde junto al micro-USB prendido);\"\n  echo \"  - que el cable micro-USB sea de datos (muchos solo cargan) y vaya directo a tu Mac;\"\n  echo \"  - que la imagen sea la de NVIDIA recién grabada: la consola de la primera configuración solo sale ahí.\"\n  exit 1\nfi\necho \"Puertos: ${PUERTOS[*]}\"\necho \"Abriendo ${PUERTOS[0]} a 115200 (sudo te pide la contraseña de tu Mac). Salir: Ctrl+A, K, y.\"\nsleep 2\nexec sudo screen \"${PUERTOS[0]}\" 115200",
+          "code": "#!/usr/bin/env bash\n# consola-serie.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# La primera vez sin monitor: con la Jetson alimentada por el conector de barril (5 V, 4 A, con el jumper J48 puesto) y\n# un cable micro-USB de DATOS de la Jetson a tu Mac, la Jetson aparece como un puerto serie USB. Este script lo busca y\n# abre la consola con screen, a 115200 baudios. Corre en tu Mac:\n#\n#   bash mac/consola-serie.sh\n#\n# Es lo que dice la guía de NVIDIA para macOS (sudo screen /dev/cu.usbmodem… 115200). Para salir de screen: Ctrl+A,\n# después K, y «y». Si no sale la pantalla de configuración, presiona la barra espaciadora o Enter (la consola no se\n# redibuja sola al conectarte).\nset -euo pipefail\n\nPUERTOS=(/dev/cu.usbmodem*)\nif [ ! -e \"${PUERTOS[0]}\" ]; then\n  echo \"No veo ningún /dev/cu.usbmodem*. Revisa:\"\n  echo \"  - que la Jetson ya arrancó (≈ 1 min después de conectar el barril; el LED verde junto al micro-USB prendido);\"\n  echo \"  - que el cable micro-USB sea de datos (muchos solo cargan) y vaya directo a tu Mac;\"\n  echo \"  - que la imagen sea la de NVIDIA recién grabada: la consola de la primera configuración solo sale ahí.\"\n  exit 1\nfi\necho \"Puertos: ${PUERTOS[*]}\"\necho \"Abriendo ${PUERTOS[0]} a 115200 (sudo te pide la contraseña de tu Mac). Salir: Ctrl+A, K, y.\"\nsleep 2\nexec sudo screen \"${PUERTOS[0]}\" 115200",
           "nota": "Viene en el kit: corre en tu Mac."
         }
       ],
@@ -719,7 +719,7 @@
           "code": "ssh-keygen -t ed25519 -f ~/.ssh/jetson-dojo -C \"mac a jetson-dojo\"",
           "nota": "En tu Mac. Aquí se probó en <code>.taller/</code>; la tuya va en <code>~/.ssh/</code>. Te pide una frase para la llave: ponla, y macOS la recuerda.",
           "donde": "mac",
-          "salida": "-rw-------@ .taller/jetson-dojo\n-rw-r--r--@ .taller/jetson-dojo.pub\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKb7eAboQofnImMecZmmN7f/BfNnB6PWsXi/U7qDTXL…\n256 SHA256:(su huella) mac a jetson-dojo (ED25519)"
+          "salida": "-rw-------@ .taller/jetson-dojo\n-rw-r--r--@ .taller/jetson-dojo.pub\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN5DgCd79NIqbQcCOskM78vHM1yOaOwTzlYOgVOoEc/n…\n256 SHA256:(su huella) mac a jetson-dojo (ED25519)"
         },
         {
           "code": "cat >> ~/.ssh/config <<'CONF'\n\nHost jetson-dojo\n  HostName 192.168.1.60\n  User dojo\n  IdentityFile ~/.ssh/jetson-dojo\n  IdentitiesOnly yes\nCONF\nssh -G jetson-dojo | grep -E \"^(hostname|user|port|identityfile|identitiesonly) \"",
@@ -783,8 +783,8 @@
       ],
       "comandos": [
         {
-          "code": "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'",
-          "nota": "En la Jetson, por SSH, todavía con escritorio. ≈ 10 s. <code>sudo</code> te pide tu contraseña de la Jetson (la del usuario, no la del SSH).",
+          "code": "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'",
+          "nota": "En la Jetson, por SSH, todavía con escritorio. ≈ 10 s. <code>sudo</code> te pide tu contraseña de la Jetson (la del usuario, no la del SSH); para preguntarla necesita una terminal, y eso es la <code>-t</code> de <code>ssh</code>: sin ella, <code>sudo</code> se detiene con «no tty present».",
           "donde": "jetson",
           "salida": null
         },
@@ -877,19 +877,19 @@
       ],
       "comandos": [
         {
-          "code": "ssh jetson-dojo 'sudo nvpmodel -q'",
+          "code": "ssh -t jetson-dojo 'sudo nvpmodel -q'",
           "nota": "En la Jetson. Si no dice <code>NV Power Mode: MAXN</code> y <code>0</code>: <code>sudo nvpmodel -m 0</code> y otra vez <code>-q</code>.",
           "donde": "jetson",
           "salida": null
         },
         {
-          "code": "ssh jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'",
-          "nota": "En la Jetson, 5 líneas en reposo.",
+          "code": "ssh -t jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'",
+          "nota": "En la Jetson, 5 líneas en reposo. Prueba también sin <code>sudo</code> (<code>ssh jetson-dojo 'timeout 5 tegrastats --interval 1000'</code>) y anota si sale igual: las estaciones que siguen lo usan sin <code>sudo</code>.",
           "donde": "jetson",
           "salida": null
         },
         {
-          "code": "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'\nmv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt\nscp jetson-dojo:~/dojo/carga-crudo.txt entrada/",
+          "code": "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'\nmv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt\nscp jetson-dojo:~/dojo/carga-crudo.txt entrada/",
           "nota": "En la Jetson, con el barril y el J48, sobre la mesa y sin nadie más usándola: ≈ 6.5 min. Luego, en tu Mac, la captura a <code>entrada/</code>.",
           "donde": "mac-jetson",
           "salida": null
@@ -1124,7 +1124,7 @@
         "code": "grep -n \"Authentication\" jetson/sshd-dojo.conf",
         "nota": "",
         "donde": "mac",
-        "salida": "5:# ChallengeResponseAuthentication es el nombre que entiende 7.6 (KbdInteractiveAuthentication es de la 8.7 en adelante).\n7:PubkeyAuthentication yes\n8:PasswordAuthentication yes\n9:ChallengeResponseAuthentication no"
+        "salida": "5:# En 7.6 el modo «por teclado» lo manda ChallengeResponseAuthentication: KbdInteractiveAuthentication existe, pero toma\n6:# su valor de ese (man sshd_config de Ubuntu 18.04). Desde la 8.7 es al revés y ChallengeResponseAuthentication es un alias viejo.\n8:PubkeyAuthentication yes\n9:PasswordAuthentication yes\n10:ChallengeResponseAuthentication no"
       },
       "arreglo": "<code>PasswordAuthentication no</code>. Si ya llegó a la Jetson, <code>usuario.sh</code> otra vez (cambia el bloque «# >>> dojo» de arriba de <code>sshd_config</code>) y <code>probar-ssh.sh</code>: sin llave debe decir «(publickey)». Para otra computadora, su <code>.pub</code> va a <code>authorized_keys</code>; nunca una contraseña.",
       "concepto": "llave-ssh",
@@ -1166,7 +1166,7 @@
         "code": "grep -n \"^RIEL_ENTRADA\" caso.env\nsed -n \"/^### tegrastats/{n;p;}\" entrada/carga-crudo.txt | grep -oE \"(POM_|VDD_)[A-Z0-9_]+ [0-9]+/[0-9]+\"",
         "nota": "",
         "donde": "mac",
-        "salida": "30:RIEL_ENTRADA=VDD_IN\nPOM_5V_IN 1300/1300\nPOM_5V_GPU 41/41\nPOM_5V_CPU 169/169"
+        "salida": "32:RIEL_ENTRADA=VDD_IN\nPOM_5V_IN 1300/1300\nPOM_5V_GPU 41/41\nPOM_5V_CPU 169/169"
       },
       "arreglo": "<code>RIEL_ENTRADA=POM_5V_IN</code> y <code>python3 pipeline/tegra.py</code>. En las Orin la entrada se llama <code>VDD_IN</code>; en la Nano, <code>POM_5V_IN</code>. El nombre se lee de la captura, no de una guía de otro equipo.",
       "concepto": "ina3221",
@@ -1187,7 +1187,7 @@
         "code": "ls entrada/ entrada/anteriores/\nsed -n \"/^### usuarios/,/^### sshd/p\" entrada/jetson-crudo.txt\nshasum -a 256 entrada/jetson-crudo.txt\n# y la huella que guarda jetson.json",
         "nota": "",
         "donde": "mac",
-        "salida": "entrada/:\na-mano.json\nanteriores\nantes-crudo.txt\ncarga-crudo.txt\njetson-crudo.txt\nmac-ssh.txt\n\nentrada/anteriores/:\njetson-crudo-20261212-232048.txt\ndojo uid=1000 contrasena=propia llaves=1 grupos=adm,cdrom,su\njetbot uid=1001 contrasena=de-fabrica llaves=0 grupos=adm,cd\nddd7ff386a818ed1\njetson.json: 8bbf7e292f2344e4"
+        "salida": "entrada/:\na-mano.json\nanteriores\nantes-crudo.txt\ncarga-crudo.txt\njetson-crudo.txt\nmac-ssh.txt\n\nentrada/anteriores/:\njetson-crudo-20261213-121932.txt\ndojo uid=1000 contrasena=propia llaves=1 grupos=adm,cdrom,su\njetbot uid=1001 contrasena=de-fabrica llaves=0 grupos=adm,cd\nddd7ff386a818ed1\njetson.json: 8bbf7e292f2344e4"
       },
       "arreglo": "Rehacer en orden: <code>python3 pipeline/ficha.py</code> y <code>python3 pipeline/revisar.py</code>; ahora «fabrica» está en falta. En la Jetson: <code>sudo passwd -l jetbot</code> (o <code>sudo deluser jetbot</code>) y otra captura. Con el SSH solo con llave, esa contraseña no entra por la red, pero sí por la consola serie o con un teclado.",
       "concepto": "usuario-fabrica",
@@ -1208,7 +1208,7 @@
         "code": "grep -n \"disk0\\|ARRANQUE\" mac/grabar-sd.sh\ndiskutil info / | grep \"Part of Whole\"",
         "nota": "",
         "donde": "mac",
-        "salida": "58:ARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\n   Part of Whole:             disk3"
+        "salida": "69:ARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\n   Part of Whole:             disk3"
       },
       "arreglo": "Devolver la línea que rechaza <code>disk0</code> y el disco de arranque, después de <code>ARRANQUE=…</code>. <code>dd</code> no pregunta: con un <code>diskN</code> equivocado escribe la imagen encima de tu disco. Las guardas cuestan una línea cada una.",
       "concepto": "imagen-sd",

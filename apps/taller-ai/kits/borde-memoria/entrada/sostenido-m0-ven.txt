@@ -642,6 +642,7 @@ s,cuadros,inf_ms_media,total_ms_media
 temp_max_vista 52.7
 abortada no
 etapa fin
+restaurado si
 ### alarmas
 (ninguna)
 ### registro

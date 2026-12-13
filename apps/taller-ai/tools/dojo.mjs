@@ -172,8 +172,11 @@ function indiceConceptos(e, aqui) {
 // «La teoría, en Sensei» (tronco) o «en IA Privada» (su rama): la lección de la estación, otras que la cubren y las que
 // conviene leer antes (abren en otra pestaña). Datos: content/sensei.json, generado por apps/trueml/sync.mjs.
 const fuera = (url) => `href="${esc(url)}" target="_blank" rel="noopener"`;
-function tarjetaSensei(x, num) {
+function tarjetaSensei(x, num, arma) {
   if (!x) return '';
+  // «arma»: un simulador de Arma tu servidor para contrastar (otros equipos: se enlaza, sus cifras no se mezclan)
+  const contraste = arma ? `<span class="d-lbl">Para contrastar, en Arma tu servidor</span>
+    <a class="d-sensei-l" ${fuera(arma.url)}><b>${esc(arma.titulo)}</b><span class="d-txt">${esc(arma.nota)}</span><span class="d-ir">Abrir el simulador ↗</span></a>` : '';
   const app = x.app || 'Sensei';
   const intro = app === 'Sensei'
     ? 'Sensei es el curso de teoría desde cero de TrueML. Su lección de esta estación explica el porqué de lo que aquí construyes; léela antes o vuelve a ella cuando algo no cierre.'
@@ -186,6 +189,7 @@ function tarjetaSensei(x, num) {
     <div class="d-chips">${x.mas.map((r) => `<a ${fuera(r.url)}>${esc(r.titulo)} ↗</a>`).join('')}</div>` : ''}
     ${x.requisitos.length ? `<span class="d-lbl">Si te falta base, lee antes${app === 'Sensei' ? '' : ' en Sensei'}</span>
     <div class="d-chips">${x.requisitos.map((r) => `<a ${fuera(r.url)}>${esc(r.titulo)} ↗</a>`).join('')}</div>` : ''}
+    ${contraste}
   </div>`;
 }
 
@@ -195,6 +199,8 @@ const TIPO = { mundo: 'd-t-mundo', config: 'd-t-config', infra: 'd-t-infra', ent
 const etiquetas = (momento, kit, conKit) => `<span class="d-etqs">${momento ? `<span class="d-etq d-etq-${/antes/i.test(momento) ? 'antes' : 'prod'}">${esc(momento)}</span>` : ''}<span class="d-etq ${conKit ? 'd-etq-kit' : 'd-etq-sin'}">${esc(kit)}</span></span>`;
 
 // ---------------------------------------------------------------- estación
+// En «Nube real vs. local», las tres columnas de sustituciones (nube, local, diferencia) son HTML del contenido
+// (traen <code>): no van con esc(), o el <code> sale escrito en la página.
 // modo: 'completa' (estación sin prácticas: todo en una página), 'estacion' (con prácticas: mapa, por dónde ir,
 // conceptos y repaso) o 'proyecto' (la página del proyecto con kit: precálculos, kit, rondas, guiado, solo, romper).
 function paginaEstacion(e, { total, kitBytes, kb }, modo) {
@@ -276,7 +282,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   </div>
   <div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">${esc(e.linea.escalaDojo || 'En el dojo')}</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>
   ${e.mapa.hoja ? `<p class="d-nota">La estación completa, con su lugar en el mapa: <a href="${esc(e.mapa.hoja)}">cheat sheet «Del dato a producción»</a>.</p>` : ''}
-  ${tarjetaSensei(e.sensei, e.num)}
+  ${tarjetaSensei(e.sensei, e.num, e.arma)}
 </section>`,
     conceptos: `<section class="d-sec" id="conceptos">
   ${titulo('Conceptos exprés', String(e.conceptos.length))}
@@ -302,14 +308,14 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     ${e.conceptos.map((c) => concepto(c)).join('\n    ')}
   </div>`)}
   ${ctx('Nube real vs. local', `${modo === 'proyecto' ? '' : `<div class="d-tabla"><table><thead><tr><th></th><th>${esc(e.linea.escala)}</th><th class="d-th-dojo">${esc(e.linea.escalaDojo || 'En el dojo')}</th></tr></thead><tbody>${e.mapa.escala.map((r) => `<tr><th scope="row">${esc(r.que)}</th><td>${r.ref}</td><td>${r.taller}</td></tr>`).join('')}</tbody></table></div>`}
-  <div class="d-tabla"><table><thead><tr><th>En la nube</th><th class="d-th-dojo">En el dojo</th><th>Qué cambia</th></tr></thead><tbody>${e.mundo.sustituciones.map((r) => `<tr><th scope="row">${esc(r.nube)}</th><td>${esc(r.local)}</td><td>${r.diferencia}</td></tr>`).join('')}</tbody></table></div>`)}
+  <div class="d-tabla"><table><thead><tr><th>En la nube</th><th class="d-th-dojo">En el dojo</th><th>Qué cambia</th></tr></thead><tbody>${e.mundo.sustituciones.map((r) => `<tr><th scope="row">${r.nube}</th><td>${r.local}</td><td>${r.diferencia}</td></tr>`).join('')}</tbody></table></div>`)}
   ${ctx('Qué trae el kit y qué escribes tú', `<div class="d-grid2">
     <div class="d-card"><h3>Lo que trae <small>no lo escribes</small></h3><div class="d-lista">${e.mundo.trae.map((t) => `<p><b>${esc(t.que)}.</b> ${t.detalle}</p>`).join('')}</div></div>
     <div class="d-card"><h3>${e.id === 'datos' ? 'Tu pipeline' : 'Lo que escribes'} <small>lo escribes tú</small></h3><ol class="d-linea">${e.mundo.tu_pipeline.map((t) => `<li><code>${esc(t.archivo)}</code><span>${t.hace}</span></li>`).join('')}</ol></div>
   </div>`)}
   ${ctx('Reglas CLAUDE.md del kit', `<div class="d-card d-ronda"><span class="d-ronda-t">El CLAUDE.md del kit</span><span class="d-txt">Las reglas de fondo para Claude Code en la carpeta del kit. Ya viene en el .zip.</span>${prompt(e.prompt.claude_md, { boton: 'Copiar', ver: 'Ver el CLAUDE.md' })}</div>`)}
   ${modo === 'proyecto' ? `<p class="d-nota">El mapa, los conceptos y el repaso son de toda la estación: están en <a href="${e.url}#mapa">su página</a>.</p>` : `${e.mapa.hoja ? `<p class="d-nota">La estación completa, con su lugar en el mapa: <a href="${esc(e.mapa.hoja)}">cheat sheet «Del dato a producción»</a>.</p>` : ''}
-  ${tarjetaSensei(e.sensei, e.num)}`}
+  ${tarjetaSensei(e.sensei, e.num, e.arma)}`}
 </section>`,
     arranque: `<section class="d-sec" id="arranque">
   ${titulo('Arranca en 3 pasos', 'lo vital')}

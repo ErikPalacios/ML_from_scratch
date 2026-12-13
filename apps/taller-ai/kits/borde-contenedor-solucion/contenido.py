@@ -493,7 +493,7 @@ G.append(dict(n=0, id="mundo", titulo="El kit en tu Mac",
 
 G.append(dict(n=1, id="receta", titulo="La receta: el Dockerfile, y lo que el runtime de NVIDIA trae de la Jetson",
     objetivo="Leer el Dockerfile instrucción por instrucción, saber qué NO va dentro y por qué (los .csv de montaje), y que los scripts de la Jetson sean de Python 3.6.",
-    conceptos=["imagen-contenedor", "dockerfile", "digest", "csv-montaje"],
+    conceptos=["imagen-contenedor", "dockerfile", "digest", "runtime-oci", "csv-montaje"],
     explica="Una <b>imagen</b> es un paquete de archivos de solo lectura; un <b>contenedor</b> es un proceso que la ve como su disco. La imagen se describe con una receta, el <b>Dockerfile</b>: parte de una imagen base (<code>FROM</code>), instala con <code>apt</code> y <code>pip</code> (<code>RUN</code>), copia el modelo, la cámara y el código (<code>COPY</code>) y dice qué correr al arrancar (<code>ENTRYPOINT</code>). "
             "La base es <code>l4t-base r32.7.1</code> de NVIDIA (Ubuntu 18.04 de ARM con lo mínimo de L4T, la versión de Linux de la Jetson), pedida por <b>digest</b>: la huella de su contenido, no su nombre. "
             "Lo que no está: CUDA, cuDNN y TensorRT. En JetPack 4, el runtime de NVIDIA los monta desde la Jetson en cada arranque, según unos <code>.csv</code> que dicen qué archivos de la Jetson se prestan al contenedor; el kit trae los de JetPack 4.6.1 en <code>mundo/csv-jetpack461/</code> (su <code>LEEME.md</code> dice cuáles son reales y cuáles reconstruidos). Tampoco el engine: se construye en la Jetson. "
@@ -511,7 +511,7 @@ G.append(dict(n=1, id="receta", titulo="La receta: el Dockerfile, y lo que el ru
     ],
     verifica="<code>verificar.py scripts</code> en verde: la base por digest, nada de engine ni de CUDA en el Dockerfile, el volumen y el runtime en <code>correr.sh</code>, <code>daemon.json</code> fusionado con respaldo, y los scripts de la Jetson sin nada de Python 3.7 o más.",
     ojo="Si la Jetson no es JetPack 4.6.x, esto cambia: desde JetPack 5, <code>l4t-base</code> ya no recibe CUDA ni TensorRT del host y hay que usar una imagen que los traiga. <code>preparar.sh</code> (paso 6) lee qué <code>.csv</code> tiene tu Jetson.",
-    en_pagina={"conceptos": ["imagen-contenedor", "dockerfile", "digest", "csv-montaje"], "precalculos": ["peso"]}))
+    en_pagina={"conceptos": ["imagen-contenedor", "dockerfile", "digest", "runtime-oci", "csv-montaje"], "precalculos": ["peso"]}))
 
 G.append(dict(n=2, id="construir", titulo="Construir en tu Mac para la Jetson (REAL)",
     objetivo="Armar el contexto, construir la imagen para linux/arm64 (desde cero y con caché) y ver qué pasa si se pide amd64.",
@@ -558,7 +558,7 @@ G.append(dict(n=3, id="imagen", titulo="Qué va dentro de la imagen y qué no",
     ],
     verifica="Tu <code>revisar()</code>: la REAL sin problemas; la de amd64 y la del engine, atrapadas. <code>verificar.py imagen</code> todavía no: falta <code>viaje()</code> (paso 4).",
     ojo="Un sospechoso no siempre es tuyo: compara contra lo que ya trae la base (<code>de_la_base</code> en cada capa). Lo que importa es lo que agregó tu Dockerfile.",
-    en_pagina={"conceptos": ["runtime-oci", "healthcheck"]}))
+    en_pagina={"conceptos": ["healthcheck"]}))
 
 G.append(dict(n=4, id="viaje", titulo="El viaje: tu copia de la base, tu registro y lo que manda cada actualización",
     objetivo="Guardar tu copia de la base, subir la imagen a tu registro, ver que una actualización de código manda una sola capa (y qué pasa con las capas al revés); viaje() y imagen.md.",

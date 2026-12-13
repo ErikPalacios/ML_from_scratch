@@ -3376,3 +3376,59 @@ ls ~/dojo-b7/borde-ota/decision.json ~/dojo-b6/recibido/recibido.db && docker im
    - con `j7`: `ImagenesCambiaron` con la cámara y una luz de verdad, y si los bordes de los histogramas cubren esa cámara;
    - con `m7`: la tasa de dudosos de campo (la base de la z);
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
+
+## Estado de la cadena (2026-12-13)
+
+La cadena sin el dueño terminó: las 16 estaciones, las dos revisiones y las dos hojas de corridas están en `main`. Lo que sigue pide el equipo.
+
+**Publicado** (en `main` y en vivo en <https://dojo.trueml.app>):
+- **Las dos ramas completas, 8 de 8 cada una**:
+  - «Tu GPU en casa» (`/gpu-casa/`, A1 a A8);
+  - «IA en el borde» (`/borde/`, B1 a B8).
+
+  Cada estación tiene kit, solución y página. Cada comando que corre en la laptop o en la Jetson dice «Salida pendiente», y sus cifras son MUESTRA, supuesto, cuenta o fuente publicada.
+- **Las dos revisiones finales**: la de A (2026-12-12) y la de B (2026-12-13, abajo).
+  - La tarjeta «La teoría» de cada estación enlaza su lección de Sensei o de IA Privada (`content/teoria-ramas.json`).
+  - En la rama B, la tarjeta suma un simulador de Arma tu servidor para contrastar, sin mezclar cifras.
+- **Las dos hojas de corridas**, que mandan sobre las «Hoja de corrida para el dueño» de este documento:
+  - [`docs/corridas-gpu-casa.md`](corridas-gpu-casa.md): la identificación, A1 a A8 y los cierres de IA Privada 7 y 8;
+  - [`docs/corridas-borde.md`](corridas-borde.md): B1 a B8; la B7 usa también la laptop.
+
+**Lo que espera al dueño**, en este orden:
+1. **La hoja de la laptop**, `corridas-gpu-casa.md`, de la identificación a A8: ≈ 9 h en 4 tardes. Cada estación se cierra con una sesión nueva de Claude Code («corre la estación AN de Tu GPU en casa con esto» y su `laptop.log`).
+2. **Los cierres de IA Privada 7 y 8**, en la última sección de la misma hoja: ≈ 3 a 4.5 h en dos días.
+   - IA Privada 7: la ruta «tu propia GPU» de «Observabilidad».
+   - IA Privada 8: la variante para una GPU NVIDIA de «Entrega sin internet».
+   - Si se hacen antes de A7, no hay que bajar la casa de A8.
+3. **La hoja del JetBot**, `corridas-borde.md`, de B1 a B8: ≈ 12 a 13 h en 5 tardes.
+   - B2 pide la A4 hecha: su modelo en `~/dojo-a4/modelo/`.
+   - La B7 vuelve a la laptop para reentrenar.
+   - Cada estación se cierra con «corre la estación BN de IA en el borde con esto» y su `jetson.log`.
+4. **Las cifras a Arma tu servidor** (la última fase de la tabla de la sección 6): el dato de la RTX 2060 de laptop en el simulador 02 y la nota de contraste en el 01, en español y en inglés. Es una sesión sin el dueño, pero va después de las corridas, porque necesita las mediciones.
+
+**Supuestos por confirmar** (los tumba o confirma la corrida de la estación que se dice; el detalle está al principio de cada hoja y en «Lo que la corrida real confirma» de cada estación):
+- **La laptop** (A1): una RTX 2060 Mobile de 6 GB que no es Max-Q, Windows 11 22H2 o más nuevo, 16 GB de RAM, el driver viejo y sin batería.
+- **El JetBot** (B1):
+  - una Nano de 4 GB B01 con la cámara IMX219 de 160°;
+  - la fuente de barril de 5 V ⎓ 4 A con el J48;
+  - la microSD de 64 GB;
+  - si trae ventilador.
+- **Lo que solo se sabe con la laptop**:
+  - vLLM 0.35.0 en WSL: el KV de ≈ 10,318 tokens, `TRITON_ATTN` y AWQ por Marlin (A5, A6);
+  - el freno térmico de la tarjeta contra 85 °C (A7);
+  - el modo `mirrored` y la cadena de arranque de A8;
+  - los riesgos de IA Privada 7 y 8 que lista la revisión A.
+- **Lo que solo se sabe con la Jetson**:
+  - que `nvpmodel -q` y `tegrastats` funcionen **sin** `sudo`, porque `construir.sh` y `medir.sh` de B2 los corren así (la hoja de B1 lo prueba antes);
+  - que el OpenCV 4.1.1 de JetPack traiga GStreamer (el lector `opencv` de B3; si no, el plan B `tubo`);
+  - `nvvidconv` en el VIC, y el `k` de zram (≈ 0.52 en la muestra, B4);
+  - las frecuencias reales del modo de 5 W, y si `nvpmodel -m 1` pide reiniciar;
+  - el runtime de NVIDIA montando TensorRT dentro del contenedor, y si nvmap cuenta contra `--memory` (B5, B7);
+  - el orden de `nvargus-daemon` y Docker después de un corte de luz (B6);
+  - dos engines en un proceso y su memoria (B7);
+  - las rutas reales de `/sys` y el costo del gancho, ≈ 1.3 % de un núcleo supuesto (B8).
+- **Todos los tiempos** de las dos hojas, salvo los de la Mac.
+
+**Fuera de la cadena, pendiente**:
+- **Publicar lo que `apps/trueml/sync.mjs` cambia en otras apps**: la portada, Sensei e IA Privada. Viene de la revisión A, y cada fase de la rama B revirtió esos cambios.
+- **Quitar la ruta de la Mac** que muestran `/ia-privada/modelo-local/` y `/ia-privada/cuantizacion/`. Es una tarjeta aparte que dejó la B5, y no había corrido al publicar esta revisión.

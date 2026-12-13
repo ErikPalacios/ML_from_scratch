@@ -159,7 +159,7 @@ def check_scripts() -> str:
     exige(conf.get("passwordauthentication") == "no", "jetson/sshd-dojo.conf deja entrar con contraseña: PasswordAuthentication no")
     exige(conf.get("challengeresponseauthentication") == "no" and "kbdinteractiveauthentication" not in conf,
           "jetson/sshd-dojo.conf: en OpenSSH 7.6 (Ubuntu 18.04) la contraseña «por teclado» se apaga con ChallengeResponseAuthentication no "
-          "(KbdInteractiveAuthentication es el nombre de OpenSSH 8.7 en adelante)")
+          "(en 7.6, KbdInteractiveAuthentication toma su valor de ChallengeResponseAuthentication; el nombre principal es el de la 8.7 en adelante)")
     exige(conf.get("pubkeyauthentication") == "yes" and conf.get("permitrootlogin") == "no", "jetson/sshd-dojo.conf: PubkeyAuthentication yes y PermitRootLogin no")
     return f"{len(SCRIPTS_PY36)} scripts para Python 3.6 · {len(SCRIPTS_SH)} de bash con saltos de Linux · grabar-sd.sh con sus guardas · sshd solo con llave"
 

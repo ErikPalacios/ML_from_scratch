@@ -3,10 +3,17 @@
 # Deja capturas/sin-red.txt. ≈ 5 min + lo que tarde en vaciarse. En la Jetson:
 #   sudo -v && bash ~/dojo/offline/sin-red.sh            # 300 s (SIN_RED_S de caso.env)
 #   sudo -v && bash ~/dojo/offline/sin-red.sh 60         # otro tiempo
+# Desde la Mac va con «ssh -t» (sudo -v te pide la contraseña y necesita una terminal):
+#   ssh -t jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'
 # Tu SSH pasa por la misma red: el script se suelta solo (nohup + setsid) y sigue aunque tu terminal se congele. Vuelve a
 # entrar ≈ 1 min después de que termine el corte y mira: tail -f ~/dojo/offline/capturas/sin-red.log
 # Cómo corta: con NetworkManager (el de JetPack), «nmcli networking off/on»; si no está, «ip link set <interfaz> down/up» de la
-# interfaz por la que se llega a la Mac. DOJO_CORTAR y DOJO_RECONECTAR lo cambian (en la Mac: docker network disconnect/connect).
+# interfaz por la que se llega a la Mac. Lo hace un «interruptor» que corre como root: el script suelto ya no tiene tu terminal,
+# y sin terminal sudo no le acepta tu sudo -v (en Ubuntu 18.04, sudo 1.8.21, el permiso se guarda por terminal: un proceso
+# suelto pide la contraseña otra vez y no tiene dónde). Por eso el interruptor nace antes de soltarse, con «sudo -b» (sudo lo
+# deja corriendo aparte y regresa), y el script solo le avisa con dos archivos: capturas/.sin-red-cortar y .sin-red-reconectar.
+# Pase lo que pase con el script, el interruptor vuelve a prender la red a lo más SIN_RED_S + 120 s después de cortarla.
+# DOJO_CORTAR y DOJO_RECONECTAR cambian el corte (en la Mac: docker network disconnect/connect, sin interruptor ni sudo).
 set -uo pipefail
 source "$(dirname "$0")/comun.sh"
 S="${1:-$(val SIN_RED_S)}"
@@ -14,18 +21,34 @@ case "$S" in --aqui) S="$(val SIN_RED_S)";; esac
 if [ -z "${DOJO_CORTAR:-}" ]; then
   MAC_IP="$(echo "$URL" | sed -E 's#^https?://([^:/]+).*#\1#')"
   IFZ="$(ip route get "$MAC_IP" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)"
-  if command -v nmcli > /dev/null; then CORTAR="sudo nmcli networking off"; RECONECTAR="sudo nmcli networking on"
-  else CORTAR="sudo ip link set ${IFZ:-eth0} down"; RECONECTAR="sudo ip link set ${IFZ:-eth0} up"; fi
+  if command -v nmcli > /dev/null; then RED_OFF="nmcli networking off"; RED_ON="nmcli networking on"
+  else RED_OFF="ip link set ${IFZ:-eth0} down"; RED_ON="ip link set ${IFZ:-eth0} up"; fi
+  CORTAR="touch $CAPT/.sin-red-cortar"; RECONECTAR="touch $CAPT/.sin-red-reconectar"   # los avisos al interruptor
+  TXT_CORTAR="sudo $RED_OFF"; TXT_RECONECTAR="sudo $RED_ON"
   # Suelto de la terminal (si no lo está ya): cortar la red congela el SSH.
   if [ "${DOJO_SUELTO:-}" != 1 ]; then
-    sudo -n true 2> /dev/null || { echo "✗ primero: sudo -v (el corte y la reconexión piden sudo, y el script ya no podrá preguntarte)"; exit 1; }
+    sudo -n true 2> /dev/null || { echo "✗ primero: sudo -v, desde una terminal (ssh -t jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'): el corte y la reconexión piden sudo, y el script suelto ya no podrá preguntarte"; exit 1; }
+    rm -f "$CAPT/.sin-red-cortar" "$CAPT/.sin-red-reconectar"
+    # El interruptor (root, suelto): espera el aviso de cortar (≤ 180 s), corta, espera el de reconectar (≤ S + 120 s) y reconecta.
+    sudo -n -b setsid nohup sh -c '
+      C="$1/.sin-red-cortar"; R="$1/.sin-red-reconectar"; S="$2"; OFF="$3"; ON="$4"
+      fin=$(( $(date +%s) + 180 ))
+      while [ ! -f "$C" ]; do [ "$(date +%s)" -gt "$fin" ] && { echo "sin aviso de cortar en 180 s: no corto"; exit 0; }; sleep 1; done
+      $OFF; echo "red cortada $(date +%H:%M:%S) ($OFF: código $?)"
+      tope=$(( $(date +%s) + S + 120 ))
+      while [ ! -f "$R" ] && [ "$(date +%s)" -lt "$tope" ]; do sleep 1; done
+      $ON; echo "red de vuelta $(date +%H:%M:%S) ($ON: código $?)"
+      rm -f "$C" "$R"' interruptor "$CAPT" "$S" "$RED_OFF" "$RED_ON" > "$CAPT/sin-red-interruptor.log" 2>&1 < /dev/null \
+      || { echo "✗ no pude dejar el interruptor de la red (sudo -n -b)"; exit 1; }
     DOJO_SUELTO=1 setsid nohup bash "$0" "$S" > "$CAPT/sin-red.log" 2>&1 < /dev/null &
+    sleep 1   # que alcance a soltarse (setsid + nohup) antes de que se cierre tu SSH: si no, el cierre puede llevárselo
     echo "✓ corre suelto (pid $!): corta la red en 30 s por $S s. Tu SSH se va a congelar; vuelve a entrar en ≈ $(( (S + 90) / 60 + 1 )) min."
     echo "  tail -f ~/dojo/offline/capturas/sin-red.log · la captura: capturas/sin-red*.txt"
     exit 0
   fi
 else
   CORTAR="$DOJO_CORTAR"; RECONECTAR="${DOJO_RECONECTAR:?con DOJO_CORTAR también DOJO_RECONECTAR}"
+  TXT_CORTAR="$CORTAR"; TXT_RECONECTAR="$RECONECTAR"
 fi
 VACIAR="$(val VACIAR_MAX_S)"; SAL="$(salida sin-red)"
 muestra() { echo "$(svc linea)" | sed "s/,/,$1,/"; }
@@ -39,8 +62,8 @@ guardados() { svc linea | cut -d, -f3; }
   echo "### config"
   echo "sin_red_s $S"
   echo "receptor $URL"
-  echo "cortar $CORTAR"
-  echo "reconectar $RECONECTAR"
+  echo "cortar $TXT_CORTAR"
+  echo "reconectar $TXT_RECONECTAR"
   echo "vaciar_max_s $VACIAR"
   echo "### antes"
   svc revisar

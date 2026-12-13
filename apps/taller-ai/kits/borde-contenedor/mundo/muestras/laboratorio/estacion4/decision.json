@@ -21,7 +21,7 @@
   "engine_sha256": "01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526",
   "huellas": {
     "presupuesto.json": "f91fa93451c0a79f515e84e9344edd85ceab6df587ea65780f7eb8c59fe8ca2b",
-    "swap.json": "b45d290305706a651342b1697ca0e5c6fc01d898f93fc7cacd0c5dd766fddead",
-    "energia.json": "4a9510e942032d02dc93a50b58804fdce20bd873ffc819586075c2e21dd6c1d2"
+    "swap.json": "fcf612af0f66d63452a8d23fa2a050bb85b34bb51b7dabf5ccaf7b579f31af3b",
+    "energia.json": "5f186c2d19731682ca7336bd7e94b46addc4d3b8df246225cfecb2bd9e944752"
   }
 }

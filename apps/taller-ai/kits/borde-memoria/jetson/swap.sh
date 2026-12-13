@@ -32,7 +32,7 @@ ORDEN="${1:-}"; SIMULAR=0
 [ "${2:-}" = "--simular" ] && SIMULAR=1
 raiz() {   # un comando con permisos de root: con sudo si no eres root; con --simular, solo se dice
   if [ "$SIMULAR" = 1 ]; then echo "+ sudo $*"; return 0; fi
-  if [ "$(id -u)" = 0 ]; then "$@"; else sudo -n "$@" || { echo "✗ «sudo $*» pidió contraseña: corre «sudo -v» antes (o ssh -t)"; exit 1; }; fi
+  if [ "$(id -u)" = 0 ]; then "$@"; else sudo -n "$@" || { echo "✗ falló «sudo $*» (si pidió contraseña: «sudo -v» antes, o ssh -t). Para dejar el swap como de fábrica: bash ~/dojo/memoria/swap.sh quitar-archivo; bash ~/dojo/memoria/swap.sh zram-on (o reinicia)"; exit 1; }; fi
 }
 
 ver() {

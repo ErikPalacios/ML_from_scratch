@@ -15,8 +15,10 @@ Qué hace, en orden:
   3. Pide trozos y los toca: cada página de 4 KB lleva 2 KB al azar y 2 KB en cero (los datos de verdad se comprimen ≈ 2:1; si
      fueran puros ceros, zram los comprimiría casi a nada y la prueba mentiría). Una página que no se escribe, Linux no la
      entrega de verdad: por eso se tocan.
-  4. LA GUARDA: antes de cada trozo, si MemAvailable + SwapFree (o lo que deja el límite del contenedor, si hay uno) menos el
-     trozo quedaría por debajo de --reserva (RESERVA_PRESION_MB de caso.env), se detiene. Nunca llega al OOM.
+  4. LA GUARDA: antes de cada trozo, si lo que todavía se puede pedir (o lo que deja el límite del contenedor, si hay uno) menos
+     el trozo quedaría por debajo de --reserva (RESERVA_PRESION_MB de caso.env), se detiene. Nunca llega al OOM. Lo que se
+     puede pedir es MemAvailable más el swap libre, pero el de zram no cuenta completo: una página que sale a zram se queda
+     en la RAM, comprimida (≈ la mitad), así que cada MiB libre de zram solo deja pedir ≈ medio MiB más (disponible()).
   5. Sostiene la memoria --sostener-s segundos, la suelta, espera y mide cómo quedó.
   6. Con la cámara: los FPS antes, durante y después de la presión, de la captura de camara.py.
 
@@ -25,6 +27,7 @@ Escrito para Python 3.6 (JetPack 4.6): sin dataclasses, sin «from __future__ im
 """
 import argparse
 import datetime
+import glob
 import io
 import json
 import os
@@ -102,6 +105,41 @@ def config_vista(lineas):
             continue
         tipos.add("zram" if "/zram" in nombre else "archivo")
     return "+".join(sorted(tipos)) if tipos else "sin-swap"
+
+
+# Cuánta RAM ocupa cada MiB que sale a zram mientras zram casi no guarda nada (y no se puede medir todavía): las páginas de
+# esta prueba se comprimen ≈ 2:1 y zram suma sus tablas. Después se mide con mm_stat.
+ZRAM_RAM_POR_MIB = 0.6
+
+
+def zram_ram_por_mib():
+    """Lo que cuesta en RAM cada MiB guardado en zram: mem_used_total / orig_data_size de /sys/block/zram*/mm_stat (lo que
+    ocupa comprimido, con sus tablas, entre lo que guarda sin comprimir). Con menos de 16 MiB guardados, ZRAM_RAM_POR_MIB."""
+    orig = usado = 0
+    for ruta in glob.glob("/sys/block/zram*/mm_stat"):
+        try:
+            with open(ruta) as f:
+                p = f.read().split()
+            orig, usado = orig + int(p[0]), usado + int(p[2])
+        except (OSError, IOError, ValueError, IndexError):
+            continue
+    if orig < 16 * MIB:
+        return ZRAM_RAM_POR_MIB
+    return min(1.0, max(0.0, usado / float(orig)))
+
+
+def disponible(mi):
+    """La guarda: los MiB que todavía se pueden pedir sin llegar al OOM killer. MemAvailable + el swap libre de cada dispositivo
+    de /proc/swaps (Size − Used, en KiB); el libre de zram se multiplica por (1 − lo que cuesta en RAM): zram vive en la misma
+    RAM, y llenarlo también la gasta. SwapFree a secas contaría los ≈ 1,978 MiB de zram como si no costaran nada."""
+    k = zram_ram_por_mib()
+    libre_kb = 0.0
+    for l in swaps()[1:]:
+        p = l.split()
+        if len(p) >= 4 and p[2].isdigit() and p[3].isdigit():
+            libre = int(p[2]) - int(p[3])
+            libre_kb += libre * (1 - k) if "/zram" in p[0] else libre
+    return (mi.get("MemAvailable", 0) + libre_kb) / 1024.0, k
 
 
 def cgroup_disponible():
@@ -182,7 +220,7 @@ def main():
              "memavailable_mb {:.0f}".format(mi.get("MemAvailable", 0) / 1024.0), "swapfree_mb {:.0f}".format(mi.get("SwapFree", 0) / 1024.0),
              "swaptotal_mb {:.0f}".format(mi.get("SwapTotal", 0) / 1024.0),
              "cgroup_disponible_mb " + ("{:.0f}".format(cg) if cg is not None else "sin límite"),
-             "reserva_mb {}".format(a.reserva), "disco {} {}".format(a.disco, "sin ese disco" if sec0 is None else "ok"), "oom_score_adj " + oom]
+             "reserva_mb {}".format(a.reserva), "zram_ram_por_mib {:.2f}".format(zram_ram_por_mib()), "disco {} {}".format(a.disco, "sin ese disco" if sec0 is None else "ok"), "oom_score_adj " + oom]
     print("· presión {}: pedir {} MiB en trozos de {} (guarda: dejar ≥ {} MiB) · swap visto: {}".format(
         a.config, a.mb, a.paso, a.reserva, config_vista(sw)), file=sys.stderr, flush=True)
 
@@ -209,13 +247,15 @@ def main():
     pedidos = 0
     while pedidos + a.paso <= a.mb:
         mi = meminfo_kb()
-        disp = (mi.get("MemAvailable", 0) + mi.get("SwapFree", 0)) / 1024.0
+        disp, k = disponible(mi)
         cg = cgroup_disponible()
         if cg is not None:
             disp = min(disp, cg)
         if disp - a.paso < a.reserva:
-            motivo = "guarda: quedan {:.0f} MiB (MemAvailable + SwapFree{}); otro trozo de {} dejaría menos de la reserva de {} MiB".format(
-                disp, " y el límite del contenedor" if cg is not None else "", a.paso, a.reserva)
+            zram = "zram" in config_vista(swaps())
+            motivo = "guarda: quedan {:.0f} MiB (MemAvailable + el swap libre{}{}); otro trozo de {} dejaría menos de la reserva de {} MiB".format(
+                disp, ", el de zram × {:.2f}".format(1 - k) if zram else "", " y el límite del contenedor" if cg is not None else "",
+                a.paso, a.reserva)
             break
         t0 = time.time()
         guardados.append(bytearray(plantilla) * (a.paso * MIB // len(plantilla)))   # repetir la plantilla escribe cada página

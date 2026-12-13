@@ -437,6 +437,7 @@
         "imagen-contenedor",
         "dockerfile",
         "digest",
+        "runtime-oci",
         "csv-montaje"
       ],
       "explica": "Una <b>imagen</b> es un paquete de archivos de solo lectura; un <b>contenedor</b> es un proceso que la ve como su disco. La imagen se describe con una receta, el <b>Dockerfile</b>: parte de una imagen base (<code>FROM</code>), instala con <code>apt</code> y <code>pip</code> (<code>RUN</code>), copia el modelo, la cámara y el código (<code>COPY</code>) y dice qué correr al arrancar (<code>ENTRYPOINT</code>). La base es <code>l4t-base r32.7.1</code> de NVIDIA (Ubuntu 18.04 de ARM con lo mínimo de L4T, la versión de Linux de la Jetson), pedida por <b>digest</b>: la huella de su contenido, no su nombre. Lo que no está: CUDA, cuDNN y TensorRT. En JetPack 4, el runtime de NVIDIA los monta desde la Jetson en cada arranque, según unos <code>.csv</code> que dicen qué archivos de la Jetson se prestan al contenedor; el kit trae los de JetPack 4.6.1 en <code>mundo/csv-jetpack461/</code> (su <code>LEEME.md</code> dice cuáles son reales y cuáles reconstruidos). Tampoco el engine: se construye en la Jetson. Las copias de la cámara (<code>imagen/camara/</code>) son byte por byte las de las estaciones 2 a 4: sus sha256 están en <code>caso.env</code>.",
@@ -499,6 +500,7 @@
           "imagen-contenedor",
           "dockerfile",
           "digest",
+          "runtime-oci",
           "csv-montaje"
         ],
         "precalculos": [
@@ -633,7 +635,6 @@
       "ojo": "Un sospechoso no siempre es tuyo: compara contra lo que ya trae la base (<code>de_la_base</code> en cada capa). Lo que importa es lo que agregó tu Dockerfile.",
       "en_pagina": {
         "conceptos": [
-          "runtime-oci",
           "healthcheck"
         ]
       }
@@ -792,7 +793,7 @@
           "code": "T=$(mktemp -d); cp mundo/daemon-json-jetpack461.json $T/daemon.json; python3 jetson/daemon_json.py --archivo $T/daemon.json --agregar 192.168.1.7:5005; echo \"== el archivo\"; cat $T/daemon.json; echo \"== respaldos\"; ls $T | sed \"s/[0-9-]*$/<fecha>/\"; rm -rf $T",
           "nota": "<code>daemon_json.py</code> sobre una copia del <code>daemon.json</code> de fábrica en una carpeta temporal (<code>$T</code>): agrega tu registro y deja <code>runtimes.nvidia</code> como estaba, con un respaldo fechado. La IP es la de la Mac de prueba; la tuya sale en <code>entrada/registro.txt</code>.",
           "donde": "mac",
-          "salida": "== antes\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    }\n}\n== después ($T/daemon.json)\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\nrespaldo $T/daemon.json.dojo-20261213-055449\n→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure\n== el archivo\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\n== respaldos\ndaemon.json<fecha>\ndaemon.json.dojo<fecha>"
+          "salida": "== antes\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    }\n}\n== después ($T/daemon.json)\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\nrespaldo $T/daemon.json.dojo-20261213-123003\n→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure\n== el archivo\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\n== respaldos\ndaemon.json<fecha>\ndaemon.json.dojo<fecha>"
         },
         {
           "code": "python3 verificar.py mac",
@@ -1237,7 +1238,7 @@
         "code": "grep -n \"/motores\" jetson/correr.sh; for f in entrada/anteriores/arranque-2-*.txt entrada/arranque-2.txt; do echo \"== $f\"; grep -E \"^(engine |s_arranque|volumen|en_el_volumen)\" \"$f\"; done",
         "nota": "",
         "donde": "mac",
-        "salida": "11:#   -v dojo-motores:/motores           el volumen de los engines: el primer arranque construye, los demás reusan\n== entrada/anteriores/arranque-2-20261213-055451.txt\nen_el_volumen resnet50-fp16-259eac7f49e3.engine\nengine reusado\ns_arranque 4.71\nvolumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json \n== entrada/arranque-2.txt\nen_el_volumen (vacío)\nengine construido\ns_arranque 446.53\nvolumen ninguno"
+        "salida": "11:#   -v dojo-motores:/motores           el volumen de los engines: el primer arranque construye, los demás reusan\n== entrada/anteriores/arranque-2-20261213-123006.txt\nen_el_volumen resnet50-fp16-259eac7f49e3.engine\nengine reusado\ns_arranque 4.71\nvolumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json \n== entrada/arranque-2.txt\nen_el_volumen (vacío)\nengine construido\ns_arranque 446.53\nvolumen ninguno"
       },
       "arreglo": "Volver a poner <code>-v \"$VOL:/motores\"</code> en <code>jetson/correr.sh</code>, llevarlo y correr los arranques otra vez (con las muestras: el <code>arranque-2.txt</code> de <code>entrada/anteriores/</code> de vuelta). Sin el volumen, <code>/motores</code> es un volumen nuevo y vacío en cada <code>docker run</code>: el engine se pierde con el contenedor y cada arranque construye otra vez (446.53 s con la muestra, en lugar de 4.71).",
       "concepto": "volumen",

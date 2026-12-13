@@ -1,4 +1,4 @@
-# mac-vigila | probar-vigila.sh v1 | 2026-12-13T11:19:41-0600 | host tu-mac
+# mac-vigila | probar-vigila.sh v1 | 2026-12-13T12:48:21-0600 | host tu-mac
 # en contenedores de la Mac, con /sys falso y engines falsos: no es la Jetson (la banda reproduce la captura sintética 40× más rápido)
 
 ### config
@@ -7,7 +7,7 @@ docker 29.2.0 linux/arm64
 python_mac 3.14.3
 relojes MUESTRA_S=1 VENTANA_S=5 IMAGEN_CADA=1 · puente cada 2 s · drift 45 s, paso 5 s · Silencio 20 s · for 5–10 s · query_offset 5s
 pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae4
-  98df4bdd-390f-4a73-96f4-6df9fea6293f
+  33d7e654-f484-42e7-85c6-a034e7376474
   paquete falso m1-ebae57844564 · igual · 7 archivos
 ### arranque
   == el stack (dojo-prueba-vigila): Prometheus http://127.0.0.1:9992 · Alertmanager http://127.0.0.1:9993 · Grafana http://127.0.0.1:9994
@@ -21,7 +21,7 @@ pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae
   0.0,running,starting,running,starting
   4.3,running,starting,running,starting,se acabó la espera
   ### vigia
-  arranque a92477fe · banda b1 · muestra cada 1 s · registro cada 5 s · raiz /vigia-raiz
+  arranque 9cb91977 · banda b1 · muestra cada 1 s · registro cada 5 s · raiz /vigia-raiz
   ### motor
   falso igual (/motores/resnet50-fp16-e6b2abca84d8.engine)
   ### gancho
@@ -29,9 +29,9 @@ pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae
   imagen_vivo /dev/shm/dojo-vigia-imagen.json cada 1 s
   ### banda
   version banda.py v1
-  host e2791e4bfd0c
+  host f0c132dce46c
   banda b1
-  arranque dc47550f330e4d8c954fb15687a9feea
+  arranque afeef8fd49544cc1bdc24be1bd08dbc3
   fuente sintetica
   datos /datos
   sqlite 3.22.0 · synchronous FULL
@@ -45,10 +45,10 @@ pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae
   ### supervisor
   sana en 1.0 s (19 productos)
   ### vigia
-  {"arranque": "a92477fe", "guardados": 0, "perdidas": 0, "seq": 0, "t": 1797182389.1, "ultimo": null}    1     0       00:05 /sbin/docker-init -- python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
-      6     1       00:05 python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
-      9     6       00:05 /usr/bin/python3 /opt/dojo/vigila/vigia.py --banda b1
-     10     6       00:05 /usr/bin/python3 /opt/dojo/vigila/vigia_banda.py --fuente sintetica --ritmo 40 --engine /motores/resnet50-fp16-e6b2abca84d8.engine --decision /motores/resnet50-fp16-e6b2abca84d8.json --labels /modelos/ranuras/a/labels.json
+  {"arranque": "9cb91977", "guardados": 0, "perdidas": 0, "seq": 0, "t": 1797187709.4, "ultimo": null}    1     0       00:04 /sbin/docker-init -- python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
+      7     1       00:04 python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
+     10     7       00:04 /usr/bin/python3 /opt/dojo/vigila/vigia.py --banda b1
+     11     7       00:04 /usr/bin/python3 /opt/dojo/vigila/vigia_banda.py --fuente sintetica --ritmo 40 --engine /motores/resnet50-fp16-e6b2abca84d8.engine --decision /motores/resnet50-fp16-e6b2abca84d8.json --labels /modelos/ranuras/a/labels.json
   proceso /sbin/docker-init -- python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
   proceso python3 /opt/dojo/vigila/servicio_vigila.py banda --fuente sintetica --ritmo 40
   proceso /usr/bin/python3 /opt/dojo/vigila/vigia.py --banda b1
@@ -56,63 +56,64 @@ pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae
 ### a-normal
   (en 4.2 s)
 ✓ las métricas llegan a Prometheus (vigía → enviador → receptor → puente → remote write)
-  la última muestra tiene la hora de origen 11:19:52 · ahora 11:19:54
+  la última muestra tiene la hora de origen 12:48:32 · ahora 12:48:34
   series dojo_buffer_atraso dojo_cpu_nucleos_en_linea dojo_cpu_tope_hertz dojo_disco_libre_bytes dojo_dudosos_total dojo_enviador_fallas_seguidas dojo_fase_info dojo_fps dojo_gpu_carga_ratio dojo_gpu_tope_hertz dojo_imagen_medidas_por_ventana dojo_memoria_disponible_bytes dojo_metricas_perdidas_total dojo_modo_energia_info dojo_nvmap_bytes dojo_productos_por_ventana dojo_productos_total dojo_ranura_info dojo_reloj_desfase_seconds dojo_swap_usado_bytes dojo_temp_celsius dojo_ultimo_contacto_timestamp_seconds
 ✓ Grafana responde y aprovisionó el tablero «Banda vigilada»
   → hora.json
-  campo 2026-12-13T11:19:50-06:00 → 2026-12-13T11:20:33-06:00 · 983 productos · tasa_dudosos 0.430 · cuadros medidos 1022
+  campo 2026-12-13T12:48:30-06:00 → 2026-12-13T12:49:14-06:00 · 987 productos · tasa_dudosos 0.436 · cuadros medidos 1028
   → referencia.json
-✓ tu referencia de campo salió de los primeros 983 productos
+✓ tu referencia de campo salió de los primeros 987 productos
   (en 2.1 s)
 ✓ el puente ya manda el drift contra tu referencia
-  psi brillo 0 · nitidez 0 · productos 1029 · z 0.2647881758467309
+  psi brillo 0 · nitidez 0 · productos 1031 · z -0.07343695328891078
 ✓ con todo normal, ninguna alerta de modelo
 ### c-luz
-  escena oscura desde 11:20:41
-  (en 29.3 s)
+  escena oscura desde 12:49:21
+  (en 27.1 s)
 ✓ ImagenesCambiaron disparó
-  psi brillo 3.10002094161856 · z 0.03130271047937895
+  psi brillo 2.632474977936402 · z -1.0783904769791244
 ✓ ModeloEmpeoro NO (es la luz, no el modelo)
   alerta ImagenesCambiaron banda=b1 familia=modelo active
-  (en 50.1 s)
+  (en 54.3 s)
 ✓ con la luz de vuelta, se apaga
 ### d-modelo-peor
   falso /modelos/ranuras/a/falso.json dudosos 0.3
   engine borrado /motores/resnet50-fp16-e6b2abca84d8.engine
   estado lista
-  la banda arrancó con el falso peor 11:22:02
-  (en 33.4 s)
+  la banda arrancó con el falso peor 12:50:45
+  (en 39.7 s)
 ✓ ModeloEmpeoro disparó
-  psi brillo 0.00004263317703228846 · z 7.372279774685658
+  psi brillo 0.00013973023804011566 · z 6.605802672063783
 ✓ ImagenesCambiaron NO (las imágenes no cambiaron)
 ✓ con el modelo de antes, se apaga
 ### b-red-caida
-  red cortada 11:23:25
-  (en 27.2 s)
+  red cortada 12:52:14
+  (en 27.1 s)
 ✓ Silencio disparó
 ✓ ninguna alerta de modelo con la red caída (la compuerta de tus reglas)
   alerta PruebaModelo banda=b2 familia=modelo active
   alerta PruebaModelo banda=b1 familia=modelo suppressed (la calla c321ad8923b32310)
   alerta Silencio banda=b1 familia=red active
 ✓ la inhibición (segunda capa) calla una de modelo de b1 y no la de b2
-  red de vuelta 11:24:16 · 50.6 s sin red
-  (en 14.6 s)
+  red de vuelta 12:53:04 · 50.4 s sin red
+  (en 43.9 s)
 ✓ llegó el atraso y Silencio se apagó
-  muestras distintas de dojo_productos_por_ventana con hora DENTRO del hueco: 3
+  muestras de dojo_productos_por_ventana con hora DENTRO del hueco (39 s): 7
 ✓ lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)
-  eventos   2026-12-13T11:23:25-06:00        59             6 red
-  metricas  2026-12-13T11:23:25-06:00        59             6 red
+  metricas  2026-12-13T12:51:20-06:00        12             0 proceso
+  eventos   2026-12-13T12:52:13-06:00        92            12 red
+  metricas  2026-12-13T12:52:13-06:00        92            12 red
 ✓ huecos.py dice «red» para ese rato
 ### e-corte-de-luz
-  079edbd7-6713-4a40-a42d-736a0178fca1
+  d6af1d7c-abec-4c3d-a454-39cea865bc4b
   «se fue la luz» 25.2 s: otro boot_id y el reloj 300 s atrás
-  (en 8.5 s)
+  (en 8.4 s)
 ✓ dojo_reloj_desfase_seconds ≈ −300: la hora se reconstruye con el desfase de ESE arranque
-  dojo_reloj_desfase_seconds -300.60891127586365
+  dojo_reloj_desfase_seconds -300.80092191696167
   → hora.json
-  metricas  2026-12-13T11:23:25-06:00        59             6 red
-  metricas  2026-12-13T11:24:40-06:00        32             0 luz
-  eventos   2026-12-13T11:24:42-06:00        26             0 luz
+  metricas  2026-12-13T12:52:13-06:00        92            12 red
+  metricas  2026-12-13T12:53:57-06:00        32             0 luz
+  eventos   2026-12-13T12:53:59-06:00        26             0 luz
 ✓ huecos.py dice «luz» (otro boot_id)
 ### f-disco-lleno
   ### disco-lleno
@@ -122,23 +123,23 @@ pipeline hora.py 99f4fd05ea05 · drift.py c150d0b60714 · reglas.yml 913790e6bae
   ok con el disco lleno caben eventos (se sacrificaron métricas)
   ok ningún evento sin enviar se borró
 ### buzon
-  2026-12-13T11:21:10-0600 modelo     firing   ImagenesCambiaron b1 · b1: lo que ve la cámara cambió (PSI 2.1986383380813996 contra la referencia de campo)
-  2026-12-13T11:22:00-0600 modelo     resolved ImagenesCambiaron b1 · b1: lo que ve la cámara cambió (PSI 0.5894277705200636 contra la referencia de campo)
-  2026-12-13T11:22:37-0600 modelo     firing   ModeloEmpeoro b1 · b1: más dudosos con las imágenes iguales (z = 6.597280779736924)
-  2026-12-13T11:23:17-0600 modelo     resolved ModeloEmpeoro b1 · b1: más dudosos con las imágenes iguales (z = 4.128799045644001)
-  2026-12-13T11:23:55-0600 red        firing   Silencio b1 · La banda b1 no manda nada hace 28.05s
-  2026-12-13T11:23:55-0600 modelo     firing   PruebaModelo b2 · 
-  2026-12-13T11:24:30-0600 red        resolved Silencio b1 · La banda b1 no manda nada hace 1m 1s
-  2026-12-13T11:24:30-0600 modelo     firing   PruebaModelo b1 · 
-  2026-12-13T11:25:10-0600 red        firing   Silencio b1 · La banda b1 no manda nada hace 26.05s
-  2026-12-13T11:25:15-0600 red        resolved Silencio b1 · La banda b1 no manda nada hace 29.05s
+  2026-12-13T12:49:49-0600 modelo     firing   ImagenesCambiaron b1 · b1: lo que ve la cámara cambió (PSI 1.8899343958749597 contra la referencia de campo)
+  2026-12-13T12:50:44-0600 modelo     resolved ImagenesCambiaron b1 · b1: lo que ve la cámara cambió (PSI 0.41899709991921225 contra la referencia de campo)
+  2026-12-13T12:51:25-0600 modelo     firing   ModeloEmpeoro b1 · b1: más dudosos con las imágenes iguales (z = 6.2190661103803775)
+  2026-12-13T12:52:05-0600 modelo     resolved ModeloEmpeoro b1 · b1: más dudosos con las imágenes iguales (z = 3.1006390939836663)
+  2026-12-13T12:52:43-0600 red        firing   Silencio b1 · La banda b1 no manda nada hace 27.7s
+  2026-12-13T12:52:43-0600 modelo     firing   PruebaModelo b2 · 
+  2026-12-13T12:53:48-0600 red        resolved Silencio b1 · La banda b1 no manda nada hace 1m 30s
+  2026-12-13T12:53:48-0600 modelo     firing   PruebaModelo b1 · 
+  2026-12-13T12:54:28-0600 red        firing   Silencio b1 · La banda b1 no manda nada hace 26.31s
+  2026-12-13T12:54:33-0600 red        resolved Silencio b1 · La banda b1 no manda nada hace 26.31s
 ### puente
-  dojo_puente_muestras_total 2366
-  dojo_puente_peticiones_total 113
+  dojo_puente_muestras_total 2588
+  dojo_puente_peticiones_total 117
   dojo_puente_rechazadas_total{motivo="too_old"} 0
   dojo_puente_apartadas_total{motivo="fuera_de_ventana"} 0
   dojo_puente_apartadas_total{motivo="futuro"} 0
 ### resultado
-segundos 348.8
+segundos 385.9
 fallas 0
 ### fin

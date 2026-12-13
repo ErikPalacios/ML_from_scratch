@@ -175,8 +175,15 @@ def escalones(d3: dict, r: random.Random, *, medida="MemAvailable", target="mult
 
 
 # ---------------------------------------------------------------- presión
+K_ZRAM = 0.52    # RAM por MiB guardado en zram con páginas mitad al azar y mitad en ceros (lzo ≈ 2:1 más las tablas): supuesto
+
+
 def presion(config: str, r: random.Random) -> str:
-    """La pipeline corre (≈ 2,215 MiB libres); se piden 3,000 MiB en trozos de 64, páginas que se comprimen 2:1."""
+    """La pipeline corre (≈ 2,215 MiB libres); se piden 3,000 MiB en trozos de 64, páginas que se comprimen 2:1.
+    La guarda es la de presion.py: MemAvailable + el swap libre, el de zram × (1 − K_ZRAM), porque zram vive en la misma RAM.
+    Cuando la RAM se acaba, MemAvailable ya no baja de ≈ 230–290 (el kernel saca páginas a swap para no quedarse sin nada):
+    con zram, cada trozo de 64 MiB saca ≈ 64 / (1 − K) a zram, que siguen en la RAM comprimidas; con el archivo, 64 a la
+    microSD. MemAvailable nunca es negativo (el kernel lo recorta en 0)."""
     swap_kb = {"zram": 4 * ZRAM_KB, "archivo": 2048 * 1024, "sin-swap": 0}[config]
     swaps = {"zram": [f"/dev/zram{i}                              partition\t{ZRAM_KB}\t0\t5" for i in range(4)],
              "archivo": ["/var/dojo-swapfile                      file\t\t2097148\t0\t0"], "sin-swap": []}[config]
@@ -186,9 +193,12 @@ def presion(config: str, r: random.Random) -> str:
     escrito = 0.0
     trozos = ["n,t_s,mb,ms,memavailable_mb,swapfree_mb,pswpin,pswpout,escrito_mb"]
     motivo = None
+    k = K_ZRAM if config == "zram" else 0.0
     while pedidos + paso <= 3000:
-        if avail + swapfree - paso < reserva:
-            motivo = (f"guarda: quedan {avail + swapfree:.0f} MiB (MemAvailable + SwapFree); otro trozo de {paso} dejaría menos de la "
+        disp = avail + swapfree * (1 - k)
+        if disp - paso < reserva:
+            zram = f", el de zram × {1 - k:.2f}" if config == "zram" else ""
+            motivo = (f"guarda: quedan {disp:.0f} MiB (MemAvailable + el swap libre{zram}); otro trozo de {paso} dejaría menos de la "
                       f"reserva de {reserva} MiB")
             break
         n += 1
@@ -196,15 +206,16 @@ def presion(config: str, r: random.Random) -> str:
         if avail - paso > 260:               # todavía cabe en RAM: tocar 64 MiB ≈ 40 ms
             avail -= paso + r.uniform(-1.5, 1.5)
             ms = 38 + r.uniform(0, 9)
-        elif config == "zram":               # el kernel saca 64 MiB a zram, que ocupan ≈ 32 en RAM (2:1)
-            swapfree -= paso
-            avail -= paso / 2 + r.uniform(0, 3)
-            pout += paso * 256
+        elif config == "zram":               # para hacer lugar a 64 MiB nuevos, el kernel saca 64 / (1 − K) a zram (que siguen en
+            fuera = paso / (1 - k)           # la RAM, comprimidas a K): ≈ 133 MiB de swap por trozo; MemAvailable se queda abajo
+            swapfree -= fuera
+            avail = min(290.0, max(230.0, avail + r.uniform(-12, 8)))
+            pout += int(fuera * 256)
             pin += r.randint(0, 300)
-            ms = 140 + r.uniform(0, 60)
+            ms = 150 + r.uniform(0, 80)
         elif config == "archivo":            # salen 64 MiB a la microSD: ≈ 2–8 MB/s de escritura aleatoria
             swapfree -= paso
-            avail -= r.uniform(0, 2)
+            avail = max(230.0, avail - r.uniform(0, 2))
             pout += paso * 256
             pin += r.randint(200, 2400)
             escrito += paso * 1.048576 + r.uniform(0, 3)
@@ -220,7 +231,7 @@ def presion(config: str, r: random.Random) -> str:
     antes = [f"swaps Filename\t\t\t\tType\t\tSize\tUsed\tPriority", *[f"swaps {l}" for l in swaps],
              f"config_vista {'zram' if config == 'zram' else ('archivo' if config == 'archivo' else 'sin-swap')}", "swappiness 60",
              "memavailable_mb 2215", f"swapfree_mb {swap_kb // 1024}", f"swaptotal_mb {swap_kb // 1024}", "cgroup_disponible_mb ",
-             f"reserva_mb {reserva}", "disco mmcblk0 ok", "oom_score_adj 1000 (esta prueba es la primera que el OOM killer mataría)"]
+             f"reserva_mb {reserva}", f"zram_ram_por_mib {0.6:.2f}", "disco mmcblk0 ok", "oom_score_adj 1000 (esta prueba es la primera que el OOM killer mataría)"]
     s = [f"# presion | presion.py v1 | config {config} | pide 3000 MB | paso 64 MB | {MUESTRA} | {fecha(7200)} | host {HOST}", "",
          "### antes", *antes, "### trozos", *trozos, "### alto", f"motivo {motivo}", f"pedidos_mb {pedidos}", "### despues",
          f"memavailable_mb {2208 if config != 'archivo' else 1460}", f"swapfree_mb {int(swap_kb / 1024 - (pout / 256 if config == 'archivo' else 0) * 0.62)}",
@@ -334,7 +345,7 @@ def sostenido(etq: str, d3: dict, r: random.Random, *, caliente: float | None = 
          "espera_ms_media 0.81", "pre_ms_media 2.92", f"inf_ms_media {31.3 if modo == 0 else 46.9}", "pos_ms_media 0.46",
          f"total_ms_media {34.7 if modo == 0 else 50.3}", f"veredictos ok={cuadros - 4} no=0 dudoso=4", "interrumpido no",
          "### por-segundo", "s,cuadros,inf_ms_media,total_ms_media", *por_seg,
-         "### vigilancia", f"temp_max_vista {round(tmax + 0.5, 1)}", "abortada no", "etapa fin",
+         "### vigilancia", f"temp_max_vista {round(tmax + 0.5, 1)}", "abortada no", "etapa fin", "restaurado si",
          "### alarmas", *alarmas,
          "### registro", f"csv sostenido-{lab}.csv", f"filas {len(filas)}", f"inicio_epoch {epoch:.3f}",
          "### despues", "nvpmodel NVPM WARN: fan mode is not set! NV Power Mode: MAXN 0", "fan_target_pwm 0", "fan_temp_control 1",

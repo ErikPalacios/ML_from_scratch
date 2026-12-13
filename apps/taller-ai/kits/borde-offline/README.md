@@ -33,10 +33,10 @@ bash mac/token.sh --llevar && bash mac/llevar.sh
 ssh jetson-dojo 'bash ~/dojo/offline/preparar.sh'
 ssh jetson-dojo 'bash ~/dojo/offline/jalar.sh <ip-de-tu-mac>:5005/dojo/banda-offline:<huella>'
 ssh jetson-dojo 'bash ~/dojo/offline/servicio.sh instalar'          # ≈ 1 min
-ssh jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'         # ≈ 7 min; el SSH se congela durante el corte
+ssh -t jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'      # ≈ 7 min; el SSH se congela durante el corte
 ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh --antes'  # y desconecta la corriente de la Jetson 10 s
 ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh'          # cuando vuelva el SSH, sin arrancar nada a mano
-ssh -t jetson-dojo 'bash ~/dojo/offline/disco-lleno.sh'             # ≈ 5 min, en un disco de prueba de 64 MB
+ssh -t jetson-dojo 'sudo -v && bash ~/dojo/offline/disco-lleno.sh'  # ≈ 5 min, en un disco de prueba de 64 MB
 bash mac/traer.sh
 python3 pipeline/entrega.py && python3 pipeline/cortes.py && python3 pipeline/disco.py && python3 pipeline/offline.py
 python3 verificar.py

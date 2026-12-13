@@ -113,15 +113,22 @@ seccion config "etiqueta $ETQ" "modo $MODO" "ventilador $VEN" "clocks $([ "$CLOC
 restaurar() {
   local rc=$?
   trap - EXIT INT TERM
+  trap '' HUP      # si la conexión ya se cortó, que otro SIGHUP no interrumpa el regreso
+  local mal=0
   [ -n "$CPID" ] && kill -0 "$CPID" 2> /dev/null && { kill -INT "$CPID"; sleep 3; kill -9 "$CPID" 2> /dev/null; }
   [ -n "$RPID" ] && kill -0 "$RPID" 2> /dev/null && { kill -TERM "$RPID"; wait "$RPID" 2> /dev/null; }
   echo "== restaurando: modo 0, jetson_clocks --restore, el ventilador como estaba"
-  if [ "$CLOCKS" = 1 ] && { [ -f "$CLOCKS_CONF" ] || [ "$SIMULAR" = 1 ]; }; then raiz jetson_clocks --restore "$CLOCKS_CONF"; fi
-  raiz nvpmodel -m 0 > /dev/null
-  [ "$PWM_ANTES" != "no existe" ] && escribir "$PWM_ANTES" "$FAN/target_pwm"
-  [ "$TC_ANTES" != "no existe" ] && escribir "$TC_ANTES" "$FAN/temp_control"   # 1 = automático otra vez (≈ 51 °C lo prende)
+  if [ "$CLOCKS" = 1 ] && { [ -f "$CLOCKS_CONF" ] || [ "$SIMULAR" = 1 ]; }; then raiz jetson_clocks --restore "$CLOCKS_CONF" || mal=1; fi
+  raiz nvpmodel -m 0 > /dev/null || mal=1
+  if [ "$PWM_ANTES" != "no existe" ]; then escribir "$PWM_ANTES" "$FAN/target_pwm" || mal=1; fi
+  if [ "$TC_ANTES" != "no existe" ]; then escribir "$TC_ANTES" "$FAN/temp_control" || mal=1; fi   # 1 = automático otra vez (≈ 51 °C lo prende)
+  if [ "$mal" = 1 ]; then
+    # Lo normal: la conexión se cortó y sudo ya no tiene la terminal donde se dio la contraseña. La cámara ya se detuvo (eso
+    # no pide sudo), así que la Jetson no se calienta; el modo y el ventilador se regresan a mano en cuanto vuelvas a entrar.
+    echo "✗ no pude regresar todo (¿sudo pidió contraseña?). En cuanto puedas, en la Jetson: sudo nvpmodel -m 0; echo 1 | sudo tee $FAN/temp_control"
+  fi
   [ -n "$VIVO" ] && kill "$VIVO" 2> /dev/null
-  seccion vigilancia "temp_max_vista $(grados "$TMAX")" "abortada $ABORTADA" "etapa $ETAPA"
+  seccion vigilancia "temp_max_vista $(grados "$TMAX")" "abortada $ABORTADA" "etapa $ETAPA" "restaurado $([ "$mal" = 0 ] && echo si || echo 'NO: sudo nvpmodel -m 0 y temp_control 1 a mano')"
   if [ "$SIMULAR" = 0 ]; then
     seccion alarmas
     (raiz dmesg 2> /dev/null || true) | tail -n +"$((DMESG_N + 1))" | grep -iE "soctherm|throttl|OC ALARM|over.?current|under.?voltage|refresh" >> "$TMP/captura" \
@@ -150,6 +157,9 @@ restaurar() {
 }
 trap restaurar EXIT
 trap 'ABORTADA="Ctrl+C o kill (etapa $ETAPA)"; exit 130' INT TERM
+# SIGHUP: se cortó el SSH (la red, la Mac se durmió). Sin esto, bash moriría a media corrida con la cámara corriendo, el modo
+# cambiado y el ventilador quizá parado; así primero detiene la cámara (camara.py va en su propio grupo, no recibe el SIGHUP).
+trap 'ABORTADA="se cortó la conexión (SIGHUP, etapa $ETAPA)"; exit 129' HUP
 
 # 2 · enfriar, con el ventilador al máximo
 ETAPA="enfriar"

@@ -11,7 +11,7 @@ set -uo pipefail
 export PYTHONIOENCODING=utf-8
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 leer() { grep -m1 "^$1=" "$AQUI/caso.env" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \r'; }
-S="$(leer SENSOR_ID)"; W="$(leer CAP_ANCHO)"; H="$(leer CAP_ALTO)"; F="$(leer CAP_FPS)"
+S="$(leer SENSOR_ID)"; W="$(leer CAP_ANCHO)"; H="$(leer CAP_ALTO)"; F="$(leer CAP_FPS)"; FL="$(leer CAP_FLIP)"
 CAPS="video/x-raw(memory:NVMM), width=$W, height=$H, framerate=$F/1, format=NV12"
 SAL="$AQUI/capturas/probar-camara.txt"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -33,9 +33,11 @@ capturar() {
   echo "### gst-inspect"
   gst-inspect-1.0 nvarguscamerasrc 2>&1 | sed -n '1,12p'
   echo "### foto"
-  # 30 cuadros y se queda el último: los primeros salen oscuros mientras Argus ajusta la exposición.
-  echo "gst-launch-1.0 -e nvarguscamerasrc sensor-id=$S num-buffers=30 ! '$CAPS' ! nvjpegenc ! multifilesink location=$TMP/f-%02d.jpg"
-  timeout 30 gst-launch-1.0 -e nvarguscamerasrc sensor-id="$S" num-buffers=30 ! "$CAPS" ! nvjpegenc ! multifilesink location="$TMP/f-%02d.jpg" 2>&1
+  # 30 cuadros y se queda el último: los primeros salen oscuros mientras Argus ajusta la exposición. nvvidconv voltea como
+  # CAP_FLIP (así la foto sale como la verá camara.py) y da I420 en NVMM, la entrada del ejemplo de nvjpegenc de la guía de L4T.
+  echo "gst-launch-1.0 -e nvarguscamerasrc sensor-id=$S num-buffers=30 ! '$CAPS' ! nvvidconv flip-method=$FL ! 'video/x-raw(memory:NVMM), format=I420' ! nvjpegenc ! multifilesink location=$TMP/f-%02d.jpg"
+  timeout 30 gst-launch-1.0 -e nvarguscamerasrc sensor-id="$S" num-buffers=30 ! "$CAPS" ! nvvidconv flip-method="$FL" \
+    ! 'video/x-raw(memory:NVMM), format=I420' ! nvjpegenc ! multifilesink location="$TMP/f-%02d.jpg" 2>&1
   echo "codigo $?"
   ULT="$(ls "$TMP"/f-*.jpg 2>/dev/null | tail -1)"
   if [ -n "$ULT" ]; then cp "$ULT" "$AQUI/capturas/prueba.jpg"; echo "foto $(ls "$TMP"/f-*.jpg | wc -l) cuadros · prueba.jpg $(stat -c %s "$ULT") bytes"; else echo "foto ninguna"; fi

@@ -67,6 +67,24 @@ def horas_historial(t: str) -> str:
     return "\n".join(salida) + "\n"
 
 
+def fechas_estado(t: str) -> str:
+    """Las horas que estado.json guarda de la sombra y de la vigilancia («desde» y «t»), al ritmo de la muestra: en la Mac falsa
+    salieron con la hora de esa corrida (otro día que los encabezados)."""
+    cuando = {k: s for k, s in HIST if k in ("sombra_iniciar", "promover")}
+    salida = []
+    for l in t.splitlines():
+        if l.startswith("{") and '"esquema": "borde/ota-estado v1"' in l:
+            d = json.loads(l)
+            for clave, evento in (("sombra", "sombra_iniciar"), ("vigilancia", "promover")):
+                if isinstance(d.get(clave), dict) and "desde" in d[clave]:
+                    seg = cuando[evento] + (d[clave]["t"] % 1)
+                    d[clave]["desde"] = hora(seg, utc=True)
+                    d[clave]["t"] = round((T0 + timedelta(seconds=seg)).timestamp(), 1)
+            l = json.dumps(d, sort_keys=True, ensure_ascii=False)
+        salida.append(l)
+    return "\n".join(salida) + ("\n" if t.endswith("\n") else "")
+
+
 def evaluar_ilustrativo(t: str) -> str:
     """En la Mac los dos engines falsos dan lo mismo (diferencia 0.0 ± 0.0): la muestra pone una sombra plausible."""
     m = json.loads(re.search(r"^metricas (\{.*\})$", t, re.M).group(1))
@@ -208,7 +226,7 @@ def reentreno_laptop(mac: str, fecha: str, lazo: dict) -> str:
     t = re.sub(r"pesos=\S+ sha256=[0-9a-f]+", "pesos=/a4/corridas/laptop-fp16/pesos.pt sha256=7c3e91a0d4f2b85e6a1c9d3f0b7e24a8c5d1f6e9b3a07c2d8e4f1a6b9c0d3e5f", t)
     t = re.sub(r"fotos a4_train=\d+ campo_train=\d+ prueba=\d+ campo_test=\d+",
                f"fotos a4_train=1710 campo_train={lazo['campo_train']} prueba=1601 campo_test={lazo['campo_test']}", t)
-    t = re.sub(r"versiones python=\S+ torch=\S+ torchvision=\S+", "versiones python=3.12.12 torch=2.15.0 torchvision=0.30.0", t)
+    t = re.sub(r"versiones python=\S+ torch=\S+ torchvision=\S+", "versiones python=3.12.12 torch=2.15.0 torchvision=0.29.2", t)
     t = re.sub(r"### antes\nprueba=[0-9.]+ campo_test=[0-9.]+", "### antes\nprueba=0.9238 campo_test=0.5833", t)
     t = re.sub(r"### epocas\n[^\n]+\n(?:\d+,[^\n]*\n)+", "### epocas\nepoca,perdida,fotos_s,segundos,pasos,saltados\n1,0.4127,186.3,9.8,19,0\n2,0.3318,191.0,9.6,19,0\n", t)
     t = re.sub(r"### despues\nprueba=[0-9.]+ campo_test=[0-9.]+", "### despues\nprueba=0.9219 campo_test=0.7333", t)
@@ -274,6 +292,8 @@ def main() -> None:
         t = t.replace(llave_falsa, LLAVE_B6)
         if n == "historial":
             t = horas_historial(t)
+        if n in ("sombra-iniciar", "promover", "vigilancia"):
+            t = fechas_estado(t)
         (LAB / f"{n}.txt").write_text(t)
     (LAB / "jalar.txt").write_text(jalar(hora(EN["jalar"]), imagen))
     lazo = json.loads((KIT / "lazo.json").read_text()) if (KIT / "lazo.json").exists() else {"campo_train": 115, "campo_test": 60}

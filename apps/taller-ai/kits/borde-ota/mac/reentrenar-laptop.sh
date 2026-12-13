@@ -25,7 +25,12 @@ echo "== a $HOST:~/dojo/ota/ ($(du -sh "$TMP/ota" | cut -f1), $(find "$TMP/ota/c
 COPYFILE_DISABLE=1 tar -C "$TMP" -czf - ota | ssh "$HOST" 'rm -rf ~/dojo/ota/campo && mkdir -p ~/dojo && tar -xzf - -C ~/dojo'
 ssh "$HOST" 'bash ~/dojo/ota/laptop/reentrenar.sh'
 mkdir -p "$B7/reentreno" "$KIT/entrada/anteriores"
-scp -q "$HOST:dojo/ota/reentreno/{model.onnx,labels.json,preprocesado.json,paridad.json,export.json,pesos.pt,reentreno.json,reentreno.txt}" "$B7/reentreno/"
+# Una ruta por archivo: el scp de hoy (OpenSSH ≥ 9.0) habla SFTP y no expande {a,b} del lado remoto («No such file»).
+rutas=()
+for f in model.onnx labels.json preprocesado.json paridad.json export.json pesos.pt reentreno.json reentreno.txt; do
+  rutas+=("$HOST:dojo/ota/reentreno/$f")
+done
+scp -q "${rutas[@]}" "$B7/reentreno/"
 [ -f "$KIT/entrada/reentreno.txt" ] && mv "$KIT/entrada/reentreno.txt" "$KIT/entrada/anteriores/reentreno-$(date +%Y%m%d-%H%M%S).txt"
 cp "$B7/reentreno/reentreno.txt" "$KIT/entrada/reentreno.txt"
 echo "✓ en $B7/reentreno/ y entrada/reentreno.txt · siguiente: ~/dojo-a4/.venv/bin/python pipeline/paquete.py --reentreno $B7/reentreno"

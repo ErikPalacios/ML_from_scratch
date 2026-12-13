@@ -4,7 +4,7 @@
 dispositivo=cuda precision=fp16 batch=96 epocas=2 lr=0.0001 subconjunto=no
 pesos=/a4/corridas/laptop-fp16/pesos.pt sha256=7c3e91a0d4f2b85e6a1c9d3f0b7e24a8c5d1f6e9b3a07c2d8e4f1a6b9c0d3e5f
 fotos a4_train=1710 campo_train=115 prueba=1601 campo_test=60
-versiones python=3.12.12 torch=2.15.0 torchvision=0.30.0
+versiones python=3.12.12 torch=2.15.0 torchvision=0.29.2
 ### antes
 prueba=0.9238 campo_test=0.5833
 ### epocas

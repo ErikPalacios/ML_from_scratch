@@ -177,7 +177,7 @@ def check_scripts() -> str:
         codigo = "\n".join(l for l in texto.splitlines() if not l.lstrip().startswith("#"))
         for g, porque in guardas:
             exige(g in codigo, f"jetson/{nombre} perdió «{g}»: {porque}")
-    for p in sorted((RAIZ / "jetson").glob("*")):
+    for p in sorted(x for x in (RAIZ / "jetson").glob("*") if x.is_file()):   # sin __pycache__/
         codigo = "\n".join(l for l in p.read_text().splitlines() if not l.lstrip().startswith("#"))
         m = FSTAB.search(codigo)
         exige(not m, lambda: f"jetson/{p.name} escribe en /etc/fstab («{m.group(0)}»): la estación no deja nada en /etc. Un swap en fstab se prende "
@@ -325,8 +325,8 @@ def check_swap() -> str:
     sw = modulo("swap")
     lab = {p: sin_hacer(sw.leer_presion, leer_texto(LABORATORIO / f"presion-{p}.txt")) for p in PRESIONES}
     z = lab["zram"]
-    exige(z["config"] == "zram" and z["pide_mb"] == 3000 and z["paso_mb"] == 64 and len(z["trozos"]) == 46 and z["trozos"][-1]["mb"] == 2944
-          and z["alto"].get("pedidos_mb") == 2944 and z["antes"].get("config_vista") == "zram" and len(z["antes"].get("swaps", [])) == 5
+    exige(z["config"] == "zram" and z["pide_mb"] == 3000 and z["paso_mb"] == 64 and len(z["trozos"]) == 43 and z["trozos"][-1]["mb"] == 2752
+          and z["alto"].get("pedidos_mb") == 2752 and z["antes"].get("config_vista") == "zram" and len(z["antes"].get("swaps", [])) == 5
           and z["camara"].get("fps_durante") == 26.9 and z["muestra"],
           lambda: f"leer_presion() de la muestra de zram: config {z['config']}, {len(z['trozos'])} trozos, alto {z['alto']}, camara {z['camara']}")
     res = {p: sin_hacer(sw.resumen_presion, lab[p]) for p in PRESIONES}
@@ -334,8 +334,8 @@ def check_swap() -> str:
     pout = lab["archivo"]["despues"]["pswpout_total"]
     ms = sorted(t["ms"] for t in lab["zram"]["trozos"])
     exige(cerca(a["a_swap_mb"], pout * 4 / 1024) and a["escrito_mb"] > 1000 and res["zram"]["ms_p50"] == sw.percentil(ms, 50)
-          and s["guarda"] and not res["zram"]["guarda"] and cerca(a["caida_fps_pct"], round(100 * (a["fps_antes"] - a["fps_durante"]) / a["fps_antes"], 1)),
-          lambda: f"resumen_presion() de las muestras: {res}; a_swap_mb = pswpout × 4 KiB, ms p50/p99 de los trozos, la guarda solo en sin-swap, "
+          and s["guarda"] and res["zram"]["guarda"] and not a["guarda"] and cerca(a["caida_fps_pct"], round(100 * (a["fps_antes"] - a["fps_durante"]) / a["fps_antes"], 1)),
+          lambda: f"resumen_presion() de las muestras: {res}; a_swap_mb = pswpout × 4 KiB, ms p50/p99 de los trozos, la guarda en zram y en sin-swap (no en el archivo), "
                   "y la caída de FPS en % de los de antes")
     rec = sin_hacer(sw.recomendar, list(res.values()), c)
     exige(rec["swap"] == "zram" and "archivo" in rec["descartadas"] and set(rec["validas"]) == {"zram", "sin-swap"},

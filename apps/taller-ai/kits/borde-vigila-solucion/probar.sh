@@ -52,7 +52,7 @@ import json
 h = json.load(open("hora.json"))
 for b in h["metricas"]:
     print(f"boot {b['boot_id'][:8]}: {b['n']} registros · atraso mediana {b['atraso_mediana_s']} s · máximo {b['atraso_max_s']} s · "
-          f"reloj de la Jetson {b['reloj_jetson_s']:+.0f} s")
+          f"reloj de la Jetson {round(b['reloj_jetson_s']):+d} s")   # round() da un entero: nunca «-0»
 print(f"con el máximo en lugar del mínimo, la hora de cada registro de ese arranque se correría ≈ {h['metricas'][0]['atraso_max_s'] / 60:.0f} min")
 PY
 

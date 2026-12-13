@@ -30,12 +30,12 @@
       {
         "que": "Un corte de red",
         "ref": "el buffer aguanta 18.3 días sin red; Prometheus acepta lo que llegue hasta 7 días tarde, en su hora",
-        "taller": "a escala, en contenedores de tu Mac (REAL, no es la Jetson): 50.6 s sin red, el atraso llegó en 14.6 s con su hora de origen, dentro del hueco"
+        "taller": "a escala, en contenedores de tu Mac (REAL, no es la Jetson): 50.4 s sin red, el atraso llegó en 43.9 s con su hora de origen, dentro del hueco"
       },
       {
         "que": "Las alertas",
         "ref": "Silencio ≈ 4 min después del corte; ImagenesCambiaron ≈ 12 min después de cambiar la luz, y sigue prendida ≈ 60 min después de arreglarla",
-        "taller": "5 escenarios en 348.8 s, fallas 0, con los relojes a escala: Silencio en 27.2 s, ImagenesCambiaron en 29.3 s, ModeloEmpeoro en 33.4 s"
+        "taller": "5 escenarios en 385.9 s, fallas 0, con los relojes a escala: Silencio en 27.1 s, ImagenesCambiaron en 27.1 s, ModeloEmpeoro en 39.7 s"
       },
       {
         "que": "El drift",
@@ -88,10 +88,10 @@
           "reloj"
         ],
         "comprueba": {
-          "code": "python3 - <<'EOF'\n# Por qué el MÍNIMO de recibido − hora_mono: lo que tardó en llegar solo SUMA. Con la mediana o el promedio, el atraso del corte\n# de red (20 min) movería la hora de todo el arranque.\nimport json\nh = json.load(open(\"hora.json\"))\nfor b in h[\"metricas\"]:\n    print(f\"boot {b['boot_id'][:8]}: {b['n']} registros · atraso mediana {b['atraso_mediana_s']} s · máximo {b['atraso_max_s']} s · \"\n          f\"reloj de la Jetson {b['reloj_jetson_s']:+.0f} s\")\nprint(f\"con el máximo en lugar del mínimo, la hora de cada registro de ese arranque se correría ≈ {h['metricas'][0]['atraso_max_s'] / 60:.0f} min\")\nEOF",
+          "code": "python3 - <<'EOF'\n# Por qué el MÍNIMO de recibido − hora_mono: lo que tardó en llegar solo SUMA. Con la mediana o el promedio, el atraso del corte\n# de red (20 min) movería la hora de todo el arranque.\nimport json\nh = json.load(open(\"hora.json\"))\nfor b in h[\"metricas\"]:\n    print(f\"boot {b['boot_id'][:8]}: {b['n']} registros · atraso mediana {b['atraso_mediana_s']} s · máximo {b['atraso_max_s']} s · \"\n          f\"reloj de la Jetson {round(b['reloj_jetson_s']):+d} s\")   # round() da un entero: nunca «-0»\nprint(f\"con el máximo en lugar del mínimo, la hora de cada registro de ese arranque se correría ≈ {h['metricas'][0]['atraso_max_s'] / 60:.0f} min\")\nEOF",
           "nota": "REAL en tu Mac, sobre la corrida de MUESTRA de 4 h (<code>mundo/muestras/corrida/</code>: los datos los inventó el kit con semilla fija; el cálculo es tuyo y de verdad). El «-0 s» es un cero redondeado.",
           "donde": "mac",
-          "salida": "boot 448b88da: 200 registros · atraso mediana 1.1 s · máximo 1210.7 s · reloj de la Jetson -0 s\nboot 545b7677: 27 registros · atraso mediana 1.0 s · máximo 1.9 s · reloj de la Jetson -421 s\ncon el máximo en lugar del mínimo, la hora de cada registro de ese arranque se correría ≈ 20 min"
+          "salida": "boot 448b88da: 200 registros · atraso mediana 1.1 s · máximo 1210.7 s · reloj de la Jetson +0 s\nboot 545b7677: 27 registros · atraso mediana 1.0 s · máximo 1.9 s · reloj de la Jetson -421 s\ncon el máximo en lugar del mínimo, la hora de cada registro de ese arranque se correría ≈ 20 min"
         }
       },
       {
@@ -145,7 +145,7 @@
         },
         "taller": {
           "cuenta": "a escala, en contenedores de tu Mac (REAL, no es la Jetson): la red cortada",
-          "valor": "50.6 s sin red; el atraso llegó en 14.6 s, con su hora de origen"
+          "valor": "50.4 s sin red; el atraso llegó en 43.9 s, con su hora de origen"
         },
         "decide": "Primero van los eventos (lo que decidió la banda, su trabajo) y después las métricas (lo que sirve para vigilar). Con una red mala, el tiempo se gasta en lo que importa; si se vuelve a caer, lo que quedó pendiente son métricas.",
         "conceptos": [
@@ -186,7 +186,7 @@
         },
         "taller": {
           "cuenta": "la prueba grande en contenedores de tu Mac (REAL, no es la Jetson)",
-          "valor": "2,366 muestras en 113 peticiones de remote write, 0 rechazadas por viejas"
+          "valor": "2,588 muestras en 117 peticiones de remote write, 0 rechazadas por viejas"
         },
         "decide": "Lo que ya no cabe en la ventana, el puente lo aparta (<code>fuera_de_ventana</code>) en lugar de mandarlo: una sola muestra demasiado vieja haría que Prometheus rechazara el lote entero. Lo apartado sigue en <code>recibido.db</code>, y <code>drift.py</code> y <code>huecos.py</code> lo leen de ahí.",
         "conceptos": [
@@ -204,7 +204,7 @@
         },
         "taller": {
           "cuenta": "la prueba grande con los relojes a escala (Silencio a 20 s, <code>for</code> de 5 a 10 s, ventana de drift de 45 s)",
-          "valor": "Silencio en 27.2 s; ImagenesCambiaron en 29.3 s, y se apagó 50.1 s después de volver la luz (≈ una ventana)"
+          "valor": "Silencio en 27.1 s; ImagenesCambiaron en 27.1 s, y se apagó 54.3 s después de volver la luz (≈ una ventana)"
         },
         "decide": "Que ImagenesCambiaron siga prendida una hora después de arreglar la luz es el precio de una ventana de 60 min: con una más corta habría más falsas alarmas. Quien la ve sabe que «se apaga sola cuando la ventana se limpia». Silencio no lleva offset: tiene que mirar «ahora».",
         "conceptos": [
@@ -221,7 +221,7 @@
       "en": "observability, monitoring, metric, time series",
       "def": "Monitorear es mirar números que ya sabes que importan; observabilidad, poder saber qué pasa adentro sin ir a ver. Una métrica es un número con nombre y etiquetas; su historia, una serie de tiempo.",
       "analogia": "El tablero del coche: no abres el motor para saber que está caliente; la aguja te lo dice, y la bitácora del taller guarda cómo se movió.",
-      "importa": "La Jetson está en una bodega sin pantalla y nadie de modelos está junto a ella. El vigía manda 595 series (en la prueba grande): temperaturas por zona, memoria, GPU, modo de energía, productos, dudosos, brillo, nitidez… Los nombres llevan la unidad en inglés y en su base, como pide Prometheus: <code>dojo_temp_celsius</code>, <code>dojo_memoria_disponible_bytes</code>, <code>dojo_reloj_desfase_seconds</code>.",
+      "importa": "La Jetson está en una bodega sin pantalla y nadie de modelos está junto a ella. El vigía manda 601 series (en la prueba grande): temperaturas por zona, memoria, GPU, modo de energía, productos, dudosos, brillo, nitidez… Los nombres llevan la unidad en inglés y en su base, como pide Prometheus: <code>dojo_temp_celsius</code>, <code>dojo_memoria_disponible_bytes</code>, <code>dojo_reloj_desfase_seconds</code>.",
       "trampa": "Medir todo «por si acaso»: cada serie cuesta disco en la microSD y atención de quien mira. Aquí cada una contesta una pregunta: ¿está viva?, ¿se calienta?, ¿cambió la luz?, ¿decide peor?"
     },
     {
@@ -395,7 +395,7 @@
       },
       {
         "que": "mac/raiz_falsa.py, reproducir.py y las dos pruebas",
-        "detalle": "Un <code>/sys</code> y <code>/proc</code> falsos con la forma de la Nano; la corrida de muestra como si llegara ahora (para ver las alertas sin Jetson); <code>probar-py36.sh</code> (≈ 1 min: el vigía, la tabla y el enviador con Python 3.6.9) y <code>probar-vigila.sh</code> (≈ 12 min: todo junto y 5 escenarios, 348.8 s en la Mac donde se escribió el kit)."
+        "detalle": "Un <code>/sys</code> y <code>/proc</code> falsos con la forma de la Nano; la corrida de muestra como si llegara ahora (para ver las alertas sin Jetson); <code>probar-py36.sh</code> (≈ 1 min: el vigía, la tabla y el enviador con Python 3.6.9) y <code>probar-vigila.sh</code> (≈ 12 min: todo junto y 5 escenarios, 385.9 s en la Mac donde se escribió el kit)."
       },
       {
         "que": "jetson/preparar.sh, jalar.sh, servicio.sh, vigia-una-vez.sh, estado.sh, sin-red.sh y cambiar-luz.sh",
@@ -572,13 +572,13 @@
           "code": "python3 mac/raiz_falsa.py ~/dojo-b8/raiz",
           "nota": "Arma un <code>/sys</code> y un <code>/proc</code> falsos con la forma de la Nano en 5 W, e imprime su <code>boot_id</code> (falso).",
           "donde": "mac",
-          "salida": "6426ca22-6b83-4a4e-9cf5-b3d4e828ce3d"
+          "salida": "2c5ae686-8de2-485d-a8e3-efcbc9646967"
         },
         {
           "code": "env DOJO_OFFLINE=mundo/de-otras/b6/offline DOJO_VIGIA_IMAGEN=~/dojo-b8/imagen.json DOJO_BANDA_VIVO=~/dojo-b8/banda.json \\\n  DOJO_OTA_VIVO=~/dojo-b8/ota.json DOJO_VIGIA_VIVO=~/dojo-b8/vivo \\\n  python3 imagen/vigila/vigia.py --una-vez --raiz ~/dojo-b8/raiz --datos ~/dojo-b8/datos --modelos ~/dojo-b8/modelos",
           "nota": "REAL en tu Mac contra el <code>/sys</code> falso: no es la Jetson. Sin banda corriendo, <code>fps</code> y la imagen salen vacíos. El registro pesa 1016 B y <code>validar</code> dice ok.",
           "donde": "mac",
-          "salida": "### raiz\n~/dojo-b8/raiz\n### boot_id\n6426ca22-6b83-4a4e-9cf5-b3d4e828ce3d\n### zonas\nAO-therm 41.5\nCPU-therm 45.0\nGPU-therm 44.0\nPLL-therm 43.0\nPMIC-Die 100.0\nthermal-fan-est 44.5\n### memoria\ndisponible_mb 1400.0\nnvmap_mb 311.2\nswap_usado_mb 81.2\ntotal_mb 3964.1\n### gpu\ncarga 0.62\ncur_mhz 640.0\ntope_mhz 640.0\n### cpu\nen_linea 2\ntope_mhz 918.0\n### modo\n5W (sysfs)\n### banda\nfps None\nvivo no (¿corre la banda en este contenedor?)\n### ota\nfase None\nranura None\nversion None\n### buffer\natraso_eventos None\natraso_metricas None\ndisco_libre_mb None\nenviador_fallas None\nmetricas_perdidas 0\n### imagen\nsin ~/dojo-b8/imagen.json (el gancho escribe cuando la banda corre)\n### registro\n{\"arranque\":\"f49efcd03e014ec0bcd35447d3801f72\",\"banda\":\"b1\",\"banda_cuentas\":{\"dudoso\":0,\"fps\":[],\"guardados\":0,\"no\":0,\"ok\":0,\"perdidos_disco\":0,\"productos\":0},\"boot_id\":\"6426ca22-6b83-4a4e-9cf5-b3d4e828ce3d\",\"buffer\":{\"atraso_eventos\":null,\"atraso_metricas\":null,\"disco_libre_mb\":null,\"enviador_fallas\":null,\"metricas_perdidas\":0},\"cpu\":{\"en_linea\":2,\"tope_mhz\":918.0},\"gpu\":{\"carga\":[0.62,0.62,0.62],\"cur_mhz\":640.0,\"tope_mhz\":640.0},\"hora\":\"2026-12-13T11:26:56.680-06:00\",\"hora_mono\":84632.309,\"id\":\"b1-f49efcd0-m1\",\"imagen\":{\"brillo\":[],\"errores\":0,\"ms\":0.0,\"n\":0,\"nitidez\":[]},\"mem_mb\":{\"disponible\":[1400.0,1400.0,1400.0],\"nvmap\":311.2,\"swap_usado\":81.2,\"total\":3964.1},\"modo\":{\"fuente\":\"sysfs\",\"nombre\":\"5W\"},\"muestras\":1,\"ota\":{\"fase\":null,\"ranura\":null,\"version\":null},\"seq\":1,\"temp\":{\"AO-therm\":[41.5,41.5,41.5],\"CPU-therm\":[45.0,45.0,45.0],\"GPU-therm\":[44.0,44.0,44.0],\"PLL-therm\":[43.0,43.0,43.0],\"PMIC-Die\":[100.0,100.0,100.0],\"thermal-fan-est\":[44.5,44.5,44.5]},\"ventana_s\":60.0,\"version\":\"metricas v1\"}\n### bytes\n1016\n### validar\nok"
+          "salida": "### raiz\n~/dojo-b8/raiz\n### boot_id\n2c5ae686-8de2-485d-a8e3-efcbc9646967\n### zonas\nAO-therm 41.5\nCPU-therm 45.0\nGPU-therm 44.0\nPLL-therm 43.0\nPMIC-Die 100.0\nthermal-fan-est 44.5\n### memoria\ndisponible_mb 1400.0\nnvmap_mb 311.2\nswap_usado_mb 81.2\ntotal_mb 3964.1\n### gpu\ncarga 0.62\ncur_mhz 640.0\ntope_mhz 640.0\n### cpu\nen_linea 2\ntope_mhz 918.0\n### modo\n5W (sysfs)\n### banda\nfps None\nvivo no (¿corre la banda en este contenedor?)\n### ota\nfase None\nranura None\nversion None\n### buffer\natraso_eventos None\natraso_metricas None\ndisco_libre_mb None\nenviador_fallas None\nmetricas_perdidas 0\n### imagen\nsin ~/dojo-b8/imagen.json (el gancho escribe cuando la banda corre)\n### registro\n{\"arranque\":\"60b1463f4967473d86b2e7fbda20fdaf\",\"banda\":\"b1\",\"banda_cuentas\":{\"dudoso\":0,\"fps\":[],\"guardados\":0,\"no\":0,\"ok\":0,\"perdidos_disco\":0,\"productos\":0},\"boot_id\":\"2c5ae686-8de2-485d-a8e3-efcbc9646967\",\"buffer\":{\"atraso_eventos\":null,\"atraso_metricas\":null,\"disco_libre_mb\":null,\"enviador_fallas\":null,\"metricas_perdidas\":0},\"cpu\":{\"en_linea\":2,\"tope_mhz\":918.0},\"gpu\":{\"carga\":[0.62,0.62,0.62],\"cur_mhz\":640.0,\"tope_mhz\":640.0},\"hora\":\"2026-12-13T12:29:53.036-06:00\",\"hora_mono\":88408.715,\"id\":\"b1-60b1463f-m1\",\"imagen\":{\"brillo\":[],\"errores\":0,\"ms\":0.0,\"n\":0,\"nitidez\":[]},\"mem_mb\":{\"disponible\":[1400.0,1400.0,1400.0],\"nvmap\":311.2,\"swap_usado\":81.2,\"total\":3964.1},\"modo\":{\"fuente\":\"sysfs\",\"nombre\":\"5W\"},\"muestras\":1,\"ota\":{\"fase\":null,\"ranura\":null,\"version\":null},\"seq\":1,\"temp\":{\"AO-therm\":[41.5,41.5,41.5],\"CPU-therm\":[45.0,45.0,45.0],\"GPU-therm\":[44.0,44.0,44.0],\"PLL-therm\":[43.0,43.0,43.0],\"PMIC-Die\":[100.0,100.0,100.0],\"thermal-fan-est\":[44.5,44.5,44.5]},\"ventana_s\":60.0,\"version\":\"metricas v1\"}\n### bytes\n1016\n### validar\nok"
         },
         {
           "code": "sed -n '/^### zonas/,/^### cpu/p;/^### validar/,/^### fin/p' entrada/vigia-una-vez.txt",
@@ -863,7 +863,7 @@
         "ausencia",
         "aprovisionado"
       ],
-      "explica": "Una <b>regla de alerta</b> es una consulta de PromQL que Prometheus evalúa cada 15 s; si da algo durante <code>for</code>, manda la alerta a <b>Alertmanager</b>, que la agrupa, decide a quién (por la etiqueta <code>familia</code>) y qué callar. Escribes tres familias: <b>red</b> (Silencio), <b>vigilancia</b> (PuenteCaido y Watchdog: vigilar al vigilante), <b>equipo</b> (Caliente, MemoriaBaja, RelojMal) y <b>modelo</b> (ImagenesCambiaron y ModeloEmpeoro). Cada alerta de equipo y de modelo lleva la <b>compuerta</b> <code>unless on(banda) (…lo que dispara Silencio…)</code>: con la red caída no gritan las que dependen de datos que no llegan. Sus grupos llevan <code>query_offset: 2m</code>: sus datos llegan un par de minutos tarde siempre. Las reglas se prueban <b>antes</b> de prenderlas con <code>promtool test rules</code>: series inventadas minuto a minuto y lo que debe disparar en cada momento (como en <code>c01-monitoreo</code>). promtool no evalúa la inhibición de Alertmanager: esa la prueba en vivo <code>mac/probar-vigila.sh</code>. Esa prueba grande junta todo en contenedores de tu Mac: la banda, el vigía, el enviador, el receptor, el <b>puente</b> (remote write a mano), Prometheus v3.16.0, Alertmanager v0.35.1, Grafana 13.4.0 y el buzón, y corre 5 escenarios con los relojes a escala. 348.8 s, fallas 0. No es la Jetson.",
+      "explica": "Una <b>regla de alerta</b> es una consulta de PromQL que Prometheus evalúa cada 15 s; si da algo durante <code>for</code>, manda la alerta a <b>Alertmanager</b>, que la agrupa, decide a quién (por la etiqueta <code>familia</code>) y qué callar. Escribes tres familias: <b>red</b> (Silencio), <b>vigilancia</b> (PuenteCaido y Watchdog: vigilar al vigilante), <b>equipo</b> (Caliente, MemoriaBaja, RelojMal) y <b>modelo</b> (ImagenesCambiaron y ModeloEmpeoro). Cada alerta de equipo y de modelo lleva la <b>compuerta</b> <code>unless on(banda) (…lo que dispara Silencio…)</code>: con la red caída no gritan las que dependen de datos que no llegan. Sus grupos llevan <code>query_offset: 2m</code>: sus datos llegan un par de minutos tarde siempre. Las reglas se prueban <b>antes</b> de prenderlas con <code>promtool test rules</code>: series inventadas minuto a minuto y lo que debe disparar en cada momento (como en <code>c01-monitoreo</code>). promtool no evalúa la inhibición de Alertmanager: esa la prueba en vivo <code>mac/probar-vigila.sh</code>. Esa prueba grande junta todo en contenedores de tu Mac: la banda, el vigía, el enviador, el receptor, el <b>puente</b> (remote write a mano), Prometheus v3.16.0, Alertmanager v0.35.1, Grafana 13.4.0 y el buzón, y corre 5 escenarios con los relojes a escala. 385.9 s, fallas 0. No es la Jetson.",
       "codigo": [
         {
           "lang": "yaml",
@@ -911,27 +911,27 @@
         },
         {
           "code": "grep -E '^(### |✓|✗|fallas|segundos)' entrada/mac-vigila.txt",
-          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. Solo las líneas de resultado: los 5 escenarios, fallas 0, 348.8 s.",
+          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. Solo las líneas de resultado: los 5 escenarios, fallas 0, 385.9 s.",
           "donde": "contenedor",
-          "salida": "### config\n### arranque\n### a-normal\n✓ las métricas llegan a Prometheus (vigía → enviador → receptor → puente → remote write)\n✓ Grafana responde y aprovisionó el tablero «Banda vigilada»\n✓ tu referencia de campo salió de los primeros 983 productos\n✓ el puente ya manda el drift contra tu referencia\n✓ con todo normal, ninguna alerta de modelo\n### c-luz\n✓ ImagenesCambiaron disparó\n✓ ModeloEmpeoro NO (es la luz, no el modelo)\n✓ con la luz de vuelta, se apaga\n### d-modelo-peor\n✓ ModeloEmpeoro disparó\n✓ ImagenesCambiaron NO (las imágenes no cambiaron)\n✓ con el modelo de antes, se apaga\n### b-red-caida\n✓ Silencio disparó\n✓ ninguna alerta de modelo con la red caída (la compuerta de tus reglas)\n✓ la inhibición (segunda capa) calla una de modelo de b1 y no la de b2\n✓ llegó el atraso y Silencio se apagó\n✓ lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)\n✓ huecos.py dice «red» para ese rato\n### e-corte-de-luz\n✓ dojo_reloj_desfase_seconds ≈ −300: la hora se reconstruye con el desfase de ESE arranque\n✓ huecos.py dice «luz» (otro boot_id)\n### f-disco-lleno\n### buzon\n### puente\n### resultado\nsegundos 348.8\nfallas 0\n### fin"
+          "salida": "### config\n### arranque\n### a-normal\n✓ las métricas llegan a Prometheus (vigía → enviador → receptor → puente → remote write)\n✓ Grafana responde y aprovisionó el tablero «Banda vigilada»\n✓ tu referencia de campo salió de los primeros 987 productos\n✓ el puente ya manda el drift contra tu referencia\n✓ con todo normal, ninguna alerta de modelo\n### c-luz\n✓ ImagenesCambiaron disparó\n✓ ModeloEmpeoro NO (es la luz, no el modelo)\n✓ con la luz de vuelta, se apaga\n### d-modelo-peor\n✓ ModeloEmpeoro disparó\n✓ ImagenesCambiaron NO (las imágenes no cambiaron)\n✓ con el modelo de antes, se apaga\n### b-red-caida\n✓ Silencio disparó\n✓ ninguna alerta de modelo con la red caída (la compuerta de tus reglas)\n✓ la inhibición (segunda capa) calla una de modelo de b1 y no la de b2\n✓ llegó el atraso y Silencio se apagó\n✓ lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)\n✓ huecos.py dice «red» para ese rato\n### e-corte-de-luz\n✓ dojo_reloj_desfase_seconds ≈ −300: la hora se reconstruye con el desfase de ESE arranque\n✓ huecos.py dice «luz» (otro boot_id)\n### f-disco-lleno\n### buzon\n### puente\n### resultado\nsegundos 385.9\nfallas 0\n### fin"
         },
         {
           "code": "sed -n '/^### c-luz/,/^### d-modelo-peor/p' entrada/mac-vigila.txt",
-          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. La luz baja: ImagenesCambiaron en 29.3 s (PSI de brillo 3.10002094161856, z ≈ 0), sin ModeloEmpeoro; con la luz de vuelta se apaga en 50.1 s, lo que tarda en limpiarse la ventana de drift (45 s a escala; 60 min en la bodega).",
+          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. La luz baja: ImagenesCambiaron en 27.1 s (PSI de brillo 2.632474977936402, z ≈ 0), sin ModeloEmpeoro; con la luz de vuelta se apaga en 54.3 s, lo que tarda en limpiarse la ventana de drift (45 s a escala; 60 min en la bodega).",
           "donde": "contenedor",
-          "salida": "### c-luz\n  escena oscura desde 11:20:41\n  (en 29.3 s)\n✓ ImagenesCambiaron disparó\n  psi brillo 3.10002094161856 · z 0.03130271047937895\n✓ ModeloEmpeoro NO (es la luz, no el modelo)\n  alerta ImagenesCambiaron banda=b1 familia=modelo active\n  (en 50.1 s)\n✓ con la luz de vuelta, se apaga\n### d-modelo-peor"
+          "salida": "### c-luz\n  escena oscura desde 12:49:21\n  (en 27.1 s)\n✓ ImagenesCambiaron disparó\n  psi brillo 2.632474977936402 · z -1.0783904769791244\n✓ ModeloEmpeoro NO (es la luz, no el modelo)\n  alerta ImagenesCambiaron banda=b1 familia=modelo active\n  (en 54.3 s)\n✓ con la luz de vuelta, se apaga\n### d-modelo-peor"
         },
         {
           "code": "sed -n '/^### b-red-caida/,/^### e-corte-de-luz/p' entrada/mac-vigila.txt",
-          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. La red cortada: Silencio en 27.2 s, ninguna de modelo (la compuerta), la inhibición calla una alerta de prueba de b1 y no la de b2, y al volver la red (50.6 s sin red) el atraso llega en 14.6 s con su hora de origen, dentro del hueco.",
+          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. La red cortada: Silencio en 27.1 s, ninguna de modelo (la compuerta), la inhibición calla una alerta de prueba de b1 y no la de b2, y al volver la red (50.4 s sin red) el atraso llega en 43.9 s con su hora de origen, dentro del hueco.",
           "donde": "contenedor",
-          "salida": "### b-red-caida\n  red cortada 11:23:25\n  (en 27.2 s)\n✓ Silencio disparó\n✓ ninguna alerta de modelo con la red caída (la compuerta de tus reglas)\n  alerta PruebaModelo banda=b2 familia=modelo active\n  alerta PruebaModelo banda=b1 familia=modelo suppressed (la calla c321ad8923b32310)\n  alerta Silencio banda=b1 familia=red active\n✓ la inhibición (segunda capa) calla una de modelo de b1 y no la de b2\n  red de vuelta 11:24:16 · 50.6 s sin red\n  (en 14.6 s)\n✓ llegó el atraso y Silencio se apagó\n  muestras distintas de dojo_productos_por_ventana con hora DENTRO del hueco: 3\n✓ lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)\n  eventos   2026-12-13T11:23:25-06:00        59             6 red\n  metricas  2026-12-13T11:23:25-06:00        59             6 red\n✓ huecos.py dice «red» para ese rato\n### e-corte-de-luz"
+          "salida": "### b-red-caida\n  red cortada 12:52:14\n  (en 27.1 s)\n✓ Silencio disparó\n✓ ninguna alerta de modelo con la red caída (la compuerta de tus reglas)\n  alerta PruebaModelo banda=b2 familia=modelo active\n  alerta PruebaModelo banda=b1 familia=modelo suppressed (la calla c321ad8923b32310)\n  alerta Silencio banda=b1 familia=red active\n✓ la inhibición (segunda capa) calla una de modelo de b1 y no la de b2\n  red de vuelta 12:53:04 · 50.4 s sin red\n  (en 43.9 s)\n✓ llegó el atraso y Silencio se apagó\n  muestras de dojo_productos_por_ventana con hora DENTRO del hueco (39 s): 7\n✓ lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)\n  metricas  2026-12-13T12:51:20-06:00        12             0 proceso\n  eventos   2026-12-13T12:52:13-06:00        92            12 red\n  metricas  2026-12-13T12:52:13-06:00        92            12 red\n✓ huecos.py dice «red» para ese rato\n### e-corte-de-luz"
         },
         {
           "code": "sed -n '/^### e-corte-de-luz/,/^### f-disco-lleno/p' entrada/mac-vigila.txt",
-          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. El corte de luz: otro <code>boot_id</code> y el reloj 300 s atrás. La hora se reconstruye con el desfase de ese arranque y <code>dojo_reloj_desfase_seconds</code> marca -300.60891127586365 en 8.5 s; <code>huecos.py</code> dice «luz».",
+          "nota": "REAL en contenedores de tu Mac con un <code>/sys</code> falso y engines falsos: <b>no es la Jetson</b> (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido y los relojes van a escala: Silencio a 20 s en lugar de 180). Lo corrió <code>mac/probar-vigila.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. El corte de luz: otro <code>boot_id</code> y el reloj 300 s atrás. La hora se reconstruye con el desfase de ese arranque y <code>dojo_reloj_desfase_seconds</code> marca -300.80092191696167 en 8.4 s; <code>huecos.py</code> dice «luz».",
           "donde": "contenedor",
-          "salida": "### e-corte-de-luz\n  079edbd7-6713-4a40-a42d-736a0178fca1\n  «se fue la luz» 25.2 s: otro boot_id y el reloj 300 s atrás\n  (en 8.5 s)\n✓ dojo_reloj_desfase_seconds ≈ −300: la hora se reconstruye con el desfase de ESE arranque\n  dojo_reloj_desfase_seconds -300.60891127586365\n  → hora.json\n  metricas  2026-12-13T11:23:25-06:00        59             6 red\n  metricas  2026-12-13T11:24:40-06:00        32             0 luz\n  eventos   2026-12-13T11:24:42-06:00        26             0 luz\n✓ huecos.py dice «luz» (otro boot_id)\n### f-disco-lleno"
+          "salida": "### e-corte-de-luz\n  d6af1d7c-abec-4c3d-a454-39cea865bc4b\n  «se fue la luz» 25.2 s: otro boot_id y el reloj 300 s atrás\n  (en 8.4 s)\n✓ dojo_reloj_desfase_seconds ≈ −300: la hora se reconstruye con el desfase de ESE arranque\n  dojo_reloj_desfase_seconds -300.80092191696167\n  → hora.json\n  metricas  2026-12-13T12:52:13-06:00        92            12 red\n  metricas  2026-12-13T12:53:57-06:00        32             0 luz\n  eventos   2026-12-13T12:53:59-06:00        26             0 luz\n✓ huecos.py dice «luz» (otro boot_id)\n### f-disco-lleno"
         },
         {
           "code": "grep -E '^(### |✓|✗|ok )' entrada/mac-py36.txt",
@@ -1012,7 +1012,7 @@
         },
         {
           "code": "bash mac/probar-py36.sh && bash mac/probar-vigila.sh",
-          "nota": "En tu Mac, con Docker Desktop prendido, tu imagen construida y tu <code>pipeline/</code> de los pasos 2 a 7. ≈ 1 min + ≈ 12 min. Arrancan y borran contenedores y volúmenes <code>dojo-prueba-*</code> (puertos 9992–9997). Lo que deberías ver (fuente: las capturas REALES del kit): <code>ok 27/27</code> en <code>entrada/mac-py36.txt</code> y <code>fallas 0</code> en <code>entrada/mac-vigila.txt</code> (el kit tardó 348.8 s). Tus segundos cambian; los ✓ no deberían.",
+          "nota": "En tu Mac, con Docker Desktop prendido, tu imagen construida y tu <code>pipeline/</code> de los pasos 2 a 7. ≈ 1 min + ≈ 12 min. Arrancan y borran contenedores y volúmenes <code>dojo-prueba-*</code> (puertos 9992–9997). Lo que deberías ver (fuente: las capturas REALES del kit): <code>ok 27/27</code> en <code>entrada/mac-py36.txt</code> y <code>fallas 0</code> en <code>entrada/mac-vigila.txt</code> (el kit tardó 385.9 s). Tus segundos cambian; los ✓ no deberían.",
           "donde": "mac-jetson",
           "salida": null
         },
@@ -1071,8 +1071,8 @@
           "salida": null
         },
         {
-          "code": "ssh jetson-dojo 'bash ~/dojo/vigila/sin-red.sh 20'",
-          "nota": "En la Jetson (pide <code>sudo</code> para <code>iptables</code>; la regla se quita sola). 20 min. Lo que deberías ver (MUESTRA en <code>entrada/sin-red.txt</code>): en la Jetson, el atraso creciendo minuto a minuto; en tu Mac, Silencio en el buzón a los ≈ 4 min (180 s + <code>for: 1m</code>, fuente: tus <code>reglas.yml</code>) y ninguna de modelo ni de equipo; al volver, las métricas de esos 20 min en Grafana en su hora (no amontonadas) y <code>huecos.py</code> dice «red» (fuente: <code>mac-vigila.txt</code>, escenario b, REAL en contenedores de la Mac a escala).",
+          "code": "ssh -t jetson-dojo 'sudo -v && bash ~/dojo/vigila/sin-red.sh 20'",
+          "nota": "En la Jetson. Pide <code>sudo</code> para <code>iptables</code>: <code>sudo -v</code> te pide tu contraseña al empezar, y por eso va <code>ssh -t</code> (sin una terminal, <code>sudo</code> no puede preguntarla). La regla se quita sola a los 20 min aunque se corte tu SSH: la quita un proceso de root que el script deja al empezar, porque el <code>sudo</code> de Ubuntu 18.04 recuerda tu contraseña solo 15 min y solo en esa terminal. 20 min. Lo que deberías ver (MUESTRA en <code>entrada/sin-red.txt</code>): en la Jetson, el atraso creciendo minuto a minuto; en tu Mac, Silencio en el buzón a los ≈ 4 min (180 s + <code>for: 1m</code>, fuente: tus <code>reglas.yml</code>) y ninguna de modelo ni de equipo; al volver, las métricas de esos 20 min en Grafana en su hora (no amontonadas) y <code>huecos.py</code> dice «red» (fuente: <code>mac-vigila.txt</code>, escenario b, REAL en contenedores de la Mac a escala).",
           "donde": "jetson",
           "salida": null
         },

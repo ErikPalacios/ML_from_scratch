@@ -70,12 +70,12 @@ paso "p2 verificar" python3 verificar.py identifica
 
 # paso 3 · grabar la microSD (en la Mac; la microSD de verdad no se toca aquí)
 py "pc sd" <<'EOF'
-# dd escribe la imagen DEScomprimida. El zip pesa 6,561,246,401 bytes (NVIDIA); lo de adentro es más: unzip -l lo dice.
-zip_gb = 6_561_246_401 / 1e9
-print(f"el zip: {zip_gb:.2f} GB · se baja una vez")
-for gb in (12, 16):                       # supuesto: el tamaño descomprimido; unzip -l da el real en el paso
-    for mbs in (20, 40, 80):              # supuesto: lo que escribe una microSD A1/U3 en un lector USB 3
-        print(f"  imagen de {gb} GB a {mbs} MB/s → {gb * 1000 / mbs / 60:4.1f} min")
+# dd escribe la imagen DEScomprimida. El zip pesa 6,561,246,401 bytes y trae adentro sd-blob-b01.img, de 13,816,037,376
+# (el índice del zip en el servidor de NVIDIA, leído el 2026-12-13; en el paso 3, unzip -l y grabar-sd.sh lo dicen).
+zip_gb, img_gb = 6_561_246_401 / 1e9, 13_816_037_376 / 1e9
+print(f"el zip: {zip_gb:.2f} GB · se baja una vez · adentro, la imagen: {img_gb:.2f} GB")
+for mbs in (20, 40, 80):                  # supuesto: lo que escribe una microSD A1/U3 en un lector USB 3
+    print(f"  {img_gb:.2f} GB a {mbs} MB/s → {img_gb * 1000 / mbs / 60:4.1f} min")
 EOF
 paso "p3 sin-zip" bash mac/grabar-sd.sh
 # Los discos de la Mac donde se prueba el kit no se publican: sin-discos.awk cambia esa lista por una nota.

@@ -118,8 +118,10 @@ MEM_SIN = num(r"sin él ([\d,]+)", MEM)
 MEM_ESC = num(r"el escritorio cuesta ([\d,]+) MiB", MEM)
 MEM_PCT = num(r"= (\d+) % de la memoria", MEM)
 SD = L("pc sd")
-SD_12_40 = num(r"12 GB a 40 MB/s →\s+([\d.]+) min", SD)
-SD_16_20 = num(r"16 GB a 20 MB/s →\s+([\d.]+) min", SD)
+SD_IMG = num(r"adentro, la imagen: ([\d.]+) GB", SD)
+SD_40 = num(r" a 40 MB/s →\s+([\d.]+) min", SD)
+SD_20 = num(r" a 20 MB/s →\s+([\d.]+) min", SD)
+SD_80 = num(r" a 80 MB/s →\s+([\d.]+) min", SD)
 CARGA = L("pc carga")
 CARGA_S = num(r"= (\d+) s = ", CARGA)
 CARGA_MIN_TXT = num(r"s = ([\d.]+) min", CARGA)
@@ -194,11 +196,11 @@ e["precalculos"] = {
          "comprueba": cmd(PY("pc jetpack"), L("pc jetpack"), "En tu Mac.")},
         {"id": "sd", "pregunta": "¿Cuánto tarda grabar la microSD?",
          "formula": "tiempo = tamaño de la imagen descomprimida ÷ lo que escribe la microSD por segundo",
-         "ref": {"cuenta": f"el zip pesa {BYTES_ZIP:,} bytes (≈ {BYTES_ZIP / 1e9:.2f} GB); lo de adentro, más (unzip -l lo dice en el paso 3)", "valor": f"una imagen de 12 GB a 40 MB/s: {SD_12_40} min. NVIDIA dice ≈ 10 min con Etcher por USB 3"},
-         "taller": {"cuenta": "de 12 a 16 GB (supuesto), de 20 a 80 MB/s (supuesto: según la microSD y el lector)", "valor": f"de unos minutos a {SD_16_20} min; más el CRC (1 a 3 min) y bajar el zip, según tu internet"},
-         "decide": "Graba con <code>/dev/rdiskN</code> (sin el caché de macOS) y una microSD A1/U3 de 64 GB: la mitad del tiempo. Si tarda más de 30 min, el lector o la microSD son lentos.",
+         "ref": {"cuenta": f"el zip pesa {BYTES_ZIP:,} bytes (≈ {BYTES_ZIP / 1e9:.2f} GB); adentro trae <code>sd-blob-b01.img</code>, de 13,816,037,376 bytes (≈ {SD_IMG} GB, el índice del zip de NVIDIA)", "valor": f"{SD_IMG} GB a 40 MB/s: {SD_40} min. NVIDIA dice ≈ 10 min con Etcher por USB 3, escribir y validar"},
+         "taller": {"cuenta": f"los mismos {SD_IMG} GB, de 20 a 80 MB/s (supuesto: según la microSD y el lector)", "valor": f"de {SD_80} a {SD_20} min; más el CRC (1 a 3 min) y bajar el zip, según tu internet"},
+         "decide": "Graba con <code>/dev/rdiskN</code> (sin el caché de macOS), que es bastante más rápido que <code>/dev/diskN</code>, y en una microSD de 32 GB o más (NVIDIA pide 32 GB UHS-1 como mínimo): la imagen sola ya ocupa 13.8 GB. Si tarda más de 30 min, el lector o la microSD son lentos.",
          "conceptos": ["imagen-sd"],
-         "comprueba": cmd(PY("pc sd"), SD, "En tu Mac. Los tamaños y las velocidades son supuestos; el paso 3 da los tuyos.")},
+         "comprueba": cmd(PY("pc sd"), SD, "En tu Mac. Los tamaños son los de NVIDIA; las velocidades, supuestos: el paso 3 da las tuyas.")},
         {"id": "memoria", "pregunta": "¿Cuánto cuesta dejar prendido el escritorio?",
          "formula": "lo disponible (MemAvailable) sin escritorio − lo disponible con escritorio; contra MEM_DISPONIBLE_MIN_MB = 2,800 (supuesto del kit)",
          "ref": {"cuenta": "GNOME en una Nano de 4 GB (dusty-nv: «alrededor de 800 MB»)", "valor": "casi una quinta parte de la memoria que CPU y GPU comparten"},
@@ -325,7 +327,7 @@ e["mundo"] = {
     "trae": [
         {"que": "jetson/leer-jetson.py y jetson/carga.py", "detalle": "Para Python 3.6 y sin paquetes, con <code>sudo</code>. El primero lee <code>nv_tegra_release</code>, los paquetes, la memoria, la swap, el disco, <code>nvpmodel -q</code>, el arranque, los usuarios (sin hashes: solo si la contraseña es la de fábrica), <code>sshd -T</code>, el INA3221, las cámaras, la red y los avisos del kernel. El segundo: 30 s de reposo, 5 min de carga y 60 s de enfriar."},
         {"que": "jetson/usuario.sh y jetson/sshd-dojo.conf", "detalle": "Crea tu usuario (si no existe), pone tu llave, espera a que confirmes que entra, pone el bloque «solo llave» hasta arriba de <code>/etc/ssh/sshd_config</code> (con respaldo y <code>sshd -t</code>) y bloquea la contraseña de <code>jetbot</code> y <code>nvidia</code>."},
-        {"que": "mac/grabar-sd.sh, mac/consola-serie.sh y mac/probar-ssh.sh", "detalle": "<code>grabar-sd.sh</code> revisa el CRC, el tamaño y el sha256 del zip, rechaza <code>disk0</code> y el disco de arranque, pide un disco externo o removible de 128 GB o menos, te pide escribirlo otra vez y graba con <code>unzip -p | dd</code>. <code>consola-serie.sh</code> abre <code>sudo screen</code> a 115200. <code>probar-ssh.sh</code> prueba tu llave, que sin llave no entra nadie y que root no entra."},
+        {"que": "mac/grabar-sd.sh, mac/consola-serie.sh y mac/probar-ssh.sh", "detalle": "<code>grabar-sd.sh</code> revisa el CRC, el tamaño y el sha256 del zip y que traiga una sola imagen <code>.img</code>; rechaza <code>disk0</code>, el disco de arranque y los discos virtuales; pide un disco externo o removible de 128 GB o menos donde quepa la imagen, te pide escribirlo otra vez y graba con <code>unzip -p | dd</code>. <code>consola-serie.sh</code> abre <code>sudo screen</code> a 115200. <code>probar-ssh.sh</code> prueba tu llave, que sin llave no entra nadie y que root no entra."},
         {"que": "caso.env y mundo/catalogo.json", "detalle": "Los números del caso, cada uno con su fuente: L4T_MIN (32.7), la imagen y su tamaño, la memoria (3,500 y 2,800 MiB), el disco (16 GB), el modo (MAXN), el riel (POM_5V_IN), el voltaje (4,750 mV), la carga (5 min) y las temperaturas. El catálogo: 10 versiones de L4T R32 con su JetPack, TensorRT y CUDA."},
         {"que": "verificar.py y romper.py", "detalle": "Los 8 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: un script de la Jetson «modernizado» para Python 3.7, el SSH con contraseña, el JetPack del JetBot aceptado, el riel de una Orin, una captura nueva con jetbot/jetbot y el script de grabar sin su guarda."},
     ],
@@ -415,13 +417,13 @@ G.append(dict(n=3, id="grabar", titulo="Grabar JetPack 4.6.1 en la microSD",
     explica="Si tu L4T es menor que 32.7 (la imagen del JetBot trae 32.5), se graba la microSD con la imagen de NVIDIA: JetPack 4.6.1, la última imagen de microSD de la Nano (4.6.2 a 4.6.6 llegan después por <code>apt</code>, si algún día hace falta). <b>Grabar borra todo lo que tiene la microSD</b>: si trae los cuadernos del JetBot o fotos, respáldalos antes. "
             "La imagen es un <b>archivo con el disco entero</b>: no se copian archivos, se estampa byte por byte con <code>dd</code> en <code>/dev/rdiskN</code>, el disco «crudo» de macOS. "
             f"Antes, <code>grabar-sd.sh</code> revisa que la descarga llegó completa: el <b>CRC</b> de lo que trae el zip (<code>unzip -t</code>) y su tamaño ({BYTES_ZIP:,} bytes, el que sirve NVIDIA). NVIDIA no publica un sha256: el script imprime el de tu descarga para que lo anotes en <code>caso.env</code>. "
-            "Y revisa el disco: nunca <code>disk0</code> ni el disco del que arranca tu Mac; externo (un lector USB) o removible (la ranura SD de una MacBook), de 128 GB o menos; y te pide escribirlo otra vez.",
+            "Y revisa el disco: nunca <code>disk0</code> ni el disco del que arranca tu Mac; nunca un disco <b>virtual</b> (un contenedor APFS o una imagen montada: <code>Virtual: Yes</code> en <code>diskutil info</code>); externo (un lector USB) o removible (la ranura SD de una MacBook), de 128 GB o menos y con espacio para los 13.8 GB de la imagen; y te pide escribirlo otra vez, con su nombre a la vista.",
     codigo=[archivo("mac/grabar-sd.sh", "bash", "Viene en el kit: corre en tu Mac.", base=KIT)],
     comandos=[
         jet("m3 descarga", "curl -L --fail -o ~/Downloads/jetson-nano-jp461-sd-card-image.zip \\\n  https://developer.download.nvidia.com/embedded/L4T/r32_Release_v7.1/JP_4.6.1_b110_SD_Card/Jeston_Nano/jetson-nano-jp461-sd-card-image.zip\nls -l ~/Downloads/jetson-nano-jp461-sd-card-image.zip",
             f"En tu Mac. Es a donde lleva https://developer.nvidia.com/jetson-nano-sd-card-image («Jeston» es un error de dedo de NVIDIA: así está la ruta). {BYTES_ZIP:,} bytes; el tiempo depende de tu internet.", donde="mac-jetson"),
         cmd("bash mac/grabar-sd.sh", L("p3 sin-zip"), "Sin argumentos, dice cómo se usa."),
-        cmd("bash mac/grabar-sd.sh .taller/demo.zip", L("p3 demo"), "Con un zip de prueba: el CRC pasa, imprime su sha256 y lista los discos externos; sin <code>diskN</code>, no graba."),
+        cmd("bash mac/grabar-sd.sh .taller/demo.zip", L("p3 demo"), "Con un zip de prueba: el CRC pasa, dice qué imagen trae y cuánto mide, imprime su sha256 y lista los discos externos; sin <code>diskN</code>, no graba."),
         cmd("bash mac/grabar-sd.sh .taller/demo.zip disk0", L("p3 guarda"), "La guarda: <code>disk0</code> es el disco de tu Mac."),
         cmd("cp .taller/demo.zip .taller/roto.zip && printf \"XXXX\" | dd of=.taller/roto.zip bs=1 seek=40 conv=notrunc\nbash mac/grabar-sd.sh .taller/roto.zip", L("p3 corrupto"), "Una descarga dañada: <code>unzip -t</code> la detecta y no se graba nada."),
         jet("m3 revisar", "bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip",
@@ -488,8 +490,8 @@ G.append(dict(n=6, id="ficha", titulo="Sin escritorio, y la ficha de tu Jetson",
             "<code>leer-jetson.py</code> solo lee (con <code>sudo</code>, porque <code>sshd -T</code>, <code>/etc/shadow</code> y <code>dmesg</code> lo piden) y deja la captura en <code>~/dojo/</code>; la traes con <code>scp</code>.",
     codigo=[{"lang": "python", "path": "pipeline/ficha.py", "code": code("pipeline/ficha.py"), "nota": "El archivo completo: lo del paso 2, <code>memoria()</code> y <code>ficha()</code>. <code>energia()</code>, <code>arranque()</code>, <code>usuarios()</code>, <code>sshd()</code> y <code>markdown()</code> vienen hechas."}],
     comandos=[
-        jet("j6 antes", "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'",
-            "En la Jetson, por SSH, todavía con escritorio. ≈ 10 s. <code>sudo</code> te pide tu contraseña de la Jetson (la del usuario, no la del SSH)."),
+        jet("j6 antes", "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'",
+            "En la Jetson, por SSH, todavía con escritorio. ≈ 10 s. <code>sudo</code> te pide tu contraseña de la Jetson (la del usuario, no la del SSH); para preguntarla necesita una terminal, y eso es la <code>-t</code> de <code>ssh</code>: sin ella, <code>sudo</code> se detiene con «no tty present»."),
         jet("j6 default", "ssh -t jetson-dojo 'sudo systemctl set-default multi-user.target && sudo reboot'",
             "En la Jetson. La conexión se corta con el reinicio: ≈ 1 min después, <code>ssh jetson-dojo</code> vuelve a entrar."),
         jet("j6 leer", "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py'\nmkdir -p entrada/anteriores && for f in antes-crudo jetson-crudo; do mv entrada/$f.txt entrada/anteriores/$f-$(date +%Y%m%d-%H%M%S).txt; done\nscp jetson-dojo:~/dojo/antes-crudo.txt jetson-dojo:~/dojo/jetson-crudo.txt entrada/",
@@ -514,11 +516,11 @@ G.append(dict(n=7, id="energia", titulo="La energía: nvpmodel, tegrastats y 5 m
             f"<code>carga.py</code> pone los 4 núcleos al 100 % durante 5 minutos y anota tegrastats y, cada segundo, el voltaje de la entrada; al final, si el kernel avisó «soctherm: OC ALARM» (sobrecorriente). Si el voltaje baja de {CASO['VOLTAJE_MIN_MV']} mV o hay avisos, la fuente se queda corta. La GPU no se carga aquí: eso llega en la estación 2, con TensorRT.",
     codigo=[{"lang": "python", "path": "pipeline/tegra.py", "code": code("pipeline/tegra.py"), "nota": "<code>linea()</code>, <code>filas()</code> y <code>resumen()</code> son tuyas; <code>markdown()</code> viene hecha."}],
     comandos=[
-        jet("j7 nvpmodel", "ssh jetson-dojo 'sudo nvpmodel -q'",
+        jet("j7 nvpmodel", "ssh -t jetson-dojo 'sudo nvpmodel -q'",
             "En la Jetson. Si no dice <code>NV Power Mode: MAXN</code> y <code>0</code>: <code>sudo nvpmodel -m 0</code> y otra vez <code>-q</code>."),
-        jet("j7 tegrastats", "ssh jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'",
-            "En la Jetson, 5 líneas en reposo."),
-        jet("j7 carga", "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'\nmv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt\nscp jetson-dojo:~/dojo/carga-crudo.txt entrada/",
+        jet("j7 tegrastats", "ssh -t jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'",
+            "En la Jetson, 5 líneas en reposo. Prueba también sin <code>sudo</code> (<code>ssh jetson-dojo 'timeout 5 tegrastats --interval 1000'</code>) y anota si sale igual: las estaciones que siguen lo usan sin <code>sudo</code>."),
+        jet("j7 carga", "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'\nmv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt\nscp jetson-dojo:~/dojo/carga-crudo.txt entrada/",
             "En la Jetson, con el barril y el J48, sobre la mesa y sin nadie más usándola: ≈ 6.5 min. Luego, en tu Mac, la captura a <code>entrada/</code>.", donde="mac-jetson"),
         cmd("sed -n '/^### tegrastats/,/^### voltaje/p' entrada/carga-crudo.txt | sed -n '40p'", L("p7 linea"), "Una línea de la muestra, a los 39 s: ya en la carga."),
         cmd("python3 pipeline/tegra.py --muestra micro-usb", USB, "La misma Jetson con la fuente de micro-USB: el voltaje baja y el kernel avisa."),

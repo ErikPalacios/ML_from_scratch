@@ -8,7 +8,8 @@
 #   bash mac/consola-serie.sh
 #
 # Es lo que dice la guía de NVIDIA para macOS (sudo screen /dev/cu.usbmodem… 115200). Para salir de screen: Ctrl+A,
-# después K, y «y». Si no sale la pantalla de configuración, presiona la barra espaciadora (NVIDIA).
+# después K, y «y». Si no sale la pantalla de configuración, presiona la barra espaciadora o Enter (la consola no se
+# redibuja sola al conectarte).
 set -euo pipefail
 
 PUERTOS=(/dev/cu.usbmodem*)

@@ -10,6 +10,7 @@ swapfree_mb 2048
 swaptotal_mb 2048
 cgroup_disponible_mb 
 reserva_mb 300
+zram_ram_por_mib 0.60
 disco mmcblk0 ok
 oom_score_adj 1000 (esta prueba es la primera que el OOM killer mataría)
 ### trozos

@@ -37,6 +37,8 @@ const HOJA_RECORRIDO = 'https://hojas.trueml.app/recorrido/';
 const SENSEI = JSON.parse(readFileSync(join(ROOT, 'content', 'sensei.json'), 'utf8'));
 // por línea y número («c01:7»): Sensei enlaza las del tronco e IA Privada las de su rama («ia-privada:3»)
 const SENSEI_POR_EST = new Map(SENSEI.estaciones.map((x) => [`${x.linea || TRONCO.caso}:${x.num}`, x]));
+// Un simulador de Arma tu servidor para contrastar (opcional, «arma» en teoria-ramas.json, escrito a mano).
+const TEORIA_RAMAS = JSON.parse(readFileSync(join(ROOT, 'content', 'teoria-ramas.json'), 'utf8')).ramas;
 const SENSEI_TRONCO = new Map(SENSEI.estaciones.filter((x) => (x.linea || TRONCO.caso) === TRONCO.caso).map((x) => [x.num, x]));
 const ESTACIONES = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) => f.endsWith('.json')).sort().map((f) => {
   const e = JSON.parse(readFileSync(join(ROOT, 'content', 'estaciones', f), 'utf8'));
@@ -47,6 +49,7 @@ const ESTACIONES = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) =
   enLinea(normalizar(e));   // slug, url, línea y etapa de la T; c01 → ref
   e.prompt = Object.fromEntries(Object.entries(e.prompts).map(([k, p]) => [k, readFileSync(join(ROOT, p), 'utf8').trim()]));
   e.sensei = SENSEI_POR_EST.get(`${e.linea.id}:${e.num}`) || null;
+  e.arma = (TEORIA_RAMAS[e.linea.id] && TEORIA_RAMAS[e.linea.id][e.id] && TEORIA_RAMAS[e.linea.id][e.id].arma) || null;
   // Las prácticas desde cero: cada una con su página, debajo de la de la estación.
   e.practicas = (e.practicas || []).map((rel) => {
     const p = JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));

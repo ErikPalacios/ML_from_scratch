@@ -106,7 +106,7 @@
           "cuenta": "los engines de la muestra",
           "valor": "91 MiB el de FP32 y 47 MiB el de FP16: los pesos más lo que TensorRT guarda de cada capa"
         },
-        "decide": "FP16 pesa la mitad, lee la mitad de memoria por foto y la GPU de la Nano hace el doble de cuentas por segundo en FP16 (472 contra ≈ 236 GFLOPS). INT8 pesaría la cuarta parte, pero sin calibración no sirve.",
+        "decide": "FP16 pesa la mitad, lee la mitad de memoria por foto y la GPU de la Nano hace el doble de cuentas por segundo en FP16 (NVIDIA publica 472 GFLOPS en FP16; en FP32, la cuenta da ≈ 236: 128 núcleos × 2 operaciones × 921.6 MHz). INT8 pesaría la cuarta parte, pero sin calibración no sirve.",
         "conceptos": [
           "precision"
         ],
@@ -1152,7 +1152,7 @@
         "code": "ls entrada/anteriores/\nfor f in entrada/anteriores/medir-fp16-*.txt entrada/medir-fp16.txt; do echo \"$f: $(grep 'NV Power Mode' \"$f\") · $(grep -o 'Throughput: [0-9.]* qps' \"$f\") · engine $(sed -n '/^### engine/,/^### nvpmodel/p' \"$f\" | sed -n 's/^sha256 //p' | cut -c1-16)\"; done",
         "nota": "",
         "donde": "mac",
-        "salida": "medir-fp16-20261213-003103.txt\nentrada/anteriores/medir-fp16-20261213-003103.txt: NV Power Mode: MAXN · Throughput: 33.5753 qps · engine 01c7a59eb323e846\nentrada/medir-fp16.txt: NV Power Mode: 5W · Throughput: 22.7771 qps · engine 01c7a59eb323e846"
+        "salida": "medir-fp16-20261213-121943.txt\nentrada/anteriores/medir-fp16-20261213-121943.txt: NV Power Mode: MAXN · Throughput: 33.5753 qps · engine 01c7a59eb323e846\nentrada/medir-fp16.txt: NV Power Mode: 5W · Throughput: 22.7771 qps · engine 01c7a59eb323e846"
       },
       "arreglo": "En la Jetson, <code>sudo nvpmodel -m 0</code> y <code>medir.sh fp16</code> otra vez (con las muestras: la captura de <code>entrada/anteriores/</code> de vuelta a <code>entrada/medir-fp16.txt</code>), y rehacer en orden: <code>motores.py</code>, <code>exactitud.py</code>, <code>tabla.py</code>. Al rehacer con la de 5W, la tabla saca a FP16 («se midió en el modo 5W») y FP32 no llega a 15 FPS: el modo va en cada medición.",
       "concepto": "modo-energia",

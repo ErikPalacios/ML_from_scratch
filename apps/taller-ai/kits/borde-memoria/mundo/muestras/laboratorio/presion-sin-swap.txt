@@ -9,6 +9,7 @@ swapfree_mb 0
 swaptotal_mb 0
 cgroup_disponible_mb 
 reserva_mb 300
+zram_ram_por_mib 0.60
 disco mmcblk0 ok
 oom_score_adj 1000 (esta prueba es la primera que el OOM killer mataría)
 ### trozos
@@ -44,7 +45,7 @@ n,t_s,mb,ms,memavailable_mb,swapfree_mb,pswpin,pswpout,escrito_mb
 29,1.52,1856,42.0,366,0,0,0,0.2
 30,1.57,1920,40.6,301,0,0,0,0.0
 ### alto
-motivo guarda: quedan 301 MiB (MemAvailable + SwapFree); otro trozo de 64 dejaría menos de la reserva de 300 MiB
+motivo guarda: quedan 301 MiB (MemAvailable + el swap libre); otro trozo de 64 dejaría menos de la reserva de 300 MiB
 pedidos_mb 1920
 ### despues
 memavailable_mb 2208

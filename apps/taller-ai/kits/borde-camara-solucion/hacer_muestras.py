@@ -238,7 +238,7 @@ def probar_camara(t0, falla=False):
           "  Author                   Viranjan Pagar <vpagar@nvidia.com>, Amit Pandya <apandya@nvidia.com>", "", "Plugin Details:",
           "  Name                     nvarguscamerasrc", "  Description              nVidia ARGUS Source Component",
           "  Filename                 /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvarguscamerasrc.so", "### foto",
-          f"gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 num-buffers=30 ! '{caps}' ! nvjpegenc ! multifilesink location=/tmp/tmp.Xq3/f-%02d.jpg"]
+          f"gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 num-buffers=30 ! '{caps}' ! nvvidconv flip-method=0 ! 'video/x-raw(memory:NVMM), format=I420' ! nvjpegenc ! multifilesink location=/tmp/tmp.Xq3/f-%02d.jpg"]
     if falla:
         L += inicio + [error] + [c.format("00.041293811") if "{}" in c else c for c in cierre] + ["codigo 0", "foto ninguna"]
     else:

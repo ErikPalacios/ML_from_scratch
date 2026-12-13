@@ -85,7 +85,8 @@ import json, sys
 r = json.load(sys.stdin)["data"]["result"]
 print(r[0]["value"][1] if r else "")' 2> /dev/null
 }
-prendida() {   # la consulta en una variable: el bash 3.2 de macOS no entiende \" dentro de "$(…)"
+prendida() {   # la consulta en una variable: el bash 3.2 de macOS expande {a,b} aunque vaya entre comillas dobles dentro de "$(…)"
+  # (fuera de una asignación simple, y también en `local v="$(…)"`): '…{alertstate="firing",alertname=…}' se partía en dos
   local consulta='ALERTS{alertstate="firing",alertname="'"$1"'"}' v
   v="$(q "$consulta")"; [ -n "$v" ]
 }
@@ -207,12 +208,15 @@ docker network connect bridge $P-enviador
 R1=$(ahora)
 echo "  red de vuelta $(date +%H:%M:%S) · $(resta "$R1" "$R0") s sin red"
 esperar '! prendida Silencio' 120 && ok "llegó el atraso y Silencio se apagó" || mal "Silencio no se apagó"
-N="$(curl -fsS "$PROM/api/v1/query_range" --data-urlencode 'query=dojo_productos_por_ventana{banda="b1"}' --data-urlencode "start=$(python3 -c "print($R0 + 8)")" \
-  --data-urlencode "end=$(python3 -c "print($R1 - 3)")" --data-urlencode step=1 | python3 -c '
+# las muestras CRUDAS con hora dentro del hueco (count_over_time cuenta muestras guardadas; contar valores distintos de
+# query_range fallaba cuando dos ventanas seguidas traían el mismo número de productos)
+DH=$(python3 -c "print(int(($R1 - 3) - ($R0 + 8)))")
+N="$(curl -fsS "$PROM/api/v1/query" --data-urlencode "query=count_over_time(dojo_productos_por_ventana{banda=\"b1\"}[${DH}s])" \
+  --data-urlencode "time=$(python3 -c "print($R1 - 3)")" | python3 -c '
 import json, sys
 r = json.load(sys.stdin)["data"]["result"]
-print(len(set(v[1] for v in r[0]["values"])) if r else 0)')"
-echo "  muestras distintas de dojo_productos_por_ventana con hora DENTRO del hueco: $N"
+print(int(float(r[0]["value"][1])) if r else 0)')"
+echo "  muestras de dojo_productos_por_ventana con hora DENTRO del hueco (${DH} s): $N"
 [ "${N:-0}" -ge 3 ] && ok "lo atrasado quedó en Prometheus con su hora de origen (dentro del hueco, no amontonado al volver)" || mal "no hay muestras dentro del hueco"
 pipeline huecos | grep -E "^(metricas|eventos) " | sed 's/^/  /'
 python3 -c "

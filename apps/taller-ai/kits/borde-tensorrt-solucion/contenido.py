@@ -231,7 +231,7 @@ e["precalculos"] = {
          "formula": "pesos × bytes por número: 4 en FP32, 2 en FP16, 1 en INT8",
          "ref": {"cuenta": f"{PESOS} pesos (la ResNet-50 de torchvision con la cabeza de 13 clases)", "valor": f"{MIB32} MiB en FP32, {MIB16} MiB en FP16"},
          "taller": {"cuenta": "los engines de la muestra", "valor": f"{MIB_E32} MiB el de FP32 y {MIB_E16} MiB el de FP16: los pesos más lo que TensorRT guarda de cada capa"},
-         "decide": "FP16 pesa la mitad, lee la mitad de memoria por foto y la GPU de la Nano hace el doble de cuentas por segundo en FP16 (472 contra ≈ 236 GFLOPS). INT8 pesaría la cuarta parte, pero sin calibración no sirve.",
+         "decide": "FP16 pesa la mitad, lee la mitad de memoria por foto y la GPU de la Nano hace el doble de cuentas por segundo en FP16 (NVIDIA publica 472 GFLOPS en FP16; en FP32, la cuenta da ≈ 236: 128 núcleos × 2 operaciones × 921.6 MHz). INT8 pesaría la cuarta parte, pero sin calibración no sirve.",
          "conceptos": ["precision"],
          "comprueba": cmd(PY("pc fp16"), FP, "En tu Mac.")},
         {"id": "evaluar", "pregunta": "¿Cuánto tarda clasificar las fotos de prueba en la Jetson?",
