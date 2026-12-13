@@ -1,0 +1,14 @@
+{
+  "muestra": true,
+  "kit": "Jetson Orin Nano Super Developer Kit",
+  "tarjeta": "otra",
+  "etiqueta": "945-13766-0005-000",
+  "camara": "IMX219, 77°",
+  "conectores_csi": 2,
+  "fuente": "barril",
+  "jumper_j48": false,
+  "microsd_gb": 128,
+  "ventilador": true,
+  "red": "cable",
+  "nota": "MUESTRA del kit: cámbiala por lo que ves en tu JetBot (ver CLAUDE.md, «La identificación»)."
+}

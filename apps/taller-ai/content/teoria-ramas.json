@@ -10,6 +10,9 @@
       "servir": { "leccion": "ia:concurrencia", "mas": ["batching", "pruebas-carga"], "requisitos": ["percentiles", "latencia"] },
       "calor": { "leccion": "ia:el-cuarto", "mas": ["observabilidad"], "requisitos": ["cpu-gpu", "percentiles"] },
       "red": { "leccion": "ia:gateway", "mas": ["seguridad", "observabilidad"], "requisitos": ["red", "balanceo"] }
+    },
+    "borde": {
+      "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"] }
     }
   }
 }

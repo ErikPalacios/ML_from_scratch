@@ -1,0 +1,1258 @@
+{
+  "id": "conoce",
+  "patron": "edge",
+  "rama": "borde",
+  "etapa": "orquestacion",
+  "num": 1,
+  "titulo": "Conoce la caja: la Jetson Nano, lista para trabajar",
+  "nav": "Conoce la caja",
+  "pregunta": "Te dan una Jetson Nano dentro de un robot, con una microSD de quién sabe cuándo. ¿Qué es exactamente, qué software trae, cómo la dejas con el JetPack correcto, tu usuario y tu llave, sin escritorio, y cómo sabes que su fuente aguanta antes de pedirle un modelo?",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "La bodega del súper en línea pone una cámara sobre cada banda de empaque y, junto a ella, una <b>Jetson Nano</b>: una computadora del tamaño de una mano con una GPU de NVIDIA adentro, que decide sin internet si el producto es el de la orden. Antes de pedirle un modelo hay que <b>conocer la caja</b>: qué tarjeta es, qué software trae (<b>L4T</b> y <b>JetPack</b>, y con ellos qué <b>TensorRT</b>), cuánta memoria le queda (4 GB que comparten CPU y GPU), si su fuente aguanta y quién puede entrar. Aquí la dejas <b>exactamente</b> como la piden las estaciones que siguen: JetPack 4.6.x, tu usuario con tu llave de la Mac, el SSH solo con llave, sin escritorio, en el modo de energía MAXN, y 5 minutos de carga que dicen si la fuente aguanta. En tu Mac escribes tres programas: <code>ficha.py</code> lee lo que dejó la Jetson y arma su ficha, <code>tegra.py</code> lee la prueba de carga, y <code>revisar.py</code> dice criterio por criterio qué está y qué falta. Cada término se explica abajo, en el paso donde se usa. <b>Dónde corre:</b> grabar la microSD y lo que escribes, en tu Mac; la primera configuración, en la consola serie (desde la Mac, por un cable USB); lo demás, en la Jetson por SSH. Mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real.",
+    "entra": [
+      "una Jetson Nano de 4 GB (aquí, la de un JetBot de Waveshare), con su microSD, una fuente de barril de 5 V y 4 A y un cable micro-USB de datos",
+      "tu Mac, con Python 3.10 o más nuevo, el cliente de SSH que ya trae, un lector de microSD y Docker (solo para probar los scripts de la Jetson con Python 3.6)",
+      "un cable de red de la Jetson al router de tu casa o de la bodega, en la misma red que tu Mac"
+    ],
+    "sale": [
+      "la Jetson con JetPack 4.6.x (L4T R32.7.x, TensorRT 8.2), tu usuario y tu llave, el SSH solo con llave, sin escritorio y en MAXN",
+      "<code>pipeline/ficha.py</code> → <code>jetson.json</code> y <code>jetson.md</code>: la ficha de tu Jetson (tarjeta, software, memoria, disco, energía, usuarios y sshd)",
+      "<code>pipeline/tegra.py</code> → <code>carga.json</code> y <code>carga.md</code>: 5 minutos de carga, la temperatura, la potencia y el voltaje más bajo",
+      "<code>pipeline/revisar.py</code> → <code>revision.json</code> y <code>revision.md</code>: 15 criterios, de la tarjeta a «root no entra», cada uno con lo que se leyó y qué hacer"
+    ],
+    "escala": [
+      {
+        "que": "El equipo",
+        "ref": "una Jetson Nano de 4 GB por banda de empaque, en su caja, con cámara y sin monitor",
+        "taller": "la de tu JetBot, por su ficha. Hasta que la pongas, la MUESTRA del laboratorio: una B01 en un Waveshare JetBot AI Kit"
+      },
+      {
+        "que": "El software",
+        "ref": "JetPack 4.6.x (L4T R32.7.x): el último que soporta la Nano, con TensorRT 8.2 y Python 3.6",
+        "taller": "igual: la imagen de microSD de JetPack 4.6.1 (la última que publica NVIDIA para la Nano); 4.6.2 a 4.6.6 llegan por apt"
+      },
+      {
+        "que": "Quién entra",
+        "ref": "solo el equipo de la bodega, con llaves; nadie con una contraseña de fábrica",
+        "taller": "tú, con <code>~/.ssh/jetson-dojo</code> desde tu Mac"
+      },
+      {
+        "que": "La memoria",
+        "ref": "4 GB compartidos por CPU y GPU, sin escritorio: el modelo y la cámara se quedan con lo que sobra",
+        "taller": "con la muestra: 3,956 MiB en total; 2,459 disponibles con escritorio y 3,301 sin él"
+      },
+      {
+        "que": "La fuente",
+        "ref": "un barril de 5 V y 4 A por banda, porque la Jetson trabaja todo el turno",
+        "taller": "la tuya, medida con 5 minutos de carga. Con la muestra: 3,541 mW de promedio y el voltaje más bajo, 5026 mV"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de tocar la Jetson, las cuentas de servilleta de la caja: si hay que grabar la microSD (y cuánto tarda), cuánta memoria se come el escritorio, qué fuente alcanza y cuánto dura la prueba de carga. Cada una en la bodega (con los supuestos del caso) y en tu equipo (con las muestras del kit hasta que traigas lo tuyo).",
+    "cuentas": [
+      {
+        "id": "jetpack",
+        "pregunta": "¿Hay que grabar la microSD otra vez?",
+        "formula": "la L4T de /etc/nv_tegra_release (R32, REVISION 7.1 → 32.7.1) contra L4T_MIN = 32.7, comparadas como números: (32, 7, 1) ≥ (32, 7)",
+        "ref": {
+          "cuenta": "la imagen del JetBot (jetbot-043_nano-4gb-jp45): JetPack 4.5 = L4T R32.5.0, con TensorRT 7.1",
+          "valor": "32.5 < 32.7: se graba JetPack 4.6.1 (TensorRT 8.2, el que entiende el ONNX de la estación 2)"
+        },
+        "taller": {
+          "cuenta": "las 7 capturas de muestra",
+          "valor": "R32.7.1 y R32.7.6: ya está; R32.5.0: se graba; R36.4.3 (una Orin): no es una Nano"
+        },
+        "decide": "Si tu L4T es menor que 32.7, el paso 3 graba la microSD. Si ya es 32.7.x, te lo saltas. Como texto, «32.10» sería menor que «32.7»: por eso se compara como números.",
+        "conceptos": [
+          "l4t-jetpack"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Comparar versiones como texto engaña: «32.10» < «32.7» letra por letra. Como números (tuplas), no.\npares = [(\"32.7.1\", \"32.7\"), (\"32.5.0\", \"32.7\"), (\"32.10.0\", \"32.7\"), (\"36.4.3\", \"32.7\")]\nfor v, m in pares:\n    t = tuple(int(x) for x in v.split(\".\")); tm = tuple(int(x) for x in m.split(\".\"))\n    print(f\"{v:>8} ≥ {m}?  como texto: {str(v >= m):<5}  como números: {t[:len(tm)] >= tm}\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "  32.7.1 ≥ 32.7?  como texto: True   como números: True\n  32.5.0 ≥ 32.7?  como texto: False  como números: False\n 32.10.0 ≥ 32.7?  como texto: False  como números: True\n  36.4.3 ≥ 32.7?  como texto: True   como números: True"
+        }
+      },
+      {
+        "id": "sd",
+        "pregunta": "¿Cuánto tarda grabar la microSD?",
+        "formula": "tiempo = tamaño de la imagen descomprimida ÷ lo que escribe la microSD por segundo",
+        "ref": {
+          "cuenta": "el zip pesa 6,561,246,401 bytes (≈ 6.56 GB); lo de adentro, más (unzip -l lo dice en el paso 3)",
+          "valor": "una imagen de 12 GB a 40 MB/s: 5.0 min. NVIDIA dice ≈ 10 min con Etcher por USB 3"
+        },
+        "taller": {
+          "cuenta": "de 12 a 16 GB (supuesto), de 20 a 80 MB/s (supuesto: según la microSD y el lector)",
+          "valor": "de unos minutos a 13.3 min; más el CRC (1 a 3 min) y bajar el zip, según tu internet"
+        },
+        "decide": "Graba con <code>/dev/rdiskN</code> (sin el caché de macOS) y una microSD A1/U3 de 64 GB: la mitad del tiempo. Si tarda más de 30 min, el lector o la microSD son lentos.",
+        "conceptos": [
+          "imagen-sd"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# dd escribe la imagen DEScomprimida. El zip pesa 6,561,246,401 bytes (NVIDIA); lo de adentro es más: unzip -l lo dice.\nzip_gb = 6_561_246_401 / 1e9\nprint(f\"el zip: {zip_gb:.2f} GB · se baja una vez\")\nfor gb in (12, 16):                       # supuesto: el tamaño descomprimido; unzip -l da el real en el paso\n    for mbs in (20, 40, 80):              # supuesto: lo que escribe una microSD A1/U3 en un lector USB 3\n        print(f\"  imagen de {gb} GB a {mbs} MB/s → {gb * 1000 / mbs / 60:4.1f} min\")\nEOF",
+          "nota": "En tu Mac. Los tamaños y las velocidades son supuestos; el paso 3 da los tuyos.",
+          "donde": "mac",
+          "salida": "el zip: 6.56 GB · se baja una vez\n  imagen de 12 GB a 20 MB/s → 10.0 min\n  imagen de 12 GB a 40 MB/s →  5.0 min\n  imagen de 12 GB a 80 MB/s →  2.5 min\n  imagen de 16 GB a 20 MB/s → 13.3 min\n  imagen de 16 GB a 40 MB/s →  6.7 min\n  imagen de 16 GB a 80 MB/s →  3.3 min"
+        }
+      },
+      {
+        "id": "memoria",
+        "pregunta": "¿Cuánto cuesta dejar prendido el escritorio?",
+        "formula": "lo disponible (MemAvailable) sin escritorio − lo disponible con escritorio; contra MEM_DISPONIBLE_MIN_MB = 2,800 (supuesto del kit)",
+        "ref": {
+          "cuenta": "GNOME en una Nano de 4 GB (dusty-nv: «alrededor de 800 MB»)",
+          "valor": "casi una quinta parte de la memoria que CPU y GPU comparten"
+        },
+        "taller": {
+          "cuenta": "las dos capturas del laboratorio",
+          "valor": "3,301 − 2,459 = 842 MiB (21 % de 3,956); con escritorio no llega a 2,800, sin él sí"
+        },
+        "decide": "Sin escritorio: <code>systemctl set-default multi-user.target</code>. La Jetson de la banda no tiene monitor; ese espacio es para el engine de TensorRT y la cámara.",
+        "conceptos": [
+          "memoria-unificada",
+          "multi-user"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El escritorio (GNOME) se come memoria que comparten CPU y GPU. Las dos capturas del laboratorio: con él y sin él.\nimport sys; sys.path[:0] = [\".\"]\nfrom pipeline import ficha as fi\nfrom mundo.comun import MUESTRAS, caso, leer_texto\nc = caso()\ncon = fi.memoria(fi.secciones(leer_texto(MUESTRAS / \"jetson/laboratorio-escritorio.txt\")))\nsin = fi.memoria(fi.secciones(leer_texto(MUESTRAS / \"jetson/laboratorio-lista.txt\")))\nprint(f\"total {sin['total_mb']:,} MiB · con escritorio {con['disponible_mb']:,} disponibles · sin él {sin['disponible_mb']:,}\")\nprint(f\"el escritorio cuesta {sin['disponible_mb'] - con['disponible_mb']:,} MiB = {100 * (sin['disponible_mb'] - con['disponible_mb']) / sin['total_mb']:.0f} % de la memoria\")\nprint(f\"el kit pide {c['MEM_DISPONIBLE_MIN_MB']:,}: con escritorio {'alcanza' if con['disponible_mb'] >= c['MEM_DISPONIBLE_MIN_MB'] else 'NO alcanza'}, sin él {'alcanza' if sin['disponible_mb'] >= c['MEM_DISPONIBLE_MIN_MB'] else 'no alcanza'}\")\nEOF",
+          "nota": "En tu Mac, con tu memoria() y las dos capturas de muestra.",
+          "donde": "mac",
+          "salida": "total 3,956 MiB · con escritorio 2,459 disponibles · sin él 3,301\nel escritorio cuesta 842 MiB = 21 % de la memoria\nel kit pide 2,800: con escritorio NO alcanza, sin él alcanza"
+        }
+      },
+      {
+        "id": "fuente",
+        "pregunta": "¿Qué fuente alcanza?",
+        "formula": "P = V × I: micro-USB 5 V × 2 A = 10 W; barril 5 V × 4 A = 20 W; contra los 10 W del modo MAXN, más la tarjeta, la cámara y el USB",
+        "ref": {
+          "cuenta": "una Jetson trabajando todo el turno, con cámara y ventilador",
+          "valor": "el barril de 20 W con el jumper J48: el micro-USB va al límite"
+        },
+        "taller": {
+          "cuenta": "las dos muestras de carga",
+          "valor": "con barril, el voltaje más bajo fue 5026 mV; con micro-USB, 4628 mV y 3 avisos de sobrecorriente del kernel"
+        },
+        "decide": "Si el voltaje baja de 4750 mV (5 V − 5 %) o el kernel avisa «OC ALARM», la fuente se queda corta: barril con J48 antes de la estación 2.",
+        "conceptos": [
+          "fuente-j48",
+          "ina3221"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# P = V × I. Lo que puede dar cada fuente de la Nano (guía de NVIDIA) contra lo que pide el modo MAXN.\nfor n, v, a in ((\"micro-USB\", 5, 2), (\"barril J25\", 5, 4)):\n    print(f\"{n:<11} {v} V × {a} A = {v * a:>2} W\")\nprint(\"modo MAXN: 10 W para el módulo; la tarjeta, la cámara, el USB y el ventilador van aparte\")\nprint(f\"caída permitida: 5,000 mV − 5 % = {5000 * 0.95:,.0f} mV (VOLTAJE_MIN_MV)\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "micro-USB   5 V × 2 A = 10 W\nbarril J25  5 V × 4 A = 20 W\nmodo MAXN: 10 W para el módulo; la tarjeta, la cámara, el USB y el ventilador van aparte\ncaída permitida: 5,000 mV − 5 % = 4,750 mV (VOLTAJE_MIN_MV)"
+        }
+      },
+      {
+        "id": "carga",
+        "pregunta": "¿Cuánto dura la prueba de carga, y cuántas líneas deja?",
+        "formula": "30 s de reposo + CARGA_MIN × 60 + 60 s de enfriar; tegrastats y el voltaje, una línea por segundo",
+        "ref": {
+          "cuenta": "5 min con los 4 núcleos al 100 %",
+          "valor": "390 s = 6.5 min, 390 líneas de tegrastats"
+        },
+        "taller": {
+          "cuenta": "carga.py 5 en tu Jetson",
+          "valor": "lo mismo: 6.5 min con la Jetson en la mesa, el barril puesto y nadie más usándola"
+        },
+        "decide": "Con menos de 5 minutos, ni el calor ni la fuente alcanzan a verse: <code>tegra.py</code> rechaza una carga corta.",
+        "conceptos": [
+          "tegrastats"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto dura carga.py y cuántas líneas deja tegrastats (una por segundo).\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\ntotal = 30 + c[\"CARGA_MIN\"] * 60 + 60\nprint(f\"30 s de reposo + {c['CARGA_MIN']} min de carga + 60 s de enfriar = {total} s = {total / 60:.1f} min\")\nprint(f\"tegrastats --interval 1000 → {total} líneas · el voltaje, otras {total}\")\nEOF",
+          "nota": "En tu Mac, con caso.env.",
+          "donde": "mac",
+          "salida": "30 s de reposo + 5 min de carga + 60 s de enfriar = 390 s = 6.5 min\ntegrastats --interval 1000 → 390 líneas · el voltaje, otras 390"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "jetson-nano",
+      "termino": "Jetson Nano y el JetBot",
+      "en": "NVIDIA Jetson Nano Developer Kit, carrier board",
+      "def": "Una computadora de NVIDIA del tamaño de una mano: un módulo con CPU ARM de 4 núcleos y una GPU Maxwell de 128 núcleos, sobre una tarjeta con los conectores. El JetBot es un robot que la lleva.",
+      "analogia": "Como el motor de un coche (el módulo) atornillado a su chasis (la tarjeta), dentro de una carrocería (el robot).",
+      "importa": "Es lo que va junto a la cámara de la banda: corre el modelo ahí mismo, sin internet.",
+      "trampa": "Confundir la tarjeta A02 (un conector de cámara) con la B01 (dos), o la Nano con una Orin Nano: otra familia, otro software."
+    },
+    {
+      "id": "l4t-jetpack",
+      "termino": "L4T y JetPack",
+      "en": "Linux for Tegra, JetPack SDK",
+      "def": "L4T es el Linux de NVIDIA para Jetson (kernel, drivers, Ubuntu). JetPack es L4T más CUDA, cuDNN y TensorRT. La versión de L4T está en /etc/nv_tegra_release: R32 REVISION 7.1 = L4T 32.7.1 = JetPack 4.6.1.",
+      "analogia": "Como la versión de Android de un teléfono: decide qué apps (aquí, qué TensorRT) puede correr.",
+      "importa": "TensorRT 8.2 (JetPack 4.6.x) es el que entiende el ONNX de la estación 2. La Nano se quedó en JetPack 4: el 5 y el 6 no la soportan.",
+      "trampa": "Leer «Ubuntu 18.04» y creer que eso dice el JetPack: se lee nv_tegra_release, y se compara como números."
+    },
+    {
+      "id": "memoria-unificada",
+      "termino": "Memoria unificada",
+      "en": "unified memory (shared CPU/GPU DRAM)",
+      "def": "En la Jetson no hay memoria aparte para la GPU: los mismos 4 GB de RAM son del sistema, de la CPU y de la GPU. Lo que usa uno, no lo tiene el otro.",
+      "analogia": "Como un departamento de un cuarto: la sala, el comedor y la recámara son el mismo espacio.",
+      "importa": "Cada MiB del escritorio o de un servicio que nadie usa es un MiB menos para el modelo y la cámara.",
+      "trampa": "Buscar «la memoria de la GPU» en nvidia-smi: en la Jetson no hay nvidia-smi; la memoria se mira en tegrastats (RAM)."
+    },
+    {
+      "id": "imagen-sd",
+      "termino": "La imagen de la microSD y /dev/rdisk",
+      "en": "SD card image, raw disk device",
+      "def": "Un archivo con el contenido exacto de una microSD, byte por byte. dd lo escribe encima de todo el disco. En la Mac, /dev/rdiskN es el disco «crudo», sin caché: mucho más rápido.",
+      "analogia": "Como imprimir un periódico con su plancha: no se copian archivos, se estampa la página completa.",
+      "importa": "Así se instala JetPack en la Nano: sin instalador, la imagen ya es el sistema.",
+      "trampa": "Equivocarse de diskN: dd no pregunta, y escribe encima de lo que sea. Por eso grabar-sd.sh rechaza disk0 y el disco de arranque."
+    },
+    {
+      "id": "crc-huella",
+      "termino": "CRC y huella sha256",
+      "en": "CRC-32 checksum, SHA-256 hash",
+      "def": "Números que salen de los bytes de un archivo: si cambia uno, cambian. El zip guarda el CRC de lo que trae (unzip -t lo revisa). El sha256 sirve para comparar dos descargas o saber de qué captura salió algo.",
+      "analogia": "Como el número de serie de un billete: si no coincide, no es el mismo.",
+      "importa": "NVIDIA no publica sha256 de la imagen: el CRC y el tamaño dicen si la descarga llegó completa. Y jetson.json guarda la huella de la captura de la que salió.",
+      "trampa": "Comparar por nombre o por fecha: una captura nueva se llama igual que la vieja."
+    },
+    {
+      "id": "consola-serie",
+      "termino": "La consola serie",
+      "en": "serial console (USB CDC ACM)",
+      "def": "Una terminal de texto que viaja por el cable micro-USB: la Jetson aparece en la Mac como /dev/cu.usbmodem… y screen la abre a 115200 baudios. No necesita red ni monitor.",
+      "analogia": "Como hablarle a alguien por el interfón del edificio cuando todavía no tiene teléfono.",
+      "importa": "Es la forma de configurar una Nano por primera vez sin monitor, y la puerta de atrás si el SSH falla.",
+      "trampa": "Usar un cable micro-USB que solo carga: la Mac no ve ningún puerto."
+    },
+    {
+      "id": "fuente-j48",
+      "termino": "Fuente de barril y el jumper J48",
+      "en": "barrel jack power (J25), power select jumper J48",
+      "def": "La Nano acepta 5 V por micro-USB (2 A, 10 W) o por el conector redondo J25 (4 A, 20 W). El jumper J48 le dice que tome la energía del barril.",
+      "analogia": "Como elegir entre la toma del celular y la del refrigerador: el puente dice de cuál se alimenta.",
+      "importa": "La configuración sin monitor de NVIDIA pide el barril (el micro-USB queda para la consola), y bajo carga el micro-USB se queda corto.",
+      "trampa": "Conectar el barril sin el J48: la tarjeta lo ignora y sigue en el micro-USB."
+    },
+    {
+      "id": "oem-config",
+      "termino": "La configuración inicial",
+      "en": "first-boot setup (oem-config)",
+      "def": "La primera vez que arranca una imagen de NVIDIA, pregunta idioma, zona horaria, usuario y contraseña, y red. Sin monitor, esas preguntas salen en la consola serie.",
+      "analogia": "Como estrenar un teléfono: antes de usarlo, te pide tu cuenta y tu idioma.",
+      "importa": "Ahí se crea tu usuario con tu contraseña: nunca el de fábrica.",
+      "trampa": "Cerrar screen a la mitad y desconectar: la Jetson se queda esperando, y no tiene usuario para entrar por SSH."
+    },
+    {
+      "id": "usuario-fabrica",
+      "termino": "Usuarios de fábrica",
+      "en": "default credentials (jetbot/jetbot)",
+      "def": "Usuarios que vienen con una contraseña publicada: la imagen del JetBot entra con jetbot/jetbot. Cualquiera que lea la guía la sabe.",
+      "analogia": "Como una caja fuerte con la combinación de fábrica: 0000.",
+      "importa": "Una Jetson en la red de la bodega con jetbot/jetbot es una puerta abierta, por SSH o con un teclado.",
+      "trampa": "Cambiar el sshd a solo llave y dejar al usuario: la contraseña sigue sirviendo en la consola. passwd -l la bloquea."
+    },
+    {
+      "id": "llave-ssh",
+      "termino": "Llave de SSH",
+      "en": "SSH key pair (ed25519)",
+      "def": "Dos archivos: la llave privada, que se queda en tu Mac, y la pública (.pub), que se copia a la Jetson. Entrar es probar que tienes la privada, sin mandarla.",
+      "analogia": "Como un candado y su llave: repartes candados (la .pub) y solo tú abres con la llave.",
+      "importa": "Sin contraseñas, nadie en la red puede adivinar la entrada; y la Mac entra sin teclear, lo que piden los scripts.",
+      "trampa": "Copiar la privada a la Jetson o pegarla en un chat: entonces ya no es privada."
+    },
+    {
+      "id": "openssh-76",
+      "termino": "sshd en OpenSSH 7.6",
+      "en": "OpenSSH 7.6 sshd_config",
+      "def": "El servidor de SSH de Ubuntu 18.04. Lee /etc/ssh/sshd_config y el primer valor que encuentra gana. No tiene Include para sshd_config (llegó en la 8.2): una carpeta sshd_config.d se ignora.",
+      "analogia": "Como un reglamento que se lee de arriba abajo: la primera regla de cada tema es la que vale.",
+      "importa": "Por eso usuario.sh pone el bloque «solo llave» hasta arriba del archivo, no en sshd_config.d.",
+      "trampa": "Copiar el truco de Ubuntu 22.04 (un archivo en sshd_config.d) y creer que ya quedó: sshd -T dice la verdad."
+    },
+    {
+      "id": "multi-user",
+      "termino": "Sin escritorio: multi-user.target",
+      "en": "systemd default target",
+      "def": "systemd arranca el sistema hasta un «target». graphical.target incluye el escritorio; multi-user.target, todo menos el escritorio. systemctl set-default elige cuál, desde el siguiente arranque.",
+      "analogia": "Como un edificio que puede abrir con o sin el salón de fiestas: sin él, queda más espacio.",
+      "importa": "Una Jetson de banda no tiene monitor: el escritorio solo gasta memoria y CPU.",
+      "trampa": "Apagar el escritorio con un monitor conectado y creer que se descompuso: está en la terminal de texto (Ctrl+Alt+F1)."
+    },
+    {
+      "id": "nvpmodel",
+      "termino": "Modos de energía",
+      "en": "nvpmodel (MAXN, 5W)",
+      "def": "La Nano tiene dos modos: MAXN (0), 10 W, 4 núcleos a 1479 MHz y la GPU a 921.6 MHz; y 5W (1), 2 núcleos a 918 MHz y la GPU a 640 MHz. nvpmodel -q dice cuál; -m lo cambia, y se queda al reiniciar.",
+      "analogia": "Como el modo ahorro de batería de un teléfono: dura más, pero corre menos.",
+      "importa": "Las mediciones de la rama se hacen en MAXN: en 5W, el modelo corre más lento y la latencia no es comparable.",
+      "trampa": "No revisar el modo y medir en 5W: «la Jetson es lenta» cuando en realidad está a la mitad."
+    },
+    {
+      "id": "tegrastats",
+      "termino": "tegrastats",
+      "en": "tegrastats utility",
+      "def": "La herramienta de NVIDIA que, cada intervalo, escribe una línea con la RAM, la swap, cada núcleo y su reloj, la GPU (GR3D_FREQ), las temperaturas y la potencia de cada riel.",
+      "analogia": "Como el tablero de un coche: velocidad, revoluciones y temperatura en una sola mirada.",
+      "importa": "En la Jetson no hay nvidia-smi: tegrastats es cómo se ve qué pasa por dentro mientras corre el modelo.",
+      "trampa": "Leer los mW como promedio: cada riel dice «actual/promedio»."
+    },
+    {
+      "id": "ina3221",
+      "termino": "Los rieles y la sobrecorriente",
+      "en": "INA3221 power monitor, POM_5V_IN, soctherm OC ALARM",
+      "def": "El INA3221 es un sensor que mide voltaje, corriente y potencia de 3 rieles. En la Nano: POM_5V_IN (la entrada), POM_5V_GPU y POM_5V_CPU. Si la corriente se pasa, el kernel avisa «soctherm: OC ALARM».",
+      "analogia": "Como el medidor de luz de una casa, con uno por cuarto.",
+      "importa": "El voltaje de la entrada bajo carga dice si la fuente aguanta antes de que la Jetson se reinicie sola.",
+      "trampa": "Copiar el nombre de una Orin (VDD_IN): cada familia nombra distinto sus rieles; se lee de la captura."
+    },
+    {
+      "id": "zram",
+      "termino": "zram",
+      "en": "zram compressed swap",
+      "def": "Swap que vive en la propia RAM, comprimida: lo que no cabe se comprime en lugar de irse a la microSD. JetPack la prende con 4 dispositivos (/dev/zram0 a zram3), ≈ 1,978 MiB en total.",
+      "analogia": "Como hacer espacio en un clóset doblando la ropa al vacío: cabe más, pero sacarla cuesta trabajo.",
+      "importa": "Da aire cuando la memoria aprieta, sin gastar la microSD; pero si se usa mucho, todo se alenta.",
+      "trampa": "Contarla como memoria libre: es un colchón, no memoria de más."
+    },
+    {
+      "id": "python36",
+      "termino": "Python 3.6 en la Jetson",
+      "en": "Python 3.6 compatibility",
+      "def": "JetPack 4.6 trae Ubuntu 18.04 con Python 3.6.9. No existen subprocess.run(capture_output=, text=) (3.7), dataclasses (3.7), from __future__ import annotations (3.7) ni := (3.8).",
+      "analogia": "Como escribirle a alguien con un teléfono viejo: si usas emojis nuevos, le llegan cuadritos.",
+      "importa": "Lo que corre en la Jetson se escribe para 3.6 y se prueba en la Mac con Docker (python:3.6-slim) antes de copiarlo.",
+      "trampa": "Probarlo solo en la Mac con Python 3.14: corre perfecto, y truena en la Jetson."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene tres mitades. <b>Para la Jetson</b> (Python 3.6, sin paquetes): <code>leer-jetson.py</code> (solo lee y deja una captura), <code>carga.py</code> (5 minutos de carga con <code>tegrastats</code> y el voltaje) y <code>usuario.sh</code> (tu usuario, tu llave y el SSH solo con llave). <b>Para tu Mac, con la Jetson</b>: <code>grabar-sd.sh</code> (graba la microSD con guardas), <code>consola-serie.sh</code> (la primera vez, sin monitor) y <code>probar-ssh.sh</code> (la prueba desde la Mac). <b>Para tu Mac, solo</b>: lo que escribes, el catálogo de versiones (L4T → JetPack → TensorRT) y 16 <b>muestras</b> (7 capturas de la Jetson, 3 de carga, 3 de la Mac y 3 identificaciones a mano) con la forma exacta de las reales: no son de ninguna Jetson. En <code>entrada/</code>, las del laboratorio, para que todo el Guiado corra antes de tocar tu Jetson.",
+    "trae": [
+      {
+        "que": "jetson/leer-jetson.py y jetson/carga.py",
+        "detalle": "Para Python 3.6 y sin paquetes, con <code>sudo</code>. El primero lee <code>nv_tegra_release</code>, los paquetes, la memoria, la swap, el disco, <code>nvpmodel -q</code>, el arranque, los usuarios (sin hashes: solo si la contraseña es la de fábrica), <code>sshd -T</code>, el INA3221, las cámaras, la red y los avisos del kernel. El segundo: 30 s de reposo, 5 min de carga y 60 s de enfriar."
+      },
+      {
+        "que": "jetson/usuario.sh y jetson/sshd-dojo.conf",
+        "detalle": "Crea tu usuario (si no existe), pone tu llave, espera a que confirmes que entra, pone el bloque «solo llave» hasta arriba de <code>/etc/ssh/sshd_config</code> (con respaldo y <code>sshd -t</code>) y bloquea la contraseña de <code>jetbot</code> y <code>nvidia</code>."
+      },
+      {
+        "que": "mac/grabar-sd.sh, mac/consola-serie.sh y mac/probar-ssh.sh",
+        "detalle": "<code>grabar-sd.sh</code> revisa el CRC, el tamaño y el sha256 del zip, rechaza <code>disk0</code> y el disco de arranque, pide un disco externo o removible de 128 GB o menos, te pide escribirlo otra vez y graba con <code>unzip -p | dd</code>. <code>consola-serie.sh</code> abre <code>sudo screen</code> a 115200. <code>probar-ssh.sh</code> prueba tu llave, que sin llave no entra nadie y que root no entra."
+      },
+      {
+        "que": "caso.env y mundo/catalogo.json",
+        "detalle": "Los números del caso, cada uno con su fuente: L4T_MIN (32.7), la imagen y su tamaño, la memoria (3,500 y 2,800 MiB), el disco (16 GB), el modo (MAXN), el riel (POM_5V_IN), el voltaje (4,750 mV), la carga (5 min) y las temperaturas. El catálogo: 10 versiones de L4T R32 con su JetPack, TensorRT y CUDA."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 8 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: un script de la Jetson «modernizado» para Python 3.7, el SSH con contraseña, el JetPack del JetBot aceptado, el riel de una Orin, una captura nueva con jetbot/jetbot y el script de grabar sin su guarda."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/ficha.py",
+        "hace": "Pasos 2 y 6: las secciones de la captura, la L4T y su JetPack, si se graba, la memoria (con y sin escritorio) y la ficha completa."
+      },
+      {
+        "archivo": "pipeline/tegra.py",
+        "hace": "Paso 7: cada línea de tegrastats, las filas de la carga y el resumen: temperatura, potencia, voltaje mínimo y veredicto."
+      },
+      {
+        "archivo": "pipeline/revisar.py",
+        "hace": "Paso 8: los criterios del JetPack, los usuarios de fábrica, el sshd, el escritorio y solo llave; revision.json y revision.md."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3), sin paquetes, el cliente de SSH que ya trae y Docker (para probar los scripts de la Jetson con python:3.6-slim)",
+      "Para los pasos 3 a 9: la Jetson Nano de 4 GB, una microSD de 32 GB o más (mejor 64 GB, A1/U3), un lector de microSD, la fuente de barril de 5 V y 4 A (plug 2.1 × 5.5 mm, positivo al centro), el jumper J48, un cable micro-USB de datos y un cable de red",
+      "Internet en la Mac para bajar la imagen de JetPack 4.6.1 (6,561,246,401 bytes)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "La Jetson del laboratorio",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas las capturas de la tuya",
+        "diferencia": "Tienen la forma exacta de las reales, pero sus números no son de ninguna Jetson: la ficha, la carga y la revisión lo dicen («MUESTRA del kit») hasta que pongas las tuyas."
+      },
+      {
+        "nube": "La imagen de NVIDIA, configurada por la consola serie",
+        "local": "La imagen del JetBot (JetPack 4.5) o un monitor con teclado",
+        "diferencia": "Con monitor y teclado, la configuración inicial sale en la pantalla, sin consola serie. La imagen del JetBot trae L4T R32.5: sirve para el robot, pero no para TensorRT 8.2; la rama la regraba."
+      },
+      {
+        "nube": "Una Jetson Nano",
+        "local": "Una Jetson Orin Nano",
+        "diferencia": "Otra familia: L4T R36 (JetPack 6), Ubuntu 22.04, Python 3.10, 8 GB, y el riel de entrada se llama VDD_IN. ficha.py la rechaza: esta rama es de la Nano original."
+      }
+    ],
+    "arranque": "unzip borde-conoce.zip && cd borde-conoce\npython3 verificar.py mundo scripts entrada",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las 16 muestras, los scripts de la Jetson y de la Mac sanos, y las capturas del laboratorio en entrada/.",
+      "conceptos": [
+        "jetson-nano"
+      ],
+      "explica": "Lo que se piensa en esta estación corre en tu Mac; lo que se hace en la Jetson, con los scripts del kit. En la Mac no hace falta nada más que Python (y Docker para el paso 1): el kit no usa paquetes. <code>verificar.py mundo scripts entrada</code> revisa Python, las muestras, el catálogo y <code>caso.env</code>; que los scripts de la Jetson sean de Python 3.6 y los de bash tengan saltos de línea de Linux; que el sshd sea solo con llave y que <code>grabar-sd.sh</code> tenga sus guardas; y que <code>entrada/</code> traiga la identificación y las capturas. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./BITACORA.md\n./caso.env\n./entrada/a-mano.json\n./entrada/antes-crudo.txt\n./entrada/carga-crudo.txt\n./entrada/jetson-crudo.txt\n./entrada/mac-ssh.txt\n./jetson/carga.py\n./jetson/leer-jetson.py\n./jetson/sshd-dojo.conf\n./jetson/usuario.sh\n./mac/consola-serie.sh\n./mac/grabar-sd.sh\n./mac/probar-ssh.sh\n./mundo/catalogo.json\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/ficha.py\n./pipeline/revisar.py\n./pipeline/tegra.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 16 muestras · 10 versiones de L4T · caso.env con las cifras del laboratorio\n✓ scripts    2 scripts para Python 3.6 · 4 de bash con saltos de Linux · grabar-sd.sh con sus guardas · sshd solo con llave\n✓ entrada    a-mano: MUESTRA · antes-crudo: MUESTRA · jetson-crudo: MUESTRA · carga-crudo: MUESTRA · mac-ssh: MUESTRA\n\n3/3 en verde"
+        },
+        {
+          "code": "python3 verificar.py identifica ficha tegra revisar listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ identifica secciones todavía es el esqueleto (paso 2: secciones)\n✗ ficha      secciones todavía es el esqueleto (paso 2: secciones)\n✗ tegra      linea todavía es el esqueleto (paso 7: linea)\n✗ revisar    secciones todavía es el esqueleto (paso 2: secciones)\n✗ listo      falta revision.json: python3 pipeline/revisar.py\n\n0/5 en verde · falta: identifica, ficha, tegra, revisar, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: Python 3.10 o más, las 16 muestras, 10 versiones de L4T, <code>caso.env</code> con las cifras del laboratorio, los scripts sanos y la identificación y las capturas en <code>entrada/</code> (si son muestras, lo dice).",
+      "ojo": "El kit es para la Jetson Nano original (L4T R32). Si tu caja es una Orin Nano, el paso 2 lo dice: es otra familia y otra rama."
+    },
+    {
+      "n": 1,
+      "id": "scripts",
+      "titulo": "Los scripts: dónde corre cada uno, y los de la Jetson en Python 3.6",
+      "objetivo": "Saber qué hace cada script, en qué máquina corre, y probar los de la Jetson con Python 3.6 antes de copiarlos.",
+      "conceptos": [
+        "python36"
+      ],
+      "explica": "La Jetson se arregla con scripts, no a mano: así se puede repetir y revisar. Tres corren <b>en la Jetson</b>: <code>leer-jetson.py</code> y <code>carga.py</code> solo leen y miden; <code>usuario.sh</code> cambia usuarios y el SSH, una vez. Tres corren <b>en tu Mac</b>: <code>grabar-sd.sh</code>, <code>consola-serie.sh</code> y <code>probar-ssh.sh</code>. La Jetson trae <b>Python 3.6.9</b> (Ubuntu 18.04) y ahí no existen cosas que hoy son comunes: <code>subprocess.run(capture_output=True, text=True)</code> truena con un <code>TypeError</code>. Por eso los scripts de la Jetson usan <code>stdout=subprocess.PIPE</code> y <code>universal_newlines=True</code>, y se prueban en tu Mac dentro de un contenedor con Python 3.6 (<code>python:3.6-slim</code>, que en una Mac con chip de Apple también es aarch64, como la Jetson). En el contenedor no hay INA3221 ni <code>nv_tegra_release</code>: <code>leer-jetson.py</code> no truena, dice qué no encontró.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "jetson/leer-jetson.py",
+          "code": "#!/usr/bin/env python3\n# leer-jetson.py · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# Solo LEE la Jetson y deja una captura de texto: qué L4T y qué JetPack trae, la memoria, el disco, el modo de energía,\n# si arranca con escritorio, los usuarios (y si alguno sigue con la contraseña de fábrica), el sshd, la fuente (el\n# sensor INA3221) y las cámaras. No cambia nada.\n#\n# Corre EN LA JETSON, con el Python 3.6 que trae JetPack 4.6 (Ubuntu 18.04). Por eso está escrito para 3.6 y sin paquetes:\n# nada de subprocess.run(capture_output=..., text=...) (llegaron en 3.7), ni dataclasses, ni «from __future__ import\n# annotations», ni f\"{x=}\" (3.8), ni «:=» (3.8).\n#\n#   sudo python3 ~/dojo/jetson/leer-jetson.py                 # deja ~/dojo/jetson-crudo.txt\n#   sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt\n#\n# Con sudo porque tres cosas lo piden: /etc/shadow (para saber si un usuario de fábrica sigue con su contraseña; nunca\n# se imprime ningún hash), «sshd -T» y dmesg. La captura queda a nombre de tu usuario, no de root.\nimport argparse\nimport crypt\nimport datetime\nimport glob\nimport os\nimport pwd\nimport grp\nimport socket\nimport subprocess\nimport sys\n\nVERSION = \"leer-jetson.py v1\"\n# Los usuarios con contraseña conocida que traen las imágenes de fábrica: la del JetBot (jetbot/jetbot) y la de algunas\n# imágenes viejas de Jetson (nvidia/nvidia). Se prueba si la contraseña de ese usuario sigue siendo esa.\nFABRICA = {\"jetbot\": \"jetbot\", \"nvidia\": \"nvidia\"}\n\n\ndef correr(cmd):\n    \"\"\"Un comando, con su salida y sus errores juntos. Nunca truena: si no existe, lo dice.\"\"\"\n    try:\n        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)\n        return p.stdout.rstrip(\"\\n\") + (\"\" if p.returncode == 0 else \"\\n[código {}]\".format(p.returncode))\n    except FileNotFoundError:\n        return \"[no existe: {}]\".format(cmd[0])\n    except subprocess.TimeoutExpired:\n        return \"[tardó más de 60 s: {}]\".format(\" \".join(cmd))\n\n\ndef leer(ruta, defecto=\"[no existe]\"):\n    try:\n        with open(ruta, \"rb\") as f:\n            return f.read().decode(\"utf-8\", \"replace\").replace(\"\\x00\", \"\").rstrip(\"\\n\")\n    except (IOError, OSError):\n        return defecto\n\n\ndef usuarios():\n    \"\"\"Los usuarios que pueden entrar (uid >= 1000 con shell): grupos, cómo está su contraseña y cuántas llaves tiene.\"\"\"\n    sombra = {}\n    try:\n        with open(\"/etc/shadow\") as f:\n            for l in f:\n                partes = l.split(\":\")\n                sombra[partes[0]] = partes[1]\n    except (IOError, OSError):\n        return [\"[sin permiso para /etc/shadow: corre con sudo]\"]\n    out = []\n    for u in sorted(pwd.getpwall(), key=lambda x: x.pw_uid):\n        if u.pw_uid < 1000 or u.pw_uid >= 65534 or u.pw_shell.endswith((\"nologin\", \"false\")):\n            continue\n        grupos = sorted(g.gr_name for g in grp.getgrall() if u.pw_name in g.gr_mem)\n        h = sombra.get(u.pw_name, \"\")\n        if h.startswith(\"!\") or h.startswith(\"*\"):\n            estado = \"bloqueada\"\n        elif not h:\n            estado = \"sin-contrasena\"\n        elif u.pw_name in FABRICA and crypt.crypt(FABRICA[u.pw_name], h) == h:\n            estado = \"de-fabrica\"\n        else:\n            estado = \"propia\"\n        llaves = 0\n        ak = os.path.join(u.pw_dir, \".ssh\", \"authorized_keys\")\n        for l in leer(ak, \"\").splitlines():\n            if l.strip().startswith((\"ssh-ed25519\", \"ssh-rsa\", \"ecdsa-\")):\n                llaves += 1\n        out.append(\"{} uid={} contrasena={} llaves={} grupos={}\".format(u.pw_name, u.pw_uid, estado, llaves, \",\".join(grupos)))\n    return out\n\n\ndef energia():\n    \"\"\"El INA3221 de la Nano: voltaje (mV), corriente (mA) y potencia (mW) de cada riel. POM_5V_IN es la entrada.\"\"\"\n    out = []\n    for nombre in sorted(glob.glob(\"/sys/bus/i2c/drivers/ina3221x/*/iio:device*/rail_name_*\")):\n        d, i = os.path.dirname(nombre), nombre.rsplit(\"_\", 1)[1]\n        out.append(\"{} mV={} mA={} mW={}\".format(leer(nombre), leer(os.path.join(d, \"in_voltage{}_input\".format(i)), \"?\"),\n                                                 leer(os.path.join(d, \"in_current{}_input\".format(i)), \"?\"),\n                                                 leer(os.path.join(d, \"in_power{}_input\".format(i)), \"?\")))\n    return out or [\"[no encontré el INA3221 en /sys/bus/i2c/drivers/ina3221x: ¿es una Jetson Nano con L4T R32?]\"]\n\n\ndef meminfo():\n    claves = (\"MemTotal\", \"MemFree\", \"MemAvailable\", \"Buffers\", \"Cached\", \"SwapTotal\", \"SwapFree\", \"CmaTotal\", \"CmaFree\")\n    return [l for l in leer(\"/proc/meminfo\").splitlines() if l.split(\":\")[0] in claves]\n\n\ndef sshd():\n    t = correr([\"sshd\", \"-T\"])\n    claves = (\"port\", \"passwordauthentication\", \"challengeresponseauthentication\", \"kbdinteractiveauthentication\",\n              \"pubkeyauthentication\", \"permitrootlogin\")\n    lineas = [l for l in t.splitlines() if l.split(\" \")[0] in claves or l.startswith(\"[\")]\n    conf = leer(\"/etc/ssh/sshd_config\", \"\")\n    incluye = [l for l in conf.splitlines() if l.strip().startswith(\"Include\")]\n    lineas.append(\"include \" + (\" | \".join(incluye) if incluye else \"(ninguno)\"))\n    # «arriba»: el bloque de usuario.sh está en sshd_config. «en-conf-d»: alguien lo copió a sshd_config.d, que 7.6 ignora.\n    bloque = any(l.startswith(\"# >>> dojo\") for l in conf.splitlines())\n    en_d = os.path.exists(\"/etc/ssh/sshd_config.d/10-dojo.conf\")\n    lineas.append(\"dojo-conf \" + (\"arriba\" if bloque else \"en-conf-d\" if en_d else \"no\"))\n    lineas.append(\"version \" + correr([\"ssh\", \"-V\"]))\n    return lineas\n\n\ndef main():\n    ap = argparse.ArgumentParser(description=\"Solo lee la Jetson y deja una captura de texto.\")\n    ap.add_argument(\"--salida\", help=\"por omisión, ~/dojo/jetson-crudo.txt de quien corre sudo\")\n    a = ap.parse_args()\n    if os.geteuid() != 0:\n        sys.exit(\"Corre con sudo: sudo python3 {} (lee /etc/shadow, sshd -T y dmesg; no cambia nada)\".format(sys.argv[0]))\n    quien = os.environ.get(\"SUDO_USER\") or \"root\"\n    casa = pwd.getpwnam(quien).pw_dir\n    salida = a.salida or os.path.join(casa, \"dojo\", \"jetson-crudo.txt\")\n    ahora = datetime.datetime.now().astimezone().isoformat(timespec=\"seconds\")   # astimezone() sin zona: desde 3.6\n    st = os.statvfs(\"/\")\n    s = [\n        \"# jetson-crudo | {} | {} | host {}\".format(VERSION, ahora, socket.gethostname()),\n        \"\",\n        \"### nv_tegra_release\", leer(\"/etc/nv_tegra_release\"),\n        \"### l4t-core\", correr([\"dpkg-query\", \"-W\", \"-f=${Package} ${Version}\\\\n\", \"nvidia-l4t-core\"]),\n        \"### modelo\", leer(\"/proc/device-tree/model\"),\n        \"### sistema\", next((l for l in leer(\"/etc/os-release\").splitlines() if l.startswith(\"PRETTY_NAME=\")), \"[sin PRETTY_NAME]\"),\n        \"kernel \" + os.uname().release,\n        \"python \" + sys.version.split()[0],\n        \"uptime_s \" + leer(\"/proc/uptime\").split()[0],\n        \"### paquetes\", correr([\"dpkg-query\", \"-W\", \"-f=${Package} ${Version}\\\\n\", \"nvidia-jetpack\", \"tensorrt\", \"libnvinfer8\",\n                                \"cuda-toolkit-10-2\", \"libopencv\", \"docker.io\", \"nvidia-docker2\"]),\n        \"### memoria\", \"\\n\".join(meminfo()),\n        \"### swap\", leer(\"/proc/swaps\"),\n        \"### disco\", \"raiz_bytes={} libre_bytes={}\".format(st.f_frsize * st.f_blocks, st.f_frsize * st.f_bavail),\n        correr([\"lsblk\", \"-b\", \"-d\", \"-o\", \"NAME,SIZE,TYPE\", \"/dev/mmcblk0\"]),\n        \"### nvpmodel\", correr([\"nvpmodel\", \"-q\"]),\n        \"### arranque\", \"default \" + correr([\"systemctl\", \"get-default\"]),\n        \"display-manager \" + correr([\"systemctl\", \"is-active\", \"display-manager\"]).splitlines()[0],\n        \"### usuarios\", \"\\n\".join(usuarios()),\n        \"### sshd\", \"\\n\".join(sshd()),\n        \"### energia\", \"\\n\".join(energia()),\n        \"### camaras\", correr([\"sh\", \"-c\", \"ls /dev/video* 2>/dev/null || echo ninguna\"]),\n        \"### red\", correr([\"ip\", \"-4\", \"-o\", \"addr\", \"show\", \"scope\", \"global\"]),\n        \"### dmesg\", correr([\"sh\", \"-c\", \"dmesg | grep -iE 'oc alarm|over-current|under-voltage|throttl' | tail -5; \"\n                                        \"echo \\\"total $(dmesg | grep -ciE 'oc alarm|over-current|under-voltage')\\\"\"]),\n        \"### fin\",\n    ]\n    os.makedirs(os.path.dirname(salida), exist_ok=True)\n    with open(salida, \"w\", encoding=\"utf-8\") as f:\n        f.write(\"\\n\".join(s) + \"\\n\")\n    u = pwd.getpwnam(quien)\n    os.chown(salida, u.pw_uid, u.pw_gid)\n    print(\"✓ {} ({} líneas). Llévala a tu Mac con scp.\".format(salida, len(\"\\n\".join(s).splitlines())))\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Viene en el kit: corre en la Jetson en el paso 6, con <code>sudo</code>. Solo lee."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "file jetson/* mac/*",
+          "nota": "Los .sh y los .py, texto con saltos de Linux.",
+          "donde": "mac",
+          "salida": "jetson/carga.py:       Python script text executable, Unicode text, UTF-8 text\njetson/leer-jetson.py: Python script text executable, Unicode text, UTF-8 text\njetson/sshd-dojo.conf: Unicode text, UTF-8 text\njetson/usuario.sh:     Bourne-Again shell script text executable, Unicode text, UTF-8 text\nmac/consola-serie.sh:  Bourne-Again shell script text executable, Unicode text, UTF-8 text\nmac/grabar-sd.sh:      Bourne-Again shell script text executable, Unicode text, UTF-8 text\nmac/probar-ssh.sh:     Bourne-Again shell script text executable, Unicode text, UTF-8 text"
+        },
+        {
+          "code": "for f in jetson/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done",
+          "nota": "<code>bash -n</code> lee el script sin correrlo: solo revisa la sintaxis.",
+          "donde": "mac",
+          "salida": "jetson/usuario.sh: sintaxis ok\nmac/consola-serie.sh: sintaxis ok\nmac/grabar-sd.sh: sintaxis ok\nmac/probar-ssh.sh: sintaxis ok"
+        },
+        {
+          "code": "docker run --rm -v \"$PWD/jetson:/jetson:ro\" python:3.6-slim sh -c \\\n  'python3 --version; uname -m; for f in /jetson/*.py; do python3 -c \"import sys; compile(open(sys.argv[1]).read(), sys.argv[1], \\\"exec\\\")\" \"$f\" && echo \"$f: compila en 3.6\"; done'",
+          "nota": "La primera vez baja la imagen <code>python:3.6-slim</code> (≈ 40 MB). La Jetson trae 3.6.9; el contenedor, 3.6.15: la misma versión del lenguaje.",
+          "donde": "mac",
+          "salida": "Python 3.6.15\naarch64\n/jetson/carga.py: compila en 3.6\n/jetson/leer-jetson.py: compila en 3.6"
+        },
+        {
+          "code": "docker run --rm -v \"$PWD/jetson:/jetson:ro\" python:3.6-slim sh -c \\\n  'python3 /jetson/leer-jetson.py --help; echo; python3 /jetson/carga.py --help'",
+          "nota": "",
+          "donde": "mac",
+          "salida": "usage: leer-jetson.py [-h] [--salida SALIDA]\n\nSolo lee la Jetson y deja una captura de texto.\n\noptional arguments:\n  -h, --help       show this help message and exit\n  --salida SALIDA  por omisión, ~/dojo/jetson-crudo.txt de quien corre sudo\n\nusage: carga.py [-h] [--cada-ms CADA_MS] [--salida SALIDA] [minutos]\n\nReposo, carga de CPU y enfriar, con tegrastats y el voltaje de entrada.\n\npositional arguments:\n  minutos\n\noptional arguments:\n  -h, --help         show this help message and exit\n  --cada-ms CADA_MS  cada cuánto anota tegrastats y el voltaje\n  --salida SALIDA"
+        },
+        {
+          "code": "docker run --rm -v \"$PWD/jetson:/jetson:ro\" python:3.6-slim sh -c \\\n  'python3 /jetson/leer-jetson.py --salida /tmp/c.txt > /dev/null; grep -c . /tmp/c.txt; sed -n \"s/^### //p\" /tmp/c.txt | tr \"\\n\" \" \"; echo; sed -n \"/^### energia/,/^### camaras/p\" /tmp/c.txt | sed -n 2p'",
+          "nota": "Corre completo en Python 3.6: las 17 secciones, y lo que no hay (el INA3221) lo dice en vez de tronar.",
+          "donde": "mac",
+          "salida": "59\nnv_tegra_release l4t-core modelo sistema paquetes memoria swap disco nvpmodel arranque usuarios sshd energia camaras red dmesg fin \n[no encontré el INA3221 en /sys/bus/i2c/drivers/ina3221x: ¿es una Jetson Nano con L4T R32?]"
+        },
+        {
+          "code": "grep -v \"^#\" jetson/sshd-dojo.conf",
+          "nota": "Lo que <code>usuario.sh</code> pone hasta arriba de <code>/etc/ssh/sshd_config</code> (paso 5).",
+          "donde": "mac",
+          "salida": "Port 22\nPubkeyAuthentication yes\nPasswordAuthentication no\nChallengeResponseAuthentication no\nPermitRootLogin no"
+        },
+        {
+          "code": "python3 verificar.py scripts",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts    2 scripts para Python 3.6 · 4 de bash con saltos de Linux · grabar-sd.sh con sus guardas · sshd solo con llave\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py scripts</code> en verde: los 2 scripts de Python sin nada de 3.7 o más, los 4 de bash con «#!/usr/bin/env bash» y saltos LF, <code>grabar-sd.sh</code> con sus 7 guardas y el sshd solo con llave.",
+      "ojo": "Si cambias algo de <code>jetson/</code>, la prueba es el contenedor, no tu Python de la Mac: en 3.14 todo corre.",
+      "en_pagina": {
+        "conceptos": [
+          "python36"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "identifica",
+      "titulo": "Qué es tu Jetson y qué trae",
+      "objetivo": "a-mano.json con lo que se ve en la caja; secciones(), l4t(), jetpack() y grabar(): la L4T, su JetPack y si hay que grabar.",
+      "conceptos": [
+        "jetson-nano",
+        "l4t-jetpack"
+      ],
+      "explica": "Hay cosas que solo se ven mirando la caja y cosas que solo se leen por software. <b>A mano</b> (<code>entrada/a-mano.json</code>): el kit, la etiqueta de la tarjeta de abajo (<b>945-13450-0000-100</b> es la B01, con dos conectores de cámara; <b>-000</b> es la A02, con uno), la cámara, la fuente, el jumper J48 y la microSD. <b>Por software</b>: la primera línea de <code>/etc/nv_tegra_release</code> dice la <b>L4T</b> (<code># R32 (release), REVISION: 7.1</code> = L4T 32.7.1), y el catálogo dice su <b>JetPack</b> y su <b>TensorRT</b>. La rama pide L4T 32.7 o más (JetPack 4.6.x, TensorRT 8.2). Las versiones se comparan como números (tuplas): como texto, «32.10» < «32.7». Y si dice R36, no es una Nano: es una Orin, y <code>jetpack()</code> lo dice con un error.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/ficha.py",
+          "code": "def secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    lineas = texto.split(\"\\n\")\n    out[\"cabecera\"] = [lineas[0]]\n    actual = None\n    for l in lineas[1:]:\n        if l.startswith(\"### \"):\n            actual = l[4:].strip()\n            if actual == \"fin\":\n                break\n            out[actual] = []\n        elif actual and l.strip():\n            out[actual].append(l)\n    return out\n\n\ndef l4t(sec: dict) -> tuple[int, int, int]:\n    lineas = sec.get(\"nv_tegra_release\") or []\n    m = re.search(r\"#\\s*R(\\d+)\\s*\\(release\\),\\s*REVISION:\\s*(\\d+)\\.(\\d+)\", lineas[0] if lineas else \"\")\n    if not m:\n        raise ValueError(f\"no encuentro la versión en «nv_tegra_release»: {lineas[:1]} (¿/etc/nv_tegra_release existe?)\")\n    return int(m.group(1)), int(m.group(2)), int(m.group(3))\n\n\ndef jetpack(version: tuple[int, int, int], cat: dict) -> dict:\n    if version[0] != 32:\n        raise ValueError(f\"L4T R{version[0]}.{version[1]}.{version[2]} no es de una Jetson Nano: la Nano se quedó en R32 \"\n                         \"(JetPack 4). R35 y R36 son de las Orin y las Xavier.\")\n    texto = \".\".join(map(str, version))\n    for r in cat[\"l4t\"]:\n        if r[\"l4t\"] == texto:\n            return r\n    return {\"l4t\": texto, \"jetpack\": None, \"tensorrt\": None, \"cuda\": None, \"fuente\": None}\n\n\ndef grabar(version: tuple[int, int, int], c: dict) -> bool:\n    minimo = tuple(int(x) for x in str(c[\"L4T_MIN\"]).split(\".\"))\n    return version < minimo",
+          "nota": "Solo estas cuatro; el archivo completo, en el paso 6."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "cat entrada/a-mano.json",
+          "nota": "La MUESTRA del laboratorio. La tuya: <code>CLAUDE.md</code>, «La identificación», dice dónde se ve cada cosa.",
+          "donde": "mac",
+          "salida": "{\n  \"muestra\": true,\n  \"kit\": \"Waveshare JetBot AI Kit\",\n  \"tarjeta\": \"B01\",\n  \"etiqueta\": \"945-13450-0000-100\",\n  \"camara\": \"IMX219, 160°\",\n  \"conectores_csi\": 2,\n  \"fuente\": \"barril\",\n  \"jumper_j48\": true,\n  \"microsd_gb\": 64,\n  \"ventilador\": true,\n  \"red\": \"cable\",\n  \"nota\": \"MUESTRA del kit: cámbiala por lo que ves en tu JetBot (ver CLAUDE.md, «La identificación»).\"\n}"
+        },
+        {
+          "code": "ssh jetbot@<la-ip-del-oled> 'head -1 /etc/nv_tegra_release; cat /proc/device-tree/model; echo'",
+          "nota": "En tu Mac, si tu Jetson arranca con la imagen del JetBot: la IP sale en la pantallita del robot, y la contraseña es <code>jetbot</code> (la de fábrica, por última vez). Si no arranca, o no sabes qué trae, se graba (paso 3).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "for f in mundo/muestras/jetson/*.txt; do printf \"%-24s %s\\n\" \"$(basename \"$f\" .txt)\" \"$(sed -n \"/^### nv_tegra_release/{n;p;}\" \"$f\" | cut -c1-60)\"; done",
+          "nota": "La misma línea en las 7 capturas de muestra.",
+          "donde": "mac",
+          "salida": "a02-5w                   # R32 (release), REVISION: 7.6, GCID: 38171779, BOARD: t210r\nen-conf-d                # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210r\nfabrica                  # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210r\njetbot-jp45              # R32 (release), REVISION: 5.0, GCID: 25531747, BOARD: t210r\nlaboratorio-escritorio   # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210r\nlaboratorio-lista        # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210r\norin-nano                # R36 (release), REVISION: 4.3, GCID: 38968081, BOARD: gener"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Para cada captura de muestra: la L4T leída, su JetPack, TensorRT y si hay que grabar la microSD.\nimport sys; sys.path[:0] = [\".\"]\nfrom pipeline import ficha as fi\nfrom mundo.comun import MUESTRAS, caso, catalogo, leer_texto\nc, cat = caso(), catalogo()\nfor p in sorted((MUESTRAS / \"jetson\").glob(\"*.txt\")):\n    s = fi.secciones(leer_texto(p))\n    try:\n        v = fi.l4t(s)\n        j = fi.jetpack(v, cat)\n        print(f\"{p.stem:<24} L4T {'.'.join(map(str, v)):<7} → JetPack {j['jetpack'] or '¿?':<6} TensorRT {j['tensorrt'] or '¿?':<6} \"\n              f\"{'GRABAR' if fi.grabar(v, c) else 'ya está'}\")\n    except ValueError as e:\n        print(f\"{p.stem:<24} ValueError: {str(e)[:70]}…\")\nEOF",
+          "nota": "Tu código, con las 7 muestras.",
+          "donde": "mac",
+          "salida": "a02-5w                   L4T 32.7.6  → JetPack 4.6.6  TensorRT 8.2.1  ya está\nen-conf-d                L4T 32.7.1  → JetPack 4.6.1  TensorRT 8.2.1  ya está\nfabrica                  L4T 32.7.1  → JetPack 4.6.1  TensorRT 8.2.1  ya está\njetbot-jp45              L4T 32.5.0  → JetPack 4.5    TensorRT 7.1.3  GRABAR\nlaboratorio-escritorio   L4T 32.7.1  → JetPack 4.6.1  TensorRT 8.2.1  ya está\nlaboratorio-lista        L4T 32.7.1  → JetPack 4.6.1  TensorRT 8.2.1  ya está\norin-nano                ValueError: L4T R36.4.3 no es de una Jetson Nano: la Nano se quedó en R32 (JetPack…"
+        },
+        {
+          "code": "python3 verificar.py identifica",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ identifica 7 capturas de muestra: L4T, JetPack y si se graba · la Orin, rechazada · versiones comparadas como números\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py identifica</code> en verde: la L4T, el JetPack y si se graba, bien para las 7 capturas de muestra; la Orin, rechazada; y las versiones comparadas como números.",
+      "ojo": "El número de parte de la tarjeta está en la tarjeta de abajo (la de los conectores), no en el módulo con el disipador. Si no lo ves, cuenta los conectores de cámara.",
+      "en_pagina": {
+        "conceptos": [
+          "jetson-nano",
+          "l4t-jetpack"
+        ],
+        "precalculos": [
+          "jetpack"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "grabar",
+      "titulo": "Grabar JetPack 4.6.1 en la microSD",
+      "objetivo": "Bajar la imagen, revisar que llegó completa y grabarla en la microSD correcta, sin tocar el disco de tu Mac.",
+      "conceptos": [
+        "imagen-sd",
+        "crc-huella"
+      ],
+      "explica": "Si tu L4T es menor que 32.7 (la imagen del JetBot trae 32.5), se graba la microSD con la imagen de NVIDIA: JetPack 4.6.1, la última imagen de microSD de la Nano (4.6.2 a 4.6.6 llegan después por <code>apt</code>, si algún día hace falta). <b>Grabar borra todo lo que tiene la microSD</b>: si trae los cuadernos del JetBot o fotos, respáldalos antes. La imagen es un <b>archivo con el disco entero</b>: no se copian archivos, se estampa byte por byte con <code>dd</code> en <code>/dev/rdiskN</code>, el disco «crudo» de macOS. Antes, <code>grabar-sd.sh</code> revisa que la descarga llegó completa: el <b>CRC</b> de lo que trae el zip (<code>unzip -t</code>) y su tamaño (6,561,246,401 bytes, el que sirve NVIDIA). NVIDIA no publica un sha256: el script imprime el de tu descarga para que lo anotes en <code>caso.env</code>. Y revisa el disco: nunca <code>disk0</code> ni el disco del que arranca tu Mac; externo (un lector USB) o removible (la ranura SD de una MacBook), de 128 GB o menos; y te pide escribirlo otra vez.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "mac/grabar-sd.sh",
+          "code": "#!/usr/bin/env bash\n# grabar-sd.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# Graba la imagen de JetPack en una microSD, desde tu Mac. BORRA TODA LA MICROSD. Corre en tu Mac:\n#\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip            # solo revisa y te dice qué disco\n#   bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip disk4      # graba en /dev/disk4\n#\n# Antes de tocar nada:\n#   1. Revisa el zip: «unzip -t» comprueba el CRC-32 de lo que trae adentro (si la descarga se cortó, falla), su tamaño\n#      se compara con BYTES_IMAGEN de caso.env (el que sirve NVIDIA) y su huella sha256 con SHA256_IMAGEN (NVIDIA no\n#      publica una: si está vacía, la imprime para que la anotes y compares la próxima descarga).\n#   2. Revisa el disco: externo o removible (un lector USB o la ranura SD de tu Mac), de 128 GB o menos, y nunca\n#      el disco del que arranca tu Mac.\n#   3. Te pide escribir el nombre del disco otra vez.\n# Graba con «unzip -p | dd» hacia /dev/rdiskN (el disco «crudo», sin el caché de macOS: varias veces más rápido) sin\n# descomprimir la imagen en tu disco. Tarda de 10 a 30 min según la microSD y el lector. Al final la expulsa.\nset -euo pipefail\n\nZIP=\"${1:-}\"\nDISCO=\"${2:-}\"\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nMAX_GB=128\n\n[ \"$(uname -s)\" = \"Darwin\" ] || { echo \"Este script es para macOS (diskutil). En Linux usa balenaEtcher.\"; exit 1; }\n[ -f \"$ZIP\" ] || { echo \"Uso: bash $0 <imagen .zip> [diskN]   (no encuentro «$ZIP»)\"; exit 1; }\n\necho \"== 1. La imagen: $(basename \"$ZIP\"), $(($(stat -f %z \"$ZIP\") / 1000000)) MB\"\nunzip -l \"$ZIP\" | tail -n +4 | sed '$d' | sed '$d'\necho \"revisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\"\nunzip -tq \"$ZIP\"\nTAM=\"$(stat -f %z \"$ZIP\")\"\nTAM_ESPERADO=\"$(grep -E '^BYTES_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\nif [ \"$(basename \"$ZIP\")\" = \"$(grep -E '^IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | tr -d ' ')\" ] && [ -n \"$TAM_ESPERADO\" ]; then\n  [ \"$TAM\" = \"$TAM_ESPERADO\" ] || { echo \"✗ pesa $TAM bytes y la de NVIDIA pesa $TAM_ESPERADO (BYTES_IMAGEN): no grabo.\"; exit 1; }\n  echo \"✓ $TAM bytes, los mismos que sirve NVIDIA\"\nfi\nHUELLA=\"$(shasum -a 256 \"$ZIP\" | cut -d' ' -f1)\"\nESPERADA=\"$(grep -E '^SHA256_IMAGEN=' \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' ')\"\necho \"sha256 $HUELLA\"\nif [ -z \"$ESPERADA\" ]; then\n  echo \"caso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\"\nelif [ \"$HUELLA\" = \"$ESPERADA\" ]; then\n  echo \"✓ igual a SHA256_IMAGEN de caso.env\"\nelse\n  echo \"✗ no es la de caso.env ($ESPERADA). O la imagen es otra, o la descarga está mal: no grabo.\"; exit 1\nfi\n\necho \"== 2. Los discos externos que ve tu Mac\"\ndiskutil list external physical\nif [ -z \"$DISCO\" ]; then\n  echo \"Mete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final.\"\n  exit 0\nfi\n[[ \"$DISCO\" =~ ^disk[0-9]+$ ]] || { echo \"El disco va como «disk4», sin /dev/ ni «s1»\"; exit 1; }\nINFO=\"$(diskutil info \"$DISCO\")\" || { echo \"No existe $DISCO\"; exit 1; }\necho \"$INFO\" | grep -E 'Device Node|Media Name|Disk Size|Device Location|Removable Media|Protocol'\nARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\n[ \"$DISCO\" != \"disk0\" ] && [ \"$DISCO\" != \"$ARRANQUE\" ] || { echo \"✗ $DISCO es el disco de tu Mac: no grabo ahí.\"; exit 1; }\n# Un lector USB dice «Device Location: External»; la ranura SD de una MacBook dice «Internal», pero «Removable».\necho \"$INFO\" | grep -Eq 'Device Location: +External|Removable Media: +Removable' || { echo \"✗ $DISCO no es externo ni removible: no grabo ahí.\"; exit 1; }\nBYTES=\"$(echo \"$INFO\" | sed -n 's/.*Disk Size:.*(\\([0-9]*\\) Bytes).*/\\1/p')\"\n[ -n \"$BYTES\" ] && [ \"$BYTES\" -le $((MAX_GB * 1000000000)) ] || { echo \"✗ $DISCO mide más de $MAX_GB GB: no parece una microSD.\"; exit 1; }\n\necho \"== 3. Confirma\"\necho \"Esto BORRA TODO lo que hay en /dev/$DISCO ($((BYTES / 1000000000)) GB).\"\nread -r -p \"Escribe «$DISCO» para grabar: \" R\n[ \"$R\" = \"$DISCO\" ] || { echo \"No grabé nada.\"; exit 1; }\n\necho \"== 4. Grabando (pide tu contraseña de la Mac para sudo; Ctrl+T muestra el avance)\"\ndiskutil unmountDisk \"/dev/$DISCO\"\nINICIO=$(date +%s)\nunzip -p \"$ZIP\" '*.img' | sudo dd of=\"/dev/r$DISCO\" bs=1m\nsync\necho \"grabada en $(( $(date +%s) - INICIO )) s\"\ndiskutil eject \"/dev/$DISCO\" || true\necho \"✓ Listo. Si macOS dice «el disco no se puede leer»: Ignorar. Es Linux (ext4), tu Mac no lo entiende.\"",
+          "nota": "Viene en el kit: corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "curl -L --fail -o ~/Downloads/jetson-nano-jp461-sd-card-image.zip \\\n  https://developer.download.nvidia.com/embedded/L4T/r32_Release_v7.1/JP_4.6.1_b110_SD_Card/Jeston_Nano/jetson-nano-jp461-sd-card-image.zip\nls -l ~/Downloads/jetson-nano-jp461-sd-card-image.zip",
+          "nota": "En tu Mac. Es a donde lleva https://developer.nvidia.com/jetson-nano-sd-card-image («Jeston» es un error de dedo de NVIDIA: así está la ruta). 6,561,246,401 bytes; el tiempo depende de tu internet.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/grabar-sd.sh",
+          "nota": "Sin argumentos, dice cómo se usa.",
+          "donde": "mac",
+          "salida": "Uso: bash mac/grabar-sd.sh <imagen .zip> [diskN]   (no encuentro «»)\n[código 1]"
+        },
+        {
+          "code": "bash mac/grabar-sd.sh .taller/demo.zip",
+          "nota": "Con un zip de prueba: el CRC pasa, imprime su sha256 y lista los discos externos; sin <code>diskN</code>, no graba.",
+          "donde": "mac",
+          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\nMete la microSD, busca arriba su «/dev/diskN» (el tamaño te dice cuál es) y vuelve a correr con ese diskN al final."
+        },
+        {
+          "code": "bash mac/grabar-sd.sh .taller/demo.zip disk0",
+          "nota": "La guarda: <code>disk0</code> es el disco de tu Mac.",
+          "donde": "mac",
+          "salida": "== 1. La imagen: demo.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\nNo errors detected in compressed data of .taller/demo.zip.\nsha256 (la del zip de prueba)\ncaso.env no trae SHA256_IMAGEN: anota esta huella (pégala en SHA256_IMAGEN) para comparar la próxima descarga.\n== 2. Los discos externos que ve tu Mac\n(aquí diskutil lista los discos externos de tu Mac; los de la Mac de prueba se omiten)\n   Device Node:               /dev/disk0\n   Device / Media Name:       APPLE SSD AP0256Z\n   Protocol:                  Apple Fabric\n   Disk Size:                 251.0 GB (251000193024 Bytes) (exactly 490234752 512-Byte-Units)\n   Device Location:           Internal\n   Removable Media:           Fixed\n✗ disk0 es el disco de tu Mac: no grabo ahí.\n[código 1]"
+        },
+        {
+          "code": "cp .taller/demo.zip .taller/roto.zip && printf \"XXXX\" | dd of=.taller/roto.zip bs=1 seek=40 conv=notrunc\nbash mac/grabar-sd.sh .taller/roto.zip",
+          "nota": "Una descarga dañada: <code>unzip -t</code> la detecta y no se graba nada.",
+          "donde": "mac",
+          "salida": "== 1. La imagen: roto.zip, 0 MB\n       17  12-12-2026 23:20   demo.img\nrevisando el CRC de cada archivo (unzip -t, ≈ 1 a 3 min)…\ndemo.img               bad extra-field entry:\n      EF block length (22616 bytes) exceeds remaining EF data (24 bytes)\nAt least one error was detected in .taller/roto.zip.\n[código 2]"
+        },
+        {
+          "code": "bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip",
+          "nota": "En tu Mac, con la microSD en el lector: revisa la imagen (1 a 3 min) y lista los discos. Busca el <code>/dev/diskN</code> de tu microSD por su tamaño.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip disk4   # tu diskN",
+          "nota": "En tu Mac. Te pide escribir el disco otra vez y la contraseña de tu Mac (dd con sudo). Ctrl+T muestra el avance de dd. De 5 a 15 min; al final expulsa la microSD.",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>grabar-sd.sh</code> termina con «grabada en … s» y «✓ Listo», y expulsa la microSD (si macOS dice que no puede leer el disco: Ignorar; es Linux); la próxima captura de <code>leer-jetson.py</code> dice R32 REVISION 7.1. En el kit, <code>verificar.py scripts</code> revisa que sus guardas sigan ahí.",
+      "ojo": "Si diskutil muestra tu microSD como varias particiones (disk4s1, disk4s2…), el disco es <code>disk4</code>, sin la «s». Y si no la ves, la ranura o el lector no la leen: prueba otro antes de seguir.",
+      "en_pagina": {
+        "conceptos": [
+          "imagen-sd",
+          "crc-huella"
+        ],
+        "precalculos": [
+          "sd"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "primera",
+      "titulo": "La primera vez, sin monitor: la consola serie",
+      "objetivo": "Arrancar la imagen nueva con el barril y el J48, abrir la consola serie desde la Mac y crear tu usuario en la configuración inicial.",
+      "conceptos": [
+        "consola-serie",
+        "fuente-j48",
+        "oem-config"
+      ],
+      "explica": "La imagen recién grabada pregunta, la primera vez, idioma, zona horaria, <b>tu usuario y tu contraseña</b>, y red. Sin monitor, esas preguntas salen en la <b>consola serie</b>: una terminal de texto por el cable micro-USB. Para eso NVIDIA pide alimentar la Jetson por el <b>barril</b> (5 V ⎓ 4 A, plug 2.1 × 5.5 mm, positivo al centro) con el <b>jumper J48</b> puesto: el micro-USB queda libre para los datos. En la Mac aparece como <code>/dev/cu.usbmodem…</code>, y <code>screen</code> la abre a 115200 baudios. Crea <b>tu</b> usuario (por ejemplo <code>dojo</code>) con tu contraseña, nunca <code>jetbot</code> ni <code>nvidia</code>, y elige la red por cable (eth0). Con monitor y teclado, las mismas preguntas salen en la pantalla y te saltas la consola. Con la imagen del JetBot no hay configuración inicial: ya trae el usuario <code>jetbot</code>.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "mac/consola-serie.sh",
+          "code": "#!/usr/bin/env bash\n# consola-serie.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# La primera vez sin monitor: con la Jetson alimentada por el conector de barril (5 V, 4 A, con el jumper J48 puesto) y\n# un cable micro-USB de DATOS de la Jetson a tu Mac, la Jetson aparece como un puerto serie USB. Este script lo busca y\n# abre la consola con screen, a 115200 baudios. Corre en tu Mac:\n#\n#   bash mac/consola-serie.sh\n#\n# Es lo que dice la guía de NVIDIA para macOS (sudo screen /dev/cu.usbmodem… 115200). Para salir de screen: Ctrl+A,\n# después K, y «y». Si no sale la pantalla de configuración, presiona la barra espaciadora (NVIDIA).\nset -euo pipefail\n\nPUERTOS=(/dev/cu.usbmodem*)\nif [ ! -e \"${PUERTOS[0]}\" ]; then\n  echo \"No veo ningún /dev/cu.usbmodem*. Revisa:\"\n  echo \"  - que la Jetson ya arrancó (≈ 1 min después de conectar el barril; el LED verde junto al micro-USB prendido);\"\n  echo \"  - que el cable micro-USB sea de datos (muchos solo cargan) y vaya directo a tu Mac;\"\n  echo \"  - que la imagen sea la de NVIDIA recién grabada: la consola de la primera configuración solo sale ahí.\"\n  exit 1\nfi\necho \"Puertos: ${PUERTOS[*]}\"\necho \"Abriendo ${PUERTOS[0]} a 115200 (sudo te pide la contraseña de tu Mac). Salir: Ctrl+A, K, y.\"\nsleep 2\nexec sudo screen \"${PUERTOS[0]}\" 115200",
+          "nota": "Viene en el kit: corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ls /dev/cu.usbmodem*",
+          "nota": "Sin la Jetson conectada, no hay ninguno. Córrelo antes y después de conectarla: el nuevo es el de la Jetson.",
+          "donde": "mac",
+          "salida": "ls: /dev/cu.usbmodem*: No such file or directory"
+        },
+        {
+          "code": "bash mac/consola-serie.sh",
+          "nota": "Sin la Jetson, dice qué revisar.",
+          "donde": "mac",
+          "salida": "No veo ningún /dev/cu.usbmodem*. Revisa:\n  - que la Jetson ya arrancó (≈ 1 min después de conectar el barril; el LED verde junto al micro-USB prendido);\n  - que el cable micro-USB sea de datos (muchos solo cargan) y vaya directo a tu Mac;\n  - que la imagen sea la de NVIDIA recién grabada: la consola de la primera configuración solo sale ahí.\n[código 1]"
+        },
+        {
+          "code": "ls /dev/cu.usbmodem*",
+          "nota": "En tu Mac, con la microSD puesta, el J48, el barril conectado (la Jetson prende sola) y el micro-USB de datos a la Mac, ≈ 1 min después de prender.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/consola-serie.sh\n# acepta la licencia, idioma, teclado, zona horaria (America/Mexico_City),\n# tu nombre, el nombre de la Jetson (jetson-dojo), TU usuario (dojo) y tu contraseña;\n# la red: eth0; el tamaño de la partición: el máximo; el modo de energía: MAXN",
+          "nota": "En tu Mac. Si la pantalla sale vacía, presiona la barra espaciadora. 5 a 10 min. Al final la Jetson se reinicia y la consola muestra «jetson-dojo login:». Salir de screen: Ctrl+A, K, y.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "# en la consola serie, ya con tu usuario:\nip -4 -o addr show eth0\nhead -1 /etc/nv_tegra_release",
+          "nota": "En la consola serie. Anota la IP: la usas en el paso 5. Si quieres que no cambie, apártala en tu router para la Jetson.",
+          "donde": "jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "La consola serie muestra «jetson-dojo login:», entras con tu usuario, <code>nv_tegra_release</code> dice R32 REVISION 7.1 y <code>eth0</code> tiene una IP de tu red.",
+      "ojo": "Si la Jetson no prende con el barril, el J48 no está puesto (o la fuente no es de 5 V con el positivo al centro). Si prende y se apaga sola al arrancar, la fuente se queda corta: el paso 7 lo mide.",
+      "en_pagina": {
+        "conceptos": [
+          "consola-serie",
+          "fuente-j48",
+          "oem-config"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "usuario",
+      "titulo": "Tu llave, tu usuario y el SSH solo con llave",
+      "objetivo": "La llave en tu Mac, el bloque Host en ~/.ssh/config, usuario.sh en la Jetson y la prueba desde la Mac: tu llave entra, sin llave nadie, root nunca.",
+      "conceptos": [
+        "llave-ssh",
+        "usuario-fabrica",
+        "openssh-76"
+      ],
+      "explica": "Con una <b>llave de SSH</b> tu Mac entra sin contraseña y nadie en la red puede adivinar la entrada. La privada (<code>~/.ssh/jetson-dojo</code>) nunca sale de tu Mac; la pública (<code>.pub</code>) viaja a la Jetson. <code>usuario.sh</code> pone tu llave, <b>espera a que confirmes desde otra terminal que entra</b>, y solo entonces apaga las contraseñas del SSH. Ubuntu 18.04 trae <b>OpenSSH 7.6</b>: ahí <code>sshd_config</code> no tiene <code>Include</code> (llegó en la 8.2), y el primer valor que encuentra gana; por eso el bloque «solo llave» va hasta arriba del archivo. También bloquea la contraseña de los <b>usuarios de fábrica</b> que existan (<code>jetbot</code>, <code>nvidia</code>): <code>passwd -l</code> no borra a nadie, solo que ya no se entra con «jetbot/jetbot». Al final, <code>probar-ssh.sh</code> prueba desde la Mac: tu llave entra; sin llave, el sshd responde «Permission denied (publickey)» (si dice «publickey,password», todavía acepta contraseñas); y root no entra.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "jetson/usuario.sh",
+          "code": "#!/usr/bin/env bash\n# usuario.sh · Dojo TrueML · IA en el borde · estación 1 «Conoce la caja»\n#\n# Corre EN LA JETSON, una vez, como el usuario con el que entraste la primera vez (el que creaste en la consola serie,\n# o «jetbot» si dejaste la imagen del JetBot):\n#\n#   sudo bash ~/dojo/jetson/usuario.sh <usuario-nuevo> ~/dojo/jetson-dojo.pub\n#\n# 1. Crea tu usuario (si no existe) con los mismos grupos que el usuario que corre sudo (video, i2c, gpio… los que dan\n#    acceso a la GPU, a la cámara y a los pines) y te pide su contraseña: la de sudo, que nunca viaja por la red.\n# 2. Pone tu llave pública de la Mac en su ~/.ssh/authorized_keys (700 / 600).\n# 3. ESPERA a que confirmes, desde OTRA terminal de tu Mac, que tu llave entra. Sin eso no sigue: si apagara las\n#    contraseñas sin una llave que sirva, te quedarías fuera (te quedaría la consola serie del paso 4).\n# 4. Pone las líneas de sshd-dojo.conf (solo llave, sin root) HASTA ARRIBA de /etc/ssh/sshd_config, entre «# >>> dojo»\n#    y «# <<< dojo» (respaldo: sshd_config.antes-dojo), lo revisa con sshd -t y reinicia ssh. No usa sshd_config.d:\n#    OpenSSH 7.6 no tiene Include en sshd_config (llegó en la 8.2), y en sshd gana el PRIMER valor que encuentra.\n# 5. Bloquea la contraseña de los usuarios de fábrica que existan (jetbot, nvidia): passwd -l. No borra a nadie: los\n#    servicios del JetBot siguen; solo ya no se entra con «jetbot/jetbot».\nset -euo pipefail\n\nNUEVO=\"${1:-}\"\nPUB=\"${2:-}\"\nDIR=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nCONF=\"$DIR/sshd-dojo.conf\"\nFABRICA=\"jetbot nvidia\"\n\n[ \"$(id -u)\" -eq 0 ] || { echo \"Corre con sudo: sudo bash $0 <usuario-nuevo> <archivo .pub>\"; exit 1; }\n[ -n \"$NUEVO\" ] && [ -n \"$PUB\" ] || { echo \"Uso: sudo bash $0 <usuario-nuevo> <archivo .pub>\"; exit 1; }\n[[ \"$NUEVO\" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || { echo \"El usuario va en minúsculas, sin espacios (por ejemplo: dojo)\"; exit 1; }\ncase \" $FABRICA \" in *\" $NUEVO \"*) echo \"«$NUEVO» es un usuario de fábrica: elige otro nombre\"; exit 1;; esac\ngrep -q '^ssh-ed25519 ' \"$PUB\" || { echo \"$PUB no es una llave pública ed25519 (debe empezar con «ssh-ed25519»)\"; exit 1; }\ngrep -q 'PRIVATE KEY' \"$PUB\" && { echo \"¡$PUB es una llave PRIVADA! No la copies a ningún lado: genera otra en tu Mac\"; exit 1; }\n[ -f /etc/nv_tegra_release ] || { echo \"Esto no parece una Jetson (no hay /etc/nv_tegra_release)\"; exit 1; }\nQUIEN=\"${SUDO_USER:-root}\"\n\necho \"== 1. El usuario $NUEVO\"\nif id \"$NUEVO\" >/dev/null 2>&1; then\n  echo \"ya existe: no lo toco\"\nelse\n  adduser --gecos \"\" \"$NUEVO\"\nfi\nif [ \"$QUIEN\" != \"root\" ] && [ \"$QUIEN\" != \"$NUEVO\" ]; then\n  GRUPOS=\"$(id -nG \"$QUIEN\" | tr ' ' '\\n' | grep -vx \"$QUIEN\" | paste -sd, -)\"\n  [ -n \"$GRUPOS\" ] && usermod -aG \"$GRUPOS\" \"$NUEVO\"\nfi\nusermod -aG sudo \"$NUEVO\"\necho \"grupos de $NUEVO: $(id -nG \"$NUEVO\")\"\n\necho \"== 2. Tu llave\"\nCASA=\"$(getent passwd \"$NUEVO\" | cut -d: -f6)\"\ninstall -d -m 700 -o \"$NUEVO\" -g \"$NUEVO\" \"$CASA/.ssh\"\ntouch \"$CASA/.ssh/authorized_keys\"\ngrep -qxF \"$(cat \"$PUB\")\" \"$CASA/.ssh/authorized_keys\" || cat \"$PUB\" >> \"$CASA/.ssh/authorized_keys\"\nchown \"$NUEVO:$NUEVO\" \"$CASA/.ssh/authorized_keys\"\nchmod 600 \"$CASA/.ssh/authorized_keys\"\necho \"$(grep -c '^ssh-' \"$CASA/.ssh/authorized_keys\") llave(s) en $CASA/.ssh/authorized_keys\"\n\necho \"== 3. ¿Entra tu llave?\"\nIP=\"$(hostname -I | awk '{print $1}')\"\necho \"En OTRA terminal de tu Mac (deja esta abierta):\"\necho \"    ssh -i ~/.ssh/jetson-dojo -o IdentitiesOnly=yes $NUEVO@$IP 'id -un; hostname'\"\nread -r -p \"¿Entró sin pedir la contraseña de $NUEVO? Escribe «si» para seguir: \" R\n[ \"$R\" = \"si\" ] || [ \"$R\" = \"sí\" ] || { echo \"No sigo: las contraseñas siguen prendidas. Revisa la llave y vuelve a correr el script.\"; exit 1; }\n\necho \"== 4. sshd: solo llave\"\nSSHD=/etc/ssh/sshd_config\n[ -f \"$SSHD.antes-dojo\" ] || cp \"$SSHD\" \"$SSHD.antes-dojo\"\n# Quita un bloque dojo anterior (si corres el script otra vez) y pone el de ahora hasta arriba.\nsed -i '/^# >>> dojo/,/^# <<< dojo/d' \"$SSHD\"\n{\n  echo \"# >>> dojo (lo puso jetson/usuario.sh; respaldo: $SSHD.antes-dojo)\"\n  grep -Ev '^[[:space:]]*(#|$)' \"$CONF\"\n  echo \"# <<< dojo\"\n  cat \"$SSHD\"\n} > \"$SSHD.nuevo\"\ninstall -m 644 \"$SSHD.nuevo\" \"$SSHD\"\nrm -f \"$SSHD.nuevo\"\nif ! sshd -t; then\n  cp \"$SSHD.antes-dojo\" \"$SSHD\"\n  echo \"sshd -t encontró un error: dejé el sshd_config de antes y no reinicié ssh\"; exit 1\nfi\necho \"bloque «# >>> dojo» hasta arriba de $SSHD\"\nsystemctl restart ssh\nsshd -T | grep -E '^(port|passwordauthentication|challengeresponseauthentication|pubkeyauthentication|permitrootlogin) '\n\necho \"== 5. Los usuarios de fábrica\"\nfor f in $FABRICA; do\n  if id \"$f\" >/dev/null 2>&1; then passwd -l \"$f\"; echo \"$f: contraseña bloqueada\"; fi\ndone\necho \"Listo. Desde tu Mac: ssh jetson-dojo (con el bloque de ~/.ssh/config del paso 5).\"",
+          "nota": "Viene en el kit: corre una vez en la Jetson, con <code>sudo</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh-keygen -t ed25519 -f ~/.ssh/jetson-dojo -C \"mac a jetson-dojo\"",
+          "nota": "En tu Mac. Aquí se probó en <code>.taller/</code>; la tuya va en <code>~/.ssh/</code>. Te pide una frase para la llave: ponla, y macOS la recuerda.",
+          "donde": "mac",
+          "salida": "-rw-------@ .taller/jetson-dojo\n-rw-r--r--@ .taller/jetson-dojo.pub\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKb7eAboQofnImMecZmmN7f/BfNnB6PWsXi/U7qDTXL…\n256 SHA256:(su huella) mac a jetson-dojo (ED25519)"
+        },
+        {
+          "code": "cat >> ~/.ssh/config <<'CONF'\n\nHost jetson-dojo\n  HostName 192.168.1.60\n  User dojo\n  IdentityFile ~/.ssh/jetson-dojo\n  IdentitiesOnly yes\nCONF\nssh -G jetson-dojo | grep -E \"^(hostname|user|port|identityfile|identitiesonly) \"",
+          "nota": "En tu Mac, con la IP de tu Jetson (paso 4) y tu usuario. <code>ssh -G</code> dice lo que ssh entendió.",
+          "donde": "mac",
+          "salida": "Host jetson-dojo\n  HostName 192.168.1.60\n  User dojo\n  IdentityFile ~/.ssh/jetson-dojo\n  IdentitiesOnly yes\nuser dojo\nhostname 192.168.1.60\nport 22\nidentitiesonly yes\nidentityfile ~/.ssh/jetson-dojo"
+        },
+        {
+          "code": "ssh dojo@192.168.1.60 'mkdir -p ~/dojo'\nscp -r jetson ~/.ssh/jetson-dojo.pub dojo@192.168.1.60:~/dojo/",
+          "nota": "En tu Mac, desde la carpeta del kit. Todavía con tu contraseña (la de la configuración inicial): es la última vez.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh -t dojo@192.168.1.60 'sudo bash ~/dojo/jetson/usuario.sh dojo ~/dojo/jetson-dojo.pub'\n# cuando pregunte, en OTRA terminal de tu Mac:\n#   ssh -i ~/.ssh/jetson-dojo -o IdentitiesOnly=yes dojo@192.168.1.60 'id -un; hostname'\n# y si entró sin pedir contraseña, escribe «si»",
+          "nota": "En la Jetson, por SSH. ≈ 2 min. Con la imagen del JetBot, entra como <code>jetbot</code> y crea <code>dojo</code>: <code>usuario.sh dojo …</code> lo crea con los grupos de <code>jetbot</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/probar-ssh.sh jetson-dojo\ncat entrada/mac-ssh.txt",
+          "nota": "En tu Mac. ≈ 10 s. Deja <code>entrada/mac-ssh.txt</code> (la de antes se mueve a <code>entrada/anteriores/</code>).",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "cat entrada/mac-ssh.txt",
+          "nota": "La MUESTRA del laboratorio: así se ve cuando todo quedó.",
+          "donde": "mac",
+          "salida": "# mac-ssh | probar-ssh.sh v1 | 2026-12-12T10:30:00-06:00 | host jetson-dojo | MUESTRA del kit"
+        }
+      ],
+      "verifica": "<code>ssh jetson-dojo</code> entra sin preguntar nada; <code>probar-ssh.sh</code> dice «Permission denied (publickey)» sin llave y «Permission denied» para root. En el kit, <code>verificar.py scripts</code> revisa que <code>sshd-dojo.conf</code> siga solo con llave.",
+      "ojo": "Si después de <code>usuario.sh</code> no entras con la llave, no la quites del todo: la consola serie (paso 4) sigue entrando con tu contraseña. Y si ssh te ofrece otra llave primero, <code>IdentitiesOnly yes</code> en el bloque Host lo evita.",
+      "en_pagina": {
+        "conceptos": [
+          "llave-ssh",
+          "usuario-fabrica",
+          "openssh-76"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "ficha",
+      "titulo": "Sin escritorio, y la ficha de tu Jetson",
+      "objetivo": "Una captura con escritorio, multi-user.target, otra sin él; memoria() y ficha(): jetson.json y jetson.md.",
+      "conceptos": [
+        "memoria-unificada",
+        "multi-user",
+        "zram"
+      ],
+      "explica": "La Nano tiene 4 GB de <b>memoria unificada</b>: los mismos para el sistema, la CPU y la GPU. El escritorio (GNOME) se come casi una quinta parte, y la Jetson de la banda no tiene monitor. <code>systemctl set-default multi-user.target</code> le dice a systemd que arranque hasta la terminal de texto, sin escritorio; cuenta desde el siguiente arranque. Con una captura antes y otra después, la ficha mide cuánto costaba. La memoria se lee de <code>/proc/meminfo</code>: <code>MemAvailable</code> (lo que de verdad puede usar un programa nuevo), en kB → MiB. La <b>swap</b> es <b>zram</b>: 4 dispositivos de memoria comprimida que JetPack prende solo; se cuenta aparte, no como memoria libre. <code>leer-jetson.py</code> solo lee (con <code>sudo</code>, porque <code>sshd -T</code>, <code>/etc/shadow</code> y <code>dmesg</code> lo piden) y deja la captura en <code>~/dojo/</code>; la traes con <code>scp</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/ficha.py",
+          "code": "\"\"\"La ficha de tu Jetson: de lo que leyó leer-jetson.py (y lo que miraste en el JetBot) a jetson.json y jetson.md.\n\n    python3 pipeline/ficha.py                      # entrada/ → jetson.json y jetson.md\n    python3 pipeline/ficha.py --muestra jetbot-jp45  # una captura de mundo/muestras/jetson/, solo en pantalla\n\nContrato (lo que escribes tú, pasos 2 y 6):\n- secciones(texto) → {\"cabecera\": [primera línea], \"nombre\": [líneas sin vacías], …}: una captura «### nombre» partida en\n  secciones; lo que va después de «### fin» se ignora.\n- l4t(sec) → (32, 7, 1): la versión de L4T de la sección «nv_tegra_release» («# R32 (release), REVISION: 7.1, …» → R32.7.1).\n  Si no está, ValueError que diga «nv_tegra_release».\n- jetpack(version, cat) → el renglón del catálogo para esa L4T ({\"l4t\": \"32.7.1\", \"jetpack\": \"4.6.1\", \"tensorrt\": …}).\n  Una L4T que no es de la Nano (R33 en adelante es Orin o Xavier) → ValueError que diga «Nano». Una R32 que no está en el\n  catálogo → el renglón con jetpack None.\n- grabar(version, c) → True si hay que grabar JetPack 4.6.x: la L4T es menor que L4T_MIN de caso.env.\n- memoria(sec) → {\"total_mb\", \"disponible_mb\", \"swap_mb\", \"zram\"}: de «memoria» (kB de /proc/meminfo, a MiB enteros hacia\n  abajo) y de «swap» (zram es True si algún swap es /dev/zram*).\n- ficha(jetson, antes, a_mano, cat, c, huellas) → el dict de jetson.json (esquema «borde/jetson v1», abajo). `antes` son las\n  secciones de la captura con escritorio (o None): de ahí sale cuánto cuesta el escritorio.\nYa hechas: energia(), usuarios(), sshd(), arranque(), markdown() y main().\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (A_MANO, ANTES, JETSON, JETSON_CRUDO, MUESTRAS, catalogo, caso, escribir_json, escribir_texto,  # noqa: E402\n                         leer_texto, sha256_de)\n\nESQUEMA = \"borde/jetson v1\"\n# Qué a-mano.json de mundo/muestras/a-mano/ va con cada captura de muestra (lo que se miró en esa Jetson).\nA_MANO_DE = {\"a02-5w\": \"a02-micro-usb\", \"orin-nano\": \"orin-nano\"}\n\n\n# ---------------------------------------------------------------- lo tuyo\ndef secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    lineas = texto.split(\"\\n\")\n    out[\"cabecera\"] = [lineas[0]]\n    actual = None\n    for l in lineas[1:]:\n        if l.startswith(\"### \"):\n            actual = l[4:].strip()\n            if actual == \"fin\":\n                break\n            out[actual] = []\n        elif actual and l.strip():\n            out[actual].append(l)\n    return out\n\n\ndef l4t(sec: dict) -> tuple[int, int, int]:\n    lineas = sec.get(\"nv_tegra_release\") or []\n    m = re.search(r\"#\\s*R(\\d+)\\s*\\(release\\),\\s*REVISION:\\s*(\\d+)\\.(\\d+)\", lineas[0] if lineas else \"\")\n    if not m:\n        raise ValueError(f\"no encuentro la versión en «nv_tegra_release»: {lineas[:1]} (¿/etc/nv_tegra_release existe?)\")\n    return int(m.group(1)), int(m.group(2)), int(m.group(3))\n\n\ndef jetpack(version: tuple[int, int, int], cat: dict) -> dict:\n    if version[0] != 32:\n        raise ValueError(f\"L4T R{version[0]}.{version[1]}.{version[2]} no es de una Jetson Nano: la Nano se quedó en R32 \"\n                         \"(JetPack 4). R35 y R36 son de las Orin y las Xavier.\")\n    texto = \".\".join(map(str, version))\n    for r in cat[\"l4t\"]:\n        if r[\"l4t\"] == texto:\n            return r\n    return {\"l4t\": texto, \"jetpack\": None, \"tensorrt\": None, \"cuda\": None, \"fuente\": None}\n\n\ndef grabar(version: tuple[int, int, int], c: dict) -> bool:\n    minimo = tuple(int(x) for x in str(c[\"L4T_MIN\"]).split(\".\"))\n    return version < minimo\n\n\ndef memoria(sec: dict) -> dict:\n    kb = {}\n    for l in sec.get(\"memoria\", []):\n        k, v = l.split(\":\", 1)\n        kb[k.strip()] = int(v.split()[0])\n    zram = any(l.split()[0].startswith(\"/dev/zram\") for l in sec.get(\"swap\", [])[1:])\n    return {\"total_mb\": kb[\"MemTotal\"] // 1024, \"disponible_mb\": kb[\"MemAvailable\"] // 1024, \"swap_mb\": kb[\"SwapTotal\"] // 1024,\n            \"zram\": zram}\n\n\ndef ficha(jetson: dict, antes: dict | None, a_mano: dict, cat: dict, c: dict, huellas: dict) -> dict:\n    v = l4t(jetson)\n    jp = jetpack(v, cat)\n    mem = memoria(jetson)\n    if antes is not None:\n        mem_antes = memoria(antes)\n        mem[\"disponible_con_escritorio_mb\"] = mem_antes[\"disponible_mb\"]\n        mem[\"escritorio_cuesta_mb\"] = mem[\"disponible_mb\"] - mem_antes[\"disponible_mb\"]\n    else:\n        mem[\"disponible_con_escritorio_mb\"] = None\n        mem[\"escritorio_cuesta_mb\"] = None\n    disco = dict(kv.split(\"=\") for kv in jetson[\"disco\"][0].split())\n    sis = {l.split(\" \", 1)[0]: l.split(\" \", 1)[1] for l in jetson[\"sistema\"][1:]}\n    muestra = any(\"MUESTRA\" in s[\"cabecera\"][0] for s in (jetson, antes) if s) or bool(a_mano.get(\"muestra\"))\n    return {\n        \"esquema\": ESQUEMA,\n        \"muestra\": muestra,\n        \"huellas\": huellas,\n        \"equipo\": {\"modelo\": jetson[\"modelo\"][0], **{k: a_mano[k] for k in (\"kit\", \"tarjeta\", \"etiqueta\", \"camara\", \"conectores_csi\",\n                                                                             \"fuente\", \"jumper_j48\", \"microsd_gb\")}},\n        \"software\": {\"l4t\": \".\".join(map(str, v)), \"jetpack\": jp[\"jetpack\"], \"tensorrt\": jp[\"tensorrt\"], \"cuda\": jp[\"cuda\"],\n                     \"grabar\": grabar(v, c), \"ubuntu\": jetson[\"sistema\"][0].split(\"=\", 1)[1].strip('\"'),\n                     \"kernel\": sis[\"kernel\"], \"python\": sis[\"python\"]},\n        \"memoria\": mem,\n        \"disco\": {\"total_gb\": round(int(disco[\"raiz_bytes\"]) / 1e9, 1), \"libre_gb\": round(int(disco[\"libre_bytes\"]) / 1e9, 1)},\n        \"energia\": energia(jetson),\n        \"arranque\": arranque(jetson),\n        \"usuarios\": usuarios(jetson),\n        \"sshd\": sshd(jetson),\n        \"camaras\": [x for x in jetson.get(\"camaras\", []) if x.startswith(\"/dev/\")],\n    }\n\n\n# ---------------------------------------------------------------- ya hechas\ndef energia(sec: dict) -> dict:\n    \"\"\"El modo de nvpmodel («NV Power Mode: MAXN» y su número) y la entrada de 5 V en reposo (POM_5V_IN).\"\"\"\n    nv = sec.get(\"nvpmodel\", [])\n    modo = next((l.split(\":\", 1)[1].strip() for l in nv if l.startswith(\"NV Power Mode\")), None)\n    num = next((int(l) for l in nv if l.strip().isdigit()), None)\n    rieles = {}\n    for l in sec.get(\"energia\", []):\n        if \"=\" in l:\n            nombre, *kv = l.split()\n            rieles[nombre] = {k: (int(v) if v.lstrip(\"-\").isdigit() else None) for k, v in (x.split(\"=\") for x in kv)}\n    ent = rieles.get(\"POM_5V_IN\", {})\n    return {\"modo\": modo, \"modo_id\": num, \"entrada_mv\": ent.get(\"mV\"), \"entrada_mw\": ent.get(\"mW\"), \"rieles\": sorted(rieles)}\n\n\ndef arranque(sec: dict) -> dict:\n    d = dict(l.split(\" \", 1) for l in sec.get(\"arranque\", []))\n    return {\"default\": d.get(\"default\"), \"escritorio_activo\": d.get(\"display-manager\") == \"active\"}\n\n\ndef usuarios(sec: dict) -> list[dict]:\n    out = []\n    for l in sec.get(\"usuarios\", []):\n        nombre, *kv = l.split()\n        d = dict(x.split(\"=\", 1) for x in kv)\n        out.append({\"usuario\": nombre, \"contrasena\": d[\"contrasena\"], \"llaves\": int(d[\"llaves\"]),\n                    \"sudo\": \"sudo\" in d[\"grupos\"].split(\",\"), \"video\": \"video\" in d[\"grupos\"].split(\",\")})\n    return out\n\n\ndef sshd(sec: dict) -> dict:\n    out = {}\n    for l in sec.get(\"sshd\", []):\n        k, _, v = l.partition(\" \")\n        out[k] = v\n    return out\n\n\ndef markdown(f: dict) -> str:\n    e, s, m, en = f[\"equipo\"], f[\"software\"], f[\"memoria\"], f[\"energia\"]\n    esc = (f\"{m['disponible_con_escritorio_mb']:,} MiB con escritorio → {m['disponible_mb']:,} sin él (el escritorio cuesta \"\n           f\"{m['escritorio_cuesta_mb']:,} MiB)\") if m[\"escritorio_cuesta_mb\"] is not None else f\"{m['disponible_mb']:,} MiB (sin la captura con escritorio)\"\n    return \"\\n\".join([\n        f\"# La ficha de tu Jetson{' · MUESTRA del kit' if f['muestra'] else ''}\",\n        \"\",\n        f\"- **Equipo:** {e['modelo']}, tarjeta {e['tarjeta']} ({e['etiqueta']}), en un {e['kit']}\",\n        f\"- **Cámara:** {e['camara']} · {e['conectores_csi']} conector(es) CSI · microSD de {e['microsd_gb']} GB\",\n        f\"- **Fuente:** {e['fuente']}{' con el jumper J48' if e['jumper_j48'] else ''}\",\n        f\"- **Software:** L4T R{s['l4t']} = JetPack {s['jetpack'] or '¿?'} · TensorRT {s['tensorrt'] or '¿?'} · CUDA {s['cuda'] or '¿?'} · \"\n        f\"Python {s['python']} · {s['ubuntu']}\",\n        f\"- **¿Grabar JetPack 4.6.x?** {'sí: tu L4T es más vieja que la que pide la rama' if s['grabar'] else 'no: ya está'}\",\n        f\"- **Memoria:** {m['total_mb']:,} MiB en total, compartida por CPU y GPU · disponible: {esc} · swap {m['swap_mb']:,} MiB\"\n        f\"{' (zram)' if m['zram'] else ''}\",\n        f\"- **Disco:** {f['disco']['libre_gb']} GB libres de {f['disco']['total_gb']} GB\",\n        f\"- **Energía:** modo {en['modo']} ({en['modo_id']}) · entrada en reposo {en['entrada_mv']} mV, {en['entrada_mw']} mW\",\n        f\"- **Arranque:** {f['arranque']['default']}{' · el escritorio está prendido' if f['arranque']['escritorio_activo'] else ''}\",\n        f\"- **Usuarios:** \" + \", \".join(f\"{u['usuario']} ({u['contrasena']}, {u['llaves']} llave(s){', sudo' if u['sudo'] else ''})\" for u in f[\"usuarios\"]),\n        f\"- **Cámaras que ve Linux:** {', '.join(f['camaras']) or 'ninguna'}\",\n        \"\",\n    ])\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una captura de mundo/muestras/jetson/ (con su a-mano de mundo/muestras/a-mano/)\")\n    a = ap.parse_args()\n    c, cat = caso(), catalogo()\n    if a.muestra:\n        j = secciones(leer_texto(MUESTRAS / \"jetson\" / f\"{a.muestra}.txt\"))\n        am = json.loads((MUESTRAS / \"a-mano\" / f\"{A_MANO_DE.get(a.muestra, 'laboratorio')}.json\").read_text())\n        print(markdown(ficha(j, None, am, cat, c, {})))\n        return\n    j = secciones(leer_texto(JETSON_CRUDO))\n    an = secciones(leer_texto(ANTES)) if ANTES.exists() else None\n    am = json.loads(A_MANO.read_text())\n    huellas = {\"jetson\": sha256_de(JETSON_CRUDO), \"antes\": sha256_de(ANTES) if ANTES.exists() else None, \"a_mano\": sha256_de(A_MANO)}\n    f = ficha(j, an, am, cat, c, huellas)\n    escribir_json(JETSON, f)\n    escribir_texto(JETSON.with_suffix(\".md\"), markdown(f))\n    print(markdown(f))\n    print(f\"✓ jetson.json y jetson.md{' (MUESTRA del kit)' if f['muestra'] else ''}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "El archivo completo: lo del paso 2, <code>memoria()</code> y <code>ficha()</code>. <code>energia()</code>, <code>arranque()</code>, <code>usuarios()</code>, <code>sshd()</code> y <code>markdown()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'",
+          "nota": "En la Jetson, por SSH, todavía con escritorio. ≈ 10 s. <code>sudo</code> te pide tu contraseña de la Jetson (la del usuario, no la del SSH).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh -t jetson-dojo 'sudo systemctl set-default multi-user.target && sudo reboot'",
+          "nota": "En la Jetson. La conexión se corta con el reinicio: ≈ 1 min después, <code>ssh jetson-dojo</code> vuelve a entrar.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py'\nmkdir -p entrada/anteriores && for f in antes-crudo jetson-crudo; do mv entrada/$f.txt entrada/anteriores/$f-$(date +%Y%m%d-%H%M%S).txt; done\nscp jetson-dojo:~/dojo/antes-crudo.txt jetson-dojo:~/dojo/jetson-crudo.txt entrada/",
+          "nota": "La captura en la Jetson y, en tu Mac, las de muestra a <code>entrada/anteriores/</code> y las tuyas a <code>entrada/</code>.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\n# El escritorio (GNOME) se come memoria que comparten CPU y GPU. Las dos capturas del laboratorio: con él y sin él.\nimport sys; sys.path[:0] = [\".\"]\nfrom pipeline import ficha as fi\nfrom mundo.comun import MUESTRAS, caso, leer_texto\nc = caso()\ncon = fi.memoria(fi.secciones(leer_texto(MUESTRAS / \"jetson/laboratorio-escritorio.txt\")))\nsin = fi.memoria(fi.secciones(leer_texto(MUESTRAS / \"jetson/laboratorio-lista.txt\")))\nprint(f\"total {sin['total_mb']:,} MiB · con escritorio {con['disponible_mb']:,} disponibles · sin él {sin['disponible_mb']:,}\")\nprint(f\"el escritorio cuesta {sin['disponible_mb'] - con['disponible_mb']:,} MiB = {100 * (sin['disponible_mb'] - con['disponible_mb']) / sin['total_mb']:.0f} % de la memoria\")\nprint(f\"el kit pide {c['MEM_DISPONIBLE_MIN_MB']:,}: con escritorio {'alcanza' if con['disponible_mb'] >= c['MEM_DISPONIBLE_MIN_MB'] else 'NO alcanza'}, sin él {'alcanza' if sin['disponible_mb'] >= c['MEM_DISPONIBLE_MIN_MB'] else 'no alcanza'}\")\nEOF",
+          "nota": "En tu Mac, con tu <code>memoria()</code> y las dos capturas del laboratorio.",
+          "donde": "mac",
+          "salida": "total 3,956 MiB · con escritorio 2,459 disponibles · sin él 3,301\nel escritorio cuesta 842 MiB = 21 % de la memoria\nel kit pide 2,800: con escritorio NO alcanza, sin él alcanza"
+        },
+        {
+          "code": "grep -n \"^### \" entrada/jetson-crudo.txt",
+          "nota": "",
+          "donde": "mac",
+          "salida": "3:### nv_tegra_release\n5:### l4t-core\n7:### modelo\n9:### sistema\n14:### paquetes\n22:### memoria\n32:### swap\n38:### disco\n42:### nvpmodel\n46:### arranque\n49:### usuarios\n51:### sshd\n60:### energia\n64:### camaras\n66:### red\n68:### dmesg\n70:### fin"
+        },
+        {
+          "code": "for f in entrada/antes-crudo.txt entrada/jetson-crudo.txt; do echo \"$f: $(sed -n '/^### arranque/,/^### usuarios/p' \"$f\" | sed '1d;$d' | tr '\\n' ' ')\"; done",
+          "nota": "",
+          "donde": "mac",
+          "salida": "entrada/antes-crudo.txt: default graphical.target display-manager active \nentrada/jetson-crudo.txt: default multi-user.target display-manager inactive"
+        },
+        {
+          "code": "sed -n '/^### swap/,/^### disco/p' entrada/jetson-crudo.txt | sed '1d;$d'",
+          "nota": "Los 4 dispositivos de zram, en kB.",
+          "donde": "mac",
+          "salida": "Filename\t\t\t\tType\t\tSize\tUsed\tPriority\n/dev/zram0                              partition\t506368\t0\t5\n/dev/zram1                              partition\t506368\t0\t5\n/dev/zram2                              partition\t506368\t0\t5\n/dev/zram3                              partition\t506368\t0\t5"
+        },
+        {
+          "code": "python3 pipeline/ficha.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# La ficha de tu Jetson · MUESTRA del kit\n\n- **Equipo:** NVIDIA Jetson Nano Developer Kit, tarjeta B01 (945-13450-0000-100), en un Waveshare JetBot AI Kit\n- **Cámara:** IMX219, 160° · 2 conector(es) CSI · microSD de 64 GB\n- **Fuente:** barril con el jumper J48\n- **Software:** L4T R32.7.1 = JetPack 4.6.1 · TensorRT 8.2.1 · CUDA 10.2 · Python 3.6.9 · Ubuntu 18.04.6 LTS\n- **¿Grabar JetPack 4.6.x?** no: ya está\n- **Memoria:** 3,956 MiB en total, compartida por CPU y GPU · disponible: 2,459 MiB con escritorio → 3,301 sin él (el escritorio cuesta 842 MiB) · swap 1,978 MiB (zram)\n- **Disco:** 44.2 GB libres de 59.5 GB\n- **Energía:** modo MAXN (0) · entrada en reposo 5084 mV, 1281 mW\n- **Arranque:** multi-user.target\n- **Usuarios:** dojo (propia, 1 llave(s), sudo)\n- **Cámaras que ve Linux:** /dev/video0\n\n✓ jetson.json y jetson.md (MUESTRA del kit)"
+        },
+        {
+          "code": "python3 -c \"import json; f = json.load(open('jetson.json')); print(json.dumps({k: f[k] for k in ('software', 'memoria')}, indent=1, ensure_ascii=False))\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "{\n \"software\": {\n  \"l4t\": \"32.7.1\",\n  \"jetpack\": \"4.6.1\",\n  \"tensorrt\": \"8.2.1\",\n  \"cuda\": \"10.2\",\n  \"grabar\": false,\n  \"ubuntu\": \"Ubuntu 18.04.6 LTS\",\n  \"kernel\": \"4.9.253-tegra\",\n  \"python\": \"3.6.9\"\n },\n \"memoria\": {\n  \"total_mb\": 3956,\n  \"disponible_mb\": 3301,\n  \"swap_mb\": 1978,\n  \"zram\": true,\n  \"disponible_con_escritorio_mb\": 2459,\n  \"escritorio_cuesta_mb\": 842\n }\n}"
+        },
+        {
+          "code": "python3 verificar.py ficha",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ ficha      memoria y escritorio de la muestra · la tuya: L4T R32.7.1, 3,301 MiB disponibles (MUESTRA)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py ficha</code> en verde: la memoria y el costo del escritorio de la muestra, y la ficha de lo que hay hoy en <code>entrada/</code> (por su huella).",
+      "ojo": "Si la captura nueva sigue diciendo <code>graphical.target</code>, no reiniciaste después de <code>set-default</code>: cuenta desde el siguiente arranque.",
+      "en_pagina": {
+        "conceptos": [
+          "memoria-unificada",
+          "multi-user",
+          "zram"
+        ],
+        "precalculos": [
+          "memoria"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "energia",
+      "titulo": "La energía: nvpmodel, tegrastats y 5 minutos de carga",
+      "objetivo": "El modo MAXN, una línea de tegrastats leída a mano, carga.py en la Jetson y linea(), filas() y resumen(): carga.json y carga.md.",
+      "conceptos": [
+        "nvpmodel",
+        "tegrastats",
+        "ina3221"
+      ],
+      "explica": "La Nano tiene dos <b>modos de energía</b>: MAXN (0), 10 W con los 4 núcleos; y 5W (1), con 2. <code>nvpmodel -q</code> dice cuál está; la rama mide en MAXN, y el modo se queda al reiniciar. <b>tegrastats</b> escribe una línea por segundo con la RAM, la swap, cada núcleo (<code>%@MHz</code>, u <code>off</code>), la GPU (<code>GR3D_FREQ</code>), las temperaturas (<code>CPU@31C</code>) y la potencia de cada <b>riel</b> que mide el sensor <b>INA3221</b>, en mW «actual/promedio»: <code>POM_5V_IN</code> es la entrada de toda la tarjeta. <code>carga.py</code> pone los 4 núcleos al 100 % durante 5 minutos y anota tegrastats y, cada segundo, el voltaje de la entrada; al final, si el kernel avisó «soctherm: OC ALARM» (sobrecorriente). Si el voltaje baja de 4750 mV o hay avisos, la fuente se queda corta. La GPU no se carga aquí: eso llega en la estación 2, con TensorRT.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tegra.py",
+          "code": "\"\"\"La carga de 5 minutos: de lo que dejó carga.py (tegrastats y el voltaje de entrada) a carga.json y carga.md.\n\n    python3 pipeline/tegra.py                     # entrada/carga-crudo.txt → carga.json y carga.md\n    python3 pipeline/tegra.py --muestra micro-usb   # una captura de mundo/muestras/carga/, solo en pantalla\n\nContrato (lo que escribes tú, paso 7):\n- linea(s) → un renglón de tegrastats en un dict:\n    {\"ram_mb\": 1544, \"ram_total_mb\": 3956, \"swap_mb\": 0, \"cpu_pct\": [3, 2, 1, 0], \"cpu_mhz\": [102, 102, 102, 102],\n     \"gpu_pct\": 0, \"gpu_mhz\": 76, \"temps\": {\"PLL\": 25.0, \"CPU\": 27.5, …}, \"rieles\": {\"POM_5V_IN\": [1199, 1199], …}}\n  Un núcleo apagado («off», en el modo de 5 W) es None en cpu_pct y en cpu_mhz. Los rieles son [ahora, promedio] en mW.\n- filas(sec) → [(t, dict de linea())] de la sección «tegrastats» («t=12.0 RAM …»), en orden.\n- resumen(sec, c) → el dict de carga.json (abajo). Toma de la sección «fases» los segundos de cada fase, y:\n    · si la carga duró menos de CARGA_MIN minutos → ValueError que diga «CARGA_MIN»;\n    · si las filas no traen el riel RIEL_ENTRADA de caso.env → ValueError que diga ese nombre y los rieles que sí hay;\n    · cpu_pct: el promedio de los núcleos prendidos durante la carga; temp_max: la más alta de CPU y GPU en toda la corrida;\n      entrada_mw: promedio y máximo del riel de entrada en la carga; voltaje_min_mv: el mínimo de «voltaje» en la carga;\n      avisos_kernel: el número de «nuevas» en «dmesg»;\n    · veredicto: «la fuente se queda corta» si voltaje_min_mv < VOLTAJE_MIN_MV o hubo avisos del kernel; si no,\n      «caliente» si temp_max ≥ TEMP_OJO; si no, «estable».\nYa hechas: markdown() y main().\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CARGA, CARGA_CRUDO, MUESTRAS, caso, escribir_json, escribir_texto, leer_texto, sha256_de  # noqa: E402\nfrom pipeline.ficha import secciones  # noqa: E402\n\n\n# ---------------------------------------------------------------- lo tuyo\ndef linea(s: str) -> dict:\n    ram = re.search(r\"RAM (\\d+)/(\\d+)MB\", s)\n    swap = re.search(r\"SWAP (\\d+)/(\\d+)MB\", s)\n    cpu = re.search(r\"CPU \\[([^\\]]*)\\]\", s)\n    gpu = re.search(r\"GR3D_FREQ (\\d+)%(?:@(\\d+))?\", s)\n    pct, mhz = [], []\n    for nucleo in cpu.group(1).split(\",\"):\n        if nucleo.strip() == \"off\":\n            pct.append(None)\n            mhz.append(None)\n        else:\n            p, _, f = nucleo.partition(\"%@\")\n            pct.append(int(p))\n            mhz.append(int(f))\n    return {\n        \"ram_mb\": int(ram.group(1)), \"ram_total_mb\": int(ram.group(2)),\n        \"swap_mb\": int(swap.group(1)) if swap else 0,\n        \"cpu_pct\": pct, \"cpu_mhz\": mhz,\n        \"gpu_pct\": int(gpu.group(1)), \"gpu_mhz\": int(gpu.group(2)) if gpu and gpu.group(2) else None,\n        \"temps\": {k: float(v) for k, v in re.findall(r\"\\b([A-Za-z]+)@(-?[\\d.]+)C\\b\", s)},\n        \"rieles\": {k: [int(a), int(b)] for k, a, b in re.findall(r\"\\b([A-Z][A-Z0-9_]+) (\\d+)/(\\d+)\\b\", s)\n                   if k not in (\"RAM\", \"SWAP\", \"IRAM\")},\n    }\n\n\ndef filas(sec: dict) -> list[tuple[float, dict]]:\n    out = []\n    for l in sec.get(\"tegrastats\", []):\n        t, _, resto = l.partition(\" \")\n        out.append((float(t[2:]), linea(resto)))\n    return out\n\n\ndef resumen(sec: dict, c: dict) -> dict:\n    fases = {p[0]: (float(p[1]), float(p[2])) for p in (l.split() for l in sec[\"fases\"])}\n    ini, fin = fases[\"carga\"]\n    if (fin - ini) / 60 < c[\"CARGA_MIN\"]:\n        raise ValueError(f\"la carga duró {(fin - ini) / 60:.1f} min y caso.env pide CARGA_MIN={c['CARGA_MIN']}: el calor y la \"\n                         \"fuente se ven después de minutos. Corre carga.py otra vez, con sus minutos.\")\n    fs = filas(sec)\n    riel = c[\"RIEL_ENTRADA\"]\n    if not any(riel in f[\"rieles\"] for _, f in fs):\n        hay = sorted({k for _, f in fs for k in f[\"rieles\"]})\n        raise ValueError(f\"tegrastats no trae el riel {riel} (RIEL_ENTRADA de caso.env); trae {hay}\")\n    carga = [f for t, f in fs if ini <= t <= fin]\n    nucleos = [p for f in carga for p in f[\"cpu_pct\"] if p is not None]\n    temps = [v for _, f in fs for k, v in f[\"temps\"].items() if k in (\"CPU\", \"GPU\")]\n    ent = [f[\"rieles\"][riel][0] for f in carga if riel in f[\"rieles\"]]\n    volts = []\n    for l in sec.get(\"voltaje\", []):\n        m = re.match(r\"t=([\\d.]+) mV=(\\d+)\", l)\n        if m and ini <= float(m.group(1)) <= fin:\n            volts.append(int(m.group(2)))\n    avisos = int(next((l.split()[1] for l in sec.get(\"dmesg\", []) if l.startswith(\"nuevas \")), \"0\"))\n    r = {\n        \"minutos\": round((fin - ini) / 60, 1),\n        \"filas\": len(fs),\n        \"cpu_pct\": round(sum(nucleos) / len(nucleos), 1),\n        \"nucleos\": max(sum(p is not None for p in f[\"cpu_pct\"]) for f in carga),\n        \"ram_reposo_mb\": fs[0][1][\"ram_mb\"],\n        \"ram_total_mb\": fs[0][1][\"ram_total_mb\"],\n        \"temp_max\": max(temps),\n        \"entrada_mw\": {\"promedio\": round(sum(ent) / len(ent)), \"max\": max(ent)},\n        \"voltaje_min_mv\": min(volts) if volts else None,\n        \"avisos_kernel\": avisos,\n    }\n    if (r[\"voltaje_min_mv\"] is not None and r[\"voltaje_min_mv\"] < c[\"VOLTAJE_MIN_MV\"]) or avisos:\n        r[\"veredicto\"] = \"la fuente se queda corta\"\n    elif r[\"temp_max\"] >= c[\"TEMP_OJO\"]:\n        r[\"veredicto\"] = \"caliente\"\n    else:\n        r[\"veredicto\"] = \"estable\"\n    return r\n\n\n# ---------------------------------------------------------------- ya hechas\ndef markdown(r: dict, muestra: bool) -> str:\n    return \"\\n\".join([\n        f\"# 5 minutos de carga{' · MUESTRA del kit' if muestra else ''}\",\n        \"\",\n        f\"- **Veredicto:** {r['veredicto']}\",\n        f\"- **CPU:** {r['nucleos']} núcleos al {r['cpu_pct']} % durante {r['minutos']} min ({r['filas']} lecturas de tegrastats)\",\n        f\"- **Memoria en reposo:** {r['ram_reposo_mb']:,} de {r['ram_total_mb']:,} MB\",\n        f\"- **Temperatura máxima (CPU o GPU):** {r['temp_max']} °C\",\n        f\"- **Entrada de 5 V:** {r['entrada_mw']['promedio']:,} mW en promedio, {r['entrada_mw']['max']:,} mW de máximo; \"\n        f\"el voltaje más bajo, {r['voltaje_min_mv']} mV\",\n        f\"- **Avisos del kernel (sobrecorriente o bajo voltaje):** {r['avisos_kernel']}\",\n        \"\",\n    ])\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestra\", help=\"una captura de mundo/muestras/carga/\")\n    a = ap.parse_args()\n    c = caso()\n    p = MUESTRAS / \"carga\" / f\"{a.muestra}.txt\" if a.muestra else CARGA_CRUDO\n    texto = leer_texto(p)\n    muestra = \"MUESTRA\" in texto.split(\"\\n\", 1)[0]\n    r = resumen(secciones(texto), c)\n    print(markdown(r, muestra))\n    if not a.muestra:\n        escribir_json(CARGA, {\"huella\": sha256_de(CARGA_CRUDO), \"muestra\": muestra, **r})\n        escribir_texto(CARGA.with_suffix(\".md\"), markdown(r, muestra))\n        print(f\"✓ carga.json y carga.md{' (MUESTRA del kit)' if muestra else ''}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>linea()</code>, <code>filas()</code> y <code>resumen()</code> son tuyas; <code>markdown()</code> viene hecha."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'sudo nvpmodel -q'",
+          "nota": "En la Jetson. Si no dice <code>NV Power Mode: MAXN</code> y <code>0</code>: <code>sudo nvpmodel -m 0</code> y otra vez <code>-q</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'",
+          "nota": "En la Jetson, 5 líneas en reposo.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'\nmv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt\nscp jetson-dojo:~/dojo/carga-crudo.txt entrada/",
+          "nota": "En la Jetson, con el barril y el J48, sobre la mesa y sin nadie más usándola: ≈ 6.5 min. Luego, en tu Mac, la captura a <code>entrada/</code>.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### tegrastats/,/^### voltaje/p' entrada/carga-crudo.txt | sed -n '40p'",
+          "nota": "Una línea de la muestra, a los 39 s: ya en la carga.",
+          "donde": "mac",
+          "salida": "t=39.0 RAM 668/3956MB (lfb 412x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [100%@1479,100%@1479,100%@1479,100%@1479] EMC_FREQ 0%@1600 GR3D_FREQ 0%@76 APE 25 PLL@30C CPU@33C PMIC@50C GPU@31C AO@38C thermal@32C POM_5V_IN 3525/1865 POM_5V_GPU 40/40 POM_5V_CPU 2410/743"
+        },
+        {
+          "code": "python3 pipeline/tegra.py --muestra micro-usb",
+          "nota": "La misma Jetson con la fuente de micro-USB: el voltaje baja y el kernel avisa.",
+          "donde": "mac",
+          "salida": "# 5 minutos de carga · MUESTRA del kit\n\n- **Veredicto:** la fuente se queda corta\n- **CPU:** 4 núcleos al 100.0 % durante 5.0 min (390 lecturas de tegrastats)\n- **Memoria en reposo:** 655 de 3,956 MB\n- **Temperatura máxima (CPU o GPU):** 55.0 °C\n- **Entrada de 5 V:** 2,977 mW en promedio, 3,596 mW de máximo; el voltaje más bajo, 4628 mV\n- **Avisos del kernel (sobrecorriente o bajo voltaje):** 3"
+        },
+        {
+          "code": "python3 - <<'EOF'\nimport sys; sys.path[:0] = [\".\"]\nfrom pipeline import ficha as fi, tegra as tg\nfrom mundo.comun import MUESTRAS, caso, leer_texto\ntry:\n    tg.resumen(fi.secciones(leer_texto(MUESTRAS / \"carga/corta.txt\")), caso())\nexcept ValueError as e:\n    print(\"ValueError:\", e)\nEOF",
+          "nota": "Una carga de 1 minuto: no alcanza.",
+          "donde": "mac",
+          "salida": "ValueError: la carga duró 1.0 min y caso.env pide CARGA_MIN=5: el calor y la fuente se ven después de minutos. Corre carga.py otra vez, con sus minutos."
+        },
+        {
+          "code": "python3 pipeline/tegra.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# 5 minutos de carga · MUESTRA del kit\n\n- **Veredicto:** estable\n- **CPU:** 4 núcleos al 100.0 % durante 5.0 min (390 lecturas de tegrastats)\n- **Memoria en reposo:** 655 de 3,956 MB\n- **Temperatura máxima (CPU o GPU):** 51.5 °C\n- **Entrada de 5 V:** 3,541 mW en promedio, 3,600 mW de máximo; el voltaje más bajo, 5026 mV\n- **Avisos del kernel (sobrecorriente o bajo voltaje):** 0\n\n✓ carga.json y carga.md (MUESTRA del kit)"
+        },
+        {
+          "code": "python3 verificar.py tegra",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ tegra      barril: estable (mín. 5026 mV) · micro-USB: se queda corta (mín. 4628 mV) · 1 min, rechazada\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py tegra</code> en verde: una línea de tegrastats leída bien (los núcleos <code>off</code> como nulos), el barril estable, el micro-USB «se queda corta» y la carga de 1 minuto rechazada.",
+      "ojo": "Si la Jetson se apaga sola a la mitad de la carga, no es tu código: es la fuente. Barril de 5 V 4 A con el J48, y otra vez.",
+      "en_pagina": {
+        "conceptos": [
+          "nvpmodel",
+          "tegrastats",
+          "ina3221"
+        ],
+        "precalculos": [
+          "fuente",
+          "carga"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "id": "revisar",
+      "titulo": "La revisión: criterio por criterio",
+      "objetivo": "c_jetpack(), c_fabrica(), c_sshd(), c_escritorio(), c_solo_llave(), criterios() y revisar(): revision.json y revision.md.",
+      "conceptos": [
+        "usuario-fabrica",
+        "openssh-76"
+      ],
+      "explica": "La revisión junta todo: la ficha, la carga y la prueba desde la Mac. Cada <b>criterio</b> dice <code>ok</code>, <code>ojo</code> (funciona, pero mira esto) o <code>falta</code> (no sigas), con lo que se leyó y qué hacer. Quince en total: la tarjeta, el JetPack, la fuente, tu usuario, los de fábrica, el sshd, el escritorio, la memoria, el disco, el modo, la swap, el calor, y los tres de la Mac. Escribes los que más enseñan: el JetPack (¿se graba?), los usuarios de fábrica (una contraseña publicada, o ninguna), el sshd (lo que dice <code>sshd -T</code>, no lo que dice un archivo; si el bloque está en <code>sshd_config.d</code>, OpenSSH 7.6 lo ignora), el escritorio y «solo llave» (lo que el sshd le ofrece a quien llega sin llave).",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/revisar.py",
+          "code": "def c_jetpack(f, k, m, c):\n    s = f[\"software\"]\n    dato = f\"L4T R{s['l4t']} = JetPack {s['jetpack'] or '¿?'}, TensorRT {s['tensorrt'] or '¿?'}\"\n    if s[\"grabar\"]:\n        return crit(\"jetpack\", \"falta\", dato, f\"La rama pide L4T R{c['L4T_MIN']} o más (JetPack 4.6.x, TensorRT 8.2: el que entiende \"\n                                              \"el opset 13 de la estación 2). Graba JetPack 4.6.x en la microSD (paso 3).\")\n    if s[\"jetpack\"] is None:\n        return crit(\"jetpack\", \"ojo\", dato, \"Esa L4T no está en mundo/catalogo.json: revisa su JetPack en el archivo de NVIDIA.\")\n    return crit(\"jetpack\", \"ok\", dato)\n\n\ndef c_fabrica(f, k, m, c):\n    malos = [u[\"usuario\"] for u in f[\"usuarios\"] if u[\"contrasena\"] in (\"de-fabrica\", \"sin-contrasena\")]\n    dato = \", \".join(f\"{u['usuario']}: {u['contrasena']}\" for u in f[\"usuarios\"] if u[\"usuario\"] in FABRICA or u[\"usuario\"] in malos) or \"sin usuarios de fábrica\"\n    if malos:\n        return crit(\"fabrica\", \"falta\", dato, f\"{', '.join(malos)} entra con una contraseña que sabe cualquiera (o sin ninguna). \"\n                                              f\"En la Jetson: sudo passwd -l {' '.join(malos)} (bloquea la contraseña; no borra al usuario).\")\n    return crit(\"fabrica\", \"ok\", dato)\n\n\ndef c_sshd(f, k, m, c):\n    s = f[\"sshd\"]\n    dato = (f\"password {s.get('passwordauthentication')}, challenge {s.get('challengeresponseauthentication')}, \"\n            f\"pubkey {s.get('pubkeyauthentication')}, root {s.get('permitrootlogin')}, bloque dojo: {s.get('dojo-conf')}\")\n    if s.get(\"passwordauthentication\") != \"no\" or s.get(\"challengeresponseauthentication\") != \"no\":\n        porque = (\" Hay un 10-dojo.conf en /etc/ssh/sshd_config.d/, pero OpenSSH 7.6 no tiene Include en sshd_config (llegó en\"\n                  \" la 8.2): ese archivo se ignora. El bloque va hasta arriba de /etc/ssh/sshd_config.\"\n                  if s.get(\"dojo-conf\") == \"en-conf-d\" else \"\")\n        return crit(\"sshd\", \"falta\", dato, \"El sshd todavía acepta contraseñas.\" + porque + \" Corre jetson/usuario.sh (paso 5).\")\n    if s.get(\"pubkeyauthentication\") != \"yes\" or s.get(\"permitrootlogin\") != \"no\":\n        return crit(\"sshd\", \"falta\", dato, \"PubkeyAuthentication yes y PermitRootLogin no (jetson/sshd-dojo.conf).\")\n    return crit(\"sshd\", \"ok\", dato)\n\n\ndef c_escritorio(f, k, m, c):\n    a = f[\"arranque\"]\n    dato = f\"{a['default']}, escritorio {'prendido' if a['escritorio_activo'] else 'apagado'}\"\n    if a[\"default\"] != \"multi-user.target\" or a[\"escritorio_activo\"]:\n        return crit(\"escritorio\", \"falta\", dato, \"El escritorio se come memoria que la estación 2 necesita para el engine: \"\n                                                 \"sudo systemctl set-default multi-user.target y sudo reboot (paso 6).\")\n    return crit(\"escritorio\", \"ok\", dato)\n\n\ndef c_solo_llave(f, k, m, c):\n    t = \" \".join(m.get(\"sin-llave\", []))\n    if \"(publickey)\" in t:\n        return crit(\"solo-llave\", \"ok\", \"Permission denied (publickey)\")\n    if \"password\" in t or \"keyboard-interactive\" in t:\n        return crit(\"solo-llave\", \"falta\", t.strip()[-80:], \"Sin llave, el sshd todavía ofrece contraseña: cualquiera en tu red \"\n                                                            \"puede probar contraseñas. Paso 5: jetson/usuario.sh.\")\n    return crit(\"solo-llave\", \"ojo\", t.strip()[-80:] or \"(vacío)\", \"No se pudo preguntar: ¿la Jetson está prendida y en la red?\")\n\n\ndef criterios(f: dict, k: dict | None, m: dict | None, c: dict) -> list[dict]:\n    fns = {i: globals()[\"c_\" + i.replace(\"-\", \"_\")] for i in IDS + IDS_MAC}\n    return [fns[i](f, k, m, c) for i in IDS + (IDS_MAC if m is not None else [])]\n\n\ndef revisar(f: dict, k: dict | None, m: dict | None, c: dict, huellas: dict) -> dict:\n    cs = criterios(f, k, m, c)\n    faltan = [x[\"id\"] for x in cs if x[\"estado\"] == \"falta\"]\n    return {\"esquema\": \"borde/revision v1\", \"muestra\": bool(f[\"muestra\"] or (k and k[\"muestra\"]) or (m and \"MUESTRA\" in m[\"cabecera\"][0])),\n            \"huellas\": huellas, \"criterios\": cs, \"lista\": not faltan, \"faltan\": faltan}",
+          "nota": "Las tuyas. Los otros criterios y <code>markdown()</code> vienen hechos en el archivo."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/revisar.py --muestra jetbot-jp45 | grep -E \"^# |✗|!\"",
+          "nota": "La imagen del JetBot, como viene: JetPack 4.5, jetbot/jetbot y el sshd de omisión.",
+          "donde": "mac",
+          "salida": "# La Jetson, criterio por criterio · MUESTRA del kit\n✗ jetpack     L4T R32.5.0 = JetPack 4.5, TensorRT 7.1.3\n! fuente      barril, jumper J48\n✗ usuario     jetbot (0 llave(s), sudo)\n✗ fabrica     jetbot: de-fabrica\n✗ sshd        password yes, challenge no, pubkey yes, root prohibit-password, bloque dojo: no\n! calor       sin la carga"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra en-conf-d | grep -E \"^# |✗\"",
+          "nota": "El bloque copiado a <code>sshd_config.d/</code>: OpenSSH 7.6 lo ignora.",
+          "donde": "mac",
+          "salida": "# La Jetson, criterio por criterio · MUESTRA del kit\n✗ sshd        password yes, challenge no, pubkey yes, root prohibit-password, bloque dojo: en-conf-d"
+        },
+        {
+          "code": "python3 pipeline/revisar.py --muestra a02-5w | grep -E \"^# |✗|!\"",
+          "nota": "Una A02 con micro-USB, en el modo 5W.",
+          "donde": "mac",
+          "salida": "# La Jetson, criterio por criterio · MUESTRA del kit\n! fuente      micro-usb\n! energia     nvpmodel 5W (1)\n! calor       sin la carga"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Las tres pruebas desde la Mac de muestra: solo cambian los criterios ssh-mac, solo-llave y root.\nimport json, sys; sys.path[:0] = [\".\"]\nfrom pipeline import ficha as fi, revisar as rv\nfrom mundo.comun import MUESTRAS, caso, leer_texto\nc = caso()\nf = json.load(open(\"jetson.json\")); k = json.load(open(\"carga.json\"))\nfor n in (\"laboratorio-lista\", \"con-contrasena\", \"llave-mala\"):\n    r = rv.revisar(f, k, fi.secciones(leer_texto(MUESTRAS / \"mac\" / f\"{n}.txt\")), c, {})\n    print(n, \"→\", \" · \".join(f\"{x['id']} {x['estado']}\" for x in r[\"criterios\"] if x[\"id\"] in rv.IDS_MAC))\nEOF",
+          "nota": "Las tres pruebas desde la Mac de muestra.",
+          "donde": "mac",
+          "salida": "laboratorio-lista → ssh-mac ok · solo-llave ok · root ok\ncon-contrasena → ssh-mac ok · solo-llave falta · root ok\nllave-mala → ssh-mac falta · solo-llave ok · root ok"
+        },
+        {
+          "code": "python3 pipeline/revisar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# La Jetson, criterio por criterio · MUESTRA del kit\n\n**Lista para la estación 2.**\n\n```\n✓ tarjeta     NVIDIA Jetson Nano Developer Kit, tarjeta B01, 3,956 MiB\n✓ jetpack     L4T R32.7.1 = JetPack 4.6.1, TensorRT 8.2.1\n✓ fuente      barril, jumper J48 · carga: estable, mínimo 5026 mV\n✓ usuario     dojo (1 llave(s), sudo)\n✓ fabrica     sin usuarios de fábrica\n✓ sshd        password no, challenge no, pubkey yes, root no, bloque dojo: arriba\n✓ escritorio  multi-user.target, escritorio apagado\n✓ memoria     3,301 MiB disponibles de 3,956\n✓ disco       44.2 GB libres de 59.5 GB\n✓ energia     nvpmodel MAXN (0)\n✓ swap        1,978 MiB en zram\n✓ calor       51.5 °C de máximo\n✓ ssh-mac     entra como dojo a jetson-dojo\n✓ solo-llave  Permission denied (publickey)\n✓ root        root: Permission denied\n```\n\n✓ revision.json y revision.md (MUESTRA del kit)"
+        },
+        {
+          "code": "python3 verificar.py revisar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ revisar    6 capturas de muestra con sus faltas · 3 pruebas desde la Mac: lista, con contraseña, llave mala\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py revisar</code> en verde: las 6 capturas de muestra con sus faltas y sus ojos, y las 3 pruebas desde la Mac (lista, con contraseña, llave mala).",
+      "ojo": "Un «ojo» no detiene la estación 2, un «falta» sí. La fuente queda en «ojo» hasta que hay una carga de 5 minutos.",
+      "en_pagina": {}
+    },
+    {
+      "n": 9,
+      "id": "listo",
+      "titulo": "Listo: todo de la misma entrada",
+      "objetivo": "jetson.json, carga.json y revision.json de lo que hay hoy en entrada/, con sus huellas; y la revisión de tu Jetson diciendo «lista para la estación 2».",
+      "conceptos": [
+        "crc-huella"
+      ],
+      "explica": "El último check junta todo: que <code>jetson.json</code> salga de las capturas que hay hoy en <code>entrada/</code>, <code>carga.json</code> de la carga, y <code>revision.json</code> de las dos (por sus <b>huellas</b> sha256), y que diga lo mismo que tu código diría hoy. Con tus capturas, <code>revision.md</code> es la hoja que se entrega: si dice «Lista para la estación 2», la Jetson está como la piden las estaciones que siguen. Guarda <code>jetson.json</code>: la estación 2 lo lee.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "shasum -a 256 entrada/jetson-crudo.txt jetson.json carga.json | cut -c1-16,65-\npython3 -c \"import json; print(json.dumps(json.load(open('revision.json'))['huellas'], indent=1))\" | cut -c1-40",
+          "nota": "Las mismas huellas en los archivos y en <code>revision.json</code>.",
+          "donde": "mac",
+          "salida": "8bbf7e292f2344e4  entrada/jetson-crudo.txt\n09b53967c49193a3  jetson.json\ncdc52a097e3e82c2  carga.json\n{\n \"jetson.json\": \"09b53967c49193a382984b3\n \"carga.json\": \"cdc52a097e3e82c2394781aa\n \"mac-ssh.txt\": \"dcebf07e5a97f50008e4e1b\n \"a-mano.json\": \"12396fd9931a72cfd5f158c\n}"
+        },
+        {
+          "code": "python3 pipeline/ficha.py && python3 pipeline/tegra.py && python3 pipeline/revisar.py\npython3 verificar.py",
+          "nota": "En tu Mac, con tus capturas en <code>entrada/</code>: los 8 checks y <code>listo</code> diciendo «tu Jetson».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS en entrada/: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 16 muestras · 10 versiones de L4T · caso.env con las cifras del laboratorio\n✓ scripts    2 scripts para Python 3.6 · 4 de bash con saltos de Linux · grabar-sd.sh con sus guardas · sshd solo con llave\n✓ entrada    a-mano: MUESTRA · antes-crudo: MUESTRA · jetson-crudo: MUESTRA · carga-crudo: MUESTRA · mac-ssh: MUESTRA\n✓ identifica 7 capturas de muestra: L4T, JetPack y si se graba · la Orin, rechazada · versiones comparadas como números\n✓ ficha      memoria y escritorio de la muestra · la tuya: L4T R32.7.1, 3,301 MiB disponibles (MUESTRA)\n✓ tegra      barril: estable (mín. 5026 mV) · micro-USB: se queda corta (mín. 4628 mV) · 1 min, rechazada\n✓ revisar    6 capturas de muestra con sus faltas · 3 pruebas desde la Mac: lista, con contraseña, llave mala\n✓ listo      con MUESTRAS: lista para la estación 2\n\n8/8 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde con tus capturas: <code>listo</code> dice «tu Jetson: lista para la estación 2».",
+      "ojo": "Si cambias <code>caso.env</code> o traes otra captura, se rehace en orden: <code>ficha.py</code>, <code>tegra.py</code>, <code>revisar.py</code>. Las capturas viejas no se borran: van a <code>entrada/anteriores/</code>.",
+      "en_pagina": {}
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, <code>caso.env</code> y los scripts de la Jetson y de la Mac no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba y el de cada función). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu Jetson o de una muestra, y dicho cuál: una muestra no es tu Jetson."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras, el catálogo y caso.env con las cifras del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts sanos: los de la Jetson en Python 3.6, los de bash con saltos de Linux, grabar-sd.sh con sus guardas y el sshd solo con llave.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La identificación y las capturas en entrada/, legibles (las muestras o las tuyas, y se sabe cuáles).",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "La L4T, el JetPack y si se graba, para las 7 capturas de muestra; la Orin, rechazada.",
+        "check": "identifica",
+        "pista": "¿Cómo se compara 32.10 contra 32.7?"
+      },
+      {
+        "n": 5,
+        "objetivo": "La ficha: la memoria con y sin escritorio, y jetson.json de lo que hay hoy en entrada/.",
+        "check": "ficha",
+        "pista": "¿Qué línea de /proc/meminfo dice lo que de verdad le queda a un programa nuevo?"
+      },
+      {
+        "n": 6,
+        "objetivo": "La carga: una línea de tegrastats, el barril estable, el micro-USB que se queda corto y la carga corta rechazada.",
+        "check": "tegra",
+        "pista": "¿Qué filas son de la carga y cuáles del reposo?"
+      },
+      {
+        "n": 7,
+        "objetivo": "La revisión de las 6 capturas de muestra y las 3 pruebas desde la Mac, con los criterios en falta u ojo que tocan.",
+        "check": "revisar",
+        "pista": "El sshd, ¿se lee del archivo o de sshd -T?"
+      },
+      {
+        "n": 8,
+        "objetivo": "jetson.json, carga.json y revision.json de lo que hay hoy en entrada/, con sus huellas.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "capture-output",
+      "titulo": "leer-jetson.py truena en la Jetson con «unexpected keyword argument 'capture_output'»",
+      "tipo": "entorno",
+      "historia": "Alguien «modernizó» jetson/leer-jetson.py en su Mac: cambió stdout=PIPE, stderr=STDOUT y universal_newlines=True por capture_output=True y text=True, como en cualquier guía de Python de hoy. En la Mac corre perfecto.",
+      "sintoma": "En la Mac, <code>leer-jetson.py --help</code> corre perfecto. En la Jetson truena antes de leer nada: <code>TypeError: __init__() got an unexpected keyword argument 'capture_output'</code>. Y <code>verificar.py scripts</code> dice: jetson/leer-jetson.py no corre en el Python 3.6 de la Jetson:",
+      "hipotesis": [
+        "la Jetson no tiene sudo",
+        "el script usa algo que el Python 3.6 de la Jetson no tiene",
+        "la copia por scp lo dañó"
+      ],
+      "confirma": {
+        "code": "docker run --rm -v \"$PWD/jetson:/jetson:ro\" python:3.6-slim sh -c \\\n  'python3 /jetson/leer-jetson.py --salida /tmp/c.txt 2>&1 | tail -4'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "    p = subprocess.run(cmd, capture_output=True, text=True, timeout=60)\n  File \"/usr/local/lib/python3.6/subprocess.py\", line 423, in run\n    with Popen(*popenargs, **kwargs) as process:\nTypeError: __init__() got an unexpected keyword argument 'capture_output'"
+      },
+      "arreglo": "Volver a <code>stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True</code> y <code>return p.stdout…</code>, y probarlo en el contenedor de 3.6 antes de copiarlo a la Jetson. <code>capture_output</code> y <code>text</code> llegaron en Python 3.7; la Jetson se queda años con el 3.6.9 de Ubuntu 18.04.",
+      "concepto": "python36",
+      "check": "scripts"
+    },
+    {
+      "id": "contrasena",
+      "titulo": "El sshd de la Jetson vuelve a aceptar contraseñas",
+      "tipo": "config",
+      "historia": "«Con la llave no puedo entrar desde la compu del almacén.» Alguien cambió jetson/sshd-dojo.conf a PasswordAuthentication yes para entrar con la contraseña.",
+      "sintoma": "Nadie lo notó en la Jetson: todo entra igual. <code>verificar.py scripts</code> dice: jetson/sshd-dojo.conf deja entrar con contraseña: PasswordAuthentication no",
+      "hipotesis": [
+        "el sshd quedó aceptando contraseñas",
+        "la llave de la Mac se borró",
+        "el puerto cambió"
+      ],
+      "confirma": {
+        "code": "grep -n \"Authentication\" jetson/sshd-dojo.conf",
+        "nota": "",
+        "donde": "mac",
+        "salida": "5:# ChallengeResponseAuthentication es el nombre que entiende 7.6 (KbdInteractiveAuthentication es de la 8.7 en adelante).\n7:PubkeyAuthentication yes\n8:PasswordAuthentication yes\n9:ChallengeResponseAuthentication no"
+      },
+      "arreglo": "<code>PasswordAuthentication no</code>. Si ya llegó a la Jetson, <code>usuario.sh</code> otra vez (cambia el bloque «# >>> dojo» de arriba de <code>sshd_config</code>) y <code>probar-ssh.sh</code>: sin llave debe decir «(publickey)». Para otra computadora, su <code>.pub</code> va a <code>authorized_keys</code>; nunca una contraseña.",
+      "concepto": "llave-ssh",
+      "check": "scripts"
+    },
+    {
+      "id": "jetpack-viejo",
+      "titulo": "La ficha dice que el JetPack del JetBot ya sirve",
+      "tipo": "config",
+      "historia": "«La imagen del JetBot arranca, trae su Jupyter y sus ejemplos: no le muevas.» Alguien bajó L4T_MIN a 32.5 en caso.env para no grabar la microSD.",
+      "sintoma": "La ficha del JetBot dice «¿Grabar JetPack 4.6.x? no: ya está», y <code>verificar.py identifica</code> dice: jetbot-jp45: grabar() da False; con L4T_MIN=32.5, R32.5.0 sí se graba (compara las versiones como números, no como texto: «32.10» > «32.7»)",
+      "hipotesis": [
+        "el catálogo trae mal la versión del JetBot",
+        "alguien bajó el mínimo en caso.env",
+        "grabar() compara como texto"
+      ],
+      "confirma": {
+        "code": "grep -n \"^L4T_MIN\" caso.env\npython3 pipeline/ficha.py --muestra jetbot-jp45 | grep -E \"Software|Grabar\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "6:L4T_MIN=32.5\n- **Software:** L4T R32.5.0 = JetPack 4.5 · TensorRT 7.1.3 · CUDA 10.2 · Python 3.6.9 · Ubuntu 18.04.5 LTS\n- **¿Grabar JetPack 4.6.x?** no: ya está"
+      },
+      "arreglo": "<code>L4T_MIN=32.7</code> en <code>caso.env</code>. La imagen del JetBot (R32.5, JetPack 4.5) trae TensorRT 7.1; la estación 2 necesita TensorRT 8.2 (JetPack 4.6.x) para el ONNX con opset 13. El robot sigue funcionando después de regrabar: su software se instala aparte.",
+      "concepto": "l4t-jetpack",
+      "check": "identifica"
+    },
+    {
+      "id": "riel-orin",
+      "titulo": "tegra.py ya no encuentra la entrada de 5 V",
+      "tipo": "config",
+      "historia": "Alguien siguió una guía de tegrastats escrita para una Jetson Orin y cambió RIEL_ENTRADA=VDD_IN en caso.env: «así se llama la potencia total».",
+      "sintoma": "<code>tegra.py</code> se detiene, y <code>verificar.py tegra</code> dice: ValueError: tegrastats no trae el riel VDD_IN (RIEL_ENTRADA de caso.env); trae ['POM_5V_CPU', 'POM_5V_GPU', 'POM_5V_IN']",
+      "hipotesis": [
+        "carga.py no guardó tegrastats",
+        "alguien cambió el nombre del riel de entrada",
+        "el INA3221 no está"
+      ],
+      "confirma": {
+        "code": "grep -n \"^RIEL_ENTRADA\" caso.env\nsed -n \"/^### tegrastats/{n;p;}\" entrada/carga-crudo.txt | grep -oE \"(POM_|VDD_)[A-Z0-9_]+ [0-9]+/[0-9]+\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "30:RIEL_ENTRADA=VDD_IN\nPOM_5V_IN 1300/1300\nPOM_5V_GPU 41/41\nPOM_5V_CPU 169/169"
+      },
+      "arreglo": "<code>RIEL_ENTRADA=POM_5V_IN</code> y <code>python3 pipeline/tegra.py</code>. En las Orin la entrada se llama <code>VDD_IN</code>; en la Nano, <code>POM_5V_IN</code>. El nombre se lee de la captura, no de una guía de otro equipo.",
+      "concepto": "ina3221",
+      "check": "tegra"
+    },
+    {
+      "id": "fabrica",
+      "titulo": "revision.md dice «lista», y la captura nueva tiene un usuario con contraseña de fábrica",
+      "tipo": "mundo",
+      "historia": "Para probar el tutorial viejo del JetBot, alguien creó en la Jetson el usuario jetbot con la contraseña jetbot, «como dice la guía». Volvió a correr leer-jetson.py y dejó la captura nueva en entrada/; la anterior la movió a entrada/anteriores/. Nadie corrió nada en la Mac.",
+      "sintoma": "<code>revision.md</code> dice «lista», y <code>verificar.py ficha listo</code> dice: jetson.json no es de lo que hay hoy en entrada/ (otra huella): python3 pipeline/ficha.py",
+      "hipotesis": [
+        "la captura nueva es de otra Jetson",
+        "llegó una captura nueva y nadie rehízo la ficha",
+        "ficha.py cambió"
+      ],
+      "confirma": {
+        "code": "ls entrada/ entrada/anteriores/\nsed -n \"/^### usuarios/,/^### sshd/p\" entrada/jetson-crudo.txt\nshasum -a 256 entrada/jetson-crudo.txt\n# y la huella que guarda jetson.json",
+        "nota": "",
+        "donde": "mac",
+        "salida": "entrada/:\na-mano.json\nanteriores\nantes-crudo.txt\ncarga-crudo.txt\njetson-crudo.txt\nmac-ssh.txt\n\nentrada/anteriores/:\njetson-crudo-20261212-232048.txt\ndojo uid=1000 contrasena=propia llaves=1 grupos=adm,cdrom,su\njetbot uid=1001 contrasena=de-fabrica llaves=0 grupos=adm,cd\nddd7ff386a818ed1\njetson.json: 8bbf7e292f2344e4"
+      },
+      "arreglo": "Rehacer en orden: <code>python3 pipeline/ficha.py</code> y <code>python3 pipeline/revisar.py</code>; ahora «fabrica» está en falta. En la Jetson: <code>sudo passwd -l jetbot</code> (o <code>sudo deluser jetbot</code>) y otra captura. Con el SSH solo con llave, esa contraseña no entra por la red, pero sí por la consola serie o con un teclado.",
+      "concepto": "usuario-fabrica",
+      "check": "ficha"
+    },
+    {
+      "id": "sin-guarda",
+      "titulo": "grabar-sd.sh ya no revisa que el disco no sea el de tu Mac",
+      "tipo": "entorno",
+      "historia": "«El script pregunta demasiado.» Alguien borró de mac/grabar-sd.sh la línea que rechaza disk0 y el disco de arranque, porque «ya sé cuál es mi microSD».",
+      "sintoma": "Nadie grabó nada todavía. <code>verificar.py scripts</code> dice: mac/grabar-sd.sh perdió una guarda: «disk0» (nunca el disco de tu Mac). Ese script borra un disco entero: sin sus guardas, un diskN equivocado borra lo que no era",
+      "hipotesis": [
+        "grabar-sd.sh perdió una de sus guardas",
+        "diskutil cambió su formato",
+        "la microSD es más grande de 128 GB"
+      ],
+      "confirma": {
+        "code": "grep -n \"disk0\\|ARRANQUE\" mac/grabar-sd.sh\ndiskutil info / | grep \"Part of Whole\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "58:ARRANQUE=\"$(diskutil info / | sed -n 's/.*Part of Whole: *//p')\"\n   Part of Whole:             disk3"
+      },
+      "arreglo": "Devolver la línea que rechaza <code>disk0</code> y el disco de arranque, después de <code>ARRANQUE=…</code>. <code>dd</code> no pregunta: con un <code>diskN</code> equivocado escribe la imagen encima de tu disco. Las guardas cuestan una línea cada una.",
+      "concepto": "imagen-sd",
+      "check": "scripts"
+    }
+  ],
+  "listo": [
+    "Sabes qué es tu caja: la tarjeta (A02 o B01), la cámara, la fuente, la L4T, su JetPack y su TensorRT.",
+    "JetPack 4.6.x en la microSD (grabada con sus guardas si hacía falta), tu usuario con tu llave y nadie con una contraseña de fábrica.",
+    "El SSH solo con llave y sin root, revisado desde la Mac.",
+    "Sin escritorio, en MAXN, y la memoria que le queda al modelo, medida.",
+    "5 minutos de carga que dicen si la fuente aguanta y cuánto se calienta."
+  ],
+  "repaso": {
+    "memo": "<b>Conocer la caja antes de pedirle un modelo.</b> La Nano es CPU ARM + GPU Maxwell con 4 GB compartidos. Su software es L4T (<code>/etc/nv_tegra_release</code>): R32.7.x = JetPack 4.6.x = TensorRT 8.2, el último para la Nano; se compara como números. Se graba con la imagen de JetPack 4.6.1 (CRC y tamaño antes; nunca a <code>disk0</code>), se configura por la consola serie con barril y J48, y se entra con una llave: en OpenSSH 7.6 el bloque va hasta arriba de <code>sshd_config</code>. Sin escritorio (≈ 842 MiB de vuelta en la muestra), en MAXN, y 5 minutos de carga: el voltaje de <code>POM_5V_IN</code> no baja de 4750 mV ni hay «OC ALARM». Lo de la Jetson, en Python 3.6.",
+    "trampa": "Lo que parece cierto y no lo es: que la imagen del JetBot ya sirve (trae TensorRT 7.1), comparar versiones como texto, el micro-USB para trabajar con carga, un archivo en sshd_config.d con OpenSSH 7.6, dejar al usuario jetbot porque «el SSH ya es con llave», el riel VDD_IN de una Orin, y un script de la Jetson probado solo con el Python de la Mac.",
+    "entrevista": [
+      {
+        "q": "¿Cómo sabes qué JetPack trae una Jetson?",
+        "a": "La primera línea de /etc/nv_tegra_release dice la L4T (R32, REVISION 7.1 = 32.7.1) y la tabla de NVIDIA dice su JetPack (4.6.1) y su TensorRT (8.2.1). El paquete nvidia-l4t-core lo confirma. «Ubuntu 18.04» no lo dice."
+      },
+      {
+        "q": "¿Por qué importa tanto la versión de TensorRT en el borde?",
+        "a": "El engine de TensorRT se construye para esa GPU y esa versión: no se copia de otra máquina. Y cada versión entiende ONNX hasta cierto opset: TensorRT 8.2 hasta el 13. Si la Jetson trae TensorRT 7.1, el modelo exportado puede no convertirse."
+      },
+      {
+        "q": "La Jetson se reinicia sola cuando el modelo arranca. ¿Qué revisas primero?",
+        "a": "La fuente: el voltaje de entrada bajo carga (POM_5V_IN en tegrastats o el INA3221) y si el kernel avisó «soctherm: OC ALARM». Con micro-USB (10 W) se queda corta; barril de 5 V 4 A con el J48."
+      },
+      {
+        "q": "¿Cómo dejas un equipo de campo con SSH seguro?",
+        "a": "Usuario propio con llave, sin contraseñas por SSH (PasswordAuthentication y ChallengeResponseAuthentication en no, en OpenSSH 7.6), sin root, y las cuentas con contraseña de fábrica bloqueadas (passwd -l). Se confirma desde afuera: sin llave, «Permission denied (publickey)»."
+      },
+      {
+        "q": "¿Por qué quitar el escritorio de un equipo embebido?",
+        "a": "La memoria es unificada: lo que usa GNOME (≈ 800 MB en una Nano de 4 GB) no lo tienen el modelo ni la cámara. systemctl set-default multi-user.target y reinicio."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/borde-conoce/CLAUDE.md",
+    "guiado": "content/estaciones/borde-conoce/prompts/guiado.md",
+    "solo": "content/estaciones/borde-conoce/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/borde-conoce/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/borde-conoce/prompts/romper-solo.md"
+  }
+}

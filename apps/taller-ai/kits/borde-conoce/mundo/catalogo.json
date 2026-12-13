@@ -1,0 +1,75 @@
+{
+  "nota": "L4T (Linux for Tegra) → JetPack de la Jetson Nano, con TensorRT y CUDA. Revisado el 2026-12-12: el mapa L4T→JetPack, de https://developer.nvidia.com/embedded/jetpack-archive; TensorRT y CUDA, de la página de cada versión. Las páginas de 4.6.2 a 4.6.6 no listan TensorRT; la de 4.6.3 dice que lo demás no cambia, así que el kit pone el 8.2.1 de la 4.6.1. 4.5.1: sin confirmar (null). La Nano se quedó en L4T R32 (JetPack 4): JetPack 5 y 6 no la soportan.",
+  "l4t": [
+    {
+      "l4t": "32.4.4",
+      "jetpack": "4.4.1",
+      "tensorrt": "7.1.3",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-archive"
+    },
+    {
+      "l4t": "32.5.0",
+      "jetpack": "4.5",
+      "tensorrt": "7.1.3",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-archive"
+    },
+    {
+      "l4t": "32.5.1",
+      "jetpack": "4.5.1",
+      "tensorrt": null,
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-archive"
+    },
+    {
+      "l4t": "32.6.1",
+      "jetpack": "4.6",
+      "tensorrt": "8.0.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-46"
+    },
+    {
+      "l4t": "32.7.1",
+      "jetpack": "4.6.1",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-461"
+    },
+    {
+      "l4t": "32.7.2",
+      "jetpack": "4.6.2",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-462"
+    },
+    {
+      "l4t": "32.7.3",
+      "jetpack": "4.6.3",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-463"
+    },
+    {
+      "l4t": "32.7.4",
+      "jetpack": "4.6.4",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-464"
+    },
+    {
+      "l4t": "32.7.5",
+      "jetpack": "4.6.5",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-465"
+    },
+    {
+      "l4t": "32.7.6",
+      "jetpack": "4.6.6",
+      "tensorrt": "8.2.1",
+      "cuda": "10.2",
+      "fuente": "https://developer.nvidia.com/embedded/jetpack-sdk-466"
+    }
+  ]
+}

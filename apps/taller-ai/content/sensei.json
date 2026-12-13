@@ -1047,6 +1047,44 @@
           "url": "https://sensei.trueml.app/balanceo/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 1,
+      "leccion": {
+        "id": "sistema-operativo",
+        "titulo": "El sistema operativo: Linux, archivos y permisos",
+        "url": "https://sensei.trueml.app/sistema-operativo/"
+      },
+      "mas": [
+        {
+          "id": "memoria",
+          "titulo": "Memoria, caché y disco",
+          "url": "https://sensei.trueml.app/memoria/"
+        },
+        {
+          "id": "cifrado",
+          "titulo": "Cifrado, llaves y certificados",
+          "url": "https://sensei.trueml.app/cifrado/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "terminal",
+          "titulo": "La terminal y la shell",
+          "url": "https://sensei.trueml.app/terminal/"
+        },
+        {
+          "id": "red",
+          "titulo": "Cómo viaja un mensaje: IP, puertos y DNS",
+          "url": "https://sensei.trueml.app/red/"
+        }
+      ]
     }
   ]
 }

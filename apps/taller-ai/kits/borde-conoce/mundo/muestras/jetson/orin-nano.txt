@@ -1,0 +1,64 @@
+# jetson-crudo | leer-jetson.py v1 | 2026-12-12T10:06:00-06:00 | host orin | MUESTRA del kit
+
+### nv_tegra_release
+# R36 (release), REVISION: 4.3, GCID: 38968081, BOARD: generic, EABI: aarch64, DATE: Wed Jan  8 01:49:37 UTC 2025
+### l4t-core
+nvidia-l4t-core 36.4.3-20250107174145
+### modelo
+NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super
+### sistema
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+kernel 5.15.148-tegra
+python 3.10.12
+uptime_s 214.37
+### paquetes
+nvidia-jetpack 6.2+b77
+tensorrt 10.3.0.30-1+cuda12.5
+cuda-toolkit-12-6 12.6.11-1
+docker.io 26.1.3-0ubuntu1~22.04.1
+### memoria
+MemTotal:        7802880 kB
+MemFree:         6015388 kB
+MemAvailable:    6452612 kB
+Buffers:           58724 kB
+Cached:           521356 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025472 kB
+CmaTotal:          65536 kB
+CmaFree:           61440 kB
+### swap
+Filename				Type		Size	Used	Priority
+/dev/zram0                              partition	506368	0	5
+/dev/zram1                              partition	506368	0	5
+/dev/zram2                              partition	506368	0	5
+/dev/zram3                              partition	506368	0	5
+### disco
+raiz_bytes=59464982528 libre_bytes=44212330496
+NAME           SIZE TYPE
+mmcblk0 63864569856 disk
+### nvpmodel
+NV Power Mode: MAXN_SUPER
+2
+### arranque
+default multi-user.target
+display-manager inactive
+### usuarios
+dojo uid=1000 contrasena=propia llaves=1 grupos=adm,cdrom,sudo,audio,dip,video,plugdev,i2c,lpadmin,gdm,sambashare,weston-launch,trusty,gpio
+### sshd
+port 22
+pubkeyauthentication yes
+passwordauthentication no
+permitrootlogin no
+challengeresponseauthentication no
+include Include /etc/ssh/sshd_config.d/*.conf
+dojo-conf no
+version OpenSSH_7.6p1 Ubuntu-4ubuntu0.7, OpenSSL 1.0.2n  7 Dec 2017
+### energia
+[no encontré el INA3221 en /sys/bus/i2c/drivers/ina3221x: ¿es una Jetson Nano con L4T R32?]
+### camaras
+/dev/video0
+### red
+2: eth0    inet 192.168.1.60/24 brd 192.168.1.255 scope global dynamic noprefixroute eth0\       valid_lft 85711sec preferred_lft 85711sec
+### dmesg
+total 0
+### fin

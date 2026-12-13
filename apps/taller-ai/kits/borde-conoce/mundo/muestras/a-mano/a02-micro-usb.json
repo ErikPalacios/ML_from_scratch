@@ -1,0 +1,14 @@
+{
+  "muestra": true,
+  "kit": "Jetson Nano Developer Kit (sin robot)",
+  "tarjeta": "A02",
+  "etiqueta": "945-13450-0000-000",
+  "camara": "ninguna",
+  "conectores_csi": 1,
+  "fuente": "micro-usb",
+  "jumper_j48": false,
+  "microsd_gb": 32,
+  "ventilador": false,
+  "red": "cable",
+  "nota": "MUESTRA del kit: cámbiala por lo que ves en tu JetBot (ver CLAUDE.md, «La identificación»)."
+}

@@ -1,0 +1,14 @@
+{
+  "muestra": true,
+  "kit": "Waveshare JetBot AI Kit",
+  "tarjeta": "B01",
+  "etiqueta": "945-13450-0000-100",
+  "camara": "IMX219, 160°",
+  "conectores_csi": 2,
+  "fuente": "barril",
+  "jumper_j48": true,
+  "microsd_gb": 64,
+  "ventilador": true,
+  "red": "cable",
+  "nota": "MUESTRA del kit: cámbiala por lo que ves en tu JetBot (ver CLAUDE.md, «La identificación»)."
+}

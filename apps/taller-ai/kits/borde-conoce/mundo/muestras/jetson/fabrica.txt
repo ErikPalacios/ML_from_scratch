@@ -1,0 +1,71 @@
+# jetson-crudo | leer-jetson.py v1 | 2026-12-12T10:40:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### nv_tegra_release
+# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+### l4t-core
+nvidia-l4t-core 32.7.1-20220219090432
+### modelo
+NVIDIA Jetson Nano Developer Kit
+### sistema
+PRETTY_NAME="Ubuntu 18.04.6 LTS"
+kernel 4.9.253-tegra
+python 3.6.9
+uptime_s 214.37
+### paquetes
+nvidia-jetpack 4.6.1-b110
+tensorrt 8.2.1.8-1+cuda10.2
+libnvinfer8 8.2.1-1+cuda10.2
+cuda-toolkit-10-2 10.2.460-1
+libopencv 4.1.1-2-gd5a58aa75
+docker.io 20.10.7-0ubuntu5~18.04.3
+nvidia-docker2 2.8.0-1
+### memoria
+MemTotal:        4050944 kB
+MemFree:         2981276 kB
+MemAvailable:    3380612 kB
+Buffers:           58724 kB
+Cached:           521356 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025472 kB
+CmaTotal:          65536 kB
+CmaFree:           61440 kB
+### swap
+Filename				Type		Size	Used	Priority
+/dev/zram0                              partition	506368	0	5
+/dev/zram1                              partition	506368	0	5
+/dev/zram2                              partition	506368	0	5
+/dev/zram3                              partition	506368	0	5
+### disco
+raiz_bytes=59464982528 libre_bytes=44212330496
+NAME           SIZE TYPE
+mmcblk0 63864569856 disk
+### nvpmodel
+NVPM WARN: fan mode is not set!
+NV Power Mode: MAXN
+0
+### arranque
+default multi-user.target
+display-manager inactive
+### usuarios
+dojo uid=1000 contrasena=propia llaves=1 grupos=adm,cdrom,sudo,audio,dip,video,plugdev,i2c,lpadmin,gdm,sambashare,weston-launch,trusty,gpio
+jetbot uid=1001 contrasena=de-fabrica llaves=0 grupos=adm,cdrom,sudo,audio,dip,video,plugdev,i2c,lpadmin,gdm,sambashare,weston-launch,trusty,gpio
+### sshd
+port 22
+pubkeyauthentication yes
+passwordauthentication no
+permitrootlogin no
+challengeresponseauthentication no
+include (ninguno)
+dojo-conf arriba
+version OpenSSH_7.6p1 Ubuntu-4ubuntu0.7, OpenSSL 1.0.2n  7 Dec 2017
+### energia
+POM_5V_CPU mV=5080 mA=32 mW=162
+POM_5V_GPU mV=5080 mA=8 mW=40
+POM_5V_IN mV=5084 mA=252 mW=1281
+### camaras
+/dev/video0
+### red
+2: eth0    inet 192.168.1.60/24 brd 192.168.1.255 scope global dynamic noprefixroute eth0\       valid_lft 85711sec preferred_lft 85711sec
+### dmesg
+total 0
+### fin

@@ -1,0 +1,18 @@
+# mac-ssh | probar-ssh.sh v1 | 2026-12-12T10:32:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### config
+hostname 192.168.1.60
+user dojo
+port 22
+identityfile ~/.ssh/jetson-dojo
+identitiesonly yes
+### llave
+dojo@192.168.1.60: Permission denied (publickey).
+[código 255]
+### sin-llave
+dojo@192.168.1.60: Permission denied (publickey).
+[código 255]
+### root
+root@192.168.1.60: Permission denied (publickey).
+[código 255]
+### fin

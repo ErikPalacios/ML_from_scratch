@@ -34,6 +34,7 @@ export function revisarRamas(ramas = RAMAS, tronco = TRONCO) {
     if (!r.caso || !r.caso.nombre || !r.caso.resumen) errs.push(`${p}.caso: falta su nombre y su resumen`);
     if ('escala_dojo' in r && (typeof r.escala_dojo !== 'string' || !r.escala_dojo.trim())) errs.push(`${p}.escala_dojo: vacía`);
     if (r.sin_equipo && (typeof r.sin_equipo.texto !== 'string' || !r.sin_equipo.texto.trim())) errs.push(`${p}.sin_equipo.texto: falta`);
+    if (r.sin_equipo && (!r.sin_equipo.para || ['si', 'porque'].some((k) => typeof r.sin_equipo.para[k] !== 'string' || !r.sin_equipo.para[k].trim()))) errs.push(`${p}.sin_equipo.para: falta «si» o «porque» (la frase de «¿No sabes por cuál empezar?»)`);
     if (r.sin_equipo && 'corto' in r.sin_equipo && (typeof r.sin_equipo.corto !== 'string' || !r.sin_equipo.corto.trim())) errs.push(`${p}.sin_equipo.corto: vacío`);
     if (!Array.isArray(r.estaciones) || !r.estaciones.length) { errs.push(`${p}.estaciones: falta la lista`); return; }
     r.estaciones.forEach((s, i) => {
