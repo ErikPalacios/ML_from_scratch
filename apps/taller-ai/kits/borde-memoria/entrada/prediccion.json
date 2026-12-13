@@ -1,0 +1,22 @@
+{
+  "esquema": "borde/memoria-prediccion v1",
+  "muestra": true,
+  "unidad": "MiB",
+  "nota": "MUESTRA del kit: la predicción del laboratorio, hecha antes de medir con las fuentes de la página",
+  "partidas": {
+    "sistema": 700,
+    "gstreamer": 100,
+    "cuda": 250,
+    "bibliotecas": 600,
+    "engine": 50,
+    "resto_pipeline": 150
+  },
+  "fuentes": {
+    "sistema": "estación 1: la Jetson sin escritorio (≈ 650–700 MiB usados en reposo)",
+    "gstreamer": "[supuesto] la cámara y sus búferes NVMM; nvargus-daemon crece al abrirla",
+    "cuda": "[sin fuente] el contexto de CUDA solo: no hay cifra publicada para la Nano; se mide",
+    "bibliotecas": "NVIDIA (foro): cargar cuBLAS/cuDNN/TensorRT en la Nano cuesta 600–800 MiB",
+    "engine": "el archivo del engine FP16 de la estación 2: 49,208,516 B ≈ 47 MiB",
+    "resto_pipeline": "[supuesto] Python, numpy, OpenCV y los cuadros en cola de camara.py"
+  }
+}

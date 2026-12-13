@@ -1,0 +1,26 @@
+# swap-ver | swap.sh v1 | MUESTRA del kit | 2026-12-12T12:30:00-06:00 | host jetson-dojo
+
+### swapon
+Filename				Type		Size	Used	Priority
+/dev/zram0                              partition	506368	0	5
+/dev/zram1                              partition	506368	0	5
+/dev/zram2                              partition	506368	0	5
+/dev/zram3                              partition	506368	0	5
+### zram
+zram0 disksize 518520832 comp_algorithm [lzo] lz4 mm_stat 4096 74 12288 0 12288 0 0
+zram1 disksize 518520832 comp_algorithm [lzo] lz4 mm_stat 4096 74 12288 0 12288 0 0
+zram2 disksize 518520832 comp_algorithm [lzo] lz4 mm_stat 4096 74 12288 0 12288 0 0
+zram3 disksize 518520832 comp_algorithm [lzo] lz4 mm_stat 4096 74 12288 0 12288 0 0
+### swappiness
+60
+### free
+              total        used        free      shared  buff/cache   available
+Mem:           3956         641        2671          17         643        3249
+Swap:          1978           1        1977
+### fstab
+13:/var/dojo-swapfile none swap sw 0 0
+### servicio
+nvzramconfig enabled enabled active inactive
+### archivo
+-rw------- 1 root root 2147483648 dic 12 12:31 /var/dojo-swapfile
+### fin

@@ -1,0 +1,36 @@
+# preparar | preparar.sh v1 | MUESTRA del kit | 2026-12-12T10:10:00-06:00 | host jetson-dojo
+
+### revisar
+✓ estación 3: ~/dojo/camara/camara.py
+✓ estación 3: ~/dojo/camara/gst.py
+✓ estación 3: ~/dojo/camara/captura.py
+✓ estación 3: ~/dojo/camara/motor.py
+✓ estación 3: ~/dojo/camara/preprocess.py
+✓ estación 3: ~/dojo/camara/decision.json
+✓ estación 3: ~/dojo/camara/caso.env
+✓ labels.json en ~/dojo/modelo/
+✓ decision.json de la estación 3: pre vic (MUESTRA del kit: trae la tuya)
+✓ engine /home/dojo/dojo/motores/resnet50-fp16.engine: el de la decisión de la estación 3
+✓ comando tegrastats
+✓ comando nvpmodel
+✓ comando jetson_clocks
+✓ comando gst-launch-1.0
+✓ comando free
+✓ comando swapon
+✓ Python 3.6.9
+· nvpmodel -q: NVPM WARN: fan mode is not set! NV Power Mode: MAXN 0 
+✓ ventilador PWM: /sys/devices/pwm-fan/target_pwm = 0 · temp_control = 1
+· zona thermal_zone0: AO-therm 41.5 °C
+· zona thermal_zone1: CPU-therm 36.5 °C
+· zona thermal_zone2: GPU-therm 37.0 °C
+· zona thermal_zone3: PLL-therm 35.0 °C
+· zona thermal_zone4: PMIC-Die 100.0 °C
+· zona thermal_zone5: thermal-fan-est 36.8 °C
+· swap: /dev/zram0 506368 kB prio 5; /dev/zram1 506368 kB prio 5; /dev/zram2 506368 kB prio 5; /dev/zram3 506368 kB prio 5; 
+· swappiness 60 · MemAvailable 3249 MiB
+✓ arranca sin escritorio (multi-user.target)
+✓ 41873 MB libres en /var (el archivo de swap de la prueba pide 2 GB + 1 GB de holgura)
+✓ la cámara está libre
+· sudo pide contraseña: los pasos con sudo van con «ssh -t» (te la pide una vez)
+✓ lista para la estación 4
+### fin

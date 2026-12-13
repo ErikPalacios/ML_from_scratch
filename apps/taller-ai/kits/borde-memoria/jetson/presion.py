@@ -29,6 +29,7 @@ import io
 import json
 import os
 import shlex
+import signal
 import socket
 import subprocess
 import sys
@@ -193,7 +194,7 @@ def main():
                 d3 = json.load(f)
         cam_salida = os.path.join(os.path.dirname(os.path.abspath(salida)), "presion-{}-camara.txt".format(a.config))
         base = shlex.split(os.environ.get("DOJO_CAMARA", "{} {}".format(sys.executable, os.path.join(CAMARA, "camara.py"))))
-        seg = a.antes_s + a.sostener_s + 120
+        seg = a.antes_s + a.sostener_s + 1800      # de sobra: con el archivo en la microSD la presión puede tardar minutos; se detiene abajo
         err = tempfile.TemporaryFile()
         cam = subprocess.Popen(base + ["--fuente", "camara", "--pre", d3.get("pre", "vic"), "--orden", "Milk", "--segundos", "{:g}".format(seg),
                                        "--salida", cam_salida], stdout=subprocess.DEVNULL, stderr=err)
@@ -243,7 +244,12 @@ def main():
 
     camara = ["(sin --con-camara)"]
     if cam is not None:
-        cam.wait()
+        cam.send_signal(signal.SIGINT)              # Ctrl+C: camara.py cierra la cámara y escribe su captura
+        try:
+            cam.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            cam.kill()
+            cam.wait()
         filas, total = [], []
         if os.path.exists(cam_salida):
             with io.open(cam_salida, encoding="utf-8") as f:

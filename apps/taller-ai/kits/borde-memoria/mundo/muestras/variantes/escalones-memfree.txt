@@ -1,0 +1,324 @@
+# escalones | escalones.py v1 | MUESTRA del kit | 2026-12-12T11:00:00-06:00 | host jetson-dojo
+
+### sistema
+medida MemFree
+default_target multi-user.target
+nvpmodel MAXN (0)
+l4t # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+kernel 4.9.253-tegra
+drop_caches si
+sudo si
+falso no
+pre vic
+engine /home/dojo/dojo/motores/resnet50-fp16.engine
+engine_bytes 49208516
+engine_sha256 01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526
+decision_engine_sha256 01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526
+asentar_s 3
+lecturas 5
+### escalon reposo
+detalle nada del Dojo corriendo
+lecturas_kb 2749320 2749220 2749012 2748880 2749329
+media_mb 2684.7
+meminfo MemTotal:        4050944 kB
+meminfo MemFree:         2731008 kB
+meminfo MemAvailable:    3322880 kB
+meminfo Buffers:           40960 kB
+meminfo Cached:           573440 kB
+meminfo SwapCached:            0 kB
+meminfo Active:           980000 kB
+meminfo Inactive:         420000 kB
+meminfo Active(anon):     610000 kB
+meminfo Inactive(anon):    18000 kB
+meminfo Active(file):     370000 kB
+meminfo Inactive(file):   402000 kB
+meminfo Unevictable:           0 kB
+meminfo Mlocked:               0 kB
+meminfo SwapTotal:       2025472 kB
+meminfo SwapFree:        2025472 kB
+meminfo Dirty:                64 kB
+meminfo Writeback:             0 kB
+meminfo AnonPages:        628000 kB
+meminfo Mapped:           190000 kB
+meminfo Shmem:             18000 kB
+meminfo Slab:              98000 kB
+meminfo SReclaimable:      41000 kB
+meminfo SUnreclaim:        57000 kB
+meminfo KernelStack:        7600 kB
+meminfo PageTables:         9800 kB
+meminfo NFS_Unstable:          0 kB
+meminfo Bounce:                0 kB
+meminfo WritebackTmp:          0 kB
+meminfo CommitLimit:     4050944 kB
+meminfo Committed_AS:    2300000 kB
+meminfo VmallocTotal:   263061440 kB
+meminfo VmallocUsed:           0 kB
+meminfo VmallocChunk:          0 kB
+meminfo AnonHugePages:         0 kB
+meminfo ShmemHugePages:        0 kB
+meminfo ShmemPmdMapped:        0 kB
+meminfo NvMapMemFree:      18000 kB
+meminfo NvMapMemUsed:      18636 kB
+meminfo CmaTotal:         475136 kB
+meminfo CmaFree:          413000 kB
+meminfo HugePages_Total:       0
+meminfo HugePages_Free:        0
+meminfo HugePages_Rsvd:        0
+meminfo HugePages_Surp:        0
+meminfo Hugepagesize:       2048 kB
+tegrastats RAM 712/3956MB (lfb 125x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [6%@306,8%@102,5%@102,9%@204] EMC_FREQ 8%@1600 GR3D_FREQ 0%@76 VIC_FREQ 0%@627 APE 25 PLL@37.5C CPU@39C PMIC@100C GPU@39.5C AO@44.5C thermal@39.25C POM_5V_IN 2300/2400 POM_5V_GPU 0/300 POM_5V_CPU 300/320
+rss nvargus-daemon 4410 61240
+nvmap CLIENT                        PROCESS      PID        SIZE
+nvmap user                   nvargus-daemon     4410         76K
+nvmap total                                                  76K
+### escalon gstreamer
+detalle gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 ! video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1, format=NV12 ! nvvidconv flip-method=0 interpolation-method=1 left=325 top=45 right=955 bottom=675 ! video/x-raw, width=224, height=224, format=BGRx ! videoconvert ! video/x-raw, format=BGR ! fakesink sync=false
+lecturas_kb 2581114 2582289 2581461 2581151 2581335
+media_mb 2521.0
+meminfo MemTotal:        4050944 kB
+meminfo MemFree:         2593996 kB
+meminfo MemAvailable:    3192012 kB
+meminfo Buffers:           40960 kB
+meminfo Cached:           579584 kB
+meminfo SwapCached:            0 kB
+meminfo Active:           980000 kB
+meminfo Inactive:         420000 kB
+meminfo Active(anon):     610000 kB
+meminfo Inactive(anon):    18000 kB
+meminfo Active(file):     370000 kB
+meminfo Inactive(file):   402000 kB
+meminfo Unevictable:           0 kB
+meminfo Mlocked:               0 kB
+meminfo SwapTotal:       2025472 kB
+meminfo SwapFree:        2025472 kB
+meminfo Dirty:                64 kB
+meminfo Writeback:             0 kB
+meminfo AnonPages:        628000 kB
+meminfo Mapped:           190000 kB
+meminfo Shmem:             18000 kB
+meminfo Slab:              98000 kB
+meminfo SReclaimable:      41000 kB
+meminfo SUnreclaim:        57000 kB
+meminfo KernelStack:        7600 kB
+meminfo PageTables:         9800 kB
+meminfo NFS_Unstable:          0 kB
+meminfo Bounce:                0 kB
+meminfo WritebackTmp:          0 kB
+meminfo CommitLimit:     4050944 kB
+meminfo Committed_AS:    2300000 kB
+meminfo VmallocTotal:   263061440 kB
+meminfo VmallocUsed:           0 kB
+meminfo VmallocChunk:          0 kB
+meminfo AnonHugePages:         0 kB
+meminfo ShmemHugePages:        0 kB
+meminfo ShmemPmdMapped:        0 kB
+meminfo NvMapMemFree:      18000 kB
+meminfo NvMapMemUsed:      94822 kB
+meminfo CmaTotal:         475136 kB
+meminfo CmaFree:          413000 kB
+meminfo HugePages_Total:       0
+meminfo HugePages_Free:        0
+meminfo HugePages_Rsvd:        0
+meminfo HugePages_Surp:        0
+meminfo Hugepagesize:       2048 kB
+tegrastats RAM 840/3956MB (lfb 118x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [15%@1479,19%@1479,14%@1479,39%@1479] EMC_FREQ 8%@1600 GR3D_FREQ 0%@76 VIC_FREQ 21%@627 APE 25 PLL@38C CPU@39.5C PMIC@100C GPU@40C AO@45C thermal@39.75C POM_5V_IN 2600/2400 POM_5V_GPU 0/300 POM_5V_CPU 300/320
+rss gst-launch-1.0 5122 38712
+rss nvargus-daemon 4410 142880
+nvmap CLIENT                        PROCESS      PID        SIZE
+nvmap user                   nvargus-daemon     4410         76K
+nvmap user                   gst-launch-1.0     5122      76020K
+nvmap total                                               76096K
+### escalon cuda
+detalle cuda_ctx.py: listo cuda 1730
+lecturas_kb 2373892 2372694 2373839 2373621 2372559
+media_mb 2317.7
+meminfo MemTotal:        4050944 kB
+meminfo MemFree:         2426265 kB
+meminfo MemAvailable:    3032473 kB
+meminfo Buffers:           40960 kB
+meminfo Cached:           587776 kB
+meminfo SwapCached:            0 kB
+meminfo Active:           980000 kB
+meminfo Inactive:         420000 kB
+meminfo Active(anon):     610000 kB
+meminfo Inactive(anon):    18000 kB
+meminfo Active(file):     370000 kB
+meminfo Inactive(file):   402000 kB
+meminfo Unevictable:           0 kB
+meminfo Mlocked:               0 kB
+meminfo SwapTotal:       2025472 kB
+meminfo SwapFree:        2025472 kB
+meminfo Dirty:                64 kB
+meminfo Writeback:             0 kB
+meminfo AnonPages:        628000 kB
+meminfo Mapped:           190000 kB
+meminfo Shmem:             18000 kB
+meminfo Slab:              98000 kB
+meminfo SReclaimable:      41000 kB
+meminfo SUnreclaim:        57000 kB
+meminfo KernelStack:        7600 kB
+meminfo PageTables:         9800 kB
+meminfo NFS_Unstable:          0 kB
+meminfo Bounce:                0 kB
+meminfo WritebackTmp:          0 kB
+meminfo CommitLimit:     4050944 kB
+meminfo Committed_AS:    2300000 kB
+meminfo VmallocTotal:   263061440 kB
+meminfo VmallocUsed:           0 kB
+meminfo VmallocChunk:          0 kB
+meminfo AnonHugePages:         0 kB
+meminfo ShmemHugePages:        0 kB
+meminfo ShmemPmdMapped:        0 kB
+meminfo NvMapMemFree:      18000 kB
+meminfo NvMapMemUsed:     123289 kB
+meminfo CmaTotal:         475136 kB
+meminfo CmaFree:          413000 kB
+meminfo HugePages_Total:       0
+meminfo HugePages_Free:        0
+meminfo HugePages_Rsvd:        0
+meminfo HugePages_Surp:        0
+meminfo Hugepagesize:       2048 kB
+tegrastats RAM 995/3956MB (lfb 111x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [16%@1479,35%@1479,42%@1479,20%@1479] EMC_FREQ 8%@1600 GR3D_FREQ 0%@76 VIC_FREQ 0%@627 APE 25 PLL@38.5C CPU@40C PMIC@100C GPU@40.5C AO@45.5C thermal@40.25C POM_5V_IN 2900/2400 POM_5V_GPU 0/300 POM_5V_CPU 300/320
+rss gst-launch-1.0 5122 38980
+rss nvargus-daemon 4410 143020
+rss python3:cuda_ctx.py 5160 155904
+nvmap CLIENT                        PROCESS      PID        SIZE
+nvmap user                   nvargus-daemon     4410         76K
+nvmap user                   gst-launch-1.0     5122      76020K
+nvmap user                          python3     5160      28160K
+nvmap total                                              104256K
+### escalon engine
+detalle cuda_ctx.py: listo engine 49208516 6840
+lecturas_kb 1688813 1689048 1687713 1687929 1687878
+media_mb 1648.7
+meminfo MemTotal:        4050944 kB
+meminfo MemFree:         1782784 kB
+meminfo MemAvailable:    2397184 kB
+meminfo Buffers:           40960 kB
+meminfo Cached:           595968 kB
+meminfo SwapCached:            0 kB
+meminfo Active:           980000 kB
+meminfo Inactive:         420000 kB
+meminfo Active(anon):     610000 kB
+meminfo Inactive(anon):    18000 kB
+meminfo Active(file):     370000 kB
+meminfo Inactive(file):   402000 kB
+meminfo Unevictable:           0 kB
+meminfo Mlocked:               0 kB
+meminfo SwapTotal:       2025472 kB
+meminfo SwapFree:        2025472 kB
+meminfo Dirty:                64 kB
+meminfo Writeback:             0 kB
+meminfo AnonPages:        628000 kB
+meminfo Mapped:           190000 kB
+meminfo Shmem:             18000 kB
+meminfo Slab:              98000 kB
+meminfo SReclaimable:      41000 kB
+meminfo SUnreclaim:        57000 kB
+meminfo KernelStack:        7600 kB
+meminfo PageTables:         9800 kB
+meminfo NFS_Unstable:          0 kB
+meminfo Bounce:                0 kB
+meminfo WritebackTmp:          0 kB
+meminfo CommitLimit:     4050944 kB
+meminfo Committed_AS:    2300000 kB
+meminfo VmallocTotal:   263061440 kB
+meminfo VmallocUsed:           0 kB
+meminfo VmallocChunk:          0 kB
+meminfo AnonHugePages:         0 kB
+meminfo ShmemHugePages:        0 kB
+meminfo ShmemPmdMapped:        0 kB
+meminfo NvMapMemFree:      18000 kB
+meminfo NvMapMemUsed:     210739 kB
+meminfo CmaTotal:         475136 kB
+meminfo CmaFree:          413000 kB
+meminfo HugePages_Total:       0
+meminfo HugePages_Free:        0
+meminfo HugePages_Rsvd:        0
+meminfo HugePages_Surp:        0
+meminfo Hugepagesize:       2048 kB
+tegrastats RAM 1616/3956MB (lfb 80x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [21%@1479,23%@1479,15%@1479,29%@1479] EMC_FREQ 8%@1600 GR3D_FREQ 2%@921 VIC_FREQ 0%@627 APE 25 PLL@39C CPU@40.5C PMIC@100C GPU@41C AO@46C thermal@40.75C POM_5V_IN 3200/2400 POM_5V_GPU 2650/300 POM_5V_CPU 300/320
+rss gst-launch-1.0 5122 39004
+rss nvargus-daemon 4410 143020
+rss python3:cuda_ctx.py 5160 627312
+nvmap CLIENT                        PROCESS      PID        SIZE
+nvmap user                   nvargus-daemon     4410         76K
+nvmap user                   gst-launch-1.0     5122      76020K
+nvmap user                          python3     5160     115300K
+nvmap total                                              191396K
+### escalon pipeline
+detalle camara.py --fuente camara --pre vic --orden Milk --segundos 40 --salida /home/dojo/dojo/memoria/capturas/escalones-camara.txt
+detalle medido a los 20 s de su primer cuadro
+lecturas_kb 1510268 1511076 1509860 1511052 1510990
+media_mb 1475.2
+meminfo MemTotal:        4050944 kB
+meminfo MemFree:         1645875 kB
+meminfo MemAvailable:    2268467 kB
+meminfo Buffers:           40960 kB
+meminfo Cached:           604160 kB
+meminfo SwapCached:            0 kB
+meminfo Active:           980000 kB
+meminfo Inactive:         420000 kB
+meminfo Active(anon):     610000 kB
+meminfo Inactive(anon):    18000 kB
+meminfo Active(file):     370000 kB
+meminfo Inactive(file):   402000 kB
+meminfo Unevictable:           0 kB
+meminfo Mlocked:               0 kB
+meminfo SwapTotal:       2025472 kB
+meminfo SwapFree:        2025472 kB
+meminfo Dirty:                64 kB
+meminfo Writeback:             0 kB
+meminfo AnonPages:        628000 kB
+meminfo Mapped:           190000 kB
+meminfo Shmem:             18000 kB
+meminfo Slab:              98000 kB
+meminfo SReclaimable:      41000 kB
+meminfo SUnreclaim:        57000 kB
+meminfo KernelStack:        7600 kB
+meminfo PageTables:         9800 kB
+meminfo NFS_Unstable:          0 kB
+meminfo Bounce:                0 kB
+meminfo WritebackTmp:          0 kB
+meminfo CommitLimit:     4050944 kB
+meminfo Committed_AS:    2300000 kB
+meminfo VmallocTotal:   263061440 kB
+meminfo VmallocUsed:           0 kB
+meminfo VmallocChunk:          0 kB
+meminfo AnonHugePages:         0 kB
+meminfo ShmemHugePages:        0 kB
+meminfo ShmemPmdMapped:        0 kB
+meminfo NvMapMemFree:      18000 kB
+meminfo NvMapMemUsed:     219238 kB
+meminfo CmaTotal:         475136 kB
+meminfo CmaFree:          413000 kB
+meminfo HugePages_Total:       0
+meminfo HugePages_Free:        0
+meminfo HugePages_Rsvd:        0
+meminfo HugePages_Surp:        0
+meminfo Hugepagesize:       2048 kB
+tegrastats RAM 1742/3956MB (lfb 73x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [23%@1479,39%@1479,15%@1479,31%@1479] EMC_FREQ 8%@1600 GR3D_FREQ 92%@921 VIC_FREQ 21%@627 APE 25 PLL@39.5C CPU@41C PMIC@100C GPU@41.5C AO@46.5C thermal@41.25C POM_5V_IN 6200/2400 POM_5V_GPU 2650/300 POM_5V_CPU 300/320
+rss nvargus-daemon 4410 143300
+rss python3:camara.py 5214 671436
+nvmap CLIENT                        PROCESS      PID        SIZE
+nvmap user                   nvargus-daemon     4410         76K
+nvmap user                          python3     5214     201930K
+nvmap total                                              202006K
+camara cuadros 1121
+camara segundos 40.02
+camara fps_punta 28.01
+camara espera_ms_media 0.82
+camara pre_ms_media 2.91
+camara inf_ms_media 31.35
+camara pos_ms_media 0.45
+camara total_ms_media 34.71
+camara veredictos ok=1117 no=0 dudoso=4
+camara interrumpido no
+### resumen
+escalon media_mb
+reposo 2684.7
+gstreamer 2521.0
+cuda 2317.7
+engine 1648.7
+pipeline 1475.2
+### fin
