@@ -1,0 +1,1223 @@
+{
+  "id": "tensorrt",
+  "patron": "edge",
+  "rama": "borde",
+  "etapa": "modelo",
+  "num": 2,
+  "titulo": "Del modelo al borde: la ResNet-50 compilada con TensorRT en la Jetson",
+  "nav": "Del modelo al borde",
+  "pregunta": "Tienes un modelo que en tu Mac responde bien y un archivo ONNX con su contrato. ¿Cómo lo conviertes en algo que la Jetson corra rápido, cómo sabes que sigue respondiendo lo mismo, y con qué números decides entre FP32, FP16 e INT8?",
+  "version": "2026-12-13",
+  "mapa": {
+    "resumen": "La Jetson que dejó lista la estación 1 todavía no sabe nada del súper. Aquí le llevas el modelo de la estación 4 de «Tu GPU en casa»: una <b>ResNet-50</b> de 13 clases, exportada a <b>ONNX</b> (un formato neutral) con <b>opset 13</b>, con su contrato (las clases en orden, la receta del preprocesado y lo que respondió PyTorch con 32 fotos). En la Jetson, <b>TensorRT</b> 8.2 (el compilador de modelos de NVIDIA que trae JetPack 4.6) convierte ese ONNX en un <b>engine</b>: un archivo hecho a la medida de esa GPU. Lo compilas tres veces: en <b>FP32</b>, en <b>FP16</b> y en <b>INT8</b> sin calibrar, para ver por qué no. Mides cada engine con <code>trtexec</code>, clasificas las 1,601 fotos de prueba en la Jetson con el mismo preprocesado de la estación 4, y comparas con lo que dio PyTorch. En tu Mac escribes tres programas: <code>motores.py</code> lee los logs de TensorRT, <code>exactitud.py</code> califica las fotos y la <b>paridad</b>, y <code>tabla.py</code> decide con una tabla de exactitud contra latencia qué engine se lleva la estación 3. <b>Dónde corre:</b> llevar y traer, y lo que escribes, en tu Mac; compilar, medir y clasificar, en la Jetson por SSH. Mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real.",
+    "entra": [
+      "la Jetson Nano de la estación 1: JetPack 4.6.x (TensorRT 8.2.1, CUDA 10.2, Python 3.6.9), sin escritorio, en MAXN, con <code>ssh jetson-dojo</code>",
+      "la carpeta de la estación 4 de «Tu GPU en casa» en tu Mac (<code>~/dojo-a4/</code>): <code>modelo/</code> con <code>model.onnx</code> (opset 13) y su contrato, las fotos del Grocery Store Dataset y su venv. Sin ella, el plan B: una ResNet-50 con los pesos públicos de ImageNet",
+      "tu Mac con Python 3.10 o más nuevo y Docker (para probar los scripts de la Jetson en un Ubuntu 18.04 como el suyo)"
+    ],
+    "sale": [
+      "en la Jetson: <code>~/dojo/motores/resnet50-fp32.engine</code>, <code>-fp16.engine</code> e <code>-int8.engine</code>, y sus capturas",
+      "<code>pipeline/motores.py</code> → <code>motores.json</code> y <code>motores.md</code>: qué sabe hacer la GPU, cómo salió cada engine y qué tan rápido corre",
+      "<code>pipeline/exactitud.py</code> → <code>exactitud.json</code> y <code>exactitud.md</code>: exactitud, paridad con PyTorch y milisegundos por foto",
+      "<code>pipeline/tabla.py</code> → <code>tabla.md</code> (la tabla de exactitud contra latencia, contra los 36 FPS de NVIDIA) y <code>decision.json</code>: el engine que se lleva la estación 3"
+    ],
+    "escala": [
+      {
+        "que": "El modelo",
+        "ref": "una ResNet-50 de 13 clases, entrenada en la GPU de la oficina y exportada a ONNX con opset 13",
+        "taller": "la tuya, de la estación 4 (≈ 94 MB). Sin ella: la de ImageNet (1,000 clases), que mide velocidad pero no exactitud del súper"
+      },
+      {
+        "que": "El compilador",
+        "ref": "TensorRT 8.2.1 en cada Jetson: el engine se compila en el equipo que lo corre",
+        "taller": "el mismo, en tu Jetson: <code>trtexec</code> en <code>/usr/src/tensorrt/bin/</code>"
+      },
+      {
+        "que": "La meta",
+        "ref": "≥ 15 FPS y ≤ 100 ms de la foto al veredicto, con 99 de cada 100 fotos",
+        "taller": "lo mismo, sin la cámara (llega en la estación 3). Con la muestra: FP16 a 21.8 FPS de punta a punta"
+      },
+      {
+        "que": "La prueba",
+        "ref": "las 1601 fotos de prueba del súper, que el modelo nunca vio, y 32 con la respuesta exacta de PyTorch",
+        "taller": "las mismas: viajan a la Jetson (37M) con el modelo, ≈ 146M en total"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de compilar nada, las cuentas de servilleta del borde: cuánto tiempo hay por foto, si el builder cabe en la memoria, cuánto pesa el modelo en cada precisión, cuánto tarda clasificar las fotos de prueba y qué tanto cambia una foto en otra Pillow. Cada una en la bodega (con los supuestos del caso) y en tu equipo (con las muestras del kit, o tu Mac, hasta que traigas lo tuyo).",
+    "cuentas": [
+      {
+        "id": "presupuesto",
+        "pregunta": "¿Cuánto tiempo hay por foto?",
+        "formula": "ms por foto = 1000 ÷ FPS. La meta de punta a punta contra lo que NVIDIA dice que tarda solo la red",
+        "ref": {
+          "cuenta": "15 FPS de la meta; 36 FPS que publicó NVIDIA para la ResNet-50 de 224 × 224 en la Nano (FP16, batch 1, JetPack 4.2)",
+          "valor": "66.7 ms por foto en total; la red sola, 27.8 ms"
+        },
+        "taller": {
+          "cuenta": "lo que le queda a leer la foto, preprocesarla y decidir",
+          "valor": "66.7 − 27.8 = 38.9 ms, si tu engine llega a lo de NVIDIA"
+        },
+        "decide": "Si la red sola se come casi todo el presupuesto, no hay espacio para el preprocesado en la CPU: por eso la tabla decide con la foto completa, no con lo que dice trtexec.",
+        "conceptos": [
+          "latencia-throughput",
+          "punta-a-punta"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto tiempo hay por foto: la meta del caso, y lo que publicó NVIDIA para esta misma red en la Nano.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\nprint(f\"meta: {c['FPS_META']} FPS → {1000 / c['FPS_META']:.1f} ms por foto, de punta a punta (leer, preprocesar, inferir y decidir)\")\nprint(f\"NVIDIA: {c['FPS_NVIDIA']} FPS → {1000 / c['FPS_NVIDIA']:.1f} ms solo la red (FP16, batch 1, JetPack 4.2)\")\nprint(f\"lo que le queda al resto: {1000 / c['FPS_META'] - 1000 / c['FPS_NVIDIA']:.1f} ms\")\nprint(f\"latencia: ≤ {c['LAT_META_MS']} ms con el p99 (99 de cada 100 fotos)\")\nEOF",
+          "nota": "En tu Mac, con caso.env.",
+          "donde": "mac",
+          "salida": "meta: 15 FPS → 66.7 ms por foto, de punta a punta (leer, preprocesar, inferir y decidir)\nNVIDIA: 36 FPS → 27.8 ms solo la red (FP16, batch 1, JetPack 4.2)\nlo que le queda al resto: 38.9 ms\nlatencia: ≤ 100 ms con el p99 (99 de cada 100 fotos)"
+        }
+      },
+      {
+        "id": "workspace",
+        "pregunta": "¿Cabe el builder en la Jetson?",
+        "formula": "WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB ≤ lo disponible sin escritorio (estación 1)",
+        "ref": {
+          "cuenta": "TensorRT prueba varias formas de calcular cada capa; el workspace es la memoria de trabajo que le dejas para eso",
+          "valor": "trtexec 8.2 usa 16 MiB si no le dices otra cosa: algunas tácticas no caben"
+        },
+        "taller": {
+          "cuenta": "1,024 MiB de workspace + 1,300 del builder (supuestos del kit) contra ≈ 2,800 sin escritorio",
+          "valor": "2,324 MiB: cabe, con 476 MiB de margen. Con 2,048 ya no"
+        },
+        "decide": "<code>construir.sh</code> revisa <code>MemAvailable</code> antes de llamar a trtexec y se detiene si no alcanza: un builder sin memoria muere a la mitad, después de minutos.",
+        "conceptos": [
+          "workspace"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El builder de TensorRT necesita su workspace más su propia memoria; todo sale de los 4 GB que comparten CPU y GPU.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\nw, r, libre = c[\"WORKSPACE_MIB\"], c[\"RESERVA_CONSTRUIR_MIB\"], c[\"LIBRE_SIN_ESCRITORIO_MIB\"]\nprint(f\"workspace {w:,} + reserva del builder {r:,} = {w + r:,} MiB · sin escritorio quedan ≈ {libre:,} (estación 1)\")\nprint(f\"margen: {libre - w - r:,} MiB\")\nfor w2 in (16, 1024, 2048, 3072):\n    print(f\"  --workspace={w2:<5} → {w2 + r:>5,} MiB: {'cabe' if w2 + r <= libre else 'NO cabe'}\")\nEOF",
+          "nota": "En tu Mac, con caso.env.",
+          "donde": "mac",
+          "salida": "workspace 1,024 + reserva del builder 1,300 = 2,324 MiB · sin escritorio quedan ≈ 2,800 (estación 1)\nmargen: 476 MiB\n  --workspace=16    → 1,316 MiB: cabe\n  --workspace=1024  → 2,324 MiB: cabe\n  --workspace=2048  → 3,348 MiB: NO cabe\n  --workspace=3072  → 4,372 MiB: NO cabe"
+        }
+      },
+      {
+        "id": "fp16",
+        "pregunta": "¿Cuánto pesa la ResNet-50 en FP32, FP16 e INT8?",
+        "formula": "pesos × bytes por número: 4 en FP32, 2 en FP16, 1 en INT8",
+        "ref": {
+          "cuenta": "23,534,669 pesos (la ResNet-50 de torchvision con la cabeza de 13 clases)",
+          "valor": "89.8 MiB en FP32, 44.9 MiB en FP16"
+        },
+        "taller": {
+          "cuenta": "los engines de la muestra",
+          "valor": "91 MiB el de FP32 y 47 MiB el de FP16: los pesos más lo que TensorRT guarda de cada capa"
+        },
+        "decide": "FP16 pesa la mitad, lee la mitad de memoria por foto y la GPU de la Nano hace el doble de cuentas por segundo en FP16 (472 contra ≈ 236 GFLOPS). INT8 pesaría la cuarta parte, pero sin calibración no sirve.",
+        "conceptos": [
+          "precision"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que pesan los pesos de una ResNet-50 en cada precisión (el engine lleva además sus tácticas y su descripción).\nparams = 25_557_032 - 2048 * 1000 - 1000 + 2048 * 13 + 13       # torchvision resnet50, con la cabeza de 13 clases\nfor n, b in ((\"FP32\", 4), (\"FP16\", 2), (\"INT8\", 1)):\n    print(f\"{n}: {params:,} pesos × {b} B = {params * b / 2**20:5.1f} MiB\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "FP32: 23,534,669 pesos × 4 B =  89.8 MiB\nFP16: 23,534,669 pesos × 2 B =  44.9 MiB\nINT8: 23,534,669 pesos × 1 B =  22.4 MiB"
+        }
+      },
+      {
+        "id": "evaluar",
+        "pregunta": "¿Cuánto tarda clasificar las fotos de prueba en la Jetson?",
+        "formula": "fotos × (preprocesado + inferencia) por foto, más cargar el engine",
+        "ref": {
+          "cuenta": "1601 fotos; ≈ 14 ms de preprocesado en la CPU (supuesto) y la red, de la medición de muestra",
+          "valor": "FP32 ≈ 1.9 min, FP16 ≈ 1.2 min"
+        },
+        "taller": {
+          "cuenta": "tu evaluar.py lo dice al final («✓ 1601 fotos en … s»)",
+          "valor": "dos corridas, una por engine: unos minutos, con la Jetson sin otra cosa corriendo"
+        },
+        "decide": "Es corto: se clasifican todas, no una muestra. Una prueba con <code>--limite</code> sirve para ver que corre, pero la tabla la rechaza.",
+        "conceptos": [
+          "punta-a-punta"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto tarda evaluar.py con las 1,601 fotos de prueba: leer y preprocesar en la CPU, más la red en la GPU.\nfotos = 1601\nfor n, pre, inf in ((\"fp32\", 14, 57), (\"fp16\", 14, 31)):   # supuesto: 14 ms de preprocesado; la red, de la medición de muestra\n    print(f\"{n}: {fotos:,} × ({pre} + {inf}) ms = {fotos * (pre + inf) / 1000:.0f} s ≈ {fotos * (pre + inf) / 60000:.1f} min, más cargar el engine\")\nEOF",
+          "nota": "En tu Mac. Los 14 ms son un supuesto: tu primera corrida los mide.",
+          "donde": "mac",
+          "salida": "fp32: 1,601 × (14 + 57) ms = 114 s ≈ 1.9 min, más cargar el engine\nfp16: 1,601 × (14 + 31) ms = 72 s ≈ 1.2 min, más cargar el engine"
+        }
+      },
+      {
+        "id": "pillow",
+        "pregunta": "¿Cuánto cambia una foto si la decodifica otra Pillow?",
+        "formula": "un nivel de color (1 de 255) en el tensor normalizado vale 1/255 ÷ 0.229 (la desviación del rojo); dmax ÷ eso = niveles",
+        "ref": {
+          "cuenta": "el mismo preprocess.py, con la Pillow de tu Mac (libjpeg-turbo) y la 8.4.0 de la Jetson (libjpeg 9)",
+          "valor": "un nivel vale ≈ 0.0171 en el tensor"
+        },
+        "taller": {
+          "cuenta": "las 32 fotos de la paridad, en un contenedor como la Jetson (medido en la Mac)",
+          "valor": "dmax 0.7495 (≈ 44 niveles en algún pixel), diferencia media 0.0080; 32.9 % de los valores no son idénticos"
+        },
+        "decide": "La paridad del engine se mide con los tensores exactos de la Mac (si no, mezclarías el engine con el decodificador); la de punta a punta se reporta. Lo que sí sería un error es otro preprocess.py: eso lo revisa la huella.",
+        "conceptos": [
+          "skew",
+          "paridad"
+        ],
+        "comprueba": {
+          "code": "bash mac/llevar.sh ~/dojo-a4 --local /tmp/dojo-prueba\nbash mac/contenedor.sh --dojo /tmp/dojo-prueba python3 /mac/sesgo.py /root/dojo",
+          "nota": "En tu Mac, con Docker: la primera vez <code>contenedor.sh</code> arma un Ubuntu 18.04 de ARM con lo que instala <code>preparar.sh</code> (≈ 1 min).",
+          "donde": "mac",
+          "salida": "Pillow 8.4.0 con libjpeg 9.0 (turbo: False) · numpy 1.13.3\n32 fotos · tensor 3x224x224 float32\ncontra la Mac: dmax 0.7495 · diferencia media 0.0080 · valores distintos 32.9 %\nuna unidad de color (1/255) en el tensor normalizado vale ≈ 0.0171\nGolden-Delicious_001.jpg: media -0.3151 min -2.1179 max 1.6153 (en la Mac: media -0.3150)"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "onnx-opset",
+      "termino": "ONNX y el opset",
+      "en": "ONNX, operator set version",
+      "def": "ONNX es un formato de archivo para redes neuronales que leen muchos programas. El opset es la versión del catálogo de operaciones que usa el archivo: cada número agrega o cambia operaciones.",
+      "analogia": "Como un documento guardado «compatible con Word 2010»: el que lo abre tiene que entender esa versión.",
+      "importa": "TensorRT 8.2 documenta operaciones hasta el opset 13. Por eso la estación 4 exporta con opset_version=13 y el exportador clásico.",
+      "trampa": "Creer que el número no importa porque el parser no se queja: puede fallar a la mitad, o construir otra cosa."
+    },
+    {
+      "id": "tensorrt-engine",
+      "termino": "TensorRT y el engine",
+      "en": "TensorRT, serialized engine (plan)",
+      "def": "TensorRT es el compilador de NVIDIA: lee el ONNX, junta capas, elige la forma más rápida de calcular cada una en esa GPU y guarda el resultado, el engine, un archivo binario listo para correr.",
+      "analogia": "Como una receta adaptada a una cocina concreta: con sus hornos, sus tiempos y sus atajos. En otra cocina no sirve.",
+      "importa": "Es lo que hace que la Nano llegue a decenas de fotos por segundo. Se compila en la misma Jetson y con la misma versión de TensorRT que lo va a correr.",
+      "trampa": "Copiar un engine de otra máquina o de otra versión: no se puede leer, o corre con tácticas de otra GPU."
+    },
+    {
+      "id": "trtexec",
+      "termino": "trtexec",
+      "en": "trtexec command-line tool",
+      "def": "El programa de línea de comandos que viene con TensorRT: compila un ONNX a engine (--onnx, --saveEngine) y mide un engine (--loadEngine), con un resumen de latencias al final.",
+      "analogia": "Como el banco de pruebas de un taller: arma el motor y luego lo pone a girar con un tacómetro.",
+      "importa": "No hay que escribir código para compilar ni para medir: su log es lo que lees en la Mac.",
+      "trampa": "Leer la primera línea de latencia: es la de una sola corrida; el resumen («Performance summary») es la buena."
+    },
+    {
+      "id": "workspace",
+      "termino": "El workspace del builder",
+      "en": "builder workspace size",
+      "def": "La memoria de trabajo que TensorRT puede usar mientras prueba cada forma de calcular una capa. En trtexec 8.2 es --workspace, en MiB; si no se dice, 16.",
+      "analogia": "Como la mesa de trabajo de un carpintero: con más mesa prueba más armados; si la mesa no cabe en el cuarto, no trabaja.",
+      "importa": "En la Nano sale de los mismos 4 GB que usan el sistema y el builder: muy poco descarta tácticas; demasiado, y el builder muere.",
+      "trampa": "Subirlo «porque más es mejor» sin ver la memoria disponible: el kernel mata al builder tras minutos de trabajo."
+    },
+    {
+      "id": "precision",
+      "termino": "FP32, FP16 e INT8",
+      "en": "floating point 32/16 bits, 8-bit integer",
+      "def": "Cuántos bits ocupa cada número del modelo: FP32 usa 32 (el de entrenar), FP16 usa 16 (menos decimales, menos rango) e INT8 usa 8 (enteros, con una escala por tensor).",
+      "analogia": "Como medir con regla de milímetros, de centímetros o a ojo: cada vez cabe más, y se pierde detalle.",
+      "importa": "Menos bits = menos memoria y más velocidad, si la GPU tiene instrucciones para ese tamaño. La Nano corre FP16 rápido; INT8 no.",
+      "trampa": "Suponer que FP16 cambia la respuesta: en una CNN casi nunca. Se mide (paridad y acuerdo), no se adivina."
+    },
+    {
+      "id": "calibracion",
+      "termino": "Calibración de INT8",
+      "en": "INT8 calibration, dynamic range",
+      "def": "Para pasar a INT8, TensorRT necesita el rango de valores de cada tensor. La calibración lo mide con fotos reales. Sin ella, trtexec pone rangos inventados (2 y 4): el engine corre, pero responde basura.",
+      "analogia": "Como cambiar de moneda sin saber el tipo de cambio: haces la cuenta, pero el resultado no vale.",
+      "importa": "Por eso el engine INT8 de esta estación no compite en la tabla: es para ver qué dice TensorRT, no para clasificar.",
+      "trampa": "Ver un engine INT8 que «construyó bien» y creer que sirve: construir no es calibrar."
+    },
+    {
+      "id": "compute-capability",
+      "termino": "Compute capability y Maxwell",
+      "en": "CUDA compute capability, Maxwell architecture",
+      "def": "Un número que dice qué instrucciones tiene una GPU de NVIDIA. La de la Nano es Maxwell, compute capability 5.3: tiene FP16 rápido, pero no instrucciones de INT8 rápidas ni Tensor Cores.",
+      "analogia": "Como el año de un coche: decide qué accesorios trae, sin importar cuánto le metas.",
+      "importa": "TensorRT lo dice: platform_has_fast_fp16 y platform_has_fast_int8. capacidades.py lo lee en tu Jetson antes de compilar.",
+      "trampa": "Copiar los números de INT8 de una GPU moderna: en la Nano no hay de dónde salgan."
+    },
+    {
+      "id": "binding",
+      "termino": "Bindings y la memoria de la GPU",
+      "en": "engine bindings, cudaMalloc/cudaMemcpy",
+      "def": "Cada entrada o salida del engine es un binding, con su forma. Para correrlo: reservar memoria en la GPU (cudaMalloc), copiar la foto (cudaMemcpy), ejecutar (execute_v2) y copiar la respuesta de vuelta.",
+      "analogia": "Como dejar la ropa en la tintorería: la llevas, la procesan allá y la recoges; no se lava en tu casa.",
+      "importa": "motor.py lo hace con ctypes contra libcudart (la biblioteca de CUDA que trae JetPack), sin instalar pycuda.",
+      "trampa": "Olvidar que el batch es dinámico: hay que fijar la forma de la entrada (set_binding_shape) antes de ejecutar."
+    },
+    {
+      "id": "latencia-throughput",
+      "termino": "Latencia, p99 y throughput",
+      "en": "latency percentiles, throughput (qps)",
+      "def": "Latencia: cuánto tarda una foto. p50 es la mediana; p99, la que solo 1 de cada 100 supera. Throughput: cuántas fotos por segundo (qps) salen en total.",
+      "analogia": "Como una caja del súper: cuánto esperas tú (latencia) contra cuántos clientes atiende por hora (throughput).",
+      "importa": "La meta del caso habla de las dos: 15 FPS y ≤ 100 ms con el p99. Una banda no espera al promedio.",
+      "trampa": "Usar el promedio como si fuera lo peor: una foto lenta de cada 100 es una caja abierta en la banda."
+    },
+    {
+      "id": "paridad",
+      "termino": "Paridad",
+      "en": "numerical parity (max abs diff, top-1 agreement)",
+      "def": "Comprobar que el engine responde lo mismo que el modelo original con las mismas entradas: la diferencia más grande entre logits (dmax) y si la clase ganadora (top-1) es la misma.",
+      "analogia": "Como comparar una traducción con el original frase por frase, no solo el título.",
+      "importa": "Es la prueba de que compilar no rompió el modelo. La estación 4 dejó paridad.json con lo que dijo PyTorch para 32 fotos.",
+      "trampa": "Medirla con tensores hechos por otra Pillow: estarías midiendo el decodificador, no el engine."
+    },
+    {
+      "id": "skew",
+      "termino": "Training-serving skew",
+      "en": "training-serving skew",
+      "def": "Cuando el sistema que sirve prepara los datos distinto del que entrenó: otro recorte, otro orden de canales, otro decodificador. El modelo ve fotos que nunca vio.",
+      "analogia": "Como entrenar a alguien con fotos a color y examinarlo con fotos en sepia.",
+      "importa": "Por eso jetson/preprocess.py es byte por byte el de la estación 4, y la paridad de punta a punta se reporta.",
+      "trampa": "Copiar el preprocesado de un tutorial (OpenCV lee en BGR, no en RGB): nada truena y la exactitud cae."
+    },
+    {
+      "id": "punta-a-punta",
+      "termino": "Latencia de punta a punta",
+      "en": "end-to-end latency",
+      "def": "Lo que tarda una foto completa: leerla, decodificarla y preprocesarla en la CPU, pasarla por la red en la GPU y leer la respuesta. trtexec solo mide la red.",
+      "analogia": "Como el tiempo de un envío: no es solo el camión, también empacar y entregar.",
+      "importa": "La tabla decide con esto (de evaluar.py), no con los qps de trtexec: es lo que verá la banda.",
+      "trampa": "Prometer los FPS de trtexec: en la Nano, el preprocesado en la CPU también cuenta."
+    },
+    {
+      "id": "python36-paquetes",
+      "termino": "numpy y Pillow en Python 3.6",
+      "en": "Python 3.6 packages (apt numpy, pip --user)",
+      "def": "La Jetson trae Python 3.6.9. El numpy va de apt (1.13.3): el 1.19.5 de pip truena con «Illegal instruction» en la Nano. Pillow 8.4.0 es la última para 3.6, y pide pip 21.3.1.",
+      "analogia": "Como comprar refacciones para un coche viejo: tienen que ser de su modelo, aunque haya más nuevas.",
+      "importa": "preparar.sh instala exactamente eso, en --user, sin tocar lo de JetPack.",
+      "trampa": "pip install numpy en la Nano: instala uno que no corre ahí."
+    },
+    {
+      "id": "modo-energia",
+      "termino": "El modo de energía en cada medición",
+      "en": "nvpmodel power mode",
+      "def": "La Nano mide distinto en MAXN (0, 10 W) que en 5W (1, 2 núcleos y la GPU a 640 MHz). medir.sh anota nvpmodel -q en cada captura.",
+      "analogia": "Como cronometrar a un corredor: con tenis o con botas no es la misma carrera.",
+      "importa": "Una tabla que mezcla modos compara cosas distintas: tabla.py saca la medición que no es del modo del caso.",
+      "trampa": "Medir en 5W por ahorrar batería y concluir que FP16 «no llega»."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene tres mitades. <b>Para la Jetson</b> (Python 3.6 y bash, en <code>~/dojo/tensorrt/</code>): <code>preparar.sh</code> (numpy y Pillow, una vez), <code>capacidades.py</code>, <code>construir.sh</code> y <code>medir.sh</code> (trtexec con tegrastats al lado), <code>motor.py</code>, <code>inferir.py</code> y <code>evaluar.py</code> (el engine desde Python, sin pycuda), y <code>preprocess.py</code>, byte por byte el de la estación 4. <b>Para tu Mac, con la Jetson</b>: <code>llevar.sh</code> (el modelo, su contrato, las fotos y los scripts, por SSH) y <code>traer.sh</code> (las capturas, de vuelta). <b>Para tu Mac, solo</b>: lo que escribes, <code>contenedor.sh</code> (un Ubuntu 18.04 como la Jetson, en Docker) y 21 <b>muestras</b> (10 capturas del laboratorio, 5 variantes que salen mal a propósito y un contrato) con la forma exacta de las reales: no son de ninguna Jetson.",
+    "trae": [
+      {
+        "que": "jetson/construir.sh y jetson/medir.sh",
+        "detalle": "<code>trtexec --onnx … --saveEngine … --workspace=1024 --shapes=input:1x3x224x224 --buildOnly</code> (más <code>--fp16</code> o <code>--int8</code>), y <code>trtexec --loadEngine … --warmUp=2000 --duration=30</code>. Antes de compilar revisan el opset (≤ 13) y la memoria; cada captura lleva <code>nvpmodel -q</code> y <code>tegrastats</code>."
+      },
+      {
+        "que": "jetson/motor.py, inferir.py y evaluar.py",
+        "detalle": "El engine desde Python 3.6 con la API de TensorRT 8.2 (<code>deserialize_cuda_engine</code>, <code>execute_v2</code>) y la memoria de la GPU por <code>ctypes</code> contra <code>libcudart</code>. <code>evaluar.py</code> clasifica todas las fotos y hace dos paridades: con los tensores de la Mac (el engine) y con los suyos (punta a punta)."
+      },
+      {
+        "que": "mac/llevar.sh, traer.sh, tensores.py y contenedor.sh",
+        "detalle": "<code>llevar.sh</code> revisa el opset, que el ONNX sea el de <code>export.json</code> y que los dos <code>preprocess.py</code> sean el mismo, arma los 32 tensores de la paridad con el venv de la estación 4 y manda ≈ 146M. <code>contenedor.sh</code> corre lo de <code>jetson/</code> en tu Mac con el Python, el numpy y la Pillow de la Jetson."
+      },
+      {
+        "que": "caso.env",
+        "detalle": "Los números del caso, cada uno con su fuente: el opset (13), el workspace y la reserva del builder, la memoria sin escritorio (de la estación 1), el calentamiento y la duración de las mediciones, los 36 FPS de NVIDIA, la meta (15 FPS, 100 ms), los umbrales de paridad, caída y acuerdo, y la huella del preprocesado."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 9 checks (de <code>mundo</code> a <code>listo</code>) y las 6 fallas: un ONNX de opset 18 aceptado, un workspace que no cabe, el preprocesado en BGR, un script de la Jetson con algo de Python 3.7, una medición en 5 W y las clases reordenadas."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/motores.py",
+        "hace": "Pasos 3 a 5: las secciones de una captura, cada línea del log de trtexec, la construcción, el rendimiento y lo que sabe hacer la GPU."
+      },
+      {
+        "archivo": "pipeline/exactitud.py",
+        "hace": "Paso 6: leer la captura de evaluar.py, la exactitud por clase, la paridad contra PyTorch y el acuerdo entre FP16 y FP32."
+      },
+      {
+        "archivo": "pipeline/tabla.py",
+        "hace": "Paso 7: una fila por precisión (¿compite?, ¿cuánto tarda la foto completa?) y la decisión."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3), sin paquetes para tu código, y Docker para <code>contenedor.sh</code>",
+      "La carpeta de la estación 4 de «Tu GPU en casa» (<code>~/dojo-a4/</code>, con su venv) o, si no la tienes, el plan B con ese mismo venv",
+      "La Jetson de la estación 1, con ≈ 500 MB libres en la microSD (el modelo, las fotos y tres engines) y la fuente de barril: compilar la pone a trabajar varios minutos"
+    ],
+    "sustituciones": [
+      {
+        "nube": "La Jetson del laboratorio",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas tus capturas",
+        "diferencia": "Tienen la forma exacta de las reales, pero ningún engine se compiló para escribirlas: motores, exactitud y tabla lo dicen («con MUESTRAS») hasta que pongas las tuyas."
+      },
+      {
+        "nube": "Tu modelo de la estación 4",
+        "local": "La ResNet-50 de ImageNet (mac/resnet50-imagenet.py, con el venv de la estación 4)",
+        "diferencia": "Mismo tamaño y misma forma, 1,000 clases: compila y se mide igual, la paridad funciona, pero la exactitud del súper no se puede calcular (export.json dice \"imagenet\": true)."
+      },
+      {
+        "nube": "trtexec para compilar",
+        "local": "La API de Python de TensorRT (builder, parser de ONNX)",
+        "diferencia": "Hace lo mismo con más código. trtexec ya viene en JetPack y su log es el material de lectura; el Python se queda para inferir."
+      }
+    ],
+    "arranque": "unzip borde-tensorrt.zip && cd borde-tensorrt\npython3 verificar.py mundo scripts contrato capturas",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las 21 muestras, caso.env con las cifras del laboratorio, los scripts sanos y el contrato y las capturas en entrada/.",
+      "conceptos": [
+        "tensorrt-engine"
+      ],
+      "explica": "Lo que se piensa en esta estación corre en tu Mac; lo que se compila y se mide, en la Jetson, con los scripts del kit. En la Mac no hace falta nada más que Python (y Docker para probar lo de la Jetson): tu código no usa paquetes. <code>verificar.py mundo scripts contrato capturas</code> revisa Python, las muestras y <code>caso.env</code>; que los scripts de la Jetson sean de Python 3.6, que <code>preprocess.py</code> sea el de la estación 4 y que <code>construir.sh</code> y <code>medir.sh</code> tengan sus guardas; que el contrato de <code>entrada/contrato/</code> sea el que dice <code>export.json</code>; y que las 10 capturas estén completas. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/capacidades.txt\n./entrada/construir-fp16.txt\n./entrada/construir-fp32.txt\n./entrada/construir-int8.txt\n./entrada/contrato/export.json\n./entrada/contrato/indice.csv\n./entrada/contrato/labels.json\n./entrada/contrato/paridad.json\n./entrada/contrato/preprocesado.json\n./entrada/contrato/tensores-paridad.json\n./entrada/evaluar-fp16.txt\n./entrada/evaluar-fp32.txt\n./entrada/medir-fp16.txt\n./entrada/medir-fp32.txt\n./entrada/medir-int8.txt\n./entrada/preparar.txt\n./jetson/capacidades.py\n./jetson/construir.sh\n./jetson/evaluar.py\n./jetson/inferir.py\n./jetson/medir.sh\n./jetson/motor.py\n./jetson/onnx_info.py\n./jetson/preparar.sh\n./jetson/preprocess.py\n./mac/contenedor.sh\n./mac/llevar.sh\n./mac/resnet50-imagenet.py\n./mac/sesgo.py\n./mac/tensores.py\n./mac/traer.sh\n./mundo/comun.py\n./mundo/reiniciar.py\n./pipeline/exactitud.py\n./pipeline/motores.py\n./pipeline/tabla.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts contrato capturas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 21 muestras · caso.env con las cifras del laboratorio · workspace 1024 + 1300 ≤ 2800 MiB\n✓ scripts    6 scripts para Python 3.6 · 6 de bash con saltos de Linux · preprocess.py igual al de la estación 4 · guardas de construir y medir\n✓ contrato   contrato MUESTRA: 13 clases, 1,601 fotos de prueba, paridad de 32 fotos · huellas iguales a export.json\n✓ capturas   10 capturas completas (10 de MUESTRA) · construidas con el ONNX del contrato · evaluadas con su preprocess.py\n\n4/4 en verde"
+        },
+        {
+          "code": "python3 verificar.py construir medir exactitud tabla listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ construir  secciones() todavía es el esqueleto (paso 3: secciones)\n✗ medir      secciones() todavía es el esqueleto (paso 3: secciones)\n✗ exactitud  exactitud() todavía es el esqueleto (paso 6: exactitud)\n✗ tabla      secciones() todavía es el esqueleto (paso 3: secciones)\n✗ listo      falta decision.json: python3 pipeline/tabla.py (solo se escribe si alguna precisión gana)\n\n0/5 en verde · falta: construir, medir, exactitud, tabla, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts contrato capturas</code> en verde (si el contrato y las capturas son muestras, lo dice).",
+      "ojo": "Esta estación necesita la estación 1 terminada (la Jetson sin escritorio, en MAXN y con <code>ssh jetson-dojo</code>) y el modelo de la estación 4. Sin ese modelo, el plan B del paso 2."
+    },
+    {
+      "n": 1,
+      "id": "scripts",
+      "titulo": "Los scripts: dónde corre cada uno, y los de la Jetson en su Python",
+      "objetivo": "Saber qué hace cada script y en qué máquina corre, y probar los de la Jetson en un contenedor con su Python, su numpy y su Pillow.",
+      "conceptos": [
+        "python36-paquetes",
+        "onnx-opset"
+      ],
+      "explica": "La Jetson se maneja con scripts, no a mano: así se puede repetir y revisar. Siete corren <b>en la Jetson</b> (<code>~/dojo/tensorrt/</code>): <code>preparar.sh</code>, <code>capacidades.py</code>, <code>construir.sh</code>, <code>medir.sh</code>, <code>inferir.py</code>, <code>evaluar.py</code> y <code>onnx_info.py</code>, con <code>motor.py</code> y <code>preprocess.py</code> como piezas. Los de <code>mac/</code> corren <b>en tu Mac</b>. La Jetson trae <b>Python 3.6.9</b>: ahí no existen <code>subprocess.run(capture_output=True)</code>, <code>time.perf_counter_ns()</code> ni <code>dataclasses</code>. Y sus paquetes son otros: numpy 1.13.3 de apt y Pillow 8.4.0. <code>mac/contenedor.sh</code> arma en tu Mac un Ubuntu 18.04 de ARM con exactamente eso (la primera vez, ≈ 1 min) y corre ahí lo que le pidas: TensorRT y la GPU no están, pero el Python sí. <code>onnx_info.py</code> lee el ONNX sin el paquete <code>onnx</code> (que no hay en la Jetson): recorre el protobuf a mano y dice el opset que quedó escrito en el archivo. Aquí, con el modelo de la estación 4 con el que se probó el kit.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "jetson/onnx_info.py",
+          "code": "#!/usr/bin/env python3\n\"\"\"Lee la cabecera de un ONNX sin el paquete onnx: el opset, quién lo escribió, la entrada, la salida y cuántos nodos tiene.\n\n    python3 onnx_info.py ~/dojo/modelo/model.onnx              # en la Jetson (Python 3.6) o en tu Mac\n    python3 onnx_info.py --max 13 ~/dojo/modelo/model.onnx     # sale con código 3 si el opset pasa de 13\n    python3 onnx_info.py --json model.onnx\n\nUn ONNX es un mensaje de protobuf (ModelProto): campos numerados, cada uno con su tipo. Este script los recorre «a mano»\n(solo la biblioteca estándar) y SALTA los pesos (los initializers, casi todo el archivo) con seek: no carga 94 MB en memoria.\nCampos que lee (onnx.proto): ModelProto 1 ir_version, 2 producer_name, 3 producer_version, 7 graph, 8 opset_import;\nOperatorSetIdProto 1 domain, 2 version; GraphProto 1 node, 11 input, 12 output; ValueInfoProto 1 name, 2 type;\nTypeProto 1 tensor_type; Tensor 1 elem_type, 2 shape; Dimension 1 dim_value, 2 dim_param.\nEscrito para Python 3.6 (la Jetson Nano, JetPack 4.6): sin dataclasses ni «from __future__ import annotations».\n\"\"\"\nimport argparse\nimport hashlib\nimport io\nimport json\nimport os\nimport sys\n\nTIPOS = {1: \"float32\", 2: \"uint8\", 3: \"int8\", 6: \"int32\", 7: \"int64\", 10: \"float16\", 11: \"float64\", 9: \"bool\"}\n\n\ndef varint(f):\n    n, corrimiento = 0, 0\n    while True:\n        b = f.read(1)\n        if not b:\n            raise EOFError(\"el archivo se acabó a la mitad de un número: ¿se copió completo?\")\n        n |= (b[0] & 0x7F) << corrimiento\n        if not b[0] & 0x80:\n            return n\n        corrimiento += 7\n\n\ndef campos(f, fin):\n    \"\"\"Recorre los campos entre la posición actual y `fin`: (número, tipo, valor o (inicio, largo)).\"\"\"\n    while f.tell() < fin:\n        llave = varint(f)\n        num, tipo = llave >> 3, llave & 7\n        if tipo == 0:\n            yield num, tipo, varint(f)\n        elif tipo == 1:\n            f.seek(8, os.SEEK_CUR)\n        elif tipo == 5:\n            f.seek(4, os.SEEK_CUR)\n        elif tipo == 2:\n            largo = varint(f)\n            ini = f.tell()\n            yield num, tipo, (ini, largo)\n            f.seek(ini + largo)\n        else:\n            raise ValueError(\"tipo de campo {} en la posición {}: no es un ONNX\".format(tipo, f.tell()))\n\n\ndef texto(f, ini_largo):\n    ini, largo = ini_largo\n    f.seek(ini)\n    return f.read(largo).decode(\"utf-8\", \"replace\")\n\n\ndef valor_info(f, ini_largo):\n    \"\"\"ValueInfoProto → (nombre, [dims], tipo).\"\"\"\n    ini, largo = ini_largo\n    nombre, dims, elem = \"\", [], None\n    f.seek(ini)\n    for num, tipo, v in list(campos(f, ini + largo)):\n        if num == 1 and tipo == 2:\n            nombre = texto(f, v)\n        elif num == 2 and tipo == 2:                       # TypeProto\n            f.seek(v[0])\n            for n2, t2, v2 in list(campos(f, v[0] + v[1])):\n                if n2 == 1 and t2 == 2:                    # tensor_type\n                    f.seek(v2[0])\n                    for n3, t3, v3 in list(campos(f, v2[0] + v2[1])):\n                        if n3 == 1 and t3 == 0:\n                            elem = TIPOS.get(v3, str(v3))\n                        elif n3 == 2 and t3 == 2:          # TensorShapeProto\n                            f.seek(v3[0])\n                            for n4, t4, v4 in list(campos(f, v3[0] + v3[1])):\n                                if n4 == 1 and t4 == 2:    # Dimension\n                                    f.seek(v4[0])\n                                    d = \"?\"\n                                    for n5, t5, v5 in list(campos(f, v4[0] + v4[1])):\n                                        d = v5 if (n5 == 1 and t5 == 0) else (texto(f, v5) if n5 == 2 and t5 == 2 else d)\n                                    dims.append(d)\n    return nombre, dims, elem\n\n\ndef leer(ruta):\n    info = {\"archivo\": os.path.basename(ruta), \"bytes\": os.path.getsize(ruta), \"opsets\": {}, \"entradas\": [], \"salidas\": [], \"nodos\": 0}\n    with open(ruta, \"rb\") as f:\n        fin = info[\"bytes\"]\n        for num, tipo, v in list(campos(f, fin)):\n            if num == 1 and tipo == 0:\n                info[\"ir_version\"] = v\n            elif num == 2 and tipo == 2:\n                info[\"productor\"] = texto(f, v)\n            elif num == 3 and tipo == 2:\n                info[\"productor_version\"] = texto(f, v)\n            elif num == 8 and tipo == 2:\n                f.seek(v[0])\n                dominio, version = \"\", None\n                for n2, t2, v2 in list(campos(f, v[0] + v[1])):\n                    if n2 == 1 and t2 == 2:\n                        dominio = texto(f, v2)\n                    elif n2 == 2 and t2 == 0:\n                        version = v2\n                info[\"opsets\"][dominio or \"ai.onnx\"] = version\n            elif num == 7 and tipo == 2:\n                f.seek(v[0])\n                for n2, t2, v2 in list(campos(f, v[0] + v[1])):\n                    if n2 == 1 and t2 == 2:\n                        info[\"nodos\"] += 1\n                    elif n2 in (11, 12) and t2 == 2:\n                        info[\"entradas\" if n2 == 11 else \"salidas\"].append(valor_info(f, v2))\n                        f.seek(v2[0] + v2[1])\n            f.seek(v[0] + v[1]) if tipo == 2 else None\n    if \"ai.onnx\" not in info[\"opsets\"]:\n        raise ValueError(\"{} no dice su opset (opset_import vacío): no es un ONNX completo\".format(ruta))\n    info[\"opset\"] = info[\"opsets\"][\"ai.onnx\"]\n    h = hashlib.sha256()\n    with open(ruta, \"rb\") as f:\n        for bloque in iter(lambda: f.read(1 << 20), b\"\"):\n            h.update(bloque)\n    info[\"sha256\"] = h.hexdigest()\n    return info\n\n\ndef forma(vi):\n    nombre, dims, elem = vi\n    return \"{} [{}] {}\".format(nombre, \", \".join(str(d) for d in dims), elem)\n\n\ndef main():\n    if (sys.stdout.encoding or \"\").lower().replace(\"-\", \"\") != \"utf8\":   # Python 3.6 con locale C: stdout en ASCII\n        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding=\"utf-8\", line_buffering=True)\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"onnx\")\n    ap.add_argument(\"--max\", type=int, help=\"el opset más nuevo que se acepta (TensorRT 8.2: 13)\")\n    ap.add_argument(\"--json\", action=\"store_true\")\n    a = ap.parse_args()\n    try:\n        info = leer(a.onnx)\n    except (OSError, ValueError, EOFError) as e:\n        print(\"✗ {}\".format(e))\n        sys.exit(2)\n    if a.json:\n        print(json.dumps(info, ensure_ascii=False))\n    else:\n        print(\"archivo {}\".format(info[\"archivo\"]))\n        print(\"bytes {}\".format(info[\"bytes\"]))\n        print(\"sha256 {}\".format(info[\"sha256\"]))\n        print(\"ir_version {}\".format(info.get(\"ir_version\")))\n        print(\"productor {} {}\".format(info.get(\"productor\", \"?\"), info.get(\"productor_version\", \"\")).rstrip())\n        print(\"opset {}\".format(info[\"opset\"]))\n        print(\"opsets {}\".format(\" \".join(\"{}={}\".format(k, v) for k, v in sorted(info[\"opsets\"].items()))))\n        for vi in info[\"entradas\"]:\n            print(\"entrada {}\".format(forma(vi)))\n        for vi in info[\"salidas\"]:\n            print(\"salida {}\".format(forma(vi)))\n        print(\"nodos {}\".format(info[\"nodos\"]))\n    if a.max is not None and info[\"opset\"] > a.max:\n        print(\"✗ el ONNX dice opset {} y aquí se acepta hasta el {} (TensorRT 8.2 entiende hasta el 13): exporta otra vez con \"\n              \"opset_version=13 y el exportador clásico (estación 4 de «Tu GPU en casa»)\".format(info[\"opset\"], a.max))\n        sys.exit(3)\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Viene en el kit: corre en tu Mac (lo llama <code>llevar.sh</code>) y en la Jetson (lo llama <code>construir.sh</code>)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "file jetson/* mac/*",
+          "nota": "Los .sh y los .py, texto con saltos de Linux.",
+          "donde": "mac",
+          "salida": "jetson/capacidades.py:    Python script text executable, Unicode text, UTF-8 text\njetson/construir.sh:      Bourne-Again shell script text executable, Unicode text, UTF-8 text\njetson/evaluar.py:        Python script text executable, Unicode text, UTF-8 text\njetson/inferir.py:        Python script text executable, Unicode text, UTF-8 text\njetson/medir.sh:          Bourne-Again shell script text executable, Unicode text, UTF-8 text\njetson/motor.py:          Python script text executable, Unicode text, UTF-8 text\njetson/onnx_info.py:      Python script text executable, Unicode text, UTF-8 text\njetson/preparar.sh:       Bourne-Again shell script text executable, Unicode text, UTF-8 text\njetson/preprocess.py:     Python script text executable, Unicode text, UTF-8 text\nmac/contenedor.sh:        Bourne-Again shell script text executable, Unicode text, UTF-8 text\nmac/llevar.sh:            Bourne-Again shell script text executable, Unicode text, UTF-8 text\nmac/resnet50-imagenet.py: Python script text executable, Unicode text, UTF-8 text\nmac/sesgo.py:             Python script text executable, Unicode text, UTF-8 text\nmac/tensores.py:          Python script text executable, Unicode text, UTF-8 text\nmac/traer.sh:             Bourne-Again shell script text executable, Unicode text, UTF-8 text"
+        },
+        {
+          "code": "for f in jetson/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done",
+          "nota": "<code>bash -n</code> lee el script sin correrlo: solo revisa la sintaxis.",
+          "donde": "mac",
+          "salida": "jetson/construir.sh: sintaxis ok\njetson/medir.sh: sintaxis ok\njetson/preparar.sh: sintaxis ok\nmac/contenedor.sh: sintaxis ok\nmac/llevar.sh: sintaxis ok\nmac/traer.sh: sintaxis ok"
+        },
+        {
+          "code": "bash mac/contenedor.sh sh -c \\\n  'python3 --version; uname -m; python3 -c \"import numpy, PIL, PIL.features as f; print(\\\"numpy\\\", numpy.__version__, \\\"· Pillow\\\", PIL.__version__, \\\"· libjpeg\\\", f.version(\\\"jpg\\\"), \\\"· turbo\\\", f.check_feature(\\\"libjpeg_turbo\\\"))\"; for f in /jetson/*.py; do python3 -c \"import sys; compile(open(sys.argv[1], encoding=\\\"utf-8\\\").read(), sys.argv[1], \\\"exec\\\")\" \"$f\" && echo \"$f: compila en 3.6\"; done'",
+          "nota": "La primera vez, <code>contenedor.sh</code> arma la imagen (≈ 1 min, ≈ 280 MB). La Pillow de la Jetson trae libjpeg 9, sin turbo: el paso 2 muestra por qué importa.",
+          "donde": "mac",
+          "salida": "Python 3.6.9\naarch64\nnumpy 1.13.3 · Pillow 8.4.0 · libjpeg 9.0 · turbo False\n/jetson/capacidades.py: compila en 3.6\n/jetson/evaluar.py: compila en 3.6\n/jetson/inferir.py: compila en 3.6\n/jetson/motor.py: compila en 3.6\n/jetson/onnx_info.py: compila en 3.6\n/jetson/preprocess.py: compila en 3.6"
+        },
+        {
+          "code": "python3 jetson/onnx_info.py --max 13 ~/dojo-a4/modelo/model.onnx",
+          "nota": "En tu Mac, con el modelo de la estación 4 con el que se probó el kit (el tuyo tendrá otra huella).",
+          "donde": "mac",
+          "salida": "archivo model.onnx\nbytes 94056924\nsha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151\nir_version 7\nproductor pytorch 2.15.0\nopset 13\nopsets ai.onnx=13\nentrada input [batch, 3, 224, 224] float32\nsalida logits [batch, 13] float32\nnodos 122"
+        },
+        {
+          "code": "bash mac/contenedor.sh sh -c \\\n  'python3 /jetson/evaluar.py --help 2>&1 | head -3; echo; python3 /jetson/inferir.py 2>&1 | head -2; echo; python3 /jetson/motor.py 2>&1 | tail -1'",
+          "nota": "",
+          "donde": "mac",
+          "salida": "usage: evaluar.py [-h] [--motor MOTOR] [--fotos FOTOS] [--modelo MODELO]\n                  [--salida SALIDA] [--limite LIMITE]\n                  precision\n\nUna o varias fotos por el engine: el top-3 con su probabilidad, y cuánto tardó el preprocesado y la inferencia.\nuso: python3 inferir.py <fp32|fp16|int8|archivo.engine> <foto.jpg> [más fotos]\n\nuso: python3 motor.py <archivo .engine>   (describe sus bindings; solo en la Jetson)"
+        },
+        {
+          "code": "python3 verificar.py scripts",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts    6 scripts para Python 3.6 · 6 de bash con saltos de Linux · preprocess.py igual al de la estación 4 · guardas de construir y medir\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py scripts</code> en verde: los scripts de la Jetson sin nada de Python 3.7 o más, los de bash con saltos LF, <code>preprocess.py</code> igual al de la estación 4 y las guardas de <code>construir.sh</code>, <code>medir.sh</code> y <code>evaluar.py</code>.",
+      "ojo": "Si cambias algo de <code>jetson/</code>, la prueba es el contenedor, no tu Python de la Mac: en 3.14 todo corre.",
+      "en_pagina": {
+        "conceptos": [
+          "python36-paquetes",
+          "onnx-opset"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "contrato",
+      "titulo": "Lo que viaja: el modelo y su contrato",
+      "objetivo": "llevar.sh revisa el ONNX y su contrato, arma los tensores de la paridad y manda todo a la Jetson; la Mac se queda una copia del contrato en entrada/contrato/.",
+      "conceptos": [
+        "paridad",
+        "skew"
+      ],
+      "explica": "El ONNX solo no basta: el <b>contrato</b> de la estación 4 dice qué significa cada salida (<code>labels.json</code>: la salida k es la clase k), cómo se prepara cada foto (<code>preprocesado.json</code> y <code>preprocess.py</code>) y qué respondió PyTorch con 32 fotos (<code>paridad.json</code>). <code>export.json</code> guarda la huella sha256 de cada uno. <code>llevar.sh</code> revisa todo antes de mandar nada: el opset (≤ 13), que el ONNX sea el de <code>export.json</code>, y que el <code>preprocess.py</code> de la estación 4 y el de <code>jetson/</code> sean el mismo archivo. Luego arma, con el venv de la estación 4, los <b>32 tensores</b> exactos que vio PyTorch en la paridad: aquí se midió que la Pillow 8.4.0 de la Jetson (libjpeg 9) no decodifica el JPEG igual que la de tu Mac (libjpeg-turbo): dmax 0.7495 en el tensor normalizado. Con esos tensores, la Jetson prueba <b>solo el engine</b>; con los suyos, la foto completa. Las fotos de prueba viajan con su índice (<code>indice.csv</code>), y la copia del contrato se queda en <code>entrada/contrato/</code>: con ella la Mac califica lo que haga la Jetson.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "mac/llevar.sh",
+          "code": "#!/usr/bin/env bash\n# Lleva a la Jetson lo que necesita la estación: el modelo de la estación 4 (el ONNX y su contrato), las fotos de prueba de\n# las 13 clases con su índice, y los scripts de jetson/ con caso.env. Corre en tu Mac (bash 3.2). ≈ 1 min por la red de casa\n# (≈ 94 MB del ONNX, ≈ 37 MB de fotos y ≈ 19 MB de tensores: ≈ 150 MB; medido el tamaño, no el tiempo).\n#   bash mac/llevar.sh ~/dojo-a4                    # a jetson-dojo:~/dojo/ (HOST_SSH de caso.env)\n#   bash mac/llevar.sh ~/dojo-a4 --sin-fotos        # solo el modelo y los scripts (las fotos ya están allá)\n#   bash mac/llevar.sh ~/dojo-a4 --local /tmp/dojo  # sin Jetson: arma la carpeta ~/dojo de la Jetson en tu Mac, para ver qué viaja\n# Antes de mandar nada revisa: que el ONNX diga opset ≤ OPSET_MAX (jetson/onnx_info.py), que sea el mismo de export.json (su\n# sha256), y que el preprocesado de la estación 4 y la copia de jetson/ sean el mismo archivo (PREPROCESS_SHA256).\n# Con el venv de la estación 4 (VENV_A4, por omisión <A4>/.venv) arma mac/tensores.py: los 32 tensores que vio PyTorch en la\n# paridad, para que la Jetson pruebe solo su engine (su Pillow decodifica el JPEG distinto: ver mac/tensores.py).\n# Deja una copia del contrato (labels, paridad, export, preprocesado e índice) en entrada/contrato/: la Mac la usa para\n# calificar lo que haga la Jetson. La anterior se mueve a entrada/anteriores/.\nset -euo pipefail\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nsha256() { if command -v sha256sum >/dev/null; then sha256sum \"$1\" | cut -d' ' -f1; else shasum -a 256 \"$1\" | cut -d' ' -f1; fi; }\nA4=\"${1:-}\"; shift || true\n[ -n \"$A4\" ] && [ -d \"$A4\" ] || { echo \"uso: bash mac/llevar.sh <carpeta de la estación 4> [--sin-fotos] [--local DIR]\"; exit 2; }\nA4=\"$(cd \"$A4\" && pwd)\"\nFOTOS=1; LOCAL=\"\"\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --sin-fotos) FOTOS=0 ;;\n    --local) LOCAL=\"${2:?--local pide una carpeta}\"; shift ;;\n    *) echo \"no entiendo «$1»\"; exit 2 ;;\n  esac\n  shift\ndone\nHOST=\"$(leer HOST_SSH)\"; OPSET_MAX=\"$(leer OPSET_MAX)\"; PRE_SHA=\"$(leer PREPROCESS_SHA256)\"\nM=\"$A4/modelo\"\nfor f in model.onnx labels.json preprocesado.json paridad.json export.json; do\n  [ -f \"$M/$f\" ] || { echo \"✗ falta $M/$f: corre la estación 4 (pipeline/exportar.py) o el plan B (mac/resnet50-imagenet.py)\"; exit 1; }\ndone\n\necho \"== el modelo: $M/model.onnx\"\npython3 \"$KIT/jetson/onnx_info.py\" --max \"$OPSET_MAX\" \"$M/model.onnx\" | sed 's/^/   /' || { echo \"✗ este ONNX no lo entiende TensorRT 8.2: no se manda\"; exit 1; }\nDICE=\"$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[\"onnx_sha256\"])' \"$M/export.json\")\"\n[ \"$DICE\" = \"$(sha256 \"$M/model.onnx\")\" ] || { echo \"✗ export.json habla de otro ONNX (onnx_sha256 $DICE): exporta otra vez, juntos\"; exit 1; }\necho \"   export.json: es el mismo ONNX (sha256 ${DICE:0:16}…)\"\n\necho \"== el preprocesado\"\nfor p in \"$A4/mundo/preprocess.py\" \"$KIT/jetson/preprocess.py\"; do\n  [ \"$(sha256 \"$p\")\" = \"$PRE_SHA\" ] || { echo \"✗ $p no es el preprocesado de la estación 4 (sha256 $(sha256 \"$p\")): la Jetson vería las fotos distinto\"; exit 1; }\ndone\necho \"   el de la estación 4 y el de jetson/ son el mismo archivo (sha256 ${PRE_SHA:0:16}…)\"\n\nTMP=\"$(mktemp -d)\"; trap 'rm -rf \"$TMP\"' EXIT\nD=\"$TMP/dojo\"; mkdir -p \"$D/tensorrt\" \"$D/modelo\" \"$D/fotos\"\ncp \"$KIT\"/jetson/*.py \"$KIT\"/jetson/*.sh \"$KIT/caso.env\" \"$D/tensorrt/\"\ncp \"$M\"/model.onnx \"$M\"/labels.json \"$M\"/preprocesado.json \"$M\"/paridad.json \"$M\"/export.json \"$D/modelo/\"\n\necho \"== los tensores de la paridad (con el venv de la estación 4)\"\nVENV_A4=\"${VENV_A4:-$A4/.venv}\"\n[ -x \"$VENV_A4/bin/python\" ] || { echo \"✗ no encuentro $VENV_A4/bin/python: el venv de la estación 4 (o VENV_A4=/ruta/al/venv)\"; exit 1; }\n\"$VENV_A4/bin/python\" \"$KIT/mac/tensores.py\" \"$A4\" \"$D/modelo\" || exit 1\n\nMAN=\"$A4/datos/manifest.csv\"\n[ -f \"$MAN\" ] || { echo \"✗ falta $MAN: en la estación 4, python pipeline/datos.py\"; exit 1; }\nawk -F, 'NR == 1 {print \"ruta,label,clase\"} NR > 1 && $1 == \"test\" {print $2 \",\" $4 \",\" $3}' \"$MAN\" > \"$D/fotos/indice.csv\"\nN=\"$(($(wc -l < \"$D/fotos/indice.csv\") - 1))\"\nif [ \"$FOTOS\" = 1 ]; then\n  GSD=\"\"\n  for d in \"$A4\"/datos/GroceryStoreDataset-*/dataset; do [ -d \"$d\" ] && GSD=\"$d\" && break; done\n  [ -n \"$GSD\" ] || { echo \"✗ no están las fotos en $A4/datos/: bash datos/bajar.sh en la estación 4\"; exit 1; }\n  (cd \"$GSD\" && tail -n +2 \"$D/fotos/indice.csv\" | cut -d, -f1 | tar -cf - -T -) | (cd \"$D/fotos\" && tar -xf -)\n  echo \"== las fotos: $N de test (13 clases), $(du -sh \"$D/fotos\" | cut -f1)\"\nelse\n  echo \"== las fotos: no se mandan (--sin-fotos); el índice sí ($N)\"\nfi\n\nmkdir -p \"$KIT/entrada\"\nif [ -d \"$KIT/entrada/contrato\" ]; then\n  mkdir -p \"$KIT/entrada/anteriores\"\n  mv \"$KIT/entrada/contrato\" \"$KIT/entrada/anteriores/contrato-$(date +%Y%m%d-%H%M%S)\"\nfi\nmkdir -p \"$KIT/entrada/contrato\"\ncp \"$M\"/labels.json \"$M\"/preprocesado.json \"$M\"/paridad.json \"$M\"/export.json \"$D/fotos/indice.csv\" \"$D/modelo/tensores-paridad.json\" \"$KIT/entrada/contrato/\"\necho \"== entrada/contrato/: labels, preprocesado, paridad, export, índice y tensores-paridad.json (la anterior, en entrada/anteriores/)\"\n\necho \"== lo que viaja: $(du -sh \"$D\" | cut -f1)\"\nif [ -n \"$LOCAL\" ]; then\n  mkdir -p \"$LOCAL\"\n  COPYFILE_DISABLE=1 tar -C \"$D\" -cf - . | tar -C \"$LOCAL\" -xf -\n  echo \"✓ en $LOCAL (sin Jetson): $(find \"$LOCAL\" -type f | wc -l | tr -d ' ') archivos\"\nelse\n  COPYFILE_DISABLE=1 tar -C \"$D\" -czf - . | ssh \"$HOST\" 'mkdir -p ~/dojo && tar -xzf - -C ~/dojo && ls ~/dojo ~/dojo/modelo && echo \"fotos: $(find ~/dojo/fotos -name \"*.jpg\" | wc -l)\"'\n  echo \"✓ en $HOST:~/dojo/ (tensorrt/, modelo/, fotos/)\"\nfi",
+          "nota": "Viene en el kit: corre en tu Mac (bash 3.2 de macOS)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/llevar.sh ~/dojo-a4 --local /tmp/dojo-prueba",
+          "nota": "En tu Mac, sin Jetson: arma en <code>/tmp/dojo-prueba</code> lo que viajaría, con el modelo de la estación 4 con el que se probó el kit. Ojo: también deja su contrato en <code>entrada/contrato/</code> (el de muestra se va a <code>entrada/anteriores/</code>).",
+          "donde": "mac",
+          "salida": "== el modelo: ~/dojo-a4/modelo/model.onnx\n   archivo model.onnx\n   bytes 94056924\n   sha256 2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151\n   ir_version 7\n   productor pytorch 2.15.0\n   opset 13\n   opsets ai.onnx=13\n   entrada input [batch, 3, 224, 224] float32\n   salida logits [batch, 13] float32\n   nodos 122\n   export.json: es el mismo ONNX (sha256 2d4423c60ed489f4…)\n== el preprocesado\n   el de la estación 4 y el de jetson/ son el mismo archivo (sha256 2fa4c527dcaedf58…)\n== los tensores de la paridad (con el venv de la estación 4)\n   32 tensores · Pillow 13.0.0 (libjpeg 6.2, turbo True) · ONNX Runtime contra paridad.json: dmax 1.28e-05, top-1 igual 32/32\n== las fotos: 1601 de test (13 clases),  37M\n== entrada/contrato/: labels, preprocesado, paridad, export, índice y tensores-paridad.json (la anterior, en entrada/anteriores/)\n== lo que viaja: 146M\n✓ en /tmp/dojo-prueba (sin Jetson): 1619 archivos"
+        },
+        {
+          "code": "cd /tmp/dojo-prueba && find . -maxdepth 2 -not -path './fotos/test/*' | sort && du -sh modelo fotos tensorrt .",
+          "nota": "Lo que llega a <code>~/dojo/</code> en la Jetson.",
+          "donde": "mac",
+          "salida": ".\n./fotos\n./fotos/indice.csv\n./fotos/test\n./modelo\n./modelo/export.json\n./modelo/labels.json\n./modelo/model.onnx\n./modelo/paridad.json\n./modelo/preprocesado.json\n./modelo/tensores-paridad.json\n./modelo/tensores-paridad.npy\n./tensorrt\n./tensorrt/capacidades.py\n./tensorrt/caso.env\n./tensorrt/construir.sh\n./tensorrt/evaluar.py\n./tensorrt/inferir.py\n./tensorrt/medir.sh\n./tensorrt/motor.py\n./tensorrt/onnx_info.py\n./tensorrt/preparar.sh\n./tensorrt/preprocess.py\n108M modelo\n 37M fotos\n 64K tensorrt\n146M ."
+        },
+        {
+          "code": "python3 -c \"import json; t = json.load(open('entrada/contrato/tensores-paridad.json')); t['fotos'] = str(len(t['fotos'])) + ' fotos'; print(json.dumps(t, indent=1, ensure_ascii=False))\"",
+          "nota": "Los tensores de la paridad: ONNX Runtime en tu Mac, con ellos, da lo mismo que PyTorch.",
+          "donde": "mac",
+          "salida": "{\n \"nota\": \"Los tensores que vio PyTorch en la paridad (mundo/preprocess.py de la estación 4 en esta Mac). La Jetson los pasa por su engine para medir solo el engine. Hecho con el venv de la estación 4.\",\n \"fotos\": \"32 fotos\",\n \"forma\": [\n  32,\n  3,\n  224,\n  224\n ],\n \"npy_sha256\": \"4122d37af3f067fce129320e039f91fbb2da4e5ec9ef48474a46825a078a21ea\",\n \"pillow\": \"13.0.0\",\n \"libjpeg\": \"6.2\",\n \"libjpeg_turbo\": true,\n \"numpy\": \"2.5.5\",\n \"onnxruntime\": \"1.32.0\",\n \"ort_vs_paridad_dmax\": 1.281e-05,\n \"ort_vs_paridad_top1_iguales\": 32\n}"
+        },
+        {
+          "code": "bash mac/contenedor.sh --dojo /tmp/dojo-prueba python3 /mac/sesgo.py /root/dojo",
+          "nota": "El mismo <code>preprocess.py</code> con la Pillow de la Jetson, contra los tensores de tu Mac. Medido en la Mac: el contenedor tiene la misma Pillow 8.4.0 que <code>preparar.sh</code> instala en la Jetson.",
+          "donde": "mac",
+          "salida": "Pillow 8.4.0 con libjpeg 9.0 (turbo: False) · numpy 1.13.3\n32 fotos · tensor 3x224x224 float32\ncontra la Mac: dmax 0.7495 · diferencia media 0.0080 · valores distintos 32.9 %\nuna unidad de color (1/255) en el tensor normalizado vale ≈ 0.0171\nGolden-Delicious_001.jpg: media -0.3151 min -2.1179 max 1.6153 (en la Mac: media -0.3150)"
+        },
+        {
+          "code": "bash mac/llevar.sh ~/dojo-a4",
+          "nota": "En tu Mac, con la Jetson prendida: lo mismo, ahora a <code>jetson-dojo:~/dojo/</code> por SSH. ≈ 146M: alrededor de un minuto por la red de casa. Lo que deberías ver: lo de arriba, y al final <code>ls</code> de <code>~/dojo</code> y «fotos: 1601».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "ls entrada/contrato/ && python3 -c \"import json; e = json.load(open('entrada/contrato/export.json')); print({k: e[k] for k in ('opset', 'exportador', 'entrada', 'salida', 'onnx_sha256')})\"",
+          "nota": "El contrato de MUESTRA que trae el kit (con el tuyo, tu huella).",
+          "donde": "mac",
+          "salida": "export.json\nindice.csv\nlabels.json\nparidad.json\npreprocesado.json\ntensores-paridad.json\n{'opset': 13, 'exportador': 'clasico', 'entrada': \"input['batch', 3, 224, 224]\", 'salida': \"logits['batch', 13]\", 'onnx_sha256': '6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa'}"
+        },
+        {
+          "code": "python3 verificar.py contrato",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ contrato   contrato MUESTRA: 13 clases, 1,601 fotos de prueba, paridad de 32 fotos · huellas iguales a export.json\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py contrato</code> en verde: los seis archivos de <code>entrada/contrato/</code> con las huellas que dice <code>export.json</code>, las 13 clases en su orden, opset ≤ 13 con el exportador clásico y los tensores de la paridad de las mismas 32 fotos.",
+      "ojo": "Si <code>llevar.sh</code> dice que el <code>preprocess.py</code> no es el mismo, no lo «arregles» copiando: el de la estación 4 es la verdad. Y si no tienes la estación 4: <code>~/dojo-a4/.venv/bin/python mac/resnet50-imagenet.py ~/dojo-a4 ~/dojo-b2-imagenet</code> y <code>bash mac/llevar.sh ~/dojo-b2-imagenet</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "paridad",
+          "skew"
+        ],
+        "precalculos": [
+          "pillow"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "capacidades",
+      "titulo": "La Jetson lista: numpy, Pillow y lo que sabe su GPU",
+      "objetivo": "preparar.sh una vez, capacidades.py, y secciones() y capacidades(): leer qué TensorRT hay y qué precisiones corre rápido la GPU.",
+      "conceptos": [
+        "python36-paquetes",
+        "compute-capability"
+      ],
+      "explica": "<code>evaluar.py</code> necesita numpy y Pillow; JetPack trae TensorRT y su API de Python, pero no esos dos. <code>preparar.sh</code> instala <b>numpy de apt</b> (1.13.3: el 1.19.5 de pip truena en la Nano con «Illegal instruction»), sube pip a 21.3.1 en tu usuario (el pip 9 de Ubuntu 18.04 no entiende las ruedas <code>manylinux2014</code>) e instala <b>Pillow 8.4.0</b>, la última para Python 3.6. Al final preprocesa una foto. <code>capacidades.py</code> le pregunta a TensorRT por la GPU: su versión, <code>platform_has_fast_fp16</code>, <code>platform_has_fast_int8</code> y los aceleradores DLA (la Nano no tiene), y a <code>libcudart</code> por la <b>compute capability</b>. Cada captura del kit tiene la misma forma: una cabecera <code># …</code> y secciones <code>### nombre</code>; <code>secciones()</code> las separa, y <code>capacidades()</code> saca lo que importa.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/motores.py",
+          "code": "def secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    actual = None\n    for l in texto.splitlines():\n        if l.startswith(\"### \"):\n            actual = l[4:].strip()\n            if actual == \"fin\":\n                break\n            out[actual] = []\n        elif actual is None:\n            if l.startswith(\"# \"):\n                out[\"cabecera\"] = [l]\n        elif l.strip():\n            out[actual].append(l)\n    return out\n\n\ndef capacidades(sec: dict) -> dict:\n    b = sec.get(\"builder\", [])\n    si = lambda k: (_valor(b, k + \" \") == \"True\") if _valor(b, k + \" \") is not None else None  # noqa: E731\n    dla = _valor(b, \"num_DLA_cores \")\n    nv = sec.get(\"nvpmodel\", [])\n    return {\"tensorrt\": _valor(sec.get(\"tensorrt\", []), \"version \"), \"fast_fp16\": si(\"platform_has_fast_fp16\"),\n            \"fast_int8\": si(\"platform_has_fast_int8\"), \"dla\": int(dla) if dla else None,\n            \"cc\": _valor(sec.get(\"cuda\", []), \"compute_capability \"), \"modelo\": (sec.get(\"modelo\") or [None])[0],\n            \"l4t\": (sec.get(\"l4t\") or [None])[0], \"modo\": next((l.split(\":\", 1)[1].strip() for l in nv if l.startswith(\"NV Power Mode:\")), None)}",
+          "nota": "Solo estas dos; el archivo completo, en el paso 5."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh -t jetson-dojo 'bash ~/dojo/tensorrt/preparar.sh'",
+          "nota": "En la Jetson, por SSH; te pide tu contraseña de la Jetson (sudo, para apt). De 1 a 3 min, según tu internet. Lo que deberías ver al final (así salió en el contenedor ubuntu:18.04 de ARM, 2026-12-12): «pillow 8.4.0 … exif_transpose=si», «numpy 1.13.3 /usr/lib/python3/dist-packages» y, en «prueba», «tensor 3x224x224 float32 media -0.3151 min -2.1179 max 1.6153».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'python3 ~/dojo/tensorrt/capacidades.py'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver: TensorRT 8.2.1.x, <code>platform_has_fast_fp16 True</code>, <code>compute_capability 5.3</code> (la de la Nano, según NVIDIA) y, lo esperado por su GPU Maxwell (no confirmado en una Nano por el kit), <code>platform_has_fast_int8 False</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### despues/,/^### fin/p' entrada/preparar.txt",
+          "nota": "La MUESTRA del laboratorio.",
+          "donde": "mac",
+          "salida": "### despues\npython 3.6.9 aarch64\npip 21.3.1 /home/dojo/.local/lib/python3.6/site-packages\nnumpy 1.13.3 /usr/lib/python3/dist-packages\npillow 8.4.0 /home/dojo/.local/lib/python3.6/site-packages exif_transpose=si\ntensorrt 8.2.1.8\n### prueba\nfoto test/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg\ntensor 3x224x224 float32 media -0.3151 min -2.1179 max 1.6153\npreprocess_sha256 2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b\n### fin"
+        },
+        {
+          "code": "cat entrada/capacidades.txt",
+          "nota": "La MUESTRA del laboratorio.",
+          "donde": "mac",
+          "salida": "# capacidades | capacidades.py v1 | 2026-12-12T11:00:00-06:00 | host jetson-dojo | MUESTRA del kit\n\n### tensorrt\nversion 8.2.1.8\n### builder\nplatform_has_fast_fp16 True\nplatform_has_fast_int8 False\nnum_DLA_cores 0\n### cuda\nlibcudart libcudart.so\ncompute_capability 5.3\n### modelo\nNVIDIA Jetson Nano Developer Kit\n### l4t\n# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022\n### memoria\nMemTotal:        4050944 kB\nMemAvailable:    3380612 kB\nSwapTotal:       2025472 kB\nSwapFree:        2025472 kB\n### nvpmodel\nNVPM WARN: fan mode is not set!\nNV Power Mode: MAXN\n0\n### python\n3.6.9 aarch64\n### fin"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tu secciones() y capacidades() con la captura de muestra.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom motores import capacidades, secciones\nfrom mundo.comun import captura, leer_texto\ns = secciones(leer_texto(captura(\"capacidades\")))\nprint(\"secciones:\", \", \".join(k for k in s if k != \"cabecera\"))\nprint(capacidades(s))\nEOF",
+          "nota": "Tu código, con la muestra.",
+          "donde": "mac",
+          "salida": "secciones: tensorrt, builder, cuda, modelo, l4t, memoria, nvpmodel, python\n{'tensorrt': '8.2.1.8', 'fast_fp16': True, 'fast_int8': False, 'dla': 0, 'cc': '5.3', 'modelo': 'NVIDIA Jetson Nano Developer Kit', 'l4t': '# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022', 'modo': 'MAXN'}"
+        },
+        {
+          "code": "python3 verificar.py capturas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ capturas   10 capturas completas (10 de MUESTRA) · construidas con el ONNX del contrato · evaluadas con su preprocess.py\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>capacidades()</code> devuelve TensorRT 8.2.1, FP16 rápido sí, INT8 rápido no, 0 DLA y compute capability 5.3 con la muestra (<code>verificar.py construir</code> lo revisa en el paso 4).",
+      "ojo": "Si <code>preparar.sh</code> dice que no encuentra <code>tensorrt</code> en Python, el JetPack no es el 4.6 completo: vuelve a la estación 1. No instales numpy con pip.",
+      "en_pagina": {
+        "conceptos": [
+          "compute-capability"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "construir",
+      "titulo": "Compilar los engines: FP32, FP16 e INT8",
+      "objetivo": "construir.sh en la Jetson, una precisión por corrida; linea() y construccion(): qué salió de cada una y qué avisó TensorRT.",
+      "conceptos": [
+        "trtexec",
+        "workspace",
+        "precision",
+        "calibracion"
+      ],
+      "explica": "<b>trtexec</b> lee el ONNX, junta capas y prueba varias formas de calcular cada una en esta GPU (las <b>tácticas</b>), con el <b>workspace</b> como mesa de trabajo, y guarda la más rápida en el engine. Tarda <b>minutos</b> y usa casi toda la memoria: uno a la vez. <code>construir.sh</code> se detiene antes si el ONNX dice un opset mayor que 13 o si la memoria disponible no alcanza (<code>### alto</code>), y si no, corre <code>trtexec --onnx … --saveEngine … --workspace=1024 --shapes=input:1x3x224x224 --buildOnly</code>, con <code>--fp16</code> o <code>--int8</code>. Con <code>--fp16</code>, TensorRT puede usar FP16 donde convenga (la línea <code>Precision: FP32+FP16</code>). Con <code>--int8</code> y sin <code>--calib</code>, pone rangos inventados (<code>Calibration: Dynamic</code>): sirve para ver qué dice TensorRT de INT8 en esta GPU, no para clasificar. Cada línea del log tiene fecha, nivel (<code>[I]</code> info, <code>[W]</code> aviso, <code>[E]</code> error) y, si viene de la biblioteca, <code>[TRT]</code>. El aviso de pesos INT64 es normal en un ONNX de PyTorch: TensorRT los pasa a INT32.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "jetson/construir.sh",
+          "code": "#!/usr/bin/env bash\n# Construye el engine de TensorRT en la Jetson, a partir del ONNX: una precisión por corrida. Minutos (estimación del kit:\n# de 3 a 10 según la precisión). Sin sudo. Deja ~/dojo/motores/resnet50-<p>.engine y ~/dojo/tensorrt/capturas/construir-<p>.txt.\n#   ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh fp32'     # fp32, fp16 o int8\n# Antes de llamar a trtexec se detiene (sección «### alto») si:\n#   - el ONNX dice un opset más nuevo que OPSET_MAX (TensorRT 8.2: «supports operators up to Opset 13»);\n#   - la memoria disponible no alcanza para WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB (CPU y GPU comparten los mismos 4 GB).\n# trtexec (TensorRT 8.2.1): --onnx, --saveEngine, --workspace (MiB), --shapes (la entrada de batch dinámico, fija en 1),\n# --buildOnly (sin medir: eso es medir.sh) y --fp16 o --int8. Sin --calib, --int8 pone rangos inventados (±2, ±4): el engine\n# sirve para ver qué dice TensorRT de INT8 en esta GPU, no para clasificar. tegrastats corre al lado (pico de memoria).\nset -uo pipefail\nexport PYTHONIOENCODING=utf-8\nAQUI=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nleer() { grep -m1 \"^$1=\" \"$AQUI/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nP=\"${1:-}\"\ncase \"$P\" in\n  fp32) BANDERA=\"\" ;;\n  fp16) BANDERA=\"--fp16\" ;;\n  int8) BANDERA=\"--int8\" ;;\n  *) echo \"uso: bash construir.sh <fp32|fp16|int8>\"; exit 2 ;;\nesac\nDOJO=\"${DOJO:-$HOME/dojo}\"\nTRTEXEC=\"${TRTEXEC:-$(leer TRTEXEC)}\"\nOPSET_MAX=\"$(leer OPSET_MAX)\"; W=\"$(leer WORKSPACE_MIB)\"; R=\"$(leer RESERVA_CONSTRUIR_MIB)\"\nE=\"$(leer ENTRADA)\"; LADO=\"$(leer LADO)\"; MS=\"$(leer TEGRA_CONSTRUIR_MS)\"\nMODELO=\"$DOJO/modelo/model.onnx\"\nMOTOR=\"$DOJO/motores/resnet50-$P.engine\"\nSAL=\"$DOJO/tensorrt/capturas/construir-$P.txt\"\nTMP=\"$(mktemp -d)\"; trap 'rm -rf \"$TMP\"; [ -n \"${TP:-}\" ] && kill \"$TP\" 2>/dev/null' EXIT\nmkdir -p \"$DOJO/motores\" \"$(dirname \"$SAL\")\"\ndisponible() { awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo; }\n\ncapturar() {\n  echo \"# construir | construir.sh v1 | $P | $(date -Iseconds) | host $(hostname)\"\n  echo\n  echo \"### onnx\"\n  python3 \"$AQUI/onnx_info.py\" --max \"$OPSET_MAX\" \"$MODELO\"; OK_ONNX=$?\n  echo \"### memoria antes\"\n  grep -E \"^(MemTotal|MemAvailable|SwapTotal|SwapFree):\" /proc/meminfo\n  echo \"### nvpmodel\"\n  nvpmodel -q 2>&1 || echo \"(nvpmodel -q no respondió)\"\n  if [ \"$OK_ONNX\" -ne 0 ]; then\n    echo \"### alto\"\n    echo \"opset: el ONNX no pasa la revisión de arriba (opset > $OPSET_MAX o el archivo no se pudo leer). No se llama a trtexec.\"\n    echo \"### fin\"; return 1\n  fi\n  if [ ! -x \"$TRTEXEC\" ]; then\n    echo \"### alto\"\n    echo \"trtexec: no está en $TRTEXEC. En JetPack viene en el paquete libnvinfer-bin (ls /usr/src/tensorrt/bin/).\"\n    echo \"### fin\"; return 1\n  fi\n  if [ \"$(disponible)\" -lt $((W + R)) ]; then\n    echo \"### alto\"\n    echo \"memoria: hay $(disponible) MiB disponibles y construir pide $((W + R)) (WORKSPACE_MIB $W + RESERVA_CONSTRUIR_MIB $R).\"\n    echo \"¿Está el escritorio prendido (estación 1) u otro programa usando la GPU? No se llama a trtexec.\"\n    echo \"### fin\"; return 1\n  fi\n  CMD=(\"$TRTEXEC\" \"--onnx=$MODELO\" \"--saveEngine=$MOTOR\" \"--workspace=$W\" \"--shapes=$E:1x3x${LADO}x${LADO}\" --buildOnly)\n  [ -n \"$BANDERA\" ] && CMD+=(\"$BANDERA\")\n  echo \"### comando\"\n  echo \"${CMD[*]}\"\n  rm -f \"$MOTOR\"\n  tegrastats --interval \"$MS\" > \"$TMP/tegra.txt\" 2>&1 & TP=$!\n  INICIO=$(date +%s)\n  \"${CMD[@]}\" > \"$TMP/trtexec.txt\" 2>&1; RC=$?\n  FIN=$(date +%s)\n  kill \"$TP\" 2>/dev/null; wait \"$TP\" 2>/dev/null; TP=\"\"\n  echo \"### trtexec\"\n  cat \"$TMP/trtexec.txt\"\n  echo \"### codigo\"\n  echo \"$RC\"\n  echo \"### segundos\"\n  echo $((FIN - INICIO))\n  echo \"### engine\"\n  if [ -f \"$MOTOR\" ]; then echo \"bytes $(stat -c %s \"$MOTOR\")\"; echo \"sha256 $(sha256sum \"$MOTOR\" | cut -d' ' -f1)\"; else echo \"no se escribió $MOTOR\"; fi\n  echo \"### memoria despues\"\n  grep -E \"^(MemAvailable|SwapFree):\" /proc/meminfo\n  echo \"### tegrastats\"\n  cat \"$TMP/tegra.txt\"\n  echo \"### fin\"\n  return \"$RC\"\n}\ncapturar > \"$SAL\" 2>&1\nRC_FINAL=$?\ngrep -E \"Engine built in|&&&& (PASSED|FAILED)|\\[W\\]|\\[E\\]\" \"$SAL\" | cut -c1-200 | head -20\nsed -n '/^### alto/,/^### fin/p' \"$SAL\"\necho \"→ $SAL\"\nexit \"$RC_FINAL\"",
+          "nota": "Viene en el kit: corre en la Jetson."
+        },
+        {
+          "lang": "python",
+          "path": "pipeline/motores.py",
+          "code": "def linea(l: str) -> dict | None:\n    m = LOG.match(l)\n    if not m:\n        return None\n    msg = m.group(3)\n    trt = msg.startswith(\"[TRT] \")\n    return {\"hora\": m.group(1), \"nivel\": m.group(2), \"trt\": trt, \"msg\": msg[6:] if trt else msg}\n\n\ndef construccion(sec: dict, precision: str) -> dict:\n    out = {\"precision\": precision, \"estado\": None, \"tensorrt\": None, \"gpu\": None, \"cc\": None, \"opset\": None, \"workspace_mib\": None,\n           \"banderas\": None, \"calibracion\": None, \"segundos\": None, \"engine_bytes\": None, \"engine_sha256\": None, \"engine_mib\": None,\n           \"avisos\": [], \"int8_sin_hardware\": False, \"ram_pico_mb\": None, \"motivo\": None}\n    o = _valor(sec.get(\"onnx\", []), \"opset \")\n    out[\"opset\"] = int(o) if o else None\n    if \"alto\" in sec:\n        out[\"estado\"], out[\"motivo\"] = \"detenido\", \" \".join(sec[\"alto\"])\n        return out\n    log = [x for x in (linea(l) for l in sec.get(\"trtexec\", [])) if x]\n    msgs = [x[\"msg\"] for x in log]\n    out[\"tensorrt\"] = _valor(msgs, \"TensorRT version: \")\n    out[\"gpu\"] = _valor(msgs, \"Selected Device: \")\n    out[\"cc\"] = _valor(msgs, \"Compute Capability: \")\n    w = _valor(msgs, \"Workspace: \")\n    out[\"workspace_mib\"] = int(w.split()[0]) if w else None\n    out[\"banderas\"] = _valor(msgs, \"Precision: \")\n    out[\"calibracion\"] = _valor(msgs, \"Calibration: \") or None\n    b = _valor(msgs, \"Engine built in \")\n    out[\"segundos\"] = float(b.split()[0]) if b else None\n    m = _valor(msgs, \"Loaded engine size: \")\n    out[\"engine_mib\"] = int(m.split()[0]) if m else None\n    out[\"avisos\"] = [x[\"msg\"] for x in log if x[\"nivel\"] in (\"W\", \"E\")]\n    out[\"int8_sin_hardware\"] = any(\"without native Int8 support\" in a for a in out[\"avisos\"])\n    eng = sec.get(\"engine\", [])\n    nb, sh = _valor(eng, \"bytes \"), _valor(eng, \"sha256 \")\n    out[\"engine_bytes\"] = int(nb) if nb else None\n    out[\"engine_sha256\"] = sh\n    out[\"ram_pico_mb\"] = _ram_pico(sec.get(\"tegrastats\", []))\n    codigo = (sec.get(\"codigo\") or [\"?\"])[0]\n    paso = any(l.startswith(\"&&&& PASSED\") for l in sec.get(\"trtexec\", []))\n    if paso and codigo == \"0\" and sh:\n        out[\"estado\"] = \"ok\"\n    else:\n        out[\"estado\"] = \"fallo\"\n        errores = [x[\"msg\"] for x in log if x[\"nivel\"] in (\"E\", \"F\")]\n        out[\"motivo\"] = errores[-1] if errores else f\"trtexec salió con código {codigo}\"\n    return out",
+          "nota": "Las tuyas de este paso."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh fp32'",
+          "nota": "En la Jetson, sin nada más corriendo. Minutos: el kit estima de 4 a 8 por engine; una GoogLeNet FP32 tardó 128.5 s en una Nano con JetPack 4.6.1 (foro de NVIDIA, tema 229241) y la ResNet-50 es más grande. Lo que deberías ver: el aviso de INT64, «Engine built in … sec.», «&&&& PASSED TensorRT.trtexec [TensorRT v8201]» y «→ …/capturas/construir-fp32.txt».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh fp16'",
+          "nota": "En la Jetson. Minutos. Lo mismo, con <code>--fp16</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/construir.sh int8'",
+          "nota": "En la Jetson. Minutos. Puede aparecer «Int8 support requested on hardware without native Int8 support…» (está en foros con TensorRT 5 a 7; con 8.2.1 el kit no lo confirmó).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\n# El builder de TensorRT necesita su workspace más su propia memoria; todo sale de los 4 GB que comparten CPU y GPU.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\nw, r, libre = c[\"WORKSPACE_MIB\"], c[\"RESERVA_CONSTRUIR_MIB\"], c[\"LIBRE_SIN_ESCRITORIO_MIB\"]\nprint(f\"workspace {w:,} + reserva del builder {r:,} = {w + r:,} MiB · sin escritorio quedan ≈ {libre:,} (estación 1)\")\nprint(f\"margen: {libre - w - r:,} MiB\")\nfor w2 in (16, 1024, 2048, 3072):\n    print(f\"  --workspace={w2:<5} → {w2 + r:>5,} MiB: {'cabe' if w2 + r <= libre else 'NO cabe'}\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "workspace 1,024 + reserva del builder 1,300 = 2,324 MiB · sin escritorio quedan ≈ 2,800 (estación 1)\nmargen: 476 MiB\n  --workspace=16    → 1,316 MiB: cabe\n  --workspace=1024  → 2,324 MiB: cabe\n  --workspace=2048  → 3,348 MiB: NO cabe\n  --workspace=3072  → 4,372 MiB: NO cabe"
+        },
+        {
+          "code": "grep -n \"^### \" entrada/construir-fp16.txt",
+          "nota": "Las secciones de una captura de <code>construir.sh</code> (MUESTRA).",
+          "donde": "mac",
+          "salida": "3:### onnx\n14:### memoria antes\n19:### nvpmodel\n23:### comando\n25:### trtexec\n193:### codigo\n195:### segundos\n197:### engine\n200:### memoria despues\n203:### tegrastats\n422:### fin"
+        },
+        {
+          "code": "sed -n '/^### onnx/,/^### memoria antes/p' entrada/construir-fp16.txt | sed '$d'",
+          "nota": "Lo que <code>onnx_info.py</code> leyó antes de compilar.",
+          "donde": "mac",
+          "salida": "### onnx\narchivo model.onnx\nbytes 94056924\nsha256 6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa\nir_version 7\nproductor pytorch 2.15.0\nopset 13\nopsets ai.onnx=13\nentrada input [batch, 3, 224, 224] float32\nsalida logits [batch, 13] float32\nnodos 122"
+        },
+        {
+          "code": "grep -hE \"\\] \\[(W|E)\\] \" entrada/construir-*.txt | cut -d\" \" -f2- | sort | uniq -c | cut -c1-170",
+          "nota": "Los avisos de las tres construcciones de muestra.",
+          "donde": "mac",
+          "salida": "   1 [W] [TRT] Int8 support requested on hardware without native Int8 support, performance will be negatively affected.\n   3 [W] [TRT] onnx2trt_utils.cpp:366: Your ONNX model has been generated with INT64 weights, while TensorRT does not natively support INT64. Attempting to cast down to I"
+        },
+        {
+          "code": "for p in fp32 fp16 int8; do printf \"%s: \" \"$p\"; grep -h \"Engine built in\\|Precision:\" entrada/construir-$p.txt | sed \"s/^\\[[^]]*\\] \\[I\\] //\" | tr \"\\n\" \" \"; sed -n \"/^### engine/{n;p;}\" entrada/construir-$p.txt; done",
+          "nota": "",
+          "donde": "mac",
+          "salida": "fp32: Precision: FP32 Engine built in 251.88 sec. bytes 95684731\nfp16: Precision: FP32+FP16 Engine built in 435.17 sec. bytes 49208516\nint8: Precision: FP32+INT8 Engine built in 299.16 sec. bytes 96339870"
+        },
+        {
+          "code": "python3 - <<'EOF'\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom motores import linea\nfor l in (\"[12/12/2026-11:16:06] [I] [TRT] Loaded engine size: 47 MiB\",\n          \"[12/12/2026-11:23:13] [I] Engine built in 435.17 sec.\",\n          \"&&&& PASSED TensorRT.trtexec [TensorRT v8201] # trtexec\",\n          \"RAM 1302/3956MB (lfb 112x4MB) SWAP 0/1978MB\"):\n    print(linea(l))\nEOF",
+          "nota": "Tu <code>linea()</code>: lo que no es del log de trtexec es <code>None</code>.",
+          "donde": "mac",
+          "salida": "{'hora': '12/12/2026-11:16:06', 'nivel': 'I', 'trt': True, 'msg': 'Loaded engine size: 47 MiB'}\n{'hora': '12/12/2026-11:23:13', 'nivel': 'I', 'trt': False, 'msg': 'Engine built in 435.17 sec.'}\nNone\nNone"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tu construccion() con las tres capturas y las dos variantes que se detienen.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom motores import construccion, secciones\nfrom mundo.comun import VARIANTES, captura, leer_texto\nfor p in (\"fp32\", \"fp16\", \"int8\"):\n    k = construccion(secciones(leer_texto(captura(f\"construir-{p}\"))), p)\n    print(f\"{p}: {k['estado']} · {k['banderas']} · {k['segundos']} s · {k['engine_mib']} MiB · calibración {k['calibracion']} · INT8 sin hardware: {k['int8_sin_hardware']} · RAM pico {k['ram_pico_mb']} MB\")\nfor n in (\"construir-opset18\", \"construir-sin-memoria\"):\n    k = construccion(secciones(leer_texto(VARIANTES / f\"{n}.txt\")), \"fp16\")\n    print(f\"{n}: {k['estado']} · {k['motivo']}\")\nEOF",
+          "nota": "Tu <code>construccion()</code>, con las tres capturas y las dos variantes que se detienen antes.",
+          "donde": "mac",
+          "salida": "fp32: ok · FP32 · 251.88 s · 91 MiB · calibración None · INT8 sin hardware: False · RAM pico 2695 MB\nfp16: ok · FP32+FP16 · 435.17 s · 47 MiB · calibración None · INT8 sin hardware: False · RAM pico 2753 MB\nint8: ok · FP32+INT8 · 299.16 s · 92 MiB · calibración Dynamic · INT8 sin hardware: True · RAM pico 2714 MB\nconstruir-opset18: detenido · opset: el ONNX no pasa la revisión de arriba (opset > 13 o el archivo no se pudo leer). No se llama a trtexec.\nconstruir-sin-memoria: detenido · memoria: hay 2018 MiB disponibles y construir pide 2324 (WORKSPACE_MIB 1024 + RESERVA_CONSTRUIR_MIB 1300). ¿Está el escritorio prendido (estación 1) u otro programa usando la GPU? No se llama a trtexec."
+        },
+        {
+          "code": "python3 verificar.py construir",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ construir  trtexec 8.2.1 en la Tegra X1 (5.3) · fp32 91 MiB, fp16 47 MiB, int8 sin INT8 por hardware · opset 18 y sin memoria: detenidos\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py construir</code> en verde: las secciones, las líneas del log, lo que sabe la GPU y las tres construcciones de muestra (banderas, MiB, calibración, el aviso de INT8), y las dos variantes «detenido».",
+      "ojo": "Si la Jetson deja de responder a la mitad, espera: compilar usa casi toda la memoria. Si se reinicia sola, es la fuente (estación 1). Y si <code>construir.sh</code> dice <code>### alto</code> por memoria, ¿se prendió el escritorio?",
+      "en_pagina": {
+        "conceptos": [
+          "trtexec",
+          "workspace",
+          "precision",
+          "calibracion"
+        ],
+        "precalculos": [
+          "workspace",
+          "fp16"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "medir",
+      "titulo": "Medir cada engine",
+      "objetivo": "medir.sh en la Jetson, una precisión por corrida; rendimiento(): qps, latencias y el modo; motores.json y motores.md.",
+      "conceptos": [
+        "latencia-throughput",
+        "modo-energia"
+      ],
+      "explica": "<code>medir.sh</code> carga el engine ya compilado (<code>--loadEngine</code>) y lo pone a correr: 2 s de calentamiento (<code>--warmUp=2000</code>, para que la GPU suba su reloj) y 30 s de medición (<code>--duration=30</code>). Al final, trtexec escribe el <b>resumen</b>: <b>throughput</b> (qps: fotos por segundo) y, para la latencia y el tiempo de GPU, el mínimo, el máximo, la media, la mediana y el <b>p99</b>. <code>H2D</code> es copiar la foto a la GPU; <code>GPU Compute Time</code>, la red; <code>Latency</code>, todo junto. Cada captura lleva <code>nvpmodel -q</code>: una medición en 5W no se compara con una en MAXN, aunque sea el mismo engine (la huella lo dice). <code>rendimiento()</code> saca todo eso; <code>motores.py</code> lo junta con la construcción y deja <code>motores.json</code> y <code>motores.md</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/motores.py",
+          "code": "\"\"\"Lee las capturas de la Jetson (capacidades, construir-*, medir-*) y deja motores.json y motores.md: qué sabe hacer la\nGPU, cómo salió cada engine y qué tan rápido corre. Corre en tu Mac, solo con la biblioteca estándar.\n\n    python3 pipeline/motores.py\n\nContrato (lo que escribes: secciones, linea, construccion, rendimiento y capacidades; lo demás viene hecho):\n- secciones(texto) → {\"cabecera\": [la línea #], \"nombre\": [líneas], …}: cada «### nombre» abre una sección hasta la siguiente;\n  las líneas vacías no cuentan; lo que viene después de «### fin» no cuenta.\n- linea(l) → {\"hora\", \"nivel\", \"trt\", \"msg\"} para una línea del log de trtexec («[12/12/2026-11:16:06] [I] [TRT] …»):\n  nivel es la letra (I, W, E, V, F), trt dice si el mensaje es de la biblioteca ([TRT]) o de trtexec; None si no es del log.\n- construccion(sec, precision) → {precision, estado, tensorrt, gpu, cc, opset, workspace_mib, banderas, calibracion,\n  segundos, engine_bytes, engine_sha256, engine_mib, avisos, int8_sin_hardware, ram_pico_mb, motivo}:\n  estado «ok» (trtexec PASSED y hay engine), «fallo» (FAILED o código ≠ 0) o «detenido» (construir.sh se detuvo antes: «### alto»).\n- rendimiento(sec, precision) → {precision, engine_sha256, modo, modo_id, qps, latencia, gpu, h2d_ms, consultas,\n  segundos_medidos, gr3d_pct, temp_gpu_max, estado}: latencia y gpu son {min, max, mean, median, p99} en ms\n  (las líneas «Latency:» y «GPU Compute Time:» del resumen de trtexec).\n- capacidades(sec) → {tensorrt, fast_fp16, fast_int8, dla, cc, modelo, l4t, modo}.\n\"\"\"\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import ENTRADA, MOTORES, PRECISIONES, caso, captura, escribir_json, escribir_texto, leer_texto, sha256_de  # noqa: E402\n\nLOG = re.compile(r\"^\\[(\\d\\d/\\d\\d/\\d{4}-\\d\\d:\\d\\d:\\d\\d)\\] \\[([IWEVF])\\] (.*)$\")\nSTATS = re.compile(r\"min = ([\\d.e+-]+) ms, max = ([\\d.e+-]+) ms, mean = ([\\d.e+-]+) ms, median = ([\\d.e+-]+) ms, percentile\\(99%\\) = ([\\d.e+-]+) ms\")\n\n\ndef secciones(texto: str) -> dict[str, list[str]]:\n    out: dict[str, list[str]] = {}\n    actual = None\n    for l in texto.splitlines():\n        if l.startswith(\"### \"):\n            actual = l[4:].strip()\n            if actual == \"fin\":\n                break\n            out[actual] = []\n        elif actual is None:\n            if l.startswith(\"# \"):\n                out[\"cabecera\"] = [l]\n        elif l.strip():\n            out[actual].append(l)\n    return out\n\n\ndef linea(l: str) -> dict | None:\n    m = LOG.match(l)\n    if not m:\n        return None\n    msg = m.group(3)\n    trt = msg.startswith(\"[TRT] \")\n    return {\"hora\": m.group(1), \"nivel\": m.group(2), \"trt\": trt, \"msg\": msg[6:] if trt else msg}\n\n\ndef _valor(lineas: list[str], prefijo: str) -> str | None:\n    for l in lineas:\n        if l.startswith(prefijo):\n            return l[len(prefijo):].strip()\n    return None\n\n\ndef _mib(lineas: list[str], clave: str) -> int | None:\n    v = _valor(lineas, clave)\n    return int(v.split()[0]) // 1024 if v else None\n\n\ndef _ram_pico(tegra: list[str]) -> int | None:\n    usados = [int(m.group(1)) for l in tegra if (m := re.match(r\"RAM (\\d+)/\\d+MB\", l))]\n    return max(usados) if usados else None\n\n\ndef construccion(sec: dict, precision: str) -> dict:\n    out = {\"precision\": precision, \"estado\": None, \"tensorrt\": None, \"gpu\": None, \"cc\": None, \"opset\": None, \"workspace_mib\": None,\n           \"banderas\": None, \"calibracion\": None, \"segundos\": None, \"engine_bytes\": None, \"engine_sha256\": None, \"engine_mib\": None,\n           \"avisos\": [], \"int8_sin_hardware\": False, \"ram_pico_mb\": None, \"motivo\": None}\n    o = _valor(sec.get(\"onnx\", []), \"opset \")\n    out[\"opset\"] = int(o) if o else None\n    if \"alto\" in sec:\n        out[\"estado\"], out[\"motivo\"] = \"detenido\", \" \".join(sec[\"alto\"])\n        return out\n    log = [x for x in (linea(l) for l in sec.get(\"trtexec\", [])) if x]\n    msgs = [x[\"msg\"] for x in log]\n    out[\"tensorrt\"] = _valor(msgs, \"TensorRT version: \")\n    out[\"gpu\"] = _valor(msgs, \"Selected Device: \")\n    out[\"cc\"] = _valor(msgs, \"Compute Capability: \")\n    w = _valor(msgs, \"Workspace: \")\n    out[\"workspace_mib\"] = int(w.split()[0]) if w else None\n    out[\"banderas\"] = _valor(msgs, \"Precision: \")\n    out[\"calibracion\"] = _valor(msgs, \"Calibration: \") or None\n    b = _valor(msgs, \"Engine built in \")\n    out[\"segundos\"] = float(b.split()[0]) if b else None\n    m = _valor(msgs, \"Loaded engine size: \")\n    out[\"engine_mib\"] = int(m.split()[0]) if m else None\n    out[\"avisos\"] = [x[\"msg\"] for x in log if x[\"nivel\"] in (\"W\", \"E\")]\n    out[\"int8_sin_hardware\"] = any(\"without native Int8 support\" in a for a in out[\"avisos\"])\n    eng = sec.get(\"engine\", [])\n    nb, sh = _valor(eng, \"bytes \"), _valor(eng, \"sha256 \")\n    out[\"engine_bytes\"] = int(nb) if nb else None\n    out[\"engine_sha256\"] = sh\n    out[\"ram_pico_mb\"] = _ram_pico(sec.get(\"tegrastats\", []))\n    codigo = (sec.get(\"codigo\") or [\"?\"])[0]\n    paso = any(l.startswith(\"&&&& PASSED\") for l in sec.get(\"trtexec\", []))\n    if paso and codigo == \"0\" and sh:\n        out[\"estado\"] = \"ok\"\n    else:\n        out[\"estado\"] = \"fallo\"\n        errores = [x[\"msg\"] for x in log if x[\"nivel\"] in (\"E\", \"F\")]\n        out[\"motivo\"] = errores[-1] if errores else f\"trtexec salió con código {codigo}\"\n    return out\n\n\ndef _stats(msgs: list[str], prefijo: str) -> dict | None:\n    v = _valor(msgs, prefijo)\n    m = STATS.search(v or \"\")\n    if not m:\n        return None\n    return dict(zip((\"min\", \"max\", \"mean\", \"median\", \"p99\"), (float(x) for x in m.groups())))\n\n\ndef rendimiento(sec: dict, precision: str) -> dict:\n    log = [x for x in (linea(l) for l in sec.get(\"trtexec\", [])) if x]\n    msgs = [x[\"msg\"] for x in log]\n    nv = sec.get(\"nvpmodel\", [])\n    modo = next((l.split(\":\", 1)[1].strip() for l in nv if l.startswith(\"NV Power Mode:\")), None)\n    modo_id = next((int(l) for l in nv if l.strip().isdigit()), None)\n    q = _valor(msgs, \"Throughput: \")\n    t = re.match(r\"(\\d+) queries over ([\\d.]+) s\", _valor(msgs, \"Timing trace has \") or \"\")\n    h2d = _stats(msgs, \"H2D Latency: \")\n    tegra = sec.get(\"tegrastats\", [])\n    gr3d = [int(m.group(1)) for l in tegra if (m := re.search(r\"GR3D_FREQ (\\d+)%\", l))]\n    temps = [float(m.group(1)) for l in tegra if (m := re.search(r\"GPU@([\\d.]+)C\", l))]\n    paso = any(l.startswith(\"&&&& PASSED\") for l in sec.get(\"trtexec\", []))\n    return {\"precision\": precision, \"engine_sha256\": _valor(sec.get(\"engine\", []), \"sha256 \"), \"modo\": modo, \"modo_id\": modo_id,\n            \"qps\": float(q.split()[0]) if q else None, \"latencia\": _stats(msgs, \"Latency: \"), \"gpu\": _stats(msgs, \"GPU Compute Time: \"),\n            \"h2d_ms\": h2d[\"mean\"] if h2d else None, \"consultas\": int(t.group(1)) if t else None,\n            \"segundos_medidos\": float(t.group(2)) if t else None, \"gr3d_pct\": round(sum(gr3d) / len(gr3d), 1) if gr3d else None,\n            \"temp_gpu_max\": max(temps) if temps else None, \"estado\": \"ok\" if paso and (sec.get(\"codigo\") or [\"?\"])[0] == \"0\" else \"fallo\"}\n\n\ndef capacidades(sec: dict) -> dict:\n    b = sec.get(\"builder\", [])\n    si = lambda k: (_valor(b, k + \" \") == \"True\") if _valor(b, k + \" \") is not None else None  # noqa: E731\n    dla = _valor(b, \"num_DLA_cores \")\n    nv = sec.get(\"nvpmodel\", [])\n    return {\"tensorrt\": _valor(sec.get(\"tensorrt\", []), \"version \"), \"fast_fp16\": si(\"platform_has_fast_fp16\"),\n            \"fast_int8\": si(\"platform_has_fast_int8\"), \"dla\": int(dla) if dla else None,\n            \"cc\": _valor(sec.get(\"cuda\", []), \"compute_capability \"), \"modelo\": (sec.get(\"modelo\") or [None])[0],\n            \"l4t\": (sec.get(\"l4t\") or [None])[0], \"modo\": next((l.split(\":\", 1)[1].strip() for l in nv if l.startswith(\"NV Power Mode:\")), None)}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef todo(c: dict, archivos: dict | None = None) -> dict:\n    \"\"\"archivos: {nombre de captura: ruta} para cambiar alguna (verificar.py prueba así las variantes); si no, entrada/.\"\"\"\n    de = lambda n: (archivos or {}).get(n) or captura(n)  # noqa: E731\n    out = {\"esquema\": \"borde/motores v1\", \"muestra\": False, \"huellas\": {}, \"capacidades\": None, \"construcciones\": {}, \"mediciones\": {}}\n    p = de(\"capacidades\")\n    if p.exists():\n        t = leer_texto(p)\n        out[\"capacidades\"] = capacidades(secciones(t))\n        out[\"huellas\"][\"capacidades\"] = sha256_de(p)\n        out[\"muestra\"] |= \"MUESTRA\" in t.splitlines()[0]\n    for pr in PRECISIONES:\n        for tipo, f, dest in ((\"construir\", construccion, \"construcciones\"), (\"medir\", rendimiento, \"mediciones\")):\n            p = de(f\"{tipo}-{pr}\")\n            if p.exists():\n                t = leer_texto(p)\n                out[dest][pr] = f(secciones(t), pr)\n                out[\"huellas\"][f\"{tipo}-{pr}\"] = sha256_de(p)\n                out[\"muestra\"] |= \"MUESTRA\" in t.splitlines()[0]\n    for pr, m in out[\"mediciones\"].items():\n        k = out[\"construcciones\"].get(pr) or {}\n        m[\"mismo_engine\"] = bool(k.get(\"engine_sha256\")) and k.get(\"engine_sha256\") == m.get(\"engine_sha256\")\n    return out\n\n\ndef markdown(r: dict, c: dict) -> str:\n    cap = r[\"capacidades\"] or {}\n    out = [f\"# Los engines de TensorRT{' (con MUESTRAS)' if r['muestra'] else ''}\", \"\",\n           f\"TensorRT {cap.get('tensorrt')} · {cap.get('modelo')} · compute capability {cap.get('cc')} · FP16 rápido: \"\n           f\"{cap.get('fast_fp16')} · INT8 rápido: {cap.get('fast_int8')} · DLA: {cap.get('dla')}\", \"\",\n           \"| Precisión | Estado | Construir (s) | Engine (MiB) | qps | Latencia media (ms) | p99 (ms) | Modo | GPU máx (°C) | Mismo engine |\",\n           \"|---|---|---|---|---|---|---|---|---|---|\"]\n    for p in PRECISIONES:\n        k, m = r[\"construcciones\"].get(p), r[\"mediciones\"].get(p)\n        if not k and not m:\n            continue\n        k, m = k or {}, m or {}\n        lat = m.get(\"latencia\") or {}\n        out.append(f\"| {p} | {k.get('estado', '—')} | {k.get('segundos') or '—'} | {k.get('engine_mib') or '—'} | {m.get('qps') or '—'} | \"\n                   f\"{lat.get('mean', '—')} | {lat.get('p99', '—')} | {m.get('modo') or '—'} | {m.get('temp_gpu_max') or '—'} | \"\n                   f\"{'sí' if m.get('mismo_engine') else 'no'} |\")\n    avisos = [(p, a) for p, k in r[\"construcciones\"].items() for a in k.get(\"avisos\", [])]\n    if avisos:\n        out += [\"\", \"## Lo que avisó TensorRT\", \"\"] + [f\"- **{p}**: {a}\" for p, a in avisos]\n    detenidos = [(p, k[\"motivo\"]) for p, k in r[\"construcciones\"].items() if k[\"estado\"] != \"ok\"]\n    if detenidos:\n        out += [\"\", \"## No se construyó\", \"\"] + [f\"- **{p}**: {m}\" for p, m in detenidos]\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    c = caso()\n    if not any(ENTRADA.glob(\"construir-*.txt\")):\n        sys.exit(\"✗ no hay capturas en entrada/: bash mac/traer.sh (o las MUESTRAS del kit)\")\n    r = todo(c)\n    escribir_json(MOTORES, r)\n    escribir_texto(MOTORES.with_suffix(\".md\"), markdown(r, c))\n    for p in PRECISIONES:\n        k, m = r[\"construcciones\"].get(p), r[\"mediciones\"].get(p)\n        if k:\n            dice = f\"{k['estado']}\" + (f\" en {k['segundos']:.0f} s · {k['engine_mib']} MiB\" if k[\"estado\"] == \"ok\" else f\": {k['motivo']}\")\n            if m:\n                dice += f\" · {m['qps']} qps · {m['latencia']['mean']:.1f} ms de media · modo {m['modo']}\" + (\"\" if m[\"mismo_engine\"] else \" · ¡OTRO engine!\")\n            print(f\"[{p}] {dice}\")\n    print(f\"✓ motores.json y motores.md{' (con MUESTRAS)' if r['muestra'] else ''}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "El archivo completo: lo de los pasos 3 y 4 y <code>rendimiento()</code>. <code>todo()</code>, <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh fp32'",
+          "nota": "En la Jetson. ≈ 1 min (cargar el engine, 2 s de calentamiento y 30 de medición). Lo que deberías ver: el «Performance summary» y «&&&& PASSED».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh fp16'",
+          "nota": "En la Jetson. ≈ 1 min. Como referencia, NVIDIA publicó 36 FPS para la ResNet-50 en FP16 (JetPack 4.2); la muestra del kit dice 33.58 qps (no es una medición).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/tensorrt/medir.sh int8'",
+          "nota": "En la Jetson. ≈ 1 min. Sin INT8 rápido en la GPU, no debería ganarle a FP16.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Cuánto tiempo hay por foto: la meta del caso, y lo que publicó NVIDIA para esta misma red en la Nano.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\nprint(f\"meta: {c['FPS_META']} FPS → {1000 / c['FPS_META']:.1f} ms por foto, de punta a punta (leer, preprocesar, inferir y decidir)\")\nprint(f\"NVIDIA: {c['FPS_NVIDIA']} FPS → {1000 / c['FPS_NVIDIA']:.1f} ms solo la red (FP16, batch 1, JetPack 4.2)\")\nprint(f\"lo que le queda al resto: {1000 / c['FPS_META'] - 1000 / c['FPS_NVIDIA']:.1f} ms\")\nprint(f\"latencia: ≤ {c['LAT_META_MS']} ms con el p99 (99 de cada 100 fotos)\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "meta: 15 FPS → 66.7 ms por foto, de punta a punta (leer, preprocesar, inferir y decidir)\nNVIDIA: 36 FPS → 27.8 ms solo la red (FP16, batch 1, JetPack 4.2)\nlo que le queda al resto: 38.9 ms\nlatencia: ≤ 100 ms con el p99 (99 de cada 100 fotos)"
+        },
+        {
+          "code": "sed -n '/=== Performance summary ===/,/Total GPU Compute Time/p' entrada/medir-fp16.txt | sed 's/^\\[[^]]*\\] \\[I\\] //'",
+          "nota": "El resumen de la MUESTRA de FP16.",
+          "donde": "mac",
+          "salida": "=== Performance summary ===\nThroughput: 33.5753 qps\nLatency: min = 29.0389 ms, max = 30.1254 ms, mean = 29.5759 ms, median = 29.575 ms, percentile(99%) = 29.9618 ms\nEnd-to-End Host Latency: min = 29.0484 ms, max = 30.1349 ms, mean = 29.5854 ms, median = 29.5845 ms, percentile(99%) = 29.9713 ms\nEnqueue Time: min = 1.89332 ms, max = 3.6156 ms, mean = 2.70946 ms, median = 2.71034 ms, percentile(99%) = 3.36534 ms\nH2D Latency: min = 0.0794329 ms, max = 0.103701 ms, mean = 0.0905642 ms, median = 0.0906185 ms, percentile(99%) = 0.100962 ms\nGPU Compute Time: min = 28.9451 ms, max = 30.0316 ms, mean = 29.4821 ms, median = 29.4812 ms, percentile(99%) = 29.868 ms\nD2H Latency: min = 0.0014556 ms, max = 0.00495335 ms, mean = 0.00310393 ms, median = 0.00313799 ms, percentile(99%) = 0.00440984 ms\nTotal Host Walltime: 30.0221 s\nTotal GPU Compute Time: 29.718 s"
+        },
+        {
+          "code": "for f in entrada/medir-fp16.txt mundo/muestras/variantes/medir-fp16-5w.txt; do echo \"$f: $(sed -n '/^### nvpmodel/,/^### comando/p' \"$f\" | grep 'Power Mode')\"; done",
+          "nota": "El mismo engine, medido en dos modos.",
+          "donde": "mac",
+          "salida": "entrada/medir-fp16.txt: NV Power Mode: MAXN\nmundo/muestras/variantes/medir-fp16-5w.txt: NV Power Mode: 5W"
+        },
+        {
+          "code": "python3 - <<'EOF'\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom motores import rendimiento, secciones\nfrom mundo.comun import VARIANTES, captura, leer_texto\nfor p, f in ((\"fp32\", captura(\"medir-fp32\")), (\"fp16\", captura(\"medir-fp16\")), (\"int8\", captura(\"medir-int8\")), (\"fp16\", VARIANTES / \"medir-fp16-5w.txt\")):\n    r = rendimiento(secciones(leer_texto(f)), p)\n    print(f\"{f.stem:<14} {r['modo']:<4} {r['qps']:6.2f} qps · GPU media {r['gpu']['mean']:.2f} ms · p99 {r['latencia']['p99']:.2f} ms · GPU {r['temp_gpu_max']} °C · GR3D {r['gr3d_pct']} %\")\nEOF",
+          "nota": "Tu <code>rendimiento()</code>, con las tres muestras y la de 5W.",
+          "donde": "mac",
+          "salida": "medir-fp32     MAXN  17.88 qps · GPU media 55.63 ms · p99 56.53 ms · GPU 45.3 °C · GR3D 97.4 %\nmedir-fp16     MAXN  33.58 qps · GPU media 29.48 ms · p99 29.96 ms · GPU 43.9 °C · GR3D 97.4 %\nmedir-int8     MAXN  17.66 qps · GPU media 56.31 ms · p99 57.10 ms · GPU 44.9 °C · GR3D 97.6 %\nmedir-fp16-5w  5W    22.78 qps · GPU media 43.60 ms · p99 44.25 ms · GPU 37.7 °C · GR3D 97.5 %"
+        },
+        {
+          "code": "python3 pipeline/motores.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "[fp32] ok en 252 s · 91 MiB · 17.8815 qps · 55.7 ms de media · modo MAXN\n[fp16] ok en 435 s · 47 MiB · 33.5753 qps · 29.6 ms de media · modo MAXN\n[int8] ok en 299 s · 92 MiB · 17.6635 qps · 56.4 ms de media · modo MAXN\n✓ motores.json y motores.md (con MUESTRAS)"
+        },
+        {
+          "code": "cat motores.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# Los engines de TensorRT (con MUESTRAS)\n\nTensorRT 8.2.1.8 · NVIDIA Jetson Nano Developer Kit · compute capability 5.3 · FP16 rápido: True · INT8 rápido: False · DLA: 0\n\n| Precisión | Estado | Construir (s) | Engine (MiB) | qps | Latencia media (ms) | p99 (ms) | Modo | GPU máx (°C) | Mismo engine |\n|---|---|---|---|---|---|---|---|---|---|\n| fp32 | ok | 251.88 | 91 | 17.8815 | 55.7189 | 56.5301 | MAXN | 45.3 | sí |\n| fp16 | ok | 435.17 | 47 | 33.5753 | 29.5759 | 29.9618 | MAXN | 43.9 | sí |\n| int8 | ok | 299.16 | 92 | 17.6635 | 56.3994 | 57.0954 | MAXN | 44.9 | sí |\n\n## Lo que avisó TensorRT\n\n- **fp32**: onnx2trt_utils.cpp:366: Your ONNX model has been generated with INT64 weights, while TensorRT does not natively support INT64. Attempting to cast down to INT32.\n- **fp16**: onnx2trt_utils.cpp:366: Your ONNX model has been generated with INT64 weights, while TensorRT does not natively support INT64. Attempting to cast down to INT32.\n- **int8**: onnx2trt_utils.cpp:366: Your ONNX model has been generated with INT64 weights, while TensorRT does not natively support INT64. Attempting to cast down to INT32.\n- **int8**: Int8 support requested on hardware without native Int8 support, performance will be negatively affected."
+        },
+        {
+          "code": "python3 verificar.py construir medir",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ construir  trtexec 8.2.1 en la Tegra X1 (5.3) · fp32 91 MiB, fp16 47 MiB, int8 sin INT8 por hardware · opset 18 y sin memoria: detenidos\n✓ medir      fp32 17.9 qps (MAXN) · fp16 33.6 qps (MAXN) · int8 17.7 qps (MAXN) (MUESTRAS)\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py medir</code> en verde: qps, latencias, tiempo de GPU, consultas y modo de las tres muestras y la de 5W, y <code>motores.json</code> de lo que hay hoy en <code>entrada/</code>, con cada medición del mismo engine que su construcción.",
+      "ojo": "Si tus qps salen muy por debajo de la muestra, mira primero el modo (<code>sudo nvpmodel -q</code>) y la temperatura de la GPU en el tegrastats de la captura, antes que el engine.",
+      "en_pagina": {
+        "conceptos": [
+          "latencia-throughput",
+          "modo-energia"
+        ],
+        "precalculos": [
+          "presupuesto"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "evaluar",
+      "titulo": "Clasificar las fotos en la Jetson: exactitud y paridad",
+      "objetivo": "inferir.py con unas fotos, evaluar.py con todas (FP32 y FP16); leer_evaluar(), exactitud(), paridad() y acuerdo(): exactitud.json y exactitud.md.",
+      "conceptos": [
+        "binding",
+        "paridad",
+        "punta-a-punta"
+      ],
+      "explica": "<code>motor.py</code> carga el engine con la API de Python de TensorRT 8.2 (<code>deserialize_cuda_engine</code>), fija la forma de la entrada a una foto (el batch es dinámico), reserva la memoria de la GPU con <code>ctypes</code> contra <code>libcudart</code> y, por cada foto, copia, ejecuta (<code>execute_v2</code>) y copia de vuelta. <code>evaluar.py</code> pasa las 1601 fotos de prueba (preprocesadas en la Jetson con el <code>preprocess.py</code> de la estación 4) y anota, por foto, la clase real, la que dijo el engine y los milisegundos de preprocesado y de inferencia. Y hace dos <b>paridades</b> contra <code>paridad.json</code>: la <b>del engine</b> (con los tensores exactos de la Mac: decide) y la <b>de punta a punta</b> (con los que arma la Jetson: se reporta, por el decodificador). En la Mac, <code>exactitud()</code> cuenta aciertos por clase y las confusiones, <code>paridad()</code> mide dmax y top-1 contra PyTorch, y <code>acuerdo()</code> dice en cuántas fotos FP16 responde lo mismo que FP32.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "jetson/motor.py",
+          "code": "#!/usr/bin/env python3\n\"\"\"Un engine de TensorRT 8.2 listo para inferir desde Python 3.6, sin pycuda: la memoria de la GPU se pide con ctypes a la\nlibcudart de CUDA 10.2. Lo usan inferir.py, evaluar.py y capacidades.py, en la Jetson. No se toca.\n\n    from motor import Motor\n    m = Motor(\"/home/dojo/dojo/motores/resnet50-fp16.engine\")\n    logits = m(x)          # x: numpy float32 [1, 3, 224, 224] → numpy float32 [1, 13]\n    m.cerrar()\n\n    python3 motor.py ~/dojo/motores/resnet50-fp16.engine       # solo describe el engine (sus bindings)\n\nLa API de Python de TensorRT 8.2 (python/src/infer/pyCore.cpp de la etiqueta 8.2.1): Runtime.deserialize_cuda_engine,\nICudaEngine.num_bindings, get_binding_name, binding_is_input, get_binding_shape, get_binding_dtype y\ncreate_execution_context; IExecutionContext.set_binding_shape (el eje del batch es dinámico: -1) y execute_v2(bindings),\nque corre y espera. Las funciones de CUDA (cudaMalloc, cudaMemcpy, cudaFree, cudaDeviceGetAttribute) son las del runtime de\nCUDA 10.2: cudaMemcpyHostToDevice = 1, cudaMemcpyDeviceToHost = 2; cudaDevAttrComputeCapabilityMajor = 75 y Minor = 76.\n\nEscrito para Python 3.6: sin dataclasses, sin «from __future__ import annotations», sin :=.\n\"\"\"\nimport ctypes\nimport hashlib\nimport io\nimport json\nimport os\nimport sys\n\nimport numpy as np\n\nH2D, D2H = 1, 2\nCC_MAYOR, CC_MENOR = 75, 76\nLIBS_CUDART = [\"libcudart.so\", \"libcudart.so.10.2\", \"/usr/local/cuda/lib64/libcudart.so\", \"/usr/local/cuda-10.2/lib64/libcudart.so\"]\n\n\ndef salida_utf8():\n    \"\"\"Python 3.6 escribe en la codificación del locale. Por SSH (o en un contenedor) el locale puede ser C, y entonces\n    stdout es ASCII y la primera «á» o «✗» truena con UnicodeEncodeError. Python 3.7 lo arregla solo (PEP 538); 3.6 no.\"\"\"\n    for nombre in (\"stdout\", \"stderr\"):\n        flujo = getattr(sys, nombre)\n        if (flujo.encoding or \"\").lower().replace(\"-\", \"\") != \"utf8\":\n            setattr(sys, nombre, io.TextIOWrapper(flujo.buffer, encoding=\"utf-8\", line_buffering=True))\n\n\ndef leer_json(ruta):\n    with open(ruta, encoding=\"utf-8\") as f:\n        return json.load(f)\n\n\ndef leer_caso(ruta=None):\n    \"\"\"caso.env (el de esta carpeta): CLAVE=valor, con # de comentario.\"\"\"\n    ruta = ruta or os.path.join(os.path.dirname(os.path.abspath(__file__)), \"caso.env\")\n    out = {}\n    with open(ruta, encoding=\"utf-8\") as f:\n        for linea in f:\n            linea = linea.split(\"#\", 1)[0].strip()\n            if \"=\" in linea:\n                k, v = linea.split(\"=\", 1)\n                out[k.strip()] = v.strip()\n    return out\n\n\ndef sha256_de(ruta):\n    h = hashlib.sha256()\n    with open(ruta, \"rb\") as f:\n        for bloque in iter(lambda: f.read(1 << 20), b\"\"):\n            h.update(bloque)\n    return h.hexdigest()\n\n\nclass Cuda(object):\n    \"\"\"Lo mínimo del runtime de CUDA, por ctypes. Cada llamada revisa su código de error (0 = cudaSuccess).\"\"\"\n\n    def __init__(self):\n        self.lib, errores = None, []\n        for nombre in LIBS_CUDART:\n            try:\n                self.lib = ctypes.CDLL(nombre)\n                self.nombre = nombre\n                break\n            except OSError as e:\n                errores.append(str(e))\n        if self.lib is None:\n            raise RuntimeError(\"no encuentro libcudart (CUDA 10.2): ¿es una Jetson con JetPack 4.6? Probé \" + \", \".join(LIBS_CUDART))\n        self.lib.cudaMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t]\n        self.lib.cudaMemcpy.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]\n        self.lib.cudaFree.argtypes = [ctypes.c_void_p]\n        self.lib.cudaDeviceGetAttribute.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_int, ctypes.c_int]\n        self.lib.cudaGetErrorString.restype = ctypes.c_char_p\n\n    def _ok(self, codigo, que):\n        if codigo != 0:\n            raise RuntimeError(\"{}: error de CUDA {} ({})\".format(que, codigo, self.lib.cudaGetErrorString(codigo).decode()))\n\n    def malloc(self, nbytes):\n        p = ctypes.c_void_p()\n        self._ok(self.lib.cudaMalloc(ctypes.byref(p), nbytes), \"cudaMalloc({} bytes)\".format(nbytes))\n        return p.value\n\n    def a_gpu(self, destino, arreglo):\n        self._ok(self.lib.cudaMemcpy(destino, arreglo.ctypes.data, arreglo.nbytes, H2D), \"cudaMemcpy a la GPU\")\n\n    def de_gpu(self, arreglo, origen):\n        self._ok(self.lib.cudaMemcpy(arreglo.ctypes.data, origen, arreglo.nbytes, D2H), \"cudaMemcpy de la GPU\")\n\n    def free(self, p):\n        self._ok(self.lib.cudaFree(p), \"cudaFree\")\n\n    def atributo(self, attr, dispositivo=0):\n        v = ctypes.c_int()\n        self._ok(self.lib.cudaDeviceGetAttribute(ctypes.byref(v), attr, dispositivo), \"cudaDeviceGetAttribute({})\".format(attr))\n        return v.value\n\n    def compute_capability(self, dispositivo=0):\n        return \"{}.{}\".format(self.atributo(CC_MAYOR, dispositivo), self.atributo(CC_MENOR, dispositivo))\n\n\ndef importar_tensorrt():\n    try:\n        import tensorrt as trt\n    except ImportError as e:\n        raise RuntimeError(\"no hay TensorRT para este Python ({}): en la Jetson viene con JetPack (python3-libnvinfer). \"\n                           \"En tu Mac o en un contenedor no existe: estos scripts solo corren en la Jetson.\".format(e))\n    return trt\n\n\ndef tipo_numpy(trt, dtype):\n    tabla = {trt.DataType.FLOAT: np.float32, trt.DataType.HALF: np.float16, trt.DataType.INT8: np.int8}\n    for nombre, np_t in ((\"INT32\", np.int32), (\"BOOL\", np.bool_)):\n        if hasattr(trt.DataType, nombre):\n            tabla[getattr(trt.DataType, nombre)] = np_t\n    return tabla[dtype]\n\n\nclass Motor(object):\n    \"\"\"Un engine serializado (.engine) cargado, con su memoria en la GPU, para batch 1.\"\"\"\n\n    def __init__(self, ruta, lado=224, cuda=None):\n        trt = importar_tensorrt()\n        self.ruta = ruta\n        self.cuda = cuda or Cuda()\n        self.logger = trt.Logger(trt.Logger.WARNING)\n        self.runtime = trt.Runtime(self.logger)\n        with open(ruta, \"rb\") as f:\n            self.engine = self.runtime.deserialize_cuda_engine(f.read())\n        if self.engine is None:\n            raise RuntimeError(\"TensorRT no pudo cargar {}: un engine solo sirve en la versión de TensorRT y el tipo de GPU donde \"\n                               \"se construyó. ¿Se construyó en otra máquina o con otro JetPack? Constrúyelo aquí con construir.sh\".format(ruta))\n        self.contexto = self.engine.create_execution_context()\n        self.bindings, self.punteros = [], []\n        for i in range(self.engine.num_bindings):\n            forma = tuple(self.engine.get_binding_shape(i))\n            es_entrada = self.engine.binding_is_input(i)\n            if es_entrada and -1 in forma:                       # el batch dinámico del ONNX: aquí, una foto a la vez\n                self.contexto.set_binding_shape(i, (1,) + tuple(d if d != -1 else lado for d in forma[1:]))\n            forma = tuple(self.contexto.get_binding_shape(i))\n            dtype = tipo_numpy(trt, self.engine.get_binding_dtype(i))\n            host = np.zeros(forma, dtype=dtype)\n            self.bindings.append({\"i\": i, \"nombre\": self.engine.get_binding_name(i), \"entrada\": es_entrada, \"forma\": forma,\n                                  \"dtype\": np.dtype(dtype).name, \"host\": host})\n            self.punteros.append(self.cuda.malloc(host.nbytes))\n        self.entrada = next(b for b in self.bindings if b[\"entrada\"])\n        self.salida = next(b for b in self.bindings if not b[\"entrada\"])\n\n    def __call__(self, x):\n        x = np.ascontiguousarray(x, dtype=self.entrada[\"host\"].dtype).reshape(self.entrada[\"forma\"])\n        self.cuda.a_gpu(self.punteros[self.entrada[\"i\"]], x)\n        if not self.contexto.execute_v2(self.punteros):\n            raise RuntimeError(\"execute_v2 regresó False\")\n        self.cuda.de_gpu(self.salida[\"host\"], self.punteros[self.salida[\"i\"]])\n        return self.salida[\"host\"].copy()\n\n    def describir(self):\n        return [\"{} {} {} {}\".format(\"entrada\" if b[\"entrada\"] else \"salida\", b[\"nombre\"], \"x\".join(str(d) for d in b[\"forma\"]), b[\"dtype\"])\n                for b in self.bindings]\n\n    def cerrar(self):\n        for p in self.punteros:\n            self.cuda.free(p)\n        self.punteros = []\n\n\ndef main():\n    salida_utf8()\n    if len(sys.argv) != 2 or sys.argv[1] in (\"-h\", \"--help\"):\n        print(\"uso: python3 motor.py <archivo .engine>   (describe sus bindings; solo en la Jetson)\")\n        sys.exit(0 if len(sys.argv) == 2 else 2)\n    try:\n        m = Motor(sys.argv[1])\n    except RuntimeError as e:\n        print(\"✗ {}\".format(e))\n        sys.exit(1)\n    print(\"engine {} ({} bytes, sha256 {})\".format(sys.argv[1], os.path.getsize(sys.argv[1]), sha256_de(sys.argv[1])[:16]))\n    for linea in m.describir():\n        print(linea)\n    m.cerrar()\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Viene en el kit: corre en la Jetson (Python 3.6)."
+        },
+        {
+          "lang": "python",
+          "path": "pipeline/exactitud.py",
+          "code": "\"\"\"Lee las capturas de evaluar.py (evaluar-fp32, evaluar-fp16) contra el contrato de la estación 4 y deja exactitud.json y\nexactitud.md: qué tanto acierta cada engine, si da lo mismo que PyTorch, y cuánto tarda cada foto. En tu Mac, sin paquetes.\n\n    python3 pipeline/exactitud.py\n\nContrato (lo que escribes: leer_evaluar, exactitud, paridad y acuerdo; lo demás viene hecho):\n- leer_evaluar(sec) → {precision, limite, motor_sha256, versiones{…}, contrato{…}, paridad_engine{ruta: logits},\n  paridad{ruta: logits}, preprocesado[{ruta, dmax, dmedia}], predicciones[{ruta, label, top1, logit, ms_pre, ms_inf}]}.\n  sec es secciones() de pipeline/motores.py.\n- exactitud(predicciones, labels) → {fotos, aciertos, exactitud, por_clase{clase: {fotos, aciertos, exactitud}},\n  confusiones[[real, predicha, n], …]} (las confusiones de mayor a menor, sin las que van bien).\n- paridad(logits, referencia) → {fotos, dmax, top1_iguales}: logits {ruta: [13]} contra paridad.json ({fotos: [{ruta, logits}]}).\n  dmax es la diferencia más grande entre dos logits de la misma foto y la misma clase.\n- acuerdo(a, b) → {fotos, iguales, acuerdo, distintas[ruta…]}: dos listas de predicciones (de las mismas fotos), ¿mismo top1?\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nsys.path.insert(0, str(RAIZ / \"pipeline\"))\nfrom mundo.comun import CONTRATO, EXACTITUD, caso, captura, escribir_json, escribir_texto, leer_texto, lista, sha256_de  # noqa: E402\nfrom motores import secciones  # noqa: E402\n\n\ndef leer_evaluar(sec: dict) -> dict:\n    cab = sec[\"cabecera\"][0].split(\" | \")\n    limite = next((int(x.split()[1]) for x in cab if x.startswith(\"limite \")), 0)\n    kv = lambda nombre: dict(l.split(\" \", 1) for l in sec.get(nombre, []))  # noqa: E731\n    motor = kv(\"motor\")\n\n    def logits(nombre):\n        return {d[\"ruta\"]: d[\"logits\"] for d in (json.loads(l) for l in sec.get(nombre, []))}\n\n    pre = []\n    for l in sec.get(\"preprocesado\", [])[1:]:\n        r, dmax, dmedia = l.rsplit(\",\", 2)\n        pre.append({\"ruta\": r, \"dmax\": float(dmax), \"dmedia\": float(dmedia)})\n    preds = []\n    for l in sec.get(\"predicciones\", [])[1:]:\n        r, lab, top1, logit, ms_pre, ms_inf = l.rsplit(\",\", 5)\n        preds.append({\"ruta\": r, \"label\": int(lab), \"top1\": int(top1), \"logit\": float(logit), \"ms_pre\": float(ms_pre), \"ms_inf\": float(ms_inf)})\n    return {\"precision\": cab[2].strip(), \"limite\": limite, \"motor_sha256\": motor.get(\"sha256\"), \"versiones\": kv(\"versiones\"),\n            \"contrato\": kv(\"contrato\"), \"paridad_engine\": logits(\"paridad_engine\"), \"paridad\": logits(\"paridad\"), \"preprocesado\": pre,\n            \"predicciones\": preds}\n\n\ndef exactitud(predicciones: list[dict], labels: list[str]) -> dict:\n    por: dict[str, dict] = {c: {\"fotos\": 0, \"aciertos\": 0} for c in labels}\n    conf: dict[tuple[str, str], int] = {}\n    for p in predicciones:\n        real = labels[p[\"label\"]]\n        por[real][\"fotos\"] += 1\n        if p[\"top1\"] == p[\"label\"]:\n            por[real][\"aciertos\"] += 1\n        else:\n            k = (real, labels[p[\"top1\"]])\n            conf[k] = conf.get(k, 0) + 1\n    for v in por.values():\n        v[\"exactitud\"] = round(v[\"aciertos\"] / v[\"fotos\"], 4) if v[\"fotos\"] else None\n    n, a = len(predicciones), sum(int(p[\"top1\"] == p[\"label\"]) for p in predicciones)\n    return {\"fotos\": n, \"aciertos\": a, \"exactitud\": round(a / n, 4) if n else None, \"por_clase\": por,\n            \"confusiones\": [[r, p, k] for (r, p), k in sorted(conf.items(), key=lambda x: (-x[1], x[0]))]}\n\n\ndef paridad(logits: dict, referencia: dict) -> dict:\n    dmax, iguales, n = 0.0, 0, 0\n    for f in referencia[\"fotos\"]:\n        z = logits.get(f[\"ruta\"])\n        if z is None:\n            raise ValueError(f\"falta la foto de la paridad {f['ruta']} en la captura\")\n        n += 1\n        dmax = max(dmax, max(abs(a - b) for a, b in zip(z, f[\"logits\"])))\n        iguales += int(max(range(len(z)), key=z.__getitem__) == max(range(len(z)), key=f[\"logits\"].__getitem__))\n    return {\"fotos\": n, \"dmax\": round(dmax, 6), \"top1_iguales\": iguales}\n\n\ndef acuerdo(a: list[dict], b: list[dict]) -> dict:\n    tb = {p[\"ruta\"]: p[\"top1\"] for p in b}\n    distintas = [p[\"ruta\"] for p in a if tb.get(p[\"ruta\"]) != p[\"top1\"]]\n    n = len(a)\n    return {\"fotos\": n, \"iguales\": n - len(distintas), \"acuerdo\": round((n - len(distintas)) / n, 4) if n else None, \"distintas\": distintas}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef percentil(v: list[float], q: float) -> float | None:\n    v = sorted(v)\n    return round(v[min(len(v) - 1, int(q * len(v)))], 2) if v else None\n\n\ndef tiempos(preds: list[dict]) -> dict:\n    out = {}\n    for k in (\"ms_pre\", \"ms_inf\"):\n        v = [p[k] for p in preds]\n        out[k] = {\"media\": round(sum(v) / len(v), 2) if v else None, \"p50\": percentil(v, 0.5), \"p99\": percentil(v, 0.99)}\n    tot = [p[\"ms_pre\"] + p[\"ms_inf\"] for p in preds]\n    out[\"ms_total\"] = {\"media\": round(sum(tot) / len(tot), 2) if tot else None, \"p50\": percentil(tot, 0.5), \"p99\": percentil(tot, 0.99)}\n    return out\n\n\ndef todo(c: dict, archivos: dict | None = None, contrato: Path = CONTRATO) -> dict:\n    \"\"\"archivos: {nombre de captura: ruta} para cambiar alguna (verificar.py prueba así las variantes); si no, entrada/.\"\"\"\n    labels = json.loads((contrato / \"labels.json\").read_text())\n    ref = json.loads((contrato / \"paridad.json\").read_text())\n    imagenet = bool(json.loads((contrato / \"export.json\").read_text()).get(\"imagenet\"))\n    out = {\"esquema\": \"borde/exactitud v1\", \"muestra\": False, \"imagenet\": imagenet, \"huellas\": {}, \"por_precision\": {}}\n    evals = {}\n    for p in lista(c[\"PRECISIONES\"]):\n        cap = (archivos or {}).get(f\"evaluar-{p}\") or captura(f\"evaluar-{p}\")\n        if not cap.exists():\n            continue\n        t = leer_texto(cap)\n        out[\"muestra\"] |= \"MUESTRA\" in t.splitlines()[0]\n        out[\"huellas\"][f\"evaluar-{p}\"] = sha256_de(cap)\n        e = evals[p] = leer_evaluar(secciones(t))\n        pe, pp = paridad(e[\"paridad_engine\"], ref), paridad(e[\"paridad\"], ref)\n        dmax_ok = c[\"PARIDAD_FP32_DMAX\"] if p == \"fp32\" else c[\"PARIDAD_FP16_DMAX\"]\n        out[\"por_precision\"][p] = {\n            \"motor_sha256\": e[\"motor_sha256\"], \"limite\": e[\"limite\"], \"versiones\": e[\"versiones\"], \"contrato\": e[\"contrato\"],\n            # plan B (ResNet-50 de ImageNet): sus 1,000 clases no son las 13 del súper; no hay exactitud que medir\n            **({\"fotos\": len(e[\"predicciones\"]), \"aciertos\": None, \"exactitud\": None, \"por_clase\": {}, \"confusiones\": []} if imagenet\n               else exactitud(e[\"predicciones\"], labels)),\n            \"paridad_engine\": {**pe, \"umbral\": dmax_ok, \"ok\": pe[\"dmax\"] <= dmax_ok and pe[\"top1_iguales\"] == pe[\"fotos\"]},\n            \"paridad_punta\": pp,\n            \"preprocesado\": {\"dmax\": max((x[\"dmax\"] for x in e[\"preprocesado\"]), default=None),\n                             \"dmedia\": round(sum(x[\"dmedia\"] for x in e[\"preprocesado\"]) / max(1, len(e[\"preprocesado\"])), 6)},\n            \"tiempos\": tiempos(e[\"predicciones\"]),\n        }\n    if \"fp32\" in evals:\n        for p in evals:\n            if p != \"fp32\":\n                a = acuerdo(evals[\"fp32\"][\"predicciones\"], evals[p][\"predicciones\"])\n                out[\"por_precision\"][p][\"acuerdo_con_fp32\"] = a\n                e32, ep = out[\"por_precision\"][\"fp32\"][\"exactitud\"], out[\"por_precision\"][p][\"exactitud\"]\n                out[\"por_precision\"][p][\"caida_pts\"] = None if imagenet else round(100 * (e32 - ep), 2)\n    return out\n\n\ndef markdown(r: dict, c: dict) -> str:\n    out = [f\"# Exactitud y paridad en la Jetson{' (con MUESTRAS)' if r['muestra'] else ''}\", \"\",\n           \"| Precisión | Fotos | Exactitud | Paridad del engine (dmax) | Top-1 = PyTorch | Punta a punta (dmax) | Preprocesado (ms, p50) | Inferencia (ms, p50) |\",\n           \"|---|---|---|---|---|---|---|---|\"]\n    for p, e in r[\"por_precision\"].items():\n        ex = f\"{e['exactitud']:.2%}\" if e[\"exactitud\"] is not None else \"— (ImageNet)\"\n        out.append(f\"| {p} | {e['fotos']} | {ex} | {e['paridad_engine']['dmax']} ({'ok' if e['paridad_engine']['ok'] else 'NO'}, ≤ \"\n                   f\"{e['paridad_engine']['umbral']}) | {e['paridad_engine']['top1_iguales']}/{e['paridad_engine']['fotos']} | \"\n                   f\"{e['paridad_punta']['dmax']} | {e['tiempos']['ms_pre']['p50']} | {e['tiempos']['ms_inf']['p50']} |\")\n    for p, e in r[\"por_precision\"].items():\n        if \"acuerdo_con_fp32\" in e:\n            a = e[\"acuerdo_con_fp32\"]\n            out += [\"\", f\"**{p} contra fp32:** {a['iguales']}/{a['fotos']} fotos con la misma respuesta ({a['acuerdo']:.2%})\"\n                        + (f\"; exactitud: {e['caida_pts']:.2f} puntos menos.\" if e[\"caida_pts\"] is not None else \".\")]\n            out += [f\"- distinta: `{x}`\" for x in a[\"distintas\"][:10]]\n    for p, e in r[\"por_precision\"].items():\n        out += [\"\", f\"## {p}: lo que más confunde\", \"\"] + [f\"- {real} → {pred}: {n}\" for real, pred, n in e[\"confusiones\"][:6]]\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    c = caso()\n    if not (CONTRATO / \"paridad.json\").exists():\n        sys.exit(\"✗ falta entrada/contrato/: bash mac/llevar.sh ~/dojo-a4 (o las MUESTRAS del kit)\")\n    r = todo(c)\n    if not r[\"por_precision\"]:\n        sys.exit(\"✗ no hay capturas de evaluar.py en entrada/: bash mac/traer.sh\")\n    escribir_json(EXACTITUD, r)\n    escribir_texto(EXACTITUD.with_suffix(\".md\"), markdown(r, c))\n    for p, e in r[\"por_precision\"].items():\n        extra = f\" · {e['acuerdo_con_fp32']['iguales']}/{e['fotos']} igual que fp32\" if \"acuerdo_con_fp32\" in e else \"\"\n        bien = f\"{e['aciertos']}/{e['fotos']} bien ({e['exactitud']:.2%})\" if e[\"exactitud\"] is not None else f\"{e['fotos']} fotos (ImageNet: sin exactitud)\"\n        print(f\"[{p}] {bien} · paridad del engine dmax {e['paridad_engine']['dmax']} \"\n              f\"({'ok' if e['paridad_engine']['ok'] else 'NO'}) · punta a punta dmax {e['paridad_punta']['dmax']}{extra}\")\n    print(f\"✓ exactitud.json y exactitud.md{' (con MUESTRAS)' if r['muestra'] else ''}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>leer_evaluar()</code>, <code>exactitud()</code>, <code>paridad()</code> y <code>acuerdo()</code> son tuyas; <code>tiempos()</code>, <code>todo()</code>, <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh jetson-dojo 'cd ~/dojo/fotos && python3 ~/dojo/tensorrt/inferir.py fp16 test/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg test/Vegetables/Tomato/Vine-Tomato/Vine-Tomato_040.jpg'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver: por foto, «pre … ms · inferencia … ms» y el top-3 con su probabilidad (Apple y Tomato arriba, si tu modelo es bueno).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'python3 ~/dojo/tensorrt/evaluar.py fp32'",
+          "nota": "En la Jetson. Minutos (el precálculo dice ≈ 1.9 min); avisa el avance cada tanto. Lo que deberías ver al final: «✓ 1601 fotos en … s · … bien (…) · preprocesado … ms · inferencia … ms (medias) → …/capturas/evaluar-fp32.txt».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'python3 ~/dojo/tensorrt/evaluar.py fp16'",
+          "nota": "En la Jetson. ≈ 1.2 min.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Cuánto tarda evaluar.py con las 1,601 fotos de prueba: leer y preprocesar en la CPU, más la red en la GPU.\nfotos = 1601\nfor n, pre, inf in ((\"fp32\", 14, 57), (\"fp16\", 14, 31)):   # supuesto: 14 ms de preprocesado; la red, de la medición de muestra\n    print(f\"{n}: {fotos:,} × ({pre} + {inf}) ms = {fotos * (pre + inf) / 1000:.0f} s ≈ {fotos * (pre + inf) / 60000:.1f} min, más cargar el engine\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "fp32: 1,601 × (14 + 57) ms = 114 s ≈ 1.9 min, más cargar el engine\nfp16: 1,601 × (14 + 31) ms = 72 s ≈ 1.2 min, más cargar el engine"
+        },
+        {
+          "code": "grep -n \"^### \" entrada/evaluar-fp16.txt\nsed -n '/^### versiones/,/^### contrato/p' entrada/evaluar-fp16.txt | sed '$d'\nsed -n '/^### resumen/,/^### fin/p' entrada/evaluar-fp16.txt",
+          "nota": "La captura de MUESTRA de FP16: dónde está cada cosa.",
+          "donde": "mac",
+          "salida": "3:### motor\n9:### versiones\n15:### contrato\n20:### paridad_engine\n53:### paridad\n86:### preprocesado\n120:### predicciones\n1723:### resumen\n1730:### fin\n### versiones\npython 3.6.9\nnumpy 1.13.3\npillow 8.4.0\nlibjpeg 9.0 turbo=no\npreprocess_sha256 2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b\n### resumen\nfotos 1601\naciertos 1524\nexactitud 0.9519\npre_ms_media 14.39\ninf_ms_media 31.57\nsegundos 83.5\n### fin"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tus funciones con datos chicos, para ver qué devuelven.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom exactitud import acuerdo, exactitud, paridad\nprint(exactitud([{\"label\": 0, \"top1\": 0}, {\"label\": 1, \"top1\": 0}, {\"label\": 1, \"top1\": 1}], [\"Juice\", \"Milk\"]))\nref = {\"fotos\": [{\"ruta\": \"a.jpg\", \"logits\": [3.0, 1.0]}, {\"ruta\": \"b.jpg\", \"logits\": [0.5, 2.0]}]}\nprint(paridad({\"a.jpg\": [3.002, 0.999], \"b.jpg\": [0.49, 2.01]}, ref))\ntry:\n    paridad({\"a.jpg\": [3.0, 1.0]}, ref)\nexcept ValueError as e:\n    print(\"ValueError:\", e)\nprint(acuerdo([{\"ruta\": \"a.jpg\", \"top1\": 0}, {\"ruta\": \"b.jpg\", \"top1\": 1}], [{\"ruta\": \"a.jpg\", \"top1\": 0}, {\"ruta\": \"b.jpg\", \"top1\": 0}]))\nEOF",
+          "nota": "Tus funciones con datos chicos.",
+          "donde": "mac",
+          "salida": "{'fotos': 3, 'aciertos': 2, 'exactitud': 0.6667, 'por_clase': {'Juice': {'fotos': 1, 'aciertos': 1, 'exactitud': 1.0}, 'Milk': {'fotos': 2, 'aciertos': 1, 'exactitud': 0.5}}, 'confusiones': [['Milk', 'Juice', 1]]}\n{'fotos': 2, 'dmax': 0.01, 'top1_iguales': 2}\nValueError: falta la foto de la paridad b.jpg en la captura\n{'fotos': 2, 'iguales': 1, 'acuerdo': 0.5, 'distintas': ['b.jpg']}"
+        },
+        {
+          "code": "python3 pipeline/exactitud.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "[fp32] 1525/1601 bien (95.25%) · paridad del engine dmax 0.00242 (ok) · punta a punta dmax 0.36025\n[fp16] 1524/1601 bien (95.19%) · paridad del engine dmax 0.02059 (ok) · punta a punta dmax 0.40847 · 1600/1601 igual que fp32\n✓ exactitud.json y exactitud.md (con MUESTRAS)"
+        },
+        {
+          "code": "sed -n '1,/^## Por clase/p' exactitud.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# Exactitud y paridad en la Jetson (con MUESTRAS)\n\n| Precisión | Fotos | Exactitud | Paridad del engine (dmax) | Top-1 = PyTorch | Punta a punta (dmax) | Preprocesado (ms, p50) | Inferencia (ms, p50) |\n|---|---|---|---|---|---|---|---|\n| fp32 | 1601 | 95.25% | 0.00242 (ok, ≤ 0.01) | 32/32 | 0.36025 | 14.28 | 57.57 |\n| fp16 | 1601 | 95.19% | 0.02059 (ok, ≤ 0.1) | 32/32 | 0.40847 | 14.25 | 31.45 |\n\n**fp16 contra fp32:** 1600/1601 fotos con la misma respuesta (99.94%); exactitud: 0.06 puntos menos.\n- distinta: `test/Vegetables/Pepper/Red-Bell-Pepper/Red-Bell-Pepper_007.jpg`\n\n## fp32: lo que más confunde\n\n- Yoghurt → Soyghurt: 10\n- Satsumas → Orange: 9\n- Apple → Pear: 7\n- Soyghurt → Yoghurt: 5\n- Orange → Satsumas: 4\n- Pear → Apple: 4\n\n## fp16: lo que más confunde\n\n- Yoghurt → Soyghurt: 10\n- Satsumas → Orange: 9\n- Apple → Pear: 7\n- Soyghurt → Yoghurt: 5\n- Orange → Satsumas: 4\n- Pear → Apple: 4"
+        },
+        {
+          "code": "python3 verificar.py exactitud",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ exactitud  fp32 95.25%, paridad 0.00242 · fp16 95.19%, paridad 0.02059 (MUESTRAS)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py exactitud</code> en verde: tus funciones con datos de prueba, las dos capturas de muestra leídas completas (y la corta, con su límite), y la paridad del engine dentro de su umbral en FP32 y FP16.",
+      "ojo": "La paridad de punta a punta sale más alta que la del engine (con la muestra, 0.40847 contra 0.02059 en FP16): es el decodificador JPEG, no el engine. Si la del engine no pasa, ese sí es el engine.",
+      "en_pagina": {
+        "conceptos": [
+          "binding",
+          "punta-a-punta"
+        ],
+        "precalculos": [
+          "evaluar"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "tabla",
+      "titulo": "La tabla y la decisión",
+      "objetivo": "fila() y decidir(): exactitud contra latencia por precisión, cuál se lleva la estación 3 y si llega a la meta.",
+      "conceptos": [
+        "punta-a-punta",
+        "calibracion",
+        "modo-energia"
+      ],
+      "explica": "Una <b>fila</b> por precisión: ¿compite? (se construyó y se midió el mismo engine, en el modo del caso, con una evaluación completa y una paridad que pasa; INT8 sin calibración nunca compite), y sus números de <b>punta a punta</b>: preprocesado + inferencia (medianas de <code>evaluar.py</code>), los FPS que eso da, el p99, la exactitud, cuánto pierde contra FP32 y en cuántas fotos responde lo mismo. <code>decidir()</code> elige, entre las que compiten, la más rápida que no pierda más de 0.5 puntos ni responda distinto en más del 1 % de las fotos; dice si llega a la meta (15 FPS, p99 ≤ 100 ms) y compara sus qps con los 36 de NVIDIA. Si gana alguna, <code>tabla.py</code> escribe <code>decision.json</code>: el engine y sus huellas, para la estación 3.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tabla.py",
+          "code": "\"\"\"La tabla exactitud contra latencia, y la decisión: qué engine se lleva la estación 3 («La cámara en tiempo real»).\nLee motores.json y exactitud.json; deja tabla.json, tabla.md y decision.json. En tu Mac, sin paquetes.\n\n    python3 pipeline/tabla.py\n\nContrato (lo que escribes: fila y decidir; lo demás viene hecho):\n- fila(p, motores, exactitud, c) → {precision, valida, motivos[…], qps, gpu_ms, lat_p99_ms, ms_pre, ms_inf, ms_total, ms_total_p99,\n  fps_punta, exactitud, caida_pts, acuerdo, paridad_dmax, engine_mib, construir_s, modo, temp_gpu_max, engine_sha256}.\n  valida es False (y motivos dice por qué) si: no se construyó o no se midió; la medición es de otro engine o no fue en el modo\n  MODO_ENERGIA; la evaluación es de otro engine, es corta (limite) o su paridad no pasa; o es INT8 (sin calibración, sus rangos\n  son inventados: la exactitud no dice nada; y si la GPU no tiene INT8 rápido, tampoco gana tiempo).\n  ms_pre, ms_inf y ms_total son las medianas (p50) de evaluar.py; fps_punta = 1000 / ms_total; ms_total_p99 de exactitud.json.\n- decidir(filas, c) → {elegida, por_que, descartadas{p: motivo}, cumple{fps, latencia}, contra_nvidia}:\n  entre las válidas, la de menor ms_total cuya caida_pts ≤ CAIDA_MAX_PTS y acuerdo ≥ ACUERDO_MIN (fp32 es la referencia);\n  cumple dice si esa llega a FPS_META y a LAT_META_MS (con el p99); contra_nvidia compara su qps con FPS_NVIDIA.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import DECISION, EXACTITUD, MOTORES, PRECISIONES, TABLA, caso, escribir_json, escribir_texto, lista, sha256_de  # noqa: E402\n\n\ndef fila(p: str, motores: dict, exactitud: dict, c: dict) -> dict:\n    k = motores[\"construcciones\"].get(p) or {}\n    m = motores[\"mediciones\"].get(p) or {}\n    e = exactitud[\"por_precision\"].get(p) or {}\n    cap = motores.get(\"capacidades\") or {}\n    motivos = []\n    if k.get(\"estado\") != \"ok\":\n        motivos.append(f\"no se construyó ({k.get('motivo') or 'falta construir-' + p + '.txt'})\")\n    if not m:\n        motivos.append(\"no se midió (falta medir-\" + p + \".txt)\")\n    else:\n        if m.get(\"estado\") != \"ok\":\n            motivos.append(\"trtexec no terminó de medir\")\n        if not m.get(\"mismo_engine\"):\n            motivos.append(\"la medición es de otro engine (otra huella que la de construir): mide otra vez\")\n        if m.get(\"modo_id\") != c[\"MODO_ENERGIA\"]:\n            motivos.append(f\"se midió en el modo {m.get('modo')} ({m.get('modo_id')}), no en el {c['MODO_ENERGIA']} (MAXN): no se compara\")\n    if p == \"int8\":\n        motivos.append(\"INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada\")\n        if cap.get(\"fast_int8\") is False:\n            motivos.append(\"y esta GPU no tiene INT8 rápido (platform_has_fast_int8 False): no gana tiempo\")\n    elif not e:\n        motivos.append(\"no se evaluó la exactitud (falta evaluar-\" + p + \".txt)\")\n    else:\n        if e.get(\"motor_sha256\") != k.get(\"engine_sha256\"):\n            motivos.append(\"la evaluación es de otro engine (otra huella que la de construir)\")\n        if e.get(\"limite\"):\n            motivos.append(f\"la evaluación fue corta (--limite {e['limite']}): faltan fotos\")\n        if not e.get(\"paridad_engine\", {}).get(\"ok\"):\n            pe = e.get(\"paridad_engine\", {})\n            motivos.append(f\"la paridad del engine no pasa (dmax {pe.get('dmax')} > {pe.get('umbral')}, top-1 igual {pe.get('top1_iguales')}/{pe.get('fotos')})\")\n    t = e.get(\"tiempos\") or {}\n    ms_total = t.get(\"ms_total\", {}).get(\"p50\")\n    return {\"precision\": p, \"valida\": not motivos, \"motivos\": motivos, \"qps\": m.get(\"qps\"), \"gpu_ms\": (m.get(\"gpu\") or {}).get(\"mean\"),\n            \"lat_p99_ms\": (m.get(\"latencia\") or {}).get(\"p99\"), \"ms_pre\": t.get(\"ms_pre\", {}).get(\"p50\"), \"ms_inf\": t.get(\"ms_inf\", {}).get(\"p50\"),\n            \"ms_total\": ms_total, \"ms_total_p99\": t.get(\"ms_total\", {}).get(\"p99\"),\n            \"fps_punta\": round(1000 / ms_total, 1) if ms_total else None, \"exactitud\": e.get(\"exactitud\"), \"caida_pts\": e.get(\"caida_pts\"),\n            \"acuerdo\": (e.get(\"acuerdo_con_fp32\") or {}).get(\"acuerdo\"), \"paridad_dmax\": (e.get(\"paridad_engine\") or {}).get(\"dmax\"),\n            \"engine_mib\": k.get(\"engine_mib\"), \"construir_s\": k.get(\"segundos\"), \"modo\": m.get(\"modo\"), \"temp_gpu_max\": m.get(\"temp_gpu_max\"),\n            \"engine_sha256\": k.get(\"engine_sha256\")}\n\n\ndef decidir(filas: list[dict], c: dict) -> dict:\n    descartadas, buenas = {}, []\n    ref_ok = any(f[\"precision\"] == \"fp32\" and f[\"valida\"] for f in filas)\n    for f in filas:\n        if not f[\"valida\"]:\n            descartadas[f[\"precision\"]] = \"; \".join(f[\"motivos\"])\n        elif f[\"precision\"] != \"fp32\" and not ref_ok:\n            descartadas[f[\"precision\"]] = \"sin una fp32 válida no hay contra qué comparar su exactitud\"\n        elif f[\"precision\"] != \"fp32\" and f[\"caida_pts\"] is not None and f[\"caida_pts\"] > c[\"CAIDA_MAX_PTS\"]:\n            descartadas[f[\"precision\"]] = f\"pierde {f['caida_pts']} puntos de exactitud contra fp32 (se acepta hasta {c['CAIDA_MAX_PTS']})\"\n        elif f[\"precision\"] != \"fp32\" and (f[\"acuerdo\"] is None or f[\"acuerdo\"] < c[\"ACUERDO_MIN\"]):\n            descartadas[f[\"precision\"]] = f\"responde igual que fp32 en {f['acuerdo']} de las fotos (se pide {c['ACUERDO_MIN']})\"\n        else:\n            buenas.append(f)\n    if not buenas:\n        return {\"elegida\": None, \"por_que\": \"ninguna precisión pasa: arregla lo que dice «descartadas» y corre otra vez\", \"descartadas\": descartadas,\n                \"cumple\": None, \"contra_nvidia\": None}\n    g = min(buenas, key=lambda f: f[\"ms_total\"])\n    otras = [f for f in buenas if f is not g]\n    por_que = f\"{g['precision']}: {g['ms_total']} ms por foto de punta a punta (p50)\"\n    if otras:\n        por_que += \" contra \" + \", \".join(f\"{f['precision']} {f['ms_total']} ms\" for f in otras)\n    if g[\"precision\"] != \"fp32\":\n        if g[\"caida_pts\"] is not None:\n            cambio = f\"pierde {g['caida_pts']:.2f} puntos\" if g[\"caida_pts\"] >= 0 else f\"gana {-g['caida_pts']:.2f} puntos\"\n            por_que += f\"; {cambio} de exactitud\"\n        por_que += f\"; da la misma respuesta que fp32 en {g['acuerdo']:.2%} de las fotos\"\n    return {\"elegida\": g[\"precision\"], \"por_que\": por_que, \"descartadas\": descartadas,\n            \"cumple\": {\"fps\": g[\"fps_punta\"] >= c[\"FPS_META\"], \"latencia\": g[\"ms_total_p99\"] <= c[\"LAT_META_MS\"],\n                       \"fps_punta\": g[\"fps_punta\"], \"ms_total_p99\": g[\"ms_total_p99\"], \"fps_meta\": c[\"FPS_META\"], \"lat_meta_ms\": c[\"LAT_META_MS\"]},\n            \"contra_nvidia\": {\"qps\": g[\"qps\"], \"fps_nvidia\": c[\"FPS_NVIDIA\"], \"proporcion\": round(g[\"qps\"] / c[\"FPS_NVIDIA\"], 2) if g[\"qps\"] else None}}\n\n\n# ---------------------------------------------------------------- lo que viene hecho\ndef markdown(t: dict) -> str:\n    d = t[\"decision\"]\n    out = [f\"# Exactitud contra latencia en la Jetson{' (con MUESTRAS)' if t['muestra'] else ''}\", \"\",\n           \"| Precisión | Válida | Exactitud | Paridad (dmax) | Preprocesado (ms) | Inferencia (ms) | Total (ms, p50 / p99) | FPS de punta a punta | trtexec (qps) | Engine (MiB) | Construir (s) |\",\n           \"|---|---|---|---|---|---|---|---|---|---|---|\"]\n    for f in t[\"filas\"]:\n        ex = f\"{f['exactitud']:.2%}\" if f[\"exactitud\"] is not None else \"—\"\n        out.append(f\"| {f['precision']} | {'sí' if f['valida'] else 'no'} | {ex} | {f['paridad_dmax'] if f['paridad_dmax'] is not None else '—'} | \"\n                   f\"{f['ms_pre'] or '—'} | {f['ms_inf'] or '—'} | {f['ms_total'] or '—'} / {f['ms_total_p99'] or '—'} | {f['fps_punta'] or '—'} | \"\n                   f\"{f['qps'] or '—'} | {f['engine_mib'] or '—'} | {f['construir_s'] or '—'} |\")\n    out += [\"\", f\"**Elegida: {d['elegida'] or 'ninguna'}.** {d['por_que']}.\"]\n    if d[\"cumple\"]:\n        cu = d[\"cumple\"]\n        out.append(f\"Meta del caso: ≥ {cu['fps_meta']} FPS → {cu['fps_punta']} ({'sí' if cu['fps'] else 'NO'}); ≤ {cu['lat_meta_ms']} ms → \"\n                   f\"p99 {cu['ms_total_p99']} ms ({'sí' if cu['latencia'] else 'NO'}). Sin la cámara: eso lo mide la estación 3.\")\n        cn = d[\"contra_nvidia\"]\n        out.append(f\"trtexec: {cn['qps']} qps contra los {cn['fps_nvidia']} FPS que publica NVIDIA (JetPack 4.2, FP16): {cn['proporcion']}×.\")\n    if d[\"descartadas\"]:\n        out += [\"\", \"## Descartadas\", \"\"] + [f\"- **{p}**: {m}\" for p, m in d[\"descartadas\"].items()]\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    c = caso()\n    if not MOTORES.exists() or not EXACTITUD.exists():\n        sys.exit(\"✗ faltan motores.json o exactitud.json: python3 pipeline/motores.py y python3 pipeline/exactitud.py\")\n    mo, ex = json.loads(MOTORES.read_text()), json.loads(EXACTITUD.read_text())\n    filas = [fila(p, mo, ex, c) for p in PRECISIONES if p in mo[\"construcciones\"] or p in mo[\"mediciones\"]]\n    d = decidir(filas, c)\n    t = {\"esquema\": \"borde/tabla v1\", \"muestra\": mo[\"muestra\"] or ex[\"muestra\"],\n         \"huellas\": {\"motores.json\": sha256_de(MOTORES), \"exactitud.json\": sha256_de(EXACTITUD)}, \"filas\": filas, \"decision\": d}\n    escribir_json(TABLA, t)\n    escribir_texto(TABLA.with_suffix(\".md\"), markdown(t))\n    if d[\"elegida\"]:\n        f = next(x for x in filas if x[\"precision\"] == d[\"elegida\"])\n        e = ex[\"por_precision\"][d[\"elegida\"]]\n        escribir_json(DECISION, {\"esquema\": \"borde/decision v1\", \"muestra\": t[\"muestra\"], \"para\": \"estación 3: La cámara en tiempo real\",\n                                 \"precision\": d[\"elegida\"], \"engine\": f\"~/dojo/motores/resnet50-{d['elegida']}.engine\", \"engine_sha256\": f[\"engine_sha256\"],\n                                 \"onnx_sha256\": e[\"contrato\"].get(\"onnx_sha256\"), \"labels_sha256\": e[\"contrato\"].get(\"labels_sha256\"),\n                                 \"preprocess_sha256\": e[\"versiones\"].get(\"preprocess_sha256\"), \"ms_pre\": f[\"ms_pre\"], \"ms_inf\": f[\"ms_inf\"],\n                                 \"ms_total\": f[\"ms_total\"], \"ms_total_p99\": f[\"ms_total_p99\"], \"fps_punta\": f[\"fps_punta\"],\n                                 \"exactitud\": f[\"exactitud\"], \"cumple\": d[\"cumple\"], \"huella_tabla\": sha256_de(TABLA)})\n    elif DECISION.exists():\n        DECISION.unlink()\n    for f in filas:\n        print(f\"[{f['precision']}] \" + (f\"{f['ms_total']} ms por foto · {f['fps_punta']} FPS · {f['exactitud']:.2%}\" if f[\"valida\"] else \"no compite: \" + \"; \".join(f[\"motivos\"])))\n    print(f\"{'✓' if d['elegida'] else '✗'} tabla.json, tabla.md\" + (\" y decision.json\" if d[\"elegida\"] else \"\") + f\" · elegida: {d['elegida'] or 'ninguna'}\"\n          + (\" (con MUESTRAS)\" if t[\"muestra\"] else \"\"))\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>fila()</code> y <code>decidir()</code> son tuyas; <code>markdown()</code> y <code>main()</code> vienen hechas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/tabla.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "[fp32] 71.99 ms por foto · 13.9 FPS · 95.25%\n[fp16] 45.82 ms por foto · 21.8 FPS · 95.19%\n[int8] no compite: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU no tiene INT8 rápido (platform_has_fast_int8 False): no gana tiempo\n✓ tabla.json, tabla.md y decision.json · elegida: fp16 (con MUESTRAS)"
+        },
+        {
+          "code": "cat tabla.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# Exactitud contra latencia en la Jetson (con MUESTRAS)\n\n| Precisión | Válida | Exactitud | Paridad (dmax) | Preprocesado (ms) | Inferencia (ms) | Total (ms, p50 / p99) | FPS de punta a punta | trtexec (qps) | Engine (MiB) | Construir (s) |\n|---|---|---|---|---|---|---|---|---|---|---|\n| fp32 | sí | 95.25% | 0.00242 | 14.28 | 57.57 | 71.99 / 77.15 | 13.9 | 17.8815 | 91 | 251.88 |\n| fp16 | sí | 95.19% | 0.02059 | 14.25 | 31.45 | 45.82 / 51.5 | 21.8 | 33.5753 | 47 | 435.17 |\n| int8 | no | — | — | — | — | — / — | — | 17.6635 | 92 | 299.16 |\n\n**Elegida: fp16.** fp16: 45.82 ms por foto de punta a punta (p50) contra fp32 71.99 ms; pierde 0.06 puntos de exactitud; da la misma respuesta que fp32 en 99.94% de las fotos.\nMeta del caso: ≥ 15 FPS → 21.8 (sí); ≤ 100 ms → p99 51.5 ms (sí). Sin la cámara: eso lo mide la estación 3.\ntrtexec: 33.5753 qps contra los 36 FPS que publica NVIDIA (JetPack 4.2, FP16): 0.93×.\n\n## Descartadas\n\n- **int8**: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU no tiene INT8 rápido (platform_has_fast_int8 False): no gana tiempo"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# La misma tabla con una variante en lugar de una captura del laboratorio: qué cambia en la decisión.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nimport exactitud as ex, motores as mo, tabla as tb\nfrom mundo.comun import CAPTURAS, LABORATORIO, MUESTRAS, PRECISIONES, VARIANTES, caso\nc = caso()\nfor cambio in ({}, {\"medir-fp16\": \"medir-fp16-5w\"}, {\"evaluar-fp16\": \"evaluar-fp16-bgr\"}, {\"evaluar-fp32\": \"evaluar-fp32-corta\"}):\n    arch = {n: LABORATORIO / f\"{n}.txt\" for n in CAPTURAS} | {n: VARIANTES / f\"{v}.txt\" for n, v in cambio.items()}\n    filas = [tb.fila(p, mo.todo(c, arch), ex.todo(c, arch, MUESTRAS / \"contrato\"), c) for p in PRECISIONES]\n    d = tb.decidir(filas, c)\n    print(f\"{', '.join(cambio.values()) or 'laboratorio'}: elegida {d['elegida']} · cumple {(d['cumple'] or {}).get('fps')} FPS / {(d['cumple'] or {}).get('latencia')} latencia\")\n    for p, m in d[\"descartadas\"].items():\n        print(f\"   {p} fuera: {m[:110]}\")\nEOF",
+          "nota": "La misma tabla con una variante en lugar de una captura: en 5W, en BGR y con una evaluación corta.",
+          "donde": "mac",
+          "salida": "laboratorio: elegida fp16 · cumple True FPS / True latencia\n   int8 fuera: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU n\nmedir-fp16-5w: elegida fp32 · cumple False FPS / True latencia\n   fp16 fuera: se midió en el modo 5W (1), no en el 0 (MAXN): no se compara\n   int8 fuera: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU n\nevaluar-fp16-bgr: elegida fp32 · cumple False FPS / True latencia\n   fp16 fuera: pierde 15.92 puntos de exactitud contra fp32 (se acepta hasta 0.5)\n   int8 fuera: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU n\nevaluar-fp32-corta: elegida None · cumple None FPS / None latencia\n   fp32 fuera: la evaluación fue corta (--limite 50): faltan fotos\n   fp16 fuera: sin una fp32 válida no hay contra qué comparar su exactitud\n   int8 fuera: INT8 sin calibración: trtexec pone rangos inventados (±2, ±4), así que su exactitud no dice nada; y esta GPU n"
+        },
+        {
+          "code": "python3 verificar.py tabla",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ tabla      muestras: fp16 elegida · en 5W, fp16 fuera · en BGR, fp16 pierde exactitud · evaluación corta, sin referencia · la tuya: fp16 (MUESTRAS)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py tabla</code> en verde: con las muestras gana FP16 y cumple; con la medición en 5W, FP16 queda fuera y FP32 no llega a la meta; con el preprocesado en BGR, FP16 pierde demasiado; sin una FP32 completa no hay contra qué comparar; y <code>tabla.json</code> es de los <code>motores.json</code> y <code>exactitud.json</code> de hoy.",
+      "ojo": "Si con tus capturas ninguna llega a la meta, la tabla lo dice y no escribe nada falso: revisa el modo, el escritorio y el tiempo de preprocesado (es la CPU) antes de culpar al engine.",
+      "en_pagina": {}
+    },
+    {
+      "n": 8,
+      "id": "listo",
+      "titulo": "Listo: lo que se lleva la estación 3",
+      "objetivo": "Tus capturas en entrada/, motores, exactitud y tabla rehechos en orden, y decision.json de tu Jetson con su engine y sus huellas.",
+      "conceptos": [
+        "tensorrt-engine"
+      ],
+      "explica": "El último check junta todo: que <code>decision.json</code> salga de la <code>tabla.json</code> de hoy (por su <b>huella</b>), que hable del mismo engine que se construyó, y que llegue a la meta del caso. Con tus capturas, <code>traer.sh</code> las copia a <code>entrada/</code> (las de muestra se van a <code>entrada/anteriores/</code>) y se rehace en orden: <code>motores.py</code>, <code>exactitud.py</code>, <code>tabla.py</code>. <code>decision.json</code> es lo que lee la estación 3: qué engine, con qué preprocesado y qué clases, y cuántos milisegundos le quedan a la cámara.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "bash mac/traer.sh",
+          "nota": "En tu Mac. Segundos. Lo que deberías ver: una línea por captura con «completa», y «✓ en entrada/».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/motores.py && python3 pipeline/exactitud.py && python3 pipeline/tabla.py\npython3 verificar.py",
+          "nota": "En tu Mac, con tus capturas: los 9 checks, y <code>listo</code> diciendo «tu Jetson».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "cat decision.json",
+          "nota": "Con las MUESTRAS.",
+          "donde": "mac",
+          "salida": "{\n  \"esquema\": \"borde/decision v1\",\n  \"muestra\": true,\n  \"para\": \"estación 3: La cámara en tiempo real\",\n  \"precision\": \"fp16\",\n  \"engine\": \"~/dojo/motores/resnet50-fp16.engine\",\n  \"engine_sha256\": \"01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526\",\n  \"onnx_sha256\": \"6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa\",\n  \"labels_sha256\": \"46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa\",\n  \"preprocess_sha256\": \"2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b\",\n  \"ms_pre\": 14.25,\n  \"ms_inf\": 31.45,\n  \"ms_total\": 45.82,\n  \"ms_total_p99\": 51.5,\n  \"fps_punta\": 21.8,\n  \"exactitud\": 0.9519,\n  \"cumple\": {\n    \"fps\": true,\n    \"latencia\": true,\n    \"fps_punta\": 21.8,\n    \"ms_total_p99\": 51.5,\n    \"fps_meta\": 15,\n    \"lat_meta_ms\": 100\n  },\n  \"huella_tabla\": \"af8c2298e8429ef7d10e4c17b2687f3f5bafffbadd4fb21d62c72ce942c1af52\"\n}"
+        },
+        {
+          "code": "shasum -a 256 motores.json exactitud.json tabla.json | cut -c1-16,65-\npython3 -c \"import json; print(json.dumps(json.load(open('tabla.json'))['huellas'], indent=1))\" | cut -c1-44",
+          "nota": "Las mismas huellas en los archivos y en <code>tabla.json</code>.",
+          "donde": "mac",
+          "salida": "b512dbd3fdaffa20  motores.json\ne8df33eaea225bff  exactitud.json\naf8c2298e8429ef7  tabla.json\n{\n \"motores.json\": \"b512dbd3fdaffa20e1d608b9f9\n \"exactitud.json\": \"e8df33eaea225bffadd4d693\n}"
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS en entrada/: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · 21 muestras · caso.env con las cifras del laboratorio · workspace 1024 + 1300 ≤ 2800 MiB\n✓ scripts    6 scripts para Python 3.6 · 6 de bash con saltos de Linux · preprocess.py igual al de la estación 4 · guardas de construir y medir\n✓ contrato   contrato MUESTRA: 13 clases, 1,601 fotos de prueba, paridad de 32 fotos · huellas iguales a export.json\n✓ capturas   10 capturas completas (10 de MUESTRA) · construidas con el ONNX del contrato · evaluadas con su preprocess.py\n✓ construir  trtexec 8.2.1 en la Tegra X1 (5.3) · fp32 91 MiB, fp16 47 MiB, int8 sin INT8 por hardware · opset 18 y sin memoria: detenidos\n✓ medir      fp32 17.9 qps (MAXN) · fp16 33.6 qps (MAXN) · int8 17.7 qps (MAXN) (MUESTRAS)\n✓ exactitud  fp32 95.25%, paridad 0.00242 · fp16 95.19%, paridad 0.02059 (MUESTRAS)\n✓ tabla      muestras: fp16 elegida · en 5W, fp16 fuera · en BGR, fp16 pierde exactitud · evaluación corta, sin referencia · la tuya: fp16 (MUESTRAS)\n✓ listo      con MUESTRAS: fp16 a 21.8 FPS (p99 51.5 ms) → lista para la estación 3\n\n9/9 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde con tus capturas: <code>listo</code> dice «tu Jetson: … lista para la estación 3».",
+      "ojo": "Guarda los engines de <code>~/dojo/motores/</code>: la estación 3 usa el elegido. Si actualizas JetPack o TensorRT, se compilan otra vez.",
+      "en_pagina": {
+        "conceptos": [
+          "tensorrt-engine"
+        ]
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, el contrato, <code>caso.env</code> y los scripts de la Jetson y de la Mac no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu Jetson o de una muestra, y dicho cuál: una muestra no es tu Jetson."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras y caso.env con las cifras del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts sanos: los de la Jetson en Python 3.6, preprocess.py igual al de la estación 4 y las guardas de construir y medir.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "El contrato en entrada/contrato/, con las huellas de export.json.",
+        "check": "contrato"
+      },
+      {
+        "n": 4,
+        "objetivo": "Las 10 capturas completas, del mismo ONNX y del mismo contrato (las muestras o las tuyas, y se sabe cuáles).",
+        "check": "capturas"
+      },
+      {
+        "n": 5,
+        "objetivo": "Las construcciones: secciones, líneas del log, capacidades, y las tres de muestra más las dos que se detienen.",
+        "check": "construir",
+        "pista": "¿Qué línea dice la precisión del engine, y cuál cuánto tardó?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Las mediciones: qps, latencias y modo; motores.json de lo que hay hoy en entrada/.",
+        "check": "medir",
+        "pista": "¿En qué sección dice el modo de energía?"
+      },
+      {
+        "n": 7,
+        "objetivo": "La exactitud, la paridad y el acuerdo; exactitud.json de hoy, con la paridad del engine dentro del umbral.",
+        "check": "exactitud",
+        "pista": "¿Con qué tensores se mide el engine solo?"
+      },
+      {
+        "n": 8,
+        "objetivo": "La tabla y la decisión, también con las variantes de 5W, BGR y la evaluación corta.",
+        "check": "tabla",
+        "pista": "¿Contra qué precisión se mide la caída de exactitud?"
+      },
+      {
+        "n": 9,
+        "objetivo": "decision.json de la tabla de hoy, del engine construido y dentro de la meta.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "opset18",
+      "titulo": "construir.sh ya deja pasar un ONNX de opset 18",
+      "tipo": "config",
+      "historia": "Alguien exportó la ResNet-50 con el exportador nuevo de PyTorch (dynamo, el de omisión desde la 2.9), que escribe opset 18. construir.sh se detuvo con «### alto», así que subió OPSET_MAX a 18 en caso.env: «es el mismo modelo».",
+      "sintoma": "Nadie compiló nada todavía. <code>verificar.py mundo</code> dice: caso.env: OPSET_MAX=18, y el laboratorio usa 13: TensorRT 8.2 (el de JetPack 4.6) entiende operadores hasta el opset 13 (onnx-tensorrt 8.2-GA, docs/operators.md)",
+      "hipotesis": [
+        "el exportador nuevo de PyTorch escribe otro opset",
+        "alguien subió el límite en caso.env",
+        "onnx_info.py lee mal el opset"
+      ],
+      "confirma": {
+        "code": "grep -n \"^OPSET_MAX\" caso.env\nsed -n \"/^### onnx/,/^### alto/p\" mundo/muestras/variantes/construir-opset18.txt | grep -E \"^(productor|opset|✗)\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "12:OPSET_MAX=18\nproductor pytorch 2.15.0\nopset 18\nopsets ai.onnx=18\n✗ el ONNX dice opset 18 y aquí se acepta hasta el 13 (TensorRT 8.2 entiende hasta el 13): exporta otra vez con opset_version=13 y el exportador clásico (estación 4 de «Tu GPU en casa»)"
+      },
+      "arreglo": "<code>OPSET_MAX=13</code> en <code>caso.env</code>, y el ONNX de opset 18 se exporta otra vez en la estación 4 con <code>opset_version=13</code> y el exportador clásico (<code>dynamo=False</code>). TensorRT 8.2 documenta hasta el 13: la guarda es para que el error salga antes, con un mensaje claro, y no a la mitad de la compilación.",
+      "concepto": "onnx-opset",
+      "check": "mundo"
+    },
+    {
+      "id": "workspace",
+      "titulo": "El workspace del builder ya no cabe en la Jetson",
+      "tipo": "config",
+      "historia": "En el log de una construcción vieja salía «Some tactics do not have sufficient workspace memory. Increasing workspace size may increase performance». Alguien subió WORKSPACE_MIB a 3072 en caso.env: «más es mejor».",
+      "sintoma": "<code>verificar.py mundo</code> dice: caso.env: WORKSPACE_MIB 3072 + RESERVA_CONSTRUIR_MIB 1300 = 4372 MiB, y sin escritorio quedan 2800: el builder se quedaría sin memoria a la mitad (CPU y GPU comparten los 4 GB). construir.sh se detendría siempre",
+      "hipotesis": [
+        "el workspace no cabe en la memoria que queda",
+        "la estación 1 dejó el escritorio prendido",
+        "la reserva del builder está mal"
+      ],
+      "confirma": {
+        "code": "grep -nE \"^(WORKSPACE_MIB|RESERVA_CONSTRUIR_MIB|LIBRE_SIN_ESCRITORIO_MIB)=\" caso.env\nawk -F\"[=#]\" '/^WORKSPACE_MIB=/ {w = $2} /^RESERVA_CONSTRUIR_MIB=/ {r = $2} /^LIBRE_SIN_ESCRITORIO_MIB=/ {l = $2} END {print \"workspace + reserva = \" w + r \" MiB; sin escritorio quedan \" l}' caso.env",
+        "nota": "",
+        "donde": "mac",
+        "salida": "20:WORKSPACE_MIB=3072\n23:RESERVA_CONSTRUIR_MIB=1300\n68:LIBRE_SIN_ESCRITORIO_MIB=2800\nworkspace + reserva = 4372 MiB; sin escritorio quedan 2800"
+      },
+      "arreglo": "<code>WORKSPACE_MIB=1024</code>. El aviso de las tácticas sin memoria suficiente es de trtexec con su valor de omisión (16 MiB); con 1 GiB, la ResNet-50 tiene de sobra, y el builder, el sistema y CUDA necesitan el resto de los 4 GB.",
+      "concepto": "workspace",
+      "check": "mundo"
+    },
+    {
+      "id": "bgr",
+      "titulo": "La Jetson ve las fotos con el rojo y el azul cambiados",
+      "tipo": "entorno",
+      "historia": "Alguien copió en jetson/preprocess.py una línea de un tutorial de Jetson que usa OpenCV: «cv2.imread lee en BGR, así que hay que voltear los canales». Ya en la Jetson, evaluar.py corrió sin un solo error.",
+      "sintoma": "En la Jetson, <code>evaluar.py</code> corrió sin un error, la paridad del engine pasa y la exactitud bajó a 79%. <code>verificar.py scripts</code> dice: jetson/preprocess.py no es el de la estación 4 (sha256 08b6af6060451f2b…, se espera 2fa4c527dcaedf58…). Si la Jetson preprocesa distinto, el modelo ve fotos que nunca vio: la paridad del engine sale bien y la exactitud no. Cópialo otra vez de kits/gpu-casa-entrenar/mundo/preprocess.py, sin tocarlo",
+      "hipotesis": [
+        "el engine FP16 perdió exactitud",
+        "el preprocesado de la Jetson ya no es el de la estación 4",
+        "las fotos que viajaron son otras"
+      ],
+      "confirma": {
+        "code": "grep -n 'convert(\"RGB\")' jetson/preprocess.py\nshasum -a 256 jetson/preprocess.py ~/dojo-a4/mundo/preprocess.py | cut -c1-16,65-\nsed -n '/^### resumen/,/^### fin/p' mundo/muestras/variantes/evaluar-fp16-bgr.txt | sed -n '2,4p'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "26:    return Image.merge(\"RGB\", im.convert(\"RGB\").split()[::-1])   # como lo lee cv2.imread\n08b6af6060451f2b  jetson/preprocess.py\n2fa4c527dcaedf58  ~/dojo-a4/mundo/preprocess.py\nfotos 1601\naciertos 1270\nexactitud 0.7933"
+      },
+      "arreglo": "<code>cp ~/dojo-a4/mundo/preprocess.py jetson/preprocess.py</code> (o de <code>kits/gpu-casa-entrenar/mundo/</code>), y <code>bash mac/llevar.sh ~/dojo-a4</code> para que llegue a la Jetson. La red se entrenó con RGB; el BGR es de OpenCV (<code>cv2.imread</code>), y PIL ya da RGB. La paridad del engine no lo ve porque usa los tensores de la Mac: lo ven la huella y la exactitud.",
+      "concepto": "skew",
+      "check": "scripts"
+    },
+    {
+      "id": "py37",
+      "titulo": "evaluar.py truena en la Jetson con «module 'time' has no attribute 'perf_counter_ns'»",
+      "tipo": "entorno",
+      "historia": "Alguien leyó que time.perf_counter_ns() es «más preciso» y cambió jetson/evaluar.py en su Mac para usarlo. En la Mac corre perfecto y los tiempos salen iguales.",
+      "sintoma": "En la Mac todo corre. En la Jetson, <code>evaluar.py</code> truena después de cargar el engine: <code>AttributeError: module 'time' has no attribute 'perf_counter_ns'</code>. Y <code>verificar.py scripts</code> dice: jetson/evaluar.py no corre en el Python 3.6 de la Jetson:",
+      "hipotesis": [
+        "el engine no carga",
+        "el script usa algo que el Python 3.6 de la Jetson no tiene",
+        "falta numpy en la Jetson"
+      ],
+      "confirma": {
+        "code": "docker run --rm python:3.6-slim python3 -c \"import time; print(time.perf_counter_ns())\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nAttributeError: module 'time' has no attribute 'perf_counter_ns'\n[código 1]"
+      },
+      "arreglo": "De vuelta a <code>time.perf_counter()</code>: segundos con decimales, de sobra para milisegundos. <code>perf_counter_ns</code> llegó en Python 3.7; la Jetson se queda con el 3.6.9 de Ubuntu 18.04. Lo de <code>jetson/</code> se prueba en el contenedor (<code>bash mac/contenedor.sh …</code>) antes de llevarlo.",
+      "concepto": "python36-paquetes",
+      "check": "scripts"
+    },
+    {
+      "id": "5w",
+      "titulo": "La medición nueva de FP16 dice 23 FPS y nadie sabe por qué",
+      "tipo": "mundo",
+      "historia": "Para que el JetBot aguantara más con su batería, alguien puso la Jetson en el modo de 5 W (sudo nvpmodel -m 1). Días después volvió a medir el engine FP16, trajo la captura a entrada/ (la anterior quedó en entrada/anteriores/) y no corrió nada en la Mac.",
+      "sintoma": "La captura nueva dice 22.78 qps en FP16 (antes, 33.58). <code>verificar.py medir</code> dice: motores.json no es de las capturas que hay hoy en entrada/ (otra huella): python3 pipeline/motores.py",
+      "hipotesis": [
+        "el engine FP16 se compiló otra vez y salió peor",
+        "la Jetson midió en otro modo de energía",
+        "la Jetson se calentó"
+      ],
+      "confirma": {
+        "code": "ls entrada/anteriores/\nfor f in entrada/anteriores/medir-fp16-*.txt entrada/medir-fp16.txt; do echo \"$f: $(grep 'NV Power Mode' \"$f\") · $(grep -o 'Throughput: [0-9.]* qps' \"$f\") · engine $(sed -n '/^### engine/,/^### nvpmodel/p' \"$f\" | sed -n 's/^sha256 //p' | cut -c1-16)\"; done",
+        "nota": "",
+        "donde": "mac",
+        "salida": "medir-fp16-20261213-003103.txt\nentrada/anteriores/medir-fp16-20261213-003103.txt: NV Power Mode: MAXN · Throughput: 33.5753 qps · engine 01c7a59eb323e846\nentrada/medir-fp16.txt: NV Power Mode: 5W · Throughput: 22.7771 qps · engine 01c7a59eb323e846"
+      },
+      "arreglo": "En la Jetson, <code>sudo nvpmodel -m 0</code> y <code>medir.sh fp16</code> otra vez (con las muestras: la captura de <code>entrada/anteriores/</code> de vuelta a <code>entrada/medir-fp16.txt</code>), y rehacer en orden: <code>motores.py</code>, <code>exactitud.py</code>, <code>tabla.py</code>. Al rehacer con la de 5W, la tabla saca a FP16 («se midió en el modo 5W») y FP32 no llega a 15 FPS: el modo va en cada medición.",
+      "concepto": "modo-energia",
+      "check": "medir"
+    },
+    {
+      "id": "labels",
+      "titulo": "Las respuestas salen con el nombre de otra clase",
+      "tipo": "mundo",
+      "historia": "«labels.json está desordenado.» Alguien abrió entrada/contrato/labels.json en su editor y lo ordenó alfabéticamente: Apple, Juice, Melon…",
+      "sintoma": "Nada truena, pero <code>verificar.py contrato capturas</code> dice: entrada/contrato/labels.json no es el que dice export.json (labels_sha256): alguien lo cambió después de exportar. El label k es la posición k de labels.json: con otro orden, cada respuesta sale con el nombre de otra clase. Tráelo otra vez con mac/llevar.sh",
+      "hipotesis": [
+        "labels.json cambió después de exportar",
+        "evaluar.py usó otro modelo",
+        "indice.csv está mal"
+      ],
+      "confirma": {
+        "code": "head -c 120 entrada/contrato/labels.json; echo\nshasum -a 256 entrada/contrato/labels.json | cut -c1-16\npython3 -c \"import json; print('export.json dice:', json.load(open('entrada/contrato/export.json'))['labels_sha256'][:16])\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "[\"Apple\", \"Juice\", \"Melon\", \"Milk\", \"Orange\", \"Pear\", \"Pepper\", \"Potato\", \"Satsumas\", \"Soy-Milk\", \"Soyghurt\", \"Tomato\", \n6347dd4e7f258ce5\nexport.json dice: 46ef01fd79e4bd3a"
+      },
+      "arreglo": "Traerlo otra vez con <code>bash mac/llevar.sh ~/dojo-a4</code> (con las muestras: <code>cp mundo/muestras/contrato/labels.json entrada/contrato/</code>) y rehacer <code>exactitud.py</code> y <code>tabla.py</code>. <code>labels.json</code> no es una lista para ordenar: es el contrato «la salida k es la clase k». Un contrato se compara por huella, no a ojo.",
+      "concepto": "paridad",
+      "check": "contrato"
+    }
+  ],
+  "listo": [
+    "El ONNX de la estación 4 en la Jetson, con su contrato revisado por huella y los tensores de su paridad.",
+    "Tres engines compilados en tu Jetson con TensorRT 8.2 (FP32, FP16 e INT8 sin calibrar), con lo que avisó TensorRT de cada uno.",
+    "Cada engine medido en MAXN: qps, latencia media y p99, y tiempo de GPU.",
+    "Las 1601 fotos de prueba clasificadas en la Jetson, con la paridad del engine y la de punta a punta contra PyTorch.",
+    "La tabla de exactitud contra latencia y decision.json: el engine que se lleva la estación 3, y si llega a la meta."
+  ],
+  "repaso": {
+    "memo": "<b>Del ONNX al engine, en el equipo que lo corre.</b> El ONNX (opset ≤ 13 para TensorRT 8.2) se compila en la Jetson con <code>trtexec</code>: el engine es de esa GPU y esa versión. El workspace sale de los 4 GB compartidos: 1 GiB y sin escritorio. FP16 pesa la mitad y la Maxwell de la Nano lo corre al doble; INT8 sin calibración tiene rangos inventados y la Nano no tiene INT8 rápido. Se mide en MAXN (con la muestra: FP16 33.58 qps contra FP32 17.88) y se decide con la foto completa (preprocesado + red: 45.82 ms en FP16). La paridad del engine se mide con los tensores exactos de la Mac; la de punta a punta, con los de la Jetson, porque otra Pillow decodifica distinto.",
+    "trampa": "Lo que parece cierto y no lo es: que un opset más nuevo «es el mismo modelo», que más workspace siempre es mejor, que un engine INT8 que compiló ya sirve, que los FPS de trtexec son los de la banda, que la misma receta de preprocesado da el mismo tensor en cualquier máquina, y que un script que corre en tu Mac corre en la Jetson.",
+    "entrevista": [
+      {
+        "q": "¿Por qué el engine de TensorRT se compila en el dispositivo y no en tu laptop?",
+        "a": "Porque TensorRT elige tácticas midiendo en la GPU que tiene enfrente y guarda el resultado para esa arquitectura y esa versión de TensorRT. Un engine de otra GPU o de otra versión no se puede leer, o corre con decisiones de otra máquina. Lo portable es el ONNX."
+      },
+      {
+        "q": "Compilaste en INT8 y el engine funciona. ¿Lo mandas a producción?",
+        "a": "No sin calibrar: sin un calibrador con datos reales, los rangos de cada tensor son inventados y la exactitud no dice nada. Y antes, revisar si la GPU tiene INT8 rápido (platform_has_fast_int8): en una Maxwell como la de la Nano no gana tiempo."
+      },
+      {
+        "q": "FP16 en una CNN: ¿cómo demuestras que no cambió el modelo?",
+        "a": "Paridad con las mismas entradas que PyTorch (dmax de logits y top-1), exactitud con el set de prueba completo, y acuerdo FP16 contra FP32 foto por foto. Si la paridad falla con tensores idénticos, es el engine; si solo falla de punta a punta, mira el preprocesado."
+      },
+      {
+        "q": "trtexec dice 33 qps y la banda necesita 15 FPS. ¿Listo?",
+        "a": "Todavía no: trtexec mide la red con datos que ya están en memoria. La banda paga también decodificar y preprocesar en la CPU, y se mide con el p99, no con la media. La decisión sale de la latencia de punta a punta."
+      },
+      {
+        "q": "La exactitud en el dispositivo bajó 15 puntos y no hay ningún error. ¿Qué revisas?",
+        "a": "El preprocesado: orden de canales (RGB contra BGR), normalización, redimensión, y que el archivo sea el mismo que en el entrenamiento (por huella). Es training-serving skew: nada truena, y el modelo ve fotos que nunca vio."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/borde-tensorrt/CLAUDE.md",
+    "guiado": "content/estaciones/borde-tensorrt/prompts/guiado.md",
+    "solo": "content/estaciones/borde-tensorrt/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/borde-tensorrt/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/borde-tensorrt/prompts/romper-solo.md"
+  }
+}

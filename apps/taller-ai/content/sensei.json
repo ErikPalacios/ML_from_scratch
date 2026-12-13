@@ -1085,6 +1085,44 @@
           "url": "https://sensei.trueml.app/red/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 2,
+      "leccion": {
+        "id": "e05-export",
+        "titulo": "Export, engine y paridad",
+        "url": "https://sensei.trueml.app/e05-export/"
+      },
+      "mas": [
+        {
+          "id": "numeros-maquina",
+          "titulo": "Cómo guarda números una computadora",
+          "url": "https://sensei.trueml.app/numeros-maquina/"
+        },
+        {
+          "id": "e06-serving",
+          "titulo": "Código de serving",
+          "url": "https://sensei.trueml.app/e06-serving/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "formatos",
+          "titulo": "Archivos y formatos: JSON, CSV, Parquet y YAML",
+          "url": "https://sensei.trueml.app/formatos/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        }
+      ]
     }
   ]
 }

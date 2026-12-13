@@ -25,7 +25,7 @@ paso "opset18 verificar" python3 romper.py --verificar
 # 2 · workspace: WORKSPACE_MIB=3072 en caso.env
 paso "workspace romper" python3 romper.py --mostrar --falla workspace
 paso "workspace sintoma" python3 verificar.py mundo
-paso "workspace confirma" sh -c 'grep -nE "^(WORKSPACE_MIB|RESERVA_CONSTRUIR_MIB|LIBRE_SIN_ESCRITORIO_MIB)=" caso.env | cut -c1-60; sed -n "/^### alto/,/^### fin/p" mundo/muestras/variantes/construir-sin-memoria.txt'
+paso "workspace confirma" sh -c 'grep -nE "^(WORKSPACE_MIB|RESERVA_CONSTRUIR_MIB|LIBRE_SIN_ESCRITORIO_MIB)=" caso.env; awk -F"[=#]" "/^WORKSPACE_MIB=/ {w = \$2} /^RESERVA_CONSTRUIR_MIB=/ {r = \$2} /^LIBRE_SIN_ESCRITORIO_MIB=/ {l = \$2} END {print \"workspace + reserva = \" w + r \" MiB; sin escritorio quedan \" l}" caso.env'
 caso WORKSPACE_MIB 1024
 paso "workspace arreglo" grep -n "^WORKSPACE_MIB" caso.env
 paso "workspace verificar" python3 romper.py --verificar
