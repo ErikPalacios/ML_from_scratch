@@ -140,7 +140,8 @@ def falso_paquete(dst: Path, comportamiento: str, n: int, padre=None) -> None:
     args = [sys.executable, str(OTA / "falso.py"), "paquete", str(dst), "--comportamiento", comportamiento, "--n", str(n), "--criterio", str(CRITERIO)]
     if padre:
         args += ["--padre", padre]
-    r = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(RAIZ / "pipeline")})
+    r = subprocess.run(args, capture_output=True, text=True,
+                       env={**os.environ, "DOJO_ARRANQUE_DIR": str(DE_OTRAS / "b5"), "PYTHONPATH": str(RAIZ / "pipeline")})
     exige(r.returncode == 0, f"falso.py paquete: {r.stderr.strip()[-200:]}")
 
 

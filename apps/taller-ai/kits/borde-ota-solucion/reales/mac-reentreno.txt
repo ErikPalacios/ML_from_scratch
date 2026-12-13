@@ -1,0 +1,20 @@
+# reentreno | reentrenar.py v1 | 2026-12-13T08:58:50-06:00 | host tu-mac
+
+### config
+dispositivo=mps precision=fp32 batch=48 epocas=1 lr=0.0001 subconjunto=8
+pesos=~/dojo-a4/corridas/mac/pesos.pt sha256=0a1c6c1b1aa714632b4f53a405090e4c7511a3f78c492ee045890643d6eb17b2
+fotos a4_train=104 campo_train=115 prueba=104 campo_test=60
+versiones python=3.14.3 torch=2.15.0 torchvision=0.29.2
+### antes
+prueba=0.8750 campo_test=0.5500
+### epocas
+epoca,perdida,fotos_s,segundos,pasos,saltados
+1,0.8556,24.5,9.0,5,0
+### despues
+prueba=0.8750 campo_test=0.6833
+### export
+onnx_sha256=c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497 opset=13 bytes=94056924 paridad_ok=True
+minutos=0.3
+### reentreno_json
+{"antes": {"campo_test": {"exactitud": 0.55, "fotos": 60, "por_clase": {"Apple": [3, 7], "Juice": [9, 9], "Melon": [0, 5], "Milk": [7, 10], "Orange": [0, 1], "Pear": [1, 2], "Pepper": [0, 3], "Potato": [2, 4], "Satsumas": [1, 2], "Soy-Milk": [0, 0], "Soyghurt": [4, 4], "Tomato": [6, 6], "Yoghurt": [0, 7]}}, "prueba": {"exactitud": 0.875, "fotos": 104, "por_clase": {"Apple": [5, 8], "Juice": [8, 8], "Melon": [8, 8], "Milk": [8, 8], "Orange": [8, 8], "Pear": [7, 8], "Pepper": [8, 8], "Potato": [7, 8], "Satsumas": [0, 8], "Soy-Milk": [8, 8], "Soyghurt": [8, 8], "Tomato": [8, 8], "Yoghurt": [8, 8]}}}, "batch": 48, "despues": {"campo_test": {"exactitud": 0.6833, "fotos": 60, "por_clase": {"Apple": [6, 7], "Juice": [9, 9], "Melon": [2, 5], "Milk": [10, 10], "Orange": [0, 1], "Pear": [0, 2], "Pepper": [0, 3], "Potato": [2, 4], "Satsumas": [1, 2], "Soy-Milk": [0, 0], "Soyghurt": [4, 4], "Tomato": [6, 6], "Yoghurt": [1, 7]}}, "prueba": {"exactitud": 0.875, "fotos": 104, "por_clase": {"Apple": [5, 8], "Juice": [8, 8], "Melon": [8, 8], "Milk": [8, 8], "Orange": [7, 8], "Pear": [7, 8], "Pepper": [8, 8], "Potato": [7, 8], "Satsumas": [1, 8], "Soy-Milk": [8, 8], "Soyghurt": [8, 8], "Tomato": [8, 8], "Yoghurt": [8, 8]}}}, "dispositivo": "mps", "epocas": 1, "esquema": "borde/ota-reentreno v1", "fotos": {"a4_train": 104, "campo_test": 60, "campo_train": 115, "prueba": 104}, "host": "tu-mac", "lr": 0.0001, "minutos": 0.3, "onnx_sha256": "c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497", "opset": 13, "padre_onnx_sha256": "2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151", "paridad_ok": true, "precision": "fp32", "subconjunto": 8, "versiones": {"torch": "2.15.0"}}
+### fin

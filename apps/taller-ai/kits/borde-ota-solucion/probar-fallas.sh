@@ -8,7 +8,8 @@ D="${1:?uso: bash probar-fallas.sh <la carpeta de probar.sh>}"; LOG="$D-fallas.l
 : > "$LOG"
 cd "$D" || exit 1
 paso() { echo "### $1" >> "$LOG"; shift; { "$@" 2>&1; c=$?; [ $c -ne 0 ] && echo "[código $c]"; } | sed -u 's/^### /  ### /' | tee -a "$LOG"; echo >> "$LOG"; }
-reemplaza() { python3 -c 'import sys; from pathlib import Path; p = Path(sys.argv[1]); s = p.read_text(); assert sys.argv[2] in s, "no está"; p.write_text(s.replace(sys.argv[2], sys.argv[3], 1))' "$@"; }
+# reemplaza <archivo> <viejo> <nuevo>: el viejo tiene que estar UNA sola vez (si no, el arreglo tocaría otra línea).
+reemplaza() { python3 -c 'import sys; from pathlib import Path; p = Path(sys.argv[1]); s = p.read_text(); assert s.count(sys.argv[2]) == 1, "está %d veces" % s.count(sys.argv[2]); p.write_text(s.replace(sys.argv[2], sys.argv[3], 1))' "$@"; }
 export -f reemplaza
 
 paso "antes" python3 verificar.py
@@ -45,7 +46,9 @@ paso "sin-hash verificar" python3 romper.py --verificar
 paso "cambiar-antes romper" python3 romper.py --mostrar --falla cambiar-antes
 paso "cambiar-antes sintoma" python3 verificar.py ranuras
 paso "cambiar-antes confirma" sh -c "grep -n 'def cmd_promover' -A10 imagen/ota/ranuras.py | grep -n 'r = '"
-paso "cambiar-antes arreglo" sh -c 'reemplaza imagen/ota/ranuras.py "r = leer_ranura(x) or {}" "r = exigir_lista(x, \"promoverla\")" && grep -n "exigir_lista(x, \"promoverla\")" imagen/ota/ranuras.py'
+paso "cambiar-antes arreglo" sh -c 'reemplaza imagen/ota/ranuras.py "        r = leer_ranura(x) or {}
+        ev = leer_json(" "        r = exigir_lista(x, \"promoverla\")
+        ev = leer_json(" && grep -n "exigir_lista(x, \"promoverla\")" imagen/ota/ranuras.py'
 paso "cambiar-antes verificar" python3 romper.py --verificar
 
 # 6 · promover-sin-evaluar
@@ -66,7 +69,9 @@ paso "criterio-despues verificar" python3 romper.py --verificar
 paso "sin-contador romper" python3 romper.py --mostrar --falla sin-contador
 paso "sin-contador sintoma" python3 verificar.py rollback
 paso "sin-contador confirma" sh -c "grep -n 'e\[\"intentos\"\] =' imagen/ota/servicio_ota.py"
-paso "sin-contador arreglo" sh -c 'reemplaza imagen/ota/servicio_ota.py "e[\"intentos\"] = previos" "e[\"intentos\"] = previos + 1" && grep -n "previos + 1" imagen/ota/servicio_ota.py'
+paso "sin-contador arreglo" sh -c 'reemplaza imagen/ota/servicio_ota.py "e[\"intentos\"] = previos
+" "e[\"intentos\"] = previos + 1
+" && grep -n "previos + 1" imagen/ota/servicio_ota.py'
 paso "sin-contador verificar" python3 romper.py --verificar
 
 # 9 · ventana-sin-tope

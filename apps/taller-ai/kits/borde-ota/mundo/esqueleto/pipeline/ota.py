@@ -23,7 +23,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from mundo.comun import (CAPTURAS, CRITERIO, DECISION, ENTRADA, ESTACION6, LABORATORIO, PAQUETE, REENTRENO, captura, caso,  # noqa: E402
+from mundo.comun import (CAPTURAS, CRITERIO, DECISION, ENTRADA, ESTACION6, LABORATORIO, PAQUETE, captura, caso,  # noqa: E402
                          es_muestra, escribir_json, escribir_texto, json_de, kv, leer_json, leer_texto, secciones, sha256_de)
 
 ESQUEMA = "borde/ota v1"
@@ -70,13 +70,12 @@ def main() -> None:
     ultima_vig = vig[-1].split(",") if len(vig) > 1 else []
     d6 = leer_json(ESTACION6 / "decision.json", {}) or {}
     pq = leer_json(PAQUETE, {}) or {}
-    re = leer_json(REENTRENO, {}) or {}
     img = kv(cap.get("jalar", {}).get("imagen", [])).get("etiqueta")
     dec = {"esquema": ESQUEMA, "muestra": bool(muestras), "capturas_muestra": muestras, "imagen": img, "base_b6": d6.get("imagen"),
            "activa": h["activa"], "anterior": h["anterior"], "regresar_disponible": bool(h["anterior"]),
            "ventana": v, "historial": h, "evaluacion": {"decision": ev.get("decision"), "metricas": met},
            "vigilancia": {"ultima": ultima_vig}, "criterio_sha256": sha256_de(CRITERIO), "paquete": pq.get("version"),
-           "reentreno": {"gate": pq.get("gate"), "subconjunto": re.get("subconjunto")},
+           "reentreno": {"gate": pq.get("gate"), "subconjunto": pq.get("subconjunto"), "dispositivo": pq.get("dispositivo")},
            "para_la_estacion_8": {"ota_log": "/datos/ota/ota.log (volumen de datos: JSON por línea)",
                                   "sombra": "/datos/ota/sombra-<version>.csv y -ms.csv", "evaluacion": "/datos/ota/evaluacion.json",
                                   "vivo": "/dev/shm/dojo-ota.json (fps, pares) y /dev/shm/dojo-banda.json"}}
