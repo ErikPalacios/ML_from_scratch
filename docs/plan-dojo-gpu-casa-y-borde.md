@@ -2428,3 +2428,245 @@ ls ~/dojo-b3/decision.json
    - los FPS de 5 W (la muestra los escala con la GPU: 18.8), si MAXN sin ventilador llega al freno, y el texto de `dmesg` del refresh de la DRAM;
    - los umbrales `[supuesto]` de `caso.env`;
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
+
+## Fase B5: lo que quedó (2026-12-13)
+
+**Publicado**: el commit efd4bb9 (la estación, con sus WIP 937bcc5 y 7e093f2) está en `main`. El BUILD es c92a966b8bea, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (c92a966b8bea);
+- <https://dojo.trueml.app/borde/contenedor/> es idéntica a `dist/borde/contenedor/index.html` y tiene 19 cajas de «Salida pendiente»;
+- la portada dice «IA en el borde» con «5 de 8 listas»;
+- el zip <https://dojo.trueml.app/kits/borde-contenedor.zip> (220,414 bytes) es idéntico al de `dist/`. Recién descomprimido, pasa `python3 verificar.py mundo scripts` (2/2, sin venv ni Docker).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: no había ninguna. Entró a `main` sin merge (fast-forward desde 1bcc5a5).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-contenedor/`. En la Mac, el pipeline de la persona solo usa la biblioteca estándar; los scripts de `mac/` usan Docker Desktop.
+  - **`imagen/`**: `Dockerfile`, `.dockerignore`, `arranque.py` (Python 3.6) y `camara/` (copias byte por byte de `camara.py`, `gst.py`, `captura.py` y el `caso.env` de B3, `motor.py` de B2 y `preprocess.py` de A4; sus sha256 en `caso.env`).
+    - El `Dockerfile` usa `ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c` y `FROM ${BASE}`: el tag es para leer, el digest manda.
+    - Las capas van de la que menos cambia a la que más: apt `python3-numpy python3-pip` (numpy 1.13.3, el de la Jetson) → `pip==21.3.1 Pillow==8.4.0` → `COPY modelo/` (el ONNX y su contrato, ≈ 94 MB) → `COPY camara/` → `arranque.py`, `caso.env`, `contrato.json` y `HUELLA`.
+    - Además: `VOLUME /motores`, `STOPSIGNAL SIGINT`, `HEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3` (sin `--start-interval`, que pide Engine 25+), `ENTRYPOINT python3 /opt/dojo/arranque.py` y labels OCI con la base, su digest, la huella y el sha256 del ONNX.
+    - **Sin CUDA, cuDNN, TensorRT ni bibliotecas de Tegra** (las monta el runtime de NVIDIA desde la Jetson), **sin engine** y sin tocar `NVIDIA_VISIBLE_DEVICES` (la base trae `=all`, y sin esa variable el runtime no monta nada).
+  - **`arranque.py`**:
+    - **Revisa la GPU antes de todo**: `/dev/nvhost-ctrl-gpu` y `/dev/nvmap`, `libcudart.so.10.2` por ctypes, `import tensorrt` con versión `8.2` por prefijo (JP 4.6.1 trae 8.2.1.8; 4.6.3+ trae 8.2.1.9) y `NVIDIA_VISIBLE_DEVICES`. Si algo falta: `### alto` con el arreglo, código 3.
+    - **Construye el engine al primer arranque, en el volumen**: la llave es el sha256 de (ONNX, TensorRT, compute capability, tarjeta, precisión, workspace, entrada). Usa la API de Python de TensorRT 8.2 (`build_serialized_network` + `max_workspace_size`) y escribe de forma atómica: temporal, `fsync` y `rename`. Con la llave igual, lo reusa.
+    - Guarda de memoria (`RESERVA_CONSTRUIR_MIB`) y `alto 6` si el límite del contenedor no alcanza para construir.
+    - Luego corre `camara.py --lector tubo` (no hay `.csv` de OpenCV, así que el cv2 con GStreamer de JetPack no llega al contenedor) y deja `/tmp/banda.lista` para el `HEALTHCHECK`.
+  - **`mac/`** (bash 3.2):
+    - `contexto.sh` (→ `~/dojo-b5/contexto/` con el modelo de `~/dojo-a4/modelo/`).
+    - `construir.sh` (`docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load -t dojo/banda:<huella>`; `--sin-cache`, `--plataforma`).
+    - `inspeccionar.sh` (→ `entrada/imagen.json`).
+    - `respaldar-base.sh` (→ `~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz` + `.sha256`).
+    - `registro.sh subir|ver|parar` (`registry:3` en el puerto 5005: `registry:2` está congelada desde 2025 y el 5000 de la Mac es de AirPlay).
+    - `mandar.sh` (`docker save --platform linux/arm64 | gzip -1 | ssh jetson-dojo 'gunzip | docker load'`).
+    - `viejo.sh` (la prueba del Docker de la Jetson en un `docker:20.10.21-dind`).
+    - `llevar.sh` y `traer.sh`.
+  - **`jetson/`** (Python 3.6 y bash; viaja a `~/dojo/contenedor/`):
+    - `preparar.sh` (solo revisa).
+    - `daemon_json.py` (`--ver/--agregar/--quitar/--deshacer`): fusiona `insecure-registries` con lo que ya hay, valida con `json.load` antes de escribir, deja respaldo y no escribe si el cambio quitaría `runtimes`.
+    - `jalar.sh`.
+    - `correr.sh`: el `docker run` completo, con `--runtime nvidia`, `-v dojo-motores:/motores`, `-v /tmp/argus_socket:/tmp/argus_socket --ipc=host --cap-add SYS_PTRACE`, `--network host`, `--memory`, `-e DOJO_TARJETA` y `-v /etc/nv_tegra_release:ro`.
+    - `arranques.sh` (primer arranque con el volumen vacío, segundo, y uno sin `--runtime nvidia`).
+    - `sobrecosto.sh` + `muestrear.py` (los mismos 60 s de cámara fuera y dentro, con el pico del cgroup, `NvMapMemUsed` y `MemAvailable`).
+  - **Lo demás**:
+    - `caso.env`: cada número con su fuente o `[supuesto]`.
+    - `mundo/csv-jetpack461/`: el `l4t.csv` real (del .deb de 32.7.4, y lo dice); `tensorrt.csv` y `cuda.csv` reconstruidos de fuentes; `cudnn.csv` y `visionworks.csv` sin fuente, marcados así.
+    - `mundo/daemon-json-jetpack461.json`.
+    - 21 muestras: 12 REALES de la Mac (con la ruta cambiada a `~/dojo-b5` y el host a `tu-mac`) y 9 de la Jetson, marcadas «MUESTRA del kit». También 4 variantes para las fallas.
+    - `verificar.py` con 8 checks: mundo, scripts, imagen, mac, capturas, arranques, contenedor y listo.
+    - `romper.py` con 7 fallas: `engine-en-imagen`, `sin-digest`, `cuda-en-imagen`, `sin-volumen`, `daemon-json`, `amd64` y `memoria-corta`. Ninguna toca `pipeline/`.
+    - README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (`pipeline/`; la solución está en `kits/borde-contenedor-solucion/pipeline/`):
+  - `imagen.py` → `imagen.md`: arm64, la base por digest, sin engine ni bibliotecas de CUDA propias, las capas y lo que viaja.
+  - `arranques.py` → `arranques.md`: el primer arranque contra el segundo, la llave y el sin-runtime.
+  - `contenedor.py` → `contenedor.md` y `decision.json` (esquema `borde/contenedor v1`, lo que reciben las estaciones 6 y 7). Calcula el sobrecosto de FPS y memoria contra la pipeline sin contenedor y el límite de memoria. La decisión guarda los flags de `docker run` (con `DOJO_TARJETA`: sin ella la llave cambia y reconstruye).
+- **Solución** `kits/borde-contenedor-solucion/`:
+  - `hacer_muestras.py` y `hacer_esqueleto.py`;
+  - `falsa/`: la Jetson de mentira, con un `libcudart` y un `tensorrt` falsos. Solo prueba que el engine nace en el volumen y se reusa; no viene en el zip;
+  - `reales/`: las capturas REALES de la Mac;
+  - `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh`, `contenido.py` y `corridas/LEEME.md`.
+- **Página** `/borde/contenedor/`:
+  - 17 conceptos: imagen y contenedor, capas, Dockerfile, arquitectura, buildx, digest, registro, save/load, runtime OCI, los `.csv` de JetPack 4 contra JetPack 5+, `--runtime nvidia` y `NVIDIA_VISIBLE_DEVICES`, volumen, llave, escritura atómica, cgroup, HEALTHCHECK y la copia de la base;
+  - 5 precálculos: peso, viaje, orden de capas, arranque y límite;
+  - el Guiado del 0 al 9: mundo, receta, construir, qué va dentro, viaje, Docker viejo, a la Jetson, arranques, sobrecosto y límite, listo;
+  - 8 objetivos, 7 fallas y el repaso.
+  - 19 cajas de «Salida pendiente»: las de la hoja de abajo. Las 11 salidas REALES de la Mac llevan fecha y equipo. El Docker 20.10 lleva `donde: "contenedor"` y dice que corrió en la Mac. La Jetson falsa dice «no es medición».
+- `content/teoria-ramas.json` → `borde.contenedor`: Sensei `e07-empaquetado`, más `e08-cicd` y `sistema-operativo`; requisitos `programa-proceso`, `red` y `memoria`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Medido de verdad en la Mac** (2026-12-13; M4 arm64, macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1). El detalle está en la carpeta de la sesión, `b5-notas.md`:
+- **`l4t-base:r32.7.1`**:
+  - digest `sha256:a374d816…ef1c` (el mismo que da NGC), con un manifiesto de una sola plataforma, arm64;
+  - bajó en 32 s y pesa 245.5 MB comprimida;
+  - trae Python 3.6.9 y GStreamer 1.14.5 (solo los de software); no trae numpy;
+  - `/usr/local/cuda-10.2/targets/aarch64-linux/lib` está vacío y no existe `/usr/lib/aarch64-linux-gnu/tegra`, aunque `ld.so.conf.d` ya lo lista. Son los huecos donde monta el host.
+- **Construir para arm64**: 26.7 s desde cero (apt 10.1 s y pip 13.6 s bajan de internet), 0.4 s con caché y 1.4 s una actualización de solo código. buildx no emula en Apple Silicon: la base y la Mac son arm64. `--platform linux/amd64` **no falla**: avisa `InvalidBaseImagePlatform`, etiqueta la imagen como amd64, y por dentro sigue siendo aarch64.
+- **La imagen**: 854 MB en 39 capas (24 de la base, 700.7 MB). Las propias: apt 33.8 MB, pip 25.7 MB, modelo 94.1 MB, cámara 78 KB y código 57 KB. `docker save | gzip -1` da 348.6 MB en 5 s.
+- **Sin GPU**: `### alto`, código 3. `--runtime nvidia` en la Mac: «unknown or invalid runtime name: nvidia», código 125.
+- **Registro**: el primer push manda 22 capas (351 MB). Una actualización de código manda **1 capa**, y 21 «Layer already exists». Con el orden de capas al revés (código antes que el modelo), cada cambio de código vuelve a mandar el modelo (87.4 MB comprimidos).
+- **El Docker de la Jetson, probado en la Mac** (`docker:20.10.21-dind`, con el `daemon.json` de fábrica de nvidia-docker2):
+  - carga el tar de un Docker 29 a 36 MB/s, con el mismo config ID;
+  - la imagen corre y se detiene en el alto 3; con `--runtime nvidia`: «"nvidia-container-runtime": executable file not found», código 127;
+  - el pull sin `insecure-registries` falla con «HTTP response to HTTPS client»;
+  - `daemon_json.py` fusiona y conserva `runtimes.nvidia`; con `pkill -HUP dockerd`, un contenedor que corría sigue vivo.
+- **La copia propia de la base**: 243 MB (gz) en 3.75 s. `docker load` no trae RepoDigests, así que el build por digest intenta jalar de nvcr.io y sin red falla (REAL); por tag (`--build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1`) construye en 14.9 s.
+- **La Jetson falsa** (no es medición): el primer arranque construye en el volumen y el segundo reusa (0.06 s).
+- **No se probó** (falta la Jetson):
+  - el runtime de NVIDIA montando de verdad y TensorRT construyendo dentro (su tiempo y su memoria);
+  - `libcudart` por ctypes dentro, la cámara CSI dentro y `/proc/device-tree` dentro (por eso `DOJO_TARJETA`);
+  - el cgroup v1 de la Nano, y si nvmap cuenta contra `--memory` (deducción: no; el kernel no le cobra esas páginas al cgroup);
+  - el sobrecosto real, `docker load` en la microSD, la versión real de Docker y `HEALTHCHECK` en 20.10.
+  - Las cifras de la página son de las MUESTRAS:
+    - el primer arranque construye en ≈ 442 s; el segundo arranca en ≈ 4.7 s;
+    - el sobrecosto es 0.6 % (18.80 → 18.69 FPS);
+    - el límite de memoria es 1,152 MB. El pico del primer arranque (1,243 MB) lo pasa, así que `arranque.py` da `alto 6` y pide `correr.sh --solo-engine` sin límite.
+
+**Revisión de hechos** (2026-12-13; el detalle está en la carpeta de la sesión, `b5-hechos.md`):
+- **Los `.csv` de JetPack 4.6.1**: son cinco (`l4t`, `cuda`, `cudnn`, `tensorrt` y `visionworks`), con líneas `lib|sym|dir|dev, /ruta`. No hay uno de OpenCV.
+  - `l4t.csv` (en 32.7.4) monta los plugins de GStreamer de NVIDIA (`libgstnvarguscamerasrc.so`, `libgstnvvidconv.so`, `libgstnvvideo4linux2.so`) y los `dev` (`/dev/nvhost-ctrl-gpu`, `/dev/nvmap`).
+  - `tensorrt.csv` monta `/usr/lib/python3.6/dist-packages/tensorrt` y `/usr/src/tensorrt` (donde vive `trtexec`). Eso se vio en JP 4.6 (foro); para 8.2.1 lo confirma un tercero.
+  - Si falta en el host una ruta de un `.csv`, el contenedor no arranca: «mount error: stat failed» (foro).
+- **El runtime solo monta si el contenedor tiene `NVIDIA_VISIBLE_DEVICES`** (código del hook, toolkit 1.7.0).
+- **Versiones de JP 4.6.1** (índice apt r32.7): nvidia-docker2 2.8.0-1, nvidia-container-toolkit 1.7.0-1, nvidia-container-runtime 3.7.0-1 y libnvidia-container0 0.10.0+jetpack. TensorRT 8.2.1.8.
+- **`daemon.json` de fábrica**: solo `runtimes.nvidia` (`"path": "nvidia-container-runtime"`, `"runtimeArgs": []`), sin `default-runtime`. `nvidia-ctk` no existe en el toolkit 1.7.0.
+- **Docker de la Jetson**: `docker.io` de Ubuntu 18.04, 20.10.7 en 2022 y 20.10.21 la última de bionic. El usuario no está en el grupo `docker` de fábrica.
+- **`l4t-base`**:
+  - r32.7.1 es la última tag R32 y se baja sin cuenta;
+  - el texto oficial: «Starting with the r34.1 release… the l4t-base will not bring CUDA, CuDNN and TensorRT from the host»;
+  - existe `l4t-tensorrt:r8.2.1-runtime`, que pesa 1.70 GB, con CUDA, cuDNN y TensorRT dentro;
+  - la cámara CSI en un contenedor va con `-v /tmp/argus_socket:/tmp/argus_socket`; el ejemplo de la wiki de NVIDIA suma `--ipc=host --cap-add SYS_PTRACE`.
+- **TensorRT 8.2.1 en Python** (código de la etiqueta 8.2.1): `build_serialized_network`, `max_workspace_size` (aún no obsoleta), `OnnxParser`, `EXPLICIT_BATCH`, `BuilderFlag.FP16` y `deserialize_cuda_engine`. `set_memory_pool_limit` llega en 8.4.
+- **`docker save` de hoy contra `docker load` de 20.10**: desde Engine 25 el tar es OCI, pero sigue llevando `manifest.json`, que es lo que lee el 20.10. `docker save --platform` existe desde Docker 28. La provenance de buildx viene por omisión desde la 0.10.
+- **Sin fuente**:
+  - que la plataforma nativa no use emulación (la documentación de Docker no lo dice; la prueba es la medición de arriba);
+  - que nvmap no cuente contra `--memory` (es deducción del código del kernel de L4T 32.7);
+  - que sobrescribir `daemon.json` borre el runtime `nvidia`: el síntoma «Unknown runtime specified nvidia» está documentado, la causa es deducción.
+
+**Decisiones sin el dueño** (regla 9; el detalle está en `b5-notas.md`):
+- **Lo que va en la imagen**: el código y el ONNX, que sirven en cualquier Jetson. El engine no: nace en el volumen `dojo-motores`.
+- **El engine se construye con la API de Python dentro del contenedor**, no con `trtexec`, que queda de respaldo porque también llega del host.
+- **Lector `tubo` dentro del contenedor**: no hay `.csv` de OpenCV.
+- **`--restart unless-stopped` se deja a la estación 6**: `correr.sh` es un corredor de pruebas, no el servicio de la banda. `decision.json` lleva los flags para las estaciones 6 y 7.
+- **El registro es local** (`registry:3` en la Mac, puerto 5005), porque la bodega no tiene internet. Docker Hub y NGC solo se mencionan.
+- **La recarga de dockerd es con `sudo pkill -SIGHUP dockerd`** (lo que hace la wiki de NVIDIA), sin reiniciar el servicio: los contenedores siguen vivos.
+- **El límite de memoria** es el pico del contenedor + `MARGEN_MB`, sin pasar de lo libre de la estación 4 más lo que ya usa la pipeline. El primer arranque se hace sin límite (`--solo-engine`).
+- **Umbrales `[supuesto]`** de `caso.env`: `IMAGEN_MAX_MB=1400`, `WORKSPACE_MIB=1024`, `RESERVA_CONSTRUIR_MIB=1300`, `ARRANQUE_REUSO_MAX_S=30`, `SOBRECOSTO_FPS_MAX_PCT=5`, `MEMORIA_PRUEBA_MB=1536`, `MARGEN_MB=300` y `RED_MB_S=10`.
+- En la Jetson todo vive en `~/dojo/contenedor/` y en el volumen `dojo-motores`; en la Mac, en `~/dojo-b5/` (el kit en `~/dojo-b5/borde-contenedor/`, más `contexto/` y `respaldo/`). El contenedor se llama `banda` y la imagen `dojo/banda:<huella>`.
+
+### Hoja de corrida para el dueño (estación 5, ≈ 45 min: ≈ 15 son los arranques)
+
+Pide:
+- **las estaciones 1 a 4 hechas**: `ssh jetson-dojo` entra; sin escritorio; la fuente de barril con J48; el engine de la estación 2 y `~/dojo/camara/` de la estación 3 en la Jetson; `~/dojo-b4/decision.json` en la Mac;
+- **la estación 4 de «Tu GPU en casa»** con su modelo en `~/dojo-a4/modelo/` (es el ONNX que va dentro de la imagen);
+- **Docker Desktop prendido en la Mac**;
+- **la cámara en CAM0** apuntando a un cartón de leche, y la Jetson sin nada más corriendo.
+
+Cada salida se pega tal cual en `kits/borde-contenedor-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Todo `entrada/` de la Mac y `~/dojo/contenedor/capturas/` de la Jetson se copian a `corridas/capturas/`. Donde dice `<ip_mac>` va la IP que imprime `registro.sh`, y donde dice `<huella>`, la etiqueta que imprime `construir.sh` (también está en `entrada/registro.txt`, sección `### jetson`).
+
+**Si algo se corta a la mitad**:
+```bash
+ssh jetson-dojo 'docker rm -f banda; docker ps -a'
+```
+Si `daemon.json` quedó mal:
+```bash
+ssh -t jetson-dojo 'sudo python3 ~/dojo/contenedor/daemon_json.py --deshacer && sudo pkill -SIGHUP dockerd'
+```
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+mkdir -p ~/dojo-b5 && cp -R apps/taller-ai/kits/borde-contenedor ~/dojo-b5/borde-contenedor
+mkdir -p ~/dojo-b5/borde-contenedor/pipeline && cp apps/taller-ai/kits/borde-contenedor-solucion/pipeline/*.py ~/dojo-b5/borde-contenedor/pipeline/
+cd ~/dojo-b5/borde-contenedor
+ls ~/dojo-b4/decision.json ~/dojo-a4/modelo/model.onnx && docker version --format '{{.Server.Version}}'
+```
+
+1. **`### m1 estacion4`** · **Mac** · segundos.
+   ```bash
+   cp ~/dojo-b4/decision.json entrada/estacion4/ && python3 verificar.py mundo scripts
+   ```
+2. **`### m2 contexto`** y **`### m2 construir`** · **Mac** · ≈ 10 s y 1–3 min (la primera vez baja `l4t-base`, ≈ 245 MB).
+   ```bash
+   bash mac/contexto.sh
+   bash mac/construir.sh
+   ```
+   - Anota la `<huella>` que imprime. Si el `docker` se queda colgado sin imprimir nada, es el *credential helper* de Docker Desktop: abre Docker Desktop y vuelve a intentar.
+3. **`### m3 inspeccionar`** · **Mac** · ≈ 30 s.
+   ```bash
+   bash mac/inspeccionar.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): arm64, la base por digest, ≈ 854 MB, y el `### alto` de la GPU con código 3.
+4. **`### m4 respaldar`** · **Mac** · ≈ 10 s. Es tu copia propia de la base (riesgo 6): guárdala fuera de la Mac también.
+   ```bash
+   bash mac/respaldar-base.sh
+   ```
+5. **`### m4 registro`** · **Mac** · 10–30 s (la primera vez baja `registry:3`). Anota la `ip_mac` que imprime.
+   ```bash
+   bash mac/registro.sh subir
+   ```
+6. **`### m5 viejo`** · **Mac** · 1–5 min. Es la prueba del Docker 20.10 en la Mac (baja `docker:20.10.21-dind`).
+   ```bash
+   bash mac/viejo.sh --base ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz
+   ```
+7. **`### m6 llevar`** · **Mac**, con la Jetson prendida · segundos.
+   ```bash
+   bash mac/llevar.sh
+   ```
+8. **`### j1 preparar`** · **Jetson** · ≈ 5 s.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/contenedor/preparar.sh'
+   ```
+   - Si dice que `dojo` no está en el grupo `docker`, corre `ssh -t jetson-dojo 'sudo usermod -aG docker dojo'`, vuelve a entrar y repite. Pégalo también.
+9. **`### j1 docker`** · **Jetson** · segundos. Resuelve la versión de Docker, los `.csv` reales y el `daemon.json` de fábrica.
+   ```bash
+   ssh jetson-dojo 'docker version; docker info 2>/dev/null | grep -iE "runtimes|default runtime|cgroup|storage driver|insecure"; ls -la /etc/nvidia-container-runtime/host-files-for-container.d/; wc -l /etc/nvidia-container-runtime/host-files-for-container.d/*.csv; cat /etc/nvidia-container-runtime/host-files-for-container.d/{cuda,cudnn,tensorrt,visionworks}.csv; cat /etc/docker/daemon.json; dpkg -l | grep -E "nvidia-container|nvidia-docker|docker.io" | cut -c1-90'
+   ```
+   - Copia además los 5 `.csv` reales a `corridas/capturas/csv/`: `scp 'jetson-dojo:/etc/nvidia-container-runtime/host-files-for-container.d/*.csv' <repo>/apps/taller-ai/kits/borde-contenedor-solucion/corridas/capturas/csv/`.
+10. **`### m7 mandar`** · **Mac** · minutos (≈ 350 MB por la red y `docker load` en la microSD).
+    ```bash
+    bash mac/mandar.sh
+    ```
+11. **`### j2 daemon-json`** · **Jetson** · segundos. Pide la contraseña de `dojo`.
+    ```bash
+    ssh -t jetson-dojo 'sudo python3 ~/dojo/contenedor/daemon_json.py --agregar <ip_mac>:5005 && sudo pkill -SIGHUP dockerd && sleep 2 && docker info 2>/dev/null | grep -A3 -iE "runtimes|insecure"'
+    ```
+    - Debe seguir apareciendo `nvidia` en `Runtimes`, ahora con tu registro en `Insecure Registries`.
+12. **`### j2 jalar`** · **Jetson** · 1–3 min. Las capas que ya trajo `mandar` salen como «Already exists».
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/contenedor/jalar.sh <ip_mac>:5005/dojo/banda:<huella>'
+    ```
+13. **`### j3 nvidia`** · **Jetson** · ≈ 5 s. Es lo que el runtime monta de verdad.
+    ```bash
+    ssh jetson-dojo 'docker run --rm --runtime nvidia --entrypoint sh dojo/banda:<huella> -c "env | grep NVIDIA; ls /dev/nvhost-ctrl-gpu /dev/nvmap; ls /usr/lib/aarch64-linux-gnu/libnvinfer.so.8* /usr/local/cuda-10.2/lib64/libcudart.so*; python3 -c \"import tensorrt; print(tensorrt.__version__)\"; cat /proc/device-tree/model; echo; ls /sys/firmware"'
+    ```
+    - Lo que deberías ver (no medido): `NVIDIA_VISIBLE_DEVICES=all`, los dos `/dev`, `libnvinfer.so.8.2.1` y `libcudart.so.10.2` (que dentro de la imagen no existen) y `8.2.1.8`. Si `/proc/device-tree/model` no se lee, se confirma por qué `correr.sh` pasa `DOJO_TARJETA`.
+14. **`### j3 arranques`** · **Jetson** · 10–15 min (el primer arranque construye el engine).
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/contenedor/arranques.sh'
+    ```
+    - A la mitad, en otra terminal de la Mac, pega también la salida de `ssh jetson-dojo 'docker ps; docker stats --no-stream banda'` (la columna STATUS dice si el `HEALTHCHECK` va `starting` o `healthy`).
+    - Lo que deberías ver (muestra): el primer arranque construye en minutos (B2 estimó 4–8) y el segundo reusa en segundos. El tercero, sin `--runtime nvidia`, sale con el alto 3.
+15. **`### j4 sobrecosto`** · **Jetson** · ≈ 3 min. Son los mismos 60 s de cámara, fuera y dentro del contenedor.
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/contenedor/sobrecosto.sh'
+    ```
+16. **`### j4 cgroup`** · **Jetson** · segundos.
+    ```bash
+    ssh jetson-dojo 'docker volume ls; docker system df; ls /sys/fs/cgroup/memory/docker | head -3; grep -i nvmap /proc/meminfo; ls ~/dojo/contenedor/capturas'
+    ```
+17. **`### m8 traer`** y **`### m8 verificar`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh
+    python3 pipeline/imagen.py && python3 pipeline/arranques.py && python3 pipeline/contenedor.py
+    python3 verificar.py
+    ```
+    - Debe dar 8/8, y `listo` debe decir «tu Jetson», con la imagen y su digest, el primer arranque contra el reuso, el sobrecosto y el límite de memoria.
+18. **Manda a la sesión**: `jetson.log`, todo `entrada/` y `capturas/`, los 5 `.csv`, `imagen.md`, `arranques.md`, `contenedor.md` y `decision.json`. La imagen y el volumen `dojo-motores` se quedan en la Jetson: la estación 6 arranca desde ahí. Guarda `~/dojo-b5/respaldo/` en un disco aparte.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-contenedor-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh` (con `DOCKER_CONFIG` sin `credsStore` si Docker se cuelga), `python3 contenido.py <dir> <dir-pj>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma (la tabla de `[por verificar]` está en `b5-notas.md`, `mundo/muestras/LEEME.md` y `mundo/csv-jetpack461/LEEME.md`):
+   - con `j1 docker`: la versión real de Docker (20.10.7 o 20.10.21) en `caso.env` (`DOCKER_VIEJO`) y los 5 `.csv` reales, que reemplazan los reconstruidos de `mundo/csv-jetpack461/` (y si hay algún `.csv` de OpenCV);
+   - con `j3 nvidia`: que el runtime monte TensorRT y la GPU en esta imagen, `tensorrt.__version__` dentro y si `/proc/device-tree` se esconde;
+   - con `j3 arranques`: el tiempo real de construir el engine dentro (contra la estación 2), `RESERVA_CONSTRUIR_MIB`, `ARRANQUE_REUSO_MAX_S`, el `HEALTHCHECK` en el Docker 20.10 y la cámara con el lector `tubo` dentro;
+   - con `j4 sobrecosto` y `j4 cgroup`: el sobrecosto real (`SOBRECOSTO_FPS_MAX_PCT`), los picos del cgroup v1 y si nvmap cuenta contra `--memory`;
+   - con `m7 mandar` y `j2 jalar`: `RED_MB_S` y los tiempos de llevar la imagen;
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline (`arranques.leer()`, `contenedor.sobrecosto()`), no la captura.
