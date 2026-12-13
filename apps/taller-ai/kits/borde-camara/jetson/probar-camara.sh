@@ -28,7 +28,7 @@ capturar() {
   dmesg 2>/dev/null | grep -i imx219 | tail -5 || true
   dmesg >/dev/null 2>&1 || echo "(dmesg pide permisos: sudo dmesg | grep -i imx219)"
   echo "### nvargus"
-  echo "activo $(systemctl is-active nvargus-daemon 2>&1)"
+  if command -v systemctl > /dev/null; then echo "activo $(systemctl is-active nvargus-daemon 2>&1)"; else echo "activo sin-systemctl"; fi
   journalctl -u nvargus-daemon -n 10 --no-pager 2>&1 | tail -10
   echo "### gst-inspect"
   gst-inspect-1.0 nvarguscamerasrc 2>&1 | sed -n '1,12p'

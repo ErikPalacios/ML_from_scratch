@@ -251,13 +251,14 @@ def softmax(z):
     return e / e.sum()
 
 
-def alto(salida, cab, motivo, extra):
+def alto(salida, cab, motivo, extra, arreglos=None):
     """No se pudo abrir la fuente: la captura dice por qué y qué revisar (### alto), para que la Mac lo lea."""
-    lineas = [motivo] + extra + ["arreglos:"] + ["  - " + a for a in ARREGLOS]
+    arreglos = ARREGLOS if arreglos is None else arreglos
+    lineas = [motivo] + extra + (["arreglos:"] + ["  - " + a for a in arreglos] if arreglos else [])
     escribir(salida, captura.texto(cab, [("alto", lineas)]))
     print("✗ " + motivo)
-    for a in ARREGLOS:
-        print("  - " + a)
+    for x in extra + ["  - " + a for a in arreglos]:
+        print(x)
     sys.exit(1)
 
 
@@ -311,20 +312,20 @@ def main():
     if a.fuente == "video":
         guion_ruta = a.guion or os.path.join(os.path.dirname(a.video), "guion.csv")
         if not os.path.exists(a.video):
-            alto(salida, cab, "no existe el video {}".format(a.video), ["hazlo en la Mac con mac/hacer-video.py y llévalo con mac/llevar.sh"])
+            alto(salida, cab, "no existe el video {}".format(a.video), ["hazlo en la Mac con mac/hacer-video.py y llévalo con mac/llevar.sh"], [])
         if os.path.exists(guion_ruta):
             guion_cab, guion = leer_guion(guion_ruta)
     elif a.orden not in labels:
         sys.exit("✗ con la cámara, --orden es una de las 13 clases: {}".format(", ".join(labels)))
 
     if lector == "opencv" and not cv_gst:
-        alto(salida, cab, "el cv2 que importa este Python no trae GStreamer ({}: {})".format(cv or "sin cv2", linea_gst), [SIN_GST])
+        alto(salida, cab, "el cv2 que importa este Python no trae GStreamer ({}: {})".format(cv or "sin cv2", linea_gst), [SIN_GST], [])
     cadena = gst.cadena(a.fuente, a.pre, cfg, a.video, a.cada_cuadro, lector)
     ancho, alto_px = gst.tamano_salida(a.pre, cfg)
     try:
         m = motor.Motor(engine)
     except (RuntimeError, OSError) as e:
-        alto(salida, cab, "no se pudo cargar el engine {}: {}".format(engine, e), [])
+        alto(salida, cab, "no se pudo cargar el engine {}: {}".format(engine, e), ["¿es el de esta Jetson y de TensorRT 8.2.1? python3 ~/dojo/camara/camara.py --info; si no, construir.sh de la estación 2"], [])
     for _ in range(10):
         m(np.zeros((1, 3, cfg["LADO"], cfg["LADO"]), dtype=np.float32))
 

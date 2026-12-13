@@ -3,7 +3,7 @@
 clases (las que el modelo no vio), y su guion (guion.csv): qué producto pasa en cada momento, qué pide la orden y qué
 veredicto se espera. Con la misma semilla y las mismas fotos sale idéntico (la huella de los cuadros va en el guion).
 
-    ~/dojo-a4/.venv/bin/python mac/hacer-video.py ~/dojo-a4 entrada/video          # ≈ 1 min; banda.mp4 (≈ 10 MB) y guion.csv
+    ~/dojo-a4/.venv/bin/python mac/hacer-video.py ~/dojo-a4 entrada/video          # ≈ 10 s; banda.mp4 (≈ 4 MB) y guion.csv
 
 Corre en tu Mac con el venv de la estación 4 (Pillow y numpy) y ffmpeg (brew install ffmpeg). Lee <A4>/datos/manifest.csv
 (parte,ruta,clase,label) y las fotos de <A4>/datos/GroceryStoreDataset-*/dataset/. Los números salen de caso.env:

@@ -335,13 +335,14 @@ def check_presupuesto() -> str:
     c = caso()
     ti, ve, pr = modulo("tiempos"), modulo("veredictos"), modulo("presupuesto")
     e2 = json.loads((LABORATORIO / "estacion2" / "decision.json").read_text())
+    lab = c | {"VOTO_VENTANA": 5, "UMBRAL_P": 0.6}   # las muestras se prueban con las cifras del laboratorio, aunque caso.env cambie
 
     def decide(cambios: dict) -> tuple[list, dict]:
         arch = {n: LABORATORIO / f"{n}.txt" for n in CAPTURAS} | {n: VARIANTES / f"{v}.txt" for n, v in cambios.items()}
-        t = sin_hacer(ti.todo, c, arch)
-        v = sin_hacer(ve.todo, c, arch, LABORATORIO / "guion.csv")
-        filas = [sin_hacer(pr.fila, k, t, v, e2, c) for k, x in t["corridas"].items() if not x["cada_cuadro"]]
-        return filas, sin_hacer(pr.decidir, filas, c)
+        t = sin_hacer(ti.todo, lab, arch)
+        v = sin_hacer(ve.todo, lab, arch, LABORATORIO / "guion.csv")
+        filas = [sin_hacer(pr.fila, k, t, v, e2, lab) for k, x in t["corridas"].items() if not x["cada_cuadro"]]
+        return filas, sin_hacer(pr.decidir, filas, lab)
 
     filas, d = decide({})
     f = {x["corrida"]: x for x in filas}
@@ -358,9 +359,9 @@ def check_presupuesto() -> str:
     exige(not m["valida"] and any("equivocado" in x for x in m["motivos"]), f"con video-cpu en BGR: camara-cpu {m['motivos']}; se esperaba fuera por "
                                                                             "los productos equivocados que deja pasar el preprocesado de la CPU")
     otra = json.loads((VARIANTES / "decision-otro-engine.json").read_text())
-    t = sin_hacer(ti.todo, c, {n: LABORATORIO / f"{n}.txt" for n in CAPTURAS})
-    v = sin_hacer(ve.todo, c, {n: LABORATORIO / f"{n}.txt" for n in CAPTURAS}, LABORATORIO / "guion.csv")
-    m = sin_hacer(pr.fila, "camara-vic", t, v, otra, c)
+    t = sin_hacer(ti.todo, lab, {n: LABORATORIO / f"{n}.txt" for n in CAPTURAS})
+    v = sin_hacer(ve.todo, lab, {n: LABORATORIO / f"{n}.txt" for n in CAPTURAS}, LABORATORIO / "guion.csv")
+    m = sin_hacer(pr.fila, "camara-vic", t, v, otra, lab)
     exige(not m["valida"] and any("engine" in x for x in m["motivos"]), f"con la decisión de otro engine: {m['motivos']}; se esperaba fuera por el engine")
     exige(PRESUPUESTO.exists(), "falta presupuesto.json: python3 pipeline/presupuesto.py")
     p = json.loads(PRESUPUESTO.read_text())

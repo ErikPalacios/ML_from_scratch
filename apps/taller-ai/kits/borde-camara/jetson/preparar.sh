@@ -17,7 +17,7 @@ case "$G" in
   *) mal "cv2 sin GStreamer ($G): el de JetPack lo trae (libopencv-python); ¿un opencv-python de pip lo tapa? pip3 list 2>/dev/null | grep -i opencv. Plan B: camara.py --lector tubo" ;;
 esac
 python3 -c 'import numpy, PIL; print("numpy", numpy.__version__, "· Pillow", PIL.__version__)' 2>&1 | sed 's/^/✓ /' || mal "numpy o Pillow: bash ~/dojo/tensorrt/preparar.sh (estación 2)"
-python3 -c 'import tensorrt; print("TensorRT", tensorrt.__version__)' 2>&1 | sed 's/^/· /'
+TRT="$(python3 -c 'import tensorrt; print(tensorrt.__version__)' 2>/dev/null)" && ok "TensorRT $TRT" || mal "python3 no encuentra tensorrt (viene con JetPack: python3-libnvinfer; estación 2)"
 ENG="$(python3 -c 'import json,os,sys; print(os.path.expanduser(json.load(open(sys.argv[1])).get("engine","")))' "$AQUI/decision.json" 2>/dev/null)"
 if [ -n "$ENG" ] && [ -f "$ENG" ]; then
   DICE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["engine_sha256"])' "$AQUI/decision.json")"
@@ -26,5 +26,10 @@ else
   mal "no encuentro el engine de decision.json (${ENG:-sin decision.json}): mac/llevar.sh y la estación 2"
 fi
 [ -f "$HOME/dojo/modelo/labels.json" ] && ok "labels.json en ~/dojo/modelo/" || mal "falta ~/dojo/modelo/labels.json (estación 2)"
-echo "activo nvargus-daemon: $(systemctl is-active nvargus-daemon 2>&1)"
+if command -v systemctl > /dev/null; then
+  A="$(systemctl is-active nvargus-daemon 2>&1)"
+  [ "$A" = active ] && ok "nvargus-daemon activo" || mal "nvargus-daemon: $A (sudo systemctl restart nvargus-daemon)"
+else
+  mal "no hay systemctl: ¿es una Jetson?"
+fi
 [ "$MAL" = 0 ] && echo "✓ lista para la estación 3" || { echo "✗ $MAL cosa(s) por arreglar"; exit 1; }
