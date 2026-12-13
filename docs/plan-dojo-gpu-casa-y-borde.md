@@ -1654,3 +1654,82 @@ Después: `python3 contenido.py <carpeta de probar.sh>` y revisar los supuestos 
    - Cuánto tarda cada tramo. Los 141 s de la muestra son inventados.
 6. **El BIOS.** Si la HP trae la opción de prender al volver la corriente: la muestra supone que no (`con-boton`).
 7. **Que nada se vea desde internet**, por el router y el celular (el paso 7).
+
+## Fase revisión A: lo que quedó (2026-12-12)
+
+**Publicado**: el commit 9de2225 está en `main` (BUILD b6ec8b667a38), con `check.mjs` en «todo bien», 20 de 20 pruebas del tablero dentro del check y 22 de 22 con `npm test` en `apps/tablero-ml`. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (llegó ≈ 2 min después del push);
+- las 8 páginas de `/gpu-casa/` son idénticas a `dist/`, cada una con su tarjeta «La teoría, en …», y con sus cajas de «Salida pendiente» intactas (9, 12, 3, 7, 8, 8, 8 y 14);
+- el zip de `gpu-casa-red` es idéntico al de `dist/` y, recién descomprimido, pasa `verificar.py mundo scripts entrada` (3/3).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (ninguna; `main` no había cambiado desde 9ee1790).
+
+**La hoja de corridas del dueño**: [`docs/corridas-gpu-casa.md`](corridas-gpu-casa.md). Junta, en orden, la identificación que quedó de la fase 0, las 8 hojas de A1 a A8 y los cierres de IA Privada 7 y 8 tal como están escritos. Arriba trae los supuestos que esas corridas confirman o cambian. Cada estación dice en qué línea de su `contenido.py` termina cada sección de `laptop.log`. **Manda sobre las hojas de este documento**, que se quedan como registro: en ellas las rutas de la Mac no eran iguales entre estaciones. Se arma con un script que toma las hojas de aquí y las notas de IA Privada 7 y 8 de la carpeta de la sesión (`revision-a-ip78-corrida.md`).
+
+**Lo que se revisó** (una revisión por pareja de estaciones, más un barrido de consistencia entre las 8 y la extracción de IA Privada 7 y 8):
+- **Hechos**, contra la documentación oficial y la web de hoy: Docker 29.10.2, Toolkit 1.20.2, el driver 621.47 (el paquete de laptop existe, ≈ 1 GB), las llaves de `.wslconfig`, `New-NetFirewallHyperVRule`, los builds de Windows 11 (se agregaron 26H1 = 28000 y 26H2 = 26300 al catálogo de A1), torch 2.15.0 con sus ruedas cu132 compiladas para cc 7.5 (ya no es «sin fuente»), la imagen de PyTorch, el texto del OOM, el exportador de ONNX, vLLM v0.35.0 (imagen, `TRITON_ATTN`, AWQ por Marlin, las líneas del log), las imágenes de llama.cpp v1.1.1, los commits de Qwen, la discusión 15013 de llama.cpp, los bits de NVML, `-pl`, LiteLLM 1.111.0 y Prometheus 3.16.0.
+- **Datos corregidos**:
+  - En las muestras de A5 y A6, el formato del log de vLLM 0.35.0: KV y concurrencia van en una sola línea, con las rutas reales del código y la línea de versión nueva. Además, `captura.py` lee la versión de las dos formas.
+  - A3: a dos mensajes de OOM de muestra les faltaba la sugerencia de `expandable_segments`.
+  - A2: el driver pesa ≈ 1 GB y Windows se queda con ≈ 3.9 GiB.
+  - A8: NAT es el modo de omisión (no «solo Windows 10»), y `red.ps1` pide el build 22621 para mirrored.
+  - La fila de la GTX 1660 Ti Mobile es de un llama.cpp modificado, y así se dice.
+  - Del plan se quitó «desde vLLM 0.34 vale 1.0» (sección 4 y la revisión).
+- **Claridad**: conceptos que se usaban antes de definirse: forward, backward, autograd, learning rate, logits, top-1, tensor cores, p95, TTFT, TPOT, `kv_unified`, LSA, VMCreatorId, UPnP, 401 y «22H2». Además:
+  - la página de A4 decía que el batch se cambia con `--batch`, pero `entrenar.sh` no lo acepta: ahora dice `caso.env`;
+  - los comandos de A2 ya coinciden con la hoja.
+- **Consistencia**:
+  - **A6 → A7 → A8**: si la estación 6 elige `llama-2`, A7 y A8 ya le dan 4,096 tokens por lugar (antes, 2,048 fijos). Lo calcula `ctx_slot()` de `mundo/comun.py` en A8 y los `caso.env` de las dos.
+  - **El driver del laboratorio** es el 621.47 en todas las estaciones. Solo la muestra de la RTX 2050 y las fichas de A1 conservan 581.57: son otra laptop o «antes de A2».
+  - **El disco**: A1 pide 60 GB (`DISCO_GB=60`, supuesto), con la cuenta de las estaciones 2 a 8.
+  - **Coinciden en las 8**: puertos, `Ubuntu-24.04`, `laptop-dojo`, imágenes, `REV_*`, el GGUF y los supuestos compartidos (`UTIL`, `WINDOWS_MIB`, `PROGRAMA_GIB`, 3,000 ms, 85 %, 85 °C).
+- **Ningún número sin medir se presenta como medido**: cada estación conserva todos sus comandos `propia` con `salida: null`. Las cifras de la laptop dicen muestra, supuesto o cuenta. El recuadro de IA Privada 3 sigue con sus valores de la laptop en `null`.
+- **Enlaces con Sensei e IA Privada**: ninguna de las 8 páginas los tenía, aunque `ramas.json` lo prometía. Ahora, `content/teoria-ramas.json` (escrito a mano) dice qué lección va con cada estación, y `apps/trueml/sync.mjs` revisa que exista y la vuelca en `content/sensei.json`:
+  - A1: IA Privada «De requisitos a hardware»;
+  - A2: Sensei «Empaquetado con Docker»;
+  - A3: Sensei «Memoria, caché y disco»;
+  - A4: Sensei «Entrenamiento y experimentos»;
+  - A5: IA Privada «Formatos de cuantización»;
+  - A6: IA Privada «Concurrencia»;
+  - A7: IA Privada «El cuarto»;
+  - A8: IA Privada «Gateway».
+
+  Cada una lleva además sus «también» y sus requisitos de Sensei. La rama B agrega ahí su bloque `borde`.
+- **`tools/build.mjs`**: excluye `modelos/` y `secretos/` de la raíz del kit (el tropiezo de A8). `mundo/modelos/` sigue viajando, porque `c01-rollout` lo usa.
+- **`verificar.py` contra la solución**:
+
+  | Estación | Checks | Fallas |
+  |---|---|---|
+  | A1 | 8/8 | 6/6 |
+  | A2 | 8/8 | 6/6 |
+  | A3 | 9/9 | 6/6 |
+  | A4 | 11/11 | 6/6 |
+  | A5 | 10/10 | 6/6 |
+  | A6 | 9/9 | 6/6 |
+  | A7 | 9/9 | 6/6 |
+  | A8 | 10/10 | 6/6 |
+
+  En las fallas, cada una rompe su check y vuelve a verde. A5 y A6 se probaron con el GGUF real. A7 y A8 no corrieron su ensayo en la Mac: no había GGUF en este worktree.
+
+**Decisiones sin el dueño** (regla 9):
+- Las rutas de la Mac: `~/dojo-aN/` para todas, con el kit más el `pipeline/` de la solución, y la ficha en `~/dojo-a1/equipo.json`. Las hojas de A1 a A3 usaban otras, y las de A3 a A6 copiaban de un `/ruta/a/…` que la estación 1 nunca dejaba (el `cp` fallaba en silencio y la corrida seguía con la muestra). Las páginas siguen diciendo `/ruta/a/…` para la persona que no es el dueño.
+- En la laptop, A2 se queda en `~/dojo/wsl/`. No se movió a `~/dojo/entorno/`, para no tocar scripts que nunca han corrido.
+- En la hoja, los cierres de IA Privada van al final, como pide este encargo. Hacerlos antes de A7 ahorra bajar la casa de A8: la hoja lo dice.
+- Al correr `sync.mjs` también cambiaron `apps/portada/data/dojo.json`, `apps/sensei/content/dojo.json` y `apps/ia-privada/content/datos/glosario-sensei.json`, que traían cambios pendientes de otras fases. **No se publicaron**: son de otras apps y no de esta fase. Queda para una sesión aparte correr `node apps/trueml/sync.mjs` y publicar esas tres apps.
+
+**Encontrado y no arreglado**:
+- El `$id` de `equipo.schema.json` (<https://dojo.trueml.app/gpu-casa/equipo.schema.json>) da 404. Es solo un identificador.
+- En la muestra «base» de A7, `sw_power_cap` está prendido el 99 % del tiempo a 56.5 de 80 W. Es una muestra; la corrida real dirá.
+- Las notas de A7 en este plan (27 preguntas, 4,593 tokens) no coinciden con su página (30, 5,133). Son dos ensayos reales distintos de la Mac.
+- En las muestras, `torchvision=0.29.2` probablemente lleva `+cu132` en la imagen real. Cambiarlo mueve huellas: lo corrige la corrida.
+- En A2, el `m9` de la página no corre `receta.py` antes de `revisar.py`, y la hoja sí.
+- IA Privada 7 y 8, tal como están escritas, tienen riesgos que la corrida confirma o tumba (el detalle está en la hoja):
+  - `python3.12-venv`;
+  - `/media` contra `/mnt/<letra>` en WSL;
+  - los `._*` de macOS en el disco exFAT;
+  - los 300 s de `pila.esperar`;
+  - que con `max-num-seqs 2` no haya *preemptions*;
+  - la alerta `MemoriaDelMotor`, que filtra `job="vllm-chat"`;
+  - choques con la regla `WSL-SSH` y el `ssh.socket` de A2.
+
+**Para la rama B**: el modelo que viaja sale de A4 en la Mac del dueño, `~/dojo-a4/modelo/` (`model.onnx` con opset 13, `labels.json`, `preprocesado.json`, `paridad.json`, `export.json`). Mientras no exista, B2 ensaya con el del ensayo de la Mac (fase A4, «Para la rama IA en el borde»). La teoría de B se agrega en `content/teoria-ramas.json`, con una llave `borde`.
