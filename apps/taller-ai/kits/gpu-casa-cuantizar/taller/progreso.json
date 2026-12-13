@@ -22,5 +22,15 @@
     }
   },
   "bitacora": [],
-  "verificaciones": []
+  "verificaciones": [
+    {
+      "fecha": "2026-12-12T22:44:39-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada"
+      ],
+      "fallan": []
+    }
+  ]
 }

@@ -17,7 +17,8 @@ services:
     profiles: ["llama"]
     image: ${LLAMA_IMAGEN}
     # Lo mismo de las estaciones 6 y 7: todas las capas en la GPU, flash attention, sin razonamiento, /metrics prendido.
-    # -np lugares a la vez y -c el total de contexto (LUGARES × CTX_SLOT): cada lugar tiene 2,048 tokens.
+    # -np lugares a la vez y -c el total de contexto (CTX_TOTAL = LUGARES × el contexto por lugar de la estación 6: 4,096 con
+    # 2 lugares o menos, 2,048 con más; mundo/comun.py → ctx_slot).
     command: ["-m", "/modelos/${GGUF_Q4}", "--alias", "${MOTOR_CONFIG}", "--host", "0.0.0.0", "--port", "8000",
               "-ngl", "99", "-fa", "on", "--reasoning", "off", "--metrics", "-np", "${LUGARES}", "-c", "${CTX_TOTAL}"]
     environment:

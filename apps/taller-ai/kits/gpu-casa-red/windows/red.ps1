@@ -34,7 +34,7 @@ $wslconfig = Join-Path $env:USERPROFILE '.wslconfig'
 $textoWsl = if (Test-Path $wslconfig) { Get-Content $wslconfig -Raw } else { '' }
 $modo = if ($textoWsl -match '(?im)^\s*networkingMode\s*=\s*mirrored') { 'mirrored' } else { 'nat' }
 $build = [Environment]::OSVersion.Version.Build
-if ($modo -eq 'mirrored' -and $build -lt 22000) { Write-Host "X El .wslconfig dice mirrored pero Windows es build $build (Windows 10): mirrored pide Windows 11 22H2."; exit 1 }
+if ($modo -eq 'mirrored' -and $build -lt 22621) { Write-Host "X El .wslconfig dice mirrored pero Windows es build $build: mirrored pide Windows 11 22H2 (build 22621) o mas nuevo."; exit 1 }
 
 # La tarjeta conectada: la de la ruta por omision (0.0.0.0/0) con la metrica mas baja. Su IP, su subred y su perfil.
 $ruta = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1

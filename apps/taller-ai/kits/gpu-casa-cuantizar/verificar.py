@@ -295,8 +295,8 @@ def check_examen() -> str:
 def check_captura() -> str:
     cap = modulo("captura")
     caps = {p.stem: leer_texto(p) for p in (MUESTRAS / "capturas").glob("*.txt")}
-    w = sin_hacer(cap.leer_windows, "NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 581.57")
-    exige(w == {"nombre": "NVIDIA GeForce RTX 2060", "total_mib": 6144, "usada_mib": 312, "driver": "581.57"}, f"leer_windows(): {w}")
+    w = sin_hacer(cap.leer_windows, "NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47")
+    exige(w == {"nombre": "NVIDIA GeForce RTX 2060", "total_mib": 6144, "usada_mib": 312, "driver": "621.47"}, f"leer_windows(): {w}")
     a = sin_hacer(cap.leer_captura, caps["awq-vllm"])
     la = a["log"]
     exige(a["estado"] == "listo" and a["motor_mib"] == 5549 and la.get("backend") == "TRITON_ATTN" and la.get("kernel_awq") == "MarlinLinearKernel"

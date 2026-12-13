@@ -171,7 +171,7 @@ e = {
 
 e["mapa"] = {
     "resumen": "En la estación 2 la laptop quedó con Docker y la GPU dentro del contenedor. Antes de entrenar ahí (estación 4) hace falta saber <b>cuánta memoria de la GPU</b> (la <b>VRAM</b>) pide la ResNet-50 del caso con fotos de 224 × 224, y <b>qué batch cabe</b>. "
-               "Se responde dos veces. <b>Con una cuenta, en tu Mac</b>: los pesos, los gradientes, los estados de AdamW y las activaciones que cada foto deja guardadas para el backward, contadas con PyTorch en la CPU; más lo que ya usa Windows, el contexto de CUDA y un margen. "
+               "Se responde dos veces. <b>Con una cuenta, en tu Mac</b>: los pesos, los gradientes, los estados de AdamW y las activaciones que cada foto deja guardadas para el backward (la pasada de regreso que calcula los gradientes), contadas con PyTorch en la CPU; más lo que ya usa Windows, el contexto de CUDA y un margen. "
                "<b>Midiendo, en la laptop</b>: un script del kit corre la misma red en el contenedor, sube el batch hasta que la GPU se llena (un <b>OOM</b>, a propósito) y anota lo que dicen PyTorch y <code>nvidia-smi</code>. "
                "Escribes cuatro programas: <code>presupuesto.py</code> (la cuenta), <code>contar.py</code> (los parámetros y las activaciones), <code>comparar.py</code> (la cuenta contra lo medido) y <code>oom.py</code> (el mensaje del OOM, leído). "
                "Cada término se explica en el paso donde se usa. Mientras no traigas tu medición, el kit trae <b>muestras</b> con la forma exacta de una real: no son de ninguna laptop.",
@@ -265,7 +265,7 @@ e["conceptos"] = [
       "Por eso la cuenta es «cuántos números × 4». En FP16 o BF16 son 2 bytes (estación 4).",
       "Confundir MB con MiB: PyTorch y nvidia-smi cuentan en MiB (1,048,576 bytes), no en millones."),
     c("gradiente", "Gradiente", "gradient (.grad)",
-      "Para cada parámetro, cuánto y hacia dónde moverlo para que la pérdida baje. El backward lo calcula y lo guarda en .grad: un número por parámetro, del mismo tamaño que los pesos.",
+      "Para cada parámetro, cuánto y hacia dónde moverlo para que la pérdida baje. Lo calcula el backward (la pasada de regreso, de la pérdida a la primera capa) y lo deja en .grad: un número por parámetro.",
       "Como la nota que le deja el maestro a cada respuesta: «súbele un poco», «bájale mucho».",
       "Al entrenar, los gradientes ocupan lo mismo que el modelo; al inferir, no existen.",
       "Olvidar que los gradientes siguen en la GPU entre un paso y otro, hasta el siguiente zero_grad."),
@@ -280,7 +280,7 @@ e["conceptos"] = [
       "Entran en los pesos (0.2 MiB en la ResNet-50), no en lo que se multiplica por 4.",
       "Contarlos como parámetros: <code>model.parameters()</code> no los trae; <code>model.buffers()</code> sí."),
     c("activaciones", "Activaciones guardadas", "saved activations, saved tensors for backward",
-      "Lo que cada capa calcula en el forward y deja guardado porque el backward lo necesita para su gradiente. Se guarda por cada foto: crece con el batch.",
+      "Lo que cada capa calcula en el forward (la pasada de ida: entra la foto, sale la predicción) y deja guardado porque el backward lo necesita para su gradiente. Se guarda por cada foto: crece con el batch.",
       "Como las hojas de cálculo de un examen: para revisar cada paso al final, hay que guardar cada paso.",
       "Es el bloque más grande al entrenar y el único que crece con el batch: decide qué batch cabe.",
       "Contar solo las salidas de las convoluciones: en la ResNet-50, BatchNorm y ReLU guardan el 97 %."),
@@ -290,7 +290,7 @@ e["conceptos"] = [
       "El batch es lo único que se ajusta para que el entrenamiento quepa sin cambiar el modelo.",
       "Pensar que el batch más grande que cabe es el mejor: también cambia cómo aprende (estación 4)."),
     c("inference-mode", "inference_mode y eval()", "torch.inference_mode(), model.eval()",
-      "inference_mode apaga autograd: nada se guarda para un backward. model.eval() es otra cosa: cambia cómo se portan BatchNorm y Dropout, pero sigue guardando todo.",
+      "inference_mode apaga autograd (lo que anota el forward para calcular gradientes): nada se guarda para un backward. model.eval() es otra cosa: cambia BatchNorm y Dropout, pero sigue guardando todo.",
       "Como copiar un examen a pluma (sin borrador) o a lápiz con todas las cuentas: eval() solo cambia la letra.",
       "Sin inference_mode, la inferencia ocupa casi lo que el entrenamiento: un servidor atiende un batch 10 veces menor.",
       "Creer que <code>model.eval()</code> basta para servir el modelo."),
@@ -385,7 +385,7 @@ G.append(dict(n=0, id="mundo", titulo="El kit en tu Mac",
         cmd(f"{V} estaticos contar prediccion comparar oom listo", L("p0 esqueleto"), "Es lo esperado: el esqueleto todavía no hace nada."),
     ],
     verifica="<code>verificar.py mundo scripts entrada</code> en verde: PyTorch 2.15.0 en el venv, las 10 muestras, <code>caso.env</code> del laboratorio, los scripts de la laptop sanos y la ficha y la medición de la misma tarjeta (si son muestras, lo dice).",
-    ojo="Si <code>mundo</code> dice que no encuentra torch, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>).",
+    ojo="Si <code>mundo</code> dice que no encuentra torch, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>). Y si <code>pip</code> dice que no encuentra <code>torchvision==0.29.2</code>: esa versión excluye Python 3.14.1 (lo dice su página de PyPI); crea el venv con otro Python (3.11 a 3.14, menos el 3.14.1).",
 ))
 
 G.append(dict(n=1, id="estaticos", titulo="Lo que ocupa el modelo antes de la primera foto",
@@ -451,8 +451,8 @@ G.append(dict(n=4, id="medir", titulo="En la laptop: medir hasta el OOM",
         cmd("bash -n laptop/medir.sh && echo \"laptop/medir.sh: sintaxis ok\"\ngrep -n \"^IMAGEN=\\|docker run\\|nvidia-smi\" laptop/medir.sh", L("p4 bash"), "Qué corre en la laptop y con qué imagen."),
         laptop("m4 copiar", "ssh laptop-dojo 'mkdir -p ~/dojo/vram'\nscp -r laptop caso.env laptop-dojo:~/dojo/vram/",
                "En tu Mac, desde la carpeta del kit. Lo que deberías ver: los dos archivos de <code>laptop/</code> y <code>caso.env</code> copiados, sin errores."),
-        laptop("m4 medir", "ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'",
-               f"En tu Mac (manda a la laptop). La primera vez baja la imagen (≈ 3.3 GB: de 5 a 30 min según tu internet); después ≈ 2 min. Lo que deberías ver (según la cuenta del paso 3, no medido): las secciones de la captura, el entrenamiento subiendo hasta un batch cercano a {B6}, y la sección <code>### oom</code> con «CUDA out of memory». Si la Mac se duerme, se corta: <code>caffeinate -i ssh …</code>."),
+        laptop("m4 medir", "caffeinate -i ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'",
+               f"En tu Mac (manda a la laptop). La primera vez baja la imagen (≈ 3.3 GB: de 5 a 30 min según tu internet); después ≈ 2 min. Lo que deberías ver (según la cuenta del paso 3, no medido): las secciones de la captura, el entrenamiento subiendo hasta un batch cercano a {B6}, y la sección <code>### oom</code> con «CUDA out of memory». <code>caffeinate -i</code> evita que la Mac se duerma a la mitad: si se duerme, la sesión de SSH se corta y la captura queda sin <code>### fin</code>."),
         laptop("m4 traer", "mkdir -p entrada/anteriores && mv entrada/medicion-cruda.txt entrada/anteriores/medicion-cruda-muestra.txt\nscp laptop-dojo:~/dojo/vram/medicion-cruda.txt entrada/\ngrep -n \"^### \" entrada/medicion-cruda.txt",
                "En tu Mac. La muestra queda en <code>entrada/anteriores/</code>. Lo que deberías ver: las 10 secciones, de <code>### windows</code> a <code>### fin</code>; si falta <code>### fin</code>, se cortó."),
         cmd(f"{V} scripts", L("p4 verificar")),

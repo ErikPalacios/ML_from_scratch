@@ -74,6 +74,13 @@ def caso() -> dict:
     return out
 
 
+def ctx_slot(lugares: int, c: dict | None = None) -> int:
+    """El contexto por lugar de llama.cpp, el de la estación 6: con SEQS_SEGURO lugares o menos, CTX_SLOT_SEGURO (llama-2: 4,096);
+    con más, CTX_SLOT_APUESTA (llama-8 y llama-4: 2,048). Así llama-2 sirve aquí con el mismo contexto que se midió en la 6."""
+    c = c or caso()
+    return int(c["CTX_SLOT_SEGURO"]) if int(lugares) <= int(c["SEQS_SEGURO"]) else int(c["CTX_SLOT_APUESTA"])
+
+
 def mapa_puertas(c: dict | None = None) -> dict[int, str]:
     """PUERTAS=2222:red,4000:red,… → {2222: "red", 4000: "red", …}: lo que cada puerto DEBE alcanzar."""
     c = c or caso()

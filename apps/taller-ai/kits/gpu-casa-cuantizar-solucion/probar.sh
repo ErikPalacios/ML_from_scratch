@@ -79,7 +79,7 @@ paso "p4 mac" python3 verificar.py mac
 
 # paso 5 · leer lo que deja la laptop
 usa pipeline/captura.py
-paso "p5 secciones" sh -c 'grep -n "^### " entrada/awq-vllm/captura.txt; echo; sed -n "/^### log/,/^### fin/p" entrada/awq-vllm/captura.txt | cut -c1-160'
+paso "p5 secciones" sh -c 'grep -n "^### " entrada/awq-vllm/captura.txt; echo; sed -n "/^### log/,/^### fin/p" entrada/awq-vllm/captura.txt | cut -c1-200'
 paso "p5 captura" python3 pipeline/captura.py
 paso "p5 nocabe" sh -c 'sed -n "/^### error/,/^### fin/p" entrada/fp16-4b-vllm/captura.txt | cut -c1-200'
 paso "p5 verificar" python3 verificar.py captura entrada

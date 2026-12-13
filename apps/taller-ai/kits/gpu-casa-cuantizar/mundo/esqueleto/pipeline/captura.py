@@ -6,7 +6,7 @@ y el KV cache según el propio motor, con qué backend corrió y, si no arrancó
     python pipeline/captura.py entrada/awq-vllm/captura.txt
 
 Contrato:
-- leer_windows(linea) -> dict | None: una línea de nvidia-smi.exe («NVIDIA GeForce RTX 2060, 6144 MiB, 812 MiB, 581.57») →
+- leer_windows(linea) -> dict | None: una línea de nvidia-smi.exe («NVIDIA GeForce RTX 2060, 6144 MiB, 812 MiB, 621.47») →
   {"nombre", "total_mib", "usada_mib", "driver"}; None si la línea no tiene esa forma.
 - leer_log(lineas) -> dict con lo que encuentre (lo que no está, no va):
   · vLLM: "version", "backend" (de «Using X attention backend»), "kernel_awq" (de «Using X for AutoAWQMarlinLinearMethod»,

@@ -148,7 +148,7 @@
     "pp512_fa": 635.21,
     "tg128_fa": 46.37,
     "build": "912ff8c1",
-    "nota": "solo en un comentario de la discusión, no en la tabla"
+    "nota": "solo en un comentario de la discusión, no en la tabla, y con un llama.cpp que quien lo corrió modificó para no usar tensor cores (la GTX 1660 Ti no los tiene)"
    }
   ]
  }

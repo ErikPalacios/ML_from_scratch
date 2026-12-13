@@ -142,7 +142,32 @@ const IA_TEORIA = (() => {
       mas: ls.slice(1).map((l) => ({ id: l.id, titulo: l.titulo, url: l.url })), requisitos: base };
   }).filter(Boolean) : [];
   for (const l of IA_TEORIA.lecciones) for (const d of l.dojo) if (!iaRama || !iaRama.estaciones.some((s) => s.id === d)) throw new Error(`ia-privada/content/lecciones/${l.id}.md: dojo: «${d}» no es una estación de la rama ia-privada`);
-  salidas.push([join(APPS_DIR, DOJO.carpeta, 'content', 'sensei.json'), JSON.stringify({ nota: datosRonda.nota, url: SENSEI.url, estaciones: [...estaciones, ...iaEst] }, null, 2) + '\n']);
+  // Las ramas con hardware propio (gpu-casa, y borde cuando llegue) toman su teoría de una lista escrita a mano,
+  // taller-ai/content/teoria-ramas.json: por estación, la lección principal (ia:<id> o sensei:<id>), otras de la misma
+  // app y las de Sensei que dan la base. Aquí solo se revisa que cada una exista y se le pone título y URL.
+  const teoriaRamas = JSON.parse(readFileSync(join(contenido, 'teoria-ramas.json'), 'utf8')).ramas;
+  const propiasEst = Object.entries(teoriaRamas).flatMap(([rid, mapa]) => {
+    const rama = ramas.find((r) => r.id === rid);
+    if (!rama) throw new Error(`taller-ai/content/teoria-ramas.json: la rama «${rid}» no está en ramas.json`);
+    return Object.entries(mapa).map(([eid, t]) => {
+      const s = rama.estaciones.find((x) => x.id === eid);
+      if (!s) throw new Error(`taller-ai/content/teoria-ramas.json: «${eid}» no es una estación de la rama ${rid}`);
+      const [app, id] = t.leccion.split(':');
+      const deIa = (lid) => {
+        const l = IA_TEORIA.lecciones.find((x) => x.id === lid);
+        if (!l) throw new Error(`taller-ai/content/teoria-ramas.json (${rid}/${eid}): la lección «${lid}» no existe en IA Privada`);
+        return { id: l.id, titulo: l.titulo, url: l.url };
+      };
+      const deSensei = (lid) => {
+        if (!valida(lid, `taller-ai/content/teoria-ramas.json (${rid}/${eid})`)) throw new Error(`taller-ai/content/teoria-ramas.json (${rid}/${eid}): la lección de Sensei «${lid}» no tiene .md`);
+        return leccion(lid);
+      };
+      if (app !== 'ia' && app !== 'sensei') throw new Error(`taller-ai/content/teoria-ramas.json (${rid}/${eid}): «${t.leccion}» debe empezar con ia: o sensei:`);
+      const una = app === 'ia' ? deIa : deSensei;
+      return { linea: rid, num: s.num, ...(app === 'ia' ? { app: 'IA Privada' } : {}), leccion: una(id), mas: (t.mas || []).map(una), requisitos: (t.requisitos || []).map(deSensei) };
+    });
+  });
+  salidas.push([join(APPS_DIR, DOJO.carpeta, 'content', 'sensei.json'), JSON.stringify({ nota: datosRonda.nota, url: SENSEI.url, estaciones: [...estaciones, ...iaEst, ...propiasEst] }, null, 2) + '\n']);
 }
 
 // Sensei dibuja sus diagramas con el mismo motor de la Ronda (carriles, recorridos, «por qué está aquí»):

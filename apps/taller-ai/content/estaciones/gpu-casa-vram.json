@@ -9,7 +9,7 @@
   "pregunta": "¿Cuánta memoria de la GPU pide un modelo de visión antes de correrlo, y qué batch cabe en una laptop de 6 GB? Primero con una cuenta: pesos, gradientes, estados del optimizador y activaciones. Después midiendo, y con un OOM provocado a propósito.",
   "version": "2026-12-12",
   "mapa": {
-    "resumen": "En la estación 2 la laptop quedó con Docker y la GPU dentro del contenedor. Antes de entrenar ahí (estación 4) hace falta saber <b>cuánta memoria de la GPU</b> (la <b>VRAM</b>) pide la ResNet-50 del caso con fotos de 224 × 224, y <b>qué batch cabe</b>. Se responde dos veces. <b>Con una cuenta, en tu Mac</b>: los pesos, los gradientes, los estados de AdamW y las activaciones que cada foto deja guardadas para el backward, contadas con PyTorch en la CPU; más lo que ya usa Windows, el contexto de CUDA y un margen. <b>Midiendo, en la laptop</b>: un script del kit corre la misma red en el contenedor, sube el batch hasta que la GPU se llena (un <b>OOM</b>, a propósito) y anota lo que dicen PyTorch y <code>nvidia-smi</code>. Escribes cuatro programas: <code>presupuesto.py</code> (la cuenta), <code>contar.py</code> (los parámetros y las activaciones), <code>comparar.py</code> (la cuenta contra lo medido) y <code>oom.py</code> (el mensaje del OOM, leído). Cada término se explica en el paso donde se usa. Mientras no traigas tu medición, el kit trae <b>muestras</b> con la forma exacta de una real: no son de ninguna laptop.",
+    "resumen": "En la estación 2 la laptop quedó con Docker y la GPU dentro del contenedor. Antes de entrenar ahí (estación 4) hace falta saber <b>cuánta memoria de la GPU</b> (la <b>VRAM</b>) pide la ResNet-50 del caso con fotos de 224 × 224, y <b>qué batch cabe</b>. Se responde dos veces. <b>Con una cuenta, en tu Mac</b>: los pesos, los gradientes, los estados de AdamW y las activaciones que cada foto deja guardadas para el backward (la pasada de regreso que calcula los gradientes), contadas con PyTorch en la CPU; más lo que ya usa Windows, el contexto de CUDA y un margen. <b>Midiendo, en la laptop</b>: un script del kit corre la misma red en el contenedor, sube el batch hasta que la GPU se llena (un <b>OOM</b>, a propósito) y anota lo que dicen PyTorch y <code>nvidia-smi</code>. Escribes cuatro programas: <code>presupuesto.py</code> (la cuenta), <code>contar.py</code> (los parámetros y las activaciones), <code>comparar.py</code> (la cuenta contra lo medido) y <code>oom.py</code> (el mensaje del OOM, leído). Cada término se explica en el paso donde se usa. Mientras no traigas tu medición, el kit trae <b>muestras</b> con la forma exacta de una real: no son de ninguna laptop.",
     "entra": [
       "la ficha de la estación 1 (<code>equipo.json</code>): el nombre de tu GPU y su VRAM",
       "la laptop como quedó en la estación 2: Docker Engine en WSL con el NVIDIA Container Toolkit, y tu Mac entrando con <code>ssh laptop-dojo</code>",
@@ -205,7 +205,7 @@
       "id": "gradiente",
       "termino": "Gradiente",
       "en": "gradient (.grad)",
-      "def": "Para cada parámetro, cuánto y hacia dónde moverlo para que la pérdida baje. El backward lo calcula y lo guarda en .grad: un número por parámetro, del mismo tamaño que los pesos.",
+      "def": "Para cada parámetro, cuánto y hacia dónde moverlo para que la pérdida baje. Lo calcula el backward (la pasada de regreso, de la pérdida a la primera capa) y lo deja en .grad: un número por parámetro.",
       "analogia": "Como la nota que le deja el maestro a cada respuesta: «súbele un poco», «bájale mucho».",
       "importa": "Al entrenar, los gradientes ocupan lo mismo que el modelo; al inferir, no existen.",
       "trampa": "Olvidar que los gradientes siguen en la GPU entre un paso y otro, hasta el siguiente zero_grad."
@@ -232,7 +232,7 @@
       "id": "activaciones",
       "termino": "Activaciones guardadas",
       "en": "saved activations, saved tensors for backward",
-      "def": "Lo que cada capa calcula en el forward y deja guardado porque el backward lo necesita para su gradiente. Se guarda por cada foto: crece con el batch.",
+      "def": "Lo que cada capa calcula en el forward (la pasada de ida: entra la foto, sale la predicción) y deja guardado porque el backward lo necesita para su gradiente. Se guarda por cada foto: crece con el batch.",
       "analogia": "Como las hojas de cálculo de un examen: para revisar cada paso al final, hay que guardar cada paso.",
       "importa": "Es el bloque más grande al entrenar y el único que crece con el batch: decide qué batch cabe.",
       "trampa": "Contar solo las salidas de las convoluciones: en la ResNet-50, BatchNorm y ReLU guardan el 97 %."
@@ -250,7 +250,7 @@
       "id": "inference-mode",
       "termino": "inference_mode y eval()",
       "en": "torch.inference_mode(), model.eval()",
-      "def": "inference_mode apaga autograd: nada se guarda para un backward. model.eval() es otra cosa: cambia cómo se portan BatchNorm y Dropout, pero sigue guardando todo.",
+      "def": "inference_mode apaga autograd (lo que anota el forward para calcular gradientes): nada se guarda para un backward. model.eval() es otra cosa: cambia BatchNorm y Dropout, pero sigue guardando todo.",
       "analogia": "Como copiar un examen a pluma (sin borrador) o a lápiz con todas las cuentas: eval() solo cambia la letra.",
       "importa": "Sin inference_mode, la inferencia ocupa casi lo que el entrenamiento: un servidor atiende un batch 10 veces menor.",
       "trampa": "Creer que <code>model.eval()</code> basta para servir el modelo."
@@ -433,7 +433,7 @@
         }
       ],
       "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: PyTorch 2.15.0 en el venv, las 10 muestras, <code>caso.env</code> del laboratorio, los scripts de la laptop sanos y la ficha y la medición de la misma tarjeta (si son muestras, lo dice).",
-      "ojo": "Si <code>mundo</code> dice que no encuentra torch, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>)."
+      "ojo": "Si <code>mundo</code> dice que no encuentra torch, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>). Y si <code>pip</code> dice que no encuentra <code>torchvision==0.29.2</code>: esa versión excluye Python 3.14.1 (lo dice su página de PyPI); crea el venv con otro Python (3.11 a 3.14, menos el 3.14.1)."
     },
     {
       "n": 1,
@@ -624,8 +624,8 @@
           "salida": null
         },
         {
-          "code": "ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'",
-          "nota": "En tu Mac (manda a la laptop). La primera vez baja la imagen (≈ 3.3 GB: de 5 a 30 min según tu internet); después ≈ 2 min. Lo que deberías ver (según la cuenta del paso 3, no medido): las secciones de la captura, el entrenamiento subiendo hasta un batch cercano a 53, y la sección <code>### oom</code> con «CUDA out of memory». Si la Mac se duerme, se corta: <code>caffeinate -i ssh …</code>.",
+          "code": "caffeinate -i ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'",
+          "nota": "En tu Mac (manda a la laptop). La primera vez baja la imagen (≈ 3.3 GB: de 5 a 30 min según tu internet); después ≈ 2 min. Lo que deberías ver (según la cuenta del paso 3, no medido): las secciones de la captura, el entrenamiento subiendo hasta un batch cercano a 53, y la sección <code>### oom</code> con «CUDA out of memory». <code>caffeinate -i</code> evita que la Mac se duerma a la mitad: si se duerme, la sesión de SSH se corta y la captura queda sin <code>### fin</code>.",
           "donde": "propia",
           "salida": null
         },

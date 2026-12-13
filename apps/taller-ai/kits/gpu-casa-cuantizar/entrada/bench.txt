@@ -3,7 +3,7 @@
 ### comando
 docker run --rm --gpus all -v /home/dueno/dojo/cuantizar/modelos:/modelos:ro -e CUDA_CACHE_PATH=/cache/nv -e CUDA_CACHE_MAXSIZE=4294967296 -v /home/dueno/dojo/cuantizar/cache/nv:/cache/nv ghcr.io/ggml-org/llama.cpp:full-cuda12-v1.1.1 --bench -m /modelos/llama-2-7b.Q4_0.gguf -ngl 99 -fa 0,1
 ### windows-antes
-NVIDIA GeForce RTX 2060, 6144 MiB, 309 MiB, 581.57
+NVIDIA GeForce RTX 2060, 6144 MiB, 309 MiB, 621.47
 ### dispositivo
   Device 0: NVIDIA GeForce RTX 2060, compute capability 7.5, VMM: yes
 ### tabla

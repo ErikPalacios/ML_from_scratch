@@ -265,7 +265,7 @@ e["conceptos"] = [
       "Tomar un modelo que ya aprendió de muchas fotos (ImageNet: 1.28 millones, 1000 clases) y seguir entrenándolo con las tuyas. Se cambia la última capa por una de tus clases.",
       "Como contratar a un chef con experiencia y enseñarle tu menú: no aprende a cocinar desde cero.",
       "Con 1,710 fotos no se entrena una ResNet-50 desde cero. Los pesos de partida (IMAGENET1K_V2, 97.8 MB, se bajan una vez) ya ven bordes, texturas y formas.",
-      "Creer que «ajustar» es congelar todo menos la última capa: aquí se entrena toda la red, con una tasa chica."),
+      "Creer que «ajustar» es congelar todo menos la última capa: aquí se entrena toda la red, con una tasa de aprendizaje chica (learning rate: cuánto se mueve cada peso en un paso; aquí 3e-4)."),
     c("clases-gruesas", "Clases y label", "class label, label index",
       "El dataset tiene 81 clases finas (Golden Delicious, Granny Smith…) agrupadas en gruesas (Apple). El caso usa 13 gruesas; el label de cada una es su posición en CLASES_GRUESAS.",
       "Como los números de los casilleros: el 0 es de Juice porque así se repartieron el primer día.",
@@ -292,7 +292,7 @@ e["conceptos"] = [
       "Aquí 5 épocas bastan: el modelo ya sabía ver; solo aprende las 13 clases.",
       "Medir la velocidad con la primera época: calienta (cuDNN elige algoritmos, arrancan los workers)."),
     c("fp16", "FP16", "half precision, float16",
-      "Un número en 16 bits (2 bytes): 5 de exponente y 10 de mantisa. Ocupa la mitad que FP32 y los tensor cores lo multiplican mucho más rápido, pero su rango es corto: de ≈ 6e-8 a 65,504.",
+      "Un número en 16 bits (2 bytes): 5 de exponente y 10 de mantisa. Ocupa la mitad que FP32 y los tensor cores (unidades que multiplican matrices de un golpe) lo hacen mucho más rápido. Rango corto: ≈ 6e-8 a 65,504.",
       "Como una regla de 30 cm: rápida y cómoda, pero no mide ni micras ni kilómetros.",
       "En la RTX 2060, los tensor cores trabajan en FP16: ahí está la aceleración.",
       "Convertir todo el modelo a FP16 (model.half()) para entrenar: los pesos y AdamW se quedan en FP32."),
@@ -330,7 +330,7 @@ e["conceptos"] = [
       "El camino de PyTorch a la GPU de las Mac con Apple Silicon. Comparte la RAM con el sistema. Sirve para probar el entrenamiento en tu Mac antes de mandarlo a la laptop.",
       "Como ensayar la obra en la sala de tu casa antes del teatro.",
       "El mismo entrenar.py corre en la Mac y en la laptop: solo cambia --dispositivo.",
-      "Concluir de la Mac cómo irá FP16 en la laptop: en la Mac, FP16 no aceleró (medido en el paso 6); en los tensor cores de la RTX, sí."),
+      "Concluir de la Mac cómo irá FP16 en la laptop: en la Mac, FP16 no aceleró (medido en el paso 6); en los tensor cores de la RTX debería acelerar (NVIDIA lo documenta; tu escalera del paso 9 lo mide)."),
     c("exactitud", "Exactitud y matriz de confusión", "accuracy, confusion matrix",
       "Exactitud: fotos bien clasificadas ÷ fotos. La matriz de confusión cuenta, para cada clase real, qué predijo el modelo: ahí se ven los pares que confunde.",
       "Como la calificación del examen y, aparte, la lista de qué preguntas fallaste y con qué respuesta.",
@@ -347,7 +347,7 @@ e["conceptos"] = [
       "La Jetson del caso pide el clásico; un equipo con TensorRT nuevo podría usar el nuevo.",
       "Pedirle opset 13 al nuevo y no leer el warning: el archivo dice 18."),
     c("paridad", "Paridad", "numerical parity, PyTorch vs ONNX Runtime",
-      "Correr las mismas fotos en PyTorch y en ONNX Runtime y comparar: el mismo top-1 en todas y la diferencia máxima de los logits ≤ 0.001 (FP32 contra FP32), con batch 1 y con batch N.",
+      "Correr las mismas fotos en PyTorch y en ONNX Runtime: misma clase ganadora (top-1) y diferencia máxima de los logits (los 13 números de salida) ≤ 0.001 (FP32 contra FP32), con batch 1 y con batch N.",
       "Como comparar la traducción de un contrato con el original, cláusula por cláusula.",
       "Prueba que el archivo es el mismo modelo. paridad.json viaja a la Jetson para comparar su engine.",
       "Probar solo con batch 1: el eje del batch es dinámico y también se prueba."),
@@ -403,7 +403,7 @@ G.append(dict(n=0, id="mundo", titulo="El kit en tu Mac",
         cmd(f"{V} datos paso epoca escalera mac comparar exportar listo", L("p0 esqueleto"), "Es lo esperado: el esqueleto todavía no hace nada (y las fotos todavía no están)."),
     ],
     verifica="<code>verificar.py mundo scripts entrada</code> en verde: las versiones del venv, las 9 muestras, los índices, <code>caso.env</code> del laboratorio, los scripts sanos y la ficha y las capturas de la misma tarjeta (si son muestras, lo dice).",
-    ojo="Si <code>mundo</code> dice que no encuentra torch u onnx, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>).",
+    ojo="Si <code>mundo</code> dice que no encuentra torch u onnx, el venv no está activo: <code>source .venv/bin/activate</code> (el prompt empieza con <code>(.venv)</code>). Y si <code>pip</code> dice que no encuentra <code>torchvision==0.29.2</code>: esa versión excluye Python 3.14.1 (lo dice su página de PyPI); crea el venv con otro Python (3.11 a 3.14, menos el 3.14.1).",
 ))
 
 G.append(dict(n=1, id="elegir", titulo="Las fotos: bajarlas y elegir las 13 clases",
@@ -445,8 +445,8 @@ G.append(dict(n=2, id="datos", titulo="Contar, medir las fotos y escribir el man
 G.append(dict(n=3, id="paso", titulo="Un paso de entrenamiento: FP32, FP16 mixto y acumulación",
     objetivo="construir(), escalador() y paso(): la ResNet-50 con su capa nueva; un paso con autocast y GradScaler en FP16 (apagado en FP32); y la acumulación de gradientes.",
     conceptos=["fine-tuning", "fp16", "bf16", "autocast", "gradscaler", "acumulacion"],
-    explica="<code>construir()</code> toma la ResNet-50 de torchvision con los <b>pesos de ImageNet</b> y cambia su última capa (<code>fc</code>, de 2048 entradas a 1000 clases) por una nueva de 2048 a 13, con pesos al azar. Eso es el <b>ajuste fino</b>: lo que la red ya sabe ver (bordes, texturas, formas) se queda; se entrena toda, con una tasa chica, para que aprenda tus clases. "
-            "Un <b>paso</b> es: forward, pérdida, backward y mover los pesos. En <b>FP16 mixto</b>, el forward va dentro de <code>torch.autocast</code>: cada operación elige su tipo (convoluciones en FP16, la pérdida en FP32), y los pesos siguen en FP32. "
+    explica="<code>construir()</code> toma la ResNet-50 de torchvision con los <b>pesos de ImageNet</b> y cambia su última capa (<code>fc</code>, de 2048 entradas a 1000 clases) por una nueva de 2048 a 13, con pesos al azar. Eso es el <b>ajuste fino</b>: lo que la red ya sabe ver (bordes, texturas, formas) se queda; se entrena toda, con una tasa de aprendizaje (learning rate) chica, 3e-4, para que aprenda tus clases. "
+            "Un <b>paso</b> es: forward (las fotos pasan por la red y salen 13 números por foto, los <b>logits</b>), pérdida (qué tan lejos quedaron de la clase correcta), backward (PyTorch calcula el gradiente de cada peso) y mover los pesos (AdamW). En <b>FP16 mixto</b>, el forward va dentro de <code>torch.autocast</code>: cada operación elige su tipo (convoluciones en FP16, la pérdida en FP32), y los pesos siguen en FP32. "
             "FP16 tiene un rango corto: un gradiente menor que ≈ 6e-8 se vuelve cero. El <b>GradScaler</b> multiplica la pérdida por 65,536 antes del backward y divide los gradientes antes de mover los pesos; si alguno sale inf o NaN, salta el paso y baja la escala a la mitad. En FP32 se apaga y el mismo código hace un paso normal. "
             "<b>BF16</b> no necesitaría escalador (tiene el rango de FP32), pero la RTX 2060 es Turing: sus tensor cores hacen FP16. "
             "La <b>acumulación</b>: con <code>acumular</code> = 4, cuatro batches suman sus gradientes (cada pérdida dividida entre 4) y el optimizador se mueve una vez.",
@@ -551,7 +551,7 @@ G.append(dict(n=9, id="laptop", titulo="En la laptop: la escalera y las tres cor
     objetivo="Copiar el kit a la laptop, bajar las fotos allá, y correr la escalera y las corridas FP32, FP16 y acumulando con entrenar.sh, desde tu Mac.",
     conceptos=["dataloader", "escalera", "autocast"],
     explica="La laptop corre <b>tu</b> <code>entrenar.py</code>: <code>entrenar.sh</code> lo lanza en el contenedor de PyTorch con la GPU, con <code>--ipc=host</code> (los workers del DataLoader pasan los batches por memoria compartida, y Docker le da solo 64 MB al contenedor), como tu usuario (los archivos quedan tuyos) y con los pesos de ImageNet en <code>cache/</code>. "
-            "Cuatro corridas, una a la vez: la <b>escalera</b> en FP32 y FP16 hasta el OOM (≈ 3 min); <b>fp32</b> con batch 48, <b>fp16</b> con batch 96, y <b>acum</b> con 16 × 4, cada una de 5 épocas con todas las fotos (de 4 a 6 min). Los batches son los de <code>caso.env</code>; si tu escalera dice otros, se cambian con <code>--batch</code>. "
+            "Cuatro corridas, una a la vez: la <b>escalera</b> en FP32 y FP16 hasta el OOM (≈ 3 min); <b>fp32</b> con batch 48, <b>fp16</b> con batch 96, y <b>acum</b> con 16 × 4, cada una de 5 épocas con todas las fotos (de 4 a 6 min). Los batches son los de <code>caso.env</code> (<code>BATCH_FP32</code>, <code>BATCH_FP16</code>, <code>BATCH_ACUM</code>): <code>entrenar.sh</code> solo recibe el modo. Si tu escalera dice otros, cámbialos en tu <code>caso.env</code> y cópialo otra vez a la laptop (<code>scp caso.env laptop-dojo:~/dojo/entrenar/</code>). "
             "Antes: cierra en Windows lo que use la GPU, deja la laptop conectada (no tiene batería) y que la Mac no se duerma (<code>caffeinate -i ssh …</code>). Las salidas de la laptop no están en esta página hasta la primera corrida: nada de lo que sale de tu equipo se inventa.",
     codigo=[archivo("laptop/entrenar.sh", "bash", "Viene en el kit.", base=KIT)],
     comandos=[
@@ -563,7 +563,7 @@ G.append(dict(n=9, id="laptop", titulo="En la laptop: la escalera y las tres cor
         laptop("m9 escalera", "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh escalera'",
                f"En tu Mac (manda a la laptop): ≈ 3 min (más la imagen de PyTorch, si no hiciste la estación 3). Lo que deberías ver (según la cuenta del precálculo «batch», no medido): FP32 subiendo hasta cerca de {PB32} y FP16 hasta cerca de {PB16}, cada una con su <code>-oom</code> y «CUDA out of memory»."),
         laptop("m9 fp32", "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp32'",
-               "≈ 5 min. Lo que deberías ver: una línea por época (la pérdida bajando y la exactitud de val subiendo), y al final la captura con <code>### prueba</code> y <code>### fin</code>. Si sale OOM, tu laptop aguanta menos que la muestra: usa el máximo FP32 de tu escalera con <code>--batch</code> (pide ayuda a Claude para el comando)."),
+               "≈ 5 min. Lo que deberías ver: una línea por época (la pérdida bajando y la exactitud de val subiendo), y al final la captura con <code>### prueba</code> y <code>### fin</code>. Si sale OOM, tu laptop aguanta menos que la muestra: pon en <code>BATCH_FP32</code> de tu <code>caso.env</code> el batch FP32 más grande de tu escalera que dejó ≥ 512 MiB libres, cópialo otra vez (<code>scp caso.env laptop-dojo:~/dojo/entrenar/</code>) y repite."),
         laptop("m9 fp16", "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh fp16'",
                "≈ 4 min. Lo que deberías ver: lo mismo, más rápido; en la época 1, algunos pasos <code>saltados</code> y la <code>escala</code> bajando desde 65,536 (el GradScaler buscando su escala)."),
         laptop("m9 acum", "caffeinate -i ssh laptop-dojo 'bash ~/dojo/entrenar/laptop/entrenar.sh acum'",

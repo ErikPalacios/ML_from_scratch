@@ -136,7 +136,7 @@ def corrida(nombre: str) -> dict:
     temp = re.search(r"reposo ([\d.]+) °C → máxima ([\d.]+) °C · p95 de los últimos 5 min ([\d.]+) °C", b).groups()
     reloj = re.search(r"Reloj de la GPU: ([\d.]+) MHz el minuto 1 → ([\d.]+) MHz", b).groups()
     return {"s10": t[0], "m1": t[1], "m10": t[2], "m20": t[3], "ret": t[4], "sost": t[5], "reposo": temp[0], "tmax": temp[1], "t95": temp[2],
-            "reloj1": reloj[0].removesuffix(".0"), "reloj20": reloj[1].removesuffix(".0"), "frenos": num(r"Frenos [^:]*: (.*)", b), "config": num(r"· (\S+) con", b)}
+            "reloj1": reloj[0].removesuffix(".0"), "reloj20": reloj[1].removesuffix(".0"), "frenos": num(r"Frenos [^:\n]*: ([^\n]*)", b), "config": num(r"· (\S+) con", b)}
 
 
 B, VEN, AJ = corrida("base"), corrida("ventilada"), corrida("ajustada")
@@ -390,7 +390,7 @@ G.append(dict(n=1, id="criterio", titulo="El criterio, antes de medir",
     objetivo="Leer CRITERIO.md y sus cifras en caso.env: qué es «estable», cuál configuración se queda, y lo que el criterio no mide.",
     conceptos=["criterio", "retencion"],
     explica="Antes de prender nada se decide <b>qué cuenta como bien</b>. Con el calor es más tentador que nunca mover la raya: después de 20 minutos viendo bajar la curva, «80 % también está bien» suena razonable. Por eso el kit trae <code>CRITERIO.md</code>, escrito el día que se armó la estación, y cada <code>carga.json</code> guarda su huella. "
-            "Una configuración es <b>estable</b> si, en 20 minutos de carga sostenida: (1) en el último minuto escribe al menos el <b>85 %</b> de lo que escribía en el primero (la <b>retención</b>; es la cifra del caso), contado con el contador del motor en minutos enteros; (2) el <b>p95 de la temperatura</b> de los últimos 5 minutos es ≤ 85 °C; (3) no falla ninguna pregunta. "
+            "Una configuración es <b>estable</b> si, en 20 minutos de carga sostenida: (1) en el último minuto escribe al menos el <b>85 %</b> de lo que escribía en el primero (la <b>retención</b>; es la cifra del caso), contado con el contador del motor en minutos enteros; (2) el <b>p95 de la temperatura</b> de los últimos 5 minutos es ≤ 85 °C (el <i>percentil 95</i>: ordenas las 300 lecturas de esos 5 minutos y tomas la que deja abajo al 95 %; así un pico de un segundo no decide, pero 15 segundos calientes sí); (3) no falla ninguna pregunta. "
             "El 85 °C es un <b>supuesto</b>: NVIDIA no publica a qué temperatura frena la 2060 de laptop (cada fabricante la ajusta). Tu tarjeta te dirá las suyas en el paso 6. "
             "Se queda la que pasa y escribe <b>más tokens/s en los últimos 5 minutos</b> (lo sostenido, no el arranque); si dos quedan a menos de 5 %, la más fría. Si ninguna pasa, se dice, y no se baja la raya.",
     codigo=[archivo("CRITERIO.md", "markdown", "Viene en el kit. No se toca después de medir.", base=KIT)],
@@ -400,7 +400,7 @@ G.append(dict(n=1, id="criterio", titulo="El criterio, antes de medir",
         cmd(f"{V} criterio", L("p1 verificar"), "Que <code>CRITERIO.md</code> y <code>caso.env</code> digan lo mismo, y que las cargas de <code>entrada/</code> se midieran con él."),
     ],
     verifica="<code>verificar.py criterio</code> en verde.",
-    ojo="<code>CRITERIO.md</code> también dice lo que <b>no</b> mide: lo que vive cada persona (TTFT y TPOT: la estación 6), horas de uso (20 minutos dicen si llega a un equilibrio, no qué pasa en 3 horas) y el cuarto (la temperatura ambiente va en la nota de cada corrida).",
+    ojo="<code>CRITERIO.md</code> también dice lo que <b>no</b> mide: lo que vive cada persona (TTFT y TPOT, cuánto espera la primera palabra y cada palabra siguiente: la estación 6), horas de uso (20 minutos dicen si llega a un equilibrio, no qué pasa en 3 horas) y el cuarto (la temperatura ambiente va en la nota de cada corrida).",
 ))
 
 G.append(dict(n=2, id="registro", titulo="El registro: leerlo y decodificar los frenos",
@@ -426,7 +426,7 @@ G.append(dict(n=3, id="curva", titulo="La curva: tokens/s de un contador",
     explica="El motor no dice «voy a 150 tokens/s»: publica un <b>contador</b> en <code>/metrics</code> que solo sube. La velocidad sale como la de un coche con su odómetro: lo que subió ÷ el tiempo. <code>tasa()</code> toma la última lectura antes de cada extremo y divide. "
             "Si el contador <b>baja</b>, el motor se reinició a media corrida y volvió a contar desde cero: esa resta daría una velocidad falsa. <code>tasa()</code> se queja con un error que dice «se reinició» (la muestra <code>rotos/reinicio.txt</code> lo prueba). "
             "En llama.cpp, <code>tokens_predicted_total</code> sube cuando <b>termina</b> cada respuesta, no token por token (lo vio el ensayo de la Mac). Por eso: el punto de los 10 s usa el contador de <b>pasos</b> (<code>n_decode_total</code>, sube en cada paso) × los lugares; los minutos 1, 10 y 20 usan el de tokens en un minuto entero; y la curva va en <b>ventanas</b> de 30 s. "
-            f"<code>resumen()</code> viene hecho y junta todo: la <b>retención</b> (minuto 20 ÷ minuto 1), lo sostenido de los últimos 5 minutos, la temperatura (p95 de los últimos 5 min), el reloj del minuto 1 y del último, y en qué % de la carga estuvo cada freno. Con la MUESTRA base: {B['m1']} tokens/s en el minuto 1 y {B['m20']} en el 20, retiene <b>{B['ret']} %</b>, con el reloj de {B['reloj1']} a {B['reloj20']} MHz y la temperatura en {B['tmax']} °C. "
+            f"<code>resumen()</code> viene hecho y junta todo: la <b>retención</b> (minuto 20 ÷ minuto 1), lo sostenido de los últimos 5 minutos, la temperatura (p95 de los últimos 5 min), el reloj del minuto 1 y del último, y en qué % de la carga estuvo cada freno. Con la MUESTRA base: {B['m1']} tokens/s en el minuto 1 y {B['m20']} en el 20, retiene <b>{B['ret']} %</b>, con el reloj de {B['reloj1']} a {B['reloj20']} MHz, y la temperatura subió hasta {B['tmax']} °C (su p95 de los últimos 5 min, {B['t95']} °C). "
             f"Ventilada: retiene {VEN['ret']} % a {VEN['t95']} °C. Ajustada (4 a la vez): {AJ['ret']} % a {AJ['t95']} °C, pero escribe menos: {AJ['sost']} contra {VEN['sost']} tokens/s.",
     codigo=[{"lang": "python", "path": "pipeline/curva.py", "code": funciones("pipeline/curva.py", ["tasa", "ventanas"]),
              "nota": "<code>resumen()</code>, <code>leer_corrida()</code>, <code>markdown()</code> y <code>main()</code> vienen hechos: léelos, usan tus cuatro funciones."}],
@@ -557,7 +557,7 @@ def historia(falla_: str) -> str:
 
 def falla(id_, concepto, check, sintoma, hipotesis, confirma_code, arreglo, confirma=None):
     t = num(r"\[solo para Claude\] falla: \S+ · tipo: (\S+) · (.*?)\n", F(f"{id_} romper") + "\n", 0)
-    return {"id": id_, "titulo": num(r"tipo: \S+ · (.*)", t).strip(), "tipo": num(r"tipo: (\S+)", t), "historia": historia(id_), "sintoma": sintoma,
+    return {"id": id_, "titulo": num(r"tipo: \S+ · ([^\n]*)", t).strip(), "tipo": num(r"tipo: (\S+)", t), "historia": historia(id_), "sintoma": sintoma,
             "hipotesis": hipotesis, "confirma": cmd(confirma_code, confirma if confirma is not None else F(f"{id_} confirma")), "arreglo": arreglo, "concepto": concepto, "check": check}
 
 
@@ -616,7 +616,7 @@ e["repaso"] = {
     "entrevista": [
         {"q": "Tu servicio de LLM en una GPU de laptop rinde bien en la demo y lento a media clase. ¿Qué mides?", "a": "Una carga sostenida del largo real (20 minutos o más), con un registro por segundo en un solo reloj: el contador de tokens del motor y la telemetría de la GPU (temperatura, reloj, potencia, motivos de freno). Comparo el minuto 1 contra el último y veo qué freno se prendió: si es el tope de potencia, es el diseño de la laptop; si es temperatura, es la ventilación."},
         {"q": "¿Cómo sacas tokens por segundo de /metrics?", "a": "De un counter: la diferencia entre dos lecturas ÷ el tiempo entre ellas, nunca de un gauge que ya es un promedio. Reviso que el contador no haya bajado (un reinicio) y elijo una ventana larga si el contador sube a saltos, como el de tokens de llama.cpp, que sube al terminar cada respuesta."},
-        {"q": "¿Por qué no simplemente subes el power limit con nvidia-smi -pl?", "a": "En laptops, el límite lo fija el fabricante en el firmware y nvidia-smi responde que no está soportado (y aun así imprime «All done.»). Lo verifico releyendo power.limit. Lo que sí controlo es la carga (personas a la vez, tokens por respuesta), la ventilación y el modo de energía del sistema."},
+        {"q": "¿Por qué no simplemente subes el power limit con nvidia-smi -pl?", "a": "En laptops, el límite lo fija el fabricante en el firmware y, según lo que se reporta en el foro de NVIDIA, nvidia-smi responde que no está soportado (y aun así imprime «All done.»). Lo verifico releyendo power.limit. Lo que sí controlo es la carga (personas a la vez, tokens por respuesta), la ventilación y el modo de energía del sistema."},
         {"q": "¿Qué significa clocks_event_reasons.active = 0x24?", "a": "Es una máscara de bits: 0x4 (sw_power_cap, el driver baja el reloj para no pasar del límite de potencia) más 0x20 (sw_thermal_slowdown, para no pasar de su temperatura máxima de operación). Varios motivos pueden estar activos a la vez, así que se prueba bit por bit."},
         {"q": "¿Por qué escribir el criterio de estabilidad antes de medir?", "a": "Porque después de ver bajar la curva, mover la raya es lo más tentador: el criterio termina eligiendo lo que ya querías. Escrito antes, con sus cifras versionadas y una huella en cada corrida, la medición decide y cualquiera puede revisar que nadie lo movió."},
     ],

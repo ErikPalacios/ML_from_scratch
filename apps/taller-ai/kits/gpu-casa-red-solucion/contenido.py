@@ -213,14 +213,14 @@ e["precalculos"] = {
         {"id": "rpm", "pregunta": "¿Cuántas preguntas por minuto hace el aula? ¿Dónde va el tope de la llave?",
          "formula": "preguntas por minuto = personas que el motor atiende a la vez × 60 ÷ segundos por respuesta; el tope, varias veces arriba",
          "ref": {"cuenta": "8 a la vez, respuestas de ≈ 10 s (256 tokens)", "valor": f"≈ {POR_MIN} por minuto, con 8 o con 16 personas (las demás esperan)"},
-         "taller": {"cuenta": f"AULA_RPM={CASO['AULA_RPM']} contra {POR_MIN}", "valor": num(r"AULA_RPM=120: (.*)", RPM)},
+         "taller": {"cuenta": f"AULA_RPM={CASO['AULA_RPM']} contra {POR_MIN}", "valor": num(r"AULA_RPM=120: ([^\n]*)", RPM)},
          "decide": "El tope es para el script que se cicla, no para la clase. LiteLLM no hace fila: al pasarse contesta 429 al momento. Si lo pones justo, rechaza a la clase en vez de dejarla esperar.",
          "conceptos": ["rpm", "fila"],
          "comprueba": cmd(PY("pc rpm"), RPM, "En tu Mac."), "confirma": "Paso 5: la tanda «fila» sin un solo 429."},
         {"id": "publicar", "pregunta": "¿Qué cambia entre publicar en 127.0.0.1:8000 y en 0.0.0.0:8000?",
          "formula": "la dirección en la que escucha un servicio decide quién puede llegar, ANTES que cualquier firewall",
          "ref": {"cuenta": "el motor no pide llave", "valor": "127.0.0.1: solo la laptop; 0.0.0.0: toda la red, si el firewall deja"},
-         "taller": {"cuenta": "tu plan con PUERTAS", "valor": num(r"✓ (.*)", PLAN)},
+         "taller": {"cuenta": "tu plan con PUERTAS", "valor": num(r"✓ ([^\n]*)", PLAN)},
          "decide": "Lo que no pide llave (el motor) o guarda llaves (Postgres) no se publica en la red. Lo que sí (el gateway, las métricas), en 0.0.0.0 y con el firewall de guardia.",
          "conceptos": ["escuchar", "publicar"],
          "comprueba": cmd(PY("pc publicar"), L("pc publicar"), "En tu Mac."), "confirma": "Paso 2: <code>publicar()</code> y <code>casa/casa.env</code>."},
@@ -286,7 +286,7 @@ e["conceptos"] = [
       "Ya no hace falta reenviar puertos; pero lo que entra pasa por el firewall de Hyper-V, que bloquea por omisión.",
       "Prender mirrored y esperar que funcione sin regla: el firewall de Hyper-V lo bloquea."),
     c("nat", "Modo NAT y reenvío de puertos", "NAT, netsh interface portproxy",
-      "En Windows 10 Ubuntu tiene su propia IP (172.x), que cambia en cada arranque. portproxy recibe en la IP de Windows y lo reenvía a la de Ubuntu.",
+      "En modo NAT (el de omisión de WSL, y el único en Windows 10), Ubuntu tiene su propia IP interna (172.x), que puede cambiar cada vez que WSL arranca. portproxy recibe en la IP de Windows y lo reenvía a la de Ubuntu.",
       "Como una recepcionista que pasa las llamadas a una extensión que cambia cada día.",
       "La regla va en el firewall de Windows (no en el de Hyper-V), y el reenvío se rehace en cada arranque: lo hace al-iniciar.ps1.",
       "Escribir la IP de WSL a mano una vez: mañana es otra y todo «se cae» sin razón aparente."),
@@ -296,7 +296,7 @@ e["conceptos"] = [
       "La regla es solo Private: en el café, la laptop cierra sus puertas sola. Si la red de tu casa quedó como Pública, se cambia la red, no la regla.",
       "Ver que «no funciona» y abrir la regla a Any: arreglas tu casa y abres la laptop en todas las redes."),
     c("hyperv", "El firewall de Hyper-V", "Hyper-V firewall, New-NetFirewallHyperVRule",
-      "En mirrored, lo que entra a WSL pasa por un firewall propio, con reglas por VMCreatorId. Por omisión bloquea lo que entra; sus reglas no entienden LocalSubnet.",
+      "En mirrored, lo que entra a WSL pasa por un firewall propio, con reglas por VMCreatorId (el ID de quién creó la máquina virtual; el de WSL es fijo). Por omisión bloquea lo que entra; sus reglas no entienden LocalSubnet.",
       "Como un segundo portero, dentro del edificio, con su propia lista.",
       "Por eso red.ps1 crea la regla Dojo-Casa con -Profiles Private y la subred escrita, y guarda en red.txt el ajuste DefaultInboundAction.",
       "Crear la regla en el firewall de Windows y no entender por qué no pasa nada."),
@@ -321,15 +321,15 @@ e["conceptos"] = [
       "Con el doble de personas, el TTFT sube (esperan su turno) pero no hay errores. Prometheus avisa si la fila crece.",
       "Confundir la fila del motor (esperar) con el tope del gateway (rechazar)."),
     c("sobrecosto", "Lo que suma la red", "network/gateway overhead, TTFT",
-      "La diferencia en el TTFT p95 entre preguntar por el gateway y preguntar directo al motor, con la misma carga el mismo día.",
+      "La diferencia en el TTFT p95 (TTFT: lo que se espera la primera palabra; p95: la más lenta de cada 20) entre preguntar por el gateway y preguntar directo al motor, con la misma carga el mismo día.",
       "Como medir cuánto tarda el mensajero: mismo paquete, entregado en mano o por mensajería.",
       "Si el gateway o el Wi-Fi sumaran mucho, la GPU parecería más lenta de lo que es. Se mide contra lo directo del mismo día, con el motor caliente.",
       "Comparar contra la estación 6 (otro día), un camino caliente contra uno frío, o creerle a una sola corrida con pocas preguntas: sale cualquier cosa, hasta negativo."),
     c("restart", "Lo que vuelve solo", "restart policy, unless-stopped, Autologon, scheduled task",
-      "restart: unless-stopped levanta cada contenedor cuando Docker arranca. Autologon inicia la sesión; una tarea «al iniciar sesión» arranca Ubuntu.",
+      "restart: unless-stopped levanta cada contenedor cuando Docker arranca, salvo los que alguien paró a mano (docker stop o casa.sh bajar). Autologon inicia la sesión; una tarea «al iniciar sesión» arranca Ubuntu.",
       "Como una casa con fichas de dominó: el botón tumba la primera y las demás caen solas.",
-      "Cada pieza de la cadena se anota con su hora: si una falla, se sabe cuál. WSL no arranca desde la sesión 0, por eso la tarea va al iniciar sesión.",
-      "Poner la tarea «al arrancar» (sesión 0): aparece como ejecutada y Ubuntu nunca arranca."),
+      "Cada pieza de la cadena se anota con su hora: si una falla, se sabe cuál. Las notas de WSL dicen que lanzarlo desde la sesión 0 (la de los servicios, sin nadie sentado) no funciona; un arreglo de 2023 pide C:\\Program Files\\WSL\\wsl.exe y aun así hay reportes mixtos. Por eso la tarea va al iniciar sesión, con Autologon.",
+      "Poner la tarea «al arrancar» (sesión 0): puede aparecer como ejecutada sin que Ubuntu arranque."),
     c("bios-ac", "Prender al volver la luz", "BIOS: power on AC, After Power Loss",
       "Una opción del firmware que prende el equipo en cuanto vuelve la corriente. Muchas laptops de consumo no la traen; «Wake on AC» despierta de suspensión, no de apagada.",
       "Como un foco con interruptor de pared: vuelve la luz y prende solo, sin que nadie toque.",
@@ -341,7 +341,7 @@ e["conceptos"] = [
       "apagon.sh lo mide antes del simulacro; arranque.py lo resta. Y se revisa que los dos archivos sean del mismo corte.",
       "Restar horas de dos máquinas tal cual, o juntar el arranque de otro día."),
     c("vigilar", "Prometheus mirando la casa", "scrape, up, alerting rules",
-      "Prometheus lee /metrics de cada objetivo cada 15 s. up es 1 si leyó bien y 0 si no pudo (apagada, o la llave mala). Las reglas avisan si algo pasa un tiempo.",
+      "Prometheus lee /metrics de cada objetivo cada cierto tiempo (aquí, cada 15 s: lo dice prometheus.yml). up es 1 si leyó bien y 0 si no pudo (apagada, o la llave mala). Las reglas avisan si algo pasa un tiempo.",
       "Como un vigilante que pasa lista cada 15 s y anota quién no contestó.",
       "Si en el apagón up no bajó a 0, la vigilancia no sirve: no vio lo que pasó. Y lee con su propia llave, que solo lee.",
       "Que Prometheus use la maestra «porque /metrics la pide»: basta una llave de solo lectura."),
@@ -410,7 +410,7 @@ G.append(dict(n=1, id="criterio", titulo="El criterio, antes de medir",
     objetivo="Leer CRITERIO.md y sus cifras en caso.env: qué es «lista para la casa», y lo que el criterio no mide.",
     conceptos=["sonda", "rpm"],
     explica="Antes de abrir una sola puerta se decide <b>qué cuenta como bien</b>. Después de una tarde peleando con el firewall, «que el 8000 también se vea, total es mi casa» suena razonable; después de esperar 8 minutos a que vuelva la laptop, «10 minutos está bien» también. Por eso <code>CRITERIO.md</code> se escribió antes, y <code>carga.json</code> y el simulacro guardan su huella (sha256). "
-            "La casa está <b>lista</b> si: (1) <b>cada puerta abre a quien debe</b> (<code>PUERTAS</code>), visto <b>desde los dos lados</b>: lo que dice la laptop (quién escucha y qué deja pasar el firewall) y lo que ve tu Mac tocando cada puerto, que tienen que coincidir. Además, el gateway sin llave da 401 y la llave del aula pregunta pero no administra. "
+            "La casa está <b>lista</b> si: (1) <b>cada puerta abre a quien debe</b> (<code>PUERTAS</code>), visto <b>desde los dos lados</b>: lo que dice la laptop (quién escucha y qué deja pasar el firewall) y lo que ve tu Mac tocando cada puerto, que tienen que coincidir. Además, el gateway sin llave da 401 (el código HTTP de «no autorizado») y la llave del aula pregunta pero no administra. "
             f"(2) <b>El aula usa la GPU por la red casi igual que por el túnel</b>: cero errores, TTFT p95 ≤ {CASO['TTFT_P95_MS']} ms y ≤ {CASO['SOBRECOSTO_MS']} ms más que directo el mismo día; con el doble de personas, cero errores (esperan, no se rechazan). Por eso el <b>tope por minuto</b> de la llave va holgado: si se pasa, LiteLLM rechaza. "
             f"(3) <b>Vuelve sola después de un corte</b>: ≤ {CASO['ARRANQUE_MAX_MIN']} min desde que prende, al menos «con-boton», y Prometheus vio la caída. "
             "Lo que no mide, lo dice: internet (la sonda vive en tu casa: eso se prueba con el router y el celular en datos), otras redes y muchas horas.",
@@ -457,7 +457,7 @@ G.append(dict(n=3, id="red", titulo="La red: mirrored, NAT y la regla solo Priva
     conceptos=["mirrored", "nat", "perfil", "hyperv", "subred"],
     explica="Hasta ahora todo pasaba por SSH. Para que la red llegue al gateway hacen falta tres cosas: que Ubuntu escuche en la red, que Windows lo deje pasar, y que solo sea en tu casa. "
             "<b>Mirrored</b> (Windows 11 22H2 o más nuevo): Ubuntu usa las mismas direcciones que Windows, así que lo que escucha en 0.0.0.0 se alcanza con la IP de la laptop. Pero lo que entra pasa por el <b>firewall de Hyper-V</b>, que por omisión bloquea. "
-            "<b>NAT</b> (Windows 10): Ubuntu tiene su propia IP (172.x) que cambia en cada arranque. <code>netsh interface portproxy</code> recibe en la IP de Windows y lo reenvía, y la regla va en el firewall de Windows. "
+            "<b>NAT</b> (el modo de omisión de WSL, y el único en Windows 10): Ubuntu tiene su propia IP interna (172.x), que puede cambiar cada vez que WSL arranca. <code>netsh interface portproxy</code> recibe en la IP de Windows y lo reenvía, y la regla va en el firewall de Windows. "
             "Cada red tiene un <b>perfil</b>: Privada (tu casa) o Pública (un café). La regla <code>Dojo-Casa</code> abre el 4000 y el 9400 <b>solo en Private</b> y <b>solo desde tu subred</b> (<code>192.168.1.0/24</code>: tu calle, no la red de invitados ni internet). En un café la regla no aplica y las puertas se cierran solas. "
             "<code>red.ps1 -Accion leer</code> guarda todo en <code>C:\\dojo-casa\\red.txt</code>: el modo, la red, el perfil, el ajuste de Hyper-V y las reglas en CSV. Si la red está en Pública, <code>abrir</code> se niega y te dice cómo cambiarla. "
             "<code>escuchas()</code> lee las líneas de <code>ss -ltnH</code> (la dirección y el puerto de cada servicio que escucha). <code>reglas()</code> pasa cada fila de reglas a valores con los que se puede razonar: «Any» en puertos son todos; en perfiles, los tres.",
@@ -472,13 +472,13 @@ G.append(dict(n=3, id="red", titulo="La red: mirrored, NAT y la regla solo Priva
         cmd("for f in windows/*.ps1; do echo \"$f: $(LC_ALL=C grep -c \"[^ -~]\" \"$f\") líneas fuera de ASCII\"; done\ngrep -n \"New-NetFirewallHyperVRule\\|New-NetFirewallRule\\|portproxy add\" windows/red.ps1 | cut -c1-170",
             L("p3 ps1"), "Sin acentos a propósito: PowerShell 5.1 lee mal un .ps1 en UTF-8 sin BOM."),
         laptop("m8 kit", "python3 pipeline/plan.py\nbash mac/traer.sh kit",
-               "En tu Mac (le manda a la laptop por SSH, segundos; el GGUF ya está de la estación 7). Lo que deberías ver (lo imprime el script): «✓ ~/dojo/casa en la laptop» y «✓ C:\\dojo-casa\\: red.ps1, arranque.ps1, al-iniciar.ps1»."),
+               "En tu Mac (le manda a la laptop por SSH, segundos; el GGUF ya está de la estación 7). Lo que deberías ver (lo imprime el script): «✓ el kit en la laptop: ~/dojo/casa (casa.env de tu plan) y los .ps1 en C:\\dojo-casa»."),
         laptop("m8 subir", "ssh laptop-dojo 'bash ~/dojo/casa/laptop/casa.sh secretos && bash ~/dojo/casa/laptop/casa.sh subir && bash ~/dojo/casa/laptop/casa.sh llaves && bash ~/dojo/casa/laptop/casa.sh estado'",
-               "En tu Mac (manda a la laptop). La primera vez ≈ 3 min: baja LiteLLM y Postgres, y el gateway corre sus migraciones. Lo que deberías ver: «✓ secretos/ (600)», el motor y el gateway listos, las tres llaves (sin su secreto) y «→ estado/red-wsl.txt»."),
+               "En tu Mac (manda a la laptop). La primera vez ≈ 3 min: baja LiteLLM y Postgres, y el gateway corre sus migraciones. Lo que deberías ver: «✓ secretos/: maestra, gateway.env, postgres.env, metricas.token (permisos 600…)», el motor, el gateway y las métricas listos (con sus segundos), las tres llaves (sin su secreto) y «→ estado/red-wsl.txt»."),
         {"code": f"{PS}red.ps1 -Accion leer", "donde": "propia", "salida": de_laptop("w8 leer"),
-         "nota": "En Windows de la laptop: PowerShell <b>como administrador</b> (clic derecho → Ejecutar como administrador). Segundos. Lo que deberías ver: el modo (mirrored o nat), la red, su IP y su perfil, y «→ C:\\dojo-casa\\red.txt». Si el perfil es Public y ES tu casa, el script te da el comando <code>Set-NetConnectionProfile … -NetworkCategory Private</code>."},
+         "nota": "En Windows de la laptop: PowerShell <b>como administrador</b> (clic derecho → Ejecutar como administrador). Segundos. Lo que deberías ver: el modo (mirrored o nat), la red, su IP y su perfil, y «ok C:\\dojo-casa\\red.txt» con una línea de la red, su perfil, el modo, la IP de Windows y la subred. Si el perfil es Public y ES tu casa, el script te da el comando <code>Set-NetConnectionProfile … -NetworkCategory Private</code>."},
         {"code": f"{PS}red.ps1 -Accion abrir", "donde": "propia", "salida": de_laptop("w8 abrir"),
-         "nota": "Igual, como administrador. Lo que deberías ver: en mirrored, «regla Hyper-V Dojo-Casa: TCP 4000,9400, Private, desde 192.168.x.0/24»; en NAT, los tres reenvíos y la regla de Windows. Si el perfil no es Private, se niega: es a propósito."},
+         "nota": "Igual, como administrador. Lo que deberías ver: en mirrored, «ok regla de Hyper-V Dojo-Casa : entrada TCP 4000,9400 hacia WSL, solo perfil Private, solo desde 192.168.x.0/24»; en NAT, «ok reenvio 0.0.0.0:4000,9400 -> 172.x… (WSL) y regla Dojo-Casa…». Si sale un error de <code>New-NetFirewallHyperVRule</code> (un parámetro que tu Windows no conoce), pégalo completo: es el supuesto más flojo de la estación. Si el perfil no es Private, se niega: es a propósito."},
         laptop("m8 red", "bash mac/traer.sh red && bash mac/traer.sh estado && bash mac/traer.sh llaves",
                "En tu Mac. Trae <code>red.txt</code> y <code>red-wsl.txt</code> a <code>entrada/</code> (los de muestra, a <code>entrada/anteriores/</code>) y las tres llaves a <code>secretos/</code> (600). La maestra se queda en la laptop."),
         cmd(f"{V} puertas", L("p3 verificar"), "Con las dos funciones de este paso, el check llega hasta <code>alcance</code>: es lo esperado."),
@@ -494,7 +494,7 @@ G.append(dict(n=4, id="puertas", titulo="Las puertas, vistas desde los dos lados
             "En mirrored: ¿la red está en Private y hay una regla de Hyper-V activa que deja entrar ese puerto en ese perfil? (o Hyper-V deja todo por omisión). En NAT: ¿hay reenvío Y una regla de Windows? Cada respuesta trae su porqué. "
             "<code>auditar()</code> pone junto lo que dice la laptop, lo que vio tu Mac y lo que pide <code>PUERTAS</code>: bien si las tres coinciden. Si la laptop dice «laptop» pero tu Mac lo abrió, hay otra cosa en ese puerto, o una regla vieja: se busca, no se elige una vista. "
             "<code>revisar()</code> viene hecho. Suma las nueve pruebas con y sin llave de la sonda, los <b>avisos</b> (una regla que abre un puerto de la casa en perfiles que no son Private, con el comando para arreglarla) y si la maestra está en tu Mac. "
-            "<b>Internet</b> no lo puede probar ningún script desde tu casa. Lo pruebas tú: en la página del router, que no haya reenvío de puertos (<i>port forwarding</i>) y que UPnP esté apagado o sin reglas. Y con el celular <b>en datos móviles</b>, <code>http://&lt;la IP pública de tu casa&gt;:4000</code> no contesta. Lo anotas en la bitácora.",
+            "<b>Internet</b> no lo puede probar ningún script desde tu casa. Lo pruebas tú: en la página del router, que no haya reenvío de puertos (<i>port forwarding</i>) y que UPnP (lo que deja a un programa pedirle al router que abra un puerto él solo) esté apagado o sin reglas. Y con el celular <b>en datos móviles</b>, <code>http://&lt;la IP pública de tu casa&gt;:4000</code> no contesta. Lo anotas en la bitácora.",
     codigo=[{"lang": "python", "path": "pipeline/puertas.py", "code": funciones("pipeline/puertas.py", ["alcance", "auditar"]),
              "nota": "<code>_local</code>, <code>leer_red</code>, <code>avisos</code>, <code>pruebas_http</code>, <code>markdown</code>, <code>revisar</code> y <code>main</code> vienen hechos."}],
     comandos=[
@@ -543,9 +543,9 @@ G.append(dict(n=6, id="arranque", titulo="El corte de luz: el arranque y dos rel
     conceptos=["restart", "bios-ac", "relojes", "vigilar"],
     explica="Después de un corte, la laptop vuelve en una <b>cadena</b> de piezas. Cada una tiene que arrancar sola: "
             "(1) <b>Prende</b>: sola, si el BIOS tiene «prender al volver la corriente» (en las HP de consumo casi nunca está; «Wake on AC» despierta de suspensión, no de apagada); si no, alguien aprieta el botón. "
-            "(2) <b>Windows inicia sesión solo</b>: Autologon de Sysinternals. Escribes tu contraseña ahí, y queda guardada como secreto LSA, que un administrador puede leer. "
-            "(3) <b>La tarea</b> <code>Dojo-Casa-Arranque</code>, «al iniciar sesión», corre <code>al-iniciar.ps1</code>. Arranca Ubuntu con <code>C:\\Program Files\\WSL\\wsl.exe</code>, rehace el reenvío si es NAT y bloquea la pantalla. No va «al arrancar»: esa corre en la sesión 0, y WSL no arranca desde ahí. "
-            "(4) <b>En Ubuntu</b>, <code>al-arrancar.sh</code> espera a Docker. Docker levanta lo que tenía arriba (<code>restart: unless-stopped</code>). El script anota cuándo contestan el motor y el gateway, y se queda en <code>sleep infinity</code> para que WSL no apague Ubuntu. "
+            "(2) <b>Windows inicia sesión solo</b>: Autologon de Sysinternals. Escribes tu contraseña ahí, y queda guardada como <i>secreto LSA</i> (el cajón de Windows para credenciales), que un administrador de la laptop puede leer. Autologon no revisa que la contraseña sea la buena: si la escribes mal, la laptop se queda en la pantalla de inicio y la cadena se detiene ahí. "
+            "(3) <b>La tarea</b> <code>Dojo-Casa-Arranque</code>, «al iniciar sesión», corre <code>al-iniciar.ps1</code>. Arranca Ubuntu con <code>C:\\Program Files\\WSL\\wsl.exe</code>, rehace el reenvío si es NAT y bloquea la pantalla. No va «al arrancar»: esa corre en la sesión 0, y las notas de WSL dicen que desde ahí no arranca. "
+            "(4) <b>En Ubuntu</b>, <code>al-arrancar.sh</code> espera a Docker. Docker levanta lo que tenía arriba (<code>restart: unless-stopped</code>). El script anota cuándo contestan el motor y el gateway, y se queda en <code>sleep infinity</code> para que WSL no apague Ubuntu: según la documentación de WSL, un servicio de systemd (Docker) no basta para mantenerlo vivo. Además, <code>.wslconfig</code> lleva <code>instanceIdleTimeout=-1</code> (documentado: no apagar Ubuntu por estar quieto) y, en Windows 11, <code>vmIdleTimeout=-1</code> (este -1 no viene en la documentación: lo pide un mantenedor de WSL en GitHub). "
             "<code>mac/apagon.sh</code> te dice qué hacer (desconectar, esperar, conectar, apretar el botón si hace falta) y anota lo que ve tu Mac cada 5 s. La laptop anota su lado en <code>arranques/</code>. Cada lado anota con su reloj; el <b>desfase</b> se mide antes de empezar. "
             "<code>eventos()</code> lee las líneas con su hora y zona. <code>linea()</code> pone las dos listas en un reloj (el de la laptop), saca los tramos, el total (de que prendió a la primera respuesta, en el reloj de la Mac), el nivel (sola, con-boton o a-mano) y lo que falta. <code>cumple()</code> lo juzga con el criterio, incluido que <b>Prometheus</b> haya visto la caída. "
             f"Con la MUESTRA: {M_TOTAL} s, {M_NIVEL}.",
@@ -596,7 +596,7 @@ G.append(dict(n=7, id="veredicto", titulo="El veredicto, y Prometheus mirando",
         cmd(V, L("final verificar"), "Con las MUESTRAS en entrada/ y tu ensayo: todo en verde, y lo dice."),
     ],
     verifica="<code>verificar.py</code> en verde: <code>listo</code> dice de dónde salió (tu laptop o MUESTRAS), el motor, cuánto suma la red y cómo vuelve después de un corte.",
-    ojo="Si la casa sale «todavía no» por una sola razón, arregla esa y vuelve a correr SOLO lo que la mide (la sonda, la carga o el simulacro). Y el criterio no se mueve para que pase.",
+    ojo="Si la casa sale «todavía no» por una sola razón, arregla esa y vuelve a correr SOLO lo que la mide (la sonda, la carga o el simulacro). Y el criterio no se mueve para que pase. Después, si vas a usar la laptop para otra cosa que quiera el 4000 (por ejemplo, la entrega de IA Privada 8, que en WSL levanta su propio gateway en el 4000 y su Prometheus en el 9090), baja la casa primero: <code>ssh laptop-dojo 'bash ~/dojo/casa/laptop/casa.sh bajar'</code> y, en Windows como administrador, <code>arranque.ps1 -Accion quitar</code>. Si no, la tarea la vuelve a subir en el siguiente inicio de sesión y los dos pelean por el puerto.",
 ))
 
 e["guiado"] = G
@@ -629,7 +629,7 @@ def historia(falla_: str) -> str:
 
 def falla(id_, concepto, check, sintoma, hipotesis, confirma_code, arreglo, confirma=None):
     t = num(r"\[solo para Claude\] falla: \S+ · tipo: (\S+) · (.*?)\n", F(f"{id_} romper") + "\n", 0)
-    return {"id": id_, "titulo": num(r"tipo: \S+ · (.*)", t).strip(), "tipo": num(r"tipo: (\S+)", t), "historia": historia(id_), "sintoma": sintoma,
+    return {"id": id_, "titulo": num(r"tipo: \S+ · ([^\n]*)", t).strip(), "tipo": num(r"tipo: (\S+)", t), "historia": historia(id_), "sintoma": sintoma,
             "hipotesis": hipotesis, "confirma": cmd(confirma_code, confirma if confirma is not None else F(f"{id_} confirma")), "arreglo": arreglo, "concepto": concepto, "check": check}
 
 
@@ -690,7 +690,7 @@ e["repaso"] = {
         {"q": "Tienes un servidor de modelos en una máquina de tu oficina. ¿Cómo lo abres a la red sin abrirlo al mundo?", "a": "El motor solo en loopback; delante, un gateway con API keys por cliente y rate limit, publicado en la interfaz de la LAN. Firewall de host con una regla solo para el perfil privado y solo desde la subred, nada de port forwarding en el router, y lo verifico desde fuera de la máquina: un probe desde otro equipo de la red y desde una red móvil."},
         {"q": "¿Por qué no basta con el firewall si el servicio escucha en 0.0.0.0?", "a": "Porque son dos capas y cualquiera puede fallar: alguien desactiva el firewall, una regla se abre de más, cambia el perfil de la red. Lo que no debe verse desde la red (el motor sin auth, la base con las keys) no se publica: escucha en 127.0.0.1 o solo en la red interna de los contenedores. Defensa en profundidad."},
         {"q": "Un rate limit por key devuelve 429. ¿Es lo mismo que una cola?", "a": "No. Un 429 rechaza al momento: el cliente tiene que reintentar. La cola la hace el motor (requests waiting): la petición espera su turno y termina bien, con más latencia. Por eso el rate limit va holgado (contra abusos) y la capacidad se maneja con la cola y con cuántos atiende a la vez."},
-        {"q": "¿Cómo haces que un servicio en WSL vuelva solo después de un corte de luz?", "a": "Una cadena con cada eslabón probado: el BIOS (si tiene power-on-AC) o el botón; Autologon; una tarea programada al iniciar sesión (no al arranque: WSL no arranca desde la sesión 0) que lanza wsl.exe; .wslconfig para que no se duerma; y Docker con restart: unless-stopped. Cada eslabón escribe su timestamp, y un simulacro real (jalar el cable) mide cuánto tarda y cuál se come el tiempo."},
+        {"q": "¿Cómo haces que un servicio en WSL vuelva solo después de un corte de luz?", "a": "Una cadena con cada eslabón probado: el BIOS (si tiene power-on-AC) o el botón; Autologon; una tarea programada al iniciar sesión (no al arranque: las notas de WSL dicen que desde la sesión 0 no arranca) que lanza wsl.exe; .wslconfig para que no se duerma; y Docker con restart: unless-stopped. Cada eslabón escribe su timestamp, y un simulacro real (jalar el cable) mide cuánto tarda y cuál se come el tiempo."},
         {"q": "Mides un incidente con logs de dos máquinas. ¿Qué cuidas?", "a": "Que los relojes no coinciden: mido el offset antes (o uso NTP y lo registro), guardo cada timestamp con zona, y antes de restar reviso que los dos logs sean del mismo evento. Si no, los tramos cortos salen mal o negativos."},
     ],
 }

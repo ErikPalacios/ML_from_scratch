@@ -70,7 +70,7 @@ Para empezar la ronda Construir solo desde el esqueleto: `python3 mundo/reinicia
 
 ## Versiones con las que se escribió (2026-12-12)
 
-vLLM 0.35.0 (imagen oficial con CUDA 13.2; en Turing elige el backend de atención `TRITON_ATTN`), llama.cpp v1.1.1 (imágenes de GHCR con CUDA 12.8.1), driver de NVIDIA de la rama 580 o más nueva (la estación 2 dejó 581.57 o más nuevo). En la Mac: Python 3.14 y llama.cpp 1.1.0 de Homebrew (build 12774). Modelos de Hugging Face, cada uno en un commit fijo (`caso.env`): `Qwen/Qwen3-4B-AWQ`, `Qwen/Qwen3-4B-GGUF` (Q4_K_M), `Qwen/Qwen3-1.7B`, `Qwen/Qwen3-4B` (solo su forma) y `TheBloke/Llama-2-7B-GGUF` (Q4_0).
+vLLM 0.35.0 (imagen oficial con CUDA 13.2; en Turing elige el backend de atención `TRITON_ATTN`), llama.cpp v1.1.1 (imágenes de GHCR con CUDA 12.8.1), driver de NVIDIA de la rama 580 o más nueva (la estación 2 deja el 621.47 o uno más nuevo). En la Mac: Python 3.14 y llama.cpp 1.1.0 de Homebrew (build 12774). Modelos de Hugging Face, cada uno en un commit fijo (`caso.env`): `Qwen/Qwen3-4B-AWQ`, `Qwen/Qwen3-4B-GGUF` (Q4_K_M), `Qwen/Qwen3-1.7B`, `Qwen/Qwen3-4B` (solo su forma) y `TheBloke/Llama-2-7B-GGUF` (Q4_0).
 
 ## Créditos
 

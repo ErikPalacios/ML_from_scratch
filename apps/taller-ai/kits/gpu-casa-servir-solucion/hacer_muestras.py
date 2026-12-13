@@ -28,7 +28,7 @@ from mundo.comun import CONFIGS, MEDIDAS, PREGUNTAS, catalogo, criterio, huella_
 
 MU = KIT / "mundo" / "muestras"
 HOST = "MUESTRA-laboratorio"
-WIN = "NVIDIA GeForce RTX 2060, 6144 MiB, {} MiB, 581.57"
+WIN = "NVIDIA GeForce RTX 2060, 6144 MiB, {} MiB, 621.47"
 FECHA = "2026-12-12T20:{:02d}:00-06:00"
 VLLM_IMG, LLAMA_IMG = "vllm/vllm-openai:v0.35.0", "ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1"
 RUN = ("docker run -d --name dojo-motor --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /home/dueno/dojo/servir/cache/hf:/root/.cache/huggingface "
@@ -45,7 +45,7 @@ def vllm(pid: int, nivel: str, archivo: str, msg: str, motor: bool = True) -> st
 
 def captura(config: str, minuto: int, imagen: str, a_la_vez: str, contexto: int, comando: str, antes: int, arranque: str,
             arriba: int | None, despues: int, log: list[str], error: list[str] | None = None) -> str:
-    util = "0.90"
+    util = "omision" if a_la_vez == "omision" else "0.90"
     l = [f"# captura | motor.sh v2 | {config} | {FECHA.format(minuto)} | {HOST}", "", "### config",
          f"config={config} imagen={imagen} util={util} a_la_vez={a_la_vez} contexto={contexto}",
          "### comando", comando, "### windows-antes", WIN.format(antes), "### arranque", arranque]
@@ -62,13 +62,13 @@ def cmd_vllm(c: str, extra: str) -> str:
 
 
 def log_vllm(pid: int, kv: bool = True) -> list[str]:
-    l = [vllm(1, "INFO", "api_server.py:1838", "vLLM API server version 0.35.0", motor=False),
-         vllm(pid, "DEBUG", "cuda.py:412", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
-         vllm(pid, "DEBUG", "awq_marlin.py:296", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod"),
-         vllm(pid, "INFO", "gpu_model_runner.py:3104", "Model loading took 2.52 GiB memory and 37.905113 seconds")]
+    l = [vllm(1, "INFO", "entrypoints/launchers/launcher.py:375", " ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0", motor=False),
+         vllm(pid, "DEBUG", "platforms/cuda.py:550", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
+         vllm(pid, "DEBUG", "model_executor/.../quantization/auto_awq.py:457", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod"),
+         vllm(pid, "INFO", "v1/worker/gpu/model_runner.py:461", "Model loading took 2.52 GiB memory and 37.905113 seconds")]
     if kv:
-        l += [vllm(pid, "INFO", "gpu_worker.py:402", "Available KV cache memory: 1.42 GiB"),
-              vllm(pid, "INFO", "kv_cache_utils.py:1225", "GPU KV cache size: 10,318 tokens, Maximum concurrency for 4,096 tokens per request: 2.52x")]
+        l += [vllm(pid, "INFO", "v1/worker/gpu_worker.py:866", "Available KV cache memory: 1.42 GiB"),
+              vllm(pid, "INFO", "v1/core/kv_cache_utils.py:1218", "GPU KV cache size: 10,318 tokens, Maximum concurrency for 4,096 tokens per request: 2.52x")]
     return l
 
 
@@ -105,9 +105,9 @@ caps = {
     "vllm-omision": captura("vllm-omision", 2, VLLM_IMG, "omision", 40960, cmd_vllm("vllm-omision", ""), 309, "estado=no-arranco segundos=118 codigo=1",
                             None, 313, log_vllm(221, kv=False),
                             ["(EngineCore_DP0 pid=221)     raise ValueError(",
-                             "(EngineCore_DP0 pid=221) ValueError: To serve at least one request with the models's max seq len (40960), (5.62 GiB KV cache is needed, "
+                             "(EngineCore_DP0 pid=221) ValueError: To serve at least one request with the model's max seq len (40960), (5.62 GiB KV cache is needed, "
                              "which is larger than the available KV cache memory (2.02 GiB). Based on the available memory, the estimated maximum model length is 14687. "
-                             "Try increasing `gpu_memory_utilization` or decreasing `max_model_len` when initializing the engine.",
+                             "The extensible KV cache already takes all device memory left after the model and its activations; decrease `max_model_len` or `max_num_seqs`, or the model needs a device with more memory. Decreasing `max_model_len` also reduces what is needed. See https://docs.vllm.ai/en/latest/configuration/conserving_memory/ for more details."[:400],
                              "(APIServer pid=1) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}"]),
     "vllm-2": captura("vllm-2", 10, VLLM_IMG, "2", 4096, cmd_vllm("vllm-2", "--max-model-len 4096 --gpu-memory-utilization 0.90 --max-num-seqs 2"),
                       311, "estado=listo segundos=208", 5859, 316, log_vllm(213)),

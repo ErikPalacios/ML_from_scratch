@@ -70,7 +70,7 @@ AJUSTE=(--max-model-len "$CONTEXTO" --gpu-memory-utilization "$UTIL")
 LLAMA_COMUN=(-m "/modelos/$(leer GGUF_Q4)" --alias "$CONFIG" --host 0.0.0.0 --port 8000 -ngl 99 -fa on --reasoning off --metrics -lv 4)
 case "$CONFIG" in
   # Sin ajustar: vLLM toma el contexto del modelo (40,960 tokens) y, en 0.35.0, toda la memoria que mide libre.
-  vllm-omision) IMAGEN="$VLLM"; A_LA_VEZ=omision; CTX=40960; ARGS=("${AWQ[@]}" "${VLLM_COMUN[@]}") ;;
+  vllm-omision) IMAGEN="$VLLM"; A_LA_VEZ=omision; CTX=40960; U=omision; ARGS=("${AWQ[@]}" "${VLLM_COMUN[@]}") ;;
   vllm-2)       IMAGEN="$VLLM"; A_LA_VEZ="$SEGURO"; CTX="$CONTEXTO"; ARGS=("${AWQ[@]}" "${AJUSTE[@]}" --max-num-seqs "$SEGURO" "${VLLM_COMUN[@]}") ;;
   vllm-8)       IMAGEN="$VLLM"; A_LA_VEZ="$APUESTA"; CTX="$CONTEXTO"; ARGS=("${AWQ[@]}" "${AJUSTE[@]}" --max-num-seqs "$APUESTA" "${VLLM_COMUN[@]}") ;;
   llama-2)      IMAGEN="$LLAMA"; A_LA_VEZ="$SEGURO"; CTX="$SLOT_SEGURO"; ARGS=("${LLAMA_COMUN[@]}" -np "$SEGURO" -c $(( SEGURO * SLOT_SEGURO ))) ;;
@@ -103,7 +103,7 @@ else
 fi
 { echo "# captura | motor.sh v2 | $CONFIG | $(date -Iseconds) | $(hostname)"
   echo
-  echo "### config"; echo "config=$CONFIG imagen=$IMAGEN util=$UTIL a_la_vez=$A_LA_VEZ contexto=$CTX"
+  echo "### config"; echo "config=$CONFIG imagen=$IMAGEN util=${U:-$UTIL} a_la_vez=$A_LA_VEZ contexto=$CTX"
   echo "### comando"; printf '%q ' "${RUN[@]}" "$IMAGEN" "${ARGS[@]}"; echo
   echo "### windows-antes"; windows; } > "$CAP"
 

@@ -156,7 +156,7 @@ e["mapa"] = {
     "entra": [
         "la laptop del laboratorio: Windows, el driver de NVIDIA (con su nvidia-smi) y nada más instalado",
         "la etiqueta del cargador: los voltios y amperes de su línea OUTPUT",
-        "el caso: 2 conversaciones de 4,096 tokens a la vez, y las estaciones 2 a 6 por delante (≈ 40 GB de descargas)",
+        f"el caso: 2 conversaciones de 4,096 tokens a la vez, y las estaciones 2 a 8 por delante (≈ {DESCARGAS} GB en disco)",
     ],
     "sale": [
         "<code>windows/leer-equipo.ps1</code> corrido en la laptop: <code>equipo-crudo.txt</code> en UTF-8",
@@ -222,15 +222,15 @@ e["precalculos"] = {
          "taller": {"cuenta": "la misma, hecha por tu kv_por_token()", "valor": f"{KV_TOK} bytes por token, {KV_CONV} GiB por conversación; con CONTEXTO = 40,960 (el máximo del modelo), ≈ {CTX40} GiB: ni una"},
          "decide": "El contexto se escribe (4,096), no se deja en el máximo del modelo: es la cuenta que decide cuántos estudiantes atiende la laptop a la vez.",
          "conceptos": ["kv-cache"], "confirma": "Paso 6: tu escalera, y la falla «contexto-del-modelo»."},
-        {"id": "disco", "pregunta": "¿Alcanza el disco para las estaciones 2 a 6?",
-         "formula": "suma de lo que se baja: Ubuntu + Docker + Toolkit, la imagen de vLLM, los modelos de la escalera y PyTorch con la ResNet y el dataset",
-         "ref": {"cuenta": "5 + 10 + 19 + 6 GB (5 y 6 son supuestos; 10 y 19 salen de IA Privada y de Hugging Face)", "valor": f"≈ {DESCARGAS} GB libres en C: antes de la estación 2"},
+        {"id": "disco", "pregunta": "¿Alcanza el disco para las estaciones 2 a 8?",
+         "formula": "suma de lo que ocupa cada estación: Ubuntu + Docker + Toolkit, la imagen de PyTorch, las imágenes de los motores (vLLM y llama.cpp), los modelos, las copias que guarda cada kit y LiteLLM con Postgres. Las imágenes de Docker bajan comprimidas (compressed) y en disco ocupan más",
+         "ref": {"cuenta": "5 + 9 + 16 + 13 + 13 + 2 + 2 GB: Ubuntu y Docker (supuesto), PyTorch (≈ 3.3 GB comprimida, ≈ 9 en disco), vLLM ≈ 10 + llama.cpp ≈ 6 (comprimidas), los 4 modelos de la estación 5 (13.06), las copias del AWQ y del GGUF en las estaciones 6 a 8 (12.84), LiteLLM y Postgres (≈ 1.5) y un margen (supuesto)", "valor": f"≈ {DESCARGAS} GB libres en C: antes de la estación 2 (un supuesto: la estación 2 lo mide)"},
          "taller": {"cuenta": "lo libre en C: de tu ficha", "valor": "con las muestras: 183.5 GB alcanza; la ENVY con 31.4 GB, no. Lo tuyo: pendiente (paso 7)"},
          "decide": "Si no alcanza, se libera espacio antes de empezar: un disco lleno a la mitad de una descarga de 10 GB deja WSL o Docker en un estado raro.",
          "conceptos": ["wsl2"], "confirma": "Paso 5: el aviso «disco»."},
         {"id": "ram-wsl", "pregunta": "¿Cuánta RAM le toca a Linux dentro de Windows?",
          "formula": "WSL2 toma por omisión la mitad de la RAM de Windows (documentación de Microsoft)",
-         "ref": {"cuenta": "16 GB ≈ 15.9 GiB que reporta Windows ÷ 2", "valor": "≈ 7.9 GiB para Docker, vLLM y PyTorch del lado de Linux"},
+         "ref": {"cuenta": "16 GB ≈ 15.9 GiB que reporta Windows ÷ 2", "valor": "≈ 8 GiB para Docker, vLLM y PyTorch del lado de Linux"},
          "taller": {"cuenta": "la RAM de tu ficha ÷ 2", "valor": f"con la muestra: {RAM} GiB → ≈ {float(RAM) / 2:.1f} GiB. Una de 8 GB deja ≈ 4 GiB: el aviso «ram»"},
          "decide": "Con 8 GB en Windows, la estación 2 tendrá que subir el límite de WSL2 en <code>.wslconfig</code>, y Windows se queda con poco.",
          "conceptos": ["wsl2"], "confirma": "Paso 5: el aviso «ram»."},
@@ -281,7 +281,7 @@ e["conceptos"] = [
       "El «>» de Windows PowerShell 5.1 guarda en UTF-16: Python, en la Mac, no lo lee como UTF-8. El script escribe UTF-8 a propósito.",
       "Guardar el .ps1 con acentos y sin BOM: PowerShell 5.1 lo lee en otra codificación y rompe las letras. Por eso el script va en ASCII."),
     c("execution-policy", "Política de ejecución de PowerShell", "PowerShell execution policy",
-      "La regla de Windows que decide si se pueden correr scripts .ps1. En las computadoras de escritorio viene en Restricted: ningún script corre si no se pide.",
+      "La regla de Windows que decide si se pueden correr scripts .ps1. En Windows 10 y 11 (las versiones de escritorio y laptop; Windows Server no) viene en Restricted: ningún script corre si no se pide.",
       "Como una puerta con llave: «-ExecutionPolicy Bypass» la abre solo para esta visita, sin cambiar la cerradura.",
       "Con «powershell -ExecutionPolicy Bypass -File …» el script corre una vez, sin cambiar nada de la laptop: la regla de no tocarla.",
       "Correr «Set-ExecutionPolicy Unrestricted» para que funcione: eso sí cambia la máquina, para siempre y para cualquier script."),
@@ -301,7 +301,7 @@ e["conceptos"] = [
       "En la estación 4, FP16 mixto en una RTX 2060 ahorra memoria y gana velocidad; en una GTX 1660 Ti ahorra memoria pero no gana tanto.",
       "Creer que «Turing» basta: la fila de la tabla dice si tu tarjeta los tiene."),
     c("build-windows", "Versión y build de Windows", "Windows version, OS build",
-      "El build es el número exacto de Windows (19045, 22631, 26100). La versión («22H2») es la mitad del año en que salió, y se repite entre Windows 10 y 11.",
+      "El build es el número exacto de Windows (19045, 22631, 26100). La versión («22H2») dice el año y la mitad del año en que salió (22H2 = 2022, segunda mitad), y se repite entre Windows 10 y 11.",
       "Como el modelo de un coche: «2022» no dice si es el sedán o la camioneta; el número de serie sí.",
       "Lo que pide WSL2 (mirrored, por ejemplo) se decide por build. Windows 11 empieza en el 22000.",
       "Leer ProductName del registro: en Windows 11 sigue diciendo «Windows 10». El build no miente."),
@@ -340,9 +340,9 @@ e["mundo"] = {
                "No hay contenedores ni servidores: solo Python y un validador de JSON Schema.",
     "trae": [
         {"que": "windows/leer-equipo.ps1", "detalle": "El script de la laptop, en ASCII para PowerShell 5.1. Lee nvidia-smi (consulta y tabla), CIM/WMI (Windows, equipo, procesador, disco, gráficas, batería), el registro y Windows Update. Escribe UTF-8 sin BOM. <code>-Voltios</code>, <code>-Amperes</code>, <code>-SinActualizaciones</code> y <code>-Salida</code>."},
-        {"que": "mundo/catalogo.json", "detalle": "La tabla de la rama (RTX 2060, 2070, 2080, GTX 1660 Ti, GTX 1650 y RTX 2050 de laptop, con su chip, cc, Tensor Cores y potencia), lo que Turing no tiene, los 6 modelos de la escalera, el CUDA de cada driver, los builds de Windows y las descargas de las estaciones 2 a 6. Cada dato con su fuente."},
+        {"que": "mundo/catalogo.json", "detalle": "La tabla de la rama (RTX 2060, 2070, 2080, GTX 1660 Ti, GTX 1650 y RTX 2050 de laptop, con su chip, cc, Tensor Cores y potencia), lo que Turing no tiene, los 6 modelos de la escalera, el CUDA de cada driver, los builds de Windows y lo que ocupan en disco las estaciones 2 a 8. Cada dato con su fuente."},
         {"que": "mundo/muestras/ y entrada/equipo-crudo.txt", "detalle": "7 capturas de muestra: el laboratorio con su driver de fábrica y ya al día, una ENVY con Windows 10, una Pavilion con GTX 1660 Ti, una Victus con GTX 1650, una con RTX 2050 y una sin driver. En <code>entrada/</code>, la del laboratorio, hasta que pongas la tuya."},
-        {"que": "caso.env", "detalle": "Los números del caso: 2 conversaciones a la vez, 4,096 tokens, UTIL 0.90, 1.5 GiB de programa, el driver mínimo (580), el build de mirrored (22621), 40 GB de disco y 6 GiB de RAM para WSL2. Cada uno con su porqué."},
+        {"que": "caso.env", "detalle": "Los números del caso: 2 conversaciones a la vez, 4,096 tokens, UTIL 0.90, 1.5 GiB de programa, el driver mínimo (580), el build de mirrored (22621), 60 GB de disco (un supuesto) y 6 GiB de RAM para WSL2. Cada uno con su porqué."},
         {"que": "verificar.py y romper.py", "detalle": "Los 8 checks (de <code>mundo</code> a <code>prediccion</code>) y las 6 fallas: la captura en UTF-16, una ficha vieja, UTIL en 1.0, el contexto del modelo, la «22H2» de Windows 10 y un esquema aflojado."},
     ],
     "tu_pipeline": [
@@ -394,7 +394,7 @@ G.append(dict(n=1, id="leer", titulo="Leer la laptop: qué dice cada fuente",
     codigo=[],
     comandos=[
         laptop("w1 consulta", "nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version,power.limit,power.max_limit --format=csv",
-               "La GPU en una línea de CSV. Lo que deberías ver: una cabecera y una fila por GPU NVIDIA, como «NVIDIA GeForce RTX 2060, 6144 MiB, 7.5, …» (formato de la documentación de nvidia-smi). Con un driver viejo, «Field \"compute_cap\" is not a valid field to query.»: quita ese campo y vuelve a correrlo."),
+               "En PowerShell de la laptop (Inicio → escribe «PowerShell» → Enter, sin «Ejecutar como administrador»). La GPU en una línea de CSV (texto separado por comas). Lo que deberías ver: una cabecera y una fila por GPU NVIDIA, con la forma «NVIDIA GeForce RTX 2060, 6144 MiB, 7.5, …» (la forma de <code>--format=csv</code>; los números serán los de tu tarjeta). Con un driver viejo, «Field \"compute_cap\" is not a valid field to query.»: quita ese campo y vuelve a correrlo."),
         laptop("w1 nvidia-smi", "nvidia-smi", "La tabla completa: arriba, el driver y el «CUDA Version» (desde el driver 595 se llama «CUDA UMD Version»); abajo, quién usa la GPU."),
         laptop("w1 windows", "Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, OSArchitecture\nGet-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Select-Object ProductName, DisplayVersion, CurrentBuild, UBR",
                "Windows y su build. En Windows 11, ProductName del registro sigue diciendo «Windows 10»: manda el build (≥ 22000 es Windows 11)."),
@@ -473,7 +473,7 @@ G.append(dict(n=5, id="fila", titulo="La fila de la tabla y lo que falta antes d
     conceptos=["tensor-cores", "build-windows", "wsl2", "mirrored"],
     explica="La tabla de la rama tiene las tarjetas de laptop que se pensaron para esta rama: la RTX 2060 (el caso base), la 2070 y la 2080 (más memoria), la GTX 1660 Ti y la GTX 1650 (Turing <b>sin Tensor Cores</b>) y la RTX 2050 (con nombre de la serie 20, pero Ampere por dentro). "
             "<code>fila()</code> la encuentra por el nombre (con una expresión regular: «RTX 2060» no es «RTX 2060 SUPER») y dice qué cambia para esa tarjeta. "
-            "<code>avisos()</code> revisa lo que hay que arreglar antes de la estación 2, donde se instalan <b>WSL2</b>, Docker y el driver nuevo: el driver contra la rama 580; el <b>build</b> contra el del modo <b>mirrored</b> (22621: Windows 11 22H2); el disco contra los ≈ 40 GB de descargas; la RAM (WSL2 toma la mitad); la virtualización; la batería; el cargador y las actualizaciones pendientes.",
+            "<code>avisos()</code> revisa lo que hay que arreglar antes de la estación 2, donde se instalan <b>WSL2</b>, Docker y el driver nuevo: el driver contra la rama 580; el <b>build</b> contra el del modo <b>mirrored</b> (22621: Windows 11 22H2); el disco contra los ≈ 60 GB que ocupan las estaciones 2 a 8; la RAM (WSL2 toma la mitad); la virtualización; la batería; el cargador y las actualizaciones pendientes.",
     codigo=[{"lang": "python", "path": "pipeline/predecir.py", "code": funciones("pipeline/predecir.py", ["fila", "avisos"]),
              "nota": "Solo <code>fila()</code> y <code>avisos()</code>; el archivo completo, en el paso 6."}],
     comandos=[
@@ -499,20 +499,20 @@ G.append(dict(n=6, id="escalera", titulo="La escalera: qué LLM cabe y con cuán
         cmd(f"{V} escalera prediccion", L("p6 verificar")),
     ],
     verifica="<code>verificar.py escalera prediccion</code> en verde: caso.env con los valores del laboratorio, 147,456 bytes de KV por token para Qwen3 4B, las escaleras de 4, 6 y 8 GB y de una tarjeta sin vLLM; y <code>prediccion.json</code> igual a lo que da tu código hoy, con la huella de tu <code>equipo.json</code>.",
-    ojo="Redondear hacia arriba las conversaciones: 2.5 son 2. Y no dejar el contexto en el máximo del modelo (40,960): una sola conversación ya no cabe.",
+    ojo="Las conversaciones se redondean hacia abajo: 2.5 son 2, porque media conversación no se atiende. Y no dejar el contexto en el máximo del modelo (40,960): una sola conversación ya no cabe.",
     en_pagina={"conceptos": ["kv-cache", "gpu-memory-utilization", "cuantizacion"], "precalculos": ["presupuesto", "pesos-4b", "kv-conversacion"]}))
 
 G.append(dict(n=7, id="tu-equipo", titulo="Tu laptop: la captura de verdad",
     objetivo="leer-equipo.ps1 corrido en tu laptop, la captura en entrada/ de tu Mac, y tu ficha y tu predicción en verde.",
     conceptos=["execution-policy", "huella", "tgp"],
-    explica="Ahora la laptop de verdad. En ella: bajar el kit (un zip; no se instala nada), abrir PowerShell <b>sin</b> permisos de administrador y correr el script con los voltios y amperes de la etiqueta del cargador (la línea OUTPUT; en una HP OMEN 15 con RTX 2060, 19.5 V y 10.3 A). "
+    explica="Ahora la laptop de verdad. En ella: bajar el kit (un zip; no se instala nada), abrir PowerShell <b>sin</b> permisos de administrador y correr el script con los voltios y amperes de la etiqueta del cargador (la línea OUTPUT; la guía de servicio de una HP OMEN 15 con RTX 2060 dice 19.5 V y 10.3 A, pero vale lo que diga la etiqueta de la tuya). "
             "La búsqueda de actualizaciones puede tardar unos minutos; si se cuelga, <code>-SinActualizaciones</code> la salta. Después, <code>equipo-crudo.txt</code> pasa a tu Mac (USB o correo: es texto y no lleva contraseñas) y reemplaza a la muestra en <code>entrada/</code>. "
             "<code>ficha.py</code> y <code>predecir.py</code> hacen lo mismo que con la muestra, y la ficha deja de decir «MUESTRA». "
             "Las salidas de la laptop no están en esta página hasta que se haga la primera corrida: nada de lo que sale de tu equipo se inventa.",
     codigo=[],
     comandos=[
-        laptop("w7 descarga", "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath .\ncd gpu-casa-identifica\\windows",
-               "En PowerShell de la laptop (Inicio → «PowerShell», sin «Ejecutar como administrador»). Baja y descomprime el kit; nada se instala."),
+        laptop("w7 descarga", "cd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-identifica.zip -OutFile gpu-casa-identifica.zip -UseBasicParsing\nExpand-Archive gpu-casa-identifica.zip -DestinationPath .\ncd gpu-casa-identifica\\windows\npwd",
+               "En PowerShell de la laptop (Inicio → «PowerShell», sin «Ejecutar como administrador»). Baja y descomprime el kit; nada se instala. <code>pwd</code> dice en qué carpeta quedaste: tiene que terminar en <code>gpu-casa-identifica\\windows</code>."),
         laptop("w7 script", "powershell -ExecutionPolicy Bypass -File .\\leer-equipo.ps1 -Voltios 19.5 -Amperes 10.3",
                "Con los números de TU cargador. Lo que deberías ver: las secciones en pantalla y al final «Listo: …\\equipo-crudo.txt». Dura de 1 a 5 min, casi todo la búsqueda de actualizaciones."),
         laptop("w7 cabecera", "Get-Content .\\equipo-crudo.txt -TotalCount 12",

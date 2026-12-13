@@ -49,8 +49,8 @@ trap limpiar EXIT
   echo "litellm=$(leer LITELLM_IMAGEN) postgres=$(leer POSTGRES_IMAGEN) python=$(leer PYTHON_IMAGEN) prometheus=$(leer PROMETHEUS_IMAGEN)"
   echo "ip=$IP"; } > "$CAP"
 
-echo "== 1) llama-server en tu Mac: SOLO en 127.0.0.1:$PUERTO ($SLOTS lugares de $(leer CTX_SLOT) tokens)"
-llama-server -m "$M" --alias "$CONFIG" --host 127.0.0.1 --port $PUERTO -np $SLOTS -c $(( SLOTS * $(leer CTX_SLOT) )) -ngl 99 -fa on \
+echo "== 1) llama-server en tu Mac: SOLO en 127.0.0.1:$PUERTO ($SLOTS lugares de $(leer CTX_SLOT_APUESTA) tokens)"
+llama-server -m "$M" --alias "$CONFIG" --host 127.0.0.1 --port $PUERTO -np $SLOTS -c $(( SLOTS * $(leer CTX_SLOT_APUESTA) )) -ngl 99 -fa on \
   --reasoning off --metrics > "$SAL/llama-server.log" 2>&1 &
 SERVIDOR=$!
 for _ in $(seq 1 120); do curl -sf --max-time 2 "http://127.0.0.1:$PUERTO/health" >/dev/null && break; sleep 0.5; done
@@ -58,10 +58,10 @@ for _ in $(seq 1 120); do curl -sf --max-time 2 "http://127.0.0.1:$PUERTO/health
 echo "== 2) casa.env del ensayo (el de la laptop lo escribe pipeline/plan.py) y los secretos (en $SAL/secretos/)"
 python3 - "$SAL/casa.env" "$CONFIG" "$SLOTS" <<'PY'
 import sys; sys.path.insert(0, ".")
-from mundo.comun import caso
+from mundo.comun import caso, ctx_slot
 c = caso(); salida, config, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
 v = {"COMPOSE_PROJECT_NAME": "dojo-casa-ensayo", "COMPOSE_PROFILES": "mac", "MOTOR_CONFIG": config, "LUGARES": n,
-     "CTX_TOTAL": n * c["CTX_SLOT"], "MOTOR_PUBLICA": f"127.0.0.1:{c['MOTOR_PUERTO']}", "GATEWAY_PUBLICA": f"0.0.0.0:{c['GATEWAY_PUERTO']}",
+     "CTX_TOTAL": n * ctx_slot(n, c), "MOTOR_PUBLICA": f"127.0.0.1:{c['MOTOR_PUERTO']}", "GATEWAY_PUBLICA": f"0.0.0.0:{c['GATEWAY_PUERTO']}",
      "METRICAS_PUBLICA": f"0.0.0.0:{c['METRICAS_PUERTO']}"}
 for k in ["LLAMA_IMAGEN", "VLLM_IMAGEN", "LITELLM_IMAGEN", "POSTGRES_IMAGEN", "PYTHON_IMAGEN", "GGUF_Q4", "REV_4B_AWQ", "CONTEXTO", "UTIL", "VLLM_DTYPE", "MODELO_AULA"]:
     v[k] = c[k]

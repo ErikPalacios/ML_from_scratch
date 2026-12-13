@@ -82,7 +82,10 @@ case "$ACCION" in
 
   bajar)
     "${COMPOSE[@]}" down                         # quita los contenedores; la base (volumen pg-datos) y las llaves se quedan
-    echo "■ la casa está abajo. Ojo: así NO vuelve sola al prender; para eso, bash ~/dojo/casa/laptop/casa.sh subir"
+    echo "■ la casa está abajo (para volver a subirla: bash ~/dojo/casa/laptop/casa.sh subir)."
+    echo "  Ojo: si la tarea Dojo-Casa-Arranque sigue instalada, al-arrancar.sh la vuelve a subir en el siguiente inicio de sesión."
+    echo "  Para que se quede abajo (p. ej., antes de usar el 4000 para otra cosa): en Windows, como administrador,"
+    printf '%s\n' '  powershell -ExecutionPolicy Bypass -File C:\dojo-casa\arranque.ps1 -Accion quitar'
     ;;
 
   *)

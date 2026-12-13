@@ -37,7 +37,7 @@ def leer_log(lineas: list[str]) -> dict:
     gpu = cpu = calc = 0.0
     hay_pesos = hay_calc = False
     for l in lineas:
-        if m := re.search(r"API server version ([\w.+-]+)", l):
+        if m := re.search(r"(?:server|█) +version (\d[\w.+-]*)", l):
             out["version"] = m.group(1)
         if m := re.search(r"Using (\w+) attention backend", l):
             out["backend"] = m.group(1)

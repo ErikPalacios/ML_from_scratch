@@ -18,7 +18,7 @@ Contrato:
   5432). Un servicio sin línea en el mapa: ValueError (nada se publica «por si acaso»).
 - env(p, pub, c) -> str: el texto de casa/casa.env. Una variable por línea, NOMBRE=valor, sin espacios ni comillas: las que lee
   casa/compose.yaml (las lista ENV_COMPOSE, abajo). COMPOSE_PROFILES es el motor (llama o vllm: así compose levanta solo ese);
-  LUGARES y CTX_TOTAL (LUGARES × CTX_SLOT) salen de la configuración; *_PUBLICA de publicar() (motor, gateway y métricas: los
+  LUGARES y CTX_TOTAL (LUGARES × ctx_slot(LUGARES), de mundo/comun.py: el contexto por lugar de la estación 6) salen de la configuración; *_PUBLICA de publicar() (motor, gateway y métricas: los
   tres publicados; si alguno sale None, ValueError, porque compose no sabe publicar «nada» en esa línea); lo demás, de caso.env tal
   cual. Va primero un comentario que diga que lo escribió plan.py y que no se edita a mano.
 """
@@ -30,7 +30,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from mundo.comun import CASA_ENV, ESTABLE_A7, INFORME_A6, PLAN, caso, escribir_json, escribir_texto, es_muestra, leer_json, mapa_puertas  # noqa: E402
+from mundo.comun import CASA_ENV, ESTABLE_A7, INFORME_A6, PLAN, caso, ctx_slot, escribir_json, escribir_texto, es_muestra, leer_json, mapa_puertas  # noqa: E402
 
 ESQUEMA = "gpu-casa/plan v1"
 # Lo que lee casa/compose.yaml, en este orden. Si falta una, compose la toma vacía y arranca mal: verificar.py lo revisa.
@@ -76,7 +76,7 @@ def env(p: dict, pub: dict, c: dict) -> str:
         if not pub.get(s):
             raise ValueError(f"{s} quedó sin publicar: compose.yaml lo publica, y «nada» no es una dirección")
     v = {"COMPOSE_PROJECT_NAME": "dojo-casa", "COMPOSE_PROFILES": p["motor"], "MOTOR_CONFIG": p["config"], "LUGARES": p["a_la_vez"],
-         "CTX_TOTAL": p["a_la_vez"] * int(c["CTX_SLOT"]), "MOTOR_PUBLICA": pub["motor"], "GATEWAY_PUBLICA": pub["gateway"],
+         "CTX_TOTAL": p["a_la_vez"] * ctx_slot(p["a_la_vez"], c), "MOTOR_PUBLICA": pub["motor"], "GATEWAY_PUBLICA": pub["gateway"],
          "METRICAS_PUBLICA": pub["metricas"]}
     for k in ENV_COMPOSE:
         if k not in v:

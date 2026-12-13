@@ -97,9 +97,9 @@ def avisos(ficha: dict, caso: dict, cat: dict) -> list[dict]:
         add("mirrored", "ojo", f"{w['nombre']} (build {w['build']}): Windows 10 no tiene mirrored aunque diga «22H2»; queda el reenvío de puerto (netsh interface portproxy)")
     d = ficha["disco"]
     if d["libre_gb"] < caso["DISCO_GB"]:
-        add("disco", "falta", f"el disco {d['unidad']} tiene {d['libre_gb']} GB libres y las estaciones 2 a 6 bajan ≈ {caso['DISCO_GB']} GB. Libera espacio antes de la estación 2")
+        add("disco", "falta", f"el disco {d['unidad']} tiene {d['libre_gb']} GB libres y las estaciones 2 a 8 ocupan ≈ {caso['DISCO_GB']} GB. Libera espacio antes de la estación 2")
     else:
-        add("disco", "ok", f"el disco {d['unidad']} tiene {d['libre_gb']} GB libres: alcanza para las ≈ {caso['DISCO_GB']} GB de las estaciones 2 a 6")
+        add("disco", "ok", f"el disco {d['unidad']} tiene {d['libre_gb']} GB libres: alcanza para las ≈ {caso['DISCO_GB']} GB de las estaciones 2 a 8")
     wsl = ficha["ram_gib"] / 2
     if wsl < caso["RAM_WSL_MIN_GB"]:
         add("ram", "ojo", f"{ficha['ram_gib']} GiB de RAM: WSL2 toma la mitad por omisión ({wsl:.1f} GiB), menos de {caso['RAM_WSL_MIN_GB']}. La estación 2 sube el límite en .wslconfig")

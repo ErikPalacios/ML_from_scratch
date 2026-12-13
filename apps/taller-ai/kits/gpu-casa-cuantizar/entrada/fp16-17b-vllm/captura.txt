@@ -5,18 +5,17 @@ config=fp16-17b-vllm imagen=vllm/vllm-openai:v0.35.0 util=0.90
 ### comando
 docker run -d --name dojo-motor --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /home/dueno/dojo/cuantizar/cache/hf:/root/.cache/huggingface -v /home/dueno/dojo/cuantizar/modelos:/modelos:ro -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 --entrypoint vllm -e VLLM_LOGGING_LEVEL=DEBUG vllm/vllm-openai:v0.35.0 serve Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --max-model-len 1024 --host 0.0.0.0 --port 8000 --served-model-name fp16-17b-vllm --dtype half --max-num-seqs 1 --gpu-memory-utilization 0.90 --no-enable-prefix-caching --reasoning-parser qwen3 --default-chat-template-kwargs \{\"enable_thinking\":\ false\}
 ### windows-antes
-NVIDIA GeForce RTX 2060, 6144 MiB, 314 MiB, 581.57
+NVIDIA GeForce RTX 2060, 6144 MiB, 314 MiB, 621.47
 ### arranque
 estado=listo segundos=187
 ### windows-arriba
-NVIDIA GeForce RTX 2060, 6144 MiB, 5852 MiB, 581.57
+NVIDIA GeForce RTX 2060, 6144 MiB, 5852 MiB, 621.47
 ### windows-despues
-NVIDIA GeForce RTX 2060, 6144 MiB, 320 MiB, 581.57
+NVIDIA GeForce RTX 2060, 6144 MiB, 320 MiB, 621.47
 ### log
-(APIServer pid=1) INFO 12-12 19:01:11 [api_server.py:1838] vLLM API server version 0.35.0
-(EngineCore_DP0 pid=207) DEBUG 12-12 19:04:17 [cuda.py:412] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
-(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [gpu_model_runner.py:3104] Model loading took 3.80 GiB memory and 38.412907 seconds
-(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [gpu_worker.py:402] Available KV cache memory: 0.12 GiB
-(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [kv_cache_utils.py:1311] GPU KV cache size: 1,123 tokens
-(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [kv_cache_utils.py:1316] Maximum concurrency for 1,024 tokens per request: 1.10x
+(APIServer pid=1) INFO 12-12 19:01:11 [entrypoints/launchers/launcher.py:375]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0
+(EngineCore_DP0 pid=207) DEBUG 12-12 19:04:17 [platforms/cuda.py:550] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [v1/worker/gpu/model_runner.py:461] Model loading took 3.80 GiB memory and 38.412907 seconds
+(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [v1/worker/gpu_worker.py:866] Available KV cache memory: 0.12 GiB
+(EngineCore_DP0 pid=207) INFO 12-12 19:04:17 [v1/core/kv_cache_utils.py:1218] GPU KV cache size: 1,123 tokens, Maximum concurrency for 1,024 tokens per request: 1.10x
 ### fin

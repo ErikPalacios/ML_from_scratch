@@ -21,9 +21,9 @@ sys.path.insert(0, str(RAIZ / "pipeline"))
 from mundo.comun import (CABECERA, CATALOGO, CRUDO, EQUIPO, ESQUEMA, MUESTRAS, PREDICCION, PREDICCION_MD, SCRIPT_PS1,  # noqa: E402
                          caso, catalogo, sha256_de)
 
-CATALOGO_SHA = "28dc3da091459b136356711ec31d7562996ad9491eda0919ed4be82c539b21a2"
+CATALOGO_SHA = "6e5ea6a47c80be2e0bdfb5cb3cf0b84c601e80374765f24ebd2b2e364824063b"
 SECCIONES = ["nvidia-smi-consulta", "windows", "equipo", "cpu", "disco", "video", "bateria", "cargador", "actualizaciones"]
-CASO = {"A_LA_VEZ": 2, "CONTEXTO": 4096, "UTIL": 0.9, "PROGRAMA_GIB": 1.5, "DRIVER_MIN": 580, "MIRRORED_BUILD": 22621, "DISCO_GB": 40, "RAM_WSL_MIN_GB": 6}
+CASO = {"A_LA_VEZ": 2, "CONTEXTO": 4096, "UTIL": 0.9, "PROGRAMA_GIB": 1.5, "DRIVER_MIN": 580, "MIRRORED_BUILD": 22621, "DISCO_GB": 60, "RAM_WSL_MIN_GB": 6}
 POR_QUE = {
     "UTIL": "la GPU de la laptop también pinta el escritorio de Windows, que ya ocupa parte de la VRAM: a 1.0 la predicción cuenta "
             "memoria que no existe y promete conversaciones de más. El laboratorio usa 0.90, escrito siempre (la estación 3 lo mide)",
@@ -34,7 +34,7 @@ POR_QUE = {
     "DRIVER_MIN": "la imagen de vLLM trae CUDA 13 y pide la rama 580 del driver o más nueva",
     "MIRRORED_BUILD": "mirrored existe desde Windows 11 22H2, que es el build 22621. Windows 10 también tuvo una «22H2» (build 19045), sin mirrored: "
                       "la versión «22H2» sola no dice cuál Windows es; el build sí",
-    "DISCO_GB": "lo que bajan las estaciones 2 a 6, de mundo/catalogo.json («descargas»)",
+    "DISCO_GB": "lo que ocupan las estaciones 2 a 8, la suma de mundo/catalogo.json («descargas»)",
     "RAM_WSL_MIN_GB": "el supuesto del kit para lo que necesitan Docker y vLLM dentro de WSL2",
 }
 # Lo que tiene que salir de cada muestra: vram, cc, cc_fuente, driver, cuda_max, build, nombre de Windows, ram_gib,
@@ -271,7 +271,7 @@ def check_avisos() -> str:
         got = {x["que"]: x["estado"] for x in a}
         exige(got == esperado, lambda: f"{n}: {got}; se esperaba {esperado}")
         exige(all(x["texto"].strip() for x in a), f"{n}: cada aviso trae su texto (qué hacer)")
-    return "driver < 580, Windows 10 «22H2» sin mirrored, disco < 40 GB, RAM, virtualización, sin batería, cargador y actualizaciones: bien en las 5 muestras"
+    return "driver < 580, Windows 10 «22H2» sin mirrored, disco < 60 GB, RAM, virtualización, sin batería, cargador y actualizaciones: bien en las 5 muestras"
 
 
 def check_prediccion() -> str:

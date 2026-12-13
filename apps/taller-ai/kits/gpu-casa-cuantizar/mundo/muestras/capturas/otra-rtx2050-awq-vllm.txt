@@ -13,11 +13,10 @@ NVIDIA GeForce RTX 2050, 4096 MiB, 3815 MiB, 581.57
 ### windows-despues
 NVIDIA GeForce RTX 2050, 4096 MiB, 405 MiB, 581.57
 ### log
-(APIServer pid=1) INFO 12-12 19:01:11 [api_server.py:1838] vLLM API server version 0.35.0
-(EngineCore_DP0 pid=201) DEBUG 12-12 19:05:11 [cuda.py:412] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
-(EngineCore_DP0 pid=201) DEBUG 12-12 19:05:11 [awq_marlin.py:296] Using MarlinLinearKernel for AutoAWQMarlinLinearMethod
-(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [gpu_model_runner.py:3104] Model loading took 2.52 GiB memory and 38.412907 seconds
-(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [gpu_worker.py:402] Available KV cache memory: 0.21 GiB
-(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [kv_cache_utils.py:1311] GPU KV cache size: 1,529 tokens
-(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [kv_cache_utils.py:1316] Maximum concurrency for 4,096 tokens per request: 0.37x
+(APIServer pid=1) INFO 12-12 19:01:11 [entrypoints/launchers/launcher.py:375]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0
+(EngineCore_DP0 pid=201) DEBUG 12-12 19:05:11 [platforms/cuda.py:550] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore_DP0 pid=201) DEBUG 12-12 19:05:11 [model_executor/.../quantization/auto_awq.py:457] Using MarlinLinearKernel for AutoAWQMarlinLinearMethod
+(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [v1/worker/gpu/model_runner.py:461] Model loading took 2.52 GiB memory and 38.412907 seconds
+(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [v1/worker/gpu_worker.py:866] Available KV cache memory: 0.21 GiB
+(EngineCore_DP0 pid=201) INFO 12-12 19:05:11 [v1/core/kv_cache_utils.py:1218] GPU KV cache size: 1,529 tokens, Maximum concurrency for 4,096 tokens per request: 0.37x
 ### fin

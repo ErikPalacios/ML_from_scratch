@@ -13,7 +13,7 @@ cd "$KIT" || exit 1
 leer() { grep -m1 "^$1=" caso.env | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \r'; }
 PUERTO=8601
 SLOTS=4
-CTX="$(leer CTX_SLOT)"
+CTX="$(leer CTX_SLOT_APUESTA)"   # 4 lugares: más que SEQS_SEGURO, así que 2,048 cada uno (caso.env)
 REPOSO=10
 CARGA_MIN=1.5
 ENFRIAR=15

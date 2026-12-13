@@ -209,9 +209,11 @@ def check_plan() -> str:
         pass
     texto = sin_hacer(pl.env, {"config": "llama-8", "motor": "llama", "a_la_vez": 8}, pub, c)
     v = dict(x.split("=", 1) for x in texto.splitlines() if x and not x.startswith("#"))
-    exige(list(v) == pl.ENV_COMPOSE and v["COMPOSE_PROFILES"] == "llama" and v["LUGARES"] == "8" and v["CTX_TOTAL"] == str(8 * c["CTX_SLOT"])
+    exige(list(v) == pl.ENV_COMPOSE and v["COMPOSE_PROFILES"] == "llama" and v["LUGARES"] == "8" and v["CTX_TOTAL"] == "16384"
           and v["MOTOR_PUBLICA"] == "127.0.0.1:8000" and v["LITELLM_IMAGEN"] == c["LITELLM_IMAGEN"] and texto.startswith("#"),
-          lambda: f"env(): {v}. Las de ENV_COMPOSE en su orden; perfil = motor; CTX_TOTAL = LUGARES × CTX_SLOT; un comentario arriba")
+          lambda: f"env(): {v}. Las de ENV_COMPOSE en su orden; perfil = motor; CTX_TOTAL = LUGARES × ctx_slot(LUGARES) (llama-8: 16384); un comentario arriba")
+    v2 = dict(x.split("=", 1) for x in pl.env({"config": "llama-2", "motor": "llama", "a_la_vez": 2}, pub, c).splitlines() if x and not x.startswith("#"))
+    exige(v2["CTX_TOTAL"] == "8192", lambda: f"env() con llama-2: CTX_TOTAL={v2['CTX_TOTAL']}. La estación 6 midió llama-2 con 2 lugares de 4,096 (-c 8192): usa ctx_slot() de mundo/comun.py, no un contexto fijo")
     exige(not any(" " in x or '"' in x for x in v.values()), "env(): sin espacios ni comillas (compose los tomaría como parte del valor)")
     return "motor (6 y 7 de acuerdo, ajustada, ninguna estable, otro motor) · publicar con el mapa · casa.env con 19 variables y su perfil"
 

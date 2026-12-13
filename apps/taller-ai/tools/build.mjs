@@ -170,11 +170,14 @@ function objetivos(e) {
 function archivosKit(e) {
   const base = join(ROOT, 'kits', e.slug);
   const fuera = /(^|\/)(data|fuentes|almacen|chunks|indice|indices|cache|corridas|golden|modelo|\.taller|\.venv|\.respaldo|__pycache__|\.forja|\.nube|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|\.DS_Store$/;
+  // modelos/ y secretos/ en la raíz del kit son de la corrida de la persona (un GGUF de 2.5 GB, las llaves): están en el
+  // .gitignore del kit y Vercel arma desde git, pero en local romperían el zip. mundo/modelos/ sí viaja (c01-rollout).
+  const deLaCorrida = /^(modelos|secretos)(\/|$)/;
   const archivos = [];
   const recorrer = (dir) => {
     for (const n of readdirSync(dir).sort()) {
       const p = join(dir, n), rel = relative(base, p);
-      if (fuera.test(rel)) continue;
+      if (fuera.test(rel) || deLaCorrida.test(rel)) continue;
       if (statSync(p).isDirectory()) recorrer(p);
       else archivos.push({ rel, data: readFileSync(p) });
     }

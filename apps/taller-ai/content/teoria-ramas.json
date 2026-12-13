@@ -1,0 +1,15 @@
+{
+  "nota": "Escrito a mano. apps/trueml/sync.mjs lo lee y lo vuelca en content/sensei.json (la tarjeta «La teoría» de cada estación). Por estación de una rama con hardware propio: la lección principal (ia:<id> = IA Privada, sensei:<id> = Sensei), otras lecciones de la misma app (mas) y las de Sensei que dan la base (requisitos). sync.mjs revisa que cada lección exista.",
+  "ramas": {
+    "gpu-casa": {
+      "identifica": { "leccion": "ia:requisitos-hardware", "mas": ["elegir-modelo"], "requisitos": ["cpu-gpu", "memoria"] },
+      "entorno": { "leccion": "sensei:e07-empaquetado", "mas": [], "requisitos": ["sistema-operativo", "terminal", "red"] },
+      "vram": { "leccion": "sensei:memoria", "mas": [], "requisitos": ["cpu-gpu", "numeros-maquina"] },
+      "entrenar": { "leccion": "sensei:e03-entrenamiento", "mas": ["e05-export"], "requisitos": ["numeros-maquina", "cpu-gpu"] },
+      "cuantizar": { "leccion": "ia:formatos-cuantizacion", "mas": ["elegir-modelo", "stack-serving"], "requisitos": ["numeros-maquina", "memoria"] },
+      "servir": { "leccion": "ia:concurrencia", "mas": ["batching", "pruebas-carga"], "requisitos": ["percentiles", "latencia"] },
+      "calor": { "leccion": "ia:el-cuarto", "mas": ["observabilidad"], "requisitos": ["cpu-gpu", "percentiles"] },
+      "red": { "leccion": "ia:gateway", "mas": ["seguridad", "observabilidad"], "requisitos": ["red", "balanceo"] }
+    }
+  }
+}

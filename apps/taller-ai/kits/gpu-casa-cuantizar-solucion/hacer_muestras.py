@@ -20,7 +20,7 @@ from pathlib import Path
 KIT = Path(sys.argv[1]).resolve()
 MU = KIT / "mundo" / "muestras"
 HOST = "MUESTRA-laboratorio"
-WIN = "NVIDIA GeForce RTX 2060, 6144 MiB, {} MiB, 581.57"
+WIN = "NVIDIA GeForce RTX 2060, 6144 MiB, {} MiB, 621.47"
 FECHA = "2026-12-12T19:{:02d}:00-06:00"
 
 
@@ -56,10 +56,10 @@ def comando_vllm(c: str, extra: str) -> str:
 
 
 def log_vllm(pid: int, version_extra: list[str], pesos: str, kv: list[str]) -> list[str]:
-    return [vllm(1, "INFO", "api_server.py:1838", "vLLM API server version 0.35.0", motor=False),
-            vllm(pid, "DEBUG", "cuda.py:412", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
+    return [vllm(1, "INFO", "entrypoints/launchers/launcher.py:375", " ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0", motor=False),
+            vllm(pid, "DEBUG", "platforms/cuda.py:550", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
             *version_extra,
-            vllm(pid, "INFO", "gpu_model_runner.py:3104", f"Model loading took {pesos} GiB memory and 38.412907 seconds"),
+            vllm(pid, "INFO", "v1/worker/gpu/model_runner.py:461", f"Model loading took {pesos} GiB memory and 38.412907 seconds"),
             *kv]
 
 
@@ -76,21 +76,19 @@ CAP = MU / "capturas"
 caps = {
     "awq-vllm": captura("awq-vllm", 2, comando_vllm("awq-vllm", "Qwen/Qwen3-4B-AWQ --revision 74d4bd2bd4bff9cafc9345221320bffb08b406a3 --max-model-len 4096"),
                         312, "estado=listo segundos=214", 5861, 318,
-                        log_vllm(213, [vllm(213, "DEBUG", "awq_marlin.py:296", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod")], "2.52",
-                                 [vllm(213, "INFO", "gpu_worker.py:402", "Available KV cache memory: 1.42 GiB"),
-                                  vllm(213, "INFO", "kv_cache_utils.py:1311", "GPU KV cache size: 10,318 tokens"),
-                                  vllm(213, "INFO", "kv_cache_utils.py:1316", "Maximum concurrency for 4,096 tokens per request: 2.52x")])),
+                        log_vllm(213, [vllm(213, "DEBUG", "model_executor/.../quantization/auto_awq.py:457", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod")], "2.52",
+                                 [vllm(213, "INFO", "v1/worker/gpu_worker.py:866", "Available KV cache memory: 1.42 GiB"),
+                                  vllm(213, "INFO", "v1/core/kv_cache_utils.py:1218", "GPU KV cache size: 10,318 tokens, Maximum concurrency for 4,096 tokens per request: 2.52x")])),
     "fp16-17b-vllm": captura("fp16-17b-vllm", 12, comando_vllm("fp16-17b-vllm", "Qwen/Qwen3-1.7B --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --max-model-len 1024"),
                              314, "estado=listo segundos=187", 5852, 320,
                              log_vllm(207, [], "3.80",
-                                      [vllm(207, "INFO", "gpu_worker.py:402", "Available KV cache memory: 0.12 GiB"),
-                                       vllm(207, "INFO", "kv_cache_utils.py:1311", "GPU KV cache size: 1,123 tokens"),
-                                       vllm(207, "INFO", "kv_cache_utils.py:1316", "Maximum concurrency for 1,024 tokens per request: 1.10x")])),
+                                      [vllm(207, "INFO", "v1/worker/gpu_worker.py:866", "Available KV cache memory: 0.12 GiB"),
+                                       vllm(207, "INFO", "v1/core/kv_cache_utils.py:1218", "GPU KV cache size: 1,123 tokens, Maximum concurrency for 1,024 tokens per request: 1.10x")])),
     "fp16-4b-vllm": captura("fp16-4b-vllm", 20, comando_vllm("fp16-4b-vllm", "Qwen/Qwen3-4B --revision 1cfa9a7208912126459214e8b04321603b3df60c --load-format dummy --max-model-len 4096"),
                             316, "estado=no-arranco segundos=96 codigo=1", None, 318,
-                            [vllm(1, "INFO", "api_server.py:1838", "vLLM API server version 0.35.0", motor=False),
-                             vllm(219, "DEBUG", "cuda.py:412", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
-                             vllm(219, "ERROR", "core.py:842", "EngineCore failed to start.")],
+                            [vllm(1, "INFO", "entrypoints/launchers/launcher.py:375", " ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0", motor=False),
+                             vllm(219, "DEBUG", "platforms/cuda.py:550", "Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION']."),
+                             vllm(219, "ERROR", "v1/engine/core.py:1808", "EngineCore failed to start.")],
                             ["(EngineCore_DP0 pid=219)     param_data = torch.empty(shape, dtype=dtype, device=device)",
                              "(EngineCore_DP0 pid=219) torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 194.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 0 bytes is free. Of the allocated memory 5.07 GiB is allocated by PyTorch, and 12.31 MiB is reserved by PyTorch but unallocated.",
                              "(APIServer pid=1) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}"]),
@@ -115,10 +113,9 @@ for c, t in caps.items():
 escribir(CAP / "otra-rtx2050-awq-vllm.txt",
          captura("awq-vllm", 41, comando_vllm("awq-vllm", "Qwen/Qwen3-4B-AWQ --revision 74d4bd2bd4bff9cafc9345221320bffb08b406a3 --max-model-len 4096"),
                  402, "estado=listo segundos=233", 3815, 405,
-                 log_vllm(201, [vllm(201, "DEBUG", "awq_marlin.py:296", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod")], "2.52",
-                          [vllm(201, "INFO", "gpu_worker.py:402", "Available KV cache memory: 0.21 GiB"),
-                           vllm(201, "INFO", "kv_cache_utils.py:1311", "GPU KV cache size: 1,529 tokens"),
-                           vllm(201, "INFO", "kv_cache_utils.py:1316", "Maximum concurrency for 4,096 tokens per request: 0.37x")]),
+                 log_vllm(201, [vllm(201, "DEBUG", "model_executor/.../quantization/auto_awq.py:457", "Using MarlinLinearKernel for AutoAWQMarlinLinearMethod")], "2.52",
+                          [vllm(201, "INFO", "v1/worker/gpu_worker.py:866", "Available KV cache memory: 0.21 GiB"),
+                           vllm(201, "INFO", "v1/core/kv_cache_utils.py:1218", "GPU KV cache size: 1,529 tokens, Maximum concurrency for 4,096 tokens per request: 0.37x")]),
                  win="NVIDIA GeForce RTX 2050, 4096 MiB, {} MiB, 581.57", host="MUESTRA-victus15"))
 
 escribir(CAP / "bench.txt", "\n".join([

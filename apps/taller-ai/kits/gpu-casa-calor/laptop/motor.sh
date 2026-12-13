@@ -27,7 +27,7 @@ PATRONES='n_ctx +=|n_ctx_seq|n_seq_max|n_slots|kv_unified|max_num_seqs|API serve
 [ -f "$KIT/caso.env" ] || { echo "no encuentro $KIT/caso.env: copia el kit desde la Mac (el README)"; exit 1; }
 command -v docker >/dev/null || { echo "no hay docker en WSL: es la estación 2 (wsl/instalar.sh)"; exit 1; }
 VLLM="$(leer VLLM_IMAGEN)"; LLAMA="$(leer LLAMA_IMAGEN)"
-UTIL="$(leer UTIL)"; CONTEXTO="$(leer CONTEXTO)"; ESPERA="$(leer ESPERA_S)"; SLOT="$(leer CTX_SLOT)"
+UTIL="$(leer UTIL)"; CONTEXTO="$(leer CONTEXTO)"; ESPERA="$(leer ESPERA_S)"
 mkdir -p "$KIT/capturas" "$KIT/cache/hf" "$KIT/cache/nv" "$KIT/modelos"
 
 if [ "$ACCION" = estado ]; then
@@ -61,7 +61,9 @@ AJUSTE=(--max-model-len "$CONTEXTO" --gpu-memory-utilization "$UTIL")
 LLAMA_COMUN=(-m "/modelos/$(leer GGUF_Q4)" --alias "$CONFIG" --host 0.0.0.0 --port 8000 -ngl 99 -fa on --reasoning off --metrics -lv 4)
 case "$CONFIG" in
   vllm-*)  IMAGEN="$VLLM";  ARGS=("${AWQ[@]}" "${AJUSTE[@]}" --max-num-seqs "$LUGARES" "${VLLM_COMUN[@]}") ;;
-  llama-*) IMAGEN="$LLAMA"; ARGS=("${LLAMA_COMUN[@]}" -np "$LUGARES" -c $(( LUGARES * SLOT ))) ;;
+  llama-*) # el contexto por lugar, como en la estación 6: llama-2 → 4,096; llama-8 (y llama-4) → 2,048 (caso.env)
+           if [ "$LUGARES" -le "$(leer SEQS_SEGURO)" ]; then SLOT="$(leer CTX_SLOT_SEGURO)"; else SLOT="$(leer CTX_SLOT_APUESTA)"; fi
+           IMAGEN="$LLAMA"; ARGS=("${LLAMA_COMUN[@]}" -np "$LUGARES" -c $(( LUGARES * SLOT ))) ;;
   *) echo "configuración desconocida: «$CONFIG» (llama-N o vllm-N)"; exit 2 ;;
 esac
 if [ "$IMAGEN" = "$LLAMA" ] && [ ! -f "$KIT/modelos/$(leer GGUF_Q4)" ]; then

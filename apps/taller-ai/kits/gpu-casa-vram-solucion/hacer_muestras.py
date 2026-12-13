@@ -75,21 +75,24 @@ def medicion(n: str, l: dict) -> tuple[str, str | None]:
     pytorch = l["total"] - fijo - l["cudnn"] - libre - 81.43
     msg = (f"CUDA out of memory. Tried to allocate {act:.2f} MiB. GPU 0 has a total capacity of {gib(l['total'])} of which {libre:.2f} MiB is free. "
            f"Of the allocated memory {gib(pytorch)} is allocated by PyTorch, and 81.43 MiB is reserved by PyTorch but unallocated. "
-           "If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  "
-           "See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)")
+           + SUGERENCIA)
     s += ["### oom", f"batch={b}", "etapa=entrenamiento", f"mensaje={msg}",
           f"despues,{estable:.1f},{estable:.1f},{reservado(estable):.1f},{reservado(estable):.1f},{fijo + l['cudnn'] + reservado(estable):.1f}",
           "### windows-despues", f"{l['gpu']}, {l['total']} MiB, {l['windows'] + 4} MiB, {CONSULTA_DRIVER}", "### fin", ""]
     return "\n".join(s), msg
 
 
+# La sugerencia con la que PyTorch 2.15 cierra TODO mensaje de OOM cuando expandable_segments no está prendido
+# (c10/cuda/CUDACachingAllocator.cpp, v2.15.0), con sus dos espacios dobles tal cual.
+SUGERENCIA = ("If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  "
+              "See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)")
+
 OOMS = {
     "fragmentado": "CUDA out of memory. Tried to allocate 256.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 190.00 MiB is free. "
-                   "Of the allocated memory 4.62 GiB is allocated by PyTorch, and 612.00 MiB is reserved by PyTorch but unallocated. "
-                   "If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.",
+                   "Of the allocated memory 4.62 GiB is allocated by PyTorch, and 612.00 MiB is reserved by PyTorch but unallocated. " + SUGERENCIA,
     "con-proceso": "CUDA out of memory. Tried to allocate 171.50 MiB. GPU 0 has a total capacity of 6.00 GiB of which 51.00 MiB is free. "
                    "Including non-PyTorch memory, this process has 5.63 GiB memory in use. Of the allocated memory 5.12 GiB is allocated by PyTorch, "
-                   "and 74.10 MiB is reserved by PyTorch but unallocated.",
+                   "and 74.10 MiB is reserved by PyTorch but unallocated. " + SUGERENCIA,
     "no-es-oom": "CUDA error: an illegal memory access was encountered. CUDA kernel errors might be asynchronously reported at some other API call.",
 }
 

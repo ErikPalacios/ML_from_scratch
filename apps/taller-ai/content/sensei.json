@@ -810,6 +810,243 @@
           "url": "https://sensei.trueml.app/redes-nube/"
         }
       ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 1,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "requisitos-hardware",
+        "titulo": "De requisitos a hardware",
+        "url": "https://ia.trueml.app/requisitos-hardware/"
+      },
+      "mas": [
+        {
+          "id": "elegir-modelo",
+          "titulo": "Elegir un modelo para la tarea",
+          "url": "https://ia.trueml.app/elegir-modelo/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "memoria",
+          "titulo": "Memoria, caché y disco",
+          "url": "https://sensei.trueml.app/memoria/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 2,
+      "leccion": {
+        "id": "e07-empaquetado",
+        "titulo": "Empaquetado con Docker",
+        "url": "https://sensei.trueml.app/e07-empaquetado/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "sistema-operativo",
+          "titulo": "El sistema operativo: Linux, archivos y permisos",
+          "url": "https://sensei.trueml.app/sistema-operativo/"
+        },
+        {
+          "id": "terminal",
+          "titulo": "La terminal y la shell",
+          "url": "https://sensei.trueml.app/terminal/"
+        },
+        {
+          "id": "red",
+          "titulo": "Cómo viaja un mensaje: IP, puertos y DNS",
+          "url": "https://sensei.trueml.app/red/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 3,
+      "leccion": {
+        "id": "memoria",
+        "titulo": "Memoria, caché y disco",
+        "url": "https://sensei.trueml.app/memoria/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "numeros-maquina",
+          "titulo": "Cómo guarda números una computadora",
+          "url": "https://sensei.trueml.app/numeros-maquina/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 4,
+      "leccion": {
+        "id": "e03-entrenamiento",
+        "titulo": "Entrenamiento y experimentos",
+        "url": "https://sensei.trueml.app/e03-entrenamiento/"
+      },
+      "mas": [
+        {
+          "id": "e05-export",
+          "titulo": "Export, engine y paridad",
+          "url": "https://sensei.trueml.app/e05-export/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "numeros-maquina",
+          "titulo": "Cómo guarda números una computadora",
+          "url": "https://sensei.trueml.app/numeros-maquina/"
+        },
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 5,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "formatos-cuantizacion",
+        "titulo": "Formatos de cuantización en la práctica",
+        "url": "https://ia.trueml.app/formatos-cuantizacion/"
+      },
+      "mas": [
+        {
+          "id": "elegir-modelo",
+          "titulo": "Elegir un modelo para la tarea",
+          "url": "https://ia.trueml.app/elegir-modelo/"
+        },
+        {
+          "id": "stack-serving",
+          "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+          "url": "https://ia.trueml.app/stack-serving/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "numeros-maquina",
+          "titulo": "Cómo guarda números una computadora",
+          "url": "https://sensei.trueml.app/numeros-maquina/"
+        },
+        {
+          "id": "memoria",
+          "titulo": "Memoria, caché y disco",
+          "url": "https://sensei.trueml.app/memoria/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 6,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "concurrencia",
+        "titulo": "Concurrencia: la curva de usuarios contra latencia",
+        "url": "https://ia.trueml.app/concurrencia/"
+      },
+      "mas": [
+        {
+          "id": "batching",
+          "titulo": "Batching continuo y PagedAttention",
+          "url": "https://ia.trueml.app/batching/"
+        },
+        {
+          "id": "pruebas-carga",
+          "titulo": "Pruebas de carga y benchmarks honestos",
+          "url": "https://ia.trueml.app/pruebas-carga/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        },
+        {
+          "id": "latencia",
+          "titulo": "Qué tan rápido y cuánto: latencia y throughput",
+          "url": "https://sensei.trueml.app/latencia/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 7,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "el-cuarto",
+        "titulo": "El cuarto: energía, enfriamiento y red",
+        "url": "https://ia.trueml.app/el-cuarto/"
+      },
+      "mas": [
+        {
+          "id": "observabilidad",
+          "titulo": "Observabilidad de GPUs e inferencia",
+          "url": "https://ia.trueml.app/observabilidad/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        }
+      ]
+    },
+    {
+      "linea": "gpu-casa",
+      "num": 8,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "gateway",
+        "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+        "url": "https://ia.trueml.app/gateway/"
+      },
+      "mas": [
+        {
+          "id": "seguridad",
+          "titulo": "Seguridad: aislamiento, sin internet y actualizaciones",
+          "url": "https://ia.trueml.app/seguridad/"
+        },
+        {
+          "id": "observabilidad",
+          "titulo": "Observabilidad de GPUs e inferencia",
+          "url": "https://ia.trueml.app/observabilidad/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "red",
+          "titulo": "Cómo viaja un mensaje: IP, puertos y DNS",
+          "url": "https://sensei.trueml.app/red/"
+        },
+        {
+          "id": "balanceo",
+          "titulo": "Balanceadores, proxies y gateways",
+          "url": "https://sensei.trueml.app/balanceo/"
+        }
+      ]
     }
   ]
 }

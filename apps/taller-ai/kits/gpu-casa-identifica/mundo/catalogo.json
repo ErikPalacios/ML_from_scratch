@@ -177,18 +177,22 @@
   },
   "windows": {
     "builds": [
-      [19045, "Windows 10 22H2"], [22000, "Windows 11 21H2"], [22621, "Windows 11 22H2"], [22631, "Windows 11 23H2"], [26100, "Windows 11 24H2"], [26200, "Windows 11 25H2"]
+      [19045, "Windows 10 22H2"], [22000, "Windows 11 21H2"], [22621, "Windows 11 22H2"], [22631, "Windows 11 23H2"], [26100, "Windows 11 24H2"], [26200, "Windows 11 25H2"], [26300, "Windows 11 26H2"], [28000, "Windows 11 26H1"]
     ],
     "fuentes": [
       "Builds de Windows 10 y 11: https://learn.microsoft.com/en-us/windows/release-health/release-information y https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
       "networkingMode=mirrored solo en Windows 11 22H2 o más nuevo: https://learn.microsoft.com/en-us/windows/wsl/networking",
-      "WSL2 toma por omisión la mitad de la RAM de Windows: https://learn.microsoft.com/en-us/windows/wsl/wsl-config"
+      "WSL2 toma por omisión la mitad de la RAM de Windows: https://learn.microsoft.com/en-us/windows/wsl/wsl-config",
+      "26H2 = build 26300 y 26H1 = build 28000 (consultado el 2026-12-12 en windows11-release-information). 26H1 es solo para equipos nuevos de 2026, no llega como actualización: por eso su build es mayor que el de 26H2."
     ]
   },
   "descargas": [
-    ["Ubuntu 24.04 en WSL2, Docker Engine y el NVIDIA Container Toolkit (estación 2)", 5, "supuesto del kit: se mide en la estación 2"],
-    ["la imagen de Docker de vLLM (estaciones 5 y 6)", 10, "≈ 10 GB, la que usa IA Privada 8"],
-    ["los modelos de la escalera (estación 5)", 19, "los pesos de este catálogo sin el 8B (que no se baja): 8.04 + 2.67 + 2.50 + 4.06 + 1.50 ≈ 18.8 GB"],
-    ["PyTorch con CUDA, la ResNet-50 y el Grocery Store Dataset (estaciones 3 y 4)", 6, "supuesto del kit: la rueda de PyTorch con CUDA pesa varios GB"]
+    ["Ubuntu 24.04 en WSL2, Docker Engine y el NVIDIA Container Toolkit, y la imagen de nbody (estación 2)", 5, "supuesto del kit, se mide en la estación 2; nbody (nvcr.io/nvidia/k8s/cuda-sample:nbody) son ≈ 0.12 GB comprimidos y van dentro de los 5"],
+    ["la imagen de PyTorch, las fotos y los pesos de ImageNet (estaciones 3 y 4)", 9, "pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime baja ≈ 3.3 GB comprimida y ocupa ≈ 9 en disco (lo que pide la estación 3); el Grocery Store Dataset ≈ 0.124 GB (≈ 0.13 descomprimido) y resnet50-11ad3fa6.pth 0.098 GB"],
+    ["las imágenes de los motores (estaciones 5 a 8)", 16, "comprimidas: vllm/vllm-openai:v0.35.0 ≈ 10 GB (la cifra de IA Privada), llama.cpp server-cuda12-v1.1.1 ≈ 2.5 y full-cuda12-v1.1.1 ≈ 3.5 (solo para llama-bench). Docker las guarda descomprimidas: en disco ocupan más"],
+    ["los modelos de la estación 5", 13, "Qwen3-4B-AWQ 2.67 + Qwen3-1.7B en FP16 4.06 + Qwen3-4B-Q4_K_M.gguf 2.50 + llama-2-7b.Q4_0.gguf 3.83 (3,825,807,040 bytes) = 13.06 GB. El 4B en FP16 no se baja (vLLM lo carga con --load-format dummy) y el 0.6B tampoco"],
+    ["las copias de cada estación (6, 7 y 8)", 13, "cada kit guarda su propio caché de Hugging Face y su carpeta modelos/: el AWQ se vuelve a bajar en la 6 y en la 7 (2 × 2.67) y el GGUF se copia a la 6, la 7 y la 8 (3 × 2.50) = 12.84 GB"],
+    ["LiteLLM y Postgres (estación 8)", 2, "ghcr.io/berriai/litellm:v1.111.0 y postgres:17-alpine, ≈ 1.5 GB entre las dos (más python:3.12-slim, chica), redondeado hacia arriba"],
+    ["margen: lo que crecen las imágenes al descomprimirse", 2, "supuesto del kit: las cifras de arriba son lo que se baja; la estación 2 mide cuánto ocupa de verdad con docker system df"]
   ]
 }

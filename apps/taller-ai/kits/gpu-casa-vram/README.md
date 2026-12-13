@@ -35,13 +35,13 @@ Después abre Claude Code en esta carpeta y pega el prompt de la ronda en la que
 ```bash
 ssh laptop-dojo 'mkdir -p ~/dojo/vram'
 scp -r laptop caso.env laptop-dojo:~/dojo/vram/
-ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'          # ≈ 2 min, más la primera descarga de la imagen
+caffeinate -i ssh laptop-dojo 'bash ~/dojo/vram/laptop/medir.sh'   # ≈ 2 min, más la primera descarga de la imagen
 mkdir -p entrada/anteriores && mv entrada/medicion-cruda.txt entrada/anteriores/
 scp laptop-dojo:~/dojo/vram/medicion-cruda.txt entrada/
-python pipeline/comparar.py && python verificar.py
+python pipeline/presupuesto.py && python pipeline/comparar.py && python verificar.py
 ```
 
-Cierra antes lo que use la GPU en Windows (juegos, videos en el navegador): lo que ya ocupa Windows entra en la cuenta, y si cambia, cambia el batch que cabe.
+Cierra antes lo que use la GPU en Windows (juegos, videos en el navegador): lo que ya ocupa Windows entra en la cuenta, y si cambia, cambia el batch que cabe. `caffeinate -i` evita que la Mac se duerma a la mitad: si se duerme, el SSH se corta y la captura queda sin `### fin`.
 
 ## Qué hay aquí
 

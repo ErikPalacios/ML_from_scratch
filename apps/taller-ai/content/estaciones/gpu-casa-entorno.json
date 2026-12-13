@@ -80,7 +80,7 @@
         },
         "taller": {
           "cuenta": "la RAM de las muestras",
-          "valor": "el laboratorio: 15.9 GiB → 7.95 GiB, alcanza. Una de 8 GB (7.9 GiB): la mitad no llega, <code>memory=4GB</code>, y Windows se queda con ≈ 3"
+          "valor": "el laboratorio: 15.9 GiB → 7.95 GiB, alcanza. Una de 8 GB (7.9 GiB): la mitad no llega, <code>memory=4GB</code>, y Windows se queda con ≈ 3.9 GiB"
         },
         "decide": "Solo se escribe <code>memory</code> cuando hace falta: subirla de más deja a Windows sin aire; bajarla, a Docker y vLLM.",
         "conceptos": [
@@ -208,7 +208,7 @@
       "en": "NVIDIA driver for WSL, libcuda",
       "def": "En WSL2 el driver de NVIDIA se instala solo en Windows; dentro de Ubuntu aparece solo, como /usr/lib/wsl/lib/libcuda.so y nvidia-smi. No se instala ningún driver de Linux.",
       "analogia": "Como el agua de un edificio: la toma está en la calle; en cada departamento solo hay una llave.",
-      "importa": "Un driver de Linux dentro de WSL (nvidia-driver-550) tapa el de Windows y nvidia-smi deja de responder.",
+      "importa": "Un driver de Linux dentro de WSL (por ejemplo, nvidia-driver-550) puede tapar la libcuda que pone Windows, y la GPU deja de verse en WSL. NVIDIA lo dice directo: «Do not install any Linux display driver in WSL».",
       "trampa": "Seguir una guía de Ubuntu normal y hacer <code>apt install nvidia-driver</code> dentro de WSL."
     },
     {
@@ -355,7 +355,7 @@
       },
       {
         "que": "wsl/revisar-entorno.sh, wsl/carga.sh y mac/probar-ssh.sh",
-        "detalle": "Los que dejan las capturas: el entorno (22 secciones), 5 minutos de carga (nvidia-smi de Windows y de WSL cada 5 s, y los GFLOP/s de cada corrida de nbody) y la prueba desde la Mac (SSH, la GPU, el túnel y 2 minutos sin nadie)."
+        "detalle": "Los que dejan las capturas: el entorno (21 secciones), 5 minutos de carga (nvidia-smi de Windows y de WSL cada 5 s, y los GFLOP/s de cada corrida de nbody) y la prueba desde la Mac (SSH, la GPU, el túnel y 2 minutos sin nadie)."
       },
       {
         "que": "caso.env",
@@ -383,7 +383,7 @@
     "requisitos": [
       "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3), sin paquetes, y el cliente de SSH que ya trae",
       "Para los pasos 4 a 9: la laptop con GPU NVIDIA, Windows 10 21H2 o más nuevo (mejor Windows 11 22H2 o más), conectada a la corriente, en la misma red que tu Mac, con ≈ 15 GB libres y permisos de administrador",
-      "Internet en la laptop: el driver (≈ 700 MB), Ubuntu, Docker y el Toolkit, y la imagen de la carga (≈ 122 MB)"
+      "Internet en la laptop: el driver (≈ 1 GB: el instalador del 621.47 para laptop pesa 1,035,605,192 bytes), Ubuntu, Docker y el Toolkit, y la imagen de la carga (≈ 122 MB)"
     ],
     "sustituciones": [
       {
@@ -678,8 +678,8 @@
           "salida": null
         },
         {
-          "code": "wsl --install -d Ubuntu-24.04\n# reinicia si lo pide; abre «Ubuntu 24.04» desde Inicio y crea tu usuario\nwsl --update\nwsl -l -v",
-          "nota": "En PowerShell como administrador (≈ 5 a 15 min). <code>wsl -l -v</code> tiene que decir <code>Ubuntu-24.04</code> con VERSION 2.",
+          "code": "wsl --install -d Ubuntu-24.04\n# reinicia si lo pide; abre «Ubuntu 24.04» desde Inicio y crea tu usuario y tu contraseña de Linux\nwsl --update\nwsl --version\nwsl -l -v\ncd $HOME\\Downloads\nInvoke-WebRequest https://dojo.trueml.app/kits/gpu-casa-entorno.zip -OutFile gpu-casa-entorno.zip -UseBasicParsing\nExpand-Archive gpu-casa-entorno.zip -DestinationPath .",
+          "nota": "En PowerShell como administrador (clic derecho → «Ejecutar como administrador»; ≈ 10 a 20 min, más un reinicio). Anota tu usuario de Linux: va en <code>~/.ssh/config</code>. <code>wsl -l -v</code> tiene que decir <code>Ubuntu-24.04</code> con VERSION 2. Las tres últimas líneas bajan el kit a Descargas: de ahí salen los scripts de los pasos que siguen.",
           "donde": "propia",
           "salida": null
         },
@@ -690,8 +690,8 @@
           "salida": "-rw-------@ .taller/laptop-dojo\n-rw-r--r--@ .taller/laptop-dojo.pub\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbDif31Tav+x0CMlqcr9QVUzBXI8qBGCvliysndSai+…\n256 SHA256:(su huella) mac a laptop-dojo (ED25519)"
         },
         {
-          "code": "cd $HOME\\Downloads\\gpu-casa-entorno\\windows\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0\nwsl --shutdown",
-          "nota": "En PowerShell como administrador, con los parámetros de TU receta (paso «windows»). Lo que deberías ver: el driver revisado, el .wslconfig escrito (y su respaldo), la regla WSL-SSH y los tres powercfg.",
+          "code": "cd $HOME\\Downloads\\gpu-casa-entorno\\windows\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0 -SoloMostrar\npowershell -ExecutionPolicy Bypass -File .\\preparar-windows.ps1 -Red mirrored -Puerto 2222 -InactivoMs -1 -MemoriaGB 0\nwsl --shutdown\nStart-Sleep 8; wsl --list --running\nGet-Content $HOME\\.wslconfig\npowercfg /q SCHEME_CURRENT SUB_SLEEP STANDBYIDLE",
+          "nota": "En PowerShell como administrador, con los parámetros de TU receta (paso «windows»). La primera línea con <code>-SoloMostrar</code> enseña lo que haría sin cambiar nada; la segunda lo hace. Lo que deberías ver: el driver revisado, el .wslconfig escrito (y su respaldo), la regla WSL-SSH y los tres powercfg; después de los 8 s, «There are no running distributions.» (o lo mismo en español), tu <code>.wslconfig</code> y, en la última, el índice de AC en <code>0x00000000</code> (0 = nunca suspender: se confirma con esta corrida).",
           "donde": "propia",
           "salida": null
         },
@@ -702,8 +702,8 @@
           "salida": null
         },
         {
-          "code": "bash /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno/wsl/sshd.sh /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/laptop-dojo.pub\nhostname -I",
-          "nota": "En la terminal de Ubuntu (pide tu contraseña de Linux para sudo). Lo que deberías ver: <code>sshd -t</code> sin errores, «LISTEN … :2222» y la IP; con mirrored, la misma que <code>ipconfig</code> en Windows.",
+          "code": "bash /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/gpu-casa-entorno/wsl/sshd.sh /mnt/c/Users/<tu-usuario-de-Windows>/Downloads/laptop-dojo.pub\nwslinfo --networking-mode",
+          "nota": "En la terminal de Ubuntu (pide tu contraseña de Linux para sudo). Tu usuario de Windows sale de <code>ls /mnt/c/Users</code>. Lo que deberías ver: <code>sshd -t</code> sin errores, «LISTEN … :2222», tu IP en la última línea de <code>sshd.sh</code> (con mirrored, la misma que <code>ipconfig</code> en Windows) y el modo de red: <code>mirrored</code> o <code>nat</code>.",
           "donde": "propia",
           "salida": null
         },
@@ -897,7 +897,7 @@
       "comandos": [
         {
           "code": "bash mac/probar-ssh.sh laptop-dojo",
-          "nota": "En tu Mac, en la carpeta del kit (≈ 3 min). Escribe <code>entrada/mac-ssh.txt</code> (la muestra se mueve antes a <code>entrada/anteriores/</code>). Lo que deberías ver: las 4 partes y cada <code>[código 0]</code>.",
+          "nota": "En tu Mac, en la carpeta del kit (≈ 3 min). Escribe <code>entrada/mac-ssh.txt</code>; antes, aparta la muestra: <code>mv entrada/mac-ssh.txt entrada/anteriores/</code>. Lo que deberías ver: las 4 partes y cada <code>[código 0]</code>.",
           "donde": "propia",
           "salida": null
         },
