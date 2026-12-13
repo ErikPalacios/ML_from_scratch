@@ -1,0 +1,11 @@
+{
+  "sensor": "Sony IMX219 (8 MP), cámara CSI del JetBot (lente de 160°)",
+  "fuente": "Las líneas «GST_ARGUS: W x H FR = F fps» que imprime nvarguscamerasrc en L4T 32.x (foros de NVIDIA, cámara IMX219 con JetPack 4.x). El modo 1280 × 720 a 120 FPS se quitó del driver de omisión desde JetPack 4.5 («We will keep only 720p60 mode in the default release», personal de NVIDIA, foro, tema 174327): en JetPack 4.6.1 se esperan estos 5. Por verificar con el log de Argus de tu Jetson (probar-camara.sh, sección fps).",
+  "modos": [
+    {"modo": 0, "ancho": 3264, "alto": 2464, "fps": 21.0},
+    {"modo": 1, "ancho": 3264, "alto": 1848, "fps": 28.000001},
+    {"modo": 2, "ancho": 1920, "alto": 1080, "fps": 29.999999},
+    {"modo": 3, "ancho": 1640, "alto": 1232, "fps": 29.999999},
+    {"modo": 4, "ancho": 1280, "alto": 720, "fps": 59.999999}
+  ]
+}
