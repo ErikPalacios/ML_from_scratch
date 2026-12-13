@@ -1,0 +1,35 @@
+{
+  "esquema": "borde/camara v1",
+  "muestra": true,
+  "para": "estación 4: 4 GB para todo",
+  "fuente": "camara",
+  "pre": "vic",
+  "gst": "nvarguscamerasrc sensor-id=0 ! video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1, format=NV12 ! nvvidconv flip-method=0 interpolation-method=1 left=325 top=45 right=955 bottom=675 ! video/x-raw, width=224, height=224, format=BGRx ! videoconvert ! video/x-raw, format=BGR ! appsink drop=true max-buffers=1 sync=false",
+  "captura": {
+    "ancho": 1280,
+    "alto": 720,
+    "fps": 30,
+    "flip": 0
+  },
+  "voto": {
+    "umbral": 0.6,
+    "ventana": 5
+  },
+  "ms": {
+    "espera": 0.77,
+    "pre": 2.9,
+    "inf": 31.29,
+    "pos": 0.45,
+    "total": 34.66
+  },
+  "ms_total_p99": 36.08,
+  "fps_punta": 28.2,
+  "latencia_ms": 69.4,
+  "ram_pico_mb": 1659,
+  "falsos_ok": 0,
+  "exactitud_productos": 0.95,
+  "engine_sha256": "01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526",
+  "labels_sha256": "46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa",
+  "preprocess_sha256": "2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b",
+  "huella_presupuesto": "831df1a826751c61e75cb67a6cec2b423590923ae7361e545d95b05be395e7be"
+}
