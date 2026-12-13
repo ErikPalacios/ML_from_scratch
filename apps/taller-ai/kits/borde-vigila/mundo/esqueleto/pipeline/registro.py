@@ -34,7 +34,8 @@ def presupuesto(bytes_registro: float, escritos_registro: float, c: dict) -> dic
           "eventos_mb_dia", "dias_buffer", "dias_metricas", "ooo_dias", "dias_solo_sqlite", "lotes_dia_metricas", "lotes_dia_eventos"}
     MB = 10⁶ bytes. eventos_mb_dia = BYTES_EVENTO_BASE_B6 × (86,400 / SEG_PRODUCTO) / 10⁶ (lo que crece buffer.db por eventos).
     fraccion_de_eventos = escritos_mb_dia / EVENTOS_MB_DIA_B6 (lo que escriben los eventos a la microSD, estación 6).
-    dias_buffer = BUFFER_MAX_MB / (eventos_mb_dia + metricas_mb_dia); dias_metricas = METRICAS_MAX_MB / metricas_mb_dia.
+    dias_buffer = BUFFER_MAX_MB / (eventos_mb_dia + metricas_mb_dia); dias_metricas = METRICAS_MAX_MB / metricas_mb_dia, con
+    los dos topes pasados a MB: en caso.env son MiB (× 1,048,576 bytes; el de la estación 6 es max_page_count × 4,096).
     ooo_dias = OOO_VENTANA en días; dias_solo_sqlite = max(0, dias_buffer − ooo_dias).
     lotes_dia_* = registros (o eventos) al día / el lote, redondeado hacia arriba."""
     raise NotImplementedError("paso 3: presupuesto")

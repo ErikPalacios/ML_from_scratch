@@ -67,9 +67,8 @@ rm -f "$T"/conf/*.bak
 J="$KIT/jetson"; J7="$KIT/mundo/de-otras/b7/jetson"
 source "$J7/comun.sh"
 anon() { sed -e "s|$T|\$TMPDIR/tmp.XXXXXXXXXX|g" -e "s|$KIT|<kit>|g" -e "s|$HOME|~|g" -e "s|$(whoami)|tu-usuario|g"; }
-RECEPTOR_PID=""
 limpiar() {
-  [ -n "$RECEPTOR_PID" ] && kill "$RECEPTOR_PID" 2> /dev/null
+  [ -f "$T/receptor.pid" ] && kill "$(cat "$T/receptor.pid")" 2> /dev/null
   bash "$KIT/mac/vigilancia.sh" parar > /dev/null 2>&1
   docker compose -p dojo-prueba-vigila -f "$KIT/mac/vigilancia/compose.yaml" down -v > /dev/null 2>&1
   docker rm -fv $P-banda $P-enviador > /dev/null 2>&1
@@ -147,7 +146,7 @@ T00=$(ahora)
 echo "### arranque"
 python3 "$KIT/mac/receptor_vigila.py" --escuchar 127.0.0.1:9997 --red 127.0.0.0/8 --token-archivo "$T/offline/secretos/token" \
   --datos "$T/recibido" > "$T/receptor.log" 2>&1 &
-RECEPTOR_PID=$!
+echo $! > "$T/receptor.pid"   # el bloque corre en un subshell (| tee): el pid va a un archivo para limpiar()
 bash "$KIT/mac/vigilancia.sh" arrancar 2>&1 | grep -E "^(✓|✗|==)" | anon | sed 's/^/  /'
 ota adoptar --desde /entrante/m1 2>&1 | grep -E "^(✗|activa|ranura|version|codigo)" | head -3 | sed 's/^/  adoptar /'
 DOJO_OTA_ENV="$DOJO_OTA_ENV -e DOJO_OTA_MEMAVAILABLE_MB=3300" ota construir a 2>&1 | grep -E "^(✗|estado|resultado|codigo)" | head -3 | sed 's/^/  construir /'

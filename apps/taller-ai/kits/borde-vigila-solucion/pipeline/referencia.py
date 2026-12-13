@@ -145,7 +145,10 @@ def main() -> int:
               f"· cuadros medidos {sum(campo['brillo'])}")
         import drift
         for m in ("brillo", "nitidez", "confianza"):
-            print(f"distancia_al_entrenamiento {m} PSI {drift.psi(ent[m], campo[m], float(c['PSI_EPS'])):.3f}")
+            try:
+                print(f"distancia_al_entrenamiento {m} PSI {drift.psi(ent[m], campo[m], float(c['PSI_EPS'])):.3f}")
+            except NotImplementedError:      # drift.psi es del paso 5: hasta entonces, solo la referencia
+                print(f"distancia_al_entrenamiento {m}: después del paso 5 (drift.psi)")
     else:
         print(f"campo: todavía no (menos de {c['REF_CAMPO_MIN_N']} productos en las primeras {c['REF_CAMPO_H']} h)")
     print(f"medidas.py {salida['medidas_sha256'][:12]} · preprocess.py {salida['preprocess_sha256'][:12]}")
