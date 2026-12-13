@@ -12,7 +12,8 @@ Contrato (lo que escribes: secciones, cuadros, percentiles, camara y tiempos; lo
 - percentiles(valores) → {"p50", "p95", "p99", "media"} redondeados a 2 decimales; el percentil con interpolación lineal entre
   los dos vecinos (lo que hace numpy.percentile por omisión): posición (n − 1) × q / 100 en la lista ordenada.
 - camara(sec) → {l4t, video, argus_activo, modos[{ancho, alto, fps}], foto, fps_media, cv2, cv2_gstreamer, errores[]}
-  de probar-camara.txt: video = las rutas /dev/video*; modos de las líneas «GST_ARGUS: W x H FR = F fps»; fps_media = el último
+  de probar-camara.txt: video = las rutas /dev/video*; modos de las líneas «GST_ARGUS: W x H FR = F fps» (cada modo una vez,
+  aunque Argus los liste en cada gst-launch-1.0); fps_media = el último
   «average:» de fpsdisplaysink; errores = las líneas con «Failed», «Error» o «No cameras».
 - tiempos(sec, c) → {corrida, fuente, pre, cada_cuadro, estado, cuadros, segundos, fps_punta, fps_fuente, partes{espera, pre,
   inf, pos, total: percentiles + pct}, cuello, latencia_ms, cola{hay, por_que, retraso_final_s}, gst, tegra{ram_pico_mb,
@@ -90,8 +91,8 @@ def camara(sec: dict) -> dict:
     cv = " ".join(sec.get("opencv", []))
     return {"l4t": (sec.get("l4t") or [None])[0], "video": [m.group(0) for l in sec.get("video", []) if (m := re.search(r"/dev/video\d+", l))],
             "argus_activo": any(l.strip() == "activo active" for l in nv),
-            "modos": [{"ancho": int(m.group(1)), "alto": int(m.group(2)), "fps": float(m.group(3))} for l in todo if (m := ARGUS.search(l))
-                      and "Running" not in l],
+            "modos": list({(m.group(1), m.group(2)): {"ancho": int(m.group(1)), "alto": int(m.group(2)), "fps": float(m.group(3))}
+                           for l in todo if (m := ARGUS.search(l))}.values()),
             "foto": not foto.startswith("foto ninguna"), "fps_media": medias[-1] if medias else None,
             "cv2": (re.search(r"cv2 ([\d.]+)", cv) or [None, None])[1], "cv2_gstreamer": "GStreamer: YES" in cv,
             "errores": [l.strip() for l in todo if re.search(r"Failed|Error|No cameras", l)]}

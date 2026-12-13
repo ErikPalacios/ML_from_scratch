@@ -1,0 +1,26 @@
+{
+  "esquema": "borde/decision v1",
+  "muestra": true,
+  "para": "estación 3: La cámara en tiempo real",
+  "precision": "fp16",
+  "engine": "~/dojo/motores/resnet50-fp16.engine",
+  "engine_sha256": "9d1e0b3f6a27c4e58b10f2a7d36c95e4b8a01f7c2e6d93b45a8c17f0e2b6d4a3",
+  "onnx_sha256": "6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa",
+  "labels_sha256": "46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa",
+  "preprocess_sha256": "2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b",
+  "ms_pre": 14.25,
+  "ms_inf": 31.45,
+  "ms_total": 45.82,
+  "ms_total_p99": 51.5,
+  "fps_punta": 21.8,
+  "exactitud": 0.9519,
+  "cumple": {
+    "fps": true,
+    "latencia": true,
+    "fps_punta": 21.8,
+    "ms_total_p99": 51.5,
+    "fps_meta": 15,
+    "lat_meta_ms": 100
+  },
+  "huella_tabla": "5b7f1c2e9a04d38e6f12b7c5a90e3d4f8c61b2a7e05d9f34c8a1b6e2d7f03c95"
+}

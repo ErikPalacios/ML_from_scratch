@@ -1,0 +1,60 @@
+# probar-camara | probar-camara.sh v1 | 2026-12-13T10:02:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### l4t
+# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+### video
+crw-rw----+ 1 root video 81, 0 Dec 13 09:41 /dev/video0
+### dmesg
+[    5.484815] imx219 7-0010: tegracam sensor driver:imx219_v2.0.6
+[    5.512367] vi 54080000.vi: subdev imx219 7-0010 bound
+### nvargus
+activo active
+-- Logs begin at Sat 2026-12-13 09:41:02 CST, end at Sat 2026-12-13 10:02:31 CST. --
+Dec 13 09:41:09 jetson-dojo systemd[1]: Started Argus daemon.
+Dec 13 10:01:47 jetson-dojo nvargus-daemon[5713]: === gst-launch-1.0[7342]: CameraProvider initialized (0x7f7c9b0e60)
+Dec 13 10:02:30 jetson-dojo nvargus-daemon[5713]: (Argus) Error InvalidState: Sensor already in use (in src/api/CameraDriver.cpp, function createSession(), line 1037)
+### gst-inspect
+Factory Details:
+  Rank                     primary (256)
+  Long-name                NvArgusCameraSrc
+  Klass                    Video/Capture
+  Description              nVidia ARGUS Camera Source
+  Author                   Viranjan Pagar <vpagar@nvidia.com>, Amit Pandya <apandya@nvidia.com>
+
+Plugin Details:
+  Name                     nvarguscamerasrc
+  Description              nVidia ARGUS Source Component
+  Filename                 /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvarguscamerasrc.so
+### foto
+gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 num-buffers=30 ! 'video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1, format=NV12' ! nvjpegenc ! multifilesink location=/tmp/tmp.Xq3/f-%02d.jpg
+Setting pipeline to PAUSED ...
+Pipeline is live and does not need PREROLL ...
+Setting pipeline to PLAYING ...
+New clock: GstSystemClock
+Error generated. /dvs/git/dirty/git-master_linux/multimedia/nvgstreamer/gst-nvarguscamera/gstnvarguscamerasrc.cpp, execute:645 Failed to create CaptureSession
+Got EOS from element "pipeline0".
+Execution ended after 0:00:00.041293811
+Setting pipeline to PAUSED ...
+Setting pipeline to READY ...
+Setting pipeline to NULL ...
+Freeing pipeline ...
+codigo 0
+foto ninguna
+### fps
+gst-launch-1.0 -v -e nvarguscamerasrc sensor-id=0 num-buffers=300 ! 'video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1, format=NV12' ! fpsdisplaysink video-sink=fakesink text-overlay=false sync=false
+codigo 0
+Setting pipeline to PAUSED ...
+Pipeline is live and does not need PREROLL ...
+Setting pipeline to PLAYING ...
+New clock: GstSystemClock
+Error generated. /dvs/git/dirty/git-master_linux/multimedia/nvgstreamer/gst-nvarguscamera/gstnvarguscamerasrc.cpp, execute:645 Failed to create CaptureSession
+Got EOS from element "pipeline0".
+Execution ended after 0:00:00.038871204
+Setting pipeline to PAUSED ...
+Setting pipeline to READY ...
+Setting pipeline to NULL ...
+Freeing pipeline ...
+### opencv
+cv2 4.1.1 /usr/lib/python3.6/dist-packages/cv2/python-3.6/cv2.cpython-36m-aarch64-linux-gnu.so
+GStreamer: YES (1.14.5)
+### fin
