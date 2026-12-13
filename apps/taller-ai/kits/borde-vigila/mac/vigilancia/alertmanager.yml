@@ -1,0 +1,39 @@
+# Alertmanager de la vigilancia (estación 8): a quién le llega cada alerta y qué se calla. No se toca salvo que un arreglo lo
+# pida; después: bash mac/vigilancia.sh recargar. Todo va al buzón de tu Mac (mac/buzon.py, un webhook) por familia.
+route:
+  receiver: buzon-red
+  group_by: [alertname, banda]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['familia="red"']
+      receiver: buzon-red
+    - matchers: ['familia="modelo"']
+      receiver: buzon-modelo
+    - matchers: ['familia="equipo"']
+      receiver: buzon-equipo
+    - matchers: ['alertname="Watchdog"']
+      receiver: buzon-latido
+      repeat_interval: 1m
+    - matchers: ['familia="vigilancia"']
+      receiver: buzon-vigilancia
+receivers:
+  - name: buzon-red
+    webhook_configs: [{url: "http://host.docker.internal:9986/red", send_resolved: true}]
+  - name: buzon-modelo
+    webhook_configs: [{url: "http://host.docker.internal:9986/modelo", send_resolved: true}]
+  - name: buzon-equipo
+    webhook_configs: [{url: "http://host.docker.internal:9986/equipo", send_resolved: true}]
+  - name: buzon-vigilancia
+    webhook_configs: [{url: "http://host.docker.internal:9986/vigilancia", send_resolved: true}]
+  - name: buzon-latido
+    webhook_configs: [{url: "http://host.docker.internal:9986/latido", send_resolved: false}]
+# La segunda capa (la primera es la compuerta «unless» de tus reglas): mientras Silencio esté prendida para una banda, las de
+# modelo y equipo de ESA banda no se mandan. promtool no evalúa esto: lo prueba mac/probar-vigila.sh en vivo
+# (GET /api/v2/alerts → status.inhibitedBy).
+inhibit_rules:
+  - name: silencio-calla-modelo-y-equipo
+    source_matchers: ['alertname="Silencio"']
+    target_matchers: ['familia=~"modelo|equipo"']
+    equal: [banda]

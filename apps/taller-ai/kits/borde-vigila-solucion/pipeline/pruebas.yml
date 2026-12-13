@@ -1,0 +1,157 @@
+# Paso 7 · Las pruebas de tus reglas: promtool test rules (bash mac/vigilancia.sh probar-reglas; lo corre también verificar.py).
+# promtool NO evalúa las inhibiciones de Alertmanager: por eso cada alerta de equipo y de modelo trae su compuerta en PromQL, y
+# la escena (a) prueba que la compuerta calla al modelo cuando no llega nada.
+# Notación de promtool: «a+bxn» = n+1 valores que empiezan en a y suben b; «axn» = a repetido n+1 veces; «_» = falta la muestra
+# (la serie se sigue viendo 5 min: el lookback); «stale» = la serie desaparece. time() = segundos desde el inicio de la prueba.
+rule_files:
+  - reglas.yml
+evaluation_interval: 15s
+tests:
+  # (a) Se cae la red en el minuto 10 con las imágenes cambiadas: Silencio sí; ImagenesCambiaron se calla (la compuerta),
+  #     aunque su serie se siga viendo hasta 5 min después de la última muestra.
+  - name: a-red-caida
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x10 600x20'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x30'
+      - series: 'dojo_drift_psi{banda="b1",medida="brillo"}'
+        values: '0.6x10 _x20'
+      - series: 'dojo_drift_productos{banda="b1"}'
+        values: '1000x10 _x20'
+    alert_rule_test:
+      - eval_time: 13m
+        alertname: ImagenesCambiaron
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: modelo, severidad: aviso}
+            exp_annotations:
+              resumen: "b1: lo que ve la cámara cambió (PSI 0.6 contra la referencia de campo)"
+              que_hacer: "Revisa la luz y la cámara antes que el modelo"
+      - eval_time: 16m
+        alertname: ImagenesCambiaron
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: Silencio
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: red, severidad: aviso}
+            exp_annotations:
+              resumen: "La banda b1 no manda nada hace 6m 0s"
+              que_hacer: "Puede ser la red, la luz o el proceso: lo dice huecos.py cuando vuelva. Nada se pierde si es la red."
+  # (b) Baja la luz: el PSI de brillo sube y también los dudosos. Es la luz: ImagenesCambiaron, no ModeloEmpeoro.
+  - name: b-luz
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x30'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x30'
+      - series: 'dojo_drift_psi{banda="b1",medida="brillo"}'
+        values: '0.02x5 0.9x25'
+      - series: 'dojo_drift_psi{banda="b1",medida="nitidez"}'
+        values: '0.01x5 0.3x25'
+      - series: 'dojo_drift_productos{banda="b1"}'
+        values: '2400x30'
+      - series: 'dojo_dudosos_z{banda="b1"}'
+        values: '0x5 6x25'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ImagenesCambiaron
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: modelo, severidad: aviso}
+            exp_annotations:
+              resumen: "b1: lo que ve la cámara cambió (PSI 0.9 contra la referencia de campo)"
+              que_hacer: "Revisa la luz y la cámara antes que el modelo"
+      - eval_time: 20m
+        alertname: ModeloEmpeoro
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: Silencio
+        exp_alerts: []
+  # (c) El modelo empeora con las imágenes iguales: ModeloEmpeoro, no ImagenesCambiaron.
+  - name: c-modelo
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x30'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x30'
+      - series: 'dojo_drift_psi{banda="b1",medida="brillo"}'
+        values: '0.01x30'
+      - series: 'dojo_drift_psi{banda="b1",medida="nitidez"}'
+        values: '0.02x30'
+      - series: 'dojo_drift_productos{banda="b1"}'
+        values: '1500x30'
+      - series: 'dojo_dudosos_z{banda="b1"}'
+        values: '0.5x5 8x25'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ModeloEmpeoro
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: modelo, severidad: aviso}
+            exp_annotations:
+              resumen: "b1: más dudosos con las imágenes iguales (z = 8)"
+              que_hacer: "El modelo, no la luz: revisa la ranura (estación 7) y junta fotos para reentrenar"
+      - eval_time: 20m
+        alertname: ImagenesCambiaron
+        exp_alerts: []
+  # (d) Pocos productos: con 120 en la ventana un PSI de 0.9 no significa nada (el piso con n chico es alto). Nada.
+  - name: d-pocos-productos
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x30'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x30'
+      - series: 'dojo_drift_psi{banda="b1",medida="brillo"}'
+        values: '0.9x30'
+      - series: 'dojo_drift_productos{banda="b1"}'
+        values: '120x30'
+      - series: 'dojo_dudosos_z{banda="b1"}'
+        values: '4x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ImagenesCambiaron
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: ModeloEmpeoro
+        exp_alerts: []
+  # (e) El puente muere (su /metrics deja de contestar: up = 0 y el contacto desaparece). Silencio NUNCA dispara (no hay serie
+  #     que comparar): por eso existe PuenteCaido.
+  - name: e-puente-caido
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x5 stale'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x5 0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: PuenteCaido
+        exp_alerts:
+          - exp_labels: {familia: vigilancia, severidad: urgente, job: puente, instance: puente}
+            exp_annotations:
+              resumen: "El puente no contesta: sin él no hay datos nuevos ni alerta de Silencio"
+              que_hacer: "bash mac/vigilancia.sh estado; python3 mac/puente.py --una-vez para ver el error"
+      - eval_time: 15m
+        alertname: Silencio
+        exp_alerts: []
+  # (f) Calor sostenido en CPU-therm: Caliente (con los datos llegando: la compuerta no calla).
+  - name: f-caliente
+    interval: 1m
+    input_series:
+      - series: 'dojo_ultimo_contacto_timestamp_seconds{banda="b1",job="puente",instance="puente"}'
+        values: '0+60x20'
+      - series: 'up{job="puente",instance="puente"}'
+        values: '1x20'
+      - series: 'dojo_temp_celsius{banda="b1",zona="CPU-therm"}'
+        values: '60x3 88x17'
+      - series: 'dojo_temp_celsius{banda="b1",zona="AO-therm"}'
+        values: '55x20'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: Caliente
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: equipo, severidad: aviso}
+            exp_annotations:
+              resumen: "b1: 88 °C sostenidos (frena a 97)"

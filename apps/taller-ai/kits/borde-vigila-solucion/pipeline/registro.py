@@ -34,7 +34,8 @@ def presupuesto(bytes_registro: float, escritos_registro: float, c: dict) -> dic
           "eventos_mb_dia", "dias_buffer", "dias_metricas", "ooo_dias", "dias_solo_sqlite", "lotes_dia_metricas", "lotes_dia_eventos"}
     MB = 10⁶ bytes. eventos_mb_dia = BYTES_EVENTO_BASE_B6 × (86,400 / SEG_PRODUCTO) / 10⁶ (lo que crece buffer.db por eventos).
     fraccion_de_eventos = escritos_mb_dia / EVENTOS_MB_DIA_B6 (lo que escriben los eventos a la microSD, estación 6).
-    dias_buffer = BUFFER_MAX_MB / (eventos_mb_dia + metricas_mb_dia); dias_metricas = METRICAS_MAX_MB / metricas_mb_dia.
+    dias_buffer = BUFFER_MAX_MB / (eventos_mb_dia + metricas_mb_dia); dias_metricas = METRICAS_MAX_MB / metricas_mb_dia, con
+    los dos topes pasados a MB: en caso.env son MiB (× 1,048,576 bytes; el de la estación 6 es max_page_count × 4,096).
     ooo_dias = OOO_VENTANA en días; dias_solo_sqlite = max(0, dias_buffer − ooo_dias).
     lotes_dia_* = registros (o eventos) al día / el lote, redondeado hacia arriba."""
     registros_dia = 86400.0 / float(c["VENTANA_S"])
@@ -42,12 +43,13 @@ def presupuesto(bytes_registro: float, escritos_registro: float, c: dict) -> dic
     escritos_mb_dia = escritos_registro * registros_dia / 1e6
     eventos_dia = 86400.0 / float(c["SEG_PRODUCTO"])
     eventos_mb_dia = float(c["BYTES_EVENTO_BASE_B6"]) * eventos_dia / 1e6
-    dias_buffer = float(c["BUFFER_MAX_MB"]) / (eventos_mb_dia + metricas_mb_dia)
+    mib = 1048576 / 1e6
+    dias_buffer = float(c["BUFFER_MAX_MB"]) * mib / (eventos_mb_dia + metricas_mb_dia)
     ooo_dias = duracion_s(c["OOO_VENTANA"]) / 86400.0
     return {"registros_dia": registros_dia, "metricas_mb_dia": metricas_mb_dia, "escritos_mb_dia": escritos_mb_dia,
             "escritos_mb_dia_por_muestra": escritos_mb_dia * float(c["VENTANA_S"]) / float(c["MUESTRA_S"]),
             "fraccion_de_eventos": escritos_mb_dia / float(c["EVENTOS_MB_DIA_B6"]), "eventos_mb_dia": eventos_mb_dia,
-            "dias_buffer": dias_buffer, "dias_metricas": float(c["METRICAS_MAX_MB"]) / metricas_mb_dia, "ooo_dias": ooo_dias,
+            "dias_buffer": dias_buffer, "dias_metricas": float(c["METRICAS_MAX_MB"]) * mib / metricas_mb_dia, "ooo_dias": ooo_dias,
             "dias_solo_sqlite": max(0.0, dias_buffer - ooo_dias),
             "lotes_dia_metricas": -(-int(registros_dia) // int(c["LOTE_METRICAS"])),
             "lotes_dia_eventos": -(-int(eventos_dia) // int(c["LOTE_B6"]))}

@@ -1,0 +1,546 @@
+{
+  "uid": "dojo-banda",
+  "title": "Banda vigilada (estación 8)",
+  "tags": [
+    "dojo",
+    "borde"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "banda",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "dojo-prom"
+        },
+        "query": {
+          "query": "label_values(dojo_fps, banda)",
+          "refId": "banda"
+        },
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Temperatura (°C, máximo por minuto)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_temp_celsius{banda=~\"$banda\"}",
+          "legendFormat": "{{zona}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Memoria disponible (mínimo por minuto)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_memoria_disponible_bytes{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "FPS de la banda",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_fps{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Productos por minuto y dudosos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_productos_por_ventana{banda=~\"$banda\"}",
+          "legendFormat": "productos",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "increase(dojo_dudosos_total{banda=~\"$banda\"}[1m])",
+          "legendFormat": "dudosos",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Drift: PSI contra la referencia de campo (0.25 = alerta)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_drift_psi{banda=~\"$banda\"}",
+          "legendFormat": "{{medida}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "z de los dudosos (3 = alerta)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_dudosos_z{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Atraso en el buffer de la Jetson",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_buffer_atraso{banda=~\"$banda\"}",
+          "legendFormat": "{{tipo}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Segundos desde lo último que llegó (180 = Silencio)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - dojo_ultimo_contacto_timestamp_seconds{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Reloj de la Jetson contra la hora real (s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_reloj_desfase_seconds{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Modo de energía y ranura",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_modo_energia_info{banda=~\"$banda\"} or dojo_ranura_info{banda=~\"$banda\"}",
+          "legendFormat": "{{modo}}{{ranura}} {{version}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "GPU: carga (0–1)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_gpu_carga_ratio{banda=~\"$banda\"}",
+          "legendFormat": "{{banda}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "El puente: rechazadas y apartadas",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dojo-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dojo_puente_rechazadas_total or dojo_puente_apartadas_total",
+          "legendFormat": "{{__name__}} {{motivo}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dojo-prom"
+          }
+        }
+      ]
+    }
+  ],
+  "description": "Lo que manda la Jetson con su hora de ORIGEN (el puente la reconstruye): un corte de red se ve como un hueco que se rellena cuando vuelve la red."
+}

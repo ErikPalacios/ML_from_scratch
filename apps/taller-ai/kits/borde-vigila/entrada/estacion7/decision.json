@@ -1,0 +1,16 @@
+{
+  "esquema": "borde/ota v1",
+  "muestra": true,
+  "nota": "MUESTRA del kit: la decisión de la estación 7 con la forma real (pipeline/ota.py). La imagen dojo/banda-ota:1ee99bb49f6e es la que construyeron las pruebas de la estación 7 en la Mac del autor (engines falsos). Pon la tuya: cp <tu kit de la estación 7>/decision.json entrada/estacion7/",
+  "imagen": "dojo/banda-ota:1ee99bb49f6e",
+  "base_b6": "dojo/banda-offline:22e4df348ecc",
+  "activa": "b",
+  "anterior": "a",
+  "regresar_disponible": true,
+  "para_la_estacion_8": {
+    "ota_log": "/datos/ota/ota.log (volumen de datos: JSON por línea)",
+    "sombra": "/datos/ota/sombra-<version>.csv y -ms.csv",
+    "evaluacion": "/datos/ota/evaluacion.json",
+    "vivo": "/dev/shm/dojo-ota.json (fps, pares) y /dev/shm/dojo-banda.json"
+  }
+}

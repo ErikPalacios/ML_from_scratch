@@ -1,0 +1,12 @@
+# Grafana lee de Prometheus (aprovisionado: no se configura a mano).
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: dojo-prom
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s
+      httpMethod: POST

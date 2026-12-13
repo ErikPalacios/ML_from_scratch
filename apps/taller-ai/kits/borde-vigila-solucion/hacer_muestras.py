@@ -209,6 +209,25 @@ de dudosos (la vigilancia de MUESTRA de la estación 7 confirmó 7.4 %), los top
 """
 
 
+def datos_capturas(kit: Path, d: Path) -> dict:
+    """Lo que las capturas de MUESTRA toman de la corrida (los mismos boot_id, arranques y versión) y de la estación 7."""
+    regs = [json.loads(l) for l in (d / "metricas.jsonl").read_text().splitlines()]
+    ult = max(regs, key=lambda x: x["recibido"])
+    prim = min(regs, key=lambda x: x["recibido"])
+    img7 = json.loads((kit / "entrada/estacion7/decision.json").read_text())["imagen"]
+    def f(m: float) -> str:
+        return datetime.fromtimestamp(minuto(m), ZONA).strftime("%Y-%m-%d %H:%M:%S")
+    linea = json.dumps(ult["registro"], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {"imagen": "dojo/banda-vigila:e6a03c17778a", "imagen_b7": img7, "version": ult["registro"]["ota"]["version"],
+            "boot_a": prim["registro"]["boot_id"], "arranque_b": ult["registro"]["banda_cuentas"].get("arranque", "4c1d" * 8),
+            "arranque_vigia": ult["registro"]["arranque"], "fecha_preparar": f(-40), "utc_preparar": iso_jetson(minuto(-40)),
+            "fecha_jalar": f(-30), "fecha_servicio": f(-20), "t_servicio": minuto(-20), "fecha_una_vez": f(-15),
+            "fecha_estado": f(238), "desde_estado": iso_jetson(minuto(-20)), "t_estado": minuto(238),
+            "hora_estado": ult["registro"]["hora"], "ultimo_registro": linea,
+            "fecha_sin_red": f(120), "epoch_sin_red": int(minuto(120)), "fecha_fin_red": f(140),
+            "fecha_luz": f(150), "epoch_luz": int(minuto(150)), "fecha_luz_fin": f(180)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("kit", type=Path)
@@ -220,7 +239,7 @@ def main() -> int:
     print(f"corrida: {r['metricas']} registros, {r['eventos']} eventos → {d}")
     if not a.corrida:
         import capturas_muestra
-        capturas_muestra.todas(a.kit, r)
+        capturas_muestra.todas(a.kit, datos_capturas(a.kit, d))
     return 0
 
 

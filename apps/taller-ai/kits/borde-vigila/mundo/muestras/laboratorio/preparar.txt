@@ -1,0 +1,49 @@
+# preparar | preparar.sh v1 | 2026-12-15 07:20:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### estaciones
+ok /home/dojo/dojo/offline/secretos/token
+ok /home/dojo/dojo/offline/receptor.url
+ok /home/dojo/dojo/ota/servicio.sh
+ok /home/dojo/dojo/ota/imagen.txt
+receptor http://192.168.1.7:8765
+imagen_b7 dojo/banda-ota:1ee99bb49f6e
+### imagen
+imagen dojo/banda-vigila:e6a03c17778a
+id sha256:7f3b2c51e0d94a8b6c1f0e2d3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b
+arquitectura linux/arm64
+bytes 1873921644
+vigia.py v1 · metricas v1 · medidas v1
+### banda
+contenedor /banda running salud=healthy imagen=dojo/banda-ota:1ee99bb49f6e
+### reloj
+utc 2026-12-15T13:20:00.000+00:00
+System clock synchronized: no
+NTP service: active
+RTC time: n/a
+Time zone: America/Mexico_City (CST, -0600)
+rtc0 max77620 · rtc1 tegra-rtc
+boot_id 448b88da-7c31-4056-9ec9-cc4c5b3c4924
+uptime_s 1843.27
+### energia
+nvpmodel NV Power Mode: 5W 1
+cpu_en_linea 0-1
+cpu_tope_khz 918000
+gpu_devfreq /sys/devices/gpu.0/devfreq/57000000.gpu/ cur 640000000 max 640000000
+gpu_load 708
+### zonas
+thermal_zone0 AO-therm 43500
+thermal_zone1 CPU-therm 47500
+thermal_zone2 GPU-therm 45000
+thermal_zone3 PLL-therm 44000
+thermal_zone4 PMIC-Die 100000
+thermal_zone5 thermal-fan-est 46400
+### memoria
+MemTotal:        4059272 kB
+MemAvailable:    1438720 kB
+SwapTotal:       2029620 kB
+SwapFree:        1987412 kB
+NvMapMemUsed:     612352 kB
+### disco
+/dev/mmcblk0p1   59G   17G   40G  30% /
+libre_mb 41210
+### fin

@@ -1,0 +1,31 @@
+# sin-red | sin-red.sh v1 | 2026-12-15 10:00:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### corte
+regla iptables -I OUTPUT -d 192.168.1.7 -p tcp --dport 8765 -j REJECT --reject-with tcp-reset
+desde 2026-12-15 10:00:00 epoch 1797350400
+minutos 20
+  faltan 20 min · atraso eventos 40 · métricas 1
+  faltan 19 min · atraso eventos 80 · métricas 2
+  faltan 18 min · atraso eventos 120 · métricas 3
+  faltan 17 min · atraso eventos 160 · métricas 4
+  faltan 16 min · atraso eventos 200 · métricas 5
+  faltan 15 min · atraso eventos 240 · métricas 6
+  faltan 14 min · atraso eventos 280 · métricas 7
+  faltan 13 min · atraso eventos 320 · métricas 8
+  faltan 12 min · atraso eventos 360 · métricas 9
+  faltan 11 min · atraso eventos 400 · métricas 10
+  faltan 10 min · atraso eventos 440 · métricas 11
+  faltan 9 min · atraso eventos 480 · métricas 12
+  faltan 8 min · atraso eventos 520 · métricas 13
+  faltan 7 min · atraso eventos 560 · métricas 14
+  faltan 6 min · atraso eventos 600 · métricas 15
+  faltan 5 min · atraso eventos 640 · métricas 16
+  faltan 4 min · atraso eventos 680 · métricas 17
+  faltan 3 min · atraso eventos 720 · métricas 18
+  faltan 2 min · atraso eventos 760 · métricas 19
+  faltan 1 min · atraso eventos 800 · métricas 20
+hasta 2026-12-15 10:20:00 epoch 1797351600
+### regreso
+{"atraso": 312, "atraso_metricas": 0, "fallas_seguidas": 0, "version_vigila": "enviador_vigila.py v1"}
+{"atraso": 0, "atraso_metricas": 0, "fallas_seguidas": 0, "version_vigila": "enviador_vigila.py v1"}
+### fin

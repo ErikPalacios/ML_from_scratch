@@ -1,0 +1,10 @@
+# Los tableros de esta carpeta (banda.json). updateIntervalSeconds > 10: Grafana sondea en vez de esperar avisos del sistema
+# de archivos, que los bind mounts de Docker pueden no pasar.
+apiVersion: 1
+providers:
+  - name: dojo
+    type: file
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -37,12 +37,13 @@ ESTACION7 = ENTRADA / "estacion7"                # decision.json de la estación
 CASO_ENV = RAIZ / "caso.env"
 B8 = Path(os.environ.get("DOJO_B8", str(Path.home() / "dojo-b8")))
 REF_A4 = MUNDO / "referencia-a4.json"            # la referencia del entrenamiento que trae el kit (REAL en la Mac, con la estación 4)
-HORA = RAIZ / "hora.json"
-REGISTRO = RAIZ / "registro.json"
-REFERENCIA = RAIZ / "referencia.json"
-DRIFT = RAIZ / "drift.json"
-HUECOS = RAIZ / "huecos.json"
-DECISION = RAIZ / "decision.json"
+SALIDAS = Path(os.environ.get("DOJO_SALIDAS") or RAIZ)   # dónde dejan sus .json los pasos (las pruebas lo cambian)
+HORA = SALIDAS / "hora.json"
+REGISTRO = SALIDAS / "registro.json"
+REFERENCIA = SALIDAS / "referencia.json"
+DRIFT = SALIDAS / "drift.json"
+HUECOS = SALIDAS / "huecos.json"
+DECISION = SALIDAS / "decision.json"
 TALLER = RAIZ / ".taller"
 SCRIPTS_PY36 = sorted(VIGILA.glob("*.py"))
 SCRIPTS_SH = sorted((RAIZ / "jetson").glob("*.sh")) + sorted((RAIZ / "mac").glob("*.sh"))
@@ -78,9 +79,11 @@ def leer_env(p: Path = CASO_ENV) -> dict[str, str]:
 
 
 def caso() -> dict:
-    """caso.env con sus números ya convertidos (enteros donde lo son); lo demás queda como texto."""
+    """caso.env con sus números ya convertidos (enteros donde lo son); lo demás queda como texto. Una variable de entorno
+    DOJO_VIGIA_<CLAVE> le gana al archivo (como en la Jetson: gancho.num): así las pruebas aceleran los relojes."""
     out = {}
     for k, v in leer_env().items():
+        v = os.environ.get("DOJO_VIGIA_" + k, v)
         try:
             n = float(v)
             out[k] = int(n) if n.is_integer() and "." not in v else n

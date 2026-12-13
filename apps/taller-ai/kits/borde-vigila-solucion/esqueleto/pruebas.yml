@@ -1,0 +1,22 @@
+# Paso 7 · Las pruebas de tus reglas: promtool test rules (bash mac/vigilancia.sh probar-reglas; lo corre también verificar.py).
+# Notación de promtool: «a+bxn» = n+1 valores que empiezan en a y suben b; «axn» = a repetido n+1 veces; «_» = falta la muestra
+# (la serie se sigue viendo 5 min: el lookback); «stale» = la serie desaparece. Esta es la única que viene; verificar.py
+# reglas corre además SUS escenarios (red caída, luz, modelo, pocos productos, puente caído) contra tus reglas.
+rule_files:
+  - reglas.yml
+evaluation_interval: 15s
+tests:
+  - name: f-caliente
+    interval: 1m
+    input_series:
+      - series: 'dojo_temp_celsius{banda="b1",zona="CPU-therm"}'
+        values: '60x3 88x17'
+      - series: 'dojo_temp_celsius{banda="b1",zona="AO-therm"}'
+        values: '55x20'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: Caliente
+        exp_alerts:
+          - exp_labels: {banda: b1, familia: equipo, severidad: aviso}
+            exp_annotations:
+              resumen: "b1: 88 °C sostenidos (frena a 97)"

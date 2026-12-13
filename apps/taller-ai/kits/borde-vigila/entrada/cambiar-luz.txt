@@ -1,0 +1,11 @@
+# cambiar-luz | cambiar-luz.sh v1 | 2026-12-15 10:30:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### antes
+### imagen
+n 712 errores 0 ms 0.94 edad_s 4
+luz_cambiada 2026-12-15 10:30:00 epoch 1797352200
+luz_normal 2026-12-15 11:00:00 epoch 1797354000
+### despues
+### imagen
+n 705 errores 0 ms 0.93 edad_s 6
+### fin

@@ -1,0 +1,34 @@
+# servicio | servicio.sh v1 | 2026-12-15 07:40:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### config
+imagen dojo/banda-vigila:e6a03c17778a
+volumenes dojo-modelos dojo-motores dojo-datos
+### comandos
+docker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -v dojo-modelos:/modelos -e DOJO_BANDA=b1 dojo/banda-vigila:e6a03c17778a banda
+docker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-vigila:e6a03c17778a enviador
+### espera
+t,banda,salud_banda,enviador,salud_enviador
+0.4,running,starting,running,starting
+31.2,running,starting,running,healthy
+64.9,running,healthy,running,healthy
+### inspect
+/banda restart=unless-stopped runtime=nvidia memoria=1207959552 reinicios=0
+  monta volume dojo-motores → /motores rw=true
+  monta bind /tmp → /tmp rw=true
+  monta bind /etc/nv_tegra_release → /etc/nv_tegra_release rw=false
+  monta volume dojo-datos → /datos rw=true
+  monta volume dojo-modelos → /modelos rw=true
+/enviador restart=unless-stopped runtime=runc memoria=134217728 reinicios=0
+  monta volume dojo-datos → /datos rw=true
+  monta bind /home/dojo/dojo/offline/secretos/token → /run/secretos/token rw=false
+### logs_banda
+### supervisor
+nada que reparar
+activa b m2-c600309dae43 · fase normal · intentos 0
+hijo vigia_banda.py --engine
+### fin
+### vigia
+{"arranque": "f89d94e0", "guardados": 0, "perdidas": 0, "seq": 0, "t": 1797342000.0, "ultimo": null}
+      9     7       00:05 /usr/bin/python3 /opt/dojo/vigila/vigia.py --banda b1
+     11     7       00:05 /usr/bin/python3 /opt/dojo/vigila/vigia_banda.py --engine /motores/resnet50-fp16-c600309dae43.engine
+### fin

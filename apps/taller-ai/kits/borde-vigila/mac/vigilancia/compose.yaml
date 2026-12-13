@@ -1,0 +1,49 @@
+# La vigilancia de la banda en tu Mac (estación 8 de «IA en el borde»): Prometheus, Alertmanager y Grafana, solo en 127.0.0.1.
+# Lo arranca mac/vigilancia.sh arrancar (docker compose -p dojo-vigila -f mac/vigilancia/compose.yaml up -d). No se toca.
+# El puente (mac/puente.py) y el buzón (mac/buzon.py) corren en tu Mac, fuera de Docker: Prometheus le hace scrape al puente en
+# host.docker.internal y Alertmanager le avisa al buzón igual. Nada de aquí se conecta a la Jetson: la Jetson empuja al
+# receptor de tu Mac (estación 6) y el puente empuja a Prometheus (remote write).
+# Las pruebas (mac/probar-vigila.sh) cambian puertos y carpetas con las variables DOJO_*; sin ellas, los de caso.env.
+name: dojo-vigila
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0                       # la de IA Privada 7 (la más nueva es v3.17.0, del 2026-12-11)
+    ports: ["127.0.0.1:${DOJO_PUERTO_PROMETHEUS:-9982}:9090"]
+    command:
+      - --config.file=/etc/prometheus/dojo/prometheus.yml
+      - --storage.tsdb.path=/prometheus                  # la retención y la ventana out-of-order van en prometheus.yml
+      - --web.enable-remote-write-receiver               # POST /api/v1/write: lo que empuja el puente
+      - --web.enable-lifecycle                           # POST /-/reload (mac/vigilancia.sh recargar)
+    volumes:
+      - ${DOJO_VIGILANCIA_CONF:-.}:/etc/prometheus/dojo:ro          # prometheus.yml (del kit)
+      - ${DOJO_REGLAS_DIR:-../../pipeline}:/etc/prometheus/persona:ro   # tus reglas.yml y pruebas.yml (paso 7)
+      - prom-datos:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    ports: ["127.0.0.1:${DOJO_PUERTO_ALERTMANAGER:-9983}:9093"]
+    command:
+      - --config.file=/etc/alertmanager/dojo/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=                        # una sola copia, sin cluster
+    volumes:
+      - ${DOJO_VIGILANCIA_CONF:-.}:/etc/alertmanager/dojo:ro
+      - am-datos:/alertmanager
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  grafana:
+    image: grafana/grafana:13.4.0                        # grafana/grafana-oss ya no se actualiza desde la 12.4.0
+    ports: ["127.0.0.1:${DOJO_PUERTO_GRAFANA:-9984}:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"                  # se ve sin usuario, solo lectura, solo desde tu Mac
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: dojo-vigila-practica   # de práctica: solo existe en tu Mac
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ${DOJO_VIGILANCIA_CONF:-.}/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ${DOJO_VIGILANCIA_CONF:-.}/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - graf-datos:/var/lib/grafana
+volumes:
+  prom-datos: {}
+  am-datos: {}
+  graf-datos: {}

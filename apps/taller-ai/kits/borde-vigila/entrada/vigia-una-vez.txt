@@ -1,0 +1,53 @@
+# vigia-una-vez | vigia-una-vez.sh v1 | 2026-12-15 07:45:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+# dentro del contenedor banda (lee el /sys y /proc de la Jetson)
+### raiz
+/ (el equipo)
+### boot_id
+5d508397-75e5-43f3-bb81-165da1764c57
+### zonas
+AO-therm 44.0
+CPU-therm 47.5
+GPU-therm 46.5
+PLL-therm 45.5
+PMIC-Die 100.0
+thermal-fan-est 47.0
+### memoria
+disponible_mb 1405.0
+nvmap_mb 311.2
+swap_usado_mb 81.2
+total_mb 3964.1
+### gpu
+carga 0.71
+cur_mhz 640.0
+tope_mhz 640.0
+### cpu
+en_linea 2
+tope_mhz 918.0
+### modo
+5W (sysfs)
+### banda
+fps 18.7
+vivo sí
+### ota
+fase normal
+ranura b
+version m2-c600309dae43
+### buffer
+atraso_eventos None
+atraso_metricas None
+disco_libre_mb None
+enviador_fallas None
+metricas_perdidas 0
+### imagen
+n 712 errores 0 ms 0.94 edad_s 0
+### registro
+{"arranque":"9e8141e286b0485885d3737b5604ec22","banda":"b1","banda_cuentas":{"dudoso":0,"fps":[18.7,18.7,18.7],"guardados":0,"no":0,"ok":0,"perdidos_disco":0,"productos":0},"boot_id":"5d508397-75e5-43f3-bb81-165da1764c57","buffer":{"atraso_eventos":null,"atraso_metricas":null,"disco_libre_mb":null,"enviador_fallas":null,"metricas_perdidas":0},"cpu":{"en_linea":2,"tope_mhz":918.0},"gpu":{"carga":[0.71,0.71,0.71],"cur_mhz":640.0,"tope_mhz":640.0},"hora":"2026-12-13T11:10:41.220-06:00","hora_mono":83656.853,"id":"b1-9e8141e2-m1","imagen":{"brillo":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"errores":0,"ms":0.0,"n":0,"nitidez":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"mem_mb":{"disponible":[1405.0,1405.0,1405.0],"nvmap":311.2,"swap_usado":81.2,"total":3964.1},"modo":{"fuente":"sysfs","nombre":"5W"},"muestras":1,"ota":{"fase":"normal","ranura":"b","version":"m2-c600309dae43"},"seq":1,"temp":{"AO-therm":[44.0,44.0,44.0],"CPU-therm":[47.5,47.5,47.5],"GPU-therm":[46.5,46.5,46.5],"PLL-therm":[45.5,45.5,45.5],"PMIC-Die":[100.0,100.0,100.0],"thermal-fan-est":[47.0,47.0,47.0]},"ventana_s":60.0,"version":"metricas v1"}
+### bytes
+1108
+### validar
+ok
+### codigo
+0
+segundos 1.9
+### fin

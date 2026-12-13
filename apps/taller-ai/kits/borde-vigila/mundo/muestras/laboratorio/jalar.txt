@@ -1,0 +1,22 @@
+# jalar | jalar.sh v1 | 2026-12-15 07:30:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### pull
+docker pull 192.168.1.7:5005/dojo/banda-vigila:e6a03c17778a
+e6a03c17778a: Pulling from dojo/banda-vigila
+a5d4f7c2e1b0: Already exists
+9e8d7c6b5a40: Already exists
+1f2e3d4c5b6a: Already exists
+7a8b9c0d1e2f: Already exists
+3c4d5e6f7a8b: Already exists
+4b5c6d7e8f90: Pull complete
+Digest: sha256:0d9c8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c
+Status: Downloaded newer image for 192.168.1.7:5005/dojo/banda-vigila:e6a03c17778a
+192.168.1.7:5005/dojo/banda-vigila:e6a03c17778a
+codigo 0
+segundos 4.8
+### imagen
+etiqueta dojo/banda-vigila:e6a03c17778a
+id sha256:7f3b2c51e0d94a8b6c1f0e2d3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b
+arquitectura linux/arm64
+bytes 1873921644
+### fin

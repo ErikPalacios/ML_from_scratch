@@ -1,0 +1,98 @@
+# Paso 7 · Tus reglas de alerta (Prometheus las lee de /etc/prometheus/persona/reglas.yml: mac/vigilancia/compose.yaml monta
+# tu pipeline/ ahí). Las prueba pipeline/pruebas.yml con promtool (bash mac/vigilancia.sh probar-reglas) y las recarga
+# bash mac/vigilancia.sh recargar.
+#
+# Tres familias (la etiqueta «familia»: con ella Alertmanager decide a quién y qué se calla):
+#   red        Silencio: no llega nada de la banda. Lo único que se ve en VIVO; la causa la dice huecos.py después.
+#   vigilancia PuenteCaido (si el puente muere, dojo_ultimo_contacto deja de existir y Silencio NUNCA dispararía) y Watchdog
+#              (siempre prendida: si deja de llegar al buzón, el que no está es Prometheus o Alertmanager).
+#   equipo     calor, memoria, reloj: el equipo.
+#   modelo     ImagenesCambiaron (la luz, la cámara: el PSI de brillo o nitidez) y ModeloEmpeoro (más dudosos con las
+#              imágenes iguales).
+# Dos capas para no gritar «el modelo empeoró» cuando lo que pasa es que no llega nada:
+#   1. la COMPUERTA en PromQL: «unless on(banda) (…silencio…)» en cada alerta de equipo y de modelo. promtool la prueba.
+#   2. la INHIBICIÓN de Alertmanager (mac/vigilancia/alertmanager.yml): Silencio calla a las de familia modelo y equipo de la
+#      misma banda. promtool NO la evalúa; se prueba en vivo (mac/probar-vigila.sh).
+# Los datos de equipo y modelo llegan con su hora de origen, ≈ 1–2 min tarde (un registro por minuto + el puente cada 15 s):
+# esos grupos se evalúan con query_offset (QUERY_OFFSET de caso.env). Silencio y PuenteCaido miran «ahora»: sin offset.
+# Los números son los de caso.env: SILENCIO_S 180, DRIFT_MIN_N 400, PSI_ALERTA 0.25, Z_ALERTA 3, TEMP_ALERTA 85,
+# MEM_MIN_MB 300, RELOJ_MAX_S 120.
+groups:
+  - name: vigila-contacto
+    interval: 15s
+    rules:
+      - alert: Silencio
+        expr: time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180
+        for: 1m
+        labels: {familia: red, severidad: aviso}
+        annotations:
+          resumen: "La banda {{ $labels.banda }} no manda nada hace {{ $value | humanizeDuration }}"
+          que_hacer: "Puede ser la red, la luz o el proceso: lo dice huecos.py cuando vuelva. Nada se pierde si es la red."
+      - alert: PuenteCaido
+        expr: up{job="puente"} == 0 or absent(up{job="puente"})
+        for: 2m
+        labels: {familia: vigilancia, severidad: urgente}
+        annotations:
+          resumen: "El puente no contesta: sin él no hay datos nuevos ni alerta de Silencio"
+          que_hacer: "bash mac/vigilancia.sh estado; python3 mac/puente.py --una-vez para ver el error"
+      - alert: Watchdog
+        expr: vector(1)
+        labels: {familia: vigilancia, severidad: latido}
+        annotations:
+          resumen: "Siempre prendida: si deja de llegar al buzón, el que no está es Prometheus o Alertmanager"
+
+  - name: vigila-equipo
+    interval: 15s
+    query_offset: 2m
+    rules:
+      - alert: Caliente
+        expr: |
+          max by (banda) (dojo_temp_celsius{zona=~"CPU-therm|GPU-therm"}) >= 85
+            unless on(banda) (time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180)
+        for: 5m
+        labels: {familia: equipo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: {{ $value }} °C sostenidos (frena a 97)"
+      - alert: MemoriaBaja
+        expr: |
+          min by (banda) (dojo_memoria_disponible_bytes) < 300 * 1048576
+            unless on(banda) (time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180)
+        for: 5m
+        labels: {familia: equipo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: quedan {{ $value | humanize1024 }}B libres"
+      - alert: RelojMal
+        expr: |
+          max by (banda) (abs(dojo_reloj_desfase_seconds)) > 120
+            unless on(banda) (time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180)
+        for: 5m
+        labels: {familia: equipo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: su reloj está a {{ $value | humanizeDuration }} de la hora real"
+          que_hacer: "Sin NTP ni pila: las gráficas usan la hora reconstruida (bien); los nombres de archivo de la Jetson no"
+
+  - name: vigila-modelo
+    interval: 15s
+    query_offset: 2m
+    rules:
+      - alert: ImagenesCambiaron
+        expr: |
+          (max by (banda) (dojo_drift_psi{medida=~"brillo|nitidez"}) >= 0.25
+            and on(banda) max by (banda) (dojo_drift_productos) >= 400)
+            unless on(banda) (time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180)
+        for: 10m
+        labels: {familia: modelo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: lo que ve la cámara cambió (PSI {{ $value }} contra la referencia de campo)"
+          que_hacer: "Revisa la luz y la cámara antes que el modelo"
+      - alert: ModeloEmpeoro
+        expr: |
+          (max by (banda) (dojo_dudosos_z) >= 3
+            and on(banda) max by (banda) (dojo_drift_productos) >= 400)
+            unless on(banda) (max by (banda) (dojo_drift_psi{medida=~"brillo|nitidez"}) >= 0.25)
+            unless on(banda) (time() - max by (banda) (dojo_ultimo_contacto_timestamp_seconds) > 180)
+        for: 10m
+        labels: {familia: modelo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: más dudosos con las imágenes iguales (z = {{ $value }})"
+          que_hacer: "El modelo, no la luz: revisa la ranura (estación 7) y junta fotos para reentrenar"

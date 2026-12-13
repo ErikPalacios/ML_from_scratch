@@ -1,0 +1,22 @@
+# Paso 7 · Tus reglas de alerta (Prometheus las lee de /etc/prometheus/persona/reglas.yml: mac/vigilancia/compose.yaml monta
+# tu pipeline/ ahí). Las prueba pipeline/pruebas.yml con promtool (bash mac/vigilancia.sh probar-reglas) y las recarga
+# bash mac/vigilancia.sh recargar.
+#
+# Ya está la familia «equipo» con UNA alerta (Caliente) como ejemplo de la forma. Te toca (la página explica cada una):
+#   1. en el grupo vigila-contacto: Silencio (familia red), PuenteCaido y Watchdog (familia vigilancia);
+#   2. la COMPUERTA en cada alerta de equipo y de modelo: «unless on(banda) (…lo que dispara Silencio…)», para que con la red
+#      caída no griten las que dependen de datos que no llegan (promtool no evalúa las inhibiciones de Alertmanager);
+#   3. MemoriaBaja y RelojMal (equipo) y el grupo vigila-modelo: ImagenesCambiaron y ModeloEmpeoro, con DRIFT_MIN_N.
+# Los números son los de caso.env: SILENCIO_S 180, DRIFT_MIN_N 400, PSI_ALERTA 0.25, Z_ALERTA 3, TEMP_ALERTA 85,
+# MEM_MIN_MB 300, RELOJ_MAX_S 120. Los datos de equipo y modelo llegan ≈ 1–2 min tarde: sus grupos llevan query_offset.
+groups:
+  - name: vigila-equipo
+    interval: 15s
+    query_offset: 2m
+    rules:
+      - alert: Caliente
+        expr: max by (banda) (dojo_temp_celsius{zona=~"CPU-therm|GPU-therm"}) >= 85
+        for: 5m
+        labels: {familia: equipo, severidad: aviso}
+        annotations:
+          resumen: "{{ $labels.banda }}: {{ $value }} °C sostenidos (frena a 97)"

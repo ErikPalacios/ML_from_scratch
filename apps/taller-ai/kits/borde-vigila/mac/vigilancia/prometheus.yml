@@ -1,0 +1,26 @@
+# Prometheus de la vigilancia (estación 8). No se toca salvo que un arreglo lo pida; después: bash mac/vigilancia.sh recargar.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+# Lo que llega tarde: el puente empuja con la hora de ORIGEN, a veces de hace horas (un corte de red). Prometheus lo acepta si
+# su hora no es más vieja que out_of_order_time_window, medido desde la muestra más nueva que ya tiene (≈ ahora). OOO_VENTANA
+# de caso.env. La retención va aquí (la bandera --storage.tsdb.retention.time está deprecada en v3.16.0). RETENCION de caso.env.
+storage:
+  tsdb:
+    out_of_order_time_window: 7d
+    retention:
+      time: 15d
+rule_files:
+  - /etc/prometheus/persona/reglas.yml                   # tus reglas (paso 7)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+# Scrape (pull) SOLO a cosas de tu Mac: el propio Prometheus y el puente. Nunca a la Jetson: la Jetson empuja.
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: puente
+    static_configs:
+      - targets: ["host.docker.internal:9985"]           # PUERTO_PUENTE: mac/puente.py en tu Mac

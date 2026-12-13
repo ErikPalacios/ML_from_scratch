@@ -1,0 +1,16 @@
+# estado | estado.sh v1 | 2026-12-15 11:58:00 | host jetson-dojo | MUESTRA del kit (la forma real de la salida; los números salen de las estaciones 4–7 y de caso.env, no de tu Jetson)
+
+### contenedores
+/banda running salud=healthy desde=2026-12-15T13:40:00.000+00:00 reinicios=0 imagen=dojo/banda-vigila:e6a03c17778a
+/enviador running salud=healthy desde=2026-12-15T13:40:00.000+00:00 reinicios=0 imagen=dojo/banda-vigila:e6a03c17778a
+### vigia
+{"arranque": "f89d94e0", "guardados": 238, "perdidas": 0, "seq": 238, "t": 1797357480.0, "ultimo": {"bytes": 1131, "guardado": true, "hora": "2026-12-15T17:52:18.000+00:00", "id": "b1-f89d94e0-m238"}}
+### metricas
+registros 238 · sin_enviar 0 · bytes 268214
+### ultimo
+{"arranque":"f89d94e0390a45f49de399ccf3781a09","banda":"b1","banda_cuentas":{"dudoso":8,"fps":[18.4,18.8,19.0],"guardados":40,"no":0,"ok":32,"perdidos_disco":0,"productos":40},"boot_id":"545b7677-a2d7-4354-864a-640683571c83","buffer":{"atraso_eventos":0,"atraso_metricas":0,"disco_libre_mb":41102.7,"enviador_fallas":0,"metricas_perdidas":0},"cpu":{"en_linea":2,"tope_mhz":918.0},"gpu":{"carga":[0.54,0.62,0.71],"cur_mhz":640.0,"tope_mhz":640.0},"hora":"2026-12-15T17:52:18.000+00:00","hora_mono":1968.0,"id":"b1-f89d94e0-m20","imagen":{"brillo":[0,0,0,0,0,0,5,96,87,12,0,0,0,0,0,0],"errores":0,"ms":820.0,"n":200,"nitidez":[0,0,0,0,0,0,61,114,25,0,0,0,0,0,0,0]},"mem_mb":{"disponible":[1372.3,1391.7,1410.7],"nvmap":311.4,"swap_usado":81.2,"total":3964.1},"modo":{"fuente":"sysfs","nombre":"5W"},"muestras":6,"ota":{"fase":"normal","ranura":"b","version":"m2-c600309dae43"},"seq":20,"temp":{"AO-therm":[40.69,41.09,41.59],"CPU-therm":[44.19,44.59,45.09],"GPU-therm":[43.19,43.59,44.09],"PLL-therm":[42.19,42.59,43.09],"PMIC-Die":[100.0,100.0,100.0],"thermal-fan-est":[43.69,44.09,44.59]},"ventana_s":60.0,"version":"metricas v1"}
+### enviador
+{"atraso": 0, "atraso_metricas": 0, "cuentas": {"aceptados": 8711, "duplicados": 23, "rechazados": 0}, "fallas_seguidas": 0, "metricas_perdidas": 0, "version_vigila": "enviador_vigila.py v1"}
+### logs_banda
+resumen s=14280 productos=9512 guardados=9512 ok=8790 no=31 dudoso=691 fotos=612 perdidos_disco=0 bytes_evento_medio=471 eventos_por_s=0.67
+### fin

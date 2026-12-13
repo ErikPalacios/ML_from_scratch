@@ -213,6 +213,7 @@ class Puente(object):
         self.margen_s = float(os.environ.get("DOJO_VIGIA_OOO_MARGEN_S") or c["OOO_MARGEN_S"])
         self.futuro_s = float(c["FUTURO_MAX_S"])
         self.drift_s = float(os.environ.get("DOJO_VIGIA_DRIFT_VENTANA_MIN") or c["DRIFT_VENTANA_MIN"]) * 60
+        self.paso_s = float(os.environ.get("DOJO_VIGIA_DRIFT_PASO_S") or c["DRIFT_PASO_S"])
         self.cuentas = {"vueltas": 0, "muestras": 0, "series": 0, "peticiones": 0}
         self.rechazadas, self.apartadas = {}, {}
         self.recientes = {"m": [], "e": []}        # lo de la última ventana de drift (con hora_real)
@@ -297,28 +298,41 @@ class Puente(object):
         return len(muestras)
 
     def drift(self, fm, fe):
-        """La última ventana (hasta la hora_real más nueva que hay) contra la referencia de campo, con TU pipeline/drift.py."""
+        """El drift con TU pipeline/drift.py: la ventana de DRIFT_VENTANA_MIN que termina en cada múltiplo de DRIFT_PASO_S
+        (hora de origen) que cubren los datos nuevos, y la que termina en lo más nuevo. Así lo que llega tarde (un corte de red)
+        también se evalúa en SU hora: la luz que bajó durante el corte aparece en la gráfica donde pasó."""
         ref = leer_json(os.path.expanduser(self.a.referencia), None)
         rec = {"m": self.recientes["m"] + fm, "e": self.recientes["e"] + fe}
         if not ref or not ref.get("campo") or not rec["m"]:
             return rec, []
         import drift
+        nuevos = [m["hora_real"] for m in fm] + [e["hora_real"] for e in fe]
         nuevo = max(m["hora_real"] for m in rec["m"])
-        desde = nuevo - self.drift_s
-        rec = {k: [x for x in v if x["hora_real"] >= desde - 120] for k, v in rec.items()}
+        cortes = set()
+        if nuevos:
+            t = math.ceil(min(nuevos) / self.paso_s) * self.paso_s
+            while t <= max(nuevos):
+                cortes.add(t)
+                t += self.paso_s
+            cortes.add(max(nuevos))
         out = []
         for banda in sorted(set(m["banda"] for m in rec["m"])):
             ms = [m for m in rec["m"] if m["banda"] == banda]
             es = [e for e in rec["e"] if e.get("banda") == banda]
-            v = drift.juntar(ms, es, self.c, desde, nuevo + 1)
-            r = drift.evaluar(v, ref["campo"], self.c)
-            ts = int(round(nuevo * 1000))
-            for medida, valor in sorted(r["psi"].items()):
-                if not (isinstance(valor, float) and math.isnan(valor)):
-                    out.append((lbl(__name__="dojo_drift_psi", banda=banda, medida=medida), ts, valor))
-            out.append((lbl(__name__="dojo_drift_productos", banda=banda), ts, float(v["productos"])))
-            if not math.isnan(r["z_dudosos"]):
-                out.append((lbl(__name__="dojo_dudosos_z", banda=banda), ts, r["z_dudosos"]))
+            for hasta in sorted(cortes):
+                v = drift.juntar(ms, es, self.c, hasta - self.drift_s, hasta + 0.001)
+                if not v["registros"] and not v["productos"]:
+                    continue
+                r = drift.evaluar(v, ref["campo"], self.c)
+                ts = int(round(hasta * 1000))
+                for medida, valor in sorted(r["psi"].items()):
+                    if not (isinstance(valor, float) and math.isnan(valor)):
+                        out.append((lbl(__name__="dojo_drift_psi", banda=banda, medida=medida), ts, valor))
+                out.append((lbl(__name__="dojo_drift_productos", banda=banda), ts, float(v["productos"])))
+                if not math.isnan(r["z_dudosos"]):
+                    out.append((lbl(__name__="dojo_dudosos_z", banda=banda), ts, r["z_dudosos"]))
+        # se guarda lo de la última ventana (más un margen), para la siguiente vuelta
+        rec = {k: [x for x in v if x["hora_real"] >= nuevo - self.drift_s - 120] for k, v in rec.items()}
         return rec, out
 
     def enviar(self, muestras):

@@ -1,0 +1,71 @@
+# mac-py36 | probar-py36.sh v1 | 2026-12-13T11:00:31-0600 | host tu-mac
+# en contenedores de tu Mac: dojo-camara-py36:jp46 (Python 3.6.9 + numpy 1.13.3, sin GPU) y python:3.6-slim; no es la Jetson
+
+### sintaxis
+3.6 enviador_vigila.py
+3.6 falso_imagen.py
+3.6 gancho.py
+3.6 medidas.py
+3.6 metricas.py
+3.6 servicio_vigila.py
+3.6 vigia.py
+3.6 vigia_banda.py
+3.6 buzon.py
+3.6 pruebas_py36.py
+3.6 raiz_falsa.py
+3.6 receptor_vigila.py
+3.6 reproducir.py
+codigo 0
+### versiones
+python 3.6.9 · numpy 1.13.3 · sqlite 3.22.0
+ok python 3.6
+### medidas
+ok gris de un tensor liso · brillo 100.00 nitidez 0.000
+pedido brillo  60.0 nitidez 1.80 → medido  60.00 1.800
+pedido brillo 110.0 nitidez 2.55 → medido 110.00 2.550
+pedido brillo 150.0 nitidez 3.00 → medido 149.99 3.000
+pedido brillo  40.0 nitidez 1.20 → medido  40.00 1.200
+pedido brillo 200.0 nitidez 2.20 → medido 200.00 2.200
+ok las imágenes falsas dan lo que se pidió · error máximo 0.000
+ok bins de nitidez: 16, fijos
+ms_por_medida mediana 0.338 p95 0.359 (n 300, 3×224×224, en la VM de Docker de tu Mac)
+a 18.8 FPS midiendo 1 de cada 5: 3.8 medidas/s = 0.13 % de un núcleo de la Mac
+ok medir cuesta poco · 0.338 ms
+### gancho
+ok el motor envuelto devuelve lo mismo
+ok mide 1 de cada 5 cuadros · n 10 llamadas 50
+ok una medida mala no tumba al motor · IndexError: index 2 is out of bounds for axis 0 with size 2
+ok vacía las cuentas a /dev/shm
+ok engine y cerrar pasan al de abajo
+### vigia
+ok un registro por ventana (60 s), 6 muestras · [{"guardado": true, "bytes": 1090, "sacrificadas": null}]
+registro {"arranque":"5cda48898cd0430a88d0ec38dfb8cc19","banda":"b1","banda_cuentas":{"dudoso":1,"fps":[18.7,18.7,18.7],"guardados":20,"no":1,"ok":18,"perdidos_disco":0,"productos":20},"boot_id":"dc8e5f55-0241-4639-9e17-8dc47480ad88","buffer":{"atraso_eventos":0,"atraso_metricas":0,"disco_libre_mb":198548.0,"enviador_fallas":null,"metricas_perdidas":0},"cpu":{"en_linea":2,"tope_mhz":918.0},"gpu":{"carga":[ …
+bytes_por_registro 1090
+ok el registro es válido
+ok cuentas de la ventana (diferencias) · productos 20 imagen.n 8
+ok modo deducido de sysfs · {"fuente": "sysfs", "nombre": "5W"}
+ok lee las 6 zonas por nombre
+ok gpu en ratio y MHz
+ok boot_id del árbol
+ok reinicio de la banda = counter reset · {'dudoso': 0, 'fps': [18.7, 18.7, 18.7], 'guardados': 5, 'no': 0, 'ok': 5, 'perdidos_disco': 0, 'productos': 5}
+ok user_version sigue en 1
+ok la estación 6 reabre su base con la tabla nueva (revisar) · integrity_check ok · max_page_count 128000
+### escritura
+registros 45 · json 1092 B/registro · escritos 19206 B/registro (/proc/self/io, WAL + synchronous=FULL)
+al día (1,440 registros): 27.7 MB escritos · eventos de la estación 6: 1085 MB
+si se guardara cada muestra (8,640 al día): 165.9 MB
+ok un commit por registro, no por muestra · 19206 B
+ok se niega a escribir sin max_page_count · la conexión no tiene max_page_count: ábrela con buffer.abrir() de la estación 6
+### tope-propio
+{"bytes": 48176, "metricas": 44, "pendientes": 44, "perdidas": 0, "sacrificadas": {"enviadas": 0, "sin_enviar": 156}, "tope_bytes": 52428}
+ok las métricas no pasan su tope
+ok adelgaza sin enviar: 1 de cada 2 de las viejas
+### disco-lleno
+métricas guardadas hasta el lleno: 4429 · al llenarse adelgazó 1107 sin enviar · perdidas 0
+ok con el disco lleno las métricas se adelgazan, no se pierden
+eventos guardados 13557 · sin enviar en la base 13557 · métricas 3322 → 1 · perdido_disco 1
+ok con el disco lleno caben eventos (se sacrificaron métricas)
+ok ningún evento sin enviar se borró
+### resultado
+ok 27/27
+### fin

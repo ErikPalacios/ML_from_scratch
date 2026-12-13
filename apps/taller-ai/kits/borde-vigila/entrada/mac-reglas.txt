@@ -1,0 +1,13 @@
+# mac-reglas | vigilancia.sh v1 | 2026-12-13T11:11:29-0600 | host tu-mac
+
+### version
+promtool, version 3.16.0 (branch: HEAD, revision: e2e28adeee2c5883d000fc82aca6008cfbf7e96d)
+### check
+Checking reglas.yml
+  SUCCESS: 8 rules found
+
+### test
+Processing test file: pruebas.yml
+  SUCCESS
+
+codigo 0

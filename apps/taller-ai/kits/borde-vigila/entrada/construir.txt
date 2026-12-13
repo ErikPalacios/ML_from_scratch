@@ -1,0 +1,68 @@
+# construir | construir.sh v1 (estación 8) | 2026-12-13T10:55:18-0600 | host tu-mac
+
+### mac
+uname_m arm64
+docker_servidor 29.2.0 linux/arm64
+### comando
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE_B7=dojo/banda-ota:1ee99bb49f6e --build-arg HUELLA=e6a03c17778a -t dojo/banda-vigila:e6a03c17778a -f ~/dojo-b8/contexto/Dockerfile ~/dojo-b8/contexto
+### buildx
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.23kB done
+#1 WARN: UndefinedVar: Usage of undefined variable '$BASE_B7' (line 26)
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/dojo/banda-ota:1ee99bb49f6e
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 260B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 73.95kB done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/dojo/banda-ota:1ee99bb49f6e@sha256:64e790b440246ac305a7722acd4ecfccb4d41947c88f0d2a5526965f7a0c72bf
+#5 resolve docker.io/dojo/banda-ota:1ee99bb49f6e@sha256:64e790b440246ac305a7722acd4ecfccb4d41947c88f0d2a5526965f7a0c72bf done
+#5 DONE 0.1s
+
+#6 [2/2] COPY vigila/ /opt/dojo/vigila/
+#6 DONE 0.0s
+
+#7 exporting to image
+#7 exporting layers 0.0s done
+#7 exporting manifest sha256:6fea74bde35c2ca14a4e609ed4a76ab43f52117fc1beb3e8b8fd8aa138ae80f8 done
+#7 exporting config sha256:b79b8f2c75872dac3e5cc8ec0eb045f58ab1a4c605ca60d3fde2e0ae5ba9ed3c done
+#7 naming to docker.io/dojo/banda-vigila:e6a03c17778a done
+#7 unpacking to docker.io/dojo/banda-vigila:e6a03c17778a 0.0s done
+#7 DONE 0.1s
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - UndefinedVar: Usage of undefined variable '$BASE_B7' (line 26)
+### codigo
+0
+### segundos
+0.62
+### imagen
+etiqueta dojo/banda-vigila:e6a03c17778a
+base dojo/banda-ota:1ee99bb49f6e
+id sha256:6fea74bde35c2ca14a4e609ed4a76ab43f52117fc1beb3e8b8fd8aa138ae80f8
+arquitectura arm64
+bytes 351201981
+bytes_base 351175122
+### capas
+capas_base 24
+capas_imagen 25
+capas_compartidas 24
+capas_nuevas 1
+capa_nueva sha256:76c57c426af05b6f2254010a1b2ef28e752819cbf71020b3c5c999825ad1a175
+### historia
+0B	LABEL org.opencontainers.image.title=dojo/ba…
+0B	ARG HUELLA=e6a03c17778a
+0B	CMD ["banda"]
+0B	ENTRYPOINT ["python3" "/opt/dojo/vigila/serv…
+0B	HEALTHCHECK &{["CMD-SHELL" "python3 /opt/doj…
+115kB	COPY vigila/ /opt/dojo/vigila/ # buildkit
+### fin
