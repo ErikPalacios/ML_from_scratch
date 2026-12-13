@@ -1361,3 +1361,296 @@ Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de text
 - Los tiempos (≈ 27 min por corrida) de `CLAUDE.md`, el README y la página.
 
 **Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-calor-solucion/corridas/`, copiar `pl.txt` y las 3 carpetas de `entrada/` a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`: las 8 cajas pendientes y las cifras de la curva) y revisar los supuestos de arriba y los de `caso.env` (`TEMP_MAX_C`, `AJUSTADA_A_LA_VEZ`, `MINUTOS`).
+
+## Fase A8: lo que quedó (2026-12-12)
+
+**Publicado**: el commit 26bd93e (la estación) está en `main`. El BUILD es 34467b7c92de, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (llegó ≈ 2 min después del push);
+- <https://dojo.trueml.app/gpu-casa/red/> es idéntica a `dist/gpu-casa/red/index.html`, con 14 cajas de «Salida pendiente» (las `m8 …` y `w8 …` de la hoja), y la portada de la rama la enlaza;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-red.zip> baja (175,540 bytes), es idéntico al de `dist/` y, recién descomprimido, pasa `python3 verificar.py mundo scripts entrada` (3/3, sin venv). No trae `secretos/`, `modelos/` ni `corridas/`.
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: ninguna, y `main` no había cambiado desde af4dbe8.
+
+**Un tropiezo para las fases siguientes**: `tools/build.mjs` no excluye `modelos/` ni `secretos/` al armar el zip, porque recorre el disco y no git. En Vercel no pasa nada: arma desde git, y esas carpetas están en el `.gitignore` del kit. Pero en local, con el GGUF de 2.5 GB en `kits/gpu-casa-red/modelos/`, `npm run check` se cayó con `ERR_FS_FILE_TOO_LARGE`. Hay que sacar `modelos/` del kit antes de armar. No se cambió `build.mjs` (no es de esta fase): conviene agregar `modelos|secretos` a su lista de exclusiones en la revisión de A.
+
+**Lo que se construyó** (`apps/taller-ai`). Esta estación no reconstruye lo que ya existe:
+- el gateway es el LiteLLM de IA Privada 4 (`ghcr.io/berriai/litellm:v1.111.0`, la imagen única, que corre sin root);
+- la vigilancia es el Prometheus de IA Privada 7 (`prom/prometheus:v3.16.0`);
+- el motor y su imagen son los de las estaciones 6 y 7.
+
+- **Kit** `kits/gpu-casa-red/`. En la Mac usa solo la biblioteca estándar de Python, sin venv.
+  - **`casa/compose.yaml`**: el proyecto `dojo-casa`, con todos los servicios en `restart: unless-stopped` y cada puerto publicado con `${*_PUBLICA}` de `casa/casa.env`:
+    - `motor-llama` o `motor-vllm` (perfiles; alias de red `motor`; vLLM sirve dos nombres, `--served-model-name <config> motor`);
+    - `gateway`;
+    - `postgres` (sin `ports:`: guarda las llaves);
+    - `metricas`.
+  - **`casa/gateway.yaml`**: un modelo, `aula` → `openai/motor`; la maestra y la base con `os.environ/`; `/metrics` pide llave; no guarda las preguntas.
+  - **`laptop/`**:
+    - `casa.sh secretos|subir|llaves|estado|bajar`: los secretos van en `~/dojo/casa/secretos/`, con permisos 600;
+    - `llaves.py`: crea `aula` (`rpm_limit=AULA_RPM`, solo el modelo `aula`), `profe` y `prometheus` (`proxy_admin_viewer`, sin modelos);
+    - `metricas.py`: el exportador en el 9400, con token (`hmac.compare_digest`), que salta los `[N/A]`;
+    - `al-arrancar.sh`: anota cada pieza del arranque en `arranques/` y termina en `exec sleep infinity`.
+  - **`windows/`**, en ASCII para PowerShell 5.1:
+    - `red.ps1 -Accion leer|abrir|cerrar`:
+      - en mirrored crea `New-NetFirewallHyperVRule` con el VMCreatorId de WSL, `-Profiles Private` y `-RemoteAddresses <subred>`;
+      - en NAT, `portproxy` y `New-NetFirewallRule -Profile Private -RemoteAddress LocalSubnet`;
+      - se niega a abrir si la red está en Pública;
+      - deja `C:\dojo-casa\red.txt`.
+    - `arranque.ps1 -Accion leer|instalar|quitar`:
+      - la tarea `Dojo-Casa-Arranque` va `-AtLogOn`, con `RunLevel Highest` y sin límite de tiempo;
+      - el `.wslconfig` lleva `instanceIdleTimeout=-1` y, en Windows 11, `vmIdleTimeout=-1`;
+      - `leer` muestra AutoAdminLogon, las horas activas y la energía.
+    - `al-iniciar.ps1`:
+      - corre `C:\Program Files\WSL\wsl.exe`;
+      - en NAT rehace el reenvío de 2222, 4000 y 9400;
+      - bloquea la pantalla con `LockWorkStation` por P/Invoke.
+  - **`mac/`**:
+    - `traer.sh kit|red|estado|llaves|sonda|vigilar`: `llaves` copia solo `aula.llave`, `prometheus.llave` y `metricas.token`;
+    - `carga.sh`: calentar y directo por el túnel 8800, calentar y red por el gateway, y la fila con el doble de personas;
+    - `apagon.sh`: el simulacro, con el desfase de relojes;
+    - `prometheus/`: en `127.0.0.1:9980`, con cuatro alertas;
+    - `ensayo.sh`: la casa entera en Docker Desktop, con llama-server de Homebrew detrás de `puente.py`.
+  - **`CRITERIO.md`**, escrito antes de medir, y `caso.env`.
+  - **`mundo/`**:
+    - `aula.py`, `sonda.py` y `simulacro.py`;
+    - las 48 preguntas de A6 (con su sha256);
+    - 13 **muestras** «MUESTRA del kit» de las que 4 salen mal a propósito (`mundo/muestras/rotos/`);
+    - `reiniciar.py` y el esqueleto.
+  - **`verificar.py`**: 10 checks (mundo, scripts, entrada, plan, puertas, informe, arranque, criterio, mac, listo).
+  - **`romper.py`**: 6 fallas (`motor-en-la-red`, `regla-cualquier-red`, `tarea-al-arrancar`, `maestra-viaja`, `raya-despues`, `arranque-de-otro-dia`).
+- **Solución** `kits/gpu-casa-red-solucion/`:
+  - `pipeline/plan.py`: el motor, con las estaciones 6 y 7 en cuatro casos; `publicar`, que pasa `PUERTAS` a direcciones; y `casa/casa.env`.
+  - `pipeline/puertas.py`: lee `ss -ltnH` y las reglas en CSV, saca el alcance de cada puerto (mirrored, NAT, red Pública, Hyper-V que deja todo) y lo audita contra la sonda de la Mac.
+  - `pipeline/informe.py`: los percentiles, el sobrecosto (con los 429) y el veredicto de tres partes.
+  - `pipeline/arranque.py`: los eventos con zona, la línea de tiempo con dos relojes, el nivel (sola, con-boton o a-mano) y el criterio.
+  - `hacer_muestras.py`, `hacer_esqueleto.py`, `mezclar.py`, `probar.sh`, `probar-fallas.sh` y `contenido.py`.
+  - `corridas/LEEME.md` y `corridas/mac-ensayo/` (el ensayo real, sin secretos).
+- **Página** `/gpu-casa/red/`: 5 precálculos (rpm, publicar, subred, sobrecosto, relojes), 18 conceptos, 8 pasos, 10 objetivos del Solo, 6 fallas y 4 prompts. No se tocó `ramas.json`: ya declaraba la estación 8.
+
+**Probado en la Mac** (M4, Python 3.14.3, Docker 29.2.0, Compose 5.0.2, llama.cpp 1.1.0 de Homebrew, build 12774):
+- `verificar.py` da 10/10 con la solución. Con el esqueleto da 4/10 (mundo, scripts, entrada, criterio), y cada check que falla dice en qué paso se escribe. Cada una de las 6 fallas rompe su check (`motor-en-la-red` → mundo; las tres de los scripts → scripts; `raya-despues` → criterio; `arranque-de-otro-dia` → entrada), y al arreglarla vuelve a 10/10.
+- **El ensayo real** (la casa entera en Docker Desktop):
+  - el gateway con su Postgres, listo en 19 s con las imágenes ya bajadas;
+  - las tres llaves creadas con la maestra;
+  - la sonda por la IP de la Mac: 4000 y 9400 abiertos; 8000 y 5432 cerrados; 9/9 pruebas con y sin llave como se esperaba. La llave del aula no administra; la de Prometheus lee `/metrics` pero no pregunta.
+  - la carga: 12/12, 12/12 y 24/24 bien;
+  - Prometheus viendo la caída del gateway (4 lecturas en 0);
+  - llama-server contesta aunque el gateway le pida otro nombre de modelo.
+- **Lo que descubrió**:
+  - Sin calentar, la primera tanda salió más lenta que la segunda: el motor estaba en frío. Por eso `carga.sh` calienta los dos caminos.
+  - Aun calentando, la **primera ola** (todas las personas llegan juntas) cambia de una tanda a otra. Con 12 preguntas, el p95 es esa ola.
+
+    | Corrida | Primera ola por el túnel | Primera ola por el gateway | El sobrecosto |
+    |---|---|---|---|
+    | 1 | ≈ 110 ms | ≈ 375 ms | sale positivo |
+    | 2 | ≈ 320 ms | ≈ 125 ms | sale negativo (−137 ms) |
+
+    La página lo dice así, y la hoja pide repetir `carga.sh` si lo que suma la red sale chico o negativo. El criterio (≤ 300 ms) no se tocó.
+- **Con las MUESTRAS** (no son de ninguna laptop), la casa está LISTA:
+  - `llama-8` para 8 a la vez;
+  - la red suma 42.0 ms (directo 192.1, red 234.1; la fila, 10,635 ms de p95 sin errores);
+  - de vuelta en 141 s «con-boton»;
+  - un aviso: la regla `WSL-SSH` de la estación 2 en Any.
+- **No se probó**: nada en la laptop ni en Windows. `red.ps1`, `arranque.ps1`, `al-iniciar.ps1`, `al-arrancar.sh`, `metricas.py` con `nvidia-smi` y la cadena del corte de luz no han corrido.
+
+**Revisión de hechos** (2026-12-12; notas en la carpeta de la sesión, `a8-revision-hechos.md`):
+- **`New-NetFirewallHyperVRule`**:
+  - los parámetros son plurales: `-Profiles` y `-RemoteAddresses`;
+  - `-RemoteAddresses` acepta IP, subred o rango, pero **no** la palabra `LocalSubnet`, que sí acepta `New-NetFirewallRule`;
+  - en mirrored el firewall de Hyper-V bloquea lo que entra por omisión (`DefaultInboundAction` = Block);
+  - sus perfiles siguen la categoría de la red de Windows;
+  - el VMCreatorId de WSL es `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`.
+- **Mirrored** promete «conectar a WSL desde tu LAN». Que lo que **Docker** publica en WSL se alcance desde la LAN no tiene fuente de Microsoft: hay un reporte en GitHub de que sí, y el arreglo de Moby 27.3.0 para mirrored. La corrida lo confirma.
+- **WSL desde la sesión 0**: no funciona según las notas de la versión de la Store. El arreglo de 2023 pide `C:\Program Files\WSL\wsl.exe`, y aun así hay reportes mixtos. Por eso: Autologon y una tarea al iniciar sesión.
+  - `instanceIdleTimeout=-1` sí está documentado. `vmIdleTimeout=-1` lo confirma un mantenedor en GitHub, no la documentación.
+  - Según la documentación de systemd en WSL, un servicio de systemd no mantiene viva a WSL.
+- **Autologon** (Sysinternals, página del 2026-12-09) guarda la contraseña como secreto LSA, que un administrador puede leer, y no verifica las credenciales.
+- **`LockWorkStation`** solo funciona en el escritorio interactivo con sesión iniciada.
+- **El BIOS de HP**:
+  - la guía comercial (919946-011, julio 2026) trae «After Power Loss» solo en escritorios;
+  - en laptops trae «Wake when AC is Detected», que despierta de la suspensión, no de apagada;
+  - de las OMEN no hay documento oficial: en el foro de HP dicen que no la traen.
+  - Wake-on-LAN desde S5 no lo soporta Windows: no sirve de plan B.
+- **Windows Update**: las horas activas van hasta 18 h. `NoAutoRebootWithLoggedOnUsers` no aplica a Windows 11, así que se cuenta con que reinicie: un reinicio es un corte más.
+- **LiteLLM 1.111.0**:
+  - es una sola imagen, `ghcr.io/berriai/litellm:v1.111.0`, que corre sin root;
+  - las llaves virtuales piden base;
+  - al pasarse de `rpm_limit` contesta **429 al momento**, con `retry-after`: no hace fila;
+  - sin Redis, cada worker cuenta solo.
+- **llama-server**:
+  - `/health` es público y `/metrics` pide la llave si hay `--api-key`;
+  - lo que no cabe en los lugares se **difiere** (`llamacpp:requests_deferred`): no se rechaza.
+- **Prometheus**: `authorization.credentials_file` dentro de la configuración de lectura (`scrape_config`); `up` = 0 si la lectura falla, también con un 401.
+- **Docker**: `unless-stopped` vuelve cuando arranca dockerd, si estaba corriendo antes del corte.
+- **CUDA en WSL**: `nvidia-smi` no soporta todas las consultas, así que el exportador tolera `[N/A]`.
+
+**Decisiones sin el dueño** (regla 9):
+- **El criterio** (antes de medir, `CRITERIO.md`). La casa está lista si cumple las tres:
+  - **puertas**: `PUERTAS=2222:red,4000:red,9400:red,8000:laptop,5432:cerrado`, visto igual desde la laptop y desde la Mac; 9/9 pruebas con llave; la maestra no está en la Mac;
+  - **carga**: cero errores, TTFT p95 ≤ 3000 ms por la red y ≤ 300 ms más que directo el mismo día; con el doble de personas, cero errores;
+  - **arranque**: ≤ 5 min desde que prende hasta la primera respuesta, al menos «con-boton» **[supuesto: las OMEN no traen la opción del BIOS]**, y Prometheus vio la caída.
+- **`AULA_RPM=120`**: holgado contra ≈ 48 preguntas por minuto. Es contra el script que se cicla, no para repartir la GPU.
+- **Los puertos**: el túnel de la carga va en el **8800** (A6 usa el 8500 y A7 el 8700), y el Prometheus de la Mac en el **9980**, para no chocar con el de IA Privada 7.
+- **Mirrored primero**, NAT como respaldo. `red.ps1` sigue el `.wslconfig` que dejó la estación 2 y no lo cambia.
+- **El SSH de la estación 2** (2222) se queda abierto en la red. `puertas.py` avisa si su regla está en Any y da el comando para dejarla en Private.
+
+**Para la revisión de A**:
+- la lista de exclusiones de `build.mjs` (el tropiezo de arriba);
+- que A6, A7 y A8 usen la misma laptop y el mismo motor (`estable.json` → `plan.py`).
+
+### Hoja de corrida para el dueño (estación 8, ≈ 1 h 15 min con la laptop: subir la casa, la red, la carga y un corte de luz)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). La mayor parte va en la **Mac**, que le manda los comandos a la laptop por SSH. Tres pasos van en **Windows**, en PowerShell como administrador (clic derecho → Ejecutar como administrador). Dos van **a mano**: Autologon y el BIOS. Esta estación pide:
+- la estación 2 hecha: `ssh laptop-dojo` entra, y su `preparar-windows.ps1` dejó el `.wslconfig` en mirrored o NAT;
+- la 6 y la 7, con su `informe.json` y su `estable.json` (si no están, quedan las MUESTRAS y `plan.py` lo dice).
+
+Se usa el pipeline de la **solución**: el del kit es el esqueleto. Nada de esto abre la laptop a internet. El router no se toca: solo se mira.
+
+0. **Preparar** · **Mac** · ≈ 10 min. No se pega nada.
+   ```bash
+   cd ~/Documents/ML_from_scratch && git pull
+   cp -R apps/taller-ai/kits/gpu-casa-red ~/dojo-a8
+   cp -R apps/taller-ai/kits/gpu-casa-red-solucion/pipeline ~/dojo-a8/pipeline
+   cd ~/dojo-a8
+   cp ~/dojo-a6/informe.json entrada/informe-a6.json     # la decisión real de la estación 6
+   cp ~/dojo-a7/estable.json entrada/estable-a7.json     # y la de la 7
+   mkdir -p modelos && cp ~/dojo-a7/modelos/Qwen3-4B-Q4_K_M.gguf modelos/ 2>/dev/null || bash laptop/bajar.sh q4
+   open -a Docker
+   bash mac/ensayo.sh
+   python3 verificar.py mundo scripts plan criterio mac
+   ```
+   - Lo que deberías ver al final: 5/5 en verde.
+   - El ensayo de tu Mac tarda ≈ 6 min. La primera vez baja LiteLLM, Postgres y Prometheus (≈ 1.5 GB) y tarda más.
+   - Si el 4000 o el 9980 están ocupados (¿el gateway de IA Privada 4 o el Prometheus de IA Privada 7?), bájalos con `docker ps` y `docker stop <nombre>`.
+1. **`### m8 kit`** · **Mac** · segundos.
+   ```bash
+   python3 pipeline/plan.py
+   bash mac/traer.sh kit
+   ```
+   - Lo que deberías ver: «✓ llama-8 (8 a la vez) · gateway 0.0.0.0:4000 · métricas 0.0.0.0:9400 · motor 127.0.0.1:8000 · postgres sin publicar». Con tus decisiones, el motor que eligieron la 6 y la 7.
+   - Y también: «✓ el kit en la laptop: ~/dojo/casa (casa.env de tu plan) y los .ps1 en C:\dojo-casa».
+2. **`### m8 subir`** · **Mac → laptop** · ≈ 3 min la primera vez. Baja LiteLLM y Postgres, y el gateway corre sus migraciones.
+   ```bash
+   ssh laptop-dojo 'bash ~/dojo/casa/laptop/casa.sh secretos && bash ~/dojo/casa/laptop/casa.sh subir && bash ~/dojo/casa/laptop/casa.sh llaves && bash ~/dojo/casa/laptop/casa.sh estado'
+   ```
+   - Lo que deberías ver:
+     - «✓ secretos/: maestra, gateway.env, postgres.env, metricas.token (permisos 600…)»;
+     - el motor, el gateway y las métricas listos (con sus segundos);
+     - las tres llaves `aula`, `profe` y `prometheus`, sin el secreto;
+     - «→ ~/dojo/casa/estado/red-wsl.txt».
+   - Si el gateway no contesta en 180 s: `ssh laptop-dojo 'cd ~/dojo/casa && docker compose -p dojo-casa --env-file casa/casa.env -f casa/compose.yaml logs --tail 40 gateway'` y pega eso también.
+3. **`### w8 leer`** · **Windows, PowerShell como administrador** · segundos.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\dojo-casa\red.ps1 -Accion leer
+   ```
+   - Lo que deberías ver: «ok C:\dojo-casa\red.txt» y una línea con la red, su perfil, el modo (mirrored o nat), la IP de Windows y la subred.
+   - **Si el perfil dice Public** y es la red de tu casa: corre el `Set-NetConnectionProfile …` que imprime el script, y repite. Nunca abras la regla a Any.
+4. **`### w8 abrir`** · **Windows, como administrador** · segundos.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\dojo-casa\red.ps1 -Accion abrir
+   ```
+   - Lo que deberías ver, en mirrored: «ok regla de Hyper-V Dojo-Casa : entrada TCP 4000,9400 hacia WSL, solo perfil Private, solo desde 192.168.x.0/24».
+   - En NAT: «ok reenvio 0.0.0.0:4000,9400 -> 172.x… y regla Dojo-Casa…».
+   - **Si sale un error de `New-NetFirewallHyperVRule`** (un parámetro que no existe en tu versión de Windows), pégalo completo: es el supuesto más flojo de la estación.
+5. **`### m8 red`** · **Mac** · segundos.
+   ```bash
+   bash mac/traer.sh red && bash mac/traer.sh estado && bash mac/traer.sh llaves
+   ls secretos/
+   ```
+   - Lo que deberías ver: la primera línea de `red-windows.txt`, lo que escucha en Ubuntu, y en `secretos/` **solo** `aula.llave`, `metricas.token` y `prometheus.llave`. La maestra no aparece.
+6. **`### m8 sonda`** · **Mac** · segundos.
+   ```bash
+   bash mac/traer.sh sonda
+   python3 pipeline/puertas.py
+   cat puertas.md
+   ```
+   - Lo que deberías ver: 2222, 4000 y 9400 abiertos; 8000 y 5432 cerrados; «9/9 pruebas con llave bien»; las cinco filas con ✓.
+   - Si sale el aviso de la regla `WSL-SSH` en Any, corre el arreglo que trae `puertas.md` (como administrador) y repite este paso.
+   - **Si una fila sale ✗**, ese es el hallazgo: pega `puertas.md` completo.
+7. **`### m8 internet`** · **a mano** · ≈ 5 min. Se pega en tus palabras.
+   - En la página de tu router (la dirección viene en su etiqueta, casi siempre `http://192.168.1.1` o `192.168.0.1`):
+     - el reenvío de puertos (port forwarding / virtual server), ¿está vacío?;
+     - UPnP, ¿está apagado o sin reglas?;
+     - la IP pública de tu casa (WAN).
+   - En el celular, con el Wi-Fi **apagado** (datos móviles), abre `http://<la IP pública>:4000/health/liveliness`. Lo esperado: no carga.
+   - Pega qué viste. No pegues la IP pública.
+8. **`### m8 carga`** · **Mac** · ≈ 6 min.
+   - Antes, en Windows, cierra lo que use la GPU. La laptop va conectada y ventilada, como la dejó la estación 7.
+   ```bash
+   caffeinate -i bash mac/carga.sh
+   python3 pipeline/informe.py
+   ```
+   - Lo que deberías ver:
+     - dos «calentamiento (no se anota)»;
+     - las tres tandas con «N/N bien (status [200])»;
+     - en `informe.py`, la tabla y si cumple.
+   - Los TTFT son lo que se mide: no hay cifra esperada.
+   - **Si la fila trae 429**, pégalo: el tope por minuto está mal puesto para tu laptop.
+   - **Si lo que suma la red sale chico o negativo** (o muy grande), corre `carga.sh` e `informe.py` otra vez y pega las dos corridas, la segunda como `### m8 carga-2`. En el ensayo de la Mac, la primera ola (todos llegan juntos) cambió de una tanda a otra: ≈ 110 y ≈ 320 ms por el túnel, ≈ 375 y ≈ 125 por el gateway.
+9. **`### w8 arranque`** · **Windows, como administrador** · segundos.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\dojo-casa\arranque.ps1 -Accion instalar
+   powershell -ExecutionPolicy Bypass -File C:\dojo-casa\arranque.ps1 -Accion leer
+   ```
+   - Lo que deberías ver:
+     - «ok tarea Dojo-Casa-Arranque : al iniciar sesion …»;
+     - el `.wslconfig` con `instanceIdleTimeout=-1` (y `vmIdleTimeout=-1` en Windows 11);
+     - en `leer`: el estado de la tarea, `AutoAdminLogon`, las horas activas y la nota del BIOS.
+10. **`### w8 a-mano`** · **a mano, en la laptop** · ≈ 10 min. Se pega en tus palabras.
+    - **Autologon**: bájalo de <https://learn.microsoft.com/sysinternals/downloads/autologon>, ábrelo, escribe tu usuario, tu dominio (el nombre de la laptop) y tu contraseña, y dale Enable. **La contraseña la escribes tú ahí; no la pegues en ningún lado.**
+    - **Horas activas**: Configuración → Windows Update → Opciones avanzadas → Horas activas. Pon el horario de clase (hasta 18 h).
+    - **El BIOS**: reinicia y aprieta F10 al prender (HP). Busca «After Power Loss», «AC Power Recovery», «Power On after AC loss» o parecido.
+      - Si existe, ponlo en «Power On» (u «On») y anota el nombre exacto.
+      - Si no existe, anota «no está». El nivel será `con-boton`, que es lo que pide el criterio.
+      - No cambies nada más.
+    - Al volver a Windows: `wsl --shutdown` en PowerShell. Después cierra sesión y vuelve a entrar.
+    - Pega: qué dijo Autologon, tus horas activas, lo que viste en el BIOS, y si la pantalla se bloqueó sola al entrar.
+11. **`### m8 vigilar`** · **Mac** · ≈ 1 min.
+    ```bash
+    bash mac/traer.sh vigilar
+    sleep 30
+    curl -s http://127.0.0.1:9980/api/v1/targets | python3 -c "import json,sys; [print(t['labels']['job'], t['health'], t.get('lastError','')) for t in json.load(sys.stdin)['data']['activeTargets']]"
+    ```
+    - Lo que deberías ver: `gateway up`, `laptop up` y `prometheus up`. Si `laptop` sale `down`, pega el `lastError`.
+12. **`### m8 apagon`** · **Mac, con la laptop a la vista** · ≈ 10 a 20 min. **Es un corte de verdad**: el cable fuera (la laptop no tiene batería: se apaga en seco). Guarda lo que tengas abierto en Windows.
+    ```bash
+    caffeinate -i bash mac/apagon.sh
+    ```
+    - El script te va diciendo: desconecta, espera, conecta. Te pregunta si prendió sola o con el botón, y si alguien tocó la laptop. **No inicies sesión ni abras Ubuntu: que vuelva sola.**
+    - Lo que deberías ver: «cae», «vuelve-luz», «prende», «ssh-abierto», «gateway-abierto» y «primera-respuesta», con sus horas, y si Prometheus vio la caída.
+13. **`### m8 apagon-traer`** · **Mac** · segundos.
+    ```bash
+    bash mac/apagon.sh traer
+    python3 pipeline/arranque.py
+    cat arranque.md
+    ```
+    - Si `apagon.sh` ya lo trajo al final del paso 12, igual pégalo: es el mismo archivo.
+    - Lo que deberías ver: la línea de tiempo, de windows-arranco a primera-respuesta, con los segundos de cada tramo. El tramo más largo dice qué se come el tiempo.
+14. **`### m8 verificar`** · **Mac** · segundos.
+    ```bash
+    python3 pipeline/informe.py && python3 verificar.py
+    ```
+    - Lo que deberías ver: 10/10, con `listo` diciendo «tu laptop», el motor, cuánto suma la red y cómo vuelve después de un corte.
+
+Al terminar, guarda en el repositorio, sin `secretos/` (`kits/gpu-casa-red-solucion/corridas/LEEME.md` dice cómo):
+- `laptop.log`;
+- de `entrada/`: `red-windows.txt` (cámbiale el nombre de la red Wi-Fi si no quieres que se vea), `red-wsl.txt`, `sonda.json`, `carga.json` y `apagon/{mac,laptop}.txt`;
+- `puertas.md`, `informe.md` y `arranque.md`.
+
+Después: `python3 contenido.py <carpeta de probar.sh>` y revisar los supuestos de abajo.
+
+**Lo que la corrida tiene que confirmar** (supuestos, ninguno medido en la laptop):
+1. **El firewall de Hyper-V.**
+   - Que `New-NetFirewallHyperVRule` acepte `-Profiles Private` y `-RemoteAddresses <subred>` como dice su página.
+   - Que `Get-NetFirewallHyperVRule` devuelva las propiedades `Profiles`, `Protocol`, `LocalPorts` y `RemoteAddresses` con esos nombres (`reglas()` en `pipeline/puertas.py` lee esas columnas).
+   - Si salen otros nombres, se ajustan `red.ps1`, `reglas()` y la muestra.
+2. **Mirrored con Docker.** Que lo que Docker publica en `0.0.0.0` dentro de WSL se alcance desde la red por la IP de Windows. Las notas de mirrored lo prometen para lo que escucha en WSL; con docker-proxy no está probado.
+3. **El nombre del modelo en vLLM.** Si la 6 o la 7 eligieron vLLM: que `--served-model-name <config> motor` sirva los dos nombres (en llama-server el nombre no importa; eso sí se probó en la Mac).
+4. **`nvidia-smi` en las métricas.** Que los campos de `dojo_gpu_*` salgan con números. Un `[N/A]` se salta (en laptop, `fan.speed` suele salir así).
+5. **La cadena de arranque.**
+   - Autologon, la tarea al iniciar sesión y `C:\Program Files\WSL\wsl.exe`.
+   - `LockWorkStation` (por P/Invoke a user32) que bloquea la pantalla.
+   - El evento 6008 («apagado inesperado») que `al-arrancar.sh` lee con `Get-WinEvent` desde `powershell.exe`.
+   - Cuánto tarda cada tramo. Los 141 s de la muestra son inventados.
+6. **El BIOS.** Si la HP trae la opción de prender al volver la corriente: la muestra supone que no (`con-boton`).
+7. **Que nada se vea desde internet**, por el router y el celular (el paso 7).
