@@ -1,0 +1,12 @@
+# Lo que nunca va al repo ni al zip: el token, lo que recibe el receptor, bases de prueba, contextos armados y cachés.
+secretos/
+recibido/
+contexto/
+*.db
+*.db-wal
+*.db-shm
+entrada/anteriores/
+__pycache__/
+*.pyc
+.taller/
+.respaldo/

@@ -1,0 +1,9 @@
+# Lo que nunca entra a la imagen aunque esté en el contexto: el buffer de una prueba, secretos, cachés de Python y respaldos.
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/secretos
+**/token
+**/__pycache__
+**/*.pyc
+**/.DS_Store

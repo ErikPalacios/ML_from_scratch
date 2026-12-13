@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Desconecta la red de la Jetson SIN_RED_S segundos (5 min) con la banda corriendo, la reconecta y mide cómo se vacía el atraso.
+# Deja capturas/sin-red.txt. ≈ 5 min + lo que tarde en vaciarse. En la Jetson:
+#   sudo -v && bash ~/dojo/offline/sin-red.sh            # 300 s (SIN_RED_S de caso.env)
+#   sudo -v && bash ~/dojo/offline/sin-red.sh 60         # otro tiempo
+# Tu SSH pasa por la misma red: el script se suelta solo (nohup + setsid) y sigue aunque tu terminal se congele. Vuelve a
+# entrar ≈ 1 min después de que termine el corte y mira: tail -f ~/dojo/offline/capturas/sin-red.log
+# Cómo corta: con NetworkManager (el de JetPack), «nmcli networking off/on»; si no está, «ip link set <interfaz> down/up» de la
+# interfaz por la que se llega a la Mac. DOJO_CORTAR y DOJO_RECONECTAR lo cambian (en la Mac: docker network disconnect/connect).
+set -uo pipefail
+source "$(dirname "$0")/comun.sh"
+S="${1:-$(val SIN_RED_S)}"
+case "$S" in --aqui) S="$(val SIN_RED_S)";; esac
+if [ -z "${DOJO_CORTAR:-}" ]; then
+  MAC_IP="$(echo "$URL" | sed -E 's#^https?://([^:/]+).*#\1#')"
+  IFZ="$(ip route get "$MAC_IP" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)"
+  if command -v nmcli > /dev/null; then CORTAR="sudo nmcli networking off"; RECONECTAR="sudo nmcli networking on"
+  else CORTAR="sudo ip link set ${IFZ:-eth0} down"; RECONECTAR="sudo ip link set ${IFZ:-eth0} up"; fi
+  # Suelto de la terminal (si no lo está ya): cortar la red congela el SSH.
+  if [ "${DOJO_SUELTO:-}" != 1 ]; then
+    sudo -n true 2> /dev/null || { echo "✗ primero: sudo -v (el corte y la reconexión piden sudo, y el script ya no podrá preguntarte)"; exit 1; }
+    DOJO_SUELTO=1 setsid nohup bash "$0" "$S" > "$CAPT/sin-red.log" 2>&1 < /dev/null &
+    echo "✓ corre suelto (pid $!): corta la red en 30 s por $S s. Tu SSH se va a congelar; vuelve a entrar en ≈ $(( (S + 90) / 60 + 1 )) min."
+    echo "  tail -f ~/dojo/offline/capturas/sin-red.log · la captura: capturas/sin-red*.txt"
+    exit 0
+  fi
+else
+  CORTAR="$DOJO_CORTAR"; RECONECTAR="${DOJO_RECONECTAR:?con DOJO_CORTAR también DOJO_RECONECTAR}"
+fi
+VACIAR="$(val VACIAR_MAX_S)"; SAL="$(salida sin-red)"
+muestra() { echo "$(svc linea)" | sed "s/,/,$1,/"; }
+{
+  cabecera sin-red sin-red.sh
+  echo "### config"
+  echo "sin_red_s $S"
+  echo "receptor $URL"
+  echo "cortar $CORTAR"
+  echo "reconectar $RECONECTAR"
+  echo "vaciar_max_s $VACIAR"
+  echo "### antes"
+  svc revisar
+  echo "### linea"
+  echo "t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error"
+  # El atraso «normal» (la banda genera mientras el enviador espera ENVIO_CADA_S): vacío = volver a eso.
+  NORMAL=0
+  for i in 1 2 3 4 5 6; do L="$(muestra antes)"; echo "$L"; P="$(echo "$L" | cut -d, -f5)"; [ "${P:-0}" -gt "$NORMAL" ] 2>/dev/null && NORMAL="$P"; sleep 5; done
+  T_CORTE=$(ahora); echo "# corte $(fecha)"
+  $CORTAR > /dev/null 2>&1 || echo "# ✗ no pude cortar: $CORTAR"
+  while [ "$(python3 -c "print(int($(ahora) - $T_CORTE < $S))")" = 1 ]; do muestra sin_red; sleep 10; done
+  T_VUELTA=$(ahora); echo "# reconexion $(fecha)"
+  $RECONECTAR > /dev/null 2>&1 || echo "# ✗ no pude reconectar: $RECONECTAR"
+  T_VACIO=""
+  while [ "$(python3 -c "print(int($(ahora) - $T_VUELTA < 3 * $VACIAR))")" = 1 ]; do
+    L="$(muestra vaciando)"; echo "$L"
+    P="$(echo "$L" | cut -d, -f5)"
+    if [ -n "$P" ] && [ "$P" -le "$NORMAL" ] 2> /dev/null; then T_VACIO=$(ahora); break; fi
+    sleep 2
+  done
+  for i in 1 2 3; do sleep 5; muestra despues; done
+  echo "### tiempos"
+  echo "corte_s $(resta "$T_VUELTA" "$T_CORTE")"
+  echo "vaciar_s ${T_VACIO:+$(resta "$T_VACIO" "$T_VUELTA")}"
+  echo "atraso_normal $NORMAL"
+  echo "### despues"
+  svc revisar
+  echo "### receptor"
+  svc resumen
+  echo "### logs_enviador"
+  docker logs --since "$(python3 -c "print(int($(ahora) - $T_CORTE + 35))")s" "$CE" 2>&1 | tail -30
+  echo "### fin"
+} > "$SAL" 2>&1
+echo "→ $SAL"
+grep -E "^(corte_s|vaciar_s) " "$SAL"
