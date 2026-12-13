@@ -18,7 +18,8 @@
       "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"] },
       "contenedor": { "leccion": "sensei:e07-empaquetado", "mas": ["e08-cicd", "sistema-operativo"], "requisitos": ["programa-proceso", "red", "memoria"] },
       "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"] },
-      "ota": { "leccion": "sensei:e10-rollout", "mas": ["e04-gate", "e12-monitoreo", "e01-datos"], "requisitos": ["ruido", "tiempo-hash", "aprendio"] }
+      "ota": { "leccion": "sensei:e10-rollout", "mas": ["e04-gate", "e12-monitoreo", "e01-datos"], "requisitos": ["ruido", "tiempo-hash", "aprendio"] },
+      "vigila": { "leccion": "sensei:e12-monitoreo", "mas": ["distribuciones", "tiempo-hash", "fallas-red"], "requisitos": ["probabilidad", "imagenes", "unidades"] }
     }
   }
 }

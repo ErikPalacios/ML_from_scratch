@@ -102,7 +102,7 @@ paso "p7 promtool" sh -c "grep -vE '^\s*$' entrada/mac-reglas.txt"
 paso "p7 prueba-grande" sh -c "grep -E '^(### |✓|✗|fallas|segundos)' entrada/mac-vigila.txt"
 paso "p7 py36" sh -c "grep -E '^(### |✓|✗|ok )' entrada/mac-py36.txt"
 
-# paso 8 · la Jetson: la hoja de corrida (sus capturas, MUESTRA en el kit) y lo que se lleva la estación 9
+# paso 8 · la Jetson: la hoja de corrida (sus capturas, MUESTRA en el kit) y decision.json, lo que deja la estación
 paso "p8 capturas" sh -c 'for f in preparar jalar servicio vigia-una-vez estado sin-red cambiar-luz; do printf "%-14s %s\n" "$f" "$(head -1 entrada/$f.txt | cut -c1-90)"; done'
 paso "p8 vigila" python3 pipeline/vigila.py
 paso "p8 md" cat vigila.md

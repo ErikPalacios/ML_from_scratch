@@ -1318,6 +1318,49 @@
           "url": "https://sensei.trueml.app/aprendio/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 8,
+      "leccion": {
+        "id": "e12-monitoreo",
+        "titulo": "Monitoreo, drift y reentrenamiento",
+        "url": "https://sensei.trueml.app/e12-monitoreo/"
+      },
+      "mas": [
+        {
+          "id": "distribuciones",
+          "titulo": "Comparar distribuciones: cómo se mide el drift",
+          "url": "https://sensei.trueml.app/distribuciones/"
+        },
+        {
+          "id": "tiempo-hash",
+          "titulo": "Tiempo, hashes e identificadores",
+          "url": "https://sensei.trueml.app/tiempo-hash/"
+        },
+        {
+          "id": "fallas-red",
+          "titulo": "Timeouts, reintentos e idempotencia",
+          "url": "https://sensei.trueml.app/fallas-red/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "probabilidad",
+          "titulo": "Probabilidad para sistemas que fallan",
+          "url": "https://sensei.trueml.app/probabilidad/"
+        },
+        {
+          "id": "imagenes",
+          "titulo": "Una foto, vista por un modelo",
+          "url": "https://sensei.trueml.app/imagenes/"
+        },
+        {
+          "id": "unidades",
+          "titulo": "Números grandes, unidades y estimaciones",
+          "url": "https://sensei.trueml.app/unidades/"
+        }
+      ]
     }
   ]
 }
