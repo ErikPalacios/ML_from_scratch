@@ -1,0 +1,48 @@
+# ensayo | ensayo.sh v1 | 2026-12-12T22:08:48-06:00 | tu-mac
+
+### versiones
+docker=29.2.0 compose=5.0.2
+llama-server=1.1.0 (build 12774, commit 171527522)
+litellm=ghcr.io/berriai/litellm:v1.111.0 postgres=postgres:17-alpine python=python:3.12-slim prometheus=prom/prometheus:v3.16.0
+ip=192.168.1.7
+### compose
+gateway_listo_s=19
+gateway running 0.0.0.0:4000->4000/tcp
+metricas running 0.0.0.0:9400->9400/tcp
+motor-mac running 
+postgres running 5432/tcp
+### llaves
+aula        modelos ['aula'] · rpm 120 · usuario - · sk-…
+profe       modelos ['aula'] · rpm None · usuario - · sk-…
+prometheus  modelos ['no-default-models'] · rpm None · usuario prometheus-lector · sk-…
+### solo-en-127
+8601 cerrado-en-la-red
+5432 cerrado-en-la-red
+### modelo
+motor-con-otro-nombre status=200
+gateway-responde model=aula
+### prometheus-up
+laptop 9400 up=1
+prometheus 9090 up=1
+gateway 4000 up=1
+### prometheus-metricas
+litellm_ 93 litellm_accounting_batch_deliveries litellm_accounting_batch_seconds_bucket litellm_accounting_batch_seconds_count litellm_accounting_batch_seconds_created litellm_accounting_batch_seconds_sum litellm_accounting_delivery_table_bytes
+llamacpp: 15 llamacpp:n_busy_slots_per_decode llamacpp:n_decode_total llamacpp:n_tokens_max llamacpp:predicted_tokens_seconds llamacpp:prompt_seconds_total llamacpp:prompt_tokens_cached_total
+dojo_ 1 dojo_motor_arriba
+### log-gateway
+gateway-1  | 2026-12-13 04:09:04,270 - litellm_proxy_extras - INFO - Using custom Prisma CLI at /opt/prisma/binaries/node_modules/.bin/prisma
+gateway-1  | 2026-12-13 04:09:04,270 - litellm_proxy_extras - INFO - Preparing the Prisma CLI toolchain (timeout 600.0s)
+gateway-1  | 2026-12-13 04:09:04,475 - litellm_proxy_extras - INFO - Prisma CLI toolchain ready
+gateway-1  | 2026-12-13 04:09:04,563 - litellm_proxy_extras - INFO - Waiting for the Prisma migration lock (up to 600.0s)
+gateway-1  | 2026-12-13 04:09:04,563 - litellm_proxy_extras - INFO - Acquired the Prisma migration lock
+gateway-1  | 2026-12-13 04:09:04,564 - litellm_proxy_extras - INFO - Using custom Prisma CLI at /opt/prisma/binaries/node_modules/.bin/prisma
+gateway-1  | 2026-12-13 04:09:05,186 - litellm_proxy_extras - INFO - prisma migrate deploy stdout: Prisma schema loaded from schema.prisma
+gateway-1  | 252 migrations found in prisma/migrations
+gateway-1  | Applying migration `20250918083359_drop_spec_version_column_from_mcp_table`
+gateway-1  | Applying migration `20251119131227_add_prompt_versioning`
+gateway-1  | Applying migration `20260221183800_add_policy_versioning`
+gateway-1  | Applying migration `20261008120000_add_daily_request_errors`
+gateway-1  | Applying migration `20261105000000_skill_version_history`
+gateway-1  | Applying migration `20261116000000_customer_hierarchy_prisma_drift`
+gateway-1  |   └─ 20250918083359_drop_spec_version_column_from_mcp_table/
+### fin

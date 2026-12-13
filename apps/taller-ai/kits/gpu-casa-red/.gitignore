@@ -1,0 +1,23 @@
+# Lo que no va al repositorio: los secretos (en tu Mac, las llaves que copia mac/traer.sh), el modelo (2.5 GB), lo que escriben
+# los pasos y las corridas, y la IP de tu casa (mac/prometheus/objetivos/*.json). Con «/» al principio: solo en la raíz del kit
+# (las MUESTRAS de entrada/ y mundo/muestras/ sí van).
+/secretos/
+/modelos/
+/cache/
+/corridas/
+/estado/
+/arranques/
+/casa/casa.env
+/plan.json
+/plan.md
+/puertas.json
+/puertas.md
+/arranque.json
+/arranque.md
+/informe.json
+/informe.md
+/mac/prometheus/objetivos/*.json
+/.taller/
+/.respaldo/
+__pycache__/
+*.pyc

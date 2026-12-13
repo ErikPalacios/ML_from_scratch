@@ -1,0 +1,17 @@
+# apagon-mac | apagon.sh v1 | 2026-12-14T20:17:14-06:00 | MUESTRA del kit: no es de ninguna laptop
+
+### simulacro
+criterio_sha256=e3d6b724e0684867bbbf5658da1534731f827af1bcbb116d3993e37599b4acd1 ip=192.168.1.50 cada_s=5 max_min=20
+### desfase
+desfase_s=1.84 rtt_ms=38.2 como=«ssh -o ConnectTimeout=10 laptop-dojo date +%s.%N»
+### prometheus
+vio_caida=si muestras_en_cero=16 series=1
+### eventos
+2026-12-14T20:12:40-06:00 antes status=200 segundos=0.6
+2026-12-14T20:13:02-06:00 cae tcp4000=sin-respuesta
+2026-12-14T20:14:05-06:00 vuelve-luz
+2026-12-14T20:14:31-06:00 prende boton
+2026-12-14T20:15:22-06:00 ssh-abierto
+2026-12-14T20:16:31-06:00 gateway-abierto
+2026-12-14T20:16:52-06:00 primera-respuesta status=200 segundos=0.7
+2026-12-14T20:17:10-06:00 a-mano no

@@ -1,0 +1,464 @@
+{
+  "estacion": "gpu-casa-red",
+  "rondas": {
+    "guiado": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null
+    },
+    "solo": {
+      "estado": "pendiente",
+      "inicio": null,
+      "fin": null,
+      "pistas": 0
+    },
+    "romper_ayuda": {
+      "estado": "pendiente",
+      "fallas": []
+    },
+    "romper_solo": {
+      "estado": "pendiente",
+      "fallas": []
+    }
+  },
+  "bitacora": [],
+  "verificaciones": [
+    {
+      "fecha": "2026-12-12T21:55:07-06:00",
+      "pasan": [],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T21:55:45-06:00",
+      "pasan": [
+        "entrada",
+        "puertas",
+        "arranque"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:26-06:00",
+      "pasan": [
+        "mac"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:39-06:00",
+      "pasan": [
+        "mundo",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:46-06:00",
+      "pasan": [],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:46-06:00",
+      "pasan": [
+        "mundo",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:46-06:00",
+      "pasan": [],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:53-06:00",
+      "pasan": [
+        "scripts"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:53-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:53-06:00",
+      "pasan": [
+        "scripts",
+        "entrada",
+        "informe",
+        "arranque",
+        "mac"
+      ],
+      "fallan": [
+        "mundo",
+        "plan",
+        "puertas",
+        "criterio",
+        "listo"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:53-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "scripts"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:54-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "mac"
+      ],
+      "fallan": [
+        "arranque",
+        "criterio",
+        "listo"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": [
+        "entrada"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:00:55-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:01:05-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    },
+    {
+      "fecha": "2026-12-12T22:01:05-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "mac"
+      ],
+      "fallan": [
+        "criterio",
+        "listo"
+      ]
+    },
+    {
+      "fecha": "2026-12-12T22:01:06-06:00",
+      "pasan": [
+        "mundo",
+        "scripts",
+        "entrada",
+        "plan",
+        "puertas",
+        "informe",
+        "arranque",
+        "criterio",
+        "mac",
+        "listo"
+      ],
+      "fallan": []
+    }
+  ]
+}

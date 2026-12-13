@@ -1,0 +1,198 @@
+{
+  "nota": "Las preguntas de los estudiantes del laboratorio (el caso de la rama): 48 preguntas cortas del curso, escritas para este kit. Cada nivel de la escalera toma las suyas con la semilla de caso.env, así ningún nivel repite el prompt de otro y el cache de prefijos no se salta la lectura de una pregunta ya vista. Lo único que comparten es el sistema, como en un aula de verdad.",
+  "sistema": "Eres el asistente del laboratorio de Machine Learning de la universidad. Contesta en español, claro y en máximo dos párrafos, como a un estudiante que va empezando. Si usas un término en inglés, explícalo.",
+  "preguntas": [
+    {
+      "id": "q01",
+      "texto": "¿Qué diferencia hay entre entrenar y validar un modelo?"
+    },
+    {
+      "id": "q02",
+      "texto": "Explica qué es el sobreajuste con un ejemplo de fotos de frutas."
+    },
+    {
+      "id": "q03",
+      "texto": "¿Para qué sirve la tasa de aprendizaje y qué pasa si es muy grande?"
+    },
+    {
+      "id": "q04",
+      "texto": "¿Qué es un batch y por qué no se entrena con todas las fotos a la vez?"
+    },
+    {
+      "id": "q05",
+      "texto": "¿Qué hace una capa convolucional, explicado sin fórmulas?"
+    },
+    {
+      "id": "q06",
+      "texto": "¿Por qué se normalizan las imágenes antes de entrenar?"
+    },
+    {
+      "id": "q07",
+      "texto": "¿Qué es el fine-tuning y cuándo conviene en vez de entrenar desde cero?"
+    },
+    {
+      "id": "q08",
+      "texto": "¿Qué mide la exactitud y cuándo engaña?"
+    },
+    {
+      "id": "q09",
+      "texto": "Explica la matriz de confusión con tres clases: leche, jugo y yogur."
+    },
+    {
+      "id": "q10",
+      "texto": "¿Qué es la precisión y el recall, y cuál importa más en una banda de empaque?"
+    },
+    {
+      "id": "q11",
+      "texto": "¿Para qué sirve el conjunto de prueba si ya tengo el de validación?"
+    },
+    {
+      "id": "q12",
+      "texto": "¿Qué es data augmentation y dame tres ejemplos para fotos de productos?"
+    },
+    {
+      "id": "q13",
+      "texto": "¿Qué es una época de entrenamiento?"
+    },
+    {
+      "id": "q14",
+      "texto": "¿Por qué la pérdida de validación sube aunque la de entrenamiento baje?"
+    },
+    {
+      "id": "q15",
+      "texto": "¿Qué es el descenso por gradiente, con una analogía?"
+    },
+    {
+      "id": "q16",
+      "texto": "¿Qué hace la función softmax al final de un clasificador?"
+    },
+    {
+      "id": "q17",
+      "texto": "¿Qué es la entropía cruzada y por qué se usa para clasificar?"
+    },
+    {
+      "id": "q18",
+      "texto": "¿Qué es FP16 y por qué entrena más rápido en una GPU con Tensor Cores?"
+    },
+    {
+      "id": "q19",
+      "texto": "¿Qué es la VRAM y por qué se acaba al subir el batch?"
+    },
+    {
+      "id": "q20",
+      "texto": "¿Qué es ONNX y para qué sirve exportar un modelo?"
+    },
+    {
+      "id": "q21",
+      "texto": "¿Qué es la cuantización a 4 bits y qué se pierde?"
+    },
+    {
+      "id": "q22",
+      "texto": "¿Qué diferencia hay entre un parámetro y un hiperparámetro?"
+    },
+    {
+      "id": "q23",
+      "texto": "¿Qué es una ResNet y para qué sirven las conexiones residuales?"
+    },
+    {
+      "id": "q24",
+      "texto": "¿Qué es el early stopping?"
+    },
+    {
+      "id": "q25",
+      "texto": "¿Qué es la regularización L2, dicha con palabras?"
+    },
+    {
+      "id": "q26",
+      "texto": "¿Qué es dropout y por qué ayuda contra el sobreajuste?"
+    },
+    {
+      "id": "q27",
+      "texto": "¿Cómo elijo el tamaño del batch para mi GPU de 6 GB?"
+    },
+    {
+      "id": "q28",
+      "texto": "¿Qué es la acumulación de gradientes?"
+    },
+    {
+      "id": "q29",
+      "texto": "¿Qué es un embedding?"
+    },
+    {
+      "id": "q30",
+      "texto": "¿Qué es un token en un modelo de lenguaje?"
+    },
+    {
+      "id": "q31",
+      "texto": "¿Por qué un LLM escribe palabra por palabra y no todo de golpe?"
+    },
+    {
+      "id": "q32",
+      "texto": "¿Qué es el KV cache de un LLM, con una analogía?"
+    },
+    {
+      "id": "q33",
+      "texto": "¿Qué significa que un modelo tenga 4 mil millones de parámetros?"
+    },
+    {
+      "id": "q34",
+      "texto": "¿Qué es la temperatura al generar texto?"
+    },
+    {
+      "id": "q35",
+      "texto": "¿Qué es un prompt de sistema?"
+    },
+    {
+      "id": "q36",
+      "texto": "¿Qué es la latencia p95 y por qué no basta con el promedio?"
+    },
+    {
+      "id": "q37",
+      "texto": "¿Qué es el throughput de un servidor?"
+    },
+    {
+      "id": "q38",
+      "texto": "¿Qué pasa si diez estudiantes le preguntan al mismo tiempo a una sola GPU?"
+    },
+    {
+      "id": "q39",
+      "texto": "¿Qué es una API y cómo le hablo desde Python?"
+    },
+    {
+      "id": "q40",
+      "texto": "¿Qué es Docker, explicado para alguien que nunca lo usó?"
+    },
+    {
+      "id": "q41",
+      "texto": "¿Qué es WSL2 y por qué sirve para usar la GPU en Windows?"
+    },
+    {
+      "id": "q42",
+      "texto": "¿Qué es un contenedor con GPU?"
+    },
+    {
+      "id": "q43",
+      "texto": "¿Qué es el aprendizaje supervisado?"
+    },
+    {
+      "id": "q44",
+      "texto": "¿Qué es el aprendizaje no supervisado, con un ejemplo de tienda?"
+    },
+    {
+      "id": "q45",
+      "texto": "¿Qué es k-means y cuándo lo usaría?"
+    },
+    {
+      "id": "q46",
+      "texto": "¿Qué es la validación cruzada?"
+    },
+    {
+      "id": "q47",
+      "texto": "¿Por qué conviene fijar la semilla al entrenar?"
+    },
+    {
+      "id": "q48",
+      "texto": "¿Qué es un learning rate scheduler?"
+    }
+  ]
+}

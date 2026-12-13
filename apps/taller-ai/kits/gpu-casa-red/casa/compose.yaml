@@ -1,0 +1,86 @@
+# La casa: todo lo que corre en la laptop para que la red de tu casa use la GPU. Dado: no se toca. Lo levanta laptop/casa.sh
+# (y, después de un corte de luz, laptop/al-arrancar.sh) así, desde ~/dojo/casa en Ubuntu (WSL2):
+#   docker compose --env-file casa/casa.env -f casa/compose.yaml up -d
+# casa/casa.env lo escribe pipeline/plan.py en tu Mac: qué motor (COMPOSE_PROFILES), con cuántos lugares y DÓNDE se publica
+# cada puerto (*_PUBLICA). Las versiones, de caso.env. Los secretos, de ../secretos/ (laptop/casa.sh secretos los genera ahí;
+# DOJO_SECRETOS cambia esa carpeta, y solo lo usa el ensayo en tu Mac).
+#
+# Cuatro servicios, los cuatro con «restart: unless-stopped»: cuando Docker arranca (después de un corte de luz, por ejemplo)
+# vuelve a levantar todo lo que estaba arriba, sin que nadie escriba nada. Solo se quedan abajo si alguien los paró a propósito.
+#   motor-llama o motor-vllm  el motor de las estaciones 6 y 7 (uno solo: el perfil lo elige). Alias «motor» en la red interna.
+#   gateway                   LiteLLM: la única puerta del aula al motor, con llave por persona o grupo.
+#   postgres                  la base del gateway (las llaves y sus topes). Sin publicar: solo la ven los otros contenedores.
+#   metricas                  la GPU y el motor para el Prometheus de tu Mac, con token (laptop/metricas.py).
+
+services:
+  motor-llama:
+    profiles: ["llama"]
+    image: ${LLAMA_IMAGEN}
+    # Lo mismo de las estaciones 6 y 7: todas las capas en la GPU, flash attention, sin razonamiento, /metrics prendido.
+    # -np lugares a la vez y -c el total de contexto (LUGARES × CTX_SLOT): cada lugar tiene 2,048 tokens.
+    command: ["-m", "/modelos/${GGUF_Q4}", "--alias", "${MOTOR_CONFIG}", "--host", "0.0.0.0", "--port", "8000",
+              "-ngl", "99", "-fa", "on", "--reasoning", "off", "--metrics", "-np", "${LUGARES}", "-c", "${CTX_TOTAL}"]
+    environment:
+      CUDA_CACHE_PATH: /cache/nv
+      CUDA_CACHE_MAXSIZE: "4294967296"
+    volumes: ["../modelos:/modelos:ro", "../cache/nv:/cache/nv"]
+    ports: ["${MOTOR_PUBLICA}:8000"]      # 127.0.0.1:8000 → solo la laptop (tu Mac llega por el túnel de SSH, como en la 6)
+    networks: {casa: {aliases: [motor]}}
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+    restart: unless-stopped
+
+  motor-vllm:
+    profiles: ["vllm"]
+    image: ${VLLM_IMAGEN}
+    entrypoint: ["vllm"]
+    # Dos nombres: el de la configuración (llama-8, vllm-4…, el que pide tu Mac por el túnel) y «motor», el que pide el gateway.
+    command: ["serve", "Qwen/Qwen3-4B-AWQ", "--revision", "${REV_4B_AWQ}", "--max-model-len", "${CONTEXTO}",
+              "--gpu-memory-utilization", "${UTIL}", "--max-num-seqs", "${LUGARES}", "--host", "0.0.0.0", "--port", "8000",
+              "--served-model-name", "${MOTOR_CONFIG}", "motor", "--dtype", "${VLLM_DTYPE}", "--reasoning-parser", "qwen3",
+              "--default-chat-template-kwargs", "{\"enable_thinking\": false}"]
+    environment: {VLLM_NO_USAGE_STATS: "1", DO_NOT_TRACK: "1"}
+    ipc: host
+    volumes: ["../cache/hf:/root/.cache/huggingface"]
+    ports: ["${MOTOR_PUBLICA}:8000"]
+    networks: {casa: {aliases: [motor]}}
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+    restart: unless-stopped
+
+  gateway:
+    image: ${LITELLM_IMAGEN}
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    env_file: ["${DOJO_SECRETOS:-../secretos}/gateway.env"]  # LITELLM_MASTER_KEY y DATABASE_URL (con la contraseña de Postgres)
+    environment:
+      DISABLE_ADMIN_UI: "True"             # sin la página de administración: el aula solo necesita la API
+    volumes: ["./gateway.yaml:/app/config.yaml:ro"]   # LiteLLM corre sin root (65532): el archivo tiene que poder leerlo cualquiera
+    ports: ["${GATEWAY_PUBLICA}:4000"]    # 0.0.0.0:4000 → la red de la casa (si el firewall de Windows deja: windows/red.ps1)
+    depends_on: {postgres: {condition: service_healthy}}
+    networks: [casa]
+    restart: unless-stopped                # si arranca antes que Postgres y se cae, Docker lo vuelve a levantar
+
+  postgres:
+    image: ${POSTGRES_IMAGEN}
+    env_file: ["${DOJO_SECRETOS:-../secretos}/postgres.env"] # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes: ["pg-datos:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"], interval: 5s, timeout: 3s, retries: 30}
+    networks: [casa]                       # SIN ports: el 5432 no existe fuera de Docker (PUERTAS: 5432 cerrado)
+    restart: unless-stopped
+
+  metricas:
+    image: ${PYTHON_IMAGEN}
+    command: ["python3", "/dojo/metricas.py"]
+    environment:
+      MOTOR_URL: http://motor:8000
+      TOKEN_ARCHIVO: /run/dojo/metricas.token
+    volumes: ["../laptop/metricas.py:/dojo/metricas.py:ro", "${DOJO_SECRETOS:-../secretos}/metricas.token:/run/dojo/metricas.token:ro"]
+    ports: ["${METRICAS_PUBLICA}:9400"]   # 0.0.0.0:9400 → la red de la casa, con token
+    networks: [casa]
+    # «utility» le monta nvidia-smi; «gpu», el acceso a la tarjeta (solo lee: no le quita VRAM al motor).
+    deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu, utility]}]}}}
+    restart: unless-stopped
+
+networks:
+  casa: {}
+
+volumes:
+  pg-datos: {}

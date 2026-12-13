@@ -1,0 +1,207 @@
+{
+  "esquema": "gpu-casa/estable v1",
+  "muestra": true,
+  "criterio": {
+    "RETENCION_MIN_PCT": 85,
+    "TEMP_MAX_C": 85,
+    "ERRORES_MAX": 0,
+    "EMPATE_PCT": 5
+  },
+  "criterio_sha256": "30a97196eccdc6c5501900bc9203ac379c376046dbada4b83ae46c9f90b128ff",
+  "pl": {
+    "admin": true,
+    "antes_w": 80.0,
+    "pedido_w": 75.0,
+    "despues_w": 80.0,
+    "cambio": false,
+    "windows": "Changing power management limit is not supported for GPU: 00000000:01:00.0. / Treating as warning and moving on. / All done.",
+    "wsl": "Changing power management limit is not supported for GPU: 00000000:01:00.0. / Treating as warning and moving on. / All done.",
+    "se_pudo": false,
+    "termico": {
+      "slowdown": 93.0,
+      "shutdown": 98.0,
+      "max_operating": 87.0,
+      "target": null
+    }
+  },
+  "corridas": [
+    {
+      "corrida": "base",
+      "config": "llama-8",
+      "a_la_vez": 8,
+      "sensores": true,
+      "nota": "en la mesa, 25 °C",
+      "cortada": false,
+      "minutos": 20.0,
+      "lecturas": 1200,
+      "puntos": {
+        "s10": 186.4,
+        "min1": 173.4,
+        "min10": 119.4,
+        "ultimo": 143.3
+      },
+      "ultimo_min": 20,
+      "retencion_pct": 82.6,
+      "sostenido": 129.0,
+      "temp": {
+        "reposo": 41.0,
+        "max": 88.0,
+        "p95_ultimos5": 87.0,
+        "enfriar": 40.0
+      },
+      "reloj": {
+        "min1": 1620.0,
+        "ultimo": 1171.0
+      },
+      "potencia_w": 56.5,
+      "power_limit": {
+        "inicio": 80.0,
+        "fin": 80.0
+      },
+      "frenos": {
+        "gpu_idle": 0.1,
+        "sw_power_cap": 99.0,
+        "sw_thermal_slowdown": 87.1
+      },
+      "deriva_s": 0.38,
+      "errores": 0,
+      "peticiones": 819,
+      "criterio_sha256": "30a97196eccdc6c5501900bc9203ac379c376046dbada4b83ae46c9f90b128ff",
+      "muestra": true,
+      "no_cumple": [
+        "retiene 82.6 % de lo del minuto 1 (< 85 %)",
+        "p95 de la temperatura en los últimos 5 min: 87 °C (> 85 °C)"
+      ]
+    },
+    {
+      "corrida": "ventilada",
+      "config": "llama-8",
+      "a_la_vez": 8,
+      "sensores": true,
+      "nota": "levantada 3 cm sobre dos libros, 25 °C",
+      "cortada": false,
+      "minutos": 20.0,
+      "lecturas": 1200,
+      "puntos": {
+        "s10": 188.0,
+        "min1": 179.4,
+        "min10": 166.4,
+        "ultimo": 164.5
+      },
+      "ultimo_min": 20,
+      "retencion_pct": 91.7,
+      "sostenido": 166.9,
+      "temp": {
+        "reposo": 41.0,
+        "max": 84.0,
+        "p95_ultimos5": 83.0,
+        "enfriar": 37.0
+      },
+      "reloj": {
+        "min1": 1664.0,
+        "ultimo": 1441.0
+      },
+      "potencia_w": 79.2,
+      "power_limit": {
+        "inicio": 80.0,
+        "fin": 80.0
+      },
+      "frenos": {
+        "gpu_idle": 0.1,
+        "sw_power_cap": 98.2
+      },
+      "deriva_s": 0.38,
+      "errores": 0,
+      "peticiones": 1030,
+      "criterio_sha256": "30a97196eccdc6c5501900bc9203ac379c376046dbada4b83ae46c9f90b128ff",
+      "muestra": true,
+      "no_cumple": []
+    },
+    {
+      "corrida": "ajustada",
+      "config": "llama-4",
+      "a_la_vez": 4,
+      "sensores": true,
+      "nota": "levantada 3 cm, 4 a la vez, 25 °C",
+      "cortada": false,
+      "minutos": 20.0,
+      "lecturas": 1200,
+      "puntos": {
+        "s10": 133.2,
+        "min1": 129.1,
+        "min10": 129.5,
+        "ultimo": 125.4
+      },
+      "ultimo_min": 20,
+      "retencion_pct": 97.1,
+      "sostenido": 132.6,
+      "temp": {
+        "reposo": 41.0,
+        "max": 75.0,
+        "p95_ultimos5": 75.0,
+        "enfriar": 36.0
+      },
+      "reloj": {
+        "min1": 1680.0,
+        "ultimo": 1680.0
+      },
+      "potencia_w": 69.7,
+      "power_limit": {
+        "inicio": 80.0,
+        "fin": 80.0
+      },
+      "frenos": {
+        "gpu_idle": 0.1
+      },
+      "deriva_s": 0.38,
+      "errores": 0,
+      "peticiones": 807,
+      "criterio_sha256": "30a97196eccdc6c5501900bc9203ac379c376046dbada4b83ae46c9f90b128ff",
+      "muestra": true,
+      "no_cumple": []
+    }
+  ],
+  "decision": {
+    "corrida": "ventilada",
+    "config": "llama-8",
+    "a_la_vez": 8,
+    "sostenido": 166.9,
+    "temp_p95": 83.0,
+    "por_que": "pasa el criterio y sostiene 166.9 tokens/s en los últimos 5 min",
+    "descartadas": [
+      {
+        "corrida": "base",
+        "razon": "retiene 82.6 % de lo del minuto 1 (< 85 %); p95 de la temperatura en los últimos 5 min: 87 °C (> 85 °C)"
+      },
+      {
+        "corrida": "ajustada",
+        "razon": "pasa, pero sostiene 132.6 tokens/s contra 166.9"
+      }
+    ],
+    "cerca": null
+  },
+  "a6": {
+    "config": "llama-8",
+    "motor": "llama",
+    "atiende": 8,
+    "por_que": "atiende a 8 a la vez con el criterio (TTFT p95 200 ms en ese nivel)",
+    "descartadas": [
+      {
+        "config": "vllm-omision",
+        "razon": "no arrancó"
+      },
+      {
+        "config": "vllm-8",
+        "razon": "atiende a 8, TTFT p95 438 ms: pierde con la ganadora"
+      },
+      {
+        "config": "llama-2",
+        "razon": "atiende a 2, TTFT p95 139 ms: pierde con la ganadora"
+      },
+      {
+        "config": "vllm-2",
+        "razon": "atiende a 2, TTFT p95 261 ms: pierde con la ganadora"
+      }
+    ]
+  }
+}

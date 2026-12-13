@@ -1,0 +1,356 @@
+{
+  "gpu": "NVIDIA GeForce RTX 2060 de 6,144 MiB",
+  "muestra": true,
+  "criterio": {
+    "TTFT_P95_MS": 3000,
+    "TPOT_P95_MS": 150,
+    "ERRORES_MAX": 0,
+    "DESEMPATE_MS": 100
+  },
+  "criterio_sha256": "ae60754b99a18822288dc71f08d899b6a48700e70ffd65015e4e61af3a4d8a03",
+  "filas": [
+    {
+      "config": "vllm-omision",
+      "motor": "vllm",
+      "titulo": "vLLM sin ajustar (sus valores de omisión)",
+      "arranco": false,
+      "por_que": [
+        "kv-corto",
+        "los pesos cupieron pero el KV cache no alcanza al contexto pedido: con lo que queda cabe un contexto de 14,687 tokens"
+      ],
+      "kv_tokens": null,
+      "a_la_vez_motor": null,
+      "medida": false,
+      "criterio_ok": false,
+      "niveles": [],
+      "atiende": 0,
+      "ttft_p95_en_atiende": null,
+      "fallas": {}
+    },
+    {
+      "config": "vllm-2",
+      "motor": "vllm",
+      "titulo": "vLLM ajustado, 2 a la vez (lo seguro)",
+      "arranco": true,
+      "por_que": null,
+      "kv_tokens": 10318,
+      "a_la_vez_motor": 2,
+      "medida": true,
+      "criterio_ok": true,
+      "niveles": [
+        {
+          "personas": 1,
+          "peticiones": 3,
+          "errores": 0,
+          "ttft_p50_ms": 222.7,
+          "ttft_p95_ms": 243.0,
+          "tpot_p50_ms": 24.7,
+          "tpot_p95_ms": 25.1,
+          "tokens_s": 39.7,
+          "por_persona_tps": 40.5,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 2,
+          "peticiones": 6,
+          "errores": 0,
+          "ttft_p50_ms": 226.9,
+          "ttft_p95_ms": 261.2,
+          "tpot_p50_ms": 27.3,
+          "tpot_p95_ms": 28.1,
+          "tokens_s": 68.0,
+          "por_persona_tps": 36.7,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 4,
+          "peticiones": 12,
+          "errores": 0,
+          "ttft_p50_ms": 7087.3,
+          "ttft_p95_ms": 7683.2,
+          "tpot_p50_ms": 27.1,
+          "tpot_p95_ms": 28.2,
+          "tokens_s": 69.0,
+          "por_persona_tps": 36.9,
+          "pico_en_fila": 2.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 8,
+          "peticiones": 24,
+          "errores": 0,
+          "ttft_p50_ms": 19698.2,
+          "ttft_p95_ms": 21568.0,
+          "tpot_p50_ms": 26.8,
+          "tpot_p95_ms": 28.8,
+          "tokens_s": 70.8,
+          "por_persona_tps": 37.3,
+          "pico_en_fila": 6.0,
+          "preemptions": 0.0
+        }
+      ],
+      "atiende": 2,
+      "ttft_p95_en_atiende": 261.2,
+      "fallas": {
+        "1": [],
+        "2": [],
+        "4": [
+          "TTFT p95 7,683 ms > 3,000 ms"
+        ],
+        "8": [
+          "TTFT p95 21,568 ms > 3,000 ms"
+        ]
+      }
+    },
+    {
+      "config": "vllm-8",
+      "motor": "vllm",
+      "titulo": "vLLM ajustado, 8 a la vez (la apuesta)",
+      "arranco": true,
+      "por_que": null,
+      "kv_tokens": 10318,
+      "a_la_vez_motor": 8,
+      "medida": true,
+      "criterio_ok": true,
+      "niveles": [
+        {
+          "personas": 1,
+          "peticiones": 3,
+          "errores": 0,
+          "ttft_p50_ms": 224.4,
+          "ttft_p95_ms": 239.7,
+          "tpot_p50_ms": 24.2,
+          "tpot_p95_ms": 25.7,
+          "tokens_s": 39.6,
+          "por_persona_tps": 41.3,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 2,
+          "peticiones": 6,
+          "errores": 0,
+          "ttft_p50_ms": 243.5,
+          "ttft_p95_ms": 271.0,
+          "tpot_p50_ms": 26.9,
+          "tpot_p95_ms": 28.4,
+          "tokens_s": 69.4,
+          "por_persona_tps": 37.2,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 4,
+          "peticiones": 12,
+          "errores": 0,
+          "ttft_p50_ms": 292.9,
+          "ttft_p95_ms": 334.6,
+          "tpot_p50_ms": 32.8,
+          "tpot_p95_ms": 34.4,
+          "tokens_s": 110.9,
+          "por_persona_tps": 30.5,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        },
+        {
+          "personas": 8,
+          "peticiones": 24,
+          "errores": 0,
+          "ttft_p50_ms": 402.0,
+          "ttft_p95_ms": 437.5,
+          "tpot_p50_ms": 41.1,
+          "tpot_p95_ms": 45.6,
+          "tokens_s": 169.9,
+          "por_persona_tps": 24.3,
+          "pico_en_fila": 0.0,
+          "preemptions": 0.0
+        }
+      ],
+      "atiende": 8,
+      "ttft_p95_en_atiende": 437.5,
+      "fallas": {
+        "1": [],
+        "2": [],
+        "4": [],
+        "8": []
+      }
+    },
+    {
+      "config": "llama-2",
+      "motor": "llama",
+      "titulo": "llama.cpp, 2 slots de 4,096",
+      "arranco": true,
+      "por_que": null,
+      "kv_tokens": 8192,
+      "a_la_vez_motor": 2,
+      "medida": true,
+      "criterio_ok": true,
+      "niveles": [
+        {
+          "personas": 1,
+          "peticiones": 3,
+          "errores": 0,
+          "ttft_p50_ms": 119.7,
+          "ttft_p95_ms": 121.3,
+          "tpot_p50_ms": 20.2,
+          "tpot_p95_ms": 20.4,
+          "tokens_s": 49.9,
+          "por_persona_tps": 49.6,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        },
+        {
+          "personas": 2,
+          "peticiones": 6,
+          "errores": 0,
+          "ttft_p50_ms": 134.4,
+          "ttft_p95_ms": 139.4,
+          "tpot_p50_ms": 21.8,
+          "tpot_p95_ms": 23.6,
+          "tokens_s": 90.0,
+          "por_persona_tps": 45.8,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        },
+        {
+          "personas": 4,
+          "peticiones": 12,
+          "errores": 0,
+          "ttft_p50_ms": 5510.0,
+          "ttft_p95_ms": 6285.1,
+          "tpot_p50_ms": 22.4,
+          "tpot_p95_ms": 23.7,
+          "tokens_s": 87.4,
+          "por_persona_tps": 44.6,
+          "pico_en_fila": 2.0,
+          "preemptions": null
+        },
+        {
+          "personas": 8,
+          "peticiones": 24,
+          "errores": 0,
+          "ttft_p50_ms": 16473.9,
+          "ttft_p95_ms": 17942.3,
+          "tpot_p50_ms": 22.1,
+          "tpot_p95_ms": 23.4,
+          "tokens_s": 87.4,
+          "por_persona_tps": 45.2,
+          "pico_en_fila": 6.0,
+          "preemptions": null
+        }
+      ],
+      "atiende": 2,
+      "ttft_p95_en_atiende": 139.4,
+      "fallas": {
+        "1": [],
+        "2": [],
+        "4": [
+          "TTFT p95 6,285 ms > 3,000 ms"
+        ],
+        "8": [
+          "TTFT p95 17,942 ms > 3,000 ms"
+        ]
+      }
+    },
+    {
+      "config": "llama-8",
+      "motor": "llama",
+      "titulo": "llama.cpp, 8 slots de 2,048",
+      "arranco": true,
+      "por_que": null,
+      "kv_tokens": 16384,
+      "a_la_vez_motor": 8,
+      "medida": true,
+      "criterio_ok": true,
+      "niveles": [
+        {
+          "personas": 1,
+          "peticiones": 3,
+          "errores": 0,
+          "ttft_p50_ms": 121.5,
+          "ttft_p95_ms": 136.7,
+          "tpot_p50_ms": 19.2,
+          "tpot_p95_ms": 19.4,
+          "tokens_s": 50.7,
+          "por_persona_tps": 52.2,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        },
+        {
+          "personas": 2,
+          "peticiones": 6,
+          "errores": 0,
+          "ttft_p50_ms": 130.8,
+          "ttft_p95_ms": 147.7,
+          "tpot_p50_ms": 21.2,
+          "tpot_p95_ms": 22.6,
+          "tokens_s": 91.0,
+          "por_persona_tps": 47.1,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        },
+        {
+          "personas": 4,
+          "peticiones": 12,
+          "errores": 0,
+          "ttft_p50_ms": 145.3,
+          "ttft_p95_ms": 161.0,
+          "tpot_p50_ms": 28.9,
+          "tpot_p95_ms": 30.2,
+          "tokens_s": 133.3,
+          "por_persona_tps": 34.7,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        },
+        {
+          "personas": 8,
+          "peticiones": 24,
+          "errores": 0,
+          "ttft_p50_ms": 173.6,
+          "ttft_p95_ms": 200.2,
+          "tpot_p50_ms": 40.9,
+          "tpot_p95_ms": 43.4,
+          "tokens_s": 187.5,
+          "por_persona_tps": 24.5,
+          "pico_en_fila": 0.0,
+          "preemptions": null
+        }
+      ],
+      "atiende": 8,
+      "ttft_p95_en_atiende": 200.2,
+      "fallas": {
+        "1": [],
+        "2": [],
+        "4": [],
+        "8": []
+      }
+    }
+  ],
+  "decision": {
+    "config": "llama-8",
+    "motor": "llama",
+    "atiende": 8,
+    "por_que": "atiende a 8 a la vez con el criterio (TTFT p95 200 ms en ese nivel)",
+    "descartadas": [
+      {
+        "config": "vllm-omision",
+        "razon": "no arrancó"
+      },
+      {
+        "config": "vllm-8",
+        "razon": "atiende a 8, TTFT p95 438 ms: pierde con la ganadora"
+      },
+      {
+        "config": "llama-2",
+        "razon": "atiende a 2, TTFT p95 139 ms: pierde con la ganadora"
+      },
+      {
+        "config": "vllm-2",
+        "razon": "atiende a 2, TTFT p95 261 ms: pierde con la ganadora"
+      }
+    ]
+  },
+  "mac": null
+}

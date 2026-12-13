@@ -1,0 +1,17 @@
+# Solo para el ensayo en tu Mac (mac/ensayo.sh): lo que cambia de casa/compose.yaml para que corra sin GPU NVIDIA. Dado.
+#   docker compose --env-file <ensayo>/casa.env -f casa/compose.yaml -f mac/ensayo-compose.yaml up -d
+# - «motor-mac» (perfil mac) hace de motor: un puente al llama-server de Homebrew de tu Mac, con el mismo alias «motor».
+# - metricas, sin GPU (SIN_GPU=1, sin dispositivos NVIDIA): solo re-exporta las del motor, con el mismo token.
+# El gateway, Postgres y las publicaciones de puertos son EXACTAMENTE los de la laptop.
+services:
+  motor-mac:
+    profiles: ["mac"]
+    image: ${PYTHON_IMAGEN}
+    command: ["python3", "/dojo/puente.py"]
+    environment: {DESTINO: "host.docker.internal:8601"}
+    volumes: ["../mac/puente.py:/dojo/puente.py:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: {casa: {aliases: [motor]}}
+  metricas:
+    environment: {SIN_GPU: "1"}
+    deploy: !reset {}

@@ -1,0 +1,18 @@
+# estado | casa.sh v1 | 2026-12-14T19:03:40-06:00 | MUESTRA del kit: no es de ninguna laptop
+
+### escuchas
+LISTEN 0      4096         0.0.0.0:4000       0.0.0.0:*
+LISTEN 0      4096         0.0.0.0:9400       0.0.0.0:*
+LISTEN 0      4096       127.0.0.1:8000       0.0.0.0:*
+LISTEN 0      128          0.0.0.0:2222       0.0.0.0:*
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*
+LISTEN 0      4096            [::]:4000          [::]:*
+LISTEN 0      4096            [::]:9400          [::]:*
+LISTEN 0      128             [::]:2222          [::]:*
+### contenedores
+gateway running 0.0.0.0:4000->4000/tcp, [::]:4000->4000/tcp
+metricas running 0.0.0.0:9400->9400/tcp, [::]:9400->9400/tcp
+motor-llama running 127.0.0.1:8000->8000/tcp
+postgres running 5432/tcp
+### fin

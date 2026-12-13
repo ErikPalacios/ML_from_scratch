@@ -1,0 +1,24 @@
+# Qué lee el Prometheus de tu Mac y cada cuánto (LEE_CADA_S de caso.env). Dado: no se toca.
+# Dos «jobs», los dos de la laptop por la red de tu casa. Si la laptop se apaga (o el firewall cierra la puerta, o la llave ya
+# no sirve), la lectura falla y up = 0: eso es lo que mira la regla LaptopApagada y lo que cuenta el simulacro del corte de luz.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels: {casa: dojo}
+
+rule_files: [reglas.yml]
+
+scrape_configs:
+  # El gateway: /metrics redirige a /metrics/ y pide una llave de administración; la de Prometheus es de solo lectura.
+  - job_name: gateway
+    metrics_path: /metrics/
+    authorization: {credentials_file: /secretos/prometheus.llave}
+    file_sd_configs: [{files: [objetivos/gateway.json]}]
+
+  # La GPU y el motor (laptop/metricas.py): una puerta, un token.
+  - job_name: laptop
+    authorization: {credentials_file: /secretos/metricas.token}
+    file_sd_configs: [{files: [objetivos/laptop.json]}]
+
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]

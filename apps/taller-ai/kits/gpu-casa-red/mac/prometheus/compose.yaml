@@ -1,0 +1,23 @@
+# La vigilancia de la casa, en tu Mac: el Prometheus de IA Privada 7, solo. Dado: no se toca. Lo levanta mac/traer.sh vigilar:
+#   docker compose -f mac/prometheus/compose.yaml up -d      # → http://127.0.0.1:9980 (solo en tu Mac)
+# Vive en tu Mac y no en la laptop A PROPÓSITO: si la laptop se apaga, quien tiene que darse cuenta no se apaga con ella.
+# Lee la laptop por la red de tu casa: el gateway (4000) con la llave de Prometheus y las métricas de la GPU (9400) con su
+# token. La IP de la laptop no va escrita aquí: la escribe mac/traer.sh vigilar en objetivos/laptop.json (file_sd).
+name: dojo-vigilancia
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    ports: ["127.0.0.1:9980:9090"]                    # PROMETHEUS_PUERTO: solo tu Mac lo ve
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d             # dos semanas de historia: alcanza para ver la semana de clases
+      - --web.enable-lifecycle                        # POST /-/reload vuelve a leer la configuración
+    volumes:
+      - ./:/etc/prometheus:ro                         # prometheus.yml, reglas.yml y objetivos/
+      - ${DOJO_SECRETOS:-../../secretos}:/secretos:ro  # prometheus.llave y metricas.token (de mac/traer.sh llaves); aparte, no dentro de la otra
+      - datos:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+volumes:
+  datos: {}

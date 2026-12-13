@@ -1,0 +1,9 @@
+# arranque | al-arrancar.sh v1 | 2026-12-14T20:15:17-06:00 | MUESTRA del kit: no es de ninguna laptop
+
+### eventos
+2026-12-14T20:14:44-06:00 windows-arranco apagado-inesperado=si
+2026-12-14T20:15:17-06:00 tarea quien=a-mano
+2026-12-14T20:15:31-06:00 docker
+2026-12-14T20:16:18-06:00 motor-listo
+2026-12-14T20:16:52-06:00 gateway-listo
+### fin

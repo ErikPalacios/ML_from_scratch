@@ -1,0 +1,69 @@
+{
+  "muestra": false,
+  "fecha": "2026-12-12T22:09:08-06:00",
+  "ip": "192.168.1.7",
+  "tcp": {
+    "2222": false,
+    "4000": true,
+    "9400": true,
+    "8000": false,
+    "5432": false
+  },
+  "http": [
+    {
+      "que": "gateway sin llave: /v1/models",
+      "esperado": 401,
+      "status": 401
+    },
+    {
+      "que": "gateway con la llave del aula: /v1/models",
+      "esperado": 200,
+      "status": 200
+    },
+    {
+      "que": "la llave del aula intenta crear una llave (/key/generate)",
+      "esperado": [
+        401,
+        403
+      ],
+      "status": 401
+    },
+    {
+      "que": "/metrics/ del gateway sin llave",
+      "esperado": 401,
+      "status": 401
+    },
+    {
+      "que": "/metrics/ del gateway con la llave de Prometheus",
+      "esperado": 200,
+      "status": 200
+    },
+    {
+      "que": "la llave de Prometheus intenta preguntarle al modelo",
+      "esperado": [
+        401,
+        403
+      ],
+      "status": 403
+    },
+    {
+      "que": "la llave de Prometheus intenta crear una llave (/key/generate)",
+      "esperado": [
+        401,
+        403
+      ],
+      "status": 403
+    },
+    {
+      "que": "métricas de la GPU sin token",
+      "esperado": 401,
+      "status": 401
+    },
+    {
+      "que": "métricas de la GPU con el token",
+      "esperado": 200,
+      "status": 200
+    }
+  ],
+  "maestra_en_mac": true
+}

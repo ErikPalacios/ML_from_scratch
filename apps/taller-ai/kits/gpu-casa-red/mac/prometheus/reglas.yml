@@ -1,0 +1,35 @@
+# Las alertas de la casa. Dado: no se toca. Sin Alertmanager: se ven en http://127.0.0.1:9980/alerts (o con la API).
+groups:
+  - name: casa
+    rules:
+      # La laptop no contesta (apagada, sin red, o la puerta cerrada). 1 minuto: un reinicio de Windows Update ya lo dispara.
+      - alert: LaptopApagada
+        expr: up{job=~"gateway|laptop"} == 0
+        for: 1m
+        labels: {severidad: alta}
+        annotations:
+          resumen: "{{ $labels.job }} en {{ $labels.instance }} no contesta desde hace 1 minuto"
+
+      # El motor, visto por el exportador: la laptop está prendida pero el motor no (se cayó el contenedor, falta el modelo).
+      - alert: MotorCaido
+        expr: dojo_motor_arriba == 0
+        for: 2m
+        labels: {severidad: alta}
+        annotations:
+          resumen: "la laptop contesta pero el motor no, desde hace 2 minutos"
+
+      # La GPU caliente (la estación 7: ahí empieza a frenarse). 5 minutos seguidos, no un pico.
+      - alert: GPUCaliente
+        expr: dojo_gpu_temperatura_c >= 85                # TEMP_MAX_C de la estación 7
+        for: 5m
+        labels: {severidad: media}
+        annotations:
+          resumen: "la GPU lleva 5 minutos a 85 °C o más ({{ $value }} °C): revisa la ventilación (estación 7)"
+
+      # Gente esperando su turno en el motor (llama.cpp: requests_deferred; vLLM: num_requests_waiting).
+      - alert: FilaLarga
+        expr: max(llamacpp:requests_deferred or vllm:num_requests_waiting) > 4
+        for: 2m
+        labels: {severidad: baja}
+        annotations:
+          resumen: "más de 4 preguntas esperando turno desde hace 2 minutos: hay más gente que lugares"

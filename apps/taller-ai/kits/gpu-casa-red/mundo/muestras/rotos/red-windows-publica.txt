@@ -1,0 +1,22 @@
+# red | red.ps1 v1 | 2026-12-14T19:02:11-06:00 | MUESTRA del kit: no es de ninguna laptop
+
+### quien
+admin=True version=10.0.26100.0 modo=mirrored ip=192.168.1.50 subred=192.168.1.0/24 accion=leer
+### perfil
+"InterfaceAlias","NetworkCategory"
+"Wi-Fi","Public"
+### hyperv-ajuste
+"DefaultInboundAction","AllowHostPolicyMerge"
+"Block","True"
+### reglas
+"fuente","nombre","activa","direccion","accion","protocolo","puertos","perfiles","remoto"
+"hyperv","WSL-SSH","True","Inbound","Allow","TCP","2222","Any","Any"
+"hyperv","Dojo-Casa","True","Inbound","Allow","TCP","4000;9400","Private","192.168.1.0/24"
+### reenvios
+### wslconfig
+[general]
+instanceIdleTimeout=-1
+[wsl2]
+networkingMode=mirrored
+vmIdleTimeout=-1
+### fin

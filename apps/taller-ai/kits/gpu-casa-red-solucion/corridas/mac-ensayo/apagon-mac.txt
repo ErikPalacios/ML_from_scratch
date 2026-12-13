@@ -1,0 +1,16 @@
+# apagon-mac | apagon.sh v1 | 2026-12-12T22:13:57-06:00 | 192.168.1.7
+
+### simulacro
+criterio_sha256=e3d6b724e0684867bbbf5658da1534731f827af1bcbb116d3993e37599b4acd1 ip=192.168.1.7 cada_s=5 max_min=20 ensayo=si
+### desfase
+desfase_s=0.007 rtt_ms=17.5 como=«python3 -c 'import time; print(time.time())'»
+### prometheus
+vio_caida=si muestras_en_cero=4 series=1
+### eventos
+2026-12-12T22:12:49-06:00 antes status=200 segundos=0.2
+2026-12-12T22:12:56-06:00 cae tcp4000=sin-respuesta
+2026-12-12T22:13:42-06:00 vuelve-luz
+2026-12-12T22:13:42-06:00 prende boton
+2026-12-12T22:13:42-06:00 gateway-abierto
+2026-12-12T22:13:57-06:00 primera-respuesta status=200 segundos=0.2
+2026-12-12T22:13:57-06:00 a-mano no

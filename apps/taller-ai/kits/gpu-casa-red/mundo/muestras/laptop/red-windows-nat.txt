@@ -1,0 +1,25 @@
+# red | red.ps1 v1 | 2026-12-14T19:02:11-06:00 | MUESTRA del kit: no es de ninguna laptop
+
+### quien
+admin=True version=10.0.19045.0 modo=nat ip=192.168.1.50 subred=192.168.1.0/24 accion=leer
+### perfil
+"InterfaceAlias","NetworkCategory"
+"Wi-Fi","Private"
+### hyperv-ajuste
+"DefaultInboundAction","AllowHostPolicyMerge"
+"(sin firewall de Hyper-V: Windows 10)",""
+### reglas
+"fuente","nombre","activa","direccion","accion","protocolo","puertos","perfiles","remoto"
+"windows","WSL-SSH-reenvio","True","Inbound","Allow","TCP","2222","Private","LocalSubnet"
+"windows","Dojo-Casa","True","Inbound","Allow","TCP","4000;9400","Private","LocalSubnet"
+### reenvios
+Listen on ipv4:             Connect to ipv4:
+Address         Port        Address         Port
+--------------- ----------  --------------- ----------
+0.0.0.0         2222        172.24.181.93   2222
+0.0.0.0         4000        172.24.181.93   4000
+0.0.0.0         9400        172.24.181.93   9400
+### wslconfig
+[general]
+instanceIdleTimeout=-1
+### fin
