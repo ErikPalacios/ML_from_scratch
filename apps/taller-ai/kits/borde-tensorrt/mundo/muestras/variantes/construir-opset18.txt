@@ -1,0 +1,26 @@
+# construir | construir.sh v1 | fp16 | 2026-12-12T11:46:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### onnx
+archivo model.onnx
+bytes 94071388
+sha256 c52fe10d960122e0a8418ab660afcd4936a846921ff418f6723c8e96b7504a5a
+ir_version 8
+productor pytorch 2.15.0
+opset 18
+opsets ai.onnx=18
+entrada input [batch, 3, 224, 224] float32
+salida logits [batch, 13] float32
+nodos 122
+✗ el ONNX dice opset 18 y aquí se acepta hasta el 13 (TensorRT 8.2 entiende hasta el 13): exporta otra vez con opset_version=13 y el exportador clásico (estación 4 de «Tu GPU en casa»)
+### memoria antes
+MemTotal:        4050944 kB
+MemAvailable:    3380636 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025984 kB
+### nvpmodel
+NVPM WARN: fan mode is not set!
+NV Power Mode: MAXN
+0
+### alto
+opset: el ONNX no pasa la revisión de arriba (opset > 13 o el archivo no se pudo leer). No se llama a trtexec.
+### fin

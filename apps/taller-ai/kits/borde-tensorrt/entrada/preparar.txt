@@ -1,0 +1,37 @@
+# preparar | preparar.sh v1 | 2026-12-12T11:02:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### antes
+python 3.6.9 aarch64
+pip no está
+numpy no está
+pillow no está
+tensorrt 8.2.1.8
+### apt
+Setting up python-pip-whl (9.0.1-2.3~ubuntu1.18.04.8) ...
+Setting up libgfortran4:arm64 (7.5.0-3ubuntu1~18.04) ...
+Setting up liblapack3:arm64 (3.7.1-4ubuntu1) ...
+update-alternatives: using /usr/lib/aarch64-linux-gnu/lapack/liblapack.so.3 to provide /usr/lib/aarch64-linux-gnu/liblapack.so.3 (liblapack.so.3-aarch64-linux-gnu) in auto mode
+Setting up python3-pip (9.0.1-2.3~ubuntu1.18.04.8) ...
+Setting up python3-numpy (1:1.13.3-2ubuntu1) ...
+Processing triggers for libc-bin (2.27-3ubuntu1.6) ...
+Processing triggers for man-db (2.8.3-2ubuntu0.1) ...
+### pip
+Collecting pip==21.3.1
+  Downloading https://files.pythonhosted.org/packages/a4/6d/6463d49a933f547439d6b5b98b46af8742cc03ae83543e4d7688c2420f8b/pip-21.3.1-py3-none-any.whl (1.7MB)
+Installing collected packages: pip
+Successfully installed pip-21.3.1
+### pillow
+  Downloading Pillow-8.4.0-cp36-cp36m-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (3.0 MB)
+Installing collected packages: Pillow
+Successfully installed Pillow-8.4.0
+### despues
+python 3.6.9 aarch64
+pip 21.3.1 /home/dojo/.local/lib/python3.6/site-packages
+numpy 1.13.3 /usr/lib/python3/dist-packages
+pillow 8.4.0 /home/dojo/.local/lib/python3.6/site-packages exif_transpose=si
+tensorrt 8.2.1.8
+### prueba
+foto test/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg
+tensor 3x224x224 float32 media -0.3151 min -2.1179 max 1.6153
+preprocess_sha256 2fa4c527dcaedf5877119e31abfb4c67c81f7a5d0a54819d5cef669e08522d3b
+### fin

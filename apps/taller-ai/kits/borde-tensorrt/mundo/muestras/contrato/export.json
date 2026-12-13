@@ -1,0 +1,38 @@
+{
+  "muestra": true,
+  "pesos": "corridas/laptop-fp16/pesos.pt",
+  "pesos_sha256": "61ffb7eb9f8d6be74b94c7d6537234307e44b8cce0f7f877f528e762a68d06b9",
+  "entrenado": {
+    "precision": "fp16",
+    "batch": 96,
+    "acumular": 1,
+    "epocas": 5,
+    "subconjunto": 0,
+    "dispositivo": "cuda",
+    "exactitud_prueba": 0.9519
+  },
+  "onnx_sha256": "6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa",
+  "labels_sha256": "46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa",
+  "preprocesado_sha256": "5ad18e394f46fb7a708f0bf2c0c244385b51773c78e6564bd1c9fc943e179942",
+  "paridad_sha256": "88e1fe416d177007eaf5a1ec75a0f1daa898f06cd12026c439dd07c3440409ba",
+  "opset": 13,
+  "exportador": "clasico",
+  "entrada": "input['batch', 3, 224, 224]",
+  "salida": "logits['batch', 13]",
+  "torch": "2.15.0",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.32.0",
+  "paridad": {
+    "fotos": 32,
+    "batch1": {
+      "top1_iguales": 32,
+      "dmax": 1.1444091796875e-05
+    },
+    "batch32": {
+      "top1_iguales": 32,
+      "dmax": 9.5367431640625e-06
+    },
+    "ok": true
+  },
+  "aciertos_paridad": 30
+}

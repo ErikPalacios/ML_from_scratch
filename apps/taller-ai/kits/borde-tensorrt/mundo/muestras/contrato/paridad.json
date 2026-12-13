@@ -1,0 +1,646 @@
+{
+  "nota": "MUESTRA del kit: la forma de paridad.json de la estación 4 (pipeline/exportar.py), con logits inventados. Lo que dio PyTorch (FP32) con estas fotos de test, preprocesadas con mundo/preprocess.py. La Jetson compara su engine contra esto.",
+  "dataset_commit": "fc80ba90f803d79d0383df52c5a4ac5de99ff6fc",
+  "fotos": [
+    {
+      "ruta": "test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_001.jpg",
+      "label": 0,
+      "top1": 0,
+      "logits": [
+        12.2654,
+        -1.35452,
+        6.87307,
+        -0.43325,
+        -0.73392,
+        -0.95754,
+        -2.21306,
+        0.43726,
+        -2.79926,
+        -1.24813,
+        -1.0439,
+        -1.24071,
+        -1.36247
+      ]
+    },
+    {
+      "ruta": "test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_001.jpg",
+      "label": 1,
+      "top1": 1,
+      "logits": [
+        -1.91668,
+        9.07033,
+        -2.63972,
+        -1.34818,
+        3.9248,
+        -2.02625,
+        -1.74574,
+        -0.06512,
+        -1.85522,
+        -1.11275,
+        -1.41095,
+        -1.34168,
+        -1.36484
+      ]
+    },
+    {
+      "ruta": "test/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_001.jpg",
+      "label": 2,
+      "top1": 2,
+      "logits": [
+        -0.79387,
+        -2.45686,
+        13.43877,
+        8.05771,
+        -3.05608,
+        -2.23614,
+        -1.60967,
+        -1.86436,
+        -0.41422,
+        -0.24739,
+        -0.85631,
+        -1.73181,
+        -2.48447
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soy-Milk/Alpro-Fresh-Soy-Milk/Alpro-Fresh-Soy-Milk_001.jpg",
+      "label": 3,
+      "top1": 3,
+      "logits": [
+        -1.54485,
+        -2.21754,
+        0.2324,
+        7.64556,
+        -1.75682,
+        -2.64573,
+        -0.75709,
+        -0.23332,
+        -2.04681,
+        -2.15034,
+        -3.0801,
+        -0.39768,
+        -1.21087
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_001.jpg",
+      "label": 4,
+      "top1": 4,
+      "logits": [
+        -0.87556,
+        5.89268,
+        -0.79699,
+        -0.32058,
+        11.71163,
+        -0.82002,
+        -1.75588,
+        -2.00846,
+        -3.06926,
+        -2.62686,
+        -0.12069,
+        -1.483,
+        -1.87139
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg",
+      "label": 5,
+      "top1": 5,
+      "logits": [
+        0.66059,
+        0.14047,
+        -2.1983,
+        -3.66092,
+        -2.18124,
+        8.08894,
+        -1.09475,
+        2.6385,
+        -2.0215,
+        -0.28575,
+        -1.27137,
+        -2.47921,
+        -0.81531
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Melon/Cantaloupe/Cantaloupe_001.jpg",
+      "label": 6,
+      "top1": 6,
+      "logits": [
+        -2.44741,
+        0.70403,
+        -1.67355,
+        -2.36581,
+        -1.42041,
+        -0.7441,
+        10.56438,
+        -0.69589,
+        -0.41952,
+        -0.81244,
+        5.01935,
+        -2.00334,
+        -0.65297
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Pear/Anjou/Anjou_001.jpg",
+      "label": 7,
+      "top1": 7,
+      "logits": [
+        -1.59305,
+        0.34998,
+        -0.79325,
+        -1.28975,
+        -2.8402,
+        7.27455,
+        -2.02803,
+        13.2939,
+        -1.16815,
+        -3.94372,
+        -2.73909,
+        -0.2389,
+        -1.25195
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Satsumas/Satsumas_001.jpg",
+      "label": 8,
+      "top1": 8,
+      "logits": [
+        -0.69324,
+        -2.37744,
+        -1.90196,
+        -1.92998,
+        -2.39634,
+        -0.89457,
+        -0.65379,
+        -0.57842,
+        8.37298,
+        1.09034,
+        -1.10767,
+        -4.22449,
+        0.22899
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Orange/Orange_001.jpg",
+      "label": 9,
+      "top1": 8,
+      "logits": [
+        -0.20814,
+        -2.77255,
+        -2.0207,
+        -0.82855,
+        -2.61332,
+        -1.49976,
+        -1.72066,
+        -1.58221,
+        6.0519,
+        5.71942,
+        -0.0964,
+        -1.9314,
+        -2.49535
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Pepper/Green-Bell-Pepper/Green-Bell-Pepper_001.jpg",
+      "label": 10,
+      "top1": 10,
+      "logits": [
+        -0.58169,
+        -2.61584,
+        -0.16383,
+        -0.13228,
+        -0.58609,
+        -2.58522,
+        -0.35391,
+        0.25245,
+        -2.13554,
+        -1.0775,
+        10.92013,
+        6.4256,
+        -2.06365
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Tomato/Beef-Tomato/Beef-Tomato_001.jpg",
+      "label": 11,
+      "top1": 11,
+      "logits": [
+        -1.13701,
+        -2.80282,
+        -2.32638,
+        -0.10193,
+        1.56866,
+        -3.37205,
+        -1.51227,
+        -0.6656,
+        -0.55171,
+        -0.40961,
+        1.07505,
+        8.01241,
+        -3.91326
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Potato/Floury-Potato/Floury-Potato_001.jpg",
+      "label": 12,
+      "top1": 12,
+      "logits": [
+        -1.39851,
+        -3.978,
+        -1.81747,
+        -2.56586,
+        -3.83312,
+        2.3966,
+        -1.02865,
+        -0.85261,
+        -2.10859,
+        -1.74665,
+        -2.4468,
+        -3.25506,
+        8.2561
+      ]
+    },
+    {
+      "ruta": "test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_002.jpg",
+      "label": 0,
+      "top1": 0,
+      "logits": [
+        12.09719,
+        -1.39008,
+        4.53496,
+        -1.71729,
+        -3.00656,
+        -2.41824,
+        -1.68271,
+        -1.27506,
+        -1.67392,
+        -1.23201,
+        -1.94051,
+        0.0473,
+        -0.50786
+      ]
+    },
+    {
+      "ruta": "test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_002.jpg",
+      "label": 1,
+      "top1": 1,
+      "logits": [
+        -0.38479,
+        9.78909,
+        -3.57824,
+        -2.52763,
+        5.65935,
+        2.02963,
+        1.50804,
+        -2.21553,
+        -1.71803,
+        -1.60516,
+        -0.12826,
+        -0.28451,
+        -1.49726
+      ]
+    },
+    {
+      "ruta": "test/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_002.jpg",
+      "label": 2,
+      "top1": 2,
+      "logits": [
+        0.88405,
+        -0.02959,
+        9.77042,
+        3.41221,
+        -1.30351,
+        0.38293,
+        -0.97574,
+        -1.82687,
+        -1.37191,
+        -2.64784,
+        -1.5741,
+        -2.23404,
+        -1.29173
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soy-Milk/Alpro-Fresh-Soy-Milk/Alpro-Fresh-Soy-Milk_002.jpg",
+      "label": 3,
+      "top1": 3,
+      "logits": [
+        -0.97159,
+        -1.24685,
+        7.84778,
+        12.51405,
+        0.40408,
+        0.28411,
+        -1.51699,
+        -0.19019,
+        -0.87841,
+        -0.43582,
+        0.4022,
+        -1.95749,
+        0.58767
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_002.jpg",
+      "label": 4,
+      "top1": 4,
+      "logits": [
+        0.17954,
+        5.80086,
+        -0.57029,
+        -1.3356,
+        13.00548,
+        -1.07572,
+        -1.47032,
+        -3.05712,
+        -1.67759,
+        -1.42875,
+        -0.89637,
+        -1.63404,
+        -1.14177
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Apple/Golden-Delicious/Golden-Delicious_002.jpg",
+      "label": 5,
+      "top1": 5,
+      "logits": [
+        -2.03493,
+        -1.30548,
+        -0.21726,
+        -1.62429,
+        -1.42464,
+        12.44177,
+        -1.85272,
+        6.29278,
+        -2.77383,
+        -0.22217,
+        -0.76852,
+        1.02779,
+        -2.21883
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Melon/Cantaloupe/Cantaloupe_002.jpg",
+      "label": 6,
+      "top1": 6,
+      "logits": [
+        -1.12493,
+        -3.26808,
+        -0.58182,
+        -1.93441,
+        -2.38663,
+        -1.42634,
+        10.00971,
+        -1.22511,
+        -0.53921,
+        -2.95297,
+        4.03977,
+        -0.4162,
+        -1.21187
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Pear/Anjou/Anjou_002.jpg",
+      "label": 7,
+      "top1": 7,
+      "logits": [
+        -0.19074,
+        -1.75133,
+        -1.86798,
+        -2.17305,
+        -2.46546,
+        4.19805,
+        -1.96867,
+        8.57465,
+        -2.59522,
+        1.47835,
+        0.19974,
+        -2.17389,
+        -1.35394
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Satsumas/Satsumas_002.jpg",
+      "label": 8,
+      "top1": 8,
+      "logits": [
+        -2.02323,
+        -1.48326,
+        -3.67176,
+        -4.11858,
+        -0.34168,
+        -2.69216,
+        -3.41528,
+        0.02641,
+        7.87612,
+        0.10168,
+        0.12269,
+        -2.37032,
+        0.98405
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Orange/Orange_002.jpg",
+      "label": 9,
+      "top1": 9,
+      "logits": [
+        -2.03576,
+        -0.84464,
+        -0.70063,
+        -1.74911,
+        -1.26191,
+        -1.28807,
+        -2.12894,
+        -0.77568,
+        4.29001,
+        11.37305,
+        1.42087,
+        -1.07951,
+        -1.27582
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Pepper/Green-Bell-Pepper/Green-Bell-Pepper_002.jpg",
+      "label": 10,
+      "top1": 10,
+      "logits": [
+        -1.6887,
+        -0.22792,
+        -0.00036,
+        -1.11552,
+        -0.67255,
+        -1.01995,
+        -1.67394,
+        -2.96435,
+        -3.09932,
+        -0.18273,
+        9.62155,
+        2.81974,
+        -0.00197
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Tomato/Beef-Tomato/Beef-Tomato_002.jpg",
+      "label": 11,
+      "top1": 11,
+      "logits": [
+        0.83023,
+        -0.66438,
+        -1.09082,
+        -0.63823,
+        -0.59358,
+        -0.90392,
+        -0.86051,
+        0.16663,
+        -3.24159,
+        -1.02555,
+        1.81317,
+        8.42476,
+        -2.22427
+      ]
+    },
+    {
+      "ruta": "test/Vegetables/Potato/Floury-Potato/Floury-Potato_002.jpg",
+      "label": 12,
+      "top1": 12,
+      "logits": [
+        -0.25353,
+        -1.81378,
+        -3.28236,
+        -1.86753,
+        -1.34084,
+        4.43338,
+        -1.09503,
+        -1.05699,
+        -2.04887,
+        -1.22858,
+        -1.72747,
+        -1.97292,
+        10.4216
+      ]
+    },
+    {
+      "ruta": "test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_003.jpg",
+      "label": 0,
+      "top1": 0,
+      "logits": [
+        8.84488,
+        -1.7743,
+        2.45647,
+        -0.89775,
+        -0.76236,
+        -0.36137,
+        -0.01854,
+        -1.68723,
+        -0.89782,
+        -2.19007,
+        -1.31312,
+        0.37056,
+        1.56437
+      ]
+    },
+    {
+      "ruta": "test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_003.jpg",
+      "label": 1,
+      "top1": 1,
+      "logits": [
+        -1.9533,
+        8.25481,
+        -1.70251,
+        -4.19917,
+        3.38444,
+        -1.49634,
+        -2.94396,
+        -2.39819,
+        0.20945,
+        -2.98845,
+        -0.23722,
+        -2.05029,
+        -0.11743
+      ]
+    },
+    {
+      "ruta": "test/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_003.jpg",
+      "label": 2,
+      "top1": 2,
+      "logits": [
+        -2.72015,
+        -0.89114,
+        9.65812,
+        3.07837,
+        -0.32,
+        -1.01434,
+        -1.92987,
+        -1.11581,
+        -0.75507,
+        -1.25601,
+        -1.35687,
+        0.51184,
+        -1.36939
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soy-Milk/Alpro-Fresh-Soy-Milk/Alpro-Fresh-Soy-Milk_003.jpg",
+      "label": 3,
+      "top1": 3,
+      "logits": [
+        0.43502,
+        0.49218,
+        9.35583,
+        13.08887,
+        -0.83546,
+        -0.30678,
+        -0.34124,
+        -1.94651,
+        -1.64919,
+        -1.56019,
+        -2.51288,
+        -0.9978,
+        0.18617
+      ]
+    },
+    {
+      "ruta": "test/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_003.jpg",
+      "label": 4,
+      "top1": 1,
+      "logits": [
+        -1.28185,
+        6.61834,
+        -2.26034,
+        -0.95382,
+        4.36966,
+        -0.74723,
+        -1.28571,
+        -1.64111,
+        -2.35229,
+        -1.1848,
+        -2.0703,
+        -1.23311,
+        -1.42809
+      ]
+    },
+    {
+      "ruta": "test/Fruit/Apple/Golden-Delicious/Golden-Delicious_003.jpg",
+      "label": 5,
+      "top1": 5,
+      "logits": [
+        -0.3487,
+        -1.13453,
+        -0.58818,
+        -0.22036,
+        -2.64035,
+        13.42312,
+        -1.61586,
+        8.10634,
+        0.64296,
+        -1.58127,
+        -2.19254,
+        -1.42255,
+        -1.71909
+      ]
+    }
+  ]
+}

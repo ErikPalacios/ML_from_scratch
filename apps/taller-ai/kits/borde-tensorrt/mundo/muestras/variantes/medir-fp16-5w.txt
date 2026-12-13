@@ -1,0 +1,229 @@
+# medir | medir.sh v1 | fp16 | 2026-12-12T11:49:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### engine
+bytes 49208516
+sha256 01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526
+### nvpmodel
+NVPM WARN: fan mode is not set!
+NV Power Mode: 5W
+1
+### comando
+/usr/src/tensorrt/bin/trtexec --loadEngine=/home/dojo/dojo/motores/resnet50-fp16.engine --shapes=input:1x3x224x224 --warmUp=2000 --duration=30 --avgRuns=10 --percentile=99
+### trtexec
+&&&& RUNNING TensorRT.trtexec [TensorRT v8201] # /usr/src/tensorrt/bin/trtexec --loadEngine=/home/dojo/dojo/motores/resnet50-fp16.engine --shapes=input:1x3x224x224 --warmUp=2000 --duration=30 --avgRuns=10 --percentile=99
+[12/12/2026-11:49:01] [I] === Model Options ===
+[12/12/2026-11:49:01] [I] Format: *
+[12/12/2026-11:49:01] [I] Model: 
+[12/12/2026-11:49:01] [I] Output:
+[12/12/2026-11:49:01] [I] === Build Options ===
+[12/12/2026-11:49:01] [I] Max batch: explicit batch
+[12/12/2026-11:49:01] [I] Workspace: 16 MiB
+[12/12/2026-11:49:01] [I] minTiming: 1
+[12/12/2026-11:49:01] [I] avgTiming: 8
+[12/12/2026-11:49:01] [I] Precision: FP32
+[12/12/2026-11:49:01] [I] Calibration: 
+[12/12/2026-11:49:01] [I] Refit: Disabled
+[12/12/2026-11:49:01] [I] Sparsity: Disabled
+[12/12/2026-11:49:01] [I] Safe mode: Disabled
+[12/12/2026-11:49:01] [I] DirectIO mode: Disabled
+[12/12/2026-11:49:01] [I] Restricted mode: Disabled
+[12/12/2026-11:49:01] [I] Save engine: 
+[12/12/2026-11:49:01] [I] Load engine: /home/dojo/dojo/motores/resnet50-fp16.engine
+[12/12/2026-11:49:01] [I] Profiling verbosity: 0
+[12/12/2026-11:49:01] [I] Tactic sources: Using default tactic sources
+[12/12/2026-11:49:01] [I] timingCacheMode: local
+[12/12/2026-11:49:01] [I] timingCacheFile: 
+[12/12/2026-11:49:01] [I] Input(s)s format: fp32:CHW
+[12/12/2026-11:49:01] [I] Output(s)s format: fp32:CHW
+[12/12/2026-11:49:01] [I] Input build shape: input=1x3x224x224+1x3x224x224+1x3x224x224
+[12/12/2026-11:49:01] [I] Input calibration shapes: model
+[12/12/2026-11:49:01] [I] === System Options ===
+[12/12/2026-11:49:01] [I] Device: 0
+[12/12/2026-11:49:01] [I] DLACore: 
+[12/12/2026-11:49:01] [I] Plugins:
+[12/12/2026-11:49:01] [I] === Inference Options ===
+[12/12/2026-11:49:01] [I] Batch: Explicit
+[12/12/2026-11:49:01] [I] Input inference shape: input=1x3x224x224
+[12/12/2026-11:49:01] [I] Iterations: 10
+[12/12/2026-11:49:01] [I] Duration: 30s (+ 2000ms warm up)
+[12/12/2026-11:49:01] [I] Sleep time: 0ms
+[12/12/2026-11:49:01] [I] Idle time: 0ms
+[12/12/2026-11:49:01] [I] Streams: 1
+[12/12/2026-11:49:01] [I] ExposeDMA: Disabled
+[12/12/2026-11:49:01] [I] Data transfers: Enabled
+[12/12/2026-11:49:01] [I] Spin-wait: Disabled
+[12/12/2026-11:49:01] [I] Multithreading: Disabled
+[12/12/2026-11:49:01] [I] CUDA Graph: Disabled
+[12/12/2026-11:49:01] [I] Separate profiling: Disabled
+[12/12/2026-11:49:01] [I] Time Deserialize: Disabled
+[12/12/2026-11:49:01] [I] Time Refit: Disabled
+[12/12/2026-11:49:01] [I] Skip inference: Disabled
+[12/12/2026-11:49:01] [I] Inputs:
+[12/12/2026-11:49:01] [I] === Reporting Options ===
+[12/12/2026-11:49:01] [I] Verbose: Disabled
+[12/12/2026-11:49:01] [I] Averages: 10 inferences
+[12/12/2026-11:49:01] [I] Percentile: 99
+[12/12/2026-11:49:01] [I] Dump refittable layers:Disabled
+[12/12/2026-11:49:01] [I] Dump output: Disabled
+[12/12/2026-11:49:01] [I] Profile: Disabled
+[12/12/2026-11:49:01] [I] Export timing to JSON file: 
+[12/12/2026-11:49:01] [I] Export output to JSON file: 
+[12/12/2026-11:49:01] [I] Export profile to JSON file: 
+[12/12/2026-11:49:01] [I] 
+[12/12/2026-11:49:01] [I] === Device Information ===
+[12/12/2026-11:49:01] [I] Selected Device: NVIDIA Tegra X1
+[12/12/2026-11:49:01] [I] Compute Capability: 5.3
+[12/12/2026-11:49:01] [I] SMs: 1
+[12/12/2026-11:49:01] [I] Compute Clock Rate: 0.9216 GHz
+[12/12/2026-11:49:01] [I] Device Global Memory: 3964 MiB
+[12/12/2026-11:49:01] [I] Shared Memory per SM: 64 KiB
+[12/12/2026-11:49:01] [I] Memory Bus Width: 64 bits (ECC disabled)
+[12/12/2026-11:49:01] [I] Memory Clock Rate: 0.01275 GHz
+[12/12/2026-11:49:01] [I] 
+[12/12/2026-11:49:01] [I] TensorRT version: 8.2.1
+[12/12/2026-11:49:02] [I] [TRT] [MemUsageChange] Init CUDA: CPU +224, GPU +0, now: CPU 248, GPU 2302 (MiB)
+[12/12/2026-11:49:02] [I] [TRT] Loaded engine size: 47 MiB
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] Init cuBLAS/cuBLASLt: CPU +158, GPU +158, now: CPU 467, GPU 2537 (MiB)
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] Init cuDNN: CPU +240, GPU +241, now: CPU 707, GPU 2778 (MiB)
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] TensorRT-managed allocation in engine deserialization: CPU +0, GPU +47, now: CPU 0, GPU 47 (MiB)
+[12/12/2026-11:49:04] [I] Engine loaded in 5.9061 sec.
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] Init cuBLAS/cuBLASLt: CPU +0, GPU +0, now: CPU 687, GPU 2778 (MiB)
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] Init cuDNN: CPU +0, GPU +0, now: CPU 687, GPU 2778 (MiB)
+[12/12/2026-11:49:04] [I] [TRT] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +2, now: CPU 0, GPU 49 (MiB)
+[12/12/2026-11:49:04] [I] Using random values for input input
+[12/12/2026-11:49:04] [I] Created input binding for input with dimensions 1x3x224x224
+[12/12/2026-11:49:04] [I] Using random values for output logits
+[12/12/2026-11:49:04] [I] Created output binding for logits with dimensions 1x13
+[12/12/2026-11:49:04] [I] Starting inference
+[12/12/2026-11:49:36] [I] Warmup completed 45 queries over 2000 ms
+[12/12/2026-11:49:36] [I] Timing trace has 684 queries over 30.0302 s
+[12/12/2026-11:49:36] [I] 
+[12/12/2026-11:49:36] [I] === Trace details ===
+[12/12/2026-11:49:36] [I] Trace averages of 10 runs:
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5469 ms - Host latency: 43.6407 ms (end to end 43.6502 ms, enqueue 2.57138 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6648 ms - Host latency: 43.7586 ms (end to end 43.7681 ms, enqueue 2.576 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.8538 ms - Host latency: 43.9476 ms (end to end 43.9571 ms, enqueue 2.89158 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6116 ms - Host latency: 43.7054 ms (end to end 43.7149 ms, enqueue 2.68035 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6523 ms - Host latency: 43.7461 ms (end to end 43.7556 ms, enqueue 2.75545 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6999 ms - Host latency: 43.7937 ms (end to end 43.8032 ms, enqueue 2.72225 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6118 ms - Host latency: 43.7056 ms (end to end 43.7151 ms, enqueue 2.70277 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4807 ms - Host latency: 43.5745 ms (end to end 43.584 ms, enqueue 2.76264 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5874 ms - Host latency: 43.6812 ms (end to end 43.6907 ms, enqueue 2.73242 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5552 ms - Host latency: 43.649 ms (end to end 43.6585 ms, enqueue 2.73841 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6884 ms - Host latency: 43.7822 ms (end to end 43.7917 ms, enqueue 2.60821 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5383 ms - Host latency: 43.6321 ms (end to end 43.6416 ms, enqueue 2.69359 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6122 ms - Host latency: 43.706 ms (end to end 43.7155 ms, enqueue 2.70623 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5934 ms - Host latency: 43.6872 ms (end to end 43.6967 ms, enqueue 2.72896 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5075 ms - Host latency: 43.6013 ms (end to end 43.6108 ms, enqueue 2.56709 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5816 ms - Host latency: 43.6754 ms (end to end 43.6849 ms, enqueue 2.75327 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7119 ms - Host latency: 43.8057 ms (end to end 43.8152 ms, enqueue 2.88427 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7382 ms - Host latency: 43.832 ms (end to end 43.8415 ms, enqueue 2.76178 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6491 ms - Host latency: 43.7429 ms (end to end 43.7524 ms, enqueue 2.80017 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5635 ms - Host latency: 43.6573 ms (end to end 43.6668 ms, enqueue 2.65981 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7662 ms - Host latency: 43.86 ms (end to end 43.8695 ms, enqueue 2.75316 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5185 ms - Host latency: 43.6123 ms (end to end 43.6218 ms, enqueue 2.79608 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5722 ms - Host latency: 43.666 ms (end to end 43.6755 ms, enqueue 2.73018 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6053 ms - Host latency: 43.6991 ms (end to end 43.7086 ms, enqueue 2.83008 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4681 ms - Host latency: 43.5619 ms (end to end 43.5714 ms, enqueue 2.58182 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6525 ms - Host latency: 43.7463 ms (end to end 43.7558 ms, enqueue 2.57201 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5897 ms - Host latency: 43.6835 ms (end to end 43.693 ms, enqueue 2.7799 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5728 ms - Host latency: 43.6666 ms (end to end 43.6761 ms, enqueue 2.80414 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6411 ms - Host latency: 43.7349 ms (end to end 43.7444 ms, enqueue 2.74162 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5793 ms - Host latency: 43.6731 ms (end to end 43.6826 ms, enqueue 2.52938 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.546 ms - Host latency: 43.6398 ms (end to end 43.6493 ms, enqueue 2.79778 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4375 ms - Host latency: 43.5313 ms (end to end 43.5408 ms, enqueue 2.65526 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7287 ms - Host latency: 43.8225 ms (end to end 43.832 ms, enqueue 2.74648 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5944 ms - Host latency: 43.6882 ms (end to end 43.6977 ms, enqueue 2.68034 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.767 ms - Host latency: 43.8608 ms (end to end 43.8703 ms, enqueue 2.85862 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4836 ms - Host latency: 43.5774 ms (end to end 43.5869 ms, enqueue 2.8428 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6545 ms - Host latency: 43.7483 ms (end to end 43.7578 ms, enqueue 2.72964 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5698 ms - Host latency: 43.6636 ms (end to end 43.6731 ms, enqueue 2.69718 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4633 ms - Host latency: 43.5571 ms (end to end 43.5666 ms, enqueue 2.8405 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6391 ms - Host latency: 43.7329 ms (end to end 43.7424 ms, enqueue 2.69269 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5978 ms - Host latency: 43.6916 ms (end to end 43.7011 ms, enqueue 2.69303 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6262 ms - Host latency: 43.72 ms (end to end 43.7295 ms, enqueue 2.66622 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5588 ms - Host latency: 43.6526 ms (end to end 43.6621 ms, enqueue 2.69951 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4982 ms - Host latency: 43.592 ms (end to end 43.6015 ms, enqueue 2.65058 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6296 ms - Host latency: 43.7234 ms (end to end 43.7329 ms, enqueue 2.62876 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6073 ms - Host latency: 43.7011 ms (end to end 43.7106 ms, enqueue 2.74319 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7893 ms - Host latency: 43.8831 ms (end to end 43.8926 ms, enqueue 2.65029 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5755 ms - Host latency: 43.6693 ms (end to end 43.6788 ms, enqueue 2.61531 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.575 ms - Host latency: 43.6688 ms (end to end 43.6783 ms, enqueue 2.68469 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.8052 ms - Host latency: 43.899 ms (end to end 43.9085 ms, enqueue 2.73966 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6254 ms - Host latency: 43.7192 ms (end to end 43.7287 ms, enqueue 2.64427 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6412 ms - Host latency: 43.735 ms (end to end 43.7445 ms, enqueue 2.81316 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6076 ms - Host latency: 43.7014 ms (end to end 43.7109 ms, enqueue 2.82969 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.547 ms - Host latency: 43.6408 ms (end to end 43.6503 ms, enqueue 2.73079 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5164 ms - Host latency: 43.6102 ms (end to end 43.6197 ms, enqueue 2.60407 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4916 ms - Host latency: 43.5854 ms (end to end 43.5949 ms, enqueue 2.65609 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.7716 ms - Host latency: 43.8654 ms (end to end 43.8749 ms, enqueue 2.74321 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5714 ms - Host latency: 43.6652 ms (end to end 43.6747 ms, enqueue 2.65684 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.537 ms - Host latency: 43.6308 ms (end to end 43.6403 ms, enqueue 2.77039 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4658 ms - Host latency: 43.5596 ms (end to end 43.5691 ms, enqueue 2.70225 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.4972 ms - Host latency: 43.591 ms (end to end 43.6005 ms, enqueue 2.64671 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5994 ms - Host latency: 43.6932 ms (end to end 43.7027 ms, enqueue 2.77275 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5171 ms - Host latency: 43.6109 ms (end to end 43.6204 ms, enqueue 2.76325 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5943 ms - Host latency: 43.6881 ms (end to end 43.6976 ms, enqueue 2.66913 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6674 ms - Host latency: 43.7612 ms (end to end 43.7707 ms, enqueue 2.82572 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5061 ms - Host latency: 43.5999 ms (end to end 43.6094 ms, enqueue 2.74109 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.6928 ms - Host latency: 43.7866 ms (end to end 43.7961 ms, enqueue 2.8071 ms)
+[12/12/2026-11:49:36] [I] Average on 10 runs - GPU latency: 43.5276 ms - Host latency: 43.6214 ms (end to end 43.6309 ms, enqueue 2.71418 ms)
+[12/12/2026-11:49:36] [I] 
+[12/12/2026-11:49:36] [I] === Performance summary ===
+[12/12/2026-11:49:36] [I] Throughput: 22.7771 qps
+[12/12/2026-11:49:36] [I] Latency: min = 42.8964 ms, max = 44.4028 ms, mean = 43.6906 ms, median = 43.6824 ms, percentile(99%) = 44.2547 ms
+[12/12/2026-11:49:36] [I] End-to-End Host Latency: min = 42.9059 ms, max = 44.4123 ms, mean = 43.7001 ms, median = 43.6919 ms, percentile(99%) = 44.2642 ms
+[12/12/2026-11:49:36] [I] Enqueue Time: min = 1.95896 ms, max = 3.4921 ms, mean = 2.71372 ms, median = 2.71252 ms, percentile(99%) = 3.33909 ms
+[12/12/2026-11:49:36] [I] H2D Latency: min = 0.0775145 ms, max = 0.10173 ms, mean = 0.090747 ms, median = 0.0909302 ms, percentile(99%) = 0.0995171 ms
+[12/12/2026-11:49:36] [I] GPU Compute Time: min = 42.8026 ms, max = 44.309 ms, mean = 43.5968 ms, median = 43.5886 ms, percentile(99%) = 44.1609 ms
+[12/12/2026-11:49:36] [I] D2H Latency: min = 0.00134591 ms, max = 0.00468883 ms, mean = 0.0031321 ms, median = 0.00312445 ms, percentile(99%) = 0.00447616 ms
+[12/12/2026-11:49:36] [I] Total Host Walltime: 30.0302 s
+[12/12/2026-11:49:36] [I] Total GPU Compute Time: 29.8202 s
+[12/12/2026-11:49:36] [I] Explanations of the performance metrics are printed in the verbose logs.
+[12/12/2026-11:49:36] [I] 
+&&&& PASSED TensorRT.trtexec [TensorRT v8201] # /usr/src/tensorrt/bin/trtexec --loadEngine=/home/dojo/dojo/motores/resnet50-fp16.engine --shapes=input:1x3x224x224 --warmUp=2000 --duration=30 --avgRuns=10 --percentile=99
+### codigo
+0
+### tegrastats
+RAM 1316/3956MB (lfb 107x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [83%@918,17%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@32.0C CPU@34.0C PMIC@50C GPU@32.5C AO@39.0C thermal@33.00C POM_5V_IN 4916/4876 POM_5V_GPU 1869/1849 POM_5V_CPU 835/830
+RAM 1361/3956MB (lfb 171x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [86%@918,2%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@32.4C CPU@34.4C PMIC@50C GPU@32.9C AO@39.4C thermal@33.40C POM_5V_IN 4891/4851 POM_5V_GPU 1854/1834 POM_5V_CPU 831/826
+RAM 1407/3956MB (lfb 113x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [62%@918,6%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@32.8C CPU@34.8C PMIC@50C GPU@33.3C AO@39.8C thermal@33.77C POM_5V_IN 4874/4834 POM_5V_GPU 1843/1823 POM_5V_CPU 828/823
+RAM 1443/3956MB (lfb 146x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [90%@918,9%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@33.1C CPU@35.1C PMIC@50C GPU@33.6C AO@40.1C thermal@34.11C POM_5V_IN 4867/4827 POM_5V_GPU 1839/1819 POM_5V_CPU 827/822
+RAM 1486/3956MB (lfb 161x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [74%@918,16%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@33.4C CPU@35.4C PMIC@50C GPU@33.9C AO@40.4C thermal@34.43C POM_5V_IN 4883/4843 POM_5V_GPU 1849/1829 POM_5V_CPU 830/825
+RAM 1545/3956MB (lfb 69x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [64%@918,12%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@33.7C CPU@35.7C PMIC@50C GPU@34.2C AO@40.7C thermal@34.72C POM_5V_IN 4917/4877 POM_5V_GPU 1870/1850 POM_5V_CPU 835/830
+RAM 1588/3956MB (lfb 75x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [73%@918,6%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@34.0C CPU@36.0C PMIC@50C GPU@34.5C AO@41.0C thermal@34.99C POM_5V_IN 4825/4785 POM_5V_GPU 1813/1793 POM_5V_CPU 820/815
+RAM 1631/3956MB (lfb 179x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [75%@918,13%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@34.2C CPU@36.2C PMIC@50C GPU@34.7C AO@41.2C thermal@35.25C POM_5V_IN 4883/4843 POM_5V_GPU 1849/1829 POM_5V_CPU 830/825
+RAM 1684/3956MB (lfb 111x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [98%@918,12%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@34.5C CPU@36.5C PMIC@50C GPU@35.0C AO@41.5C thermal@35.48C POM_5V_IN 4915/4875 POM_5V_GPU 1869/1849 POM_5V_CPU 835/830
+RAM 1715/3956MB (lfb 104x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [72%@918,8%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@34.7C CPU@36.7C PMIC@50C GPU@35.2C AO@41.7C thermal@35.70C POM_5V_IN 4916/4876 POM_5V_GPU 1869/1849 POM_5V_CPU 835/830
+RAM 1766/3956MB (lfb 155x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [100%@918,8%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@34.9C CPU@36.9C PMIC@50C GPU@35.4C AO@41.9C thermal@35.90C POM_5V_IN 4824/4784 POM_5V_GPU 1812/1792 POM_5V_CPU 820/815
+RAM 1814/3956MB (lfb 153x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [80%@918,4%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@35.1C CPU@37.1C PMIC@50C GPU@35.6C AO@42.1C thermal@36.09C POM_5V_IN 4858/4818 POM_5V_GPU 1833/1813 POM_5V_CPU 825/820
+RAM 1858/3956MB (lfb 133x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [72%@918,3%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@35.3C CPU@37.3C PMIC@50C GPU@35.8C AO@42.3C thermal@36.26C POM_5V_IN 4890/4850 POM_5V_GPU 1853/1833 POM_5V_CPU 831/826
+RAM 1920/3956MB (lfb 131x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [73%@918,10%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@35.4C CPU@37.4C PMIC@50C GPU@35.9C AO@42.4C thermal@36.43C POM_5V_IN 4822/4782 POM_5V_GPU 1811/1791 POM_5V_CPU 819/814
+RAM 1936/3956MB (lfb 71x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [86%@918,5%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@35.6C CPU@37.6C PMIC@50C GPU@36.1C AO@42.6C thermal@36.58C POM_5V_IN 4871/4831 POM_5V_GPU 1842/1822 POM_5V_CPU 828/823
+RAM 1930/3956MB (lfb 136x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [67%@918,4%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@35.7C CPU@37.7C PMIC@50C GPU@36.2C AO@42.7C thermal@36.71C POM_5V_IN 4902/4862 POM_5V_GPU 1861/1841 POM_5V_CPU 833/828
+RAM 1918/3956MB (lfb 142x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [79%@918,18%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@35.8C CPU@37.8C PMIC@50C GPU@36.3C AO@42.8C thermal@36.84C POM_5V_IN 4807/4767 POM_5V_GPU 1802/1782 POM_5V_CPU 817/812
+RAM 1921/3956MB (lfb 121x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [79%@918,16%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@36.0C CPU@38.0C PMIC@50C GPU@36.5C AO@43.0C thermal@36.96C POM_5V_IN 4823/4783 POM_5V_GPU 1812/1792 POM_5V_CPU 819/814
+RAM 1919/3956MB (lfb 161x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [87%@918,17%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@36.1C CPU@38.1C PMIC@50C GPU@36.6C AO@43.1C thermal@37.07C POM_5V_IN 4891/4851 POM_5V_GPU 1854/1834 POM_5V_CPU 831/826
+RAM 1928/3956MB (lfb 113x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [71%@918,11%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@36.2C CPU@38.2C PMIC@50C GPU@36.7C AO@43.2C thermal@37.18C POM_5V_IN 4897/4857 POM_5V_GPU 1858/1838 POM_5V_CPU 832/827
+RAM 1933/3956MB (lfb 143x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [83%@918,8%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@36.3C CPU@38.3C PMIC@50C GPU@36.8C AO@43.3C thermal@37.27C POM_5V_IN 4939/4899 POM_5V_GPU 1884/1864 POM_5V_CPU 839/834
+RAM 1930/3956MB (lfb 121x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [96%@918,12%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@36.4C CPU@38.4C PMIC@50C GPU@36.9C AO@43.4C thermal@37.36C POM_5V_IN 4865/4825 POM_5V_GPU 1838/1818 POM_5V_CPU 827/822
+RAM 1935/3956MB (lfb 126x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [77%@918,9%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@36.4C CPU@38.4C PMIC@50C GPU@36.9C AO@43.4C thermal@37.44C POM_5V_IN 4881/4841 POM_5V_GPU 1848/1828 POM_5V_CPU 829/824
+RAM 1930/3956MB (lfb 160x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [70%@918,4%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@36.5C CPU@38.5C PMIC@50C GPU@37.0C AO@43.5C thermal@37.52C POM_5V_IN 4862/4822 POM_5V_GPU 1836/1816 POM_5V_CPU 826/821
+RAM 1934/3956MB (lfb 121x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [60%@918,4%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@36.6C CPU@38.6C PMIC@50C GPU@37.1C AO@43.6C thermal@37.59C POM_5V_IN 4790/4750 POM_5V_GPU 1791/1771 POM_5V_CPU 814/809
+RAM 1930/3956MB (lfb 165x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [96%@918,11%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@36.7C CPU@38.7C PMIC@50C GPU@37.2C AO@43.7C thermal@37.66C POM_5V_IN 4907/4867 POM_5V_GPU 1864/1844 POM_5V_CPU 834/829
+RAM 1914/3956MB (lfb 155x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [78%@918,6%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@36.7C CPU@38.7C PMIC@50C GPU@37.2C AO@43.7C thermal@37.72C POM_5V_IN 4905/4865 POM_5V_GPU 1863/1843 POM_5V_CPU 833/828
+RAM 1921/3956MB (lfb 157x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [73%@918,12%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@36.8C CPU@38.8C PMIC@50C GPU@37.3C AO@43.8C thermal@37.77C POM_5V_IN 4922/4882 POM_5V_GPU 1873/1853 POM_5V_CPU 836/831
+RAM 1926/3956MB (lfb 111x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [71%@918,2%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@36.8C CPU@38.8C PMIC@50C GPU@37.3C AO@43.8C thermal@37.83C POM_5V_IN 4886/4846 POM_5V_GPU 1851/1831 POM_5V_CPU 830/825
+RAM 1918/3956MB (lfb 168x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [77%@918,9%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@36.9C CPU@38.9C PMIC@50C GPU@37.4C AO@43.9C thermal@37.88C POM_5V_IN 4920/4880 POM_5V_GPU 1872/1852 POM_5V_CPU 836/831
+RAM 1929/3956MB (lfb 63x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [64%@918,10%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@36.9C CPU@38.9C PMIC@50C GPU@37.4C AO@43.9C thermal@37.92C POM_5V_IN 4900/4860 POM_5V_GPU 1860/1840 POM_5V_CPU 833/828
+RAM 1918/3956MB (lfb 97x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [59%@918,17%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@37.0C CPU@39.0C PMIC@50C GPU@37.5C AO@44.0C thermal@37.96C POM_5V_IN 4842/4802 POM_5V_GPU 1824/1804 POM_5V_CPU 823/818
+RAM 1923/3956MB (lfb 148x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [81%@918,6%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@37.0C CPU@39.0C PMIC@50C GPU@37.5C AO@44.0C thermal@38.00C POM_5V_IN 4821/4781 POM_5V_GPU 1811/1791 POM_5V_CPU 819/814
+RAM 1930/3956MB (lfb 83x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [76%@918,17%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@37.0C CPU@39.0C PMIC@50C GPU@37.5C AO@44.0C thermal@38.04C POM_5V_IN 4873/4833 POM_5V_GPU 1843/1823 POM_5V_CPU 828/823
+RAM 1916/3956MB (lfb 75x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [69%@918,17%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@37.1C CPU@39.1C PMIC@50C GPU@37.6C AO@44.1C thermal@38.07C POM_5V_IN 4895/4855 POM_5V_GPU 1856/1836 POM_5V_CPU 832/827
+RAM 1920/3956MB (lfb 109x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [99%@918,9%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@37.1C CPU@39.1C PMIC@50C GPU@37.6C AO@44.1C thermal@38.10C POM_5V_IN 4907/4867 POM_5V_GPU 1864/1844 POM_5V_CPU 834/829
+RAM 1914/3956MB (lfb 155x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [72%@918,16%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@37.1C CPU@39.1C PMIC@50C GPU@37.6C AO@44.1C thermal@38.13C POM_5V_IN 4836/4796 POM_5V_GPU 1820/1800 POM_5V_CPU 822/817
+RAM 1920/3956MB (lfb 148x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [84%@918,12%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 96%@640 APE 25 PLL@37.2C CPU@39.2C PMIC@50C GPU@37.7C AO@44.2C thermal@38.16C POM_5V_IN 4883/4843 POM_5V_GPU 1849/1829 POM_5V_CPU 830/825
+RAM 1935/3956MB (lfb 95x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [57%@918,4%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 99%@640 APE 25 PLL@37.2C CPU@39.2C PMIC@50C GPU@37.7C AO@44.2C thermal@38.18C POM_5V_IN 4864/4824 POM_5V_GPU 1837/1817 POM_5V_CPU 826/821
+RAM 1918/3956MB (lfb 90x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [71%@918,18%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 97%@640 APE 25 PLL@37.2C CPU@39.2C PMIC@50C GPU@37.7C AO@44.2C thermal@38.20C POM_5V_IN 4878/4838 POM_5V_GPU 1846/1826 POM_5V_CPU 829/824
+RAM 1923/3956MB (lfb 74x4MB) SWAP 0/1978MB (cached 0MB) IRAM 0/252kB(lfb 252kB) CPU [55%@918,15%@918,off,off] EMC_FREQ 0%@1600 GR3D_FREQ 98%@640 APE 25 PLL@37.2C CPU@39.2C PMIC@50C GPU@37.7C AO@44.2C thermal@38.23C POM_5V_IN 4850/4810 POM_5V_GPU 1829/1809 POM_5V_CPU 824/819
+### fin

@@ -1,5 +1,5 @@
 {
-  "nota": "Los tensores que vio PyTorch en la paridad (mundo/preprocess.py de la estación 4 en esta Mac). La Jetson los pasa por su engine para medir solo el engine. Hecho con el venv de la estación 4.",
+  "nota": "MUESTRA del kit: la forma de lo que deja mac/tensores.py. Los tensores que vio PyTorch en la paridad (mundo/preprocess.py de la estación 4 en esta Mac). La Jetson los pasa por su engine para medir solo el engine. Hecho con el venv de la estación 4.",
   "fotos": [
     "test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_001.jpg",
     "test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_001.jpg",
@@ -40,12 +40,12 @@
     224,
     224
   ],
-  "npy_sha256": "4122d37af3f067fce129320e039f91fbb2da4e5ec9ef48474a46825a078a21ea",
+  "npy_sha256": "c22dfd364c0fc3cccd9a18d8911545aeba08e9ec77ea76db1912b7716857c715",
   "pillow": "13.0.0",
   "libjpeg": "6.2",
   "libjpeg_turbo": true,
   "numpy": "2.5.5",
   "onnxruntime": "1.32.0",
-  "ort_vs_paridad_dmax": 1.281e-05,
+  "ort_vs_paridad_dmax": 1.28e-05,
   "ort_vs_paridad_top1_iguales": 32
 }

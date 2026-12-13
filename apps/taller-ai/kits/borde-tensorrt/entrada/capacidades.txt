@@ -1,0 +1,27 @@
+# capacidades | capacidades.py v1 | 2026-12-12T11:00:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### tensorrt
+version 8.2.1.8
+### builder
+platform_has_fast_fp16 True
+platform_has_fast_int8 False
+num_DLA_cores 0
+### cuda
+libcudart libcudart.so
+compute_capability 5.3
+### modelo
+NVIDIA Jetson Nano Developer Kit
+### l4t
+# R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+### memoria
+MemTotal:        4050944 kB
+MemAvailable:    3380612 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025472 kB
+### nvpmodel
+NVPM WARN: fan mode is not set!
+NV Power Mode: MAXN
+0
+### python
+3.6.9 aarch64
+### fin

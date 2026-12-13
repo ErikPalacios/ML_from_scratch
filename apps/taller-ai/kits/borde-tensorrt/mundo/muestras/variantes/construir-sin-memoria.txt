@@ -1,0 +1,26 @@
+# construir | construir.sh v1 | fp16 | 2026-12-12T11:47:00-06:00 | host jetson-dojo | MUESTRA del kit
+
+### onnx
+archivo model.onnx
+bytes 94056924
+sha256 6518c4f6fa8391e7241c93e93b19058b276cc9981d2b847471e77778ff9cdafa
+ir_version 7
+productor pytorch 2.15.0
+opset 13
+opsets ai.onnx=13
+entrada input [batch, 3, 224, 224] float32
+salida logits [batch, 13] float32
+nodos 122
+### memoria antes
+MemTotal:        4050944 kB
+MemAvailable:    2066844 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025984 kB
+### nvpmodel
+NVPM WARN: fan mode is not set!
+NV Power Mode: MAXN
+0
+### alto
+memoria: hay 2018 MiB disponibles y construir pide 2324 (WORKSPACE_MIB 1024 + RESERVA_CONSTRUIR_MIB 1300).
+¿Está el escritorio prendido (estación 1) u otro programa usando la GPU? No se llama a trtexec.
+### fin

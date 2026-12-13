@@ -1,0 +1,26 @@
+{
+  "entrada": "bytes de una foto (JPEG)",
+  "pasos": [
+    "exif_transpose",
+    "RGB",
+    "lado corto a 256 (bilinear)",
+    "centro de 224 x 224",
+    "/255",
+    "(x - media) / desv por canal",
+    "HWC a CHW"
+  ],
+  "resize_lado_corto": 256,
+  "crop": 224,
+  "interpolacion": "bilinear",
+  "media": [
+    0.48500001430511475,
+    0.4560000002384186,
+    0.4059999883174896
+  ],
+  "desv": [
+    0.2290000021457672,
+    0.2240000069141388,
+    0.22499999403953552
+  ],
+  "tensor": "float32 [batch, 3, 224, 224], RGB, NCHW"
+}
