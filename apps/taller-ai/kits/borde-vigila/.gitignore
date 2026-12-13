@@ -1,0 +1,15 @@
+# Lo que nunca va al repo ni al zip: bases (recibido.db, buffer.db), contextos armados, secretos, cachés y respaldos.
+# Lo pesado de la estación vive fuera del kit (~/dojo-b8/: el puente, la referencia de campo, los volúmenes de Prometheus).
+contexto/
+secretos/
+*.onnx
+*.engine
+*.npy
+*.db
+*.db-wal
+*.db-shm
+entrada/anteriores/
+__pycache__/
+*.pyc
+.taller/
+.respaldo/
