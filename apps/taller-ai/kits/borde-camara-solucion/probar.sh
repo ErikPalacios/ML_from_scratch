@@ -20,9 +20,8 @@ usa() { mkdir -p "$(dirname "$1")"; cp "$SOL/$1" "$1"; }
 py() { local n="$1"; shift; cat > ".taller/py-${n// /-}.py"; paso "$n" "$@" python3 ".taller/py-${n// /-}.py"; }
 
 (cd "$KIT" && tar --exclude .taller --exclude __pycache__ --exclude .respaldo --exclude ./pipeline \
-  --exclude ./tiempos.json --exclude ./tiempos.md --exclude ./veredictos.json --exclude ./veredictos.md \
-  --exclude ./presupuesto.json --exclude ./presupuesto.md --exclude ./decision.json --exclude ./entrada/video/banda.mp4 \
-  --exclude ./entrada/cuadros -cf - .) | (cd "$D" && tar -xf -)
+  --exclude ./entrada/video/banda.mp4 --exclude ./entrada/cuadros -cf - .) | (cd "$D" && tar -xf -)
+(cd "$D" && rm -f tiempos.json tiempos.md veredictos.json veredictos.md presupuesto.json presupuesto.md decision.json)   # solo las de la raíz
 (cd "$KIT/mundo/esqueleto" && tar -cf - .) | (cd "$D" && tar -xf -)
 cd "$D" || exit 1
 D="$(pwd)"

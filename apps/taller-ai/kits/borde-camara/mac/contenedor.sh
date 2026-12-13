@@ -6,7 +6,7 @@
 # La primera vez arma la imagen (≈ 1–2 min y ≈ 600 MB); después, segundos. Necesita Docker.
 #   bash mac/contenedor.sh python3 /jetson/gst.py --probar
 #   bash mac/contenedor.sh --dojo /tmp/dojo-prueba python3 /jetson/camara.py --info
-# Monta jetson/ en /jetson y mac/ en /mac, de solo lectura; con --dojo, esa carpeta (la que arma llevar.sh --local) en
+# Monta jetson/ en /jetson, mac/ en /mac y caso.env en /caso.env (gst.py lo busca una carpeta arriba), de solo lectura; con --dojo, esa carpeta (la que arma llevar.sh --local) en
 # /root/dojo. Pone DOJO_GST=software: las cadenas cambian los elementos de NVIDIA por los de software. No hay TensorRT, ni GPU,
 # ni cámara: lo que los necesita dice que no los encuentra.
 set -euo pipefail
@@ -26,6 +26,6 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 
 ENV LANG=C.UTF-8 PYTHONIOENCODING=utf-8
 DOCKER
 fi
-ARGS=(--rm -e DOJO_GST=software -v "$KIT/jetson:/jetson:ro" -v "$KIT/mac:/mac:ro")
+ARGS=(--rm -e DOJO_GST=software -v "$KIT/jetson:/jetson:ro" -v "$KIT/mac:/mac:ro" -v "$KIT/caso.env:/caso.env:ro")
 [ -n "$DOJO" ] && ARGS+=(-v "$DOJO:/root/dojo")
 exec docker run "${ARGS[@]}" "$IMG" "$@"

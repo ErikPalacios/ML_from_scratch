@@ -102,8 +102,8 @@ def markdown(t: dict) -> str:
         cola = f"SÍ: {r['cola']['retraso_final_s']} s tarde al final" if r["cola"]["hay"] else "no"
         out.append(f"| {k}{' (cada cuadro)' if r['cada_cuadro'] else ''} | {r['cuadros']} | {r['fps_punta']} | {p['espera']['p50']} | "
                    f"{p['pre']['p50']} / {p['pre']['pct']} % | {p['inf']['p50']} / {p['inf']['pct']} % | {p['pos']['p50']} / {p['pos']['pct']} % | "
-                   f"{p['total']['p50']} / {p['total']['p99']} | {r['latencia_ms']} ms | {r['cuello']} | {r['tegra']['ram_pico_mb']} | "
-                   f"{r['tegra']['gr3d_media']} % | {cola} |")
+                   f"{p['total']['p50']} / {p['total']['p99']} | {r['latencia_ms']} ms | {r['cuello']} | {r['tegra']['ram_pico_mb'] or '—'} | "
+                   f"{'—' if r['tegra']['gr3d_media'] is None else str(r['tegra']['gr3d_media']) + ' %'} | {cola} |")
     out += ["", "Latencia estimada = p99 de total + un periodo de la fuente (lo que puede esperar un cuadro antes de que Python lo tome). "
             "No incluye lo que tarda el cuadro del sensor al appsink (Argus, ISP y nvvidconv): no se mide aquí."]
     return "\n".join(out) + "\n"

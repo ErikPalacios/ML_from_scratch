@@ -107,8 +107,11 @@ def tamano_salida(pre, cfg):
 
 
 def leer_caso(ruta=None):
-    """caso.env como números (los que lo son)."""
-    ruta = ruta or os.path.join(os.path.dirname(os.path.abspath(__file__)), "caso.env")
+    """caso.env como números (los que lo son). En la Jetson está junto a gst.py (~/dojo/camara/); en el kit, una carpeta arriba."""
+    if not ruta:
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        ruta = next((r for r in (os.path.join(aqui, "caso.env"), os.path.join(aqui, "..", "caso.env")) if os.path.exists(r)),
+                    os.path.join(aqui, "caso.env"))
     out = {}
     with open(ruta, encoding="utf-8") as f:
         for linea in f:
