@@ -1733,3 +1733,161 @@ Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-
   - choques con la regla `WSL-SSH` y el `ssh.socket` de A2.
 
 **Para la rama B**: el modelo que viaja sale de A4 en la Mac del dueño, `~/dojo-a4/modelo/` (`model.onnx` con opset 13, `labels.json`, `preprocesado.json`, `paridad.json`, `export.json`). Mientras no exista, B2 ensaya con el del ensayo de la Mac (fase A4, «Para la rama IA en el borde»). La teoría de B se agrega en `content/teoria-ramas.json`, con una llave `borde`.
+
+## Fase B1: lo que quedó (2026-12-12)
+
+**Publicado**: el commit 87f33ad (la estación) está en `main`. El BUILD es cdeb65339d04, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (cdeb65339d04; el deploy de Vercel tardó unos minutos);
+- <https://dojo.trueml.app/borde/conoce/> es idéntica a `dist/borde/conoce/index.html`, con 17 cajas de «Salida pendiente»;
+- la portada muestra «IA en el borde» como entrenamiento, con «1 de 8 listas» y «Empezar por la 1», y la frase nueva de «¿No sabes por cuál empezar?» («Si tienes una Jetson Nano…»);
+- el zip <https://dojo.trueml.app/kits/borde-conoce.zip> baja (139,711 bytes), es idéntico al de `dist/` y, recién descomprimido, pasa `python3 verificar.py mundo scripts entrada` (3/3, sin venv).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: ninguna, y `main` no había cambiado desde 6163408.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-conoce/`. En la Mac, solo la biblioteca estándar de Python (sin venv); Docker solo para probar los scripts de la Jetson con Python 3.6.
+  - **`jetson/`** (Python 3.6, sin paquetes, con `sudo`):
+    - `leer-jetson.py`: solo lee y deja `~/dojo/jetson-crudo.txt` (o `--salida`), con 17 secciones `### …`: `nv_tegra_release`, paquetes `nvidia-l4t-*`/TensorRT, `/proc/meminfo`, swap (zram), disco, `nvpmodel -q`, arranque (`systemctl get-default`), usuarios (sin hashes: solo si la contraseña es la de fábrica), sshd (`include`, `dojo-conf arriba|en-conf-d|no`, `version`, `sshd -T`), el INA3221 por `rail_name_N`, cámaras, red y avisos del kernel. Sin INA3221 o sin `nv_tegra_release` no truena: lo dice.
+    - `carga.py N`: 30 s de reposo, N min con los 4 núcleos al 100 % y 60 s de enfriar; `tegrastats --interval 1000` y el voltaje de entrada cada segundo; al final, los «soctherm: OC ALARM» del kernel.
+    - `usuario.sh <usuario> <llave.pub>` + `sshd-dojo.conf`: crea el usuario (con los grupos del que corre `sudo`), pone la llave, **espera** a que confirmes que entra, y pone el bloque `# >>> dojo … # <<< dojo` **hasta arriba** de `/etc/ssh/sshd_config` (respaldo `sshd_config.antes-dojo`; si `sshd -t` falla, restaura y sale). Bloquea con `passwd -l` a `jetbot` y `nvidia` si existen.
+  - **`mac/`**: `grabar-sd.sh <zip> [diskN]` (CRC con `unzip -t`, tamaño contra `BYTES_IMAGEN`, sha256 contra `SHA256_IMAGEN` si se llena; nunca `disk0` ni el de arranque; externo o removible ≤ 128 GB; escribir el disco otra vez; `unzip -p | sudo dd of=/dev/rdiskN bs=1m`), `consola-serie.sh` (`sudo screen /dev/cu.usbmodem… 115200`) y `probar-ssh.sh <host>` (tu llave entra; sin llave, «Permission denied (publickey)»; root no entra → `entrada/mac-ssh.txt`).
+  - `caso.env` (cada número con su fuente o `[supuesto]`), `mundo/catalogo.json` (10 versiones de L4T R32 → JetPack, TensorRT y CUDA, con fuentes), 16 muestras (7 capturas de la Jetson, 3 de carga, 3 de la Mac, 3 a mano), `verificar.py` (8 checks: mundo, scripts, entrada, identifica, ficha, tegra, revisar, listo), `romper.py` (6 fallas: capture-output, contrasena, jetpack-viejo, riel-orin, fabrica, sin-guarda), `mundo/reiniciar.py`, README, CLAUDE.md y BITACORA.md.
+- **Solución** `kits/borde-conoce-solucion/`: `pipeline/{ficha,tegra,revisar}.py`, `hacer_muestras.py`, `probar.sh` (54 secciones, verificar final 8/8), `probar-fallas.sh` (las 6 fallas con síntoma, confirmación y arreglo; «despues» 8/8), `contenido.py` y `corridas/LEEME.md` (las secciones de `corridas/jetson.log` que lee `contenido.py`).
+- **Página** `/borde/conoce/` (`content/estaciones/borde-conoce.json` + 4 prompts): 5 precálculos (jetpack, sd, memoria, fuente, carga), 17 conceptos, Guiado 0–9, 8 objetivos, 6 fallas. 17 cajas de «Salida pendiente»: las secciones `j…`, `m…` y `s…` de la hoja de abajo.
+- **Herramientas** (sirven a B2–B8):
+  - nuevo `donde: "mac-jetson"` en `tools/schema.mjs` y `tools/dojo.mjs` («en tu Mac, con la Jetson»): comandos de la Mac que necesitan la Jetson o su microSD;
+  - `content/ramas.json` → `sin_equipo.para {si, porque}` por rama: la frase de «¿No sabes por cuál empezar?» ya no le pone a «IA en el borde» el texto de la GPU; `tools/lineas.mjs` lo exige;
+  - `content/teoria-ramas.json` → `borde.conoce`: Sensei «El sistema operativo» (más «Memoria» y «Cifrado»; requisitos CPU y GPU, terminal, red). `sync.mjs` también reescribió archivos de portada, Sensei e IA Privada por cambios de otras ramas: se revirtieron y solo quedó `taller-ai/content/sensei.json`.
+
+**Revisión de hechos** (2026-12-12, contra NVIDIA, Ubuntu y OpenSSH):
+- La imagen: <https://developer.nvidia.com/jetson-nano-sd-card-image> redirige a `https://developer.download.nvidia.com/embedded/L4T/r32_Release_v7.1/JP_4.6.1_b110_SD_Card/Jeston_Nano/jetson-nano-jp461-sd-card-image.zip` («Jeston» es de NVIDIA), 6,561,246,401 bytes. NVIDIA no publica sha256 ni md5. Es la última imagen de microSD de la Nano; 4.6.2 a 4.6.6 llegan por apt (`repo.download.nvidia.com/jetson/{common,t210} r32.7`).
+- L4T ↔ JetPack ↔ TensorRT: 32.7.1 = 4.6.1 = TensorRT 8.2.1 (GCID 29818004); 32.6.1 = 4.6 = 8.0.1; 32.5.x = 4.5.x = 7.1.3; 32.7.6 = 4.6.6. El TensorRT de 4.6.2–4.6.6 no lo listan sus páginas («lo demás no cambia»): se infiere 8.2.1. El de 4.5.1 queda `null`.
+- OpenSSH 7.6p1 (Ubuntu 18.04): `Include` en `sshd_config` llegó en la 8.2, así que `sshd_config.d/` se ignora; gana el primer valor; el modo con teclado se apaga con `ChallengeResponseAuthentication` (`KbdInteractiveAuthentication` es de la 8.7).
+- Sin monitor: barril J25 (5 V ⎓ 4 A, 2.1 × 5.5 mm, positivo al centro) con el jumper J48, y la consola por el micro-USB a 115200. A02 = 945-13450-0000-000 (J13), B01 = -100 (J13 y J49).
+- `nvpmodel`: 0 = MAXN (10 W, 4 núcleos), 1 = 5W (2 núcleos); se queda al reiniciar. Línea de `tegrastats` de la Nano (de NVIDIA): `POM_5V_IN`, `POM_5V_GPU`, `POM_5V_CPU`; la guía L4T llama `VDD_IN` al canal 0. Sobrecorriente: `soctherm: OC ALARM`. Térmica: 97 °C máximo de operación, apagado a 102.5 °C.
+- El escritorio cuesta ≈ 800 MB (dusty-nv); zram ≈ 1,978 MB en 4 dispositivos.
+- La imagen del JetBot `jetbot-043_nano-4gb-jp45.zip`: JetPack 4.5 (L4T 32.5), `jetbot/jetbot`, escritorio apagado.
+- Versiones: Python 3.6.9 en la Jetson; `python:3.6-slim` = 3.6.15 aarch64 en la Mac (Docker); Python 3.14.3 en la Mac; OpenSSH `1:7.6p1-4ubuntu0.7`.
+
+**Decisiones sin el dueño** (con la recomendación del plan):
+- Se graba la imagen de NVIDIA de JetPack 4.6.1, no se queda la del JetBot (4.5 trae TensorRT 7.1; la estación 2 necesita 8.2). El software del robot se instala aparte, si hace falta, en otra estación.
+- El bloque del SSH va hasta arriba de `sshd_config` (OpenSSH 7.6), no en `sshd_config.d/`.
+- El usuario propio se crea en la configuración inicial (sugerido: `dojo`); los de fábrica se bloquean, no se borran.
+- Nuevo `donde: mac-jetson`, para no mezclar «en tu Mac» (ya probado) con lo que necesita el equipo.
+- No se bajó la imagen de 6.5 GB en la sesión (bajar archivos pide permiso explícito): el CRC, el tamaño descomprimido y el sha256 los da la primera corrida real.
+
+### Hoja de corrida para el dueño (estación 1, ≈ 1 h 15 min con la Jetson, más bajar 6.56 GB)
+
+Todo desde la carpeta del kit (`kits/borde-conoce/` o el zip descomprimido). Cada salida se pega, tal cual, en `kits/borde-conoce-solucion/corridas/jetson.log`, bajo un encabezado `### <sección>` (los nombres de abajo). Las capturas (`a-mano.json`, `antes-crudo.txt`, `jetson-crudo.txt`, `carga-crudo.txt`, `mac-ssh.txt`) se copian a `corridas/` también. Donde dice `192.168.1.60` va la IP de tu Jetson, y donde dice `dojo`, tu usuario.
+
+**0. Antes (Mac, 5 min).** Mira el JetBot y llena `entrada/a-mano.json` (CLAUDE.md, «La identificación»): la etiqueta de la tarjeta de abajo (945-13450-0000-**100** o **-000**), la cámara, la fuente, el J48 y la microSD. Quita `"muestra": true` y la `nota`. Si la microSD trae algo que quieras (cuadernos del JetBot, fotos), respáldalo ahora: grabar la borra.
+
+**1. Qué trae hoy (Mac → Jetson, 2 min; solo si arranca con la imagen del JetBot).** La IP sale en la pantallita del robot.
+```bash
+ssh jetbot@<la-ip-del-oled> 'head -1 /etc/nv_tegra_release; cat /proc/device-tree/model; echo'
+```
+→ `### j2 release`. Si dice `REVISION: 7.x`, sáltate el paso 2.
+
+**2. Grabar la microSD (Mac, 20–40 min, casi todo descarga).**
+```bash
+curl -L --fail -o ~/Downloads/jetson-nano-jp461-sd-card-image.zip \
+  https://developer.download.nvidia.com/embedded/L4T/r32_Release_v7.1/JP_4.6.1_b110_SD_Card/Jeston_Nano/jetson-nano-jp461-sd-card-image.zip
+ls -l ~/Downloads/jetson-nano-jp461-sd-card-image.zip
+unzip -l ~/Downloads/jetson-nano-jp461-sd-card-image.zip
+```
+→ `### m3 descarga` (debe decir 6561246401 bytes; `unzip -l` da el tamaño descomprimido). Con la microSD en el lector:
+```bash
+bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip
+```
+→ `### m3 revisar` (1–3 min: CRC, tamaño, sha256 y la lista de discos). Busca el `diskN` de tu microSD por su tamaño y:
+```bash
+bash mac/grabar-sd.sh ~/Downloads/jetson-nano-jp461-sd-card-image.zip disk4   # TU diskN
+```
+→ `### m3 grabar` (5–15 min; pide escribir el disco otra vez y la contraseña de la Mac; Ctrl+T muestra el avance). Anota el sha256 que imprimió en `caso.env` → `SHA256_IMAGEN=`.
+
+**3. La primera vez, por la consola serie (Mac + Jetson, 10–15 min).** microSD en la Jetson, jumper J48 puesto, cable de red al router, micro-USB **de datos** a la Mac, y el barril (prende sola).
+```bash
+ls /dev/cu.usbmodem*
+```
+→ `### m4 puertos` (≈ 1 min después de prender).
+```bash
+bash mac/consola-serie.sh
+```
+Licencia, idioma, teclado, zona (America/Mexico_City), nombre de la Jetson `jetson-dojo`, **tu usuario `dojo`** y tu contraseña, red `eth0`, partición al máximo, modo MAXN. Si la pantalla sale vacía: barra espaciadora. Copia lo que se vio → `### s4 primera`. Ya con tu usuario, en la consola:
+```bash
+ip -4 -o addr show eth0
+head -1 /etc/nv_tegra_release
+```
+→ `### s4 ip`. Salir de screen: Ctrl+A, K, y. Aparta la IP en tu router para la Jetson.
+
+**4. Tu llave y el SSH (Mac + Jetson, 10 min).** En la Mac (si ya tienes la llave, sáltate `ssh-keygen`):
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/jetson-dojo -C "mac a jetson-dojo"
+cat >> ~/.ssh/config <<'CONF'
+
+Host jetson-dojo
+  HostName 192.168.1.60
+  User dojo
+  IdentityFile ~/.ssh/jetson-dojo
+  IdentitiesOnly yes
+CONF
+ssh dojo@192.168.1.60 'mkdir -p ~/dojo'
+scp -r jetson ~/.ssh/jetson-dojo.pub dojo@192.168.1.60:~/dojo/
+```
+→ `### m5 copiar`.
+```bash
+ssh -t dojo@192.168.1.60 'sudo bash ~/dojo/jetson/usuario.sh dojo ~/dojo/jetson-dojo.pub'
+```
+Cuando pregunte, **en otra terminal** de la Mac: `ssh -i ~/.ssh/jetson-dojo -o IdentitiesOnly=yes dojo@192.168.1.60 'id -un; hostname'`; si entró sin contraseña, escribe «si». → `### j5 usuario` (≈ 2 min).
+```bash
+bash mac/probar-ssh.sh jetson-dojo
+cat entrada/mac-ssh.txt
+```
+→ `### m5 probar` (≈ 10 s; la muestra vieja se mueve sola a `entrada/anteriores/`).
+
+**5. Sin escritorio y la ficha (Jetson, 5 min).**
+```bash
+ssh jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py --salida ~/dojo/antes-crudo.txt'
+```
+→ `### j6 antes` (≈ 10 s; `sudo` pide la contraseña de tu usuario).
+```bash
+ssh -t jetson-dojo 'sudo systemctl set-default multi-user.target && sudo reboot'
+```
+→ `### j6 default`. ≈ 1 min después:
+```bash
+ssh -t jetson-dojo 'sudo python3 ~/dojo/jetson/leer-jetson.py'
+mkdir -p entrada/anteriores && for f in antes-crudo jetson-crudo; do mv entrada/$f.txt entrada/anteriores/$f-$(date +%Y%m%d-%H%M%S).txt; done
+scp jetson-dojo:~/dojo/antes-crudo.txt jetson-dojo:~/dojo/jetson-crudo.txt entrada/
+```
+→ `### j6 leer`.
+
+**6. La energía (Jetson, ≈ 8 min).** Jetson en la mesa, barril y J48, nadie más usándola.
+```bash
+ssh jetson-dojo 'sudo nvpmodel -q'
+```
+→ `### j7 nvpmodel` (si no dice MAXN y 0: `ssh -t jetson-dojo 'sudo nvpmodel -m 0'` y otra vez `-q`).
+```bash
+ssh jetson-dojo 'sudo timeout 5 tegrastats --interval 1000'
+```
+→ `### j7 tegrastats` (y prueba también **sin** `sudo`: ¿sale igual?).
+```bash
+ssh jetson-dojo 'sudo python3 ~/dojo/jetson/carga.py 5'
+mv entrada/carga-crudo.txt entrada/anteriores/carga-crudo-$(date +%Y%m%d-%H%M%S).txt
+scp jetson-dojo:~/dojo/carga-crudo.txt entrada/
+```
+→ `### j7 carga` (≈ 6.5 min).
+
+**7. Todo junto (Mac, 1 min).**
+```bash
+python3 pipeline/ficha.py && python3 pipeline/tegra.py && python3 pipeline/revisar.py
+python3 verificar.py
+```
+(con la solución en `pipeline/`, o la tuya) → `### m9 verificar`. Luego, en `kits/borde-conoce-solucion/`: `bash probar.sh <carpeta> && bash probar-fallas.sh <carpeta> && python3 contenido.py <carpeta>`, `node tools/check.mjs`, y publicar.
+
+**Lo que la corrida real confirma (y dónde se corrige):**
+- el tamaño descomprimido de la imagen y su sha256 (`caso.env` → `SHA256_IMAGEN`; precálculo «sd» en `contenido.py`);
+- cómo alimenta el Waveshare JetBot a la Nano (¿por los pines de 5 V, por el barril?) y si el J48 está en la orilla de la tarjeta (CLAUDE.md, «La identificación»; `a-mano.json`);
+- los supuestos de `caso.env`: `MEM_DISPONIBLE_MIN_MB` (2,800), `DISCO_LIBRE_MIN_GB` (16), `VOLTAJE_MIN_MV` (4,750), `TEMP_OJO`;
+- si `tegrastats` necesita `sudo` en la Nano, y los nombres reales de los rieles (`POM_5V_IN`, `POM_5V_GPU`, `POM_5V_CPU`) y su ruta en `/sys/bus/i2c/drivers/ina3221x/6-0040/iio:device0/`;
+- el tamaño de zram (¿4 × 506,368 kB = 1,978 MiB?) y cuánto cuesta el escritorio (la muestra dice 842 MiB);
+- los tiempos de CLAUDE.md (primer arranque, `usuario.sh`, `carga.py 5`).
