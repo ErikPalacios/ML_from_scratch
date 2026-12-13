@@ -1,0 +1,7 @@
+entrada/anteriores/
+__pycache__/
+*.engine
+*.tar
+*.tar.gz
+respaldo/
+contexto/

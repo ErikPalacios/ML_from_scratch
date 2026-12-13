@@ -1,0 +1,42 @@
+# registro | registro.sh v1 | 2026-12-13T05:07:33-06:00 | host 192
+
+### registro
+imagen registry:3 (registry:3 · )
+puerto 5005
+### push
+docker push localhost:5005/dojo/banda:22a2f667911c
+The push refers to repository [localhost:5005/dojo/banda]
+992654bbbadb: Pushed
+0010b8981ee0: Pushed
+9e18ddc8ca7a: Pushed
+644761cdc735: Pushed
+0e9dda2495b9: Pushed
+0e78bdc2f297: Pushed
+457ba495c8e5: Pushed
+f72feb4812f9: Pushed
+151eb940bbec: Pushed
+8dc68d594a4e: Pushed
+71bca45e35bd: Pushed
+4f4fb700ef54: Pushed
+cc3009375042: Pushed
+11628dbc31eb: Pushed
+01869d070b2e: Pushed
+3e182d6364dc: Pushed
+fe00126b4387: Pushed
+c91b4c1bb6e4: Pushed
+f46992f278c2: Pushed
+d364c3700c33: Pushed
+d0ec296fcb76: Pushed
+bf4f2e6f6463: Pushed
+22a2f667911c: digest: sha256:7b1f1392700b56651731364d3e8c9f2fecc59b021228c0d63bdbac1c7e7c8ac0 size: 4630
+codigo 0
+segundos 1.26
+### catalogo
+catalogo {"repositories":["dojo/banda"]}
+etiquetas {"name":"dojo/banda","tags":["22a2f667911c"]}
+manifiesto application/vnd.docker.distribution.manifest.v2+json · 22 capas · 351052682 bytes comprimidos
+### jetson
+ip_mac 192.168.1.7
+en la Jetson: sudo python3 ~/dojo/contenedor/daemon_json.py --agregar 192.168.1.7:5005 && sudo pkill -SIGHUP dockerd
+              bash ~/dojo/contenedor/jalar.sh 192.168.1.7:5005/dojo/banda:22a2f667911c
+### fin

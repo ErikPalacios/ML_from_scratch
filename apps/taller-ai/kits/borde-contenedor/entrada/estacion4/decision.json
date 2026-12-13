@@ -1,0 +1,27 @@
+{
+  "esquema": "borde/memoria v1",
+  "muestra": true,
+  "libre_mb": 2215.2,
+  "segundo_engine_cabe": true,
+  "segundo_engine_mb": 776.3,
+  "margen_mb": 300,
+  "swap": "zram",
+  "modo": 1,
+  "modo_nombre": "5W",
+  "ventilador": false,
+  "ventilador_obligatorio": false,
+  "jetson_clocks": false,
+  "corrida": "m1-sin",
+  "fps_sostenidos": 18.78,
+  "fps_media": 18.8,
+  "mw_media": 4589.5,
+  "mj_por_cuadro": 244.1,
+  "temp_max": 58.5,
+  "pre": "vic",
+  "engine_sha256": "01c7a59eb323e8463ba87b246accfa8e9b081643f02cf0c32e3d1ef19ee86526",
+  "huellas": {
+    "presupuesto.json": "f91fa93451c0a79f515e84e9344edd85ceab6df587ea65780f7eb8c59fe8ca2b",
+    "swap.json": "b45d290305706a651342b1697ca0e5c6fc01d898f93fc7cacd0c5dd766fddead",
+    "energia.json": "4a9510e942032d02dc93a50b58804fdce20bd873ffc819586075c2e21dd6c1d2"
+  }
+}

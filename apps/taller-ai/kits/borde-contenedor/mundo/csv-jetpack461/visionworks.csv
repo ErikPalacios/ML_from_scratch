@@ -1,0 +1,4 @@
+lib, /usr/lib/libvisionworks.so.1.6.0
+sym, /usr/lib/libvisionworks.so
+lib, /usr/lib/libvisionworks_sfm.so.0.90.4
+lib, /usr/lib/libvisionworks_tracking.so.0.88.2

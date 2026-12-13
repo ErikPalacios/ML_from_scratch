@@ -1,0 +1,14 @@
+lib, /usr/lib/aarch64-linux-gnu/libcudnn.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_adv_infer.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_adv_train.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_cnn_infer.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_cnn_train.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_ops_infer.so.8.2.1
+lib, /usr/lib/aarch64-linux-gnu/libcudnn_ops_train.so.8.2.1
+sym, /usr/lib/aarch64-linux-gnu/libcudnn.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_adv_infer.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_adv_train.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_cnn_infer.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_cnn_train.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_ops_infer.so.8
+sym, /usr/lib/aarch64-linux-gnu/libcudnn_ops_train.so.8

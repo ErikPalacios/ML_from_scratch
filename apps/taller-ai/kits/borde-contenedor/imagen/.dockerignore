@@ -1,0 +1,11 @@
+# Lo que nunca entra a la imagen aunque esté en el contexto: engines (son de cada Jetson), bibliotecas de CUDA/TensorRT (las monta
+# el host), cachés de Python y respaldos.
+**/*.engine
+**/libcudart*
+**/libnvinfer*
+**/libcudnn*
+**/__pycache__
+**/*.pyc
+**/*.tar
+**/*.tar.gz
+**/.DS_Store

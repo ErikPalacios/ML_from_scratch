@@ -1,0 +1,33 @@
+# mac-arranque | inspeccionar.sh v1 | 2026-12-13T05:09:00-06:00 | host 192
+
+### mac
+uname_m arm64
+docker_servidor 29.2.0 linux/arm64
+### comando
+docker run --rm  dojo-b5-banda:22a2f667911c    # sin GPU de NVIDIA: arranque.py debe parar con ### alto, código 3
+# arranque | arranque.py v1 | 2026-12-13T11:09:00+00:00 | host f4c4cc080709
+
+### gpu
+dev /dev/nvhost-ctrl-gpu no
+dev /dev/nvhost-gpu no
+dev /dev/nvhost-as-gpu no
+dev /dev/nvmap no
+cudart no (/usr/local/cuda/lib64/libcudart.so.10.2: cannot open shared object file: No such file or directory)
+tensorrt no (No module named 'tensorrt')
+l4t no hay /etc/nv_tegra_release
+tarjeta desconocida
+gpu_ok no
+tensorrt_ok no
+### alto
+codigo 3
+motivo no hay GPU de NVIDIA en este contenedor: faltan los dispositivos de la GPU (/dev/nvhost-ctrl-gpu, /dev/nvhost-gpu, /dev/nvhost-as-gpu, /dev/nvmap); libcudart con una GPU (no se pudo cargar); TensorRT
+significa corriste sin --runtime nvidia, o no estás en una Jetson. La imagen NO trae CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson al arrancar (los .csv de /etc/nvidia-container-runtime/host-files-for-container.d/). En una Mac este alto es lo esperado: no hay GPU de NVIDIA que montar
+arreglos:
+  - en la Jetson: docker run --runtime nvidia … (o bash ~/dojo/contenedor/correr.sh, que ya lo pone)
+  - ¿el runtime existe? docker info | grep -i runtimes   (debe decir nvidia)
+  - ¿están los .csv? ls /etc/nvidia-container-runtime/host-files-for-container.d/   (l4t.csv, cuda.csv, cudnn.csv, tensorrt.csv)
+s_arranque 0.00
+### docker
+codigo 3
+segundos 0.24
+### fin

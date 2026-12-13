@@ -1,0 +1,6 @@
+dir, /usr/local/cuda-10.2
+sym, /usr/local/cuda
+lib, /usr/lib/aarch64-linux-gnu/libcublas.so.10.2.3.300
+lib, /usr/lib/aarch64-linux-gnu/libcublasLt.so.10.2.3.300
+sym, /usr/lib/aarch64-linux-gnu/libcublas.so.10
+sym, /usr/lib/aarch64-linux-gnu/libcublasLt.so.10

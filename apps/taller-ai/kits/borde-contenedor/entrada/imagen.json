@@ -1,0 +1,435 @@
+{
+  "esquema": "borde/imagen v1",
+  "real": true,
+  "donde": "mac",
+  "fecha": "2026-12-13T05:08:59-06:00",
+  "mac": {
+    "uname_m": "arm64",
+    "macos": "26.7.3",
+    "docker_servidor": "29.2.0",
+    "docker_cliente": "29.2.0",
+    "buildx": "v0.31.1-desktop.1"
+  },
+  "imagen": {
+    "etiqueta": "dojo-b5-banda:22a2f667911c",
+    "id": "sha256:7b1f1392700b56651731364d3e8c9f2fecc59b021228c0d63bdbac1c7e7c8ac0",
+    "config_id": "sha256:372eb13ac2de36551217a2648b85121dd15d182b1a7ce942c7e615476661e86f",
+    "arquitectura": "arm64",
+    "os": "linux",
+    "bytes": 854421504,
+    "capas": 39,
+    "capas_con_bytes": 22,
+    "entrypoint": [
+      "python3",
+      "/opt/dojo/arranque.py"
+    ],
+    "cmd": null,
+    "volumenes": [
+      "/motores"
+    ],
+    "workdir": "/opt/dojo",
+    "healthcheck": {
+      "Test": [
+        "CMD-SHELL",
+        "test -f /tmp/banda.lista && pgrep -f camara.py > /dev/null || exit 1"
+      ],
+      "Interval": 30000000000,
+      "Timeout": 5000000000,
+      "StartPeriod": 900000000000,
+      "Retries": 3
+    },
+    "stopsignal": "SIGINT",
+    "usuario": "root",
+    "env": [
+      "PATH=/usr/local/cuda-10.2/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LD_LIBRARY_PATH=/usr/local/cuda-10.2/targets/aarch64-linux/lib:",
+      "NVIDIA_VISIBLE_DEVICES=all",
+      "NVIDIA_DRIVER_CAPABILITIES=all",
+      "LANG=C.UTF-8",
+      "PYTHONIOENCODING=utf-8",
+      "PYTHONDONTWRITEBYTECODE=1"
+    ],
+    "labels": {
+      "dojo.huella": "22a2f667911c",
+      "dojo.onnx.sha256": "2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151",
+      "org.opencontainers.image.base.digest": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+      "org.opencontainers.image.base.name": "nvcr.io/nvidia/l4t-base:r32.7.1",
+      "org.opencontainers.image.description": "La banda de empaque (IA en el borde): la pipeline de la estación 3 para la Jetson Nano, JetPack 4.6.1",
+      "org.opencontainers.image.source": "https://dojo.trueml.app/borde/contenedor/",
+      "org.opencontainers.image.title": "dojo/banda",
+      "org.opencontainers.image.version": "22a2f667911c"
+    }
+  },
+  "base": {
+    "nombre": "nvcr.io/nvidia/l4t-base:r32.7.1",
+    "digest_pedido": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+    "digest_label": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+    "repo_digests": [
+      "nvcr.io/nvidia/l4t-base@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c"
+    ],
+    "id": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+    "arquitectura": "arm64",
+    "capas": 24,
+    "bytes": 700686336
+  },
+  "capas": [
+    {
+      "n": 0,
+      "bytes": 65327104,
+      "creada_por": "ADD file:35e2504756850fc1add00516fa89b0499b59c348457a96708eedb61313e7b25e in /",
+      "de_la_base": true
+    },
+    {
+      "n": 1,
+      "bytes": 0,
+      "creada_por": "CMD [\"bash\"]",
+      "de_la_base": true
+    },
+    {
+      "n": 2,
+      "bytes": 0,
+      "creada_por": "ARG DEBIAN_FRONTEND=noninteractive",
+      "de_la_base": true
+    },
+    {
+      "n": 3,
+      "bytes": 518713344,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c apt-get update &&     apt-get upgrade -y &&     apt-get install -qq -y --no-install-recommends     bc    ",
+      "de_la_base": true
+    },
+    {
+      "n": 4,
+      "bytes": 16384,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c echo \"/usr/lib/aarch64-linux-gnu/tegra\" >> /etc/ld.so.conf.d/nvidia-tegra.conf &&     echo \"/usr/lib/aarc",
+      "de_la_base": true
+    },
+    {
+      "n": 5,
+      "bytes": 20480,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c rm /usr/share/glvnd/egl_vendor.d/50_mesa.json",
+      "de_la_base": true
+    },
+    {
+      "n": 6,
+      "bytes": 24576,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c mkdir -p /usr/share/glvnd/egl_vendor.d/ && echo '{    \"file_format_version\" : \"1.0.0\",    \"ICD\" : {      ",
+      "de_la_base": true
+    },
+    {
+      "n": 7,
+      "bytes": 24576,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c mkdir -p /usr/share/egl/egl_external_platform.d/ && echo '{    \"file_format_version\" : \"1.0.0\",    \"ICD\" ",
+      "de_la_base": true
+    },
+    {
+      "n": 8,
+      "bytes": 16384,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c echo \"/usr/local/cuda-$CUDA/targets/aarch64-linux/lib\" >> /etc/ld.so.conf.d/nvidia.conf",
+      "de_la_base": true
+    },
+    {
+      "n": 9,
+      "bytes": 0,
+      "creada_por": "ARG CUDA=invalid",
+      "de_la_base": true
+    },
+    {
+      "n": 10,
+      "bytes": 51535872,
+      "creada_por": "COPY dir:de798f30102088b8671905dae182f17865150561af8b4aab7d30e6411d24e758 in /usr/local/cuda-$CUDA/bin",
+      "de_la_base": true
+    },
+    {
+      "n": 11,
+      "bytes": 35553280,
+      "creada_por": "COPY dir:fae7f64bc8e2934f05d880f9d7aafa764025691ce821f3ff50a132a3da085829 in /usr/local/cuda-$CUDA/nvvm",
+      "de_la_base": true
+    },
+    {
+      "n": 12,
+      "bytes": 606208,
+      "creada_por": "COPY dir:38d159f1092881e097220fa7a2c8c2e3b685049989223ed59c21776b188fe137 in /usr/local/cuda-$CUDA/nvvmx",
+      "de_la_base": true
+    },
+    {
+      "n": 13,
+      "bytes": 25636864,
+      "creada_por": "COPY dir:aeb9c14809596ead11bd064f26735827194e97d8a93e23bc64a5bd090f4b113a in /usr/local/cuda-$CUDA/targets/aarch64-linux/include",
+      "de_la_base": true
+    },
+    {
+      "n": 14,
+      "bytes": 1474560,
+      "creada_por": "COPY dir:26ee956b3979c1e3a9cd418de6f9f4d43d03a277e05fb1e8a738a2cf38e7583f in /usr/local/cuda-$CUDA/targets/aarch64-linux/lib/stubs",
+      "de_la_base": true
+    },
+    {
+      "n": 15,
+      "bytes": 708608,
+      "creada_por": "COPY file:3ffcb82c7ef4dd6e93bef9923c8fc32e8c483de675273dd2cdbc96133d447e8c in /usr/local/cuda-$CUDA/targets/aarch64-linux/lib/",
+      "de_la_base": true
+    },
+    {
+      "n": 16,
+      "bytes": 917504,
+      "creada_por": "COPY file:a72b8b10839c22a2a9dced58810bef1546600134bd363ec404b467cfc27a9a91 in /usr/local/cuda-$CUDA/targets/aarch64-linux/lib/",
+      "de_la_base": true
+    },
+    {
+      "n": 17,
+      "bytes": 16384,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c ln -s /usr/local/cuda-$CUDA /usr/local/cuda &&     ln -s /usr/local/cuda-$CUDA/targets/aarch64-linux/incl",
+      "de_la_base": true
+    },
+    {
+      "n": 18,
+      "bytes": 0,
+      "creada_por": "ENV PATH /usr/local/cuda-$CUDA/bin:/usr/local/cuda/bin:${PATH}",
+      "de_la_base": true
+    },
+    {
+      "n": 19,
+      "bytes": 0,
+      "creada_por": "ENV LD_LIBRARY_PATH /usr/local/cuda-$CUDA/targets/aarch64-linux/lib:${LD_LIBRARY_PATH}",
+      "de_la_base": true
+    },
+    {
+      "n": 20,
+      "bytes": 94208,
+      "creada_por": "|2 CUDA=10.2 DEBIAN_FRONTEND=noninteractive /bin/sh -c ldconfig",
+      "de_la_base": true
+    },
+    {
+      "n": 21,
+      "bytes": 0,
+      "creada_por": "ENV NVIDIA_VISIBLE_DEVICES all",
+      "de_la_base": true
+    },
+    {
+      "n": 22,
+      "bytes": 0,
+      "creada_por": "ENV NVIDIA_DRIVER_CAPABILITIES all",
+      "de_la_base": true
+    },
+    {
+      "n": 23,
+      "bytes": 0,
+      "creada_por": "CMD [\"/bin/bash\"]",
+      "de_la_base": true
+    },
+    {
+      "n": 24,
+      "bytes": 0,
+      "creada_por": "ENV LANG=C.UTF-8 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1",
+      "de_la_base": false
+    },
+    {
+      "n": 25,
+      "bytes": 33800192,
+      "creada_por": "RUN /bin/sh -c apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/li",
+      "de_la_base": false
+    },
+    {
+      "n": 26,
+      "bytes": 25710592,
+      "creada_por": "RUN /bin/sh -c python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0 # buildkit",
+      "de_la_base": false
+    },
+    {
+      "n": 27,
+      "bytes": 94089216,
+      "creada_por": "COPY modelo/ /opt/dojo/modelo/ # buildkit",
+      "de_la_base": false
+    },
+    {
+      "n": 28,
+      "bytes": 77824,
+      "creada_por": "COPY camara/ /opt/dojo/camara/ # buildkit",
+      "de_la_base": false
+    },
+    {
+      "n": 29,
+      "bytes": 53248,
+      "creada_por": "COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/ # buildkit",
+      "de_la_base": false
+    },
+    {
+      "n": 30,
+      "bytes": 0,
+      "creada_por": "VOLUME [/motores]",
+      "de_la_base": false
+    },
+    {
+      "n": 31,
+      "bytes": 4096,
+      "creada_por": "WORKDIR /opt/dojo",
+      "de_la_base": false
+    },
+    {
+      "n": 32,
+      "bytes": 0,
+      "creada_por": "STOPSIGNAL SIGINT",
+      "de_la_base": false
+    },
+    {
+      "n": 33,
+      "bytes": 0,
+      "creada_por": "HEALTHCHECK &{[\"CMD-SHELL\" \"test -f /tmp/banda.lista && pgrep -f camara.py > /dev/null || exit 1\"] \"30s\" \"5s\" \"15m0s\" \"0s\" '\\x03'}",
+      "de_la_base": false
+    },
+    {
+      "n": 34,
+      "bytes": 0,
+      "creada_por": "ENTRYPOINT [\"python3\" \"/opt/dojo/arranque.py\"]",
+      "de_la_base": false
+    },
+    {
+      "n": 35,
+      "bytes": 0,
+      "creada_por": "ARG HUELLA=22a2f667911c",
+      "de_la_base": false
+    },
+    {
+      "n": 36,
+      "bytes": 0,
+      "creada_por": "ARG ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151",
+      "de_la_base": false
+    },
+    {
+      "n": 37,
+      "bytes": 0,
+      "creada_por": "ARG BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+      "de_la_base": false
+    },
+    {
+      "n": 38,
+      "bytes": 0,
+      "creada_por": "LABEL org.opencontainers.image.title=dojo/banda org.opencontainers.image.description=La banda de empaque (IA en el borde): la pipeline de la estación 3 para la ",
+      "de_la_base": false
+    }
+  ],
+  "archivos_dojo": [
+    {
+      "ruta": "/opt/dojo/HUELLA",
+      "bytes": 13
+    },
+    {
+      "ruta": "/opt/dojo/arranque.py",
+      "bytes": 23963
+    },
+    {
+      "ruta": "/opt/dojo/camara/camara.py",
+      "bytes": 22244
+    },
+    {
+      "ruta": "/opt/dojo/camara/captura.py",
+      "bytes": 4024
+    },
+    {
+      "ruta": "/opt/dojo/camara/caso.env",
+      "bytes": 3151
+    },
+    {
+      "ruta": "/opt/dojo/camara/gst.py",
+      "bytes": 9778
+    },
+    {
+      "ruta": "/opt/dojo/camara/motor.py",
+      "bytes": 8811
+    },
+    {
+      "ruta": "/opt/dojo/camara/preprocess.py",
+      "bytes": 3830
+    },
+    {
+      "ruta": "/opt/dojo/caso.env",
+      "bytes": 4630
+    },
+    {
+      "ruta": "/opt/dojo/contrato.json",
+      "bytes": 568
+    },
+    {
+      "ruta": "/opt/dojo/modelo/export.json",
+      "bytes": 1102
+    },
+    {
+      "ruta": "/opt/dojo/modelo/labels.json",
+      "bytes": 131
+    },
+    {
+      "ruta": "/opt/dojo/modelo/model.onnx",
+      "bytes": 94056924
+    },
+    {
+      "ruta": "/opt/dojo/modelo/preprocesado.json",
+      "bytes": 529
+    }
+  ],
+  "sospechosos": [
+    "/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart_static.a"
+  ],
+  "sospechosos_base": [
+    "/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart_static.a"
+  ],
+  "csv": {
+    "carpeta": "mundo/csv-jetpack461",
+    "choques": [
+      {
+        "tipo": "dir",
+        "ruta": "/usr/local/cuda-10.2",
+        "en_imagen": "dir",
+        "archivos": 1357
+      },
+      {
+        "tipo": "sym",
+        "ruta": "/usr/local/cuda",
+        "en_imagen": "archivo",
+        "archivos": null
+      },
+      {
+        "tipo": "lib",
+        "ruta": "/usr/lib/aarch64-linux-gnu/libv4l2.so.0",
+        "en_imagen": "archivo",
+        "archivos": null
+      },
+      {
+        "tipo": "sym",
+        "ruta": "/usr/share/glvnd/egl_vendor.d/10_nvidia.json",
+        "en_imagen": "archivo",
+        "archivos": null
+      }
+    ],
+    "choques_base": [
+      {
+        "tipo": "dir",
+        "ruta": "/usr/local/cuda-10.2",
+        "en_imagen": "dir",
+        "archivos": 1357
+      },
+      {
+        "tipo": "sym",
+        "ruta": "/usr/local/cuda",
+        "en_imagen": "archivo",
+        "archivos": null
+      },
+      {
+        "tipo": "lib",
+        "ruta": "/usr/lib/aarch64-linux-gnu/libv4l2.so.0",
+        "en_imagen": "archivo",
+        "archivos": null
+      },
+      {
+        "tipo": "sym",
+        "ruta": "/usr/share/glvnd/egl_vendor.d/10_nvidia.json",
+        "en_imagen": "archivo",
+        "archivos": null
+      }
+    ]
+  },
+  "save": {
+    "plataforma": "linux/arm64",
+    "gz_bytes": 348590299,
+    "s_save_gzip": 5.0
+  }
+}
