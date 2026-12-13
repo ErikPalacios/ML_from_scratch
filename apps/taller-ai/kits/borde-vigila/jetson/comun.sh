@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Lo que comparten los scripts de la estación 8 en la Jetson (se cargan con «source»). No se toca.
 # En la Jetson viven en ~/dojo/vigila/ (mac/llevar.sh los deja); las estaciones 6 y 7 siguen en ~/dojo/offline y ~/dojo/ota.
 # Las pruebas de tu Mac cambian todo con DOJO_* (DOJO_OTA_DIR, DOJO_CAPTURAS, DOJO_CONTENEDOR_BANDA…): nunca la banda de verdad.

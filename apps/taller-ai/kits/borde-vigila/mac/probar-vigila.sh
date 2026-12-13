@@ -111,14 +111,22 @@ pipeline() {   # corre un paso de TU pipeline sobre lo recibido en la prueba
   DOJO_RECIBIDO="$T/recibido/recibido.db" DOJO_SALIDAS="$T/salidas" DOJO_VIGIA_SILENCIO_S=12 DOJO_VIGIA_REF_CAMPO_H=0.012 \
     DOJO_VIGIA_DRIFT_VENTANA_MIN=0.75 python3 "$KIT/pipeline/$1.py" "${@:2}" 2>&1
 }
-falso_activo() {   # cambia los dudosos del falso de la ranura activa (el «modelo» de la banda)
-  docker run --rm -v $P-modelos:/modelos --entrypoint python3 "$IMG" -c "
+falso_activo() {   # el «modelo» de la banda con otros dudosos: con la banda parada, cambia falso.json de la ranura activa,
+  # borra su engine y lo construye otra vez (el falso guarda su comportamiento DENTRO del engine, como un engine de verdad
+  # guarda sus pesos: cambiar falso.json solo no cambia nada); luego la banda arranca con él
+  docker stop $P-banda > /dev/null
+  docker run --rm -v $P-modelos:/modelos -v $P-motores:/motores --entrypoint python3 "$IMG" -c "
 import json, os
 e = json.load(open('/modelos/estado.json'))
+r = json.load(open('/modelos/ranuras/%s/ranura.json' % e['activa']))
 for raiz, _, archivos in os.walk('/modelos/ranuras/' + e['activa']):
     if 'falso.json' in archivos:
         p = os.path.join(raiz, 'falso.json'); d = json.load(open(p)); d['dudosos'] = $1; d.pop('dudosos_activo', None)
-        json.dump(d, open(p, 'w')); print('falso', p, 'dudosos', d['dudosos'])"
+        json.dump(d, open(p, 'w')); print('falso', p, 'dudosos', d['dudosos'])
+if r.get('engine_ruta') and os.path.exists(r['engine_ruta']):
+    os.remove(r['engine_ruta']); print('engine borrado', r['engine_ruta'])"
+  DOJO_OTA_ENV="$DOJO_OTA_ENV -e DOJO_OTA_MEMAVAILABLE_MB=3300" ota construir a 2>&1 | grep -E "^(✗|estado|resultado|codigo)" | head -3
+  docker start $P-banda > /dev/null
 }
 {
 echo "# mac-vigila | probar-vigila.sh v1 | $(fecha) | host $(hostname -s)"
@@ -174,13 +182,11 @@ esperar '! prendida ImagenesCambiaron' 150 && ok "con la luz de vuelta, se apaga
 
 echo "### d-modelo-peor"
 falso_activo 0.30 | anon | sed 's/^/  /'
-docker restart $P-banda > /dev/null
-echo "  la banda reinició con el falso peor $(date +%H:%M:%S)"
+echo "  la banda arrancó con el falso peor $(date +%H:%M:%S)"
 esperar 'prendida ModeloEmpeoro' 180 && ok "ModeloEmpeoro disparó" || mal "ModeloEmpeoro no disparó"
 echo "  psi brillo $(q 'dojo_drift_psi{medida="brillo"}') · z $(q dojo_dudosos_z)"
 prendida ImagenesCambiaron && mal "también disparó ImagenesCambiaron (las imágenes no cambiaron)" || ok "ImagenesCambiaron NO (las imágenes no cambiaron)"
 falso_activo 0.08 > /dev/null
-docker restart $P-banda > /dev/null
 esperar '! prendida ModeloEmpeoro' 180 > /dev/null && ok "con el modelo de antes, se apaga" || mal "ModeloEmpeoro no se apagó"
 
 echo "### b-red-caida"

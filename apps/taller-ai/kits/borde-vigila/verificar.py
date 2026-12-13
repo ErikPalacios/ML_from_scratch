@@ -39,7 +39,7 @@ POR_QUE = {
     "MUESTRA_S": "una muestra cada 10 s: ver un pico de calor sin escribir de más",
     "VENTANA_S": "un registro (un commit) por minuto: 1,440 al día; cada muestra serían 8,640 (la microSD)",
     "SILENCIO_S": "3 min sin nada: más que la vuelta del enviador y el minuto de un registro, menos que una ventana de la estación 7",
-    "DRIFT_MIN_N": "con menos de 400 productos el PSI de 16 bins pasa de 0.1 por puro azar en ≈ 1 de cada 3 horas",
+    "DRIFT_MIN_N": "sin ningún cambio, el PSI de 16 bins vale en promedio ≈ 15 × (1/n + 1/m): ≈ 0.5 con 30 productos, ≈ 0.04 con 400",
     "PSI_ALERTA": "la regla de pulgar del PSI: ≥ 0.25 cambió (Lewis 1994; Siddiqi 2006)",
     "PSI_AVISO": "la regla de pulgar del PSI: 0.1–0.25 vigilar",
     "Z_ALERTA": "3 errores estándar: lo de la vigilancia de la estación 7",
@@ -495,7 +495,8 @@ def check_capturas() -> str:
     s = secciones(leer_texto(captura("vigia-una-vez")))
     exige(any("ok" in l for l in s.get("validar", [])), "vigia-una-vez.txt: el registro de la Jetson no pasó metricas.validar")
     z = s.get("zonas", [])
-    exige(any("CPU-therm" in l for l in z) and not any("PMIC" in l for l in z), "vigia-una-vez.txt: las zonas no son las de la Jetson (CPU-therm sí, PMIC-Die no: siempre dice 100)")
+    exige(any(l.startswith("CPU-therm ") for l in z) and any(l.startswith("GPU-therm ") for l in z),
+          "vigia-una-vez.txt: no están las zonas CPU-therm y GPU-therm de la Jetson Nano (¿leyó el /sys de otro equipo?)")
     sv = secciones(leer_texto(captura("servicio")))
     cmds = [l for l in sv.get("comandos", []) if l.startswith("docker run")]
     exige(cmds and "banda-vigila" in cmds[0] and "--restart unless-stopped" in cmds[0], "servicio.txt: la banda no corre con la imagen de la estación 8")
