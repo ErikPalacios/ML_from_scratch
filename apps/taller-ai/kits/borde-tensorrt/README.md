@@ -9,7 +9,7 @@ La guía completa (conceptos, paso a paso, fallas y los prompts de cada ronda) e
 ## Dónde corre
 
 - **En la Jetson (JetPack 4.6.x: Ubuntu 18.04, Python 3.6.9, TensorRT 8.2.1, CUDA 10.2):** los scripts de `jetson/`. `preparar.sh` (una vez: numpy de apt, pip 21.3.1 y Pillow 8.4.0 en `--user`), `capacidades.py`, `construir.sh`, `medir.sh`, `inferir.py` y `evaluar.py`. Llegan a `~/dojo/tensorrt/` con `mac/llevar.sh`, junto con el modelo (`~/dojo/modelo/`) y las fotos de prueba (`~/dojo/fotos/`). Los engines quedan en `~/dojo/motores/`.
-- **En tu Mac:** Python 3.10 o más nuevo, sin paquetes, para `pipeline/`, `verificar.py` y `romper.py`. `mac/llevar.sh` y `mac/traer.sh` (bash). `mac/tensores.py` y el plan B `mac/resnet50-imagenet.py` corren con **el venv de la estación 4** (`~/dojo-a4/.venv`: numpy, Pillow, PyTorch, onnxruntime). Docker, solo para probar los scripts de la Jetson con su Python (`python:3.6-slim` o `ubuntu:18.04`).
+- **En tu Mac:** Python 3.10 o más nuevo, sin paquetes, para `pipeline/`, `verificar.py` y `romper.py`. `mac/llevar.sh` y `mac/traer.sh` (bash). `mac/tensores.py` y el plan B `mac/resnet50-imagenet.py` corren con **el venv de la estación 4** (`~/dojo-a4/.venv`: numpy, Pillow, PyTorch, onnxruntime). Docker, solo para probar los scripts de la Jetson con su Python: `bash mac/contenedor.sh …` (Ubuntu 18.04 de ARM, Python 3.6.9, numpy 1.13.3 y Pillow 8.4.0).
 - Mientras no traigas lo tuyo, `entrada/` tiene **MUESTRAS** del laboratorio. No son de ninguna Jetson: tienen la forma exacta de una captura real, y lo dicen en su primera línea («MUESTRA del kit»).
 
 ## Arranque (en la Mac)
@@ -43,7 +43,7 @@ Los comandos exactos, con lo que tarda cada uno, están en el Guiado de la pági
 | | |
 |---|---|
 | `jetson/` | Lo que corre en la Jetson (Python 3.6 y bash): `preparar.sh`, `capacidades.py`, `onnx_info.py` (el opset sin el paquete onnx), `construir.sh` y `medir.sh` (trtexec, con tegrastats al lado), `motor.py` (el engine desde Python, sin pycuda), `inferir.py`, `evaluar.py` y `preprocess.py` (byte por byte el de la estación 4). |
-| `mac/` | `llevar.sh` y `traer.sh` (ida y vuelta por SSH), `tensores.py` (los tensores de la paridad) y `resnet50-imagenet.py` (el plan B). |
+| `mac/` | `llevar.sh` y `traer.sh` (ida y vuelta por SSH), `tensores.py` (los tensores de la paridad), `resnet50-imagenet.py` (el plan B), `contenedor.sh` (un Ubuntu 18.04 de ARM con el Python, el numpy y la Pillow de la Jetson, en Docker) y `sesgo.py` (¿el mismo preprocesado da el mismo tensor allá?). |
 | `entrada/` | Las 10 capturas de la Jetson y `contrato/` (labels, preprocesado, paridad, export, índice de fotos y tensores-paridad.json): MUESTRAS hasta que traigas las tuyas. `entrada/anteriores/`: lo viejo, nunca se borra. |
 | `mundo/` | `comun.py`, las muestras (10 del laboratorio, 5 variantes que salen mal a propósito y el contrato), `reiniciar.py` y el esqueleto. No se toca. |
 | `caso.env` | Los números del caso, cada uno con su fuente; los `[supuesto]` los confirma la primera corrida real. |

@@ -74,7 +74,7 @@ def sin_hacer(f, *a, **k):
     try:
         return f(*a, **k)
     except NotImplementedError as e:
-        raise Falla(f"{f.__name__} todavía es el esqueleto ({e})")
+        raise Falla(f"{str(e).split(': ', 1)[-1]}() todavía es el esqueleto ({e})")
 
 
 def caso_sano() -> dict:

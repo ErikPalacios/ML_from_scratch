@@ -9,7 +9,7 @@ set -euo pipefail
 SOL="$(cd "$(dirname "$0")" && pwd)"
 KIT="$SOL/../borde-tensorrt"
 DOJO="$(cd "${1:?uso: bash probar-jetson.sh <carpeta dojo>}" && pwd)"
-IMG=dojo-b2-jetpack46-py36:prueba
+IMG=dojo-jetson-py36:jp46
 if ! docker image inspect "$IMG" >/dev/null 2>&1; then
   docker build -q -t "$IMG" - <<'DOCKER'
 FROM ubuntu:18.04

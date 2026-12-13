@@ -12,7 +12,8 @@
       "red": { "leccion": "ia:gateway", "mas": ["seguridad", "observabilidad"], "requisitos": ["red", "balanceo"] }
     },
     "borde": {
-      "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"] }
+      "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"] },
+      "tensorrt": { "leccion": "sensei:e05-export", "mas": ["numeros-maquina", "e06-serving"], "requisitos": ["cpu-gpu", "formatos", "percentiles"] }
     }
   }
 }

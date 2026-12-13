@@ -56,7 +56,7 @@ def devolver() -> None:
 
 def editar_caso(clave: str, valor: str) -> None:
     s = CASO_ENV.read_text()
-    s2 = re.sub(rf"^{clave}=.*$", f"{clave}={valor}", s, count=1, flags=re.M)
+    s2 = re.sub(rf"^{clave}=[^ #\n]*", f"{clave}={valor}", s, count=1, flags=re.M)   # el comentario se queda
     if s2 == s:
         sys.exit(f"no encontré {clave} en caso.env")
     CASO_ENV.write_text(s2)
@@ -117,11 +117,11 @@ FALLAS = {
     "py37": dict(
         tipo="entorno", titulo="evaluar.py truena en la Jetson con «module 'time' has no attribute 'perf_counter_ns'»", aplicar=py37,
         historia="Alguien leyó que time.perf_counter_ns() es «más preciso» y cambió jetson/evaluar.py en su Mac para usarlo. En la Mac corre perfecto y los tiempos salen iguales.",
-        explica="jetson/evaluar.py quedó con time.perf_counter_ns(), que llegó en Python 3.7. La Jetson Nano tiene el Python 3.6.9 de Ubuntu 18.04 (JetPack 4.6): ahí truena con «AttributeError: module 'time' has no attribute 'perf_counter_ns'», después de cargar el engine y antes de la primera foto. En tu Mac no pasa nada; por eso el kit lo revisa leyendo el código. Se ve con python3 verificar.py scripts. Arreglo: de vuelta a time.perf_counter() (segundos con decimales; su resolución sobra para milisegundos). Lo que corre en la Jetson se prueba con su Python: docker run python:3.6-slim (o el contenedor ubuntu:18.04 de la solución)."),
+        explica="jetson/evaluar.py quedó con time.perf_counter_ns(), que llegó en Python 3.7. La Jetson Nano tiene el Python 3.6.9 de Ubuntu 18.04 (JetPack 4.6): ahí truena con «AttributeError: module 'time' has no attribute 'perf_counter_ns'», después de cargar el engine y antes de la primera foto. En tu Mac no pasa nada; por eso el kit lo revisa leyendo el código. Se ve con python3 verificar.py scripts. Arreglo: de vuelta a time.perf_counter() (segundos con decimales; su resolución sobra para milisegundos). Lo que corre en la Jetson se prueba con su Python: docker run python:3.6-slim, o bash mac/contenedor.sh (Ubuntu 18.04 con el numpy y la Pillow de la Jetson)."),
     "5w": dict(
         tipo="mundo", titulo="La medición nueva de FP16 dice 23 FPS y nadie sabe por qué", aplicar=cinco_w,
         historia="Para que el JetBot aguantara más con su batería, alguien puso la Jetson en el modo de 5 W (sudo nvpmodel -m 1). Días después volvió a medir el engine FP16, trajo la captura a entrada/ (la anterior quedó en entrada/anteriores/) y no corrió nada en la Mac.",
-        explica="entrada/medir-fp16.txt es nueva y su sección nvpmodel dice «NV Power Mode: 5W» (modo 1): 2 núcleos, la GPU a 640 MHz en vez de 921, y 22.9 qps en vez de 33.6. El engine es el mismo (misma huella): lo que cambió es la Jetson. Las demás mediciones son de MAXN: mezclar modos en una tabla compara manzanas con naranjas. Se ve con python3 verificar.py medir (motores.json es de la captura anterior); al rehacer motores.py, exactitud.py y tabla.py, tabla.py saca a fp16 («se midió en el modo 5W») y elige fp32, que no llega a 15 FPS: verificar.py tabla listo. Arreglo: sudo nvpmodel -m 0 en la Jetson y medir.sh fp16 otra vez (con las muestras: regresa la captura de entrada/anteriores/ a entrada/medir-fp16.txt) y rehacer en orden. El modo de energía va en cada medición."),
+        explica="entrada/medir-fp16.txt es nueva y su sección nvpmodel dice «NV Power Mode: 5W» (modo 1): 2 núcleos, la GPU a 640 MHz en vez de 921, y 22.8 qps en vez de 33.6. El engine es el mismo (misma huella): lo que cambió es la Jetson. Las demás mediciones son de MAXN: mezclar modos en una tabla compara manzanas con naranjas. Se ve con python3 verificar.py medir (motores.json es de la captura anterior); al rehacer motores.py, exactitud.py y tabla.py, tabla.py saca a fp16 («se midió en el modo 5W») y elige fp32, que no llega a 15 FPS: verificar.py tabla listo. Arreglo: sudo nvpmodel -m 0 en la Jetson y medir.sh fp16 otra vez (con las muestras: regresa la captura de entrada/anteriores/ a entrada/medir-fp16.txt) y rehacer en orden. El modo de energía va en cada medición."),
     "labels": dict(
         tipo="mundo", titulo="Las respuestas salen con el nombre de otra clase", aplicar=labels,
         historia="«labels.json está desordenado.» Alguien abrió entrada/contrato/labels.json en su editor y lo ordenó alfabéticamente: Apple, Juice, Melon…",
