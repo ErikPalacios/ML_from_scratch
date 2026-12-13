@@ -659,6 +659,17 @@ function gruposEtapa(ests, et, lista, opts) {
   }).filter(Boolean).join('\n    ');
 }
 
+// Las estaciones de una rama en el orden en que se hacen (1, 2, 3…). Cada tramo de estaciones seguidas de la misma
+// etapa va en un bloque con el color y el nombre de su etapa, así la lista sigue enlazada con la T.
+function enOrden(ests, et, lista, opts) {
+  const xs = [...ests].sort((a, b) => a.num - b.num), tramos = [];
+  for (const s of xs) {
+    const ult = tramos[tramos.length - 1];
+    if (ult && ult.i === et(s)) ult.xs.push(s); else tramos.push({ i: et(s), xs: [s] });
+  }
+  return tramos.map(({ i, xs: ys }) => `<div class="d-etapa" data-etapa="${TM.ST[i][0]}" style="--c:${COLOR_ETAPA[i]}"><div class="d-etapa-h"><i></i><b>${NOMBRE_ETAPA[i]}</b><span>${enEtapa(ys.map((s) => s.num))}</span></div>${ys.map((s) => filaEstacion(s, lista.get(s.id), opts)).join('')}</div>`).join('\n    ');
+}
+
 // Cada entrenamiento, ya resuelto para las páginas: { n, id, url, nombre, codigo, caso, frase, cifras, construyes, compara,
 // ests, et, lista, primera }. build.mjs arma la lista: el tronco primero y después las ramas con `compara`.
 export function entrenamientos({ tronco, listaTronco, ramas }) {
@@ -906,10 +917,10 @@ ${conMapa ? `<section class="d-wrap d-sec d-sec-sola" id="mapa">
 
 <div class="d-wrap d-home d-home-est">
 <section class="d-sec" id="estaciones">
-  ${titulo(`Las ${r.estaciones.length} estaciones`, `agrupadas en la T · ${x.listas ? `${x.listas} ${x.listas === 1 ? 'lista' : 'listas'}` : 'temario'}`)}
-  <p class="d-p">${x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} ${dondeCorren(r)}</p>
+  ${titulo(`Las ${r.estaciones.length} estaciones`, `en el orden en que se hacen · ${x.listas ? `${x.listas} ${x.listas === 1 ? 'lista' : 'listas'}` : 'temario'}`)}
+  <p class="d-p">${x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} Van en el orden en que se hacen, y el color de cada bloque es su etapa en la T. ${dondeCorren(r)}</p>
   <div class="d-etapas">
-    ${gruposEtapa(r.estaciones, et, lista, { enlace, rama: r.id })}
+    ${enOrden(r.estaciones, et, lista, { enlace, rama: r.id })}
   </div>
 </section>
 ${bloqueT(LB, `rama-${r.id}-est`, 'Pasa el cursor por una etapa de la lista para verla en la T.')}

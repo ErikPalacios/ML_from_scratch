@@ -118,8 +118,8 @@
         "corre": "Tu laptop o PC con GPU NVIDIA, por SSH desde la Mac. Sin rentar GPU."
       },
       "sin_equipo": {
-        "texto": "Sin una GPU NVIDIA en casa, cada estación se lee completa con las salidas medidas en la laptop con la que se armó esta rama, y la parte que corre en la Mac (las cuentas de VRAM, exportar a ONNX, el verificador con salidas grabadas) se practica igual.",
-        "corto": "se lee con salidas reales y la parte de la Mac se practica igual",
+        "texto": "Sin una GPU NVIDIA en casa, cada estación se lee completa y la parte que corre en la Mac (las cuentas de VRAM, exportar a ONNX, el verificador) se practica igual. Las salidas de la laptop todavía no están: cada comando que corre en ella dice «Salida pendiente», y las cifras que se ven son muestras marcadas como tales hasta que se corra en la laptop con la que se armó esta rama.",
+        "corto": "se lee completa y la parte de la Mac se practica igual; las salidas de la laptop siguen pendientes",
         "para": {"si": "Si tienes una laptop o PC con GPU NVIDIA y quieres entrenar y servir en ella en vez de rentar", "porque": "su estación 1 solo lee tu equipo, sin instalar nada, y te dice qué le cabe"}
       },
       "teoria": {
@@ -171,8 +171,8 @@
         "corre": "Una Jetson Nano con cámara, por SSH desde la Mac. Sin internet en el equipo."
       },
       "sin_equipo": {
-        "texto": "Sin una Jetson, cada estación se lee completa con las salidas medidas en una Jetson Nano de 4 GB, y la parte que corre en la Mac (exportar el modelo a ONNX, construir la imagen ARM64, revisar los registros con el verificador) se practica igual. Cada estación dice qué cambia en una Jetson Orin.",
-        "corto": "se lee con salidas reales y la parte de la Mac se practica igual",
+        "texto": "Sin una Jetson, cada estación se lee completa y la parte que corre en la Mac (exportar el modelo a ONNX, construir la imagen ARM64, revisar los registros con el verificador) se practica igual. Las salidas de la Jetson todavía no están: cada comando que corre en ella dice «Salida pendiente», y las cifras que se ven son muestras marcadas como tales hasta que se corra en el JetBot con el que se armó esta rama. Cada estación dice qué cambia en una Jetson Orin.",
+        "corto": "se lee completa y la parte de la Mac se practica igual; las salidas de la Jetson siguen pendientes",
         "para": {"si": "Si tienes una Jetson Nano (sola o dentro de un robot como el JetBot) y quieres llevar un modelo a un equipo sin internet", "porque": "su estación 1 la identifica, la deja con el JetPack correcto y tu llave, y mide si su fuente aguanta"}
       },
       "teoria": {
