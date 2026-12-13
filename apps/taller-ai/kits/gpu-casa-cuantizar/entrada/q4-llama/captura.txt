@@ -1,0 +1,25 @@
+# captura | motor.sh v1 | q4-llama | 2026-12-12T19:30:00-06:00 | MUESTRA-laboratorio
+
+### config
+config=q4-llama imagen=ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1 util=0.90
+### comando
+docker run -d --name dojo-motor --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /home/dueno/dojo/cuantizar/cache/hf:/root/.cache/huggingface -v /home/dueno/dojo/cuantizar/modelos:/modelos:ro -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 -e CUDA_CACHE_PATH=/cache/nv -e CUDA_CACHE_MAXSIZE=4294967296 -v /home/dueno/dojo/cuantizar/cache/nv:/cache/nv ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1 -m /modelos/Qwen3-4B-Q4_K_M.gguf --alias q4-llama --host 0.0.0.0 --port 8000 -c 4096 -np 1 -ngl 99 -fa on --reasoning off --metrics -lv 4
+### windows-antes
+NVIDIA GeForce RTX 2060, 6144 MiB, 311 MiB, 581.57
+### arranque
+estado=listo segundos=71
+### windows-arriba
+NVIDIA GeForce RTX 2060, 6144 MiB, 3894 MiB, 581.57
+### windows-despues
+NVIDIA GeForce RTX 2060, 6144 MiB, 315 MiB, 581.57
+### log
+0.00.071.904 I cmn  common_param: common_params_print_info: build 13030 (6f1e2a9c0) with GNU 13.3.0 for Linux x86_64
+0.01.902.113 I load_tensors: offloaded 37/37 layers to GPU
+0.01.902.117 I load_tensors:   CPU_Mapped model buffer size =   304.28 MiB
+0.01.902.118 I load_tensors:        CUDA0 model buffer size =  2375.91 MiB
+0.02.316.402 I llama_context: n_ctx                 = 4096
+0.02.316.404 I llama_context: flash_attn            = enabled
+0.02.331.950 I llama_kv_cache:      CUDA0 KV buffer size =   576.00 MiB
+0.02.402.611 I sched_reserve:      CUDA0 compute buffer size =   301.75 MiB
+0.02.402.613 I sched_reserve:  CUDA_Host compute buffer size =    16.02 MiB
+### fin

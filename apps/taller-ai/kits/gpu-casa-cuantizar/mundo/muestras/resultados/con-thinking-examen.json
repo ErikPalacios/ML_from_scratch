@@ -1,0 +1,151 @@
+{
+  "muestra": true,
+  "config": "awq-vllm",
+  "motor": "vllm",
+  "modelo": "qwen3-4b-awq",
+  "url": "http://127.0.0.1:8500/v1",
+  "fecha": "2026-12-12T19:11:00-06:00",
+  "examen_sha256": "6701b8339dc8f3bf8207ac6a7b4066a92c3ae7b54865a911630528a1d439cc23",
+  "medicion": {
+    "EXAMEN_MAX_TOKENS": 40,
+    "EXAMEN_VUELTAS": 2,
+    "TEMPERATURA": 0,
+    "SEMILLA": 7
+  },
+  "vueltas": [
+    {
+      "aciertos": 9,
+      "total": 12,
+      "pensando": 3,
+      "respuestas": [
+        {
+          "id": "E01",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E02",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E03",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E04",
+          "respuesta": "ciudad de mexico",
+          "bien": true
+        },
+        {
+          "id": "E05",
+          "respuesta": "tercero civil",
+          "bien": true
+        },
+        {
+          "id": "E06",
+          "respuesta": "10:30",
+          "bien": true
+        },
+        {
+          "id": "E07",
+          "respuesta": "15",
+          "bien": true
+        },
+        {
+          "id": "E08",
+          "respuesta": "211",
+          "bien": true
+        },
+        {
+          "id": "E09",
+          "respuesta": "5",
+          "bien": true
+        },
+        {
+          "id": "E10",
+          "respuesta": "87,300",
+          "bien": true
+        },
+        {
+          "id": "E11",
+          "respuesta": "30",
+          "bien": true
+        },
+        {
+          "id": "E12",
+          "respuesta": "22 de abril",
+          "bien": true
+        }
+      ]
+    },
+    {
+      "aciertos": 9,
+      "total": 12,
+      "pensando": 3,
+      "respuestas": [
+        {
+          "id": "E01",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E02",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E03",
+          "respuesta": "<think>\nEl usuario pregunta por",
+          "bien": false
+        },
+        {
+          "id": "E04",
+          "respuesta": "ciudad de mexico",
+          "bien": true
+        },
+        {
+          "id": "E05",
+          "respuesta": "tercero civil",
+          "bien": true
+        },
+        {
+          "id": "E06",
+          "respuesta": "10:30",
+          "bien": true
+        },
+        {
+          "id": "E07",
+          "respuesta": "15",
+          "bien": true
+        },
+        {
+          "id": "E08",
+          "respuesta": "211",
+          "bien": true
+        },
+        {
+          "id": "E09",
+          "respuesta": "5",
+          "bien": true
+        },
+        {
+          "id": "E10",
+          "respuesta": "87,300",
+          "bien": true
+        },
+        {
+          "id": "E11",
+          "respuesta": "30",
+          "bien": true
+        },
+        {
+          "id": "E12",
+          "respuesta": "22 de abril",
+          "bien": true
+        }
+      ]
+    }
+  ]
+}

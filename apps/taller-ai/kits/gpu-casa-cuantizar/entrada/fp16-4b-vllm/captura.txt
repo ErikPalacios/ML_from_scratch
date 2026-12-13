@@ -1,0 +1,21 @@
+# captura | motor.sh v1 | fp16-4b-vllm | 2026-12-12T19:20:00-06:00 | MUESTRA-laboratorio
+
+### config
+config=fp16-4b-vllm imagen=vllm/vllm-openai:v0.35.0 util=0.90
+### comando
+docker run -d --name dojo-motor --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /home/dueno/dojo/cuantizar/cache/hf:/root/.cache/huggingface -v /home/dueno/dojo/cuantizar/modelos:/modelos:ro -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 --entrypoint vllm -e VLLM_LOGGING_LEVEL=DEBUG vllm/vllm-openai:v0.35.0 serve Qwen/Qwen3-4B --revision 1cfa9a7208912126459214e8b04321603b3df60c --load-format dummy --max-model-len 4096 --host 0.0.0.0 --port 8000 --served-model-name fp16-4b-vllm --dtype half --max-num-seqs 1 --gpu-memory-utilization 0.90 --no-enable-prefix-caching --reasoning-parser qwen3 --default-chat-template-kwargs \{\"enable_thinking\":\ false\}
+### windows-antes
+NVIDIA GeForce RTX 2060, 6144 MiB, 316 MiB, 581.57
+### arranque
+estado=no-arranco segundos=96 codigo=1
+### windows-despues
+NVIDIA GeForce RTX 2060, 6144 MiB, 318 MiB, 581.57
+### log
+(APIServer pid=1) INFO 12-12 19:01:11 [api_server.py:1838] vLLM API server version 0.35.0
+(EngineCore_DP0 pid=219) DEBUG 12-12 19:02:29 [cuda.py:412] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore_DP0 pid=219) ERROR 12-12 19:02:29 [core.py:842] EngineCore failed to start.
+### error
+(EngineCore_DP0 pid=219)     param_data = torch.empty(shape, dtype=dtype, device=device)
+(EngineCore_DP0 pid=219) torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 194.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 0 bytes is free. Of the allocated memory 5.07 GiB is allocated by PyTorch, and 12.31 MiB is reserved by PyTorch but unallocated.
+(APIServer pid=1) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+### fin

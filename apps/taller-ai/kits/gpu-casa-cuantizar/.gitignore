@@ -1,0 +1,14 @@
+# Lo que bajan o escriben las corridas: nunca va al repositorio (los GGUF pesan 2.5 y 3.8 GB).
+# Con «/» al principio: solo en la raíz del kit (las MUESTRAS de entrada/ y mundo/muestras/ sí van).
+/modelos/
+/cache/
+/capturas/
+/corridas/
+/prediccion.json
+/prediccion.md
+/tabla.json
+/tabla.md
+/.taller/
+/.respaldo/
+__pycache__/
+*.pyc

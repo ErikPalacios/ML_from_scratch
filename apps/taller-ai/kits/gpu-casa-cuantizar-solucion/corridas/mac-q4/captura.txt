@@ -1,0 +1,17 @@
+# captura | motor.sh v1 | mac-q4 | 2026-12-12T17:55:12-06:00 | tu-mac
+
+### config
+config=mac-q4 imagen=llama-server-1.1.0 util=-
+### arranque
+estado=listo segundos=0
+### log
+0.00.063.397 I cmn  common_param: common_params_print_info: build 12774 (171527522) with AppleClang 21.0.0.21000401 for Darwin arm64
+0.00.496.440 I load_tensors: offloaded 37/37 layers to GPU
+0.00.496.442 I load_tensors:   CPU_Mapped model buffer size =   304.28 MiB
+0.00.496.442 I load_tensors:  MTL0_Mapped model buffer size =  2375.91 MiB
+0.00.497.734 I llama_context: n_ctx                 = 4096
+0.00.497.735 I llama_context: flash_attn            = enabled
+0.00.542.343 I llama_kv_cache:       MTL0 KV buffer size =   576.00 MiB
+0.00.553.514 I sched_reserve:       MTL0 compute buffer size =    82.33 MiB
+0.00.553.516 I sched_reserve:        CPU compute buffer size =    24.02 MiB
+### fin

@@ -1,0 +1,68 @@
+{
+  "muestra": true,
+  "config": "fp16-17b-vllm",
+  "motor": "vllm",
+  "modelo": "qwen3-1.7b",
+  "url": "http://127.0.0.1:8500/v1",
+  "fecha": "2026-12-12T19:10:00-06:00",
+  "prompts_sha256": "2b1a76ca287122196551b30c8717ae712096c9b0415628170ef8dc0a48476226",
+  "medicion": {
+    "MAX_TOKENS": 128,
+    "CALENTAMIENTO": 1,
+    "REPETICIONES": 3,
+    "TEMPERATURA": 0,
+    "SEMILLA": 7
+  },
+  "muestras": {
+    "corto": [
+      {
+        "ttft_ms": 128.2,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 66.2,
+        "prefill_tps": 530.3,
+        "total_s": 2.047,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 128.3,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 66.1,
+        "prefill_tps": 530.0,
+        "total_s": 2.05,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 128.4,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 65.9,
+        "prefill_tps": 529.4,
+        "total_s": 2.056,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      }
+    ],
+    "largo": [
+      {
+        "error": "HTTP 400: This model's maximum context length is 1024 tokens. However, your prompt contains 2930 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt."
+      },
+      {
+        "error": "HTTP 400: This model's maximum context length is 1024 tokens. However, your prompt contains 2930 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt."
+      },
+      {
+        "error": "HTTP 400: This model's maximum context length is 1024 tokens. However, your prompt contains 2930 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt."
+      }
+    ]
+  },
+  "mediana": {
+    "corto": {
+      "ttft_ms": 128.3,
+      "prefill_tps": 530.0,
+      "decode_tps": 66.1
+    },
+    "largo": {
+      "error": "HTTP 400: This model's maximum context length is 1024 tokens. However, your prompt contains 2930 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt."
+    }
+  }
+}

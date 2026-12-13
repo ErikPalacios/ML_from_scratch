@@ -1,0 +1,992 @@
+{
+  "id": "cuantizar",
+  "patron": "llm",
+  "rama": "gpu-casa",
+  "etapa": "modelo",
+  "num": 5,
+  "titulo": "El LLM que sí cabe",
+  "nav": "El LLM que sí cabe",
+  "pregunta": "¿Qué LLM cabe de verdad en una GPU de laptop de 6 GB? El 4B que no cabe en 16 bits, cuantizado a 4 bits con dos motores (AWQ en vLLM y GGUF en llama.cpp), contra un modelo más chico sin cuantizar: cuánta memoria toma cada uno, qué tan rápido lee y escribe para una persona, y qué tan bien contesta.",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "La laptop ya entrena (estación 4). Ahora tiene que <b>contestar</b>: un LLM que un grupo de estudiantes pueda usar sin pagar una API. El candidato es <b>Qwen3-4B</b>, y no cabe: en 16 bits pesa 8 GB y la tarjeta tiene 6. La salida es <b>cuantizarlo</b>: guardar cada peso en 4 bits en vez de 16. Hay dos formas populares, y cada una va con su <b>motor</b> (el programa que carga el modelo y contesta): <b>AWQ</b> con <b>vLLM</b>, y <b>GGUF</b> con <b>llama.cpp</b>. Contra ellas, la otra salida: un modelo más chico sin cuantizar, <b>Qwen3-1.7B</b> en FP16. De cada uno mides, para <b>una</b> persona, cuánta memoria toma, cuánto <b>KV cache</b> (la memoria de la conversación) le queda, qué tan rápido lee y escribe, y qué tan bien contesta el examen de IA Privada 2. Primero la cuenta en papel (<code>cabe.py</code>), luego un ensayo de verdad en tu Mac, y al final la laptop. Mientras no traigas lo de tu laptop, el kit trae <b>muestras</b> con la forma exacta de las capturas reales: no son de ninguna laptop. Cada término se explica en el paso donde se usa.",
+    "entra": [
+      "la laptop como quedó en la estación 2 (Docker Engine en WSL con el NVIDIA Container Toolkit, y tu Mac entrando con <code>ssh laptop-dojo</code>)",
+      "la ficha de la estación 1 (<code>equipo.json</code>): el nombre de tu GPU, su VRAM y su compute capability",
+      "el examen y los prompts de la estación 2 de IA Privada, que el kit trae tal cual (no se rehacen)",
+      "tu Mac, con Python 3.11 o más nuevo, <code>llama.cpp</code> de Homebrew y ≈ 7 GB libres (los dos GGUF)"
+    ],
+    "sale": [
+      "<code>pipeline/cabe.py</code> → <code>prediccion.md</code>: qué cabe en tu tarjeta antes de bajar nada (pesos, KV cache, el tope de velocidad)",
+      "<code>pipeline/cliente.py</code> → <code>entrada/&lt;config&gt;/velocidad.json</code> y <code>examen.json</code>: lo que vive una persona con cada configuración",
+      "<code>pipeline/captura.py</code>: lo que dijo cada motor al arrancar en la laptop (memoria, KV cache, backend) y, si no arrancó, por qué",
+      "<code>pipeline/tabla.py</code> → <code>tabla.md</code>: todo lado a lado, la decisión, y tu tarjeta en la tabla pública de <code>llama-bench</code>"
+    ],
+    "escala": [
+      {
+        "que": "El modelo",
+        "ref": "Qwen3-4B: 8.04 GB en 16 bits (no cabe); en 4 bits, AWQ (2.67 GB) o GGUF Q4_K_M (2.50 GB)",
+        "taller": "igual en la laptop; en tu Mac, el mismo GGUF Q4_K_M. Y contra ellos, Qwen3-1.7B en FP16 (4.06 GB)"
+      },
+      {
+        "que": "Los motores",
+        "ref": "vLLM 0.35.0 (el de producción de IA Privada) y llama.cpp v1.1.1, cada uno en su contenedor con la GPU",
+        "taller": "igual en la laptop; en tu Mac, llama-server de Homebrew en Metal (la GPU de Apple)"
+      },
+      {
+        "que": "La carga",
+        "ref": "un grupo de estudiantes a la vez",
+        "taller": "una persona (<code>--max-num-seqs 1</code>): varias a la vez es la estación 6"
+      },
+      {
+        "que": "La calidad",
+        "ref": "el examen de IA Privada 2: 12 preguntas sobre fragmentos de contratos, 2 vueltas",
+        "taller": "igual, sin rehacerlo: el kit trae el archivo con su sha256"
+      },
+      {
+        "que": "La GPU",
+        "ref": "la RTX 2060 de 6 GB del laboratorio (Turing, compute capability 7.5, 336 GB/s)",
+        "taller": "la tuya. En tu Mac, su GPU (Apple M4) para el ensayo; las capturas de la laptop, MUESTRAS hasta que traigas las tuyas"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Las cuentas de servilleta antes de bajar un solo modelo: cuánto pesa cada uno, cuánta memoria pide la conversación, qué deja cada motor y qué tan rápido podría escribir, como mucho. Cada una con la referencia y con lo de tu Mac (o con las muestras del kit, hasta que traigas lo de tu laptop).",
+    "cuentas": [
+      {
+        "id": "pesos",
+        "pregunta": "¿Cuánto pesa cada modelo, y por qué el de 4 bits no pesa exactamente la cuarta parte?",
+        "formula": "bytes ≈ parámetros × bits por peso ÷ 8; los bytes de verdad son los de Hugging Face",
+        "ref": {
+          "cuenta": "Qwen3-4B en 16 bits: 4.0 mil millones × 16 ÷ 8",
+          "valor": "8.0 GB; Hugging Face dice 8.04 GB: no cabe en 6"
+        },
+        "taller": {
+          "cuenta": "los dos de 4 bits",
+          "valor": "la cuenta da 2.0 GB; de verdad, AWQ 2.67 GB y GGUF 2.50 GB"
+        },
+        "decide": "Los de 4 bits pesan más que la cuarta parte: el embedding se queda en 16 bits en AWQ, cada grupo de pesos guarda su escala, y Q4_K_M mete algunas capas en 6 bits. Con ≈ 2.5 GB, cabe y sobra memoria para la conversación.",
+        "conceptos": [
+          "cuantizar",
+          "awq",
+          "gguf"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que pesan los pesos: parámetros × bits por peso ÷ 8. Los bytes de verdad son los de Hugging Face (mundo/catalogo.json).\nimport json\ncat = json.load(open(\"mundo/catalogo.json\"))[\"modelos\"]\nfor k in (\"qwen3-4b\", \"qwen3-4b-awq\", \"qwen3-4b-q4\", \"qwen3-1.7b\"):\n    m = cat[k]\n    cuenta = m[\"parametros_b\"] * 1e9 * m[\"bits\"] / 8\n    print(f\"{k:<13} {m['parametros_b']:>4} B parámetros × {m['bits']:>4} bits ÷ 8 = {cuenta / 1e9:5.2f} GB · Hugging Face: {m['bytes_pesos'] / 1e9:5.2f} GB ({m['bytes_pesos'] / 2**30:.2f} GiB)\")\nEOF",
+          "nota": "En tu Mac, con los bytes de <code>mundo/catalogo.json</code> (de la API de Hugging Face, en un commit fijo).",
+          "donde": "mac",
+          "salida": "qwen3-4b       4.0 B parámetros ×   16 bits ÷ 8 =  8.00 GB · Hugging Face:  8.04 GB (7.49 GiB)\nqwen3-4b-awq   4.0 B parámetros ×    4 bits ÷ 8 =  2.00 GB · Hugging Face:  2.67 GB (2.48 GiB)\nqwen3-4b-q4    4.0 B parámetros ×    4 bits ÷ 8 =  2.00 GB · Hugging Face:  2.50 GB (2.33 GiB)\nqwen3-1.7b     1.7 B parámetros ×   16 bits ÷ 8 =  3.40 GB · Hugging Face:  4.06 GB (3.78 GiB)"
+        }
+      },
+      {
+        "id": "kv",
+        "pregunta": "¿Cuánta memoria pide una conversación de 4,096 tokens?",
+        "formula": "KV por token = 2 (K y V) × capas × cabezas de KV × dimensión de cabeza × 2 bytes (FP16); por conversación, × tokens",
+        "ref": {
+          "cuenta": "Qwen3-4B: 2 × 36 × 8 × 128 × 2 bytes = 144 KiB por token",
+          "valor": "4,096 tokens = 576 MiB, sea AWQ o GGUF: el KV cache no se cuantiza aquí"
+        },
+        "taller": {
+          "cuenta": "el ensayo de tu Mac, que lo reporta",
+          "valor": "«KV buffer size = 576.00 MiB» para 4,096 tokens: la cuenta, exacta"
+        },
+        "decide": "La conversación pesa lo mismo con el modelo en 4 o en 16 bits. Lo que la cuantización libera se va a esto: más contexto o más personas.",
+        "conceptos": [
+          "kv-cache"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# KV cache: por cada token, cada capa guarda K y V de cada cabeza de KV, en FP16 (2 bytes).\nfor nombre, capas, kv, dim in ((\"Qwen3-4B\", 36, 8, 128), (\"Qwen3-1.7B\", 28, 8, 128)):\n    b = 2 * capas * kv * dim * 2\n    print(f\"{nombre:<11} 2 × {capas} capas × {kv} cabezas × {dim} × 2 bytes = {b:,} bytes = {b // 1024} KiB por token · 4,096 tokens = {b * 4096 / 2**20:,.0f} MiB\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "Qwen3-4B    2 × 36 capas × 8 cabezas × 128 × 2 bytes = 147,456 bytes = 144 KiB por token · 4,096 tokens = 576 MiB\nQwen3-1.7B  2 × 28 capas × 8 cabezas × 128 × 2 bytes = 114,688 bytes = 112 KiB por token · 4,096 tokens = 448 MiB"
+        },
+        "confirma": "Paso 4: el log del ensayo de tu Mac."
+      },
+      {
+        "id": "presupuesto",
+        "pregunta": "¿Qué le queda a cada motor en la RTX 2060?",
+        "formula": "vLLM: VRAM × UTIL − su programa − pesos = KV cache. llama.cpp: VRAM − Windows − su programa − pesos (reserva solo lo que pide)",
+        "ref": {
+          "cuenta": "6 GiB × 0.90 = 5.40 GiB para vLLM; libres 5.71 GiB (Windows ≈ 300 MiB)",
+          "valor": "AWQ: 10,318 tokens de KV; GGUF: 20,980; el 1.7B en FP16: 1,081; el 4B en FP16: no cabe"
+        },
+        "taller": {
+          "cuenta": "IA Privada 7, con el mismo 4B en AWQ en una RTX 2060",
+          "valor": "10,318 tokens: la misma cuenta"
+        },
+        "decide": "El 1.7B en FP16 deja <b>menos</b> conversación que el 4B en 4 bits: ≈ 1,081 tokens, ni el prompt largo del examen (2,930). Por eso su contexto va en 1,024.",
+        "conceptos": [
+          "util",
+          "contexto"
+        ],
+        "confirma": "Paso 2: <code>python3 pipeline/cabe.py</code>; y paso 6: lo que dice vLLM al arrancar en tu laptop."
+      },
+      {
+        "id": "tope",
+        "pregunta": "¿Qué tan rápido podría escribir, como mucho?",
+        "formula": "tokens/s ≤ ancho de banda de la memoria ÷ bytes de los pesos: para cada token nuevo se leen todos los pesos una vez",
+        "ref": {
+          "cuenta": "la RTX 2060 de laptop: 336 GB/s ÷ 2.67 GB (AWQ)",
+          "valor": "≈ 126 tokens/s; GGUF ≈ 134; el 1.7B en FP16 ≈ 83"
+        },
+        "taller": {
+          "cuenta": "las muestras del kit (inventadas, a propósito, entre la RTX 2060 SUPER y la GTX 1660 Ti)",
+          "valor": "AWQ 52.8 tokens/s = 42 % del tope"
+        },
+        "decide": "Escribir está limitado por la memoria, no por las cuentas: un modelo con menos bytes escribe más rápido. Llegar al 40–80 % del tope es lo normal; el resto se va en el KV cache, el motor y la sincronización.",
+        "conceptos": [
+          "ancho-banda"
+        ],
+        "confirma": "Paso 7: la columna «% del tope» de <code>tabla.md</code>."
+      },
+      {
+        "id": "tiempos",
+        "pregunta": "¿Cuánto espera una persona?",
+        "formula": "TTFT ≈ tokens del prompt ÷ velocidad al leer; la respuesta ≈ TTFT + tokens de respuesta ÷ velocidad al escribir",
+        "ref": {
+          "cuenta": "el prompt largo de IA Privada 2: 2,930 tokens, 128 de respuesta",
+          "valor": "en una GPU que lee a 1,000 tokens/s y escribe a 50: ≈ 2.9 s para la primera palabra, ≈ 5.5 s en total"
+        },
+        "taller": {
+          "cuenta": "un ensayo en una Mac con M4 (223 y 279 tokens/s al leer; 36.3 y 31.4 al escribir)",
+          "valor": "corto: 0.3 s y 3.8 s; largo: 10.5 s y 14.5 s"
+        },
+        "decide": "Con prompts largos (un contrato entero), manda la velocidad al <b>leer</b>; con respuestas largas, la de escribir. Se miden por separado.",
+        "conceptos": [
+          "ttft"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# TTFT y tokens/s con los números del ensayo de la Mac: el largo tiene 2,930 tokens de prompt.\nfor nombre, prompt, leer, escribir in ((\"corto\", 68, 223, 36.3), (\"largo\", 2930, 279, 31.4)):\n    ttft = prompt / leer\n    print(f\"{nombre}: TTFT ≈ {prompt:,} ÷ {leer} = {ttft:.2f} s · 128 tokens de respuesta ≈ {ttft + 127 / escribir:.1f} s en total\")\nEOF",
+          "nota": "En tu Mac, con las cifras de un ensayo en una M4 (las tuyas salen en el paso 4).",
+          "donde": "mac",
+          "salida": "corto: TTFT ≈ 68 ÷ 223 = 0.30 s · 128 tokens de respuesta ≈ 3.8 s en total\nlargo: TTFT ≈ 2,930 ÷ 279 = 10.50 s · 128 tokens de respuesta ≈ 14.5 s en total"
+        },
+        "confirma": "Paso 4: tu ensayo."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "motor",
+      "termino": "Motor de inferencia",
+      "en": "inference engine, inference server",
+      "def": "El programa que carga el modelo en la GPU y contesta peticiones: aquí vLLM y llama.cpp (llama-server). Los dos hablan la misma API, la de OpenAI.",
+      "analogia": "Como dos cocinas distintas que reciben la misma comanda: el platillo (el modelo) es el mismo, la forma de cocinarlo no.",
+      "importa": "Cada motor carga su propio formato (AWQ en vLLM, GGUF en llama.cpp), reserva memoria a su manera y escribe a su velocidad. El cliente es uno solo.",
+      "trampa": "Creer que el modelo decide la velocidad. El mismo modelo en dos motores puede escribir a velocidades muy distintas."
+    },
+    {
+      "id": "cuantizar",
+      "termino": "Cuantizar",
+      "en": "quantization, weight-only quantization",
+      "def": "Guardar cada peso con menos bits (4 en vez de 16) y una escala por grupo para recuperar su valor aproximado al usarlo. El modelo ocupa ≈ 4 veces menos.",
+      "analogia": "Como guardar una foto en JPEG: pesa mucho menos y casi no se nota, salvo en los detalles finos.",
+      "importa": "Es lo que mete un 4B en 6 GB. Las cuentas se siguen haciendo en FP16: solo los pesos guardados son de 4 bits.",
+      "trampa": "Creer que «4 bits» es gratis: se pierde algo de calidad. Por eso se mide con el examen, no se supone."
+    },
+    {
+      "id": "awq",
+      "termino": "AWQ",
+      "en": "Activation-aware Weight Quantization",
+      "def": "Cuantización a 4 bits que mira qué pesos multiplican a las activaciones más grandes y los protege con una escala antes de redondear. Grupos de 128 pesos.",
+      "analogia": "Como empacar una mudanza: lo frágil (los pesos importantes) va con más cuidado; lo demás, apretado.",
+      "importa": "Qwen publica su 4B en AWQ. vLLM lo corre en Turing con el kernel Marlin, que pide compute capability 7.5 o más: la RTX 2060 entra justo.",
+      "trampa": "Creer que AWQ cuantiza todo: el embedding y la última capa se quedan en 16 bits."
+    },
+    {
+      "id": "gguf",
+      "termino": "GGUF y Q4_K_M",
+      "en": "GGUF file format, k-quants",
+      "def": "GGUF es el formato de llama.cpp: un solo archivo con pesos, tokenizer y metadatos. Q4_K_M: casi todo en 4 bits por bloques, algunas capas en 6.",
+      "analogia": "Como un libro con su índice y su diccionario pegados: no necesitas nada más para leerlo.",
+      "importa": "Un GGUF corre igual en la GPU de tu Mac (Metal) y en la de la laptop (CUDA): por eso se ensaya en tu Mac.",
+      "trampa": "Creer que Q4_K_M es «4 bits exactos»: promedia más (≈ 5 bits por peso en este modelo) porque mezcla tipos."
+    },
+    {
+      "id": "kv-cache",
+      "termino": "KV cache",
+      "en": "key-value cache",
+      "def": "Lo que el modelo guarda de cada token ya leído (sus K y V en cada capa) para no recalcularlo. Crece con cada token de la conversación.",
+      "analogia": "Como las notas que tomas al leer un contrato: para la siguiente pregunta no lo relees, consultas las notas.",
+      "importa": "Es la segunda cuenta de memoria después de los pesos: 144 KiB por token en el 4B. Decide cuánto contexto y cuántas personas caben.",
+      "trampa": "Creer que cuantizar el modelo achica el KV cache: aquí sigue en FP16."
+    },
+    {
+      "id": "util",
+      "termino": "gpu-memory-utilization",
+      "en": "--gpu-memory-utilization",
+      "def": "La parte de TODA la VRAM que vLLM se presupuesta: pesos + su programa + KV cache. Con 0.90 en 6 GiB, se da 5.4 GiB.",
+      "analogia": "Como apartar de golpe el 90 % del refri para tu comida de la semana: lo que sobre de tus platos es para sobras (el KV cache).",
+      "importa": "vLLM no reserva lo que pide la conversación: se queda con todo su presupuesto y lo que no son pesos lo vuelve KV cache. En una laptop, Windows comparte esa tarjeta.",
+      "trampa": "Ponerla en 1.0 «para tener más»: o vLLM no arranca, o deja a Windows sin margen."
+    },
+    {
+      "id": "contexto",
+      "termino": "Contexto máximo",
+      "en": "max model length, context window",
+      "def": "Cuántos tokens puede tener una conversación (prompt + respuesta). vLLM revisa al arrancar que el KV cache alcance para UNA conversación de ese largo.",
+      "analogia": "Como el tamaño de la mesa: si no cabe un expediente entero abierto, no se puede trabajar en él.",
+      "importa": "Con 4,096 caben el prompt largo del examen (2,930 tokens) y su respuesta. El 1.7B en FP16 no alcanza: va con 1,024.",
+      "trampa": "Subir el contexto sin mirar la memoria: vLLM se niega a arrancar y te dice el máximo que sí cabe."
+    },
+    {
+      "id": "bf16",
+      "termino": "BF16 en Turing",
+      "en": "bfloat16, compute capability",
+      "def": "BF16 es un formato de 16 bits con el rango de FP32. Las GPU lo traen desde compute capability 8.0 (Ampere); la RTX 2060 es 7.5.",
+      "analogia": "Como un enchufe de tres patas en una pared de dos: el aparato sirve, la pared no lo recibe.",
+      "importa": "Los pesos de Qwen3 vienen en BF16. En Turing, vLLM los carga en FP16 (--dtype half): para inferir, no se nota.",
+      "trampa": "Dejar que el motor elija el tipo «auto» y no saber cuál usó: se escribe y se revisa."
+    },
+    {
+      "id": "ttft",
+      "termino": "TTFT y tokens/s",
+      "en": "time to first token, prefill, decode",
+      "def": "TTFT: lo que tarda la primera palabra (el motor lee todo el prompt: prefill). Luego escribe un token a la vez (decode). Se miden aparte.",
+      "analogia": "Como un traductor: primero lee el documento entero (TTFT) y luego dicta palabra por palabra (tokens/s).",
+      "importa": "Leer es rápido (muchos tokens en paralelo); escribir, lento (uno por uno). Un prompt de 3,000 tokens cambia la espera más que una respuesta larga.",
+      "trampa": "Promediar todo en un solo «tokens/s»: esconde cuál de las dos fases es el problema."
+    },
+    {
+      "id": "ancho-banda",
+      "termino": "El tope de la memoria",
+      "en": "memory-bound decode, memory bandwidth",
+      "def": "Para escribir cada token, la GPU lee todos los pesos de su memoria una vez. Tope: ancho de banda (GB/s) ÷ bytes de los pesos.",
+      "analogia": "Como cruzar una biblioteca entera por cada palabra que escribes: lo que manda es qué tan rápido caminas, no qué tan rápido piensas.",
+      "importa": "Explica por qué el 4 bits escribe más rápido que el FP16 y da una meta: medir qué porcentaje del tope alcanza cada motor.",
+      "trampa": "Creer que más núcleos de cómputo escriben más rápido: para una persona, manda la memoria."
+    },
+    {
+      "id": "backend-atencion",
+      "termino": "Backend de atención",
+      "en": "attention backend, FlashAttention",
+      "def": "El código que calcula la atención en la GPU. vLLM elige uno según la tarjeta: en Turing, TRITON_ATTN, porque FlashAttention pide compute capability 8.0.",
+      "analogia": "Como la ruta que elige tu GPS según el coche: en uno viejo, no te manda por la autopista de cuota.",
+      "importa": "Explica por qué leer un prompt largo puede ser lento en Turing con vLLM. llama.cpp sí usa los tensor cores de Turing en su flash attention.",
+      "trampa": "Suponer el backend: vLLM solo lo dice en su log de DEBUG, y por eso motor.sh lo prende."
+    },
+    {
+      "id": "razonamiento",
+      "termino": "El modo de razonamiento",
+      "en": "thinking mode, reasoning",
+      "def": "Qwen3 «piensa en voz alta» antes de contestar, dentro de <think>…</think>. Se apaga al servirlo: enable_thinking false o --reasoning off.",
+      "analogia": "Como un alumno que escribe todo su borrador en la hoja del examen: se le acaba la hoja antes de la respuesta.",
+      "importa": "El examen de IA Privada 2 da 40 tokens por respuesta. Con el razonamiento prendido, se gastan pensando y la calificación mide eso, no el modelo.",
+      "trampa": "Comparar dos motores, uno con razonamiento y otro sin él."
+    },
+    {
+      "id": "llama-bench",
+      "termino": "llama-bench",
+      "en": "llama-bench, pp512, tg128",
+      "def": "La herramienta de llama.cpp que mide un modelo fijo: pp512 (leer 512 tokens) y tg128 (escribir 128), con y sin flash attention.",
+      "analogia": "Como la prueba de 0 a 100 km/h de los coches: la misma pista para todos, para poder comparar.",
+      "importa": "Con Llama 2 7B Q4_0, el archivo de la tabla pública, tu tarjeta queda junto a la RTX 2060 SUPER, la T4 o la GTX 1660, medidas por otros.",
+      "trampa": "Comparar tu tabla con la de otro modelo, otro archivo u otros flags: ya no es la misma pista."
+    },
+    {
+      "id": "tunel",
+      "termino": "El motor solo en localhost, y un túnel",
+      "en": "localhost binding, SSH tunnel",
+      "def": "El motor escucha solo en 127.0.0.1 de la laptop. Tu Mac llega por SSH: su puerto 8500 se vuelve el 8000 de la laptop, cifrado y con tu llave.",
+      "analogia": "Como una puerta que solo abre por dentro, y tú entras por el pasillo privado.",
+      "importa": "vLLM y llama-server no traen contraseña por omisión. Publicado en toda la red, cualquiera en tu Wi-Fi usaría tu GPU.",
+      "trampa": "Docker con -p 8000:8000 publica en todas las interfaces, y por encima del firewall de Ubuntu."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene dos mitades. <b>Para la laptop</b>: tres scripts que corren en Ubuntu (WSL) lanzados desde tu Mac por SSH: <code>laptop/motor.sh</code> arranca y para un motor en su contenedor, <code>laptop/bench.sh</code> corre llama-bench, y <code>laptop/bajar.sh</code> baja los GGUF. <b>Para tu Mac</b>: lo que escribes en <code>pipeline/</code> (solo la biblioteca estándar de Python, sin venv), <code>mac/correr.sh</code> (una configuración de punta a punta), <code>mac/ensayo.sh</code> (el mismo GGUF en tu Mac), el examen y los prompts de IA Privada 2, y 15 <b>muestras</b> con la forma exacta de las reales: no son de ninguna laptop. En <code>entrada/</code>, la ficha, 4 capturas, 3 mediciones y un bench de muestra del laboratorio, para que todo el Guiado corra antes de tocar tu laptop.",
+    "trae": [
+      {
+        "que": "laptop/motor.sh",
+        "detalle": "<code>arrancar &lt;config&gt;</code>, <code>parar</code> y <code>estado</code>. Un contenedor <code>dojo-motor</code> a la vez, publicado solo en <code>127.0.0.1:8000</code>, con las imágenes fijas de <code>caso.env</code>, <code>--dtype half</code>, una persona, sin cache de prefijos y sin razonamiento. Deja la captura: la VRAM que ve Windows antes y con el motor, el comando, cuánto tardó y las líneas del log que dicen memoria y backend."
+      },
+      {
+        "que": "laptop/bench.sh y bajar.sh",
+        "detalle": "llama-bench con Llama 2 7B Q4_0 y <code>-ngl 99 -fa 0,1</code>, el comando de la tabla pública · baja un GGUF fijado en un commit, con reanudación, y revisa tamaño y sha256 (en la laptop y en la Mac)."
+      },
+      {
+        "que": "mac/correr.sh y ensayo.sh",
+        "detalle": "Arranca el motor en la laptop, abre el túnel 8500 → 8000, corre tu <code>cliente.py</code>, para el motor y trae la captura a <code>entrada/&lt;config&gt;/</code> · el mismo GGUF con llama-server de Homebrew en tu Mac (127.0.0.1:8501), medido con tu cliente."
+      },
+      {
+        "que": "mundo/catalogo.json y ia-privada-2/",
+        "detalle": "Los 4 modelos (repositorio, commit, bytes, capas, cabezas de KV), las 4 configuraciones, el ancho de banda de la RTX 2060 y la tabla pública de llama-bench · el examen (12 preguntas) y los prompts de IA Privada 2, copiados tal cual con su sha256."
+      },
+      {
+        "que": "caso.env",
+        "detalle": "Las imágenes (vLLM 0.35.0, llama.cpp v1.1.1), los modelos con su commit, <code>VLLM_DTYPE=half</code>, <code>UTIL=0.90</code>, contextos de 4,096 y 1,024, y lo de medir y del examen (los de IA Privada 2). Cada uno con su fuente; los supuestos, marcados."
+      },
+      {
+        "que": "mundo/muestras/",
+        "detalle": "3 fichas, 6 capturas (las 4 configuraciones del laboratorio, una de otra laptop con RTX 2050 y un bench) y 6 resultados. Escritas por el kit con las cuentas de <code>cabe.py</code> y de IA Privada 7; las velocidades, inventadas a propósito para probar el pipeline."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 10 checks (de <code>mundo</code> a <code>listo</code>; <code>cliente</code> y <code>examen</code> levantan un motor de mentiras que habla como vLLM y como llama-server) y las 6 fallas: BF16 en Turing, UTIL en 1.0, el 1.7B con contexto largo, el razonamiento colado, la captura de otra laptop y el puerto abierto."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/cabe.py",
+        "hace": "Paso 2: KV por token, el presupuesto de cada motor, si cabe cada configuración y el tope de velocidad → prediccion.md."
+      },
+      {
+        "archivo": "pipeline/cliente.py",
+        "hace": "Pasos 3 y 4: le habla al motor como una persona (stream, una petición a la vez): TTFT, leer y escribir, y el examen → velocidad.json y examen.json."
+      },
+      {
+        "archivo": "pipeline/captura.py",
+        "hace": "Paso 5: la captura de la laptop en datos: VRAM de Windows, pesos, KV cache, backend, kernel, y el diagnóstico si no arrancó; y el bench."
+      },
+      {
+        "archivo": "pipeline/tabla.py",
+        "hace": "Paso 7: todo junto en una fila por configuración, la decisión y tu tarjeta en la tabla pública → tabla.md."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.11 o más nuevo (se probó con 3.14.3 en una Mac con M4), <code>brew install llama.cpp</code> y ≈ 7 GB libres: el GGUF del 4B (2.5 GB) y, para el bench opcional, Llama 2 7B Q4_0 (3.8 GB)",
+      "Para el paso 6: la laptop de la estación 2 (Docker Engine en WSL con el NVIDIA Container Toolkit, <code>ssh laptop-dojo</code> desde tu Mac), conectada a la corriente, y ≈ 30 GB libres en WSL: la imagen de vLLM (≈ 10 GB), las de llama.cpp (≈ 6 GB), los modelos (AWQ 2.7, 1.7B 4.1, los GGUF 6.3)",
+      "Internet: todo lo de arriba se baja una vez"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Las capturas de tu laptop",
+        "local": "Las MUESTRAS del laboratorio en entrada/, hasta que traigas las tuyas",
+        "diferencia": "Tienen la forma exacta de una captura real, pero sus números los escribió el kit: tabla.md lo dice («MUESTRA del kit») hasta que pongas las tuyas."
+      },
+      {
+        "nube": "El GGUF en la GPU NVIDIA de la laptop",
+        "local": "El mismo GGUF en la GPU de tu Mac (Apple M4), con llama-server de Homebrew",
+        "diferencia": "El mismo archivo, el mismo cliente y el mismo examen (12/12 y 12/12); otra GPU: escribe 35.7 tokens/s. Sirve para probar todo de punta a punta, no para decir qué tan rápida es la laptop."
+      },
+      {
+        "nube": "vLLM con su GPU",
+        "local": "Un motor de mentiras en verificar.py que habla como vLLM y como llama-server",
+        "diferencia": "Prueba que tu cliente lee el stream, el usage y los errores de los dos motores. vLLM de verdad solo corre en la laptop (pide una GPU NVIDIA)."
+      }
+    ],
+    "arranque": "unzip gpu-casa-cuantizar.zip && cd gpu-casa-cuantizar\nbrew install llama.cpp\ncp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # tu ficha de la estación 1, si ya la tienes\npython3 verificar.py mundo scripts entrada",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.11 o más nuevo y llama.cpp de Homebrew; las muestras, el examen de IA Privada 2 y el catálogo intactos; los scripts de la laptop sanos; y las capturas de muestra en entrada/.",
+      "conceptos": [
+        "motor"
+      ],
+      "explica": "En esta estación tu Mac escribe y prueba todo, y además corre un modelo de verdad: el mismo GGUF que usará la laptop, servido por <b>llama-server</b> (el servidor de llama.cpp) en la GPU de tu Mac. Por eso pide <code>brew install llama.cpp</code>. El código del kit solo usa la biblioteca estándar de Python: no hay venv. <code>verificar.py mundo scripts entrada</code> revisa que el examen y los prompts sean los de IA Privada 2 (por su sha256), el catálogo y <code>caso.env</code> del laboratorio; que los scripts tengan saltos de Linux, el motor solo en 127.0.0.1, una persona, sin cache de prefijos y sin razonamiento; y que la ficha y las 4 capturas sean de la misma tarjeta. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version\nllama-server --version 2>&1 | grep -E \"^version|^built\"",
+          "nota": "En tu Mac. Si no hay <code>llama-server</code>: <code>brew install llama.cpp</code> (≈ 1 min).",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.1.0 (build 12774, commit 171527522)\nbuilt with AppleClang 21.0.0.21000401 for Darwin arm64"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/awq-vllm/captura.txt\n./entrada/awq-vllm/examen.json\n./entrada/awq-vllm/velocidad.json\n./entrada/bench.txt\n./entrada/equipo.json\n./entrada/fp16-17b-vllm/captura.txt\n./entrada/fp16-17b-vllm/examen.json\n./entrada/fp16-17b-vllm/velocidad.json\n./entrada/fp16-4b-vllm/captura.txt\n./entrada/q4-llama/captura.txt\n./entrada/q4-llama/examen.json\n./entrada/q4-llama/velocidad.json\n./laptop/bajar.sh\n./laptop/bench.sh\n./laptop/motor.sh\n./mac/correr.sh\n./mac/ensayo.sh\n./mundo/catalogo.json\n./mundo/comun.py\n./mundo/ia-privada-2/examen.json\n./mundo/ia-privada-2/prompts.json\n./mundo/reiniciar.py\n./pipeline/cabe.py\n./pipeline/captura.py\n./pipeline/cliente.py\n./pipeline/tabla.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · examen y prompts de IA Privada 2 intactos · 15 muestras · 4 configuraciones en el catálogo\n✓ scripts    5 scripts con saltos de Linux · el motor solo en 127.0.0.1 · una persona, sin cache de prefijos, sin «pensar» · el bench de la tabla pública\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060) · 4 capturas (MUESTRAS) de esa tarjeta · velocidad y examen de 3, sin «pensar»\n\n3/3 en verde"
+        },
+        {
+          "code": "python3 verificar.py cabe cliente examen captura tabla listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ cabe       kv_por_token todavía es el esqueleto (paso 2: kv_por_token)\n✗ cliente    servido todavía es el esqueleto (paso 3: servido)\n✗ examen     calificar todavía es el esqueleto (paso 4: calificar)\n✗ captura    leer_windows todavía es el esqueleto (paso 5: leer_windows)\n✗ tabla      todo todavía es el esqueleto (paso 2: prever)\n✗ listo      falta prediccion.json: python3 pipeline/cabe.py\n\n0/6 en verde · falta: cabe, cliente, examen, captura, tabla, listo\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: examen y prompts intactos, 15 muestras, el catálogo, <code>caso.env</code> del laboratorio, los scripts sanos y la ficha y las capturas de la misma tarjeta (si son muestras, lo dice).",
+      "ojo": "Si <code>mundo</code> se queja de la versión de Python, la de macOS es vieja: <code>brew install python</code> y usa ese <code>python3</code>."
+    },
+    {
+      "n": 1,
+      "id": "modelos",
+      "titulo": "Los modelos: qué pesa cada uno",
+      "objetivo": "Entender por qué el 4B no cabe en 16 bits y sí en 4, qué son AWQ y GGUF, y bajar el GGUF a tu Mac.",
+      "conceptos": [
+        "cuantizar",
+        "awq",
+        "gguf"
+      ],
+      "explica": "Un modelo es, sobre todo, una lista enorme de números: sus <b>pesos</b>. Qwen3-4B tiene ≈ 4 mil millones. En <b>16 bits</b> (2 bytes cada uno) son 8 GB; la tarjeta tiene 6. <b>Cuantizar</b> es guardar cada peso con menos bits, 4 en vez de 16, más una <b>escala</b> por grupo de pesos para recuperar su valor aproximado al usarlo. Las cuentas se siguen haciendo en 16 bits: lo que se achica es lo guardado. Hay dos formas populares, y cada una va con su motor. <b>AWQ</b> (de «cuantización consciente de las activaciones») mira con unos textos de ejemplo qué pesos multiplican a los valores más grandes, los protege con una escala y luego redondea en grupos de 128; Qwen publica su 4B así, y lo corre <b>vLLM</b>. <b>GGUF</b> es el formato de <b>llama.cpp</b>: un solo archivo con los pesos, el tokenizer y todo lo necesario; <b>Q4_K_M</b> es una de sus recetas: casi todo en bloques de 4 bits, algunas capas en 6. Ninguno pesa exactamente la cuarta parte: el precálculo «pesos» lo muestra. <code>bajar.sh</code> baja el GGUF desde un commit fijo de Hugging Face y revisa su sha256: si alguien cambia el archivo, el kit lo nota.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "laptop/bajar.sh",
+          "code": "#!/usr/bin/env bash\n# Baja los GGUF de la estación 5 a modelos/ y revisa su tamaño y su sha256. Corre en la laptop (Ubuntu de WSL) y en tu Mac.\n#   bash laptop/bajar.sh q4       # Qwen3-4B-Q4_K_M.gguf (≈ 2.5 GB): el 4B en 4 bits para llama.cpp (y el ensayo de tu Mac)\n#   bash laptop/bajar.sh llama2   # Llama 2 7B Q4_0 (≈ 3.8 GB): el modelo de la tabla pública de llama-bench\n# Los pesos de vLLM (safetensors) no pasan por aquí: los baja vLLM al arrancar, de un commit fijo (--revision).\n# Si un archivo ya está y su sha256 coincide, no lo vuelve a bajar. Pide curl y python3 (vienen en Ubuntu y en la Mac).\nset -euo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\ncase \"${1:-}\" in\n  q4)     PRE=GGUF_Q4 ;;\n  llama2) PRE=GGUF_LLAMA2 ;;\n  *) echo \"uso: bash $0 q4 | llama2\"; exit 2 ;;\nesac\nARCHIVO=\"$(leer \"$PRE\")\"; URL=\"$(leer \"${PRE}_URL\")\"; SHA=\"$(leer \"${PRE}_SHA256\")\"; BYTES=\"$(leer \"${PRE}_BYTES\")\"\nDESTINO=\"$KIT/modelos/$ARCHIVO\"\nmkdir -p \"$KIT/modelos\"\nhuella() { python3 -c 'import hashlib,sys\nh=hashlib.sha256()\nwith open(sys.argv[1],\"rb\") as f:\n    for b in iter(lambda: f.read(1<<24), b\"\"): h.update(b)\nprint(h.hexdigest())' \"$1\"; }\n\nif [ -f \"$DESTINO\" ] && [ \"$(huella \"$DESTINO\")\" = \"$SHA\" ]; then\n  echo \"ya está: modelos/$ARCHIVO ($BYTES bytes, sha256 $SHA)\"; exit 0\nfi\necho \"== bajando $ARCHIVO ($(( BYTES / 1000000 )) MB) de $URL\"\ncurl -fL --retry 3 -C - -o \"$DESTINO.bajando\" \"$URL\"\nTAM=\"$(wc -c < \"$DESTINO.bajando\" | tr -d ' ')\"\n[ \"$TAM\" = \"$BYTES\" ] || { echo \"✗ pesa $TAM bytes y debería pesar $BYTES: vuelve a correr (sigue donde se quedó)\"; exit 1; }\nH=\"$(huella \"$DESTINO.bajando\")\"\n[ \"$H\" = \"$SHA\" ] || { rm -f \"$DESTINO.bajando\"; echo \"✗ sha256 $H, y el de caso.env es $SHA: no es el archivo fijado (se borró)\"; exit 1; }\nmv \"$DESTINO.bajando\" \"$DESTINO\"\necho \"✓ modelos/$ARCHIVO · $TAM bytes · sha256 $H\"",
+          "nota": "Viene en el kit. Corre igual en tu Mac y en Ubuntu (WSL)."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -E \"^(VLLM_IMAGEN|LLAMA_IMAGEN|REV_4B_AWQ|GGUF_Q4|GGUF_Q4_BYTES|CONTEXTO|UTIL|VLLM_DTYPE)=\" caso.env",
+          "nota": "Las imágenes, el commit del AWQ, el GGUF y los números del motor, fijados.",
+          "donde": "mac",
+          "salida": "VLLM_IMAGEN=vllm/vllm-openai:v0.35.0\nLLAMA_IMAGEN=ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1\nREV_4B_AWQ=74d4bd2bd4bff9cafc9345221320bffb08b406a3\nGGUF_Q4=Qwen3-4B-Q4_K_M.gguf\nGGUF_Q4_BYTES=2497280256\nCONTEXTO=4096\nUTIL=0.90\nVLLM_DTYPE=half"
+        },
+        {
+          "code": "bash laptop/bajar.sh q4",
+          "nota": "En tu Mac: ≈ 2.5 GB, una vez (si ya está y su sha256 coincide, no baja nada).",
+          "donde": "mac",
+          "salida": "(probar.sh: el GGUF de $GGUF_DIR, ya bajado y revisado por bajar.sh)\n128 .\n544 ..\n2497280256 Qwen3-4B-Q4_K_M.gguf\n3825807040 llama-2-7b.Q4_0.gguf\n7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  modelos/Qwen3-4B-Q4_K_M.gguf"
+        }
+      ],
+      "verifica": "<code>modelos/Qwen3-4B-Q4_K_M.gguf</code> con 2,497,280,256 bytes y el sha256 de <code>caso.env</code>. Su check (<code>mac</code>) pasa en el paso 4.",
+      "ojo": "El tamaño del nombre engaña: «1.7B» y «4B» son cifras redondas. Para la memoria cuentan los bytes del archivo."
+    },
+    {
+      "n": 2,
+      "id": "cabe",
+      "titulo": "La cuenta: ¿qué cabe en tu GPU?",
+      "objetivo": "kv_por_token(), presupuesto(), prever() y tope_escribir(): antes de bajar nada, qué cabe en tu tarjeta con cada motor y qué tan rápido podría escribir → prediccion.md.",
+      "conceptos": [
+        "kv-cache",
+        "util",
+        "contexto",
+        "bf16"
+      ],
+      "explica": "Dos cosas ocupan la memoria de la GPU: los <b>pesos</b> y el <b>KV cache</b>. Cuando el modelo lee un texto, cada capa calcula para cada token dos vectores, <b>K</b> (key) y <b>V</b> (value), que los tokens siguientes consultan. Guardarlos evita recalcular todo en cada palabra nueva: eso es el KV cache, y crece con cada token. En Qwen3-4B: 2 (K y V) × 36 capas × 8 cabezas de KV × 128 números × 2 bytes = 144 KiB por token; una conversación de 4,096 tokens, 576 MiB. Con el modelo en 4 o en 16 bits, igual: el KV cache no se cuantiza aquí. Los dos motores reparten distinto. <b>vLLM</b> se presupuesta una parte fija de toda la tarjeta, <code>--gpu-memory-utilization</code> (<code>UTIL</code>): con 0.90 son 5.40 GiB; resta su programa (≈ 1.5 GiB: el contexto de CUDA, las activaciones, los CUDA graphs) y los pesos, y lo que queda lo vuelve KV cache. Antes de servir revisa que alcance para <b>una</b> conversación del <b>contexto máximo</b>; si no, no arranca. <b>llama.cpp</b> reserva lo que pide: el KV de su contexto y sus buffers. Y Windows ocupa una parte de la misma tarjeta (≈ 300 MiB). Una regla más: <b>BF16</b>, el formato en que vienen los pesos de Qwen3, pide compute capability 8.0; la RTX 2060 es 7.5, así que vLLM carga en FP16 (<code>--dtype half</code>). Al final, <code>tope_escribir()</code>: para escribir cada token la GPU lee todos los pesos una vez, así que no puede escribir más rápido que su ancho de banda ÷ los bytes de los pesos.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/cabe.py",
+          "code": "\"\"\"Paso 2: antes de bajar nada, la cuenta de servilleta de qué cabe en TU GPU: los pesos de cada configuración, el KV cache\nque pide su contexto y lo que deja libre cada motor. Y qué tan rápido podría escribir, como mucho.\n\n    python pipeline/cabe.py                  # con tu ficha (entrada/equipo.json) → prediccion.json y prediccion.md\n    python pipeline/cabe.py --vram 4096      # ¿y con una tarjeta de 4 GB? (solo imprime)\n\nContrato (GIB = 2**30, MIB = 2**20; todo en GiB salvo donde dice MiB):\n- kv_por_token(m) -> int: bytes de KV cache por token de un modelo m del catálogo: 2 (K y V) × capas × cabezas_kv ×\n  dim_cabeza × 2 bytes (FP16, el KV cache de los dos motores).\n- presupuesto(vram_mib, c) -> dict: {\"vram_gib\", \"windows_gib\" (c[\"WINDOWS_MIB\"]), \"libre_gib\" (vram − Windows),\n  \"vllm_gib\" (vram × c[\"UTIL\"]: lo que vLLM se presupuesta), \"util_cabe\" (vllm_gib ≤ libre_gib)}. Si util_cabe es falso,\n  vLLM 0.35 hace una de dos: con su KV cache extensible (la de fábrica en CUDA) arranca y se come el margen de Windows;\n  sin ella, se niega a arrancar (\"Free memory on device ... is less than desired GPU memory utilization\"). Las dos son un no.\n- prever(nombre, conf, m, vram_mib, cc, c) -> dict para UNA configuración del catálogo: {\"config\", \"motor\", \"pesos_gib\",\n  \"kv_kib_por_token\", \"contexto\" (el número de c[conf[\"contexto\"]]), \"kv_necesario_gib\" (el KV de una conversación de ese\n  contexto), \"kv_disponible_gib\", \"kv_tokens\" (lo que cabe en kv_disponible), \"cabe\" (bool), \"por_que\" (una línea)}.\n  · vLLM: kv_disponible = vllm_gib − c[\"PROGRAMA_GIB\"] − pesos. No cabe si util_cabe es falso, si c[\"VLLM_DTYPE\"] es\n    bfloat16 (o bf16) con cc < 8.0, si los pesos no caben en vllm_gib, o si kv_disponible < kv_necesario.\n  · llama: reserva lo que pide, no una fracción: kv_disponible = libre_gib − c[\"PROGRAMA_LLAMA_GIB\"] − pesos; no cabe si\n    kv_disponible < kv_necesario.\n- tope_escribir(m, ancho_gbs) -> float: tokens/s como mucho al escribir = ancho de banda (GB/s × 1e9) ÷ bytes de pesos:\n  para cada token nuevo se leen TODOS los pesos de la memoria una vez.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import FICHA, GIB, MIB, PREDICCION, caso, catalogo, escribir_json, escribir_texto, leer_json, sha256_de  # noqa: E402\n\n\ndef kv_por_token(m: dict) -> int:\n    return 2 * m[\"capas\"] * m[\"cabezas_kv\"] * m[\"dim_cabeza\"] * 2\n\n\ndef presupuesto(vram_mib: int, c: dict) -> dict:\n    vram = vram_mib * MIB / GIB\n    win = c[\"WINDOWS_MIB\"] * MIB / GIB\n    vllm = vram * c[\"UTIL\"]\n    return {\"vram_gib\": round(vram, 3), \"windows_gib\": round(win, 3), \"libre_gib\": round(vram - win, 3), \"vllm_gib\": round(vllm, 3),\n            \"util_cabe\": vllm <= vram - win}\n\n\ndef prever(nombre: str, conf: dict, m: dict, vram_mib: int, cc: float, c: dict) -> dict:\n    p = presupuesto(vram_mib, c)\n    pesos = m[\"bytes_pesos\"] / GIB\n    kvt = kv_por_token(m)\n    ctx = c[conf[\"contexto\"]]\n    necesario = ctx * kvt / GIB\n    if conf[\"motor\"] == \"vllm\":\n        disponible = p[\"vllm_gib\"] - c[\"PROGRAMA_GIB\"] - pesos\n        if not p[\"util_cabe\"]:\n            por_que = (f\"UTIL {c['UTIL']} pide {p['vllm_gib']:.2f} GiB y solo hay {p['libre_gib']:.2f} libres (Windows ocupa {p['windows_gib']:.2f}): \"\n                       \"vLLM se niega a arrancar o, con la KV cache extensible, deja a Windows sin margen\")\n        elif str(c[\"VLLM_DTYPE\"]).lower() in (\"bfloat16\", \"bf16\") and cc < 8.0:\n            por_que = f\"VLLM_DTYPE={c['VLLM_DTYPE']} en una tarjeta de compute capability {cc}: BF16 pide 8.0; vLLM se detiene\"\n        elif pesos > p[\"vllm_gib\"] - c[\"PROGRAMA_GIB\"]:\n            por_que = f\"los pesos ({pesos:.2f} GiB) no caben ni solos en los {p['vllm_gib'] - c['PROGRAMA_GIB']:.2f} GiB que deja vLLM\"\n        elif disponible < necesario:\n            por_que = f\"quedan {disponible * 1024:.0f} MiB de KV cache y una conversación de {ctx:,} tokens pide {necesario * 1024:.0f}\"\n        else:\n            por_que = \"\"\n    else:\n        disponible = p[\"libre_gib\"] - c[\"PROGRAMA_LLAMA_GIB\"] - pesos\n        por_que = \"\" if disponible >= necesario else f\"quedan {disponible * 1024:.0f} MiB y el KV de {ctx:,} tokens pide {necesario * 1024:.0f}\"\n    return {\"config\": nombre, \"motor\": conf[\"motor\"], \"pesos_gib\": round(pesos, 3), \"kv_kib_por_token\": kvt / 1024, \"contexto\": ctx,\n            \"kv_necesario_gib\": round(necesario, 4), \"kv_disponible_gib\": round(disponible, 4),\n            \"kv_tokens\": max(0, int(disponible * GIB // kvt)), \"cabe\": not por_que,\n            \"por_que\": por_que or f\"cabe: {max(0, int(disponible * GIB // kvt)):,} tokens de KV para un contexto de {ctx:,}\"}\n\n\ndef tope_escribir(m: dict, ancho_gbs: float) -> float:\n    return ancho_gbs * 1e9 / m[\"bytes_pesos\"]\n\n\n# ---------------------------------------------------------------- plomería (viene dada)\ndef todo(vram_mib: int, cc: float, nombre_gpu: str) -> dict:\n    c, cat = caso(), catalogo()\n    gpu = cat[\"gpus\"].get(nombre_gpu, {})\n    filas = []\n    for n, conf in cat[\"configs\"].items():\n        if conf.get(\"donde\") == \"mac\":\n            continue\n        m = cat[\"modelos\"][conf[\"modelo\"]]\n        f = prever(n, conf, m, vram_mib, cc, c)\n        f[\"tope_escribir_tps\"] = round(tope_escribir(m, gpu[\"ancho_gbs\"]), 1) if gpu.get(\"ancho_gbs\") else None\n        filas.append(f)\n    return {\"gpu\": nombre_gpu, \"vram_mib\": vram_mib, \"cc\": cc, \"ancho_gbs\": gpu.get(\"ancho_gbs\"), \"presupuesto\": presupuesto(vram_mib, c), \"configs\": filas}\n\n\ndef markdown(r: dict, muestra: bool) -> str:\n    p = r[\"presupuesto\"]\n    out = [f\"# Qué cabe en tu GPU: la cuenta (pipeline/cabe.py)\\n\",\n           f\"{'MUESTRA del kit: ' if muestra else ''}{r['gpu']} · {r['vram_mib']:,} MiB ({p['vram_gib']:.2f} GiB) · compute capability {r['cc']}\"\n           + (f\" · {r['ancho_gbs']} GB/s de memoria\" if r[\"ancho_gbs\"] else \"\") + \"\\n\",\n           f\"Windows ocupa {p['windows_gib'] * 1024:.0f} MiB (supuesto) → libres {p['libre_gib']:.2f} GiB. vLLM toma UTIL × VRAM = {p['vllm_gib']:.2f} GiB\"\n           + (\"\" if p[\"util_cabe\"] else \" **(más de lo libre: sin margen para Windows, o vLLM no arranca)**\") + \".\\n\",\n           \"| configuración | pesos | KV por token | contexto | KV que pide | KV que queda | ¿cabe? | escribir, como mucho |\",\n           \"|---|---|---|---|---|---|---|---|\"]\n    for f in r[\"configs\"]:\n        out.append(f\"| {f['config']} | {f['pesos_gib']:.2f} GiB | {f['kv_kib_por_token']:.0f} KiB | {f['contexto']:,} | {f['kv_necesario_gib'] * 1024:.0f} MiB | \"\n                   f\"{f['kv_disponible_gib'] * 1024:,.0f} MiB ({f['kv_tokens']:,} tokens) | {'sí' if f['cabe'] else '**no**'} | \"\n                   + (f\"{f['tope_escribir_tps']:.0f} tokens/s\" if f[\"tope_escribir_tps\"] else \"—\") + \" |\")\n    out.append(\"\")\n    out += [f\"- **{f['config']}**: {f['por_que']}\" for f in r[\"configs\"]]\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--vram\", type=int, help=\"otra VRAM en MiB, para preguntar «¿y si…?» (no escribe nada)\")\n    a = ap.parse_args()\n    ficha = leer_json(FICHA)\n    if not ficha:\n        sys.exit(\"✗ falta entrada/equipo.json (la ficha de la estación 1)\")\n    g = ficha[\"gpu\"]\n    r = todo(a.vram or g[\"vram_mib\"], g[\"cc\"], g[\"nombre\"])\n    if a.vram:\n        r[\"gpu\"] = f\"¿Y si tu {g['nombre']} tuviera {a.vram:,} MiB? (la misma compute capability y el mismo ancho de banda)\"\n    texto = markdown(r, ficha.get(\"muestra\", False) and not a.vram)\n    print(texto)\n    if a.vram:\n        return\n    escribir_json(PREDICCION, {**r, \"muestra\": ficha.get(\"muestra\", False), \"ficha_sha256\": sha256_de(FICHA)})\n    escribir_texto(PREDICCION.with_suffix(\".md\"), texto)\n    print(f\"→ {PREDICCION.name} y {PREDICCION.with_suffix('.md').name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "El contrato va arriba; <code>todo()</code>, <code>markdown()</code> y <code>main()</code> vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/cabe.py",
+          "nota": "En tu Mac, con tu ficha (o la MUESTRA del laboratorio).",
+          "donde": "mac",
+          "salida": "# Qué cabe en tu GPU: la cuenta (pipeline/cabe.py)\n\nMUESTRA del kit: NVIDIA GeForce RTX 2060 · 6,144 MiB (6.00 GiB) · compute capability 7.5 · 336 GB/s de memoria\n\nWindows ocupa 300 MiB (supuesto) → libres 5.71 GiB. vLLM toma UTIL × VRAM = 5.40 GiB.\n\n| configuración | pesos | KV por token | contexto | KV que pide | KV que queda | ¿cabe? | escribir, como mucho |\n|---|---|---|---|---|---|---|---|\n| awq-vllm | 2.48 GiB | 144 KiB | 4,096 | 576 MiB | 1,451 MiB (10,318 tokens) | sí | 126 tokens/s |\n| q4-llama | 2.33 GiB | 144 KiB | 4,096 | 576 MiB | 2,950 MiB (20,980 tokens) | sí | 134 tokens/s |\n| fp16-17b-vllm | 3.78 GiB | 112 KiB | 1,024 | 112 MiB | 118 MiB (1,081 tokens) | sí | 83 tokens/s |\n| fp16-4b-vllm | 7.49 GiB | 144 KiB | 4,096 | 576 MiB | -3,679 MiB (0 tokens) | **no** | 42 tokens/s |\n\n- **awq-vllm**: cabe: 10,318 tokens de KV para un contexto de 4,096\n- **q4-llama**: cabe: 20,980 tokens de KV para un contexto de 4,096\n- **fp16-17b-vllm**: cabe: 1,081 tokens de KV para un contexto de 1,024\n- **fp16-4b-vllm**: los pesos (7.49 GiB) no caben ni solos en los 3.90 GiB que deja vLLM\n\n→ prediccion.json y prediccion.md"
+        },
+        {
+          "code": "python3 pipeline/cabe.py --vram 4096",
+          "nota": "¿Y con 4 GB? Solo imprime. Solo el GGUF cabe, con 6,416 tokens de KV: llama.cpp no aparta una fracción fija.",
+          "donde": "mac",
+          "salida": "# Qué cabe en tu GPU: la cuenta (pipeline/cabe.py)\n\n¿Y si tu NVIDIA GeForce RTX 2060 tuviera 4,096 MiB? (la misma compute capability y el mismo ancho de banda) · 4,096 MiB (4.00 GiB) · compute capability 7.5 · 336 GB/s de memoria\n\nWindows ocupa 300 MiB (supuesto) → libres 3.71 GiB. vLLM toma UTIL × VRAM = 3.60 GiB.\n\n| configuración | pesos | KV por token | contexto | KV que pide | KV que queda | ¿cabe? | escribir, como mucho |\n|---|---|---|---|---|---|---|---|\n| awq-vllm | 2.48 GiB | 144 KiB | 4,096 | 576 MiB | -392 MiB (0 tokens) | **no** | 126 tokens/s |\n| q4-llama | 2.33 GiB | 144 KiB | 4,096 | 576 MiB | 902 MiB (6,416 tokens) | sí | 134 tokens/s |\n| fp16-17b-vllm | 3.78 GiB | 112 KiB | 1,024 | 112 MiB | -1,725 MiB (0 tokens) | **no** | 83 tokens/s |\n| fp16-4b-vllm | 7.49 GiB | 144 KiB | 4,096 | 576 MiB | -5,522 MiB (0 tokens) | **no** | 42 tokens/s |\n\n- **awq-vllm**: los pesos (2.48 GiB) no caben ni solos en los 2.10 GiB que deja vLLM\n- **q4-llama**: cabe: 6,416 tokens de KV para un contexto de 4,096\n- **fp16-17b-vllm**: los pesos (3.78 GiB) no caben ni solos en los 2.10 GiB que deja vLLM\n- **fp16-4b-vllm**: los pesos (7.49 GiB) no caben ni solos en los 2.10 GiB que deja vLLM"
+        },
+        {
+          "code": "python3 verificar.py cabe",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ cabe       KV de 144 KiB (4B) y 112 KiB (1.7B) por token · en 6 GB: AWQ 10,318 tokens, GGUF 20,980, 1.7B 1,081, el 4B en FP16 no · en 4 GB solo el GGUF · tope 126 tokens/s\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cabe</code> en verde: 144 y 112 KiB por token, en 6 GB AWQ con 10,318 tokens de KV (lo que reportó IA Privada 7), GGUF con 20,980, el 1.7B con 1,081 y el 4B en FP16 sin caber; en 4 GB, solo el GGUF.",
+      "ojo": "El 1.7B en FP16 pesa más que el 4B en 4 bits (4.06 contra 2.67 GB) y le queda menos conversación: 118 MiB, ≈ 1,081 tokens. Por eso su contexto va en 1,024, y el prompt largo del examen no le cabe."
+    },
+    {
+      "n": 3,
+      "id": "cliente",
+      "titulo": "El cliente: hablarle al motor como una persona",
+      "objetivo": "servido(), cuerpo(), una_peticion() y medir(): una petición con stream, el tiempo a la primera palabra, la velocidad al leer y al escribir, y los errores de contexto, contra vLLM y contra llama-server.",
+      "conceptos": [
+        "ttft",
+        "motor"
+      ],
+      "explica": "Los dos motores hablan la <b>API de OpenAI</b>: <code>GET /v1/models</code> dice qué modelo sirven y <code>POST /v1/chat/completions</code> contesta. Con <code>stream: true</code>, la respuesta llega en pedazos (<i>server-sent events</i>: líneas <code>data: {…}</code>) conforme se escribe, y con <code>stream_options.include_usage</code> el último evento trae cuántos tokens fueron. Eso da las dos medidas que importan. <b>TTFT</b> (<i>time to first token</i>): del envío al primer pedazo con texto; en ese rato el motor <b>lee</b> todo el prompt (<i>prefill</i>), muchos tokens en paralelo. Y la velocidad al <b>escribir</b> (<i>decode</i>): un token a la vez, (tokens − 1) ÷ el tiempo entre el primer pedazo y el último. Para comparar, todas las respuestas escriben lo mismo: <code>ignore_eos</code> obliga a llegar a <code>max_tokens</code>. En llama.cpp, <code>cache_prompt: false</code> para que no se salte un prompt que ya vio (en vLLM, la cache de prefijos se apaga al arrancarlo). Y si el prompt no cabe en el contexto, el motor contesta <b>HTTP 400</b>: eso es un dato (el 1.7B no lee contratos largos), no un error del programa. El motor se arranca con el nombre de su configuración (<code>--served-model-name</code> en vLLM, <code>--alias</code> en llama.cpp): el cliente lo revisa, para saber siempre a quién le está midiendo.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/cliente.py",
+          "code": "def servido(url: str) -> str:\n    with urllib.request.urlopen(f\"{url}/models\", timeout=10) as r:\n        datos = json.load(r)[\"data\"]\n    if len(datos) != 1:\n        raise RuntimeError(f\"{url}/models trae {len(datos)} modelos: se espera uno\")\n    return datos[0][\"id\"]\n\n\ndef cuerpo(sistema: str, texto: str, max_tokens: int, c: dict, motor: str, largo_fijo: bool) -> dict:\n    d = {\"messages\": [{\"role\": \"system\", \"content\": sistema}, {\"role\": \"user\", \"content\": texto}],\n         \"max_tokens\": max_tokens, \"temperature\": c[\"TEMPERATURA\"], \"seed\": c[\"SEMILLA\"],\n         \"stream\": True, \"stream_options\": {\"include_usage\": True}}\n    if largo_fijo:\n        d[\"ignore_eos\"] = True\n    if motor == \"llama\":\n        d[\"cache_prompt\"] = False\n    return d\n\n\ndef una_peticion(url: str, modelo: str, cuerpo_: dict) -> dict:\n    req = urllib.request.Request(f\"{url}/chat/completions\", json.dumps({\"model\": modelo, **cuerpo_}).encode(),\n                                 {\"Content-Type\": \"application/json\"})\n    t0 = time.perf_counter()\n    primero = ultimo = None\n    partes, uso = [], {}\n    try:\n        with urllib.request.urlopen(req, timeout=600) as r:\n            for linea in r:\n                linea = linea.decode().strip()\n                if not linea.startswith(\"data: \") or linea == \"data: [DONE]\":\n                    continue\n                ev = json.loads(linea[6:])\n                uso = ev.get(\"usage\") or uso\n                pedazo = \"\".join((ch.get(\"delta\") or {}).get(\"content\") or \"\" for ch in ev.get(\"choices\", []))\n                if pedazo:\n                    ultimo = time.perf_counter()\n                    primero = primero or ultimo\n                    partes.append(pedazo)\n    except urllib.error.HTTPError as e:\n        cuerpo_err = e.read().decode(errors=\"replace\")\n        try:\n            msg = json.loads(cuerpo_err).get(\"error\", {})\n            msg = msg.get(\"message\", msg) if isinstance(msg, dict) else msg\n        except json.JSONDecodeError:\n            msg = cuerpo_err\n        return {\"error\": f\"HTTP {e.code}: {str(msg).strip()[:300]}\"}\n    total = time.perf_counter() - t0\n    tokens, prompt = uso.get(\"completion_tokens\", 0), uso.get(\"prompt_tokens\", 0)\n    ttft = (primero - t0) if primero else total\n    decode = (tokens - 1) / (ultimo - primero) if primero and ultimo > primero and tokens > 1 else 0.0\n    return {\"ttft_ms\": round(ttft * 1000, 1), \"prompt_tokens\": prompt, \"tokens\": tokens, \"decode_tps\": round(decode, 1),\n            \"prefill_tps\": round(prompt / ttft, 1) if ttft else 0.0, \"total_s\": round(total, 3), \"texto\": \"\".join(partes)}\n\n\ndef medir(url: str, modelo: str, motor: str, prompts: dict, c: dict) -> dict:\n    hacer = lambda p: una_peticion(url, modelo, cuerpo(prompts[\"sistema\"], p[\"texto\"], c[\"MAX_TOKENS\"], c, motor, True))  # noqa: E731\n    for _ in range(c[\"CALENTAMIENTO\"]):\n        hacer(prompts[\"prompts\"][0])\n    muestras = {p[\"id\"]: [hacer(p) for _ in range(c[\"REPETICIONES\"])] for p in prompts[\"prompts\"]}\n    mediana = {}\n    for k, v in muestras.items():\n        malas = [m for m in v if \"error\" in m]\n        mediana[k] = {\"error\": malas[0][\"error\"]} if malas else {x: statistics.median(m[x] for m in v) for x in (\"ttft_ms\", \"prefill_tps\", \"decode_tps\")}\n    return {\"muestras\": muestras, \"mediana\": mediana}",
+          "nota": "Solo estas cuatro; <code>calificar</code> y <code>examen</code>, en el paso 4. <code>main()</code> viene hecho: escribe <code>velocidad.json</code> y <code>examen.json</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 verificar.py cliente",
+          "nota": "Contra un motor de mentiras que habla como vLLM y como llama-server, en tu Mac (≈ 1 s).",
+          "donde": "mac",
+          "salida": "✓ cliente    vLLM y llama-server de mentiras: id servido, cuerpo de cada motor, una petición (138 tokens/s del falso) y el prompt largo rechazado como error\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cliente</code> en verde: el id servido, el cuerpo de cada motor, una petición con sus tokens del usage, y el prompt largo rechazado como error (sin tumbar la medición).",
+      "ojo": "Medir el tiempo desde el primer pedazo que llega, no desde el primero con texto: el primer evento de vLLM puede venir vacío (solo el rol), y tu TTFT saldría demasiado bueno."
+    },
+    {
+      "n": 4,
+      "id": "ensayo",
+      "titulo": "El examen, y el ensayo en tu Mac",
+      "objetivo": "calificar() y examen(): las 12 preguntas de IA Privada 2, sin rehacerlas; y el ensayo de punta a punta con el GGUF en la GPU de tu Mac → corridas/mac-q4/.",
+      "conceptos": [
+        "razonamiento",
+        "llama-bench"
+      ],
+      "explica": "La calidad se mide con el examen de la estación 2 de IA Privada, tal cual: 12 preguntas sobre fragmentos de contratos, cada una con sus respuestas aceptadas; una respuesta está bien si alguna aparece en ella (sin mayúsculas ni acentos). Dos vueltas, a temperatura 0. Así el 4B en AWQ, el 4B en GGUF y el 1.7B se califican con la misma regla que las cuantizaciones de IA Privada. Una trampa: Qwen3 tiene un <b>modo de razonamiento</b>: antes de contestar, «piensa» dentro de <code>&lt;think&gt;…&lt;/think&gt;</code>. Con 40 tokens por respuesta, se le acaban pensando. Se apaga al servirlo (<code>enable_thinking</code> false en vLLM, <code>--reasoning off</code> en llama.cpp), y <code>examen()</code> cuenta cuántas respuestas lo traen: si hay alguna, la medición no vale. Luego, el ensayo: <code>mac/ensayo.sh</code> sirve el <b>mismo</b> GGUF con llama-server en la GPU de tu Mac (Metal), con los mismos flags que la laptop, y corre tu cliente completo. Es la prueba de punta a punta antes de ir a la laptop. Opcional: <code>bash mac/ensayo.sh bench</code> corre <b>llama-bench</b>, la herramienta de llama.cpp que mide un modelo fijo (Llama 2 7B Q4_0) con pruebas fijas: pp512 (leer 512 tokens) y tg128 (escribir 128). Es la regla de la tabla pública.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/cliente.py",
+          "code": "def calificar(respuesta: str, espera: list[str]) -> bool:\n    r = normalizar(respuesta)\n    return any(normalizar(x) in r for x in espera)\n\n\ndef examen(url: str, modelo: str, motor: str, ex: dict, c: dict) -> dict:\n    vueltas = []\n    for _ in range(c[\"EXAMEN_VUELTAS\"]):\n        resp = []\n        for q in ex[\"preguntas\"]:\n            m = una_peticion(url, modelo, cuerpo(ex[\"sistema\"], f\"{q['fragmento']}\\n\\nPregunta: {q['pregunta']}\", c[\"EXAMEN_MAX_TOKENS\"], c, motor, False))\n            texto = m.get(\"texto\", m.get(\"error\", \"\"))\n            resp.append({\"id\": q[\"id\"], \"respuesta\": texto, \"bien\": \"error\" not in m and calificar(texto, q[\"espera\"])})\n        vueltas.append({\"aciertos\": sum(r[\"bien\"] for r in resp), \"total\": len(resp),\n                        \"pensando\": sum(\"<think>\" in r[\"respuesta\"] for r in resp), \"respuestas\": resp})\n    return {\"vueltas\": vueltas}",
+          "nota": "Las dos que faltaban."
+        },
+        {
+          "lang": "bash",
+          "path": "mac/ensayo.sh",
+          "code": "#!/usr/bin/env bash\n# El ensayo en tu Mac (estación 5 de «Tu GPU en casa»): el MISMO GGUF que corre la laptop (Qwen3-4B Q4_K_M), servido con\n# llama-server de Homebrew en la GPU de tu Mac (Metal), medido con TU pipeline/cliente.py. Prueba el cliente de punta a punta\n# antes de ir a la laptop, y te deja una cifra real de tu Mac para la tabla.\n#   bash mac/ensayo.sh            # ≈ 3 min: velocidad y examen → corridas/mac-q4/ (velocidad.json, examen.json, captura.txt)\n#   bash mac/ensayo.sh bench      # opcional, ≈ 2 min: llama-bench con Llama 2 7B Q4_0 en tu Mac → corridas/mac-bench.txt\n# Antes: brew install llama.cpp (1.1.0 o más nuevo) y bash laptop/bajar.sh q4 (y llama2 para el bench).\nset -uo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\ncd \"$KIT\" || exit 1\nleer() { grep -m1 \"^$1=\" caso.env | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nPUERTO=8501\ncommand -v llama-server >/dev/null || { echo \"✗ no hay llama-server: brew install llama.cpp\"; exit 1; }\nmkdir -p corridas\n\nif [ \"${1:-}\" = bench ]; then\n  M=\"modelos/$(leer GGUF_LLAMA2)\"\n  [ -f \"$M\" ] || { echo \"✗ falta $M: bash laptop/bajar.sh llama2 (≈ 3.8 GB)\"; exit 1; }\n  { echo \"# bench | bench.sh v1 | mac | $(date -Iseconds) | tu-mac\"; echo\n    echo \"### dispositivo\"; sysctl -n machdep.cpu.brand_string\n    # igual que la tabla pública (discusión 15013 de llama.cpp): todas las capas en la GPU, sin y con flash attention\n    echo \"### tabla\"; llama-bench -m \"$M\" -ngl 99 -fa 0,1 2>&1 | grep -E '^\\||^build'\n    echo \"### fin\"; } > corridas/mac-bench.txt\n  cat corridas/mac-bench.txt\n  exit 0\nfi\n\nM=\"modelos/$(leer GGUF_Q4)\"\n[ -f \"$M\" ] || { echo \"✗ falta $M: bash laptop/bajar.sh q4 (≈ 2.5 GB)\"; exit 1; }\nif curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO/health\" >/dev/null; then echo \"✗ ya hay algo en el puerto $PUERTO\"; exit 1; fi\nSALIDA=corridas/mac-q4\nrm -rf \"$SALIDA\"; mkdir -p \"$SALIDA\"\nLOG=\"$SALIDA/llama-server.log\"\necho \"== llama-server en tu Mac: $M, contexto $(leer CONTEXTO), una conversación, sin razonamiento\"\nllama-server -m \"$M\" --alias mac-q4 --host 127.0.0.1 --port $PUERTO -c \"$(leer CONTEXTO)\" -np 1 -ngl 99 -fa on --reasoning off -lv 4 > \"$LOG\" 2>&1 &\nSERVIDOR=$!\ntrap 'kill $SERVIDOR 2>/dev/null' EXIT\nfor _ in $(seq 1 120); do curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO/health\" >/dev/null && break; sleep 0.5; done\npython3 pipeline/cliente.py todo --config mac-q4 --url \"http://127.0.0.1:$PUERTO/v1\" --salida \"$SALIDA\"\nCODIGO=$?\nkill $SERVIDOR 2>/dev/null; wait $SERVIDOR 2>/dev/null; trap - EXIT\n{ echo \"# captura | motor.sh v1 | mac-q4 | $(date -Iseconds) | tu-mac\"; echo\n  echo \"### config\"; echo \"config=mac-q4 imagen=llama-server-$(llama-server --version 2>&1 | grep -m1 '^version' | cut -d' ' -f2) util=-\"\n  echo \"### arranque\"; echo \"estado=listo segundos=0\"\n  echo \"### log\"; grep -E 'build [0-9]|model buffer size|KV buffer size|compute buffer size|offloaded|flash_attn|llama_context: n_ctx  ' \"$LOG\" | cut -c1-400\n  echo \"### fin\"; } > \"$SALIDA/captura.txt\"\nexit $CODIGO",
+          "nota": "Viene en el kit."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 -c \"import json; e = json.load(open('mundo/ia-privada-2/examen.json')); p = e['preguntas'][0]; print(len(e['preguntas']), 'preguntas · la primera:', p['pregunta'], '· espera:', p['espera'])\"\nshasum -a 256 mundo/ia-privada-2/*.json",
+          "nota": "El examen y los prompts, con el sha256 que revisa <code>verificar.py</code>.",
+          "donde": "mac",
+          "salida": "12 preguntas · la primera: ¿De cuántos pesos es la renta mensual, sin IVA? · espera: ['48,500', '48500', '48 500']\n6701b8339dc8f3bf8207ac6a7b4066a92c3ae7b54865a911630528a1d439cc23  mundo/ia-privada-2/examen.json\n2b1a76ca287122196551b30c8717ae712096c9b0415628170ef8dc0a48476226  mundo/ia-privada-2/prompts.json"
+        },
+        {
+          "code": "python3 verificar.py examen",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ examen     las 12 preguntas de IA Privada 2: 10/12 contra un motor que falla una y «piensa» en otra · el razonamiento colado se cuenta\n\n1/1 en verde"
+        },
+        {
+          "code": "bash mac/ensayo.sh",
+          "nota": "En tu Mac (≈ 1.5 min): el GGUF de verdad en su GPU. En una M4: escribe 35.7 tokens/s, lee el prompt largo a 241 tokens/s (12,162 ms para la primera palabra). Varía unos tokens/s entre corridas.",
+          "donde": "mac",
+          "salida": "== llama-server en tu Mac: modelos/Qwen3-4B-Q4_K_M.gguf, contexto 4096, una conversación, sin razonamiento\n✓ mac-q4         corto  TTFT     306 ms · leer     222 tokens/s · escribir  35.7 tokens/s\n✓ mac-q4         largo  TTFT  12,162 ms · leer     241 tokens/s · escribir  29.9 tokens/s\n  (64 s) → corridas/mac-q4/velocidad.json\n✓ mac-q4         examen 12/12 y 12/12 → corridas/mac-q4/examen.json"
+        },
+        {
+          "code": "cat corridas/mac-q4/captura.txt",
+          "nota": "Lo que dijo llama-server al cargar: 2375.91 MiB de pesos en la GPU (304.28 en la CPU: el embedding, que se consulta, no se multiplica) y 576.00 MiB de KV cache para 4,096 tokens: el precálculo «kv», exacto.",
+          "donde": "mac",
+          "salida": "# captura | motor.sh v1 | mac-q4 | 2026-12-12T18:29:36-06:00 | tu-mac\n\n### config\nconfig=mac-q4 imagen=llama-server-1.1.0 util=-\n### arranque\nestado=listo segundos=0\n### log\n0.00.125.363 I cmn  common_param: common_params_print_info: build 12774 (171527522) with AppleClang 21.0.0.21000401 for Darwin arm64\n0.00.397.970 I load_tensors: offloaded 37/37 layers to GPU\n0.00.397.974 I load_tensors:   CPU_Mapped model buffer size =   304.28 MiB\n0.00.397.975 I load_tensors:  MTL0_Mapped model buffer size =  2375.91 MiB\n0.00.400.666 I llama_context: n_ctx                 = 4096\n0.00.400.667 I llama_context: flash_attn            = enabled\n0.00.497.358 I llama_kv_cache:       MTL0 KV buffer size =   576.00 MiB\n0.00.510.193 I sched_reserve:       MTL0 compute buffer size =    82.33 MiB\n0.00.510.197 I sched_reserve:        CPU compute buffer size =    24.02 MiB\n### fin"
+        },
+        {
+          "code": "bash laptop/bajar.sh llama2 && bash mac/ensayo.sh bench",
+          "nota": "Opcional, en tu Mac: 3.8 GB y ≈ 1.5 min. En una M4, Llama 2 7B escribe a 22.15 tokens/s (tg128 sin FA); la RTX 2060 SUPER de la tabla pública, a 60.04.",
+          "donde": "mac",
+          "salida": "# bench | bench.sh v1 | mac | 2026-12-12T18:29:36-06:00 | tu-mac\n\n### dispositivo\nApple M4\n### tabla\n| model                          |       size |     params | backend    | threads |  fa |            test |                  t/s |\n| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |\n| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   0 |           pp512 |        137.04 ± 4.32 |\n| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   0 |           tg128 |         22.15 ± 1.09 |\n| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   1 |           pp512 |        128.95 ± 1.34 |\n| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   1 |           tg128 |         23.34 ± 0.48 |\nbuild: 171527522 (12774)\n### fin"
+        },
+        {
+          "code": "python3 verificar.py mac",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mac        tu Mac: escribe 35.7 tokens/s, lee 241 (largo) · examen 12/12 · KV de 576 MiB para 4,096 tokens, la cuenta de cabe.py · bench de tu Mac también\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py examen mac</code> en verde: 10/12 contra el motor de mentiras que falla una y «piensa» en otra; y tu ensayo con los prompts y el examen de IA Privada 2 (12/12 y 12/12 en una M4), sin razonamiento, y el KV de 576 MiB.",
+      "ojo": "Si el examen sale bajo y las respuestas empiezan con <code>&lt;think&gt;</code>, el razonamiento está prendido: no es el modelo. Y si el ensayo dice que el puerto 8501 está ocupado, quedó un llama-server de antes: <code>pkill llama-server</code>."
+    },
+    {
+      "n": 5,
+      "id": "captura",
+      "titulo": "Leer lo que deja la laptop",
+      "objetivo": "leer_windows(), leer_log(), diagnostico(), leer_captura(), leer_bench() y revisar(): cada captura de la laptop, en datos.",
+      "conceptos": [
+        "backend-atencion",
+        "kv-cache"
+      ],
+      "explica": "<code>motor.sh</code> deja una captura por configuración, en secciones <code>### nombre</code>: la VRAM que ve Windows antes y con el motor arriba (con <code>nvidia-smi.exe</code>: la tarjeta es una sola, y Windows ve también lo de WSL), el comando, cuántos segundos tardó en contestar y las líneas del log del motor que importan. Los motores dicen mucho al arrancar. vLLM: «Model loading took X GiB» (los pesos), «Available KV cache memory» y «GPU KV cache size: N tokens» (lo que quedó para conversaciones), y en su log de DEBUG, con qué corre: el <b>backend de atención</b> (el código que calcula la atención; en Turing, <code>TRITON_ATTN</code>, porque FlashAttention pide compute capability 8.0) y el kernel de AWQ (<code>Marlin</code>, que acepta 7.5). llama.cpp: el tamaño de cada buffer (pesos, KV, cálculo) por dispositivo, cuántas capas subió a la GPU y si prendió flash attention, que en Turing sí usa los tensor cores. Si no arrancó, el motivo está en las últimas líneas: <code>diagnostico()</code> reconoce BF16 en una tarjeta 7.5, la memoria libre que no alcanza a <code>UTIL</code>, el KV cache que no alcanza al contexto (y el contexto que sí cabe) y el OOM. <code>revisar()</code> compara cada captura con tu ficha: una captura de otra laptop mezclaría la memoria de una tarjeta con la de otra.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/captura.py",
+          "code": "\"\"\"Paso 5: leer lo que dejó la laptop. Cada captura de laptop/motor.sh (entrada/<config>/captura.txt) y la de\nlaptop/bench.sh (entrada/bench.txt) se vuelven datos: cuánta VRAM vio Windows, si el motor arrancó, cuánto ocuparon los pesos\ny el KV cache según el propio motor, con qué backend corrió y, si no arrancó, por qué.\n\n    python pipeline/captura.py                       # todas las de entrada/: un resumen por captura\n    python pipeline/captura.py entrada/awq-vllm/captura.txt\n\nContrato:\n- leer_windows(linea) -> dict | None: una línea de nvidia-smi.exe («NVIDIA GeForce RTX 2060, 6144 MiB, 812 MiB, 581.57») →\n  {\"nombre\", \"total_mib\", \"usada_mib\", \"driver\"}; None si la línea no tiene esa forma.\n- leer_log(lineas) -> dict con lo que encuentre (lo que no está, no va):\n  · vLLM: \"version\", \"backend\" (de «Using X attention backend»), \"kernel_awq\" (de «Using X for AutoAWQMarlinLinearMethod»,\n    o \"sin optimizar\" si dice «unoptimized AWQ»), \"pesos_gib\" («Model loading took X GiB»), \"kv_gib\" («Available KV cache\n    memory: X GiB»), \"kv_tokens\" («GPU KV cache size: N tokens», N con comas), \"concurrencia\" («Maximum concurrency for N\n    tokens per request: X x»), \"extensible\" (False si dice «Disabling the extensible KV cache»).\n  · llama.cpp: \"build\" («build: N (hash)» o «build N (hash)», el número), \"pesos_gpu_mib\" y \"pesos_cpu_mib\" (la suma de\n    «model buffer size» de los buffers CUDA/Metal y de los CPU), \"kv_mib\" («KV buffer size»), \"calculo_mib» («compute buffer\n    size», los que no son CPU), \"capas\" («offloaded N/M layers» → \"N/M\"), \"flash_attn\" (enabled/disabled/auto).\n- diagnostico(lineas) -> tuple[str, str]: por qué no arrancó, de las líneas de error y de log: (\"bf16\", …) si pide BF16 en\n  una tarjeta < 8.0; (\"util\", …) si la memoria libre no alcanza a UTIL; (\"kv-corto\", …) si el KV cache no alcanza al\n  contexto (con el contexto que sí cabe, si lo dice); (\"oom\", …) si se acabó la memoria; (\"otro\", última línea) si no.\n- leer_captura(texto) -> dict: {\"config\", \"fecha\", \"imagen\", \"estado\" (listo | no-arranco), \"segundos\", \"antes\", \"arriba\",\n  \"despues\" (leer_windows de cada sección, o None), \"motor_mib\" (arriba − antes: lo que tomó el motor), \"log\" (leer_log),\n  \"por_que\" (diagnostico, solo si no arrancó)}. ValueError si la primera línea no es la cabecera de motor.sh.\n- leer_bench(texto) -> dict: {\"dispositivo\" (solo el nombre de la tarjeta), \"build\", \"segundos\", \"filas\": [{\"fa\", \"prueba\",\n  \"tps\", \"mas_menos\"}]}.\n  ValueError si no es de bench.sh o si no trae tabla.\n- revisar(cap, carpeta, ficha) -> list[str]: lo que no cuadra: la cabecera dice otra configuración que su carpeta; la\n  tarjeta o su VRAM no son las de la ficha (la captura es de otra laptop).\n\"\"\"\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import BENCH, CAB_BENCH, CAB_CAPTURA, CONFIGS, FICHA, carpeta, leer_json, leer_texto, secciones  # noqa: E402\n\n\ndef _num(s: str) -> float:\n    return float(s.replace(\",\", \"\"))\n\n\ndef leer_windows(linea: str) -> dict | None:\n    m = re.match(r\"\\s*(.+?),\\s*(\\d+)\\s*MiB,\\s*(\\d+)\\s*MiB,\\s*([\\d.]+)\\s*$\", linea)\n    if not m:\n        return None\n    return {\"nombre\": m.group(1), \"total_mib\": int(m.group(2)), \"usada_mib\": int(m.group(3)), \"driver\": m.group(4)}\n\n\ndef leer_log(lineas: list[str]) -> dict:\n    out: dict = {}\n    gpu = cpu = calc = 0.0\n    hay_pesos = hay_calc = False\n    for l in lineas:\n        if m := re.search(r\"API server version ([\\w.+-]+)\", l):\n            out[\"version\"] = m.group(1)\n        if m := re.search(r\"Using (\\w+) attention backend\", l):\n            out[\"backend\"] = m.group(1)\n        if m := re.search(r\"Using (\\w+) for AutoAWQMarlinLinearMethod\", l):\n            out[\"kernel_awq\"] = m.group(1)\n        if \"unoptimized AWQ\" in l:\n            out[\"kernel_awq\"] = \"sin optimizar\"\n        if m := re.search(r\"Model loading took ([\\d.]+) GiB\", l):\n            out[\"pesos_gib\"] = float(m.group(1))\n        if m := re.search(r\"Available KV cache memory: ([\\d.]+) GiB\", l):\n            out[\"kv_gib\"] = float(m.group(1))\n        if m := re.search(r\"KV cache size: ([\\d,]+) tokens\", l):\n            out[\"kv_tokens\"] = int(_num(m.group(1)))\n        if m := re.search(r\"Maximum concurrency for [\\d,]+ tokens per request: ([\\d.]+)x\", l):\n            out[\"concurrencia\"] = float(m.group(1))\n        if \"Disabling the extensible KV cache\" in l:\n            out[\"extensible\"] = False\n        if m := re.search(r\"build:? (\\d+) \\(([0-9a-f]+)\\)\", l):\n            out[\"build\"] = int(m.group(1))\n        if m := re.search(r\"(\\S+) model buffer size =\\s*([\\d.]+) MiB\", l):\n            hay_pesos = True\n            if m.group(1).upper().startswith(\"CPU\"):\n                cpu += float(m.group(2))\n            else:\n                gpu += float(m.group(2))\n        if m := re.search(r\"(\\S+) KV buffer size =\\s*([\\d.]+) MiB\", l):\n            out[\"kv_mib\"] = out.get(\"kv_mib\", 0.0) + float(m.group(2))\n        if (m := re.search(r\"(\\S+) compute buffer size =\\s*([\\d.]+) MiB\", l)) and not m.group(1).upper().startswith(\"CPU\"):\n            hay_calc, calc = True, calc + float(m.group(2))\n        if m := re.search(r\"offloaded (\\d+)/(\\d+) layers\", l):\n            out[\"capas\"] = f\"{m.group(1)}/{m.group(2)}\"\n        if m := re.search(r\"flash_attn\\s*=\\s*(\\w+)\", l):\n            out[\"flash_attn\"] = m.group(1)\n    if hay_pesos:\n        out[\"pesos_gpu_mib\"], out[\"pesos_cpu_mib\"] = round(gpu, 2), round(cpu, 2)\n    if hay_calc:\n        out[\"calculo_mib\"] = round(calc, 2)\n    return out\n\n\ndef diagnostico(lineas: list[str]) -> tuple[str, str]:\n    texto = \"\\n\".join(lineas)\n    if \"Bfloat16 is only supported\" in texto:\n        return \"bf16\", \"pidió BF16 y la tarjeta es compute capability 7.5: Turing no tiene BF16 (va --dtype half)\"\n    if \"less than desired GPU memory utilization\" in texto or \"Free memory on device\" in texto:\n        return \"util\", \"la memoria libre no alcanza a lo que pide --gpu-memory-utilization (Windows ya ocupa una parte)\"\n    if \"KV cache is needed, which is larger than the available KV cache memory\" in texto:\n        m = re.search(r\"estimated maximum model length is (\\d+)\", texto)\n        cabe = f\": con lo que queda cabe un contexto de {int(m.group(1)):,} tokens\" if m else \"\"\n        return \"kv-corto\", f\"los pesos cupieron pero el KV cache no alcanza al contexto pedido{cabe}\"\n    if re.search(r\"out of memory|OutOfMemory|cudaMalloc failed|failed to allocate\", texto, re.I):\n        return \"oom\", \"se acabó la memoria de la GPU al cargar (los pesos no caben)\"\n    ultima = next((l for l in reversed(lineas) if l.strip()), \"\")\n    return \"otro\", ultima[:200]\n\n\ndef leer_captura(texto: str) -> dict:\n    s = secciones(texto)\n    cab = s[\"cabecera\"][0] if s[\"cabecera\"] else \"\"\n    if not cab.startswith(CAB_CAPTURA):\n        raise ValueError(\"no es una captura de laptop/motor.sh (la primera línea debe ser «\" + CAB_CAPTURA + \" | …»)\")\n    partes = [p.strip() for p in cab.split(\"|\")]\n    conf = dict(kv.split(\"=\", 1) for kv in \" \".join(s.get(\"config\", [])).split() if \"=\" in kv)\n    arr = dict(kv.split(\"=\", 1) for kv in \" \".join(s.get(\"arranque\", [])).split() if \"=\" in kv)\n    win = {k: leer_windows(s[k][0]) if s.get(k) else None for k in (\"windows-antes\", \"windows-arriba\", \"windows-despues\")}\n    antes, arriba = win[\"windows-antes\"], win[\"windows-arriba\"]\n    estado = arr.get(\"estado\", \"no-arranco\")\n    out = {\"config\": partes[2] if len(partes) > 2 else conf.get(\"config\"), \"fecha\": partes[3] if len(partes) > 3 else None,\n           \"imagen\": conf.get(\"imagen\"), \"estado\": estado, \"segundos\": int(arr[\"segundos\"]) if arr.get(\"segundos\", \"\").isdigit() else None,\n           \"antes\": antes, \"arriba\": arriba, \"despues\": win[\"windows-despues\"],\n           \"motor_mib\": arriba[\"usada_mib\"] - antes[\"usada_mib\"] if antes and arriba else None,\n           \"log\": leer_log(s.get(\"log\", []))}\n    if estado != \"listo\":\n        out[\"por_que\"] = list(diagnostico(s.get(\"error\", []) + s.get(\"log\", [])))\n    return out\n\n\ndef leer_bench(texto: str) -> dict:\n    s = secciones(texto)\n    if not (s[\"cabecera\"] and s[\"cabecera\"][0].startswith(CAB_BENCH)):\n        raise ValueError(\"no es una captura de laptop/bench.sh (la primera línea debe ser «\" + CAB_BENCH + \" | …»)\")\n    tabla = s.get(\"tabla\", [])\n    filas, cols, build = [], None, None\n    for l in tabla:\n        if m := re.match(r\"build:? ([0-9a-f]+) \\((\\d+)\\)\", l):\n            build = f\"{m.group(1)} ({m.group(2)})\"\n            continue\n        celdas = [c.strip() for c in l.strip().strip(\"|\").split(\"|\")]\n        if cols is None:\n            cols = celdas\n            continue\n        if set(\"\".join(celdas)) <= set(\"-: \"):\n            continue\n        f = dict(zip(cols, celdas))\n        m = re.match(r\"([\\d.]+)\\s*±\\s*([\\d.]+)\", f.get(\"t/s\", \"\"))\n        if m:\n            filas.append({\"fa\": int(f.get(\"fa\", \"0\")), \"prueba\": f.get(\"test\"), \"tps\": float(m.group(1)), \"mas_menos\": float(m.group(2))})\n    if not filas:\n        raise ValueError(\"la captura de bench no trae la tabla de llama-bench (¿falló? lee su sección error)\")\n    dur = \" \".join(s.get(\"duracion\", []))\n    disp = \" \".join(s.get(\"dispositivo\", [])).strip()\n    if m := re.search(r\"Device \\d+: (.+?), compute capability\", disp):      # llama-bench con CUDA: «Device 0: NVIDIA …, compute capability 7.5»\n        disp = m.group(1)\n    return {\"dispositivo\": disp or None, \"build\": build,\n            \"segundos\": int(dur.split(\"=\")[1]) if dur.startswith(\"segundos=\") else None, \"filas\": filas}\n\n\ndef revisar(cap: dict, carpeta_: str, ficha: dict | None) -> list[str]:\n    malo = []\n    if cap[\"config\"] != carpeta_:\n        malo.append(f\"la captura dice «{cap['config']}» y está en entrada/{carpeta_}/: ¿la copiaste a la carpeta equivocada?\")\n    if ficha and cap[\"antes\"]:\n        g = ficha[\"gpu\"]\n        if cap[\"antes\"][\"nombre\"] != g[\"nombre\"] or cap[\"antes\"][\"total_mib\"] != g[\"vram_mib\"]:\n            malo.append(f\"la captura es de una {cap['antes']['nombre']} de {cap['antes']['total_mib']:,} MiB y tu ficha dice \"\n                        f\"{g['nombre']} de {g['vram_mib']:,} MiB: es de otra laptop\")\n    return malo\n\n\n# ---------------------------------------------------------------- plomería (viene dada)\ndef resumen(cap: dict) -> str:\n    l = [f\"{cap['config']}: {cap['estado']}\" + (f\" en {cap['segundos']} s\" if cap[\"segundos\"] is not None else \"\")]\n    if cap[\"motor_mib\"] is not None:\n        l.append(f\"  Windows: {cap['antes']['usada_mib']:,} MiB ocupados antes, {cap['arriba']['usada_mib']:,} con el motor → el motor tomó {cap['motor_mib']:,} MiB\")\n    for k, v in cap[\"log\"].items():\n        l.append(f\"  {k}: {v}\")\n    if cap.get(\"por_que\"):\n        l.append(f\"  por qué no arrancó [{cap['por_que'][0]}]: {cap['por_que'][1]}\")\n    return \"\\n\".join(l)\n\n\nif __name__ == \"__main__\":\n    ficha = leer_json(FICHA)\n    rutas = [Path(a) for a in sys.argv[1:]] or [carpeta(c) / \"captura.txt\" for c in CONFIGS]\n    for r in rutas:\n        if not r.exists():\n            print(f\"— falta {r.relative_to(RAIZ) if r.is_absolute() else r}\")\n            continue\n        cap = leer_captura(leer_texto(r))\n        print(resumen(cap))\n        for m in revisar(cap, r.parent.name, ficha):\n            print(f\"  ✗ {m}\")\n    if not sys.argv[1:] and BENCH.exists():\n        b = leer_bench(leer_texto(BENCH))\n        print(f\"bench ({b['dispositivo'] or 'sin dispositivo'}, build {b['build']}):\")\n        for f in b[\"filas\"]:\n            print(f\"  {f['prueba']} {'con' if f['fa'] else 'sin'} flash attention: {f['tps']:,.2f} ± {f['mas_menos']:.2f} tokens/s\")",
+          "nota": "El contrato va arriba; <code>resumen()</code> y <code>main()</code> vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -n \"^### \" entrada/awq-vllm/captura.txt; echo\nsed -n \"/^### log/,/^### fin/p\" entrada/awq-vllm/captura.txt | cut -c1-160",
+          "nota": "Una captura de MUESTRA del laboratorio: la forma exacta de la real, cifras del kit.",
+          "donde": "mac",
+          "salida": "3:### config\n5:### comando\n7:### windows-antes\n9:### arranque\n11:### windows-arriba\n13:### windows-despues\n15:### log\n23:### fin\n\n### log\n(APIServer pid=1) INFO 12-12 19:01:11 [api_server.py:1838] vLLM API server version 0.35.0\n(EngineCore_DP0 pid=213) DEBUG 12-12 19:03:23 [cuda.py:412] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].\n(EngineCore_DP0 pid=213) DEBUG 12-12 19:03:23 [awq_marlin.py:296] Using MarlinLinearKernel for AutoAWQMarlinLinearMethod\n(EngineCore_DP0 pid=213) INFO 12-12 19:03:23 [gpu_model_runner.py:3104] Model loading took 2.52 GiB memory and 38.412907 seconds\n(EngineCore_DP0 pid=213) INFO 12-12 19:03:23 [gpu_worker.py:402] Available KV cache memory: 1.42 GiB\n(EngineCore_DP0 pid=213) INFO 12-12 19:03:23 [kv_cache_utils.py:1311] GPU KV cache size: 10,318 tokens\n(EngineCore_DP0 pid=213) INFO 12-12 19:03:23 [kv_cache_utils.py:1316] Maximum concurrency for 4,096 tokens per request: 2.52x\n### fin"
+        },
+        {
+          "code": "python3 pipeline/captura.py",
+          "nota": "Las 4 capturas de muestra. vLLM con AWQ toma 5,549 MiB aunque sus pesos sean 2.5 GiB: se queda con todo su presupuesto y lo vuelve KV cache. llama.cpp toma solo lo que pide.",
+          "donde": "mac",
+          "salida": "awq-vllm: listo en 214 s\n  Windows: 312 MiB ocupados antes, 5,861 con el motor → el motor tomó 5,549 MiB\n  version: 0.35.0\n  backend: TRITON_ATTN\n  kernel_awq: MarlinLinearKernel\n  pesos_gib: 2.52\n  kv_gib: 1.42\n  kv_tokens: 10318\n  concurrencia: 2.52\nq4-llama: listo en 71 s\n  Windows: 311 MiB ocupados antes, 3,894 con el motor → el motor tomó 3,583 MiB\n  build: 13030\n  capas: 37/37\n  flash_attn: enabled\n  kv_mib: 576.0\n  pesos_gpu_mib: 2375.91\n  pesos_cpu_mib: 304.28\n  calculo_mib: 317.77\nfp16-17b-vllm: listo en 187 s\n  Windows: 314 MiB ocupados antes, 5,852 con el motor → el motor tomó 5,538 MiB\n  version: 0.35.0\n  backend: TRITON_ATTN\n  pesos_gib: 3.8\n  kv_gib: 0.12\n  kv_tokens: 1123\n  concurrencia: 1.1\nfp16-4b-vllm: no-arranco en 96 s\n  version: 0.35.0\n  backend: TRITON_ATTN\n  por qué no arrancó [oom]: se acabó la memoria de la GPU al cargar (los pesos no caben)\nbench (NVIDIA GeForce RTX 2060, build 6f1e2a9c0 (13030)):\n  pp512 sin flash attention: 1,184.62 ± 11.40 tokens/s\n  tg128 sin flash attention: 49.83 ± 0.21 tokens/s\n  pp512 con flash attention: 1,297.05 ± 8.77 tokens/s\n  tg128 con flash attention: 50.61 ± 0.18 tokens/s"
+        },
+        {
+          "code": "sed -n \"/^### error/,/^### fin/p\" entrada/fp16-4b-vllm/captura.txt | cut -c1-200",
+          "nota": "El 4B en FP16 (con <code>--load-format dummy</code>: pesos al azar con la forma de los de verdad, sin bajar 8 GB): el OOM, como lo predijo <code>cabe.py</code>.",
+          "donde": "mac",
+          "salida": "### error\n(EngineCore_DP0 pid=219)     param_data = torch.empty(shape, dtype=dtype, device=device)\n(EngineCore_DP0 pid=219) torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 194.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 0 bytes is free. Of the allocated memory 5.07 GiB is \n(APIServer pid=1) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n### fin"
+        },
+        {
+          "code": "python3 verificar.py captura entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ captura    las 6 capturas de muestra: memoria del motor, backend y kernel de vLLM, buffers de llama.cpp, el OOM, 3 diagnósticos, el bench y la otra laptop\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060) · 4 capturas (MUESTRAS) de esa tarjeta · velocidad y examen de 3, sin «pensar»\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py captura entrada</code> en verde: la memoria que tomó cada motor, el backend y el kernel, los buffers de llama.cpp, el OOM, tres diagnósticos, el bench y la captura de la otra laptop detectada.",
+      "ojo": "Los números de vLLM traen comas de miles («10,318 tokens») y el log de llama.cpp, una marca de tiempo al principio de cada línea: las expresiones regulares tienen que aguantar las dos cosas."
+    },
+    {
+      "n": 6,
+      "id": "laptop",
+      "titulo": "En la laptop: los cuatro motores y el bench",
+      "objetivo": "Copiar caso.env y laptop/ a la laptop, bajar el GGUF, correr las 4 configuraciones desde tu Mac con mac/correr.sh, y llama-bench.",
+      "conceptos": [
+        "tunel",
+        "motor"
+      ],
+      "explica": "La laptop corre los motores; tu Mac, el cliente. <code>mac/correr.sh &lt;config&gt;</code> hace todo en orden: arranca el motor en la laptop (<code>motor.sh arrancar</code>, por SSH), abre un <b>túnel de SSH</b> (el puerto 8500 de tu Mac se vuelve el 8000 de la laptop, cifrado y con tu llave), corre tu <code>cliente.py</code> (velocidad y examen), para el motor y trae la captura. El motor escucha <b>solo</b> en <code>127.0.0.1</code> de la laptop: ni vLLM ni llama-server traen contraseña por omisión, y Docker, con <code>-p 8000:8000</code>, lo publicaría en toda la red de tu casa, por encima del firewall de Ubuntu. La primera vez de cada motor tarda: la imagen de vLLM pesa ≈ 10 GB y baja el modelo de Hugging Face; la de llama.cpp trae el código de Turing como PTX, y el driver lo compila la primera vez (se guarda en <code>cache/nv</code>). El 4B en FP16 va con pesos al azar (<code>--load-format dummy</code>): ocupan lo mismo y no se bajan 8 GB solo para ver que no caben. Antes de empezar, cierra en Windows lo que use la GPU (juegos, videos): lo que ocupe Windows se lo quitas a los motores.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "laptop/motor.sh",
+          "code": "#!/usr/bin/env bash\n# Arranca (y para) un motor de LLM en la GPU de la laptop, una configuración a la vez (estación 5 de «Tu GPU en casa»). Corre\n# en Ubuntu (WSL2) de la laptop; se lanza desde tu Mac (mac/correr.sh lo hace por ti):\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh arrancar awq-vllm'      # vLLM con Qwen3-4B-AWQ (4 bits)\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh arrancar q4-llama'      # llama-server con el GGUF Q4_K_M del 4B\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh arrancar fp16-17b-vllm' # vLLM con Qwen3-1.7B en FP16\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh arrancar fp16-4b-vllm'  # vLLM con Qwen3-4B en FP16: NO cabe, a propósito\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh parar'                  # cierra la captura y quita el contenedor\n#   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/motor.sh estado'\n# El motor escucha SOLO en 127.0.0.1:8000 de la laptop: tu Mac llega por un túnel de SSH (8500 → 8000). Sin llave y sin\n# cifrado, un LLM abierto a la red de la casa lo usa cualquiera que esté en ella.\n# Deja ~/dojo/cuantizar/capturas/<config>.txt: la VRAM que ve Windows antes y con el motor arriba, el comando, cuánto tardó en\n# arrancar y las líneas del log del motor que dicen cuánta memoria usó (pesos, KV cache) y con qué (backend, versión).\n# Antes: la estación 2 (Docker Engine con el NVIDIA Container Toolkit) y, para q4-llama, el GGUF (bash laptop/bajar.sh q4).\nset -euo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nACCION=\"${1:-}\"\nCONFIG=\"${2:-}\"\nNOMBRE=\"dojo-motor\"                                   # un solo motor a la vez: la VRAM es una\nSMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\nCONSULTA=\"--query-gpu=name,memory.total,memory.used,driver_version --format=csv,noheader\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\n# shellcheck disable=SC2086\nwindows() { \"$SMI_WIN\" $CONSULTA 2>&1 | tr -d '\\r' || echo \"[nvidia-smi.exe no respondió]\"; }\n# Las líneas del log que se quedan en la captura: versión, backend de atención, kernel de AWQ, memoria (pesos, KV cache,\n# buffers) y los errores que esta estación sabe leer. Son pocas a propósito: el log de DEBUG trae miles.\nPATRONES='API server version|version [0-9]|build [0-9]|attention backend|AutoAWQMarlin|unoptimized AWQ|Falling back|[Ee]xtensible|Model loading took|Available KV cache memory|KV cache size|[Mm]aximum concurrency|model buffer size|KV buffer size|compute buffer size|offloaded|flash_attn|n_ctx +=|[Ee]rror|out of memory|OutOfMemory|Free memory on device|less than desired|maximum context length|exceeds the available context|Bfloat16|compute capability'\n\n[ -f \"$KIT/caso.env\" ] || { echo \"no encuentro $KIT/caso.env: copia el kit desde la Mac (el paso «copiar» del README)\"; exit 1; }\ncommand -v docker >/dev/null || { echo \"no hay docker en WSL: es la estación 2 (wsl/instalar.sh)\"; exit 1; }\nVLLM=\"$(leer VLLM_IMAGEN)\"; LLAMA=\"$(leer LLAMA_IMAGEN)\"\nUTIL=\"$(leer UTIL)\"; CONTEXTO=\"$(leer CONTEXTO)\"; CONTEXTO_17B=\"$(leer CONTEXTO_17B)\"; ESPERA=\"$(leer ESPERA_S)\"\nmkdir -p \"$KIT/capturas\" \"$KIT/cache/hf\" \"$KIT/cache/nv\"\n\nif [ \"$ACCION\" = estado ]; then\n  docker ps -a --filter \"name=^${NOMBRE}$\" --format '{{.Names}} {{.Status}} {{.Image}}'\n  curl -s --max-time 3 http://127.0.0.1:8000/v1/models || echo \"(nadie contesta en 127.0.0.1:8000)\"\n  exit 0\nfi\n\nif [ \"$ACCION\" = parar ]; then\n  ACTUAL=\"$(cat \"$KIT/capturas/.actual\" 2>/dev/null || true)\"\n  [ -n \"$ACTUAL\" ] || { echo \"no hay ninguna captura abierta (¿ya paraste?)\"; docker rm -f \"$NOMBRE\" >/dev/null 2>&1 || true; exit 0; }\n  CAP=\"$KIT/capturas/$ACTUAL.txt\"\n  { echo \"### windows-despues\"; windows\n    echo \"### log\"; docker logs \"$NOMBRE\" 2>&1 | grep -E \"$PATRONES\" | cut -c1-400 | head -n 120\n    echo \"### fin\"; } >> \"$CAP\"\n  docker rm -f \"$NOMBRE\" >/dev/null\n  rm -f \"$KIT/capturas/.actual\"\n  echo \"Listo: $CAP (el motor quedó apagado). En tu Mac: scp laptop-dojo:~/dojo/cuantizar/capturas/$ACTUAL.txt entrada/$ACTUAL/captura.txt\"\n  exit 0\nfi\n\n[ \"$ACCION\" = arrancar ] || { echo \"uso: bash $0 arrancar <awq-vllm|q4-llama|fp16-17b-vllm|fp16-4b-vllm> | parar | estado\"; exit 2; }\n# vLLM: --dtype half (VLLM_DTYPE de caso.env) porque Turing (cc 7.5) no tiene BF16; --max-num-seqs 1 porque esta estación mide a UNA persona;\n# --no-enable-prefix-caching para que la segunda vez que llega el mismo prompt no se lo salte (mediría la cache, no el modelo);\n# el razonamiento de Qwen3 apagado (como en IA Privada): si no, gasta los tokens del examen «pensando».\nVLLM_COMUN=(--host 0.0.0.0 --port 8000 --served-model-name \"$CONFIG\" --dtype \"$(leer VLLM_DTYPE)\" --max-num-seqs 1 --gpu-memory-utilization \"$UTIL\"\n            --no-enable-prefix-caching --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}')\ncase \"$CONFIG\" in\n  awq-vllm)      IMAGEN=\"$VLLM\";  ARGS=(serve Qwen/Qwen3-4B-AWQ --revision \"$(leer REV_4B_AWQ)\" --max-model-len \"$CONTEXTO\" \"${VLLM_COMUN[@]}\") ;;\n  fp16-17b-vllm) IMAGEN=\"$VLLM\";  ARGS=(serve Qwen/Qwen3-1.7B --revision \"$(leer REV_17B)\" --max-model-len \"$CONTEXTO_17B\" \"${VLLM_COMUN[@]}\") ;;\n  # --load-format dummy: pesos al azar con la forma de los de verdad. Ocupan lo mismo (8 GB en FP16) y no se bajan 8 GB solo\n  # para ver que no caben. Si arrancara, contestaría basura: aquí solo importa la memoria.\n  fp16-4b-vllm)  IMAGEN=\"$VLLM\";  ARGS=(serve Qwen/Qwen3-4B --revision \"$(leer REV_4B)\" --load-format dummy --max-model-len \"$CONTEXTO\" \"${VLLM_COMUN[@]}\") ;;\n  q4-llama)      IMAGEN=\"$LLAMA\"\n                 [ -f \"$KIT/modelos/$(leer GGUF_Q4)\" ] || { echo \"falta modelos/$(leer GGUF_Q4): bash $KIT/laptop/bajar.sh q4 (≈ 2.5 GB, una vez)\"; exit 1; }\n                 # -ngl 99: todas las capas en la GPU; -np 1: una conversación a la vez; -fa on: flash attention, que en\n                 # llama.cpp sí usa los Tensor Cores de Turing; --reasoning off: sin «pensar», como en vLLM; -lv 4: que el log diga\n                 # cuánta memoria reservó (pesos, KV cache, buffers de cálculo); con el nivel de omisión no lo dice.\n                 ARGS=(-m \"/modelos/$(leer GGUF_Q4)\" --alias \"$CONFIG\" --host 0.0.0.0 --port 8000 -c \"$CONTEXTO\" -np 1 -ngl 99 -fa on\n                       --reasoning off --metrics -lv 4) ;;\n  *) echo \"configuración desconocida: «$CONFIG» (awq-vllm, q4-llama, fp16-17b-vllm, fp16-4b-vllm)\"; exit 2 ;;\nesac\n\nif docker ps -a --format '{{.Names}}' | grep -qx \"$NOMBRE\"; then\n  echo \"ya hay un motor ($(docker ps -a --filter \"name=^${NOMBRE}$\" --format '{{.Image}} {{.Status}}')): bash $0 parar, y vuelve a arrancar\"; exit 1\nfi\necho \"== la imagen $IMAGEN (la primera vez baja varios GB: vLLM ≈ 10, llama.cpp ≈ 2)\" >&2\ndocker image inspect \"$IMAGEN\" >/dev/null 2>&1 || docker pull \"$IMAGEN\" >&2\n\nCAP=\"$KIT/capturas/$CONFIG.txt\"\necho \"$CONFIG\" > \"$KIT/capturas/.actual\"\n# -p 127.0.0.1:8000:8000: el puerto solo en la laptop (nunca 8000:8000, que lo abre a toda la red).\n# --ipc=host: vLLM usa memoria compartida entre sus procesos. -v …/hf: los pesos que baja vLLM se quedan para la próxima vez.\nRUN=(docker run -d --name \"$NOMBRE\" --gpus all --ipc=host -p 127.0.0.1:8000:8000\n     -v \"$KIT/cache/hf\":/root/.cache/huggingface -v \"$KIT/modelos\":/modelos:ro -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1)\n# vLLM: VLLM_LOGGING_LEVEL=DEBUG porque las dos líneas que dicen CON QUÉ corre (el backend de atención y el kernel de AWQ)\n# solo salen en DEBUG. llama.cpp: su código para Turing viene como PTX y el driver lo compila al primer arranque (minutos);\n# CUDA_CACHE_PATH en cache/nv guarda lo compilado para la siguiente vez.\nif [ \"$IMAGEN\" = \"$VLLM\" ]; then\n  RUN+=(--entrypoint vllm -e VLLM_LOGGING_LEVEL=DEBUG)\nelse\n  RUN+=(-e CUDA_CACHE_PATH=/cache/nv -e CUDA_CACHE_MAXSIZE=4294967296 -v \"$KIT/cache/nv\":/cache/nv)\nfi\n{ echo \"# captura | motor.sh v1 | $CONFIG | $(date -Iseconds) | $(hostname)\"\n  echo\n  echo \"### config\"; echo \"config=$CONFIG imagen=$IMAGEN util=$UTIL\"\n  echo \"### comando\"; printf '%q ' \"${RUN[@]}\" \"$IMAGEN\" \"${ARGS[@]}\"; echo\n  echo \"### windows-antes\"; windows; } > \"$CAP\"\n\nT0=$(date +%s)\n\"${RUN[@]}\" \"$IMAGEN\" \"${ARGS[@]}\" >/dev/null\necho \"== esperando a que conteste /v1/models (hasta ${ESPERA} s: la primera vez baja el modelo)\" >&2\nESTADO=no-arranco\nwhile [ $(( $(date +%s) - T0 )) -lt \"$ESPERA\" ]; do\n  if curl -sf --max-time 3 http://127.0.0.1:8000/v1/models >/dev/null; then ESTADO=listo; break; fi\n  [ \"$(docker inspect -f '{{.State.Running}}' \"$NOMBRE\" 2>/dev/null)\" = true ] || break\n  sleep 5\ndone\nSEG=$(( $(date +%s) - T0 ))\nif [ \"$ESTADO\" = listo ]; then\n  sleep 3   # que termine de reservar lo suyo\n  { echo \"### arranque\"; echo \"estado=listo segundos=$SEG\"\n    echo \"### windows-arriba\"; windows; } >> \"$CAP\"\n  cat \"$CAP\"\n  echo >&2\n  echo \"Arriba: $CONFIG en 127.0.0.1:8000 de la laptop. Mide desde tu Mac (mac/correr.sh lo hace) y luego: bash $0 parar\" >&2\n  exit 0\nfi\nCODIGO=\"$(docker inspect -f '{{.State.ExitCode}}' \"$NOMBRE\" 2>/dev/null || echo '?')\"\n{ echo \"### arranque\"; echo \"estado=no-arranco segundos=$SEG codigo=$CODIGO\"\n  echo \"### windows-despues\"; windows\n  echo \"### log\"; docker logs \"$NOMBRE\" 2>&1 | grep -E \"$PATRONES\" | cut -c1-400 | head -n 120\n  echo \"### error\"; docker logs \"$NOMBRE\" 2>&1 | tail -n 25 | cut -c1-400\n  echo \"### fin\"; } >> \"$CAP\"\ndocker rm -f \"$NOMBRE\" >/dev/null\nrm -f \"$KIT/capturas/.actual\"\ncat \"$CAP\"\necho >&2\necho \"$CONFIG no arrancó (en ${SEG} s). La captura está en $CAP: lee su sección error.\" >&2\nexit 3",
+          "nota": "Viene en el kit; corre en la laptop."
+        },
+        {
+          "lang": "bash",
+          "path": "mac/correr.sh",
+          "code": "#!/usr/bin/env bash\n# shellcheck disable=SC2029  # $REMOTO y $C se expanden en tu Mac a propósito (nombres fijos, sin espacios)\n# Mide UNA configuración en la laptop desde tu Mac, de punta a punta (estación 5 de «Tu GPU en casa»):\n#   bash mac/correr.sh awq-vllm        # ≈ 6 min (la primera vez, más la imagen de vLLM ≈ 10 GB y el modelo ≈ 2.7 GB)\n#   bash mac/correr.sh q4-llama        # ≈ 4 min (antes: ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/bajar.sh q4')\n#   bash mac/correr.sh fp16-17b-vllm   # ≈ 5 min (más el modelo ≈ 4.1 GB)\n#   bash mac/correr.sh fp16-4b-vllm    # ≈ 2 min: no arranca, a propósito; solo se trae su captura\n# Hace: 1) arranca el motor en la laptop (laptop/motor.sh, por SSH); 2) abre un túnel de SSH 8500 → 8000; 3) corre TU\n# pipeline/cliente.py (velocidad y examen) contra el túnel; 4) para el motor; 5) trae la captura a entrada/<config>/.\n# Lo que había en entrada/<config>/ (las MUESTRAS, o una corrida anterior) se mueve a entrada/anteriores/, nunca se borra.\n# Pide: la estación 2 (ssh laptop-dojo entra) y el kit copiado a la laptop (el paso «copiar» del README).\nset -uo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nC=\"${1:-}\"\nHOST=\"${LAPTOP:-laptop-dojo}\"            # el Host de ~/.ssh/config de la estación 2\nREMOTO=\"dojo/cuantizar\"                   # dónde vive el kit en la laptop (~/dojo/cuantizar)\nPUERTO_MAC=8500\ncase \"$C\" in awq-vllm|q4-llama|fp16-17b-vllm|fp16-4b-vllm) ;; *) echo \"uso: bash $0 awq-vllm | q4-llama | fp16-17b-vllm | fp16-4b-vllm\"; exit 2 ;; esac\ncd \"$KIT\" || exit 1\nif lsof -nP -iTCP:$PUERTO_MAC -sTCP:LISTEN >/dev/null 2>&1; then\n  echo \"✗ el puerto $PUERTO_MAC de tu Mac ya está ocupado (¿un túnel viejo?): lsof -nP -iTCP:$PUERTO_MAC -sTCP:LISTEN\"; exit 1\nfi\n\n# lo que había, a anteriores/\nif [ -d \"entrada/$C\" ] && [ -n \"$(ls -A \"entrada/$C\" 2>/dev/null)\" ]; then\n  VIEJO=\"entrada/anteriores/$C-$(date +%Y%m%d-%H%M%S)\"\n  mkdir -p entrada/anteriores && mv \"entrada/$C\" \"$VIEJO\" && echo \"== lo anterior de $C quedó en $VIEJO\"\nfi\nmkdir -p \"entrada/$C\"\n\necho \"== 1) el motor en la laptop: $C\"\nssh \"$HOST\" \"bash ~/$REMOTO/laptop/motor.sh arrancar $C\"\nARRANCO=$?\nif [ $ARRANCO -eq 0 ]; then\n  echo \"== 2) el túnel: 127.0.0.1:$PUERTO_MAC de tu Mac → 127.0.0.1:8000 de la laptop\"\n  ssh -N -o ExitOnForwardFailure=yes -L \"$PUERTO_MAC:127.0.0.1:8000\" \"$HOST\" &\n  TUNEL=$!\n  trap 'kill $TUNEL 2>/dev/null' EXIT\n  for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO_MAC/v1/models\" >/dev/null && break; sleep 1; done\n  echo \"== 3) tu cliente: velocidad y examen (una persona; ≈ 2 a 4 min)\"\n  python3 pipeline/cliente.py todo --config \"$C\" --url \"http://127.0.0.1:$PUERTO_MAC/v1\"\n  CLIENTE=$?\n  kill $TUNEL 2>/dev/null; wait $TUNEL 2>/dev/null; trap - EXIT\n  echo \"== 4) parar el motor\"\n  ssh \"$HOST\" \"bash ~/$REMOTO/laptop/motor.sh parar\"\n  [ $CLIENTE -eq 0 ] || echo \"⚠ cliente.py terminó con código $CLIENTE: arriba está su error (la captura se trae igual)\"\nelif [ $ARRANCO -eq 3 ]; then\n  echo \"== $C no arrancó en la laptop (esperado si es fp16-4b-vllm): se trae su captura\"\nelse\n  echo \"✗ motor.sh terminó con código $ARRANCO antes de arrancar (arriba dice por qué)\"; exit $ARRANCO\nfi\necho \"== 5) la captura, a entrada/$C/captura.txt\"\nscp -q \"$HOST:~/$REMOTO/capturas/$C.txt\" \"entrada/$C/captura.txt\" && grep -c \"^### fin\" \"entrada/$C/captura.txt\" >/dev/null \\\n  && echo \"✓ entrada/$C/: $(cd \"entrada/$C\" && echo *)\"",
+          "nota": "Viene en el kit; corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "for f in laptop/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done\ngrep -n -- \"-p 127\\|--gpu-memory-utilization\\|--dtype\\|enable_thinking\\|-ngl 99\" laptop/motor.sh | cut -c1-150",
+          "nota": "En tu Mac: lo que sí se puede revisar sin la laptop.",
+          "donde": "mac",
+          "salida": "laptop/bajar.sh: sintaxis ok\nlaptop/bench.sh: sintaxis ok\nlaptop/motor.sh: sintaxis ok\nmac/correr.sh: sintaxis ok\nmac/ensayo.sh: sintaxis ok\n56:# vLLM: --dtype half (VLLM_DTYPE de caso.env) porque Turing (cc 7.5) no tiene BF16; --max-num-seqs 1 porque esta estación mide a UNA persona;\n59:VLLM_COMUN=(--host 0.0.0.0 --port 8000 --served-model-name \"$CONFIG\" --dtype \"$(leer VLLM_DTYPE)\" --max-num-seqs 1 --gpu-memory-utilization \"$UTIL\"\n60:            --no-enable-prefix-caching --reasoning-parser qwen3 --default-chat-template-kwargs '{\"enable_thinking\": false}')\n69:                 # -ngl 99: todas las capas en la GPU; -np 1: una conversación a la vez; -fa on: flash attention, que en\n72:                 ARGS=(-m \"/modelos/$(leer GGUF_Q4)\" --alias \"$CONFIG\" --host 0.0.0.0 --port 8000 -c \"$CONTEXTO\" -np 1 -ngl 99 -fa on\n85:# -p 127.0.0.1:8000:8000: el puerto solo en la laptop (nunca 8000:8000, que lo abre a toda la red).\n87:RUN=(docker run -d --name \"$NOMBRE\" --gpus all --ipc=host -p 127.0.0.1:8000:8000"
+        },
+        {
+          "code": "ssh laptop-dojo 'mkdir -p ~/dojo/cuantizar'\ntar -czf - caso.env laptop | ssh laptop-dojo 'tar -xzf - -C ~/dojo/cuantizar'\nssh laptop-dojo 'ls ~/dojo/cuantizar ~/dojo/cuantizar/laptop'",
+          "nota": "En tu Mac (manda a la laptop). Lo que deberías ver: <code>caso.env</code> y <code>laptop</code>, con <code>bajar.sh</code>, <code>bench.sh</code> y <code>motor.sh</code>. Si cambias <code>caso.env</code>, se copia otra vez.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/bajar.sh q4'",
+          "nota": "≈ 2.5 GB, una vez. Lo que deberías ver: «✓ modelos/Qwen3-4B-Q4_K_M.gguf · 2497280256 bytes · sha256 7485fe6f…», como en tu Mac en el paso 1.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/correr.sh awq-vllm",
+          "nota": "La primera vez ≈ 25 min (la imagen de vLLM, ≈ 10 GB, y el modelo, 2.7 GB); luego ≈ 6. Lo que deberías ver (según la cuenta de <code>cabe.py</code> y IA Privada 7, no medido): la captura con <code>estado=listo</code>, «Available KV cache memory» cerca de 1.4 GiB y «GPU KV cache size» cerca de 10,318 tokens; luego las líneas del cliente y el examen.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/correr.sh q4-llama",
+          "nota": "La primera vez ≈ 8 min (la imagen, ≈ 2.5 GB, y la compilación del PTX); luego ≈ 3. Lo que deberías ver: «CUDA0 model buffer size» cerca de 2,376 MiB, «KV buffer size = 576.00 MiB», <code>offloaded 37/37 layers</code> y <code>flash_attn = enabled</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/correr.sh fp16-17b-vllm",
+          "nota": "≈ 8 min (el modelo, 4.1 GB). Lo que deberías ver: «GPU KV cache size» cerca de 1,081 tokens, y en la velocidad, el prompt largo rechazado con «maximum context length is 1024 tokens».",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/correr.sh fp16-4b-vllm",
+          "nota": "≈ 3 min. Lo que deberías ver: <code>estado=no-arranco</code> y, en la sección error, un «CUDA out of memory» al cargar los pesos. Es a propósito: la captura es la prueba de que no cabe.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/bajar.sh llama2 && bash ~/dojo/cuantizar/laptop/bench.sh'",
+          "nota": "3.8 GB y ≈ 5 min (la primera vez, más la imagen «full» de llama.cpp, ≈ 3.5 GB). Lo que deberías ver: 4 filas (pp512 y tg128, sin y con FA) y <code>Device 0: NVIDIA GeForce RTX 2060, compute capability 7.5</code>. La RTX 2060 SUPER de la tabla pública escribe a 60.04 tokens/s y la GTX 1660 Ti de laptop a 46.46: la tuya, entre las dos, si la cuenta del ancho de banda manda.",
+          "donde": "propia",
+          "salida": null
+        }
+      ],
+      "verifica": "En <code>entrada/</code> de tu Mac, una carpeta por configuración con su <code>captura.txt</code> (las 4) y <code>velocidad.json</code> y <code>examen.json</code> (las 3 que arrancan); en la laptop, <code>~/dojo/cuantizar/capturas/bench.txt</code>.",
+      "ojo": "Si un motor no arranca, lee la sección <code>error</code> de su captura antes de cambiar nada: <code>python3 pipeline/captura.py</code> te dice el diagnóstico. Si la Mac se duerme, el SSH se corta y la medición también: por eso <code>caffeinate -i</code>. Y si <code>correr.sh</code> dice que el 8500 está ocupado, quedó un túnel de antes: <code>pkill -f 'ssh -N'</code>."
+    },
+    {
+      "n": 7,
+      "id": "tabla",
+      "titulo": "La tabla y la decisión",
+      "objetivo": "fila(), decidir() y comparar_bench(): todo lado a lado, el LLM que se queda, y tu tarjeta en la tabla pública de llama-bench → tabla.md.",
+      "conceptos": [
+        "ancho-banda"
+      ],
+      "explica": "Cada configuración queda en una fila: lo que predijo la cuenta y lo que pasó (¿arrancó?), cuánta VRAM tomó el motor, los pesos y el KV cache que reportó, qué tan rápido escribe y qué <b>porcentaje del tope</b> del ancho de banda alcanza, qué tan rápido lee el prompt largo y el examen. La decisión sigue la regla de IA Privada 2 con un paso más: de las configuraciones que arrancaron y no fallan más de <b>una</b> pregunta en ninguna vuelta (y sin razonamiento colado), gana el <b>modelo más grande</b>: más parámetros entienden más. Entre dos motores con el mismo modelo, el que escribe más rápido para una persona. Esa última parte es <b>provisional</b>: con varias personas a la vez, vLLM y llama.cpp se comportan muy distinto, y eso lo decide la estación 6. Con las MUESTRAS, gana <b>q4-llama</b>; con las tuyas, lo que diga tu laptop. Abajo, tu fila de llama-bench junto a las publicadas.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tabla.py",
+          "code": "\"\"\"Paso 7: la tabla y la decisión. Junta lo que predijo cabe.py, lo que dejó la laptop (capturas), lo que midió tu Mac\n(velocidad y examen de cada configuración), el ensayo en tu Mac y llama-bench contra la tabla pública.\n\n    python pipeline/tabla.py        # → tabla.json y tabla.md\n\nRegla de la decisión (la de IA Privada 2, con un paso más): de las configuraciones que arrancaron y no fallan más de UNA\npregunta del examen en ninguna vuelta, gana el modelo más grande (más parámetros: entiende más). Entre dos motores con el\nmismo modelo, el que escribe más rápido para una persona, y es PROVISIONAL: cuál motor se queda lo decide la estación 6,\ncon varias personas a la vez.\n\nContrato:\n- fila(config, pred, cap, vel, exa, cat) -> dict, una por configuración. pred: su renglón de prediccion.json (o None);\n  cap: leer_captura (o None); vel, exa: velocidad.json y examen.json (o None); cat: el catálogo. Lleva:\n  {\"config\", \"titulo\", \"motor\", \"modelo\", \"prevista\" (pred[\"cabe\"]), \"arranco\" (cap[\"estado\"] == \"listo\", None sin\n  captura), \"por_que\" (cap[\"por_que\"] si no arrancó), \"motor_mib\", \"pesos_mib\" (vLLM: pesos_gib × 1024 del log; llama:\n  pesos_gpu_mib), \"kv_tokens\" (vLLM: kv_tokens del log; llama: kv_mib × 1024 ÷ KiB de KV por token), \"escribe_tps\"\n  (mediana del prompt corto), \"lee_tps\" y \"ttft_largo_ms\" (del largo; None si el largo dio error), \"largo_error\",\n  \"tope_tps\" (de pred), \"pct_tope\" (escribe ÷ tope × 100, entero), \"examen\" (\"peor/total\" de las vueltas, None sin\n  examen), \"aprueba\" (peor ≥ total − TOPE_FALLAS y nadie «pensando»)}.\n- decidir(filas, cat) -> dict: {\"config\" (la ganadora o None), \"por_que\", \"descartadas\": [{\"config\", \"razon\"}]}, con la\n  regla de arriba (parametros_b del catálogo; solo las de la laptop, no la Mac).\n- comparar_bench(b, pub) -> list[dict]: tu llama-bench junto a la tabla pública: [{\"gpu\", \"pp512\", \"tg128\", \"pp512_fa\",\n  \"tg128_fa\", \"tuya\" (bool)}], tu fila primero y luego las publicadas, ordenadas por tg128 con flash attention, de más a\n  menos rápida. b: leer_bench (o None: solo las publicadas).\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import BENCH, CONFIGS, CORRIDAS, FICHA, PREDICCION, TABLA, carpeta, catalogo, escribir_json, escribir_texto, leer_json, leer_texto  # noqa: E402\nfrom pipeline.cabe import kv_por_token, tope_escribir  # noqa: E402\nfrom pipeline.captura import leer_bench, leer_captura  # noqa: E402\n\nTOPE_FALLAS = 1          # como en IA Privada 2: no más de una pregunta mal en ninguna vuelta\n\n\ndef fila(config: str, pred: dict | None, cap: dict | None, vel: dict | None, exa: dict | None, cat: dict) -> dict:\n    conf = cat[\"configs\"][config]\n    m = cat[\"modelos\"][conf[\"modelo\"]]\n    log = (cap or {}).get(\"log\", {})\n    if conf[\"motor\"] == \"vllm\":\n        pesos = round(log[\"pesos_gib\"] * 1024) if \"pesos_gib\" in log else None\n        kv = log.get(\"kv_tokens\")\n    else:\n        pesos = round(log[\"pesos_gpu_mib\"]) if \"pesos_gpu_mib\" in log else None\n        kv = int(log[\"kv_mib\"] * 1024 // (kv_por_token(m) / 1024)) if \"kv_mib\" in log else None\n    med = (vel or {}).get(\"mediana\", {})\n    corto, largo = med.get(\"corto\", {}), med.get(\"largo\", {})\n    escribe = corto.get(\"decode_tps\")\n    tope = (pred or {}).get(\"tope_escribir_tps\")\n    out = {\"config\": config, \"titulo\": conf[\"titulo\"], \"motor\": conf[\"motor\"], \"modelo\": conf[\"modelo\"],\n           \"prevista\": (pred or {}).get(\"cabe\"), \"arranco\": None if cap is None else cap[\"estado\"] == \"listo\",\n           \"por_que\": (cap or {}).get(\"por_que\"), \"motor_mib\": (cap or {}).get(\"motor_mib\"), \"pesos_mib\": pesos, \"kv_tokens\": kv,\n           \"escribe_tps\": escribe, \"lee_tps\": largo.get(\"prefill_tps\"), \"ttft_largo_ms\": largo.get(\"ttft_ms\"),\n           \"largo_error\": largo.get(\"error\"), \"tope_tps\": tope,\n           \"pct_tope\": round(escribe / tope * 100) if escribe and tope else None, \"examen\": None, \"aprueba\": False}\n    if exa and exa.get(\"vueltas\"):\n        v = exa[\"vueltas\"]\n        peor, total = min(x[\"aciertos\"] for x in v), v[0][\"total\"]\n        out[\"examen\"] = f\"{peor}/{total}\"\n        out[\"aprueba\"] = peor >= total - TOPE_FALLAS and not any(x[\"pensando\"] for x in v)\n    return out\n\n\ndef decidir(filas: list[dict], cat: dict) -> dict:\n    descartadas, buenas = [], []\n    for f in filas:\n        if f[\"config\"] not in CONFIGS:\n            continue\n        if not f[\"arranco\"]:\n            razon = \"no arrancó\" + (f\": {f['por_que'][1]}\" if f.get(\"por_que\") else \"\") if f[\"arranco\"] is False else \"sin captura\"\n        elif f[\"examen\"] is None:\n            razon = \"sin examen\"\n        elif not f[\"aprueba\"]:\n            razon = f\"examen {f['examen']}: falla más de {TOPE_FALLAS} pregunta o se le coló el razonamiento\"\n        else:\n            buenas.append(f)\n            continue\n        descartadas.append({\"config\": f[\"config\"], \"razon\": razon})\n    if not buenas:\n        return {\"config\": None, \"por_que\": \"ninguna configuración arrancó y aprobó el examen\", \"descartadas\": descartadas}\n    params = lambda f: cat[\"modelos\"][f[\"modelo\"]][\"parametros_b\"]  # noqa: E731\n    buenas.sort(key=lambda f: (-params(f), -(f[\"escribe_tps\"] or 0)))\n    g = buenas[0]\n    por_que = f\"el modelo más grande que cabe y aprueba ({params(g)} B de parámetros, examen {g['examen']})\"\n    pares = [f for f in buenas[1:] if params(f) == params(g)]\n    if pares:\n        p = pares[0]\n        por_que += (f\"; contra {p['config']}, con el mismo tamaño de modelo, escribe {g['escribe_tps']} contra {p['escribe_tps']} \"\n                    \"tokens/s para una persona. Provisional: el motor lo decide la estación 6, con carga\")\n    for f in buenas[1:]:\n        descartadas.append({\"config\": f[\"config\"], \"razon\": \"aprueba, pero pierde con la ganadora\"})\n    return {\"config\": g[\"config\"], \"por_que\": por_que, \"descartadas\": descartadas}\n\n\ndef comparar_bench(b: dict | None, pub: dict) -> list[dict]:\n    filas = [dict(f, tuya=False) for f in pub[\"filas\"]]\n    filas.sort(key=lambda f: -f[\"tg128_fa\"])\n    if b:\n        v = {(x[\"prueba\"], x[\"fa\"]): x[\"tps\"] for x in b[\"filas\"]}\n        filas.insert(0, {\"gpu\": b[\"dispositivo\"] or \"tu GPU\", \"pp512\": v.get((\"pp512\", 0)), \"tg128\": v.get((\"tg128\", 0)),\n                         \"pp512_fa\": v.get((\"pp512\", 1)), \"tg128_fa\": v.get((\"tg128\", 1)), \"build\": b[\"build\"], \"tuya\": True})\n    return filas\n\n\n# ---------------------------------------------------------------- plomería (viene dada)\ndef _leer(config: str, base: Path, cat: dict, pred: dict):\n    cap_p = base / \"captura.txt\"\n    cap = leer_captura(leer_texto(cap_p)) if cap_p.exists() else None\n    p = next((x for x in pred.get(\"configs\", []) if x[\"config\"] == config), None)     # la Mac no tiene predicción: sin tope\n    return fila(config, p, cap, leer_json(base / \"velocidad.json\"), leer_json(base / \"examen.json\"), cat)\n\n\ndef _n(x, fmt=\"{:,.1f}\", nada=\"—\"):\n    return nada if x is None else fmt.format(x)\n\n\ndef markdown(t: dict) -> str:\n    out = [\"# El LLM que sí cabe: la tabla (pipeline/tabla.py)\\n\",\n           (\"MUESTRA del kit: cifras de forma real, no medidas en tu laptop. \" if t[\"muestra\"] else \"\") + f\"{t['gpu']}\\n\",\n           \"| configuración | ¿cabe? (cuenta) | ¿arrancó? | VRAM del motor | pesos | KV cache | escribe | % del tope | lee (largo) | TTFT largo | examen |\",\n           \"|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|\"]\n    for f in t[\"filas\"]:\n        si = lambda b: \"—\" if b is None else (\"sí\" if b else \"**no**\")  # noqa: E731\n        lee = \"error\" if f[\"largo_error\"] else _n(f[\"lee_tps\"], \"{:,.0f}\")\n        out.append(f\"| {f['config']} | {si(f['prevista'])} | {si(f['arranco'])} | {_n(f['motor_mib'], '{:,} MiB')} | {_n(f['pesos_mib'], '{:,} MiB')} \"\n                   f\"| {_n(f['kv_tokens'], '{:,} tokens')} | {_n(f['escribe_tps'], '{:.1f} tokens/s')} | {_n(f['pct_tope'], '{} %')} \"\n                   f\"| {lee} | {_n(f['ttft_largo_ms'], '{:,.0f} ms')} | {f['examen'] or '—'} |\")\n    for f in t[\"filas\"]:\n        if f[\"por_que\"]:\n            out.append(f\"\\n- **{f['config']}** no arrancó [{f['por_que'][0]}]: {f['por_que'][1]}\")\n        if f[\"largo_error\"]:\n            out.append(f\"\\n- **{f['config']}** rechazó el prompt largo: {f['largo_error'][:160]}\")\n    d = t[\"decision\"]\n    out.append(f\"\\n## La decisión\\n\\n**{d['config'] or 'ninguna'}**: {d['por_que']}.\\n\")\n    for x in d[\"descartadas\"]:\n        out.append(f\"- {x['config']}: {x['razon']}\")\n    out.append(\"\\n## Tu GPU en la tabla pública de llama-bench (Llama 2 7B Q4_0, tokens/s)\\n\")\n    out.append(\"| GPU | leer 512 | escribir 128 | leer 512 con FA | escribir 128 con FA |\\n|---|---:|---:|---:|---:|\")\n    for f in t[\"bench\"]:\n        nombre = f\"**{f['gpu']} (la tuya)**\" if f[\"tuya\"] else f[\"gpu\"]\n        out.append(f\"| {nombre} | {_n(f['pp512'], '{:,.0f}')} | {_n(f['tg128'], '{:.1f}')} | {_n(f['pp512_fa'], '{:,.0f}')} | {_n(f['tg128_fa'], '{:.1f}')} |\")\n    if t.get(\"mac_bench\"):\n        out.append(f\"| {t['mac_bench']['gpu']} (tu Mac, Metal) | {_n(t['mac_bench']['pp512'], '{:,.0f}')} | {_n(t['mac_bench']['tg128'], '{:.1f}')} \"\n                   f\"| {_n(t['mac_bench']['pp512_fa'], '{:,.0f}')} | {_n(t['mac_bench']['tg128_fa'], '{:.1f}')} |\")\n    out.append(f\"\\nFuente de las publicadas: {t['fuente_bench']}\\n\")\n    return \"\\n\".join(out)\n\n\nif __name__ == \"__main__\":\n    cat = catalogo()\n    pred = leer_json(PREDICCION)\n    if not pred:\n        sys.exit(\"✗ falta prediccion.json: corre primero python pipeline/cabe.py\")\n    filas = [_leer(c, carpeta(c), cat, pred) for c in CONFIGS]\n    if (CORRIDAS / \"mac-q4\" / \"velocidad.json\").exists():\n        filas.append(_leer(\"mac-q4\", CORRIDAS / \"mac-q4\", cat, {}))\n    b = leer_bench(leer_texto(BENCH)) if BENCH.exists() else None\n    mb = leer_bench(leer_texto(CORRIDAS / \"mac-bench.txt\")) if (CORRIDAS / \"mac-bench.txt\").exists() else None\n    ficha = leer_json(FICHA) or {}\n    muestra = bool(ficha.get(\"muestra\")) or any(\"MUESTRA\" in (carpeta(c) / \"captura.txt\").read_text()[:300]\n                                                for c in CONFIGS if (carpeta(c) / \"captura.txt\").exists())\n    t = {\"gpu\": pred[\"gpu\"], \"muestra\": muestra, \"filas\": filas, \"decision\": decidir(filas, cat),\n         \"bench\": comparar_bench(b, cat[\"publicado\"]), \"fuente_bench\": cat[\"publicado\"][\"fuente\"],\n         \"mac_bench\": comparar_bench(mb, {\"filas\": []})[0] if mb else None}\n    escribir_json(TABLA, t)\n    escribir_texto(TABLA.with_suffix(\".md\"), markdown(t))\n    print(markdown(t))\n    print(\"→ tabla.json y tabla.md\")",
+          "nota": "El contrato va arriba; <code>_leer()</code>, <code>markdown()</code> y <code>main()</code> vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/tabla.py",
+          "nota": "Con las MUESTRAS de la laptop (lo dice la primera línea) y tu ensayo de la Mac (la fila mac-q4 y el bench, reales).",
+          "donde": "mac",
+          "salida": "# El LLM que sí cabe: la tabla (pipeline/tabla.py)\n\nMUESTRA del kit: cifras de forma real, no medidas en tu laptop. NVIDIA GeForce RTX 2060\n\n| configuración | ¿cabe? (cuenta) | ¿arrancó? | VRAM del motor | pesos | KV cache | escribe | % del tope | lee (largo) | TTFT largo | examen |\n|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|\n| awq-vllm | sí | sí | 5,549 MiB | 2,580 MiB | 10,318 tokens | 52.8 tokens/s | 42 % | 905 | 3,238 ms | 12/12 |\n| q4-llama | sí | sí | 3,583 MiB | 2,376 MiB | 4,096 tokens | 61.4 tokens/s | 46 % | 1,262 | 2,322 ms | 11/12 |\n| fp16-17b-vllm | sí | sí | 5,538 MiB | 3,891 MiB | 1,123 tokens | 66.1 tokens/s | 80 % | error | — | 10/12 |\n| fp16-4b-vllm | **no** | **no** | — | — | — | — | — | — | — | — |\n| mac-q4 | — | sí | — | 2,376 MiB | 4,096 tokens | 35.7 tokens/s | — | 241 | 12,162 ms | 12/12 |\n\n- **fp16-17b-vllm** rechazó el prompt largo: HTTP 400: This model's maximum context length is 1024 tokens. However, your prompt contains 2930 input tokens, which exceeds this limit even without any output \n\n- **fp16-4b-vllm** no arrancó [oom]: se acabó la memoria de la GPU al cargar (los pesos no caben)\n\n## La decisión\n\n**q4-llama**: el modelo más grande que cabe y aprueba (4.0 B de parámetros, examen 11/12); contra awq-vllm, con el mismo tamaño de modelo, escribe 61.4 contra 52.8 tokens/s para una persona. Provisional: el motor lo decide la estación 6, con carga.\n\n- fp16-17b-vllm: examen 10/12: falla más de 1 pregunta o se le coló el razonamiento\n- fp16-4b-vllm: no arrancó: se acabó la memoria de la GPU al cargar (los pesos no caben)\n- awq-vllm: aprueba, pero pierde con la ganadora\n\n## Tu GPU en la tabla pública de llama-bench (Llama 2 7B Q4_0, tokens/s)\n\n| GPU | leer 512 | escribir 128 | leer 512 con FA | escribir 128 con FA |\n|---|---:|---:|---:|---:|\n| **NVIDIA GeForce RTX 2060 (la tuya)** | 1,185 | 49.8 | 1,297 | 50.6 |\n| RTX 2070 SUPER | 2,088 | 88.1 | 2,293 | 87.7 |\n| RTX 2060 SUPER | 1,420 | 60.0 | 1,564 | 61.1 |\n| GTX 1660 Ti Mobile | 520 | 46.5 | 635 | 46.4 |\n| Tesla T4 | 1,219 | 46.4 | 1,310 | 44.0 |\n| GTX 1660 | 149 | 41.4 | 154 | 41.4 |\n| Apple M4 (tu Mac, Metal) | 137 | 22.1 | 129 | 23.3 |\n\nFuente de las publicadas: https://github.com/ggml-org/llama.cpp/discussions/15013\n\n→ tabla.json y tabla.md"
+        },
+        {
+          "code": "mkdir -p entrada/anteriores && mv entrada/bench.txt entrada/anteriores/bench-muestra.txt\nscp laptop-dojo:~/dojo/cuantizar/capturas/bench.txt entrada/bench.txt\npython3 pipeline/captura.py | tail -5",
+          "nota": "En tu Mac: el bench de tu laptop en lugar de la muestra. Las capturas de los motores ya las trajo <code>correr.sh</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/cabe.py && python3 pipeline/tabla.py",
+          "nota": "En tu Mac, con todo lo tuyo: la tabla de tu laptop.",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "En tu Mac, con todo lo tuyo: los 10 checks, y <code>listo</code> diciendo «tu laptop».",
+          "donde": "mac",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS en entrada/ y tu ensayo: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · examen y prompts de IA Privada 2 intactos · 15 muestras · 4 configuraciones en el catálogo\n✓ scripts    5 scripts con saltos de Linux · el motor solo en 127.0.0.1 · una persona, sin cache de prefijos, sin «pensar» · el bench de la tabla pública\n✓ entrada    ficha: MUESTRA (NVIDIA GeForce RTX 2060) · 4 capturas (MUESTRAS) de esa tarjeta · velocidad y examen de 3, sin «pensar»\n✓ cabe       KV de 144 KiB (4B) y 112 KiB (1.7B) por token · en 6 GB: AWQ 10,318 tokens, GGUF 20,980, 1.7B 1,081, el 4B en FP16 no · en 4 GB solo el GGUF · tope 126 tokens/s\n✓ cliente    vLLM y llama-server de mentiras: id servido, cuerpo de cada motor, una petición (135 tokens/s del falso) y el prompt largo rechazado como error\n✓ examen     las 12 preguntas de IA Privada 2: 10/12 contra un motor que falla una y «piensa» en otra · el razonamiento colado se cuenta\n✓ captura    las 6 capturas de muestra: memoria del motor, backend y kernel de vLLM, buffers de llama.cpp, el OOM, 3 diagnósticos, el bench y la otra laptop\n✓ mac        tu Mac: escribe 35.7 tokens/s, lee 241 (largo) · examen 12/12 · KV de 576 MiB para 4,096 tokens, la cuenta de cabe.py · bench de tu Mac también\n✓ tabla      con las muestras: q4-llama gana (4B, 61.4 tokens/s, 11/12), el 1.7B reprueba, el 4B en FP16 no arranca · si los 4B reprueban, baja al 1.7B · bench ordenado\n✓ listo      con MUESTRAS de la laptop: se queda q4-llama (el modelo más grande que cabe y aprueba (4.0 B de parámetros, examen 11/12); contra awq-vl…) · tu fila en la tabla pública de llama-bench\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde: <code>listo</code> dice de dónde salió la tabla (tu laptop o MUESTRAS), qué configuración se queda y por qué, y que tu bench está en <code>entrada/</code>.",
+      "ojo": "Si traes otra captura o vuelves a medir, se rehace en orden: <code>cabe.py</code> (si cambió la ficha o <code>caso.env</code>) y <code>tabla.py</code>. Lo viejo no se borra: va a <code>entrada/anteriores/</code>."
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas y mediciones (<code>entrada/</code>), tu ensayo (<code>corridas/</code>), los GGUF, <code>caso.env</code> y los scripts no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu laptop, de tu Mac o de una muestra, y dicho cuál: una muestra no es tu laptop, y tu Mac no es la laptop."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: el examen y los prompts de IA Privada 2 intactos, las muestras, el catálogo y caso.env del laboratorio.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts sanos: el motor solo en 127.0.0.1, una persona, sin cache de prefijos, sin razonamiento, y el bench de la tabla pública.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La ficha y las 4 capturas en entrada/, de la misma tarjeta, cada una en su carpeta, y las mediciones sin razonamiento.",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "La cuenta de qué cabe: KV por token, el presupuesto de cada motor, cada configuración y el tope de velocidad.",
+        "check": "cabe",
+        "pista": "¿Qué le resta vLLM a su presupuesto antes de que quede KV cache?"
+      },
+      {
+        "n": 5,
+        "objetivo": "El cliente: el id servido, el cuerpo de cada motor, una petición con stream y la medición con el prompt rechazado.",
+        "check": "cliente",
+        "pista": "¿Desde cuándo cuenta el tiempo de escribir: desde el envío o desde el primer pedazo con texto?"
+      },
+      {
+        "n": 6,
+        "objetivo": "El examen de IA Privada 2, contando el razonamiento colado.",
+        "check": "examen"
+      },
+      {
+        "n": 7,
+        "objetivo": "Las capturas en datos: memoria, backend, kernel, buffers, el diagnóstico y el bench.",
+        "check": "captura",
+        "pista": "¿Qué trae «10,318» que un int() no acepta?"
+      },
+      {
+        "n": 8,
+        "objetivo": "El ensayo en tu Mac con el GGUF de verdad → corridas/mac-q4/.",
+        "check": "mac"
+      },
+      {
+        "n": 9,
+        "objetivo": "La tabla con las muestras: las filas, la decisión, la escalera al 1.7B y el bench ordenado.",
+        "check": "tabla",
+        "pista": "Si los dos 4B reprueban, ¿qué queda?"
+      },
+      {
+        "n": 10,
+        "objetivo": "La predicción de tu ficha, la tabla de lo que hay hoy en entrada/, la decisión y tu bench.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "bf16",
+      "titulo": "vLLM se detiene antes de cargar nada",
+      "tipo": "config",
+      "historia": "«Los pesos de Qwen3 vienen en BF16: que vLLM los cargue tal cual, sin convertir.» Alguien puso VLLM_DTYPE=bfloat16 en caso.env.",
+      "sintoma": "En la laptop, los tres vLLM se detienen al arrancar, antes de cargar nada; llama.cpp corre. <code>verificar.py cabe</code> dice: caso.env: VLLM_DTYPE=bfloat16, y el laboratorio usa half: Turing (compute capability 7.5) no tiene BF16: vLLM se detiene con «Bfloat16 is only supported on GPUs with compute capability of at least 8.0» y pide --dtype=half. Los pesos de Qwen3 vienen en BF16 y se cargan en FP16",
+      "hipotesis": [
+        "la imagen de vLLM no trae Turing",
+        "se pidió un tipo de número que la tarjeta no tiene",
+        "el driver es viejo"
+      ],
+      "confirma": {
+        "code": "grep -n \"^VLLM_DTYPE\" caso.env\npython3 pipeline/cabe.py | grep \"^- \"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "38:VLLM_DTYPE=bfloat16\n- **awq-vllm**: VLLM_DTYPE=bfloat16 en una tarjeta de compute capability 7.5: BF16 pide 8.0; vLLM se detiene\n- **q4-llama**: cabe: 20,980 tokens de KV para un contexto de 4,096\n- **fp16-17b-vllm**: VLLM_DTYPE=bfloat16 en una tarjeta de compute capability 7.5: BF16 pide 8.0; vLLM se detiene\n- **fp16-4b-vllm**: VLLM_DTYPE=bfloat16 en una tarjeta de compute capability 7.5: BF16 pide 8.0; vLLM se detiene"
+      },
+      "arreglo": "<code>VLLM_DTYPE=half</code> en <code>caso.env</code> (y copiarlo otra vez a la laptop), y <code>python3 pipeline/cabe.py</code> y <code>tabla.py</code>. BF16 llegó con Ampere (compute capability 8.0); la RTX 2060 es 7.5. vLLM lo revisa al arrancar y lo dice claro: «Bfloat16 is only supported on GPUs with compute capability of at least 8.0 … You can use float16 instead … --dtype=half». Para inferir un 4B, FP16 no se nota; para entrenar sí importa el rango (estación 4).",
+      "concepto": "bf16",
+      "check": "cabe"
+    },
+    {
+      "id": "util-uno",
+      "titulo": "vLLM pide toda la tarjeta",
+      "tipo": "config",
+      "historia": "«Que vLLM use el 100 % de la GPU: más KV cache, más contexto.» Alguien puso UTIL=1.0 en caso.env.",
+      "sintoma": "vLLM arranca y a los minutos el escritorio de Windows da tirones; o, en otra laptop, ni arranca. <code>verificar.py cabe</code> dice: caso.env: UTIL=1.0, y el laboratorio usa 0.9: --gpu-memory-utilization es la parte de TODA la VRAM que vLLM se presupuesta. Windows ya ocupa ≈ 300 MiB de la misma tarjeta: con 1.0 no le queda margen (y sin la KV cache extensible, vLLM ni arranca: «Free memory on device … is less than desired GPU memory utilization»). 0.90 es la de IA Privada 7 en esta tarjeta",
+      "hipotesis": [
+        "la GPU se calienta",
+        "vLLM se quedó con toda la tarjeta y Windows también la usa",
+        "el modelo es muy grande"
+      ],
+      "confirma": {
+        "code": "grep -n \"^UTIL\\|^WINDOWS_MIB\" caso.env\npython3 pipeline/cabe.py | sed -n \"3,5p\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "35:UTIL=1.0\n49:WINDOWS_MIB=300\nMUESTRA del kit: NVIDIA GeForce RTX 2060 · 6,144 MiB (6.00 GiB) · compute capability 7.5 · 336 GB/s de memoria\n\nWindows ocupa 300 MiB (supuesto) → libres 5.71 GiB. vLLM toma UTIL × VRAM = 6.00 GiB **(más de lo libre: sin margen para Windows, o vLLM no arranca)**."
+      },
+      "arreglo": "<code>UTIL=0.90</code> (lo de IA Privada 7 en esta tarjeta), copiarlo a la laptop, y <code>cabe.py</code> y <code>tabla.py</code>. <code>--gpu-memory-utilization</code> es la parte de <b>toda</b> la VRAM que vLLM se presupuesta, y la tarjeta la comparte con Windows. En vLLM 0.35, con la KV cache extensible (la de fábrica en CUDA) arranca y se come todo lo libre; sin ella, se niega con «Free memory on device … is less than desired GPU memory utilization». Cuánto margen exacto pide tu Windows, lo afina la estación 6.",
+      "concepto": "util",
+      "check": "cabe"
+    },
+    {
+      "id": "max-len-17b",
+      "titulo": "El 1.7B ya no arranca",
+      "tipo": "config",
+      "historia": "«Si el 4B tiene 4,096 tokens de contexto, el 1.7B también: así la comparación es justa.» Alguien puso CONTEXTO_17B=4096.",
+      "sintoma": "En la laptop, el 1.7B ya no arranca; los otros sí. <code>verificar.py cabe</code> dice: caso.env: CONTEXTO_17B=4096, y el laboratorio usa 1024: al 1.7B en FP16 solo le quedan ≈ 119 MiB para el KV cache (112 KiB por token): caben ≈ 1,081 tokens. Con 4,096 pide 448 MiB y vLLM se niega a arrancar («… KV cache is needed, which is larger than the available KV cache memory»)",
+      "hipotesis": [
+        "el 1.7B no cabe en la tarjeta",
+        "los pesos caben, pero no el KV cache de una conversación de 4,096 tokens",
+        "falta memoria en WSL"
+      ],
+      "confirma": {
+        "code": "grep -n \"^CONTEXTO\" caso.env\npython3 pipeline/cabe.py | grep \"fp16-17b\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "34:CONTEXTO=4096\n41:CONTEXTO_17B=4096\n| fp16-17b-vllm | 3.78 GiB | 112 KiB | 4,096 | 448 MiB | 118 MiB (1,081 tokens) | **no** | 83 tokens/s |\n- **fp16-17b-vllm**: quedan 118 MiB de KV cache y una conversación de 4,096 tokens pide 448"
+      },
+      "arreglo": "<code>CONTEXTO_17B=1024</code>, copiarlo a la laptop, y <code>cabe.py</code> y <code>tabla.py</code>. Los pesos del 1.7B en FP16 (4.06 GB) dejan ≈ 118 MiB de KV cache: ≈ 1,081 tokens. Una conversación de 4,096 pide 448 MiB, y vLLM lo revisa antes de servir: «… KV cache is needed, which is larger than the available KV cache memory … the estimated maximum model length is …». La lección: un modelo más chico sin cuantizar puede dejarte menos conversación que uno más grande en 4 bits.",
+      "concepto": "contexto",
+      "check": "cabe"
+    },
+    {
+      "id": "con-thinking",
+      "titulo": "El 4B en AWQ reprueba el examen",
+      "tipo": "mundo",
+      "historia": "Alguien volvió a medir awq-vllm con un motor.sh viejo, sin --default-chat-template-kwargs. Su examen.json quedó en entrada/awq-vllm/ (el bueno se movió a entrada/anteriores/).",
+      "sintoma": "<code>tabla.md</code> dice que el 4B en AWQ reprueba el examen. <code>verificar.py entrada</code> dice: entrada/awq-vllm/examen.json: 6 respuestas empiezan con «<think>»: a Qwen3 se le coló el razonamiento y gastó sus 40 tokens «pensando» antes de contestar. Califica mal al modelo por algo que no es el modelo. Se apaga al arrancar el motor (enable_thinking false en vLLM, --reasoning off en llama.cpp): revisa laptop/motor.sh y vuelve a medir",
+      "hipotesis": [
+        "AWQ pierde calidad",
+        "al modelo se le coló el razonamiento y gastó los tokens pensando",
+        "el examen cambió"
+      ],
+      "confirma": {
+        "code": "grep -c \"<think>\" entrada/awq-vllm/examen.json\ngrep -m2 -B1 \"<think>\" entrada/awq-vllm/examen.json | cut -c1-90\nls entrada/anteriores/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "6\n          \"id\": \"E01\",\n          \"respuesta\": \"<think>\\nEl usuario pregunta por\",\n--\n          \"id\": \"E02\",\n          \"respuesta\": \"<think>\\nEl usuario pregunta por\",\nawq-vllm-examen-20261212-183149.json"
+      },
+      "arreglo": "El bueno está en <code>entrada/anteriores/</code>: de vuelta a <code>entrada/awq-vllm/examen.json</code> y <code>python3 pipeline/tabla.py</code>. Si el tuyo de verdad trae <code>&lt;think&gt;</code>, revisa que <code>motor.sh</code> pase <code>--default-chat-template-kwargs '{\"enable_thinking\": false}'</code> (vLLM) o <code>--reasoning off</code> (llama.cpp), cópialo a la laptop y vuelve a medir. Qwen3 piensa por omisión; con 40 tokens por respuesta, se le acaban pensando, y la calificación mide eso, no el modelo.",
+      "concepto": "razonamiento",
+      "check": "entrada"
+    },
+    {
+      "id": "captura-otra",
+      "titulo": "El AWQ tiene 7 veces menos KV cache",
+      "tipo": "mundo",
+      "historia": "Un compañero mandó la captura de su laptop para comparar. Alguien la dejó en entrada/awq-vllm/captura.txt; la tuya se movió a entrada/anteriores/.",
+      "sintoma": "<code>tabla.md</code> dice que el AWQ tiene ≈ 7 veces menos KV cache que lo que predijo la cuenta. <code>verificar.py entrada</code> dice: entrada/awq-vllm/captura.txt es de una NVIDIA GeForce RTX 2050 de 4,096 MiB y tu ficha dice NVIDIA GeForce RTX 2060 de 6,144 MiB: es de otra laptop. Las cifras de VRAM y de velocidad salen de otra tarjeta. ¿Cuál es la tuya? (las viejas están en entrada/anteriores/)",
+      "hipotesis": [
+        "vLLM reservó mal",
+        "la captura es de otra tarjeta",
+        "Windows ocupaba mucho al medir"
+      ],
+      "confirma": {
+        "code": "grep -A1 \"^### windows-antes\" entrada/*/captura.txt | grep -v \"^--\"\nls entrada/anteriores/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "entrada/awq-vllm/captura.txt:### windows-antes\nentrada/awq-vllm/captura.txt-NVIDIA GeForce RTX 2050, 4096 MiB, 402 MiB, 581.57\nentrada/fp16-17b-vllm/captura.txt:### windows-antes\nentrada/fp16-17b-vllm/captura.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 314 MiB, 581.57\nentrada/fp16-4b-vllm/captura.txt:### windows-antes\nentrada/fp16-4b-vllm/captura.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 316 MiB, 581.57\nentrada/q4-llama/captura.txt:### windows-antes\nentrada/q4-llama/captura.txt-NVIDIA GeForce RTX 2060, 6144 MiB, 311 MiB, 581.57\nawq-vllm-captura-20261212-183156.txt"
+      },
+      "arreglo": "La tuya está en <code>entrada/anteriores/</code>: de vuelta a <code>entrada/awq-vllm/captura.txt</code> y <code>python3 pipeline/tabla.py</code>. Cada captura dice de qué tarjeta es (<code>windows-antes</code>); antes de comparar, se revisa. Una RTX 2050 de 4 GB deja 1,529 tokens de KV: mezclarla con la velocidad de tu RTX 2060 da una fila que no es de ninguna.",
+      "concepto": "kv-cache",
+      "check": "entrada"
+    },
+    {
+      "id": "puerto-abierto",
+      "titulo": "Tu LLM, abierto a toda la casa",
+      "tipo": "entorno",
+      "historia": "«El túnel de SSH es un paso de más: que la Mac le hable directo a la laptop.» Alguien cambió -p 127.0.0.1:8000:8000 por -p 8000:8000 en laptop/motor.sh.",
+      "sintoma": "Todo mide igual; nada truena. <code>verificar.py scripts</code> dice: laptop/motor.sh publica el puerto como «8000:8000»: así el motor queda abierto a TODA la red de tu casa (y Docker abre su propio hueco en el firewall). Sin llave y sin cifrado, cualquiera en tu Wi-Fi usa tu GPU. Va -p 127.0.0.1:8000:8000: tu Mac llega por el túnel de SSH",
+      "hipotesis": [
+        "no pasa nada: la casa es privada",
+        "el motor quedó abierto a toda la red, sin contraseña",
+        "el túnel ya no hace falta"
+      ],
+      "confirma": {
+        "code": "grep -n -- \"-p [0-9]\" laptop/motor.sh",
+        "nota": "",
+        "donde": "mac",
+        "salida": "85:# -p 8000:8000: el puerto solo en la laptop (nunca 8000:8000, que lo abre a toda la red).\n87:RUN=(docker run -d --name \"$NOMBRE\" --gpus all --ipc=host -p 8000:8000"
+      },
+      "arreglo": "<code>-p 127.0.0.1:8000:8000</code> otra vez en el <code>docker run</code> de <code>motor.sh</code>, y copiar <code>laptop/</code> a la laptop. Sin IP, Docker publica en todas las interfaces y abre su propio hueco por encima del firewall; con el networking en espejo de WSL2, eso es tu Wi-Fi. vLLM y llama-server no piden llave por omisión. Tu Mac llega por el túnel de SSH (cifrado, con tu llave). Servirlo a la casa de verdad, con gateway y llaves, es la estación 8.",
+      "concepto": "tunel",
+      "check": "scripts"
+    }
+  ],
+  "listo": [
+    "La cuenta de memoria de un LLM antes de bajarlo: pesos, KV cache por token, lo que se queda cada motor y el tope de velocidad del ancho de banda.",
+    "El 4B que no cabe en 16 bits, servido en 4 bits con dos motores (AWQ en vLLM y GGUF en llama.cpp), y el 1.7B en FP16 que deja menos conversación.",
+    "Un cliente que mide como una persona: TTFT, leer y escribir por separado, el examen de IA Privada 2 sin razonamiento, contra cualquier motor con la API de OpenAI.",
+    "Capturas que dicen de qué tarjeta son, con qué backend corrió cada motor y, si no arrancó, por qué.",
+    "Una decisión con regla (el modelo más grande que aprueba) y tu tarjeta medida en la misma pista que la tabla pública de llama-bench."
+  ],
+  "repaso": {
+    "memo": "<b>Un LLM en 6 GB, en una servilleta.</b> Pesos: parámetros × bits ÷ 8 (el 4B: 8 GB en 16 bits, ≈ 2.5 GB en 4). KV cache: 2 × capas × cabezas de KV × dimensión × 2 bytes por token (144 KiB en el 4B; 4,096 tokens = 576 MiB), igual en 4 o en 16 bits. vLLM se presupuesta UTIL × toda la VRAM (0.90 → 5.40 GiB), resta su programa y los pesos, y el resto es KV; revisa que quepa una conversación del contexto máximo. llama.cpp reserva lo que pide. Escribir está limitado por la memoria: tope = ancho de banda ÷ bytes de los pesos (336 GB/s ÷ 2.67 GB ≈ 126 tokens/s). Turing: sin BF16 (--dtype half), sin FlashAttention en vLLM (TRITON_ATTN), con Marlin para AWQ. Calidad: el examen de IA Privada 2, sin razonamiento. Gana el modelo más grande que cabe y aprueba; el motor, provisional hasta medir con carga.",
+    "trampa": "Lo que parece cierto y no lo es: que 4 bits pesa la cuarta parte exacta, que cuantizar el modelo achica la conversación, que un modelo más chico en FP16 deja más contexto, que UTIL=1.0 da más memoria gratis, que el modelo decide la velocidad (también el motor y el backend), y que un examen bajo es culpa del modelo cuando el razonamiento estaba prendido.",
+    "entrevista": [
+      {
+        "q": "Tienes una GPU de 6 GB y un modelo de 4B en BF16. ¿Cómo decides si cabe y cómo lo sirves?",
+        "a": "Pesos: 4B × 2 bytes = 8 GB, no cabe. En 4 bits (AWQ o GGUF Q4) ≈ 2.5 GB. Luego el KV cache: 2 × capas × cabezas de KV × dim × 2 bytes por token, por el contexto y las personas. Y el margen del motor (contexto de CUDA, activaciones) y del sistema. Si la GPU no tiene BF16 (Turing), en FP16. Y se mide la calidad antes de decidir."
+      },
+      {
+        "q": "¿Por qué el decode de un LLM es memory-bound, y qué implica?",
+        "a": "Por cada token nuevo se leen todos los pesos de la memoria para hacer pocas operaciones por byte. El tope es ancho de banda ÷ bytes de los pesos: cuantizar acelera la escritura porque mueve menos bytes. Para subir el throughput se agrupan peticiones (batching): los mismos pesos sirven a varias secuencias por lectura."
+      },
+      {
+        "q": "AWQ contra GGUF: ¿cuándo uno y cuándo el otro?",
+        "a": "AWQ es cuantización de solo pesos a 4 bits con grupos y protección de canales importantes; corre en vLLM con kernels como Marlin, bueno para servir a muchas personas con batching continuo. GGUF es el formato de llama.cpp, un solo archivo portable (CPU, Metal, CUDA), con recetas k-quant que mezclan 4 y 6 bits; ideal para una máquina y para equipos chicos. Se comparan midiendo en la misma GPU, con el mismo examen."
+      },
+      {
+        "q": "¿Qué es --gpu-memory-utilization en vLLM y por qué no lo pones en 1.0?",
+        "a": "La fracción de toda la memoria de la GPU que vLLM se presupuesta para pesos, activaciones y KV cache; lo que no son pesos ni programa se vuelve KV cache. Si la GPU la comparte otro proceso (el escritorio de Windows, otro modelo), con 1.0 no queda margen: o no arranca o el otro proceso se queda sin memoria."
+      },
+      {
+        "q": "Mides un modelo y el examen sale mucho peor de lo esperado. ¿Qué revisas antes de culpar a la cuantización?",
+        "a": "Que la plantilla de chat y el modo de razonamiento sean los mismos que en la referencia (Qwen3 piensa por omisión), max_tokens, temperatura y semilla, que el examen sea el mismo archivo (su hash), y que la medición sea del modelo que creo (el id servido). Luego comparo contra la versión de 16 bits con la misma configuración."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/gpu-casa-cuantizar/CLAUDE.md",
+    "guiado": "content/estaciones/gpu-casa-cuantizar/prompts/guiado.md",
+    "solo": "content/estaciones/gpu-casa-cuantizar/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/gpu-casa-cuantizar/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/gpu-casa-cuantizar/prompts/romper-solo.md"
+  }
+}

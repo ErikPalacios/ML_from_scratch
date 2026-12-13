@@ -1,0 +1,88 @@
+{
+  "muestra": true,
+  "config": "awq-vllm",
+  "motor": "vllm",
+  "modelo": "qwen3-4b-awq",
+  "url": "http://127.0.0.1:8500/v1",
+  "fecha": "2026-12-12T19:10:00-06:00",
+  "prompts_sha256": "2b1a76ca287122196551b30c8717ae712096c9b0415628170ef8dc0a48476226",
+  "medicion": {
+    "MAX_TOKENS": 128,
+    "CALENTAMIENTO": 1,
+    "REPETICIONES": 3,
+    "TEMPERATURA": 0,
+    "SEMILLA": 7
+  },
+  "muestras": {
+    "corto": [
+      {
+        "ttft_ms": 165.7,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 52.9,
+        "prefill_tps": 410.3,
+        "total_s": 2.566,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 165.9,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 52.8,
+        "prefill_tps": 410.0,
+        "total_s": 2.571,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 166.1,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 52.6,
+        "prefill_tps": 409.4,
+        "total_s": 2.581,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      }
+    ],
+    "largo": [
+      {
+        "ttft_ms": 3234.7,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 48.1,
+        "prefill_tps": 905.8,
+        "total_s": 5.875,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 3237.6,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 47.9,
+        "prefill_tps": 905.0,
+        "total_s": 5.889,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      },
+      {
+        "ttft_ms": 3239.0,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 47.8,
+        "prefill_tps": 904.6,
+        "total_s": 5.896,
+        "texto": "MUESTRA: aquí va el texto que escribió el modelo"
+      }
+    ]
+  },
+  "mediana": {
+    "corto": {
+      "ttft_ms": 165.9,
+      "prefill_tps": 410.0,
+      "decode_tps": 52.8
+    },
+    "largo": {
+      "ttft_ms": 3237.6,
+      "prefill_tps": 905.0,
+      "decode_tps": 47.9
+    }
+  }
+}

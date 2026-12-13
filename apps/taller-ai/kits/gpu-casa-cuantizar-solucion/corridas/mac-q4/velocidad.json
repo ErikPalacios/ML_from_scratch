@@ -1,0 +1,87 @@
+{
+  "config": "mac-q4",
+  "motor": "llama",
+  "modelo": "qwen3-4b-q4",
+  "url": "http://127.0.0.1:8501/v1",
+  "fecha": "2026-12-12T17:54:01-06:00",
+  "prompts_sha256": "2b1a76ca287122196551b30c8717ae712096c9b0415628170ef8dc0a48476226",
+  "medicion": {
+    "MAX_TOKENS": 128,
+    "CALENTAMIENTO": 1,
+    "REPETICIONES": 3,
+    "TEMPERATURA": 0,
+    "SEMILLA": 7
+  },
+  "muestras": {
+    "corto": [
+      {
+        "ttft_ms": 307.0,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 36.5,
+        "prefill_tps": 221.5,
+        "total_s": 3.79,
+        "texto": "En un contrato de arrendamiento de oficinas, el arrendatario tiene la obligación de usar el inmueble únicamente para los propósitos establecidos en el contrato, mantenerlo en buen estado de conservación y realizar las reparaciones menores que le correspondan, a menos que estas estén incluidas en la responsabilidad del arrendador. Además, debe pagar las cuotas de arrendamiento según lo acordado, no permitir que terceros usen el inmueble sin autorización del arrendador, y cumplir con las normas legales y reg"
+      },
+      {
+        "ttft_ms": 304.9,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 36.0,
+        "prefill_tps": 223.0,
+        "total_s": 3.831,
+        "texto": "En un contrato de arrendamiento de oficinas, el arrendatario tiene la obligación de usar el inmueble únicamente para los propósitos establecidos en el contrato, mantenerlo en buen estado de conservación y realizar las reparaciones menores que le correspondan, a menos que estas estén incluidas en la responsabilidad del arrendador. Además, debe pagar las cuotas de arrendamiento según lo acordado, no permitir que terceros usen el inmueble sin autorización del arrendador, y cumplir con las normas legales y reg"
+      },
+      {
+        "ttft_ms": 304.7,
+        "prompt_tokens": 68,
+        "tokens": 128,
+        "decode_tps": 36.2,
+        "prefill_tps": 223.2,
+        "total_s": 3.809,
+        "texto": "En un contrato de arrendamiento de oficinas, el arrendatario tiene la obligación de usar el inmueble únicamente para los propósitos establecidos en el contrato, mantenerlo en buen estado de conservación y realizar las reparaciones menores que le correspondan, a menos que estas estén incluidas en la responsabilidad del arrendador. Además, debe pagar las cuotas de arrendamiento según lo acordado, no permitir que terceros usen el inmueble sin autorización del arrendador, y cumplir con las normas legales y reg"
+      }
+    ],
+    "largo": [
+      {
+        "ttft_ms": 10437.5,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 31.5,
+        "prefill_tps": 280.7,
+        "total_s": 14.467,
+        "texto": "Según las políticas internas del despacho, los viáticos para viajes dentro de México se aplican a todo el personal y varían según la ciudad: 1,200 pesos por día en ciudades grandes y 900 pesos en el resto del país. El hotel tiene un tope de 2,000 pesos por noche, con factura a nombre del marketplace. En cuanto a los reembolsos, se retiene el pago de una venta con una devolución abierta hasta que se cierre, y también se retiene el pago completo de una cuenta en revisión"
+      },
+      {
+        "ttft_ms": 10455.2,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 29.8,
+        "prefill_tps": 280.2,
+        "total_s": 14.714,
+        "texto": "Según las políticas internas del despacho, los viáticos para viajes dentro de México se aplican a todo el personal y varían según la ciudad: 1,200 pesos por día en ciudades grandes y 900 pesos en el resto del país. El hotel tiene un tope de 2,000 pesos por noche, con factura a nombre del marketplace. En cuanto a los reembolsos, se retiene el pago de una venta con una devolución abierta hasta que se cierre, y también se retiene el pago completo de una cuenta en revisión"
+      },
+      {
+        "ttft_ms": 10812.8,
+        "prompt_tokens": 2930,
+        "tokens": 128,
+        "decode_tps": 31.4,
+        "prefill_tps": 271.0,
+        "total_s": 14.852,
+        "texto": "Según las políticas internas del despacho, los viáticos para viajes dentro de México se aplican a todo el personal y varían según la ciudad: 1,200 pesos por día en ciudades grandes y 900 pesos en el resto del país. El hotel tiene un tope de 2,000 pesos por noche, con factura a nombre del marketplace. En cuanto a los reembolsos, se retiene el pago de una venta con una devolución abierta hasta que se cierre, y también se retiene el pago completo de una cuenta en revisión"
+      }
+    ]
+  },
+  "mediana": {
+    "corto": {
+      "ttft_ms": 304.9,
+      "prefill_tps": 223.0,
+      "decode_tps": 36.2
+    },
+    "largo": {
+      "ttft_ms": 10455.2,
+      "prefill_tps": 280.2,
+      "decode_tps": 31.4
+    }
+  }
+}

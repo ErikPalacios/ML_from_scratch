@@ -1,0 +1,20 @@
+# bench | bench.sh v1 | 2026-12-12T19:50:00-06:00 | MUESTRA-laboratorio
+
+### comando
+docker run --rm --gpus all -v /home/dueno/dojo/cuantizar/modelos:/modelos:ro -e CUDA_CACHE_PATH=/cache/nv -e CUDA_CACHE_MAXSIZE=4294967296 -v /home/dueno/dojo/cuantizar/cache/nv:/cache/nv ghcr.io/ggml-org/llama.cpp:full-cuda12-v1.1.1 --bench -m /modelos/llama-2-7b.Q4_0.gguf -ngl 99 -fa 0,1
+### windows-antes
+NVIDIA GeForce RTX 2060, 6144 MiB, 309 MiB, 581.57
+### dispositivo
+  Device 0: NVIDIA GeForce RTX 2060, compute capability 7.5, VMM: yes
+### tabla
+| model                          |       size |     params | backend    | ngl | fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | -: | --------------: | -------------------: |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | CUDA       |  99 |  0 |           pp512 |      1184.62 ± 11.40 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | CUDA       |  99 |  0 |           tg128 |         49.83 ± 0.21 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | CUDA       |  99 |  1 |           pp512 |      1297.05 ± 8.77 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | CUDA       |  99 |  1 |           tg128 |         50.61 ± 0.18 |
+
+build: 6f1e2a9c0 (13030)
+### duracion
+segundos=168
+### fin

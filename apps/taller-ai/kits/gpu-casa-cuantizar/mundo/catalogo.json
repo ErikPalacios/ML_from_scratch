@@ -1,0 +1,155 @@
+{
+ "nota": "Los modelos, las configuraciones que mide la estación y la tabla pública de llama-bench. Dado: lo leen pipeline/ y verificar.py. Cada dato con su fuente (consultadas el 2026-12-12).",
+ "modelos": {
+  "qwen3-4b": {
+   "repo": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "formato": "BF16 en el repositorio; en Turing se carga como FP16 (2 bytes por peso)",
+   "bits": 16,
+   "bytes_pesos": 8044982000,
+   "capas": 36,
+   "cabezas_kv": 8,
+   "dim_cabeza": 128,
+   "parametros_b": 4.0
+  },
+  "qwen3-4b-awq": {
+   "repo": "Qwen/Qwen3-4B-AWQ",
+   "revision": "74d4bd2bd4bff9cafc9345221320bffb08b406a3",
+   "formato": "AWQ: pesos en 4 bits (INT4) con una escala por grupo; activaciones en FP16",
+   "bits": 4,
+   "bytes_pesos": 2666027672,
+   "capas": 36,
+   "cabezas_kv": 8,
+   "dim_cabeza": 128,
+   "parametros_b": 4.0
+  },
+  "qwen3-4b-q4": {
+   "repo": "Qwen/Qwen3-4B-GGUF",
+   "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+   "archivo": "Qwen3-4B-Q4_K_M.gguf",
+   "formato": "GGUF Q4_K_M: bloques de 4 bits con escalas (≈ 4.9 bits por peso en promedio, algunas capas en 6 bits)",
+   "bits": 4,
+   "bytes_pesos": 2497280256,
+   "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+   "capas": 36,
+   "cabezas_kv": 8,
+   "dim_cabeza": 128,
+   "parametros_b": 4.0
+  },
+  "qwen3-1.7b": {
+   "repo": "Qwen/Qwen3-1.7B",
+   "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+   "formato": "BF16 en el repositorio; en Turing se carga como FP16",
+   "bits": 16,
+   "bytes_pesos": 4063515592,
+   "capas": 28,
+   "cabezas_kv": 8,
+   "dim_cabeza": 128,
+   "parametros_b": 1.7
+  }
+ },
+ "fuentes_modelos": [
+  "Bytes de pesos: la suma de los .safetensors (o el .gguf) de cada repositorio en la revisión anotada, de la API de Hugging Face (https://huggingface.co/api/models/<repo>/tree/<revision>). El sha256 del GGUF es el de su archivo LFS en esa API.",
+  "Capas, cabezas KV y dimensión de cabeza: el config.json de cada modelo (num_hidden_layers, num_key_value_heads, head_dim). Las mismas cifras usan las estaciones 1 de esta rama y 7 de IA Privada.",
+  "Licencias: los cuatro son Apache-2.0."
+ ],
+ "configs": {
+  "awq-vllm": {
+   "motor": "vllm",
+   "modelo": "qwen3-4b-awq",
+   "contexto": "CONTEXTO",
+   "titulo": "4B en AWQ (4 bits) con vLLM"
+  },
+  "q4-llama": {
+   "motor": "llama",
+   "modelo": "qwen3-4b-q4",
+   "contexto": "CONTEXTO",
+   "titulo": "4B en GGUF Q4_K_M con llama.cpp"
+  },
+  "fp16-17b-vllm": {
+   "motor": "vllm",
+   "modelo": "qwen3-1.7b",
+   "contexto": "CONTEXTO_17B",
+   "titulo": "1.7B en FP16 con vLLM"
+  },
+  "fp16-4b-vllm": {
+   "motor": "vllm",
+   "modelo": "qwen3-4b",
+   "contexto": "CONTEXTO",
+   "titulo": "4B en FP16 con vLLM (no cabe, a propósito)"
+  },
+  "mac-q4": {
+   "motor": "llama",
+   "modelo": "qwen3-4b-q4",
+   "contexto": "CONTEXTO",
+   "titulo": "4B en GGUF Q4_K_M con llama.cpp, en tu Mac (Metal)",
+   "donde": "mac"
+  }
+ },
+ "gpus": {
+  "NVIDIA GeForce RTX 2060": {
+   "ancho_gbs": 336,
+   "bus_bits": 192,
+   "memoria": "GDDR6 a 14,000 MT/s",
+   "nota": "La versión de laptop normal (la del laboratorio). La Max-Q se llama igual en nvidia-smi y tiene 264 GB/s (11,000 MT/s): si tu laptop es Max-Q, el tope baja un 21 %.",
+   "fuente": "https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units (GeForce 20 series, Mobile), consultada el 2026-12-12"
+  }
+ },
+ "publicado": {
+  "fuente": "https://github.com/ggml-org/llama.cpp/discussions/15013",
+  "modelo": {
+   "archivo": "llama-2-7b.Q4_0.gguf",
+   "url": "https://huggingface.co/TheBloke/Llama-2-7B-GGUF/resolve/main/llama-2-7b.Q4_0.gguf",
+   "bytes": 3825807040,
+   "sha256": "78b8f9777dd620ad29cd2cffb6653b17fa8a5b1fddc1b8821180d60eedd24d48"
+  },
+  "comando": "llama-bench -m llama-2-7b.Q4_0.gguf -ngl 99 -fa 0,1",
+  "columnas": [
+   "pp512 sin FA",
+   "tg128 sin FA",
+   "pp512 con FA",
+   "tg128 con FA"
+  ],
+  "nota": "pp512 = leer 512 tokens de golpe (tokens/s); tg128 = escribir 128 tokens uno por uno (tokens/s); FA = flash attention. No hay fila de la RTX 2060 normal (sin SUPER) ni de su versión de laptop: la tuya sería la primera.",
+  "filas": [
+   {
+    "gpu": "RTX 2060 SUPER",
+    "pp512": 1420.24,
+    "tg128": 60.04,
+    "pp512_fa": 1563.77,
+    "tg128_fa": 61.13,
+    "build": "5c0eb5e"
+   },
+   {
+    "gpu": "Tesla T4",
+    "pp512": 1219.06,
+    "tg128": 46.38,
+    "pp512_fa": 1309.73,
+    "tg128_fa": 44.03
+   },
+   {
+    "gpu": "GTX 1660",
+    "pp512": 148.91,
+    "tg128": 41.35,
+    "pp512_fa": 154.45,
+    "tg128_fa": 41.43
+   },
+   {
+    "gpu": "RTX 2070 SUPER",
+    "pp512": 2088.34,
+    "tg128": 88.06,
+    "pp512_fa": 2293.29,
+    "tg128_fa": 87.71
+   },
+   {
+    "gpu": "GTX 1660 Ti Mobile",
+    "pp512": 520.25,
+    "tg128": 46.46,
+    "pp512_fa": 635.21,
+    "tg128_fa": 46.37,
+    "build": "912ff8c1",
+    "nota": "solo en un comentario de la discusión, no en la tabla"
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+# bench | bench.sh v1 | mac | 2026-12-12T17:55:15-06:00 | tu-mac
+
+### dispositivo
+Apple M4
+### tabla
+| model                          |       size |     params | backend    | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   0 |           pp512 |        183.61 ± 2.25 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   0 |           tg128 |         25.02 ± 0.07 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   1 |           pp512 |        180.67 ± 0.48 |
+| llama 7B Q4_0                  |   3.56 GiB |     6.74 B | BLAS,MTL   |       4 |   1 |           tg128 |         25.56 ± 0.09 |
+build: 171527522 (12774)
+### fin

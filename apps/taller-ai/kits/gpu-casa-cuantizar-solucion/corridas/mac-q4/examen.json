@@ -1,0 +1,150 @@
+{
+  "config": "mac-q4",
+  "motor": "llama",
+  "modelo": "qwen3-4b-q4",
+  "url": "http://127.0.0.1:8501/v1",
+  "fecha": "2026-12-12T17:54:01-06:00",
+  "examen_sha256": "6701b8339dc8f3bf8207ac6a7b4066a92c3ae7b54865a911630528a1d439cc23",
+  "medicion": {
+    "EXAMEN_MAX_TOKENS": 40,
+    "EXAMEN_VUELTAS": 2,
+    "TEMPERATURA": 0,
+    "SEMILLA": 7
+  },
+  "vueltas": [
+    {
+      "aciertos": 12,
+      "total": 12,
+      "pensando": 0,
+      "respuestas": [
+        {
+          "id": "E01",
+          "respuesta": "48500",
+          "bien": true
+        },
+        {
+          "id": "E02",
+          "respuesta": "36",
+          "bien": true
+        },
+        {
+          "id": "E03",
+          "respuesta": "3%",
+          "bien": true
+        },
+        {
+          "id": "E04",
+          "respuesta": "Ciudad de México.",
+          "bien": true
+        },
+        {
+          "id": "E05",
+          "respuesta": "Juzgado Tercero Civil.",
+          "bien": true
+        },
+        {
+          "id": "E06",
+          "respuesta": "10:30 horas",
+          "bien": true
+        },
+        {
+          "id": "E07",
+          "respuesta": "15 días hábiles.",
+          "bien": true
+        },
+        {
+          "id": "E08",
+          "respuesta": "211",
+          "bien": true
+        },
+        {
+          "id": "E09",
+          "respuesta": "5 años",
+          "bien": true
+        },
+        {
+          "id": "E10",
+          "respuesta": "87,300",
+          "bien": true
+        },
+        {
+          "id": "E11",
+          "respuesta": "30",
+          "bien": true
+        },
+        {
+          "id": "E12",
+          "respuesta": "22 de abril de 2026.",
+          "bien": true
+        }
+      ]
+    },
+    {
+      "aciertos": 12,
+      "total": 12,
+      "pensando": 0,
+      "respuestas": [
+        {
+          "id": "E01",
+          "respuesta": "48500",
+          "bien": true
+        },
+        {
+          "id": "E02",
+          "respuesta": "36",
+          "bien": true
+        },
+        {
+          "id": "E03",
+          "respuesta": "3%",
+          "bien": true
+        },
+        {
+          "id": "E04",
+          "respuesta": "Ciudad de México.",
+          "bien": true
+        },
+        {
+          "id": "E05",
+          "respuesta": "Juzgado Tercero Civil.",
+          "bien": true
+        },
+        {
+          "id": "E06",
+          "respuesta": "10:30 horas",
+          "bien": true
+        },
+        {
+          "id": "E07",
+          "respuesta": "15 días hábiles.",
+          "bien": true
+        },
+        {
+          "id": "E08",
+          "respuesta": "211",
+          "bien": true
+        },
+        {
+          "id": "E09",
+          "respuesta": "5 años",
+          "bien": true
+        },
+        {
+          "id": "E10",
+          "respuesta": "87,300",
+          "bien": true
+        },
+        {
+          "id": "E11",
+          "respuesta": "30",
+          "bien": true
+        },
+        {
+          "id": "E12",
+          "respuesta": "22 de abril de 2026.",
+          "bien": true
+        }
+      ]
+    }
+  ]
+}
