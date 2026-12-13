@@ -2029,3 +2029,217 @@ ls ~/dojo-a4/modelo/ ~/dojo-a4/.venv/bin/python
 - los umbrales `[supuesto]` de `caso.env`;
 - si la deriva del Pillow de la Jetson es la que midió `mac/sesgo.py` (dmax ≈ 0.75 en el tensor);
 - y que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
+
+## Fase B3: lo que quedó (2026-12-13)
+
+**Publicado**: dos commits en `main`. El 7e9be1d trae la estación y el 5611abf corrige la ruta de `decision.json` de la estación 2: es `~/dojo-b2/decision.json`, como la deja la hoja de B2, no `~/dojo-b2/borde-tensorrt/…`. El BUILD es ec6a334af308, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (ec6a334af308);
+- <https://dojo.trueml.app/borde/camara/> es idéntica a `dist/borde/camara/index.html` y tiene 18 cajas de «Salida pendiente»;
+- la portada dice «IA en el borde» con «3 de 8 listas»;
+- el zip <https://dojo.trueml.app/kits/borde-camara.zip> (478,531 bytes, 54 archivos) es idéntico al de `dist/`. Recién descomprimido, pasa `python3 verificar.py mundo scripts capturas` (3/3, sin venv).
+
+Antes de cada push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: no había ninguna. Los dos entraron a `main` sin merge (fast-forward).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-camara/`. En la Mac, el pipeline de la persona solo usa la biblioteca estándar. `mac/hacer-video.py` usa el venv de la estación 4 (Pillow) y `ffmpeg`.
+  - **`jetson/`** (Python 3.6 y bash, sin instalar nada: JetPack ya trae OpenCV 4.1.1 y GStreamer 1.14.5):
+    - `gst.py`: arma las cadenas de GStreamer. La de cámara es `nvarguscamerasrc sensor-id=0 ! video/x-raw(memory:NVMM),width=1280,height=720,framerate=30/1,format=NV12 ! nvvidconv flip-method=0 …`. La del video es `filesrc ! qtdemux ! queue ! h264parse ! nvv4l2decoder ! …`. Las dos terminan en `video/x-raw,format=BGRx ! videoconvert ! video/x-raw,format=BGR ! appsink drop=true max-buffers=1 sync=false`. Con `--pre vic`, `nvvidconv` además recorta `left=325 top=45 right=955 bottom=675` y escala a 224×224 con `interpolation-method=1` (bilineal). Tiene `--imprimir` y `--probar`, y corre también en la Mac.
+    - `camara.py`: la estación entera. Tiene dos lectores:
+      - `--lector opencv` (por omisión): `cv2.VideoCapture(cadena, cv2.CAP_GSTREAMER)`.
+      - `--lector tubo` (plan B): `gst-launch-1.0 … ! queue max-size-buffers=1 leaky=downstream ! fdsink fd=1`; Python lee del pipe los cuadros BGR crudos.
+      Por cada cuadro: preprocesado (`cpu` con el `preprocess.py` de la estación 4, o `vic`), el engine de `decision.json` con `motor.py` de B2, softmax, veredicto del cuadro con `UMBRAL_P` y voto de `VOTO_VENTANA` cuadros por producto. Mide `espera`, `pre`, `inf`, `pos` y `total` por cuadro, y corre `tegrastats` en paralelo.
+      Opciones: `--fuente camara|video`, `--cada-cuadro` (el video sin tirar cuadros), `--orden <clase>`, `--segundos`, `--ver <puerto>` (MJPEG por HTTP con `ThreadingMixIn`, porque Python 3.6 no trae `ThreadingHTTPServer`), `--guardar-cada <s>`, `--salida` e `--info`. Si algo no está, se detiene con `### alto` y el arreglo de esa causa.
+    - `captura.py`: escribe la captura y el voto; `hacer_muestras.py` lo importa, así las muestras salen del mismo código.
+    - `probar-camara.sh`: el daemon `nvargus-daemon`, `dmesg | grep imx219`, `/dev/video0`, los modos `GST_ARGUS`, una foto de 30 cuadros con `nvjpegenc` y los FPS con `fpsdisplaysink`.
+    - `preparar.sh`: solo revisa, no instala nada. Revisa los elementos de GStreamer, el cv2 con su línea de GStreamer y el engine de la estación 2.
+    - `grabar.sh <s>`: graba la cámara a `video/grabado.mp4` con `nvv4l2h264enc`.
+    - `stream.sh <IP de la Mac>`: manda la cámara por RTP H.264 con `rtph264pay config-interval=1 pt=96` y `udpsink port=5000`.
+    - Copias byte por byte de `motor.py` (B2) y de `preprocess.py` (A4); sus sha256 van en `caso.env`.
+  - **`mac/`**:
+    - `hacer-video.py <A4> entrada/video`: arma `banda.mp4` (40 productos de las fotos de prueba, 1,800 cuadros, 60 s, 1280×720 a 30 FPS, H.264 Main, ≈ 4.3 MB) y su `guion.csv`. Es determinista: dos corridas dan el mismo sha256. 8 de los 40 productos traen una orden de otra clase.
+    - `llevar.sh` (`--local DIR`): `jetson/`, `caso.env`, la `decision.json` de la estación 2 y, si ya existe, el video, todo a `jetson-dojo:~/dojo/camara/`. Por SSH revisa que el engine de esa decisión esté en la Jetson.
+    - `traer.sh` (`--local DIR`): las 5 capturas a `entrada/` (las anteriores van a `entrada/anteriores/`) y los JPEG a `entrada/cuadros/`.
+    - `ver-stream.sh`: escribe `stream.sdp` con la IP de la Mac y abre `ffplay -protocol_whitelist file,udp,rtp`.
+    - `contenedor.sh`: imagen `dojo-camara-py36:jp46` (Ubuntu 18.04 arm64, Python 3.6.9, GStreamer 1.14.5 en software) para probar `jetson/` en la Mac.
+  - **Lo demás**:
+    - `caso.env`: cada número con su fuente o `[supuesto]`.
+    - `mundo/imx219.json`: los 5 modos del sensor. `mundo/camara.sdp`.
+    - 5 capturas MUESTRA: `probar-camara`, `correr-camara-cpu`, `correr-camara-vic`, `correr-video-cpu` y `correr-video-vic`. También `estacion2/decision.json` (la MUESTRA de B2) y `video/guion.csv` (el real que sale de `hacer-video.py`).
+    - 4 variantes para las fallas.
+    - `verificar.py` con 8 checks: mundo, scripts, camara, capturas, tiempos, video, presupuesto y listo.
+    - `romper.py` con 6 fallas: `bgr` (cae en scripts), `sin-drop` (tiempos), `argus` (camara), `modo-sensor` (mundo), `ventana` (video) y `otro-engine` (capturas). Ninguna toca `pipeline/`.
+    - README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (`pipeline/`; la solución está en `kits/borde-camara-solucion/pipeline/`):
+  - `tiempos.py` → `tiempos.json` y `tiempos.md`: FPS de punta a punta, p50/p99 de cada parte, el cuello de botella, la cola si no hay `drop`, y `tegrastats` con `VIC_FREQ`.
+  - `veredictos.py` → `veredictos.json` y `veredictos.md`: el video contra su guion, falsos ok y falsos no, y el acuerdo cuadro por cuadro entre cpu y vic.
+  - `presupuesto.py` → `presupuesto.json`, `presupuesto.md` y `decision.json` (esquema `borde/camara v1`, lo que recibe la estación 4 del borde; `presupuesto.json` lleva `borde/presupuesto v1`). Compara cada modo contra `FPS_META=15`, `LAT_META_MS=100` y `FALSOS_OK_MAX=0`.
+- **Solución** `kits/borde-camara-solucion/`:
+  - `hacer_muestras.py`, `hacer_esqueleto.py`, `colores.py` + `colores.json`;
+  - `jetson_falsa.py`: un TensorRT falso que clasifica por color, solo para el contenedor. No viene en el zip y su exactitud es FALSA;
+  - `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh`, `contenido.py` y `corridas/LEEME.md`.
+- **Página** `/borde/camara/`:
+  - 17 conceptos, 5 precálculos (píxeles por segundo, la caja del recorte, el presupuesto de 66.7 ms, cuadros por producto y ancho de banda);
+  - el Guiado del 0 al 8 (mundo, scripts, la cámara, la cadena, tiempos, video y veredicto, cpu contra vic, verla desde la Mac, presupuesto y listo);
+  - 8 objetivos, 6 fallas y el repaso;
+  - 18 cajas de «Salida pendiente»: las de la hoja de abajo.
+  - Lo que corrió en el contenedor lleva `donde: "contenedor"` y lo dice.
+- `content/teoria-ramas.json` → `borde.camara`: Sensei `latencia`, más `imagenes` y `colas`; requisitos `percentiles`, `cpu-gpu` y `unidades`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Probado en la Mac** (M4, Docker 29.2, `ffmpeg`, con el modelo de ensayo de la estación 4):
+- `probar.sh`: `verificar.py` 8/8 con la solución. Con el esqueleto falla `p0 esqueleto`, como debe.
+- `probar-fallas.sh`: cada una de las 6 fallas rompe su check, se confirma con el comando de la página, se arregla y vuelve a 8/8.
+- `probar-jetson.sh`, en un Ubuntu 18.04 arm64 con Python 3.6.9 y GStreamer 1.14.5 en software (`videotestsrc` y `avdec_h264` en lugar de Argus y `nvv4l2decoder`, `videocrop` + `videoscale` en lugar de `nvvidconv`, y la Jetson falsa):
+  - el video de 1,800 cuadros, procesado cuadro por cuadro en cpu y en vic;
+  - la cámara de prueba a 29.7 FPS;
+  - `--ver 8080` responde HTTP 200 `multipart/x-mixed-replace`;
+  - Ctrl+C deja 0 `gst-launch` vivos;
+  - el video en tiempo real con `identity sync=true` da 118 cuadros en 4 s. Sin él, la cola tiraba casi todo: 4 cuadros en 4 s;
+  - `traer.sh --local`, y la solución lee esas capturas.
+- `check.mjs` en «todo bien»: `/borde/camara/` a 375, 768 y 1024 px, y 375 en oscuro.
+- **No se probó** (falta una Jetson con cámara):
+  - Argus, el ISP, `nvvidconv` en el VIC (la caja y la interpolación), `nvv4l2decoder`/`nvv4l2h264enc`/`nvjpegenc`, `tegrastats` y el engine real;
+  - **el lector `opencv` con el OpenCV 4.1.1 de JetPack**: el `python3-opencv` 3.2 de Ubuntu 18.04 viene sin GStreamer, y compilar el 4.1.1 en Docker lo negó el permiso de la sesión. Solo se probó su `### alto`; el lector `tubo` sí se probó de punta a punta;
+  - el RTP hacia `ffplay` (solo `bash -n` y su uso) y `grabar.sh`.
+  Las cifras de la página son de las MUESTRAS: camara-cpu 18.83 FPS y ≈ 89.5 ms; camara-vic 28.2 FPS y ≈ 69.4 ms; en video, 38 de 40 productos bien y 0 falsos ok. La decisión: camara-vic.
+
+**Revisión de hechos** (2026-12-13; el detalle está en la carpeta de la sesión, `b3-hechos.md`):
+- **OpenCV 4.1.1** en JetPack 4.6/4.6.1, sin CUDA. Que traiga `WITH_GSTREAMER=ON` lo dice personal de NVIDIA en los foros (tema 232087); no hay una salida real de `getBuildInformation()` de 4.6.1, y hay un reporte de «GStreamer: NO» en una Xavier NX. Por eso `--info` lo revisa y existe el plan B.
+- **El `appsink` de OpenCV 4.1.1** (`cap_gstreamer.cpp`, etiqueta 4.1.1) acepta BGR, GRAY8 y algunos YUV, **no BGRx**: de ahí el `videoconvert` en la CPU. Con una cadena escrita a mano no pone `drop`, así que va explícito. `CAP_PROP_POS_MSEC` es la posición de la cadena, no el PTS del cuadro, y no se usa.
+- **nvvidconv** (guía de L4T 32.7.1): saca BGRx/RGBA/I420/NV12/GRAY8, no BGR. Tiene `flip-method` 0–7 e `interpolation-method` 0–5 (omisión 4, «Smart»; 1 es bilineal). `left/top/right/bottom` son coordenadas, deducido del único ejemplo de la guía. Que corra en el VIC es práctica común, pero la guía no lo dice literal: la página dice «en la práctica».
+- **IMX219**: el formato de la línea `GST_ARGUS: … FR = …` sale del código de `nvarguscamerasrc`. Los modos salen de un log real en una Nano (foro, tema 217598): 3264×2464@21, 3264×1848@28, 1920×1080@30, 1640×1232@30 y 1280×720@60. El de 1280×720@120 se quitó en JP 4.5 (tema 174327).
+- **El JetBot** (`jetbot/camera/opencv_gst_camera.py`) usa `sensor-mode=3`, 816×616 y `nvvidconv ! BGRx ! videoconvert ! appsink`: la misma forma de cadena.
+- **Waveshare IMX219-160 rojiza**: `camera_overrides.isp` va en `/var/nvidia/nvcam/settings/` (664, root:root), según la wiki de Waveshare. Reiniciar `nvargus-daemon` después es práctica de los foros.
+- **Errores de Argus**: «Failed to create CaptureSession» se arregla con `sudo systemctl restart nvargus-daemon`; el mensaje EGL no es «inofensivo» según NVIDIA. Las dos cosas son solo de los foros, y la página lo dice así.
+- **H.264, JPEG y RTP**: guía 32.7.1 (`qtdemux ! queue ! h264parse ! nvv4l2decoder`, `nvv4l2h264enc insert-sps-pps=true`, `rtph264pay pt=96`, `nvjpegenc`). `ffplay` necesita `-protocol_whitelist file,udp,rtp`.
+- **GStreamer 1.14.5**: `fpsdisplaysink` (el formato de `last-message`) y `appsink` (`drop=false`, `max-buffers=0` y `sync=true` por omisión), del código.
+- **Python 3.6**: no trae `ThreadingHTTPServer` (llegó en 3.7).
+- **`tegrastats`**: `VIC_FREQ carga%@MHz` (guía 32.7.1, apéndice).
+
+**Decisiones sin el dueño** (regla 9; las 19 del constructor y las 4 de la página están en `b3-notas.md`):
+- **Dos lectores de cuadros.** `opencv` es el que se usa por omisión, porque es lo que usa el JetBot. `tubo` es el plan B, por si el cv2 de la Jetson dice «GStreamer: NO». Sin un OpenCV con GStreamer en la Mac, el `tubo` es lo único probado de punta a punta.
+- **Captura a 1280×720@30** (`CAP_*` en `caso.env`, `[supuesto]`). Usa el modo de 60 FPS del sensor, que Argus baja a 30. No es el `sensor-mode=3` del JetBot: 1280×720 deja un recorte cuadrado de 630 px al centro.
+- **El recorte en `vic`** es la caja `325,45,955,675`. La receta de la estación 4 (resize a 256 y centro de 224) cae en 323.4–953.4, así que hay 2 px de diferencia; se explica como parte de la deriva cpu contra vic.
+- **La latencia** se estima como p99 del total + 1000/fps de la fuente. El tiempo del sensor al `appsink` no se mide, y la página lo dice.
+- **5 capturas, no más.** Las de cámara deciden FPS y latencia; las de video (siempre `--cada-cuadro`) deciden falsos ok y el acuerdo cpu/vic, cuadro por cuadro contra el mismo guion.
+- **Umbrales `[supuesto]`**: `UMBRAL_P=0.6`, `VOTO_VENTANA=5`, `SEG_PRODUCTO=1.5`, `FPS_META=15`, `LAT_META_MS=100` y `FALSOS_OK_MAX=0`.
+- `preparar.sh` solo revisa: instalar el `opencv-python` de pip taparía el cv2 de JetPack, que trae GStreamer.
+- `llevar.sh` se corre dos veces. En el paso 1 lleva los scripts y la decisión; en el paso 5, el video.
+- `j7 ver` escribe a `--salida /tmp/ver.txt` para no pisar la captura del paso 4. Sus JPEG se traen con `scp`; con `traer.sh` las capturas se moverían a `anteriores/` otra vez.
+- En la Jetson todo vive en `~/dojo/camara/`; en la Mac, en `~/dojo-b3/`. El engine es el que dice la `decision.json` de la estación 2.
+
+### Hoja de corrida para el dueño (estación 3, ≈ 25–35 min con la Jetson)
+
+Pide:
+- **la estación 1 hecha**: `ssh jetson-dojo` entra; sin escritorio; MAXN; la fuente de barril.
+- **la estación 2 hecha**: el engine elegido en `~/dojo/motores/` y `~/dojo-b2/decision.json` en la Mac.
+- **la estación 4 en la Mac**: en `~/dojo-a4/`, con su `.venv`.
+- **`ffmpeg` en la Mac**: `brew install ffmpeg`.
+- **la cámara en CAM0**, conectada con la Jetson **apagada**: conectarla en caliente puede dañar la cámara o el puerto.
+
+Cada salida se pega tal cual en `kits/borde-camara-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Las 5 capturas de `~/dojo/camara/capturas/`, `prueba.jpg` y unos JPEG de `cuadros/` se copian a `corridas/capturas/`.
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+cp -R apps/taller-ai/kits/borde-camara ~/dojo-b3
+mkdir -p ~/dojo-b3/pipeline && cp apps/taller-ai/kits/borde-camara-solucion/pipeline/*.py ~/dojo-b3/pipeline/
+cd ~/dojo-b3
+python3 verificar.py mundo scripts capturas
+ls ~/dojo-b2/decision.json ~/dojo-a4/.venv/bin/python && ffmpeg -version | head -1
+```
+
+1. **`### m1 llevar`** · **Mac**, con la Jetson prendida · segundos.
+   ```bash
+   cp ~/dojo-b2/decision.json entrada/estacion2/
+   bash mac/llevar.sh
+   ```
+   - Debe nombrar tu engine, ya sin «MUESTRA». Mientras no traigas tus capturas, `verificar.py capturas` dirá «otro engine»: es esperado.
+2. **`### j1 preparar`** y **`### j1 info`** · **Jetson** · ≈ 10 s y segundos.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/camara/preparar.sh'
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --info'
+   ```
+   - La línea que decide todo: «cv2 4.1.1 · GStreamer: YES». **Si dice NO**, agrega `--lector tubo` a cada `camara.py` de abajo y dilo en el log. Además pega la salida de `ssh jetson-dojo "python3 -c 'import cv2; print(cv2.__file__)'"`.
+3. **`### j2 probar-camara`** y **`### j2 gst-launch`** · **Jetson**, sin nada más usando la cámara · ≈ 30 s y ≈ 5 s.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/camara/probar-camara.sh'
+   ssh jetson-dojo "gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 num-buffers=90 ! 'video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1, format=NV12' ! fakesink"
+   ```
+   - Pega completas las líneas `GST_ARGUS: … FR = …`: confirman los modos de `mundo/imx219.json`.
+4. **`### m2 foto`** · **Mac** · segundos.
+   ```bash
+   bash mac/traer.sh && open entrada/cuadros/prueba.jpg
+   ```
+   - Agrega una línea al log: ¿la foto sale enfocada, del color correcto y al derecho? Si sale rojiza, mira «Si algo se detiene». Si sale de cabeza, `CAP_FLIP=2` en `caso.env` y vuelve a correr `bash mac/llevar.sh`.
+5. **`### j3 cadena`** · **Jetson** · ≈ 10 s. Es la cadena real con `nvvidconv` en el VIC, sin Python.
+   ```bash
+   ssh jetson-dojo 'cd ~/dojo/camara && timeout -s INT 10 gst-launch-1.0 -e -v $(python3 gst.py --imprimir camara vic | sed "s/appsink.*/fpsdisplaysink video-sink=fakesink text-overlay=false sync=false/") 2>&1 | grep -o "rendered.*" | tail -3'
+   ```
+   - Debe dar `average:` cerca de 30. Si sale «could not link» o «erroneous pipeline», pégalo: confirma o corrige la caja y `interpolation-method=1`.
+6. **`### j4 camara-cpu`** y **`### j4 camara-vic`** · **Jetson**, con un cartón de leche frente a la cámara · ≈ 70 s cada una.
+   ```bash
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --fuente camara --pre cpu --orden Milk'
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --fuente camara --pre vic --orden Milk'
+   ```
+   - Lo que deberías ver (no medido; muestra): cpu cerca de 19 FPS y vic cerca de 28. La primera confirma o corrige los ≈ 19.6 ms del preprocesado en la CPU.
+7. **`### m5 llevar`** · **Mac** · ≈ 15 s.
+   ```bash
+   ~/dojo-a4/.venv/bin/python mac/hacer-video.py ~/dojo-a4 entrada/video
+   bash mac/llevar.sh
+   ```
+8. **`### j5 video-cpu`** y **`### j6 video-vic`** · **Jetson** · ≈ 1.5 min y ≈ 1 min.
+   ```bash
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --fuente video --pre cpu --cada-cuadro'
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --fuente video --pre vic --cada-cuadro'
+   ```
+9. **`### j7 ver`** · **Jetson**, más el navegador de la Mac · 60 s.
+   ```bash
+   ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --fuente camara --pre vic --orden Milk --segundos 60 --ver 8080 --guardar-cada 5 --salida /tmp/ver.txt'
+   ```
+   - Mientras corre, abre `http://jetson-dojo.local:8080/` en la Mac. Si no abre, usa la IP de `ssh jetson-dojo hostname -I`. Anota qué se veía y con cuánto retraso, a ojo.
+10. **`### m7 cuadros`** · **Mac** · segundos.
+    ```bash
+    mkdir -p entrada/cuadros && scp 'jetson-dojo:dojo/camara/cuadros/*.jpg' entrada/cuadros/ && ls entrada/cuadros && open entrada/cuadros
+    ```
+11. **`### j7 stream`** · **Mac** (2 terminales) y **Jetson** · ≈ 1 min.
+    ```bash
+    bash mac/ver-stream.sh
+    ```
+    En otra terminal de la Mac, con la IP que imprimió `ver-stream.sh`:
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/camara/stream.sh <IP de tu Mac>'
+    ```
+    - Ctrl+C en la Jetson para parar. Pega lo que imprimió cada uno y si `ffplay` mostró la cámara. Si no muestra nada, revisa que el firewall de la Mac deje entrar UDP 5000.
+12. **`### j7 grabar`** · **Jetson** · ≈ 15 s.
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/camara/grabar.sh 10'
+    ```
+13. **`### m8 traer`** y **`### m8 verificar`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh
+    python3 pipeline/tiempos.py && python3 pipeline/veredictos.py && python3 pipeline/presupuesto.py
+    python3 verificar.py
+    ```
+    - Debe dar 8/8, y `listo` debe decir «tu Jetson», con el modo elegido, sus FPS y la latencia.
+14. **Manda a la sesión** `jetson.log`, las 5 capturas, `prueba.jpg`, 2 o 3 JPEG de `cuadros/`, `presupuesto.md` y `decision.json`. `grabado.mp4` se queda en la Jetson (`~/dojo/camara/video/`).
+
+**Si algo se detiene**:
+- «Failed to create CaptureSession» o «No cameras available»:
+  1. `ssh jetson-dojo "ps aux | grep -E 'gst-launch|camara.py'"` y cierra lo que siga vivo.
+  2. `ssh -t jetson-dojo 'sudo systemctl restart nvargus-daemon'`.
+  3. Si sigue igual, apaga la Jetson, revisa que el cable CSI esté derecho y bien asentado en los dos extremos, y prende.
+- Foto rojiza (la IMX219-160 de Waveshare): el `camera_overrides.isp` de la wiki de Waveshare va en `/var/nvidia/nvcam/settings/` (664, root:root); después, reinicia `nvargus-daemon`. Es una descarga: decide tú.
+- `### alto` de `camara.py`: pégalo completo, con el arreglo que propone.
+- «nvbuf_utils: Could not get EGL display connection»: pégalo y di si la cadena siguió corriendo.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-camara-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh`, `python3 contenido.py <dir> ~/dojo-a4 <dir-pj>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma:
+   - el OpenCV 4.1.1 con «GStreamer: YES» (y si no, que el `tubo` aguante solo);
+   - la caja, `interpolation-method=1` y el `VIC_FREQ` de `tegrastats` mientras corre `vic`;
+   - los modos del IMX219 y el formato de `GST_ARGUS` contra `mundo/imx219.json` y la regex de `tiempos.py`;
+   - si hizo falta el `.isp`;
+   - los ≈ 19.6 ms del preprocesado en la CPU y los FPS de cada modo;
+   - `UMBRAL_P`, `VOTO_VENTANA` y las metas de `caso.env`, con los falsos ok del video;
+   - que el RTP llegue a `ffplay` y que `grabar.sh` deje un mp4 que abra;
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py`.
