@@ -46,6 +46,21 @@ const AVANCE = {
   sensei: () => lecciones(sensei),
   ia: () => lecciones(iaPrivada),
 };
+// El Dojo por líneas: el tronco (clasificación de imágenes) y cada rama (data/dojo.json → ramas), cada una con sus celdas
+// por estación, cuántas están listas y el enlace a su página. Va en la tarjeta del Dojo, chica o grande.
+const pipsDe = (ests) => ests.map((s) => `<i class="tm-c-${s.etapa}${s.lista ? '' : ' p-off'}" title="${esc(`${s.num} · ${s.titulo}${s.lista ? '' : ' (próximamente)'}`)}"></i>`).join('');
+const LINEAS = [{ nombre: dojo.nombre || 'Tronco', patron: 'el tronco', url: dojo.url, total: dojo.total, estaciones: dojo.estaciones },
+  ...(dojo.ramas || []).map((r) => ({ ...r, patron: `rama · ${r.patron}` }))];
+const lineasDojo = () => `<div class="p-lineas">
+              <span class="p-lineas-t">El tronco y ${LINEAS.length - 1} ramas · cada celda es una estación</span>
+              <ul>${LINEAS.map((r) => {
+    const n = r.estaciones.filter((s) => s.lista).length;
+    return `
+                <li><a class="p-linea" href="${esc(r.url)}"><span class="p-linea-n">${esc(r.nombre)}<small>${esc(r.patron)}</small></span><span class="p-linea-c">${n === r.total ? `${n} listas` : `${n} de ${r.total}`} →</span></a>
+                  <div class="p-pips" style="--cols:${r.total}">${pipsDe(r.estaciones)}</div></li>`;
+  }).join('')}
+              </ul>
+            </div>`;
 // Sensei e IA Privada: una celda por lección de su temario
 function lecciones(app) {
   const hechas = app.lecciones.filter((l) => l.lista);
@@ -62,7 +77,7 @@ const destacada = DEST.map((d, k) => {
         <div class="p-tool-h"><span class="p-num p-num-y">${String(k).padStart(2, '0')} · ${esc(d.tag)}</span>${miniT(d.etapas)}</div>
         <h2>${esc(d.title)}</h2>
         <p>${esc(d.text)}</p>
-        <div class="p-avance"><div class="p-pips${av.n > 24 ? ' p-pips--densa' : ''}" style="--n:${av.n}">${av.pips}</div><span>${esc(av.texto)}</span></div>
+        ${(d.avance || 'dojo') === 'dojo' ? lineasDojo() : `<div class="p-avance"><div class="p-pips${av.n > 24 ? ' p-pips--densa' : ''}" style="--cols:${av.n}">${av.pips}</div><span>${esc(av.texto)}</span></div>`}
         <a class="p-btn p-btn-y" href="${esc(d.url)}">${esc(d.cta)} →</a>
       </div>
     </article>`;
@@ -91,6 +106,7 @@ const mini = (d, k) => `<article class="p-mini" id="${esc(d.id === 'taller' ? 'd
             <span class="p-num p-num-y">${String(k).padStart(2, '0')} · ${esc(d.tag)}</span>
             <h2>${esc(d.title)}</h2>
             <p>${esc(d.corto || d.text)}</p>
+            ${d.avance === 'dojo' ? lineasDojo() : ''}
             <a class="p-btn p-btn-y p-mini-btn" href="${esc(d.url)}">${esc(d.cta)} →</a>
           </div>
         </article>`;
@@ -188,4 +204,4 @@ const sitemaps = [site.url, ...new Set(TODAS.map((a) => a.url.replace(/\/$/, '')
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\n${sitemaps.join('\n')}\n`);
 const urls = [site.url + '/', site.url + '/privacidad/', ...TODAS.filter((a) => a.url).map((a) => a.url + '/')];
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-console.log(`[build] dist/ listo · ${DEST.map((d) => d.title).join(' + ')}${EST ? ` + ${EST.title} (estrella)` : ''} + ${site.apps.length} herramientas · ${site.rutas.length} rutas · Dojo ${listas.length}/${dojo.total} · ${urls.length} URLs en el sitemap`);
+console.log(`[build] dist/ listo · ${DEST.map((d) => d.title).join(' + ')}${EST ? ` + ${EST.title} (estrella)` : ''} + ${site.apps.length} herramientas · ${site.rutas.length} rutas · Dojo ${LINEAS.map((r) => `${r.nombre} ${r.estaciones.filter((s) => s.lista).length}/${r.total}`).join(', ')} · ${urls.length} URLs en el sitemap`);

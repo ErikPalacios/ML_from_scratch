@@ -368,6 +368,20 @@ a.card:hover { box-shadow: inset 0 0 0 2px var(--accent); }
 .card--dojo { box-shadow: inset 4px 0 0 var(--y); }
 .card--dojo .lbl { color: var(--tm-dojo); }
 .card--ronda { box-shadow: inset 4px 0 0 var(--accent); }
+/* las ramas del Dojo: al cierre de una lección (las estaciones de rama que la practican) y en «¿Qué sigue?» */
+.card--ramas { grid-column: 1 / -1; }
+.c-ramas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.c-ramas a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface); box-shadow: var(--card-sh); text-decoration: none; color: var(--tm-ink) !important; font: 600 15px/1.35 var(--sans); }
+.c-ramas a:hover { box-shadow: 0 0 0 2px var(--accent); }
+.c-ramas__r { font: 500 12px/1.3 var(--mono); color: var(--tm-dojo); }
+.qs-h3 { margin-top: 20px; font: 800 18px/1.3 var(--sans); }
+a.tl.tl--rama { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; }
+.tl-rama small { display: block; margin-top: 2px; }
+.tl-rama { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tl-rama small { font: 500 12px/1.4 var(--mono); color: var(--tm-ink3); }
+.rpips { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); gap: 3px; max-width: 320px; }
+.rpips i { height: 6px; border-radius: 2px; }
+.rpips i.is-off { opacity: .3; }
 .c-ant { grid-column: 1 / -1; font: 600 14px/1.3 var(--sans); text-decoration: none; }
 .pie { margin-top: 48px; padding-top: 18px; box-shadow: inset 0 1px 0 var(--rule); font: 13px/1.55 var(--sans); color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 

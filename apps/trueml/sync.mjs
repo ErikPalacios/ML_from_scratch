@@ -44,12 +44,19 @@ const estacionesDe = (linea, ests, etapa) => {
   return ests.map((s) => ({ num: s.num, id: s.id, titulo: s.titulo, etapa: etapa(s), lista: ls.has(s.id) || otra(s),
     url: ls.has(s.id) ? `${DOJO.url}/${linea}/${s.id}/` : otra(s) ? `${DOJO.url}/${s.misma}/` : null }));
 };
+// La lección principal de Sensei de cada estación de rama (taller-ai/content/teoria-ramas.json, «sensei:<id>»): Sensei la usa
+// para ofrecer, al cierre de esa lección, las estaciones de rama que la practican.
+const teoriaDeRama = JSON.parse(readFileSync(join(contenido, 'teoria-ramas.json'), 'utf8')).ramas;
+const conTeoria = (rid) => (s) => {
+  const t = teoriaDeRama[rid]?.[s.id]?.leccion;
+  return t?.startsWith('sensei:') ? { ...s, sensei: t.slice('sensei:'.length) } : s;
+};
 const dojo = {
   nota: `Generado por apps/trueml/sync.mjs desde apps/${DOJO.carpeta}/content. No se edita a mano.`,
-  url: DOJO.url, caso: tronco.caso, total: tronco.estaciones.length,
+  url: DOJO.url, caso: tronco.caso, nombre: tronco.entrenamiento, total: tronco.estaciones.length,
   estaciones: estacionesDe(tronco.caso, tronco.estaciones, (s) => etapaDeEstacion(s.num)),
   ramas: ramas.map((r) => ({ id: r.id, nombre: r.nombre, patron: r.patron_txt, url: `${DOJO.url}/${r.id}/`, total: r.estaciones.length,
-    estaciones: estacionesDe(r.id, r.estaciones, (s) => s.etapa) })),
+    estaciones: estacionesDe(r.id, r.estaciones, (s) => s.etapa).map(conTeoria(r.id)) })),
 };
 salidas.push([join(APPS_DIR, 'portada', 'data', 'dojo.json'), JSON.stringify(dojo, null, 2) + '\n']);
 // El avance de Sensei para la portada: qué lecciones del temario ya tienen su archivo (la portada lo pinta como el del Dojo).

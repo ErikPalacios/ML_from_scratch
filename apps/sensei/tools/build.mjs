@@ -174,6 +174,11 @@ const ICO = {
 const TEMA = `<div class="tema" role="group" aria-label="Tema">${[['auto', 'Sistema'], ['light', 'Claro'], ['dark', 'Oscuro']]
   .map(([t, l]) => `<button type="button" data-tema="${t}" aria-pressed="false">${l}</button>`).join('')}</div>`;
 const dojoDe = (num) => DOJO.estaciones.find((s) => s.num === num);
+// Las ramas del Dojo (otros proyectos completos además del de Alba): sync.mjs anota en cada estación de rama su lección
+// principal de Sensei (sensei), y el cierre de esa lección ofrece las estaciones listas que la practican.
+const RAMAS = DOJO.ramas || [];
+const ramasDe = (id) => RAMAS.flatMap((r) => r.estaciones.filter((e) => e.sensei === id && e.lista && e.url).map((e) => ({ rama: r, e })));
+const pipsRama = (r) => `<span class="rpips" style="--cols:${r.total}" aria-hidden="true">${r.estaciones.map((e) => `<i class="tm-c-${e.etapa}${e.lista ? '' : ' is-off'}"></i>`).join('')}</span>`;
 const rondaUrl = (id) => `${RONDA.url}/#${id}`;
 const marcaLink = (sub) => `<a class="brand" href="/"><span class="brand__mark">${marcaChica}</span><span class="brand__txt"><span class="brand__name">${esc(SITIO.nombre)}</span><span class="brand__sub">${esc(sub)}</span></span></a>`;
 
@@ -288,6 +293,7 @@ function paginaLeccion(l) {
   const anterior = ORDEN.slice(0, l.pos).reverse().find((x) => x.lista);
   const siguiente = ORDEN[l.pos + 1];
   const est = l.estacion && dojoDe(l.estacion);
+  const enRamas = ramasDe(l.id);
   const req = m.requisitos.map((r) => POR_ID.get(r));
   const requisitos = req.length
     ? `Antes de esta lección: ${req.map((r) => (r.lista ? `<a href="${r.url}">${esc(r.titulo)}</a>` : `${esc(r.titulo)} (próximamente)`)).join(', ')}.`
@@ -312,6 +318,7 @@ function paginaLeccion(l) {
     ${siguiente ? `<a class="card${siguiente.lista ? '' : ' card--pronto'}" href="${siguiente.lista ? siguiente.url : '/#temario'}"><span class="lbl">Sigue · ${siguiente.n}</span><b>${esc(siguiente.titulo)}</b><span class="txt">${siguiente.lista ? esc(siguiente.modulo.titulo) : `Próximamente · ${esc(siguiente.modulo.titulo)} (fase ${siguiente.modulo.fase})`}</span></a>` : ''}
     ${siguiente ? '' : `<a class="card card--ronda" href="/que-sigue/"><span class="lbl">Terminaste el curso</span><b>¿Qué sigue después de Sensei?</b><span class="txt">Practicar con código, defender el diseño en una entrevista y llevar los LLMs a hardware propio.</span></a>`}
     ${est ? `<a class="card card--dojo" href="${est.url || SITIO.dojo}"><span class="lbl">Practícalo con código</span><b>Estación ${est.num} del Dojo: ${esc(est.titulo)}</b><span class="txt">${est.lista ? 'El Dojo es la parte de TrueML donde construyes, rehaces y rompes cada pieza del sistema de Alba con Claude Code.' : 'El Dojo es la parte de TrueML donde practicas con código. Esta estación todavía no está lista.'}</span></a>` : ''}
+    ${enRamas.length ? `<div class="card card--dojo card--ramas"><span class="lbl">Practícalo en otro proyecto</span><b>${enRamas.length === 1 ? 'Una estación de las ramas del Dojo' : `${enRamas.length} estaciones de las ramas del Dojo`}</b><ul class="c-ramas">${enRamas.map(({ rama, e }) => `<li><a href="${e.url}"><span class="c-ramas__r">${esc(rama.nombre)} · estación ${e.num}</span>${esc(e.titulo)}</a></li>`).join('')}</ul><span class="txt">Cada rama del Dojo es un proyecto completo distinto del de Alba, con su propio caso. Esta lección es la teoría de ${enRamas.length === 1 ? 'esa estación' : 'esas estaciones'}.</span></div>` : ''}
     ${anterior ? `<a class="c-ant" href="${anterior.url}">← ${anterior.n} · ${esc(anterior.titulo)}</a>` : ''}
   </section>
 </article>`;
@@ -448,6 +455,9 @@ function paginaQueSigue() {
   <p>En el Dojo construyes, rehaces y rompes un mini-proyecto por cada estación del sistema de Alba, con Claude Code como compañero. Es el mismo caso que leíste aquí, con los mismos números. Allá se llama <b>C01</b>: es el caso 1 de la Ronda de Diseño, que viene abajo.</p>
   <p>Un buen ritmo: lee la lección de una estación aquí y, en cuanto la termines, practícala en el Dojo.</p>
   <ol class="tls">${estaciones}</ol>
+  ${RAMAS.length ? `<h3 class="qs-h3">Las ramas: otros proyectos completos</h3>
+  <p>Esas 12 estaciones son el tronco del Dojo. Además tiene ${RAMAS.length} ramas: cada una es un proyecto completo con su propio caso, que reutiliza lo que practicaste en el tronco y le suma lo suyo. Al cierre de una lección de ${esc(SITIO.nombre)} aparecen las estaciones de rama que la practican.</p>
+  <ol class="tls">${RAMAS.map((r) => { const n = r.estaciones.filter((e) => e.lista).length; return `<li><a class="tl tl--rama" href="${r.url}"><span class="tl-rama"><span>${esc(r.nombre)} <small>${esc(r.patron)} · ${n === r.total ? `${r.total} estaciones` : `${n} de ${r.total} estaciones listas`}</small></span>${pipsRama(r)}</span><span class="tl__ok" style="opacity:1">→</span></a></li>`; }).join('')}</ol>` : ''}
   <div class="conecta"><a class="btn btn--2" href="${SITIO.dojo}">Abrir el Dojo →</a></div>
 </section>
 <section class="home-sec" aria-labelledby="h-ronda">

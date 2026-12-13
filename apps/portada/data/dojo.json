@@ -2,6 +2,7 @@
   "nota": "Generado por apps/trueml/sync.mjs desde apps/taller-ai/content. No se edita a mano.",
   "url": "https://dojo.trueml.app",
   "caso": "c01",
+  "nombre": "Clasificación de imágenes",
   "total": 12,
   "estaciones": [
     {
@@ -298,7 +299,8 @@
           "titulo": "WSL2, Docker y la GPU dentro del contenedor",
           "etapa": "contenedor",
           "lista": true,
-          "url": "https://dojo.trueml.app/gpu-casa/entorno/"
+          "url": "https://dojo.trueml.app/gpu-casa/entorno/",
+          "sensei": "e07-empaquetado"
         },
         {
           "num": 3,
@@ -306,7 +308,8 @@
           "titulo": "El presupuesto de VRAM",
           "etapa": "modelo",
           "lista": true,
-          "url": "https://dojo.trueml.app/gpu-casa/vram/"
+          "url": "https://dojo.trueml.app/gpu-casa/vram/",
+          "sensei": "memoria"
         },
         {
           "num": 4,
@@ -314,7 +317,8 @@
           "titulo": "Entrenar en tu GPU",
           "etapa": "modelo",
           "lista": true,
-          "url": "https://dojo.trueml.app/gpu-casa/entrenar/"
+          "url": "https://dojo.trueml.app/gpu-casa/entrenar/",
+          "sensei": "e03-entrenamiento"
         },
         {
           "num": 5,
@@ -363,7 +367,8 @@
           "titulo": "Conoce la caja",
           "etapa": "orquestacion",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/conoce/"
+          "url": "https://dojo.trueml.app/borde/conoce/",
+          "sensei": "sistema-operativo"
         },
         {
           "num": 2,
@@ -371,7 +376,8 @@
           "titulo": "Del modelo al borde",
           "etapa": "modelo",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/tensorrt/"
+          "url": "https://dojo.trueml.app/borde/tensorrt/",
+          "sensei": "e05-export"
         },
         {
           "num": 3,
@@ -379,7 +385,8 @@
           "titulo": "La cámara en tiempo real",
           "etapa": "api",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/camara/"
+          "url": "https://dojo.trueml.app/borde/camara/",
+          "sensei": "latencia"
         },
         {
           "num": 4,
@@ -387,7 +394,8 @@
           "titulo": "4 GB para todo",
           "etapa": "monitoreo",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/memoria/"
+          "url": "https://dojo.trueml.app/borde/memoria/",
+          "sensei": "memoria"
         },
         {
           "num": 5,
@@ -395,7 +403,8 @@
           "titulo": "Un contenedor ARM64",
           "etapa": "contenedor",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/contenedor/"
+          "url": "https://dojo.trueml.app/borde/contenedor/",
+          "sensei": "e07-empaquetado"
         },
         {
           "num": 6,
@@ -403,7 +412,8 @@
           "titulo": "Sin internet",
           "etapa": "orquestacion",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/offline/"
+          "url": "https://dojo.trueml.app/borde/offline/",
+          "sensei": "fallas-red"
         },
         {
           "num": 7,
@@ -411,7 +421,8 @@
           "titulo": "Actualizar en campo",
           "etapa": "orquestacion",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/ota/"
+          "url": "https://dojo.trueml.app/borde/ota/",
+          "sensei": "e10-rollout"
         },
         {
           "num": 8,
@@ -419,7 +430,8 @@
           "titulo": "Vigilar lo que no ves",
           "etapa": "monitoreo",
           "lista": true,
-          "url": "https://dojo.trueml.app/borde/vigila/"
+          "url": "https://dojo.trueml.app/borde/vigila/",
+          "sensei": "e12-monitoreo"
         }
       ]
     }
