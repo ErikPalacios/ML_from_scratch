@@ -941,3 +941,133 @@ Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de text
 10. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json`, las 4 capturas de `entrada/`, `comparacion.md` y `modelo/export.json`. Los pesos y `modelo/model.onnx` se quedan en `~/dojo-a4/` (son para la Jetson; no van a git).
 
 **Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-entrenar-solucion/corridas/`, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`), y revisar que sigan siendo ciertos los supuestos de arriba: los batches, la aceleración de FP16, los pasos saltados, la exactitud, los tiempos de la laptop en `CLAUDE.md`, el README y la página, y que la imagen trae torchvision.
+
+## Fase A5: lo que quedó (2026-12-12)
+
+**Publicado**: el commit 75e16d8 está en `main` (BUILD 05f8d00f9d92), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (05f8d00f9d92);
+- <https://dojo.trueml.app/gpu-casa/cuantizar/> es idéntica a `dist/gpu-casa/cuantizar/index.html`: 8 pasos, y 8 cajas de «Salida pendiente» (los 7 comandos de la laptop del paso 6 y `m7 traer`), más los 2 comandos de la Mac del paso 7 que esperan las capturas reales; la portada de la rama la enlaza;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-cuantizar.zip> baja (127,929 bytes) y, recién descomprimido, pasa `python3 verificar.py mundo scripts entrada` (3/3, sin venv).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (ninguna; `main` no había cambiado desde 61c5100).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-cuantizar/` (solo la biblioteca estándar de Python en la Mac; sin venv):
+  - `laptop/motor.sh` (Ubuntu en WSL, lanzado desde la Mac por SSH; LF, shellcheck limpio): `arrancar <config>`, `parar`, `estado`. Un contenedor `dojo-motor` a la vez, publicado **solo** en `127.0.0.1:8000`. vLLM: `vllm/vllm-openai:v0.35.0` con `--dtype half --max-model-len <ctx> --max-num-seqs 1 --no-enable-prefix-caching --gpu-memory-utilization 0.90`, razonamiento apagado (`enable_thinking` false), `VLLM_LOGGING_LEVEL=DEBUG` (el backend de atención y el kernel de AWQ solo salen en DEBUG), cache de Hugging Face en `cache/hf`. llama.cpp: `ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1` con `-ngl 99 -c 4096 -np 1 --reasoning off -lv 4`, el PTX de Turing compilado una vez en `cache/nv`. Deja `~/dojo/cuantizar/capturas/<config>.txt`: `windows-antes` y `windows-arriba` (`nvidia-smi.exe`), el comando, los segundos hasta contestar, las líneas del log que dicen memoria y backend (las primeras 120) y, si no arrancó, `error`.
+  - `laptop/bench.sh`: `llama-bench -m llama-2-7b.Q4_0.gguf -ngl 99 -fa 0,1` en `ghcr.io/ggml-org/llama.cpp:full-cuda12-v1.1.1` → `capturas/bench.txt` (dispositivo, tabla, duración).
+  - `laptop/bajar.sh` (Mac y Ubuntu): `q4` (Qwen3-4B-Q4_K_M.gguf del repo oficial `Qwen/Qwen3-4B-GGUF` en un commit fijo, 2,497,280,256 bytes) o `llama2` (TheBloke, 3,825,807,040 bytes), con reanudación, tamaño y sha256.
+  - `mac/correr.sh <config>`: arranca el motor por SSH, abre el túnel 8500 → 8000, corre `pipeline/cliente.py todo`, para el motor y trae la captura a `entrada/<config>/` (lo viejo, a `entrada/anteriores/`). `mac/ensayo.sh`: el mismo GGUF con `llama-server` de Homebrew en 127.0.0.1:8501 → `corridas/mac-q4/`; `ensayo.sh bench` → `corridas/mac-bench.txt`.
+  - `caso.env`: imágenes, modelos y commits (`REV_4B_AWQ`, `REV_17B`, `REV_4B`), `VLLM_DTYPE=half`, `UTIL=0.90`, `CONTEXTO=4096`, `CONTEXTO_17B=1024`, `PROGRAMA_GIB=1.5`, `PROGRAMA_LLAMA_GIB=0.5`, `WINDOWS_MIB=300`, `ESPERA_S=1500`, medir (128 tokens, 1 de calentamiento, 3 repeticiones, temperatura 0, semilla 7) y el examen (40 tokens, 2 vueltas), como en IA Privada 2. **[supuesto]**: `UTIL`, `WINDOWS_MIB`, `PROGRAMA_GIB`, `PROGRAMA_LLAMA_GIB`, `CONTEXTO_17B`.
+  - `mundo/`: `comun.py`, `catalogo.json` (4 modelos con bytes, capas y cabezas de KV; 5 configuraciones; la RTX 2060 a 336 GB/s; la tabla pública de llama-bench), `ia-privada-2/` (examen y prompts copiados con su sha256), `reiniciar.py` y el esqueleto.
+  - 15 **muestras** marcadas «MUESTRA del kit»: 3 fichas, 6 capturas (las 4 configuraciones del laboratorio RTX 2060, una RTX 2050 de 4 GB y un bench) y 6 resultados. Las escribió `hacer_muestras.py`: las memorias, con la cuenta de `cabe.py` e IA Privada 7; las velocidades, inventadas a propósito entre la RTX 2060 SUPER y la GTX 1660 Ti Mobile de la tabla pública. No son de ninguna laptop.
+  - `verificar.py`: 10 checks (mundo, scripts, entrada, cabe, cliente, examen, captura, mac, tabla, listo), ≈ 3 s; `cliente` y `examen` levantan un motor de mentiras que habla como vLLM y como llama-server. `entrada` lee la tarjeta de cada captura con el código del kit, así pasa desde el paso 0.
+  - `romper.py`: 6 fallas (`bf16`, `util-uno`, `max-len-17b`, `con-thinking`, `captura-otra`, `puerto-abierto`).
+  - El esqueleto: 19 funciones por escribir en `cabe.py` (4), `cliente.py` (6), `captura.py` (6) y `tabla.py` (3).
+- **Solución** `kits/gpu-casa-cuantizar-solucion/`: los 4 archivos de `pipeline/`, `hacer_muestras.py`, `hacer_esqueleto.py`, `probar.sh` (≈ 5 min con el ensayo y el bench de la Mac; `GGUF_DIR=` con los dos GGUF ya bajados), `probar-fallas.sh` (≈ 1 min) y `contenido.py`. Lo de la laptop sale de `corridas/laptop.log` (`corridas/LEEME.md` dice qué secciones); si no está, `salida: null`. `corridas/mac-q4/` y `mac-bench.txt`: el ensayo real de la Mac.
+- **Página** `/gpu-casa/cuantizar/`: 5 precálculos (pesos, kv, presupuesto, tope, tiempos), 14 conceptos, 8 pasos (0 el kit · 1 los modelos · 2 qué cabe · 3 el cliente · 4 examen y ensayo · 5 las capturas · 6 la laptop · 7 la tabla), 10 objetivos del Solo, 6 fallas y 4 prompts.
+
+**Probado en la Mac** (M4, macOS 26, Python 3.14.3, llama.cpp 1.1.0 de Homebrew, build 12774):
+- `cabe.py` con la ficha de MUESTRA (RTX 2060, 6,144 MiB): AWQ 10,318 tokens de KV (lo mismo que reportó vLLM en IA Privada 7), GGUF 20,980, el 1.7B en FP16 1,081 (por eso su contexto va en 1,024), el 4B en FP16 no cabe; con `--vram 4096`, solo el GGUF (6,416 tokens). Topes de escritura: 126, 134, 83 y 42 tokens/s.
+- El ensayo con el GGUF de verdad en Metal (`mac/ensayo.sh`, ≈ 1.5 min): corto, TTFT ≈ 305 ms y 36 tokens/s al escribir; largo (2,930 tokens), ≈ 279 tokens/s al leer, TTFT ≈ 10.5 s y ≈ 31 al escribir; examen 12/12 en las 2 vueltas, sin `<think>`. El log de `llama-server`: 2,375.91 MiB de pesos en la GPU, 304.28 en la CPU (el embedding), **KV 576.00 MiB** para 4,096 tokens (la cuenta, exacta), 37/37 capas, flash attention prendido.
+- `llama-bench` (Llama 2 7B Q4_0, Metal, 4 hilos, ≈ 90 s): tg128 24–25 tokens/s y pp512 141–184 según la corrida.
+- `verificar.py`: 10/10 con la solución; con el esqueleto, 3/10 (`mundo`, `scripts`, `entrada`) y cada check dice su paso. Las 6 fallas rompen su check y se arreglan; al final 10/10.
+- El zip de `dist/` (≈ 125 KB), recién descomprimido, pasa `verificar.py mundo scripts entrada`.
+- **No se probó**: nada con CUDA. `motor.sh`, `bench.sh` y `correr.sh` no han corrido contra la laptop; las cifras de la laptop en la página son de las MUESTRAS.
+
+**Revisión de hechos** (2026-12-12, fuentes oficiales; notas en la carpeta de la sesión, `a5-revision-hechos.md`):
+- **vLLM v0.35.0** (2026-12-08): imagen ≈ 10 GB con CUDA 13.2 y la arquitectura 7.5 compilada; en Turing elige `TRITON_ATTN` (FlashAttention pide 8.0) y AWQ va por Marlin (`AutoAWQMarlinLinearMethod`), las dos cosas en DEBUG. `--gpu-memory-utilization` vale 1.0 de omisión con la KV cache extensible y 0.92 sin ella. Los mensajes de BF16 («…compute capability of at least 8.0…»), de KV corto («…estimated maximum model length is N») y de contexto («maximum context length is N tokens») se copiaron del código.
+- **llama.cpp v1.1.1** (2026-12-04): `server-cuda12` y `full-cuda12` traen CUDA 12.8.1 (driver de Windows ≥ 572.61; el 621.47 de la estación 2 alcanza); `cuda13` pide R620. Turing va como PTX y se compila la primera vez.
+- **Qwen3-4B**: 36 capas, 8 cabezas de KV, 128 por cabeza (144 KiB por token); **Qwen3-1.7B**: 28 capas (112 KiB). Bytes de Hugging Face en commits fijos.
+- **Tabla pública**: la discusión 15013 de ggml-org/llama.cpp (Llama 2 7B Q4_0, `-ngl 99 -fa 0,1`): RTX 2060 SUPER 60.04 tokens/s en tg128, Tesla T4 46.38, GTX 1660 41.35, RTX 2070 SUPER 88.06, GTX 1660 Ti Mobile 46.46.
+- **RTX 2060 de laptop**: 336 GB/s (la Max-Q, 264).
+- **Sin fuente oficial, y dicho así**: `UTIL=0.90` y los 300 MiB de Windows (de IA Privada 7 y de A3), el programa de vLLM ≈ 1.5 GiB y el de llama.cpp ≈ 0.5, los tiempos de la laptop y las velocidades de las muestras.
+
+**Decisiones sin el dueño** (regla 9):
+- **Imagen `cuda12` de llama.cpp**, no `cuda13`: corre con cualquier driver ≥ 572.61; la `cuda13` pide R620 y no se sabe si el 621.47 de la estación 2 basta para su compilación JIT.
+- **Q4_K_M del repo oficial de Qwen**: la receta 4 bits que Qwen publica; Llama 2 7B Q4_0 solo para el bench, igual que la tabla pública.
+- **El 4B en FP16 con `--load-format dummy`**: ocupa lo mismo y no se bajan 8 GB solo para ver el OOM.
+- **`UTIL=0.90`**: lo que IA Privada 7 usó en esta misma tarjeta; deja ≈ 300 MiB a Windows.
+- **`CONTEXTO_17B=1024`**: el 1.7B en FP16 deja ≈ 1,081 tokens de KV; con 4,096 vLLM no arranca (la falla `max-len-17b` lo enseña). Su prompt largo queda rechazado (HTTP 400), y la tabla lo dice.
+- **La regla de decisión**: de IA Privada 2 (`TOPE_FALLAS=1`): entre las que arrancan, no fallan más de una pregunta en ninguna vuelta y no «piensan», gana el modelo más grande; con el mismo modelo, el motor que escribe más rápido para una persona, **provisional** hasta la estación 6 (carga). Con las muestras gana `q4-llama`.
+- **El motor solo en 127.0.0.1** y la Mac por túnel de SSH: ni vLLM ni llama-server traen llave por omisión (la falla `puerto-abierto`).
+
+**Para la estación 6** (servir bajo carga): las dos configuraciones del 4B (`awq-vllm` y `q4-llama`) con sus capturas reales en `~/dojo-a5/entrada/`, la regla de decisión de `tabla.py` y los tokens de KV que reportó cada motor (cuántas personas caben con 4,096 tokens: `KV ÷ 4,096`). El motor que gane con carga reemplaza la decisión provisional.
+
+### Hoja de corrida para el dueño (estación 5, ≈ 1 h con la laptop la primera vez, casi todo descargas)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Todo va en la **Mac**; la laptop recibe los comandos por SSH. Pide la estación 2 hecha (`ssh laptop-dojo` entra y `docker run --gpus all` ve la GPU) y ≈ 30 GB libres en WSL. Se usa el pipeline de la **solución**: el del kit es el esqueleto.
+
+0. **Preparar** · **Mac** · ≈ 5 min (más ≈ 2.5 GB del GGUF). No se pega nada.
+   ```bash
+   cd ~/Documents/ML_from_scratch && git pull
+   cp -R apps/taller-ai/kits/gpu-casa-cuantizar ~/dojo-a5
+   cp -R apps/taller-ai/kits/gpu-casa-cuantizar-solucion/pipeline ~/dojo-a5/pipeline
+   cd ~/dojo-a5
+   brew install llama.cpp
+   cp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # la ficha real de la estación 1
+   bash laptop/bajar.sh q4
+   python3 pipeline/cabe.py
+   bash mac/ensayo.sh
+   python3 verificar.py mundo scripts cabe cliente examen mac
+   ```
+   - Lo que deberías ver al final: 6/6 en verde. `entrada` falla con tu ficha real («es de otra laptop»): es lo esperado, las capturas de `entrada/` son MUESTRAS de otra tarjeta hasta el paso 3.
+   - En Windows, cierra lo que use la GPU (juegos, videos, pestañas con video). Deja la laptop conectada: no tiene batería.
+1. **`### m6 copiar`** · **Mac** · segundos.
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo/cuantizar'
+   tar -czf - caso.env laptop | ssh laptop-dojo 'tar -xzf - -C ~/dojo/cuantizar'
+   ssh laptop-dojo 'ls ~/dojo/cuantizar ~/dojo/cuantizar/laptop'
+   ```
+2. **`### m6 bajar`** · **Mac** · ≈ 3 min (≈ 2.5 GB en la laptop). Pide `curl` y `python3` en Ubuntu.
+   ```bash
+   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/bajar.sh q4'
+   ```
+3. **`### m6 awq-vllm`** · **Mac** · ≈ 25 min la primera vez (la imagen de vLLM, ≈ 10 GB, y el modelo, 2.7 GB); ≈ 6 después.
+   ```bash
+   caffeinate -i bash mac/correr.sh awq-vllm
+   ```
+   - Pega todo lo que imprime (incluye la captura del motor y las líneas del cliente).
+   - Lo que deberías ver (la cuenta, no medido): `estado=listo`; «Available KV cache memory» ≈ 1.4 GiB y «GPU KV cache size» ≈ 10,318 tokens; `TRITON_ATTN` y `Marlin`. **Si no arranca**, pega también `cat entrada/awq-vllm/captura.txt` y `python3 pipeline/captura.py`, y sigue con los demás.
+4. **`### m6 q4-llama`** · **Mac** · ≈ 8 min la primera vez (la imagen, ≈ 2.5 GB, y la compilación del PTX); ≈ 3 después.
+   ```bash
+   caffeinate -i bash mac/correr.sh q4-llama
+   ```
+   - Lo que deberías ver: «CUDA0 model buffer size» ≈ 2,376 MiB, «KV buffer size = 576.00 MiB», `offloaded 37/37 layers`, `flash_attn = enabled`.
+5. **`### m6 fp16-17b-vllm`** · **Mac** · ≈ 8 min (el modelo, 4.1 GB).
+   ```bash
+   caffeinate -i bash mac/correr.sh fp16-17b-vllm
+   ```
+   - Lo que deberías ver: «GPU KV cache size» ≈ 1,081 tokens y, en la velocidad, el prompt largo rechazado con «maximum context length is 1024 tokens». Si no arranca por KV, pega la captura: el contexto que sí cabe sale en el error.
+6. **`### m6 fp16-4b-vllm`** · **Mac** · ≈ 3 min. No baja los 8 GB del modelo (pesos al azar).
+   ```bash
+   caffeinate -i bash mac/correr.sh fp16-4b-vllm
+   ```
+   - Lo que deberías ver: `estado=no-arranco` y un «CUDA out of memory» en la sección `error`. **Si en lugar de eso arranca** (WSL a veces presta memoria del sistema a la GPU), pégalo igual: es un hallazgo.
+7. **`### m6 bench`** · **Mac** · ≈ 10 min la primera vez (3.8 GB de Llama 2 y la imagen «full», ≈ 3.5 GB); el bench, ≈ 5 min.
+   ```bash
+   ssh laptop-dojo 'bash ~/dojo/cuantizar/laptop/bajar.sh llama2 && bash ~/dojo/cuantizar/laptop/bench.sh'
+   ```
+   - Lo que deberías ver: `Device 0: NVIDIA GeForce RTX 2060, compute capability 7.5` y 4 filas. Si la cuenta del ancho de banda manda, tg128 entre la GTX 1660 Ti Mobile (46.5) y la RTX 2060 SUPER (60.0).
+8. **`### m7 traer`** · **Mac** · segundos.
+   ```bash
+   mkdir -p entrada/anteriores && mv entrada/bench.txt entrada/anteriores/bench-muestra.txt
+   scp laptop-dojo:~/dojo/cuantizar/capturas/bench.txt entrada/bench.txt
+   python3 pipeline/captura.py | tail -5
+   ```
+9. **`### m7 tabla`** y **`### m7 verificar`** · **Mac** · ≈ 5 s.
+   ```bash
+   python3 pipeline/cabe.py && python3 pipeline/tabla.py
+   python3 verificar.py
+   ```
+   - Lo que deberías ver: 10/10, y `listo` diciendo «tu laptop» con la configuración que se queda.
+10. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json`, las 4 carpetas de `entrada/` (`captura.txt`, `velocidad.json`, `examen.json`), `entrada/bench.txt`, `prediccion.md` y `tabla.md`. Los modelos se quedan en la laptop y en `~/dojo-a5/modelos/`.
+
+**Supuestos que confirma la corrida**:
+- vLLM 0.35 en WSL2 arranca con la KV cache extensible (memoria virtual de CUDA); si no, con `UTIL=0.90` puede no alcanzar la memoria libre (el error «Free memory on device…»).
+- La memoria usada de `nvidia-smi.exe` incluye lo de los contenedores de WSL (así se calcula lo que tomó cada motor).
+- `--load-format dummy` no baja los pesos (solo `config.json`), y el 4B en FP16 da OOM en vez de caer a la memoria del sistema.
+- El driver 621.47 compila el PTX de Turing de llama.cpp (la primera vez tarda unos minutos).
+- Las líneas `TRITON_ATTN` y `MarlinLinearKernel` aparecen con `VLLM_LOGGING_LEVEL=DEBUG`.
+- Los tiempos de la laptop de `CLAUDE.md`, el README y la página, y los 10,318 / 1,081 tokens de KV.
+
+**Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-cuantizar-solucion/corridas/`, copiar las capturas reales a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`) y revisar los supuestos de arriba y los de `caso.env`.
